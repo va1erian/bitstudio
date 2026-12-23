@@ -40,8 +40,8 @@ impl Screen {
 
     /// Makes the whole picture black.
     pub(crate) fn clear(&mut self) {
-        for pixel in self.rgba.chunks_exact_mut(4) {
-            pixel.copy_from_slice(&[0, 0, 0, 255]);
+        for pixel in self.rgba.as_chunks_mut::<4>().0 {
+            *pixel = [0, 0, 0, 255];
         }
     }
 }
@@ -69,8 +69,8 @@ impl Renderer for Screen {
             .chunks_exact(frame_width)
             .take(frame_height.min(self.height));
         for (source, target) in rows.zip(self.rgba.chunks_exact_mut(self.width * 4)) {
-            for (color, pixel) in source.iter().zip(target.chunks_exact_mut(4)) {
-                pixel.copy_from_slice(&[color.r, color.g, color.b, 255]);
+            for (color, pixel) in source.iter().zip(target.as_chunks_mut::<4>().0) {
+                *pixel = [color.r, color.g, color.b, 255];
             }
         }
         Ok(())
