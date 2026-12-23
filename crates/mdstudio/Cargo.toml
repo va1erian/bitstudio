@@ -20,3 +20,6 @@ serde.workspace = true
 toml.workspace = true
 xui.workspace = true
 xui-code-editor.workspace = true
+
+[dev-dependencies]
+rivet-project.workspace = true

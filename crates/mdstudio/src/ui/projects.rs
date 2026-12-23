@@ -91,7 +91,9 @@ impl Studio {
                 .map(|p| p.display().to_string())
                 .collect();
             let recent: Vec<&str> = recent.iter().map(String::as_str).collect();
-            self.widgets.recent.get().set_items(&recent);
+            let list = self.widgets.recent.get();
+            list.set_items(&recent);
+            list.select(None);
         }
     }
 
@@ -126,8 +128,11 @@ impl Studio {
 
     pub(super) fn open_form(&mut self, form: Form, ui: &Ui<Msg>) {
         self.form = Some(form);
-        self.build_form(ui);
+        // Raised before its content is made: later nodes are drawn on top,
+        // and editors opened since the window was built are later ones.
         self.show_form(true);
+        self.build_form(ui);
+        self.ui.invalidate_layout();
     }
 
     fn build_form(&mut self, ui: &Ui<Msg>) {
