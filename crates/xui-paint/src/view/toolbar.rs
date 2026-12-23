@@ -128,20 +128,10 @@ impl ToolStrip {
         self.keys.clone()
     }
 
-    /// The grid's node identity.
-    pub fn id(&self) -> WidgetId {
-        self.control.id()
-    }
-
     /// Refreshes the active tool from `model`.
     pub fn sync(&self, model: &Model) {
         self.state.active.set(model.tool());
         self.control.invalidate();
-    }
-
-    /// Shows or hides the grid.
-    pub fn set_visible(&self, visible: bool) {
-        self.control.set_visible(visible);
     }
 }
 

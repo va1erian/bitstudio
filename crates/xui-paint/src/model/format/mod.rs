@@ -77,16 +77,6 @@ impl Format {
         }
     }
 
-    /// The MIME type.
-    pub fn mime(self) -> &'static str {
-        match self {
-            Format::OpenRaster => "image/openraster",
-            Format::Png => "image/png",
-            Format::Bmp => "image/bmp",
-            Format::Jpeg => "image/jpeg",
-        }
-    }
-
     /// Whether a file of this format keeps layers.
     pub fn keeps_layers(self) -> bool {
         self == Format::OpenRaster

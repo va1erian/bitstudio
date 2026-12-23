@@ -25,7 +25,12 @@ pub(super) use resize::ResizeDialog;
 pub use resize::ResizeMsg;
 
 use xui_core::app::Ui;
-use xui_core::arrange::GroupBuild;
+use xui_core::arrange::{Entry, GroupBuild, Handle, LayoutExt, button, edit, label, row};
+use xui_core::layout::Align;
+use xui_core::widget::{Edit, RadioGroup};
+
+use super::Msg;
+use crate::model::{MAX_SIDE, MIN_SIDE};
 
 /// The four frames, mounted by the window layout: Resize and Canvas Size over
 /// the canvas, the two adjustment strips under it.
@@ -91,13 +96,6 @@ impl Frames {
     }
 }
 
-use xui_core::arrange::{Entry, Handle, LayoutExt, button, edit, label, row};
-use xui_core::layout::Align;
-use xui_core::widget::{Button, Edit, RadioGroup};
-
-use super::Msg;
-use crate::model::{MAX_SIDE, MIN_SIDE};
-
 /// Shows or hides the options of a radio group after its first.
 ///
 /// A layout hides the content of a hidden frame by each widget's own id, and a
@@ -134,19 +132,15 @@ fn field_row(
         .fixed(ROW)
 }
 
-/// The bottom row of a dialog: a hint at the left, OK and Cancel at the right.
-fn button_row(
-    hint: &str,
-    ok: (Msg, &Handle<Button<Msg>>),
-    cancel: (Msg, &Handle<Button<Msg>>),
-) -> Entry<Msg> {
+/// The bottom row of a frame: a hint at the left, OK and Cancel at the right.
+pub(super) fn button_row(hint: &str, ok: Msg, cancel: Msg) -> Entry<Msg> {
     row()
         .gap(8)
         .align(Align::Center)
         .children((
             label(hint).caption().fill(1),
-            button("OK").on_click(ok.0).primary().bind(ok.1).width(80),
-            button("Cancel").on_click(cancel.0).bind(cancel.1).width(80),
+            button("OK").on_click(ok).primary().width(80),
+            button("Cancel").on_click(cancel).width(80),
         ))
         .fixed(34.0)
 }

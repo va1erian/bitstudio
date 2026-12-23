@@ -29,11 +29,6 @@ mod shown;
 pub use msg::OptMsg;
 pub use shown::Shown;
 
-/// Whether `tool` paints with the width control.
-pub fn uses_size(tool: Tool) -> bool {
-    Shown::of(tool).size
-}
-
 /// The size after `steps` notches of `[` (negative) or `]` (positive) from
 /// `current`: the neighbouring entry of [`SIZES`], clamped at both ends. A size
 /// that is not an entry (the model clamps any value) steps to the nearest one

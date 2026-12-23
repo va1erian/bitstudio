@@ -88,12 +88,6 @@ impl Model {
         Ok(())
     }
 
-    /// Crop to Selection: keeps `rect` (clipped to the image) of every layer.
-    /// See [`Model::crop_to_selection`] for the masked form.
-    pub fn crop(&mut self, rect: Rect) -> Result<(), String> {
-        self.crop_masked(rect, None)
-    }
-
     /// Crops to `rect`; when `mask` is given, what it does not cover becomes
     /// transparent (scaled by the coverage at a soft edge) in the same
     /// history entry. The selection is gone afterwards.
@@ -150,22 +144,6 @@ impl Model {
     /// Flip Layer: mirrors the active layer alone.
     pub fn flip_layer(&mut self, flip: Flip) -> Result<(), String> {
         self.replace_active_pixels(format!("Flip Layer {}", flip.label()), |b| flip.apply(b))
-    }
-
-    /// Rotate Layer: turns the active layer alone, about the image's centre.
-    /// The layer keeps the image's size, so a quarter turn of a layer in a
-    /// picture that is not square crops what leaves the canvas and leaves the
-    /// rest transparent.
-    pub fn rotate_layer(&mut self, turn: Turn) -> Result<(), String> {
-        let (w, h) = self.doc.size();
-        self.replace_active_pixels(format!("Rotate Layer {}", turn.label()), move |b| {
-            let turned = turn.apply(b);
-            if turned.size() == (w, h) {
-                return turned;
-            }
-            let (x, y) = Anchor::Center.offset(turned.size(), (w, h));
-            ops::placed(&turned, w, h, TRANSPARENT, x, y)
-        })
     }
 
     /// Swaps the active layer's pixels for `f(old)` as one `Pixels` edit

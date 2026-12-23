@@ -214,11 +214,6 @@ impl LayersPanel {
         self.keys.clone()
     }
 
-    /// The panel's node identity.
-    pub fn id(&self) -> WidgetId {
-        self.control.id()
-    }
-
     /// Refreshes the rows from `model`. Thumbnails are rebuilt when its
     /// revision (or the DPI) moved, not on every call.
     pub fn sync(&self, model: &Model) {
@@ -257,16 +252,6 @@ impl LayersPanel {
             self.state.reveal(doc.active());
         }
         self.control.invalidate();
-    }
-
-    /// How many rows the panel lists.
-    pub fn len(&self) -> usize {
-        self.state.rows.borrow().len()
-    }
-
-    /// Whether the panel lists no layer.
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
 }
 

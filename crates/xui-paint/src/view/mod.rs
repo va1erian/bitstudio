@@ -14,7 +14,7 @@ mod layout;
 mod menu;
 mod options;
 mod palette;
-pub mod shortcuts;
+mod shortcuts;
 mod sidebar;
 mod sysclip;
 mod toolbar;
@@ -25,13 +25,10 @@ pub use canvas::{CanvasMsg, PaintCanvas};
 pub use command::Command;
 pub use dialogs::{AdjustKind, AdjustMsg, CanvasSizeMsg, ResizeMsg};
 pub use keyfocus::KeyOwner;
-pub use layers::LayersPanel;
-pub use layout::{COLORS_WIDTH, Observer};
-pub use options::{OptMsg, Shown, step_size, uses_size};
-pub use palette::{COLORS, PALETTE, Palette};
-pub use shortcuts::{ToolGroup, float_key, shortcut, typing_shortcut};
+pub use layout::Observer;
+pub use options::OptMsg;
+pub use shortcuts::ToolGroup;
 pub use sysclip::SystemClipboard;
-pub use toolbar::ToolStrip;
 
 use xui_core::Color;
 

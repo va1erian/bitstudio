@@ -201,8 +201,6 @@ pub(super) struct Enabled {
     pub can_undo: bool,
     /// Whether there is something to redo.
     pub can_redo: bool,
-    /// Whether Open and Save have a storage behind them.
-    pub io: bool,
     /// Whether there is a selection.
     pub selection: bool,
     /// Whether there is a picture to paste.
@@ -218,7 +216,6 @@ impl Default for Enabled {
         Enabled {
             can_undo: false,
             can_redo: false,
-            io: false,
             selection: false,
             can_paste: false,
             layers: 1,
@@ -237,7 +234,6 @@ pub(super) fn is_enabled(msg: Msg, state: Enabled) -> bool {
         }
         Msg::Undo => state.can_undo,
         Msg::Redo => state.can_redo,
-        Msg::Open | Msg::Save | Msg::SaveAs => state.io,
         _ => true,
     }
 }

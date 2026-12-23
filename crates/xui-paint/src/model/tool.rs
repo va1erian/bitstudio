@@ -17,15 +17,7 @@ pub enum Side {
     Secondary,
 }
 
-impl Side {
-    /// The other side.
-    pub const fn flipped(self) -> Side {
-        match self {
-            Side::Primary => Side::Secondary,
-            Side::Secondary => Side::Primary,
-        }
-    }
-}
+impl Side {}
 
 /// The modifier keys held during a pointer event. Selection tools read them
 /// (Ctrl adds, Alt intersects, Shift keeps a square or circle).
@@ -123,11 +115,6 @@ impl Tool {
         )
     }
 
-    /// Whether the tool paints freehand while dragging.
-    pub const fn is_freehand(self) -> bool {
-        matches!(self, Tool::Pencil | Tool::Brush | Tool::Eraser)
-    }
-
     /// Whether the tool moves the selection or its pixels.
     pub const fn is_move(self) -> bool {
         matches!(self, Tool::MovePixels | Tool::MoveSelection)
@@ -164,22 +151,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_tool_is_either_freehand_shape_or_instant() {
-        for tool in Tool::ALL {
-            if tool.is_shape() {
-                assert!(!tool.is_freehand());
-            }
-        }
+    fn only_the_shape_tools_are_shapes() {
         assert!(Tool::Line.is_shape());
-        assert!(Tool::Pencil.is_freehand());
+        assert!(!Tool::Pencil.is_shape());
         assert!(!Tool::Fill.is_shape());
-        assert!(!Tool::Picker.is_freehand());
-        let _ = Tool::Eraser.label();
-    }
-
-    #[test]
-    fn sides_flip() {
-        assert_eq!(Side::Primary.flipped(), Side::Secondary);
-        assert_eq!(Side::Secondary.flipped(), Side::Primary);
     }
 }

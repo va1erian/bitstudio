@@ -155,12 +155,6 @@ impl Model {
         self.drag.is_some()
     }
 
-    /// Samples the pixel at `(x, y)` into the given side, as the Color Picker
-    /// does with its current options.
-    pub fn pick(&mut self, x: i32, y: i32, side: Side) {
-        self.pick_at(x, y, side);
-    }
-
     /// Turns a finished capture into one history entry called `name`.
     pub(super) fn commit_named(&mut self, layer: usize, capture: UndoCapture, name: &str) {
         let Some(target) = self.doc.layer(layer) else {

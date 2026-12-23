@@ -51,13 +51,8 @@ impl Bitmap {
         Bitmap::new(width, height, [0, 0, 0, 0])
     }
 
-    /// A white `width` x `height` bitmap with this one's pixels copied to the
+    /// A `width` x `height` bitmap of `fill` with this one's pixels copied to the
     /// top-left, cropped when smaller. Sides are clamped like [`Bitmap::new`].
-    pub fn resized(&self, width: u32, height: u32) -> Bitmap {
-        self.resized_with(width, height, WHITE)
-    }
-
-    /// Like [`Bitmap::resized`], with new area filled with `fill`.
     pub fn resized_with(&self, width: u32, height: u32, fill: Pixel) -> Bitmap {
         let mut out = Bitmap::new(width, height, fill);
         let columns = self.width.min(out.width) as usize * 4;
@@ -129,27 +124,6 @@ impl Bitmap {
             self.pixels[at..at + bytes].swap_with_slice(&mut other.pixels[theirs..theirs + bytes]);
         }
         true
-    }
-
-    /// Fills the pixels `x0..x1` of row `y` (clipped) with `fill`.
-    pub fn fill_span(&mut self, y: i32, x0: i32, x1: i32, fill: Pixel) {
-        let span = Rect {
-            x0,
-            y0: y,
-            x1,
-            y1: y.saturating_add(1),
-        }
-        .intersect(self.rect());
-        if span.is_empty() {
-            return;
-        }
-        let at = self.offset(span.x0, span.y0);
-        for pixel in self.pixels[at..at + span.width() as usize * 4]
-            .as_chunks_mut::<4>()
-            .0
-        {
-            pixel.copy_from_slice(&fill);
-        }
     }
 
     /// The byte offset of `(x, y)`, which must be inside.
@@ -350,15 +324,12 @@ mod tests {
     }
 
     #[test]
-    fn blit_clips_and_spans_fill() {
+    fn blit_clips() {
         let mut bitmap = Bitmap::white(4, 4);
         let src = Bitmap::new(3, 3, [5, 5, 5, 255]);
         bitmap.blit(-1, -1, &src, src.rect());
         assert_eq!(bitmap.get(0, 0), Some([5, 5, 5, 255]));
         assert_eq!(bitmap.get(1, 1), Some([5, 5, 5, 255]));
         assert_eq!(bitmap.get(2, 2), Some(WHITE));
-        bitmap.fill_span(3, -4, 100, [1, 1, 1, 1]);
-        assert_eq!(bitmap.get(3, 3), Some([1, 1, 1, 1]));
-        assert_eq!(bitmap.get(0, 3), Some([1, 1, 1, 1]));
     }
 }

@@ -75,8 +75,7 @@ pub struct ScreenImage {
 /// A preview applied to the pixels being drawn: `(picture x, picture y,
 /// pixel)` in, the pixel to show out. The adjustment dialogs use it so a
 /// slider drag costs the window, not the layer, and the document is never
-/// touched. It sees the composite, so with layers showing through the active
-/// one the preview approximates what OK produces.
+/// touched.
 pub type Tweak<'a> = &'a dyn Fn(i32, i32, [u8; 4]) -> [u8; 4];
 
 /// How the screen image is drawn besides the zoom.
@@ -88,35 +87,9 @@ pub struct Look {
     pub checker: i32,
 }
 
-/// Builds the image of `flat` as seen through `viewport` in a `view`-sized
-/// window, or `None` when nothing of the picture is visible.
-pub fn render(
-    flat: &Bitmap,
-    viewport: &Viewport,
-    view: (i32, i32),
-    grid: bool,
-) -> Option<ScreenImage> {
-    render_tweaked(flat, viewport, view, grid, None)
-}
-
-/// Like [`render`], with `tweak` applied to every visible pixel (not the
-/// fully transparent ones) before it is mixed with the checkerboard.
-pub fn render_tweaked(
-    flat: &Bitmap,
-    viewport: &Viewport,
-    view: (i32, i32),
-    grid: bool,
-    tweak: Option<Tweak<'_>>,
-) -> Option<ScreenImage> {
-    let look = Look {
-        grid,
-        checker: CHECKER as i32,
-    };
-    render_at(flat, viewport, view, look, tweak)
-}
-
-/// Like [`render_tweaked`], with the checkerboard cell of `look` (scaled to the
-/// window's dpi by the caller).
+/// Renders the part of `flat` that `viewport` shows in a `view`-sized node, at
+/// most one image pixel per view pixel. `None` when nothing is visible (an empty
+/// view).
 pub fn render_at(
     flat: &Bitmap,
     viewport: &Viewport,

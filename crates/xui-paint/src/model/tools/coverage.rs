@@ -143,11 +143,6 @@ pub enum Clip<'a> {
 }
 
 impl<'a> Clip<'a> {
-    /// A masked clip over `rect` from `mask`, when the length agrees.
-    pub fn new(rect: Rect, mask: &'a [u8]) -> Option<Clip<'a>> {
-        (mask.len() == rect.area()).then_some(Clip::Mask { rect, mask })
-    }
-
     /// The pixels the clip can let through.
     pub fn rect(&self) -> Rect {
         match self {
@@ -167,19 +162,5 @@ impl<'a> Clip<'a> {
         }
         let at = (y - rect.y0) as usize * rect.width() as usize + (x0 - rect.x0) as usize;
         mask.get(at..at + (x1 - x0) as usize)
-    }
-
-    /// The clip's value at `(x, y)`; zero outside its rectangle.
-    pub fn get(&self, x: i32, y: i32) -> u8 {
-        match self {
-            Clip::Rect(rect) => {
-                if rect.contains(x, y) {
-                    255
-                } else {
-                    0
-                }
-            }
-            Clip::Mask { .. } => self.span(y, x, x + 1).map_or(0, |s| s[0]),
-        }
     }
 }

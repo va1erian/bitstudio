@@ -197,8 +197,4 @@ impl TextEdit {
         let mask = self.layout(rasterizer).mask;
         (mask.total() > 0).then(|| mask.translated(self.origin.0, self.origin.1))
     }
-
-    /// Abandons the block; consuming it makes "cancel leaves no trace" a
-    /// property of the types rather than of the caller.
-    pub fn cancel(self) {}
 }

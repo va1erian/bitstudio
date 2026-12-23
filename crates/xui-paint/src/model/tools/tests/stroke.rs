@@ -126,7 +126,7 @@ fn the_clip_mask_limits_and_scales_the_paint() {
     let rect = Rect::new(2, 2, 4, 4);
     // Left half of the clip full, right half half-strength.
     let mask: Vec<u8> = (0..16).map(|i| if i % 4 < 2 { 255 } else { 128 }).collect();
-    let clip = Clip::new(rect, &mask).unwrap();
+    let clip = Clip::Mask { rect, mask: &mask };
     let mut cover = Coverage::new(layer.rect());
     cover.data_mut().fill(255);
     let mut stroke = StrokeBuffer::new(&layer);
@@ -156,7 +156,7 @@ fn nothing_is_written_outside_the_layer() {
             .dab(&layer, (-100.0, -100.0), soft(10, 100))
             .is_empty()
     );
-    assert!(empty.is_empty());
+    assert!(empty.dirty().is_empty());
 }
 
 #[test]
@@ -221,7 +221,12 @@ fn aliased_brushes_are_hard_edged() {
 fn width_one_aliased_dab_is_exactly_one_pixel() {
     let mut layer = Bitmap::white(8, 8);
     let mut stroke = StrokeBuffer::new(&layer);
-    stroke.dab(&layer, pixel_center(3, 4), BrushOptions::PENCIL);
+    let one_pixel = BrushOptions {
+        width: 1,
+        hardness: 100,
+        antialias: false,
+    };
+    stroke.dab(&layer, pixel_center(3, 4), one_pixel);
     stroke.composite(&mut layer, BLACK, PaintMode::Paint, None);
     assert_eq!(count_not(&layer, WHITE), 1);
     assert_eq!(layer.get(3, 4), Some(BLACK));

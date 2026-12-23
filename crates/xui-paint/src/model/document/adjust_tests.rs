@@ -1,6 +1,5 @@
 //! Adjustments through a selection: only the covered pixels change, a soft
-//! edge blends, `adjust_in` ignores the selection, and the history holds one
-//! step either way.
+//! edge blends, and the history holds one step either way.
 
 use crate::model::ops::{Adjustment, map_rect_masked};
 use crate::model::{Bitmap, Model, Rect, Side, Tool, WHITE};
@@ -39,17 +38,6 @@ fn no_selection_adjusts_the_whole_layer() {
 }
 
 #[test]
-fn adjust_in_ignores_the_selection() {
-    let mut model = Model::new(40, 40);
-    drag(&mut model, Tool::RectSelect, (10, 10), (19, 19));
-    model
-        .adjust_in(Adjustment::Invert, Rect::new(30, 30, 4, 4))
-        .unwrap();
-    assert_eq!(px(&model, 31, 31), [0, 0, 0, 255], "the rectangle given");
-    assert_eq!(px(&model, 15, 15), WHITE, "not the selection");
-}
-
-#[test]
 fn an_ellipse_selection_follows_its_outline() {
     let mut model = Model::new(60, 60);
     drag(&mut model, Tool::EllipseSelect, (10, 10), (49, 49));
@@ -82,9 +70,9 @@ fn the_masked_walker_scales_by_coverage_and_skips_transparent_pixels() {
 }
 
 #[test]
-fn the_kernel_matches_what_apply_does() {
-    // The preview draws with the kernel; OK applies with `apply`. They agree
-    // on every pixel of a gradient for every adjustment.
+fn the_kernel_matches_what_applying_does() {
+    // The preview draws with the kernel; OK applies with `apply_masked`.
+    // They agree on every pixel of a gradient for every adjustment.
     let mut bitmap = Bitmap::white(16, 16);
     for y in 0..16 {
         for x in 0..16 {
@@ -108,7 +96,7 @@ fn the_kernel_matches_what_apply_does() {
     for adjustment in all {
         let mut applied = bitmap.clone();
         let whole = applied.rect();
-        adjustment.apply(&mut applied, whole);
+        adjustment.apply_masked(&mut applied, whole, None);
         let kernel = adjustment.kernel();
         for y in 0..16 {
             for x in 0..16 {

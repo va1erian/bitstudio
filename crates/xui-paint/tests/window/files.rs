@@ -89,10 +89,6 @@ impl Storage for DiskStorage {
         self.load_from(self.startup.as_deref()?)
     }
 
-    fn available(&self) -> bool {
-        true
-    }
-
     fn save_to(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
         if self.disk.fail_writes.get() {
             return Err("disk full".to_string());

@@ -9,11 +9,12 @@
 
 use xui_core::app::Ui;
 use xui_core::arrange::{GroupBuild, Handle, Layout, LayoutExt};
-use xui_core::arrange::{button, checkbox, column, edit, group, label, row, slider};
+use xui_core::arrange::{checkbox, column, edit, group, label, row, slider};
 use xui_core::layout::Align;
-use xui_core::widget::{Button, CheckBox, Edit, GroupBox, HasText, Label, Slider};
+use xui_core::widget::{CheckBox, Edit, GroupBox, HasText, Label, Slider};
 
 use super::Msg;
+use super::dialogs::button_row;
 use crate::model::LayerProps;
 
 /// The percent an opacity of `value` out of 255 shows as.
@@ -28,8 +29,6 @@ pub(super) struct LayerPropsDialog {
     visible: Handle<CheckBox<Msg>>,
     opacity: Handle<Slider<Msg>>,
     value: Handle<Label<Msg>>,
-    ok: Handle<Button<Msg>>,
-    cancel: Handle<Button<Msg>>,
 }
 
 impl LayerPropsDialog {
@@ -40,8 +39,6 @@ impl LayerPropsDialog {
             visible: Handle::new(),
             opacity: Handle::new(),
             value: Handle::new(),
-            ok: Handle::new(),
-            cancel: Handle::new(),
         }
     }
 
@@ -76,22 +73,7 @@ impl LayerPropsDialog {
                     label("100%").bind(&self.value).width(48),
                 ))
                 .fixed(30),
-            row()
-                .gap(8)
-                .align(Align::Center)
-                .children((
-                    label("Changes apply as you edit.").caption().fill(1),
-                    button("OK")
-                        .on_click(Msg::PropsOk)
-                        .primary()
-                        .bind(&self.ok)
-                        .width(80),
-                    button("Cancel")
-                        .on_click(Msg::PropsCancel)
-                        .bind(&self.cancel)
-                        .width(80),
-                ))
-                .fixed(34),
+            button_row("Changes apply as you edit.", Msg::PropsOk, Msg::PropsCancel),
         ));
         group("Layer Properties", content).bind(&self.frame)
     }

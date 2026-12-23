@@ -27,13 +27,6 @@ impl Default for BrushOptions {
 }
 
 impl BrushOptions {
-    /// The Pencil: one pixel, aliased, exact colour.
-    pub const PENCIL: BrushOptions = BrushOptions {
-        width: 1,
-        hardness: 100,
-        antialias: false,
-    };
-
     /// The same options with every field forced into range.
     pub fn clamped(self) -> BrushOptions {
         BrushOptions {

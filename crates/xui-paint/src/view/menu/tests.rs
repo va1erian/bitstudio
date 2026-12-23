@@ -142,7 +142,6 @@ fn rows_follow_what_they_act_on() {
             is_enabled(
                 Msg::Command(command),
                 Enabled {
-                    io: true,
                     can_undo: true,
                     can_redo: true,
                     selection: true,
@@ -190,10 +189,10 @@ fn rows_follow_what_they_act_on() {
         }
     ));
     assert!(is_enabled(Msg::Command(Command::SelectAll), none));
-    assert!(!is_enabled(Msg::Open, none));
-    assert!(is_enabled(Msg::Open, Enabled { io: true, ..none }));
     for msg in [
         Msg::New,
+        Msg::Open,
+        Msg::Save,
         Msg::Quit,
         Msg::CanvasSizeAsk,
         Msg::Clear,

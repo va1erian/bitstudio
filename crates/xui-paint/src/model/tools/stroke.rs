@@ -63,16 +63,6 @@ impl StrokeBuffer {
         self.dirty
     }
 
-    /// The pixels not yet composited.
-    pub fn pending(&self) -> Rect {
-        self.pending
-    }
-
-    /// Whether nothing was drawn.
-    pub fn is_empty(&self) -> bool {
-        self.dirty.is_empty()
-    }
-
     /// The stroke's coverage at `(x, y)`.
     pub fn coverage_at(&self, x: i32, y: i32) -> u8 {
         if !self.alloc.contains(x, y) {

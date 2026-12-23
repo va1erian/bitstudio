@@ -42,17 +42,16 @@ const MENU_HEIGHT: Dip = Dip(30.0);
 /// The options bar's design height.
 const OPTIONS_HEIGHT: Dip = Dip(36.0);
 /// The right column's design width: eight 18 px swatches and their margins.
-pub const COLORS_WIDTH: Dip = Dip(160.0);
+const COLORS_WIDTH: Dip = Dip(160.0);
 
 // xui gap: G12 — the runtime owns the app and there is no public handle to it
 // after `render_with`, so a test reads this mirror instead.
 
 /// A read-only mirror of the app's state, updated after every message.
 ///
-/// A host embedding the library can pass one to [`PaintApp::build_observed`] to
-/// drive, say, its own window title or tray, and a test uses it to read the
-/// model without reaching into the widgets. Without one, the app works exactly
-/// as before.
+/// A host passes one with [`Setup::with_observer`](super::Setup::with_observer)
+/// to drive, say, its own window title, and a test uses it to read the model
+/// without reaching into the widgets.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Observer {
     /// The active tool.

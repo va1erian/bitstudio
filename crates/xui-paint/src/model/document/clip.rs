@@ -49,12 +49,6 @@ impl Model {
         Ok(())
     }
 
-    /// Empties the clipboard.
-    pub fn clear_clipboard(&mut self) {
-        self.clipboard = None;
-        self.set_clipboard_bytes(0);
-    }
-
     /// Copies the selected pixels of the active layer, or with `merged` of
     /// every visible layer, to the clipboard. Pixels outside the selection's
     /// mask are transparent in the copy.

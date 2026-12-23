@@ -102,13 +102,11 @@ fn image_wide_operations_settle_the_float() {
         m.canvas_size(6, 6, Anchor::Center, CanvasFill::Transparent)
             .unwrap();
     });
-    assert_restored("crop", |m| m.crop(Rect::new(0, 0, 2, 2)).unwrap());
-    assert_restored("flip layer", |m| m.flip_layer(Flip::Vertical).unwrap());
-    assert_restored("rotate layer", |m| m.rotate_layer(Turn::Cw90).unwrap());
-    assert_restored("adjust in", |m| {
-        m.adjust_in(Adjustment::Invert, Rect::new(0, 0, 4, 4))
-            .unwrap();
+    assert_restored("crop", |m| {
+        m.crop_masked(Rect::new(0, 0, 2, 2), None).unwrap()
     });
+    assert_restored("flip layer", |m| m.flip_layer(Flip::Vertical).unwrap());
+    assert_restored("adjust", |m| m.adjust(Adjustment::Invert).unwrap());
     assert_restored("flatten", |m| m.flatten_image().unwrap());
     assert_restored("merge down", |m| {
         let _ = m.merge_layer_down();

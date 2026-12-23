@@ -172,8 +172,6 @@ fn a_copy_over_the_budget_is_refused_and_keeps_the_old_clipboard() {
         "a refused cut erases nothing"
     );
     m.set_floating_bytes(0);
-    m.clear_clipboard();
-    assert!(m.clipboard().is_none() && m.reserved().clipboard == 0);
 }
 
 #[test]

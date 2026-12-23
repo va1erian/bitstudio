@@ -10,7 +10,7 @@
 use xui_core::app::Ui;
 use xui_core::arrange::{GroupBuild, Handle, Layout, LayoutExt, column, group, label, row, slider};
 use xui_core::layout::Align;
-use xui_core::widget::{Button, GroupBox, HasText, Label, Slider};
+use xui_core::widget::{GroupBox, HasText, Label, Slider};
 
 use super::button_row;
 use crate::model::Adjustment;
@@ -119,8 +119,6 @@ pub(in crate::view) struct AdjustPanel {
     frame: Handle<GroupBox<Msg>>,
     sliders: Vec<Handle<Slider<Msg>>>,
     values: Vec<Handle<Label<Msg>>>,
-    ok: Handle<Button<Msg>>,
-    cancel: Handle<Button<Msg>>,
 }
 
 impl AdjustPanel {
@@ -131,8 +129,6 @@ impl AdjustPanel {
             frame: Handle::new(),
             sliders: (0..count).map(|_| Handle::new()).collect(),
             values: (0..count).map(|_| Handle::new()).collect(),
-            ok: Handle::new(),
-            cancel: Handle::new(),
         }
     }
 
@@ -167,8 +163,8 @@ impl AdjustPanel {
             .collect();
         children.push(button_row(
             "A preview until OK.",
-            (Msg::Adjust(kind, AdjustMsg::Ok), &self.ok),
-            (Msg::Adjust(kind, AdjustMsg::Cancel), &self.cancel),
+            Msg::Adjust(kind, AdjustMsg::Ok),
+            Msg::Adjust(kind, AdjustMsg::Cancel),
         ));
         let content: Layout<Msg> = column().gap(8).padding(8).children(children);
         group(kind.title(), content).bind(&self.frame)

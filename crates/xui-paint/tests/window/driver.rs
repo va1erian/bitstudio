@@ -242,10 +242,6 @@ impl Storage for OnePicture {
     fn load(&self) -> Option<Vec<u8>> {
         self.0.borrow().clone()
     }
-
-    fn available(&self) -> bool {
-        true
-    }
 }
 
 /// Builds the editor and runs `step` in its window; the image is the window

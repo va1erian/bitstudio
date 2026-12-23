@@ -174,14 +174,6 @@ impl Model {
         }
     }
 
-    /// Inserts pasted text at the caret.
-    pub fn type_str(&mut self, text: &str) {
-        if let Some(session) = &mut self.text {
-            session.edit.insert_str(text);
-            self.refresh_text();
-        }
-    }
-
     /// An editing key.
     pub fn text_key(&mut self, key: TextKey) {
         match key {

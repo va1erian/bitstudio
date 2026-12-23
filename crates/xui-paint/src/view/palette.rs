@@ -260,21 +260,11 @@ impl Palette {
         self.keys.clone()
     }
 
-    /// The panel's node identity.
-    pub fn id(&self) -> WidgetId {
-        self.control.id()
-    }
-
     /// Refreshes the shown primary/secondary colours.
     pub fn sync(&self, primary: Pixel, secondary: Pixel) {
         self.state.primary.set(primary);
         self.state.secondary.set(secondary);
         self.control.invalidate();
-    }
-
-    /// Shows or hides the panel.
-    pub fn set_visible(&self, visible: bool) {
-        self.control.set_visible(visible);
     }
 }
 
