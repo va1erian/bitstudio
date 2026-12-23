@@ -79,9 +79,11 @@ fn finish(mut bytes: Vec<u8>) -> Result<Vec<u8>, BuildError> {
     let end = (size - 1) as u32;
     bytes[HEADER_END..HEADER_END + 4].copy_from_slice(&end.to_be_bytes());
     // The sum of every word after the header.
-    let checksum = bytes[0x200..].chunks_exact(2).fold(0u16, |sum, w| {
-        sum.wrapping_add(u16::from_be_bytes([w[0], w[1]]))
-    });
+    let checksum = bytes[0x200..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .fold(0u16, |sum, w| sum.wrapping_add(u16::from_be_bytes(*w)));
     bytes[HEADER_CHECKSUM..HEADER_CHECKSUM + 2].copy_from_slice(&checksum.to_be_bytes());
     Ok(bytes)
 }

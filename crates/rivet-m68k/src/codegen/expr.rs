@@ -117,10 +117,11 @@ impl Gen<'_> {
     pub(super) fn offset(&mut self, index: &Expr, element: u32, bytes: u32, d: u8) -> String {
         // A word index is sign-extended, so big arrays need a long one.
         let long = bytes > 0x7FFF;
-        if element == 1 && !long {
-            if let Some(Source::Register(r)) = self.direct(index, 'w') {
-                return format!("d{r}.w");
-            }
+        if element == 1
+            && !long
+            && let Some(Source::Register(r)) = self.direct(index, 'w')
+        {
+            return format!("d{r}.w");
         }
         if long {
             self.eval_extended(index, d);

@@ -1,0 +1,85 @@
+# MD Studio
+
+Write a game once, and run it on a **Mega Drive**, a **Super Nintendo** and a
+**PC**. MD Studio is a small language, **Rivet**, with compilers that make real
+cartridge images, and an IDE with a code editor, a pixel editor, a map editor
+and built-in emulators.
+
+![Brick Storm on the PC, the Mega Drive and the Super Nintendo](docs/images/bricks.png)
+
+*[Brick Storm](examples/bricks), one source for the PC, the Mega Drive and the
+Super Nintendo (left to right).*
+
+```rust
+sprite STAR: (8, 8) = "gfx/star.png";
+
+component Speed { x: fix = 0.0, y: fix = 1.0 }
+
+start {
+    for i in 0..20 {
+        spawn (
+            Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
+            Speed { y: 0.5 + (i as fix) * 0.1 },
+            Sprite { image: STAR },
+        );
+    }
+}
+
+system fall {
+    for (pos: mut Pos, speed: Speed) {
+        pos.x += speed.x;
+        pos.y += speed.y;
+        if pos.y > 224.0 { pos.y = -8.0; }
+    }
+}
+```
+
+- **Entities, components, systems and events** are part of the language.
+- **Sprites, playfields, input and sound** are the same everywhere. The compiler
+  arranges tiles and palettes for each machine and says so when they do not fit.
+- **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
+- No external assembler, SDK or emulator is needed.
+
+## Start
+
+You need [Rust](https://rustup.rs). MD Studio is developed on Windows.
+
+```bash
+cargo run --release -p mdstudio -- --project examples/bricks
+```
+
+or without the IDE:
+
+```bash
+cargo build --release
+target/release/rivet new mygame
+target/release/rivet run mygame --target md
+target/release/rivet build mygame --export
+```
+
+Keys while a game runs: arrows, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> for A, B
+and C, <kbd>Enter</kbd> for Start.
+
+## Documents
+
+- [The language](docs/language.md)
+- [Architecture](docs/architecture.md)
+- [Conventions for contributors](AGENTS.md)
+- [Third-party code](THIRD_PARTY.md)
+
+## Limits
+
+- 60 frames a second (NTSC) only; PAL consoles are not handled.
+- The console builds are tested on the [jgenesis](https://github.com/jsgroth/jgenesis)
+  emulator cores, not on real hardware yet.
+- Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
+  window layers, no raster effects.
+- Sound is six voices of simple waves; there are no samples.
+- No cartridge saves.
+- Exported PC games run on the system they were exported on.
+
+## Licence
+
+GPL-3.0-or-later, because the emulator cores are; see [LICENSE](LICENSE). Every
+built game contains a small part of Rivet (its library, and the runtime or the
+player), which is under the same licence. There is no exception for games yet.

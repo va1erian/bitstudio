@@ -465,7 +465,7 @@ pub fn program(seed: u64) -> Program {
         tables,
         funcs: Vec::new(),
         depth: 0,
-        deeper: if seed % 7 == 0 { 4 } else { 0 },
+        deeper: if seed.is_multiple_of(7) { 4 } else { 0 },
     };
     for _ in 0..generator.rng.below(4) {
         let params = generator.rng.below(VALUES as u64 + 1) as u16;

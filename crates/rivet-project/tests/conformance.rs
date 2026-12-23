@@ -1,0 +1,176 @@
+//! The same program shows the same thing on every machine.
+
+use rivet_machine::{Button, Machine, Pad};
+use rivet_project::{Game, Project, Target, Unsaved};
+
+/// Every machine shows at least this much.
+const WIDTH: usize = 256;
+const HEIGHT: usize = 224;
+
+/// Builds `source` as the program of the project in `tests/data`.
+fn machine(source: &str, target: Target) -> Box<dyn Machine> {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
+    let project = Project::open(root).expect("a manifest");
+    let unsaved = Unsaved::from([("src/main.rv".into(), source.into())]);
+    let program = project.check(target, &unsaved).unwrap_or_else(|problems| {
+        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+        panic!("{}", lines.join("\n"))
+    });
+    let game = Game::build(&program).expect("it fits");
+    game.machine().expect("it loads")
+}
+
+/// The bright pixels of the left 256 columns.
+fn bright(machine: &dyn Machine) -> Vec<bool> {
+    let width = machine.size().0 as usize;
+    let rows = machine.picture().chunks(width * 4).take(HEIGHT);
+    let pixels = rows.flat_map(|row| row[..WIDTH * 4].chunks(4));
+    pixels
+        .map(|p| p[..3].iter().all(|part| *part > 200))
+        .collect()
+}
+
+/// Where two pictures first differ, if they do.
+fn difference(a: &[bool], b: &[bool]) -> Option<String> {
+    let at = (0..a.len()).find(|i| a[*i] != b[*i])?;
+    Some(format!(
+        "first difference at {}, {}",
+        at % WIDTH,
+        at / WIDTH
+    ))
+}
+
+/// Runs `source` for `frames` with the pad held as `pad` says and compares the
+/// bright pixels of all machines.
+fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
+    let pictures = Target::ALL.map(|target| {
+        let mut machine = machine(source, target);
+        for frame in 0..frames {
+            machine.step([pad(frame), Pad(0)]).expect("it runs");
+        }
+        bright(machine.as_ref())
+    });
+    let lit = pictures[0].iter().filter(|p| **p).count();
+    assert!(lit > 10, "only {lit} pixels are bright on the PC");
+    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+        if let Some(what) = difference(&pictures[0], picture) {
+            panic!("{} differs from the PC: {what}", target.title());
+        }
+    }
+}
+
+const SHOW: &str = "resource line: i16 = 0;
+    fn show(value: i32) {
+        let x = line / 26 * 12;
+        if value < 0 { front.text(x, line % 26 + 1, \"M\"); }
+        front.number(x + 1, line % 26 + 1, value, 9);
+        line += 1;
+    }
+    fn bits(value: fix) { show(value as i32); show(((value - (value as i32) as fix) * 1000.0) as i32); }";
+
+#[test]
+fn arithmetic_is_the_same() {
+    let source = format!(
+        "{SHOW}
+        resource a: fix = 3.75; resource b: fix = -1.3; resource n: i32 = -100007;
+        resource s: i16 = -7; resource u: u16 = 50000; resource c: u8 = 200;
+        const T: [i16; 4] = [5, -6, 700, -8000];
+        start {{
+            bits(a * b); bits(a / b); bits(b / a); bits(a + b); bits(-a - b); bits(a * 0.1);
+            show(n / 7); show(n % 7); show(n * 31); show(n >> 3); show(n << 2);
+            show((s / 2) as i32); show((s % 3) as i32); show((s >> 1) as i32); show((s * s) as i32);
+            show((u / 7) as i32); show((u % 7) as i32); show((u + 20000) as i32); show((u >> 5) as i32);
+            show((c + 100) as i32); show((c / 9) as i32); show((c ^ 0x55) as i32);
+            show(s as u16 as i32); show(c as i16 as i32); show(u as i16 as i32); show(b as i32);
+            show((a > b) as i32); show((s < 3) as i32); show((u > 3) as i32); show((n >= -100007) as i32);
+            for i in 0..4 {{ show(T[i] as i32); }}
+            bits(sin(20)); bits(cos(100)); show(random(1000) as i32); show(random(7) as i32);
+            show(n.abs()); show(s.max(-3) as i32); show(a.min(1.5) as i32); show((1 / s.max(0)) as i32);
+        }}"
+    );
+    same_everywhere(&source, 60, |_| Pad(0));
+}
+
+#[test]
+fn entities_and_events_are_the_same() {
+    let source = format!(
+        "{SHOW}
+        component Hp {{ n: i32 = 3, step: fix = 0.5 }} component Marked;
+        resource sum: i32 = 0;
+        event Gone(n: i32, by: u8);
+        on Gone(n, by) {{ sum += n * by as i32; }}
+        on Gone(n, by) {{ sum += 1; }}
+        start {{
+            for i in 0..40 {{ spawn (Hp {{ n: i as i32 * 3 }}, Pos {{ x: i as fix, y: 0.0 }}); }}
+            for e @ (h: mut Hp) {{
+                if h.n % 2 == 0 {{ e.add(Marked); }}
+                if h.n % 5 == 0 {{ emit Gone(h.n, 3); despawn e; }}
+                h.step *= 1.5;
+            }}
+            show(sum);
+            let mut n: i32 = 0;
+            for (Hp, Marked) {{ n += 1; }} show(n); n = 0;
+            for (h: Hp, p: Pos) without Marked {{ n += h.n + (p.x * h.step) as i32; }} show(n); n = 0;
+            for i in 0..20 {{ if spawn (Marked) != none {{ n += 1; }} }}
+            for (Marked) {{ n += 100; }} show(n);
+        }}"
+    );
+    same_everywhere(&source, 60, |_| Pad(0));
+}
+
+#[test]
+fn pads_and_sprites_are_the_same() {
+    let source = "sprite STAR: (8, 8) = \"star.png\"; component Me;
+        start { spawn (Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
+        system steer {
+            for (p: mut Pos, s: mut Sprite, Me) {
+                if pad.left { p.x -= 1.5; } if pad.right { p.x += 1.5; }
+                if pad.up { p.y -= 1.0; } if pad.down { p.y += 1.0; }
+                if pad.pressed.a { s.flip ^= 1; } if pad.pressed.b { s.flip ^= 2; }
+                if pad.c { spawn (Pos { x: p.x, y: p.y + 40.0 }, Sprite { image: STAR }); }
+                if pad.pressed.start { p.x = -3.0; }
+            }
+        }";
+    let held = |buttons: &[Button]| {
+        let mut pad = Pad(0);
+        buttons.iter().for_each(|b| pad.set(*b, true));
+        pad
+    };
+    // Machines start at different speeds: the input begins when all are ready.
+    let script = |last: Button| {
+        move |frame: u32| match frame {
+            60..80 => held(&[Button::Right, Button::Down]),
+            80..85 => held(&[Button::Up, Button::A]),
+            90..93 => held(&[Button::Left, Button::B]),
+            100 => held(&[last]),
+            _ => Pad(0),
+        }
+    };
+    same_everywhere(source, 120, script(Button::C));
+    same_everywhere(source, 120, script(Button::Start));
+}
+
+#[test]
+fn ticks_and_sound_run_on_every_machine() {
+    let source = "music M { speed: 6, track { wave: square, volume: 12, notes: \"A4 C5\" } }
+        start { play_music(M); }
+        system count { front.number(1, 1, screen.ticks as i32, 5); }";
+    for target in Target::ALL {
+        let mut machine = machine(source, target);
+        let mut sound = Vec::new();
+        for _ in 0..90 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            machine.take_audio(&mut sound);
+        }
+        let before = bright(machine.as_ref());
+        machine.step([Pad(0); 2]).expect("it runs");
+        assert!(
+            difference(&before, &bright(machine.as_ref())).is_some(),
+            "{} stands still",
+            target.title()
+        );
+        let late = &sound[sound.len() / 2..];
+        let loudest = late.iter().map(|s| s[0].abs()).fold(0.0, f32::max);
+        assert!(loudest > 0.02, "{} is silent: {loudest}", target.title());
+    }
+}
