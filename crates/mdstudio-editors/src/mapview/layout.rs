@@ -26,6 +26,7 @@ pub(super) struct Handles<M: 'static> {
     pub canvas: Handle<Surface<M>>,
     pub palette: Handle<Surface<M>>,
     pub tile_set: Handle<ComboBox<M>>,
+    pub guide: Handle<ComboBox<M>>,
     pub width: Handle<NumberField<M>>,
     pub height: Handle<NumberField<M>>,
     pub zoom: Handle<Label<M>>,
@@ -39,6 +40,7 @@ impl<M: 'static> Default for Handles<M> {
             canvas: Handle::new(),
             palette: Handle::new(),
             tile_set: Handle::new(),
+            guide: Handle::new(),
             width: Handle::new(),
             height: Handle::new(),
             zoom: Handle::new(),
@@ -123,6 +125,7 @@ fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
         .child(
             combo_box(&guides)
                 .on_select(move |index| guide(MapMsg::Guide(index)))
+                .bind(&handles.guide)
                 .width(230),
         )
         .child(

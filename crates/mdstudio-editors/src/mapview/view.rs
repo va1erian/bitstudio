@@ -214,6 +214,9 @@ impl<M: 'static> MapView<M> {
 
     /// Acts on `msg` and brings the widgets up to date.
     pub fn update(&mut self, msg: MapMsg, ui: &Ui<M>) {
+        if !matches!(msg, MapMsg::TileSet(_) | MapMsg::Guide(_)) {
+            self.adopt_choices(ui);
+        }
         // A size typed into a field counts once the field loses the focus.
         if msg == MapMsg::Resize
             && let Some(canvas) = self.handles.canvas.try_get()
@@ -286,6 +289,29 @@ impl<M: 'static> MapView<M> {
         self.sync(ui);
     }
 
+    /// Takes up what was chosen in a combo box with the arrow keys, which xui
+    /// does not report.
+    fn adopt_choices(&mut self, ui: &Ui<M>) {
+        let shown = |combo: &Handle<ComboBox<M>>| combo.try_get().map(|c| c.selected());
+        let guide = Guide::ALL
+            .iter()
+            .position(|g| *g == self.state.borrow().guide);
+        let guide = shown(&self.handles.guide).filter(|at| Some(*at) != guide);
+        let tiles = shown(&self.handles.tile_set).filter(|at| *at != self.tile_set_row());
+        let guide = guide.map(MapMsg::Guide);
+        for choice in guide.into_iter().chain(tiles.map(MapMsg::TileSet)) {
+            self.update(choice, ui);
+        }
+    }
+
+    /// The row of the map's tile set in its combo box; the first is "none".
+    fn tile_set_row(&self) -> usize {
+        let state = self.state.borrow();
+        let named = state.editor.document.map().tiles.as_ref();
+        let at = named.and_then(|name| self.pictures.iter().position(|p| p == name));
+        at.map_or(0, |i| i + 1)
+    }
+
     /// Brings every widget up to date with the editor. Call it once after the
     /// layout is mounted.
     pub fn sync(&mut self, ui: &Ui<M>) {
@@ -307,9 +333,7 @@ impl<M: 'static> MapView<M> {
             }
         }
         if let Some(combo) = handles.tile_set.try_get() {
-            let named = map.tiles.as_ref();
-            let at = named.and_then(|name| self.pictures.iter().position(|p| p == name));
-            ComboBox::select(&combo, at.map_or(0, |i| i + 1));
+            combo.select(self.tile_set_row());
         }
         if let Some(label) = handles.zoom.try_get() {
             label.set_text(&format!("{}x", state.map.camera.zoom()));

@@ -189,10 +189,8 @@ impl Studio {
     }
 
     pub(super) fn field_choice(&mut self, field: usize, choice: usize) {
-        if let Some((_, Input::Choice(_, chosen))) =
-            self.form.as_mut().and_then(|f| f.fields.get_mut(field))
-        {
-            *chosen = choice;
+        if let Some(form) = &mut self.form {
+            form.choose(field, choice);
         }
     }
 
@@ -200,6 +198,7 @@ impl Studio {
         let Some(mut form) = self.form.take() else {
             return;
         };
+        form.adopt_choices();
         let cancel = form.buttons.len() > 1 && button >= form.buttons.len() - 1;
         self.show_form(false);
         if cancel {

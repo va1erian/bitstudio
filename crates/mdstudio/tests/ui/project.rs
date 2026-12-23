@@ -123,6 +123,38 @@ fn every_machine_builds_and_the_log_of_the_console_is_clear() {
 }
 
 #[test]
+fn choices_made_with_the_arrow_keys_count() {
+    let fixture = Fixture::new("arrows");
+    let root = fixture.starter();
+    let folder = root.clone();
+    let config = fixture.config(Some(&root));
+    let (_, state) = drive(Theme::light(), config, move |d: &Driver| {
+        d.checked();
+        let pick = |x, y| {
+            d.stage.click(x, y);
+            d.key(Key::DOWN, true);
+            d.key(Key::RETURN, true);
+        };
+        // The chooser at the right end of the toolbar.
+        pick(1360, 49);
+        d.send(Msg::Do(Cmd::Build));
+        d.until("the build", |s| !s.building);
+
+        d.send(Msg::Do(Cmd::NewMap));
+        pick(720, 590);
+        d.send(Msg::FormButton(0));
+        let map = std::fs::read_to_string(folder.join("maps/level.map")).unwrap();
+        assert!(map.contains("# tiles gfx/"), "{map}");
+    });
+    let built = |name: &str| state.console.iter().any(|l| l.starts_with(name));
+    assert!(
+        built("Mega Drive: ") && !built("PC: "),
+        "{:?}",
+        state.console
+    );
+}
+
+#[test]
 fn keys_reach_the_game_and_its_log_reaches_the_console() {
     let fixture = Fixture::new("pads");
     let root = fixture.starter();

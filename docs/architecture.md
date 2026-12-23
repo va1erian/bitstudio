@@ -23,6 +23,8 @@ an IDE around them.
 | `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
+| `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
+| `mdstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `mdstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
 
 ## Principles
@@ -112,3 +114,19 @@ continue in `$7F`. VRAM words: background tiles `$0000`, front (BG1) map
 `rivet_machine::Machine` is one step-by-step machine: pads in, a picture and
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
+
+## The IDE
+
+`mdstudio` is one xui app: `ui::Studio` holds the widgets and takes every
+`Msg`. What can take long runs elsewhere and answers with a message:
+
+- **Checks and builds** (`jobs`) run on worker threads. A check covers the text
+  in the editors, saved or not, and one that is out of date is dropped.
+- **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
+  picture, the log and the pads with the window; nothing queues up, so a slow
+  window skips pictures and never slows the game.
+- **Pictures and maps** open in windows of their own through the `AssetEditors`
+  trait. A saved file is read again by the check and by open maps.
+
+`model` has no widgets and is tested alone; `tests/ui` drives the whole window
+without opening one, and writes pictures of it to `target/snapshots`.

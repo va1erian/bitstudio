@@ -1,5 +1,6 @@
 //! The settings file in the user's configuration folder.
 
+use rivet_project::Target;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io;
@@ -42,7 +43,7 @@ impl Default for Settings {
         Settings {
             recent: Vec::new(),
             theme: ThemeChoice::System,
-            target: "pc".into(),
+            target: Target::Pc.id().into(),
             sound: true,
             emulators: BTreeMap::new(),
         }

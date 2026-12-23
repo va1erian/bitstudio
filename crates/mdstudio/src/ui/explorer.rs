@@ -121,21 +121,27 @@ impl Studio {
     }
 
     /// The folder new files are suggested in: the selected one, or the one the
-    /// selected file is in, else `fallback`.
+    /// selected file is in, else `fallback`, which also stands in for `src/`.
     fn folder_for(&self, fallback: &str) -> String {
         let selected = self.selected.as_deref();
         let node = self
             .entries
             .iter()
             .find(|n| Some(n.name.as_str()) == selected);
-        match node {
+        let folder = match node {
             Some(node) if node.folder => format!("{}/", node.name),
             Some(node) => node
                 .name
                 .rsplit_once('/')
                 .map_or(String::new(), |(folder, _)| format!("{folder}/")),
-            None => fallback.to_owned(),
+            None => return fallback.to_owned(),
+        };
+        // The open source file is usually the selected one; pictures and maps
+        // do not belong beside it.
+        if folder == "src/" {
+            return fallback.to_owned();
         }
+        folder
     }
 
     pub(super) fn new_file_form(&mut self, ui: &Ui<Msg>) {

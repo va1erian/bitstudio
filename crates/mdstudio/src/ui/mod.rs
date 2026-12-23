@@ -17,6 +17,7 @@ pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
 
 use crate::model::settings::ThemeChoice;
+use rivet_project::Target;
 use xui::widget::HasText;
 use xui::{App, Theme, Ui};
 
@@ -61,6 +62,7 @@ impl Studio {
         if self.form.take().is_some() {
             self.show_form(false);
         }
+        self.adopt_target();
         match command {
             Cmd::Find => self.find_form(ui),
             Cmd::FindNext => self.find_next(ui),
@@ -95,9 +97,9 @@ impl Studio {
             Cmd::Reset => self.reset_game(),
             Cmd::Screenshot => self.screenshot(),
             Cmd::Emulator => self.external_emulator(ui),
-            Cmd::TargetPc => self.choose_target("pc"),
-            Cmd::TargetMegaDrive => self.choose_target("md"),
-            Cmd::TargetSnes => self.choose_target("snes"),
+            Cmd::TargetPc => self.choose_target(Target::Pc),
+            Cmd::TargetMegaDrive => self.choose_target(Target::MegaDrive),
+            Cmd::TargetSnes => self.choose_target(Target::Snes),
             Cmd::Light => self.choose_theme(ThemeChoice::Light, ui),
             Cmd::Dark => self.choose_theme(ThemeChoice::Dark, ui),
             Cmd::Sound => {
@@ -132,6 +134,7 @@ impl Studio {
     /// The periodic work: checking after a pause in typing, and the caret's
     /// position.
     fn tick(&mut self) {
+        self.adopt_target();
         if self.debounce.fire(std::time::Instant::now()) {
             self.request_check();
         }

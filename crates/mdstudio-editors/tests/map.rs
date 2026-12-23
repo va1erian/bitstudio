@@ -366,6 +366,27 @@ fn the_window_opener_reports_its_state() {
 }
 
 #[test]
+fn a_tile_set_chosen_with_the_arrow_keys_counts() {
+    let scratch = project("arrows");
+    let root = scratch.0.clone();
+    assert_eq!(saved_map(&root).tiles.as_deref(), Some("gfx/tiles.png"));
+    drive(&root, Theme::light(), None, |driver| {
+        // The tile set's combo box, in the side panel.
+        driver.stage.click(124, 128);
+        for key in [Key::UP, Key::RETURN] {
+            driver.stage.inject(Event::KeyDown {
+                key,
+                modifiers: Modifiers::NONE,
+                repeat: 1,
+                system: false,
+            });
+        }
+        driver.send(MapMsg::Save);
+    });
+    assert_ne!(saved_map(&root).tiles.as_deref(), Some("gfx/tiles.png"));
+}
+
+#[test]
 fn snapshots_of_the_map_editor() {
     for (theme, name) in [(Theme::light(), "light"), (Theme::dark(), "dark")] {
         let scratch = project("snap");

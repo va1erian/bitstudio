@@ -5,9 +5,10 @@ use super::msg::Msg;
 use xui::Ui;
 use xui::arrange::Align;
 use xui::arrange::{
-    Entry, IntoEntry, Layout, LayoutExt, button, column, combo_box, edit, label, row,
+    Entry, Handle, IntoEntry, Layout, LayoutExt, button, column, combo_box, edit, label, row,
 };
 use xui::backend::Result;
+use xui::widget::ComboBox;
 
 /// One input of a form.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,7 +60,7 @@ pub enum Pending {
 }
 
 /// An open question.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Form {
     /// What it is about.
     pub title: String,
@@ -74,6 +75,8 @@ pub struct Form {
     pub purpose: Purpose,
     /// Why the last accept was refused.
     pub error: Option<String>,
+    /// The combo boxes on screen and the fields they show.
+    combos: Vec<(usize, Handle<ComboBox<Msg>>)>,
 }
 
 impl Form {
@@ -86,6 +89,7 @@ impl Form {
             buttons: vec![accept.to_owned(), "Cancel".to_owned()],
             purpose,
             error: None,
+            combos: Vec::new(),
         }
     }
 
@@ -111,6 +115,7 @@ impl Form {
 
     /// Adds a choice.
     pub fn choice(mut self, label: &str, options: Vec<String>, chosen: usize) -> Form {
+        self.combos.push((self.fields.len(), Handle::new()));
         self.fields
             .push((label.to_owned(), Input::Choice(options, chosen)));
         self
@@ -128,12 +133,40 @@ impl Form {
         }
     }
 
+    /// Chooses option `chosen` in field `index`.
+    pub fn choose(&mut self, index: usize, chosen: usize) {
+        if let Some((_, Input::Choice(_, at))) = self.fields.get_mut(index) {
+            *at = chosen;
+        }
+        let combo = self.combos.iter().find(|(field, _)| *field == index);
+        if let Some(combo) = combo.and_then(|(_, combo)| combo.try_get()) {
+            combo.select(chosen);
+        }
+    }
+
+    /// Takes up what was chosen with the arrow keys, which xui's combo box
+    /// does not report.
+    pub fn adopt_choices(&mut self) {
+        for (index, combo) in &self.combos {
+            if let Some((_, Input::Choice(_, at))) = self.fields.get_mut(*index)
+                && let Some(combo) = combo.try_get()
+            {
+                *at = combo.selected();
+            }
+        }
+    }
+
     /// The index chosen in field `index`.
     pub fn chosen(&self, index: usize) -> usize {
         match self.fields.get(index) {
             Some((_, Input::Choice(_, chosen))) => *chosen,
             _ => 0,
         }
+    }
+
+    fn combo(&self, index: usize) -> &Handle<ComboBox<Msg>> {
+        let at = self.combos.iter().position(|(field, _)| *field == index);
+        &self.combos[at.expect("every choice has a combo box")].1
     }
 
     /// The card's content.
@@ -156,6 +189,7 @@ impl Form {
                             combo.select(chosen);
                             combo
                         })
+                        .bind(self.combo(index))
                         .into_entry()
                 }
             });
