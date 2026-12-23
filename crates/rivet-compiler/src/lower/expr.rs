@@ -4,7 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
-use super::operator::tells;
+use super::control::Goal;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
@@ -34,10 +34,10 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Index(value, index) => self.index(value, index),
             ExprKind::Spawn(components) => self.spawn(components),
             ExprKind::If(condition, then, other) => {
-                self.if_expr(condition, then, other.as_deref(), want)
+                self.if_expr(condition, then, other.as_deref(), Goal::Want(want))
             }
-            ExprKind::Match(value, arms) => self.match_expr(span, value, arms, want),
-            ExprKind::Block(block) => self.block(block, want),
+            ExprKind::Match(value, arms) => self.match_expr(span, value, arms, Goal::Want(want)),
+            ExprKind::Block(block) => self.block(block, Goal::Want(want)),
             ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
                 span,
                 "an array can only be the value of a constant or a resource",
@@ -121,10 +121,21 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
         let to = self.cx.plain_type(ty)?;
-        // Branches agree on a type of their own, which is converted then.
-        let branches = matches!(value.kind, ExprKind::If(..) | ExprKind::Match(..));
-        let hint = (!branches || !tells(value)).then_some(to);
-        let operand = self.expr(value, hint)?;
+        self.cast_to(value, ty, to)
+    }
+
+    /// `value as ty`, where `to` is what `ty` names. Of branches, each is
+    /// converted, so they need not have one type.
+    pub(super) fn cast_to(&mut self, value: &'a Expr, ty: &'a TypeRef, to: Type) -> Checked<Value> {
+        let goal = Goal::Cast(ty, to);
+        let operand = match &value.kind {
+            ExprKind::Block(block) => self.block(block, goal),
+            ExprKind::If(condition, then, other) => {
+                self.if_expr(condition, then, other.as_deref(), goal)
+            }
+            ExprKind::Match(subject, arms) => self.match_expr(value.span, subject, arms, goal),
+            _ => self.expr(value, Some(to)),
+        }?;
         let from = operand.ty;
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
         // The prelude sees the numbers behind every type.

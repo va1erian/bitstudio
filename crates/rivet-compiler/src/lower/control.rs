@@ -2,13 +2,36 @@
 
 use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Arm, Block, Expr, Pattern};
+use rivet_syntax::ast::{Arm, Block, Expr, Pattern, TypeRef};
 
-use super::operator::tells;
+use super::operator::adapts;
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
 use crate::types::Type;
+
+/// What is asked of a block and of the branches of an `if` or a `match`.
+#[derive(Clone, Copy)]
+pub(super) enum Goal<'a> {
+    /// A value, where whole numbers become this type.
+    Want(Option<Type>),
+    /// A value of any type, which every branch converts to this one.
+    Cast(&'a TypeRef, Type),
+}
+
+impl Goal<'_> {
+    /// The goal once the type of another branch is known.
+    fn or(self, hint: Option<Type>) -> Self {
+        match self {
+            Goal::Want(None) => Goal::Want(hint),
+            _ => self,
+        }
+    }
+
+    fn is_open(self) -> bool {
+        matches!(self, Goal::Want(None))
+    }
+}
 
 /// A branch that was lowered on its own.
 struct Branch {
@@ -23,14 +46,20 @@ fn number(branch: &Checked<Branch>) -> Option<Type> {
     ty.is_number().then_some(ty)
 }
 
-/// Whether a block ends in a value whose type is open.
-fn is_open(block: &Block) -> bool {
-    block.tail.as_ref().is_some_and(|tail| !tells(tail))
+fn block_adapts(block: &Block) -> bool {
+    block.tail.as_ref().is_some_and(|tail| adapts(tail))
 }
 
 impl<'a> Lowerer<'_, 'a> {
+    fn reach(&mut self, expr: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
+        match goal {
+            Goal::Want(want) => self.expr(expr, want),
+            Goal::Cast(ty, to) => self.cast_to(expr, ty, to),
+        }
+    }
+
     /// Lowers a block to its result.
-    pub(super) fn block(&mut self, block: &'a Block, want: Option<Type>) -> Checked<Value> {
+    pub(super) fn block(&mut self, block: &'a Block, goal: Goal<'a>) -> Checked<Value> {
         self.scoped(|l| {
             let mut ends = false;
             let mut failed = false;
@@ -42,7 +71,7 @@ impl<'a> Lowerer<'_, 'a> {
             let value = match &block.tail {
                 Some(tail) => {
                     l.line(tail.span);
-                    l.expr(tail, want)?
+                    l.reach(tail, goal)?
                 }
                 None => Value::unit(),
             };
@@ -59,7 +88,7 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Lowers a block for its effects; its result, if any, is an error.
     pub(super) fn unit_block(&mut self, block: &'a Block) {
-        let Ok(value) = self.block(block, None) else {
+        let Ok(value) = self.block(block, Goal::Want(None)) else {
             return;
         };
         if let Some(tail) = &block.tail {
@@ -72,22 +101,25 @@ impl<'a> Lowerer<'_, 'a> {
         condition: &'a Expr,
         then: &'a Block,
         other: Option<&'a Expr>,
-        want: Option<Type>,
+        goal: Goal<'a>,
     ) -> Checked<Value> {
         let condition = self.typed(condition, Type::Bool);
         let Some(other) = other else {
-            let yes = self.branch(then.span, |l| l.block(then, want));
+            let yes = self.branch(then.span, |l| l.block(then, goal));
             return self.if_only(condition?, yes?);
         };
         // The branch that is only a number takes the type of the other.
-        let (yes, no) = if want.is_none() && is_open(then) {
-            let no = self.branch(other.span, |l| l.expr(other, None));
+        let (yes, no) = if goal.is_open() && block_adapts(then) {
+            let no = self.branch(other.span, |l| l.reach(other, goal));
             let hint = number(&no);
-            (self.branch(then.span, |l| l.block(then, hint)), no)
+            (self.branch(then.span, |l| l.block(then, goal.or(hint))), no)
         } else {
-            let yes = self.branch(then.span, |l| l.block(then, want));
-            let hint = want.or(number(&yes));
-            (yes, self.branch(other.span, |l| l.expr(other, hint)))
+            let yes = self.branch(then.span, |l| l.block(then, goal));
+            let hint = number(&yes);
+            (
+                yes,
+                self.branch(other.span, |l| l.reach(other, goal.or(hint))),
+            )
         };
         let (condition, yes, no) = (condition?, yes?, no?);
         let ty = self.common_type([&yes, &no])?;
@@ -171,7 +203,7 @@ impl<'a> Lowerer<'_, 'a> {
         span: Span,
         value: &'a Expr,
         arms: &'a [Arm],
-        want: Option<Type>,
+        goal: Goal<'a>,
     ) -> Checked<Value> {
         let value = self.expr(value, None)?;
         let subject = self.save(value);
@@ -180,12 +212,12 @@ impl<'a> Lowerer<'_, 'a> {
         let (plain, telling): (Vec<_>, Vec<_>) = arms
             .iter()
             .enumerate()
-            .partition(|(_, arm)| want.is_none() && !tells(&arm.body));
-        let mut hint = want;
+            .partition(|(_, arm)| goal.is_open() && adapts(&arm.body));
+        let mut hint = None;
         let mut branches = Vec::new();
         for (index, arm) in telling.into_iter().chain(plain) {
             let condition = self.arm_condition(&subject, &arm.patterns)?;
-            let branch = self.branch(arm.body.span, |l| l.expr(&arm.body, hint));
+            let branch = self.branch(arm.body.span, |l| l.reach(&arm.body, goal.or(hint)));
             hint = hint.or(number(&branch));
             branches.push((index, condition, branch?));
         }

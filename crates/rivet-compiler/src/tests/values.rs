@@ -1,6 +1,6 @@
 //! Expressions, statements and functions.
 
-use super::logs;
+use super::{logs, messages};
 
 #[test]
 fn whole_numbers_take_the_type_they_meet() {
@@ -73,18 +73,33 @@ fn branches_are_converted_after_they_agree() {
 }
 
 #[test]
-fn branches_of_numbers_only_take_the_wanted_type() {
-    let body = "let n = 20; let a = n > 0;
+fn a_conversion_reaches_into_every_branch() {
+    let declarations = "resource A: [u8; 20] = [0; 20];";
+    let body = "let n = 20; let a = n > 0; let y = 7 as i32; let b: u8 = 7; let f = 1.5;
         log((if a { 1 << n } else { 1 }) as i32);
         log((if a { 300.max(200) * 200 } else { 1 }) as i32);
         log(((if a { 7.min(9) / 2 } else { 1 }) as fix * 2.0) as i32);
         log((if a { 5.max(3) } else { 70000 }) as i32);
-        log((match n { 20 => { -(1 << n) } _ => 1 }) as i32);
-        let wide = 5 as i32;
-        log((if a { 1 << n } else { wide }) as i32);
-        log(if a { 1 << n } else { wide });";
+        log((if a { A.len() * 5000 } else { 0 }) as i32);
+        log((if a { A.len() } else { 70000 }) as i32);
+        log((if a { (1 << n) + y } else { 0 }) as i32);
+        log((match a { true => 5.max(3) * y, false => 0 }) as i32);
+        log((if a { 2.max(1) + b } else { 0 }) as u8 as i32);
+        log(((if a { 3.min(9) / 2 + f } else { 1 }) as fix * 2.0) as i32);
+        log((if !a { 1 } else if a { let t = n; if a { t } else { 0 } } else { 2 }) as i32);
+        log((if a { b } else { f }) as i32);
+        let t = (if a { 5 } else { blank }) as tile; back.put(0, 0, t);";
     let big = 1 << 20;
-    assert_eq!(logs("", body), [big, 60000, 7, 5, -big, big, big]);
+    let expected = [big, 60000, 7, 5, 100_000, 20, big + 7, 35, 9, 6, 20, 7];
+    assert_eq!(logs(declarations, body), expected);
+}
+
+#[test]
+fn branches_without_a_value_cannot_be_converted() {
+    for body in ["(if a {} else {}) as i32", "(if a { 1 } else {}) as i32"] {
+        let source = format!("start {{ let a = screen.ticks > 0; let b = {body}; }}");
+        assert_eq!(messages(&source).len(), 1, "{body}");
+    }
 }
 
 #[test]

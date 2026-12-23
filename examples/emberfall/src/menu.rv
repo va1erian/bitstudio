@@ -214,8 +214,7 @@ fn menu_equip() {
         if part >= 0 {
             let item = pick_from_bag(if part == 0 { Kind::Weapon } else { Kind::Armor }, false, false);
             if item > 0 {
-                equip(user, ALL_ITEMS[item]);
-                play(DOOR);
+                play(if equip(user, ALL_ITEMS[item]) { DOOR } else { CANCEL });
             }
         }
     }

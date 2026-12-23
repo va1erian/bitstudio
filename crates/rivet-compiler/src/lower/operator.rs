@@ -2,7 +2,7 @@
 
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, LogicOp, Stmt, Ty, UnOp};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Binary, Block, Expr, ExprKind, Unary};
+use rivet_syntax::ast::{Binary, Expr, ExprKind, Unary};
 
 use super::{Lowerer, Value};
 use crate::context::Checked;
@@ -49,27 +49,6 @@ pub(super) fn adapts(expr: &Expr) -> bool {
             matches!(kind(*op), Kind::Arithmetic(_)) && adapts(a) && adapts(b)
         }
         _ => false,
-    }
-}
-
-/// Whether an expression has a type of its own, whatever is wanted of it. Of
-/// shifts and methods the first operand decides, and of branches any.
-pub(super) fn tells(expr: &Expr) -> bool {
-    let block = |block: &Block| block.tail.as_ref().is_some_and(|tail| tells(tail));
-    match &expr.kind {
-        ExprKind::Int(_) => false,
-        ExprKind::Unary(_, a) | ExprKind::Method(a, ..) => tells(a),
-        ExprKind::Binary(op, a, b) => match kind(*op) {
-            Kind::Arithmetic(BinOp::Shl | BinOp::Shr) => tells(a),
-            Kind::Arithmetic(_) => tells(a) || tells(b),
-            Kind::Compare(_) | Kind::Logic(_) => true,
-        },
-        ExprKind::Block(inner) => block(inner),
-        ExprKind::If(_, then, other) => {
-            block(then) || other.as_ref().is_some_and(|other| tells(other))
-        }
-        ExprKind::Match(_, arms) => arms.iter().any(|arm| tells(&arm.body)),
-        _ => true,
     }
 }
 
