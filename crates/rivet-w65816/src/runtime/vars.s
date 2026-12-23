@@ -1,0 +1,37 @@
+; Addresses shared by the runtime. See alloc.rs for the whole map.
+HAL0 = $00              ; arguments of the hardware operations
+HAL1 = $02
+HAL2 = $04
+HAL3 = $06
+HAL4 = $08
+FRAME = $30             ; vertical blanks counted by the NMI handler
+LAST_FRAME = $32
+PADS = $34              ; two words
+OAM_NEXT = $38          ; bytes of the sprite list in use
+OAM_SHOWN = $3A         ; bytes in use in the last frame
+CG_DIRTY = $3C
+BRIGHT = $3E            ; the INIDISP value
+SCROLL = $40            ; x, y-1 of layer 0, then of layer 1
+DIRTY = $48             ; changed rows: 32 bits for layer 0, then layer 1
+T0 = $50                ; scratch of the hardware routines
+T1 = $52
+T2 = $54
+T3 = $56
+T4 = $58
+T5 = $5A
+T6 = $5C
+SND_SEQ = $5E           ; last command number sent to the sound processor
+
+OAM = $2000             ; 512 bytes, then the 32-byte high table
+OAM_HIGH = $2200
+CGSHADOW = $2220        ; 64 colours
+VOICE_WANT = $22A0      ; per voice: wave, pitch, volume, unused
+VOICE_HAS = $22D0       ; per voice: sample, pitch register, volume, unused
+SND_KOF = $2300         ; KOF bits the DSP has
+SND_NON = $2302         ; noise bits
+SND_FLG = $2304
+SND_HEAD = $2306        ; queue of DSP writes: read position (bytes)
+SND_TAIL = $2308        ; write position
+SND_DEAD = $230A        ; nonzero: no sound processor answered
+SND_QUEUE = $2400       ; 128 words: register, value
+MAP = $2800             ; layer 0 (4 KiB), then layer 1

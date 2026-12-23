@@ -1394,6 +1394,14 @@ name = "rivet-syntax"
 version = "0.1.0"
 
 [[package]]
+name = "rivet-w65816"
+version = "0.1.0"
+dependencies = [
+ "rivet-mir",
+ "wdc65816-emu",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"

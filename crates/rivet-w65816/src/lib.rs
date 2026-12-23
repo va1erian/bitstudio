@@ -1,0 +1,160 @@
+//! The Super Nintendo backend of Rivet: from MIR to a bootable cartridge.
+//!
+//! [`build`] produces a HiROM + FastROM NTSC image with no external tools: the
+//! code generator and the runtime are both assembly text for the assembler in
+//! this crate, so [`Rom::listing`] shows everything that was built.
+
+#![forbid(unsafe_code)]
+
+mod alloc;
+mod asm;
+mod codegen;
+mod data;
+mod link;
+mod math;
+mod sound;
+mod spc;
+
+use std::fmt;
+
+use rivet_mir::{FuncId, Program, Stmt, Target};
+
+/// A built cartridge.
+#[derive(Clone, Debug)]
+pub struct Rom {
+    /// The image; its size is a power of two.
+    pub bytes: Vec<u8>,
+    /// Addresses, bytes and assembly source, line by line.
+    pub listing: String,
+    /// Bytes from the start of work RAM up to the last global.
+    pub ram_used: u32,
+    /// Bytes of code and data in the ROM, without padding.
+    pub rom_used: u32,
+    /// The work RAM address of every global, by [`rivet_mir::GlobalId`]. An
+    /// `I32` array is a plane of low words followed by a plane of high words;
+    /// every other element is a word.
+    pub globals: Vec<u32>,
+    /// The ROM address of every function, by [`FuncId`].
+    pub functions: Vec<u32>,
+}
+
+/// Why a program could not be built.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BuildError {
+    /// The program was lowered for another machine.
+    WrongTarget(Target),
+    /// The program or its graphics break a rule of the MIR or the hardware.
+    Invalid(String),
+    /// It needs more ROM or RAM than there is.
+    TooLarge(String),
+    /// A bug in this crate.
+    Internal(String),
+}
+
+impl fmt::Display for BuildError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BuildError::WrongTarget(target) => write!(
+                f,
+                "the program was lowered for the {}, not the Super Nintendo",
+                target.title()
+            ),
+            BuildError::Invalid(why) => write!(f, "invalid program: {why}"),
+            BuildError::TooLarge(why) => write!(f, "program too large: {why}"),
+            BuildError::Internal(why) => write!(f, "Super Nintendo backend error: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for BuildError {}
+
+impl From<asm::AsmError> for BuildError {
+    fn from(error: asm::AsmError) -> Self {
+        BuildError::Internal(format!("assembly {error}"))
+    }
+}
+
+/// The functions each function is called by.
+fn callers(program: &Program) -> Vec<Vec<usize>> {
+    fn visit(body: &[Stmt], from: usize, out: &mut [Vec<usize>]) {
+        for stmt in body {
+            match stmt {
+                Stmt::Call(_, callee, _) => {
+                    if let Some(list) = out.get_mut(callee.index())
+                        && !list.contains(&from)
+                    {
+                        list.push(from);
+                    }
+                }
+                Stmt::If(_, then, other) => {
+                    visit(then, from, out);
+                    visit(other, from, out);
+                }
+                Stmt::Loop { body, step, .. } => {
+                    visit(body, from, out);
+                    visit(step, from, out);
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = vec![Vec::new(); program.funcs.len()];
+    for (i, func) in program.funcs.iter().enumerate() {
+        visit(&func.body, i, &mut out);
+    }
+    out
+}
+
+fn validate(program: &Program) -> Result<(), BuildError> {
+    if program.target != Target::Snes {
+        return Err(BuildError::WrongTarget(program.target));
+    }
+    let entry = program.funcs.get(program.entry.index());
+    if !entry.is_some_and(|f| f.params == 0) {
+        return Err(BuildError::Invalid("there is no entry function".into()));
+    }
+    if program.tables.iter().any(|t| t.data.is_empty()) {
+        return Err(BuildError::Invalid("a table is empty".into()));
+    }
+    Ok(())
+}
+
+/// Compiles `program` into a cartridge image.
+///
+/// The MIR is assumed to be well typed, as the front end produces it.
+pub fn build(program: &Program) -> Result<Rom, BuildError> {
+    validate(program)?;
+    let alloc = alloc::Allocation::new(program).map_err(BuildError::Invalid)?;
+    let functions = callers(program)
+        .into_iter()
+        .enumerate()
+        .map(|(i, callers)| {
+            let text = codegen::function(program, &alloc, FuncId(i as u16))
+                .map_err(BuildError::TooLarge)?;
+            Ok(link::Function { text, callers })
+        })
+        .collect::<Result<Vec<_>, BuildError>>()?;
+    let (constants, mut blocks) = data::blocks(program).map_err(BuildError::Invalid)?;
+    let (init, image) = data::initial_globals(program, &alloc);
+    blocks.push(image);
+    let prelude = format!(
+        "{constants}entry_point = {}\n",
+        codegen::label(program.entry)
+    );
+    let code = link::link(&prelude, &init, functions, blocks)?;
+    let address = |label: &str| code.symbols.get(label).copied().unwrap_or(0);
+    let globals = (0..program.globals.len())
+        .map(|i| 0x7E_0000 + u32::from(alloc.global(rivet_mir::GlobalId(i as u16))))
+        .collect();
+    let functions = (0..program.funcs.len())
+        .map(|i| address(&codegen::label(FuncId(i as u16))))
+        .collect();
+    Ok(Rom {
+        bytes: link::image(&code, &program.title)?,
+        rom_used: code.len() as u32,
+        listing: code.listing,
+        ram_used: alloc.globals_end,
+        globals,
+        functions,
+    })
+}
