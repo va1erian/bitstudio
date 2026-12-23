@@ -34,6 +34,8 @@ system fall {
 }
 ```
 
+![The IDE with Brick Storm running](docs/images/ide.png)
+
 - **Entities, components, systems and events** are part of the language.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
@@ -57,6 +59,9 @@ target/release/rivet run mygame --target md
 target/release/rivet build mygame --export
 ```
 
+`rivet-player`, which the second command builds, must be beside the IDE to export
+PC programs from it.
+
 Keys while a game runs: arrows, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> for A, B
 and C, <kbd>Enter</kbd> for Start.
 
@@ -76,6 +81,7 @@ and C, <kbd>Enter</kbd> for Start.
   window layers, no raster effects.
 - Sound is six voices of simple waves; there are no samples.
 - No cartridge saves.
+- In the picture editor the Text tool and the system clipboard do nothing yet.
 - Exported PC games run on the system they were exported on.
 
 ## Licence
