@@ -1,0 +1,157 @@
+//! Checking while typing, the problems list and the console.
+
+use super::msg::Msg;
+use super::state::Studio;
+use crate::jobs::{CheckRequest, CheckResult};
+use rivet_project::{Problem, Unsaved};
+use xui::icon::{IconRef, Lucide};
+use xui::widget::ListModel;
+use xui::Ui;
+
+/// The most lines the console keeps.
+const CONSOLE: usize = 1000;
+
+struct Rows(Vec<[String; 3]>);
+
+impl ListModel for Rows {
+    fn rows(&self) -> usize {
+        self.0.len()
+    }
+
+    fn cell(&self, row: usize, column: usize) -> Option<&str> {
+        self.0.get(row)?.get(column).map(String::as_str)
+    }
+
+    fn icon(&self, _row: usize) -> Option<IconRef> {
+        Some(IconRef::Lucide(Lucide::CircleX))
+    }
+}
+
+/// The file, line and column a line of output starts with.
+fn location(line: &str) -> Option<(&str, usize, usize)> {
+    let mut parts = line.splitn(4, ':');
+    let file = parts.next()?;
+    let number = parts.next()?.parse().ok()?;
+    let column = parts.next().and_then(|c| c.parse().ok()).unwrap_or(1);
+    file.contains('.').then_some((file, number, column))
+}
+
+impl Studio {
+    /// Checks the project as it is in the editors now.
+    pub(super) fn request_check(&mut self) {
+        self.generation += 1;
+        let Some(project) = &self.project else {
+            self.checked_generation = self.generation;
+            return;
+        };
+        let unsaved: Unsaved = self
+            .tabs
+            .iter()
+            .map(|t| (t.document.name.clone(), t.document.bytes()))
+            .collect();
+        self.checker.request(CheckRequest {
+            generation: self.generation,
+            root: project.root().to_owned(),
+            target: self.target(),
+            unsaved,
+        });
+    }
+
+    pub(super) fn checked(&mut self, result: CheckResult) {
+        if result.generation != self.generation {
+            return;
+        }
+        self.checked_generation = result.generation;
+        self.checks += 1;
+        *self.index.borrow_mut() = result.index;
+        self.set_problems(result.problems);
+    }
+
+    pub(super) fn set_problems(&mut self, problems: Vec<Problem>) {
+        self.problems = problems;
+        let rows = self
+            .problems
+            .iter()
+            .map(|p| {
+                let mut message = p.message.clone();
+                if let Some(help) = &p.help {
+                    message = format!("{message} ({help})");
+                }
+                let place = p.place.as_ref();
+                [
+                    message,
+                    place.map_or(String::new(), |p| p.file.clone()),
+                    place.map_or(String::new(), |p| p.line.to_string()),
+                ]
+            })
+            .collect();
+        self.widgets.problems.get().set_model(Rows(rows));
+        self.mark_problems();
+        let count = match self.problems.len() {
+            0 => "No problems".to_owned(),
+            1 => "1 problem".to_owned(),
+            n => format!("{n} problems"),
+        };
+        let title = match self.problems.len() {
+            0 => "Problems".to_owned(),
+            n => format!("Problems ({n})"),
+        };
+        self.widgets.bottom.get().rename_page(0, &title);
+        self.widgets.status.get().set_text(2, &count);
+    }
+
+    pub(super) fn go_to_problem(&mut self, row: usize, _ui: &Ui<Msg>) {
+        let Some(place) = self.problems.get(row).and_then(|p| p.place.clone()) else {
+            return;
+        };
+        self.go_to(&place.file, place.line, place.column);
+    }
+
+    /// Adds a line to the console.
+    pub(super) fn log(&mut self, line: impl Into<String>) {
+        self.log_lines(vec![line.into()]);
+    }
+
+    pub(super) fn log_lines(&mut self, lines: Vec<String>) {
+        for line in lines {
+            self.console.extend(line.lines().map(str::to_owned));
+        }
+        let excess = self.console.len().saturating_sub(CONSOLE);
+        self.console.drain(..excess);
+        self.show_console();
+    }
+
+    pub(super) fn show_console(&self) {
+        let list = self.widgets.console.get();
+        let rows: Vec<Vec<String>> = self.console.iter().map(|l| vec![l.clone()]).collect();
+        list.refresh_model(rows);
+        if let Some(last) = self.console.len().checked_sub(1) {
+            list.ensure_visible(last);
+        }
+    }
+
+    pub(super) fn go_to_console_line(&mut self, row: usize, _ui: &Ui<Msg>) {
+        let Some((file, line, column)) = self
+            .console
+            .get(row)
+            .and_then(|l| location(l))
+            .map(|(f, l, c)| (f.to_owned(), l, c))
+        else {
+            return;
+        };
+        self.go_to(&file, line, column);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_lines_name_places() {
+        assert_eq!(location("src/a.rv:3:7: bad"), Some(("src/a.rv", 3, 7)));
+        assert_eq!(location("src/a.rv:3: index 7"), Some(("src/a.rv", 3, 1)));
+        assert_eq!(location("Built: ok"), None);
+        assert_eq!(location("plain"), None);
+    }
+}

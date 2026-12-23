@@ -18,6 +18,8 @@ pub struct BuildRequest {
 /// How a build went.
 #[derive(Clone, Debug, Default)]
 pub struct BuildOutcome {
+    /// The folder that was built.
+    pub root: PathBuf,
     /// Lines for the console.
     pub lines: Vec<String>,
     /// Why it failed.
@@ -28,7 +30,10 @@ pub struct BuildOutcome {
 
 /// Builds what is on disk, stopping at the first machine that fails.
 pub fn run(request: &BuildRequest) -> BuildOutcome {
-    let mut outcome = BuildOutcome::default();
+    let mut outcome = BuildOutcome {
+        root: request.root.clone(),
+        ..BuildOutcome::default()
+    };
     for &target in &request.targets {
         if let Err(problems) = guarded(|| one(request, target, &mut outcome)) {
             outcome

@@ -2,6 +2,9 @@
 //! request is kept.
 
 use super::guarded;
+use crate::model::complete::Index;
+use crate::model::document::read_text;
+use crate::model::files;
 use rivet_project::{Problem, Project, Target, Unsaved};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -27,6 +30,8 @@ pub struct CheckResult {
     pub generation: u64,
     /// Everything wrong with the project.
     pub problems: Vec<Problem>,
+    /// The names its sources declare, for completion.
+    pub index: Index,
 }
 
 #[derive(Default)]
@@ -110,7 +115,25 @@ fn check(request: &CheckRequest) -> CheckResult {
     CheckResult {
         generation: request.generation,
         problems: outcome.err().unwrap_or_default(),
+        index: index(request),
     }
+}
+
+/// The names declared by the sources, as they are in the editors.
+fn index(request: &CheckRequest) -> Index {
+    let sources: Vec<String> = files::scan(&request.root.join("src"))
+        .unwrap_or_default()
+        .iter()
+        .filter(|node| !node.folder && node.name.ends_with(".rv"))
+        .filter_map(|node| {
+            let name = format!("src/{}", node.name);
+            match request.unsaved.get(&name) {
+                Some(bytes) => String::from_utf8(bytes.clone()).ok(),
+                None => read_text(&request.root, &name).ok(),
+            }
+        })
+        .collect();
+    Index::build(sources.iter().map(String::as_str))
 }
 
 #[cfg(test)]

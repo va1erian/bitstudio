@@ -1,0 +1,280 @@
+//! Building, and running the game in the window or in another emulator.
+
+use super::form::Form;
+use super::msg::{Msg, Purpose};
+use super::state::Studio;
+use crate::game::{Command, GameSession, Options, Signal};
+use crate::jobs::{self, BuildOutcome, BuildRequest};
+use crate::model::command;
+use rivet_machine::keys::{self, Key};
+use rivet_project::Target;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use xui::widget::HasText;
+use xui::Ui;
+
+/// How often the status under the game is refreshed, in frames.
+const STATUS_EVERY: u64 = 15;
+
+/// The running game and the build that may start it.
+#[derive(Default)]
+pub struct Running {
+    pub(super) session: Option<GameSession>,
+    /// Counts the games started, to drop the news of a stopped one.
+    run: u64,
+    pub(super) building: bool,
+    paused: bool,
+    held: HashSet<Key>,
+    status_frame: u64,
+}
+
+impl Studio {
+    fn start_build(&mut self, targets: Vec<Target>, player: Option<PathBuf>, purpose: Purpose) {
+        let Some(project) = &self.project else {
+            return;
+        };
+        if self.running.building {
+            self.say("A build is already running");
+            return;
+        }
+        self.running.building = true;
+        let request = BuildRequest {
+            root: project.root().to_owned(),
+            targets,
+            player,
+        };
+        let names: Vec<&str> = request.targets.iter().map(|t| t.title()).collect();
+        self.log(format!("Building for {}…", names.join(", ")));
+        self.say("Building…");
+        let proxy = self.ui.proxy();
+        std::thread::spawn(move || {
+            let outcome = jobs::build(&request);
+            let _ = proxy.send(Msg::Built(Box::new(outcome), purpose));
+        });
+    }
+
+    pub(super) fn build_games(&mut self, all: bool, ui: &Ui<Msg>) {
+        if self.save_all(ui) {
+            let targets = if all {
+                Target::ALL.to_vec()
+            } else {
+                vec![self.target()]
+            };
+            self.start_build(targets, None, Purpose::Build);
+        }
+    }
+
+    pub(super) fn export(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_none() {
+            return;
+        }
+        let Some(player) = self.player.clone().filter(|p| p.is_file()) else {
+            let text = "The player program that PC games are made of is not next to \
+                        MD Studio. Build it with: cargo build -p rivet-player";
+            self.open_form(Form::message("Cannot export", text), ui);
+            return;
+        };
+        if self.save_all(ui) {
+            self.start_build(vec![Target::Pc], Some(player), Purpose::Build);
+        }
+    }
+
+    pub(super) fn run_game(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_some() && !self.running.building && self.save_all(ui) {
+            self.stop_game();
+            self.start_build(vec![self.target()], None, Purpose::Run);
+        }
+    }
+
+    pub(super) fn external_emulator(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_none() {
+            return;
+        }
+        let target = self.target();
+        if target == Target::Pc {
+            let text = "PC games are not ROMs. Choose Mega Drive or Super Nintendo as the \
+                        target first.";
+            self.open_form(Form::message("External emulator", text), ui);
+        } else if !self.settings.emulators.contains_key(target.id()) {
+            self.emulators_form(ui);
+        } else if self.save_all(ui) {
+            self.start_build(vec![target], None, Purpose::Emulator);
+        }
+    }
+
+    pub(super) fn built(&mut self, outcome: BuildOutcome, purpose: Purpose, ui: &Ui<Msg>) {
+        self.running.building = false;
+        // The project may have been closed while it was built.
+        let current = self.project.as_ref().map(|p| p.root());
+        if current != Some(outcome.root.as_path()) {
+            return;
+        }
+        self.log_lines(outcome.lines);
+        self.refresh_tree();
+        if !outcome.problems.is_empty() {
+            self.say("Build failed");
+            self.set_problems(outcome.problems);
+            self.widgets.bottom.get().select(0);
+            return;
+        }
+        self.say("Build finished");
+        let Some((game, path)) = outcome.games.into_iter().next() else {
+            return;
+        };
+        match purpose {
+            Purpose::Build => self.widgets.bottom.get().select(1),
+            Purpose::Run => {
+                self.running.run += 1;
+                let run = self.running.run;
+                let proxy = ui.proxy();
+                let options = Options {
+                    sound: self.settings.sound,
+                };
+                self.running.session = Some(GameSession::start(game, options, move |signal| {
+                    let _ = proxy.send(Msg::Game(run, signal));
+                }));
+                self.running.paused = false;
+                self.running.held.clear();
+                self.widgets.pause.get().set_text("Pause");
+                self.set_game_status("Starting…");
+                self.widgets.game.get().focus();
+                self.say("Running");
+            }
+            Purpose::Emulator => self.start_emulator(&path, ui),
+        }
+    }
+
+    fn start_emulator(&mut self, rom: &Path, ui: &Ui<Msg>) {
+        let line = self.settings.emulators.get(self.target().id());
+        let Some(line) = line else {
+            return;
+        };
+        let rom = std::path::absolute(rom).unwrap_or_else(|_| rom.to_owned());
+        let outcome = command::with_rom(line, &rom).and_then(|words| {
+            let (program, arguments) = words.split_first().ok_or("no program")?;
+            std::process::Command::new(program)
+                .args(arguments)
+                .spawn()
+                .map_err(|e| format!("cannot start {program}: {e}"))
+        });
+        match outcome {
+            Ok(mut child) => {
+                self.log(format!("Opened {} in the emulator", rom.display()));
+                // Collect the process when it ends so that it does not linger.
+                std::thread::spawn(move || child.wait());
+            }
+            Err(problem) => self.open_form(Form::message("External emulator", &problem), ui),
+        }
+    }
+
+    pub(super) fn stop_game(&mut self) {
+        // Dropping the session stops the thread and waits for it.
+        if self.running.session.take().is_some() {
+            self.set_game_status("Stopped");
+            self.say("Stopped");
+        }
+        self.running.held.clear();
+    }
+
+    pub(super) fn pause_game(&mut self) {
+        let Some(session) = &self.running.session else {
+            return;
+        };
+        self.running.paused = !self.running.paused;
+        session.send(Command::Pause(self.running.paused));
+        let (button, status) = if self.running.paused {
+            let status = format!("Paused at frame {}", session.frames());
+            ("Resume", status)
+        } else {
+            ("Pause", "Running".to_owned())
+        };
+        self.widgets.pause.get().set_text(button);
+        self.set_game_status(&status);
+    }
+
+    pub(super) fn step_game(&mut self) {
+        if self.running.session.is_some() && !self.running.paused {
+            self.pause_game();
+        }
+        if let Some(session) = &self.running.session {
+            session.send(Command::Step);
+        }
+    }
+
+    pub(super) fn reset_game(&mut self) {
+        if let Some(session) = &self.running.session {
+            session.send(Command::Reset);
+        }
+    }
+
+    pub(super) fn screenshot(&mut self) {
+        let (Some(session), Some(project)) = (&self.running.session, &self.project) else {
+            self.say("Run the game to take a screenshot of it");
+            return;
+        };
+        let name = format!(
+            "{}-{}-{}.png",
+            project.manifest.file_name(),
+            self.target().id(),
+            session.frames()
+        );
+        let path = project.root().join("build").join("screenshots").join(name);
+        session.send(Command::Screenshot(path));
+    }
+
+    pub(super) fn game_signal(&mut self, run: u64, signal: Signal) {
+        if run != self.running.run {
+            return;
+        }
+        let Some(session) = &self.running.session else {
+            return;
+        };
+        match signal {
+            Signal::Frame => {
+                let (frames, speed) = (session.frames(), session.speed());
+                if let Some(frame) = session.take_frame() {
+                    self.widgets.game.get().show(frame);
+                }
+                if self.running.paused {
+                    self.set_game_status(&format!("Paused at frame {frames}"));
+                } else if frames >= self.running.status_frame + STATUS_EVERY
+                    || frames < self.running.status_frame
+                {
+                    self.running.status_frame = frames;
+                    self.set_game_status(&format!("{speed:.0} fps, frame {frames}"));
+                }
+            }
+            Signal::Log => {
+                let lines = session.take_log();
+                self.log_lines(lines);
+            }
+            Signal::Failed(problem) => {
+                self.set_game_status("Stopped on an error; press Reset or Run");
+                self.log(problem);
+                self.widgets.bottom.get().select(1);
+            }
+            Signal::Saved(Ok(path)) => self.log(format!("Saved {}", path.display())),
+            Signal::Saved(Err(problem)) => self.log(problem),
+        }
+    }
+
+    pub(super) fn pad_key(&mut self, key: Key, down: bool) {
+        if down {
+            self.running.held.insert(key);
+        } else {
+            self.running.held.remove(&key);
+        }
+        self.send_pads();
+    }
+
+    pub(super) fn release_pads(&mut self) {
+        self.running.held.clear();
+        self.send_pads();
+    }
+
+    fn send_pads(&self) {
+        if let Some(session) = &self.running.session {
+            session.set_pads(keys::pads(|key| self.running.held.contains(&key)));
+        }
+    }
+}
