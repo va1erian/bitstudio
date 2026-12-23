@@ -9,6 +9,7 @@ an IDE around them.
                                                          └▶ rivet-w65816  Super Nintendo ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), mdstudio (IDE)
+ rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
 ```
 
 | Crate | Role |
@@ -24,6 +25,8 @@ an IDE around them.
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
+| `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
+| `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `mdstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `mdstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
 
@@ -38,6 +41,21 @@ an IDE around them.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
   makes the 65816 pleasant to compile for.
 - **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
+
+## Showing a game
+
+`crates/rivet-screen/src/screen.wgsl` draws the picture, plain or like an old
+television, enlarged by a whole factor or as far as the window allows. There is one
+shader: the window of `rivet-machine` runs it with `wgpu`, and the build script
+of `rivet-web` translates it to GLSL for WebGL 2.
+
+An exported game is one file. For the PC, that is `rivet-player` with the `.rvx`
+bytecode behind it. For the web, it is `rivet-player.html`, a page with the
+WebAssembly program inside, with the bytecode in a `<script>`. The page's
+scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
+
+`tools/build_site.py` makes the demo site, which `.github/workflows/pages.yml`
+puts on the branch `gh-pages` whenever `main` changes.
 
 ## MIR rules
 

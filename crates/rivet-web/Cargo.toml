@@ -1,0 +1,24 @@
+[package]
+name = "rivet-web"
+description = "The program inside every exported web page"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+rivet-machine.workspace = true
+rivet-pc.workspace = true
+rivet-screen.workspace = true
+wasm-bindgen.workspace = true
+
+[build-dependencies]
+naga.workspace = true
+rivet-screen.workspace = true

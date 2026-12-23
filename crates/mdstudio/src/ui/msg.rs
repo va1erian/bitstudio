@@ -60,6 +60,8 @@ pub enum Cmd {
     BuildAll,
     /// Make a PC program.
     Export,
+    /// Make a web page.
+    ExportWeb,
     /// Build and run.
     Run,
     /// Stop the game.
@@ -91,7 +93,7 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 40] = [
+pub const COMMANDS: [Cmd; 41] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -118,6 +120,7 @@ pub const COMMANDS: [Cmd; 40] = [
     Cmd::Build,
     Cmd::BuildAll,
     Cmd::Export,
+    Cmd::ExportWeb,
     Cmd::Run,
     Cmd::Stop,
     Cmd::Pause,

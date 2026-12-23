@@ -1,0 +1,42 @@
+name: Demos
+
+# Builds the demo games as web pages and puts them on the branch `gh-pages`,
+# which GitHub serves.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: python tools/install_web_tools.py
+      - run: python tools/build_site.py
+      - name: Publish
+        working-directory: target/site
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # One commit without a past: the site is made of the sources anyway.
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Demos of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" gh-pages

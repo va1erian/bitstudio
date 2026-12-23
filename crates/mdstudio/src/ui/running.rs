@@ -4,7 +4,7 @@ use super::form::Form;
 use super::msg::{Msg, Purpose};
 use super::state::Studio;
 use crate::game::{Command, GameSession, Options, Signal};
-use crate::jobs::{self, BuildOutcome, BuildRequest};
+use crate::jobs::{self, BuildOutcome, BuildRequest, Export};
 use crate::model::command;
 use rivet_machine::keys::{self, Key};
 use rivet_project::Target;
@@ -33,7 +33,7 @@ pub struct Running {
 }
 
 impl Studio {
-    fn start_build(&mut self, targets: Vec<Target>, player: Option<PathBuf>, purpose: Purpose) {
+    fn start_build(&mut self, targets: Vec<Target>, export: Option<Export>, purpose: Purpose) {
         let Some(project) = &self.project else {
             return;
         };
@@ -45,7 +45,7 @@ impl Studio {
         let request = BuildRequest {
             root: project.root().to_owned(),
             targets,
-            player,
+            export,
         };
         let names: Vec<&str> = request.targets.iter().map(|t| t.title()).collect();
         self.log(format!("Building for {}…", names.join(", ")));
@@ -68,18 +68,32 @@ impl Studio {
         }
     }
 
-    pub(super) fn export(&mut self, ui: &Ui<Msg>) {
+    pub(super) fn export_program(&mut self, ui: &Ui<Msg>) {
+        let missing = "The player program that PC games are made of is not next to \
+                       MD Studio. Build it with: cargo build -p rivet-player";
+        let name = rivet_project::player_name();
+        self.export(&name, Export::Program, missing, ui);
+    }
+
+    pub(super) fn export_web_page(&mut self, ui: &Ui<Msg>) {
+        let missing = "The player page that web games are made of is not next to \
+                       MD Studio. Build it with: python tools/build_web_player.py";
+        self.export(rivet_project::WEB_PLAYER, Export::Page, missing, ui);
+    }
+
+    /// Builds the PC game and makes `export` of it with the player `name`, or
+    /// says it is `missing`.
+    fn export(&mut self, name: &str, export: fn(PathBuf) -> Export, missing: &str, ui: &Ui<Msg>) {
         if self.project.is_none() {
             return;
         }
-        let Some(player) = self.player.clone().filter(|p| p.is_file()) else {
-            let text = "The player program that PC games are made of is not next to \
-                        MD Studio. Build it with: cargo build -p rivet-player";
-            self.open_form(Form::message("Cannot export", text), ui);
+        let player = self.players.as_ref().map(|folder| folder.join(name));
+        let Some(player) = player.filter(|p| p.is_file()) else {
+            self.open_form(Form::message("Cannot export", missing), ui);
             return;
         };
         if self.save_all(ui) {
-            self.start_build(vec![Target::Pc], Some(player), Purpose::Build);
+            self.start_build(vec![Target::Pc], Some(export(player)), Purpose::Build);
         }
     }
 

@@ -3,7 +3,7 @@
 mod build;
 mod check;
 
-pub use build::{BuildOutcome, BuildRequest, run as build};
+pub use build::{BuildOutcome, BuildRequest, Export, run as build};
 pub use check::{CheckRequest, CheckResult, Checker};
 
 use rivet_project::Problem;

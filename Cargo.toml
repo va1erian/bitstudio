@@ -41,16 +41,17 @@ xui-core = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952
 xui-canvas = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
 xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
 
+base64 = "0.22"
 bincode = "2"
 cpal = "0.18"
-minifb = "0.29"
 naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
 pollster = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 toml_edit = "0.25"
-wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "dx12", "vulkan", "metal", "gles"] }
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+wasm-bindgen = "=0.2.130"
 winit = "0.30"
 
 [workspace.lints.rust]

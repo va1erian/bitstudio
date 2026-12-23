@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rivet</title>
+<style>/*player.css*/</style>
+</head>
+<body>
+<main>
+  <canvas id="screen" tabindex="0" aria-label="The game"></canvas>
+  <button id="begin" type="button"><strong id="name"></strong><span>Click or press a key to play</span></button>
+  <p id="problem" role="alert" hidden></p>
+</main>
+<div id="pad" aria-hidden="true">
+  <div id="cross"></div>
+  <div id="round">
+    <button type="button" data-key="KeyZ">A</button>
+    <button type="button" data-key="KeyX">B</button>
+    <button type="button" data-key="KeyC">C</button>
+    <button type="button" class="wide" data-key="Enter">START</button>
+  </div>
+</div>
+<footer>
+  <span class="keys"><kbd>arrows</kbd> <kbd>Z</kbd> A <kbd>X</kbd> B <kbd>C</kbd> C <kbd>Enter</kbd> Start</span>
+  <button type="button" id="crt" title="F2">CRT</button>
+  <button type="button" id="whole" title="F3">Whole pixels</button>
+  <button type="button" id="sound">Sound</button>
+  <button type="button" id="full">Full screen</button>
+</footer>
+<script type="application/octet-stream" id="game"></script>
+<script type="application/octet-stream" id="program">/*player.wasm*/</script>
+<script type="text/plain" id="worklet">/*sound.js*/</script>
+<script>/*glue.js*/</script>
+<script>/*screen.js*/</script>
+<script>/*player.js*/</script>
+</body>
+</html>

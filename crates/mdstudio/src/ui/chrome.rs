@@ -121,6 +121,12 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
             item(m, Cmd::Build, "&Build  (F7)", Some(Lucide::Package));
             item(m, Cmd::BuildAll, "Build &all", Some(Lucide::Layers));
             item(m, Cmd::Export, "&Export PC program", Some(Lucide::Download));
+            item(
+                m,
+                Cmd::ExportWeb,
+                "Export &web page",
+                Some(Lucide::AppWindow),
+            );
         });
         bar.submenu(MenuId::new(104), "&Run", run_menu);
         bar.submenu(MenuId::new(105), "&View", |m| {
