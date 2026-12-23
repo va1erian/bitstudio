@@ -51,12 +51,23 @@ pub enum Item {
     Stage(Name, Vec<Name>),
     /// `map NAME = "path";`
     Map(Name, Name),
-    /// `font = "path";`
-    Font(Name),
+    /// `font = "path";`, `font: tiles = "path";` or `font: tiles;`
+    Font(Font),
     /// `sound NAME { key: value, .. }`
     Sound(Name, Vec<Setting>),
     /// `music NAME { key: value, track { .. } .. }`
     Music(Name, Vec<Setting>, Vec<Vec<Setting>>),
+}
+
+/// The program's font.
+#[derive(Clone, Debug)]
+pub struct Font {
+    /// Where it is declared.
+    pub span: Span,
+    /// How many tiles there are to draw letters of their own width into.
+    pub tiles: Option<u32>,
+    /// Its picture, unless it is the built-in one.
+    pub path: Option<Name>,
 }
 
 /// A constant or a resource.

@@ -63,6 +63,11 @@ impl Area {
         }
     }
 
+    /// Keeps `tiles` from being taken in any stage.
+    pub fn reserve(&mut self, tiles: std::ops::Range<usize>) {
+        tiles.for_each(|tile| self.take(tile, u32::MAX));
+    }
+
     /// One past the highest tile a stage uses.
     pub fn end(&self, stage: usize) -> usize {
         let last = self.used.iter().rposition(|u| u >> stage & 1 == 1);

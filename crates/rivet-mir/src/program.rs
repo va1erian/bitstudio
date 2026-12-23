@@ -248,6 +248,11 @@ pub enum HalOp {
     Voice,
     /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
     Log,
+    /// `(tile U16, letter U8, x I16)`: draws a letter into a tile of
+    /// [`Lettering`](crate::assets::Lettering), `x` pixels (-7..=7) from its
+    /// left edge. Pixels left of the letter stay; those right of it become
+    /// the font's paper.
+    DrawLetter,
 }
 
 impl HalOp {
@@ -271,6 +276,7 @@ impl HalOp {
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
+            HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
         }
     }
 }

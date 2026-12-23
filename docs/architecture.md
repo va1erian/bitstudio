@@ -79,7 +79,7 @@ The operations of `HalOp`, and the state a runtime keeps for them.
 1. hides the sprites the frame did not use,
 2. waits for the start of vertical blank. If it already missed one, it waits for
    the next, never writing video memory during display,
-3. uploads sprites, changed playfield rows, scroll, palette and brightness; on the
+3. uploads sprites, tiles with new letters, changed playfield rows, scroll, palette and brightness; on the
    Mega Drive the colours wait until the beam has left the border, where each would
    show as a dot,
 4. reads the pads, empties the sprite list, and
@@ -91,9 +91,21 @@ work RAM.
 **Playfields.** Two layers of 64x32 cells of 8x8 pixels; `front` covers `back`.
 Both start filled with cell 0 (blank). `SetCell` writes the shadow map and marks
 the row changed. `EndFrame` uploads changed rows with DMA, front layer first, as
-many per blank as fit (at least 16 rows in total, or 15 when colours change too); the others wait for the next
+many per blank as fit (at least 16 rows in total, or 15 when colours change too, and
+fewer when letters go up in the same blank); the others wait for the next
 frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
+
+**Letters.** Text of `front.write` is drawn into playfield tiles set aside by
+`font: N`. The prelude decides which tile a cell gets; `DrawLetter` only copies a
+letter's picture into a copy of that tile in work RAM, moved by up to 7 pixels.
+`EndFrame` sends the tiles drawn into as one run, at most 96 per blank, before the
+rows, so that no cell shows a tile that is not there yet. While tiles remain the
+rows wait too, but never more than two blanks in a row. `Lettering` holds the
+pictures; it is empty in a program without such letters, which then has no copy of
+any tiles in RAM either. Without stages, these tiles follow those of the sheets.
+With stages they are the last ones a cell can show, and the sheets of a stage may
+take the first of them: `Packed::letters_taken` tells the prelude how many.
 
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),
 sprites, front cells, back cells, backdrop.
@@ -111,7 +123,8 @@ a scaled palette upload elsewhere.
 
 **Stages.** `Stage` replaces the palettes and the tiles with those of another
 `Stage` of `Assets`. It is the one operation that writes video memory at once: it
-turns the display off, copies, and leaves both playfields as they are.
+turns the display off, copies, drops letters that were still to be sent, and leaves
+both playfields as they are.
 `rivet-assets` plans the stages together, so that a sheet has the same tile
 numbers and the same palette in all stages that hold it: a cell and a sprite
 frame never depend on the stage.
@@ -127,15 +140,15 @@ For noise the pitch only selects a brightness.
 
 ## Memory maps
 
-Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, then arrays that do not
-fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, the tiles letters are
+drawn into, then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
 variables, scalar globals, function frames and other arrays; the stack is the
 top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
 horizontal scroll `$DC00`, plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
-temporaries, stack below `$2000`, then globals and shadow maps; work arrays may
-continue in `$7F`. VRAM words: background tiles `$0000`, front (BG1) map
+temporaries, stack below `$2000`, then globals and shadow maps. Bank `$7F`: the
+tiles letters are drawn into, then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, sprite tiles `$6000`. Mode 1, BG3 off.
 
 ## Hosts

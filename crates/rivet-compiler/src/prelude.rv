@@ -1,8 +1,9 @@
 // The part of Rivet's library that is written in Rivet.
 //
 // Names that begin with two underscores are for the compiler, which calls them
-// for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT` and the tables
-// `__TEXT`, `__MAPS`, `__NOTES` and `__CELLS` come from the compiler.
+// for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
+// `__LETTER_TILES` and the tables `__TEXT`, `__MAPS`, `__NOTES`, `__CELLS`,
+// `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler.
 
 component Pos { x: fix, y: fix }
 component Sprite { image: image, frame: u8, flip: u8 }
@@ -259,6 +260,8 @@ fn __sheet_at(first: u16, at: i16) -> tile {
 
 fn __stage(s: stage) {
     hal::stage(s as u8);
+    __first_letter = __LETTERS_TAKEN[s as u8];
+    __letter_next = __first_letter;
 }
 
 fn __fade(level: u8) {

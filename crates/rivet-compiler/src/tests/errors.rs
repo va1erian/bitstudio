@@ -140,6 +140,19 @@ fn stages_are_checked() {
     );
 }
 
+#[test]
+fn letters_need_tiles_to_be_drawn_into() {
+    body("front.write(0, 0, \"x\");", "no tiles to draw letters into");
+    body(
+        "back.write_number(0, 0, 5);",
+        "no tiles to draw letters into",
+    );
+    for tiles in ["0", "257", "2000000000"] {
+        one(&format!("font: {tiles};"), "between 1 and 256 tiles");
+    }
+    one("font: 9; font: 8;", "one font");
+}
+
 /// Truncated and shuffled programs must never crash the compiler.
 #[test]
 fn broken_programs_are_only_errors() {

@@ -49,6 +49,9 @@ impl Writer {
             });
         });
         self.list(&assets.sprites, Writer::sprite);
+        self.bytes(&assets.lettering.pictures);
+        self.u16(assets.lettering.first);
+        self.u16(assets.lettering.tiles);
     }
 
     fn sprite(&mut self, sprite: &SpriteImage) {

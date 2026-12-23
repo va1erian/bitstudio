@@ -1,13 +1,16 @@
 //! Collecting a program's sheets and laying them out for one target.
 
 mod area;
+mod budget;
 mod layout;
+mod lettering;
 mod tiles;
 
 use rivet_mir::Target;
 use rivet_mir::assets::Assets;
 
 use crate::groups::{self, Groups};
+use crate::letters::{self, Extent};
 use crate::palette::{self, Need, PALETTES, Packing};
 use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
 use crate::{AssetError, Picture};
@@ -44,6 +47,11 @@ pub struct Packed {
     pub assets: Assets,
     /// The playfield cells of each tile sheet, indexed by [`TileSetId`].
     pub tile_sets: Vec<TileSet>,
+    /// The playfield cell of the first tile letters are drawn into, or 0.
+    pub letter_cell: u16,
+    /// For each stage, or the one that holds everything, how many of the tiles
+    /// for letters it uses itself, counted from the first.
+    pub letters_taken: Vec<u16>,
 }
 
 struct TileSheet {
@@ -51,6 +59,18 @@ struct TileSheet {
     image: Indexed,
     /// Which tiles share a palette.
     groups: Groups,
+    /// Whether its tiles are in video memory. Those of a font need not be if
+    /// all its letters are drawn at their own width.
+    shown: bool,
+}
+
+/// Letters of their own width.
+struct LetterSheet {
+    /// The font's sheet.
+    font: TileSetId,
+    extents: Vec<Extent>,
+    /// The tiles to draw them into.
+    tiles: u16,
 }
 
 struct SpriteSheet {
@@ -81,6 +101,7 @@ pub struct Packer {
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
     stages: Vec<Stage>,
+    letters: Option<LetterSheet>,
 }
 
 impl Packer {
@@ -91,6 +112,7 @@ impl Packer {
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
             stages: Vec::new(),
+            letters: None,
         }
     }
 
@@ -105,8 +127,38 @@ impl Packer {
             name: name.to_string(),
             groups: groups::divide(&label, &image)?,
             image,
+            shown: true,
         });
         Ok(TileSetId(self.tile_sheets.len() - 1))
+    }
+
+    /// Reserves `tiles` playfield tiles to draw the letters of `picture` into.
+    /// It was added as the sheet `font`, has at least 96 tiles, and is itself in
+    /// video memory if it is `shown`.
+    ///
+    /// With stages, `tiles` is the most: a stage that has less room for letters
+    /// has fewer.
+    pub fn letters(
+        &mut self,
+        font: TileSetId,
+        picture: &Picture,
+        tiles: u16,
+        shown: bool,
+    ) -> Result<(), AssetError> {
+        let sheet = &mut self.tile_sheets[font.0];
+        if sheet.groups.colors.len() > 1 {
+            return Err(AssetError::new(format!(
+                "tile sheet `{}`: letters of their own width have at most {PALETTE_COLORS} colours",
+                sheet.name
+            )));
+        }
+        sheet.shown = shown;
+        self.letters = Some(LetterSheet {
+            font,
+            extents: letters::extents(picture),
+            tiles,
+        });
+        Ok(())
     }
 
     /// Adds a sprite sheet cut into frames of `width` x `height` (multiples of

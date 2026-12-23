@@ -131,6 +131,11 @@ load_stage:
     bne @colour
     lda #$0001
     sta.b CG_DIRTY
+    ; Letters drawn for the last stage must not go up over the tiles of this one.
+    lda #$FFFF
+    sta.w LETTERS_FROM
+    stz.w LETTERS_TO
+    stz.w LETTERS_LATE
     lda.l stage_data,x
     sta.b T0            ; loads left
     inx

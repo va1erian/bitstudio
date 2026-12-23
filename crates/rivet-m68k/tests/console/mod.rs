@@ -136,6 +136,7 @@ pub fn assets() -> Assets {
             image(16, vec![vec![piece(0, 1), piece(8, 2)]]),
             image(8, vec![vec![piece(0, 3)]]),
         ],
+        ..Assets::default()
     }
 }
 

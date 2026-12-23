@@ -2,7 +2,7 @@
 //! writes, and how they are drawn.
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Piece};
+use rivet_mir::assets::{Assets, Lettering, Piece};
 
 use crate::image::{TILE_BYTES, VIDEO_TILES};
 
@@ -33,7 +33,7 @@ struct Placed {
 }
 
 pub(crate) struct Video {
-    /// The tiles, 32 bytes each.
+    /// What is in tile memory, 32 bytes each, with the letters drawn since.
     tiles: Vec<u8>,
     /// The back and front maps.
     maps: [Vec<u16>; 2],
@@ -167,6 +167,33 @@ impl Video {
         self.sprites.clear();
     }
 
+    /// Draws a letter into one of the tiles for them, `offset` pixels (-7..=7)
+    /// from its left edge. What is left of the letter stays, and what is right
+    /// of it becomes paper.
+    pub(crate) fn draw_letter(
+        &mut self,
+        letters: &Lettering,
+        tile: usize,
+        letter: usize,
+        offset: i32,
+    ) {
+        let start = (usize::from(letters.first) + tile) * TILE_BYTES;
+        let to = self.tiles[start..][..TILE_BYTES].as_chunks_mut::<4>().0;
+        let from = letters.pictures[letter * TILE_BYTES..].as_chunks::<4>().0;
+        let paper = letters.pictures.as_chunks::<4>().0[0];
+        // A row is 8 pixels of 4 bits, the leftmost in the highest.
+        let shift = 4 * offset.unsigned_abs();
+        for (to, from) in to.iter_mut().zip(from) {
+            let row = u32::from_be_bytes(*from);
+            let row = if offset < 0 {
+                row << shift | u32::from_be_bytes(paper) & !(u32::MAX << shift)
+            } else {
+                row >> shift | u32::from_be_bytes(*to) & !(u32::MAX >> shift)
+            };
+            *to = row.to_be_bytes();
+        }
+    }
+
     /// Draws the picture from the bottom layer to the top one.
     pub(crate) fn render(&mut self) {
         self.indices.fill(0);
@@ -239,7 +266,7 @@ impl Video {
 /// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not
 /// loaded are blank.
 fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
-    let offset = tile * 32 + (y * 4 + x / 2) as usize;
+    let offset = tile * TILE_BYTES + (y * 4 + x / 2) as usize;
     let byte = tiles.get(offset).copied().unwrap_or(0);
     if x % 2 == 0 { byte >> 4 } else { byte & 15 }
 }

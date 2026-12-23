@@ -3,7 +3,7 @@
 import numpy as np
 
 from core import INDEX, blank, grid, paste, shift
-from glyphs import GLYPHS
+from glyphs import DIGITS, letters
 
 KEY = {
     "k": "ink", "p": "paper", "D": "deep", "w": "white", "t": "steel", "T": "iron", "y": "gold", "o": "ember",
@@ -70,24 +70,10 @@ def die(value):
     return out
 
 
-def glyph(code):
-    """Where the lines of a letter are."""
-    data = bytes.fromhex(GLYPHS[code - 32])
-    return np.array([[byte >> (7 - x) & 1 for x in range(8)] for byte in data], bool)
-
-
-def letter(code):
-    """A white letter on the paper of a window, with its shadow."""
-    lines = glyph(code)
-    out = blank(8, 8, "paper")
-    out[shift(lines, 1, 1) | shift(lines, 1, 0)] = INDEX["deep"]
-    out[lines] = INDEX["white"]
-    return out
-
-
 def digit(value):
     """A number for the picture itself: white, with a line around it."""
-    lines = glyph(48 + value)
+    rows = bytes.fromhex(DIGITS[value])
+    lines = np.array([[row >> (7 - x) & 1 for x in range(8)] for row in rows], bool)
     out = blank(8, 8, "ink")
     out[lines] = INDEX["white"]
     out[4:][lines[4:]] = INDEX["gold"]
@@ -111,9 +97,11 @@ def ui():
 
 
 def font():
-    """The 96 letters."""
+    """The 96 letters, thin and white on the paper of a window."""
     out = blank(128, 48, "paper")
-    for code in range(32, 128):
-        at = code - 32
-        paste(out, letter(code), at % 16 * 8, at // 16 * 8)
+    for name, rows in letters().items():
+        at = ord(name) - 32
+        lines = np.array([[dot == "#" for dot in row] for row in rows])
+        cell = out[at // 16 * 8 :, at % 16 * 8 :][:8, : lines.shape[1]]
+        cell[lines] = INDEX["white"]
     return out

@@ -176,6 +176,9 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Text if name.text == "at" => {
                 Some(self.with_receiver(name, "__text_at", owner, args)?)
             }
+            Type::Text if name.text == "width" => {
+                Some(self.with_receiver(name, "__text_width", owner, args)?)
+            }
             _ => None,
         };
         match found {
@@ -226,6 +229,13 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
             unreachable!("the prelude declares {function}");
         };
+        if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
+            return self.cx.error_help(
+                name.span,
+                "there are no tiles to draw letters into",
+                "declare how many with `font: 100;` or `font: 100 = \"picture.png\";`",
+            );
+        }
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
     }

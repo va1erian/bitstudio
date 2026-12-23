@@ -4,6 +4,8 @@
 
 mod common;
 
+use std::collections::HashMap;
+
 use common::Machine;
 use rivet_compiler::{Files, Options, Source, compile};
 use rivet_mir::interp::{Hal, Interp};
@@ -11,6 +13,8 @@ use rivet_mir::{HalOp, Program, Target, Ty};
 
 const SOURCE: &str = r#"
 sprite DOT: (8, 8) = "dot.png";
+
+font: 20;
 
 component Vel { x: fix = 0.75, y: fix = -0.5 }
 
@@ -51,6 +55,7 @@ system show {
     angle += 3;
     back.scroll((sin(angle) * 40.0) as i16, (cos(angle) * 40.0) as i16);
     front.number(7, 1, score, 6);
+    front.write_number(angle as i16 & 7, 3, score);
     log(score * 1000003 / 7);
     log(score % 10);
 }
@@ -77,6 +82,8 @@ type Trace = Vec<(HalOp, Vec<i32>)>;
 struct Recorder {
     frames: u32,
     trace: Trace,
+    /// The playfields: what a cell shows decides which tile a letter gets.
+    cells: HashMap<[i32; 3], i32>,
 }
 
 impl Hal for Recorder {
@@ -85,12 +92,23 @@ impl Hal for Recorder {
         if op != HalOp::Log {
             self.trace.push((op, args.to_vec()));
         }
-        if op != HalOp::EndFrame {
-            return Some(0);
+        match op {
+            HalOp::EndFrame => {}
+            HalOp::SetCell => {
+                self.cells.insert(cell(args), args[3]);
+                return Some(0);
+            }
+            HalOp::GetCell => return Some(self.cells.get(&cell(args)).copied().unwrap_or(0)),
+            _ => return Some(0),
         }
         self.frames += 1;
         (self.frames < FRAMES).then_some(1)
     }
+}
+
+/// The cell a position means; positions wrap.
+fn cell(args: &[i32]) -> [i32; 3] {
+    [args[0], args[1] & 63, args[2] & 31]
 }
 
 fn routine(op: HalOp) -> &'static str {
@@ -106,10 +124,11 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::Log => "",
+        HalOp::DrawLetter => "hal_draw_letter",
     }
 }
 
-const OPS: [HalOp; 10] = [
+const OPS: [HalOp; 11] = [
     HalOp::EndFrame,
     HalOp::Sprite,
     HalOp::SetCell,
@@ -120,6 +139,7 @@ const OPS: [HalOp; 10] = [
     HalOp::Stage,
     HalOp::Pad,
     HalOp::Voice,
+    HalOp::DrawLetter,
 ];
 
 fn build(entities: u16) -> Program {
@@ -169,7 +189,9 @@ fn a_game_asks_the_hardware_what_the_interpreter_does() {
         assert_eq!(actual, expected, "operation {i} of {}", trace.len());
     }
     assert_eq!(trace.len(), expected.len());
-    assert!(trace.iter().any(|(op, _)| *op == HalOp::Voice));
+    for wanted in [HalOp::Voice, HalOp::DrawLetter] {
+        assert!(trace.iter().any(|(op, _)| *op == wanted));
+    }
     for (i, values) in interp.globals.iter().enumerate() {
         let name = &program.globals[i].name;
         assert_eq!(

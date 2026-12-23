@@ -2,8 +2,10 @@
 
 mod common;
 
+use std::collections::BTreeSet;
+
 use common::machine;
-use rivet_machine::{Button, Machine, Pad};
+use rivet_machine::{Button, Machine, Pad, encode_png};
 use rivet_project::{Target, Unsaved};
 
 /// Every machine shows at least this much.
@@ -199,6 +201,119 @@ fn pictures_drawn_in_turn_are_the_same() {
             for i in 0..3 { screen.draw(MARK, 1, 60 + i * 20, 206 + i * 6, 0); }
         }";
     same_everywhere(source, 60, |_| Pad(0));
+}
+
+#[test]
+fn letters_of_their_own_width_are_the_same() {
+    let source = "font: 256;
+        const LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
+            \"iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\", \"Quick, jump! 'Tis a wyvern.\"];
+        start {
+            // Every place in a tile, on both playfields and over the edge of the map.
+            for i in 0..8 {
+                front.write(i * 9 + 3, i + 1, LINES[i & 3]);
+                if i & 1 == 0 { back.write(100 - i, i + 10, \"behind\"); }
+            }
+            front.write(500, 9, \"wrap\");
+            back.write(-20, 9, \"wrap\");
+        }
+        system show {
+            // Freed and taken again and again, and drawn over without clearing.
+            front.fill(0, 20, 12, 1, blank);
+            front.write(screen.ticks as i16 & 7, 20, \"again\");
+            front.write(8, 22, if screen.ticks & 1 == 0 { \"MMMM\" } else { \"ii!l\" });
+            let end = front.write(8, 24, \"ends here\");
+            front.write_letter(end, 24, if end - 8 == \"ends here\".width() { 33 } else { 63 });
+            if screen.ticks > 40 {
+                front.fill(0, 20, 12, 3, blank);
+                front.write(5, 21, \"still\");
+            }
+        }";
+    same_everywhere(source, 80, |_| Pad(0));
+}
+
+#[test]
+fn more_text_than_there_are_tiles_loses_the_oldest() {
+    let source = "font: 10;
+        start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
+    same_everywhere(source, 60, |_| Pad(0));
+    let mut machine = machine(source, &Unsaved::new(), Target::Pc);
+    for _ in 0..3 {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+    let picture = bright(machine.as_ref());
+    let shown = |x: usize, y: usize| {
+        (y * 8..y * 8 + 8).any(|row| picture[row * WIDTH..][x * 8..x * 8 + 8].contains(&true))
+    };
+    // Ten tiles: the last two lines, and the half before them.
+    let tiles = [1, 3, 5, 7, 9, 11].map(|y| (1..5).filter(|x| shown(*x, y)).count());
+    assert_eq!(tiles, [0, 0, 0, 2, 4, 4]);
+}
+
+/// A font of bars, narrow and wide, in the seven colours every machine shows
+/// alike: more than two bit planes hold.
+fn colourful_font() -> Vec<u8> {
+    let pixels = (0..128 * 48_usize).flat_map(|i| {
+        let (x, y) = (i % 128, i / 128);
+        let letter = y / 8 * 16 + x / 8;
+        let ink = letter > 0 && (1..2 + letter % 7).contains(&(x % 8)) && y % 8 < 7;
+        let colour = if ink { 1 + (letter + y) % 7 } else { 0 };
+        let part = |bit: usize| if colour >> bit & 1 == 1 { 255 } else { 0 };
+        [part(0), part(1), part(2), 255]
+    });
+    let pixels: Vec<u8> = pixels.collect();
+    encode_png(128, 48, &pixels).expect("a picture")
+}
+
+/// Which of red, green and blue are on in each pixel of the left 256 columns.
+fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
+    let width = machine.size().0 as usize;
+    let rows = machine.picture().chunks(width * 4).take(HEIGHT);
+    let pixels = rows.flat_map(|row| row[..WIDTH * 4].chunks(4));
+    pixels.map(|p| [0, 1, 2].map(|i| p[i] > 128)).collect()
+}
+
+#[test]
+fn letters_of_many_colours_are_the_same() {
+    let source = "font: 90 = \"many.png\";
+        start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
+    let pictures = Target::ALL.map(|target| {
+        let files = Unsaved::from([("many.png".into(), colourful_font())]);
+        let mut machine = machine(source, &files, target);
+        for _ in 0..60 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        colours(machine.as_ref())
+    });
+    let shown: BTreeSet<_> = pictures[0].iter().collect();
+    assert_eq!(shown.len(), 8, "all colours and the paper");
+    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+        let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
+        assert_eq!(wrong, None, "a pixel differs on {}", target.title());
+    }
+}
+
+#[test]
+fn text_that_changes_all_the_time_keeps_no_row_back() {
+    // More tiles every frame than a blank can take, and a row that waits.
+    let source = "font: 256;
+        resource turns: u16 = 0;
+        system flood {
+            for y in 0..6 {
+                front.fill(0, y, 32, 1, blank);
+                front.write(screen.ticks as i16 & 7, y, \"MMMMMMMMMMMMMMMMMMMMMMMM\");
+            }
+            turns += 1;
+            if turns == 4 { front.text(1, 20, \"MMMM\"); }
+        }";
+    for target in Target::ALL {
+        let mut machine = machine(source, &Unsaved::new(), target);
+        for _ in 0..120 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        let row = &bright(machine.as_ref())[20 * 8 * WIDTH..21 * 8 * WIDTH];
+        assert!(row.contains(&true), "the row waits on {}", target.title());
+    }
 }
 
 #[test]

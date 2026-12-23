@@ -1,6 +1,6 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::{Assets, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, LETTERS, Lettering, SpriteImage, Stage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
@@ -110,6 +110,9 @@ impl Image {
         } else {
             VIDEO_TILES
         };
+        check(lettering_fits(&assets.lettering, tiles), || {
+            "the letters are malformed".into()
+        })?;
         for (number, sprite) in assets.sprites.iter().enumerate() {
             check(sprite_fits(sprite, tiles), || {
                 format!("sprite {number} is malformed")
@@ -126,6 +129,14 @@ fn stage_fits(stage: &Stage, tiles: usize) -> bool {
         && stage.tiles.iter().all(|load| {
             end(load.from, load.count) <= tiles && end(load.to, load.count) <= VIDEO_TILES
         })
+}
+
+/// Whether there are no letters, or all of them and the tiles to draw them into.
+fn lettering_fits(lettering: &Lettering, tiles: usize) -> bool {
+    let pictures = lettering.pictures.len();
+    let wanted = usize::from(lettering.tiles);
+    (pictures == 0 && wanted == 0)
+        || (pictures == LETTERS * TILE_BYTES && usize::from(lettering.first) + wanted <= tiles)
 }
 
 fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {

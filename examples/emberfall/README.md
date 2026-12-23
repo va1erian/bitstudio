@@ -18,6 +18,16 @@ of heroes, made with dice, brings it back.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
 
+Text is set in letters of their own width, on every machine: `label`, `centred`
+and `tally` in `src/ui.rv` take cells as places and let the letters run on
+by the pixel. Only the numbers that fly off in a fight keep to the cells.
+
+The menu has the whole screen and a stage of its own, with 256 tiles for its
+letters. An area leaves fewer, on the Super Nintendo 100 in the village: enough
+for a full message box with a name and a question, which take 94. So call
+`screen.stage` before writing, and add no larger windows to an area. The letters
+are drawn in `tools/emberfall_art/glyphs.py`.
+
 ## Adding to the story
 
 Whatever happens is a script. Put someone in an area (`fill_village` and its

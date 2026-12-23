@@ -1,13 +1,23 @@
 // The party's menu, and the lists of items and spells it shares with fights.
+//
+// The menu fills the screen, so that its many letters can have the tiles of the
+// area. The map stays in the cells behind it: only its tiles have to come back.
+
+stage IN_MENU { HEROES }
 
 const MENU_LINES: [text; 5] = ["ITEMS", "MAGIC", "EQUIP", "STATUS", "TRAIN"];
 
 script open_menu {
     play(ACCEPT);
     act.fight = false;
+    show_menu();
     let mut line = 0;
     while line >= 0 {
         draw_menu();
+        if dark {
+            wait(TURN);
+            lights_on();
+        }
         line = pick(LEFT + 1, 1, 5, line);
         match line {
             0 => { if menu_items() { line = -1; } }
@@ -18,32 +28,77 @@ script open_menu {
             _ => {}
         }
     }
+    leave_menu();
+}
+
+// How long the screen stays dark: until the letters and then the cells are in
+// video memory.
+const TURN: u16 = 4;
+
+// The first `draw_menu` shows it.
+fn show_menu() {
+    dark = true;
+    screen.fade(0);
+    view = View::Nothing;
+    behind = PAPER;
+    screen.stage(IN_MENU);
+    line_up();
+}
+
+fn leave_menu() {
+    screen.fade(0);
+    screen.stage(AREA_STAGES[here]);
+    behind = blank;
     front.clear();
+    view = View::Explore;
+    wait(TURN);
+    lights_on();
+}
+
+// The party stands below its window, right of the list of spells, and nobody
+// else is there.
+fn line_up() {
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    for (pos: mut Pos, person: Person, sprite: mut Sprite, At) without Solid {
+        pos.y = 128.0;
+        sprite.frame = person.look;
+        sprite.flip = 0;
+    }
+    let middle = screen.width / 2 + 28;
+    leader[Pos].x = middle as fix;
+    for (pos: mut Pos, follows: Follows) {
+        pos.x = (middle + (follows.seat * 2 - 3) * 32) as fix;
+    }
 }
 
 fn draw_menu() {
-    front.clear();
+    front.fill(0, 0, LEFT, 28, PAPER);
+    front.fill(LEFT + 32, 0, WIDE - LEFT - 32, 28, PAPER);
+    front.fill(LEFT, 27, 32, 1, PAPER);
     window(LEFT, 0, 10, 7);
-    for i in 0..5 { front.text(LEFT + 3, 1 + i, MENU_LINES[i]); }
+    for i in 0..5 { label(LEFT + 3, 1 + i, MENU_LINES[i]); }
     window(LEFT, 7, 10, 4);
-    front.text(LEFT + 1, 8, "GOLD");
+    label(LEFT + 1, 8, "GOLD");
     tally(LEFT + 2, 9, party.gold, 6);
     window(LEFT + 10, 0, 22, 11);
     for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
+    frame(LEFT, 11, 32, 16);
+    // Paper that is behind the party.
+    front.fill(LEFT + 1, 12, 30, 14, PAPER);
 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
-    front.text(x, y, HERO_NAMES[who]);
-    front.text(x + 5, y, "LV");
+    label(x, y, HERO_NAMES[who]);
+    label(x + 5, y, "LV");
     tally(x + 7, y, hero.level[who] as i32, 2);
-    front.text(x + 10, y, JOB_NAMES[hero.job[who]]);
+    label(x + 10, y, JOB_NAMES[hero.job[who]]);
     tally(x, y + 1, hero.hp[who] as i32, 3);
-    front.text(x + 3, y + 1, "/");
+    label(x + 3, y + 1, "/");
     tally(x + 4, y + 1, hero.most_hp[who] as i32, 3);
     gauge(x + 8, y + 1, 6, hero.hp[who], hero.most_hp[who]);
     if hero.most_mp[who] > 0 {
         tally(x + 14, y + 1, hero.mp[who] as i32, 2);
-        front.text(x + 16, y + 1, "MP");
+        label(x + 16, y + 1, "MP");
     }
 }
 
@@ -74,13 +129,13 @@ resource lines: [u8; 13] = [0; 13];
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed.
 fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
-    let top = 11;
+    let top = 12;
     let mut count = 0;
     window(LEFT + 6, top, 20, ITEMS);
     for i in 1..ITEMS {
         let right = everything || ITEM_KIND[i] == wanted;
         if bag[i] > 0 && right && (!fight || works_in_fight(i)) && count < ITEMS - 2 {
-            front.text(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
+            label(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
             tally(LEFT + 22, top + 1 + count, bag[i] as i32, 2);
             lines[count] = i as u8;
             count += 1;
@@ -88,7 +143,7 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     }
     let mut item = -1;
     if count == 0 {
-        front.text(LEFT + 9, top + 1, "NOTHING HERE");
+        label(LEFT + 9, top + 1, "NOTHING HERE");
         until_button();
     } else {
         let choice = pick(LEFT + 7, top + 1, count, 0);
@@ -139,13 +194,13 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
     let mut count = 0;
     for i in 0..SPELLS {
         if knows(who, ALL_SPELLS[i]) {
-            front.text(x + 2, y + i, SPELL_NAMES[i]);
+            label(x + 2, y + i, SPELL_NAMES[i]);
             tally(x + 8, y + i, SPELL_COST[i] as i32, 1);
             count += 1;
         }
     }
     if count == 0 {
-        front.text(x + 2, y, "NONE");
+        label(x + 2, y, "NONE");
         until_button();
         return -1;
     }
@@ -202,13 +257,13 @@ fn menu_equip() {
     let mut part = 0;
     while part >= 0 {
         window(LEFT, 11, 32, 7);
-        front.text(LEFT + 4, 12, "WEAPON");
-        front.text(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
-        front.text(LEFT + 4, 13, "ARMOR");
-        front.text(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
-        front.text(LEFT + 4, 15, "ATTACK");
+        label(LEFT + 4, 12, "WEAPON");
+        label(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
+        label(LEFT + 4, 13, "ARMOR");
+        label(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
+        label(LEFT + 4, 15, "ATTACK");
         tally(LEFT + 11, 15, attack_of(user) as i32, 3);
-        front.text(LEFT + 17, 15, "DEFENCE");
+        label(LEFT + 17, 15, "DEFENCE");
         tally(LEFT + 25, 15, defence_of(user) as i32, 3);
         part = pick(LEFT + 2, 12, 2, part);
         if part >= 0 {
@@ -222,19 +277,19 @@ fn menu_equip() {
 
 fn draw_stats(who: i16) {
     window(LEFT, 11, 32, 9);
-    front.text(LEFT + 4, 12, HERO_NAMES[who]);
-    front.text(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
+    label(LEFT + 4, 12, HERO_NAMES[who]);
+    label(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        front.text(LEFT + 4, 14 + i, STAT_NAMES[i]);
+        label(LEFT + 4, 14 + i, STAT_NAMES[i]);
         tally(LEFT + 12, 14 + i, hero.stats[who * STATS + i] as i32, 2);
     }
-    front.text(LEFT + 17, 14, "EXP");
+    label(LEFT + 17, 14, "EXP");
     tally(LEFT + 24, 14, hero.xp[who], 5);
-    front.text(LEFT + 17, 15, "NEXT");
+    label(LEFT + 17, 15, "NEXT");
     tally(LEFT + 24, 15, level_price(who), 5);
-    front.text(LEFT + 17, 17, "ATTACK");
+    label(LEFT + 17, 17, "ATTACK");
     tally(LEFT + 26, 17, attack_of(who) as i32, 3);
-    front.text(LEFT + 17, 18, "DEFENCE");
+    label(LEFT + 17, 18, "DEFENCE");
     tally(LEFT + 26, 18, defence_of(who) as i32, 3);
 }
 

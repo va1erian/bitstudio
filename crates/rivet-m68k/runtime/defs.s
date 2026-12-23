@@ -61,6 +61,10 @@ rt_palette   equ rt_base+$080   ; 64 words
 rt_faded     equ rt_base+$100   ; 64 words
 rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
 
+rt_letters_from equ rt_base+$400 ; words: the tiles of letters to upload,
+rt_letters_to  equ rt_base+$402 ; from the first up to before this one
+rt_letters_late equ rt_base+$404 ; word: for how many blanks rows waited for them
+
 ; A voice record.
 V_WAVE  equ 0
 V_VOL   equ 1

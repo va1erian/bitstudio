@@ -135,3 +135,49 @@ fn a_stage_that_does_not_fit_is_named() {
     let message = packer.finish().unwrap_err().to_string();
     assert!(message.contains("`PLAIN`"), "{message}");
 }
+
+/// `count` tiles of which none is another one or its mirror image, and empty
+/// ones that fill the last row.
+fn all_different(count: u32) -> Picture {
+    picture(1024, count.div_ceil(128) * 8, move |x, y| {
+        let (number, y) = (y / 8 * 128 + x / 8, y % 8);
+        let set = match x % 8 {
+            _ if number >= count => false,
+            0 => false,
+            1..4 => number >> y & 1 == 1,
+            4..7 => number >> 8 >> y & 1 == 1,
+            _ => y == 0,
+        };
+        shade(u32::from(set))
+    })
+}
+
+#[test]
+fn a_stage_takes_what_it_needs_of_the_tiles_for_letters() {
+    for (target, most) in [
+        (Target::Pc, 1024),
+        (Target::Snes, 1024),
+        (Target::MegaDrive, 1536),
+    ] {
+        let laid_out = |count: u32, shown: bool| {
+            let mut packer = Packer::new(target);
+            let picture = rivet_assets::font();
+            let font = packer.tiles("font", &picture).unwrap();
+            packer.letters(font, &picture, 200, shown).unwrap();
+            let small = packer.tiles("small", &numbers(4, 1, 0)).unwrap();
+            let large = packer.tiles("large", &all_different(count)).unwrap();
+            packer.stage("MENU", &[small], &[]).unwrap();
+            packer.stage("ROOM", &[large], &[]).unwrap();
+            packer.finish()
+        };
+        // The blank tile, the picture and its empty tile reach 100 tiles into the letters'.
+        let packed = laid_out(most - 102, false).unwrap();
+        assert_eq!(packed.letters_taken, [0, 100]);
+        assert_eq!(u32::from(packed.assets.lettering.first), most - 200);
+        // The tiles of the font take 96 more.
+        let packed = laid_out(most - 102 - 96, true).unwrap();
+        assert_eq!(packed.letters_taken, [0, 100]);
+        let error = laid_out(most - 2, false).unwrap_err().to_string();
+        assert!(error.contains("stage `ROOM` leaves no tiles"), "{error}");
+    }
+}

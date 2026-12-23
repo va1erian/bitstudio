@@ -55,6 +55,13 @@ pub(super) fn tile(pixels: &[u8], width: usize, x: usize, y: usize, map: &[u8]) 
 impl TilePlan {
     /// `places` are those of the sheet's colour groups.
     pub fn new(sheet: &TileSheet, places: &[Place], target: Target) -> TilePlan {
+        if !sheet.shown {
+            return TilePlan {
+                tiles: Vec::new(),
+                shown: Vec::new(),
+                consecutive: true,
+            };
+        }
         let image = &sheet.image;
         let groups = sheet.groups.colors.iter().zip(places);
         let maps: Vec<Vec<u8>> = groups.map(|(g, p)| entries(image, g, p)).collect();

@@ -105,6 +105,10 @@ load_stage:
     move.w (a0)+,(a1)+
     dbra d0,.colour
     move.w #1,(rt_pal_dirty).w
+    ; Letters drawn for the last stage must not go up over the tiles of this one.
+    move.w #$FFFF,(rt_letters_from).w
+    clr.w (rt_letters_to).w
+    clr.w (rt_letters_late).w
     lea (VDP_DATA).l,a2
     move.w (a0)+,d0
     bra .next

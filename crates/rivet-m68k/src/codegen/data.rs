@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Load, SpriteImage, Stage};
+use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, SpriteImage, Stage};
 use rivet_mir::{Program, Ty};
 
 use super::Gen;
@@ -41,6 +41,7 @@ impl Gen<'_> {
                 let _ = writeln!(self.out, "l{f}_{i} equ ${at:08X}");
             }
         }
+        let _ = writeln!(self.out, "letter_ram equ ${:08X}", self.layout.letters);
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
     }
 
@@ -120,6 +121,7 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     let _ = writeln!(out, "sprite_images equ {}", assets.sprites.len());
     out.push_str("    even\ntile_data:\n");
     values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
+    letters(out, &assets.lettering)?;
     out.push_str("    even\nstage_table:\n");
     for i in 0..stages.len() {
         let _ = writeln!(out, "    dc.l stage{i}");
@@ -154,6 +156,20 @@ fn stage(out: &mut String, index: usize, stage: &Stage) {
             load.count - 1
         );
     }
+}
+
+/// The letters `runtime/letters.s` draws, and the first tile they go to.
+fn letters(out: &mut String, lettering: &Lettering) -> Result<(), BuildError> {
+    let end = usize::from(lettering.first) + usize::from(lettering.tiles);
+    if end > MAX_TILES || lettering.tiles > MAX_LETTER_TILES {
+        let message = "the tiles for letters are out of range";
+        return Err(BuildError::Invalid(message.into()));
+    }
+    let _ = writeln!(out, "letter_first equ {}", lettering.first);
+    out.push_str("    even\nletter_pictures:\n");
+    let bytes = lettering.pictures.iter().map(|&b| i64::from(b));
+    values(out, "dc.b", bytes);
+    Ok(())
 }
 
 fn sprite(out: &mut String, index: usize, image: &SpriteImage) -> Result<(), BuildError> {

@@ -4,6 +4,8 @@ use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Load, Piece, SpriteImage, Stage};
 
 use super::area::Area;
+use super::budget::{Budget, Size};
+use super::lettering::{self, Room};
 use super::tiles::{Tile, TilePlan, entries, tile};
 use super::{Packed, Packer, SpriteSheet, TileSet};
 use crate::AssetError;
@@ -20,6 +22,14 @@ const CELL_TILES: usize = 1 << 10;
 const PC_TILES: usize = 2048;
 /// Super Nintendo sprites address two pages of 256 tiles.
 const SNES_SPRITE_TILES: usize = 512;
+
+/// How many tiles playfield cells can show.
+fn cell_tiles(target: Target) -> usize {
+    match target {
+        Target::MegaDrive => MD_TILES,
+        Target::Pc | Target::Snes => CELL_TILES,
+    }
+}
 
 /// One sprite image cut up, with its repeated frames found.
 struct Plan<'a> {
@@ -105,13 +115,10 @@ impl<'a> Plan<'a> {
 }
 
 /// The tiles of one sheet with their numbers in video memory, rising.
-struct Part {
-    stages: u32,
-    tiles: Vec<(usize, Tile)>,
+pub(super) struct Part {
+    pub stages: u32,
+    pub tiles: Vec<(usize, Tile)>,
 }
-
-/// A sheet's name, stages and number of tiles, for errors.
-type Size<'a> = (&'a str, u32, usize);
 
 pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, AssetError> {
     let target = packer.target;
@@ -119,9 +126,11 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
 
     let mut places = packing.places.as_slice();
     let mut tile_plans = Vec::new();
+    let mut tile_places = Vec::new();
     for (i, sheet) in packer.tile_sheets.iter().enumerate() {
         let (own, rest) = places.split_at(sheet.groups.colors.len());
         places = rest;
+        tile_places.push(own);
         let plan = TilePlan::new(sheet, own, target);
         tile_plans.push((plan, packer.stages_of_tiles(i)));
     }
@@ -133,11 +142,18 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     for i in widest_first(tile_plans.iter().map(|p| p.1)) {
         firsts[i] = area.run(tile_plans[i].0.tiles.len(), tile_plans[i].1);
     }
+    let mut letter_room = Room::new(packer, cell_tiles(target), &mut area, &mut sizes);
     let budget = Budget { packer };
     match target {
-        Target::Pc => budget.check(&area, &sizes, CELL_TILES, "the PC's playfields")?,
+        Target::Pc => {
+            budget.check(&area, &sizes, CELL_TILES, "the PC's playfields")?;
+            // The sprites, whose tiles have higher numbers, leave them alone.
+            letter_room.measure(packer, &area)?;
+            letter_room.reserve(&mut area);
+        }
         Target::Snes => {
             budget.check(&area, &sizes, CELL_TILES, "the Super Nintendo's playfields")?;
+            letter_room.measure(packer, &area)?;
         }
         // Playfield and sprite tiles have one budget, which is checked below.
         Target::MegaDrive => {}
@@ -171,6 +187,9 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
             _ => (MD_TILES, "Mega Drive video memory"),
         };
         budget.check(&area, &sizes, limit, what)?;
+        if target == Target::MegaDrive {
+            letter_room.measure(packer, &area)?;
+        }
         places
     };
 
@@ -179,6 +198,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         tiles: vec![(0, [0; 64])],
     };
     let mut parts = vec![blank];
+    parts.extend(letter_room.part(packer));
     parts.extend(
         tile_plans
             .iter()
@@ -224,7 +244,18 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     } else {
         store(packer, packing, &mut assets, &parts, &object_parts)?;
     }
-    Ok(Packed { assets, tile_sets })
+    let mut letter_cell = 0;
+    if let Some(letters) = &packer.letters {
+        let place = &tile_places[letters.font.0][0];
+        assets.lettering = lettering::pictures(packer, letters, place, letter_room.first);
+        letter_cell = target.cell(assets.lettering.first, place.palette as u16);
+    }
+    Ok(Packed {
+        assets,
+        tile_sets,
+        letter_cell,
+        letters_taken: letter_room.taken,
+    })
 }
 
 /// The order in which sheets take their tiles: those in most stages first, so
@@ -348,42 +379,4 @@ fn palette_words(packing: &Packing, stage: usize) -> Vec<u16> {
         }
     }
     words
-}
-
-/// Checks that every stage fits.
-struct Budget<'a> {
-    packer: &'a Packer,
-}
-
-impl Budget<'_> {
-    /// Fails if a stage uses more than `limit` tiles of `area`, naming the
-    /// largest sheets of the one that uses most.
-    fn check(
-        &self,
-        area: &Area,
-        sizes: &[Size],
-        limit: usize,
-        what: &str,
-    ) -> Result<(), AssetError> {
-        let stages = 0..self.packer.stage_count();
-        let worst = stages.max_by_key(|&s| area.end(s)).unwrap_or(0);
-        let used = area.end(worst);
-        if used <= limit {
-            return Ok(());
-        }
-        let mut largest: Vec<&Size> = sizes.iter().filter(|s| s.1 >> worst & 1 == 1).collect();
-        largest.sort_by_key(|(_, _, tiles)| std::cmp::Reverse(*tiles));
-        let list: Vec<String> = largest
-            .iter()
-            .take(3)
-            .map(|(name, _, tiles)| format!("`{name}` ({tiles} tiles)"))
-            .collect();
-        let place = self.packer.stages.get(worst);
-        let place = place.map_or(String::new(), |s| format!(" in stage `{}`", s.name));
-        Err(AssetError::new(format!(
-            "{} tiles too many for {what}, which holds {limit}{place}; the largest sheets are {}",
-            used - limit,
-            list.join(", ")
-        )))
-    }
 }

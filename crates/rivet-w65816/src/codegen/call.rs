@@ -37,6 +37,7 @@ impl Gen<'_> {
             HalOp::Stage => "rt_stage",
             HalOp::Pad => "rt_pad",
             HalOp::Voice => "rt_voice",
+            HalOp::DrawLetter => "rt_draw_letter",
             // Nothing to print on: the argument is pure, so skip it too.
             HalOp::Log => return,
         };
