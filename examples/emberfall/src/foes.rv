@@ -11,7 +11,7 @@ sprite WYRM: (48, 48) = "gfx/wyrm.png";
 
 enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
 
-const FOE_NAMES: [text; 7] = ["SLIME", "BAT", "WOLF", "WISP", "GOLEM", "BANDIT", "WYRM"];
+const FOE_NAMES: [text; 7] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm"];
 const FOE_IMAGE: [image; 7] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM];
 const FOE_WIDE: [i16; 7] = [48, 48, 64, 48, 64, 48, 96];
 const FOE_HIGH: [i16; 7] = [40, 40, 48, 56, 64, 64, 96];

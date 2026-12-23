@@ -3,7 +3,7 @@
 
 enum Order { Fight, Magic, Item, Guard, Run }
 
-const ORDER_NAMES: [text; 5] = ["FIGHT", "MAGIC", "ITEM", "GUARD", "RUN"];
+const ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
 
 // What each hero is going to do this round.
 resource orders {
@@ -309,7 +309,7 @@ fn spoils() {
             if can_rise(i) {
                 open_box();
                 write(HERO_NAMES[i]);
-                write(" can gain a level! Choose TRAIN in the menu.");
+                write(" can gain a level! Choose Train in the menu.");
                 read_on();
             }
         } else {

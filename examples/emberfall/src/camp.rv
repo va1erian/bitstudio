@@ -1,0 +1,62 @@
+// The camp in the woods where the party rests while the menu is open.
+//
+// It is drawn in the cells of the windows, behind the sprites. So the map stays
+// in its own, and closing the menu only brings back the tiles of the area.
+
+tiles CAMP = "gfx/camp.png";
+// Two pictures of each: awake, and nodding.
+sprite CAMPERS: (24, 32) = "gfx/campers.png";
+
+stage IN_MENU { CAMP, CAMPERS, FIRE }
+
+// Someone at the fire; `rhythm` keeps them from nodding together.
+component Camper { look: u8, rhythm: u8 }
+component Campfire;
+
+const CAMPER_X: [i16; 3] = [70, 162, 130];
+const CAMPER_Y: [i16; 3] = [154, 156, 182];
+const CAMPER_RHYTHMS: [u8; 3] = [0, 90, 170];
+
+// A part of the picture, which is 32 tiles wide and goes round.
+fn draw_camp(x: i16, y: i16, w: i16, h: i16) {
+    for row in y..y + h {
+        for column in x..x + w {
+            front.put(column, row, CAMP.at(row * 32 + (column - LEFT & 31)));
+        }
+    }
+}
+
+// The people of the area wait outside the picture, and the party sits down.
+fn make_camp() {
+    camping = true;
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    // What the windows of the menu cover is left out.
+    draw_camp(0, 0, LEFT, 28);
+    draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
+    draw_camp(LEFT, 11, 32, 17);
+    // Whoever is made first is in front.
+    for i in 0..party.size {
+        let seat = party.size - 1 - i;
+        spawn (
+            Pos { x: (LEFT * 8 + CAMPER_X[seat]) as fix, y: CAMPER_Y[seat] as fix },
+            Sprite { image: CAMPERS, frame: (seat * 2) as u8, flip: if seat == 0 { 1 as u8 } else { 0 } },
+            Camper { look: (seat * 2) as u8, rhythm: CAMPER_RHYTHMS[seat] },
+        );
+    }
+    spawn (Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
+}
+
+fn break_camp() {
+    camping = false;
+    for e @ (Camper) { despawn e; }
+    for e @ (Campfire) { despawn e; }
+}
+
+system nod when camping {
+    let time = screen.ticks as u8;
+    for (camper: Camper, sprite: mut Sprite) {
+        let low = if time + camper.rhythm < 44 { 1 as u8 } else { 0 };
+        sprite.frame = camper.look + low;
+    }
+    for (sprite: mut Sprite, Campfire) { sprite.frame = (time / 8 % 3) as u8; }
+}

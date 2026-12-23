@@ -17,6 +17,7 @@ STONE = "ink c0 c1 c2 c3 c4 c5 k1 k2 k3 white"
 FIRE = "ink c0 c1 c2 c3 c4 c5 x1 x2 x3 x4"
 SCALES = "ink x0 x1 x2 x3 x4 brown tan gold white"
 
+NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"
 WILDS = "h0 h1 h2 h3 h4 m1 m2 t0 t1 p1 p2 g2 g3 g4 g5"
 

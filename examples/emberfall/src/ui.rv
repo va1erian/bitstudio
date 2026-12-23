@@ -36,16 +36,17 @@ fn window(x: i16, y: i16, w: i16, h: i16) {
     paper(x + 1, y + 1, w - 2, h - 2);
 }
 
-// The nine tiles of a window are at the beginning of `UI`, row by row.
+// The nine tiles of a window are at the beginning of `UI`, row by row. Two of
+// its corners are open beside its shadow; the menu has nothing to show there.
 fn frame(x: i16, y: i16, w: i16, h: i16) {
     let right = x + w - 1;
     let low = y + h - 1;
     front.put(x, y, UI.over());
     front.fill(x + 1, y, w - 2, 1, (UI + 1).over());
-    front.put(right, y, (UI + 2).over());
+    front.put(right, y, if camping { UI + 28 } else { UI + 2 }.over());
     front.fill(x, y + 1, 1, h - 2, (UI + 3).over());
     front.fill(right, y + 1, 1, h - 2, (UI + 5).over());
-    front.put(x, low, (UI + 6).over());
+    front.put(x, low, if camping { UI + 29 } else { UI + 6 }.over());
     front.fill(x + 1, low, w - 2, 1, (UI + 7).over());
     front.put(right, low, (UI + 8).over());
 }
@@ -54,11 +55,11 @@ fn paper(x: i16, y: i16, w: i16, h: i16) {
     front.fill(x, y, w, h, PAPER.over());
 }
 
-// What a window leaves behind: nothing, or the paper of the menu.
-resource behind: tile = blank;
+// Whether the camp of the menu is in the cells of the windows.
+resource camping: bool = false;
 
 fn close(x: i16, y: i16, w: i16, h: i16) {
-    front.fill(x, y, w, h, behind);
+    if camping { draw_camp(x, y, w, h); } else { front.fill(x, y, w, h, blank); }
 }
 
 // Words that begin at a tile.
@@ -235,8 +236,8 @@ fn ask(question: text) -> bool {
 
 fn yes_or_no() -> bool {
     window(LEFT + 24, BOX_Y - 4, 8, 4);
-    label(LEFT + 27, BOX_Y - 3, "YES");
-    label(LEFT + 27, BOX_Y - 2, "NO");
+    label(LEFT + 27, BOX_Y - 3, "Yes");
+    label(LEFT + 27, BOX_Y - 2, "No");
     let answer = pick(LEFT + 25, BOX_Y - 3, 2, 0);
     close(LEFT + 24, BOX_Y - 4, 8, 4);
     answer == 0

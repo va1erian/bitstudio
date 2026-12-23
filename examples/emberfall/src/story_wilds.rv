@@ -17,7 +17,7 @@ script to_village { warp(Area::Village, 15, 22, Dir::Up); }
 script to_cave { warp(Area::Cave, 18, 21, Dir::Up); }
 
 script road_sign {
-    say("WEST of the river: EMBERFALL. EAST: do not go east.");
+    say("West of the river: Emberfall. East: do not go east.");
 }
 
 script shrine {
@@ -29,20 +29,20 @@ script shrine {
 }
 
 script bandit {
-    talk("BANDIT", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
+    talk("Bandit", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
     if party.gold >= 100 {
         if ask("Pay 100 gold?") {
             pay(100);
-            talk("BANDIT", "A pleasure. Never saw you.");
+            talk("Bandit", "A pleasure. Never saw you.");
             set(Flag::BanditBeaten);
             vanish(who);
             return;
         }
     }
-    talk("BANDIT", "Then we do it the old way!");
+    talk("Bandit", "Then we do it the old way!");
     if !battle(Group::Bandit) { return; }
     set(Flag::BanditBeaten);
-    talk("BANDIT", "Fine! It is not even my bridge.");
+    talk("Bandit", "Fine! It is not even my bridge.");
     walk(who, Dir::Right, 2);
     vanish(who);
     give(Item::Herb);
@@ -93,7 +93,7 @@ script gate {
 }
 
 script wyrm {
-    talk("WYRM", "Little sparks... I ate a fire, and I am still cold.");
+    talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
     if !battle(Group::Wyrm) { return; }
     set(Flag::WyrmBeaten);
@@ -108,7 +108,7 @@ script wyrm {
 
 script altar {
     if is(Flag::WyrmBeaten) {
-        say("Old letters: FIRE IS ONLY LENT.");
+        say("Old letters: Fire is only lent.");
     } else {
         say("You cannot reach it past the wyrm.");
     }

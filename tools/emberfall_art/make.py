@@ -3,6 +3,7 @@
 import numpy as np
 
 import bosses
+import camp
 import cave
 import effects
 import fighters
@@ -17,7 +18,7 @@ import village
 import world
 from areas import cut, write_grounds
 from core import save
-from palettes import EVENING, FIRE, LAND, ROOM, SKY, STONE, TOWN, WILDS, WOODS, fit
+from palettes import EVENING, FIRE, LAND, NIGHT, ROOM, SKY, STONE, TOWN, WILDS, WOODS, fit
 
 AREAS = {
     "world": (world, LAND, TOWN),
@@ -55,6 +56,8 @@ def main():
     save(bosses.bandit(), "bandit_armed.png")
     for name, scene in scenery.SCENES.items():
         save(fit(scenery.behind(scene), SCENES[name]), f"{name}.png")
+    save(fit(camp.camp(), NIGHT), "camp.png")
+    save(camp.party(), "campers.png")
     save(fit(title.land(), SKY), "title.png")
     save(title.logo(), "logo.png")
 

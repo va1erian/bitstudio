@@ -5,9 +5,9 @@ enum Stat { Might, Agility, Body, Mind, Luck }
 
 const SEATS: i16 = 3;
 const STATS: i16 = 5;
-const STAT_NAMES: [text; 5] = ["MIGHT", "AGILITY", "BODY", "MIND", "LUCK"];
-const JOB_NAMES: [text; 3] = ["KNIGHT", "MAGE", "RANGER"];
-const HERO_NAMES: [text; 3] = ["BRAN", "LYRA", "FINN"];
+const STAT_NAMES: [text; 5] = ["Might", "Agility", "Body", "Mind", "Luck"];
+const JOB_NAMES: [text; 3] = ["Knight", "Mage", "Ranger"];
+const HERO_NAMES: [text; 3] = ["Bran", "Lyra", "Finn"];
 
 resource party {
     size: i16 = 0,

@@ -13,11 +13,11 @@ enum Kind { Useful, Weapon, Armor, Quest }
 const ITEMS: i16 = 13;
 
 const ITEM_NAMES: [text; 13] = [
-    "NOTHING",
-    "HERB", "MOON DEW", "FIREPOT", "HOME BELL",
-    "DAGGER", "STAFF", "SWORD", "EMBERBLADE",
-    "TUNIC", "MAIL",
-    "IRON KEY", "THE EMBER",
+    "Nothing",
+    "Herb", "Moon Dew", "Firepot", "Home Bell",
+    "Dagger", "Staff", "Sword", "Emberblade",
+    "Tunic", "Mail",
+    "Iron Key", "The Ember",
 ];
 
 const ITEM_NOTES: [text; 13] = [

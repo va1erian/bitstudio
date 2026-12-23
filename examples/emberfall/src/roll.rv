@@ -9,15 +9,15 @@ fn make_party() {
     back.clear();
     lights_on();
     window(LEFT, 1, 32, 6);
-    label(LEFT + 2, 2, "ROLL THE DICE FOR");
-    label(LEFT + 2, 3, "THE FATE OF YOUR PARTY");
+    label(LEFT + 2, 2, "Roll the dice for");
+    label(LEFT + 2, 3, "the fate of your party");
     window(LEFT, 7, 32, 12);
     let mut happy = false;
     while !happy {
         party.size = 2;
         roll_hero(0);
         roll_hero(1);
-        happy = ask("Will you play with these two? (NO rolls the dice again)");
+        happy = ask("Will you play with these two? (No rolls the dice again)");
     }
     fade_out();
     front.clear();
@@ -39,7 +39,7 @@ fn roll_hero_at(who: i16, x: i16) {
         tally(x + 2, 11 + i, value as i32, 2);
     }
     ready(who);
-    label(LEFT + 2, 17, "HEALTH");
+    label(LEFT + 2, 17, "Health");
     tally(x + 1, 17, hero.most_hp[who] as i32, 3);
 }
 

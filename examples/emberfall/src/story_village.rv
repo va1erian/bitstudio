@@ -33,18 +33,18 @@ system flicker when here == Area::Village && view == View::Explore && is(Flag::F
 
 script enter_village {
     if is(Flag::MetElder) { return; }
-    say("EMBERFALL. The great brazier in the square is cold.");
+    say("Emberfall. The great brazier in the square is cold.");
 }
 
 script leave_village {
     if is(Flag::MetElder) && !is(Flag::BanditBeaten) && trip.area == Area::World {
-        talk("GUARD", "Stay on the road and you will be safe. Mostly.");
+        talk("Guard", "Stay on the road and you will be safe. Mostly.");
     }
 }
 
 script village_gate {
     if !is(Flag::MetElder) {
-        talk("GUARD", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
+        talk("Guard", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
         walk_party(Dir::Up);
         return;
     }
@@ -72,7 +72,7 @@ script brazier {
         return;
     }
     if !has(Item::Ember) {
-        say("Cold ashes. Someone has scratched the wall: IT WENT EAST.");
+        say("Cold ashes. Someone has scratched the wall: It went east.");
         return;
     }
     if ask("Lay the ember in the brazier?") { run(ending); }
@@ -88,26 +88,26 @@ script well {
 }
 
 script village_sign {
-    say("NORTH: the square. SOUTH: the world. Mind the woods.");
+    say("North: the square. South: the world. Mind the woods.");
 }
 
 script woman {
     if is(Flag::FlameBack) {
-        talk("MAUD", "The children are playing outside again!");
+        talk("Maud", "The children are playing outside again!");
     } else {
-        talk("MAUD", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
+        talk("Maud", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
     }
 }
 
 script farmer {
-    talk("OLAF", "START or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
+    talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
 }
 
 script guard {
     if party.size < 3 {
-        talk("GUARD", "FINN the ranger lives in the house down here. A third bow would not hurt.");
+        talk("Guard", "Finn the ranger lives in the house down here. A third bow would not hurt.");
     } else {
-        talk("GUARD", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
+        talk("Guard", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
     }
 }
 
@@ -157,17 +157,17 @@ fn finn() -> Entity {
 
 script elder {
     if is(Flag::FlameBack) {
-        talk("ELDER", "Songs will be sung about you. Short ones, but still.");
+        talk("Elder", "Songs will be sung about you. Short ones, but still.");
     } else if has(Item::Ember) {
-        talk("ELDER", "You have it! Quick, to the brazier in the square!");
+        talk("Elder", "You have it! Quick, to the brazier in the square!");
     } else if is(Flag::MetElder) {
-        talk("ELDER", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
+        talk("Elder", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
     } else {
-        talk("ELDER", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
+        talk("Elder", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
         if ask("Will you bring the ember back?") {
-            talk("ELDER", "Bless you. Take this for the road.");
+            talk("Elder", "Bless you. Take this for the road.");
         } else {
-            talk("ELDER", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
+            talk("Elder", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
         }
         give_gold(40);
         set(Flag::MetElder);
@@ -175,13 +175,13 @@ script elder {
 }
 
 script innkeeper {
-    talk("HILDE", "A bed is 8 gold for all of you.");
+    talk("Hilde", "A bed is 8 gold for all of you.");
     if !ask("Stay for the night?") { return; }
     if pay(8) {
         rest();
-        talk("HILDE", "Good morning! You snore, the one with the helmet.");
+        talk("Hilde", "Good morning! You snore, the one with the helmet.");
     } else {
-        talk("HILDE", "No gold, no blanket.");
+        talk("Hilde", "No gold, no blanket.");
     }
 }
 
@@ -198,24 +198,24 @@ script wake_up {
 }
 
 script after_waking {
-    talk("HILDE", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
+    talk("Hilde", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
 }
 
 script merchant {
-    talk("DORA", "Everything a hero needs. Remember to put it on: EQUIP, in your bag.");
+    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
     shop();
-    talk("DORA", "Come back alive, dear.");
+    talk("Dora", "Come back alive, dear.");
 }
 
 script ranger {
-    talk("FINN", "The deer are gone and my bow is bored. You are looking for the ember?");
-    if !ask("Let FINN the ranger join you?") {
-        talk("FINN", "Your loss. I will be here.");
+    talk("Finn", "The deer are gone and my bow is bored. You are looking for the ember?");
+    if !ask("Let Finn the ranger join you?") {
+        talk("Finn", "Your loss. I will be here.");
         return;
     }
     party.size = 3;
     window(LEFT, 1, 32, 6);
-    label(LEFT + 2, 2, "WHO IS FINN?");
+    label(LEFT + 2, 2, "Who is Finn?");
     window(LEFT, 7, 32, 12);
     roll_hero_at(2, COLUMN);
     wait(40);
@@ -223,7 +223,7 @@ script ranger {
     // Someone who joins late has seen something of the world.
     if hero.level[0] > 2 { hero.xp[2] = 60; }
     play(LEVEL_UP);
-    say("FINN joins the party!");
+    say("Finn joins the party!");
     let new = who;
     new.remove(Solid);
     new.remove(Talk);
@@ -247,7 +247,7 @@ script ending {
 script celebrate {
     play_music(ENDING_SONG);
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
-    talk("ELDER", "Three hundred years more! And this time we will put a lid on it.");
+    talk("Elder", "Three hundred years more! And this time we will put a lid on it.");
     window(LEFT + 8, 2, 16, 3);
     centred(3, "T H E   E N D");
     wait(200);

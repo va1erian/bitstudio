@@ -3,7 +3,7 @@
 enum Spell { Mend, Flame, Quake }
 
 const SPELLS: i16 = 3;
-const SPELL_NAMES: [text; 3] = ["MEND", "FLAME", "QUAKE"];
+const SPELL_NAMES: [text; 3] = ["Mend", "Flame", "Quake"];
 const SPELL_COST: [i16; 3] = [3, 4, 9];
 const SPELL_LEVEL: [i16; 3] = [1, 1, 3];
 

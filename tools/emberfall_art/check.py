@@ -12,7 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import BEASTS, EVENING, FIRE, LAND, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import BEASTS, EVENING, FIRE, LAND, NIGHT, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 PARTY = ["fighters", "effects", "slash"]
 
@@ -22,6 +22,7 @@ STAGES = {
     "village": (["village", "heroes", "village_folk", "fire"], [LAND, TOWN]),
     "house": (["house", "heroes", "house_folk", "things"], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things"], [STONE, SCALES]),
+    "menu": (["camp", "campers", "fire"], [NIGHT]),
     "title": (["title", "logo", "heroes"], [SKY]),
     "meadow": (["meadow", "slime", "bat", *PARTY], [EVENING, BEASTS]),
     "woods": (["woods", "slime", "bat", "wolf", *PARTY], [WOODS, BEASTS]),

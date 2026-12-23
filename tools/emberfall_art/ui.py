@@ -11,23 +11,35 @@ KEY = {
 }
 
 
+SHADOW = 3
+
+
 def window():
-    """The nine tiles of a window: a silver frame with a stud in each corner."""
+    """The nine tiles of a window: a silver frame with a stud in each corner.
+
+    It throws a shadow to the lower right, which begins a little further in.
+    """
     out = blank(24, 24, "paper")
     lines = ["ink", "white", "steel", "iron", "deep"]
     for depth, light in enumerate(lines):
         dark = ["ink", "steel", "iron", "iron", "ink"][depth]
-        end = 23 - depth
+        end = 23 - SHADOW - depth
         out[depth, depth : end + 1] = INDEX[light]
         out[depth : end + 1, depth] = INDEX[light]
         out[end, depth : end + 1] = INDEX[dark]
         out[depth : end + 1, end] = INDEX[dark]
     stud = grid([".kkkk.", "kwyybk", "kyyybk", "kyybbk", "kbbbnk", ".kkkk."], {**KEY, "n": "brown"})
-    for x in (0, 18):
-        for y in (0, 18):
+    far = 18 - SHADOW
+    for x in (0, far):
+        for y in (0, far):
             paste(out, stud, x, y)
             corner = out[y : y + 6, x : x + 6]
             corner[0 if y == 0 else 5, 0 if x == 0 else 5] = 0
+    # The studs reach one dot into the tiles that are repeated between them.
+    out[:8, 15], out[16:, 15] = out[:8, 14], out[16:, 14]
+    out[15, :8], out[15, 16:] = out[14, :8], out[14, 16:]
+    out[SHADOW:, -SHADOW:] = out[-SHADOW:, SHADOW:] = INDEX["ink"]
+    out[:SHADOW, -SHADOW:] = out[-SHADOW:, :SHADOW] = 0
     return out
 
 
@@ -91,6 +103,9 @@ def ui():
         paste(out, tile, at * 8, 0)
     for value in range(1, 7):
         paste(out, die(value), value * 16 - 16, 8)
+    # The corners beside the shadow, for windows with nothing to see behind them.
+    for at, corner in enumerate((row[2], row[6])):
+        paste(out, np.where(corner > 0, corner, INDEX["ink"]), 96 + at * 8, 8)
     for value in range(10):
         paste(out, digit(value), value * 8, 24)
     return out
