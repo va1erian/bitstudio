@@ -1,0 +1,128 @@
+//! What the IDE keeps of an editor window it opened.
+
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use xui_core::app::{App, Ui};
+use xui_core::backend::PlatformSpec;
+
+use crate::EditorError;
+
+/// An editor open in its own window.
+///
+/// Dropping it leaves the window open. Before the IDE quits, ask every window
+/// with [`unsaved changes`](EditorWindow::has_unsaved_changes) to close: the
+/// window then asks the user what to do with them. Quitting without that loses
+/// them.
+pub struct EditorWindow {
+    path: PathBuf,
+    dirty: Rc<Cell<bool>>,
+    is_open: Box<dyn Fn() -> bool>,
+    request_close: Box<dyn Fn()>,
+}
+
+impl EditorWindow {
+    pub(crate) fn new(
+        path: PathBuf,
+        dirty: Rc<Cell<bool>>,
+        is_open: impl Fn() -> bool + 'static,
+        request_close: impl Fn() + 'static,
+    ) -> EditorWindow {
+        EditorWindow {
+            path,
+            dirty,
+            is_open: Box::new(is_open),
+            request_close: Box::new(request_close),
+        }
+    }
+
+    /// The file being edited, so the IDE does not open it twice.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Whether the window is still open.
+    pub fn is_open(&self) -> bool {
+        (self.is_open)()
+    }
+
+    /// Whether the window is open with changes the file does not have.
+    pub fn has_unsaved_changes(&self) -> bool {
+        self.is_open() && self.dirty.get()
+    }
+
+    /// Does what the window's close button does: it closes, first asking about
+    /// unsaved changes.
+    pub fn request_close(&self) {
+        if self.is_open() {
+            (self.request_close)();
+        }
+    }
+}
+
+/// An editor app that can run in a window of its own.
+pub(crate) trait Editor: App + 'static {
+    /// Set while there are changes the file does not have.
+    fn dirty_flag(&self) -> Rc<Cell<bool>>;
+
+    /// What the window's close button sends.
+    fn close_message() -> Self::Msg;
+}
+
+/// The app of a window whose editor may have failed to build.
+struct Slot<A>(Option<A>);
+
+impl<A: Editor> App for Slot<A> {
+    type Msg = A::Msg;
+
+    fn update(&mut self, msg: A::Msg, ui: &mut Ui<A::Msg>) {
+        if let Some(app) = self.0.as_mut() {
+            app.update(msg, ui);
+        }
+    }
+}
+
+/// Opens a secondary window running the editor `build` makes. A window whose
+/// editor fails to build is closed again and the error returned.
+pub(crate) fn open_editor<M: 'static, A: Editor>(
+    ui: &Ui<M>,
+    spec: PlatformSpec,
+    path: PathBuf,
+    build: impl FnOnce(&mut Ui<A::Msg>) -> Result<A, EditorError>,
+) -> Result<EditorWindow, EditorError>
+where
+    A::Msg: Clone,
+{
+    let mut outcome = Err(EditorError::other("the window was not built"));
+    let handle = ui
+        .open_window(spec, |child| {
+            let app = match build(child) {
+                Ok(app) => {
+                    outcome = Ok(app.dirty_flag());
+                    Some(app)
+                }
+                Err(error) => {
+                    outcome = Err(error);
+                    None
+                }
+            };
+            Slot(app)
+        })
+        .map_err(EditorError::other)?;
+    match outcome {
+        Ok(dirty) => {
+            let (open, close) = (handle.clone(), handle);
+            Ok(EditorWindow::new(
+                path,
+                dirty,
+                move || open.is_open(),
+                move || close.send(A::close_message()),
+            ))
+        }
+        Err(error) => {
+            handle.close();
+            Err(error)
+        }
+    }
+}
