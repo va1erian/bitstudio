@@ -34,16 +34,7 @@ hal_end_frame:
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
 
-    moveq #ROWS_PER_BLANK,d6
-    lea (rt_dirty_front).w,a2
-    move.l #SHADOW_FRONT,d3
-    move.w #VRAM_PLANE_A,d5
     jsr upload_rows
-    lea (rt_dirty_back).w,a2
-    move.l #SHADOW_BACK,d3
-    move.w #VRAM_PLANE_B,d5
-    jsr upload_rows
-
     jsr read_pads
     clr.w (rt_sprite_n).w
     move.l (rt_vcount).w,d0
@@ -80,22 +71,45 @@ dma:
     move.l d0,(a0)
     rts
 
-; Uploads runs of changed rows. a2: the plane's dirty bits, d3: its shadow
-; map, d5: its address in VRAM, d6: rows still allowed (updated).
+; Uploads runs of changed rows while the blank lasts. Rows are numbered 0-31
+; for the front layer and 32-63 for the back one. A frame that runs out of
+; time records where it stopped, and the next one carries on from there, so
+; that rows changed every frame cannot keep the others waiting; otherwise the
+; front layer comes first.
 upload_rows:
-    move.l (a2),d7
-    beq .done
-    moveq #0,d0                         ; row
+    move.w (rt_row_next).w,d0           ; row
+    clr.w (rt_row_next).w
+    moveq #64,d6                        ; rows still to look at
 .scan:
-    tst.w d6
-    beq .save
-    btst d0,d7
+    move.l (rt_dirty_front).w,d7
+    cmpi.w #32,d0
+    bcs .plane
+    move.l (rt_dirty_back).w,d7
+.plane:
+    btst d0,d7                          ; the bit number is taken modulo 32
     bne .run
     addq.w #1,d0
-    cmpi.w #32,d0
+    andi.w #63,d0
+    subq.w #1,d6
     bne .scan
-    bra .save
+    rts
 .run:
+    ; Lines left before the picture starts. $E5..$EA come round twice, so from
+    ; $E5 on they are counted as the second pass, which never promises too many.
+    move.w (VDP_VCOUNTER).l,d1
+    lsr.w #8,d1
+    cmpi.w #$E0,d1
+    bcs .late
+    move.w #$100,d3
+    sub.w d1,d3
+    cmpi.w #$E5,d1
+    bcc .counted
+    addq.w #6,d3                        ; the first pass: the repeat is ahead
+.counted:
+    ; A row costs under 0.8 of a line (0.6 of DMA, the rest finding it), and
+    ; starting a run under 1: one row a line, less three lines, is safe.
+    subq.w #3,d3                        ; rows that fit
+    ble .late
     move.w d0,a1                        ; first row
     moveq #0,d2                         ; rows in the run
 .grow:
@@ -104,34 +118,58 @@ upload_rows:
     addq.w #1,d0
     subq.w #1,d6
     beq .flush
-    cmpi.w #32,d0
+    cmp.w d3,d2
     beq .flush
+    move.w d0,d1
+    andi.w #31,d1
+    beq .flush                          ; a run stays within one plane
     btst d0,d7
     bne .grow
 .flush:
-    movem.l d0/d6,-(sp)
-    move.w a1,d1
-    lsl.w #7,d1                         ; 128 bytes a row
-    move.w d1,d0
-    add.w d5,d0                         ; VRAM address of the run
-    andi.l #$FFFF,d1
-    add.l d3,d1                         ; source
-    andi.l #$FFFF,d0
-    move.l d0,d4
-    andi.w #$3FFF,d0
-    ori.w #$4000,d0
-    swap d0
-    rol.w #2,d4
-    andi.w #3,d4
-    move.w d4,d0                        ; the command for this address
+    cmpa.w #32,a1
+    bcc .back
+    move.l d7,(rt_dirty_front).w
+    bra .send
+.back:
+    move.l d7,(rt_dirty_back).w
+.send:
+    ; The DMA of d2 rows from row a1. Row r's shadow is at $FF0000 + 128 r in
+    ; both layers, and its cells at $C000 + 128 r in the front plane or
+    ; $D000 + 128 r in the back one. Setting this up is written out here: with
+    ; scattered rows it is what limits how many a blank takes.
+    lea (VDP_CTRL).l,a0
     lsl.w #6,d2                         ; 64 words a row
-    jsr dma
-    movem.l (sp)+,d0/d6
-    cmpi.w #32,d0
+    move.w #$9300,d1
+    move.b d2,d1
+    move.w d1,(a0)
+    lsr.w #8,d2
+    ori.w #$9400,d2
+    move.w d2,(a0)
+    move.w a1,d1
+    lsl.w #6,d1
+    addi.w #$8000,d1                    ; source / 2, low half
+    move.w #$9500,d2
+    move.b d1,d2
+    move.w d2,(a0)
+    lsr.w #8,d1
+    ori.w #$9600,d1
+    move.w d1,(a0)
+    move.w #$977F,(a0)                  ; source / 2 = $7Fxxxx, from RAM
+    move.w a1,d1
+    lsl.w #7,d1
+    addi.w #$4000,d1                    ; VRAM write, address bits 0-13
+    cmpa.w #32,a1
+    bcs .command
+    addi.w #$1000,d1
+.command:
+    move.w d1,(a0)
+    move.w #$0083,(a0)                  ; address bits 14-15, start the DMA
+    andi.w #63,d0
+    tst.w d6
     bne .scan
-.save:
-    move.l d7,(a2)
-.done:
+    rts
+.late:
+    move.w d0,(rt_row_next).w
     rts
 
 ; Marks the end of the sprite list, or hides the only entry of an empty one.

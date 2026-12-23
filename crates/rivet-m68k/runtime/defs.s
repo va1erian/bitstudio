@@ -1,6 +1,10 @@
 ; Hardware ports (Genesis Software Manual; jgenesis genesis-core/src/bus.rs).
 VDP_DATA    equ $00C00000
 VDP_CTRL    equ $00C00004
+; The line being drawn, in the high byte (Genesis Software Manual, "HV
+; Counter"). With 224 lines on NTSC it counts 0..$EA and then $E5..$FF
+; (jgenesis genesis-components/src/vdp.rs).
+VDP_VCOUNTER equ $00C00008
 PSG_PORT    equ $00C00011
 YM_PORT     equ $00A04000
 IO_VERSION  equ $00A10001
@@ -26,9 +30,6 @@ CMD_VSRAM   equ $40000010
 SHADOW_FRONT equ $00FF0000
 SHADOW_BACK  equ $00FF1000
 
-; Rows of playfield uploaded in one vertical blank. A blank is 38 lines and
-; DMA moves about 205 bytes a line in H40 (Genesis Software Manual, "DMA").
-ROWS_PER_BLANK equ 24
 MAX_SPRITES  equ 80
 
 ; Runtime variables, at the bottom of the short-addressable half of RAM.
@@ -46,6 +47,7 @@ rt_dirty_front equ rt_base+$02A ; long: one bit per row
 rt_dirty_back  equ rt_base+$02E
 rt_noise_ctl equ rt_base+$032   ; byte: last PSG noise control written
 rt_noise_att equ rt_base+$033   ; byte: last PSG noise attenuation written
+rt_row_next  equ rt_base+$034   ; word: the row the next upload starts at
 rt_voices    equ rt_base+$040   ; six records of 8 bytes
 rt_palette   equ rt_base+$080   ; 64 words
 rt_faded     equ rt_base+$100   ; 64 words
@@ -57,3 +59,4 @@ V_VOL   equ 1
 V_PITCH equ 2
 V_PATCH equ 4
 V_KEYED equ 5
+V_SHIFT equ 6                   ; octaves above block 7

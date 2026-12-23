@@ -100,8 +100,12 @@ hal_voice:
 
 ; The harmonics of wave d5: register $30 (multiple) of the four operators.
 write_patch:
-    movem.l d6-d7,-(sp)
     move.b d5,V_PATCH(a2)
+; Also used when a note moves to or from the top octaves, where the multiples
+; are doubled for each octave that the block number cannot express. A harmonic
+; past the largest multiple, 15, is inaudible there and joins the fundamental.
+write_multiples:
+    movem.l d5-d7,-(sp)
     jsr ym_channel
     move.w d5,d0
     lsl.w #2,d0
@@ -109,14 +113,23 @@ write_patch:
     adda.w d0,a1
     moveq #$30,d6
     add.w d4,d6
+    moveq #0,d5
+    move.b V_SHIFT(a2),d5
     moveq #3,d7
 .operator:
-    move.w d6,d0
+    moveq #0,d1
     move.b (a1)+,d1
+    lsl.w d5,d1
+    cmpi.w #15,d1
+    bls .fits
+    moveq #1,d1
+    lsl.w d5,d1
+.fits:
+    move.w d6,d0
     jsr ym_write
     addq.w #4,d6
     dbra d7,.operator
-    movem.l (sp)+,d6-d7
+    movem.l (sp)+,d5-d7
     rts
 
 ; Total level of the four carriers of channel d3 for volume d7, wave d5.
@@ -152,8 +165,8 @@ write_level:
     movem.l (sp)+,d5-d7
     rts
 
-; Frequency of pitch d6 (MIDI note * 16) for channel d3. The table holds one
-; octave of F-numbers for block 4.
+; Frequency of pitch d6 (MIDI note * 16) for channel d3, wave d5. The table
+; holds one octave of F-numbers for block 4.
 write_pitch:
     jsr ym_channel
     moveq #0,d0
@@ -169,22 +182,29 @@ write_pitch:
     lsr.w #1,d0
     moveq #0,d1
 .low:
+    moveq #0,d2
     cmpi.w #7,d1
     bls .block
-    subq.w #7,d1
-    lsl.w d1,d0
+    move.w d1,d2                        ; octaves above the last block
+    subq.w #7,d2
     moveq #7,d1
-    cmpi.w #$7FF,d0
+    cmpi.w #3,d2
     bls .block
-    move.w #$7FF,d0
+    moveq #3,d2
 .block:
     lsl.w #8,d1
     lsl.w #3,d1
     or.w d1,d0                          ; block : F-number
     move.w d0,-(sp)
-    lsr.w #8,d0
-    move.w d0,d1
-    move.w #$A4,d0                      ; high byte first
+    cmp.b V_SHIFT(a2),d2
+    beq .shifted
+    move.b d2,V_SHIFT(a2)
+    jsr write_multiples
+.shifted:
+    jsr ym_channel
+    move.w (sp),d1
+    lsr.w #8,d1                         ; high byte first
+    move.w #$A4,d0
     add.w d4,d0
     jsr ym_write
     move.w (sp)+,d1

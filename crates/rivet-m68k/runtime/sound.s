@@ -64,6 +64,7 @@ sound_init:
     lea (rt_voices).w,a1
     move.b #$FF,(a1,d0.w)               ; no wave yet
     move.b #$FF,V_PATCH(a1,d0.w)
+    clr.b V_SHIFT(a1,d0.w)
     addq.w #1,d3
     cmpi.w #6,d3
     bne .channel

@@ -241,3 +241,147 @@ fn initial_values_and_large_arrays_are_in_place() {
     assert_eq!([at(1), at(3), at(5), at(7)], [BLUE, GREEN, WHITE, RED]);
     assert_eq!(at(9), RED, "tile 5 has red in its top left");
 }
+
+/// A program that changes a cell in the given rows of both layers every frame.
+/// Front cells are in column 0, back cells in column 2.
+fn busy_rows(step: i32) -> rivet_mir::Program {
+    use rivet_mir::Expr;
+    // local 0 counts rows, local 1 alternates between tiles 1 and 2.
+    let other = binary(BinOp::Xor, Ty::U16, local(1), u16c(3));
+    let mut frame = vec![Stmt::SetLocal(LocalId(1), other)];
+    frame.extend(count(
+        0,
+        0,
+        32 / step,
+        [(FRONT, 0), (BACK, 2)]
+            .map(|(layer, x)| {
+                let y: Expr = binary(BinOp::Mul, Ty::U16, local(0), u16c(step));
+                hal(HalOp::SetCell, vec![u8c(layer), u16c(x), y, local(1)])
+            })
+            .to_vec(),
+    ));
+    frame.extend((0..80).map(|i| sprite(2, 0, 100 + i, 8 + 2 * i, 0)));
+    frame.push(end_frame());
+    let body = vec![Stmt::SetLocal(LocalId(1), u16c(1)), forever(frame)];
+    program(vec![Ty::U16, Ty::U16], Vec::new(), body)
+}
+
+#[test]
+fn rows_changed_every_frame_do_not_starve_the_others() {
+    // All 64 rows are twice what one blank can take.
+    let mut console = Console::boot(&busy_rows(1));
+    console.run(BOOT, 0);
+    let mut seen = [false; 2 * 28];
+    for _ in 0..12 {
+        console.run(1, 0);
+        for row in 0..28 {
+            seen[row] |= console.hue(4, row * 8 + 4) != BLACK;
+            seen[28 + row] |= console.hue(20, row * 8 + 4) != BLACK;
+        }
+    }
+    assert_eq!(seen, [true; 56]);
+}
+
+/// Returns the address of the first `jsr target` after `from`.
+fn call_site(rom: &[u8], from: u32, target: u32) -> usize {
+    let [high, low] = (target as u16).to_be_bytes();
+    let wanted = [0x4E, 0xB8, high, low];
+    let found = rom[from as usize..].windows(4).position(|w| w == wanted);
+    from as usize + found.expect("the call is there")
+}
+
+/// Scattered rows are the dearest to upload. The backdrop is made blue when
+/// the uploads of a blank start and green when they end, so any blue on screen
+/// shows lines drawn while video memory was still being written.
+#[test]
+fn uploads_end_before_the_picture_starts() {
+    for step in [1, 2, 3, 5] {
+        let mut rom = rivet_m68k::build(&busy_rows(step)).expect("builds");
+        let mut patch = 0x7000;
+        let start = rom.symbols["hal_end_frame"];
+        for (routine, color) in [("dma", 0x0E00u16), ("read_pads", 0x00E0)] {
+            let target = rom.symbols[routine];
+            let site = call_site(&rom.bytes, start, target);
+            // move.l #CRAM 0,(VDP_CTRL); move.w #color,(VDP_DATA); jmp target
+            let [c0, c1] = color.to_be_bytes();
+            let [t0, t1] = (target as u16).to_be_bytes();
+            let code = [
+                0x23, 0xFC, 0xC0, 0, 0, 0, 0, 0xC0, 0, 4, // control port
+                0x33, 0xFC, c0, c1, 0, 0xC0, 0, 0, // data port
+                0x4E, 0xF8, t0, t1,
+            ];
+            assert!(rom.bytes[patch..patch + code.len()].iter().all(|&b| b == 0));
+            rom.bytes[patch..patch + code.len()].copy_from_slice(&code);
+            // `bsr.w` is the size of the `jsr` it replaces.
+            let displacement = (patch - site - 2) as i64;
+            assert!(displacement < 0x8000, "patch out of reach");
+            rom.bytes[site..site + 2].copy_from_slice(&[0x61, 0x00]);
+            rom.bytes[site + 2..site + 4].copy_from_slice(&(displacement as u16).to_be_bytes());
+            patch += 0x40;
+        }
+        let mut machine = rivet_emu::MegaDrive::new(rom.bytes).expect("loads");
+        let mut worst = 0;
+        for frame in 0..BOOT + 20 {
+            machine.step([Pad(0); 2]).expect("runs");
+            if frame >= BOOT {
+                let blue = |line: usize| {
+                    let pixel = &machine.picture()[4 * (320 * line + 300)..][..3];
+                    pixel[2] > 128 && pixel[1] < 128
+                };
+                worst = (0..224)
+                    .filter(|&l| blue(l))
+                    .max()
+                    .map_or(worst, |l| worst.max(l + 1));
+            }
+        }
+        assert_eq!(
+            worst, 0,
+            "every {step} row(s): still uploading at line {worst}"
+        );
+    }
+}
+
+/// The promise of docs/architecture.md, in the dearest case: no two rows
+/// adjacent and a full sprite list.
+#[test]
+fn a_blank_takes_at_least_16_scattered_rows() {
+    let mark = count(
+        1,
+        0,
+        28,
+        [(FRONT, 0), (BACK, 2)]
+            .map(|(layer, x)| {
+                let y = binary(BinOp::And, Ty::U16, local(1), u16c(30));
+                hal(HalOp::SetCell, vec![u8c(layer), u16c(x), y, u16c(1)])
+            })
+            .to_vec(),
+    );
+    let mut frame = vec![
+        pad(0, 0),
+        Stmt::If(
+            compare(CmpOp::Eq, Ty::U16, local(0), u16c(16)),
+            mark.to_vec(),
+            Vec::new(),
+        ),
+    ];
+    frame.extend((0..80).map(|i| sprite(2, 0, 100 + i, 8 + 2 * i, 0)));
+    frame.push(end_frame());
+    let program = program(vec![Ty::U16, Ty::U16], Vec::new(), vec![forever(frame)]);
+    let mut console = Console::boot(&program);
+    console.run(BOOT, 0);
+    let mut first = 0;
+    for _ in 0..8 {
+        console.run(1, 16);
+        let rows = |x: usize| {
+            (0..28)
+                .filter(|r| console.hue(x, r * 8 + 4) != BLACK)
+                .count()
+        };
+        // 14 rows of each layer, all on screen.
+        first = rows(4) + rows(20);
+        if first > 0 {
+            break;
+        }
+    }
+    assert!(first >= 16, "{first} rows in one blank");
+}

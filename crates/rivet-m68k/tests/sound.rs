@@ -130,3 +130,23 @@ fn leaving_noise_for_a_tone_leaves_only_the_tone() {
     assert!(loudness > 0.01);
     assert!((850..=910).contains(&crossings), "{crossings}");
 }
+
+#[test]
+fn the_top_octaves_keep_their_pitch() {
+    // B7, then A8 and B8, which lie above the chip's last block.
+    for (note, hertz) in [(107, 3951.0), (117, 7040.0), (119, 7902.0)] {
+        for wave in 0..4 {
+            // Start low, so that the note is reached while sounding too.
+            let mut console = player(
+                vec![voice(0, wave, note * 16, u8c(15))],
+                vec![voice(0, wave, A4, u8c(15))],
+            );
+            let (_, crossings) = listen(&mut console, 0);
+            let expected = 2.0 * hertz;
+            let error = (crossings as f32 - expected).abs() / expected;
+            assert!(error < 0.03, "note {note} wave {wave}: {crossings}");
+            let (_, low) = listen(&mut console, 16);
+            assert!((850..=910).contains(&low), "back down: {low}");
+        }
+    }
+}
