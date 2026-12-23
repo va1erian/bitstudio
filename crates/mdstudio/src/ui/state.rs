@@ -4,7 +4,7 @@ use super::form::Form;
 use super::layout::{Widgets, mount, target_command};
 use super::msg::{Cmd, Msg};
 use super::{chrome, documents::Tab, running::Running};
-use crate::assets::{AssetEditors, NoEditors};
+use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{CheckResult, Checker};
 use crate::model::complete::Index;
 use crate::model::debounce::Debounce;
@@ -58,7 +58,7 @@ impl Config {
             open: None,
             player,
             projects_folder: home.join("rivet-games"),
-            editors: Box::new(NoEditors),
+            editors: Box::new(EditorWindows::default()),
         }
     }
 }

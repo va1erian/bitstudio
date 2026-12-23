@@ -1,6 +1,6 @@
 //! Drives the window headlessly: no window is opened and no sound is played.
 
-use mdstudio::assets::NoEditors;
+use mdstudio::assets::EditorWindows;
 use mdstudio::model::settings::{Settings, SettingsStore};
 use mdstudio::report::{Report, State};
 use mdstudio::testing::TempFolder;
@@ -54,7 +54,7 @@ impl Fixture {
             open: open.map(Path::to_path_buf),
             player: None,
             projects_folder: self.folder.path().join("projects"),
-            editors: Box::new(NoEditors),
+            editors: Box::new(EditorWindows::default()),
         }
     }
 }

@@ -1,7 +1,8 @@
 //! The seam to the editors of pictures and maps.
 
 use crate::ui::Msg;
-use std::path::PathBuf;
+use mdstudio_editors::{EditorError, EditorWindow};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xui::Ui;
 
@@ -37,27 +38,52 @@ pub trait AssetEditors {
     /// Asked before the project or the program is closed: every editor with
     /// unsaved changes is told to close, which lets it ask its user. True when
     /// there was one, and the IDE then stays as it is.
-    fn close_unsaved(&mut self) -> bool {
-        false
+    fn close_unsaved(&mut self) -> bool;
+}
+
+/// The editors of `mdstudio-editors`, each file in a window of its own.
+#[derive(Default)]
+pub struct EditorWindows {
+    windows: Vec<EditorWindow>,
+}
+
+impl EditorWindows {
+    /// Keeps a window that `open` makes, unless one already has the file.
+    fn open(
+        &mut self,
+        file: AssetFile,
+        open: impl FnOnce(PathBuf, PathBuf, OnSaved) -> Result<EditorWindow, EditorError>,
+    ) -> Result<(), String> {
+        self.windows.retain(EditorWindow::is_open);
+        let path = file.project.join(&file.name);
+        if self.windows.iter().any(|window| window.path() == path) {
+            return Err(format!("{} is already open in its own window.", file.name));
+        }
+        let saved = file.saved;
+        let window = open(file.project, path, Box::new(move |_| saved()));
+        self.windows.push(window.map_err(|e| e.to_string())?);
+        Ok(())
     }
 }
 
-/// Stands in while there are no editors: every file is answered with a message.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct NoEditors;
+/// What an editor calls with the file's path after writing it.
+type OnSaved = Box<dyn Fn(&Path)>;
 
-impl AssetEditors for NoEditors {
-    fn open_picture(&mut self, _ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
-        Err(format!(
-            "This build has no picture editor, so {} cannot be edited here.",
-            file.name
-        ))
+impl AssetEditors for EditorWindows {
+    fn open_picture(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
+        self.open(file, |_, path, saved| {
+            mdstudio_editors::open_picture(ui, path, saved)
+        })
     }
 
-    fn open_map(&mut self, _ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
-        Err(format!(
-            "This build has no map editor, so {} cannot be edited here.",
-            file.name
-        ))
+    fn open_map(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
+        self.open(file, |project, path, saved| {
+            mdstudio_editors::open_map(ui, project, path, saved)
+        })
+    }
+
+    fn close_unsaved(&mut self) -> bool {
+        let unsaved = self.windows.iter().filter(|w| w.has_unsaved_changes());
+        unsaved.inspect(|window| window.request_close()).count() > 0
     }
 }

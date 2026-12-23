@@ -74,3 +74,38 @@ fn an_editor_with_unsaved_changes_holds_the_project_open() {
         assert_eq!(d.state().project, None);
     });
 }
+
+#[test]
+fn pictures_and_maps_open_once_in_windows_of_their_own() {
+    let fixture = Fixture::new("editors");
+    let root = fixture.starter();
+    std::fs::create_dir_all(root.join("maps")).unwrap();
+    std::fs::write(root.join("maps/one.map"), "map 2 2\n. .\n. .\n").unwrap();
+    std::fs::write(root.join("gfx/broken.png"), "not a picture").unwrap();
+    let config = fixture.config(Some(&root));
+    drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        let open = |name: &str| {
+            let files = d.state().files;
+            let row = files
+                .iter()
+                .position(|f| f == name)
+                .expect("the file is listed");
+            d.send(Msg::TreeActivate(row));
+            d.state().form
+        };
+        for name in ["gfx/ship.png", "maps/one.map"] {
+            assert_eq!(open(name), None, "{name} opens");
+            assert_eq!(
+                open(name).as_deref(),
+                Some("Cannot open the file"),
+                "{name} is open"
+            );
+            d.send(Msg::FormButton(0));
+        }
+        assert!(open("gfx/broken.png").is_some());
+        d.send(Msg::FormButton(0));
+        d.send(Msg::Do(Cmd::CloseProject));
+        assert_eq!(d.state().project, None, "nothing was changed");
+    });
+}

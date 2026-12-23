@@ -110,7 +110,7 @@ impl Studio {
             _ => self.asset_editors.open_picture(ui, file),
         };
         if let Err(problem) = outcome {
-            self.open_form(Form::message("No editor", &problem), ui);
+            self.open_form(Form::message("Cannot open the file", &problem), ui);
         }
     }
 

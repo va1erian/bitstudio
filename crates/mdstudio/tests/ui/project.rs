@@ -70,8 +70,7 @@ fn files_are_created_renamed_and_deleted_from_the_explorer() {
             d.send(Msg::Do(Cmd::NewPicture));
             d.send(Msg::FormButton(0));
             assert!(folder.join("gfx/picture.png").is_file());
-            assert_eq!(d.state().form.as_deref(), Some("No editor"));
-            d.send(Msg::FormButton(0));
+            assert_eq!(d.state().form, None, "the picture opens in its editor");
 
             d.send(Msg::TreeSelect(row(d, "gfx")));
             d.send(Msg::Do(Cmd::NewMap));
