@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::SpriteImage;
+use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
 use rivet_mir::{Program, Ty};
 
 use super::Gen;
@@ -41,6 +41,7 @@ impl Gen<'_> {
                 let _ = writeln!(self.out, "l{f}_{i} equ ${at:08X}");
             }
         }
+        let _ = writeln!(self.out, "letter_ram equ ${:08X}", self.layout.letters);
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
     }
 
@@ -113,6 +114,7 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     let _ = writeln!(out, "sprite_images equ {}", assets.sprites.len());
     out.push_str("    even\ntile_data:\n");
     values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
+    letters(out, &assets.lettering, tiles)?;
     out.push_str("    even\npalette_data:\n");
     let colors = (0..64).map(|i| i64::from(assets.palette.get(i).copied().unwrap_or(0)));
     values(out, "dc.w", colors);
@@ -123,6 +125,20 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     for (i, image) in assets.sprites.iter().enumerate() {
         sprite(out, i, image)?;
     }
+    Ok(())
+}
+
+/// The letters `runtime/letters.s` draws, and where among the `tiles` they go.
+fn letters(out: &mut String, lettering: &Lettering, tiles: usize) -> Result<(), BuildError> {
+    let end = usize::from(lettering.first) + usize::from(lettering.tiles);
+    if end > tiles || lettering.tiles > MAX_LETTER_TILES {
+        let message = "the tiles for letters are out of range";
+        return Err(BuildError::Invalid(message.into()));
+    }
+    let _ = writeln!(out, "letter_first equ {}", lettering.first);
+    out.push_str("    even\nletter_pictures:\n");
+    let bytes = lettering.pictures.iter().map(|&b| i64::from(b));
+    values(out, "dc.b", bytes);
     Ok(())
 }
 

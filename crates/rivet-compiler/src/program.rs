@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use rivet_mir::assets::LETTERS;
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
 use rivet_syntax::ast::{File, Item, Name};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
@@ -26,20 +27,8 @@ pub fn lower(
 ) -> Program {
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
-    let (graphics, font) = assets::load(&mut cx, trees, files);
-    // Constants the prelude is written with.
-    let entities = i32::from(options.entities);
-    cx.symbols.insert(
-        "__ENTITIES",
-        (Symbol::Value(Type::U16, entities), crate::PRELUDE_FILE),
-    );
-    cx.symbols.insert(
-        "__FONT",
-        (
-            Symbol::Value(Type::Tile, i32::from(font)),
-            crate::PRELUDE_FILE,
-        ),
-    );
+    let graphics = assets::load(&mut cx, trees, files);
+    prelude_constants(&mut cx, options, &graphics);
     sounds(&mut cx, trees);
     collect::values(&mut cx, trees);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
@@ -57,11 +46,40 @@ pub fn lower(
         tables: std::mem::take(&mut cx.tables),
         funcs,
         entry,
-        assets: graphics,
+        assets: graphics.assets,
     };
     inline::forwarders(&mut program);
     prune::unused(&mut program);
     program
+}
+
+/// Declares the constants the prelude is written with.
+fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets::Graphics) {
+    let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
+    let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
+    let constants = [
+        (
+            "__ENTITIES",
+            Symbol::Value(Type::U16, i32::from(options.entities)),
+        ),
+        (
+            "__FONT",
+            Symbol::Value(Type::Tile, i32::from(graphics.font)),
+        ),
+        // At least one, for the array that is as long.
+        (
+            "__LETTER_TILES",
+            Symbol::Value(Type::U16, i32::from(cx.letter_tiles.max(1))),
+        ),
+        (
+            "__LETTERS",
+            Symbol::Value(Type::Tile, i32::from(graphics.letters)),
+        ),
+        ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
+    ];
+    for (name, symbol) in constants {
+        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
+    }
 }
 
 fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
@@ -73,6 +91,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
     let mut cx = Context {
         target: options.target,
         entities: options.entities.clamp(1, crate::MAX_ENTITIES),
+        letter_tiles: 0,
         symbols: HashMap::new(),
         constants: Vec::new(),
         enums: Vec::new(),

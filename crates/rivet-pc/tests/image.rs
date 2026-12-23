@@ -6,7 +6,7 @@ mod generate;
 
 use common::*;
 use rivet_machine::{Machine, Pad};
-use rivet_mir::assets::{Piece, SpriteImage};
+use rivet_mir::assets::{LETTERS, Lettering, Piece, SpriteImage};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
 
@@ -26,6 +26,7 @@ fn rich() -> Program {
         hal(HalOp::Fade, &[12]),
         hal(HalOp::Sprite, &[0, 0, 10, 10, 3]),
         hal(HalOp::Voice, &[2, 4, 900, 9]),
+        hal(HalOp::DrawLetter, &[1, 40, -3]),
         end_frame(),
     ];
     let bump = vec![Stmt::SetGlobal(
@@ -40,6 +41,11 @@ fn rich() -> Program {
     program.tables = vec![table("t", Ty::I16, &[-1, 2])];
     program.assets.tiles = vec![0x12; 32 * 3];
     program.assets.palette = vec![0, 31, 992];
+    program.assets.lettering = Lettering {
+        pictures: vec![0x21; 32 * LETTERS],
+        first: 1,
+        tiles: 2,
+    };
     let piece = Piece {
         dx: 0,
         dy: 0,
@@ -71,6 +77,26 @@ fn an_image_round_trips_and_runs_the_same() {
     }
     assert_eq!(a.picture(), b.picture());
     assert_eq!(a.take_log(), b.take_log());
+}
+
+#[test]
+fn letters_need_their_pictures_and_tiles() {
+    let broken: [fn(&mut Lettering); 3] = [
+        |letters| letters.tiles = 3,
+        |letters| letters.first = u16::MAX,
+        |letters| letters.pictures.truncate(32),
+    ];
+    for change in broken {
+        let mut program = rich();
+        change(&mut program.assets.lettering);
+        let error = match build(&program) {
+            Ok(image) => Image::from_bytes(&image.to_bytes())
+                .expect_err("it does not fit")
+                .to_string(),
+            Err(error) => error.to_string(),
+        };
+        assert!(error.contains("letters"), "{error}");
+    }
 }
 
 #[test]

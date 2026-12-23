@@ -4,6 +4,7 @@ use super::{LOG_LIMIT, State};
 use crate::audio::{VOICES, Wave};
 use crate::image::Image;
 use crate::vm::HalCall;
+use rivet_mir::assets::LETTERS;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
     usize::try_from(value)
@@ -73,6 +74,14 @@ impl State {
                     self.log.pop_front();
                 }
                 self.log.push_back(a.to_string());
+                None
+            }
+            H::DrawLetter => {
+                let letters = &image.assets.lettering;
+                let tile = index_below(a, letters.tiles.into(), "tile for letters")?;
+                let letter = index_below(b, LETTERS, "letter")?;
+                let offset = c.clamp(-7, 7);
+                self.video.draw_letter(letters, tile, letter, offset);
                 None
             }
         };

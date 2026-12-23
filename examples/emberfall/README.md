@@ -18,6 +18,10 @@ of heroes, made with dice, brings it back.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
 
+Text is set in letters of their own width, on every machine: `label`, `centred`
+and `tally` in `src/ui.rv` take cells as places and let the letters run on
+by the pixel. Only the numbers that fly off in a fight keep to the cells.
+
 ## Adding to the story
 
 Whatever happens is a script. Put someone in an area (`fill_village` and its

@@ -1,11 +1,12 @@
 //! Numbering and encoding the tiles, within each target's video memory.
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Piece, SpriteImage};
+use rivet_mir::assets::{Assets, Lettering, Piece, SpriteImage};
 
-use super::{Packed, Packer, SpriteSheet, TileSet};
+use super::{LetterSheet, Packed, Packer, SpriteSheet, TileSet};
 use crate::AssetError;
 use crate::encode::{TILE_BYTES, push_tile};
+use crate::letters;
 use crate::palette::{PALETTES, Packing};
 use crate::sheet::Indexed;
 use crate::sprite::{Cut, ObjArea, cuts};
@@ -102,6 +103,18 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
             add_tile_sheet(&mut assets.tiles, &sheet.image, &map, palette, target)
         })
         .collect();
+    let mut letter_cell = 0;
+    if let Some(letters) = &packer.letters {
+        let palette = tile_palettes[letters.font.0];
+        let map = entries(
+            &packer.tile_sheets[letters.font.0].image,
+            &packing.colors[palette],
+        );
+        assets.lettering = lettering(packer, letters, &map, assets.tiles.len() / TILE_BYTES);
+        letter_cell = target.cell(assets.lettering.first, palette as u16);
+        let blank = usize::from(letters.tiles) * TILE_BYTES;
+        assets.tiles.resize(assets.tiles.len() + blank, 0);
+    }
 
     let places = place_sprites(target, &plans, assets.tiles.len() / TILE_BYTES);
     if let Some(len) = places.obj_len {
@@ -113,7 +126,29 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         add_sprite_tiles(&mut assets, plan, &places, &map, target);
         assets.sprites.push(image_of(plan, &places, palette));
     }
-    Ok(Packed { assets, tile_sets })
+    Ok(Packed {
+        assets,
+        tile_sets,
+        letter_cell,
+    })
+}
+
+/// The pictures of the letters, to be drawn into tiles from `first` on.
+fn lettering(packer: &Packer, letters: &LetterSheet, map: &[u8; 16], first: usize) -> Lettering {
+    let image = &packer.tile_sheets[letters.font.0].image;
+    let columns = image.width / 8;
+    let paper = map[usize::from(image.pixels[0])];
+    let mut pictures = Vec::new();
+    for (i, &extent) in letters.extents.iter().enumerate() {
+        let pixels = tile(&image.pixels, image.width, i % columns, i / columns, map);
+        let pixels = letters::picture(&pixels, extent, paper);
+        push_tile(&mut pictures, &pixels, packer.target);
+    }
+    Lettering {
+        pictures,
+        first: first as u16,
+        tiles: letters.tiles,
+    }
 }
 
 /// Appends a tile sheet's tiles and returns the cells that show them.
@@ -254,6 +289,12 @@ fn check_budgets(packer: &Packer, plans: &[Plan]) -> Result<(), AssetError> {
         .tile_sheets
         .iter()
         .map(|s| (s.name.as_str(), s.image.pixels.len() / 64))
+        .chain(
+            packer
+                .letters
+                .iter()
+                .map(|l| ("letters", usize::from(l.tiles))),
+        )
         .collect();
     let sprites = plans
         .iter()

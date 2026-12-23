@@ -2,7 +2,7 @@
 //! writes, and how they are drawn.
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Piece};
+use rivet_mir::assets::{Assets, Lettering, Piece};
 
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
@@ -19,6 +19,8 @@ const FRONT: usize = 1;
 const CELL_TILE: u16 = 0x3FF;
 const CELL_PALETTE_SHIFT: u16 = 10;
 
+const TILE_BYTES: usize = 32;
+
 /// A sprite piece on screen.
 #[derive(Clone, Copy)]
 struct Placed {
@@ -31,6 +33,8 @@ struct Placed {
 }
 
 pub(crate) struct Video {
+    /// The program's tiles, with the letters drawn since.
+    tiles: Vec<u8>,
     /// The back and front maps.
     maps: [Vec<u16>; 2],
     scroll: [(i32, i32); 2],
@@ -52,6 +56,7 @@ impl Video {
             *entry = color;
         }
         let mut video = Video {
+            tiles: assets.tiles.clone(),
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
             palette,
@@ -60,7 +65,7 @@ impl Video {
             indices: vec![0; PIXELS],
             rgba: vec![0; PIXELS * 4],
         };
-        video.render(&assets.tiles);
+        video.render();
         video
     }
 
@@ -140,14 +145,41 @@ impl Video {
         self.sprites.clear();
     }
 
+    /// Draws a letter into one of the tiles for them, `offset` pixels (-7..=7)
+    /// from its left edge. What is left of the letter stays, and what is right
+    /// of it becomes paper.
+    pub(crate) fn draw_letter(
+        &mut self,
+        letters: &Lettering,
+        tile: usize,
+        letter: usize,
+        offset: i32,
+    ) {
+        let start = (usize::from(letters.first) + tile) * TILE_BYTES;
+        let to = self.tiles[start..][..TILE_BYTES].as_chunks_mut::<4>().0;
+        let from = letters.pictures[letter * TILE_BYTES..].as_chunks::<4>().0;
+        let paper = letters.pictures.as_chunks::<4>().0[0];
+        // A row is 8 pixels of 4 bits, the leftmost in the highest.
+        let shift = 4 * offset.unsigned_abs();
+        for (to, from) in to.iter_mut().zip(from) {
+            let row = u32::from_be_bytes(*from);
+            let row = if offset < 0 {
+                row << shift | u32::from_be_bytes(paper) & !(u32::MAX << shift)
+            } else {
+                row >> shift | u32::from_be_bytes(*to) & !(u32::MAX >> shift)
+            };
+            *to = row.to_be_bytes();
+        }
+    }
+
     /// Draws the picture from the bottom layer to the top one.
-    pub(crate) fn render(&mut self, tiles: &[u8]) {
+    pub(crate) fn render(&mut self) {
         self.indices.fill(0);
-        self.draw_layer(tiles, BACK, false);
-        self.draw_layer(tiles, FRONT, false);
-        self.draw_sprites(tiles);
-        self.draw_layer(tiles, BACK, true);
-        self.draw_layer(tiles, FRONT, true);
+        self.draw_layer(BACK, false);
+        self.draw_layer(FRONT, false);
+        self.draw_sprites();
+        self.draw_layer(BACK, true);
+        self.draw_layer(FRONT, true);
         let colors = self.palette.map(|color| rgba(color, self.fade));
         for (pixel, &index) in self
             .rgba
@@ -161,7 +193,7 @@ impl Video {
     }
 
     /// Draws the cells of a layer that are, or are not, above sprites.
-    fn draw_layer(&mut self, tiles: &[u8], layer: usize, over_sprites: bool) {
+    fn draw_layer(&mut self, layer: usize, over_sprites: bool) {
         let map = &self.maps[layer];
         let (scroll_x, scroll_y) = self.scroll[layer];
         let over_bit = Target::Pc.cell_over_sprites();
@@ -177,7 +209,7 @@ impl Video {
                 let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v % 8 } else { v % 8 };
                 let tx = flipped(mx, Target::Pc.cell_flip_x());
                 let ty = flipped(my, Target::Pc.cell_flip_y());
-                let color = tile_pixel(tiles, usize::from(cell & CELL_TILE), tx, ty);
+                let color = tile_pixel(&self.tiles, usize::from(cell & CELL_TILE), tx, ty);
                 if color != 0 {
                     let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
                     *out = palette as u8 * 16 + color;
@@ -187,7 +219,7 @@ impl Video {
     }
 
     /// Draws the sprite list back to front, so that earlier sprites win.
-    fn draw_sprites(&mut self, tiles: &[u8]) {
+    fn draw_sprites(&mut self) {
         for sprite in self.sprites.iter().rev() {
             let piece = sprite.piece;
             let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
@@ -199,7 +231,7 @@ impl Video {
                     let col = if sprite.flip_x { w - 1 - col } else { col };
                     // Sprite tiles run down each column, then across.
                     let tile = i32::from(piece.tile) + col / 8 * i32::from(piece.h) + row / 8;
-                    let color = tile_pixel(tiles, tile as usize, col % 8, row % 8);
+                    let color = tile_pixel(&self.tiles, tile as usize, col % 8, row % 8);
                     if color != 0 {
                         self.indices[(y * WIDTH + x) as usize] = sprite.palette * 16 + color;
                     }
@@ -212,7 +244,7 @@ impl Video {
 /// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not
 /// loaded are blank.
 fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
-    let offset = tile * 32 + (y * 4 + x / 2) as usize;
+    let offset = tile * TILE_BYTES + (y * 4 + x / 2) as usize;
     let byte = tiles.get(offset).copied().unwrap_or(0);
     if x % 2 == 0 { byte >> 4 } else { byte & 15 }
 }

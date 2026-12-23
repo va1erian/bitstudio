@@ -24,26 +24,26 @@ script open_menu {
 fn draw_menu() {
     front.clear();
     window(LEFT, 0, 10, 7);
-    for i in 0..5 { front.text(LEFT + 3, 1 + i, MENU_LINES[i]); }
+    for i in 0..5 { label(LEFT + 3, 1 + i, MENU_LINES[i]); }
     window(LEFT, 7, 10, 4);
-    front.text(LEFT + 1, 8, "GOLD");
+    label(LEFT + 1, 8, "GOLD");
     tally(LEFT + 2, 9, party.gold, 6);
     window(LEFT + 10, 0, 22, 11);
     for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
-    front.text(x, y, HERO_NAMES[who]);
-    front.text(x + 5, y, "LV");
+    label(x, y, HERO_NAMES[who]);
+    label(x + 5, y, "LV");
     tally(x + 7, y, hero.level[who] as i32, 2);
-    front.text(x + 10, y, JOB_NAMES[hero.job[who]]);
+    label(x + 10, y, JOB_NAMES[hero.job[who]]);
     tally(x, y + 1, hero.hp[who] as i32, 3);
-    front.text(x + 3, y + 1, "/");
+    label(x + 3, y + 1, "/");
     tally(x + 4, y + 1, hero.most_hp[who] as i32, 3);
     gauge(x + 8, y + 1, 6, hero.hp[who], hero.most_hp[who]);
     if hero.most_mp[who] > 0 {
         tally(x + 14, y + 1, hero.mp[who] as i32, 2);
-        front.text(x + 16, y + 1, "MP");
+        label(x + 16, y + 1, "MP");
     }
 }
 
@@ -80,7 +80,7 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     for i in 1..ITEMS {
         let right = everything || ITEM_KIND[i] == wanted;
         if bag[i] > 0 && right && (!fight || works_in_fight(i)) && count < ITEMS - 2 {
-            front.text(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
+            label(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
             tally(LEFT + 22, top + 1 + count, bag[i] as i32, 2);
             lines[count] = i as u8;
             count += 1;
@@ -88,7 +88,7 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     }
     let mut item = -1;
     if count == 0 {
-        front.text(LEFT + 9, top + 1, "NOTHING HERE");
+        label(LEFT + 9, top + 1, "NOTHING HERE");
         until_button();
     } else {
         let choice = pick(LEFT + 7, top + 1, count, 0);
@@ -139,13 +139,13 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
     let mut count = 0;
     for i in 0..SPELLS {
         if knows(who, ALL_SPELLS[i]) {
-            front.text(x + 2, y + i, SPELL_NAMES[i]);
+            label(x + 2, y + i, SPELL_NAMES[i]);
             tally(x + 8, y + i, SPELL_COST[i] as i32, 1);
             count += 1;
         }
     }
     if count == 0 {
-        front.text(x + 2, y, "NONE");
+        label(x + 2, y, "NONE");
         until_button();
         return -1;
     }
@@ -202,13 +202,13 @@ fn menu_equip() {
     let mut part = 0;
     while part >= 0 {
         window(LEFT, 11, 32, 7);
-        front.text(LEFT + 4, 12, "WEAPON");
-        front.text(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
-        front.text(LEFT + 4, 13, "ARMOR");
-        front.text(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
-        front.text(LEFT + 4, 15, "ATTACK");
+        label(LEFT + 4, 12, "WEAPON");
+        label(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
+        label(LEFT + 4, 13, "ARMOR");
+        label(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
+        label(LEFT + 4, 15, "ATTACK");
         tally(LEFT + 11, 15, attack_of(user) as i32, 3);
-        front.text(LEFT + 17, 15, "DEFENCE");
+        label(LEFT + 17, 15, "DEFENCE");
         tally(LEFT + 25, 15, defence_of(user) as i32, 3);
         part = pick(LEFT + 2, 12, 2, part);
         if part >= 0 {
@@ -222,19 +222,19 @@ fn menu_equip() {
 
 fn draw_stats(who: i16) {
     window(LEFT, 11, 32, 9);
-    front.text(LEFT + 4, 12, HERO_NAMES[who]);
-    front.text(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
+    label(LEFT + 4, 12, HERO_NAMES[who]);
+    label(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        front.text(LEFT + 4, 14 + i, STAT_NAMES[i]);
+        label(LEFT + 4, 14 + i, STAT_NAMES[i]);
         tally(LEFT + 12, 14 + i, hero.stats[who * STATS + i] as i32, 2);
     }
-    front.text(LEFT + 17, 14, "EXP");
+    label(LEFT + 17, 14, "EXP");
     tally(LEFT + 24, 14, hero.xp[who], 5);
-    front.text(LEFT + 17, 15, "NEXT");
+    label(LEFT + 17, 15, "NEXT");
     tally(LEFT + 24, 15, level_price(who), 5);
-    front.text(LEFT + 17, 17, "ATTACK");
+    label(LEFT + 17, 17, "ATTACK");
     tally(LEFT + 26, 17, attack_of(who) as i32, 3);
-    front.text(LEFT + 17, 18, "DEFENCE");
+    label(LEFT + 17, 18, "DEFENCE");
     tally(LEFT + 26, 18, defence_of(who) as i32, 3);
 }
 

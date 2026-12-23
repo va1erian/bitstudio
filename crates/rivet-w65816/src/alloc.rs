@@ -12,7 +12,8 @@
 //! | `$2000-$47FF` | the runtime's buffers |
 //! | `$4800-$FFFF` | globals |
 //!
-//! Arrays that do not fit there go to bank `$7F`, smallest first in `$7E`.
+//! Bank `$7F` begins with the tiles that letters are drawn into. Arrays that do
+//! not fit in `$7E` go behind them, smallest first in `$7E`.
 //!
 //! Without recursion every local can have a fixed address. Two functions may
 //! share one when neither can be active while the other is.
@@ -41,7 +42,7 @@ pub(crate) struct Allocation {
     locals: Vec<Vec<u16>>,
     /// The offset in `$7E` above the last global there.
     pub globals_end: u32,
-    /// The offset in `$7F` above the last array there.
+    /// The offset in `$7F` above everything there.
     pub far_end: u32,
 }
 
@@ -87,7 +88,8 @@ impl Allocation {
         // to be read often.
         let mut order: Vec<usize> = (0..program.globals.len()).collect();
         order.sort_by_key(|&i| (program.globals[i].len.is_some(), size(i)));
-        let (mut next, mut next_far) = (u32::from(GLOBALS), 0);
+        let letters = 32 * u32::from(program.assets.lettering.tiles);
+        let (mut next, mut next_far) = (u32::from(GLOBALS), letters);
         for i in order {
             if let Some(at) = placed.globals[i] {
                 globals[i] = at;

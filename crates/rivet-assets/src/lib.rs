@@ -9,6 +9,7 @@ mod encode;
 mod error;
 mod font;
 mod glyphs;
+mod letters;
 mod map;
 mod packer;
 mod palette;
@@ -18,6 +19,7 @@ mod sprite;
 
 pub use error::AssetError;
 pub use font::font;
+pub use letters::letter_widths;
 pub use map::{Map, MapNotes};
 pub use packer::{Packed, Packer, SpriteId, TileSet, TileSetId};
 pub use picture::Picture;

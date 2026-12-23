@@ -42,14 +42,14 @@ fn title() {
     for i in 0..168 {
         front.put(left + i % 28, 4 + i / 28, LOGO + i);
     }
-    window(LEFT + 6, 16, 19, 5);
-    front.text(LEFT + 8, 19, "MADE WITH RIVET");
+    window(LEFT + 6, 16, 20, 5);
+    centred(19, "MADE WITH RIVET");
     play_music(TITLE_SONG);
     fade_in();
     let mut time = 0 as u16;
     while !pad.pressed.start && !pad.pressed.a {
-        if time & 63 == 0 { front.text(LEFT + 10, 17, "PRESS START"); }
-        if time & 63 == 40 { paper(LEFT + 10, 17, 11, 1); }
+        if time & 63 == 0 { centred(17, "PRESS START"); }
+        if time & 63 == 40 { paper(LEFT + 10, 17, 12, 1); }
         time += 1;
         wait(1);
     }

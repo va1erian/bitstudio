@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::SpriteImage;
+use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
 use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
@@ -160,6 +160,15 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
     (code, blocks)
 }
 
+/// How much of each tile letters are drawn into. The planes 2 and 3 are its
+/// second half; if no letter has them, they stay as empty as they began, and
+/// drawing takes half as long.
+fn letter_bytes(lettering: &Lettering) -> u32 {
+    let mut tiles = lettering.pictures.chunks(32);
+    let empty = tiles.all(|tile| tile.iter().skip(16).all(|&b| b == 0));
+    if empty { 16 } else { 32 }
+}
+
 /// Every data block of the ROM, and the constants the runtime needs.
 pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String> {
     let assets = &program.assets;
@@ -168,6 +177,11 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
     }
     if !assets.sprite_tiles.len().is_multiple_of(32) || assets.sprite_tiles.len() > 0x4000 {
         return Err("sprite tiles must be whole and at most 512".into());
+    }
+    let lettering = &assets.lettering;
+    let letters_end = usize::from(lettering.first) + usize::from(lettering.tiles);
+    if letters_end * 32 > assets.tiles.len().max(32) || lettering.tiles > MAX_LETTER_TILES {
+        return Err("the tiles for letters are out of range".into());
     }
     if assets.palette.len() > 64 || assets.sprites.len() > 256 {
         return Err("too many colours or sprite images".into());
@@ -180,16 +194,20 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
     let spc = crate::spc::blob()?;
     let init = sound::dsp_init();
     let constants = format!(
-        "TILES_LEN = {}\nSPRITE_TILES_LEN = {}\nSPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n",
+        "TILES_LEN = {}\nSPRITE_TILES_LEN = {}\nSPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n\
+         LETTER_FIRST = {}\nLETTER_BYTES = {}\n",
         assets.tiles.len(),
         assets.sprite_tiles.len(),
         assets.sprites.len(),
         spc.len(),
         init.len() * 2,
+        lettering.first,
+        letter_bytes(lettering),
     );
     let mut blocks = vec![
         bytes("tiles", &assets.tiles),
         bytes("sprite_tiles", &assets.sprite_tiles),
+        bytes("letter_pictures", &lettering.pictures),
         words("palette_data", palette.into_iter()),
         sprites(&assets.sprites)?,
         bytes("spc_blob", &spc),

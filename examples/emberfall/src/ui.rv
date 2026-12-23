@@ -2,8 +2,9 @@
 // only be used by scripts.
 
 tiles UI = "gfx/ui.png";
-// Letters stand on the blue of the windows.
-font = "gfx/font.png";
+// Letters stand on the blue of the windows. Each has its own width, and they
+// are drawn into 256 tiles, enough for the fullest screen.
+font: 256 = "gfx/font.png";
 
 const WIDE: i16 = screen.width / 8;
 // Every machine shows the 32 columns from here on.
@@ -16,13 +17,15 @@ const PAPER: tile = UI + 14;
 // Digits without a background, for numbers over the picture.
 const DIGITS: tile = UI + 48;
 
-// The message box: four lines of 28 letters.
+// The message box: four lines, 28 tiles wide.
 const BOX_Y: i16 = 21;
 
-// Where the next letter goes, and the area it has to stay in.
+// Where the next letter goes, and the area it has to stay in: `x` in pixels, all
+// others in tiles. `typed` counts the letters.
 resource pen {
     x: i16, y: i16,
     left: i16, top: i16, right: i16, bottom: i16,
+    typed: u8,
     fast: bool,
 }
 
@@ -48,13 +51,23 @@ fn close(x: i16, y: i16, w: i16, h: i16) {
     front.fill(x, y, w, h, blank);
 }
 
-// A number without zeros before it.
+// Words that begin at a tile.
+fn label(x: i16, y: i16, words: text) {
+    front.write(x * 8, y, words);
+}
+
+// Words around the middle of the screen.
+fn centred(y: i16, words: text) {
+    front.write((screen.width - words.width()) / 2, y, words);
+}
+
+// A number that ends where `digits` tiles do. All digits are as wide as a 0.
 fn tally(x: i16, y: i16, value: i32, digits: i16) {
-    let mut length = 1;
+    let mut width = letter_width(48);
     let mut rest = value;
-    while rest > 9 { rest /= 10; length += 1; }
-    paper(x, y, digits - length, 1);
-    front.number(x + digits - length, y, value, length);
+    while rest > 9 { rest /= 10; width += letter_width(48); }
+    paper(x, y, digits, 1);
+    front.write_number((x + digits) * 8 - width, y, value);
 }
 
 // A bar of `w` tiles that shows `value` out of `most`.
@@ -75,7 +88,7 @@ fn pen_area(x: i16, y: i16, w: i16, h: i16) {
     pen.top = y;
     pen.right = x + w;
     pen.bottom = y + h;
-    pen.x = x;
+    pen.x = x * 8;
     pen.y = y;
     pen.fast = false;
 }
@@ -90,7 +103,7 @@ fn close_box() {
 }
 
 fn new_line() {
-    pen.x = pen.left;
+    pen.x = pen.left * 8;
     pen.y += 1;
     if pen.y == pen.bottom {
         read_on();
@@ -105,13 +118,17 @@ fn write(words: text) {
     let mut at = 0;
     while at < length {
         if words.at(at) == 32 {
-            if pen.x > pen.left && pen.x < pen.right { pen.x += 1; }
+            if pen.x > pen.left * 8 { pen.x += letter_width(32); }
             at += 1;
             continue;
         }
         let mut end = at;
-        while end < length && words.at(end) != 32 { end += 1; }
-        if pen.x > pen.left && pen.x + end - at > pen.right { new_line(); }
+        let mut width = 0;
+        while end < length && words.at(end) != 32 {
+            width += letter_width(words.at(end));
+            end += 1;
+        }
+        if pen.x > pen.left * 8 && pen.x + width > pen.right * 8 { new_line(); }
         while at < end {
             type_letter(words.at(at));
             at += 1;
@@ -120,12 +137,12 @@ fn write(words: text) {
 }
 
 fn type_letter(code: u8) {
-    front.put(pen.x, pen.y, letter(code));
-    pen.x += 1;
+    pen.x = front.write_letter(pen.x, pen.y, code);
     if pen.fast { return; }
-    if pen.x & 3 == 0 { play(LETTER); }
+    pen.typed += 1;
+    if pen.typed & 3 == 0 { play(LETTER); }
     // Holding a button hurries the text.
-    if !pad.b && !pad.a || pen.x & 3 == 0 { wait(1); }
+    if !pad.b && !pad.a || pen.typed & 3 == 0 { wait(1); }
 }
 
 fn write_number(value: i32) {
@@ -160,7 +177,7 @@ fn say(words: text) {
 // Someone speaks.
 fn talk(name: text, words: text) {
     open_box();
-    front.text(LEFT + 2, BOX_Y, name);
+    label(LEFT + 2, BOX_Y, name);
     write(words);
     read_on();
     close_box();
@@ -208,8 +225,8 @@ fn ask(question: text) -> bool {
 
 fn yes_or_no() -> bool {
     window(LEFT + 24, BOX_Y - 4, 8, 4);
-    front.text(LEFT + 27, BOX_Y - 3, "YES");
-    front.text(LEFT + 27, BOX_Y - 2, "NO");
+    label(LEFT + 27, BOX_Y - 3, "YES");
+    label(LEFT + 27, BOX_Y - 2, "NO");
     let answer = pick(LEFT + 25, BOX_Y - 3, 2, 0);
     close(LEFT + 24, BOX_Y - 4, 8, 4);
     answer == 0
