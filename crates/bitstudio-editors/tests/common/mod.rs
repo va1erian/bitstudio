@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use rivet_assets::Picture;
+use bitstudio_editors::{EditorError, EditorWindow, Picture};
+use rivet_mir::Target;
 use xui_canvas::OffscreenBackend;
 use xui_core::app::{App, Ui, run_app};
 use xui_core::backend::{PlatformSpec, WindowId};
@@ -52,7 +53,7 @@ pub fn write_picture(path: &Path, width: u32, height: u32, pixel: impl Fn(u32, u
         .flat_map(|y| (0..width).map(move |x| (x, y)))
         .map(|(x, y)| pixel(x, y))
         .collect();
-    let picture = Picture {
+    let picture = rivet_assets::Picture {
         width,
         height,
         pixels,
@@ -60,8 +61,8 @@ pub fn write_picture(path: &Path, width: u32, height: u32, pixel: impl Fn(u32, u
     fs::write(path, picture.encode_png().unwrap()).unwrap();
 }
 
-pub fn read_picture(path: &Path) -> Picture {
-    Picture::decode_png(&fs::read(path).unwrap()).unwrap()
+pub fn read_picture(path: &Path) -> rivet_assets::Picture {
+    rivet_assets::Picture::decode_png(&fs::read(path).unwrap()).unwrap()
 }
 
 /// A 16x16 ball with a see-through shadow and a transparent surround.
@@ -273,4 +274,14 @@ pub fn project(name: &str) -> Scratch {
     write_picture(&scratch.0.join("gfx/ball.png"), 16, 16, ball);
     fs::write(scratch.0.join("maps/level.map"), level().to_text()).unwrap();
     scratch
+}
+
+/// Opens the picture at `path` in a window of its own, which stays one.
+pub fn open_picture(
+    ui: &Ui<()>,
+    path: impl Into<PathBuf>,
+    target: Target,
+    on_saved: impl Fn(&Path) + 'static,
+) -> Result<EditorWindow, EditorError> {
+    Picture::open(path, target, on_saved)?.in_window(ui, Rc::new(|_| {}))
 }

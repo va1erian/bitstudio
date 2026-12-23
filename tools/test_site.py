@@ -160,8 +160,13 @@ def leaves_buttons_their_keys(page: Page) -> None:
 
 def survives_errors(page: Page) -> None:
     page.keyboard.press("Enter")
-    page.wait_for_timeout(500)
-    page.evaluate("fail('a mistake in the game')")
+    # The game fades in, and a slow machine shows few pictures of that in any
+    # fixed time: so it fails in the same turn that finds a bright one.
+    page.wait_for_function(f"""() => {{
+      if (!running || ({BRIGHTEST})() <= 100) return false;
+      fail("a mistake in the game");
+      return true;
+    }}""")
     page.set_viewport_size({"width": 700, "height": 500})
     page.wait_for_timeout(200)
     check(page.locator("#problem").is_visible(), "a failure is told")

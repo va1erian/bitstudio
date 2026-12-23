@@ -13,7 +13,10 @@ fn zoomed(zoom: f64, doc: (u32, u32), view: (i32, i32)) -> Viewport {
 /// The screen image at 96 dpi with nothing previewed.
 fn render(flat: &Bitmap, vp: &Viewport, view: (i32, i32), grid: bool) -> Option<ScreenImage> {
     let look = Look {
-        grid,
+        grids: Grids {
+            pixels: grid,
+            tiles: false,
+        },
         checker: CHECKER as i32,
     };
     render_at(flat, vp, view, look, None)
@@ -143,4 +146,47 @@ fn the_cache_follows_dirty_rectangles() {
     // A new size rebuilds even without `All`.
     let bigger = Document::new(9, 9, [255, 255, 255, 255]).unwrap();
     assert_eq!(cache.update(&bigger, Damage::None).size(), (9, 9));
+}
+
+#[test]
+fn the_tile_grid_shows_between_tiles_below_the_pixel_grid_zoom() {
+    let flat = Bitmap::white(16, 16);
+    let look = Look {
+        grids: Grids {
+            pixels: true,
+            tiles: true,
+        },
+        checker: CHECKER as i32,
+    };
+    let white = [255, 255, 255, 255];
+    let vp = zoomed(2.0, (16, 16), (32, 32));
+    let image = render_at(&flat, &vp, (32, 32), look, None).unwrap();
+    assert_eq!(at(&image, 16, 3), [63, 63, 63, 255], "between two tiles");
+    assert_eq!(at(&image, 3, 16), [63, 63, 63, 255]);
+    assert_eq!(at(&image, 4, 3), white, "no pixel grid yet");
+    // Zoomed in far enough for both, the tile line is the stronger one.
+    let vp = zoomed(8.0, (16, 16), (128, 128));
+    let image = render_at(&flat, &vp, (128, 128), look, None).unwrap();
+    assert_eq!(at(&image, 64, 3), [63, 63, 63, 255]);
+    assert_eq!(at(&image, 8, 3), [191, 191, 191, 255]);
+}
+
+#[test]
+fn the_tile_line_stands_out_on_any_colour() {
+    let look = Look {
+        grids: Grids {
+            pixels: false,
+            tiles: true,
+        },
+        checker: CHECKER as i32,
+    };
+    for color in [[0, 0, 0, 255], [128, 128, 128, 255], RED, BLUE, [255; 4]] {
+        let mut flat = Bitmap::white(16, 8);
+        flat.fill(color);
+        let vp = zoomed(2.0, (16, 8), (32, 16));
+        let image = render_at(&flat, &vp, (32, 16), look, None).unwrap();
+        let (line, plain) = (at(&image, 16, 3), at(&image, 8, 3));
+        let apart = (0..3).map(|c| line[c].abs_diff(plain[c])).max();
+        assert!(apart >= Some(90), "{color:?} under the line is {line:?}");
+    }
 }

@@ -30,6 +30,8 @@ pub enum Cmd {
     SaveAll,
     /// Close the current tab.
     CloseTab,
+    /// Move the current tab's picture to a window of its own.
+    DetachTab,
     /// Quit.
     Exit,
     /// Undo in the current editor.
@@ -93,7 +95,7 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 41] = [
+pub const COMMANDS: [Cmd; 42] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -105,6 +107,7 @@ pub const COMMANDS: [Cmd; 41] = [
     Cmd::Save,
     Cmd::SaveAll,
     Cmd::CloseTab,
+    Cmd::DetachTab,
     Cmd::Exit,
     Cmd::Undo,
     Cmd::Redo,
@@ -165,6 +168,14 @@ pub enum Msg {
     TreeToggle(usize, bool),
     /// A tab was selected.
     TabSelected(usize),
+    /// A tab was dragged out of the strip.
+    TabPulled(usize),
+    /// The picture in the tab with this number got or lost unsaved changes.
+    PictureChanged(u64),
+    /// The picture editor in the tab with this number closed itself.
+    PictureClosed(u64),
+    /// Pictures wait to be shown in a window or a tab instead.
+    PicturesMoved,
     /// The text in the editor with this number changed.
     Edited(u64),
     /// Time passed.

@@ -180,6 +180,7 @@ fn editors(widgets: &Widgets) -> Layout<Msg> {
             column().child(
                 tabs()
                     .on_change(Msg::TabSelected)
+                    .on_pull(Msg::TabPulled)
                     .bind(&widgets.editors)
                     .fill(1),
             ),

@@ -1,30 +1,20 @@
-use std::collections::HashSet;
+use xui_core::Dip;
 
 use super::*;
+use crate::model::DEFAULT_SWATCHES;
+
+const COLORS: usize = DEFAULT_SWATCHES.len();
 
 fn geometry(width: i32, dpi: u32) -> Geometry {
     Geometry {
         bounds: Rect::new(0, 0, width, 400),
         dpi,
+        colors: COLORS,
     }
 }
 
 fn centre(rect: Rect) -> Point {
     Point::new((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2)
-}
-
-#[test]
-fn the_palette_has_32_distinct_opaque_colours() {
-    assert_eq!(PALETTE.len(), 32);
-    let unique: HashSet<Pixel> = PALETTE.iter().copied().collect();
-    assert_eq!(unique.len(), PALETTE.len());
-    assert!(PALETTE.iter().all(|color| color[3] == 255));
-    assert_eq!(PALETTE[0], [0, 0, 0, 255], "black first");
-    assert_eq!(
-        PALETTE[15],
-        [255, 255, 255, 255],
-        "white closes the classic 16"
-    );
 }
 
 #[test]
@@ -67,6 +57,8 @@ fn hits_find_each_part_and_the_primary_is_in_front() {
     assert_eq!(g.hit(centre(g.primary())), Some(Hit::Primary));
     assert_eq!(g.hit(centre(g.swap())), Some(Hit::Swap));
     assert_eq!(g.hit(centre(g.reset())), Some(Hit::Reset));
+    assert_eq!(g.hit(centre(g.add())), Some(Hit::Add));
+    assert_eq!(g.hit(centre(g.library())), Some(Hit::Library));
     assert_eq!(g.hit(centre(g.color(9).unwrap())), Some(Hit::Color(9)));
     // The corner of the secondary swatch that the primary does not cover.
     let secondary = g.secondary();
@@ -82,11 +74,12 @@ fn hits_find_each_part_and_the_primary_is_in_front() {
 fn the_buttons_do_not_cover_the_swatches_or_the_grid() {
     for dpi in [96, 192] {
         let g = geometry(Dip(160.0).to_px(dpi).value(), dpi);
-        for button in [g.swap(), g.reset()] {
+        for button in [g.swap(), g.reset(), g.add(), g.library()] {
             assert!(
                 button.left >= g.secondary().right,
                 "{button:?} clears the swatches"
             );
+            assert!(button.right <= g.bounds.right, "{button:?} is in the panel");
             assert!(
                 button.bottom <= g.header_bottom(),
                 "{button:?} stays in the header"

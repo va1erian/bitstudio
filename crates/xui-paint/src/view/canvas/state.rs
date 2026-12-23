@@ -6,13 +6,15 @@ use xui_core::geometry::Rect;
 use xui_core::image::Image;
 
 use super::tweak::AdjustPreview;
-use crate::model::{Damage, Document, Edge, Rect as PixelRect, Tool};
-use crate::render::{self, FlatCache};
+use crate::model::{Bitmap, Damage, Document, Edge, Rect as PixelRect, Tool};
+use crate::render::{self, FlatCache, Grids};
 use crate::viewport::Viewport;
 
 /// The canvas's view-side state.
 pub struct CanvasState {
     cache: FlatCache,
+    /// Changes with every change of `cache`.
+    revision: u64,
     viewport: Viewport,
     doc_size: (u32, u32),
     view: (i32, i32),
@@ -35,7 +37,9 @@ pub struct CanvasState {
     pub(super) block: Option<(PixelRect, PixelRect)>,
     /// The Zoom tool's rubber band, corner to corner in picture pixels.
     pub(super) marquee: Option<((i32, i32), (i32, i32))>,
-    grid: bool,
+    grids: Grids,
+    /// Whether the picture must be in view as a whole once the size is known.
+    keep_whole: bool,
     /// Whether Space is held (a drag then pans).
     pub(super) space: bool,
     /// The last pointer position of a pan drag, in view pixels.
@@ -57,6 +61,7 @@ impl Default for CanvasState {
     fn default() -> CanvasState {
         CanvasState {
             cache: FlatCache::new(),
+            revision: 0,
             viewport: Viewport::new(),
             doc_size: (1, 1),
             view: (0, 0),
@@ -70,7 +75,11 @@ impl Default for CanvasState {
             caret: None,
             block: None,
             marquee: None,
-            grid: true,
+            grids: Grids {
+                pixels: true,
+                tiles: false,
+            },
+            keep_whole: false,
             space: false,
             pan: None,
             edges: Vec::new(),
@@ -89,6 +98,16 @@ impl CanvasState {
         &self.viewport
     }
 
+    /// The visible layers in one bitmap, once there is one.
+    pub(in crate::view) fn flat(&self) -> Option<&Bitmap> {
+        self.cache.get()
+    }
+
+    /// A number that changes whenever [`CanvasState::flat`] does.
+    pub(in crate::view) fn revision(&self) -> u64 {
+        self.revision
+    }
+
     /// Takes in what the model changed. Returns whether the picture shown
     /// changed (so the node needs a repaint).
     pub(super) fn update(&mut self, doc: &Document, damage: Damage) -> bool {
@@ -96,6 +115,7 @@ impl CanvasState {
         let mut changed = self.cache.get().is_none() || damage != Damage::None;
         if changed {
             self.cache.update(doc, damage);
+            self.revision += 1;
             self.screen_stale = true;
         }
         if self.viewport.clamp(self.doc_size, self.view) {
@@ -113,6 +133,9 @@ impl CanvasState {
             return false;
         }
         self.view = view;
+        if view.0 > 0 && std::mem::take(&mut self.keep_whole) && !self.shows_whole() {
+            self.viewport.fit(self.doc_size, view);
+        }
         self.viewport.clamp(self.doc_size, view);
         self.screen_stale = true;
         true
@@ -145,12 +168,32 @@ impl CanvasState {
         self.screen_stale = true;
     }
 
-    /// Turns the pixel grid (it only appears from 800%) on or off; returns
-    /// whether it is on now.
-    pub(super) fn toggle_grid(&mut self) -> bool {
-        self.grid = !self.grid;
+    /// Whether the whole picture is in view.
+    pub(super) fn shows_whole(&self) -> bool {
+        let (width, height) = self.viewport.content_size(self.doc_size);
+        width <= self.view.0 && height <= self.view.1
+    }
+
+    /// Shows the picture the way another canvas did; `whole` keeps all of it in
+    /// view if this one turns out smaller.
+    pub(super) fn resume(&mut self, grids: Grids, viewport: Viewport, whole: bool) {
+        self.grids = grids;
+        self.viewport = viewport;
+        self.keep_whole = whole;
         self.screen_stale = true;
-        self.grid
+    }
+
+    /// Which grids are on.
+    pub(super) fn grids(&self) -> Grids {
+        self.grids
+    }
+
+    /// Turns the grid `which` picks on or off; returns whether it is on now.
+    pub(super) fn toggle_grid(&mut self, which: impl FnOnce(&mut Grids) -> &mut bool) -> bool {
+        let grid = which(&mut self.grids);
+        *grid = !*grid;
+        self.screen_stale = true;
+        *grid
     }
 
     /// The picture pixels `a` to `b` (inclusive corners) fill the view.
@@ -184,7 +227,7 @@ impl CanvasState {
                     &self.viewport,
                     self.view,
                     render::Look {
-                        grid: self.grid,
+                        grids: self.grids,
                         checker: crate::viewport::scaled_px(render::CHECKER as i32, self.dpi),
                     },
                     tweak.is_some().then_some(&apply),

@@ -24,6 +24,7 @@ mod io;
 mod layers;
 mod live;
 mod ops;
+mod recolor;
 mod select;
 mod shape_drag;
 mod strokes;

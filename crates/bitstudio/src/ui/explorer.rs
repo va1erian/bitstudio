@@ -111,13 +111,14 @@ impl Studio {
         let file = AssetFile {
             project: project.root().to_owned(),
             name: name.to_owned(),
+            target: self.target(),
             saved: Arc::new(move || {
                 let _ = proxy.send(Msg::AssetSaved);
             }),
         };
         let outcome = match kind {
             FileKind::Map => self.asset_editors.open_map(ui, file),
-            _ => self.asset_editors.open_picture(ui, file),
+            _ => self.open_picture(file),
         };
         if let Err(problem) = outcome {
             self.open_form(Form::message("Cannot open the file", &problem), ui);
@@ -208,10 +209,7 @@ impl Studio {
             self.say("Select a file in the explorer first");
             return;
         };
-        let unsaved = self
-            .tabs
-            .iter()
-            .any(|t| t.document.name == name && t.document.dirty());
+        let unsaved = self.tabs.iter().any(|t| t.name() == name && t.dirty());
         let mut form = Form::new("Delete", "Delete", Purpose::Delete(name.clone()))
             .note(&format!("Delete {name}? This cannot be undone."));
         if unsaved {
@@ -238,9 +236,15 @@ impl Studio {
             return Ok(());
         }
         self.refuse_while_edited(&root, from)?;
+        if self.picture_open_in(from) {
+            return Err(format!("Close the tab editing {from} first."));
+        }
         files::rename(&root, from, &to)?;
         for index in 0..self.tabs.len() {
-            let name = &mut self.tabs[index].document.name;
+            let Some(page) = self.tabs[index].text_mut() else {
+                continue;
+            };
+            let name = &mut page.document.name;
             if name == from {
                 name.clone_from(&to);
             } else if let Some(rest) = name.strip_prefix(&format!("{from}/")) {
@@ -259,8 +263,12 @@ impl Studio {
             return Ok(());
         };
         self.refuse_while_edited(&root, name)?;
+        let itself = self.tabs.iter().any(|t| t.name() == name);
+        if !itself && self.picture_open_in(name) {
+            return Err(format!("Close the pictures of {name} first."));
+        }
         files::delete(&root, name)?;
-        while let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
+        while let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
             self.close_tab(index);
         }
         self.selected = None;

@@ -7,7 +7,7 @@
 //! shows one and hides the other ([`ColorEditor::open`], [`ColorEditor::close`]).
 //!
 //! Changes reach the app live ([`Msg::ColorEditing`]), so the swatch follows the
-//! pointer; OK keeps the colour and Cancel restores the one the edit started
+//! pointer (a colour of the picture waits for OK); OK keeps the colour and Cancel restores the one the edit started
 //! from. xui's panel is RGB only (xui gap: G19), so an Alpha slider sits under
 //! it ([`Msg::ColorAlpha`]); the panel's own changes keep the colour's alpha.
 
@@ -21,12 +21,13 @@ use xui_core::widget::{ColorPanel, GroupBox, HasText, Label, Slider};
 
 use super::dialogs::button_row;
 use super::{Msg, color_of};
-use crate::model::{Pixel, Side};
+use crate::model::Pixel;
 
 /// The editor's widgets.
 pub(super) struct ColorEditor {
     frame: Handle<GroupBox<Msg>>,
     panel: Handle<ColorPanel<Msg>>,
+    alpha_label: Handle<Label<Msg>>,
     alpha: Handle<Slider<Msg>>,
     alpha_value: Handle<Label<Msg>>,
 }
@@ -41,6 +42,7 @@ impl ColorEditor {
         ColorEditor {
             frame: Handle::new(),
             panel: Handle::new(),
+            alpha_label: Handle::new(),
             alpha: Handle::new(),
             alpha_value: Handle::new(),
         }
@@ -61,7 +63,7 @@ impl ColorEditor {
                 .gap(8)
                 .align(Align::Center)
                 .children((
-                    label("Alpha:").width(50),
+                    label("Alpha:").bind(&self.alpha_label).width(50),
                     slider(0.0, 255.0)
                         .on_change(|value| Msg::ColorAlpha(value.round().clamp(0.0, 255.0) as u8))
                         .bind(&self.alpha)
@@ -69,11 +71,7 @@ impl ColorEditor {
                     label("100%").bind(&self.alpha_value).width(48),
                 ))
                 .fixed(28),
-            button_row(
-                "Changes apply as you edit.",
-                Msg::ColorDone,
-                Msg::ColorCancel,
-            ),
+            button_row("OK keeps the colour.", Msg::ColorDone, Msg::ColorCancel),
         ));
         group("Edit colour", content).bind(&self.frame)
     }
@@ -83,17 +81,22 @@ impl ColorEditor {
         ui.set_visible(self.frame.get().id(), false);
     }
 
-    /// Shows the editor on `colour`, titled for `side`.
-    pub(super) fn open(&self, ui: &Ui<Msg>, side: Side, colour: Pixel) {
+    /// Shows the editor on `colour`, with or without its alpha.
+    pub(super) fn open(&self, ui: &Ui<Msg>, title: &str, colour: Pixel, alpha: bool) {
         let frame = self.frame.get();
-        frame.set_title(match side {
-            Side::Primary => "Edit primary colour",
-            Side::Secondary => "Edit secondary colour",
-        });
+        frame.set_title(title);
         self.panel.get().set_color(color_of(colour));
         self.panel.get().select_tab(1);
         self.set_alpha(colour[3]);
         ui.set_visible(frame.id(), true);
+        let row = [
+            self.alpha_label.get().id(),
+            self.alpha.get().id(),
+            self.alpha_value.get().id(),
+        ];
+        for id in row {
+            ui.set_visible(id, alpha);
+        }
         ui.relayout();
     }
 

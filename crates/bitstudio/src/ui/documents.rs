@@ -3,39 +3,27 @@
 use super::form::{Form, Purpose};
 use super::msg::{Cmd, Msg};
 use super::state::Studio;
+use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
 use crate::model::document::Document;
 use crate::model::highlight::RivetHighlighter;
 use crate::model::marks;
+use bitstudio_editors::PictureCommand;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
-use xui::arrange::{Handle, LayoutExt, build, column};
+use xui::arrange::{Handle, Layout, LayoutExt, build, column};
 use xui::{Dip, Ui};
 use xui_code_editor::{
     Completion, CompletionItem, Editor, FontConfig, Marker, MarkerKind, Options, Query,
 };
 
-/// An open file.
-pub struct Tab {
-    pub(super) id: u64,
-    pub(super) document: Document,
-    pub(super) editor: Handle<Editor<Msg>>,
-    title: String,
-}
-
 /// Puts the document's text in its editor, leaving the caret about where it was.
-pub(super) fn show_text(tab: &Tab) {
-    let editor = tab.editor.get();
+pub(super) fn show_text(page: &TextPage) {
+    let editor = page.editor.get();
     let caret = editor.caret();
-    editor.set_text(tab.document.text());
-    editor.set_caret(caret.min(tab.document.text().chars().count()));
-}
-
-fn title(document: &Document) -> String {
-    let label = document.name.rsplit('/').next().unwrap_or(&document.name);
-    let dot = if document.dirty() { "● " } else { "" };
-    format!("{dot}{label}")
+    editor.set_text(page.document.text());
+    editor.set_caret(caret.min(page.document.text().chars().count()));
 }
 
 fn new_editor(
@@ -73,10 +61,27 @@ fn new_editor(
         }))
 }
 
+/// What a command of the Edit menu is to the picture editor.
+fn picture_command(command: Cmd) -> PictureCommand {
+    match command {
+        Cmd::Undo => PictureCommand::Undo,
+        Cmd::Redo => PictureCommand::Redo,
+        Cmd::Cut => PictureCommand::Cut,
+        Cmd::Copy => PictureCommand::Copy,
+        Cmd::Paste => PictureCommand::Paste,
+        _ => PictureCommand::SelectAll,
+    }
+}
+
 impl Studio {
     pub(super) fn current_tab(&self) -> Option<&Tab> {
         let selected = self.widgets.editors.try_get()?.selected();
         self.tabs.get(selected)
+    }
+
+    /// The current tab's text, unless it is a picture.
+    pub(super) fn current_text(&self) -> Option<&TextPage> {
+        self.current_tab()?.text()
     }
 
     pub(super) fn current_index(&self) -> Option<usize> {
@@ -94,7 +99,7 @@ impl Studio {
 
     /// Opens a text file of the project in a tab, or selects its tab.
     pub(super) fn open_text(&mut self, name: &str) -> bool {
-        if let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
+        if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
             self.select_tab(index);
             return true;
         }
@@ -111,16 +116,21 @@ impl Studio {
                 return false;
             }
         };
-        if let Err(error) = self.add_tab(document) {
+        if let Err(error) = self.add_text(document) {
             self.log(format!("cannot show {name}: {error}"));
             return false;
         }
         true
     }
 
-    fn add_tab(&mut self, document: Document) -> xui::backend::Result<()> {
+    pub(super) fn new_tab_id(&mut self) -> u64 {
         let id = self.next_tab;
         self.next_tab += 1;
+        id
+    }
+
+    fn add_text(&mut self, document: Document) -> xui::backend::Result<()> {
+        let id = self.new_tab_id();
         let code = document.name.ends_with(".rv");
         let index = self.index.clone();
         let editor: Handle<Editor<Msg>> = Handle::new();
@@ -129,35 +139,63 @@ impl Studio {
                 .bind(&editor)
                 .fill(1),
         );
-        let title = title(&document);
+        let title = title(&document.name, document.dirty());
+        self.add_tab(id, title, layout, || {
+            editor.get().set_text(document.text());
+            Page::Text(TextPage { document, editor })
+        })
+    }
+
+    /// Adds and selects a tab showing `layout`; `page` is called once its
+    /// widgets are there.
+    pub(super) fn add_tab(
+        &mut self,
+        id: u64,
+        title: String,
+        layout: Layout<Msg>,
+        page: impl FnOnce() -> Page,
+    ) -> xui::backend::Result<()> {
         // The page must be visible while its widgets are created and placed.
         self.ui
             .set_visible(self.widgets.editor_area.get().id(), true);
-        self.widgets.editors.get().add_layout_page(&title, layout)?;
-        editor.get().set_text(document.text());
+        let added = self.widgets.editors.get().add_layout_page(&title, layout);
+        if let Err(error) = added {
+            self.show_tabs();
+            return Err(error);
+        }
         self.tabs.push(Tab {
             id,
-            document,
-            editor,
+            page: page(),
             title,
         });
         self.show_tabs();
+        // A picture moved here may have unsaved changes already.
+        self.retitle(self.tabs.len() - 1);
         self.select_tab(self.tabs.len() - 1);
         self.mark_problems();
         Ok(())
     }
 
-    fn select_tab(&mut self, index: usize) {
+    pub(super) fn select_tab(&mut self, index: usize) {
         self.widgets.editors.get().select(index);
         self.tab_changed();
-        let typing = !self.form_open.get();
-        if let Some(tab) = self.tabs.get(index).filter(|_| typing) {
-            tab.editor.get().focus();
+        self.focus_editor();
+    }
+
+    /// Gives the keyboard to the current tab's editor, unless a form has it.
+    pub(super) fn focus_editor(&self) {
+        if self.form_open.get() {
+            return;
+        }
+        match self.current_tab().map(|tab| &tab.page) {
+            Some(Page::Text(text)) => text.editor.get().focus(),
+            Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            None => {}
         }
     }
 
     pub(super) fn tab_changed(&mut self) {
-        if let Some(name) = self.current_tab().map(|t| t.document.name.clone()) {
+        if let Some(name) = self.current_tab().map(|t| t.name().to_owned()) {
             self.select_name(&name);
         }
     }
@@ -167,14 +205,16 @@ impl Studio {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else {
             return;
         };
-        let tab = &mut self.tabs[index];
-        let text = tab.editor.get().text();
-        if text == tab.document.text() {
+        let Some(page) = self.tabs[index].text_mut() else {
+            return;
+        };
+        let text = page.editor.get().text();
+        if text == page.document.text() {
             return;
         }
-        tab.document.set_text(&text);
-        if tab.document.text() != text {
-            show_text(tab);
+        page.document.set_text(&text);
+        if page.document.text() != text {
+            show_text(page);
         }
         self.retitle(index);
         self.debounce.touch(Instant::now());
@@ -185,7 +225,7 @@ impl Studio {
         let Some(tab) = self.tabs.get_mut(index) else {
             return;
         };
-        let new = title(&tab.document);
+        let new = tab.wanted_title();
         if new != tab.title {
             tab.title = new;
             self.widgets.editors.get().rename_page(index, &tab.title);
@@ -196,7 +236,15 @@ impl Studio {
         let Some(tab) = self.current_tab() else {
             return;
         };
-        let (id, editor) = (tab.id, tab.editor.get());
+        let id = tab.id;
+        let editor = match &tab.page {
+            Page::Text(text) => text.editor.get(),
+            Page::Picture(picture) => {
+                picture.editor.get().run(picture_command(command));
+                self.focus_editor();
+                return;
+            }
+        };
         match command {
             Cmd::Undo => editor.undo(),
             Cmd::Redo => editor.redo(),
@@ -219,19 +267,10 @@ impl Studio {
             return;
         }
         self.tabs.remove(index);
-        for id in self
-            .widgets
-            .editors
-            .get()
-            .remove_page(index)
-            .unwrap_or_default()
-        {
-            self.ui.destroy(id);
-        }
+        // The page's widgets go with it.
+        self.widgets.editors.get().remove_page(index);
         self.show_tabs();
-        if let Some(tab) = self.current_tab() {
-            tab.editor.get().focus();
-        }
+        self.focus_editor();
         self.request_check();
     }
 
@@ -243,24 +282,24 @@ impl Studio {
 
     /// Underlines each problem in the editor of its file.
     pub(super) fn mark_problems(&self) {
-        for tab in &self.tabs {
+        for page in self.tabs.iter().filter_map(Tab::text) {
             let markers = self
                 .problems
                 .iter()
                 .filter_map(|p| p.place.as_ref())
-                .filter(|place| place.file == tab.document.name)
+                .filter(|place| place.file == page.document.name)
                 .map(|place| {
-                    let span = marks::span(tab.document.text(), place);
+                    let span = marks::span(page.document.text(), place);
                     Marker::new(span.line, span.start, span.end, MarkerKind::Error)
                 })
                 .collect();
-            tab.editor.get().set_markers(markers);
+            page.editor.get().set_markers(markers);
         }
     }
 
     /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
     pub(super) fn find_form(&mut self, ui: &Ui<Msg>) {
-        if self.current_tab().is_none() {
+        if self.current_text().is_none() {
             return;
         }
         let form = Form::new("Find", "Find next", Purpose::Find)
@@ -275,10 +314,10 @@ impl Studio {
             self.find_form(ui);
             return;
         }
-        let Some(tab) = self.current_tab() else {
+        let Some(page) = self.current_text() else {
             return;
         };
-        let editor = tab.editor.get();
+        let editor = page.editor.get();
         let found = editor.find_next(&Query::parse(&self.sought), false, true);
         editor.focus();
         match found {
@@ -292,8 +331,8 @@ impl Studio {
         if !self.open_text(file) {
             return;
         }
-        if let Some(tab) = self.current_tab() {
-            let editor = tab.editor.get();
+        if let Some(page) = self.current_text() {
+            let editor = page.editor.get();
             editor.goto(line.saturating_sub(1), column.saturating_sub(1));
             editor.focus();
         }

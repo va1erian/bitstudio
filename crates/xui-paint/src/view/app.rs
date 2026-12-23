@@ -13,14 +13,15 @@ use super::coloredit::ColorEditor;
 use super::dialogs::{FlattenPrompt, Frames, UnsavedPrompt};
 use super::layerprops::LayerPropsDialog;
 use super::layout::{self, Observer};
-use super::menu::{self, Enabled};
+use super::menu::{self, Checked, Enabled};
 use super::options::{Options, step_size};
 use super::palette::Palette;
 use super::sidebar::Sidebar;
 use super::sysclip::SystemClipboard;
+use super::tiles::TilesPanel;
 use super::toolbar::ToolStrip;
-use super::{Msg, PaintCanvas};
-use crate::model::{Bitmap, Format, LayerProps, Model, Pixel, Side, Tool};
+use super::{Hint, Msg, PaintCanvas};
+use crate::model::{Bitmap, Format, LayerProps, Model, Side};
 use crate::storage::Storage;
 
 use crate::{DEFAULT_HEIGHT, DEFAULT_WIDTH};
@@ -40,19 +41,25 @@ mod image_dialogs;
 mod keys;
 mod layers;
 mod modal;
+mod palette;
 mod report;
 mod save_flow;
 mod saved;
+mod session;
 mod setup;
 mod status;
 
 use canvas_msgs::{ZoomDrag, keeps_text, returns_focus};
+use colors::Editing;
+pub(super) use colors::{DEFAULT_PRIMARY, DEFAULT_SECONDARY};
 use commands::PasteKind;
-use dialogs::{AboutBox, FileDialogs, PasteSizePrompt};
+use dialogs::{FileDialogs, PasteSizePrompt};
 use guard::After;
+use palette::ColorWork;
 pub use report::Report;
 use report::Reporter;
 use saved::Saved;
+pub use session::Session;
 pub use setup::Setup;
 
 /// The paint application.
@@ -66,6 +73,7 @@ pub struct PaintApp {
     editor: ColorEditor,
     props: LayerPropsDialog,
     sidebar: Sidebar,
+    tiles: TilesPanel,
     /// The layer whose properties are being edited and what it had.
     editing_layer: Option<(usize, LayerProps)>,
     status: Rc<StatusBar<Msg>>,
@@ -73,10 +81,12 @@ pub struct PaintApp {
     observer: Rc<RefCell<Observer>>,
     cursor: Option<(i32, i32)>,
     message: Option<String>,
-    /// The tool under the pointer in the tool grid, named in the status bar.
-    hint: Option<Tool>,
-    /// The colour being edited and the value it had when the edit began.
-    editing: Option<(Side, Pixel)>,
+    /// What the pointer is on in a panel, explained in the status bar.
+    hint: Option<Hint>,
+    /// The palette and the finished colours.
+    colors: ColorWork,
+    /// The colour being edited.
+    editing: Option<Editing>,
     /// Whether a dialog, the editor or a menu has the keyboard; the window's key
     /// hook reads it so shortcuts stay out of their way.
     modal: Rc<Cell<bool>>,
@@ -94,7 +104,6 @@ pub struct PaintApp {
     pending_save: Option<(PathBuf, Format)>,
     /// Hears about each picture opened or saved, if the host asked.
     reporter: Option<Reporter>,
-    about: AboutBox,
     /// The file the document was last opened from or saved to.
     current_path: Option<PathBuf>,
     /// The last window title set, so an unchanged one is not re-sent.
@@ -129,6 +138,11 @@ impl PaintApp {
             fs,
             observer,
             text,
+            palettes,
+            machines,
+            move_label,
+            withheld,
+            session,
         } = setup;
         let files = fs
             .filter(|_| storage.supports_paths())
@@ -145,8 +159,9 @@ impl PaintApp {
             props,
             frames,
             sidebar,
+            tiles,
             status,
-        } = layout::mount(ui, families)?;
+        } = layout::mount(ui, families, &machines, move_label)?;
         let modal = Rc::new(Cell::new(false));
         let float_keys = Rc::new(Cell::new(false));
         let typing = Rc::new(Cell::new(false));
@@ -169,6 +184,7 @@ impl PaintApp {
                 typing: Rc::clone(&typing),
                 frame_keys: Rc::clone(&frame_keys),
                 has_text: text.is_some(),
+                withheld: withheld.clone(),
             },
         );
 
@@ -186,6 +202,7 @@ impl PaintApp {
             editor,
             props,
             sidebar,
+            tiles,
             editing_layer: None,
             status,
             storage,
@@ -193,6 +210,7 @@ impl PaintApp {
             cursor: None,
             message: None,
             hint: None,
+            colors: ColorWork::new(palettes, machines),
             editing: None,
             modal,
             files,
@@ -203,7 +221,6 @@ impl PaintApp {
             after: None,
             pending_save: None,
             reporter: None,
-            about: AboutBox::default(),
             current_path: None,
             title: String::new(),
             float_keys,
@@ -217,10 +234,14 @@ impl PaintApp {
             outdated: None,
         };
         app.mark_clean();
+        // Before anything has shown the empty picture.
+        if let Some(session) = session.take() {
+            app.resume(ui, session);
+        }
         // The window's close button asks like File > Quit does.
         ui.on_close(|| Some(Msg::Quit));
         // Rows that follow the model start as it is.
-        menu::init(&app.menu, app.enabled());
+        menu::init(&app.menu, app.enabled(), &withheld);
         // Shortcuts reach the app through the focused widget's key events on some
         // backends, so the canvas has the keyboard from the start.
         ui.focus(app.canvas.id());
@@ -235,8 +256,19 @@ impl PaintApp {
             can_redo: self.model.history().can_redo(),
             selection: self.model.selection().is_some(),
             can_paste: self.model.clipboard().is_some() || self.system.is_some(),
+            palettes: self.colors.has_store(),
             layers: self.model.document().layers().len(),
             active: self.model.document().active(),
+        }
+    }
+
+    /// Which of the menu's checkable rows are on.
+    fn checked(&self, ui: &Ui<Msg>) -> Checked {
+        let grids = self.canvas.grids();
+        Checked {
+            pixel_grid: grids.pixels,
+            tile_grid: grids.tiles,
+            tile_layout: self.tiles.is_open(ui),
         }
     }
 
@@ -264,11 +296,18 @@ impl PaintApp {
         self.model.set_text_handle_px((handle / zoom).ceil() as u32);
         self.canvas.sync(&self.model);
         self.toolbar.sync(&self.model);
-        self.palette
-            .sync(self.model.primary(), self.model.secondary());
+        self.palette.sync(
+            ui,
+            self.model.primary(),
+            self.model.secondary(),
+            &self.colors.swatches,
+        );
+        self.count_colors();
+        self.sidebar.sync_finished(ui, &self.colors.finished);
         self.options.sync(ui, &self.model);
         self.sidebar.sync(ui, &self.model);
-        menu::sync(&self.menu, self.enabled());
+        self.tiles.sync(&self.model);
+        menu::sync(&self.menu, self.enabled(), self.checked(ui));
         self.modal.set(self.modal_open(ui));
         self.frame_keys.set(self.frame_msgs(ui));
         self.float_keys
@@ -288,7 +327,7 @@ impl App for PaintApp {
         // A dialog (or the colour editor) is modal: only its own results and a
         // focus-loss cancel pass.
         let passes = modal::passes(&msg);
-        if msg == Msg::Quit && self.modal_open(ui) {
+        if matches!(msg, Msg::Quit | Msg::Move) && self.modal_open(ui) {
             // The window's close button reaches past whatever is open: that
             // is cancelled, then the unsaved-changes guard asks as usual.
             self.dismiss_modal(ui);
@@ -320,8 +359,14 @@ impl App for PaintApp {
             },
             Msg::SwapColors => self.model.swap_colors(),
             Msg::ResetColors => self.reset_colors(),
-            Msg::HintTool(tool) => self.hint = tool,
+            Msg::Hint(hint) => self.hint = hint,
             Msg::EditColor(side) => self.edit_color(ui, side),
+            Msg::EditSwatch(index) => self.edit_swatch(ui, index),
+            Msg::EditFinal(index) => self.edit_final(ui, index),
+            Msg::AddSwatch => self.add_swatch(),
+            Msg::RemoveSwatch(index) => self.colors.swatches.remove(index),
+            Msg::Machine(index) => self.set_machine(index),
+            Msg::Palettes(msg) => self.palettes_msg(ui, msg),
             Msg::ColorEditing(color) => self.color_editing(color),
             Msg::ColorAlpha(alpha) => self.color_alpha(alpha),
             Msg::PropsChanged => self.props_changed(),
@@ -355,12 +400,10 @@ impl App for PaintApp {
             Msg::SaveAs => self.save_as_requested(),
             Msg::Open => self.guard(ui, After::Open),
             Msg::Quit => self.guard(ui, After::Quit),
-            Msg::About => {
-                if let Err(error) = self.about.show(ui) {
-                    self.message = Some(format!("About failed: {error}"));
-                }
-            }
+            // The host's to do, with `leave`.
+            Msg::Move => {}
             Msg::Command(command) => self.run_command(ui, command),
+            Msg::Tiles(msg) => self.tiles.apply(msg, &self.model),
             Msg::OpenStartup => self.open_startup(),
             Msg::OpenChosen => self.open_chosen(ui),
             Msg::SaveChosen => self.save_chosen(ui),
