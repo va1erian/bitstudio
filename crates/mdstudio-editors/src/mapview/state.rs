@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use super::file::{MapFile, load_tiles};
 use super::pane::{CellEvent, Pane, Pointer};
-use crate::map::{Camera, Cell, Editor, Stamp, TileSet, Tool};
+use crate::map::{Camera, Cell, Editor, Stamp, TILE, TileSet, Tool};
 
 /// A screen size in cells, drawn as an outline over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,6 +49,8 @@ pub(super) struct State {
     pub tile_sets_loaded: u64,
     pub map: Pane,
     pub palette: Pane,
+    /// Whether the map has had its opening zoom.
+    pub map_fitted: bool,
     /// Whether the user has zoomed the palette; until then it fits its width.
     pub palette_zoomed: bool,
     /// The palette's selection: the cells where the drag began and ended.
@@ -74,6 +76,7 @@ impl State {
             tile_sets_loaded: 0,
             map: Pane::new(Camera::new(zoom, true), cells),
             palette: Pane::new(Camera::new(zoom, false), (0, 0)),
+            map_fitted: false,
             palette_zoomed: false,
             chosen: None,
             choosing: false,
@@ -115,6 +118,20 @@ impl State {
             self.reload_tiles();
         }
         self.revision += 1;
+    }
+
+    /// On the first paint, lowers the zoom until a whole screen outline fits
+    /// in `size`.
+    pub(super) fn fit_screen(&mut self, size: (i32, i32)) {
+        if std::mem::replace(&mut self.map_fitted, true) {
+            return;
+        }
+        if let Some((columns, rows)) = self.guide.cells() {
+            let side = |room: i32, cells: u32| room / (cells as i32 * TILE as i32);
+            let fits = side(size.0, columns).min(side(size.1, rows)).max(1);
+            let steps = fits.min(self.map.camera.zoom()) - self.map.camera.zoom();
+            self.map.zoom_by(steps);
+        }
     }
 
     pub(super) fn set_tool(&mut self, tool: Tool) {

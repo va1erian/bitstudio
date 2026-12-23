@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use common::{capture, child, level, project, snapshot_path, with_host};
+use common::{capture, child, level, project, snapshot_path, tile_pixel, with_host, write_picture};
 use mdstudio_editors::map::Tool;
 use mdstudio_editors::{MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, open_map};
 use rivet_assets::Map;
@@ -220,13 +220,15 @@ fn resize_fields_and_keyboard_shortcuts() {
     let scratch = project("resize");
     let root = scratch.0.clone();
     drive(&root, Theme::light(), None, |driver| {
-        // The up arrow of the width field, then the Resize button.
-        driver.click((68, 667));
-        driver.click((208, 674));
+        // The up arrow of the width field.
+        let fields = driver.view(|view| view.size_field_points(driver.stage.ui()));
+        let ((x, y), _) = fields.expect("the fields are laid out");
+        driver.click((x + 30, y - 7));
+        driver.send(MapMsg::Resize);
         driver.send(MapMsg::Save);
-        let key = |letter: char, ctrl| {
+        let key = |key, ctrl| {
             driver.stage.inject(Event::KeyDown {
-                key: Key::from_code(letter as u16),
+                key,
                 modifiers: Modifiers {
                     ctrl,
                     ..Modifiers::NONE
@@ -236,17 +238,66 @@ fn resize_fields_and_keyboard_shortcuts() {
             });
         };
         driver.click(driver.cell(2, 2));
-        key('R', false);
+        key(Key::R, false);
         assert_eq!(driver.view(|view| view.tool()), Tool::Rectangle);
-        key('Z', true);
+        key(Key::Z, true);
         assert!(!driver.view(|view| view.has_unsaved_changes()), "undone");
-        key('Y', true);
+        key(Key::Y, true);
         assert!(driver.view(|view| view.has_unsaved_changes()), "redone");
-        key('S', true);
+        key(Key::S, true);
     });
     let map = saved_map(&root);
     assert_eq!((map.width, map.height), (57, 32));
     assert_eq!(map.get(2, 2), Some(0));
+}
+
+#[test]
+fn a_typed_size_is_applied() {
+    let scratch = project("typed");
+    let root = scratch.0.clone();
+    drive(&root, Theme::light(), None, |driver| {
+        let field = driver.view(|view| view.size_field_points(driver.stage.ui()));
+        let (width, height) = field.expect("the fields are laid out");
+        let key = |key| {
+            driver.stage.inject(Event::KeyDown {
+                key,
+                modifiers: Modifiers::NONE,
+                repeat: 1,
+                system: false,
+            });
+        };
+        for (at, text) in [(width, "40"), (height, "30")] {
+            driver.click(at);
+            key(Key::END);
+            for _ in 0..3 {
+                key(Key::BACK);
+            }
+            for c in text.chars() {
+                driver.stage.inject(Event::Char(c));
+            }
+        }
+        driver.send(MapMsg::Resize);
+        driver.send(MapMsg::Save);
+    });
+    let map = saved_map(&root);
+    assert_eq!((map.width, map.height), (40, 30));
+}
+
+#[test]
+fn the_tile_set_is_read_again_on_request() {
+    let scratch = project("reload");
+    let root = scratch.0.clone();
+    let sheet = root.join("gfx/tiles.png");
+    drive(&root, Theme::light(), None, move |driver| {
+        let last = |driver: &Driver<'_, '_>| {
+            driver.view(|view| view.palette_point(driver.stage.ui(), 0, 4))
+        };
+        assert_eq!(last(driver), None);
+        write_picture(&sheet, 64, 40, tile_pixel);
+        driver.send(MapMsg::ReloadTiles);
+        driver.stage.ui().capture().unwrap();
+        assert!(last(driver).is_some(), "the new row of tiles shows");
+    });
 }
 
 #[test]
@@ -331,7 +382,7 @@ fn snapshots_of_the_map_editor() {
             |driver| {
                 driver.send(MapMsg::Tool(Tool::Rectangle));
                 driver.send(MapMsg::Zoom(2));
-                let (x, y) = driver.cell(8, 15);
+                let (x, y) = driver.cell(20, 14);
                 let modifiers = Modifiers::NONE;
                 driver.stage.inject(Event::MouseDown {
                     x,
@@ -339,7 +390,7 @@ fn snapshots_of_the_map_editor() {
                     button: MouseButton::Left,
                     modifiers,
                 });
-                let (x, y) = driver.cell(14, 19);
+                let (x, y) = driver.cell(29, 19);
                 driver.stage.inject(Event::MouseMove { x, y, modifiers });
             },
         );

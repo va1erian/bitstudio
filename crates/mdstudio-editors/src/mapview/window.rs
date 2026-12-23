@@ -50,7 +50,7 @@ impl MapWindow {
         ui.root(layout)?;
         ui.on_close(|| Some(MapWindowMsg::Close));
         ui.on_key(|key, modifiers| map_shortcut(key, modifiers).map(MapWindowMsg::View));
-        view.sync();
+        view.sync(ui);
         let window = MapWindow {
             view,
             prompt: None,
@@ -104,7 +104,7 @@ impl MapWindow {
                     ui.close();
                 }
                 Err(error) => {
-                    self.view.sync();
+                    self.view.sync(ui);
                     let message = error.to_string();
                     self.ask(ui, "Could not save", &message, "Try again");
                 }
@@ -153,6 +153,10 @@ impl Editor for MapWindow {
 
     fn close_message() -> MapWindowMsg {
         MapWindowMsg::Close
+    }
+
+    fn reload_message() -> Option<MapWindowMsg> {
+        Some(MapWindowMsg::View(MapMsg::ReloadTiles))
     }
 }
 

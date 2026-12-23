@@ -119,6 +119,12 @@ fn a_file_that_is_not_a_picture_is_not_opened() {
         let error = open_picture(ui, &path, |_| {}).err().expect("refused");
         assert!(error.to_string().contains("bad.png"), "{error}");
         assert!(open_picture(ui, path.with_file_name("none.png"), |_| {}).is_err());
+        // A readable picture that Save would turn into a PNG under its name.
+        let bmp = path.with_file_name("old.bmp");
+        let model = xui_paint::Model::new(2, 2);
+        let bytes = model.save_bytes(xui_paint::model::Format::Bmp).unwrap();
+        fs::write(&bmp, bytes).unwrap();
+        assert!(open_picture(ui, &bmp, |_| {}).is_err());
         assert_eq!(backend.window_count(), 1);
         assert_eq!(fs::read(&path).unwrap(), b"not a picture");
     });

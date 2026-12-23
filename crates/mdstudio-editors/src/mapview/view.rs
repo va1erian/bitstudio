@@ -38,6 +38,8 @@ pub enum MapMsg {
     TileSet(usize),
     /// Give the map the size in the two fields.
     Resize,
+    /// Read the tile set again, after its picture changed on disk.
+    ReloadTiles,
     /// The pointer did something on the map.
     Canvas(Pointer),
     /// The pointer did something on the tile palette.
@@ -50,6 +52,8 @@ pub enum MapMsg {
 /// [`open_map`](super::open_map) wires them itself. A host that embeds a
 /// [`MapView`] calls this from its own key hook while the map has the keyboard.
 pub fn map_shortcut(key: Key, modifiers: Modifiers) -> Option<MapMsg> {
+    // Windows virtual-key codes xui has no names for: `VK_OEM_PLUS`,
+    // `VK_OEM_MINUS`, `VK_ADD` and `VK_SUBTRACT`.
     const PLUS: Key = Key::from_code(0xBB);
     const MINUS: Key = Key::from_code(0xBD);
     const NUMPAD_PLUS: Key = Key::from_code(0x6B);
@@ -57,23 +61,26 @@ pub fn map_shortcut(key: Key, modifiers: Modifiers) -> Option<MapMsg> {
     if modifiers.alt || modifiers.win {
         return None;
     }
-    let letter = |c: char| Key::from_code(u16::from(c as u8));
     if modifiers.ctrl {
         return match key {
-            k if k == letter('S') => Some(MapMsg::Save),
-            k if k == letter('Z') && modifiers.shift => Some(MapMsg::Redo),
-            k if k == letter('Z') => Some(MapMsg::Undo),
-            k if k == letter('Y') => Some(MapMsg::Redo),
+            Key::S => Some(MapMsg::Save),
+            Key::Z if modifiers.shift => Some(MapMsg::Redo),
+            Key::Z => Some(MapMsg::Undo),
+            Key::Y => Some(MapMsg::Redo),
             PLUS | NUMPAD_PLUS => Some(MapMsg::Zoom(1)),
             MINUS | NUMPAD_MINUS => Some(MapMsg::Zoom(-1)),
             _ => None,
         };
     }
-    let tools = ['P', 'R', 'F', 'E', 'I'];
-    tools
-        .into_iter()
-        .zip(Tool::ALL)
-        .find_map(|(c, tool)| (key == letter(c)).then_some(MapMsg::Tool(tool)))
+    let tool = match key {
+        Key::P => Tool::Pencil,
+        Key::R => Tool::Rectangle,
+        Key::F => Tool::Fill,
+        Key::E => Tool::Eraser,
+        Key::I => Tool::Picker,
+        _ => return None,
+    };
+    Some(MapMsg::Tool(tool))
 }
 
 /// The hook told about each save.
@@ -152,6 +159,36 @@ impl<M: 'static> MapView<M> {
         inside(&state.palette, camera, (x, y)).map(|(x, y)| (bounds.left + x, bounds.top + y))
     }
 
+    /// Where on the window the middles of the width and height fields are.
+    pub fn size_field_points(&self, ui: &Ui<M>) -> Option<((i32, i32), (i32, i32))> {
+        let middle = |field: &Handle<NumberField<M>>| {
+            let bounds = ui.bounds(field.try_get()?.id());
+            Some((
+                (bounds.left + bounds.right) / 2,
+                (bounds.top + bounds.bottom) / 2,
+            ))
+        };
+        Some((middle(&self.handles.width)?, middle(&self.handles.height)?))
+    }
+
+    /// Once the canvas has a size, opens at a zoom that shows a whole screen.
+    fn fit_screen(&mut self, ui: &Ui<M>) {
+        if self.state.borrow().map_fitted {
+            return;
+        }
+        ui.relayout();
+        if let Some(canvas) = self.handles.canvas.try_get() {
+            let bounds = ui.bounds(canvas.id());
+            if bounds.width() > 0 && bounds.height() > 0 {
+                let mut state = self.state.borrow_mut();
+                state
+                    .map
+                    .resize((bounds.width(), bounds.height()), ui.dpi());
+                state.fit_screen((bounds.width(), bounds.height()));
+            }
+        }
+    }
+
     /// Writes the file and tells the save hook. The failure is also shown in
     /// the status bar.
     pub fn save(&mut self) -> Result<(), EditorError> {
@@ -177,6 +214,12 @@ impl<M: 'static> MapView<M> {
 
     /// Acts on `msg` and brings the widgets up to date.
     pub fn update(&mut self, msg: MapMsg, ui: &Ui<M>) {
+        // A size typed into a field counts once the field loses the focus.
+        if msg == MapMsg::Resize
+            && let Some(canvas) = self.handles.canvas.try_get()
+        {
+            ui.focus(canvas.id());
+        }
         let mut wants_save = false;
         {
             let mut state = self.state.borrow_mut();
@@ -225,6 +268,7 @@ impl<M: 'static> MapView<M> {
                     state.editor.document.resize(width, height);
                     state.follow_document(tiles_before);
                 }
+                MapMsg::ReloadTiles => state.reload_tiles(),
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
             }
@@ -239,12 +283,13 @@ impl<M: 'static> MapView<M> {
             // The failure is in the status bar.
             let _ = self.save();
         }
-        self.sync();
+        self.sync(ui);
     }
 
     /// Brings every widget up to date with the editor. Call it once after the
     /// layout is mounted.
-    pub fn sync(&mut self) {
+    pub fn sync(&mut self, ui: &Ui<M>) {
+        self.fit_screen(ui);
         let state = self.state.borrow();
         let map = state.editor.document.map();
         let handles = &self.handles;

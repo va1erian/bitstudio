@@ -2,10 +2,10 @@
 # rev 289762bc49930a1a5ed128341551cd13cf1efe83. That crate is in turn a copy of
 # `va1erian/xui` `crates/xui-paint` (library only, MIT; see LICENSE).
 #
-# Changes made here: only this manifest, plus the added LICENSE and
-# rustfmt.toml (which keeps `cargo fmt` off the sources). The
-# dev-dependencies and the integration tests under `tests/` are dropped
-# (`tests/fixtures` stays: the crate's unit tests include a file from it).
+# Changes made here: this manifest, plus the added LICENSE and rustfmt.toml
+# (which keeps `cargo fmt` off the sources). The dev-dependencies and `tests/`
+# are dropped, so the crate's own unit tests (one includes a file from there)
+# do not build here; run them upstream.
 # Sources are unmodified; do not edit them. The empty `[workspace]` table at the
 # end is also added here.
 #
