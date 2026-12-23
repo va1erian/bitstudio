@@ -1,0 +1,15 @@
+[package]
+name = "rivet-pc"
+description = "The Rivet PC backend: bytecode compiler, virtual machine, software picture and sound"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir = { workspace = true }
+rivet-machine = { workspace = true }
+
+[lints]
+workspace = true

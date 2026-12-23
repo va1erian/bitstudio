@@ -1,0 +1,228 @@
+//! The software picture: the playfields, sprites and palette the program
+//! writes, and how they are drawn.
+
+use rivet_mir::Target;
+use rivet_mir::assets::{Assets, Piece};
+
+const WIDTH: i32 = Target::Pc.screen().0 as i32;
+const HEIGHT: i32 = Target::Pc.screen().1 as i32;
+const PIXELS: usize = (WIDTH * HEIGHT) as usize;
+const MAP_WIDTH: i32 = 64;
+const MAP_HEIGHT: i32 = 32;
+const MAP_CELLS: usize = (MAP_WIDTH * MAP_HEIGHT) as usize;
+/// The most sprite pieces shown in a frame.
+const MAX_PIECES: usize = 80;
+
+const BACK: usize = 0;
+const FRONT: usize = 1;
+
+const CELL_TILE: u16 = 0x3FF;
+const CELL_PALETTE_SHIFT: u16 = 10;
+
+/// A sprite piece on screen.
+#[derive(Clone, Copy)]
+struct Placed {
+    x: i32,
+    y: i32,
+    piece: Piece,
+    palette: u8,
+    flip_x: bool,
+    flip_y: bool,
+}
+
+pub(crate) struct Video {
+    /// The back and front maps.
+    maps: [Vec<u16>; 2],
+    scroll: [(i32, i32); 2],
+    palette: [u16; 64],
+    /// Brightness, 0..=15.
+    fade: u8,
+    sprites: Vec<Placed>,
+    /// The picture as palette entries.
+    indices: Vec<u8>,
+    rgba: Vec<u8>,
+}
+
+impl Video {
+    /// The state at power on: empty maps, the program's palette, full
+    /// brightness.
+    pub(crate) fn new(assets: &Assets) -> Video {
+        let mut palette = [0; 64];
+        for (entry, &color) in palette.iter_mut().zip(&assets.palette) {
+            *entry = color;
+        }
+        let mut video = Video {
+            maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
+            scroll: [(0, 0); 2],
+            palette,
+            fade: 15,
+            sprites: Vec::with_capacity(MAX_PIECES),
+            indices: vec![0; PIXELS],
+            rgba: vec![0; PIXELS * 4],
+        };
+        video.render(&assets.tiles);
+        video
+    }
+
+    pub(crate) fn picture(&self) -> &[u8] {
+        &self.rgba
+    }
+
+    /// The map index of a cell; coordinates wrap.
+    fn cell_index(x: u16, y: u16) -> usize {
+        usize::from(y % MAP_HEIGHT as u16) * MAP_WIDTH as usize + usize::from(x % MAP_WIDTH as u16)
+    }
+
+    pub(crate) fn set_cell(&mut self, layer: usize, x: u16, y: u16, cell: u16) {
+        self.maps[layer][Self::cell_index(x, y)] = cell;
+    }
+
+    pub(crate) fn cell(&self, layer: usize, x: u16, y: u16) -> u16 {
+        self.maps[layer][Self::cell_index(x, y)]
+    }
+
+    pub(crate) fn set_scroll(&mut self, layer: usize, x: i32, y: i32) {
+        self.scroll[layer] = (x, y);
+    }
+
+    pub(crate) fn set_color(&mut self, index: usize, color: u16) {
+        self.palette[index] = color;
+    }
+
+    pub(crate) fn set_fade(&mut self, level: u8) {
+        self.fade = level.min(15);
+    }
+
+    /// Adds the pieces of one sprite frame to the sprite list, or returns
+    /// false when there is no such image or frame.
+    pub(crate) fn add_sprite(
+        &mut self,
+        assets: &Assets,
+        image: usize,
+        frame: usize,
+        (x, y): (i32, i32),
+        flags: u8,
+    ) -> bool {
+        let Some(sprite) = assets.sprites.get(image) else {
+            return false;
+        };
+        let Some(pieces) = sprite.frames.get(frame) else {
+            return false;
+        };
+        let (flip_x, flip_y) = (flags & 1 != 0, flags & 2 != 0);
+        for &piece in pieces {
+            let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
+            let mut dx = i32::from(piece.dx);
+            let mut dy = i32::from(piece.dy);
+            if flip_x {
+                dx = i32::from(sprite.width) - dx - w;
+            }
+            if flip_y {
+                dy = i32::from(sprite.height) - dy - h;
+            }
+            let (x, y) = (x + dx, y + dy);
+            let visible = x < WIDTH && y < HEIGHT && x + w > 0 && y + h > 0;
+            if visible && self.sprites.len() < MAX_PIECES {
+                self.sprites.push(Placed {
+                    x,
+                    y,
+                    piece,
+                    palette: sprite.palette,
+                    flip_x,
+                    flip_y,
+                });
+            }
+        }
+        true
+    }
+
+    pub(crate) fn clear_sprites(&mut self) {
+        self.sprites.clear();
+    }
+
+    /// Draws the picture from the bottom layer to the top one.
+    pub(crate) fn render(&mut self, tiles: &[u8]) {
+        self.indices.fill(0);
+        self.draw_layer(tiles, BACK, false);
+        self.draw_layer(tiles, FRONT, false);
+        self.draw_sprites(tiles);
+        self.draw_layer(tiles, BACK, true);
+        self.draw_layer(tiles, FRONT, true);
+        let colors = self.palette.map(|color| rgba(color, self.fade));
+        for (pixel, &index) in self
+            .rgba
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(&self.indices)
+        {
+            *pixel = colors[usize::from(index)];
+        }
+    }
+
+    /// Draws the cells of a layer that are, or are not, above sprites.
+    fn draw_layer(&mut self, tiles: &[u8], layer: usize, over_sprites: bool) {
+        let map = &self.maps[layer];
+        let (scroll_x, scroll_y) = self.scroll[layer];
+        let over_bit = Target::Pc.cell_over_sprites();
+        let rows = self.indices.as_chunks_mut::<{ WIDTH as usize }>().0;
+        for (y, row) in (0..).zip(rows) {
+            let my = (y + scroll_y).rem_euclid(MAP_HEIGHT * 8);
+            for (x, out) in (0..).zip(row) {
+                let mx = (x + scroll_x).rem_euclid(MAP_WIDTH * 8);
+                let cell = map[((my / 8) * MAP_WIDTH + mx / 8) as usize];
+                if (cell & over_bit != 0) != over_sprites {
+                    continue;
+                }
+                let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v % 8 } else { v % 8 };
+                let tx = flipped(mx, Target::Pc.cell_flip_x());
+                let ty = flipped(my, Target::Pc.cell_flip_y());
+                let color = tile_pixel(tiles, usize::from(cell & CELL_TILE), tx, ty);
+                if color != 0 {
+                    let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
+                    *out = palette as u8 * 16 + color;
+                }
+            }
+        }
+    }
+
+    /// Draws the sprite list back to front, so that earlier sprites win.
+    fn draw_sprites(&mut self, tiles: &[u8]) {
+        for sprite in self.sprites.iter().rev() {
+            let piece = sprite.piece;
+            let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
+            for y in sprite.y.max(0)..(sprite.y + h).min(HEIGHT) {
+                let row = y - sprite.y;
+                let row = if sprite.flip_y { h - 1 - row } else { row };
+                for x in sprite.x.max(0)..(sprite.x + w).min(WIDTH) {
+                    let col = x - sprite.x;
+                    let col = if sprite.flip_x { w - 1 - col } else { col };
+                    // Sprite tiles run down each column, then across.
+                    let tile = i32::from(piece.tile) + col / 8 * i32::from(piece.h) + row / 8;
+                    let color = tile_pixel(tiles, tile as usize, col % 8, row % 8);
+                    if color != 0 {
+                        self.indices[(y * WIDTH + x) as usize] = sprite.palette * 16 + color;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not
+/// loaded are blank.
+fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
+    let offset = tile * 32 + (y * 4 + x / 2) as usize;
+    let byte = tiles.get(offset).copied().unwrap_or(0);
+    if x % 2 == 0 { byte >> 4 } else { byte & 15 }
+}
+
+/// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes.
+fn rgba(color: u16, fade: u8) -> [u8; 4] {
+    let channel = |shift: u16| {
+        let five = u32::from((color >> shift) & 31);
+        let eight = five << 3 | five >> 2;
+        (eight * u32::from(fade) / 15) as u8
+    };
+    [channel(0), channel(5), channel(10), 255]
+}

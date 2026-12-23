@@ -9,3 +9,11 @@ version = "0.1.0"
 [[package]]
 name = "rivet-mir"
 version = "0.1.0"
+
+[[package]]
+name = "rivet-pc"
+version = "0.1.0"
+dependencies = [
+ "rivet-machine",
+ "rivet-mir",
+]
