@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Remembering what a stroke is about to overwrite.
 //!
 //! A stroke does not know its extent up front, and copying the whole layer at

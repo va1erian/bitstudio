@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool vocabulary and the brush sizes.
 
 /// The widths `[` and `]` step through, in pixels: fine steps for thin lines,

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Turning the flattened picture into the pixels on screen.
 //!
 //! xui's `draw_image` always filters bilinearly (GAPS G5), which would blur

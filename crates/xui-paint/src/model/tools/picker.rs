@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Colour picker sampling.
 
 use crate::model::bitmap::{Bitmap, Pixel};

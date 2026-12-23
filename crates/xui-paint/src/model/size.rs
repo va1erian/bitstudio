@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Parsing the canvas size a user types into the Resize prompt.
 
 use super::{MAX_SIDE, MIN_SIDE};

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image > Canvas Size: a new canvas size with the picture pinned to one of
 //! nine anchors, the new area transparent or the secondary colour.
 //!

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Each drawing tool's options as plain data, so the options bar can bind to
 //! them without the model knowing about widgets.
 

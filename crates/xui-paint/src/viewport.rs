@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Which part of the picture the canvas shows, and how big.
 //!
 //! Pure arithmetic, no `Ui`: the canvas maps pointer positions through it and

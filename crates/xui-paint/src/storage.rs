@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The optional persistence seam.
 //!
 //! The app never calls a filesystem directly: it asks its [`Storage`] whether it

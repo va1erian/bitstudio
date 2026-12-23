@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! A plain RGBA8 bitmap: the pixels the model draws into.
 
 use xui_core::image::{Image, ImageError};

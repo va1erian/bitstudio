@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The outline of a selection as grid-line segments, for the marching ants.
 
 use super::Selection;

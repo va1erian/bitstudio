@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The commands the menus and shortcuts raise: zoom, the selection commands,
 //! the clipboard and the paste flow.
 

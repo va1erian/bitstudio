@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool-grid glyphs.
 //!
 //! xui gap: G7 — the vendored Lucide set has no brush, eraser, fill, dropper,

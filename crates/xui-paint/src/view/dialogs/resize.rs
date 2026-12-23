@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image > Resize: scale the picture by a percentage or to a pixel size, with
 //! the aspect ratio kept or not, by nearest-neighbour or bilinear sampling.
 //!

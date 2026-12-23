@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The selection: a bounding rectangle plus an optional 8-bit mask.
 //!
 //! `mask: None` means the rectangle exactly, the common case, kept free. A mask

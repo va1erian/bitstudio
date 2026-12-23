@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The pure drawing model: no `Ui`, no backend, no platform.
 
 mod bitmap;

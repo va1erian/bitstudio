@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Flips, 90 degree turns and canvas placement of a bitmap.
 
 use crate::model::bitmap::{Bitmap, Pixel};

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Similar-colour regions for the Magic Wand: an iterative scanline walk, no
 //! recursion, so a full-canvas region cannot overflow the stack. (The Paint
 //! Bucket has its own, in [`tools::bucket`](super::tools).)

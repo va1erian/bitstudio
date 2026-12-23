@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Adjustments menu on the app: the instant ones, and the two with a
 //! slider strip and a live preview.
 //!

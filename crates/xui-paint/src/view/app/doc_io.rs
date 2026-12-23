@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The storage-backed Save and Open, for a store with no paths (the default
 //! `MemoryStorage`, a single start-up file). A host with file dialogs goes
 //! through [`files`](super::files) and [`save_flow`](super::save_flow)

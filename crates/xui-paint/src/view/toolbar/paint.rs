@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool grid painter.
 
 use xui_core::Theme;

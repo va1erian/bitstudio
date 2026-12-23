@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The document: tools, colours, the bitmap and the undo history.
 
 use std::cell::Cell;

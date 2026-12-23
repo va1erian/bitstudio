@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The canvas widget: a custom-painted node that shows the picture at the
 //! viewport's zoom, a live shape preview and a brush cursor, and maps pointer
 //! input to picture coordinates.

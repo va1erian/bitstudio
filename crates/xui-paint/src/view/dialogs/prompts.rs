@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The two questions Paint asks in modal cards: "Save changes?" (Save /
 //! Don't Save / Cancel, LazyWriter's pattern) and "Flatten image?".
 //!

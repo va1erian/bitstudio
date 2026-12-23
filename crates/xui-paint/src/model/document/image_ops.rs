@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Image and Layers menu operations: resize, canvas size, crop,
 //! flips and turns, flatten and merge down. Each is one undoable edit with a
 //! display name, refused with a message (and nothing changed) when it would

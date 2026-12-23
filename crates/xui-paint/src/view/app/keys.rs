@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The window's key hook: Paint.NET's shortcuts ahead of the focused widget,
 //! kept out of the way of dialogs, menus and text or number fields.
 

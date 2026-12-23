@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Adjustments > Brightness/Contrast and Hue/Saturation: a strip of sliders
 //! under the canvas, so the picture stays in view while they move.
 //!

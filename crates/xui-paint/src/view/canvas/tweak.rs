@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The adjustment preview: a colour adjustment shown on the pixels the canvas
 //! draws, with the document untouched.
 //!

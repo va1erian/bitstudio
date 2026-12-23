@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool grid: a custom-painted block of tool cells, two to a row, down the
 //! left of the window.
 //!

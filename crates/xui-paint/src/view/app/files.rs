@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Open, the document's path and name, and the window title. Saving is in
 //! [`save_flow`](super::save_flow), the unsaved-changes guard in
 //! [`guard`](super::guard).

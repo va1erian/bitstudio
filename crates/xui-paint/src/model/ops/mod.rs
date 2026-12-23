@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image operations and adjustments: pure functions over bitmaps.
 //!
 //! Nothing here knows about documents, history or the budget; the `Model`

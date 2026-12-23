@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Layers panel: one row per layer, top layer first, each with a visibility
 //! eye, a thumbnail over a checkerboard and the name.
 //!

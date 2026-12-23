@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The unsaved-changes guard: New, Open and Quit ask "Save changes?" first
 //! when the picture was edited since it was opened or saved (LazyWriter's
 //! `files::guard` pattern).

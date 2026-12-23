@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Windows bitmaps (`.bmp`).
 //!
 //! Reads uncompressed 1, 4, 8 (palette), 24 and 32 bit files with a core,

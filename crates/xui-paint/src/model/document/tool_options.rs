@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Each tool's options: what the options bar reads and writes.
 //!
 //! The width is one number for the Paintbrush, the Eraser and every shape

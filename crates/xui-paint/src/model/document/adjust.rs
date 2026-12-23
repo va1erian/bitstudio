@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Adjustments menu on the model: a colour adjustment of the active layer
 //! as one `Pixels` edit.
 

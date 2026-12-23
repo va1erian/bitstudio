@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Colors panel: the primary/secondary pair with swap and reset, and a
 //! 32-colour palette.
 //!

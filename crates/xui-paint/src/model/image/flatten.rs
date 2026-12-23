@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Compositing the visible layers into one picture, by rectangle.
 
 use super::Document;

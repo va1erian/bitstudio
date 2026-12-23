@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Drawing the Layers panel.
 
 use xui_core::Theme;

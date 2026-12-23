@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Layer Properties: name, visibility and opacity in a titled frame that takes
 //! the canvas's place, like the colour editor.
 //!

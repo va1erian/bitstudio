@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The floating selection: pixels lifted off a layer (Move Selected Pixels) or
 //! pasted, held in the air while the user places them.
 //!

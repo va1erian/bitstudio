@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Text tool's model: the rasterizer contract, the editing
 //! state and, behind the crate's `text` feature, the real rasterizer.
 //!

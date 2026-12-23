@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The stroke buffer: coverage for the stroke in progress.
 //!
 //! Dabs, segments and shapes write coverage with `max`, so overlapping dabs

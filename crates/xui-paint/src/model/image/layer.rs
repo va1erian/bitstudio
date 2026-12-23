@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! One layer of a document.
 
 use crate::model::bitmap::Bitmap;

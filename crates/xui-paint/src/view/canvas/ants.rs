@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The marching ants: the selection's outline as alternating black and white
 //! dashes, drawn in screen space over the picture, never into pixels.
 //!

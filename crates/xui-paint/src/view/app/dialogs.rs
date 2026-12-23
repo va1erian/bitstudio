@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The modal dialogs Paint opens: the Open/Save As pickers, the About box and
 //! the oversized-paste question.
 //!

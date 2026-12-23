@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! An 8-bit coverage mask positioned in layer coordinates, and the clip mask
 //! a selection hands to the compositor.
 

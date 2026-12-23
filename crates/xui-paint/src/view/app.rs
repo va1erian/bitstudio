@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The application: widget construction and the `Msg` -> model glue.
 
 use std::cell::{Cell, RefCell};

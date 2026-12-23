@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Text tool in the model: a block being edited and the pixels it shows.
 //!
 //! The text is painted into the layer on every change (see [`Live`]) in the

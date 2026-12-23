@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Colour editing: the editor's open/live/done/cancel flow and the reset.
 
 use xui_core::app::Ui;

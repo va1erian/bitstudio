@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What the canvas painter reads: the flattened cache, the viewport and the
 //! screen image built from them. Kept separate from the model so a painter
 //! never borrows the model or mutates it.

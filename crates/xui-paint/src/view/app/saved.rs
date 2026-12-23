@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What "unsaved changes" means: where the history was when the file was
 //! written, not how often the model's revision moved.
 //!

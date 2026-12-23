@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Crop to Selection: the document cut down to the selection's bounds.
 
 use super::Selection;

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The picture editor of BitStudio, built on [`xui_core`].
 //!
 //! - [`model`] is pure logic: layers, selections, paint tools, file formats and

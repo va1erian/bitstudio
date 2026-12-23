@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Shift-constraints for dragged shapes.
 
 /// The end point that makes the box from `start` square (a circle for an

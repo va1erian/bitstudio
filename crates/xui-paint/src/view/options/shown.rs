@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Which controls the options bar shows for a tool.
 
 use crate::model::Tool;

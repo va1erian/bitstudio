@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! File formats: which one a file is, reading it into a [`Document`], and
 //! writing a document out.
 //!

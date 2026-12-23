@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The seam to a system clipboard that carries `image/png`.
 //!
 //! The portable crate names no backend, so a host that has one implements

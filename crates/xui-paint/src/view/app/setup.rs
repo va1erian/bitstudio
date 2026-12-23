@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Everything a host chooses when it builds the app.
 
 use std::cell::RefCell;

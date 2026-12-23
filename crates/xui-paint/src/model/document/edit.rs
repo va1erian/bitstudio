@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool actions: begin/extend/end. A child of `model` so it can touch the
 //! document's private fields. Every drawing tool paints into the active layer
 //! through the selection and records one history entry per action; the tools

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Text tool's editing state: a caret in a block of text placed on the
 //! image, with no pixels until it is committed.
 

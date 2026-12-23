@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The colour editor: xui's [`ColorPanel`] (swatches, an HSV field, hex/RGB/CMYK
 //! entry) in a titled frame that takes the canvas's place while a colour is
 //! edited.

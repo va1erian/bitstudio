@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! An integer rectangle in pixel coordinates, half-open: `x0..x1` by `y0..y1`.
 //!
 //! History entries, dirty regions and the flattened cache all speak in these.

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Image and Adjustments dialogs: Resize, Canvas Size, Brightness/Contrast
 //! and Hue/Saturation.
 //!

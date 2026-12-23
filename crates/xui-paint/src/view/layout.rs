@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The window layout and the state mirror a host or test can read.
 //!
 //! ```text

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The canvas painter: the screen image 1:1, the brush ring, the text caret
 //! and block, the Zoom tool's rubber band and the marching ants.
 //!

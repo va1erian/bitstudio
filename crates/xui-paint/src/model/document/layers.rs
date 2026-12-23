@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Layer actions on the model: the API the Layers panel and menu will call.
 //! Each (except selecting) is one undo step.
 

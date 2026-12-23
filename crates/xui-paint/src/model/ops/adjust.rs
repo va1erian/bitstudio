@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Colour adjustments: pure functions over `(&mut Bitmap, rect)`.
 //!
 //! Each adjustment is a per-pixel kernel run by [`map_rect`], the one place

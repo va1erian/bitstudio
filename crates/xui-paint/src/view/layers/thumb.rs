@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Layer thumbnails: a layer's picture scaled to fit a small box, over a
 //! checkerboard so transparency shows.
 //!

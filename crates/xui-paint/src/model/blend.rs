@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Compositing on straight (non-premultiplied) RGBA8.
 //!
 //! One formula serves layer flattening today and, later, tool coverage and

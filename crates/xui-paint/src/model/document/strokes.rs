@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The freehand tools: Pencil, Paintbrush and Eraser.
 //!
 //! One [`StrokeBuffer`] per drag holds the stroke's coverage, so a stroke that

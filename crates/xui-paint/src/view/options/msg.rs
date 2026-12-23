@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What the options bar's controls say, and how the model takes it.
 
 use crate::model::text::TextAlign;

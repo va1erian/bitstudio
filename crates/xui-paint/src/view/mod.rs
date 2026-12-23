@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The xui view: the menu bar, the tool options bar, a tool grid, a canvas, the
 //! Colors panel and the app wiring.
 

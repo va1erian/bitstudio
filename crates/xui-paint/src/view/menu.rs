@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The menu bar: File, Edit, View, Image, Layers, Adjustments and Help.
 //!
 //! The menus are a static table ([`MENUS`]) of rows, each a message and a label

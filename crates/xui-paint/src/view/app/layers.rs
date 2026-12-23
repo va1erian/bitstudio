@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The layer commands, Layer Properties, the History jump and the image-wide
 //! flips and turns: the app side of the Layers panel and its menus.
 

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The drawing tools' building blocks; pure.
 //!
 //! Nothing here touches `Model`; its `document` modules drive these. The

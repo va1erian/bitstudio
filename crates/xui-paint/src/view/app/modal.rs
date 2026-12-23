@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What Enter, Esc and the window's close button mean while something modal
 //! is open: the frames' keys, and cancelling whatever is up before Quit asks.
 

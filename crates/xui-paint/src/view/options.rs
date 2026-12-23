@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool options bar: the active tool's name and the controls that tool
 //! offers, in one row under the menu bar.
 //!

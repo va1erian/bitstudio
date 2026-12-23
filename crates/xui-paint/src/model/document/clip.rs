@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The in-app clipboard (Cut, Copy, Copy Merged, the three Pastes) and Crop to
 //! Selection.
 //!
