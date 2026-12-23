@@ -1362,6 +1362,9 @@ name = "rivet-m68k"
 version = "0.1.0"
 dependencies = [
  "m68000-emu",
+ "rivet-compiler",
+ "rivet-emu",
+ "rivet-machine",
  "rivet-mir",
 ]
 

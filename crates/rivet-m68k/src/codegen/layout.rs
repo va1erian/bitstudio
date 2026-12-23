@@ -55,9 +55,29 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     let mut arrays: Vec<(usize, u32)> = scalars
         .filter_map(|(i, g)| g.len.map(|len| (i, array_bytes(g, len))))
         .collect();
+    // Small arrays first gets the most into short-addressable memory; if that
+    // leaves a big one homeless, place the big ones first instead.
     arrays.sort_by_key(|&(_, bytes)| bytes);
+    let (high, low) = place(&arrays, high, &mut globals).or_else(|_| {
+        arrays.reverse();
+        place(&arrays, high, &mut globals)
+    })?;
+    Ok(Layout {
+        globals,
+        locals,
+        used: (low - RAM) + (high - HIGH) + STACK_BYTES,
+    })
+}
+
+/// Puts each array above `high` if it fits, else after the shadow maps.
+/// Returns the two ends.
+fn place(
+    arrays: &[(usize, u32)],
+    mut high: u32,
+    globals: &mut [u32],
+) -> Result<(u32, u32), BuildError> {
     let mut low = RAM + SHADOW_BYTES;
-    for (i, bytes) in arrays {
+    for &(i, bytes) in arrays {
         if high.checked_add(bytes).is_some_and(|end| end <= HIGH_END) {
             globals[i] = high;
             high += bytes;
@@ -68,11 +88,7 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
             return Err(BuildError::OutOfRam);
         }
     }
-    Ok(Layout {
-        globals,
-        locals,
-        used: (low - RAM) + (high - HIGH) + STACK_BYTES,
-    })
+    Ok((high, low))
 }
 
 fn take(cursor: u32, bytes: u32) -> Result<u32, BuildError> {
