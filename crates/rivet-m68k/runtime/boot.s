@@ -28,10 +28,10 @@ start:
     dbra d1,.registers
     lea (VDP_DATA).l,a2
     move.l #CMD_VRAM,(a1)
-    move.w #$7FFF,d1
+    move.w #$3FFF,d1
     moveq #0,d0
 .vram:
-    move.w d0,(a2)
+    move.l d0,(a2)
     dbra d1,.vram
     move.l #CMD_VSRAM,(a1)
     moveq #39,d1

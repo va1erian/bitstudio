@@ -1,0 +1,114 @@
+// Brick Storm: break every brick, catch what falls, mind the bombs.
+//
+// main.rv    the modes of the game and how they follow each other
+// arena.rv   walls, levels and bricks
+// ball.rv    balls
+// effects.rv sparks, trails, shaking and the moving background
+// hud.rv     score, lives and messages
+// paddle.rv  the player, or the demo that plays alone
+// powers.rv  falling capsules and what they do
+// sound.rv   music and effects
+// title.rv   the title screen
+
+enum Mode { Title, Play, Clear, Over }
+
+resource mode: Mode = Mode::Title;
+// Frames since the mode began.
+resource timer: u16 = 0;
+resource paused: bool = false;
+// Whether the game plays by itself, to show how it is done.
+resource demo: bool = false;
+
+resource game {
+    score: i32 = 0,
+    high: i32 = 5000,
+    lives: u8 = 3,
+    level: u8 = 0,
+}
+
+// Modes change in the dark: the picture fades out, the next mode sets itself
+// up, and the picture fades in.
+resource curtain {
+    light: u8 = 0,
+    closing: bool = false,
+    next: Mode = Mode::Title,
+}
+
+fn go(next: Mode) {
+    if !curtain.closing {
+        curtain.closing = true;
+        curtain.next = next;
+    }
+}
+
+start {
+    enter(Mode::Title);
+}
+
+fn enter(next: Mode) {
+    mode = next;
+    timer = 0;
+    paused = false;
+    match next {
+        Mode::Title => show_title(),
+        Mode::Play => start_level(),
+        Mode::Clear => play(CLEARED),
+        Mode::Over => {
+            message("GAME OVER");
+            stop_music();
+            play(LOST);
+        }
+    }
+}
+
+system fade {
+    timer += 1;
+    if curtain.closing {
+        if curtain.light > 0 {
+            curtain.light -= 1;
+        } else {
+            curtain.closing = false;
+            enter(curtain.next);
+        }
+    } else if curtain.light < 15 {
+        curtain.light += 1;
+    }
+    screen.fade(curtain.light);
+}
+
+fn new_game(watched: bool) {
+    demo = watched;
+    game.score = 0;
+    game.lives = 3;
+    game.level = 0;
+    go(Mode::Play);
+}
+
+fn running() -> bool {
+    mode == Mode::Play && !paused && !curtain.closing
+}
+
+system pause when mode == Mode::Play && !demo {
+    if pad.pressed.start {
+        paused = !paused;
+        if paused { message("PAUSED"); } else { message("         "); }
+        play(PING);
+    }
+}
+
+system leave_demo when demo && mode != Mode::Title {
+    if pad.pressed.start || pad.pressed.a || timer > 3600 { go(Mode::Title); }
+}
+
+system cleared when mode == Mode::Clear {
+    if timer == 100 {
+        game.level += 1;
+        go(Mode::Play);
+    }
+}
+
+system over when mode == Mode::Over {
+    if timer > 90 && (pad.pressed.start || pad.pressed.a) || timer > 420 {
+        go(Mode::Title);
+    }
+}

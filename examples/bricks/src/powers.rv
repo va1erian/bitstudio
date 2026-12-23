@@ -1,0 +1,131 @@
+// Capsules fall out of some bricks and do something when they are caught.
+
+sprite CAPSULE: (16, 8) = "gfx/capsule.png";
+sprite SHOT: (8, 8) = "gfx/shot.png";
+
+enum Power { Wide, Multi, Slow, Laser, Life }
+
+component Capsule { power: Power }
+component Shot;
+
+resource powers {
+    // Frames until these end.
+    wide: u16 = 0,
+    laser: u16 = 0,
+    // Frames until the laser can fire again.
+    reload: u8 = 0,
+}
+
+const MOST_BALLS: i16 = 6;
+
+on Broken(x, y, kind) {
+    if random(7) == 0 {
+        // Lives are rare.
+        let power = match random(9) {
+            0..=2 => Power::Wide,
+            3 | 4 => Power::Multi,
+            5 => Power::Slow,
+            6 | 7 => Power::Laser,
+            _ => Power::Life,
+        };
+        spawn (
+            Pos { x: x, y: y },
+            Sprite { image: CAPSULE, frame: power as u8 * 2 },
+            Capsule { power: power },
+        );
+    }
+}
+
+system fall when running() {
+    for capsule @ (pos: mut Pos, sprite: mut Sprite, c: Capsule) {
+        pos.y += 1.0;
+        sprite.frame = c.power as u8 * 2 + (screen.ticks >> 3 & 1) as u8;
+        let over = pos.x + 16.0 > paddle.x && pos.x < paddle.x + paddle.width;
+        if over && pos.y + 8.0 > PADDLE_Y && pos.y < PADDLE_Y + 8.0 {
+            despawn capsule;
+            take(c.power);
+        } else if pos.y > screen.height as fix {
+            despawn capsule;
+        }
+    }
+}
+
+fn take(power: Power) {
+    add_score(50);
+    play(POWER_UP);
+    match power {
+        Power::Wide => {
+            powers.wide = 900;
+            set_width(true);
+        }
+        Power::Multi => split_balls(),
+        Power::Slow => {
+            speed = SLOWEST;
+            for (ball: mut Ball) {
+                ball.vx *= 0.75;
+                ball.vy *= 0.75;
+            }
+        }
+        Power::Laser => powers.laser = 600,
+        Power::Life => {
+            game.lives = (game.lives + 1).min(6);
+            draw_lives();
+        }
+    }
+}
+
+// Two more balls from the first one that flies.
+fn split_balls() {
+    let mut balls = 0;
+    for (Ball) { balls += 1; }
+    for (pos: Pos, ball: Ball) {
+        if !ball.held {
+            let x = pos.x;
+            let y = pos.y;
+            for i in 0..2 {
+                if balls < MOST_BALLS {
+                    let twin = spawn (Pos { x: x, y: y }, Sprite { image: BALL }, Ball);
+                    if twin != none { aim(twin, 176 + i as u8 * 32); }
+                    balls += 1;
+                }
+            }
+            break;
+        }
+    }
+}
+
+fn end_powers() {
+    powers.wide = 0;
+    powers.laser = 0;
+    set_width(false);
+}
+
+system powers_end when running() {
+    if powers.wide > 0 {
+        powers.wide -= 1;
+        if powers.wide == 0 { set_width(false); }
+    }
+    if powers.laser > 0 { powers.laser -= 1; }
+    if powers.reload > 0 { powers.reload -= 1; }
+}
+
+system fire when running() && powers.laser > 0 && powers.reload == 0 {
+    if pad.a || demo {
+        powers.reload = 14;
+        for i in 0..2 {
+            spawn (
+                Pos { x: paddle.x + (i as fix) * (paddle.width - 8.0), y: PADDLE_Y - 8.0 },
+                Sprite { image: SHOT },
+                Shot,
+            );
+        }
+        play(ZAP);
+    }
+}
+
+system shots when running() {
+    for shot @ (pos: mut Pos, Shot) {
+        pos.y -= 5.0;
+        if pos.y < FIELD_TOP || strike(pos.x + 4.0, pos.y) { despawn shot; }
+    }
+}

@@ -13,6 +13,8 @@ const SENTINEL: u32 = 0x00F0_0000;
 pub struct Bus<'r> {
     rom: &'r [u8],
     pub ram: Vec<u8>,
+    /// Whether writes to the hardware are accepted and dropped.
+    pub io: bool,
 }
 
 impl Bus<'_> {
@@ -22,7 +24,9 @@ impl Bus<'_> {
             let byte = if at >= 0x00FF_0000 {
                 self.ram[(at - 0x00FF_0000) as usize]
             } else {
-                self.rom.get(at as usize).copied().unwrap_or(0xFF)
+                // The hardware reads as idle: no chip is busy.
+                let open = if self.io { 0 } else { 0xFF };
+                self.rom.get(at as usize).copied().unwrap_or(open)
             };
             value << 8 | u32::from(byte)
         })
@@ -46,7 +50,10 @@ impl BusInterface for Bus<'_> {
 
     fn write_byte(&mut self, address: u32, value: u8) {
         let at = address & 0x00FF_FFFF;
-        assert!(at >= 0x00FF_0000, "write outside RAM at {at:06X}");
+        if at < 0x00FF_0000 {
+            assert!(self.io, "write outside RAM at {at:06X}");
+            return;
+        }
         self.ram[(at - 0x00FF_0000) as usize] = value;
     }
 
@@ -85,6 +92,7 @@ impl<'r> Machine<'r> {
             bus: Bus {
                 rom: &rom.bytes,
                 ram: vec![0; 0x1_0000],
+                io: false,
             },
             rom,
         }
@@ -92,6 +100,14 @@ impl<'r> Machine<'r> {
 
     /// Calls the routine at `label` and returns the cycles it took.
     pub fn call(&mut self, label: &str) -> u64 {
+        self.call_until(label, None)
+    }
+
+    /// Like [`Machine::call`], but may stop on reaching `stop` instead of
+    /// returning. A wait for vertical blank ends at once.
+    pub fn call_until(&mut self, label: &str, stop: Option<&str>) -> u64 {
+        let stop = stop.map_or(SENTINEL, |s| self.rom.symbols[s]);
+        let spin = self.rom.symbols.get("hal_end_frame.spin").copied();
         let target = self.rom.symbols[label];
         let stack = 0x00FF_FFF0;
         self.bus.write_word(stack, (SENTINEL >> 16) as u16);
@@ -100,17 +116,24 @@ impl<'r> Machine<'r> {
         self.cpu.set_supervisor_stack_pointer(stack);
         self.cpu.set_pc(target, &mut self.bus);
         let mut cycles = 0;
-        while self.cpu.pc() != SENTINEL {
+        while self.cpu.pc() != SENTINEL && self.cpu.pc() != stop {
+            if Some(self.cpu.pc()) == spin {
+                // The low byte of the long word `rt_vcount`.
+                let at = 0x8013;
+                self.bus.ram[at] = self.bus.ram[at].wrapping_add(1);
+            }
             cycles += u64::from(self.cpu.execute_instruction(&mut self.bus));
             assert!(cycles < 50_000_000, "{label} does not return");
             assert!(!self.cpu.address_error(), "address error in {label}");
             let pc = self.cpu.pc();
             assert!(
-                pc == SENTINEL || (pc as usize) < self.bus.rom.len(),
+                pc == SENTINEL || pc == stop || (pc as usize) < self.bus.rom.len(),
                 "{label} jumped to {pc:06X}"
             );
         }
-        assert_eq!(self.cpu.stack_pointer(), stack + 4, "unbalanced stack");
+        if self.cpu.pc() == SENTINEL {
+            assert_eq!(self.cpu.stack_pointer(), stack + 4, "unbalanced stack");
+        }
         cycles
     }
 

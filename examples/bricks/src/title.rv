@@ -1,0 +1,40 @@
+// The title screen.
+
+map LOGO = "maps/logo.map";
+
+fn show_title() {
+    demo = false;
+    clear_entities();
+    front.clear();
+    set_background(0);
+    front.map(LEFT + 3, 4, LOGO, BRICKS);
+    front.text(LEFT + 11, 21, "HIGH");
+    front.number(LEFT + 16, 21, game.high, 6);
+    front.text(LEFT + 9, 25, "MADE WITH RIVET");
+    play_music(THEME);
+}
+
+system title when mode == Mode::Title {
+    if timer & 31 == 0 {
+        if timer & 32 == 0 {
+            front.text(LEFT + 10, 18, "PRESS START");
+        } else {
+            front.fill(LEFT + 10, 18, 11, 1, blank);
+        }
+    }
+    // Sparks rain from the logo.
+    if timer & 7 == 0 {
+        spawn (
+            Pos { x: FIELD_LEFT + 16.0 + random(200) as fix, y: 40.0 + random(80) as fix },
+            Sprite { image: SPARK },
+            Spark { vx: 0.0, vy: -1.0, look: random(8) as u8 * 3 },
+            Fading { life: 24 },
+        );
+    }
+    if pad.pressed.start || pad.pressed.a {
+        play(POWER_UP);
+        new_game(false);
+    } else if timer > 900 {
+        new_game(true);
+    }
+}

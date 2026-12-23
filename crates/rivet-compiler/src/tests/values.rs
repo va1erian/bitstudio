@@ -55,11 +55,19 @@ fn blocks_ifs_and_matches_are_values() {
         fn size(n: i32) -> i32 { match n { ..0 => 0, _ => 0 } }";
     let declarations = declarations.replace(
         "match n { ..0 => 0, _ => 0 }",
-        "match n { -5..=-1 => 10, 0 => 20, 1..=9 | 11 => 30, _ => { return 40; } }",
+        "match n { -5..=-1 => 10, 0 => 20, 1..=9 | 11 => 30, _ => return 40 }",
     );
     let body = "log(name(E::A)); log(name(E::B)); log(name(E::C));
         log(size(-3)); log(size(0)); log(size(11)); log(size(10));";
     assert_eq!(logs(&declarations, body), [1, 2, 3, 10, 20, 30, 40]);
+}
+
+#[test]
+fn match_arms_take_short_statements() {
+    let declarations = "resource n: i32 = 0; event E(a: i32); on E(a) { log(a); }
+        fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => emit E(n), 3 => return, _ => {} } log(n); }";
+    let body = "for i in 0..5 { f(i); } for i in 0..9 { match i { 2 => break, _ => continue, } }";
+    assert_eq!(logs(declarations, body), [5, 7, 7, 7, 7]);
 }
 
 #[test]

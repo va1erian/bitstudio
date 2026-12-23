@@ -17,6 +17,22 @@ __mul32:
     add.l d2,d0
     rts
 
+; d0 * d1.w with d1.w signed or unsigned: two multiplications.
+__mul32s16:
+    tst.w d1
+    bpl __mul32u16
+    neg.l d0                            ; (-a) * (-b)
+    neg.w d1
+__mul32u16:
+    move.l d0,d2
+    swap d2
+    mulu.w d1,d2
+    mulu.w d1,d0
+    swap d2
+    clr.w d2
+    add.l d2,d0
+    rts
+
 ; (a * b) >> 16 over 64 bits:
 ; a.hi*b.hi << 16 + a.hi*b.lo + a.lo*b.hi + (a.lo*b.lo >> 16), high halves
 ; signed. A signed half is corrected after an unsigned multiplication.

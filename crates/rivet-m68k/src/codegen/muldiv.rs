@@ -6,6 +6,15 @@ use super::Gen;
 use super::binary::Accepts;
 use super::operand::move_size;
 
+/// A factor that fits 16 bits.
+#[derive(Clone)]
+struct Narrow {
+    value: Expr,
+    /// Whether it can be read as unsigned, and as signed.
+    unsigned: bool,
+    signed: bool,
+}
+
 /// `log2(value)` when `value` is a power of two.
 pub(super) fn power_of_two(value: i32) -> Option<u32> {
     (value > 0 && value & (value - 1) == 0).then(|| value.trailing_zeros())
@@ -21,12 +30,13 @@ impl Gen<'_> {
         for r in &live {
             self.asm(format_args!("move.l d{r},-(sp)"));
         }
-        if let Some(source) = self.direct(b, move_size(self.type_of(b))) {
+        let size = move_size(self.type_of(b));
+        if let Some(source) = self.direct(b, size) {
             self.eval(a, d);
             if d != 0 {
                 self.asm(format_args!("move.l d{d},d0"));
             }
-            self.asm(format_args!("move.l {},d1", source.text()));
+            self.asm(format_args!("move.{size} {},d1", source.text()));
         } else {
             self.eval(b, d);
             self.asm(format_args!("move.l d{d},-(sp)"));
@@ -62,7 +72,7 @@ impl Gen<'_> {
             }
         }
         if ty == Ty::I32 {
-            return self.helper("__mul32", a, b, d);
+            return self.multiply_long(a, b, d);
         }
         // The low 16 bits of the product do not depend on the signs.
         let name = if ty.signed() { "muls" } else { "mulu" };
@@ -72,6 +82,76 @@ impl Gen<'_> {
         if ty == Ty::U8 {
             self.asm(format_args!("andi.w #$ff,d{d}"));
         }
+    }
+
+    /// A 32-bit product. Operands known to be 16 bits wide need one
+    /// multiplication (both) or two (one) instead of three.
+    fn multiply_long(&mut self, a: &Expr, b: &Expr, d: u8) {
+        if let Some(value) = self.constant(b).filter(|v| v & 0xFFFF == 0) {
+            // (a * (k << 16)) is (a * k) << 16: only the low half of a counts.
+            self.eval(a, d);
+            self.asm(format_args!("mulu.w #{},d{d}", (value >> 16) & 0xFFFF));
+            self.asm(format_args!("swap d{d}"));
+            self.asm(format_args!("clr.w d{d}"));
+            return;
+        }
+        let (mut a, mut b) = (a, b);
+        let mut left = self.narrow(a);
+        let mut right = self.narrow(b);
+        if right.is_none() {
+            (a, b, left, right) = (b, a, right, left);
+        }
+        let Some(right) = right else {
+            return self.helper("__mul32", a, b, d);
+        };
+        let name = left.as_ref().and_then(|left| {
+            if left.unsigned && right.unsigned {
+                Some("mulu")
+            } else {
+                (left.signed && right.signed).then_some("muls")
+            }
+        });
+        if let (Some(name), Some(left)) = (name, left) {
+            return self.with_source(
+                &left.value,
+                &right.value,
+                d,
+                'w',
+                Accepts::Anything,
+                |g, s| {
+                    g.asm(format_args!("{name}.w {s},d{d}"));
+                },
+            );
+        }
+        let routine = if right.unsigned {
+            "__mul32u16"
+        } else {
+            "__mul32s16"
+        };
+        self.helper(routine, a, &right.value, d);
+    }
+
+    /// `expr` as a 16-bit value, if it is one extended to 32 bits.
+    fn narrow(&self, expr: &Expr) -> Option<Narrow> {
+        if let Some(value) = self.constant(expr) {
+            let unsigned = (0..0x1_0000).contains(&value);
+            let signed = (-0x8000..0x8000).contains(&value);
+            let ty = if unsigned { Ty::U16 } else { Ty::I16 };
+            return (unsigned || signed).then(|| Narrow {
+                value: Expr::Const(ty.wrap(value.into()), ty),
+                unsigned,
+                signed,
+            });
+        }
+        let Expr::Cast(Ty::I32, inner) = expr else {
+            return None;
+        };
+        let from = self.type_of(inner);
+        (from != Ty::I32).then(|| Narrow {
+            value: (**inner).clone(),
+            unsigned: !from.signed(),
+            signed: from != Ty::U16,
+        })
     }
 
     pub(super) fn divide(&mut self, rem: bool, ty: Ty, a: &Expr, b: &Expr, d: u8) {
@@ -135,6 +215,9 @@ impl Gen<'_> {
         }
         let zero = self.label();
         let done = self.label();
+        // Evaluated as 32 bits, the unsigned dividend needs no later clearing.
+        let extended = Expr::Cast(Ty::I32, Box::new(a.clone()));
+        let a = if signed { a } else { &extended };
         self.with_source(a, b, d, 'w', Accepts::Anything, |g, source| {
             if constant.is_none() {
                 g.asm(format_args!("tst.w {source}"));
@@ -148,7 +231,6 @@ impl Gen<'_> {
                 g.asm(format_args!("ext.l d{d}"));
                 g.asm(format_args!("divs.w {source},d{d}"));
             } else {
-                g.zero_extend(d);
                 g.asm(format_args!("divu.w {source},d{d}"));
             }
             if rem {

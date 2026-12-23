@@ -211,12 +211,43 @@ impl Gen<'_> {
         } else {
             self.expr(ty, depth)
         };
+        // Products of widened narrow values have short paths.
+        let product = ty == Ty::I32 && matches!(op, BinOp::Mul | BinOp::FixMul);
+        let b = if product && self.rng.below(2) == 0 {
+            self.widened(op, depth)
+        } else {
+            b
+        };
+        let a = if product && self.rng.below(3) == 0 {
+            self.widened(op, depth)
+        } else {
+            a
+        };
         let (a, b) = match op {
             BinOp::Shl | BinOp::Shr => (a, b),
             _ if self.rng.below(2) == 0 => (b, a),
             _ => (a, b),
         };
         Expr::Binary(op, ty, Box::new(a), Box::new(b))
+    }
+
+    /// A narrow value as `i32`; for `FixMul` shifted up like `as fix`.
+    fn widened(&mut self, op: BinOp, depth: u32) -> Expr {
+        let from = self.rng.pick(&[Ty::U8, Ty::U16, Ty::I16]);
+        let value = if self.rng.below(4) == 0 {
+            Expr::Const(self.rng.value(from), Ty::I32)
+        } else {
+            Expr::Cast(Ty::I32, Box::new(self.expr(from, depth)))
+        };
+        if op != BinOp::FixMul {
+            return value;
+        }
+        Expr::Binary(
+            BinOp::Shl,
+            Ty::I32,
+            Box::new(value),
+            Box::new(Expr::Const(16, Ty::U16)),
+        )
     }
 
     fn constant(&mut self, ty: Ty) -> i32 {
