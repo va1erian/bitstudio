@@ -28,6 +28,8 @@ pub enum Symbol {
     Component(usize),
     Event(usize),
     Function(usize),
+    /// A script: its value and its function.
+    Script(i32, FuncId),
 }
 
 /// A constant, evaluated when first used.

@@ -19,6 +19,8 @@ pub enum Type {
     Sound,
     Music,
     Text,
+    /// A script, by its number; 0 is `none`.
+    Script,
     /// An enum, by its position in the context.
     Enum(u16),
     /// What a statement evaluates to.
@@ -45,6 +47,7 @@ impl Type {
             "sound" => Type::Sound,
             "music" => Type::Music,
             "text" => Type::Text,
+            "script" => Type::Script,
             _ => return None,
         })
     }

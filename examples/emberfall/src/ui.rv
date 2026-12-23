@@ -1,0 +1,243 @@
+// Windows, messages and choices. The functions that wait for the player can
+// only be used by scripts.
+
+tiles UI = "gfx/ui.png";
+// Letters stand on the blue of the windows.
+font = "gfx/font.png";
+
+const WIDE: i16 = screen.width / 8;
+// Every machine shows the 32 columns from here on.
+const LEFT: i16 = (WIDE - 32) / 2;
+
+const CURSOR: tile = UI + 9;
+const MORE: tile = UI + 10;
+const BAR: tile = UI + 11;
+const PAPER: tile = UI + 14;
+// Digits without a background, for numbers over the picture.
+const DIGITS: tile = UI + 48;
+
+// The message box: four lines of 28 letters.
+const BOX_Y: i16 = 21;
+
+// Where the next letter goes, and the area it has to stay in.
+resource pen {
+    x: i16, y: i16,
+    left: i16, top: i16, right: i16, bottom: i16,
+    fast: bool,
+}
+
+fn window(x: i16, y: i16, w: i16, h: i16) {
+    for row in 0..h {
+        for column in 0..w {
+            let part = side(row, h) * 3 + side(column, w);
+            front.put(x + column, y + row, (UI + part).over());
+        }
+    }
+}
+
+// 0 at the beginning, 2 at the end and 1 between.
+fn side(at: i16, size: i16) -> i16 {
+    if at == 0 { 0 } else if at == size - 1 { 2 } else { 1 }
+}
+
+fn paper(x: i16, y: i16, w: i16, h: i16) {
+    front.fill(x, y, w, h, PAPER.over());
+}
+
+fn close(x: i16, y: i16, w: i16, h: i16) {
+    front.fill(x, y, w, h, blank);
+}
+
+// A number without zeros before it.
+fn tally(x: i16, y: i16, value: i32, digits: i16) {
+    let mut length = 1;
+    let mut rest = value;
+    while rest > 9 { rest /= 10; length += 1; }
+    paper(x, y, digits - length, 1);
+    front.number(x + digits - length, y, value, length);
+}
+
+// A bar of `w` tiles that shows `value` out of `most`.
+fn gauge(x: i16, y: i16, w: i16, value: i16, most: i16) {
+    let mut halves = value * w * 2 / most.max(1);
+    if value > 0 { halves = halves.max(1); }
+    for i in 0..w {
+        let full = halves - i * 2;
+        let part = if full >= 2 { 0 } else if full == 1 { 1 } else { 2 };
+        front.put(x + i, y, (BAR + part).over());
+    }
+}
+
+// ---- Messages ----
+
+fn pen_area(x: i16, y: i16, w: i16, h: i16) {
+    pen.left = x;
+    pen.top = y;
+    pen.right = x + w;
+    pen.bottom = y + h;
+    pen.x = x;
+    pen.y = y;
+    pen.fast = false;
+}
+
+fn open_box() {
+    window(LEFT, BOX_Y, 32, 6);
+    pen_area(LEFT + 2, BOX_Y + 1, 28, 4);
+}
+
+fn close_box() {
+    close(LEFT, BOX_Y, 32, 6);
+}
+
+fn new_line() {
+    pen.x = pen.left;
+    pen.y += 1;
+    if pen.y == pen.bottom {
+        read_on();
+        paper(pen.left, pen.top, pen.right - pen.left, pen.bottom - pen.top);
+        pen.y = pen.top;
+    }
+}
+
+// Types a text, breaking lines between words.
+fn write(words: text) {
+    let length = words.len();
+    let mut at = 0;
+    while at < length {
+        if words.at(at) == 32 {
+            if pen.x > pen.left && pen.x < pen.right { pen.x += 1; }
+            at += 1;
+            continue;
+        }
+        let mut end = at;
+        while end < length && words.at(end) != 32 { end += 1; }
+        if pen.x > pen.left && pen.x + end - at > pen.right { new_line(); }
+        while at < end {
+            type_letter(words.at(at));
+            at += 1;
+        }
+    }
+}
+
+fn type_letter(code: u8) {
+    front.put(pen.x, pen.y, letter(code));
+    pen.x += 1;
+    if pen.fast { return; }
+    if pen.x & 3 == 0 { play(LETTER); }
+    // Holding a button hurries the text.
+    if !pad.b && !pad.a || pen.x & 3 == 0 { wait(1); }
+}
+
+fn write_number(value: i32) {
+    let mut unit = 1 as i32;
+    while value / unit > 9 { unit *= 10; }
+    while unit > 0 {
+        type_letter((value / unit % 10) as u8 + 48);
+        unit /= 10;
+    }
+}
+
+// Waits for a button, with a blinking arrow.
+fn read_on() {
+    let mut time = 0 as u16;
+    wait(4);
+    while !pad.pressed.a && !pad.pressed.b {
+        let arrow = if time & 31 < 20 { MORE } else { PAPER };
+        front.put(pen.right, pen.bottom - 1, arrow.over());
+        time += 1;
+        wait(1);
+    }
+    front.put(pen.right, pen.bottom - 1, PAPER.over());
+}
+
+fn say(words: text) {
+    open_box();
+    write(words);
+    read_on();
+    close_box();
+}
+
+// Someone speaks.
+fn talk(name: text, words: text) {
+    open_box();
+    front.text(LEFT + 2, BOX_Y, name);
+    write(words);
+    read_on();
+    close_box();
+}
+
+// ---- Choices ----
+
+// Lets the player choose one of `count` lines; -1 when they go back.
+fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
+    let mut at = first;
+    loop {
+        front.put(x, y + at, CURSOR.over());
+        wait(1);
+        let before = at;
+        if pad.pressed.down { at += 1; }
+        if pad.pressed.up { at -= 1; }
+        if at == count { at = 0; }
+        if at < 0 { at = count - 1; }
+        if at != before {
+            front.put(x, y + before, PAPER.over());
+            play(BLIP);
+        }
+        if pad.pressed.a || pad.pressed.start {
+            play(ACCEPT);
+            wait(1);
+            return at;
+        }
+        if pad.pressed.b {
+            front.put(x, y + at, PAPER.over());
+            play(CANCEL);
+            wait(1);
+            return -1;
+        }
+    }
+}
+
+// A question that is answered with yes or no.
+fn ask(question: text) -> bool {
+    open_box();
+    write(question);
+    let yes = yes_or_no();
+    close_box();
+    yes
+}
+
+fn yes_or_no() -> bool {
+    window(LEFT + 24, BOX_Y - 4, 8, 4);
+    front.text(LEFT + 27, BOX_Y - 3, "YES");
+    front.text(LEFT + 27, BOX_Y - 2, "NO");
+    let answer = pick(LEFT + 25, BOX_Y - 3, 2, 0);
+    close(LEFT + 24, BOX_Y - 4, 8, 4);
+    answer == 0
+}
+
+// ---- Light ----
+
+resource dark: bool = false;
+
+fn fade_out() {
+    // A lost fight ends in the dark, and the way to the inn begins there.
+    if dark { return; }
+    dark = true;
+    for i in 0..8 {
+        screen.fade((14 - i * 2) as u8);
+        wait(2);
+    }
+}
+
+fn lights_on() {
+    dark = false;
+    screen.fade(15);
+}
+
+fn fade_in() {
+    dark = false;
+    for i in 0..8 {
+        screen.fade((i * 2 + 1) as u8);
+        wait(2);
+    }
+}

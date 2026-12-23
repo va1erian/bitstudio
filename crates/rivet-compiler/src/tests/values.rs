@@ -1,6 +1,6 @@
 //! Expressions, statements and functions.
 
-use super::logs;
+use super::{logs, messages};
 
 #[test]
 fn whole_numbers_take_the_type_they_meet() {
@@ -60,6 +60,56 @@ fn blocks_ifs_and_matches_are_values() {
     let body = "log(name(E::A)); log(name(E::B)); log(name(E::C));
         log(size(-3)); log(size(0)); log(size(11)); log(size(10));";
     assert_eq!(logs(&declarations, body), [1, 2, 3, 10, 20, 30, 40]);
+}
+
+#[test]
+fn branches_are_converted_after_they_agree() {
+    let body = "let small = 300 as i16;
+        log((if small > 0 { small } else { 0 }) as i32);
+        log((if small < 0 { small } else { 7 }) as i32);
+        log((match small { 300 => 9, _ => small }) as i32);
+        log((if small > 0 { 70000 } else { 1 }) as i32);";
+    assert_eq!(logs("", body), [300, 7, 9, 70000]);
+}
+
+#[test]
+fn a_conversion_reaches_into_every_branch() {
+    let declarations = "resource A: [u8; 20] = [0; 20];";
+    let body = "let n = 20; let a = n > 0; let y = 7 as i32; let b: u8 = 7; let f = 1.5;
+        log((if a { 1 << n } else { 1 }) as i32);
+        log((if a { 300.max(200) * 200 } else { 1 }) as i32);
+        log(((if a { 7.min(9) / 2 } else { 1 }) as fix * 2.0) as i32);
+        log((if a { 5.max(3) } else { 70000 }) as i32);
+        log((if a { A.len() * 5000 } else { 0 }) as i32);
+        log((if a { A.len() } else { 70000 }) as i32);
+        log((if a { (1 << n) + y } else { 0 }) as i32);
+        log((match a { true => 5.max(3) * y, false => 0 }) as i32);
+        log((if a { 2.max(1) + b } else { 0 }) as u8 as i32);
+        log(((if a { 3.min(9) / 2 + f } else { 1 }) as fix * 2.0) as i32);
+        log((if !a { 1 } else if a { let t = n; if a { t } else { 0 } } else { 2 }) as i32);
+        log((if a { b } else { f }) as i32);
+        let t = (if a { 5 } else { blank }) as tile; back.put(0, 0, t);";
+    let big = 1 << 20;
+    let expected = [big, 60000, 7, 5, 100_000, 20, big + 7, 35, 9, 6, 20, 7];
+    assert_eq!(logs(declarations, body), expected);
+}
+
+#[test]
+fn branches_that_leave_need_no_conversion() {
+    let declarations = "fn a(n: i16) { log((if n > 0 { 5 } else { return; }) as i32); }
+        fn b(n: i16) { log((match n { 1 => { return; } 2 => 7, _ => 70000 }) as i32); }";
+    let body = "for i in 0..2 { a(i); } for i in 1..4 { b(i); }
+        for i in 0..5 { log((if i < 2 { i } else { break; }) as i32); }
+        for i in 0..3 { log((match i { 1 => { continue; } _ => i }) as i32); }";
+    assert_eq!(logs(declarations, body), [5, 7, 70000, 0, 1, 0, 2]);
+}
+
+#[test]
+fn branches_without_a_value_cannot_be_converted() {
+    for body in ["(if a {} else {}) as i32", "(if a { 1 } else {}) as i32"] {
+        let source = format!("start {{ let a = screen.ticks > 0; let b = {body}; }}");
+        assert_eq!(messages(&source).len(), 1, "{body}");
+    }
 }
 
 #[test]

@@ -62,6 +62,7 @@ impl<'a> Lowerer<'_, 'a> {
             ("screen", "width") => Value::constant(Type::I16, i32::from(width)),
             ("screen", "height") => Value::constant(Type::I16, i32::from(height)),
             ("screen", "ticks") => self.prelude_global("__ticks"),
+            ("script", "running") => self.prelude_global("__scripted"),
             ("target", "pc" | "megadrive" | "snes") => {
                 let id = if name.text == "megadrive" {
                     "md"
@@ -162,10 +163,13 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Entity => self.entity_method(owner, name, args)?,
             Type::Tile if args.is_empty() => self.tile_method(owner, name),
             Type::Map if name.text == "at" => {
-                let Some(Symbol::Function(id)) = self.cx.symbol("__map_at") else {
-                    unreachable!("the prelude declares __map_at");
-                };
-                Some(self.with_receiver(name, id, owner, args)?)
+                Some(self.with_receiver(name, "__map_at", owner, args)?)
+            }
+            Type::Text if name.text == "len" => {
+                Some(self.with_receiver(name, "__text_len", owner, args)?)
+            }
+            Type::Text if name.text == "at" => {
+                Some(self.with_receiver(name, "__text_at", owner, args)?)
             }
             _ => None,
         };
@@ -182,10 +186,13 @@ impl<'a> Lowerer<'_, 'a> {
     fn with_receiver(
         &mut self,
         name: &Name,
-        id: usize,
+        function: &str,
         owner: Value,
         args: &'a [Expr],
     ) -> Checked<Value> {
+        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
+            unreachable!("the prelude declares {function}");
+        };
         let owner = self.save(owner);
         self.call_with(name, id, vec![owner], args)
     }

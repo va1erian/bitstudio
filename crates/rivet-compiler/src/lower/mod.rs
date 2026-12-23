@@ -21,6 +21,7 @@ use rivet_mir::{Expr as Mir, Func, LocalId, SourceLine, Stmt, Ty};
 use rivet_syntax::ast::{Block, Expr, Name};
 use rivet_syntax::{LineIndex, Span};
 
+use self::control::Goal;
 use crate::context::{Checked, Context, Reported};
 use crate::fold;
 use crate::types::Type;
@@ -129,7 +130,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             self.out
                 .push(Stmt::If(condition, Vec::new(), vec![Stmt::Return(None)]));
         }
-        if let Ok(value) = self.block(body, Some(self.ret)) {
+        if let Ok(value) = self.block(body, Goal::Want(Some(self.ret))) {
             self.finish(body, value);
         }
         Func {

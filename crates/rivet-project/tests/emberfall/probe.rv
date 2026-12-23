@@ -1,0 +1,69 @@
+
+// Added to the game by its test: tells the bot what a player would see.
+resource probe { area: i16 = -1, house: i16, flags: i32 = -1 }
+
+fn flag_bits() -> i32 {
+    let mut bits = 0 as i32;
+    for i in 0..flags.len() {
+        if flags[i] { bits += (1 as i32) << i; }
+    }
+    bits
+}
+
+system report {
+    let bits = flag_bits();
+    let area = here as i16;
+    if view == View::Explore && !script.running && (probe.area != area || probe.house != house || probe.flags != bits) {
+        probe.area = area;
+        probe.house = house;
+        probe.flags = bits;
+        report_cells();
+    }
+    let mut weakest = 100 as i16;
+    let mut lowest = 99 as i16;
+    let mut richest = -1;
+    for i in 0..party.size {
+        weakest = weakest.min(hero.hp[i] * 100 / hero.most_hp[i].max(1));
+        lowest = lowest.min(hero.level[i]);
+        if can_rise(i) { richest = i; }
+    }
+    log(view as i32);
+    log(script.running as i32);
+    log(area as i32);
+    log(house as i32);
+    log((if leader.has(At) { leader[At].column } else { 0 }) as i32);
+    log((if leader.has(At) { leader[At].row } else { 0 }) as i32);
+    log((if leader.has(Walk) { leader[Walk].left as i16 } else { 0 }) as i32);
+    log(bits);
+    log(party.size as i32);
+    log(weakest as i32);
+    log(lowest as i32);
+    log(richest as i32);
+}
+
+// 0 is closed, 1 open, and 2 open with a script on it. Four cells share a
+// number, because a frame can only log so many lines.
+fn report_cells() {
+    let width = AREA_MAPS[here].width / 2;
+    let height = AREA_MAPS[here].height / 2;
+    for y in 0..height {
+        for x in 0..width / 4 {
+            let mut four = 0 as i32;
+            for i in 0..4 { four = four * 4 + cell_kind(x * 4 + i, y); }
+            log(four);
+        }
+    }
+    log(width as i32);
+    log(-1000);
+}
+
+fn cell_kind(x: i16, y: i16) -> i32 {
+    if !OPEN[block_at(x, y)] { return 0; }
+    for (at: At, Solid) without Wander {
+        if at.column == x && at.row == y { return 0; }
+    }
+    for (at: At, Tread) {
+        if at.column == x && at.row == y { return 2; }
+    }
+    1
+}

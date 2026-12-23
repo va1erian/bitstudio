@@ -1,0 +1,114 @@
+// The land between the village and the cave, and the cave itself.
+
+fn fill_world() {
+    trap(14, 24, to_village);
+    trap(52, 11, to_cave);
+    spot(15, 25, road_sign);
+    spot(20, 8, shrine);
+    chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
+    chest(28, 32, Item::Firepot, 0, Flag::ChestShore);
+    if !is(Flag::BanditBeaten) { person(8, 29, 20, Dir::Left, bandit); }
+}
+
+script enter_world {}
+
+script to_village { warp(Area::Village, 10, 18, Dir::Up); }
+
+script to_cave { warp(Area::Cave, 18, 21, Dir::Up); }
+
+script road_sign {
+    say("WEST of the river: EMBERFALL. EAST: do not go east.");
+}
+
+script shrine {
+    say("A small shrine. Someone still brings flowers.");
+    if ask("Rest here for a moment?") {
+        rest();
+        say("Health and magic are back.");
+    }
+}
+
+script bandit {
+    talk("BANDIT", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
+    if party.gold >= 100 {
+        if ask("Pay 100 gold?") {
+            pay(100);
+            talk("BANDIT", "A pleasure. Never saw you.");
+            set(Flag::BanditBeaten);
+            vanish(who);
+            return;
+        }
+    }
+    talk("BANDIT", "Then we do it the old way!");
+    if !battle(Group::Bandit) { return; }
+    set(Flag::BanditBeaten);
+    talk("BANDIT", "Fine! It is not even my bridge.");
+    walk(who, Dir::Right, 2);
+    vanish(who);
+    give(Item::Herb);
+}
+
+// ---- The cave ----
+
+fn fill_cave() {
+    trap(18, 22, out_of_cave);
+    chest(3, 13, Item::Nothing, 45, Flag::ChestCave);
+    chest(6, 4, Item::Key, 0, Flag::ChestKey);
+    chest(21, 18, Item::Mail, 0, Flag::ChestDeep);
+    if !is(Flag::GateOpen) { thing(8, 21, 11, gate); }
+    if !is(Flag::WyrmBeaten) {
+        // The wyrm is larger than its cell.
+        spawn (
+            Pos { x: -64.0, y: 0.0 },
+            Sprite { image: WYRM },
+            At { x: 312, y: 32, column: 21, row: 5 },
+            Solid,
+            Talk { what: wyrm },
+        );
+    }
+    spot(20, 3, altar);
+}
+
+script enter_cave {
+    if !is(Flag::GateOpen) { say("Cold air. Something large is breathing, far away."); }
+}
+
+script leave_cave {
+    if has(Item::Ember) { say("The ember glows in your bag. Time to go home."); }
+}
+
+script out_of_cave { warp(Area::World, 52, 12, Dir::Down); }
+
+script gate {
+    if !has(Item::Key) {
+        say("An iron gate, and it is locked.");
+        return;
+    }
+    say("The key turns with a scream.");
+    take(Item::Key);
+    set(Flag::GateOpen);
+    play(DOOR);
+    vanish(who);
+}
+
+script wyrm {
+    talk("WYRM", "Little sparks... I ate a fire, and I am still cold.");
+    if !ask("Attack the wyrm?") { return; }
+    if !battle(Group::Wyrm) { return; }
+    set(Flag::WyrmBeaten);
+    shake(40);
+    vanish(who);
+    say("The wyrm crumbles to ash. In the ash, something glows.");
+    give(Item::Ember);
+    heal_party();
+    say("Its warmth heals every wound.");
+    give(Item::Emberblade);
+}
+
+script altar {
+    if is(Flag::WyrmBeaten) {
+        say("Old letters: FIRE IS ONLY LENT.");
+    } else {
+        say("You cannot reach it past the wyrm.");
+    }
+}

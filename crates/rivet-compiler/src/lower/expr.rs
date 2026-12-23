@@ -4,6 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
+use super::control::Goal;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
@@ -19,6 +20,7 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Fix(value) => Ok(Value::constant(Type::Fix, *value)),
             ExprKind::Bool(value) => Ok(Value::constant(Type::Bool, i32::from(*value))),
             ExprKind::Str(text) => Ok(Value::constant(Type::Text, self.cx.text(span, text)?)),
+            ExprKind::None if want == Some(Type::Script) => Ok(Value::constant(Type::Script, 0)),
             ExprKind::None => Ok(Value::constant(Type::Entity, NO_ENTITY)),
             ExprKind::Name(name) => self.name(span, name),
             ExprKind::Path(owner, member) => self.path(owner, member),
@@ -32,10 +34,10 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Index(value, index) => self.index(value, index),
             ExprKind::Spawn(components) => self.spawn(components),
             ExprKind::If(condition, then, other) => {
-                self.if_expr(condition, then, other.as_deref(), want)
+                self.if_expr(condition, then, other.as_deref(), Goal::Want(want))
             }
-            ExprKind::Match(value, arms) => self.match_expr(span, value, arms, want),
-            ExprKind::Block(block) => self.block(block, want),
+            ExprKind::Match(value, arms) => self.match_expr(span, value, arms, Goal::Want(want)),
+            ExprKind::Block(block) => self.block(block, Goal::Want(want)),
             ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
                 span,
                 "an array can only be the value of a constant or a resource",
@@ -80,6 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Script(value, _)) => Ok(Value::constant(Type::Script, value)),
             Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
             Some(Symbol::Table(..) | Symbol::Resource(..)) => self
                 .cx
@@ -118,12 +121,28 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
         let to = self.cx.plain_type(ty)?;
-        let operand = self.expr(value, Some(to))?;
+        self.cast_to(value, ty, to)
+    }
+
+    /// `value as ty`, where `to` is what `ty` names. Of branches, each is
+    /// converted, so they need not have one type.
+    pub(super) fn cast_to(&mut self, value: &'a Expr, ty: &'a TypeRef, to: Type) -> Checked<Value> {
+        let goal = Goal::Cast(ty, to);
+        let operand = match &value.kind {
+            ExprKind::Block(block) => self.block(block, goal),
+            ExprKind::If(condition, then, other) => {
+                self.if_expr(condition, then, other.as_deref(), goal)
+            }
+            ExprKind::Match(subject, arms) => self.match_expr(value.span, subject, arms, goal),
+            _ => self.expr(value, Some(to)),
+        }?;
         let from = operand.ty;
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
         // The prelude sees the numbers behind every type.
         let inside = ty.name.span.file == crate::PRELUDE_FILE && from.mir() == to.mir();
+        // A branch that leaves has nothing to convert.
         let allowed = inside
+            || from == Type::Never
             || from == to
             || from.is_number() && (to.is_number() || to == Type::Tile)
             || countable && to.is_int();
@@ -134,6 +153,9 @@ impl<'a> Lowerer<'_, 'a> {
                 self.cx.show(to)
             );
             return self.cx.error(value.span.to(ty.name.span), message);
+        }
+        if from == Type::Never {
+            return Ok(operand);
         }
         Ok(Value::new(to, convert(from, to, operand.expr)))
     }

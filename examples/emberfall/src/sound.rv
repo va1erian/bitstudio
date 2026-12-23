@@ -1,0 +1,300 @@
+// Music and effects of Emberfall.
+
+// Menus and text.
+sound BLIP { wave: square, volume: 6, speed: 2, decay: 2, notes: "C6" }
+sound ACCEPT { wave: square, volume: 9, speed: 4, decay: 1, notes: "E5 B5" }
+sound CANCEL { wave: square, volume: 8, speed: 4, decay: 1, notes: "B4 E4" }
+sound LETTER { wave: triangle, volume: 4, speed: 2, decay: 2, notes: "A5" }
+// The world: a door thud, a chest jingle, dice on a table, the ground shaking.
+sound DOOR { wave: noise, volume: 10, speed: 7, decay: 3, slide: -6, notes: "G3 . C3" }
+sound CHEST { wave: square, volume: 10, speed: 5, decay: 1, notes: "G4 C5 E5 G5 . E5 G5 C6 - - -" }
+sound DICE { wave: noise, volume: 10, speed: 3, decay: 8, notes: "C6 . G5 C6 . . A5 . C6 G5 . E5" }
+sound QUAKE { wave: noise, volume: 13, speed: 24, decay: 1, slide: -1, notes: "C2 C1 C2 C1 - -" }
+// Combat: blows, a swing through air, the party struck.
+sound HIT { wave: noise, volume: 11, speed: 9, decay: 6, slide: -16, notes: "C5" }
+sound CRITICAL { wave: noise, volume: 12, speed: 6, decay: 3, slide: -20, notes: "C6 C5 C4 -" }
+sound MISS { wave: saw, volume: 7, speed: 9, decay: 2, slide: 24, notes: "C5" }
+sound HURT { wave: saw, volume: 12, speed: 5, decay: 2, slide: -20, notes: "F3 C3" }
+sound STEP_BACK { wave: square, volume: 9, speed: 4, decay: 2, notes: "G4 . E4 . C4 . G3" }
+sound DEFEAT { wave: triangle, volume: 13, speed: 12, notes: "A4 - E4 - D#4 - D4 - A3 - - -" }
+// Magic and growth.
+sound SPELL { wave: pulse, volume: 10, speed: 3, decay: 2, slide: 8, notes: "A4 C#5 E5 A5 C#6 E6 A6" }
+sound FLAME { wave: noise, volume: 11, speed: 10, decay: 1, slide: 12, notes: "C3 E3 G3 - -" }
+sound HEAL { wave: triangle, volume: 12, speed: 6, decay: 1, notes: "A5 E5 C#6 A5 E6 - -" }
+sound LEVEL_UP { wave: square, volume: 11, speed: 5, decay: 1, notes: "C5 E5 G5 C6 - G5 C6 E6 - - - -" }
+
+// Title: the lost flame. A minor, the theme over rolling arpeggios, B section climbs.
+music TITLE_SONG {
+    speed: 17,
+    track {
+        wave: pulse, volume: 9,
+        notes: "A4 - E5 - - - D5 B4 | C5 - - - A4 - - - | G4 - E5 - - - F5 E5 | D5 - - - - - . . |
+            A4 - E5 - - - D5 E5 | F5 - - - C5 - A4 - | D5 - F5 - E5 - D5 - | E5 - - - B4 - - - |
+            A5 - - - G5 - F5 - | G5 - - - D5 - - - | E5 - G5 - B4 - - - | C5 - - - E5 - A5 - |
+            F5 - - - E5 - D5 - | C5 - - - A4 - C5 - | B4 - - - E5 - - - | G#4 - - - - - . .",
+    }
+    track {
+        wave: square, volume: 5, decay: 1,
+        notes: "A3 C4 E4 A4 E4 C4 E4 C4 | F3 A3 C4 F4 C4 A3 C4 A3 | C3 E3 G3 C4 G3 E3 G3 E3 | G3 B3 D4 G4 D4 B3 D4 B3 |
+            A3 C4 E4 A4 E4 C4 E4 C4 | F3 A3 C4 F4 C4 A3 C4 A3 | D3 F3 A3 D4 A3 F3 A3 F3 | E3 G#3 B3 E4 B3 G#3 B3 G#3 |
+            F3 A3 C4 F4 C4 A3 C4 A3 | G3 B3 D4 G4 D4 B3 D4 B3 | E3 G3 B3 E4 B3 G3 B3 G3 | A3 C4 E4 A4 E4 C4 E4 C4 |
+            D3 F3 A3 D4 A3 F3 A3 F3 | F3 A3 C4 F4 C4 A3 C4 A3 | E3 G#3 B3 E4 B3 G#3 B3 G#3 | E3 G#3 B3 E4 B3 G#3 B3 G#3",
+    }
+    track {
+        wave: triangle, volume: 12,
+        notes: "A2 - - - E3 - - - | F2 - - - C3 - - - | C2 - - - G2 - - . | G2 - - - D3 - - - |
+            A2 - - - E3 - - - | F2 - - - C3 - - - | D2 - - - A2 - - - | E2 - - - B2 - - - |
+            F2 - - - C3 - - - | G2 - - - D3 - - - | E2 - - - B2 - - - | A2 - - - E3 - - - |
+            D2 - - - A2 - - - | F2 - - - C3 - - - | E2 - - - B2 - - - | E2 - - - B2 - - -",
+    }
+}
+
+// Village: a gentle waltz in F, melody over a sung second voice and soft off-beats.
+music VILLAGE_SONG {
+    speed: 14,
+    track {
+        wave: square, volume: 9,
+        notes: "A4 - C5 - F5 - | E5 - - - D5 C5 | D5 - - - A4 - | C5 - - - - - |
+            D5 - F5 - A#5 - | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - G4 - |
+            F5 - - - E5 D5 | E5 - - - C5 - | D5 - - - F5 - | C5 - - - A4 - |
+            A#4 - D5 - G5 - | F5 - - - D5 . | D5 - C5 - A#4 - | C5 - E5 - G4 -",
+    }
+    track {
+        wave: pulse, volume: 5, decay: 2,
+        notes: ". . A3 . C4 . | . . E3 . G3 . | . . F3 . A3 . | . . C4 . E4 . |
+            . . D4 . F4 . | . . A3 . C4 . | . . A#3 . D4 . | . . E3 . G3 . |
+            . . F3 . A3 . | . . C4 . E4 . | . . D4 . F4 . | . . A3 . C4 . |
+            . . A#3 . D4 . | . . F3 . A3 . | . . A#3 . D4 . | . . E3 . G3 .",
+    }
+    track {
+        wave: triangle, volume: 6,
+        notes: "A3 - - - C4 - | E3 - - - G3 - | F3 - - - A3 - | C4 - - - E4 - |
+            D4 - - - F4 - | A3 - - - C4 - | A#3 - - - D4 - | E3 - - - G3 - |
+            F3 - - - A3 - | C4 - - - E4 - | D4 - - - F4 - | A3 - - - C4 - |
+            A#3 - - - D4 - | F3 - - - A3 - | A#3 - - - D4 - | E3 - - - G3 -",
+    }
+    track {
+        wave: triangle, volume: 12,
+        notes: "F2 - - - . . | C2 - - - . . | D2 - - - . . | A2 - - - . . |
+            A#2 - - - . . | F2 - - - . . | G2 - - - . . | C2 - - - . . |
+            D2 - - - . . | A2 - - - . . | A#2 - - - . . | F2 - - - . . |
+            G2 - - - . . | D2 - - - . . | G2 - - - . . | C2 - - - . .",
+    }
+}
+
+// Overworld: a marching adventure theme in C; the B section opens up on the IV chord.
+music FIELD_SONG {
+    speed: 7,
+    track {
+        wave: square, volume: 10,
+        notes: "G4 - . G4 C5 - - - E5 - - - G5 - - - | D5 - - - - - B4 - G4 - - - D5 - - - |
+            C5 - . C5 E5 - - - A5 - - - - - G5 - | F5 - - - - - E5 - F5 - - - A4 - - - |
+            G4 - . G4 C5 - - - E5 - - - G5 - - - | B5 - - - - - G5 - A5 - - - - - F5 - |
+            D5 - - - F5 - - - B4 - - - D5 - - - | C5 - - - - - - - - - - - . . . . |
+            A5 - - - - - G5 - F5 - - - C5 - - - | G5 - - - - - F5 - D5 - - - B4 - - - |
+            E5 - - - G5 - - - B5 - - - - - A5 . | A5 - - - - - - - E5 - - - - - - - |
+            F5 - - E5 F5 - - - A5 - - - C6 - - - | A5 - - - - - F5 - D5 - - - F5 - - - |
+            G5 - - - D5 - E5 - F5 - - - D5 - - - | G5 - - - - - - - B4 - - - D5 - - -",
+    }
+    track {
+        wave: pulse, volume: 5, decay: 1,
+        notes: "C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | G3 - B3 - D4 - B3 - G3 - B3 - D4 - B3 - |
+            A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - | F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - |
+            C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | E3 - G3 - B3 - G3 - F4 - A3 - C4 - A3 - |
+            D3 - F3 - A3 - F3 - G4 - B3 - D4 - B3 - | C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - |
+            E3 - G3 - B3 - G3 - E4 - G3 - B3 - G3 - | A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | D3 - F3 - A3 - F3 - D4 - F3 - A3 - F3 - |
+            G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 -",
+    }
+    track {
+        wave: triangle, volume: 12, decay: 1,
+        notes: "C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
+            A2 - - - E3 - - - A2 - - - E3 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
+            C2 - - - G2 - - - C2 - - - G2 - - - | E2 - - - B2 - - - F2 - - - C3 - - - |
+            D2 - - - A2 - - - G2 - - - D3 - - - | C2 - - - G2 - - - C2 - - - G2 - - - |
+            F2 - - - C3 - - - F2 - - - C3 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
+            E2 - - - B2 - - - E2 - - - B2 - - - | A2 - - - E3 - - - A2 - - - E3 - - - |
+            F2 - - - C3 - - - F2 - - - C3 - - - | D2 - - - A2 - - - D2 - - - A2 - - - |
+            G2 - - - D3 - - - G2 - - - D3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
+    }
+    track {
+        wave: noise, volume: 6, decay: 6,
+        notes: "C3 . . . C7 . . . C5 . . . C7 . C7 .",
+    }
+}
+
+// Cave: a thin wandering line, a low drone, and water drops with their echo.
+music CAVE_SONG {
+    speed: 13,
+    track {
+        wave: pulse, volume: 8,
+        notes: "B4 - - - - - C5 - | B4 - - - . . . . | . . F5 - - - E5 - | . . . . . . . . |
+            A#4 - - - - - B4 - | G4 - - - - - - - | . . F4 - - F#4 - - | E4 - - - - - . .",
+    }
+    track {
+        wave: triangle, volume: 7, decay: 2,
+        notes: ". . . E6 . . . . | . . . . . . B5 . | . F6 . . . . . . | . . . . . E6 . . |
+            . . . . A#5 . . . | . . . . . . . E6 | . . C6 . . . . . | . . . . . . . .",
+    }
+    track {
+        wave: square, volume: 5, decay: 2,
+        notes: ". . . . . E6 . . | . . . . . . . . | B5 . . F6 . . . . | . . . . . . . E6 |
+            . . . . . . A#5 . | . . . . . . . . | . E6 . . C6 . . . | . . . . . . . .",
+    }
+    track {
+        wave: triangle, volume: 11,
+        notes: "E2 - - - - - - - | . . . . . . . . | F2 - - - - - - - | . . . . . . . . |
+            E2 - - - - - - - | D#2 - - - - - - - | D2 - - - - - - - | . . . . . . . .",
+    }
+}
+
+// Battle: A minor at a gallop, octave bass and drums.
+music BATTLE_SONG {
+    speed: 6,
+    track {
+        wave: square, volume: 10,
+        notes: "A4 - C5 - E5 - - - D5 - C5 - E5 - - - | A5 - - - - - G5 - E5 - - - . . . . |
+            F5 - E5 - C5 - - - A4 - C5 - F5 - - - | G5 - - - - - F5 - D5 - - - B4 - - - |
+            A4 - C5 - E5 - - - D5 - C5 - E5 - - - | A5 - - - B5 - C6 - B5 - - - A5 - - - |
+            F5 - - - A5 - - - G5 - F5 - E5 - F5 - | E5 - - - - - - - G#4 - - - B4 - - - |
+            D5 - - - - - E5 - F5 - - - A5 - - - | E5 - - - - - - - - - - - C5 - - - |
+            F5 - - - - - G5 - A5 - - - C6 - - - | B5 - - - - - - - G#5 - - - E5 - - - |
+            F5 . F5 - . . F5 - E5 - - - D5 - - - | A5 . A5 - . . A5 - G5 - - - F5 - - - |
+            B5 . B5 - . . B5 - A5 - - - G5 - - - | G#5 - - - B5 - - - E5 - - - G#4 - - -",
+    }
+    track {
+        wave: pulse, volume: 5, decay: 2,
+        notes: "A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 | A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 |
+            F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 | G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 |
+            A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 | A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 |
+            F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 |
+            D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 | A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 |
+            F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 |
+            D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 | F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 |
+            G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4",
+    }
+    track {
+        wave: triangle, volume: 13, decay: 1,
+        notes: "A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . | A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . |
+            F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . | G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 . |
+            A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . | A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . |
+            F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . |
+            D2 . D2 . D3 . D2 . D2 . D2 . D3 . A2 . | A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . |
+            F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . |
+            D2 . D2 . D3 . D2 . D2 . D2 . D3 . A2 . | F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . |
+            G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 .",
+    }
+    track {
+        wave: noise, volume: 7, decay: 5,
+        notes: "C3 . C7 . C5 . C7 C3 C3 . C7 . C5 . C7 .",
+    }
+}
+
+// Boss: C minor with a flat second, faster than battle, growling saw bass.
+music BOSS_SONG {
+    speed: 5,
+    track {
+        wave: square, volume: 10,
+        notes: "C5 - - - - . C5 - D#5 - - - D5 - C5 - | G5 - - - - - - - - - - - F#5 - - - |
+            F5 - - - - . F5 - G#5 - - - F5 - - - | D#5 - - - - - - - C5 - - - G4 - - - |
+            C5 - D5 - D#5 - G5 - C6 - - - - - - - | G#5 - - - - - G5 - D#5 - - - - - - - |
+            A#5 - - - - - G#5 - F5 - - - D5 - - - | B4 - - - D5 - - - G5 - - - B5 - - - |
+            C6 - - - - - - - G#5 - - - F5 - - - | G5 - G#5 - C6 - - - G#5 - - - - - - - |
+            C#6 - - - - - - - G#5 - - - F5 - - . | F5 - - - G#5 - - - C#6 - - - - - - - |
+            C6 - - - - - A#5 - G#5 - - - D#5 - - - | D6 - - - - - C6 - A#5 - - - F5 - - - |
+            D5 - G5 - B5 - D6 - G5 - B5 - D6 - F6 - | D6 - - - B5 - - - G5 - - - B4 - - -",
+    }
+    track {
+        wave: pulse, volume: 6, decay: 2,
+        notes: ". . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . | . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . |
+            . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . | . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . |
+            . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . | . . D#4 . C4 . . . D#4 . C4 . D#4 . C4 . |
+            . . F4 . D4 . . . F4 . D4 . F4 . D4 . | . . D4 . B3 . . . D4 . B3 . D4 . B3 . |
+            . . C4 . G#3 . . . C4 . G#3 . C4 . G#3 . | . . C4 . G#3 . . . C4 . G#3 . C4 . G#3 . |
+            . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . | . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . |
+            . . D#4 . C4 . . . D#4 . C4 . D#4 . C4 . | . . F4 . D4 . . . F4 . D4 . F4 . D4 . |
+            . . D4 . B3 . . . D4 . B3 . D4 . B3 . | . . D4 . B3 . . . D4 . B3 . D4 . B3 .",
+    }
+    track {
+        wave: saw, volume: 12, decay: 2,
+        notes: "C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 | C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 |
+            C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 | C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 |
+            C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 | G#2 . G#2 G#2 G#2 . G#2 G#2 G#3 . G#2 G#2 G#2 . G#3 G#2 |
+            A#2 . A#2 A#2 A#2 . A#2 A#2 A#3 . A#2 A#2 A#2 . A#3 A#2 | G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2 |
+            F2 . F2 F2 F2 . F2 F2 F3 . F2 F2 F2 . F3 F2 | F2 . F2 F2 F2 . F2 F2 F3 . F2 F2 F2 . F3 F2 |
+            C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 | C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 |
+            G#2 . G#2 G#2 G#2 . G#2 G#2 G#3 . G#2 G#2 G#2 . G#3 G#2 | A#2 . A#2 A#2 A#2 . A#2 A#2 A#3 . A#2 A#2 A#2 . A#3 A#2 |
+            G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2 | G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2",
+    }
+    track {
+        wave: noise, volume: 8, decay: 5,
+        notes: "C3 . C3 C7 C5 . C7 C3 C3 . C3 C7 C5 . C5 C5",
+    }
+}
+
+// Victory: two bars of fanfare, then a light tune. The fanfare returns on each loop.
+music VICTORY_SONG {
+    speed: 7,
+    track {
+        wave: square, volume: 10,
+        notes: "G4 - C5 - E5 - G5 - - - E5 - A5 - - - | B5 . B5 - G5 - C6 - - - - - - - - - |
+            E5 - - - G5 - - - E5 - D5 - C5 - - - | F5 - - - A5 - - - G5 - F5 - E5 - - - |
+            D5 - - - G5 - - - B4 - - - D5 - - - | E5 - - - - - - - C5 - - - . . . . |
+            A4 - - - C5 - - - E5 - - - A5 - - . | A5 - - - G5 - F5 - A5 - - - - - - - |
+            G5 - - - F5 - - - E5 - - - D5 - - . | D5 - - - - - - - G4 - - - B4 - - -",
+    }
+    track {
+        wave: pulse, volume: 6, decay: 1,
+        notes: "E3 . E3 . G3 . . . E3 . E3 . G3 . . . | B3 . B3 . D4 . . . E3 . E3 . G3 . . . |
+            E3 . E3 . G3 . . . E3 . E3 . G3 . . . | A3 . A3 . C4 . . . A3 . A3 . C4 . . . |
+            B3 . B3 . D4 . . . B3 . B3 . D4 . . . | E3 . E3 . G3 . . . E3 . E3 . G3 . . . |
+            C4 . C4 . E4 . . . C4 . C4 . E4 . . . | A3 . A3 . C4 . . . A3 . A3 . C4 . . . |
+            B3 . B3 . D4 . . . B3 . B3 . D4 . . . | B3 . B3 . D4 . . . B3 . B3 . D4 . . .",
+    }
+    track {
+        wave: triangle, volume: 12, decay: 1,
+        notes: "C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - C2 - - - G2 - - - |
+            C2 - - - G2 - - - C2 - - - G2 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
+            G2 - - - D3 - - - G2 - - - D3 - - - | C2 - - - G2 - - - C2 - - - G2 - - - |
+            A2 - - - E3 - - - A2 - - - E3 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
+            G2 - - - D3 - - - G2 - - - D3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
+    }
+    track {
+        wave: noise, volume: 5, decay: 6,
+        notes: "C3 . . . C7 . . . C5 . . . C7 . . .",
+    }
+}
+
+// Ending: the title theme rekindled in A major, with a counter line and a full cadence.
+music ENDING_SONG {
+    speed: 17,
+    track {
+        wave: pulse, volume: 10,
+        notes: "A4 - E5 - - - D5 C#5 | D5 - - - A4 - - . | A4 - E5 - - - F#5 D5 | E5 - - - B4 - - - |
+            A4 - E5 - - - D5 E5 | F#5 - - - D5 - A4 - | D5 - F#5 - E5 - D5 - | E5 - - - B4 - - - |
+            A5 - - - G#5 - F#5 - | G#5 - - - E5 - - . | E5 - G#5 - C#5 - - . | C#5 - - - F#5 - A5 - |
+            F#5 - - - E5 - D5 . | D5 - - - F#5 - A5 - | G#5 - - - B5 - - - | A5 - - - - - - -",
+    }
+    track {
+        wave: square, volume: 5, decay: 1,
+        notes: "A3 C#4 E4 A4 E4 C#4 E4 A4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | A3 C#4 E4 A4 E4 C#4 E4 A4 | E3 G#3 B3 E4 B3 G#3 B3 E4 |
+            F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | B3 D4 F#4 B4 F#4 D4 F#4 B4 | E3 G#3 B3 E4 B3 G#3 B3 E4 |
+            D3 F#3 A3 D4 A3 F#3 A3 D4 | E3 G#3 B3 E4 B3 G#3 B3 E4 | C#3 E3 G#3 C#4 G#3 E3 G#3 C#4 | F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 |
+            B3 D4 F#4 B4 F#4 D4 F#4 B4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | E3 G#3 B3 E4 B3 G#3 B3 E4 | A3 C#4 E4 A4 E4 C#4 E4 A4",
+    }
+    track {
+        wave: square, volume: 6,
+        notes: "C#4 - - - E4 - - - | F#3 - - - A3 - - - | C#4 - - - E4 - - - | G#3 - - - B3 - - - |
+            A3 - - - C#4 - - - | F#3 - - - A3 - - - | D4 - - - F#4 - - - | G#3 - - - B3 - - - |
+            F#3 - - - A3 - - - | G#3 - - - B3 - - - | E3 - - - G#3 - - - | A3 - - - C#4 - - - |
+            D4 - - - F#4 - - - | F#3 - - - A3 - - - | G#3 - - - B3 - - - | C#4 - - - E4 - - -",
+    }
+    track {
+        wave: triangle, volume: 12,
+        notes: "A2 - - - E3 - A3 - | D2 - - - A2 - D3 - | A2 - - - E3 - A3 - | E2 - - - B2 - E3 - |
+            F#2 - - - C#3 - F#3 - | D2 - - - A2 - D3 - | B2 - - - F#3 - B3 - | E2 - - - B2 - E3 - |
+            D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | C#2 - - - G#2 - C#3 - | F#2 - - - C#3 - F#3 - |
+            B2 - - - F#3 - B3 - | D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | A2 - - - E3 - A3 -",
+    }
+}

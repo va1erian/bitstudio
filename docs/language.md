@@ -45,6 +45,7 @@ name.
 | `image`, `map`, `sound`, `music` | an asset declared in the program |
 | `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
 | `text` | a string constant |
+| `script` | a script declared in the program, or `none` |
 | an `enum` | one of its names |
 
 Every value is a plain number inside, so all of them can be stored, passed and
@@ -172,6 +173,47 @@ emit BrickBroken(pos.x, pos.y);
 | `Sprite { image: image, frame: u8, flip: u8 }` | drawn at `Pos` every frame. `flip`: 1 mirrors x, 2 mirrors y |
 | `Hitbox { w: fix, h: fix }` | the size used by `touching(a, b)` |
 
+## Scripts
+
+A system does its work within one frame. A **script** takes its time: it can
+`wait`, and the game goes on around it.
+
+```rust
+component Talk { what: script }
+
+script greet {
+    say("Welcome!");
+    wait(30);
+    say("Mind the step.");
+}
+
+fn say(words: text) {
+    front.text(2, 20, words);
+    wait(1);    // the press that started this script is over
+    while !pad.pressed.a { wait(1); }
+    front.fill(2, 20, words.len(), 1, blank);
+}
+
+system talk when !script.running {
+    if pad.pressed.a { run(greet); }
+}
+```
+
+| | |
+|---|---|
+| `wait(frames)` | goes on after so many frames; systems run and the screen is drawn in between |
+| `run(greet)` | puts a script in the queue; it starts after this frame's systems. `none` does nothing |
+| `greet()` | in a script, does what another script says and comes back |
+| `script.running` | true for systems while a script runs or waits |
+
+Any function can wait, and then only scripts, `start` and other waiting functions
+can call it. The compiler refuses a system that would wait. Scripts are values,
+so a component or a `const` can hold one: `run(e[Talk].what)`.
+
+One script runs at a time, in the order of `run`. The queue has 8 places, and more
+are ignored. No frame passes between a script and the next in the queue, so one
+that puts itself back must `wait` first, or the game stands still.
+
 ## The screen
 
 Two **playfields** of 64x32 tiles, `back` and `front`, scroll independently;
@@ -183,6 +225,8 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.put(x, y, tile)`, `front.get(x, y)` | one tile; positions wrap |
 | `front.fill(x, y, w, h, tile)`, `front.clear()` | many tiles |
 | `front.text(x, y, "HELLO")` | letters, drawn over sprites |
+| `letter(code)` | the tile of one letter, for a text that appears bit by bit |
+| `words.len()`, `words.at(i)` | the length of a `text`, and the ASCII code of a letter, or 0 outside |
 | `front.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |

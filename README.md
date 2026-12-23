@@ -10,6 +10,11 @@ and built-in emulators.
 *[Brick Storm](examples/bricks), one source for the PC, the Mega Drive and the
 Super Nintendo (left to right).*
 
+![Emberfall: the village on the PC, a fight on the Mega Drive, the wyrm on the Super Nintendo](docs/images/emberfall.png)
+
+*[Emberfall](examples/emberfall), a small role-playing game: diced heroes, an
+overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
+
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 
@@ -37,6 +42,7 @@ system fall {
 ![The IDE with Brick Storm running](docs/images/ide.png)
 
 - **Entities, components, systems and events** are part of the language.
+- **Scripts** wait for the player or for time, and read from top to bottom.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.

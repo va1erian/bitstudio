@@ -1,0 +1,98 @@
+// Monsters: what they are like, and where the party meets them.
+
+sprite FOES: (32, 32) = "gfx/foes.png";
+sprite BANDIT: (32, 32) = "gfx/bandit.png";
+sprite WYRM: (64, 64) = "gfx/wyrm.png";
+
+enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
+
+const FOE_NAMES: [text; 7] = ["SLIME", "BAT", "WOLF", "WISP", "GOLEM", "BANDIT", "WYRM"];
+const FOE_IMAGE: [image; 7] = [FOES, FOES, FOES, FOES, FOES, BANDIT, WYRM];
+const FOE_FRAME: [u8; 7] = [0, 1, 2, 3, 4, 0, 0];
+const FOE_HP: [i16; 7] = [12, 10, 20, 18, 40, 34, 160];
+const FOE_ATTACK: [i16; 7] = [7, 8, 12, 10, 17, 14, 22];
+const FOE_DEFENCE: [i16; 7] = [2, 1, 4, 8, 12, 5, 10];
+const FOE_AGILITY: [i16; 7] = [4, 14, 11, 12, 3, 10, 12];
+const FOE_XP: [i16; 7] = [5, 6, 11, 14, 28, 30, 200];
+const FOE_GOLD: [i16; 7] = [6, 4, 9, 12, 25, 40, 300];
+
+const FOE_SEATS: i16 = 3;
+
+// The foes of a fight. The seat of a foe is its number in every list.
+resource foes {
+    size: i16 = 0,
+    kind: [Foe; 3] = [Foe::Slime; 3],
+    hp: [i16; 3] = [0; 3],
+    body: [Entity; 3] = [none; 3],
+}
+
+enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm }
+
+fn add_foe(kind: Foe) {
+    if foes.size == FOE_SEATS { return; }
+    foes.kind[foes.size] = kind;
+    foes.hp[foes.size] = FOE_HP[kind];
+    foes.size += 1;
+}
+
+fn any_of(a: Foe, b: Foe) -> Foe {
+    if random(2) == 0 { a } else { b }
+}
+
+fn gather(group: Group) {
+    foes.size = 0;
+    for i in 0..FOE_SEATS { foes.hp[i] = 0; }
+    let more = random(3);
+    match group {
+        Group::Meadow => {
+            add_foe(Foe::Slime);
+            if more > 0 { add_foe(any_of(Foe::Slime, Foe::Bat)); }
+        }
+        Group::Woods => {
+            add_foe(any_of(Foe::Bat, Foe::Wolf));
+            add_foe(any_of(Foe::Slime, Foe::Bat));
+        }
+        Group::Wilds => {
+            add_foe(Foe::Wolf);
+            add_foe(any_of(Foe::Wolf, Foe::Bat));
+            if more == 2 { add_foe(Foe::Wisp); }
+        }
+        Group::Cave => {
+            add_foe(any_of(Foe::Wisp, Foe::Golem));
+            add_foe(any_of(Foe::Bat, Foe::Wisp));
+            if more == 2 { add_foe(Foe::Bat); }
+        }
+        Group::Bandit => add_foe(Foe::Bandit),
+        Group::Wyrm => add_foe(Foe::Wyrm),
+    }
+}
+
+// ---- Random encounters ----
+
+// Burns down with every step; a fight begins when nothing is left.
+resource peace: i16 = 200;
+
+fn meet_monsters(x: i16, y: i16) {
+    if here == Area::Village || here == Area::House { return; }
+    let block = block_at(x, y);
+    // Paths are safe; high grass is worse than a meadow, and woods are worst.
+    peace -= match block {
+        BLOCK_PATH | 10 => 0,
+        BLOCK_WOODS => 16,
+        BLOCK_TALL => 14,
+        _ => if here == Area::Cave { 9 } else { 6 },
+    };
+    if peace < 0 { run(ambush); }
+}
+
+// What lives where the party is.
+fn dwellers() -> Group {
+    if here == Area::Cave { return Group::Cave; }
+    if leader[At].column > 32 { return Group::Wilds; }
+    if block_at(leader[At].column, leader[At].row) == BLOCK_WOODS { Group::Woods } else { Group::Meadow }
+}
+
+script ambush {
+    peace = 120 + random(200) as i16;
+    battle(dwellers());
+}

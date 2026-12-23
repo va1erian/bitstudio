@@ -16,6 +16,9 @@ const MAX_COMPONENTS: usize = 31;
 /// The components that the prelude declares.
 const LIBRARY_COMPONENTS: usize = 3;
 
+/// The function that runs one frame.
+pub const STEP: &str = "__turn";
+
 /// Declares the types, so that every other declaration can use them.
 pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     for item in files.iter().flat_map(|f| &f.items) {
@@ -56,6 +59,7 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
 /// Declares everything that has a type: resources, components, events and
 /// functions. `next` numbers the functions as `program::lower` will emit them.
 pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    scripts(cx, files);
     let mut next = 0;
     for item in files.iter().flat_map(|f| &f.items) {
         match item {
@@ -90,11 +94,34 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         }
         next = next.wrapping_add(is_function(item).into());
     }
+    // One frame of the program, which `program::lower` adds after the others.
+    cx.functions.push(FunctionInfo {
+        params: Vec::new(),
+        ret: Type::Unit,
+        id: FuncId(next),
+    });
+    let step = Symbol::Function(cx.functions.len() - 1);
+    cx.symbols.insert(STEP, (step, crate::PRELUDE_FILE));
     handlers(cx, files);
     system_names(cx, files);
     // Unused constants are checked too.
     for id in 0..cx.constants.len() {
         let _ = cx.constant(id);
+    }
+}
+
+/// Declares the scripts, before the constants and defaults that name them.
+fn scripts<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    let functions = files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter(|item| is_function(item));
+    let mut value = 0;
+    for (index, item) in functions.enumerate() {
+        if let Item::Script(name, _) = item {
+            value += 1;
+            cx.declare(name, Symbol::Script(value, FuncId(index as u16)));
+        }
     }
 }
 
@@ -115,7 +142,11 @@ fn system_names(cx: &mut Context<'_>, files: &[File]) {
 pub fn is_function(item: &Item) -> bool {
     matches!(
         item,
-        Item::Function(_) | Item::System(..) | Item::Start(..) | Item::Handler(..)
+        Item::Function(_)
+            | Item::System(..)
+            | Item::Script(..)
+            | Item::Start(..)
+            | Item::Handler(..)
     )
 }
 

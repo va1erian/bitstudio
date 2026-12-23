@@ -1,0 +1,66 @@
+// Emberfall: a small role-playing game. A village has lost its flame, and a
+// party of adventurers with diced stats goes to fetch it back.
+//
+// main.rv     the title, and how a game begins
+// actions.rv  what a script can do: give, set a flag, move someone, warp, ...
+// battle.rv   a fight, round by round
+// blows.rv    what fighters do on their turn, and how it looks
+// foes.rv     the monsters and where they live
+// items.rv    objects and equipment, each with its script
+// menu.rv     the party's menu
+// party.rv    the heroes, their stats and levels
+// roll.rv     the dice that make them
+// shop.rv     buying and resting
+// sound.rv    music and effects
+// spells.rv   spells, each with its script
+// story_*.rv  the areas: who is there, and the scripts they trigger
+// ui.rv       windows, messages and choices
+// walk.rv     walking about, and what a step or a button triggers
+// world.rv    areas, the camera and the map on the screen
+//
+// Everything that takes time is a script or is called by one, so it reads from
+// top to bottom: `say(..)` comes back when the player has read it.
+
+tiles LOGO = "gfx/title.png";
+
+start {
+    run(opening);
+}
+
+script opening {
+    title();
+    make_party();
+    prologue();
+    warp(Area::Village, 10, 15, Dir::Up);
+}
+
+fn title() {
+    screen.fade(0);
+    front.clear();
+    draw_scene(Scene::Field);
+    let left = (WIDE - 28) / 2;
+    for i in 0..168 {
+        front.put(left + i % 28, 4 + i / 28, LOGO + i);
+    }
+    window(LEFT + 6, 16, 19, 5);
+    front.text(LEFT + 8, 19, "MADE WITH RIVET");
+    play_music(TITLE_SONG);
+    fade_in();
+    let mut time = 0 as u16;
+    while !pad.pressed.start && !pad.pressed.a {
+        if time & 63 == 0 { front.text(LEFT + 10, 17, "PRESS START"); }
+        if time & 63 == 40 { paper(LEFT + 10, 17, 11, 1); }
+        time += 1;
+        wait(1);
+    }
+    play(ACCEPT);
+    fade_out();
+    front.clear();
+}
+
+fn prologue() {
+    lights_on();
+    say("For three hundred years the flame of Emberfall kept the night away.");
+    say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
+    say("Two strangers have come to the village gate...");
+}

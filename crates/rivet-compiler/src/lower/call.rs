@@ -16,6 +16,10 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
+            Some(Symbol::Script(_, func)) => {
+                self.arguments(name.span, &name.text, &[], args)?;
+                Ok(self.emit_call(func, Type::Unit, Vec::new()))
+            }
             _ => self
                 .cx
                 .error(name.span, format!("there is no function `{}`", name.text)),

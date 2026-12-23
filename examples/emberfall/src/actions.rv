@@ -1,0 +1,107 @@
+// The vocabulary of the story's scripts, besides `say`, `talk`, `ask` and
+// `battle`. Whatever takes time waits until it is done.
+
+// ---- What has happened so far ----
+
+enum Flag {
+    MetElder, WellSearched,
+    BanditBeaten, GateOpen, WyrmBeaten, FlameBack,
+    ChestWoods, ChestShore, ChestCave, ChestKey, ChestDeep, ChestHouse,
+}
+
+resource flags: [bool; 12] = [false; 12];
+
+fn set(flag: Flag) {
+    flags[flag] = true;
+}
+
+fn is(flag: Flag) -> bool {
+    flags[flag]
+}
+
+// ---- The party ----
+
+fn give(item: Item) {
+    put_in_bag(item);
+    play(CHEST);
+    open_box();
+    write("You got ");
+    write(ITEM_NAMES[item]);
+    write("!");
+    read_on();
+    close_box();
+}
+
+fn give_gold(amount: i16) {
+    party.gold += amount as i32;
+    play(CHEST);
+    open_box();
+    write("You got ");
+    write_number(amount as i32);
+    write(" gold.");
+    read_on();
+    close_box();
+}
+
+// Pays if there is enough gold.
+fn pay(amount: i16) -> bool {
+    if party.gold < amount as i32 { return false; }
+    party.gold -= amount as i32;
+    true
+}
+
+// ---- Movement ----
+
+// The entity whose script runs: the one the party spoke to or stepped on.
+resource who: Entity = none;
+
+// Walks someone some cells, through anything.
+fn walk(someone: Entity, dir: Dir, cells: i16) {
+    for i in 0..cells {
+        begin_step(someone, dir);
+        while someone[Walk].left > 0 { wait(1); }
+    }
+}
+
+// Someone who leaves for good.
+fn vanish(someone: Entity) {
+    for i in 0..6 {
+        let height = if i & 1 == 0 { 512 } else { -512 };
+        someone[At].y += height;
+        wait(4);
+    }
+    despawn someone;
+}
+
+// Shakes the picture.
+fn shake(frames: i16) {
+    for i in 0..frames {
+        screen_shift = if i & 2 == 0 { 2 } else { -2 };
+        if view == View::Fight { back.scroll(screen_shift, 0); }
+        wait(1);
+    }
+    screen_shift = 0;
+    if view == View::Fight { back.scroll(0, 0); }
+}
+
+// ---- Travel ----
+
+resource trip { area: Area, x: i16, y: i16, dir: Dir }
+
+// Takes the party elsewhere. Leaving an area and entering one have scripts
+// too, so this happens in three steps, after the script that asks for it.
+fn warp(area: Area, x: i16, y: i16, dir: Dir) {
+    trip.area = area;
+    trip.x = x;
+    trip.y = y;
+    trip.dir = dir;
+    run(AREA_LEAVE[here]);
+    run(travel);
+    run(AREA_ENTER[area]);
+}
+
+script travel {
+    fade_out();
+    enter_area(trip.area, trip.x, trip.y, trip.dir);
+    fade_in();
+}

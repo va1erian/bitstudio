@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::{Func, FuncId, Program, Stmt, TableId, Ty};
+use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
 use rivet_syntax::ast::{File, Item, Name};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
@@ -44,9 +44,11 @@ pub fn lower(
     collect::values(&mut cx, trees);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let mut funcs = functions(&mut cx, trees, &lines);
-    funcs.push(main_loop(&cx, trees));
+    let step = FuncId(funcs.len() as u16);
+    funcs.push(frame(&cx, trees));
+    funcs.push(main_loop(&cx, trees, step));
     let entry = FuncId((funcs.len() - 1) as u16);
-    check(&mut cx, &funcs, trees);
+    check(&mut cx, &funcs, trees, step);
     let mut program = Program {
         target: options.target,
         title: options.title.clone(),
@@ -152,6 +154,9 @@ fn function<'a>(cx: &mut Context<'a>, item: &'a Item, lines: &[LineIndex]) -> Fu
         Item::System(name, when, body) => {
             Lowerer::new(cx, lines, Type::Unit).function(&name.text, &[], when.as_ref(), body)
         }
+        Item::Script(name, body) => {
+            Lowerer::new(cx, lines, Type::Unit).function(&name.text, &[], None, body)
+        }
         Item::Start(_, body) => {
             Lowerer::new(cx, lines, Type::Unit).function("start", &[], None, body)
         }
@@ -167,43 +172,91 @@ fn scalar_or_never(cx: &mut Context<'_>, name: &Name) -> Type {
     ty
 }
 
-/// `start` blocks, then forever: a new frame, the systems, and the drawing.
-fn main_loop(cx: &Context<'_>, trees: &[File]) -> Func {
-    let prelude = |name: &str| match cx.symbol(name) {
-        Some(Symbol::Function(id)) => Stmt::Call(None, cx.functions[id].id, Vec::new()),
-        _ => unreachable!("the prelude declares {name}"),
-    };
-    let mut body = Vec::new();
-    let mut frame = vec![prelude("__frame")];
+/// The numbers of the functions `wanted` chooses, in source order.
+fn chosen(trees: &[File], wanted: fn(&Item) -> bool) -> Vec<Stmt> {
     let items = trees
         .iter()
         .flat_map(|f| &f.items)
         .filter(|item| collect::is_function(item));
-    for (index, item) in items.enumerate() {
-        let call = Stmt::Call(None, FuncId(index as u16), Vec::new());
-        match item {
-            Item::Start(..) => body.push(call),
-            Item::System(..) => frame.push(call),
-            _ => {}
-        }
+    items
+        .enumerate()
+        .filter(|(_, item)| wanted(item))
+        .map(|(index, _)| Stmt::Call(None, FuncId(index as u16), Vec::new()))
+        .collect()
+}
+
+/// A new frame, the systems, and the drawing.
+fn frame(cx: &Context<'_>, trees: &[File]) -> Func {
+    let call = |name| Stmt::Call(None, prelude(cx, name), Vec::new());
+    let mut body = vec![call("__frame")];
+    body.extend(chosen(trees, |item| matches!(item, Item::System(..))));
+    body.push(call("__draw"));
+    plain(collect::STEP, Vec::new(), body)
+}
+
+/// `start` blocks, then forever: a frame, and the scripts that wait.
+fn main_loop(cx: &Context<'_>, trees: &[File], step: FuncId) -> Func {
+    let mut body = chosen(trees, |item| matches!(item, Item::Start(..)));
+    let scripts = chosen(trees, |item| matches!(item, Item::Script(..)));
+    let mut frame = vec![Stmt::Call(None, step, Vec::new())];
+    let mut locals = Vec::new();
+    if !scripts.is_empty() {
+        locals.push(Ty::U16);
+        frame.extend(run_scripts(cx, scripts, LocalId(0)));
     }
-    frame.push(prelude("__draw"));
     body.push(Stmt::Loop {
         cond: None,
         body: frame,
         step: Vec::new(),
     });
+    plain("main", locals, body)
+}
+
+/// Runs the scripts that wait, one after the other.
+fn run_scripts(cx: &Context<'_>, scripts: Vec<Stmt>, chosen: LocalId) -> [Stmt; 2] {
+    let global = |name: &str| match cx.symbol(name) {
+        Some(Symbol::Resource(_, id, None)) => id,
+        _ => unreachable!("the prelude declares {name}"),
+    };
+    let is = |op, what: Expr, value: usize| {
+        let value = Expr::Const(value as i32, Ty::U16);
+        Expr::Compare(op, Ty::U16, what.into(), value.into())
+    };
+    let next = prelude(cx, "__next_script");
+    let mut body = vec![Stmt::Call(Some(chosen), next, Vec::new())];
+    body.extend(scripts.into_iter().enumerate().map(|(index, call)| {
+        let this = is(CmpOp::Eq, Expr::Local(chosen), index + 1);
+        Stmt::If(this, vec![call], Vec::new())
+    }));
+    let all = Stmt::Loop {
+        cond: Some(is(CmpOp::Ne, Expr::Global(global("__waiting")), 0)),
+        body,
+        step: Vec::new(),
+    };
+    let done = Stmt::SetGlobal(global("__scripted"), Expr::Const(0, Ty::U8));
+    [all, done]
+}
+
+/// The number of a function of the prelude.
+fn prelude(cx: &Context<'_>, name: &str) -> FuncId {
+    match cx.symbol(name) {
+        Some(Symbol::Function(id)) => cx.functions[id].id,
+        _ => unreachable!("the prelude declares {name}"),
+    }
+}
+
+fn plain(name: &str, locals: Vec<Ty>, body: Vec<Stmt>) -> Func {
     Func {
-        name: "main".into(),
+        name: name.into(),
         params: 0,
-        locals: Vec::new(),
+        locals,
         ret: None,
         body,
     }
 }
 
 /// Checks what only shows in the whole program.
-fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File]) {
+fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
     let items = trees
         .iter()
         .flat_map(|f| &f.items)
@@ -216,19 +269,33 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File]) {
     }
     let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(id)| {
         let message = "too many functions call each other in a row";
-        let _ = cx.error::<()>(spans[id.index()], message);
+        let span = spans.get(id.index()).copied().unwrap_or_default();
+        let _ = cx.error::<()>(span, message);
         None
     });
     if let Some(cycle) = circle {
-        let names: Vec<_> = cycle
-            .iter()
-            .map(|id| funcs[id.index()].name.as_str())
-            .collect();
-        let message = format!(
-            "functions may not call themselves: {}",
-            names.join(" calls ")
-        );
-        let _ = cx.error_help::<()>(spans[cycle[0].index()], message, "use a loop instead");
+        let name = |id: &FuncId| funcs[id.index()].name.as_str();
+        // A circle through a frame begins at the system that waits.
+        let waits = cycle.iter().position(|id| *id == step);
+        let (start, message, help) = match waits {
+            Some(at) => {
+                let ring = &cycle[..cycle.len() - 1];
+                let names = ring.iter().cycle().skip(at + 1).take(ring.len() - 1);
+                let names: Vec<_> = names.collect();
+                let path: Vec<&str> = names.iter().map(|id| name(id)).collect();
+                let message = format!("a system cannot wait: {}", path.join(" calls "));
+                (*names[0], message, "write a `script` and `run` it")
+            }
+            None => {
+                let path: Vec<&str> = cycle.iter().map(name).collect();
+                let message = format!(
+                    "functions may not call themselves: {}",
+                    path.join(" calls ")
+                );
+                (cycle[0], message, "use a loop instead")
+            }
+        };
+        let _ = cx.error_help::<()>(spans[start.index()], message, help);
     }
     for index in 0..cx.tables.len() {
         let table = &cx.tables[index];
@@ -249,7 +316,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File]) {
 fn span_of(item: &Item) -> Span {
     match item {
         Item::Function(function) => function.name.span,
-        Item::System(name, ..) | Item::Handler(name, ..) => name.span,
+        Item::System(name, ..) | Item::Script(name, _) | Item::Handler(name, ..) => name.span,
         Item::Start(span, _) => *span,
         _ => Span::default(),
     }

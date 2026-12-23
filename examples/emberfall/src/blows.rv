@@ -1,0 +1,314 @@
+// What fighters do on their turn, and how it looks.
+
+// Everything that is only on the screen in a fight.
+component Fighter { seat: i16 }
+
+const GROUND_X: i16 = LEFT * 8;
+
+fn foe_size(i: i16) -> i16 {
+    if foes.kind[i] == Foe::Wyrm { 64 } else { 32 }
+}
+
+fn foe_x(i: i16) -> i16 {
+    if foes.kind[i] == Foe::Wyrm { return GROUND_X + 32; }
+    if foes.size == 1 { return GROUND_X + 56; }
+    GROUND_X + 28 + (i & 1) * 48
+}
+
+fn foe_y(i: i16) -> i16 {
+    if foes.kind[i] == Foe::Wyrm { return 72; }
+    if foes.size == 1 { return 92; }
+    64 + i * 26
+}
+
+fn fighter_x(i: i16) -> i16 {
+    GROUND_X + 184 + i * 14
+}
+
+fn fighter_y(i: i16) -> i16 {
+    74 + i * 24
+}
+
+fn place_foe(i: i16) {
+    let kind = foes.kind[i];
+    foes.body[i] = spawn (
+        Pos { x: foe_x(i) as fix, y: foe_y(i) as fix },
+        Sprite { image: FOE_IMAGE[kind], frame: FOE_FRAME[kind] },
+        Fighter { seat: -1 },
+    );
+}
+
+fn place_fighter(i: i16) {
+    spawn (
+        Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
+        Sprite { image: PEOPLE, frame: fighter_look(i) },
+        Fighter { seat: i },
+    );
+}
+
+// Heroes face left; the fallen turn away and lie low.
+fn fighter_look(i: i16) -> u8 {
+    (seat_look(i) * 6) as u8 + if hero.hp[i] > 0 { 4 } else { 2 }
+}
+
+fn fighter(i: i16) -> Entity {
+    for e @ (fighter: Fighter) {
+        if fighter.seat == i { return e; }
+    }
+    none
+}
+
+fn move_fighter(i: i16, dx: i16) {
+    let e = fighter(i);
+    e[Pos].x = (fighter_x(i) + dx) as fix;
+    e[Pos].y = (fighter_y(i) + if hero.hp[i] > 0 { 0 } else { 6 }) as fix;
+    e[Sprite].frame = fighter_look(i);
+}
+
+// Whoever gets an order steps forward.
+fn raise(i: i16, up: bool) {
+    move_fighter(i, if up { -10 } else { 0 });
+}
+
+// ---- Heroes ----
+
+fn hero_turn(i: i16) {
+    act.user = i;
+    act.target = orders.target[i];
+    move_fighter(i, -10);
+    match orders.what[i] {
+        Order::Fight => hero_strikes(i),
+        Order::Magic => hero_casts(i),
+        Order::Item => hero_uses(i),
+        Order::Guard => {
+            note();
+            write(HERO_NAMES[i]);
+            write(" stands guard.");
+            wait(24);
+        }
+        Order::Run => run_away(i),
+    }
+    move_fighter(i, 0);
+}
+
+// The target, or another foe when that one is gone already.
+fn foe_still_there(wanted: i16) -> i16 {
+    let mut at = wanted;
+    while foes.hp[at] <= 0 { at = (at + 1) % foes.size; }
+    at
+}
+
+fn hero_strikes(i: i16) {
+    let target = foe_still_there(act.target);
+    let kind = foes.kind[target];
+    note();
+    write(HERO_NAMES[i]);
+    write(" strikes ");
+    write(FOE_NAMES[kind]);
+    for step in 1..5 { move_fighter(i, -10 - step * 6); wait(2); }
+    if !hits(stat(i, Stat::Agility), FOE_AGILITY[kind]) {
+        play(MISS);
+        note_text("Missed!");
+        wait(30);
+        return;
+    }
+    let mut points = blow(attack_of(i), FOE_DEFENCE[kind]);
+    // Luck out of 80: with 10 of it, one blow in eight.
+    let critical = random(80) as i16 < stat(i, Stat::Luck);
+    if critical { points *= 2; note_text("A critical hit!"); }
+    play(if critical { CRITICAL } else { HIT });
+    slash(foe_x(target) + foe_size(target) / 2 - 8, foe_y(target) + foe_size(target) / 2 - 8);
+    hurt_foe(target, points);
+}
+
+fn hero_casts(i: i16) {
+    let spell = orders.spell[i];
+    note();
+    write(HERO_NAMES[i]);
+    write(" casts ");
+    write(SPELL_NAMES[spell]);
+    if hero.mp[i] < SPELL_COST[spell] {
+        wait(20);
+        note_text("But the magic is gone.");
+        wait(30);
+        return;
+    }
+    if spell == Spell::Flame { act.target = foe_still_there(act.target); }
+    wait(16);
+    cast(spell);
+    wait(16);
+}
+
+fn hero_uses(i: i16) {
+    let item = orders.item[i];
+    note();
+    write(HERO_NAMES[i]);
+    write(" uses ");
+    write(ITEM_NAMES[item]);
+    wait(16);
+    if has(item) { use_item(item); } else { note_text("But there is none left."); }
+    wait(20);
+}
+
+fn run_away(i: i16) {
+    note_text("The party runs...");
+    play(STEP_BACK);
+    wait(24);
+    let from_boss = foes.kind[0] == Foe::Wyrm || foes.kind[0] == Foe::Bandit;
+    if from_boss || random(20) as i16 + stat(i, Stat::Agility) < 14 {
+        note_text("There is no way out!");
+        wait(30);
+    } else {
+        fled = true;
+    }
+}
+
+// ---- Foes ----
+
+fn foe_turn(i: i16) {
+    let kind = foes.kind[i];
+    lunge(i);
+    if kind == Foe::Wyrm && random(3) == 0 {
+        note_text("The WYRM breathes fire!");
+        play(FLAME);
+        shake(20);
+        for target in 0..party.size {
+            if hero.hp[target] > 0 { hurt_hero(target, guarded(target, 6 + dice(2, 5))); }
+        }
+        return;
+    }
+    let mut target = random(party.size as u16) as i16;
+    while hero.hp[target] <= 0 { target = (target + 1) % party.size; }
+    note();
+    write(FOE_NAMES[kind]);
+    if kind == Foe::Wisp {
+        // Magic goes through armor.
+        write(" burns ");
+        write(HERO_NAMES[target]);
+        play(FLAME);
+        hurt_hero(target, guarded(target, 3 + dice(1, 6)));
+        return;
+    }
+    write(" attacks ");
+    write(HERO_NAMES[target]);
+    wait(12);
+    if hits(FOE_AGILITY[kind], stat(target, Stat::Agility)) {
+        play(HURT);
+        hurt_hero(target, guarded(target, blow(FOE_ATTACK[kind], defence_of(target))));
+    } else {
+        play(MISS);
+        note_text("Missed!");
+        wait(24);
+    }
+}
+
+fn guarded(target: i16, points: i16) -> i16 {
+    if orders.what[target] == Order::Guard { points / 2 } else { points }
+}
+
+// ---- The rules ----
+
+// Nine in ten blows hit, more or less with the difference in agility.
+fn hits(mine: i16, theirs: i16) -> bool {
+    random(100) as i16 < (90 + (mine - theirs) * 2).clamp(60, 99)
+}
+
+// Half the attack less half the defence, and a die.
+fn blow(attack: i16, defence: i16) -> i16 {
+    (attack / 2 - defence / 2 + dice(1, 6)).max(1)
+}
+
+// ---- What it looks like ----
+
+fn lunge(i: i16) {
+    let body = foes.body[i];
+    for step in 0..3 { body[Pos].x += 4.0; wait(2); }
+    for step in 0..3 { body[Pos].x -= 4.0; wait(2); }
+}
+
+fn slash(x: i16, y: i16) {
+    let e = spawn (Pos { x: x as fix, y: (y - 6) as fix }, Sprite { image: THINGS, frame: 6 }, Fighter { seat: -1 });
+    for i in 0..6 {
+        e[Pos].x -= 2.0;
+        e[Pos].y += 2.0;
+        wait(1);
+    }
+    despawn e;
+}
+
+// A number that jumps at a place of the screen, for a moment.
+fn pop(x: i16, y: i16, points: i16) {
+    let column = x >> 3;
+    let row = y >> 3;
+    if points > 9 { front.put(column, row, (DIGITS + points / 10 % 10).over()); }
+    front.put(column + 1, row, (DIGITS + points % 10).over());
+    wait(28);
+    close(column, row, 2, 1);
+}
+
+fn hurt_foe(i: i16, points: i16) {
+    foes.hp[i] -= points;
+    let body = foes.body[i];
+    for blink in 0..4 {
+        body[Pos].y = if blink & 1 == 0 { -64.0 } else { foe_y(i) as fix };
+        wait(3);
+    }
+    pop(foe_x(i) + foe_size(i) / 2 - 8, foe_y(i) - 8, points);
+    if foes.hp[i] <= 0 {
+        foes.hp[i] = 0;
+        note();
+        write(FOE_NAMES[foes.kind[i]]);
+        write(" falls!");
+        for step in 0..10 { body[Pos].y += 3.0; wait(1); }
+        despawn body;
+        wait(12);
+    }
+}
+
+fn hurt_hero(i: i16, points: i16) {
+    hero.hp[i] = (hero.hp[i] - points).max(0);
+    for step in 0..4 { move_fighter(i, if step & 1 == 0 { 6 } else { 0 }); wait(3); }
+    show_hero(i);
+    pop_hero(i, points);
+    if hero.hp[i] == 0 {
+        note();
+        write(HERO_NAMES[i]);
+        write(" falls!");
+        wait(30);
+    }
+}
+
+fn pop_hero(i: i16, points: i16) {
+    pop(fighter_x(i), fighter_y(i) - 8, points);
+}
+
+fn sparkle_hero(i: i16) {
+    let e = spawn (Pos { x: fighter_x(i) as fix, y: 0.0 }, Sprite { image: THINGS, frame: 4 }, Fighter { seat: -1 });
+    for step in 0..16 {
+        e[Pos].x = (fighter_x(i) - 10 + (step * 5 & 15)) as fix;
+        e[Pos].y = (fighter_y(i) + 8 - step) as fix;
+        wait(1);
+    }
+    despawn e;
+}
+
+// A flame on one foe.
+fn burn(target: i16, points: i16) {
+    let x = foe_x(target) + foe_size(target) / 2 - 8;
+    let y = foe_y(target) + foe_size(target) - 20;
+    let e = spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: THINGS, frame: 2 }, Fighter { seat: -1 });
+    for step in 0..20 {
+        e[Sprite].frame = 2 + (step >> 2 & 1) as u8;
+        e[Pos].y -= 0.5;
+        wait(1);
+    }
+    despawn e;
+    // A wisp is fire itself.
+    hurt_foe(target, if foes.kind[target] == Foe::Wisp { points / 4 + 1 } else { points });
+}
+
+fn burn_all(points: i16) {
+    for i in 0..foes.size {
+        if foes.hp[i] > 0 { burn(i, (points + dice(1, 4) - 2).max(1)); }
+    }
+}

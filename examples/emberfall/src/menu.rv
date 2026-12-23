@@ -1,0 +1,274 @@
+// The party's menu, and the lists of items and spells it shares with fights.
+
+const MENU_LINES: [text; 5] = ["ITEMS", "MAGIC", "EQUIP", "STATUS", "TRAIN"];
+
+script open_menu {
+    play(ACCEPT);
+    act.fight = false;
+    let mut line = 0;
+    while line >= 0 {
+        draw_menu();
+        line = pick(LEFT + 1, 1, 5, line);
+        match line {
+            0 => { if menu_items() { line = -1; } }
+            1 => menu_magic(),
+            2 => menu_equip(),
+            3 => menu_status(),
+            4 => menu_train(),
+            _ => {}
+        }
+    }
+    front.clear();
+}
+
+fn draw_menu() {
+    front.clear();
+    window(LEFT, 0, 10, 7);
+    for i in 0..5 { front.text(LEFT + 3, 1 + i, MENU_LINES[i]); }
+    window(LEFT, 7, 10, 4);
+    front.text(LEFT + 1, 8, "GOLD");
+    tally(LEFT + 2, 9, party.gold, 6);
+    window(LEFT + 10, 0, 22, 11);
+    for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
+}
+
+fn draw_summary(who: i16, x: i16, y: i16) {
+    front.text(x, y, HERO_NAMES[who]);
+    front.text(x + 5, y, "LV");
+    tally(x + 7, y, hero.level[who] as i32, 2);
+    front.text(x + 10, y, JOB_NAMES[hero.job[who]]);
+    tally(x, y + 1, hero.hp[who] as i32, 3);
+    front.text(x + 3, y + 1, "/");
+    tally(x + 4, y + 1, hero.most_hp[who] as i32, 3);
+    gauge(x + 8, y + 1, 6, hero.hp[who], hero.most_hp[who]);
+    if hero.most_mp[who] > 0 {
+        tally(x + 14, y + 1, hero.mp[who] as i32, 2);
+        front.text(x + 16, y + 1, "MP");
+    }
+}
+
+// Chooses one of the heroes; -1 to go back.
+fn pick_hero() -> i16 {
+    let mut at = 0;
+    let mut choice = -2;
+    while choice == -2 {
+        for who in 0..party.size {
+            let mark = if who == at { CURSOR } else { PAPER };
+            front.put(LEFT + 11, 1 + who * 3, mark.over());
+        }
+        wait(1);
+        if pad.pressed.down { at = (at + 1) % party.size; play(BLIP); }
+        if pad.pressed.up { at = (at + party.size - 1) % party.size; play(BLIP); }
+        if pad.pressed.a { choice = at; play(ACCEPT); }
+        if pad.pressed.b { choice = -1; play(CANCEL); }
+    }
+    for who in 0..party.size { front.put(LEFT + 11, 1 + who * 3, PAPER.over()); }
+    wait(1);
+    choice
+}
+
+// ---- Lists ----
+
+resource lines: [u8; 13] = [0; 13];
+
+// Lists what the bag holds and `wanted` asks for, and lets the player choose.
+// `wanted` is a kind of item; in a fight only what works there is listed.
+fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
+    let top = 11;
+    let mut count = 0;
+    window(LEFT + 6, top, 20, ITEMS);
+    for i in 1..ITEMS {
+        let right = everything || ITEM_KIND[i] == wanted;
+        if bag[i] > 0 && right && (!fight || works_in_fight(i)) && count < ITEMS - 2 {
+            front.text(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
+            tally(LEFT + 22, top + 1 + count, bag[i] as i32, 2);
+            lines[count] = i as u8;
+            count += 1;
+        }
+    }
+    let mut item = -1;
+    if count == 0 {
+        front.text(LEFT + 9, top + 1, "NOTHING HERE");
+        until_button();
+    } else {
+        let choice = pick(LEFT + 7, top + 1, count, 0);
+        if choice >= 0 { item = lines[choice] as i16; }
+    }
+    close(LEFT + 6, top, 20, ITEMS);
+    item
+}
+
+fn works_in_fight(i: i16) -> bool {
+    item_works(item_of(i), true)
+}
+
+fn item_of(i: i16) -> Item {
+    ALL_ITEMS[i]
+}
+
+const ALL_ITEMS: [Item; 13] = [
+    Item::Nothing, Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Dagger, Item::Staff,
+    Item::Sword, Item::Emberblade, Item::Tunic, Item::Mail, Item::Key, Item::Ember,
+];
+
+const ALL_SPELLS: [Spell; 3] = [Spell::Mend, Spell::Flame, Spell::Quake];
+const ALL_STATS: [Stat; 5] = [Stat::Might, Stat::Agility, Stat::Body, Stat::Mind, Stat::Luck];
+
+fn until_button() {
+    wait(1);
+    while !pad.pressed.a && !pad.pressed.b { wait(1); }
+    wait(1);
+}
+
+fn pick_item(fight: bool) -> Item {
+    let choice = pick_from_bag(Kind::Useful, false, fight);
+    if fight { redraw_party_window(); }
+    if choice < 0 { Item::Nothing } else { ALL_ITEMS[choice] }
+}
+
+// The list covers a part of the windows of a fight.
+fn redraw_party_window() {
+    window(LEFT, PANEL_Y, 12, 8);
+    window(LEFT + 12, PANEL_Y, 20, 8);
+    show_party();
+}
+
+// Lists the spells of a hero in a window's inside; -1 if none is chosen.
+fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
+    paper(x, y, 10, 6);
+    let mut count = 0;
+    for i in 0..SPELLS {
+        if knows(who, ALL_SPELLS[i]) {
+            front.text(x + 2, y + i, SPELL_NAMES[i]);
+            tally(x + 8, y + i, SPELL_COST[i] as i32, 1);
+            count += 1;
+        }
+    }
+    if count == 0 {
+        front.text(x + 2, y, "NONE");
+        until_button();
+        return -1;
+    }
+    let choice = pick(x, y, count, 0);
+    if choice >= 0 && hero.mp[who] < SPELL_COST[choice] {
+        play(CANCEL);
+        return -1;
+    }
+    choice
+}
+
+// ---- The lines of the menu ----
+
+// Says whether the menu should close, because an item takes the party away.
+fn menu_items() -> bool {
+    let choice = pick_from_bag(Kind::Useful, true, false);
+    if choice < 0 { return false; }
+    let item = ALL_ITEMS[choice];
+    if !item_works(item, false) {
+        say(ITEM_NOTES[item]);
+        return false;
+    }
+    if item_aims_at_hero(item) {
+        say(ITEM_NOTES[item]);
+        let target = pick_hero();
+        if target < 0 { return false; }
+        act.target = target;
+    }
+    if item == Item::Bell && here == Area::Village {
+        say("You are already home.");
+        return false;
+    }
+    use_item(item);
+    item == Item::Bell
+}
+
+fn menu_magic() {
+    let user = pick_hero();
+    if user < 0 { return; }
+    window(LEFT, 11, 12, 8);
+    let choice = pick_spell(user, LEFT + 1, 12);
+    if choice > 0 { say("That is only good in a fight."); }
+    if choice != 0 { return; }
+    let target = pick_hero();
+    if target < 0 { return; }
+    act.user = user;
+    act.target = target;
+    cast(Spell::Mend);
+}
+
+fn menu_equip() {
+    let user = pick_hero();
+    if user < 0 { return; }
+    let mut part = 0;
+    while part >= 0 {
+        window(LEFT, 11, 32, 7);
+        front.text(LEFT + 4, 12, "WEAPON");
+        front.text(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
+        front.text(LEFT + 4, 13, "ARMOR");
+        front.text(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
+        front.text(LEFT + 4, 15, "ATTACK");
+        tally(LEFT + 11, 15, attack_of(user) as i32, 3);
+        front.text(LEFT + 17, 15, "DEFENCE");
+        tally(LEFT + 25, 15, defence_of(user) as i32, 3);
+        part = pick(LEFT + 2, 12, 2, part);
+        if part >= 0 {
+            let item = pick_from_bag(if part == 0 { Kind::Weapon } else { Kind::Armor }, false, false);
+            if item > 0 {
+                play(if equip(user, ALL_ITEMS[item]) { DOOR } else { CANCEL });
+            }
+        }
+    }
+}
+
+fn draw_stats(who: i16) {
+    window(LEFT, 11, 32, 9);
+    front.text(LEFT + 4, 12, HERO_NAMES[who]);
+    front.text(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
+    for i in 0..STATS {
+        front.text(LEFT + 4, 14 + i, STAT_NAMES[i]);
+        tally(LEFT + 12, 14 + i, hero.stats[who * STATS + i] as i32, 2);
+    }
+    front.text(LEFT + 17, 14, "EXP");
+    tally(LEFT + 24, 14, hero.xp[who], 5);
+    front.text(LEFT + 17, 15, "NEXT");
+    tally(LEFT + 24, 15, level_price(who), 5);
+    front.text(LEFT + 17, 17, "ATTACK");
+    tally(LEFT + 26, 17, attack_of(who) as i32, 3);
+    front.text(LEFT + 17, 18, "DEFENCE");
+    tally(LEFT + 26, 18, defence_of(who) as i32, 3);
+}
+
+fn menu_status() {
+    let user = pick_hero();
+    if user < 0 { return; }
+    draw_stats(user);
+    until_button();
+}
+
+// Experience buys a level, and the player chooses the stat that grows most.
+fn menu_train() {
+    let user = pick_hero();
+    if user < 0 { return; }
+    draw_stats(user);
+    if !can_rise(user) {
+        say("Not enough experience yet. NEXT is the price of a level.");
+        return;
+    }
+    open_box();
+    write("Which stat shall grow?");
+    let which = pick(LEFT + 2, 14, STATS, 0);
+    close_box();
+    if which < 0 { return; }
+    let magic = knows(user, Spell::Quake);
+    rise(user, ALL_STATS[which]);
+    play(LEVEL_UP);
+    draw_stats(user);
+    open_box();
+    write(HERO_NAMES[user]);
+    write(" reaches level ");
+    write_number(hero.level[user] as i32);
+    write("!");
+    if !magic && knows(user, Spell::Quake) { write(" And learns QUAKE!"); }
+    read_on();
+    close_box();
+}
