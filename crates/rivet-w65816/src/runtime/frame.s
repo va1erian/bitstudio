@@ -131,11 +131,20 @@ upload_scroll:
     .a16
     rts
 
-; Changed rows, the front layer first, for as long as the blank lasts: a row
-; is started only up to line 258 of the 261, so a write is never lost. A row of
-; 64 cells is 32 words in each of the two screens of the map. The time is
-; short, so the addresses come from tables and X walks them.
+; Changed rows, for as long as the blank lasts: a row is started only in
+; vertical blank and up to line 258 of the 261, so a write is never lost. The
+; 64 rows of both layers are walked round and round from where the last upload
+; stopped, so none waits for ever. A row of 64 cells is 32 words in each of the
+; two screens of the map. The time is short, so the addresses come from tables
+; and X (twice layer * 32 + row) walks them.
 upload_rows:
+    lda.b DIRTY
+    ora.b DIRTY+2
+    ora.b DIRTY+4
+    ora.b DIRTY+6
+    bne @some
+    rts
+@some:
     sep #$20
     .a8
     lda #$80
@@ -147,24 +156,36 @@ upload_rows:
     lda #$1801          ; two registers, to $2118
     sta $4300
     ldy #$0001          ; STY $420B starts channel 0 and leaves HDMA off
-    ldx #4              ; DIRTY offset: layer 1, then layer 0
-    jsr.w layer_rows
-    ldx #0
-layer_rows:
+    lda.l $7E0000+ROW_NEXT
+    sta.b T0
+    and #$001E
+    tax
+    lda.l keep_bits,x
+    sta.b T4            ; the first word: only from the starting row on
+    lda.b T0
+    and #$0060
+    lsr
+    lsr
+    lsr
+    lsr
+    sta.b T3            ; offset of the DIRTY word
+    lda #5
+    sta.b T5            ; the first word comes round once more
 @word:
+    ldx.b T3
     lda.b DIRTY,x
-    jeq @advance
+    and.b T4
+    jeq @finished
     sta.b T2            ; rows still to look at
-    stx.b T3
     txa
     asl
     asl
     asl
     asl
-    tax                 ; layer * 64 + row * 2
+    tax
 @bit:
     lsr.b T2
-    bcc @next
+    jcc @next
     sep #$20
     .a8
     lda $213F           ; reset the counter's byte toggle
@@ -173,6 +194,11 @@ layer_rows:
     sec
     sbc #225
     cmp #34             ; lines 225 to 258
+    bcs @tested
+    lda $4212           ; lines 0 to 2 look like 256 to 258: not in the blank
+    eor #$80
+    asl
+@tested:
     rep #$20
     .a16
     jcs @late
@@ -198,20 +224,41 @@ layer_rows:
     inx
     lda.b T2
     jne @bit
+@finished:
     ldx.b T3
-    stz.b DIRTY,x
-@advance:
-    inx
-    inx
-    txa
-    and #$0003
+    lda.b T4
+    eor #$FFFF
+    and.b DIRTY,x
+    sta.b DIRTY,x
+    lda.b T3
+    inc
+    inc
+    and #$0006
+    sta.b T3
+    lda #$FFFF
+    sta.b T4
+    dec.b T5
+    beq @out
+    lda.b T5
+    cmp #1
     jne @word
-    rts
-@late:                  ; this row and the ones after it stay marked
-    txa
-    and #$001F
+    lda.b T0            ; the rows before the starting one
+    and #$001E
     tax
     lda.l keep_bits,x
+    eor #$FFFF
+    sta.b T4
+    jmp @word
+@out:
+    rts
+@late:                  ; resume here; this row and the ones after stay marked
+    txa
+    sta.l $7E0000+ROW_NEXT
+    and #$001E
+    tax
+    lda.b T4
+    eor #$FFFF
+    ora.l keep_bits,x
     ldx.b T3
     and.b DIRTY,x
     sta.b DIRTY,x

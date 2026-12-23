@@ -103,15 +103,7 @@ sound_flush:
 @noise:
     lda #4
 @tone:
-    cmp.w VOICE_HAS,x
-    beq @pitch
-    sta.w VOICE_HAS,x
-    inc.b T6
-    and #$0003          ; noise plays over the square sample
-    ldy #$0004
-    sty.b T5
-    jsr.w push_voice
-@pitch:
+    sta.b T2            ; the wave
     lda.w VOICE_WANT+2,x
     cmp #2048
     bcc @in_range
@@ -122,6 +114,36 @@ sound_flush:
     tax
     lda.l pitch_table,x
     plx
+    pha                 ; the pitch; the top bit marks the short samples
+    cmp #$8000
+    bcc @sample
+    lda.b T2
+    cmp #4
+    beq @sample         ; noise has no pitch
+    ora #$0008
+    sta.b T2
+@sample:
+    lda.b T2
+    cmp.w VOICE_HAS,x
+    beq @pitch
+    eor.w VOICE_HAS,x
+    and #$0007          ; only a new wave keys the voice on again
+    beq @same_wave
+    inc.b T6
+@same_wave:
+    lda.b T2
+    sta.w VOICE_HAS,x
+    and #$0008          ; the short samples follow the four long ones
+    lsr
+    sta.b T5
+    lda.b T2
+    and #$0003          ; noise plays over the square sample
+    ora.b T5
+    ldy #$0004
+    sty.b T5
+    jsr.w push_voice
+@pitch:
+    pla
     cmp.w VOICE_HAS+2,x
     beq @volume
     sta.w VOICE_HAS+2,x
@@ -131,7 +153,7 @@ sound_flush:
     jsr.w push_voice
     lda.w VOICE_HAS+2,x
     xba
-    and #$00FF
+    and #$003F
     ldy #$0003
     sty.b T5
     jsr.w push_voice

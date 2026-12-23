@@ -143,8 +143,7 @@ impl Gen<'_> {
             CmpOp::Gt | CmpOp::Le => (swapped(op), b, a),
             _ => (op, a, b),
         };
-        let right = self.value16(b);
-        let left = self.value16(a);
+        let (left, right) = self.pair16(a, b);
         let right = self.separate(right, &left);
         self.load(&left);
         self.reach_keeping_a(&right);
@@ -186,8 +185,8 @@ impl Gen<'_> {
             CmpOp::Gt | CmpOp::Le => (swapped(op), b, a),
             _ => (op, a, b),
         };
-        let right = self.value32(b);
-        let left = self.value32(a);
+        let out = self.temp_pair();
+        let (left, right) = self.pair32(a, b, &out);
         let right = self.separate_pair(right, &left[0]);
         if matches!(op, CmpOp::Eq | CmpOp::Ne) {
             let differ = self.out.label();

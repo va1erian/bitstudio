@@ -41,8 +41,9 @@ impl Gen<'_> {
                 self.index_word(inner)
             }
             _ => {
-                let at = self.temp(2);
                 self.value16_into_a(index);
+                // Reserved afterwards, so nothing is held while computing.
+                let at = self.temp(2);
                 self.out.with("sta", &Operand::Mem(at));
                 at
             }
@@ -55,14 +56,22 @@ impl Gen<'_> {
         let global = &self.program.globals[id.index()];
         let base = self.alloc.global(id);
         let plane = global.len.unwrap_or(1).wrapping_mul(2);
+        let far = self.alloc.is_far(id);
         match index {
             Expr::Const(i, _) => {
-                let at = base.wrapping_add((*i as u16).wrapping_mul(2));
-                [Operand::Mem(at), Operand::Mem(at.wrapping_add(plane))]
+                let low = base.wrapping_add((*i as u16).wrapping_mul(2));
+                let at = if far { Operand::Far } else { Operand::Mem };
+                [at(low), at(low.wrapping_add(plane))]
             }
             _ => {
                 let index = self.index_word(index);
-                let at = |base| Operand::Indexed { base, index };
+                let at = |base| {
+                    if far {
+                        Operand::FarIndexed { base, index }
+                    } else {
+                        Operand::Indexed { base, index }
+                    }
+                };
                 [at(base), at(base.wrapping_add(plane))]
             }
         }

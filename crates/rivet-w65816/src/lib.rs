@@ -124,19 +124,24 @@ fn validate(program: &Program) -> Result<(), BuildError> {
 /// The MIR is assumed to be well typed, as the front end produces it.
 pub fn build(program: &Program) -> Result<Rom, BuildError> {
     validate(program)?;
-    let alloc = alloc::Allocation::new(program).map_err(BuildError::Invalid)?;
+    let alloc = alloc::Allocation::new(program)?;
     let functions = callers(program)
         .into_iter()
         .enumerate()
         .map(|(i, callers)| {
             let text = codegen::function(program, &alloc, FuncId(i as u16))
                 .map_err(BuildError::TooLarge)?;
-            Ok(link::Function { text, callers })
+            let name = program.funcs[i].name.clone();
+            Ok(link::Function {
+                name,
+                text,
+                callers,
+            })
         })
         .collect::<Result<Vec<_>, BuildError>>()?;
     let (constants, mut blocks) = data::blocks(program).map_err(BuildError::Invalid)?;
     let (init, image) = data::initial_globals(program, &alloc);
-    blocks.push(image);
+    blocks.extend(image);
     let prelude = format!(
         "{constants}entry_point = {}\n",
         codegen::label(program.entry)
@@ -144,7 +149,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     let code = link::link(&prelude, &init, functions, blocks)?;
     let address = |label: &str| code.symbols.get(label).copied().unwrap_or(0);
     let globals = (0..program.globals.len())
-        .map(|i| 0x7E_0000 + u32::from(alloc.global(rivet_mir::GlobalId(i as u16))))
+        .map(|i| alloc.address(rivet_mir::GlobalId(i as u16)))
         .collect();
     let functions = (0..program.funcs.len())
         .map(|i| address(&codegen::label(FuncId(i as u16))))
@@ -153,7 +158,11 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         bytes: link::image(&code, &program.title)?,
         rom_used: code.len() as u32,
         listing: code.listing,
-        ram_used: alloc.globals_end,
+        ram_used: if alloc.far_end > 0 {
+            0x1_0000 + alloc.far_end
+        } else {
+            alloc.globals_end
+        },
         globals,
         functions,
     })

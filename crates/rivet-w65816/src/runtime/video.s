@@ -27,6 +27,8 @@ cell_offset:
 rt_set_cell:
     jsr.w cell_offset
     lda.b HAL3
+    cmp.w MAP,x
+    beq @same           ; nothing to upload
     sta.w MAP,x
     lda.b HAL2
     and #$001F
@@ -44,6 +46,7 @@ rt_set_cell:
     tsb.b DIRTY+4
     lda.l dirty_high,x
     tsb.b DIRTY+6
+@same:
     rtl
 
 ; The 32-bit mask of each row, as two words.

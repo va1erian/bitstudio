@@ -87,21 +87,28 @@ fn sprites(images: &[SpriteImage]) -> Result<String, String> {
 
 /// The routine that gives globals their initial values, and the block it
 /// copies arrays from.
-pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String, String) {
+pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String, Vec<String>) {
     let mut code = String::from("init_globals:\n");
-    let mut image = vec![0u8; alloc.globals_end.saturating_sub(u32::from(GLOBALS)) as usize];
-    let mut used = 0;
+    // What to copy to `$7E` from `GLOBALS` up and to `$7F` from the start.
+    let near_len = alloc.globals_end.saturating_sub(u32::from(GLOBALS));
+    let mut images = [
+        vec![0u8; near_len as usize],
+        vec![0u8; alloc.far_end as usize],
+    ];
+    let mut used = [0; 2];
     for (i, global) in program.globals.iter().enumerate() {
-        let at = usize::from(alloc.global(rivet_mir::GlobalId(i as u16)));
+        let id = rivet_mir::GlobalId(i as u16);
+        let at = usize::from(alloc.global(id));
         let len = usize::from(global.len.unwrap_or(1));
         let wide = global.ty == Ty::I32;
+        let far = usize::from(alloc.is_far(id));
         for (j, &value) in global.init.iter().take(len).enumerate() {
             if value == 0 {
                 continue;
             }
             let low = (value as u16).to_le_bytes();
             let high = ((value >> 16) as u16).to_le_bytes();
-            if at < usize::from(GLOBALS) {
+            if far == 0 && at < usize::from(GLOBALS) {
                 // A scalar in the direct page.
                 let value = value as u16;
                 let _ = writeln!(code, "    lda #{value}\n    sta.b {at}");
@@ -111,10 +118,10 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
                 }
                 continue;
             }
-            let offset = at - usize::from(GLOBALS);
+            let offset = at - if far == 0 { usize::from(GLOBALS) } else { 0 };
             let mut put = |offset: usize, word: [u8; 2]| {
-                image[offset..offset + 2].copy_from_slice(&word);
-                used = used.max(offset + 2);
+                images[far][offset..offset + 2].copy_from_slice(&word);
+                used[far] = used[far].max(offset + 2);
             };
             match (global.len, wide) {
                 (Some(_), true) => {
@@ -129,16 +136,26 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
             }
         }
     }
-    let mut blocks = String::new();
-    if used > 0 {
-        image.truncate(used);
+    let mut blocks = Vec::new();
+    // `$7F` first: MVN leaves the data bank at its destination, and the code
+    // needs it at `$7E`.
+    for (far, label, bank, to) in [
+        (1, "globals_far", "7F", 0),
+        (0, "globals_image", "7E", GLOBALS),
+    ] {
+        if used[far] == 0 {
+            continue;
+        }
+        images[far].truncate(used[far]);
         let _ = writeln!(
             code,
-            "    ldx #globals_image & $FFFF\n    ldy #${GLOBALS:04X}\n    lda #{}\n    mvn ^globals_image,$7E",
-            used - 1
+            "    ldx #{label} & $FFFF\n    ldy #${to:04X}\n    lda #{}\n    mvn ^{label},${bank}",
+            used[far] - 1
         );
-        // MVN leaves the data bank at $7E, where it already is.
-        blocks = bytes("globals_image", &image);
+        if far == 1 {
+            code.push_str("    pea #$7E7E\n    plb\n    plb\n");
+        }
+        blocks.push(bytes(label, &images[far]));
     }
     code.push_str("    rtl\n");
     (code, blocks)

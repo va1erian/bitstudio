@@ -12,12 +12,16 @@
 //! | `$2000-$47FF` | the runtime's buffers |
 //! | `$4800-$FFFF` | globals |
 //!
+//! Arrays that do not fit there go to bank `$7F`, smallest first in `$7E`.
+//!
 //! Without recursion every local can have a fixed address. Two functions may
 //! share one when neither can be active while the other is.
 
 mod locals;
 
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
+
+use crate::BuildError;
 
 pub(crate) const HAL_ARGS: u16 = 0x00;
 pub(crate) const MATH_A: u16 = 0x10;
@@ -32,9 +36,13 @@ pub(crate) const GLOBALS: u16 = 0x4800;
 /// The addresses of a program's variables.
 pub(crate) struct Allocation {
     globals: Vec<u16>,
+    /// Which globals are in bank `$7F`.
+    far: Vec<bool>,
     locals: Vec<Vec<u16>>,
-    /// The first address above the last global.
+    /// The offset in `$7E` above the last global there.
     pub globals_end: u32,
+    /// The offset in `$7F` above the last array there.
+    pub far_end: u32,
 }
 
 /// Work RAM a scalar of type `ty` takes: whole words.
@@ -47,32 +55,62 @@ impl Allocation {
         self.globals[id.index()]
     }
 
+    pub fn is_far(&self, id: GlobalId) -> bool {
+        self.far[id.index()]
+    }
+
+    /// The 24-bit address of a global.
+    pub fn address(&self, id: GlobalId) -> u32 {
+        let bank = if self.is_far(id) {
+            0x7F_0000
+        } else {
+            0x7E_0000
+        };
+        bank + u32::from(self.global(id))
+    }
+
     pub fn local(&self, func: FuncId, id: LocalId) -> u16 {
         self.locals[func.index()][id.index()]
     }
 
     /// Places every variable, or says why it cannot.
-    pub fn new(program: &Program) -> Result<Allocation, String> {
+    pub fn new(program: &Program) -> Result<Allocation, BuildError> {
         let mut globals = vec![0u16; program.globals.len()];
+        let mut far = vec![false; program.globals.len()];
         // Scalar globals compete with locals for the direct page.
         let placed = locals::place(program)?;
-        let mut next = u32::from(GLOBALS);
-        for (i, global) in program.globals.iter().enumerate() {
+        let size = |i: usize| {
+            let global = &program.globals[i];
+            u32::from(words(global.ty)) * u32::from(global.len.unwrap_or(1))
+        };
+        // Scalars first, then arrays from the smallest, which are the likeliest
+        // to be read often.
+        let mut order: Vec<usize> = (0..program.globals.len()).collect();
+        order.sort_by_key(|&i| (program.globals[i].len.is_some(), size(i)));
+        let (mut next, mut next_far) = (u32::from(GLOBALS), 0);
+        for i in order {
             if let Some(at) = placed.globals[i] {
                 globals[i] = at;
-                continue;
-            }
-            let size = u32::from(words(global.ty)) * u32::from(global.len.unwrap_or(1));
-            globals[i] = next as u16;
-            next += size;
-            if next > 0x1_0000 {
-                return Err("global variables do not fit in bank $7E".into());
+            } else if next + size(i) <= 0x1_0000 {
+                globals[i] = next as u16;
+                next += size(i);
+            } else if program.globals[i].len.is_some() && next_far + size(i) <= 0x1_0000 {
+                globals[i] = next_far as u16;
+                far[i] = true;
+                next_far += size(i);
+            } else {
+                return Err(BuildError::TooLarge(format!(
+                    "`{}` does not fit in work RAM",
+                    program.globals[i].name
+                )));
             }
         }
         Ok(Allocation {
             globals,
+            far,
             locals: placed.locals,
             globals_end: next,
+            far_end: next_far,
         })
     }
 }
