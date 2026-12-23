@@ -309,7 +309,7 @@ impl Parser<'_> {
             let patterns = self.patterns()?;
             self.expect("=>")?;
             let block = self.at("{");
-            let body = self.inner()?;
+            let body = self.with_structs(true, Self::arm_body)?;
             arms.push(Arm { patterns, body });
             if !self.eat(",") && !block && !self.at("}") {
                 return self.fail("`,`");

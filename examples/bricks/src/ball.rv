@@ -1,0 +1,119 @@
+// Balls fly straight and bounce off walls, bricks and the paddle.
+
+sprite BALL: (8, 8) = "gfx/ball.png";
+
+// `offset` is where on the paddle a ball that is held sits.
+component Ball { vx: fix, vy: fix, held: bool, offset: fix }
+
+const SLOWEST: fix = 2.0;
+const FASTEST: fix = 3.75;
+
+resource speed: fix = 2.0;
+// Frames since a ball last met the paddle.
+resource lonely: u16 = 0;
+
+event Bounced(x: fix, y: fix);
+event LifeLost();
+
+fn hold_ball() {
+    speed = SLOWEST + (game.level.min(8) as fix) * 0.125;
+    spawn (
+        Pos { x: 0.0, y: -8.0 },
+        Sprite { image: BALL },
+        Ball { held: true, offset: paddle.width * 0.5 },
+    );
+}
+
+// Sends a ball off. An angle of 192 is straight up.
+fn aim(ball: Entity, angle: u8) {
+    ball[Ball].vx = cos(angle) * speed;
+    ball[Ball].vy = sin(angle) * speed;
+}
+
+system fly when running() {
+    lonely += 1;
+    for ball @ (pos: mut Pos, b: mut Ball) {
+        if b.held {
+            pos.x = paddle.x + b.offset - 4.0;
+            pos.y = PADDLE_Y - 7.0;
+            if pad.pressed.a || demo && timer > 70 {
+                b.held = false;
+                lonely = 0;
+                aim(ball, 200);
+                message("        ");
+                play(BOUNCE);
+            }
+            continue;
+        }
+
+        pos.x += b.vx;
+        if pos.x < FIELD_LEFT - 1.0 {
+            pos.x = FIELD_LEFT - 1.0;
+            b.vx = b.vx.abs();
+            emit Bounced(pos.x, pos.y);
+        } else if pos.x > FIELD_RIGHT - 7.0 {
+            pos.x = FIELD_RIGHT - 7.0;
+            b.vx = -b.vx.abs();
+            emit Bounced(pos.x, pos.y);
+        } else if strike(pos.x + if b.vx > 0.0 { 7.0 } else { 1.0 }, pos.y + 4.0) {
+            pos.x -= b.vx;
+            b.vx = -b.vx;
+        }
+
+        pos.y += b.vy;
+        if pos.y < FIELD_TOP - 1.0 {
+            pos.y = FIELD_TOP - 1.0;
+            b.vy = b.vy.abs();
+            emit Bounced(pos.x, pos.y);
+        } else if strike(pos.x + 4.0, pos.y + if b.vy > 0.0 { 7.0 } else { 1.0 }) {
+            pos.y -= b.vy;
+            b.vy = -b.vy;
+        }
+
+        let over = pos.x + 7.0 > paddle.x && pos.x + 1.0 < paddle.x + paddle.width;
+        if b.vy > 0.0 && over && pos.y + 7.0 >= PADDLE_Y && pos.y < PADDLE_Y + 6.0 {
+            // The further from the middle, the flatter the way back up.
+            let aside = pos.x + 4.0 - paddle.x - paddle.width * 0.5;
+            let turn = (aside * paddle.steer) as i16;
+            aim(ball, (192 + turn.clamp(-48, 48)) as u8);
+            pos.y = PADDLE_Y - 7.0;
+            speed = (speed + 0.03).min(FASTEST);
+            combo = 1;
+            lonely = 0;
+            play(BOUNCE);
+        }
+        if pos.y > screen.height as fix { despawn ball; }
+    }
+}
+
+// A ball can get caught between gold bricks for ever. After fifteen seconds
+// without the paddle it is sent another way.
+system free_balls when running() && lonely > 900 {
+    lonely = 0;
+    for ball @ (Ball) { aim(ball, 24 + random(80) as u8); }
+}
+
+system count_balls when running() {
+    let mut balls = 0;
+    for (Ball) { balls += 1; }
+    if balls == 0 { emit LifeLost(); }
+}
+
+on Bounced(x, y) {
+    play(BOUNCE);
+}
+
+on LifeLost() {
+    game.lives -= 1;
+    shake = 10;
+    end_powers();
+    draw_lives();
+    if game.lives == 0 {
+        if game.score > game.high && !demo { game.high = game.score; }
+        enter(Mode::Over);
+    } else {
+        timer = 0;
+        play(LOST);
+        hold_ball();
+    }
+}

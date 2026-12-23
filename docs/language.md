@@ -98,11 +98,13 @@ Statements: `let`, `let mut`, assignment, `if`/`else`, `match`, `while`, `loop`,
 match power {
     Power::Wide => widen(),
     Power::Slow | Power::Life => {}
+    Power::Laser => laser = 600,
     _ => bonus(100),
 }
 ```
 
-A `match` on an `enum` must cover every name or have a `_`; a `match` on a
+An arm is an expression, a block, or one short statement such as an assignment
+or `return`. A `match` on an `enum` must cover every name or have a `_`; a `match` on a
 number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
 
 ## Entities

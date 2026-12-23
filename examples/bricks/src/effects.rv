@@ -1,0 +1,83 @@
+// What makes it look lively.
+
+sprite SPARK: (8, 8) = "gfx/spark.png";
+sprite TRAIL: (8, 8) = "gfx/trail.png";
+tiles SKY = "gfx/sky.png";
+
+component Spark { vx: fix, vy: fix, look: u8 }
+// Something that is gone after some frames.
+component Fading { life: u8 }
+
+// Frames of shaking left.
+resource shake: u8 = 0;
+
+const NIGHTS: [color; 3] = [rgb(8, 8, 40), rgb(32, 0, 40), rgb(0, 28, 36)];
+
+fn set_background(which: u8) {
+    screen.backdrop(NIGHTS[which]);
+    let first = SKY + which as u16 * 4;
+    for y in 0..32 {
+        for x in 0..64 {
+            back.put(x, y, first + (y & 3) * 12 + (x & 3));
+        }
+    }
+}
+
+on Broken(x, y, kind) {
+    for i in 0..4 {
+        spawn (
+            Pos { x: x + (i & 1) as fix * 8.0, y: y },
+            Sprite { image: SPARK, frame: kind * 3 },
+            Spark {
+                vx: random(256) as fix * 0.0078125 - 1.0,
+                vy: random(256) as fix * -0.0078125 - 0.5,
+                look: kind * 3,
+            },
+            Fading { life: 24 },
+        );
+    }
+}
+
+system sparks {
+    for (pos: mut Pos, spark: mut Spark, sprite: mut Sprite, fading: Fading) {
+        pos.x += spark.vx;
+        pos.y += spark.vy;
+        spark.vy += 0.125;
+        sprite.frame = spark.look + 2 - (fading.life >> 3).min(2);
+    }
+}
+
+system trails when running() && screen.ticks & 1 == 0 {
+    for (pos: Pos, ball: Ball) {
+        if !ball.held {
+            spawn (Pos { x: pos.x, y: pos.y }, Sprite { image: TRAIL }, Trail, Fading { life: 9 });
+        }
+    }
+}
+
+component Trail;
+
+system thin_trails {
+    for (sprite: mut Sprite, fading: Fading, Trail) {
+        sprite.frame = 2 - (fading.life >> 2).min(2);
+    }
+}
+
+system vanish {
+    for thing @ (fading: mut Fading) {
+        fading.life -= 1;
+        if fading.life == 0 { despawn thing; }
+    }
+}
+
+system scenery {
+    let mut x = 0;
+    let mut y = 0;
+    if shake > 0 {
+        shake -= 1;
+        x = random(5) as i16 - 2;
+        y = random(5) as i16 - 2;
+    }
+    front.scroll(x, y);
+    back.scroll(screen.ticks as i16 / 4 + x, y - screen.ticks as i16 / 2);
+}
