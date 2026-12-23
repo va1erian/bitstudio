@@ -1,0 +1,41 @@
+# Vendored from https://github.com/va1erian/lazyos, `xui-app/crates/paint`, at
+# rev 289762bc49930a1a5ed128341551cd13cf1efe83. That crate is in turn a copy of
+# `va1erian/xui` `crates/xui-paint` (library only, MIT; see LICENSE).
+#
+# Changes made here: this manifest, plus the added LICENSE and rustfmt.toml
+# (which keeps `cargo fmt` off the sources). The dev-dependencies and `tests/`
+# are dropped, so the crate's own unit tests (one includes a file from there)
+# do not build here; run them upstream.
+# Sources are unmodified; do not edit them. The empty `[workspace]` table at the
+# end is also added here.
+#
+# The crate is excluded from the workspace so that its lints do not apply, so
+# the `xui-core` rev below must be kept equal to the workspace's.
+[package]
+name = "xui-paint"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "A minimal MS-Paint-style doodler built on xui, portable to a toy OS."
+license = "MIT"
+
+[lib]
+name = "xui_paint"
+path = "src/lib.rs"
+
+[features]
+# Optional filesystem persistence; off by default so nothing touches disk.
+fs = []
+# The real text rasterizer (`cosmic-text` + `swash`, the stack xui-canvas
+# draws with). Off by default.
+text = ["dep:cosmic-text"]
+
+[dependencies]
+tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
+cosmic-text = { version = "0.19", optional = true, default-features = false, features = ["std", "swash"] }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "c8961f988b713ecd832e106bce4d6de7a10a0ac8" }
+flate2 = "1"
+crc32fast = "1"
+
+# Its own root, so cargo does not look for an enclosing workspace.
+[workspace]

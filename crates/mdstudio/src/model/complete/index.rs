@@ -1,0 +1,142 @@
+//! The names a project's sources declare.
+
+use rivet_syntax::ast::{Field, Function, Item, Name};
+use std::collections::BTreeMap;
+use xui_code_editor::CompletionKind;
+
+/// A word that can be offered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    /// The word.
+    pub word: String,
+    /// A signature or a short explanation.
+    pub detail: String,
+    /// The popup's marker.
+    pub kind: CompletionKind,
+}
+
+impl Entry {
+    pub(super) fn new(word: &str, detail: impl Into<String>, kind: CompletionKind) -> Entry {
+        Entry {
+            word: word.to_owned(),
+            detail: detail.into(),
+            kind,
+        }
+    }
+}
+
+/// What the sources declare: free names, and the members behind a `.` or `::`.
+#[derive(Clone, Debug, Default)]
+pub struct Index {
+    /// Names that stand on their own.
+    pub globals: Vec<Entry>,
+    /// Members by what is before the dot.
+    pub members: BTreeMap<String, Vec<Entry>>,
+}
+
+impl Index {
+    /// Reads every source. Code with mistakes contributes what parses.
+    pub fn build<'a>(sources: impl IntoIterator<Item = &'a str>) -> Index {
+        let mut index = Index::default();
+        use CompletionKind::Property;
+        for (component, fields) in [
+            ("Pos", &[("x", "fix"), ("y", "fix")][..]),
+            (
+                "Sprite",
+                &[("image", "image"), ("frame", "u8"), ("flip", "u8")],
+            ),
+            ("Hitbox", &[("w", "fix"), ("h", "fix")]),
+        ] {
+            for (field, ty) in fields {
+                index.member(component, Entry::new(field, *ty, Property));
+            }
+        }
+        for source in sources {
+            let (file, _) = rivet_syntax::parse(0, source);
+            file.items.iter().for_each(|item| index.item(item));
+        }
+        index
+    }
+
+    fn global(&mut self, name: &Name, detail: impl Into<String>, kind: CompletionKind) {
+        self.globals.push(Entry::new(&name.text, detail, kind));
+    }
+
+    fn member(&mut self, owner: &str, entry: Entry) {
+        self.members
+            .entry(owner.to_owned())
+            .or_default()
+            .push(entry);
+    }
+
+    fn fields(&mut self, owner: &Name, fields: &[Field]) {
+        for field in fields {
+            let entry = Entry::new(
+                &field.name.text,
+                &field.ty.name.text,
+                CompletionKind::Property,
+            );
+            self.member(&owner.text, entry);
+        }
+    }
+
+    fn constants(&mut self, owner: &Name, names: &[&str]) {
+        for name in names {
+            let entry = Entry::new(name, "constant", CompletionKind::Property);
+            self.member(&owner.text, entry);
+        }
+    }
+
+    fn item(&mut self, item: &Item) {
+        use CompletionKind::{Function as Call, Method, Module, Other, Variable};
+        match item {
+            Item::Const(v) => self.global(&v.name, format!("const {}", v.ty.name.text), Variable),
+            Item::Resource(v) => {
+                self.global(&v.name, format!("resource {}", v.ty.name.text), Variable);
+            }
+            Item::ResourceGroup(name, fields) => {
+                self.global(name, "resource", Module);
+                self.fields(name, fields);
+            }
+            Item::Enum(name, variants) => {
+                self.global(name, "enum", Module);
+                for variant in variants {
+                    let entry = Entry::new(&variant.text, &name.text, Variable);
+                    self.member(&name.text, entry);
+                }
+            }
+            Item::Component(name, fields) => {
+                self.global(name, "component", Module);
+                self.fields(name, fields);
+            }
+            Item::Event(name, _) => self.global(name, "event", Other),
+            Item::Function(function) => self.global(&function.name, signature(function), Call),
+            Item::Sprite(name, ..) => {
+                self.global(name, "sprite", Variable);
+                self.constants(name, &["width", "height", "frames"]);
+            }
+            Item::Tiles(name, _) => self.global(name, "tiles", Variable),
+            Item::Map(name, _) => {
+                self.global(name, "map", Variable);
+                self.constants(name, &["width", "height"]);
+                self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
+            }
+            Item::Sound(name, _) => self.global(name, "sound", Variable),
+            Item::Music(name, ..) => self.global(name, "music", Variable),
+            Item::System(..) | Item::Start(..) | Item::Handler(..) | Item::Font(_) => {}
+        }
+    }
+}
+
+fn signature(function: &Function) -> String {
+    let params: Vec<String> = function
+        .params
+        .iter()
+        .map(|p| format!("{}: {}", p.name.text, p.ty.name.text))
+        .collect();
+    let result = function
+        .ret
+        .as_ref()
+        .map_or(String::new(), |t| format!(" -> {}", t.name.text));
+    format!("({}){result}", params.join(", "))
+}
