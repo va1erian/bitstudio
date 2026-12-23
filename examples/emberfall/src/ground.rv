@@ -1,0 +1,9 @@
+// Written by tools/emberfall_art: the first tile of each kind of ground, in the
+// order of `Ground`, for each area.
+
+const GROUND_TILES: [i16; 28] = [
+    0, 267, 332, 376, 475, 475, 861,
+    0, 178, 307, 311, 311, 315, 880,
+    0, 136, 136, 136, 136, 136, 341,
+    0, 352, 352, 352, 352, 356, 735,
+];

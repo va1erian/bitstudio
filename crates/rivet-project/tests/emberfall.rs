@@ -5,6 +5,8 @@
 mod bot;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/pictures.rs"]
+mod pictures;
 
 use bot::Bot;
 use rivet_machine::{Button, Machine, Pad};

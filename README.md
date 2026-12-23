@@ -14,8 +14,8 @@ Super Nintendo (left to right).*
 
 ![Emberfall: the village on the PC, a fight on the Mega Drive, the wyrm on the Super Nintendo](docs/images/emberfall.png)
 
-*[Emberfall](examples/emberfall), a small role-playing game: diced heroes, an
-overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
+*[Emberfall](examples/emberfall), a small role-playing game: the same painted scenes
+on every machine, diced heroes, an overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
 
 ![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)
 
@@ -52,6 +52,7 @@ system fall {
 - **Scripts** wait for the player or for time, and read from top to bottom.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
+- **Stages** give each scene of a game all of video memory and all colours.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
 

@@ -49,3 +49,28 @@ whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,
 `play`, `play_music` and `warp`. Items and spells have scripts of their own in
 `src/items.rv` and `src/spells.rv`, and areas have one for entering and one for
 leaving in `src/world.rv`.
+
+## Pictures
+
+The pictures and maps are painted by programs in
+[`tools/emberfall_art`](../../tools/emberfall_art):
+
+```bash
+python tools/emberfall_art/make.py    # needs numpy and Pillow
+python tools/emberfall_art/check.py
+```
+
+`make.py` writes `gfx`, `maps` and `src/ground.rv`, over any changes made there by
+hand. The areas are drawn after the letters in `plans.py`, one for each cell of 16
+pixels. `colors.py` has the colours of the game and `palettes.py` those that go
+together. `check.py` looks for tiles that fit no palette, and for colours that a
+Mega Drive cannot tell apart.
+
+Everything has the same scale and the same light. Somebody is 24 pixels wide and
+32 high, so a door is 40 high and a house 96. The light comes from the upper left:
+`light.py` lights a shape as a solid and dithers its shades, `sculpt.py` builds the
+monsters of such solids, and `relief.py` lights the drawings of people. Contours
+have the dark colour of what they are around; black is for eyes and holes.
+
+Both consoles show the same pixels. The Mega Drive rounds the colours to its own,
+and its screen is 64 pixels wider, so it shows more on both sides.

@@ -1,0 +1,86 @@
+"""Checks the pictures against the palettes: python tools/emberfall_art/check.py
+
+A machine has four palettes of 15 colours, and each tile has one of them. A
+stage of the game shows its sheets with the four that are named here. The colours
+of a palette must also stay apart on a Mega Drive, which has fewer.
+"""
+
+import sys
+
+import numpy as np
+from PIL import Image
+
+from colors import COLORS
+from core import GFX
+from palettes import BEASTS, EVENING, FIRE, LAND, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+
+PARTY = ["fighters", "effects", "slash"]
+
+# For each stage: its sheets and its palettes, without the ones of all stages.
+STAGES = {
+    "world": (["world", "heroes", "bandit", "things"], [LAND, TOWN]),
+    "village": (["village", "heroes", "village_folk", "fire"], [LAND, TOWN]),
+    "house": (["house", "heroes", "house_folk", "things"], [ROOM, LAND]),
+    "cave": (["cave", "heroes", "wyrm_asleep", "things"], [STONE, SCALES]),
+    "title": (["title", "logo", "heroes"], [SKY]),
+    "meadow": (["meadow", "slime", "bat", *PARTY], [EVENING, BEASTS]),
+    "woods": (["woods", "slime", "bat", "wolf", *PARTY], [WOODS, BEASTS]),
+    "wilds": (["wilds", "bat", "wolf", "wisp", *PARTY], [WILDS, BEASTS]),
+    "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
+    "cavern": (["cavern", "bat", "wisp", "golem", *PARTY], [STONE, BEASTS]),
+    "lair": (["lair", "wyrm", *PARTY], [FIRE, SCALES]),
+}
+
+LEVELS = np.array([0, 52, 87, 116, 144, 172, 206, 255])
+NAMES = {rgb: name for name, rgb in COLORS.items()}
+
+
+def console(rgb):
+    """A colour as a Mega Drive shows it."""
+    return tuple(int(np.abs(LEVELS - channel).argmin()) for channel in rgb)
+
+
+def alike(palette):
+    """The colours of a palette that a Mega Drive cannot tell apart."""
+    seen = {}
+    for name in palette.split():
+        seen.setdefault(console(COLORS[name]), []).append(name)
+    return [names for names in seen.values() if len(names) > 1]
+
+
+def tiles(sheet):
+    """The colours of each tile of a picture, by name, with its place."""
+    picture = np.array(Image.open(GFX / f"{sheet}.png").convert("RGBA"))
+    for y in range(0, picture.shape[0], 8):
+        for x in range(0, picture.shape[1], 8):
+            tile = picture[y : y + 8, x : x + 8].reshape(-1, 4)
+            solid = {tuple(int(v) for v in dot[:3]) for dot in tile if dot[3]}
+            yield (x, y), {NAMES[rgb] for rgb in solid}
+
+
+def problems():
+    """Everything that does not fit, in words."""
+    for stage, (sheets, own) in STAGES.items():
+        palettes = [UI, PEOPLE, *own]
+        for palette in palettes:
+            if len(palette.split()) > 15:
+                yield f"{stage}: a palette has more than 15 colours: {palette}"
+            for names in alike(palette):
+                yield f"{stage}: the same on a Mega Drive: {' '.join(names)}"
+        sets = [set(palette.split()) for palette in palettes]
+        for sheet in sheets:
+            wrong = [(at, used) for at, used in tiles(sheet) if not any(used <= colors for colors in sets)]
+            if wrong:
+                at, used = wrong[0]
+                nearest = min((used - colors for colors in sets), key=len)
+                yield f"{stage}: {len(wrong)} tiles of {sheet} fit no palette, first {at} for {' '.join(sorted(nearest))}"
+
+
+def main():
+    found = list(dict.fromkeys(problems()))
+    print("\n".join(found) or "every tile fits its palettes")
+    sys.exit(bool(found))
+
+
+if __name__ == "__main__":
+    main()
