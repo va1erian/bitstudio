@@ -173,7 +173,7 @@ impl Gen<'_> {
     }
 
     /// Shifts A a fixed number of places.
-    fn shift_by(&mut self, op: BinOp, ty: Ty, mut count: u16) {
+    pub(super) fn shift_by(&mut self, op: BinOp, ty: Ty, mut count: u16) {
         if count >= 8 && !(op == BinOp::Shr && ty.signed()) {
             self.out.op("xba");
             let keep = if op == BinOp::Shl { 0xFF00 } else { 0x00FF };
@@ -247,6 +247,18 @@ impl Gen<'_> {
         self.out.forget();
     }
 
+    /// Divides A by a byte on the hardware divider: dividend `$4204`, divisor
+    /// `$4206`, quotient `$4214`, remainder `$4216`; 16 CPU cycles.
+    fn hardware_divide(&mut self, divisor: u16, remainder: bool) {
+        let result = if remainder { "004216" } else { "004214" };
+        let nops = "    nop\n".repeat(6);
+        self.out.text.push_str(&format!(
+            "    sta.l $004204\n    sep #$20\n    lda.b #${divisor:02X}\n    \
+             sta.l $004206\n{nops}    rep #$20\n    lda.l ${result}\n"
+        ));
+        self.out.forget();
+    }
+
     fn multiply_by_constant(&mut self, a: &Expr, value: u16) {
         if value == 0 {
             self.out.with("lda", &Operand::Imm(0));
@@ -277,6 +289,11 @@ impl Gen<'_> {
                 BinOp::Div => self.shift_by(BinOp::Shr, ty, value.trailing_zeros() as u16),
                 _ => self.out.with("and", &Operand::Imm(value - 1)),
             }
+            return;
+        }
+        if let Some(value) = constant.filter(|v| !ty.signed() && (1..256).contains(v)) {
+            self.value16_into_a(a);
+            self.hardware_divide(value, op == BinOp::Rem);
             return;
         }
         let right = self.value16(b);

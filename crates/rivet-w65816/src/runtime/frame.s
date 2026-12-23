@@ -288,6 +288,3 @@ portable_pad:
 ; Pad bits up 1, down 2, left 4, right 8 from the nibble up, down, left, right.
 direction_bits:
     .word 0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15
-row_bits:
-    .word $0001, $0002, $0004, $0008, $0010, $0020, $0040, $0080
-    .word $0100, $0200, $0400, $0800, $1000, $2000, $4000, $8000

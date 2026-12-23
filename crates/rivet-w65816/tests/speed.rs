@@ -1,0 +1,63 @@
+//! Cycle costs of typical game code, printed with `--nocapture`; the limits
+//! only catch large regressions.
+
+mod common;
+
+#[path = "common/rivet.rs"]
+mod rivet;
+
+use common::{Bus, init_globals, run_anywhere};
+
+/// Master clock cycles from the entry to the first jump-to-itself.
+fn cycles(source: &str) -> u64 {
+    let program = rivet::program(source);
+    let rom = rivet_w65816::build(&program).unwrap_or_else(|e| panic!("{e}"));
+    if let Ok(path) = std::env::var("RIVET_LISTING") {
+        std::fs::write(path, &rom.listing).unwrap();
+    }
+    let mut bus = Bus::new(&rom.bytes);
+    init_globals(&program, &rom, &mut bus);
+    run_anywhere(&rom, &program, &mut bus).0
+}
+
+/// Master cycles one more iteration of `body` costs, with `i` counting.
+fn per_iteration(declarations: &str, body: &str) -> u64 {
+    let source = |n: u32| {
+        format!("{declarations}\nstart {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}")
+    };
+    (cycles(&source(256)) - cycles(&source(128))) / 128
+}
+
+#[test]
+fn costs_of_common_operations() {
+    let arrays = "resource x: [fix; 128] = [1.5; 128]; resource vx: [fix; 128] = [0.25; 128];
+        resource w: [u16; 128] = [3; 128]; resource a: u16 = 40000; resource b: u16 = 0;
+        resource f: fix = 1.5; resource g: fix = 0.75; resource n: i32 = 0;";
+    let cases = [
+        ("empty loop", ""),
+        ("x[i] += vx[i] (fix)", "x[i & 127] += vx[i & 127];"),
+        ("x[i] += vx[i], no mask", "x[i] += vx[i];"),
+        ("fix add", "f += g;"),
+        ("fix compare", "if f < g { b += 1; }"),
+        ("fix multiply", "g = f * f;"),
+        ("i32 multiply", "n = (a as i32) * (b as i32);"),
+        ("i32 shift right 15", "n = n >> 15;"),
+        ("u16 multiply", "b = a * i;"),
+        ("u16 divide by 10", "b = a / 10;"),
+        ("u16 rem by 10", "b = a % 10;"),
+        ("array read and write", "w[i & 127] += 1;"),
+        ("random(8)", "b = random(8);"),
+        ("set_cell", "back.put(i as i16, 3, blank);"),
+        (
+            "random tile put",
+            "back.put((i & 63) as i16, (i >> 6) as i16, (blank + random(8)));",
+        ),
+    ];
+    for (name, body) in cases {
+        let cost = per_iteration(arrays, body);
+        println!("{name:28} {cost:6} master cycles");
+    }
+    // A frame has about 357 000 master cycles.
+    let moved = per_iteration(arrays, "x[i] += vx[i];");
+    assert!(moved < 1200, "{moved}");
+}

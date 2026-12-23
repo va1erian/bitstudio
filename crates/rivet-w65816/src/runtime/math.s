@@ -30,6 +30,7 @@ rt_mul16:
     sep #$20
     .a8
     lda.b MS+3          ; low * high' only reaches the upper byte
+    beq @low_b
     sta.l $004203
     nop
     nop
@@ -38,7 +39,9 @@ rt_mul16:
     clc
     adc.b MP+1
     sta.b MP+1
+@low_b:
     lda.b MS+1
+    beq @done
     sta.l $004202
     lda.b MS+2
     sta.l $004203
@@ -49,6 +52,7 @@ rt_mul16:
     clc
     adc.b MP+1
     sta.b MP+1
+@done:
     rep #$20
     .a16
     lda.b MP
@@ -155,8 +159,117 @@ rt_srem16:
     txa
     rtl
 
+; MR = the whole 32-bit product of the words MA and MB, unsigned.
+rt_mul_uu:
+    jsr.w wide
+    rtl
+
+; The same with MA signed.
+rt_mul_su:
+    jsr.w wide
+    lda.b MA
+    bpl @done
+    lda.b MR+2
+    sec
+    sbc.b MB
+    sta.b MR+2
+@done:
+    rtl
+
+; The same with both signed.
+rt_mul_ss:
+    jsr.w wide
+    lda.b MB
+    bpl @b_positive
+    lda.b MR+2
+    sec
+    sbc.b MA
+    sta.b MR+2
+@b_positive:
+    lda.b MA
+    bpl @done
+    lda.b MR+2
+    sec
+    sbc.b MB
+    sta.b MR+2
+@done:
+    rtl
+
+; Four hardware multiplications, fewer when a high byte is zero.
+wide:
+    stz.b MR+2
+    sep #$20
+    .a8
+    lda.b MA
+    sta.l $004202
+    lda.b MB
+    sta.l $004203
+    nop
+    nop
+    rep #$20
+    .a16
+    lda.l $004216
+    sta.b MR
+    sep #$20
+    .a8
+    lda.b MB+1
+    beq @low_b
+    sta.l $004203
+    nop
+    nop
+    rep #$20
+    .a16
+    lda.l $004216
+    clc
+    adc.b MR+1          ; bytes 1 and 2; byte 3 is still 0
+    sta.b MR+1
+    sep #$20
+    .a8
+@low_b:
+    lda.b MA+1
+    beq @done
+    sta.l $004202
+    lda.b MB
+    sta.l $004203
+    nop
+    nop
+    rep #$20
+    .a16
+    lda.l $004216
+    clc
+    adc.b MR+1
+    sta.b MR+1
+    sep #$20
+    .a8
+    lda.b MR+3
+    adc #0
+    sta.b MR+3
+    lda.b MB+1
+    beq @done
+    sta.l $004203
+    nop
+    nop
+    rep #$20
+    .a16
+    lda.l $004216
+    clc
+    adc.b MR+2
+    sta.b MR+2
+    rts
+    .a8
+@done:
+    rep #$20
+    .a16
+    rts
+
 ; MR = the low 32 bits of MA * MB.
 rt_mul32:
+    lda.b MA+2
+    ora.b MB+2
+    bne @long
+    jsr.w wide
+    rtl
+@long:
     jsr.w product32
     lda.b MP
     sta.b MR
@@ -164,25 +277,34 @@ rt_mul32:
     sta.b MR+2
     rtl
 
-; MR = bits 16-47 of the signed product MA * MB.
+; MR = bits 16-47 of the signed product MA * MB, rounding down: the product of
+; the magnitudes, which have more zero bytes, negated when the signs differ.
 rt_fixmul:
-    jsr.w product48
-    ; The product above is unsigned; a negative factor adds the other one
-    ; shifted by 32, which only reaches the upper half of the result.
     lda.b MA+2
+    sta.b MSA
+    eor.b MB+2
+    sta.b MSB
+    lda.b MSA
     bpl @a_positive
-    lda.b MP+4
-    sec
-    sbc.b MB
-    sta.b MP+4
+    jsr.w negate_a
 @a_positive:
     lda.b MB+2
     bpl @b_positive
-    lda.b MP+4
-    sec
-    sbc.b MA
-    sta.b MP+4
+    jsr.w negate_b
 @b_positive:
+    jsr.w product48
+    lda.b MSB
+    bpl @done
+    sec
+    lda #0
+    sbc.b MP
+    lda #0
+    sbc.b MP+2
+    sta.b MP+2
+    lda #0
+    sbc.b MP+4
+    sta.b MP+4
+@done:
     lda.b MP+2
     sta.b MR
     lda.b MP+4

@@ -1,64 +1,63 @@
 ; Playfields, sprites, colours and pads: they only change work RAM.
 
-; A = byte offset of cell (HAL1, HAL2) of layer HAL0 in the shadow maps.
+; A = byte offset of cell (HAL1, HAL2) of layer HAL0 in the shadow maps. A row
+; is 64 bytes; the second screen starts $800 bytes up.
 cell_offset:
-    lda.b HAL1
-    and #$0020          ; the second screen starts at word $400
-    asl
-    asl
-    asl
-    asl
-    asl
-    sta.b T0
     lda.b HAL2
     and #$001F
-    asl
-    asl
-    asl
-    asl
-    asl
-    ora.b T0
-    sta.b T0
+    xba
+    lsr
+    lsr
+    sta.b T0            ; row * 64
     lda.b HAL1
-    and #$001F
-    ora.b T0
+    and #$003F
     asl
+    cmp #$0040
+    bcc @first
+    adc #$07BF          ; the carry makes it $800 - $40
+@first:
+    ora.b T0
     ldx.b HAL0
     beq @back
     ora #$1000
 @back:
+    tax
     rts
 
 rt_set_cell:
     jsr.w cell_offset
-    tax
     lda.b HAL3
     sta.w MAP,x
-    ; Mark the row: bit row&15 of word layer*2 + row/16.
     lda.b HAL2
-    and #$000F
+    and #$001F
     asl
     tax
-    lda.l row_bits,x
-    sta.b T0
-    lda.b HAL2
-    and #$0010
-    lsr
-    lsr
-    lsr
-    ldx.b HAL0
-    beq @back
-    ora #$0004
-@back:
-    tax
-    lda.b T0
-    ora.b DIRTY,x
-    sta.b DIRTY,x
+    ldy.b HAL0
+    bne @front
+    lda.l dirty_low,x
+    tsb.b DIRTY
+    lda.l dirty_high,x
+    tsb.b DIRTY+2
     rtl
+@front:
+    lda.l dirty_low,x
+    tsb.b DIRTY+4
+    lda.l dirty_high,x
+    tsb.b DIRTY+6
+    rtl
+
+; The 32-bit mask of each row, as two words.
+dirty_low:
+    .word $0001, $0002, $0004, $0008, $0010, $0020, $0040, $0080
+    .word $0100, $0200, $0400, $0800, $1000, $2000, $4000, $8000
+    .word 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+dirty_high:
+    .word 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    .word $0001, $0002, $0004, $0008, $0010, $0020, $0040, $0080
+    .word $0100, $0200, $0400, $0800, $1000, $2000, $4000, $8000
 
 rt_get_cell:
     jsr.w cell_offset
-    tax
     lda.w MAP,x
     rtl
 
