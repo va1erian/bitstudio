@@ -20,7 +20,7 @@ use super::sidebar::Sidebar;
 use super::sysclip::SystemClipboard;
 use super::toolbar::ToolStrip;
 use super::{Msg, PaintCanvas};
-use crate::model::{Format, LayerProps, Model, Pixel, Side, Tool};
+use crate::model::{Bitmap, Format, LayerProps, Model, Pixel, Side, Tool};
 use crate::storage::Storage;
 
 use crate::{DEFAULT_HEIGHT, DEFAULT_WIDTH};
@@ -113,12 +113,10 @@ pub struct PaintApp {
     paste_size: PasteSizePrompt,
     /// The paste waiting for the oversized-picture answer.
     pending_paste: Option<PasteKind>,
-    /// The system `image/png` clipboard, if the host wired one.
+    /// The clipboard shared with other programs, if the host has one.
     system: Option<Rc<dyn SystemClipboard>>,
-    /// The PNG last offered to it; what is there now is ours when it matches.
-    last_offered: Option<Vec<u8>>,
-    /// Whether the newest copy is only in the in-app slot (too big to offer).
-    local_newest: bool,
+    /// What it still held when it refused our last copy, which is newer.
+    outdated: Option<Bitmap>,
 }
 
 impl PaintApp {
@@ -216,8 +214,7 @@ impl PaintApp {
             paste_size: PasteSizePrompt::default(),
             pending_paste: None,
             system: None,
-            last_offered: None,
-            local_newest: false,
+            outdated: None,
         };
         app.mark_clean();
         // The window's close button asks like File > Quit does.

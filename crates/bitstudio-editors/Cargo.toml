@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+arboard.workspace = true
 rivet-assets.workspace = true
 xui-core.workspace = true
 xui-paint.workspace = true

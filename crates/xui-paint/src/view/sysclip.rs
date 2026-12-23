@@ -1,20 +1,19 @@
-//! The seam to a system clipboard that carries `image/png`.
+//! The seam to the clipboard shared with other programs.
 //!
-//! The portable crate names no backend, so a host that has one implements
+//! The crate names no backend, so a host that has a clipboard implements
 //! [`SystemClipboard`] and hands it to
 //! [`PaintApp::set_system_clipboard`](super::PaintApp::set_system_clipboard).
-//! The in-app slot always works; the system one only carries a copy small
-//! enough to fit, and a picture another app copied is adopted on paste.
+//! The editor also keeps every copy itself, so copy and paste inside it work
+//! without one.
 
-/// An `image/png` clipboard shared with other applications.
+use crate::model::Bitmap;
+
+/// A clipboard of pictures shared with other programs. An error is a short,
+/// human-readable message.
 pub trait SystemClipboard {
-    /// The largest PNG the clipboard accepts, in bytes.
-    fn max_bytes(&self) -> usize;
+    /// Replaces what the clipboard holds with `picture`.
+    fn offer(&self, picture: &Bitmap) -> Result<(), String>;
 
-    /// Publishes `png` as the newest `image/png` offer. Best effort: a failure
-    /// only means other applications do not see the copy.
-    fn offer_png(&self, png: &[u8]);
-
-    /// The newest `image/png` offer, if there is one.
-    fn request_png(&self) -> Option<Vec<u8>>;
+    /// The picture it holds, or `None` when it holds none (nothing, or text).
+    fn request(&self) -> Result<Option<Bitmap>, String>;
 }

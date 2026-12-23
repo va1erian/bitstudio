@@ -112,7 +112,8 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
   window layers, no raster effects.
 - Sound is six voices of simple waves; there are no samples.
 - No cartridge saves.
-- In the picture editor the Text tool and the system clipboard do nothing yet.
+- The picture editor has no Text tool: it needs fonts, which BitStudio does not
+  ship yet.
 - Exported PC games run on the system they were exported on.
 
 ## Licence

@@ -1,7 +1,7 @@
 //! Pasting through the host's system clipboard: what is offered, which copy is
 //! the newest, and the question about a picture larger than the canvas.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use xui_core::message::{Key, MouseButton};
@@ -15,113 +15,115 @@ fn selection(observer: &Seen) -> Option<(i32, i32, u32, u32)> {
     observer.borrow().selection
 }
 
-/// A system clipboard that keeps what it is given in memory.
+/// A clipboard shared with other programs, in memory.
+#[derive(Default)]
 struct Fake {
-    max: usize,
-    offered: RefCell<Option<Vec<u8>>>,
-    foreign: RefCell<Option<Vec<u8>>>,
+    /// Refuses what the editor offers.
+    refuses: bool,
+    /// Cannot be read.
+    unreadable: Cell<bool>,
+    held: RefCell<Option<Bitmap>>,
 }
 
 impl Fake {
-    fn new(max: usize) -> Rc<Fake> {
-        Rc::new(Fake {
-            max,
-            offered: RefCell::new(None),
-            foreign: RefCell::new(None),
-        })
+    /// Another program copies `picture`.
+    fn hold(&self, picture: Bitmap) {
+        *self.held.borrow_mut() = Some(picture);
     }
 }
 
 impl SystemClipboard for Fake {
-    fn max_bytes(&self) -> usize {
-        self.max
+    fn offer(&self, picture: &Bitmap) -> Result<(), String> {
+        if self.refuses {
+            return Err("it is busy".to_string());
+        }
+        self.hold(picture.clone());
+        Ok(())
     }
-    fn offer_png(&self, png: &[u8]) {
-        *self.offered.borrow_mut() = Some(png.to_vec());
-    }
-    fn request_png(&self) -> Option<Vec<u8>> {
-        self.offered
-            .borrow()
-            .clone()
-            .or_else(|| self.foreign.borrow().clone())
+    fn request(&self) -> Result<Option<Bitmap>, String> {
+        if self.unreadable.get() {
+            return Err("it is busy".to_string());
+        }
+        Ok(self.held.borrow().clone())
     }
 }
 
+/// Selects the top-left 20 x 10 pixels and copies them.
+fn copy_corner(stage: &Stg<'_>, parts: &Parts) {
+    let a = &parts.areas;
+    stage.emit(Msg::Tool(Tool::RectSelect));
+    drag(
+        stage,
+        a.canvas_at(0, 0),
+        a.canvas_at(19, 9),
+        MouseButton::Left,
+    );
+    ctrl(stage, Key::C);
+}
+
 #[test]
-fn a_small_copy_is_offered_as_png_and_a_big_one_stays_in_the_app() {
-    let small = Fake::new(8 * 1024);
-    let sys = Rc::clone(&small);
-    session_with_clipboard(small, move |stage, observer, parts| {
-        let a = &parts.areas;
-        stage.emit(Msg::Tool(Tool::RectSelect));
-        drag(
-            stage,
-            a.canvas_at(0, 0),
-            a.canvas_at(19, 9),
-            MouseButton::Left,
-        );
-        ctrl(stage, Key::C);
-        let png = sys.offered.borrow().clone().expect("offered");
-        let decoded = Bitmap::decode(&png).unwrap();
-        assert_eq!(decoded.size(), (20, 10));
+fn a_copy_is_offered_and_the_newest_copy_is_pasted() {
+    let fake = Rc::new(Fake::default());
+    fake.hold(Bitmap::new(40, 40, RED));
+    let sys = Rc::clone(&fake);
+    session_with_clipboard(fake, move |stage, observer, parts| {
+        copy_corner(stage, parts);
         assert_eq!(status(observer, 3), "Copied");
-    });
-
-    // A cap too small for any picture: nothing is offered, and a picture
-    // another application copied earlier does not win over our newer copy.
-    let tiny = Fake::new(10);
-    *tiny.foreign.borrow_mut() = Some(Bitmap::new(40, 40, RED).encode_png().unwrap());
-    let sys = Rc::clone(&tiny);
-    session_with_clipboard(tiny, move |stage, observer, parts| {
-        let a = &parts.areas;
-        stage.emit(Msg::Tool(Tool::RectSelect));
-        drag(
-            stage,
-            a.canvas_at(0, 0),
-            a.canvas_at(19, 9),
-            MouseButton::Left,
-        );
-        ctrl(stage, Key::C);
-        assert!(sys.offered.borrow().is_none(), "too big to offer");
+        let held = sys.held.borrow().as_ref().map(Bitmap::size);
+        assert_eq!(held, Some((20, 10)));
         ctrl(stage, Key::V);
-        assert_eq!(
-            selection(observer),
-            Some((0, 0, 20, 10)),
-            "our own copy, not the foreign one"
-        );
+        assert_eq!(selection(observer), Some((0, 0, 20, 10)));
+        press(stage, Key::ESCAPE);
+        sys.hold(Bitmap::new(30, 20, BLUE));
+        ctrl(stage, Key::V);
+        assert_eq!(selection(observer), Some((0, 0, 30, 20)));
+        press(stage, Key::ESCAPE);
+        // Text copied elsewhere leaves the last picture to paste.
+        *sys.held.borrow_mut() = None;
+        ctrl(stage, Key::V);
+        assert_eq!(selection(observer), Some((0, 0, 30, 20)));
     });
 }
 
 #[test]
-fn a_picture_another_app_copies_after_our_big_copy_is_pasted() {
-    let tiny = Fake::new(10);
-    *tiny.foreign.borrow_mut() = Some(Bitmap::new(40, 40, RED).encode_png().unwrap());
-    let sys = Rc::clone(&tiny);
-    session_with_clipboard(tiny, move |stage, observer, parts| {
-        let a = &parts.areas;
-        stage.emit(Msg::Tool(Tool::RectSelect));
-        drag(
-            stage,
-            a.canvas_at(0, 0),
-            a.canvas_at(19, 9),
-            MouseButton::Left,
-        );
-        ctrl(stage, Key::C);
-        // Another application copies a different picture afterwards.
-        *sys.foreign.borrow_mut() = Some(Bitmap::new(30, 20, BLUE).encode_png().unwrap());
-        ctrl(stage, Key::V);
+fn a_refused_copy_is_reported_and_still_newer_than_what_was_there() {
+    let fake = Rc::new(Fake {
+        refuses: true,
+        ..Fake::default()
+    });
+    fake.hold(Bitmap::new(40, 40, RED));
+    let sys = Rc::clone(&fake);
+    session_with_clipboard(fake, move |stage, observer, parts| {
+        copy_corner(stage, parts);
         assert_eq!(
-            selection(observer),
-            Some((0, 0, 30, 20)),
-            "the newer foreign picture wins over our too-big copy"
+            status(observer, 3),
+            "Copied, but only inside Paint: it is busy"
         );
+        ctrl(stage, Key::V);
+        assert_eq!(selection(observer), Some((0, 0, 20, 10)), "our own copy");
+        press(stage, Key::ESCAPE);
+        // Another program copies a different picture afterwards.
+        sys.hold(Bitmap::new(30, 20, BLUE));
+        ctrl(stage, Key::V);
+        assert_eq!(selection(observer), Some((0, 0, 30, 20)));
+    });
+}
+
+#[test]
+fn a_clipboard_that_cannot_be_read_says_so() {
+    let fake = Rc::new(Fake::default());
+    fake.unreadable.set(true);
+    session_with_clipboard(fake, |stage, observer, _| {
+        ctrl(stage, Key::V);
+        assert!(!observer.borrow().floating);
+        assert_eq!(status(observer, 3), "Paste failed: it is busy");
     });
 }
 
 #[test]
 fn a_picture_from_another_app_pastes_and_an_oversized_one_asks_first() {
-    let sys = Fake::new(8 * 1024);
-    *sys.foreign.borrow_mut() = Some(Bitmap::new(400, 300, RED).encode_png().unwrap());
+    let sys = Rc::new(Fake::default());
+    sys.hold(Bitmap::new(400, 300, RED));
     session_with_clipboard(sys, |stage, observer, _| {
         // 400 x 300 does not fit 320 x 240: Esc cancels the paste.
         ctrl(stage, Key::V);
@@ -149,8 +151,8 @@ fn a_picture_from_another_app_pastes_and_an_oversized_one_asks_first() {
 
 #[test]
 fn paste_into_new_layer_and_new_image_through_the_menu_keys() {
-    let sys = Fake::new(8 * 1024);
-    *sys.foreign.borrow_mut() = Some(Bitmap::new(30, 20, RED).encode_png().unwrap());
+    let sys = Rc::new(Fake::default());
+    sys.hold(Bitmap::new(30, 20, RED));
     session_with_clipboard(sys, |stage, observer, _| {
         stage.emit(Msg::Command(Command::PasteNewLayer));
         assert!(observer.borrow().floating);

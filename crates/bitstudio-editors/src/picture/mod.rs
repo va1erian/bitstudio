@@ -4,6 +4,7 @@
 //! and it can start new pictures. [`PictureWindow`] stands between it and the
 //! window so that Quit only closes this window and Save always means this file.
 
+mod clipboard;
 mod storage;
 
 use std::cell::{Cell, RefCell};
@@ -19,6 +20,7 @@ use xui_paint::model::{Format, Model};
 use xui_paint::view::{CanvasMsg, Observer, PaintApp, Report, Setup, menu_item};
 use xui_paint::{Msg, Storage};
 
+use self::clipboard::DesktopClipboard;
 use self::storage::{FileStorage, OnSaved};
 use crate::window::{Editor, open_editor};
 use crate::{EditorError, EditorWindow};
@@ -61,7 +63,8 @@ pub struct PictureWindow {
 
 impl PictureWindow {
     /// Builds the editor for the PNG at `path` in the window of `ui`.
-    /// `on_saved` is told the path after each successful save.
+    /// `on_saved` is told the path after each successful save. Copies stay in
+    /// this window; those of [`open_picture`] go to the desktop's clipboard.
     pub fn build(
         ui: &mut Ui<Msg>,
         path: impl Into<PathBuf>,
@@ -320,6 +323,11 @@ pub fn open_picture<M: 'static>(
         PlatformSpec::new(format!("{} - Paint", file_name(&path))).size(Dip(SIZE.0), Dip(SIZE.1));
     let file = path.clone();
     open_editor(ui, spec, path, move |child| {
-        PictureWindow::create(child, file, Rc::new(on_saved)).map_err(EditorError::other)
+        let mut window =
+            PictureWindow::create(child, file, Rc::new(on_saved)).map_err(EditorError::other)?;
+        window
+            .paint
+            .set_system_clipboard(Rc::new(DesktopClipboard::default()));
+        Ok(window)
     })
 }
