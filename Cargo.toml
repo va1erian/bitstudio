@@ -42,6 +42,8 @@ xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8
 
 base64 = "0.22"
 bincode = "2"
+# Pictures copied and pasted between programs; `image-data` is what carries them.
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 cpal = "0.18"
 naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
