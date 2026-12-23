@@ -150,6 +150,14 @@ def plays(page: Page) -> None:
     check(page.evaluate("look.crt") is False, "holding F2 switches once")
 
 
+def leaves_buttons_their_keys(page: Page) -> None:
+    page.focus("#sound")
+    for _ in range(3):
+        page.keyboard.down("Enter")
+    page.keyboard.up("Enter")
+    check(page.evaluate("muted && !running"), "holding Enter on a button only presses it")
+
+
 def survives_errors(page: Page) -> None:
     page.keyboard.press("Enter")
     page.wait_for_timeout(500)
@@ -190,6 +198,7 @@ def main() -> int:
         keeps_sound(opened(browser))
         for name in ("brick-storm", "emberfall"):
             plays(opened(browser, (SITE / f"{name}.html").as_uri()))
+        leaves_buttons_their_keys(opened(browser))
         survives_errors(opened(browser))
         browser.close()
         browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)

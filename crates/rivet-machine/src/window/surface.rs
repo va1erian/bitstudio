@@ -118,10 +118,20 @@ impl Screen {
         Some(size)
     }
 
-    fn configure(&self) -> Result<(), wgpu::Error> {
-        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    fn configure(&self) -> Result<(), String> {
+        let memory = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         self.surface.configure(&self.device, &self.config);
-        pollster::block_on(scope.pop()).map_or(Ok(()), Err)
+        for scope in [validation, memory] {
+            if let Some(error) = pollster::block_on(scope.pop()) {
+                return Err(error.to_string());
+            }
+        }
+        // No scope sees this one, only the callback.
+        if self.lost.load(Ordering::Relaxed) {
+            return Err("the device was lost".to_owned());
+        }
+        Ok(())
     }
 
     fn present(&self, frame: wgpu::SurfaceTexture, window: (u32, u32), picture: &[u8], look: Look) {

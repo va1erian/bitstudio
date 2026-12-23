@@ -89,8 +89,13 @@ function listen() {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     // A button that has the keyboard keeps Enter for itself.
     if (event.target.closest?.("footer button") && event.code === "Enter") return;
-    if (event.code === "F2") event.repeat || toggle("crt");
-    else if (event.code === "F3") event.repeat || toggle("whole");
+    // Nor is a key that a button got first a press in the game.
+    if (event.repeat) {
+      if (event.code !== "Tab") event.preventDefault();
+      return;
+    }
+    if (event.code === "F2") toggle("crt");
+    else if (event.code === "F3") toggle("whole");
     else if (player.key(event.code, true)) begin();
     else return;
     event.preventDefault();

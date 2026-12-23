@@ -85,6 +85,8 @@ and C, <kbd>Enter</kbd> for Start. In the PC and the web player,
 <kbd>F2</kbd> switches the look of an old television and <kbd>F3</kbd> whole-number
 scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
+![Emberfall with the look of an old television](docs/images/crt.png)
+
 ## Documents
 
 - [The language](docs/language.md)

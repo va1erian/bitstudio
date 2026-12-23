@@ -55,7 +55,7 @@ WebAssembly program inside, with the bytecode in a `<script>`. The page's
 scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
 
 `tools/build_site.py` makes the demo site, which `.github/workflows/pages.yml`
-puts on the branch `gh-pages` whenever `main` changes.
+deploys to GitHub Pages whenever `main` changes.
 `tools/test_site.py` plays its pages in a headless browser.
 
 ## MIR rules
