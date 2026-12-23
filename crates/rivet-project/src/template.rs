@@ -1,0 +1,70 @@
+//! What new projects start with.
+
+use crate::{MANIFEST, Manifest, Project};
+use std::io;
+use std::path::Path;
+
+/// A starting point for a project.
+#[derive(Debug)]
+pub struct Template {
+    /// A short name.
+    pub id: &'static str,
+    /// The name shown to people.
+    pub title: &'static str,
+    /// One sentence about it.
+    pub about: &'static str,
+    files: &'static [(&'static str, &'static [u8])],
+}
+
+macro_rules! files {
+    ($folder:literal: $($path:literal),*) => {
+        &[$(($path, include_bytes!(concat!("../templates/", $folder, "/", $path)))),*]
+    };
+}
+
+/// Every template; the first is the default.
+pub const TEMPLATES: &[Template] = &[
+    Template {
+        id: "starter",
+        title: "Starter",
+        about: "A ship to fly, stars to catch, a score and sounds.",
+        files: files!("starter": "src/main.rv", "gfx/ship.png", "gfx/star.png", "gfx/sky.png"),
+    },
+    Template {
+        id: "empty",
+        title: "Empty",
+        about: "One line of text.",
+        files: files!("empty": "src/main.rv"),
+    },
+];
+
+impl Template {
+    /// The template called `id`.
+    pub fn find(id: &str) -> Option<&'static Template> {
+        TEMPLATES.iter().find(|t| t.id == id)
+    }
+
+    /// Creates a project in `folder`, which may exist if it is empty.
+    ///
+    /// # Errors
+    ///
+    /// When there is something in the folder or a file cannot be written.
+    pub fn create(&self, folder: &Path, title: &str) -> io::Result<Project> {
+        if folder.exists() && std::fs::read_dir(folder)?.next().is_some() {
+            let message = format!("{} is not empty", folder.display());
+            return Err(io::Error::new(io::ErrorKind::AlreadyExists, message));
+        }
+        let manifest = Manifest::new(title);
+        Manifest::parse(&manifest.to_text()).map_err(io::Error::other)?;
+        for (path, bytes) in self.files {
+            let path = folder.join(path);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(path, bytes)?;
+        }
+        std::fs::write(folder.join(".gitignore"), "/build\n")?;
+        std::fs::write(folder.join(MANIFEST), manifest.to_text())?;
+        Project::open(folder).map_err(|p| io::Error::other(p.to_string()))
+    }
+}

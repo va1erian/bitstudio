@@ -47,28 +47,39 @@ impl<'a> Lowerer<'_, 'a> {
         value: &'a Expr,
     ) -> Checked<()> {
         let mut place = self.place(target)?;
-        // The index is used after the value is computed, and twice by `op=`.
+        let mark = self.out.len();
+        let right = match op {
+            None => Value::new(place.ty, self.typed(value, place.ty)?),
+            Some(op) => {
+                let shift = matches!(op, Binary::Shl | Binary::Shr);
+                let hint = if shift || place.ty == Type::Tile {
+                    Type::U16
+                } else {
+                    place.ty
+                };
+                self.expr(value, Some(hint))?
+            }
+        };
         if let Slot::Element(id, index) = place.slot {
-            let index = self.save(Value::new(Type::U16, index));
+            // The index is what it was before the value was computed, and
+            // `op=` uses it twice.
+            let mut index = self.keep(mark, Value::new(Type::U16, index));
+            if op.is_some() && !matches!(index.expr, Mir::Local(_) | Mir::Const(..)) {
+                index = self.save(index);
+            }
             place.slot = Slot::Element(id, index.expr);
         }
         let result = match op {
-            None => self.typed(value, place.ty)?,
-            Some(op) => self.combined(&place, op, target.span, value)?,
+            None => right.expr,
+            Some(op) => self.combined(&place, op, right, value.span)?,
         };
         self.out.push(place.write(result));
         Ok(())
     }
 
-    fn combined(&mut self, place: &Place, op: Binary, span: Span, value: &'a Expr) -> Checked<Mir> {
-        let shift = matches!(op, Binary::Shl | Binary::Shr);
-        let hint = if shift || place.ty == Type::Tile {
-            Type::U16
-        } else {
-            place.ty
-        };
-        // `a += f()` adds to what `a` is after `f`, as in Rust.
-        let right = self.expr(value, Some(hint))?;
+    /// What `place op= right` stores. `a += f()` adds to what `a` is after
+    /// `f`, as in Rust.
+    fn combined(&mut self, place: &Place, op: Binary, right: Value, span: Span) -> Checked<Mir> {
         let left = place.read();
         let op = match op {
             Binary::Add => BinOp::Add,
@@ -79,11 +90,11 @@ impl<'a> Lowerer<'_, 'a> {
             Binary::BitAnd => BinOp::And,
             Binary::BitOr => BinOp::Or,
             Binary::BitXor => BinOp::Xor,
-            Binary::Shl => return Ok(self.shifted(BinOp::Shl, left, right, value.span)?.expr),
-            Binary::Shr => return Ok(self.shifted(BinOp::Shr, left, right, value.span)?.expr),
+            Binary::Shl => return Ok(self.shifted(BinOp::Shl, left, right, span)?.expr),
+            Binary::Shr => return Ok(self.shifted(BinOp::Shr, left, right, span)?.expr),
             _ => return self.cx.error(span, "this operator cannot assign"),
         };
-        Ok(self.arithmetic(value.span, op, left, right)?.expr)
+        Ok(self.arithmetic(span, op, left, right)?.expr)
     }
 
     fn place(&mut self, target: &'a Expr) -> Checked<Place> {
