@@ -168,8 +168,7 @@ pub(super) fn place(program: &Program) -> Result<Placed, BuildError> {
     // How often each function runs, roughly.
     let mut heat = vec![1u64; uses.len()];
     for &f in &order {
-        for i in 0..uses[f].calls.len() {
-            let (callee, weight) = uses[f].calls[i];
+        for &(callee, weight) in &uses[f].calls {
             let calls = heat[f].saturating_mul(weight).min(1 << 40);
             heat[callee] = heat[callee].saturating_add(calls);
         }
