@@ -37,6 +37,8 @@ xui-canvas = { git = "https://github.com/va1erian/xui", rev = "c8961f988b713ecd8
 xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "c8961f988b713ecd832e106bce4d6de7a10a0ac8" }
 
 bincode = "2"
+cpal = "0.18"
+minifb = "0.29"
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
