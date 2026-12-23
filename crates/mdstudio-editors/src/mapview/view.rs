@@ -9,12 +9,11 @@ use xui_core::arrange::{Handle, Layout};
 use xui_core::message::{Key, Modifiers};
 use xui_core::widget::{ComboBox, HasText, NumberField, StatusBar, ToggleButton};
 
-use super::file::{MapFile, save};
+use super::file::MapFile;
 use super::layout::{self, Handles};
 use super::pane::{Pane, Pointer};
 use super::state::{Guide, State};
 use super::surface::Surface;
-use crate::EditorError;
 use crate::map::{Camera, Tool};
 
 /// What the map editor's widgets ask of it.
@@ -94,12 +93,16 @@ pub(super) type OnSaved = Rc<dyn Fn(&Path)>;
 pub struct MapView<M: 'static> {
     pub(super) state: Rc<RefCell<State>>,
     handles: Handles<M>,
-    path: PathBuf,
+    pub(super) path: PathBuf,
     pictures: Vec<String>,
-    on_saved: OnSaved,
+    pub(super) on_saved: OnSaved,
+    /// The file as last read or written here.
+    pub(super) disk: Vec<u8>,
+    /// Set when a save was refused because the file had changed.
+    pub(super) conflict: bool,
     /// The map size last written into the size fields, so that typing in them
     /// is not undone by the next message.
-    sized: (u16, u16),
+    pub(super) sized: (u16, u16),
 }
 
 impl<M: 'static> MapView<M> {
@@ -121,6 +124,8 @@ impl<M: 'static> MapView<M> {
             path: file.path,
             pictures: file.pictures,
             on_saved: Rc::new(on_saved),
+            disk: file.disk,
+            conflict: false,
             sized: (0, 0),
         };
         (view, layout)
@@ -187,29 +192,6 @@ impl<M: 'static> MapView<M> {
                 state.fit_screen((bounds.width(), bounds.height()));
             }
         }
-    }
-
-    /// Writes the file and tells the save hook. The failure is also shown in
-    /// the status bar.
-    pub fn save(&mut self) -> Result<(), EditorError> {
-        let result = {
-            let mut state = self.state.borrow_mut();
-            state.finish_drag();
-            state.editor.document.end_stroke();
-            let result = save(&self.path, state.editor.document.map());
-            match &result {
-                Ok(()) => {
-                    state.editor.document.mark_saved();
-                    state.message = Some("Saved".to_string());
-                }
-                Err(error) => state.message = Some(format!("Save failed: {error}")),
-            }
-            result
-        };
-        if result.is_ok() {
-            (self.on_saved)(&self.path);
-        }
-        result
     }
 
     /// Acts on `msg` and brings the widgets up to date.

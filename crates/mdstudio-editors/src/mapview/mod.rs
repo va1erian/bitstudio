@@ -1,5 +1,6 @@
 //! The map editor's widgets and window.
 
+mod disk;
 mod file;
 mod layout;
 mod paint;

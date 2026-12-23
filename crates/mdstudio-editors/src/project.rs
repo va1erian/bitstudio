@@ -47,6 +47,17 @@ fn search(folder: &Path, prefix: &str, depth: usize, found: &mut Vec<String>) {
     }
 }
 
+/// Whether the file at `path` holds something other than `known`, the bytes
+/// last read from or written to it. A file that is gone holds nothing that
+/// writing could destroy.
+pub(crate) fn changed_on_disk(path: &Path, known: &[u8]) -> Result<bool, EditorError> {
+    match fs::read(path) {
+        Ok(now) => Ok(now != known),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(EditorError::file(path, error)),
+    }
+}
+
 /// Replaces the contents of `path`, so that a failed write leaves the old file.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EditorError> {
     let mut name = path

@@ -29,6 +29,18 @@ const SIZE: (f32, f32) = (900.0, 640.0);
 /// Menu rows that would turn the window to another picture.
 const NO_ROWS: [Msg; 3] = [Msg::New, Msg::NewTransparent, Msg::SaveAs];
 
+/// What the window is asking.
+#[derive(Clone, Copy)]
+enum Question {
+    /// What to do with unsaved changes before closing.
+    Unsaved,
+    /// What to do about a save that failed while closing.
+    Failed,
+    /// What to do about a file that changed on disk; `closing` closes the
+    /// window once it is overwritten.
+    Changed { closing: bool },
+}
+
 /// The app of a picture editor window. [`open_picture`] makes one in a
 /// secondary window; [`PictureWindow::build`] makes one for a window the host
 /// already has.
@@ -42,7 +54,7 @@ pub struct PictureWindow {
     /// Whether the picture has yet to be zoomed to fit the window.
     unfitted: bool,
     /// The open question about unsaved changes.
-    prompt: Option<TaskDialog<Msg>>,
+    prompt: Option<(Question, TaskDialog<Msg>)>,
     dirty: Rc<Cell<bool>>,
     name: String,
 }
@@ -133,51 +145,112 @@ impl PictureWindow {
             return;
         }
         let message = format!("{} has unsaved changes.", self.name);
-        self.ask(ui, "Save changes?", &message, "Save");
+        self.ask(ui, Question::Unsaved, "Save changes?", &message);
     }
 
-    fn ask(&mut self, ui: &mut Ui<Msg>, title: &str, message: &str, save: &str) {
+    fn ask(&mut self, ui: &mut Ui<Msg>, question: Question, title: &str, message: &str) {
+        let commands = match question {
+            Question::Unsaved => ["Save", "Don't Save"],
+            Question::Failed => ["Try again", "Don't Save"],
+            Question::Changed { .. } => ["Overwrite", "Reload"],
+        };
         let dialog = TaskDialog::new(ui, title, message)
-            .and_then(|dialog| dialog.icon(TaskDialogIcon::Warning).command(save))
-            .and_then(|dialog| dialog.command("Don't Save"));
+            .and_then(|dialog| dialog.icon(TaskDialogIcon::Warning).command(commands[0]))
+            .and_then(|dialog| dialog.command(commands[1]));
         match dialog {
             Ok(dialog) => {
                 let dialog = dialog.on_action(|action| Some(Msg::Unsaved(action)));
                 dialog.open();
-                self.prompt = Some(dialog);
+                self.prompt = Some((question, dialog));
             }
             // Without a way to ask, keeping the window open loses nothing.
             Err(error) => ui.set_window_title(&format!("{} - {error}", self.name)),
         }
     }
 
-    /// The question was answered: command 0 saves, command 1 discards.
-    fn answer(&mut self, ui: &mut Ui<Msg>, action: TaskDialogAction) {
-        if let Some(prompt) = self.prompt.take() {
-            prompt.close();
+    /// Asks what to do if the last save found the file changed.
+    fn ask_if_changed(&mut self, ui: &mut Ui<Msg>, closing: bool) -> bool {
+        let changed = self.storage.take_conflict();
+        if changed {
+            let message = format!("Another program changed {}.", self.name);
+            let question = Question::Changed { closing };
+            self.ask(ui, question, "The file has changed", &message);
         }
-        match action {
-            TaskDialogAction::Command(0) => {
-                // Pasted or moved pixels become part of the picture first.
-                self.paint.update(Msg::FloatCommit, ui);
-                let saved = self
-                    .encoded()
-                    .ok_or_else(|| "the picture is too large to encode".to_string())
-                    .and_then(|bytes| self.storage.save(&bytes));
-                match saved {
-                    Ok(()) => {
-                        self.dirty.set(false);
-                        ui.close();
-                    }
-                    Err(error) => self.ask(ui, "Could not save", &error, "Try again"),
-                }
+        changed
+    }
+
+    /// The open question was answered.
+    fn answer(&mut self, ui: &mut Ui<Msg>, action: TaskDialogAction) {
+        let Some((question, prompt)) = self.prompt.take() else {
+            return;
+        };
+        prompt.close();
+        match (question, action) {
+            (_, TaskDialogAction::Cancel) => {}
+            (Question::Unsaved | Question::Failed, TaskDialogAction::Command(0)) => {
+                self.save_and_close(ui)
             }
-            TaskDialogAction::Command(_) => {
+            (Question::Unsaved | Question::Failed, _) => {
                 self.dirty.set(false);
                 ui.close();
             }
-            TaskDialogAction::Cancel => {}
+            (Question::Changed { closing }, TaskDialogAction::Command(0)) => {
+                self.storage.force_next();
+                if closing {
+                    self.save_and_close(ui);
+                } else {
+                    self.forward(Msg::Save, ui);
+                    // Not left for a later save, should this one not happen.
+                    self.storage.cancel_force();
+                }
+            }
+            // The paint app reads the file again, as it did at start-up.
+            (Question::Changed { .. }, _) => self.forward(Msg::OpenStartup, ui),
         }
+    }
+
+    fn save_and_close(&mut self, ui: &mut Ui<Msg>) {
+        // Pasted or moved pixels become part of the picture first.
+        self.paint.update(Msg::FloatCommit, ui);
+        let saved = self
+            .encoded()
+            .ok_or_else(|| "the picture is too large to encode".to_string())
+            .and_then(|bytes| self.storage.save(&bytes));
+        match saved {
+            Ok(()) => {
+                self.dirty.set(false);
+                ui.close();
+            }
+            Err(error) => {
+                if !self.ask_if_changed(ui, true) {
+                    self.ask(ui, Question::Failed, "Could not save", &error);
+                }
+            }
+        }
+    }
+
+    /// Hands `msg` to the paint app and follows what it did.
+    fn forward(&mut self, msg: Msg, ui: &mut Ui<Msg>) {
+        self.paint.update(msg, ui);
+        let menu = self.paint.menu();
+        for row in NO_ROWS.into_iter().filter_map(menu_item) {
+            menu.set_enabled(row, false);
+        }
+        if self.loaded.take() {
+            self.storage.accept_loaded();
+            if let Some(bytes) = self.encoded() {
+                self.storage.set_saved(bytes);
+            }
+            if std::mem::take(&mut self.unfitted) {
+                self.fit(ui);
+            }
+        }
+        // Encoding the picture on every step of a stroke would slow drawing.
+        let drawing = matches!(msg, Msg::Canvas(CanvasMsg::Move { .. } | CanvasMsg::View));
+        if !drawing {
+            self.refresh_dirty();
+        }
+        self.ask_if_changed(ui, false);
     }
 }
 
@@ -201,24 +274,7 @@ impl App for PictureWindow {
         if NO_ROWS.contains(&msg) {
             return;
         }
-        self.paint.update(msg, ui);
-        let menu = self.paint.menu();
-        for row in NO_ROWS.into_iter().filter_map(menu_item) {
-            menu.set_enabled(row, false);
-        }
-        if self.loaded.take() {
-            if let Some(bytes) = self.encoded() {
-                self.storage.set_saved(bytes);
-            }
-            if std::mem::take(&mut self.unfitted) {
-                self.fit(ui);
-            }
-        }
-        // Encoding the picture on every step of a stroke would slow drawing.
-        let drawing = matches!(msg, Msg::Canvas(CanvasMsg::Move { .. } | CanvasMsg::View));
-        if !drawing {
-            self.refresh_dirty();
-        }
+        self.forward(msg, ui);
     }
 }
 

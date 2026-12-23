@@ -136,7 +136,10 @@ fn maps_parse_with_comments_and_round_trip() {
     let map = Map::parse(text).unwrap();
     assert_eq!((map.width, map.height), (3, 2));
     assert_eq!(map.cells, [1, Map::EMPTY, 1023, Map::EMPTY, 2, 3]);
-    assert_eq!(map.to_text(), "map 3 2\n   1    . 1023\n   .    2    3\n");
+    assert_eq!(
+        map.to_text(),
+        "# a level\n\nmap 3 2\n   1    . 1023 # first\n\n   .    2    3\n"
+    );
     assert_eq!(Map::parse(&map.to_text()), Ok(map));
     let largest = Map::new(256, 256);
     assert_eq!(Map::parse(&largest.to_text()), Ok(largest));
@@ -203,4 +206,23 @@ fn a_tiles_comment_survives_reading_and_writing() {
     ] {
         assert_eq!(Map::parse(text).unwrap().tiles, None, "{text:?}");
     }
+}
+
+#[test]
+fn comments_survive_reading_and_writing() {
+    let text = "# Level one\n\nmap 2 3  # small\n# tiles gfx/a.png\n# the sky\n\
+                . . # empty\n\n# the ground\n1 2\t# grass\n3 4\n# the end\n";
+    let map = Map::parse(text).unwrap();
+    assert_eq!(map.tiles.as_deref(), Some("gfx/a.png"));
+    assert_eq!(map.to_text(), text);
+
+    // What stood with a row goes only when the row does.
+    let mut cut = Map::new(2, 1);
+    cut.cells.copy_from_slice(&map.cells[..2]);
+    cut.tiles = map.tiles.clone();
+    cut.notes = map.notes.resized(1);
+    assert_eq!(
+        cut.to_text(),
+        "# Level one\n\nmap 2 1  # small\n# tiles gfx/a.png\n# the sky\n. . # empty\n# the end\n"
+    );
 }

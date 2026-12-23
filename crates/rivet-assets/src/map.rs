@@ -10,6 +10,14 @@
 //! A comment `# tiles gfx/bricks.png` before the first row names the tile set
 //! the map is drawn with, relative to the project. The compiler ignores it;
 //! the editor shows the map with it.
+//!
+//! Comments are kept by [`Map::notes`], so that writing a map back does not
+//! lose them.
+
+mod notes;
+
+pub use notes::MapNotes;
+use notes::RowNote;
 
 use std::fmt::Write as _;
 
@@ -33,6 +41,8 @@ pub struct Map {
     /// The picture the map's tiles come from, relative to the project, with
     /// `/` separators. Kept as a `# tiles` comment; see [`Map::tiles_path`].
     pub tiles: Option<String>,
+    /// The file's comments and blank lines.
+    pub notes: MapNotes,
 }
 
 impl Map {
@@ -48,6 +58,7 @@ impl Map {
             height,
             cells: vec![Map::EMPTY; usize::from(width) * usize::from(height)],
             tiles: None,
+            notes: MapNotes::default(),
         }
     }
 
@@ -84,39 +95,60 @@ impl Map {
     /// tile numbers, `.` for an empty cell.
     pub fn parse(text: &str) -> Result<Map, AssetError> {
         let text = text.trim_start_matches('\u{feff}');
-        let mut lines = text
-            .lines()
-            .enumerate()
-            .map(|(i, line)| (i + 1, line.split('#').next().unwrap_or("").trim()))
-            .filter(|(_, line)| !line.is_empty());
-
-        let (number, header) = lines.next().ok_or_else(|| {
-            AssetError::at_line(1, "the map is empty; it must start with `map WIDTH HEIGHT`")
-        })?;
-        let (width, height) = parse_header(number, header)?;
-        let mut map = Map::new(width, height);
-        map.tiles = tiles_comment(text);
-
+        let mut map: Option<Map> = None;
+        // Comment and blank lines that wait for the line they stand above.
+        let mut above = Vec::new();
+        let mut tiles = None;
         let mut rows = 0;
-        let mut last = number;
-        for (number, line) in lines {
+        let mut last = 1;
+        for (i, line) in text.lines().enumerate() {
+            let number = i + 1;
+            let content = line.split('#').next().unwrap_or("").trim();
+            if content.is_empty() {
+                match tiles_comment(line) {
+                    Some(path) if rows == 0 && tiles.is_none() => tiles = Some(path),
+                    _ => above.push(line.to_string()),
+                }
+                continue;
+            }
+            // The comment after the content, with the space ahead of it.
+            let end = line.find('#').map_or("", |hash| {
+                let start = line[..hash].trim_end().len();
+                &line[start..]
+            });
+            let Some(map) = map.as_mut() else {
+                let (width, height) = parse_header(number, content)?;
+                let mut new = Map::new(width, height);
+                new.notes.header = std::mem::take(&mut above);
+                new.notes.header_end = end.to_string();
+                map = Some(new);
+                last = number;
+                continue;
+            };
+            let (width, height) = (usize::from(map.width), map.height);
             if rows == usize::from(height) {
                 let message = format!("the map has more than the {height} rows it declares");
                 return Err(AssetError::at_line(number, message));
             }
-            let start = rows * usize::from(width);
-            parse_row(
-                number,
-                line,
-                &mut map.cells[start..start + usize::from(width)],
-            )?;
+            parse_row(number, content, &mut map.cells[rows * width..][..width])?;
+            map.notes.rows.push(RowNote {
+                above: std::mem::take(&mut above),
+                end: end.to_string(),
+            });
             rows += 1;
             last = number;
         }
-        if rows < usize::from(height) {
+        let mut map = map.ok_or_else(|| {
+            AssetError::at_line(1, "the map is empty; it must start with `map WIDTH HEIGHT`")
+        })?;
+        if rows < usize::from(map.height) {
+            let height = map.height;
             let message = format!("the map ends after {rows} of its {height} rows");
             return Err(AssetError::at_line(last, message));
         }
+        map.tiles = tiles;
+        map.notes.end = above;
+        map.notes.trim();
         Ok(map)
     }
 
@@ -127,39 +159,45 @@ impl Map {
             tile => tile.to_string(),
         };
         let column = self.cells.iter().map(|c| token(c).len()).max().unwrap_or(1);
-        let mut text = format!("map {} {}\n", self.width, self.height);
+        let mut text = String::new();
+        push_lines(&mut text, &self.notes.header);
+        // Writing to a `String` cannot fail.
+        let _ = writeln!(
+            text,
+            "map {} {}{}",
+            self.width, self.height, self.notes.header_end
+        );
         if let Some(path) = self.tiles.as_deref().and_then(Map::tiles_path) {
             let _ = writeln!(text, "# tiles {path}");
         }
-        for row in self.cells.chunks(usize::from(self.width.max(1))) {
+        let width = usize::from(self.width.max(1));
+        for (y, row) in self.cells.chunks(width).enumerate() {
+            let note = self.notes.rows.get(y);
+            push_lines(&mut text, note.map_or(&[], |note| &note.above));
             for (x, cell) in row.iter().enumerate() {
                 let gap = if x == 0 { "" } else { " " };
-                // Writing to a `String` cannot fail.
                 let _ = write!(text, "{gap}{:>column$}", token(cell));
             }
+            text.push_str(note.map_or("", |note| &note.end));
             text.push('\n');
         }
+        push_lines(&mut text, &self.notes.end);
         text
     }
 }
 
-/// The path of the first `# tiles` comment ahead of the rows.
-fn tiles_comment(text: &str) -> Option<String> {
-    let mut header_seen = false;
-    for line in text.lines().map(str::trim) {
-        if let Some(comment) = line.strip_prefix('#') {
-            let named = comment.trim_start().strip_prefix("tiles ");
-            if let Some(path) = named.and_then(Map::tiles_path) {
-                return Some(path);
-            }
-        } else if !line.is_empty() {
-            if header_seen {
-                break;
-            }
-            header_seen = true;
-        }
+fn push_lines(text: &mut String, lines: &[String]) {
+    for line in lines {
+        text.push_str(line);
+        text.push('\n');
     }
-    None
+}
+
+/// The path a `# tiles` comment line names.
+fn tiles_comment(line: &str) -> Option<String> {
+    let comment = line.trim().strip_prefix('#')?;
+    let named = comment.trim_start().strip_prefix("tiles ")?;
+    Map::tiles_path(named)
 }
 
 fn parse_header(number: usize, line: &str) -> Result<(u16, u16), AssetError> {
