@@ -236,6 +236,9 @@ pub enum HalOp {
     SetColor,
     /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
     Fade,
+    /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
+    /// the picture off while they are copied. Takes some frames.
+    Stage,
     /// `(player U8) -> U16`: buttons held, sampled by `EndFrame`: up 1, down 2,
     /// left 4, right 8, A 16, B 32, C 64, Start 128.
     Pad,
@@ -265,7 +268,7 @@ impl HalOp {
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
-            HalOp::Fade | HalOp::Pad => &[Ty::U8],
+            HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
         }

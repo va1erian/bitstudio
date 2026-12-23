@@ -20,6 +20,7 @@ const STARTERS: &[&str] = &[
     "on",
     "sprite",
     "tiles",
+    "stage",
     "map",
     "font",
     "sound",
@@ -109,6 +110,12 @@ impl Parser<'_> {
             }
             "sprite" => self.sprite(),
             "tiles" => self.asset().map(|(name, path)| Item::Tiles(name, path)),
+            "stage" => {
+                let name = self.name("the stage's name")?;
+                self.expect("{")?;
+                let pictures = self.list("}", |p| p.name("the name of `tiles` or a `sprite`"))?;
+                Ok(Item::Stage(name, pictures))
+            }
             "map" => self.asset().map(|(name, path)| Item::Map(name, path)),
             "font" => self.path_value().map(Item::Font),
             "sound" => {

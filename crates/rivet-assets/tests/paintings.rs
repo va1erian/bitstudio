@@ -1,0 +1,137 @@
+//! Sheets that are looked up tile by tile, and stages that take turns in video
+//! memory.
+
+mod common;
+
+use common::{picture, shade};
+use rivet_assets::{Packer, Picture};
+use rivet_mir::Target;
+
+/// The tile and the palette of a cell.
+fn parts(target: Target, cell: u16) -> (u16, u16) {
+    let (bits, tiles) = if target == Target::MegaDrive {
+        (13, 0x7FF)
+    } else {
+        (10, 0x3FF)
+    };
+    (cell & tiles, cell >> bits & 3)
+}
+
+/// Four tiles of 15 colours each, 60 in all.
+fn rainbow() -> Picture {
+    picture(32, 8, |x, y| shade(x / 8 * 15 + (x % 8 + y * 8) % 15))
+}
+
+#[test]
+fn a_sheet_may_have_a_palette_for_each_tile() {
+    for target in Target::ALL {
+        let mut packer = Packer::new(target);
+        let id = packer.tiles("rainbow", &rainbow()).unwrap();
+        let packed = packer.finish().unwrap();
+        let set = &packed.tile_sets[id.0];
+        assert!(!set.consecutive);
+        let mut palettes: Vec<_> = set.cells.iter().map(|c| parts(target, *c).1).collect();
+        palettes.sort_unstable();
+        assert_eq!(palettes, [0, 1, 2, 3], "{}", target.title());
+    }
+}
+
+#[test]
+fn a_tile_has_no_more_colours_than_a_palette() {
+    let mut packer = Packer::new(Target::Pc);
+    let busy = picture(8, 8, |x, y| shade((x + y * 8) % 16));
+    let few = picture(16, 8, |x, _| shade(x));
+    assert!(packer.tiles("busy", &busy).is_err());
+    assert!(packer.tiles("few", &few).is_ok());
+}
+
+/// 32 by `rows` tiles that repeat one crooked tile, mirrored in every column
+/// but the first of four, with blank ones between.
+fn wallpaper(rows: u32) -> Picture {
+    picture(256, rows * 8, |x, y| {
+        let (column, mut dx) = (x / 8 % 4, x % 8);
+        if column == 3 {
+            return [0; 4];
+        }
+        let mut dy = y % 8;
+        if column >= 1 {
+            dx = 7 - dx;
+        }
+        if column == 2 {
+            dy = 7 - dy;
+        }
+        shade(1 + u32::from(dx > dy) + u32::from(dx == 0) * 2)
+    })
+}
+
+#[test]
+fn a_painting_shares_the_tiles_that_it_repeats() {
+    for target in Target::ALL {
+        let mut packer = Packer::new(target);
+        let small = packer.tiles("small", &wallpaper(8)).unwrap();
+        let large = packer.tiles("large", &wallpaper(9)).unwrap();
+        let packed = packer.finish().unwrap();
+        // 256 tiles are still a list that a program may count through.
+        let list = &packed.tile_sets[small.0];
+        assert!(list.consecutive);
+        assert_eq!(list.cells[255], list.cells[0] + 255);
+        let painting = &packed.tile_sets[large.0];
+        assert!(!painting.consecutive);
+        let first = painting.cells[0];
+        let (flip_x, flip_y) = (target.cell_flip_x(), target.cell_flip_y());
+        let row = [first, first | flip_x, first | flip_x | flip_y, 0];
+        for (i, cell) in painting.cells.iter().enumerate() {
+            assert_eq!(*cell, row[i % 4], "{} tile {i}", target.title());
+        }
+        // The blank tile, the list, and the one of the painting.
+        assert_eq!(packed.assets.tiles.len(), (1 + 256 + 1) * 32);
+    }
+}
+
+/// Tiles that spell their numbers from `first` on, in two colours of `hue`.
+fn numbers(count: u32, first: u32, hue: u32) -> Picture {
+    picture(count * 8, 8, move |x, y| {
+        let set = (first + x / 8) >> y & 1 == 1 && x % 8 > 0;
+        shade(hue + u32::from(set))
+    })
+}
+
+#[test]
+fn stages_reuse_video_memory_and_palettes() {
+    for target in Target::ALL {
+        let mut packer = Packer::new(target);
+        let always = packer.tiles("always", &numbers(8, 0, 0)).unwrap();
+        // Together they would need six palettes.
+        let scenes = [15, 30, 45].map(|hue| {
+            let colors = picture(128, 8, move |x, y| shade(hue + (x + y) % 15));
+            packer.tiles("scene", &colors).unwrap()
+        });
+        for id in scenes {
+            packer.stage("scene", &[id], &[]).unwrap();
+        }
+        let packed = packer.finish().unwrap();
+        let first = |id: usize| parts(target, packed.tile_sets[id].cells[0]).0;
+        assert_eq!(first(scenes[0].0), first(scenes[1].0));
+        assert_eq!(first(scenes[0].0), first(scenes[2].0));
+        assert_ne!(first(scenes[0].0), first(always.0));
+        assert_eq!(packed.assets.stages.len(), 3);
+        for stage in &packed.assets.stages {
+            assert_eq!(stage.palette.len(), 64);
+            let loaded: u16 = stage.tiles.iter().map(|load| load.count).sum();
+            assert_eq!(loaded, 8 + 16, "{}", target.title());
+        }
+    }
+}
+
+#[test]
+fn a_stage_that_does_not_fit_is_named() {
+    let mut packer = Packer::new(Target::Pc);
+    let small = packer.tiles("small", &numbers(8, 0, 0)).unwrap();
+    let sheets: Vec<_> = (0..9)
+        .map(|_| packer.tiles("part", &numbers(128, 0, 0)).unwrap())
+        .collect();
+    packer.stage("ROOM", &[small], &[]).unwrap();
+    packer.stage("PLAIN", &sheets, &[]).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.contains("`PLAIN`"), "{message}");
+}

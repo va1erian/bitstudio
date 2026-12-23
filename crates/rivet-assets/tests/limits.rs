@@ -73,19 +73,28 @@ fn snes_has_separate_playfield_and_sprite_budgets() {
 #[test]
 fn budget_errors_name_the_largest_sheets() {
     let mut packer = Packer::new(Target::Pc);
-    packer.tiles("sky", &solid(1024, 512)).unwrap();
+    // Every tile spells its number inside a corner, so none repeats.
+    let sky = picture(1024, 512, |x, y| {
+        let (dx, dy) = (x % 8, y % 8);
+        let number = y / 8 * 128 + x / 8;
+        let bit = (dy * 7 + dx).saturating_sub(8);
+        shade(u32::from(
+            dx == 0 || dy == 0 || bit < 13 && number >> bit & 1 == 1,
+        ))
+    });
+    packer.tiles("sky", &sky).unwrap();
     packer.tiles("dot", &solid(8, 8)).unwrap();
     let message = packer.finish().unwrap_err().to_string();
     assert!(message.contains("`sky` (8192 tiles), `dot` (1 tiles)"));
 }
 
 #[test]
-fn a_sheet_holds_fifteen_colours_after_conversion() {
+fn a_sprite_holds_fifteen_colours_after_conversion() {
     let colours = |n: u32| picture(64, 8, move |x, _| shade(x % n));
     for target in Target::ALL {
         let mut packer = Packer::new(target);
-        assert!(packer.tiles("ok", &colours(15)).is_ok());
-        let message = packer.tiles("rainbow", &colours(16)).unwrap_err();
+        assert!(packer.sprite("ok", &colours(15), 8, 8).is_ok());
+        let message = packer.sprite("rainbow", &colours(16), 8, 8).unwrap_err();
         let message = message.to_string();
         assert!(message.contains("`rainbow` uses 16 different colours"));
         assert!(message.contains(target.title()), "{message}");
@@ -95,8 +104,9 @@ fn a_sheet_holds_fifteen_colours_after_conversion() {
         let v = (x * 255 / 31) as u8;
         [v, v, v, 255]
     });
-    assert!(Packer::new(Target::Pc).tiles("g", &greys).is_err());
-    assert!(Packer::new(Target::MegaDrive).tiles("g", &greys).is_ok());
+    let pack = |target| Packer::new(target).sprite("g", &greys, 8, 8).map(|_| ());
+    assert!(pack(Target::Pc).is_err());
+    assert!(pack(Target::MegaDrive).is_ok());
 }
 
 #[test]

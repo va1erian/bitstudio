@@ -4,6 +4,8 @@
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Piece};
 
+use crate::image::{TILE_BYTES, VIDEO_TILES};
+
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
 const PIXELS: usize = (WIDTH * HEIGHT) as usize;
@@ -31,6 +33,8 @@ struct Placed {
 }
 
 pub(crate) struct Video {
+    /// The tiles, 32 bytes each.
+    tiles: Vec<u8>,
     /// The back and front maps.
     maps: [Vec<u16>; 2],
     scroll: [(i32, i32); 2],
@@ -47,21 +51,44 @@ impl Video {
     /// The state at power on: empty maps, the program's palette, full
     /// brightness.
     pub(crate) fn new(assets: &Assets) -> Video {
-        let mut palette = [0; 64];
-        for (entry, &color) in palette.iter_mut().zip(&assets.palette) {
-            *entry = color;
-        }
         let mut video = Video {
+            tiles: Vec::new(),
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
-            palette,
+            palette: [0; 64],
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
             indices: vec![0; PIXELS],
             rgba: vec![0; PIXELS * 4],
         };
-        video.render(&assets.tiles);
+        video.load_stage(assets, 0);
+        video.render();
         video
+    }
+
+    /// Puts the tiles and colours of a stage in video memory. What the stage
+    /// does not load keeps what was there, as on the consoles.
+    pub(crate) fn load_stage(&mut self, assets: &Assets, number: usize) {
+        self.palette.fill(0);
+        let Some(stage) = assets.stages.get(number) else {
+            // A program without stages has everything in video memory.
+            self.tiles.clone_from(&assets.tiles);
+            self.set_palette(&assets.palette);
+            return;
+        };
+        self.tiles.resize(VIDEO_TILES * TILE_BYTES, 0);
+        for load in &stage.tiles {
+            let bytes = |first: u16| usize::from(first) * TILE_BYTES;
+            let source = &assets.tiles[bytes(load.from)..][..bytes(load.count)];
+            self.tiles[bytes(load.to)..][..source.len()].copy_from_slice(source);
+        }
+        self.set_palette(&stage.palette);
+    }
+
+    fn set_palette(&mut self, colors: &[u16]) {
+        for (entry, &color) in self.palette.iter_mut().zip(colors) {
+            *entry = color;
+        }
     }
 
     pub(crate) fn picture(&self) -> &[u8] {
@@ -141,13 +168,13 @@ impl Video {
     }
 
     /// Draws the picture from the bottom layer to the top one.
-    pub(crate) fn render(&mut self, tiles: &[u8]) {
+    pub(crate) fn render(&mut self) {
         self.indices.fill(0);
-        self.draw_layer(tiles, BACK, false);
-        self.draw_layer(tiles, FRONT, false);
-        self.draw_sprites(tiles);
-        self.draw_layer(tiles, BACK, true);
-        self.draw_layer(tiles, FRONT, true);
+        self.draw_layer(BACK, false);
+        self.draw_layer(FRONT, false);
+        self.draw_sprites();
+        self.draw_layer(BACK, true);
+        self.draw_layer(FRONT, true);
         let colors = self.palette.map(|color| rgba(color, self.fade));
         for (pixel, &index) in self
             .rgba
@@ -161,7 +188,7 @@ impl Video {
     }
 
     /// Draws the cells of a layer that are, or are not, above sprites.
-    fn draw_layer(&mut self, tiles: &[u8], layer: usize, over_sprites: bool) {
+    fn draw_layer(&mut self, layer: usize, over_sprites: bool) {
         let map = &self.maps[layer];
         let (scroll_x, scroll_y) = self.scroll[layer];
         let over_bit = Target::Pc.cell_over_sprites();
@@ -177,7 +204,7 @@ impl Video {
                 let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v % 8 } else { v % 8 };
                 let tx = flipped(mx, Target::Pc.cell_flip_x());
                 let ty = flipped(my, Target::Pc.cell_flip_y());
-                let color = tile_pixel(tiles, usize::from(cell & CELL_TILE), tx, ty);
+                let color = tile_pixel(&self.tiles, usize::from(cell & CELL_TILE), tx, ty);
                 if color != 0 {
                     let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
                     *out = palette as u8 * 16 + color;
@@ -187,7 +214,7 @@ impl Video {
     }
 
     /// Draws the sprite list back to front, so that earlier sprites win.
-    fn draw_sprites(&mut self, tiles: &[u8]) {
+    fn draw_sprites(&mut self) {
         for sprite in self.sprites.iter().rev() {
             let piece = sprite.piece;
             let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
@@ -199,7 +226,7 @@ impl Video {
                     let col = if sprite.flip_x { w - 1 - col } else { col };
                     // Sprite tiles run down each column, then across.
                     let tile = i32::from(piece.tile) + col / 8 * i32::from(piece.h) + row / 8;
-                    let color = tile_pixel(tiles, tile as usize, col % 8, row % 8);
+                    let color = tile_pixel(&self.tiles, tile as usize, col % 8, row % 8);
                     if color != 0 {
                         self.indices[(y * WIDTH + x) as usize] = sprite.palette * 16 + color;
                     }

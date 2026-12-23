@@ -102,13 +102,14 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Scroll => "hal_scroll",
         HalOp::SetColor => "hal_set_color",
         HalOp::Fade => "hal_fade",
+        HalOp::Stage => "hal_stage",
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::Log => "",
     }
 }
 
-const OPS: [HalOp; 9] = [
+const OPS: [HalOp; 10] = [
     HalOp::EndFrame,
     HalOp::Sprite,
     HalOp::SetCell,
@@ -116,6 +117,7 @@ const OPS: [HalOp; 9] = [
     HalOp::Scroll,
     HalOp::SetColor,
     HalOp::Fade,
+    HalOp::Stage,
     HalOp::Pad,
     HalOp::Voice,
 ];

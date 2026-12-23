@@ -47,6 +47,8 @@ pub enum Item {
     Sprite(Name, (u32, u32), Name),
     /// `tiles NAME = "path";`
     Tiles(Name, Name),
+    /// `stage NAME { TILES, SPRITE, .. }`
+    Stage(Name, Vec<Name>),
     /// `map NAME = "path";`
     Map(Name, Name),
     /// `font = "path";`

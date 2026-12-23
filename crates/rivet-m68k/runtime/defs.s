@@ -22,6 +22,11 @@ VRAM_SPRITES equ $D800
 VRAM_HSCROLL equ $DC00
 VRAM_PLANE_B equ $E000
 
+; Mode register 2 with the display on and off (Genesis Software Manual, "VDP
+; Registers", register 1: display, V interrupt, DMA, mode 5).
+VDP_SHOW     equ $8174
+VDP_HIDE     equ $8134
+
 ; VDP command words: write VRAM, CRAM, VSRAM; bit 7 starts a DMA.
 CMD_VRAM    equ $40000000
 CMD_CRAM    equ $C0000000

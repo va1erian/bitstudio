@@ -127,6 +127,7 @@ pub fn assets() -> Assets {
         frames,
     };
     Assets {
+        stages: Vec::new(),
         tiles,
         sprite_tiles: Vec::new(),
         palette,

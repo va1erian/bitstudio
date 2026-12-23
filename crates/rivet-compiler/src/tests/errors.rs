@@ -127,6 +127,19 @@ fn assets_are_checked() {
     one("music M { speed: 4 }", "between 1 and 4 tracks");
 }
 
+#[test]
+fn stages_are_checked() {
+    one(
+        "tiles T = \"a.png\"; stage S { T, U }",
+        "there are no `tiles` or `sprite` `U`",
+    );
+    one("tiles T = \"a.png\"; stage S { T } stage S { T }", "`S`");
+    one(
+        "tiles T = \"a.png\"; stage S { T } start { screen.stage(T); }",
+        "expected `stage`, found `tile`",
+    );
+}
+
 /// Truncated and shuffled programs must never crash the compiler.
 #[test]
 fn broken_programs_are_only_errors() {

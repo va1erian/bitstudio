@@ -93,6 +93,7 @@ pub fn assets() -> Assets {
     let mut palette: Vec<u16> = COLORS.map(|c| Target::Snes.color(c)).to_vec();
     palette.resize(64, 0);
     Assets {
+        stages: Vec::new(),
         tiles: background(),
         sprite_tiles: sheet,
         palette,

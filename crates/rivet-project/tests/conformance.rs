@@ -1,24 +1,14 @@
 //! The same program shows the same thing on every machine.
 
+mod common;
+
+use common::machine;
 use rivet_machine::{Button, Machine, Pad};
-use rivet_project::{Game, Project, Target, Unsaved};
+use rivet_project::{Target, Unsaved};
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;
 const HEIGHT: usize = 224;
-
-/// Builds `source` as the program of the project in `tests/data`.
-fn machine(source: &str, target: Target) -> Box<dyn Machine> {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
-    let project = Project::open(root).expect("a manifest");
-    let unsaved = Unsaved::from([("src/main.rv".into(), source.into())]);
-    let program = project.check(target, &unsaved).unwrap_or_else(|problems| {
-        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
-        panic!("{}", lines.join("\n"))
-    });
-    let game = Game::build(&program).expect("it fits");
-    game.machine().expect("it loads")
-}
 
 /// The bright pixels of the left 256 columns.
 fn bright(machine: &dyn Machine) -> Vec<bool> {
@@ -44,7 +34,7 @@ fn difference(a: &[bool], b: &[bool]) -> Option<String> {
 /// bright pixels of all machines.
 fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
     let pictures = Target::ALL.map(|target| {
-        let mut machine = machine(source, target);
+        let mut machine = machine(source, &Unsaved::new(), target);
         for frame in 0..frames {
             machine.step([pad(frame), Pad(0)]).expect("it runs");
         }
@@ -217,7 +207,7 @@ fn ticks_and_sound_run_on_every_machine() {
         start { play_music(M); }
         system count { front.number(1, 1, screen.ticks as i32, 5); }";
     for target in Target::ALL {
-        let mut machine = machine(source, target);
+        let mut machine = machine(source, &Unsaved::new(), target);
         let mut sound = Vec::new();
         for _ in 0..90 {
             machine.step([Pad(0); 2]).expect("it runs");

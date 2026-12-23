@@ -79,12 +79,13 @@ pub struct FunctionInfo {
     pub id: FuncId,
 }
 
-/// The tables that collect texts, maps and notes. Values of those types are
+/// The tables that collect texts, maps, notes and the cells of tile sheets. Values of those types are
 /// positions in them.
 pub struct Pools {
     pub text: TableId,
     pub maps: TableId,
     pub notes: TableId,
+    pub cells: TableId,
 }
 
 /// How many constants may wait for each other, so that hostile input cannot
@@ -136,6 +137,7 @@ impl<'a> Context<'a> {
             Type::Enum(id) => self.enums[usize::from(id)].name.into(),
             Type::Unit | Type::Never => "no value".into(),
             Type::Entity => "Entity".into(),
+            Type::Sheet => "tiles with several palettes".into(),
             other => format!("{other:?}").to_lowercase(),
         }
     }

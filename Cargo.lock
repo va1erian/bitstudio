@@ -2471,6 +2471,7 @@ name = "rivet-project"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "png 0.18.1",
  "rivet-assets",
  "rivet-compiler",
  "rivet-emu",

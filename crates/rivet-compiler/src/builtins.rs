@@ -37,6 +37,7 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("fade", "__fade"),
     ("backdrop", "__backdrop"),
     ("draw", "__sprite"),
+    ("stage", "__stage"),
 ];
 
 const BUTTONS: [&str; 8] = ["up", "down", "left", "right", "a", "b", "c", "start"];
@@ -57,6 +58,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "fade", "(level: u8)"),
     word("screen", "backdrop", "(color)"),
     word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
+    word("screen", "stage", "(stage)"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
@@ -86,6 +88,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "Pos", "{ x: fix, y: fix }"),
     word("", "Sprite", "{ image, frame: u8, flip: u8 }"),
     word("", "Hitbox", "{ w: fix, h: fix }"),
+    word("", "Depth", "{ feet: i16 }"),
     word("", "front", "the playfield in front"),
     word("", "back", "the playfield behind"),
     word("", "screen", "the picture"),
@@ -138,6 +141,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "scroll" => HalOp::Scroll,
         "set_color" => HalOp::SetColor,
         "fade" => HalOp::Fade,
+        "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
         "voice" => HalOp::Voice,
         "log" => HalOp::Log,

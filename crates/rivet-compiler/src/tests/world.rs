@@ -185,3 +185,35 @@ fn targets_choose_their_branch() {
         "{listing}"
     );
 }
+
+#[test]
+fn stages_are_values_and_sheets_are_looked_up() {
+    let source = "tiles T = \"a.png\"; sprite S: (8, 8) = \"a.png\";
+        stage ONE { T } stage TWO { S }
+        const STAGES: [stage; 2] = [TWO, ONE];
+        start { screen.stage(STAGES[0]); screen.stage(ONE);
+            back.put(0, 0, T.at(2)); back.put(1, 0, T + 2); }";
+    let run = run_with(source, 0, &[]);
+    let of = |wanted: HalOp| {
+        let calls = run.calls.iter().filter(move |(op, _)| *op == wanted);
+        calls.map(|(_, values)| values.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(of(HalOp::Stage), [[1], [0]]);
+    let cells = of(HalOp::SetCell);
+    assert_eq!(cells[0][3], cells[1][3]);
+}
+
+#[test]
+fn depth_decides_what_is_drawn_first() {
+    let source = "sprite S: (8, 8) = \"a.png\";
+        fn stand(frame: u8, y: i16, feet: i16) {
+            spawn (Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
+        }
+        start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
+            spawn (Pos, Sprite { image: S, frame: 9 }); }";
+    let run = run_with(source, 1, &[]);
+    let drawn = run.calls.iter().filter(|(op, _)| *op == HalOp::Sprite);
+    let frames: Vec<i32> = drawn.map(|(_, values)| values[1]).collect();
+    // Without `Depth` first; then the lowest feet, and in order on one line.
+    assert_eq!(frames, [9, 1, 2, 0, 3]);
+}

@@ -1,14 +1,17 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::SpriteImage;
+use rivet_mir::assets::{Assets, SpriteImage, Stage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
 
 /// The most tiles sprite pieces can index.
 const MAX_TILES: usize = 1 << 16;
+/// The tiles of the PC's video memory. Sprite pieces of a program without
+/// stages may lie beyond: all its tiles are then video memory.
+pub(crate) const VIDEO_TILES: usize = 2048;
 /// The bytes of one tile.
-const TILE_BYTES: usize = 32;
+pub(crate) const TILE_BYTES: usize = 32;
 /// The most sprite images: `HalOp::Sprite` numbers them with a `U8`.
 const MAX_SPRITES: usize = 256;
 /// The most pieces a frame can have: 64x64 pixels of 8x8 pieces.
@@ -94,13 +97,35 @@ impl Image {
         check(assets.sprites.len() <= MAX_SPRITES, || {
             "too many sprites".into()
         })?;
+        check(assets.stages.len() <= Assets::MAX_STAGES, || {
+            "too many stages".into()
+        })?;
+        for (number, stage) in assets.stages.iter().enumerate() {
+            check(stage_fits(stage, bytes / TILE_BYTES), || {
+                format!("stage {number} is malformed")
+            })?;
+        }
+        let tiles = if assets.stages.is_empty() {
+            bytes / TILE_BYTES
+        } else {
+            VIDEO_TILES
+        };
         for (number, sprite) in assets.sprites.iter().enumerate() {
-            check(sprite_fits(sprite, bytes / TILE_BYTES), || {
+            check(sprite_fits(sprite, tiles), || {
                 format!("sprite {number} is malformed")
             })?;
         }
         Ok(())
     }
+}
+
+fn stage_fits(stage: &Stage, tiles: usize) -> bool {
+    let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
+    stage.palette.len() <= 64
+        && stage.sprite_tiles.is_empty()
+        && stage.tiles.iter().all(|load| {
+            end(load.from, load.count) <= tiles && end(load.to, load.count) <= VIDEO_TILES
+        })
 }
 
 fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {

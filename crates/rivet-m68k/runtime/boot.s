@@ -38,24 +38,15 @@ start:
 .vsram:
     move.w d0,(a2)
     dbra d1,.vsram
-    move.l #CMD_VRAM,(a1)
-    lea tile_data,a0
-    move.w #tile_words,d1
-    bra .tile_next
-.tile:
-    move.w (a0)+,(a2)
-.tile_next:
-    dbra d1,.tile
-    lea palette_data,a0
-    lea (rt_palette).w,a3
+    jsr load_stage                      ; rt_args is clear: the first stage
+    lea (rt_palette).w,a0
 .border:
     cmpi.b #$E8,(VDP_VCOUNTER).l        ; or the colours show, see frame.s
     bne .border
-    move.l #CMD_CRAM,(a1)
+    move.l #CMD_CRAM,(VDP_CTRL).l
     moveq #63,d1
 .palette:
-    move.w (a0),(a2)
-    move.w (a0)+,(a3)+
+    move.w (a0)+,(VDP_DATA).l
     dbra d1,.palette
     move.w #15,(rt_fade).w
 
@@ -65,7 +56,7 @@ start:
     move.b #$40,(IO_DATA2).l
     jsr sound_init
     jsr game_init
-    move.w #$8174,(VDP_CTRL).l          ; display, V interrupt, DMA, mode 5
+    move.w #VDP_SHOW,(VDP_CTRL).l       ; display, V interrupt, DMA, mode 5
     move.w #$2300,sr
     jsr game_entry
     bra crash

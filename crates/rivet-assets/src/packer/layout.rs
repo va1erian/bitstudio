@@ -1,14 +1,15 @@
 //! Numbering and encoding the tiles, within each target's video memory.
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Piece, SpriteImage};
+use rivet_mir::assets::{Assets, Load, Piece, SpriteImage, Stage};
 
+use super::area::Area;
+use super::tiles::{Tile, TilePlan, entries, tile};
 use super::{Packed, Packer, SpriteSheet, TileSet};
 use crate::AssetError;
 use crate::encode::{TILE_BYTES, push_tile};
-use crate::palette::{PALETTES, Packing};
-use crate::sheet::Indexed;
-use crate::sprite::{Cut, ObjArea, cuts};
+use crate::palette::{PALETTES, Packing, Place};
+use crate::sprite::{Cut, cuts};
 
 /// Mega Drive tiles lie below the first tile map at VRAM `$C000`
 /// (`docs/architecture.md`, memory maps).
@@ -28,10 +29,11 @@ struct Plan<'a> {
     unique: Vec<Vec<u8>>,
     /// For each frame, which entry of `unique` it shows.
     frames: Vec<usize>,
+    stages: u32,
 }
 
 impl<'a> Plan<'a> {
-    fn new(sheet: &'a SpriteSheet, target: Target) -> Self {
+    fn new(sheet: &'a SpriteSheet, stages: u32, target: Target) -> Self {
         let (w, h) = (sheet.width, sheet.height);
         let rows = sheet.image.pixels.len() / sheet.image.width / h;
         let mut unique: Vec<Vec<u8>> = Vec::new();
@@ -50,263 +52,338 @@ impl<'a> Plan<'a> {
             cuts: cuts(target, w / 8, h / 8),
             unique,
             frames,
+            stages,
         }
     }
 
     fn tile_count(&self) -> usize {
         self.unique.len() * self.sheet.width / 8 * self.sheet.height / 8
     }
-}
 
-/// The colour numbers of one sheet rewritten to its palette's entries.
-fn entries(image: &Indexed, palette: &[u16]) -> [u8; 16] {
-    let mut entries = [0; 16];
-    for (entry, color) in entries[1..].iter_mut().zip(&image.colors) {
-        let position = palette.iter().position(|c| c == color);
-        // The packing put every colour of the sheet in this palette.
-        *entry = position.map_or(0, |p| p as u8 + 1);
+    /// Every tile with its number, for pieces at `places`.
+    fn tiles(&self, places: &[Vec<usize>], place: &Place, target: Target) -> Vec<(usize, Tile)> {
+        let numbers: Vec<u8> = (1..=self.sheet.image.colors.len() as u8).collect();
+        let map = entries(&self.sheet.image, &numbers, place);
+        let mut tiles = Vec::new();
+        for (frame, pieces) in self.unique.iter().zip(places) {
+            for (cut, &first) in self.cuts.iter().zip(pieces) {
+                for (n, (x, y)) in cut.column_major().enumerate() {
+                    let at = if target == Target::Snes {
+                        // Rows of a piece are a row of the tile area apart.
+                        first + (x - cut.x) + (y - cut.y) * 16
+                    } else {
+                        first + n
+                    };
+                    tiles.push((at, tile(frame, self.sheet.width, x, y, &map)));
+                }
+            }
+        }
+        tiles.sort_by_key(|(at, _)| *at);
+        tiles
     }
-    entries
+
+    fn image(&self, places: &[Vec<usize>], palette: usize) -> SpriteImage {
+        let pieces = |unique: usize| {
+            let placed = self.cuts.iter().zip(&places[unique]);
+            placed
+                .map(|(cut, &first)| Piece {
+                    dx: (cut.x * 8) as u8,
+                    dy: (cut.y * 8) as u8,
+                    w: cut.w as u8,
+                    h: cut.h as u8,
+                    tile: first as u16,
+                })
+                .collect()
+        };
+        SpriteImage {
+            width: self.sheet.width as u8,
+            height: self.sheet.height as u8,
+            palette: palette as u8,
+            frames: self.frames.iter().map(|&u| pieces(u)).collect(),
+        }
+    }
 }
 
-/// The palette entries of the 8x8 tile at tile position `x`, `y` of `pixels`,
-/// which are `width` pixels wide.
-fn tile(pixels: &[u8], width: usize, x: usize, y: usize, map: &[u8; 16]) -> [u8; 64] {
-    std::array::from_fn(|i| {
-        let at = (y * 8 + i / 8) * width + x * 8 + i % 8;
-        map[usize::from(pixels[at])]
-    })
+/// The tiles of one sheet with their numbers in video memory, rising.
+struct Part {
+    stages: u32,
+    tiles: Vec<(usize, Tile)>,
 }
+
+/// A sheet's name, stages and number of tiles, for errors.
+type Size<'a> = (&'a str, u32, usize);
 
 pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, AssetError> {
     let target = packer.target;
+    let mut area = Area::with_blank();
+
+    let mut places = packing.places.as_slice();
+    let mut tile_plans = Vec::new();
+    for (i, sheet) in packer.tile_sheets.iter().enumerate() {
+        let (own, rest) = places.split_at(sheet.groups.colors.len());
+        places = rest;
+        let plan = TilePlan::new(sheet, own, target);
+        tile_plans.push((plan, packer.stages_of_tiles(i)));
+    }
+    let mut sizes: Vec<Size> = Vec::new();
+    for (sheet, (plan, stages)) in packer.tile_sheets.iter().zip(&tile_plans) {
+        sizes.push((&sheet.name, *stages, plan.tiles.len()));
+    }
+    let mut firsts = vec![0; tile_plans.len()];
+    for i in widest_first(tile_plans.iter().map(|p| p.1)) {
+        firsts[i] = area.run(tile_plans[i].0.tiles.len(), tile_plans[i].1);
+    }
+    let budget = Budget { packer };
+    match target {
+        Target::Pc => budget.check(&area, &sizes, CELL_TILES, "the PC's playfields")?,
+        Target::Snes => {
+            budget.check(&area, &sizes, CELL_TILES, "the Super Nintendo's playfields")?;
+        }
+        // Playfield and sprite tiles have one budget, which is checked below.
+        Target::MegaDrive => {}
+    }
+
     let plans: Vec<Plan> = packer
         .sprite_sheets
         .iter()
-        .map(|sheet| Plan::new(sheet, target))
+        .enumerate()
+        .map(|(i, sheet)| Plan::new(sheet, packer.stages_of_sprite(i), target))
         .collect();
-    check_budgets(packer, &plans)?;
+    let sprite_sizes = plans
+        .iter()
+        .map(|p| (p.sheet.name.as_str(), p.stages, p.tile_count()));
+    let mut objects = Area::default();
+    let sprite_places = if target == Target::Snes {
+        let sizes: Vec<Size> = sprite_sizes.collect();
+        let places = place_sprites(&plans, &mut objects, target);
+        budget.check(
+            &objects,
+            &sizes,
+            SNES_SPRITE_TILES,
+            "the Super Nintendo's sprite memory",
+        )?;
+        places
+    } else {
+        sizes.extend(sprite_sizes);
+        let places = place_sprites(&plans, &mut area, target);
+        let (limit, what) = match target {
+            Target::Pc => (PC_TILES, "the PC's tile memory"),
+            _ => (MD_TILES, "Mega Drive video memory"),
+        };
+        budget.check(&area, &sizes, limit, what)?;
+        places
+    };
 
+    let blank = Part {
+        stages: 0,
+        tiles: vec![(0, [0; 64])],
+    };
+    let mut parts = vec![blank];
+    parts.extend(
+        tile_plans
+            .iter()
+            .zip(&firsts)
+            .map(|((plan, stages), &first)| Part {
+                stages: *stages,
+                tiles: (first..).zip(plan.tiles.iter().copied()).collect(),
+            }),
+    );
+    let sprite_parts = plans
+        .iter()
+        .zip(&sprite_places)
+        .zip(places)
+        .map(|((plan, at), place)| Part {
+            stages: plan.stages,
+            tiles: plan.tiles(at, place, target),
+        });
+    let mut object_parts = Vec::new();
+    if target == Target::Snes {
+        object_parts.extend(sprite_parts);
+    } else {
+        parts.extend(sprite_parts);
+    }
+
+    let tile_sets: Vec<TileSet> = tile_plans
+        .iter()
+        .zip(&firsts)
+        .map(|((plan, _), &first)| plan.set(first, target))
+        .collect();
     let mut assets = Assets {
-        palette: palette_words(packing),
-        tiles: vec![0; TILE_BYTES], // The blank tile 0.
+        palette: palette_words(packing, 0),
+        sprites: plans
+            .iter()
+            .zip(&sprite_places)
+            .zip(places)
+            .map(|((plan, at), place)| plan.image(at, place.palette))
+            .collect(),
         ..Assets::default()
     };
-    let (tile_palettes, sprite_palettes) = packing.palette_of.split_at(packer.tile_sheets.len());
-    let tile_sets = packer
-        .tile_sheets
-        .iter()
-        .zip(tile_palettes)
-        .map(|(sheet, &palette)| {
-            let map = entries(&sheet.image, &packing.colors[palette]);
-            add_tile_sheet(&mut assets.tiles, &sheet.image, &map, palette, target)
-        })
-        .collect();
-
-    let places = place_sprites(target, &plans, assets.tiles.len() / TILE_BYTES);
-    if let Some(len) = places.obj_len {
-        check_snes_sprites(&plans, len)?;
-        assets.sprite_tiles = vec![0; len * TILE_BYTES];
-    }
-    for ((plan, places), &palette) in plans.iter().zip(places.sprites).zip(sprite_palettes) {
-        let map = entries(&plan.sheet.image, &packing.colors[palette]);
-        add_sprite_tiles(&mut assets, plan, &places, &map, target);
-        assets.sprites.push(image_of(plan, &places, palette));
+    if packer.stages.is_empty() {
+        assets.tiles = memory(&parts, target);
+        assets.sprite_tiles = memory(&object_parts, target);
+    } else {
+        store(packer, packing, &mut assets, &parts, &object_parts)?;
     }
     Ok(Packed { assets, tile_sets })
 }
 
-/// Appends a tile sheet's tiles and returns the cells that show them.
-fn add_tile_sheet(
-    tiles: &mut Vec<u8>,
-    image: &Indexed,
-    map: &[u8; 16],
-    palette: usize,
-    target: Target,
-) -> TileSet {
-    let base = tiles.len() / TILE_BYTES;
-    let columns = image.width / 8;
-    let count = image.pixels.len() / 64;
-    for i in 0..count {
-        let pixels = tile(&image.pixels, image.width, i % columns, i / columns, map);
-        push_tile(tiles, &pixels, target);
-    }
-    let cells = (base..base + count)
-        .map(|n| target.cell(n as u16, palette as u16))
-        .collect();
-    TileSet { cells }
-}
-
-/// Writes the tiles of one sprite image where `places` put its pieces.
-fn add_sprite_tiles(
-    assets: &mut Assets,
-    plan: &Plan,
-    places: &[Vec<usize>],
-    map: &[u8; 16],
-    target: Target,
-) {
-    for (frame, pieces) in plan.unique.iter().zip(places) {
-        for (cut, &first) in plan.cuts.iter().zip(pieces) {
-            for (n, (x, y)) in cut.column_major().enumerate() {
-                let pixels = tile(frame, plan.sheet.width, x, y, map);
-                if target == Target::Snes {
-                    // Rows of a piece are a row of the tile area apart.
-                    let at = first + (x - cut.x) + (y - cut.y) * 16;
-                    write_tile(&mut assets.sprite_tiles, at, &pixels, target);
-                } else {
-                    debug_assert_eq!(first + n, assets.tiles.len() / TILE_BYTES);
-                    push_tile(&mut assets.tiles, &pixels, target);
-                }
-            }
-        }
-    }
+/// The order in which sheets take their tiles: those in most stages first, so
+/// that they leave one gap for the others and not many.
+fn widest_first(stages: impl Iterator<Item = u32>) -> Vec<usize> {
+    let mut order: Vec<(usize, u32)> = stages.enumerate().collect();
+    order.sort_by_key(|(_, stages)| std::cmp::Reverse(stages.count_ones()));
+    order.into_iter().map(|(i, _)| i).collect()
 }
 
 /// The first tile of every piece of every different frame of every sprite.
-struct Places {
-    sprites: Vec<Vec<Vec<usize>>>,
-    /// The size of the Super Nintendo sprite tile area in tiles.
-    obj_len: Option<usize>,
-}
-
-fn place_sprites(target: Target, plans: &[Plan], mut next: usize) -> Places {
-    let mut sprites: Vec<Vec<Vec<usize>>> = plans
+fn place_sprites(plans: &[Plan], area: &mut Area, target: Target) -> Vec<Vec<Vec<usize>>> {
+    let mut places: Vec<Vec<Vec<usize>>> = plans
         .iter()
         .map(|p| vec![vec![0; p.cuts.len()]; p.unique.len()])
         .collect();
-    if target != Target::Snes {
-        for (plan, frames) in plans.iter().zip(&mut sprites) {
-            for pieces in frames {
-                for (cut, first) in plan.cuts.iter().zip(pieces) {
-                    *first = next;
-                    next += cut.w * cut.h;
-                }
-            }
-        }
-        return Places {
-            sprites,
-            obj_len: None,
-        };
-    }
-    let mut area = ObjArea::default();
-    // All 16x16 pieces of all sprites first, then the single tiles.
-    for size in [2, 1] {
-        for (plan, frames) in plans.iter().zip(&mut sprites) {
-            for pieces in frames {
-                for (cut, first) in plan.cuts.iter().zip(pieces) {
-                    if cut.w == size {
-                        *first = if size == 2 {
-                            area.block()
-                        } else {
-                            area.single()
-                        };
-                    }
-                }
-            }
-        }
-    }
-    Places {
-        sprites,
-        obj_len: Some(area.len()),
-    }
-}
-
-fn write_tile(area: &mut [u8], at: usize, pixels: &[u8; 64], target: Target) {
-    let mut bytes = Vec::with_capacity(TILE_BYTES);
-    push_tile(&mut bytes, pixels, target);
-    area[at * TILE_BYTES..][..TILE_BYTES].copy_from_slice(&bytes);
-}
-
-fn image_of(plan: &Plan, places: &[Vec<usize>], palette: usize) -> SpriteImage {
-    let pieces = |unique: usize| {
-        plan.cuts
-            .iter()
-            .zip(&places[unique])
-            .map(|(cut, &first)| Piece {
-                dx: (cut.x * 8) as u8,
-                dy: (cut.y * 8) as u8,
-                w: cut.w as u8,
-                h: cut.h as u8,
-                tile: first as u16,
-            })
-            .collect()
+    let order = widest_first(plans.iter().map(|p| p.stages));
+    // Super Nintendo: all 16x16 pieces of all sprites first, then the single
+    // tiles, which fill what the blocks left free.
+    let passes: &[bool] = if target == Target::Snes {
+        &[true, false]
+    } else {
+        &[false]
     };
-    SpriteImage {
-        width: plan.sheet.width as u8,
-        height: plan.sheet.height as u8,
-        palette: palette as u8,
-        frames: plan.frames.iter().map(|&u| pieces(u)).collect(),
+    for blocks in passes {
+        for &i in &order {
+            let plan = &plans[i];
+            for (cut, first) in places[i]
+                .iter_mut()
+                .flat_map(|pieces| plan.cuts.iter().zip(pieces))
+            {
+                let is_block = target == Target::Snes && cut.w == 2;
+                if is_block != *blocks {
+                    continue;
+                }
+                *first = if is_block {
+                    area.block(plan.stages)
+                } else {
+                    area.run(cut.w * cut.h, plan.stages)
+                };
+            }
+        }
     }
+    places
 }
 
-fn palette_words(packing: &Packing) -> Vec<u16> {
+/// The video memory that holds all parts.
+fn memory(parts: &[Part], target: Target) -> Vec<u8> {
+    let tiles = parts.iter().flat_map(|p| &p.tiles);
+    let end = tiles.clone().map(|(at, _)| at + 1).max().unwrap_or(0);
+    let mut memory = vec![0; end * TILE_BYTES];
+    for (at, pixels) in tiles {
+        let mut bytes = Vec::with_capacity(TILE_BYTES);
+        push_tile(&mut bytes, pixels, target);
+        memory[at * TILE_BYTES..][..TILE_BYTES].copy_from_slice(&bytes);
+    }
+    memory
+}
+
+/// Stores the tiles of all parts one after the other, and for each stage what
+/// it loads of them.
+fn store(
+    packer: &Packer,
+    packing: &Packing,
+    assets: &mut Assets,
+    tiles: &[Part],
+    sprite_tiles: &[Part],
+) -> Result<(), AssetError> {
+    let count = packer.stages.len();
+    let (bytes, loads) = pool(tiles, count, packer.target)?;
+    let (sprite_bytes, sprite_loads) = pool(sprite_tiles, count, packer.target)?;
+    assets.tiles = bytes;
+    assets.sprite_tiles = sprite_bytes;
+    assets.stages = loads
+        .into_iter()
+        .zip(sprite_loads)
+        .enumerate()
+        .map(|(stage, (tiles, sprite_tiles))| Stage {
+            palette: palette_words(packing, stage),
+            tiles,
+            sprite_tiles,
+        })
+        .collect();
+    Ok(())
+}
+
+/// Tiles as they are stored, and what each stage loads of them.
+type Pool = (Vec<u8>, Vec<Vec<Load>>);
+
+fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetError> {
+    let mut bytes = Vec::new();
+    let mut loads: Vec<Vec<Load>> = vec![Vec::new(); stages];
+    for part in parts {
+        for (to, pixels) in &part.tiles {
+            let from = u16::try_from(bytes.len() / TILE_BYTES).map_err(|_| {
+                AssetError::new("the graphics of all stages take more than 65536 tiles")
+            })?;
+            push_tile(&mut bytes, pixels, target);
+            let to = *to as u16;
+            for (stage, loads) in loads.iter_mut().enumerate() {
+                if part.stages >> stage & 1 == 0 {
+                    continue;
+                }
+                match loads.last_mut() {
+                    Some(last) if last.from + last.count == from && last.to + last.count == to => {
+                        last.count += 1;
+                    }
+                    _ => loads.push(Load { from, to, count: 1 }),
+                }
+            }
+        }
+    }
+    Ok((bytes, loads))
+}
+
+fn palette_words(packing: &Packing, stage: usize) -> Vec<u16> {
     let mut words = vec![0; PALETTES * 16]; // Unused entries are black.
-    for (palette, colors) in words.chunks_mut(16).zip(&packing.colors) {
-        palette[1..1 + colors.len()].copy_from_slice(colors);
+    for (palette, colors) in words.chunks_mut(16).zip(&packing.stages[stage]) {
+        for (word, color) in palette[1..].iter_mut().zip(colors) {
+            *word = color.unwrap_or(0);
+        }
     }
     words
 }
 
-/// Checks everything but the Super Nintendo sprite area, whose size is known
-/// only once its tiles are placed.
-fn check_budgets(packer: &Packer, plans: &[Plan]) -> Result<(), AssetError> {
-    let playfield: Vec<(&str, usize)> = packer
-        .tile_sheets
-        .iter()
-        .map(|s| (s.name.as_str(), s.image.pixels.len() / 64))
-        .collect();
-    let sprites = plans
-        .iter()
-        .map(|p| (p.sheet.name.as_str(), p.tile_count()));
-    let everything: Vec<(&str, usize)> = playfield.iter().copied().chain(sprites).collect();
-    // The blank tile counts too.
-    let total = |sheets: &[(&str, usize)]| 1 + sheets.iter().map(|s| s.1).sum::<usize>();
-    let check = |sheets: &[(&str, usize)], limit: usize, what: &str| {
-        over_budget(sheets, total(sheets), limit, what)
-    };
-    match packer.target {
-        Target::MegaDrive => check(&everything, MD_TILES, "Mega Drive video memory"),
-        Target::Pc => {
-            check(&playfield, CELL_TILES, "the PC's playfields")?;
-            check(&everything, PC_TILES, "the PC's tile memory")
+/// Checks that every stage fits.
+struct Budget<'a> {
+    packer: &'a Packer,
+}
+
+impl Budget<'_> {
+    /// Fails if a stage uses more than `limit` tiles of `area`, naming the
+    /// largest sheets of the one that uses most.
+    fn check(
+        &self,
+        area: &Area,
+        sizes: &[Size],
+        limit: usize,
+        what: &str,
+    ) -> Result<(), AssetError> {
+        let stages = 0..self.packer.stage_count();
+        let worst = stages.max_by_key(|&s| area.end(s)).unwrap_or(0);
+        let used = area.end(worst);
+        if used <= limit {
+            return Ok(());
         }
-        Target::Snes => check(&playfield, CELL_TILES, "the Super Nintendo's playfields"),
+        let mut largest: Vec<&Size> = sizes.iter().filter(|s| s.1 >> worst & 1 == 1).collect();
+        largest.sort_by_key(|(_, _, tiles)| std::cmp::Reverse(*tiles));
+        let list: Vec<String> = largest
+            .iter()
+            .take(3)
+            .map(|(name, _, tiles)| format!("`{name}` ({tiles} tiles)"))
+            .collect();
+        let place = self.packer.stages.get(worst);
+        let place = place.map_or(String::new(), |s| format!(" in stage `{}`", s.name));
+        Err(AssetError::new(format!(
+            "{} tiles too many for {what}, which holds {limit}{place}; the largest sheets are {}",
+            used - limit,
+            list.join(", ")
+        )))
     }
-}
-
-fn check_snes_sprites(plans: &[Plan], len: usize) -> Result<(), AssetError> {
-    let sheets: Vec<(&str, usize)> = plans
-        .iter()
-        .map(|p| (p.sheet.name.as_str(), p.tile_count()))
-        .collect();
-    over_budget(
-        &sheets,
-        len,
-        SNES_SPRITE_TILES,
-        "the Super Nintendo's sprite memory",
-    )
-}
-
-/// Fails if `used` tiles exceed `limit`, naming the largest of `sheets`.
-fn over_budget(
-    sheets: &[(&str, usize)],
-    used: usize,
-    limit: usize,
-    what: &str,
-) -> Result<(), AssetError> {
-    if used <= limit {
-        return Ok(());
-    }
-    let mut largest = sheets.to_vec();
-    largest.sort_by_key(|&(_, tiles)| std::cmp::Reverse(tiles));
-    let list: Vec<String> = largest
-        .iter()
-        .take(3)
-        .map(|(name, tiles)| format!("`{name}` ({tiles} tiles)"))
-        .collect();
-    Err(AssetError::new(format!(
-        "{} tiles too many for {what}, which holds {limit}; the largest sheets are {}",
-        used - limit,
-        list.join(", ")
-    )))
 }

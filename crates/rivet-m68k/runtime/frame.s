@@ -43,6 +43,7 @@ hal_end_frame:
     jsr dma
 .rows:
     move.w #$100,d5                     ; until the picture starts
+    move.w #VDP_SHOW,(VDP_CTRL).l       ; loading a stage turned it off
     jsr upload_rows
     jsr read_pads
     clr.w (rt_sprite_n).w

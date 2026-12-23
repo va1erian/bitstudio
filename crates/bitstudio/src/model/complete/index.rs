@@ -46,6 +46,7 @@ impl Index {
                 &[("image", "image"), ("frame", "u8"), ("flip", "u8")],
             ),
             ("Hitbox", &[("w", "fix"), ("h", "fix")]),
+            ("Depth", &[("feet", "i16")]),
         ] {
             for (field, ty) in fields {
                 index.member(component, Entry::new(field, *ty, Property));
@@ -116,7 +117,11 @@ impl Index {
                 self.global(name, "sprite", Variable);
                 self.constants(name, &["width", "height", "frames"]);
             }
-            Item::Tiles(name, _) => self.global(name, "tiles", Variable),
+            Item::Tiles(name, _) => {
+                self.global(name, "tiles", Variable);
+                self.member(&name.text, Entry::new("at", "(n) -> tile", Method));
+            }
+            Item::Stage(name, _) => self.global(name, "stage", Variable),
             Item::Map(name, _) => {
                 self.global(name, "map", Variable);
                 self.constants(name, &["width", "height"]);

@@ -69,6 +69,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         text: TableId(0),
         maps: TableId(1),
         notes: TableId(2),
+        cells: TableId(3),
     };
     let mut cx = Context {
         target: options.target,
@@ -94,6 +95,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
+        ("__CELLS", Ty::U16, Type::U16, Vec::new()),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -305,6 +307,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 0 => "the texts",
                 1 => "the maps",
                 2 => "the sounds",
+                3 => "the tiles of several palettes",
                 _ => &table.name,
             };
             let message = format!("{what} take more than 32 KiB");

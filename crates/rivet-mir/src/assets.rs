@@ -11,9 +11,9 @@ pub struct Piece {
     pub w: u8,
     /// Height in tiles, with the same limits; Super Nintendo pieces are square.
     pub h: u8,
-    /// Index of the first tile in the sprite tile memory: [`Assets::tiles`] on
-    /// Mega Drive and PC (tiles follow in column-major order),
-    /// [`Assets::sprite_tiles`] on Super Nintendo (rows are 16 tiles apart).
+    /// Number of the first tile in video memory: that of the playfields on
+    /// Mega Drive and PC (tiles follow in column-major order), that of the
+    /// sprites on Super Nintendo (rows are 16 tiles apart).
     pub tile: u16,
 }
 
@@ -31,10 +31,37 @@ pub struct SpriteImage {
     pub frames: Vec<Vec<Piece>>,
 }
 
+/// Tiles copied from the program to video memory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Load {
+    /// The first tile in [`Assets::tiles`] or [`Assets::sprite_tiles`].
+    pub from: u16,
+    /// The tile number it gets in video memory.
+    pub to: u16,
+    /// How many tiles, all of them consecutive.
+    pub count: u16,
+}
+
+/// The graphics that are in video memory together.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Stage {
+    /// Four palettes of 16 colours, as [`Assets::palette`] describes them.
+    pub palette: Vec<u16>,
+    /// What is loaded from [`Assets::tiles`]. Never tile 0, which stays blank.
+    pub tiles: Vec<Load>,
+    /// What is loaded from [`Assets::sprite_tiles`].
+    pub sprite_tiles: Vec<Load>,
+}
+
 /// All graphics of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
-    /// 32-byte tiles loaded at tile number 0 of the playfields. Tile 0 is
+    /// The stages, in `HalOp::Stage` numbering; the first is loaded at power
+    /// on. A program that has none keeps all its graphics in video memory:
+    /// `tiles`, `sprite_tiles` and `palette` are then loaded as they are.
+    pub stages: Vec<Stage>,
+    /// 32-byte tiles, loaded at tile number 0 of the playfields unless there
+    /// are stages. Tile 0 is
     /// blank. Mega Drive and PC: packed 4 bits per pixel, high nibble left, and
     /// sprite tiles are here too. Super Nintendo: planar 4bpp.
     pub tiles: Vec<u8>,
@@ -45,4 +72,32 @@ pub struct Assets {
     pub palette: Vec<u16>,
     /// The sprite images, in `HalOp::Sprite` numbering.
     pub sprites: Vec<SpriteImage>,
+}
+
+impl Assets {
+    /// The most stages: `HalOp::Stage` numbers them, and tools keep sets of
+    /// them in 32 bits.
+    pub const MAX_STAGES: usize = 32;
+
+    /// The stages a runtime loads: the program's own, or the one that holds
+    /// everything.
+    pub fn loaded_stages(&self) -> Vec<Stage> {
+        if !self.stages.is_empty() {
+            return self.stages.clone();
+        }
+        let whole = |bytes: &[u8]| {
+            let count = (bytes.len() / 32) as u16;
+            let all = Load {
+                from: 0,
+                to: 0,
+                count,
+            };
+            Vec::from_iter((count > 0).then_some(all))
+        };
+        vec![Stage {
+            palette: self.palette.clone(),
+            tiles: whole(&self.tiles),
+            sprite_tiles: whole(&self.sprite_tiles),
+        }]
+    }
 }
