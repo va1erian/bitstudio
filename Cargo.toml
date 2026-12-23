@@ -1,8 +1,6 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# Vendored third-party code: built as a path dependency, outside our lints.
-exclude = ["vendor/xui-paint"]
 
 [workspace.package]
 version = "0.1.0"
@@ -24,7 +22,7 @@ rivet-emu = { path = "crates/rivet-emu" }
 rivet-screen = { path = "crates/rivet-screen" }
 rivet-project = { path = "crates/rivet-project" }
 bitstudio-editors = { path = "crates/bitstudio-editors" }
-xui-paint = { path = "vendor/xui-paint" }
+xui-paint = { path = "crates/xui-paint" }
 
 # The Mega Drive and Super Nintendo cores (GPL-3.0). Always pin a rev.
 genesis-core = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
@@ -36,10 +34,11 @@ m68000-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
-xui = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
-xui-canvas = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
-xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
+xui = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3" }
+xui-canvas = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3" }
+xui-d2d = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3" }
+xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3" }
 
 base64 = "0.22"
 bincode = "2"

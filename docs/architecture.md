@@ -28,7 +28,8 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and tile maps |
+| `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
 
@@ -159,6 +160,10 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   window skips pictures and never slows the game.
 - **Pictures and maps** open in windows of their own through the `AssetEditors`
   trait. A saved file is read again by the check and by open maps.
+
+On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
+renderer, used elsewhere and for headless pictures, cannot enlarge a game to a
+maximized 4K window 60 times a second.
 
 `model` has no widgets and is tested alone; `tests/ui` drives the whole window
 without opening one, and writes pictures of it to `target/snapshots`.

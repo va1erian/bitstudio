@@ -1,7 +1,4 @@
-"""Fails when a tracked source file reaches the 500-line limit.
-
-`vendor/` holds unmodified third-party code and is exempt.
-"""
+"""Fails when a tracked source file reaches the 500-line limit."""
 
 import subprocess
 import sys
@@ -17,7 +14,7 @@ def main() -> int:
     ).stdout.splitlines()
     too_long = []
     for path in listed:
-        if path.startswith("vendor/") or not path.endswith(SUFFIXES):
+        if not path.endswith(SUFFIXES):
             continue
         try:
             with open(path, encoding="utf-8") as source:
