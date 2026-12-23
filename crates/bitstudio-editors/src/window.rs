@@ -89,7 +89,28 @@ pub(crate) trait Editor: App + 'static {
 }
 
 /// The app of a window whose editor may have failed to build.
-struct Slot<A>(Option<A>);
+pub(crate) struct Slot<A>(Option<A>);
+
+impl<A> Slot<A> {
+    /// Holds what was `built` and puts what `read` takes from it, or why there
+    /// is none, in `outcome`.
+    pub(crate) fn new<T>(
+        built: Result<A, EditorError>,
+        outcome: &mut Result<T, EditorError>,
+        read: impl FnOnce(&A) -> T,
+    ) -> Slot<A> {
+        match built {
+            Ok(app) => {
+                *outcome = Ok(read(&app));
+                Slot(Some(app))
+            }
+            Err(error) => {
+                *outcome = Err(error);
+                Slot(None)
+            }
+        }
+    }
+}
 
 impl<A: Editor> App for Slot<A> {
     type Msg = A::Msg;
@@ -115,17 +136,7 @@ where
     let mut outcome = Err(EditorError::other("the window was not built"));
     let handle = ui
         .open_window(spec, |child| {
-            let app = match build(child) {
-                Ok(app) => {
-                    outcome = Ok(app.dirty_flag());
-                    Some(app)
-                }
-                Err(error) => {
-                    outcome = Err(error);
-                    None
-                }
-            };
-            Slot(app)
+            Slot::new(build(child), &mut outcome, A::dirty_flag)
         })
         .map_err(EditorError::other)?;
     match outcome {

@@ -8,7 +8,7 @@
 //!
 //! xui's [`Tooltip`](xui_core::widget::Tooltip) attaches to a whole node, so it
 //! cannot name one cell of this grid. The grid reports the hovered tool instead
-//! ([`Msg::HintTool`]) and the status bar shows its name and key.
+//! ([`Msg::Hint`]) and the status bar shows its name and key.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -20,7 +20,7 @@ use xui_core::layout::Constraints;
 use xui_core::message::MouseButton;
 use xui_core::widget::{Control, Placeable};
 
-use super::{KeyOwner, Msg};
+use super::{Hint, KeyOwner, Msg};
 use crate::model::{Model, Tool};
 
 /// The design size of one cell.
@@ -174,12 +174,12 @@ fn handle(ui: &Ui<Msg>, id: WidgetId, state: &Rc<State>, event: &Event) -> Optio
             }
             state.hover.set(index);
             ui.invalidate(id);
-            Some(Msg::HintTool(index.map(|index| state.items[index])))
+            Some(Msg::Hint(index.map(|index| Hint::Tool(state.items[index]))))
         }
         Event::MouseLeave | Event::CaptureChanged => {
             state.pressed.set(None);
             ui.invalidate(id);
-            state.hover.replace(None).map(|_| Msg::HintTool(None))
+            state.hover.replace(None).map(|_| Msg::Hint(None))
         }
         Event::MouseDown {
             x,

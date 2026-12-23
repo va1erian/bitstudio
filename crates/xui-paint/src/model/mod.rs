@@ -1,5 +1,6 @@
 //! The pure drawing model: no `Ui`, no backend, no platform.
 
+mod arrangement;
 mod bitmap;
 mod blend;
 mod damage;
@@ -10,6 +11,7 @@ mod image;
 mod ops;
 mod rect;
 mod selection;
+mod swatches;
 
 mod document;
 mod tool;
@@ -17,6 +19,7 @@ mod tool;
 pub mod text;
 pub mod tools;
 
+pub use arrangement::{Arrangement, Block, COLUMNS, Place, ROWS, TILE};
 pub use bitmap::{Bitmap, MAX_SIDE, MIN_SIDE, Pixel, WHITE};
 pub use blend::{div255, source_over};
 pub use damage::Damage;
@@ -34,6 +37,7 @@ pub use ops::{
 pub use rect::Rect;
 pub(crate) use selection::mix_by;
 pub use selection::{CombineMode, Edge, Selection};
+pub use swatches::{DEFAULT_SWATCHES, MOST_SWATCHES, Swatches};
 pub use tool::{Mods, SIZES, Side, Tool};
 
 #[cfg(test)]

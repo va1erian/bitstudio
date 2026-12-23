@@ -4,6 +4,7 @@
 use crate::common::{Driver, Fixture, drive, save};
 use bitstudio::assets::{AssetEditors, AssetFile};
 use bitstudio::ui::{Cmd, Msg};
+use bitstudio_editors::{OnMove, Picture};
 use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
@@ -118,7 +119,7 @@ struct OneWindow {
 }
 
 impl AssetEditors for OneWindow {
-    fn open_picture(&mut self, _: &Ui<Msg>, _: AssetFile) -> Result<(), String> {
+    fn show_picture(&mut self, _: &Ui<Msg>, _: &Picture, _: OnMove) -> Result<(), String> {
         Ok(())
     }
 

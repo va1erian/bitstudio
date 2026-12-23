@@ -18,7 +18,8 @@ use xui_core::layout::Constraints;
 use xui_core::widget::{Control, Placeable};
 
 use super::{KeyOwner, Msg};
-use crate::model::{Model, Mods, Side, TextKey};
+use crate::model::{Damage, Model, Mods, Side, TextKey};
+use crate::render::Grids;
 use crate::viewport::Viewport;
 
 pub use state::CanvasState;
@@ -81,6 +82,15 @@ pub struct PaintCanvas {
 /// Milliseconds between steps of the marching ants.
 const ANTS_MS: u32 = 200;
 
+/// How a canvas shows its picture, apart from the canvas.
+#[derive(Clone, Copy)]
+pub(super) struct View {
+    grids: Grids,
+    viewport: Viewport,
+    /// Whether the whole picture was in view.
+    whole: bool,
+}
+
 impl PaintCanvas {
     /// Creates a canvas node; the window layout places it.
     pub fn new(ui: &Ui<Msg>) -> Result<PaintCanvas> {
@@ -123,6 +133,11 @@ impl PaintCanvas {
             timer: RefCell::new(None),
             keys,
         })
+    }
+
+    /// What the canvas shows, for a panel that draws the same picture.
+    pub(super) fn shared_state(&self) -> Rc<RefCell<CanvasState>> {
+        Rc::clone(&self.state)
     }
 
     /// The canvas's node identity.
@@ -184,6 +199,25 @@ impl PaintCanvas {
         if changed {
             self.control.invalidate();
         }
+    }
+
+    /// How the picture is shown, for [`PaintCanvas::resume`].
+    pub(super) fn view(&self) -> View {
+        let state = self.state.borrow();
+        View {
+            grids: state.grids(),
+            viewport: *state.viewport(),
+            whole: state.shows_whole(),
+        }
+    }
+
+    /// Shows the picture of `model` as another canvas did.
+    pub(super) fn resume(&self, view: View, model: &Model) {
+        let mut state = self.state.borrow_mut();
+        state.update(model.document(), Damage::All);
+        state.resume(view.grids, view.viewport, view.whole);
+        drop(state);
+        self.control.invalidate();
     }
 
     /// Starts the ants' timer while there is an outline and stops it when there
@@ -280,10 +314,14 @@ impl PaintCanvas {
         self.zoom(|vp, doc, view| vp.actual_size(doc, view));
     }
 
-    /// Shows the pixel grid (drawn from 800%) or hides it; returns whether it
-    /// is shown now.
-    pub fn toggle_grid(&self) -> bool {
-        let shown = self.state.borrow_mut().toggle_grid();
+    /// Which grids are on.
+    pub fn grids(&self) -> Grids {
+        self.state.borrow().grids()
+    }
+
+    /// Turns the grid `which` picks on or off; returns whether it is on now.
+    pub fn toggle_grid(&self, which: impl FnOnce(&mut Grids) -> &mut bool) -> bool {
+        let shown = self.state.borrow_mut().toggle_grid(which);
         self.control.invalidate();
         shown
     }

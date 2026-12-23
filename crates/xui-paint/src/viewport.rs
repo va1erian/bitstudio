@@ -36,6 +36,8 @@ pub const ZOOM_STEPS: [f64; 17] = [
 ];
 /// The zoom from which a pixel grid is drawn.
 pub const GRID_ZOOM: f64 = 8.0;
+/// The zoom from which a tile grid is drawn.
+pub const TILE_GRID_ZOOM: f64 = 2.0;
 
 /// A length given in pixels at 96 dpi, in the device pixels of a window at
 /// `dpi`: the constants of the painter and the event mapper (a wheel step, a

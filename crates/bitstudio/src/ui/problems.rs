@@ -2,6 +2,7 @@
 
 use super::msg::Msg;
 use super::state::Studio;
+use super::tab::Tab;
 use crate::jobs::{CheckRequest, CheckResult};
 use rivet_project::{Problem, Unsaved};
 use xui::Ui;
@@ -48,8 +49,9 @@ impl Studio {
         let unsaved: Unsaved = self
             .tabs
             .iter()
-            .filter(|t| t.document.dirty())
-            .map(|t| (t.document.name.clone(), t.document.bytes()))
+            .filter_map(Tab::text)
+            .filter(|page| page.document.dirty())
+            .map(|page| (page.document.name.clone(), page.document.bytes()))
             .collect();
         self.checker.request(CheckRequest {
             generation: self.generation,

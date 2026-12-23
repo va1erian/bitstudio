@@ -168,8 +168,14 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 - **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
   picture, the log and the pads with the window; nothing queues up, so a slow
   window skips pictures and never slows the game.
-- **Pictures and maps** open in windows of their own through the `AssetEditors`
-  trait. A saved file is read again by the check and by open maps.
+- **Pictures** open in tabs. The picture editor is a whole xui app of its own,
+  run inside the tab with `Ui::embed`. A widget cannot change windows, so moving
+  a picture to a window and back closes the editor in one place and builds it in
+  the other: a `Picture` carries the file and the session (the layers, the undo
+  history, the palette, the view) across, and nothing has to be saved for it.
+- **Maps**, and pictures moved out of their tab, have windows of their own
+  behind the `AssetEditors` trait. A saved file is read again by the check and
+  by open maps.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

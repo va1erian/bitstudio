@@ -96,6 +96,13 @@ impl Driver<'_, '_> {
         self.until("the check", |s| s.checks > 0 && !s.checking);
     }
 
+    /// Double clicks the file `name` in the explorer.
+    pub fn open(&self, name: &str) {
+        let files = self.state().files;
+        let row = files.iter().position(|f| f == name);
+        self.send(Msg::TreeActivate(row.expect("the file is listed")));
+    }
+
     pub fn key(&self, key: Key, down: bool) {
         let modifiers = Modifiers::NONE;
         self.stage.inject(if down {

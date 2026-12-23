@@ -4,8 +4,11 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use xui_core::Px;
 use xui_core::app::Ui;
 use xui_core::arrange::{Handle, Layout};
+use xui_core::backend::WidgetId;
+use xui_core::geometry::Rect;
 use xui_core::message::{Key, Modifiers};
 use xui_core::widget::{HasText, NumberField, StatusBar, ToggleButton};
 
@@ -33,6 +36,10 @@ pub enum MapMsg {
     Guide(usize),
     /// Zoom the map by this many steps.
     Zoom(i32),
+    /// Zoom the tile palette by this many steps.
+    PaletteZoom(i32),
+    /// Show the whole width of the tile palette.
+    PaletteFit,
     /// Choose a tile set: 0 is none, then the project's pictures in order.
     TileSet(usize),
     /// Give the map the size in the two fields.
@@ -146,11 +153,25 @@ impl<M: 'static> MapView<M> {
         self.state.borrow().editor.tool
     }
 
+    /// Where on the window a widget of the tile panel is.
+    fn in_panel(&self, ui: &Ui<M>, id: WidgetId) -> Option<Rect> {
+        let split = ui.bounds(self.handles.split.try_get()?.id());
+        Some(moved(ui.bounds(id), split.left, split.top))
+    }
+
+    /// Where on the window the canvas is, which is all of the split's right
+    /// pane.
+    fn canvas_bounds(&self, ui: &Ui<M>) -> Option<Rect> {
+        let split = ui.bounds(self.handles.split.try_get()?.id());
+        let canvas = ui.bounds(self.handles.canvas.try_get()?.id());
+        Some(moved(canvas, split.right - canvas.right, split.top))
+    }
+
     /// Where on the window the middle of the map cell `x`, `y` is drawn, for
     /// a host that drives the view with injected input. `None` before the
     /// layout has been painted or when the cell is scrolled out of sight.
     pub fn cell_point(&self, ui: &Ui<M>, x: u16, y: u16) -> Option<(i32, i32)> {
-        let bounds = ui.bounds(self.handles.canvas.try_get()?.id());
+        let bounds = self.canvas_bounds(ui)?;
         let state = self.state.borrow();
         let camera = state.map.camera;
         inside(&state.map, camera, (x, y)).map(|(x, y)| (bounds.left + x, bounds.top + y))
@@ -158,7 +179,7 @@ impl<M: 'static> MapView<M> {
 
     /// Where on the window the middle of tile `x`, `y` of the palette is.
     pub fn palette_point(&self, ui: &Ui<M>, x: u16, y: u16) -> Option<(i32, i32)> {
-        let bounds = ui.bounds(self.handles.palette.try_get()?.id());
+        let bounds = self.in_panel(ui, self.handles.palette.try_get()?.id())?;
         let state = self.state.borrow();
         let camera = state.palette.camera;
         inside(&state.palette, camera, (x, y)).map(|(x, y)| (bounds.left + x, bounds.top + y))
@@ -167,7 +188,7 @@ impl<M: 'static> MapView<M> {
     /// Where on the window the middles of the width and height fields are.
     pub fn size_field_points(&self, ui: &Ui<M>) -> Option<((i32, i32), (i32, i32))> {
         let middle = |field: &Handle<NumberField<M>>| {
-            let bounds = ui.bounds(field.try_get()?.id());
+            let bounds = self.in_panel(ui, field.try_get()?.id())?;
             Some((
                 (bounds.left + bounds.right) / 2,
                 (bounds.top + bounds.bottom) / 2,
@@ -182,6 +203,14 @@ impl<M: 'static> MapView<M> {
             return;
         }
         ui.relayout();
+        if let (Some(split), Some(canvas)) =
+            (self.handles.split.try_get(), self.handles.canvas.try_get())
+            && ui.bounds(canvas.id()).width() > 0
+        {
+            let width = Px(ui.bounds(split.id()).width()).to_dip(ui.dpi());
+            split.set_position(layout::panel_width(width));
+            ui.relayout();
+        }
         if let Some(canvas) = self.handles.canvas.try_get() {
             let bounds = ui.bounds(canvas.id());
             if bounds.width() > 0 && bounds.height() > 0 {
@@ -250,6 +279,8 @@ impl<M: 'static> MapView<M> {
                     state.editor.document.resize(width, height);
                     state.follow_document(tiles_before);
                 }
+                MapMsg::PaletteZoom(steps) => state.zoom_palette(steps),
+                MapMsg::PaletteFit => state.fit_palette(),
                 MapMsg::ReloadTiles => state.reload_tiles(),
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
@@ -311,6 +342,11 @@ impl<M: 'static> MapView<M> {
             }
         }
     }
+}
+
+/// `rect` moved right by `x` and down by `y`.
+fn moved(rect: Rect, x: i32, y: i32) -> Rect {
+    Rect::new(rect.left + x, rect.top + y, rect.right + x, rect.bottom + y)
 }
 
 /// The middle of `cell` in the pane's pixels, if it has one that shows.

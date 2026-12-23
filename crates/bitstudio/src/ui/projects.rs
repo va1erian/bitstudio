@@ -176,8 +176,8 @@ impl Studio {
             self.ui.raise(card);
             // Keys must not reach the editor or the game behind the form.
             self.ui.focus(card);
-        } else if was_open && let Some(tab) = self.current_tab() {
-            tab.editor.get().focus();
+        } else if was_open {
+            self.focus_editor();
         }
         self.ui.invalidate_layout();
     }
@@ -230,7 +230,7 @@ impl Studio {
         }
         match then {
             Pending::CloseTab(name) => {
-                if let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
+                if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
                     self.close_tab(index);
                 }
             }

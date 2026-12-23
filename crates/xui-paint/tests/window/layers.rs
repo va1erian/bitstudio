@@ -11,9 +11,9 @@ use super::driver::*;
 
 /// A row of the Layers panel at the test DPI.
 const ROW: i32 = 40;
-/// Where the panel starts under the Colors panel, which ends with four rows of
-/// swatches and a margin: the canvas and the column share their top.
-const PANEL_TOP: i32 = 144;
+/// Where the panel starts under the Colors panel and the finished colours of a
+/// new picture, which are one row: the canvas and the column share their top.
+const PANEL_TOP: i32 = 194;
 
 /// The middle of the panel's row `row`, counted from the top layer.
 fn row_at(areas: &Areas, row: i32) -> (i32, i32) {

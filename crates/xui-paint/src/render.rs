@@ -6,8 +6,12 @@
 //! scaled nearest-neighbour, and draws it 1:1.
 //! The cost per frame follows the window, not the picture.
 
-use crate::model::{Bitmap, Damage, Document, div255};
-use crate::viewport::{GRID_ZOOM, Viewport};
+use crate::model::{Bitmap, Damage, Document, TILE, div255};
+use crate::viewport::{GRID_ZOOM, TILE_GRID_ZOOM, Viewport};
+
+mod tiles;
+
+pub use tiles::{Tiles, render_tiles};
 
 /// The checkerboard cell edge in view pixels at 96 dpi.
 pub const CHECKER: i64 = 8;
@@ -78,13 +82,75 @@ pub struct ScreenImage {
 /// touched.
 pub type Tweak<'a> = &'a dyn Fn(i32, i32, [u8; 4]) -> [u8; 4];
 
+/// The lines drawn over the picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grids {
+    /// Between pixels, shown from [`GRID_ZOOM`].
+    pub pixels: bool,
+    /// Between [`TILE`]-sided tiles, shown from [`TILE_GRID_ZOOM`].
+    pub tiles: bool,
+}
+
+/// The line that starts at a row or column of the screen image.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Line {
+    None,
+    Pixel,
+    Tile,
+}
+
+impl Line {
+    /// The line between picture positions `before` and `here`, which are next
+    /// to each other on screen.
+    fn between(before: i32, here: i32, grids: Grids) -> Line {
+        if before == here {
+            Line::None
+        } else if grids.tiles && before.div_euclid(TILE) != here.div_euclid(TILE) {
+            Line::Tile
+        } else if grids.pixels {
+            Line::Pixel
+        } else {
+            Line::None
+        }
+    }
+
+    /// `color` under this line.
+    fn over(self, color: u8, bright: bool) -> u8 {
+        let mix = |line: u16, of: u16| ((u16::from(color) * (4 - of) + line * of) / 4) as u8;
+        match self {
+            Line::None => color,
+            // A mid-grey line that shows on both light and dark pixels.
+            Line::Pixel => mix(128, 2),
+            // Against the pixel, so that it also stands out from the other grid.
+            Line::Tile => mix(if bright { 0 } else { 255 }, 3),
+        }
+    }
+}
+
+/// Whether a colour is nearer to white than to black.
+fn is_bright([r, g, b, _]: [u8; 4]) -> bool {
+    // The weights of ITU-R BT.601 luma, in parts of 1000.
+    u32::from(r) * 299 + u32::from(g) * 587 + u32::from(b) * 114 > 127_500
+}
+
 /// How the screen image is drawn besides the zoom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Look {
-    /// Whether the pixel grid is on (it shows from [`GRID_ZOOM`]).
-    pub grid: bool,
+    /// The grids that are on.
+    pub grids: Grids,
     /// The checkerboard cell edge in view pixels.
     pub checker: i32,
+}
+
+/// `pixel` as it looks in front of a light or a dark checkerboard cell.
+fn over_checker([r, g, b, a]: [u8; 4], light: bool) -> [u8; 4] {
+    if a == 255 {
+        return [r, g, b, 255];
+    }
+    let grey = u32::from(if light { LIGHT } else { DARK });
+    let a = u32::from(a);
+    let mix = |c: u8| div255(u32::from(c) * a + grey * (255 - a)) as u8;
+    [mix(r), mix(g), mix(b), 255]
 }
 
 /// Renders the part of `flat` that `viewport` shows in a `view`-sized node, at
@@ -97,7 +163,7 @@ pub fn render_at(
     look: Look,
     tweak: Option<Tweak<'_>>,
 ) -> Option<ScreenImage> {
-    let Look { grid, checker } = look;
+    let Look { grids, checker } = look;
     let cell_edge = i64::from(checker.max(1));
     let (content_w, content_h) = viewport.content_size(flat.size());
     let (ox, oy) = viewport.origin();
@@ -119,21 +185,22 @@ pub fn render_at(
     let cols: Vec<i32> = (0..width)
         .map(|x| viewport.to_doc(x + off_x, 0).0.clamp(0, last.0))
         .collect();
-    let show_grid = grid && viewport.zoom() >= GRID_ZOOM;
-    let edge_x = |x: i32| {
-        show_grid && viewport.to_doc(x + off_x - 1, 0).0 != viewport.to_doc(x + off_x, 0).0
+    let shown = Grids {
+        pixels: grids.pixels && viewport.zoom() >= GRID_ZOOM,
+        tiles: grids.tiles && viewport.zoom() >= TILE_GRID_ZOOM,
     };
-    let edge_y = |y: i32| {
-        show_grid && viewport.to_doc(0, y + off_y - 1).1 != viewport.to_doc(0, y + off_y).1
-    };
-    let col_edges: Vec<bool> = (0..width).map(edge_x).collect();
+    let column = |x: i32| viewport.to_doc(x + off_x, 0).0;
+    let row = |y: i32| viewport.to_doc(0, y + off_y).1;
+    let col_lines: Vec<Line> = (0..width)
+        .map(|x| Line::between(column(x - 1), column(x), shown))
+        .collect();
 
     let mut rgba = vec![0u8; width as usize * height as usize * 4];
     for (y, out_row) in rgba.chunks_exact_mut(width as usize * 4).enumerate() {
         let y = y as i32;
         let src_y = viewport.to_doc(0, y + off_y).1.clamp(0, last.1);
         let src = flat.row(src_y, 0, flat.width() as usize);
-        let row_edge = edge_y(y);
+        let row_line = Line::between(row(y - 1), row(y), shown);
         // The checkerboard moves with the picture.
         let checker_row = (i64::from(y) + i64::from(oy.max(0))).div_euclid(cell_edge);
         for (x, out) in out_row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
@@ -144,21 +211,12 @@ pub fn render_at(
             {
                 pixel = tweak(cols[x], src_y, pixel);
             }
-            let [r, g, b, a] = pixel;
-            *out = if a == 255 {
-                [r, g, b, 255]
-            } else {
-                let cell = (x as i64 + i64::from(ox.max(0))).div_euclid(cell_edge) + checker_row;
-                let grey = u32::from(if cell & 1 == 0 { LIGHT } else { DARK });
-                let a = u32::from(a);
-                let mix = |c: u8| div255(u32::from(c) * a + grey * (255 - a)) as u8;
-                [mix(r), mix(g), mix(b), 255]
-            };
-            if row_edge || col_edges[x] {
-                // A mid-grey line that shows on both light and dark pixels.
-                for c in &mut out[..3] {
-                    *c = ((u16::from(*c) + 128) / 2) as u8;
-                }
+            let cell = (x as i64 + i64::from(ox.max(0))).div_euclid(cell_edge) + checker_row;
+            *out = over_checker(pixel, cell & 1 == 0);
+            let line = row_line.max(col_lines[x]);
+            let bright = is_bright(*out);
+            for c in &mut out[..3] {
+                *c = line.over(*c, bright);
             }
         }
     }
