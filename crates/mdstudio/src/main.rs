@@ -1,5 +1,8 @@
 //! `mdstudio [--project <folder>]`
 
+// Without this Windows opens a console beside the window.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 

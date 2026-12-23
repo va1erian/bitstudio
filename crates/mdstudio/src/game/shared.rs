@@ -38,6 +38,9 @@ pub(super) struct Shared {
     frame: Mutex<Option<Frame>>,
     log: Mutex<Vec<String>>,
     pads: AtomicU32,
+    /// Buttons pressed since the last step, so that the game sees a tap
+    /// shorter than a frame.
+    pressed: AtomicU32,
     frames: AtomicU64,
     /// Frames per second, in tenths.
     speed: AtomicU32,
@@ -77,10 +80,12 @@ impl Shared {
     pub(super) fn set_pads(&self, pads: [Pad; 2]) {
         let bits = u32::from(pads[0].0) | u32::from(pads[1].0) << 16;
         self.pads.store(bits, Ordering::Relaxed);
+        self.pressed.fetch_or(bits, Ordering::Relaxed);
     }
 
     pub(super) fn pads(&self) -> [Pad; 2] {
-        let bits = self.pads.load(Ordering::Relaxed);
+        let pressed = self.pressed.swap(0, Ordering::Relaxed);
+        let bits = self.pads.load(Ordering::Relaxed) | pressed;
         [Pad(bits as u16), Pad((bits >> 16) as u16)]
     }
 
@@ -119,6 +124,15 @@ mod tests {
         assert_eq!(shared.take_frame().map(|f| f.width), Some(2));
         assert_eq!(shared.take_frame(), None);
         assert!(shared.put_frame(frame(3)));
+    }
+
+    #[test]
+    fn a_tap_between_two_frames_is_seen_once() {
+        let shared = Shared::default();
+        shared.set_pads([Pad(8), Pad(1)]);
+        shared.set_pads([Pad(0), Pad(1)]);
+        assert_eq!(shared.pads(), [Pad(8), Pad(1)]);
+        assert_eq!(shared.pads(), [Pad(0), Pad(1)]);
     }
 
     #[test]
