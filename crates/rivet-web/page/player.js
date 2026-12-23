@@ -1,11 +1,10 @@
 "use strict";
 // Drives the game: time, keys, fingers, sound and the buttons below it.
-const RATE = 60;
 const element = (id) => document.getElementById(id);
 const bytes = (id) => Uint8Array.from(atob(element(id).textContent.trim()), (c) => c.charCodeAt(0));
 
 const look = { crt: true, whole: true, ...remembered() };
-let player, screen, sound;
+let player, screen, clock, sound, context;
 let muted = false;
 let running = false;
 
@@ -34,18 +33,12 @@ function fail(problem) {
 
 // ---- Time ----
 
-let last, owed;
-
 function frame(now) {
   if (!running) return;
-  const passed = Math.min((now - last) / 1000, 0.1) * RATE;
-  last = now;
-  // On a display of about 60 Hz every picture shows one step.
-  owed = Math.abs(passed - 1) < 0.1 ? 1 : owed + passed;
+  const due = clock.steps(now);
   try {
-    const due = owed >= 1;
-    for (; owed >= 1; owed--) step();
-    if (due || screen.changed) screen.draw(look);
+    for (let i = 0; i < due; i++) step();
+    if (due > 0) screen.draw();
   } catch (problem) {
     fail(problem);
   }
@@ -53,8 +46,11 @@ function frame(now) {
 }
 
 function step() {
-  player.step();
-  for (const line of player.log()) console.log(line);
+  try {
+    player.step();
+  } finally {
+    for (const line of player.log()) console.log(line);
+  }
   const samples = player.sound();
   if (sound && !muted) sound.port.postMessage(samples, [samples.buffer]);
 }
@@ -65,25 +61,25 @@ function begin() {
   element("begin").hidden = true;
   element("screen").focus();
   running = true;
-  last = performance.now();
-  owed = 0;
+  clock = new Clock(performance.now());
   requestAnimationFrame(frame);
   openSound().catch((problem) => console.warn("no sound:", problem));
 }
 
 async function openSound() {
-  const context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+  context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
   // Pages opened from a disk may not load a `blob:`, but they may load this.
   const code = encodeURIComponent(element("worklet").textContent);
   await context.audioWorklet.addModule(`data:text/javascript,${code}`);
   const speaker = new AudioWorkletNode(context, "speaker", { outputChannelCount: [2] });
   speaker.connect(context.destination);
   sound = speaker;
-  // Phones stop the sound when the page was away.
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) context.resume();
-  });
-  await context.resume();
+}
+
+// The start of a touch does not count as a click yet, only its end, and phones
+// stop the sound when the page was away. So whatever the player does wakes it.
+function wakeSound() {
+  if (context && context.state !== "running") context.resume().catch(() => {});
 }
 
 // ---- Keys and fingers ----
@@ -93,54 +89,74 @@ function listen() {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     // A button that has the keyboard keeps Enter for itself.
     if (event.target.closest?.("footer button") && event.code === "Enter") return;
-    if (event.code === "F2") toggle("crt");
-    else if (event.code === "F3") toggle("whole");
+    if (event.code === "F2") event.repeat || toggle("crt");
+    else if (event.code === "F3") event.repeat || toggle("whole");
     else if (player.key(event.code, true)) begin();
     else return;
     event.preventDefault();
   });
-  addEventListener("keyup", (event) => player.key(event.code, false));
+  addEventListener("keyup", (event) => {
+    // macOS says nothing of keys that go up while Command is down.
+    if (event.key === "Meta") player.release();
+    else player.key(event.code, false);
+  });
+  for (const act of ["keydown", "pointerup", "click"]) addEventListener(act, wakeSound);
   addEventListener("blur", () => player.release());
-  document.addEventListener("visibilitychange", () => player.release());
+  document.addEventListener("visibilitychange", () => {
+    player.release();
+    if (!document.hidden) wakeSound();
+  });
   for (const button of document.querySelectorAll("#pad button")) hold(button);
   cross(element("cross"));
 }
 
-function hold(button) {
-  const set = (down) => (event) => {
+// Follows each finger, or the mouse, from its press on `area` until it lets go,
+// wherever that is. `moved` gets the fingers that are down with their events.
+function fingers(area, moved) {
+  const down = new Map();
+  const press = (event) => {
     event.preventDefault();
-    button.classList.toggle("down", down);
-    player.key(button.dataset.key, down);
-    if (down) begin();
+    area.setPointerCapture(event.pointerId);
+    down.set(event.pointerId, event);
+    moved(down);
+    begin();
   };
-  button.addEventListener("pointerdown", set(true));
-  for (const end of ["pointerup", "pointercancel"]) button.addEventListener(end, set(false));
-  button.addEventListener("contextmenu", (event) => event.preventDefault());
+  const slide = (event) => {
+    if (!down.has(event.pointerId)) return;
+    down.set(event.pointerId, event);
+    moved(down);
+  };
+  const lift = (event) => {
+    if (down.delete(event.pointerId)) moved(down);
+  };
+  area.addEventListener("pointerdown", press);
+  area.addEventListener("pointermove", slide);
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    area.addEventListener(end, lift);
+  }
+  area.addEventListener("contextmenu", (event) => event.preventDefault());
+}
+
+function hold(button) {
+  fingers(button, (down) => {
+    button.classList.toggle("down", down.size > 0);
+    player.key(button.dataset.key, down.size > 0);
+  });
 }
 
 // A thumb may slide over the cross without letting go.
 function cross(area) {
-  const press = (x, y) => {
-    player.key("ArrowLeft", x < -0.3);
-    player.key("ArrowRight", x > 0.3);
-    player.key("ArrowUp", y < -0.3);
-    player.key("ArrowDown", y > 0.3);
-  };
-  const follow = (event) => {
-    event.preventDefault();
-    if (event.type === "pointerdown") {
-      area.setPointerCapture(event.pointerId);
-      begin();
-    } else if (!area.hasPointerCapture(event.pointerId)) return;
+  fingers(area, (down) => {
     const box = area.getBoundingClientRect();
-    press(
+    const places = [...down.values()].map((event) => [
       ((event.clientX - box.left) / box.width) * 2 - 1,
       ((event.clientY - box.top) / box.height) * 2 - 1,
-    );
-  };
-  area.addEventListener("pointerdown", follow);
-  area.addEventListener("pointermove", follow);
-  for (const end of ["pointerup", "pointercancel"]) area.addEventListener(end, () => press(0, 0));
+    ]);
+    player.key("ArrowLeft", places.some(([x]) => x < -0.3));
+    player.key("ArrowRight", places.some(([x]) => x > 0.3));
+    player.key("ArrowUp", places.some(([, y]) => y < -0.3));
+    player.key("ArrowDown", places.some(([, y]) => y > 0.3));
+  });
 }
 
 // ---- The buttons below ----
@@ -149,7 +165,7 @@ function show() {
   element("crt").ariaPressed = look.crt;
   element("whole").ariaPressed = look.whole;
   element("sound").ariaPressed = !muted;
-  if (screen) screen.changed = true;
+  screen.draw();
 }
 
 function toggle(name) {
@@ -184,7 +200,7 @@ try {
   player = new wasm_bindgen.Player(bytes("game"));
   document.title = player.title();
   element("name").textContent = player.title();
-  screen = new GameScreen(element("screen"), player);
+  screen = new GameScreen(element("screen"), player, look);
   listen();
   buttons();
 } catch (problem) {

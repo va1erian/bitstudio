@@ -31,3 +31,8 @@ wgpu = { workspace = true, features = ["vulkan", "gles"], optional = true }
 [dev-dependencies]
 png.workspace = true
 pollster.workspace = true
+
+# Without the feature it is left out, and `cargo test` says so.
+[[test]]
+name = "pixels"
+required-features = ["gpu"]

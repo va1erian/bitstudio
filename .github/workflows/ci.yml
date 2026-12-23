@@ -33,3 +33,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: python tools/install_web_tools.py
       - run: python tools/build_site.py
+      - run: pip install playwright==1.66.1
+      - run: playwright install --only-shell chromium
+      - run: python tools/test_site.py

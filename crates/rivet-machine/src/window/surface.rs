@@ -5,6 +5,7 @@ use rivet_screen::Look;
 use rivet_screen::gpu::Renderer;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 use wgpu::{CurrentSurfaceTexture, PresentMode, TextureFormat};
 use winit::event_loop::OwnedDisplayHandle;
 use winit::window::Window;
@@ -25,7 +26,11 @@ pub(super) struct Screen {
     outdated: bool,
     /// The device is gone, and everything made with it.
     lost: Arc<AtomicBool>,
+    /// When to start over after a loss. The driver may need some time.
+    retry: Instant,
 }
+
+const RETRY: Duration = Duration::from_secs(1);
 
 impl Screen {
     /// A screen in `window` for pictures of `picture_size` pixels.
@@ -63,6 +68,7 @@ impl Screen {
             picture_size,
             outdated: true,
             lost,
+            retry: Instant::now(),
         })
     }
 
@@ -100,10 +106,22 @@ impl Screen {
         }
         if self.outdated || size != (self.config.width, self.config.height) {
             (self.config.width, self.config.height) = size;
-            self.surface.configure(&self.device, &self.config);
+            if let Err(error) = self.configure() {
+                // Asking such a surface for a frame would panic.
+                eprintln!("graphics: {error}");
+                self.lost.store(true, Ordering::Relaxed);
+                self.retry = Instant::now() + RETRY;
+                return None;
+            }
             self.outdated = false;
         }
         Some(size)
+    }
+
+    fn configure(&self) -> Result<(), wgpu::Error> {
+        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        self.surface.configure(&self.device, &self.config);
+        pollster::block_on(scope.pop()).map_or(Ok(()), Err)
     }
 
     fn present(&self, frame: wgpu::SurfaceTexture, window: (u32, u32), picture: &[u8], look: Look) {
@@ -126,10 +144,13 @@ impl Screen {
         }
     }
 
-    /// Starts over with a new device. If that fails the window keeps its last
-    /// picture and the game goes on; it is not tried again.
+    /// Starts over with a new device. Until that works the window keeps its
+    /// last picture and the game goes on.
     fn rebuild(&mut self) {
-        self.lost.store(false, Ordering::Relaxed);
+        if Instant::now() < self.retry {
+            return;
+        }
+        self.retry = Instant::now() + RETRY;
         match Screen::new(self.display.clone(), self.window.clone(), self.picture_size) {
             Ok(screen) => *self = screen,
             Err(error) => eprintln!("graphics: the device was lost; {error}"),

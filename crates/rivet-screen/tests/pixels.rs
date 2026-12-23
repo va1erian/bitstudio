@@ -1,5 +1,4 @@
 //! What the shader draws, read back from the graphics card. No window opens.
-#![cfg(feature = "gpu")]
 
 use rivet_screen::Look;
 use rivet_screen::gpu::Renderer;

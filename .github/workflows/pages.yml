@@ -8,8 +8,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: pages
@@ -18,18 +17,36 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  publish:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: Swatinem/rust-cache@v2
       - run: python tools/install_web_tools.py
       - run: python tools/build_site.py
-      - name: Publish
-        working-directory: target/site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: target/site
+          include-hidden-files: true
+  # Apart from the build, so that nothing that is compiled can write here.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Replace the branch
+        working-directory: site
         env:
           TOKEN: ${{ github.token }}
         run: |

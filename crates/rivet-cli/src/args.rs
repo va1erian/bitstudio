@@ -92,6 +92,10 @@ impl Args {
                 _ => return Err(format!("there is no option {word}")),
             }
         }
+        let on_pc = args.targets.is_empty() || args.targets.contains(&Target::Pc);
+        if (args.export || args.web) && !on_pc {
+            return Err("--export and --web need the target pc".to_owned());
+        }
         Ok(args)
     }
 
@@ -134,6 +138,7 @@ mod tests {
             ("run --target gba", "gba"),
             ("run --shot 5", "--shot"),
             ("run --loud", "--loud"),
+            ("build --web --target md", "the target pc"),
         ] {
             let problem = parse(line).expect_err(line);
             assert!(problem.contains(part), "{line}: {problem}");

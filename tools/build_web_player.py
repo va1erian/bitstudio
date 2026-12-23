@@ -30,7 +30,7 @@ def main() -> int:
     program = (GLUE / "rivet_web_bg.wasm").read_bytes()
     parts = {
         name: (PAGE / name).read_text("utf-8")
-        for name in ("player.css", "sound.js", "screen.js", "player.js")
+        for name in ("player.css", "sound.js", "clock.js", "screen.js", "player.js")
     }
     parts["glue.js"] = (GLUE / "rivet_web.js").read_text("utf-8")
     parts["player.wasm"] = base64.b64encode(program).decode()

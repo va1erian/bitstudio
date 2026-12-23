@@ -1,14 +1,18 @@
 "use strict";
 // The canvas: one picture, drawn by the shader the PC player uses too.
 class GameScreen {
-  constructor(canvas, player) {
+  constructor(canvas, player, look) {
     this.canvas = canvas;
     this.player = player;
+    this.look = look;
     this.gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
     if (!this.gl) throw new Error("This browser does not have WebGL 2.");
     // What the graphics card held is gone after a loss, so all is made again.
     canvas.addEventListener("webglcontextlost", (event) => event.preventDefault());
-    canvas.addEventListener("webglcontextrestored", () => this.prepare());
+    canvas.addEventListener("webglcontextrestored", () => {
+      this.prepare();
+      this.draw();
+    });
     this.prepare();
     this.follow();
   }
@@ -47,7 +51,8 @@ class GameScreen {
     const resize = (width, height) => {
       this.canvas.width = Math.max(1, width);
       this.canvas.height = Math.max(1, height);
-      this.changed = true;
+      // This cleared it, and the picture is not drawn again before the next step.
+      this.draw();
     };
     const watcher = new ResizeObserver(([entry]) => {
       const exact = entry.devicePixelContentBoxSize?.[0];
@@ -62,8 +67,8 @@ class GameScreen {
     }
   }
 
-  draw(look) {
-    const { gl, player, canvas } = this;
+  draw() {
+    const { gl, player, canvas, look } = this;
     const { width, height } = canvas;
     gl.viewport(0, 0, width, height);
     const uniforms = player.uniforms(width, height, look.crt, look.whole);
@@ -73,6 +78,5 @@ class GameScreen {
       gl.RGBA, gl.UNSIGNED_BYTE, player.picture(),
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    this.changed = false;
   }
 }

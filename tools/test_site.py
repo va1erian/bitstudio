@@ -1,0 +1,202 @@
+"""Plays the pages of `target/site` in a headless Chromium.
+
+Needs `pip install playwright` and `playwright install chromium`.
+
+usage: python tools/test_site.py [path of a Chromium]
+"""
+
+import pathlib
+import sys
+
+from playwright.sync_api import Browser, CDPSession, Page, sync_playwright
+
+SITE = pathlib.Path(__file__).resolve().parent.parent / "target/site"
+GAME = (SITE / "brick-storm.html").as_uri()
+
+# Without a graphics card, and with sound only after a click, as browsers are
+# shipped.
+FLAGS = [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--autoplay-policy=document-user-activation-required",
+]
+FINGERS = [*FLAGS, "--touch-events=enabled",
+           "--blink-settings=primaryPointerType=2,availablePointerTypes=2"]
+
+# How many steps `Clock` makes of a minute, on a display of `rate` pictures a
+# second that misses one in `missed`, with times off by up to `off` pictures.
+MINUTE = """([rate, missed, off]) => {
+  const clock = new Clock(0);
+  let steps = 0, uneven = 0;
+  for (let i = 1; i <= rate * 60; i++) {
+    if (missed && i % missed === 0) continue;
+    const due = clock.steps((i + off * Math.sin(i * 7)) * 1000 / rate);
+    steps += due;
+    if (due !== 1) uneven++;
+  }
+  return [steps, uneven];
+}"""
+
+# Plays five minutes of sound on a card that is off by `drift`, after a stall.
+# Says how many samples were missing or skipped, and how many wait in the end.
+SOUND = """(drift) => {
+  let Speaker;
+  class AudioWorkletProcessor { port = {} }
+  const text = document.getElementById("worklet").textContent;
+  new Function("AudioWorkletProcessor", "registerProcessor", text)(
+    AudioWorkletProcessor, (name, made) => (Speaker = made));
+  const speaker = new Speaker(), block = new Float32Array(1600).fill(1);
+  const output = [new Float32Array(128), new Float32Array(128)];
+  for (let i = 0; i < 6; i++) speaker.add(block);
+  let missing = 0, skipped = 0, owed = 0;
+  for (let time = 0; time < 300 * 60; time++) {
+    const before = speaker.read;
+    speaker.add(block);
+    skipped += speaker.read - before;
+    for (owed += 800 * (1 + drift); owed >= 128; owed -= 128) {
+      output.forEach((side) => side.fill(0));
+      speaker.process([], [output]);
+      missing += output[1].filter((sample) => sample === 0).length;
+    }
+  }
+  return [missing, skipped, speaker.waiting];
+}"""
+
+# The brightest pixel, right after drawing.
+BRIGHTEST = """() => {
+  screen.draw();
+  const { gl, canvas } = screen;
+  const seen = new Uint8Array(canvas.width * canvas.height * 4);
+  gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+  return seen.reduce((a, b, i) => (i % 4 === 3 ? a : Math.max(a, b)), 0);
+}"""
+
+
+def check(fine: bool, what: str) -> None:
+    print("ok  " if fine else "FAIL", what)
+    if not fine:
+        sys.exit(1)
+
+
+def opened(browser: Browser, address: str = GAME, touch: bool = False) -> Page:
+    page = browser.new_context(has_touch=touch).new_page()
+    page.on("pageerror", lambda error: check(False, f"no script error: {error}"))
+    page.goto(address)
+    return page
+
+
+def held(page: Page) -> int:
+    """How many keys the game sees as held; tells by watching `Player.key`."""
+    return page.evaluate("[...window.held].length")
+
+
+def watch_keys(page: Page) -> None:
+    page.evaluate("""() => {
+      window.held = new Set();
+      const key = player.key.bind(player), release = player.release.bind(player);
+      player.key = (code, down) => { down ? held.add(code) : held.delete(code); return key(code, down); };
+      player.release = () => { held.clear(); release(); };
+    }""")
+
+
+def middle(page: Page, selector: str) -> tuple[float, float]:
+    box = page.locator(selector).bounding_box()
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def touch(wire: CDPSession, kind: str, *points: tuple[float, float]) -> None:
+    fingers = [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)]
+    wire.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": fingers})
+
+
+def keeps_time(page: Page) -> None:
+    for rate in (50, 59.94, 60, 60.06, 66, 75, 120, 144, 240):
+        for missed in (0, 5, 20):
+            steps, uneven = page.evaluate(MINUTE, [rate, missed, 0.08])
+            check(abs(steps - 3600) <= 2, f"{steps} steps in a minute of {rate} Hz, "
+                                          f"1 in {missed or 'none'} missed")
+            if missed == 0 and abs(rate - 60) < 0.1:
+                check(uneven <= 5, f"{uneven} uneven pictures at {rate} Hz")
+    check(page.evaluate("new Clock(0).steps(3600e3)") == 6, "a pause is not caught up with")
+
+
+def keeps_sound(page: Page) -> None:
+    for drift in (-0.002, 0, 0.002):
+        missing, skipped, waiting = page.evaluate(SOUND, drift)
+        check(missing == 0 and skipped <= 3200, f"one cut at most on a card that is {drift:+.1%} off")
+        # The queue settles where the bent speed makes up for the drift: 40%
+        # off its 2400 here, less what was played since the last block.
+        check(700 < waiting < 3500, f"{waiting / 48:.0f} ms of sound wait after a stall")
+
+
+def plays(page: Page) -> None:
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(1000)
+    check(page.evaluate("running && context.state") == "running", "a key starts game and sound")
+    check(page.evaluate(BRIGHTEST) > 100, "there is a picture")
+    page.evaluate("""async () => {
+      const loss = screen.gl.getExtension("WEBGL_lose_context");
+      const back = new Promise((done) =>
+        screen.canvas.addEventListener("webglcontextrestored", done));
+      loss.loseContext();
+      await new Promise((done) => setTimeout(done, 100));
+      loss.restoreContext();
+      await back;
+    }""")
+    check(page.evaluate(BRIGHTEST) > 100, "the picture is back after a loss")
+    page.keyboard.down("F2")
+    page.keyboard.down("F2")
+    page.keyboard.up("F2")
+    check(page.evaluate("look.crt") is False, "holding F2 switches once")
+
+
+def survives_errors(page: Page) -> None:
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+    page.evaluate("fail('a mistake in the game')")
+    page.set_viewport_size({"width": 700, "height": 500})
+    page.wait_for_timeout(200)
+    check(page.locator("#problem").is_visible(), "a failure is told")
+    check(page.evaluate(BRIGHTEST) > 100, "and leaves the picture")
+
+
+def takes_fingers(page: Page) -> None:
+    wire = page.context.new_cdp_session(page)
+    start, button = middle(page, "#pad .wide"), middle(page, "[data-key=KeyZ]")
+    touch(wire, "touchStart", start)
+    page.wait_for_timeout(150)
+    touch(wire, "touchEnd")
+    page.wait_for_timeout(500)
+    check(page.evaluate("running && context.state") == "running", "a touch starts game and sound")
+    watch_keys(page)
+    touch(wire, "touchStart", button, (button[0] + 5, button[1]))
+    check(held(page) == 1, "two fingers hold a button")
+    touch(wire, "touchEnd", button)
+    check(held(page) == 1, "one of them lets go")
+    touch(wire, "touchEnd")
+    check(held(page) == 0, "both let go")
+    page.mouse.move(*button)
+    page.mouse.down()
+    page.mouse.move(5, 5)
+    page.mouse.up()
+    check(held(page) == 0, "a mouse that leaves a button lets go of it")
+
+
+def main() -> int:
+    chromium = sys.argv[1] if len(sys.argv) > 1 else None
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=chromium, args=FLAGS)
+        keeps_time(opened(browser))
+        keeps_sound(opened(browser))
+        for name in ("brick-storm", "emberfall"):
+            plays(opened(browser, (SITE / f"{name}.html").as_uri()))
+        survives_errors(opened(browser))
+        browser.close()
+        browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)
+        takes_fingers(opened(browser, touch=True))
+        browser.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
