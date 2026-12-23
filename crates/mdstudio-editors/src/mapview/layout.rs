@@ -11,6 +11,7 @@ use xui_core::arrange::{
 };
 use xui_core::backend::Painter;
 use xui_core::widget::{ComboBox, Label, Lucide, NumberField, StatusBar, ToggleButton};
+use xui_core::{Dip, Insets};
 
 use super::paint::{map_painter, palette_painter};
 use super::pane::Pointer;
@@ -56,6 +57,7 @@ pub(super) fn build<M: 'static>(
 ) -> Layout<M> {
     column()
         .child(tool_bar(handles, &lift))
+        .child(view_bar(handles, &lift))
         .child(separator())
         .child(
             row()
@@ -74,7 +76,10 @@ fn on<M: 'static>(lift: &Lift<M>, msg: MapMsg) -> impl Fn() -> Option<M> + 'stat
 }
 
 fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
-    let mut bar = row().padding(8).gap(4).align(Align::Center);
+    let mut bar = row()
+        .padding(Insets::new(Dip(8.0), Dip(8.0), Dip(8.0), Dip(2.0)))
+        .gap(4)
+        .align(Align::Center);
     for (tool, handle) in Tool::ALL.into_iter().zip(&handles.tools) {
         let lift = Rc::clone(lift);
         let button = toggle_button(tool.label())
@@ -82,8 +87,6 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
             .bind(handle);
         bar = bar.child(button);
     }
-    let guides = Guide::ALL.map(Guide::label);
-    let (guide, grid, zoom) = (Rc::clone(lift), Rc::clone(lift), handles.zoom.clone());
     bar.child(vertical_separator().height(24))
         .child(
             button("Undo")
@@ -95,7 +98,23 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
                 .icon(Lucide::Redo2)
                 .on_click_with(on(lift, MapMsg::Redo)),
         )
-        .child(vertical_separator().height(24))
+        .child(spacer())
+        .child(
+            button("Save")
+                .icon(Lucide::Save)
+                .on_click_with(on(lift, MapMsg::Save))
+                .primary(),
+        )
+}
+
+/// How the map is shown: grid, screen outline and zoom.
+fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
+    let guides = Guide::ALL.map(Guide::label);
+    let (guide, grid, zoom) = (Rc::clone(lift), Rc::clone(lift), handles.zoom.clone());
+    row()
+        .padding(Insets::new(Dip(8.0), Dip(2.0), Dip(8.0), Dip(8.0)))
+        .gap(4)
+        .align(Align::Center)
         .child(
             checkbox("Grid")
                 .checked(true)
@@ -116,13 +135,6 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
             button("")
                 .icon(Lucide::Plus)
                 .on_click_with(on(lift, MapMsg::Zoom(1))),
-        )
-        .child(spacer())
-        .child(
-            button("Save")
-                .icon(Lucide::Save)
-                .on_click_with(on(lift, MapMsg::Save))
-                .primary(),
         )
 }
 

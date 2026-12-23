@@ -226,10 +226,12 @@ impl App for PictureWindow {
 /// never opens a blank picture that Save would write over it.
 fn check_readable(path: &Path) -> std::result::Result<(), EditorError> {
     let bytes = std::fs::read(path).map_err(|error| EditorError::file(path, error))?;
-    Model::new(1, 1)
-        .open_bytes(&bytes)
-        .map(drop)
-        .map_err(|error| EditorError::file(path, error))
+    match Model::new(1, 1).open_bytes(&bytes) {
+        Ok(Format::Png) => Ok(()),
+        // Save writes PNG, which must not replace a file of another kind.
+        Ok(_) => Err(EditorError::file(path, "this is not a PNG file")),
+        Err(error) => Err(EditorError::file(path, error)),
+    }
 }
 
 fn file_name(path: &Path) -> String {

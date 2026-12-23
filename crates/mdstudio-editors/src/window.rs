@@ -20,6 +20,7 @@ pub struct EditorWindow {
     dirty: Rc<Cell<bool>>,
     is_open: Box<dyn Fn() -> bool>,
     request_close: Box<dyn Fn()>,
+    reload_assets: Box<dyn Fn()>,
 }
 
 impl EditorWindow {
@@ -28,12 +29,14 @@ impl EditorWindow {
         dirty: Rc<Cell<bool>>,
         is_open: impl Fn() -> bool + 'static,
         request_close: impl Fn() + 'static,
+        reload_assets: impl Fn() + 'static,
     ) -> EditorWindow {
         EditorWindow {
             path,
             dirty,
             is_open: Box::new(is_open),
             request_close: Box::new(request_close),
+            reload_assets: Box::new(reload_assets),
         }
     }
 
@@ -52,6 +55,15 @@ impl EditorWindow {
         self.is_open() && self.dirty.get()
     }
 
+    /// Tells a map window that pictures changed on disk, so that it reads its
+    /// tile set again (call it from a picture window's `on_saved`). A picture
+    /// window ignores it.
+    pub fn reload_assets(&self) {
+        if self.is_open() {
+            (self.reload_assets)();
+        }
+    }
+
     /// Does what the window's close button does: it closes, first asking about
     /// unsaved changes.
     pub fn request_close(&self) {
@@ -68,6 +80,12 @@ pub(crate) trait Editor: App + 'static {
 
     /// What the window's close button sends.
     fn close_message() -> Self::Msg;
+
+    /// What makes the editor read the pictures it shows again, if it shows any
+    /// other than the one it edits.
+    fn reload_message() -> Option<Self::Msg> {
+        None
+    }
 }
 
 /// The app of a window whose editor may have failed to build.
@@ -112,12 +130,17 @@ where
         .map_err(EditorError::other)?;
     match outcome {
         Ok(dirty) => {
-            let (open, close) = (handle.clone(), handle);
+            let (open, close, reload) = (handle.clone(), handle.clone(), handle);
             Ok(EditorWindow::new(
                 path,
                 dirty,
                 move || open.is_open(),
                 move || close.send(A::close_message()),
+                move || {
+                    if let Some(message) = A::reload_message() {
+                        reload.send(message);
+                    }
+                },
             ))
         }
         Err(error) => {
