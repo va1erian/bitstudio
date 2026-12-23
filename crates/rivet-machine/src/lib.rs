@@ -1,7 +1,11 @@
 //! Machines a Rivet game runs on, and ways to run them.
 
+#[cfg(feature = "audio")]
+pub mod audio;
 pub mod headless;
 mod image;
+pub mod keys;
+pub mod pace;
 mod pad;
 pub mod script;
 mod wav;

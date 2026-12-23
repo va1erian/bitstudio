@@ -1,0 +1,3 @@
+//! MD Studio.
+
+fn main() {}

@@ -1,13 +1,16 @@
 //! The sound device.
 
-use super::queue::Queue;
-use super::resample::{Resampler, TARGET};
+mod queue;
+mod resample;
+
+use queue::Queue;
+use resample::{Resampler, TARGET};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use std::sync::Arc;
 
 /// An open output stream and the queue that feeds it.
-pub(super) struct Audio {
+pub struct Audio {
     queue: Arc<Queue>,
     /// Sound stops when this is dropped.
     _stream: cpal::Stream,
@@ -15,7 +18,7 @@ pub(super) struct Audio {
 
 impl Audio {
     /// Opens the default device, or `None` when there is no usable one.
-    pub(super) fn open() -> Option<Audio> {
+    pub fn open() -> Option<Audio> {
         let device = cpal::default_host().default_output_device()?;
         let config = device.default_output_config().ok()?;
         let queue = Arc::new(Queue::new(TARGET * 4));
@@ -36,7 +39,7 @@ impl Audio {
     }
 
     /// Queues samples for playing; never waits.
-    pub(super) fn push(&self, samples: &[[f32; 2]]) {
+    pub fn push(&self, samples: &[[f32; 2]]) {
         self.queue.push(samples);
     }
 }
