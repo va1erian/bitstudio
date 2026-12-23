@@ -1,0 +1,23 @@
+[package]
+name = "xui-paint"
+description = "The picture editor of BitStudio: layers, selections and paint tools on xui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Its own licence (see LICENSE), not the workspace's.
+license = "MIT"
+repository.workspace = true
+
+[features]
+# The Text tool's rasterizer (`cosmic-text` + `swash`). Off by default.
+text = ["dep:cosmic-text"]
+
+[dependencies]
+cosmic-text = { version = "0.19", optional = true, default-features = false, features = ["std", "swash"] }
+crc32fast = "1"
+flate2 = "1"
+tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
+xui-core.workspace = true
+
+[lints]
+workspace = true

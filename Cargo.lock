@@ -246,6 +246,7 @@ dependencies = [
  "toml",
  "xui",
  "xui-code-editor",
+ "xui-d2d",
 ]
 
 [[package]]
@@ -4037,7 +4038,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 [[package]]
 name = "xui"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
 dependencies = [
  "xui-canvas",
  "xui-core",
@@ -4046,7 +4047,7 @@ dependencies = [
 [[package]]
 name = "xui-canvas"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
 dependencies = [
  "arboard",
  "cosmic-text",
@@ -4063,7 +4064,7 @@ dependencies = [
 [[package]]
 name = "xui-code-editor"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
 dependencies = [
  "regex",
  "ropey",
@@ -4073,7 +4074,7 @@ dependencies = [
 [[package]]
 name = "xui-core"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
 dependencies = [
  "png 0.17.16",
  "raw-window-handle",
@@ -4081,9 +4082,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "xui-d2d"
+version = "0.1.0"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
+dependencies = [
+ "raw-window-handle",
+ "windows",
+ "windows-numerics",
+ "xui-core",
+]
+
+[[package]]
 name = "xui-gpu"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
+source = "git+https://github.com/va1erian/xui?rev=e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3#e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3"
 dependencies = [
  "glow 0.16.0",
  "xui-core",
@@ -4091,8 +4103,9 @@ dependencies = [
 
 [[package]]
 name = "xui-paint"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
+ "cosmic-text",
  "crc32fast",
  "flate2",
  "tiny-skia",
