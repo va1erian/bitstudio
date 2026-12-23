@@ -7,7 +7,7 @@ use std::collections::HashMap;
 const BASE: u16 = 0x0200;
 /// The sample directory, on a page boundary for the DSP's `DIR` register.
 const DIRECTORY: u16 = 0x0300;
-const SAMPLES: u16 = 0x0310;
+const SAMPLES: u16 = 0x0320;
 
 /// The driver: a counter in port 0, a DSP register in port 1 and its value in
 /// port 2; the counter is echoed once the write is done.
@@ -132,16 +132,32 @@ fn waveforms() -> [[i8; 32]; 4] {
     waves
 }
 
-/// The bytes uploaded at `$0200`: driver, sample directory and samples.
+/// One block holding two periods of 8 samples, from every fourth of the 32.
+fn short_brr(samples: [i8; 32]) -> [u8; 9] {
+    let mut out = [0; 9];
+    out[0] = 0xB0 | 0x03;
+    for (i, byte) in out[1..].iter_mut().enumerate() {
+        let at = |n: usize| samples[n % 8 * 4] as u8;
+        *byte = (at(i * 2) << 4) | (at(i * 2 + 1) & 0x0F);
+    }
+    out
+}
+
+/// The bytes uploaded at `$0200`: driver, sample directory and samples. The
+/// directory has the four waves and then their short versions.
 pub(crate) fn blob() -> Result<Vec<u8>, String> {
     let mut blob = assemble(DRIVER, BASE)?;
     blob.resize(usize::from(DIRECTORY - BASE), 0);
-    for wave in 0..4u16 {
-        let start = (SAMPLES + wave * 18).to_le_bytes();
+    let long = (0..4u16).map(|wave| SAMPLES + wave * 18);
+    let short = (0..4u16).map(|wave| SAMPLES + 4 * 18 + wave * 9);
+    for start in long.chain(short) {
+        let start = start.to_le_bytes();
         blob.extend([start, start].concat());
     }
     blob.resize(usize::from(SAMPLES - BASE), 0);
-    blob.extend(waveforms().into_iter().flat_map(brr));
+    let waves = waveforms();
+    blob.extend(waves.into_iter().flat_map(brr));
+    blob.extend(waves.into_iter().flat_map(short_brr));
     Ok(blob)
 }
 

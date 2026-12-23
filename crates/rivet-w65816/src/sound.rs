@@ -3,14 +3,24 @@
 /// Voice volume per level, about 2 dB apart, as a DSP `VOL` value.
 pub(crate) const VOLUMES: [u16; 16] = [0, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 64, 80];
 
-/// DSP pitch for each sixteenth of a semitone. A 32-sample loop played at pitch
-/// `p` sounds at `p * 32000 / 4096 / 32` Hz, so `p = 4.096 * frequency`.
+/// Marks a pitch that plays the short samples.
+const SHORT: u16 = 0x8000;
+
+/// DSP pitch for each sixteenth of a semitone. A loop of `n` samples played at
+/// pitch `p` sounds at `p * 32000 / 4096 / n` Hz: `p = 4.096 * frequency` for
+/// the 32-sample waves. The pitch register ends at `$3FFF`, 4 kHz, so higher
+/// notes play waves of 8 samples and have the top bit set.
 pub(crate) fn pitches() -> Vec<u16> {
     (0..2048)
         .map(|i| {
             let semitones = f64::from(i) / 16.0 - 69.0;
             let frequency = 440.0 * (semitones / 12.0).exp2();
-            (frequency * 4.096).round().clamp(1.0, f64::from(0x3FFF)) as u16
+            let long = (frequency * 4.096).round();
+            if long <= f64::from(0x3FFF) {
+                long.max(1.0) as u16
+            } else {
+                SHORT | (frequency * 1.024).round() as u16
+            }
         })
         .collect()
 }

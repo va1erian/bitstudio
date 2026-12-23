@@ -33,5 +33,6 @@ SND_FLG = $2304
 SND_HEAD = $2306        ; queue of DSP writes: read position (bytes)
 SND_TAIL = $2308        ; write position
 SND_DEAD = $230A        ; nonzero: no sound processor answered
+ROW_NEXT = $230C        ; where the next map upload starts
 SND_QUEUE = $2400       ; 128 words: register, value
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

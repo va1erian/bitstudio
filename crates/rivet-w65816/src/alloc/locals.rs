@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use rivet_mir::{Expr, Program, Stmt};
 
 use super::words;
+use crate::BuildError;
 
 const DIRECT: (u16, u16) = (0xA0, 0x100);
 const ABSOLUTE: (u16, u16) = (0x100, 0x1B00);
@@ -93,7 +94,7 @@ impl Uses {
 
 /// Functions in an order where callers come before callees, with everything
 /// each one can reach. Fails on recursion, which MIR forbids.
-fn call_graph(uses: &[Uses]) -> Result<(Vec<usize>, Vec<HashSet<usize>>), String> {
+fn call_graph(uses: &[Uses]) -> Result<(Vec<usize>, Vec<HashSet<usize>>), BuildError> {
     let count = uses.len();
     let mut reach = vec![HashSet::new(); count];
     let mut state = vec![0u8; count];
@@ -117,10 +118,12 @@ fn call_graph(uses: &[Uses]) -> Result<(Vec<usize>, Vec<HashSet<usize>>), String
                     match state.get(callee) {
                         Some(0) => stack.push((callee, false)),
                         Some(1) => {
-                            return Err("a function calls itself".into());
+                            return Err(BuildError::Invalid("a function calls itself".into()));
                         }
                         Some(_) => {}
-                        None => return Err("call of a missing function".into()),
+                        None => {
+                            return Err(BuildError::Invalid("call of a missing function".into()));
+                        }
                     }
                 }
             }
@@ -147,7 +150,7 @@ fn fit(taken: &[(u16, u16)], range: (u16, u16), size: u16) -> Option<u16> {
     }
 }
 
-pub(super) fn place(program: &Program) -> Result<Placed, String> {
+pub(super) fn place(program: &Program) -> Result<Placed, BuildError> {
     let mut uses: Vec<Uses> = program
         .funcs
         .iter()
@@ -229,7 +232,9 @@ pub(super) fn place(program: &Program) -> Result<Placed, String> {
                 }
                 let at = fit(&taken, DIRECT, size)
                     .or_else(|| fit(&taken, ABSOLUTE, size))
-                    .ok_or("local variables do not fit in work RAM")?;
+                    .ok_or_else(|| {
+                        BuildError::TooLarge("local variables do not fit in work RAM".into())
+                    })?;
                 placed.locals[f][i] = at;
                 held[f].push((at, at + size));
             }

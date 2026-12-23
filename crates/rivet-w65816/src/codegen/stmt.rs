@@ -15,6 +15,7 @@ impl Gen<'_> {
         let mark = self.mark();
         match stmt {
             Stmt::Line(at) => {
+                self.line = Some(*at);
                 let file = self.program.files.get(usize::from(at.file));
                 let name = file.map_or("?", String::as_str).replace('\n', " ");
                 self.out.comment(&format!("{name}:{}", at.line));
@@ -74,6 +75,8 @@ impl Gen<'_> {
             && *ty != Ty::U8
             && matches!(**b, Expr::Const(1, _))
             && self.is_plain(a)
+            // INC and DEC have no long address.
+            && !matches!(to, Operand::Far(_) | Operand::FarIndexed { .. })
             && self.leaf(a)[0] == *to
         {
             let mnemonic = if *op == BinOp::Add { "inc" } else { "dec" };

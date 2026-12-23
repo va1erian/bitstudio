@@ -46,7 +46,12 @@ impl Gen<'_> {
             Expr::Cast(_, a) if self.type_of(a) == Ty::I32 => self.value32_into(a, out),
             Expr::Cast(_, a) => self.widen(a, out),
             Expr::Unary(op, a) => {
-                let from = self.value32(a);
+                let from = if self.is_leaf(a) {
+                    self.value32(a)
+                } else {
+                    self.value32_into(a, out);
+                    out.clone()
+                };
                 let from = self.separate_pair(from, &out[0]);
                 // Loading X changes the carry, so do it first.
                 self.reach(&from[0]);
@@ -95,9 +100,24 @@ impl Gen<'_> {
         }
     }
 
+    /// The words of two `I32` operands. A computed one, the deeper if both
+    /// are, goes straight into `out` (which the caller overwrites anyway), so
+    /// that a chain of operations needs no more temporaries than one.
+    pub(super) fn pair32(&mut self, a: &Expr, b: &Expr, out: &Pair) -> (Pair, Pair) {
+        if !self.is_leaf(a) && (self.is_leaf(b) || Self::height(a) >= Self::height(b)) {
+            self.value32_into(a, out);
+            (out.clone(), self.value32(b))
+        } else if !self.is_leaf(b) {
+            self.value32_into(b, out);
+            (self.value32(a), out.clone())
+        } else {
+            let right = self.value32(b);
+            (self.value32(a), right)
+        }
+    }
+
     fn wordwise32(&mut self, op: BinOp, a: &Expr, b: &Expr, out: &Pair) {
-        let right = self.value32(b);
-        let left = self.value32(a);
+        let (left, right) = self.pair32(a, b, out);
         let right = self.separate_pair(right, &out[0]);
         let left = self.separate_pair(left, &out[0]);
         let right = self.separate_pair(right, &left[0]);
@@ -268,16 +288,8 @@ impl Gen<'_> {
             std::mem::swap(&mut a, &mut b);
             std::mem::swap(&mut signed_a, &mut signed_b);
         }
-        let right = self.value16(&b);
-        let right = if right.index().is_some() {
-            let at = Operand::Mem(self.temp(2));
-            self.load(&right);
-            self.out.with("sta", &at);
-            at
-        } else {
-            right
-        };
-        self.value16_into_a(&a);
+        let (left, right) = self.pair16(&a, &b);
+        self.load(&left);
         self.out.with("sta", &Operand::Mem(MATH_A));
         self.load(&right);
         self.out.with("sta", &Operand::Mem(MATH_B));
@@ -317,8 +329,7 @@ impl Gen<'_> {
         if op == BinOp::Mul && self.multiply_wide(a, b, out) {
             return;
         }
-        let right = self.value32(b);
-        let left = self.value32(a);
+        let (left, right) = self.pair32(a, b, out);
         let slot = |at: u16| [Operand::Mem(at), Operand::Mem(at + 2)];
         self.copy_pair(&left, &slot(MATH_A));
         self.copy_pair(&right, &slot(MATH_B));

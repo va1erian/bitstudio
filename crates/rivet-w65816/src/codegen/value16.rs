@@ -11,10 +11,22 @@ impl Gen<'_> {
         if self.is_leaf(expr) {
             return self.leaf(expr)[0].clone();
         }
-        let at = Operand::Mem(self.temp(2));
         self.value16_into_a(expr);
+        // Reserved afterwards, so nothing is held while computing.
+        let at = Operand::Mem(self.temp(2));
         self.out.with("sta", &at);
         at
+    }
+
+    /// The operands of two expressions, the deeper one computed first.
+    pub(super) fn pair16(&mut self, a: &Expr, b: &Expr) -> (Operand, Operand) {
+        if Self::height(a) > Self::height(b) {
+            let left = self.value16(a);
+            (left, self.value16(b))
+        } else {
+            let right = self.value16(b);
+            (self.value16(a), right)
+        }
     }
 
     /// Computes a 16-bit (or `U8`, zero-extended) expression into A.
@@ -95,12 +107,7 @@ impl Gen<'_> {
         } else {
             (a, b)
         };
-        let right = if self.is_leaf(b) {
-            None
-        } else {
-            Some(self.value16(b))
-        };
-        if right.is_none() && self.is_leaf(a) {
+        if self.is_leaf(a) && self.is_leaf(b) {
             let left = self.leaf(a)[0].clone();
             let right = self.leaf(b)[0].clone();
             let right = self.separate(right, &left);
@@ -110,10 +117,26 @@ impl Gen<'_> {
             return;
         }
         // A may be recomputed freely before the right operand's index is used.
-        let right = match right {
-            Some(right) => right,
-            None if self.is_plain(b) => self.leaf(b)[0].clone(),
-            None => self.value16(b),
+        let right = if self.is_plain(b) {
+            self.leaf(b)[0].clone()
+        } else if op == BinOp::Sub && Self::height(a) > Self::height(b) {
+            // `a - b` with `a` first: the held value minus A.
+            let left = self.value16(a);
+            self.value16_into_a(b);
+            self.out.with("eor", &Operand::Imm(0xFFFF));
+            // Loading X changes the carry, so do it first.
+            self.reach_keeping_a(&left);
+            self.out.op("sec");
+            self.out.with("adc", &left);
+            return;
+        } else if commutes && Self::height(a) > Self::height(b) {
+            let held = self.value16(a);
+            self.value16_into_a(b);
+            self.reach_keeping_a(&held);
+            self.alu(op, &held);
+            return;
+        } else {
+            self.value16(b)
         };
         self.value16_into_a(a);
         self.reach_keeping_a(&right);
@@ -139,11 +162,12 @@ impl Gen<'_> {
     }
 
     fn shift16(&mut self, op: BinOp, ty: Ty, a: &Expr, b: &Expr, constant: Option<u16>) {
-        let count = match constant {
+        let operands = match constant {
             Some(_) => None,
-            None => Some(self.value16(b)),
+            None => Some(self.pair16(a, b)),
         };
-        let count = count.map(|c| {
+        let value = operands.as_ref().map(|(value, _)| value.clone());
+        let count = operands.map(|(_, c)| {
             // LDX has no long or X-indexed mode, so keep the count in memory.
             if c.index().is_none() && matches!(c, Operand::Mem(_)) {
                 return c;
@@ -153,7 +177,10 @@ impl Gen<'_> {
             self.out.with("sta", &at);
             at
         });
-        self.value16_into_a(a);
+        match value {
+            Some(value) => self.load(&value),
+            None => self.value16_into_a(a),
+        }
         match count {
             None => self.shift_by(op, ty, constant.unwrap_or(0).min(16)),
             Some(count) => {
@@ -206,8 +233,7 @@ impl Gen<'_> {
                 return;
             }
         }
-        let right = self.value16(b);
-        let left = self.value16(a);
+        let (left, right) = self.pair16(a, b);
         if ty == Ty::U8 {
             // Both factors fit the hardware multiplier: A = low, B = high.
             self.load(&right);
@@ -296,7 +322,7 @@ impl Gen<'_> {
             self.hardware_divide(value, op == BinOp::Rem);
             return;
         }
-        let right = self.value16(b);
+        let (left, right) = self.pair16(a, b);
         let right = if right.index().is_some() {
             let at = Operand::Mem(self.temp(2));
             self.load(&right);
@@ -305,7 +331,7 @@ impl Gen<'_> {
         } else {
             right
         };
-        self.value16_into_a(a);
+        self.load(&left);
         self.out.op("tay");
         self.out.with("lda", &right);
         self.out.op("tax");

@@ -29,6 +29,8 @@ const PARTS: [&str; 7] = [
 
 /// A function to place.
 pub(crate) struct Function {
+    /// Its name in the source, for errors.
+    pub name: String,
     /// Its assembly, starting with its label.
     pub text: String,
     /// Indices of the functions that call it.
@@ -108,7 +110,15 @@ pub(crate) fn link(
     let mut space = Space::new(measure(&runtime)?)?;
     let mut at = Vec::with_capacity(functions.len());
     for function in &functions {
-        at.push(space.take(measure(&function.text)?)?);
+        let size = measure(&function.text)?;
+        if size > 0x1_0000 {
+            return Err(BuildError::TooLarge(format!(
+                "function `{}` needs {size} bytes of code; a function must fit in one \
+                 bank of 65536 bytes",
+                function.name
+            )));
+        }
+        at.push(space.take(size)?);
     }
     let mut places = Vec::with_capacity(data.len());
     for block in &data {

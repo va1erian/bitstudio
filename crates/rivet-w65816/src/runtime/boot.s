@@ -130,6 +130,8 @@ boot:
     sta.b SCROLL+6
     lda #$0001
     sta.b CG_DIRTY
+    lda #64             ; the front layer goes first
+    sta.w ROW_NEXT
     jsl init_globals
     jsl rt_sound_init
 
