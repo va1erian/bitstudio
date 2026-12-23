@@ -1,6 +1,7 @@
 //! Writing the little-endian file format.
 
 use rivet_mir::assets::{Assets, SpriteImage};
+use rivet_mir::instruments::{WaveInstrument, WaveSource};
 
 use super::{Image, MAGIC, VERSION};
 
@@ -52,6 +53,24 @@ impl Writer {
         self.bytes(&assets.lettering.pictures);
         self.u16(assets.lettering.first);
         self.u16(assets.lettering.tiles);
+        self.list(&assets.waves, Writer::instrument);
+    }
+
+    /// Noise has no waves.
+    fn instrument(&mut self, instrument: &WaveInstrument) {
+        let e = &instrument.envelope;
+        for byte in [e.attack, e.decay, e.sustain, e.fade, e.release] {
+            self.u8(byte);
+        }
+        match &instrument.source {
+            WaveSource::Noise => self.u8(0),
+            WaveSource::Table(table) => {
+                for byte in [table.cycles, table.sweep, table.repeat_from] {
+                    self.u8(byte);
+                }
+                self.list(&table.waves, |w, wave| w.bytes(wave));
+            }
+        }
     }
 
     fn sprite(&mut self, sprite: &SpriteImage) {

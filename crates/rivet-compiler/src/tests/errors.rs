@@ -161,7 +161,8 @@ fn broken_programs_are_only_errors() {
         fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
         system s when screen.ticks > 5 { for e @ (c: mut C, p: Pos) without Sprite {
             c.v += p.x.abs().min(3.0); if e.has(C) { despawn e; } emit Hit(c.v); } }
-        sound S { wave: saw, notes: \"C4\" } start { play(S); front.text(1, 1, \"x\"); f(3); }";
+        sound S { instrument: P, notes: \"C4 P\" }
+        instrument P { note: \"C2\", fm { noise: true } wave { waves: \"9 | 5 3\" } } start { play(S); front.text(1, 1, \"x\"); f(3); }";
     assert!(try_compile(source, Target::MegaDrive).is_ok());
     for end in 0..source.len() {
         let _ = try_compile(&source[..end], Target::Snes);

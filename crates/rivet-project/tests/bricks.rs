@@ -24,7 +24,8 @@ fn play(target: Target) {
     let mut machine = bricks(target);
     let mut sound = Vec::new();
     let mut before = 0;
-    for frame in 0..1500 {
+    // Nobody moves the paddle: much later the game is lost and the wall whole.
+    for frame in 0..900 {
         let mut pad = Pad(0);
         // Leaves the title screen, then serves the ball.
         pad.set(Button::Start, frame == 60);

@@ -368,7 +368,7 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
 
 #[test]
 fn ticks_and_sound_run_on_every_machine() {
-    let source = "music M { speed: 6, track { wave: square, volume: 12, notes: \"A4 C5\" } }
+    let source = "music M { speed: 6, track { instrument: lead, volume: 12, notes: \"A4 C5\" } }
         start { play_music(M); }
         system count { front.number(1, 1, screen.ticks as i32, 5); }";
     for target in Target::ALL {

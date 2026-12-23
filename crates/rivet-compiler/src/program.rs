@@ -8,6 +8,7 @@ use rivet_syntax::ast::{File, Item, Name};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::context::{Context, Pools, Symbol};
+use crate::instruments::{self, Instruments};
 use crate::lower::Lowerer;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, inline, prune, sound};
@@ -27,7 +28,7 @@ pub fn lower(
 ) -> Program {
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
-    let graphics = assets::load(&mut cx, trees, files, counts_letters(sources));
+    let mut graphics = assets::load(&mut cx, trees, files, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics);
     sounds(&mut cx, trees);
     collect::values(&mut cx, trees);
@@ -36,6 +37,8 @@ pub fn lower(
     let step = FuncId(funcs.len() as u16);
     funcs.push(frame(&cx, trees));
     funcs.push(main_loop(&cx, trees, step));
+    graphics.assets.fm = std::mem::take(&mut cx.instruments.fm);
+    graphics.assets.waves = std::mem::take(&mut cx.instruments.wave);
     let entry = FuncId((funcs.len() - 1) as u16);
     check(&mut cx, &funcs, trees, step);
     let mut program = Program {
@@ -133,6 +136,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         globals: Vec::new(),
         tables: Vec::new(),
         pools,
+        instruments: Instruments::default(),
         texts: HashMap::new(),
         problems,
         evaluating: 0,
@@ -155,10 +159,11 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
 }
 
 fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+    instruments::declare(cx, trees);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {
             Item::Sound(name, settings) => sound::sound(cx, name, settings),
-            Item::Music(name, settings, tracks) => sound::music(cx, name, settings, tracks),
+            Item::Music(group) => sound::music(cx, group),
             _ => {}
         }
     }

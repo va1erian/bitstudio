@@ -1,6 +1,9 @@
-; (voice, wave, pitch, volume)
+; (voice, instrument, pitch, volume)
+;
+; The first volume above 0 keys a note on and 0 keys it off; how it sounds and
+; ends in between is up to the envelopes of its operators.
 hal_voice:
-    movem.l d3-d7/a2,-(sp)
+    movem.l d3-d7/a2-a3,-(sp)
     move.w (rt_args).w,d3
     cmpi.w #6,d3
     bcc .done
@@ -8,212 +11,162 @@ hal_voice:
     lsl.w #3,d0
     lea (rt_voices).w,a2
     adda.w d0,a2
-    move.w (rt_args+2).w,d5             ; wave
-    cmpi.w #4,d5
-    bls .wave
-    moveq #4,d5
-.wave:
     move.w (rt_args+4).w,d6             ; pitch
     move.w (rt_args+6).w,d7             ; volume
     andi.w #15,d7
-    cmp.b V_WAVE(a2),d5
-    bne .changed
-    cmp.b V_VOL(a2),d7
-    bne .changed
-    cmp.w V_PITCH(a2),d6
-    beq .done
-.changed:
-    move.b V_WAVE(a2),-(sp)             ; old wave (high byte of the word)
-    move.b d5,V_WAVE(a2)
-    cmpi.b #4,d5
-    beq .noise
-    cmpi.b #4,(sp)
-    bne .fm
-.noise:
-    move.b d7,V_VOL(a2)
-    move.w d6,V_PITCH(a2)
-    movem.l d3/d5-d7,-(sp)
+    beq .release
+    move.w (rt_args+2).w,d5             ; instrument
+    moveq #0,d0
+    move.w d5,d0
+    lsl.l #5,d0
+    lea instrument_data,a3
+    adda.l d0,a3
+    tst.b I_NOISE(a3)
+    bne .noise
+    tst.b V_NOISE(a2)
+    beq .fm
+    clr.b V_NOISE(a2)                   ; leaving noise
     jsr noise_update
-    movem.l (sp)+,d3/d5-d7
-    addq.l #2,sp
-    cmpi.w #4,d5
-    beq .silent_fm
-    bra .fm_new                         ; leaving noise: write everything
 .fm:
-    addq.l #2,sp
-    tst.w d7
-    beq .silent
     tst.b V_KEYED(a2)
-    beq .fm_new
+    beq .strike
     cmp.w V_PITCH(a2),d6
     beq .same_pitch
     move.w d6,V_PITCH(a2)
     jsr write_pitch
 .same_pitch:
-    cmp.b V_PATCH(a2),d5
-    bne .new_patch
     cmp.b V_VOL(a2),d7
     beq .done
-    bra .level
-.new_patch:
-    jsr write_patch
-.level:
     move.b d7,V_VOL(a2)
     jsr write_level
     bra .done
-.silent:
-    move.b d7,V_VOL(a2)
-    move.w d6,V_PITCH(a2)
-.silent_fm:
-    tst.b V_KEYED(a2)
-    beq .done
-    clr.b V_KEYED(a2)
-    jsr key_code                        ; all operators off
-    moveq #$28,d0
-    moveq #0,d2
-    jsr ym_write
-    moveq #0,d7
-    jsr write_level                     ; full attenuation
-    bra .done
-.fm_new:
-    move.b d7,V_VOL(a2)
-    move.w d6,V_PITCH(a2)
-    tst.w d7
-    beq .silent_fm
-    jsr write_pitch                     ; may write the patch as well
+.strike:
     cmp.b V_PATCH(a2),d5
     beq .patched
     jsr write_patch
+    move.b d5,V_PATCH(a2)
 .patched:
+    move.w d6,V_PITCH(a2)
+    move.b d7,V_VOL(a2)
     jsr write_level
-    tst.b V_KEYED(a2)
-    bne .done
+    jsr write_pitch
     move.b #1,V_KEYED(a2)
     jsr key_code
     ori.w #$F0,d1                       ; all four operators on
     moveq #$28,d0
     moveq #0,d2
     jsr ym_write
+    bra .done
+.noise:
+    jsr key_off
+    move.b #1,V_NOISE(a2)
+    move.b d7,V_VOL(a2)
+    move.w d6,V_PITCH(a2)
+    jsr noise_update
+    bra .done
+.release:
+    clr.b V_VOL(a2)
+    jsr key_off
+    tst.b V_NOISE(a2)
+    beq .done
+    clr.b V_NOISE(a2)
+    jsr noise_update
 .done:
-    movem.l (sp)+,d3-d7/a2
+    movem.l (sp)+,d3-d7/a2-a3
     rts
 
-; d0 = 4 * the entry of wave d5 in the patch tables, whose second half is for
-; notes from HIGH_NOTE on.
-patch_entry:
-    move.w d5,d0
-    tst.b V_HIGH(a2)
-    beq .low
-    addq.w #4,d0
-.low:
-    lsl.w #2,d0
-    rts
-
-; The timbre of wave d5: how the operators are connected, how strongly the two
-; modulators ($40 and $44) act, and the multiples ($30) of all four.
-write_patch:
-    move.b d5,V_PATCH(a2)
-    movem.l d5-d7,-(sp)
-    jsr ym_channel
-    jsr patch_entry
-    move.w d0,d5
-    lsr.w #2,d0
-    lea patch_connection,a1
-    move.b (a1,d0.w),d1
-    move.w #$B0,d0
-    add.w d4,d0
-    jsr ym_write
-    lea patch_level,a1
-    adda.w d5,a1
-    moveq #$40,d6
-    add.w d4,d6
-    moveq #1,d7
-.modulator:
-    move.b (a1)+,d1
-    move.w d6,d0
-    jsr ym_write
-    addq.w #4,d6
-    dbra d7,.modulator
-; Multiples are doubled for each octave that the block number cannot express,
-; from C8 on. A harmonic past the largest multiple, 15, is
-; inaudible there and joins the fundamental.
-    lea patch_multiple,a1
-    adda.w d5,a1
-    moveq #$30,d6
-    add.w d4,d6
-    moveq #0,d5
-    move.b V_HIGH(a2),d5
-    beq .doubled
-    subq.w #1,d5
-.doubled:
-    moveq #3,d7
-.operator:
-    moveq #0,d1
-    move.b (a1)+,d1
-    lsl.w d5,d1
-    cmpi.w #15,d1
-    bls .fits
-    moveq #1,d1
-    lsl.w d5,d1
-.fits:
-    move.w d6,d0
-    jsr ym_write
-    addq.w #4,d6
-    dbra d7,.operator
+; Lets go of the note channel d3 holds, if any.
+key_off:
     tst.b V_KEYED(a2)
-    beq .quiet
-    ; Both pairs have to start together, or their sum is another wave: key off
-    ; and on again.
+    beq .done
+    clr.b V_KEYED(a2)
     jsr key_code
     moveq #$28,d0
     moveq #0,d2
     jsr ym_write
-    ori.w #$F0,d1
-    jsr ym_write
-.quiet:
-    movem.l (sp)+,d5-d7
+.done:
     rts
 
-; Total level of the two carriers ($48 and $4C) of channel d3 for volume
-; d7, wave d5.
-write_level:
-    movem.l d5-d7,-(sp)
+; Sets channel d3 to instrument a3. Drums change it at every stroke, so what the
+; one before it has the same is not written again.
+write_patch:
+    movem.l d5-d6/a4,-(sp)
+    lea instrument_data,a4
+    moveq #0,d0
+    move.b V_PATCH(a2),d0
+    lsl.w #5,d0
+    adda.w d0,a4
     jsr ym_channel
-    moveq #127,d6                       ; silent
-    tst.w d7
-    beq .silent
+    move.w #$B0,d0
+    add.w d4,d0
+    move.b I_CONNECT(a3),d1
+    jsr ym_write
+    lea I_OPERATORS(a3),a1
+    moveq #$30,d6
+    add.w d4,d6
+    moveq #OPERATOR_REGISTERS-1,d5
+    lea I_OPERATORS(a4),a4
+.register:
+    move.b (a1)+,d1
+    cmp.b (a4)+,d1
+    bne .write
+    cmpi.b #$FF,V_PATCH(a2)             ; there was none
+    beq .write
+    moveq #-4,d0
+    and.w d5,d0
+    cmpi.w #OPERATOR_REGISTERS-8,d0     ; levels depend on the volume too
+    bne .same
+.write:
+    move.w d6,d0
+    jsr ym_write
+.same:
+    addq.w #4,d6
+    dbra d5,.register
+    movem.l (sp)+,d5-d6/a4
+    rts
+
+; Total levels ($40 .. $4C) of the operators of channel d3 that are heard, for
+; volume d7 and instrument a3.
+write_level:
+    movem.l d3/d5-d7,-(sp)
+    jsr ym_channel
     lea volume_level,a1
     moveq #0,d6
     move.b (a1,d7.w),d6
-.silent:
-    jsr patch_entry
-    lea patch_level+2,a1
-    adda.w d0,a1
-    moveq #$48,d5
+    moveq #0,d7
+    move.b I_CARRIERS(a3),d7
+    lea I_LEVELS(a3),a1
+    moveq #$40,d5
     add.w d4,d5
-    moveq #1,d7
+    moveq #3,d3
 .operator:
     moveq #0,d1
     move.b (a1)+,d1
+    lsr.w #1,d7
+    bcc .next
     add.w d6,d1
     cmpi.w #127,d1
-    bls .ok
+    bls .fits
     moveq #127,d1
-.ok:
+.fits:
     move.w d5,d0
     jsr ym_write
+.next:
     addq.w #4,d5
-    dbra d7,.operator
-    movem.l (sp)+,d5-d7
+    dbra d3,.operator
+    movem.l (sp)+,d3/d5-d7
     rts
 
-; Frequency of pitch d6 (MIDI note * 16) for channel d3, wave d5, volume d7;
-; and the timbre, if the note came to or left the top octaves. The table
-; holds one octave of F-numbers for block 4.
+; Frequency of pitch d6 (MIDI note * 16) for channel d3. The table holds one
+; octave of F-numbers for block 4.
 write_pitch:
     jsr ym_channel
     moveq #0,d0
     move.w d6,d0
+    cmpi.w #LAST_PITCH,d0
+    bls .in_range
+    move.w #LAST_PITCH,d0
+.in_range:
     divu.w #192,d0                      ; octave, and position in it
     move.w d0,d1
     swap d0
@@ -221,35 +174,19 @@ write_pitch:
     lea pitch_table,a1
     move.w (a1,d0.w),d0
     subq.w #1,d1                        ; block
-    bpl .low
+    bpl .not_below
     lsr.w #1,d0
     moveq #0,d1
-.low:
-    moveq #0,d2
-    cmpi.w #HIGH_NOTE*16,d6
-    bcs .block
-    moveq #1,d2
+.not_below:
     cmpi.w #7,d1
     bls .block
-    move.w d1,d2
-    subq.w #6,d2
-    moveq #7,d1                         ; the last block
-    cmpi.w #4,d2
-    bls .block
-    moveq #4,d2
+    add.w d0,d0                         ; the octave above the last block
+    moveq #7,d1
 .block:
     lsl.w #8,d1
     lsl.w #3,d1
-    or.w d1,d0                          ; block : F-number
-    move.w d0,-(sp)
-    cmp.b V_HIGH(a2),d2
-    beq .same_height
-    move.b d2,V_HIGH(a2)
-    jsr write_patch
-    jsr write_level
-.same_height:
-    jsr ym_channel
-    move.w (sp),d1
+    or.w d0,d1                          ; block : F-number
+    move.w d1,-(sp)
     lsr.w #8,d1                         ; high byte first
     move.w #$A4,d0
     add.w d4,d0
@@ -257,8 +194,7 @@ write_pitch:
     move.w (sp)+,d1
     move.w #$A0,d0
     add.w d4,d0
-    jsr ym_write
-    rts
+    jmp ym_write
 
 ; The PSG's noise follows the loudest voice that asks for noise.
 noise_update:
@@ -267,8 +203,8 @@ noise_update:
     moveq #0,d1                         ; pitch
     moveq #5,d2
 .voice:
-    cmpi.b #4,V_WAVE(a0)
-    bne .next
+    tst.b V_NOISE(a0)
+    beq .next
     cmp.b V_VOL(a0),d0
     bhi .next
     move.b V_VOL(a0),d0
@@ -281,18 +217,20 @@ noise_update:
     ori.w #$F0,d2
     tst.w d0
     beq .attenuate
-    move.w #$E4,d0                      ; white noise, highest rate
-    cmpi.w #96*16,d1
-    bcc .control
-    addq.w #1,d0
-    cmpi.w #60*16,d1
-    bcc .control
-    addq.w #1,d0
-.control:
-    cmp.b (rt_noise_ctl).w,d0           ; writing restarts the noise
-    beq .attenuate
-    move.b d0,(rt_noise_ctl).w
+    cmpi.w #127*16,d1
+    bls .in_range
+    move.w #127*16,d1
+.in_range:
+    lsr.w #4,d1                         ; whole notes are fine enough
+    add.w d1,d1
+    lea noise_period,a0
+    move.w (a0,d1.w),d1                 ; for the third tone, the noise's clock
+    move.w d1,d0
+    andi.w #15,d0
+    ori.w #$C0,d0
     move.b d0,(PSG_PORT).l
+    lsr.w #4,d1
+    move.b d1,(PSG_PORT).l
 .attenuate:
     cmp.b (rt_noise_att).w,d2
     beq .done

@@ -242,9 +242,11 @@ pub enum HalOp {
     /// `(player U8) -> U16`: buttons held, sampled by `EndFrame`: up 1, down 2,
     /// left 4, right 8, A 16, B 32, C 64, Start 128.
     Pad,
-    /// `(voice U8, wave U8, pitch U16, volume U8)`: sets a voice (0..=5) to a
-    /// steady tone. Wave: 0 square, 1 pulse, 2 triangle, 3 saw, 4 noise. Pitch:
-    /// MIDI note times 16. Volume: 0 (silent) to 15.
+    /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
+    /// The first volume above 0 strikes a note with an instrument of
+    /// [`Assets`]; later ones change its pitch and volume, and not the
+    /// instrument. Volume 0 lets the note go, and the other arguments then mean
+    /// nothing. Pitch: MIDI note times 16. Volume: up to 15.
     Voice,
     /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
     Log,
@@ -338,7 +340,7 @@ pub struct Program {
     pub funcs: Vec<Func>,
     /// Called once the machine is set up. Takes nothing, never returns.
     pub entry: FuncId,
-    /// Graphics in the target's native formats.
+    /// Graphics and instruments in the target's native formats.
     pub assets: Assets,
 }
 

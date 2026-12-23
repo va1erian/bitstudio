@@ -65,7 +65,7 @@ fn source(program: &Program, generated: &str) -> String {
         out.push_str(part);
     }
     out.push_str(include_str!("../runtime/voice.s"));
-    out.push_str(&tables::source());
+    out.push_str(&tables::source(&program.assets.fm));
     out.push_str(generated);
     out
 }

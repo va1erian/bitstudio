@@ -1,27 +1,27 @@
 // Music and effects.
 
-sound BOUNCE { wave: square, volume: 9, speed: 4, decay: 3, notes: "E4" }
-sound BREAK { wave: pulse, volume: 11, speed: 3, decay: 2, slide: 6, notes: "G5 C6" }
-sound PING { wave: triangle, volume: 13, speed: 6, decay: 2, notes: "B6 F#6" }
-sound BOOM { wave: noise, volume: 15, speed: 30, decay: 2, slide: -12, notes: "C4" }
-sound ZAP { wave: saw, volume: 8, speed: 7, decay: 3, slide: -40, notes: "C6" }
-sound POWER_UP { wave: square, volume: 10, speed: 4, decay: 1, notes: "C5 E5 G5 C6" }
-sound LOST { wave: saw, volume: 11, speed: 9, decay: 1, slide: -8, notes: "G4 E4 C4 G3" }
-sound CLEARED { wave: square, volume: 11, speed: 7, decay: 1, notes: "C5 C5 G5 - E5 G5 C6 - -" }
+sound BOUNCE { instrument: lead, volume: 11, speed: 4, decay: 3, notes: "E4" }
+sound BREAK { instrument: bell, volume: 13, speed: 3, decay: 2, slide: 6, notes: "G5 C6" }
+sound PING { instrument: bell, volume: 15, speed: 6, decay: 1, notes: "B6 F#6" }
+sound BOOM { instrument: noise, volume: 15, speed: 30, decay: 2, slide: -12, notes: "C4" }
+sound ZAP { instrument: growl, volume: 10, speed: 7, decay: 3, slide: -40, notes: "C6" }
+sound POWER_UP { instrument: harp, volume: 12, speed: 4, notes: "C5 E5 G5 C6" }
+sound LOST { instrument: reed, volume: 13, speed: 9, decay: 1, slide: -8, notes: "G4 E4 C4 G3" }
+sound CLEARED { instrument: brass, volume: 13, speed: 7, notes: "C5 C5 G5 - E5 G5 C6 - -" }
 
 // A slow one for the title.
 music THEME {
     speed: 9,
     track {
-        wave: pulse, volume: 8, decay: 1,
+        instrument: harp, volume: 12,
         notes: "A4 . C5 . E5 . C5 . | F4 . A4 . C5 . A4 . | C5 . E5 . G5 . E5 . | G4 . B4 . D5 . B4 .",
     }
     track {
-        wave: triangle, volume: 12,
+        instrument: bass, volume: 13,
         notes: "A2 - - - A2 - E2 - | F2 - - - F2 - C2 - | C3 - - - C3 - G2 - | G2 - - - G2 - D2 -",
     }
     track {
-        wave: square, volume: 6, decay: 0,
+        instrument: strings, volume: 10,
         notes: "E5 - - - - - D5 - | C5 - - - - - - - | E5 - - - - - G5 - | D5 - - - B4 - - -",
     }
 }
@@ -30,21 +30,21 @@ music THEME {
 music STORM {
     speed: 7,
     track {
-        wave: square, volume: 8, decay: 1,
+        instrument: lead, volume: 11,
         notes: "A4 . A4 C5 . A4 E5 . | D5 . C5 . A4 . G4 . | F4 . F4 A4 . F4 C5 . | B4 . C5 . D5 . B4 .
             A4 . A4 C5 . A4 E5 . | G5 . E5 . D5 . C5 . | F5 . E5 . D5 . C5 . | B4 . G#4 . E4 . G#4 .",
     }
     track {
-        wave: triangle, volume: 13,
+        instrument: bass, volume: 14,
         notes: "A2 . A2 . A3 . A2 . | A2 . A2 . G2 . G3 . | F2 . F2 . F3 . F2 . | G2 . G2 . G3 . G2 .
             A2 . A2 . A3 . A2 . | C3 . C3 . C4 . C3 . | F2 . F2 . F3 . F2 . | E2 . E2 . E3 . E2 .",
     }
     track {
-        wave: noise, volume: 7, decay: 5,
-        notes: "C3 . C7 . C5 . C7 .",
+        volume: 12,
+        notes: "kick . hat . snare . hat .",
     }
     track {
-        wave: pulse, volume: 5, decay: 1,
+        instrument: guitar, volume: 10,
         notes: "E4 - C4 - E4 - C4 - | E4 - C4 - E4 - D4 - | C4 - A3 - C4 - A3 - | D4 - B3 - D4 - B3 -",
     }
 }

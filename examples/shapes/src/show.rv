@@ -11,9 +11,9 @@ const WORDS_ROW: i16 = 25;
 
 music TUNE {
     speed: 8,
-    track { wave: pulse, volume: 8, decay: 1, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
-    track { wave: triangle, volume: 13, decay: 0, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
-    track { wave: noise, volume: 6, decay: 3, notes: "C3 . C6 . C4 . C6 C6" }
+    track { instrument: harp, volume: 13, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
+    track { instrument: bass, volume: 14, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
+    track { volume: 11, notes: "kick . hat . snare . hat hat" }
 }
 
 // Pictures made since the count began, and when that was.

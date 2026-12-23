@@ -11,7 +11,7 @@ resource score: i32 = 0;
 
 event Caught(star: Entity);
 
-sound CATCH { wave: square, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
+sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 
 start {
     for y in 0..32 {

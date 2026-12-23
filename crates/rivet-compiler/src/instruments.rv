@@ -1,0 +1,277 @@
+// The instruments that come with the language.
+//
+// Each has a part for the FM chip of the Mega Drive and one for the wavetables
+// of the Super Nintendo and the PC; docs/language.md explains the settings. The
+// two are written to be about as loud as each other.
+
+// ---- Melody ----
+
+// A clear, hollow lead: the odd harmonics of a square wave, with a sharper start.
+instrument lead {
+    vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 31, decay: 10, sustain: 2, fade: 0, release: 8, level: 28, multiple: 2 }
+        operator { attack: 31, decay: 6, sustain: 1, fade: 0, release: 8, level: 16, multiple: 3 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 0, release: 8, level: 44, multiple: 6 }
+        operator { attack: 31, decay: 6, sustain: 1, fade: 0, release: 8, level: 3, multiple: 1 }
+    }
+    wave {
+        attack: 14, decay: 3, sustain: 5, release: 22, sweep: 5,
+        waves: "99 30 50 20 34 12 25 8 19 5 15 3 12 1 7 1 6 1 5 1 5 1 4 0 4 0 4 0 3 0 3 0 3 0 3 0 3 0 3 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 | 99 16 40 9 24 5 16 3 11 2 8 1 6 1 6 1 5 1 4 0 4 0 4 0 3 0 3 0 3 0 3 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 1 0 1 0 1 0 1 0 1 0 1 | 99 8 34 4 19 2 12 1 8 1 7 1 5 1 5 1 4 0 4 0 3 0 3 0 3 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1",
+    }
+}
+
+// Many bows: two detuned saws that swell.
+instrument strings {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 20, decay: 6, sustain: 1, fade: 0, release: 6, level: 26, multiple: 1, detune: 2 }
+        operator { attack: 15, decay: 4, sustain: 0, fade: 0, release: 6, level: 9, multiple: 1, detune: 1 }
+        operator { attack: 18, decay: 6, sustain: 1, fade: 0, release: 6, level: 28, multiple: 1, detune: -2 }
+        operator { attack: 14, decay: 4, sustain: 0, fade: 0, release: 6, level: 21, multiple: 1, detune: -2 }
+    }
+    wave {
+        attack: 8, decay: 2, sustain: 6, release: 18, sweep: 7, repeat: 4,
+        waves: "89 44 28 20 15 13 11 9 8 7 7 6 5 5 5 4 4 4 4 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 60 33 26 20 17 14 12 11 10 9 8 8 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 46 40 22 20 14 12 11 9 8 8 7 6 6 6 5 5 5 4 4 4 4 4 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 | 99 54 33 28 20 17 14 12 11 10 9 8 8 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 96 46 36 22 18 14 12 11 9 8 8 7 6 6 6 5 5 5 4 4 4 4 4 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// Voices singing "ah".
+instrument choir {
+    vibrato: 2,
+    fm {
+        algorithm: 5, feedback: 3,
+        operator { attack: 18, decay: 4, sustain: 1, fade: 0, release: 6, level: 36, multiple: 1 }
+        operator { attack: 14, decay: 4, sustain: 1, fade: 0, release: 6, level: 14, multiple: 1, detune: 1 }
+        operator { attack: 15, decay: 4, sustain: 1, fade: 0, release: 6, level: 24, multiple: 2, detune: -1 }
+        operator { attack: 13, decay: 4, sustain: 1, fade: 0, release: 6, level: 16, multiple: 1, detune: -2 }
+    }
+    wave {
+        attack: 7, decay: 1, sustain: 6, release: 18, sweep: 8, repeat: 3,
+        waves: "80 42 30 24 10 7 6 5 4 4 3 3 3 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 89 54 34 18 12 10 8 7 6 5 5 4 4 3 3 3 3 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 94 40 28 27 13 7 6 5 4 4 3 3 3 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 90 48 38 21 11 8 7 6 5 4 4 3 3 3 3 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// Brass, which opens as it is blown.
+instrument brass {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 17, decay: 7, sustain: 2, fade: 0, release: 8, level: 20, multiple: 1 }
+        operator { attack: 22, decay: 5, sustain: 1, fade: 0, release: 8, level: 11, multiple: 1 }
+        operator { attack: 16, decay: 7, sustain: 2, fade: 0, release: 8, level: 24, multiple: 1, detune: 1 }
+        operator { attack: 21, decay: 5, sustain: 1, fade: 0, release: 8, level: 18, multiple: 1, detune: 1 }
+    }
+    wave {
+        attack: 11, decay: 3, sustain: 5, release: 22, sweep: 2,
+        waves: "99 30 10 4 2 1 1 1 1 1 | 99 60 34 18 9 4 3 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 | 99 78 58 40 27 18 11 8 7 6 6 5 5 4 4 4 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 85 70 54 40 29 21 15 11 10 9 8 8 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 80 62 44 31 21 14 11 9 8 8 7 6 6 6 5 5 5 4 4 4 4 4 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A flute, breathing.
+instrument flute {
+    vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 20, decay: 8, sustain: 3, fade: 0, release: 8, level: 46, multiple: 1 }
+        operator { attack: 17, decay: 5, sustain: 1, fade: 0, release: 8, level: 5, multiple: 1 }
+        operator { attack: 24, decay: 14, sustain: 6, fade: 0, release: 8, level: 40, multiple: 3 }
+        operator { attack: 18, decay: 8, sustain: 3, fade: 0, release: 8, level: 24, multiple: 2 }
+    }
+    wave {
+        attack: 10, decay: 2, sustain: 6, release: 22, sweep: 6, repeat: 2,
+        waves: "99 40 24 13 10 7 6 5 4 4 3 3 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 26 13 8 6 4 3 3 2 2 2 1 1 1 1 1 1 1 1 1 1 1 | 99 26 14 8 6 4 3 3 2 2 2 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A clarinet: dark, with odd harmonics.
+instrument reed {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 20, decay: 8, sustain: 2, fade: 0, release: 8, level: 34, multiple: 2 }
+        operator { attack: 19, decay: 5, sustain: 1, fade: 0, release: 8, level: 5, multiple: 1 }
+        operator { attack: 20, decay: 8, sustain: 3, fade: 0, release: 8, level: 40, multiple: 2 }
+        operator { attack: 19, decay: 8, sustain: 2, fade: 0, release: 8, level: 24, multiple: 3 }
+    }
+    wave {
+        attack: 11, decay: 3, sustain: 6, release: 22, sweep: 4,
+        waves: "90 6 30 2 10 1 6 1 4 1 3 1 3 0 2 0 2 0 2 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 | 99 9 50 4 28 4 17 3 10 2 8 1 6 1 6 1 5 1 4 1 4 1 4 1 3 1 3 1 3 1 3 1 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 1 0 1 0 1 0 1 0 1 0 1 | 99 8 44 4 22 4 13 3 8 1 7 1 5 1 5 1 4 1 4 1 3 1 3 1 3 1 2 0 2 0 2 0 2 0 2 0 2 0 2 0 2 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1",
+    }
+}
+
+// An organ with four drawbars.
+instrument organ {
+    fm {
+        algorithm: 7, feedback: 2,
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 12, multiple: 1 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 2 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 18, multiple: 3 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 0 }
+    }
+    wave {
+        attack: 14, decay: 0, sustain: 7, release: 25, cycles: 2,
+        waves: "60 99 20 75 0 60 0 48 0 0 0 40 0 0 0 40 0 0 0 0 0 0 0 16 0 0 0 0 0 0 0 16",
+    }
+}
+
+// ---- Plucked and struck ----
+
+// A piano: bright hammers, then a long fall.
+instrument piano {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 11, sustain: 5, fade: 6, release: 7, level: 30, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 34, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: -1, scaling: 1 }
+    }
+    wave {
+        attack: 15, decay: 1, sustain: 4, fade: 13, release: 21, sweep: 6,
+        waves: "99 72 50 44 30 24 21 19 17 16 15 14 13 12 11 11 10 10 9 9 9 8 8 8 8 7 7 7 7 7 6 6 6 6 6 6 6 5 5 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 | 99 58 34 28 19 16 14 12 11 10 9 8 8 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 46 22 16 11 9 7 6 6 5 4 4 4 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 36 14 9 6 4 4 3 3 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 28 9 5 3 2 2 2 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A steel-string guitar.
+instrument guitar {
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 31, decay: 13, sustain: 5, fade: 7, release: 7, level: 24, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 10, release: 7, level: 8, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 6, fade: 8, release: 7, level: 28, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 11, release: 7, level: 12, multiple: 1, detune: 2, scaling: 1 }
+    }
+    wave {
+        attack: 15, decay: 2, sustain: 3, fade: 14, release: 21, sweep: 4,
+        waves: "99 99 62 35 50 34 26 21 20 18 16 15 14 14 13 12 12 11 11 10 10 10 9 9 9 9 8 8 8 8 8 7 7 7 7 7 7 6 6 6 6 6 6 6 6 6 6 5 5 5 5 5 5 5 5 5 5 5 5 5 5 4 4 | 90 80 42 25 28 17 15 13 12 11 10 9 9 8 8 7 7 7 6 6 6 5 5 5 5 5 5 4 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 | 99 60 27 15 15 10 8 7 6 6 5 5 4 4 4 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 44 17 8 8 5 4 3 3 3 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 32 10 4 3 3 2 2 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A harp or a music box: a pure tone that rings.
+instrument harp {
+    fm {
+        algorithm: 4, feedback: 1,
+        operator { attack: 31, decay: 15, sustain: 7, fade: 8, release: 7, level: 38, multiple: 4, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 11, release: 7, level: 7, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 44, multiple: 2, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 12, release: 7, level: 14, multiple: 2, scaling: 1 }
+    }
+    wave {
+        attack: 15, decay: 2, sustain: 3, fade: 15, release: 20, sweep: 3,
+        waves: "99 51 35 30 21 18 16 14 12 11 10 9 9 8 8 7 7 6 6 6 5 5 5 5 5 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 34 20 16 11 9 8 6 6 5 4 4 4 3 3 3 3 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 24 11 8 5 4 3 3 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 16 6 4 3 2 2 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A bell, whose partials are no harmonics.
+instrument bell {
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 31, decay: 8, sustain: 4, fade: 6, release: 6, level: 38, multiple: 7, detune: 1 }
+        operator { attack: 31, decay: 9, sustain: 2, fade: 8, release: 6, level: 10, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 5, fade: 7, release: 6, level: 34, multiple: 3 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 6, level: 10, multiple: 1 }
+    }
+    wave {
+        attack: 15, decay: 1, sustain: 4, fade: 13, release: 17, cycles: 4, sweep: 7,
+        waves: "0 30 0 90 0 0 0 0 40 0 60 0 0 0 44 0 0 0 48 0 0 36 0 0 0 34 0 0 28 0 0 0 0 0 30 0 0 0 0 24 0 0 0 0 0 0 22 0 0 0 0 0 18 0 0 0 0 14 | 0 34 0 90 0 0 0 0 34 0 40 0 0 0 26 0 0 0 28 0 0 21 0 0 0 20 0 0 16 0 0 0 0 0 18 0 0 0 0 14 0 0 0 0 0 0 13 0 0 0 0 0 10 0 0 0 0 8 | 0 36 0 90 0 0 0 0 26 0 24 0 0 0 13 0 0 0 14 0 0 10 0 0 0 10 0 0 8 0 0 0 0 0 9 0 0 0 0 7 0 0 0 0 0 0 6 0 0 0 0 0 5 0 0 0 0 4 | 0 36 0 90 0 0 0 0 18 0 13 0 0 0 5 0 0 0 5 0 0 4 0 0 0 4 0 0 3 0 0 0 0 0 3 0 0 0 0 2 0 0 0 0 0 0 2 0 0 0 0 0 2 0 0 0 0 1",
+    }
+}
+
+// A round finger bass.
+instrument bass {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 12, sustain: 6, fade: 4, release: 9, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 9, level: 5, multiple: 1 }
+        operator { attack: 31, decay: 15, sustain: 9, fade: 6, release: 9, level: 32, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 8, release: 9, level: 14, multiple: 1 }
+    }
+    wave {
+        attack: 15, decay: 2, sustain: 5, fade: 12, release: 23, sweep: 3,
+        waves: "99 80 56 40 28 24 21 19 17 16 15 14 13 12 11 11 10 10 9 9 9 8 8 8 8 7 7 7 7 7 6 6 6 6 6 6 6 5 5 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 | 99 66 38 24 19 16 14 12 11 10 9 8 8 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 52 25 16 12 10 9 7 7 6 5 5 4 4 4 4 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 42 17 12 9 7 6 5 5 4 4 3 3 3 3 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1",
+    }
+}
+
+// A growling synthesizer bass.
+instrument growl {
+    fm {
+        algorithm: 0, feedback: 6,
+        operator { attack: 31, decay: 10, sustain: 3, fade: 0, release: 9, level: 30, multiple: 1 }
+        operator { attack: 31, decay: 12, sustain: 4, fade: 0, release: 9, level: 36, multiple: 3 }
+        operator { attack: 31, decay: 9, sustain: 3, fade: 4, release: 9, level: 28, multiple: 1 }
+        operator { attack: 31, decay: 7, sustain: 1, fade: 6, release: 9, level: 7, multiple: 1 }
+    }
+    wave {
+        attack: 15, decay: 3, sustain: 5, fade: 11, release: 23, sweep: 2, repeat: 2,
+        waves: "99 85 75 68 60 52 46 40 35 30 26 22 19 16 14 12 10 8 8 8 7 7 7 7 6 6 6 6 6 5 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 | 99 80 66 54 44 36 29 23 18 14 11 9 8 7 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 72 52 38 27 19 13 9 8 7 7 6 6 5 5 5 4 4 4 4 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 76 58 45 34 26 19 14 11 10 9 9 8 7 7 7 6 6 6 5 5 5 5 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2",
+    }
+}
+
+// ---- Percussion, which `notes` can strike by name ----
+
+// A bass drum: a low note that falls.
+instrument kick {
+    slide: -20, decay: 3, note: "C3",
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 20, sustain: 8, fade: 0, release: 12, level: 22, multiple: 1 }
+        operator { attack: 31, decay: 10, sustain: 4, fade: 12, release: 12, level: 7, multiple: 1 }
+        operator { attack: 31, decay: 24, sustain: 12, fade: 0, release: 12, level: 20, multiple: 5 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 14, release: 12, level: 14, multiple: 1 }
+    }
+    wave {
+        attack: 15, decay: 2, sustain: 3, fade: 18, release: 24, sweep: 2,
+        waves: "99 60 40 30 23 20 17 15 14 12 11 11 10 9 9 8 8 7 7 7 6 6 6 6 5 5 5 5 5 5 5 4 4 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 | 99 30 10 5 4 3 2 2 2 1 1 1 1 1 1 1 1 1 1 1 | 99 10 2 1 1",
+    }
+}
+
+// A tom, at any pitch.
+instrument tom {
+    slide: -7, decay: 2, note: "G3",
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 18, sustain: 8, fade: 0, release: 11, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 11, sustain: 4, fade: 11, release: 11, level: 4, multiple: 1 }
+        operator { attack: 31, decay: 20, sustain: 12, fade: 0, release: 11, level: 26, multiple: 3 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 12, release: 11, level: 12, multiple: 2 }
+    }
+    wave {
+        attack: 15, decay: 2, sustain: 4, fade: 17, release: 23, sweep: 2,
+        waves: "99 60 35 27 21 18 16 14 12 11 10 9 9 8 8 7 7 6 6 6 5 5 5 5 5 4 4 4 4 4 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 | 99 34 14 10 7 6 5 4 3 3 3 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 99 18 4 3 2 1 1 1 1 1 1",
+    }
+}
+
+// A snare drum.
+instrument snare {
+    decay: 2, note: "C5",
+    fm {
+        algorithm: 4, feedback: 7,
+        operator { attack: 31, decay: 8, sustain: 2, fade: 0, release: 12, level: 0, multiple: 15, detune: 3 }
+        operator { attack: 31, decay: 13, sustain: 3, fade: 14, release: 12, level: 2, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 0, release: 12, level: 8, multiple: 13, detune: -3 }
+        operator { attack: 31, decay: 13, sustain: 3, fade: 14, release: 12, level: 2, multiple: 2 }
+    }
+    wave { noise: true, attack: 15, decay: 5, sustain: 4, fade: 20, release: 26 }
+}
+
+// A closed cymbal.
+instrument hat {
+    decay: 5, note: "C7",
+    fm { noise: true }
+    wave { noise: true, attack: 15, decay: 5, sustain: 3, fade: 22, release: 26 }
+}
+
+// A crash cymbal.
+instrument crash {
+    decay: 1, note: "G6",
+    fm { noise: true }
+    wave { noise: true, attack: 15, decay: 2, sustain: 4, fade: 16, release: 20 }
+}
+
+// Plain noise: wind, blows, explosions. Higher notes are brighter.
+instrument noise {
+    fm { noise: true }
+    wave { noise: true, attack: 15, sustain: 7, release: 25 }
+}

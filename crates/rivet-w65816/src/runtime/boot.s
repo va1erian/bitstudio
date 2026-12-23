@@ -110,6 +110,10 @@ boot:
     sta.l $004200       ; NMI and automatic pad reading
     rep #$30
     .a16
+    lda.b FRAME         ; the program gets its first frame whole, however long
+@wait:                  ; sending the instruments took
+    cmp.b FRAME
+    beq @wait
     lda.b FRAME
     sta.b LAST_FRAME
     jml.l entry_point

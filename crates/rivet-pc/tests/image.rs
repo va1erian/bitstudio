@@ -7,6 +7,7 @@ mod generate;
 use common::*;
 use rivet_machine::{Machine, Pad};
 use rivet_mir::assets::{LETTERS, Lettering, Piece, SpriteImage};
+use rivet_mir::instruments::{Envelope, WaveInstrument, WaveSource, Wavetable};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
 
@@ -25,7 +26,7 @@ fn rich() -> Program {
         hal(HalOp::SetColor, &[1, 31]),
         hal(HalOp::Fade, &[12]),
         hal(HalOp::Sprite, &[0, 0, 10, 10, 3]),
-        hal(HalOp::Voice, &[2, 4, 900, 9]),
+        hal(HalOp::Voice, &[2, 1, 900, 9]),
         hal(HalOp::DrawLetter, &[1, 40, -3]),
         end_frame(),
     ];
@@ -59,7 +60,27 @@ fn rich() -> Program {
         palette: 1,
         frames: vec![vec![piece]],
     }];
+    program.assets.waves = instruments();
     program
+}
+
+fn instruments() -> Vec<WaveInstrument> {
+    let envelope = Envelope {
+        attack: 15,
+        decay: 3,
+        sustain: 5,
+        fade: 12,
+        release: 20,
+    };
+    let table = Wavetable {
+        waves: vec![vec![99, 0, 33], vec![50]],
+        cycles: 2,
+        sweep: 4,
+        repeat_from: 1,
+    };
+    [WaveSource::Noise, WaveSource::Table(table)]
+        .map(|source| WaveInstrument { envelope, source })
+        .to_vec()
 }
 
 #[test]
