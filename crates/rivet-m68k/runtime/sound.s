@@ -64,7 +64,7 @@ sound_init:
     lea (rt_voices).w,a1
     move.b #$FF,(a1,d0.w)               ; no wave yet
     move.b #$FF,V_PATCH(a1,d0.w)
-    clr.b V_SHIFT(a1,d0.w)
+    clr.b V_HIGH(a1,d0.w)
     addq.w #1,d3
     cmpi.w #6,d3
     bne .channel
@@ -72,10 +72,10 @@ sound_init:
     movem.l (sp)+,d3-d7
     rts
 
-; Register and value for each channel: algorithm 7 (four carriers), both
+; Register and value for each channel: two pairs of operators, both
 ; speakers, instant attack, no decay, fast release.
 channel_setup:
-    dc.b $B0,$07, $B4,$C0
+    dc.b $B0,$04, $B4,$C0
     dc.b $40,$7F, $44,$7F, $48,$7F, $4C,$7F
     dc.b $50,$1F, $54,$1F, $58,$1F, $5C,$1F
     dc.b $60,$00, $64,$00, $68,$00, $6C,$00

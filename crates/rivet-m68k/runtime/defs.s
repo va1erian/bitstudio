@@ -59,4 +59,6 @@ V_VOL   equ 1
 V_PITCH equ 2
 V_PATCH equ 4
 V_KEYED equ 5
-V_SHIFT equ 6                   ; octaves above block 7
+V_HIGH  equ 6                   ; 0, 1 from HIGH_NOTE, 2-4 from C8, C9 and C10
+
+HIGH_NOTE equ 90                ; F#6, see PATCHES in src/tables.rs
