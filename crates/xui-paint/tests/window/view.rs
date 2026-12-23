@@ -1,9 +1,14 @@
 //! The tool grid, the Colors panel, canvas drags and the drag lifecycle.
 
+use std::rc::Rc;
+
 use xui_core::backend::Event;
 use xui_core::message::{Key, MouseButton};
 use xui_paint::Msg;
-use xui_paint::model::Tool;
+use xui_paint::model::text::{TextCoverage, TextRasterizer, TextStyle};
+use xui_paint::model::tools::Coverage;
+use xui_paint::model::{Rect, Tool};
+use xui_paint::view::Setup;
 
 use super::driver::*;
 
@@ -51,12 +56,62 @@ fn tool_grid_clicks_select_tools_and_hovering_names_them() {
         // Leaving the grid takes the hint away.
         move_to(stage, areas.canvas_at(50, 50));
         assert_eq!(status(observer, 3), "");
-        // Every cell selects its own tool.
-        for (index, tool) in Tool::ALL.into_iter().enumerate() {
-            click(stage, tool_cell(areas, index as i32), MouseButton::Left);
-            assert_eq!(observer.borrow().tool, tool, "cell {index}");
-        }
     });
+}
+
+/// Clicks a cell for each of `tools` in turn, which must be all there are.
+fn assert_grid_holds(stage: &Stg<'_>, observer: &Seen, areas: &Areas, tools: &[Tool]) {
+    for (index, tool) in tools.iter().enumerate() {
+        click(stage, tool_cell(areas, index as i32), MouseButton::Left);
+        assert_eq!(observer.borrow().tool, *tool, "cell {index}");
+    }
+    let last = observer.borrow().tool;
+    click(
+        stage,
+        tool_cell(areas, tools.len() as i32),
+        MouseButton::Left,
+    );
+    assert_eq!(observer.borrow().tool, last, "no cell after the last tool");
+}
+
+#[test]
+fn the_text_tool_is_left_out_without_a_rasterizer() {
+    session(|stage, observer, parts| {
+        press(stage, Key::T);
+        assert_eq!(observer.borrow().tool, Tool::Pencil, "T does nothing");
+        let tools: Vec<Tool> = Tool::ALL
+            .into_iter()
+            .filter(|tool| *tool != Tool::Text)
+            .collect();
+        assert_grid_holds(stage, observer, &parts.areas, &tools);
+    });
+}
+
+/// A rasterizer that draws nothing: enough for the tool to be offered.
+struct Blank;
+
+impl TextRasterizer for Blank {
+    fn layout_in(&self, _text: &str, _style: &TextStyle, _window: Rect) -> TextCoverage {
+        TextCoverage {
+            extent: Rect::EMPTY,
+            mask: Coverage::new(Rect::EMPTY),
+            lines: Vec::new(),
+        }
+    }
+}
+
+#[test]
+fn the_text_tool_is_offered_with_a_rasterizer() {
+    let setup = Setup::new(Rc::new(OnePicture::default())).with_text(Rc::new(Blank));
+    session_of(
+        setup,
+        |_| {},
+        |stage, observer, parts| {
+            press(stage, Key::T);
+            assert_eq!(observer.borrow().tool, Tool::Text);
+            assert_grid_holds(stage, observer, &parts.areas, &Tool::ALL);
+        },
+    );
 }
 
 #[test]

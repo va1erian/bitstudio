@@ -30,6 +30,12 @@ pub const COLUMNS: i32 = 2;
 /// The design width the grid asks of the layout: its cells plus a margin.
 pub const WIDTH: xui_core::Dip = xui_core::Dip(COLUMNS as f32 * 32.0 + 8.0);
 
+/// Whether the app offers `tool`: the Text tool needs a rasterizer (`has_text`),
+/// since without one it could only say that there are no fonts.
+pub(super) fn offered(tool: Tool, has_text: bool) -> bool {
+    has_text || tool != Tool::Text
+}
+
 /// The cell size in device pixels.
 fn cell_px(dpi: u32) -> i32 {
     CELL.to_px(dpi).value().max(10)
@@ -81,15 +87,19 @@ pub struct ToolStrip {
 }
 
 impl ToolStrip {
-    /// Creates the grid of every tool; the window layout places it.
-    pub fn new(ui: &Ui<Msg>) -> Result<ToolStrip> {
+    /// Creates the grid of the tools the app offers (see [`offered`]); the
+    /// window layout places it.
+    pub fn new(ui: &Ui<Msg>, has_text: bool) -> Result<ToolStrip> {
         let control = Control::new(
             ui,
             &NodeSpec::new(NodeKind::Custom, Rect::default()).tab_stop(),
         )?;
         let keys = KeyOwner::new(false);
         let state = Rc::new(State {
-            items: Tool::ALL.to_vec(),
+            items: Tool::ALL
+                .into_iter()
+                .filter(|tool| offered(*tool, has_text))
+                .collect(),
             bounds: Cell::new(Rect::default()),
             dpi: Cell::new(ui.dpi()),
             active: Cell::new(Tool::Pencil),

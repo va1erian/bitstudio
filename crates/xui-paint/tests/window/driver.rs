@@ -231,7 +231,7 @@ pub struct Parts {
 
 /// One picture kept in memory: what Save and Open reach without a path.
 #[derive(Default)]
-struct OnePicture(RefCell<Option<Vec<u8>>>);
+pub struct OnePicture(RefCell<Option<Vec<u8>>>);
 
 impl Storage for OnePicture {
     fn save(&self, bytes: &[u8]) -> Result<(), String> {

@@ -143,7 +143,10 @@ pub(super) struct Widgets {
 /// Builds the window: the menu bar and the options bar across the top, the tool
 /// grid, the canvas (with the colour editor stacked over it) and the Colors
 /// panel in the middle, the status bar along the bottom.
-pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
+///
+/// `families` are the fonts of the Text tool's rasterizer, `None` without one.
+pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widgets> {
+    let has_text = families.is_some();
     let (menu_handle, canvas, toolbar, palette, status) = (
         Handle::new(),
         Handle::new(),
@@ -151,7 +154,7 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
         Handle::new(),
         Handle::new(),
     );
-    let options = Options::new(families);
+    let options = Options::new(families.unwrap_or_default());
     let editor = ColorEditor::new();
     let props = LayerPropsDialog::new();
     let frames = Frames::new();
@@ -163,7 +166,9 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
             options::row(&options).fixed(OPTIONS_HEIGHT),
             row()
                 .children((
-                    build(ToolStrip::new).bind(&toolbar).width(toolbar::WIDTH),
+                    build(move |ui| ToolStrip::new(ui, has_text))
+                        .bind(&toolbar)
+                        .width(toolbar::WIDTH),
                     stack()
                         .children((
                             // The adjustment strips sit under the canvas so the

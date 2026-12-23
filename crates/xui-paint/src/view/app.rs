@@ -138,7 +138,7 @@ impl PaintApp {
             .filter(|_| storage.supports_paths())
             .map(|fs| FileDialogs::new(ui, fs))
             .transpose()?;
-        let families = text.as_ref().map(|t| t.families()).unwrap_or_default();
+        let families = text.as_ref().map(|t| t.families());
         let layout::Widgets {
             menu,
             options,
@@ -172,6 +172,7 @@ impl PaintApp {
                 float_keys: Rc::clone(&float_keys),
                 typing: Rc::clone(&typing),
                 frame_keys: Rc::clone(&frame_keys),
+                has_text: text.is_some(),
             },
         );
 

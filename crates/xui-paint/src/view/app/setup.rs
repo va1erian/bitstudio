@@ -19,7 +19,7 @@ pub struct Setup {
     /// Where the app reports its state.
     pub observer: Rc<RefCell<Observer>>,
     /// The Text tool's rasterizer, with the fonts the host registered on it.
-    /// Without one the Text tool tells the user there are no fonts.
+    /// Without one the editor does not offer the tool.
     pub text: Option<Rc<dyn TextRasterizer>>,
 }
 

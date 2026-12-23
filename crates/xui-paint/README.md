@@ -24,7 +24,7 @@ and at the window's on others.
 
 `PaintApp::build_with(ui, Setup::new(storage))` builds the app in a window;
 `Setup` also takes an `Observer`, a file system for the Open and Save dialogs,
-and a rasterizer for the Text tool, which does nothing without one. The `text`
-feature has one, `CosmicRasterizer`.
+and a rasterizer for the Text tool, which the editor leaves out without one. The
+`text` feature has one, `CosmicRasterizer`.
 
 [GAPS.md](GAPS.md) lists the xui limitations worked around here.
