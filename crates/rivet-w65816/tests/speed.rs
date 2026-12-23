@@ -6,18 +6,27 @@ mod common;
 #[path = "common/rivet.rs"]
 mod rivet;
 
+#[path = "common/program.rs"]
+mod program;
+
+#[path = "common/assets.rs"]
+mod assets;
+
 use common::{Bus, init_globals, run_anywhere};
 
 /// Master clock cycles from the entry to the first jump-to-itself.
 fn cycles(source: &str) -> u64 {
-    let program = rivet::program(source);
-    let rom = rivet_w65816::build(&program).unwrap_or_else(|e| panic!("{e}"));
+    cycles_of(&rivet::program(source))
+}
+
+fn cycles_of(program: &rivet_mir::Program) -> u64 {
+    let rom = rivet_w65816::build(program).unwrap_or_else(|e| panic!("{e}"));
     if let Ok(path) = std::env::var("RIVET_LISTING") {
         std::fs::write(path, &rom.listing).unwrap();
     }
     let mut bus = Bus::new(&rom.bytes);
-    init_globals(&program, &rom, &mut bus);
-    run_anywhere(&rom, &program, &mut bus).0
+    init_globals(program, &rom, &mut bus);
+    run_anywhere(&rom, program, &mut bus).0
 }
 
 /// Master cycles one more iteration of `body` costs, with `i` counting.
@@ -60,4 +69,23 @@ fn costs_of_common_operations() {
     // A frame has about 357 000 master cycles.
     let moved = per_iteration(arrays, "x[i] += vx[i];");
     assert!(moved < 1200, "{moved}");
+}
+
+/// Cost of one `Sprite` call with its loop, by the pieces of the image.
+#[test]
+fn costs_of_a_sprite() {
+    use rivet_mir::Ty;
+    for (image, what) in [(1, "1 piece"), (2, "3 pieces")] {
+        let cost = |n: i32| {
+            let body = program::count_up(0, Ty::U16, n, vec![assets::sprite(image, 0, 40, 40, 0)]);
+            let main = program::entry(vec![Ty::U16], body.into());
+            let mut built = program::program(vec![], vec![], vec![main]);
+            built.assets = assets::assets();
+            cycles_of(&built)
+        };
+        println!(
+            "sprite, {what:18} {:6} master cycles",
+            (cost(32) - cost(16)) / 16
+        );
+    }
 }
