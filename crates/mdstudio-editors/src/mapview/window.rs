@@ -34,6 +34,8 @@ pub enum MapWindowMsg {
 enum Question {
     /// What to do with unsaved changes before closing.
     Unsaved,
+    /// What to do about a save that failed while closing.
+    Failed,
     /// What to do about a file that changed on disk; `closing` closes the
     /// window once it is overwritten.
     Changed { closing: bool },
@@ -92,6 +94,7 @@ impl MapWindow {
     fn ask(&mut self, ui: &mut Ui<MapWindowMsg>, question: Question, title: &str, message: &str) {
         let commands = match question {
             Question::Unsaved => ["Save", "Don't Save"],
+            Question::Failed => ["Try again", "Don't Save"],
             Question::Changed { .. } => ["Overwrite", "Reload"],
         };
         let dialog = TaskDialog::new(ui, title, message)
@@ -134,10 +137,11 @@ impl MapWindow {
                 self.view.sync(ui);
                 if self.view.take_conflict() {
                     self.ask_changed(ui, closing);
-                } else {
+                } else if closing {
                     let message = error.to_string();
-                    self.ask(ui, Question::Unsaved, "Could not save", &message);
+                    self.ask(ui, Question::Failed, "Could not save", &message);
                 }
+                // Otherwise the status bar says so, and nothing closes.
             }
         }
     }
@@ -149,11 +153,11 @@ impl MapWindow {
         prompt.close();
         match (question, action) {
             (_, TaskDialogAction::Cancel) => {}
-            (Question::Unsaved, TaskDialogAction::Command(0)) => {
+            (Question::Unsaved | Question::Failed, TaskDialogAction::Command(0)) => {
                 let result = self.view.save();
                 self.saved(ui, result, true);
             }
-            (Question::Unsaved, _) => {
+            (Question::Unsaved | Question::Failed, _) => {
                 self.dirty.set(false);
                 ui.close();
             }

@@ -19,7 +19,10 @@ impl<M: 'static> MapView<M> {
     /// whether to [`overwrite`](MapView::overwrite) or
     /// [`reload`](MapView::reload).
     pub fn save(&mut self) -> Result<(), EditorError> {
-        if changed_on_disk(&self.path, &self.disk)? {
+        let changed = changed_on_disk(&self.path, &self.disk).inspect_err(|error| {
+            self.state.borrow_mut().message = Some(format!("Save failed: {error}"));
+        })?;
+        if changed {
             self.conflict = true;
             let what = "another program changed the file; it was not overwritten";
             self.state.borrow_mut().message = Some(format!("Save failed: {what}"));

@@ -5,13 +5,15 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use common::{ball, project, read_picture, write_picture};
+use common::{ball, project, read_picture, snapshot_path, write_picture};
 use mdstudio_editors::{MapFile, MapMsg, MapWindow, MapWindowMsg, PictureWindow};
 use xui_canvas::snapshot::{Snapshot, SnapshotError, render_with};
-use xui_core::Dip;
 use xui_core::backend::BackendError;
 use xui_core::widget::TaskDialogAction;
+use xui_core::{Dip, Theme};
 use xui_paint::Msg;
+use xui_paint::model::{Mods, Side};
+use xui_paint::view::CanvasMsg;
 
 /// A window that closed itself has no frame left to capture.
 fn finished<T: std::fmt::Debug>(outcome: Result<T, SnapshotError>) {
@@ -107,4 +109,107 @@ fn a_changed_picture_can_be_overwritten() {
 fn a_changed_picture_can_be_read_again() {
     let (theirs, now) = picture_conflict("png-reload", 1);
     assert_eq!(now, theirs);
+}
+
+#[test]
+fn a_map_changed_before_closing_stays_open_until_answered() {
+    let scratch = project("map-closing");
+    let path = scratch.0.join("maps/level.map");
+    let file = MapFile::load(&scratch.0, &path).unwrap();
+    let saved = path.clone();
+    let outcome = render_with(
+        Snapshot::new(Dip(900.0), Dip(640.0)),
+        move |ui| MapWindow::build(ui, file, |_| {}),
+        move |stage| {
+            stage.emit(MapWindowMsg::View(MapMsg::TileSet(0)));
+            let text = theirs(&saved);
+            stage.emit(MapWindowMsg::Close);
+            stage.emit(MapWindowMsg::Answer(TaskDialogAction::Command(0)));
+            assert_eq!(fs::read_to_string(&saved).unwrap(), text, "left alone");
+            assert!(stage.ui().capture().is_ok(), "still open");
+            stage.emit(MapWindowMsg::Answer(TaskDialogAction::Command(0)));
+        },
+    );
+    assert!(
+        matches!(outcome, Err(SnapshotError::NoFrame)),
+        "{outcome:?}"
+    );
+    let now = fs::read_to_string(&path).unwrap();
+    assert!(!now.contains("theirs") && !now.contains("# tiles"), "{now}");
+}
+
+#[test]
+fn a_picture_changed_before_closing_stays_open_until_answered() {
+    let scratch = project("png-closing");
+    let path = scratch.0.join("gfx/ball.png");
+    write_picture(&path, 16, 16, ball);
+    let (build, other) = (path.clone(), path.clone());
+    let outcome = render_with(
+        Snapshot::new(Dip(900.0), Dip(640.0)),
+        move |ui| {
+            PictureWindow::build(ui, build, |_| {})
+                .map_err(|error| BackendError::Other(error.to_string()))
+        },
+        move |stage| {
+            stage.emit(Msg::Tool(xui_paint::Tool::Pencil));
+            let (x, y, side) = (0, 0, Side::Primary);
+            let mods = Mods::default();
+            stage.emit(Msg::Canvas(CanvasMsg::Down { x, y, side, mods }));
+            stage.emit(Msg::Canvas(CanvasMsg::Up { x, y, mods }));
+            write_picture(&other, 16, 16, |_, _| [1, 2, 3, 255]);
+            stage.emit(Msg::Quit);
+            stage.emit(Msg::Unsaved(TaskDialogAction::Command(0)));
+            assert_eq!(read_picture(&other).pixels[0], [1, 2, 3, 255]);
+            assert!(stage.ui().capture().is_ok(), "still open");
+            stage.emit(Msg::Unsaved(TaskDialogAction::Command(0)));
+        },
+    );
+    assert!(
+        matches!(outcome, Err(SnapshotError::NoFrame)),
+        "{outcome:?}"
+    );
+    assert_eq!(read_picture(&path).pixels[0], [0, 0, 0, 255], "the dot");
+}
+
+#[test]
+fn a_save_that_cannot_read_the_file_says_so_and_asks_nothing() {
+    let scratch = project("map-unreadable");
+    let path = scratch.0.join("maps/level.map");
+    let file = MapFile::load(&scratch.0, &path).unwrap();
+    let saved = path.clone();
+    let outcome = render_with(
+        Snapshot::new(Dip(900.0), Dip(640.0)),
+        move |ui| MapWindow::build(ui, file, |_| {}),
+        move |stage| {
+            fs::remove_file(&saved).unwrap();
+            fs::create_dir(&saved).unwrap();
+            stage.emit(MapWindowMsg::View(MapMsg::Save));
+            let png = stage.ui().capture().unwrap();
+            png.save_png(snapshot_path("map-unreadable.png")).unwrap();
+        },
+    );
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
+#[test]
+fn snapshots_of_the_changed_file_question() {
+    for (theme, name) in [(Theme::light(), "light"), (Theme::dark(), "dark")] {
+        let scratch = project("map-question");
+        let path = scratch.0.join("maps/level.map");
+        let file = MapFile::load(&scratch.0, &path).unwrap();
+        let png = render_with(
+            Snapshot::new(Dip(900.0), Dip(640.0)).theme(theme),
+            move |ui| {
+                ui.set_theme(theme);
+                MapWindow::build(ui, file, |_| {})
+            },
+            move |stage| {
+                theirs(&path);
+                stage.emit(MapWindowMsg::View(MapMsg::Save));
+            },
+        )
+        .unwrap();
+        png.save_png(snapshot_path(&format!("map-changed-{name}.png")))
+            .unwrap();
+    }
 }

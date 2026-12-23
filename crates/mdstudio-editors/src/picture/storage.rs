@@ -71,6 +71,10 @@ impl FileStorage {
     pub(super) fn force_next(&self) {
         self.force.set(true);
     }
+
+    pub(super) fn cancel_force(&self) {
+        self.force.set(false);
+    }
 }
 
 impl Storage for FileStorage {

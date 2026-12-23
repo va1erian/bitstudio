@@ -34,6 +34,8 @@ const NO_ROWS: [Msg; 3] = [Msg::New, Msg::NewTransparent, Msg::SaveAs];
 enum Question {
     /// What to do with unsaved changes before closing.
     Unsaved,
+    /// What to do about a save that failed while closing.
+    Failed,
     /// What to do about a file that changed on disk; `closing` closes the
     /// window once it is overwritten.
     Changed { closing: bool },
@@ -149,6 +151,7 @@ impl PictureWindow {
     fn ask(&mut self, ui: &mut Ui<Msg>, question: Question, title: &str, message: &str) {
         let commands = match question {
             Question::Unsaved => ["Save", "Don't Save"],
+            Question::Failed => ["Try again", "Don't Save"],
             Question::Changed { .. } => ["Overwrite", "Reload"],
         };
         let dialog = TaskDialog::new(ui, title, message)
@@ -184,8 +187,10 @@ impl PictureWindow {
         prompt.close();
         match (question, action) {
             (_, TaskDialogAction::Cancel) => {}
-            (Question::Unsaved, TaskDialogAction::Command(0)) => self.save_and_close(ui),
-            (Question::Unsaved, _) => {
+            (Question::Unsaved | Question::Failed, TaskDialogAction::Command(0)) => {
+                self.save_and_close(ui)
+            }
+            (Question::Unsaved | Question::Failed, _) => {
                 self.dirty.set(false);
                 ui.close();
             }
@@ -195,6 +200,8 @@ impl PictureWindow {
                     self.save_and_close(ui);
                 } else {
                     self.forward(Msg::Save, ui);
+                    // Not left for a later save, should this one not happen.
+                    self.storage.cancel_force();
                 }
             }
             // The paint app reads the file again, as it did at start-up.
@@ -216,7 +223,7 @@ impl PictureWindow {
             }
             Err(error) => {
                 if !self.ask_if_changed(ui, true) {
-                    self.ask(ui, Question::Unsaved, "Could not save", &error);
+                    self.ask(ui, Question::Failed, "Could not save", &error);
                 }
             }
         }
