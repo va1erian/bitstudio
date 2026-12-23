@@ -42,7 +42,7 @@ impl Buffer {
             let Some(span) = self.pixels.get_mut(start..end) else {
                 continue;
             };
-            for pixel in span.chunks_exact_mut(4) {
+            for pixel in span.as_chunks_mut::<4>().0 {
                 for (channel, &new) in pixel.iter_mut().zip(&color) {
                     *channel = blend(*channel, new, alpha);
                 }
@@ -69,7 +69,8 @@ impl Buffer {
             let Some(span) = target.get_mut(start..start + line.len()) else {
                 continue;
             };
-            for (out, pixel) in span.chunks_exact_mut(4).zip(line.chunks_exact(4)) {
+            let pixels = line.as_chunks::<4>().0;
+            for (out, pixel) in span.as_chunks_mut::<4>().0.iter_mut().zip(pixels) {
                 out[..3].copy_from_slice(&pixel[..3]);
                 out[3] = if pixel[3] == 0 { 0 } else { alpha };
             }

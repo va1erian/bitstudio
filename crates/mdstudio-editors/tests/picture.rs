@@ -90,7 +90,7 @@ fn saving_writes_the_same_file_and_keeps_alpha() {
     let (drawn, saves) = drive(path.clone(), messages);
 
     assert!(drawn);
-    assert_eq!(saves, [path.clone()]);
+    assert_eq!(saves, std::slice::from_ref(&path));
     let after = read_picture(&path);
     assert_eq!((after.width, after.height), (16, 16));
     assert_eq!(
@@ -169,7 +169,7 @@ fn closing_a_changed_picture_asks_first() {
     messages.pop();
     messages.push(Msg::Unsaved(xui_core::widget::TaskDialogAction::Command(0)));
     let (_, saves) = drive(path.clone(), messages);
-    assert_eq!(saves, [path.clone()]);
+    assert_eq!(saves, std::slice::from_ref(&path));
     assert_eq!(read_picture(&path).pixels[0], [0, 0, 0, 255]);
 }
 

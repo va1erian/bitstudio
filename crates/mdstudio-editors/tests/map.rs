@@ -117,8 +117,8 @@ fn drive(
         (Ok(_) | Err(SnapshotError::NoFrame), None) => {}
         (outcome, _) => panic!("{outcome:?}"),
     }
-    let saves = saves.borrow().clone();
-    saves
+
+    saves.borrow().clone()
 }
 
 fn saved_map(root: &Path) -> Map {

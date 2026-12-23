@@ -15,7 +15,6 @@ xui-paint.workspace = true
 [dev-dependencies]
 xui.workspace = true
 xui-canvas.workspace = true
-xui-paint.workspace = true
 
 [lints]
 workspace = true

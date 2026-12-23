@@ -23,6 +23,7 @@ an IDE around them.
 | `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
+| `mdstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
 
 ## Principles
 

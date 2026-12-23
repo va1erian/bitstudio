@@ -180,11 +180,13 @@ fn overlay(
     let end = (hover.0 + size.0 - 1, hover.1 + size.1 - 1);
     let cell = i64::from(state.map.camera.cell_size());
     let area = i64::from(stamp.width()) * i64::from(stamp.height()) * cell * cell;
-    if state.editor.tool == Tool::Pencil && !state.editor.is_dragging() && area <= GHOST_PIXELS {
-        if let Some(image) = ghost(state, theme, cache) {
-            let at = state.map.camera.position(hover);
-            canvas.draw_image(image, origin.image(image, at));
-        }
+    if state.editor.tool == Tool::Pencil
+        && !state.editor.is_dragging()
+        && area <= GHOST_PIXELS
+        && let Some(image) = ghost(state, theme, cache)
+    {
+        let at = state.map.camera.position(hover);
+        canvas.draw_image(image, origin.image(image, at));
     }
     let outline = origin.rect(cells_rect(&state.map, hover, end));
     canvas.stroke_rect(outline, theme.accent, 2.0);
