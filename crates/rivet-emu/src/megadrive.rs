@@ -9,16 +9,21 @@ use genesis_config::{
 use genesis_core::api::{GenesisEmulator, GenesisHardware};
 use rivet_machine::{Button, Machine, MachineError, Pad};
 
-struct Genesis;
+/// Lines of border that an NTSC console draws above and below the picture
+/// (jgenesis genesis-components/src/vdp/registers.rs).
+const BORDER_LINES: u32 = 11 + 8;
 
-impl Core for Genesis {
+struct Genesis<const BORDER: bool>;
+
+impl<const BORDER: bool> Core for Genesis<BORDER> {
     type Emulator = GenesisEmulator;
 
-    const SIZE: (u32, u32) = (320, 224);
+    const SIZE: (u32, u32) = (320, if BORDER { 224 + BORDER_LINES } else { 224 });
 
     fn power_on(rom: Vec<u8>) -> Result<GenesisEmulator, MachineError> {
         let config = GenesisEmulatorConfig {
             forced_region: Some(GenesisRegion::NtscUs),
+            render_vertical_border: BORDER,
             ..GenesisEmulatorConfig::default()
         };
         GenesisEmulator::create(
@@ -52,8 +57,9 @@ fn controller(pad: Pad) -> GenesisController {
     })
 }
 
-/// A Mega Drive running one cartridge.
-pub struct MegaDrive(Console<Genesis>);
+/// A Mega Drive running one cartridge. With `BORDER` its picture includes the
+/// lines above and below, which many televisions hide and some emulators show.
+pub struct MegaDrive<const BORDER: bool = false>(Console<Genesis<BORDER>>);
 
 impl MegaDrive {
     /// Powers on with `rom` in the slot.
@@ -66,7 +72,18 @@ impl MegaDrive {
     }
 }
 
-impl Machine for MegaDrive {
+impl MegaDrive<true> {
+    /// Powers on with `rom` in the slot, showing the border.
+    ///
+    /// # Errors
+    ///
+    /// When `rom` is not a Mega Drive ROM.
+    pub fn with_border(rom: Vec<u8>) -> Result<MegaDrive<true>, MachineError> {
+        Console::new(rom::mega_drive(rom)?).map(MegaDrive)
+    }
+}
+
+impl<const BORDER: bool> Machine for MegaDrive<BORDER> {
     fn size(&self) -> (u32, u32) {
         self.0.size()
     }

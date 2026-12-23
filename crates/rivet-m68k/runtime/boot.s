@@ -48,6 +48,9 @@ start:
     dbra d1,.tile
     lea palette_data,a0
     lea (rt_palette).w,a3
+.border:
+    cmpi.b #$E8,(VDP_VCOUNTER).l        ; or the colours show, see frame.s
+    bne .border
     move.l #CMD_CRAM,(a1)
     moveq #63,d1
 .palette:

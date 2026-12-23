@@ -13,7 +13,7 @@ hal_end_frame:
     cmp.l (rt_vcount).w,d0
     beq .spin
 
-    ; Sprite list, palette and scroll first, then as many rows as fit.
+    ; Sprite list and scroll first, then as many rows as fit.
     move.l #CMD_VRAM|((VRAM_SPRITES&$3FFF)<<16)|(VRAM_SPRITES>>14),d0
     move.l #rt_sprites&$00FFFFFF,d1
     move.w (rt_sprite_n).w,d2
@@ -22,18 +22,27 @@ hal_end_frame:
 .some:
     lsl.w #2,d2
     jsr dma
-    tst.b d7
-    beq .scroll
-    move.l #CMD_CRAM,d0
-    move.l #rt_faded&$00FFFFFF,d1
-    moveq #64,d2
-    jsr dma
-.scroll:
     move.l #CMD_VRAM|((VRAM_HSCROLL&$3FFF)<<16)|(VRAM_HSCROLL>>14),(VDP_CTRL).l
     move.l (rt_hscroll).w,(VDP_DATA).l
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
 
+    tst.b d7
+    beq .rows
+    ; Every colour sent while the beam is on shows as a dot, and for 8 lines
+    ; ($E0-$E7, on NTSC) it still draws the border. Rows go up meanwhile. With
+    ; $EB they stop being started at $E7; a few lines more do no harm here.
+    move.w #$EB,d5
+    jsr upload_rows
+.border:
+    cmpi.b #$E8,(VDP_VCOUNTER).l
+    bcs .border
+    move.l #CMD_CRAM,d0
+    move.l #rt_faded&$00FFFFFF,d1
+    moveq #64,d2
+    jsr dma
+.rows:
+    move.w #$100,d5                     ; until the picture starts
     jsr upload_rows
     jsr read_pads
     clr.w (rt_sprite_n).w
@@ -71,7 +80,8 @@ dma:
     move.l d0,(a0)
     rts
 
-; Uploads runs of changed rows while the blank lasts. Rows are numbered 0-31
+; Uploads runs of changed rows until line d5 of the blank, as counted by the
+; second pass of the line counter (see .run). Rows are numbered 0-31
 ; for the front layer and 32-63 for the back one. A frame that runs out of
 ; time records where it stopped, and the next one carries on from there, so
 ; that rows changed every frame cannot keep the others waiting; otherwise the
@@ -94,13 +104,13 @@ upload_rows:
     bne .scan
     rts
 .run:
-    ; Lines left before the picture starts. $E5..$EA come round twice, so from
+    ; Lines left before line d5. $E5..$EA come round twice, so from
     ; $E5 on they are counted as the second pass, which never promises too many.
     move.w (VDP_VCOUNTER).l,d1
     lsr.w #8,d1
     cmpi.w #$E0,d1
     bcs .late
-    move.w #$100,d3
+    move.w d5,d3
     sub.w d1,d3
     cmpi.w #$E5,d1
     bcc .counted

@@ -78,7 +78,9 @@ The operations of `HalOp`, and the state a runtime keeps for them.
 1. hides the sprites the frame did not use,
 2. waits for the start of vertical blank. If it already missed one, it waits for
    the next, never writing video memory during display,
-3. uploads sprites, changed playfield rows, scroll, palette and brightness,
+3. uploads sprites, changed playfield rows, scroll, palette and brightness; on the
+   Mega Drive the colours wait until the beam has left the border, where each would
+   show as a dot,
 4. reads the pads, empties the sprite list, and
 5. returns how many vertical blanks passed since the previous `EndFrame`.
 
@@ -88,7 +90,7 @@ work RAM.
 **Playfields.** Two layers of 64x32 cells of 8x8 pixels; `front` covers `back`.
 Both start filled with cell 0 (blank). `SetCell` writes the shadow map and marks
 the row changed. `EndFrame` uploads changed rows with DMA, front layer first, as
-many per blank as fit (at least 16 rows in total); the others wait for the next
+many per blank as fit (at least 16 rows in total, or 15 when colours change too); the others wait for the next
 frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
 
