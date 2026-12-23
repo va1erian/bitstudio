@@ -1,5 +1,5 @@
 //! The two questions Paint asks in modal cards: "Save changes?" (Save /
-//! Don't Save / Cancel, LazyWriter's pattern) and "Flatten image?".
+//! Don't Save / Cancel) and "Flatten image?".
 //!
 //! Both are plain `TaskDialog`s, which hold exactly what these need (text and
 //! command buttons), so unlike the Image dialogs they are real dialogs. They

@@ -28,7 +28,7 @@ impl Model {
         ))
     }
 
-    /// Adds a copy of the active layer above it, named "<name> copy".
+    /// Adds a copy of the active layer above it, named `<name> copy`.
     pub fn duplicate_layer(&mut self) -> Result<(), String> {
         self.check_fits(
             self.doc.width(),

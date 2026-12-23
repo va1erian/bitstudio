@@ -87,7 +87,6 @@ fn average(source: &Bitmap, (x0, x1): (u32, u32), (y0, y1): (u32, u32)) -> [u8; 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::WHITE;
 
     #[test]
     fn the_longer_side_fits_the_box() {
@@ -111,7 +110,6 @@ mod tests {
         let next = &clear[(CELL as usize) * 4..(CELL as usize) * 4 + 4];
         assert_eq!(first, [255, 255, 255, 255]);
         assert_eq!(next, [204, 204, 204, 255]);
-        let _ = WHITE;
     }
 
     #[test]

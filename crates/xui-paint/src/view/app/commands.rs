@@ -43,9 +43,11 @@ impl PaintApp {
             Command::ZoomToWindow => self.canvas.zoom_fit(),
             Command::ActualSize => self.canvas.actual_size(),
             Command::PixelGrid => {
-                self.grid = !self.grid;
-                self.canvas.set_grid(self.grid);
-                let state = if self.grid { "on" } else { "off" };
+                let state = if self.canvas.toggle_grid() {
+                    "on"
+                } else {
+                    "off"
+                };
                 self.message = Some(format!("Pixel grid {state}"));
             }
             Command::SelectAll => self.model.select_all(),

@@ -35,7 +35,7 @@ use xui_core::Color;
 use crate::model::Pixel;
 
 // xui gap: G11 — the event vocabulary has no touch/pen/pressure.
-/// The message the widgets map input to; [`app::PaintApp::update`] turns it into
+/// The message the widgets map input to; [`PaintApp`] turns it into
 /// model calls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Msg {

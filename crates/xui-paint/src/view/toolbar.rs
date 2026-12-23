@@ -3,7 +3,7 @@
 //!
 //! xui's [`Toolbar`](xui_core::widget::Toolbar) has no persistent selected state
 //! and no way to report which mouse button or modifier was used, so the grid is
-//! one [`NodeKind::Custom`](xui_core::backend::NodeKind::Custom) node here that
+//! one [`NodeKind::Custom`] node here that
 //! paints its own glyphs and maps clicks to [`Msg`].
 //!
 //! xui's [`Tooltip`](xui_core::widget::Tooltip) attaches to a whole node, so it

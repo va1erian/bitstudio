@@ -73,8 +73,6 @@ pub struct PaintApp {
     observer: Rc<RefCell<Observer>>,
     cursor: Option<(i32, i32)>,
     message: Option<String>,
-    /// Whether the pixel grid is on (View > Pixel Grid).
-    grid: bool,
     /// The tool under the pointer in the tool grid, named in the status bar.
     hint: Option<Tool>,
     /// The colour being edited and the value it had when the edit began.
@@ -196,7 +194,6 @@ impl PaintApp {
             observer,
             cursor: None,
             message: None,
-            grid: false,
             hint: None,
             editing: None,
             modal,

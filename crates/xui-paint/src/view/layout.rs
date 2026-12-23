@@ -3,7 +3,7 @@
 //! ```text
 //! +--------------------------------------------------------+
 //! | File Edit View Image Layers Adjustments Help           |  menu bar
-//! | Pencil   Size: [4 px]                                  |  tool options bar
+//! | Paintbrush   Width: [4]   Hardness: [100]              |  tool options bar
 //! +----+----------------------------------+----------------+
 //! |tool|                                  | Colors         |
 //! |grid|  canvas (or the colour editor)   | primary/second |

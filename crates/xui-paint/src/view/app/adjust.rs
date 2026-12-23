@@ -56,7 +56,7 @@ impl PaintApp {
         panel.show_values();
         // A hidden active layer has nothing to show: OK changes it unseen.
         let preview = self.adjust_stack.clone().map(|stack| {
-            AdjustPreview::new(panel.adjustment(), self.model.selection().cloned()).on_layer(stack)
+            AdjustPreview::new(panel.adjustment(), self.model.selection().cloned(), stack)
         });
         self.canvas.set_adjust_preview(preview);
     }

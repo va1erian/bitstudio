@@ -11,7 +11,6 @@ use xui_core::backend::Canvas;
 use xui_core::geometry::{Point, Rect};
 
 use super::state::CanvasState;
-use crate::model::Edge;
 use crate::viewport::scaled_px;
 
 /// The length of one dash in view pixels at 96 dpi; black and white alternate.
@@ -110,9 +109,4 @@ pub(super) fn black_dashes(from: i32, to: i32, phase: i32, dash: i32) -> Vec<(i3
         }
     }
     dashes
-}
-
-/// Whether the outline has anything to draw.
-pub(super) fn is_empty(edges: &[Edge]) -> bool {
-    edges.is_empty()
 }

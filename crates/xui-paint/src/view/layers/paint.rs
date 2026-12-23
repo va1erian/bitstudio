@@ -7,6 +7,7 @@ use xui_core::icon::{Lucide, draw_icon};
 use xui_core::theme::look;
 
 use super::{Hit, State};
+use crate::view::layerprops::percent;
 
 /// The name's design font size.
 const FONT: xui_core::Dip = xui_core::Dip(12.0);
@@ -77,7 +78,7 @@ pub(super) fn paint(canvas: &mut dyn Canvas, state: &State, theme: &Theme) {
         canvas.draw_text(&row.name, name, &style);
         canvas.pop_clip();
         if faded {
-            let percent = (u32::from(row.opacity) * 100 + 127) / 255;
+            let percent = percent(row.opacity);
             let small = TextStyle::new(theme.text_secondary, xui_core::Dip(10.0));
             let line = Rect::new(full.left, name.bottom - 2, full.right, full.bottom);
             canvas.draw_text(&format!("{percent}%"), line, &small);

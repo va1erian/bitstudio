@@ -8,6 +8,7 @@ use xui_core::backend::Event;
 use xui_core::image::Image;
 use xui_core::message::{Key, Modifiers, MouseButton};
 use xui_paint::Msg;
+use xui_paint::view::Command;
 use xui_paint::viewport::Viewport;
 
 use super::driver::*;
@@ -113,6 +114,19 @@ fn ctrl_wheel_zooms_to_800_percent_with_a_grid() {
     let (cx, cy) = window_at(&areas, &viewport, DOT.0 - 2, DOT.1 - 2);
     assert_eq!(px(&image, cx + 4, cy + 4), WHITE, "a clean white cell");
     assert_ne!(px(&image, cx + 4, cy), WHITE, "a horizontal grid line");
+}
+
+#[test]
+fn the_first_pixel_grid_command_hides_the_grid() {
+    let seen = Rc::new(RefCell::new(None));
+    let kept = Rc::clone(&seen);
+    let image = zoomed_dot(6, move |stage, _, areas, viewport| {
+        stage.emit(Msg::Command(Command::PixelGrid));
+        *kept.borrow_mut() = Some((*areas, viewport));
+    });
+    let (areas, viewport) = seen.borrow().unwrap();
+    let (x, y) = window_at(&areas, &viewport, DOT.0, DOT.1);
+    assert_eq!(px(&image, x, y + 4), RED, "no grid line");
 }
 
 #[test]

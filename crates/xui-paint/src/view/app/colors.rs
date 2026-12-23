@@ -14,10 +14,7 @@ impl PaintApp {
     /// Opens the editor on `side`'s colour, remembering it for Cancel. The
     /// canvas is hidden while the editor takes its place.
     pub(super) fn edit_color(&mut self, ui: &Ui<Msg>, side: Side) {
-        let original = match side {
-            Side::Primary => self.model.primary(),
-            Side::Secondary => self.model.secondary(),
-        };
+        let original = self.edited_color(side);
         self.editing = Some((side, original));
         self.canvas.set_visible(false);
         self.editor.open(ui, side, original);
@@ -63,10 +60,7 @@ impl PaintApp {
         if let Some((side, original)) = self.editing.take()
             && !keep
         {
-            match side {
-                Side::Primary => self.model.set_primary(original),
-                Side::Secondary => self.model.set_secondary(original),
-            }
+            self.set_edited(side, original);
         }
         self.editor.close(ui);
         self.canvas.set_visible(true);

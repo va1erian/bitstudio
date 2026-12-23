@@ -1,7 +1,7 @@
 //! The Text tool's model: the rasterizer contract, the editing
 //! state and, behind the crate's `text` feature, the real rasterizer.
 //!
-//! Everything but [`CosmicRasterizer`] is plain data and logic, so the
+//! Everything but `CosmicRasterizer` is plain data and logic, so the
 //! editing rules are tested with a fake rasterizer and the default build
 //! carries no font stack.
 

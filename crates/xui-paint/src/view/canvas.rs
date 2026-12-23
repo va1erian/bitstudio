@@ -180,7 +180,7 @@ impl PaintCanvas {
             state.lasso = lasso.to_vec();
             changed = true;
         }
-        let animate = !ants::is_empty(&state.edges) || !state.lasso.is_empty() || state.editing;
+        let animate = !state.edges.is_empty() || !state.lasso.is_empty() || state.editing;
         drop(state);
         self.animate_ants(animate);
         if changed {
@@ -282,10 +282,12 @@ impl PaintCanvas {
         self.zoom(|vp, doc, view| vp.actual_size(doc, view));
     }
 
-    /// Shows or hides the pixel grid (drawn from 800%).
-    pub fn set_grid(&self, grid: bool) {
-        self.state.borrow_mut().set_grid(grid);
+    /// Shows the pixel grid (drawn from 800%) or hides it; returns whether it
+    /// is shown now.
+    pub fn toggle_grid(&self) -> bool {
+        let shown = self.state.borrow_mut().toggle_grid();
         self.control.invalidate();
+        shown
     }
 
     fn zoom(&self, change: impl FnOnce(&mut Viewport, (u32, u32), (i32, i32))) {

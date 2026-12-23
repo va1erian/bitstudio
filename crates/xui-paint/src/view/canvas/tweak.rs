@@ -72,39 +72,33 @@ impl LayerStack {
 pub struct AdjustPreview {
     kernel: Box<dyn Fn(Pixel) -> Pixel>,
     selection: Option<Selection>,
-    stack: Option<LayerStack>,
+    stack: LayerStack,
 }
 
 impl AdjustPreview {
-    /// Previews `adjustment`, limited to `selection` when there is one, on the
-    /// pixels the canvas draws.
-    pub fn new(adjustment: Adjustment, selection: Option<Selection>) -> AdjustPreview {
+    /// Previews `adjustment` on the active layer of `stack`, limited to
+    /// `selection` when there is one.
+    pub fn new(
+        adjustment: Adjustment,
+        selection: Option<Selection>,
+        stack: LayerStack,
+    ) -> AdjustPreview {
         AdjustPreview {
             kernel: adjustment.kernel(),
             selection,
-            stack: None,
+            stack,
         }
     }
 
-    /// Previews on the active layer only: the picture is recomposed from
-    /// `stack` with the adjustment applied to that layer.
-    pub fn on_layer(mut self, stack: LayerStack) -> AdjustPreview {
-        self.stack = Some(stack);
-        self
-    }
-
     /// What the pixel at picture `(x, y)` shows, given `pixel`, the picture's
-    /// pixel there: the adjusted pixel through the selection's coverage, so the
-    /// preview and OK agree at a soft edge.
+    /// pixel there: the adjusted layer composed through the selection's coverage,
+    /// so the preview and OK agree at a soft edge.
     pub fn pixel(&self, x: i32, y: i32, pixel: Pixel) -> Pixel {
         let cover = self.selection.as_ref().map_or(255, |s| s.coverage(x, y));
         if cover == 0 {
             return pixel;
         }
         let adjust = |layer: Pixel| mix_by(cover, layer, (self.kernel)(layer));
-        match &self.stack {
-            Some(stack) => stack.pixel(x, y, &adjust),
-            None => adjust(pixel),
-        }
+        self.stack.pixel(x, y, &adjust)
     }
 }

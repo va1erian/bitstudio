@@ -9,7 +9,7 @@
 //!   Pencil's exact [`StrokeBuffer::pixel_line`], and the Shift
 //!   [`constrain`]ts;
 //! - [`Gradient`], the Paint Bucket's [`bucket_mask`] and the colour
-//!   [`picker`].
+//!   [`pick`].
 
 mod brush;
 mod bucket;

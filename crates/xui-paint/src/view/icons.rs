@@ -11,11 +11,6 @@ use xui_core::icon::{Lucide, draw_icon};
 
 use crate::model::Tool;
 
-/// Draws the glyph for `tool` centred in `rect`.
-pub(crate) fn draw(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
-    draw_tool(canvas, tool, rect, color, dpi);
-}
-
 /// Insets a cell into its icon box, keeping at least a 4px square.
 fn inset(rect: Rect, amount: i32) -> Rect {
     let box_side = rect.width().min(rect.height()).max(4);
@@ -25,8 +20,8 @@ fn inset(rect: Rect, amount: i32) -> Rect {
     Rect::new(left, top, left + side, top + side)
 }
 
-/// Draws one tool's glyph by hand.
-fn draw_tool(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
+/// Draws the glyph for `tool` centred in `rect`.
+pub(crate) fn draw(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
     let box_rect = inset(rect, 6);
     let stroke = (1.5 * dpi as f32 / 96.0).max(1.0);
     match tool {

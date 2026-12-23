@@ -145,12 +145,12 @@ impl CanvasState {
         self.screen_stale = true;
     }
 
-    /// Shows or hides the pixel grid (it only appears from 800%).
-    pub(super) fn set_grid(&mut self, grid: bool) {
-        if self.grid != grid {
-            self.grid = grid;
-            self.screen_stale = true;
-        }
+    /// Turns the pixel grid (it only appears from 800%) on or off; returns
+    /// whether it is on now.
+    pub(super) fn toggle_grid(&mut self) -> bool {
+        self.grid = !self.grid;
+        self.screen_stale = true;
+        self.grid
     }
 
     /// The picture pixels `a` to `b` (inclusive corners) fill the view.
