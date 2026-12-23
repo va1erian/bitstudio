@@ -60,6 +60,9 @@ pub fn run_window(
         && deadline.is_none_or(|deadline| Instant::now() < deadline)
     {
         let tapped = taps.take();
+        if tapped.contains(&Key::Escape) {
+            break;
+        }
         if stopped.is_none() {
             if window.is_key_pressed(Key::F5, KeyRepeat::No) {
                 machine.reset();
