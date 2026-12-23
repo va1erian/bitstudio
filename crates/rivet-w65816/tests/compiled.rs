@@ -154,3 +154,21 @@ fn every_wave_has_the_asked_pitch_and_volume_zero_is_silent() {
         assert!(spread < 0.01, "{wave} still sounds: {spread}");
     }
 }
+
+#[test]
+fn random_numbers_are_the_same_as_on_pc() {
+    let source = "start { for y in 0..20 { front.number(0, y, random(1000) as i32, 5); } }";
+    let mut snes = console::boot(&rivet::program(source));
+    let image = rivet_pc::build(&rivet::program_for(source, Target::Pc)).unwrap();
+    let mut pc = rivet_pc::PcMachine::new(image);
+    run(&mut snes.0, 30);
+    run(&mut pc, 30);
+    let lit = |m: &dyn Machine| -> Vec<bool> {
+        let width = m.size().0 as usize;
+        (0..160 * 48)
+            .map(|i| m.picture()[(i / 48 * width + i % 48) * 4] > 0x80)
+            .collect()
+    };
+    assert!(lit(&snes.0).contains(&true));
+    assert_eq!(lit(&snes.0), lit(&pc));
+}
