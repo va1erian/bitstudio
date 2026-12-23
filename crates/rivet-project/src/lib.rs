@@ -69,13 +69,19 @@ impl Project {
         &self.root
     }
 
-    /// Writes the manifest.
+    /// Writes the manifest, keeping the comments of the one that is there.
     ///
     /// # Errors
     ///
-    /// When the file cannot be written.
+    /// When the file cannot be read or written, or is not TOML.
     pub fn save_manifest(&self) -> io::Result<()> {
-        std::fs::write(self.root.join(MANIFEST), self.manifest.to_text())
+        let file = self.root.join(MANIFEST);
+        let text = match std::fs::read_to_string(&file) {
+            Ok(old) => self.manifest.edit(&old).map_err(io::Error::other)?,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => self.manifest.to_text(),
+            Err(e) => return Err(e),
+        };
+        std::fs::write(file, text)
     }
 
     /// Where builds for `target` go.

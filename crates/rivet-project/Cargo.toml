@@ -22,3 +22,4 @@ rivet-w65816.workspace = true
 rivet-syntax.workspace = true
 serde.workspace = true
 toml.workspace = true
+toml_edit.workspace = true

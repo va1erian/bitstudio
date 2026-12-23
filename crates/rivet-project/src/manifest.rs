@@ -2,6 +2,7 @@
 
 use rivet_compiler::MAX_ENTITIES;
 use serde::{Deserialize, Serialize};
+use toml_edit::{DocumentMut, Item, Value};
 
 /// The settings of a project.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +57,24 @@ impl Manifest {
         text.expect("strings and numbers can always be written")
     }
 
+    /// `old`, a `rivet.toml`, with these settings put into it: its comments
+    /// and layout stay.
+    ///
+    /// # Errors
+    ///
+    /// When `old` is not TOML.
+    pub fn edit(&self, old: &str) -> Result<String, String> {
+        let mut document: DocumentMut = old.parse().map_err(|e| format!("{e}"))?;
+        set(&mut document, "title", self.title.as_str().into());
+        if !self.author.is_empty() || document.contains_key("author") {
+            set(&mut document, "author", self.author.as_str().into());
+        }
+        if self.entities != default_entities() || document.contains_key("entities") {
+            set(&mut document, "entities", i64::from(self.entities).into());
+        }
+        Ok(document.to_string())
+    }
+
     /// The name of the built files: the title in lower case, with a `-` for
     /// everything that is not a letter or a digit.
     pub fn file_name(&self) -> String {
@@ -64,6 +83,17 @@ impl Manifest {
         let words: Vec<&str> = words.filter(|w| !w.is_empty()).collect();
         let name: String = words.join("-").chars().take(MAX_FILE_NAME).collect();
         if name.is_empty() { "game".into() } else { name }
+    }
+}
+
+/// Gives `key` a new value, keeping the spaces and comment around the old one.
+fn set(document: &mut DocumentMut, key: &str, mut value: Value) {
+    match document.get_mut(key).and_then(Item::as_value_mut) {
+        Some(old) => {
+            *value.decor_mut() = old.decor().clone();
+            *old = value;
+        }
+        None => document[key] = Item::Value(value),
     }
 }
 
@@ -79,6 +109,25 @@ mod tests {
         assert_eq!(manifest.file_name(), "brick-storm-2");
         assert_eq!(Manifest::new("é").file_name(), "game");
         assert_eq!(Manifest::new(&"A".repeat(300)).file_name().len(), 64);
+    }
+
+    #[test]
+    fn editing_keeps_comments() {
+        let old = "# my notes\ntitle = \"A\" # the name\n\n# room for stars\nentities = 200\n";
+        let mut manifest = Manifest::parse(old).unwrap();
+        manifest.title = "B".into();
+        manifest.author = "Someone".into();
+        let new = manifest.edit(old).unwrap();
+        for part in [
+            "# my notes",
+            "\"B\" # the name",
+            "# room for stars",
+            "Someone",
+        ] {
+            assert!(new.contains(part), "{new}");
+        }
+        assert_eq!(Manifest::parse(&new), Ok(manifest));
+        assert!(Manifest::new("A").edit("title = [").is_err());
     }
 
     #[test]
