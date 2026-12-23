@@ -39,7 +39,10 @@ impl Studio {
                 self.log(format!("cannot read the project's folder: {error}"));
                 Vec::new()
             }
-            None => Vec::new(),
+            None => {
+                self.truncated = false;
+                Vec::new()
+            }
         };
         let rows: Vec<TreeRow> = self
             .entries

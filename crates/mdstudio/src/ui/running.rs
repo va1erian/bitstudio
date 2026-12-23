@@ -84,7 +84,9 @@ impl Studio {
     }
 
     pub(super) fn run_game(&mut self, ui: &Ui<Msg>) {
-        if self.project.is_some() && !self.running.building && self.save_all(ui) {
+        if self.running.building {
+            self.say("A build is already running");
+        } else if self.project.is_some() && self.save_all(ui) {
             self.stop_game();
             self.running.run_wanted = true;
             self.start_build(vec![self.target()], None, Purpose::Run);
@@ -271,7 +273,7 @@ impl Studio {
                 self.log_lines(lines);
             }
             Signal::Failed(problem) => {
-                self.set_game_status("Stopped on an error; press Reset or Run");
+                self.set_game_status("Stopped on an error; press Run to start again");
                 self.log(problem);
                 self.widgets.bottom.get().select(1);
             }

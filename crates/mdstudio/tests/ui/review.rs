@@ -63,9 +63,11 @@ fn a_file_changed_elsewhere_is_reloaded_or_asked_about() {
         assert_eq!(d.state().form.as_deref(), Some("Changed on disk"));
         d.send(Msg::FormButton(0));
         assert!(read(&path).starts_with("//x\nstart"), "overwritten");
+        d.send(Msg::TreeActivate(row(d, "src/main.rv")));
         d.type_text("//y\n");
         std::fs::write(&path, "// theirs again\n").unwrap();
         d.shortcut(Key::S, true, false);
+        assert_eq!(d.state().form.as_deref(), Some("Changed on disk"));
         d.send(Msg::FormButton(1));
         assert_eq!(d.state().tabs, [("src/main.rv".to_owned(), false)]);
         d.shortcut(Key::S, true, false);
@@ -209,11 +211,12 @@ fn the_emulator_of_the_built_machine_is_used() {
         d.checked();
         d.send(Msg::Do(Cmd::Emulator));
         d.send(Msg::Do(Cmd::TargetSnes));
+        // With a form open the failure to start goes to the console.
+        d.send(Msg::Do(Cmd::About));
         d.until("the build", |s| !s.building);
     });
-    assert_eq!(state.form.as_deref(), Some("External emulator"));
-    let told = state.console.iter().any(|l| l.contains("emulator-snes"));
-    assert!(!told, "{:?}", state.console);
+    let told = state.console.iter().any(|l| l.contains("emulator-md"));
+    assert!(told, "{:?}", state.console);
 }
 
 #[test]

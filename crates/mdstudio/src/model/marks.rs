@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn offsets_of_a_crlf_file_do_not_matter() {
-        let text = "a\nb\nc\n  nope();\n";
+        let text = "a\nb\nc\n  nope\n";
         let crlf = text.replace('\n', "\r\n");
         let found = span(text, &place(&crlf, "nope", 4, 3));
         assert_eq!((found.line, found.start, found.end), (3, 2, 6));
