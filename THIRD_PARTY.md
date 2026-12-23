@@ -5,18 +5,16 @@ third-party code taken into the tree or linked from git.
 
 ## xui and xui-paint
 
-- **xui** (`xui`, `xui-core`, `xui-canvas`, `xui-code-editor`), the GUI toolkit:
+- **xui** (`xui`, `xui-core`, `xui-canvas`, `xui-d2d`, `xui-code-editor`), the GUI
+  toolkit:
   https://github.com/va1erian/xui at rev
-  `7eca0cc1635afcfd952d0e516cb07a032a690a25`, MIT, Copyright (c) 2026 Valerian.
+  `e0adfaaba6a8e4ddc8f42c0c2ccb3e29adadf5d3`, MIT, Copyright (c) 2026 Valerian.
   A git dependency; not copied into this tree.
-- **xui-paint**, the picture editor, vendored in `vendor/xui-paint`: copied from
-  lazyOS (https://github.com/va1erian/lazyos, `xui-app/crates/paint`) at rev
-  `289762bc49930a1a5ed128341551cd13cf1efe83`. lazyOS is GPL-3.0-or-later. The
-  crate has no `license` key of its own; its manifest there says it was copied
-  from xui's `crates/xui-paint` (library only, MIT), whose licence text is in
-  `vendor/xui-paint/LICENSE`. It is used here as part of a GPL-3.0-or-later
-  program, which both licences allow. Sources are unmodified; the changes to the
-  manifest are listed at its top.
+- **xui-paint**, the picture editor, in `crates/xui-paint`: started as a copy
+  of lazyOS's (https://github.com/va1erian/lazyos, `xui-app/crates/paint`, GPL-3.0-or-later)
+  at rev `289762bc49930a1a5ed128341551cd13cf1efe83`, itself copied from xui's
+  `crates/xui-paint` (MIT, licence text in `crates/xui-paint/LICENSE`). It is
+  maintained here and no longer follows either.
 
 ## jgenesis
 

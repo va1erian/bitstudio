@@ -21,3 +21,6 @@ serde.workspace = true
 toml.workspace = true
 xui.workspace = true
 xui-code-editor.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+xui-d2d.workspace = true
