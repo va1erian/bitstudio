@@ -1,0 +1,71 @@
+// The player's paddle.
+
+sprite PADDLE: (32, 8) = "gfx/paddle.png";
+sprite WIDE: (48, 8) = "gfx/wide.png";
+
+const PADDLE_Y: fix = 204.0;
+
+component Paddle;
+
+resource paddle {
+    x: fix = 0.0,
+    // How fast it moves; it takes a few frames to get going.
+    pace: fix = 0.0,
+    width: fix = 32.0,
+    // How much a ball turns for every pixel from the middle.
+    steer: fix = 2.5,
+    entity: Entity = none,
+}
+
+fn place_paddle() {
+    paddle.x = FIELD_LEFT + 104.0;
+    paddle.entity = spawn (Pos { x: paddle.x, y: PADDLE_Y }, Sprite { image: PADDLE }, Paddle);
+    end_powers();
+    hold_ball();
+}
+
+fn set_width(wide: bool) {
+    let before = paddle.width;
+    if wide {
+        paddle.width = 48.0;
+        paddle.steer = 1.75;
+        paddle.entity[Sprite].image = WIDE;
+    } else {
+        paddle.width = 32.0;
+        paddle.steer = 2.5;
+        paddle.entity[Sprite].image = PADDLE;
+    }
+    paddle.x += (before - paddle.width) * 0.5;
+}
+
+system steer when running() {
+    let mut way = pad.right as i16 - pad.left as i16;
+    if demo { way = demo_way(); }
+    // Holding B is for the last few pixels.
+    let limit = if pad.b { 1.5 } else { 4.0 };
+    if way == 0 {
+        paddle.pace = 0.0;
+    } else {
+        paddle.pace = (paddle.pace + 0.5).min(limit);
+        if way < 0 { paddle.x -= paddle.pace; } else { paddle.x += paddle.pace; }
+    }
+    paddle.x = paddle.x.clamp(FIELD_LEFT, FIELD_RIGHT - paddle.width);
+    paddle.entity[Pos].x = paddle.x;
+    paddle.entity[Sprite].frame = (powers.laser > 0) as u8;
+}
+
+// Follows the lowest ball that comes down, a little off the middle so that the
+// ball does not always take the same way.
+fn demo_way() -> i16 {
+    let mut lowest = 0.0;
+    let mut target = paddle.x + paddle.width * 0.5;
+    for (pos: Pos, ball: Ball) {
+        if ball.vy > 0.0 && pos.y > lowest {
+            lowest = pos.y;
+            target = pos.x + 4.0;
+        }
+    }
+    let wobble = (screen.ticks >> 5 & 15) as fix - 7.5;
+    let off = target + wobble - paddle.x - paddle.width * 0.5;
+    if off > 4.0 { 1 } else if off < -4.0 { -1 } else { 0 }
+}

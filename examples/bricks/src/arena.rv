@@ -1,0 +1,159 @@
+// Walls, levels and bricks. Bricks are tiles, not entities: there are many of
+// them, they do not move, and a ball finds the one it touches by its position.
+
+tiles BRICKS = "gfx/bricks.png";
+tiles FRAME = "gfx/frame.png";
+
+map LEVEL_1 = "maps/level1.map";
+map LEVEL_2 = "maps/level2.map";
+map LEVEL_3 = "maps/level3.map";
+map LEVEL_4 = "maps/level4.map";
+map LEVEL_5 = "maps/level5.map";
+const LEVELS: [map; 5] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
+
+// The arena is 32 tiles wide, walls included, in the middle of any screen.
+const LEFT: i16 = (screen.width / 8 - 32) / 2;
+const TOP: i16 = 2;
+// The inside of the walls, in pixels.
+const FIELD_LEFT: fix = (LEFT * 8 + 8) as fix;
+const FIELD_RIGHT: fix = (LEFT * 8 + 248) as fix;
+const FIELD_TOP: fix = (TOP * 8 + 8) as fix;
+
+// Bricks are two tiles wide.
+const COLUMNS: i16 = 15;
+const ROWS: i16 = 12;
+const FIRST_ROW: i16 = 5;
+
+// The kinds of bricks, in the order they have in the picture. 0 to 5 are plain.
+const SILVER: u8 = 6;
+const GOLD: u8 = 7;
+const BOMB: u8 = 8;
+const CRACKED: u8 = 9;
+const NONE: u8 = 255;
+
+resource bricks: [u8; 180] = [255; 180];
+// How many must still break. Gold never does.
+resource left: i16 = 0;
+
+// A bomb that is about to go off.
+component Fuse { cell: i16, wait: u8 }
+
+event Broken(x: fix, y: fix, kind: u8);
+
+fn start_level() {
+    clear_entities();
+    front.clear();
+    draw_walls();
+    set_background(game.level % 3);
+    load_bricks(LEVELS[game.level as u16 % LEVELS.len()]);
+    draw_hud();
+    message("LEVEL");
+    front.number(LEFT + 17, MESSAGE_ROW, game.level as i32 + 1, 2);
+    place_paddle();
+    if game.level == 0 { play_music(STORM); }
+}
+
+fn clear_entities() {
+    for thing @ (Pos) { despawn thing; }
+    for fuse @ (Fuse) { despawn fuse; }
+}
+
+fn draw_walls() {
+    for x in LEFT + 1..LEFT + 31 {
+        front.put(x, TOP, FRAME + 1);
+    }
+    for y in TOP + 1..28 {
+        // A joint in the pipe every fourth tile.
+        let part = if y & 3 == 2 { FRAME + 4 } else { FRAME + 3 };
+        front.put(LEFT, y, part);
+        front.put(LEFT + 31, y, part.flip_x());
+    }
+    front.put(LEFT, TOP, FRAME);
+    front.put(LEFT + 31, TOP, FRAME.flip_x());
+}
+
+fn load_bricks(level: map) {
+    left = 0;
+    front.map(LEFT + 1, FIRST_ROW, level, BRICKS);
+    let mut cell = 0;
+    for row in 0..ROWS {
+        for column in 0..COLUMNS {
+            let part = level.at(column * 2, row);
+            let kind = if part < 0 { NONE } else { part as u8 / 2 };
+            bricks[cell] = kind;
+            if kind != NONE && kind != GOLD { left += 1; }
+            cell += 1;
+        }
+    }
+}
+
+// The brick at a place on the screen, or -1.
+fn brick_at(x: fix, y: fix) -> i16 {
+    let row = (y as i16 >> 3) - FIRST_ROW;
+    let column = (x - FIELD_LEFT) as i16 >> 4;
+    if row < 0 || row >= ROWS || column < 0 || column >= COLUMNS { return -1; }
+    let cell = row * COLUMNS + column;
+    if bricks[cell] == NONE { -1 } else { cell }
+}
+
+// Hits the brick at a place, if there is one.
+fn strike(x: fix, y: fix) -> bool {
+    let cell = brick_at(x, y);
+    if cell < 0 { return false; }
+    match bricks[cell] {
+        GOLD => play(PING),
+        SILVER => {
+            bricks[cell] = CRACKED;
+            draw_brick(cell, BRICKS + CRACKED as u16 * 2);
+            play(PING);
+        }
+        _ => break_brick(cell),
+    }
+    true
+}
+
+fn draw_brick(cell: i16, look: tile) {
+    let x = LEFT + 1 + cell % COLUMNS * 2;
+    let y = FIRST_ROW + cell / COLUMNS;
+    front.put(x, y, look);
+    front.put(x + 1, y, look + 1);
+}
+
+fn break_brick(cell: i16) {
+    let kind = bricks[cell];
+    bricks[cell] = NONE;
+    left -= 1;
+    let x = LEFT + 1 + cell % COLUMNS * 2;
+    let y = FIRST_ROW + cell / COLUMNS;
+    front.fill(x, y, 2, 1, blank);
+    if kind == BOMB { spawn (Fuse { cell: cell, wait: 5 }); }
+    emit Broken((x * 8) as fix, (y * 8) as fix, kind);
+}
+
+// Bombs take their neighbours with them, which may be bombs too.
+system explode when running() {
+    for bomb @ (fuse: mut Fuse) {
+        if fuse.wait > 0 {
+            fuse.wait -= 1;
+            continue;
+        }
+        let row = fuse.cell / COLUMNS;
+        let column = fuse.cell % COLUMNS;
+        despawn bomb;
+        for y in (row - 1).max(0)..(row + 2).min(ROWS) {
+            for x in (column - 1).max(0)..(column + 2).min(COLUMNS) {
+                let cell = y * COLUMNS + x;
+                if bricks[cell] != NONE && bricks[cell] != GOLD { break_brick(cell); }
+            }
+        }
+        shake = 14;
+        play(BOOM);
+    }
+}
+
+system finish when running() {
+    if left == 0 {
+        message("CLEARED!");
+        enter(Mode::Clear);
+    }
+}

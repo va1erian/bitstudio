@@ -73,31 +73,10 @@ impl Parser<'_> {
                 StmtKind::Loop(self.block()?)
             }
             "for" => self.for_stmt()?,
-            "break" => self.word(StmtKind::Break)?,
-            "continue" => self.word(StmtKind::Continue)?,
-            "return" => {
-                self.bump();
-                let value = if self.at(";") {
-                    None
-                } else {
-                    Some(self.expr()?)
-                };
+            _ if self.at_short() => {
+                let kind = self.short()?;
                 self.expect(";")?;
-                StmtKind::Return(value)
-            }
-            "despawn" => {
-                self.bump();
-                let entity = self.expr()?;
-                self.expect(";")?;
-                StmtKind::Despawn(entity)
-            }
-            "emit" => {
-                self.bump();
-                let event = self.name("the event's name")?;
-                self.expect("(")?;
-                let args = self.list(")", Self::expr)?;
-                self.expect(";")?;
-                StmtKind::Emit(event, args)
+                kind
             }
             _ => return self.expr_entry(),
         };
@@ -107,10 +86,50 @@ impl Parser<'_> {
         })))
     }
 
-    fn word(&mut self, kind: StmtKind) -> Parsed<StmtKind> {
-        self.bump();
-        self.expect(";")?;
-        Ok(kind)
+    fn at_short(&self) -> bool {
+        ["break", "continue", "return", "despawn", "emit"].contains(&self.peek().text)
+    }
+
+    /// A statement that may also stand alone in a `match` arm, up to its end.
+    fn short(&mut self) -> Parsed<StmtKind> {
+        Ok(match self.bump().text {
+            "break" => StmtKind::Break,
+            "continue" => StmtKind::Continue,
+            "despawn" => StmtKind::Despawn(self.expr()?),
+            "emit" => {
+                let event = self.name("the event's name")?;
+                self.expect("(")?;
+                StmtKind::Emit(event, self.list(")", Self::expr)?)
+            }
+            _ => {
+                let ends = [";", ",", "}"].contains(&self.peek().text);
+                StmtKind::Return(if ends { None } else { Some(self.expr()?) })
+            }
+        })
+    }
+
+    /// What follows `=>`: an expression, or one statement without its `;`.
+    pub(super) fn arm_body(&mut self) -> Parsed<Expr> {
+        let first = self.peek().span;
+        let kind = if self.at_short() {
+            self.short()?
+        } else {
+            let value = self.expr()?;
+            match self.assignment() {
+                Some(op) => StmtKind::Assign(value, op, self.expr()?),
+                None => return Ok(value),
+            }
+        };
+        let span = first.to(self.last_span());
+        let block = Block {
+            stmts: vec![Stmt { kind, span }],
+            tail: None,
+            span,
+        };
+        Ok(Expr {
+            kind: ExprKind::Block(block),
+            span,
+        })
     }
 
     fn let_stmt(&mut self) -> Parsed<StmtKind> {
