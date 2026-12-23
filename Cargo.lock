@@ -1431,7 +1431,12 @@ version = "0.1.0"
 name = "rivet-w65816"
 version = "0.1.0"
 dependencies = [
+ "rivet-assets",
+ "rivet-compiler",
+ "rivet-emu",
+ "rivet-machine",
  "rivet-mir",
+ "rivet-syntax",
  "wdc65816-emu",
 ]
 

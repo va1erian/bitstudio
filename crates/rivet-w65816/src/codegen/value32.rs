@@ -48,11 +48,13 @@ impl Gen<'_> {
             Expr::Unary(op, a) => {
                 let from = self.value32(a);
                 let from = self.separate_pair(from, &out[0]);
+                // Loading X changes the carry, so do it first.
+                self.reach(&from[0]);
+                self.reach(&out[0]);
                 if *op == UnOp::Neg {
                     self.out.op("sec");
                 }
                 for (from, to) in from.iter().zip(out) {
-                    self.reach(from);
                     if *op == UnOp::Neg {
                         self.out.with("lda", &Operand::Imm(0));
                         self.out.with("sbc", from);
@@ -60,7 +62,6 @@ impl Gen<'_> {
                         self.out.with("lda", from);
                         self.out.with("eor", &Operand::Imm(0xFFFF));
                     }
-                    self.reach_keeping_a(to);
                     self.out.with("sta", to);
                 }
             }
@@ -100,29 +101,25 @@ impl Gen<'_> {
         let right = self.separate_pair(right, &out[0]);
         let left = self.separate_pair(left, &out[0]);
         let right = self.separate_pair(right, &left[0]);
+        // One index serves all three; load it before the carry is in use.
+        for operand in [&left[0], &right[0], &out[0]] {
+            self.reach(operand);
+        }
+        match op {
+            BinOp::Add => self.out.op("clc"),
+            BinOp::Sub => self.out.op("sec"),
+            _ => {}
+        }
+        let mnemonic = match op {
+            BinOp::Add => "adc",
+            BinOp::Sub => "sbc",
+            BinOp::And => "and",
+            BinOp::Or => "ora",
+            _ => "eor",
+        };
         for i in 0..2 {
-            self.reach(&left[i]);
-            self.reach(&right[i]);
             self.out.with("lda", &left[i]);
-            let mnemonic = match op {
-                BinOp::Add => {
-                    if i == 0 {
-                        self.out.op("clc");
-                    }
-                    "adc"
-                }
-                BinOp::Sub => {
-                    if i == 0 {
-                        self.out.op("sec");
-                    }
-                    "sbc"
-                }
-                BinOp::And => "and",
-                BinOp::Or => "ora",
-                _ => "eor",
-            };
             self.out.with(mnemonic, &right[i]);
-            self.reach_keeping_a(&out[i]);
             self.out.with("sta", &out[i]);
         }
     }
