@@ -36,9 +36,10 @@ impl<'a> Lowerer<'_, 'a> {
             }
             ExprKind::Match(value, arms) => self.match_expr(span, value, arms, want),
             ExprKind::Block(block) => self.block(block, want),
-            ExprKind::Array(_) | ExprKind::Repeat(..) => {
-                self.cx.error(span, "an array can only be the value of a constant or a resource")
-            }
+            ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
+                span,
+                "an array can only be the value of a constant or a resource",
+            ),
             ExprKind::Struct(init) => self.cx.error_help(
                 span,
                 format!("`{}` is a component, not a value", init.component.text),
@@ -55,9 +56,15 @@ impl<'a> Lowerer<'_, 'a> {
         };
         if !ty.int_range().contains(&value) {
             let shown = self.cx.show(ty);
-            return self.cx.error(span, format!("{value} does not fit in `{shown}`"));
+            return self
+                .cx
+                .error(span, format!("{value} does not fit in `{shown}`"));
         }
-        let scaled = if ty == Type::Fix { value * i64::from(ONE) } else { value };
+        let scaled = if ty == Type::Fix {
+            value * i64::from(ONE)
+        } else {
+            value
+        };
         Ok(Value::constant(ty, scaled as i32))
     }
 
@@ -74,9 +81,9 @@ impl<'a> Lowerer<'_, 'a> {
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
             Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
-            Some(Symbol::Table(..) | Symbol::Resource(..)) => {
-                self.cx.error(span, format!("`{name}` is an array; use `{name}[index]`"))
-            }
+            Some(Symbol::Table(..) | Symbol::Resource(..)) => self
+                .cx
+                .error(span, format!("`{name}` is an array; use `{name}[index]`")),
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
             None => self.cx.error(span, format!("there is no `{name}` here")),
@@ -94,7 +101,9 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn path(&mut self, owner: &Name, member: &Name) -> Checked<Value> {
         let Some(Symbol::Enum(id)) = self.cx.symbol(&owner.text) else {
-            return self.cx.error(owner.span, format!("there is no enum `{}`", owner.text));
+            return self
+                .cx
+                .error(owner.span, format!("there is no enum `{}`", owner.text));
         };
         let info = &self.cx.enums[usize::from(id)];
         match info.members.iter().position(|m| *m == member.text) {
@@ -112,12 +121,18 @@ impl<'a> Lowerer<'_, 'a> {
         let operand = self.expr(value, Some(to))?;
         let from = operand.ty;
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
-        let allowed = from == to
+        // The prelude sees the numbers behind every type.
+        let inside = ty.name.span.file == crate::PRELUDE_FILE && from.mir() == to.mir();
+        let allowed = inside
+            || from == to
             || from.is_number() && (to.is_number() || to == Type::Tile)
             || countable && to.is_int();
         if !allowed {
-            let message =
-                format!("`{}` cannot become `{}`", self.cx.show(from), self.cx.show(to));
+            let message = format!(
+                "`{}` cannot become `{}`",
+                self.cx.show(from),
+                self.cx.show(to)
+            );
             return self.cx.error(value.span.to(ty.name.span), message);
         }
         Ok(Value::new(to, convert(from, to, operand.expr)))
@@ -127,7 +142,10 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn array_index(&mut self, index: &'a Expr, len: u16) -> Checked<Mir> {
         let value = self.expr(index, Some(Type::U16))?;
         if !value.ty.is_int() && !matches!(value.ty, Type::Enum(_)) {
-            let message = format!("an index is a whole number, not `{}`", self.cx.show(value.ty));
+            let message = format!(
+                "an index is a whole number, not `{}`",
+                self.cx.show(value.ty)
+            );
             return self.cx.error(index.span, message);
         }
         if let Some(known) = fold::constant(&value.expr)

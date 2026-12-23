@@ -38,7 +38,10 @@ impl Value {
     }
 
     fn constant(ty: Type, value: i32) -> Value {
-        Value { ty, expr: Mir::Const(value, ty.mir()) }
+        Value {
+            ty,
+            expr: Mir::Const(value, ty.mir()),
+        }
     }
 
     fn unit() -> Value {
@@ -49,9 +52,17 @@ impl Value {
 /// What a name means inside a function.
 #[derive(Clone, Copy)]
 enum Local {
-    Variable { id: LocalId, ty: Type, mutable: bool },
+    Variable {
+        id: LocalId,
+        ty: Type,
+        mutable: bool,
+    },
     /// A component of the entity whose number is in `entity`.
-    Component { entity: LocalId, component: usize, mutable: bool },
+    Component {
+        entity: LocalId,
+        component: usize,
+        mutable: bool,
+    },
     /// Declared by a statement that has an error.
     Broken,
 }
@@ -91,12 +102,31 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
     }
 
-    /// Lowers a function's body.
-    pub fn function(mut self, name: &str, params: &[(&'a Name, Type)], body: &'a Block) -> Func {
+    /// Lowers a function that does nothing unless `when` holds.
+    pub fn function(
+        mut self,
+        name: &str,
+        params: &[(&'a Name, Type)],
+        when: Option<&'a Expr>,
+        body: &'a Block,
+    ) -> Func {
         for (param, ty) in params {
             let id = LocalId(self.locals.len() as u16);
             self.locals.push(ty.mir());
-            self.bind(&param.text, Local::Variable { id, ty: *ty, mutable: false });
+            self.bind(
+                &param.text,
+                Local::Variable {
+                    id,
+                    ty: *ty,
+                    mutable: false,
+                },
+            );
+        }
+        if let Some(when) = when {
+            self.line(when.span);
+            let condition = self.typed(when, Type::Bool).unwrap_or(fold::bool(true));
+            self.out
+                .push(Stmt::If(condition, Vec::new(), vec![Stmt::Return(None)]));
         }
         if let Ok(value) = self.block(body, Some(self.ret)) {
             self.finish(body, value);
@@ -114,22 +144,20 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         if value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
             return;
         }
-        let end = Span { start: body.span.end.saturating_sub(1), ..body.span };
+        let end = Span {
+            start: body.span.end.saturating_sub(1),
+            ..body.span
+        };
         let span = body.tail.as_ref().map_or(end, |tail| tail.span);
         if self.ret == Type::Unit {
             let shown = self.cx.show(value.ty);
             let message = format!("this function has no result, but its body gives `{shown}`");
-            let _ = self.cx.error_help::<()>(span, message, "add `;`, or a type after `->`");
+            let _ = self
+                .cx
+                .error_help::<()>(span, message, "add `;`, or a type after `->`");
         } else if self.same(value.ty, self.ret, span).is_ok() {
             self.out.push(Stmt::Return(Some(value.expr)));
         }
-    }
-
-    /// Lowers the condition of a system or the arguments of the main loop into
-    /// `out` of a function that is being put together by `program::lower`.
-    pub fn condition(mut self, condition: &'a Expr) -> (Vec<Ty>, Vec<Stmt>, Mir) {
-        let value = self.typed(condition, Type::Bool).unwrap_or(fold::bool(true));
-        (self.locals, self.out, value)
     }
 
     fn bind(&mut self, name: &'a str, local: Local) {
@@ -138,7 +166,10 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn find(&self, name: &str) -> Option<Local> {
-        self.scopes.iter().rev().find_map(|scope| scope.names.get(name).copied())
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.names.get(name).copied())
     }
 
     /// Runs `body` in a scope of its own.
@@ -159,15 +190,30 @@ impl<'c, 'a> Lowerer<'c, 'a> {
 
     /// A local that lives until the current scope ends.
     fn local(&mut self, ty: Ty) -> LocalId {
-        let reusable = self.free.iter().position(|id| self.locals[id.index()] == ty);
+        let reusable = self
+            .free
+            .iter()
+            .position(|id| self.locals[id.index()] == ty);
         let id = match reusable {
             Some(index) => self.free.swap_remove(index),
-            None => {
-                self.locals.push(ty);
-                LocalId((self.locals.len() - 1) as u16)
-            }
+            None => return self.fresh_local(ty),
         };
-        self.scopes.last_mut().expect("a function has a scope").locals.push(id);
+        self.own(id)
+    }
+
+    /// A local that nothing has used before.
+    fn fresh_local(&mut self, ty: Ty) -> LocalId {
+        self.locals.push(ty);
+        self.own(LocalId((self.locals.len() - 1) as u16))
+    }
+
+    /// Makes the current scope free `id` when it ends.
+    fn own(&mut self, id: LocalId) -> LocalId {
+        self.scopes
+            .last_mut()
+            .expect("a function has a scope")
+            .locals
+            .push(id);
         id
     }
 
@@ -181,6 +227,17 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         Value::new(value.ty, Mir::Local(id))
     }
 
+    /// Saves `value` before statements that are already lowered. Those may use
+    /// any local that is free again by now, so this takes a new one.
+    fn save_early(&mut self, value: Value) -> Value {
+        if fold::constant(&value.expr).is_some() {
+            return value;
+        }
+        let id = self.fresh_local(value.ty.mir());
+        self.out.push(Stmt::SetLocal(id, value.expr));
+        Value::new(value.ty, Mir::Local(id))
+    }
+
     /// Keeps the meaning `value` had when the statements ended at `mark`, now
     /// that others may have followed.
     fn keep(&mut self, mark: usize, value: Value) -> Value {
@@ -188,7 +245,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             return value;
         }
         let after = self.out.split_off(mark);
-        let saved = self.save(value);
+        let saved = self.save_early(value);
         self.out.extend(after);
         saved
     }
@@ -207,8 +264,8 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 Ok(value) => {
                     if self.out.len() != mark {
                         let after = self.out.split_off(mark);
-                        let saved = values.drain(..).collect::<Vec<_>>();
-                        values = saved.into_iter().map(|v| self.save(v)).collect();
+                        let before = std::mem::take(&mut values);
+                        values = before.into_iter().map(|v| self.save_early(v)).collect();
                         self.out.extend(after);
                     }
                     values.push(value);
@@ -227,7 +284,9 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         let (shown, expected) = (self.cx.show(found), self.cx.show(wanted));
         let message = format!("expected `{expected}`, found `{shown}`");
         if found.is_number() && wanted.is_number() {
-            return self.cx.error_help(span, message, format!("convert it with `as {expected}`"));
+            return self
+                .cx
+                .error_help(span, message, format!("convert it with `as {expected}`"));
         }
         self.cx.error(span, message)
     }
@@ -242,7 +301,10 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     fn line(&mut self, span: Span) {
         if let Some(index) = self.lines.get(usize::from(span.file)) {
             let line = index.line(span.start) as u32 + 1;
-            self.out.push(Stmt::Line(SourceLine { file: span.file, line }));
+            self.out.push(Stmt::Line(SourceLine {
+                file: span.file,
+                line,
+            }));
         }
     }
 }

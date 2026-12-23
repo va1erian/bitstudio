@@ -60,15 +60,13 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(())
     }
 
-    fn combined(
-        &mut self,
-        place: &Place,
-        op: Binary,
-        span: Span,
-        value: &'a Expr,
-    ) -> Checked<Mir> {
+    fn combined(&mut self, place: &Place, op: Binary, span: Span, value: &'a Expr) -> Checked<Mir> {
         let shift = matches!(op, Binary::Shl | Binary::Shr);
-        let hint = if shift || place.ty == Type::Tile { Type::U16 } else { place.ty };
+        let hint = if shift || place.ty == Type::Tile {
+            Type::U16
+        } else {
+            place.ty
+        };
         // `a += f()` adds to what `a` is after `f`, as in Rust.
         let right = self.expr(value, Some(hint))?;
         let left = place.read();
@@ -107,8 +105,15 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn name_place(&mut self, span: Span, name: &str) -> Checked<Place> {
         match self.find(name) {
-            Some(Local::Variable { id, ty, mutable: true }) => {
-                return Ok(Place { slot: Slot::Local(id), ty });
+            Some(Local::Variable {
+                id,
+                ty,
+                mutable: true,
+            }) => {
+                return Ok(Place {
+                    slot: Slot::Local(id),
+                    ty,
+                });
             }
             Some(Local::Variable { .. }) => {
                 let message = format!("`{name}` cannot change");
@@ -122,10 +127,13 @@ impl<'a> Lowerer<'_, 'a> {
             None => {}
         }
         match self.cx.symbol(name) {
-            Some(Symbol::Resource(ty, id, None)) => Ok(Place { slot: Slot::Global(id), ty }),
-            Some(Symbol::Resource(..)) => {
-                self.cx.error(span, "arrays are assigned one element at a time")
-            }
+            Some(Symbol::Resource(ty, id, None)) => Ok(Place {
+                slot: Slot::Global(id),
+                ty,
+            }),
+            Some(Symbol::Resource(..)) => self
+                .cx
+                .error(span, "arrays are assigned one element at a time"),
             Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
@@ -148,15 +156,14 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(value.span, "this is not an array");
         };
         let index = self.array_index(index, len)?;
-        Ok(Place { slot: Slot::Element(id, index), ty })
+        Ok(Place {
+            slot: Slot::Element(id, index),
+            ty,
+        })
     }
 
     /// The array `group.field`.
-    pub(super) fn group_array(
-        &self,
-        group: &Expr,
-        field: &Name,
-    ) -> Option<(Type, GlobalId, u16)> {
+    pub(super) fn group_array(&self, group: &Expr, field: &Name) -> Option<(Type, GlobalId, u16)> {
         let ExprKind::Name(name) = &group.kind else {
             return None;
         };
@@ -176,7 +183,11 @@ impl<'a> Lowerer<'_, 'a> {
     ) -> Checked<Option<(Place, bool)>> {
         if let ExprKind::Name(name) = &value.kind {
             match self.find(name) {
-                Some(Local::Component { entity, component, mutable }) => {
+                Some(Local::Component {
+                    entity,
+                    component,
+                    mutable,
+                }) => {
                     let place = self.component_field(component, Mir::Local(entity), field)?;
                     return Ok(Some((place, mutable)));
                 }
@@ -185,7 +196,9 @@ impl<'a> Lowerer<'_, 'a> {
                 None => {}
             }
             if let Some(Symbol::Group(id)) = self.cx.symbol(name) {
-                return self.group_field(id, name, field).map(|place| Some((place, true)));
+                return self
+                    .group_field(id, name, field)
+                    .map(|place| Some((place, true)));
             }
         }
         if let ExprKind::Index(entity, component) = &value.kind
@@ -201,14 +214,18 @@ impl<'a> Lowerer<'_, 'a> {
     fn group_field(&mut self, id: usize, group: &str, field: &Name) -> Checked<Place> {
         let info = self.cx.groups[id].iter().find(|f| f.name == field.text);
         match info.map(|f| (f.ty, f.global, f.len)) {
-            Some((ty, global, None)) => Ok(Place { slot: Slot::Global(global), ty }),
+            Some((ty, global, None)) => Ok(Place {
+                slot: Slot::Global(global),
+                ty,
+            }),
             Some(_) => {
                 let message = format!("`{group}.{0}` is an array; use an index", field.text);
                 self.cx.error(field.span, message)
             }
-            None => {
-                self.cx.error(field.span, format!("`{group}` has no field `{}`", field.text))
-            }
+            None => self.cx.error(
+                field.span,
+                format!("`{group}` has no field `{}`", field.text),
+            ),
         }
     }
 
@@ -218,6 +235,9 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{}` has no field `{}`", info.name, field.text);
             return self.cx.error(field.span, message);
         };
-        Ok(Place { slot: Slot::Element(found.global, entity), ty: found.ty })
+        Ok(Place {
+            slot: Slot::Element(found.global, entity),
+            ty: found.ty,
+        })
     }
 }

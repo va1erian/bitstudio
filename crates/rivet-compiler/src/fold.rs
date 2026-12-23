@@ -57,7 +57,11 @@ pub fn binary(op: BinOp, ty: Ty, a: Expr, b: Expr) -> Expr {
         BinOp::Add | BinOp::Mul | BinOp::And | BinOp::Or | BinOp::Xor | BinOp::FixMul
     );
     // Constants go right, where the machines have immediate operands.
-    let (a, b) = if commutes && constant(&a).is_some() { (b, a) } else { (a, b) };
+    let (a, b) = if commutes && constant(&a).is_some() {
+        (b, a)
+    } else {
+        (a, b)
+    };
     match constant(&b) {
         Some(value) => with_constant(op, ty, a, value),
         None => Expr::Binary(op, ty, Box::new(a), Box::new(b)),
@@ -77,9 +81,7 @@ fn with_constant(op: BinOp, ty: Ty, a: Expr, value: i32) -> Expr {
         (BinOp::Mul, Some(0)) | (BinOp::Div, Some(0)) => a,
         (BinOp::Mul, Some(shift)) => build(BinOp::Shl, a, u16(shift)),
         (BinOp::Div, Some(shift)) if !ty.signed() => build(BinOp::Shr, a, u16(shift)),
-        (BinOp::Rem, Some(_)) if !ty.signed() => {
-            build(BinOp::And, a, Expr::Const(value - 1, ty))
-        }
+        (BinOp::Rem, Some(_)) if !ty.signed() => build(BinOp::And, a, Expr::Const(value - 1, ty)),
         // (a * 2^n) >> 16 is a shift by the difference, exactly.
         (BinOp::FixMul, Some(16)) => a,
         (BinOp::FixMul, Some(shift)) if shift > 16 => build(BinOp::Shl, a, u16(shift - 16)),
@@ -130,8 +132,34 @@ mod tests {
     /// Every shortcut must agree with the operation it replaces.
     #[test]
     fn shortcuts_do_not_change_results() {
-        let samples = [i32::MIN, -65537, -65536, -3, -1, 0, 1, 2, 7, 65535, 65536, i32::MAX];
-        let factors = [0, 1, 2, 64, 3, 0x8000, 0x4000, 0x1_0000, 0x3_0000, 0x40_0000, 1 << 30, -2];
+        let samples = [
+            i32::MIN,
+            -65537,
+            -65536,
+            -3,
+            -1,
+            0,
+            1,
+            2,
+            7,
+            65535,
+            65536,
+            i32::MAX,
+        ];
+        let factors = [
+            0,
+            1,
+            2,
+            64,
+            3,
+            0x8000,
+            0x4000,
+            0x1_0000,
+            0x3_0000,
+            0x40_0000,
+            1 << 30,
+            -2,
+        ];
         let ops = [
             BinOp::Add,
             BinOp::Sub,
@@ -152,7 +180,11 @@ mod tests {
                 for a in samples.map(|v| ty.wrap(i64::from(v))) {
                     for b in factors.map(|v| ty.wrap(i64::from(v))) {
                         let quick = with_constant(op, ty, Expr::Local(LocalId(0)), b);
-                        assert_eq!(run(&quick, a), interp::binary(op, ty, a, b), "{op:?} {a} {b}");
+                        assert_eq!(
+                            run(&quick, a),
+                            interp::binary(op, ty, a, b),
+                            "{op:?} {a} {b}"
+                        );
                     }
                 }
             }

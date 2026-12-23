@@ -44,7 +44,11 @@ impl<'a> Lowerer<'_, 'a> {
             && pressed.text == "pressed"
             && let Some(object @ ("pad" | "pad2")) = self.object(pad)
         {
-            let state = if object == "pad" { "__pressed" } else { "__pressed2" };
+            let state = if object == "pad" {
+                "__pressed"
+            } else {
+                "__pressed2"
+            };
             return self.button(state, name).map(Some);
         }
         let Some(object) = self.object(value) else {
@@ -59,7 +63,11 @@ impl<'a> Lowerer<'_, 'a> {
             ("screen", "height") => Value::constant(Type::I16, i32::from(height)),
             ("screen", "ticks") => self.prelude_global("__ticks"),
             ("target", "pc" | "megadrive" | "snes") => {
-                let id = if name.text == "megadrive" { "md" } else { &name.text };
+                let id = if name.text == "megadrive" {
+                    "md"
+                } else {
+                    &name.text
+                };
                 Value::constant(Type::Bool, i32::from(target.id() == id))
             }
             _ => {
@@ -79,18 +87,27 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn button(&mut self, state: &str, name: &Name) -> Checked<Value> {
         let Some(bit) = builtins::button(&name.text) else {
-            return self.cx.error(name.span, format!("a pad has no button `{}`", name.text));
+            return self
+                .cx
+                .error(name.span, format!("a pad has no button `{}`", name.text));
         };
         let held = self.prelude_global(state).expr;
         let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
-        Ok(Value::new(Type::Bool, fold::compare(CmpOp::Ne, Ty::U16, bits, fold::u16(0))))
+        Ok(Value::new(
+            Type::Bool,
+            fold::compare(CmpOp::Ne, Ty::U16, bits, fold::u16(0)),
+        ))
     }
 
     fn map_size(&mut self, map: Mir, name: &Name) -> Checked<Value> {
         let offset = match name.text.as_str() {
             "width" => 0,
             "height" => 1,
-            _ => return self.cx.error(name.span, format!("a map has no `{}`", name.text)),
+            _ => {
+                return self
+                    .cx
+                    .error(name.span, format!("a map has no `{}`", name.text));
+            }
         };
         let table = self.cx.pools.maps;
         let at = fold::binary(BinOp::Add, Ty::U16, map, fold::u16(offset));
@@ -103,14 +120,20 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn image_size(&mut self, image: Mir, name: &Name) -> Checked<Value> {
         let Some(id) = fold::constant(&image) else {
-            return self.cx.error(name.span, "only a sprite's own name has sizes");
+            return self
+                .cx
+                .error(name.span, "only a sprite's own name has sizes");
         };
         let (width, height, frames) = self.cx.images[id as usize];
         let size = match name.text.as_str() {
             "width" => width,
             "height" => height,
             "frames" => frames,
-            _ => return self.cx.error(name.span, format!("a sprite has no `{}`", name.text)),
+            _ => {
+                return self
+                    .cx
+                    .error(name.span, format!("a sprite has no `{}`", name.text));
+            }
         };
         Ok(Value::constant(Type::I16, size as i32))
     }
@@ -122,7 +145,8 @@ impl<'a> Lowerer<'_, 'a> {
         args: &'a [Expr],
         want: Option<Type>,
     ) -> Checked<Value> {
-        if name.text == "len" && args.is_empty()
+        if name.text == "len"
+            && args.is_empty()
             && let Some(len) = self.array_len(value)?
         {
             let ty = want.filter(|ty| ty.is_int()).unwrap_or(Type::I16);
@@ -182,12 +206,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    fn object_method(
-        &mut self,
-        object: &str,
-        name: &Name,
-        args: &'a [Expr],
-    ) -> Checked<Value> {
+    fn object_method(&mut self, object: &str, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let Some((function, layer)) = builtins::object_method(object, &name.text) else {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.error(name.span, message);
@@ -207,7 +226,10 @@ impl<'a> Lowerer<'_, 'a> {
             "flip_y" => (BinOp::Xor, target.cell_flip_y()),
             _ => return None,
         };
-        Some(Value::new(Type::Tile, fold::binary(op, Ty::U16, tile.expr, fold::u16(bits))))
+        Some(Value::new(
+            Type::Tile,
+            fold::binary(op, Ty::U16, tile.expr, fold::u16(bits)),
+        ))
     }
 
     /// `abs`, `min`, `max` and `clamp`.
@@ -251,12 +273,20 @@ impl<'a> Lowerer<'_, 'a> {
         if let (Some(_), Some(known)) = (fold::constant(&value.expr), fold::constant(limit)) {
             let test = fold::compare(op, ty.mir(), value.expr.clone(), limit.clone());
             let replaced = fold::constant(&test) == Some(1);
-            return if replaced { Value::constant(ty, known) } else { value };
+            return if replaced {
+                Value::constant(ty, known)
+            } else {
+                value
+            };
         }
         let result = self.local(ty.mir());
         self.out.push(Stmt::SetLocal(result, value.expr));
         let test = fold::compare(op, ty.mir(), Mir::Local(result), limit.clone());
-        self.out.push(Stmt::If(test, vec![Stmt::SetLocal(result, limit.clone())], Vec::new()));
+        self.out.push(Stmt::If(
+            test,
+            vec![Stmt::SetLocal(result, limit.clone())],
+            Vec::new(),
+        ));
         Value::new(ty, Mir::Local(result))
     }
 
@@ -267,7 +297,11 @@ impl<'a> Lowerer<'_, 'a> {
         }
         let negative = |of: Mir| fold::unary(rivet_mir::UnOp::Neg, ty.mir(), of);
         if let Some(known) = fold::constant(&value.expr) {
-            return if known < 0 { Value::new(ty, negative(value.expr)) } else { value };
+            return if known < 0 {
+                Value::new(ty, negative(value.expr))
+            } else {
+                value
+            };
         }
         let result = self.local(ty.mir());
         let current = || Mir::Local(result);

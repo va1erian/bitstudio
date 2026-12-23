@@ -16,7 +16,9 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
-            _ => self.cx.error(name.span, format!("there is no function `{}`", name.text)),
+            _ => self
+                .cx
+                .error(name.span, format!("there is no function `{}`", name.text)),
         }
     }
 
@@ -78,22 +80,22 @@ impl<'a> Lowerer<'_, 'a> {
     /// `rgb(red, green, blue)` with constants.
     fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let [r, g, b] = args else {
-            return self.cx.error(name.span, "`rgb` takes 3 values: red, green and blue");
+            return self
+                .cx
+                .error(name.span, "`rgb` takes 3 values: red, green and blue");
         };
         let mut parts = [0; 3];
         for (part, arg) in parts.iter_mut().zip([r, g, b]) {
             *part = self.cx.eval(arg, Type::U8)? as u8;
         }
-        Ok(Value::constant(Type::Color, i32::from(self.cx.target.color(parts))))
+        Ok(Value::constant(
+            Type::Color,
+            i32::from(self.cx.target.color(parts)),
+        ))
     }
 
     /// `hal::operation(..)`, which only the prelude may write.
-    pub(super) fn hal(
-        &mut self,
-        owner: &Name,
-        name: &Name,
-        args: &'a [Expr],
-    ) -> Checked<Value> {
+    pub(super) fn hal(&mut self, owner: &Name, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let op = builtins::hal(&name.text).filter(|_| owner.text == "hal");
         let Some(op) = op.filter(|_| owner.span.file == crate::PRELUDE_FILE) else {
             let message = format!("there is no function `{}::{}`", owner.text, name.text);
@@ -101,7 +103,10 @@ impl<'a> Lowerer<'_, 'a> {
         };
         let values = self.operands(args, |l, arg| l.expr(arg, None))?;
         debug_assert!(
-            values.iter().map(|v| v.ty.mir()).eq(op.params().iter().copied()),
+            values
+                .iter()
+                .map(|v| v.ty.mir())
+                .eq(op.params().iter().copied()),
             "wrong types for {op:?} in the prelude"
         );
         Ok(self.emit_hal(op, values.into_iter().map(|v| v.expr).collect()))
@@ -116,7 +121,9 @@ impl<'a> Lowerer<'_, 'a> {
 
     pub(super) fn emit(&mut self, event: &Name, args: &'a [Expr]) -> Checked<()> {
         let Some(Symbol::Event(id)) = self.cx.symbol(&event.text) else {
-            return self.cx.error(event.span, format!("there is no event `{}`", event.text));
+            return self
+                .cx
+                .error(event.span, format!("there is no event `{}`", event.text));
         };
         let params = self.cx.events[id].params.clone();
         let mut values = self.arguments(event.span, &event.text, &params, args)?;

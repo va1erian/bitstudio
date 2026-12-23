@@ -23,7 +23,9 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn component(&mut self, name: &Name) -> Checked<usize> {
         match self.cx.symbol(&name.text) {
             Some(Symbol::Component(id)) => Ok(id),
-            _ => self.cx.error(name.span, format!("there is no component `{}`", name.text)),
+            _ => self
+                .cx
+                .error(name.span, format!("there is no component `{}`", name.text)),
         }
     }
 
@@ -56,7 +58,11 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn query(&mut self, query: &'a Query, body: &'a Block) -> Checked<()> {
         let entity = self.local(Ty::U16);
         if let Some(name) = &query.entity {
-            let variable = Local::Variable { id: entity, ty: Type::Entity, mutable: false };
+            let variable = Local::Variable {
+                id: entity,
+                ty: Type::Entity,
+                mutable: false,
+            };
             self.bind(&name.text, variable);
         }
         let filter = self.bind_query(query, entity);
@@ -71,7 +77,11 @@ impl<'a> Lowerer<'_, 'a> {
         self.out.push(Stmt::SetLocal(entity, fold::u16(0)));
         self.out.push(Stmt::Loop {
             cond: Some(cond),
-            body: vec![Stmt::If(self.has_exactly(&slot, with, without), body, Vec::new())],
+            body: vec![Stmt::If(
+                self.has_exactly(&slot, with, without),
+                body,
+                Vec::new(),
+            )],
             step: vec![Stmt::SetLocal(entity, next)],
         });
         Ok(())
@@ -89,8 +99,10 @@ impl<'a> Lowerer<'_, 'a> {
             }
             if let Some(name) = &binding.name {
                 let mutable = binding.mutable;
-                let local = component.map_or(Local::Broken, |component| {
-                    Local::Component { entity, component, mutable }
+                let local = component.map_or(Local::Broken, |component| Local::Component {
+                    entity,
+                    component,
+                    mutable,
                 });
                 self.bind(&name.text, local);
             }
@@ -106,7 +118,9 @@ impl<'a> Lowerer<'_, 'a> {
         result?;
         if with & without != 0 {
             let span = query.without[0].span;
-            return self.cx.error(span, "no entity can both have and not have a component");
+            return self
+                .cx
+                .error(span, "no entity can both have and not have a component");
         }
         Ok((with, without))
     }
@@ -165,8 +179,13 @@ impl<'a> Lowerer<'_, 'a> {
                 let message = format!("`{}` has no field `{}`", info.name, name.text);
                 return self.cx.error(name.span, message);
             }
-            if init.fields[..index].iter().any(|(other, _)| other.text == name.text) {
-                return self.cx.error(name.span, format!("`{}` is given twice", name.text));
+            if init.fields[..index]
+                .iter()
+                .any(|(other, _)| other.text == name.text)
+            {
+                return self
+                    .cx
+                    .error(name.span, format!("`{}` is given twice", name.text));
             }
         }
         Ok(())
@@ -191,7 +210,9 @@ impl<'a> Lowerer<'_, 'a> {
             return Ok(None);
         }
         let [arg] = args else {
-            return self.cx.error(name.span, format!("`{}` takes one component", name.text));
+            return self
+                .cx
+                .error(name.span, format!("`{}` takes one component", name.text));
         };
         let entity = self.save(entity).expr;
         if name.text == "add" {
@@ -200,10 +221,16 @@ impl<'a> Lowerer<'_, 'a> {
         let ExprKind::Name(component) = &arg.kind else {
             return self.cx.error(arg.span, "expected the name of a component");
         };
-        let id = self.component(&Name { text: component.clone(), span: arg.span })?;
+        let id = self.component(&Name {
+            text: component.clone(),
+            span: arg.span,
+        })?;
         let bit = self.bit(id);
         if name.text == "has" {
-            return Ok(Some(Value::new(Type::Bool, self.has_exactly(&entity, bit, 0))));
+            return Ok(Some(Value::new(
+                Type::Bool,
+                self.has_exactly(&entity, bit, 0),
+            )));
         }
         self.change_mask(&entity, bit, |word, bits| {
             fold::binary(BinOp::And, Ty::U16, word, fold::u16(!bits))
@@ -229,21 +256,28 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// A component written without values, which must have no fields.
     fn tag(&mut self, name: &str, span: Span) -> Checked<usize> {
-        let id = self.component(&Name { text: name.into(), span })?;
+        let id = self.component(&Name {
+            text: name.into(),
+            span,
+        })?;
         if self.cx.components[id].fields.is_empty() {
             return Ok(id);
         }
         let help = format!("write `{name} {{ .. }}`");
-        self.cx.error_help(span, format!("`{name}` has fields"), help)
+        self.cx
+            .error_help(span, format!("`{name}` has fields"), help)
     }
 
     fn change_mask(&mut self, entity: &Mir, bit: u32, change: impl Fn(Mir, u16) -> Mir) {
         for (array, bits) in words(bit) {
             if bits != 0 {
                 let word = self.mask_word(array, entity.clone());
-                let Mir::Elem(global, _) = &word else { unreachable!("built above") };
+                let Mir::Elem(global, _) = &word else {
+                    unreachable!("built above")
+                };
                 let global = *global;
-                self.out.push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
+                self.out
+                    .push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
             }
         }
     }

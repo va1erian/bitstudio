@@ -19,7 +19,10 @@ pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         match item {
             Item::Enum(name, members) => declare_enum(cx, name, members),
             Item::Const(variable) => {
-                cx.constants.push(Constant { variable, state: ConstState::Waiting });
+                cx.constants.push(Constant {
+                    variable,
+                    state: ConstState::Waiting,
+                });
                 let symbol = Symbol::Const(cx.constants.len() - 1);
                 cx.declare(&variable.name, symbol);
             }
@@ -39,7 +42,10 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
     if members.is_empty() || members.len() > 256 {
         let _ = cx.error::<()>(name.span, "an enum has between 1 and 256 names");
     }
-    cx.enums.push(EnumInfo { name: &name.text, members: texts });
+    cx.enums.push(EnumInfo {
+        name: &name.text,
+        members: texts,
+    });
     let symbol = Symbol::Enum((cx.enums.len() - 1) as u16);
     cx.declare(name, symbol);
 }
@@ -55,15 +61,25 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             Item::ResourceGroup(name, fields) => group(cx, name, fields),
             Item::Event(name, params) => {
                 let params = signature(cx, params);
-                cx.events.push(EventInfo { params, handlers: Vec::new() });
+                cx.events.push(EventInfo {
+                    params,
+                    handlers: Vec::new(),
+                });
                 let symbol = Symbol::Event(cx.events.len() - 1);
                 cx.declare(name, symbol);
             }
             Item::Function(function) => {
                 let params = signature(cx, &function.params);
-                let ret = function.ret.as_ref().map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
+                let ret = function
+                    .ret
+                    .as_ref()
+                    .map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
                 let ret = ret.unwrap_or(Type::Unit);
-                cx.functions.push(FunctionInfo { params, ret, id: FuncId(next) });
+                cx.functions.push(FunctionInfo {
+                    params,
+                    ret,
+                    id: FuncId(next),
+                });
                 let symbol = Symbol::Function(cx.functions.len() - 1);
                 cx.declare(&function.name, symbol);
             }
@@ -87,11 +103,17 @@ pub fn is_function(item: &Item) -> bool {
 }
 
 fn signature<'a>(cx: &mut Context<'a>, params: &'a [Param]) -> Vec<Type> {
-    params.iter().map(|p| cx.plain_type(&p.ty).unwrap_or(Type::Never)).collect()
+    params
+        .iter()
+        .map(|p| cx.plain_type(&p.ty).unwrap_or(Type::Never))
+        .collect()
 }
 
 fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    let functions = files.iter().flat_map(|f| &f.items).filter(|item| is_function(item));
+    let functions = files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter(|item| is_function(item));
     for (index, item) in functions.enumerate() {
         let Item::Handler(event, params, _) = item else {
             continue;
@@ -121,13 +143,31 @@ fn component<'a>(cx: &mut Context<'a>, name: &'a Name, fields: &'a [Field]) {
         let Ok(ty) = cx.plain_type(&field.ty) else {
             continue;
         };
-        let default = field.value.as_ref().map_or(Ok(0), |value| cx.eval(value, ty));
+        let default = field
+            .value
+            .as_ref()
+            .map_or(Ok(0), |value| cx.eval(value, ty));
         let global = cx.global(path(name, field), ty.mir(), len, Vec::new());
         let default = default.unwrap_or(0);
-        push_field(cx, &mut infos, field, FieldInfo { name: "", ty, len: None, default, global });
+        push_field(
+            cx,
+            &mut infos,
+            field,
+            FieldInfo {
+                name: "",
+                ty,
+                len: None,
+                default,
+                global,
+            },
+        );
     }
     let bit = cx.components.len() as u32 + 1;
-    cx.components.push(ComponentInfo { name: &name.text, fields: infos, bit });
+    cx.components.push(ComponentInfo {
+        name: &name.text,
+        fields: infos,
+        bit,
+    });
     let symbol = Symbol::Component(cx.components.len() - 1);
     cx.declare(name, symbol);
 }
@@ -144,7 +184,10 @@ fn push_field<'a>(
 ) {
     let name = field.name.text.as_str();
     if fields.iter().any(|f| f.name == name) {
-        let _ = cx.error::<()>(field.name.span, format!("the field `{name}` is there twice"));
+        let _ = cx.error::<()>(
+            field.name.span,
+            format!("the field `{name}` is there twice"),
+        );
     }
     fields.push(FieldInfo { name, ..info });
 }
@@ -157,7 +200,12 @@ fn resource<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
         None => cx.eval(&variable.value, ty).map(|v| vec![v]),
         Some(len) => cx.eval_array(&variable.value, ty, len),
     };
-    let global = cx.global(variable.name.text.clone(), ty.mir(), len, init.unwrap_or_default());
+    let global = cx.global(
+        variable.name.text.clone(),
+        ty.mir(),
+        len,
+        init.unwrap_or_default(),
+    );
     cx.declare(&variable.name, Symbol::Resource(ty, global, len));
 }
 
@@ -173,7 +221,18 @@ fn group<'a>(cx: &mut Context<'a>, name: &'a Name, fields: &'a [Field]) {
             (Some(value), Some(len)) => cx.eval_array(value, ty, len),
         };
         let global = cx.global(path(name, field), ty.mir(), len, init.unwrap_or_default());
-        push_field(cx, &mut infos, field, FieldInfo { name: "", ty, len, default: 0, global });
+        push_field(
+            cx,
+            &mut infos,
+            field,
+            FieldInfo {
+                name: "",
+                ty,
+                len,
+                default: 0,
+                global,
+            },
+        );
     }
     cx.groups.push(infos);
     let symbol = Symbol::Group(cx.groups.len() - 1);

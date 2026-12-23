@@ -84,7 +84,11 @@ pub fn compile(
     let program = program::lower(&trees, sources, files, options, &mut problems);
     problems.sort_by_key(|p| (p.span.file, p.span.start));
     problems.dedup();
-    if problems.is_empty() { Ok(program) } else { Err(problems) }
+    if problems.is_empty() {
+        Ok(program)
+    } else {
+        Err(problems)
+    }
 }
 
 #[cfg(test)]

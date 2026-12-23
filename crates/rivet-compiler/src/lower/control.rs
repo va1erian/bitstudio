@@ -37,7 +37,11 @@ impl<'a> Lowerer<'_, 'a> {
             if failed {
                 return Err(Reported);
             }
-            Ok(if ends { Value::constant(Type::Never, 0) } else { value })
+            Ok(if ends {
+                Value::constant(Type::Never, 0)
+            } else {
+                value
+            })
         })
     }
 
@@ -65,9 +69,11 @@ impl<'a> Lowerer<'_, 'a> {
                 let hint = want.or(yes.as_ref().ok().map(|b| b.value.ty));
                 self.branch(other.span, |l| l.expr(other, hint))
             }
-            None => {
-                Ok(Branch { stmts: Vec::new(), value: Value::unit(), span: then.span })
-            }
+            None => Ok(Branch {
+                stmts: Vec::new(),
+                value: Value::unit(),
+                span: then.span,
+            }),
         };
         let (condition, yes, no) = (condition?, yes?, no?);
         let ty = self.common_type([&yes, &no])?;
@@ -85,14 +91,15 @@ impl<'a> Lowerer<'_, 'a> {
         lower: impl FnOnce(&mut Self) -> Checked<Value>,
     ) -> Checked<Branch> {
         let (stmts, value) = self.collect(lower);
-        Ok(Branch { stmts, value: value?, span })
+        Ok(Branch {
+            stmts,
+            value: value?,
+            span,
+        })
     }
 
     /// The type of a value that comes from one of several branches.
-    fn common_type<'b>(
-        &mut self,
-        branches: impl IntoIterator<Item = &'b Branch>,
-    ) -> Checked<Type> {
+    fn common_type<'b>(&mut self, branches: impl IntoIterator<Item = &'b Branch>) -> Checked<Type> {
         let mut common = Type::Never;
         for branch in branches {
             if common == Type::Never {
@@ -157,12 +164,19 @@ impl<'a> Lowerer<'_, 'a> {
     fn check_arms(&mut self, span: Span, ty: Type, arms: &'a [Arm]) -> Checked<()> {
         let Some(open) = arms.iter().position(|arm| arm.patterns.is_empty()) else {
             let Type::Enum(id) = ty else {
-                return self.cx.error_help(span, "this `match` does not cover every value", "add `_ => ..`");
+                return self.cx.error_help(
+                    span,
+                    "this `match` does not cover every value",
+                    "add `_ => ..`",
+                );
             };
             return self.check_enum_arms(span, id, arms);
         };
         if open + 1 < arms.len() {
-            return self.cx.error(arms[open + 1].body.span, "`_` before this arm takes everything");
+            return self.cx.error(
+                arms[open + 1].body.span,
+                "`_` before this arm takes everything",
+            );
         }
         Ok(())
     }
@@ -187,11 +201,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// The test for an arm; `None` for `_`.
-    fn arm_condition(
-        &mut self,
-        subject: &Value,
-        patterns: &'a [Pattern],
-    ) -> Checked<Option<Mir>> {
+    fn arm_condition(&mut self, subject: &Value, patterns: &'a [Pattern]) -> Checked<Option<Mir>> {
         let mut condition = None;
         for pattern in patterns {
             let ty = subject.ty.mir();
@@ -202,7 +212,11 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(to) if subject.ty.is_number() => {
                     let to = Mir::Const(self.cx.eval(to, subject.ty)?, ty);
                     let above = fold::compare(CmpOp::Ge, ty, value(), from);
-                    fold::logic(LogicOp::And, above, fold::compare(CmpOp::Le, ty, value(), to))
+                    fold::logic(
+                        LogicOp::And,
+                        above,
+                        fold::compare(CmpOp::Le, ty, value(), to),
+                    )
                 }
                 Some(to) => return self.cx.error(to.span, "only numbers have ranges"),
             };

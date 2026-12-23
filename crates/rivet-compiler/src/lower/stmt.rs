@@ -54,7 +54,12 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn simple(&mut self, kind: &'a StmtKind) -> Checked<()> {
         match kind {
-            StmtKind::Let { name, mutable, ty, value } => {
+            StmtKind::Let {
+                name,
+                mutable,
+                ty,
+                value,
+            } => {
                 let lowered = self.let_value(ty.as_ref(), value);
                 self.declare(name, *mutable, lowered)
             }
@@ -62,12 +67,20 @@ impl<'a> Lowerer<'_, 'a> {
             StmtKind::While(condition, body) => self.while_loop(condition, body),
             StmtKind::Loop(body) => {
                 let body = self.loop_body(body);
-                self.out.push(Stmt::Loop { cond: None, body, step: Vec::new() });
+                self.out.push(Stmt::Loop {
+                    cond: None,
+                    body,
+                    step: Vec::new(),
+                });
                 Ok(())
             }
-            StmtKind::For { name, from, to, inclusive, body } => {
-                self.scoped(|l| l.for_loop(name, from, to, *inclusive, body))
-            }
+            StmtKind::For {
+                name,
+                from,
+                to,
+                inclusive,
+                body,
+            } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
             StmtKind::Query(query, body) => self.scoped(|l| l.query(query, body)),
             StmtKind::Despawn(entity) => {
                 let entity = self.typed(entity, Type::Entity)?;
@@ -83,7 +96,9 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(ty) = ty else {
             let value_ = self.expr(value, None)?;
             if matches!(value_.ty, Type::Unit) {
-                return self.cx.error(value.span, "this has no value to give to a variable");
+                return self
+                    .cx
+                    .error(value.span, "this has no value to give to a variable");
             }
             return Ok(value_);
         };
@@ -96,7 +111,14 @@ impl<'a> Lowerer<'_, 'a> {
         let value = value.inspect_err(|_| self.bind(&name.text, Local::Broken))?;
         let id = self.local(value.ty.mir());
         self.out.push(Stmt::SetLocal(id, value.expr));
-        self.bind(&name.text, Local::Variable { id, ty: value.ty, mutable });
+        self.bind(
+            &name.text,
+            Local::Variable {
+                id,
+                ty: value.ty,
+                mutable,
+            },
+        );
         Ok(())
     }
 
@@ -130,13 +152,21 @@ impl<'a> Lowerer<'_, 'a> {
         let condition = condition?;
         let stmt = if before.is_empty() {
             let cond = (fold::constant(&condition) != Some(1)).then_some(condition);
-            Stmt::Loop { cond, body, step: Vec::new() }
+            Stmt::Loop {
+                cond,
+                body,
+                step: Vec::new(),
+            }
         } else {
             // The condition has effects, so it is part of the body.
             let mut all = before;
             all.push(Stmt::If(condition, Vec::new(), vec![Stmt::Break]));
             all.extend(body);
-            Stmt::Loop { cond: None, body: all, step: Vec::new() }
+            Stmt::Loop {
+                cond: None,
+                body: all,
+                step: Vec::new(),
+            }
         };
         self.out.push(stmt);
         Ok(())
@@ -159,7 +189,14 @@ impl<'a> Lowerer<'_, 'a> {
         let mir = ty.mir();
         let id = self.local(mir);
         self.out.push(Stmt::SetLocal(id, first));
-        self.bind(&name.text, Local::Variable { id, ty, mutable: false });
+        self.bind(
+            &name.text,
+            Local::Variable {
+                id,
+                ty,
+                mutable: false,
+            },
+        );
         let counter = || Mir::Local(id);
         let one = Mir::Const(1, mir);
         let (op, last) = match fold::constant(&last) {
@@ -167,14 +204,19 @@ impl<'a> Lowerer<'_, 'a> {
             Some(end) if inclusive => {
                 if !ty.int_range().contains(&(i64::from(end) + 1)) {
                     let message = format!("the range ends at the largest `{}`", self.cx.show(ty));
-                    return self.cx.error_help(to.span, message, "count with a larger type");
+                    return self
+                        .cx
+                        .error_help(to.span, message, "count with a larger type");
                 }
                 (CmpOp::Lt, Mir::Const(end + 1, mir))
             }
             _ => (if inclusive { CmpOp::Le } else { CmpOp::Lt }, last),
         };
         let cond = Some(fold::compare(op, mir, counter(), last));
-        let step = vec![Stmt::SetLocal(id, fold::binary(BinOp::Add, mir, counter(), one))];
+        let step = vec![Stmt::SetLocal(
+            id,
+            fold::binary(BinOp::Add, mir, counter(), one),
+        )];
         let body = self.loop_body(body);
         self.out.push(Stmt::Loop { cond, body, step });
         Ok(())
@@ -195,7 +237,10 @@ impl<'a> Lowerer<'_, 'a> {
         };
         self.same(last.ty, first.ty, to.span)?;
         if !first.ty.is_int() {
-            let message = format!("a range counts whole numbers, not `{}`", self.cx.show(first.ty));
+            let message = format!(
+                "a range counts whole numbers, not `{}`",
+                self.cx.show(first.ty)
+            );
             return self.cx.error(from.span.to(to.span), message);
         }
         let last = self.save(last);

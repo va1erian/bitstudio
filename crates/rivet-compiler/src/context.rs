@@ -117,7 +117,8 @@ impl<'a> Context<'a> {
         message: impl Into<String>,
         help: impl Into<String>,
     ) -> Checked<T> {
-        self.problems.push(Diagnostic::new(span, message).help(help));
+        self.problems
+            .push(Diagnostic::new(span, message).help(help));
         Err(Reported)
     }
 
@@ -188,7 +189,12 @@ impl<'a> Context<'a> {
     }
 
     pub fn global(&mut self, name: String, ty: Ty, len: Option<u16>, init: Vec<i32>) -> GlobalId {
-        self.globals.push(Global { name, ty, len, init });
+        self.globals.push(Global {
+            name,
+            ty,
+            len,
+            init,
+        });
         GlobalId((self.globals.len() - 1) as u16)
     }
 
@@ -248,9 +254,10 @@ impl<'a> Context<'a> {
             ExprKind::Array(items) if items.len() == usize::from(len) => {
                 items.iter().map(|item| self.eval(item, ty)).collect()
             }
-            ExprKind::Array(items) => {
-                self.error(value.span, format!("expected {len} elements, found {}", items.len()))
-            }
+            ExprKind::Array(items) => self.error(
+                value.span,
+                format!("expected {len} elements, found {}", items.len()),
+            ),
             ExprKind::Repeat(item, count) => {
                 if self.eval(count, Type::U16)? != i32::from(len) {
                     return self.error(count.span, format!("the array has {len} elements"));
