@@ -79,3 +79,33 @@ fn a_game_with_music_is_heard() {
         "the notes do not change: {heard:?}"
     );
 }
+
+#[test]
+fn every_row_written_before_the_first_frame_arrives_as_on_pc() {
+    // Both maps filled whole before the first `EndFrame`, as a game's `start` does.
+    let source = r#"
+        start {
+            for y in 0..32 {
+                back.text(0, y, "88888888888888888888");
+                front.text(20, y, "11111111111");
+            }
+        }"#;
+    let mut snes = console::boot(&rivet::program(source));
+    let image = rivet_pc::build(&rivet::program_for(source, Target::Pc)).unwrap();
+    let mut pc = rivet_pc::PcMachine::new(image);
+    run(&mut snes.0, 20);
+    run(&mut pc, 20);
+    snes.shot("rows");
+    let lit = |m: &dyn Machine| -> Vec<bool> {
+        let width = m.size().0 as usize;
+        (0..224 * 248)
+            .map(|i| m.picture()[(i / 248 * width + i % 248) * 4] > 0x80)
+            .collect()
+    };
+    let (snes, pc) = (lit(&snes.0), lit(&pc));
+    let wrong: Vec<usize> = (0..224)
+        .filter(|y| snes[y * 248..][..248] != pc[y * 248..][..248])
+        .collect();
+    assert!(wrong.is_empty(), "lines that differ: {wrong:?}");
+    assert!(snes.chunks(248 * 8).all(|row| row.contains(&true)));
+}
