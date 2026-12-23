@@ -1,0 +1,280 @@
+//! `value.name` and `value.name(..)`.
+
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt, Ty};
+use rivet_syntax::ast::{Expr, ExprKind, Name};
+
+use super::{Lowerer, Value};
+use crate::builtins;
+use crate::context::{Checked, Symbol};
+use crate::fold;
+use crate::types::Type;
+
+impl<'a> Lowerer<'_, 'a> {
+    pub(super) fn field(&mut self, value: &'a Expr, name: &Name) -> Checked<Value> {
+        if let Some((place, _)) = self.field_place(value, name)? {
+            return Ok(place.read());
+        }
+        if let Some(found) = self.object_field(value, name)? {
+            return Ok(found);
+        }
+        let owner = self.expr(value, None)?;
+        match owner.ty {
+            Type::Map => self.map_size(owner.expr, name),
+            Type::Image => self.image_size(owner.expr, name),
+            ty => {
+                let message = format!("`{}` has no field `{}`", self.cx.show(ty), name.text);
+                self.cx.error(name.span, message)
+            }
+        }
+    }
+
+    /// The name of a built-in object, unless a variable hides it.
+    fn object<'e>(&self, value: &'e Expr) -> Option<&'e str> {
+        match &value.kind {
+            ExprKind::Name(name) if self.find(name).is_none() && builtins::is_object(name) => {
+                Some(name)
+            }
+            _ => None,
+        }
+    }
+
+    /// `screen.width`, `target.pc`, `pad.left`, `pad.pressed.a`.
+    fn object_field(&mut self, value: &'a Expr, name: &Name) -> Checked<Option<Value>> {
+        if let ExprKind::Field(pad, pressed) = &value.kind
+            && pressed.text == "pressed"
+            && let Some(object @ ("pad" | "pad2")) = self.object(pad)
+        {
+            let state = if object == "pad" { "__pressed" } else { "__pressed2" };
+            return self.button(state, name).map(Some);
+        }
+        let Some(object) = self.object(value) else {
+            return Ok(None);
+        };
+        let target = self.cx.target;
+        let (width, height) = target.screen();
+        let found = match (object, name.text.as_str()) {
+            ("pad", _) => return self.button("__held", name).map(Some),
+            ("pad2", _) => return self.button("__held2", name).map(Some),
+            ("screen", "width") => Value::constant(Type::I16, i32::from(width)),
+            ("screen", "height") => Value::constant(Type::I16, i32::from(height)),
+            ("screen", "ticks") => self.prelude_global("__ticks"),
+            ("target", "pc" | "megadrive" | "snes") => {
+                let id = if name.text == "megadrive" { "md" } else { &name.text };
+                Value::constant(Type::Bool, i32::from(target.id() == id))
+            }
+            _ => {
+                let message = format!("`{object}` has no field `{}`", name.text);
+                return self.cx.error(name.span, message);
+            }
+        };
+        Ok(Some(found))
+    }
+
+    fn prelude_global(&self, name: &str) -> Value {
+        match self.cx.symbol(name) {
+            Some(Symbol::Resource(ty, id, None)) => Value::new(ty, Mir::Global(id)),
+            _ => unreachable!("the prelude declares {name}"),
+        }
+    }
+
+    fn button(&mut self, state: &str, name: &Name) -> Checked<Value> {
+        let Some(bit) = builtins::button(&name.text) else {
+            return self.cx.error(name.span, format!("a pad has no button `{}`", name.text));
+        };
+        let held = self.prelude_global(state).expr;
+        let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
+        Ok(Value::new(Type::Bool, fold::compare(CmpOp::Ne, Ty::U16, bits, fold::u16(0))))
+    }
+
+    fn map_size(&mut self, map: Mir, name: &Name) -> Checked<Value> {
+        let offset = match name.text.as_str() {
+            "width" => 0,
+            "height" => 1,
+            _ => return self.cx.error(name.span, format!("a map has no `{}`", name.text)),
+        };
+        let table = self.cx.pools.maps;
+        let at = fold::binary(BinOp::Add, Ty::U16, map, fold::u16(offset));
+        let size = match fold::constant(&at) {
+            Some(at) => fold::u16(self.cx.tables[table.index()].data[at as usize] as u16),
+            None => Mir::Table(table, Box::new(at)),
+        };
+        Ok(Value::new(Type::I16, fold::cast(Ty::U16, Ty::I16, size)))
+    }
+
+    fn image_size(&mut self, image: Mir, name: &Name) -> Checked<Value> {
+        let Some(id) = fold::constant(&image) else {
+            return self.cx.error(name.span, "only a sprite's own name has sizes");
+        };
+        let (width, height, frames) = self.cx.images[id as usize];
+        let size = match name.text.as_str() {
+            "width" => width,
+            "height" => height,
+            "frames" => frames,
+            _ => return self.cx.error(name.span, format!("a sprite has no `{}`", name.text)),
+        };
+        Ok(Value::constant(Type::I16, size as i32))
+    }
+
+    pub(super) fn method(
+        &mut self,
+        value: &'a Expr,
+        name: &'a Name,
+        args: &'a [Expr],
+        want: Option<Type>,
+    ) -> Checked<Value> {
+        if name.text == "len" && args.is_empty()
+            && let Some(len) = self.array_len(value)?
+        {
+            let ty = want.filter(|ty| ty.is_int()).unwrap_or(Type::I16);
+            return Ok(Value::constant(ty, i32::from(len)));
+        }
+        if let Some(object) = self.object(value) {
+            return self.object_method(object, name, args);
+        }
+        let owner = self.expr(value, want)?;
+        let ty = owner.ty;
+        let found = match ty {
+            _ if ty.is_number() => self.number_method(owner, name, args)?,
+            Type::Entity => self.entity_method(owner, name, args)?,
+            Type::Tile if args.is_empty() => self.tile_method(owner, name),
+            Type::Map if name.text == "at" => {
+                let Some(Symbol::Function(id)) = self.cx.symbol("__map_at") else {
+                    unreachable!("the prelude declares __map_at");
+                };
+                Some(self.with_receiver(name, id, owner, args)?)
+            }
+            _ => None,
+        };
+        match found {
+            Some(value) => Ok(value),
+            None => {
+                let message = format!("`{}` has no method `{}`", self.cx.show(ty), name.text);
+                self.cx.error(name.span, message)
+            }
+        }
+    }
+
+    /// Calls a prelude function whose first argument is `owner`.
+    fn with_receiver(
+        &mut self,
+        name: &Name,
+        id: usize,
+        owner: Value,
+        args: &'a [Expr],
+    ) -> Checked<Value> {
+        let owner = self.save(owner);
+        self.call_with(name, id, vec![owner], args)
+    }
+
+    fn array_len(&mut self, value: &'a Expr) -> Checked<Option<u16>> {
+        match &value.kind {
+            ExprKind::Name(name) if self.find(name).is_none() => {
+                Ok(match self.global_symbol(name)? {
+                    Some(Symbol::Table(_, _, len)) => Some(len),
+                    Some(Symbol::Resource(_, _, len)) => len,
+                    _ => None,
+                })
+            }
+            ExprKind::Field(group, field) => {
+                Ok(self.group_array(group, field).map(|(_, _, len)| len))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn object_method(
+        &mut self,
+        object: &str,
+        name: &Name,
+        args: &'a [Expr],
+    ) -> Checked<Value> {
+        let Some((function, layer)) = builtins::object_method(object, &name.text) else {
+            let message = format!("`{object}` has no method `{}`", name.text);
+            return self.cx.error(name.span, message);
+        };
+        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
+            unreachable!("the prelude declares {function}");
+        };
+        let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
+        self.call_with(name, id, known.into_iter().collect(), args)
+    }
+
+    fn tile_method(&mut self, tile: Value, name: &Name) -> Option<Value> {
+        let target = self.cx.target;
+        let (op, bits) = match name.text.as_str() {
+            "over" => (BinOp::Or, target.cell_over_sprites()),
+            "flip_x" => (BinOp::Xor, target.cell_flip_x()),
+            "flip_y" => (BinOp::Xor, target.cell_flip_y()),
+            _ => return None,
+        };
+        Some(Value::new(Type::Tile, fold::binary(op, Ty::U16, tile.expr, fold::u16(bits))))
+    }
+
+    /// `abs`, `min`, `max` and `clamp`.
+    fn number_method(
+        &mut self,
+        owner: Value,
+        name: &Name,
+        args: &'a [Expr],
+    ) -> Checked<Option<Value>> {
+        let ty = owner.ty;
+        let wanted = match name.text.as_str() {
+            "abs" => 0,
+            "min" | "max" => 1,
+            "clamp" => 2,
+            _ => return Ok(None),
+        };
+        if args.len() != wanted {
+            let message = format!("`{}` takes {wanted} values, not {}", name.text, args.len());
+            return self.cx.error(name.span, message);
+        }
+        let mark = self.out.len();
+        let limits = self.operands(args, |l, a| l.typed(a, ty).map(|e| Value::new(ty, e)))?;
+        let owner = self.keep(mark, owner);
+        let limits: Vec<Mir> = limits.into_iter().map(|v| self.save(v).expr).collect();
+        let result = match (name.text.as_str(), limits.as_slice()) {
+            ("abs", _) => self.absolute(owner),
+            ("min", [limit]) => self.replace_if(owner, CmpOp::Gt, limit),
+            ("max", [limit]) => self.replace_if(owner, CmpOp::Lt, limit),
+            (_, [low, high]) => {
+                let raised = self.replace_if(owner, CmpOp::Lt, low);
+                self.replace_if(raised, CmpOp::Gt, high)
+            }
+            _ => unreachable!("the number of values was checked"),
+        };
+        Ok(Some(result))
+    }
+
+    /// `limit` if `value op limit`, else `value`.
+    fn replace_if(&mut self, value: Value, op: CmpOp, limit: &Mir) -> Value {
+        let ty = value.ty;
+        if let (Some(_), Some(known)) = (fold::constant(&value.expr), fold::constant(limit)) {
+            let test = fold::compare(op, ty.mir(), value.expr.clone(), limit.clone());
+            let replaced = fold::constant(&test) == Some(1);
+            return if replaced { Value::constant(ty, known) } else { value };
+        }
+        let result = self.local(ty.mir());
+        self.out.push(Stmt::SetLocal(result, value.expr));
+        let test = fold::compare(op, ty.mir(), Mir::Local(result), limit.clone());
+        self.out.push(Stmt::If(test, vec![Stmt::SetLocal(result, limit.clone())], Vec::new()));
+        Value::new(ty, Mir::Local(result))
+    }
+
+    fn absolute(&mut self, value: Value) -> Value {
+        let ty = value.ty;
+        if !ty.mir().signed() {
+            return value;
+        }
+        let negative = |of: Mir| fold::unary(rivet_mir::UnOp::Neg, ty.mir(), of);
+        if let Some(known) = fold::constant(&value.expr) {
+            return if known < 0 { Value::new(ty, negative(value.expr)) } else { value };
+        }
+        let result = self.local(ty.mir());
+        let current = || Mir::Local(result);
+        self.out.push(Stmt::SetLocal(result, value.expr));
+        let test = fold::compare(CmpOp::Lt, ty.mir(), current(), Mir::Const(0, ty.mir()));
+        let flip = vec![Stmt::SetLocal(result, negative(current()))];
+        self.out.push(Stmt::If(test, flip, Vec::new()));
+        Value::new(ty, current())
+    }
+}

@@ -1,0 +1,175 @@
+//! Expressions.
+
+use rivet_mir::Expr as Mir;
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
+
+use super::{Local, Lowerer, Value};
+use crate::context::{Checked, Reported, Symbol};
+use crate::fold;
+use crate::types::{NO_ENTITY, ONE, Type};
+
+impl<'a> Lowerer<'_, 'a> {
+    /// Lowers an expression. `want` only decides what whole numbers become;
+    /// the caller checks the resulting type.
+    pub(super) fn expr(&mut self, expr: &'a Expr, want: Option<Type>) -> Checked<Value> {
+        let span = expr.span;
+        match &expr.kind {
+            ExprKind::Int(value) => self.int(span, *value, want),
+            ExprKind::Fix(value) => Ok(Value::constant(Type::Fix, *value)),
+            ExprKind::Bool(value) => Ok(Value::constant(Type::Bool, i32::from(*value))),
+            ExprKind::Str(text) => Ok(Value::constant(Type::Text, self.cx.text(span, text)?)),
+            ExprKind::None => Ok(Value::constant(Type::Entity, NO_ENTITY)),
+            ExprKind::Name(name) => self.name(span, name),
+            ExprKind::Path(owner, member) => self.path(owner, member),
+            ExprKind::Unary(op, operand) => self.unary(*op, operand, want),
+            ExprKind::Binary(op, a, b) => self.binary(span, *op, a, b, want),
+            ExprKind::Cast(value, ty) => self.cast(value, ty),
+            ExprKind::Call(name, args) => self.call(name, args),
+            ExprKind::PathCall(owner, name, args) => self.hal(owner, name, args),
+            ExprKind::Method(value, name, args) => self.method(value, name, args, want),
+            ExprKind::Field(value, name) => self.field(value, name),
+            ExprKind::Index(value, index) => self.index(value, index),
+            ExprKind::Spawn(components) => self.spawn(components),
+            ExprKind::If(condition, then, other) => {
+                self.if_expr(condition, then, other.as_deref(), want)
+            }
+            ExprKind::Match(value, arms) => self.match_expr(span, value, arms, want),
+            ExprKind::Block(block) => self.block(block, want),
+            ExprKind::Array(_) | ExprKind::Repeat(..) => {
+                self.cx.error(span, "an array can only be the value of a constant or a resource")
+            }
+            ExprKind::Struct(init) => self.cx.error_help(
+                span,
+                format!("`{}` is a component, not a value", init.component.text),
+                "components are given to `spawn` or `entity.add`",
+            ),
+        }
+    }
+
+    fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
+        let ty = match want {
+            Some(ty) if ty.is_number() || ty == Type::Tile => ty,
+            _ if Type::I16.int_range().contains(&value) => Type::I16,
+            _ => Type::I32,
+        };
+        if !ty.int_range().contains(&value) {
+            let shown = self.cx.show(ty);
+            return self.cx.error(span, format!("{value} does not fit in `{shown}`"));
+        }
+        let scaled = if ty == Type::Fix { value * i64::from(ONE) } else { value };
+        Ok(Value::constant(ty, scaled as i32))
+    }
+
+    fn name(&mut self, span: Span, name: &str) -> Checked<Value> {
+        match self.find(name) {
+            Some(Local::Variable { id, ty, .. }) => return Ok(Value::new(ty, Mir::Local(id))),
+            Some(Local::Component { .. }) => {
+                let message = format!("`{name}` is a component; use one of its fields");
+                return self.cx.error(span, message);
+            }
+            Some(Local::Broken) => return Err(Reported),
+            None => {}
+        }
+        match self.global_symbol(name)? {
+            Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Table(..) | Symbol::Resource(..)) => {
+                self.cx.error(span, format!("`{name}` is an array; use `{name}[index]`"))
+            }
+            Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
+            None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
+            None => self.cx.error(span, format!("there is no `{name}` here")),
+        }
+    }
+
+    /// What a name declared outside functions means, with constants resolved
+    /// to their values.
+    pub(super) fn global_symbol(&mut self, name: &str) -> Checked<Option<Symbol>> {
+        match self.cx.symbol(name) {
+            Some(Symbol::Const(id)) => self.cx.constant(id).map(Some),
+            other => Ok(other),
+        }
+    }
+
+    fn path(&mut self, owner: &Name, member: &Name) -> Checked<Value> {
+        let Some(Symbol::Enum(id)) = self.cx.symbol(&owner.text) else {
+            return self.cx.error(owner.span, format!("there is no enum `{}`", owner.text));
+        };
+        let info = &self.cx.enums[usize::from(id)];
+        match info.members.iter().position(|m| *m == member.text) {
+            Some(index) => Ok(Value::constant(Type::Enum(id), index as i32)),
+            None => {
+                let message = format!("`{}` has no `{}`", owner.text, member.text);
+                let help = format!("it has {}", info.members.join(", "));
+                self.cx.error_help(member.span, message, help)
+            }
+        }
+    }
+
+    fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
+        let to = self.cx.plain_type(ty)?;
+        let operand = self.expr(value, Some(to))?;
+        let from = operand.ty;
+        let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
+        let allowed = from == to
+            || from.is_number() && (to.is_number() || to == Type::Tile)
+            || countable && to.is_int();
+        if !allowed {
+            let message =
+                format!("`{}` cannot become `{}`", self.cx.show(from), self.cx.show(to));
+            return self.cx.error(value.span.to(ty.name.span), message);
+        }
+        Ok(Value::new(to, convert(from, to, operand.expr)))
+    }
+
+    /// Lowers the index of an array.
+    pub(super) fn array_index(&mut self, index: &'a Expr, len: u16) -> Checked<Mir> {
+        let value = self.expr(index, Some(Type::U16))?;
+        if !value.ty.is_int() && !matches!(value.ty, Type::Enum(_)) {
+            let message = format!("an index is a whole number, not `{}`", self.cx.show(value.ty));
+            return self.cx.error(index.span, message);
+        }
+        if let Some(known) = fold::constant(&value.expr)
+            && !(0..i32::from(len)).contains(&known)
+        {
+            let message = format!("index {known} is out of range for {len} elements");
+            return self.cx.error(index.span, message);
+        }
+        Ok(fold::cast(value.ty.mir(), rivet_mir::Ty::U16, value.expr))
+    }
+
+    fn index(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Value> {
+        if let ExprKind::Name(name) = &value.kind
+            && self.find(name).is_none()
+            && let Some(Symbol::Table(ty, id, len)) = self.global_symbol(name)?
+        {
+            let index = self.array_index(index, len)?;
+            let expr = match fold::constant(&index) {
+                Some(at) => Mir::Const(self.cx.tables[id.index()].data[at as usize], ty.mir()),
+                None => Mir::Table(id, Box::new(index)),
+            };
+            return Ok(Value::new(ty, expr));
+        }
+        let place = self.index_place(value, index)?;
+        Ok(place.read())
+    }
+}
+
+/// Converts between number representations.
+pub(super) fn convert(from: Type, to: Type, value: Mir) -> Mir {
+    use rivet_mir::{BinOp, Ty};
+    let sixteen = || fold::u16(16);
+    match (from, to) {
+        (Type::Fix, Type::Fix) => value,
+        (Type::Fix, _) => {
+            let whole = fold::binary(BinOp::Shr, Ty::I32, value, sixteen());
+            fold::cast(Ty::I32, to.mir(), whole)
+        }
+        (_, Type::Fix) => {
+            let wide = fold::cast(from.mir(), Ty::I32, value);
+            fold::binary(BinOp::Shl, Ty::I32, wide, sixteen())
+        }
+        _ => fold::cast(from.mir(), to.mir(), value),
+    }
+}
