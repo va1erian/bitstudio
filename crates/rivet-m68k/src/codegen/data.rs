@@ -103,7 +103,7 @@ impl Gen<'_> {
 pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildError> {
     let assets = &program.assets;
     let tiles = assets.tiles.len() / 32;
-    if assets.tiles.len() % 32 != 0 || tiles > MAX_TILES {
+    if !assets.tiles.len().is_multiple_of(32) || tiles > MAX_TILES {
         return Err(BuildError::Invalid(format!(
             "{} bytes of tiles: at most {MAX_TILES} tiles of 32 bytes fit",
             assets.tiles.len()

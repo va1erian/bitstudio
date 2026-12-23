@@ -8,7 +8,7 @@ use super::operand::{Source, absolute, move_size, op_size};
 
 /// The right side of `x = x op rhs`, if `value` has that shape and `is_target`
 /// recognises `x`.
-fn update<'e>(value: &'e Expr, is_target: impl Fn(&Expr) -> bool) -> Option<(BinOp, &'e Expr)> {
+fn update(value: &Expr, is_target: impl Fn(&Expr) -> bool) -> Option<(BinOp, &Expr)> {
     let Expr::Binary(op, _, a, b) = value else {
         return None;
     };

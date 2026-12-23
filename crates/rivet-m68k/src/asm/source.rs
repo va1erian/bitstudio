@@ -163,7 +163,7 @@ pub(super) fn emit(
             out.resize(out.len().next_multiple_of(to), 0);
         }
         Statement::Instruction(name, size, operands) => {
-            if out.len() % 2 != 0 {
+            if !out.len().is_multiple_of(2) {
                 return Err("instruction at an odd address".into());
             }
             for word in encode::instruction(name, *size, operands, context)? {

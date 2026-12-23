@@ -95,8 +95,10 @@ For noise the pitch only selects a brightness.
 
 ## Memory maps
 
-Mega Drive: 68000 RAM `$FF0000`: globals, locals, shadow maps, stack from the
-top. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
+Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, then arrays that do not
+fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+variables, scalar globals, function frames and other arrays; the stack is the
+top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
 horizontal scroll `$DC00`, plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
