@@ -2,9 +2,8 @@
 //! entry) in a titled frame that takes the canvas's place while a colour is
 //! edited.
 //!
-//! A frame in the window (rather than a modal dialog; xui gap: G17) because xui's `Dialog`
-//! holds only text and an entry, and a second window cannot be driven by the
-//! offscreen test backend. The frame shares a `stack` with the canvas, so the app
+//! A frame in the window rather than a modal dialog, because xui's `Dialog` holds
+//! only text and an entry (xui gap: G17). The frame shares a `stack` with the canvas, so the app
 //! shows one and hides the other ([`ColorEditor::open`], [`ColorEditor::close`]).
 //!
 //! Changes reach the app live ([`Msg::ColorEditing`]), so the swatch follows the
@@ -14,8 +13,9 @@
 
 use xui_core::Color;
 use xui_core::app::Ui;
-use xui_core::arrange::{GroupBuild, Layout};
-use xui_core::arrange::{Handle, LayoutExt, color_panel, column, group, label, row, slider};
+use xui_core::arrange::{
+    GroupBuild, Handle, Layout, LayoutExt, color_panel, column, group, label, row, slider,
+};
 use xui_core::layout::Align;
 use xui_core::widget::{ColorPanel, GroupBox, HasText, Label, Slider};
 

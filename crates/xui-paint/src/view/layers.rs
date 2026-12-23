@@ -2,9 +2,8 @@
 //! eye, a thumbnail over a checkerboard and the name.
 //!
 //! A custom node like the tool grid and the Colors panel rather than xui's
-//! `ListView`: a list row holds text only (no picture, no second hit target),
-//! and this row needs a thumbnail and an eye that toggles without selecting.
-//! xui gap: G18 — `ListView` cells cannot hold images or controls.
+//! `ListView`: this row needs a thumbnail and an eye that toggles without
+//! selecting. xui gap: G18 — a `ListView` row holds text and one icon.
 //!
 //! Thumbnails are cached per layer and rebuilt only when the model's revision
 //! moves (and only the layers whose scaled picture actually changed are given

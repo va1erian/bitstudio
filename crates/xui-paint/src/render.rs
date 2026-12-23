@@ -1,9 +1,9 @@
 //! Turning the flattened picture into the pixels on screen.
 //!
-//! xui's `draw_image` always filters bilinearly (GAPS G5), which would blur
-//! zoomed-in pixels. So the canvas builds the screen image itself: only the
-//! visible window, scaled nearest-neighbour, over a checkerboard where the
-//! picture is not opaque, with a pixel grid when zoomed far in, and draws it 1:1.
+//! The screen image is more than the picture scaled: it has a checkerboard where
+//! the picture is not opaque, a pixel grid when zoomed far in, and an adjustment
+//! being previewed. So the canvas builds it here, only the visible window and
+//! scaled nearest-neighbour, and draws it 1:1.
 //! The cost per frame follows the window, not the picture.
 
 use crate::model::{Bitmap, Damage, Document, div255};

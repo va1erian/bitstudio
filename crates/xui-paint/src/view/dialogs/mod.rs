@@ -96,6 +96,7 @@ impl Frames {
     }
 }
 
+// xui gap: G20 — a layout knows a radio group by its first option only.
 /// Shows or hides the options of a radio group after its first.
 ///
 /// A layout hides the content of a hidden frame by each widget's own id, and a

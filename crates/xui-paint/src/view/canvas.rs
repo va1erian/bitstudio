@@ -24,8 +24,6 @@ use crate::viewport::Viewport;
 pub use state::CanvasState;
 pub use tweak::{AdjustPreview, LayerStack};
 
-// xui gap: G1 — a `Custom` node with a painter and event closures is built from
-// the public `Control` primitive rather than a dedicated canvas widget.
 /// A canvas interaction, in picture pixels (the document's own coordinates,
 /// whatever the zoom).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

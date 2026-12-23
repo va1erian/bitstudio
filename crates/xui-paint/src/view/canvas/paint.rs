@@ -28,7 +28,7 @@ pub(super) fn paint(canvas: &mut dyn Canvas, state: &mut CanvasState, theme: &Th
     canvas.push_clip(bounds);
 
     // The screen image is already scaled to the zoom and covers only what is
-    // visible, so it is drawn 1:1: xui's bilinear filter has nothing to blur.
+    // visible, so it is drawn 1:1.
     if let Some((image, (x, y))) = state.screen() {
         let (width, height) = (image.width() as i32, image.height() as i32);
         let (left, top) = (bounds.left + x, bounds.top + y);
@@ -44,8 +44,8 @@ pub(super) fn paint(canvas: &mut dyn Canvas, state: &mut CanvasState, theme: &Th
     if let Some(cursor) = state.cursor
         && matches!(state.tool, Tool::Pencil | Tool::Brush | Tool::Eraser)
     {
-        // xui gap: G4 — `Cursor` has no crosshair and the offscreen backend
-        // ignores cursors, so the canvas paints its own brush ring.
+        // xui gap: G4 — `Cursor` has no crosshair, so the canvas paints its own
+        // brush ring.
         let width = if state.tool == Tool::Pencil {
             1
         } else {

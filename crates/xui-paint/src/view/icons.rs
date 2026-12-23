@@ -1,8 +1,8 @@
 //! The tool-grid glyphs.
 //!
-//! xui gap: G7 — the vendored Lucide set has no brush, eraser, fill, dropper,
-//! line or ellipse, so those are drawn by hand; the pencil, rectangle and picker
-//! reuse Lucide outlines.
+//! xui gap: G7 — the Lucide icons xui bundles lack most of the tools, so the
+//! glyphs are drawn by hand in one style; only the pencil, rectangle and picker
+//! are Lucide's.
 
 use xui_core::Color;
 use xui_core::backend::Canvas;
@@ -185,7 +185,7 @@ fn gradient_box(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) 
     }
 }
 
-/// A capital T: the Text tool (no font is bundled, G15).
+/// A capital T: the Text tool, drawn so that it needs no font.
 fn text_glyph(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) {
     let mid = (rect.left + rect.right) / 2;
     let heavy = stroke * 1.6;

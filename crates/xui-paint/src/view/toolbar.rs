@@ -1,10 +1,10 @@
 //! The tool grid: a custom-painted block of tool cells, two to a row, down the
 //! left of the window.
 //!
-//! xui's [`Toolbar`](xui_core::widget::Toolbar) has no persistent selected state
-//! and no way to report which mouse button or modifier was used, so the grid is
-//! one [`NodeKind::Custom`] node here that
-//! paints its own glyphs and maps clicks to [`Msg`].
+//! xui's [`Toolbar`](xui_core::widget::Toolbar) has no group in which one item is
+//! on, no second column and no report of the item under the pointer, so the grid is
+//! one [`NodeKind::Custom`] node that paints its own glyphs and maps clicks to
+//! [`Msg`].
 //!
 //! xui's [`Tooltip`](xui_core::widget::Tooltip) attaches to a whole node, so it
 //! cannot name one cell of this grid. The grid reports the hovered tool instead
@@ -76,9 +76,9 @@ impl State {
 
 mod paint;
 
-// xui gap: G7 — `Toolbar` has no persistent active state, G15 — no font is
-// bundled, and G16 — a `Tooltip` cannot name one cell, so every cell is an icon
-// drawn by this custom node and the hovered tool is named in the status bar.
+// xui gap: G7 — `Toolbar` cannot be a two-column radio group, so this custom node
+// draws the cells. xui gap: G16 — a `Tooltip` cannot name one cell, so the status
+// bar names the hovered tool.
 /// A grid of tool cells.
 pub struct ToolStrip {
     control: Control<Msg>,

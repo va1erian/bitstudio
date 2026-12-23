@@ -142,6 +142,7 @@ const fn row_id(menu: usize, row: usize) -> MenuId {
     MenuId::new(100 * (menu + 1) + row)
 }
 
+// xui gap: G6 — a menu item has no shortcut column.
 /// The label a row shows: its text, then its chord after a gap.
 fn label(msg: Msg, text: &str) -> String {
     match chord_for(msg) {
