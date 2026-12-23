@@ -196,7 +196,7 @@ def main() -> int:
         browser = playwright.chromium.launch(executable_path=chromium, args=FLAGS)
         keeps_time(opened(browser))
         keeps_sound(opened(browser))
-        for name in ("brick-storm", "emberfall"):
+        for name in ("brick-storm", "emberfall", "copper-coast"):
             plays(opened(browser, (SITE / f"{name}.html").as_uri()))
         leaves_buttons_their_keys(opened(browser))
         survives_errors(opened(browser))

@@ -23,6 +23,7 @@ KINDS = {".html": ".html", ".md": ".bin", ".sfc": ".sfc"}
 DEMOS = {
     "emberfall": ("emberfall", 90, ()),
     "bricks": ("brick-storm", 420, (60,)),
+    "copper": ("copper-coast", 560, ()),
 }
 
 

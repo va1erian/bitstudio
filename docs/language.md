@@ -304,7 +304,8 @@ system coast {
 | `back.wave(y, h, RIPPLE, phase)` | these lines sway around the scroll of `back`; add to `phase` to move the wave |
 | `DUSK.height` | the last line named, plus 1 |
 
-`front` has the last two methods as well. Both types are values: a resource can
+[Copper Coast](../examples/copper) shows them all. `front` has the last two methods as
+well. Both types are values: a resource can
 hold the gradient of the hour, and a `const` array waves that swell.
 
 - What has a `y` is for **one frame**, as with `screen.draw`, so a system repeats it.

@@ -22,6 +22,11 @@ overworld, scripts, shops, random encounters, turn by turn fights and an ending.
 *[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at
 60 frames a second on all three.*
 
+![Copper Coast: the morning on the PC, sunset on the Mega Drive, night on the Super Nintendo](docs/images/copper.png)
+
+*[Copper Coast](examples/copper), a day by the sea made of raster effects: a colour
+and a scroll for each line of the picture.*
+
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 

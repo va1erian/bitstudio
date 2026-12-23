@@ -1,7 +1,7 @@
 # Plan: raster effects on all three machines
 
-Status: phases 1 to 3 are done, and the samples have gradients, bars and waves.
-Phases 4 and 5 are not. The numbers marked *measured* come from throwaway code that
+Status: phases 1 to 4 are done, and the other samples have gradients, bars and waves
+too. Phase 5, which is optional, is not. The numbers marked *measured* come from throwaway code that
 ran before phase 1; [what was built](#as-built) has those of the real thing.
 
 ## In short
@@ -243,7 +243,7 @@ parser stays as it is.
 all machines, and mistakes such as stops out of order are reported at their
 place.
 
-**4. The demo**, with a test like `shapes.rs` that no frame is late on any
+**4. The demo (done)**, with a test like `shapes.rs` that no frame is late on any
 machine, and the web page.
 
 **5. Optional.** Vertical scroll per line; `slant`, a floor in perspective, which
@@ -274,6 +274,8 @@ What differs from the plan above:
 - The zeros at the start of the pool are part of the contract of `Lines`, so that
   the consoles can fill faster than they copy.
 - One colour for the whole screen still takes two interrupts, at lines 0 and 1.
+- In Copper Coast the front playfield stands still but for its clouds, so the words
+  need no band of their own. The sky goes through twelve gradients.
 - Sphere World, which uses almost all of each frame, has a still gradient only: with
   a copper bar in it, a Mega Drive missed frames.
 
