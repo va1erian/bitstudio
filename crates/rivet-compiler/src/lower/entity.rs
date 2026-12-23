@@ -1,0 +1,284 @@
+//! Entities: queries, spawning and components.
+//!
+//! An entity is a slot number. Every component field is an array with one
+//! element per slot, and `__mask` holds which components a slot has: bit 0
+//! means that the slot is in use, the others stand for components. Programs
+//! with more than fifteen components continue in `__more`.
+
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, LocalId, LogicOp, Stmt, Ty};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Block, ComponentInit, Expr, ExprKind, Name, Query};
+
+use super::{Local, Lowerer, Value};
+use crate::context::{Checked, Symbol};
+use crate::fold;
+use crate::types::{NO_ENTITY, Type};
+
+/// The bits of the first and of the second mask word.
+fn words(mask: u32) -> [(&'static str, u16); 2] {
+    [("__mask", mask as u16), ("__more", (mask >> 16) as u16)]
+}
+
+impl<'a> Lowerer<'_, 'a> {
+    pub(super) fn component(&mut self, name: &Name) -> Checked<usize> {
+        match self.cx.symbol(&name.text) {
+            Some(Symbol::Component(id)) => Ok(id),
+            _ => self
+                .cx
+                .error(name.span, format!("there is no component `{}`", name.text)),
+        }
+    }
+
+    fn bit(&self, component: usize) -> u32 {
+        1 << self.cx.components[component].bit
+    }
+
+    /// An element of one of the mask arrays.
+    fn mask_word(&self, array: &str, entity: Mir) -> Mir {
+        match self.cx.symbol(array) {
+            Some(Symbol::Resource(_, id, _)) => Mir::Elem(id, Box::new(entity)),
+            _ => unreachable!("the prelude declares {array}"),
+        }
+    }
+
+    /// Whether `entity` has all of `with` and none of `without`.
+    fn has_exactly(&self, entity: &Mir, with: u32, without: u32) -> Mir {
+        let mut test = fold::bool(true);
+        for ((array, with), (_, without)) in words(with).into_iter().zip(words(without)) {
+            if with | without != 0 {
+                let word = self.mask_word(array, entity.clone());
+                let bits = fold::binary(BinOp::And, Ty::U16, word, fold::u16(with | without));
+                let matches = fold::compare(CmpOp::Eq, Ty::U16, bits, fold::u16(with));
+                test = fold::logic(LogicOp::And, test, matches);
+            }
+        }
+        test
+    }
+
+    pub(super) fn query(&mut self, query: &'a Query, body: &'a Block) -> Checked<()> {
+        let entity = self.local(Ty::U16);
+        if let Some(name) = &query.entity {
+            let variable = Local::Variable {
+                id: entity,
+                ty: Type::Entity,
+                mutable: false,
+            };
+            self.bind(&name.text, variable);
+        }
+        let filter = self.bind_query(query, entity);
+        let body = self.loop_body(body);
+        let (with, without) = filter?;
+        let slot = Mir::Local(entity);
+        let Some(Symbol::Resource(_, high, _)) = self.cx.symbol("__high") else {
+            unreachable!("the prelude declares __high");
+        };
+        let cond = fold::compare(CmpOp::Lt, Ty::U16, slot.clone(), Mir::Global(high));
+        let next = fold::binary(BinOp::Add, Ty::U16, slot.clone(), fold::u16(1));
+        self.out.push(Stmt::SetLocal(entity, fold::u16(0)));
+        self.out.push(Stmt::Loop {
+            cond: Some(cond),
+            body: vec![Stmt::If(
+                self.has_exactly(&slot, with, without),
+                body,
+                Vec::new(),
+            )],
+            step: vec![Stmt::SetLocal(entity, next)],
+        });
+        Ok(())
+    }
+
+    /// Binds a query's names; the result is the masks to test.
+    fn bind_query(&mut self, query: &'a Query, entity: LocalId) -> Checked<(u32, u32)> {
+        let mut with = 1;
+        let mut without = 0;
+        let mut result = Ok(());
+        for binding in &query.with {
+            let component = self.component(&binding.component);
+            if let Ok(id) = component {
+                with |= self.bit(id);
+            }
+            if let Some(name) = &binding.name {
+                let mutable = binding.mutable;
+                let local = component.map_or(Local::Broken, |component| Local::Component {
+                    entity,
+                    component,
+                    mutable,
+                });
+                self.bind(&name.text, local);
+            }
+            result = result.and(component.map(|_| ()));
+        }
+        for name in &query.without {
+            let component = self.component(name);
+            if let Ok(id) = component {
+                without |= self.bit(id);
+            }
+            result = result.and(component.map(|_| ()));
+        }
+        result?;
+        if with & without != 0 {
+            let span = query.without[0].span;
+            return self
+                .cx
+                .error(span, "no entity can both have and not have a component");
+        }
+        Ok((with, without))
+    }
+
+    pub(super) fn spawn(&mut self, inits: &'a [ComponentInit]) -> Checked<Value> {
+        let mut mask = 1;
+        let mut fields = Vec::new();
+        for init in inits {
+            let id = self.component(&init.component)?;
+            if mask & self.bit(id) != 0 {
+                let message = format!("`{}` is there twice", init.component.text);
+                return self.cx.error(init.component.span, message);
+            }
+            mask |= self.bit(id);
+            fields.push((id, init));
+        }
+        let values = self.operands_of(&fields)?;
+        let [(_, low), (_, high)] = words(mask);
+        let args = vec![fold::u16(low), fold::u16(high)];
+        let entity = self.call_prelude("__spawn", args);
+        let slot = entity.expr.clone();
+        let stmts = Self::store_fields(&slot, values);
+        if !stmts.is_empty() {
+            let none = Mir::Const(NO_ENTITY, Ty::U16);
+            let created = fold::compare(CmpOp::Ne, Ty::U16, slot, none);
+            self.out.push(Stmt::If(created, stmts, Vec::new()));
+        }
+        Ok(entity)
+    }
+
+    /// The values of every field of the given components, defaults included.
+    fn operands_of(
+        &mut self,
+        inits: &[(usize, &'a ComponentInit)],
+    ) -> Checked<Vec<(rivet_mir::GlobalId, Value)>> {
+        let mut wanted = Vec::new();
+        for (id, init) in inits {
+            self.check_fields(*id, init)?;
+            for field in &self.cx.components[*id].fields {
+                let given = init.fields.iter().find(|(name, _)| name.text == field.name);
+                wanted.push((field.global, field.ty, field.default, given.map(|(_, e)| e)));
+            }
+        }
+        let globals: Vec<_> = wanted.iter().map(|(global, ..)| *global).collect();
+        let values = self.operands(wanted, |l, (_, ty, default, given)| match given {
+            Some(expr) => l.typed(expr, ty).map(|expr| Value::new(ty, expr)),
+            None => Ok(Value::constant(ty, default)),
+        })?;
+        Ok(globals.into_iter().zip(values).collect())
+    }
+
+    fn check_fields(&mut self, id: usize, init: &ComponentInit) -> Checked<()> {
+        for (index, (name, _)) in init.fields.iter().enumerate() {
+            let info = &self.cx.components[id];
+            if !info.fields.iter().any(|f| f.name == name.text) {
+                let message = format!("`{}` has no field `{}`", info.name, name.text);
+                return self.cx.error(name.span, message);
+            }
+            if init.fields[..index]
+                .iter()
+                .any(|(other, _)| other.text == name.text)
+            {
+                return self
+                    .cx
+                    .error(name.span, format!("`{}` is given twice", name.text));
+            }
+        }
+        Ok(())
+    }
+
+    fn store_fields(entity: &Mir, values: Vec<(rivet_mir::GlobalId, Value)>) -> Vec<Stmt> {
+        let store = |(global, value): (_, Value)| Stmt::SetElem(global, entity.clone(), value.expr);
+        values.into_iter().map(store).collect()
+    }
+
+    /// `entity.has(C)`, `add`, `remove` and `alive`; `None` for other names.
+    pub(super) fn entity_method(
+        &mut self,
+        entity: Value,
+        name: &Name,
+        args: &'a [Expr],
+    ) -> Checked<Option<Value>> {
+        if name.text == "alive" && args.is_empty() {
+            return Ok(Some(self.call_prelude("__alive", vec![entity.expr])));
+        }
+        if !matches!(name.text.as_str(), "has" | "add" | "remove") {
+            return Ok(None);
+        }
+        let [arg] = args else {
+            return self
+                .cx
+                .error(name.span, format!("`{}` takes one component", name.text));
+        };
+        let entity = self.save(entity).expr;
+        if name.text == "add" {
+            return self.add(entity, arg).map(Some);
+        }
+        let ExprKind::Name(component) = &arg.kind else {
+            return self.cx.error(arg.span, "expected the name of a component");
+        };
+        let id = self.component(&Name {
+            text: component.clone(),
+            span: arg.span,
+        })?;
+        let bit = self.bit(id);
+        if name.text == "has" {
+            return Ok(Some(Value::new(
+                Type::Bool,
+                self.has_exactly(&entity, bit, 0),
+            )));
+        }
+        self.change_mask(&entity, bit, |word, bits| {
+            fold::binary(BinOp::And, Ty::U16, word, fold::u16(!bits))
+        });
+        Ok(Some(Value::unit()))
+    }
+
+    fn add(&mut self, entity: Mir, arg: &'a Expr) -> Checked<Value> {
+        let (id, values) = match &arg.kind {
+            ExprKind::Struct(init) => {
+                let id = self.component(&init.component)?;
+                (id, self.operands_of(&[(id, init)])?)
+            }
+            ExprKind::Name(name) => (self.tag(name, arg.span)?, Vec::new()),
+            _ => return self.cx.error(arg.span, "expected a component"),
+        };
+        self.out.extend(Self::store_fields(&entity, values));
+        self.change_mask(&entity, self.bit(id), |word, bits| {
+            fold::binary(BinOp::Or, Ty::U16, word, fold::u16(bits))
+        });
+        Ok(Value::unit())
+    }
+
+    /// A component written without values, which must have no fields.
+    fn tag(&mut self, name: &str, span: Span) -> Checked<usize> {
+        let id = self.component(&Name {
+            text: name.into(),
+            span,
+        })?;
+        if self.cx.components[id].fields.is_empty() {
+            return Ok(id);
+        }
+        let help = format!("write `{name} {{ .. }}`");
+        self.cx
+            .error_help(span, format!("`{name}` has fields"), help)
+    }
+
+    fn change_mask(&mut self, entity: &Mir, bit: u32, change: impl Fn(Mir, u16) -> Mir) {
+        for (array, bits) in words(bit) {
+            if bits != 0 {
+                let word = self.mask_word(array, entity.clone());
+                let Mir::Elem(global, _) = &word else {
+                    unreachable!("built above")
+                };
+                let global = *global;
+                self.out
+                    .push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
+            }
+        }
+    }
+}

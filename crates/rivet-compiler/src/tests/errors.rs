@@ -1,0 +1,154 @@
+//! Every mistake gets one clear message.
+
+use rivet_mir::Target;
+
+use super::{messages, try_compile};
+
+/// Asserts that `source` has exactly one problem, which mentions `part`.
+#[track_caller]
+fn one(source: &str, part: &str) {
+    let found = messages(source);
+    assert!(
+        found.len() == 1 && found[0].contains(part),
+        "wanted `{part}`, found {found:#?}"
+    );
+}
+
+#[track_caller]
+fn body(body: &str, part: &str) {
+    one(&format!("fn f() {{ {body} }}"), part);
+}
+
+#[test]
+fn types_must_match() {
+    body(
+        "let a: u8 = 1; let b: i16 = a;",
+        "expected `i16`, found `u8`",
+    );
+    body("let a = 1.5 + 1 as i16;", "expected `fix`");
+    body("let a: u8 = 300;", "300 does not fit in `u8`");
+    body("if 1 { }", "expected `bool`, found `i16`");
+    body("let a = true + false;", "does not apply to `bool`");
+    body(
+        "let a = if true { 1 } else { false };",
+        "expected `i16`, found `bool`",
+    );
+    one("fn f() -> i16 { }", "expected `i16`, found `no value`");
+    one("fn f() { 5 }", "no result");
+    one(
+        "fn f(a: i16) { } fn g() { f(1, 2); }",
+        "takes 1 values, not 2",
+    );
+}
+
+#[test]
+fn names_must_exist_and_be_unique() {
+    body("a = 1;", "there is no `a`");
+    body("let a = b; a + 1; let c = a;", "there is no `b`");
+    body("g();", "no function `g`");
+    one("fn f(a: what) { }", "no type `what`");
+    one("fn f() { } fn f() { }", "already declared");
+    one("component Pos;", "part of the language");
+    one("resource screen: u8 = 0;", "part of the language");
+    one("enum E { A } fn f() { let a = E::B; }", "`E` has no `B`");
+}
+
+#[test]
+fn only_what_is_mutable_changes() {
+    body("let a = 1; a = 2;", "`a` cannot change");
+    body("for (p: Pos) { p.x = 1.0; }", "not mutable");
+    one("const A: i16 = 1; fn f() { A = 2; }", "`A` cannot change");
+    one(
+        "const A: [u8; 1] = [1]; fn f() { A[0] = 2; }",
+        "`A` is a constant",
+    );
+}
+
+#[test]
+fn components_are_checked() {
+    body("spawn (Pos { z: 1.0 });", "`Pos` has no field `z`");
+    body("spawn (Pos, Pos);", "there twice");
+    body("spawn (Nope);", "no component `Nope`");
+    body("for (Pos) without Pos { }", "both have and not have");
+    body("let e = spawn (Pos); e.add(Sprite);", "has fields");
+}
+
+#[test]
+fn matches_cover_everything() {
+    one(
+        "enum E { A, B } fn f(e: E) { match e { E::A => { } } }",
+        "does not cover B",
+    );
+    body("match 5 { 1 => { } }", "does not cover every value");
+    body("match 5 { _ => { }, 1 => { } }", "takes everything");
+}
+
+#[test]
+fn recursion_and_misplaced_words() {
+    one("fn a() { b(); } fn b() { a(); }", "a calls b calls a");
+    one("event E(); on E() { emit E(); }", "may not call themselves");
+    body("break;", "no loop");
+    body("1 + 1;", "does nothing");
+    one("const A: i16 = B; const B: i16 = A;", "defined by itself");
+    one(
+        "fn f() -> i16 { 1 } const A: i16 = f();",
+        "known when the program is compiled",
+    );
+    body("hal::log(1);", "no function `hal::log`");
+}
+
+#[test]
+fn arrays_stay_in_range() {
+    one(
+        "resource a: [u8; 4] = [0; 4]; fn f() { a[4] = 1; }",
+        "index 4 is out of range",
+    );
+    one(
+        "resource a: [u8; 2] = [1, 2, 3];",
+        "expected 2 elements, found 3",
+    );
+    one(
+        "resource a: [u8; 2] = [0; 2]; fn f() { let b = a; }",
+        "is an array",
+    );
+}
+
+#[test]
+fn assets_are_checked() {
+    one(
+        "sprite S: (8, 8) = \"none.png\"; start { spawn (Sprite { image: S }); }",
+        "cannot read `none.png`",
+    );
+    one("map M = \"a.png\";", "");
+    one("sprite S: (7, 8) = \"a.png\";", "");
+    one("sprite S: (0, 0) = \"a.png\";", "");
+    one("sound S { notes: \"C4 X\" }", "`X` is not a note");
+    one("sound S { volume: 16, notes: \"C4\" }", "from 0 to 15");
+    one("music M { speed: 4 }", "between 1 and 4 tracks");
+}
+
+/// Truncated and shuffled programs must never crash the compiler.
+#[test]
+fn broken_programs_are_only_errors() {
+    let source = "enum M { A, B } component C { v: fix = 1.0 } resource r: [u8; 4] = [1; 4];
+        event Hit(x: fix); on Hit(x) { r[0] = x as u8; }
+        fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
+        system s when screen.ticks > 5 { for e @ (c: mut C, p: Pos) without Sprite {
+            c.v += p.x.abs().min(3.0); if e.has(C) { despawn e; } emit Hit(c.v); } }
+        sound S { wave: saw, notes: \"C4\" } start { play(S); front.text(1, 1, \"x\"); f(3); }";
+    assert!(try_compile(source, Target::MegaDrive).is_ok());
+    for end in 0..source.len() {
+        let _ = try_compile(&source[..end], Target::Snes);
+    }
+    let words: Vec<&str> = source.split(' ').collect();
+    let mut state = 7_usize;
+    for _ in 0..600 {
+        let mut mixed = words.clone();
+        for _ in 0..3 {
+            state = state.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            let (a, b) = ((state >> 8) % words.len(), (state >> 20) % words.len());
+            mixed.swap(a, b);
+        }
+        let _ = try_compile(&mixed.join(" "), Target::Pc);
+    }
+}

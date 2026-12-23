@@ -1,0 +1,119 @@
+//! The checks that let the machine run a program without distrusting it.
+
+use rivet_mir::assets::SpriteImage;
+
+use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
+use crate::op::{Limits, Op};
+
+/// The most tiles sprite pieces can index.
+const MAX_TILES: usize = 1 << 16;
+/// The bytes of one tile.
+const TILE_BYTES: usize = 32;
+/// The most sprite images: `HalOp::Sprite` numbers them with a `U8`.
+const MAX_SPRITES: usize = 256;
+/// The most pieces a frame can have: 64x64 pixels of 8x8 pieces.
+const MAX_PIECES: usize = 64;
+
+fn check(ok: bool, what: impl FnOnce() -> String) -> Result<(), ImageError> {
+    if ok { Ok(()) } else { Err(ImageError(what())) }
+}
+
+impl Image {
+    pub(crate) fn validate(&self) -> Result<(), ImageError> {
+        self.validate_layout()?;
+        self.validate_code()?;
+        self.validate_lines()?;
+        self.validate_graphics()
+    }
+
+    fn validate_layout(&self) -> Result<(), ImageError> {
+        let slots = self.memory_len as usize;
+        check((2..=MAX_SLOTS).contains(&slots), || {
+            format!("bad memory size {slots}")
+        })?;
+        check(self.init.len() <= slots, || {
+            "too many initial values".into()
+        })?;
+        for region in &self.regions {
+            let end = region.base.checked_add(region.len);
+            check(end.is_some_and(|end| end <= self.memory_len), || {
+                format!("`{}` lies outside memory", region.name)
+            })?;
+        }
+        Ok(())
+    }
+
+    fn validate_code(&self) -> Result<(), ImageError> {
+        let code = self.code.len();
+        check(code <= MAX_CODE, || "too much code".into())?;
+        check(self.code.last().is_some_and(Op::is_terminator), || {
+            "the code runs off its end".into()
+        })?;
+        check((self.entry as usize) < code, || "bad entry point".into())?;
+        for func in &self.funcs {
+            check((func.entry as usize) < code, || {
+                format!("function `{}` starts outside the code", func.name)
+            })?;
+        }
+        let limits = Limits {
+            slots: self.memory_len as usize,
+            code,
+            regions: self.regions.len(),
+        };
+        for (pc, op) in self.code.iter().enumerate() {
+            let mut ok = op.operands_valid(limits);
+            if let Op::Hal { op, args, .. } = op {
+                ok &= args.at() + op.params().len() <= limits.slots;
+            }
+            check(ok, || format!("instruction {pc} is out of range"))?;
+        }
+        Ok(())
+    }
+
+    fn validate_lines(&self) -> Result<(), ImageError> {
+        let sorted = self.lines.windows(2).all(|pair| pair[0].pc < pair[1].pc);
+        check(sorted, || "the line table is not sorted".into())?;
+        let known = self
+            .lines
+            .iter()
+            .all(|e| e.at.line == 0 || usize::from(e.at.file) < self.files.len());
+        check(known, || "the line table names an unknown file".into())
+    }
+
+    fn validate_graphics(&self) -> Result<(), ImageError> {
+        let assets = &self.assets;
+        let bytes = assets.tiles.len();
+        check(
+            bytes.is_multiple_of(TILE_BYTES) && bytes / TILE_BYTES <= MAX_TILES,
+            || format!("bad tile data size {bytes}"),
+        )?;
+        check(assets.sprite_tiles.is_empty(), || {
+            "PC programs have no separate sprite tiles".into()
+        })?;
+        check(assets.palette.len() <= 64, || "too many colours".into())?;
+        check(assets.sprites.len() <= MAX_SPRITES, || {
+            "too many sprites".into()
+        })?;
+        for (number, sprite) in assets.sprites.iter().enumerate() {
+            check(sprite_fits(sprite, bytes / TILE_BYTES), || {
+                format!("sprite {number} is malformed")
+            })?;
+        }
+        Ok(())
+    }
+}
+
+fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {
+    let side = |v: u8| (8..=64).contains(&v) && v.is_multiple_of(8);
+    side(sprite.width)
+        && side(sprite.height)
+        && sprite.palette < 4
+        && sprite.frames.iter().all(|frame| {
+            frame.len() <= MAX_PIECES
+                && frame.iter().all(|p| {
+                    (1..=4).contains(&p.w)
+                        && (1..=4).contains(&p.h)
+                        && usize::from(p.tile) + usize::from(p.w) * usize::from(p.h) <= tiles
+                })
+        })
+}

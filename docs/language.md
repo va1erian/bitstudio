@@ -1,0 +1,235 @@
+# The Rivet language
+
+Rivet is a small language for 2D games. It looks like Rust, has entities,
+components and systems built in, and compiles the same source to a Mega Drive
+ROM, a Super Nintendo ROM and a PC program.
+
+```rust
+sprite STAR: (8, 8) = "gfx/star.png";
+
+component Speed { x: fix = 0.0, y: fix = 1.0 }
+
+start {
+    for i in 0..20 {
+        spawn (
+            Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
+            Speed { y: 0.5 + (i as fix) * 0.1 },
+            Sprite { image: STAR },
+        );
+    }
+}
+
+system fall {
+    for (pos: mut Pos, speed: Speed) {
+        pos.x += speed.x;
+        pos.y += speed.y;
+        if pos.y > 224.0 { pos.y = -8.0; }
+    }
+}
+```
+
+A program is every `.rv` file of the project's `src` folder. They share one
+namespace, and the order of declarations does not matter, except that **systems
+run in the order they are written**: `main.rv` first, then the other files by
+name.
+
+## Values
+
+| Type | Holds |
+|---|---|
+| `bool` | `true`, `false` |
+| `u8`, `u16`, `i16`, `i32` | integers; arithmetic wraps |
+| `fix` | a fixed-point number, 16 bits before and 16 after the point |
+| `Entity` | an entity, or `none` |
+| `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
+| `image`, `map`, `sound`, `music` | an asset declared in the program |
+| `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
+| `text` | a string constant |
+| an `enum` | one of its names |
+
+Every value is a plain number inside, so all of them can be stored, passed and
+compared. There are no references, no heap and no strings built at run time.
+
+`let` infers its type. A whole number adapts to what is expected of it (`1` is a
+`fix` next to a `fix`) and is an `i16` when nothing is. Other conversions are
+written `as`. Converting a `fix` to an integer rounds down.
+
+Operators are Rust's: `+ - * / %`, `& | ^ << >>`, `== != < <= > >=`, `&& || !`,
+and the assigning forms. Dividing by zero gives 0. A multiplication by a power
+of two such as `* 0.5` costs a shift; a division of `fix` numbers is slow on the
+consoles.
+
+Every number has `abs()`, `min(b)`, `max(b)` and `clamp(low, high)`.
+
+## Constants and resources
+
+```rust
+const GRAVITY: fix = 0.15;
+const PRIMES: [u8; 5] = [2, 3, 5, 7, 11];
+
+resource level: u8 = 0;
+resource seen: [bool; 32] = [false; 32];
+
+resource game {
+    score: i32 = 0,
+    lives: u8 = 3,
+}
+```
+
+A resource is a global variable; the second form groups several under a name
+(`game.score`). `PRIMES.len()` is a constant.
+
+## Functions
+
+```rust
+fn lerp(a: fix, b: fix, t: fix) -> fix {
+    a + (b - a) * t
+}
+```
+
+The last expression is the result. `if`, `match` and blocks are expressions too.
+**Functions may not call themselves**, directly or in a circle: that is what
+lets every variable have a fixed address on the consoles.
+
+Statements: `let`, `let mut`, assignment, `if`/`else`, `match`, `while`, `loop`,
+`for i in 0..10`, `for i in 1..=n`, `break`, `continue`, `return`.
+
+```rust
+match power {
+    Power::Wide => widen(),
+    Power::Slow | Power::Life => {}
+    _ => bonus(100),
+}
+```
+
+A `match` on an `enum` must cover every name or have a `_`; a `match` on a
+number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
+
+## Entities
+
+```rust
+component Brick { hits: u8 = 1, row: u8 }
+component Falling;                          // a tag
+```
+
+`spawn` creates an entity and returns it, or `none` when there is no room
+(`entities` in `rivet.toml` sets the limit). A field without a value takes its
+default, or 0.
+
+```rust
+let e = spawn (Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
+e[Brick].hits = 3;          // one component of a known entity
+if e.has(Falling) { e.remove(Falling); }
+e.add(Falling);
+if e.alive() { despawn e; }
+```
+
+**Queries** are loops. They visit the entities that have every named component:
+
+```rust
+for (pos: mut Pos, brick: Brick) without Falling { ... }
+for ball @ (at: Pos, Ball) { ... }          // `ball` is the entity
+```
+
+A component is bound to a name to use its fields, with `mut` to change them. In a
+query it is fine to spawn, despawn and change components, also of the entity
+being visited. A slot is reused after a despawn, so an entity kept in a variable
+for long may come to mean another one.
+
+**Systems** run once per frame, 60 times per second:
+
+```rust
+system paddle when game.mode == Mode::Play { ... }
+```
+
+`start { ... }` runs once, before the first frame.
+
+**Events** connect systems that should not know each other:
+
+```rust
+event BrickBroken(x: fix, y: fix);
+
+on BrickBroken(x, y) { game.score += 10; }
+on BrickBroken(x, y) { sparkle(x, y); }
+
+emit BrickBroken(pos.x, pos.y);
+```
+
+`emit` runs the handlers at once, in the order they are written.
+
+### Components that come with the language
+
+| Component | Meaning |
+|---|---|
+| `Pos { x: fix, y: fix }` | the top-left corner on the screen, in pixels |
+| `Sprite { image: image, frame: u8, flip: u8 }` | drawn at `Pos` every frame. `flip`: 1 mirrors x, 2 mirrors y |
+| `Hitbox { w: fix, h: fix }` | the size used by `touching(a, b)` |
+
+## The screen
+
+Two **playfields** of 64x32 tiles, `back` and `front`, scroll independently;
+sprites are drawn over both. `screen.width` is 320 on Mega Drive and PC and 256 on
+Super Nintendo; `screen.height` is 224. Lay things out from these constants.
+
+| | |
+|---|---|
+| `front.put(x, y, tile)`, `front.get(x, y)` | one tile; positions wrap |
+| `front.fill(x, y, w, h, tile)`, `front.clear()` | many tiles |
+| `front.text(x, y, "HELLO")` | letters, drawn over sprites |
+| `front.number(x, y, value, digits)` | right-aligned, padded with 0 |
+| `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
+| `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
+| `screen.fade(level)` | brightness from 0 (black) to 15 |
+| `screen.backdrop(color)` | the colour behind everything |
+| `screen.ticks` | frames since the start, wrapping (`u16`) |
+| `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+`target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
+leaves only one branch in the program.
+
+## Assets
+
+```rust
+sprite BALL: (8, 8) = "gfx/ball.png";       // frames of 8x8 pixels
+tiles BRICKS = "gfx/bricks.png";            // 8x8 tiles, numbered row by row
+map LEVEL_1 = "maps/level1.map";
+font = "gfx/font.png";                      // optional: 96 tiles from space on
+```
+
+Paths are relative to the project. A picture may use 15 colours and
+transparency; together, pictures must fit in 4 palettes of 15 colours, which the
+compiler arranges. Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
+`LEVEL_1.width`, `LEVEL_1.height`. `LEVEL_1.at(x, y)` is the tile number there
+as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
+
+## Input
+
+`pad.left`, `pad.right`, `pad.up`, `pad.down`, `pad.a`, `pad.b`, `pad.c` and
+`pad.start` are true while held; `pad.pressed.a` is true for the first frame.
+`pad2` is the second pad.
+
+## Sound
+
+```rust
+sound HIT { wave: square, volume: 12, speed: 2, decay: 1, slide: -4, notes: "C6 G5" }
+
+music THEME {
+    speed: 7,
+    track { wave: pulse, volume: 9, decay: 1, notes: "C4 . E4 . | G4 - . ." }
+    track { wave: triangle, volume: 12, notes: "C2 - - . | G2 - - ." }
+    track { wave: noise, volume: 8, decay: 3, notes: "C3 . C6 ." }
+}
+```
+
+`play(HIT)` plays an effect, `play_music(THEME)` loops a song of up to four
+tracks and `stop_music()` ends it. Waves are `square`, `pulse`, `triangle`, `saw`
+and `noise`. `speed` is the number of frames per step, `decay` how much volume a
+note loses per frame in quarters of a step, and `slide` how many sixteenths of a
+semitone it rises per frame. In `notes`, `.` is silence, `-` holds the note
+before, and `|` is only for the reader. Each track loops on its own.
+
+## Other functions
+
+`random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
+(256 is a full turn) and give a `fix`; `log(value)` prints to MD Studio's console
+on PC and does nothing on the consoles.

@@ -1,0 +1,141 @@
+//! Calls: functions, hardware operations and events.
+
+use rivet_mir::{Expr as Mir, FuncId, HalOp, Stmt};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Expr, Name};
+
+use super::{Lowerer, Value};
+use crate::builtins;
+use crate::context::{Checked, Symbol};
+use crate::types::Type;
+
+impl<'a> Lowerer<'_, 'a> {
+    pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        if name.text == "rgb" {
+            return self.rgb(name, args);
+        }
+        match self.cx.symbol(&name.text) {
+            Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
+            _ => self
+                .cx
+                .error(name.span, format!("there is no function `{}`", name.text)),
+        }
+    }
+
+    /// Calls a function with some arguments already known.
+    pub(super) fn call_with(
+        &mut self,
+        name: &Name,
+        id: usize,
+        known: Vec<Value>,
+        args: &'a [Expr],
+    ) -> Checked<Value> {
+        let info = &self.cx.functions[id];
+        let (params, ret, func) = (info.params[known.len()..].to_vec(), info.ret, info.id);
+        let values = self.arguments(name.span, &name.text, &params, args)?;
+        let args = known.into_iter().chain(values).map(|v| v.expr).collect();
+        Ok(self.emit_call(func, ret, args))
+    }
+
+    fn arguments(
+        &mut self,
+        span: Span,
+        name: &str,
+        params: &[Type],
+        args: &'a [Expr],
+    ) -> Checked<Vec<Value>> {
+        if params.len() != args.len() {
+            let message = format!("`{name}` takes {} values, not {}", params.len(), args.len());
+            return self.cx.error(span, message);
+        }
+        self.operands(args.iter().zip(params), |l, (arg, ty)| {
+            l.typed(arg, *ty).map(|expr| Value::new(*ty, expr))
+        })
+    }
+
+    fn emit_call(&mut self, func: FuncId, ret: Type, args: Vec<Mir>) -> Value {
+        if ret == Type::Unit {
+            self.out.push(Stmt::Call(None, func, args));
+            return Value::unit();
+        }
+        let result = self.local(ret.mir());
+        self.out.push(Stmt::Call(Some(result), func, args));
+        Value::new(ret, Mir::Local(result))
+    }
+
+    /// Calls a function of the prelude with checked arguments.
+    pub(super) fn call_prelude(&mut self, name: &str, args: Vec<Mir>) -> Value {
+        let Some(Symbol::Function(id)) = self.cx.symbol(name) else {
+            unreachable!("the prelude declares {name}");
+        };
+        let info = &self.cx.functions[id];
+        debug_assert_eq!(info.params.len(), args.len());
+        self.emit_call(info.id, info.ret, args)
+    }
+
+    pub(super) fn run_prelude(&mut self, name: &str, args: Vec<Mir>) {
+        self.call_prelude(name, args);
+    }
+
+    /// `rgb(red, green, blue)` with constants.
+    fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let [r, g, b] = args else {
+            return self
+                .cx
+                .error(name.span, "`rgb` takes 3 values: red, green and blue");
+        };
+        let mut parts = [0; 3];
+        for (part, arg) in parts.iter_mut().zip([r, g, b]) {
+            *part = self.cx.eval(arg, Type::U8)? as u8;
+        }
+        Ok(Value::constant(
+            Type::Color,
+            i32::from(self.cx.target.color(parts)),
+        ))
+    }
+
+    /// `hal::operation(..)`, which only the prelude may write.
+    pub(super) fn hal(&mut self, owner: &Name, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let op = builtins::hal(&name.text).filter(|_| owner.text == "hal");
+        let Some(op) = op.filter(|_| owner.span.file == crate::PRELUDE_FILE) else {
+            let message = format!("there is no function `{}::{}`", owner.text, name.text);
+            return self.cx.error(owner.span.to(name.span), message);
+        };
+        let values = self.operands(args, |l, arg| l.expr(arg, None))?;
+        debug_assert!(
+            values
+                .iter()
+                .map(|v| v.ty.mir())
+                .eq(op.params().iter().copied()),
+            "wrong types for {op:?} in the prelude"
+        );
+        Ok(self.emit_hal(op, values.into_iter().map(|v| v.expr).collect()))
+    }
+
+    fn emit_hal(&mut self, op: HalOp, args: Vec<Mir>) -> Value {
+        let result = op.result().map(|ty| self.local(ty));
+        self.out.push(Stmt::Hal(result, op, args));
+        // Every operation that has a result gives a `U16`.
+        result.map_or_else(Value::unit, |id| Value::new(Type::U16, Mir::Local(id)))
+    }
+
+    pub(super) fn emit(&mut self, event: &Name, args: &'a [Expr]) -> Checked<()> {
+        let Some(Symbol::Event(id)) = self.cx.symbol(&event.text) else {
+            return self
+                .cx
+                .error(event.span, format!("there is no event `{}`", event.text));
+        };
+        let params = self.cx.events[id].params.clone();
+        let mut values = self.arguments(event.span, &event.text, &params, args)?;
+        let handlers = self.cx.events[id].handlers.clone();
+        if handlers.len() > 1 {
+            // A handler may change what the arguments were computed from.
+            values = values.into_iter().map(|v| self.save(v)).collect();
+        }
+        for handler in handlers {
+            let args = values.iter().map(|v| v.expr.clone()).collect();
+            self.out.push(Stmt::Call(None, handler, args));
+        }
+        Ok(())
+    }
+}

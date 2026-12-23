@@ -1,0 +1,112 @@
+//! Expressions, statements and functions.
+
+use super::logs;
+
+#[test]
+fn whole_numbers_take_the_type_they_meet() {
+    let body = "let a: fix = 3; log((a * 2 + 1) as i32); log((1.5 * 2.0) as i32);
+        let b: u8 = 250; log((b + 10) as i32); let c = 40000; log(c); log((-7 / 2) as i32);";
+    assert_eq!(logs("", body), [7, 3, 4, 40000, -3]);
+}
+
+#[test]
+fn conversions_round_down() {
+    let body = "let a = -1.5; log(a as i32); log((a * -2.0) as i32); log((3 as fix * 0.5) as i32);
+        log((-1 as i16) as u8 as i32); log(true as i32);";
+    assert_eq!(logs("", body), [-2, 3, 1, 255, 1]);
+}
+
+#[test]
+fn operands_keep_their_value_when_later_ones_have_effects() {
+    let declarations = "resource n: i32 = 1;
+        fn bump() -> i32 { n = n * 10; n }
+        fn pair(a: i32, b: i32, c: i32) { log(a); log(b); log(c); }";
+    let body = "log(n + bump()); log(bump() - bump()); pair(n, bump(), n);
+        let x = { let t = bump(); t } + { let u = bump(); u } ; log(x);";
+    assert_eq!(
+        logs(declarations, body),
+        [11, 100 - 1000, 1000, 10_000, 10_000, 100_000 + 1_000_000]
+    );
+}
+
+#[test]
+fn logic_stops_early() {
+    let declarations = "fn seen(n: i32, r: bool) -> bool { log(n); r }";
+    let body = "if seen(1, false) && seen(2, true) { log(9); }
+        if seen(3, true) || seen(4, true) { log(5); }
+        let mut i = 0; while i < 3 && seen(6, true) { i += 1; }";
+    assert_eq!(logs(declarations, body), [1, 3, 5, 6, 6, 6]);
+}
+
+#[test]
+fn blocks_ifs_and_matches_are_values() {
+    let declarations = "enum E { A, B, C }
+        fn name(e: E) -> i32 { match e { E::A => 1, E::B | E::C => { if e == E::B { 2 } else { 3 } } } }
+        fn size(n: i32) -> i32 { match n { ..0 => 0, _ => 0 } }";
+    let declarations = declarations.replace(
+        "match n { ..0 => 0, _ => 0 }",
+        "match n { -5..=-1 => 10, 0 => 20, 1..=9 | 11 => 30, _ => { return 40; } }",
+    );
+    let body = "log(name(E::A)); log(name(E::B)); log(name(E::C));
+        log(size(-3)); log(size(0)); log(size(11)); log(size(10));";
+    assert_eq!(logs(&declarations, body), [1, 2, 3, 10, 20, 30, 40]);
+}
+
+#[test]
+fn loops_count_break_and_continue() {
+    let body = "for i in 0..5 { if i == 1 { continue; } if i == 3 { break; } log(i as i32); }
+        for i in 2..=3 { log(i as i32 * 100); }
+        let n: u8 = 2; for i in 0..n { log(i as i32 + 50); }
+        let mut k = 3; loop { k -= 1; if k == 0 { break; } log(k as i32); }";
+    assert_eq!(logs("", body), [0, 2, 200, 300, 50, 51, 2, 1]);
+}
+
+#[test]
+fn constants_tables_and_resources() {
+    let declarations = "const N: u16 = LAST + 1; const LAST: u16 = T.len() - 1;
+        const T: [i16; 3] = [5, -6, 7];
+        resource grid: [u8; N] = [1; N];
+        resource game { score: i32 = 5, best: [i32; 2] = [8, 9] }";
+    let body = "for i in 0..T.len() { log(T[i] as i32); }
+        grid[2] += 4; log(grid[2] as i32); log(grid.len());
+        game.score -= 7; game.best[1] = game.score; log(game.best[1]);";
+    assert_eq!(logs(declarations, body), [5, -6, 7, 5, 3, -2]);
+}
+
+#[test]
+fn number_methods() {
+    let body = "log((-5).abs() as i32); let v = -2.5; log((v.abs() * 2.0) as i32);
+        let a: u8 = 9; log(a.min(4) as i32); log(a.max(20) as i32); log(a.clamp(10, 12) as i32);
+        log(v.clamp(-1.0, 1.0) as i32);";
+    assert_eq!(logs("", body), [5, 5, 4, 20, 10, -1]);
+}
+
+#[test]
+fn library_functions() {
+    let body = "log((sin(64) * 256.0) as i32); log((sin(192) * 256.0) as i32);
+        log((cos(0) * 256.0) as i32); log((sin(0) * 256.0) as i32);
+        let mut ok = true; let mut low = false; let mut high = false;
+        for i in 0..200 { let r = random(6); if r >= 6 { ok = false; }
+            if r == 0 { low = true; } if r == 5 { high = true; } }
+        log(ok as i32); log(low as i32); log(high as i32);";
+    assert_eq!(logs("", body), [256, -256, 256, 0, 1, 1, 1]);
+}
+
+#[test]
+fn shadowing_and_scopes() {
+    let body = "let a = 1; let a = a + 1; { let a = 10; log(a as i32); } log(a as i32);";
+    assert_eq!(logs("", body), [10, 2]);
+}
+
+#[test]
+fn the_sample_of_the_language_reference_compiles() {
+    let reference = include_str!("../../../../docs/language.md");
+    let sample = reference
+        .split("```")
+        .nth(1)
+        .expect("it starts with a sample");
+    let source = sample
+        .trim_start_matches("rust")
+        .replace("gfx/star.png", "a.png");
+    super::compiled(&source);
+}
