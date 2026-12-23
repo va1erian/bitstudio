@@ -46,12 +46,14 @@ fn tables(program: &Program) -> impl Iterator<Item = String> + '_ {
 
 /// The sprite metadata, in the layout `runtime/sprite.s` documents.
 fn sprites(images: &[SpriteImage]) -> Result<String, String> {
-    let mut words_out = vec![0u16; images.len() * 6];
+    let mut words_out = vec![0u16; images.len() * 8];
     for (i, image) in images.iter().enumerate() {
         let pieces = image.frames.first().map_or(0, Vec::len);
         if image.frames.iter().any(|f| f.len() != pieces) {
             return Err(format!("sprite {i}: frames differ in piece count"));
         }
+        // Priority 2 is in front of BG cells and behind their priority cells.
+        let attributes = 0x2000 | u16::from(image.palette & 3) << 9;
         let frame_table = words_out.len();
         words_out.resize(frame_table + image.frames.len(), 0);
         for (f, frame) in image.frames.iter().enumerate() {
@@ -64,16 +66,13 @@ fn sprites(images: &[SpriteImage]) -> Result<String, String> {
                     u16::from(piece.dx),
                     u16::from(piece.dy),
                     u16::from(piece.w) * 8,
-                    piece.tile,
+                    piece.tile | attributes,
                 ]);
             }
         }
-        // Priority 2 is in front of BG cells and behind their priority cells.
-        let attributes = 0x2000 | u16::from(image.palette & 3) << 9;
-        words_out[i * 6..i * 6 + 6].copy_from_slice(&[
+        words_out[i * 8..i * 8 + 5].copy_from_slice(&[
             image.width.into(),
             image.height.into(),
-            attributes,
             pieces as u16,
             (frame_table * 2) as u16,
             image.frames.len() as u16,

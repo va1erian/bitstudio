@@ -230,6 +230,7 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
+| `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
 | `screen.backdrop(color)` | the colour behind everything |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |

@@ -83,6 +83,25 @@ fn sprites_are_drawn_where_they_are() {
 }
 
 #[test]
+fn a_picture_can_be_drawn_without_an_entity() {
+    let source = "sprite S: (8, 8) = \"a.png\";
+        system s { for i in 0..2 { screen.draw(S, i as u8, 5 * i, -3, 2); } }";
+    let program = compiled(source);
+    let calls = |f: &rivet_mir::Func| format!("{:?}", f.body).contains("Hal(None, Sprite");
+    let s = program.funcs.iter().find(|f| f.name == "s").expect("kept");
+    assert!(calls(s), "the operation is not called through a function");
+    let drawn = run_with(source, 1, &[]).calls;
+    let drawn: Vec<_> = drawn.into_iter().filter(|c| c.0 == HalOp::Sprite).collect();
+    assert_eq!(
+        drawn[..2],
+        [
+            (HalOp::Sprite, vec![0, 0, 0, -3, 2]),
+            (HalOp::Sprite, vec![0, 1, 5, -3, 2])
+        ]
+    );
+}
+
+#[test]
 fn playfields_take_text_numbers_and_maps() {
     let source = "tiles T = \"a.png\"; map M = \"a.map\"; const MAPS: [map; 1] = [M];
         start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);

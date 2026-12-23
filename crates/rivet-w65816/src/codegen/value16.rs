@@ -60,10 +60,12 @@ impl Gen<'_> {
                 if self.type_of(a) == Ty::I32 {
                     let pair = self.value32(a);
                     self.load(&pair[0]);
+                } else if *ty == Ty::U8 && self.middle_byte(a) {
+                    return self.release(mark);
                 } else {
                     self.value16_into_a(a);
                 }
-                if *ty == Ty::U8 && self.type_of(a) != Ty::U8 {
+                if *ty == Ty::U8 && !self.is_byte(a) {
                     self.mask(Ty::U8);
                 }
             }
@@ -201,7 +203,11 @@ impl Gen<'_> {
 
     /// Shifts A a fixed number of places.
     pub(super) fn shift_by(&mut self, op: BinOp, ty: Ty, mut count: u16) {
-        if count >= 8 && !(op == BinOp::Shr && ty.signed()) {
+        if op == BinOp::Shr && ty.signed() && count >= 3 {
+            self.shift_right_signed(count.min(15));
+            return;
+        }
+        if count >= 8 {
             self.out.op("xba");
             let keep = if op == BinOp::Shl { 0xFF00 } else { 0x00FF };
             self.out.with("and", &Operand::Imm(keep));
@@ -216,6 +222,55 @@ impl Gen<'_> {
                 }
                 _ => self.out.op("lsr"),
             }
+        }
+    }
+
+    /// Shifts a signed A right by 3 to 15 places. Shifting in the sign takes two
+    /// instructions a place, so zeros are shifted in and the sign put right.
+    fn shift_right_signed(&mut self, count: u16) {
+        if count == 7 {
+            // One place left and a byte right; the carry keeps the sign.
+            let positive = self.out.label();
+            self.out.op("asl");
+            self.out.op("xba");
+            self.out.with("and", &Operand::Imm(0xFF));
+            self.out.jump("bcc", &positive);
+            self.out.with("ora", &Operand::Imm(0xFF00));
+            self.out.place(&positive);
+            return;
+        }
+        self.shift_by(BinOp::Shr, Ty::U16, count);
+        let sign = Operand::Imm(0x8000 >> count);
+        self.out.with("eor", &sign);
+        self.out.op("sec");
+        self.out.with("sbc", &sign);
+    }
+
+    /// Computes the low byte of `expr` if it is a word shifted right by a little
+    /// less than a byte: swapping the bytes takes fewer shifts the other way.
+    fn middle_byte(&mut self, expr: &Expr) -> bool {
+        let Expr::Binary(BinOp::Shr, Ty::U16 | Ty::I16, a, count) = expr else {
+            return false;
+        };
+        let Expr::Const(count @ 5..=7, _) = **count else {
+            return false;
+        };
+        self.value16_into_a(a);
+        self.shift_by(BinOp::Shl, Ty::U16, 8 - count as u16);
+        self.out.op("xba");
+        self.mask(Ty::U8);
+        true
+    }
+
+    /// Whether `expr` is a byte in a word.
+    fn is_byte(&self, expr: &Expr) -> bool {
+        match expr {
+            Expr::Const(value, _) => (0..256).contains(value),
+            Expr::Binary(BinOp::Shr, Ty::U16, _, count) => {
+                matches!(**count, Expr::Const(8.., _))
+            }
+            Expr::Cast(_, a) => self.type_of(a) == Ty::U8 || self.is_byte(a),
+            _ => self.type_of(expr) == Ty::U8,
         }
     }
 
@@ -234,7 +289,7 @@ impl Gen<'_> {
             }
         }
         let (left, right) = self.pair16(a, b);
-        if ty == Ty::U8 {
+        if self.is_byte(a) && self.is_byte(b) {
             // Both factors fit the hardware multiplier: A = low, B = high.
             self.load(&right);
             self.out.op("xba");
@@ -264,13 +319,13 @@ impl Gen<'_> {
 
     /// Starts an 8 by 8 multiplication of A's two bytes and reads the result.
     fn hardware_multiply(&mut self) {
-        // WRMPYA/B $4202, RDMPY $4216; 8 CPU cycles (snes-core memory.rs).
+        // WRMPYA/B $4202, RDMPY $4216; 8 CPU cycles (snes-core memory.rs), of
+        // which the load takes 4 before it reads.
         self.out.text.push_str("    sta.l $004202\n");
-        for _ in 0..3 {
-            self.out.op("nop");
-        }
+        self.out.op("nop");
+        self.out.op("nop");
         self.out.text.push_str("    lda.l $004216\n");
-        self.out.forget();
+        self.out.forget_a();
     }
 
     /// Divides A by a byte on the hardware divider: dividend `$4204`, divisor

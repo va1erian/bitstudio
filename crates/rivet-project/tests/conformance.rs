@@ -151,6 +151,67 @@ fn pads_and_sprites_are_the_same() {
 }
 
 #[test]
+fn shifts_and_products_of_bytes_are_the_same() {
+    // Shift counts and widths that the backends have short ways for, summed up
+    // over values from the whole range.
+    let shifts: String = (1..16)
+        .map(|n| {
+            format!(
+                "sum = 0; for i in 0..200 {{ s = i * 331;
+                    sum = sum * 3 + (s >> {n}) as i32 + ((s >> {n}) as u8) as i32
+                        + ((s as u16 >> {n}) as u8) as i32; }} show(sum);"
+            )
+        })
+        .collect();
+    let source = format!(
+        "{SHOW}
+        resource s: i16 = 0; resource sum: i32 = 0;
+        resource a: [u8; 4] = [0, 1, 200, 255]; resource b: [u8; 4] = [255, 128, 3, 0];
+        resource out: [u8; 4] = [7; 4];
+        start {{
+            {shifts}
+            for i in 0..4 {{
+                let p = a[i]; let q = b[3 - i];
+                show((p as u16 * q as u16) as i32); show((p as i16 * q as i16) as i32);
+                show((p * q) as i32);
+                out[i] = ((p as u16 * q as u16 + 999) >> 8) as u8;
+                out[3 - i] = (out[i] as i16 - 300) as u8;
+            }}
+            for i in 0..4 {{ show(out[i] as i32); }}
+        }}"
+    );
+    same_everywhere(&source, 120, |_| Pad(0));
+}
+
+#[test]
+fn pictures_drawn_in_turn_are_the_same() {
+    // Drawing the picture of the sprite before has a short way. So pictures,
+    // frames and flips alternate here, on the screen and over its edges.
+    let source = "sprite STAR: (8, 8) = \"star.png\";
+        sprite MARK: (16, 16) = \"marks.png\";
+        sprite WIDE: (32, 16) = \"marks.png\";
+        system show {
+            for i in 0..5 {
+                let x = i * 40 + 20;
+                screen.draw(MARK, 0, x, 20, 0);
+                screen.draw(MARK, 0, x, 40, i as u8 & 3);
+                screen.draw(MARK, 0, x + 18, 40, 0);
+                screen.draw(MARK, 1, x, 60, 0);
+                screen.draw(MARK, i as u8 & 1, x, 80, 0);
+                screen.draw(STAR, 0, x, 100, 0);
+                screen.draw(STAR, 0, x + 10, 100, 0);
+                screen.draw(WIDE, 0, x, 120, 0);
+                screen.draw(MARK, 1, x, 140, 0);
+            }
+            for i in 0..3 { screen.draw(MARK, 0, i * 6 - 12, 160, 0); }
+            for i in 0..3 { screen.draw(MARK, 0, 238 + i * 6, 180, 0); }
+            for i in 0..3 { screen.draw(MARK, 1, 60 + i * 20, i * 6 - 12, 0); }
+            for i in 0..3 { screen.draw(MARK, 1, 60 + i * 20, 206 + i * 6, 0); }
+        }";
+    same_everywhere(source, 60, |_| Pad(0));
+}
+
+#[test]
 fn ticks_and_sound_run_on_every_machine() {
     let source = "music M { speed: 6, track { wave: square, volume: 12, notes: \"A4 C5\" } }
         start { play_music(M); }

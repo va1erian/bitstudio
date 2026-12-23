@@ -33,7 +33,11 @@ const LAYER_METHODS: &[(&str, &str)] = &[
     ("scroll", "__scroll"),
 ];
 
-const SCREEN_METHODS: &[(&str, &str)] = &[("fade", "__fade"), ("backdrop", "__backdrop")];
+const SCREEN_METHODS: &[(&str, &str)] = &[
+    ("fade", "__fade"),
+    ("backdrop", "__backdrop"),
+    ("draw", "__sprite"),
+];
 
 const BUTTONS: [&str; 8] = ["up", "down", "left", "right", "a", "b", "c", "start"];
 
@@ -52,6 +56,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "ticks", "u16"),
     word("screen", "fade", "(level: u8)"),
     word("screen", "backdrop", "(color)"),
+    word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),

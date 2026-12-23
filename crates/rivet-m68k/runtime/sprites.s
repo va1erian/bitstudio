@@ -1,61 +1,79 @@
 ; (image, frame, x, y, flags): appends the pieces of a frame to the list.
 ; A sprite table entry is y+128, size and link, attributes, x+128.
-; The common case, one piece drawn unflipped, has its own short path.
+; The common case, one piece drawn unflipped, has its own short path. Many
+; sprites in a row often show the same picture, so the last such piece is
+; remembered, and drawing it again skips the tables.
 hal_sprite:
+    move.l (rt_args).w,d1               ; image and frame
+    cmp.l (rt_last_drawn).w,d1
+    bne .look_up
+    tst.w (rt_args+8).w                 ; flags
+    bne .look_up
+    move.l (rt_last_piece).w,d0
+    beq .look_up
+    movea.l d0,a1
+    move.w (rt_sprite_n).w,d0
+    cmpi.w #MAX_SPRITES,d0
+    bcs .place
+    rts
+.look_up:
     move.w (rt_args).w,d1
     cmpi.w #sprite_images,d1
     bcc .none
-    lsl.w #2,d1
+    add.w d1,d1
+    add.w d1,d1
     lea sprite_table,a0
     movea.l (a0,d1.w),a0
-    tst.w 6(a0)                         ; pieces - 1
-    bne sprite_pieces
-    tst.w (rt_args+8).w                 ; flags
+    move.w 6(a0),d0                     ; pieces - 1
+    or.w (rt_args+8).w,d0               ; flags
     bne sprite_pieces
     move.w (rt_sprite_n).w,d0
     cmpi.w #MAX_SPRITES,d0
     bcc .none
     lea 12(a0),a1
     move.w (rt_args+2).w,d1             ; frame
-    beq .first
     cmp.w 8(a0),d1
     bcc .first
-    mulu.w 10(a0),d1
-    adda.l d1,a1
+    add.w d1,d1                         ; 12 bytes each, below 256 frames
+    add.w d1,d1
+    adda.w d1,a1
+    add.w d1,d1
+    adda.w d1,a1
 .first:
+    move.l (rt_args).w,(rt_last_drawn).w
+    move.l a1,(rt_last_piece).w
+    move.w 4(a0),(rt_last_pal).w
+.place:
     move.w (rt_args+4).w,d1             ; x
     cmpi.w #320,d1
     bge .none
-    cmpi.w #-64,d1
-    ble .none
     move.w d1,d2
     add.w 4(a1),d2                      ; right edge
     ble .none
-    move.w (rt_args+6).w,d2             ; y
-    cmpi.w #224,d2
+    addi.w #128,d1
+    swap d1                             ; x waits in the upper half
+    move.w (rt_args+6).w,d1             ; y
+    cmpi.w #224,d1
     bge .none
-    cmpi.w #-64,d2
-    ble .none
+    move.w d1,d2
     add.w 6(a1),d2                      ; bottom edge
     ble .none
-    sub.w 6(a1),d2
-    addi.w #128,d2
     addi.w #128,d1
-    move.w d1,-(sp)
-    move.w 4(a0),d1                     ; palette
-    or.w 10(a1),d1                      ; tile
-    move.w d0,a0
+    move.w (rt_last_pal).w,d2
+    or.w 10(a1),d2                      ; tile
+    movea.w d0,a0
     adda.w a0,a0
     adda.w a0,a0
     adda.w a0,a0
     adda.w #rt_sprites&$FFFF,a0         ; sign-extends to the list
-    move.w d2,(a0)+
-    addq.w #1,d0                        ; the link is the following entry
-    move.w 8(a1),d2
-    or.w d0,d2
-    move.w d2,(a0)+
     move.w d1,(a0)+
-    move.w (sp)+,(a0)
+    addq.w #1,d0                        ; the link is the following entry
+    move.w 8(a1),d1
+    or.w d0,d1
+    move.w d1,(a0)+
+    move.w d2,(a0)+
+    swap d1
+    move.w d1,(a0)
     move.w d0,(rt_sprite_n).w
 .none:
     rts

@@ -83,9 +83,29 @@ impl Gen<'_> {
             self.out.with(mnemonic, to);
             return;
         }
+        // Loading X now saves keeping A later, if the value leaves X alone.
+        if Self::needs_no_x(value) {
+            self.reach(to);
+        }
         self.value16_into_a(value);
         self.reach_keeping_a(to);
         self.out.with("sta", to);
+    }
+
+    /// Whether computing `value` most likely leaves X alone. Only the speed
+    /// depends on it.
+    fn needs_no_x(value: &Expr) -> bool {
+        match value {
+            Expr::Const(..) | Expr::Local(_) | Expr::Global(_) => true,
+            Expr::Elem(_, index) | Expr::Table(_, index) => matches!(**index, Expr::Const(..)),
+            Expr::Unary(_, a) | Expr::Cast(_, a) => Self::needs_no_x(a),
+            Expr::Binary(BinOp::Div | BinOp::Rem | BinOp::FixMul | BinOp::FixDiv, ..) => false,
+            Expr::Binary(BinOp::Shl | BinOp::Shr, _, a, count) => {
+                matches!(**count, Expr::Const(..)) && Self::needs_no_x(a)
+            }
+            Expr::Binary(_, _, a, b) => Self::needs_no_x(a) && Self::needs_no_x(b),
+            Expr::Compare(..) | Expr::Logic(..) => false,
+        }
     }
 
     fn assign32(&mut self, to: &Pair, value: &Expr) {

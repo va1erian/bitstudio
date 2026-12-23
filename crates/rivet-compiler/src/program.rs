@@ -9,7 +9,7 @@ use rivet_syntax::{Diagnostic, LineIndex, Span};
 use crate::context::{Context, Pools, Symbol};
 use crate::lower::Lowerer;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, prune, sound};
+use crate::{Files, Options, Source, assets, collect, inline, prune, sound};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -59,6 +59,7 @@ pub fn lower(
         entry,
         assets: graphics,
     };
+    inline::forwarders(&mut program);
     prune::unused(&mut program);
     program
 }

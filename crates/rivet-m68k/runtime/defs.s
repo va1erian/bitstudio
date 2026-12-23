@@ -48,6 +48,9 @@ rt_dirty_back  equ rt_base+$02E
 rt_noise_ctl equ rt_base+$032   ; byte: last PSG noise control written
 rt_noise_att equ rt_base+$033   ; byte: last PSG noise attenuation written
 rt_row_next  equ rt_base+$034   ; word: the row the next upload starts at
+rt_last_drawn equ rt_base+$036  ; long: image and frame hal_sprite looked up last
+rt_last_piece equ rt_base+$03A  ; long: that one's only piece, or 0 for none yet
+rt_last_pal  equ rt_base+$03E   ; word: its palette bits
 rt_voices    equ rt_base+$040   ; six records of 8 bytes
 rt_palette   equ rt_base+$080   ; 64 words
 rt_faded     equ rt_base+$100   ; 64 words
