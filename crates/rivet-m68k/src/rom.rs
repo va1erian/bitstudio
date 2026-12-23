@@ -13,10 +13,11 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 7] = [
+const RUNTIME: [&str; 8] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
+    include_str!("../runtime/letters.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
     include_str!("../runtime/math.s"),

@@ -1,6 +1,6 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::SpriteImage;
+use rivet_mir::assets::{LETTERS, Lettering, SpriteImage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
@@ -87,6 +87,10 @@ impl Image {
             bytes.is_multiple_of(TILE_BYTES) && bytes / TILE_BYTES <= MAX_TILES,
             || format!("bad tile data size {bytes}"),
         )?;
+        check(
+            lettering_fits(&assets.lettering, bytes / TILE_BYTES),
+            || "the letters are malformed".into(),
+        )?;
         check(assets.sprite_tiles.is_empty(), || {
             "PC programs have no separate sprite tiles".into()
         })?;
@@ -101,6 +105,14 @@ impl Image {
         }
         Ok(())
     }
+}
+
+/// Whether there are no letters, or all of them and the tiles to draw them into.
+fn lettering_fits(lettering: &Lettering, tiles: usize) -> bool {
+    let pictures = lettering.pictures.len();
+    let wanted = usize::from(lettering.tiles);
+    (pictures == 0 && wanted == 0)
+        || (pictures == LETTERS * TILE_BYTES && usize::from(lettering.first) + wanted <= tiles)
 }
 
 fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {

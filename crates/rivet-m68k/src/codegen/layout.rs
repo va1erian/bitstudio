@@ -2,7 +2,8 @@
 //!
 //! `$FF8000..` is reached by sign-extended 16-bit addresses, so it holds the
 //! runtime's variables, scalar globals, function frames and as many arrays as
-//! fit. `$FF0000..` holds the playfield shadow maps and the remaining arrays.
+//! fit. `$FF0000..` holds the playfield shadow maps, the tiles that letters are
+//! drawn into and the remaining arrays.
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
@@ -28,6 +29,8 @@ pub(crate) struct Layout {
     pub globals: Vec<u32>,
     /// Address of every local of every function.
     pub locals: Vec<Vec<u32>>,
+    /// The copy of the tiles that letters are drawn into.
+    pub letters: u32,
     /// Bytes of RAM in use, stack included.
     pub used: u32,
 }
@@ -58,25 +61,27 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     // Small arrays first gets the most into short-addressable memory; if that
     // leaves a big one homeless, place the big ones first instead.
     arrays.sort_by_key(|&(_, bytes)| bytes);
-    let (high, low) = place(&arrays, high, &mut globals).or_else(|_| {
+    let letters = RAM + SHADOW_BYTES;
+    let low = letters + 32 * u32::from(program.assets.lettering.tiles);
+    let (high, low) = place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
-        place(&arrays, high, &mut globals)
+        place(&arrays, (high, low), &mut globals)
     })?;
     Ok(Layout {
         globals,
         locals,
+        letters,
         used: (low - RAM) + (high - HIGH) + STACK_BYTES,
     })
 }
 
-/// Puts each array above `high` if it fits, else after the shadow maps.
-/// Returns the two ends.
+/// Puts each array above `high` if it fits, else above `low`. Returns the two
+/// ends.
 fn place(
     arrays: &[(usize, u32)],
-    mut high: u32,
+    (mut high, mut low): (u32, u32),
     globals: &mut [u32],
 ) -> Result<(u32, u32), BuildError> {
-    let mut low = RAM + SHADOW_BYTES;
     for &(i, bytes) in arrays {
         if high.checked_add(bytes).is_some_and(|end| end <= HIGH_END) {
             globals[i] = high;

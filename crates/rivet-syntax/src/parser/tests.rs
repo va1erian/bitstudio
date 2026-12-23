@@ -45,6 +45,23 @@ fn every_declaration_parses() {
 }
 
 #[test]
+fn a_font_has_tiles_a_picture_or_both() {
+    let font = |source: &str| match items(source).pop() {
+        Some(Item::Font(font)) => (font.tiles, font.path.map(|path| path.text)),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(font("font = \"f.png\";"), (None, Some("f.png".into())));
+    assert_eq!(font("font: 90;"), (Some(90), None));
+    assert_eq!(
+        font("font: 90 = \"f.png\";"),
+        (Some(90), Some("f.png".into()))
+    );
+    for wrong in ["font;", "font:;", "font: many;", "font: 90 \"f.png\";"] {
+        assert!(!messages(wrong).is_empty(), "{wrong}");
+    }
+}
+
+#[test]
 fn precedence_follows_rust() {
     let stmts = body("x = 1 + 2 * 3 == 7 && a | b << 1 != 0;");
     let StmtKind::Assign(_, None, value) = &stmts[0] else {

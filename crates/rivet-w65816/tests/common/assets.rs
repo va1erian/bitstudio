@@ -113,6 +113,7 @@ pub fn assets() -> Assets {
                 ]],
             ),
         ],
+        ..Assets::default()
     }
 }
 

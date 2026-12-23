@@ -54,7 +54,11 @@ rt_end_frame:
     sta $2100
     rep #$20
     .a16
+    jsr.w upload_letters
+    lda.l $7E0000+LETTERS_LATE
+    bne @rows_done
     jsr.w upload_rows
+@rows_done:
     jsr.w read_pads
     plb
 

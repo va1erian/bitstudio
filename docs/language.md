@@ -236,6 +236,43 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
 
+### Letters of their own width
+
+`front.text` puts every letter in a tile of its own, so an `i` is as wide as an
+`M`. `front.write` sets them side by side by the pixel:
+
+```rust
+font: 100 = "gfx/font.png";                 // 100 tiles to draw letters into
+start {
+    let end = front.write(20, 3, "Will it fill the inn? ");
+    front.write_number(end, 3, 42);
+}
+```
+
+| | |
+|---|---|
+| `front.write(x, y, "Hello")` | a text; `x` is in **pixels**, `y` in tiles |
+| `front.write_letter(x, y, code)` | one letter, for a text that appears bit by bit |
+| `front.write_number(x, y, value)` | a number, without padding |
+| `words.width()`, `letter_width(code)` | pixels, to centre a text or to wrap it |
+
+The first three give the `x` behind what they wrote. The compiler measures the
+letters: each is as wide as its ink and a gap of one pixel, and a character
+without ink is 4 pixels wide. In a font of several colours, the darkest is taken
+for a shadow and falls into the gap, unless a letter begins with it, as with an
+outline.
+
+These letters are drawn into tiles set aside for them, 1 to 256, as many as `font:`
+says; `font: 100;` uses the built-in font. They take room from the other tiles, of
+which a playfield has 1024 on PC and Super Nintendo. A tile belongs to the cell a
+letter was written to and is free again when that cell shows something else, so
+clear a text as any other, with `fill`. Count one for each 8 pixels of text on the
+screen; when all are taken, the oldest text loses its tiles to the new one.
+
+A letter drawn covers what was right of it in its tiles and keeps what was left, so
+write a line from left to right. It costs a console about a thirtieth of a frame,
+many times a tile of `front.text`. Write a text when it changes, not in every frame.
+
 `target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
 leaves only one branch in the program.
 
@@ -247,6 +284,9 @@ tiles BRICKS = "gfx/bricks.png";            // 8x8 tiles, numbered row by row
 map LEVEL_1 = "maps/level1.map";
 font = "gfx/font.png";                      // optional: 96 tiles from space on
 ```
+
+`font: 100 = "gfx/font.png";` also sets tiles aside for
+[letters of their own width](#letters-of-their-own-width).
 
 A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
 per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a

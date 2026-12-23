@@ -39,7 +39,8 @@ fn per_iteration(declarations: &str, body: &str) -> u64 {
 
 #[test]
 fn costs_of_common_operations() {
-    let arrays = "resource x: [fix; 128] = [1.5; 128]; resource vx: [fix; 128] = [0.25; 128];
+    let arrays =
+        "font: 100; resource x: [fix; 128] = [1.5; 128]; resource vx: [fix; 128] = [0.25; 128];
         resource w: [u16; 128] = [3; 128]; resource a: u16 = 40000; resource b: u16 = 0;
         resource f: fix = 1.5; resource g: fix = 0.75; resource n: i32 = 0;";
     let cases = [
@@ -56,6 +57,10 @@ fn costs_of_common_operations() {
         ("u16 rem by 10", "b = a % 10;"),
         ("array read and write", "w[i & 127] += 1;"),
         ("random(8)", "b = random(8);"),
+        (
+            "write_letter",
+            "front.write_letter((i * 7 & 255) as i16, 5, 97);",
+        ),
         ("set_cell", "back.put(i as i16, 3, blank);"),
         (
             "random tile put",

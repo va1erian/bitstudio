@@ -1,10 +1,10 @@
 //! Declarations.
 
 use super::{Failed, Parsed, Parser};
-use crate::TokenKind;
 use crate::ast::{
-    Expr, ExprKind, Field, File, Function, Item, Name, Param, Setting, TypeRef, Variable,
+    Expr, ExprKind, Field, File, Font, Function, Item, Name, Param, Setting, TypeRef, Variable,
 };
+use crate::{Span, TokenKind};
 
 /// The words that begin a declaration, where parsing resumes after an error.
 const STARTERS: &[&str] = &[
@@ -110,7 +110,7 @@ impl Parser<'_> {
             "sprite" => self.sprite(),
             "tiles" => self.asset().map(|(name, path)| Item::Tiles(name, path)),
             "map" => self.asset().map(|(name, path)| Item::Map(name, path)),
-            "font" => self.path_value().map(Item::Font),
+            "font" => self.font(first.span),
             "sound" => {
                 let name = self.name("the sound's name")?;
                 self.expect("{")?;
@@ -198,21 +198,32 @@ impl Parser<'_> {
         let name = self.name("the sprite's name")?;
         self.expect(":")?;
         self.expect("(")?;
-        let width = self.size()?;
+        let width = self.size("a sprite's size is written as plain numbers")?;
         self.expect(",")?;
-        let height = self.size()?;
+        let height = self.size("a sprite's size is written as plain numbers")?;
         self.expect(")")?;
         Ok(Item::Sprite(name, (width, height), self.path_value()?))
     }
 
-    fn size(&mut self) -> Parsed<u32> {
+    fn font(&mut self, span: Span) -> Parsed<Item> {
+        let mut tiles = None;
+        if self.eat(":") {
+            tiles = Some(self.size("the tiles for letters are written as a plain number")?);
+            if self.eat(";") {
+                let path = None;
+                return Ok(Item::Font(Font { span, tiles, path }));
+            }
+        }
+        let path = Some(self.path_value()?);
+        Ok(Item::Font(Font { span, tiles, path }))
+    }
+
+    /// A number that is known without evaluating anything, or `problem`.
+    fn size(&mut self, problem: &str) -> Parsed<u32> {
         match self.expr()?.kind {
             ExprKind::Int(value) => Ok(u32::try_from(value).unwrap_or(0)),
             _ => {
-                self.report(
-                    self.last_span(),
-                    "a sprite's size is written as plain numbers".into(),
-                );
+                self.report(self.last_span(), problem.into());
                 Err(Failed)
             }
         }

@@ -96,6 +96,8 @@ pub struct Context<'a> {
     pub evaluating: u32,
     pub target: Target,
     pub entities: u16,
+    /// How many tiles letters of their own width can be drawn into.
+    pub letter_tiles: u16,
     /// Names and the file that declares them.
     pub symbols: HashMap<&'a str, (Symbol, u16)>,
     pub constants: Vec<Constant<'a>>,

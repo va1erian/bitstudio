@@ -2,7 +2,7 @@
 //! `validate` checks the meaning.
 
 use rivet_mir::SourceLine;
-use rivet_mir::assets::{Assets, Piece, SpriteImage};
+use rivet_mir::assets::{Assets, Lettering, Piece, SpriteImage};
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
@@ -82,6 +82,16 @@ impl<'a> Reader<'a> {
             sprite_tiles: Vec::new(),
             palette: self.list(2, Reader::u16)?,
             sprites: self.list(7, Reader::sprite)?,
+            lettering: self.lettering()?,
+        })
+    }
+
+    fn lettering(&mut self) -> Result<Lettering> {
+        let len = self.count(1)?;
+        Ok(Lettering {
+            pictures: self.take(len)?.to_vec(),
+            first: self.u16()?,
+            tiles: self.u16()?,
         })
     }
 

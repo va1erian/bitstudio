@@ -41,6 +41,9 @@ impl Writer {
         self.bytes(&assets.tiles);
         self.list(&assets.palette, |w, &c| w.u16(c));
         self.list(&assets.sprites, Writer::sprite);
+        self.bytes(&assets.lettering.pictures);
+        self.u16(assets.lettering.first);
+        self.u16(assets.lettering.tiles);
     }
 
     fn sprite(&mut self, sprite: &SpriteImage) {

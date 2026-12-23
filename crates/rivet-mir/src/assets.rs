@@ -31,6 +31,27 @@ pub struct SpriteImage {
     pub frames: Vec<Vec<Piece>>,
 }
 
+/// How many letters a font has: ASCII from the space on.
+pub const LETTERS: usize = 96;
+
+/// The most tiles letters can be drawn into: what the consoles send to video
+/// memory in three vertical blanks.
+pub const MAX_LETTER_TILES: u16 = 256;
+
+/// What text with letters of their own width is drawn with. Empty in a program
+/// that has none.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Lettering {
+    /// The [`LETTERS`] as 32-byte tiles in the format of [`Assets::tiles`], each
+    /// at the left edge of its tile. The first, the space, is nothing but
+    /// paper: the colour that letters stand on.
+    pub pictures: Vec<u8>,
+    /// The first of the playfield tiles that letters are drawn into.
+    pub first: u16,
+    /// How many of those there are, at most [`MAX_LETTER_TILES`].
+    pub tiles: u16,
+}
+
 /// All graphics of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
@@ -45,4 +66,6 @@ pub struct Assets {
     pub palette: Vec<u16>,
     /// The sprite images, in `HalOp::Sprite` numbering.
     pub sprites: Vec<SpriteImage>,
+    /// Letters for [`HalOp::DrawLetter`](crate::HalOp::DrawLetter).
+    pub lettering: Lettering,
 }

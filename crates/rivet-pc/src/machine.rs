@@ -142,7 +142,7 @@ impl Machine for PcMachine {
             return Err(error);
         }
         let state = &mut self.state;
-        state.video.render(&self.image.assets.tiles);
+        state.video.render();
         state.video.clear_sprites();
         state.synth.render(&mut state.audio);
         let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);

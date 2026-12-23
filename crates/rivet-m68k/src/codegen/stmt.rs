@@ -17,6 +17,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Fade => "hal_fade",
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
+        HalOp::DrawLetter => "hal_draw_letter",
         HalOp::Log => return None,
     })
 }

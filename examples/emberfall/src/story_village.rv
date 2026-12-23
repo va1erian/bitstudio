@@ -203,7 +203,7 @@ script ranger {
     }
     party.size = 3;
     window(LEFT, 1, 32, 6);
-    front.text(LEFT + 2, 2, "WHO IS FINN?");
+    label(LEFT + 2, 2, "WHO IS FINN?");
     window(LEFT, 7, 32, 12);
     roll_hero_at(2, COLUMN);
     wait(40);
@@ -237,7 +237,7 @@ script celebrate {
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
     talk("ELDER", "Three hundred years more! And this time we will put a lid on it.");
     window(LEFT + 8, 2, 16, 3);
-    front.text(LEFT + 10, 3, "T H E  E N D");
+    centred(3, "T H E   E N D");
     wait(200);
     say("You can go on exploring. Thank you for playing!");
     front.clear();

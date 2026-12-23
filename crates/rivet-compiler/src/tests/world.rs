@@ -1,5 +1,6 @@
 //! Entities, events, the screen, input and sound.
 
+use rivet_mir::assets::Lettering;
 use rivet_mir::{HalOp, Target};
 
 use super::{compiled, logs, run_with, try_compile};
@@ -173,6 +174,26 @@ fn programs_only_carry_what_they_use() {
     );
     assert!(!small.tables.iter().any(|t| t.name == "__TEXT"));
     assert!(!small.globals.iter().any(|g| g.name.starts_with("Hitbox")));
+    let plain = compiled("start { front.text(1, 1, \"PLAIN\"); }");
+    assert_eq!(plain.assets.lettering, Lettering::default());
+    assert!(!plain.tables.iter().any(|t| t.name == "__WIDTHS"));
+    assert!(!plain.globals.iter().any(|g| g.name.starts_with("__letter")));
+}
+
+#[test]
+fn letters_have_their_own_width() {
+    let found = logs(
+        "font: 20;",
+        "log(letter_width(105) as i32); log(letter_width(77) as i32);
+         log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
+         log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);",
+    );
+    let [i, m, both, end, number, digits] = found[..] else {
+        panic!("{found:?}")
+    };
+    assert!(0 < i && i < m && m <= 8, "{found:?}");
+    assert_eq!((both, end), (i + m, 3 + i + m));
+    assert_eq!(number, digits);
 }
 
 #[test]

@@ -12,6 +12,7 @@ use rivet_m68k::Rom;
 use rivet_mir::{Program, Target};
 
 const SOURCE: &str = r#"
+font: 100;
 sprite DOT: (8, 8) = "dot.png";
 
 component Vel { x: fix = 0.5 }
@@ -36,6 +37,7 @@ fn b_mul_half() { for i in 0..100 { acc = a * 0.5; } }
 fn b_mul_const() { for i in 0..100 { acc = a * 1.5; } }
 fn b_mul_int() { for i in 0..100 { acc = a * (i as fix); } }
 fn b_random() { for i in 0..100 { n = random(320); } }
+fn b_write() { for i in 0..100 { front.write_letter(i * 7 & 255, 5, 97); } }
 fn b_set_cell() { for i in 0..100 { back.put(i, 3, blank); } }
 
 system move_all {
@@ -54,6 +56,7 @@ system call_benches {
     b_mul_int();
     b_random();
     b_set_cell();
+    b_write();
 }
 "#;
 
@@ -108,6 +111,7 @@ fn cycles_of_common_operations() {
         ("fix * integer", "b_mul_int"),
         ("random(320)", "b_random"),
         ("back.put (unchanged cell)", "b_set_cell"),
+        ("front.write_letter", "b_write"),
     ] {
         let cycles = machine.call(&label(name)).saturating_sub(empty);
         println!("{what}: {}", cycles / 100);

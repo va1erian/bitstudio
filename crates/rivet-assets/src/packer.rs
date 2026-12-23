@@ -5,6 +5,7 @@ mod layout;
 use rivet_mir::Target;
 use rivet_mir::assets::Assets;
 
+use crate::letters::{self, Extent};
 use crate::palette::{self, PALETTES, Packing};
 use crate::sheet::Indexed;
 use crate::{AssetError, Picture};
@@ -39,11 +40,22 @@ pub struct Packed {
     pub assets: Assets,
     /// The playfield cells of each tile sheet, indexed by [`TileSetId`].
     pub tile_sets: Vec<TileSet>,
+    /// The playfield cell of the first tile letters are drawn into, or 0.
+    pub letter_cell: u16,
 }
 
 struct TileSheet {
     name: String,
     image: Indexed,
+}
+
+/// Letters of their own width.
+struct LetterSheet {
+    /// The font's sheet.
+    font: TileSetId,
+    extents: Vec<Extent>,
+    /// The tiles to draw them into.
+    tiles: u16,
 }
 
 struct SpriteSheet {
@@ -62,6 +74,7 @@ pub struct Packer {
     target: Target,
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
+    letters: Option<LetterSheet>,
 }
 
 impl Packer {
@@ -71,6 +84,7 @@ impl Packer {
             target,
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
+            letters: None,
         }
     }
 
@@ -85,6 +99,17 @@ impl Packer {
             image,
         });
         Ok(TileSetId(self.tile_sheets.len() - 1))
+    }
+
+    /// Reserves `tiles` playfield tiles, after those of the sheets, to draw the
+    /// letters of `picture` into. It was added as the sheet `font` and has at
+    /// least 96 tiles.
+    pub fn letters(&mut self, font: TileSetId, picture: &Picture, tiles: u16) {
+        self.letters = Some(LetterSheet {
+            font,
+            extents: letters::extents(picture),
+            tiles,
+        });
     }
 
     /// Adds a sprite sheet cut into frames of `width` x `height` (multiples of

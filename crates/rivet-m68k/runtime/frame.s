@@ -26,6 +26,7 @@ hal_end_frame:
     move.l (rt_hscroll).w,(VDP_DATA).l
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
+    jsr upload_letters
 
     tst.b d7
     beq .rows
@@ -33,6 +34,8 @@ hal_end_frame:
     ; ($E0-$E7, on NTSC) it still draws the border. Rows go up meanwhile. With
     ; $EB they stop being started at $E7; a few lines more do no harm here.
     move.w #$EB,d5
+    tst.w (rt_letters_late).w
+    bne .border
     jsr upload_rows
 .border:
     cmpi.b #$E8,(VDP_VCOUNTER).l
@@ -43,7 +46,10 @@ hal_end_frame:
     jsr dma
 .rows:
     move.w #$100,d5                     ; until the picture starts
+    tst.w (rt_letters_late).w
+    bne .pads
     jsr upload_rows
+.pads:
     jsr read_pads
     clr.w (rt_sprite_n).w
     move.l (rt_vcount).w,d0

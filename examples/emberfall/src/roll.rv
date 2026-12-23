@@ -9,8 +9,8 @@ fn make_party() {
     back.clear();
     lights_on();
     window(LEFT, 1, 32, 6);
-    front.text(LEFT + 2, 2, "ROLL THE DICE FOR");
-    front.text(LEFT + 2, 3, "THE FATE OF YOUR PARTY");
+    label(LEFT + 2, 2, "ROLL THE DICE FOR");
+    label(LEFT + 2, 3, "THE FATE OF YOUR PARTY");
     window(LEFT, 7, 32, 12);
     let mut happy = false;
     while !happy {
@@ -30,16 +30,16 @@ fn roll_hero(who: i16) {
 // Rolls one hero in the open window, in the column at `x`.
 fn roll_hero_at(who: i16, x: i16) {
     paper(x, 8, 6, 9);
-    front.text(x, 8, HERO_NAMES[who]);
-    front.text(x, 9, JOB_NAMES[hero.job[who]]);
+    label(x, 8, HERO_NAMES[who]);
+    label(x, 9, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        front.text(LEFT + 2, 11 + i, STAT_NAMES[i]);
+        label(LEFT + 2, 11 + i, STAT_NAMES[i]);
         let value = throw_dice(LEFT + 25);
         hero.stats[who * STATS + i] = value;
         tally(x + 2, 11 + i, value as i32, 2);
     }
     ready(who);
-    front.text(LEFT + 2, 17, "HEALTH");
+    label(LEFT + 2, 17, "HEALTH");
     tally(x + 1, 17, hero.most_hp[who] as i32, 3);
 }
 

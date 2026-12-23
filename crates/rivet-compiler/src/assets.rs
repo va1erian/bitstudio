@@ -1,15 +1,13 @@
 //! Loads the pictures and maps a program names.
 
-use rivet_assets::{AssetError, Map, Packer, Picture, SpriteId, TileSetId};
-use rivet_mir::assets::Assets;
-use rivet_syntax::ast::{File, Item, Name};
+use rivet_assets::{AssetError, Map, Packer, Picture, SpriteId, TileSetId, letter_widths};
+use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{File, Font, Item, Name};
 
 use crate::Files;
 use crate::context::{Checked, Context, Symbol};
 use crate::types::Type;
-
-/// Tiles of a font: ASCII from the space on.
-const FONT_TILES: usize = 96;
 
 /// A picture that waits for its place in video memory.
 enum Pending<'a> {
@@ -17,11 +15,25 @@ enum Pending<'a> {
     Sprite(&'a Name, SpriteId, (u32, u32, u32)),
 }
 
-/// Loads every asset, declares its name and returns the graphics and the
-/// cell of the font's first tile.
-pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> (Assets, u16) {
+/// The graphics of a program, and what the prelude has to know about them.
+pub struct Graphics {
+    /// What the machine loads.
+    pub assets: Assets,
+    /// The cell of the font's first tile.
+    pub font: u16,
+    /// The cell of the first tile letters are drawn into.
+    pub letters: u16,
+    /// The width of each letter in pixels.
+    pub widths: Vec<u8>,
+}
+
+/// Loads every asset and declares its name.
+pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> Graphics {
     let mut packer = Packer::new(cx.target);
-    let font = font(cx, trees, files, &mut packer);
+    let (font, widths) = match font(cx, trees, files, &mut packer) {
+        Ok((id, widths)) => (Some(id), widths),
+        Err(_) => (None, vec![8; LETTERS]),
+    };
     let mut pending = Vec::new();
     for item in trees.iter().flat_map(|f| &f.items) {
         // A name must exist even when its file has a problem.
@@ -62,6 +74,7 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> (
             rivet_assets::Packed {
                 assets: Assets::default(),
                 tile_sets: Vec::new(),
+                letter_cell: 0,
             }
         }
     };
@@ -89,51 +102,67 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> (
             }
         }
     }
-    (packed.assets, font.map_or(0, |id| first_cell(&id)))
+    Graphics {
+        font: font.map_or(0, |id| first_cell(&id)),
+        letters: packed.letter_cell,
+        assets: packed.assets,
+        widths,
+    }
 }
 
+/// Adds the font, and returns its sheet and the widths of its letters.
 fn font<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
     files: &dyn Files,
     packer: &mut Packer,
-) -> Option<TileSetId> {
-    let mut paths = trees
+) -> Checked<(TileSetId, Vec<u8>)> {
+    let mut fonts = trees
         .iter()
         .flat_map(|f| &f.items)
         .filter_map(|item| match item {
-            Item::Font(path) => Some(path),
+            Item::Font(font) => Some(font),
             _ => None,
         });
-    let own = paths.next();
-    if let Some(second) = paths.next() {
+    let own = fonts.next();
+    if let Some(second) = fonts.next() {
         let _ = cx.error::<()>(second.span, "a program has one font");
     }
-    let picture = match own {
-        Some(path) => picture(cx, files, path).ok()?,
+    let path = own.and_then(|font| font.path.as_ref());
+    let picture = match path {
+        Some(path) => picture(cx, files, path)?,
         None => rivet_assets::font(),
     };
+    let span = path.map(|path| path.span).unwrap_or_default();
     let tiles = (picture.width / 8 * (picture.height / 8)) as usize;
-    let span = own.map(|path| path.span).unwrap_or_default();
-    if tiles < FONT_TILES {
-        let message = format!("a font has {FONT_TILES} tiles, from the space on; this has {tiles}");
-        let _ = cx.error::<()>(span, message);
-        return None;
+    if tiles < LETTERS {
+        let message = format!("a font has {LETTERS} tiles, from the space on; this has {tiles}");
+        return cx.error(span, message);
     }
     let added = packer.tiles("the font", &picture);
-    asset_result(
-        cx,
-        own.unwrap_or(&Name {
-            text: String::new(),
-            span,
-        }),
-        added,
-    )
-    .ok()
+    let id = asset_result(cx, span, added)?;
+    if let Some(Font {
+        span,
+        tiles: Some(tiles),
+        ..
+    }) = own
+    {
+        cx.letter_tiles = letter_tiles(cx, *span, *tiles)?;
+        packer.letters(id, &picture, cx.letter_tiles);
+    }
+    Ok((id, letter_widths(&picture)))
 }
 
-fn asset_result<T>(cx: &mut Context<'_>, at: &Name, result: Result<T, AssetError>) -> Checked<T> {
-    result.or_else(|error| cx.error(at.span, error.to_string()))
+fn letter_tiles(cx: &mut Context<'_>, span: Span, tiles: u32) -> Checked<u16> {
+    let most = u32::from(MAX_LETTER_TILES);
+    if !(1..=most).contains(&tiles) {
+        return cx.error(span, format!("letters take between 1 and {most} tiles"));
+    }
+    Ok(tiles as u16)
+}
+
+fn asset_result<T>(cx: &mut Context<'_>, at: Span, result: Result<T, AssetError>) -> Checked<T> {
+    result.or_else(|error| cx.error(at, error.to_string()))
 }
 
 fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec<u8>> {
@@ -144,7 +173,7 @@ fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec<u8>
 
 fn picture(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Picture> {
     let bytes = read(cx, files, path)?;
-    asset_result(cx, path, Picture::decode_png(&bytes))
+    asset_result(cx, path.span, Picture::decode_png(&bytes))
 }
 
 fn tiles(
@@ -155,7 +184,7 @@ fn tiles(
     path: &Name,
 ) -> Checked<TileSetId> {
     let picture = picture(cx, files, path)?;
-    asset_result(cx, path, packer.tiles(&name.text, &picture))
+    asset_result(cx, path.span, packer.tiles(&name.text, &picture))
 }
 
 fn sprite(
@@ -167,7 +196,11 @@ fn sprite(
     path: &Name,
 ) -> Checked<(SpriteId, (u32, u32, u32))> {
     let picture = picture(cx, files, path)?;
-    let id = asset_result(cx, path, packer.sprite(&name.text, &picture, width, height))?;
+    let id = asset_result(
+        cx,
+        path.span,
+        packer.sprite(&name.text, &picture, width, height),
+    )?;
     let frames = (picture.width / width) * (picture.height / height);
     Ok((id, (width, height, frames)))
 }
@@ -176,7 +209,7 @@ fn sprite(
 fn map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<i32> {
     let bytes = read(cx, files, path)?;
     let text = String::from_utf8_lossy(&bytes);
-    let map = asset_result(cx, path, Map::parse(&text))?;
+    let map = asset_result(cx, path.span, Map::parse(&text))?;
     let pool = &mut cx.tables[cx.pools.maps.index()].data;
     let at = pool.len();
     pool.extend([i32::from(map.width), i32::from(map.height)]);

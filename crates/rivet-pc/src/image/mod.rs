@@ -18,7 +18,7 @@ pub(crate) const MAX_SLOTS: usize = 1 << 22;
 pub(crate) const MAX_CODE: usize = 1 << 22;
 
 const MAGIC: [u8; 4] = *b"RVX\x1a";
-const VERSION: u16 = 1;
+const VERSION: u16 = 2;
 
 /// Why a file is not a usable program.
 #[derive(Clone, Debug, PartialEq, Eq)]
