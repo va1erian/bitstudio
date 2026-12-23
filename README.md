@@ -52,7 +52,9 @@ system fall {
 
 ## Start
 
-You need [Rust](https://rustup.rs). BitStudio is developed on Windows.
+Programs for Windows and Linux are attached to each
+[release](https://github.com/va1erian/bitstudio/releases). To build from source,
+you need [Rust](https://rustup.rs). BitStudio is developed on Windows.
 
 ```bash
 cargo run --release -p bitstudio -- --project examples/bricks
