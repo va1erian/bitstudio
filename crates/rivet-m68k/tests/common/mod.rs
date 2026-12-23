@@ -24,8 +24,10 @@ impl Bus<'_> {
             let byte = if at >= 0x00FF_0000 {
                 self.ram[(at - 0x00FF_0000) as usize]
             } else {
-                // The hardware reads as idle: no chip is busy.
-                let open = if self.io { 0 } else { 0xFF };
+                // The sound chip is never busy; everything else floats high,
+                // which reads as released pad buttons.
+                let idle = self.io && (0x00A0_4000..0x00A0_4004).contains(&at);
+                let open = if idle { 0 } else { 0xFF };
                 self.rom.get(at as usize).copied().unwrap_or(open)
             };
             value << 8 | u32::from(byte)
@@ -104,9 +106,16 @@ impl<'r> Machine<'r> {
     }
 
     /// Like [`Machine::call`], but may stop on reaching `stop` instead of
-    /// returning. A wait for vertical blank ends at once.
+    /// returning.
     pub fn call_until(&mut self, label: &str, stop: Option<&str>) -> u64 {
-        let stop = stop.map_or(SENTINEL, |s| self.rom.symbols[s]);
+        let stop = stop.map(|s| self.rom.symbols[s]);
+        self.run(label, |pc, _| Some(pc) != stop)
+    }
+
+    /// Runs from `label` until it returns or `proceed`, asked before every
+    /// instruction, says no. A wait for vertical blank ends at once. Returns
+    /// the cycles taken.
+    pub fn run(&mut self, label: &str, mut proceed: impl FnMut(u32, &Bus<'_>) -> bool) -> u64 {
         let spin = self.rom.symbols.get("hal_end_frame.spin").copied();
         let target = self.rom.symbols[label];
         let stack = 0x00FF_FFF0;
@@ -116,18 +125,17 @@ impl<'r> Machine<'r> {
         self.cpu.set_supervisor_stack_pointer(stack);
         self.cpu.set_pc(target, &mut self.bus);
         let mut cycles = 0;
-        while self.cpu.pc() != SENTINEL && self.cpu.pc() != stop {
+        while self.cpu.pc() != SENTINEL && proceed(self.cpu.pc(), &self.bus) {
             if Some(self.cpu.pc()) == spin {
                 // The low byte of the long word `rt_vcount`.
-                let at = 0x8013;
-                self.bus.ram[at] = self.bus.ram[at].wrapping_add(1);
+                self.bus.ram[0x8013] = self.bus.ram[0x8013].wrapping_add(1);
             }
             cycles += u64::from(self.cpu.execute_instruction(&mut self.bus));
-            assert!(cycles < 50_000_000, "{label} does not return");
+            assert!(cycles < 100_000_000, "{label} does not return");
             assert!(!self.cpu.address_error(), "address error in {label}");
             let pc = self.cpu.pc();
             assert!(
-                pc == SENTINEL || pc == stop || (pc as usize) < self.bus.rom.len(),
+                pc == SENTINEL || (pc as usize) < self.bus.rom.len(),
                 "{label} jumped to {pc:06X}"
             );
         }

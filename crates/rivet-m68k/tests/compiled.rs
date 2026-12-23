@@ -1,0 +1,179 @@
+//! A compiled game, traced: every hardware operation the machine code asks for
+//! must be the one the reference interpreter asks for, with the same
+//! arguments, frame after frame.
+
+mod common;
+
+use common::Machine;
+use rivet_compiler::{Files, Options, Source, compile};
+use rivet_mir::interp::{Hal, Interp};
+use rivet_mir::{HalOp, Program, Target, Ty};
+
+const SOURCE: &str = r#"
+sprite DOT: (8, 8) = "dot.png";
+
+component Vel { x: fix = 0.75, y: fix = -0.5 }
+
+resource score: i32 = 0;
+resource angle: u8 = 0;
+
+event Bounced(who: Entity);
+
+sound PING { wave: square, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
+
+start {
+    front.text(1, 1, "SCORE");
+    for i in 0..24 {
+        spawn (
+            Pos { x: random(300) as fix, y: random(200) as fix },
+            Sprite { image: DOT },
+            Vel { x: (i as fix) * 0.375 - 3.0, y: 1.0 + (random(8) as fix) / 3.0 },
+        );
+    }
+}
+
+system move_all {
+    for e @ (pos: mut Pos, vel: mut Vel) {
+        pos.x += vel.x;
+        pos.y += vel.y * 1.5;
+        if pos.x < 0.0 || pos.x > 312.0 {
+            vel.x = -vel.x;
+            emit Bounced(e);
+        }
+        if pos.y < 0.0 || pos.y > 216.0 {
+            vel.y = -vel.y;
+            emit Bounced(e);
+        }
+    }
+}
+
+system show {
+    angle += 3;
+    back.scroll((sin(angle) * 40.0) as i16, (cos(angle) * 40.0) as i16);
+    front.number(7, 1, score, 6);
+    log(score * 1000003 / 7);
+    log(score % 10);
+}
+
+on Bounced(who) {
+    score += 7 * (who[Pos].x as i32 + 1);
+    play(PING);
+}
+"#;
+
+const FRAMES: u32 = 120;
+
+struct Dot;
+
+impl Files for Dot {
+    fn read(&self, _path: &str) -> Result<Vec<u8>, String> {
+        rivet_machine::encode_png(8, 8, &[255; 256]).map_err(|e| e.to_string())
+    }
+}
+
+type Trace = Vec<(HalOp, Vec<i32>)>;
+
+#[derive(Default)]
+struct Recorder {
+    frames: u32,
+    trace: Trace,
+}
+
+impl Hal for Recorder {
+    fn call(&mut self, op: HalOp, args: &[i32]) -> Option<i32> {
+        // The console has no log.
+        if op != HalOp::Log {
+            self.trace.push((op, args.to_vec()));
+        }
+        if op != HalOp::EndFrame {
+            return Some(0);
+        }
+        self.frames += 1;
+        (self.frames < FRAMES).then_some(1)
+    }
+}
+
+fn routine(op: HalOp) -> &'static str {
+    match op {
+        HalOp::EndFrame => "hal_end_frame",
+        HalOp::Sprite => "hal_sprite",
+        HalOp::SetCell => "hal_set_cell",
+        HalOp::GetCell => "hal_get_cell",
+        HalOp::Scroll => "hal_scroll",
+        HalOp::SetColor => "hal_set_color",
+        HalOp::Fade => "hal_fade",
+        HalOp::Pad => "hal_pad",
+        HalOp::Voice => "hal_voice",
+        HalOp::Log => "",
+    }
+}
+
+const OPS: [HalOp; 9] = [
+    HalOp::EndFrame,
+    HalOp::Sprite,
+    HalOp::SetCell,
+    HalOp::GetCell,
+    HalOp::Scroll,
+    HalOp::SetColor,
+    HalOp::Fade,
+    HalOp::Pad,
+    HalOp::Voice,
+];
+
+fn build(entities: u16) -> Program {
+    let sources = [Source {
+        name: "game.rv".into(),
+        text: SOURCE.into(),
+    }];
+    let options = Options {
+        target: Target::MegaDrive,
+        title: "Trace".into(),
+        entities,
+    };
+    compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"))
+}
+
+#[test]
+fn a_game_asks_the_hardware_what_the_interpreter_does() {
+    let program = build(32);
+    let mut interp = Interp::new(&program, Recorder::default());
+    assert_eq!(interp.call(program.entry, &[]), None);
+    let expected = interp.hal.trace;
+
+    let rom = rivet_m68k::build(&program).unwrap_or_else(|e| panic!("{e}"));
+    let mut machine = Machine::new(&rom);
+    machine.bus.io = true;
+    machine.call("sound_init");
+    machine.call("game_init");
+    let entries: Vec<(u32, HalOp)> = OPS
+        .iter()
+        .map(|&op| (rom.symbols[routine(op)], op))
+        .collect();
+    let mut trace = Trace::new();
+    machine.run("game_entry", |pc, bus| {
+        if let Some(&(_, op)) = entries.iter().find(|e| e.0 == pc) {
+            let args = op.params().iter().enumerate().map(|(i, &ty)| {
+                let word = bus.read(0x00FF_8000 + 2 * i as u32, 2) as u16;
+                match ty {
+                    Ty::I16 => i32::from(word as i16),
+                    _ => i32::from(word),
+                }
+            });
+            trace.push((op, args.collect()));
+        }
+        trace.len() < expected.len()
+    });
+    for (i, (actual, expected)) in trace.iter().zip(&expected).enumerate() {
+        assert_eq!(actual, expected, "operation {i} of {}", trace.len());
+    }
+    assert_eq!(trace.len(), expected.len());
+    assert!(trace.iter().any(|(op, _)| *op == HalOp::Voice));
+    for (i, values) in interp.globals.iter().enumerate() {
+        let name = &program.globals[i].name;
+        assert_eq!(
+            &machine.global(&program, i),
+            values,
+            "global {i} {name}\n{program}"
+        );
+    }
+}
