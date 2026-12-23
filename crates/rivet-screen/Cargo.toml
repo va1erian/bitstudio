@@ -1,0 +1,22 @@
+[package]
+name = "rivet-screen"
+description = "Showing a game's picture: whole-number scaling and the CRT shader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Drawing with the GPU; without it there are only the shader and the layout.
+gpu = ["dep:wgpu"]
+
+[dependencies]
+wgpu = { workspace = true, optional = true }
+
+[dev-dependencies]
+png.workspace = true
+pollster.workspace = true

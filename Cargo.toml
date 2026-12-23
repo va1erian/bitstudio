@@ -21,6 +21,7 @@ rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }
 rivet-machine = { path = "crates/rivet-machine" }
 rivet-emu = { path = "crates/rivet-emu" }
+rivet-screen = { path = "crates/rivet-screen" }
 rivet-project = { path = "crates/rivet-project" }
 mdstudio-editors = { path = "crates/mdstudio-editors" }
 xui-paint = { path = "vendor/xui-paint" }
@@ -43,10 +44,14 @@ xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635a
 bincode = "2"
 cpal = "0.18"
 minifb = "0.29"
+naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
+pollster = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 toml_edit = "0.25"
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "dx12", "vulkan", "metal", "gles"] }
+winit = "0.30"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
