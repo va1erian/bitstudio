@@ -167,7 +167,6 @@ fn seat_look(seat: i16) -> i16 {
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
     screen.stage(AREA_STAGES[here]);
-    front.clear();
     screen.backdrop(rgb(0, 0, 0));
     aim_camera();
     scroll_area();
