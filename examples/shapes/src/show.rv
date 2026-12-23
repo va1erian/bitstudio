@@ -57,7 +57,8 @@ system write_name when named < 10 {
 // written just before its column comes into view.
 system roll_words {
     words_x += step;
-    while column * 8 < words_x + screen.width as u16 + 16 {
+    // Both wrap, at different times, so what counts is how far they are apart.
+    while (words_x + screen.width as u16 + 16 - column * 8) as i16 > 0 {
         front.put(column as i16, WORDS_ROW, letter(WORDS.at(next_letter)));
         column += 1;
         next_letter += 1;
