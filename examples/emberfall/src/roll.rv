@@ -69,8 +69,8 @@ fn throw_dice(x: i16) -> i16 {
 
 fn draw_die(x: i16, y: i16, value: i16) {
     let look = DIE + (value - 1) * 2;
-    front.put(x, y, look.over());
-    front.put(x + 1, y, (look + 1).over());
-    front.put(x, y + 1, (look + 12).over());
-    front.put(x + 1, y + 1, (look + 13).over());
+    put(x, y, look);
+    put(x + 1, y, look + 1);
+    put(x, y + 1, look + 12);
+    put(x + 1, y + 1, look + 13);
 }

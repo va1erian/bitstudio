@@ -12,6 +12,7 @@ fn fill_village() {
     for x in 17..19 { spot(x, 12, well); }
     spot(14, 21, village_sign);
     if is(Flag::FlameBack) {
+        burning = true;
         flame = spawn (
             Pos { x: -64.0, y: 0.0 },
             Sprite { image: FIRE },
@@ -19,6 +20,8 @@ fn fill_village() {
             Depth { feet: 66 },
             At { x: 208, y: 93, column: 13, row: 8 },
         );
+        // Nobody walks through the flames.
+        for x in 13..15 { spawn (At { x: x * 16, y: 112, column: x, row: 7 }, Solid); }
     }
     person(VILLAGE_FOLK, 0, 9, 9, Dir::Down, woman).add(Wander { wait: 60 });
     person(VILLAGE_FOLK, 1, 21, 10, Dir::Left, farmer).add(Wander { wait: 90 });
@@ -26,6 +29,11 @@ fn fill_village() {
 }
 
 resource flame: Entity = none;
+
+// Whether a tile of the village is of the bowl of the brazier.
+fn in_bowl(x: i16, y: i16) -> bool {
+    y >> 1 == 7 && x >= 25 && x <= 30
+}
 
 system flicker when here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
     if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
@@ -217,7 +225,7 @@ script ranger {
     open_sheet("Who is Finn?");
     roll_hero_at(2, COLUMN);
     wait(40);
-    front.clear();
+    close(LEFT, 0, 32, 19);
     // Someone who joins late has seen something of the world.
     if hero.level[0] > 2 { hero.xp[2] = 60; }
     play(LEVEL_UP);
@@ -250,6 +258,6 @@ script celebrate {
     centred(3, "T H E   E N D");
     wait(200);
     say("You can go on exploring. Thank you for playing!");
-    front.clear();
+    close(LEFT + 8, 2, 16, 3);
     silent = true;
 }

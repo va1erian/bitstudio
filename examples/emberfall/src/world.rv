@@ -1,5 +1,7 @@
 // Areas, the camera, and the part of the map that is on the screen.
 
+// Each area is painted in two layers: the ground, and the tops of things, which hide
+// whoever is behind them. The tiles of the tops are `TOPS` behind those of the ground.
 tiles WORLD = "gfx/world.png";
 tiles VILLAGE = "gfx/village.png";
 tiles HOUSE = "gfx/house.png";
@@ -50,6 +52,8 @@ resource leader: Entity = none;
 resource song_of: Area = Area::World;
 resource silent: bool = true;
 resource screen_shift: i16 = 0;
+// Whether the brazier of the village burns in this area.
+resource burning: bool = false;
 
 // The pixel of the area at the corner of the screen, and the tile that was
 // there when the map was last drawn.
@@ -132,6 +136,7 @@ script open_chest {
 fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
     here = area;
+    burning = false;
     for e @ (At) { despawn e; }
     place_party(x, y, dir);
     match area {
@@ -165,6 +170,7 @@ fn show_area() {
     front.clear();
     screen.backdrop(rgb(0, 0, 0));
     aim_camera();
+    scroll_area();
     draw_area();
     view = View::Explore;
     let same = song_of == here || is_home(song_of) && is_home(here);
@@ -190,9 +196,15 @@ fn aim(wanted: i16, most: i16) -> i16 {
     if most < 0 { most / 2 } else { wanted.clamp(0, most) }
 }
 
-fn cell_at(x: i16, y: i16) -> tile {
-    let cell = AREA_MAPS[here].at(x, y);
-    if cell < 0 { return blank; }
+// The map and the windows' corner go where the camera is.
+fn scroll_area() {
+    back.scroll(camera.x + screen_shift, camera.y);
+    front.scroll(camera.x + screen_shift, camera.y);
+    corner.x = camera.x >> 3;
+    corner.y = camera.y >> 3;
+}
+
+fn area_tile(cell: i16) -> tile {
     match here {
         Area::World => WORLD.at(cell),
         Area::Village => VILLAGE.at(cell),
@@ -203,36 +215,62 @@ fn cell_at(x: i16, y: i16) -> tile {
 
 fn draw_area() {
     back.clear();
+    front.clear();
     camera.column = camera.x >> 3;
     camera.row = camera.y >> 3;
-    for x in 0..WIDE + 1 { draw_column(camera.column + x); }
+    for x in -1..WIDE + 2 { draw_column(camera.column + x); }
 }
 
-// One tile more than the screen shows, on each side that comes next.
+fn draw_cell(x: i16, y: i16) {
+    let cell = AREA_MAPS[here].at(x, y);
+    back.put(x, y, if cell < 0 { blank } else { area_tile(cell) });
+    draw_top(x, y, cell);
+}
+
+fn draw_top(x: i16, y: i16, cell: i16) {
+    let mut top = blank;
+    if cell >= 0 { top = area_tile(cell + TOPS[here]); }
+    // The fire is in front of its bowl.
+    front.put(x, y, if burning && in_bowl(x, y) { top } else { top.over() });
+}
+
+// Only the tops, in a part of the screen that a window has left.
+fn draw_tops(x: i16, y: i16, w: i16, h: i16) {
+    let area = AREA_MAPS[here];
+    for row in corner.y + y..corner.y + y + h {
+        for column in corner.x + x..corner.x + x + w {
+            draw_top(column, row, area.at(column, row));
+        }
+    }
+}
+
+// One tile more than the screen shows on each side. It is drawn before it is seen,
+// as it takes a console some frames to send two layers to video memory.
 fn draw_column(x: i16) {
-    for y in camera.row - 1..camera.row + 30 { back.put(x, y, cell_at(x, y)); }
+    for y in camera.row - 1..camera.row + 30 { draw_cell(x, y); }
 }
 
 fn draw_row(y: i16) {
-    for x in camera.column - 1..camera.column + WIDE + 2 { back.put(x, y, cell_at(x, y)); }
+    for x in camera.column - 1..camera.column + WIDE + 2 { draw_cell(x, y); }
 }
 
 system follow_leader when view == View::Explore {
     aim_camera();
     let column = camera.x >> 3;
     let row = camera.y >> 3;
-    if column > camera.column { camera.column = column; draw_column(column + WIDE); }
-    if column < camera.column { camera.column = column; draw_column(column); }
-    if row > camera.row { camera.row = row; draw_row(row + 28); }
-    if row < camera.row { camera.row = row; draw_row(row); }
-    back.scroll(camera.x + screen_shift, camera.y);
+    if column > camera.column { camera.column = column; draw_column(column + WIDE + 1); }
+    if column < camera.column { camera.column = column; draw_column(column - 1); }
+    if row > camera.row { camera.row = row; draw_row(row + 29); }
+    if row < camera.row { camera.row = row; draw_row(row - 1); }
+    scroll_area();
     for (pos: mut Pos, at: At) without Person {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;
     }
-    // People are wider and higher than a cell, and stand in the middle of it.
+    // People are wider and higher than a cell, and stand at the bottom of it:
+    // tools/emberfall_art/stage.py finds out from that what hides them.
     for (pos: mut Pos, at: At, Person) {
         pos.x = (at.x - camera.x - screen_shift - 4) as fix;
-        pos.y = (at.y - camera.y - 19) as fix;
+        pos.y = (at.y - camera.y - 16) as fix;
     }
 }

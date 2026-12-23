@@ -37,6 +37,28 @@ resource pen {
     fast: bool,
 }
 
+// Windows are in `front`, over the people. In an area so are the tops of things,
+// and `front` goes with the map: this is its cell at the corner of the screen.
+// Windows only open while the party stands, when that cell is there exactly.
+resource corner { x: i16, y: i16 }
+
+// Puts a tile of a window in a cell of the screen.
+fn put(x: i16, y: i16, look: tile) {
+    front.put(corner.x + x, corner.y + y, look.over());
+}
+
+fn fill(x: i16, y: i16, w: i16, h: i16, look: tile) {
+    front.fill(corner.x + x, corner.y + y, w, h, look.over());
+}
+
+// An empty `front` that stays where it is, for a picture of the whole screen.
+fn clear_front() {
+    corner.x = 0;
+    corner.y = 0;
+    front.scroll(0, 0);
+    front.clear();
+}
+
 fn window(x: i16, y: i16, w: i16, h: i16) {
     frame(x, y, w, h);
     paper(x + 1, y + 1, w - 2, h - 2);
@@ -47,35 +69,42 @@ fn window(x: i16, y: i16, w: i16, h: i16) {
 fn frame(x: i16, y: i16, w: i16, h: i16) {
     let right = x + w - 1;
     let low = y + h - 1;
-    front.put(x, y, UI.over());
-    front.fill(x + 1, y, w - 2, 1, (UI + 1).over());
-    front.put(right, y, if camping { UI + 15 } else { UI + 2 }.over());
-    front.fill(x, y + 1, 1, h - 2, (UI + 3).over());
-    front.fill(right, y + 1, 1, h - 2, (UI + 5).over());
-    front.put(x, low, if camping { UI + 16 } else { UI + 6 }.over());
-    front.fill(x + 1, low, w - 2, 1, (UI + 7).over());
-    front.put(right, low, (UI + 8).over());
+    put(x, y, UI);
+    fill(x + 1, y, w - 2, 1, UI + 1);
+    put(right, y, if camping { UI + 15 } else { UI + 2 });
+    fill(x, y + 1, 1, h - 2, UI + 3);
+    fill(right, y + 1, 1, h - 2, UI + 5);
+    put(x, low, if camping { UI + 16 } else { UI + 6 });
+    fill(x + 1, low, w - 2, 1, UI + 7);
+    put(right, low, UI + 8);
 }
 
 fn paper(x: i16, y: i16, w: i16, h: i16) {
-    front.fill(x, y, w, h, PAPER.over());
+    fill(x, y, w, h, PAPER);
 }
 
 // Whether the camp of the menu is in the cells of the windows.
 resource camping: bool = false;
 
+// Takes a window away and shows again what it hid.
 fn close(x: i16, y: i16, w: i16, h: i16) {
-    if camping { draw_camp(x, y, w, h); } else { front.fill(x, y, w, h, blank); }
+    if camping {
+        draw_camp(x, y, w, h);
+    } else if view == View::Explore {
+        draw_tops(x, y, w, h);
+    } else {
+        fill(x, y, w, h, blank);
+    }
 }
 
 // Words that begin at a tile.
 fn label(x: i16, y: i16, words: text) {
-    front.write(x * 8, y, words);
+    front.write((corner.x + x) * 8, corner.y + y, words);
 }
 
 // Words around the middle of the screen.
 fn centred(y: i16, words: text) {
-    front.write((screen.width - words.width()) / 2, y, words);
+    front.write(corner.x * 8 + (screen.width - words.width()) / 2, corner.y + y, words);
 }
 
 // A number that ends where `digits` tiles do. All digits are as wide as a 0.
@@ -84,7 +113,7 @@ fn tally(x: i16, y: i16, value: i32, digits: i16) {
     let mut rest = value;
     while rest > 9 { rest /= 10; width += letter_width(48); }
     paper(x, y, digits, 1);
-    front.write_number((x + digits) * 8 - width, y, value);
+    front.write_number((corner.x + x + digits) * 8 - width, corner.y + y, value);
 }
 
 // A bar of `w` tiles that shows `value` out of `most`.
@@ -94,7 +123,7 @@ fn gauge(x: i16, y: i16, w: i16, value: i16, most: i16) {
     for i in 0..w {
         let full = halves - i * 2;
         let part = if full >= 2 { 0 } else if full == 1 { 1 } else { 2 };
-        front.put(x + i, y, (BAR + part).over());
+        put(x + i, y, BAR + part);
     }
 }
 
@@ -154,7 +183,8 @@ fn write(words: text) {
 }
 
 fn type_letter(code: u8) {
-    pen.x = front.write_letter(pen.x, pen.y, code);
+    front.write_letter(corner.x * 8 + pen.x, corner.y + pen.y, code);
+    pen.x += letter_width(code);
     if pen.fast { return; }
     pen.typed += 1;
     if pen.typed & 3 == 0 { play(LETTER); }
@@ -177,11 +207,11 @@ fn read_on() {
     wait(4);
     while !pad.pressed.a && !pad.pressed.b {
         let arrow = if time & 31 < 20 { MORE } else { PAPER };
-        front.put(pen.right, pen.bottom - LINE, arrow.over());
+        put(pen.right, pen.bottom - LINE, arrow);
         time += 1;
         wait(1);
     }
-    front.put(pen.right, pen.bottom - LINE, PAPER.over());
+    put(pen.right, pen.bottom - LINE, PAPER);
 }
 
 fn say(words: text) {
@@ -238,7 +268,7 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
 }
 
 fn put_cursor(x: i16, y: i16, at: i16, lines: i16, wide: i16, look: tile) {
-    front.put(x + at / lines * wide, y + at % lines * LINE, look.over());
+    put(x + at / lines * wide, y + at % lines * LINE, look);
 }
 
 // A question that is answered with yes or no.

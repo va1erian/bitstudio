@@ -7,7 +7,8 @@ import terrain as t
 from core import INDEX, blank, grid, paste, shift, tiled
 from plans import WORLD as PLAN
 from props import sign_post
-from village import Stage, cells, grounds
+from stage import Stage
+from village import cells, grounds
 
 GROUND = {
     ".": "open", "*": "open", "n": "open", ":": "open", "V": "open", "O": "open",
@@ -55,7 +56,7 @@ def lay_sand(picture, mask):
     picture[edge] = INDEX["p2"]
 
 
-def lay_woods(picture, plan):
+def lay_woods(stage, plan):
     """Crowns as large as those of the village, staggered, each before the last."""
     woods = plan == "W"
     height, width = plan.shape
@@ -67,9 +68,9 @@ def lay_woods(picture, plan):
                 continue
             # Two cells have one crown, a cell that is left over a small one.
             if (x + y) % 2 == 0 and x + 1 < width and woods[y, x + 1]:
-                paste(picture, crown, x * 16, y * 16 - 8)
+                stage.lay(crown, x * 16, y * 16 - 8, y)
             elif (x + y) % 2 == 0 or not woods[y, x - 1]:
-                paste(picture, single, x * 16 - 2, y * 16 - 3)
+                stage.lay(single, x * 16 - 2, y * 16 - 3, y)
 
 
 def add_mountains(stage, plan):
@@ -111,8 +112,8 @@ def paint():
     for x, y in cells(plan, "n"):
         if (x + y) % 2 == 0:
             paste(picture, l.hill(), x * 16 - 6, y * 16)
-    lay_woods(picture, plan)
     stage = Stage(picture)
+    lay_woods(stage, plan)
     add_mountains(stage, plan)
     for x, y in cells(plan, "T"):
         stage.add(l.fir(), x * 16 + 8, y * 16 + 15, (0.36, 4))
@@ -122,4 +123,4 @@ def paint():
     stage.show()
     ground = grounds(plan, GROUND)
     close_covered(ground, stage, plan)
-    return picture, ground
+    return stage, ground
