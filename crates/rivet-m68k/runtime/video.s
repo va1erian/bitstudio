@@ -81,3 +81,52 @@ hal_fade:
     move.w #1,(rt_pal_dirty).w
 .same:
     rts
+
+; (stage): the display goes off at the next blank and stays off until the end
+; of the frame, so the processor may write video memory all the time.
+hal_stage:
+    move.l (rt_vcount).w,d0
+.spin:
+    cmp.l (rt_vcount).w,d0
+    beq .spin
+    move.w #VDP_HIDE,(VDP_CTRL).l
+; Loads the stage in rt_args with the display off. stage_table has a pointer
+; for each stage to 64 colours, the number of loads, and for each load its
+; source, the VDP command that sets the address, and the tiles less one.
+load_stage:
+    move.l a2,-(sp)
+    move.w (rt_args).w,d0
+    lsl.w #2,d0
+    lea stage_table,a0
+    movea.l (a0,d0.w),a0
+    lea (rt_palette).w,a1
+    moveq #63,d0
+.colour:
+    move.w (a0)+,(a1)+
+    dbra d0,.colour
+    move.w #1,(rt_pal_dirty).w
+    ; Letters drawn for the last stage must not go up over the tiles of this one.
+    move.w #$FFFF,(rt_letters_from).w
+    clr.w (rt_letters_to).w
+    clr.w (rt_letters_late).w
+    lea (VDP_DATA).l,a2
+    move.w (a0)+,d0
+    bra .next
+.load:
+    movea.l (a0)+,a1
+    move.l (a0)+,(VDP_CTRL).l
+    move.w (a0)+,d1
+.tile:
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    move.l (a1)+,(a2)
+    dbra d1,.tile
+.next:
+    dbra d0,.load
+    movea.l (sp)+,a2
+    rts

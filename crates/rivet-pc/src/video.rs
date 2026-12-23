@@ -4,6 +4,8 @@
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
 
+use crate::image::{TILE_BYTES, VIDEO_TILES};
+
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
 const PIXELS: usize = (WIDTH * HEIGHT) as usize;
@@ -19,8 +21,6 @@ const FRONT: usize = 1;
 const CELL_TILE: u16 = 0x3FF;
 const CELL_PALETTE_SHIFT: u16 = 10;
 
-const TILE_BYTES: usize = 32;
-
 /// A sprite piece on screen.
 #[derive(Clone, Copy)]
 struct Placed {
@@ -33,7 +33,7 @@ struct Placed {
 }
 
 pub(crate) struct Video {
-    /// The program's tiles, with the letters drawn since.
+    /// What is in tile memory, 32 bytes each, with the letters drawn since.
     tiles: Vec<u8>,
     /// The back and front maps.
     maps: [Vec<u16>; 2],
@@ -51,22 +51,44 @@ impl Video {
     /// The state at power on: empty maps, the program's palette, full
     /// brightness.
     pub(crate) fn new(assets: &Assets) -> Video {
-        let mut palette = [0; 64];
-        for (entry, &color) in palette.iter_mut().zip(&assets.palette) {
-            *entry = color;
-        }
         let mut video = Video {
-            tiles: assets.tiles.clone(),
+            tiles: Vec::new(),
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
-            palette,
+            palette: [0; 64],
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
             indices: vec![0; PIXELS],
             rgba: vec![0; PIXELS * 4],
         };
+        video.load_stage(assets, 0);
         video.render();
         video
+    }
+
+    /// Puts the tiles and colours of a stage in video memory. What the stage
+    /// does not load keeps what was there, as on the consoles.
+    pub(crate) fn load_stage(&mut self, assets: &Assets, number: usize) {
+        self.palette.fill(0);
+        let Some(stage) = assets.stages.get(number) else {
+            // A program without stages has everything in video memory.
+            self.tiles.clone_from(&assets.tiles);
+            self.set_palette(&assets.palette);
+            return;
+        };
+        self.tiles.resize(VIDEO_TILES * TILE_BYTES, 0);
+        for load in &stage.tiles {
+            let bytes = |first: u16| usize::from(first) * TILE_BYTES;
+            let source = &assets.tiles[bytes(load.from)..][..bytes(load.count)];
+            self.tiles[bytes(load.to)..][..source.len()].copy_from_slice(source);
+        }
+        self.set_palette(&stage.palette);
+    }
+
+    fn set_palette(&mut self, colors: &[u16]) {
+        for (entry, &color) in self.palette.iter_mut().zip(colors) {
+            *entry = color;
+        }
     }
 
     pub(crate) fn picture(&self) -> &[u8] {

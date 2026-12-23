@@ -1,13 +1,23 @@
 // The party's menu, and the lists of items and spells it shares with fights.
+//
+// The menu fills the screen, so that its many letters can have the tiles of the
+// area. The map stays in the cells behind it: only its tiles have to come back.
+
+stage IN_MENU { HEROES }
 
 const MENU_LINES: [text; 5] = ["ITEMS", "MAGIC", "EQUIP", "STATUS", "TRAIN"];
 
 script open_menu {
     play(ACCEPT);
     act.fight = false;
+    show_menu();
     let mut line = 0;
     while line >= 0 {
         draw_menu();
+        if dark {
+            wait(TURN);
+            lights_on();
+        }
         line = pick(LEFT + 1, 1, 5, line);
         match line {
             0 => { if menu_items() { line = -1; } }
@@ -18,11 +28,53 @@ script open_menu {
             _ => {}
         }
     }
+    leave_menu();
+}
+
+// How long the screen stays dark: until the letters and then the cells are in
+// video memory.
+const TURN: u16 = 4;
+
+// The first `draw_menu` shows it.
+fn show_menu() {
+    dark = true;
+    screen.fade(0);
+    view = View::Nothing;
+    behind = PAPER;
+    screen.stage(IN_MENU);
+    line_up();
+}
+
+fn leave_menu() {
+    screen.fade(0);
+    screen.stage(AREA_STAGES[here]);
+    behind = blank;
     front.clear();
+    view = View::Explore;
+    wait(TURN);
+    lights_on();
+}
+
+// The party stands below its window, right of the list of spells, and nobody
+// else is there.
+fn line_up() {
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    for (pos: mut Pos, person: Person, sprite: mut Sprite, At) without Solid {
+        pos.y = 128.0;
+        sprite.frame = person.look;
+        sprite.flip = 0;
+    }
+    let middle = screen.width / 2 + 28;
+    leader[Pos].x = middle as fix;
+    for (pos: mut Pos, follows: Follows) {
+        pos.x = (middle + (follows.seat * 2 - 3) * 32) as fix;
+    }
 }
 
 fn draw_menu() {
-    front.clear();
+    front.fill(0, 0, LEFT, 28, PAPER);
+    front.fill(LEFT + 32, 0, WIDE - LEFT - 32, 28, PAPER);
+    front.fill(LEFT, 27, 32, 1, PAPER);
     window(LEFT, 0, 10, 7);
     for i in 0..5 { label(LEFT + 3, 1 + i, MENU_LINES[i]); }
     window(LEFT, 7, 10, 4);
@@ -30,6 +82,9 @@ fn draw_menu() {
     tally(LEFT + 2, 9, party.gold, 6);
     window(LEFT + 10, 0, 22, 11);
     for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
+    frame(LEFT, 11, 32, 16);
+    // Paper that is behind the party.
+    front.fill(LEFT + 1, 12, 30, 14, PAPER);
 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
@@ -74,7 +129,7 @@ resource lines: [u8; 13] = [0; 13];
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed.
 fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
-    let top = 11;
+    let top = 12;
     let mut count = 0;
     window(LEFT + 6, top, 20, ITEMS);
     for i in 1..ITEMS {

@@ -2,12 +2,15 @@
 //
 // Names that begin with two underscores are for the compiler, which calls them
 // for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
-// `__LETTER_TILES` and the tables `__TEXT`, `__MAPS`, `__NOTES` and `__WIDTHS`
-// come from the compiler.
+// `__LETTER_TILES` and the tables `__TEXT`, `__MAPS`, `__NOTES`, `__CELLS`,
+// `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler.
 
 component Pos { x: fix, y: fix }
 component Sprite { image: image, frame: u8, flip: u8 }
 component Hitbox { w: fix, h: fix }
+// Whoever stands lower on the screen is drawn in front: `feet` is how far below
+// `Pos` they touch the ground.
+component Depth { feet: i16 }
 
 // ---- Entities ----
 
@@ -73,9 +76,31 @@ fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }
 
+// The entities with `Depth`, from the front to the back, and where they stand.
+resource __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
+resource __ground: [i16; __ENTITIES] = [0; __ENTITIES];
+
+// What is drawn first is in front.
 fn __draw() {
-    for (at: Pos, sprite: Sprite) {
+    for (at: Pos, sprite: Sprite) without Depth {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
+    }
+    let mut count = 0 as u16;
+    for e @ (at: Pos, depth: Depth, Sprite) {
+        let ground = at.y as i16 + depth.feet;
+        let mut place = count;
+        while place > 0 && __ground[place - 1] < ground {
+            __ground[place] = __ground[place - 1];
+            __standing[place] = __standing[place - 1];
+            place -= 1;
+        }
+        __ground[place] = ground;
+        __standing[place] = e;
+        count += 1;
+    }
+    for i in 0..count {
+        let e = __standing[i];
+        hal::sprite(e[Sprite].image, e[Sprite].frame, e[Pos].x as i16, e[Pos].y as i16, e[Sprite].flip);
     }
 }
 
@@ -180,117 +205,6 @@ fn letter(code: u8) -> tile {
     (__FONT + (code.max(32) as u16 - 32)).over()
 }
 
-// ---- Letters of their own width ----
-//
-// They are drawn into `__LETTER_TILES` tiles, whose cells begin at `__LETTERS`.
-// A cell gets one when a letter first touches it. Nobody gives tiles back: one
-// is free as soon as its cell shows something else.
-
-// The cell each tile was last put in: layer, y and x in 1, 5 and 6 bits.
-resource __letter_cells: [u16; __LETTER_TILES] = [0; __LETTER_TILES];
-// Taken in turn, so that one just freed has left the screen before it is drawn.
-resource __letter_next: u16 = 0;
-// The frame in which none was free. Looking at all of them takes a console a
-// frame, so it happens once in one.
-resource __letters_full: u16 = 65535;
-
-// The tile that is drawn into for a cell; not below `__LETTER_TILES` if none is.
-fn __letter_tile(layer: u8, column: u16, y: u16) -> u16 {
-    hal::get_cell(layer, column, y) - __LETTERS.over() as u16
-}
-
-fn __new_letter_tile(layer: u8, column: u16, y: u16) -> u16 {
-    let mut tile = 0 as u16;
-    let mut left = if __letters_full == __ticks { 0 } else { __LETTER_TILES };
-    loop {
-        tile = __letter_next;
-        __letter_next = if tile + 1 == __LETTER_TILES { 0 } else { tile + 1 };
-        let old = __letter_cells[tile];
-        if __letter_tile((old >> 11) as u8, old & 63, old >> 6 & 31) != tile { break; }
-        if left == 0 {
-            // All are on the screen, and this is the oldest: its text loses it.
-            __letters_full = __ticks;
-            hal::set_cell((old >> 11) as u8, old & 63, old >> 6 & 31, blank);
-            break;
-        }
-        left -= 1;
-    }
-    __letter_cells[tile] = (layer as u16) << 11 | (y & 31) << 6 | column & 63;
-    hal::set_cell(layer, column, y, (__LETTERS + tile).over());
-    tile
-}
-
-fn __write_letter(layer: u8, x: i16, y: i16, code: u8) -> i16 {
-    let letter = code.clamp(32, 127) - 32;
-    let column = (x >> 3) as u16;
-    let row = y as u16;
-    let inset = x & 7;
-    let mut tile = __letter_tile(layer, column, row);
-    if tile >= __LETTER_TILES {
-        tile = __new_letter_tile(layer, column, row);
-        // Paper up to where the letter begins.
-        if inset > 0 { hal::draw_letter(tile, 0 as u8, 0); }
-    }
-    hal::draw_letter(tile, letter, inset);
-    let width = __WIDTHS[letter] as i16;
-    if inset + width > 8 {
-        tile = __letter_tile(layer, column + 1, row);
-        if tile >= __LETTER_TILES { tile = __new_letter_tile(layer, column + 1, row); }
-        hal::draw_letter(tile, letter, inset - 8);
-    }
-    x + width
-}
-
-fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {
-    let start = t as u16 + 1;
-    let mut at = x;
-    for i in 0..__TEXT[start - 1] as u16 {
-        at = __write_letter(layer, at, y, __TEXT[start + i]);
-    }
-    at
-}
-
-// The digits of a number, the last one first.
-resource __digits: [u8; 10] = [0; 10];
-
-fn __write_number(layer: u8, x: i16, y: i16, value: i32) -> i16 {
-    let mut rest = value.abs();
-    let mut count = 0 as u16;
-    loop {
-        // Short divisions are much faster, as in `__number`.
-        if rest > 65535 {
-            __digits[count] = (rest % 10) as u8;
-            rest = rest / 10;
-        } else {
-            let short = rest as u16;
-            __digits[count] = (short % 10) as u8;
-            rest = (short / 10) as i32;
-        }
-        count += 1;
-        if rest == 0 { break; }
-    }
-    let mut at = x;
-    if value < 0 { at = __write_letter(layer, at, y, 45); }
-    while count > 0 {
-        count -= 1;
-        at = __write_letter(layer, at, y, __digits[count] + 48);
-    }
-    at
-}
-
-fn letter_width(code: u8) -> i16 {
-    __WIDTHS[code.clamp(32, 127) - 32] as i16
-}
-
-fn __text_width(t: text) -> i16 {
-    let start = t as u16 + 1;
-    let mut width = 0;
-    for i in 0..__TEXT[start - 1] as u16 {
-        width += __WIDTHS[__TEXT[start + i] - 32] as i16;
-    }
-    width
-}
-
 fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {
     let mut rest = value.abs();
     let mut column = x + digits;
@@ -337,6 +251,17 @@ fn __map_at(m: map, x: i16, y: i16) -> i16 {
 
 fn __scroll(layer: u8, x: i16, y: i16) {
     hal::scroll(layer, x, y);
+}
+
+// A tile of a sheet that needs more than one palette.
+fn __sheet_at(first: u16, at: i16) -> tile {
+    __CELLS[first + at as u16] as tile
+}
+
+fn __stage(s: stage) {
+    hal::stage(s as u8);
+    __first_letter = __LETTERS_TAKEN[s as u8];
+    __letter_next = __first_letter;
 }
 
 fn __fade(level: u8) {

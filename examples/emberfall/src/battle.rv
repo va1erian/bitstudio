@@ -1,9 +1,6 @@
 // A fight, from the first look to the spoils. It is one long script: every
 // function here waits, and the next line runs when the last is done.
 
-tiles SCENES = "gfx/scene.png";
-
-enum Scene { Field, Cave }
 enum Order { Fight, Magic, Item, Guard, Run }
 
 const ORDER_NAMES: [text; 5] = ["FIGHT", "MAGIC", "ITEM", "GUARD", "RUN"];
@@ -70,7 +67,7 @@ fn enter_battle(group: Group) {
     // The people of the area wait outside the picture.
     for (at: At, pos: mut Pos) { pos.x = -64.0; }
     front.clear();
-    draw_scene(if here == Area::Cave { Scene::Cave } else { Scene::Field });
+    show_scene(scene_of(group));
     for i in 0..foes.size { place_foe(i); }
     for i in 0..party.size { place_fighter(i); }
     window(LEFT, PANEL_Y, 12, 8);
@@ -91,19 +88,6 @@ fn leave_battle() {
     silent = true;
     show_area();
     if standing() > 0 { fade_in(); }
-}
-
-// Fills the picture with a landscape; its ground goes on below.
-fn draw_scene(scene: Scene) {
-    back.scroll(0, 0);
-    let first = if scene == Scene::Cave { 8 } else { 0 };
-    for y in 0..28 {
-        // One more on each side, for when the picture shakes.
-        for x in -1..WIDE + 1 {
-            let part = if y < 11 { y * 16 + (x & 7) } else { 11 * 16 + 3 };
-            back.put(x, y, SCENES + first + part);
-        }
-    }
 }
 
 // The windows below: the foes, and how the party is doing.
@@ -130,7 +114,7 @@ fn show_hero(i: i16) {
     tally(x + 9, y, hero.most_hp[i] as i32, 3);
     gauge(x, y + 1, 12, hero.hp[i], hero.most_hp[i]);
     if hero.most_mp[i] > 0 {
-        label(x + 13, y, "MP");
+        label(x + 14, y, "MP");
         tally(x + 13, y + 1, hero.mp[i] as i32, 3);
     }
 }
@@ -222,10 +206,10 @@ fn aim_at_foe(i: i16) -> bool {
     let mut at = 0;
     while foes.hp[at] <= 0 { at += 1; }
     note_text(FOE_NAMES[foes.kind[at]]);
-    let hand = spawn (Pos, Sprite { image: THINGS, frame: 7 }, Fighter { seat: -1 });
+    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut choice = -2;
     while choice == -2 {
-        point_at(hand, foe_x(at) + foe_size(at) / 2 - 8, foe_y(at) - 14);
+        point_at(hand, foe_x(at) - 12, foe_y(at) + foe_high(at) / 2 - 8);
         wait(1);
         let step = if pad.pressed.down || pad.pressed.right { 1 }
             else if pad.pressed.up || pad.pressed.left { foes.size - 1 }
@@ -247,12 +231,12 @@ fn aim_at_foe(i: i16) -> bool {
 }
 
 fn aim_at_hero(i: i16) -> bool {
-    let hand = spawn (Pos, Sprite { image: THINGS, frame: 7 }, Fighter { seat: -1 });
+    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut at = i;
     let mut named = -1;
     let mut choice = -2;
     while choice == -2 {
-        point_at(hand, fighter_x(at), fighter_y(at) - 14);
+        point_at(hand, fighter_x(at) - 14, fighter_y(at) + 8);
         if at != named { note_text(HERO_NAMES[at]); named = at; }
         wait(1);
         if pad.pressed.down { at = (at + 1) % party.size; play(BLIP); }
@@ -268,8 +252,8 @@ fn aim_at_hero(i: i16) -> bool {
 }
 
 fn point_at(hand: Entity, x: i16, y: i16) {
-    hand[Pos].x = x as fix;
-    hand[Pos].y = (y + (screen.ticks >> 3 & 1) as i16) as fix;
+    hand[Pos].x = (x + (screen.ticks >> 3 & 1) as i16) as fix;
+    hand[Pos].y = y as fix;
 }
 
 // ---- Rounds ----

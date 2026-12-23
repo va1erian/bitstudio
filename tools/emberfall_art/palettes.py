@@ -1,0 +1,45 @@
+"""The palettes of 15 colours, and how a painting is made to fit them."""
+
+import numpy as np
+
+from colors import COLORS
+from core import INDEX
+
+UI = "ink paper deep white steel iron gold ember red wine brown dark tan sky"
+PEOPLE = "ink skin tan brown dark gold white steel iron red wine blue navy green pine"
+LAND = "g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3 fw w1 w2 w3"
+TOWN = "ink r0 r1 r2 r3 s1 s2 s3 s4 t0 t1 p1 p2 p3 g2"
+ROOM = "ink r0 r1 r2 r3 s1 s2 s3 s4 t0 t1 p1 p2 p3"
+SKY = "h0 h1 h2 h3 h4 m1 m2 n0 n1 n2 g0 g1 g2"
+EVENING = "h0 h1 h2 h3 h4 m1 m2 n1 g0 g1 g2 g3 g4 g5"
+BEASTS = "ink gold white l1 l2 l3 l4 v0 v1 v2 v3 f0 f1 f2 f3"
+STONE = "ink c0 c1 c2 c3 c4 c5 k1 k2 k3 white"
+FIRE = "ink c0 c1 c2 c3 c4 c5 x1 x2 x3 x4"
+SCALES = "ink x0 x1 x2 x3 x4 brown tan gold white"
+
+WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"
+WILDS = "h0 h1 h2 h3 h4 m1 m2 t0 t1 p1 p2 g2 g3 g4 g5"
+
+
+def fit(picture, *palettes):
+    """Gives every tile the palette that changes it least.
+
+    Where two palettes meet, a few dots take the nearest colour that is there.
+    """
+    out = picture.copy()
+    choices = [np.array([INDEX[name] for name in palette.split()]) for palette in palettes]
+    rgb = np.zeros((max(INDEX.values()) + 1, 3))
+    for name, color in COLORS.items():
+        rgb[INDEX[name]] = color
+    for y in range(0, out.shape[0], 8):
+        for x in range(0, out.shape[1], 8):
+            tile = out[y : y + 8, x : x + 8]
+            solid = tile > 0
+            best = None
+            for colors in choices:
+                far = np.abs(rgb[tile[solid]][:, None] - rgb[colors][None]).sum(axis=2)
+                cost = far.min(axis=1).sum() if solid.any() else 0
+                if best is None or cost < best[0]:
+                    best = (cost, colors[far.argmin(axis=1)])
+            tile[solid] = best[1]
+    return out

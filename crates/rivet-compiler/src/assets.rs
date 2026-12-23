@@ -1,6 +1,6 @@
 //! Loads the pictures and maps a program names.
 
-use rivet_assets::{AssetError, Map, Packer, Picture, SpriteId, TileSetId, letter_widths};
+use rivet_assets::{AssetError, Map, Packer, Picture, SpriteId, TileSet, TileSetId, letter_widths};
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{File, Font, Item, Name};
@@ -15,6 +15,14 @@ enum Pending<'a> {
     Sprite(&'a Name, SpriteId, (u32, u32, u32)),
 }
 
+/// The pictures of a program by the names of their `tiles` and `sprite`.
+#[derive(Default)]
+struct Pictures<'a> {
+    pending: Vec<Pending<'a>>,
+    /// Names whose picture has a problem that was reported.
+    broken: Vec<&'a str>,
+}
+
 /// The graphics of a program, and what the prelude has to know about them.
 pub struct Graphics {
     /// What the machine loads.
@@ -23,29 +31,43 @@ pub struct Graphics {
     pub font: u16,
     /// The cell of the first tile letters are drawn into.
     pub letters: u16,
+    /// For each stage, how many of the tiles for letters it uses itself.
+    pub letters_taken: Vec<u16>,
     /// The width of each letter in pixels.
     pub widths: Vec<u8>,
 }
 
-/// Loads every asset and declares its name.
-pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> Graphics {
+/// Loads every asset and declares its name. The tiles of the font are only in
+/// video memory if the program `counts_letters`: puts them in cells.
+pub fn load<'a>(
+    cx: &mut Context<'a>,
+    trees: &'a [File],
+    files: &dyn Files,
+    counts_letters: bool,
+) -> Graphics {
     let mut packer = Packer::new(cx.target);
-    let (font, widths) = match font(cx, trees, files, &mut packer) {
+    let (font, widths) = match font(cx, trees, files, &mut packer, counts_letters) {
         Ok((id, widths)) => (Some(id), widths),
         Err(_) => (None, vec![8; LETTERS]),
     };
-    let mut pending = Vec::new();
+    let mut pictures = Pictures::default();
     for item in trees.iter().flat_map(|f| &f.items) {
         // A name must exist even when its file has a problem.
         match item {
             Item::Tiles(name, path) => match tiles(cx, files, &mut packer, name, path) {
-                Ok(id) => pending.push(Pending::Tiles(name, id)),
-                Err(_) => cx.declare(name, Symbol::Value(Type::Tile, 0)),
+                Ok(id) => pictures.pending.push(Pending::Tiles(name, id)),
+                Err(_) => {
+                    pictures.broken.push(&name.text);
+                    cx.declare(name, Symbol::Value(Type::Tile, 0));
+                }
             },
             Item::Sprite(name, size, path) => {
                 match sprite(cx, files, &mut packer, name, *size, path) {
-                    Ok((id, shape)) => pending.push(Pending::Sprite(name, id, shape)),
+                    Ok((id, shape)) => {
+                        pictures.pending.push(Pending::Sprite(name, id, shape));
+                    }
                     Err(_) => {
+                        pictures.broken.push(&name.text);
                         cx.images.push((size.0, size.1, 1));
                         let id = (cx.images.len() - 1) as i32;
                         cx.declare(name, Symbol::Value(Type::Image, id));
@@ -59,6 +81,7 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> G
             _ => {}
         }
     }
+    stages(cx, trees, &pictures, &mut packer);
     let packed = match packer.finish() {
         Ok(packed) => packed,
         Err(error) => {
@@ -67,7 +90,9 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> G
                 .rev()
                 .flat_map(|f| &f.items)
                 .find_map(|item| match item {
-                    Item::Tiles(name, _) | Item::Sprite(name, ..) => Some(name.span),
+                    Item::Tiles(name, _) | Item::Sprite(name, ..) | Item::Stage(name, _) => {
+                        Some(name.span)
+                    }
                     _ => None,
                 });
             let _ = cx.error::<()>(span.unwrap_or_default(), error.to_string());
@@ -75,22 +100,15 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> G
                 assets: Assets::default(),
                 tile_sets: Vec::new(),
                 letter_cell: 0,
+                letters_taken: vec![0],
             }
         }
     };
-    let first_cell = |id: &TileSetId| {
-        packed
-            .tile_sets
-            .get(id.0)
-            .and_then(|set| set.cells.first())
-            .copied()
-            .unwrap_or(0)
-    };
-    for asset in pending {
+    for asset in pictures.pending {
         match asset {
             Pending::Tiles(name, id) => {
-                let cell = i32::from(first_cell(&id));
-                cx.declare(name, Symbol::Value(Type::Tile, cell));
+                let symbol = tiles_symbol(cx, packed.tile_sets.get(id.0));
+                cx.declare(name, symbol);
             }
             Pending::Sprite(name, id, shape) => {
                 let index = usize::from(id.0);
@@ -102,11 +120,64 @@ pub fn load<'a>(cx: &mut Context<'a>, trees: &'a [File], files: &dyn Files) -> G
             }
         }
     }
+    let font = font.and_then(|id| packed.tile_sets.get(id.0));
+    let font = font.and_then(|set| set.cells.first()).copied();
     Graphics {
-        font: font.map_or(0, |id| first_cell(&id)),
+        font: font.unwrap_or(0),
         letters: packed.letter_cell,
+        letters_taken: packed.letters_taken,
         assets: packed.assets,
         widths,
+    }
+}
+
+/// What the name of a tile sheet means: its first cell, from which a program
+/// may count, or where its cells begin in the table of cells.
+fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>) -> Symbol {
+    let Some(set) = set else {
+        return Symbol::Value(Type::Tile, 0);
+    };
+    if set.consecutive {
+        let first = set.cells.first().copied().unwrap_or(0);
+        return Symbol::Value(Type::Tile, first.into());
+    }
+    let pool = &mut cx.tables[cx.pools.cells.index()].data;
+    let at = pool.len() as i32;
+    pool.extend(set.cells.iter().map(|&cell| i32::from(cell)));
+    Symbol::Value(Type::Sheet, at)
+}
+
+/// Declares the stages and tells the packer what is in them.
+fn stages<'a>(
+    cx: &mut Context<'a>,
+    trees: &'a [File],
+    pictures: &Pictures<'a>,
+    packer: &mut Packer,
+) {
+    let items = trees.iter().flat_map(|f| &f.items);
+    let stages = items.filter_map(|item| match item {
+        Item::Stage(name, members) => Some((name, members)),
+        _ => None,
+    });
+    for (number, (name, members)) in stages.enumerate() {
+        let (mut tiles, mut sprites) = (Vec::new(), Vec::new());
+        for member in members {
+            let found = pictures.pending.iter().find(|p| match p {
+                Pending::Tiles(name, _) | Pending::Sprite(name, ..) => name.text == member.text,
+            });
+            match found {
+                Some(Pending::Tiles(_, id)) => tiles.push(*id),
+                Some(Pending::Sprite(_, id, _)) => sprites.push(*id),
+                None if pictures.broken.contains(&member.text.as_str()) => {}
+                None => {
+                    let message = format!("there are no `tiles` or `sprite` `{}`", member.text);
+                    let _ = cx.error::<()>(member.span, message);
+                }
+            }
+        }
+        let added = packer.stage(&name.text, &tiles, &sprites);
+        let _ = asset_result(cx, name.span, added);
+        cx.declare(name, Symbol::Value(Type::Stage, number as i32));
     }
 }
 
@@ -116,6 +187,7 @@ fn font<'a>(
     trees: &'a [File],
     files: &dyn Files,
     packer: &mut Packer,
+    counts_letters: bool,
 ) -> Checked<(TileSetId, Vec<u8>)> {
     let mut fonts = trees
         .iter()
@@ -148,7 +220,8 @@ fn font<'a>(
     }) = own
     {
         cx.letter_tiles = letter_tiles(cx, *span, *tiles)?;
-        packer.letters(id, &picture, cx.letter_tiles);
+        let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
+        asset_result(cx, *span, added)?;
     }
     Ok((id, letter_widths(&picture)))
 }

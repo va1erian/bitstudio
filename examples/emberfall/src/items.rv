@@ -83,7 +83,7 @@ script use_firepot {
 
 script use_bell {
     say("The bell rings, and the world turns white...");
-    warp(Area::Village, 11, 10, Dir::Down);
+    warp(Area::Village, 14, 11, Dir::Down);
 }
 
 // Uses up an item. The target is in `act`.

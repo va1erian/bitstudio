@@ -6,10 +6,12 @@
 // battle.rv   a fight, round by round
 // blows.rv    what fighters do on their turn, and how it looks
 // foes.rv     the monsters and where they live
+// ground.rv   what one stands on; written with the pictures by tools/emberfall_art
 // items.rv    objects and equipment, each with its script
 // menu.rv     the party's menu
 // party.rv    the heroes, their stats and levels
 // roll.rv     the dice that make them
+// scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting
 // sound.rv    music and effects
 // spells.rv   spells, each with its script
@@ -21,8 +23,6 @@
 // Everything that takes time is a script or is called by one, so it reads from
 // top to bottom: `say(..)` comes back when the player has read it.
 
-tiles LOGO = "gfx/title.png";
-
 start {
     run(opening);
 }
@@ -31,30 +31,36 @@ script opening {
     title();
     make_party();
     prologue();
-    warp(Area::Village, 10, 15, Dir::Up);
+    warp(Area::Village, 14, 16, Dir::Up);
 }
+
+const LOGO_WIDE: i16 = 28;
+const LOGO_HIGH: i16 = 7;
+// The ranger, the knight and the mage from behind.
+const TITLE_LOOKS: [u8; 3] = [9, 2, 16];
 
 fn title() {
     screen.fade(0);
     front.clear();
-    draw_scene(Scene::Field);
-    let left = (WIDE - 28) / 2;
-    for i in 0..168 {
-        front.put(left + i % 28, 4 + i / 28, LOGO + i);
+    show_scene(Scene::Title);
+    for y in 0..LOGO_HIGH {
+        for x in 0..LOGO_WIDE { front.put(LEFT + 2 + x, 2 + y, LOGO.at(y * LOGO_WIDE + x)); }
     }
-    window(LEFT + 6, 16, 20, 5);
-    centred(19, "MADE WITH RIVET");
+    for i in 0..3 { spawn (Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 156.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
+    window(LEFT + 6, 24, 20, 4);
+    centred(26, "MADE WITH RIVET");
     play_music(TITLE_SONG);
     fade_in();
     let mut time = 0 as u16;
     while !pad.pressed.start && !pad.pressed.a {
-        if time & 63 == 0 { centred(17, "PRESS START"); }
-        if time & 63 == 40 { paper(LEFT + 10, 17, 12, 1); }
+        if time & 63 == 0 { centred(25, "PRESS START"); }
+        if time & 63 == 40 { paper(LEFT + 10, 25, 12, 1); }
         time += 1;
         wait(1);
     }
     play(ACCEPT);
     fade_out();
+    for e @ (Fighter) { despawn e; }
     front.clear();
 }
 

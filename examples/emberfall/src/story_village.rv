@@ -1,30 +1,34 @@
 // Emberfall and its houses.
 
 fn fill_village() {
-    trap(4, 4, door_elder);
-    trap(18, 4, door_inn);
-    trap(6, 15, door_shop);
-    trap(15, 15, door_ranger);
-    trap(10, 19, village_gate);
-    spot(11, 7, brazier);
-    spot(14, 11, well);
-    spot(12, 18, village_sign);
+    trap(5, 6, door_elder);
+    trap(23, 6, door_inn);
+    trap(10, 18, door_shop);
+    trap(23, 18, door_ranger);
+    trap(15, 23, village_gate);
+    trap(16, 23, village_gate);
+    // The brazier and the well are two cells wide.
+    for x in 13..15 { spot(x, 9, brazier); }
+    for x in 17..19 { spot(x, 12, well); }
+    spot(14, 21, village_sign);
     if is(Flag::FlameBack) {
         flame = spawn (
             Pos { x: -64.0, y: 0.0 },
-            Sprite { image: THINGS, frame: 2 },
-            At { x: 176, y: 102, column: 11, row: 6 },
+            Sprite { image: FIRE },
+            // Whoever stands below the brazier is in front of its fire.
+            Depth { feet: 66 },
+            At { x: 208, y: 93, column: 13, row: 8 },
         );
     }
-    person(4, 8, 9, Dir::Down, woman).add(Wander { wait: 60 });
-    person(5, 19, 11, Dir::Left, farmer).add(Wander { wait: 90 });
-    person(7, 9, 18, Dir::Right, guard);
+    person(VILLAGE_FOLK, 0, 9, 9, Dir::Down, woman).add(Wander { wait: 60 });
+    person(VILLAGE_FOLK, 1, 21, 10, Dir::Left, farmer).add(Wander { wait: 90 });
+    person(VILLAGE_FOLK, 2, 17, 21, Dir::Left, guard);
 }
 
 resource flame: Entity = none;
 
-system flicker when here == Area::Village && view == View::Explore {
-    if is(Flag::FlameBack) && flame.has(At) { flame[Sprite].frame = 2 + (screen.ticks >> 3 & 1) as u8; }
+system flicker when here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
+    if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
 }
 
 script enter_village {
@@ -112,8 +116,8 @@ script guard {
 // All houses look alike inside. This is the door the party came through.
 resource house: i16 = 0;
 
-const HOUSE_X: [i16; 4] = [4, 18, 6, 15];
-const HOUSE_Y: [i16; 4] = [5, 5, 16, 16];
+const HOUSE_X: [i16; 4] = [5, 23, 10, 23];
+const HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
 
 script door_elder { go_inside(0); }
 script door_inn { go_inside(1); }
@@ -123,7 +127,7 @@ script door_ranger { go_inside(3); }
 fn go_inside(which: i16) {
     house = which;
     play(DOOR);
-    warp(Area::House, 5, 8, Dir::Up);
+    warp(Area::House, 6, 10, Dir::Up);
 }
 
 script go_outside {
@@ -132,15 +136,23 @@ script go_outside {
 }
 
 fn fill_house() {
-    trap(5, 9, go_outside);
-    trap(6, 9, go_outside);
+    trap(6, 11, go_outside);
+    trap(7, 11, go_outside);
     match house {
-        0 => person(3, 5, 4, Dir::Down, elder),
-        1 => person(4, 5, 4, Dir::Down, innkeeper),
-        2 => person(6, 5, 4, Dir::Down, merchant),
-        _ => if party.size < 3 { person(1, 6, 6, Dir::Down, ranger) } else { none },
+        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
+        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
+        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
+        _ => if party.size < 3 { finn() } else { none },
     };
-    if house == 3 { chest(9, 6, Item::Herb, 0, Flag::ChestHouse); }
+    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
+}
+
+// Finn at home: a hero who has not joined yet.
+fn finn() -> Entity {
+    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
+    e[Person].look = 7;
+    e[Person].steps = 2;
+    e
 }
 
 script elder {
@@ -179,7 +191,7 @@ script wake_up {
     heal_party();
     trip.area = Area::House;
     trip.x = 3;
-    trip.y = 3;
+    trip.y = 4;
     trip.dir = Dir::Down;
     run(travel);
     run(after_waking);
@@ -228,7 +240,7 @@ script ending {
     stop_music();
     play(FLAME);
     for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
-    warp(Area::Village, 11, 8, Dir::Up);
+    warp(Area::Village, 13, 10, Dir::Up);
     run(celebrate);
 }
 

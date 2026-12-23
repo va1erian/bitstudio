@@ -34,6 +34,7 @@ impl Gen<'_> {
             HalOp::Scroll => "rt_scroll",
             HalOp::SetColor => "rt_set_color",
             HalOp::Fade => "rt_fade",
+            HalOp::Stage => "rt_stage",
             HalOp::Pad => "rt_pad",
             HalOp::Voice => "rt_voice",
             HalOp::DrawLetter => "rt_draw_letter",

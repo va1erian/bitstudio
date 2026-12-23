@@ -15,6 +15,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Scroll => "hal_scroll",
         HalOp::SetColor => "hal_set_color",
         HalOp::Fade => "hal_fade",
+        HalOp::Stage => "hal_stage",
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::DrawLetter => "hal_draw_letter",

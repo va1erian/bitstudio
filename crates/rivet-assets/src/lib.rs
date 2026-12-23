@@ -9,6 +9,7 @@ mod encode;
 mod error;
 mod font;
 mod glyphs;
+mod groups;
 mod letters;
 mod map;
 mod packer;

@@ -97,6 +97,88 @@ rt_fade:
     sta.b BRIGHT
     rtl
 
+; The picture goes off at the next blank and stays off until the end of the
+; frame, so video memory can be written all the time.
+rt_stage:
+    lda.b FRAME
+@wait:
+    cmp.b FRAME
+    beq @wait
+    sep #$20
+    .a8
+    lda #$8F
+    sta.l $002100
+    rep #$20
+    .a16
+; Loads stage HAL0 while the picture is off. stage_data begins with the offset
+; of each stage's record: 64 colours, the number of loads, and for each load
+; the source's address and bank, the video memory address and the bytes.
+load_stage:
+    lda.b HAL0
+    asl
+    tax
+    lda.l stage_data,x
+    tax
+    ldy #$0000
+@colour:
+    lda.l stage_data,x
+    sta.w CGSHADOW,y
+    inx
+    inx
+    iny
+    iny
+    cpy #128
+    bne @colour
+    lda #$0001
+    sta.b CG_DIRTY
+    ; Letters drawn for the last stage must not go up over the tiles of this one.
+    lda #$FFFF
+    sta.w LETTERS_FROM
+    stz.w LETTERS_TO
+    stz.w LETTERS_LATE
+    lda.l stage_data,x
+    sta.b T0            ; loads left
+    inx
+    inx
+    phb
+    pea #$0000
+    plb
+    plb                 ; data bank 0 for the registers
+    sep #$20
+    .a8
+    lda #$80
+    sta $2115
+    rep #$20
+    .a16
+    lda #$1801          ; two registers, to $2118
+    sta $4300
+@load:
+    lda.b T0
+    beq @loaded
+    lda.l stage_data,x
+    sta $4302
+    lda.l stage_data+2,x
+    sta $4304           ; the high byte is overwritten next
+    lda.l stage_data+6,x
+    sta $4305
+    lda.l stage_data+4,x
+    sta $2116
+    sep #$20
+    .a8
+    lda #$01
+    sta $420B
+    rep #$20
+    .a16
+    txa
+    clc
+    adc #8
+    tax
+    dec.b T0
+    bra @load
+@loaded:
+    plb
+    rtl
+
 rt_pad:
     lda.b HAL0
     cmp #2

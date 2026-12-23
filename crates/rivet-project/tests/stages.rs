@@ -1,0 +1,194 @@
+//! Stages and sheets of many colours, seen on every machine.
+
+mod common;
+
+use common::machine;
+use rivet_machine::{Machine, Pad};
+use rivet_project::{Target, Unsaved};
+
+/// The most a colour changes when a Mega Drive shows it.
+const COARSE: i32 = 32;
+const SHADES: [u8; 6] = [0, 52, 116, 172, 206, 255];
+
+/// The colour of a pixel of a test picture: three tiles in a row, with twelve
+/// colours each, all different. `seed` makes another picture.
+fn color(x: usize, y: usize, seed: usize) -> [u8; 3] {
+    let number = seed + x / 8 * 12 + (x + y * 3) % 12;
+    [
+        SHADES[number % 6],
+        SHADES[number / 6 % 6],
+        SHADES[(number / 36 + number) % 6],
+    ]
+}
+
+fn picture(width: usize, height: usize, seed: usize) -> Vec<u8> {
+    let mut rgba = Vec::new();
+    for at in 0..width * height {
+        rgba.extend(color(at % width, at / width, seed));
+        rgba.push(255);
+    }
+    let mut file = Vec::new();
+    let mut encoder = png::Encoder::new(&mut file, width as u32, height as u32);
+    encoder.set_color(png::ColorType::Rgba);
+    let mut writer = encoder.write_header().expect("a picture");
+    writer.write_image_data(&rgba).expect("a picture");
+    writer.finish().expect("a picture");
+    file
+}
+
+/// Checks a picture of the screen against `color`.
+fn shows(machine: &dyn Machine, at: (usize, usize), size: (usize, usize), seed: usize) {
+    let width = machine.size().0 as usize;
+    for y in 0..size.1 {
+        for x in 0..size.0 {
+            let pixel = ((at.1 + y) * width + at.0 + x) * 4;
+            let seen = &machine.picture()[pixel..pixel + 3];
+            let wanted = color(x, y, seed);
+            let close = |(a, b): (&u8, &u8)| (i32::from(*a) - i32::from(*b)).abs() <= COARSE;
+            assert!(
+                seen.iter().zip(&wanted).all(close),
+                "{x}, {y} of picture {seed} is {seen:?}, not {wanted:?}"
+            );
+        }
+    }
+}
+
+fn run(machine: &mut dyn Machine, frames: u32) {
+    for _ in 0..frames {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+}
+
+const PROGRAM: &str = r#"
+    tiles DAY = "day.png";
+    tiles NIGHT = "night.png";
+    sprite SUN: (8, 8) = "sun.png";
+    sprite MOON: (8, 8) = "moon.png";
+    stage DAYTIME { DAY, SUN }
+    stage NIGHTTIME { NIGHT, MOON }
+
+    fn both(night: bool) {
+        for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
+    }
+    start {
+        both(false);
+        let e = spawn (Pos { x: 64.0, y: 64.0 }, Sprite { image: SUN });
+        wait_and_change(e);
+    }
+    component Changes { left: u8 }
+    fn wait_and_change(e: Entity) { e.add(Changes { left: 80 }); }
+    system change {
+        for (changes: mut Changes, sprite: mut Sprite) {
+            changes.left -= 1;
+            if changes.left == 40 {
+                screen.stage(NIGHTTIME);
+                sprite.image = MOON;
+                both(true);
+            }
+            if changes.left == 0 {
+                screen.stage(DAYTIME);
+                sprite.image = SUN;
+                both(false);
+                changes.left = 200;
+            }
+        }
+    }
+"#;
+
+#[test]
+fn each_stage_has_its_own_tiles_and_colours() {
+    // The two stages have 72 + 24 colours, more than a machine holds.
+    let files = Unsaved::from([
+        ("day.png".into(), picture(24, 8, 0)),
+        ("night.png".into(), picture(24, 8, 100)),
+        ("sun.png".into(), picture(8, 8, 60)),
+        ("moon.png".into(), picture(8, 8, 160)),
+    ]);
+    for target in Target::ALL {
+        println!("{}", target.title());
+        let mut machine = machine(PROGRAM, &files, target);
+        for (frames, tiles, sprite) in [(30, 0, 60), (35, 100, 160), (40, 0, 60)] {
+            run(machine.as_mut(), frames);
+            shows(machine.as_ref(), (16, 16), (24, 8), tiles);
+            shows(machine.as_ref(), (64, 64), (8, 8), sprite);
+        }
+    }
+}
+
+/// 928 different tiles of black and white.
+fn noise() -> Vec<u8> {
+    let (width, height) = (256, 232);
+    let mut rgba = Vec::new();
+    for at in 0..width * height {
+        let (x, y) = (at % width, at / width);
+        let number = y / 8 * 32 + x / 8 + 1;
+        // The upper rows count in binary; the lowest corner tells the tile from
+        // its mirror images.
+        let on = match (x % 8, y % 8) {
+            (x, 0) => x == 0,
+            (x, 1..5) => number >> x & 1 == 1 || x == 7,
+            (x, _) => x < 3 && number >> 7 & (1 << x) != 0,
+        };
+        let shade = if on { 255 } else { 0 };
+        rgba.extend([shade, shade, shade, 255]);
+    }
+    rivet_machine::encode_png(width as u32, height as u32, &rgba).expect("a picture")
+}
+
+#[test]
+fn letters_get_the_tiles_a_stage_leaves() {
+    // The noise needs many of the tiles for letters, the menu none of them. A
+    // letter that went up late would show in the noise.
+    let program = r#"
+        font: 256;
+        tiles NOISE = "noise.png";
+        tiles DAY = "day.png";
+        stage OUTSIDE { NOISE }
+        stage MENU { DAY }
+        resource time: u16 = 0;
+
+        fn outside() {
+            front.clear();
+            for y in 0..28 { for x in 0..32 { back.put(x, y, NOISE.at(y * 32 + x)); } }
+            front.write(20, 24, "Outside there is little room.");
+        }
+        fn menu() {
+            front.clear();
+            back.clear();
+            for y in 0..20 { front.write(y, y + 2, "MENU MENU MENU"); }
+        }
+        start { outside(); }
+        system change {
+            time += 1;
+            if time == 60 { screen.stage(MENU); menu(); }
+            if time == 160 {
+                // Drawn for a stage that is gone in the same frame.
+                front.write(0, 27, "MMMMMMMMMMMMMMMMMMMM");
+                screen.stage(OUTSIDE);
+                outside();
+            }
+        }
+    "#;
+    let files = Unsaved::from([
+        ("noise.png".into(), noise()),
+        ("day.png".into(), picture(24, 8, 0)),
+    ]);
+    let mut machines = Target::ALL.map(|target| machine(program, &files, target));
+    let mut seen = Vec::new();
+    for frames in [50, 90, 110] {
+        let pictures = machines.each_mut().map(|machine| {
+            run(machine.as_mut(), frames);
+            let width = machine.size().0 as usize;
+            let rows = machine.picture().chunks(width * 4).take(224);
+            let pixels = rows.flat_map(|row| row[..256 * 4].chunks(4));
+            pixels.map(|p| p[0] > 128).collect::<Vec<bool>>()
+        });
+        for (target, picture) in Target::ALL.iter().zip(&pictures) {
+            let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
+            assert_eq!(wrong, None, "after {frames} on {}", target.title());
+        }
+        seen.push(pictures[0].clone());
+    }
+    assert!(seen[0] != seen[1], "the menu shows");
+    assert!(seen[0] == seen[2], "the picture is as it was");
+}

@@ -1,0 +1,19 @@
+//! Building small programs for the tests that compare machines.
+
+use rivet_machine::Machine;
+use rivet_project::{Game, Project, Target, Unsaved};
+
+/// Builds `source` as the program of the project in `tests/data`, with
+/// `files` in place of the ones on disk.
+pub fn machine(source: &str, files: &Unsaved, target: Target) -> Box<dyn Machine> {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
+    let project = Project::open(root).expect("a manifest");
+    let mut unsaved = files.clone();
+    unsaved.insert("src/main.rv".into(), source.into());
+    let program = project.check(target, &unsaved).unwrap_or_else(|problems| {
+        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+        panic!("{}", lines.join("\n"))
+    });
+    let game = Game::build(&program).expect("it fits");
+    game.machine().expect("it loads")
+}

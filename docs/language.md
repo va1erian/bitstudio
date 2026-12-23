@@ -171,6 +171,7 @@ emit BrickBroken(pos.x, pos.y);
 |---|---|
 | `Pos { x: fix, y: fix }` | the top-left corner on the screen, in pixels |
 | `Sprite { image: image, frame: u8, flip: u8 }` | drawn at `Pos` every frame. `flip`: 1 mirrors x, 2 mirrors y |
+| `Depth { feet: i16 }` | sprites with it stand behind each other: whoever has `Pos.y + feet` lower on the screen is in front. Sprites without it are in front of them all, the first one made on top |
 | `Hitbox { w: fix, h: fix }` | the size used by `touching(a, b)` |
 
 ## Scripts
@@ -232,6 +233,7 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
+| `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
 | `screen.backdrop(color)` | the colour behind everything |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
@@ -269,6 +271,12 @@ letter was written to and is free again when that cell shows something else, so
 clear a text as any other, with `fill`. Count one for each 8 pixels of text on the
 screen; when all are taken, the oldest text loses its tiles to the new one.
 
+A [stage](#assets) whose pictures need the room takes some of these tiles, and has
+fewer to draw letters into; one that leaves none is an error. A stage forgets the
+letters drawn before it, so call `screen.stage` first and write after it. The tiles
+of `front.text` are only in video memory if the program uses `text`, `number` or
+`letter`.
+
 A letter drawn covers what was right of it in its tiles and keeps what was left, so
 write a line from left to right. It costs a console about a thirtieth of a frame,
 many times a tile of `front.text`. Write a text when it changes, not in every frame.
@@ -296,9 +304,32 @@ program chooses the tiles it really loads. The editor keeps the other comments
 and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
-Paths are relative to the project. A picture may use 15 colours and
-transparency; together, pictures must fit in 4 palettes of 15 colours, which the
-compiler arranges. Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
+Paths are relative to the project. A sprite may use 15 colours and transparency.
+A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
+must fit in 4 palettes of 15 colours, which the compiler arranges.
+
+`BRICKS.at(n)` is tile `n` of a sheet. Of a sheet with at most 15 colours and 256
+tiles, `BRICKS + n` is the same. Larger and richer sheets are paintings: a tile
+that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
+The paintings of a program have at most 16384 tiles in all.
+
+Graphics that are never on the screen together can take turns in video memory:
+
+```rust
+stage FOREST { TREES, WOLF, HERO }          // names of `tiles` and `sprite`
+stage CASTLE { WALLS, GUARD, HERO }
+
+screen.fade(0);
+screen.stage(CASTLE);
+```
+
+Each stage has video memory and the 4 palettes for itself. Whatever no stage names
+is in all of them, and so is the font if it is used. The first stage is there from the start.
+`screen.stage` turns the picture off while it loads, which takes some frames.
+Stages are values: `const PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
+most 32.
+
+Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 

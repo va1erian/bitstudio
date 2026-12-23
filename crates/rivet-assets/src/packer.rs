@@ -1,13 +1,18 @@
 //! Collecting a program's sheets and laying them out for one target.
 
+mod area;
+mod budget;
 mod layout;
+mod lettering;
+mod tiles;
 
 use rivet_mir::Target;
 use rivet_mir::assets::Assets;
 
+use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
-use crate::palette::{self, PALETTES, Packing};
-use crate::sheet::Indexed;
+use crate::palette::{self, Need, PALETTES, Packing};
+use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
 use crate::{AssetError, Picture};
 
 /// The most sprite images, and the most frames of one image.
@@ -28,9 +33,11 @@ pub struct SpriteId(pub u8);
 /// Where a tile sheet ended up.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TileSet {
-    /// `cells[i]` is the native playfield cell showing sheet tile `i`. The
-    /// values are consecutive: `cells[i] == cells[0] + i`.
+    /// `cells[i]` is the native playfield cell showing sheet tile `i`.
     pub cells: Vec<u16>,
+    /// Whether the cells are consecutive: `cells[i] == cells[0] + i`. They are
+    /// unless the sheet needs more than one palette or has more than 256 tiles.
+    pub consecutive: bool,
 }
 
 /// The converted graphics of a program.
@@ -42,11 +49,19 @@ pub struct Packed {
     pub tile_sets: Vec<TileSet>,
     /// The playfield cell of the first tile letters are drawn into, or 0.
     pub letter_cell: u16,
+    /// For each stage, or the one that holds everything, how many of the tiles
+    /// for letters it uses itself, counted from the first.
+    pub letters_taken: Vec<u16>,
 }
 
 struct TileSheet {
     name: String,
     image: Indexed,
+    /// Which tiles share a palette.
+    groups: Groups,
+    /// Whether its tiles are in video memory. Those of a font need not be if
+    /// all its letters are drawn at their own width.
+    shown: bool,
 }
 
 /// Letters of their own width.
@@ -66,14 +81,26 @@ struct SpriteSheet {
     height: usize,
 }
 
+/// Sheets that are in video memory together.
+struct Stage {
+    name: String,
+    tiles: Vec<TileSetId>,
+    sprites: Vec<SpriteId>,
+}
+
 /// Collects a program's graphics, then converts them for one target.
 ///
 /// Playfield tiles are numbered first, after the blank tile 0, in the order
-/// their sheets were added. Tiles are never merged or flipped.
+/// their sheets were added. Tiles are never merged or flipped, except in sheets
+/// of more than 15 colours or 256 tiles, whose cells have to be looked up.
+///
+/// With [stages](Packer::stage), sheets that are never shown together may
+/// share video memory and palettes.
 pub struct Packer {
     target: Target,
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
+    stages: Vec<Stage>,
     letters: Option<LetterSheet>,
 }
 
@@ -84,32 +111,54 @@ impl Packer {
             target,
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
+            stages: Vec::new(),
             letters: None,
         }
     }
 
     /// Adds a tile sheet (sides multiples of 8). Tiles number left to right,
-    /// top to bottom.
+    /// top to bottom. A tile has at most 15 colours, a sheet as many as all
+    /// palettes hold.
     pub fn tiles(&mut self, name: &str, picture: &Picture) -> Result<TileSetId, AssetError> {
         let label = format!("tile sheet `{name}`");
         check_sheet(&label, picture)?;
-        let image = Indexed::new(&label, picture, self.target)?;
+        let image = Indexed::new(&label, picture, self.target, SCREEN_COLORS)?;
         self.tile_sheets.push(TileSheet {
             name: name.to_string(),
+            groups: groups::divide(&label, &image)?,
             image,
+            shown: true,
         });
         Ok(TileSetId(self.tile_sheets.len() - 1))
     }
 
-    /// Reserves `tiles` playfield tiles, after those of the sheets, to draw the
-    /// letters of `picture` into. It was added as the sheet `font` and has at
-    /// least 96 tiles.
-    pub fn letters(&mut self, font: TileSetId, picture: &Picture, tiles: u16) {
+    /// Reserves `tiles` playfield tiles to draw the letters of `picture` into.
+    /// It was added as the sheet `font`, has at least 96 tiles, and is itself in
+    /// video memory if it is `shown`.
+    ///
+    /// With stages, `tiles` is the most: a stage that has less room for letters
+    /// has fewer.
+    pub fn letters(
+        &mut self,
+        font: TileSetId,
+        picture: &Picture,
+        tiles: u16,
+        shown: bool,
+    ) -> Result<(), AssetError> {
+        let sheet = &mut self.tile_sheets[font.0];
+        if sheet.groups.colors.len() > 1 {
+            return Err(AssetError::new(format!(
+                "tile sheet `{}`: letters of their own width have at most {PALETTE_COLORS} colours",
+                sheet.name
+            )));
+        }
+        sheet.shown = shown;
         self.letters = Some(LetterSheet {
             font,
             extents: letters::extents(picture),
             tiles,
         });
+        Ok(())
     }
 
     /// Adds a sprite sheet cut into frames of `width` x `height` (multiples of
@@ -148,7 +197,7 @@ impl Packer {
                 "{label} has {frames} frames; at most {MAX_SPRITES} are allowed"
             )));
         }
-        let image = Indexed::new(&label, picture, self.target)?;
+        let image = Indexed::new(&label, picture, self.target, PALETTE_COLORS)?;
         self.sprite_sheets.push(SpriteSheet {
             name: name.to_string(),
             image,
@@ -158,30 +207,108 @@ impl Packer {
         Ok(SpriteId(id))
     }
 
+    /// Adds a stage: sheets that are in video memory together. Once there is a
+    /// stage, a sheet is only there in the stages that name it, or in all of
+    /// them if none does.
+    pub fn stage(
+        &mut self,
+        name: &str,
+        tiles: &[TileSetId],
+        sprites: &[SpriteId],
+    ) -> Result<(), AssetError> {
+        if self.stages.len() == Assets::MAX_STAGES {
+            return Err(AssetError::new(format!(
+                "a program has at most {} stages",
+                Assets::MAX_STAGES
+            )));
+        }
+        self.stages.push(Stage {
+            name: name.to_string(),
+            tiles: tiles.to_vec(),
+            sprites: sprites.to_vec(),
+        });
+        Ok(())
+    }
+
     /// Lays everything out.
     pub fn finish(self) -> Result<Packed, AssetError> {
         let packing = self.palettes()?;
         layout::lay_out(&self, &packing)
     }
 
-    /// Shares the palettes between tile sheets, then sprite sheets.
+    /// How many stages there are; everything is in one if none was added.
+    fn stage_count(&self) -> usize {
+        self.stages.len().max(1)
+    }
+
+    /// The stages in which `named` finds a sheet, one bit each.
+    fn stages_with(&self, named: impl Fn(&Stage) -> bool) -> u32 {
+        let stages = self.stages.iter().enumerate();
+        let found = stages.filter(|(_, stage)| named(stage));
+        match found.fold(0, |bits, (i, _)| bits | 1 << i) {
+            0 => u32::MAX >> (32 - self.stage_count()),
+            bits => bits,
+        }
+    }
+
+    fn stages_of_tiles(&self, sheet: usize) -> u32 {
+        self.stages_with(|stage| stage.tiles.contains(&TileSetId(sheet)))
+    }
+
+    fn stages_of_sprite(&self, sheet: usize) -> u32 {
+        self.stages_with(|stage| stage.sprites.iter().any(|id| usize::from(id.0) == sheet))
+    }
+
+    /// Shares the palettes between the groups of the tile sheets, then the
+    /// sprite sheets.
     fn palettes(&self) -> Result<Packing, AssetError> {
-        let tiles = self.tile_sheets.iter().map(|s| &s.image);
-        let sprites = self.sprite_sheets.iter().map(|s| &s.image);
-        let sets: Vec<&[u16]> = tiles.chain(sprites).map(|i| i.colors.as_slice()).collect();
-        palette::pack(&sets).ok_or_else(|| {
-            let names = self.tile_sheets.iter().map(|s| &s.name);
-            let names = names.chain(self.sprite_sheets.iter().map(|s| &s.name));
-            let list: Vec<String> = names
-                .zip(&sets)
-                .map(|(name, set)| format!("`{name}` ({} colours)", set.len()))
+        let mut sets: Vec<(&str, u32, Vec<u16>)> = Vec::new();
+        for (i, sheet) in self.tile_sheets.iter().enumerate() {
+            for group in &sheet.groups.colors {
+                let colors = group
+                    .iter()
+                    .map(|&n| sheet.image.colors[usize::from(n) - 1]);
+                sets.push((&sheet.name, self.stages_of_tiles(i), colors.collect()));
+            }
+        }
+        for (i, sheet) in self.sprite_sheets.iter().enumerate() {
+            let colors = sheet.image.colors.clone();
+            sets.push((&sheet.name, self.stages_of_sprite(i), colors));
+        }
+        let needs: Vec<Need> = sets
+            .iter()
+            .map(|(_, stages, colors)| Need {
+                colors,
+                stages: *stages,
+            })
+            .collect();
+        palette::pack(&needs, self.stage_count()).ok_or_else(|| self.too_many_palettes(&sets))
+    }
+
+    fn too_many_palettes(&self, sets: &[(&str, u32, Vec<u16>)]) -> AssetError {
+        // The first stage that is too much by itself, if there is one.
+        let alone = |stage: &usize| {
+            let there = sets.iter().filter(|set| set.1 >> stage & 1 == 1);
+            let needs: Vec<Need> = there
+                .map(|(_, _, colors)| Need { colors, stages: 1 })
                 .collect();
-            AssetError::new(format!(
-                "the graphics need more than {PALETTES} palettes of 15 colours; \
-                 let these sheets share more colours: {}",
-                list.join(", ")
-            ))
-        })
+            palette::pack(&needs, 1).is_none()
+        };
+        let stage = (0..self.stages.len()).find(alone);
+        let shown = |set: &&(&str, u32, Vec<u16>)| stage.is_none_or(|s| set.1 >> s & 1 == 1);
+        let list: Vec<String> = sets
+            .iter()
+            .filter(shown)
+            .map(|(name, _, colors)| format!("`{name}` ({} colours)", colors.len()))
+            .collect();
+        let place = stage.map_or(String::new(), |s| {
+            format!(" of stage `{}`", self.stages[s].name)
+        });
+        AssetError::new(format!(
+            "the graphics{place} need more than {PALETTES} palettes of {PALETTE_COLORS} colours; \
+             let these sheets share more colours: {}",
+            list.join(", ")
+        ))
     }
 }
 

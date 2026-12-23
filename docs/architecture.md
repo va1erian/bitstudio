@@ -104,7 +104,9 @@ letter's picture into a copy of that tile in work RAM, moved by up to 7 pixels.
 rows, so that no cell shows a tile that is not there yet. While tiles remain the
 rows wait too, but never more than two blanks in a row. `Lettering` holds the
 pictures; it is empty in a program without such letters, which then has no copy of
-any tiles in RAM either.
+any tiles in RAM either. Without stages, these tiles follow those of the sheets.
+With stages they are the last ones a cell can show, and the sheets of a stage may
+take the first of them: `Packed::letters_taken` tells the prelude how many.
 
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),
 sprites, front cells, back cells, backdrop.
@@ -119,6 +121,14 @@ pieces themselves are mirrored.
 as both background palettes 0-3 and sprite palettes 0-3; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
 a scaled palette upload elsewhere.
+
+**Stages.** `Stage` replaces the palettes and the tiles with those of another
+`Stage` of `Assets`. It is the one operation that writes video memory at once: it
+turns the display off, copies, drops letters that were still to be sent, and leaves
+both playfields as they are.
+`rivet-assets` plans the stages together, so that a sheet has the same tile
+numbers and the same palette in all stages that hold it: a cell and a sprite
+frame never depend on the stage.
 
 **Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X

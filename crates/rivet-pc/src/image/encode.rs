@@ -40,6 +40,14 @@ impl Writer {
     fn assets(&mut self, assets: &Assets) {
         self.bytes(&assets.tiles);
         self.list(&assets.palette, |w, &c| w.u16(c));
+        self.list(&assets.stages, |w, stage| {
+            w.list(&stage.palette, |w, &c| w.u16(c));
+            w.list(&stage.tiles, |w, load| {
+                for part in [load.from, load.to, load.count] {
+                    w.u16(part);
+                }
+            });
+        });
         self.list(&assets.sprites, Writer::sprite);
         self.bytes(&assets.lettering.pictures);
         self.u16(assets.lettering.first);

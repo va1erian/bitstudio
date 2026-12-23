@@ -39,17 +39,17 @@ pub const CHEST_KEY: i32 = 1 << 9;
 #[derive(Clone, Copy, Debug)]
 pub struct Place(pub i32, pub i32, pub i32, pub i32);
 
-pub const ELDER: Place = Place(HOUSE, 0, 5, 6);
-pub const RANGER: Place = Place(HOUSE, 3, 6, 7);
+pub const ELDER: Place = Place(HOUSE, 0, 6, 7);
+pub const RANGER: Place = Place(HOUSE, 3, 7, 9);
 pub const SHRINE: Place = Place(WORLD, 0, 20, 9);
 pub const MEADOW: Place = Place(WORLD, 0, 24, 17);
 pub const BANDIT: Place = Place(WORLD, 0, 28, 20);
-pub const KEY: Place = Place(CAVE, 0, 6, 5);
-pub const GATE: Place = Place(CAVE, 0, 21, 12);
-pub const WYRM: Place = Place(CAVE, 0, 21, 6);
-pub const BRAZIER: Place = Place(VILLAGE, 0, 11, 8);
+pub const KEY: Place = Place(CAVE, 0, 5, 6);
+pub const GATE: Place = Place(CAVE, 0, 21, 10);
+pub const WYRM: Place = Place(CAVE, 0, 21, 7);
+pub const BRAZIER: Place = Place(VILLAGE, 0, 13, 10);
 
-const DOORS: [(i32, i32); 4] = [(4, 4), (18, 4), (6, 15), (15, 15)];
+const DOORS: [(i32, i32); 4] = [(5, 6), (23, 6), (10, 18), (23, 18)];
 
 pub struct Bot {
     machine: Box<dyn Machine>,
@@ -163,10 +163,10 @@ impl Bot {
         let here = &self.state;
         match (here.area, area) {
             (HOUSE, HOUSE) if here.house == house => (x, y),
-            (HOUSE, _) => (5, 9),
+            (HOUSE, _) => (6, 11),
             (VILLAGE, HOUSE) => DOORS[house as usize],
             (from, to) if from == to => (x, y),
-            (VILLAGE, _) => (10, 19),
+            (VILLAGE, _) => (15, 23),
             (CAVE, _) => (18, 22),
             (_, CAVE) => (52, 11),
             _ => (14, 24),

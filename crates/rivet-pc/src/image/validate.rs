@@ -1,14 +1,17 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::{LETTERS, Lettering, SpriteImage};
+use rivet_mir::assets::{Assets, LETTERS, Lettering, SpriteImage, Stage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
 
 /// The most tiles sprite pieces can index.
 const MAX_TILES: usize = 1 << 16;
+/// The tiles of the PC's video memory. Sprite pieces of a program without
+/// stages may lie beyond: all its tiles are then video memory.
+pub(crate) const VIDEO_TILES: usize = 2048;
 /// The bytes of one tile.
-const TILE_BYTES: usize = 32;
+pub(crate) const TILE_BYTES: usize = 32;
 /// The most sprite images: `HalOp::Sprite` numbers them with a `U8`.
 const MAX_SPRITES: usize = 256;
 /// The most pieces a frame can have: 64x64 pixels of 8x8 pieces.
@@ -87,10 +90,6 @@ impl Image {
             bytes.is_multiple_of(TILE_BYTES) && bytes / TILE_BYTES <= MAX_TILES,
             || format!("bad tile data size {bytes}"),
         )?;
-        check(
-            lettering_fits(&assets.lettering, bytes / TILE_BYTES),
-            || "the letters are malformed".into(),
-        )?;
         check(assets.sprite_tiles.is_empty(), || {
             "PC programs have no separate sprite tiles".into()
         })?;
@@ -98,13 +97,38 @@ impl Image {
         check(assets.sprites.len() <= MAX_SPRITES, || {
             "too many sprites".into()
         })?;
+        check(assets.stages.len() <= Assets::MAX_STAGES, || {
+            "too many stages".into()
+        })?;
+        for (number, stage) in assets.stages.iter().enumerate() {
+            check(stage_fits(stage, bytes / TILE_BYTES), || {
+                format!("stage {number} is malformed")
+            })?;
+        }
+        let tiles = if assets.stages.is_empty() {
+            bytes / TILE_BYTES
+        } else {
+            VIDEO_TILES
+        };
+        check(lettering_fits(&assets.lettering, tiles), || {
+            "the letters are malformed".into()
+        })?;
         for (number, sprite) in assets.sprites.iter().enumerate() {
-            check(sprite_fits(sprite, bytes / TILE_BYTES), || {
+            check(sprite_fits(sprite, tiles), || {
                 format!("sprite {number} is malformed")
             })?;
         }
         Ok(())
     }
+}
+
+fn stage_fits(stage: &Stage, tiles: usize) -> bool {
+    let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
+    stage.palette.len() <= 64
+        && stage.sprite_tiles.is_empty()
+        && stage.tiles.iter().all(|load| {
+            end(load.from, load.count) <= tiles && end(load.to, load.count) <= VIDEO_TILES
+        })
 }
 
 /// Whether there are no letters, or all of them and the tiles to draw them into.

@@ -62,6 +62,12 @@ impl State {
                 self.video.set_fade(a.clamp(0, 15) as u8);
                 None
             }
+            H::Stage => {
+                let count = image.assets.stages.len().max(1);
+                let stage = index_below(a, count, "stage")?;
+                self.video.load_stage(&image.assets, stage);
+                None
+            }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
                 let voice = index_below(a, VOICES, "voice")?;

@@ -3,7 +3,8 @@
 
 tiles UI = "gfx/ui.png";
 // Letters stand on the blue of the windows. Each has its own width, and they
-// are drawn into 256 tiles, enough for the fullest screen.
+// are drawn into 256 tiles, enough for the menu. An area leaves fewer, but
+// always the 94 of a full message box with a name and a question.
 font: 256 = "gfx/font.png";
 
 const WIDE: i16 = screen.width / 8;
@@ -17,8 +18,9 @@ const PAPER: tile = UI + 14;
 // Digits without a background, for numbers over the picture.
 const DIGITS: tile = UI + 48;
 
-// The message box: four lines, 28 tiles wide.
-const BOX_Y: i16 = 21;
+// The message box: three lines, 28 tiles wide.
+const BOX_Y: i16 = 22;
+const BOX_HIGH: i16 = 5;
 
 // Where the next letter goes, and the area it has to stay in: `x` in pixels, all
 // others in tiles. `typed` counts the letters.
@@ -30,25 +32,33 @@ resource pen {
 }
 
 fn window(x: i16, y: i16, w: i16, h: i16) {
-    for row in 0..h {
-        for column in 0..w {
-            let part = side(row, h) * 3 + side(column, w);
-            front.put(x + column, y + row, (UI + part).over());
-        }
-    }
+    frame(x, y, w, h);
+    paper(x + 1, y + 1, w - 2, h - 2);
 }
 
-// 0 at the beginning, 2 at the end and 1 between.
-fn side(at: i16, size: i16) -> i16 {
-    if at == 0 { 0 } else if at == size - 1 { 2 } else { 1 }
+// The nine tiles of a window are at the beginning of `UI`, row by row.
+fn frame(x: i16, y: i16, w: i16, h: i16) {
+    let right = x + w - 1;
+    let low = y + h - 1;
+    front.put(x, y, UI.over());
+    front.fill(x + 1, y, w - 2, 1, (UI + 1).over());
+    front.put(right, y, (UI + 2).over());
+    front.fill(x, y + 1, 1, h - 2, (UI + 3).over());
+    front.fill(right, y + 1, 1, h - 2, (UI + 5).over());
+    front.put(x, low, (UI + 6).over());
+    front.fill(x + 1, low, w - 2, 1, (UI + 7).over());
+    front.put(right, low, (UI + 8).over());
 }
 
 fn paper(x: i16, y: i16, w: i16, h: i16) {
     front.fill(x, y, w, h, PAPER.over());
 }
 
+// What a window leaves behind: nothing, or the paper of the menu.
+resource behind: tile = blank;
+
 fn close(x: i16, y: i16, w: i16, h: i16) {
-    front.fill(x, y, w, h, blank);
+    front.fill(x, y, w, h, behind);
 }
 
 // Words that begin at a tile.
@@ -94,12 +104,12 @@ fn pen_area(x: i16, y: i16, w: i16, h: i16) {
 }
 
 fn open_box() {
-    window(LEFT, BOX_Y, 32, 6);
-    pen_area(LEFT + 2, BOX_Y + 1, 28, 4);
+    window(LEFT, BOX_Y, 32, BOX_HIGH);
+    pen_area(LEFT + 2, BOX_Y + 1, 28, BOX_HIGH - 2);
 }
 
 fn close_box() {
-    close(LEFT, BOX_Y, 32, 6);
+    close(LEFT, BOX_Y, 32, BOX_HIGH);
 }
 
 fn new_line() {
