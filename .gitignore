@@ -1,0 +1,7 @@
+/target
+/shots
+*.sfc
+*.smc
+*.md.bin
+/.claude
+**/build/

@@ -1,0 +1,348 @@
+//! The node types of the MIR.
+
+use crate::Target;
+use crate::assets::Assets;
+
+/// The type of a scalar. A value is always within its type's range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Ty {
+    /// 0..=255; also booleans (0 or 1), enums and entity numbers.
+    U8,
+    /// 0..=65535.
+    U16,
+    /// -32768..=32767.
+    I16,
+    /// 32-bit two's complement; also 16.16 fixed point.
+    I32,
+}
+
+impl Ty {
+    /// Whether the type has a sign.
+    pub const fn signed(self) -> bool {
+        matches!(self, Ty::I16 | Ty::I32)
+    }
+
+    /// The size in bytes.
+    pub const fn bytes(self) -> u32 {
+        match self {
+            Ty::U8 => 1,
+            Ty::U16 | Ty::I16 => 2,
+            Ty::I32 => 4,
+        }
+    }
+
+    /// Wraps `value` into the type's range (two's complement).
+    pub const fn wrap(self, value: i64) -> i32 {
+        match self {
+            Ty::U8 => value as u8 as i32,
+            Ty::U16 => value as u16 as i32,
+            Ty::I16 => value as i16 as i32,
+            Ty::I32 => value as i32,
+        }
+    }
+}
+
+macro_rules! id {
+    ($(#[$doc:meta])* $name:ident) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $name(pub u16);
+
+        impl $name {
+            /// The position in the owning vector.
+            pub const fn index(self) -> usize {
+                self.0 as usize
+            }
+        }
+    };
+}
+
+id!(
+    /// A [`Func::locals`] entry.
+    LocalId
+);
+id!(
+    /// A [`Program::globals`] entry.
+    GlobalId
+);
+id!(
+    /// A [`Program::tables`] entry.
+    TableId
+);
+id!(
+    /// A [`Program::funcs`] entry.
+    FuncId
+);
+
+/// One-operand operators. The result has the operand's type, except that
+/// [`UnOp::IsZero`] yields a `U8`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnOp {
+    /// Two's complement negation, wrapping.
+    Neg,
+    /// Bitwise complement.
+    Not,
+    /// 1 when the operand is 0, else 0: logical not.
+    IsZero,
+}
+
+/// Two-operand arithmetic. Results wrap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinOp {
+    /// Addition.
+    Add,
+    /// Subtraction.
+    Sub,
+    /// The low bits of the product.
+    Mul,
+    /// Division truncating towards zero; 0 when the divisor is 0.
+    Div,
+    /// The remainder, with the dividend's sign; 0 when the divisor is 0.
+    Rem,
+    /// Bitwise and.
+    And,
+    /// Bitwise or.
+    Or,
+    /// Bitwise exclusive or.
+    Xor,
+    /// Left shift. The count is a `U16` below the type's width.
+    Shl,
+    /// Right shift, arithmetic for signed types. Count as for `Shl`.
+    Shr,
+    /// `(a * b) >> 16` over the exact 64-bit product, rounding down. `I32` only.
+    FixMul,
+    /// `(a << 16) / b` over 64 bits, truncating towards zero, then wrapped;
+    /// 0 when `b` is 0. `I32` only.
+    FixDiv,
+}
+
+/// Comparisons; the result is a `U8` holding 0 or 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CmpOp {
+    /// Equal.
+    Eq,
+    /// Not equal.
+    Ne,
+    /// Less than.
+    Lt,
+    /// Less than or equal.
+    Le,
+    /// Greater than.
+    Gt,
+    /// Greater than or equal.
+    Ge,
+}
+
+/// Short-circuit logic over `U8` truth values (0 or 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogicOp {
+    /// Both.
+    And,
+    /// Either.
+    Or,
+}
+
+/// An expression. Expressions are pure: they contain no calls and no
+/// hardware access, so a backend may evaluate operands in any order.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Expr {
+    /// A constant already in range for its type.
+    Const(i32, Ty),
+    /// A local variable or parameter.
+    Local(LocalId),
+    /// A scalar global.
+    Global(GlobalId),
+    /// An element of a global array. The index is a `U16`, in range in a
+    /// correct program (the PC target checks it).
+    Elem(GlobalId, Box<Expr>),
+    /// An element of a constant table in ROM; index as for `Elem`.
+    Table(TableId, Box<Expr>),
+    /// A one-operand operator.
+    Unary(UnOp, Box<Expr>),
+    /// Arithmetic on two operands of the given type (shift counts are `U16`).
+    Binary(BinOp, Ty, Box<Expr>, Box<Expr>),
+    /// A comparison of two operands of the given type.
+    Compare(CmpOp, Ty, Box<Expr>, Box<Expr>),
+    /// Short-circuit logic.
+    Logic(LogicOp, Box<Expr>, Box<Expr>),
+    /// Converts to another integer type by wrapping.
+    Cast(Ty, Box<Expr>),
+}
+
+/// A statement.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stmt {
+    /// Source position of the statements that follow, for diagnostics.
+    Line(SourceLine),
+    /// Writes a local. The value has the local's type.
+    SetLocal(LocalId, Expr),
+    /// Writes a scalar global.
+    SetGlobal(GlobalId, Expr),
+    /// Writes an array element: array, index (`U16`), value.
+    SetElem(GlobalId, Expr, Expr),
+    /// Calls a function; the result may be stored in a local.
+    Call(Option<LocalId>, FuncId, Vec<Expr>),
+    /// Runs a hardware operation; the result may be stored in a local.
+    Hal(Option<LocalId>, HalOp, Vec<Expr>),
+    /// Two-way branch on a `U8` truth value.
+    If(Expr, Vec<Stmt>, Vec<Stmt>),
+    /// `for (; cond; step) body`: `Continue` runs `step` then tests `cond`.
+    /// No condition means forever.
+    Loop {
+        /// Tested before each iteration.
+        cond: Option<Expr>,
+        /// The loop body.
+        body: Vec<Stmt>,
+        /// Runs after the body and after `Continue`.
+        step: Vec<Stmt>,
+    },
+    /// Leaves the innermost loop.
+    Break,
+    /// Starts the innermost loop's next iteration.
+    Continue,
+    /// Returns from the function.
+    Return(Option<Expr>),
+}
+
+/// A position in the program's source files.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SourceLine {
+    /// Index into [`Program::files`].
+    pub file: u16,
+    /// 1-based line number.
+    pub line: u32,
+}
+
+/// The hardware operations a backend implements. `docs/architecture.md`
+/// ("The HAL") is the specification; argument types are given here in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum HalOp {
+    /// `() -> U16`: ends the frame. Presents everything written since the last
+    /// call at the next vertical blank, samples the pads, empties the sprite
+    /// list, and returns how many blanks passed since the previous call (>= 1).
+    EndFrame,
+    /// `(image U8, frame U8, x I16, y I16, flags U8)`: adds a sprite to the
+    /// frame. Earlier sprites are drawn on top. Flags: 1 flips x, 2 flips y.
+    Sprite,
+    /// `(layer U8, x U16, y U16, cell U16)`: writes a playfield cell; `x`
+    /// wraps at 64 and `y` at 32. Layer 0 is the back, 1 the front.
+    SetCell,
+    /// `(layer U8, x U16, y U16) -> U16`: reads a cell back.
+    GetCell,
+    /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
+    Scroll,
+    /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
+    /// Entry 0 is the backdrop.
+    SetColor,
+    /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
+    Fade,
+    /// `(player U8) -> U16`: buttons held, sampled by `EndFrame`: up 1, down 2,
+    /// left 4, right 8, A 16, B 32, C 64, Start 128.
+    Pad,
+    /// `(voice U8, wave U8, pitch U16, volume U8)`: sets a voice (0..=5) to a
+    /// steady tone. Wave: 0 square, 1 pulse, 2 triangle, 3 saw, 4 noise. Pitch:
+    /// MIDI note times 16. Volume: 0 (silent) to 15.
+    Voice,
+    /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
+    Log,
+}
+
+impl HalOp {
+    /// The type of the result, if there is one.
+    pub const fn result(self) -> Option<Ty> {
+        match self {
+            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad => Some(Ty::U16),
+            _ => None,
+        }
+    }
+
+    /// The argument types.
+    pub const fn params(self) -> &'static [Ty] {
+        match self {
+            HalOp::EndFrame => &[],
+            HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
+            HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
+            HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
+            HalOp::SetColor => &[Ty::U8, Ty::U16],
+            HalOp::Fade | HalOp::Pad => &[Ty::U8],
+            HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
+            HalOp::Log => &[Ty::I32],
+        }
+    }
+}
+
+/// A static variable in work RAM.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Global {
+    /// A unique name, for listings.
+    pub name: String,
+    /// The scalar or element type.
+    pub ty: Ty,
+    /// The number of elements; `None` for a scalar.
+    pub len: Option<u16>,
+    /// Initial values; missing ones are 0.
+    pub init: Vec<i32>,
+}
+
+/// A constant array in ROM.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Table {
+    /// A unique name, for listings.
+    pub name: String,
+    /// The element type.
+    pub ty: Ty,
+    /// The elements; never empty, and at most 32 KiB in total.
+    pub data: Vec<i32>,
+}
+
+/// A function. Functions never recurse, directly or indirectly, so a backend
+/// may give parameters and locals fixed addresses.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Func {
+    /// A unique name, for listings.
+    pub name: String,
+    /// The first `params` locals are the parameters.
+    pub params: u16,
+    /// The type of every local. A local is written before it is read.
+    pub locals: Vec<Ty>,
+    /// The result type.
+    pub ret: Option<Ty>,
+    /// The statements; a function with a result returns on every path.
+    pub body: Vec<Stmt>,
+}
+
+/// A whole program for one target.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Program {
+    /// The machine it was lowered for.
+    pub target: Target,
+    /// The game's title (ROM headers, window titles).
+    pub title: String,
+    /// Source file names, for [`SourceLine`].
+    pub files: Vec<String>,
+    /// Work RAM variables.
+    pub globals: Vec<Global>,
+    /// ROM tables.
+    pub tables: Vec<Table>,
+    /// Functions; callees may come after callers.
+    pub funcs: Vec<Func>,
+    /// Called once the machine is set up. Takes nothing, never returns.
+    pub entry: FuncId,
+    /// Graphics in the target's native formats.
+    pub assets: Assets,
+}
+
+impl Program {
+    /// The type an expression in `func` evaluates to.
+    pub fn type_of(&self, func: &Func, expr: &Expr) -> Ty {
+        match expr {
+            Expr::Const(_, ty) | Expr::Binary(_, ty, _, _) | Expr::Cast(ty, _) => *ty,
+            Expr::Local(id) => func.locals[id.index()],
+            Expr::Global(id) | Expr::Elem(id, _) => self.globals[id.index()].ty,
+            Expr::Table(id, _) => self.tables[id.index()].ty,
+            Expr::Unary(UnOp::IsZero, _) | Expr::Compare(..) | Expr::Logic(..) => Ty::U8,
+            Expr::Unary(_, operand) => self.type_of(func, operand),
+        }
+    }
+}

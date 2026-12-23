@@ -1,0 +1,16 @@
+//! The mid-level IR (MIR) between the Rivet front end and its backends.
+//!
+//! The front end lowers everything language-level (entities, queries, events,
+//! playfields, music) to plain scalars, static arrays and structured control
+//! flow. A backend only has to translate this module's few node kinds and to
+//! implement the [`HalOp`] operations. `docs/architecture.md` specifies both;
+//! [`interp`] is the executable definition of the arithmetic.
+
+pub mod assets;
+pub mod interp;
+mod print;
+mod program;
+mod target;
+
+pub use program::*;
+pub use target::Target;
