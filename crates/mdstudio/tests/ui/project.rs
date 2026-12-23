@@ -1,8 +1,6 @@
 //! Creating projects and files, settings, builds and the running game.
 
-mod common;
-
-use common::{Driver, Fixture, drive};
+use crate::common::{Driver, Fixture, drive};
 use mdstudio::ui::{Cmd, Msg};
 use xui::Theme;
 use xui::message::Key;

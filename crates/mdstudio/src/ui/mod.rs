@@ -138,7 +138,7 @@ impl Studio {
         self.show_caret();
     }
 
-    fn show_caret(&self) {
+    pub(super) fn show_caret(&self) {
         let text = self.current_tab().map_or(String::new(), |tab| {
             let (line, column) = tab.editor.get().caret_line_col();
             format!("Ln {}, Col {}", line + 1, column + 1)

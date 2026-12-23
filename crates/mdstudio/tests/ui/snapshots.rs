@@ -1,8 +1,6 @@
 //! Pictures of the window in both themes, in `target/snapshots`.
 
-mod common;
-
-use common::{Driver, Fixture, drive, save};
+use crate::common::{Driver, Fixture, drive, save};
 use mdstudio::ui::{Cmd, Msg};
 use xui::Theme;
 use xui::message::Key;

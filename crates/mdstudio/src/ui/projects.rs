@@ -11,6 +11,9 @@ use xui::Ui;
 impl Studio {
     /// Opens a project, asking about unsaved changes first.
     pub(super) fn ask_to_open(&mut self, path: PathBuf, ui: &Ui<Msg>) {
+        if self.editors_hold_changes() {
+            return;
+        }
         if self.any_dirty() {
             let question = "Some files have unsaved changes.";
             self.ask_unsaved(question, Pending::Open(path), ui);
@@ -19,7 +22,19 @@ impl Studio {
         }
     }
 
+    /// Whether a picture or map editor still has to be answered.
+    fn editors_hold_changes(&mut self) -> bool {
+        let holding = self.asset_editors.close_unsaved();
+        if holding {
+            self.say("Answer the picture and map editors first");
+        }
+        holding
+    }
+
     pub(super) fn ask_to_close_project(&mut self, ui: &Ui<Msg>) {
+        if self.editors_hold_changes() {
+            return;
+        }
         if self.any_dirty() {
             let question = "Some files have unsaved changes.";
             self.ask_unsaved(question, Pending::CloseProject, ui);
@@ -29,6 +44,9 @@ impl Studio {
     }
 
     pub(super) fn ask_to_exit(&mut self, ui: &Ui<Msg>) {
+        if self.editors_hold_changes() {
+            return;
+        }
         if self.any_dirty() {
             let question = "Some files have unsaved changes.";
             self.ask_unsaved(question, Pending::Exit, ui);

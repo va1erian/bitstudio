@@ -33,6 +33,13 @@ pub trait AssetEditors {
     ///
     /// A message for people when the editor cannot open the file.
     fn open_map(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String>;
+
+    /// Asked before the project or the program is closed: every editor with
+    /// unsaved changes is told to close, which lets it ask its user. True when
+    /// there was one, and the IDE then stays as it is.
+    fn close_unsaved(&mut self) -> bool {
+        false
+    }
 }
 
 /// Stands in while there are no editors: every file is answered with a message.

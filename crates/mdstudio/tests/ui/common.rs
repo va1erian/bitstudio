@@ -1,7 +1,5 @@
 //! Drives the window headlessly: no window is opened and no sound is played.
 
-#![allow(dead_code)]
-
 use mdstudio::assets::NoEditors;
 use mdstudio::model::settings::{Settings, SettingsStore};
 use mdstudio::report::{Report, State};

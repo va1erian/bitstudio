@@ -248,7 +248,7 @@ fn game(widgets: &Widgets) -> Layout<Msg> {
         )),
         row()
             .padding(4)
-            .child(label("Stopped").bind(&widgets.game_status).fill(1)),
+            .child(label("Not running").bind(&widgets.game_status).fill(1)),
     ))
 }
 

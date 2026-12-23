@@ -354,5 +354,6 @@ impl Studio {
             editor.goto(line.saturating_sub(1), column.saturating_sub(1));
             editor.focus();
         }
+        self.show_caret();
     }
 }
