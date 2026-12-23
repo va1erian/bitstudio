@@ -4,17 +4,13 @@
 //! 1/2/3. F5 resets; Escape quits. Setting `RIVET_AUTOCLOSE_MS` closes the
 //! window by itself after that long, for smoke tests.
 
-mod audio;
-mod keys;
-mod pace;
-mod queue;
-mod resample;
+mod input;
 mod view;
 
+use crate::audio::Audio;
+use crate::pace::Pacer;
 use crate::{Machine, MachineError};
-use audio::Audio;
 use minifb::{Key, KeyRepeat, Window, WindowOptions};
-use pace::Pacer;
 use std::time::{Duration, Instant};
 
 /// The environment variable that closes the window after some milliseconds.
@@ -56,7 +52,7 @@ pub fn run_window(
         if window.is_key_pressed(Key::F5, KeyRepeat::No) {
             machine.reset();
         }
-        let outcome = machine.step(keys::pads(|key| window.is_key_down(key)));
+        let outcome = machine.step(input::pads(|key| window.is_key_down(key)));
         for line in machine.take_log() {
             println!("{line}");
         }

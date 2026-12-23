@@ -1,0 +1,244 @@
+//! The tree of the project's files and the changes made to them.
+
+use super::form::{Form, Purpose};
+use super::msg::Msg;
+use super::state::Studio;
+use crate::assets::AssetFile;
+use crate::model::files::{self, FileKind, Node};
+use std::sync::Arc;
+use xui::Ui;
+use xui::icon::Lucide;
+use xui::widget::TreeRow;
+
+fn icon(node: &Node) -> Lucide {
+    if node.folder {
+        return Lucide::Folder;
+    }
+    match FileKind::of(&node.name) {
+        FileKind::Picture => Lucide::Image,
+        FileKind::Map => Lucide::Grid3x3,
+        FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
+        FileKind::Text => Lucide::FileText,
+    }
+}
+
+impl Studio {
+    /// Reads the project's folder again.
+    pub(super) fn refresh_tree(&mut self) {
+        let scanned = self.project.as_ref().map(|p| files::scan(p.root()));
+        self.entries = match scanned {
+            Some(Ok(entries)) => entries,
+            Some(Err(error)) => {
+                self.log(format!("cannot read the project's folder: {error}"));
+                Vec::new()
+            }
+            None => Vec::new(),
+        };
+        let rows: Vec<TreeRow> = self
+            .entries
+            .iter()
+            .map(|node| {
+                TreeRow::new(node.label.clone(), node.depth)
+                    .expandable(node.folder)
+                    .expanded(node.folder && !self.collapsed.contains(&node.name))
+                    .icon(xui::icon::IconRef::Lucide(icon(node)))
+            })
+            .collect();
+        let tree = self.widgets.tree.get();
+        tree.refresh_rows(&rows);
+        let selected = self.selected.clone();
+        if let Some(name) = selected {
+            self.select_name(&name);
+        }
+    }
+
+    pub(super) fn select_name(&mut self, name: &str) {
+        let row = self.entries.iter().position(|n| n.name == name);
+        self.selected = row.map(|_| name.to_owned());
+        self.widgets.tree.get().select(row);
+    }
+
+    pub(super) fn select_entry(&mut self, row: usize) {
+        self.selected = self.entries.get(row).map(|n| n.name.clone());
+    }
+
+    pub(super) fn toggle_folder(&mut self, row: usize, open: bool) {
+        if let Some(node) = self.entries.get(row) {
+            if open {
+                self.collapsed.remove(&node.name);
+            } else {
+                self.collapsed.insert(node.name.clone());
+            }
+        }
+    }
+
+    pub(super) fn activate_entry(&mut self, row: usize, ui: &Ui<Msg>) {
+        self.select_entry(row);
+        let Some(node) = self.entries.get(row).filter(|n| !n.folder) else {
+            return;
+        };
+        let name = node.name.clone();
+        self.open_file(&name, ui);
+    }
+
+    /// Opens a file of the project with the editor for its kind.
+    pub(super) fn open_file(&mut self, name: &str, ui: &Ui<Msg>) {
+        let kind = FileKind::of(name);
+        if kind == FileKind::Text {
+            self.open_text(name);
+            return;
+        }
+        let Some(project) = &self.project else {
+            return;
+        };
+        if !project.root().join(name).is_file() {
+            self.refresh_tree();
+            let text = format!("{name} is no longer there.");
+            self.open_form(Form::message("Cannot open the file", &text), ui);
+            return;
+        }
+        let proxy = ui.proxy();
+        let file = AssetFile {
+            project: project.root().to_owned(),
+            name: name.to_owned(),
+            saved: Arc::new(move || {
+                let _ = proxy.send(Msg::AssetSaved);
+            }),
+        };
+        let outcome = match kind {
+            FileKind::Map => self.asset_editors.open_map(ui, file),
+            _ => self.asset_editors.open_picture(ui, file),
+        };
+        if let Err(problem) = outcome {
+            self.open_form(Form::message("No editor", &problem), ui);
+        }
+    }
+
+    pub(super) fn asset_saved(&mut self) {
+        self.refresh_tree();
+        self.request_check();
+    }
+
+    /// The folder new files are suggested in: the selected one, or the one the
+    /// selected file is in, else `fallback`.
+    fn folder_for(&self, fallback: &str) -> String {
+        let selected = self.selected.as_deref();
+        let node = self
+            .entries
+            .iter()
+            .find(|n| Some(n.name.as_str()) == selected);
+        match node {
+            Some(node) if node.folder => format!("{}/", node.name),
+            Some(node) => node
+                .name
+                .rsplit_once('/')
+                .map_or(String::new(), |(folder, _)| format!("{folder}/")),
+            None => fallback.to_owned(),
+        }
+    }
+
+    pub(super) fn new_file_form(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_some() {
+            let name = format!("{}new.rv", self.folder_for("src/"));
+            let form = Form::new("New file", "Create", Purpose::NewFile).text("Name", &name);
+            self.open_form(form, ui);
+        }
+    }
+
+    pub(super) fn new_picture_form(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_some() {
+            let name = format!("{}picture.png", self.folder_for("gfx/"));
+            let form = Form::new("New picture", "Create", Purpose::NewPicture)
+                .text("Name", &name)
+                .text("Width in pixels", "16")
+                .text("Height in pixels", "16");
+            self.open_form(form, ui);
+        }
+    }
+
+    pub(super) fn new_map_form(&mut self, ui: &Ui<Msg>) {
+        if self.project.is_none() {
+            return;
+        }
+        let name = format!("{}level.map", self.folder_for("maps/"));
+        let mut sets: Vec<String> = self
+            .entries
+            .iter()
+            .filter(|n| !n.folder && FileKind::of(&n.name) == FileKind::Picture)
+            .map(|n| n.name.clone())
+            .collect();
+        sets.insert(0, "(none)".to_owned());
+        let form = Form::new("New map", "Create", Purpose::NewMap)
+            .text("Name", &name)
+            .text("Width in cells", "40")
+            .text("Height in cells", "28")
+            .choice("Tile set", sets, 0);
+        self.open_form(form, ui);
+    }
+
+    pub(super) fn rename_form(&mut self, ui: &Ui<Msg>) {
+        let Some(name) = self.selected.clone() else {
+            self.say("Select a file in the explorer first");
+            return;
+        };
+        let form =
+            Form::new("Rename", "Rename", Purpose::Rename(name.clone())).text("New name", &name);
+        self.open_form(form, ui);
+    }
+
+    pub(super) fn delete_form(&mut self, ui: &Ui<Msg>) {
+        let Some(name) = self.selected.clone() else {
+            self.say("Select a file in the explorer first");
+            return;
+        };
+        let unsaved = self
+            .tabs
+            .iter()
+            .any(|t| t.document.name == name && t.document.dirty());
+        let mut form = Form::new("Delete", "Delete", Purpose::Delete(name.clone()))
+            .note(&format!("Delete {name}? This cannot be undone."));
+        if unsaved {
+            form = form.note("Its unsaved changes are lost too.");
+        }
+        self.open_form(form, ui);
+    }
+
+    /// Renames a file or folder and carries its open tabs along.
+    pub(super) fn rename(&mut self, from: &str, typed: &str) -> Result<(), String> {
+        let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
+            return Ok(());
+        };
+        let to = files::clean_name(typed)?;
+        if to == from {
+            return Ok(());
+        }
+        files::rename(&root, from, &to)?;
+        for index in 0..self.tabs.len() {
+            let name = &mut self.tabs[index].document.name;
+            if name == from {
+                name.clone_from(&to);
+            } else if let Some(rest) = name.strip_prefix(&format!("{from}/")) {
+                *name = format!("{to}/{rest}");
+            }
+            self.retitle(index);
+        }
+        self.selected = Some(to);
+        self.refresh_tree();
+        self.request_check();
+        Ok(())
+    }
+
+    pub(super) fn delete(&mut self, name: &str) -> Result<(), String> {
+        let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
+            return Ok(());
+        };
+        files::delete(&root, name)?;
+        while let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
+            self.close_tab(index);
+        }
+        self.selected = None;
+        self.refresh_tree();
+        self.request_check();
+        Ok(())
+    }
+}

@@ -1,0 +1,193 @@
+//! The application's messages.
+
+use crate::game::Signal;
+use crate::jobs::{BuildOutcome, CheckResult};
+use rivet_machine::keys::Key;
+use std::path::PathBuf;
+
+/// What menus, buttons and shortcuts do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cmd {
+    /// Start a new project.
+    NewProject,
+    /// Pick a project to open.
+    OpenProject,
+    /// Return to the start page.
+    CloseProject,
+    /// New text file.
+    NewFile,
+    /// New picture.
+    NewPicture,
+    /// New map.
+    NewMap,
+    /// Rename the file selected in the explorer.
+    Rename,
+    /// Delete the file selected in the explorer.
+    Delete,
+    /// Save the current file.
+    Save,
+    /// Save every changed file.
+    SaveAll,
+    /// Close the current tab.
+    CloseTab,
+    /// Quit.
+    Exit,
+    /// Undo in the current editor.
+    Undo,
+    /// Redo in the current editor.
+    Redo,
+    /// Cut in the current editor.
+    Cut,
+    /// Copy in the current editor.
+    Copy,
+    /// Paste in the current editor.
+    Paste,
+    /// Select all in the current editor.
+    SelectAll,
+    /// Find text in the current editor.
+    Find,
+    /// Find the same text again.
+    FindNext,
+    /// Edit the project's settings.
+    ProjectSettings,
+    /// Set the external emulators.
+    Emulators,
+    /// Show the project's folder in the file manager.
+    OpenFolder,
+    /// Build the chosen machine.
+    Build,
+    /// Build every machine.
+    BuildAll,
+    /// Make a PC program.
+    Export,
+    /// Build and run.
+    Run,
+    /// Stop the game.
+    Stop,
+    /// Pause or resume.
+    Pause,
+    /// Run one frame.
+    Step,
+    /// Start the game again.
+    Reset,
+    /// Save the game's picture.
+    Screenshot,
+    /// Open the built ROM in another emulator.
+    Emulator,
+    /// Run for PC.
+    TargetPc,
+    /// Run for Mega Drive.
+    TargetMegaDrive,
+    /// Run for Super Nintendo.
+    TargetSnes,
+    /// Light theme.
+    Light,
+    /// Dark theme.
+    Dark,
+    /// Turn the game's sound on or off.
+    Sound,
+    /// About the program.
+    About,
+}
+
+/// Every command, so that a menu's number can be turned back into one.
+pub const COMMANDS: [Cmd; 40] = [
+    Cmd::NewProject,
+    Cmd::OpenProject,
+    Cmd::CloseProject,
+    Cmd::NewFile,
+    Cmd::NewPicture,
+    Cmd::NewMap,
+    Cmd::Rename,
+    Cmd::Delete,
+    Cmd::Save,
+    Cmd::SaveAll,
+    Cmd::CloseTab,
+    Cmd::Exit,
+    Cmd::Undo,
+    Cmd::Redo,
+    Cmd::Cut,
+    Cmd::Copy,
+    Cmd::Paste,
+    Cmd::SelectAll,
+    Cmd::Find,
+    Cmd::FindNext,
+    Cmd::ProjectSettings,
+    Cmd::Emulators,
+    Cmd::OpenFolder,
+    Cmd::Build,
+    Cmd::BuildAll,
+    Cmd::Export,
+    Cmd::Run,
+    Cmd::Stop,
+    Cmd::Pause,
+    Cmd::Step,
+    Cmd::Reset,
+    Cmd::Screenshot,
+    Cmd::Emulator,
+    Cmd::TargetPc,
+    Cmd::TargetMegaDrive,
+    Cmd::TargetSnes,
+    Cmd::Light,
+    Cmd::Dark,
+    Cmd::Sound,
+    Cmd::About,
+];
+
+/// What a build is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    /// Only to see that it builds, or to export.
+    Build,
+    /// To run it in the game view.
+    Run,
+    /// To open it in another emulator.
+    Emulator,
+}
+
+/// Everything that can happen.
+#[derive(Clone, Debug)]
+pub enum Msg {
+    /// A menu, button or shortcut.
+    Do(Cmd),
+    /// Open the project at a folder or manifest.
+    Open(PathBuf),
+    /// Open the recent project in a row of the start page.
+    OpenRecent(usize),
+    /// A row of the explorer was selected.
+    TreeSelect(usize),
+    /// A row of the explorer was double clicked.
+    TreeActivate(usize),
+    /// A folder of the explorer was opened or closed.
+    TreeToggle(usize, bool),
+    /// A tab was selected.
+    TabSelected(usize),
+    /// The text in the editor with this number changed.
+    Edited(u64),
+    /// Time passed.
+    Tick,
+    /// A check finished.
+    Checked(Box<CheckResult>),
+    /// A build finished.
+    Built(Box<BuildOutcome>, Purpose),
+    /// A row of the problems list was chosen.
+    Problem(usize),
+    /// A row of the console was double clicked.
+    ConsoleLine(usize),
+    /// The text of a field of the open form changed.
+    FieldText(usize, String),
+    /// The choice of a field of the open form changed.
+    FieldChoice(usize, usize),
+    /// A button of the open form: the accept button is 0.
+    FormButton(usize),
+    /// News from the game with this number.
+    Game(u64, Signal),
+    /// A key of a pad went down or up in the game view.
+    PadKey(Key, bool),
+    /// The game view lost the keyboard.
+    PadsReleased,
+    /// The game view was clicked.
+    FocusGame,
+    /// A picture or map editor wrote its file.
+    AssetSaved,
+}
