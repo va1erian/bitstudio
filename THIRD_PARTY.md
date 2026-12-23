@@ -7,7 +7,7 @@ third-party code taken into the tree or linked from git.
 
 - **xui** (`xui`, `xui-core`, `xui-canvas`, `xui-code-editor`), the GUI toolkit:
   https://github.com/va1erian/xui at rev
-  `c8961f988b713ecd832e106bce4d6de7a10a0ac8`, MIT, Copyright (c) 2026 Valerian.
+  `7eca0cc1635afcfd952d0e516cb07a032a690a25`, MIT, Copyright (c) 2026 Valerian.
   A git dependency; not copied into this tree.
 - **xui-paint**, the picture editor, vendored in `vendor/xui-paint`: copied from
   lazyOS (https://github.com/va1erian/lazyos, `xui-app/crates/paint`) at rev

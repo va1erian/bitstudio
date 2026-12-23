@@ -7,7 +7,7 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{Handle, Layout};
 use xui_core::message::{Key, Modifiers};
-use xui_core::widget::{ComboBox, HasText, NumberField, StatusBar, ToggleButton};
+use xui_core::widget::{HasText, NumberField, StatusBar, ToggleButton};
 
 use super::file::MapFile;
 use super::layout::{self, Handles};
@@ -196,9 +196,6 @@ impl<M: 'static> MapView<M> {
 
     /// Acts on `msg` and brings the widgets up to date.
     pub fn update(&mut self, msg: MapMsg, ui: &Ui<M>) {
-        if !matches!(msg, MapMsg::TileSet(_) | MapMsg::Guide(_)) {
-            self.adopt_choices(ui);
-        }
         // A size typed into a field counts once the field loses the focus.
         if msg == MapMsg::Resize
             && let Some(canvas) = self.handles.canvas.try_get()
@@ -269,21 +266,6 @@ impl<M: 'static> MapView<M> {
             let _ = self.save();
         }
         self.sync(ui);
-    }
-
-    /// Takes up what was chosen in a combo box with the arrow keys, which xui
-    /// does not report.
-    fn adopt_choices(&mut self, ui: &Ui<M>) {
-        let shown = |combo: &Handle<ComboBox<M>>| combo.try_get().map(|c| c.selected());
-        let guide = Guide::ALL
-            .iter()
-            .position(|g| *g == self.state.borrow().guide);
-        let guide = shown(&self.handles.guide).filter(|at| Some(*at) != guide);
-        let tiles = shown(&self.handles.tile_set).filter(|at| *at != self.tile_set_row());
-        let guide = guide.map(MapMsg::Guide);
-        for choice in guide.into_iter().chain(tiles.map(MapMsg::TileSet)) {
-            self.update(choice, ui);
-        }
     }
 
     /// The row of the map's tile set in its combo box; the first is "none".

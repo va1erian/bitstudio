@@ -33,7 +33,7 @@ text = ["dep:cosmic-text"]
 [dependencies]
 tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
 cosmic-text = { version = "0.19", optional = true, default-features = false, features = ["std", "swash"] }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "c8961f988b713ecd832e106bce4d6de7a10a0ac8" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "7eca0cc1635afcfd952d0e516cb07a032a690a25" }
 flate2 = "1"
 crc32fast = "1"
 

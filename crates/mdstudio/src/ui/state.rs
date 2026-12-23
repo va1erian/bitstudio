@@ -184,15 +184,6 @@ impl Studio {
         Target::from_id(&self.settings.target).unwrap_or(Target::Pc)
     }
 
-    /// Takes up a target chosen with the arrow keys, which xui's combo box does
-    /// not report.
-    pub(super) fn adopt_target(&mut self) {
-        let row = self.widgets.target.get().selected();
-        if let Some(&shown) = Target::ALL.get(row).filter(|t| **t != self.target()) {
-            self.choose_target(shown);
-        }
-    }
-
     pub(super) fn choose_target(&mut self, target: Target) {
         self.settings.target = target.id().to_owned();
         self.sync_menu(&self.ui.clone());

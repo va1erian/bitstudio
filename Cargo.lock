@@ -3725,7 +3725,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 [[package]]
 name = "xui"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=c8961f988b713ecd832e106bce4d6de7a10a0ac8#c8961f988b713ecd832e106bce4d6de7a10a0ac8"
+source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
 dependencies = [
  "xui-canvas",
  "xui-core",
@@ -3734,7 +3734,7 @@ dependencies = [
 [[package]]
 name = "xui-canvas"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=c8961f988b713ecd832e106bce4d6de7a10a0ac8#c8961f988b713ecd832e106bce4d6de7a10a0ac8"
+source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
 dependencies = [
  "arboard",
  "cosmic-text",
@@ -3751,7 +3751,7 @@ dependencies = [
 [[package]]
 name = "xui-code-editor"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=c8961f988b713ecd832e106bce4d6de7a10a0ac8#c8961f988b713ecd832e106bce4d6de7a10a0ac8"
+source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
 dependencies = [
  "regex",
  "ropey",
@@ -3761,7 +3761,7 @@ dependencies = [
 [[package]]
 name = "xui-core"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=c8961f988b713ecd832e106bce4d6de7a10a0ac8#c8961f988b713ecd832e106bce4d6de7a10a0ac8"
+source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
 dependencies = [
  "png 0.17.16",
  "raw-window-handle",
@@ -3771,7 +3771,7 @@ dependencies = [
 [[package]]
 name = "xui-gpu"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=c8961f988b713ecd832e106bce4d6de7a10a0ac8#c8961f988b713ecd832e106bce4d6de7a10a0ac8"
+source = "git+https://github.com/va1erian/xui?rev=7eca0cc1635afcfd952d0e516cb07a032a690a25#7eca0cc1635afcfd952d0e516cb07a032a690a25"
 dependencies = [
  "glow",
  "xui-core",

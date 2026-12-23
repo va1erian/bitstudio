@@ -200,7 +200,6 @@ impl Studio {
         let Some(mut form) = self.form.take() else {
             return;
         };
-        form.adopt_choices();
         let cancel = form.buttons.len() > 1 && button >= form.buttons.len() - 1;
         self.show_form(false);
         if cancel {
