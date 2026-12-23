@@ -1,0 +1,111 @@
+# Architecture
+
+MD Studio is a game language, **Rivet**, with compilers for three machines and
+an IDE around them.
+
+```text
+ *.rv sources ─▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
+ *.png, *.map ─▶ rivet-assets ──────┘ (prelude.rv)       ├▶ rivet-m68k    Mega Drive ROM
+                                                         └▶ rivet-w65816  Super Nintendo ROM
+ rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
+ rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), mdstudio (IDE)
+```
+
+| Crate | Role |
+|---|---|
+| `rivet-mir` | The typed IR, targets, native asset formats and the reference interpreter |
+| `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
+| `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
+| `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
+| `rivet-pc` | Bytecode compiler, VM, software picture and sound |
+| `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
+| `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
+| `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
+| `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
+
+## Principles
+
+- **The front end does the thinking.** Entities, queries, events, playfields and
+  music are lowered to scalars, arrays and loops. A backend sees about ten
+  statement kinds, ten expression kinds and eleven hardware operations.
+- **The library is written in Rivet.** Text, the sound sequencer, random numbers
+  and entity drawing are in `prelude.rv` and compiled like any program, so they
+  behave the same everywhere. Assembly is only for what touches hardware.
+- **No recursion, no heap.** Every variable has a fixed address. That is what
+  makes the 65816 pleasant to compile for.
+- **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
+
+## MIR rules
+
+`crates/rivet-mir/src/program.rs` documents every node. In addition:
+
+- Expressions are pure: calls and hardware operations are statements.
+- The call graph has no cycles. `entry` takes nothing and never returns.
+- Comparison and logic results are `U8` 0 or 1; every `U8` used as a condition
+  is 0 or 1 too.
+- Array indices are `U16` and in range. The PC target reports a violation with
+  its source line; consoles do not check.
+- Variable shift counts are below the operand's width.
+
+## The HAL
+
+The operations of `HalOp`, and the state a runtime keeps for them.
+
+**Frame.** The program calls `EndFrame` once per frame. The runtime then
+1. hides the sprites the frame did not use,
+2. waits for the start of vertical blank. If it already missed one, it waits for
+   the next, never writing video memory during display,
+3. uploads sprites, changed playfield rows, scroll, palette and brightness,
+4. reads the pads, empties the sprite list, and
+5. returns how many vertical blanks passed since the previous `EndFrame`.
+
+Game code never touches video memory: every operation only changes a copy in
+work RAM.
+
+**Playfields.** Two layers of 64x32 cells of 8x8 pixels; `front` covers `back`.
+Both start filled with cell 0 (blank). `SetCell` writes the shadow map and marks
+the row changed. `EndFrame` uploads changed rows with DMA, front layer first, as
+many per blank as fit (at least 16 rows in total); the others wait for the next
+frame. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
+top-left corner: a larger x moves the picture left.
+
+**Priority**, top to bottom: cells with the over-sprites bit (front, then back),
+sprites, front cells, back cells, backdrop.
+
+**Sprites.** `Sprite` appends the pieces of a frame to the sprite list, skipping
+pieces wholly off screen, and ignores pieces beyond the hardware's limit (80 on
+Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones.
+With a flip flag, both the piece offsets (`dx' = width - dx - 8*w`) and the
+pieces themselves are mirrored.
+
+**Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
+as both background palettes 0-3 and sprite palettes 0-3; `SetColor` writes both.
+`Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
+a scaled palette upload elsewhere.
+
+**Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
+buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
+doubles as C. Two players.
+
+**Voices.** Six voices with a steady tone each; envelopes, songs and effects are
+the prelude's business, which calls `Voice` only when something changes. Pitch
+is a MIDI note number times 16. The volume scale is about 2 dB per step.
+For noise the pitch only selects a brightness.
+
+## Memory maps
+
+Mega Drive: 68000 RAM `$FF0000`: globals, locals, shadow maps, stack from the
+top. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
+horizontal scroll `$DC00`, plane B (back) `$E000`. H40, 64x32 cells.
+
+Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
+temporaries, stack below `$2000`, then globals and shadow maps; work arrays may
+continue in `$7F`. VRAM words: background tiles `$0000`, front (BG1) map
+`$4000`, back (BG2) map `$4800`, sprite tiles `$6000`. Mode 1, BG3 off.
+
+## Hosts
+
+`rivet_machine::Machine` is one step-by-step machine: pads in, a picture and
+sound out. The PC virtual machine and both emulated consoles implement it, so
+headless tests, the desktop window and the IDE's game view treat them alike.
