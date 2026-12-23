@@ -1,0 +1,163 @@
+//! The file format: round trips, corruption and a mutation fuzz.
+
+mod common;
+#[path = "differential/generate.rs"]
+mod generate;
+
+use common::*;
+use rivet_machine::{Machine, Pad};
+use rivet_mir::assets::{Piece, SpriteImage};
+use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
+use rivet_pc::{Image, PcMachine, build};
+
+/// A program touching every part of the format and most of the hardware.
+fn rich() -> Program {
+    let g = |i| Expr::Global(GlobalId(i));
+    let element = Expr::Elem(GlobalId(1), Box::new(cast(Ty::U16, g(0))));
+    let wrapped = bin(BinOp::Rem, Ty::U8, g(0), c(4, Ty::U8));
+    let body = vec![
+        Stmt::Line(SourceLine { file: 0, line: 3 }),
+        Stmt::SetElem(GlobalId(1), cast(Ty::U16, wrapped), g(0)),
+        log(cast(Ty::I32, element)),
+        Stmt::Call(None, FuncId(1), Vec::new()),
+        hal(HalOp::SetCell, &[1, 2, 3, 1]),
+        hal(HalOp::Scroll, &[0, -3, 5]),
+        hal(HalOp::SetColor, &[1, 31]),
+        hal(HalOp::Fade, &[12]),
+        hal(HalOp::Sprite, &[0, 0, 10, 10, 3]),
+        hal(HalOp::Voice, &[2, 4, 900, 9]),
+        end_frame(),
+    ];
+    let bump = vec![Stmt::SetGlobal(
+        GlobalId(0),
+        bin(BinOp::Add, Ty::U8, g(0), c(1, Ty::U8)),
+    )];
+    let mut program = program(vec![
+        func("main", 0, &[], None, vec![forever(body)]),
+        func("bump", 0, &[], None, bump),
+    ]);
+    program.globals = vec![scalar("n", Ty::U8, 0), array("seen", Ty::U8, 4, &[1])];
+    program.tables = vec![table("t", Ty::I16, &[-1, 2])];
+    program.assets.tiles = vec![0x12; 32 * 3];
+    program.assets.palette = vec![0, 31, 992];
+    let piece = Piece {
+        dx: 0,
+        dy: 0,
+        w: 1,
+        h: 2,
+        tile: 1,
+    };
+    program.assets.sprites = vec![SpriteImage {
+        width: 8,
+        height: 16,
+        palette: 1,
+        frames: vec![vec![piece]],
+    }];
+    program
+}
+
+#[test]
+fn an_image_round_trips_and_runs_the_same() {
+    let image = build(&rich()).expect("builds");
+    let bytes = image.to_bytes();
+    let loaded = Image::from_bytes(&bytes).expect("loads");
+    assert_eq!(loaded, image);
+    assert_eq!(loaded.title(), "Test");
+    let mut a = PcMachine::new(image);
+    let mut b = PcMachine::new(loaded);
+    for _ in 0..3 {
+        step(&mut a);
+        step(&mut b);
+    }
+    assert_eq!(a.picture(), b.picture());
+    assert_eq!(a.take_log(), b.take_log());
+}
+
+#[test]
+fn the_listing_names_functions_regions_and_lines() {
+    let listing = build(&rich()).expect("builds").listing();
+    for expected in ["main:", "bump:", "`seen`", "file.rv:3", "Call"] {
+        assert!(listing.contains(expected), "no {expected} in\n{listing}");
+    }
+}
+
+#[test]
+fn damaged_files_are_rejected() {
+    let bytes = build(&rich()).expect("builds").to_bytes();
+    for len in 0..bytes.len() {
+        assert!(Image::from_bytes(&bytes[..len]).is_err(), "cut at {len}");
+    }
+    let mut longer = bytes.clone();
+    longer.push(0);
+    assert!(Image::from_bytes(&longer).is_err());
+    let mut magic = bytes.clone();
+    magic[0] = b'X';
+    assert!(Image::from_bytes(&magic).is_err());
+    let mut version = bytes;
+    version[4] = 9;
+    let error = Image::from_bytes(&version).expect_err("unknown version");
+    assert!(error.0.contains("format 9"), "{error}");
+}
+
+fn mutate(rng: &mut Rng, bytes: &mut Vec<u8>) {
+    for _ in 0..1 + rng.below(4) {
+        if bytes.is_empty() {
+            return;
+        }
+        let at = rng.below(bytes.len());
+        match rng.below(6) {
+            0 => bytes[at] ^= 1 << rng.below(8),
+            1 => bytes[at] = rng.next_u64() as u8,
+            // Extreme words, for lengths, slots and targets.
+            2 => {
+                let word = rng.pick(&[0, 1, u32::MAX, i32::MAX as u32, 1 << 22, 255]);
+                for (i, byte) in word.to_le_bytes().into_iter().enumerate() {
+                    if let Some(out) = bytes.get_mut(at + i) {
+                        *out = byte;
+                    }
+                }
+            }
+            // Small changes keep references plausible but wrong.
+            3 => bytes[at] = bytes[at].wrapping_add(1),
+            4 => {
+                let from = rng.below(bytes.len());
+                let chunk: Vec<u8> = bytes[from..].iter().copied().take(17).collect();
+                for (out, byte) in bytes[at..].iter_mut().zip(chunk) {
+                    *out = byte;
+                }
+            }
+            _ => {
+                bytes.remove(at);
+            }
+        }
+    }
+}
+
+/// Loads mutants of real images and runs those that are accepted: nothing may
+/// panic.
+#[test]
+fn mutated_files_never_panic() {
+    let mut seeds = vec![build(&rich()).expect("builds").to_bytes()];
+    for seed in 0..4 {
+        seeds.push(build(&generate::program(seed)).expect("builds").to_bytes());
+    }
+    let mut rng = Rng::new(0x5EED);
+    let mut accepted = 0;
+    for round in 0..30_000 {
+        let mut bytes = seeds[round % seeds.len()].clone();
+        mutate(&mut rng, &mut bytes);
+        let Ok(image) = Image::from_bytes(&bytes) else {
+            continue;
+        };
+        accepted += 1;
+        let _ = image.to_bytes();
+        let mut vm = PcMachine::new(image);
+        vm.set_budget(2000);
+        for _ in 0..3 {
+            if vm.step([Pad(u16::MAX); 2]).is_err() {
+                break;
+            }
+        }
+    }
+    assert!(accepted > 1000, "only {accepted} mutants were run");
+}
