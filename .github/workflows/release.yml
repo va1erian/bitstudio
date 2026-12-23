@@ -1,0 +1,109 @@
+name: Release
+
+# Builds the programs for Windows and Linux and, on a version tag, attaches them
+# to the GitHub release of that tag, creating the release if there is none.
+# A pull request that changes this file builds them without publishing.
+
+on:
+  push:
+    tags: ['v?[0-9]+.[0-9]+.[0-9]+*']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+          # The oldest hosted Ubuntu, so the programs also run on older systems.
+          - os: ubuntu-22.04
+            platform: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      # A tag, or "<number>/merge" on a pull request: no slash in a file name.
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libasound2-dev pkg-config
+      - uses: Swatinem/rust-cache@v2
+      - run: python tools/install_web_tools.py
+      - run: cargo build --release --locked -p bitstudio -p rivet-cli -p rivet-player
+      # Puts rivet-player.html beside the programs, where they look for it.
+      - run: python tools/build_web_player.py
+      - name: Pack
+        run: |
+          name="bitstudio-$VERSION-${{ matrix.platform }}"
+          mkdir -p "dist/$name"
+          suffix=${{ runner.os == 'Windows' && '.exe' || '' }}
+          for program in bitstudio rivet rivet-player; do
+            cp "target/release/$program$suffix" "dist/$name/"
+          done
+          cp target/release/rivet-player.html LICENSE THIRD_PARTY.md README.md "dist/$name/"
+          cp -r examples docs "dist/$name/"
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$name.zip" "$name"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+          rm -r "$name"
+      # Run what will be downloaded, not what is left in target/.
+      - name: Test the archive
+        run: |
+          mkdir unpacked
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x dist/*.zip -ounpacked
+          else
+            tar -xzf dist/*.tar.gz -C unpacked
+          fi
+          cd unpacked/*
+          ./rivet build examples/bricks --export --web
+          ./rivet test examples/bricks --frames 120
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  # Apart from the builds, so that nothing that is compiled can write to releases.
+  publish:
+    if: github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to the release
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            prerelease=
+            case "$TAG" in *-*) prerelease=--prerelease ;; esac
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" $prerelease
+          fi
+          gh release upload "$TAG" dist/* --clobber
