@@ -68,7 +68,7 @@ work RAM.
 Both start filled with cell 0 (blank). `SetCell` writes the shadow map and marks
 the row changed. `EndFrame` uploads changed rows with DMA, front layer first, as
 many per blank as fit (at least 16 rows in total); the others wait for the next
-frame. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
+frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
 
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),

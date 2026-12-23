@@ -69,6 +69,19 @@ pub(super) fn encode(
     Ok(None)
 }
 
+/// A branch beyond 32 KiB: `bra` and `bsr` become `jmp` and `jsr`, and a
+/// conditional branch skips a `jmp` on the opposite condition.
+fn far(opcode: u16, target: u32) -> Vec<u16> {
+    let address = [(target >> 16) as u16, target as u16];
+    let mut words = match opcode {
+        0x6000 => vec![0x4EF9],
+        0x6100 => vec![0x4EB9],
+        _ => vec![(opcode ^ 0x0100) | 6, 0x4EF9],
+    };
+    words.extend(address);
+    words
+}
+
 fn relative(
     opcode: u16,
     size: Option<char>,
@@ -78,12 +91,20 @@ fn relative(
     let value = displacement(target, context)?;
     // A zero byte displacement announces a word displacement.
     let fits = |d: i64| (-0x80..0x80).contains(&d) && d != 0;
-    let short = match size {
-        Some('s' | 'b') => true,
-        Some('w') => false,
-        None => context.relax(value.is_none_or(fits)),
+    let near = |d: i64| (-0x8000..0x8000).contains(&d);
+    let (short, long) = match size {
+        Some('s' | 'b') => (true, false),
+        Some('w') => (false, false),
+        None => {
+            let short = context.relax(value.is_none_or(fits));
+            (short, !context.relax(value.is_none_or(near)))
+        }
         Some(other) => return Err(format!("bad branch size `.{other}`")),
     };
+    if long {
+        let target = i64::from(context.pc) + 2 + value.unwrap_or(0);
+        return Ok(far(opcode, target as u32));
+    }
     if !short {
         return Ok(vec![opcode, word_displacement(value, context)?]);
     }

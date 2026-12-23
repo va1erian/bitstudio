@@ -102,3 +102,15 @@ fn errors_carry_line_numbers() {
         assert_eq!(assemble(source).unwrap_err().line, 2, "{source}");
     }
 }
+
+#[test]
+fn branches_beyond_32_kib_go_through_jumps() {
+    let far = words("bra done\nbsr done\nbeq done\nds.b $8000\ndone: rts");
+    // 6 + 6 + 8 bytes of branches, then the space.
+    let target = 20 + 0x8000;
+    assert_eq!(far[..3], [0x4EF9, 0, target]);
+    assert_eq!(far[3..6], [0x4EB9, 0, target]);
+    assert_eq!(far[6..10], [0x6606, 0x4EF9, 0, target]);
+    let back = words("top: ds.b $8100\nbne top");
+    assert_eq!(back[0x4080..], [0x6706, 0x4EF9, 0, 0]);
+}
