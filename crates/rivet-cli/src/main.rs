@@ -81,7 +81,8 @@ fn build(project: &Project, args: &Args) -> Outcome {
     for &target in targets {
         let game = project.build(target).map_err(listed)?;
         let path = project.output(target);
-        game.save(&path)?;
+        game.save(&path)
+            .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         println!(
             "{:14} {} ({} bytes)",
             target.title(),

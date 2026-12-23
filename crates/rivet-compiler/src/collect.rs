@@ -13,6 +13,9 @@ use crate::types::Type;
 /// Component masks have 32 bits, one of which means "alive".
 const MAX_COMPONENTS: usize = 31;
 
+/// The components that the prelude declares.
+const LIBRARY_COMPONENTS: usize = 3;
+
 /// Declares the types, so that every other declaration can use them.
 pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     for item in files.iter().flat_map(|f| &f.items) {
@@ -85,12 +88,26 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             }
             _ => {}
         }
-        next += u16::from(is_function(item));
+        next = next.wrapping_add(is_function(item).into());
     }
     handlers(cx, files);
+    system_names(cx, files);
     // Unused constants are checked too.
     for id in 0..cx.constants.len() {
         let _ = cx.constant(id);
+    }
+}
+
+/// Nothing refers to a system by its name, but two of one name are a mistake.
+fn system_names(cx: &mut Context<'_>, files: &[File]) {
+    let mut seen = std::collections::HashSet::new();
+    for item in files.iter().flat_map(|f| &f.items) {
+        if let Item::System(name, ..) = item
+            && !seen.insert(&name.text)
+        {
+            let message = format!("there is already a system `{}`", name.text);
+            let _ = cx.error::<()>(name.span, message);
+        }
     }
 }
 
@@ -133,7 +150,8 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
 
 fn component<'a>(cx: &mut Context<'a>, name: &'a Name, fields: &'a [Field]) {
     if cx.components.len() == MAX_COMPONENTS {
-        let message = format!("a program has at most {MAX_COMPONENTS} components");
+        let own = MAX_COMPONENTS - LIBRARY_COMPONENTS;
+        let message = format!("a program has at most {own} components of its own");
         let _ = cx.error::<()>(name.span, message);
         return;
     }

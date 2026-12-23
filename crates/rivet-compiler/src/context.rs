@@ -85,7 +85,13 @@ pub struct Pools {
     pub notes: TableId,
 }
 
+/// How many constants may wait for each other, so that hostile input cannot
+/// exhaust the stack.
+const MAX_CONSTANT_CHAIN: u32 = 64;
+
 pub struct Context<'a> {
+    /// How many constants are being evaluated.
+    pub evaluating: u32,
     pub target: Target,
     pub entities: u16,
     /// Names and the file that declares them.
@@ -231,8 +237,14 @@ impl<'a> Context<'a> {
             }
             ConstState::Waiting => {}
         }
+        if self.evaluating == MAX_CONSTANT_CHAIN {
+            let message = "too many constants are defined by one another";
+            return self.error(variable.name.span, message);
+        }
         self.constants[id].state = ConstState::Evaluating;
+        self.evaluating += 1;
         let result = self.evaluate(variable);
+        self.evaluating -= 1;
         self.constants[id].state = result.map_or(ConstState::Failed, ConstState::Done);
         result
     }

@@ -104,7 +104,7 @@ match power {
 ```
 
 An arm is an expression, a block, or one short statement such as an assignment
-or `return`. A `match` on an `enum` must cover every name or have a `_`; a `match` on a
+or `return`. A `match` on an `enum` or a `bool` must cover every name or have a `_`; a `match` on a
 number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
 
 ## Entities
@@ -120,11 +120,16 @@ default, or 0.
 
 ```rust
 let e = spawn (Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
-e[Brick].hits = 3;          // one component of a known entity
+if e != none { e[Brick].hits = 3; }     // one component of a known entity
 if e.has(Falling) { e.remove(Falling); }
 e.add(Falling);
 if e.alive() { despawn e; }
 ```
+
+`has`, `add`, `remove`, `alive` and `despawn` do nothing, or say `false`, when the
+entity is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
+PC stops with an error and a console reads or writes the wrong memory. A program
+has at most 28 components of its own.
 
 **Queries** are loops. They visit the entities that have every named component:
 
@@ -178,7 +183,7 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.put(x, y, tile)`, `front.get(x, y)` | one tile; positions wrap |
 | `front.fill(x, y, w, h, tile)`, `front.clear()` | many tiles |
 | `front.text(x, y, "HELLO")` | letters, drawn over sprites |
-| `front.number(x, y, value, digits)` | right-aligned, padded with 0 |
+| `front.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
@@ -201,7 +206,7 @@ font = "gfx/font.png";                      // optional: 96 tiles from space on
 Paths are relative to the project. A picture may use 15 colours and
 transparency; together, pictures must fit in 4 palettes of 15 colours, which the
 compiler arranges. Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
-`LEVEL_1.width`, `LEVEL_1.height`. `LEVEL_1.at(x, y)` is the tile number there
+`LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ## Input

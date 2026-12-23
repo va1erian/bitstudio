@@ -4,6 +4,7 @@ use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Arm, Block, Expr, Pattern};
 
+use super::operator::adapts;
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
@@ -14,6 +15,16 @@ struct Branch {
     stmts: Vec<Stmt>,
     value: Value,
     span: Span,
+}
+
+/// The type of a branch, if that is one that whole numbers can take.
+fn number(branch: &Checked<Branch>) -> Option<Type> {
+    let ty = branch.as_ref().ok()?.value.ty;
+    ty.is_number().then_some(ty)
+}
+
+fn block_adapts(block: &Block) -> bool {
+    block.tail.as_ref().is_some_and(|tail| adapts(tail))
 }
 
 impl<'a> Lowerer<'_, 'a> {
@@ -37,11 +48,11 @@ impl<'a> Lowerer<'_, 'a> {
             if failed {
                 return Err(Reported);
             }
-            Ok(if ends {
-                Value::constant(Type::Never, 0)
-            } else {
-                value
-            })
+            if ends {
+                return Ok(Value::constant(Type::Never, 0));
+            }
+            l.hand_out(&value);
+            Ok(value)
         })
     }
 
@@ -63,17 +74,19 @@ impl<'a> Lowerer<'_, 'a> {
         want: Option<Type>,
     ) -> Checked<Value> {
         let condition = self.typed(condition, Type::Bool);
-        let yes = self.branch(then.span, |l| l.block(then, want));
-        let no = match other {
-            Some(other) => {
-                let hint = want.or(yes.as_ref().ok().map(|b| b.value.ty));
-                self.branch(other.span, |l| l.expr(other, hint))
-            }
-            None => Ok(Branch {
-                stmts: Vec::new(),
-                value: Value::unit(),
-                span: then.span,
-            }),
+        let Some(other) = other else {
+            let yes = self.branch(then.span, |l| l.block(then, want));
+            return self.if_only(condition?, yes?);
+        };
+        // The branch that is only a number takes the type of the other.
+        let (yes, no) = if want.is_none() && block_adapts(then) {
+            let no = self.branch(other.span, |l| l.expr(other, None));
+            let hint = number(&no);
+            (self.branch(then.span, |l| l.block(then, hint)), no)
+        } else {
+            let yes = self.branch(then.span, |l| l.block(then, want));
+            let hint = want.or(number(&yes));
+            (yes, self.branch(other.span, |l| l.expr(other, hint)))
         };
         let (condition, yes, no) = (condition?, yes?, no?);
         let ty = self.common_type([&yes, &no])?;
@@ -83,6 +96,24 @@ impl<'a> Lowerer<'_, 'a> {
             return Ok(taken.value);
         }
         self.join(ty, vec![(Some(condition), yes), (None, no)])
+    }
+
+    fn if_only(&mut self, condition: Mir, then: Branch) -> Checked<Value> {
+        let nothing = Branch {
+            stmts: Vec::new(),
+            value: Value::unit(),
+            span: then.span,
+        };
+        self.common_type([&then, &nothing])?;
+        match fold::constant(&condition) {
+            Some(0) => {}
+            Some(_) => {
+                self.out.extend(then.stmts);
+                return Ok(then.value);
+            }
+            None => self.out.push(Stmt::If(condition, then.stmts, Vec::new())),
+        }
+        Ok(Value::unit())
     }
 
     fn branch(
@@ -144,14 +175,21 @@ impl<'a> Lowerer<'_, 'a> {
         let value = self.expr(value, None)?;
         let subject = self.save(value);
         self.check_arms(span, subject.ty, arms)?;
+        // Arms that are only numbers take the type of the others, so they wait.
+        let (plain, telling): (Vec<_>, Vec<_>) = arms
+            .iter()
+            .enumerate()
+            .partition(|(_, arm)| want.is_none() && adapts(&arm.body));
         let mut hint = want;
         let mut branches = Vec::new();
-        for arm in arms {
+        for (index, arm) in telling.into_iter().chain(plain) {
             let condition = self.arm_condition(&subject, &arm.patterns)?;
-            let branch = self.branch(arm.body.span, |l| l.expr(&arm.body, hint))?;
-            hint = hint.or((branch.value.ty.is_number()).then_some(branch.value.ty));
-            branches.push((condition, branch));
+            let branch = self.branch(arm.body.span, |l| l.expr(&arm.body, hint));
+            hint = hint.or(number(&branch));
+            branches.push((index, condition, branch?));
         }
+        branches.sort_by_key(|(index, ..)| *index);
+        let mut branches: Vec<_> = branches.into_iter().map(|(_, c, b)| (c, b)).collect();
         let ty = self.common_type(branches.iter().map(|(_, branch)| branch))?;
         if let Some((condition, _)) = branches.last_mut() {
             // The arms cover everything, so the last needs no test.
@@ -163,6 +201,9 @@ impl<'a> Lowerer<'_, 'a> {
     /// Checks that the arms cover every value.
     fn check_arms(&mut self, span: Span, ty: Type, arms: &'a [Arm]) -> Checked<()> {
         let Some(open) = arms.iter().position(|arm| arm.patterns.is_empty()) else {
+            if ty == Type::Bool {
+                return self.check_listed_arms(span, ty, vec!["false", "true"], arms);
+            }
             let Type::Enum(id) = ty else {
                 return self.cx.error_help(
                     span,
@@ -170,7 +211,8 @@ impl<'a> Lowerer<'_, 'a> {
                     "add `_ => ..`",
                 );
             };
-            return self.check_enum_arms(span, id, arms);
+            let members = self.cx.enums[usize::from(id)].members.clone();
+            return self.check_listed_arms(span, ty, members, arms);
         };
         if open + 1 < arms.len() {
             return self.cx.error(
@@ -181,9 +223,14 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(())
     }
 
-    fn check_enum_arms(&mut self, span: Span, id: u16, arms: &'a [Arm]) -> Checked<()> {
-        let ty = Type::Enum(id);
-        let mut missing = self.cx.enums[usize::from(id)].members.clone();
+    /// Checks arms for a type whose values, from 0 on, are `missing`.
+    fn check_listed_arms(
+        &mut self,
+        span: Span,
+        ty: Type,
+        mut missing: Vec<&str>,
+        arms: &'a [Arm],
+    ) -> Checked<()> {
         let mut covered = Vec::new();
         for pattern in arms.iter().flat_map(|arm| &arm.patterns) {
             covered.push(self.cx.eval(&pattern.from, ty)? as usize);

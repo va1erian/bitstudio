@@ -42,7 +42,7 @@ fn __entity(slot: u16) -> Entity {
 
 fn __alive(entity: Entity) -> bool {
     let slot = entity as u16;
-    slot < __ENTITIES && __mask[slot] != 0
+    slot < __ENTITIES && __mask[slot] & 1 != 0
 }
 
 fn __despawn(entity: Entity) {
@@ -144,6 +144,9 @@ fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {
             rest = (short / 10) as i32;
         }
         hal::set_cell(layer, column as u16, y as u16, (__FONT + 16 + digit).over());
+    }
+    if value < 0 {
+        hal::set_cell(layer, x as u16, y as u16, (__FONT + 13).over());
     }
 }
 

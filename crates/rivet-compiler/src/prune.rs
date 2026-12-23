@@ -2,11 +2,24 @@
 
 use rivet_mir::{Expr, Func, FuncId, GlobalId, Program, Stmt, TableId};
 
+/// How many calls may be open at once. Consoles have small stacks, and so has
+/// the compiler.
+const MAX_CALLS: usize = 128;
+
+/// More than [`MAX_CALLS`] functions call each other in a row, up to this one.
+pub struct TooDeep(pub FuncId);
+
 /// The first circle of functions calling each other, ending where it begins.
-pub fn recursion(funcs: &[Func]) -> Option<Vec<FuncId>> {
+pub fn recursion(funcs: &[Func]) -> Result<Option<Vec<FuncId>>, TooDeep> {
     let mut done = vec![false; funcs.len()];
     let mut path = Vec::new();
-    (0..funcs.len()).find_map(|index| search(funcs, FuncId(index as u16), &mut path, &mut done))
+    for index in 0..funcs.len() {
+        let found = search(funcs, FuncId(index as u16), &mut path, &mut done)?;
+        if found.is_some() {
+            return Ok(found);
+        }
+    }
+    Ok(None)
 }
 
 fn search(
@@ -14,19 +27,22 @@ fn search(
     id: FuncId,
     path: &mut Vec<FuncId>,
     done: &mut [bool],
-) -> Option<Vec<FuncId>> {
+) -> Result<Option<Vec<FuncId>>, TooDeep> {
     if let Some(start) = path.iter().position(|other| *other == id) {
-        return Some(path[start..].iter().copied().chain([id]).collect());
+        return Ok(Some(path[start..].iter().copied().chain([id]).collect()));
     }
     if std::mem::replace(&mut done[id.index()], true) {
-        return None;
+        return Ok(None);
+    }
+    if path.len() == MAX_CALLS {
+        return Err(TooDeep(id));
     }
     path.push(id);
-    let mut found = None;
+    let mut found = Ok(None);
     for stmt in &funcs[id.index()].body {
         visit_stmt(stmt, &mut |stmt| {
             if let Stmt::Call(_, callee, _) = stmt
-                && found.is_none()
+                && matches!(found, Ok(None))
             {
                 found = search(funcs, *callee, path, done);
             }

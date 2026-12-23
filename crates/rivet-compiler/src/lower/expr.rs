@@ -148,6 +148,12 @@ impl<'a> Lowerer<'_, 'a> {
             );
             return self.cx.error(index.span, message);
         }
+        if value.ty == Type::I32 && fold::constant(&value.expr).is_none() {
+            let message = "an `i32` is too large for an index";
+            return self
+                .cx
+                .error_help(index.span, message, "convert it with `as u16`");
+        }
         if let Some(known) = fold::constant(&value.expr)
             && !(0..i32::from(len)).contains(&known)
         {

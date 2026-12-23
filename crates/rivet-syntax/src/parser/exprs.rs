@@ -1,6 +1,6 @@
 //! Expressions.
 
-use super::{Failed, Parsed, Parser};
+use super::{Failed, MAX_HEIGHT, Parsed, Parser};
 use crate::TokenKind;
 use crate::ast::{Arm, Binary, ComponentInit, Expr, ExprKind, Name, Pattern, Unary};
 
@@ -23,10 +23,6 @@ const LEVELS: &[&[(&str, Binary)]] = &[
     &[("+", Binary::Add), ("-", Binary::Sub)],
     &[("*", Binary::Mul), ("/", Binary::Div), ("%", Binary::Rem)],
 ];
-
-/// How many operators of one level may follow each other: such a chain is a
-/// tree as deep as it is long.
-const MAX_CHAIN: usize = 200;
 
 /// The level of the comparisons, which do not chain.
 const COMPARISONS: usize = 2;
@@ -51,12 +47,8 @@ impl Parser<'_> {
             return self.cast();
         };
         let mut left = self.binary(level + 1)?;
-        let mut links = 0;
         while let Some((_, op)) = operators.iter().find(|(text, _)| self.at(text)) {
-            links += 1;
-            if links > MAX_CHAIN {
-                return self.too_long();
-            }
+            self.wrap()?;
             self.bump();
             let right = self.binary(level + 1)?;
             let span = left.span.to(right.span);
@@ -76,6 +68,7 @@ impl Parser<'_> {
     fn cast(&mut self) -> Parsed<Expr> {
         let mut value = self.unary()?;
         while self.eat("as") {
+            self.wrap()?;
             let ty = self.type_ref()?;
             let span = value.span.to(self.last_span());
             value = Expr {
@@ -104,7 +97,7 @@ impl Parser<'_> {
 
     fn postfix(&mut self) -> Parsed<Expr> {
         let mut value = self.primary()?;
-        for _ in 0..MAX_CHAIN {
+        loop {
             let start = value.span;
             let kind = if self.eat("[") {
                 let index = self.inner()?;
@@ -124,11 +117,16 @@ impl Parser<'_> {
                 kind,
                 span: start.to(self.last_span()),
             };
+            self.wrap()?;
         }
-        self.too_long()
     }
 
-    fn too_long<T>(&mut self) -> Parsed<T> {
+    /// Counts one more level around what was parsed so far.
+    fn wrap(&mut self) -> Parsed<()> {
+        self.height += 1;
+        if self.height < MAX_HEIGHT {
+            return Ok(());
+        }
         let span = self.peek().span;
         self.report(
             span,

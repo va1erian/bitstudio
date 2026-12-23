@@ -11,6 +11,10 @@ use crate::{Diagnostic, Span, Token, TokenKind, lex};
 /// exhaust the stack.
 const MAX_DEPTH: u32 = 64;
 
+/// How many levels an expression's tree may have, for the same reason. A chain
+/// of operators is as deep as it is long.
+const MAX_HEIGHT: u32 = 256;
+
 /// Parses one file. The tree holds every declaration that could be understood.
 pub fn parse(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
     let (tokens, problems) = lex(file, text);
@@ -19,6 +23,7 @@ pub fn parse(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
         at: 0,
         problems,
         depth: 0,
+        height: 0,
         structs: true,
     };
     let file = parser.file();
@@ -35,6 +40,8 @@ struct Parser<'t> {
     at: usize,
     problems: Vec<Diagnostic>,
     depth: u32,
+    /// At least the height of the tree of the expression being parsed.
+    height: u32,
     /// Whether `Name {` starts a component value here. It does not in the head
     /// of an `if`, `while`, `for` or `match`, where `{` opens the body.
     structs: bool,
@@ -146,8 +153,11 @@ impl<'t> Parser<'t> {
             return Err(Failed);
         }
         self.depth += 1;
+        let before = std::mem::take(&mut self.height);
         let result = parse(self);
         self.depth -= 1;
+        // What was parsed is one part beside the parts before it.
+        self.height = before.max(self.height + 1);
         result
     }
 

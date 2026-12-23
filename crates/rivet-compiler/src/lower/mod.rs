@@ -110,6 +110,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         when: Option<&'a Expr>,
         body: &'a Block,
     ) -> Func {
+        self.distinct(params.iter().map(|(name, _)| *name));
         for (param, ty) in params {
             let id = LocalId(self.locals.len() as u16);
             self.locals.push(ty.mir());
@@ -165,6 +166,15 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         scope.names.insert(name, local);
     }
 
+    /// Reports the first name that is there twice.
+    fn distinct(&mut self, names: impl IntoIterator<Item = &'a Name>) {
+        let mut seen = std::collections::HashSet::new();
+        if let Some(name) = names.into_iter().find(|name| !seen.insert(&name.text)) {
+            let message = format!("`{}` is there twice", name.text);
+            let _ = self.cx.error::<()>(name.span, message);
+        }
+    }
+
     fn find(&self, name: &str) -> Option<Local> {
         self.scopes
             .iter()
@@ -179,6 +189,22 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         let scope = self.scopes.pop().expect("pushed above");
         self.free.extend(scope.locals);
         result
+    }
+
+    /// Lets the scope around the current one own the locals `value` reads, for
+    /// a value that leaves its scope.
+    fn hand_out(&mut self, value: &Value) {
+        let depth = self.scopes.len();
+        let [.., outer, inner] = &mut self.scopes[..] else {
+            unreachable!("only {depth} scope");
+        };
+        inner.locals.retain(|id| {
+            let read = fold::any(&value.expr, &mut |e| matches!(e, Mir::Local(l) if l == id));
+            if read {
+                outer.locals.push(*id);
+            }
+            !read
+        });
     }
 
     /// Runs `body` with its statements going to a list of their own.

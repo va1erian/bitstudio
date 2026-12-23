@@ -14,6 +14,9 @@ use crate::{Files, Options, Source, assets, collect, prune, sound};
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 const MAX_TABLE_BYTES: usize = 32 * 1024;
 
+/// Far more than fits a cartridge, and few enough for 16-bit numbers.
+const MAX_FUNCS: usize = 8192;
+
 pub fn lower(
     trees: &[File],
     sources: &[Source],
@@ -80,14 +83,17 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         pools,
         texts: HashMap::new(),
         problems,
+        evaluating: 0,
     };
+    // Position 0 is what variables start as: an empty text, an empty map (it
+    // has two sides) and silence.
     let pools = [
-        ("__TEXT", Ty::U8, Type::U8),
-        ("__MAPS", Ty::U16, Type::U16),
-        ("__NOTES", Ty::U16, Type::U16),
+        ("__TEXT", Ty::U8, Type::U8, vec![0]),
+        ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
+        ("__NOTES", Ty::U16, Type::U16, vec![0]),
     ];
-    for (name, ty, language_type) in pools {
-        let id = cx.table(name.into(), ty, vec![0]);
+    for (name, ty, language_type, empty) in pools {
+        let id = cx.table(name.into(), ty, empty);
         // The length only limits constant indices, which the prelude has none of.
         let symbol = Symbol::Table(language_type, id, u16::MAX);
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
@@ -203,7 +209,17 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File]) {
         .flat_map(|f| &f.items)
         .filter(|item| collect::is_function(item));
     let spans: Vec<Span> = items.map(span_of).collect();
-    if let Some(cycle) = prune::recursion(funcs) {
+    if funcs.len() > MAX_FUNCS {
+        let message = format!("a program has at most {MAX_FUNCS} functions");
+        let _ = cx.error::<()>(spans[MAX_FUNCS - 1], message);
+        return;
+    }
+    let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(id)| {
+        let message = "too many functions call each other in a row";
+        let _ = cx.error::<()>(spans[id.index()], message);
+        None
+    });
+    if let Some(cycle) = circle {
         let names: Vec<_> = cycle
             .iter()
             .map(|id| funcs[id.index()].name.as_str())

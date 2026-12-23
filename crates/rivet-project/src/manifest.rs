@@ -17,6 +17,9 @@ pub struct Manifest {
     pub entities: u16,
 }
 
+/// Titles can be longer than the names file systems allow.
+const MAX_FILE_NAME: usize = 64;
+
 fn default_entities() -> u16 {
     128
 }
@@ -59,11 +62,8 @@ impl Manifest {
         let lower = self.title.to_lowercase();
         let words = lower.split(|c: char| !c.is_ascii_alphanumeric());
         let words: Vec<&str> = words.filter(|w| !w.is_empty()).collect();
-        if words.is_empty() {
-            "game".into()
-        } else {
-            words.join("-")
-        }
+        let name: String = words.join("-").chars().take(MAX_FILE_NAME).collect();
+        if name.is_empty() { "game".into() } else { name }
     }
 }
 
@@ -78,6 +78,7 @@ mod tests {
         assert_eq!(Manifest::parse(&manifest.to_text()), Ok(manifest.clone()));
         assert_eq!(manifest.file_name(), "brick-storm-2");
         assert_eq!(Manifest::new("é").file_name(), "game");
+        assert_eq!(Manifest::new(&"A".repeat(300)).file_name().len(), 64);
     }
 
     #[test]

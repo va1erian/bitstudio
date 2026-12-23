@@ -41,7 +41,7 @@ fn kind(op: Binary) -> Kind {
 
 /// Whether an expression is made of whole numbers only, and so takes the type
 /// of what it is combined with.
-fn adapts(expr: &Expr) -> bool {
+pub(super) fn adapts(expr: &Expr) -> bool {
     match &expr.kind {
         ExprKind::Int(_) => true,
         ExprKind::Unary(Unary::Neg, a) => adapts(a),

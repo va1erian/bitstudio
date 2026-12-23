@@ -75,8 +75,10 @@ fn closed_comment(text: &str) -> bool {
 
 fn next(file: u16, text: &str, from: usize) -> Option<Token<'_>> {
     let rest = &text[from..];
-    let start = from + (rest.len() - rest.trim_start().len());
-    let rest = &text[start..];
+    // Some editors mark UTF-8 files with an invisible first character.
+    let code = rest.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    let start = from + (rest.len() - code.len());
+    let rest = code;
     let first = rest.chars().next()?;
     let (kind, len) = if rest.starts_with("//") {
         (TokenKind::Comment, rest.find('\n').unwrap_or(rest.len()))

@@ -4,6 +4,7 @@ use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{self, Block, Expr, Name, StmtKind, TypeRef};
 
+use super::operator::adapts;
 use super::{Local, Lowerer, Value};
 use crate::context::Checked;
 use crate::fold;
@@ -21,6 +22,16 @@ impl<'a> Lowerer<'_, 'a> {
             }
             StmtKind::Break | StmtKind::Continue if self.loops == 0 => {
                 let _ = self.cx.error::<()>(stmt.span, "there is no loop here");
+            }
+            StmtKind::Loop(body) => {
+                let body = self.loop_body(body);
+                let ends = !breaks(&body);
+                self.out.push(Stmt::Loop {
+                    cond: None,
+                    body,
+                    step: Vec::new(),
+                });
+                return ends;
             }
             StmtKind::Break => self.out.push(Stmt::Break),
             StmtKind::Continue => self.out.push(Stmt::Continue),
@@ -65,15 +76,6 @@ impl<'a> Lowerer<'_, 'a> {
             }
             StmtKind::Assign(target, op, value) => self.assign(target, *op, value),
             StmtKind::While(condition, body) => self.while_loop(condition, body),
-            StmtKind::Loop(body) => {
-                let body = self.loop_body(body);
-                self.out.push(Stmt::Loop {
-                    cond: None,
-                    body,
-                    step: Vec::new(),
-                });
-                Ok(())
-            }
             StmtKind::For {
                 name,
                 from,
@@ -212,11 +214,19 @@ impl<'a> Lowerer<'_, 'a> {
             }
             _ => (if inclusive { CmpOp::Le } else { CmpOp::Lt }, last),
         };
-        let cond = Some(fold::compare(op, mir, counter(), last));
-        let step = vec![Stmt::SetLocal(
-            id,
-            fold::binary(BinOp::Add, mir, counter(), one),
-        )];
+        let next = Stmt::SetLocal(id, fold::binary(BinOp::Add, mir, counter(), one));
+        let within = |op| fold::compare(op, mir, counter(), last.clone());
+        let (cond, step) = if op == CmpOp::Lt {
+            (within(op), vec![next])
+        } else {
+            // The end may be the type's maximum, which the counter never
+            // exceeds, so whether there is more is known before it moves.
+            let more = self.local(Type::Bool.mir());
+            self.out.push(Stmt::SetLocal(more, within(CmpOp::Le)));
+            let step = vec![Stmt::SetLocal(more, within(CmpOp::Lt)), next];
+            (Mir::Local(more), step)
+        };
+        let cond = Some(cond);
         let body = self.loop_body(body);
         self.out.push(Stmt::Loop { cond, body, step });
         Ok(())
@@ -225,7 +235,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// The type and the ends of a range; the ends are evaluated once.
     fn range(&mut self, from: &'a Expr, to: &'a Expr) -> Checked<(Type, Mir, Mir)> {
         // The end usually has the more telling type: `0..count`.
-        let probe = matches!(from.kind, ast::ExprKind::Int(_));
+        let probe = adapts(from);
         let (first, last) = if probe {
             let last = self.expr(to, None)?;
             (self.expr(from, Some(last.ty))?, last)
@@ -246,4 +256,13 @@ impl<'a> Lowerer<'_, 'a> {
         let last = self.save(last);
         Ok((first.ty, first.expr, last.expr))
     }
+}
+
+/// Whether a loop with this body has a `break` of its own.
+fn breaks(body: &[Stmt]) -> bool {
+    body.iter().any(|stmt| match stmt {
+        Stmt::Break => true,
+        Stmt::If(_, then, other) => breaks(then) || breaks(other),
+        _ => false,
+    })
 }

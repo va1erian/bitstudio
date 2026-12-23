@@ -124,6 +124,20 @@ pub fn cast(from: Ty, to: Ty, a: Expr) -> Expr {
     }
 }
 
+/// Whether `test` holds for `expr` or a part of it.
+pub fn any(expr: &Expr, test: &mut impl FnMut(&Expr) -> bool) -> bool {
+    test(expr)
+        || match expr {
+            Expr::Const(..) | Expr::Local(_) | Expr::Global(_) => false,
+            Expr::Elem(_, a) | Expr::Table(_, a) | Expr::Unary(_, a) | Expr::Cast(_, a) => {
+                any(a, test)
+            }
+            Expr::Binary(_, _, a, b) | Expr::Compare(_, _, a, b) | Expr::Logic(_, a, b) => {
+                any(a, test) || any(b, test)
+            }
+        }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

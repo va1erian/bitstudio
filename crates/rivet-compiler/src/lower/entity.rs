@@ -89,6 +89,8 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Binds a query's names; the result is the masks to test.
     fn bind_query(&mut self, query: &'a Query, entity: LocalId) -> Checked<(u32, u32)> {
+        let names = query.with.iter().filter_map(|b| b.name.as_ref());
+        self.distinct(query.entity.iter().chain(names));
         let mut with = 1;
         let mut without = 0;
         let mut result = Ok(());
@@ -138,6 +140,8 @@ impl<'a> Lowerer<'_, 'a> {
             fields.push((id, init));
         }
         let values = self.operands_of(&fields)?;
+        // The new entity may reuse the slot that the values are read from.
+        let values = self.settled(values);
         let [(_, low), (_, high)] = words(mask);
         let args = vec![fold::u16(low), fold::u16(high)];
         let entity = self.call_prelude("__spawn", args);
@@ -156,20 +160,45 @@ impl<'a> Lowerer<'_, 'a> {
         &mut self,
         inits: &[(usize, &'a ComponentInit)],
     ) -> Checked<Vec<(rivet_mir::GlobalId, Value)>> {
-        let mut wanted = Vec::new();
+        let mut given = Vec::new();
+        let mut defaults = Vec::new();
         for (id, init) in inits {
             self.check_fields(*id, init)?;
-            for field in &self.cx.components[*id].fields {
-                let given = init.fields.iter().find(|(name, _)| name.text == field.name);
-                wanted.push((field.global, field.ty, field.default, given.map(|(_, e)| e)));
+            let fields = &self.cx.components[*id].fields;
+            for (name, value) in &init.fields {
+                let field = fields.iter().find(|f| f.name == name.text);
+                let field = field.expect("`check_fields` found it");
+                given.push((field.global, field.ty, value));
             }
+            let missing = fields
+                .iter()
+                .filter(|f| !init.fields.iter().any(|(name, _)| name.text == f.name));
+            defaults.extend(missing.map(|f| (f.global, Value::constant(f.ty, f.default))));
         }
-        let globals: Vec<_> = wanted.iter().map(|(global, ..)| *global).collect();
-        let values = self.operands(wanted, |l, (_, ty, default, given)| match given {
-            Some(expr) => l.typed(expr, ty).map(|expr| Value::new(ty, expr)),
-            None => Ok(Value::constant(ty, default)),
+        let globals: Vec<_> = given.iter().map(|(global, ..)| *global).collect();
+        let values = self.operands(given, |l, (_, ty, value)| {
+            l.typed(value, ty).map(|expr| Value::new(ty, expr))
         })?;
-        Ok(globals.into_iter().zip(values).collect())
+        Ok(globals.into_iter().zip(values).chain(defaults).collect())
+    }
+
+    /// Makes values independent of the components that are about to change.
+    fn settled(
+        &mut self,
+        values: Vec<(rivet_mir::GlobalId, Value)>,
+    ) -> Vec<(rivet_mir::GlobalId, Value)> {
+        let settle = |(global, value): (_, Value)| {
+            let reads = fold::any(&value.expr, &mut |e| matches!(e, Mir::Elem(..)));
+            (global, if reads { self.save(value) } else { value })
+        };
+        values.into_iter().map(settle).collect()
+    }
+
+    /// Whether `entity` is one that exists.
+    fn exists(&self, entity: &Mir) -> Mir {
+        let limit = fold::u16(self.cx.entities);
+        let inside = fold::compare(CmpOp::Lt, Ty::U16, entity.clone(), limit);
+        fold::logic(LogicOp::And, inside, self.has_exactly(entity, 1, 0))
     }
 
     fn check_fields(&mut self, id: usize, init: &ComponentInit) -> Checked<()> {
@@ -227,14 +256,18 @@ impl<'a> Lowerer<'_, 'a> {
         })?;
         let bit = self.bit(id);
         if name.text == "has" {
-            return Ok(Some(Value::new(
-                Type::Bool,
-                self.has_exactly(&entity, bit, 0),
-            )));
+            // `none` is not an index.
+            let limit = fold::u16(self.cx.entities);
+            let inside = fold::compare(CmpOp::Lt, Ty::U16, entity.clone(), limit);
+            let has = self.has_exactly(&entity, bit, 0);
+            let test = fold::logic(LogicOp::And, inside, has);
+            return Ok(Some(Value::new(Type::Bool, test)));
         }
-        self.change_mask(&entity, bit, |word, bits| {
+        let change = self.changed_mask(&entity, bit, |word, bits| {
             fold::binary(BinOp::And, Ty::U16, word, fold::u16(!bits))
         });
+        self.out
+            .push(Stmt::If(self.exists(&entity), change, Vec::new()));
         Ok(Some(Value::unit()))
     }
 
@@ -247,10 +280,13 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Name(name) => (self.tag(name, arg.span)?, Vec::new()),
             _ => return self.cx.error(arg.span, "expected a component"),
         };
-        self.out.extend(Self::store_fields(&entity, values));
-        self.change_mask(&entity, self.bit(id), |word, bits| {
+        let values = self.settled(values);
+        let mut change = Self::store_fields(&entity, values);
+        change.extend(self.changed_mask(&entity, self.bit(id), |word, bits| {
             fold::binary(BinOp::Or, Ty::U16, word, fold::u16(bits))
-        });
+        }));
+        self.out
+            .push(Stmt::If(self.exists(&entity), change, Vec::new()));
         Ok(Value::unit())
     }
 
@@ -268,7 +304,9 @@ impl<'a> Lowerer<'_, 'a> {
             .error_help(span, format!("`{name}` has fields"), help)
     }
 
-    fn change_mask(&mut self, entity: &Mir, bit: u32, change: impl Fn(Mir, u16) -> Mir) {
+    /// Statements that change the mask word that holds `bit`.
+    fn changed_mask(&self, entity: &Mir, bit: u32, change: impl Fn(Mir, u16) -> Mir) -> Vec<Stmt> {
+        let mut stmts = Vec::new();
         for (array, bits) in words(bit) {
             if bits != 0 {
                 let word = self.mask_word(array, entity.clone());
@@ -276,9 +314,9 @@ impl<'a> Lowerer<'_, 'a> {
                     unreachable!("built above")
                 };
                 let global = *global;
-                self.out
-                    .push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
+                stmts.push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
             }
         }
+        stmts
     }
 }
