@@ -1,11 +1,11 @@
-# MD Studio
+# BitStudio
 
 Write a game once, and run it on a **Mega Drive**, a **Super Nintendo**, a **PC**
-and in a **browser**. MD Studio is a small language, **Rivet**, with compilers that make real
+and in a **browser**. BitStudio is a small language, **Rivet**, with compilers that make real
 cartridge images, and an IDE with a code editor, a pixel editor, a map editor
 and built-in emulators.
 
-**[Play the demos](https://va1erian.github.io/mdstudio/)**
+**[Play the demos](https://va1erian.github.io/bitstudio/)**
 
 ![Brick Storm on the PC, the Mega Drive and the Super Nintendo](docs/images/bricks.png)
 
@@ -52,10 +52,10 @@ system fall {
 
 ## Start
 
-You need [Rust](https://rustup.rs). MD Studio is developed on Windows.
+You need [Rust](https://rustup.rs). BitStudio is developed on Windows.
 
 ```bash
-cargo run --release -p mdstudio -- --project examples/bricks
+cargo run --release -p bitstudio -- --project examples/bricks
 ```
 
 or without the IDE:

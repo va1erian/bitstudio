@@ -1,6 +1,6 @@
 # Architecture
 
-MD Studio is a game language, **Rivet**, with compilers for three machines and
+BitStudio is a game language, **Rivet**, with compilers for three machines and
 an IDE around them.
 
 ```text
@@ -8,7 +8,7 @@ an IDE around them.
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude.rv)       ├▶ rivet-m68k    Mega Drive ROM
                                                          └▶ rivet-w65816  Super Nintendo ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
- rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), mdstudio (IDE)
+ rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
 ```
 
@@ -27,8 +27,8 @@ an IDE around them.
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
-| `mdstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `mdstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
+| `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
+| `bitstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
 
 ## Principles
 
@@ -78,7 +78,9 @@ The operations of `HalOp`, and the state a runtime keeps for them.
 1. hides the sprites the frame did not use,
 2. waits for the start of vertical blank. If it already missed one, it waits for
    the next, never writing video memory during display,
-3. uploads sprites, changed playfield rows, scroll, palette and brightness,
+3. uploads sprites, changed playfield rows, scroll, palette and brightness; on the
+   Mega Drive the colours wait until the beam has left the border, where each would
+   show as a dot,
 4. reads the pads, empties the sprite list, and
 5. returns how many vertical blanks passed since the previous `EndFrame`.
 
@@ -88,7 +90,7 @@ work RAM.
 **Playfields.** Two layers of 64x32 cells of 8x8 pixels; `front` covers `back`.
 Both start filled with cell 0 (blank). `SetCell` writes the shadow map and marks
 the row changed. `EndFrame` uploads changed rows with DMA, front layer first, as
-many per blank as fit (at least 16 rows in total); the others wait for the next
+many per blank as fit (at least 16 rows in total, or 15 when colours change too); the others wait for the next
 frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
 
@@ -136,7 +138,7 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 
 ## The IDE
 
-`mdstudio` is one xui app: `ui::Studio` holds the widgets and takes every
+`bitstudio` is one xui app: `ui::Studio` holds the widgets and takes every
 `Msg`. What can take long runs elsewhere and answers with a message:
 
 - **Checks and builds** (`jobs`) run on worker threads. A check covers the text

@@ -243,8 +243,9 @@ fn initial_values_and_large_arrays_are_in_place() {
 }
 
 /// A program that changes a cell in the given rows of both layers every frame.
-/// Front cells are in column 0, back cells in column 2.
-fn busy_rows(step: i32) -> rivet_mir::Program {
+/// Front cells are in column 0, back cells in column 2. With `colours` the
+/// palette is uploaded every frame too.
+fn busy_rows(step: i32, colours: bool) -> rivet_mir::Program {
     use rivet_mir::Expr;
     // local 0 counts rows, local 1 alternates between tiles 1 and 2.
     let other = binary(BinOp::Xor, Ty::U16, local(1), u16c(3));
@@ -261,6 +262,9 @@ fn busy_rows(step: i32) -> rivet_mir::Program {
             .to_vec(),
     ));
     frame.extend((0..80).map(|i| sprite(2, 0, 100 + i, 8 + 2 * i, 0)));
+    if colours {
+        frame.extend([color(0, BLUE), color(1, RED)]);
+    }
     frame.push(end_frame());
     let body = vec![Stmt::SetLocal(LocalId(1), u16c(1)), forever(frame)];
     program(vec![Ty::U16, Ty::U16], Vec::new(), body)
@@ -269,17 +273,20 @@ fn busy_rows(step: i32) -> rivet_mir::Program {
 #[test]
 fn rows_changed_every_frame_do_not_starve_the_others() {
     // All 64 rows are twice what one blank can take.
-    let mut console = Console::boot(&busy_rows(1));
-    console.run(BOOT, 0);
-    let mut seen = [false; 2 * 28];
-    for _ in 0..12 {
-        console.run(1, 0);
-        for row in 0..28 {
-            seen[row] |= console.hue(4, row * 8 + 4) != BLACK;
-            seen[28 + row] |= console.hue(20, row * 8 + 4) != BLACK;
+    for colours in [false, true] {
+        let mut console = Console::boot(&busy_rows(1, colours));
+        console.run(BOOT, 0);
+        let mut seen = [false; 2 * 28];
+        for _ in 0..12 {
+            console.run(1, 0);
+            let backdrop = if colours { BLUE } else { BLACK };
+            for row in 0..28 {
+                seen[row] |= console.hue(4, row * 8 + 4) != backdrop;
+                seen[28 + row] |= console.hue(20, row * 8 + 4) != backdrop;
+            }
         }
+        assert_eq!(seen, [true; 56], "colours: {colours}");
     }
-    assert_eq!(seen, [true; 56]);
 }
 
 /// Returns the address of the first `jsr target` after `from`.
@@ -295,8 +302,9 @@ fn call_site(rom: &[u8], from: u32, target: u32) -> usize {
 /// shows lines drawn while video memory was still being written.
 #[test]
 fn uploads_end_before_the_picture_starts() {
-    for step in [1, 2, 3, 5] {
-        let mut rom = rivet_m68k::build(&busy_rows(step)).expect("builds");
+    let every = |colours| [1, 2, 3, 5].map(|step| (step, colours));
+    for (step, colours) in every(false).into_iter().chain(every(true)) {
+        let mut rom = rivet_m68k::build(&busy_rows(step, colours)).expect("builds");
         let mut patch = 0x7000;
         let start = rom.symbols["hal_end_frame"];
         for (routine, color) in [("dma", 0x0E00u16), ("read_pads", 0x00E0)] {
@@ -336,7 +344,7 @@ fn uploads_end_before_the_picture_starts() {
         }
         assert_eq!(
             worst, 0,
-            "every {step} row(s): still uploading at line {worst}"
+            "every {step} row(s), colours {colours}: still uploading at line {worst}"
         );
     }
 }
@@ -344,7 +352,14 @@ fn uploads_end_before_the_picture_starts() {
 /// The promise of docs/architecture.md, in the dearest case: no two rows
 /// adjacent and a full sprite list.
 #[test]
-fn a_blank_takes_at_least_16_scattered_rows() {
+fn a_blank_takes_the_promised_scattered_rows() {
+    for (colours, promised) in [(false, 16), (true, 15)] {
+        let rows = scattered_rows_in_one_blank(colours);
+        assert!(rows >= promised, "{rows} rows, colours: {colours}");
+    }
+}
+
+fn scattered_rows_in_one_blank(colours: bool) -> usize {
     let mark = count(
         1,
         0,
@@ -365,6 +380,9 @@ fn a_blank_takes_at_least_16_scattered_rows() {
         ),
     ];
     frame.extend((0..80).map(|i| sprite(2, 0, 100 + i, 8 + 2 * i, 0)));
+    if colours {
+        frame.push(color(9, WHITE));
+    }
     frame.push(end_frame());
     let program = program(vec![Ty::U16, Ty::U16], Vec::new(), vec![forever(frame)]);
     let mut console = Console::boot(&program);
@@ -383,5 +401,5 @@ fn a_blank_takes_at_least_16_scattered_rows() {
             break;
         }
     }
-    assert!(first >= 16, "{first} rows in one blank");
+    first
 }
