@@ -97,6 +97,18 @@ system meet {
     }
 }
 
+// Both queries want a pointer for each size of element, more than there are.
+system compare {
+    for (at: mut Pos, life: mut Life) {
+        for (to: Pos, other: mut Life) without Frozen {
+            if to.x > to.y { other.hurt += 1; other.left += 1; other.left -= 1; }
+        }
+        at.y += at.x;
+        at.y -= at.x;
+        life.hurt += life.left;
+    }
+}
+
 on Died(who) {
     last = who;
     spawn (Pos { x: who[Pos].x * 0.5, y: 1.0 }, Vel { x: 0.25 }, Life { left: 11 });
@@ -185,4 +197,12 @@ fn a_query_goes_through_its_arrays_with_pointers() {
     let code = code.split("rts").next().expect("its code");
     assert!(code.contains(")+,d0"), "no advancing test:\n{code}");
     assert!(!code.contains(",d0.w)"), "an indexed access:\n{code}");
+}
+
+#[test]
+fn nested_queries_both_advance_with_their_tests() {
+    let rom = rivet_m68k::build(&program(32)).unwrap_or_else(|e| panic!("{e}"));
+    let code = rom.listing.split("; compare").nth(1).expect("the system");
+    let code = code.split("rts").next().expect("its code");
+    assert_eq!(code.matches(")+,d0").count(), 2, "{code}");
 }

@@ -163,7 +163,11 @@ impl Planner<'_> {
             .iter()
             .filter_map(|ty| self.pointer(ty.bytes(), &uses.arrays, tested))
             .collect();
-        found.sort_by_key(|(saved, _)| std::cmp::Reverse(*saved));
+        // The one the test advances is free, so it saves cycles for every element.
+        found.sort_by_key(|(saved, pointer)| {
+            let free = pointer.advance != Advance::ByStep;
+            std::cmp::Reverse((free, *saved))
+        });
         let registers = (0..8).filter(|r| free & (1 << r) != 0);
         let assign = |((_, pointer), register)| Pointer {
             register,
