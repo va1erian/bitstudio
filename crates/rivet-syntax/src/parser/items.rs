@@ -1,0 +1,255 @@
+//! Declarations.
+
+use super::{Failed, Parsed, Parser};
+use crate::TokenKind;
+use crate::ast::{
+    Expr, ExprKind, Field, File, Function, Item, Name, Param, Setting, TypeRef, Variable,
+};
+
+/// The words that begin a declaration, where parsing resumes after an error.
+const STARTERS: &[&str] = &[
+    "const",
+    "resource",
+    "enum",
+    "component",
+    "event",
+    "fn",
+    "system",
+    "start",
+    "on",
+    "sprite",
+    "tiles",
+    "map",
+    "font",
+    "sound",
+    "music",
+];
+
+impl Parser<'_> {
+    pub(super) fn file(&mut self) -> File {
+        let mut file = File::default();
+        while self.peek().kind != TokenKind::End {
+            let before = self.at;
+            match self.item() {
+                Ok(item) => file.items.push(item),
+                Err(Failed) => self.skip_item(before),
+            }
+        }
+        file
+    }
+
+    /// Skips to the next line that begins a declaration.
+    fn skip_item(&mut self, started_at: usize) {
+        self.at = self.at.max(started_at + 1).min(self.tokens.len() - 1);
+        self.depth = 0;
+        while self.peek().kind != TokenKind::End && !self.starts_item() {
+            self.bump();
+        }
+    }
+
+    /// Whether a declaration seems to begin here: one of the starting words
+    /// right after something that can end a declaration.
+    fn starts_item(&self) -> bool {
+        let after_end = self.at == 0 || matches!(self.tokens[self.at - 1].text, "}" | ";");
+        let name_follows = self.peek_second().kind == TokenKind::Ident;
+        let own_shape = matches!(self.peek().text, "start" | "font");
+        after_end && STARTERS.contains(&self.peek().text) && (name_follows || own_shape)
+    }
+
+    fn item(&mut self) -> Parsed<Item> {
+        let first = self.peek();
+        if first.kind == TokenKind::Str || !STARTERS.contains(&first.text) {
+            return self.fail("a declaration such as `fn`, `system` or `component`");
+        }
+        self.bump();
+        match first.text {
+            "const" => self.variable().map(Item::Const),
+            "resource" => self.resource(),
+            "enum" => {
+                let name = self.name("the enum's name")?;
+                self.expect("{")?;
+                Ok(Item::Enum(name, self.list("}", |p| p.name("a name"))?))
+            }
+            "component" => {
+                let name = self.name("the component's name")?;
+                let fields = if self.eat(";") {
+                    Vec::new()
+                } else {
+                    self.fields()?
+                };
+                Ok(Item::Component(name, fields))
+            }
+            "event" => {
+                let name = self.name("the event's name")?;
+                let params = self.params()?;
+                self.expect(";")?;
+                Ok(Item::Event(name, params))
+            }
+            "fn" => self.function().map(Item::Function),
+            "system" => {
+                let name = self.name("the system's name")?;
+                let when = if self.eat("when") {
+                    Some(self.head()?)
+                } else {
+                    None
+                };
+                Ok(Item::System(name, when, self.block()?))
+            }
+            "start" => Ok(Item::Start(first.span, self.block()?)),
+            "on" => {
+                let event = self.name("the event's name")?;
+                self.expect("(")?;
+                let params = self.list(")", |p| p.name("a parameter's name"))?;
+                Ok(Item::Handler(event, params, self.block()?))
+            }
+            "sprite" => self.sprite(),
+            "tiles" => self.asset().map(|(name, path)| Item::Tiles(name, path)),
+            "map" => self.asset().map(|(name, path)| Item::Map(name, path)),
+            "font" => self.path_value().map(Item::Font),
+            "sound" => {
+                let name = self.name("the sound's name")?;
+                self.expect("{")?;
+                Ok(Item::Sound(name, self.list("}", Self::setting)?))
+            }
+            _ => self.music(),
+        }
+    }
+
+    fn variable(&mut self) -> Parsed<Variable> {
+        let name = self.name("a name")?;
+        self.expect(":")?;
+        let ty = self.type_ref()?;
+        self.expect("=")?;
+        let value = self.expr()?;
+        self.expect(";")?;
+        Ok(Variable { name, ty, value })
+    }
+
+    fn resource(&mut self) -> Parsed<Item> {
+        if self.peek_second().text != "{" {
+            return self.variable().map(Item::Resource);
+        }
+        let name = self.name("the resource's name")?;
+        Ok(Item::ResourceGroup(name, self.fields()?))
+    }
+
+    fn fields(&mut self) -> Parsed<Vec<Field>> {
+        self.expect("{")?;
+        self.list("}", |p| {
+            let name = p.name("a field's name")?;
+            p.expect(":")?;
+            let ty = p.type_ref()?;
+            let value = if p.eat("=") { Some(p.expr()?) } else { None };
+            Ok(Field { name, ty, value })
+        })
+    }
+
+    fn params(&mut self) -> Parsed<Vec<Param>> {
+        self.expect("(")?;
+        self.list(")", |p| {
+            let name = p.name("a parameter's name")?;
+            p.expect(":")?;
+            Ok(Param {
+                name,
+                ty: p.type_ref()?,
+            })
+        })
+    }
+
+    fn function(&mut self) -> Parsed<Function> {
+        let name = self.name("the function's name")?;
+        let params = self.params()?;
+        let ret = if self.eat("->") {
+            Some(self.type_ref()?)
+        } else {
+            None
+        };
+        Ok(Function {
+            name,
+            params,
+            ret,
+            body: self.block()?,
+        })
+    }
+
+    pub(super) fn type_ref(&mut self) -> Parsed<TypeRef> {
+        if !self.eat("[") {
+            return Ok(TypeRef {
+                name: self.name("a type")?,
+                len: None,
+            });
+        }
+        let name = self.name("the elements' type")?;
+        self.expect(";")?;
+        let len = self.expr()?;
+        self.expect("]")?;
+        Ok(TypeRef {
+            name,
+            len: Some(Box::new(len)),
+        })
+    }
+
+    fn sprite(&mut self) -> Parsed<Item> {
+        let name = self.name("the sprite's name")?;
+        self.expect(":")?;
+        self.expect("(")?;
+        let width = self.size()?;
+        self.expect(",")?;
+        let height = self.size()?;
+        self.expect(")")?;
+        Ok(Item::Sprite(name, (width, height), self.path_value()?))
+    }
+
+    fn size(&mut self) -> Parsed<u32> {
+        match self.expr()?.kind {
+            ExprKind::Int(value) => Ok(u32::try_from(value).unwrap_or(0)),
+            _ => {
+                self.report(
+                    self.last_span(),
+                    "a sprite's size is written as plain numbers".into(),
+                );
+                Err(Failed)
+            }
+        }
+    }
+
+    fn asset(&mut self) -> Parsed<(Name, Name)> {
+        let name = self.name("the asset's name")?;
+        Ok((name, self.path_value()?))
+    }
+
+    fn path_value(&mut self) -> Parsed<Name> {
+        self.expect("=")?;
+        let path = self.string("the file's path, as a string")?;
+        self.expect(";")?;
+        Ok(path)
+    }
+
+    fn setting(&mut self) -> Parsed<Setting> {
+        let key = self.name("a setting such as `wave` or `notes`")?;
+        self.expect(":")?;
+        let value: Expr = self.expr()?;
+        Ok(Setting { key, value })
+    }
+
+    fn music(&mut self) -> Parsed<Item> {
+        let name = self.name("the music's name")?;
+        self.expect("{")?;
+        let mut settings = Vec::new();
+        let mut tracks = Vec::new();
+        while !self.eat("}") {
+            if self.at("track") && self.peek_second().text == "{" {
+                self.bump();
+                self.bump();
+                tracks.push(self.list("}", Self::setting)?);
+                self.eat(",");
+            } else {
+                settings.push(self.setting()?);
+                if !self.eat(",") && !self.at("track") && !self.at("}") {
+                    return self.fail("`,` or `track`");
+                }
+            }
+        }
+        Ok(Item::Music(name, settings, tracks))
+    }
+}

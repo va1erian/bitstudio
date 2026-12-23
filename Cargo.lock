@@ -9,3 +9,7 @@ version = "0.1.0"
 [[package]]
 name = "rivet-mir"
 version = "0.1.0"
+
+[[package]]
+name = "rivet-syntax"
+version = "0.1.0"
