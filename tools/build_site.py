@@ -1,0 +1,61 @@
+"""Builds the demo site into `target/site`: the examples as web pages and as
+cartridge images, with a picture of each taken by playing it.
+
+Needs what tools/build_web_player.py needs.
+"""
+
+import pathlib
+import shutil
+import subprocess
+import sys
+
+import build_web_player
+
+ROOT = build_web_player.ROOT
+SITE = ROOT / "target/site"
+RIVET = ROOT / "target/release" / ("rivet.exe" if sys.platform == "win32" else "rivet")
+
+# What is copied, and as what: servers take `.md` for a text.
+KINDS = {".html": ".html", ".md": ".bin", ".sfc": ".sfc"}
+
+# Each example by its folder, with the name of its files, the frame that shows
+# it best, and the frames in which player one presses Start to get there.
+DEMOS = {
+    "emberfall": ("emberfall", 90, ()),
+    "bricks": ("brick-storm", 420, (60,)),
+}
+
+
+def run(*command: object) -> None:
+    subprocess.run([str(part) for part in command], cwd=ROOT, check=True)
+
+
+def demo(name: str, game: str, frame: int, starts: tuple[int, ...]) -> None:
+    project = ROOT / "examples" / name
+    run(RIVET, "build", project, "--web")
+    for file in project.glob(f"build/*/{game}.*"):
+        if file.suffix in KINDS:
+            shutil.copy(file, SITE / (game + KINDS[file.suffix]))
+    keys = SITE.parent / f"{name}.keys"
+    lines = [f"{at} 1 start\n{at + 3} 1 none\n" for at in starts]
+    keys.write_text("".join(lines), "utf-8")
+    run(RIVET, "test", project, "--frames", frame + 1, "--script", keys,
+        "--shot", f"{frame}:{SITE / game}.png")
+
+
+def main() -> int:
+    run("cargo", "build", "--release", "-p", "rivet-cli")
+    build_web_player.main()
+    shutil.rmtree(SITE, ignore_errors=True)
+    SITE.mkdir(parents=True)
+    for name, (game, frame, starts) in DEMOS.items():
+        demo(name, game, frame, starts)
+    shutil.copy(ROOT / "site/index.html", SITE)
+    # Files are served as they are.
+    (SITE / ".nojekyll").touch()
+    print("\n".join(sorted(file.name for file in SITE.iterdir())))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

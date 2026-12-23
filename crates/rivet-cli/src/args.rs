@@ -9,14 +9,14 @@ rivet - build games for the Mega Drive, the Super Nintendo and the PC
 
   rivet new <folder> [--title <title>] [--template starter|empty]
   rivet check [folder]
-  rivet build [folder] [--target pc|md|snes]... [--export]
+  rivet build [folder] [--target pc|md|snes]... [--export] [--web]
   rivet run   [folder] [--target pc|md|snes] [--scale 1-8]
   rivet test  [folder] [--target pc|md|snes] [--frames <n>]
               [--script <file>] [--shot <frame>:<file.png>]... [--wav <file>]
   rivet emit  [folder] [--target pc|md|snes] [--mir]
 
 `build` makes every target unless some are named; --export also makes a PC
-program that runs without rivet. `test` runs without a window. `emit` prints
+program that runs without rivet, and --web a page that plays in a browser. `test` runs without a window. `emit` prints
 the generated code. The folder is the current one unless given.";
 
 /// A parsed command line.
@@ -34,6 +34,8 @@ pub struct Args {
     pub template: Option<String>,
     /// `--export`.
     pub export: bool,
+    /// `--web`.
+    pub web: bool,
     /// `--mir`.
     pub mir: bool,
     /// `--scale`.
@@ -66,6 +68,7 @@ impl Args {
             let mut value = || words.next().ok_or(format!("{word} needs a value"));
             match word.as_str() {
                 "--export" => args.export = true,
+                "--web" => args.web = true,
                 "--mir" => args.mir = true,
                 "--title" => args.title = Some(value()?),
                 "--template" => args.template = Some(value()?),
@@ -88,6 +91,10 @@ impl Args {
                 }
                 _ => return Err(format!("there is no option {word}")),
             }
+        }
+        let on_pc = args.targets.is_empty() || args.targets.contains(&Target::Pc);
+        if (args.export || args.web) && !on_pc {
+            return Err("--export and --web need the target pc".to_owned());
         }
         Ok(args)
     }
@@ -131,6 +138,7 @@ mod tests {
             ("run --target gba", "gba"),
             ("run --shot 5", "--shot"),
             ("run --loud", "--loud"),
+            ("build --web --target md", "the target pc"),
         ] {
             let problem = parse(line).expect_err(line);
             assert!(problem.contains(part), "{line}: {problem}");

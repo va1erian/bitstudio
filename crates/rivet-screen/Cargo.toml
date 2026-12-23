@@ -1,0 +1,38 @@
+[package]
+name = "rivet-screen"
+description = "Showing a game's picture: whole-number scaling and the CRT shader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Drawing with the GPU; without it there are only the shader and the layout.
+gpu = ["dep:wgpu"]
+
+[dependencies]
+wgpu = { workspace = true, optional = true }
+
+# One way to the graphics card for each system: every other would add megabytes
+# to exported games.
+[target.'cfg(windows)'.dependencies]
+wgpu = { workspace = true, features = ["dx12"], optional = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+wgpu = { workspace = true, features = ["metal"], optional = true }
+
+[target.'cfg(not(any(windows, target_vendor = "apple")))'.dependencies]
+wgpu = { workspace = true, features = ["vulkan", "gles"], optional = true }
+
+[dev-dependencies]
+png.workspace = true
+pollster.workspace = true
+
+# Without the feature it is left out, and `cargo test` says so.
+[[test]]
+name = "pixels"
+required-features = ["gpu"]

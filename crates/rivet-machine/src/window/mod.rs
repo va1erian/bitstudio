@@ -1,101 +1,51 @@
 //! Playing a machine in a desktop window.
 //!
 //! Player one: arrows, Z/X/C for A/B/C, Enter for Start. Player two: WASD and
-//! 1/2/3. F5 resets; Escape quits. Setting `RIVET_AUTOCLOSE_MS` closes the
-//! window by itself after that long, for smoke tests.
+//! 1/2/3. Keys are taken by their place on a US keyboard, so they stay
+//! together on every layout. F2 switches the look of a cathode ray tube, F3
+//! enlarging by whole factors only, F11 borderless fullscreen; F5 resets and
+//! Escape quits. Setting `RIVET_AUTOCLOSE_MS` closes the window by itself
+//! after that long, for smoke tests, and opens it without taking the focus.
 //!
 //! A machine that fails leaves the window open with the reason on it.
 
+mod app;
+mod game;
 mod input;
 mod message;
-mod view;
+mod surface;
 
 use crate::audio::Audio;
-use crate::pace::Pacer;
 use crate::{Machine, MachineError};
-use input::{Keyboard, Taps};
-use minifb::{Key, KeyRepeat, Window, WindowOptions};
-use std::time::{Duration, Instant};
+use app::App;
+use game::Game;
+use std::time::Duration;
+use winit::event_loop::EventLoop;
 
 /// The environment variable that closes the window after some milliseconds.
 const AUTOCLOSE: &str = "RIVET_AUTOCLOSE_MS";
 
 /// Opens a resizable window `scale` times the picture's size (1 to 8) and
 /// runs `machine` in it at 60 frames a second until it is closed. Without a
-/// sound device it runs silent. Logged lines go to standard output.
+/// sound device it runs silent. Logged lines go to standard output. Must be
+/// called on the main thread, and only once in a process.
 ///
 /// # Errors
 ///
 /// When the window cannot be used or the machine fails; a failure of the
 /// machine is returned once the player has closed the window that shows it.
-pub fn run_window(
-    mut machine: Box<dyn Machine>,
-    title: &str,
-    scale: u32,
-) -> Result<(), MachineError> {
-    let failed = |error: minifb::Error| MachineError(format!("window: {error}"));
-    let size = machine.size();
-    let scale = scale.clamp(1, 8) as usize;
-    let options = WindowOptions {
-        resize: true,
-        ..WindowOptions::default()
-    };
-    let (width, height) = (size.0 as usize * scale, size.1 as usize * scale);
-    let mut window = Window::new(title, width, height, options).map_err(failed)?;
-    // `Pacer` times the frames.
-    window.set_target_fps(0);
-    let sound = Audio::open();
-    let deadline =
-        autoclose(std::env::var(AUTOCLOSE).ok().as_deref()).map(|after| Instant::now() + after);
-    let mut samples = Vec::new();
-    let mut screen = Vec::new();
-    let mut pacer = Pacer::new(Instant::now());
-    let taps = Taps::default();
-    window.set_input_callback(Box::new(taps.clone()));
-    let mut keyboard = Keyboard::default();
-    // Why the machine stopped, and the picture that says so.
-    let mut stopped: Option<(MachineError, Vec<u8>)> = None;
-    while window.is_open()
-        && !window.is_key_down(Key::Escape)
-        && deadline.is_none_or(|deadline| Instant::now() < deadline)
-    {
-        let tapped = taps.take();
-        if tapped.contains(&Key::Escape) {
-            break;
-        }
-        if stopped.is_none() {
-            if window.is_key_pressed(Key::F5, KeyRepeat::No) {
-                machine.reset();
-            }
-            let pads = keyboard.pads(window.is_active(), &window.get_keys(), &tapped);
-            let outcome = machine.step(pads);
-            for line in machine.take_log() {
-                println!("{line}");
-            }
-            if let Err(error) = outcome {
-                let shown = message::picture(size, &error.to_string());
-                window.set_title(&format!("{title} - stopped: {error}"));
-                stopped = Some((error, shown));
-            }
-            machine.take_audio(&mut samples);
-            if let Some(sound) = &sound {
-                sound.push(&samples);
-            }
-            samples.clear();
-        }
-        // A minimised window can report no size at all.
-        let (width, height) = window.get_size();
-        let shown = (width.max(1), height.max(1));
-        let picture = stopped
-            .as_ref()
-            .map_or_else(|| machine.picture(), |(_, message)| message);
-        view::blit(picture, size, shown, &mut screen);
-        window
-            .update_with_buffer(&screen, shown.0, shown.1)
-            .map_err(failed)?;
-        std::thread::sleep(pacer.wait(Instant::now()));
-    }
-    stopped.map_or(Ok(()), |(error, _)| Err(error))
+pub fn run_window(machine: Box<dyn Machine>, title: &str, scale: u32) -> Result<(), MachineError> {
+    let event_loop = EventLoop::new().map_err(failed)?;
+    let autoclose = autoclose(std::env::var(AUTOCLOSE).ok().as_deref());
+    let game = Game::new(machine, Audio::open());
+    let mut app = App::new(game, title, scale.clamp(1, 8), autoclose);
+    event_loop.run_app(&mut app).map_err(failed)?;
+    app.into_result()
+}
+
+/// A problem with the window or the graphics behind it.
+fn failed(error: impl std::fmt::Display) -> MachineError {
+    MachineError(format!("window: {error}"))
 }
 
 /// How long `RIVET_AUTOCLOSE_MS` asks the window to stay open.

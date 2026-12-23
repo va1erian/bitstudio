@@ -13,6 +13,7 @@ mod game;
 mod manifest;
 mod problem;
 mod template;
+mod web;
 
 use rivet_compiler::{Files, Options, Source};
 use rivet_mir::Program;
@@ -25,6 +26,7 @@ pub use manifest::Manifest;
 pub use problem::{Place, Problem};
 pub use rivet_mir::Target;
 pub use template::{TEMPLATES, Template};
+pub use web::{WEB_PLAYER, export_page};
 
 /// The name of the manifest.
 pub const MANIFEST: &str = "rivet.toml";

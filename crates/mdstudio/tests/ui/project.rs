@@ -123,6 +123,43 @@ fn every_machine_builds_and_the_log_of_the_console_is_clear() {
 }
 
 #[test]
+fn exporting_without_its_player_says_how_to_build_it() {
+    let fixture = Fixture::new("no-player");
+    let root = fixture.starter();
+    let mut config = fixture.config(Some(&root));
+    config.players = Some(fixture.folder.path().to_owned());
+    drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        for command in [Cmd::Export, Cmd::ExportWeb] {
+            d.send(Msg::Do(command));
+            assert_eq!(d.state().form.as_deref(), Some("Cannot export"));
+            assert!(!d.state().building);
+        }
+    });
+}
+
+#[test]
+fn a_web_page_is_exported_from_the_window() {
+    let fixture = Fixture::new("web-page");
+    let root = fixture.starter();
+    let players = fixture.folder.path().to_owned();
+    let page = include_str!("../../../rivet-web/page/index.html");
+    std::fs::write(players.join(rivet_project::WEB_PLAYER), page).unwrap();
+    let mut config = fixture.config(Some(&root));
+    config.players = Some(players);
+    let (_, state) = drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        d.send(Msg::Do(Cmd::ExportWeb));
+        d.until("the export", |s| !s.building);
+    });
+    assert!(
+        state.console.iter().any(|l| l.starts_with("Web page: ")),
+        "{:?}",
+        state.console
+    );
+}
+
+#[test]
 fn choices_made_with_the_arrow_keys_count() {
     let fixture = Fixture::new("arrows");
     let root = fixture.starter();

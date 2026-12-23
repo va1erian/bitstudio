@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games made with MD Studio</title>
+<meta name="description" content="Games written in Rivet, for the Mega Drive, the Super Nintendo, the PC and this page.">
+<style>
+:root { color-scheme: dark; --ink: #e6e8ef; --dim: #9aa1b3; --line: #2b2f3a; --on: #ffb347; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0a0c11; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 62rem; margin: auto; padding: 3rem 1.25rem 4rem; }
+h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; }
+.lead { max-width: 44rem; margin: 0 0 2.5rem; color: var(--dim); }
+a { color: var(--on); }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+article { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #10131b; }
+article img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+article div { display: flex; flex-direction: column; flex: 1; padding: 1rem 1.25rem 1.25rem; }
+h2 { margin: 0 0 .25rem; font-size: 1.3rem; }
+article p { margin: 0 0 1rem; color: var(--dim); }
+.play {
+  margin-top: auto; padding: .6rem; border-radius: 6px; background: var(--on); color: #1a1206;
+  font-weight: 600; text-align: center; text-decoration: none;
+}
+.play:hover, .play:focus-visible { background: #ffc877; }
+.more { margin: .75rem 0 0; font-size: .875rem; }
+footer { margin-top: 2.5rem; color: var(--dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Games made with MD Studio</h1>
+<p class="lead">Each is written once, in a small language called
+<a href="https://github.com/va1erian/mdstudio/blob/main/docs/language.md">Rivet</a>, and runs
+on a Mega Drive, a Super Nintendo, a PC and in this browser.</p>
+<div class="games">
+  <article>
+    <a href="emberfall.html"><img src="emberfall.png" width="320" height="224" alt="The title screen of Emberfall"></a>
+    <div>
+      <h2>Emberfall</h2>
+      <p>A small role-playing game. Roll the dice for your heroes, and bring the flame back to a cold village.</p>
+      <a class="play" href="emberfall.html">Play Emberfall</a>
+      <p class="more">For an emulator: <a href="emberfall.bin">Mega Drive</a>, <a href="emberfall.sfc">Super Nintendo</a></p>
+    </div>
+  </article>
+  <article>
+    <a href="brick-storm.html"><img src="brick-storm.png" width="320" height="224" alt="The first level of Brick Storm"></a>
+    <div>
+      <h2>Brick Storm</h2>
+      <p>Break every brick, catch what falls out, and keep the ball in play.</p>
+      <a class="play" href="brick-storm.html">Play Brick Storm</a>
+      <p class="more">For an emulator: <a href="brick-storm.bin">Mega Drive</a>, <a href="brick-storm.sfc">Super Nintendo</a></p>
+    </div>
+  </article>
+</div>
+<footer>Keys: arrows, Z, X, C and Enter; on a phone there are buttons.
+The sources and the studio are on <a href="https://github.com/va1erian/mdstudio">GitHub</a>.</footer>
+</main>
+</body>
+</html>

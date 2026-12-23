@@ -14,10 +14,20 @@ workspace = true
 # Sound output and a desktop window; off by default so headless users need no
 # audio or windowing libraries.
 audio = ["dep:cpal"]
-window = ["audio", "dep:minifb", "dep:rivet-assets"]
+window = [
+    "audio",
+    "dep:pollster",
+    "dep:rivet-assets",
+    "dep:rivet-screen",
+    "dep:wgpu",
+    "dep:winit",
+]
 
 [dependencies]
 png.workspace = true
 cpal = { workspace = true, optional = true }
-minifb = { workspace = true, optional = true }
+pollster = { workspace = true, optional = true }
 rivet-assets = { workspace = true, optional = true }
+rivet-screen = { workspace = true, features = ["gpu"], optional = true }
+wgpu = { workspace = true, optional = true }
+winit = { workspace = true, optional = true }

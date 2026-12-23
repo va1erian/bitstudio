@@ -33,8 +33,8 @@ pub struct Config {
     pub settings: SettingsStore,
     /// A project to open at once.
     pub open: Option<PathBuf>,
-    /// The player program exported PC games are made of.
-    pub player: Option<PathBuf>,
+    /// The folder with the players that exported games are made of.
+    pub players: Option<PathBuf>,
     /// Where new projects are suggested to go.
     pub projects_folder: PathBuf,
     /// The editors of pictures and maps.
@@ -43,20 +43,20 @@ pub struct Config {
 
 impl Config {
     /// What the `mdstudio` program uses: the user's settings and home folder
-    /// and the player next to the program.
+    /// and the players next to the program.
     pub fn user() -> Config {
         let home = ["USERPROFILE", "HOME"]
             .iter()
             .find_map(std::env::var_os)
             .map(PathBuf::from)
             .unwrap_or_default();
-        let player = std::env::current_exe()
+        let players = std::env::current_exe()
             .ok()
-            .map(|exe| exe.with_file_name(rivet_project::player_name()));
+            .and_then(|exe| exe.parent().map(PathBuf::from));
         Config {
             settings: SettingsStore::user(),
             open: None,
-            player,
+            players,
             projects_folder: home.join("rivet-games"),
             editors: Box::new(EditorWindows::default()),
         }
@@ -69,7 +69,7 @@ pub struct Studio {
     pub(super) ui: Ui<Msg>,
     pub(super) store: SettingsStore,
     pub(super) settings: Settings,
-    pub(super) player: Option<PathBuf>,
+    pub(super) players: Option<PathBuf>,
     pub(super) projects_folder: PathBuf,
     pub(super) asset_editors: Box<dyn AssetEditors>,
     pub(super) open_dialog: FileDialog<Msg>,
@@ -139,7 +139,7 @@ impl Studio {
             ui: ui.clone(),
             store,
             settings,
-            player: config.player,
+            players: config.players,
             projects_folder: config.projects_folder,
             asset_editors: config.editors,
             open_dialog,

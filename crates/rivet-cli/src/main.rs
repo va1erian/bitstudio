@@ -89,12 +89,28 @@ fn build(project: &Project, args: &Args) -> Outcome {
             path.display(),
             game.bytes.len()
         );
-        if args.export && target == Target::Pc {
-            let player = std::env::current_exe()?.with_file_name(rivet_project::player_name());
-            let program = rivet_project::export_player(&player, &path)
-                .map_err(|e| format!("cannot export with {}: {e}", player.display()))?;
-            println!("{:14} {}", "PC program", program.display());
+        if target == Target::Pc {
+            export(&path, &project.manifest.title, args)?;
         }
+    }
+    Ok(())
+}
+
+/// Makes what `--export` and `--web` ask for out of the PC game at `game`.
+fn export(game: &Path, title: &str, args: &Args) -> Outcome {
+    let beside = std::env::current_exe()?;
+    let failed = |player: &Path, e| format!("cannot export with {}: {e}", player.display());
+    if args.export {
+        let player = beside.with_file_name(rivet_project::player_name());
+        let program = rivet_project::export_player(&player, game);
+        let program = program.map_err(|e| failed(&player, e))?;
+        println!("{:14} {}", "PC program", program.display());
+    }
+    if args.web {
+        let player = beside.with_file_name(rivet_project::WEB_PLAYER);
+        let page = rivet_project::export_page(&player, game, title);
+        let page = page.map_err(|e| failed(&player, e))?;
+        println!("{:14} {}", "Web page", page.display());
     }
     Ok(())
 }

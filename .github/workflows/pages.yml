@@ -1,0 +1,50 @@
+name: Demos
+
+# Builds the demo games as web pages and deploys them to GitHub Pages, whose
+# source must be set to "GitHub Actions" in the settings of the repository.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2
+      - run: python tools/install_web_tools.py
+      - run: python tools/build_site.py
+      - run: pip install playwright==1.66.1
+      - run: playwright install --only-shell chromium
+      - run: python tools/test_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/site
+  # Apart from the build, so that nothing that is compiled can deploy.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

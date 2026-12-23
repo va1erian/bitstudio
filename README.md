@@ -1,9 +1,11 @@
 # MD Studio
 
-Write a game once, and run it on a **Mega Drive**, a **Super Nintendo** and a
-**PC**. MD Studio is a small language, **Rivet**, with compilers that make real
+Write a game once, and run it on a **Mega Drive**, a **Super Nintendo**, a **PC**
+and in a **browser**. MD Studio is a small language, **Rivet**, with compilers that make real
 cartridge images, and an IDE with a code editor, a pixel editor, a map editor
 and built-in emulators.
+
+**[Play the demos](https://va1erian.github.io/mdstudio/)**
 
 ![Brick Storm on the PC, the Mega Drive and the Super Nintendo](docs/images/bricks.png)
 
@@ -65,11 +67,25 @@ target/release/rivet run mygame --target md
 target/release/rivet build mygame --export
 ```
 
-`rivet-player`, which the second command builds, must be beside the IDE to export
+`rivet-player`, which `cargo build --release` builds, must be beside the IDE to export
 PC programs from it.
 
+A game can also become a single web page, which needs no server:
+
+```bash
+python tools/install_web_tools.py   # once
+python tools/build_web_player.py
+target/release/rivet build mygame --web
+```
+
+The IDE has both in its Build menu.
+
 Keys while a game runs: arrows, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> for A, B
-and C, <kbd>Enter</kbd> for Start.
+and C, <kbd>Enter</kbd> for Start. In the PC and the web player,
+<kbd>F2</kbd> switches the look of an old television and <kbd>F3</kbd> whole-number
+scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
+
+![Emberfall with the look of an old television](docs/images/crt.png)
 
 ## Documents
 

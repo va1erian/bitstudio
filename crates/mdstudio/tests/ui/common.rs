@@ -52,7 +52,7 @@ impl Fixture {
         Config {
             settings: self.store(),
             open: open.map(Path::to_path_buf),
-            player: None,
+            players: None,
             projects_folder: self.folder.path().join("projects"),
             editors: Box::new(EditorWindows::default()),
         }

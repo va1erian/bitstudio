@@ -1,8 +1,17 @@
 //! Building the project for one machine or all of them.
 
 use super::guarded;
-use rivet_project::{Game, Problem, Project, Target, export_player};
-use std::path::PathBuf;
+use rivet_project::{Game, Problem, Project, Target, export_page, export_player};
+use std::path::{Path, PathBuf};
+
+/// A form to hand the PC game out in, with the player it is made of.
+#[derive(Clone, Debug)]
+pub enum Export {
+    /// A program for this computer's system.
+    Program(PathBuf),
+    /// A web page.
+    Page(PathBuf),
+}
 
 /// What to build.
 #[derive(Clone, Debug)]
@@ -11,8 +20,8 @@ pub struct BuildRequest {
     pub root: PathBuf,
     /// The machines.
     pub targets: Vec<Target>,
-    /// The player program, when a PC program should be made of the PC build.
-    pub player: Option<PathBuf>,
+    /// What to make of the PC build, if anything.
+    pub export: Option<Export>,
 }
 
 /// How a build went.
@@ -66,17 +75,24 @@ fn one(
         path.display(),
         game.bytes.len()
     ));
-    if let Some(player) = &request.player
+    if let Some(export) = &request.export
         && target == Target::Pc
     {
-        let program = export_player(player, &path)
-            .map_err(|e| failed(format!("cannot export with {}: {e}", player.display())))?;
-        outcome
-            .lines
-            .push(format!("PC program: {}", program.display()));
+        let line = exported(export, &path, &project.manifest.title).map_err(failed)?;
+        outcome.lines.push(line);
     }
     outcome.games.push((game, path));
     Ok(())
+}
+
+/// Exports the PC game saved at `game` and returns the console's line about it.
+fn exported(export: &Export, game: &Path, title: &str) -> Result<String, String> {
+    let (what, player, made) = match export {
+        Export::Program(player) => ("PC program", player, export_player(player, game)),
+        Export::Page(player) => ("Web page", player, export_page(player, game, title)),
+    };
+    let path = made.map_err(|e| format!("cannot export with {}: {e}", player.display()))?;
+    Ok(format!("{what}: {}", path.display()))
 }
 
 #[cfg(test)]
@@ -92,13 +108,13 @@ mod tests {
         let mut request = BuildRequest {
             root: folder.path().to_owned(),
             targets: Target::ALL.to_vec(),
-            player: None,
+            export: None,
         };
         let outcome = run(&request);
         assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
         assert_eq!(outcome.games.len(), 3);
         assert!(outcome.games.iter().all(|(_, path)| path.is_file()));
-        request.player = Some(folder.path().join("no-player"));
+        request.export = Some(Export::Program(folder.path().join("no-player")));
         let outcome = run(&request);
         assert!(outcome.problems[0].message.contains("cannot export"));
     }
@@ -112,9 +128,42 @@ mod tests {
         let outcome = run(&BuildRequest {
             root: folder.path().to_owned(),
             targets: vec![Target::Pc],
-            player: Some(player),
+            export: Some(Export::Program(player)),
         });
         assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
         assert!(outcome.lines.iter().any(|l| l.starts_with("PC program: ")));
+    }
+
+    #[test]
+    fn export_makes_a_web_page_next_to_the_game() {
+        let folder = TempFolder::new("export-page");
+        TEMPLATES[1].create(folder.path(), "Cats & Dogs").unwrap();
+        let player = folder.path().join("player.html");
+        std::fs::write(&player, include_str!("../../../rivet-web/page/index.html")).unwrap();
+        let outcome = run(&BuildRequest {
+            root: folder.path().to_owned(),
+            targets: vec![Target::Pc],
+            export: Some(Export::Page(player)),
+        });
+        assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
+        let page = outcome.games[0].1.with_extension("html");
+        let line = format!("Web page: {}", page.display());
+        assert!(outcome.lines.contains(&line), "{:?}", outcome.lines);
+        let page = std::fs::read_to_string(page).unwrap();
+        assert!(page.contains("<title>Cats &amp; Dogs</title>"), "{page}");
+    }
+
+    #[test]
+    fn a_page_that_is_not_the_player_page_is_reported() {
+        let folder = TempFolder::new("export-bad-page");
+        TEMPLATES[1].create(folder.path(), "T").unwrap();
+        let player = folder.path().join("player.html");
+        std::fs::write(&player, "<html>").unwrap();
+        let outcome = run(&BuildRequest {
+            root: folder.path().to_owned(),
+            targets: vec![Target::Pc],
+            export: Some(Export::Page(player)),
+        });
+        assert!(outcome.problems[0].message.contains("cannot export"));
     }
 }
