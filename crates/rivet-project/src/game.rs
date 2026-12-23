@@ -1,0 +1,97 @@
+//! Built games.
+
+use crate::Problem;
+use rivet_machine::{Machine, MachineError};
+use rivet_mir::{Program, Target};
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// A game built for one machine.
+#[derive(Clone, Debug)]
+pub struct Game {
+    /// The machine.
+    pub target: Target,
+    /// The bytecode image or cartridge.
+    pub bytes: Vec<u8>,
+    /// The generated code, for people.
+    pub listing: String,
+}
+
+impl Game {
+    /// Runs the backend of the program's machine.
+    ///
+    /// # Errors
+    ///
+    /// When the program does not fit the machine.
+    pub fn build(program: &Program) -> Result<Game, Problem> {
+        let failed = |e: &dyn std::fmt::Display| {
+            Problem::general(format!("{}: {e}", program.target.title()))
+        };
+        let (bytes, listing) = match program.target {
+            Target::Pc => {
+                let image = rivet_pc::build(program).map_err(|e| failed(&e))?;
+                (image.to_bytes(), image.listing())
+            }
+            Target::MegaDrive => {
+                let rom = rivet_m68k::build(program).map_err(|e| failed(&e))?;
+                (rom.bytes, rom.listing)
+            }
+            Target::Snes => {
+                let rom = rivet_w65816::build(program).map_err(|e| failed(&e))?;
+                (rom.bytes, rom.listing)
+            }
+        };
+        Ok(Game {
+            target: program.target,
+            bytes,
+            listing,
+        })
+    }
+
+    /// A machine about to start the game: the virtual machine on PC, an
+    /// emulated console otherwise.
+    ///
+    /// # Errors
+    ///
+    /// When the machine refuses the game.
+    pub fn machine(&self) -> Result<Box<dyn Machine>, MachineError> {
+        if self.target != Target::Pc {
+            return rivet_emu::load(self.target, self.bytes.clone());
+        }
+        let image =
+            rivet_pc::Image::from_bytes(&self.bytes).map_err(|e| MachineError(e.to_string()))?;
+        Ok(Box::new(rivet_pc::PcMachine::new(image)))
+    }
+
+    /// Writes the game to `path`, creating its folder.
+    ///
+    /// # Errors
+    ///
+    /// When it cannot be written.
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        std::fs::write(path, &self.bytes)
+    }
+}
+
+/// The file name of the player program that exported PC games are made of.
+pub fn player_name() -> String {
+    format!("rivet-player{}", std::env::consts::EXE_SUFFIX)
+}
+
+/// Makes a PC program out of the `.rvx` game saved at `game`: a copy of the
+/// player at `player` with the game inside, next to the game. Returns its path.
+///
+/// # Errors
+///
+/// When a file cannot be read or written.
+pub fn export_player(player: &Path, game: &Path) -> io::Result<PathBuf> {
+    let program = rivet_pc::bundle::attach(&std::fs::read(player)?, &std::fs::read(game)?);
+    let path = game.with_extension(std::env::consts::EXE_EXTENSION);
+    // Copying first keeps the player's permissions, which make it a program.
+    std::fs::copy(player, &path)?;
+    std::fs::write(&path, program)?;
+    Ok(path)
+}

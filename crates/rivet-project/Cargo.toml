@@ -1,0 +1,24 @@
+[package]
+name = "rivet-project"
+description = "Rivet projects: the manifest, templates, checks and builds for every machine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rivet-assets.workspace = true
+rivet-compiler.workspace = true
+rivet-emu.workspace = true
+rivet-machine.workspace = true
+rivet-mir.workspace = true
+rivet-pc.workspace = true
+rivet-m68k.workspace = true
+rivet-w65816.workspace = true
+rivet-syntax.workspace = true
+serde.workspace = true
+toml.workspace = true

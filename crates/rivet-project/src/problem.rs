@@ -1,0 +1,74 @@
+//! Problems of a project, with places that tools and people can use.
+
+use rivet_compiler::Source;
+use rivet_syntax::{Diagnostic, LineIndex};
+use std::fmt;
+
+/// A place in a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The file, relative to the project, with `/` between folders.
+    pub file: String,
+    /// The first byte.
+    pub start: usize,
+    /// One past the last byte.
+    pub end: usize,
+    /// The line of `start`, counting from 1.
+    pub line: usize,
+    /// The column of `start` in characters, counting from 1.
+    pub column: usize,
+}
+
+/// Something that keeps a project from being built.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    /// Where it is, when that is known.
+    pub place: Option<Place>,
+    /// What is wrong.
+    pub message: String,
+    /// What to do about it.
+    pub help: Option<String>,
+}
+
+impl Problem {
+    /// A problem of the project as a whole.
+    pub fn general(message: impl Into<String>) -> Problem {
+        Problem {
+            place: None,
+            message: message.into(),
+            help: None,
+        }
+    }
+
+    pub(crate) fn from_diagnostic(problem: Diagnostic, sources: &[Source]) -> Problem {
+        let span = problem.span;
+        let place = sources.get(usize::from(span.file)).map(|source| {
+            let (line, column) = LineIndex::new(&source.text).position(&source.text, span.start);
+            Place {
+                file: source.name.clone(),
+                start: span.start as usize,
+                end: span.end as usize,
+                line: line + 1,
+                column: column + 1,
+            }
+        });
+        Problem {
+            place,
+            message: problem.message,
+            help: problem.help,
+        }
+    }
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(place) = &self.place {
+            write!(f, "{}:{}:{}: ", place.file, place.line, place.column)?;
+        }
+        f.write_str(&self.message)?;
+        match &self.help {
+            Some(help) => write!(f, "\n    {help}"),
+            None => Ok(()),
+        }
+    }
+}

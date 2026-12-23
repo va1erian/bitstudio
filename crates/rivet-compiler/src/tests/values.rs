@@ -30,6 +30,16 @@ fn operands_keep_their_value_when_later_ones_have_effects() {
 }
 
 #[test]
+fn an_index_is_what_it_was_before_the_value() {
+    let declarations = "resource a: [i32; 4] = [1, 2, 3, 4]; resource at: u16 = 0;
+        fn next() -> i32 { at += 1; 10 }";
+    let body = "a[at] = next(); a[at] += next(); a[at + 1] *= a[at];
+        let mut i: u16 = 1; a[i] = { i = 0; 7 };
+        for k in 0..4 { log(a[k]); }";
+    assert_eq!(logs(declarations, body), [10, 7, 3, 12]);
+}
+
+#[test]
 fn logic_stops_early() {
     let declarations = "fn seen(n: i32, r: bool) -> bool { log(n); r }";
     let body = "if seen(1, false) && seen(2, true) { log(9); }

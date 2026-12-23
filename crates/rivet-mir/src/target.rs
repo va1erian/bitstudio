@@ -14,6 +14,11 @@ pub enum Target {
     Snes,
 }
 
+/// The brightness of the Mega Drive's eight colour levels. The steps of its
+/// video chip are uneven (measured on consoles; the table is the one jgenesis
+/// uses in `genesis-core/src/vdp/colors.rs`).
+const MD_LEVELS: [u8; 8] = [0, 52, 87, 116, 144, 172, 206, 255];
+
 impl Target {
     /// Every target, in the order tools list them.
     pub const ALL: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
@@ -59,12 +64,21 @@ impl Target {
     }
 
     /// Encodes a 24-bit colour the way this machine stores it: Mega Drive
-    /// `0000BBB0GGG0RRR0`, others `0BBBBBGGGGGRRRRR`.
+    /// `0000BBB0GGG0RRR0`, others `0BBBBBGGGGGRRRRR`. Each part becomes the
+    /// nearest one the machine can show.
     pub fn color(self, [r, g, b]: [u8; 3]) -> u16 {
-        let level = |c: u8, max: u16| (u16::from(c) * max + 127) / 255;
         match self {
-            Target::MegaDrive => level(b, 7) << 9 | level(g, 7) << 5 | level(r, 7) << 1,
-            Target::Pc | Target::Snes => level(b, 31) << 10 | level(g, 31) << 5 | level(r, 31),
+            Target::MegaDrive => {
+                let level = |c: u8| {
+                    let nearest = (0..8).min_by_key(|i| MD_LEVELS[*i as usize].abs_diff(c));
+                    nearest.expect("there are eight levels")
+                };
+                level(b) << 9 | level(g) << 5 | level(r) << 1
+            }
+            Target::Pc | Target::Snes => {
+                let level = |c: u8| (u16::from(c) * 31 + 127) / 255;
+                level(b) << 10 | level(g) << 5 | level(r)
+            }
         }
     }
 
@@ -109,6 +123,8 @@ mod tests {
     fn colours_use_the_native_bit_layout() {
         assert_eq!(Target::MegaDrive.color([255, 0, 0]), 0x000E);
         assert_eq!(Target::MegaDrive.color([0, 0, 255]), 0x0E00);
+        assert_eq!(Target::MegaDrive.color([16, 20, 48]), 0x0200);
+        assert_eq!(Target::MegaDrive.color([95, 100, 150]), 0x0844);
         assert_eq!(Target::Snes.color([255, 0, 0]), 0x001F);
         assert_eq!(Target::Snes.color([255, 255, 255]), 0x7FFF);
     }

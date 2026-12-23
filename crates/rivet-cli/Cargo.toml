@@ -1,0 +1,20 @@
+[package]
+name = "rivet-cli"
+description = "The rivet command: create, check, build, run and test games"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "rivet"
+path = "src/main.rs"
+
+[dependencies]
+rivet-machine = { workspace = true, features = ["window"] }
+rivet-mir.workspace = true
+rivet-project.workspace = true

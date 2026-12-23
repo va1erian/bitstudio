@@ -1,0 +1,180 @@
+//! Rivet projects: a folder with a `rivet.toml`, the sources in `src`, and
+//! whatever pictures and maps they name.
+//!
+//! ```no_run
+//! use rivet_project::{Project, Target};
+//!
+//! let project = Project::open("examples/bricks").unwrap();
+//! let game = project.build(Target::MegaDrive).unwrap();
+//! let machine = game.machine().unwrap();
+//! ```
+
+mod game;
+mod manifest;
+mod problem;
+mod template;
+
+use rivet_compiler::{Files, Options, Source};
+use rivet_mir::Program;
+use std::collections::BTreeMap;
+use std::io;
+use std::path::{Component, Path, PathBuf};
+
+pub use game::{Game, export_player, player_name};
+pub use manifest::Manifest;
+pub use problem::{Place, Problem};
+pub use rivet_mir::Target;
+pub use template::{TEMPLATES, Template};
+
+/// The name of the manifest.
+pub const MANIFEST: &str = "rivet.toml";
+
+/// Files whose newest contents are not on disk yet, such as the ones open in
+/// an editor, by their path relative to the project.
+pub type Unsaved = BTreeMap<String, Vec<u8>>;
+
+/// A project on disk.
+#[derive(Clone, Debug)]
+pub struct Project {
+    root: PathBuf,
+    /// Its settings.
+    pub manifest: Manifest,
+}
+
+impl Project {
+    /// Opens the project in the folder `path`, or whose manifest is `path`.
+    ///
+    /// # Errors
+    ///
+    /// When there is no manifest or it has a mistake.
+    pub fn open(path: impl AsRef<Path>) -> Result<Project, Problem> {
+        let path = path.as_ref();
+        let root = match path.file_name() {
+            Some(name) if name == MANIFEST => path.parent().unwrap_or(Path::new("")),
+            _ => path,
+        };
+        let file = root.join(MANIFEST);
+        let text = std::fs::read_to_string(&file)
+            .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
+        let manifest =
+            Manifest::parse(&text).map_err(|e| Problem::general(format!("{MANIFEST}: {e}")))?;
+        Ok(Project {
+            root: root.to_owned(),
+            manifest,
+        })
+    }
+
+    /// The project's folder.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Writes the manifest.
+    ///
+    /// # Errors
+    ///
+    /// When the file cannot be written.
+    pub fn save_manifest(&self) -> io::Result<()> {
+        std::fs::write(self.root.join(MANIFEST), self.manifest.to_text())
+    }
+
+    /// Where builds for `target` go.
+    pub fn output(&self, target: Target) -> PathBuf {
+        let name = format!("{}.{}", self.manifest.file_name(), target.extension());
+        self.root.join("build").join(target.id()).join(name)
+    }
+
+    /// Checks the project and lowers it for `target`, using `unsaved` contents
+    /// in place of the files on disk.
+    ///
+    /// # Errors
+    ///
+    /// Everything that is wrong with it.
+    pub fn check(&self, target: Target, unsaved: &Unsaved) -> Result<Program, Vec<Problem>> {
+        let sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        let options = Options {
+            target,
+            title: self.manifest.title.clone(),
+            entities: self.manifest.entities,
+        };
+        let files = ProjectFiles {
+            root: &self.root,
+            unsaved,
+        };
+        rivet_compiler::compile(&sources, &files, &options).map_err(|problems| {
+            let problems = problems.into_iter();
+            problems
+                .map(|p| Problem::from_diagnostic(p, &sources))
+                .collect()
+        })
+    }
+
+    /// Builds what is on disk for `target`, in memory.
+    ///
+    /// # Errors
+    ///
+    /// Everything that is wrong with the project.
+    pub fn build(&self, target: Target) -> Result<Game, Vec<Problem>> {
+        let program = self.check(target, &Unsaved::new())?;
+        Game::build(&program).map_err(|p| vec![p])
+    }
+
+    /// `src/main.rv`, then the other sources by name.
+    fn sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
+        let mut names = Vec::new();
+        list(&self.root.join("src"), "src", &mut names)
+            .map_err(|e| Problem::general(format!("cannot read the folder `src`: {e}")))?;
+        names.sort_by_key(|name| (name != "src/main.rv", name.clone()));
+        if names.is_empty() {
+            return Err(Problem::general("there is no `.rv` file in `src`"));
+        }
+        let read = |name: String| {
+            let bytes = match unsaved.get(&name) {
+                Some(bytes) => bytes.clone(),
+                None => std::fs::read(self.root.join(&name))
+                    .map_err(|e| Problem::general(format!("cannot read {name}: {e}")))?,
+            };
+            let text = String::from_utf8(bytes)
+                .map_err(|_| Problem::general(format!("{name} is not UTF-8 text")))?;
+            Ok(Source { name, text })
+        };
+        names.into_iter().map(read).collect()
+    }
+}
+
+/// Collects the `.rv` files in and below a folder.
+fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let Ok(file) = entry.file_name().into_string() else {
+            continue;
+        };
+        let name = format!("{name}/{file}");
+        if entry.file_type()?.is_dir() {
+            list(&entry.path(), &name, found)?;
+        } else if name.ends_with(".rv") {
+            found.push(name);
+        }
+    }
+    Ok(())
+}
+
+struct ProjectFiles<'a> {
+    root: &'a Path,
+    unsaved: &'a Unsaved,
+}
+
+impl Files for ProjectFiles<'_> {
+    fn read(&self, path: &str) -> Result<Vec<u8>, String> {
+        // Paths that leave the project or use `\` would only work on the
+        // computer they were written on.
+        let plain = |c: Component<'_>| matches!(c, Component::Normal(_));
+        if path.contains('\\') || !Path::new(path).components().all(plain) {
+            return Err("write the path from the project's folder, with `/`".into());
+        }
+        if let Some(bytes) = self.unsaved.get(path) {
+            return Ok(bytes.clone());
+        }
+        std::fs::read(self.root.join(path)).map_err(|e| e.to_string())
+    }
+}

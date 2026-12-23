@@ -5,6 +5,7 @@
 //! [`rivet_machine::Machine`] with a software picture and synthesiser.
 
 mod audio;
+pub mod bundle;
 mod compile;
 mod image;
 mod machine;
