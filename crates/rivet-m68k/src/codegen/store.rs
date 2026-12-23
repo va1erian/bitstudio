@@ -45,7 +45,8 @@ impl Gen<'_> {
         let same = |e: &Expr| *e == Expr::Local(local);
         match self.register_of(local) {
             Some(r) => {
-                if let Some((op, rhs)) = update(value, same).filter(|(_, rhs)| !reads(rhs, local)) {
+                // The right side is computed before the register changes.
+                if let Some((op, rhs)) = update(value, same) {
                     self.update_register(op, ty, rhs, r);
                 } else if !reads(value, local) {
                     self.eval(value, r);

@@ -52,8 +52,13 @@ impl Gen<'_> {
                 self.place(&done);
             }
             Expr::Cast(to, inner) => {
-                self.eval(inner, d);
-                self.convert(self.type_of(inner), *to, d);
+                let from = self.type_of(inner);
+                if *to == Ty::I32 && !from.signed() {
+                    self.eval_extended(inner, d);
+                } else {
+                    self.eval(inner, d);
+                    self.convert(from, *to, d);
+                }
             }
         }
     }
@@ -62,15 +67,31 @@ impl Gen<'_> {
         match (from, to) {
             (Ty::U8, Ty::U16 | Ty::I16 | Ty::U8) => {}
             (_, Ty::U8) => self.asm(format_args!("andi.w #$ff,d{d}")),
-            (Ty::U8, Ty::I32) => self.asm(format_args!("andi.l #$ff,d{d}")),
             (Ty::I16, Ty::I32) => self.asm(format_args!("ext.l d{d}")),
-            (Ty::U16, Ty::I32) => self.zero_extend(d),
             _ => {}
         }
     }
 
+    /// Computes an unsigned 8- or 16-bit value into all 32 bits of `d`.
+    pub(super) fn eval_extended(&mut self, expr: &Expr, d: u8) {
+        match self.direct(expr, 'w') {
+            Some(source) if source != Source::Register(d) => {
+                self.asm(format_args!("moveq #0,d{d}"));
+                self.asm(format_args!("move.w {},d{d}", source.text()));
+            }
+            _ => {
+                self.eval(expr, d);
+                if self.type_of(expr) == Ty::U8 {
+                    self.asm(format_args!("andi.l #$ff,d{d}"));
+                } else {
+                    self.zero_extend(d);
+                }
+            }
+        }
+    }
+
     /// Clears the upper word of `d`.
-    pub(super) fn zero_extend(&mut self, d: u8) {
+    fn zero_extend(&mut self, d: u8) {
         self.asm(format_args!("swap d{d}"));
         self.asm(format_args!("clr.w d{d}"));
         self.asm(format_args!("swap d{d}"));
@@ -101,9 +122,10 @@ impl Gen<'_> {
                 return format!("d{r}.w");
             }
         }
-        self.eval(index, d);
         if long {
-            self.zero_extend(d);
+            self.eval_extended(index, d);
+        } else {
+            self.eval(index, d);
         }
         let size = if long { 'l' } else { 'w' };
         let mut scale = element;
@@ -123,7 +145,11 @@ impl Gen<'_> {
 
     /// Reads the element at `(a0,index)` into `d`.
     fn read_indexed(&mut self, ty: Ty, index: &str, d: u8) {
-        if ty == Ty::U8 {
+        if ty == Ty::U8 && !index.starts_with(&format!("d{d}")) {
+            // Clearing first is shorter, when that does not lose the index.
+            self.asm(format_args!("moveq #0,d{d}"));
+            self.asm(format_args!("move.b (a0,{index}),d{d}"));
+        } else if ty == Ty::U8 {
             self.asm(format_args!("move.b (a0,{index}),d{d}"));
             self.asm(format_args!("andi.w #$ff,d{d}"));
         } else {

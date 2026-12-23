@@ -12,6 +12,9 @@ rivet-mir = { workspace = true }
 
 [dev-dependencies]
 m68000-emu = { workspace = true }
+rivet-compiler = { workspace = true }
+rivet-emu = { workspace = true }
+rivet-machine = { workspace = true }
 
 [lints]
 workspace = true

@@ -14,6 +14,7 @@ mod fixed;
 mod layout;
 mod muldiv;
 mod operand;
+mod peephole;
 mod regs;
 mod stmt;
 mod store;
@@ -44,12 +45,15 @@ struct Gen<'p> {
     labels: u32,
     /// The `continue` and `break` labels of the enclosing loops.
     loops: Vec<(String, String)>,
+    peephole: peephole::Peephole,
 }
 
 impl<'p> Gen<'p> {
     /// Appends an instruction.
     fn asm(&mut self, text: impl std::fmt::Display) {
-        let _ = writeln!(self.out, "    {text}");
+        if let Some(text) = self.peephole.filter(text.to_string()) {
+            let _ = writeln!(self.out, "    {text}");
+        }
     }
 
     /// A fresh label.
@@ -59,6 +63,7 @@ impl<'p> Gen<'p> {
     }
 
     fn place(&mut self, label: &str) {
+        self.peephole.forget();
         let _ = writeln!(self.out, "{label}:");
     }
 
@@ -97,6 +102,7 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
         free: 0b111,
         labels: 0,
         loops: Vec::new(),
+        peephole: peephole::Peephole::default(),
     };
     generator.symbols();
     generator.game_init();

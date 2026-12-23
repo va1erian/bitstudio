@@ -103,7 +103,9 @@ fn choose(func: &Func, taken: u8) -> Vec<Option<u8>> {
         } else {
             0
         };
-        if usage.locals[local] > around_calls {
+        // A parameter in a register has to be loaded from its address first.
+        let load = u64::from(local < usize::from(func.params));
+        if usage.locals[local] > around_calls + load {
             chosen[local] = Some(register);
             free.remove(0);
         }
