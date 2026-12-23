@@ -126,31 +126,9 @@ impl Gen<'_> {
 
     fn shift32(&mut self, op: BinOp, a: &Expr, b: &Expr, out: &Pair) {
         if let Expr::Const(count, _) = b {
-            let mut count = (*count).clamp(0, 31);
+            let count = (*count).clamp(0, 31) as u16;
             self.value32_into(a, out);
-            let [low, high] = out.clone();
-            if count >= 16 {
-                count -= 16;
-                if op == BinOp::Shl {
-                    self.out.with("lda", &low);
-                    self.out.with("sta", &high);
-                    self.out.with("stz", &low);
-                    for _ in 0..count {
-                        self.out.with("asl", &high);
-                    }
-                    return;
-                }
-                self.out.with("lda", &high);
-                self.out.with("sta", &low);
-                self.out.op("asl");
-                self.out.with("lda", &Operand::Imm(0));
-                self.out.with("adc", &Operand::Imm(0xFFFF));
-                self.out.with("eor", &Operand::Imm(0xFFFF));
-                self.out.with("sta", &high);
-            }
-            for _ in 0..count {
-                self.shift32_once(op, out);
-            }
+            self.shift32_constant(op, count, out);
             return;
         }
         let count = self.value16(b);
@@ -180,6 +158,138 @@ impl Gen<'_> {
         }
     }
 
+    /// `out = out >> count` or `<< count`, moving whole words and bytes first.
+    fn shift32_constant(&mut self, op: BinOp, mut count: u16, out: &Pair) {
+        let [low, high] = out.clone();
+        // A word read one byte up gives the middle of the value.
+        let middle = match (&low, &high) {
+            (Operand::Mem(l), Operand::Mem(h)) if *h == l + 2 => Some(Operand::Mem(l + 1)),
+            _ => None,
+        };
+        if count >= 16 {
+            count -= 16;
+            if op == BinOp::Shl {
+                self.out.with("lda", &low);
+                self.shift_by(BinOp::Shl, Ty::U16, count);
+                self.out.with("sta", &high);
+                self.out.with("stz", &low);
+            } else {
+                self.out.with("lda", &high);
+                self.shift_by(BinOp::Shr, Ty::I16, count);
+                self.out.with("sta", &low);
+                self.out.with("lda", &high);
+                self.sign_of_a();
+                self.out.with("sta", &high);
+            }
+            return;
+        }
+        if op == BinOp::Shr && count >= 12 {
+            // Shifting left `16 - count` places into the words above is
+            // shorter; the result is then the upper two words.
+            let above = self.temp(4);
+            let [middle, top] = [Operand::Mem(above), Operand::Mem(above + 2)];
+            self.out.with("lda", &high);
+            self.out.with("sta", &middle);
+            self.sign_of_a();
+            self.out.with("sta", &top);
+            for _ in count..16 {
+                self.out.with("asl", &low);
+                self.out.with("rol", &middle);
+                self.out.with("rol", &top);
+            }
+            self.out.with("lda", &middle);
+            self.out.with("sta", &low);
+            self.out.with("lda", &top);
+            self.out.with("sta", &high);
+            return;
+        }
+        if count >= 8
+            && let Some(middle) = middle
+        {
+            count -= 8;
+            if op == BinOp::Shl {
+                self.out.with("lda", &middle);
+                self.out.with("sta", &high);
+                self.out.with("lda", &low);
+                self.out.op("xba");
+                self.out.with("and", &Operand::Imm(0xFF00));
+                self.out.with("sta", &low);
+            } else {
+                self.out.with("lda", &middle);
+                self.out.with("sta", &low);
+                let positive = self.out.label();
+                self.out.with("lda", &high);
+                self.out.op("xba");
+                self.out.with("and", &Operand::Imm(0xFF));
+                self.out.with("cmp", &Operand::Imm(0x80));
+                self.out.jump("bcc", &positive);
+                self.out.with("ora", &Operand::Imm(0xFF00));
+                self.out.place(&positive);
+                self.out.with("sta", &high);
+            }
+        }
+        for _ in 0..count {
+            self.shift32_once(op, out);
+        }
+    }
+
+    /// Replaces A by 0 or `$FFFF` according to its sign.
+    fn sign_of_a(&mut self) {
+        self.out.op("asl");
+        self.out.with("lda", &Operand::Imm(0));
+        self.out.with("adc", &Operand::Imm(0xFFFF));
+        self.out.with("eor", &Operand::Imm(0xFFFF));
+    }
+
+    /// The word a `I32` expression was widened from, if it was, and whether
+    /// that word is signed.
+    fn narrow<'e>(&self, expr: &'e Expr) -> Option<(std::borrow::Cow<'e, Expr>, bool)> {
+        use std::borrow::Cow;
+        match expr {
+            Expr::Cast(Ty::I32, a) if self.type_of(a) != Ty::I32 => {
+                Some((Cow::Borrowed(a), self.type_of(a).signed()))
+            }
+            Expr::Const(value, _) if (-0x8000..0x1_0000).contains(value) => {
+                let ty = if *value < 0 { Ty::I16 } else { Ty::U16 };
+                Some((Cow::Owned(Expr::Const(*value, ty)), ty.signed()))
+            }
+            _ => None,
+        }
+    }
+
+    /// A product of two widened words needs only a 16 by 16 multiplication.
+    fn multiply_wide(&mut self, a: &Expr, b: &Expr, out: &Pair) -> bool {
+        let (Some((mut a, mut signed_a)), Some((mut b, mut signed_b))) =
+            (self.narrow(a), self.narrow(b))
+        else {
+            return false;
+        };
+        if signed_b && !signed_a {
+            std::mem::swap(&mut a, &mut b);
+            std::mem::swap(&mut signed_a, &mut signed_b);
+        }
+        let right = self.value16(&b);
+        let right = if right.index().is_some() {
+            let at = Operand::Mem(self.temp(2));
+            self.load(&right);
+            self.out.with("sta", &at);
+            at
+        } else {
+            right
+        };
+        self.value16_into_a(&a);
+        self.out.with("sta", &Operand::Mem(MATH_A));
+        self.load(&right);
+        self.out.with("sta", &Operand::Mem(MATH_B));
+        self.out.call(match (signed_a, signed_b) {
+            (false, _) => "rt_mul_uu",
+            (true, false) => "rt_mul_su",
+            (true, true) => "rt_mul_ss",
+        });
+        self.copy_pair(&[Operand::Mem(MATH_R), Operand::Mem(MATH_R + 2)], out);
+        true
+    }
+
     /// Multiplication and division, by shifts for powers of two or through
     /// the runtime's routines.
     fn math32(&mut self, op: BinOp, a: &Expr, b: &Expr, out: &Pair) {
@@ -203,6 +313,9 @@ impl Gen<'_> {
                 self.shift32(shift, a, &Expr::Const(count, Ty::U16), out);
                 return;
             }
+        }
+        if op == BinOp::Mul && self.multiply_wide(a, b, out) {
+            return;
         }
         let right = self.value32(b);
         let left = self.value32(a);

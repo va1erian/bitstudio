@@ -189,9 +189,17 @@ pub fn read_global(program: &Program, rom: &Rom, bus: &Bus, id: GlobalId, index:
     }
 }
 
-/// Runs the entry function until it reaches an instruction that jumps to
-/// itself. Returns the number of master clock cycles taken.
+/// Runs the entry function until it reaches an instruction of its own that
+/// jumps to itself. Returns the number of master clock cycles taken.
 pub fn run(rom: &Rom, program: &Program, bus: &mut Bus) -> u64 {
+    let (master, stack) = run_anywhere(rom, program, bus);
+    assert_eq!(stack, 0x1FFF, "stack not balanced");
+    master
+}
+
+/// Like [`run`], but the loop may be in a function the entry called. Also
+/// returns the stack pointer.
+pub fn run_anywhere(rom: &Rom, program: &Program, bus: &mut Bus) -> (u64, u16) {
     let start = rom.functions[program.entry.index()];
     let mut cpu = Wdc65816::new();
     let mut registers = cpu.registers().clone();
@@ -210,8 +218,7 @@ pub fn run(rom: &Rom, program: &Program, bus: &mut Bus) -> u64 {
         if !cpu.is_mid_instruction() {
             let now = u32::from(cpu.registers().pbr) << 16 | u32::from(cpu.registers().pc);
             if now == last {
-                assert_eq!(cpu.registers().s, 0x1FFF, "stack not balanced");
-                return bus.master - master;
+                return (bus.master - master, cpu.registers().s);
             }
             last = now;
         }
