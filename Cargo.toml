@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Vendored third-party code: built as a path dependency, outside our lints.
+exclude = ["vendor/xui-paint"]
 
 [workspace.package]
 version = "0.1.0"
@@ -20,6 +22,8 @@ rivet-w65816 = { path = "crates/rivet-w65816" }
 rivet-machine = { path = "crates/rivet-machine" }
 rivet-emu = { path = "crates/rivet-emu" }
 rivet-project = { path = "crates/rivet-project" }
+mdstudio-editors = { path = "crates/mdstudio-editors" }
+xui-paint = { path = "vendor/xui-paint" }
 
 # The Mega Drive and Super Nintendo cores (GPL-3.0). Always pin a rev.
 genesis-core = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }

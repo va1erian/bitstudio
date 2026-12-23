@@ -181,3 +181,26 @@ fn map_errors_name_the_line() {
         assert!(message.starts_with(expected), "{text:?}: {message}");
     }
 }
+
+#[test]
+fn a_tiles_comment_survives_reading_and_writing() {
+    let map = Map::parse("map 2 1\n# tiles gfx/bricks.png\n1 .\n").unwrap();
+    assert_eq!(map.tiles.as_deref(), Some("gfx/bricks.png"));
+    let text = map.to_text();
+    assert_eq!(text.lines().nth(1), Some("# tiles gfx/bricks.png"));
+    assert_eq!(Map::parse(&text), Ok(map));
+
+    // It may stand above the header, with Windows separators.
+    let map = Map::parse("# tiles gfx\\a.png\nmap 1 1\n.\n").unwrap();
+    assert_eq!(map.tiles.as_deref(), Some("gfx/a.png"));
+
+    // A path that leaves the project is only a comment, as is one among rows.
+    for text in [
+        "map 1 1\n# tiles ../a.png\n.\n",
+        "map 1 1\n# tiles C:/a.png\n.\n",
+        "map 1 1\n# tiles /a.png\n.\n",
+        "map 1 2\n.\n# tiles a.png\n.\n",
+    ] {
+        assert_eq!(Map::parse(text).unwrap().tiles, None, "{text:?}");
+    }
+}
