@@ -101,6 +101,11 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
             "no entry function without parameters".into(),
         ));
     }
+    if !program.assets.lines.is_empty() {
+        return Err(BuildError::Invalid(
+            "effects on single lines are not supported on Mega Drive yet".into(),
+        ));
+    }
     let generated = codegen::generate(program)?;
     let assembly = asm::assemble(&source(program, &generated.text)).map_err(BuildError::Asm)?;
     let symbols: HashMap<String, u32> = assembly

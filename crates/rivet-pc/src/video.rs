@@ -1,8 +1,12 @@
 //! The software picture: the playfields, sprites and palette the program
 //! writes, and how they are drawn.
 
+mod lines;
+
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
+
+use lines::LineTable;
 
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
@@ -12,6 +16,12 @@ const MAP_HEIGHT: i32 = 32;
 const MAP_CELLS: usize = (MAP_WIDTH * MAP_HEIGHT) as usize;
 /// The most sprite pieces shown in a frame.
 const MAX_PIECES: usize = 80;
+
+/// The channels of `HalOp::Lines`.
+pub(crate) const CHANNELS: usize = 3;
+const BACKDROP_LINES: usize = 0;
+/// The channel of the back layer; the front one's follows.
+const SCROLL_LINES: usize = 1;
 
 const BACK: usize = 0;
 const FRONT: usize = 1;
@@ -38,6 +48,9 @@ pub(crate) struct Video {
     /// The back and front maps.
     maps: [Vec<u16>; 2],
     scroll: [(i32, i32); 2],
+    /// By channel of `HalOp::Lines`: the backdrop, and the x of `scroll` of the
+    /// back and front layers.
+    lines: [LineTable; CHANNELS],
     palette: [u16; 64],
     /// Brightness, 0..=15.
     fade: u8,
@@ -59,6 +72,7 @@ impl Video {
             tiles: assets.tiles.clone(),
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
+            lines: [const { LineTable::new() }; CHANNELS],
             palette,
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
@@ -88,6 +102,19 @@ impl Video {
 
     pub(crate) fn set_scroll(&mut self, layer: usize, x: i32, y: i32) {
         self.scroll[layer] = (x, y);
+    }
+
+    pub(crate) fn lines(&mut self, channel: usize) -> &mut LineTable {
+        &mut self.lines[channel]
+    }
+
+    /// Checks that the frame gave a channel all its lines or none, or returns
+    /// the first channel and line where it did not.
+    pub(crate) fn finish_lines(&mut self) -> Result<(), (usize, usize)> {
+        for (channel, lines) in self.lines.iter_mut().enumerate() {
+            lines.finish().map_err(|line| (channel, line))?;
+        }
+        Ok(())
     }
 
     pub(crate) fn set_color(&mut self, index: usize, color: u16) {
@@ -180,15 +207,22 @@ impl Video {
         self.draw_sprites();
         self.draw_layer(BACK, true);
         self.draw_layer(FRONT, true);
-        let colors = self.palette.map(|color| rgba(color, self.fade));
-        for (pixel, &index) in self
-            .rgba
-            .as_chunks_mut::<4>()
-            .0
-            .iter_mut()
-            .zip(&self.indices)
-        {
-            *pixel = colors[usize::from(index)];
+        self.color();
+    }
+
+    /// Turns palette entries into colours. Only the backdrop is entry 0.
+    fn color(&mut self) {
+        let mut colors = self.palette.map(|color| rgba(color, self.fade));
+        let pixels = self.rgba.as_chunks_mut::<4>().0;
+        let rows = pixels.as_chunks_mut::<{ WIDTH as usize }>().0;
+        let indices = self.indices.as_chunks::<{ WIDTH as usize }>().0;
+        for (y, (row, indices)) in rows.iter_mut().zip(indices).enumerate() {
+            if let Some(color) = self.lines[BACKDROP_LINES].get(y) {
+                colors[0] = rgba(color, self.fade);
+            }
+            for (pixel, &index) in row.iter_mut().zip(indices) {
+                *pixel = colors[usize::from(index)];
+            }
         }
     }
 
@@ -196,9 +230,12 @@ impl Video {
     fn draw_layer(&mut self, layer: usize, over_sprites: bool) {
         let map = &self.maps[layer];
         let (scroll_x, scroll_y) = self.scroll[layer];
+        let lines = &self.lines[SCROLL_LINES + layer];
         let over_bit = Target::Pc.cell_over_sprites();
         let rows = self.indices.as_chunks_mut::<{ WIDTH as usize }>().0;
         for (y, row) in (0..).zip(rows) {
+            // Both wrap at 512, so the sign of a line's value does not matter.
+            let scroll_x = lines.get(y as usize).map_or(scroll_x, i32::from);
             let my = (y + scroll_y).rem_euclid(MAP_HEIGHT * 8);
             for (x, out) in (0..).zip(row) {
                 let mx = (x + scroll_x).rem_euclid(MAP_WIDTH * 8);

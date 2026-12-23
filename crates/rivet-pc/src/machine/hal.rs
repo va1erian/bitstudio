@@ -3,6 +3,7 @@
 use super::{LOG_LIMIT, State};
 use crate::audio::{VOICES, Wave};
 use crate::image::Image;
+use crate::video::CHANNELS;
 use crate::vm::HalCall;
 use rivet_mir::assets::LETTERS;
 
@@ -29,7 +30,12 @@ impl State {
         let [a, b, c, d, e] = args;
         let result = match call.op {
             // One blank always passes: the PC never misses a frame.
-            H::EndFrame => Some(1),
+            H::EndFrame => {
+                self.video.finish_lines().map_err(|(channel, line)| {
+                    format!("the frame left out line {line} of channel {channel}")
+                })?;
+                Some(1)
+            }
             H::Sprite => {
                 let found =
                     self.video
@@ -82,6 +88,17 @@ impl State {
                 let letter = index_below(b, LETTERS, "letter")?;
                 let offset = c.clamp(-7, 7);
                 self.video.draw_letter(letters, tile, letter, offset);
+                None
+            }
+            H::Lines => {
+                let channel = index_below(a, CHANNELS, "channel for lines")?;
+                let (y, count, from) = (b as usize, c as usize, d as usize);
+                let source = image.assets.lines.get(from..from + count);
+                let source = source
+                    .ok_or_else(|| format!("there are no {count} values for lines from {from}"))?;
+                if !self.video.lines(channel).write(y, source, e as u16) {
+                    return Err(format!("{count} lines from {y} leave the picture"));
+                }
                 None
             }
         };

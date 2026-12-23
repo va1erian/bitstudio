@@ -35,7 +35,7 @@ an IDE around them.
 
 - **The front end does the thinking.** Entities, queries, events, playfields and
   music are lowered to scalars, arrays and loops. A backend sees about ten
-  statement kinds, ten expression kinds and eleven hardware operations.
+  statement kinds, ten expression kinds and twelve hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
   and entity drawing are in `prelude.rv` and compiled like any program, so they
   behave the same everywhere. Assembly is only for what touches hardware. A
@@ -119,6 +119,16 @@ pieces themselves are mirrored.
 as both background palettes 0-3 and sprite palettes 0-3; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
 a scaled palette upload elsewhere.
+
+**Lines.** `Lines` gives lines of the picture values of their own, copied from
+`Assets::lines` and raised by a number: the colour of the backdrop, or the x of
+a layer's scroll. A frame that writes to one of these three channels writes all
+224 lines of it, and later writes cover earlier ones; the PC reports a line left
+out. `EndFrame` presents them. They stay until written again, and from the first
+time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
+applies. A program uses lines exactly when `Assets::lines` is not empty. The
+console backends refuse such a program for now; see
+[the plan](raster-effects-plan.md).
 
 **Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X

@@ -232,3 +232,13 @@ fn palette_changes_and_fades() {
     console.run(4, 8);
     assert_eq!(console.pixel(100, 100), full);
 }
+
+/// The runtime has no `Lines` yet: better no ROM than one that ignores them.
+#[test]
+fn programs_with_lines_of_their_own_are_refused() {
+    let mut program = program(Vec::new(), Vec::new(), vec![forever(vec![end_frame()])]);
+    assert!(rivet_m68k::build(&program).is_ok());
+    program.assets.lines = vec![0; 224];
+    let error = rivet_m68k::build(&program).expect_err("not supported");
+    assert!(error.to_string().contains("single lines"), "{error}");
+}

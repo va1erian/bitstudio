@@ -52,6 +52,9 @@ pub struct Lettering {
     pub tiles: u16,
 }
 
+/// The most values in [`Assets::lines`]: 32 KiB, as for tables.
+pub const MAX_LINES: usize = 16 * 1024;
+
 /// All graphics of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
@@ -68,4 +71,8 @@ pub struct Assets {
     pub sprites: Vec<SpriteImage>,
     /// Letters for [`HalOp::DrawLetter`](crate::HalOp::DrawLetter).
     pub lettering: Lettering,
+    /// The values [`HalOp::Lines`](crate::HalOp::Lines) copies: colours in
+    /// native encoding and distances in pixels, at most [`MAX_LINES`]. Empty in
+    /// a program without that operation.
+    pub lines: Vec<u16>,
 }

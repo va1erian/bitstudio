@@ -122,7 +122,7 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Fade => "hal_fade",
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
-        HalOp::Log => "",
+        HalOp::Log | HalOp::Lines => "",
         HalOp::DrawLetter => "hal_draw_letter",
     }
 }

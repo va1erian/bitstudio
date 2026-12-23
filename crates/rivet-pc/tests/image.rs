@@ -6,7 +6,7 @@ mod generate;
 
 use common::*;
 use rivet_machine::{Machine, Pad};
-use rivet_mir::assets::{LETTERS, Lettering, Piece, SpriteImage};
+use rivet_mir::assets::{LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
 
@@ -27,6 +27,9 @@ fn rich() -> Program {
         hal(HalOp::Sprite, &[0, 0, 10, 10, 3]),
         hal(HalOp::Voice, &[2, 4, 900, 9]),
         hal(HalOp::DrawLetter, &[1, 40, -3]),
+        hal(HalOp::Lines, &[0, 0, 224, 1, 5]),
+        hal(HalOp::Lines, &[2, 0, 200, 0, -5]),
+        hal(HalOp::Lines, &[2, 200, 24, 201, 0]),
         end_frame(),
     ];
     let bump = vec![Stmt::SetGlobal(
@@ -46,6 +49,7 @@ fn rich() -> Program {
         first: 1,
         tiles: 2,
     };
+    program.assets.lines = (0..225).collect();
     let piece = Piece {
         dx: 0,
         dy: 0,
@@ -97,6 +101,16 @@ fn letters_need_their_pictures_and_tiles() {
         };
         assert!(error.contains("letters"), "{error}");
     }
+}
+
+#[test]
+fn values_for_lines_are_limited() {
+    let mut program = rich();
+    program.assets.lines = vec![0; MAX_LINES];
+    assert!(build(&program).is_ok());
+    program.assets.lines.push(0);
+    let error = build(&program).expect_err("one too many").to_string();
+    assert!(error.contains("lines"), "{error}");
 }
 
 #[test]

@@ -39,6 +39,8 @@ impl Gen<'_> {
             HalOp::DrawLetter => "rt_draw_letter",
             // Nothing to print on: the argument is pure, so skip it too.
             HalOp::Log => return,
+            // `validate` refuses programs that need it, until the runtime can.
+            HalOp::Lines => return,
         };
         for (i, arg) in args.iter().enumerate() {
             let mark = self.mark();

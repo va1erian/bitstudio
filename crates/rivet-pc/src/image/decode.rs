@@ -83,6 +83,7 @@ impl<'a> Reader<'a> {
             palette: self.list(2, Reader::u16)?,
             sprites: self.list(7, Reader::sprite)?,
             lettering: self.lettering()?,
+            lines: self.list(2, Reader::u16)?,
         })
     }
 

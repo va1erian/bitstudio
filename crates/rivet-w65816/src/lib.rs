@@ -116,6 +116,11 @@ fn validate(program: &Program) -> Result<(), BuildError> {
     if program.tables.iter().any(|t| t.data.is_empty()) {
         return Err(BuildError::Invalid("a table is empty".into()));
     }
+    if !program.assets.lines.is_empty() {
+        return Err(BuildError::Invalid(
+            "effects on single lines are not supported on Super Nintendo yet".into(),
+        ));
+    }
     Ok(())
 }
 
