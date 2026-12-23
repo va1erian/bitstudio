@@ -1,0 +1,114 @@
+//! Putting the header, runtime and compiled program together.
+
+use std::collections::HashMap;
+
+use rivet_mir::{Program, Target};
+
+use crate::{BuildError, Rom, asm, codegen, tables};
+
+/// The largest cartridge without a mapper.
+const MAX_ROM: usize = 0x40_0000;
+/// The smallest image produced.
+const MIN_ROM: usize = 0x2_0000;
+const HEADER_CHECKSUM: usize = 0x18E;
+const HEADER_END: usize = 0x1A4;
+
+const RUNTIME: [&str; 7] = [
+    include_str!("../runtime/boot.s"),
+    include_str!("../runtime/frame.s"),
+    include_str!("../runtime/video.s"),
+    include_str!("../runtime/sprites.s"),
+    include_str!("../runtime/pad.s"),
+    include_str!("../runtime/math.s"),
+    include_str!("../runtime/sound.s"),
+];
+
+/// A fixed-width header field of printable ASCII.
+fn field(text: &str, width: usize) -> String {
+    let printable = |c: char| {
+        if c == ' ' || (c.is_ascii_graphic() && c != '"') {
+            c
+        } else {
+            ' '
+        }
+    };
+    let text: String = text.chars().map(printable).take(width).collect();
+    format!("    dc.b \"{text:width$}\"\n")
+}
+
+/// The header from `$100`; the checksum and ROM end are filled in later.
+fn header(title: &str) -> String {
+    let title = title.to_ascii_uppercase();
+    let mut out = String::new();
+    out.push_str(&field("SEGA MEGA DRIVE", 16));
+    out.push_str(&field("(C)RIVT 2026.DEC", 16));
+    out.push_str(&field(&title, 48));
+    out.push_str(&field(&title, 48));
+    out.push_str(&field("GM 00000000-00", 14));
+    out.push_str("    dc.w 0\n");
+    out.push_str(&field("J", 16));
+    out.push_str("    dc.l 0, 0, $00FF0000, $00FFFFFF\n");
+    out.push_str(&field("", 12));
+    out.push_str(&field("", 12));
+    out.push_str(&field("", 40));
+    out.push_str(&field("JUE", 16));
+    out
+}
+
+fn source(program: &Program, generated: &str) -> String {
+    let mut out = String::new();
+    out.push_str(include_str!("../runtime/defs.s"));
+    out.push_str(include_str!("../runtime/header.s"));
+    out.push_str(&header(&program.title));
+    for part in RUNTIME {
+        out.push_str(part);
+    }
+    out.push_str(include_str!("../runtime/voice.s"));
+    out.push_str(&tables::source());
+    out.push_str(generated);
+    out
+}
+
+/// Pads to a power of two and writes the ROM end address and checksum.
+fn finish(mut bytes: Vec<u8>) -> Result<Vec<u8>, BuildError> {
+    let size = bytes.len().max(MIN_ROM).next_power_of_two();
+    if size > MAX_ROM {
+        return Err(BuildError::RomTooLarge(bytes.len()));
+    }
+    bytes.resize(size, 0);
+    let end = (size - 1) as u32;
+    bytes[HEADER_END..HEADER_END + 4].copy_from_slice(&end.to_be_bytes());
+    // The sum of every word after the header.
+    let checksum = bytes[0x200..].chunks_exact(2).fold(0u16, |sum, w| {
+        sum.wrapping_add(u16::from_be_bytes([w[0], w[1]]))
+    });
+    bytes[HEADER_CHECKSUM..HEADER_CHECKSUM + 2].copy_from_slice(&checksum.to_be_bytes());
+    Ok(bytes)
+}
+
+pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
+    if program.target != Target::MegaDrive {
+        return Err(BuildError::Invalid(
+            "the program was not lowered for Mega Drive".into(),
+        ));
+    }
+    let entry = program.funcs.get(program.entry.index());
+    if entry.is_none_or(|f| f.params != 0) {
+        return Err(BuildError::Invalid(
+            "no entry function without parameters".into(),
+        ));
+    }
+    let generated = codegen::generate(program)?;
+    let assembly = asm::assemble(&source(program, &generated.text)).map_err(BuildError::Asm)?;
+    let symbols: HashMap<String, u32> = assembly
+        .symbols
+        .into_iter()
+        .map(|(name, value)| (name, value as u32))
+        .collect();
+    Ok(Rom {
+        bytes: finish(assembly.bytes)?,
+        listing: assembly.listing,
+        ram_used: generated.ram_used,
+        symbols,
+    })
+}

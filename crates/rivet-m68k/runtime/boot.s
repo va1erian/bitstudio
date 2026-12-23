@@ -1,0 +1,107 @@
+start:
+    move.w #$2700,sr
+    move.b (IO_VERSION).l,d0
+    andi.b #$0F,d0
+    beq .tmss_done
+    move.l #$53454741,(TMSS_PORT).l     ; "SEGA" unlocks the VDP
+.tmss_done:
+    tst.w (VDP_CTRL).l                  ; drop a half-written command
+    ; Take the Z80 bus and keep it: the Z80 is unused, and the 68000 may only
+    ; reach the YM2612 while it holds the bus with the reset line released.
+    move.w #$100,(Z80_BUSREQ).l
+    move.w #$100,(Z80_RESET).l
+.z80_wait:
+    btst #0,(Z80_BUSREQ).l
+    bne .z80_wait
+    lea ($00FF0000).l,a0
+    moveq #0,d0
+    move.w #$3FFF,d1
+.ram:
+    move.l d0,(a0)+
+    dbra d1,.ram
+
+    lea vdp_registers(pc),a0
+    lea (VDP_CTRL).l,a1
+    moveq #vdp_register_count-1,d1
+.registers:
+    move.w (a0)+,(a1)
+    dbra d1,.registers
+    lea (VDP_DATA).l,a2
+    move.l #CMD_VRAM,(a1)
+    move.w #$7FFF,d1
+    moveq #0,d0
+.vram:
+    move.w d0,(a2)
+    dbra d1,.vram
+    move.l #CMD_VSRAM,(a1)
+    moveq #39,d1
+.vsram:
+    move.w d0,(a2)
+    dbra d1,.vsram
+    move.l #CMD_VRAM,(a1)
+    lea tile_data,a0
+    move.w #tile_words,d1
+    bra .tile_next
+.tile:
+    move.w (a0)+,(a2)
+.tile_next:
+    dbra d1,.tile
+    lea palette_data,a0
+    lea (rt_palette).w,a3
+    move.l #CMD_CRAM,(a1)
+    moveq #63,d1
+.palette:
+    move.w (a0),(a2)
+    move.w (a0)+,(a3)+
+    dbra d1,.palette
+    move.w #15,(rt_fade).w
+
+    move.b #$40,(IO_CTRL1).l            ; TH is an output
+    move.b #$40,(IO_CTRL2).l
+    move.b #$40,(IO_DATA1).l
+    move.b #$40,(IO_DATA2).l
+    jsr sound_init
+    jsr game_init
+    move.w #$8174,(VDP_CTRL).l          ; display, V interrupt, DMA, mode 5
+    move.w #$2300,sr
+    jsr game_entry
+    bra crash
+
+; Mode registers (Genesis Software Manual, "VDP Registers"). Display and
+; interrupts stay off until everything is loaded.
+vdp_registers:
+    dc.w $8004                          ; full palette
+    dc.w $8114                          ; DMA, mode 5
+    dc.w $8200|(VRAM_PLANE_A>>10)
+    dc.w $833C                          ; window table, unused
+    dc.w $8400|(VRAM_PLANE_B>>13)
+    dc.w $8500|(VRAM_SPRITES>>9)
+    dc.w $8600
+    dc.w $8700                          ; backdrop: palette 0, entry 0
+    dc.w $8AFF
+    dc.w $8B00                          ; scroll each plane as a whole
+    dc.w $8C81                          ; 40 cells wide
+    dc.w $8D00|(VRAM_HSCROLL>>10)
+    dc.w $8E00
+    dc.w $8F02                          ; increment by a word
+    dc.w $9001                          ; planes of 64x32 cells
+    dc.w $9100                          ; no window
+    dc.w $9200
+vdp_register_count equ (*-vdp_registers)>>1
+
+vblank:
+    addq.l #1,(rt_vcount).w
+hblank:
+    rte
+
+; Any exception: a red screen, silence, and nothing more.
+crash:
+    move.w #$2700,sr
+    move.w #$8104,(VDP_CTRL).l          ; display off shows the backdrop
+    move.w #$8700,(VDP_CTRL).l
+    move.l #CMD_CRAM,(VDP_CTRL).l
+    move.w #$000E,(VDP_DATA).l
+    jsr sound_off
+.halt:
+    stop #$2700
+    bra .halt

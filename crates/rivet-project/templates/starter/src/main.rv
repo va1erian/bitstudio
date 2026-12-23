@@ -1,0 +1,82 @@
+// A small game to start from: fly the ship and catch the falling stars.
+
+sprite SHIP: (16, 16) = "gfx/ship.png";
+sprite STAR: (8, 8) = "gfx/star.png";
+tiles SKY = "gfx/sky.png";
+
+component Player { speed: fix = 2.0 }
+component Falling { speed: fix = 1.0 }
+
+resource score: i32 = 0;
+
+event Caught(star: Entity);
+
+sound CATCH { wave: square, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
+
+start {
+    for y in 0..32 {
+        for x in 0..64 {
+            back.put(x, y, SKY + random(8));
+        }
+    }
+    front.text(1, 1, "SCORE");
+    spawn (
+        Pos { x: (screen.width / 2 - 8) as fix, y: 192.0 },
+        Sprite { image: SHIP },
+        Hitbox { w: 16.0, h: 16.0 },
+        Player,
+    );
+    for i in 0..8 {
+        spawn (
+            Pos { x: random_x(), y: (i as fix) * -30.0 },
+            Sprite { image: STAR },
+            Hitbox { w: 8.0, h: 8.0 },
+            Falling { speed: 1.0 + (i as fix) * 0.125 },
+        );
+    }
+}
+
+fn random_x() -> fix {
+    random(screen.width as u16 - 8) as fix
+}
+
+system fly {
+    for (pos: mut Pos, player: Player) {
+        if pad.left { pos.x -= player.speed; }
+        if pad.right { pos.x += player.speed; }
+        if pad.up { pos.y -= player.speed; }
+        if pad.down { pos.y += player.speed; }
+        pos.x = pos.x.clamp(0.0, (screen.width - 16) as fix);
+        pos.y = pos.y.clamp(16.0, (screen.height - 16) as fix);
+    }
+}
+
+system fall {
+    for (pos: mut Pos, star: Falling) {
+        pos.y += star.speed;
+        if pos.y > screen.height as fix {
+            pos.y = -8.0;
+            pos.x = random_x();
+        }
+    }
+}
+
+system catch_stars {
+    for ship @ (Player) {
+        for star @ (Falling) {
+            if touching(ship, star) { emit Caught(star); }
+        }
+    }
+}
+
+system show {
+    back.scroll(0, -(screen.ticks as i16 / 2));
+    front.number(7, 1, score, 5);
+}
+
+on Caught(star) {
+    score += 10;
+    play(CATCH);
+    star[Pos].y = -8.0;
+    star[Pos].x = random_x();
+}

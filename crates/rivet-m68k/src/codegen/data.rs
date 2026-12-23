@@ -1,0 +1,166 @@
+//! Addresses, initial values, constant tables and graphics.
+
+use std::fmt::Write as _;
+
+use rivet_mir::assets::SpriteImage;
+use rivet_mir::{Program, Ty};
+
+use super::Gen;
+use super::operand::absolute;
+use crate::BuildError;
+
+/// Tiles fit in video memory below plane A at `$C000`.
+const MAX_TILES: usize = 0xC000 / 32;
+
+fn directive(ty: Ty) -> &'static str {
+    match ty {
+        Ty::U8 => "dc.b",
+        Ty::U16 | Ty::I16 => "dc.w",
+        Ty::I32 => "dc.l",
+    }
+}
+
+fn values(out: &mut String, directive: &str, values: impl Iterator<Item = i64>) {
+    let values: Vec<String> = values.map(|v| v.to_string()).collect();
+    for chunk in values.chunks(16) {
+        let _ = writeln!(out, "    {directive} {}", chunk.join(","));
+    }
+}
+
+impl Gen<'_> {
+    /// Names every variable, for the listing, tools and tests: `g<n>` is a
+    /// global and `l<f>_<n>` a local.
+    pub(super) fn symbols(&mut self) {
+        for (i, global) in self.program.globals.iter().enumerate() {
+            let at = self.layout.globals[i];
+            let name = global.name.escape_default();
+            let _ = writeln!(self.out, "g{i} equ ${at:08X} ; {name}");
+        }
+        for (f, locals) in self.layout.locals.iter().enumerate() {
+            for (i, at) in locals.iter().enumerate() {
+                let _ = writeln!(self.out, "l{f}_{i} equ ${at:08X}");
+            }
+        }
+        let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
+    }
+
+    /// `game_init` copies initial values into the cleared RAM.
+    pub(super) fn game_init(&mut self) {
+        self.place("game_init");
+        for (i, global) in self.program.globals.iter().enumerate() {
+            let count = global
+                .init
+                .iter()
+                .rposition(|&v| v != 0)
+                .map_or(0, |last| last + 1)
+                .min(usize::from(global.len.unwrap_or(1)));
+            if count == 0 {
+                continue;
+            }
+            let address = self.layout.globals[i];
+            if global.len.is_none() {
+                let size = super::operand::move_size(global.ty);
+                let value = global.init[0];
+                let at = absolute(address);
+                self.asm(format_args!("move.{size} #{value},{at}"));
+                continue;
+            }
+            let size = super::operand::op_size(global.ty);
+            let again = self.label();
+            self.asm(format_args!("lea init{i},a0"));
+            self.asm(format_args!("lea {},a1", absolute(address)));
+            self.asm(format_args!("move.w #{},d0", count - 1));
+            self.place(&again);
+            self.asm(format_args!("move.{size} (a0)+,(a1)+"));
+            self.asm(format_args!("dbra d0,{again}"));
+        }
+        self.asm("rts");
+    }
+
+    /// Constant tables and the data `game_init` copies.
+    pub(super) fn tables(&mut self) {
+        for (i, table) in self.program.tables.iter().enumerate() {
+            let _ = writeln!(self.out, "    even\ntbl{i}:");
+            let data = table.data.iter().map(|&v| i64::from(v));
+            values(&mut self.out, directive(table.ty), data);
+        }
+        for (i, global) in self.program.globals.iter().enumerate() {
+            if global.len.is_none() || global.init.iter().all(|&v| v == 0) {
+                continue;
+            }
+            let _ = writeln!(self.out, "    even\ninit{i}:");
+            let data = global.init.iter().map(|&v| i64::from(v));
+            values(&mut self.out, directive(global.ty), data);
+        }
+        self.out.push_str("    even\n");
+    }
+}
+
+/// Tiles, palette and sprite descriptions, in the layout `runtime/sprites.s`
+/// reads: `sprite_table` holds a pointer per image to `width, height,
+/// attribute, pieces, frames, bytes per frame` and then per frame the pieces
+/// `dx, dy, w, h, size code, tile`.
+pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildError> {
+    let assets = &program.assets;
+    let tiles = assets.tiles.len() / 32;
+    if assets.tiles.len() % 32 != 0 || tiles > MAX_TILES {
+        return Err(BuildError::Invalid(format!(
+            "{} bytes of tiles: at most {MAX_TILES} tiles of 32 bytes fit",
+            assets.tiles.len()
+        )));
+    }
+    let _ = writeln!(out, "tile_words equ {}", assets.tiles.len() / 2);
+    let _ = writeln!(out, "sprite_images equ {}", assets.sprites.len());
+    out.push_str("    even\ntile_data:\n");
+    values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
+    out.push_str("    even\npalette_data:\n");
+    let colors = (0..64).map(|i| i64::from(assets.palette.get(i).copied().unwrap_or(0)));
+    values(out, "dc.w", colors);
+    out.push_str("sprite_table:\n");
+    for i in 0..assets.sprites.len() {
+        let _ = writeln!(out, "    dc.l image{i}");
+    }
+    for (i, image) in assets.sprites.iter().enumerate() {
+        sprite(out, i, image)?;
+    }
+    Ok(())
+}
+
+fn sprite(out: &mut String, index: usize, image: &SpriteImage) -> Result<(), BuildError> {
+    let pieces = image.frames.first().map_or(0, Vec::len);
+    let regular = image.frames.iter().all(|f| f.len() == pieces);
+    let sized = image
+        .frames
+        .iter()
+        .flatten()
+        .all(|p| (1..=4).contains(&p.w) && (1..=4).contains(&p.h) && p.tile < 0x800);
+    if pieces == 0 || !regular || !sized || image.frames.len() > 256 || pieces > 80 {
+        return Err(BuildError::Invalid(format!(
+            "sprite image {index} is malformed"
+        )));
+    }
+    let attribute = u16::from(image.palette & 3) << 13;
+    let _ = writeln!(
+        out,
+        "image{index}:\n    dc.w {},{},{attribute},{},{},{}",
+        image.width,
+        image.height,
+        pieces - 1,
+        image.frames.len(),
+        pieces * 12,
+    );
+    for piece in image.frames.iter().flatten() {
+        let size = u16::from(piece.w - 1) << 2 | u16::from(piece.h - 1);
+        let _ = writeln!(
+            out,
+            "    dc.w {},{},{},{},{},{}",
+            piece.dx,
+            piece.dy,
+            8 * u16::from(piece.w),
+            8 * u16::from(piece.h),
+            size << 8,
+            piece.tile,
+        );
+    }
+    Ok(())
+}

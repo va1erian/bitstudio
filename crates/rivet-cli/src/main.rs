@@ -1,0 +1,144 @@
+//! The `rivet` command.
+
+mod args;
+
+use args::{Args, USAGE};
+use rivet_machine::headless::{self, Options, Screenshot};
+use rivet_machine::script::Script;
+use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
+use std::error::Error;
+use std::path::Path;
+use std::process::ExitCode;
+
+type Outcome<T = ()> = Result<T, Box<dyn Error>>;
+
+/// Ten seconds.
+const DEFAULT_FRAMES: u32 = 600;
+
+fn main() -> ExitCode {
+    let run = || execute(&Args::parse(std::env::args().skip(1))?);
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(problem) => {
+            eprintln!("{problem}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn execute(args: &Args) -> Outcome {
+    match args.command.as_str() {
+        "new" => new(args),
+        "check" => check(&project(args)?),
+        "build" => build(&project(args)?, args),
+        "run" => run(&project(args)?, args),
+        "test" => test(&project(args)?, args),
+        "emit" => emit(&project(args)?, args),
+        "help" | "--help" | "-h" => {
+            println!("{USAGE}");
+            Ok(())
+        }
+        other => Err(format!("there is no command `{other}`; try `rivet help`").into()),
+    }
+}
+
+fn project(args: &Args) -> Outcome<Project> {
+    let folder = args.folder.as_deref().unwrap_or(Path::new("."));
+    Project::open(folder).map_err(|p| p.to_string().into())
+}
+
+fn listed(problems: Vec<Problem>) -> Box<dyn Error> {
+    let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+    lines.join("\n").into()
+}
+
+fn new(args: &Args) -> Outcome {
+    let folder = args.folder.as_deref().ok_or("name the folder to create")?;
+    let template = match &args.template {
+        Some(id) => Template::find(id).ok_or(format!("there is no template `{id}`"))?,
+        None => &TEMPLATES[0],
+    };
+    let name = folder.file_name().map(|n| n.to_string_lossy().into_owned());
+    let title = args.title.clone().or(name).unwrap_or("My game".into());
+    template.create(folder, &title)?;
+    println!("created {}", folder.display());
+    Ok(())
+}
+
+fn check(project: &Project) -> Outcome {
+    for target in Target::ALL {
+        project.check(target, &Unsaved::new()).map_err(listed)?;
+    }
+    println!("no problems");
+    Ok(())
+}
+
+fn build(project: &Project, args: &Args) -> Outcome {
+    let targets = match args.targets.as_slice() {
+        [] => &Target::ALL,
+        chosen => chosen,
+    };
+    for &target in targets {
+        let game = project.build(target).map_err(listed)?;
+        let path = project.output(target);
+        game.save(&path)?;
+        println!(
+            "{:14} {} ({} bytes)",
+            target.title(),
+            path.display(),
+            game.bytes.len()
+        );
+        if args.export && target == Target::Pc {
+            let player = std::env::current_exe()?.with_file_name(rivet_project::player_name());
+            let program = rivet_project::export_player(&player, &path)
+                .map_err(|e| format!("cannot export with {}: {e}", player.display()))?;
+            println!("{:14} {}", "PC program", program.display());
+        }
+    }
+    Ok(())
+}
+
+fn game(project: &Project, args: &Args) -> Outcome<Game> {
+    project.build(args.target()).map_err(listed)
+}
+
+fn run(project: &Project, args: &Args) -> Outcome {
+    let machine = game(project, args)?.machine()?;
+    let title = format!("{} - {}", project.manifest.title, args.target().title());
+    rivet_machine::window::run_window(machine, &title, args.scale.unwrap_or(3).clamp(1, 8))?;
+    Ok(())
+}
+
+fn test(project: &Project, args: &Args) -> Outcome {
+    let script = match &args.script {
+        Some(path) => Script::parse(&std::fs::read_to_string(path)?)
+            .map_err(|e| format!("{}: {e}", path.display()))?,
+        None => Script::default(),
+    };
+    let shots = args.shots.iter().cloned();
+    let options = Options {
+        frames: args.frames.unwrap_or(DEFAULT_FRAMES),
+        script,
+        screenshots: shots
+            .map(|(frame, path)| Screenshot { frame, path })
+            .collect(),
+        wav: args.wav.clone(),
+    };
+    let mut machine = game(project, args)?.machine()?;
+    let report = headless::run(machine.as_mut(), &options)?;
+    for line in report.log {
+        println!("{line}");
+    }
+    eprintln!("ran {} frames on {}", report.frames, args.target().title());
+    Ok(())
+}
+
+fn emit(project: &Project, args: &Args) -> Outcome {
+    if args.mir {
+        let program = project.check(args.target(), &Unsaved::new());
+        println!("{}", program.map_err(listed)?);
+    } else {
+        println!("{}", game(project, args)?.listing);
+    }
+    Ok(())
+}

@@ -1,0 +1,59 @@
+; Hardware ports (Genesis Software Manual; jgenesis genesis-core/src/bus.rs).
+VDP_DATA    equ $00C00000
+VDP_CTRL    equ $00C00004
+PSG_PORT    equ $00C00011
+YM_PORT     equ $00A04000
+IO_VERSION  equ $00A10001
+IO_DATA1    equ $00A10003
+IO_DATA2    equ $00A10005
+IO_CTRL1    equ $00A10009
+IO_CTRL2    equ $00A1000B
+Z80_BUSREQ  equ $00A11100
+Z80_RESET   equ $00A11200
+TMSS_PORT   equ $00A14000
+
+; Video memory map (docs/architecture.md, "Memory maps").
+VRAM_PLANE_A equ $C000
+VRAM_SPRITES equ $D800
+VRAM_HSCROLL equ $DC00
+VRAM_PLANE_B equ $E000
+
+; VDP command words: write VRAM, CRAM, VSRAM; bit 7 starts a DMA.
+CMD_VRAM    equ $40000000
+CMD_CRAM    equ $C0000000
+CMD_VSRAM   equ $40000010
+
+SHADOW_FRONT equ $00FF0000
+SHADOW_BACK  equ $00FF1000
+
+; Rows of playfield uploaded in one vertical blank. A blank is 38 lines and
+; DMA moves about 205 bytes a line in H40 (Genesis Software Manual, "DMA").
+ROWS_PER_BLANK equ 24
+MAX_SPRITES  equ 80
+
+; Runtime variables, at the bottom of the short-addressable half of RAM.
+rt_base      equ $FFFF8000
+rt_args      equ rt_base+$000   ; arguments of the hardware operations
+rt_vcount    equ rt_base+$010   ; long: vertical blanks since power on
+rt_last      equ rt_base+$014   ; long: rt_vcount at the last EndFrame
+rt_pads      equ rt_base+$018   ; two words
+rt_hscroll   equ rt_base+$01C   ; words: plane A, plane B
+rt_vscroll   equ rt_base+$020   ; words: plane A, plane B
+rt_sprite_n  equ rt_base+$024
+rt_fade      equ rt_base+$026
+rt_pal_dirty equ rt_base+$028
+rt_dirty_front equ rt_base+$02A ; long: one bit per row
+rt_dirty_back  equ rt_base+$02E
+rt_noise_ctl equ rt_base+$032   ; byte: last PSG noise control written
+rt_noise_att equ rt_base+$033   ; byte: last PSG noise attenuation written
+rt_voices    equ rt_base+$040   ; six records of 8 bytes
+rt_palette   equ rt_base+$080   ; 64 words
+rt_faded     equ rt_base+$100   ; 64 words
+rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
+
+; A voice record.
+V_WAVE  equ 0
+V_VOL   equ 1
+V_PITCH equ 2
+V_PATCH equ 4
+V_KEYED equ 5

@@ -1,0 +1,188 @@
+; () -> d0: presents the frame at the next vertical blank.
+hal_end_frame:
+    movem.l d3-d7/a2,-(sp)
+    jsr finish_sprites
+    tst.w (rt_pal_dirty).w
+    sne d7
+    beq .wait
+    clr.w (rt_pal_dirty).w
+    jsr fade_palette
+.wait:
+    move.l (rt_vcount).w,d0
+.spin:
+    cmp.l (rt_vcount).w,d0
+    beq .spin
+
+    ; Sprite list, palette and scroll first, then as many rows as fit.
+    move.l #CMD_VRAM|((VRAM_SPRITES&$3FFF)<<16)|(VRAM_SPRITES>>14),d0
+    move.l #rt_sprites&$00FFFFFF,d1
+    move.w (rt_sprite_n).w,d2
+    bne .some
+    moveq #1,d2
+.some:
+    lsl.w #2,d2
+    jsr dma
+    tst.b d7
+    beq .scroll
+    move.l #CMD_CRAM,d0
+    move.l #rt_faded&$00FFFFFF,d1
+    moveq #64,d2
+    jsr dma
+.scroll:
+    move.l #CMD_VRAM|((VRAM_HSCROLL&$3FFF)<<16)|(VRAM_HSCROLL>>14),(VDP_CTRL).l
+    move.l (rt_hscroll).w,(VDP_DATA).l
+    move.l #CMD_VSRAM,(VDP_CTRL).l
+    move.l (rt_vscroll).w,(VDP_DATA).l
+
+    moveq #ROWS_PER_BLANK,d6
+    lea (rt_dirty_front).w,a2
+    move.l #SHADOW_FRONT,d3
+    move.w #VRAM_PLANE_A,d5
+    jsr upload_rows
+    lea (rt_dirty_back).w,a2
+    move.l #SHADOW_BACK,d3
+    move.w #VRAM_PLANE_B,d5
+    jsr upload_rows
+
+    jsr read_pads
+    clr.w (rt_sprite_n).w
+    move.l (rt_vcount).w,d0
+    move.l d0,d1
+    sub.l (rt_last).w,d0
+    move.l d1,(rt_last).w
+    movem.l (sp)+,d3-d7/a2
+    rts
+
+; DMA of d2.w words from 68000 address d1 to the VDP command d0.
+; Registers 19-23 hold the length and the source address halved.
+dma:
+    lea (VDP_CTRL).l,a0
+    move.w #$9300,d4
+    move.b d2,d4
+    move.w d4,(a0)
+    lsr.w #8,d2
+    move.w #$9400,d4
+    move.b d2,d4
+    move.w d4,(a0)
+    lsr.l #1,d1
+    move.w #$9500,d4
+    move.b d1,d4
+    move.w d4,(a0)
+    lsr.l #8,d1
+    move.w #$9600,d4
+    move.b d1,d4
+    move.w d4,(a0)
+    lsr.l #8,d1
+    andi.w #$7F,d1                      ; bit 7 clear: copy from the 68000 bus
+    ori.w #$9700,d1
+    move.w d1,(a0)
+    ori.w #$80,d0
+    move.l d0,(a0)
+    rts
+
+; Uploads runs of changed rows. a2: the plane's dirty bits, d3: its shadow
+; map, d5: its address in VRAM, d6: rows still allowed (updated).
+upload_rows:
+    move.l (a2),d7
+    beq .done
+    moveq #0,d0                         ; row
+.scan:
+    tst.w d6
+    beq .save
+    btst d0,d7
+    bne .run
+    addq.w #1,d0
+    cmpi.w #32,d0
+    bne .scan
+    bra .save
+.run:
+    move.w d0,a1                        ; first row
+    moveq #0,d2                         ; rows in the run
+.grow:
+    bclr d0,d7
+    addq.w #1,d2
+    addq.w #1,d0
+    subq.w #1,d6
+    beq .flush
+    cmpi.w #32,d0
+    beq .flush
+    btst d0,d7
+    bne .grow
+.flush:
+    movem.l d0/d6,-(sp)
+    move.w a1,d1
+    lsl.w #7,d1                         ; 128 bytes a row
+    move.w d1,d0
+    add.w d5,d0                         ; VRAM address of the run
+    andi.l #$FFFF,d1
+    add.l d3,d1                         ; source
+    andi.l #$FFFF,d0
+    move.l d0,d4
+    andi.w #$3FFF,d0
+    ori.w #$4000,d0
+    swap d0
+    rol.w #2,d4
+    andi.w #3,d4
+    move.w d4,d0                        ; the command for this address
+    lsl.w #6,d2                         ; 64 words a row
+    jsr dma
+    movem.l (sp)+,d0/d6
+    cmpi.w #32,d0
+    bne .scan
+.save:
+    move.l d7,(a2)
+.done:
+    rts
+
+; Marks the end of the sprite list, or hides the only entry of an empty one.
+finish_sprites:
+    move.w (rt_sprite_n).w,d0
+    bne .used
+    lea (rt_sprites).w,a0
+    clr.l (a0)+                         ; y = 0 is above the screen
+    move.l #1,(a0)
+    rts
+.used:
+    lsl.w #3,d0
+    lea (rt_sprites-5).w,a0             ; the link byte of the last entry
+    clr.b (a0,d0.w)
+    rts
+
+; rt_faded = rt_palette at brightness rt_fade.
+fade_palette:
+    move.w (rt_fade).w,d0
+    lsl.w #3,d0
+    lea fade_table,a2
+    lea (a2,d0.w),a2
+    lea (rt_palette).w,a0
+    lea (rt_faded).w,a1
+    moveq #63,d3
+    moveq #0,d0
+    moveq #0,d1
+.colour:
+    move.w (a0)+,d0
+    move.w d0,d1
+    lsr.w #1,d1
+    andi.w #7,d1
+    moveq #0,d2
+    move.b (a2,d1.w),d2                 ; red
+    lsl.w #1,d2
+    move.w d0,d1
+    lsr.w #5,d1
+    andi.w #7,d1
+    moveq #0,d4
+    move.b (a2,d1.w),d4                 ; green
+    lsl.w #5,d4
+    or.w d4,d2
+    move.w d0,d1
+    lsr.w #8,d1
+    lsr.w #1,d1
+    andi.w #7,d1
+    moveq #0,d4
+    move.b (a2,d1.w),d4                 ; blue
+    lsl.w #8,d4
+    add.w d4,d4
+    or.w d4,d2
+    move.w d2,(a1)+
+    dbra d3,.colour
+    rts
