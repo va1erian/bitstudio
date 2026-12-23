@@ -16,6 +16,7 @@ font: 100;
 sprite DOT: (8, 8) = "dot.png";
 
 component Vel { x: fix = 0.5 }
+component Missing { left: u8 = 0 }
 
 resource a: fix = 1.25;
 resource b: fix = 1.5;
@@ -43,6 +44,28 @@ fn b_set_cell() { for i in 0..100 { back.put(i, 3, blank); } }
 system move_all {
     for (pos: mut Pos, vel: Vel) {
         pos.x += vel.x;
+    }
+}
+
+system both_axes {
+    for (pos: mut Pos, vel: Vel) {
+        pos.x += vel.x;
+        pos.y += vel.x;
+        if pos.x > 300.0 { pos.x = 0.0; }
+    }
+}
+
+system animate {
+    for (sprite: mut Sprite) {
+        sprite.frame += 1;
+        if sprite.frame == 4 { sprite.frame = 0; }
+    }
+}
+
+system none_match {
+    for (missing: mut Missing, pos: mut Pos) {
+        missing.left += 1;
+        pos.x += 1.0;
     }
 }
 
@@ -118,6 +141,13 @@ fn cycles_of_common_operations() {
     }
     let moving = machine.call(&label("move_all"));
     println!("query moving 128 entities (x += vx): {moving}");
+    for (what, name) in [
+        ("query moving on both axes, with a limit", "both_axes"),
+        ("query changing a byte", "animate"),
+        ("query that no entity matches", "none_match"),
+    ] {
+        println!("{what}: {}", machine.call(&label(name)));
+    }
     let drawing = machine.call(&label("__draw"));
     println!("drawing 128 entities, 80 shown: {drawing}");
     let busy = machine.call("hal_end_frame");

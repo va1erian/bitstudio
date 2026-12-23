@@ -1,9 +1,9 @@
 //! MIR to 68000 assembly.
 //!
 //! Conventions of the generated code: values are computed in `d0`-`d2`, the
-//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, and functions
-//! return in `d0`. A `U8` value fills the low word of its register with zeros
-//! above it; `U16`/`I16` use the low word only.
+//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, loops keep pointers
+//! in `a2`-`a6`, and functions return in `d0`. A `U8` value fills the low word of
+//! its register with zeros above it; `U16`/`I16` use the low word only.
 
 mod binary;
 mod calls;
@@ -18,6 +18,7 @@ mod peephole;
 mod regs;
 mod stmt;
 mod store;
+mod walk;
 
 use std::fmt::Write as _;
 
@@ -37,6 +38,7 @@ struct Gen<'p> {
     program: &'p Program,
     layout: layout::Layout,
     registers: regs::Registers,
+    walks: walk::Walks,
     out: String,
     /// The function being generated.
     func: FuncId,
@@ -96,6 +98,7 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
     let mut generator = Gen {
         program,
         registers: regs::assign(program, &graph),
+        walks: walk::plan(program, &graph, &layout),
         layout,
         out: String::new(),
         func: program.entry,
