@@ -1,0 +1,23 @@
+//! Imports a program's graphics and converts them for a [`Target`](rivet_mir::Target).
+//!
+//! [`Picture`] reads PNG files, [`Map`] reads playfield maps, and [`Packer`]
+//! turns tile sheets and sprite sheets into the native
+//! [`Assets`](rivet_mir::assets::Assets) a backend loads into video memory.
+//! [`font`] is the built-in character set.
+
+mod encode;
+mod error;
+mod font;
+mod glyphs;
+mod map;
+mod packer;
+mod palette;
+mod picture;
+mod sheet;
+mod sprite;
+
+pub use error::AssetError;
+pub use font::font;
+pub use map::Map;
+pub use packer::{Packed, Packer, SpriteId, TileSet, TileSetId};
+pub use picture::Picture;
