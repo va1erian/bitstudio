@@ -140,7 +140,9 @@ impl<'a> Lowerer<'_, 'a> {
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
         // The prelude sees the numbers behind every type.
         let inside = ty.name.span.file == crate::PRELUDE_FILE && from.mir() == to.mir();
+        // A branch that leaves has nothing to convert.
         let allowed = inside
+            || from == Type::Never
             || from == to
             || from.is_number() && (to.is_number() || to == Type::Tile)
             || countable && to.is_int();
@@ -151,6 +153,9 @@ impl<'a> Lowerer<'_, 'a> {
                 self.cx.show(to)
             );
             return self.cx.error(value.span.to(ty.name.span), message);
+        }
+        if from == Type::Never {
+            return Ok(operand);
         }
         Ok(Value::new(to, convert(from, to, operand.expr)))
     }

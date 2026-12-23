@@ -95,6 +95,16 @@ fn a_conversion_reaches_into_every_branch() {
 }
 
 #[test]
+fn branches_that_leave_need_no_conversion() {
+    let declarations = "fn a(n: i16) { log((if n > 0 { 5 } else { return; }) as i32); }
+        fn b(n: i16) { log((match n { 1 => { return; } 2 => 7, _ => 70000 }) as i32); }";
+    let body = "for i in 0..2 { a(i); } for i in 1..4 { b(i); }
+        for i in 0..5 { log((if i < 2 { i } else { break; }) as i32); }
+        for i in 0..3 { log((match i { 1 => { continue; } _ => i }) as i32); }";
+    assert_eq!(logs(declarations, body), [5, 7, 70000, 0, 1, 0, 2]);
+}
+
+#[test]
 fn branches_without_a_value_cannot_be_converted() {
     for body in ["(if a {} else {}) as i32", "(if a { 1 } else {}) as i32"] {
         let source = format!("start {{ let a = screen.ticks > 0; let b = {body}; }}");
