@@ -7,6 +7,7 @@ import props
 import terrain as t
 from core import paste, tiled
 from plans import VILLAGE as PLAN
+from stage import Stage
 
 GROUND = {".": "open", "*": "open", "-": "path", "i": "tall", "W": "woods"}
 # The cell of the upper left corner of each house, its sign and a dormer.
@@ -16,26 +17,6 @@ HOUSES = [(2, 1, None, True), (20, 1, "inn", True), (7, 13, "shop", False), (20,
 def grounds(plan, meanings):
     """What each cell is; what is not listed is closed."""
     return [[meanings.get(letter, "closed") for letter in row] for row in plan]
-
-
-class Stage:
-    """Things that stand on the ground: whoever stands lower is in front."""
-
-    def __init__(self, picture):
-        self.picture = picture
-        self.things = []
-
-    def add(self, thing, middle, foot, shadow=(0.55, 5)):
-        """Places a thing; its shadow has a share of its width, and a height."""
-        self.things.append((foot, middle, thing, shadow))
-
-    def show(self):
-        """Lays all shadows and then all things."""
-        order = sorted(self.things, key=lambda each: each[:2])
-        for foot, middle, thing, (wide, high) in order:
-            t.shade(self.picture, middle + 4, foot - high + 2, thing.shape[1] * wide, high)
-        for foot, middle, thing, _ in order:
-            paste(self.picture, thing, middle - thing.shape[1] // 2, foot - thing.shape[0])
 
 
 def cells(plan, letter):
@@ -55,11 +36,11 @@ def add_trees(stage, plan):
 def add_houses(stage):
     """The four houses with the shadows that they throw to the right."""
     for x, y, sign, loft in HOUSES:
-        where = np.zeros(stage.picture.shape, bool)
+        where = np.zeros(stage.ground.shape, bool)
         left, foot = x * 16 + 107, y * 16 + 96
         for step in range(10):
             where[foot - 44 + step * 2 : foot + 3, left + step] = True
-        t.darken(stage.picture, where)
+        stage.darken(where)
         stage.add(b.house(sign, loft), x * 16 + 56, foot, (0.47, 3))
 
 
@@ -91,4 +72,4 @@ def paint():
     add_props(stage, plan)
     add_trees(stage, plan)
     stage.show()
-    return picture, grounds(plan, {**GROUND, "D": "door"})
+    return stage, grounds(plan, {**GROUND, "D": "door"})

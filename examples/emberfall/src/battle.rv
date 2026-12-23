@@ -66,7 +66,7 @@ fn enter_battle(group: Group) {
     view = View::Fight;
     // The people of the area wait outside the picture.
     for (at: At, pos: mut Pos) { pos.x = -64.0; }
-    front.clear();
+    clear_front();
     show_scene(scene_of(group));
     for i in 0..foes.size { place_foe(i); }
     for i in 0..party.size { place_fighter(i); }

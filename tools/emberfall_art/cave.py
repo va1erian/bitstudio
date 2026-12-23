@@ -6,6 +6,7 @@ import terrain as t
 from core import INDEX, blank, grid, noise, paste, shift, tiled
 from light import dithered
 from plans import CAVE as PLAN
+from stage import Stage
 from village import cells, grounds
 
 GROUND = {",": "open", ">": "door"}
@@ -137,13 +138,14 @@ def paint():
         picture[shade & (before == INDEX[light])] = INDEX[dark]
     rims(picture, void, ground | wall)
     lay_details(picture, plan)
+    stage = Stage(picture)
     for x, y in cells(plan, "X"):
-        paste(picture, crystal(), x * 16 - 8, y * 16 - 20)
+        stage.lay(crystal(), x * 16 - 8, y * 16 - 20, y)
     for thing, letter in ((altar(), "A"), (stairs(), ">")):
         places = cells(plan, letter)
         x, y = places[len(places) // 2]
-        paste(picture, thing, x * 16 + 8 - thing.shape[1] // 2, y * 16 + 18 - thing.shape[0])
-    return picture, grounds(plan, GROUND)
+        stage.lay(thing, x * 16 + 8 - thing.shape[1] // 2, y * 16 + 18 - thing.shape[0], y)
+    return stage, grounds(plan, GROUND)
 
 
 def lay_walls(picture, plan):

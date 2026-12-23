@@ -301,8 +301,8 @@ fn slash(x: i16, y: i16) {
 fn pop(x: i16, y: i16, points: i16) {
     let column = x >> 3;
     let row = y >> 3;
-    if points > 9 { front.put(column, row, (DIGITS + points / 10 % 10).over()); }
-    front.put(column + 1, row, (DIGITS + points % 10).over());
+    if points > 9 { put(column, row, DIGITS + points / 10 % 10); }
+    put(column + 1, row, DIGITS + points % 10);
     wait(28);
     close(column, row, 2, 1);
 }
