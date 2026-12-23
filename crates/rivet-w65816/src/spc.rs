@@ -118,16 +118,16 @@ fn brr(samples: [i8; 32]) -> [u8; 18] {
 /// Square, 25% pulse, triangle and saw, in `Voice` wave order.
 fn waveforms() -> [[i8; 32]; 4] {
     let mut waves = [[0i8; 32]; 4];
-    for i in 0..32 {
-        let n = i as i8;
-        waves[0][i] = if i < 16 { 6 } else { -6 };
-        waves[1][i] = if i < 8 { 7 } else { -3 };
-        waves[2][i] = match n {
+    let [square, pulse, triangle, saw] = &mut waves;
+    for (i, n) in (0..32i8).enumerate() {
+        square[i] = if n < 16 { 6 } else { -6 };
+        pulse[i] = if n < 8 { 7 } else { -3 };
+        triangle[i] = match n {
             0..=7 => n,
             8..=23 => 15 - n,
             _ => n - 32,
         };
-        waves[3][i] = n / 2 - 8;
+        saw[i] = n / 2 - 8;
     }
     waves
 }

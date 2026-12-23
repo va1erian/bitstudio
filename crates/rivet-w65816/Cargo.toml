@@ -12,6 +12,11 @@ rivet-mir.workspace = true
 
 [dev-dependencies]
 wdc65816-emu.workspace = true
+rivet-assets.workspace = true
+rivet-compiler.workspace = true
+rivet-emu.workspace = true
+rivet-machine.workspace = true
+rivet-syntax.workspace = true
 
 [lints]
 workspace = true
