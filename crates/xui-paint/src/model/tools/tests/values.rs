@@ -91,7 +91,10 @@ fn gradient_paint_composites_and_respects_the_clip() {
 
     let mut layer = Bitmap::white(10, 4);
     let mask = [255u8, 255, 128, 128];
-    let clip = Clip::new(Rect::new(0, 1, 2, 2), &mask).unwrap();
+    let clip = Clip::Mask {
+        rect: Rect::new(0, 1, 2, 2),
+        mask: &mask,
+    };
     let full = layer.rect();
     g.paint(&mut layer, full, Some(clip));
     assert_eq!(layer.get(0, 0), Some(WHITE), "outside the clip");

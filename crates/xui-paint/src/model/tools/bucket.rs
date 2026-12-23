@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Paint Bucket: which pixels match the one clicked, within a tolerance,
 //! as a coverage mask a caller composites (and later clips to a selection).
 //!

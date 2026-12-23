@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! A small zip container: a stored-only writer and a bounded reader.
 //!
 //! Why not `lazyarc`: its zip reads and writes through `std::fs::File` and the

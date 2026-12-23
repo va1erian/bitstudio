@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The xui view: the menu bar, the tool options bar, a tool grid, a canvas, the
 //! Colors panel and the app wiring.
 
@@ -16,7 +14,7 @@ mod layout;
 mod menu;
 mod options;
 mod palette;
-pub mod shortcuts;
+mod shortcuts;
 mod sidebar;
 mod sysclip;
 mod toolbar;
@@ -27,20 +25,17 @@ pub use canvas::{CanvasMsg, PaintCanvas};
 pub use command::Command;
 pub use dialogs::{AdjustKind, AdjustMsg, CanvasSizeMsg, ResizeMsg};
 pub use keyfocus::KeyOwner;
-pub use layers::LayersPanel;
-pub use layout::{COLORS_WIDTH, Observer};
-pub use options::{OptMsg, Shown, step_size, uses_size};
-pub use palette::{COLORS, PALETTE, Palette};
-pub use shortcuts::{ToolGroup, float_key, shortcut, typing_shortcut};
+pub use layout::Observer;
+pub use options::OptMsg;
+pub use shortcuts::ToolGroup;
 pub use sysclip::SystemClipboard;
-pub use toolbar::ToolStrip;
 
 use xui_core::Color;
 
 use crate::model::Pixel;
 
 // xui gap: G11 — the event vocabulary has no touch/pen/pressure.
-/// The message the widgets map input to; [`app::PaintApp::update`] turns it into
+/// The message the widgets map input to; [`PaintApp`] turns it into
 /// model calls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Msg {

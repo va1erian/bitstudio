@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Combining a new shape with the selection already there.
 
 use super::Selection;

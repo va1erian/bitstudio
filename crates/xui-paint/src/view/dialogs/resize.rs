@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image > Resize: scale the picture by a percentage or to a pixel size, with
 //! the aspect ratio kept or not, by nearest-neighbour or bilinear sampling.
 //!
@@ -15,7 +13,7 @@ use xui_core::arrange::{
     GroupBuild, Handle, Layout, LayoutExt, checkbox, column, group, label, radio_group, row,
 };
 use xui_core::layout::Align;
-use xui_core::widget::{Button, CheckBox, Edit, GroupBox, HasText, Label, RadioGroup};
+use xui_core::widget::{CheckBox, Edit, GroupBox, HasText, Label, RadioGroup};
 
 use super::{ROW, button_row, field_row, parse_side, scaled, show_radio};
 use crate::model::{MAX_SIDE, Resample};
@@ -54,8 +52,6 @@ pub(in crate::view) struct ResizeDialog {
     aspect: Handle<CheckBox<Msg>>,
     resample: Handle<RadioGroup<Msg>>,
     summary: Handle<Label<Msg>>,
-    ok: Handle<Button<Msg>>,
-    cancel: Handle<Button<Msg>>,
     /// The picture's size when the dialog opened: what the fields scale.
     base: Cell<(u32, u32)>,
 }
@@ -71,8 +67,6 @@ impl ResizeDialog {
             aspect: Handle::new(),
             resample: Handle::new(),
             summary: Handle::new(),
-            ok: Handle::new(),
-            cancel: Handle::new(),
             base: Cell::new((1, 1)),
         }
     }
@@ -124,8 +118,8 @@ impl ResizeDialog {
             label("").bind(&self.summary).fixed(ROW - 6.0),
             button_row(
                 "Scales every layer.",
-                (Msg::Resize(ResizeMsg::Ok), &self.ok),
-                (Msg::Resize(ResizeMsg::Cancel), &self.cancel),
+                Msg::Resize(ResizeMsg::Ok),
+                Msg::Resize(ResizeMsg::Cancel),
             ),
         ));
         group("Resize", content).bind(&self.frame)

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! File formats: which one a file is, reading it into a [`Document`], and
 //! writing a document out.
 //!
@@ -76,16 +74,6 @@ impl Format {
             Format::Png => "png",
             Format::Bmp => "bmp",
             Format::Jpeg => "jpg",
-        }
-    }
-
-    /// The MIME type.
-    pub fn mime(self) -> &'static str {
-        match self {
-            Format::OpenRaster => "image/openraster",
-            Format::Png => "image/png",
-            Format::Bmp => "image/bmp",
-            Format::Jpeg => "image/jpeg",
         }
     }
 

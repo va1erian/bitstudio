@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The right column under Colors: the Layers panel with its button strip, and
 //! the collapsible History list.
 //!

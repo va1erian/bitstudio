@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The status bar and the observer mirror, rewritten after every message.
 
 use super::super::shortcuts::tool_hint;

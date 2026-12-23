@@ -99,10 +99,6 @@ impl Storage for FileStorage {
         Some(bytes)
     }
 
-    fn available(&self) -> bool {
-        true
-    }
-
     fn default_path(&self) -> Option<PathBuf> {
         Some(self.path.clone())
     }

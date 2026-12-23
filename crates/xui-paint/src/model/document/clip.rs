@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The in-app clipboard (Cut, Copy, Copy Merged, the three Pastes) and Crop to
 //! Selection.
 //!
@@ -49,12 +47,6 @@ impl Model {
         self.set_clipboard_bytes(reserved.clipboard);
         self.clipboard = Some(Clipboard { bitmap, offset });
         Ok(())
-    }
-
-    /// Empties the clipboard.
-    pub fn clear_clipboard(&mut self) {
-        self.clipboard = None;
-        self.set_clipboard_bytes(0);
     }
 
     /// Copies the selected pixels of the active layer, or with `merged` of

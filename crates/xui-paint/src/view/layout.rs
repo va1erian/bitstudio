@@ -1,11 +1,9 @@
-#![forbid(unsafe_code)]
-
 //! The window layout and the state mirror a host or test can read.
 //!
 //! ```text
 //! +--------------------------------------------------------+
 //! | File Edit View Image Layers Adjustments Help           |  menu bar
-//! | Pencil   Size: [4 px]                                  |  tool options bar
+//! | Paintbrush   Width: [4]   Hardness: [100]              |  tool options bar
 //! +----+----------------------------------+----------------+
 //! |tool|                                  | Colors         |
 //! |grid|  canvas (or the colour editor)   | primary/second |
@@ -44,17 +42,16 @@ const MENU_HEIGHT: Dip = Dip(30.0);
 /// The options bar's design height.
 const OPTIONS_HEIGHT: Dip = Dip(36.0);
 /// The right column's design width: eight 18 px swatches and their margins.
-pub const COLORS_WIDTH: Dip = Dip(160.0);
+const COLORS_WIDTH: Dip = Dip(160.0);
 
 // xui gap: G12 — the runtime owns the app and there is no public handle to it
 // after `render_with`, so a test reads this mirror instead.
 
 /// A read-only mirror of the app's state, updated after every message.
 ///
-/// A host embedding the library can pass one to [`PaintApp::build_observed`] to
-/// drive, say, its own window title or tray, and a test uses it to read the
-/// model without reaching into the widgets. Without one, the app works exactly
-/// as before.
+/// A host passes one with [`Setup::with_observer`](super::Setup::with_observer)
+/// to drive, say, its own window title, and a test uses it to read the model
+/// without reaching into the widgets.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Observer {
     /// The active tool.
@@ -146,7 +143,10 @@ pub(super) struct Widgets {
 /// Builds the window: the menu bar and the options bar across the top, the tool
 /// grid, the canvas (with the colour editor stacked over it) and the Colors
 /// panel in the middle, the status bar along the bottom.
-pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
+///
+/// `families` are the fonts of the Text tool's rasterizer, `None` without one.
+pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widgets> {
+    let has_text = families.is_some();
     let (menu_handle, canvas, toolbar, palette, status) = (
         Handle::new(),
         Handle::new(),
@@ -154,7 +154,7 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
         Handle::new(),
         Handle::new(),
     );
-    let options = Options::new(families);
+    let options = Options::new(families.unwrap_or_default());
     let editor = ColorEditor::new();
     let props = LayerPropsDialog::new();
     let frames = Frames::new();
@@ -166,7 +166,9 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Vec<String>) -> Result<Widgets> {
             options::row(&options).fixed(OPTIONS_HEIGHT),
             row()
                 .children((
-                    build(ToolStrip::new).bind(&toolbar).width(toolbar::WIDTH),
+                    build(move |ui| ToolStrip::new(ui, has_text))
+                        .bind(&toolbar)
+                        .width(toolbar::WIDTH),
                     stack()
                         .children((
                             // The adjustment strips sit under the canvas so the

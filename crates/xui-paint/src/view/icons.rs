@@ -1,10 +1,8 @@
-#![forbid(unsafe_code)]
-
 //! The tool-grid glyphs.
 //!
-//! xui gap: G7 — the vendored Lucide set has no brush, eraser, fill, dropper,
-//! line or ellipse, so those are drawn by hand; the pencil, rectangle and picker
-//! reuse Lucide outlines.
+//! xui gap: G7 — the Lucide icons xui bundles lack most of the tools, so the
+//! glyphs are drawn by hand in one style; only the pencil, rectangle and picker
+//! are Lucide's.
 
 use xui_core::Color;
 use xui_core::backend::Canvas;
@@ -12,11 +10,6 @@ use xui_core::geometry::{Point, Rect};
 use xui_core::icon::{Lucide, draw_icon};
 
 use crate::model::Tool;
-
-/// Draws the glyph for `tool` centred in `rect`.
-pub(crate) fn draw(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
-    draw_tool(canvas, tool, rect, color, dpi);
-}
 
 /// Insets a cell into its icon box, keeping at least a 4px square.
 fn inset(rect: Rect, amount: i32) -> Rect {
@@ -27,8 +20,8 @@ fn inset(rect: Rect, amount: i32) -> Rect {
     Rect::new(left, top, left + side, top + side)
 }
 
-/// Draws one tool's glyph by hand.
-fn draw_tool(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
+/// Draws the glyph for `tool` centred in `rect`.
+pub(crate) fn draw(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color, dpi: u32) {
     let box_rect = inset(rect, 6);
     let stroke = (1.5 * dpi as f32 / 96.0).max(1.0);
     match tool {
@@ -192,7 +185,7 @@ fn gradient_box(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) 
     }
 }
 
-/// A capital T: the Text tool (no font is bundled, G15).
+/// A capital T: the Text tool, drawn so that it needs no font.
 fn text_glyph(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) {
     let mid = (rect.left + rect.right) / 2;
     let heavy = stroke * 1.6;

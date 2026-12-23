@@ -1,11 +1,9 @@
-#![forbid(unsafe_code)]
-
 //! Turning the flattened picture into the pixels on screen.
 //!
-//! xui's `draw_image` always filters bilinearly (GAPS G5), which would blur
-//! zoomed-in pixels. So the canvas builds the screen image itself: only the
-//! visible window, scaled nearest-neighbour, over a checkerboard where the
-//! picture is not opaque, with a pixel grid when zoomed far in, and draws it 1:1.
+//! The screen image is more than the picture scaled: it has a checkerboard where
+//! the picture is not opaque, a pixel grid when zoomed far in, and an adjustment
+//! being previewed. So the canvas builds it here, only the visible window and
+//! scaled nearest-neighbour, and draws it 1:1.
 //! The cost per frame follows the window, not the picture.
 
 use crate::model::{Bitmap, Damage, Document, div255};
@@ -77,8 +75,7 @@ pub struct ScreenImage {
 /// A preview applied to the pixels being drawn: `(picture x, picture y,
 /// pixel)` in, the pixel to show out. The adjustment dialogs use it so a
 /// slider drag costs the window, not the layer, and the document is never
-/// touched. It sees the composite, so with layers showing through the active
-/// one the preview approximates what OK produces.
+/// touched.
 pub type Tweak<'a> = &'a dyn Fn(i32, i32, [u8; 4]) -> [u8; 4];
 
 /// How the screen image is drawn besides the zoom.
@@ -90,35 +87,9 @@ pub struct Look {
     pub checker: i32,
 }
 
-/// Builds the image of `flat` as seen through `viewport` in a `view`-sized
-/// window, or `None` when nothing of the picture is visible.
-pub fn render(
-    flat: &Bitmap,
-    viewport: &Viewport,
-    view: (i32, i32),
-    grid: bool,
-) -> Option<ScreenImage> {
-    render_tweaked(flat, viewport, view, grid, None)
-}
-
-/// Like [`render`], with `tweak` applied to every visible pixel (not the
-/// fully transparent ones) before it is mixed with the checkerboard.
-pub fn render_tweaked(
-    flat: &Bitmap,
-    viewport: &Viewport,
-    view: (i32, i32),
-    grid: bool,
-    tweak: Option<Tweak<'_>>,
-) -> Option<ScreenImage> {
-    let look = Look {
-        grid,
-        checker: CHECKER as i32,
-    };
-    render_at(flat, viewport, view, look, tweak)
-}
-
-/// Like [`render_tweaked`], with the checkerboard cell of `look` (scaled to the
-/// window's dpi by the caller).
+/// Renders the part of `flat` that `viewport` shows in a `view`-sized node, at
+/// most one image pixel per view pixel. `None` when nothing is visible (an empty
+/// view).
 pub fn render_at(
     flat: &Bitmap,
     viewport: &Viewport,

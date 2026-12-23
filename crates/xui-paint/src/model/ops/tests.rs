@@ -6,11 +6,26 @@ fn one(pixel: Pixel) -> Bitmap {
     Bitmap::new(1, 1, pixel)
 }
 
-fn adjusted(pixel: Pixel, f: impl Fn(&mut Bitmap, Rect)) -> Pixel {
+fn adjusted(pixel: Pixel, adjustment: Adjustment) -> Pixel {
     let mut bitmap = one(pixel);
     let rect = bitmap.rect();
-    f(&mut bitmap, rect);
+    adjustment.apply_masked(&mut bitmap, rect, None);
     bitmap.get(0, 0).unwrap()
+}
+
+fn invert(bitmap: &mut Bitmap, rect: Rect) {
+    Adjustment::Invert.apply_masked(bitmap, rect, None);
+}
+
+/// Brightness and contrast on one pixel.
+fn bc(pixel: Pixel, brightness: i32, contrast: i32) -> Pixel {
+    adjusted(
+        pixel,
+        Adjustment::BrightnessContrast {
+            brightness,
+            contrast,
+        },
+    )
 }
 
 /// A 3x2 bitmap whose pixels are all different: `[x, y, 0, 255]`.
@@ -160,7 +175,7 @@ fn box_fit_makes_a_thumbnail() {
 
 #[test]
 fn invert_keeps_alpha() {
-    let f = |p| adjusted(p, invert);
+    let f = |p| adjusted(p, Adjustment::Invert);
     assert_eq!(f([10, 20, 30, 255]), [245, 235, 225, 255]);
     assert_eq!(f([10, 20, 30, 128]), [245, 235, 225, 128]);
     assert_eq!(f([0, 255, 128, 255]), [255, 0, 127, 255]);
@@ -171,7 +186,7 @@ fn invert_keeps_alpha() {
 
 #[test]
 fn black_and_white_uses_luma() {
-    let f = |p| adjusted(p, black_and_white);
+    let f = |p| adjusted(p, Adjustment::BlackAndWhite);
     assert_eq!(f([255, 0, 0, 255]), [76, 76, 76, 255]);
     assert_eq!(f([0, 255, 0, 255]), [150, 150, 150, 255]);
     assert_eq!(f([0, 0, 255, 255]), [29, 29, 29, 255]);
@@ -184,7 +199,7 @@ fn black_and_white_uses_luma() {
 
 #[test]
 fn sepia_tints_the_picture() {
-    let f = |p| adjusted(p, sepia);
+    let f = |p| adjusted(p, Adjustment::Sepia);
     assert_eq!(f([100, 100, 100, 255]), [135, 120, 94, 255]);
     assert_eq!(f([0, 0, 0, 255]), [0, 0, 0, 255]);
     assert_eq!(f([255, 255, 255, 255]), [255, 255, 240, 255]);
@@ -194,7 +209,7 @@ fn sepia_tints_the_picture() {
 
 #[test]
 fn brightness_adds_and_clamps() {
-    let f = |p, b, c| adjusted(p, |bm, r| brightness_contrast(bm, r, b, c));
+    let f = bc;
     assert_eq!(f([100, 150, 200, 255], 20, 0), [120, 170, 220, 255]);
     assert_eq!(f([100, 150, 200, 255], -50, 0), [50, 100, 150, 255]);
     assert_eq!(f([250, 10, 0, 255], 30, 0), [255, 40, 30, 255]);
@@ -211,7 +226,7 @@ fn brightness_adds_and_clamps() {
 
 #[test]
 fn contrast_spreads_around_the_middle() {
-    let f = |p, b, c| adjusted(p, |bm, r| brightness_contrast(bm, r, b, c));
+    let f = bc;
     // Contrast 50 doubles the distance from 127.
     assert_eq!(f([200, 200, 200, 255], 0, 50), [255, 255, 255, 255]);
     assert_eq!(f([100, 100, 100, 255], 0, 50), [73, 73, 73, 255]);
@@ -230,7 +245,14 @@ fn contrast_spreads_around_the_middle() {
 }
 
 fn hs(p: Pixel, hue: i32, sat: i32, light: i32) -> Pixel {
-    adjusted(p, |b, r| hue_saturation(b, r, hue, sat, light))
+    adjusted(
+        p,
+        Adjustment::HueSaturation {
+            hue,
+            saturation: sat,
+            lightness: light,
+        },
+    )
 }
 
 #[test]
@@ -296,49 +318,4 @@ fn adjustments_stay_inside_the_rect() {
         Rect::from_points((i32::MIN, i32::MIN), (i32::MAX, i32::MAX)),
     );
     assert_eq!(b.get(0, 0), Some([245, 245, 245, 255]));
-}
-
-#[test]
-fn the_adjustment_enum_matches_the_functions() {
-    let cases = [
-        Adjustment::Invert,
-        Adjustment::BlackAndWhite,
-        Adjustment::Sepia,
-        Adjustment::BrightnessContrast {
-            brightness: 10,
-            contrast: 20,
-        },
-        Adjustment::HueSaturation {
-            hue: 30,
-            saturation: 120,
-            lightness: -10,
-        },
-    ];
-    for adj in cases {
-        let mut a = Bitmap::new(2, 2, [90, 140, 200, 255]);
-        let mut b = a.clone();
-        let rect = a.rect();
-        adj.apply(&mut a, rect);
-        match adj {
-            Adjustment::Invert => invert(&mut b, rect),
-            Adjustment::BlackAndWhite => black_and_white(&mut b, rect),
-            Adjustment::Sepia => sepia(&mut b, rect),
-            Adjustment::BrightnessContrast {
-                brightness,
-                contrast,
-            } => brightness_contrast(&mut b, rect, brightness, contrast),
-            Adjustment::HueSaturation {
-                hue,
-                saturation,
-                lightness,
-            } => hue_saturation(&mut b, rect, hue, saturation, lightness),
-        }
-        assert_eq!(a, b, "{}", adj.name());
-        assert_ne!(
-            a.get(0, 0),
-            Some([90, 140, 200, 255]),
-            "{} did nothing",
-            adj.name()
-        );
-    }
 }

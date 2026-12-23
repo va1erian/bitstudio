@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tools that fill an area: Gradient and Paint Bucket, and the Color
 //! Picker that reads one.
 

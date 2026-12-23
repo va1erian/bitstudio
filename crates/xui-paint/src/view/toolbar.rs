@@ -1,12 +1,10 @@
-#![forbid(unsafe_code)]
-
 //! The tool grid: a custom-painted block of tool cells, two to a row, down the
 //! left of the window.
 //!
-//! xui's [`Toolbar`](xui_core::widget::Toolbar) has no persistent selected state
-//! and no way to report which mouse button or modifier was used, so the grid is
-//! one [`NodeKind::Custom`](xui_core::backend::NodeKind::Custom) node here that
-//! paints its own glyphs and maps clicks to [`Msg`].
+//! xui's [`Toolbar`](xui_core::widget::Toolbar) has no group in which one item is
+//! on, no second column and no report of the item under the pointer, so the grid is
+//! one [`NodeKind::Custom`] node that paints its own glyphs and maps clicks to
+//! [`Msg`].
 //!
 //! xui's [`Tooltip`](xui_core::widget::Tooltip) attaches to a whole node, so it
 //! cannot name one cell of this grid. The grid reports the hovered tool instead
@@ -31,6 +29,12 @@ const CELL: xui_core::Dip = xui_core::Dip(32.0);
 pub const COLUMNS: i32 = 2;
 /// The design width the grid asks of the layout: its cells plus a margin.
 pub const WIDTH: xui_core::Dip = xui_core::Dip(COLUMNS as f32 * 32.0 + 8.0);
+
+/// Whether the app offers `tool`: the Text tool needs a rasterizer (`has_text`),
+/// since without one it could only say that there are no fonts.
+pub(super) fn offered(tool: Tool, has_text: bool) -> bool {
+    has_text || tool != Tool::Text
+}
 
 /// The cell size in device pixels.
 fn cell_px(dpi: u32) -> i32 {
@@ -72,9 +76,9 @@ impl State {
 
 mod paint;
 
-// xui gap: G7 — `Toolbar` has no persistent active state, G15 — no font is
-// bundled, and G16 — a `Tooltip` cannot name one cell, so every cell is an icon
-// drawn by this custom node and the hovered tool is named in the status bar.
+// xui gap: G7 — `Toolbar` cannot be a two-column radio group, so this custom node
+// draws the cells. xui gap: G16 — a `Tooltip` cannot name one cell, so the status
+// bar names the hovered tool.
 /// A grid of tool cells.
 pub struct ToolStrip {
     control: Control<Msg>,
@@ -83,15 +87,19 @@ pub struct ToolStrip {
 }
 
 impl ToolStrip {
-    /// Creates the grid of every tool; the window layout places it.
-    pub fn new(ui: &Ui<Msg>) -> Result<ToolStrip> {
+    /// Creates the grid of the tools the app offers (see [`offered`]); the
+    /// window layout places it.
+    pub fn new(ui: &Ui<Msg>, has_text: bool) -> Result<ToolStrip> {
         let control = Control::new(
             ui,
             &NodeSpec::new(NodeKind::Custom, Rect::default()).tab_stop(),
         )?;
         let keys = KeyOwner::new(false);
         let state = Rc::new(State {
-            items: Tool::ALL.to_vec(),
+            items: Tool::ALL
+                .into_iter()
+                .filter(|tool| offered(*tool, has_text))
+                .collect(),
             bounds: Cell::new(Rect::default()),
             dpi: Cell::new(ui.dpi()),
             active: Cell::new(Tool::Pencil),
@@ -130,20 +138,10 @@ impl ToolStrip {
         self.keys.clone()
     }
 
-    /// The grid's node identity.
-    pub fn id(&self) -> WidgetId {
-        self.control.id()
-    }
-
     /// Refreshes the active tool from `model`.
     pub fn sync(&self, model: &Model) {
         self.state.active.set(model.tool());
         self.control.invalidate();
-    }
-
-    /// Shows or hides the grid.
-    pub fn set_visible(&self, visible: bool) {
-        self.control.set_visible(visible);
     }
 }
 

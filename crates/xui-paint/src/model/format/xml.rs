@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! A tag scanner for `stack.xml`, which is untrusted input.
 //!
 //! Not an XML parser: it yields the start, end and empty tags with their

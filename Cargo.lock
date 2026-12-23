@@ -4109,6 +4109,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "tiny-skia",
+ "xui-canvas",
  "xui-core",
 ]
 

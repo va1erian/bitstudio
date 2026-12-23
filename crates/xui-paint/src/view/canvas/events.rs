@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The canvas event mapper: pointer input to picture coordinates, the wheel to
 //! scrolling and zooming, Space and the middle button to panning.
 

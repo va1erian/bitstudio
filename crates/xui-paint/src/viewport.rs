@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Which part of the picture the canvas shows, and how big.
 //!
 //! Pure arithmetic, no `Ui`: the canvas maps pointer positions through it and
@@ -222,22 +220,6 @@ impl Viewport {
         let at = |v: i32, origin: i32| (f64::from(v) * self.zoom).round() as i32 - origin;
         (at(x, self.origin.0), at(y, self.origin.1))
     }
-
-    /// The picture pixels visible in a `view`-sized window, clipped to `doc`.
-    pub fn visible(&self, doc: (u32, u32), view: (i32, i32)) -> Rect {
-        let (x0, y0) = self.to_doc(0, 0);
-        // The exclusive end: the first picture pixel wholly past the view.
-        let end = |v: i32, origin: i32| {
-            ((f64::from(v) + f64::from(origin)) / self.zoom - 1e-9).ceil() as i32
-        };
-        Rect {
-            x0,
-            y0,
-            x1: end(view.0, self.origin.0),
-            y1: end(view.1, self.origin.1),
-        }
-        .intersect(Rect::new(0, 0, doc.0, doc.1))
-    }
 }
 
 #[cfg(test)]
@@ -334,14 +316,10 @@ mod tests {
         let mut vp = Viewport::new();
         vp.fit((1600, 1200), VIEW);
         assert_eq!(vp.zoom(), 0.5);
-        assert_eq!(vp.visible((1600, 1200), VIEW), Rect::new(0, 0, 1600, 1200));
         vp.actual_size((1600, 1200), VIEW);
         assert_eq!(vp.percent(), 100);
         // Zooming keeps the centre of the view: the middle of the picture.
-        assert_eq!(
-            vp.visible((1600, 1200), VIEW),
-            Rect::new(400, 300, 800, 600)
-        );
+        assert_eq!(vp.origin(), (400, 300));
     }
 
     #[test]
@@ -408,6 +386,5 @@ mod tests {
         vp.zoom_to(0.0, (0, 0), DOC, (0, 0));
         let _ = vp.to_doc(i32::MIN, i32::MAX);
         let _ = vp.to_view(i32::MAX, i32::MIN);
-        let _ = vp.visible((1, 1), (0, 0));
     }
 }

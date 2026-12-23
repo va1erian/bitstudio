@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! One undoable step.
 //!
 //! An [`Edit`] stores what is needed to reverse itself, and applying it swaps

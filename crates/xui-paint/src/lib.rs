@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The picture editor of BitStudio, built on [`xui_core`].
 //!
 //! - [`model`] is pure logic: layers, selections, paint tools, file formats and
@@ -22,14 +20,10 @@ pub mod view;
 pub mod viewport;
 
 pub use model::{Bitmap, Model, Tool};
-pub use storage::{MemoryStorage, Storage};
+pub use storage::Storage;
 pub use view::{Msg, Observer, PaintApp, SystemClipboard};
 
 /// The default canvas width in pixels.
 pub const DEFAULT_WIDTH: u32 = 320;
 /// The default canvas height in pixels.
 pub const DEFAULT_HEIGHT: u32 = 240;
-/// The largest canvas side in pixels.
-pub const MAX_CANVAS_SIDE: u32 = 16384;
-/// The byte cap on the undo/redo history (64 MiB).
-pub const HISTORY_BYTES: usize = 64 * 1024 * 1024;

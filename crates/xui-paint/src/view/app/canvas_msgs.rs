@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What canvas input means: the model's tools for most, the view's own for
 //! Zoom, and text typing.
 

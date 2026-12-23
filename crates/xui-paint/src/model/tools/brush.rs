@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Round brush coverage: a dab is a disc, a segment the capsule swept by a disc.
 //!
 //! A capsule is exactly the union of every dab along the segment, so a fast

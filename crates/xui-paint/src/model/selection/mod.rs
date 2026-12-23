@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The selection: a bounding rectangle plus an optional 8-bit mask.
 //!
 //! `mask: None` means the rectangle exactly, the common case, kept free. A mask
@@ -90,11 +88,6 @@ impl Selection {
     /// Whether the selection is exactly its bounding rectangle.
     pub fn is_rect(&self) -> bool {
         self.mask.is_none()
-    }
-
-    /// The width and height of the bounds.
-    pub fn size(&self) -> (u32, u32) {
-        (self.bounds.width(), self.bounds.height())
     }
 
     /// The coverage of pixel `(x, y)`: 0 outside, 255 inside, in between for a

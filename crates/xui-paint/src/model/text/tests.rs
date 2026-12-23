@@ -150,15 +150,11 @@ fn moving_the_block_moves_the_commit() {
 }
 
 #[test]
-fn commit_and_cancel() {
+fn a_block_without_ink_commits_nothing() {
     let blank = TextEdit::new((0, 0), TextStyle::default());
     assert!(blank.commit(&Fake).is_none());
     let spaces = typed("   ");
     assert!(spaces.commit(&Fake).is_none(), "no ink, nothing to commit");
-    let edit = typed("ab");
-    let before = edit.text();
-    edit.clone().cancel();
-    assert_eq!(edit.text(), before);
 }
 
 #[test]

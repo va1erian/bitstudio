@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Text tool in the model: a block being edited and the pixels it shows.
 //!
 //! The text is painted into the layer on every change (see [`Live`]) in the
@@ -74,11 +72,6 @@ impl Model {
     /// Gives the Text tool its rasterizer; without one the tool does nothing.
     pub fn set_text_rasterizer(&mut self, rasterizer: Rc<dyn TextRasterizer>) {
         self.rasterizer = Some(rasterizer);
-    }
-
-    /// The rasterizer, if the host supplied one.
-    pub fn text_rasterizer(&self) -> Option<&Rc<dyn TextRasterizer>> {
-        self.rasterizer.as_ref()
     }
 
     /// Whether a text block is being edited.
@@ -172,14 +165,6 @@ impl Model {
         }
         if let Some(session) = &mut self.text {
             session.edit.insert(c);
-            self.refresh_text();
-        }
-    }
-
-    /// Inserts pasted text at the caret.
-    pub fn type_str(&mut self, text: &str) {
-        if let Some(session) = &mut self.text {
-            session.edit.insert_str(text);
             self.refresh_text();
         }
     }

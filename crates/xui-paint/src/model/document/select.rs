@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Selections on the model: the commands (select all, invert, ...), the four
 //! selection tools' drags, and Erase / Fill Selection.
 //!

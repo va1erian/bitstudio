@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image > Canvas Size: a new canvas size with the picture pinned to one of
 //! nine anchors, the new area transparent or the secondary colour.
 //!
@@ -13,7 +11,7 @@ use xui_core::arrange::{
     GroupBuild, Handle, Layout, LayoutExt, column, group, label, radio_group, row, toggle_button,
 };
 use xui_core::layout::Align;
-use xui_core::widget::{Button, Edit, GroupBox, HasText, Label, RadioGroup, ToggleButton};
+use xui_core::widget::{Edit, GroupBox, HasText, Label, RadioGroup, ToggleButton};
 
 use super::{button_row, field_row, parse_side, show_radio};
 use crate::model::{Anchor, CanvasFill, Pixel};
@@ -45,8 +43,6 @@ pub(in crate::view) struct CanvasSizeDialog {
     fill: Handle<RadioGroup<Msg>>,
     secondary: Handle<Label<Msg>>,
     summary: Handle<Label<Msg>>,
-    ok: Handle<Button<Msg>>,
-    cancel: Handle<Button<Msg>>,
     anchor: Cell<Anchor>,
     base: Cell<(u32, u32)>,
 }
@@ -61,8 +57,6 @@ impl CanvasSizeDialog {
             fill: Handle::new(),
             secondary: Handle::new(),
             summary: Handle::new(),
-            ok: Handle::new(),
-            cancel: Handle::new(),
             anchor: Cell::new(Anchor::Center),
             base: Cell::new((1, 1)),
         }
@@ -137,8 +131,8 @@ impl CanvasSizeDialog {
             label("").bind(&self.summary).fixed(24.0),
             button_row(
                 "Pixels beyond a smaller canvas are cropped.",
-                (Msg::CanvasSize(CanvasSizeMsg::Ok), &self.ok),
-                (Msg::CanvasSize(CanvasSizeMsg::Cancel), &self.cancel),
+                Msg::CanvasSize(CanvasSizeMsg::Ok),
+                Msg::CanvasSize(CanvasSizeMsg::Cancel),
             ),
         ));
         group("Canvas Size", content).bind(&self.frame)

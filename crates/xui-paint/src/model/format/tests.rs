@@ -343,7 +343,6 @@ fn extensions_pick_the_save_format() {
     }
     assert!(Format::OpenRaster.keeps_layers() && !Format::Png.keeps_layers());
     assert!(Format::Png.can_save() && !Format::Jpeg.can_save());
-    assert_eq!(Format::OpenRaster.mime(), "image/openraster");
 }
 
 #[test]

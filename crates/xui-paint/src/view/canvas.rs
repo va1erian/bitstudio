@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The canvas widget: a custom-painted node that shows the picture at the
 //! viewport's zoom, a live shape preview and a brush cursor, and maps pointer
 //! input to picture coordinates.
@@ -26,8 +24,6 @@ use crate::viewport::Viewport;
 pub use state::CanvasState;
 pub use tweak::{AdjustPreview, LayerStack};
 
-// xui gap: G1 — a `Custom` node with a painter and event closures is built from
-// the public `Control` primitive rather than a dedicated canvas widget.
 /// A canvas interaction, in picture pixels (the document's own coordinates,
 /// whatever the zoom).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -182,7 +178,7 @@ impl PaintCanvas {
             state.lasso = lasso.to_vec();
             changed = true;
         }
-        let animate = !ants::is_empty(&state.edges) || !state.lasso.is_empty() || state.editing;
+        let animate = !state.edges.is_empty() || !state.lasso.is_empty() || state.editing;
         drop(state);
         self.animate_ants(animate);
         if changed {
@@ -284,10 +280,12 @@ impl PaintCanvas {
         self.zoom(|vp, doc, view| vp.actual_size(doc, view));
     }
 
-    /// Shows or hides the pixel grid (drawn from 800%).
-    pub fn set_grid(&self, grid: bool) {
-        self.state.borrow_mut().set_grid(grid);
+    /// Shows the pixel grid (drawn from 800%) or hides it; returns whether it
+    /// is shown now.
+    pub fn toggle_grid(&self) -> bool {
+        let shown = self.state.borrow_mut().toggle_grid();
         self.control.invalidate();
+        shown
     }
 
     fn zoom(&self, change: impl FnOnce(&mut Viewport, (u32, u32), (i32, i32))) {
