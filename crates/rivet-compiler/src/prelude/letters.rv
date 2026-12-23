@@ -1,28 +1,32 @@
 // ---- Letters of their own width ----
 //
 // They are drawn into `__LETTER_TILES` tiles, whose cells begin at `__LETTERS`.
-// A cell gets one when a letter first touches it. Nobody gives tiles back: one
+// The tail of a letter, as of a `g`, goes into the cell below. A cell gets a tile
+// when a letter first touches it. Nobody gives tiles back: one
 // is free as soon as its cell shows something else.
 
 // The cell each tile was last put in: layer, y and x in 1, 5 and 6 bits.
 resource __letter_cells: [u16; __LETTER_TILES] = [0; __LETTER_TILES];
+// The tiles before this one belong to the pictures of the stage.
+resource __first_letter: u16 = __LETTERS_TAKEN_AT_FIRST;
 // Taken in turn, so that one just freed has left the screen before it is drawn.
-resource __letter_next: u16 = 0;
+resource __letter_next: u16 = __LETTERS_TAKEN_AT_FIRST;
 // The frame in which none was free. Looking at all of them takes a console a
 // frame, so it happens once in one.
 resource __letters_full: u16 = 65535;
 
 // The tile that is drawn into for a cell; not below `__LETTER_TILES` if none is.
 fn __letter_tile(layer: u8, column: u16, y: u16) -> u16 {
-    hal::get_cell(layer, column, y) - __LETTERS.over() as u16
+    let tile = hal::get_cell(layer, column, y) - __LETTERS.over() as u16;
+    if tile < __first_letter { __LETTER_TILES } else { tile }
 }
 
 fn __new_letter_tile(layer: u8, column: u16, y: u16) -> u16 {
     let mut tile = 0 as u16;
-    let mut left = if __letters_full == __ticks { 0 } else { __LETTER_TILES };
+    let mut left = if __letters_full == __ticks { 0 } else { __LETTER_TILES - __first_letter };
     loop {
         tile = __letter_next;
-        __letter_next = if tile + 1 == __LETTER_TILES { 0 } else { tile + 1 };
+        __letter_next = if tile + 1 == __LETTER_TILES { __first_letter } else { tile + 1 };
         let old = __letter_cells[tile];
         if __letter_tile((old >> 11) as u8, old & 63, old >> 6 & 31) != tile { break; }
         if left == 0 {
@@ -40,8 +44,19 @@ fn __new_letter_tile(layer: u8, column: u16, y: u16) -> u16 {
 
 fn __write_letter(layer: u8, x: i16, y: i16, code: u8) -> i16 {
     let letter = code.clamp(32, 127) - 32;
+    let width = __WIDTHS[letter] as i16;
+    __draw_part(layer, x, y as u16, letter, width);
+    if __HAS_TAILS {
+        let tail = __TAILS[letter];
+        if tail > 0 { __draw_part(layer, x, y as u16 + 1, tail, width); }
+        else { __cut_tails(layer, x, y as u16 + 1, width); }
+    }
+    x + width
+}
+
+// Draws a picture into the one or two cells it touches.
+fn __draw_part(layer: u8, x: i16, row: u16, picture: u8, width: i16) {
     let column = (x >> 3) as u16;
-    let row = y as u16;
     let inset = x & 7;
     let mut tile = __letter_tile(layer, column, row);
     if tile >= __LETTER_TILES {
@@ -49,14 +64,24 @@ fn __write_letter(layer: u8, x: i16, y: i16, code: u8) -> i16 {
         // Paper up to where the letter begins.
         if inset > 0 { hal::draw_letter(tile, 0 as u8, 0); }
     }
-    hal::draw_letter(tile, letter, inset);
-    let width = __WIDTHS[letter] as i16;
+    hal::draw_letter(tile, picture, inset);
     if inset + width > 8 {
         tile = __letter_tile(layer, column + 1, row);
         if tile >= __LETTER_TILES { tile = __new_letter_tile(layer, column + 1, row); }
-        hal::draw_letter(tile, letter, inset - 8);
+        hal::draw_letter(tile, picture, inset - 8);
     }
-    x + width
+}
+
+// Below a letter without a tail, nothing stays of what was there before.
+fn __cut_tails(layer: u8, x: i16, row: u16, width: i16) {
+    let column = (x >> 3) as u16;
+    let inset = x & 7;
+    let mut tile = __letter_tile(layer, column, row);
+    if tile < __LETTER_TILES { hal::draw_letter(tile, 0 as u8, inset); }
+    if inset + width > 8 {
+        tile = __letter_tile(layer, column + 1, row);
+        if tile < __LETTER_TILES { hal::draw_letter(tile, 0 as u8, 0); }
+    }
 }
 
 fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {
@@ -107,26 +132,4 @@ fn __text_width(t: text) -> i16 {
         width += __WIDTHS[__TEXT[start + i] - 32] as i16;
     }
     width
-}
-
-fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {
-    let mut rest = value.abs();
-    let mut column = x + digits;
-    while column > x {
-        column -= 1;
-        let mut digit = 0 as u16;
-        if rest > 65535 {
-            digit = (rest % 10) as u16;
-            rest = rest / 10;
-        } else {
-            // Most numbers are small, and short divisions are much faster.
-            let short = rest as u16;
-            digit = short % 10;
-            rest = (short / 10) as i32;
-        }
-        hal::set_cell(layer, column as u16, y as u16, (__FONT + 16 + digit).over());
-    }
-    if value < 0 {
-        hal::set_cell(layer, x as u16, y as u16, (__FONT + 13).over());
-    }
 }

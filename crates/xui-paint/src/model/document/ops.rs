@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Whole-document actions: undo/redo, clear, resize, new and load.
 
 use super::Model;

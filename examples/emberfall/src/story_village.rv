@@ -1,46 +1,50 @@
 // Emberfall and its houses.
 
 fn fill_village() {
-    trap(4, 4, door_elder);
-    trap(18, 4, door_inn);
-    trap(6, 15, door_shop);
-    trap(15, 15, door_ranger);
-    trap(10, 19, village_gate);
-    spot(11, 7, brazier);
-    spot(14, 11, well);
-    spot(12, 18, village_sign);
+    trap(5, 6, door_elder);
+    trap(23, 6, door_inn);
+    trap(10, 18, door_shop);
+    trap(23, 18, door_ranger);
+    trap(15, 23, village_gate);
+    trap(16, 23, village_gate);
+    // The brazier and the well are two cells wide.
+    for x in 13..15 { spot(x, 9, brazier); }
+    for x in 17..19 { spot(x, 12, well); }
+    spot(14, 21, village_sign);
     if is(Flag::FlameBack) {
         flame = spawn (
             Pos { x: -64.0, y: 0.0 },
-            Sprite { image: THINGS, frame: 2 },
-            At { x: 176, y: 102, column: 11, row: 6 },
+            Sprite { image: FIRE },
+            // Whoever stands below the brazier is in front of its fire.
+            Depth { feet: 66 },
+            At { x: 208, y: 93, column: 13, row: 8 },
         );
     }
-    person(4, 8, 9, Dir::Down, woman).add(Wander { wait: 60 });
-    person(5, 19, 11, Dir::Left, farmer).add(Wander { wait: 90 });
-    person(7, 9, 18, Dir::Right, guard);
+    person(VILLAGE_FOLK, 0, 9, 9, Dir::Down, woman).add(Wander { wait: 60 });
+    person(VILLAGE_FOLK, 1, 21, 10, Dir::Left, farmer).add(Wander { wait: 90 });
+    person(VILLAGE_FOLK, 2, 17, 21, Dir::Left, guard);
 }
 
 resource flame: Entity = none;
 
-system flicker when here == Area::Village && view == View::Explore {
-    if is(Flag::FlameBack) && flame.has(At) { flame[Sprite].frame = 2 + (screen.ticks >> 3 & 1) as u8; }
+system flicker when here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
+    if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
 }
 
 script enter_village {
     if is(Flag::MetElder) { return; }
-    say("EMBERFALL. The great brazier in the square is cold.");
+    say("Emberfall. The great brazier in the square is cold.");
 }
 
 script leave_village {
     if is(Flag::MetElder) && !is(Flag::BanditBeaten) && trip.area == Area::World {
-        talk("GUARD", "Stay on the road and you will be safe. Mostly.");
+        talk("Guard", "Stay on the road and you will be safe. Mostly.");
     }
 }
 
 script village_gate {
     if !is(Flag::MetElder) {
-        talk("GUARD", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
+        talk("Guard", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
         walk_party(Dir::Up);
         return;
     }
@@ -68,7 +72,7 @@ script brazier {
         return;
     }
     if !has(Item::Ember) {
-        say("Cold ashes. Someone has scratched the wall: IT WENT EAST.");
+        say("Cold ashes. Someone has scratched the wall: It went east.");
         return;
     }
     if ask("Lay the ember in the brazier?") { run(ending); }
@@ -84,26 +88,26 @@ script well {
 }
 
 script village_sign {
-    say("NORTH: the square. SOUTH: the world. Mind the woods.");
+    say("North: the square. South: the world. Mind the woods.");
 }
 
 script woman {
     if is(Flag::FlameBack) {
-        talk("MAUD", "The children are playing outside again!");
+        talk("Maud", "The children are playing outside again!");
     } else {
-        talk("MAUD", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
+        talk("Maud", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
     }
 }
 
 script farmer {
-    talk("OLAF", "START or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
+    talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
 }
 
 script guard {
     if party.size < 3 {
-        talk("GUARD", "FINN the ranger lives in the house down here. A third bow would not hurt.");
+        talk("Guard", "Finn the ranger lives in the house down here. A third bow would not hurt.");
     } else {
-        talk("GUARD", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
+        talk("Guard", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
     }
 }
 
@@ -112,8 +116,8 @@ script guard {
 // All houses look alike inside. This is the door the party came through.
 resource house: i16 = 0;
 
-const HOUSE_X: [i16; 4] = [4, 18, 6, 15];
-const HOUSE_Y: [i16; 4] = [5, 5, 16, 16];
+const HOUSE_X: [i16; 4] = [5, 23, 10, 23];
+const HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
 
 script door_elder { go_inside(0); }
 script door_inn { go_inside(1); }
@@ -123,7 +127,7 @@ script door_ranger { go_inside(3); }
 fn go_inside(which: i16) {
     house = which;
     play(DOOR);
-    warp(Area::House, 5, 8, Dir::Up);
+    warp(Area::House, 6, 10, Dir::Up);
 }
 
 script go_outside {
@@ -132,30 +136,38 @@ script go_outside {
 }
 
 fn fill_house() {
-    trap(5, 9, go_outside);
-    trap(6, 9, go_outside);
+    trap(6, 11, go_outside);
+    trap(7, 11, go_outside);
     match house {
-        0 => person(3, 5, 4, Dir::Down, elder),
-        1 => person(4, 5, 4, Dir::Down, innkeeper),
-        2 => person(6, 5, 4, Dir::Down, merchant),
-        _ => if party.size < 3 { person(1, 6, 6, Dir::Down, ranger) } else { none },
+        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
+        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
+        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
+        _ => if party.size < 3 { finn() } else { none },
     };
-    if house == 3 { chest(9, 6, Item::Herb, 0, Flag::ChestHouse); }
+    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
+}
+
+// Finn at home: a hero who has not joined yet.
+fn finn() -> Entity {
+    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
+    e[Person].look = 7;
+    e[Person].steps = 2;
+    e
 }
 
 script elder {
     if is(Flag::FlameBack) {
-        talk("ELDER", "Songs will be sung about you. Short ones, but still.");
+        talk("Elder", "Songs will be sung about you. Short ones, but still.");
     } else if has(Item::Ember) {
-        talk("ELDER", "You have it! Quick, to the brazier in the square!");
+        talk("Elder", "You have it! Quick, to the brazier in the square!");
     } else if is(Flag::MetElder) {
-        talk("ELDER", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
+        talk("Elder", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
     } else {
-        talk("ELDER", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
+        talk("Elder", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
         if ask("Will you bring the ember back?") {
-            talk("ELDER", "Bless you. Take this for the road.");
+            talk("Elder", "Bless you. Take this for the road.");
         } else {
-            talk("ELDER", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
+            talk("Elder", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
         }
         give_gold(40);
         set(Flag::MetElder);
@@ -163,13 +175,13 @@ script elder {
 }
 
 script innkeeper {
-    talk("HILDE", "A bed is 8 gold for all of you.");
+    talk("Hilde", "A bed is 8 gold for all of you.");
     if !ask("Stay for the night?") { return; }
     if pay(8) {
         rest();
-        talk("HILDE", "Good morning! You snore, the one with the helmet.");
+        talk("Hilde", "Good morning! You snore, the one with the helmet.");
     } else {
-        talk("HILDE", "No gold, no blanket.");
+        talk("Hilde", "No gold, no blanket.");
     }
 }
 
@@ -179,39 +191,37 @@ script wake_up {
     heal_party();
     trip.area = Area::House;
     trip.x = 3;
-    trip.y = 3;
+    trip.y = 4;
     trip.dir = Dir::Down;
     run(travel);
     run(after_waking);
 }
 
 script after_waking {
-    talk("HILDE", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
+    talk("Hilde", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
 }
 
 script merchant {
-    talk("DORA", "Everything a hero needs. Remember to put it on: EQUIP, in your bag.");
+    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
     shop();
-    talk("DORA", "Come back alive, dear.");
+    talk("Dora", "Come back alive, dear.");
 }
 
 script ranger {
-    talk("FINN", "The deer are gone and my bow is bored. You are looking for the ember?");
-    if !ask("Let FINN the ranger join you?") {
-        talk("FINN", "Your loss. I will be here.");
+    talk("Finn", "The deer are gone and my bow is bored. You are looking for the ember?");
+    if !ask("Let Finn the ranger join you?") {
+        talk("Finn", "Your loss. I will be here.");
         return;
     }
     party.size = 3;
-    window(LEFT, 1, 32, 6);
-    label(LEFT + 2, 2, "WHO IS FINN?");
-    window(LEFT, 7, 32, 12);
+    open_sheet("Who is Finn?");
     roll_hero_at(2, COLUMN);
     wait(40);
     front.clear();
     // Someone who joins late has seen something of the world.
     if hero.level[0] > 2 { hero.xp[2] = 60; }
     play(LEVEL_UP);
-    say("FINN joins the party!");
+    say("Finn joins the party!");
     let new = who;
     new.remove(Solid);
     new.remove(Talk);
@@ -228,14 +238,14 @@ script ending {
     stop_music();
     play(FLAME);
     for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
-    warp(Area::Village, 11, 8, Dir::Up);
+    warp(Area::Village, 13, 10, Dir::Up);
     run(celebrate);
 }
 
 script celebrate {
     play_music(ENDING_SONG);
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
-    talk("ELDER", "Three hundred years more! And this time we will put a lid on it.");
+    talk("Elder", "Three hundred years more! And this time we will put a lid on it.");
     window(LEFT + 8, 2, 16, 3);
     centred(3, "T H E   E N D");
     wait(200);

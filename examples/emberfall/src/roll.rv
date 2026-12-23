@@ -1,6 +1,6 @@
 // Dice decide what the heroes are like: three for every stat.
 
-const DIE: tile = UI + 16;
+tiles DIE = "gfx/dice.png";
 // The names of the stats are left of the columns.
 const COLUMN: i16 = LEFT + 12;
 
@@ -12,19 +12,22 @@ fn make_party() {
     back.clear();
     screen.gradient(NIGHT, 0);
     lights_on();
-    window(LEFT, 1, 32, 6);
-    label(LEFT + 2, 2, "ROLL THE DICE FOR");
-    label(LEFT + 2, 3, "THE FATE OF YOUR PARTY");
-    window(LEFT, 7, 32, 12);
+    open_sheet("Roll the dice!");
     let mut happy = false;
     while !happy {
         party.size = 2;
         roll_hero(0);
         roll_hero(1);
-        happy = ask("Will you play with these two? (NO rolls the dice again)");
+        happy = ask("Will you play with these two? (No rolls the dice again)");
     }
     fade_out();
     front.clear();
+}
+
+// The page that heroes are written on, with room for dice at its right.
+fn open_sheet(title: text) {
+    window(LEFT, 0, 32, 19);
+    label(LEFT + 2, 1, title);
 }
 
 fn roll_hero(who: i16) {
@@ -33,17 +36,17 @@ fn roll_hero(who: i16) {
 
 // Rolls one hero in the open window, in the column at `x`.
 fn roll_hero_at(who: i16, x: i16) {
-    paper(x, 8, 6, 9);
-    label(x, 8, HERO_NAMES[who]);
-    label(x, 9, JOB_NAMES[hero.job[who]]);
+    paper(x, 3, 6, 15);
+    label(x, 3, HERO_NAMES[who]);
+    label(x, 5, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        label(LEFT + 2, 11 + i, STAT_NAMES[i]);
+        label(LEFT + 2, 7 + i * LINE, STAT_NAMES[i]);
         let value = throw_dice(LEFT + 25);
         hero.stats[who * STATS + i] = value;
-        tally(x + 2, 11 + i, value as i32, 2);
+        tally(x + 1, 7 + i * LINE, value as i32, 3);
     }
     ready(who);
-    label(LEFT + 2, 17, "HEALTH");
+    label(LEFT + 2, 17, "Health");
     tally(x + 1, 17, hero.most_hp[who] as i32, 3);
 }
 
@@ -52,12 +55,12 @@ fn throw_dice(x: i16) -> i16 {
     let mut sum = 0;
     for i in 0..3 {
         for turn in 0..3 {
-            for die in i..3 { draw_die(x + die * 2, 2, dice(1, 6)); }
+            for die in i..3 { draw_die(x + die * 2, 1, dice(1, 6)); }
             if turn == 0 { play(DICE); }
             wait(2);
         }
         let value = dice(1, 6);
-        draw_die(x + i * 2, 2, value);
+        draw_die(x + i * 2, 1, value);
         sum += value;
     }
     wait(3);
@@ -68,6 +71,6 @@ fn draw_die(x: i16, y: i16, value: i16) {
     let look = DIE + (value - 1) * 2;
     front.put(x, y, look.over());
     front.put(x + 1, y, (look + 1).over());
-    front.put(x, y + 1, (look + 16).over());
-    front.put(x + 1, y + 1, (look + 17).over());
+    front.put(x, y + 1, (look + 12).over());
+    front.put(x + 1, y + 1, (look + 13).over());
 }

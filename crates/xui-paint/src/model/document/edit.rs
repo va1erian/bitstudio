@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool actions: begin/extend/end. A child of `model` so it can touch the
 //! document's private fields. Every drawing tool paints into the active layer
 //! through the selection and records one history entry per action; the tools
@@ -155,12 +153,6 @@ impl Model {
     /// Whether a drag is currently in progress.
     pub fn is_dragging(&self) -> bool {
         self.drag.is_some()
-    }
-
-    /// Samples the pixel at `(x, y)` into the given side, as the Color Picker
-    /// does with its current options.
-    pub fn pick(&mut self, x: i32, y: i32, side: Side) {
-        self.pick_at(x, y, side);
     }
 
     /// Turns a finished capture into one history entry called `name`.

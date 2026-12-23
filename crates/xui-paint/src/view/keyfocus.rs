@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Which of the window's own controls has the keyboard.
 //!
 //! The window's key hook sees every key before the focused widget and cannot

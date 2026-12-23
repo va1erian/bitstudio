@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The layer commands, Layer Properties, the History jump and the image-wide
 //! flips and turns: the app side of the Layers panel and its menus.
 
@@ -51,7 +49,9 @@ impl PaintApp {
                 if let Some(layer) = self.model.document().layer(index) {
                     let mut props = layer.props();
                     props.visible = !props.visible;
-                    let _ = self.model.set_layer_props(index, props);
+                    if let Err(error) = self.model.set_layer_props(index, props) {
+                        self.message = Some(format!("Layer visibility failed: {error}"));
+                    }
                 }
             }
             Msg::LayerProps(index) if self.model.select_layer(index) => {

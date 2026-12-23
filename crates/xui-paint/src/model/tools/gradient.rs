@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Gradients from the primary to the secondary colour, alpha included.
 
 use crate::model::bitmap::{Bitmap, Pixel};

@@ -2,53 +2,103 @@
 
 // Everything that is only on the screen in a fight.
 component Fighter { seat: i16 }
+// A sprite of a foe, so far from the corner of the whole.
+component Body { seat: i16, x: i16, y: i16 }
+// A flame of a spell: which of the three pictures it begins with.
+component Burning { turn: i16 }
+
+sprite FIGHTERS: (32, 32) = "gfx/fighters.png";
+// Digits without a background, for numbers over the picture.
+tiles DIGITS = "gfx/digits.png";
+sprite SLASH: (32, 32) = "gfx/slash.png";
+
+// The pictures of a hero in a fight, in the order of their sheet.
+enum Pose { Stand, Ready, Strike, Cast, Kneel, Fallen }
 
 const GROUND_X: i16 = LEFT * 8;
 
-fn foe_size(i: i16) -> i16 {
-    if foes.kind[i] == Foe::Wyrm { 64 } else { 32 }
-}
+// Where the foes stand: the middle of their feet. One foe has the middle to
+// itself, more of them stand in a row that leads away.
+const ALONE_X: i16 = 72;
+const ALONE_Y: i16 = 142;
+const FEET_X: [i16; 3] = [44, 108, 40];
+const FEET_Y: [i16; 3] = [104, 128, 150];
+
+fn foe_wide(i: i16) -> i16 { FOE_WIDE[foes.kind[i]] }
+
+fn foe_high(i: i16) -> i16 { FOE_HIGH[foes.kind[i]] }
 
 fn foe_x(i: i16) -> i16 {
-    if foes.kind[i] == Foe::Wyrm { return GROUND_X + 32; }
-    if foes.size == 1 { return GROUND_X + 56; }
-    GROUND_X + 28 + (i & 1) * 48
+    let middle = if foes.size == 1 { ALONE_X } else { FEET_X[i] };
+    GROUND_X + middle - foe_wide(i) / 2
 }
 
 fn foe_y(i: i16) -> i16 {
-    if foes.kind[i] == Foe::Wyrm { return 72; }
-    if foes.size == 1 { return 92; }
-    64 + i * 26
+    let feet = if foes.size == 1 { ALONE_Y } else { FEET_Y[i] };
+    feet - foe_high(i)
 }
 
 fn fighter_x(i: i16) -> i16 {
-    GROUND_X + 184 + i * 14
+    GROUND_X + 184 + i * 16
 }
 
 fn fighter_y(i: i16) -> i16 {
-    74 + i * 24
+    68 + i * 25
 }
 
 fn place_foe(i: i16) {
-    let kind = foes.kind[i];
-    foes.body[i] = spawn (
-        Pos { x: foe_x(i) as fix, y: foe_y(i) as fix },
-        Sprite { image: FOE_IMAGE[kind], frame: FOE_FRAME[kind] },
+    if foes.kind[i] == Foe::Wyrm {
+        for part in 0..4 { place_body(i, part as u8, (part & 1) * 48, (part >> 1) * 48); }
+    } else {
+        place_body(i, 0, 0, 0);
+    }
+    move_foe(i, 0);
+}
+
+fn place_body(i: i16, frame: u8, x: i16, y: i16) {
+    spawn (
+        Pos,
+        Sprite { image: FOE_IMAGE[foes.kind[i]], frame: frame },
+        Depth { feet: foe_high(i) - y },
+        Body { seat: i, x: x, y: y },
         Fighter { seat: -1 },
     );
+}
+
+// Puts a foe so far from its place.
+fn move_foe(i: i16, dx: i16) {
+    for (pos: mut Pos, body: Body) {
+        if body.seat == i {
+            pos.x = (foe_x(i) + body.x + dx) as fix;
+            pos.y = (foe_y(i) + body.y) as fix;
+        }
+    }
+}
+
+fn hide_foe(i: i16) {
+    for (pos: mut Pos, body: Body) {
+        if body.seat == i { pos.y = -128.0; }
+    }
 }
 
 fn place_fighter(i: i16) {
     spawn (
         Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
-        Sprite { image: PEOPLE, frame: fighter_look(i) },
+        Sprite { image: FIGHTERS },
+        Depth { feet: 32 },
         Fighter { seat: i },
     );
+    move_fighter(i, 0);
 }
 
-// Heroes face left; the fallen turn away and lie low.
-fn fighter_look(i: i16) -> u8 {
-    (seat_look(i) * 6) as u8 + if hero.hp[i] > 0 { 4 } else { 2 }
+fn pose(i: i16, pose: Pose) {
+    let e = fighter(i);
+    e[Sprite].frame = (seat_look(i) * 6 + pose as i16) as u8;
+}
+
+// How a hero stands who does nothing.
+fn resting(i: i16) -> Pose {
+    if hero.hp[i] <= 0 { Pose::Fallen } else if hero.hp[i] * 4 <= hero.most_hp[i] { Pose::Kneel } else { Pose::Stand }
 }
 
 fn fighter(i: i16) -> Entity {
@@ -58,16 +108,17 @@ fn fighter(i: i16) -> Entity {
     none
 }
 
+// Puts a hero so far from their place, at rest.
 fn move_fighter(i: i16, dx: i16) {
     let e = fighter(i);
     e[Pos].x = (fighter_x(i) + dx) as fix;
-    e[Pos].y = (fighter_y(i) + if hero.hp[i] > 0 { 0 } else { 6 }) as fix;
-    e[Sprite].frame = fighter_look(i);
+    pose(i, resting(i));
 }
 
 // Whoever gets an order steps forward.
 fn raise(i: i16, up: bool) {
     move_fighter(i, if up { -10 } else { 0 });
+    if up { pose(i, Pose::Stand); }
 }
 
 // ---- Heroes ----
@@ -75,7 +126,7 @@ fn raise(i: i16, up: bool) {
 fn hero_turn(i: i16) {
     act.user = i;
     act.target = orders.target[i];
-    move_fighter(i, -10);
+    raise(i, true);
     match orders.what[i] {
         Order::Fight => hero_strikes(i),
         Order::Magic => hero_casts(i),
@@ -105,7 +156,12 @@ fn hero_strikes(i: i16) {
     write(HERO_NAMES[i]);
     write(" strikes ");
     write(FOE_NAMES[kind]);
-    for step in 1..5 { move_fighter(i, -10 - step * 6); wait(2); }
+    for step in 1..5 {
+        move_fighter(i, -10 - step * 6);
+        pose(i, Pose::Ready);
+        wait(3);
+    }
+    pose(i, Pose::Strike);
     if !hits(stat(i, Stat::Agility), FOE_AGILITY[kind]) {
         play(MISS);
         note_text("Missed!");
@@ -117,7 +173,7 @@ fn hero_strikes(i: i16) {
     let critical = random(80) as i16 < stat(i, Stat::Luck);
     if critical { points *= 2; note_text("A critical hit!"); }
     play(if critical { CRITICAL } else { HIT });
-    slash(foe_x(target) + foe_size(target) / 2 - 8, foe_y(target) + foe_size(target) / 2 - 8);
+    slash(foe_x(target) + foe_wide(target) / 2 - 16, foe_y(target) + foe_high(target) / 2 - 16);
     hurt_foe(target, points);
 }
 
@@ -134,7 +190,8 @@ fn hero_casts(i: i16) {
         return;
     }
     if spell == Spell::Flame { act.target = foe_still_there(act.target); }
-    wait(16);
+    pose(i, Pose::Cast);
+    wait(24);
     cast(spell);
     wait(16);
 }
@@ -145,6 +202,7 @@ fn hero_uses(i: i16) {
     write(HERO_NAMES[i]);
     write(" uses ");
     write(ITEM_NAMES[item]);
+    pose(i, Pose::Cast);
     wait(16);
     if has(item) { use_item(item); } else { note_text("But there is none left."); }
     wait(20);
@@ -169,7 +227,7 @@ fn foe_turn(i: i16) {
     let kind = foes.kind[i];
     lunge(i);
     if kind == Foe::Wyrm && random(3) == 0 {
-        note_text("The WYRM breathes fire!");
+        note_text("The wyrm breathes fire!");
         play(FLAME);
         shake(20);
         for target in 0..party.size {
@@ -221,18 +279,21 @@ fn blow(attack: i16, defence: i16) -> i16 {
 // ---- What it looks like ----
 
 fn lunge(i: i16) {
-    let body = foes.body[i];
-    for step in 0..3 { body[Pos].x += 4.0; wait(2); }
-    for step in 0..3 { body[Pos].x -= 4.0; wait(2); }
+    for step in 1..5 { move_foe(i, step * 4); wait(1); }
+    wait(3);
+    for step in 1..5 { move_foe(i, 16 - step * 4); wait(2); }
+}
+
+// Something that shines for a moment in front of everyone.
+fn shine(image: image, frame: u8, x: i16, y: i16) -> Entity {
+    spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: image, frame: frame }, Fighter { seat: -1 })
 }
 
 fn slash(x: i16, y: i16) {
-    let e = spawn (Pos { x: x as fix, y: (y - 6) as fix }, Sprite { image: THINGS, frame: 6 }, Fighter { seat: -1 });
-    for i in 0..6 {
-        e[Pos].x -= 2.0;
-        e[Pos].y += 2.0;
-        wait(1);
-    }
+    let e = shine(SLASH, 0, x, y);
+    wait(4);
+    e[Sprite].frame = 1;
+    wait(4);
     despawn e;
 }
 
@@ -248,26 +309,36 @@ fn pop(x: i16, y: i16, points: i16) {
 
 fn hurt_foe(i: i16, points: i16) {
     foes.hp[i] -= points;
-    let body = foes.body[i];
     for blink in 0..4 {
-        body[Pos].y = if blink & 1 == 0 { -64.0 } else { foe_y(i) as fix };
+        if blink & 1 == 0 { hide_foe(i); } else { move_foe(i, 0); }
         wait(3);
     }
-    pop(foe_x(i) + foe_size(i) / 2 - 8, foe_y(i) - 8, points);
+    pop(foe_x(i) + foe_wide(i) / 2 - 8, foe_y(i) - 8, points);
     if foes.hp[i] <= 0 {
         foes.hp[i] = 0;
         note();
         write(FOE_NAMES[foes.kind[i]]);
         write(" falls!");
-        for step in 0..10 { body[Pos].y += 3.0; wait(1); }
-        despawn body;
+        // It flickers and is gone.
+        for step in 0..14 {
+            if step & 1 == 0 { hide_foe(i); } else { move_foe(i, 0); }
+            wait(1 + (14 - step) as u16 / 5);
+        }
+        for e @ (body: Body) {
+            if body.seat == i { despawn e; }
+        }
         wait(12);
     }
 }
 
 fn hurt_hero(i: i16, points: i16) {
     hero.hp[i] = (hero.hp[i] - points).max(0);
-    for step in 0..4 { move_fighter(i, if step & 1 == 0 { 6 } else { 0 }); wait(3); }
+    for step in 0..4 {
+        move_fighter(i, if step & 1 == 0 { 6 } else { 0 });
+        if hero.hp[i] > 0 { pose(i, Pose::Kneel); }
+        wait(3);
+    }
+    pose(i, resting(i));
     show_hero(i);
     pop_hero(i, points);
     if hero.hp[i] == 0 {
@@ -279,30 +350,39 @@ fn hurt_hero(i: i16, points: i16) {
 }
 
 fn pop_hero(i: i16, points: i16) {
-    pop(fighter_x(i), fighter_y(i) - 8, points);
+    pop(fighter_x(i) - 16, fighter_y(i) + 4, points);
 }
 
 fn sparkle_hero(i: i16) {
-    let e = spawn (Pos { x: fighter_x(i) as fix, y: 0.0 }, Sprite { image: THINGS, frame: 4 }, Fighter { seat: -1 });
-    for step in 0..16 {
-        e[Pos].x = (fighter_x(i) - 10 + (step * 5 & 15)) as fix;
-        e[Pos].y = (fighter_y(i) + 8 - step) as fix;
+    let left = shine(EFFECTS, SPARKLES, fighter_x(i) - 2, fighter_y(i) + 14);
+    let right = shine(EFFECTS, SPARKLES + 1, fighter_x(i) + 16, fighter_y(i) + 4);
+    for step in 0..24 {
+        left[Sprite].frame = SPARKLES + (step >> 2 & 1) as u8;
+        right[Sprite].frame = SPARKLES + (step + 4 >> 2 & 1) as u8;
+        left[Pos].y -= 0.5;
+        right[Pos].y -= 0.5;
         wait(1);
     }
-    despawn e;
+    despawn left;
+    despawn right;
 }
 
-// A flame on one foe.
+// A fire at the feet of one foe.
 fn burn(target: i16, points: i16) {
-    let x = foe_x(target) + foe_size(target) / 2 - 8;
-    let y = foe_y(target) + foe_size(target) - 20;
-    let e = spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: THINGS, frame: 2 }, Fighter { seat: -1 });
-    for step in 0..20 {
-        e[Sprite].frame = 2 + (step >> 2 & 1) as u8;
-        e[Pos].y -= 0.5;
+    let x = foe_x(target) + foe_wide(target) / 2 - 8;
+    let y = foe_y(target) + foe_high(target) - 16;
+    for turn in 0..3 {
+        let flame = shine(EFFECTS, turn as u8, x - 12 + turn * 12, y + (turn & 1) * 2);
+        flame.add(Burning { turn: turn });
+    }
+    for step in 0..28 {
+        for (pos: mut Pos, sprite: mut Sprite, burning: Burning) {
+            sprite.frame = (((step >> 2) + burning.turn) % 3) as u8;
+            pos.y -= 0.5;
+        }
         wait(1);
     }
-    despawn e;
+    for e @ (Burning) { despawn e; }
     // A wisp is fire itself.
     hurt_foe(target, if foes.kind[target] == Foe::Wisp { points / 4 + 1 } else { points });
 }

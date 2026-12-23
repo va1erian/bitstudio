@@ -7,6 +7,9 @@ use crate::{AssetError, Picture};
 /// Colours a palette holds besides the transparent entry 0.
 pub(crate) const PALETTE_COLORS: usize = 15;
 
+/// Colours all palettes hold together.
+pub(crate) const SCREEN_COLORS: usize = PALETTE_COLORS * crate::palette::PALETTES;
+
 /// A sheet in the target's colours.
 #[derive(Debug)]
 pub(crate) struct Indexed {
@@ -19,8 +22,14 @@ pub(crate) struct Indexed {
 }
 
 impl Indexed {
-    /// Quantises `picture` for `target`. `label` names the sheet in errors.
-    pub fn new(label: &str, picture: &Picture, target: Target) -> Result<Self, AssetError> {
+    /// Quantises `picture` for `target`. `label` names the sheet in errors, and
+    /// `most` is how many colours it may have.
+    pub fn new(
+        label: &str,
+        picture: &Picture,
+        target: Target,
+        most: usize,
+    ) -> Result<Self, AssetError> {
         let mut colors: Vec<u16> = Vec::new();
         // Counted past the limit so that the error can say by how much.
         let mut seen = vec![false; 1 << 16];
@@ -35,7 +44,7 @@ impl Indexed {
                 let color = target.color([r, g, b]);
                 if !std::mem::replace(&mut seen[usize::from(color)], true) {
                     count += 1;
-                    if count <= PALETTE_COLORS {
+                    if count <= most {
                         colors.push(color);
                     }
                 }
@@ -43,8 +52,8 @@ impl Indexed {
                 position.map_or(0, |p| p as u8 + 1)
             })
             .collect();
-        if count > PALETTE_COLORS {
-            return Err(too_many_colors(label, count, target));
+        if count > most {
+            return Err(too_many_colors(label, count, most, target));
         }
         Ok(Indexed {
             width: picture.width as usize,
@@ -62,16 +71,21 @@ impl Indexed {
     }
 }
 
-fn too_many_colors(label: &str, count: usize, target: Target) -> AssetError {
+fn too_many_colors(label: &str, count: usize, most: usize, target: Target) -> AssetError {
     let hint = match target {
         Target::MegaDrive => {
             "; the Mega Drive keeps only 8 levels of red, green and blue, so close shades merge"
         }
         Target::Pc | Target::Snes => "",
     };
+    let place = if most == PALETTE_COLORS {
+        "a palette"
+    } else {
+        "the palettes"
+    };
     AssetError::new(format!(
-        "{label} uses {count} different colours on the {}; at most {PALETTE_COLORS} \
-         fit in a palette besides transparency{hint}",
+        "{label} uses {count} different colours on the {}; at most {most} \
+         fit in {place} besides transparency{hint}",
         target.title()
     ))
 }

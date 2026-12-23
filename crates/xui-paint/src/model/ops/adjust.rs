@@ -1,8 +1,6 @@
-#![forbid(unsafe_code)]
-
 //! Colour adjustments: pure functions over `(&mut Bitmap, rect)`.
 //!
-//! Each adjustment is a per-pixel kernel run by [`map_rect`], the one place
+//! Each adjustment is a per-pixel kernel run by [`map_rect_masked`], the one place
 //! that walks pixels. A selection mask becomes one more argument of that
 //! walker (blend the kernel's result with the old pixel by the mask), and no
 //! adjustment changes. A fully transparent pixel is left alone: its colour is
@@ -17,15 +15,8 @@ use crate::model::selection::mix_by;
 /// coverage, shifted to the bitmap's origin.
 pub type Coverage<'a> = &'a dyn Fn(i32, i32) -> u8;
 
-/// Runs `kernel` over every pixel of `rect` (clipped to the bitmap) with
-/// alpha above 0. The kernel returns the new pixel; the adjustments below
-/// all keep the alpha they were given.
-pub fn map_rect(bitmap: &mut Bitmap, rect: Rect, kernel: impl Fn(Pixel) -> Pixel) {
-    map_rect_masked(bitmap, rect, None, kernel);
-}
-
-/// [`map_rect`] through a mask: where `coverage` says less than 255 the new
-/// pixel is blended over the old one by it, and where it says 0 the pixel is
+/// Runs `kernel` over every pixel of `rect` (clipped to the bitmap) with alpha
+/// above 0. Where `coverage` says less than 255 the new pixel is blended over the old one by it, and where it says 0 the pixel is
 /// not touched at all. This is the one place a selection reaches an
 /// adjustment, so none of them needs to know about selections.
 pub fn map_rect_masked(
@@ -56,10 +47,6 @@ pub fn map_rect_masked(
 }
 
 /// Inverts the colour channels; alpha is kept.
-pub fn invert(bitmap: &mut Bitmap, rect: Rect) {
-    map_rect(bitmap, rect, invert_px);
-}
-
 fn invert_px(p: Pixel) -> Pixel {
     [255 - p[0], 255 - p[1], 255 - p[2], p[3]]
 }
@@ -72,10 +59,6 @@ fn luma(p: Pixel) -> u8 {
 }
 
 /// Desaturates to the luma grey; alpha is kept.
-pub fn black_and_white(bitmap: &mut Bitmap, rect: Rect) {
-    map_rect(bitmap, rect, black_and_white_px);
-}
-
 fn black_and_white_px(p: Pixel) -> Pixel {
     let y = luma(p);
     [y, y, y, p[3]]
@@ -83,10 +66,6 @@ fn black_and_white_px(p: Pixel) -> Pixel {
 
 /// The classic sepia matrix in 8-bit fixed point (rows sum to 346/308/241 of
 /// 256, so white ends up a warm cream, not white); alpha is kept.
-pub fn sepia(bitmap: &mut Bitmap, rect: Rect) {
-    map_rect(bitmap, rect, sepia_px);
-}
-
 fn sepia_px(p: Pixel) -> Pixel {
     let (r, g, b) = (u32::from(p[0]), u32::from(p[1]), u32::from(p[2]));
     let tone = |wr: u32, wg: u32, wb: u32| ((wr * r + wg * g + wb * b + 128) >> 8).min(255) as u8;
@@ -98,7 +77,8 @@ fn sepia_px(p: Pixel) -> Pixel {
     ]
 }
 
-/// Brightness and contrast, each -100..=100 (clamped), Paint.NET style.
+/// Brightness and contrast, each -100..=100 (clamped), Paint.NET style; the
+/// identity at (0, 0).
 ///
 /// The correction depends on the pixel's luma `i` and is the same shift on
 /// all three channels, so hue is kept:
@@ -106,15 +86,6 @@ fn sepia_px(p: Pixel) -> Pixel {
 /// `(contrast + 100) / 100` for a negative contrast and `100 / (100 -
 /// contrast)` for a positive one. At contrast 100 the picture is thresholded
 /// to black and white at luma `128 - brightness`.
-pub fn brightness_contrast(bitmap: &mut Bitmap, rect: Rect, brightness: i32, contrast: i32) {
-    map_rect(
-        bitmap,
-        rect,
-        brightness_contrast_kernel(brightness, contrast),
-    );
-}
-
-/// The per-pixel form of [`brightness_contrast`]; the identity at (0, 0).
 fn brightness_contrast_kernel(brightness: i32, contrast: i32) -> impl Fn(Pixel) -> Pixel {
     let brightness = brightness.clamp(-100, 100);
     let contrast = contrast.clamp(-100, 100);
@@ -140,17 +111,8 @@ fn brightness_contrast_kernel(brightness: i32, contrast: i32) -> impl Fn(Pixel) 
 }
 
 /// Hue (-180..=180 degrees), saturation (0..=200 percent, 100 unchanged) and
-/// lightness (-100..=100, towards black or white) in HSL. All three at their
-/// neutral values (0, 100, 0) is a no-op.
-pub fn hue_saturation(bitmap: &mut Bitmap, rect: Rect, hue: i32, saturation: i32, lightness: i32) {
-    map_rect(
-        bitmap,
-        rect,
-        hue_saturation_kernel(hue, saturation, lightness),
-    );
-}
-
-/// The per-pixel form of [`hue_saturation`]; the identity at (0, 100, 0).
+/// lightness (-100..=100, towards black or white) in HSL; the identity at
+/// (0, 100, 0).
 fn hue_saturation_kernel(hue: i32, saturation: i32, lightness: i32) -> impl Fn(Pixel) -> Pixel {
     let hue = hue.clamp(-180, 180);
     let saturation = saturation.clamp(0, 200);
@@ -260,7 +222,7 @@ impl Adjustment {
 
     /// The adjustment as a per-pixel function, for a preview that adjusts the
     /// pixels it draws instead of the layer. An alpha-0 pixel is not passed
-    /// through it by [`map_rect`]; a caller of this skips those too.
+    /// through it by [`map_rect_masked`]; a caller of this skips those too.
     pub fn kernel(self) -> Box<dyn Fn(Pixel) -> Pixel> {
         match self {
             Adjustment::Invert => Box::new(invert_px),
@@ -276,11 +238,6 @@ impl Adjustment {
                 lightness,
             } => Box::new(hue_saturation_kernel(hue, saturation, lightness)),
         }
-    }
-
-    /// Applies it to `rect` of `bitmap`.
-    pub fn apply(&self, bitmap: &mut Bitmap, rect: Rect) {
-        map_rect(bitmap, rect, self.kernel());
     }
 
     /// Applies it to `rect` of `bitmap` through a selection's coverage.

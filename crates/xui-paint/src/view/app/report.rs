@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What the host may want to log: a picture was opened or saved.
 
 use std::path::PathBuf;

@@ -1,31 +1,16 @@
 //! The same program shows the same thing on every machine.
 
+mod common;
+
 use std::collections::BTreeSet;
 
+use common::machine;
 use rivet_machine::{Button, Machine, Pad, encode_png};
-use rivet_project::{Game, Project, Target, Unsaved};
+use rivet_project::{Target, Unsaved};
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;
 const HEIGHT: usize = 224;
-
-/// Builds `source` as the program of the project in `tests/data`.
-fn machine(source: &str, target: Target) -> Box<dyn Machine> {
-    machine_with(source, Unsaved::new(), target)
-}
-
-/// As [`machine`], with more files in the project.
-fn machine_with(source: &str, mut unsaved: Unsaved, target: Target) -> Box<dyn Machine> {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
-    let project = Project::open(root).expect("a manifest");
-    unsaved.insert("src/main.rv".into(), source.into());
-    let program = project.check(target, &unsaved).unwrap_or_else(|problems| {
-        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
-        panic!("{}", lines.join("\n"))
-    });
-    let game = Game::build(&program).expect("it fits");
-    game.machine().expect("it loads")
-}
 
 /// The bright pixels of the left 256 columns.
 fn bright(machine: &dyn Machine) -> Vec<bool> {
@@ -51,7 +36,7 @@ fn difference(a: &[bool], b: &[bool]) -> Option<String> {
 /// bright pixels of all machines.
 fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
     let pictures = Target::ALL.map(|target| {
-        let mut machine = machine(source, target);
+        let mut machine = machine(source, &Unsaved::new(), target);
         for frame in 0..frames {
             machine.step([pad(frame), Pad(0)]).expect("it runs");
         }
@@ -252,7 +237,7 @@ fn more_text_than_there_are_tiles_loses_the_oldest() {
     let source = "font: 10;
         start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
     same_everywhere(source, 60, |_| Pad(0));
-    let mut machine = machine(source, Target::Pc);
+    let mut machine = machine(source, &Unsaved::new(), Target::Pc);
     for _ in 0..3 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -294,7 +279,7 @@ fn letters_of_many_colours_are_the_same() {
         start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
     let pictures = Target::ALL.map(|target| {
         let files = Unsaved::from([("many.png".into(), colourful_font())]);
-        let mut machine = machine_with(source, files, target);
+        let mut machine = machine(source, &files, target);
         for _ in 0..60 {
             machine.step([Pad(0); 2]).expect("it runs");
         }
@@ -305,6 +290,56 @@ fn letters_of_many_colours_are_the_same() {
     for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
         let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
         assert_eq!(wrong, None, "a pixel differs on {}", target.title());
+    }
+}
+
+/// The bars again, and below some of them more bars in a second half.
+fn font_with_tails() -> Vec<u8> {
+    let pixels = (0..128 * 96_usize).flat_map(|i| {
+        let (x, y) = (i % 128, i / 128);
+        let letter = y / 8 * 16 + x / 8;
+        let long = letter < 96 || letter % 3 == 0;
+        let ink = letter % 96 > 0 && long && (1..2 + letter % 7).contains(&(x % 8)) && y % 8 < 7;
+        [if ink { 255 } else { 0 }, 0, 0, 255]
+    });
+    encode_png(128, 96, &pixels.collect::<Vec<u8>>()).expect("a picture")
+}
+
+#[test]
+fn letters_with_tails_are_the_same() {
+    let source = "font: 200 = \"tails.png\";
+        const LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
+        start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
+        system change {
+            // Tails must go when other letters come.
+            front.write(9 + screen.ticks as i16 % 5, 20, LINES[screen.ticks as i16 >> 2 & 1]);
+            if screen.ticks > 40 { front.write(12, 1, \"aaaaaaaaaaaa\"); }
+        }";
+    let pictures = Target::ALL.map(|target| {
+        let files = Unsaved::from([("tails.png".into(), font_with_tails())]);
+        let mut machine = machine(source, &files, target);
+        let mut early = Vec::new();
+        for frame in 0..90 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            if frame == 30 {
+                early = colours(machine.as_ref());
+            }
+        }
+        let line = 16 * WIDTH;
+        let late = colours(machine.as_ref())[..line].to_vec();
+        assert_ne!(early[..line], late, "the first line changes");
+        // From the third on, nothing changes but line 20.
+        let ink = |rows: &[[bool; 3]]| rows.iter().any(|p| p[0]);
+        assert!(ink(&early[8 * WIDTH..16 * WIDTH]), "it has letters");
+        assert!(ink(&early[16 * WIDTH..24 * WIDTH]), "and tails below");
+        (early[line..160 * WIDTH].to_vec(), late)
+    });
+    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+        assert!(
+            picture == &pictures[0],
+            "a pixel differs on {}",
+            target.title()
+        );
     }
 }
 
@@ -356,7 +391,7 @@ fn bars_leave_and_scrolls_come_back() {
     same_everywhere(&busy, 60, |_| Pad(0));
     for target in Target::ALL {
         let pictures = [&busy, &source("")].map(|source| {
-            let mut machine = machine(source, target);
+            let mut machine = machine(source, &Unsaved::new(), target);
             for _ in 0..60 {
                 machine.step([Pad(0); 2]).expect("it runs");
             }
@@ -381,7 +416,7 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
             if turns == 4 { front.text(1, 20, \"MMMM\"); }
         }";
     for target in Target::ALL {
-        let mut machine = machine(source, target);
+        let mut machine = machine(source, &Unsaved::new(), target);
         for _ in 0..120 {
             machine.step([Pad(0); 2]).expect("it runs");
         }
@@ -396,7 +431,7 @@ fn ticks_and_sound_run_on_every_machine() {
         start { play_music(M); }
         system count { front.number(1, 1, screen.ticks as i32, 5); }";
     for target in Target::ALL {
-        let mut machine = machine(source, target);
+        let mut machine = machine(source, &Unsaved::new(), target);
         let mut sound = Vec::new();
         for _ in 0..90 {
             machine.step([Pad(0); 2]).expect("it runs");

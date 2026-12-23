@@ -13,11 +13,11 @@ enum Kind { Useful, Weapon, Armor, Quest }
 const ITEMS: i16 = 13;
 
 const ITEM_NAMES: [text; 13] = [
-    "NOTHING",
-    "HERB", "MOON DEW", "FIREPOT", "HOME BELL",
-    "DAGGER", "STAFF", "SWORD", "EMBERBLADE",
-    "TUNIC", "MAIL",
-    "IRON KEY", "THE EMBER",
+    "Nothing",
+    "Herb", "Moon Dew", "Firepot", "Home Bell",
+    "Dagger", "Staff", "Sword", "Emberblade",
+    "Tunic", "Mail",
+    "Iron Key", "The Ember",
 ];
 
 const ITEM_NOTES: [text; 13] = [
@@ -83,7 +83,7 @@ script use_firepot {
 
 script use_bell {
     say("The bell rings, and the world turns white...");
-    warp(Area::Village, 11, 10, Dir::Down);
+    warp(Area::Village, 14, 11, Dir::Down);
 }
 
 // Uses up an item. The target is in `act`.

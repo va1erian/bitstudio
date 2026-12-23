@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Antialiased shape coverage: lines (with arrow heads), rectangles, rounded
 //! rectangles and ellipses, as outline, fill or both.
 //!

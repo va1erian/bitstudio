@@ -6,86 +6,197 @@ use crate::sheet::PALETTE_COLORS;
 pub(crate) const PALETTES: usize = 4;
 
 /// How many placements the exhaustive search tries before giving up.
-const SEARCH_STEPS: u32 = 200_000;
+const SEARCH_STEPS: u32 = 50_000;
 
-/// Which palette each sheet uses, and what is in the palettes.
+/// Colours that have to be in one palette, at most 15 different ones.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Need<'a> {
+    pub colors: &'a [u16],
+    /// The stages they are shown in, one bit each.
+    pub stages: u32,
+}
+
+/// Where the colours of a [`Need`] ended up.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Place {
+    pub palette: usize,
+    /// The palette entry (1..=15) of each colour.
+    pub entries: Vec<u8>,
+}
+
+/// The colours after the transparent one.
+type Colors = [Option<u16>; PALETTE_COLORS];
+
+/// Which palette each need uses, and what is in the palettes.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Packing {
-    /// The palette of each set, in the order the sets were given.
-    pub palette_of: Vec<usize>,
-    /// The colours of each palette from entry 1 on, at most 15.
-    pub colors: [Vec<u16>; PALETTES],
+    /// In the order the needs were given.
+    pub places: Vec<Place>,
+    /// The four palettes of each stage.
+    pub stages: Vec<[Colors; PALETTES]>,
 }
 
-/// Puts every colour set (at most 15 distinct colours each) wholly into one of
-/// the four palettes, or returns `None` if no way to do so was found.
-pub(crate) fn pack(sets: &[&[u16]]) -> Option<Packing> {
-    // Large sets first: they are the hardest to place.
-    let mut order: Vec<usize> = (0..sets.len()).collect();
-    order.sort_by_key(|&i| (std::cmp::Reverse(sets[i].len()), i));
+/// One of the four palettes, in every stage.
+#[derive(Clone)]
+struct Palette(Vec<Colors>);
 
-    let palette_of = greedy(sets, &order).or_else(|| {
-        let mut search = Search {
-            sets,
-            order: &order,
-            palette_of: vec![0; sets.len()],
-            steps: SEARCH_STEPS,
+impl Palette {
+    fn in_stages(&self, stages: u32) -> impl Iterator<Item = &Colors> {
+        let shown = move |(i, _): &(usize, &Colors)| stages >> i & 1 == 1;
+        self.0.iter().enumerate().filter(shown).map(|(_, c)| c)
+    }
+
+    /// How many of the stages have `color` at a position, unless another
+    /// colour is in the way in one of them.
+    fn matches(&self, at: usize, color: u16, stages: u32) -> Option<usize> {
+        self.in_stages(stages).try_fold(0, |count, colors| {
+            (colors[at].is_none_or(|c| c == color))
+                .then(|| count + usize::from(colors[at].is_some()))
+        })
+    }
+
+    /// The position where most stages have `color` already.
+    fn best(&self, color: u16, stages: u32) -> Option<(usize, usize)> {
+        (0..PALETTE_COLORS)
+            .filter_map(|at| Some((self.matches(at, color, stages)?, at)))
+            .max_by_key(|&(count, at)| (count, PALETTE_COLORS - at))
+    }
+
+    /// How many colours are there already.
+    fn shared(&self, need: Need) -> usize {
+        let known = |&&color: &&u16| {
+            let best = self.best(color, need.stages);
+            best.is_some_and(|(count, _)| count > 0)
         };
-        let found = search.place(0, &Default::default());
-        found.then_some(search.palette_of)
-    })?;
-
-    // Colours are listed in the order the sheets were added, not placed.
-    let mut colors: [Vec<u16>; PALETTES] = Default::default();
-    for (set, &palette) in sets.iter().zip(&palette_of) {
-        add(&mut colors[palette], set);
+        need.colors.iter().filter(known).count()
     }
-    Some(Packing { palette_of, colors })
+
+    /// The most colours any of the stages has.
+    fn len(&self, stages: u32) -> usize {
+        let used = |colors: &Colors| colors.iter().flatten().count();
+        self.in_stages(stages).map(used).max().unwrap_or(0)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.iter().flatten().all(Option::is_none)
+    }
+
+    /// Adds the colours, each at one position in all stages of the need, and
+    /// returns their entries; or changes nothing if they do not fit.
+    fn add(&mut self, need: Need) -> Option<Vec<u8>> {
+        let before = self.clone();
+        let mut entries = vec![0; need.colors.len()];
+        // Colours that are there choose first, so that no new one takes the
+        // position a known one needs in another stage.
+        for known in [true, false] {
+            for (entry, &color) in entries.iter_mut().zip(need.colors) {
+                if *entry != 0 {
+                    continue;
+                }
+                match self.best(color, need.stages) {
+                    Some((0, _)) if known => {}
+                    Some((_, at)) => {
+                        *entry = at as u8 + 1;
+                        self.set(at, color, need.stages);
+                    }
+                    None => {
+                        *self = before;
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(entries)
+    }
+
+    fn set(&mut self, at: usize, color: u16, stages: u32) {
+        for (i, colors) in self.0.iter_mut().enumerate() {
+            if stages >> i & 1 == 1 {
+                colors[at] = Some(color);
+            }
+        }
+    }
 }
 
-/// Places each set where it shares the most colours.
-fn greedy(sets: &[&[u16]], order: &[usize]) -> Option<Vec<usize>> {
-    let mut palettes: [Vec<u16>; PALETTES] = Default::default();
-    let mut palette_of = vec![0; sets.len()];
-    for &i in order {
-        let best = (0..PALETTES)
-            .filter(|&p| fits(&palettes[p], sets[i]))
-            // Most overlap; else an unused palette; else the fullest one.
-            .max_by_key(|&p| {
-                let shared = shared(&palettes[p], sets[i]);
-                let len = palettes[p].len();
-                (shared, shared == 0 && len == 0, len, PALETTES - p)
-            })?;
-        add(&mut palettes[best], sets[i]);
-        palette_of[i] = best;
+/// Puts every need wholly into one of the four palettes, or returns `None` if
+/// no way to do so was found. Needs that no stage has in common do not
+/// compete.
+pub(crate) fn pack(needs: &[Need], stages: usize) -> Option<Packing> {
+    // Large sets first: they are the hardest to place.
+    let mut order: Vec<usize> = (0..needs.len()).collect();
+    order.sort_by_key(|&i| (std::cmp::Reverse(needs[i].colors.len()), i));
+    let empty: [Palette; PALETTES] =
+        std::array::from_fn(|_| Palette(vec![[None; PALETTE_COLORS]; stages]));
+
+    let mut search = Search {
+        needs,
+        order: &order,
+        places: vec![Place::default(); needs.len()],
+        steps: SEARCH_STEPS,
+    };
+    let palettes = greedy(&mut search, empty.clone()).or_else(|| search.place(0, empty))?;
+    let stages = (0..stages)
+        .map(|stage| std::array::from_fn(|p| palettes[p].0[stage]))
+        .collect();
+    Some(Packing {
+        places: search.places,
+        stages,
+    })
+}
+
+/// Places each need where it shares the most colours.
+fn greedy(search: &mut Search, mut palettes: [Palette; PALETTES]) -> Option<[Palette; PALETTES]> {
+    for &i in search.order {
+        let need = search.needs[i];
+        let mut choices: Vec<usize> = (0..PALETTES).collect();
+        // Most overlap; else an unused palette; else the fullest one.
+        choices.sort_by_key(|&p| {
+            let shared = palettes[p].shared(need);
+            let len = palettes[p].len(need.stages);
+            std::cmp::Reverse((shared, shared == 0 && len == 0, len, PALETTES - p))
+        });
+        let place = |p: usize| {
+            let entries = palettes[p].add(need)?;
+            Some(Place {
+                palette: p,
+                entries,
+            })
+        };
+        search.places[i] = choices.into_iter().find_map(place)?;
     }
-    Some(palette_of)
+    Some(palettes)
 }
 
 /// A backtracking search with a bounded number of steps.
 struct Search<'a> {
-    sets: &'a [&'a [u16]],
+    needs: &'a [Need<'a>],
     order: &'a [usize],
-    palette_of: Vec<usize>,
+    places: Vec<Place>,
     steps: u32,
 }
 
 impl Search<'_> {
-    fn place(&mut self, depth: usize, palettes: &[Vec<u16>; PALETTES]) -> bool {
+    fn place(
+        &mut self,
+        depth: usize,
+        palettes: [Palette; PALETTES],
+    ) -> Option<[Palette; PALETTES]> {
         let Some(&i) = self.order.get(depth) else {
-            return true;
+            return Some(palettes);
         };
         for p in 0..PALETTES {
             if self.steps == 0 {
-                return false;
+                return None;
             }
-            if fits(&palettes[p], self.sets[i]) {
-                self.steps -= 1;
-                let mut next = palettes.clone();
-                add(&mut next[p], self.sets[i]);
-                self.palette_of[i] = p;
-                if self.place(depth + 1, &next) {
-                    return true;
+            self.steps -= 1;
+            let mut next = palettes.clone();
+            if let Some(entries) = next[p].add(self.needs[i]) {
+                self.places[i] = Place {
+                    palette: p,
+                    entries,
+                };
+                if let Some(found) = self.place(depth + 1, next) {
+                    return Some(found);
                 }
             }
             // Unused palettes are interchangeable: trying one is enough.
@@ -93,23 +204,7 @@ impl Search<'_> {
                 break;
             }
         }
-        false
-    }
-}
-
-fn shared(palette: &[u16], set: &[u16]) -> usize {
-    set.iter().filter(|c| palette.contains(c)).count()
-}
-
-fn fits(palette: &[u16], set: &[u16]) -> bool {
-    palette.len() + set.len() - shared(palette, set) <= PALETTE_COLORS
-}
-
-fn add(palette: &mut Vec<u16>, set: &[u16]) {
-    for &color in set {
-        if !palette.contains(&color) {
-            palette.push(color);
-        }
+        None
     }
 }
 
@@ -121,21 +216,44 @@ mod tests {
         colors.collect()
     }
 
-    fn pack_all(sets: &[Vec<u16>]) -> Option<Packing> {
-        let sets: Vec<&[u16]> = sets.iter().map(Vec::as_slice).collect();
-        let packing = pack(&sets)?;
-        for (set, &palette) in sets.iter().zip(&packing.palette_of) {
-            assert!(set.iter().all(|c| packing.colors[palette].contains(c)));
+    /// Packs sets with their stages and checks that all are where it says.
+    fn pack_stages(sets: &[(Vec<u16>, u32)], stages: usize) -> Option<Packing> {
+        let needs: Vec<Need> = sets
+            .iter()
+            .map(|(colors, stages)| Need {
+                colors,
+                stages: *stages,
+            })
+            .collect();
+        let packing = pack(&needs, stages)?;
+        for (need, place) in needs.iter().zip(&packing.places) {
+            for (&color, &entry) in need.colors.iter().zip(&place.entries) {
+                for (i, palettes) in packing.stages.iter().enumerate() {
+                    if need.stages >> i & 1 == 1 {
+                        let found = palettes[place.palette][usize::from(entry) - 1];
+                        assert_eq!(found, Some(color));
+                    }
+                }
+            }
         }
-        assert!(packing.colors.iter().all(|p| p.len() <= PALETTE_COLORS));
         Some(packing)
+    }
+
+    fn pack_all(sets: &[Vec<u16>]) -> Option<Packing> {
+        let sets: Vec<_> = sets.iter().map(|s| (s.clone(), 1)).collect();
+        pack_stages(&sets, 1)
+    }
+
+    fn palettes(packing: &Packing) -> Vec<usize> {
+        packing.places.iter().map(|p| p.palette).collect()
     }
 
     #[test]
     fn sheets_sharing_colours_share_a_palette() {
         let packing = pack_all(&[set(0..10), set(100..110), set(2..12)]).unwrap();
-        assert_eq!(packing.palette_of, [0, 1, 0]);
-        assert_eq!(packing.colors[0], set(0..12));
+        assert_eq!(palettes(&packing), [0, 1, 0]);
+        let first: Vec<u16> = packing.stages[0][0].iter().flatten().copied().collect();
+        assert_eq!(first, set(0..12));
     }
 
     #[test]
@@ -143,6 +261,23 @@ mod tests {
         let full: Vec<Vec<u16>> = (0..5).map(|i| set(i * 20..i * 20 + 15)).collect();
         assert!(pack_all(&full[..4]).is_some());
         assert_eq!(pack_all(&full), None);
+    }
+
+    #[test]
+    fn each_stage_has_its_own_palettes() {
+        // Three full sets everywhere, and one of its own for each stage.
+        let mut sets: Vec<_> = (0..3).map(|i| (set(i * 20..i * 20 + 15), 0b111)).collect();
+        sets.extend((0..3).map(|i| (set(i * 20 + 100..i * 20 + 115), 1 << i)));
+        assert!(pack_stages(&sets, 3).is_some());
+        sets.push((set(200..201), 0b100));
+        assert_eq!(pack_stages(&sets, 3), None);
+    }
+
+    #[test]
+    fn a_colour_has_one_entry_in_all_stages_of_its_sheet() {
+        // The last set meets different neighbours in the two stages.
+        let sets = [(set(0..8), 0b01), (set(4..12), 0b10), (set(4..8), 0b11)];
+        assert!(pack_stages(&sets, 2).is_some());
     }
 
     #[test]
@@ -159,10 +294,20 @@ mod tests {
             vec![2, 4, 5, 13, 14, 23, 24, 34, 39],
             vec![24, 32, 33],
         ];
-        let refs: Vec<&[u16]> = sets.iter().map(Vec::as_slice).collect();
+        let needs: Vec<Need> = sets
+            .iter()
+            .map(|colors| Need { colors, stages: 1 })
+            .collect();
         let mut order: Vec<usize> = (0..sets.len()).collect();
         order.sort_by_key(|&i| std::cmp::Reverse(sets[i].len()));
-        assert_eq!(greedy(&refs, &order), None);
+        let mut search = Search {
+            needs: &needs,
+            order: &order,
+            places: vec![Place::default(); sets.len()],
+            steps: 0,
+        };
+        let empty = std::array::from_fn(|_| Palette(vec![[None; PALETTE_COLORS]]));
+        assert!(greedy(&mut search, empty).is_none());
         assert!(pack_all(&sets).is_some());
     }
 
@@ -175,6 +320,6 @@ mod tests {
     #[test]
     fn empty_sets_and_no_sets_are_fine() {
         assert!(pack_all(&[]).is_some());
-        assert_eq!(pack_all(&[vec![]]).unwrap().palette_of, [0]);
+        assert_eq!(palettes(&pack_all(&[vec![]]).unwrap()), [0]);
     }
 }

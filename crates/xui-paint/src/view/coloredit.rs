@@ -1,12 +1,9 @@
-#![forbid(unsafe_code)]
-
 //! The colour editor: xui's [`ColorPanel`] (swatches, an HSV field, hex/RGB/CMYK
 //! entry) in a titled frame that takes the canvas's place while a colour is
 //! edited.
 //!
-//! A frame in the window (rather than a modal dialog; xui gap: G17) because xui's `Dialog`
-//! holds only text and an entry, and a second window cannot be driven by the
-//! offscreen test backend. The frame shares a `stack` with the canvas, so the app
+//! A frame in the window rather than a modal dialog, because xui's `Dialog` holds
+//! only text and an entry (xui gap: G17). The frame shares a `stack` with the canvas, so the app
 //! shows one and hides the other ([`ColorEditor::open`], [`ColorEditor::close`]).
 //!
 //! Changes reach the app live ([`Msg::ColorEditing`]), so the swatch follows the
@@ -14,17 +11,15 @@
 //! from. xui's panel is RGB only (xui gap: G19), so an Alpha slider sits under
 //! it ([`Msg::ColorAlpha`]); the panel's own changes keep the colour's alpha.
 
-use std::rc::Rc;
-
 use xui_core::Color;
 use xui_core::app::Ui;
-use xui_core::arrange::{GroupBuild, Layout};
 use xui_core::arrange::{
-    Handle, LayoutExt, button, color_panel, column, group, label, row, slider,
+    GroupBuild, Handle, Layout, LayoutExt, color_panel, column, group, label, row, slider,
 };
 use xui_core::layout::Align;
-use xui_core::widget::{Button, ColorPanel, GroupBox, HasText, Label, Slider};
+use xui_core::widget::{ColorPanel, GroupBox, HasText, Label, Slider};
 
+use super::dialogs::button_row;
 use super::{Msg, color_of};
 use crate::model::{Pixel, Side};
 
@@ -34,8 +29,6 @@ pub(super) struct ColorEditor {
     panel: Handle<ColorPanel<Msg>>,
     alpha: Handle<Slider<Msg>>,
     alpha_value: Handle<Label<Msg>>,
-    ok: Handle<Button<Msg>>,
-    cancel: Handle<Button<Msg>>,
 }
 
 /// An opaque pixel from a panel colour.
@@ -50,8 +43,6 @@ impl ColorEditor {
             panel: Handle::new(),
             alpha: Handle::new(),
             alpha_value: Handle::new(),
-            ok: Handle::new(),
-            cancel: Handle::new(),
         }
     }
 
@@ -78,22 +69,11 @@ impl ColorEditor {
                     label("100%").bind(&self.alpha_value).width(48),
                 ))
                 .fixed(28),
-            row()
-                .gap(8)
-                .align(Align::Center)
-                .children((
-                    label("Changes apply as you edit.").caption().fill(1),
-                    button("OK")
-                        .on_click(Msg::ColorDone)
-                        .primary()
-                        .bind(&self.ok)
-                        .width(80),
-                    button("Cancel")
-                        .on_click(Msg::ColorCancel)
-                        .bind(&self.cancel)
-                        .width(80),
-                ))
-                .fixed(34),
+            button_row(
+                "Changes apply as you edit.",
+                Msg::ColorDone,
+                Msg::ColorCancel,
+            ),
         ));
         group("Edit colour", content).bind(&self.frame)
     }
@@ -134,10 +114,5 @@ impl ColorEditor {
         self.frame
             .try_get()
             .is_some_and(|frame| ui.is_visible(frame.id()))
-    }
-
-    /// The panel, for tests.
-    pub(super) fn panel(&self) -> Rc<ColorPanel<Msg>> {
-        self.panel.get()
     }
 }

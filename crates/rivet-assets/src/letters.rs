@@ -10,8 +10,8 @@ const SPACE: u8 = 4;
 /// A pixel's colour; `None` if it is transparent.
 type Shade = Option<[u8; 3]>;
 
-/// The pixels of one tile, row by row.
-type Pixels = [Shade; 64];
+/// The pixels of a letter, in rows of 8: one tile, or two with its tail.
+type Pixels = Vec<Shade>;
 
 /// The part of a font's tile that a letter takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +20,8 @@ pub(crate) struct Extent {
     left: usize,
     /// Its columns of ink and a gap of one, at most the 8 of its tile.
     pub width: u8,
+    /// Whether something of it hangs below the line.
+    pub tail: bool,
 }
 
 /// The widths in pixels of a font's letters, with the gap that follows each.
@@ -28,26 +30,42 @@ pub fn letter_widths(font: &Picture) -> Vec<u8> {
     extents(font).iter().map(|e| e.width).collect()
 }
 
+/// The number of the picture with the tail of each letter: what hangs below the
+/// line, as with a `g`. They are numbered on from the letters; 0 is for a letter
+/// without one. A font has tails in 96 more tiles, in the order of the letters.
+pub fn letter_tails(font: &Picture) -> Vec<u8> {
+    let mut next = LETTERS as u8;
+    let number = |extent: &Extent| {
+        let own = if extent.tail { next } else { 0 };
+        next += u8::from(extent.tail);
+        own
+    };
+    extents(font).iter().map(number).collect()
+}
+
 /// What each letter takes of its tile. Ink is every colour but the paper, which
 /// is the colour of the space, and the shadow, which falls into the gap behind
 /// a letter.
 pub(crate) fn extents(font: &Picture) -> Vec<Extent> {
     let paper = shade(font.pixels[0]);
-    let letters: Vec<Pixels> = (0..LETTERS).map(|i| tile(font, i)).collect();
+    let letters: Vec<Pixels> = (0..LETTERS).map(|i| letter(font, i)).collect();
     let shadow = shadow(&letters, paper);
     letters
         .iter()
         .map(|pixels| {
             let ink =
                 |x: &usize| column(pixels, *x).any(|pixel| pixel != paper && Some(pixel) != shadow);
+            let tail = pixels.iter().skip(64).any(|&pixel| pixel != paper);
             match ((0..8).find(ink), (0..8).rfind(ink)) {
                 (Some(left), Some(right)) => Extent {
                     left,
                     width: (right - left + 2).min(8) as u8,
+                    tail,
                 },
                 _ => Extent {
                     left: 0,
                     width: SPACE,
+                    tail,
                 },
             }
         })
@@ -93,7 +111,15 @@ fn brightness(shade: Shade) -> u16 {
     shade.map_or(0, |parts| parts.into_iter().map(u16::from).sum())
 }
 
-fn tile(font: &Picture, index: usize) -> Pixels {
+fn letter(font: &Picture, index: usize) -> Pixels {
+    let mut pixels = tile(font, index).to_vec();
+    if font.width * font.height >= 2 * 64 * LETTERS as u32 {
+        pixels.extend(tile(font, index + LETTERS));
+    }
+    pixels
+}
+
+fn tile(font: &Picture, index: usize) -> [Shade; 64] {
     let width = font.width as usize;
     let columns = width / 8;
     let (left, top) = (index % columns * 8, index / columns * 8);
@@ -143,13 +169,36 @@ mod tests {
             font.pixels[at(4, y)] = [0, 0, 0, 255];
         }
         let letter = extents(&font)[usize::from(b'I' - b' ')];
-        assert_eq!(letter, Extent { left: 2, width: 4 });
+        assert_eq!((letter.left, letter.width), (2, 4));
+    }
+
+    #[test]
+    fn tails_are_numbered_and_count_for_the_width() {
+        let mut font = crate::font();
+        font.height = 96;
+        font.pixels.resize(128 * 96, font.pixels[0]);
+        let plain = letter_widths(&font);
+        assert_eq!(letter_tails(&font), [0; LETTERS]);
+        // Below the `i` something reaches to the left edge of its tile.
+        let at = |letter: u8| usize::from(letter - b' ') + LETTERS;
+        for letter in *b"iy" {
+            let (x, y) = (at(letter) % 16 * 8, at(letter) / 16 * 8);
+            font.pixels[y * 128 + x] = [255; 4];
+        }
+        let tails = letter_tails(&font);
+        assert_eq!((width(&tails, b'i'), width(&tails, b'y')), (96, 97));
+        assert_eq!(tails.iter().filter(|&&n| n > 0).count(), 2);
+        assert!(width(&letter_widths(&font), b'i') > width(&plain, b'i'));
     }
 
     #[test]
     fn pictures_begin_at_the_left_edge() {
         let pixels = std::array::from_fn(|i| (i % 8) as u8);
-        let extent = Extent { left: 2, width: 3 };
+        let extent = Extent {
+            left: 2,
+            width: 3,
+            tail: false,
+        };
         let row = &picture(&pixels, extent, 9)[..8];
         assert_eq!(row, [2, 3, 4, 9, 9, 9, 9, 9]);
     }

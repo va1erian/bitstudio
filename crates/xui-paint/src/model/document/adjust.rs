@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The Adjustments menu on the model: a colour adjustment of the active layer
 //! as one `Pixels` edit.
 
@@ -22,14 +20,9 @@ impl Model {
         }
     }
 
-    /// Applies `adjustment` to `rect` (clipped to the layer) of the active
-    /// layer, ignoring any selection. Nothing is recorded when no pixel
-    /// changes.
-    pub fn adjust_in(&mut self, adjustment: Adjustment, rect: Rect) -> Result<(), String> {
-        self.adjust_masked(adjustment, rect, None)
-    }
-
-    fn adjust_masked(
+    /// Applies `adjustment` to `rect` of the active layer, through `selection`'s
+    /// coverage when one is given.
+    pub(super) fn adjust_masked(
         &mut self,
         adjustment: Adjustment,
         rect: Rect,

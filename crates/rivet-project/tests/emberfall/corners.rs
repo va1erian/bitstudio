@@ -103,7 +103,7 @@ fn people_who_are_spoken_to_stay_on_their_cells() {
             log(spoken as i32);
             log(astray as i32);
         }";
-    let opening = "enter_area(Area::Village, 10, 18, Dir::Up); lights_on();";
+    let opening = "enter_area(Area::Village, 14, 16, Dir::Up); lights_on();";
     let mut machine = opens_with(Target::Pc, opening, watch);
     for frame in 0..12_000 {
         let button = (frame % 12 < 3).then_some(Button::B);

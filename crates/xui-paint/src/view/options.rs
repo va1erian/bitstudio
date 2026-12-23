@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The tool options bar: the active tool's name and the controls that tool
 //! offers, in one row under the menu bar.
 //!
@@ -30,11 +28,6 @@ mod shown;
 
 pub use msg::OptMsg;
 pub use shown::Shown;
-
-/// Whether `tool` paints with the width control.
-pub fn uses_size(tool: Tool) -> bool {
-    Shown::of(tool).size
-}
 
 /// The size after `steps` notches of `[` (negative) or `]` (positive) from
 /// `current`: the neighbouring entry of [`SIZES`], clamped at both ends. A size

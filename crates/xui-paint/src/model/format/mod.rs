@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! File formats: which one a file is, reading it into a [`Document`], and
 //! writing a document out.
 //!
@@ -79,16 +77,6 @@ impl Format {
         }
     }
 
-    /// The MIME type.
-    pub fn mime(self) -> &'static str {
-        match self {
-            Format::OpenRaster => "image/openraster",
-            Format::Png => "image/png",
-            Format::Bmp => "image/bmp",
-            Format::Jpeg => "image/jpeg",
-        }
-    }
-
     /// Whether a file of this format keeps layers.
     pub fn keeps_layers(self) -> bool {
         self == Format::OpenRaster
@@ -144,9 +132,8 @@ pub fn open(bytes: &[u8]) -> Result<(Format, Document), String> {
 
 /// Decodes a PNG or JPEG after checking the size its header declares, since
 /// the decoder allocates the whole picture from that header before reading a
-/// pixel. Every untrusted PNG or JPEG (a file, the system clipboard) goes
-/// through here.
-pub fn decode_picture(bytes: &[u8]) -> Result<Bitmap, String> {
+/// pixel. Every PNG or JPEG file goes through here.
+fn decode_picture(bytes: &[u8]) -> Result<Bitmap, String> {
     let (w, h) = sniff_size(bytes).ok_or("the picture is damaged")?;
     if !png_size_ok(w, h, HISTORY_RESERVE.total()) {
         return Err(format!("the picture is too large ({w} x {h})"));

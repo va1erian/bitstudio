@@ -286,6 +286,15 @@ resume_lines:
     move.w #$2300,sr
     rts
 
+; Before a stage is loaded, right after the vertical interrupt: from here on
+; neither interrupt writes to the VDP, or it would cut an upload in two. The next
+; EndFrame makes the list again, as for another brightness.
+pause_lines:
+    clr.l (rt_line_list).w
+    move.w #$FFFF,(rt_line_fade).w
+    move.w #$8004,(VDP_CTRL).l          ; full palette, no horizontal interrupt
+    rts
+
 ; In the vertical interrupt, so that a game that misses it keeps its colours:
 ; back to the first line. The first two interrupts are at lines 0 and 1.
 restart_lines:

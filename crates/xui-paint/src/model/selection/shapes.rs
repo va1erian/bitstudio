@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Selection shapes rasterised to masks: ellipse, polygon (even-odd) and the
 //! runs a magic wand finds.
 //!

@@ -27,6 +27,17 @@ fn __scroll(layer: u8, x: i16, y: i16) {
     if __BANDS { __line_scroll(layer, x); }
 }
 
+// A tile of a sheet that needs more than one palette.
+fn __sheet_at(first: u16, at: i16) -> tile {
+    __CELLS[first + at as u16] as tile
+}
+
+fn __stage(s: stage) {
+    hal::stage(s as u8);
+    __first_letter = __LETTERS_TAKEN[s as u8];
+    __letter_next = __first_letter;
+}
+
 fn __fade(level: u8) {
     hal::fade(level.min(15));
 }

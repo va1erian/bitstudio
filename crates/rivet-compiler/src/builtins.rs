@@ -44,6 +44,7 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("draw", "__sprite"),
     ("gradient", "__gradient"),
     ("bar", "__bar"),
+    ("stage", "__stage"),
 ];
 
 /// Whether a prelude function gives lines of the picture a colour.
@@ -85,6 +86,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "gradient", "(gradient, from: i16)"),
     word("screen", "bar", "(gradient, y), for this frame"),
     word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
+    word("screen", "stage", "(stage)"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
@@ -117,6 +119,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "Pos", "{ x: fix, y: fix }"),
     word("", "Sprite", "{ image, frame: u8, flip: u8 }"),
     word("", "Hitbox", "{ w: fix, h: fix }"),
+    word("", "Depth", "{ feet: i16 }"),
     word("", "front", "the playfield in front"),
     word("", "back", "the playfield behind"),
     word("", "screen", "the picture"),
@@ -169,6 +172,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "scroll" => HalOp::Scroll,
         "set_color" => HalOp::SetColor,
         "fade" => HalOp::Fade,
+        "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
         "voice" => HalOp::Voice,
         "log" => HalOp::Log,

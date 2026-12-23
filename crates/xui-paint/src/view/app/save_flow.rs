@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Save and Save As: which format a name means, the "Flatten image?" question
 //! and the write.
 //!

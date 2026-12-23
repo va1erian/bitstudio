@@ -1,8 +1,31 @@
 // Areas, the camera, and the part of the map that is on the screen.
 
 tiles WORLD = "gfx/world.png";
-sprite PEOPLE: (16, 16) = "gfx/people.png";
-sprite THINGS: (16, 16) = "gfx/things.png";
+tiles VILLAGE = "gfx/village.png";
+tiles HOUSE = "gfx/house.png";
+tiles CAVE = "gfx/cave.png";
+// Who walks, facing down, up and left, each standing and with a foot out. The
+// heroes have a second step to the side.
+sprite HEROES: (24, 32) = "gfx/heroes.png";
+sprite VILLAGE_FOLK: (24, 32) = "gfx/village_folk.png";
+sprite HOUSE_FOLK: (24, 32) = "gfx/house_folk.png";
+sprite BANDIT: (24, 32) = "gfx/bandit.png";
+// Two chests and a gate; three flames, two sparkles, a spark and a hand.
+sprite THINGS: (32, 32) = "gfx/things.png";
+sprite EFFECTS: (16, 16) = "gfx/effects.png";
+// The fire in the brazier of the village.
+sprite FIRE: (32, 32) = "gfx/fire.png";
+// The wyrm in its cave.
+sprite WYRM_ASLEEP: (64, 64) = "gfx/wyrm_asleep.png";
+
+const SPARKLES: u8 = 3;
+const HAND: u8 = 6;
+
+// What is in video memory in each area. Windows and letters always are.
+stage IN_WORLD { WORLD, HEROES, BANDIT, THINGS }
+stage IN_VILLAGE { VILLAGE, HEROES, VILLAGE_FOLK, FIRE }
+stage IN_HOUSE { HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE }
+stage IN_CAVE { CAVE, HEROES, WYRM_ASLEEP, THINGS }
 
 map WORLD_MAP = "maps/world.map";
 map VILLAGE_MAP = "maps/village.map";
@@ -12,6 +35,7 @@ map CAVE_MAP = "maps/cave.map";
 enum Area { World, Village, House, Cave }
 
 const AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
+const AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
 const AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
 // Each area can have a script for coming and one for going.
 const AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
@@ -35,8 +59,9 @@ resource camera { x: i16, y: i16, column: i16, row: i16 }
 // changes as soon as a step begins.
 component At { x: i16, y: i16, column: i16, row: i16 }
 component Walk { left: u8, dir: Dir }
-// Someone drawn from PEOPLE: the first of their six pictures.
-component Person { look: u8 }
+// Someone who walks: the first of their pictures, and how many steps to the side
+// they have.
+component Person { look: u8, steps: u8 }
 // Nobody can walk here.
 component Solid;
 // The scripts of a place: `a` pressed in front of it, or stepping on it.
@@ -51,13 +76,14 @@ component Chest { item: Item, gold: i16, flag: Flag }
 
 // ---- Placing things ----
 
-fn person(row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
+fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
     spawn (
         Pos { x: -64.0, y: 0.0 },
-        Sprite { image: PEOPLE },
+        Sprite { image: image },
+        Depth { feet: 32 },
         At { x: x * 16, y: y * 16, column: x, row: y },
         Walk { left: 0, dir: dir },
-        Person { look: (row * 6) as u8 },
+        Person { look: (row * 6) as u8, steps: 1 },
         Solid,
         Talk { what: what },
     )
@@ -67,7 +93,9 @@ fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
     spawn (
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: THINGS, frame: frame },
-        At { x: x * 16, y: y * 16, column: x, row: y },
+        Depth { feet: 32 },
+        // Its picture is two cells wide and high, and stands in the middle.
+        At { x: x * 16 - 8, y: y * 16 - 16, column: x, row: y },
         Solid,
         Talk { what: what },
     )
@@ -115,10 +143,12 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     show_area();
 }
 
-// The leader is made first and so drawn on top of the others.
+// The leader is made first and so drawn in front of whoever is in their cell.
 fn place_party(x: i16, y: i16, dir: Dir) {
     for seat in 0..party.size {
-        let e = person(seat_look(seat), x, y, dir, none);
+        let e = person(HEROES, 0, x, y, dir, none);
+        e[Person].look = (seat_look(seat) * 7) as u8;
+        e[Person].steps = 2;
         e.remove(Solid);
         e.remove(Talk);
         if seat == 0 { leader = e; } else { e.add(Follows { seat: seat }); }
@@ -129,8 +159,9 @@ fn seat_look(seat: i16) -> i16 {
     match hero.job[seat] { Job::Knight => 0, Job::Ranger => 1, Job::Mage => 2 }
 }
 
-// Draws the area again and plays its song.
+// Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
+    screen.stage(AREA_STAGES[here]);
     front.clear();
     screen.backdrop(rgb(0, 0, 0));
     aim_camera();
@@ -161,7 +192,13 @@ fn aim(wanted: i16, most: i16) -> i16 {
 
 fn cell_at(x: i16, y: i16) -> tile {
     let cell = AREA_MAPS[here].at(x, y);
-    if cell < 0 { blank } else { WORLD + cell }
+    if cell < 0 { return blank; }
+    match here {
+        Area::World => WORLD.at(cell),
+        Area::Village => VILLAGE.at(cell),
+        Area::House => HOUSE.at(cell),
+        Area::Cave => CAVE.at(cell),
+    }
 }
 
 fn draw_area() {
@@ -189,8 +226,13 @@ system follow_leader when view == View::Explore {
     if row > camera.row { camera.row = row; draw_row(row + 28); }
     if row < camera.row { camera.row = row; draw_row(row); }
     back.scroll(camera.x + screen_shift, camera.y);
-    for (pos: mut Pos, at: At) {
+    for (pos: mut Pos, at: At) without Person {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;
+    }
+    // People are wider and higher than a cell, and stand in the middle of it.
+    for (pos: mut Pos, at: At, Person) {
+        pos.x = (at.x - camera.x - screen_shift - 4) as fix;
+        pos.y = (at.y - camera.y - 19) as fix;
     }
 }

@@ -75,6 +75,7 @@ hal_end_frame:
 ; end if
 .rows:
     move.w #ROWS_END,d5                 ; until the picture starts
+    move.w #VDP_SHOW,(VDP_CTRL).l       ; loading a stage turned it off
     tst.w (rt_letters_late).w
     bne .pads
     jsr upload_rows

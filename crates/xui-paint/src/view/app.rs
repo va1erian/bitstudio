@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The application: widget construction and the `Msg` -> model glue.
 
 use std::cell::{Cell, RefCell};
@@ -8,9 +6,7 @@ use std::rc::Rc;
 
 use xui_core::app::{App, Ui};
 use xui_core::backend::Result;
-use xui_core::widget::{ColorPanel, FileSystem, Menu, StatusBar};
-
-use crate::model::text::TextRasterizer;
+use xui_core::widget::{Menu, StatusBar};
 
 use super::LayerStack;
 use super::coloredit::ColorEditor;
@@ -24,7 +20,7 @@ use super::sidebar::Sidebar;
 use super::sysclip::SystemClipboard;
 use super::toolbar::ToolStrip;
 use super::{Msg, PaintCanvas};
-use crate::model::{Format, LayerProps, Model, Pixel, Side, Tool};
+use crate::model::{Bitmap, Format, LayerProps, Model, Pixel, Side, Tool};
 use crate::storage::Storage;
 
 use crate::{DEFAULT_HEIGHT, DEFAULT_WIDTH};
@@ -77,8 +73,6 @@ pub struct PaintApp {
     observer: Rc<RefCell<Observer>>,
     cursor: Option<(i32, i32)>,
     message: Option<String>,
-    /// Whether the pixel grid is on (View > Pixel Grid).
-    grid: bool,
     /// The tool under the pointer in the tool grid, named in the status bar.
     hint: Option<Tool>,
     /// The colour being edited and the value it had when the edit began.
@@ -119,67 +113,28 @@ pub struct PaintApp {
     paste_size: PasteSizePrompt,
     /// The paste waiting for the oversized-picture answer.
     pending_paste: Option<PasteKind>,
-    /// The system `image/png` clipboard, if the host wired one.
+    /// The clipboard shared with other programs, if the host has one.
     system: Option<Rc<dyn SystemClipboard>>,
-    /// The PNG last offered to it; what is there now is ours when it matches.
-    last_offered: Option<Vec<u8>>,
-    /// Whether the newest copy is only in the in-app slot (too big to offer).
-    local_newest: bool,
+    /// What it still held when it refused our last copy, which is newer.
+    outdated: Option<Bitmap>,
 }
 
 impl PaintApp {
-    /// Builds the widgets for `ui` and wires them to a fresh model.
-    pub fn build(ui: &mut Ui<Msg>, storage: Rc<dyn Storage>) -> Result<PaintApp> {
-        PaintApp::build_observed(ui, storage, Rc::new(RefCell::new(Observer::default())))
-    }
-
-    /// Like [`PaintApp::build`], with Open and Save As file dialogs over `fs`.
-    /// The storage must support paths ([`Storage::supports_paths`]) for the
-    /// dialogs to be wired; otherwise this is [`PaintApp::build`].
-    pub fn build_with_files(
-        ui: &mut Ui<Msg>,
-        storage: Rc<dyn Storage>,
-        fs: Rc<dyn FileSystem>,
-    ) -> Result<PaintApp> {
-        let observer = Rc::new(RefCell::new(Observer::default()));
-        PaintApp::build_with_files_observed(ui, storage, fs, observer)
-    }
-
-    /// Like [`PaintApp::build_with_files`], additionally reporting to `observer`.
-    pub fn build_with_files_observed(
-        ui: &mut Ui<Msg>,
-        storage: Rc<dyn Storage>,
-        fs: Rc<dyn FileSystem>,
-        observer: Rc<RefCell<Observer>>,
-    ) -> Result<PaintApp> {
-        let files = storage.supports_paths().then_some(fs);
-        PaintApp::construct(ui, storage, observer, files, None)
-    }
-
-    /// Like [`PaintApp::build`], additionally reporting state to `observer`.
-    pub fn build_observed(
-        ui: &mut Ui<Msg>,
-        storage: Rc<dyn Storage>,
-        observer: Rc<RefCell<Observer>>,
-    ) -> Result<PaintApp> {
-        PaintApp::construct(ui, storage, observer, None, None)
-    }
-
-    /// Builds the app from every host choice at once (see [`Setup`]).
+    /// Builds the widgets for `ui` from the host's choices and wires them to a
+    /// fresh model. The Open and Save As dialogs need both a file system and a
+    /// storage that supports paths ([`Storage::supports_paths`]).
     pub fn build_with(ui: &mut Ui<Msg>, setup: Setup) -> Result<PaintApp> {
-        let files = setup.storage.supports_paths().then_some(setup.fs).flatten();
-        PaintApp::construct(ui, setup.storage, setup.observer, files, setup.text)
-    }
-
-    fn construct(
-        ui: &mut Ui<Msg>,
-        storage: Rc<dyn Storage>,
-        observer: Rc<RefCell<Observer>>,
-        fs: Option<Rc<dyn FileSystem>>,
-        text: Option<Rc<dyn TextRasterizer>>,
-    ) -> Result<PaintApp> {
-        let files = fs.map(|fs| FileDialogs::new(ui, fs)).transpose()?;
-        let families = text.as_ref().map(|t| t.families()).unwrap_or_default();
+        let Setup {
+            storage,
+            fs,
+            observer,
+            text,
+        } = setup;
+        let files = fs
+            .filter(|_| storage.supports_paths())
+            .map(|fs| FileDialogs::new(ui, fs))
+            .transpose()?;
+        let families = text.as_ref().map(|t| t.families());
         let layout::Widgets {
             menu,
             options,
@@ -213,6 +168,7 @@ impl PaintApp {
                 float_keys: Rc::clone(&float_keys),
                 typing: Rc::clone(&typing),
                 frame_keys: Rc::clone(&frame_keys),
+                has_text: text.is_some(),
             },
         );
 
@@ -236,7 +192,6 @@ impl PaintApp {
             observer,
             cursor: None,
             message: None,
-            grid: false,
             hint: None,
             editing: None,
             modal,
@@ -259,8 +214,7 @@ impl PaintApp {
             paste_size: PasteSizePrompt::default(),
             pending_paste: None,
             system: None,
-            last_offered: None,
-            local_newest: false,
+            outdated: None,
         };
         app.mark_clean();
         // The window's close button asks like File > Quit does.
@@ -274,17 +228,11 @@ impl PaintApp {
         Ok(app)
     }
 
-    /// Whether Open and Save have something behind them.
-    fn io(&self) -> bool {
-        self.storage.available() || self.files.is_some()
-    }
-
     /// What the menu's live rows depend on.
     fn enabled(&self) -> Enabled {
         Enabled {
             can_undo: self.model.history().can_undo(),
             can_redo: self.model.history().can_redo(),
-            io: self.io(),
             selection: self.model.selection().is_some(),
             can_paste: self.model.clipboard().is_some() || self.system.is_some(),
             layers: self.model.document().layers().len(),
@@ -302,34 +250,9 @@ impl PaintApp {
         &self.canvas
     }
 
-    /// The tool grid.
-    pub fn toolbar(&self) -> &ToolStrip {
-        &self.toolbar
-    }
-
-    /// The colour editor's panel (it is hidden until a swatch is clicked).
-    pub fn color_panel(&self) -> Rc<ColorPanel<Msg>> {
-        self.editor.panel()
-    }
-
     /// The menu bar.
     pub fn menu(&self) -> Rc<Menu<Msg>> {
         Rc::clone(&self.menu)
-    }
-
-    /// The palette.
-    pub fn palette(&self) -> &Palette {
-        &self.palette
-    }
-
-    /// The status bar.
-    pub fn status(&self) -> &StatusBar<Msg> {
-        &self.status
-    }
-
-    /// The last save/load message, if any.
-    pub fn message(&self) -> Option<&str> {
-        self.message.as_deref()
     }
 
     /// Rebuilds the painter state, tool grid, menu, options bar and status bar
@@ -458,7 +381,7 @@ impl App for PaintApp {
             | Msg::WandContiguous(_)
             | Msg::PasteExpand
             | Msg::PasteKeep
-            | Msg::PasteCancel => self.selection_msg(msg),
+            | Msg::PasteCancel => self.selection_msg(ui, msg),
             Msg::FrameEnter => ui.emit(Msg::FrameEnterOk),
             Msg::FrameEnterOk => {
                 if let Some((ok, _)) = self.frame_msgs(ui) {

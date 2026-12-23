@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The window's key hook: Paint.NET's shortcuts ahead of the focused widget,
 //! kept out of the way of dialogs, menus and text or number fields.
 
@@ -11,6 +9,7 @@ use xui_core::message::Key;
 use xui_core::widget::Menu;
 
 use crate::view::shortcuts::{float_key, is_plain, shortcut, typing_shortcut};
+use crate::view::toolbar::offered;
 use crate::view::{KeyOwner, Msg};
 
 /// What the hook reads; the app rewrites it after every message.
@@ -23,6 +22,8 @@ pub(super) struct Flags {
     pub typing: Rc<Cell<bool>>,
     /// The OK and Cancel messages of the open frame.
     pub frame_keys: Rc<Cell<Option<(Msg, Msg)>>>,
+    /// Whether the Text tool has a rasterizer; without one its key does nothing.
+    pub has_text: bool,
 }
 
 /// Installs the hook on `ui`. `owners` are the controls that leave plain keys
@@ -52,6 +53,10 @@ pub(super) fn install(ui: &Ui<Msg>, menu: &Rc<Menu<Msg>>, owners: [KeyOwner; 4],
         } else {
             shortcut(key, modifiers, blocked)
         };
+        let chosen = chosen.filter(|msg| match msg {
+            Msg::Tool(tool) => offered(*tool, flags.has_text),
+            _ => true,
+        });
         chosen.or_else(|| {
             (flags.float_keys.get() && !blocked)
                 .then(|| float_key(key, modifiers))

@@ -6,30 +6,29 @@ const DIR_X: [i16; 4] = [0, 0, -1, 1];
 const DIR_Y: [i16; 4] = [1, -1, 0, 0];
 const DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
-// Which of the 40 blocks of `gfx/world.png` can be walked on.
-const OPEN: [bool; 40] = [
-    true, true, true, true, true, false, false, true,
-    false, true, true, true, true, true, false, false,
-    false, false, false, false, false, true, false, false,
-    true, false, false, false, false, true, false, false,
-    true, false, true, false, false, false, false, false,
+enum Ground { Open, Path, Tall, Woods, Door, Closed, Counter }
+
+const GROUNDS: i16 = 7;
+const GROUND_KINDS: [Ground; 7] = [
+    Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
+    Ground::Door, Ground::Closed, Ground::Counter,
 ];
-const BLOCK_TALL: i16 = 2;
-const BLOCK_PATH: i16 = 3;
-const BLOCK_WOODS: i16 = 7;
-const BLOCK_COUNTER: i16 = 26;
+
+// Which kinds of ground can be walked on.
+const OPEN: [bool; 7] = [true, true, true, true, true, false, false];
 
 // Whether the leader is on the way to a cell.
 resource stepping: bool = false;
 
-// The kind of ground in a cell. Shores and the borders of paths are drawn with
-// tiles of their own, after the blocks.
-fn block_at(x: i16, y: i16) -> i16 {
+// The kind of ground in a cell. The pictures of the areas have their tiles in
+// this order; `ground.rv` says where each kind begins.
+fn block_at(x: i16, y: i16) -> Ground {
     let cell = AREA_MAPS[here].at(x * 2, y * 2);
-    if cell < 0 { return 31; }
-    if cell >= 192 { return BLOCK_PATH; }
-    if cell >= 160 { return 5; }
-    (cell >> 5) * 8 + ((cell & 15) >> 1)
+    if cell < 0 { return Ground::Closed; }
+    let first = here as i16 * GROUNDS;
+    let mut kind = GROUNDS - 1;
+    while cell < GROUND_TILES[first + kind] { kind -= 1; }
+    GROUND_KINDS[kind]
 }
 
 fn free(x: i16, y: i16) -> bool {
@@ -126,7 +125,7 @@ fn look_ahead() {
     let dir = leader[Walk].dir;
     let mut x = leader[At].column + DIR_X[dir];
     let mut y = leader[At].row + DIR_Y[dir];
-    if block_at(x, y) == BLOCK_COUNTER {
+    if block_at(x, y) == Ground::Counter {
         x += DIR_X[dir];
         y += DIR_Y[dir];
     }
@@ -161,7 +160,7 @@ system wander when view == View::Explore && !script.running {
         let x = at.column + DIR_X[dir];
         let y = at.row + DIR_Y[dir];
         let taken = x == leader[At].column && y == leader[At].row;
-        if free(x, y) && !taken && block_at(x, y) != 21 { begin_step(e, dir); }
+        if free(x, y) && !taken && block_at(x, y) != Ground::Door { begin_step(e, dir); }
     }
 }
 
@@ -173,10 +172,18 @@ system move_all when view == View::Explore {
             at.y += DIR_Y[walk.dir] * 2;
         }
     }
-    for (walk: Walk, person: Person, sprite: mut Sprite) {
-        // Those who stand sway a little.
-        let foot = if walk.left > 0 { walk.left >> 3 & 1 } else { (screen.ticks >> 5 & 1) as u8 };
+    for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
+        // A foot is out for the first half of the way to a cell, and the other
+        // one on the way to the next.
+        let mut foot = walk.left >> 3 & 1;
+        let other = (at.column + at.row) as u8 & foot;
+        let mut mirrored = walk.dir == Dir::Right;
+        if walk.dir == Dir::Down || walk.dir == Dir::Up {
+            mirrored = other != 0;
+        } else if person.steps == 2 {
+            foot += other;
+        }
         sprite.frame = person.look + DIR_LOOK[walk.dir] + foot;
-        sprite.flip = (walk.dir == Dir::Right) as u8;
+        sprite.flip = mirrored as u8;
     }
 }

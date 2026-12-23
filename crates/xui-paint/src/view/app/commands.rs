@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The commands the menus and shortcuts raise: zoom, the selection commands,
 //! the clipboard and the paste flow.
 
@@ -14,10 +12,6 @@ use crate::model::Tool;
 use crate::view::Command;
 use crate::view::sysclip::SystemClipboard;
 
-/// The most a PNG can shrink a picture, about: a raw picture bigger than the
-/// system clipboard's limit times this is not encoded to be measured.
-const MAX_PNG_RATIO: u64 = 1000;
-
 /// Which of the three pastes is waiting for the canvas-size answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PasteKind {
@@ -30,9 +24,8 @@ pub(super) enum PasteKind {
 }
 
 impl PaintApp {
-    /// Hands a system clipboard that carries `image/png` to the app. Copies
-    /// that fit its cap are offered to it, and a paste adopts a picture
-    /// another application copied.
+    /// Gives the app the clipboard shared with other programs: each copy is
+    /// offered to it, and a paste takes a picture another program copied.
     pub fn set_system_clipboard(&mut self, clipboard: Rc<dyn SystemClipboard>) {
         self.system = Some(clipboard);
     }
@@ -45,9 +38,11 @@ impl PaintApp {
             Command::ZoomToWindow => self.canvas.zoom_fit(),
             Command::ActualSize => self.canvas.actual_size(),
             Command::PixelGrid => {
-                self.grid = !self.grid;
-                self.canvas.set_grid(self.grid);
-                let state = if self.grid { "on" } else { "off" };
+                let state = if self.canvas.toggle_grid() {
+                    "on"
+                } else {
+                    "off"
+                };
                 self.message = Some(format!("Pixel grid {state}"));
             }
             Command::SelectAll => self.model.select_all(),
@@ -93,71 +88,52 @@ impl PaintApp {
         });
     }
 
-    /// A copy or cut finished: tell the user and offer the picture to the
-    /// system clipboard when one is wired and it fits.
+    /// A copy or cut finished: offers the picture to other programs and tells
+    /// the user.
     fn copied(&mut self, result: Result<(), String>, done: &str) {
-        if result.is_ok() {
-            self.offer_system();
-        }
-        self.report(result, done);
-    }
-
-    fn offer_system(&mut self) {
-        let Some(system) = self.system.clone() else {
-            return;
-        };
-        let png = self.model.clipboard().and_then(|clip| {
-            let (width, height) = clip.bitmap().size();
-            // A picture whose raw size is far beyond what the system takes
-            // cannot compress under it (deflate gives about 1000:1 at best),
-            // so it is not encoded on the UI thread just to be compared.
-            let raw = u64::from(width) * u64::from(height) * 4;
-            if raw > system.max_bytes() as u64 * MAX_PNG_RATIO {
-                return None;
-            }
-            clip.bitmap().encode_png().ok()
+        let shared = result.and_then(|()| {
+            self.offer_system()
+                .map_err(|error| format!("{done}, but only inside Paint: {error}"))
         });
-        match png {
-            Some(png) if png.len() <= system.max_bytes() => {
-                system.offer_png(&png);
-                self.last_offered = Some(png);
-                self.local_newest = false;
-            }
-            // Too big to share: the in-app copy is the newest, and whatever
-            // the system holds now is older than it. A picture another
-            // application copies later differs from that.
-            _ => {
-                self.last_offered = system.request_png();
-                self.local_newest = true;
-            }
-        }
+        self.report(shared, done);
     }
 
-    /// Takes a picture another application copied into the in-app slot, when
-    /// it is newer than our own last copy.
-    fn adopt_system_image(&mut self) {
-        let Some(system) = self.system.clone() else {
-            return;
+    fn offer_system(&mut self) -> Result<(), String> {
+        let (Some(system), Some(clip)) = (&self.system, self.model.clipboard()) else {
+            return Ok(());
         };
-        let Some(png) = system.request_png() else {
-            return;
+        let offered = system.offer(clip.bitmap());
+        self.outdated = match offered {
+            Ok(()) => None,
+            // What it holds is older than our copy, so a paste must not take it.
+            Err(_) => system.request().ok().flatten(),
         };
-        // What is there is ours (or older than our copy) when it is what we
-        // last offered or saw; anything else came from another application.
-        if self.last_offered.as_ref() == Some(&png) {
-            return;
+        offered
+    }
+
+    /// Takes a picture another program copied into the app's own slot, when it
+    /// is newer than our last copy.
+    fn adopt_system_image(&mut self) -> Result<(), String> {
+        let Some(system) = &self.system else {
+            return Ok(());
+        };
+        let Some(picture) = system.request()? else {
+            return Ok(());
+        };
+        let ours = self.model.clipboard().map(|clip| clip.bitmap());
+        if ours == Some(&picture) || self.outdated.as_ref() == Some(&picture) {
+            return Ok(());
         }
-        if let Ok(bitmap) = crate::model::decode_picture(&png)
-            && self.model.set_clipboard(bitmap, (0, 0)).is_ok()
-        {
-            self.last_offered = Some(png);
-            self.local_newest = false;
-        }
+        self.outdated = None;
+        self.model.set_clipboard(picture, (0, 0))
     }
 
     /// Starts a paste, asking first when the picture is larger than the canvas.
     fn paste(&mut self, ui: &Ui<Msg>, kind: PasteKind) {
-        self.adopt_system_image();
+        if let Err(error) = self.adopt_system_image() {
+            self.message = Some(format!("Paste failed: {error}"));
+            return;
+        }
         let Some(clip) = self.model.clipboard() else {
             self.message = Some("The clipboard has no picture".to_string());
             return;
@@ -181,10 +157,11 @@ impl PaintApp {
     }
 
     /// The paste dialog answered: grow the canvas to fit first, or not.
-    pub(super) fn paste_sized(&mut self, size: PasteSize) {
+    pub(super) fn paste_sized(&mut self, ui: &Ui<Msg>, size: PasteSize) {
         // A card closes itself on a click or key; an answer that arrives by
         // another route leaves the same state.
         self.paste_size.close();
+        ui.focus(self.canvas.id());
         let Some(kind) = self.pending_paste.take() else {
             return;
         };
@@ -221,7 +198,7 @@ impl PaintApp {
     }
 
     /// The selection and float messages that are not canvas input.
-    pub(super) fn selection_msg(&mut self, msg: Msg) {
+    pub(super) fn selection_msg(&mut self, ui: &Ui<Msg>, msg: Msg) {
         match msg {
             Msg::Nudge(dx, dy) => self.model.nudge(dx, dy),
             Msg::FloatCommit => self.model.commit_float(),
@@ -229,10 +206,11 @@ impl PaintApp {
             Msg::SelectMode(mode) => self.model.set_sel_mode(mode),
             Msg::WandTolerance(percent) => self.model.set_wand_tolerance(percent),
             Msg::WandContiguous(contiguous) => self.model.set_wand_contiguous(contiguous),
-            Msg::PasteExpand => self.paste_sized(PasteSize::Expand),
-            Msg::PasteKeep => self.paste_sized(PasteSize::Keep),
+            Msg::PasteExpand => self.paste_sized(ui, PasteSize::Expand),
+            Msg::PasteKeep => self.paste_sized(ui, PasteSize::Keep),
             Msg::PasteCancel => {
                 self.paste_size.close();
+                ui.focus(self.canvas.id());
                 self.pending_paste = None;
             }
             _ => {}

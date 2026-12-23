@@ -2,7 +2,7 @@
 //! `validate` checks the meaning.
 
 use rivet_mir::SourceLine;
-use rivet_mir::assets::{Assets, Lettering, Piece, SpriteImage};
+use rivet_mir::assets::{Assets, Lettering, Load, Piece, SpriteImage, Stage};
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
@@ -81,6 +81,7 @@ impl<'a> Reader<'a> {
             tiles: self.take(len)?.to_vec(),
             sprite_tiles: Vec::new(),
             palette: self.list(2, Reader::u16)?,
+            stages: self.list(8, Reader::stage)?,
             sprites: self.list(7, Reader::sprite)?,
             lettering: self.lettering()?,
             lines: self.list(2, Reader::u16)?,
@@ -93,6 +94,17 @@ impl<'a> Reader<'a> {
             pictures: self.take(len)?.to_vec(),
             first: self.u16()?,
             tiles: self.u16()?,
+        })
+    }
+
+    fn stage(&mut self) -> Result<Stage> {
+        Ok(Stage {
+            palette: self.list(2, Reader::u16)?,
+            tiles: self.list(6, |r| {
+                let (from, to, count) = (r.u16()?, r.u16()?, r.u16()?);
+                Ok(Load { from, to, count })
+            })?,
+            sprite_tiles: Vec::new(),
         })
     }
 

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Painting that is redone on every frame: a shape or gradient being dragged,
 //! text being typed.
 //!

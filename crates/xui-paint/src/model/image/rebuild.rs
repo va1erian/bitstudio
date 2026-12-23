@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Building a document from layers, and deriving a new one from an old one
 //! (the image operations). The caller checks the budget before the
 //! derived forms; [`Document::from_layers`] checks it itself, since it takes

@@ -128,6 +128,19 @@ fn assets_are_checked() {
 }
 
 #[test]
+fn stages_are_checked() {
+    one(
+        "tiles T = \"a.png\"; stage S { T, U }",
+        "there are no `tiles` or `sprite` `U`",
+    );
+    one("tiles T = \"a.png\"; stage S { T } stage S { T }", "`S`");
+    one(
+        "tiles T = \"a.png\"; stage S { T } start { screen.stage(T); }",
+        "expected `stage`, found `tile`",
+    );
+}
+
+#[test]
 fn letters_need_tiles_to_be_drawn_into() {
     body("front.write(0, 0, \"x\");", "no tiles to draw letters into");
     body(

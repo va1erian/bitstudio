@@ -1,14 +1,20 @@
 // Monsters: what they are like, and where the party meets them.
 
-sprite FOES: (32, 32) = "gfx/foes.png";
-sprite BANDIT: (32, 32) = "gfx/bandit.png";
-sprite WYRM: (64, 64) = "gfx/wyrm.png";
+sprite SLIME: (48, 40) = "gfx/slime.png";
+sprite BAT: (48, 40) = "gfx/bat.png";
+sprite WOLF: (64, 48) = "gfx/wolf.png";
+sprite WISP: (48, 56) = "gfx/wisp.png";
+sprite GOLEM: (64, 64) = "gfx/golem.png";
+sprite BANDIT_ARMED: (48, 64) = "gfx/bandit_armed.png";
+// The wyrm is too large for one sprite: four quarters.
+sprite WYRM: (48, 48) = "gfx/wyrm.png";
 
 enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
 
-const FOE_NAMES: [text; 7] = ["SLIME", "BAT", "WOLF", "WISP", "GOLEM", "BANDIT", "WYRM"];
-const FOE_IMAGE: [image; 7] = [FOES, FOES, FOES, FOES, FOES, BANDIT, WYRM];
-const FOE_FRAME: [u8; 7] = [0, 1, 2, 3, 4, 0, 0];
+const FOE_NAMES: [text; 7] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm"];
+const FOE_IMAGE: [image; 7] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM];
+const FOE_WIDE: [i16; 7] = [48, 48, 64, 48, 64, 48, 96];
+const FOE_HIGH: [i16; 7] = [40, 40, 48, 56, 64, 64, 96];
 const FOE_HP: [i16; 7] = [12, 10, 20, 18, 40, 34, 160];
 const FOE_ATTACK: [i16; 7] = [7, 8, 12, 10, 17, 14, 22];
 const FOE_DEFENCE: [i16; 7] = [2, 1, 4, 8, 12, 5, 10];
@@ -23,7 +29,6 @@ resource foes {
     size: i16 = 0,
     kind: [Foe; 3] = [Foe::Slime; 3],
     hp: [i16; 3] = [0; 3],
-    body: [Entity; 3] = [none; 3],
 }
 
 enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm }
@@ -77,9 +82,9 @@ fn meet_monsters(x: i16, y: i16) {
     let block = block_at(x, y);
     // Paths are safe; high grass is worse than a meadow, and woods are worst.
     peace -= match block {
-        BLOCK_PATH | 10 => 0,
-        BLOCK_WOODS => 16,
-        BLOCK_TALL => 14,
+        Ground::Path => 0,
+        Ground::Woods => 16,
+        Ground::Tall => 14,
         _ => if here == Area::Cave { 9 } else { 6 },
     };
     if peace < 0 { run(ambush); }
@@ -89,7 +94,7 @@ fn meet_monsters(x: i16, y: i16) {
 fn dwellers() -> Group {
     if here == Area::Cave { return Group::Cave; }
     if leader[At].column > 32 { return Group::Wilds; }
-    if block_at(leader[At].column, leader[At].row) == BLOCK_WOODS { Group::Woods } else { Group::Meadow }
+    if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 
 script ambush {

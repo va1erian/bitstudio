@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The keyboard: Paint.NET's keys as one table, and the pure [`shortcut`]
 //! function the window's key hook calls.
 //!

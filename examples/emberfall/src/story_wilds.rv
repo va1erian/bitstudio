@@ -3,21 +3,21 @@
 fn fill_world() {
     trap(14, 24, to_village);
     trap(52, 11, to_cave);
-    spot(15, 25, road_sign);
+    spot(16, 25, road_sign);
     spot(20, 8, shrine);
     chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
     chest(28, 32, Item::Firepot, 0, Flag::ChestShore);
-    if !is(Flag::BanditBeaten) { person(8, 29, 20, Dir::Left, bandit); }
+    if !is(Flag::BanditBeaten) { person(BANDIT, 0, 29, 20, Dir::Left, bandit); }
 }
 
 script enter_world {}
 
-script to_village { warp(Area::Village, 10, 18, Dir::Up); }
+script to_village { warp(Area::Village, 15, 22, Dir::Up); }
 
 script to_cave { warp(Area::Cave, 18, 21, Dir::Up); }
 
 script road_sign {
-    say("WEST of the river: EMBERFALL. EAST: do not go east.");
+    say("West of the river: Emberfall. East: do not go east.");
 }
 
 script shrine {
@@ -29,20 +29,20 @@ script shrine {
 }
 
 script bandit {
-    talk("BANDIT", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
+    talk("Bandit", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
     if party.gold >= 100 {
         if ask("Pay 100 gold?") {
             pay(100);
-            talk("BANDIT", "A pleasure. Never saw you.");
+            talk("Bandit", "A pleasure. Never saw you.");
             set(Flag::BanditBeaten);
             vanish(who);
             return;
         }
     }
-    talk("BANDIT", "Then we do it the old way!");
+    talk("Bandit", "Then we do it the old way!");
     if !battle(Group::Bandit) { return; }
     set(Flag::BanditBeaten);
-    talk("BANDIT", "Fine! It is not even my bridge.");
+    talk("Bandit", "Fine! It is not even my bridge.");
     walk(who, Dir::Right, 2);
     vanish(who);
     give(Item::Herb);
@@ -52,21 +52,22 @@ script bandit {
 
 fn fill_cave() {
     trap(18, 22, out_of_cave);
-    chest(3, 13, Item::Nothing, 45, Flag::ChestCave);
-    chest(6, 4, Item::Key, 0, Flag::ChestKey);
-    chest(21, 18, Item::Mail, 0, Flag::ChestDeep);
-    if !is(Flag::GateOpen) { thing(8, 21, 11, gate); }
+    chest(2, 17, Item::Nothing, 45, Flag::ChestCave);
+    chest(5, 5, Item::Key, 0, Flag::ChestKey);
+    chest(24, 18, Item::Mail, 0, Flag::ChestDeep);
+    if !is(Flag::GateOpen) { thing(2, 21, 9, gate); }
     if !is(Flag::WyrmBeaten) {
         // The wyrm is larger than its cell.
         spawn (
             Pos { x: -64.0, y: 0.0 },
-            Sprite { image: WYRM },
-            At { x: 312, y: 32, column: 21, row: 5 },
+            Sprite { image: WYRM_ASLEEP },
+            Depth { feet: 64 },
+            At { x: 312, y: 48, column: 21, row: 6 },
             Solid,
             Talk { what: wyrm },
         );
     }
-    spot(20, 3, altar);
+    spot(18, 4, altar);
 }
 
 script enter_cave {
@@ -92,7 +93,7 @@ script gate {
 }
 
 script wyrm {
-    talk("WYRM", "Little sparks... I ate a fire, and I am still cold.");
+    talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
     if !battle(Group::Wyrm) { return; }
     set(Flag::WyrmBeaten);
@@ -107,7 +108,7 @@ script wyrm {
 
 script altar {
     if is(Flag::WyrmBeaten) {
-        say("Old letters: FIRE IS ONLY LENT.");
+        say("Old letters: Fire is only lent.");
     } else {
         say("You cannot reach it past the wyrm.");
     }

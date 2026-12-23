@@ -13,6 +13,10 @@ pub enum Type {
     Fix,
     Entity,
     Tile,
+    /// Tiles with more than one palette, by the position of their first cell in
+    /// the cells table. It has no name: only `tiles` declares one.
+    Sheet,
+    Stage,
     Color,
     Image,
     Map,
@@ -45,6 +49,7 @@ impl Type {
             "fix" => Type::Fix,
             "Entity" => Type::Entity,
             "tile" => Type::Tile,
+            "stage" => Type::Stage,
             "color" => Type::Color,
             "image" => Type::Image,
             "map" => Type::Map,
@@ -61,9 +66,13 @@ impl Type {
     /// How values are represented.
     pub fn mir(self) -> Ty {
         match self {
-            Type::Bool | Type::U8 | Type::Image | Type::Enum(_) | Type::Unit | Type::Never => {
-                Ty::U8
-            }
+            Type::Bool
+            | Type::U8
+            | Type::Image
+            | Type::Stage
+            | Type::Enum(_)
+            | Type::Unit
+            | Type::Never => Ty::U8,
             Type::I16 => Ty::I16,
             Type::I32 | Type::Fix => Ty::I32,
             _ => Ty::U16,

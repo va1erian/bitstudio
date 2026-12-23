@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
+use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, SpriteImage, Stage};
 use rivet_mir::{Program, Ty};
 
 use super::Gen;
@@ -100,34 +100,46 @@ impl Gen<'_> {
     }
 }
 
-/// Tiles, palette and sprite descriptions, in the layout `runtime/sprites.s`
-/// reads: `sprite_table` holds a pointer per image to `width, height,
+/// Tiles, stages and sprite descriptions, in the layouts that
+/// `runtime/video.s` and `runtime/sprites.s` read: `sprite_table` holds a pointer per image to `width, height,
 /// attribute, pieces, frames, bytes per frame` and then per frame the pieces
 /// `dx, dy, w, h, size code, tile`.
 pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildError> {
     let assets = &program.assets;
     let tiles = assets.tiles.len() / 32;
-    if !assets.tiles.len().is_multiple_of(32) || tiles > MAX_TILES {
+    let stages = assets.loaded_stages();
+    let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
+    let fits = |load: &Load| {
+        load.count > 0
+            && end(load.from, load.count) <= tiles
+            && end(load.to, load.count) <= MAX_TILES
+    };
+    let whole = assets.tiles.len().is_multiple_of(32) && tiles <= 1 << 16;
+    if !whole || !stages.iter().flat_map(|s| &s.tiles).all(fits) {
         return Err(BuildError::Invalid(format!(
             "{} bytes of tiles: at most {MAX_TILES} tiles of 32 bytes fit",
             assets.tiles.len()
         )));
     }
-    let _ = writeln!(out, "tile_words equ {}", assets.tiles.len() / 2);
     let _ = writeln!(out, "sprite_images equ {}", assets.sprites.len());
     out.push_str("    even\ntile_data:\n");
     values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
-    letters(out, &assets.lettering, tiles)?;
-    out.push_str("    even\npalette_data:\n");
-    let colors = (0..64).map(|i| i64::from(assets.palette.get(i).copied().unwrap_or(0)));
-    values(out, "dc.w", colors);
+    letters(out, &assets.lettering)?;
     if !assets.has_valid_lines() {
         let message = "the values for lines are too many or begin without zeros";
         return Err(BuildError::Invalid(message.into()));
     }
+    out.push_str("    even\n");
     if !assets.lines.is_empty() {
         out.push_str("line_values:\n");
         values(out, "dc.w", assets.lines.iter().map(|&v| i64::from(v)));
+    }
+    out.push_str("stage_table:\n");
+    for i in 0..stages.len() {
+        let _ = writeln!(out, "    dc.l stage{i}");
+    }
+    for (i, one) in stages.iter().enumerate() {
+        stage(out, i, one);
     }
     out.push_str("sprite_table:\n");
     for i in 0..assets.sprites.len() {
@@ -139,10 +151,29 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     Ok(())
 }
 
-/// The letters `runtime/letters.s` draws, and where among the `tiles` they go.
-fn letters(out: &mut String, lettering: &Lettering, tiles: usize) -> Result<(), BuildError> {
+fn stage(out: &mut String, index: usize, stage: &Stage) {
+    let _ = writeln!(out, "stage{index}:");
+    let colors = (0..64).map(|i| i64::from(stage.palette.get(i).copied().unwrap_or(0)));
+    values(out, "dc.w", colors);
+    let _ = writeln!(out, "    dc.w {}", stage.tiles.len());
+    for load in &stage.tiles {
+        // A command to write video memory from an address on (Genesis Software
+        // Manual, "VDP Control Port"): its upper two bits are the lowest.
+        let address = u32::from(load.to) * 32;
+        let command = 0x4000_0000 | (address & 0x3FFF) << 16 | address >> 14;
+        let source = u32::from(load.from) * 32;
+        let _ = writeln!(
+            out,
+            "    dc.l tile_data+{source},{command}\n    dc.w {}",
+            load.count - 1
+        );
+    }
+}
+
+/// The letters `runtime/letters.s` draws, and the first tile they go to.
+fn letters(out: &mut String, lettering: &Lettering) -> Result<(), BuildError> {
     let end = usize::from(lettering.first) + usize::from(lettering.tiles);
-    if end > tiles || lettering.tiles > MAX_LETTER_TILES {
+    if end > MAX_TILES || lettering.tiles > MAX_LETTER_TILES {
         let message = "the tiles for letters are out of range";
         return Err(BuildError::Invalid(message.into()));
     }

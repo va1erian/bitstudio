@@ -3,11 +3,14 @@
 // Names that begin with two underscores are for the compiler, which calls them
 // for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
 // `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__NOTES`,
-// `__RASTERS` and `__WIDTHS` come from the compiler.
+// `__CELLS`, `__RASTERS`, `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler.
 
 component Pos { x: fix, y: fix }
 component Sprite { image: image, frame: u8, flip: u8 }
 component Hitbox { w: fix, h: fix }
+// Whoever stands lower on the screen is drawn in front: `feet` is how far below
+// `Pos` they touch the ground.
+component Depth { feet: i16 }
 
 // ---- Entities ----
 
@@ -73,8 +76,30 @@ fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }
 
+// The entities with `Depth`, from the front to the back, and where they stand.
+resource __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
+resource __ground: [i16; __ENTITIES] = [0; __ENTITIES];
+
+// What is drawn first is in front.
 fn __draw() {
-    for (at: Pos, sprite: Sprite) {
+    for (at: Pos, sprite: Sprite) without Depth {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
+    }
+    let mut count = 0 as u16;
+    for e @ (at: Pos, depth: Depth, Sprite) {
+        let ground = at.y as i16 + depth.feet;
+        let mut place = count;
+        while place > 0 && __ground[place - 1] < ground {
+            __ground[place] = __ground[place - 1];
+            __standing[place] = __standing[place - 1];
+            place -= 1;
+        }
+        __ground[place] = ground;
+        __standing[place] = e;
+        count += 1;
+    }
+    for i in 0..count {
+        let e = __standing[i];
+        hal::sprite(e[Sprite].image, e[Sprite].frame, e[Pos].x as i16, e[Pos].y as i16, e[Sprite].flip);
     }
 }

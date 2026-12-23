@@ -1,19 +1,9 @@
 // A fight, from the first look to the spoils. It is one long script: every
 // function here waits, and the next line runs when the last is done.
 
-tiles SCENES = "gfx/scene.png";
-
-// The evening above the mountains.
-const DUSK: gradient = gradient(
-    0, rgb(20, 20, 60), 8, rgb(36, 72, 144), 16, rgb(144, 36, 108), 24, rgb(220, 60, 40), 31, rgb(252, 130, 40), 40, rgb(252, 216, 90),
-);
-// The air over the embers in a cave.
-const HAZE: wave = wave(2, 24);
-
-enum Scene { Field, Cave }
 enum Order { Fight, Magic, Item, Guard, Run }
 
-const ORDER_NAMES: [text; 5] = ["FIGHT", "MAGIC", "ITEM", "GUARD", "RUN"];
+const ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
 
 // What each hero is going to do this round.
 resource orders {
@@ -77,14 +67,14 @@ fn enter_battle(group: Group) {
     // The people of the area wait outside the picture.
     for (at: At, pos: mut Pos) { pos.x = -64.0; }
     front.clear();
-    draw_scene(if here == Area::Cave { Scene::Cave } else { Scene::Field });
+    show_scene(scene_of(group));
     for i in 0..foes.size { place_foe(i); }
     for i in 0..party.size { place_fighter(i); }
     window(LEFT, PANEL_Y, 12, 8);
     window(LEFT + 12, PANEL_Y, 20, 8);
     show_foes();
     show_party();
-    window(LEFT, 0, 32, 3);
+    window(LEFT, 0, 32, high(1));
     fade_in();
     note();
     write(FOE_NAMES[foes.kind[0]]);
@@ -100,34 +90,14 @@ fn leave_battle() {
     if standing() > 0 { fade_in(); }
 }
 
-// Fills the picture with a landscape; its ground goes on below.
-fn draw_scene(scene: Scene) {
-    back.scroll(0, 0);
-    let first = if scene == Scene::Cave { 8 } else { 0 };
-    if scene == Scene::Field { screen.gradient(DUSK, 0); }
-    for y in 0..28 {
-        // One more on each side, for when the picture shakes.
-        for x in -1..WIDE + 1 {
-            let part = if y < 11 { y * 16 + (x & 7) } else { 11 * 16 + 3 };
-            back.put(x, y, SCENES + first + part);
-        }
-    }
-}
-
-// The wall trembles in the heat, and the ground does not.
-system haze when view == View::Fight && here == Area::Cave {
-    back.wave(0, 46, HAZE, screen.ticks);
-}
-
 // The windows below: the foes, and how the party is doing.
 fn show_foes() {
-    for i in 0..3 {
-        paper(LEFT + 1, PANEL_Y + 1 + i, 10, 1);
-        if i < foes.size && foes.hp[i] > 0 {
-            label(LEFT + 3, PANEL_Y + 1 + i, FOE_NAMES[foes.kind[i]]);
+    paper(LEFT + 1, PANEL_Y + 1, 10, 6);
+    for i in 0..foes.size {
+        if foes.hp[i] > 0 {
+            label(LEFT + 3, PANEL_Y + 1 + i * LINE, FOE_NAMES[foes.kind[i]]);
         }
     }
-    paper(LEFT + 1, PANEL_Y + 4, 10, 3);
 }
 
 fn show_party() {
@@ -135,23 +105,21 @@ fn show_party() {
 }
 
 fn show_hero(i: i16) {
-    let x = LEFT + 14;
-    let y = PANEL_Y + 1 + i * 2;
+    let x = LEFT + 13;
+    let y = PANEL_Y + 1 + i * LINE;
     label(x, y, HERO_NAMES[i]);
-    tally(x + 5, y, hero.hp[i] as i32, 3);
-    label(x + 8, y, "/");
-    tally(x + 9, y, hero.most_hp[i] as i32, 3);
-    gauge(x, y + 1, 12, hero.hp[i], hero.most_hp[i]);
+    tally(x + 4, y, hero.hp[i] as i32, 3);
+    gauge(x + 8, y, 6, hero.hp[i], hero.most_hp[i]);
     if hero.most_mp[i] > 0 {
-        label(x + 13, y, "MP");
-        tally(x + 13, y + 1, hero.mp[i] as i32, 3);
+        tally(x + 14, y, hero.mp[i] as i32, 2);
+        label(x + 16, y, "MP");
     }
 }
 
 // Starts a new line in the window above.
 fn note() {
-    paper(LEFT + 1, 1, 30, 1);
-    pen_area(LEFT + 2, 1, 28, 1);
+    paper(LEFT + 1, 1, 30, LINE);
+    pen_area(LEFT + 2, 1, 28, LINE);
     pen.fast = true;
 }
 
@@ -195,8 +163,10 @@ fn order_hero(i: i16) -> bool {
         write(HERO_NAMES[i]);
         write("'s turn");
         paper(LEFT + 1, PANEL_Y + 1, 10, 6);
-        for line in 0..5 { label(LEFT + 3, PANEL_Y + 1 + line, ORDER_NAMES[line]); }
-        let choice = pick(LEFT + 1, PANEL_Y + 1, 5, first);
+        for i in 0..5 {
+            label(LEFT + 2 + i / 3 * 5, PANEL_Y + 1 + i % 3 * LINE, ORDER_NAMES[i]);
+        }
+        let choice = pick_in_columns(LEFT + 1, PANEL_Y + 1, 5, first, 3, 5);
         if choice < 0 { return false; }
         first = choice;
         let ready = match choice {
@@ -235,10 +205,10 @@ fn aim_at_foe(i: i16) -> bool {
     let mut at = 0;
     while foes.hp[at] <= 0 { at += 1; }
     note_text(FOE_NAMES[foes.kind[at]]);
-    let hand = spawn (Pos, Sprite { image: THINGS, frame: 7 }, Fighter { seat: -1 });
+    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut choice = -2;
     while choice == -2 {
-        point_at(hand, foe_x(at) + foe_size(at) / 2 - 8, foe_y(at) - 14);
+        point_at(hand, foe_x(at) - 12, foe_y(at) + foe_high(at) / 2 - 8);
         wait(1);
         let step = if pad.pressed.down || pad.pressed.right { 1 }
             else if pad.pressed.up || pad.pressed.left { foes.size - 1 }
@@ -260,12 +230,12 @@ fn aim_at_foe(i: i16) -> bool {
 }
 
 fn aim_at_hero(i: i16) -> bool {
-    let hand = spawn (Pos, Sprite { image: THINGS, frame: 7 }, Fighter { seat: -1 });
+    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut at = i;
     let mut named = -1;
     let mut choice = -2;
     while choice == -2 {
-        point_at(hand, fighter_x(at), fighter_y(at) - 14);
+        point_at(hand, fighter_x(at) - 14, fighter_y(at) + 8);
         if at != named { note_text(HERO_NAMES[at]); named = at; }
         wait(1);
         if pad.pressed.down { at = (at + 1) % party.size; play(BLIP); }
@@ -281,8 +251,8 @@ fn aim_at_hero(i: i16) -> bool {
 }
 
 fn point_at(hand: Entity, x: i16, y: i16) {
-    hand[Pos].x = x as fix;
-    hand[Pos].y = (y + (screen.ticks >> 3 & 1) as i16) as fix;
+    hand[Pos].x = (x + (screen.ticks >> 3 & 1) as i16) as fix;
+    hand[Pos].y = y as fix;
 }
 
 // ---- Rounds ----
@@ -338,7 +308,7 @@ fn spoils() {
             if can_rise(i) {
                 open_box();
                 write(HERO_NAMES[i]);
-                write(" can gain a level! Choose TRAIN in the menu.");
+                write(" can gain a level! Choose Train in the menu.");
                 read_on();
             }
         } else {

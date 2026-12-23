@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! What part of the picture changed since the view last looked.
 
 use super::rect::Rect;

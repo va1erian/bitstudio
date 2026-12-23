@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! A byte-capped undo/redo history of deltas.
 //!
 //! Each [`Edit`] holds only the rectangle of one layer it touched (or a

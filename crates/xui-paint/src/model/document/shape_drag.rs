@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The shape tools: Line, Rectangle, Rounded Rectangle and Ellipse.
 //!
 //! The shape is painted into the layer on every move (see [`Live`]), so the

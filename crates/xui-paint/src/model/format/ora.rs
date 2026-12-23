@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! OpenRaster (`.ora`): a zip of a `mimetype`, a `stack.xml`, one PNG per layer
 //! under `data/`, a merged image and a thumbnail.
 //!

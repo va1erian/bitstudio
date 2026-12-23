@@ -1,0 +1,72 @@
+// The painted scenes: the title, and the landscapes behind a fight.
+//
+// They are 32 tiles wide and go round, so that a Mega Drive has something to
+// show on both sides. What the windows of a fight cover is left out.
+
+tiles LAND = "gfx/title.png";
+tiles LOGO = "gfx/logo.png";
+tiles MEADOW = "gfx/meadow.png";
+tiles WOODS = "gfx/woods.png";
+tiles WILDS = "gfx/wilds.png";
+tiles CAVERN = "gfx/cavern.png";
+tiles LAIR = "gfx/lair.png";
+
+stage ON_TITLE { LAND, LOGO, HEROES, DIE }
+stage IN_MEADOW { MEADOW, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT }
+stage IN_WOODS { WOODS, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, WOLF }
+stage IN_WILDS { WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, WISP }
+stage IN_CAVERN { CAVERN, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WISP, GOLEM }
+stage AT_BRIDGE { WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED }
+stage IN_LAIR { LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM }
+
+// The air over the lava.
+const HAZE: wave = wave(2, 24);
+// The lines above the ground of the lair.
+const WALL: i16 = 68;
+
+enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair }
+
+const SCENE_STAGES: [stage; 7] = [ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR];
+
+// The scene shown last.
+resource scenery: Scene = Scene::Title;
+
+// Where a group is fought.
+fn scene_of(group: Group) -> Scene {
+    match group {
+        Group::Meadow => Scene::Meadow,
+        Group::Woods => Scene::Woods,
+        Group::Wilds => Scene::Wilds,
+        Group::Cave => Scene::Cavern,
+        Group::Bandit => Scene::Bridge,
+        Group::Wyrm => Scene::Lair,
+    }
+}
+
+// Loads a scene and fills the picture with it. The screen is dark meanwhile.
+fn show_scene(scene: Scene) {
+    scenery = scene;
+    screen.stage(SCENE_STAGES[scene]);
+    back.scroll(0, 0);
+    for y in 0..28 {
+        // One more on each side, for when the picture shakes.
+        for x in -1..WIDE + 1 { back.put(x, y, scene_tile(scene, y * 32 + (x - LEFT & 31))); }
+    }
+}
+
+// The wall trembles in the heat, and the ground does not.
+system haze when view == View::Fight && scenery == Scene::Lair {
+    back.wave(0, WALL, HAZE, screen.ticks);
+}
+
+fn scene_tile(scene: Scene, cell: i16) -> tile {
+    match scene {
+        Scene::Title => LAND.at(cell),
+        Scene::Meadow => MEADOW.at(cell),
+        Scene::Woods => WOODS.at(cell),
+        Scene::Wilds => WILDS.at(cell),
+        Scene::Cavern => CAVERN.at(cell),
+        Scene::Bridge => WILDS.at(cell),
+        Scene::Lair => LAIR.at(cell),
+    }
+}

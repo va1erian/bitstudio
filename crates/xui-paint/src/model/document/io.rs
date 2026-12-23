@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Opening and saving documents as bytes. The caller moves the bytes
 //! through a [`Storage`](crate::storage::Storage) (`load_from` / `save_to`),
 //! which are the same for every format.

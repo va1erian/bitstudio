@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The document: a stack of same-sized layers.
 //!
 //! The selection lives here too; nothing in this module assumes there is

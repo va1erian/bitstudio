@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Text style, the rasterizer contract and the geometry an editing caret needs.
 
 use crate::model::rect::Rect;

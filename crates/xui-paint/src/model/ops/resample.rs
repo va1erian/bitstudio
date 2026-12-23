@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Scaling a bitmap to a new size.
 
 use crate::model::bitmap::Bitmap;

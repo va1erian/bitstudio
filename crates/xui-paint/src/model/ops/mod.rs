@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Image operations and adjustments: pure functions over bitmaps.
 //!
 //! Nothing here knows about documents, history or the budget; the `Model`
@@ -10,10 +8,7 @@ mod adjust;
 mod resample;
 mod transform;
 
-pub use adjust::{
-    Adjustment, Coverage, black_and_white, brightness_contrast, hue_saturation, invert, map_rect,
-    map_rect_masked, sepia,
-};
+pub use adjust::{Adjustment, Coverage, map_rect_masked};
 pub use resample::{Resample, box_fit, resample};
 pub use transform::{
     Anchor, CanvasFill, Flip, Turn, flipped_h, flipped_v, placed, rotated_180, rotated_ccw,

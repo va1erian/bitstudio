@@ -1,12 +1,9 @@
-#![forbid(unsafe_code)]
-
 //! The Layers panel: one row per layer, top layer first, each with a visibility
 //! eye, a thumbnail over a checkerboard and the name.
 //!
 //! A custom node like the tool grid and the Colors panel rather than xui's
-//! `ListView`: a list row holds text only (no picture, no second hit target),
-//! and this row needs a thumbnail and an eye that toggles without selecting.
-//! xui gap: G18 — `ListView` cells cannot hold images or controls.
+//! `ListView`: this row needs a thumbnail and an eye that toggles without
+//! selecting. xui gap: G18 — a `ListView` row holds text and one icon.
 //!
 //! Thumbnails are cached per layer and rebuilt only when the model's revision
 //! moves (and only the layers whose scaled picture actually changed are given
@@ -216,11 +213,6 @@ impl LayersPanel {
         self.keys.clone()
     }
 
-    /// The panel's node identity.
-    pub fn id(&self) -> WidgetId {
-        self.control.id()
-    }
-
     /// Refreshes the rows from `model`. Thumbnails are rebuilt when its
     /// revision (or the DPI) moved, not on every call.
     pub fn sync(&self, model: &Model) {
@@ -259,16 +251,6 @@ impl LayersPanel {
             self.state.reveal(doc.active());
         }
         self.control.invalidate();
-    }
-
-    /// How many rows the panel lists.
-    pub fn len(&self) -> usize {
-        self.state.rows.borrow().len()
-    }
-
-    /// Whether the panel lists no layer.
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
 }
 

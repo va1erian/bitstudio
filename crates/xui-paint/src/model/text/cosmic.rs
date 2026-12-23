@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The real [`TextRasterizer`]: `cosmic-text` shaping and `swash` glyph
 //! rendering, the stack the desktop's software backend draws UI text with, so the Text tool's
 //! pixels match what the rest of the desktop shows.

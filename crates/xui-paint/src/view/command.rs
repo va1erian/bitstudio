@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The commands the menus and shortcuts raise that need no data of their own.
 
 /// A menu command.

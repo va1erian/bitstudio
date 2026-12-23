@@ -1,9 +1,6 @@
-//! Cutting sprite frames into hardware sprites and placing their tiles.
+//! Cutting sprite frames into hardware sprites.
 
 use rivet_mir::Target;
-
-/// Tiles in a row of the Super Nintendo's sprite tile area.
-const SNES_ROW: usize = 16;
 
 /// Where one hardware sprite lies in a frame, in tiles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,51 +54,6 @@ fn grid(width: usize, height: usize, step: usize) -> Vec<Cut> {
         .collect()
 }
 
-/// Hands out places in the 16 tiles wide Super Nintendo sprite tile area.
-///
-/// All 16x16 blocks have to be taken before the first single tile, which then
-/// fills what the blocks left free.
-#[derive(Default)]
-pub(crate) struct ObjArea {
-    used: Vec<bool>,
-    blocks: usize,
-    next_single: usize,
-}
-
-impl ObjArea {
-    /// Takes a 2x2 block and returns its top left tile.
-    pub fn block(&mut self) -> usize {
-        let per_row = SNES_ROW / 2;
-        let base = self.blocks / per_row * 2 * SNES_ROW + self.blocks % per_row * 2;
-        self.blocks += 1;
-        for tile in [base, base + 1, base + SNES_ROW, base + SNES_ROW + 1] {
-            self.take(tile);
-        }
-        base
-    }
-
-    /// Takes the first free tile.
-    pub fn single(&mut self) -> usize {
-        while self.used.get(self.next_single) == Some(&true) {
-            self.next_single += 1;
-        }
-        self.take(self.next_single);
-        self.next_single
-    }
-
-    /// One past the highest tile taken.
-    pub fn len(&self) -> usize {
-        self.used.len()
-    }
-
-    fn take(&mut self, tile: usize) {
-        if tile >= self.used.len() {
-            self.used.resize(tile + 1, false);
-        }
-        self.used[tile] = true;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,23 +79,5 @@ mod tests {
                 assert!(snes.iter().all(|c| c.w == c.h && c.w <= 2));
             }
         }
-    }
-
-    #[test]
-    fn singles_fill_the_holes_blocks_leave() {
-        let mut area = ObjArea::default();
-        assert_eq!([area.block(), area.block()], [0, 2]);
-        assert_eq!(area.len(), 20);
-        let singles: Vec<usize> = (0..13).map(|_| area.single()).collect();
-        assert_eq!(singles[..12], (4..16).collect::<Vec<_>>());
-        assert_eq!(singles[12], 20);
-    }
-
-    #[test]
-    fn the_ninth_block_starts_the_third_row() {
-        let mut area = ObjArea::default();
-        let last = (0..9).map(|_| area.block()).last();
-        assert_eq!(last, Some(32));
-        assert_eq!(area.len(), 50);
     }
 }

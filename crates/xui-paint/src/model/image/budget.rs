@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The memory budget: documents are bounded by the bytes they hold, not by a
 //! small side limit.
 //!

@@ -30,29 +30,6 @@ fn a_wide_brush_keeps_stepping_up_to_the_widest() {
 }
 
 #[test]
-fn only_tools_that_paint_with_a_width_offer_the_size() {
-    for tool in [
-        Tool::Brush,
-        Tool::Eraser,
-        Tool::Line,
-        Tool::Rectangle,
-        Tool::RoundedRectangle,
-        Tool::Ellipse,
-    ] {
-        assert!(uses_size(tool), "{tool:?}");
-    }
-    for tool in [
-        Tool::Pencil,
-        Tool::Fill,
-        Tool::Picker,
-        Tool::Gradient,
-        Tool::Text,
-    ] {
-        assert!(!uses_size(tool), "{tool:?}");
-    }
-}
-
-#[test]
 fn each_tool_shows_its_own_groups_and_no_others() {
     let shown = |tool| Shown::of(tool);
     assert!(shown(Tool::Brush).hardness && shown(Tool::Brush).antialias);

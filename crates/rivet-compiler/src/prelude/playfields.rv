@@ -39,3 +39,25 @@ fn __text_at(t: text, at: i16) -> u8 {
 fn letter(code: u8) -> tile {
     (__FONT + (code.max(32) as u16 - 32)).over()
 }
+
+fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {
+    let mut rest = value.abs();
+    let mut column = x + digits;
+    while column > x {
+        column -= 1;
+        let mut digit = 0 as u16;
+        if rest > 65535 {
+            digit = (rest % 10) as u16;
+            rest = rest / 10;
+        } else {
+            // Most numbers are small, and short divisions are much faster.
+            let short = rest as u16;
+            digit = short % 10;
+            rest = (short / 10) as i32;
+        }
+        hal::set_cell(layer, column as u16, y as u16, (__FONT + 16 + digit).over());
+    }
+    if value < 0 {
+        hal::set_cell(layer, x as u16, y as u16, (__FONT + 13).over());
+    }
+}

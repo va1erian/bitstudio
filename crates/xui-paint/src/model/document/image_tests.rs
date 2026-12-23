@@ -145,7 +145,7 @@ fn crop_keeps_a_rectangle_of_every_layer() {
     m.add_layer().unwrap();
     dot(&mut m, 1, 4, 5, BLUE);
     let steps = m.history().undo_len();
-    m.crop(Rect::new(3, 4, 2, 2)).unwrap();
+    m.crop_masked(Rect::new(3, 4, 2, 2), None).unwrap();
     one_step(&m, steps, "Crop to Selection");
     assert_eq!(m.document().size(), (2, 2));
     assert_eq!(px(&m, 0, 0, 0), RED);
@@ -154,17 +154,17 @@ fn crop_keeps_a_rectangle_of_every_layer() {
     assert_eq!(m.document().size(), (10, 10));
     assert_eq!(px(&m, 0, 3, 4), RED);
     // Clipped to the image; outside or empty is an error; the whole is a no-op.
-    m.crop(Rect::new(-5, -5, 8, 8)).unwrap();
+    m.crop_masked(Rect::new(-5, -5, 8, 8), None).unwrap();
     assert_eq!(m.document().size(), (3, 3));
-    assert!(m.crop(Rect::new(30, 30, 2, 2)).is_err());
-    assert!(m.crop(Rect::EMPTY).is_err());
+    assert!(m.crop_masked(Rect::new(30, 30, 2, 2), None).is_err());
+    assert!(m.crop_masked(Rect::EMPTY, None).is_err());
     let steps = m.history().undo_len();
-    m.crop(Rect::new(-9, -9, 99, 99)).unwrap();
+    m.crop_masked(Rect::new(-9, -9, 99, 99), None).unwrap();
     assert_eq!(m.history().undo_len(), steps);
-    m.crop(Rect::from_points(
-        (i32::MIN, i32::MIN),
-        (i32::MAX, i32::MAX),
-    ))
+    m.crop_masked(
+        Rect::from_points((i32::MIN, i32::MIN), (i32::MAX, i32::MAX)),
+        None,
+    )
     .unwrap();
     assert_eq!(m.document().size(), (3, 3));
 }
@@ -228,7 +228,7 @@ fn flip_and_rotate_image_move_every_layer() {
 }
 
 #[test]
-fn flip_and_rotate_layer_leave_the_others_alone() {
+fn flip_layer_leaves_the_others_alone() {
     let mut m = Model::new(3, 3);
     dot(&mut m, 0, 0, 0, RED);
     m.add_layer().unwrap();
@@ -239,10 +239,6 @@ fn flip_and_rotate_layer_leave_the_others_alone() {
     assert_eq!(px(&m, 1, 2, 0), BLUE);
     assert_eq!(px(&m, 1, 0, 0), NONE);
     assert_eq!(px(&m, 0, 0, 0), RED, "the other layer did not move");
-    m.rotate_layer(Turn::Cw90).unwrap();
-    assert_eq!(m.history().undo_name(), Some("Rotate Layer 90 CW"));
-    assert_eq!(px(&m, 1, 2, 2), BLUE, "top-right turned to bottom-right");
-    m.undo();
     m.undo();
     assert_eq!(px(&m, 1, 0, 0), BLUE);
     assert_eq!(m.document().active(), 1);
@@ -253,21 +249,7 @@ fn flip_and_rotate_layer_leave_the_others_alone() {
     let steps = m.history().undo_len();
     m.add_layer().unwrap();
     m.flip_layer(Flip::Vertical).unwrap();
-    m.rotate_layer(Turn::Half).unwrap();
     assert_eq!(m.history().undo_len(), steps + 1, "only the add");
-}
-
-#[test]
-fn rotating_a_layer_in_a_wide_image_keeps_the_image_size() {
-    let mut m = Model::new(4, 2);
-    dot(&mut m, 0, 1, 1, RED);
-    m.rotate_layer(Turn::Cw90).unwrap();
-    assert_eq!(m.document().size(), (4, 2));
-    assert_eq!(m.document().layers()[0].pixels.size(), (4, 2));
-    // (1,1) of 4x2 -> (0,1) of 2x4 -> placed at (1,-1): (1,0).
-    assert_eq!(px(&m, 0, 1, 0), RED);
-    m.undo();
-    assert_eq!(px(&m, 0, 1, 1), RED);
 }
 
 #[test]
@@ -426,7 +408,7 @@ fn adjustments_are_undoable_edits_of_the_active_layer() {
     assert_eq!(px(&m, 0, 1, 1), [245, 235, 225, 255]);
     m.undo();
     // A rectangle limits it (what a selection will pass).
-    m.adjust_in(Adjustment::Invert, Rect::new(1, 1, 1, 1))
+    m.adjust_masked(Adjustment::Invert, Rect::new(1, 1, 1, 1), None)
         .unwrap();
     assert_eq!(px(&m, 0, 1, 1), [245, 235, 225, 255]);
     assert_eq!(px(&m, 0, 0, 0), WHITE);
@@ -483,7 +465,7 @@ fn an_adjustment_that_changes_nothing_records_nothing() {
     assert_eq!(m.history().undo_len(), steps);
     assert_eq!(px(&m, 1, 0, 0), NONE);
     // A rectangle outside the layer is nothing to do.
-    m.adjust_in(Adjustment::Invert, Rect::new(50, 50, 4, 4))
+    m.adjust_masked(Adjustment::Invert, Rect::new(50, 50, 4, 4), None)
         .unwrap();
     assert_eq!(m.history().undo_len(), steps);
     // Only the active layer changes.

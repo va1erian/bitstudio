@@ -2,10 +2,9 @@
 
 use super::{LOG_LIMIT, State};
 use crate::audio::{VOICES, Wave};
-use crate::image::Image;
+use crate::image::{Image, TILE_BYTES};
 use crate::video::CHANNELS;
 use crate::vm::HalCall;
-use rivet_mir::assets::LETTERS;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
     usize::try_from(value)
@@ -68,6 +67,12 @@ impl State {
                 self.video.set_fade(a.clamp(0, 15) as u8);
                 None
             }
+            H::Stage => {
+                let count = image.assets.stages.len().max(1);
+                let stage = index_below(a, count, "stage")?;
+                self.video.load_stage(&image.assets, stage);
+                None
+            }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
                 let voice = index_below(a, VOICES, "voice")?;
@@ -85,7 +90,7 @@ impl State {
             H::DrawLetter => {
                 let letters = &image.assets.lettering;
                 let tile = index_below(a, letters.tiles.into(), "tile for letters")?;
-                let letter = index_below(b, LETTERS, "letter")?;
+                let letter = index_below(b, letters.pictures.len() / TILE_BYTES, "letter")?;
                 let offset = c.clamp(-7, 7);
                 self.video.draw_letter(letters, tile, letter, offset);
                 None

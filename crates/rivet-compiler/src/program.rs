@@ -28,7 +28,7 @@ pub fn lower(
 ) -> Program {
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
-    let graphics = assets::load(&mut cx, trees, files);
+    let graphics = assets::load(&mut cx, trees, files, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics);
     sounds(&mut cx, trees);
     collect::values(&mut cx, trees);
@@ -57,10 +57,31 @@ pub fn lower(
     program
 }
 
+/// Whether a program may put letters of the font in cells: it does so with
+/// `front.text`, `front.number` and `letter`. A function or method of its own
+/// with such a name only costs it the tiles of the font.
+fn counts_letters(sources: &[Source]) -> bool {
+    let own = (0..)
+        .zip(sources)
+        .filter(|(i, _)| *i != crate::PRELUDE_FILE);
+    own.into_iter().any(|(i, source)| {
+        let (tokens, _) = rivet_syntax::lex(i, &source.text);
+        tokens
+            .windows(2)
+            .any(|pair| matches!(pair[0].text, "text" | "number" | "letter") && pair[1].text == "(")
+    })
+}
+
 /// Declares the constants the prelude is written with.
 fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets::Graphics) {
     let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
     let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
+    let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
+    let has_tails = tails.iter().any(|&n| n > 0);
+    let tails = cx.table("__TAILS".into(), Ty::U8, tails);
+    let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
+    let (stages, at_first) = (taken.len() as u16, taken[0]);
+    let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
     let constants = [
         (
             "__ENTITIES",
@@ -79,6 +100,14 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             "__LETTERS",
             Symbol::Value(Type::Tile, i32::from(graphics.letters)),
         ),
+        ("__LETTERS_TAKEN", Symbol::Table(Type::U16, taken, stages)),
+        // A resource cannot begin as an element of a table.
+        (
+            "__LETTERS_TAKEN_AT_FIRST",
+            Symbol::Value(Type::U16, at_first),
+        ),
+        ("__TAILS", Symbol::Table(Type::U8, tails, LETTERS as u16)),
+        ("__HAS_TAILS", Symbol::Value(Type::Bool, has_tails.into())),
         ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
     ];
     for (name, symbol) in constants {
@@ -91,7 +120,8 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         text: TableId(0),
         maps: TableId(1),
         notes: TableId(2),
-        rasters: TableId(3),
+        cells: TableId(3),
+        rasters: TableId(4),
     };
     let mut cx = Context {
         target: options.target,
@@ -119,6 +149,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
+        ("__CELLS", Ty::U16, Type::U16, Vec::new()),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
     ];
     for (name, ty, language_type, empty) in pools {
@@ -348,7 +379,8 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 0 => "the texts",
                 1 => "the maps",
                 2 => "the sounds",
-                3 => "the gradients and waves",
+                3 => "the tiles of several palettes",
+                4 => "the gradients and waves",
                 _ => &table.name,
             };
             let message = format!("{what} take more than 32 KiB");

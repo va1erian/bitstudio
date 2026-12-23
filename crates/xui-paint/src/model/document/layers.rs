@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! Layer actions on the model: the API the Layers panel and menu will call.
 //! Each (except selecting) is one undo step.
 
@@ -30,7 +28,7 @@ impl Model {
         ))
     }
 
-    /// Adds a copy of the active layer above it, named "<name> copy".
+    /// Adds a copy of the active layer above it, named `<name> copy`.
     pub fn duplicate_layer(&mut self) -> Result<(), String> {
         self.check_fits(
             self.doc.width(),

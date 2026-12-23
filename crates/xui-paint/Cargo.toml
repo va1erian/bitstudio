@@ -19,5 +19,9 @@ flate2 = "1"
 tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
 xui-core.workspace = true
 
+[dev-dependencies]
+# The offscreen backend the window tests drive the editor through.
+xui-canvas.workspace = true
+
 [lints]
 workspace = true

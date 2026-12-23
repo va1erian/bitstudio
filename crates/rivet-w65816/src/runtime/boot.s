@@ -59,34 +59,6 @@ boot:
     lda #$01
     sta $420B
 
-    ; Tiles.
-    ldx #$0000
-    stx $2116
-    lda #$01
-    sta $4300           ; increasing source, two registers
-    ldx #tiles & $FFFF
-    stx $4302
-    lda #^tiles
-    sta $4304
-    ldx #TILES_LEN
-    stx $4305
-    beq @no_tiles
-    lda #$01
-    sta $420B
-@no_tiles:
-    ldx #$6000
-    stx $2116
-    ldx #sprite_tiles & $FFFF
-    stx $4302
-    lda #^sprite_tiles
-    sta $4304
-    ldx #SPRITE_TILES_LEN
-    stx $4305
-    beq @no_sprites
-    lda #$01
-    sta $420B
-@no_sprites:
-
     ; Video mode 1, 64x32 maps at $4000 (BG1) and $4800 (BG2), sprites 8x8 and
     ; 16x16 with tiles at $6000; BG1, BG2 and sprites shown.
     lda #$01
@@ -106,11 +78,8 @@ boot:
     plb
     rep #$30
     .a16
-    ; The palette, and the sprite list with everything below the screen.
-    ldx #palette_data & $FFFF
-    ldy #CGSHADOW
-    lda #127
-    mvn ^palette_data,$7E
+    jsl load_stage      ; HAL0 is clear: the first stage
+    ; The sprite list with everything below the screen.
     ldx #$0000
     lda #$E000
 @hide:

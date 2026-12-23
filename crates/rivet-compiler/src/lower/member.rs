@@ -169,7 +169,12 @@ impl<'a> Lowerer<'_, 'a> {
         let found = match ty {
             _ if ty.is_number() => self.number_method(owner, name, args)?,
             Type::Entity => self.entity_method(owner, name, args)?,
+            Type::Tile if name.text == "at" => Some(self.tile_at(owner, name, args)?),
             Type::Tile if args.is_empty() => self.tile_method(owner, name),
+            Type::Sheet if name.text == "at" => {
+                let first = Value::new(Type::U16, owner.expr);
+                Some(self.with_receiver(name, "__sheet_at", first, args)?)
+            }
             Type::Map if name.text == "at" => {
                 Some(self.with_receiver(name, "__map_at", owner, args)?)
             }
@@ -243,6 +248,20 @@ impl<'a> Lowerer<'_, 'a> {
         self.cx.raster.scrolled |= builtins::scrolls_lines(function);
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
+    }
+
+    /// `TILES.at(n)` of tiles with one palette, whose cells are consecutive.
+    fn tile_at(&mut self, first: Value, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let [at] = args else {
+            let message = format!("`at` takes 1 values, not {}", args.len());
+            return self.cx.error(name.span, message);
+        };
+        let mark = self.out.len();
+        let at = self.typed(at, Type::I16)?;
+        let first = self.keep(mark, first);
+        let at = fold::cast(Ty::I16, Ty::U16, at);
+        let cell = fold::binary(BinOp::Add, Ty::U16, first.expr, at);
+        Ok(Value::new(Type::Tile, cell))
     }
 
     fn tile_method(&mut self, tile: Value, name: &Name) -> Option<Value> {

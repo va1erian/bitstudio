@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The app side of the Resize and Canvas Size dialogs: open them over the
 //! canvas, keep their fields in step, and apply them on OK.
 //!

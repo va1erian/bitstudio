@@ -10,6 +10,15 @@ fn zoomed(zoom: f64, doc: (u32, u32), view: (i32, i32)) -> Viewport {
     vp
 }
 
+/// The screen image at 96 dpi with nothing previewed.
+fn render(flat: &Bitmap, vp: &Viewport, view: (i32, i32), grid: bool) -> Option<ScreenImage> {
+    let look = Look {
+        grid,
+        checker: CHECKER as i32,
+    };
+    render_at(flat, vp, view, look, None)
+}
+
 fn at(image: &ScreenImage, x: u32, y: u32) -> [u8; 4] {
     let i = ((y * image.width + x) * 4) as usize;
     [
