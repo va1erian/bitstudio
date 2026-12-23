@@ -1,11 +1,9 @@
 // The party's menu, and the lists of items and spells it shares with fights.
 //
 // The menu fills the screen, so that its many letters can have the tiles of the
-// area. The map stays in the cells behind it: only its tiles have to come back.
+// area. Below it is the camp.
 
-stage IN_MENU { HEROES }
-
-const MENU_LINES: [text; 5] = ["ITEMS", "MAGIC", "EQUIP", "STATUS", "TRAIN"];
+const MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Status", "Train"];
 
 script open_menu {
     play(ACCEPT);
@@ -19,14 +17,8 @@ script open_menu {
             lights_on();
         }
         line = pick(LEFT + 1, 1, 5, line);
-        match line {
-            0 => { if menu_items() { line = -1; } }
-            1 => menu_magic(),
-            2 => menu_equip(),
-            3 => menu_status(),
-            4 => menu_train(),
-            _ => {}
-        }
+        if line > 0 { menu_of_hero(line); }
+        if line == 0 && menu_items() { line = -1; }
     }
     leave_menu();
 }
@@ -40,56 +32,33 @@ fn show_menu() {
     dark = true;
     screen.fade(0);
     view = View::Nothing;
-    behind = PAPER;
     screen.stage(IN_MENU);
-    line_up();
+    make_camp();
 }
 
 fn leave_menu() {
     screen.fade(0);
+    break_camp();
     screen.stage(AREA_STAGES[here]);
-    behind = blank;
     front.clear();
     view = View::Explore;
     wait(TURN);
     lights_on();
 }
 
-// The party stands below its window, right of the list of spells, and nobody
-// else is there.
-fn line_up() {
-    for (pos: mut Pos, At) { pos.x = -64.0; }
-    for (pos: mut Pos, person: Person, sprite: mut Sprite, At) without Solid {
-        pos.y = 128.0;
-        sprite.frame = person.look;
-        sprite.flip = 0;
-    }
-    let middle = screen.width / 2 + 28;
-    leader[Pos].x = middle as fix;
-    for (pos: mut Pos, follows: Follows) {
-        pos.x = (middle + (follows.seat * 2 - 3) * 32) as fix;
-    }
-}
-
 fn draw_menu() {
-    front.fill(0, 0, LEFT, 28, PAPER);
-    front.fill(LEFT + 32, 0, WIDE - LEFT - 32, 28, PAPER);
-    front.fill(LEFT, 27, 32, 1, PAPER);
     window(LEFT, 0, 10, 7);
     for i in 0..5 { label(LEFT + 3, 1 + i, MENU_LINES[i]); }
     window(LEFT, 7, 10, 4);
-    label(LEFT + 1, 8, "GOLD");
+    label(LEFT + 1, 8, "Gold");
     tally(LEFT + 2, 9, party.gold, 6);
     window(LEFT + 10, 0, 22, 11);
     for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
-    frame(LEFT, 11, 32, 16);
-    // Paper that is behind the party.
-    front.fill(LEFT + 1, 12, 30, 14, PAPER);
 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
     label(x, y, HERO_NAMES[who]);
-    label(x + 5, y, "LV");
+    label(x + 5, y, "Lv");
     tally(x + 7, y, hero.level[who] as i32, 2);
     label(x + 10, y, JOB_NAMES[hero.job[who]]);
     tally(x, y + 1, hero.hp[who] as i32, 3);
@@ -143,7 +112,7 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     }
     let mut item = -1;
     if count == 0 {
-        label(LEFT + 9, top + 1, "NOTHING HERE");
+        label(LEFT + 9, top + 1, "Nothing here");
         until_button();
     } else {
         let choice = pick(LEFT + 7, top + 1, count, 0);
@@ -200,7 +169,7 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
         }
     }
     if count == 0 {
-        label(x + 2, y, "NONE");
+        label(x + 2, y, "None");
         until_button();
         return -1;
     }
@@ -213,6 +182,19 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
 }
 
 // ---- The lines of the menu ----
+
+// The lines that are about one of the heroes.
+fn menu_of_hero(line: i16) {
+    let user = pick_hero();
+    if user < 0 { return; }
+    match line {
+        1 => menu_magic(user),
+        2 => menu_equip(user),
+        3 => { draw_stats(user); until_button(); }
+        _ => menu_train(user)
+    }
+    close(LEFT, 11, 32, 17);
+}
 
 // Says whether the menu should close, because an item takes the party away.
 fn menu_items() -> bool {
@@ -237,9 +219,7 @@ fn menu_items() -> bool {
     item == Item::Bell
 }
 
-fn menu_magic() {
-    let user = pick_hero();
-    if user < 0 { return; }
+fn menu_magic(user: i16) {
     window(LEFT, 11, 12, 8);
     let choice = pick_spell(user, LEFT + 1, 12);
     if choice > 0 { say("That is only good in a fight."); }
@@ -251,19 +231,17 @@ fn menu_magic() {
     cast(Spell::Mend);
 }
 
-fn menu_equip() {
-    let user = pick_hero();
-    if user < 0 { return; }
+fn menu_equip(user: i16) {
     let mut part = 0;
     while part >= 0 {
         window(LEFT, 11, 32, 7);
-        label(LEFT + 4, 12, "WEAPON");
+        label(LEFT + 4, 12, "Weapon");
         label(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
-        label(LEFT + 4, 13, "ARMOR");
+        label(LEFT + 4, 13, "Armor");
         label(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
-        label(LEFT + 4, 15, "ATTACK");
+        label(LEFT + 4, 15, "Attack");
         tally(LEFT + 11, 15, attack_of(user) as i32, 3);
-        label(LEFT + 17, 15, "DEFENCE");
+        label(LEFT + 17, 15, "Defence");
         tally(LEFT + 25, 15, defence_of(user) as i32, 3);
         part = pick(LEFT + 2, 12, 2, part);
         if part >= 0 {
@@ -283,30 +261,21 @@ fn draw_stats(who: i16) {
         label(LEFT + 4, 14 + i, STAT_NAMES[i]);
         tally(LEFT + 12, 14 + i, hero.stats[who * STATS + i] as i32, 2);
     }
-    label(LEFT + 17, 14, "EXP");
+    label(LEFT + 17, 14, "Exp");
     tally(LEFT + 24, 14, hero.xp[who], 5);
-    label(LEFT + 17, 15, "NEXT");
+    label(LEFT + 17, 15, "Next");
     tally(LEFT + 24, 15, level_price(who), 5);
-    label(LEFT + 17, 17, "ATTACK");
+    label(LEFT + 17, 17, "Attack");
     tally(LEFT + 26, 17, attack_of(who) as i32, 3);
-    label(LEFT + 17, 18, "DEFENCE");
+    label(LEFT + 17, 18, "Defence");
     tally(LEFT + 26, 18, defence_of(who) as i32, 3);
 }
 
-fn menu_status() {
-    let user = pick_hero();
-    if user < 0 { return; }
-    draw_stats(user);
-    until_button();
-}
-
 // Experience buys a level, and the player chooses the stat that grows most.
-fn menu_train() {
-    let user = pick_hero();
-    if user < 0 { return; }
+fn menu_train(user: i16) {
     draw_stats(user);
     if !can_rise(user) {
-        say("Not enough experience yet. NEXT is the price of a level.");
+        say("Not enough experience yet. Next shows the price of a level.");
         return;
     }
     open_box();
@@ -323,7 +292,7 @@ fn menu_train() {
     write(" reaches level ");
     write_number(hero.level[user] as i32);
     write("!");
-    if !magic && knows(user, Spell::Quake) { write(" And learns QUAKE!"); }
+    if !magic && knows(user, Spell::Quake) { write(" And learns Quake!"); }
     read_on();
     close_box();
 }

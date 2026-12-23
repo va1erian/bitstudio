@@ -14,7 +14,7 @@ of heroes, made with dice, brings it back.
   hits and dodges, BODY is health and defence, MIND is magic, LUCK makes critical
   hits.
 - A blow takes half the attack less half the defence, and 1 to 6 more.
-- Experience is spent: `TRAIN` in the menu buys a level and raises a stat.
+- Experience is spent: `Train` in the menu buys a level and raises a stat.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
 
@@ -23,7 +23,7 @@ and `tally` in `src/ui.rv` take cells as places and let the letters run on
 by the pixel. Only the numbers that fly off in a fight keep to the cells.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
-letters. An area leaves fewer, on the Super Nintendo 100 in the village: enough
+letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer, on the Super Nintendo 100 in the village: enough
 for a full message box with a name and a question, which take 94. So call
 `screen.stage` before writing, and add no larger windows to an area. The letters
 are drawn in `tools/emberfall_art/glyphs.py`.

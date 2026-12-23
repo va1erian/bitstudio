@@ -225,7 +225,7 @@ fn foe_turn(i: i16) {
     let kind = foes.kind[i];
     lunge(i);
     if kind == Foe::Wyrm && random(3) == 0 {
-        note_text("The WYRM breathes fire!");
+        note_text("The wyrm breathes fire!");
         play(FLAME);
         shake(20);
         for target in 0..party.size {

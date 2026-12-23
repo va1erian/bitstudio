@@ -48,12 +48,12 @@ fn title() {
     }
     for i in 0..3 { spawn (Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 156.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
     window(LEFT + 6, 24, 20, 4);
-    centred(26, "MADE WITH RIVET");
+    centred(26, "Made with Rivet");
     play_music(TITLE_SONG);
     fade_in();
     let mut time = 0 as u16;
     while !pad.pressed.start && !pad.pressed.a {
-        if time & 63 == 0 { centred(25, "PRESS START"); }
+        if time & 63 == 0 { centred(25, "Press Start"); }
         if time & 63 == 40 { paper(LEFT + 10, 25, 12, 1); }
         time += 1;
         wait(1);

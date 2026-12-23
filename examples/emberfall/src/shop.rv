@@ -7,7 +7,7 @@ const WARES: [Item; 7] = [
 fn shop() {
     let mut line = 0;
     window(LEFT + 20, 0, 12, 4);
-    label(LEFT + 21, 1, "GOLD");
+    label(LEFT + 21, 1, "Gold");
     while line >= 0 {
         tally(LEFT + 22, 2, party.gold, 6);
         window(LEFT, 0, 20, 9);
@@ -24,14 +24,14 @@ fn shop() {
 fn buy(item: Item) {
     if !ask(ITEM_NOTES[item]) { return; }
     if bag[item] == MOST {
-        talk("DORA", "You cannot carry more of those, dear.");
+        talk("Dora", "You cannot carry more of those, dear.");
         return;
     }
     if pay(ITEM_PRICE[item]) {
         play(CHEST);
         put_in_bag(item);
     } else {
-        talk("DORA", "Come back with more gold, dear.");
+        talk("Dora", "Come back with more gold, dear.");
     }
 }
 
