@@ -77,6 +77,8 @@ and C, <kbd>Enter</kbd> for Start.
 - 60 frames a second (NTSC) only; PAL consoles are not handled.
 - The console builds are tested on the [jgenesis](https://github.com/jsgroth/jgenesis)
   emulator cores, not on real hardware yet.
+- Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
+  to roughly 40 while about 18 or more things move at once.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers, no raster effects.
 - Sound is six voices of simple waves; there are no samples.
