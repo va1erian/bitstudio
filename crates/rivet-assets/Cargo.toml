@@ -1,0 +1,15 @@
+[package]
+name = "rivet-assets"
+description = "PNG and map import for Rivet: tiles, palettes and sprites in each target's native formats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true
