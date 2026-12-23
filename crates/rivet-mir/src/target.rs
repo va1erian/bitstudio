@@ -16,7 +16,7 @@ pub enum Target {
 
 /// The brightness of the Mega Drive's eight colour levels. The steps of its
 /// video chip are uneven (measured on consoles; the table is the one jgenesis
-/// uses in `genesis-core/src/vdp/colors.rs`).
+/// uses in `genesis-components/src/vdp/colors.rs`).
 const MD_LEVELS: [u8; 8] = [0, 52, 87, 116, 144, 172, 206, 255];
 
 impl Target {
