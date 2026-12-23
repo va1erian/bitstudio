@@ -7,6 +7,9 @@ tiles CAMP = "gfx/camp.png";
 // Two pictures of each: awake, and nodding.
 sprite CAMPERS: (24, 32) = "gfx/campers.png";
 
+// The first row below the windows of the menu.
+const CAMP_Y: i16 = 14;
+
 stage IN_MENU { CAMP, CAMPERS, FIRE }
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
@@ -33,7 +36,7 @@ fn make_camp() {
     // What the windows of the menu cover is left out.
     draw_camp(0, 0, LEFT, 28);
     draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
-    draw_camp(LEFT, 11, 32, 17);
+    draw_camp(LEFT, CAMP_Y, 32, 28 - CAMP_Y);
     // Whoever is made first is in front.
     for i in 0..party.size {
         let seat = party.size - 1 - i;

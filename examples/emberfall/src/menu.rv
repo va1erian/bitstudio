@@ -47,27 +47,30 @@ fn leave_menu() {
 }
 
 fn draw_menu() {
-    window(LEFT, 0, 10, 7);
-    for i in 0..5 { label(LEFT + 3, 1 + i, MENU_LINES[i]); }
-    window(LEFT, 7, 10, 4);
-    label(LEFT + 1, 8, "Gold");
-    tally(LEFT + 2, 9, party.gold, 6);
-    window(LEFT + 10, 0, 22, 11);
-    for who in 0..party.size { draw_summary(who, LEFT + 13, 1 + who * 3); }
+    window(LEFT, 0, 10, 11);
+    for i in 0..5 { label(LEFT + 3, 1 + i * LINE, MENU_LINES[i]); }
+    window(LEFT, 11, 10, 3);
+    label(LEFT + 1, 12, "Gold");
+    tally(LEFT + 4, 12, party.gold, 5);
+    window(LEFT + 10, 0, 22, CAMP_Y);
+    for who in 0..party.size { draw_summary(who, LEFT + 13, summary_y(who)); }
 }
+
+fn summary_y(who: i16) -> i16 { 1 + who * 4 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
     label(x, y, HERO_NAMES[who]);
     label(x + 5, y, "Lv");
     tally(x + 7, y, hero.level[who] as i32, 2);
     label(x + 10, y, JOB_NAMES[hero.job[who]]);
-    tally(x, y + 1, hero.hp[who] as i32, 3);
-    label(x + 3, y + 1, "/");
-    tally(x + 4, y + 1, hero.most_hp[who] as i32, 3);
-    gauge(x + 8, y + 1, 6, hero.hp[who], hero.most_hp[who]);
+    let below = y + LINE;
+    tally(x, below, hero.hp[who] as i32, 3);
+    label(x + 3, below, "/");
+    tally(x + 4, below, hero.most_hp[who] as i32, 3);
+    gauge(x + 8, below, 6, hero.hp[who], hero.most_hp[who]);
     if hero.most_mp[who] > 0 {
-        tally(x + 14, y + 1, hero.mp[who] as i32, 2);
-        label(x + 16, y + 1, "MP");
+        tally(x + 14, below, hero.mp[who] as i32, 2);
+        label(x + 16, below, "MP");
     }
 }
 
@@ -78,7 +81,7 @@ fn pick_hero() -> i16 {
     while choice == -2 {
         for who in 0..party.size {
             let mark = if who == at { CURSOR } else { PAPER };
-            front.put(LEFT + 11, 1 + who * 3, mark.over());
+            front.put(LEFT + 11, summary_y(who), mark.over());
         }
         wait(1);
         if pad.pressed.down { at = (at + 1) % party.size; play(BLIP); }
@@ -86,7 +89,7 @@ fn pick_hero() -> i16 {
         if pad.pressed.a { choice = at; play(ACCEPT); }
         if pad.pressed.b { choice = -1; play(CANCEL); }
     }
-    for who in 0..party.size { front.put(LEFT + 11, 1 + who * 3, PAPER.over()); }
+    for who in 0..party.size { front.put(LEFT + 11, summary_y(who), PAPER.over()); }
     wait(1);
     choice
 }
@@ -95,30 +98,39 @@ fn pick_hero() -> i16 {
 
 resource lines: [u8; 13] = [0; 13];
 
+// The bag is shown in two columns, which hold every kind of item.
+const BAG_LINES: i16 = 6;
+const BAG_WIDE: i16 = 15;
+
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed.
 fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
-    let top = 12;
+    let top = CAMP_Y;
     let mut count = 0;
-    window(LEFT + 6, top, 20, ITEMS);
+    window(LEFT, top, 32, high(BAG_LINES));
+    // A console needs a few frames for a page, so it appears bit by bit.
+    wait(1);
     for i in 1..ITEMS {
         let right = everything || ITEM_KIND[i] == wanted;
-        if bag[i] > 0 && right && (!fight || works_in_fight(i)) && count < ITEMS - 2 {
-            label(LEFT + 9, top + 1 + count, ITEM_NAMES[i]);
-            tally(LEFT + 22, top + 1 + count, bag[i] as i32, 2);
+        if bag[i] > 0 && right && (!fight || works_in_fight(i)) {
+            let x = LEFT + 3 + count / BAG_LINES * BAG_WIDE;
+            let y = top + 1 + count % BAG_LINES * LINE;
+            label(x, y, ITEM_NAMES[i]);
+            tally(x + 9, y, bag[i] as i32, 2);
             lines[count] = i as u8;
             count += 1;
+            if count % 3 == 0 { wait(1); }
         }
     }
     let mut item = -1;
     if count == 0 {
-        label(LEFT + 9, top + 1, "Nothing here");
+        label(LEFT + 3, top + 1, "Nothing here");
         until_button();
     } else {
-        let choice = pick(LEFT + 7, top + 1, count, 0);
+        let choice = pick_in_columns(LEFT + 1, top + 1, count, 0, BAG_LINES, BAG_WIDE);
         if choice >= 0 { item = lines[choice] as i16; }
     }
-    close(LEFT + 6, top, 20, ITEMS);
+    close(LEFT, top, 32, high(BAG_LINES));
     item
 }
 
@@ -163,8 +175,8 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
     let mut count = 0;
     for i in 0..SPELLS {
         if knows(who, ALL_SPELLS[i]) {
-            label(x + 2, y + i, SPELL_NAMES[i]);
-            tally(x + 8, y + i, SPELL_COST[i] as i32, 1);
+            label(x + 2, y + i * LINE, SPELL_NAMES[i]);
+            tally(x + 8, y + i * LINE, SPELL_COST[i] as i32, 1);
             count += 1;
         }
     }
@@ -193,7 +205,7 @@ fn menu_of_hero(line: i16) {
         3 => { draw_stats(user); until_button(); }
         _ => menu_train(user)
     }
-    close(LEFT, 11, 32, 17);
+    close(LEFT, CAMP_Y, 32, 28 - CAMP_Y);
 }
 
 // Says whether the menu should close, because an item takes the party away.
@@ -220,8 +232,8 @@ fn menu_items() -> bool {
 }
 
 fn menu_magic(user: i16) {
-    window(LEFT, 11, 12, 8);
-    let choice = pick_spell(user, LEFT + 1, 12);
+    window(LEFT, CAMP_Y, 32, high(SPELLS));
+    let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
     if choice > 0 { say("That is only good in a fight."); }
     if choice != 0 { return; }
     let target = pick_hero();
@@ -234,16 +246,17 @@ fn menu_magic(user: i16) {
 fn menu_equip(user: i16) {
     let mut part = 0;
     while part >= 0 {
-        window(LEFT, 11, 32, 7);
-        label(LEFT + 4, 12, "Weapon");
-        label(LEFT + 12, 12, ITEM_NAMES[hero.weapon[user]]);
-        label(LEFT + 4, 13, "Armor");
-        label(LEFT + 12, 13, ITEM_NAMES[hero.armor[user]]);
-        label(LEFT + 4, 15, "Attack");
-        tally(LEFT + 11, 15, attack_of(user) as i32, 3);
-        label(LEFT + 17, 15, "Defence");
-        tally(LEFT + 25, 15, defence_of(user) as i32, 3);
-        part = pick(LEFT + 2, 12, 2, part);
+        let y = CAMP_Y + 1;
+        window(LEFT, CAMP_Y, 32, high(3));
+        label(LEFT + 3, y, "Weapon");
+        label(LEFT + 11, y, ITEM_NAMES[hero.weapon[user]]);
+        label(LEFT + 3, y + LINE, "Armor");
+        label(LEFT + 11, y + LINE, ITEM_NAMES[hero.armor[user]]);
+        label(LEFT + 3, y + 2 * LINE, "Attack");
+        tally(LEFT + 10, y + 2 * LINE, attack_of(user) as i32, 3);
+        label(LEFT + 17, y + 2 * LINE, "Defence");
+        tally(LEFT + 24, y + 2 * LINE, defence_of(user) as i32, 3);
+        part = pick(LEFT + 1, y, 2, part);
         if part >= 0 {
             let item = pick_from_bag(if part == 0 { Kind::Weapon } else { Kind::Armor }, false, false);
             if item > 0 {
@@ -253,46 +266,65 @@ fn menu_equip(user: i16) {
     }
 }
 
+// A page about a hero: a line for words, the stats, and what they lead to.
 fn draw_stats(who: i16) {
-    window(LEFT, 11, 32, 9);
-    label(LEFT + 4, 12, HERO_NAMES[who]);
-    label(LEFT + 10, 12, JOB_NAMES[hero.job[who]]);
+    window(LEFT, CAMP_Y, 32, high(5));
+    wait(1);
+    stats_line();
+    write(HERO_NAMES[who]);
+    write(" the ");
+    write(JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        label(LEFT + 4, 14 + i, STAT_NAMES[i]);
-        tally(LEFT + 12, 14 + i, hero.stats[who * STATS + i] as i32, 2);
+        let x = LEFT + 3 + i / 3 * STATS_WIDE;
+        let y = CAMP_Y + 3 + i % 3 * LINE;
+        label(x, y, STAT_NAMES[i]);
+        tally(x + 5, y, hero.stats[who * STATS + i] as i32, 2);
     }
-    label(LEFT + 17, 14, "Exp");
-    tally(LEFT + 24, 14, hero.xp[who], 5);
-    label(LEFT + 17, 15, "Next");
-    tally(LEFT + 24, 15, level_price(who), 5);
-    label(LEFT + 17, 17, "Attack");
-    tally(LEFT + 26, 17, attack_of(who) as i32, 3);
-    label(LEFT + 17, 18, "Defence");
-    tally(LEFT + 26, 18, defence_of(who) as i32, 3);
+    wait(1);
+    draw_worth(0, "Attack", attack_of(who) as i32);
+    draw_worth(1, "Defence", defence_of(who) as i32);
+    draw_worth(2, "Exp", hero.xp[who]);
+    draw_worth(3, "Next", level_price(who));
+}
+
+// How far the columns of stats are apart.
+const STATS_WIDE: i16 = 9;
+
+fn draw_worth(line: i16, name: text, value: i32) {
+    let y = CAMP_Y + 3 + line * LINE;
+    label(LEFT + 20, y, name);
+    tally(LEFT + 25, y, value, 5);
+}
+
+// Begins the line for words again.
+fn stats_line() {
+    paper(LEFT + 1, CAMP_Y + 1, 30, LINE);
+    pen_area(LEFT + 2, CAMP_Y + 1, 28, LINE);
+    pen.fast = true;
 }
 
 // Experience buys a level, and the player chooses the stat that grows most.
 fn menu_train(user: i16) {
     draw_stats(user);
     if !can_rise(user) {
-        say("Not enough experience yet. Next shows the price of a level.");
+        stats_line();
+        write("Next is the price of a level.");
+        until_button();
         return;
     }
-    open_box();
+    stats_line();
     write("Which stat shall grow?");
-    let which = pick(LEFT + 2, 14, STATS, 0);
-    close_box();
+    let which = pick_in_columns(LEFT + 2, CAMP_Y + 3, STATS, 0, 3, STATS_WIDE);
     if which < 0 { return; }
     let magic = knows(user, Spell::Quake);
     rise(user, ALL_STATS[which]);
     play(LEVEL_UP);
     draw_stats(user);
-    open_box();
+    stats_line();
     write(HERO_NAMES[user]);
     write(" reaches level ");
     write_number(hero.level[user] as i32);
     write("!");
     if !magic && knows(user, Spell::Quake) { write(" And learns Quake!"); }
-    read_on();
-    close_box();
+    until_button();
 }

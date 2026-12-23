@@ -1,7 +1,7 @@
 """The camp in the woods at night, behind the menu, and the party at its fire.
 
 The picture is 256 pixels wide and goes round like the landscapes of a fight. The
-windows of the menu cover it down to line 88, except for the sides that a Mega
+windows of the menu cover it down to line 112, except for the sides that a Mega
 Drive shows.
 """
 
@@ -15,7 +15,7 @@ from relief import lit
 from scenery import BLADES, BUSHES, HEIGHT, SIDE, WIDTH, around, bands
 from sculpt import curve
 
-WINDOWS, EDGE = 88, 132
+WINDOWS, EDGE = 112, 132
 # The middle of the fire, where its light comes from.
 FIRE = (128, 180)
 GROUND = "n0 g0 g0 g1 g1 g2 g2 g3 g4 g5"

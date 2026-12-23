@@ -3,7 +3,7 @@
 import numpy as np
 
 from core import INDEX, blank, grid, paste, shift
-from glyphs import DIGITS, letters
+from glyphs import DIGITS, letters, tails
 
 KEY = {
     "k": "ink", "p": "paper", "D": "deep", "w": "white", "t": "steel", "T": "iron", "y": "gold", "o": "ember",
@@ -17,24 +17,27 @@ SHADOW = 3
 def window():
     """The nine tiles of a window: a silver frame with a stud in each corner.
 
-    It throws a shadow to the lower right, which begins a little further in.
+    It throws a shadow to the lower right, which begins a little further in. The
+    dark line around it is cut off at the top and the left, where the light falls:
+    that centres the text, which has more room below and to the right.
     """
-    out = blank(24, 24, "paper")
+    out = blank(25, 25, "paper")
     lines = ["ink", "white", "steel", "iron", "deep"]
     for depth, light in enumerate(lines):
         dark = ["ink", "steel", "iron", "iron", "ink"][depth]
-        end = 23 - SHADOW - depth
+        end = 24 - SHADOW - depth
         out[depth, depth : end + 1] = INDEX[light]
         out[depth : end + 1, depth] = INDEX[light]
         out[end, depth : end + 1] = INDEX[dark]
         out[depth : end + 1, end] = INDEX[dark]
     stud = grid([".kkkk.", "kwyybk", "kyyybk", "kyybbk", "kbbbnk", ".kkkk."], {**KEY, "n": "brown"})
-    far = 18 - SHADOW
+    far = 19 - SHADOW
     for x in (0, far):
         for y in (0, far):
             paste(out, stud, x, y)
             corner = out[y : y + 6, x : x + 6]
             corner[0 if y == 0 else 5, 0 if x == 0 else 5] = 0
+    out = out[1:, 1:]
     # The studs reach one dot into the tiles that are repeated between them.
     out[:8, 15], out[16:, 15] = out[:8, 14], out[16:, 14]
     out[15, :8], out[15, 16:] = out[14, :8], out[14, 16:]
@@ -94,29 +97,32 @@ def digit(value):
 
 
 def ui():
-    """All parts of windows in one picture, 16 tiles wide."""
-    out = blank(128, 32)
+    """The parts of windows in a row."""
     frame = window()
     row = [frame[y : y + 8, x : x + 8] for y in (0, 8, 16) for x in (0, 8, 16)]
     row += [CURSOR, MORE, gauge(8), gauge(4), gauge(0), blank(8, 8, "paper")]
-    for at, tile in enumerate(row):
-        paste(out, tile, at * 8, 0)
-    for value in range(1, 7):
-        paste(out, die(value), value * 16 - 16, 8)
     # The corners beside the shadow, for windows with nothing to see behind them.
-    for at, corner in enumerate((row[2], row[6])):
-        paste(out, np.where(corner > 0, corner, INDEX["ink"]), 96 + at * 8, 8)
-    for value in range(10):
-        paste(out, digit(value), value * 8, 24)
-    return out
+    row += [np.where(corner > 0, corner, INDEX["ink"]) for corner in (row[2], row[6])]
+    return np.hstack(row)
+
+
+def dice():
+    """The six sides of a die."""
+    return np.hstack([die(value) for value in range(1, 7)])
+
+
+def digits():
+    """The numbers that fly off in a fight."""
+    return np.hstack([digit(value) for value in range(10)])
 
 
 def font():
-    """The 96 letters, thin and white on the paper of a window."""
-    out = blank(128, 48, "paper")
-    for name, rows in letters().items():
-        at = ord(name) - 32
-        lines = np.array([[dot == "#" for dot in row] for row in rows])
-        cell = out[at // 16 * 8 :, at % 16 * 8 :][:8, : lines.shape[1]]
-        cell[lines] = INDEX["white"]
+    """The 96 letters, thin and white on the paper of a window, and their tails."""
+    out = blank(128, 96, "paper")
+    for below, drawn in ((0, letters()), (96, tails())):
+        for name, rows in drawn.items():
+            at = ord(name) - 32 + below
+            lines = np.array([[dot == "#" for dot in row] for row in rows])
+            cell = out[at // 16 * 8 :, at % 16 * 8 :][: lines.shape[0], : lines.shape[1]]
+            cell[lines] = INDEX["white"]
     return out

@@ -293,6 +293,56 @@ fn letters_of_many_colours_are_the_same() {
     }
 }
 
+/// The bars again, and below some of them more bars in a second half.
+fn font_with_tails() -> Vec<u8> {
+    let pixels = (0..128 * 96_usize).flat_map(|i| {
+        let (x, y) = (i % 128, i / 128);
+        let letter = y / 8 * 16 + x / 8;
+        let long = letter < 96 || letter % 3 == 0;
+        let ink = letter % 96 > 0 && long && (1..2 + letter % 7).contains(&(x % 8)) && y % 8 < 7;
+        [if ink { 255 } else { 0 }, 0, 0, 255]
+    });
+    encode_png(128, 96, &pixels.collect::<Vec<u8>>()).expect("a picture")
+}
+
+#[test]
+fn letters_with_tails_are_the_same() {
+    let source = "font: 200 = \"tails.png\";
+        const LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
+        start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
+        system change {
+            // Tails must go when other letters come.
+            front.write(9 + screen.ticks as i16 % 5, 20, LINES[screen.ticks as i16 >> 2 & 1]);
+            if screen.ticks > 40 { front.write(12, 1, \"aaaaaaaaaaaa\"); }
+        }";
+    let pictures = Target::ALL.map(|target| {
+        let files = Unsaved::from([("tails.png".into(), font_with_tails())]);
+        let mut machine = machine(source, &files, target);
+        let mut early = Vec::new();
+        for frame in 0..90 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            if frame == 30 {
+                early = colours(machine.as_ref());
+            }
+        }
+        let line = 16 * WIDTH;
+        let late = colours(machine.as_ref())[..line].to_vec();
+        assert_ne!(early[..line], late, "the first line changes");
+        // From the third on, nothing changes but line 20.
+        let ink = |rows: &[[bool; 3]]| rows.iter().any(|p| p[0]);
+        assert!(ink(&early[8 * WIDTH..16 * WIDTH]), "it has letters");
+        assert!(ink(&early[16 * WIDTH..24 * WIDTH]), "and tails below");
+        (early[line..160 * WIDTH].to_vec(), late)
+    });
+    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+        assert!(
+            picture == &pictures[0],
+            "a pixel differs on {}",
+            target.title()
+        );
+    }
+}
+
 #[test]
 fn text_that_changes_all_the_time_keeps_no_row_back() {
     // More tiles every frame than a blank can take, and a row that waits.

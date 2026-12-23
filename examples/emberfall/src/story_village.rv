@@ -214,9 +214,7 @@ script ranger {
         return;
     }
     party.size = 3;
-    window(LEFT, 1, 32, 6);
-    label(LEFT + 2, 2, "Who is Finn?");
-    window(LEFT, 7, 32, 12);
+    open_sheet("Who is Finn?");
     roll_hero_at(2, COLUMN);
     wait(40);
     front.clear();

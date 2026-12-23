@@ -65,7 +65,8 @@ pub const MAX_LETTER_TILES: u16 = 256;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Lettering {
     /// The [`LETTERS`] as 32-byte tiles in the format of [`Assets::tiles`], each
-    /// at the left edge of its tile. The first, the space, is nothing but
+    /// at the left edge of its tile, and then what hangs below the line of those
+    /// that have such a tail, at most as many again. The first, the space, is nothing but
     /// paper: the colour that letters stand on.
     pub pictures: Vec<u8>,
     /// The first of the playfield tiles that letters are drawn into.

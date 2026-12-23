@@ -1,6 +1,6 @@
 //! The tiles that letters of their own width are drawn into.
 
-use rivet_mir::assets::Lettering;
+use rivet_mir::assets::{LETTERS, Lettering};
 
 use super::area::Area;
 use super::budget::Size;
@@ -88,7 +88,9 @@ pub(super) fn pictures(
     let columns = image.width / 8;
     let paper = map[usize::from(image.pixels[0])];
     let mut pictures = Vec::new();
-    for (i, &extent) in letters.extents.iter().enumerate() {
+    let lines = letters.extents.iter().enumerate();
+    let tails = lines.clone().filter(|(_, extent)| extent.tail);
+    for (i, &extent) in lines.chain(tails.map(|(i, extent)| (i + LETTERS, extent))) {
         let pixels = tile(&image.pixels, image.width, i % columns, i / columns, &map);
         let pixels = letters::picture(&pixels, extent, paper);
         push_tile(&mut pictures, &pixels, packer.target);

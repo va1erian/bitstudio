@@ -4,7 +4,11 @@
 tiles UI = "gfx/ui.png";
 // Letters stand on the blue of the windows. Each has its own width, and they
 // are drawn into 256 tiles, enough for the menu. An area leaves fewer, but
-// always the 94 of a full message box with a name and a question.
+// more than a full message box with a question takes.
+//
+// A letter stands in one tile, and what hangs below its line, as with a `g`, is
+// in the tile below. So lines are two tiles apart, and nothing else can be
+// right below a line.
 font: 256 = "gfx/font.png";
 
 const WIDE: i16 = screen.width / 8;
@@ -15,12 +19,14 @@ const CURSOR: tile = UI + 9;
 const MORE: tile = UI + 10;
 const BAR: tile = UI + 11;
 const PAPER: tile = UI + 14;
-// Digits without a background, for numbers over the picture.
-const DIGITS: tile = UI + 48;
+
+// How far lines are apart, and how high a window with so many of them is.
+const LINE: i16 = 2;
+fn high(lines: i16) -> i16 { lines * LINE + 2 }
 
 // The message box: three lines, 28 tiles wide.
-const BOX_Y: i16 = 22;
-const BOX_HIGH: i16 = 5;
+const BOX_Y: i16 = 19;
+const BOX_HIGH: i16 = 8;
 
 // Where the next letter goes, and the area it has to stay in: `x` in pixels, all
 // others in tiles. `typed` counts the letters.
@@ -43,10 +49,10 @@ fn frame(x: i16, y: i16, w: i16, h: i16) {
     let low = y + h - 1;
     front.put(x, y, UI.over());
     front.fill(x + 1, y, w - 2, 1, (UI + 1).over());
-    front.put(right, y, if camping { UI + 28 } else { UI + 2 }.over());
+    front.put(right, y, if camping { UI + 15 } else { UI + 2 }.over());
     front.fill(x, y + 1, 1, h - 2, (UI + 3).over());
     front.fill(right, y + 1, 1, h - 2, (UI + 5).over());
-    front.put(x, low, if camping { UI + 29 } else { UI + 6 }.over());
+    front.put(x, low, if camping { UI + 16 } else { UI + 6 }.over());
     front.fill(x + 1, low, w - 2, 1, (UI + 7).over());
     front.put(right, low, (UI + 8).over());
 }
@@ -115,8 +121,8 @@ fn close_box() {
 
 fn new_line() {
     pen.x = pen.left * 8;
-    pen.y += 1;
-    if pen.y == pen.bottom {
+    pen.y += LINE;
+    if pen.y >= pen.bottom {
         read_on();
         paper(pen.left, pen.top, pen.right - pen.left, pen.bottom - pen.top);
         pen.y = pen.top;
@@ -171,11 +177,11 @@ fn read_on() {
     wait(4);
     while !pad.pressed.a && !pad.pressed.b {
         let arrow = if time & 31 < 20 { MORE } else { PAPER };
-        front.put(pen.right, pen.bottom - 1, arrow.over());
+        front.put(pen.right, pen.bottom - LINE, arrow.over());
         time += 1;
         wait(1);
     }
-    front.put(pen.right, pen.bottom - 1, PAPER.over());
+    front.put(pen.right, pen.bottom - LINE, PAPER.over());
 }
 
 fn say(words: text) {
@@ -188,7 +194,8 @@ fn say(words: text) {
 // Someone speaks.
 fn talk(name: text, words: text) {
     open_box();
-    label(LEFT + 2, BOX_Y, name);
+    write(name);
+    write(": ");
     write(words);
     read_on();
     close_box();
@@ -198,17 +205,22 @@ fn talk(name: text, words: text) {
 
 // Lets the player choose one of `count` lines; -1 when they go back.
 fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
+    pick_in_columns(x, y, count, first, count, 0)
+}
+
+// The same with columns of `lines` lines, which are `wide` tiles apart.
+fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16) -> i16 {
     let mut at = first;
     loop {
-        front.put(x, y + at, CURSOR.over());
+        put_cursor(x, y, at, lines, wide, CURSOR);
         wait(1);
         let before = at;
-        if pad.pressed.down { at += 1; }
-        if pad.pressed.up { at -= 1; }
-        if at == count { at = 0; }
-        if at < 0 { at = count - 1; }
+        if pad.pressed.down { at = if at + 1 == count { 0 } else { at + 1 }; }
+        if pad.pressed.up { at = if at == 0 { count - 1 } else { at - 1 }; }
+        if pad.pressed.right && at + lines < count { at += lines; }
+        if pad.pressed.left && at >= lines { at -= lines; }
         if at != before {
-            front.put(x, y + before, PAPER.over());
+            put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
         if pad.pressed.a || pad.pressed.start {
@@ -217,12 +229,16 @@ fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
             return at;
         }
         if pad.pressed.b {
-            front.put(x, y + at, PAPER.over());
+            put_cursor(x, y, at, lines, wide, PAPER);
             play(CANCEL);
             wait(1);
             return -1;
         }
     }
+}
+
+fn put_cursor(x: i16, y: i16, at: i16, lines: i16, wide: i16, look: tile) {
+    front.put(x + at / lines * wide, y + at % lines * LINE, look.over());
 }
 
 // A question that is answered with yes or no.
@@ -235,11 +251,12 @@ fn ask(question: text) -> bool {
 }
 
 fn yes_or_no() -> bool {
-    window(LEFT + 24, BOX_Y - 4, 8, 4);
-    label(LEFT + 27, BOX_Y - 3, "Yes");
-    label(LEFT + 27, BOX_Y - 2, "No");
-    let answer = pick(LEFT + 25, BOX_Y - 3, 2, 0);
-    close(LEFT + 24, BOX_Y - 4, 8, 4);
+    let y = BOX_Y - high(2);
+    window(LEFT + 24, y, 8, high(2));
+    label(LEFT + 27, y + 1, "Yes");
+    label(LEFT + 27, y + 1 + LINE, "No");
+    let answer = pick(LEFT + 25, y + 1, 2, 0);
+    close(LEFT + 24, y, 8, high(2));
     answer == 0
 }
 

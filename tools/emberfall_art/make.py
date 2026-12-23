@@ -44,6 +44,8 @@ def main():
     for name, (who, frames) in people.SHEETS.items():
         save(people.sheet(who, frames), name)
     save(ui.ui(), "ui.png")
+    save(ui.dice(), "dice.png")
+    save(ui.digits(), "digits.png")
     save(ui.font(), "font.png")
     save(things.things(), "things.png")
     save(effects.effects(), "effects.png")

@@ -74,7 +74,7 @@ fn enter_battle(group: Group) {
     window(LEFT + 12, PANEL_Y, 20, 8);
     show_foes();
     show_party();
-    window(LEFT, 0, 32, 3);
+    window(LEFT, 0, 32, high(1));
     fade_in();
     note();
     write(FOE_NAMES[foes.kind[0]]);
@@ -92,13 +92,12 @@ fn leave_battle() {
 
 // The windows below: the foes, and how the party is doing.
 fn show_foes() {
-    for i in 0..3 {
-        paper(LEFT + 1, PANEL_Y + 1 + i, 10, 1);
-        if i < foes.size && foes.hp[i] > 0 {
-            label(LEFT + 3, PANEL_Y + 1 + i, FOE_NAMES[foes.kind[i]]);
+    paper(LEFT + 1, PANEL_Y + 1, 10, 6);
+    for i in 0..foes.size {
+        if foes.hp[i] > 0 {
+            label(LEFT + 3, PANEL_Y + 1 + i * LINE, FOE_NAMES[foes.kind[i]]);
         }
     }
-    paper(LEFT + 1, PANEL_Y + 4, 10, 3);
 }
 
 fn show_party() {
@@ -106,23 +105,21 @@ fn show_party() {
 }
 
 fn show_hero(i: i16) {
-    let x = LEFT + 14;
-    let y = PANEL_Y + 1 + i * 2;
+    let x = LEFT + 13;
+    let y = PANEL_Y + 1 + i * LINE;
     label(x, y, HERO_NAMES[i]);
-    tally(x + 5, y, hero.hp[i] as i32, 3);
-    label(x + 8, y, "/");
-    tally(x + 9, y, hero.most_hp[i] as i32, 3);
-    gauge(x, y + 1, 12, hero.hp[i], hero.most_hp[i]);
+    tally(x + 4, y, hero.hp[i] as i32, 3);
+    gauge(x + 8, y, 6, hero.hp[i], hero.most_hp[i]);
     if hero.most_mp[i] > 0 {
-        label(x + 14, y, "MP");
-        tally(x + 13, y + 1, hero.mp[i] as i32, 3);
+        tally(x + 14, y, hero.mp[i] as i32, 2);
+        label(x + 16, y, "MP");
     }
 }
 
 // Starts a new line in the window above.
 fn note() {
-    paper(LEFT + 1, 1, 30, 1);
-    pen_area(LEFT + 2, 1, 28, 1);
+    paper(LEFT + 1, 1, 30, LINE);
+    pen_area(LEFT + 2, 1, 28, LINE);
     pen.fast = true;
 }
 
@@ -166,8 +163,10 @@ fn order_hero(i: i16) -> bool {
         write(HERO_NAMES[i]);
         write("'s turn");
         paper(LEFT + 1, PANEL_Y + 1, 10, 6);
-        for line in 0..5 { label(LEFT + 3, PANEL_Y + 1 + line, ORDER_NAMES[line]); }
-        let choice = pick(LEFT + 1, PANEL_Y + 1, 5, first);
+        for i in 0..5 {
+            label(LEFT + 2 + i / 3 * 5, PANEL_Y + 1 + i % 3 * LINE, ORDER_NAMES[i]);
+        }
+        let choice = pick_in_columns(LEFT + 1, PANEL_Y + 1, 5, first, 3, 5);
         if choice < 0 { return false; }
         first = choice;
         let ready = match choice {
