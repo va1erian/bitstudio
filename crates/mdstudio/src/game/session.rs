@@ -257,7 +257,11 @@ mod tests {
         session.send(Command::Pause(true));
         let shot = folder.path().join("shots/a.png");
         session.send(Command::Screenshot(shot.clone()));
-        wait(|| signals.try_iter().any(|s| s == Signal::Saved(Ok(shot.clone()))));
+        wait(|| {
+            signals
+                .try_iter()
+                .any(|s| s == Signal::Saved(Ok(shot.clone())))
+        });
         let paused_at = session.frames();
         session.send(Command::Step);
         wait(|| session.frames() == paused_at + 1);

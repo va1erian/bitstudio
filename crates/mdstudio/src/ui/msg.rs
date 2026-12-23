@@ -44,6 +44,10 @@ pub enum Cmd {
     Paste,
     /// Select all in the current editor.
     SelectAll,
+    /// Find text in the current editor.
+    Find,
+    /// Find the same text again.
+    FindNext,
     /// Edit the project's settings.
     ProjectSettings,
     /// Set the external emulators.
@@ -87,7 +91,7 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 38] = [
+pub const COMMANDS: [Cmd; 40] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -106,6 +110,8 @@ pub const COMMANDS: [Cmd; 38] = [
     Cmd::Copy,
     Cmd::Paste,
     Cmd::SelectAll,
+    Cmd::Find,
+    Cmd::FindNext,
     Cmd::ProjectSettings,
     Cmd::Emulators,
     Cmd::OpenFolder,

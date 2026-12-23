@@ -17,9 +17,9 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
+use xui::backend::Result;
 use xui::message::Key;
 use xui::widget::FileDialog;
-use xui::backend::Result;
 use xui::{Theme, Ui};
 
 /// How long typing pauses before the project is checked.
@@ -87,6 +87,8 @@ pub struct Studio {
     pub(super) debounce: Debounce,
     pub(super) problems: Vec<Problem>,
     pub(super) console: Vec<String>,
+    /// The text last searched for.
+    pub(super) sought: String,
     pub(super) form: Option<Form>,
     pub(super) form_open: Rc<Cell<bool>>,
     pub(super) running: Running,
@@ -152,6 +154,7 @@ impl Studio {
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),
             console: Vec::new(),
+            sought: String::new(),
             form: None,
             form_open,
             running: Running::default(),

@@ -2,9 +2,11 @@
 //! messages, built into the card over a dimmed layer.
 
 use super::msg::Msg;
-use xui::arrange::{Entry, IntoEntry, Layout, LayoutExt, button, column, combo_box, edit, label, row};
 use xui::Ui;
 use xui::arrange::Align;
+use xui::arrange::{
+    Entry, IntoEntry, Layout, LayoutExt, button, column, combo_box, edit, label, row,
+};
 use xui::backend::Result;
 
 /// One input of a form.
@@ -33,6 +35,8 @@ pub enum Purpose {
     Rename(String),
     /// Delete this file.
     Delete(String),
+    /// Find text in the current editor.
+    Find,
     /// Write the manifest.
     Settings,
     /// Keep the emulator command lines.
@@ -100,7 +104,8 @@ impl Form {
 
     /// Adds a line of text.
     pub fn text(mut self, label: &str, value: &str) -> Form {
-        self.fields.push((label.to_owned(), Input::Text(value.to_owned())));
+        self.fields
+            .push((label.to_owned(), Input::Text(value.to_owned())));
         self
     }
 
@@ -171,7 +176,13 @@ impl Form {
                 }
             })
             .collect();
-        rows.push(row().gap(8).justify(Align::End).children(buttons).into_entry());
+        rows.push(
+            row()
+                .gap(8)
+                .justify(Align::End)
+                .children(buttons)
+                .into_entry(),
+        );
         Ok(column().padding(20).gap(8).children(rows))
     }
 }
@@ -205,6 +216,9 @@ mod tests {
         let form = Form::new("t", "Go", Purpose::NewFile)
             .text("a", "x")
             .choice("b", vec!["p".into(), "q".into()], 1);
-        assert_eq!((form.value(0), form.value(1), form.value(2)), ("x", "q", ""));
+        assert_eq!(
+            (form.value(0), form.value(1), form.value(2)),
+            ("x", "q", "")
+        );
     }
 }

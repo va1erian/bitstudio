@@ -18,18 +18,14 @@ fn a_new_project_is_created_and_opened() {
     let folder = fixture.folder.path().join("fresh");
     let typed = folder.display().to_string();
     let store = fixture.store();
-    let (_, state) = drive(
-        Theme::light(),
-        fixture.config(None),
-        move |d: &Driver| {
-            d.send(Msg::Do(Cmd::NewProject));
-            d.send(Msg::FieldText(0, typed));
-            d.send(Msg::FieldText(1, "Fresh".to_owned()));
-            d.send(Msg::FieldChoice(2, 1));
-            d.send(Msg::FormButton(0));
-            d.checked();
-        },
-    );
+    let (_, state) = drive(Theme::light(), fixture.config(None), move |d: &Driver| {
+        d.send(Msg::Do(Cmd::NewProject));
+        d.send(Msg::FieldText(0, typed));
+        d.send(Msg::FieldText(1, "Fresh".to_owned()));
+        d.send(Msg::FieldChoice(2, 1));
+        d.send(Msg::FormButton(0));
+        d.checked();
+    });
     assert_eq!(state.project.as_deref(), Some("Fresh"));
     assert_eq!(state.current.as_deref(), Some("src/main.rv"));
     assert!(state.problems.is_empty(), "{:?}", state.problems);
@@ -65,7 +61,10 @@ fn files_are_created_renamed_and_deleted_from_the_explorer() {
             assert!(folder.join("src/other.rv").is_file());
 
             d.send(Msg::Do(Cmd::Delete));
-            assert!(folder.join("src/other.rv").is_file(), "not before confirming");
+            assert!(
+                folder.join("src/other.rv").is_file(),
+                "not before confirming"
+            );
             d.send(Msg::FormButton(0));
             assert!(!folder.join("src/other.rv").exists());
             assert_eq!(d.state().current.as_deref(), Some("src/main.rv"));
@@ -91,37 +90,32 @@ fn settings_are_written_to_the_manifest() {
     let fixture = Fixture::new("manifest");
     let root = fixture.starter();
     let manifest = root.join("rivet.toml");
-    let (_, state) = drive(
-        Theme::light(),
-        fixture.config(Some(&root)),
-        |d: &Driver| {
-            d.send(Msg::Do(Cmd::ProjectSettings));
-            d.send(Msg::FieldText(2, "0".to_owned()));
-            d.send(Msg::FormButton(0));
-            assert_eq!(d.state().form.as_deref(), Some("Project settings"));
-            d.send(Msg::FieldText(1, "Someone".to_owned()));
-            d.send(Msg::FieldText(2, "64".to_owned()));
-            d.send(Msg::FormButton(0));
-        },
-    );
+    let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.send(Msg::Do(Cmd::ProjectSettings));
+        d.send(Msg::FieldText(2, "0".to_owned()));
+        d.send(Msg::FormButton(0));
+        assert_eq!(d.state().form.as_deref(), Some("Project settings"));
+        d.send(Msg::FieldText(1, "Someone".to_owned()));
+        d.send(Msg::FieldText(2, "64".to_owned()));
+        d.send(Msg::FormButton(0));
+    });
     assert_eq!(state.form, None);
     let text = std::fs::read_to_string(manifest).unwrap();
-    assert!(text.contains("Someone") && text.contains("entities = 64"), "{text}");
+    assert!(
+        text.contains("Someone") && text.contains("entities = 64"),
+        "{text}"
+    );
 }
 
 #[test]
 fn every_machine_builds_and_the_log_of_the_console_is_clear() {
     let fixture = Fixture::new("build-all");
     let root = fixture.starter();
-    let (_, state) = drive(
-        Theme::light(),
-        fixture.config(Some(&root)),
-        |d: &Driver| {
-            d.checked();
-            d.send(Msg::Do(Cmd::BuildAll));
-            d.until("the build", |s| !s.building);
-        },
-    );
+    let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.checked();
+        d.send(Msg::Do(Cmd::BuildAll));
+        d.until("the build", |s| !s.building);
+    });
     for target in ["PC: ", "Mega Drive: ", "Super Nintendo: "] {
         assert!(
             state.console.iter().any(|l| l.starts_with(target)),
@@ -135,24 +129,21 @@ fn every_machine_builds_and_the_log_of_the_console_is_clear() {
 fn keys_reach_the_game_and_its_log_reaches_the_console() {
     let fixture = Fixture::new("pads");
     let root = fixture.starter();
-    let source = "system s {\n    if pad.pressed.left { log(41); }\n    if pad.pressed.a { log(42); }\n}\n";
+    let source =
+        "system s {\n    if pad.pressed.left { log(41); }\n    if pad.pressed.a { log(42); }\n}\n";
     std::fs::write(root.join("src/main.rv"), source).unwrap();
-    let (_, state) = drive(
-        Theme::light(),
-        fixture.config(Some(&root)),
-        |d: &Driver| {
-            d.send(Msg::Do(Cmd::Run));
-            d.until("frames", |s| s.frames.is_some_and(|f| f > 2));
-            d.send(Msg::FocusGame);
-            d.key(Key::LEFT, true);
-            d.until("left", |s| s.console.iter().any(|l| l == "41"));
-            d.key(Key::LEFT, false);
-            d.key(Key::Z, true);
-            d.until("a", |s| s.console.iter().any(|l| l == "42"));
-            d.shortcut(Key::F5, false, true);
-            assert_eq!(d.state().frames, None, "stopped");
-        },
-    );
+    let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.send(Msg::Do(Cmd::Run));
+        d.until("frames", |s| s.frames.is_some_and(|f| f > 2));
+        d.send(Msg::FocusGame);
+        d.key(Key::LEFT, true);
+        d.until("left", |s| s.console.iter().any(|l| l == "41"));
+        d.key(Key::LEFT, false);
+        d.key(Key::Z, true);
+        d.until("a", |s| s.console.iter().any(|l| l == "42"));
+        d.shortcut(Key::F5, false, true);
+        assert_eq!(d.state().frames, None, "stopped");
+    });
     assert_eq!(state.frames, None);
 }
 
@@ -160,19 +151,16 @@ fn keys_reach_the_game_and_its_log_reaches_the_console() {
 fn a_runtime_error_is_reported_with_its_line() {
     let fixture = Fixture::new("runtime");
     let root = fixture.starter();
-    let source = "resource a: [u8; 2] = [0; 2];\nresource i: u16 = 7;\nsystem s {\n    a[i] = 1;\n}\n";
+    let source =
+        "resource a: [u8; 2] = [0; 2];\nresource i: u16 = 7;\nsystem s {\n    a[i] = 1;\n}\n";
     std::fs::write(root.join("src/main.rv"), source).unwrap();
-    let (_, state) = drive(
-        Theme::light(),
-        fixture.config(Some(&root)),
-        |d: &Driver| {
-            d.send(Msg::Do(Cmd::Run));
-            d.until("the error", |s| {
-                s.console.iter().any(|l| l.starts_with("src/main.rv:4: "))
-            });
-            let at = d.state().console.len() - 1;
-            d.send(Msg::ConsoleLine(at));
-        },
-    );
+    let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.send(Msg::Do(Cmd::Run));
+        d.until("the error", |s| {
+            s.console.iter().any(|l| l.starts_with("src/main.rv:4: "))
+        });
+        let at = d.state().console.len() - 1;
+        d.send(Msg::ConsoleLine(at));
+    });
     assert_eq!(state.current.as_deref(), Some("src/main.rv"));
 }

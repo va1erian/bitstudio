@@ -99,13 +99,12 @@ fn walk(folder: &Path, prefix: &str, depth: u16, found: &mut Vec<Node>) -> io::R
 pub fn clean_name(typed: &str) -> Result<String, String> {
     let name = typed.trim().replace('\\', "/");
     let plain = |c: Component<'_>| matches!(c, Component::Normal(_));
-    let parts_are_names = name.split('/').all(|p| !p.is_empty() && p != "." && p != "..");
+    let parts_are_names = name
+        .split('/')
+        .all(|p| !p.is_empty() && p != "." && p != "..");
     if name.is_empty() {
         Err("type a file name".into())
-    } else if !parts_are_names
-        || name.contains(':')
-        || !Path::new(&name).components().all(plain)
-    {
+    } else if !parts_are_names || name.contains(':') || !Path::new(&name).components().all(plain) {
         Err(format!("`{name}` is not a path inside the project"))
     } else {
         Ok(name)
@@ -181,11 +180,25 @@ mod tests {
     fn folders_come_first_and_build_is_hidden() {
         let folder = TempFolder::new("files");
         let root = folder.path();
-        for name in ["rivet.toml", "src/main.rv", "src/A.rv", "build/pc/x", ".git/y", "gfx/a.png"] {
+        for name in [
+            "rivet.toml",
+            "src/main.rv",
+            "src/A.rv",
+            "build/pc/x",
+            ".git/y",
+            "gfx/a.png",
+        ] {
             create(root, name, b"").unwrap();
         }
         let names: Vec<String> = scan(root).unwrap().into_iter().map(|n| n.name).collect();
-        let expected = ["gfx", "gfx/a.png", "src", "src/A.rv", "src/main.rv", "rivet.toml"];
+        let expected = [
+            "gfx",
+            "gfx/a.png",
+            "src",
+            "src/A.rv",
+            "src/main.rv",
+            "rivet.toml",
+        ];
         assert_eq!(names, expected);
     }
 

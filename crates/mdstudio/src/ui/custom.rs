@@ -1,12 +1,12 @@
 //! Custom painted nodes: the dimmed layer behind a form.
 
 use std::rc::Rc;
+use xui::Ui;
+use xui::backend::Result;
 use xui::backend::{NodeKind, NodeSpec, WidgetId};
 use xui::geometry::{Rect, Size};
 use xui::layout::Constraints;
 use xui::widget::{Control, Placeable};
-use xui::Ui;
-use xui::backend::Result;
 
 /// A node that only paints, filling whatever a layout gives it.
 pub struct Canvas<M: 'static>(pub Control<M>);

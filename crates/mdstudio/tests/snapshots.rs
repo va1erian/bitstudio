@@ -7,7 +7,8 @@ use mdstudio::ui::{Cmd, Msg};
 use xui::Theme;
 use xui::message::Key;
 
-const THEMES: [(&str, fn() -> Theme); 2] = [("light", Theme::light), ("dark", Theme::dark)];
+type Themed = (&'static str, fn() -> Theme);
+const THEMES: [Themed; 2] = [("light", Theme::light), ("dark", Theme::dark)];
 
 #[test]
 fn start_page() {
@@ -35,7 +36,11 @@ fn code_with_a_problem() {
             d.checked();
             d.send(Msg::Problem(0));
         });
-        assert!(state.problems[0].starts_with("src/main.rv:"), "{:?}", state.problems);
+        assert!(
+            state.problems[0].starts_with("src/main.rv:"),
+            "{:?}",
+            state.problems
+        );
         save(&image, &format!("code-{name}"));
     }
 }
@@ -56,7 +61,11 @@ fn running_game() {
             d.send(Msg::Do(Cmd::Step));
             d.until("the last frame", |_| true);
         });
-        assert!(state.console.iter().any(|l| l.starts_with("PC: ")), "{:?}", state.console);
+        assert!(
+            state.console.iter().any(|l| l.starts_with("PC: ")),
+            "{:?}",
+            state.console
+        );
         save(&image, &format!("game-{name}"));
     }
 }

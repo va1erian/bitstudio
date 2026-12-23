@@ -224,6 +224,13 @@ impl Studio {
             Purpose::Message | Purpose::Unsaved(_) => Ok(()),
             Purpose::NewProject => self.create_project(form, ui),
             Purpose::Settings => self.write_settings(form),
+            Purpose::Find => {
+                self.sought = form.value(0).to_owned();
+                if !self.sought.is_empty() {
+                    self.find_next(ui);
+                }
+                Ok(())
+            }
             Purpose::Emulators => self.write_emulators(form),
             Purpose::Rename(from) => self.rename(from, form.value(0)),
             Purpose::Delete(name) => self.delete(name),
@@ -239,13 +246,19 @@ impl Studio {
                 let name = files::clean_name(form.value(0))?;
                 let number = |field: usize| {
                     let value = form.value(field).trim();
-                    value.parse::<u32>().map_err(|_| format!("`{value}` is not a number"))
+                    value
+                        .parse::<u32>()
+                        .map_err(|_| format!("`{value}` is not a number"))
                 };
                 let (width, height) = (number(1)?, number(2)?);
                 if form.purpose == Purpose::NewPicture {
                     new_files::picture(root, &name, width, height)?;
                 } else {
-                    let tiles = if form.chosen(3) == 0 { "" } else { form.value(3) };
+                    let tiles = if form.chosen(3) == 0 {
+                        ""
+                    } else {
+                        form.value(3)
+                    };
                     new_files::map(root, &name, width, height, tiles)?;
                 }
                 self.created(&name, ui);
@@ -296,7 +309,10 @@ impl Studio {
         let form = Form::new("Project settings", "Save", Purpose::Settings)
             .text("Title", &manifest.title)
             .text("Author", &manifest.author)
-            .text("Entities that can exist at once", &manifest.entities.to_string());
+            .text(
+                "Entities that can exist at once",
+                &manifest.entities.to_string(),
+            );
         self.open_form(form, ui);
     }
 

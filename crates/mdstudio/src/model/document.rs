@@ -123,7 +123,10 @@ mod tests {
         assert!(document.dirty());
         document.save(folder.path()).unwrap();
         assert!(!document.dirty());
-        assert_eq!(std::fs::read(&path).unwrap(), "\u{feff}one\r\nthree\r\n".as_bytes());
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            "\u{feff}one\r\nthree\r\n".as_bytes()
+        );
     }
 
     #[test]

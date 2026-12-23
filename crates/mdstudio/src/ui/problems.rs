@@ -4,9 +4,9 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::jobs::{CheckRequest, CheckResult};
 use rivet_project::{Problem, Unsaved};
+use xui::Ui;
 use xui::icon::{IconRef, Lucide};
 use xui::widget::ListModel;
-use xui::Ui;
 
 /// The most lines the console keeps.
 const CONSOLE: usize = 1000;

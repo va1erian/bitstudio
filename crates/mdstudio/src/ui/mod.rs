@@ -57,7 +57,13 @@ impl App for Studio {
 
 impl Studio {
     fn command(&mut self, command: Cmd, ui: &mut Ui<Msg>) {
+        // The menu bar stays usable over a form: choosing a command drops it.
+        if self.form.take().is_some() {
+            self.show_form(false);
+        }
         match command {
+            Cmd::Find => self.find_form(ui),
+            Cmd::FindNext => self.find_next(ui),
             Cmd::NewProject => self.new_project_form(ui),
             Cmd::OpenProject => self.open_dialog.open(),
             Cmd::CloseProject => self.ask_to_close_project(ui),

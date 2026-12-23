@@ -41,7 +41,10 @@ impl Index {
         use CompletionKind::Property;
         for (component, fields) in [
             ("Pos", &[("x", "fix"), ("y", "fix")][..]),
-            ("Sprite", &[("image", "image"), ("frame", "u8"), ("flip", "u8")]),
+            (
+                "Sprite",
+                &[("image", "image"), ("frame", "u8"), ("flip", "u8")],
+            ),
             ("Hitbox", &[("w", "fix"), ("h", "fix")]),
         ] {
             for (field, ty) in fields {
@@ -60,12 +63,19 @@ impl Index {
     }
 
     fn member(&mut self, owner: &str, entry: Entry) {
-        self.members.entry(owner.to_owned()).or_default().push(entry);
+        self.members
+            .entry(owner.to_owned())
+            .or_default()
+            .push(entry);
     }
 
     fn fields(&mut self, owner: &Name, fields: &[Field]) {
         for field in fields {
-            let entry = Entry::new(&field.name.text, &field.ty.name.text, CompletionKind::Property);
+            let entry = Entry::new(
+                &field.name.text,
+                &field.ty.name.text,
+                CompletionKind::Property,
+            );
             self.member(&owner.text, entry);
         }
     }

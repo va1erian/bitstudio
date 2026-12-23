@@ -21,9 +21,14 @@ pub struct Offer {
 /// The offer for the word ending at the character offset `caret` of `text`,
 /// or none inside a comment or a string.
 pub fn offer(index: &Index, text: &str, caret: usize) -> Option<Offer> {
-    let caret_byte = text.char_indices().nth(caret).map_or(text.len(), |(i, _)| i);
+    let caret_byte = text
+        .char_indices()
+        .nth(caret)
+        .map_or(text.len(), |(i, _)| i);
     let before = &text[..caret_byte];
-    let (above, line) = before.rsplit_once('\n').map_or(("", before), |(a, l)| (a, l));
+    let (above, line) = before
+        .rsplit_once('\n')
+        .map_or(("", before), |(a, l)| (a, l));
     let in_comment = above
         .split('\n')
         .fold(false, |open, line| lex_line(line, open).1);
@@ -132,14 +137,17 @@ fn methods() -> Vec<Entry> {
 }
 
 fn builtins(owner: &str) -> impl Iterator<Item = Entry> {
-    COMPLETIONS.iter().filter(move |c| c.owner == owner).map(|c| {
-        let kind = if c.detail.starts_with('(') {
-            CompletionKind::Method
-        } else {
-            CompletionKind::Property
-        };
-        Entry::new(c.word, c.detail, kind)
-    })
+    COMPLETIONS
+        .iter()
+        .filter(move |c| c.owner == owner)
+        .map(|c| {
+            let kind = if c.detail.starts_with('(') {
+                CompletionKind::Method
+            } else {
+                CompletionKind::Property
+            };
+            Entry::new(c.word, c.detail, kind)
+        })
 }
 
 /// Everything that can stand on its own, the project's names first.
@@ -195,7 +203,9 @@ mod tests {
         let text = format!("{SOURCE}{typed}");
         let index = Index::build([text.as_str()]);
         let offer = offer(&index, &text, text.chars().count());
-        offer.map_or(Vec::new(), |o| o.entries.into_iter().map(|e| e.word).collect())
+        offer.map_or(Vec::new(), |o| {
+            o.entries.into_iter().map(|e| e.word).collect()
+        })
     }
 
     #[test]
@@ -215,7 +225,9 @@ mod tests {
     #[test]
     fn free_words_include_declared_names_and_keywords() {
         let found = words("let speed = 1;\n  bo");
-        for word in ["boost", "Speed", "STAR", "speed", "random", "while", "system"] {
+        for word in [
+            "boost", "Speed", "STAR", "speed", "random", "while", "system",
+        ] {
             assert!(found.contains(&word.to_owned()), "{word}");
         }
     }

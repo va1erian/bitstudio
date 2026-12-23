@@ -10,8 +10,8 @@ use rivet_machine::keys::{self, Key};
 use rivet_project::Target;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use xui::widget::HasText;
 use xui::Ui;
+use xui::widget::HasText;
 
 /// How often the status under the game is refreshed, in frames.
 const STATUS_EVERY: u64 = 15;
@@ -189,6 +189,11 @@ impl Studio {
             ("Pause", "Running".to_owned())
         };
         self.widgets.pause.get().set_text(button);
+        self.say(if self.running.paused {
+            "Paused"
+        } else {
+            "Running"
+        });
         self.set_game_status(&status);
     }
 

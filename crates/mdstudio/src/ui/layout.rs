@@ -6,16 +6,16 @@ use super::custom::Canvas;
 use super::game_view::GameView;
 use super::msg::{Cmd, Msg};
 use rivet_project::Target;
+use xui::arrange::Align;
 use xui::arrange::{
     Build, Handle, Layout, LayoutExt, build, button, column, combo_box, label, list, panel, row,
     split, stack, status_bar, tabs, toolbar, tree_view,
 };
+use xui::backend::Result;
 use xui::icon::Lucide;
 use xui::widget::{
     Button, ComboBox, Fill, Label, ListView, Menu, Panel, PartWidth, StatusBar, Tabs, TreeView,
 };
-use xui::arrange::Align;
-use xui::backend::Result;
 use xui::{Dip, Ui};
 
 /// The widgets the application changes while it runs.
@@ -67,35 +67,37 @@ pub fn target_names() -> [&'static str; 3] {
 
 /// Creates the window's widgets.
 pub fn mount(ui: &Ui<Msg>, widgets: &Widgets) -> Result<()> {
-    ui.root(column().children((
-        chrome::menus().bind(&widgets.menu).height(30),
-        tool_row(widgets).fixed(40),
-        stack()
-            .children((
-                panel(workbench(widgets))
-                    .plain()
-                    .bind(&widgets.workbench)
-                    .fill(1),
-                panel(start_page(widgets))
-                    .plain()
-                    .bind(&widgets.start)
-                    .fill(1),
-                build(Canvas::scrim).bind(&widgets.scrim),
-                column()
-                    .justify(Align::Center)
-                    .align(Align::Center)
-                    .child(panel(column()).bind(&widgets.form).width(480)),
-            ))
-            .fill(1),
-        status_bar(&["", "", "", ""])
-            .widths(&[
-                PartWidth::Fill(1),
-                PartWidth::Fixed(Dip(110.0)),
-                PartWidth::Fixed(Dip(120.0)),
-                PartWidth::Fixed(Dip(140.0)),
-            ])
-            .bind(&widgets.status),
-    )))
+    ui.root(
+        column().children((
+            chrome::menus().bind(&widgets.menu).height(30),
+            tool_row(widgets).fixed(40),
+            stack()
+                .children((
+                    panel(workbench(widgets))
+                        .plain()
+                        .bind(&widgets.workbench)
+                        .fill(1),
+                    panel(start_page(widgets))
+                        .plain()
+                        .bind(&widgets.start)
+                        .fill(1),
+                    build(Canvas::scrim).bind(&widgets.scrim),
+                    column()
+                        .justify(Align::Center)
+                        .align(Align::Center)
+                        .child(panel(column()).bind(&widgets.form).width(480)),
+                ))
+                .fill(1),
+            status_bar(&["", "", "", ""])
+                .widths(&[
+                    PartWidth::Fill(1),
+                    PartWidth::Fixed(Dip(110.0)),
+                    PartWidth::Fixed(Dip(120.0)),
+                    PartWidth::Fixed(Dip(140.0)),
+                ])
+                .bind(&widgets.status),
+        )),
+    )
 }
 
 fn tool_row(widgets: &Widgets) -> Layout<Msg> {
@@ -174,9 +176,16 @@ fn explorer(widgets: &Widgets) -> Layout<Msg> {
 
 fn editors(widgets: &Widgets) -> Layout<Msg> {
     stack().children((
-        panel(column().child(tabs().on_change(Msg::TabSelected).bind(&widgets.editors).fill(1)))
-            .plain()
-            .bind(&widgets.editor_area),
+        panel(
+            column().child(
+                tabs()
+                    .on_change(Msg::TabSelected)
+                    .bind(&widgets.editors)
+                    .fill(1),
+            ),
+        )
+        .plain()
+        .bind(&widgets.editor_area),
         panel(
             column()
                 .justify(Align::Center)

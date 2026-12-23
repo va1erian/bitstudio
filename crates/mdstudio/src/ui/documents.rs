@@ -13,7 +13,7 @@ use std::time::Instant;
 use xui::arrange::{Handle, LayoutExt, build, column};
 use xui::{Dip, Ui};
 use xui_code_editor::{
-    Completion, CompletionItem, Editor, FontConfig, Marker, MarkerKind, Options,
+    Completion, CompletionItem, Editor, FontConfig, Marker, MarkerKind, Options, Query,
 };
 
 /// An open file.
@@ -96,7 +96,10 @@ impl Studio {
         let document = match Document::open(project.root(), name) {
             Ok(document) => document,
             Err(problem) => {
-                self.open_form(Form::message("Cannot open the file", &problem), &self.ui.clone());
+                self.open_form(
+                    Form::message("Cannot open the file", &problem),
+                    &self.ui.clone(),
+                );
                 return false;
             }
         };
@@ -120,7 +123,8 @@ impl Studio {
         );
         let title = title(&document);
         // The page must be visible while its widgets are created and placed.
-        self.ui.set_visible(self.widgets.editor_area.get().id(), true);
+        self.ui
+            .set_visible(self.widgets.editor_area.get().id(), true);
         self.widgets.editors.get().add_layout_page(&title, layout)?;
         editor.get().set_text(document.text());
         self.tabs.push(Tab {
@@ -312,6 +316,35 @@ impl Studio {
     }
 
     /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
+    pub(super) fn find_form(&mut self, ui: &Ui<Msg>) {
+        if self.current_tab().is_none() {
+            return;
+        }
+        let form = Form::new("Find", "Find next", Purpose::Find)
+            .note("Put slashes around a regular expression: /x\\d+/")
+            .text("Text", &self.sought);
+        self.open_form(form, ui);
+    }
+
+    /// Selects the next occurrence of the text last asked for.
+    pub(super) fn find_next(&mut self, ui: &Ui<Msg>) {
+        if self.sought.is_empty() {
+            self.find_form(ui);
+            return;
+        }
+        let Some(tab) = self.current_tab() else {
+            return;
+        };
+        let editor = tab.editor.get();
+        let found = editor.find_next(&Query::parse(&self.sought), false, true);
+        editor.focus();
+        match found {
+            Ok(true) => self.say(""),
+            Ok(false) => self.say(&format!("No match for {}", self.sought)),
+            Err(problem) => self.say(&problem),
+        }
+    }
+
     pub(super) fn go_to(&mut self, file: &str, line: usize, column: usize) {
         if !self.open_text(file) {
             return;

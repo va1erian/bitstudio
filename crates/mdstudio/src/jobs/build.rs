@@ -39,7 +39,9 @@ pub fn run(request: &BuildRequest) -> BuildOutcome {
             outcome
                 .lines
                 .push(format!("{}: build failed", target.title()));
-            outcome.lines.extend(problems.iter().map(ToString::to_string));
+            outcome
+                .lines
+                .extend(problems.iter().map(ToString::to_string));
             outcome.problems = problems;
             break;
         }
@@ -67,9 +69,8 @@ fn one(
     if let Some(player) = &request.player
         && target == Target::Pc
     {
-        let program = export_player(player, &path).map_err(|e| {
-            failed(format!("cannot export with {}: {e}", player.display()))
-        })?;
+        let program = export_player(player, &path)
+            .map_err(|e| failed(format!("cannot export with {}: {e}", player.display())))?;
         outcome
             .lines
             .push(format!("PC program: {}", program.display()));

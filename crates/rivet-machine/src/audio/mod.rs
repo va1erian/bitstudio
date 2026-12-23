@@ -3,10 +3,10 @@
 mod queue;
 mod resample;
 
-use queue::Queue;
-use resample::{Resampler, TARGET};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
+use queue::Queue;
+use resample::{Resampler, TARGET};
 use std::sync::Arc;
 
 /// An open output stream and the queue that feeds it.

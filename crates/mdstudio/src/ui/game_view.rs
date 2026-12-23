@@ -5,6 +5,7 @@ use crate::game::Frame;
 use rivet_machine::keys::Key;
 use std::cell::RefCell;
 use std::rc::Rc;
+use xui::backend::Result;
 use xui::backend::{Event, ImageSampling, NodeKind, NodeSpec, TextStyle, WidgetId};
 use xui::geometry::{Rect, Size};
 use xui::image::Image;
@@ -13,7 +14,6 @@ use xui::message::Key as Code;
 use xui::units::Dip;
 use xui::widget::{Control, Placeable};
 use xui::{Color, Ui};
-use xui::backend::Result;
 
 /// The letters and digits that drive pads, by their virtual key codes.
 fn pad_key(code: Code) -> Option<Key> {

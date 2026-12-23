@@ -61,7 +61,10 @@ mod tests {
     #[test]
     fn quotes_keep_spaces_and_backslashes() {
         let words = split(r#""C:\Program Files\emu.exe"  -f --title="a b" """#).unwrap();
-        assert_eq!(words, [r"C:\Program Files\emu.exe", "-f", "--title=a b", ""]);
+        assert_eq!(
+            words,
+            [r"C:\Program Files\emu.exe", "-f", "--title=a b", ""]
+        );
         assert!(split("  ").is_err());
         assert!(split("\"open").is_err());
     }
@@ -70,6 +73,9 @@ mod tests {
     fn the_rom_goes_where_asked_or_last() {
         let rom = Path::new("a b.md");
         assert_eq!(with_rom("emu -x", rom).unwrap(), ["emu", "-x", "a b.md"]);
-        assert_eq!(with_rom("emu --rom={rom} -f", rom).unwrap(), ["emu", "--rom=a b.md", "-f"]);
+        assert_eq!(
+            with_rom("emu --rom={rom} -f", rom).unwrap(),
+            ["emu", "--rom=a b.md", "-f"]
+        );
     }
 }

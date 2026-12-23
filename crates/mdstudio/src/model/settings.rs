@@ -134,7 +134,14 @@ mod tests {
         settings.remember(Path::new("p5"));
         assert_eq!(settings.recent.len(), RECENT);
         assert_eq!(settings.recent[0], Path::new("p5"));
-        assert_eq!(settings.recent.iter().filter(|p| *p == Path::new("p5")).count(), 1);
+        assert_eq!(
+            settings
+                .recent
+                .iter()
+                .filter(|p| *p == Path::new("p5"))
+                .count(),
+            1
+        );
     }
 
     #[test]

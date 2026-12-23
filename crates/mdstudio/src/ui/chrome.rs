@@ -6,19 +6,47 @@ use xui::icon::Lucide;
 use xui::message::{Key, Modifiers};
 use xui::widget::{Menu, MenuId, MenuScope, Toolbar};
 
+/// A button's command, icon, tooltip and label.
+type Tool = (Cmd, Lucide, &'static str, Option<&'static str>);
+
 /// The toolbar's buttons, left to right; `None` is a separator.
-const TOOLS: [Option<(Cmd, Lucide, &str, Option<&str>)>; 11] = [
-    Some((Cmd::NewProject, Lucide::FilePlus, "New project (Ctrl+N)", None)),
-    Some((Cmd::OpenProject, Lucide::FolderOpen, "Open project (Ctrl+O)", None)),
+const TOOLS: [Option<Tool>; 11] = [
+    Some((
+        Cmd::NewProject,
+        Lucide::FilePlus,
+        "New project (Ctrl+N)",
+        None,
+    )),
+    Some((
+        Cmd::OpenProject,
+        Lucide::FolderOpen,
+        "Open project (Ctrl+O)",
+        None,
+    )),
     Some((Cmd::Save, Lucide::Save, "Save (Ctrl+S)", None)),
-    Some((Cmd::SaveAll, Lucide::SaveAll, "Save all (Ctrl+Shift+S)", None)),
+    Some((
+        Cmd::SaveAll,
+        Lucide::SaveAll,
+        "Save all (Ctrl+Shift+S)",
+        None,
+    )),
     None,
     Some((Cmd::Run, Lucide::Play, "Build and run (F5)", Some("Run"))),
     Some((Cmd::Stop, Lucide::Square, "Stop (Shift+F5)", Some("Stop"))),
     None,
     Some((Cmd::Build, Lucide::Package, "Build (F7)", Some("Build"))),
-    Some((Cmd::BuildAll, Lucide::Layers, "Build every machine", Some("Build all"))),
-    Some((Cmd::Export, Lucide::Download, "Export a PC program", Some("Export"))),
+    Some((
+        Cmd::BuildAll,
+        Lucide::Layers,
+        "Build every machine",
+        Some("Build all"),
+    )),
+    Some((
+        Cmd::Export,
+        Lucide::Download,
+        "Export a PC program",
+        Some("Export"),
+    )),
 ];
 
 /// The toolbar.
@@ -63,12 +91,30 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
             m.separator();
             item(m, Cmd::Cut, "Cu&t  (Ctrl+X)", Some(Lucide::Scissors));
             item(m, Cmd::Copy, "&Copy  (Ctrl+C)", Some(Lucide::Copy));
-            item(m, Cmd::Paste, "&Paste  (Ctrl+V)", Some(Lucide::ClipboardPaste));
+            item(
+                m,
+                Cmd::Paste,
+                "&Paste  (Ctrl+V)",
+                Some(Lucide::ClipboardPaste),
+            );
             item(m, Cmd::SelectAll, "Select &all  (Ctrl+A)", None);
+            m.separator();
+            item(m, Cmd::Find, "&Find…  (Ctrl+F)", None);
+            item(m, Cmd::FindNext, "Find &next  (F3)", None);
         });
         bar.submenu(MenuId::new(102), "&Project", |m| {
-            item(m, Cmd::ProjectSettings, "&Settings…", Some(Lucide::Settings));
-            item(m, Cmd::Emulators, "External &emulators…", Some(Lucide::ExternalLink));
+            item(
+                m,
+                Cmd::ProjectSettings,
+                "&Settings…",
+                Some(Lucide::Settings),
+            );
+            item(
+                m,
+                Cmd::Emulators,
+                "External &emulators…",
+                Some(Lucide::ExternalLink),
+            );
             item(m, Cmd::OpenFolder, "&Open folder", Some(Lucide::Folder));
         });
         bar.submenu(MenuId::new(103), "&Build", |m| {
@@ -99,8 +145,18 @@ fn id_number(id: MenuId) -> Option<usize> {
 }
 
 fn file_menu(m: &mut MenuScope<'_>) {
-    item(m, Cmd::NewProject, "New &project…  (Ctrl+N)", Some(Lucide::FilePlus));
-    item(m, Cmd::OpenProject, "&Open project…  (Ctrl+O)", Some(Lucide::FolderOpen));
+    item(
+        m,
+        Cmd::NewProject,
+        "New &project…  (Ctrl+N)",
+        Some(Lucide::FilePlus),
+    );
+    item(
+        m,
+        Cmd::OpenProject,
+        "&Open project…  (Ctrl+O)",
+        Some(Lucide::FolderOpen),
+    );
     item(m, Cmd::CloseProject, "Close project", None);
     m.separator();
     item(m, Cmd::NewFile, "&New file…", Some(Lucide::File));
@@ -110,7 +166,12 @@ fn file_menu(m: &mut MenuScope<'_>) {
     item(m, Cmd::Delete, "&Delete…", Some(Lucide::Trash2));
     m.separator();
     item(m, Cmd::Save, "&Save  (Ctrl+S)", Some(Lucide::Save));
-    item(m, Cmd::SaveAll, "Save a&ll  (Ctrl+Shift+S)", Some(Lucide::SaveAll));
+    item(
+        m,
+        Cmd::SaveAll,
+        "Save a&ll  (Ctrl+Shift+S)",
+        Some(Lucide::SaveAll),
+    );
     item(m, Cmd::CloseTab, "&Close tab  (Ctrl+W)", Some(Lucide::X));
     m.separator();
     item(m, Cmd::Exit, "E&xit", None);
@@ -123,7 +184,12 @@ fn run_menu(m: &mut MenuScope<'_>) {
     item(m, Cmd::Step, "Step one &frame", Some(Lucide::SkipForward));
     item(m, Cmd::Reset, "Rese&t", Some(Lucide::RefreshCw));
     item(m, Cmd::Screenshot, "Save s&creenshot", Some(Lucide::Image));
-    item(m, Cmd::Emulator, "Open ROM in &external emulator", Some(Lucide::ExternalLink));
+    item(
+        m,
+        Cmd::Emulator,
+        "Open ROM in &external emulator",
+        Some(Lucide::ExternalLink),
+    );
     m.separator();
     m.radio(menu_id(Cmd::TargetPc), "Target: PC", false);
     m.radio(menu_id(Cmd::TargetMegaDrive), "Target: Mega Drive", false);
@@ -144,6 +210,8 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::N, true, false) => Cmd::NewProject,
         (Key::O, true, false) => Cmd::OpenProject,
         (Key::W, true, false) => Cmd::CloseTab,
+        (Key::F, true, false) => Cmd::Find,
+        (Key::F3, false, false) => Cmd::FindNext,
         (Key::F5, false, false) => Cmd::Run,
         (Key::F5, false, true) => Cmd::Stop,
         (Key::F7, false, false) => Cmd::Build,

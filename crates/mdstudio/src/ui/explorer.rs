@@ -6,9 +6,9 @@ use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
 use std::sync::Arc;
+use xui::Ui;
 use xui::icon::Lucide;
 use xui::widget::TreeRow;
-use xui::Ui;
 
 fn icon(node: &Node) -> Lucide {
     if node.folder {
@@ -181,8 +181,8 @@ impl Studio {
             self.say("Select a file in the explorer first");
             return;
         };
-        let form = Form::new("Rename", "Rename", Purpose::Rename(name.clone()))
-            .text("New name", &name);
+        let form =
+            Form::new("Rename", "Rename", Purpose::Rename(name.clone())).text("New name", &name);
         self.open_form(form, ui);
     }
 

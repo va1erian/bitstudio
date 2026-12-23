@@ -50,15 +50,42 @@ mod tests {
     fn columns_count_characters_not_bytes() {
         let text = "a\nlet s = \"héé\" + wrong;\n";
         let found = span(text, &place(text, "wrong", 2, 17));
-        assert_eq!(found, LineSpan { line: 1, start: 16, end: 21 });
+        assert_eq!(
+            found,
+            LineSpan {
+                line: 1,
+                start: 16,
+                end: 21
+            }
+        );
     }
 
     #[test]
     fn a_span_over_lines_or_past_the_end_stays_on_its_line() {
         let text = "abc {\n}\n";
         let found = span(text, &place(text, "{\n}", 1, 5));
-        assert_eq!(found, LineSpan { line: 0, start: 4, end: 5 });
-        let gone = Place { file: "a".into(), start: 99, end: 120, line: 9, column: 3 };
-        assert_eq!(span(text, &gone), LineSpan { line: 8, start: 2, end: 3 });
+        assert_eq!(
+            found,
+            LineSpan {
+                line: 0,
+                start: 4,
+                end: 5
+            }
+        );
+        let gone = Place {
+            file: "a".into(),
+            start: 99,
+            end: 120,
+            line: 9,
+            column: 3,
+        };
+        assert_eq!(
+            span(text, &gone),
+            LineSpan {
+                line: 8,
+                start: 2,
+                end: 3
+            }
+        );
     }
 }

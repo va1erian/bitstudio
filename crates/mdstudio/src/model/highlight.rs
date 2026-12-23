@@ -5,8 +5,18 @@ use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
 
 /// Words that begin declarations. The compiler does not reserve them.
 pub const DECLARATIONS: [&str; 12] = [
-    "component", "resource", "system", "start", "on", "event", "sprite", "tiles", "map", "sound",
-    "music", "font",
+    "component",
+    "resource",
+    "system",
+    "start",
+    "on",
+    "event",
+    "sprite",
+    "tiles",
+    "map",
+    "sound",
+    "music",
+    "font",
 ];
 
 /// Highlights Rivet one line at a time.
