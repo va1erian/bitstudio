@@ -3,6 +3,8 @@
 
 #[path = "emberfall/bot.rs"]
 mod bot;
+#[path = "emberfall/corners.rs"]
+mod corners;
 
 use bot::Bot;
 use rivet_machine::{Button, Machine, Pad};
@@ -23,6 +25,22 @@ fn game(target: Target, main: String) -> Box<dyn Machine> {
     game.machine().expect("it loads")
 }
 
+/// The game with a strong party of two, another opening and more declarations.
+fn opens_with(target: Target, opening: &str, declarations: &str) -> Box<dyn Machine> {
+    let opening = format!(
+        "{declarations}
+        script opening {{
+            party.size = 2;
+            for i in 0..15 {{ hero.stats[i] = 18; }}
+            ready(0);
+            ready(1);
+            {opening}
+        }}
+        script first_opening {{"
+    );
+    game(target, main_file().replace("script opening {", &opening))
+}
+
 /// The game with a probe that logs what the bot has to know.
 fn probed() -> Box<dyn Machine> {
     game(Target::Pc, main_file() + include_str!("emberfall/probe.rv"))
@@ -37,10 +55,13 @@ fn a_party_can_bring_the_flame_back() {
     bot.act_at(bot::RANGER, Button::Up);
     assert_eq!(bot.state.party, 3, "the ranger stayed at home");
     bot.grind(3);
+    assert!(!bot.can_reach(40, 20), "one can walk around the bandit");
     while !bot.has(bot::BANDIT_BEATEN) {
         bot.act_at(bot::BANDIT, Button::Right);
     }
     bot.grind(5);
+    bot.visit(bot::MEADOW);
+    assert!(bot.can_reach(40, 20), "the bridge is still closed");
     while !bot.has(bot::CHEST_KEY) {
         bot.act_at(bot::KEY, Button::Up);
     }
@@ -94,18 +115,12 @@ fn starts(target: Target) {
 
 /// A strong party wins a fight; the picture goes dark when it has.
 fn fights(target: Target) {
-    let opening = "script opening {
-    party.size = 2;
-    for i in 0..15 { hero.stats[i] = 18; }
-    ready(0);
-    ready(1);
-    enter_area(Area::World, 14, 26, Dir::Down);
-    if battle(Group::Woods) { fade_out(); wait(30000); }
-}
-
-script first_opening {";
-    let main = main_file().replace("script opening {", opening);
-    let mut machine = game(target, main);
+    let mut machine = opens_with(
+        target,
+        "enter_area(Area::World, 14, 26, Dir::Down);
+        if battle(Group::Woods) { fade_out(); wait(30000); }",
+        "",
+    );
     press_on(machine.as_mut(), 250);
     assert!(!is_dark(machine.as_ref()), "{}: no fight", target.title());
     let mut frames = 0;

@@ -23,6 +23,10 @@ fn shop() {
 
 fn buy(item: Item) {
     if !ask(ITEM_NOTES[item]) { return; }
+    if bag[item] == MOST {
+        talk("DORA", "You cannot carry more of those, dear.");
+        return;
+    }
     if pay(ITEM_PRICE[item]) {
         play(CHEST);
         put_in_bag(item);

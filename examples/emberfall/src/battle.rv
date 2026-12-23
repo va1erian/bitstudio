@@ -152,7 +152,12 @@ fn note_text(words: text) {
 fn give_orders() {
     let mut i = 0;
     while i < party.size {
-        if hero.hp[i] <= 0 { i += 1; continue; }
+        if hero.hp[i] <= 0 {
+            // Nobody halves blows with the guard of another round.
+            orders.what[i] = Order::Fight;
+            i += 1;
+            continue;
+        }
         raise(i, true);
         let done = order_hero(i);
         raise(i, false);
@@ -272,7 +277,8 @@ resource speed: [i16; 6] = [0; 6];
 
 fn play_round() {
     for i in 0..SEATS {
-        speed[i] = if i < party.size { stat(i, Stat::Agility) + dice(1, 8) } else { -1 };
+        // Whoever is raised in this round has no orders before the next.
+        speed[i] = if i < party.size && hero.hp[i] > 0 { stat(i, Stat::Agility) + dice(1, 8) } else { -1 };
         speed[SEATS + i] = if i < foes.size { FOE_AGILITY[foes.kind[i]] + dice(1, 8) } else { -1 };
     }
     loop {

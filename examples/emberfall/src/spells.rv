@@ -17,18 +17,18 @@ fn knows(who: i16, spell: Spell) -> bool {
 }
 
 script cast_mend {
-    let mind = stat(act.user, Stat::Mind);
+    let mind = magic_of(act.user);
     mend(act.target, 8 + mind / 2 + hero.level[act.user] * 2 + dice(1, 6));
 }
 
 script cast_flame {
-    let mind = stat(act.user, Stat::Mind);
+    let mind = magic_of(act.user);
     play(FLAME);
     burn(act.target, 6 + mind / 2 + hero.level[act.user] * 2 + dice(1, 6));
 }
 
 script cast_quake {
-    let mind = stat(act.user, Stat::Mind);
+    let mind = magic_of(act.user);
     play(QUAKE);
     shake(24);
     burn_all(6 + mind / 2 + hero.level[act.user] + dice(2, 6));

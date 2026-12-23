@@ -73,6 +73,21 @@ fn branches_are_converted_after_they_agree() {
 }
 
 #[test]
+fn branches_of_numbers_only_take_the_wanted_type() {
+    let body = "let n = 20; let a = n > 0;
+        log((if a { 1 << n } else { 1 }) as i32);
+        log((if a { 300.max(200) * 200 } else { 1 }) as i32);
+        log(((if a { 7.min(9) / 2 } else { 1 }) as fix * 2.0) as i32);
+        log((if a { 5.max(3) } else { 70000 }) as i32);
+        log((match n { 20 => { -(1 << n) } _ => 1 }) as i32);
+        let wide = 5 as i32;
+        log((if a { 1 << n } else { wide }) as i32);
+        log(if a { 1 << n } else { wide });";
+    let big = 1 << 20;
+    assert_eq!(logs("", body), [big, 60000, 7, 5, -big, big, big]);
+}
+
+#[test]
 fn match_arms_take_short_statements() {
     let declarations = "resource n: i32 = 0; event E(a: i32); on E(a) { log(a); }
         fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => emit E(n), 3 => return, _ => {} } log(n); }";

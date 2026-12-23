@@ -217,14 +217,25 @@ fn yes_or_no() -> bool {
 
 // ---- Light ----
 
+resource dark: bool = false;
+
 fn fade_out() {
+    // A lost fight ends in the dark, and the way to the inn begins there.
+    if dark { return; }
+    dark = true;
     for i in 0..8 {
         screen.fade((14 - i * 2) as u8);
         wait(2);
     }
 }
 
+fn lights_on() {
+    dark = false;
+    screen.fade(15);
+}
+
 fn fade_in() {
+    dark = false;
     for i in 0..8 {
         screen.fade((i * 2 + 1) as u8);
         wait(2);

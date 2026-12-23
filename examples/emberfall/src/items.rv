@@ -50,12 +50,15 @@ resource act {
     fight: bool,
 }
 
+// More of one kind do not fit.
+const MOST: u8 = 99;
+
 fn has(item: Item) -> bool {
     bag[item] > 0
 }
 
 fn put_in_bag(item: Item) {
-    if bag[item] < 99 { bag[item] += 1; }
+    if bag[item] < MOST { bag[item] += 1; }
 }
 
 fn take(item: Item) {
@@ -110,14 +113,10 @@ fn item_works(item: Item, fight: bool) -> bool {
 
 // Puts a weapon or an armor on and the old one in the bag.
 fn equip(who: i16, item: Item) {
-    let mut old = item;
-    if ITEM_KIND[item] == Kind::Weapon {
-        old = hero.weapon[who];
-        hero.weapon[who] = item;
-    } else {
-        old = hero.armor[who];
-        hero.armor[who] = item;
-    }
+    let weapon = ITEM_KIND[item] == Kind::Weapon;
+    let old = if weapon { hero.weapon[who] } else { hero.armor[who] };
+    if bag[old] == MOST { return; }
+    if weapon { hero.weapon[who] = item; } else { hero.armor[who] = item; }
     take(item);
     if old != Item::Nothing { put_in_bag(old); }
 }

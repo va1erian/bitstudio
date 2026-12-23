@@ -7,7 +7,7 @@ const COLUMN: i16 = LEFT + 12;
 fn make_party() {
     front.clear();
     back.clear();
-    screen.fade(15);
+    lights_on();
     window(LEFT, 1, 32, 6);
     front.text(LEFT + 2, 2, "ROLL THE DICE FOR");
     front.text(LEFT + 2, 3, "THE FATE OF YOUR PARTY");

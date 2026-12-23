@@ -59,7 +59,7 @@ fn title() {
 }
 
 fn prologue() {
-    screen.fade(15);
+    lights_on();
     say("For three hundred years the flame of Emberfall kept the night away.");
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
     say("Two strangers have come to the village gate...");

@@ -4,7 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
-use super::control::branches_tell;
+use super::operator::tells;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
@@ -122,7 +122,8 @@ impl<'a> Lowerer<'_, 'a> {
     fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
         let to = self.cx.plain_type(ty)?;
         // Branches agree on a type of their own, which is converted then.
-        let hint = (!branches_tell(value)).then_some(to);
+        let branches = matches!(value.kind, ExprKind::If(..) | ExprKind::Match(..));
+        let hint = (!branches || !tells(value)).then_some(to);
         let operand = self.expr(value, hint)?;
         let from = operand.ty;
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);

@@ -43,6 +43,11 @@ fn dice(count: i16, sides: i16) -> i16 {
 // What stats are good for:
 //   might    hits harder          agility  acts earlier, hits and dodges
 //   body     health and defence   mind     magic          luck  critical hits
+// What spells are worth.
+fn magic_of(who: i16) -> i16 {
+    stat(who, Stat::Mind) + if hero.weapon[who] == Item::Staff { 4 } else { 0 }
+}
+
 fn attack_of(who: i16) -> i16 {
     stat(who, Stat::Might) + ITEM_POWER[hero.weapon[who]] + hero.level[who]
 }

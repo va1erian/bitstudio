@@ -4,12 +4,12 @@
 // ---- What has happened so far ----
 
 enum Flag {
-    MetElder, WellSearched, Lodged,
+    MetElder, WellSearched,
     BanditBeaten, GateOpen, WyrmBeaten, FlameBack,
     ChestWoods, ChestShore, ChestCave, ChestKey, ChestDeep, ChestHouse,
 }
 
-resource flags: [bool; 13] = [false; 13];
+resource flags: [bool; 12] = [false; 12];
 
 fn set(flag: Flag) {
     flags[flag] = true;
@@ -61,10 +61,6 @@ fn walk(someone: Entity, dir: Dir, cells: i16) {
         begin_step(someone, dir);
         while someone[Walk].left > 0 { wait(1); }
     }
-}
-
-fn face(someone: Entity, dir: Dir) {
-    someone[Walk].dir = dir;
 }
 
 // Someone who leaves for good.

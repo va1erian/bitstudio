@@ -133,7 +133,8 @@ fn look_ahead() {
     for e @ (at: At, talk: Talk) {
         if at.column == x && at.row == y {
             who = e;
-            if e.has(Person) { e[Walk].dir = turned(dir); }
+            // Whoever is on the way to a cell gets there first.
+            if e.has(Person) && e[Walk].left == 0 { e[Walk].dir = turned(dir); }
             run(talk.what);
             return;
         }

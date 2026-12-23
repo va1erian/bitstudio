@@ -7,7 +7,7 @@ fn fill_world() {
     spot(20, 8, shrine);
     chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
     chest(28, 32, Item::Firepot, 0, Flag::ChestShore);
-    if !is(Flag::BanditBeaten) { person(8, 31, 20, Dir::Left, bandit); }
+    if !is(Flag::BanditBeaten) { person(8, 29, 20, Dir::Left, bandit); }
 }
 
 script enter_world {}

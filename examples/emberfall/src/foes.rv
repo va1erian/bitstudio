@@ -41,6 +41,7 @@ fn any_of(a: Foe, b: Foe) -> Foe {
 
 fn gather(group: Group) {
     foes.size = 0;
+    for i in 0..FOE_SEATS { foes.hp[i] = 0; }
     let more = random(3);
     match group {
         Group::Meadow => {
@@ -74,7 +75,7 @@ resource peace: i16 = 200;
 fn meet_monsters(x: i16, y: i16) {
     if here == Area::Village || here == Area::House { return; }
     let block = block_at(x, y);
-    // Paths are safe, high grass is not, and the woods are worse.
+    // Paths are safe; high grass is worse than a meadow, and woods are worst.
     peace -= match block {
         BLOCK_PATH | 10 => 0,
         BLOCK_WOODS => 16,

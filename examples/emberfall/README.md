@@ -15,7 +15,8 @@ of heroes, made with dice, brings it back.
   hits.
 - A blow takes half the attack less half the defence, and 1 to 6 more.
 - Experience is spent: `TRAIN` in the menu buys a level and raises a stat.
-- Roads are safe. High grass and woods are not.
+- Roads are safe. Monsters come now and then in meadows and in the cave, more
+  often in high grass, and most in the woods.
 
 ## Adding to the story
 
@@ -44,7 +45,7 @@ What has happened is remembered by the names in `Flag`, in `src/actions.rv`; a n
 one needs one more place in `flags`.
 
 Besides those there are `say`, `give_gold`, `pay`, `battle(group)` which says
-whether the party won, `walk`, `face`, `vanish`, `shake`, `rest`, `heal_party`,
+whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,
 `play`, `play_music` and `warp`. Items and spells have scripts of their own in
 `src/items.rv` and `src/spells.rv`, and areas have one for entering and one for
 leaving in `src/world.rv`.

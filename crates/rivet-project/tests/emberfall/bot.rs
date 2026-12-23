@@ -29,11 +29,11 @@ const HOUSE: i32 = 2;
 const CAVE: i32 = 3;
 
 pub const MET_ELDER: i32 = 1 << 0;
-pub const BANDIT_BEATEN: i32 = 1 << 3;
-pub const GATE_OPEN: i32 = 1 << 4;
-pub const WYRM_BEATEN: i32 = 1 << 5;
-pub const FLAME_BACK: i32 = 1 << 6;
-pub const CHEST_KEY: i32 = 1 << 10;
+pub const BANDIT_BEATEN: i32 = 1 << 2;
+pub const GATE_OPEN: i32 = 1 << 3;
+pub const WYRM_BEATEN: i32 = 1 << 4;
+pub const FLAME_BACK: i32 = 1 << 5;
+pub const CHEST_KEY: i32 = 1 << 9;
 
 /// A cell to stand on, in an area; for houses with the number of the house.
 #[derive(Clone, Copy, Debug)]
@@ -43,7 +43,7 @@ pub const ELDER: Place = Place(HOUSE, 0, 5, 6);
 pub const RANGER: Place = Place(HOUSE, 3, 6, 7);
 pub const SHRINE: Place = Place(WORLD, 0, 20, 9);
 pub const MEADOW: Place = Place(WORLD, 0, 24, 17);
-pub const BANDIT: Place = Place(WORLD, 0, 30, 20);
+pub const BANDIT: Place = Place(WORLD, 0, 28, 20);
 pub const KEY: Place = Place(CAVE, 0, 6, 5);
 pub const GATE: Place = Place(CAVE, 0, 21, 12);
 pub const WYRM: Place = Place(CAVE, 0, 21, 6);
@@ -131,6 +131,7 @@ impl Bot {
         while !self.is_at(place) {
             let goal = self.next_goal(place);
             let button = self.way_to(goal);
+            assert!(button.is_some(), "no way to {goal:?} from {:?}", self.state);
             self.step(button);
             self.go_on();
         }
@@ -145,6 +146,11 @@ impl Bot {
             self.tap(Button::A);
             self.go_on();
         }
+    }
+
+    /// Whether nothing is between the party and a cell of this area.
+    pub fn can_reach(&self, x: i32, y: i32) -> bool {
+        self.way_to((x, y)).is_some()
     }
 
     fn is_at(&self, Place(area, house, x, y): Place) -> bool {
@@ -192,7 +198,7 @@ impl Bot {
                 }
             }
         }
-        panic!("no way to {goal:?} from {:?}", self.state);
+        None
     }
 
     /// Spends experience in the menu, one level at a time.

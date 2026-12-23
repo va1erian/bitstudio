@@ -165,6 +165,14 @@ emit BrickBroken(pos.x, pos.y);
 
 `emit` runs the handlers at once, in the order they are written.
 
+### Components that come with the language
+
+| Component | Meaning |
+|---|---|
+| `Pos { x: fix, y: fix }` | the top-left corner on the screen, in pixels |
+| `Sprite { image: image, frame: u8, flip: u8 }` | drawn at `Pos` every frame. `flip`: 1 mirrors x, 2 mirrors y |
+| `Hitbox { w: fix, h: fix }` | the size used by `touching(a, b)` |
+
 ## Scripts
 
 A system does its work within one frame. A **script** takes its time: it can
@@ -175,12 +183,13 @@ component Talk { what: script }
 
 script greet {
     say("Welcome!");
-    walk_away();
-    game.met = true;
+    wait(30);
+    say("Mind the step.");
 }
 
 fn say(words: text) {
     front.text(2, 20, words);
+    wait(1);    // the press that started this script is over
     while !pad.pressed.a { wait(1); }
     front.fill(2, 20, words.len(), 1, blank);
 }
@@ -202,15 +211,8 @@ can call it. The compiler refuses a system that would wait. Scripts are values,
 so a component or a `const` can hold one: `run(e[Talk].what)`.
 
 One script runs at a time, in the order of `run`. The queue has 8 places, and more
-are ignored. No frame passes between a script and the next in the queue.
-
-### Components that come with the language
-
-| Component | Meaning |
-|---|---|
-| `Pos { x: fix, y: fix }` | the top-left corner on the screen, in pixels |
-| `Sprite { image: image, frame: u8, flip: u8 }` | drawn at `Pos` every frame. `flip`: 1 mirrors x, 2 mirrors y |
-| `Hitbox { w: fix, h: fix }` | the size used by `touching(a, b)` |
+are ignored. No frame passes between a script and the next in the queue, so one
+that puts itself back must `wait` first, or the game stands still.
 
 ## The screen
 
