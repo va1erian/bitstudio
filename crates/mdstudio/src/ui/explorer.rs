@@ -5,6 +5,7 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
+use std::path::Path;
 use std::sync::Arc;
 use xui::Ui;
 use xui::icon::Lucide;
@@ -27,7 +28,13 @@ impl Studio {
     pub(super) fn refresh_tree(&mut self) {
         let scanned = self.project.as_ref().map(|p| files::scan(p.root()));
         self.entries = match scanned {
-            Some(Ok(entries)) => entries,
+            Some(Ok((entries, more))) => {
+                if more && !self.truncated {
+                    self.log(format!("only the first {} files are listed", files::MOST));
+                }
+                self.truncated = more;
+                entries
+            }
             Some(Err(error)) => {
                 self.log(format!("cannot read the project's folder: {error}"));
                 Vec::new()
@@ -210,6 +217,14 @@ impl Studio {
         self.open_form(form, ui);
     }
 
+    /// A picture or map window would go on writing to the old path.
+    fn refuse_while_edited(&self, root: &Path, name: &str) -> Result<(), String> {
+        if self.asset_editors.is_open(&root.join(name)) {
+            return Err(format!("Close the window editing {name} first."));
+        }
+        Ok(())
+    }
+
     /// Renames a file or folder and carries its open tabs along.
     pub(super) fn rename(&mut self, from: &str, typed: &str) -> Result<(), String> {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
@@ -219,6 +234,7 @@ impl Studio {
         if to == from {
             return Ok(());
         }
+        self.refuse_while_edited(&root, from)?;
         files::rename(&root, from, &to)?;
         for index in 0..self.tabs.len() {
             let name = &mut self.tabs[index].document.name;
@@ -239,6 +255,7 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return Ok(());
         };
+        self.refuse_while_edited(&root, name)?;
         files::delete(&root, name)?;
         while let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
             self.close_tab(index);

@@ -112,25 +112,28 @@ fn check(request: &CheckRequest) -> CheckResult {
         let project = Project::open(&request.root).map_err(|p| vec![p])?;
         project.check(request.target, &request.unsaved).map(drop)
     });
+    let mut problems = outcome.err().unwrap_or_default();
+    let index = guarded(|| Ok(index(request))).unwrap_or_else(|failed| {
+        problems.extend(failed);
+        Index::default()
+    });
     CheckResult {
         generation: request.generation,
-        problems: outcome.err().unwrap_or_default(),
-        index: index(request),
+        problems,
+        index,
     }
 }
 
 /// The names declared by the sources, as they are in the editors.
 fn index(request: &CheckRequest) -> Index {
-    let sources: Vec<String> = files::scan(&request.root.join("src"))
+    let sources: Vec<String> = files::scan_folder(&request.root, "src")
         .unwrap_or_default()
+        .0
         .iter()
         .filter(|node| !node.folder && node.name.ends_with(".rv"))
-        .filter_map(|node| {
-            let name = format!("src/{}", node.name);
-            match request.unsaved.get(&name) {
-                Some(bytes) => String::from_utf8(bytes.clone()).ok(),
-                None => read_text(&request.root, &name).ok(),
-            }
+        .filter_map(|node| match request.unsaved.get(&node.name) {
+            Some(bytes) => String::from_utf8(bytes.clone()).ok(),
+            None => read_text(&request.root, &node.name).ok(),
         })
         .collect();
     Index::build(sources.iter().map(String::as_str))

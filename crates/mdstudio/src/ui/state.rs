@@ -87,6 +87,8 @@ pub struct Studio {
     pub(super) debounce: Debounce,
     pub(super) problems: Vec<Problem>,
     pub(super) console: Vec<String>,
+    /// Whether the explorer could not list every file.
+    pub(super) truncated: bool,
     /// The text last searched for.
     pub(super) sought: String,
     pub(super) form: Option<Form>,
@@ -102,7 +104,8 @@ impl Studio {
     ///
     /// When a widget cannot be created.
     pub fn build(ui: &Ui<Msg>, config: Config, report: Report) -> Result<Studio> {
-        let (settings, problem) = config.settings.load();
+        let mut store = config.settings;
+        let (settings, problem) = store.load();
         match settings.theme {
             ThemeChoice::Light => ui.set_theme(Theme::light()),
             ThemeChoice::Dark => ui.set_theme(Theme::dark()),
@@ -134,7 +137,7 @@ impl Studio {
         let mut studio = Studio {
             widgets,
             ui: ui.clone(),
-            store: config.settings,
+            store,
             settings,
             player: config.player,
             projects_folder: config.projects_folder,
@@ -154,6 +157,7 @@ impl Studio {
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),
             console: Vec::new(),
+            truncated: false,
             sought: String::new(),
             form: None,
             form_open,
@@ -164,11 +168,12 @@ impl Studio {
         studio.show_workbench(false);
         studio.show_tabs();
         studio.sync_menu(ui);
-        if let Some(problem) = problem {
-            studio.log(problem);
-        }
         if let Some(path) = config.open {
             ui.emit(Msg::Open(path));
+        }
+        // Said after the project has opened, so that the message stays on top.
+        if let Some(problem) = problem {
+            ui.emit(Msg::Notice(problem));
         }
         studio.publish();
         Ok(studio)

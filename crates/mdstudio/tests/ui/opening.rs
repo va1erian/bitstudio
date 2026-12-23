@@ -55,6 +55,10 @@ impl AssetEditors for Holding {
         self.0.get() == 1
     }
 
+    fn is_open(&self, _path: &Path) -> bool {
+        false
+    }
+
     fn reload_assets(&mut self) {}
 }
 

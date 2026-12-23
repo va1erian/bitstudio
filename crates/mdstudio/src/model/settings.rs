@@ -59,6 +59,29 @@ impl Settings {
     }
 }
 
+/// The settings that can be read from `bytes`, and the names of those that
+/// cannot.
+fn salvage(bytes: &[u8]) -> (Settings, Vec<String>) {
+    let table = std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Table>(text).ok());
+    let Some(table) = table else {
+        return (Settings::default(), vec!["anything".to_owned()]);
+    };
+    let mut good = toml::Table::new();
+    let mut bad = Vec::new();
+    for (key, value) in table {
+        let mut trial = good.clone();
+        trial.insert(key.clone(), value);
+        if trial.clone().try_into::<Settings>().is_ok() {
+            good = trial;
+        } else {
+            bad.push(format!("`{key}`"));
+        }
+    }
+    (good.try_into().unwrap_or_default(), bad)
+}
+
 /// Where the settings are kept. Without a path they last only while the
 /// program runs, which is what tests want.
 #[derive(Clone, Debug, Default)]
@@ -85,24 +108,41 @@ impl SettingsStore {
         }
     }
 
-    /// Reads the settings. A missing file gives the defaults; a broken one
-    /// gives the defaults and says what is wrong.
-    pub fn load(&self) -> (Settings, Option<String>) {
-        let Some(path) = &self.path else {
+    /// Reads the settings. A missing file gives the defaults. A file with
+    /// mistakes gives what could be read of it, is copied to `.toml.bad`
+    /// before anything can overwrite it, and the text returned says so.
+    pub fn load(&mut self) -> (Settings, Option<String>) {
+        let Some(path) = self.path.clone() else {
             return (Settings::default(), None);
         };
-        let problem = |e: &dyn std::fmt::Display| {
-            let message = format!("cannot read the settings {}: {e}", path.display());
-            (Settings::default(), Some(message))
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return (Settings::default(), None),
+            Err(e) => {
+                // Unread settings must not be overwritten.
+                self.path = None;
+                let message = format!("Cannot read the settings {}: {e}", path.display());
+                return (Settings::default(), Some(message));
+            }
         };
-        match std::fs::read_to_string(path) {
-            Ok(text) => match toml::from_str(&text) {
-                Ok(settings) => (settings, None),
-                Err(e) => problem(&e),
-            },
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (Settings::default(), None),
-            Err(e) => problem(&e),
+        let (settings, bad) = salvage(&bytes);
+        if bad.is_empty() {
+            return (settings, None);
         }
+        let copy = path.with_extension("toml.bad");
+        let kept = match std::fs::copy(&path, &copy) {
+            Ok(_) => "The old file is kept beside it as settings.toml.bad.".to_owned(),
+            Err(e) => {
+                self.path = None;
+                format!("It cannot be copied ({e}), so no settings are saved this time.")
+            }
+        };
+        let message = format!(
+            "Could not read {} in the settings file. {kept}\n{}",
+            bad.join(", "),
+            path.display()
+        );
+        (settings, Some(message))
     }
 
     /// Writes the settings, creating the folder.
@@ -148,7 +188,7 @@ mod tests {
     #[test]
     fn settings_round_trip_and_a_broken_file_is_reported() {
         let folder = crate::testing::TempFolder::new("settings");
-        let store = SettingsStore::at(folder.path().join("sub/settings.toml"));
+        let mut store = SettingsStore::at(folder.path().join("sub/settings.toml"));
         assert_eq!(store.load(), (Settings::default(), None));
         let mut settings = Settings {
             theme: ThemeChoice::Dark,
@@ -158,9 +198,18 @@ mod tests {
         settings.emulators.insert("snes".into(), "emu {rom}".into());
         store.save(&settings).unwrap();
         assert_eq!(store.load(), (settings, None));
-        std::fs::write(folder.path().join("sub/settings.toml"), "theme = 3").unwrap();
+        let file = folder.path().join("sub/settings.toml");
+        let broken = "theme = 3\nsound = false\nrecent = ['a']\n";
+        std::fs::write(&file, broken).unwrap();
         let (loaded, problem) = store.load();
-        assert_eq!(loaded, Settings::default());
-        assert!(problem.unwrap().contains("settings.toml"));
+        assert_eq!(loaded.theme, ThemeChoice::System);
+        assert_eq!(loaded.recent, [PathBuf::from("a")]);
+        assert!(!loaded.sound);
+        assert!(problem.unwrap().contains("`theme`"));
+        store.save(&loaded).unwrap();
+        let copy = std::fs::read_to_string(file.with_extension("toml.bad")).unwrap();
+        assert_eq!(copy, broken);
+        std::fs::write(&file, "not toml [").unwrap();
+        assert_eq!(store.load().0, Settings::default());
     }
 }

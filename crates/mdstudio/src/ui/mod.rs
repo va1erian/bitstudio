@@ -11,6 +11,8 @@ mod msg;
 mod problems;
 mod projects;
 mod running;
+mod saving;
+mod settings_forms;
 mod state;
 
 pub use msg::{Cmd, Msg, Purpose};
@@ -51,6 +53,9 @@ impl App for Studio {
             Msg::PadsReleased => self.release_pads(),
             Msg::FocusGame => self.widgets.game.get().focus(),
             Msg::AssetSaved => self.asset_saved(),
+            Msg::Notice(text) => {
+                self.open_form(form::Form::message("Settings", &text), ui);
+            }
         }
         self.publish();
     }

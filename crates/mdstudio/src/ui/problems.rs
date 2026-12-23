@@ -40,6 +40,7 @@ impl Studio {
     /// Checks the project as it is in the editors now.
     pub(super) fn request_check(&mut self) {
         self.generation += 1;
+        self.reload_clean_tabs();
         let Some(project) = &self.project else {
             self.checked_generation = self.generation;
             return;
@@ -47,6 +48,7 @@ impl Studio {
         let unsaved: Unsaved = self
             .tabs
             .iter()
+            .filter(|t| t.document.dirty())
             .map(|t| (t.document.name.clone(), t.document.bytes()))
             .collect();
         self.checker.request(CheckRequest {

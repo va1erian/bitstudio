@@ -3,11 +3,8 @@
 use std::io;
 use std::path::{Component, Path};
 
-/// Folders the explorer leaves out.
-const HIDDEN: [&str; 2] = ["build", ".git"];
-
 /// More entries than this are not listed.
-const MOST: usize = 4000;
+pub const MOST: usize = 4000;
 
 /// What a file is opened with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,15 +44,31 @@ pub struct Node {
 }
 
 /// Everything below `root` in the order it is shown: folders first, then
-/// files, by name.
+/// files, by name. The flag says that there was more than [`MOST`] to list.
+/// `.git` is left out everywhere and `build` at the top.
 ///
 /// # Errors
 ///
 /// When `root` cannot be read. Unreadable folders below it show as empty.
-pub fn scan(root: &Path) -> io::Result<Vec<Node>> {
+pub fn scan(root: &Path) -> io::Result<(Vec<Node>, bool)> {
+    listing(root, "")
+}
+
+/// Like [`scan`] for the folder `name` of the project at `root`.
+///
+/// # Errors
+///
+/// When the folder cannot be read.
+pub fn scan_folder(root: &Path, name: &str) -> io::Result<(Vec<Node>, bool)> {
+    listing(&root.join(name), &format!("{name}/"))
+}
+
+fn listing(folder: &Path, prefix: &str) -> io::Result<(Vec<Node>, bool)> {
     let mut found = Vec::new();
-    walk(root, "", 0, &mut found)?;
-    Ok(found)
+    walk(folder, prefix, 0, &mut found)?;
+    let more = found.len() > MOST;
+    found.truncate(MOST);
+    Ok((found, more))
 }
 
 fn walk(folder: &Path, prefix: &str, depth: u16, found: &mut Vec<Node>) -> io::Result<()> {
@@ -67,13 +80,14 @@ fn walk(folder: &Path, prefix: &str, depth: u16, found: &mut Vec<Node>) -> io::R
         };
         // `file_type` does not follow links, so a link cannot make a loop.
         let is_folder = entry.file_type()?.is_dir();
-        if !(is_folder && HIDDEN.contains(&label.as_str())) {
+        let hidden = label == ".git" || (label == "build" && prefix.is_empty());
+        if !(is_folder && hidden) {
             entries.push((!is_folder, label.to_lowercase(), label));
         }
     }
     entries.sort();
     for (file, _, label) in entries {
-        if found.len() >= MOST {
+        if found.len() > MOST {
             break;
         }
         let name = format!("{prefix}{label}");
@@ -186,20 +200,35 @@ mod tests {
             "src/A.rv",
             "build/pc/x",
             ".git/y",
+            "src/build/z",
             "gfx/a.png",
         ] {
             create(root, name, b"").unwrap();
         }
-        let names: Vec<String> = scan(root).unwrap().into_iter().map(|n| n.name).collect();
+        let names: Vec<String> = scan(root).unwrap().0.into_iter().map(|n| n.name).collect();
         let expected = [
             "gfx",
             "gfx/a.png",
             "src",
+            "src/build",
+            "src/build/z",
             "src/A.rv",
             "src/main.rv",
             "rivet.toml",
         ];
         assert_eq!(names, expected);
+    }
+
+    #[test]
+    fn a_folder_too_full_to_list_says_so() {
+        let folder = TempFolder::new("full");
+        for i in 0..MOST {
+            std::fs::write(folder.path().join(i.to_string()), "").unwrap();
+        }
+        assert!(!scan(folder.path()).unwrap().1);
+        std::fs::write(folder.path().join("one-more"), "").unwrap();
+        let (listed, more) = scan(folder.path()).unwrap();
+        assert!(more && listed.len() == MOST);
     }
 
     #[test]

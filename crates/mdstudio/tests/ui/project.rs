@@ -15,7 +15,7 @@ fn a_new_project_is_created_and_opened() {
     let fixture = Fixture::new("new-project");
     let folder = fixture.folder.path().join("fresh");
     let typed = folder.display().to_string();
-    let store = fixture.store();
+    let mut store = fixture.store();
     let (_, state) = drive(Theme::light(), fixture.config(None), move |d: &Driver| {
         d.send(Msg::Do(Cmd::NewProject));
         d.send(Msg::FieldText(0, typed));

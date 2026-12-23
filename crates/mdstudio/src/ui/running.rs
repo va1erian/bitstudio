@@ -23,6 +23,10 @@ pub struct Running {
     /// Counts the games started, to drop the news of a stopped one.
     run: u64,
     pub(super) building: bool,
+    /// Whether the build in progress is still to be run when it is done.
+    run_wanted: bool,
+    /// The machine of the running game.
+    target: Option<Target>,
     paused: bool,
     held: HashSet<Key>,
     status_frame: u64,
@@ -82,6 +86,7 @@ impl Studio {
     pub(super) fn run_game(&mut self, ui: &Ui<Msg>) {
         if self.project.is_some() && !self.running.building && self.save_all(ui) {
             self.stop_game();
+            self.running.run_wanted = true;
             self.start_build(vec![self.target()], None, Purpose::Run);
         }
     }
@@ -121,9 +126,12 @@ impl Studio {
         let Some((game, path)) = outcome.games.into_iter().next() else {
             return;
         };
+        let target = game.target;
         match purpose {
             Purpose::Build => self.widgets.bottom.get().select(1),
+            Purpose::Run if !self.running.run_wanted => {}
             Purpose::Run => {
+                self.running.target = Some(target);
                 self.running.run += 1;
                 let run = self.running.run;
                 let proxy = ui.proxy();
@@ -137,15 +145,17 @@ impl Studio {
                 self.running.held.clear();
                 self.widgets.pause.get().set_text("Pause");
                 self.set_game_status("Starting…");
-                self.widgets.game.get().focus();
+                if !self.form_open.get() {
+                    self.widgets.game.get().focus();
+                }
                 self.say("Running");
             }
-            Purpose::Emulator => self.start_emulator(&path, ui),
+            Purpose::Emulator => self.start_emulator(target, &path, ui),
         }
     }
 
-    fn start_emulator(&mut self, rom: &Path, ui: &Ui<Msg>) {
-        let line = self.settings.emulators.get(self.target().id());
+    fn start_emulator(&mut self, target: Target, rom: &Path, ui: &Ui<Msg>) {
+        let line = self.settings.emulators.get(target.id());
         let Some(line) = line else {
             return;
         };
@@ -163,11 +173,16 @@ impl Studio {
                 // Collect the process when it ends so that it does not linger.
                 std::thread::spawn(move || child.wait());
             }
+            // A form being filled in is not replaced.
+            Err(problem) if self.form.is_some() => self.log(problem),
             Err(problem) => self.open_form(Form::message("External emulator", &problem), ui),
         }
     }
 
     pub(super) fn stop_game(&mut self) {
+        if std::mem::take(&mut self.running.run_wanted) && self.running.building {
+            self.say("Run cancelled");
+        }
         // Dropping the session stops the thread and waits for it.
         if self.running.session.take().is_some() {
             self.set_game_status("Stopped");
@@ -213,14 +228,16 @@ impl Studio {
     }
 
     pub(super) fn screenshot(&mut self) {
-        let (Some(session), Some(project)) = (&self.running.session, &self.project) else {
+        let (Some(session), Some(project), Some(target)) =
+            (&self.running.session, &self.project, self.running.target)
+        else {
             self.say("Run the game to take a screenshot of it");
             return;
         };
         let name = format!(
             "{}-{}-{}.png",
             project.manifest.file_name(),
-            self.target().id(),
+            target.id(),
             session.frames()
         );
         let path = project.root().join("build").join("screenshots").join(name);

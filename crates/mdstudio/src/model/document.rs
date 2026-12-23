@@ -18,6 +18,13 @@ pub struct Document {
     text: String,
     crlf: bool,
     bom: bool,
+    /// The file's bytes as last read or written.
+    disk: Vec<u8>,
+}
+
+/// `text` with every line end written `\n`.
+fn unix_lines(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 /// Reads `root`/`name` as text.
@@ -47,17 +54,19 @@ impl Document {
     ///
     /// Like [`read_text`].
     pub fn open(root: &Path, name: &str) -> Result<Document, String> {
-        let raw = read_text(root, name)?;
-        let bom = raw.starts_with(BOM);
-        let raw = raw.strip_prefix(BOM).unwrap_or(&raw);
-        let crlf = raw.contains("\r\n");
-        let text = raw.replace("\r\n", "\n");
+        let file = read_text(root, name)?;
+        let bom = file.starts_with(BOM);
+        let raw = file.strip_prefix(BOM).unwrap_or(&file);
+        // A file with mixed line ends is saved with the ones most lines have.
+        let crlf = raw.matches("\r\n").count() * 2 > raw.matches('\n').count();
+        let text = unix_lines(raw);
         Ok(Document {
             name: name.to_owned(),
             saved: text.clone(),
             text,
             crlf,
             bom,
+            disk: file.into_bytes(),
         })
     }
 
@@ -66,9 +75,26 @@ impl Document {
         &self.text
     }
 
-    /// Takes the editor's text.
-    pub fn set_text(&mut self, text: String) {
-        self.text = text;
+    /// Takes the editor's text, which may have pasted line ends in it.
+    pub fn set_text(&mut self, text: &str) {
+        self.text = unix_lines(text);
+    }
+
+    /// Whether the file is no longer what was last read or written.
+    pub fn changed_on_disk(&self, root: &Path) -> bool {
+        let path = root.join(&self.name);
+        let same_size = std::fs::metadata(&path).is_ok_and(|m| m.len() == self.disk.len() as u64);
+        !same_size || std::fs::read(path).map_or(true, |bytes| bytes != self.disk)
+    }
+
+    /// Reads the file again, dropping the changes made here.
+    ///
+    /// # Errors
+    ///
+    /// Like [`read_text`].
+    pub fn reload(&mut self, root: &Path) -> Result<(), String> {
+        *self = Document::open(root, &self.name)?;
+        Ok(())
     }
 
     /// Whether there are changes to save.
@@ -100,7 +126,9 @@ impl Document {
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder).map_err(failed)?;
         }
-        std::fs::write(&path, self.bytes()).map_err(failed)?;
+        let bytes = self.bytes();
+        std::fs::write(&path, &bytes).map_err(failed)?;
+        self.disk = bytes;
         self.saved.clone_from(&self.text);
         Ok(())
     }
@@ -119,7 +147,7 @@ mod tests {
         let mut document = Document::open(folder.path(), "a.rv").unwrap();
         assert_eq!(document.text(), "one\ntwo\n");
         assert!(!document.dirty());
-        document.set_text("one\nthree\n".into());
+        document.set_text("one\nthree\n");
         assert!(document.dirty());
         document.save(folder.path()).unwrap();
         assert!(!document.dirty());
@@ -138,5 +166,27 @@ mod tests {
             let problem = Document::open(folder.path(), name).unwrap_err();
             assert!(problem.contains(part), "{problem}");
         }
+    }
+
+    #[test]
+    fn mixed_and_pasted_line_ends_are_settled() {
+        let folder = TempFolder::new("mixed");
+        let path = folder.path().join("a");
+        std::fs::write(&path, "a\nb\nc\r\nd\n").unwrap();
+        let mut document = Document::open(folder.path(), "a").unwrap();
+        assert!(!document.changed_on_disk(folder.path()));
+        document.set_text("a\r\nb\rc\n");
+        assert_eq!(document.text(), "a\nb\nc\n");
+        document.save(folder.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\nb\nc\n");
+        std::fs::write(&path, "z\nz\nz\n").unwrap();
+        assert!(
+            document.changed_on_disk(folder.path()),
+            "same size, new text"
+        );
+        document.reload(folder.path()).unwrap();
+        assert_eq!(document.text(), "z\nz\nz\n");
+        std::fs::remove_file(&path).unwrap();
+        assert!(document.changed_on_disk(folder.path()));
     }
 }

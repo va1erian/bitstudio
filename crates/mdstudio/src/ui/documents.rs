@@ -1,6 +1,6 @@
 //! The editor tabs.
 
-use super::form::{Form, Pending, Purpose};
+use super::form::{Form, Purpose};
 use super::msg::{Cmd, Msg};
 use super::state::Studio;
 use crate::model::complete::{self, Index};
@@ -22,6 +22,14 @@ pub struct Tab {
     pub(super) document: Document,
     pub(super) editor: Handle<Editor<Msg>>,
     title: String,
+}
+
+/// Puts the document's text in its editor, leaving the caret about where it was.
+pub(super) fn show_text(tab: &Tab) {
+    let editor = tab.editor.get();
+    let caret = editor.caret();
+    editor.set_text(tab.document.text());
+    editor.set_caret(caret.min(tab.document.text().chars().count()));
 }
 
 fn title(document: &Document) -> String {
@@ -71,7 +79,7 @@ impl Studio {
         self.tabs.get(selected)
     }
 
-    fn current_index(&self) -> Option<usize> {
+    pub(super) fn current_index(&self) -> Option<usize> {
         let selected = self.widgets.editors.get().selected();
         (selected < self.tabs.len()).then_some(selected)
     }
@@ -142,7 +150,8 @@ impl Studio {
     fn select_tab(&mut self, index: usize) {
         self.widgets.editors.get().select(index);
         self.tab_changed();
-        if let Some(tab) = self.tabs.get(index) {
+        let typing = !self.form_open.get();
+        if let Some(tab) = self.tabs.get(index).filter(|_| typing) {
             tab.editor.get().focus();
         }
     }
@@ -163,7 +172,10 @@ impl Studio {
         if text == tab.document.text() {
             return;
         }
-        tab.document.set_text(text);
+        tab.document.set_text(&text);
+        if tab.document.text() != text {
+            show_text(tab);
+        }
         self.retitle(index);
         self.debounce.touch(Instant::now());
     }
@@ -201,50 +213,6 @@ impl Studio {
         self.edited(id);
     }
 
-    fn save_tab(&mut self, index: usize) -> Result<bool, String> {
-        let (Some(project), Some(tab)) = (&self.project, self.tabs.get_mut(index)) else {
-            return Ok(false);
-        };
-        if !tab.document.dirty() {
-            return Ok(false);
-        }
-        tab.document.save(project.root())?;
-        self.retitle(index);
-        Ok(true)
-    }
-
-    /// Saves the current file; false when that failed.
-    pub(super) fn save_current(&mut self, ui: &Ui<Msg>) -> bool {
-        let indices: Vec<usize> = self.current_index().into_iter().collect();
-        self.save(&indices, ui)
-    }
-
-    /// Saves every changed file; false when one failed.
-    pub(super) fn save_all(&mut self, ui: &Ui<Msg>) -> bool {
-        let indices: Vec<usize> = (0..self.tabs.len()).collect();
-        self.save(&indices, ui)
-    }
-
-    fn save(&mut self, indices: &[usize], ui: &Ui<Msg>) -> bool {
-        let mut saved = false;
-        for &index in indices {
-            match self.save_tab(index) {
-                Ok(wrote) => saved |= wrote,
-                Err(problem) => {
-                    self.open_form(Form::message("Cannot save", &problem), ui);
-                    return false;
-                }
-            }
-        }
-        if saved {
-            self.say("Saved");
-            self.reload_manifest();
-            self.refresh_tree();
-            self.request_check();
-        }
-        true
-    }
-
     /// Closes the tab at `index` without asking.
     pub(super) fn close_tab(&mut self, index: usize) {
         if index >= self.tabs.len() {
@@ -271,31 +239,6 @@ impl Studio {
         while !self.tabs.is_empty() {
             self.close_tab(self.tabs.len() - 1);
         }
-    }
-
-    pub(super) fn ask_to_close_tab(&mut self, ui: &Ui<Msg>) {
-        let Some(index) = self.current_index() else {
-            return;
-        };
-        let document = &self.tabs[index].document;
-        if document.dirty() {
-            let name = document.name.clone();
-            let question = format!("{name} has unsaved changes.");
-            self.ask_unsaved(&question, Pending::CloseTab(name), ui);
-        } else {
-            self.close_tab(index);
-        }
-    }
-
-    pub(super) fn any_dirty(&self) -> bool {
-        self.tabs.iter().any(|t| t.document.dirty())
-    }
-
-    /// Asks what to do with unsaved changes before `then`.
-    pub(super) fn ask_unsaved(&mut self, question: &str, then: Pending, ui: &Ui<Msg>) {
-        let mut form = Form::new("Unsaved changes", "Save", Purpose::Unsaved(Box::new(then)));
-        form.buttons.insert(1, "Discard".to_owned());
-        self.open_form(form.note(question), ui);
     }
 
     /// Underlines each problem in the editor of its file.

@@ -40,6 +40,9 @@ pub trait AssetEditors {
     /// there was one, and the IDE then stays as it is.
     fn close_unsaved(&mut self) -> bool;
 
+    /// Whether a window is editing the file at `path`, or one in that folder.
+    fn is_open(&self, path: &Path) -> bool;
+
     /// Told after any editor wrote a file: maps show pictures that may be new.
     fn reload_assets(&mut self);
 }
@@ -88,6 +91,11 @@ impl AssetEditors for EditorWindows {
     fn close_unsaved(&mut self) -> bool {
         let unsaved = self.windows.iter().filter(|w| w.has_unsaved_changes());
         unsaved.inspect(|window| window.request_close()).count() > 0
+    }
+
+    fn is_open(&self, path: &Path) -> bool {
+        let mut open = self.windows.iter().filter(|w| w.is_open());
+        open.any(|window| window.path().starts_with(path))
     }
 
     fn reload_assets(&mut self) {

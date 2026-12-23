@@ -42,6 +42,8 @@ pub enum Purpose {
     Settings,
     /// Keep the emulator command lines.
     Emulators,
+    /// Overwrite or reload this file, which changed on disk.
+    Conflict(String),
     /// Save, or not, before doing something else; see [`Form::buttons`].
     Unsaved(Box<Pending>),
 }
@@ -221,22 +223,29 @@ impl Form {
     }
 }
 
-/// Splits a long line at spaces, since labels do not wrap.
+/// Splits a long line at spaces, and a word wider than a line (a path) within
+/// itself, since labels do not wrap.
 fn wrap(line: &str) -> impl Iterator<Item = String> {
     const WIDTH: usize = 62;
     let mut lines = vec![String::new()];
     for word in line.split(' ') {
+        let chars: Vec<char> = word.chars().collect();
+        let mut pieces = chars.chunks(WIDTH).map(String::from_iter);
+        let word = pieces.next_back().unwrap_or_default();
+        for piece in pieces {
+            lines.push(piece);
+        }
         let current = lines.last_mut().expect("one line at least");
         if current.is_empty() {
-            current.push_str(word);
+            current.push_str(&word);
         } else if current.chars().count() + word.chars().count() < WIDTH {
             current.push(' ');
-            current.push_str(word);
+            current.push_str(&word);
         } else {
-            lines.push(word.to_owned());
+            lines.push(word);
         }
     }
-    lines.into_iter()
+    lines.into_iter().filter(|line| !line.is_empty())
 }
 
 #[cfg(test)]
@@ -247,6 +256,10 @@ mod tests {
     fn long_lines_wrap_and_values_are_found() {
         let form = Form::message("t", &"word ".repeat(30));
         assert!(form.notes.len() == 3 && form.notes.iter().all(|l| l.len() <= 62));
+        let path = "p".repeat(100);
+        let form = Form::message("t", &format!("in {path}"));
+        assert_eq!(form.notes.concat(), format!("in{path}"));
+        assert!(form.notes.iter().all(|l| l.len() <= 62));
         let form = Form::new("t", "Go", Purpose::NewFile)
             .text("a", "x")
             .choice("b", vec!["p".into(), "q".into()], 1);

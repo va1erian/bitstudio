@@ -188,6 +188,8 @@ pub enum Msg {
     PadsReleased,
     /// The game view was clicked.
     FocusGame,
+    /// Something the user has to be told.
+    Notice(String),
     /// A picture or map editor wrote its file.
     AssetSaved,
 }

@@ -3,8 +3,8 @@
 use super::form::{Form, Input, Pending, Purpose};
 use super::msg::Msg;
 use super::state::Studio;
-use crate::model::{command, files, new_files};
-use rivet_project::{Manifest, Project, TEMPLATES, Target};
+use crate::model::{files, new_files};
+use rivet_project::{Project, TEMPLATES};
 use std::path::{Path, PathBuf};
 use xui::Ui;
 
@@ -204,9 +204,13 @@ impl Studio {
         if cancel {
             return;
         }
+        if let Purpose::Conflict(name) = &form.purpose {
+            self.settle_conflict(name, button == 1, ui);
+            return;
+        }
         if let Purpose::Unsaved(then) = &form.purpose {
             let discard = button == 1;
-            if discard || self.save_all(ui) {
+            if discard || self.save_before(then, ui) {
                 self.carry_on(then.as_ref().clone(), ui);
             }
             return;
@@ -219,6 +223,10 @@ impl Studio {
     }
 
     fn carry_on(&mut self, then: Pending, ui: &Ui<Msg>) {
+        // The question did not hold up the editors' windows.
+        if !matches!(then, Pending::CloseTab(_)) && self.editors_hold_changes() {
+            return;
+        }
         match then {
             Pending::CloseTab(name) => {
                 if let Some(index) = self.tabs.iter().position(|t| t.document.name == name) {
@@ -238,7 +246,7 @@ impl Studio {
         let root = self.project.as_ref().map(|p| p.root().to_owned());
         let root = root.as_deref();
         match &form.purpose {
-            Purpose::Message | Purpose::Unsaved(_) => Ok(()),
+            Purpose::Message | Purpose::Unsaved(_) | Purpose::Conflict(_) => Ok(()),
             Purpose::NewProject => self.create_project(form, ui),
             Purpose::Settings => self.write_settings(form),
             Purpose::Find => {
@@ -315,80 +323,6 @@ impl Studio {
             .create(&folder, form.value(1).trim())
             .map_err(|e| e.to_string())?;
         self.ask_to_open(folder, ui);
-        Ok(())
-    }
-
-    pub(super) fn settings_form(&mut self, ui: &Ui<Msg>) {
-        let Some(project) = &self.project else {
-            return;
-        };
-        let manifest = &project.manifest;
-        let form = Form::new("Project settings", "Save", Purpose::Settings)
-            .text("Title", &manifest.title)
-            .text("Author", &manifest.author)
-            .text(
-                "Entities that can exist at once",
-                &manifest.entities.to_string(),
-            );
-        self.open_form(form, ui);
-    }
-
-    fn write_settings(&mut self, form: &Form) -> Result<(), String> {
-        let Some(project) = &mut self.project else {
-            return Ok(());
-        };
-        let entities = form.value(2).trim();
-        let manifest = Manifest {
-            title: form.value(0).trim().to_owned(),
-            author: form.value(1).trim().to_owned(),
-            entities: entities
-                .parse()
-                .map_err(|_| format!("`{entities}` is not a number of entities"))?,
-        };
-        Manifest::parse(&manifest.to_text())?;
-        let old = std::mem::replace(&mut project.manifest, manifest);
-        if let Err(error) = project.save_manifest() {
-            project.manifest = old;
-            return Err(format!("cannot write the manifest: {error}"));
-        }
-        // An open copy of the manifest would otherwise be out of date.
-        if let Some(index) = self
-            .tabs
-            .iter()
-            .position(|t| t.document.name == rivet_project::MANIFEST && !t.document.dirty())
-        {
-            self.close_tab(index);
-            self.open_text(rivet_project::MANIFEST);
-        }
-        self.request_check();
-        Ok(())
-    }
-
-    pub(super) fn emulators_form(&mut self, ui: &Ui<Msg>) {
-        let mut form = Form::new("External emulators", "Save", Purpose::Emulators).note(
-            "The command line that opens a ROM. {rom} stands for the file; without it the \
-             file is the last argument. Quote paths that have spaces.",
-        );
-        for target in [Target::MegaDrive, Target::Snes] {
-            let line = self.settings.emulators.get(target.id());
-            form = form.text(target.title(), line.map_or("", String::as_str));
-        }
-        self.open_form(form, ui);
-    }
-
-    fn write_emulators(&mut self, form: &Form) -> Result<(), String> {
-        for (field, target) in [Target::MegaDrive, Target::Snes].into_iter().enumerate() {
-            let line = form.value(field).trim();
-            if line.is_empty() {
-                self.settings.emulators.remove(target.id());
-            } else {
-                command::split(line).map_err(|e| format!("{}: {e}", target.title()))?;
-                self.settings
-                    .emulators
-                    .insert(target.id().to_owned(), line.to_owned());
-            }
-        }
-        self.keep_settings();
         Ok(())
     }
 }
