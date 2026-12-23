@@ -66,6 +66,19 @@ fn every_colour_type_becomes_rgba() {
 }
 
 #[test]
+fn a_transparent_colour_key_becomes_alpha() {
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, 2, 1);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_trns(vec![0, 1, 0, 2, 0, 3]);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&[1, 2, 3, 4, 5, 6]).unwrap();
+    writer.finish().unwrap();
+    assert_eq!(pixels(&bytes), [[1, 2, 3, 0], [4, 5, 6, 255]]);
+}
+
+#[test]
 fn pictures_round_trip_through_png() {
     let source = picture(24, 16, |x, y| shade(x + y));
     let png = source.encode_png().unwrap();

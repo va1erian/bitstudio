@@ -196,3 +196,12 @@ fn opaque_black_is_a_colour_and_the_output_is_deterministic() {
     assert_eq!(packed.assets.palette[17], 0x0EEE);
     assert_eq!(packed, build());
 }
+
+#[test]
+fn alpha_below_half_is_transparent() {
+    let edge = picture(8, 8, |x, _| [255, 0, 0, if x % 2 == 0 { 128 } else { 127 }]);
+    let mut packer = Packer::new(Target::Pc);
+    packer.tiles("edge", &edge).unwrap();
+    let packed = packer.finish().unwrap();
+    assert_eq!(packed.assets.tiles[32..36], [0x10; 4]);
+}
