@@ -1,0 +1,240 @@
+//! Puts a program together: declarations, functions and the main loop.
+
+use std::collections::HashMap;
+
+use rivet_mir::{Func, FuncId, Program, Stmt, TableId, Ty};
+use rivet_syntax::ast::{File, Item, Name};
+use rivet_syntax::{Diagnostic, LineIndex, Span};
+
+use crate::context::{Context, Pools, Symbol};
+use crate::lower::Lowerer;
+use crate::types::Type;
+use crate::{Files, Options, Source, assets, collect, prune, sound};
+
+/// ROM tables are at most 32 KiB, so that every machine can index them.
+const MAX_TABLE_BYTES: usize = 32 * 1024;
+
+pub fn lower(
+    trees: &[File],
+    sources: &[Source],
+    files: &dyn Files,
+    options: &Options,
+    problems: &mut Vec<Diagnostic>,
+) -> Program {
+    let mut cx = context(options, problems);
+    collect::types(&mut cx, trees);
+    let (graphics, font) = assets::load(&mut cx, trees, files);
+    // Constants the prelude is written with.
+    let entities = i32::from(options.entities);
+    cx.symbols.insert(
+        "__ENTITIES",
+        (Symbol::Value(Type::U16, entities), crate::PRELUDE_FILE),
+    );
+    cx.symbols.insert(
+        "__FONT",
+        (
+            Symbol::Value(Type::Tile, i32::from(font)),
+            crate::PRELUDE_FILE,
+        ),
+    );
+    sounds(&mut cx, trees);
+    collect::values(&mut cx, trees);
+    let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
+    let mut funcs = functions(&mut cx, trees, &lines);
+    funcs.push(main_loop(&cx, trees));
+    let entry = FuncId((funcs.len() - 1) as u16);
+    check(&mut cx, &funcs, trees);
+    let mut program = Program {
+        target: options.target,
+        title: options.title.clone(),
+        files: sources.iter().map(|s| s.name.clone()).collect(),
+        globals: std::mem::take(&mut cx.globals),
+        tables: std::mem::take(&mut cx.tables),
+        funcs,
+        entry,
+        assets: graphics,
+    };
+    prune::unused(&mut program);
+    program
+}
+
+fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
+    let pools = Pools {
+        text: TableId(0),
+        maps: TableId(1),
+        notes: TableId(2),
+    };
+    let mut cx = Context {
+        target: options.target,
+        entities: options.entities.clamp(1, crate::MAX_ENTITIES),
+        symbols: HashMap::new(),
+        constants: Vec::new(),
+        enums: Vec::new(),
+        groups: Vec::new(),
+        components: Vec::new(),
+        events: Vec::new(),
+        functions: Vec::new(),
+        images: Vec::new(),
+        globals: Vec::new(),
+        tables: Vec::new(),
+        pools,
+        texts: HashMap::new(),
+        problems,
+    };
+    let pools = [
+        ("__TEXT", Ty::U8, Type::U8),
+        ("__MAPS", Ty::U16, Type::U16),
+        ("__NOTES", Ty::U16, Type::U16),
+    ];
+    for (name, ty, language_type) in pools {
+        let id = cx.table(name.into(), ty, vec![0]);
+        // The length only limits constant indices, which the prelude has none of.
+        let symbol = Symbol::Table(language_type, id, u16::MAX);
+        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
+    }
+    cx
+}
+
+fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+    for item in trees.iter().flat_map(|f| &f.items) {
+        match item {
+            Item::Sound(name, settings) => sound::sound(cx, name, settings),
+            Item::Music(name, settings, tracks) => sound::music(cx, name, settings, tracks),
+            _ => {}
+        }
+    }
+}
+
+fn functions<'a>(cx: &mut Context<'a>, trees: &'a [File], lines: &[LineIndex]) -> Vec<Func> {
+    let items = trees
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter(|item| collect::is_function(item));
+    items.map(|item| function(cx, item, lines)).collect()
+}
+
+fn function<'a>(cx: &mut Context<'a>, item: &'a Item, lines: &[LineIndex]) -> Func {
+    match item {
+        Item::Function(function) => {
+            // A name declared twice still gets its own, correct signature.
+            let types: Vec<Type> = function
+                .params
+                .iter()
+                .map(|p| scalar_or_never(cx, &p.ty.name))
+                .collect();
+            let ret = function
+                .ret
+                .as_ref()
+                .map_or(Type::Unit, |ty| scalar_or_never(cx, &ty.name));
+            let params: Vec<_> = function.params.iter().map(|p| &p.name).zip(types).collect();
+            Lowerer::new(cx, lines, ret).function(
+                &function.name.text,
+                &params,
+                None,
+                &function.body,
+            )
+        }
+        Item::Handler(event, names, body) => {
+            let types = match cx.symbol(&event.text) {
+                Some(Symbol::Event(id)) => cx.events[id].params.clone(),
+                _ => Vec::new(),
+            };
+            let params: Vec<(&Name, Type)> = names.iter().zip(types).collect();
+            let name = format!("on {}", event.text);
+            Lowerer::new(cx, lines, Type::Unit).function(&name, &params, None, body)
+        }
+        Item::System(name, when, body) => {
+            Lowerer::new(cx, lines, Type::Unit).function(&name.text, &[], when.as_ref(), body)
+        }
+        Item::Start(_, body) => {
+            Lowerer::new(cx, lines, Type::Unit).function("start", &[], None, body)
+        }
+        _ => unreachable!("not a function"),
+    }
+}
+
+/// The type a signature names; its problems were reported by `collect`.
+fn scalar_or_never(cx: &mut Context<'_>, name: &Name) -> Type {
+    let known = cx.problems.len();
+    let ty = cx.scalar(name).unwrap_or(Type::Never);
+    cx.problems.truncate(known);
+    ty
+}
+
+/// `start` blocks, then forever: a new frame, the systems, and the drawing.
+fn main_loop(cx: &Context<'_>, trees: &[File]) -> Func {
+    let prelude = |name: &str| match cx.symbol(name) {
+        Some(Symbol::Function(id)) => Stmt::Call(None, cx.functions[id].id, Vec::new()),
+        _ => unreachable!("the prelude declares {name}"),
+    };
+    let mut body = Vec::new();
+    let mut frame = vec![prelude("__frame")];
+    let items = trees
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter(|item| collect::is_function(item));
+    for (index, item) in items.enumerate() {
+        let call = Stmt::Call(None, FuncId(index as u16), Vec::new());
+        match item {
+            Item::Start(..) => body.push(call),
+            Item::System(..) => frame.push(call),
+            _ => {}
+        }
+    }
+    frame.push(prelude("__draw"));
+    body.push(Stmt::Loop {
+        cond: None,
+        body: frame,
+        step: Vec::new(),
+    });
+    Func {
+        name: "main".into(),
+        params: 0,
+        locals: Vec::new(),
+        ret: None,
+        body,
+    }
+}
+
+/// Checks what only shows in the whole program.
+fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File]) {
+    let items = trees
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter(|item| collect::is_function(item));
+    let spans: Vec<Span> = items.map(span_of).collect();
+    if let Some(cycle) = prune::recursion(funcs) {
+        let names: Vec<_> = cycle
+            .iter()
+            .map(|id| funcs[id.index()].name.as_str())
+            .collect();
+        let message = format!(
+            "functions may not call themselves: {}",
+            names.join(" calls ")
+        );
+        let _ = cx.error_help::<()>(spans[cycle[0].index()], message, "use a loop instead");
+    }
+    for index in 0..cx.tables.len() {
+        let table = &cx.tables[index];
+        if table.data.len() * table.ty.bytes() as usize > MAX_TABLE_BYTES {
+            let what = match index {
+                0 => "the texts",
+                1 => "the maps",
+                2 => "the sounds",
+                _ => &table.name,
+            };
+            let message = format!("{what} take more than 32 KiB");
+            let _ = cx.error::<()>(Span::default(), message);
+        }
+    }
+}
+
+/// Where a function is declared.
+fn span_of(item: &Item) -> Span {
+    match item {
+        Item::Function(function) => function.name.span,
+        Item::System(name, ..) | Item::Handler(name, ..) => name.span,
+        Item::Start(span, _) => *span,
+        _ => Span::default(),
+    }
+}

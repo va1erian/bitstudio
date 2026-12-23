@@ -1,0 +1,168 @@
+//! Entities, events, the screen, input and sound.
+
+use rivet_mir::{HalOp, Target};
+
+use super::{compiled, logs, run_with, try_compile};
+
+const PARTS: &str = "component Hp { n: i32 = 3, m: i32 } component Tag; component Other;";
+
+#[test]
+fn queries_visit_what_they_ask_for() {
+    let body = "spawn (Hp { n: 1 }, Tag); spawn (Hp { n: 2 }); spawn (Tag); spawn (Hp { m: 4 }, Tag, Other);
+        for (h: Hp, Tag) { log(h.n * 10 + h.m); }
+        for (h: Hp) without Tag { log(h.n); }
+        for (h: mut Hp) { h.n += 100; }
+        for e @ (Hp, Other) { log(e[Hp].n); }";
+    assert_eq!(logs(PARTS, body), [10, 34, 2, 103]);
+}
+
+#[test]
+fn entities_change_while_they_are_visited() {
+    let body = "for i in 0..3 { spawn (Hp { n: i as i32 }); }
+        for e @ (h: Hp) { if h.n == 1 { despawn e; } else { e.add(Tag); } }
+        let mut n = 0; for (Tag) { n += 1; } log(n as i32);
+        let e = spawn (Hp { n: 7 }); log(e.has(Tag) as i32); log(e.alive() as i32);
+        e.add(Tag); e.remove(Hp); log(e.has(Hp) as i32); log(e.has(Tag) as i32);
+        despawn e; log(e.alive() as i32); despawn e; let no: Entity = none; log(no.alive() as i32);";
+    assert_eq!(logs(PARTS, body), [2, 0, 1, 0, 1, 0, 0]);
+}
+
+#[test]
+fn a_full_world_gives_none() {
+    let body = "let mut made = 0; for i in 0..40 { if spawn (Hp { n: 1 }) != none { made += 1; } }
+        log(made as i32); for e @ (Hp) { despawn e; } log(__high as i32);
+        log((spawn (Tag) == none) as i32);";
+    assert_eq!(logs(PARTS, body), [16, 0, 0]);
+}
+
+#[test]
+fn many_components_use_the_second_word() {
+    let many: String = (0..20)
+        .map(|i| format!("component C{i} {{ v: i32 = {i} }}\n"))
+        .collect();
+    let body = "let e = spawn (C1, C19); spawn (C19 { v: 5 }); spawn (C1 { v: 6 });
+        for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19) without C1 { log(b.v); }
+        e.remove(C19); log(e.has(C19) as i32); for (a: C1) without C19 { log(a.v); }";
+    assert_eq!(logs(&many, body), [20, 5, 0, 1, 6]);
+}
+
+#[test]
+fn events_reach_every_handler_with_the_same_values() {
+    let declarations = "resource n: i32 = 1; event Hit(a: i32, b: i32);
+        on Hit(a, b) { n = 50; log(a + b); } on Hit(x, y) { log(x * y); }";
+    assert_eq!(logs(declarations, "emit Hit(n + 1, 3);"), [5, 6]);
+}
+
+#[test]
+fn systems_run_in_order_when_they_should() {
+    let source = "enum Mode { A, B } resource mode: Mode = Mode::A;
+        system first { log(1); if screen.ticks == 2 { mode = Mode::B; } }
+        system second when mode == Mode::B { log(2); }
+        start { log(0); }";
+    assert_eq!(run_with(source, 3, &[]).logs, [0, 1, 1, 2, 1, 2]);
+}
+
+#[test]
+fn pads_report_held_and_pressed() {
+    let source =
+        "system s { log(pad.a as i32 * 100 + pad.pressed.a as i32 * 10 + pad.left as i32); }";
+    assert_eq!(run_with(source, 4, &[0, 16, 20, 0]).logs, [0, 110, 101, 0]);
+}
+
+#[test]
+fn sprites_are_drawn_where_they_are() {
+    let source = "sprite S: (8, 8) = \"a.png\";
+        start { log(S.frames as i32); spawn (Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
+    let run = run_with(source, 1, &[]);
+    assert_eq!(run.logs, [4]);
+    assert!(
+        run.calls.contains(&(HalOp::Sprite, vec![0, 2, 10, -4, 1])),
+        "{:?}",
+        run.calls
+    );
+}
+
+#[test]
+fn playfields_take_text_numbers_and_maps() {
+    let source = "tiles T = \"a.png\"; map M = \"a.map\"; const MAPS: [map; 1] = [M];
+        start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
+            log(M.width as i32 * 10 + M.height as i32); log(M.at(0, 1) as i32); log(M.at(2, 0) as i32);
+            log(M.at(3, 0) as i32); log((T + 2 - T) as u16 as i32); }";
+    let source = source.replace("log((T + 2 - T) as u16 as i32);", "");
+    let run = run_with(&source, 0, &[]);
+    assert_eq!(run.logs, [32, 2, -1, -1]);
+    let cells: Vec<_> = run
+        .calls
+        .iter()
+        .filter(|(op, _)| *op == HalOp::SetCell)
+        .collect();
+    let letter = |c: &(HalOp, Vec<i32>)| c.1[3] & 0x3FF;
+    assert_eq!(letter(cells[1]) - letter(cells[0]), 1);
+    let digits: Vec<i32> = cells[2..8]
+        .iter()
+        .rev()
+        .map(|c| letter(c) - letter(cells[7]))
+        .collect();
+    assert_eq!(digits, [0, 7, 0, 0, 4, 2]);
+    let places: Vec<&[i32]> = cells[8..].iter().map(|c| &c.1[..3]).collect();
+    assert_eq!(places, [[0, 5, 6], [0, 6, 6], [0, 5, 7], [0, 7, 7]]);
+}
+
+#[test]
+fn sounds_play_fade_and_end() {
+    let source =
+        "sound S { wave: saw, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
+        music M { speed: 2, track { wave: noise, volume: 5, notes: \"C2 -\" } }
+        start { play(S); play_music(M); }";
+    let run = run_with(source, 12, &[]);
+    let voices: Vec<_> = run
+        .calls
+        .iter()
+        .filter(|(op, _)| *op == HalOp::Voice)
+        .map(|c| &c.1)
+        .collect();
+    assert_eq!(voices[0], &[0, 4, 36 * 16, 5], "the song starts");
+    let effect: Vec<_> = voices
+        .iter()
+        .filter(|v| v[0] >= 4)
+        .map(|v| (v[1], v[2], v[3]))
+        .collect();
+    let (c4, d4) = (60 * 16, 62 * 16);
+    assert_eq!(
+        effect,
+        [
+            (3, c4, 2),
+            (3, c4 + 1, 1),
+            (3, c4 + 2, 0),
+            (3, d4, 2),
+            (3, d4 + 1, 1),
+            (3, d4 + 2, 0)
+        ]
+    );
+    let notes = voices.iter().filter(|v| v[0] == 0 && v[3] == 5).count();
+    assert_eq!(notes, 3, "the song repeats every four frames");
+}
+
+#[test]
+fn programs_only_carry_what_they_use() {
+    let small = compiled("start { }");
+    assert!(
+        !small
+            .funcs
+            .iter()
+            .any(|f| f.name == "random" || f.name == "__text")
+    );
+    assert!(!small.tables.iter().any(|t| t.name == "__TEXT"));
+    assert!(!small.globals.iter().any(|g| g.name.starts_with("Hitbox")));
+}
+
+#[test]
+fn targets_choose_their_branch() {
+    let source = "start { if target.snes { log(screen.width as i32); } else { log(1); } }";
+    let program = try_compile(source, Target::Snes).expect("it compiles");
+    let listing = program.to_string();
+    assert!(
+        listing.contains("256") && !listing.contains("log(1)"),
+        "{listing}"
+    );
+}

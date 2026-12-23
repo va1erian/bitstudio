@@ -1,0 +1,96 @@
+//! Writing the little-endian file format.
+
+use rivet_mir::assets::{Assets, SpriteImage};
+
+use super::{Image, MAGIC, VERSION};
+
+#[derive(Default)]
+struct Writer(Vec<u8>);
+
+impl Writer {
+    fn u8(&mut self, v: u8) {
+        self.0.push(v);
+    }
+
+    fn u16(&mut self, v: u16) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn u32(&mut self, v: u32) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+
+    /// Writes a length. Validated images are far below 4 GiB.
+    fn count(&mut self, len: usize) {
+        self.u32(len as u32);
+    }
+
+    fn bytes(&mut self, v: &[u8]) {
+        self.count(v.len());
+        self.0.extend_from_slice(v);
+    }
+
+    fn list<T>(&mut self, items: &[T], mut item: impl FnMut(&mut Writer, &T)) {
+        self.count(items.len());
+        for value in items {
+            item(self, value);
+        }
+    }
+
+    fn assets(&mut self, assets: &Assets) {
+        self.bytes(&assets.tiles);
+        self.list(&assets.palette, |w, &c| w.u16(c));
+        self.list(&assets.sprites, Writer::sprite);
+    }
+
+    fn sprite(&mut self, sprite: &SpriteImage) {
+        self.u8(sprite.width);
+        self.u8(sprite.height);
+        self.u8(sprite.palette);
+        self.list(&sprite.frames, |w, frame| {
+            w.list(frame, |w, piece| {
+                for byte in [piece.dx, piece.dy, piece.w, piece.h] {
+                    w.u8(byte);
+                }
+                w.u16(piece.tile);
+            });
+        });
+    }
+}
+
+impl Image {
+    /// The contents of the `.rvx` file for this program.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = Writer::default();
+        w.0.extend_from_slice(&MAGIC);
+        w.u16(VERSION);
+        w.bytes(self.title.as_bytes());
+        w.list(&self.files, |w, f| w.bytes(f.as_bytes()));
+        w.u32(self.memory_len);
+        w.u32(self.entry);
+        w.list(&self.init, |w, &v| w.u32(v as u32));
+        w.list(&self.code, |w, op| {
+            let (code, words) = op.encode();
+            w.u8(code);
+            for word in words {
+                w.u32(word);
+            }
+        });
+        w.list(&self.regions, |w, region| {
+            w.bytes(region.name.as_bytes());
+            w.u32(region.base);
+            w.u32(region.len);
+        });
+        w.list(&self.funcs, |w, func| {
+            w.bytes(func.name.as_bytes());
+            w.u32(func.entry);
+        });
+        w.list(&self.lines, |w, entry| {
+            w.u32(entry.pc);
+            w.u16(entry.at.file);
+            w.u32(entry.at.line);
+        });
+        w.assets(&self.assets);
+        w.0
+    }
+}

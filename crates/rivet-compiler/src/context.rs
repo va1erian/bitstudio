@@ -1,0 +1,270 @@
+//! What the compiler knows about a program while lowering it.
+
+use std::collections::HashMap;
+
+use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
+use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
+use rivet_syntax::{Diagnostic, Span};
+
+use crate::types::Type;
+
+/// Something went wrong and has been reported.
+#[derive(Clone, Copy, Debug)]
+pub struct Reported;
+
+pub type Checked<T> = Result<T, Reported>;
+
+/// What a name declared outside functions means.
+#[derive(Clone, Copy, Debug)]
+pub enum Symbol {
+    Const(usize),
+    /// A known value, such as an asset.
+    Value(Type, i32),
+    /// A ROM table: element type and length.
+    Table(Type, TableId, u16),
+    Resource(Type, GlobalId, Option<u16>),
+    Group(usize),
+    Enum(u16),
+    Component(usize),
+    Event(usize),
+    Function(usize),
+}
+
+/// A constant, evaluated when first used.
+pub struct Constant<'a> {
+    pub variable: &'a Variable,
+    pub state: ConstState,
+}
+
+#[derive(Clone, Copy)]
+pub enum ConstState {
+    Waiting,
+    Evaluating,
+    Failed,
+    Done(Symbol),
+}
+
+pub struct EnumInfo<'a> {
+    pub name: &'a str,
+    pub members: Vec<&'a str>,
+}
+
+/// A field stored in a global: one per entity, or a member of a group.
+pub struct FieldInfo<'a> {
+    pub name: &'a str,
+    pub ty: Type,
+    /// The length of an array; only resources have them.
+    pub len: Option<u16>,
+    pub default: i32,
+    pub global: GlobalId,
+}
+
+pub struct ComponentInfo<'a> {
+    pub name: &'a str,
+    pub fields: Vec<FieldInfo<'a>>,
+    /// The bit in the 32-bit component mask; bit 0 means "alive".
+    pub bit: u32,
+}
+
+pub struct EventInfo {
+    pub params: Vec<Type>,
+    pub handlers: Vec<FuncId>,
+}
+
+pub struct FunctionInfo {
+    pub params: Vec<Type>,
+    pub ret: Type,
+    pub id: FuncId,
+}
+
+/// The tables that collect texts, maps and notes. Values of those types are
+/// positions in them.
+pub struct Pools {
+    pub text: TableId,
+    pub maps: TableId,
+    pub notes: TableId,
+}
+
+pub struct Context<'a> {
+    pub target: Target,
+    pub entities: u16,
+    /// Names and the file that declares them.
+    pub symbols: HashMap<&'a str, (Symbol, u16)>,
+    pub constants: Vec<Constant<'a>>,
+    pub enums: Vec<EnumInfo<'a>>,
+    pub groups: Vec<Vec<FieldInfo<'a>>>,
+    pub components: Vec<ComponentInfo<'a>>,
+    pub events: Vec<EventInfo>,
+    pub functions: Vec<FunctionInfo>,
+    /// Width, height and frame count by `image` value.
+    pub images: Vec<(u32, u32, u32)>,
+    pub globals: Vec<Global>,
+    pub tables: Vec<Table>,
+    pub pools: Pools,
+    pub texts: HashMap<String, u16>,
+    pub problems: &'a mut Vec<Diagnostic>,
+}
+
+impl<'a> Context<'a> {
+    pub fn error<T>(&mut self, span: Span, message: impl Into<String>) -> Checked<T> {
+        self.problems.push(Diagnostic::new(span, message));
+        Err(Reported)
+    }
+
+    pub fn error_help<T>(
+        &mut self,
+        span: Span,
+        message: impl Into<String>,
+        help: impl Into<String>,
+    ) -> Checked<T> {
+        self.problems
+            .push(Diagnostic::new(span, message).help(help));
+        Err(Reported)
+    }
+
+    /// The name of a type, for messages.
+    pub fn show(&self, ty: Type) -> String {
+        match ty {
+            Type::Enum(id) => self.enums[usize::from(id)].name.into(),
+            Type::Unit | Type::Never => "no value".into(),
+            Type::Entity => "Entity".into(),
+            other => format!("{other:?}").to_lowercase(),
+        }
+    }
+
+    pub fn declare(&mut self, name: &'a Name, symbol: Symbol) {
+        let text = name.text.as_str();
+        let what = match self.symbols.get(text) {
+            Some((_, crate::PRELUDE_FILE)) => "part of the language",
+            Some(_) => "already declared",
+            None if crate::builtins::is_reserved(text) => "part of the language",
+            None => {
+                self.symbols.insert(text, (symbol, name.span.file));
+                return;
+            }
+        };
+        let _ = self.error::<()>(name.span, format!("`{text}` is {what}"));
+    }
+
+    /// What `name` was declared as.
+    pub fn symbol(&self, name: &str) -> Option<Symbol> {
+        self.symbols.get(name).map(|(symbol, _)| *symbol)
+    }
+
+    /// Resolves a scalar type.
+    pub fn scalar(&mut self, name: &Name) -> Checked<Type> {
+        if let Some(ty) = Type::named(&name.text) {
+            return Ok(ty);
+        }
+        match self.symbol(&name.text) {
+            Some(Symbol::Enum(id)) => Ok(Type::Enum(id)),
+            Some(Symbol::Component(_)) => self.error_help(
+                name.span,
+                format!("`{}` is a component, not a type", name.text),
+                "pass the entity and use `entity[Component].field`",
+            ),
+            _ => self.error(name.span, format!("there is no type `{}`", name.text)),
+        }
+    }
+
+    /// Resolves a type and the length of an array.
+    pub fn type_ref(&mut self, ty: &'a TypeRef) -> Checked<(Type, Option<u16>)> {
+        let scalar = self.scalar(&ty.name)?;
+        let Some(len) = &ty.len else {
+            return Ok((scalar, None));
+        };
+        let value = self.eval(len, Type::U16)?;
+        if value == 0 || value > 0x4000 {
+            return self.error(len.span, "an array has between 1 and 16384 elements");
+        }
+        Ok((scalar, Some(value as u16)))
+    }
+
+    /// Resolves a type that cannot be an array here.
+    pub fn plain_type(&mut self, ty: &'a TypeRef) -> Checked<Type> {
+        match self.type_ref(ty)? {
+            (scalar, None) => Ok(scalar),
+            _ => self.error(ty.name.span, "only constants and resources can be arrays"),
+        }
+    }
+
+    pub fn global(&mut self, name: String, ty: Ty, len: Option<u16>, init: Vec<i32>) -> GlobalId {
+        self.globals.push(Global {
+            name,
+            ty,
+            len,
+            init,
+        });
+        GlobalId((self.globals.len() - 1) as u16)
+    }
+
+    pub fn table(&mut self, name: String, ty: Ty, data: Vec<i32>) -> TableId {
+        self.tables.push(Table { name, ty, data });
+        TableId((self.tables.len() - 1) as u16)
+    }
+
+    /// The position of a string in the text pool, preceded by its length.
+    pub fn text(&mut self, span: Span, text: &str) -> Checked<i32> {
+        if let Some(at) = self.texts.get(text) {
+            return Ok(i32::from(*at));
+        }
+        if text.len() > 255 || !text.bytes().all(|b| (b' '..=b'~').contains(&b)) {
+            return self.error(span, "a text has at most 255 characters, all of them ASCII");
+        }
+        let pool = &mut self.tables[self.pools.text.index()].data;
+        let at = pool.len();
+        pool.push(text.len() as i32);
+        pool.extend(text.bytes().map(i32::from));
+        self.texts.insert(text.into(), at as u16);
+        Ok(at as i32)
+    }
+
+    /// The value of a constant, evaluating it if this is its first use.
+    pub fn constant(&mut self, id: usize) -> Checked<Symbol> {
+        let variable = self.constants[id].variable;
+        match self.constants[id].state {
+            ConstState::Done(symbol) => return Ok(symbol),
+            ConstState::Failed => return Err(Reported),
+            ConstState::Evaluating => {
+                let message = format!("`{}` is defined by itself", variable.name.text);
+                return self.error(variable.name.span, message);
+            }
+            ConstState::Waiting => {}
+        }
+        self.constants[id].state = ConstState::Evaluating;
+        let result = self.evaluate(variable);
+        self.constants[id].state = result.map_or(ConstState::Failed, ConstState::Done);
+        result
+    }
+
+    fn evaluate(&mut self, variable: &'a Variable) -> Checked<Symbol> {
+        let (ty, len) = self.type_ref(&variable.ty)?;
+        let Some(len) = len else {
+            return Ok(Symbol::Value(ty, self.eval(&variable.value, ty)?));
+        };
+        let data = self.eval_array(&variable.value, ty, len)?;
+        let id = self.table(variable.name.text.clone(), ty.mir(), data);
+        Ok(Symbol::Table(ty, id, len))
+    }
+
+    /// Evaluates the elements of an array of constants.
+    pub fn eval_array(&mut self, value: &'a Expr, ty: Type, len: u16) -> Checked<Vec<i32>> {
+        use rivet_syntax::ast::ExprKind;
+        match &value.kind {
+            ExprKind::Array(items) if items.len() == usize::from(len) => {
+                items.iter().map(|item| self.eval(item, ty)).collect()
+            }
+            ExprKind::Array(items) => self.error(
+                value.span,
+                format!("expected {len} elements, found {}", items.len()),
+            ),
+            ExprKind::Repeat(item, count) => {
+                if self.eval(count, Type::U16)? != i32::from(len) {
+                    return self.error(count.span, format!("the array has {len} elements"));
+                }
+                Ok(vec![self.eval(item, ty)?; usize::from(len)])
+            }
+            _ => self.error(value.span, "expected the array's elements in `[ ]`"),
+        }
+    }
+}

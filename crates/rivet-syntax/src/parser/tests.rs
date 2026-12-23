@@ -1,0 +1,115 @@
+use super::parse;
+use crate::ast::{Binary, ExprKind, Item, StmtKind};
+
+fn items(source: &str) -> Vec<Item> {
+    let (file, problems) = parse(0, source);
+    assert!(problems.is_empty(), "{problems:?}");
+    file.items
+}
+
+fn messages(source: &str) -> Vec<String> {
+    parse(0, source).1.into_iter().map(|p| p.message).collect()
+}
+
+fn body(source: &str) -> Vec<StmtKind> {
+    let source = format!("fn f() {{ {source} }}");
+    match items(&source).remove(0) {
+        Item::Function(f) => f.body.stmts.into_iter().map(|s| s.kind).collect(),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn every_declaration_parses() {
+    let source = r#"
+        const G: fix = 0.5;
+        const T: [u8; 2] = [1, 2,];
+        resource level: u8 = 1;
+        resource game { score: i32 = 0, lives: u8 }
+        enum Mode { Title, Play }
+        component Ball;
+        component Brick { hits: u8 = 1 }
+        event Hit(x: fix);
+        fn add(a: i16, b: i16) -> i16 { a + b }
+        system run when mode == Mode::Play { }
+        start { }
+        on Hit(x) { }
+        sprite BALL: (8, 16) = "a.png";
+        tiles T2 = "b.png";
+        map M = "c.map";
+        font = "f.png";
+        sound S { wave: square, notes: "C4" }
+        music X { speed: 6, track { wave: saw, notes: "C4" } track { notes: "." } }
+    "#;
+    assert_eq!(items(source).len(), 18);
+}
+
+#[test]
+fn precedence_follows_rust() {
+    let stmts = body("x = 1 + 2 * 3 == 7 && a | b << 1 != 0;");
+    let StmtKind::Assign(_, None, value) = &stmts[0] else {
+        panic!("{stmts:?}")
+    };
+    let ExprKind::Binary(Binary::And, left, right) = &value.kind else {
+        panic!("{value:?}")
+    };
+    assert!(matches!(left.kind, ExprKind::Binary(Binary::Eq, ..)));
+    assert!(matches!(right.kind, ExprKind::Binary(Binary::Ne, ..)));
+}
+
+#[test]
+fn heads_do_not_swallow_the_body() {
+    let stmts = body("if a == B { c(); } for i in 0..N { } match M { 1..=2 | 4 => f(), _ => {} }");
+    assert_eq!(stmts.len(), 2, "the match is the block's value");
+}
+
+#[test]
+fn queries_bind_entities_and_components() {
+    let stmts = body("for e @ (p: mut Pos, Ball) without Dead, Far { despawn e; }");
+    let StmtKind::Query(query, _) = &stmts[0] else {
+        panic!("{stmts:?}")
+    };
+    assert!(query.entity.is_some());
+    assert!(query.with[0].mutable && query.with[1].name.is_none());
+    assert_eq!(query.without.len(), 2);
+}
+
+#[test]
+fn errors_do_not_hide_later_ones() {
+    let found = messages("fn f() { let = 1; let b = ; }\nsystem { }\nfn g() { 1 < 2 < 3; }");
+    assert_eq!(found.len(), 4, "{found:?}");
+}
+
+#[test]
+fn hostile_nesting_is_an_error_not_a_crash() {
+    for piece in [
+        "(",
+        "[",
+        "-",
+        "{",
+        "if a {",
+        "!",
+        "f(",
+        "match a { _ => ",
+        "1 + ",
+        "a.",
+    ] {
+        let source = format!("fn f() {{ {} }}", piece.repeat(20_000));
+        assert!(!messages(&source).is_empty(), "{piece}");
+    }
+}
+
+#[test]
+fn unfinished_programs_end() {
+    for source in [
+        "fn",
+        "fn f() {",
+        "system s when",
+        "music M { track {",
+        "enum E { A",
+        "\"",
+        "for",
+    ] {
+        assert!(!messages(source).is_empty(), "{source}");
+    }
+}

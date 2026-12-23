@@ -1,0 +1,108 @@
+//! Compiles small programs and runs them on the reference interpreter.
+
+mod errors;
+mod values;
+mod world;
+
+use rivet_assets::Picture;
+use rivet_mir::interp::{Hal, Interp};
+use rivet_mir::{HalOp, Program, Target};
+use rivet_syntax::Diagnostic;
+
+use crate::{Files, Options, Source, compile};
+
+/// A project with one picture and one map.
+struct Project;
+
+impl Files for Project {
+    fn read(&self, path: &str) -> Result<Vec<u8>, String> {
+        match path {
+            "a.png" => {
+                let pixels = (0..256).map(|i| [if i % 3 == 0 { 255 } else { 0 }, 0, 0, 255]);
+                let picture = Picture {
+                    width: 32,
+                    height: 8,
+                    pixels: pixels.collect(),
+                };
+                picture.encode_png().map_err(|e| e.to_string())
+            }
+            "a.map" => Ok(b"map 3 2\n0 1 .\n2 . 3\n".to_vec()),
+            _ => Err("no such file".into()),
+        }
+    }
+}
+
+fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    let sources = [Source {
+        name: "main.rv".into(),
+        text: source.into(),
+    }];
+    compile(
+        &sources,
+        &Project,
+        &Options {
+            target,
+            title: "Test".into(),
+            entities: 16,
+        },
+    )
+}
+
+fn compiled(source: &str) -> Program {
+    try_compile(source, Target::Pc).unwrap_or_else(|problems| panic!("{problems:#?}"))
+}
+
+/// Records what a program does for a number of frames.
+#[derive(Default)]
+struct Recorder {
+    frames: u32,
+    logs: Vec<i32>,
+    calls: Vec<(HalOp, Vec<i32>)>,
+    /// The buttons held in each frame.
+    pads: Vec<u16>,
+    frame: usize,
+}
+
+impl Hal for Recorder {
+    fn call(&mut self, op: HalOp, args: &[i32]) -> Option<i32> {
+        match op {
+            HalOp::EndFrame => {
+                self.frame += 1;
+                self.frames = self.frames.checked_sub(1)?;
+                return Some(1);
+            }
+            HalOp::Pad if args[0] == 0 => {
+                return Some(self.pads.get(self.frame - 1).copied().unwrap_or(0).into());
+            }
+            HalOp::Log => self.logs.push(args[0]),
+            _ => self.calls.push((op, args.to_vec())),
+        }
+        Some(0)
+    }
+}
+
+fn run_with(source: &str, frames: u32, pads: &[u16]) -> Recorder {
+    let program = compiled(source);
+    let recorder = Recorder {
+        frames,
+        pads: pads.to_vec(),
+        ..Recorder::default()
+    };
+    let mut interp = Interp::new(&program, recorder);
+    assert_eq!(
+        interp.call(program.entry, &[]),
+        None,
+        "a program never returns"
+    );
+    interp.hal
+}
+
+/// What `start { body }` logs, with some declarations before it.
+fn logs(declarations: &str, body: &str) -> Vec<i32> {
+    run_with(&format!("{declarations}\nstart {{ {body} }}"), 0, &[]).logs
+}
+
+fn messages(source: &str) -> Vec<String> {
+    let problems = try_compile(source, Target::Pc).expect_err("it has a problem");
+    problems.into_iter().map(|p| p.message).collect()
+}

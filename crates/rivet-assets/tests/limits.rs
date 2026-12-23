@@ -1,0 +1,177 @@
+//! What the packer refuses, and exactly where each budget ends.
+
+mod common;
+
+use common::{picture, shade, solid};
+use rivet_assets::{AssetError, Packed, Packer, Picture, font};
+use rivet_mir::Target;
+
+/// Packs sheets adding up to `tiles` playfield tiles and `sprites` 16x16
+/// sprite frames of different pixels.
+fn pack(target: Target, tiles: u32, sprites: u32) -> Result<Packed, AssetError> {
+    let mut packer = Packer::new(target);
+    let mut left = tiles;
+    while left > 0 {
+        let n = left.min(128);
+        packer.tiles("level", &solid(n * 8, 8))?;
+        left -= n;
+    }
+    // Each frame spells its number in its first 16 pixels, so none repeats.
+    let numbered = |first: u32| {
+        picture(16 * 256, 16, move |x, y| {
+            let number = first + x / 16;
+            shade(u32::from(y == 0 && number >> (x % 16) & 1 == 1))
+        })
+    };
+    // A sheet is at most 1024 pixels wide, so 64 frames a row.
+    let mut left = sprites;
+    let mut first = 0;
+    while left > 0 {
+        let n = left.min(64);
+        let sheet = numbered(first);
+        let cut = picture(n * 16, 16, |x, y| {
+            sheet.pixels[(y * sheet.width + x) as usize]
+        });
+        packer.sprite("hero", &cut, 16, 16)?;
+        left -= n;
+        first += n;
+    }
+    packer.finish()
+}
+
+fn assert_over(result: Result<Packed, AssetError>, expected: &str) {
+    let message = result.expect_err("over budget").to_string();
+    assert!(message.starts_with(expected), "{message}");
+}
+
+#[test]
+fn mega_drive_tiles_end_at_the_first_tile_map() {
+    // 1536 tiles with the blank one.
+    assert!(pack(Target::MegaDrive, 1535, 0).is_ok());
+    assert_over(pack(Target::MegaDrive, 1536, 0), "1 tiles too many");
+    assert!(pack(Target::MegaDrive, 1535 - 40, 10).is_ok());
+    assert_over(pack(Target::MegaDrive, 1535 - 39, 10), "1 tiles too many");
+}
+
+#[test]
+fn pc_has_a_playfield_budget_and_a_total_budget() {
+    assert!(pack(Target::Pc, 1023, 0).is_ok());
+    assert_over(pack(Target::Pc, 1024, 0), "1 tiles too many");
+    assert!(pack(Target::Pc, 1023, 256).is_ok());
+    assert_over(pack(Target::Pc, 1023, 257), "4 tiles too many");
+}
+
+#[test]
+fn snes_has_separate_playfield_and_sprite_budgets() {
+    let full = pack(Target::Snes, 1023, 128).unwrap();
+    assert_eq!(full.assets.sprite_tiles.len(), 512 * 32);
+    assert_over(pack(Target::Snes, 1024, 0), "1 tiles too many");
+    // The 129th block starts row 32, ending at tile 529.
+    assert_over(pack(Target::Snes, 0, 129), "18 tiles too many");
+}
+
+#[test]
+fn budget_errors_name_the_largest_sheets() {
+    let mut packer = Packer::new(Target::Pc);
+    packer.tiles("sky", &solid(1024, 512)).unwrap();
+    packer.tiles("dot", &solid(8, 8)).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.contains("`sky` (8192 tiles), `dot` (1 tiles)"));
+}
+
+#[test]
+fn a_sheet_holds_fifteen_colours_after_conversion() {
+    let colours = |n: u32| picture(64, 8, move |x, _| shade(x % n));
+    for target in Target::ALL {
+        let mut packer = Packer::new(target);
+        assert!(packer.tiles("ok", &colours(15)).is_ok());
+        let message = packer.tiles("rainbow", &colours(16)).unwrap_err();
+        let message = message.to_string();
+        assert!(message.contains("`rainbow` uses 16 different colours"));
+        assert!(message.contains(target.title()), "{message}");
+    }
+    // 32 greys are 32 colours on the PC but only 8 on the Mega Drive.
+    let greys = picture(32, 8, |x, _| {
+        let v = (x * 255 / 31) as u8;
+        [v, v, v, 255]
+    });
+    assert!(Packer::new(Target::Pc).tiles("g", &greys).is_err());
+    assert!(Packer::new(Target::MegaDrive).tiles("g", &greys).is_ok());
+}
+
+#[test]
+fn too_many_palettes_are_reported_with_the_sheets() {
+    let mut packer = Packer::new(Target::Pc);
+    for i in 0..5 {
+        let sheet = picture(120, 8, |x, _| shade(i * 12 + x / 8));
+        packer.tiles(&format!("zone{i}"), &sheet).unwrap();
+    }
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.contains("`zone0` (15 colours)"), "{message}");
+    assert!(message.contains("`zone4`"), "{message}");
+}
+
+#[test]
+fn badly_shaped_sheets_are_refused() {
+    let mut packer = Packer::new(Target::Pc);
+    let lying = Picture {
+        width: 16,
+        height: 16,
+        pixels: vec![[0; 4]; 3],
+    };
+    let huge = Picture {
+        width: u32::MAX,
+        height: u32::MAX,
+        pixels: Vec::new(),
+    };
+    for bad in [&solid(12, 8), &solid(8, 12), &lying, &huge] {
+        assert!(packer.tiles("t", bad).is_err());
+        assert!(packer.sprite("s", bad, 8, 8).is_err());
+    }
+    assert!(lying.encode_png().is_err());
+    assert!(huge.encode_png().is_err());
+
+    let sheet = solid(128, 128);
+    for (w, h) in [(0, 8), (8, 12), (72, 8), (24, 8), (8, 48)] {
+        assert!(packer.sprite("s", &sheet, w, h).is_err(), "{w}x{h}");
+    }
+    let many = solid(1024, 24);
+    let message = packer.sprite("many", &many, 8, 8).unwrap_err();
+    assert!(message.to_string().contains("384 frames"));
+}
+
+#[test]
+fn only_256_sprite_images_fit() {
+    let mut packer = Packer::new(Target::Pc);
+    for i in 0..256 {
+        let id = packer.sprite("s", &solid(8, 8), 8, 8).unwrap();
+        assert_eq!(usize::from(id.0), i);
+    }
+    assert!(packer.sprite("s", &solid(8, 8), 8, 8).is_err());
+}
+
+#[test]
+fn the_font_is_a_sheet_every_target_takes() {
+    let font = font();
+    assert_eq!((font.width, font.height), (128, 48));
+    for target in Target::ALL {
+        let mut packer = Packer::new(target);
+        let id = packer.tiles("font", &font).unwrap();
+        let packed = packer.finish().unwrap();
+        assert_eq!(packed.tile_sets[id.0].cells.len(), 96);
+    }
+    // Space is empty, every other glyph has ink, and every shadow stays in
+    // its own cell: the first row and column of a cell are never shadow only.
+    for c in 0..96u32 {
+        let pixel =
+            |x: u32, y: u32| font.pixels[((c / 16 * 8 + y) * 128 + c % 16 * 8 + x) as usize];
+        let ink = |x, y| pixel(x, y) == [255; 4];
+        let any_ink = (0..64).any(|i| ink(i % 8, i / 8));
+        assert_eq!(any_ink, c != 0, "glyph {c}");
+        for i in 0..8 {
+            assert!(!ink(7, i) && !ink(i, 7), "glyph {c} leaves the 7x7 box");
+            assert!(pixel(0, i)[3] == 0 || ink(0, i), "glyph {c}");
+            assert!(pixel(i, 0)[3] == 0 || ink(i, 0), "glyph {c}");
+        }
+    }
+}

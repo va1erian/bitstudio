@@ -1,0 +1,84 @@
+//! The hardware operations.
+
+use super::{LOG_LIMIT, State};
+use crate::audio::{VOICES, Wave};
+use crate::image::Image;
+use crate::vm::HalCall;
+
+fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
+    usize::try_from(value)
+        .ok()
+        .filter(|&i| i < len)
+        .ok_or_else(|| format!("there is no {what} {value}"))
+}
+
+impl State {
+    /// Performs the operation the program is waiting for, and returns whether
+    /// it ended the frame.
+    pub(super) fn hardware(&mut self, image: &Image, call: &HalCall) -> Result<bool, String> {
+        use rivet_mir::HalOp as H;
+        let mut args = [0; 5];
+        let types = call.op.params();
+        let words = &self.vm.memory[call.args.at()..][..types.len()];
+        // A hand-made image can leave anything in the slots; narrow each
+        // argument to its type, as compiled programs already do.
+        for ((arg, &ty), &word) in args.iter_mut().zip(types).zip(words) {
+            *arg = ty.wrap(i64::from(word));
+        }
+        let [a, b, c, d, e] = args;
+        let result = match call.op {
+            // One blank always passes: the PC never misses a frame.
+            H::EndFrame => Some(1),
+            H::Sprite => {
+                let found =
+                    self.video
+                        .add_sprite(&image.assets, a as usize, b as usize, (c, d), e as u8);
+                if !found {
+                    return Err(format!("sprite {a} has no frame {b}"));
+                }
+                None
+            }
+            H::SetCell => {
+                let layer = index_below(a, 2, "layer")?;
+                self.video.set_cell(layer, b as u16, c as u16, d as u16);
+                None
+            }
+            H::GetCell => {
+                let layer = index_below(a, 2, "layer")?;
+                Some(i32::from(self.video.cell(layer, b as u16, c as u16)))
+            }
+            H::Scroll => {
+                let layer = index_below(a, 2, "layer")?;
+                self.video.set_scroll(layer, b, c);
+                None
+            }
+            H::SetColor => {
+                self.video
+                    .set_color(index_below(a, 64, "colour")?, b as u16);
+                None
+            }
+            H::Fade => {
+                self.video.set_fade(a.clamp(0, 15) as u8);
+                None
+            }
+            H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
+            H::Voice => {
+                let voice = index_below(a, VOICES, "voice")?;
+                let wave = Wave::from_number(b).ok_or_else(|| format!("there is no wave {b}"))?;
+                self.synth.set(voice, wave, c as u16, d.clamp(0, 15) as u8);
+                None
+            }
+            H::Log => {
+                if self.log.len() == LOG_LIMIT {
+                    self.log.pop_front();
+                }
+                self.log.push_back(a.to_string());
+                None
+            }
+        };
+        if let Some(result) = result {
+            self.vm.memory[call.dst.at()] = result;
+        }
+        Ok(call.op == H::EndFrame)
+    }
+}

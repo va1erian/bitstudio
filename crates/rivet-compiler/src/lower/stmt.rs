@@ -1,0 +1,249 @@
+//! Statements and loops.
+
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{self, Block, Expr, Name, StmtKind, TypeRef};
+
+use super::{Local, Lowerer, Value};
+use crate::context::Checked;
+use crate::fold;
+use crate::types::Type;
+
+impl<'a> Lowerer<'_, 'a> {
+    /// Lowers a statement; `true` means that nothing after it runs.
+    pub(super) fn stmt(&mut self, stmt: &'a ast::Stmt) -> bool {
+        self.line(stmt.span);
+        match &stmt.kind {
+            StmtKind::Expr(expr) => return self.effect(expr),
+            StmtKind::Return(value) => {
+                let _ = self.return_stmt(stmt.span, value.as_ref());
+                return true;
+            }
+            StmtKind::Break | StmtKind::Continue if self.loops == 0 => {
+                let _ = self.cx.error::<()>(stmt.span, "there is no loop here");
+            }
+            StmtKind::Break => self.out.push(Stmt::Break),
+            StmtKind::Continue => self.out.push(Stmt::Continue),
+            other => {
+                let _ = self.simple(other);
+                return false;
+            }
+        }
+        true
+    }
+
+    fn effect(&mut self, expr: &'a Expr) -> bool {
+        let Ok(value) = self.expr(expr, None) else {
+            return false;
+        };
+        let has_effect = matches!(
+            expr.kind,
+            ast::ExprKind::Call(..)
+                | ast::ExprKind::PathCall(..)
+                | ast::ExprKind::Method(..)
+                | ast::ExprKind::Spawn(_)
+                | ast::ExprKind::If(..)
+                | ast::ExprKind::Match(..)
+                | ast::ExprKind::Block(_)
+        );
+        if !has_effect {
+            let _ = self.cx.error::<()>(expr.span, "this does nothing");
+        }
+        value.ty == Type::Never
+    }
+
+    fn simple(&mut self, kind: &'a StmtKind) -> Checked<()> {
+        match kind {
+            StmtKind::Let {
+                name,
+                mutable,
+                ty,
+                value,
+            } => {
+                let lowered = self.let_value(ty.as_ref(), value);
+                self.declare(name, *mutable, lowered)
+            }
+            StmtKind::Assign(target, op, value) => self.assign(target, *op, value),
+            StmtKind::While(condition, body) => self.while_loop(condition, body),
+            StmtKind::Loop(body) => {
+                let body = self.loop_body(body);
+                self.out.push(Stmt::Loop {
+                    cond: None,
+                    body,
+                    step: Vec::new(),
+                });
+                Ok(())
+            }
+            StmtKind::For {
+                name,
+                from,
+                to,
+                inclusive,
+                body,
+            } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
+            StmtKind::Query(query, body) => self.scoped(|l| l.query(query, body)),
+            StmtKind::Despawn(entity) => {
+                let entity = self.typed(entity, Type::Entity)?;
+                self.run_prelude("__despawn", vec![entity]);
+                Ok(())
+            }
+            StmtKind::Emit(event, args) => self.emit(event, args),
+            _ => unreachable!("handled by `stmt`"),
+        }
+    }
+
+    fn let_value(&mut self, ty: Option<&'a TypeRef>, value: &'a Expr) -> Checked<Value> {
+        let Some(ty) = ty else {
+            let value_ = self.expr(value, None)?;
+            if matches!(value_.ty, Type::Unit) {
+                return self
+                    .cx
+                    .error(value.span, "this has no value to give to a variable");
+            }
+            return Ok(value_);
+        };
+        let ty = self.cx.plain_type(ty)?;
+        Ok(Value::new(ty, self.typed(value, ty)?))
+    }
+
+    /// Declares a variable, or marks its name as broken when the value is.
+    fn declare(&mut self, name: &'a Name, mutable: bool, value: Checked<Value>) -> Checked<()> {
+        let value = value.inspect_err(|_| self.bind(&name.text, Local::Broken))?;
+        let id = self.local(value.ty.mir());
+        self.out.push(Stmt::SetLocal(id, value.expr));
+        self.bind(
+            &name.text,
+            Local::Variable {
+                id,
+                ty: value.ty,
+                mutable,
+            },
+        );
+        Ok(())
+    }
+
+    fn return_stmt(&mut self, span: Span, value: Option<&'a Expr>) -> Checked<()> {
+        let result = match (value, self.ret) {
+            (None, Type::Unit) => None,
+            (None, ty) => {
+                let message = format!("this function returns `{}`", self.cx.show(ty));
+                return self.cx.error(span, message);
+            }
+            (Some(_), Type::Unit) => {
+                return self.cx.error(span, "this function has no result");
+            }
+            (Some(value), ty) => Some(self.typed(value, ty)?),
+        };
+        self.out.push(Stmt::Return(result));
+        Ok(())
+    }
+
+    /// Lowers a loop's body to a list of statements.
+    pub(super) fn loop_body(&mut self, body: &'a Block) -> Vec<Stmt> {
+        self.loops += 1;
+        let (stmts, _) = self.collect(|l| l.unit_block(body));
+        self.loops -= 1;
+        stmts
+    }
+
+    fn while_loop(&mut self, condition: &'a Expr, body: &'a Block) -> Checked<()> {
+        let (before, condition) = self.collect(|l| l.typed(condition, Type::Bool));
+        let body = self.loop_body(body);
+        let condition = condition?;
+        let stmt = if before.is_empty() {
+            let cond = (fold::constant(&condition) != Some(1)).then_some(condition);
+            Stmt::Loop {
+                cond,
+                body,
+                step: Vec::new(),
+            }
+        } else {
+            // The condition has effects, so it is part of the body.
+            let mut all = before;
+            all.push(Stmt::If(condition, Vec::new(), vec![Stmt::Break]));
+            all.extend(body);
+            Stmt::Loop {
+                cond: None,
+                body: all,
+                step: Vec::new(),
+            }
+        };
+        self.out.push(stmt);
+        Ok(())
+    }
+
+    fn for_loop(
+        &mut self,
+        name: &'a Name,
+        from: &'a Expr,
+        to: &'a Expr,
+        inclusive: bool,
+        body: &'a Block,
+    ) -> Checked<()> {
+        let range = self.range(from, to);
+        let Ok((ty, first, last)) = range else {
+            self.bind(&name.text, Local::Broken);
+            self.loop_body(body);
+            return range.map(|_| ());
+        };
+        let mir = ty.mir();
+        let id = self.local(mir);
+        self.out.push(Stmt::SetLocal(id, first));
+        self.bind(
+            &name.text,
+            Local::Variable {
+                id,
+                ty,
+                mutable: false,
+            },
+        );
+        let counter = || Mir::Local(id);
+        let one = Mir::Const(1, mir);
+        let (op, last) = match fold::constant(&last) {
+            // `<=` costs more than `<` and never ends at the type's maximum.
+            Some(end) if inclusive => {
+                if !ty.int_range().contains(&(i64::from(end) + 1)) {
+                    let message = format!("the range ends at the largest `{}`", self.cx.show(ty));
+                    return self
+                        .cx
+                        .error_help(to.span, message, "count with a larger type");
+                }
+                (CmpOp::Lt, Mir::Const(end + 1, mir))
+            }
+            _ => (if inclusive { CmpOp::Le } else { CmpOp::Lt }, last),
+        };
+        let cond = Some(fold::compare(op, mir, counter(), last));
+        let step = vec![Stmt::SetLocal(
+            id,
+            fold::binary(BinOp::Add, mir, counter(), one),
+        )];
+        let body = self.loop_body(body);
+        self.out.push(Stmt::Loop { cond, body, step });
+        Ok(())
+    }
+
+    /// The type and the ends of a range; the ends are evaluated once.
+    fn range(&mut self, from: &'a Expr, to: &'a Expr) -> Checked<(Type, Mir, Mir)> {
+        // The end usually has the more telling type: `0..count`.
+        let probe = matches!(from.kind, ast::ExprKind::Int(_));
+        let (first, last) = if probe {
+            let last = self.expr(to, None)?;
+            (self.expr(from, Some(last.ty))?, last)
+        } else {
+            let first = self.expr(from, None)?;
+            let first = self.save(first);
+            let last = self.expr(to, Some(first.ty))?;
+            (first, last)
+        };
+        self.same(last.ty, first.ty, to.span)?;
+        if !first.ty.is_int() {
+            let message = format!(
+                "a range counts whole numbers, not `{}`",
+                self.cx.show(first.ty)
+            );
+            return self.cx.error(from.span.to(to.span), message);
+        }
+        let last = self.save(last);
+        Ok((first.ty, first.expr, last.expr))
+    }
+}

@@ -1,0 +1,233 @@
+//! Unary and binary operators.
+
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, LogicOp, Stmt, Ty, UnOp};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Binary, Expr, ExprKind, Unary};
+
+use super::{Lowerer, Value};
+use crate::context::Checked;
+use crate::fold;
+use crate::types::Type;
+
+/// How an operator is lowered.
+enum Kind {
+    Arithmetic(BinOp),
+    Compare(CmpOp),
+    Logic(LogicOp),
+}
+
+fn kind(op: Binary) -> Kind {
+    match op {
+        Binary::Add => Kind::Arithmetic(BinOp::Add),
+        Binary::Sub => Kind::Arithmetic(BinOp::Sub),
+        Binary::Mul => Kind::Arithmetic(BinOp::Mul),
+        Binary::Div => Kind::Arithmetic(BinOp::Div),
+        Binary::Rem => Kind::Arithmetic(BinOp::Rem),
+        Binary::BitAnd => Kind::Arithmetic(BinOp::And),
+        Binary::BitOr => Kind::Arithmetic(BinOp::Or),
+        Binary::BitXor => Kind::Arithmetic(BinOp::Xor),
+        Binary::Shl => Kind::Arithmetic(BinOp::Shl),
+        Binary::Shr => Kind::Arithmetic(BinOp::Shr),
+        Binary::Eq => Kind::Compare(CmpOp::Eq),
+        Binary::Ne => Kind::Compare(CmpOp::Ne),
+        Binary::Lt => Kind::Compare(CmpOp::Lt),
+        Binary::Le => Kind::Compare(CmpOp::Le),
+        Binary::Gt => Kind::Compare(CmpOp::Gt),
+        Binary::Ge => Kind::Compare(CmpOp::Ge),
+        Binary::And => Kind::Logic(LogicOp::And),
+        Binary::Or => Kind::Logic(LogicOp::Or),
+    }
+}
+
+/// Whether an expression is made of whole numbers only, and so takes the type
+/// of what it is combined with.
+fn adapts(expr: &Expr) -> bool {
+    match &expr.kind {
+        ExprKind::Int(_) => true,
+        ExprKind::Unary(Unary::Neg, a) => adapts(a),
+        ExprKind::Binary(op, a, b) => {
+            matches!(kind(*op), Kind::Arithmetic(_)) && adapts(a) && adapts(b)
+        }
+        _ => false,
+    }
+}
+
+impl<'a> Lowerer<'_, 'a> {
+    pub(super) fn unary(
+        &mut self,
+        op: Unary,
+        operand: &'a Expr,
+        want: Option<Type>,
+    ) -> Checked<Value> {
+        // -32768 is an `i16` although 32768 is not.
+        if let (Unary::Neg, ExprKind::Int(value)) = (op, &operand.kind) {
+            return self.negative(operand.span, -value, want);
+        }
+        let value = self.expr(operand, want)?;
+        let ty = value.ty;
+        let mir = match op {
+            Unary::Neg if ty.is_number() => UnOp::Neg,
+            Unary::Not if ty == Type::Bool => UnOp::IsZero,
+            Unary::Not if ty.is_int() => UnOp::Not,
+            _ => {
+                let sign = if op == Unary::Neg { '-' } else { '!' };
+                let message = format!("`{sign}` does not apply to `{}`", self.cx.show(ty));
+                return self.cx.error(operand.span, message);
+            }
+        };
+        Ok(Value::new(ty, fold::unary(mir, ty.mir(), value.expr)))
+    }
+
+    fn negative(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
+        let ty = match want {
+            Some(ty) if ty.is_number() => ty,
+            _ if Type::I16.int_range().contains(&value) => Type::I16,
+            _ => Type::I32,
+        };
+        if !ty.int_range().contains(&value) {
+            let message = format!("{value} does not fit in `{}`", self.cx.show(ty));
+            return self.cx.error(span, message);
+        }
+        let scaled = if ty == Type::Fix { value << 16 } else { value };
+        Ok(Value::constant(ty, scaled as i32))
+    }
+
+    pub(super) fn binary(
+        &mut self,
+        span: Span,
+        op: Binary,
+        a: &'a Expr,
+        b: &'a Expr,
+        want: Option<Type>,
+    ) -> Checked<Value> {
+        match kind(op) {
+            Kind::Logic(op) => self.logic(op, a, b),
+            Kind::Compare(op) => {
+                let (a, b) = self.pair(a, b, None)?;
+                self.compare(span, op, a, b)
+            }
+            Kind::Arithmetic(op @ (BinOp::Shl | BinOp::Shr)) => self.shift(op, a, b, want),
+            Kind::Arithmetic(op) => {
+                let (a, b) = self.pair(a, b, want)?;
+                self.arithmetic(span, op, a, b)
+            }
+        }
+    }
+
+    /// Lowers both operands, letting whole numbers take the other's type.
+    fn pair(&mut self, a: &'a Expr, b: &'a Expr, want: Option<Type>) -> Checked<(Value, Value)> {
+        if adapts(a) && !adapts(b) {
+            // Order does not matter: `a` is only numbers.
+            let right = self.expr(b, want)?;
+            let hint = if right.ty == Type::Tile {
+                Type::U16
+            } else {
+                right.ty
+            };
+            return Ok((self.expr(a, Some(hint))?, right));
+        }
+        let left = self.expr(a, want)?;
+        let mark = self.out.len();
+        let hint = if left.ty == Type::Tile {
+            Type::U16
+        } else {
+            left.ty
+        };
+        let right = self.expr(b, Some(hint))?;
+        Ok((self.keep(mark, left), right))
+    }
+
+    /// `a op b` on values that are already lowered.
+    pub(super) fn arithmetic(
+        &mut self,
+        span: Span,
+        op: BinOp,
+        a: Value,
+        b: Value,
+    ) -> Checked<Value> {
+        let ty = a.ty;
+        if ty == Type::Tile && b.ty.is_int() && matches!(op, BinOp::Add | BinOp::Sub) {
+            let offset = fold::cast(b.ty.mir(), Ty::U16, b.expr);
+            return Ok(Value::new(ty, fold::binary(op, Ty::U16, a.expr, offset)));
+        }
+        self.same(b.ty, ty, span)?;
+        let bits = matches!(op, BinOp::And | BinOp::Or | BinOp::Xor);
+        let op = match op {
+            BinOp::Mul if ty == Type::Fix => BinOp::FixMul,
+            BinOp::Div if ty == Type::Fix => BinOp::FixDiv,
+            _ if ty.is_int() || bits && ty == Type::Bool || !bits && ty == Type::Fix => op,
+            _ => {
+                let message = format!("this operator does not apply to `{}`", self.cx.show(ty));
+                return self.cx.error(span, message);
+            }
+        };
+        Ok(Value::new(ty, fold::binary(op, ty.mir(), a.expr, b.expr)))
+    }
+
+    fn compare(&mut self, span: Span, op: CmpOp, a: Value, b: Value) -> Checked<Value> {
+        self.same(b.ty, a.ty, span)?;
+        let equality = matches!(op, CmpOp::Eq | CmpOp::Ne);
+        if !equality && !a.ty.is_number() || matches!(a.ty, Type::Unit | Type::Never) {
+            let message = format!("`{}` values have no order", self.cx.show(a.ty));
+            return self.cx.error(span, message);
+        }
+        Ok(Value::new(
+            Type::Bool,
+            fold::compare(op, a.ty.mir(), a.expr, b.expr),
+        ))
+    }
+
+    fn shift(&mut self, op: BinOp, a: &'a Expr, b: &'a Expr, want: Option<Type>) -> Checked<Value> {
+        let value = self.expr(a, want)?;
+        if !value.ty.is_int() {
+            let message = format!("`{}` cannot be shifted", self.cx.show(value.ty));
+            return self.cx.error(a.span, message);
+        }
+        let mark = self.out.len();
+        let count = self.expr(b, Some(Type::U16))?;
+        let value = self.keep(mark, value);
+        self.shifted(op, value, count, b.span)
+    }
+
+    /// Shifts by `count`, of which only the bits below the width matter.
+    pub(super) fn shifted(
+        &mut self,
+        op: BinOp,
+        value: Value,
+        count: Value,
+        span: Span,
+    ) -> Checked<Value> {
+        if !count.ty.is_int() {
+            return self.cx.error(span, "a shift count is a whole number");
+        }
+        let mask = value.ty.mir().bytes() * 8 - 1;
+        let count = fold::cast(count.ty.mir(), Ty::U16, count.expr);
+        let count = fold::binary(BinOp::And, Ty::U16, count, fold::u16(mask as u16));
+        Ok(Value::new(
+            value.ty,
+            fold::binary(op, value.ty.mir(), value.expr, count),
+        ))
+    }
+
+    fn logic(&mut self, op: LogicOp, a: &'a Expr, b: &'a Expr) -> Checked<Value> {
+        let left = self.typed(a, Type::Bool)?;
+        let (right_stmts, right) = self.collect(|l| l.typed(b, Type::Bool));
+        let right = right?;
+        if right_stmts.is_empty() {
+            return Ok(Value::new(Type::Bool, fold::logic(op, left, right)));
+        }
+        // `b` has effects: run it only when `a` does not decide.
+        let result = self.local(Ty::U8);
+        self.out.push(Stmt::SetLocal(result, left));
+        let mut run = right_stmts;
+        run.push(Stmt::SetLocal(result, right));
+        let test = Mir::Local(result);
+        let (then, other) = if op == LogicOp::And {
+            (run, vec![])
+        } else {
+            (vec![], run)
+        };
+        self.out.push(Stmt::If(test, then, other));
+        Ok(Value::new(Type::Bool, Mir::Local(result)))
+    }
+}

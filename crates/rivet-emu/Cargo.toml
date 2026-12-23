@@ -1,0 +1,21 @@
+[package]
+name = "rivet-emu"
+description = "Mega Drive and Super Nintendo ROMs as machines, on the jgenesis cores"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-machine.workspace = true
+rivet-mir.workspace = true
+genesis-core.workspace = true
+genesis-config.workspace = true
+snes-core.workspace = true
+snes-config.workspace = true
+jgenesis-common.workspace = true
+bincode.workspace = true
+
+[lints]
+workspace = true

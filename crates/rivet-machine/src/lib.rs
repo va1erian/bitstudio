@@ -1,8 +1,16 @@
 //! Machines a Rivet game runs on, and ways to run them.
 
+pub mod headless;
+mod image;
 mod pad;
+pub mod script;
+mod wav;
+#[cfg(feature = "window")]
+pub mod window;
 
+pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
+pub use wav::wav_bytes;
 
 /// The sample rate of [`Machine::take_audio`].
 pub const SAMPLE_RATE: u32 = 48_000;

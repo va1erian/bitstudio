@@ -1,0 +1,243 @@
+//! Things that can be assigned.
+
+use rivet_mir::{BinOp, Expr as Mir, GlobalId, LocalId, Stmt};
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Binary, Expr, ExprKind, Name};
+
+use super::{Local, Lowerer, Value};
+use crate::context::{Checked, Reported, Symbol};
+use crate::types::Type;
+
+enum Slot {
+    Local(LocalId),
+    Global(GlobalId),
+    Element(GlobalId, Mir),
+}
+
+/// A variable, a field or an element.
+pub(super) struct Place {
+    slot: Slot,
+    ty: Type,
+}
+
+impl Place {
+    pub(super) fn read(&self) -> Value {
+        let expr = match &self.slot {
+            Slot::Local(id) => Mir::Local(*id),
+            Slot::Global(id) => Mir::Global(*id),
+            Slot::Element(id, index) => Mir::Elem(*id, Box::new(index.clone())),
+        };
+        Value::new(self.ty, expr)
+    }
+
+    fn write(self, value: Mir) -> Stmt {
+        match self.slot {
+            Slot::Local(id) => Stmt::SetLocal(id, value),
+            Slot::Global(id) => Stmt::SetGlobal(id, value),
+            Slot::Element(id, index) => Stmt::SetElem(id, index, value),
+        }
+    }
+}
+
+impl<'a> Lowerer<'_, 'a> {
+    pub(super) fn assign(
+        &mut self,
+        target: &'a Expr,
+        op: Option<Binary>,
+        value: &'a Expr,
+    ) -> Checked<()> {
+        let mut place = self.place(target)?;
+        // The index is used after the value is computed, and twice by `op=`.
+        if let Slot::Element(id, index) = place.slot {
+            let index = self.save(Value::new(Type::U16, index));
+            place.slot = Slot::Element(id, index.expr);
+        }
+        let result = match op {
+            None => self.typed(value, place.ty)?,
+            Some(op) => self.combined(&place, op, target.span, value)?,
+        };
+        self.out.push(place.write(result));
+        Ok(())
+    }
+
+    fn combined(&mut self, place: &Place, op: Binary, span: Span, value: &'a Expr) -> Checked<Mir> {
+        let shift = matches!(op, Binary::Shl | Binary::Shr);
+        let hint = if shift || place.ty == Type::Tile {
+            Type::U16
+        } else {
+            place.ty
+        };
+        // `a += f()` adds to what `a` is after `f`, as in Rust.
+        let right = self.expr(value, Some(hint))?;
+        let left = place.read();
+        let op = match op {
+            Binary::Add => BinOp::Add,
+            Binary::Sub => BinOp::Sub,
+            Binary::Mul => BinOp::Mul,
+            Binary::Div => BinOp::Div,
+            Binary::Rem => BinOp::Rem,
+            Binary::BitAnd => BinOp::And,
+            Binary::BitOr => BinOp::Or,
+            Binary::BitXor => BinOp::Xor,
+            Binary::Shl => return Ok(self.shifted(BinOp::Shl, left, right, value.span)?.expr),
+            Binary::Shr => return Ok(self.shifted(BinOp::Shr, left, right, value.span)?.expr),
+            _ => return self.cx.error(span, "this operator cannot assign"),
+        };
+        Ok(self.arithmetic(value.span, op, left, right)?.expr)
+    }
+
+    fn place(&mut self, target: &'a Expr) -> Checked<Place> {
+        match &target.kind {
+            ExprKind::Name(name) => self.name_place(target.span, name),
+            ExprKind::Field(value, field) => match self.field_place(value, field)? {
+                Some((place, true)) => Ok(place),
+                Some((_, false)) => self.cx.error_help(
+                    target.span,
+                    "this component is not mutable here",
+                    "name it `name: mut Component` in the query",
+                ),
+                None => self.cx.error(target.span, "this cannot be assigned"),
+            },
+            ExprKind::Index(value, index) => self.index_place(value, index),
+            _ => self.cx.error(target.span, "this cannot be assigned"),
+        }
+    }
+
+    fn name_place(&mut self, span: Span, name: &str) -> Checked<Place> {
+        match self.find(name) {
+            Some(Local::Variable {
+                id,
+                ty,
+                mutable: true,
+            }) => {
+                return Ok(Place {
+                    slot: Slot::Local(id),
+                    ty,
+                });
+            }
+            Some(Local::Variable { .. }) => {
+                let message = format!("`{name}` cannot change");
+                let help = format!("declare it with `let mut {name}`");
+                return self.cx.error_help(span, message, help);
+            }
+            Some(Local::Component { .. }) => {
+                return self.cx.error(span, "assign the component's fields instead");
+            }
+            Some(Local::Broken) => return Err(Reported),
+            None => {}
+        }
+        match self.cx.symbol(name) {
+            Some(Symbol::Resource(ty, id, None)) => Ok(Place {
+                slot: Slot::Global(id),
+                ty,
+            }),
+            Some(Symbol::Resource(..)) => self
+                .cx
+                .error(span, "arrays are assigned one element at a time"),
+            Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
+            None => self.cx.error(span, format!("there is no `{name}` here")),
+        }
+    }
+
+    /// `array[index]` in a resource.
+    pub(super) fn index_place(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Place> {
+        let array = match &value.kind {
+            ExprKind::Name(name) if self.find(name).is_none() => match self.cx.symbol(name) {
+                Some(Symbol::Resource(ty, id, Some(len))) => Some((ty, id, len)),
+                Some(Symbol::Const(_)) => {
+                    return self.cx.error(value.span, format!("`{name}` is a constant"));
+                }
+                _ => None,
+            },
+            ExprKind::Field(group, field) => self.group_array(group, field),
+            _ => None,
+        };
+        let Some((ty, id, len)) = array else {
+            return self.cx.error(value.span, "this is not an array");
+        };
+        let index = self.array_index(index, len)?;
+        Ok(Place {
+            slot: Slot::Element(id, index),
+            ty,
+        })
+    }
+
+    /// The array `group.field`.
+    pub(super) fn group_array(&self, group: &Expr, field: &Name) -> Option<(Type, GlobalId, u16)> {
+        let ExprKind::Name(name) = &group.kind else {
+            return None;
+        };
+        let Some(Symbol::Group(id)) = self.cx.symbol(name) else {
+            return None;
+        };
+        let info = self.cx.groups[id].iter().find(|f| f.name == field.text)?;
+        Some((info.ty, info.global, info.len?))
+    }
+
+    /// `value.field` when it is a component's or a group's field, and whether
+    /// it may be assigned.
+    pub(super) fn field_place(
+        &mut self,
+        value: &'a Expr,
+        field: &Name,
+    ) -> Checked<Option<(Place, bool)>> {
+        if let ExprKind::Name(name) = &value.kind {
+            match self.find(name) {
+                Some(Local::Component {
+                    entity,
+                    component,
+                    mutable,
+                }) => {
+                    let place = self.component_field(component, Mir::Local(entity), field)?;
+                    return Ok(Some((place, mutable)));
+                }
+                Some(Local::Broken) => return Err(Reported),
+                Some(Local::Variable { .. }) => return Ok(None),
+                None => {}
+            }
+            if let Some(Symbol::Group(id)) = self.cx.symbol(name) {
+                return self
+                    .group_field(id, name, field)
+                    .map(|place| Some((place, true)));
+            }
+        }
+        if let ExprKind::Index(entity, component) = &value.kind
+            && let ExprKind::Name(name) = &component.kind
+            && let Some(Symbol::Component(id)) = self.cx.symbol(name)
+        {
+            let entity = self.typed(entity, Type::Entity)?;
+            return Ok(Some((self.component_field(id, entity, field)?, true)));
+        }
+        Ok(None)
+    }
+
+    fn group_field(&mut self, id: usize, group: &str, field: &Name) -> Checked<Place> {
+        let info = self.cx.groups[id].iter().find(|f| f.name == field.text);
+        match info.map(|f| (f.ty, f.global, f.len)) {
+            Some((ty, global, None)) => Ok(Place {
+                slot: Slot::Global(global),
+                ty,
+            }),
+            Some(_) => {
+                let message = format!("`{group}.{0}` is an array; use an index", field.text);
+                self.cx.error(field.span, message)
+            }
+            None => self.cx.error(
+                field.span,
+                format!("`{group}` has no field `{}`", field.text),
+            ),
+        }
+    }
+
+    fn component_field(&mut self, id: usize, entity: Mir, field: &Name) -> Checked<Place> {
+        let info = &self.cx.components[id];
+        let Some(found) = info.fields.iter().find(|f| f.name == field.text) else {
+            let message = format!("`{}` has no field `{}`", info.name, field.text);
+            return self.cx.error(field.span, message);
+        };
+        Ok(Place {
+            slot: Slot::Element(found.global, entity),
+            ty: found.ty,
+        })
+    }
+}
