@@ -94,3 +94,33 @@ fn costs_of_a_sprite() {
         );
     }
 }
+
+/// Cost of one `Lines` call for the whole height, with its loop.
+#[test]
+fn costs_of_lines() {
+    use rivet_mir::{Expr, HalOp, Stmt, Ty};
+    for (from, add, what) in [
+        (0, 5, "one value"),
+        (224, 0, "a gradient"),
+        (224, 5, "a wave"),
+    ] {
+        let cost = |n: i32| {
+            let args = [
+                (1, Ty::U8),
+                (0, Ty::U16),
+                (224, Ty::U16),
+                (from, Ty::U16),
+                (add, Ty::I16),
+            ];
+            let args = args.map(|(value, ty)| Expr::Const(value, ty)).to_vec();
+            let body = program::count_up(0, Ty::U16, n, vec![Stmt::Hal(None, HalOp::Lines, args)]);
+            let main = program::entry(vec![Ty::U16], body.into());
+            let mut built = program::program(vec![], vec![], vec![main]);
+            built.assets.lines = vec![0; 448];
+            cycles_of(&built)
+        };
+        let each = (cost(32) - cost(16)) / 16;
+        println!("224 lines of {what:15} {each:6} master cycles");
+        assert!(each < 40_000, "{each}");
+    }
+}

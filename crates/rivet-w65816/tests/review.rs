@@ -244,13 +244,3 @@ fn the_highest_notes_have_their_pitch() {
         }
     }
 }
-
-/// The runtime has no `Lines` yet: better no ROM than one that ignores them.
-#[test]
-fn programs_with_lines_of_their_own_are_refused() {
-    let mut program = rivet::program("start { }");
-    assert!(rivet_w65816::build(&program).is_ok());
-    program.assets.lines = vec![0; 224];
-    let error = rivet_w65816::build(&program).expect_err("not supported");
-    assert!(error.to_string().contains("single lines"), "{error}");
-}

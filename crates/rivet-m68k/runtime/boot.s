@@ -94,6 +94,9 @@ vdp_register_count equ (*-vdp_registers)>>1
 
 vblank:
     addq.l #1,(rt_vcount).w
+; if lines
+    jsr restart_lines
+; end if
 hblank:
     rte
 

@@ -68,10 +68,10 @@ impl Files for Dot {
     }
 }
 
-fn build() -> (Program, Rom) {
+fn build(source: &str) -> (Program, Rom) {
     let sources = [Source {
         name: "bench.rv".into(),
-        text: SOURCE.into(),
+        text: source.into(),
     }];
     let options = Options {
         target: Target::MegaDrive,
@@ -85,7 +85,7 @@ fn build() -> (Program, Rom) {
 
 #[test]
 fn cycles_of_common_operations() {
-    let (program, rom) = build();
+    let (program, rom) = build(SOURCE);
     let label = |name: &str| {
         let index = program.funcs.iter().position(|f| f.name == name);
         format!(
@@ -125,4 +125,49 @@ fn cycles_of_common_operations() {
     let idle = machine.call("hal_end_frame");
     println!("EndFrame with nothing to do: {idle}");
     assert!(moving < 40_000, "{moving}");
+}
+
+/// One change of colour per line is the most there can be; a gradient has as
+/// many as this machine has steps between its colours.
+const LINES: &str = r#"
+const SKY: gradient = gradient(0, rgb(0, 0, 64), 223, rgb(255, 128, 0));
+const SWAY: wave = wave(3, 32);
+system show {
+    screen.gradient(SKY, (screen.ticks & 1) as i16);
+    back.wave(0, 224, SWAY, screen.ticks);
+    front.scroll_lines(0, 224, 5);
+}
+"#;
+
+#[test]
+fn cycles_of_lines() {
+    let (_, rom) = build(LINES);
+    let mut machine = Machine::new(&rom);
+    machine.bus.io = true;
+    machine.call("sound_init");
+    machine.call("game_init");
+    machine.call_until("game_entry", Some("hal_lines"));
+    // Arguments are in RAM, so another call only needs them set.
+    let args = (rom.symbols["rt_args"] & 0xFFFF) as usize;
+    let mut lines = |channel: u16, from: u16| {
+        for (i, word) in [channel, 0, 224, from, 5].into_iter().enumerate() {
+            machine.bus.ram[args + 2 * i..][..2].copy_from_slice(&word.to_be_bytes());
+        }
+        machine.call("hal_lines")
+    };
+    println!("224 lines of a wave: {}", lines(1, 224));
+    println!("224 lines of one scroll: {}", lines(2, 0));
+    let gradient = lines(0, 224);
+    println!("224 lines of a gradient: {gradient}");
+    let list = machine.call("prepare_lines");
+    println!("the list of its changes: {list}");
+    machine.call("restart_lines");
+    // Up to `rte`. That and the exception itself take 20 and 44 cycles (M68000
+    // User's Manual, "Instruction Execution Times").
+    let handler = machine.run("next_line", |pc, bus| bus.read(pc, 2) != 0x4E73);
+    let interrupt = handler + 20 + 44;
+    println!("a change of colour: {interrupt}");
+    assert!(gradient < 10_000, "{gradient}");
+    assert!(list < 15_000, "{list}");
+    assert!(interrupt < 230, "{interrupt}");
 }

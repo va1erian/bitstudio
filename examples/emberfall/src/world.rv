@@ -132,6 +132,7 @@ fn seat_look(seat: i16) -> i16 {
 // Draws the area again and plays its song.
 fn show_area() {
     front.clear();
+    screen.backdrop(rgb(0, 0, 0));
     aim_camera();
     draw_area();
     view = View::Explore;

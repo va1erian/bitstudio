@@ -1,7 +1,8 @@
 # Plan: raster effects on all three machines
 
-Status: phase 1 is done; phases 2 to 5 are not. The numbers marked *measured* come from
-throwaway code that ran in this repository and was removed again.
+Status: phases 1 to 3 are done, and the samples have gradients, bars and waves.
+Phases 4 and 5 are not. The numbers marked *measured* come from throwaway code that
+ran before phase 1; [what was built](#as-built) has those of the real thing.
 
 ## In short
 
@@ -198,7 +199,7 @@ run), and 224 zeros, so that a plain fill is the same operation.
 
 The prelude keeps the queues of bars and bands, and empties them in `__frame`,
 when `scroll` is final. `screen.backdrop` ends a gradient by filling with one
-colour, which leaves no interrupts; a constant from the compiler removes that
+colour, which leaves two interrupts; a constant from the compiler removes that
 code from programs without gradients.
 
 ## The demo: `examples/copper`, "Copper Coast"
@@ -227,14 +228,14 @@ version rises, `validate.rs` checks the pool, `video.rs` draws by line).
 *Done when* picture tests show lines, gaps are errors and hand-made images
 cannot panic the player.
 
-**2. The consoles.** New `lines.s` in both runtimes, the Mega Drive's interrupt,
+**2. The consoles (done).** New `lines.s` in both runtimes, the Mega Drive's interrupt,
 `frame.s`, `boot.s`, memory layouts and code generators.
 *Done when* tests read every line's colour at both edges, with all rows uploaded,
 letters written, frames missed and fades running; `border.rs` passes with a
 gradient; `bench.rs` and `speed.rs` print the costs above; and programs without
 `Lines` build to the ROM they build to today.
 
-**3. The language.** The two types and their functions, in a `raster.rs` beside
+**3. The language (done).** The two types and their functions, in a `raster.rs` beside
 `sound.rs` in the compiler; methods, completions, highlighting, `language.md`. The
 parser stays as it is.
 `prelude.rv` has 497 of 500 lines, so it is split first, in a commit of its own.
@@ -253,6 +254,28 @@ as far as an emulator can. **Not verified: real consoles.** All
 measurements are from jgenesis, whose own comments call some Mega Drive
 timings estimates. The implementation has to cite fullsnes and the Genesis
 Software Manual for each register, which this plan does not yet do.
+
+## As built
+
+Printed by `cycles_of_lines` in `rivet-m68k/tests/bench.rs` and `costs_of_lines` in
+`rivet-w65816/tests/speed.rs`, for all 224 lines:
+
+| | Super Nintendo | Mega Drive |
+|---|---|---|
+| fill with one value | 3.7% of a frame | 1.6% |
+| copy a gradient | 5.8% | 4.2% |
+| copy a wave and add the scroll | 8.9% | 4.2% |
+| list the changes of colour | | 7.4% |
+| one change of colour | | 0.16% (208 cycles) |
+| HDMA of the backdrop | about 3.6% (calculated) | |
+
+What differs from the plan above:
+
+- The zeros at the start of the pool are part of the contract of `Lines`, so that
+  the consoles can fill faster than they copy.
+- One colour for the whole screen still takes two interrupts, at lines 0 and 1.
+- Sphere World, which uses almost all of each frame, has a still gradient only: with
+  a copper bar in it, a Mega Drive missed frames.
 
 ## Decisions
 

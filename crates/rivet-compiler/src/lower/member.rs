@@ -1,6 +1,6 @@
 //! `value.name` and `value.name(..)`.
 
-use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt, Ty};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt, TableId, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, Name};
 
 use super::{Lowerer, Value};
@@ -20,6 +20,10 @@ impl<'a> Lowerer<'_, 'a> {
         let owner = self.expr(value, None)?;
         match owner.ty {
             Type::Map => self.map_size(owner.expr, name),
+            Type::Gradient if name.text == "height" => {
+                let rasters = self.cx.pools.rasters;
+                Ok(self.pool_number(rasters, owner.expr, 1))
+            }
             Type::Image => self.image_size(owner.expr, name),
             ty => {
                 let message = format!("`{}` has no field `{}`", self.cx.show(ty), name.text);
@@ -110,13 +114,17 @@ impl<'a> Lowerer<'_, 'a> {
                     .error(name.span, format!("a map has no `{}`", name.text));
             }
         };
-        let table = self.cx.pools.maps;
-        let at = fold::binary(BinOp::Add, Ty::U16, map, fold::u16(offset));
-        let size = match fold::constant(&at) {
+        Ok(self.pool_number(self.cx.pools.maps, map, offset))
+    }
+
+    /// The number `offset` places after `start` in a table of the compiler's.
+    fn pool_number(&self, table: TableId, start: Mir, offset: u16) -> Value {
+        let at = fold::binary(BinOp::Add, Ty::U16, start, fold::u16(offset));
+        let number = match fold::constant(&at) {
             Some(at) => fold::u16(self.cx.tables[table.index()].data[at as usize] as u16),
             None => Mir::Table(table, Box::new(at)),
         };
-        Ok(Value::new(Type::I16, fold::cast(Ty::U16, Ty::I16, size)))
+        Value::new(Type::I16, fold::cast(Ty::U16, Ty::I16, number))
     }
 
     fn image_size(&mut self, image: Mir, name: &Name) -> Checked<Value> {
@@ -231,6 +239,8 @@ impl<'a> Lowerer<'_, 'a> {
                 "declare how many with `font: 100;` or `font: 100 = \"picture.png\";`",
             );
         }
+        self.cx.raster.colored |= builtins::colors_lines(function);
+        self.cx.raster.scrolled |= builtins::scrolls_lines(function);
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
     }

@@ -1,0 +1,37 @@
+// ---- Maps and the whole screen ----
+
+fn __map(layer: u8, x: i16, y: i16, m: map, tiles: tile) {
+    let mut at = m as u16 + 2;
+    for row in 0..__MAPS[m as u16 + 1] {
+        for column in 0..__MAPS[m as u16] {
+            let cell = __MAPS[at];
+            at += 1;
+            if cell != 0xFFFF {
+                hal::set_cell(layer, x as u16 + column, y as u16 + row, tiles + cell);
+            }
+        }
+    }
+}
+
+fn __map_at(m: map, x: i16, y: i16) -> i16 {
+    let start = m as u16;
+    let width = __MAPS[start] as i16;
+    if x < 0 || y < 0 || x >= width || y >= __MAPS[start + 1] as i16 {
+        return -1;
+    }
+    __MAPS[start + 2 + (y * width + x) as u16] as i16
+}
+
+fn __scroll(layer: u8, x: i16, y: i16) {
+    hal::scroll(layer, x, y);
+    if __BANDS { __line_scroll(layer, x); }
+}
+
+fn __fade(level: u8) {
+    hal::fade(level.min(15));
+}
+
+fn __backdrop(c: color) {
+    hal::set_color(0 as u8, c);
+    if __COLORS { __line_backdrop(c); }
+}

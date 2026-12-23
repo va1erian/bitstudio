@@ -39,8 +39,9 @@ impl Gen<'_> {
             HalOp::DrawLetter => "rt_draw_letter",
             // Nothing to print on: the argument is pure, so skip it too.
             HalOp::Log => return,
-            // `validate` refuses programs that need it, until the runtime can.
-            HalOp::Lines => return,
+            // Only runs of no lines are in range, and the runtime lacks it.
+            HalOp::Lines if self.program.assets.lines.is_empty() => return,
+            HalOp::Lines => "rt_lines",
         };
         for (i, arg) in args.iter().enumerate() {
             let mark = self.mark();

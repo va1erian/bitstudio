@@ -37,8 +37,8 @@ resource zx: u8 = 0; resource zy: u8 = 0; resource zz: u8 = 0;
 const MIDDLE: i16 = 128 << 6;
 const DISTANCE: i16 = 88 << 7;
 
-// The sine in 1/127.
-resource sines: [i16; 256] = [0; 256];
+// The sine in 1/127, and a quarter turn more of it.
+resource sines: [i16; 320] = [0; 320];
 
 // What the turned position is multiplied with to be pixels in 1/256, by
 // distance: 43520 / (168 + distance). `BASE` moves the middle to 128.
@@ -81,13 +81,14 @@ const SIZE: [u8; 45] = [
 ];
 
 fn make_sines() {
-    for a in 0..256 {
+    for a in 0..320 {
         sines[a] = (sin(a as u8) * 127.0) as i16;
     }
 }
 
-fn sine(angle: u16) -> i16 {
-    sines[angle & 255]
+// A sine times 0 to 190, by bytes.
+fn part(m: i16, size: u8) -> i16 {
+    (m + 128) as u8 as i16 * size as i16 - ((size as i16) << 7)
 }
 
 // Three quarters of `m`, 128 too large.
@@ -95,27 +96,40 @@ fn shorter(m: i16) -> u8 {
     (((m * 3) >> 2) + 128) as u8
 }
 
+// The rotation by a, b and c is made of products such as sin a * cos b. All but
+// four of them are sums of two sines instead: 2 sin a cos b is
+// sin(a + b) + sin(a - b), and so on.
 system turn {
     angle[0] += step;
     angle[1] += step * 2;
     angle[2] += step;
-    let sa = sine(angle[0]);
-    let ca = sine(angle[0] + 64);
-    let sb = sine(angle[1] >> 1);
-    let cb = sine((angle[1] >> 1) + 64);
-    let sc = sine(angle[2] >> 1);
-    let cc = sine((angle[2] >> 1) + 64);
-    let sasb = (sa * sb) >> 7;
-    let casb = (ca * sb) >> 7;
-    xx = shorter((ca * cc - sasb * sc) >> 7);
-    xy = shorter(-((cb * sc) >> 7));
-    xz = shorter((sa * cc + casb * sc) >> 7);
-    yx = shorter((ca * sc + sasb * cc) >> 7);
-    yy = shorter((cb * cc) >> 7);
-    yz = shorter((sa * sc - casb * cc) >> 7);
-    zx = (((sa * cb) >> 7) + 128) as u8;
+    let a = angle[0];
+    let b = angle[1] >> 1;
+    let c = angle[2] >> 1;
+    // The cosine is the sine a quarter turn further, and the table goes on.
+    let sum = a + c & 255;
+    let rest = a - c & 255;
+    let sb = sines[b & 255];
+    // Three quarters, as everything across and down.
+    let more = ((127 + sb) * 3 >> 2) as u8;
+    let less = ((127 - sb) * 3 >> 2) as u8;
+    let mut one = part(sines[sum + 64], more);
+    let mut other = part(sines[rest + 64], less);
+    xx = (((other + one) >> 8) + 128) as u8;
+    yz = (((other - one) >> 8) + 128) as u8;
+    one = part(sines[sum], more);
+    other = part(sines[rest], less);
+    xz = (((one + other) >> 8) + 128) as u8;
+    yx = (((one - other) >> 8) + 128) as u8;
+    let sum = c + b & 255;
+    let rest = c - b & 255;
+    xy = shorter(-((sines[sum] + sines[rest]) >> 1));
+    yy = shorter((sines[sum + 64] + sines[rest + 64]) >> 1);
+    let sum = a + b & 255;
+    let rest = a - b & 255;
+    zx = (((sines[sum] + sines[rest]) >> 1) + 128) as u8;
     zy = (128 - sb) as u8;
-    zz = (128 - ((ca * cb) >> 7)) as u8;
+    zz = (128 - ((sines[sum + 64] + sines[rest + 64]) >> 1)) as u8;
 }
 
 // Turning (x, y, z) adds up what each coordinate gives, and a ball in a mirror

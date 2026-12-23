@@ -5,8 +5,7 @@ use rivet_mir::{Expr, FuncId, HalOp, LocalId, Stmt, Ty};
 use super::Gen;
 use super::operand::{absolute, move_size};
 
-/// The runtime routine of an operation; `Log` has none on a console, and
-/// `Lines` none yet: `rom::build` refuses programs that need it.
+/// The runtime routine of an operation; `Log` has none on a console.
 fn routine(op: HalOp) -> Option<&'static str> {
     Some(match op {
         HalOp::EndFrame => "hal_end_frame",
@@ -19,7 +18,8 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::DrawLetter => "hal_draw_letter",
-        HalOp::Log | HalOp::Lines => return None,
+        HalOp::Lines => "hal_lines",
+        HalOp::Log => return None,
     })
 }
 
@@ -163,6 +163,10 @@ impl Gen<'_> {
     /// Arguments go to the runtime's argument words, in order.
     fn hardware(&mut self, dst: Option<LocalId>, op: HalOp, args: &[Expr]) {
         let Some(routine) = routine(op) else { return };
+        if op == HalOp::Lines && self.program.assets.lines.is_empty() {
+            // Only runs of no lines are in range, and the runtime lacks it.
+            return;
+        }
         for (i, (arg, &ty)) in args.iter().zip(op.params()).enumerate() {
             debug_assert!(ty != Ty::I32);
             let address = super::HIGH + 2 * i as u32;

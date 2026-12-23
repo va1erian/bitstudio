@@ -18,6 +18,10 @@ pub enum Type {
     Map,
     Sound,
     Music,
+    /// Lines of colours, by their place in the table of `raster.rs`; so is a
+    /// wave. 0 is neither.
+    Gradient,
+    Wave,
     Text,
     /// A script, by its number; 0 is `none`.
     Script,
@@ -46,6 +50,8 @@ impl Type {
             "map" => Type::Map,
             "sound" => Type::Sound,
             "music" => Type::Music,
+            "gradient" => Type::Gradient,
+            "wave" => Type::Wave,
             "text" => Type::Text,
             "script" => Type::Script,
             _ => return None,

@@ -42,6 +42,9 @@ impl Gen<'_> {
             }
         }
         let _ = writeln!(self.out, "letter_ram equ ${:08X}", self.layout.letters);
+        if !self.program.assets.lines.is_empty() {
+            let _ = writeln!(self.out, "line_ram equ ${:08X}", self.layout.lines);
+        }
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
     }
 
@@ -118,6 +121,14 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     out.push_str("    even\npalette_data:\n");
     let colors = (0..64).map(|i| i64::from(assets.palette.get(i).copied().unwrap_or(0)));
     values(out, "dc.w", colors);
+    if !assets.has_valid_lines() {
+        let message = "the values for lines are too many or begin without zeros";
+        return Err(BuildError::Invalid(message.into()));
+    }
+    if !assets.lines.is_empty() {
+        out.push_str("line_values:\n");
+        values(out, "dc.w", assets.lines.iter().map(|&v| i64::from(v)));
+    }
     out.push_str("sprite_table:\n");
     for i in 0..assets.sprites.len() {
         let _ = writeln!(out, "    dc.l image{i}");

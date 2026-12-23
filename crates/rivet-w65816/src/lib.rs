@@ -116,11 +116,6 @@ fn validate(program: &Program) -> Result<(), BuildError> {
     if program.tables.iter().any(|t| t.data.is_empty()) {
         return Err(BuildError::Invalid("a table is empty".into()));
     }
-    if !program.assets.lines.is_empty() {
-        return Err(BuildError::Invalid(
-            "effects on single lines are not supported on Super Nintendo yet".into(),
-        ));
-    }
     Ok(())
 }
 
@@ -148,10 +143,12 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     let (init, image) = data::initial_globals(program, &alloc);
     blocks.extend(image);
     let prelude = format!(
-        "{constants}entry_point = {}\n",
+        "{constants}LINE_RAM = {}\nentry_point = {}\n",
+        alloc.lines,
         codegen::label(program.entry)
     );
-    let code = link::link(&prelude, &init, functions, blocks)?;
+    let has_lines = !program.assets.lines.is_empty();
+    let code = link::link(&prelude, &init, functions, blocks, has_lines)?;
     let address = |label: &str| code.symbols.get(label).copied().unwrap_or(0);
     let globals = (0..program.globals.len())
         .map(|i| alloc.address(rivet_mir::GlobalId(i as u16)))

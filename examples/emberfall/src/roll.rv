@@ -4,9 +4,13 @@ const DIE: tile = UI + 16;
 // The names of the stats are left of the columns.
 const COLUMN: i16 = LEFT + 12;
 
+// The night in which the dice fall.
+const NIGHT: gradient = gradient(0, rgb(0, 0, 24), 120, rgb(20, 20, 80), 223, rgb(80, 30, 110));
+
 fn make_party() {
     front.clear();
     back.clear();
+    screen.gradient(NIGHT, 0);
     lights_on();
     window(LEFT, 1, 32, 6);
     label(LEFT + 2, 2, "ROLL THE DICE FOR");

@@ -1,0 +1,80 @@
+// The part of Rivet's library that is written in Rivet.
+//
+// Names that begin with two underscores are for the compiler, which calls them
+// for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
+// `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__NOTES`,
+// `__RASTERS` and `__WIDTHS` come from the compiler.
+
+component Pos { x: fix, y: fix }
+component Sprite { image: image, frame: u8, flip: u8 }
+component Hitbox { w: fix, h: fix }
+
+// ---- Entities ----
+
+// Which components each slot has. Bit 0 of `__mask` marks a slot in use.
+resource __mask: [u16; __ENTITIES] = [0; __ENTITIES];
+resource __more: [u16; __ENTITIES] = [0; __ENTITIES];
+// Every slot from `__high` on is free, and none below `__free` is.
+resource __high: u16 = 0;
+resource __free: u16 = 0;
+
+fn __spawn(mask: u16, more: u16) -> Entity {
+    let mut slot = __free;
+    while slot < __high && __mask[slot] != 0 {
+        slot += 1;
+    }
+    if slot >= __ENTITIES {
+        __free = slot;
+        return none;
+    }
+    if slot == __high {
+        __high += 1;
+    }
+    __mask[slot] = mask;
+    __more[slot] = more;
+    __free = slot + 1;
+    __entity(slot)
+}
+
+// An entity is its slot's number.
+fn __entity(slot: u16) -> Entity {
+    slot as Entity
+}
+
+fn __alive(entity: Entity) -> bool {
+    let slot = entity as u16;
+    slot < __ENTITIES && __mask[slot] & 1 != 0
+}
+
+fn __despawn(entity: Entity) {
+    if !__alive(entity) {
+        return;
+    }
+    let slot = entity as u16;
+    __mask[slot] = 0;
+    __more[slot] = 0;
+    if slot < __free {
+        __free = slot;
+    }
+    while __high > 0 && __mask[__high - 1] == 0 {
+        __high -= 1;
+    }
+}
+
+fn touching(a: Entity, b: Entity) -> bool {
+    a[Pos].x < b[Pos].x + b[Hitbox].w
+        && b[Pos].x < a[Pos].x + a[Hitbox].w
+        && a[Pos].y < b[Pos].y + b[Hitbox].h
+        && b[Pos].y < a[Pos].y + a[Hitbox].h
+}
+
+// A picture that is no entity: it shows for this frame only.
+fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
+    hal::sprite(image, frame, x, y, flip);
+}
+
+fn __draw() {
+    for (at: Pos, sprite: Sprite) {
+        hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
+    }
+}

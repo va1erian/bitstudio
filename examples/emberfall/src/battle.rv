@@ -3,6 +3,13 @@
 
 tiles SCENES = "gfx/scene.png";
 
+// The evening above the mountains.
+const DUSK: gradient = gradient(
+    0, rgb(20, 20, 60), 8, rgb(36, 72, 144), 16, rgb(144, 36, 108), 24, rgb(220, 60, 40), 31, rgb(252, 130, 40), 40, rgb(252, 216, 90),
+);
+// The air over the embers in a cave.
+const HAZE: wave = wave(2, 24);
+
 enum Scene { Field, Cave }
 enum Order { Fight, Magic, Item, Guard, Run }
 
@@ -97,6 +104,7 @@ fn leave_battle() {
 fn draw_scene(scene: Scene) {
     back.scroll(0, 0);
     let first = if scene == Scene::Cave { 8 } else { 0 };
+    if scene == Scene::Field { screen.gradient(DUSK, 0); }
     for y in 0..28 {
         // One more on each side, for when the picture shakes.
         for x in -1..WIDE + 1 {
@@ -104,6 +112,11 @@ fn draw_scene(scene: Scene) {
             back.put(x, y, SCENES + first + part);
         }
     }
+}
+
+// The wall trembles in the heat, and the ground does not.
+system haze when view == View::Fight && here == Area::Cave {
+    back.wave(0, 46, HAZE, screen.ticks);
 }
 
 // The windows below: the foes, and how the party is doing.

@@ -52,6 +52,9 @@ pub struct Lettering {
     pub tiles: u16,
 }
 
+/// How many lines a picture has, on every machine.
+pub const LINES: usize = 224;
+
 /// The most values in [`Assets::lines`]: 32 KiB, as for tables.
 pub const MAX_LINES: usize = 16 * 1024;
 
@@ -72,7 +75,17 @@ pub struct Assets {
     /// Letters for [`HalOp::DrawLetter`](crate::HalOp::DrawLetter).
     pub lettering: Lettering,
     /// The values [`HalOp::Lines`](crate::HalOp::Lines) copies: colours in
-    /// native encoding and distances in pixels, at most [`MAX_LINES`]. Empty in
-    /// a program without that operation.
+    /// native encoding and distances in pixels, at most [`MAX_LINES`]. They
+    /// begin with [`LINES`] zeros, so that lines of one value are a run like any
+    /// other, which the consoles have a short way for. Empty in a program
+    /// without that operation.
     pub lines: Vec<u16>,
+}
+
+impl Assets {
+    /// Whether [`Assets::lines`] is as it says there.
+    pub fn has_valid_lines(&self) -> bool {
+        let zeros = self.lines.iter().take_while(|value| **value == 0).count();
+        self.lines.is_empty() || self.lines.len() <= MAX_LINES && zeros >= LINES
+    }
 }

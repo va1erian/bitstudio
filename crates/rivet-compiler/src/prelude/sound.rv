@@ -1,0 +1,110 @@
+// ---- Sound ----
+//
+// Voices 0 to 3 play the song and voices 4 and 5 the effects. `sound.rs`
+// describes the format of `__NOTES`.
+
+const __VOICES: u16 = 6;
+
+// The track each voice plays; 0 when it is idle.
+resource __track: [u16; 6] = [0; 6];
+resource __repeats: [bool; 6] = [false; 6];
+resource __step: [u16; 6] = [0; 6];
+resource __wait: [u16; 6] = [0; 6];
+// The volume in quarters, and what the hardware was last told.
+resource __level: [i16; 6] = [0; 6];
+resource __pitch: [u16; 6] = [0; 6];
+resource __told_volume: [u8; 6] = [0; 6];
+resource __told_pitch: [u16; 6] = [0; 6];
+resource __next_effect: u16 = 4;
+
+fn __start_voice(voice: u16, track: u16, repeats: bool) {
+    __track[voice] = track;
+    __repeats[voice] = repeats;
+    __step[voice] = 0;
+    __wait[voice] = 0;
+    __level[voice] = 0;
+    // The next note must sound anew even if its pitch is the same.
+    __silence(voice);
+}
+
+fn __silence(voice: u16) {
+    if __told_volume[voice] != 0 {
+        __told_volume[voice] = 0;
+        hal::voice(voice as u8, 0 as u8, __told_pitch[voice], 0 as u8);
+    }
+}
+
+fn play(effect: sound) {
+    __next_effect ^= 1;
+    if __track[__next_effect] != 0 && __track[__next_effect ^ 1] == 0 {
+        __next_effect ^= 1;
+    }
+    __start_voice(__next_effect, effect as u16, false);
+}
+
+fn play_music(song: music) {
+    stop_music();
+    let start = song as u16;
+    for i in 0..__NOTES[start] {
+        __start_voice(i, __NOTES[start + 1 + i], true);
+    }
+}
+
+fn stop_music() {
+    for voice in 0..4 as u16 {
+        __track[voice] = 0;
+        __silence(voice);
+    }
+}
+
+fn __sound_tick() {
+    for voice in 0..__VOICES {
+        let track = __track[voice];
+        if track != 0 {
+            if __wait[voice] == 0 {
+                __next_note(voice, track);
+            } else {
+                __level[voice] = (__level[voice] - __NOTES[track + 2] as i16).max(0);
+                __pitch[voice] += __NOTES[track + 4];
+            }
+            if __track[voice] != 0 {
+                __wait[voice] -= 1;
+                __tell(voice, __NOTES[track] as u8);
+            }
+        }
+    }
+}
+
+fn __next_note(voice: u16, track: u16) {
+    let steps = __NOTES[track + 5];
+    let mut step = __step[voice];
+    if step == steps {
+        if !__repeats[voice] {
+            __track[voice] = 0;
+            __silence(voice);
+            return;
+        }
+        step = 0;
+    }
+    let note = __NOTES[track + 6 + step];
+    if note == 0 {
+        __level[voice] = 0;
+    } else if note != 1 {
+        __silence(voice);
+        __level[voice] = (__NOTES[track + 1] * 4) as i16;
+        __pitch[voice] = note;
+    }
+    __step[voice] = step + 1;
+    __wait[voice] = __NOTES[track + 3];
+}
+
+// Tells the hardware about a voice, if anything changed.
+fn __tell(voice: u16, wave: u8) {
+    let volume = ((__level[voice] + 3) >> 2) as u8;
+    let pitch = __pitch[voice];
+    if volume != __told_volume[voice] || volume != 0 && pitch != __told_pitch[voice] {
+        __told_volume[voice] = volume;
+        __told_pitch[voice] = pitch;
+        hal::voice(voice as u8, wave, pitch, volume);
+    }
+}

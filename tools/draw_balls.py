@@ -1,5 +1,5 @@
 """Draws the pictures of `examples/shapes`: a lit ball in eight sizes and three
-colours, and the sky behind.
+colours, and the stars behind.
 
 Needs `pip install pillow`.
 """
@@ -52,18 +52,10 @@ def ball(diameter: int, far: float, colours: list) -> Image.Image:
 
 
 def sky() -> Image.Image:
-    """Eight tiles that lie under each other, blending two blues, and two stars."""
-    dither = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
-    shades = ((0, 0, 16), (0, 0, 48), (16, 0, 80), (48, 16, 112))
-    picture = Image.new("RGBA", (80, 8))
-    for tile in range(10):
-        for y in range(8):
-            for x in range(8):
-                depth = min(tile, 7) * 3 / 8 + y / 8 * 3 / 8 if tile < 8 else 0
-                step = int(depth + dither[y % 4][x % 4] / 16)
-                picture.putpixel((tile * 8 + x, y), shades[min(step, 3)] + (255,))
-    picture.putpixel((64 + 3, 4), (255, 255, 255, 255))
-    picture.putpixel((72 + 5, 2), (128, 128, 192, 255))
+    """Two stars. Between them the game's gradient shows."""
+    picture = Image.new("RGBA", (16, 8))
+    picture.putpixel((3, 4), (255, 255, 255, 255))
+    picture.putpixel((8 + 5, 2), (128, 128, 192, 255))
     return picture
 
 

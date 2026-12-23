@@ -1,0 +1,41 @@
+// ---- Playfields ----
+
+fn __put(layer: u8, x: i16, y: i16, t: tile) {
+    hal::set_cell(layer, x as u16, y as u16, t);
+}
+
+fn __get(layer: u8, x: i16, y: i16) -> tile {
+    hal::get_cell(layer, x as u16, y as u16) as tile
+}
+
+fn __fill(layer: u8, x: i16, y: i16, w: i16, h: i16, t: tile) {
+    for row in y..y + h {
+        for column in x..x + w {
+            hal::set_cell(layer, column as u16, row as u16, t);
+        }
+    }
+}
+
+fn __clear(layer: u8) {
+    __fill(layer, 0, 0, 64, 32, blank);
+}
+
+fn __text(layer: u8, x: i16, y: i16, t: text) {
+    let start = t as u16 + 1;
+    for i in 0..__TEXT[start - 1] as u16 {
+        let letter = __TEXT[start + i] as u16 - 32;
+        hal::set_cell(layer, x as u16 + i, y as u16, (__FONT + letter).over());
+    }
+}
+
+fn __text_len(t: text) -> i16 {
+    __TEXT[t as u16] as i16
+}
+
+fn __text_at(t: text, at: i16) -> u8 {
+    if at < 0 || at >= __text_len(t) { 0 } else { __TEXT[t as u16 + 1 + at as u16] }
+}
+
+fn letter(code: u8) -> tile {
+    (__FONT + (code.max(32) as u16 - 32)).over()
+}

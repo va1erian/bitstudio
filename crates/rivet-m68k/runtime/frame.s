@@ -2,6 +2,9 @@
 hal_end_frame:
     movem.l d3-d7/a2,-(sp)
     jsr finish_sprites
+; if lines
+    jsr prepare_lines
+; end if
     tst.w (rt_pal_dirty).w
     sne d7
     beq .wait
@@ -12,6 +15,9 @@ hal_end_frame:
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin
+; if lines
+    move.w #$2400,sr                    ; or next_line would cut a command in two
+; end if
 
     ; Sprite list and scroll first, then as many rows as fit.
     move.l #CMD_VRAM|((VRAM_SPRITES&$3FFF)<<16)|(VRAM_SPRITES>>14),d0
@@ -24,10 +30,19 @@ hal_end_frame:
     jsr dma
     move.l #CMD_VRAM|((VRAM_HSCROLL&$3FFF)<<16)|(VRAM_HSCROLL>>14),(VDP_CTRL).l
     move.l (rt_hscroll).w,(VDP_DATA).l
+; if lines
+    jsr upload_line_scroll
+; end if
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
     jsr upload_letters
 
+; if lines
+    btst #0,(rt_lines_used).w
+    beq .palette
+    ori.b #1,d7                         ; no palette, but a colour to send
+.palette:
+; end if
     tst.b d7
     beq .rows
     ; Every colour sent while the beam is on shows as a dot, and for 8 lines
@@ -36,20 +51,37 @@ hal_end_frame:
     move.w #$EB,d5
     tst.w (rt_letters_late).w
     bne .border
+; if lines
+    move.w d7,-(sp)
+; end if
     jsr upload_rows
+; if lines
+    move.w (sp)+,d7
+; end if
 .border:
     cmpi.b #$E8,(VDP_VCOUNTER).l
     bcs .border
+; if lines
+    tst.b d7
+    bpl .first_colour
+; end if
     move.l #CMD_CRAM,d0
     move.l #rt_faded&$00FFFFFF,d1
     moveq #64,d2
     jsr dma
+; if lines
+.first_colour:
+    jsr show_first_colour
+; end if
 .rows:
-    move.w #$100,d5                     ; until the picture starts
+    move.w #ROWS_END,d5                 ; until the picture starts
     tst.w (rt_letters_late).w
     bne .pads
     jsr upload_rows
 .pads:
+; if lines
+    jsr resume_lines
+; end if
     jsr read_pads
     clr.w (rt_sprite_n).w
     move.l (rt_vcount).w,d0
@@ -211,6 +243,7 @@ fade_palette:
     lea (rt_palette).w,a0
     lea (rt_faded).w,a1
     moveq #63,d3
+fade_colours:                           ; d3+1 colours from a0 to a1 by row a2
     moveq #0,d0
     moveq #0,d1
 .colour:
