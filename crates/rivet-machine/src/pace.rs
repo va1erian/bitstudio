@@ -10,18 +10,19 @@ const PATIENCE: Duration = Duration::from_millis(100);
 
 /// Schedules frames on a clock. Deadlines are counted from the start, so
 /// rounding and oversleeping do not accumulate.
-pub(super) struct Pacer {
+pub struct Pacer {
     start: Instant,
     frames: u64,
 }
 
 impl Pacer {
-    pub(super) fn new(start: Instant) -> Self {
+    /// Starts counting frames at `start`.
+    pub fn new(start: Instant) -> Self {
         Pacer { start, frames: 0 }
     }
 
     /// Called after a frame: how long to sleep before the next.
-    pub(super) fn wait(&mut self, now: Instant) -> Duration {
+    pub fn wait(&mut self, now: Instant) -> Duration {
         self.frames += 1;
         let deadline = self.start + Duration::from_nanos(self.frames * 1_000_000_000 / RATE);
         if now.saturating_duration_since(deadline) > PATIENCE {

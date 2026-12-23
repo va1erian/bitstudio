@@ -11,9 +11,10 @@ repository.workspace = true
 workspace = true
 
 [features]
-# A desktop window with sound; off by default so headless users need no
-# windowing or audio libraries.
-window = ["dep:cpal", "dep:minifb"]
+# Sound output and a desktop window; off by default so headless users need no
+# audio or windowing libraries.
+audio = ["dep:cpal"]
+window = ["audio", "dep:minifb"]
 
 [dependencies]
 png.workspace = true

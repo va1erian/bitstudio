@@ -1,0 +1,11 @@
+//! What the IDE knows, without any user interface types.
+
+pub mod command;
+pub mod complete;
+pub mod debounce;
+pub mod document;
+pub mod files;
+pub mod highlight;
+pub mod marks;
+pub mod new_files;
+pub mod settings;
