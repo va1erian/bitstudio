@@ -146,8 +146,10 @@ system aiming when aimed < SEEDS {
     }
 }
 
-system morph {
-    let most = step * 2;
+// Two frames of four, twice as far: notes begin in the others, and there is no
+// time for both.
+system morph when (screen.ticks + 1) & 2 == 0 {
+    let most = step * 4;
     for s in 0..SEEDS {
         if x[s] != goal_x[s] { x[s] = nearer(x[s] as u16, goal_x[s] as u16, most); }
         if y[s] != goal_y[s] { y[s] = nearer(y[s] as u16, goal_y[s] as u16, most); }

@@ -103,6 +103,9 @@ boot:
     sta.w ROW_NEXT
     jsl init_globals
     jsl rt_sound_init
+; if lines
+    jsr.w lines_init
+; end if
 
     sep #$20
     .a8
@@ -138,6 +141,9 @@ crash_entry:
     .a8
     lda #$00
     sta.l $004200
+; if lines
+    sta.l $00420C
+; end if
     lda #$80
     sta.l $002100
     lda #$00

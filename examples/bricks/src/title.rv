@@ -2,6 +2,11 @@
 
 map LOGO = "maps/logo.map";
 
+const GOLDEN: gradient = gradient(0, rgb(48, 0, 0), 7, rgb(255, 176, 64), 8, rgb(255, 176, 64), 15, rgb(48, 0, 0));
+const RUBY: gradient = gradient(0, rgb(32, 0, 16), 7, rgb(240, 48, 96), 8, rgb(240, 48, 96), 15, rgb(32, 0, 16));
+const AZURE: gradient = gradient(0, rgb(0, 0, 48), 7, rgb(64, 160, 255), 8, rgb(64, 160, 255), 15, rgb(0, 0, 48));
+const BARS: [gradient; 3] = [GOLDEN, RUBY, AZURE];
+
 fn show_title() {
     demo = false;
     clear_entities();
@@ -12,6 +17,14 @@ fn show_title() {
     front.number(LEFT + 16, 21, game.high, 6);
     front.text(LEFT + 9, 25, "MADE WITH RIVET");
     play_music(THEME);
+}
+
+// Copper bars swing behind the logo, one after the other.
+system swing_bars when mode == Mode::Title {
+    let turn = (screen.ticks * 2) as u8;
+    for i in 0..3 {
+        screen.bar(BARS[i], 68 + (sin(turn - i as u8 * 24) * 44.0) as i16);
+    }
 }
 
 system title when mode == Mode::Title && !curtain.closing {

@@ -1,4 +1,4 @@
-// The part of the prelude for letters of their own width.
+// ---- Letters of their own width ----
 //
 // They are drawn into `__LETTER_TILES` tiles, whose cells begin at `__LETTERS`.
 // The tail of a letter, as of a `g`, goes into the cell below. A cell gets a tile

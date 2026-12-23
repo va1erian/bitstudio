@@ -5,7 +5,7 @@ an IDE around them.
 
 ```text
  *.rv sources ─▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
- *.png, *.map ─▶ rivet-assets ──────┘ (prelude.rv)       ├▶ rivet-m68k    Mega Drive ROM
+ *.png, *.map ─▶ rivet-assets ──────┘ (prelude/)         ├▶ rivet-m68k    Mega Drive ROM
                                                          └▶ rivet-w65816  Super Nintendo ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
@@ -35,9 +35,9 @@ an IDE around them.
 
 - **The front end does the thinking.** Entities, queries, events, playfields and
   music are lowered to scalars, arrays and loops. A backend sees about ten
-  statement kinds, ten expression kinds and eleven hardware operations.
+  statement kinds, ten expression kinds and thirteen hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
-  and entity drawing are in `prelude.rv` and compiled like any program, so they
+  and entity drawing are in `prelude/*.rv` and compiled like any program, so they
   behave the same everywhere. Assembly is only for what touches hardware. A
   prelude function that is just one hardware operation costs no call.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
@@ -77,10 +77,12 @@ deploys to GitHub Pages whenever `main` changes.
 The operations of `HalOp`, and the state a runtime keeps for them.
 
 **Frame.** The program calls `EndFrame` once per frame. The runtime then
-1. hides the sprites the frame did not use,
+1. hides the sprites the frame did not use, and on the Mega Drive lists the colour
+   changes if lines have new colours,
 2. waits for the start of vertical blank. If it already missed one, it waits for
    the next, never writing video memory during display,
-3. uploads sprites, tiles with new letters, changed playfield rows, scroll, palette and brightness; on the
+3. uploads sprites, tiles with new letters, changed playfield rows, scroll,
+   new values of lines, palette and brightness; on the
    Mega Drive the colours wait until the beam has left the border, where each would
    show as a dot,
 4. reads the pads, empties the sprite list, and
@@ -124,13 +126,36 @@ as both background palettes 0-3 and sprite palettes 0-3; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
 a scaled palette upload elsewhere.
 
+**Lines.** `Lines` gives lines of the picture values of their own, copied from
+`Assets::lines` and raised by a number: the colour of the backdrop, or the x of
+a layer's scroll. A frame that writes to one of these three channels writes all
+224 lines of it, and later writes cover earlier ones; the PC reports a line left
+out. `EndFrame` presents them. They stay until written again, and from the first
+time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
+applies. A program uses lines exactly when `Assets::lines` is not empty, and
+others pay for none of this in ROM, RAM or time. The pool begins with 224 zeros:
+raised by a number they fill lines with it, which the consoles do faster.
+
+- **Super Nintendo:** HDMA channels 1 to 4 send the values from bank `$7F`, two
+  tables for each kind, of which one is shown. Channel 0 stays with the uploads,
+  which write `$420B` and `$420C` together and so must keep the others on.
+- **Mega Drive:** the scroll is the VDP's table with an entry for each line. The
+  colours are sent by the horizontal interrupt, from a list of the *changes*; each
+  costs 208 cycles, and lines without a change nothing. The interrupt is off while
+  `EndFrame` uploads. A division cannot be interrupted, so it may delay a colour
+  into the picture's left edge.
+
+`runtime/lines.s` of each backend has the details, and
+[the plan](raster-effects-plan.md) the reasons and the costs.
+
 **Stages.** `Stage` replaces the palettes and the tiles with those of another
 `Stage` of `Assets`. It is the one operation that writes video memory at once: it
 turns the display off, copies, drops letters that were still to be sent, and leaves
 both playfields as they are.
 `rivet-assets` plans the stages together, so that a sheet has the same tile
 numbers and the same palette in all stages that hold it: a cell and a sprite
-frame never depend on the stage.
+frame never depend on the stage. Lines keep their values. While a stage loads, the
+interrupt and the HDMA that send them are off, as they would cut an upload in two.
 
 **Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
@@ -144,14 +169,14 @@ For noise the pitch only selects a brightness.
 ## Memory maps
 
 Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, the tiles letters are
-drawn into, then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+drawn into, the values of lines (3.1 KiB, if used), then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
 variables, scalar globals, function frames and other arrays; the stack is the
 top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
-horizontal scroll `$DC00`, plane B (back) `$E000`. H40, 64x32 cells.
+horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
 temporaries, stack below `$2000`, then globals and shadow maps. Bank `$7F`: the
-tiles letters are drawn into, then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
+tiles letters are drawn into, the values of lines (2.6 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, sprite tiles `$6000`. Mode 1, BG3 off.
 
 ## Hosts

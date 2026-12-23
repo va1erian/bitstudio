@@ -185,6 +185,9 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
     if program.tables.iter().any(|t| t.data.len() > 0x8000) {
         return Err("a table has more than 32768 elements".into());
     }
+    if !assets.has_valid_lines() {
+        return Err("the values for lines are too many or begin without zeros".into());
+    }
     let mut graphics = stages::blocks(assets)?;
     let spc = crate::spc::blob()?;
     let init = sound::dsp_init();
@@ -205,6 +208,9 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
         words("pitch_table", sound::pitches().into_iter()),
         words("volume_table", sound::VOLUMES.into_iter()),
     ];
+    if !assets.lines.is_empty() {
+        blocks.push(words("line_values", assets.lines.iter().copied()));
+    }
     blocks.append(&mut graphics);
     blocks.extend(tables(program));
     Ok((constants, blocks))

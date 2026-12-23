@@ -1,6 +1,13 @@
 // The sky, the words and the music.
 
-tiles SKY = "gfx/sky.png";
+tiles STARS = "gfx/sky.png";
+
+// Night above, and a glow where the words are. A Mega Drive pays for every line
+// on which the colour changes, and here it has little time left.
+const NIGHT: gradient = gradient(
+    0, rgb(0, 0, 16), 90, rgb(0, 0, 56), 150, rgb(36, 0, 96), 192, rgb(140, 24, 140),
+    223, rgb(220, 90, 120),
+);
 
 const NAMES: [text; 7] = [
     "CUBE      ", "SPHERE    ", "TORUS     ", "OCTAHEDRON", "RINGS     ", "LATTICE   ", "HOURGLASS ",
@@ -19,34 +26,43 @@ music TUNE {
 // Pictures made since the count began, and when that was.
 resource pictures: i32 = 0;
 resource counted_from: u16 = 0;
+// What the screen says.
+resource shown: i32 = 0;
 
-// How far the words have come, in pixels, and the letters written so far.
+// How far the words have come, in pixels; where the next letter goes, and which
+// one it is.
 resource words_x: u16 = 0;
-resource letters: u16 = 0;
+resource column: u16 = screen.width as u16 / 8;
+resource next_letter: i16 = 0;
 
 fn make_sky() {
-    for row in 0..28 {
-        back.fill(0, row, 64, 1, SKY + if row < 12 { 0 } else { (row as u16 - 12) / 2 });
-    }
+    screen.gradient(NIGHT, 0);
     for i in 0..40 {
-        back.put(random(64) as i16, random(12) as i16, SKY + 8 + random(2));
+        back.put(random(64) as i16, random(12) as i16, STARS + random(2));
     }
     back.text(1, 1, "SPHERE WORLD");
     back.text(screen.width / 8 - 7, 1, "FPS");
 }
 
-fn show_name() {
-    back.text(1, 2, NAMES[shape as u16]);
+// How much of the name is written: a letter in each frame, as there is no time
+// for all.
+resource named: i16 = 0;
+
+system write_name when named < 10 {
+    back.put(named + 1, 2, letter(NAMES[shape as u16].at(named)));
+    named += 1;
 }
 
 // The words move over the lower edge: the playfield scrolls, and each letter is
 // written just before its column comes into view.
 system roll_words {
     words_x += step;
-    while letters * 8 < words_x + 16 {
-        let letter_at = letters % WORDS.len() as u16;
-        front.put((letters + screen.width as u16 / 8) as i16, WORDS_ROW, letter(WORDS.at(letter_at as i16)));
-        letters += 1;
+    // Both wrap, at different times, so what counts is how far they are apart.
+    while (words_x + screen.width as u16 + 16 - column * 8) as i16 > 0 {
+        front.put(column as i16, WORDS_ROW, letter(WORDS.at(next_letter)));
+        column += 1;
+        next_letter += 1;
+        if next_letter == WORDS.len() { next_letter = 0; }
     }
     front.scroll(words_x as i16, 0);
 }
@@ -54,7 +70,8 @@ system roll_words {
 system count_pictures {
     pictures += 1;
     if screen.ticks - counted_from >= 60 {
-        back.number(screen.width / 8 - 3, 1, pictures, 2);
+        if pictures != shown { back.number(screen.width / 8 - 3, 1, pictures, 2); }
+        shown = pictures;
         pictures = 0;
         counted_from = screen.ticks;
     }

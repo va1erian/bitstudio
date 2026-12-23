@@ -253,6 +253,13 @@ pub enum HalOp {
     /// left edge. Pixels left of the letter stay; those right of it become
     /// the font's paper.
     DrawLetter,
+    /// `(channel U8, y U16, count U16, from U16, add I16)`: gives `count` lines
+    /// of the picture, from line `y` on, values of their own: those of
+    /// [`Assets::lines`](crate::assets::Assets::lines) from `from` on, plus
+    /// `add`. Channel 0 is the backdrop's colour, 1 the x of the back layer's
+    /// scroll and 2 that of the front one's. A frame that writes to a channel
+    /// writes all its lines; later ones win.
+    Lines,
 }
 
 impl HalOp {
@@ -277,6 +284,7 @@ impl HalOp {
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
+            HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
         }
     }
 }

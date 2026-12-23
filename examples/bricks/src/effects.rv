@@ -11,10 +11,16 @@ component Fading { life: u8 }
 // Frames of shaking left.
 resource shake: u8 = 0;
 
-const NIGHTS: [color; 3] = [rgb(8, 8, 40), rgb(32, 0, 40), rgb(0, 28, 36)];
+const INDIGO: gradient = gradient(0, rgb(0, 0, 24), 100, rgb(16, 8, 72), 223, rgb(88, 24, 104));
+const PURPLE: gradient = gradient(0, rgb(16, 0, 32), 100, rgb(56, 0, 64), 223, rgb(116, 24, 48));
+const TEAL: gradient = gradient(0, rgb(0, 12, 24), 100, rgb(0, 40, 64), 223, rgb(0, 88, 88));
+const NIGHTS: [gradient; 3] = [INDIGO, PURPLE, TEAL];
+
+// An explosion goes through the background as a wave that dies down.
+const SHOCK: [wave; 3] = [wave(1, 32), wave(3, 32), wave(5, 32)];
 
 fn set_background(which: u8) {
-    screen.backdrop(NIGHTS[which]);
+    screen.gradient(NIGHTS[which], 0);
     let first = SKY + which as u16 * 4;
     for y in 0..32 {
         for x in 0..64 {
@@ -77,6 +83,8 @@ system scenery {
         shake -= 1;
         x = random(5) as i16 - 2;
         y = random(5) as i16 - 2;
+        // Not at once: in the first frames the sparks take the time.
+        if shake < 12 { back.wave(0, screen.height, SHOCK[shake / 4], screen.ticks * 4); }
     }
     front.scroll(x, y);
     back.scroll(screen.ticks as i16 / 4 + x, y - screen.ticks as i16 / 2);

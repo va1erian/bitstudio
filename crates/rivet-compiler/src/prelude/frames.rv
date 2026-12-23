@@ -1,0 +1,60 @@
+// ---- Frames ----
+
+resource __ticks: u16 = 0;
+resource __held: u16 = 0;
+resource __held2: u16 = 0;
+resource __pressed: u16 = 0;
+resource __pressed2: u16 = 0;
+
+fn __frame() {
+    if __COLORS && (__bars != 0 || __stale[0]) { __show_colors(); }
+    if __BANDS { __show_bands(); }
+    let passed = hal::end_frame();
+    __ticks += passed;
+    let held = hal::pad(0 as u8);
+    __pressed = held & !__held;
+    __held = held;
+    let held2 = hal::pad(1 as u8);
+    __pressed2 = held2 & !__held2;
+    __held2 = held2;
+    // How long a player takes is what makes numbers random.
+    __seed += held + __ticks;
+    // Music keeps its tempo when the game drops frames.
+    for i in 0..passed.min(4) {
+        __sound_tick();
+    }
+}
+
+// ---- Scripts ----
+//
+// A script runs beside the main loop, which calls it between two frames. To
+// wait, it calls `__turn`, which runs the systems and ends the frame. So a
+// system can never wait: it would call itself.
+
+// The scripts that wait for their turn, in a ring.
+resource __queue: [script; 8] = [none; 8];
+resource __first: u16 = 0;
+resource __waiting: u16 = 0;
+// Whether a script runs or is about to.
+resource __scripted: bool = false;
+
+fn run(what: script) {
+    if what != none && __waiting < 8 {
+        __queue[(__first + __waiting) & 7] = what;
+        __waiting += 1;
+        __scripted = true;
+    }
+}
+
+fn __next_script() -> script {
+    let next = __queue[__first];
+    __first = (__first + 1) & 7;
+    __waiting -= 1;
+    next
+}
+
+fn wait(frames: u16) {
+    for i in 0..frames {
+        __turn();
+    }
+}

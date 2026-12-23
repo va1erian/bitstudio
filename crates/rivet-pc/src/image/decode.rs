@@ -84,6 +84,7 @@ impl<'a> Reader<'a> {
             stages: self.list(8, Reader::stage)?,
             sprites: self.list(7, Reader::sprite)?,
             lettering: self.lettering()?,
+            lines: self.list(2, Reader::u16)?,
         })
     }
 

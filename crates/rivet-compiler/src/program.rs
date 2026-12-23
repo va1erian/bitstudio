@@ -2,13 +2,14 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::assets::LETTERS;
+use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
 use rivet_syntax::ast::{File, Item, Name};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::context::{Context, Pools, Symbol};
 use crate::lower::Lowerer;
+use crate::raster::Raster;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, inline, prune, sound};
 
@@ -46,7 +47,10 @@ pub fn lower(
         tables: std::mem::take(&mut cx.tables),
         funcs,
         entry,
-        assets: graphics.assets,
+        assets: Assets {
+            lines: std::mem::take(&mut cx.raster).into_lines(),
+            ..graphics.assets
+        },
     };
     inline::forwarders(&mut program);
     prune::unused(&mut program);
@@ -117,6 +121,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         maps: TableId(1),
         notes: TableId(2),
         cells: TableId(3),
+        rasters: TableId(4),
     };
     let mut cx = Context {
         target: options.target,
@@ -133,17 +138,19 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         globals: Vec::new(),
         tables: Vec::new(),
         pools,
+        raster: Raster::default(),
         texts: HashMap::new(),
         problems,
         evaluating: 0,
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
-    // has two sides) and silence.
+    // has two sides), silence and no gradient.
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
         ("__CELLS", Ty::U16, Type::U16, Vec::new()),
+        ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -165,11 +172,28 @@ fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
 }
 
 fn functions<'a>(cx: &mut Context<'a>, trees: &'a [File], lines: &[LineIndex]) -> Vec<Func> {
-    let items = trees
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter(|item| collect::is_function(item));
-    items.map(|item| function(cx, item, lines)).collect()
+    let lower = |cx: &mut Context<'a>, trees: &'a [File]| -> Vec<Func> {
+        let items = trees
+            .iter()
+            .flat_map(|f| &f.items)
+            .filter(|item| collect::is_function(item));
+        items.map(|item| function(cx, item, lines)).collect()
+    };
+    // The prelude comes first in the program but is lowered last, when it is
+    // known whether lines have values of their own: if none do, it has no code
+    // for them.
+    let (prelude, own) = trees.split_at(1);
+    let own = lower(cx, own);
+    for (name, used) in [
+        ("__COLORS", cx.raster.colored),
+        ("__BANDS", cx.raster.scrolled),
+    ] {
+        let symbol = Symbol::Value(Type::Bool, i32::from(used));
+        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
+    }
+    let mut funcs = lower(cx, prelude);
+    funcs.extend(own);
+    funcs
 }
 
 fn function<'a>(cx: &mut Context<'a>, item: &'a Item, lines: &[LineIndex]) -> Func {
@@ -356,6 +380,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 1 => "the maps",
                 2 => "the sounds",
                 3 => "the tiles of several palettes",
+                4 => "the gradients and waves",
                 _ => &table.name,
             };
             let message = format!("{what} take more than 32 KiB");

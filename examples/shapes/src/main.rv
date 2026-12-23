@@ -21,7 +21,6 @@ start {
     make_sky();
     make_sines();
     make_solids();
-    show_name();
     play_music(TUNE);
 }
 
@@ -34,7 +33,7 @@ system clock {
         left = 420;
         shape = next(shape);
         aimed = 0;
-        show_name();
+        named = 0;
     }
     if pad.pressed.a || pad.pressed.start { left = 1; }
 }
