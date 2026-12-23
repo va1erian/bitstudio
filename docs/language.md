@@ -258,8 +258,9 @@ start {
 
 The first three give the `x` behind what they wrote. The compiler measures the
 letters: each is as wide as its ink and a gap of one pixel, and a character
-without ink is 4 pixels wide. In a font of several colours, the darkest is a
-shadow and falls into the gap.
+without ink is 4 pixels wide. In a font of several colours, the darkest is taken
+for a shadow and falls into the gap, unless a letter begins with it, as with an
+outline.
 
 These letters are drawn into tiles set aside for them, 1 to 256, as many as `font:`
 says; `font: 100;` uses the built-in font. They take room from the other tiles, of

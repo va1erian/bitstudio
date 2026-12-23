@@ -7,6 +7,12 @@ use crate::Picture;
 /// The width of a character without ink, such as the space.
 const SPACE: u8 = 4;
 
+/// A pixel's colour; `None` if it is transparent.
+type Shade = Option<[u8; 3]>;
+
+/// The pixels of one tile, row by row.
+type Pixels = [Shade; 64];
+
 /// The part of a font's tile that a letter takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Extent {
@@ -23,23 +29,17 @@ pub fn letter_widths(font: &Picture) -> Vec<u8> {
 }
 
 /// What each letter takes of its tile. Ink is every colour but the paper, which
-/// is the colour of the space, and the shadow. A shadow falls into the gap
-/// behind a letter: it is the darkest colour of a font that has several.
+/// is the colour of the space, and the shadow, which falls into the gap behind
+/// a letter.
 pub(crate) fn extents(font: &Picture) -> Vec<Extent> {
     let paper = shade(font.pixels[0]);
-    let letters: Vec<[Option<[u8; 3]>; 64]> = (0..LETTERS).map(|i| tile(font, i)).collect();
-    let marks = letters.iter().flatten().filter(|p| **p != paper);
-    let darkest = marks.clone().min_by_key(|p| brightness(**p)).copied();
-    let shadow = darkest.filter(|dark| marks.clone().any(|p| p != dark));
+    let letters: Vec<Pixels> = (0..LETTERS).map(|i| tile(font, i)).collect();
+    let shadow = shadow(&letters, paper);
     letters
         .iter()
         .map(|pixels| {
-            let ink = |x: &usize| {
-                (0..8).any(|y| {
-                    let pixel = pixels[y * 8 + x];
-                    pixel != paper && Some(pixel) != shadow
-                })
-            };
+            let ink =
+                |x: &usize| column(pixels, *x).any(|pixel| pixel != paper && Some(pixel) != shadow);
             match ((0..8).find(ink), (0..8).rfind(ink)) {
                 (Some(left), Some(right)) => Extent {
                     left,
@@ -52,6 +52,24 @@ pub(crate) fn extents(font: &Picture) -> Vec<Extent> {
             }
         })
         .collect()
+}
+
+/// The colour of a font's shadow, if it has one: the darkest, unless some
+/// letter begins with it. Then it is an outline, or what the letters are drawn
+/// in, and leaving it out would cut them.
+fn shadow(letters: &[Pixels], paper: Shade) -> Option<Shade> {
+    let marks = letters.iter().flatten().filter(|p| **p != paper);
+    let darkest = *marks.min_by_key(|p| brightness(**p))?;
+    let begins_with_it = |pixels: &Pixels| {
+        let marked = |x: &usize| column(pixels, *x).any(|p| p != paper);
+        let first = (0..8).find(marked);
+        first.is_some_and(|x| column(pixels, x).all(|p| p == paper || p == darkest))
+    };
+    (!letters.iter().any(begins_with_it)).then_some(darkest)
+}
+
+fn column(pixels: &Pixels, x: usize) -> impl Iterator<Item = Shade> {
+    pixels.iter().skip(x).step_by(8).copied()
 }
 
 /// The colour numbers of a letter's tile with the letter at the left edge and
@@ -67,16 +85,15 @@ pub(crate) fn picture(pixels: &[u8; 64], extent: Extent, paper: u8) -> [u8; 64] 
     })
 }
 
-/// A pixel's colour; `None` if it is transparent.
-fn shade([r, g, b, a]: [u8; 4]) -> Option<[u8; 3]> {
+fn shade([r, g, b, a]: [u8; 4]) -> Shade {
     (a >= 128).then_some([r, g, b])
 }
 
-fn brightness(shade: Option<[u8; 3]>) -> u16 {
+fn brightness(shade: Shade) -> u16 {
     shade.map_or(0, |parts| parts.into_iter().map(u16::from).sum())
 }
 
-fn tile(font: &Picture, index: usize) -> [Option<[u8; 3]>; 64] {
+fn tile(font: &Picture, index: usize) -> Pixels {
     let width = font.width as usize;
     let columns = width / 8;
     let (left, top) = (index % columns * 8, index / columns * 8);
@@ -109,6 +126,24 @@ mod tests {
             *pixel = if pixel[0] == 255 { *pixel } else { [0; 4] };
         }
         assert_eq!(letter_widths(&font), letter_widths(&crate::font()));
+    }
+
+    #[test]
+    fn a_dark_edge_is_part_of_a_letter() {
+        // An `I` of white between two black columns, as an outline draws it.
+        let mut font = Picture {
+            width: 128,
+            height: 48,
+            pixels: vec![[0, 0, 200, 255]; 128 * 48],
+        };
+        let at = |x: usize, y: usize| (16 + y) * 128 + 9 * 8 + x;
+        for y in 0..7 {
+            font.pixels[at(2, y)] = [0, 0, 0, 255];
+            font.pixels[at(3, y)] = [255; 4];
+            font.pixels[at(4, y)] = [0, 0, 0, 255];
+        }
+        let letter = extents(&font)[usize::from(b'I' - b' ')];
+        assert_eq!(letter, Extent { left: 2, width: 4 });
     }
 
     #[test]

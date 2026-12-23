@@ -190,6 +190,9 @@ fn letter(code: u8) -> tile {
 resource __letter_cells: [u16; __LETTER_TILES] = [0; __LETTER_TILES];
 // Taken in turn, so that one just freed has left the screen before it is drawn.
 resource __letter_next: u16 = 0;
+// The frame in which none was free. Looking at all of them takes a console a
+// frame, so it happens once in one.
+resource __letters_full: u16 = 65535;
 
 // The tile that is drawn into for a cell; not below `__LETTER_TILES` if none is.
 fn __letter_tile(layer: u8, column: u16, y: u16) -> u16 {
@@ -198,17 +201,19 @@ fn __letter_tile(layer: u8, column: u16, y: u16) -> u16 {
 
 fn __new_letter_tile(layer: u8, column: u16, y: u16) -> u16 {
     let mut tile = 0 as u16;
-    let mut left = __LETTER_TILES;
-    while left > 0 {
+    let mut left = if __letters_full == __ticks { 0 } else { __LETTER_TILES };
+    loop {
         tile = __letter_next;
         __letter_next = if tile + 1 == __LETTER_TILES { 0 } else { tile + 1 };
         let old = __letter_cells[tile];
         if __letter_tile((old >> 11) as u8, old & 63, old >> 6 & 31) != tile { break; }
-        left -= 1;
         if left == 0 {
-            // All are on the screen: the oldest text loses one.
+            // All are on the screen, and this is the oldest: its text loses it.
+            __letters_full = __ticks;
             hal::set_cell((old >> 11) as u8, old & 63, old >> 6 & 31, blank);
+            break;
         }
+        left -= 1;
     }
     __letter_cells[tile] = (layer as u16) << 11 | (y & 31) << 6 | column & 63;
     hal::set_cell(layer, column, y, (__LETTERS + tile).over());
