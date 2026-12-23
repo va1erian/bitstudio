@@ -196,6 +196,13 @@ map LEVEL_1 = "maps/level1.map";
 font = "gfx/font.png";                      // optional: 96 tiles from space on
 ```
 
+A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
+per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a
+comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
+tile set the map editor draws the map with; the compiler ignores it, and the
+program chooses the tiles it really loads. The editor drops other comments when
+it saves.
+
 Paths are relative to the project. A picture may use 15 colours and
 transparency; together, pictures must fit in 4 palettes of 15 colours, which the
 compiler arranges. Constants: `BALL.width`, `BALL.height`, `BALL.frames`,

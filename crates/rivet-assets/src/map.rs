@@ -6,6 +6,10 @@
 //! 1 .  12
 //! .  2  3
 //! ```
+//!
+//! A comment `# tiles gfx/bricks.png` before the first row names the tile set
+//! the map is drawn with, relative to the project. The compiler ignores it;
+//! the editor shows the map with it.
 
 use std::fmt::Write as _;
 
@@ -26,6 +30,9 @@ pub struct Map {
     pub height: u16,
     /// `width * height` tile numbers, row by row.
     pub cells: Vec<u16>,
+    /// The picture the map's tiles come from, relative to the project, with
+    /// `/` separators. Kept as a `# tiles` comment; see [`Map::tiles_path`].
+    pub tiles: Option<String>,
 }
 
 impl Map {
@@ -40,7 +47,21 @@ impl Map {
             width,
             height,
             cells: vec![Map::EMPTY; usize::from(width) * usize::from(height)],
+            tiles: None,
         }
+    }
+
+    /// `path` in the form [`Map::tiles`] keeps it, or `None` when it cannot be
+    /// kept: it must be relative, must not leave the project with `..`, and
+    /// must fit on one comment line.
+    pub fn tiles_path(path: &str) -> Option<String> {
+        let path = path.trim().replace('\\', "/");
+        let inside = !path.is_empty()
+            && !path.starts_with('/')
+            && !path.contains(':')
+            && !path.chars().any(char::is_control)
+            && path.split('/').all(|part| part != "..");
+        inside.then_some(path)
     }
 
     /// The cell at `x`, `y`, or `None` outside the map.
@@ -62,8 +83,8 @@ impl Map {
     /// Reads the text form: `map <width> <height>`, then one line per row of
     /// tile numbers, `.` for an empty cell.
     pub fn parse(text: &str) -> Result<Map, AssetError> {
+        let text = text.trim_start_matches('\u{feff}');
         let mut lines = text
-            .trim_start_matches('\u{feff}')
             .lines()
             .enumerate()
             .map(|(i, line)| (i + 1, line.split('#').next().unwrap_or("").trim()))
@@ -74,6 +95,7 @@ impl Map {
         })?;
         let (width, height) = parse_header(number, header)?;
         let mut map = Map::new(width, height);
+        map.tiles = tiles_comment(text);
 
         let mut rows = 0;
         let mut last = number;
@@ -106,6 +128,9 @@ impl Map {
         };
         let column = self.cells.iter().map(|c| token(c).len()).max().unwrap_or(1);
         let mut text = format!("map {} {}\n", self.width, self.height);
+        if let Some(path) = self.tiles.as_deref().and_then(Map::tiles_path) {
+            let _ = writeln!(text, "# tiles {path}");
+        }
         for row in self.cells.chunks(usize::from(self.width.max(1))) {
             for (x, cell) in row.iter().enumerate() {
                 let gap = if x == 0 { "" } else { " " };
@@ -116,6 +141,25 @@ impl Map {
         }
         text
     }
+}
+
+/// The path of the first `# tiles` comment ahead of the rows.
+fn tiles_comment(text: &str) -> Option<String> {
+    let mut header_seen = false;
+    for line in text.lines().map(str::trim) {
+        if let Some(comment) = line.strip_prefix('#') {
+            let named = comment.trim_start().strip_prefix("tiles ");
+            if let Some(path) = named.and_then(Map::tiles_path) {
+                return Some(path);
+            }
+        } else if !line.is_empty() {
+            if header_seen {
+                break;
+            }
+            header_seen = true;
+        }
+    }
+    None
 }
 
 fn parse_header(number: usize, line: &str) -> Result<(u16, u16), AssetError> {
