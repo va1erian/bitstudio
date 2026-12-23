@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{centre, is_green, is_red, run};
+use common::{centre, is_green, is_red, is_uniform, run};
 use rivet_emu::{Snes, load};
 use rivet_machine::{Button, Machine, Pad};
 use rivet_mir::Target;
@@ -66,6 +66,7 @@ fn shows_the_backdrop_and_follows_the_pad() {
     assert_eq!(machine.size(), (256, 224));
     run(&mut machine, Pad::default(), 10);
     assert!(is_red(centre(&machine)), "{:?}", centre(&machine));
+    assert!(is_uniform(&machine));
 
     let mut held = Pad::default();
     held.set(Button::A, true);

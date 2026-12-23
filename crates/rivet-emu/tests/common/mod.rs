@@ -26,3 +26,10 @@ pub fn is_red([r, g, b]: [u8; 3]) -> bool {
 pub fn is_green([r, g, b]: [u8; 3]) -> bool {
     r < 50 && g > 200 && b < 50
 }
+
+/// Whether every pixel is the centre one: the frame covers the whole picture.
+pub fn is_uniform(machine: &dyn Machine) -> bool {
+    let centre = centre(machine);
+    let pixels = machine.picture().as_chunks::<4>().0;
+    pixels.iter().all(|pixel| pixel[..3] == centre)
+}
