@@ -1,7 +1,8 @@
 // The part of the prelude for letters of their own width.
 //
 // They are drawn into `__LETTER_TILES` tiles, whose cells begin at `__LETTERS`.
-// A cell gets one when a letter first touches it. Nobody gives tiles back: one
+// The tail of a letter, as of a `g`, goes into the cell below. A cell gets a tile
+// when a letter first touches it. Nobody gives tiles back: one
 // is free as soon as its cell shows something else.
 
 // The cell each tile was last put in: layer, y and x in 1, 5 and 6 bits.
@@ -43,8 +44,19 @@ fn __new_letter_tile(layer: u8, column: u16, y: u16) -> u16 {
 
 fn __write_letter(layer: u8, x: i16, y: i16, code: u8) -> i16 {
     let letter = code.clamp(32, 127) - 32;
+    let width = __WIDTHS[letter] as i16;
+    __draw_part(layer, x, y as u16, letter, width);
+    if __HAS_TAILS {
+        let tail = __TAILS[letter];
+        if tail > 0 { __draw_part(layer, x, y as u16 + 1, tail, width); }
+        else { __cut_tails(layer, x, y as u16 + 1, width); }
+    }
+    x + width
+}
+
+// Draws a picture into the one or two cells it touches.
+fn __draw_part(layer: u8, x: i16, row: u16, picture: u8, width: i16) {
     let column = (x >> 3) as u16;
-    let row = y as u16;
     let inset = x & 7;
     let mut tile = __letter_tile(layer, column, row);
     if tile >= __LETTER_TILES {
@@ -52,14 +64,24 @@ fn __write_letter(layer: u8, x: i16, y: i16, code: u8) -> i16 {
         // Paper up to where the letter begins.
         if inset > 0 { hal::draw_letter(tile, 0 as u8, 0); }
     }
-    hal::draw_letter(tile, letter, inset);
-    let width = __WIDTHS[letter] as i16;
+    hal::draw_letter(tile, picture, inset);
     if inset + width > 8 {
         tile = __letter_tile(layer, column + 1, row);
         if tile >= __LETTER_TILES { tile = __new_letter_tile(layer, column + 1, row); }
-        hal::draw_letter(tile, letter, inset - 8);
+        hal::draw_letter(tile, picture, inset - 8);
     }
-    x + width
+}
+
+// Below a letter without a tail, nothing stays of what was there before.
+fn __cut_tails(layer: u8, x: i16, row: u16, width: i16) {
+    let column = (x >> 3) as u16;
+    let inset = x & 7;
+    let mut tile = __letter_tile(layer, column, row);
+    if tile < __LETTER_TILES { hal::draw_letter(tile, 0 as u8, inset); }
+    if inset + width > 8 {
+        tile = __letter_tile(layer, column + 1, row);
+        if tile < __LETTER_TILES { hal::draw_letter(tile, 0 as u8, 0); }
+    }
 }
 
 fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {

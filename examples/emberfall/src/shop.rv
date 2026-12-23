@@ -6,19 +6,19 @@ const WARES: [Item; 7] = [
 
 fn shop() {
     let mut line = 0;
-    window(LEFT + 20, 0, 12, 4);
+    window(LEFT + 20, 0, 12, 3);
     label(LEFT + 21, 1, "Gold");
     while line >= 0 {
-        tally(LEFT + 22, 2, party.gold, 6);
-        window(LEFT, 0, 20, 9);
+        tally(LEFT + 25, 1, party.gold, 6);
+        window(LEFT, 0, 20, 16);
         for i in 0..WARES.len() {
-            label(LEFT + 3, 1 + i, ITEM_NAMES[WARES[i]]);
-            tally(LEFT + 15, 1 + i, ITEM_PRICE[WARES[i]] as i32, 3);
+            label(LEFT + 3, 1 + i * LINE, ITEM_NAMES[WARES[i]]);
+            tally(LEFT + 15, 1 + i * LINE, ITEM_PRICE[WARES[i]] as i32, 3);
         }
         line = pick(LEFT + 1, 1, WARES.len(), line);
         if line >= 0 { buy(WARES[line]); }
     }
-    close(LEFT, 0, 32, 9);
+    close(LEFT, 0, 32, 16);
 }
 
 fn buy(item: Item) {

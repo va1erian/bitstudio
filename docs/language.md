@@ -264,12 +264,19 @@ without ink is 4 pixels wide. In a font of several colours, the darkest is taken
 for a shadow and falls into the gap, unless a letter begins with it, as with an
 outline.
 
+Letters like `g` and `y` can hang below the line. A font has these tails in 96 more
+tiles after the first 96, in the same order, so its picture is twice as high; most of
+them are empty. A tail is drawn into the tile below its letter, and a letter without
+one takes away what an older one left there. So lines are at least two tiles apart
+with such a font, and nothing else belongs right below a line.
+`front.text` leaves tails out.
+
 These letters are drawn into tiles set aside for them, 1 to 256, as many as `font:`
 says; `font: 100;` uses the built-in font. They take room from the other tiles, of
 which a playfield has 1024 on PC and Super Nintendo. A tile belongs to the cell a
 letter was written to and is free again when that cell shows something else, so
 clear a text as any other, with `fill`. Count one for each 8 pixels of text on the
-screen; when all are taken, the oldest text loses its tiles to the new one.
+screen, and one or two for each tail; when all are taken, the oldest text loses its tiles to the new one.
 
 A [stage](#assets) whose pictures need the room takes some of these tiles, and has
 fewer to draw letters into; one that leaves none is an error. A stage forgets the

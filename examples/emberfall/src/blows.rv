@@ -8,6 +8,8 @@ component Body { seat: i16, x: i16, y: i16 }
 component Burning { turn: i16 }
 
 sprite FIGHTERS: (32, 32) = "gfx/fighters.png";
+// Digits without a background, for numbers over the picture.
+tiles DIGITS = "gfx/digits.png";
 sprite SLASH: (32, 32) = "gfx/slash.png";
 
 // The pictures of a hero in a fight, in the order of their sheet.

@@ -72,6 +72,9 @@ fn counts_letters(sources: &[Source]) -> bool {
 fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets::Graphics) {
     let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
     let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
+    let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
+    let has_tails = tails.iter().any(|&n| n > 0);
+    let tails = cx.table("__TAILS".into(), Ty::U8, tails);
     let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
     let (stages, at_first) = (taken.len() as u16, taken[0]);
     let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
@@ -99,6 +102,8 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             "__LETTERS_TAKEN_AT_FIRST",
             Symbol::Value(Type::U16, at_first),
         ),
+        ("__TAILS", Symbol::Table(Type::U8, tails, LETTERS as u16)),
+        ("__HAS_TAILS", Symbol::Value(Type::Bool, has_tails.into())),
         ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
     ];
     for (name, symbol) in constants {

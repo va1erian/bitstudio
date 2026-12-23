@@ -1,6 +1,8 @@
 //! Loads the pictures and maps a program names.
 
-use rivet_assets::{AssetError, Map, Packer, Picture, SpriteId, TileSet, TileSetId, letter_widths};
+use rivet_assets::{
+    AssetError, Map, Packer, Picture, SpriteId, TileSet, TileSetId, letter_tails, letter_widths,
+};
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{File, Font, Item, Name};
@@ -35,6 +37,8 @@ pub struct Graphics {
     pub letters_taken: Vec<u16>,
     /// The width of each letter in pixels.
     pub widths: Vec<u8>,
+    /// The picture with the tail of each letter, or 0.
+    pub tails: Vec<u8>,
 }
 
 /// Loads every asset and declares its name. The tiles of the font are only in
@@ -46,9 +50,9 @@ pub fn load<'a>(
     counts_letters: bool,
 ) -> Graphics {
     let mut packer = Packer::new(cx.target);
-    let (font, widths) = match font(cx, trees, files, &mut packer, counts_letters) {
-        Ok((id, widths)) => (Some(id), widths),
-        Err(_) => (None, vec![8; LETTERS]),
+    let (font, widths, tails) = match font(cx, trees, files, &mut packer, counts_letters) {
+        Ok((id, own)) => (Some(id), letter_widths(&own), letter_tails(&own)),
+        Err(_) => (None, vec![8; LETTERS], vec![0; LETTERS]),
     };
     let mut pictures = Pictures::default();
     for item in trees.iter().flat_map(|f| &f.items) {
@@ -128,6 +132,7 @@ pub fn load<'a>(
         letters_taken: packed.letters_taken,
         assets: packed.assets,
         widths,
+        tails,
     }
 }
 
@@ -181,14 +186,14 @@ fn stages<'a>(
     }
 }
 
-/// Adds the font, and returns its sheet and the widths of its letters.
+/// Adds the font, and returns its sheet and its picture.
 fn font<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
     files: &dyn Files,
     packer: &mut Packer,
     counts_letters: bool,
-) -> Checked<(TileSetId, Vec<u8>)> {
+) -> Checked<(TileSetId, Picture)> {
     let mut fonts = trees
         .iter()
         .flat_map(|f| &f.items)
@@ -223,7 +228,7 @@ fn font<'a>(
         let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
         asset_result(cx, *span, added)?;
     }
-    Ok((id, letter_widths(&picture)))
+    Ok((id, picture))
 }
 
 fn letter_tiles(cx: &mut Context<'_>, span: Span, tiles: u32) -> Checked<u16> {

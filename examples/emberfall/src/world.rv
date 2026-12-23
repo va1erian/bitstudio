@@ -24,7 +24,7 @@ const HAND: u8 = 6;
 // What is in video memory in each area. Windows and letters always are.
 stage IN_WORLD { WORLD, HEROES, BANDIT, THINGS }
 stage IN_VILLAGE { VILLAGE, HEROES, VILLAGE_FOLK, FIRE }
-stage IN_HOUSE { HOUSE, HEROES, HOUSE_FOLK, THINGS }
+stage IN_HOUSE { HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE }
 stage IN_CAVE { CAVE, HEROES, WYRM_ASLEEP, THINGS }
 
 map WORLD_MAP = "maps/world.map";

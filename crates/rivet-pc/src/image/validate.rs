@@ -131,12 +131,15 @@ fn stage_fits(stage: &Stage, tiles: usize) -> bool {
         })
 }
 
-/// Whether there are no letters, or all of them and the tiles to draw them into.
+/// Whether there are no letters, or all of them, perhaps with tails, and the
+/// tiles to draw them into.
 fn lettering_fits(lettering: &Lettering, tiles: usize) -> bool {
     let pictures = lettering.pictures.len();
     let wanted = usize::from(lettering.tiles);
     (pictures == 0 && wanted == 0)
-        || (pictures == LETTERS * TILE_BYTES && usize::from(lettering.first) + wanted <= tiles)
+        || (pictures.is_multiple_of(TILE_BYTES)
+            && (LETTERS..=2 * LETTERS).contains(&(pictures / TILE_BYTES))
+            && usize::from(lettering.first) + wanted <= tiles)
 }
 
 fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {
