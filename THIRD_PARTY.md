@@ -1,6 +1,6 @@
 # Third-party code
 
-MD Studio is GPL-3.0-or-later ([`LICENSE`](LICENSE)). This file records the
+BitStudio is GPL-3.0-or-later ([`LICENSE`](LICENSE)). This file records the
 third-party code taken into the tree or linked from git.
 
 ## xui and xui-paint

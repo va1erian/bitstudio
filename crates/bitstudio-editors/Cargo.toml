@@ -1,0 +1,20 @@
+[package]
+name = "bitstudio-editors"
+description = "BitStudio's asset editors: pixel art and tile maps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-assets.workspace = true
+xui-core.workspace = true
+xui-paint.workspace = true
+
+[dev-dependencies]
+xui.workspace = true
+xui-canvas.workspace = true
+
+[lints]
+workspace = true

@@ -290,5 +290,5 @@ before, and `|` is only for the reader. Each track loops on its own.
 ## Other functions
 
 `random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
-(256 is a full turn) and give a `fix`; `log(value)` prints to MD Studio's console
+(256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.

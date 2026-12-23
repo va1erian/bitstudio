@@ -9,7 +9,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/va1erian/mdstudio"
+repository = "https://github.com/va1erian/bitstudio"
 
 [workspace.dependencies]
 rivet-mir = { path = "crates/rivet-mir" }
@@ -23,7 +23,7 @@ rivet-machine = { path = "crates/rivet-machine" }
 rivet-emu = { path = "crates/rivet-emu" }
 rivet-screen = { path = "crates/rivet-screen" }
 rivet-project = { path = "crates/rivet-project" }
-mdstudio-editors = { path = "crates/mdstudio-editors" }
+bitstudio-editors = { path = "crates/bitstudio-editors" }
 xui-paint = { path = "vendor/xui-paint" }
 
 # The Mega Drive and Super Nintendo cores (GPL-3.0). Always pin a rev.

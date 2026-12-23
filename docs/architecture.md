@@ -1,6 +1,6 @@
 # Architecture
 
-MD Studio is a game language, **Rivet**, with compilers for three machines and
+BitStudio is a game language, **Rivet**, with compilers for three machines and
 an IDE around them.
 
 ```text
@@ -8,7 +8,7 @@ an IDE around them.
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude.rv)       ├▶ rivet-m68k    Mega Drive ROM
                                                          └▶ rivet-w65816  Super Nintendo ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
- rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), mdstudio (IDE)
+ rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
 ```
 
@@ -27,8 +27,8 @@ an IDE around them.
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
-| `mdstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `mdstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
+| `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
+| `bitstudio-editors` | The IDE's asset editors: pictures (the vendored `xui-paint`) and tile maps |
 
 ## Principles
 
@@ -138,7 +138,7 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 
 ## The IDE
 
-`mdstudio` is one xui app: `ui::Studio` holds the widgets and takes every
+`bitstudio` is one xui app: `ui::Studio` holds the widgets and takes every
 `Msg`. What can take long runs elsewhere and answers with a message:
 
 - **Checks and builds** (`jobs`) run on worker threads. A check covers the text
