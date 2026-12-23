@@ -115,6 +115,7 @@ impl Studio {
     }
 
     pub(super) fn asset_saved(&mut self) {
+        self.asset_editors.reload_assets();
         self.refresh_tree();
         self.request_check();
     }

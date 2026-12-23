@@ -39,6 +39,9 @@ pub trait AssetEditors {
     /// unsaved changes is told to close, which lets it ask its user. True when
     /// there was one, and the IDE then stays as it is.
     fn close_unsaved(&mut self) -> bool;
+
+    /// Told after any editor wrote a file: maps show pictures that may be new.
+    fn reload_assets(&mut self);
 }
 
 /// The editors of `mdstudio-editors`, each file in a window of its own.
@@ -85,5 +88,9 @@ impl AssetEditors for EditorWindows {
     fn close_unsaved(&mut self) -> bool {
         let unsaved = self.windows.iter().filter(|w| w.has_unsaved_changes());
         unsaved.inspect(|window| window.request_close()).count() > 0
+    }
+
+    fn reload_assets(&mut self) {
+        self.windows.iter().for_each(EditorWindow::reload_assets);
     }
 }

@@ -3,8 +3,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rivet_assets::Picture;
-
 use crate::EditorError;
 
 /// The most pictures listed, so a huge folder cannot stall the editor.
@@ -64,30 +62,6 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EditorError>
             let _ = fs::remove_file(&temporary);
             EditorError::file(path, error)
         })
-}
-
-/// Writes a new, fully transparent `width` x `height` PNG at `path`. Sides are
-/// 1 to 1024 pixels; an existing file is never overwritten.
-pub fn create_picture(path: &Path, width: u32, height: u32) -> Result<(), EditorError> {
-    const MAX_SIDE: u32 = 1024;
-    if !(1..=MAX_SIDE).contains(&width) || !(1..=MAX_SIDE).contains(&height) {
-        let message = format!("picture sides must be 1 to {MAX_SIDE} pixels");
-        return Err(EditorError::file(path, message));
-    }
-    let picture = Picture {
-        width,
-        height,
-        pixels: vec![[0; 4]; (width * height) as usize],
-    };
-    let bytes = picture
-        .encode_png()
-        .map_err(|error| EditorError::file(path, error))?;
-    fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
-        .and_then(|mut file| std::io::Write::write_all(&mut file, &bytes))
-        .map_err(|error| EditorError::file(path, error))
 }
 
 #[cfg(test)]

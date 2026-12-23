@@ -54,6 +54,8 @@ impl AssetEditors for Holding {
         self.0.set(self.0.get() + 1);
         self.0.get() == 1
     }
+
+    fn reload_assets(&mut self) {}
 }
 
 #[test]

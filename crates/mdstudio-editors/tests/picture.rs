@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use common::{Scratch, ball, capture, child, read_picture, with_host, write_picture};
-use mdstudio_editors::{PictureWindow, create_picture, open_picture};
+use mdstudio_editors::{PictureWindow, open_picture};
 use xui_canvas::snapshot::{Snapshot, SnapshotError, render_with, try_render};
 use xui_core::backend::BackendError;
 use xui_core::{Dip, Theme};
@@ -128,20 +128,6 @@ fn a_file_that_is_not_a_picture_is_not_opened() {
         assert_eq!(backend.window_count(), 1);
         assert_eq!(fs::read(&path).unwrap(), b"not a picture");
     });
-}
-
-#[test]
-fn a_new_picture_is_transparent_and_never_overwrites() {
-    let scratch = Scratch::new("create");
-    let path = scratch.0.join("gfx/new.png");
-    create_picture(&path, 24, 8).unwrap();
-    let picture = read_picture(&path);
-    assert_eq!((picture.width, picture.height), (24, 8));
-    assert!(picture.pixels.iter().all(|p| p[3] == 0));
-    assert!(create_picture(&path, 8, 8).is_err());
-    assert_eq!(read_picture(&path).width, 24);
-    assert!(create_picture(&scratch.0.join("gfx/huge.png"), 4096, 8).is_err());
-    assert!(create_picture(&scratch.0.join("gfx/none.png"), 0, 8).is_err());
 }
 
 #[test]
