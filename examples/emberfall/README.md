@@ -24,7 +24,7 @@ by the pixel. Only the numbers that fly off in a fight keep to the cells.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
 letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer,
-147 in the village: enough for a full message box
+at least 137, in the open land: enough for a full message box
 with a question. So call `screen.stage` before writing, and add no larger windows
 to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
 hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.py`.
@@ -60,6 +60,19 @@ whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,
 `play`, `play_music` and `warp`. Items and spells have scripts of their own in
 `src/items.rv` and `src/spells.rv`, and areas have one for entering and one for
 leaving in `src/world.rv`.
+
+## Behind things
+
+People walk behind trees, fences, roofs and the brazier. An area is painted in two
+layers: the ground is in `back`, and the tops of things are in `front`, over the
+sprites. `draw_cell` in `src/world.rv` puts both, from one map: the sheet of an area
+has the ground in its upper half and, in the same order, the tops in its lower half.
+`tools/emberfall_art/stage.py` finds the tops by itself, from where people can stand.
+
+Windows are in `front` too, which goes with the map. So place them with `put`, `fill`
+and `label` of `src/ui.rv`, which count from the corner of the screen, and take them
+away with `close`, which shows the tops again. Open them only while the leader
+stands.
 
 ## Pictures
 
