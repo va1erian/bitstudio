@@ -20,9 +20,18 @@ pub fn span(text: &str, place: &Place) -> LineSpan {
     let line = place.line.saturating_sub(1);
     let content = text.split('\n').nth(line).unwrap_or("");
     let start = place.column.saturating_sub(1);
-    let length = text
-        .get(place.start..place.end.max(place.start))
-        .map_or(1, |s| s.split('\n').next().unwrap_or("").chars().count());
+    // The place's offsets count the file's bytes, CRLF and all, so only their
+    // difference means something in this text.
+    let bytes = place.end.saturating_sub(place.start);
+    let length = content
+        .char_indices()
+        .skip(start)
+        .scan(0, |taken, (_, c)| {
+            let before = *taken;
+            *taken += c.len_utf8();
+            (before < bytes).then_some(())
+        })
+        .count();
     let end = (start + length).min(content.chars().count());
     LineSpan {
         line,
@@ -87,5 +96,13 @@ mod tests {
                 end: 3
             }
         );
+    }
+
+    #[test]
+    fn offsets_of_a_crlf_file_do_not_matter() {
+        let text = "a\nb\nc\n  nope();\n";
+        let crlf = text.replace('\n', "\r\n");
+        let found = span(text, &place(&crlf, "nope", 4, 3));
+        assert_eq!((found.line, found.start, found.end), (3, 2, 6));
     }
 }

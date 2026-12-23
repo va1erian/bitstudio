@@ -1,10 +1,12 @@
 //! One run of a game on its own thread, at 60 frames a second.
 
 use super::shared::{Frame, Shared, Signal};
+use crate::jobs::panic_message;
 use rivet_machine::audio::Audio;
 use rivet_machine::pace::Pacer;
 use rivet_machine::{Machine, Pad, picture_png};
 use rivet_project::Game;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -48,18 +50,20 @@ impl GameSession {
         let (commands, inbox) = mpsc::channel();
         let shared = Arc::new(Shared::default());
         let worker = shared.clone();
-        let thread = std::thread::spawn(move || match game.machine() {
-            Ok(machine) => Runner {
-                machine,
-                sound: options.sound.then(Audio::open).flatten(),
-                shared: worker,
-                notify: Box::new(notify),
-                paused: false,
-                failed: false,
-                frames: 0,
-            }
-            .run(&inbox),
-            Err(error) => notify(Signal::Failed(error.to_string())),
+        let thread = std::thread::spawn(move || {
+            contained(&notify, || match game.machine() {
+                Ok(machine) => Runner {
+                    machine,
+                    sound: options.sound.then(Audio::open).flatten(),
+                    shared: worker,
+                    notify: &notify,
+                    paused: false,
+                    failed: false,
+                    frames: 0,
+                }
+                .run(&inbox),
+                Err(error) => notify(Signal::Failed(error.to_string())),
+            });
         });
         GameSession {
             commands: Some(commands),
@@ -106,23 +110,31 @@ impl Drop for GameSession {
         // Closing the channel is what ends the loop.
         self.commands = None;
         if let Some(thread) = self.thread.take() {
-            // A panic in an emulator core has already been printed.
+            // The thread only panics if `notify` does.
             let _ = thread.join();
         }
     }
 }
 
-struct Runner {
+/// Runs `work`, reporting a panic of the machine as a failure of the game.
+fn contained(notify: &dyn Fn(Signal), work: impl FnOnce()) {
+    if let Err(panic) = catch_unwind(AssertUnwindSafe(work)) {
+        let message = panic_message(panic.as_ref());
+        notify(Signal::Failed(format!("the machine crashed: {message}")));
+    }
+}
+
+struct Runner<'a> {
     machine: Box<dyn Machine>,
     sound: Option<Audio>,
     shared: Arc<Shared>,
-    notify: Box<dyn Fn(Signal) + Send>,
+    notify: &'a dyn Fn(Signal),
     paused: bool,
     failed: bool,
     frames: u64,
 }
 
-impl Runner {
+impl Runner<'_> {
     fn run(mut self, commands: &Receiver<Command>) {
         let mut pacer = Pacer::new(Instant::now());
         let mut samples = Vec::new();
@@ -234,6 +246,7 @@ mod tests {
     use super::*;
     use crate::testing::TempFolder;
     use rivet_project::{TEMPLATES, Target};
+    use std::cell::RefCell;
 
     fn wait(until: impl Fn() -> bool) {
         let start = Instant::now();
@@ -290,5 +303,15 @@ mod tests {
             })
             .unwrap();
         assert!(failure.starts_with("src/main.rv:4: "), "{failure}");
+    }
+
+    #[test]
+    fn a_crash_of_the_machine_is_a_failure_of_the_game() {
+        let told = RefCell::new(Vec::new());
+        contained(&|signal| told.borrow_mut().push(signal), || {
+            panic!("bad opcode")
+        });
+        let failed = Signal::Failed("the machine crashed: bad opcode".into());
+        assert_eq!(told.into_inner(), [failed]);
     }
 }
