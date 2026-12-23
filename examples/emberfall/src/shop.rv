@@ -1,0 +1,41 @@
+// Buying and resting.
+
+const WARES: [Item; 7] = [
+    Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
+];
+
+fn shop() {
+    let mut line = 0;
+    window(LEFT + 20, 0, 12, 4);
+    front.text(LEFT + 21, 1, "GOLD");
+    while line >= 0 {
+        tally(LEFT + 22, 2, party.gold, 6);
+        window(LEFT, 0, 20, 9);
+        for i in 0..WARES.len() {
+            front.text(LEFT + 3, 1 + i, ITEM_NAMES[WARES[i]]);
+            tally(LEFT + 15, 1 + i, ITEM_PRICE[WARES[i]] as i32, 3);
+        }
+        line = pick(LEFT + 1, 1, WARES.len(), line);
+        if line >= 0 { buy(WARES[line]); }
+    }
+    close(LEFT, 0, 32, 9);
+}
+
+fn buy(item: Item) {
+    if !ask(ITEM_NOTES[item]) { return; }
+    if pay(ITEM_PRICE[item]) {
+        play(CHEST);
+        put_in_bag(item);
+    } else {
+        talk("DORA", "Come back with more gold, dear.");
+    }
+}
+
+// A night's sleep.
+fn rest() {
+    fade_out();
+    heal_party();
+    wait(40);
+    play(HEAL);
+    fade_in();
+}

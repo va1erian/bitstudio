@@ -4,10 +4,11 @@ use rivet_syntax::{TokenKind, lex_line};
 use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
 
 /// Words that begin declarations. The compiler does not reserve them.
-pub const DECLARATIONS: [&str; 12] = [
+pub const DECLARATIONS: [&str; 13] = [
     "component",
     "resource",
     "system",
+    "script",
     "start",
     "on",
     "event",

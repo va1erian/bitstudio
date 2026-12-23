@@ -1,0 +1,110 @@
+// The heroes. The seat of a hero is their number in every list here.
+
+enum Job { Knight, Mage, Ranger }
+enum Stat { Might, Agility, Body, Mind, Luck }
+
+const SEATS: i16 = 3;
+const STATS: i16 = 5;
+const STAT_NAMES: [text; 5] = ["MIGHT", "AGILITY", "BODY", "MIND", "LUCK"];
+const JOB_NAMES: [text; 3] = ["KNIGHT", "MAGE", "RANGER"];
+const HERO_NAMES: [text; 3] = ["BRAN", "LYRA", "FINN"];
+
+resource party {
+    size: i16 = 0,
+    gold: i32 = 30,
+}
+
+resource hero {
+    job: [Job; 3] = [Job::Knight, Job::Mage, Job::Ranger],
+    level: [i16; 3] = [1; 3],
+    // Experience that is not spent yet.
+    xp: [i32; 3] = [0; 3],
+    hp: [i16; 3] = [0; 3],
+    most_hp: [i16; 3] = [0; 3],
+    mp: [i16; 3] = [0; 3],
+    most_mp: [i16; 3] = [0; 3],
+    // Five for each hero.
+    stats: [i16; 15] = [0; 15],
+    weapon: [Item; 3] = [Item::Dagger, Item::Staff, Item::Dagger],
+    armor: [Item; 3] = [Item::Tunic; 3],
+}
+
+fn stat(who: i16, which: Stat) -> i16 {
+    hero.stats[who * STATS + which as i16]
+}
+
+// The sum of `count` dice with `sides` sides.
+fn dice(count: i16, sides: i16) -> i16 {
+    let mut sum = 0;
+    for i in 0..count { sum += random(sides as u16) as i16 + 1; }
+    sum
+}
+
+// What stats are good for:
+//   might    hits harder          agility  acts earlier, hits and dodges
+//   body     health and defence   mind     magic          luck  critical hits
+fn attack_of(who: i16) -> i16 {
+    stat(who, Stat::Might) + ITEM_POWER[hero.weapon[who]] + hero.level[who]
+}
+
+fn defence_of(who: i16) -> i16 {
+    stat(who, Stat::Body) / 2 + ITEM_POWER[hero.armor[who]] + hero.level[who] / 2
+}
+
+// Health and magic of a new hero, from their stats.
+fn ready(who: i16) {
+    hero.most_hp[who] = 14 + stat(who, Stat::Body);
+    hero.most_mp[who] = match hero.job[who] {
+        Job::Knight => 0,
+        Job::Mage => stat(who, Stat::Mind),
+        Job::Ranger => stat(who, Stat::Mind) / 2,
+    };
+    restore(who);
+}
+
+fn restore(who: i16) {
+    hero.hp[who] = hero.most_hp[who];
+    hero.mp[who] = hero.most_mp[who];
+}
+
+fn heal(who: i16, points: i16) {
+    hero.hp[who] = (hero.hp[who] + points).min(hero.most_hp[who]);
+}
+
+fn heal_party() {
+    for who in 0..party.size { restore(who); }
+}
+
+fn standing() -> i16 {
+    let mut count = 0;
+    for who in 0..party.size {
+        if hero.hp[who] > 0 { count += 1; }
+    }
+    count
+}
+
+// ---- Levels ----
+
+// Experience is spent: each level has a price.
+fn level_price(who: i16) -> i32 {
+    let level = hero.level[who] as i32;
+    10 * level * level - 5 * level + 10
+}
+
+fn can_rise(who: i16) -> bool {
+    hero.xp[who] >= level_price(who)
+}
+
+fn rise(who: i16, which: Stat) {
+    hero.xp[who] -= level_price(who);
+    hero.level[who] += 1;
+    hero.stats[who * STATS + which as i16] += 2;
+    let health = 4 + stat(who, Stat::Body) / 4;
+    hero.most_hp[who] += health;
+    heal(who, health);
+    if hero.job[who] != Job::Knight {
+        let magic = 1 + stat(who, Stat::Mind) / 5;
+        hero.most_mp[who] += magic;
+        hero.mp[who] += magic;
+    }
+}

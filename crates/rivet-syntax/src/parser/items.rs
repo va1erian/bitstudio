@@ -15,6 +15,7 @@ const STARTERS: &[&str] = &[
     "event",
     "fn",
     "system",
+    "script",
     "start",
     "on",
     "sprite",
@@ -94,6 +95,10 @@ impl Parser<'_> {
                     None
                 };
                 Ok(Item::System(name, when, self.block()?))
+            }
+            "script" => {
+                let name = self.name("the script's name")?;
+                Ok(Item::Script(name, self.block()?))
             }
             "start" => Ok(Item::Start(first.span, self.block()?)),
             "on" => {

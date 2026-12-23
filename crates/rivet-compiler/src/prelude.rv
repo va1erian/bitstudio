@@ -98,6 +98,40 @@ fn __frame() {
     }
 }
 
+// ---- Scripts ----
+//
+// A script runs beside the main loop, which calls it between two frames. To
+// wait, it calls `__turn`, which runs the systems and ends the frame. So a
+// system can never wait: it would call itself.
+
+// The scripts that wait for their turn, in a ring.
+resource __queue: [script; 8] = [none; 8];
+resource __first: u16 = 0;
+resource __waiting: u16 = 0;
+// Whether a script runs or is about to.
+resource __scripted: bool = false;
+
+fn run(what: script) {
+    if what != none && __waiting < 8 {
+        __queue[(__first + __waiting) & 7] = what;
+        __waiting += 1;
+        __scripted = true;
+    }
+}
+
+fn __next_script() -> script {
+    let next = __queue[__first];
+    __first = (__first + 1) & 7;
+    __waiting -= 1;
+    next
+}
+
+fn wait(frames: u16) {
+    for i in 0..frames {
+        __turn();
+    }
+}
+
 // ---- Playfields ----
 
 fn __put(layer: u8, x: i16, y: i16, t: tile) {
@@ -126,6 +160,18 @@ fn __text(layer: u8, x: i16, y: i16, t: text) {
         let letter = __TEXT[start + i] as u16 - 32;
         hal::set_cell(layer, x as u16 + i, y as u16, (__FONT + letter).over());
     }
+}
+
+fn __text_len(t: text) -> i16 {
+    __TEXT[t as u16] as i16
+}
+
+fn __text_at(t: text, at: i16) -> u8 {
+    if at < 0 || at >= __text_len(t) { 0 } else { __TEXT[t as u16 + 1 + at as u16] }
+}
+
+fn letter(code: u8) -> tile {
+    (__FONT + (code.max(32) as u16 - 32)).over()
 }
 
 fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {

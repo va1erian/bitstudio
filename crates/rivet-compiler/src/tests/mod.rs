@@ -2,6 +2,7 @@
 
 mod errors;
 mod review;
+mod scripts;
 mod values;
 mod world;
 

@@ -63,6 +63,16 @@ fn blocks_ifs_and_matches_are_values() {
 }
 
 #[test]
+fn branches_are_converted_after_they_agree() {
+    let body = "let small = 300 as i16;
+        log((if small > 0 { small } else { 0 }) as i32);
+        log((if small < 0 { small } else { 7 }) as i32);
+        log((match small { 300 => 9, _ => small }) as i32);
+        log((if small > 0 { 70000 } else { 1 }) as i32);";
+    assert_eq!(logs("", body), [300, 7, 9, 70000]);
+}
+
+#[test]
 fn match_arms_take_short_statements() {
     let declarations = "resource n: i32 = 0; event E(a: i32); on E(a) { log(a); }
         fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => emit E(n), 3 => return, _ => {} } log(n); }";

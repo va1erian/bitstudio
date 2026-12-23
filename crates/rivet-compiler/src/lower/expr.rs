@@ -4,6 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
+use super::control::branches_tell;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
@@ -19,6 +20,7 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Fix(value) => Ok(Value::constant(Type::Fix, *value)),
             ExprKind::Bool(value) => Ok(Value::constant(Type::Bool, i32::from(*value))),
             ExprKind::Str(text) => Ok(Value::constant(Type::Text, self.cx.text(span, text)?)),
+            ExprKind::None if want == Some(Type::Script) => Ok(Value::constant(Type::Script, 0)),
             ExprKind::None => Ok(Value::constant(Type::Entity, NO_ENTITY)),
             ExprKind::Name(name) => self.name(span, name),
             ExprKind::Path(owner, member) => self.path(owner, member),
@@ -80,6 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Script(value, _)) => Ok(Value::constant(Type::Script, value)),
             Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
             Some(Symbol::Table(..) | Symbol::Resource(..)) => self
                 .cx
@@ -118,7 +121,9 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
         let to = self.cx.plain_type(ty)?;
-        let operand = self.expr(value, Some(to))?;
+        // Branches agree on a type of their own, which is converted then.
+        let hint = (!branches_tell(value)).then_some(to);
+        let operand = self.expr(value, hint)?;
         let from = operand.ty;
         let countable = matches!(from, Type::Bool | Type::Enum(_) | Type::Tile | Type::Color);
         // The prelude sees the numbers behind every type.

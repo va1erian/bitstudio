@@ -2,7 +2,7 @@
 
 use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Arm, Block, Expr, Pattern};
+use rivet_syntax::ast::{Arm, Block, Expr, ExprKind, Pattern};
 
 use super::operator::adapts;
 use super::{Lowerer, Value};
@@ -25,6 +25,25 @@ fn number(branch: &Checked<Branch>) -> Option<Type> {
 
 fn block_adapts(block: &Block) -> bool {
     block.tail.as_ref().is_some_and(|tail| adapts(tail))
+}
+
+/// Whether this is an `if` or a `match` with a branch that has a type already.
+pub(super) fn branches_tell(expr: &Expr) -> bool {
+    match &expr.kind {
+        ExprKind::If(_, then, other) => {
+            !block_adapts(then) || other.as_ref().is_some_and(|other| tells(other))
+        }
+        ExprKind::Match(_, arms) => arms.iter().any(|arm| tells(&arm.body)),
+        _ => false,
+    }
+}
+
+fn tells(expr: &Expr) -> bool {
+    match &expr.kind {
+        ExprKind::Block(block) => !block_adapts(block),
+        ExprKind::If(..) | ExprKind::Match(..) => branches_tell(expr),
+        _ => !adapts(expr),
+    }
 }
 
 impl<'a> Lowerer<'_, 'a> {

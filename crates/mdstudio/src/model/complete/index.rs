@@ -111,6 +111,7 @@ impl Index {
             }
             Item::Event(name, _) => self.global(name, "event", Other),
             Item::Function(function) => self.global(&function.name, signature(function), Call),
+            Item::Script(name, _) => self.global(name, "script", Variable),
             Item::Sprite(name, ..) => {
                 self.global(name, "sprite", Variable);
                 self.constants(name, &["width", "height", "frames"]);

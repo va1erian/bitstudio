@@ -174,3 +174,22 @@ fn ticks_and_sound_run_on_every_machine() {
         assert!(loudest > 0.02, "{} is silent: {loudest}", target.title());
     }
 }
+
+#[test]
+fn scripts_wait_on_every_machine() {
+    let source = "component Talk { what: script }
+        resource frames: i16 = 0;
+        system count { frames += 1; if frames == 5 { for (t: Talk) { run(t.what); } } }
+        fn say(y: i16, words: text) -> i16 {
+            let mut at = 0;
+            while at < words.len() { front.put(at, y, letter(words.at(at))); at += 1; wait(2); }
+            at
+        }
+        script hello {
+            for y in 1..4 { let n = say(y, \"HELLO WORLD\"); front.number(14, y, n as i32, 3); }
+            run(after);
+        }
+        script after { say(6, \"AND THEN\"); front.number(14, 6, script.running as i32, 1); }
+        start { spawn (Talk { what: hello }); }";
+    same_everywhere(source, 150, |_| Pad(0));
+}

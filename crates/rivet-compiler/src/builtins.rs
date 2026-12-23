@@ -52,6 +52,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "ticks", "u16"),
     word("screen", "fade", "(level: u8)"),
     word("screen", "backdrop", "(color)"),
+    word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
     word("target", "snes", "bool"),
@@ -68,6 +69,9 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
     word("", "touching", "(a: Entity, b: Entity) -> bool"),
+    word("", "run", "(script)"),
+    word("", "wait", "(frames: u16), in a script"),
+    word("", "letter", "(code: u8) -> tile"),
     word("", "play", "(sound)"),
     word("", "play_music", "(music)"),
     word("", "stop_music", "()"),
@@ -80,6 +84,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "front", "the playfield in front"),
     word("", "back", "the playfield behind"),
     word("", "screen", "the picture"),
+    word("", "script", "the running script"),
     word("", "pad", "the first pad"),
     word("", "pad2", "the second pad"),
     word("", "target", "the machine compiled for"),
@@ -89,7 +94,7 @@ pub const COMPLETIONS: &[Completion] = &[
 pub fn is_object(name: &str) -> bool {
     matches!(
         name,
-        "front" | "back" | "screen" | "pad" | "pad2" | "target"
+        "front" | "back" | "screen" | "script" | "pad" | "pad2" | "target"
     )
 }
 

@@ -37,6 +37,8 @@ pub enum Item {
     Function(Function),
     /// `system name when condition { .. }`
     System(Name, Option<Expr>, Block),
+    /// `script name { .. }`
+    Script(Name, Block),
     /// `start { .. }`
     Start(Span, Block),
     /// `on Event(a, b) { .. }`

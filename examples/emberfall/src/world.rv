@@ -1,0 +1,195 @@
+// Areas, the camera, and the part of the map that is on the screen.
+
+tiles WORLD = "gfx/world.png";
+sprite PEOPLE: (16, 16) = "gfx/people.png";
+sprite THINGS: (16, 16) = "gfx/things.png";
+
+map WORLD_MAP = "maps/world.map";
+map VILLAGE_MAP = "maps/village.map";
+map HOUSE_MAP = "maps/house.map";
+map CAVE_MAP = "maps/cave.map";
+
+enum Area { World, Village, House, Cave }
+
+const AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
+const AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
+// Each area can have a script for coming and one for going.
+const AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
+const AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
+
+enum View { Nothing, Explore, Fight }
+
+resource view: View = View::Nothing;
+resource here: Area = Area::House;
+resource leader: Entity = none;
+// The song that plays, so that it goes on from the village into a house.
+resource song_of: Area = Area::World;
+resource silent: bool = true;
+resource screen_shift: i16 = 0;
+
+// The pixel of the area at the corner of the screen, and the tile that was
+// there when the map was last drawn.
+resource camera { x: i16, y: i16, column: i16, row: i16 }
+
+// The pixel of an area someone stands at, and the cell of 16 pixels, which
+// changes as soon as a step begins.
+component At { x: i16, y: i16, column: i16, row: i16 }
+component Walk { left: u8, dir: Dir }
+// Someone drawn from PEOPLE: the first of their six pictures.
+component Person { look: u8 }
+// Nobody can walk here.
+component Solid;
+// The scripts of a place: `a` pressed in front of it, or stepping on it.
+component Talk { what: script }
+component Tread { what: script }
+// Walks about now and then.
+component Wander { wait: u8 }
+// A hero behind the leader.
+component Follows { seat: i16 }
+// A chest: what is in it, and the flag that says it is empty.
+component Chest { item: Item, gold: i16, flag: Flag }
+
+// ---- Placing things ----
+
+fn person(row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
+    spawn (
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: PEOPLE },
+        At { x: x * 16, y: y * 16, column: x, row: y },
+        Walk { left: 0, dir: dir },
+        Person { look: (row * 6) as u8 },
+        Solid,
+        Talk { what: what },
+    )
+}
+
+fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
+    spawn (
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: THINGS, frame: frame },
+        At { x: x * 16, y: y * 16, column: x, row: y },
+        Solid,
+        Talk { what: what },
+    )
+}
+
+// An invisible place that can be looked at.
+fn spot(x: i16, y: i16, what: script) {
+    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
+}
+
+// An invisible place that acts when the party steps on it.
+fn trap(x: i16, y: i16, what: script) {
+    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
+}
+
+fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
+    let e = thing(if is(flag) { 1 } else { 0 }, x, y, open_chest);
+    e.add(Chest { item: item, gold: gold, flag: flag });
+}
+
+script open_chest {
+    let flag = who[Chest].flag;
+    if is(flag) {
+        say("It is empty.");
+        return;
+    }
+    set(flag);
+    who[Sprite].frame = 1;
+    if who[Chest].gold > 0 { give_gold(who[Chest].gold); } else { give(who[Chest].item); }
+}
+
+// ---- Entering an area ----
+
+fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
+    view = View::Nothing;
+    here = area;
+    for e @ (At) { despawn e; }
+    place_party(x, y, dir);
+    match area {
+        Area::World => fill_world(),
+        Area::Village => fill_village(),
+        Area::House => fill_house(),
+        Area::Cave => fill_cave(),
+    }
+    show_area();
+}
+
+// The leader is made first and so drawn on top of the others.
+fn place_party(x: i16, y: i16, dir: Dir) {
+    for seat in 0..party.size {
+        let e = person(seat_look(seat), x, y, dir, none);
+        e.remove(Solid);
+        e.remove(Talk);
+        if seat == 0 { leader = e; } else { e.add(Follows { seat: seat }); }
+    }
+}
+
+fn seat_look(seat: i16) -> i16 {
+    match hero.job[seat] { Job::Knight => 0, Job::Ranger => 1, Job::Mage => 2 }
+}
+
+// Draws the area again and plays its song.
+fn show_area() {
+    front.clear();
+    aim_camera();
+    draw_area();
+    view = View::Explore;
+    let same = song_of == here || is_home(song_of) && is_home(here);
+    if silent || !same { play_music(AREA_SONGS[here]); }
+    song_of = here;
+    silent = false;
+}
+
+fn is_home(area: Area) -> bool {
+    area == Area::Village || area == Area::House
+}
+
+// ---- The camera ----
+
+fn aim_camera() {
+    let area = AREA_MAPS[here];
+    camera.x = aim(leader[At].x - screen.width / 2 + 8, area.width * 8 - screen.width);
+    camera.y = aim(leader[At].y - screen.height / 2 + 8, area.height * 8 - screen.height);
+}
+
+// Keeps the camera inside the area, and small areas in the middle.
+fn aim(wanted: i16, most: i16) -> i16 {
+    if most < 0 { most / 2 } else { wanted.clamp(0, most) }
+}
+
+fn cell_at(x: i16, y: i16) -> tile {
+    let cell = AREA_MAPS[here].at(x, y);
+    if cell < 0 { blank } else { WORLD + cell }
+}
+
+fn draw_area() {
+    back.clear();
+    camera.column = camera.x >> 3;
+    camera.row = camera.y >> 3;
+    for x in 0..WIDE + 1 { draw_column(camera.column + x); }
+}
+
+// One tile more than the screen shows, on each side that comes next.
+fn draw_column(x: i16) {
+    for y in camera.row - 1..camera.row + 30 { back.put(x, y, cell_at(x, y)); }
+}
+
+fn draw_row(y: i16) {
+    for x in camera.column - 1..camera.column + WIDE + 2 { back.put(x, y, cell_at(x, y)); }
+}
+
+system follow_leader when view == View::Explore {
+    aim_camera();
+    let column = camera.x >> 3;
+    let row = camera.y >> 3;
+    if column > camera.column { camera.column = column; draw_column(column + WIDE); }
+    if column < camera.column { camera.column = column; draw_column(column); }
+    if row > camera.row { camera.row = row; draw_row(row + 28); }
+    if row < camera.row { camera.row = row; draw_row(row); }
+    back.scroll(camera.x + screen_shift, camera.y);
+    for (pos: mut Pos, at: At) {
+        pos.x = (at.x - camera.x - screen_shift) as fix;
+        pos.y = (at.y - camera.y) as fix;
+    }
+}
