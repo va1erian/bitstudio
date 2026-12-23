@@ -1,0 +1,53 @@
+//! Calls of functions and of the hardware layer.
+
+use rivet_mir::{Expr, FuncId, HalOp, LocalId, Ty};
+
+use super::{Gen, Operand, label};
+use crate::alloc::HAL_ARGS;
+
+impl Gen<'_> {
+    pub(super) fn call(&mut self, result: Option<LocalId>, callee: FuncId, args: &[Expr]) {
+        let types = &self.program.funcs[callee.index()].locals;
+        for (i, (arg, ty)) in args.iter().zip(types).enumerate() {
+            let at = self.alloc.local(callee, LocalId(i as u16));
+            let mark = self.mark();
+            self.set_scalar(at, *ty, arg);
+            self.release(mark);
+        }
+        self.out.call(&label(callee));
+        if let Some(result) = result {
+            let at = self.alloc.local(self.id, result);
+            self.out.with("sta", &Operand::Mem(at));
+            if self.func.locals[result.index()] == Ty::I32 {
+                self.out.with("stx", &Operand::Mem(at.wrapping_add(2)));
+            }
+        }
+    }
+
+    /// Arguments go into fixed words; the result comes back in A.
+    pub(super) fn hal(&mut self, result: Option<LocalId>, op: HalOp, args: &[Expr]) {
+        let routine = match op {
+            HalOp::EndFrame => "rt_end_frame",
+            HalOp::Sprite => "rt_sprite",
+            HalOp::SetCell => "rt_set_cell",
+            HalOp::GetCell => "rt_get_cell",
+            HalOp::Scroll => "rt_scroll",
+            HalOp::SetColor => "rt_set_color",
+            HalOp::Fade => "rt_fade",
+            HalOp::Pad => "rt_pad",
+            HalOp::Voice => "rt_voice",
+            // Nothing to print on: the argument is pure, so skip it too.
+            HalOp::Log => return,
+        };
+        for (i, arg) in args.iter().enumerate() {
+            let mark = self.mark();
+            self.assign16(&Operand::Mem(HAL_ARGS + 2 * i as u16), arg);
+            self.release(mark);
+        }
+        self.out.call(routine);
+        if let Some(result) = result {
+            let at = self.alloc.local(self.id, result);
+            self.out.with("sta", &Operand::Mem(at));
+        }
+    }
+}

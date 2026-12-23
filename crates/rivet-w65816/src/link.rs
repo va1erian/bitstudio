@@ -1,0 +1,190 @@
+//! Places code and data into HiROM banks and writes the cartridge header.
+//!
+//! Banks `$C0`-`$FF` map the ROM linearly and run at full speed with FastROM.
+//! The upper half of bank `$C0` is also seen at `$00:8000`, where the vectors
+//! point; the runtime lives there.
+
+use std::fmt::Write as _;
+
+use crate::asm::{self, Output};
+use crate::{BuildError, math};
+
+const ROM_BASE: u32 = 0xC0_0000;
+const RUNTIME: u32 = 0xC0_8000;
+/// The extended header starts here.
+const RUNTIME_END: u32 = 0xC0_FFB0;
+const BANKS: u32 = 64;
+/// Files below 64 KiB are taken for LoROM; this leaves a margin.
+const MIN_SIZE: usize = 0x2_0000;
+
+const PARTS: [&str; 7] = [
+    include_str!("runtime/vars.s"),
+    include_str!("runtime/boot.s"),
+    include_str!("runtime/frame.s"),
+    include_str!("runtime/video.s"),
+    include_str!("runtime/sprite.s"),
+    include_str!("runtime/sound.s"),
+    include_str!("runtime/apu.s"),
+];
+
+/// A function to place.
+pub(crate) struct Function {
+    /// Its assembly, starting with its label.
+    pub text: String,
+    /// Indices of the functions that call it.
+    pub callers: Vec<usize>,
+}
+
+fn runtime(prelude: &str, init: &str) -> String {
+    let mut out = format!("{prelude}\n.org ${RUNTIME:06X}\n");
+    for part in PARTS {
+        out.push_str(part);
+    }
+    out.push_str(include_str!("runtime/math.s"));
+    out.push_str(&math::products());
+    out.push_str(init);
+    out
+}
+
+fn measure(text: &str) -> Result<u32, BuildError> {
+    Ok(asm::assemble(text, true)?.len() as u32)
+}
+
+/// First fit into the free regions of the ROM.
+struct Space {
+    regions: Vec<(u32, u32)>,
+}
+
+impl Space {
+    fn new(runtime_size: u32) -> Result<Space, BuildError> {
+        if RUNTIME + runtime_size > RUNTIME_END {
+            return Err(BuildError::TooLarge("the runtime's bank is full".into()));
+        }
+        let mut regions = vec![(ROM_BASE, RUNTIME), (RUNTIME + runtime_size, RUNTIME_END)];
+        regions.extend((1..BANKS).map(|b| {
+            let start = ROM_BASE + (b << 16);
+            (start, start + 0x1_0000)
+        }));
+        Ok(Space { regions })
+    }
+
+    fn take(&mut self, size: u32) -> Result<u32, BuildError> {
+        let region = self
+            .regions
+            .iter_mut()
+            .find(|(from, to)| to - from >= size)
+            .ok_or_else(|| BuildError::TooLarge("the program does not fit in the ROM".into()))?;
+        let at = region.0;
+        region.0 += size;
+        Ok(at)
+    }
+}
+
+/// Uses `JSR`/`RTS` for functions whose callers all share their bank. The code
+/// only shrinks, so every placement stays valid.
+fn shorten_calls(functions: &mut [Function], at: &[u32]) {
+    for f in 0..functions.len() {
+        let callers = functions[f].callers.clone();
+        if callers.is_empty() || callers.iter().any(|&c| at[c] >> 16 != at[f] >> 16) {
+            continue;
+        }
+        let call = format!("    jsl f{f}\n");
+        let short = format!("    jsr.w f{f}\n");
+        for c in callers {
+            functions[c].text = functions[c].text.replace(&call, &short);
+        }
+        functions[f].text = functions[f].text.replace("    rtl\n", "    rts\n");
+    }
+}
+
+/// Assembles the whole ROM: the program, its data and the runtime.
+pub(crate) fn link(
+    prelude: &str,
+    init: &str,
+    mut functions: Vec<Function>,
+    data: Vec<String>,
+) -> Result<Output, BuildError> {
+    let runtime = runtime(prelude, init);
+    let mut space = Space::new(measure(&runtime)?)?;
+    let mut at = Vec::with_capacity(functions.len());
+    for function in &functions {
+        at.push(space.take(measure(&function.text)?)?);
+    }
+    let mut places = Vec::with_capacity(data.len());
+    for block in &data {
+        places.push(space.take(measure(block)?)?);
+    }
+    shorten_calls(&mut functions, &at);
+    let mut source = runtime;
+    let texts = functions.iter().map(|f| &f.text).chain(&data);
+    for (text, address) in texts.zip(at.iter().chain(&places)) {
+        let _ = write!(source, "\n.org ${address:06X}\n{text}");
+    }
+    Ok(asm::assemble(&source, false)?)
+}
+
+/// The ROM image with its header, vectors and checksum.
+pub(crate) fn image(code: &Output, title: &str) -> Result<Vec<u8>, BuildError> {
+    let end = code
+        .segments
+        .iter()
+        .map(|(at, bytes)| (at - ROM_BASE) as usize + bytes.len())
+        .max()
+        .unwrap_or(0);
+    let size = end.next_power_of_two().max(MIN_SIZE);
+    let mut rom = vec![0u8; size];
+    for (at, bytes) in &code.segments {
+        let at = (at - ROM_BASE) as usize;
+        rom[at..at + bytes.len()].copy_from_slice(bytes);
+    }
+    header(&mut rom, title);
+    for (offset, symbol) in [
+        (0xFFE4, "crash_entry"), // COP
+        (0xFFE6, "crash_entry"), // BRK
+        (0xFFE8, "crash_entry"), // ABORT
+        (0xFFEA, "nmi_entry"),
+        (0xFFEE, "irq_entry"),
+        (0xFFF4, "crash_entry"), // the emulation-mode vectors
+        (0xFFF8, "crash_entry"),
+        (0xFFFA, "crash_entry"),
+        (0xFFFC, "reset"),
+        (0xFFFE, "crash_entry"),
+    ] {
+        let address = *code
+            .symbols
+            .get(symbol)
+            .ok_or_else(|| BuildError::Internal(format!("no `{symbol}`")))?;
+        rom[offset..offset + 2].copy_from_slice(&(address as u16).to_le_bytes());
+    }
+    checksum(&mut rom);
+    Ok(rom)
+}
+
+/// The cartridge header at `$FFC0` (fullsnes, "SNES Cartridge ROM Header").
+fn header(rom: &mut [u8], title: &str) {
+    let mut name = [b' '; 21];
+    let printable = title
+        .chars()
+        .map(|c| if c.is_ascii_graphic() { c } else { ' ' });
+    for (slot, c) in name.iter_mut().zip(printable) {
+        *slot = c.to_ascii_uppercase() as u8;
+    }
+    rom[0xFFC0..0xFFD5].copy_from_slice(&name);
+    rom[0xFFD5] = 0x31; // HiROM, FastROM
+    rom[0xFFD6] = 0x00; // ROM only
+    rom[0xFFD7] = (rom.len() / 1024).trailing_zeros() as u8;
+    rom[0xFFD8] = 0x00; // no SRAM
+    rom[0xFFD9] = 0x01; // North America: NTSC
+    rom[0xFFDA] = 0x00;
+    rom[0xFFDB] = 0x00;
+}
+
+/// The sum of all bytes, with the checksum fields counted as `FFFF 0000`.
+fn checksum(rom: &mut [u8]) {
+    rom[0xFFDC..0xFFE0].copy_from_slice(&[0xFF, 0xFF, 0, 0]);
+    let sum = rom
+        .iter()
+        .fold(0u16, |sum, &b| sum.wrapping_add(u16::from(b)));
+    rom[0xFFDC..0xFFDE].copy_from_slice(&(!sum).to_le_bytes());
+    rom[0xFFDE..0xFFE0].copy_from_slice(&sum.to_le_bytes());
+}

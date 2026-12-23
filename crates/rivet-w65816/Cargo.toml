@@ -1,0 +1,17 @@
+[package]
+name = "rivet-w65816"
+description = "Rivet's Super Nintendo backend: 65816 and SPC700 assemblers, code generator and runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir.workspace = true
+
+[dev-dependencies]
+wdc65816-emu.workspace = true
+
+[lints]
+workspace = true
