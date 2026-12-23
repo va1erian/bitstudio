@@ -1,0 +1,113 @@
+//! MIR to 68000 assembly.
+//!
+//! Conventions of the generated code: values are computed in `d0`-`d2`, the
+//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, and functions
+//! return in `d0`. A `U8` value fills the low word of its register with zeros
+//! above it; `U16`/`I16` use the low word only.
+
+mod binary;
+mod calls;
+mod cond;
+mod data;
+mod expr;
+mod fixed;
+mod layout;
+mod muldiv;
+mod operand;
+mod regs;
+mod stmt;
+mod store;
+
+use std::fmt::Write as _;
+
+use rivet_mir::{Expr, Func, FuncId, Program, Ty};
+
+use crate::BuildError;
+use layout::HIGH;
+
+/// Code and data for a program, ready to follow the runtime.
+pub(crate) struct Generated {
+    pub text: String,
+    pub ram_used: u32,
+}
+
+/// The state of generating one program.
+struct Gen<'p> {
+    program: &'p Program,
+    layout: layout::Layout,
+    registers: regs::Registers,
+    out: String,
+    /// The function being generated.
+    func: FuncId,
+    /// Which of `d0`-`d2` are not holding a value, as a bit mask.
+    free: u8,
+    labels: u32,
+    /// The `continue` and `break` labels of the enclosing loops.
+    loops: Vec<(String, String)>,
+}
+
+impl<'p> Gen<'p> {
+    /// Appends an instruction.
+    fn asm(&mut self, text: impl std::fmt::Display) {
+        let _ = writeln!(self.out, "    {text}");
+    }
+
+    /// A fresh label.
+    fn label(&mut self) -> String {
+        self.labels += 1;
+        format!("x{}", self.labels)
+    }
+
+    fn place(&mut self, label: &str) {
+        let _ = writeln!(self.out, "{label}:");
+    }
+
+    fn function(&self) -> &'p Func {
+        &self.program.funcs[self.func.index()]
+    }
+
+    fn type_of(&self, expr: &Expr) -> Ty {
+        self.program.type_of(self.function(), expr)
+    }
+
+    /// Claims a free temporary register.
+    fn take(&mut self) -> Option<u8> {
+        let register = (0..3).find(|r| self.free & (1 << r) != 0)?;
+        self.free &= !(1 << register);
+        Some(register)
+    }
+
+    fn release(&mut self, register: u8) {
+        if register < 3 {
+            self.free |= 1 << register;
+        }
+    }
+}
+
+pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
+    let graph = calls::call_graph(program)?;
+    let layout = layout::layout(program, &graph)?;
+    let ram_used = layout.used;
+    let mut generator = Gen {
+        program,
+        registers: regs::assign(program, &graph),
+        layout,
+        out: String::new(),
+        func: program.entry,
+        free: 0b111,
+        labels: 0,
+        loops: Vec::new(),
+    };
+    generator.symbols();
+    generator.game_init();
+    for id in 0..program.funcs.len() {
+        generator.func = FuncId(id as u16);
+        generator.function_body();
+    }
+    generator.tables();
+    data::assets(&mut generator.out, program)?;
+    Ok(Generated {
+        text: generator.out,
+        ram_used,
+    })
+}

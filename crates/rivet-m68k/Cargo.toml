@@ -1,0 +1,17 @@
+[package]
+name = "rivet-m68k"
+description = "68000 assembler, code generator and Mega Drive runtime for Rivet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir = { workspace = true }
+
+[dev-dependencies]
+m68000-emu = { workspace = true }
+
+[lints]
+workspace = true

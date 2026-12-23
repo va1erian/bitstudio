@@ -1,0 +1,125 @@
+//! Static allocation of work RAM.
+//!
+//! `$FF8000..` is reached by sign-extended 16-bit addresses, so it holds the
+//! runtime's variables, scalar globals, function frames and as many arrays as
+//! fit. `$FF0000..` holds the playfield shadow maps and the remaining arrays.
+//! Functions never recurse, so each frame is placed above the frames of every
+//! possible caller and unrelated functions share memory.
+
+use rivet_mir::{FuncId, Global, Program, Ty};
+
+use super::calls::CallGraph;
+use crate::BuildError;
+
+/// Start of work RAM (Genesis Software Manual, "Memory Map").
+pub(crate) const RAM: u32 = 0x00FF_0000;
+/// Two playfield shadow maps of 64x32 words each.
+pub(crate) const SHADOW_BYTES: u32 = 2 * 64 * 32 * 2;
+/// First address reached by `(xxx).w` in RAM, as a 32-bit value.
+pub(crate) const HIGH: u32 = 0xFFFF_8000;
+/// Bytes of runtime variables at [`HIGH`]; `runtime/defs.s` lays them out.
+pub(crate) const RUNTIME_BYTES: u32 = 0x500;
+/// The stack occupies the top of RAM and grows down from 0.
+const STACK_BYTES: u32 = 0x400;
+const HIGH_END: u32 = 0u32.wrapping_sub(STACK_BYTES);
+
+/// Where everything lives. Addresses at or above [`HIGH`] are short.
+pub(crate) struct Layout {
+    pub globals: Vec<u32>,
+    /// Address of every local of every function.
+    pub locals: Vec<Vec<u32>>,
+    /// Bytes of RAM in use, stack included.
+    pub used: u32,
+}
+
+/// Bytes a scalar takes: 8-bit values are kept as words.
+pub(crate) fn scalar_bytes(ty: Ty) -> u32 {
+    ty.bytes().max(2)
+}
+
+fn array_bytes(global: &Global, len: u16) -> u32 {
+    (global.ty.bytes() * u32::from(len)).next_multiple_of(2)
+}
+
+pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, BuildError> {
+    let mut high = HIGH + RUNTIME_BYTES;
+    let mut globals = vec![0; program.globals.len()];
+    let scalars = program.globals.iter().enumerate();
+    for (i, global) in scalars.clone().filter(|(_, g)| g.len.is_none()) {
+        globals[i] = high;
+        high = take(high, scalar_bytes(global.ty))?;
+    }
+    let (locals, frames) = frames(program, graph, high)?;
+    high = take(high, frames)?;
+
+    let mut arrays: Vec<(usize, u32)> = scalars
+        .filter_map(|(i, g)| g.len.map(|len| (i, array_bytes(g, len))))
+        .collect();
+    arrays.sort_by_key(|&(_, bytes)| bytes);
+    let mut low = RAM + SHADOW_BYTES;
+    for (i, bytes) in arrays {
+        if high.checked_add(bytes).is_some_and(|end| end <= HIGH_END) {
+            globals[i] = high;
+            high += bytes;
+        } else if low + bytes <= RAM + 0x8000 {
+            globals[i] = low;
+            low += bytes;
+        } else {
+            return Err(BuildError::OutOfRam);
+        }
+    }
+    Ok(Layout {
+        globals,
+        locals,
+        used: (low - RAM) + (high - HIGH) + STACK_BYTES,
+    })
+}
+
+fn take(cursor: u32, bytes: u32) -> Result<u32, BuildError> {
+    cursor
+        .checked_add(bytes)
+        .filter(|&end| end <= HIGH_END)
+        .ok_or(BuildError::OutOfRam)
+}
+
+/// Overlays the frames along the call graph; returns addresses and the total.
+fn frames(
+    program: &Program,
+    graph: &CallGraph,
+    base: u32,
+) -> Result<(Vec<Vec<u32>>, u32), BuildError> {
+    let sizes: Vec<u32> = program
+        .funcs
+        .iter()
+        .map(|f| f.locals.iter().map(|&ty| scalar_bytes(ty)).sum())
+        .collect();
+    let mut offsets = vec![0u32; program.funcs.len()];
+    // Callers come before callees in the reverse of a callees-first order.
+    for &FuncId(id) in graph.callees_first.iter().rev() {
+        let id = usize::from(id);
+        let end = offsets[id] + sizes[id];
+        for callee in &graph.callees[id] {
+            offsets[callee.index()] = offsets[callee.index()].max(end);
+        }
+    }
+    let total = offsets.iter().zip(&sizes).map(|(o, s)| o + s).max();
+    let total = total.unwrap_or(0);
+    take(base, total)?;
+    let locals = program
+        .funcs
+        .iter()
+        .zip(&offsets)
+        .map(|(func, &offset)| {
+            let mut at = base + offset;
+            func.locals
+                .iter()
+                .map(|&ty| {
+                    let address = at;
+                    at += scalar_bytes(ty);
+                    address
+                })
+                .collect()
+        })
+        .collect();
+    Ok((locals, total))
+}
