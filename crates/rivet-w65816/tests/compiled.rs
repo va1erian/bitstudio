@@ -109,3 +109,48 @@ fn every_row_written_before_the_first_frame_arrives_as_on_pc() {
     assert!(wrong.is_empty(), "lines that differ: {wrong:?}");
     assert!(snes.chunks(248 * 8).all(|row| row.contains(&true)));
 }
+
+#[test]
+fn every_wave_has_the_asked_pitch_and_volume_zero_is_silent() {
+    for wave in ["square", "pulse", "triangle", "saw", "noise"] {
+        // 220 Hz for a second, then volume 0.
+        let source = format!(
+            "music TUNE {{ speed: 60, track {{ wave: {wave}, volume: 12, decay: 0, notes: \"A3 A3 A3 A3\" }} }}
+             resource turns: u16 = 0;
+             start {{ play_music(TUNE); }}
+             system hush {{ turns += 1; if turns == 90 {{ stop_music(); }} }}"
+        );
+        let mut snes = console::boot(&rivet::program(&source));
+        run(&mut snes.0, 30);
+        let mut audio = Vec::new();
+        snes.0.take_audio(&mut audio);
+        audio.clear();
+        run(&mut snes.0, 30);
+        snes.0.take_audio(&mut audio);
+        let mean = audio.iter().map(|s| s[0]).sum::<f32>() / audio.len() as f32;
+        let loudest = audio.iter().fold(0f32, |m, s| m.max(s[0].abs()));
+        let rises = audio
+            .windows(2)
+            .filter(|w| w[0][0] < mean && w[1][0] >= mean)
+            .count();
+        let seconds = audio.len() as f32 / 48_000.0;
+        let pitch = rises as f32 / seconds;
+        println!("{wave}: peak {loudest}, {pitch} Hz");
+        assert!(loudest > 0.05, "{wave} is silent");
+        if wave == "noise" {
+            assert!(pitch > 500.0, "not noise: {pitch}");
+        } else {
+            assert!((200.0..240.0).contains(&pitch), "{wave}: {pitch} Hz");
+        }
+        run(&mut snes.0, 90);
+        audio.clear();
+        snes.0.take_audio(&mut audio);
+        audio.clear();
+        run(&mut snes.0, 30);
+        snes.0.take_audio(&mut audio);
+        let spread = audio
+            .iter()
+            .fold(0f32, |m, s| m.max((s[0] - audio[0][0]).abs()));
+        assert!(spread < 0.01, "{wave} still sounds: {spread}");
+    }
+}

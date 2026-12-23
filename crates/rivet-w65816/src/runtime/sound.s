@@ -77,7 +77,9 @@ sound_flush:
     lda.w VOICE_WANT,x
     cmp #4
     bne @tone
-    ; The noise rate is shared: the pitch's note number / 4.
+    ; The noise rate is shared and three table entries make an octave: a
+    ; quarter of the note number, plus 13 so that the noise is clocked near 32
+    ; times the pitch, as on the PC.
     lda.w VOICE_WANT+2,x
     lsr
     lsr
@@ -85,7 +87,12 @@ sound_flush:
     lsr
     lsr
     lsr
-    and #$001F
+    clc
+    adc #13
+    cmp #32
+    bcc @rate
+    lda #31
+@rate:
     ora #$0020          ; echo writes stay off
     cmp.w SND_FLG
     beq @noise
