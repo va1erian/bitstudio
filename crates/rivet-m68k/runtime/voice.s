@@ -80,11 +80,11 @@ hal_voice:
     move.w d6,V_PITCH(a2)
     tst.w d7
     beq .silent_fm
+    jsr write_pitch                     ; may write the patch as well
     cmp.b V_PATCH(a2),d5
     beq .patched
     jsr write_patch
 .patched:
-    jsr write_pitch
     jsr write_level
     tst.b V_KEYED(a2)
     bne .done
@@ -98,23 +98,54 @@ hal_voice:
     movem.l (sp)+,d3-d7/a2
     rts
 
-; The harmonics of wave d5: register $30 (multiple) of the four operators.
+; d0 = 4 * the entry of wave d5 in the patch tables, whose second half is for
+; notes from HIGH_NOTE on.
+patch_entry:
+    move.w d5,d0
+    tst.b V_HIGH(a2)
+    beq .low
+    addq.w #4,d0
+.low:
+    lsl.w #2,d0
+    rts
+
+; The timbre of wave d5: how the operators are connected, how strongly the two
+; modulators ($40 and $44) act, and the multiples ($30) of all four.
 write_patch:
     move.b d5,V_PATCH(a2)
-; Also used when a note moves to or from the top octaves, where the multiples
-; are doubled for each octave that the block number cannot express. A harmonic
-; past the largest multiple, 15, is inaudible there and joins the fundamental.
-write_multiples:
     movem.l d5-d7,-(sp)
     jsr ym_channel
-    move.w d5,d0
-    lsl.w #2,d0
+    jsr patch_entry
+    move.w d0,d5
+    lsr.w #2,d0
+    lea patch_connection,a1
+    move.b (a1,d0.w),d1
+    move.w #$B0,d0
+    add.w d4,d0
+    jsr ym_write
+    lea patch_level,a1
+    adda.w d5,a1
+    moveq #$40,d6
+    add.w d4,d6
+    moveq #1,d7
+.modulator:
+    move.b (a1)+,d1
+    move.w d6,d0
+    jsr ym_write
+    addq.w #4,d6
+    dbra d7,.modulator
+; Multiples are doubled for each octave that the block number cannot express,
+; from C8 on. A harmonic past the largest multiple, 15, is
+; inaudible there and joins the fundamental.
     lea patch_multiple,a1
-    adda.w d0,a1
+    adda.w d5,a1
     moveq #$30,d6
     add.w d4,d6
     moveq #0,d5
-    move.b V_SHIFT(a2),d5
+    move.b V_HIGH(a2),d5
+    beq .doubled
+    subq.w #1,d5
+.doubled:
     moveq #3,d7
 .operator:
     moveq #0,d1
@@ -129,10 +160,22 @@ write_multiples:
     jsr ym_write
     addq.w #4,d6
     dbra d7,.operator
+    tst.b V_KEYED(a2)
+    beq .quiet
+    ; Both pairs have to start together, or their sum is another wave: key off
+    ; and on again.
+    jsr key_code
+    moveq #$28,d0
+    moveq #0,d2
+    jsr ym_write
+    ori.w #$F0,d1
+    jsr ym_write
+.quiet:
     movem.l (sp)+,d5-d7
     rts
 
-; Total level of the four carriers of channel d3 for volume d7, wave d5.
+; Total level of the two carriers ($48 and $4C) of channel d3 for volume
+; d7, wave d5.
 write_level:
     movem.l d5-d7,-(sp)
     jsr ym_channel
@@ -143,13 +186,12 @@ write_level:
     moveq #0,d6
     move.b (a1,d7.w),d6
 .silent:
-    move.w d5,d0
-    lsl.w #2,d0
-    lea patch_level,a1
+    jsr patch_entry
+    lea patch_level+2,a1
     adda.w d0,a1
-    moveq #$40,d5
+    moveq #$48,d5
     add.w d4,d5
-    moveq #3,d7
+    moveq #1,d7
 .operator:
     moveq #0,d1
     move.b (a1)+,d1
@@ -165,7 +207,8 @@ write_level:
     movem.l (sp)+,d5-d7
     rts
 
-; Frequency of pitch d6 (MIDI note * 16) for channel d3, wave d5. The table
+; Frequency of pitch d6 (MIDI note * 16) for channel d3, wave d5, volume d7;
+; and the timbre, if the note came to or left the top octaves. The table
 ; holds one octave of F-numbers for block 4.
 write_pitch:
     jsr ym_channel
@@ -183,24 +226,28 @@ write_pitch:
     moveq #0,d1
 .low:
     moveq #0,d2
+    cmpi.w #HIGH_NOTE*16,d6
+    bcs .block
+    moveq #1,d2
     cmpi.w #7,d1
     bls .block
-    move.w d1,d2                        ; octaves above the last block
-    subq.w #7,d2
-    moveq #7,d1
-    cmpi.w #3,d2
+    move.w d1,d2
+    subq.w #6,d2
+    moveq #7,d1                         ; the last block
+    cmpi.w #4,d2
     bls .block
-    moveq #3,d2
+    moveq #4,d2
 .block:
     lsl.w #8,d1
     lsl.w #3,d1
     or.w d1,d0                          ; block : F-number
     move.w d0,-(sp)
-    cmp.b V_SHIFT(a2),d2
-    beq .shifted
-    move.b d2,V_SHIFT(a2)
-    jsr write_multiples
-.shifted:
+    cmp.b V_HIGH(a2),d2
+    beq .same_height
+    move.b d2,V_HIGH(a2)
+    jsr write_patch
+    jsr write_level
+.same_height:
     jsr ym_channel
     move.w (sp),d1
     lsr.w #8,d1                         ; high byte first
