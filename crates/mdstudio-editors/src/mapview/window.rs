@@ -24,15 +24,26 @@ pub enum MapWindowMsg {
     View(MapMsg),
     /// The window's close button.
     Close,
-    /// The answer to "Save changes?": command 0 saves, 1 discards.
+    /// The answer to the open question. "Save changes?": command 0 saves, 1
+    /// discards. "The file has changed": command 0 overwrites, 1 reloads.
     Answer(TaskDialogAction),
+}
+
+/// What the window is asking.
+#[derive(Clone, Copy)]
+enum Question {
+    /// What to do with unsaved changes before closing.
+    Unsaved,
+    /// What to do about a file that changed on disk; `closing` closes the
+    /// window once it is overwritten.
+    Changed { closing: bool },
 }
 
 /// The app of a map editor window. [`open_map`] makes one in a secondary
 /// window; [`MapWindow::build`] makes one for a window the host already has.
 pub struct MapWindow {
     view: MapView<MapWindowMsg>,
-    prompt: Option<TaskDialog<MapWindowMsg>>,
+    prompt: Option<(Question, TaskDialog<MapWindowMsg>)>,
     dirty: Rc<Cell<bool>>,
     name: String,
 }
@@ -78,42 +89,83 @@ impl MapWindow {
         }
     }
 
-    fn ask(&mut self, ui: &mut Ui<MapWindowMsg>, title: &str, message: &str, save: &str) {
+    fn ask(&mut self, ui: &mut Ui<MapWindowMsg>, question: Question, title: &str, message: &str) {
+        let commands = match question {
+            Question::Unsaved => ["Save", "Don't Save"],
+            Question::Changed { .. } => ["Overwrite", "Reload"],
+        };
         let dialog = TaskDialog::new(ui, title, message)
-            .and_then(|dialog| dialog.icon(TaskDialogIcon::Warning).command(save))
-            .and_then(|dialog| dialog.command("Don't Save"));
+            .and_then(|dialog| dialog.icon(TaskDialogIcon::Warning).command(commands[0]))
+            .and_then(|dialog| dialog.command(commands[1]));
         match dialog {
             Ok(dialog) => {
                 let dialog = dialog.on_action(|action| Some(MapWindowMsg::Answer(action)));
                 dialog.open();
-                self.prompt = Some(dialog);
+                self.prompt = Some((question, dialog));
             }
             // Without a way to ask, keeping the window open loses nothing.
             Err(error) => ui.set_window_title(&format!("{} - {error}", self.name)),
         }
     }
 
-    fn answer(&mut self, ui: &mut Ui<MapWindowMsg>, action: TaskDialogAction) {
-        if let Some(prompt) = self.prompt.take() {
-            prompt.close();
-        }
-        match action {
-            TaskDialogAction::Command(0) => match self.view.save() {
-                Ok(()) => {
-                    self.dirty.set(false);
-                    ui.close();
-                }
-                Err(error) => {
-                    self.view.sync(ui);
-                    let message = error.to_string();
-                    self.ask(ui, "Could not save", &message, "Try again");
-                }
-            },
-            TaskDialogAction::Command(_) => {
+    fn ask_changed(&mut self, ui: &mut Ui<MapWindowMsg>, closing: bool) {
+        let message = format!("Another program changed {}.", self.name);
+        let question = Question::Changed { closing };
+        self.ask(ui, question, "The file has changed", &message);
+    }
+
+    /// What became of a save: closes if that was waiting for it, or asks.
+    fn saved(
+        &mut self,
+        ui: &mut Ui<MapWindowMsg>,
+        result: std::result::Result<(), EditorError>,
+        closing: bool,
+    ) {
+        match result {
+            Ok(()) if closing => {
                 self.dirty.set(false);
                 ui.close();
             }
-            TaskDialogAction::Cancel => {}
+            Ok(()) => {
+                self.view.sync(ui);
+                self.follow_changes(ui);
+            }
+            Err(error) => {
+                self.view.sync(ui);
+                if self.view.take_conflict() {
+                    self.ask_changed(ui, closing);
+                } else {
+                    let message = error.to_string();
+                    self.ask(ui, Question::Unsaved, "Could not save", &message);
+                }
+            }
+        }
+    }
+
+    fn answer(&mut self, ui: &mut Ui<MapWindowMsg>, action: TaskDialogAction) {
+        let Some((question, prompt)) = self.prompt.take() else {
+            return;
+        };
+        prompt.close();
+        match (question, action) {
+            (_, TaskDialogAction::Cancel) => {}
+            (Question::Unsaved, TaskDialogAction::Command(0)) => {
+                let result = self.view.save();
+                self.saved(ui, result, true);
+            }
+            (Question::Unsaved, _) => {
+                self.dirty.set(false);
+                ui.close();
+            }
+            (Question::Changed { closing }, TaskDialogAction::Command(0)) => {
+                let result = self.view.overwrite();
+                self.saved(ui, result, closing);
+            }
+            (Question::Changed { .. }, _) => {
+                // A failure is shown in the status bar.
+                let _ = self.view.reload(ui);
+                self.follow_changes(ui);
+            }
         }
     }
 }
@@ -132,11 +184,14 @@ impl App for MapWindow {
             MapWindowMsg::View(msg) => {
                 self.view.update(msg, ui);
                 self.follow_changes(ui);
+                if self.view.take_conflict() {
+                    self.ask_changed(ui, false);
+                }
             }
             MapWindowMsg::Close => {
                 if self.view.has_unsaved_changes() {
                     let message = format!("{} has unsaved changes.", self.name);
-                    self.ask(ui, "Save changes?", &message, "Save");
+                    self.ask(ui, Question::Unsaved, "Save changes?", &message);
                 } else {
                     ui.close();
                 }

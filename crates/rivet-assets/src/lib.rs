@@ -18,6 +18,6 @@ mod sprite;
 
 pub use error::AssetError;
 pub use font::font;
-pub use map::Map;
+pub use map::{Map, MapNotes};
 pub use packer::{Packed, Packer, SpriteId, TileSet, TileSetId};
 pub use picture::Picture;

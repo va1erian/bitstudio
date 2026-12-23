@@ -6,7 +6,7 @@ use rivet_assets::{Map, Picture};
 
 use crate::EditorError;
 use crate::map::TileSet;
-use crate::project::{pictures, write_atomic};
+use crate::project::pictures;
 
 /// A `.map` file read for editing.
 #[derive(Debug)]
@@ -14,6 +14,8 @@ pub struct MapFile {
     pub(super) root: PathBuf,
     pub(super) path: PathBuf,
     pub(super) map: Map,
+    /// The file as it was read, to notice when another program writes it.
+    pub(super) disk: Vec<u8>,
     /// The project's pictures, for the tile set list.
     pub(super) pictures: Vec<String>,
 }
@@ -27,9 +29,7 @@ impl MapFile {
         path: impl Into<PathBuf>,
     ) -> Result<MapFile, EditorError> {
         let (root, path) = (project_root.into(), path.into());
-        let text =
-            std::fs::read_to_string(&path).map_err(|error| EditorError::file(&path, error))?;
-        let map = Map::parse(&text).map_err(|error| EditorError::file(&path, error))?;
+        let (disk, map) = read(&path)?;
         let mut found = pictures(&root);
         if let Some(named) = &map.tiles
             && !found.contains(named)
@@ -41,6 +41,7 @@ impl MapFile {
             root,
             path,
             map,
+            disk,
             pictures: found,
         })
     }
@@ -54,15 +55,18 @@ impl MapFile {
     }
 }
 
+/// Reads the map at `path`, with the bytes it was read from.
+pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Map), EditorError> {
+    let bytes = std::fs::read(path).map_err(|error| EditorError::file(path, error))?;
+    let text = std::str::from_utf8(&bytes).map_err(|error| EditorError::file(path, error))?;
+    let map = Map::parse(text).map_err(|error| EditorError::file(path, error))?;
+    Ok((bytes, map))
+}
+
 /// Reads the tile set `relative` names in the project at `root`.
 pub(super) fn load_tiles(root: &Path, relative: &str) -> Result<TileSet, String> {
     let bytes = std::fs::read(root.join(relative))
         .map_err(|error| format!("Cannot read {relative}: {error}"))?;
     let picture = Picture::decode_png(&bytes).map_err(|error| format!("{relative}: {error}"))?;
     TileSet::new(picture).ok_or_else(|| format!("{relative} is smaller than one 8x8 tile"))
-}
-
-/// Writes `map` to `path`, replacing it only if the whole text was written.
-pub(super) fn save(path: &Path, map: &Map) -> Result<(), EditorError> {
-    write_atomic(path, map.to_text().as_bytes())
 }

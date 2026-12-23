@@ -3,13 +3,17 @@
 //! Player one: arrows, Z/X/C for A/B/C, Enter for Start. Player two: WASD and
 //! 1/2/3. F5 resets; Escape quits. Setting `RIVET_AUTOCLOSE_MS` closes the
 //! window by itself after that long, for smoke tests.
+//!
+//! A machine that fails leaves the window open with the reason on it.
 
 mod input;
+mod message;
 mod view;
 
 use crate::audio::Audio;
 use crate::pace::Pacer;
 use crate::{Machine, MachineError};
+use input::{Keyboard, Taps};
 use minifb::{Key, KeyRepeat, Window, WindowOptions};
 use std::time::{Duration, Instant};
 
@@ -22,7 +26,8 @@ const AUTOCLOSE: &str = "RIVET_AUTOCLOSE_MS";
 ///
 /// # Errors
 ///
-/// When the window cannot be used or the machine fails.
+/// When the window cannot be used or the machine fails; a failure of the
+/// machine is returned once the player has closed the window that shows it.
 pub fn run_window(
     mut machine: Box<dyn Machine>,
     title: &str,
@@ -45,33 +50,49 @@ pub fn run_window(
     let mut samples = Vec::new();
     let mut screen = Vec::new();
     let mut pacer = Pacer::new(Instant::now());
+    let taps = Taps::default();
+    window.set_input_callback(Box::new(taps.clone()));
+    let mut keyboard = Keyboard::default();
+    // Why the machine stopped, and the picture that says so.
+    let mut stopped: Option<(MachineError, Vec<u8>)> = None;
     while window.is_open()
         && !window.is_key_down(Key::Escape)
         && deadline.is_none_or(|deadline| Instant::now() < deadline)
     {
-        if window.is_key_pressed(Key::F5, KeyRepeat::No) {
-            machine.reset();
+        let tapped = taps.take();
+        if stopped.is_none() {
+            if window.is_key_pressed(Key::F5, KeyRepeat::No) {
+                machine.reset();
+            }
+            let pads = keyboard.pads(window.is_active(), &window.get_keys(), &tapped);
+            let outcome = machine.step(pads);
+            for line in machine.take_log() {
+                println!("{line}");
+            }
+            if let Err(error) = outcome {
+                let shown = message::picture(size, &error.to_string());
+                window.set_title(&format!("{title} - stopped: {error}"));
+                stopped = Some((error, shown));
+            }
+            machine.take_audio(&mut samples);
+            if let Some(sound) = &sound {
+                sound.push(&samples);
+            }
+            samples.clear();
         }
-        let outcome = machine.step(input::pads(|key| window.is_key_down(key)));
-        for line in machine.take_log() {
-            println!("{line}");
-        }
-        outcome?;
-        machine.take_audio(&mut samples);
-        if let Some(sound) = &sound {
-            sound.push(&samples);
-        }
-        samples.clear();
         // A minimised window can report no size at all.
         let (width, height) = window.get_size();
         let shown = (width.max(1), height.max(1));
-        view::blit(machine.picture(), size, shown, &mut screen);
+        let picture = stopped
+            .as_ref()
+            .map_or_else(|| machine.picture(), |(_, message)| message);
+        view::blit(picture, size, shown, &mut screen);
         window
             .update_with_buffer(&screen, shown.0, shown.1)
             .map_err(failed)?;
         std::thread::sleep(pacer.wait(Instant::now()));
     }
-    Ok(())
+    stopped.map_or(Ok(()), |(error, _)| Err(error))
 }
 
 /// How long `RIVET_AUTOCLOSE_MS` asks the window to stay open.

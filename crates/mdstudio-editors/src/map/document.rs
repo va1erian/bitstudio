@@ -105,6 +105,7 @@ impl Document {
     pub fn resize(&mut self, width: u16, height: u16) {
         let mut next = Map::new(width, height);
         next.tiles = self.map.tiles.clone();
+        next.notes = self.map.notes.resized(next.height);
         for y in 0..next.height.min(self.map.height) {
             for x in 0..next.width.min(self.map.width) {
                 next.set(x, y, self.map.get(x, y).unwrap_or(Map::EMPTY));
