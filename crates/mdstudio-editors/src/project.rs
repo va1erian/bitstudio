@@ -89,3 +89,26 @@ pub fn create_picture(path: &Path, width: u32, height: u32) -> Result<(), Editor
         .and_then(|mut file| std::io::Write::write_all(&mut file, &bytes))
         .map_err(|error| EditorError::file(path, error))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pictures_are_listed_and_writes_replace_whole_files() {
+        let root = std::env::temp_dir().join(format!("mdstudio-project-{}", std::process::id()));
+        for folder in ["gfx/more", "build", ".git"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        for file in ["z.PNG", "gfx/a.png", "gfx/more/b.png", "build/c.png"] {
+            write_atomic(&root.join(file), b"old").unwrap();
+        }
+        write_atomic(&root.join(".git/d.png"), b"old").unwrap();
+        assert_eq!(pictures(&root), ["gfx/a.png", "gfx/more/b.png", "z.PNG"]);
+        write_atomic(&root.join("z.PNG"), b"new").unwrap();
+        assert_eq!(fs::read(root.join("z.PNG")).unwrap(), b"new");
+        assert!(write_atomic(&root.join("none/a.png"), b"x").is_err());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 4, "no temporary file");
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

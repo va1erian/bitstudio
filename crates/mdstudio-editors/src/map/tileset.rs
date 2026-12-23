@@ -28,20 +28,15 @@ impl TileSet {
         self.picture.height / TILE
     }
 
-    /// How many tiles there are.
-    pub fn len(&self) -> u32 {
+    /// How many tiles there are; at least one.
+    pub fn count(&self) -> u32 {
         self.columns() * self.rows()
-    }
-
-    /// A tile set always has a tile.
-    pub fn is_empty(&self) -> bool {
-        false
     }
 
     /// The pixel at `x`, `y` (0..8) of `tile`, or `None` if there is no such
     /// tile.
     pub fn pixel(&self, tile: u32, x: u32, y: u32) -> Option<[u8; 4]> {
-        if tile >= self.len() || x >= TILE || y >= TILE {
+        if tile >= self.count() || x >= TILE || y >= TILE {
             return None;
         }
         let left = (tile % self.columns()) * TILE;

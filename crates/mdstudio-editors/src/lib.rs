@@ -7,11 +7,15 @@
 
 mod error;
 pub mod map;
+mod mapview;
 mod picture;
 mod project;
 mod window;
 
 pub use error::EditorError;
+pub use mapview::{
+    Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, Pointer, map_shortcut, open_map,
+};
 pub use picture::{PictureWindow, open_picture};
 pub use project::{create_picture, pictures};
 pub use window::EditorWindow;

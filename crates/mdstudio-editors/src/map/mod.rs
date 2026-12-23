@@ -13,5 +13,8 @@ pub use editor::{Editor, PointerButton, Tool};
 pub use stamp::Stamp;
 pub use tileset::{TILE, TileSet};
 
+#[cfg(test)]
+mod tests;
+
 /// A cell position, which may lie outside the map.
 pub type Cell = (i32, i32);
