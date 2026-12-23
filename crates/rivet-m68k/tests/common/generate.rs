@@ -1,57 +1,15 @@
 //! Random MIR programs without hardware operations.
 
+#[path = "rng.rs"]
+mod rng;
+
 use rivet_mir::assets::Assets;
 use rivet_mir::{
     BinOp, CmpOp, Expr, Func, FuncId, Global, GlobalId, LocalId, LogicOp, Program, Stmt, Table,
     TableId, Target, Ty, UnOp,
 };
 
-/// xorshift64*.
-pub struct Rng(u64);
-
-impl Rng {
-    pub fn new(seed: u64) -> Rng {
-        Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
-    }
-
-    pub fn below(&mut self, n: u64) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        (self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32) % n
-    }
-
-    fn pick<T: Copy>(&mut self, items: &[T]) -> T {
-        items[self.below(items.len() as u64) as usize]
-    }
-
-    /// A value of `ty`, often an edge case.
-    pub fn value(&mut self, ty: Ty) -> i32 {
-        let value: i64 = match self.below(4) {
-            0 => self.pick(&[
-                0, 1, -1, 2, 3, 4, 7, 8, 9, 16, 100, 127, 128, 255, 256, -2, -128, 1000,
-            ]),
-            1 => self.pick(&[
-                0x7FFF,
-                0x8000,
-                0xFFFF,
-                0x1_0000,
-                -0x8000,
-                -0x8001,
-                0x7FFF_FFFF,
-                -0x8000_0000,
-                0x8000_0001,
-                0x2_0000,
-                -0x1_0000,
-                0x1_8000,
-                0x4000_0000,
-            ]),
-            2 => self.below(512) as i64 - 256,
-            _ => self.below(1 << 32) as i64,
-        };
-        ty.wrap(value)
-    }
-}
+use rng::Rng;
 
 const TYPES: [Ty; 4] = [Ty::U8, Ty::U16, Ty::I16, Ty::I32];
 /// Array lengths are powers of two or not, to vary how indices are built.
@@ -97,7 +55,19 @@ impl Gen<'_> {
         GlobalId(fits[self.rng.below(fits.len() as u64) as usize] as u16)
     }
 
+    /// The counter of a loop around this place. Loops end before the length of
+    /// the shortest array.
+    fn counter(&mut self) -> Option<LocalId> {
+        let loops = self.depth as u64;
+        (loops > 0).then(|| LocalId((VALUES as u64 + self.rng.below(loops)) as u16))
+    }
+
     fn index(&mut self, len: u16, depth: u32) -> Expr {
+        if self.rng.below(2) == 0
+            && let Some(counter) = self.counter()
+        {
+            return Expr::Local(counter);
+        }
         if depth == 0 || self.rng.below(3) == 0 {
             return Expr::Const(self.rng.below(u64::from(len)) as i32, Ty::U16);
         }
@@ -374,6 +344,26 @@ impl Gen<'_> {
         }
     }
 
+    /// Tests bits of a word at `counter`.
+    fn has_bits(&mut self, counter: LocalId) -> Expr {
+        let array = self.global_of(Ty::U16, true);
+        let word = Expr::Elem(array, Box::new(Expr::Local(counter)));
+        let constant = |value| Box::new(Expr::Const(value, Ty::U16));
+        let bits = Expr::Binary(BinOp::And, Ty::U16, Box::new(word), constant(3));
+        let op = self.rng.pick(&[CmpOp::Eq, CmpOp::Ne]);
+        Expr::Compare(op, Ty::U16, Box::new(bits), constant(0))
+    }
+
+    /// What a query asks of an entity: bits of one word or of two.
+    fn matches(&mut self, counter: LocalId) -> Expr {
+        let first = self.has_bits(counter);
+        if self.rng.below(2) == 0 {
+            return first;
+        }
+        let op = self.rng.pick(&[LogicOp::And, LogicOp::Or]);
+        Expr::Logic(op, Box::new(first), Box::new(self.has_bits(counter)))
+    }
+
     fn counted_loop(&mut self, out: &mut Vec<Stmt>, nesting: u32) {
         let counter = LocalId((VALUES + self.depth) as u16);
         let limit = 1 + self.rng.below(5) as i32;
@@ -381,7 +371,10 @@ impl Gen<'_> {
         let constant = |v| Box::new(Expr::Const(v, Ty::U16));
         out.push(Stmt::SetLocal(counter, Expr::Const(0, Ty::U16)));
         self.depth += 1;
-        let body = self.block(nesting, true);
+        let mut body = self.block(nesting, true);
+        if self.rng.below(2) == 0 {
+            body = vec![Stmt::If(self.matches(counter), body, Vec::new())];
+        }
         self.depth -= 1;
         out.push(Stmt::Loop {
             cond: Some(Expr::Compare(CmpOp::Lt, Ty::U16, read(), constant(limit))),

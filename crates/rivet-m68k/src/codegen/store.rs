@@ -164,8 +164,7 @@ impl Gen<'_> {
                 (Source::Register(d), Some(d))
             }
         };
-        if let Expr::Const(index, _) = *index {
-            let target = absolute(address + index as u32 * ty.bytes());
+        if let Some(target) = self.element_at(id, index) {
             self.asm(format_args!("move.{size} {},{target}", source.text()));
         } else {
             let d = self.take().unwrap_or(1);
@@ -186,8 +185,7 @@ impl Gen<'_> {
         let (address, ty, bytes) = self.array(id);
         let size = op_size(ty);
         let name = mnemonic(op);
-        if let Expr::Const(index, _) = *index {
-            let target = absolute(address + index as u32 * ty.bytes());
+        if let Some(target) = self.element_at(id, index) {
             return self.update_memory(op, size, rhs, &target);
         }
         let parallel = match rhs {

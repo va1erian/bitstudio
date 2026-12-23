@@ -26,6 +26,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
 impl Gen<'_> {
     pub(super) fn function_body(&mut self) {
         let func = self.function();
+        self.walks.enter();
         self.place(&format!("fn{}", self.func.0));
         self.out
             .push_str(&format!("; {}\n", func.name.escape_default()));
@@ -109,6 +110,7 @@ impl Gen<'_> {
     fn repeat(&mut self, cond: Option<&Expr>, body: &[Stmt], step: &[Stmt]) {
         let (top, test) = (self.label(), self.label());
         let (next, end) = (self.label(), self.label());
+        self.start_walk();
         if cond.is_some() {
             self.asm(format_args!("bra {test}"));
         }
@@ -117,6 +119,7 @@ impl Gen<'_> {
         self.block(body);
         self.place(&next);
         self.block(step);
+        self.finish_walk();
         self.loops.pop();
         self.place(&test);
         match cond {
