@@ -17,6 +17,11 @@ Super Nintendo (left to right).*
 *[Emberfall](examples/emberfall), a small role-playing game: diced heroes, an
 overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
 
+![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)
+
+*[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at
+60 frames a second on all three.*
+
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 

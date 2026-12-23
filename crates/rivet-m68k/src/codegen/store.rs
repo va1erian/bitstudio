@@ -39,6 +39,15 @@ fn reads(expr: &Expr, local: LocalId) -> bool {
     }
 }
 
+/// What to compute for storing `value` as a `ty`: the store of a byte drops the
+/// upper half itself, so masking before it is wasted.
+fn low_byte(value: &Expr, ty: Ty) -> &Expr {
+    match value {
+        Expr::Cast(Ty::U8, inner) if op_size(ty) == 'b' => inner,
+        _ => value,
+    }
+}
+
 impl Gen<'_> {
     pub(super) fn set_local(&mut self, local: LocalId, value: &Expr) {
         let ty = self.function().locals[local.index()];
@@ -151,7 +160,7 @@ impl Gen<'_> {
         let (source, held) = match self.direct(value, size) {
             Some(source) => (source, None),
             None => {
-                let d = self.computed(value);
+                let d = self.computed(low_byte(value, ty));
                 (Source::Register(d), Some(d))
             }
         };

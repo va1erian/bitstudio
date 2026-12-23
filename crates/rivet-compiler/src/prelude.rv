@@ -67,6 +67,11 @@ fn touching(a: Entity, b: Entity) -> bool {
         && b[Pos].y < a[Pos].y + a[Hitbox].h
 }
 
+// A picture that is no entity: it shows for this frame only.
+fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
+    hal::sprite(image, frame, x, y, flip);
+}
+
 fn __draw() {
     for (at: Pos, sprite: Sprite) {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);

@@ -1,0 +1,52 @@
+// Sphere World: solids made of balls, turning in space.
+//
+// main.rv   what is shown, and for how long
+// show.rv   the sky, the words and the music
+// solid.rv  the shapes, and how one becomes the next
+// space.rv  turning, perspective and drawing
+
+enum Shape { Cube, Sphere, Torus, Octahedron, Rings, Lattice, Hourglass }
+
+// Of 64 balls. The one opposite ball n, through the middle, is n + HALF.
+const HALF: u16 = 32;
+
+resource shape: Shape = Shape::Cube;
+// Frames of the display since the last picture: 1 as long as all is in time.
+resource step: u16 = 1;
+resource last_ticks: u16 = 0;
+// Frames until the next shape.
+resource left: u16 = 420;
+
+start {
+    make_sky();
+    make_sines();
+    make_solids();
+    show_name();
+    play_music(TUNE);
+}
+
+system clock {
+    step = (screen.ticks - last_ticks).clamp(1, 8);
+    last_ticks = screen.ticks;
+    if left > step {
+        left -= step;
+    } else {
+        left = 420;
+        shape = next(shape);
+        aimed = 0;
+        show_name();
+    }
+    if pad.pressed.a || pad.pressed.start { left = 1; }
+}
+
+fn next(now: Shape) -> Shape {
+    match now {
+        Shape::Cube => Shape::Sphere,
+        Shape::Sphere => Shape::Torus,
+        Shape::Torus => Shape::Octahedron,
+        Shape::Octahedron => Shape::Rings,
+        Shape::Rings => Shape::Lattice,
+        Shape::Lattice => Shape::Hourglass,
+        Shape::Hourglass => Shape::Cube,
+    }
+}

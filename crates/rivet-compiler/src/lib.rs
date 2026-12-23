@@ -10,6 +10,7 @@ mod builtins;
 mod collect;
 mod context;
 mod fold;
+mod inline;
 mod lower;
 mod program;
 mod prune;

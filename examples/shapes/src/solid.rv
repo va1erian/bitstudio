@@ -1,0 +1,170 @@
+// The shapes, and how one becomes the next.
+//
+// Every shape looks the same in a mirror, whichever way the mirror stands along
+// the axes. So a ball at (x, y, z) has seven others at (-x, y, z), (x, -y, z)
+// and so on, and only the eight balls whose coordinates are all positive are
+// kept: the seeds. They are at most 83 from the middle, see space.rv.
+
+const SEEDS: u16 = 8;
+
+// Where the seeds are, and where they are going.
+resource x: [u8; 8] = [0; 8];
+resource y: [u8; 8] = [0; 8];
+resource z: [u8; 8] = [0; 8];
+resource goal_x: [u8; 8] = [0; 8];
+resource goal_y: [u8; 8] = [0; 8];
+resource goal_z: [u8; 8] = [0; 8];
+
+// Every shape, eight seeds after eight: worked out once, for there is no time
+// for sines while the balls turn.
+resource solid_x: [u8; 56] = [0; 56];
+resource solid_y: [u8; 56] = [0; 56];
+resource solid_z: [u8; 56] = [0; 56];
+
+// The seeds below this one have their goal in the current shape.
+resource aimed: u16 = 0;
+// Frames until the next seed gets its goal.
+resource pause: u16 = 0;
+
+// Angles that share out a quarter turn, 64, evenly among 4, 3 and 2 balls.
+const FOUR: [u8; 4] = [8, 24, 40, 56];
+const THREE: [u8; 3] = [11, 32, 53];
+const TWO: [u8; 2] = [16, 48];
+
+// Works out all shapes, and comes back to the first.
+fn make_solids() {
+    for _ in 0..7 {
+        for s in 0..SEEDS { make_seed(s); }
+        shape = next(shape);
+    }
+}
+
+fn set_seed(s: u16, sx: i16, sy: i16, sz: i16) {
+    let at = shape as u16 * SEEDS + s;
+    solid_x[at] = sx as u8;
+    solid_y[at] = sy as u8;
+    solid_z[at] = sz as u8;
+}
+
+// The same, with the axes changing places.
+fn set_turned(s: u16, axis: u16, a: i16, b: i16, c: i16) {
+    if axis == 0 { set_seed(s, a, b, c); }
+    else if axis == 1 { set_seed(s, c, a, b); }
+    else { set_seed(s, b, c, a); }
+}
+
+// On a circle around the y axis.
+fn set_round(s: u16, turn: u8, radius: i16, height: i16) {
+    set_seed(s, along(turn, radius), height, along(64 - turn, radius));
+}
+
+fn along(angle: u8, radius: i16) -> i16 {
+    (cos(angle) * (radius as fix) + 0.5) as i16
+}
+
+fn make_seed(s: u16) {
+    match shape {
+        Shape::Cube => make_cube(s),
+        Shape::Sphere => make_sphere(s),
+        Shape::Torus => {
+            // Eight places around the tube, taken in turn: at two heights only,
+            // too many balls would be on one line when the torus lies flat.
+            let tube = if (s & 1) == (s >> 2) { 24 } else { 10 };
+            set_round(s, FOUR[s & 3], if s < 4 { 56 + tube } else { 56 - tube }, 34 - tube);
+        }
+        Shape::Octahedron => make_octahedron(s),
+        Shape::Rings => make_rings(s),
+        Shape::Lattice => set_seed(s, near_or_far(s & 1), near_or_far(s & 2), near_or_far(s & 4)),
+        Shape::Hourglass => {
+            let height = (s >> 1) as i16 * 18 + 10;
+            set_round(s, TWO[s & 1], height * 3 / 4 + 4, height);
+        }
+    }
+}
+
+fn near_or_far(bit: u16) -> i16 {
+    if bit == 0 { 15 } else { 45 }
+}
+
+fn make_cube(s: u16) {
+    if s < 6 {
+        set_turned(s, s >> 1, if s & 1 == 0 { 10 } else { 29 }, 48, 48);
+    } else {
+        // The corners, and those of a smaller cube within.
+        let size = if s == 6 { 48 } else { 18 };
+        set_seed(s, size, size, size);
+    }
+}
+
+fn make_sphere(s: u16) {
+    if s < 4 {
+        set_round(s, FOUR[s], 75, 15);
+    } else if s < 7 {
+        set_round(s, THREE[s - 4], 62, 44);
+    } else {
+        set_round(s, 32, 32, 69);
+    }
+}
+
+fn make_octahedron(s: u16) {
+    if s < 3 {
+        set_turned(s, s, 62, 9, 9);
+    } else if s < 6 {
+        set_turned(s, s - 3, 36, 36, 8);
+    } else {
+        let size = if s == 6 { 27 } else { 11 };
+        set_seed(s, size, size, size);
+    }
+}
+
+fn make_rings(s: u16) {
+    if s < 6 {
+        let turn = THREE[s % 3];
+        let radius = if s < 3 { 80 } else { 62 };
+        set_turned(s, s / 3, along(turn, radius), along(64 - turn, radius), 5);
+    } else {
+        let turn = TWO[s - 6];
+        set_turned(s, 2, along(turn, 42), along(64 - turn, 42), 5);
+    }
+}
+
+fn aim(s: u16) {
+    let at = shape as u16 * SEEDS + s;
+    goal_x[s] = solid_x[at];
+    goal_y[s] = solid_y[at];
+    goal_z[s] = solid_z[at];
+}
+
+// Gives the seeds their new goals one after the other.
+system aiming when aimed < SEEDS {
+    if pause > step {
+        pause -= step;
+    } else {
+        pause = 5;
+        aim(aimed);
+        aimed += 1;
+    }
+}
+
+system morph {
+    let most = step * 2;
+    for s in 0..SEEDS {
+        if x[s] != goal_x[s] { x[s] = nearer(x[s] as u16, goal_x[s] as u16, most); }
+        if y[s] != goal_y[s] { y[s] = nearer(y[s] as u16, goal_y[s] as u16, most); }
+        if z[s] != goal_z[s] { z[s] = nearer(z[s] as u16, goal_z[s] as u16, most); }
+    }
+}
+
+fn nearer(from: u16, to: u16, most: u16) -> u8 {
+    if from + most < to { return (from + most) as u8; }
+    if to + most < from { return (from - most) as u8; }
+    to as u8
+}
+
+fn paint(now: Shape) -> image {
+    match now {
+        Shape::Cube | Shape::Octahedron => BLUE,
+        Shape::Sphere | Shape::Rings | Shape::Hourglass => GOLD,
+        Shape::Torus | Shape::Lattice => GREEN,
+    }
+}

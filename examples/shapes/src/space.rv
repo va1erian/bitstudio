@@ -1,0 +1,202 @@
+// Turning, perspective and drawing: what is done for every ball in every frame.
+//
+// The consoles multiply bytes fastest, the Super Nintendo by far. So a factor m
+// that has a sign is kept as the byte M = m + 128, and c * m = c * M - 128 * c.
+// Sums overflow on the way, but arithmetic wraps and the result fits.
+
+sprite BLUE: (16, 16) = "gfx/blue.png";
+sprite GOLD: (16, 16) = "gfx/gold.png";
+sprite GREEN: (16, 16) = "gfx/green.png";
+
+// Where the corner of a ball in the middle goes.
+const MIDDLE_X: i16 = screen.width / 2 - 8;
+const MIDDLE_Y: i16 = 100;
+
+// Where each ball is on the screen; the middle is at 128. The second half are
+// the balls opposite those of the first.
+resource flat_x: [u8; 64] = [0; 64];
+resource flat_y: [u8; 64] = [0; 64];
+
+// The balls sorted by distance: for every four steps of it a chain of balls,
+// from `first` along `after`. `END` ends a chain.
+const END: u8 = 255;
+const LAYERS: u16 = 45;
+resource first: [u8; 45] = [END; 45];
+resource after: [u8; 64] = [END; 64];
+
+// The angles, in 1/256 of a turn.
+resource angle: [u16; 3] = [0; 3];
+
+// The rotation, 128 too large: for each axis of the screen a row. Across and
+// down 1 is 95. The last row is the distance, and there 1 is 127.
+resource xx: u8 = 0; resource xy: u8 = 0; resource xz: u8 = 0;
+resource yx: u8 = 0; resource yy: u8 = 0; resource yz: u8 = 0;
+resource zx: u8 = 0; resource zy: u8 = 0; resource zz: u8 = 0;
+
+// What is added to the sums: the middle, at 128, and the distance to it.
+const MIDDLE: i16 = 128 << 6;
+const DISTANCE: i16 = 88 << 7;
+
+// The sine in 1/127.
+resource sines: [i16; 256] = [0; 256];
+
+// What the turned position is multiplied with to be pixels in 1/256, by
+// distance: 43520 / (168 + distance). `BASE` moves the middle to 128.
+const SCALE: [u8; 177] = [
+    255, 255, 255, 255, 253, 252, 250, 249, 247, 246, 244, 243, 242, 240, 239, 238,
+    237, 235, 234, 233, 231, 230, 229, 228, 227, 225, 224, 223, 222, 221, 220, 219,
+    218, 217, 215, 214, 213, 212, 211, 210, 209, 208, 207, 206, 205, 204, 203, 202,
+    201, 201, 200, 199, 198, 197, 196, 195, 194, 193, 193, 192, 191, 190, 189, 188,
+    188, 187, 186, 185, 184, 184, 183, 182, 181, 181, 180, 179, 178, 178, 177, 176,
+    175, 175, 174, 173, 173, 172, 171, 171, 170, 169, 169, 168, 167, 167, 166, 165,
+    165, 164, 164, 163, 162, 162, 161, 161, 160, 159, 159, 158, 158, 157, 157, 156,
+    155, 155, 154, 154, 153, 153, 152, 152, 151, 151, 150, 150, 149, 149, 148, 148,
+    147, 147, 146, 146, 145, 145, 144, 144, 143, 143, 142, 142, 141, 141, 140, 140,
+    139, 139, 139, 138, 138, 137, 137, 136, 136, 136, 135, 135, 134, 134, 133, 133,
+    133, 132, 132, 131, 131, 131, 130, 130, 130, 129, 129, 128, 128, 128, 127, 127,
+    127,
+];
+const BASE: [u16; 177] = [
+    128, 128, 128, 128, 384, 512, 768, 896, 1152, 1280, 1536, 1664,
+    1792, 2048, 2176, 2304, 2432, 2688, 2816, 2944, 3200, 3328, 3456, 3584,
+    3712, 3968, 4096, 4224, 4352, 4480, 4608, 4736, 4864, 4992, 5248, 5376,
+    5504, 5632, 5760, 5888, 6016, 6144, 6272, 6400, 6528, 6656, 6784, 6912,
+    7040, 7040, 7168, 7296, 7424, 7552, 7680, 7808, 7936, 8064, 8064, 8192,
+    8320, 8448, 8576, 8704, 8704, 8832, 8960, 9088, 9216, 9216, 9344, 9472,
+    9600, 9600, 9728, 9856, 9984, 9984, 10112, 10240, 10368, 10368, 10496, 10624,
+    10624, 10752, 10880, 10880, 11008, 11136, 11136, 11264, 11392, 11392, 11520, 11648,
+    11648, 11776, 11776, 11904, 12032, 12032, 12160, 12160, 12288, 12416, 12416, 12544,
+    12544, 12672, 12672, 12800, 12928, 12928, 13056, 13056, 13184, 13184, 13312, 13312,
+    13440, 13440, 13568, 13568, 13696, 13696, 13824, 13824, 13952, 13952, 14080, 14080,
+    14208, 14208, 14336, 14336, 14464, 14464, 14592, 14592, 14720, 14720, 14848, 14848,
+    14976, 14976, 14976, 15104, 15104, 15232, 15232, 15360, 15360, 15360, 15488, 15488,
+    15616, 15616, 15744, 15744, 15744, 15872, 15872, 16000, 16000, 16000, 16128, 16128,
+    16128, 16256, 16256, 16384, 16384, 16384, 16512, 16512, 16512,
+];
+
+// The size of the balls of a layer.
+const SIZE: [u8; 45] = [
+    0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+    4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7,
+];
+
+fn make_sines() {
+    for a in 0..256 {
+        sines[a] = (sin(a as u8) * 127.0) as i16;
+    }
+}
+
+fn sine(angle: u16) -> i16 {
+    sines[angle & 255]
+}
+
+// Three quarters of `m`, 128 too large.
+fn shorter(m: i16) -> u8 {
+    (((m * 3) >> 2) + 128) as u8
+}
+
+system turn {
+    angle[0] += step;
+    angle[1] += step * 2;
+    angle[2] += step;
+    let sa = sine(angle[0]);
+    let ca = sine(angle[0] + 64);
+    let sb = sine(angle[1] >> 1);
+    let cb = sine((angle[1] >> 1) + 64);
+    let sc = sine(angle[2] >> 1);
+    let cc = sine((angle[2] >> 1) + 64);
+    let sasb = (sa * sb) >> 7;
+    let casb = (ca * sb) >> 7;
+    xx = shorter((ca * cc - sasb * sc) >> 7);
+    xy = shorter(-((cb * sc) >> 7));
+    xz = shorter((sa * cc + casb * sc) >> 7);
+    yx = shorter((ca * sc + sasb * cc) >> 7);
+    yy = shorter((cb * cc) >> 7);
+    yz = shorter((sa * sc - casb * cc) >> 7);
+    zx = (((sa * cb) >> 7) + 128) as u8;
+    zy = (128 - sb) as u8;
+    zz = (128 - ((ca * cb) >> 7)) as u8;
+}
+
+// Turning (x, y, z) adds up what each coordinate gives, and a ball in a mirror
+// differs only in the signs. So nine products do for eight balls.
+system project {
+    for s in 0..SEEDS {
+        let px = x[s];
+        let less = (px as i16) << 7;
+        let ax = px as i16 * xx as i16 - less;
+        let ay = px as i16 * yx as i16 - less;
+        let az = px as i16 * zx as i16 - less;
+        let py = y[s];
+        let less = (py as i16) << 7;
+        let bx = py as i16 * xy as i16 - less;
+        let by = py as i16 * yy as i16 - less;
+        let bz = py as i16 * zy as i16 - less;
+        let pz = z[s];
+        let less = (pz as i16) << 7;
+        let cx = pz as i16 * xz as i16 - less;
+        let cy = pz as i16 * yz as i16 - less;
+        let cz = pz as i16 * zz as i16 - less;
+
+        let ball = s << 2;
+        let ex = ax + bx + MIDDLE;
+        let ey = ay + by + MIDDLE;
+        let ez = az + bz + DISTANCE;
+        place(ball, ex + cx, ey + cy, ez + cz);
+        place(ball + 1, ex - cx, ey - cy, ez - cz);
+        let ex = ax - bx + MIDDLE;
+        let ey = ay - by + MIDDLE;
+        let ez = az - bz + DISTANCE;
+        place(ball + 2, ex + cx, ey + cy, ez + cz);
+        place(ball + 3, ex - cx, ey - cy, ez - cz);
+    }
+}
+
+// Puts a ball and the one opposite on the screen, and in their layers.
+// The variables serve twice, so that more of them fit the 68000's registers.
+fn place(number: u16, right: i16, down: i16, away: i16) {
+    let mut ball = number;
+    let across = (right >> 6) as u8;
+    let along = (down >> 6) as u8;
+    let mut distance = (away as u16 * 2) >> 8;
+    let mut scale = SCALE[distance];
+    let mut base = BASE[distance];
+    flat_x[ball] = ((across as u16 * scale as u16 + base) >> 8) as u8;
+    flat_y[ball] = ((along as u16 * scale as u16 + base) >> 8) as u8;
+    let mut layer = distance >> 2;
+    after[ball] = first[layer];
+    first[layer] = ball as u8;
+
+    ball += HALF;
+    distance = 176 - distance;
+    scale = SCALE[distance];
+    base = BASE[distance];
+    // Opposite n is 255 - n, which is n with all bits flipped.
+    flat_x[ball] = !(((across as u16 * scale as u16 + base) >> 8) as u8);
+    flat_y[ball] = !(((along as u16 * scale as u16 + base) >> 8) as u8);
+    layer = distance >> 2;
+    after[ball] = first[layer];
+    first[layer] = ball as u8;
+}
+
+// The nearest first: earlier sprites cover later ones.
+system show {
+    let look = paint(shape);
+    for layer in 0..LAYERS {
+        let mut ball = first[layer];
+        if ball != END {
+            first[layer] = END;
+            let size = SIZE[layer];
+            while ball != END {
+                screen.draw(
+                    look,
+                    size,
+                    flat_x[ball as u16] as i16 + (MIDDLE_X - 128),
+                    flat_y[ball as u16] as i16 + (MIDDLE_Y - 128),
+                    0,
+                );
+                ball = after[ball as u16];
+            }
+        }
+    }
+}

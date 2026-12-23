@@ -1,29 +1,106 @@
 ; Sprite: appends the pieces of a frame to the sprite list.
 ;
-; sprite_data holds, for image i, a 12-byte header at i*12: width, height,
-; attributes, piece count, offset of the frame table, frame count. The frame
-; table has one offset per frame; a piece is dx, dy, size in pixels, tile.
+; sprite_data holds, for image i, a header at i*16: width, height, piece count,
+; offset of the frame table, frame count. The frame table has one offset per
+; frame; a piece is dx, dy, size in pixels, tile with attributes.
+;
+; Many sprites in a row often show the same picture, so the last one that is a
+; single piece is remembered, and drawing it again skips the tables.
 rt_sprite:
     lda.b HAL0
+    cmp.w LAST_IMAGE
+    bne @look_up
+    ldy.b HAL1
+    cpy.w LAST_FRAME_OF
+    bne @look_up
+    ldy.b HAL4
+    bne @look_up
+    ldy.w LAST_SIZE
+    bne @single
+@look_up:
     cmp #SPRITE_COUNT
-    bcs @ignore
+    jcs @ignore
     asl
     asl
-    sta.b T0
     asl
-    adc.b T0            ; image * 12; the carry is clear
+    asl
     tax
     lda.b HAL1
-    cmp.l sprite_data+10,x
-    bcc @known_frame
-@ignore:
-    rtl
-@known_frame:
-    lda.l sprite_data+6,x
+    cmp.l sprite_data+8,x
+    bcs @ignore
+    lda.l sprite_data+4,x
     beq @ignore         ; nothing to draw
     sta.b T3            ; pieces left
+    dec
+    ora.b HAL4
+    bne @general
+    lda.b HAL1
+    asl
+    adc.l sprite_data+6,x ; the carry is clear
+    tax
+    lda.l sprite_data,x
+    tax                 ; X = the piece
+    lda.l sprite_data+6,x
+    sta.w LAST_TILE
     lda.l sprite_data+4,x
-    sta.b T6            ; palette and priority
+    sta.w LAST_SIZE
+    lda.b HAL1
+    sta.w LAST_FRAME_OF
+    lda.b HAL0
+    sta.w LAST_IMAGE
+@single:
+    ; The common case, one piece that is not flipped and whose corner is on the
+    ; screen, has its own short path. Its dx and dy are 0.
+    lda.b HAL2
+    cmp #256
+    bcs @edge
+    lda.b HAL3
+    cmp #224
+    bcs @edge
+    ldy.b OAM_NEXT
+    cpy #512
+    bcs @ignore
+    xba
+    ora.b HAL2
+    sta.w OAM,y         ; x and y
+    lda.w LAST_TILE
+    sta.w OAM+2,y
+    lda.w LAST_SIZE
+    cmp #16
+    bne @is_small
+    tya
+    and #$000C
+    lsr
+    tax
+    lda.l large_bits,x
+    sta.b T1
+    tya
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda.b T1
+    ora.w OAM_HIGH,x
+    sta.w OAM_HIGH,x
+@is_small:
+    tya
+    clc
+    adc #4
+    sta.b OAM_NEXT
+@ignore:
+    rtl
+@edge:
+    lda.b HAL0
+    asl
+    asl
+    asl
+    asl
+    tax                 ; X = the header again
+    lda #1
+    sta.b T3
+@general:
+    stz.b T6            ; flip bits
     lda.b HAL4
     and #$0003
     sta.b HAL4
@@ -48,7 +125,7 @@ rt_sprite:
     lda.b HAL1
     asl
     clc
-    adc.l sprite_data+8,x
+    adc.l sprite_data+6,x
     tax
     lda.l sprite_data,x
     tax                 ; X = the first piece
@@ -170,3 +247,6 @@ rt_sprite:
 high_bits:
     .word $0000, $0001, $0002, $0003, $0000, $0004, $0008, $000C
     .word $0000, $0010, $0020, $0030, $0000, $0040, $0080, $00C0
+; The size bit of each of the four sprites in a byte of the high table.
+large_bits:
+    .word $0002, $0008, $0020, $0080

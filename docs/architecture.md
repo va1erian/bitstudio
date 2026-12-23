@@ -37,7 +37,8 @@ an IDE around them.
   statement kinds, ten expression kinds and eleven hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
   and entity drawing are in `prelude.rv` and compiled like any program, so they
-  behave the same everywhere. Assembly is only for what touches hardware.
+  behave the same everywhere. Assembly is only for what touches hardware. A
+  prelude function that is just one hardware operation costs no call.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
   makes the 65816 pleasant to compile for.
 - **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
