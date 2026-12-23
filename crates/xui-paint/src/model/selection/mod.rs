@@ -90,11 +90,6 @@ impl Selection {
         self.mask.is_none()
     }
 
-    /// The width and height of the bounds.
-    pub fn size(&self) -> (u32, u32) {
-        (self.bounds.width(), self.bounds.height())
-    }
-
     /// The coverage of pixel `(x, y)`: 0 outside, 255 inside, in between for a
     /// soft edge.
     pub fn coverage(&self, x: i32, y: i32) -> u8 {

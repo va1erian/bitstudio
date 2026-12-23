@@ -74,11 +74,6 @@ impl Model {
         self.rasterizer = Some(rasterizer);
     }
 
-    /// The rasterizer, if the host supplied one.
-    pub fn text_rasterizer(&self) -> Option<&Rc<dyn TextRasterizer>> {
-        self.rasterizer.as_ref()
-    }
-
     /// Whether a text block is being edited.
     pub fn is_editing_text(&self) -> bool {
         self.text.is_some()

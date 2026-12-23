@@ -76,7 +76,7 @@ fn the_edge_table_polygon_equals_the_every_edge_every_row_one() {
 fn a_rectangle_has_no_mask_and_an_empty_one_is_nothing() {
     let s = rect(2, 3, 4, 5);
     assert!(s.is_rect());
-    assert_eq!(s.size(), (4, 5));
+    assert_eq!(s.bounds(), Rect::new(2, 3, 4, 5));
     assert_eq!(s.bytes(), 0);
     assert_eq!(s.coverage(2, 3), 255);
     assert_eq!(s.coverage(6, 3), 0, "right edge is exclusive");

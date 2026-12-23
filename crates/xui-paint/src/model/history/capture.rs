@@ -119,7 +119,6 @@ impl UndoCapture {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::WHITE;
 
     #[test]
     fn finish_reassembles_the_picture_from_before() {
@@ -149,7 +148,6 @@ mod tests {
         capture.touch(&layer, Rect::new(5, 5, 10, 10));
         assert!(capture.finish(&layer).is_none());
         assert!(UndoCapture::new().finish(&layer).is_none());
-        let _ = WHITE;
     }
 
     #[test]
