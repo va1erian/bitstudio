@@ -1436,6 +1436,7 @@ dependencies = [
  "rivet-emu",
  "rivet-machine",
  "rivet-mir",
+ "rivet-pc",
  "rivet-syntax",
  "wdc65816-emu",
 ]

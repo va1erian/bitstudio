@@ -16,6 +16,7 @@ rivet-assets.workspace = true
 rivet-compiler.workspace = true
 rivet-emu.workspace = true
 rivet-machine.workspace = true
+rivet-pc.workspace = true
 rivet-syntax.workspace = true
 
 [lints]

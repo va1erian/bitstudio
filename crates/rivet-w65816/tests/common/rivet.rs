@@ -15,12 +15,16 @@ impl Files for NoFiles {
 }
 
 pub fn program(source: &str) -> Program {
+    program_for(source, Target::Snes)
+}
+
+pub fn program_for(source: &str, target: Target) -> Program {
     let sources = [Source {
         name: "main.rv".into(),
         text: source.into(),
     }];
     let options = Options {
-        target: Target::Snes,
+        target,
         title: "TEST".into(),
         entities: 128,
     };

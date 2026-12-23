@@ -66,14 +66,15 @@ rt_end_frame:
     dex
     bpl @clear_high
 
-    jsr.w sound_flush
+    ; Count the blanks first: the sound routine uses the scratch words.
     lda.b T6
     sec
     sbc.b LAST_FRAME
-    tax
+    pha
     lda.b T6
     sta.b LAST_FRAME
-    txa
+    jsr.w sound_flush
+    pla
     rtl
 
 ; Colours 0-63 as background palettes 0-3 and as sprite palettes 0-3.
