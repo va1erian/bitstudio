@@ -458,7 +458,7 @@ impl App for PaintApp {
             | Msg::WandContiguous(_)
             | Msg::PasteExpand
             | Msg::PasteKeep
-            | Msg::PasteCancel => self.selection_msg(msg),
+            | Msg::PasteCancel => self.selection_msg(ui, msg),
             Msg::FrameEnter => ui.emit(Msg::FrameEnterOk),
             Msg::FrameEnterOk => {
                 if let Some((ok, _)) = self.frame_msgs(ui) {
