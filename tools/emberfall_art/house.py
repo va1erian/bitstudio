@@ -8,6 +8,7 @@ from core import INDEX, blank, paste
 from light import dithered
 from plans import HOUSE as PLAN
 from terrain import darken
+from stage import Stage
 from village import cells, grounds
 
 GROUND = {"_": "open", "t": "open", "c": "counter"}
@@ -81,9 +82,9 @@ def shadows(picture, plan):
     darken(picture, where)
 
 
-def furnish(picture, plan):
+def furnish(stage, plan):
     """Everything along the wall and in the room, the farthest first."""
-    width = picture.shape[1]
+    width = stage.ground.shape[1]
     for thing, x, y in (
         (f.shelf(3), 12, 2),
         (f.window(), 56, 7),
@@ -91,17 +92,17 @@ def furnish(picture, plan):
         (f.painting(), width // 2 + 28, 10),
         (f.shelf(8), width - 52, 2),
     ):
-        paste(picture, thing, x, y)
+        stage.lay(thing, x, y, 0)
     x, y = cells(plan, "b")[-2]
-    paste(picture, f.bed(), x * 16 + 1, y * 16 + 16 - 46)
+    stage.lay(f.bed(), x * 16 + 1, y * 16 + 16 - 46, y)
     for x, y in cells(plan, "l"):
-        paste(picture, f.barrel(), x * 16 - 2, y * 16 + 15 - 27)
+        stage.lay(f.barrel(), x * 16 - 2, y * 16 + 15 - 27, y)
     counters = cells(plan, "c")
     x, y = counters[0]
     long = len(counters) * 16
-    paste(picture, f.counter(long), x * 16, y * 16 + 16 - 20)
+    stage.lay(f.counter(long), x * 16, y * 16 + 16 - 20, y)
     for thing, at, up in ((f.LOAF, 8, 0), (f.jar("s1 s2 s3 s4"), 24, 3), (f.BOOK, 60, 1), (f.SCALES, long - 20, 3), (f.jar("r0 r1 r2 r3"), long - 34, 3)):
-        paste(picture, thing, x * 16 + at, y * 16 - 5 - up)
+        stage.lay(thing, x * 16 + at, y * 16 - 5 - up, y)
 
 
 def lay_carpets(picture, plan):
@@ -137,6 +138,7 @@ def paint():
     side_walls(picture)
     lay_carpets(picture, plan)
     shadows(picture, plan)
-    furnish(picture, plan)
     front(picture, height - 16, np.nonzero(plan[-1] == "_")[0])
-    return picture, grounds(plan, GROUND)
+    stage = Stage(picture)
+    furnish(stage, plan)
+    return stage, grounds(plan, GROUND)

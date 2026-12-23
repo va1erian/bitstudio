@@ -33,6 +33,7 @@ fn show_menu() {
     screen.fade(0);
     view = View::Nothing;
     screen.stage(IN_MENU);
+    clear_front();
     make_camp();
 }
 
@@ -41,6 +42,8 @@ fn leave_menu() {
     break_camp();
     screen.stage(AREA_STAGES[here]);
     front.clear();
+    scroll_area();
+    draw_tops(-1, -1, WIDE + 3, 31);
     view = View::Explore;
     wait(TURN);
     lights_on();
@@ -81,7 +84,7 @@ fn pick_hero() -> i16 {
     while choice == -2 {
         for who in 0..party.size {
             let mark = if who == at { CURSOR } else { PAPER };
-            front.put(LEFT + 11, summary_y(who), mark.over());
+            put(LEFT + 11, summary_y(who), mark);
         }
         wait(1);
         if pad.pressed.down { at = (at + 1) % party.size; play(BLIP); }
@@ -89,7 +92,7 @@ fn pick_hero() -> i16 {
         if pad.pressed.a { choice = at; play(ACCEPT); }
         if pad.pressed.b { choice = -1; play(CANCEL); }
     }
-    for who in 0..party.size { front.put(LEFT + 11, summary_y(who), PAPER.over()); }
+    for who in 0..party.size { put(LEFT + 11, summary_y(who), PAPER); }
     wait(1);
     choice
 }

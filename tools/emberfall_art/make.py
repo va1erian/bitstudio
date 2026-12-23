@@ -16,7 +16,7 @@ import title
 import ui
 import village
 import world
-from areas import cut, write_grounds
+from areas import OPEN, cut, write_grounds
 from core import save
 from palettes import EVENING, FIRE, LAND, NIGHT, ROOM, SKY, STONE, TOWN, WILDS, WOODS, fit
 
@@ -38,8 +38,9 @@ def parts(picture, size):
 def main():
     starts = []
     for name, (area, *colors) in AREAS.items():
-        picture, grounds = area.paint()
-        starts.append(cut(fit(picture, *colors), grounds, name))
+        stage, grounds = area.paint()
+        ground, tops = stage.layers(np.isin(grounds, OPEN))
+        starts.append(cut(fit(ground, *colors), fit(tops, *colors), grounds, name))
     write_grounds(starts)
     for name, (who, frames) in people.SHEETS.items():
         save(people.sheet(who, frames), name)

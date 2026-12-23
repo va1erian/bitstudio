@@ -218,7 +218,7 @@ that puts itself back must `wait` first, or the game stands still.
 ## The screen
 
 Two **playfields** of 64x32 tiles, `back` and `front`, scroll independently;
-sprites are drawn over both. `screen.width` is 320 on Mega Drive and PC and 256 on
+sprites are drawn over both, except for [tiles that are `over()` them](#tiles-over-sprites). `screen.width` is 320 on Mega Drive and PC and 256 on
 Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 
 | | |
@@ -237,6 +237,23 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `screen.backdrop(color)` | the colour behind everything |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### Tiles over sprites
+
+A tile is behind all sprites or, with `over()`, in front of them all. To let
+someone walk behind a tree, paint the ground and the tops of things apart, the tops
+see-through where there is nothing, and scroll both playfields together:
+
+```rust
+back.put(x, y, GROUND.at(cell));
+front.put(x, y, TOPS.at(cell).over());
+```
+
+A tile that is over sprites hides all of them, so a top is only what nobody can
+stand in front of: the crown of a tree and not its trunk. Windows can share `front`
+with the tops. Add the tile at the corner of the screen to their places, open them
+while the picture stands still, and put the tops back when they close. `corner` in
+[`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
 
 ### Letters of their own width
 

@@ -7,6 +7,8 @@ mod bot;
 mod corners;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/tops.rs"]
+mod tops;
 
 use bot::Bot;
 use rivet_machine::{Button, Machine, Pad};
@@ -131,7 +133,9 @@ fn fights(target: Target) {
         frames += 12;
         assert!(frames < 6000, "{}: the fight goes on", target.title());
     }
-    for _ in 0..60 {
+    // The area comes back after a victory before the opening turns the light off,
+    // and after a loss the party wakes up in a lit house.
+    for _ in 0..150 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
     assert!(is_dark(machine.as_ref()), "{}: a loss", target.title());
