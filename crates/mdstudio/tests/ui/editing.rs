@@ -132,3 +132,19 @@ fn find_selects_the_next_occurrence() {
         },
     );
 }
+
+#[test]
+fn typing_goes_on_after_a_form_closes() {
+    let fixture = Fixture::new("after-form");
+    let root = fixture.starter();
+    let config = fixture.config(Some(&root));
+    let (_, state) = drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        d.send(Msg::Do(Cmd::About));
+        d.type_text("a");
+        assert!(!d.state().tabs[0].1, "the form keeps the keys");
+        d.send(Msg::FormButton(0));
+        d.type_text("b");
+    });
+    assert!(state.tabs[0].1, "the editor has the keys again");
+}

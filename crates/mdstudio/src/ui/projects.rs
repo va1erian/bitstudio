@@ -166,7 +166,7 @@ impl Studio {
     }
 
     pub(super) fn show_form(&mut self, show: bool) {
-        self.form_open.set(show);
+        let was_open = self.form_open.replace(show);
         let scrim = self.widgets.scrim.get().0.id();
         let card = self.widgets.form.get().id();
         self.ui.set_visible(scrim, show);
@@ -176,6 +176,8 @@ impl Studio {
             self.ui.raise(card);
             // Keys must not reach the editor or the game behind the form.
             self.ui.focus(card);
+        } else if was_open && let Some(tab) = self.current_tab() {
+            tab.editor.get().focus();
         }
         self.ui.invalidate_layout();
     }
