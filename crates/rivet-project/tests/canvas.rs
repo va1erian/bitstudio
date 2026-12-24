@@ -26,6 +26,11 @@ const LINES: &str = "
         front.wave(0, 224, STILL, screen.ticks);
     }";
 
+/// Frames that take a console several blanks.
+const SLOW: &str = "
+    resource waste: u16 = 1;
+    system waste_time { for i in 0..4000 { waste = waste * 5 + 1; } }";
+
 /// Which of red, green and blue are on in each pixel of the left 256 columns.
 fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
     let width = machine.size().0 as usize;
@@ -94,6 +99,47 @@ fn shapes_of_every_kind_are_the_same() {
     );
     let shades: std::collections::BTreeSet<_> = picture.iter().collect();
     assert_eq!(shades.len(), 8, "all colours and nothing");
+}
+
+#[test]
+fn two_inks_change_places() {
+    // A checked board of strips each way, over all edges too, on two pairs of
+    // inks: 1 and 2 are the same in half of the planes, 3 and 4 in others.
+    let picture = same_everywhere(
+        "start {
+            canvas.clear();
+            canvas.rect(8, 8, 80, 80, 1);
+            canvas.rect(90, 0, 94, 120, 4);
+            for i in 0..5 {
+                canvas.edge(8 + i * 16 + 9, 8, 8 + i * 16 + 9, 88);
+                canvas.edge(8 + i * 16, 88, 8 + i * 16, 8);
+                canvas.swap(1, 2);
+                canvas.edge(88, 8 + i * 16, 88, 16 + i * 16);
+                canvas.edge(8, 16 + i * 16, 8, 8 + i * 16);
+                canvas.swap(2, 1);
+            }
+            canvas.camera(0, 0, 4.0);
+            canvas.row(0, 2, 0.2, -0.9, 0.0, 2.0, 0.3, 0.0);
+            canvas.row(2, 2, 0.1, 0.7, 0.0, 2.0, 0.3, 0.0);
+            canvas.swap_face(2, 3, 1, 0, 3, 4);
+            // Alike, or from behind: nothing changes.
+            canvas.swap_face(2, 3, 1, 0, 4, 4);
+            canvas.swap_face(0, 1, 3, 2, 3, 4);
+            back.canvas(3, 5);
+        }",
+        90,
+    );
+    let at = |x: usize, y: usize| picture[(y + 40) * WIDTH + x + 24];
+    for y in 0..80 {
+        for x in 0..80 {
+            let swapped = (x % 16 < 9) != (y % 16 < 8);
+            assert_eq!(at(x + 8, y + 8), [!swapped, swapped, false], "{x}, {y}");
+        }
+    }
+    let seen = |colour| picture.iter().filter(|&&p| p == colour).count();
+    let (yellow, blue) = (seen([true, true, false]), seen([false, false, true]));
+    assert!(yellow > 5000 && blue > 1000, "{yellow} and {blue}");
+    assert_eq!(yellow + blue, 94 * 120);
 }
 
 #[test]
@@ -201,9 +247,10 @@ fn no_frame_shows_parts_of_two_pictures() {
             back.canvas(2, 2);
             shade = if shade == 1 { 4 } else { 1 };
         }";
-    let cases = Target::ALL.map(|target| [(target, ""), (target, LINES)]);
-    for (target, lines) in cases.into_iter().flatten() {
-        let source = format!("{CANVAS}\n{source}{lines}");
+    let both = format!("{LINES}{SLOW}");
+    let cases = Target::ALL.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
+    for (target, more) in cases.into_iter().flatten() {
+        let source = format!("{CANVAS}\n{source}{more}");
         let mut machine = machine(&source, &Unsaved::new(), target);
         let mut changes = 0;
         let mut before = [false; 3];
@@ -215,12 +262,45 @@ fn no_frame_shows_parts_of_two_pictures() {
             let others: Vec<_> = shown.filter(|&&p| p != first).collect();
             // On a Mega Drive a division holds up the colour of a line, which
             // then leaves a dot (docs/architecture.md, "Lines").
-            let dots = usize::from(target == Target::MegaDrive && !lines.is_empty());
+            let dots = usize::from(target == Target::MegaDrive && more.contains(LINES));
             let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
             assert!(whole, "frame {frame} on {}: {others:?}", target.title());
             changes += u32::from(first != before);
             before = first;
         }
+        // The canvas goes up in every blank, also within a frame that is late.
         assert!(changes > 15, "{changes} pictures on {}", target.title());
+    }
+}
+
+#[test]
+fn a_picture_shown_twice_is_not_mixed_with_the_one_before() {
+    // The third picture goes up in late frames, and once all of it is there it is
+    // shown again elsewhere, without a look at `ready`. So nothing has put it in
+    // the cells yet.
+    let source = "
+        resource step: u8 = 0;
+        resource waste: u16 = 1;
+        fn waste_time() { for i in 0..20000 { waste = waste * 5 + 1; } }
+        system draw when step < 4 {
+            if step == 3 {
+                waste_time();
+                back.canvas(4, 4);
+                step = 4;
+                return;
+            }
+            if !canvas.ready() { return; }
+            step += 1;
+            canvas.rect(0, 0, canvas.width, canvas.height, step);
+            back.canvas(2, 2);
+        }";
+    for target in Target::ALL {
+        let picture = shown(source, 300, target);
+        // The first pictures were in cells further up and to the left.
+        for y in 32..152 {
+            let row = &picture[y * WIDTH + 32..][..184];
+            let whole = row.iter().all(|p| *p == [true, true, false]);
+            assert!(whole, "row {y} on {}", target.title());
+        }
     }
 }

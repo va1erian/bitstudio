@@ -339,12 +339,17 @@ pixels from its corner, and what is outside of it is cut off.
 | `canvas.triangle(x0, y0, x1, y1, x2, y2, ink)` | |
 | `canvas.quad(x0, y0, x1, y1, x2, y2, x3, y3, ink)` | four corners without a dent |
 | `canvas.edge(x0, y0, x1, y1)`, `canvas.fill(ink)` | any shape that each line crosses once: its sides, then its colour |
+| `canvas.swap(ink, other)` | instead of `fill`: what has one of the two inks gets the other |
 | `front.canvas(x, y)`, `back.canvas(x, y)` | shows it on a playfield, from the tile at `x`, `y` on |
 | `canvas.ready()` | whether the picture shown last is complete |
 | `canvas.width`, `canvas.height` | constants |
 
 Corners go **clockwise**. A shape whose corners go the other way is seen from behind
 and draws nothing. Shapes that share a side fit without a gap or an overlap.
+
+`swap` saves shapes: a checked floor of 64 squares is one face and 8 strips that
+change two inks. What has a third ink gets some other one, so swap where there are
+only the two.
 
 `front.canvas` sends a picture to the screen, which takes some frames; until it is
 complete, the one before stays. **Wait for `canvas.ready()` before drawing the next**,
@@ -364,6 +369,7 @@ which is in the middle of the canvas:
 | `canvas.point(n, x, y, z)` | puts point `n`, of 256, in space |
 | `canvas.row(n, count, x, y, z, dx, dy, dz)` | puts `count` points in a line, a step apart; much faster than one by one |
 | `canvas.face(a, b, c, d, ink)` | a face between four points, clockwise as seen from its front; for a triangle, repeat the last |
+| `canvas.swap_face(a, b, c, d, ink, other)` | the same, but `swap` instead of a colour |
 | `canvas.wire(a, b, ink)` | a line between two points |
 | `canvas.x(n)`, `canvas.y(n)`, `canvas.depth(n)` | where a point is on the canvas, and its distance, to put sprites into the scene |
 
@@ -376,7 +382,9 @@ The canvas takes twice its tiles of the playfields' 1024 (1536 on Mega Drive, wi
 the sprites). A canvas of 224x128 is on its way for 3 frames on Mega Drive and 4 on
 Super Nintendo, and a small face takes a console about a tenth of a frame. So let a
 picture take its time over several frames, as [Chess 3D](../examples/chess) does, and
-keep what moves in sprites.
+keep what moves in sprites. If nothing else moves, longer frames are quicker: the
+picture before still goes up meanwhile. Music keeps its tempo while a frame takes no
+more than 4 of the screen.
 
 ### Lines with a colour or a scroll of their own
 

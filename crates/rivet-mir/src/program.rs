@@ -271,6 +271,9 @@ pub enum HalOp {
     /// `(color U8)`: fills the shape whose sides were given since the last one
     /// with an entry (0..=15) of the canvas's palette.
     FillCanvas,
+    /// `(bits U8)`: in the shape whose sides were given, exclusive-ors the palette
+    /// entry of each pixel with these bits (0..=15).
+    FlipCanvas,
     /// `(layer U8, x U16, y U16)`: sends the canvas to video memory, and once it
     /// is there shows it, with its corner in a cell of a playfield.
     ShowCanvas,
@@ -297,7 +300,8 @@ impl HalOp {
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
-            HalOp::Fade | HalOp::Stage | HalOp::Pad | HalOp::FillCanvas => &[Ty::U8],
+            HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
+            HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],

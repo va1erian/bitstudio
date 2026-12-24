@@ -24,9 +24,6 @@ const HEADS: [i16; 7] = [0, 15, 21, 21, 16, 23, 26];
 // and the knight from five sides.
 const LOOK_OF: [u8; 7] = [0, 0, 5, 1, 2, 3, 4];
 
-// The camera the squares were placed for.
-resource shown_turn: u8 = 0;
-
 // The pieces on the board, from the front to the back: what is drawn first
 // covers the rest. The list is made anew when something moved.
 resource pieces_moved: bool = true;
@@ -64,9 +61,9 @@ fn list_pieces() {
             let file = if right { k } else { 7 - k };
             let square = rank << 4 | file;
             if shown[square] != 0 && count < 32 {
-                let size = square_size[square];
-                piece_x[count] = square_x[square] - FOOT_X;
-                piece_y[count] = square_y[square] - FOOT_Y[size];
+                let size = square_size(square);
+                piece_x[count] = square_x(square) - FOOT_X;
+                piece_y[count] = square_y(square) - FOOT_Y[size];
                 if square == picked { piece_y[count] -= 4; }
                 set_look(shown[square]);
                 piece_frame[count] = look + FIRST_FRAME[size];
@@ -110,13 +107,14 @@ fn draw_piece(piece: u8, size: u8, x: i16, y: i16) {
 
 // A piece between two squares. Not `lift`ed, it slides.
 fn draw_between(piece: u8, from: u8, to: u8, lift: i16) {
-    let x = square_x[from] + (square_x[to] - square_x[from]) * flight.time / flight.length;
-    let y = square_y[from] + (square_y[to] - square_y[from]) * flight.time / flight.length;
+    let x = square_x(from) + (square_x(to) - square_x(from)) * flight.time / flight.length;
+    let y = square_y(from) + (square_y(to) - square_y(from)) * flight.time / flight.length;
     let near = if flight.time * 2 < flight.length { from } else { to };
-    draw_piece(piece, square_size[near], x, y - lift);
+    draw_piece(piece, square_size(near), x, y - lift);
 }
 
 system show_pieces {
+    show_sent();
     if pieces_moved {
         pieces_moved = false;
         list_pieces();
@@ -137,6 +135,6 @@ fn draw_cursor() {
     let bob = (screen.ticks >> 2 & 7) as i16;
     let up = if bob < 4 { bob } else { 7 - bob };
     // A size is about four fifths of the one before.
-    let high = 16 + HEADS[shown[cursor] & 7] * (5 - square_size[cursor] as i16) / 5;
-    screen.draw(CURSOR, (screen.ticks >> 3 & 1) as u8, square_x[cursor] - 8, square_y[cursor] - high - up, 0);
+    let high = 16 + HEADS[shown[cursor] & 7] * (5 - square_size(cursor) as i16) / 5;
+    screen.draw(CURSOR, (screen.ticks >> 3 & 1) as u8, square_x(cursor) - 8, square_y(cursor) - high - up, 0);
 }

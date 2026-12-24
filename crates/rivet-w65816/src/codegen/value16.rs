@@ -58,6 +58,10 @@ impl Gen<'_> {
             Expr::Binary(op, ty, a, b) => self.binary16(*op, *ty, a, b),
             Expr::Cast(ty, a) => {
                 if self.type_of(a) == Ty::I32 {
+                    if self.upper_word(a) {
+                        self.mask(*ty);
+                        return self.release(mark);
+                    }
                     let pair = self.value32(a);
                     self.load(&pair[0]);
                 } else if *ty == Ty::U8 && self.middle_byte(a) {

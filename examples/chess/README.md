@@ -7,8 +7,12 @@ Chess on a board that turns in space, against the computer or a friend.
 | directions | move the arrow; the way it goes follows the camera |
 | A | take up a piece, then choose where it goes |
 | B | put the piece back |
-| C + left, right | turn the board, also while the computer thinks |
+| C + left, right | turn the board |
+| C + up, down | look at it from higher up or further down |
 | Start | leave the game |
+
+The camera stays where it is while the computer thinks about its answer. In a game
+that you only watch, it can always move.
 
 In the title, up and down choose a line, and left and right change it: who plays
 which side, and the level. With two players, either pad moves, and the board turns to
@@ -20,12 +24,16 @@ quiet moves of both, and with too few pieces left.
 
 ## The picture
 
-The board is drawn into the [canvas](../../docs/language.md#the-canvas): 81 corners
-put into space, a frame, light strips and dark squares. That is too much for one frame
-of a console, so `src/view.rv` cuts it into small jobs and does a few in each. The
-pieces are sprites that stand on the squares, in four sizes and with the knight seen
-from five sides, sorted by the camera's direction. They are placed anew in the frame
-in which a new picture of the board is shown, so that both always fit.
+The board is drawn into the [canvas](../../docs/language.md#the-canvas): a frame, one
+dark face, and then every other file and every other rank as a strip in which dark and
+light change places. That makes 64 squares from 9 shapes. Squares with a colour of
+their own follow, and the sides of the frame that the camera sees. `src/view.rv` cuts
+this into small jobs and does a few in each frame, or many while the camera moves. The
+points of the next picture are found while the last one is on its way to the screen.
+
+The pieces are sprites that stand on the middles of the squares, in four sizes and with
+the knight seen from five sides, sorted by the camera's direction. They are placed anew
+in the frame in which a new picture of the board is shown, so that both always fit.
 
 `tools/draw_chess.py` renders the pieces from solid models as this camera sees them.
 

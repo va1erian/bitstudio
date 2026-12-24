@@ -118,14 +118,21 @@ take the first of them: `Packed::letters_taken` tells the prelude how many.
 `CanvasEdge` gives a side of a shape: going down it is the right one, going up the
 left one, and for each row it notes where the side is at the middle of that row.
 `FillCanvas` colours each row from its left side up to before its right one, and
-forgets both; a row whose sides are the wrong way round stays as it is. Clipping at
+forgets both; a row whose sides are the wrong way round stays as it is. `FlipCanvas`
+does the same but exchanges bits of each pixel's ink, which is how two inks change
+places. A Super Nintendo works on two bits of the ink at a time, and leaves out those
+that are clear on the whole canvas and in the ink. Clipping at
 the top and bottom, shapes, the camera and perspective are the prelude's business
 (`canvas.rv`), with sides exact to the pixel, so all machines draw the same.
 `ShowCanvas` starts sending it. Two sets of tiles take turns: `EndFrame` sends up to
 160 tiles per blank on Mega Drive and 112 on Super Nintendo to the set that is not
 on the screen, before the rows, and none in a blank that sends letters (or, on the
 Mega Drive, colours). After the last one it puts the set in the cells of the
-playfield; from then on `CanvasLeft` is 0, and the next `EndFrame` shows it.
+playfield; from then on `CanvasLeft` is 0, and the next `EndFrame` shows it. In a
+frame that is late the vertical interrupt goes on sending, so a program that draws
+for several frames does not hold up the picture before. It may do so only after
+`EndFrame` and before anything that holds up interrupts for longer than a blank, on
+the Super Nintendo through DMA channel 7, as the program may be using channel 0.
 
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),
 sprites, front cells, back cells, backdrop.
