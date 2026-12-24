@@ -79,7 +79,7 @@ impl Voice {
     }
 }
 
-const LISTEN: &str = "start { screen.backdrop(rgb(0, 255, 0)); }\n";
+const LISTEN: &str = "on start { screen.backdrop(rgb(0, 255, 0)); }\n";
 
 impl Book {
     fn instrument_texts(&self) -> String {

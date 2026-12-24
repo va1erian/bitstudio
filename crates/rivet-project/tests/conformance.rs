@@ -67,7 +67,7 @@ fn arithmetic_is_the_same() {
         let mut a: fix = 3.75; let mut b: fix = -1.3; let mut n: i32 = -100007;
         let mut s: i16 = -7; let mut u: u16 = 50000; let mut c: u8 = 200;
         let T: [i16; 4] = [5, -6, 700, -8000];
-        start {{
+        on start {{
             bits(a * b); bits(a / b); bits(b / a); bits(a + b); bits(-a - b); bits(a * 0.1);
             show(n / 7); show(n % 7); show(n * 31); show(n >> 3); show(n << 2);
             show((s / 2) as i32); show((s % 3) as i32); show((s >> 1) as i32); show((s * s) as i32);
@@ -89,14 +89,14 @@ fn entities_and_events_are_the_same() {
         "{SHOW}
         struct Hp {{ n: i32 = 3, step: fix = 0.5 }} struct Marked;
         let mut sum: i32 = 0;
-        event Gone(n: i32, by: u8);
-        on Gone(n, by) {{ sum += n * by as i32; }}
-        on Gone(n, by) {{ sum += 1; }}
-        start {{
+        fn gone(n: i32, by: u8);
+        on gone(n, by) {{ sum += n * by as i32; }}
+        on gone(n, by) {{ sum += 1; }}
+        on start {{
             for i in 0..40 {{ spawn(Hp {{ n: i as i32 * 3 }}, Pos {{ x: i as fix, y: 0.0 }}); }}
             for (e: Entity, h: mut Hp) {{
                 if h.n % 2 == 0 {{ e.add(Marked); }}
-                if h.n % 5 == 0 {{ Gone(h.n, 3); e.despawn(); }}
+                if h.n % 5 == 0 {{ gone(h.n, 3); e.despawn(); }}
                 h.step *= 1.5;
             }}
             show(sum);
@@ -113,7 +113,7 @@ fn entities_and_events_are_the_same() {
 #[test]
 fn pads_and_sprites_are_the_same() {
     let source = "sprite STAR: (8, 8) = \"star.png\"; struct Me;
-        start { spawn(Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
+        on start { spawn(Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
         system steer {
             for (p: mut Pos, s: mut Sprite, Me) {
                 if pad.left { p.x -= 1.5; } if pad.right { p.x += 1.5; }
@@ -160,7 +160,7 @@ fn shifts_and_products_of_bytes_are_the_same() {
         let mut s: i16 = 0; let mut sum: i32 = 0;
         let mut a: [u8; 4] = [0, 1, 200, 255]; let mut b: [u8; 4] = [255, 128, 3, 0];
         let mut out: [u8; 4] = [7; 4];
-        start {{
+        on start {{
             {shifts}
             for i in 0..4 {{
                 let p = a[i]; let q = b[3 - i];
@@ -208,7 +208,7 @@ fn letters_of_their_own_width_are_the_same() {
     let source = "font: 256;
         let LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
             \"iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\", \"Quick, jump! 'Tis a wyvern.\"];
-        start {
+        on start {
             // Every place in a tile, on both playfields and over the edge of the map.
             for i in 0..8 {
                 front.write(i * 9 + 3, i + 1, LINES[i & 3]);
@@ -235,7 +235,7 @@ fn letters_of_their_own_width_are_the_same() {
 #[test]
 fn more_text_than_there_are_tiles_loses_the_oldest() {
     let source = "font: 10;
-        start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
+        on start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
     same_everywhere(source, 60, |_| Pad(0));
     let mut machine = machine(source, &Unsaved::new(), Target::Pc);
     for _ in 0..3 {
@@ -276,7 +276,7 @@ fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
 #[test]
 fn letters_of_many_colours_are_the_same() {
     let source = "font: 90 = \"many.png\";
-        start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
+        on start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
     let pictures = Target::ALL.map(|target| {
         let files = Unsaved::from([("many.png".into(), colourful_font())]);
         let mut machine = machine(source, &files, target);
@@ -309,7 +309,7 @@ fn font_with_tails() -> Vec<u8> {
 fn letters_with_tails_are_the_same() {
     let source = "font: 200 = \"tails.png\";
         let LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
-        start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
+        on start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
         system change {
             // Tails must go when other letters come.
             front.write(9 + screen.ticks as i16 % 5, 20, LINES[screen.ticks as i16 >> 2 & 1]);
@@ -348,7 +348,7 @@ fn bars_and_waves_are_the_same() {
     let source = "let NIGHT: gradient = gradient(0, rgb(0, 0, 40), 223, rgb(60, 0, 60));
         let WHITE: gradient = gradient(0, rgb(255, 255, 255), 4, rgb(255, 255, 255));
         let RIPPLE: wave = wave(5, 32);
-        start { for y in 0..28 { for x in 0..8 { back.text(x * 8, y, \"WAVE\"); } } }
+        on start { for y in 0..28 { for x in 0..8 { back.text(x * 8, y, \"WAVE\"); } } }
         system show {
             let t = screen.ticks;
             screen.gradient(NIGHT, if t < 40 { 0 } else { 3 });
@@ -376,7 +376,7 @@ fn bars_leave_and_scrolls_come_back() {
         format!(
             "let WHITE: gradient = gradient(0, rgb(255, 255, 255), 9, rgb(255, 255, 255));
             let SWAY: wave = wave(9, 30);
-            start {{ back.text(3, 3, \"BACK\"); front.text(9, 9, \"FRONT\"); screen.gradient(WHITE, -5); }}
+            on start {{ back.text(3, 3, \"BACK\"); front.text(9, 9, \"FRONT\"); screen.gradient(WHITE, -5); }}
             system show {{
                 front.scroll(3, 0);
                 {extra}
@@ -428,7 +428,7 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
 #[test]
 fn ticks_and_sound_run_on_every_machine() {
     let source = "music M { speed: 6, track { instrument: lead, volume: 12, notes: \"A4 C5\" } }
-        start { play_music(M); }
+        on start { play_music(M); }
         system count { front.number(1, 1, screen.ticks as i32, 5); }";
     for target in Target::ALL {
         let mut machine = machine(source, &Unsaved::new(), target);
@@ -460,11 +460,11 @@ fn scripts_wait_on_every_machine() {
             while at < words.len() { front.put(at, y, letter(words.at(at))); at += 1; wait(2); }
             at
         }
-        script hello {
+        fn hello() {
             for y in 1..4 { let n = say(y, \"HELLO WORLD\"); front.number(14, y, n as i32, 3); }
             run(after);
         }
-        script after { say(6, \"AND THEN\"); front.number(14, 6, script.running as i32, 1); }
-        start { spawn(Talk { what: hello }); }";
+        fn after() { say(6, \"AND THEN\"); front.number(14, 6, script.running as i32, 1); }
+        on start { spawn(Talk { what: hello }); }";
     same_everywhere(source, 150, |_| Pad(0));
 }

@@ -112,7 +112,7 @@ struct Hazard { dx: fix }
 let mut coins: u8 = 0;
 let mut lives: u8 = 3;
 
-start {
+on start {
     front.text(1, 1, "COINS");
     front.text(22, 1, "LIVES");
     spawn(

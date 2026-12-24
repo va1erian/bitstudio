@@ -73,7 +73,7 @@ fn same_everywhere(source: &str, frames: u32) -> Vec<[bool; 3]> {
 #[test]
 fn shapes_of_every_kind_are_the_same() {
     let picture = same_everywhere(
-        "start {
+        "on start {
             canvas.clear();
             // Every beginning and end within a tile, in all colours.
             for i in 0..64 { canvas.rect(i % 8 + 3, i, i / 8 + 1, 1, (i % 7 + 1) as u8); }
@@ -106,7 +106,7 @@ fn two_inks_change_places() {
     // A checked board of strips each way, over all edges too, on two pairs of
     // inks: 1 and 2 are the same in half of the planes, 3 and 4 in others.
     let picture = same_everywhere(
-        "start {
+        "on start {
             canvas.clear();
             canvas.rect(8, 8, 80, 80, 1);
             canvas.rect(90, 0, 94, 120, 4);
@@ -149,7 +149,7 @@ fn neighbours_share_every_edge() {
     let picture = same_everywhere(
         "let X: [i16; 9] = [50, 91, 130, 128, 131, 90, 50, 52, 50];
         let Y: [i16; 9] = [20, 17, 20, 60, 100, 103, 100, 61, 20];
-        start {
+        on start {
             canvas.clear();
             canvas.quad(50, 20, 130, 20, 131, 100, 50, 100, 7);
             for i in 0..8 {
@@ -177,7 +177,7 @@ fn a_cube_turns_the_same_everywhere() {
         // Corners are numbered by their sides: 1 is right, 2 is up, 4 is away.
         let SIDES: [u8; 24] = [2, 3, 1, 0, 7, 6, 4, 5, 6, 2, 0, 4, 3, 7, 5, 1, 6, 7, 3, 2, 0, 1, 5, 4];
         let mut shown: u8 = 0;
-        system draw when shown < 5 {
+        system draw if shown < 5 {
             if !canvas.ready() { return; }
             canvas.clear();
             canvas.camera(shown * 6 + 14, 24, 7.0);
@@ -215,7 +215,7 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
     // here. A Mega Drive sends no canvas in a blank with colours.
     let source = "
         let mut drawn: i16 = 0;
-        system draw when drawn < 4 {
+        system draw if drawn < 4 {
             if !canvas.ready() { return; }
             canvas.clear();
             for y in 0..15 { for x in 0..23 {
@@ -242,7 +242,7 @@ fn no_frame_shows_parts_of_two_pictures() {
     // A picture is one colour, and the next is shown as soon as it may be.
     let source = "
         let mut shade: u8 = 1;
-        system draw when canvas.ready() {
+        system draw if canvas.ready() {
             canvas.rect(0, 0, canvas.width, canvas.height, shade);
             back.canvas(2, 2);
             shade = if shade == 1 { 4 } else { 1 };
@@ -282,7 +282,7 @@ fn a_picture_shown_twice_is_not_mixed_with_the_one_before() {
         let mut step: u8 = 0;
         let mut waste: u16 = 1;
         fn waste_time() { for i in 0..20000 { waste = waste * 5 + 1; } }
-        system draw when step < 4 {
+        system draw if step < 4 {
             if step == 3 {
                 waste_time();
                 back.canvas(4, 4);

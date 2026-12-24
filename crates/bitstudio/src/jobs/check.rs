@@ -177,12 +177,12 @@ mod tests {
             target: Target::Pc,
             unsaved: Unsaved::from([("src/main.rv".to_owned(), text.as_bytes().to_vec())]),
         };
-        checker.request(request(1, "start { nope(); }"));
+        checker.request(request(1, "on start { nope(); }"));
         let result = results.recv_timeout(Duration::from_secs(20)).unwrap();
         assert_eq!(result.generation, 1);
         let place = result.problems[0].place.as_ref().unwrap();
         assert_eq!((place.file.as_str(), place.line), ("src/main.rv", 1));
-        checker.request(request(2, "start { }"));
+        checker.request(request(2, "on start { }"));
         let result = results.recv_timeout(Duration::from_secs(20)).unwrap();
         assert!(result.problems.is_empty(), "{:?}", result.problems);
     }

@@ -23,11 +23,11 @@ canvas: (32, 24) = [rgb(255, 0, 0), rgb(0, 0, 255)];
 let mut score: i32 = 0;
 let mut angle: u8 = 0;
 
-event Bounced(who: Entity);
+fn bounced(who: Entity);
 
 sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
 
-start {
+on start {
     front.text(1, 1, "SCORE");
     for i in 0..24 {
         spawn(
@@ -44,11 +44,11 @@ system move_all {
         pos.y += vel.y * 1.5;
         if pos.x < 0.0 || pos.x > 312.0 {
             vel.x = -vel.x;
-            Bounced(e);
+            bounced(e);
         }
         if pos.y < 0.0 || pos.y > 216.0 {
             vel.y = -vel.y;
-            Bounced(e);
+            bounced(e);
         }
     }
 }
@@ -69,7 +69,7 @@ system show {
     log(score % 10);
 }
 
-on Bounced(who) {
+on bounced(who) {
     score += 7 * (who[Pos].x as i32 + 1);
     play(PING);
 }

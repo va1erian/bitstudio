@@ -5,7 +5,7 @@
 
 let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Status", "Train"];
 
-script open_menu {
+fn open_menu() {
     play(ACCEPT);
     act.fight = false;
     show_menu();

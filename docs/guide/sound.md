@@ -9,7 +9,7 @@ the notes with its own sound chip.
 sound JUMP { instrument: lead, volume: 9, speed: 2, slide: 12, notes: "C5 G5" }
 sound CRASH { instrument: noise, volume: 12, speed: 6, decay: 2, notes: "C4 G3" }
 
-start { front.text(2, 2, "PRESS A OR B"); }
+on start { front.text(2, 2, "PRESS A OR B"); }
 
 system try_them {
     if pad.pressed.a { play(JUMP); }
@@ -30,7 +30,7 @@ music THEME {
     track { volume: 8, notes: "kick . hat . | snare . hat ." }
 }
 
-start { play_music(THEME); }
+on start { play_music(THEME); }
 ```
 
 A word is a step: a note, `-` to hold it, `.` to let go. The `|` is only for the eye. A

@@ -103,12 +103,12 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
     }
 
-    /// Lowers a function that does nothing unless `when` holds.
+    /// Lowers a function that does nothing unless `condition` holds.
     pub fn function(
         mut self,
         name: &str,
         params: &[(&'a Name, Type)],
-        when: Option<&'a Expr>,
+        condition: Option<&'a Expr>,
         body: &'a Block,
     ) -> Func {
         self.distinct(params.iter().map(|(name, _)| *name));
@@ -124,11 +124,13 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 },
             );
         }
-        if let Some(when) = when {
-            self.line(when.span);
-            let condition = self.typed(when, Type::Bool).unwrap_or(fold::bool(true));
+        if let Some(condition) = condition {
+            self.line(condition.span);
+            let holds = self
+                .typed(condition, Type::Bool)
+                .unwrap_or(fold::bool(true));
             self.out
-                .push(Stmt::If(condition, Vec::new(), vec![Stmt::Return(None)]));
+                .push(Stmt::If(holds, Vec::new(), vec![Stmt::Return(None)]));
         }
         if let Ok(value) = self.block(body, Goal::Want(Some(self.ret))) {
             self.finish(body, value);

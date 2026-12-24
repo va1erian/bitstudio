@@ -5,10 +5,11 @@ help it.
 
 A system does its work and is done within a frame. A talk takes minutes. Written as a
 system, it would need a variable for how far it has come, and a `match` with a branch
-for every line. A **script** simply waits, and reads from top to bottom:
+for every line. A **script** is a function that simply waits, and reads from top to
+bottom:
 
 ```rust
-script ask_for_help {
+fn ask_for_help() {
     if helped {
         say("Thank you again!");
     } else {
@@ -86,13 +87,14 @@ fn walk(who: Entity, x: fix, y: fix) {
 
 ## Who has something to say
 
-A script is a value. `Talk` holds one, and the system that starts it is the same for
+The name of a function that takes nothing and gives nothing is a value of type
+`script`. `Talk` holds one, and the system that starts it is the same for
 everyone in the game:
 
 ```rust
 struct Talk { what: script }
 
-system talk when !script.running {
+system talk if !script.running {
     if pad.pressed.a {
         for (hero: Entity, Hero) {
             for (other: Entity, talk: Talk) {
@@ -109,11 +111,11 @@ work in the same way.
 ## The world meanwhile
 
 Systems go on while a script waits. That is right for falling snow and wrong for the
-player, who should not walk away in the middle of a sentence. `when !script.running`
+player, who should not walk away in the middle of a sentence. `if !script.running`
 stops a system for that time.
 
-One script runs at a time. `run` puts one in a queue; a script that wants another to
-happen *now* calls it, as `ask_for_help` calls `fly_home()`.
+One script runs at a time. `run` puts one in a queue; a script that wants something to
+happen *now* calls the function, as `ask_for_help` calls `fly_home()`.
 
 What happened has to be kept somewhere: `helped` is a global variable, and the next talk
 begins by looking at it.
@@ -134,7 +136,7 @@ struct Talk { what: script }
 let mut helped: bool = false;
 let mut friend: Entity = none;
 
-start {
+on start {
     screen.backdrop(rgb(40, 90, 70));
     spawn(
         Pos { x: 60.0, y: 100.0 },
@@ -153,7 +155,7 @@ start {
 
 // ---- The stories ----
 
-script ask_for_help {
+fn ask_for_help() {
     if helped {
         say("Thank you again!");
     } else {
@@ -168,7 +170,7 @@ script ask_for_help {
     }
 }
 
-script fly_home {
+fn fly_home() {
     walk(friend, 160.0, 40.0);
     wait(20);
     walk(friend, 220.0, 40.0);
@@ -230,7 +232,7 @@ fn close_box() {
 
 // ---- The game around them ----
 
-system steer when !script.running {
+system steer if !script.running {
     for (pos: mut Pos, Hero) {
         if pad.left { pos.x -= 1.5; }
         if pad.right { pos.x += 1.5; }
@@ -241,7 +243,7 @@ system steer when !script.running {
     }
 }
 
-system talk when !script.running {
+system talk if !script.running {
     if pad.pressed.a {
         for (hero: Entity, Hero) {
             for (other: Entity, talk: Talk) {

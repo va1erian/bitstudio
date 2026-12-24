@@ -109,7 +109,7 @@ let LATE: u8 = 6;             // frames in which a jump still counts
 
 struct Hero { dx: fix, dy: fix, air: u8 }    // air: frames since the ground
 
-start {
+on start {
     screen.backdrop(rgb(90, 150, 220));
     let right = screen.width / 8 - 1;
     platform(0, 25, right + 1, 3);

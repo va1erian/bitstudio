@@ -6,9 +6,12 @@ use rivet_syntax::ast::{Expr, Name};
 
 use super::{Lowerer, Value};
 use crate::builtins;
-use crate::context::{Checked, Symbol};
+use crate::context::{Checked, START, Symbol};
 use crate::raster;
 use crate::types::Type;
+
+pub(super) const START_IS_NOT_YOURS: &str =
+    "`start` happens once, when the program begins; a program cannot call it";
 
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
@@ -28,15 +31,19 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
-            Some(Symbol::Script(_, func)) => {
-                self.arguments(name.span, &name.text, &[], args)?;
-                Ok(self.emit_call(func, Type::Unit, Vec::new()))
+            Some(Symbol::Event(_)) if self.is_start(&name.text, name.span) => {
+                self.cx.error(name.span, START_IS_NOT_YOURS)
             }
             Some(Symbol::Event(id)) => self.emit(name, id, args),
             _ => self
                 .cx
                 .error(name.span, format!("there is no function `{}`", name.text)),
         }
+    }
+
+    /// Whether the program names the event that only its entry may call.
+    pub(super) fn is_start(&self, name: &str, span: Span) -> bool {
+        name == START && span.file != crate::PRELUDE_FILE
     }
 
     /// Calls a function with some arguments already known.

@@ -39,7 +39,7 @@ fn set_width(wide: bool) {
     paddle.x += (before - paddle.width) * 0.5;
 }
 
-system steer when running() {
+system steer if running() {
     let mut way = pad.right as i16 - pad.left as i16;
     if demo { way = demo_way(); }
     // Holding B is for the last few pixels.

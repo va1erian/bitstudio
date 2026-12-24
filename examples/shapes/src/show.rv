@@ -50,7 +50,7 @@ fn make_sky() {
 // notes begin, as there is no time for all.
 let mut named: i16 = 0;
 
-system write_name when named < 10 && beat & 7 != 1 {
+system write_name if named < 10 && beat & 7 != 1 {
     back.put(named + 1, 2, letter(NAMES[shape as u16].at(named)));
     named += 1;
 }

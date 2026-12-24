@@ -15,7 +15,7 @@ enum Show { All, Gradient, Bars, Bands, Waves }
 
 let mut show: Show = Show::All;
 
-start {
+on start {
     make_coast();
     play_music(TIDE);
 }

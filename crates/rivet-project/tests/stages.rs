@@ -70,7 +70,7 @@ const PROGRAM: &str = r#"
     fn both(night: bool) {
         for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
     }
-    start {
+    on start {
         both(false);
         let e = spawn(Pos { x: 64.0, y: 64.0 }, Sprite { image: SUN });
         wait_and_change(e);
@@ -126,7 +126,7 @@ fn lines_stay_through_a_change_of_stage() {
         stage NIGHTTIME { NIGHT }
         let SKY: gradient = gradient(0, rgb(0, 0, 80), 223, rgb(240, 80, 0));
         let SWAY: wave = wave(9, 32);
-        start { screen.gradient(SKY, 0); show(false); }
+        on start { screen.gradient(SKY, 0); show(false); }
         fn show(night: bool) {
             for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
         }
@@ -203,7 +203,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
             back.clear();
             for y in 0..20 { front.write(y, y + 2, "MENU MENU MENU"); }
         }
-        start { outside(); }
+        on start { outside(); }
         system change {
             time += 1;
             if time == 60 { screen.stage(MENU); menu(); }

@@ -68,38 +68,9 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
 /// Declares everything that has a type: fields, variables, events and
 /// functions. `next` numbers the functions as `program::lower` will emit them.
 pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    scripts(cx, files);
-    let mut next = 0;
-    for item in files.iter().flat_map(|f| &f.items) {
-        match item {
-            Item::Event(name, params) => {
-                let params = signature(cx, params);
-                cx.events.push(EventInfo {
-                    params,
-                    handlers: Vec::new(),
-                });
-                let symbol = Symbol::Event(cx.events.len() - 1);
-                cx.declare(name, symbol);
-            }
-            Item::Function(function) => {
-                let params = signature(cx, &function.params);
-                let ret = function
-                    .ret
-                    .as_ref()
-                    .map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
-                let ret = ret.unwrap_or(Type::Unit);
-                cx.functions.push(FunctionInfo {
-                    params,
-                    ret,
-                    id: FuncId(next),
-                });
-                let symbol = Symbol::Function(cx.functions.len() - 1);
-                cx.declare(&function.name, symbol);
-            }
-            _ => {}
-        }
-        next = next.wrapping_add(is_function(item).into());
-    }
+    // All names first, so that constants and defaults can name any function.
+    let next = names(cx, files);
+    signatures(cx, files);
     // One frame of the program, which `program::lower` adds after the others.
     cx.functions.push(FunctionInfo {
         params: Vec::new(),
@@ -137,17 +108,59 @@ fn library_components(cx: &mut Context<'_>) {
     }
 }
 
-/// Declares the scripts, before the constants and defaults that name them.
-fn scripts<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    let functions = files
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter(|item| is_function(item));
-    let mut value = 0;
-    for (index, item) in functions.enumerate() {
-        if let Item::Script(name, _) = item {
-            value += 1;
-            cx.declare(name, Symbol::Script(value, FuncId(index as u16)));
+/// Declares the functions, and those without a body as events. Their types
+/// are not resolved yet, but how many values they take and whether they give
+/// one is already right. Returns the number of the next function.
+fn names<'a>(cx: &mut Context<'a>, files: &'a [File]) -> u16 {
+    let mut next: u16 = 0;
+    for item in files.iter().flat_map(|f| &f.items) {
+        if let Item::Function(function) = item {
+            let params = vec![Type::Never; function.params.len()];
+            let symbol = if function.body.is_some() {
+                let written = function.ret.as_ref();
+                cx.functions.push(FunctionInfo {
+                    params,
+                    ret: written.map_or(Type::Unit, |_| Type::Never),
+                    id: FuncId(next),
+                });
+                Symbol::Function(cx.functions.len() - 1)
+            } else {
+                cx.events.push(EventInfo {
+                    params,
+                    handlers: Vec::new(),
+                });
+                Symbol::Event(cx.events.len() - 1)
+            };
+            cx.declare(&function.name, symbol);
+        }
+        next = next.wrapping_add(is_function(item).into());
+    }
+    next
+}
+
+/// Resolves the types of what `names` declared, in the same order.
+fn signatures<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    let (mut functions, mut events) = (0, 0);
+    for item in files.iter().flat_map(|f| &f.items) {
+        let Item::Function(function) = item else {
+            continue;
+        };
+        let params = signature(cx, &function.params);
+        if function.body.is_some() {
+            let ret = function
+                .ret
+                .as_ref()
+                .map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
+            cx.functions[functions].params = params;
+            cx.functions[functions].ret = ret.unwrap_or(Type::Unit);
+            functions += 1;
+        } else {
+            if let Some(ty) = &function.ret {
+                let message = "a function without a body gives no result";
+                let _ = cx.error::<()>(ty.name.span, message);
+            }
+            cx.events[events].params = params;
+            events += 1;
         }
     }
 }
@@ -167,14 +180,11 @@ fn system_names(cx: &mut Context<'_>, files: &[File]) {
 
 /// Whether `program::lower` emits a function for `item`.
 pub fn is_function(item: &Item) -> bool {
-    matches!(
-        item,
-        Item::Function(_)
-            | Item::System(..)
-            | Item::Script(..)
-            | Item::Start(..)
-            | Item::Handler(..)
-    )
+    match item {
+        Item::Function(function) => function.body.is_some(),
+        Item::System(..) | Item::Handler(..) => true,
+        _ => false,
+    }
 }
 
 fn signature<'a>(cx: &mut Context<'a>, params: &'a [Param]) -> Vec<Type> {
@@ -193,9 +203,20 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         let Item::Handler(event, params, _) = item else {
             continue;
         };
-        let Some(Symbol::Event(id)) = cx.symbol(&event.text) else {
-            let _ = cx.error::<()>(event.span, format!("there is no event `{}`", event.text));
-            continue;
+        let id = match cx.symbol(&event.text) {
+            Some(Symbol::Event(id)) => id,
+            Some(Symbol::Function(_)) => {
+                let name = &event.text;
+                let message = format!("`{name}` already has a body, so `on` cannot add one");
+                let help = format!("declare it without one: `fn {name}(..);`");
+                let _ = cx.error_help::<()>(event.span, message, help);
+                continue;
+            }
+            _ => {
+                let message = format!("there is no event `{}`", event.text);
+                let _ = cx.error::<()>(event.span, message);
+                continue;
+            }
         };
         let wanted = cx.events[id].params.len();
         if params.len() != wanted {

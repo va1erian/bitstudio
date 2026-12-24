@@ -63,7 +63,7 @@ fn problems_point_into_unsaved_text() {
     let folder = Folder::new("unsaved");
     let empty = Template::find("empty").expect("it exists");
     let project = empty.create(&folder.0, "A game").expect("created");
-    let text = "start {\n    é = 1;\n}\n";
+    let text = "on start {\n    é = 1;\n}\n";
     let unsaved = Unsaved::from([("src/main.rv".into(), text.into())]);
     let problems = project.check(Target::Pc, &unsaved).expect_err("a mistake");
     let place = problems[0].place.as_ref().expect("a place");
@@ -82,7 +82,7 @@ fn assets_stay_inside_the_project() {
     let empty = Template::find("empty").expect("it exists");
     let project = empty.create(&folder.0, "A game").expect("created");
     for path in ["../a.png", "/a.png", "C:/a.png", "gfx\\\\a.png"] {
-        let text = format!("tiles T = \"{path}\"; start {{ back.put(0, 0, T); }}");
+        let text = format!("tiles T = \"{path}\"; on start {{ back.put(0, 0, T); }}");
         let unsaved = Unsaved::from([("src/main.rv".into(), text.into_bytes())]);
         let problems = project.check(Target::Pc, &unsaved).expect_err(path);
         assert!(

@@ -98,7 +98,7 @@ fn dwellers() -> Group {
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 
-script ambush {
+fn ambush() {
     peace = 120 + random(200) as i16;
     battle(dwellers());
 }

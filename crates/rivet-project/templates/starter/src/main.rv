@@ -9,7 +9,7 @@ struct Falling { speed: fix = 1.0 }
 
 let mut score: i32 = 0;
 
-event Caught(star: Entity);
+fn caught(star: Entity);
 
 sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 
@@ -27,7 +27,7 @@ music TUNE {
     track { volume: 8, notes: "kick . hat . snare . hat ." }
 }
 
-start {
+on start {
     for y in 0..32 {
         for x in 0..64 {
             back.put(x, y, SKY + random(8));
@@ -79,7 +79,7 @@ system fall {
 system catch_stars {
     for (ship: Entity, Player) {
         for (star: Entity, Falling) {
-            if touching(ship, star) { Caught(star); }
+            if touching(ship, star) { caught(star); }
         }
     }
 }
@@ -89,7 +89,7 @@ system show {
     front.number(7, 1, score, 5);
 }
 
-on Caught(star) {
+on caught(star) {
     score += 10;
     play(CATCH);
     star[Pos].y = -8.0;

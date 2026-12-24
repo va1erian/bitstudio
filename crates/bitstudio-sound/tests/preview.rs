@@ -123,7 +123,7 @@ fn keys_are_heard_and_forgotten_after_a_while() {
 fn a_program_that_cannot_be_built_is_over_with_the_reasons() {
     let (mut preview, told) = preview();
     let mut wrong = script(EFFECT, 0);
-    wrong.text = "start { nope(); }".into();
+    wrong.text = "on start { nope(); }".into();
     preview.play(Request::piece(wrong.clone(), 0, false));
     let news = wait(&preview, &told, |news| news.progress == Progress::Over);
     assert_eq!(news.problems.len(), 3);

@@ -14,7 +14,13 @@ fn messages(source: &str) -> Vec<String> {
 fn body(source: &str) -> Vec<StmtKind> {
     let source = format!("fn f() {{ {source} }}");
     match items(&source).remove(0) {
-        Item::Function(f) => f.body.stmts.into_iter().map(|s| s.kind).collect(),
+        Item::Function(f) => f
+            .body
+            .expect("a body")
+            .stmts
+            .into_iter()
+            .map(|s| s.kind)
+            .collect(),
         other => panic!("{other:?}"),
     }
 }
@@ -30,11 +36,11 @@ fn every_declaration_parses() {
         enum Mode { Title, Play }
         struct Ball;
         struct Brick { hits: u8 = 1 }
-        event Hit(x: fix);
+        fn hit(x: fix);
         fn add(a: i16, b: i16) -> i16 { a + b }
-        system run when mode == Mode::Play { }
-        start { }
-        on Hit(x) { }
+        system run if mode == Mode::Play { }
+        on start { }
+        on hit(x) { }
         sprite BALL: (8, 16) = "a.png";
         tiles T2 = "b.png";
         map M = "c.map";
@@ -128,12 +134,12 @@ fn queries_bind_entities_and_components() {
 
 #[test]
 fn old_forms_say_what_to_write() {
-    let both = messages("fn f() { despawn e; emit Hit(1); }");
+    let both = messages("fn f() { despawn e; emit hit(1); }");
     assert_eq!(both.len(), 2, "one message for each: {both:?}");
     for (old, help) in [
         ("despawn e;", "e.despawn()"),
-        ("emit Hit(1);", "Hit(..)"),
-        ("match a { 1 => emit Hit(), _ => {} }", "Hit(..)"),
+        ("emit hit(1);", "hit(..)"),
+        ("match a { 1 => emit hit(), _ => {} }", "hit(..)"),
         ("for (Pos) without Dead { }", "!Component"),
         ("for e @ (Pos) { }", "e: Entity"),
     ] {
@@ -156,6 +162,38 @@ fn former_declarations_say_what_to_write() {
         assert_eq!(found.len(), 2, "{old}: {found:?}");
         assert!(found[0].contains(new), "{old}: {found:?}");
     }
+}
+
+#[test]
+fn former_code_blocks_say_what_to_write() {
+    for (old, new) in [
+        ("script greet { wait(1); }", "`fn greet()`"),
+        ("event Hit(x: fix, y: fix);", "`fn Hit(..);`"),
+        ("start { let a = 1; }", "`on start`"),
+        ("system s when a > 1 { b(); }", "`if`"),
+    ] {
+        let found = messages(&format!("{old}\nfn f() {{}}\n{old}"));
+        assert_eq!(found.len(), 2, "{old}: {found:?}");
+        assert!(found[0].contains(new), "{old}: {found:?}");
+    }
+}
+
+#[test]
+fn a_function_without_a_body_is_an_event() {
+    assert_eq!(
+        messages("on hit() { }"),
+        ["leave out the `()`: write `on hit {`"]
+    );
+    let [
+        Item::Function(event),
+        Item::Handler(_, none, _),
+        Item::Handler(_, one, _),
+    ] = &items("fn hit(a: u8); on hit { } on hit(a) { }")[..]
+    else {
+        panic!("not an event and two handlers")
+    };
+    assert!(event.body.is_none());
+    assert_eq!((none.len(), one.len()), (0, 1));
 }
 
 #[test]
@@ -202,7 +240,9 @@ fn unfinished_programs_end() {
     for source in [
         "fn",
         "fn f() {",
-        "system s when",
+        "system s if",
+        "fn f()",
+        "on a(",
         "music M { track {",
         "music M { speed: 1 track",
         "instrument I { fm { operator { level: 1 }",

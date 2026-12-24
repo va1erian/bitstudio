@@ -32,7 +32,9 @@ fn cycles_of(program: &rivet_mir::Program) -> u64 {
 /// Master cycles one more iteration of `body` costs, with `i` counting.
 fn per_iteration(declarations: &str, body: &str) -> u64 {
     let source = |n: u32| {
-        format!("{declarations}\nstart {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}")
+        format!(
+            "{declarations}\non start {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}"
+        )
     };
     (cycles(&source(256)) - cycles(&source(128))) / 128
 }

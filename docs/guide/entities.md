@@ -55,7 +55,7 @@ numbers.
 ## Making and removing
 
 ```rust
-start {
+on start {
     let ship = spawn(Pos { x: 100.0, y: 100.0 }, Sprite { image: SHIP }, Fuel);
     ship.add(Velocity { x: 0.25, y: 0.0 });
     for i in 0..10 { launch(i); }
@@ -108,13 +108,13 @@ system pause {
     if pad.pressed.start { paused = !paused; }
 }
 
-system clock when !paused {
+system clock if !paused {
     time += 1;
     front.number(1, 1, time as i32, 5);
 }
 ```
 
-`when` decides in every frame. With an `enum` it makes a title, a game and an ending out
+The `if` decides in every frame. With an `enum` it makes a title, a game and an ending out
 of one program: see [the recipe](../cookbook/modes.md).
 
 **Go on:** [touching things](../cookbook/collisions.md),

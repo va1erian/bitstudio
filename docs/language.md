@@ -9,7 +9,7 @@ sprite STAR: (8, 8) = "gfx/star.png";
 
 struct Speed { x: fix = 0.0, y: fix = 1.0 }
 
-start {
+on start {
     for i in 0..20 {
         spawn(
             Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
@@ -46,7 +46,7 @@ name.
 | `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
 | `text` | a string constant |
-| `script` | a script declared in the program, or `none` |
+| `script` | a function to [run later](#scripts), or `none` |
 | an `enum` | one of its names |
 
 Every value is a plain number inside, so all of them can be stored, passed and
@@ -103,6 +103,9 @@ fn lerp(a: fix, b: fix, t: fix) -> fix {
 The last expression is the result. `if`, `match` and blocks are expressions too.
 **Functions may not call themselves**, directly or in a circle: that is what
 lets every variable have a fixed address on the consoles.
+
+A function without a body is an [event](#events), and the name of one that takes
+nothing and gives nothing is a [`script`](#scripts) value.
 
 Statements: `let`, `let mut`, assignment, `if`/`else`, `match`, `while`, `loop`,
 `for i in 0..10`, `for i in 1..=n`, `break`, `continue`, `return`.
@@ -162,27 +165,37 @@ despawn and change components, also of the entity being visited. A slot is reuse
 after a despawn, so an entity kept in a variable for long may come to mean another
 one.
 
-**Systems** run once per frame, 60 times per second:
+**Systems** run once per frame, 60 times per second. With `if`, one runs only in the
+frames where the condition holds:
 
 ```rust
-system paddle when game.mode == Mode::Play { ... }
+system paddle if game.mode == Mode::Play { ... }
 ```
 
-`start { ... }` runs once, before the first frame.
+### Events
 
-**Events** connect systems that should not know each other:
+**Events** connect parts of a game that should not know each other. An event is a
+function without a body. `on` adds one, as often as wanted and in any file:
 
 ```rust
-event BrickBroken(x: fix, y: fix);
+fn brick_broken(x: fix, y: fix);
 
-on BrickBroken(x, y) { game.score += 10; }
-on BrickBroken(x, y) { sparkle(x, y); }
+on brick_broken(x, y) { game.score += 10; }
+on brick_broken(x, y) { sparkle(x, y); }
 
-BrickBroken(pos.x, pos.y);
+system smash {
+    for (pos: Pos, brick: Brick) {
+        if brick.hits == 0 { brick_broken(pos.x, pos.y); }
+    }
+}
 ```
 
-Calling an event runs its handlers at once, in the order they are written. It
-gives no value.
+Calling an event runs its bodies at once, in the order they are written. It gives
+no value, so it is declared without a result. `on` names the values without types,
+and leaves the parentheses out when there are none: `on round_over { ... }`.
+
+`start` is an event of the language. `on start { ... }` runs once, before the
+first frame. A program cannot call it.
 
 ### Components that come with the language
 
@@ -195,13 +208,14 @@ gives no value.
 
 ## Scripts
 
-A system does its work within one frame. A **script** takes its time: it can
-`wait`, and the game goes on around it.
+A system does its work within one frame. A **script** takes its time: it is a
+function that is run beside the game, so it can `wait`, and the game goes on around
+it.
 
 ```rust
 struct Talk { what: script }
 
-script greet {
+fn greet() {
     say("Welcome!");
     wait(30);
     say("Mind the step.");
@@ -214,7 +228,7 @@ fn say(words: text) {
     front.fill(2, 20, words.len(), 1, blank);
 }
 
-system talk when !script.running {
+system talk if !script.running {
     if pad.pressed.a { run(greet); }
 }
 ```
@@ -223,12 +237,14 @@ system talk when !script.running {
 |---|---|
 | `wait(frames)` | goes on after so many frames; systems run and the screen is drawn in between |
 | `run(greet)` | puts a script in the queue; it starts after this frame's systems. `none` does nothing |
-| `greet()` | in a script, does what another script says and comes back |
+| `greet()` | an ordinary call: does what `greet` says and comes back |
 | `script.running` | true for systems while a script runs or waits |
 
-Any function can wait, and then only scripts, `start` and other waiting functions
-can call it. The compiler refuses a system that would wait. Scripts are values,
-so a component or a constant can hold one: `run(e[Talk].what)`.
+Any function can wait, also the bodies of `on start` and of other events. A system
+cannot: the compiler refuses one that would wait, also through a call. The name of a
+function that takes nothing and gives nothing is a value of type `script`, so a
+component or a constant can hold one: `run(e[Talk].what)`,
+`let DOORS: [script; 2] = [door_a, door_b];`.
 
 One script runs at a time, in the order of `run`. The queue has 8 places, and more
 are ignored. No frame passes between a script and the next in the queue, so one
@@ -281,7 +297,7 @@ while the picture stands still, and put the tops back when they close. `corner` 
 
 ```rust
 font: 100 = "gfx/font.png";                 // 100 tiles to draw letters into
-start {
+on start {
     let end = front.write(20, 3, "Will it fill the inn? ");
     front.write_number(end, 3, 42);
 }
@@ -333,7 +349,7 @@ canvas: (224, 128) = [rgb(219, 182, 146), rgb(146, 73, 36), rgb(255, 255, 255)];
 
 let mut turn: u8 = 0;
 
-system show when canvas.ready() {
+system show if canvas.ready() {
     canvas.clear();
     canvas.camera(turn, 24, 7.0);
     canvas.row(0, 2, -1.0, 0.0, 1.0, 2.0, 0.0, 0.0);     // points 0 and 1: far

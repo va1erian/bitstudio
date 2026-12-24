@@ -7,12 +7,13 @@ happened.
 
 ## Say what happened
 
-An event has a name and what others may want to know about it:
+An event is a function without a body. It has a name and what others may want to know
+about it:
 
 ```rust
-event Caught(x: fix, y: fix);
+fn caught(x: fix, y: fix);
 
-event RoundOver();
+fn round_over();
 ```
 
 The system that tests for a catch has one job. It has no idea of points or sounds:
@@ -22,7 +23,7 @@ system catch_stars {
     for (ship: Entity, Player) {
         for (star: Entity, at: Pos, Prize) {
             if touching(ship, star) {
-                Caught(at.x, at.y);
+                caught(at.x, at.y);
                 star.despawn();
             }
         }
@@ -30,18 +31,18 @@ system catch_stars {
 }
 ```
 
-Name events after what **happened** (`Caught`, `DoorOpened`, `HeroHurt`) and not
-after what should be done (`PlaySound`, `AddPoints`). Then a new effect needs no
+Name events after what **happened** (`caught`, `door_opened`, `hero_hurt`) and not
+after what should be done (`play_sound`, `add_points`). Then a new effect needs no
 change where the event comes from.
 
 ## Let others listen
 
-Any number of handlers can listen, in any file of the project. Each part of the game
-keeps its own:
+`on` adds a body to the event, a handler. Any number of them can listen, in any file of
+the project. Each part of the game keeps its own:
 
 ```rust
-on Caught(x, y) { play(CATCH); }
-on RoundOver() { play(FANFARE); }
+on caught(x, y) { play(CATCH); }
+on round_over { play(FANFARE); }
 ```
 
 A file such as `src/sound.rv` with all of these is a good start: to change how the game
@@ -49,14 +50,14 @@ sounds, nobody has to touch how it plays.
 
 ## Events that cause events
 
-A handler can send an event too. The one for points knows when the round is over, and tells
+A handler can call an event too. The one for points knows when the round is over, and tells
 the others:
 
 ```rust
-on Caught(x, y) {
+on caught(x, y) {
     score += 10 * (round as i32);
     left -= 1;
-    if left == 0 { RoundOver(); }
+    if left == 0 { round_over(); }
 }
 ```
 
@@ -65,11 +66,11 @@ themselves; the compiler says so.
 
 ## When handlers run
 
-Sending an event runs all handlers **at once**, in the order they are written, and then goes on
+Calling an event runs all handlers **at once**, in the order they are written, and then goes on
 with the next line. There is no queue. This has two effects worth knowing:
 
 - What a handler changes is changed when the call is done.
-- Values you need must be passed before they are gone. Here `Caught(..)` stands before
+- Values you need must be passed before they are gone. Here `caught(..)` stands before
   `despawn()`, and the event carries the place and not the star, so no handler can
   reach for an entity that no longer exists.
 
@@ -87,8 +88,8 @@ struct Player;
 struct Prize;
 struct Spark { dx: fix, dy: fix, life: u8 }
 
-event Caught(x: fix, y: fix);
-event RoundOver();
+fn caught(x: fix, y: fix);
+fn round_over();
 
 let mut score: i32 = 0;
 let mut round: u8 = 1;
@@ -98,7 +99,7 @@ let mut shake: u8 = 0;
 sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
 
-start {
+on start {
     front.text(1, 1, "SCORE");
     front.text(20, 1, "ROUND");
     spawn(
@@ -141,7 +142,7 @@ system catch_stars {
     for (ship: Entity, Player) {
         for (star: Entity, at: Pos, Prize) {
             if touching(ship, star) {
-                Caught(at.x, at.y);
+                caught(at.x, at.y);
                 star.despawn();
             }
         }
@@ -150,20 +151,20 @@ system catch_stars {
 
 // ---- Points and rounds ----
 
-on Caught(x, y) {
+on caught(x, y) {
     score += 10 * (round as i32);
     left -= 1;
-    if left == 0 { RoundOver(); }
+    if left == 0 { round_over(); }
 }
 
-on RoundOver() {
+on round_over {
     round += 1;
     place_stars();
 }
 
 // ---- What it looks like ----
 
-on Caught(x, y) {
+on caught(x, y) {
     for i in 0..8 {
         let angle = (i * 32) as u8;
         spawn(
@@ -174,7 +175,7 @@ on Caught(x, y) {
     }
 }
 
-on RoundOver() { shake = 20; }
+on round_over { shake = 20; }
 
 system sparks {
     for (spark: Entity, pos: mut Pos, moving: mut Spark) {
@@ -192,8 +193,8 @@ system shake_screen {
 
 // ---- What it sounds like ----
 
-on Caught(x, y) { play(CATCH); }
-on RoundOver() { play(FANFARE); }
+on caught(x, y) { play(CATCH); }
+on round_over { play(FANFARE); }
 
 system show {
     front.number(7, 1, score, 5);
@@ -203,8 +204,8 @@ system show {
 
 ## Going on
 
-- Listen to `Caught` once more for a combo: more points for a catch within a second
+- Listen to `caught` once more for a combo: more points for a catch within a second
   of the last.
-- Give `RoundOver` a [script](scripts.md) that says "ROUND 2" and waits.
+- Let a handler of `round_over` `run` a [script](scripts.md) that says "ROUND 2" and waits.
 - When something should happen **later**, an event is not enough. Use a script, or a
   component that counts down as `Spark` does.

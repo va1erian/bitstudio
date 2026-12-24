@@ -48,7 +48,7 @@ fn begin_step(e: Entity, dir: Dir) {
 
 // ---- The player ----
 
-system steer when view == View::Explore && !script.running {
+system steer if view == View::Explore && !script.running {
     if leader[Walk].left > 0 { return; }
     if stepping {
         stepping = false;
@@ -151,7 +151,7 @@ fn turned(dir: Dir) -> Dir {
 
 // ---- Everybody ----
 
-system wander when view == View::Explore && !script.running {
+system wander if view == View::Explore && !script.running {
     for (e: Entity, idle: mut Wander, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if idle.wait > 0 { idle.wait -= 1; continue; }
@@ -164,7 +164,7 @@ system wander when view == View::Explore && !script.running {
     }
 }
 
-system move_all when view == View::Explore {
+system move_all if view == View::Explore {
     for (at: mut At, walk: mut Walk) {
         if walk.left > 0 {
             walk.left -= 2;

@@ -37,13 +37,13 @@ let mut last_to: u8 = NOWHERE;
 let mut turns: u16 = 0;
 let mut leaves: bool = false;
 
-start {
+on start {
     make_lines();
     make_wall();
     run(title);
 }
 
-script game {
+fn game() {
     curtain(TABLE);
     set_up(OPENING);
     value_pieces(LUCK[level]);
@@ -105,7 +105,7 @@ fn compute_move() {
 // START ends the thinking with the best move so far, and then asks.
 let mut interrupted: bool = false;
 
-system interrupt when mode == Mode::Think {
+system interrupt if mode == Mode::Think {
     if pad.pressed.start {
         interrupted = true;
         time_left = time_left.min(1);

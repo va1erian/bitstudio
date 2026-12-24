@@ -136,7 +136,7 @@ fn aim(s: u16) {
 }
 
 // Gives the seeds their new goals one after the other.
-system aiming when aimed < SEEDS {
+system aiming if aimed < SEEDS {
     if pause > step {
         pause -= step;
     } else {
@@ -148,7 +148,7 @@ system aiming when aimed < SEEDS {
 
 // Two frames of four, twice as far: notes begin in the others, and there is no
 // time for both.
-system morph when (beat + 1) & 2 == 0 {
+system morph if (beat + 1) & 2 == 0 {
     let most = step * 4;
     for s in 0..SEEDS {
         if x[s] != goal_x[s] { x[s] = nearer(x[s] as u16, goal_x[s] as u16, most); }

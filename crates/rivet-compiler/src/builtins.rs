@@ -153,7 +153,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "cos", "(angle: u8) -> fix"),
     word("", "touching", "(a: Entity, b: Entity) -> bool"),
     word("", "run", "(script)"),
-    word("", "wait", "(frames: u16), in a script"),
+    word("", "wait", "(frames: u16), not in a system"),
     word("", "letter", "(code: u8) -> tile"),
     word("", "letter_width", "(code: u8) -> i16"),
     word("", "play", "(sound)"),

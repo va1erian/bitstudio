@@ -20,14 +20,14 @@ fn show_title() {
 }
 
 // Copper bars swing behind the logo, one after the other.
-system swing_bars when mode == Mode::Title {
+system swing_bars if mode == Mode::Title {
     let turn = (screen.ticks * 2) as u8;
     for i in 0..3 {
         screen.bar(BARS[i], 68 + (sin(turn - i as u8 * 24) * 44.0) as i16);
     }
 }
 
-system title when mode == Mode::Title && !curtain.closing {
+system title if mode == Mode::Title && !curtain.closing {
     if timer & 31 == 0 {
         if timer & 32 == 0 {
             front.text(LEFT + 10, 18, "PRESS START");

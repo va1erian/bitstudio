@@ -20,7 +20,7 @@ let mut beat: u16 = 0;
 // Frames until the next shape.
 let mut left: u16 = 420;
 
-start {
+on start {
     make_sky();
     make_sines();
     make_solids();

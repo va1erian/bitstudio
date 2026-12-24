@@ -153,7 +153,7 @@ let mut score: i32 = 0;
 sound PEW { instrument: lead, volume: 7, speed: 2, slide: -12, notes: "C6 G5" }
 sound BOOM { instrument: noise, volume: 12, speed: 4, decay: 2, notes: "C4 G3" }
 
-start {
+on start {
     front.text(1, 1, "SCORE");
     front.text(20, 1, "WAVE");
     spawn(

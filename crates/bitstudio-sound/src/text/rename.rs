@@ -114,7 +114,7 @@ mod tests {
         let text = "// kick\ninstrument kick { note: \"C2\", fm { noise: true } }
             sound kick { notes: \"kick\\u{a0}. | kick kicks\" }
             music M { track { instrument: kick, notes: \"kick\n kick|-\" } }
-            start { let kick = 1; play(kick); print(\"kick\"); }"
+            on start { let kick = 1; play(kick); print(\"kick\"); }"
             .replace("\\u{a0}", "\u{a0}");
         let new = renamed(&text, &Item::Instrument("kick".into()), "THUD", Reach::Uses);
         assert_eq!(new.matches("THUD").count(), 6, "{new}");
@@ -131,7 +131,7 @@ mod tests {
     fn a_sound_is_renamed_where_it_is_used() {
         let text = "sound HIT { instrument: HIT, notes: \"HIT\" }
             struct A { HIT: i16 } // HIT
-            start { play(HIT); let s = HIT; a.HIT = 1; }";
+            on start { play(HIT); let s = HIT; a.HIT = 1; }";
         let item = Item::Piece("HIT".into());
         let new = renamed(text, &item, "BLOW", Reach::Uses);
         assert!(new.contains("sound BLOW { instrument: HIT, notes: \"HIT\" }"));

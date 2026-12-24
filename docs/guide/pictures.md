@@ -15,7 +15,7 @@ sprite STAR: (8, 8) = "gfx/star.png";
 
 struct Player;
 
-start {
+on start {
     spawn(Pos { x: 100.0, y: 150.0 }, Sprite { image: SHIP }, Player);
     draw_sky();
 }
@@ -82,7 +82,7 @@ and spawn an enemy wherever tile 7 is.
 ## Text
 
 ```rust
-start {
+on start {
     front.text(1, 1, "SCORE");
     front.number(7, 1, 1250, 5);
 }

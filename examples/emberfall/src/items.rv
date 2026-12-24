@@ -66,23 +66,23 @@ fn take(item: Item) {
     if bag[item] > 0 { bag[item] -= 1; }
 }
 
-script use_herb {
+fn use_herb() {
     let points = 16 + dice(2, 4);
     mend(act.target, points);
 }
 
-script use_dew {
+fn use_dew() {
     hero.mp[act.target] = (hero.mp[act.target] + 10).min(hero.most_mp[act.target]);
     play(HEAL);
     if act.fight { sparkle_hero(act.target); } else { say("The magic comes back."); }
 }
 
-script use_firepot {
+fn use_firepot() {
     play(FLAME);
     burn_all(10 + dice(2, 6));
 }
 
-script use_bell {
+fn use_bell() {
     say("The bell rings, and the world turns white...");
     warp(Area::Village, 14, 11, Dir::Down);
 }

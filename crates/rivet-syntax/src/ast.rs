@@ -27,17 +27,11 @@ pub enum Item {
     Enum(Name, Vec<Name>),
     /// `struct Name { field: type = value, .. }` or `struct Name;`
     Struct(Name, Vec<Field>),
-    /// `event Name(a: type, ..);`
-    Event(Name, Vec<Param>),
-    /// `fn name(a: type) -> type { .. }`
+    /// `fn name(a: type) -> type { .. }`, or `fn name(a: type);`
     Function(Function),
-    /// `system name when condition { .. }`
+    /// `system name if condition { .. }`
     System(Name, Option<Expr>, Block),
-    /// `script name { .. }`
-    Script(Name, Block),
-    /// `start { .. }`
-    Start(Span, Block),
-    /// `on Event(a, b) { .. }`
+    /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
     /// `sprite NAME: (w, h) = "path";`
     Sprite(Name, (u32, u32), Name),
@@ -123,8 +117,9 @@ pub struct Function {
     pub params: Vec<Param>,
     /// Its result type.
     pub ret: Option<TypeRef>,
-    /// Its statements.
-    pub body: Block,
+    /// Its statements. A function without them is an event, whose bodies are
+    /// written with `on`.
+    pub body: Option<Block>,
 }
 
 /// `name { key: value, block { .. } .. }`: a sound, a song, an instrument or a

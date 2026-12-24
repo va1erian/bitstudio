@@ -12,7 +12,7 @@ sprite SHIP: (16, 16) = "gfx/ship.png";
 
 struct Player { speed: fix = 2.0 }
 
-start {
+on start {
     front.text(1, 1, "FLY!");
     spawn(
         Pos { x: 120.0, y: 160.0 },
@@ -23,7 +23,7 @@ start {
 ```
 
 - `sprite` names a picture of the project and the size of one frame in it.
-- `start` runs once, when the game begins.
+- `on start` runs once, when the game begins.
 - `spawn` makes an **entity**: a thing in the game. It is nothing but the **components**
   it is given. `Pos` and `Sprite` come with the language, and whoever has both is drawn.
   `Player` is our own.

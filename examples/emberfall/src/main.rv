@@ -23,11 +23,11 @@
 // Everything that takes time is a script or is called by one, so it reads from
 // top to bottom: `say(..)` comes back when the player has read it.
 
-start {
+on start {
     run(opening);
 }
 
-script opening {
+fn opening() {
     title();
     make_party();
     prologue();

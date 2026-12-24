@@ -13,6 +13,9 @@ const FORMER: &[(&str, &str)] = &[
     ("const", "`let`"),
     ("resource", "`let mut`, and a `struct` for a group"),
     ("component", "`struct`"),
+    ("event", "`fn` and no body"),
+    ("script", "`fn`"),
+    ("start", "`on start`"),
 ];
 
 /// The words that begin a declaration, where parsing resumes after an error.
@@ -20,11 +23,8 @@ const STARTERS: &[&str] = &[
     "let",
     "enum",
     "struct",
-    "event",
     "fn",
     "system",
-    "script",
-    "start",
     "on",
     "sprite",
     "tiles",
@@ -73,7 +73,8 @@ impl Parser<'_> {
         let name_follows = self.peek_second().kind == TokenKind::Ident;
         let shape = match word {
             "let" => outside && (name_follows || self.peek_second().text == "mut"),
-            "start" | "font" => true,
+            "start" => self.peek_second().text == "{",
+            "font" => true,
             // Statements begin with `canvas.`.
             "canvas" => self.peek_second().text == ":",
             _ => name_follows,
@@ -84,6 +85,7 @@ impl Parser<'_> {
     fn item(&mut self) -> Parsed<Item> {
         let first = self.peek();
         if let Some((old, new)) = FORMER.iter().find(|(old, _)| *old == first.text) {
+            let new = self.instead(old).unwrap_or_else(|| (*new).to_string());
             self.report(first.span, format!("there is no `{old}`; write {new}"));
             return Err(Failed);
         }
@@ -107,31 +109,24 @@ impl Parser<'_> {
                 };
                 Ok(Item::Struct(name, fields))
             }
-            "event" => {
-                let name = self.name("the event's name")?;
-                let params = self.params()?;
-                self.expect(";")?;
-                Ok(Item::Event(name, params))
-            }
             "fn" => self.function().map(Item::Function),
             "system" => {
                 let name = self.name("the system's name")?;
-                let when = if self.eat("when") {
+                if self.at("when") {
+                    let span = self.peek().span;
+                    self.report(span, "there is no `when`; write `if`".into());
+                    return Err(Failed);
+                }
+                let condition = if self.eat("if") {
                     Some(self.head()?)
                 } else {
                     None
                 };
-                Ok(Item::System(name, when, self.block()?))
+                Ok(Item::System(name, condition, self.block()?))
             }
-            "script" => {
-                let name = self.name("the script's name")?;
-                Ok(Item::Script(name, self.block()?))
-            }
-            "start" => Ok(Item::Start(first.span, self.block()?)),
             "on" => {
                 let event = self.name("the event's name")?;
-                self.expect("(")?;
-                let params = self.list(")", |p| p.name("a parameter's name"))?;
+                let params = self.handler_params(&event)?;
                 Ok(Item::Handler(event, params, self.block()?))
             }
             "sprite" => self.sprite(),
@@ -165,6 +160,32 @@ impl Parser<'_> {
                 self.group(name).map(Item::Music)
             }
         }
+    }
+
+    /// What to write instead of the former declaration `old`, spelled with
+    /// the name that follows it.
+    fn instead(&self, old: &str) -> Option<String> {
+        let next = self.peek_second();
+        let name = (next.kind == TokenKind::Ident).then_some(next.text)?;
+        match old {
+            "script" => Some(format!("`fn {name}()`")),
+            "event" => Some(format!("`fn {name}(..);`")),
+            _ => None,
+        }
+    }
+
+    /// `(a, b)` behind `on name`, or nothing for an event without values.
+    fn handler_params(&mut self, event: &Name) -> Parsed<Vec<Name>> {
+        let open = self.peek().span;
+        if !self.eat("(") {
+            return Ok(Vec::new());
+        }
+        let params = self.list(")", |p| p.name("a parameter's name"))?;
+        if params.is_empty() {
+            let message = format!("leave out the `()`: write `on {} {{`", event.text);
+            self.report(open.to(self.last_span()), message);
+        }
+        Ok(params)
     }
 
     fn variable(&mut self) -> Parsed<Variable> {
@@ -217,11 +238,16 @@ impl Parser<'_> {
         } else {
             None
         };
+        let body = if self.eat(";") {
+            None
+        } else {
+            Some(self.block()?)
+        };
         Ok(Function {
             name,
             params,
             ret,
-            body: self.block()?,
+            body,
         })
     }
 

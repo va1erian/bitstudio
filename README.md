@@ -36,7 +36,7 @@ sprite STAR: (8, 8) = "gfx/star.png";
 
 struct Speed { x: fix = 0.0, y: fix = 1.0 }
 
-start {
+on start {
     for i in 0..20 {
         spawn(
             Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
@@ -58,7 +58,7 @@ system fall {
 ![The IDE with Brick Storm running](docs/images/ide.png)
 
 - **Entities, components, systems and events** are part of the language.
-- **Scripts** wait for the player or for time, and read from top to bottom.
+- **Scripts** are functions that wait for the player or for time, and read from top to bottom.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **A canvas** takes lines, shapes and solids in space, the same to the pixel everywhere.

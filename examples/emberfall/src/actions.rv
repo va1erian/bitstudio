@@ -101,7 +101,7 @@ fn warp(area: Area, x: i16, y: i16, dir: Dir) {
     run(AREA_ENTER[area]);
 }
 
-script travel {
+fn travel() {
     fade_out();
     enter_area(trip.area, trip.x, trip.y, trip.dir);
     fade_in();

@@ -43,7 +43,7 @@ fn go(next: Mode) {
     }
 }
 
-start {
+on start {
     enter(Mode::Title);
 }
 
@@ -90,7 +90,7 @@ fn running() -> bool {
     mode == Mode::Play && !paused && !curtain.closing
 }
 
-system pause when mode == Mode::Play && !demo {
+system pause if mode == Mode::Play && !demo {
     if pad.pressed.start {
         paused = !paused;
         if paused { message("PAUSED"); } else { message("         "); }
@@ -98,18 +98,18 @@ system pause when mode == Mode::Play && !demo {
     }
 }
 
-system leave_demo when demo && mode != Mode::Title {
+system leave_demo if demo && mode != Mode::Title {
     if pad.pressed.start || pad.pressed.a || timer > 3600 { go(Mode::Title); }
 }
 
-system cleared when mode == Mode::Clear {
+system cleared if mode == Mode::Clear {
     if timer == 100 {
         game.level += 1;
         go(Mode::Play);
     }
 }
 
-system over when mode == Mode::Over {
+system over if mode == Mode::Over {
     if timer > 90 && (pad.pressed.start || pad.pressed.a) || timer > 420 {
         go(Mode::Title);
     }

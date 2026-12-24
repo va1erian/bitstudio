@@ -50,17 +50,17 @@ fn many_components_use_the_second_word() {
 
 #[test]
 fn events_reach_every_handler_with_the_same_values() {
-    let declarations = "let mut n: i32 = 1; event Hit(a: i32, b: i32);
-        on Hit(a, b) { n = 50; log(a + b); } on Hit(x, y) { log(x * y); }";
-    assert_eq!(logs(declarations, "Hit(n + 1, 3);"), [5, 6]);
+    let declarations = "let mut n: i32 = 1; fn hit(a: i32, b: i32);
+        on hit(a, b) { n = 50; log(a + b); } on hit(x, y) { log(x * y); }";
+    assert_eq!(logs(declarations, "hit(n + 1, 3);"), [5, 6]);
 }
 
 #[test]
 fn systems_run_in_order_when_they_should() {
     let source = "enum Mode { A, B } let mut mode: Mode = Mode::A;
         system first { log(1); if screen.ticks == 2 { mode = Mode::B; } }
-        system second when mode == Mode::B { log(2); }
-        start { log(0); }";
+        system second if mode == Mode::B { log(2); }
+        on start { log(0); }";
     assert_eq!(run_with(source, 3, &[]).logs, [0, 1, 1, 2, 1, 2]);
 }
 
@@ -74,7 +74,7 @@ fn pads_report_held_and_pressed() {
 #[test]
 fn sprites_are_drawn_where_they_are() {
     let source = "sprite S: (8, 8) = \"a.png\";
-        start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
+        on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
     let run = run_with(source, 1, &[]);
     assert_eq!(run.logs, [4]);
     assert!(
@@ -106,7 +106,7 @@ fn a_picture_can_be_drawn_without_an_entity() {
 #[test]
 fn playfields_take_text_numbers_and_maps() {
     let source = "tiles T = \"a.png\"; map M = \"a.map\"; let MAPS: [map; 1] = [M];
-        start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
+        on start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
             log(M.width as i32 * 10 + M.height as i32); log(M.at(0, 1) as i32); log(M.at(2, 0) as i32);
             log(M.at(3, 0) as i32); log((T + 2 - T) as u16 as i32); }";
     let source = source.replace("log((T + 2 - T) as u16 as i32);", "");
@@ -134,7 +134,7 @@ fn sounds_play_fade_and_end() {
     let source =
         "sound S { instrument: lead, vibrato: 0, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
         music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }
-        start { play(S); play_music(M); }";
+        on start { play(S); play_music(M); }";
     let run = run_with(source, 12, &[]);
     let voices: Vec<_> = run
         .calls
@@ -166,7 +166,7 @@ fn sounds_play_fade_and_end() {
 
 #[test]
 fn programs_only_carry_what_they_use() {
-    let small = compiled("start { }");
+    let small = compiled("on start { }");
     assert!(
         !small
             .funcs
@@ -175,7 +175,7 @@ fn programs_only_carry_what_they_use() {
     );
     assert!(!small.tables.iter().any(|t| t.name == "__TEXT"));
     assert!(!small.globals.iter().any(|g| g.name.starts_with("Hitbox")));
-    let plain = compiled("start { front.text(1, 1, \"PLAIN\"); }");
+    let plain = compiled("on start { front.text(1, 1, \"PLAIN\"); }");
     assert_eq!(plain.assets.lettering, Lettering::default());
     assert!(!plain.tables.iter().any(|t| t.name == "__WIDTHS"));
     assert!(!plain.globals.iter().any(|g| g.name.starts_with("__letter")));
@@ -199,7 +199,7 @@ fn letters_have_their_own_width() {
 
 #[test]
 fn targets_choose_their_branch() {
-    let source = "start { if target.snes { log(screen.width as i32); } else { log(1); } }";
+    let source = "on start { if target.snes { log(screen.width as i32); } else { log(1); } }";
     let program = try_compile(source, Target::Snes).expect("it compiles");
     let listing = program.to_string();
     assert!(
@@ -213,7 +213,7 @@ fn stages_are_values_and_sheets_are_looked_up() {
     let source = "tiles T = \"a.png\"; sprite S: (8, 8) = \"a.png\";
         stage ONE { T } stage TWO { S }
         let STAGES: [stage; 2] = [TWO, ONE];
-        start { screen.stage(STAGES[0]); screen.stage(ONE);
+        on start { screen.stage(STAGES[0]); screen.stage(ONE);
             back.put(0, 0, T.at(2)); back.put(1, 0, T + 2); }";
     let run = run_with(source, 0, &[]);
     let of = |wanted: HalOp| {
@@ -231,7 +231,7 @@ fn depth_decides_what_is_drawn_first() {
         fn stand(frame: u8, y: i16, feet: i16) {
             spawn(Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
         }
-        start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
+        on start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
             spawn(Pos, Sprite { image: S, frame: 9 }); }";
     let run = run_with(source, 1, &[]);
     let drawn = run.calls.iter().filter(|(op, _)| *op == HalOp::Sprite);

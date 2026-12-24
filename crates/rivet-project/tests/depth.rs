@@ -15,7 +15,7 @@ const PROGRAM: &str = r#"
     fn square(image: image, x: i16, y: i16, feet: i16) {
         spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
     }
-    start {
+    on start {
         square(RED, 40, 40, 16);
         square(GREEN, 48, 44, 16);
         square(BLUE, 56, 48, 16);

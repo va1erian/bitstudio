@@ -214,8 +214,8 @@ fn a_declaration_starts_an_empty_file() {
     let new = || Edit::Declare(None, "sound S { notes: \"C4\" }".into());
     let one = edited("", &[new()]).expect("a file");
     assert_eq!(one, "sound S { notes: \"C4\" }\n");
-    let after = edited("start { }\n", &[new()]).expect("a file");
-    assert_eq!(after, "start { }\n\nsound S { notes: \"C4\" }\n");
+    let after = edited("on start { }\n", &[new()]).expect("a file");
+    assert_eq!(after, "on start { }\n\nsound S { notes: \"C4\" }\n");
     let item = Item::Piece("S".into());
     assert_eq!(declaration(&after, &item).as_deref(), Some(one.trim_end()));
     let renamed = edited(&one, &[Edit::Name(item, "T".into())]);

@@ -19,7 +19,7 @@ let mut powers = Powers {};
 
 let MOST_BALLS: i16 = 6;
 
-on Broken(x, y, kind) {
+on broken(x, y, kind) {
     if random(7) == 0 {
         // Lives are rare.
         let power = match random(9) {
@@ -37,7 +37,7 @@ on Broken(x, y, kind) {
     }
 }
 
-system fall when running() {
+system fall if running() {
     for (capsule: Entity, pos: mut Pos, sprite: mut Sprite, c: Capsule) {
         pos.y += 1.0;
         sprite.frame = c.power as u8 * 2 + (screen.ticks >> 3 & 1) as u8;
@@ -101,7 +101,7 @@ fn end_powers() {
     set_width(false);
 }
 
-system powers_end when running() {
+system powers_end if running() {
     if powers.wide > 0 {
         powers.wide -= 1;
         if powers.wide == 0 { set_width(false); }
@@ -110,7 +110,7 @@ system powers_end when running() {
     if powers.reload > 0 { powers.reload -= 1; }
 }
 
-system fire when running() && powers.laser > 0 && powers.reload == 0 {
+system fire if running() && powers.laser > 0 && powers.reload == 0 {
     if pad.a || demo {
         powers.reload = 14;
         for i in 0..2 {
@@ -124,7 +124,7 @@ system fire when running() && powers.laser > 0 && powers.reload == 0 {
     }
 }
 
-system shots when running() {
+system shots if running() {
     for (shot: Entity, pos: mut Pos, Shot) {
         pos.y -= 5.0;
         if pos.y < FIELD_TOP || strike(pos.x + 4.0, pos.y) { shot.despawn(); }

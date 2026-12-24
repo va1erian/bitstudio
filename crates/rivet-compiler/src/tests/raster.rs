@@ -50,9 +50,9 @@ fn frames(program: &Program, wanted: usize) -> Vec<[Option<[u16; LINES]>; 3]> {
     interp.hal.frames
 }
 
-/// The backdrop's lines after `start { body }`.
+/// The backdrop's lines after `on start { body }`.
 fn backdrop(body: &str) -> [u16; LINES] {
-    let source = format!("{BLACK_TO_RED} start {{ {body} }}");
+    let source = format!("{BLACK_TO_RED} on start {{ {body} }}");
     frames(&compiled(&source), 1)[0][0].expect("lines with colours")
 }
 
@@ -80,7 +80,7 @@ fn a_gradient_begins_at_any_of_its_lines() {
 fn the_earlier_bar_covers_the_later_for_one_frame() {
     let source = format!(
         "{BLACK_TO_RED} let B: gradient = gradient(0, rgb(0, 0, 255), 3, rgb(0, 0, 255));
-        start {{ screen.backdrop(rgb(0, 255, 0)); screen.bar(B, 100); screen.bar(G, 98); }}"
+        on start {{ screen.backdrop(rgb(0, 255, 0)); screen.bar(B, 100); screen.bar(G, 98); }}"
     );
     let shown = frames(&compiled(&source), 3);
     let first = shown[0][0].expect("bars");
@@ -95,7 +95,7 @@ fn the_earlier_bar_covers_the_later_for_one_frame() {
 
 #[test]
 fn bands_are_cut_off_at_the_screen() {
-    let source = "start {
+    let source = "on start {
         back.scroll(5, 0);
         back.scroll_lines(-4, 6, 40);
         back.scroll_lines(220, 32767, 50);
@@ -114,7 +114,7 @@ fn bands_are_cut_off_at_the_screen() {
 
 #[test]
 fn a_wave_sways_around_the_scroll() {
-    let source = "start { front.wave(-2, 300, wave(4, 8), 65535); front.scroll(100, 0); }";
+    let source = "on start { front.wave(-2, 300, wave(4, 8), 65535); front.scroll(100, 0); }";
     let lines = frames(&compiled(source), 1)[0][2].expect("a wave");
     // It begins two lines above the screen, at the last line of its period.
     let period = [0, 3, 4, 3, 0, -3, -4, -3_i32];
@@ -125,7 +125,7 @@ fn a_wave_sways_around_the_scroll() {
 #[test]
 fn more_than_eight_are_left_out() {
     let source = "let G: gradient = gradient(0, rgb(255, 0, 0));
-        start { for i in 0..12 { screen.bar(G, i); back.scroll_lines(i, 1, 9); } }";
+        on start { for i in 0..12 { screen.bar(G, i); back.scroll_lines(i, 1, 9); } }";
     let shown = frames(&compiled(source), 1)[0];
     let lit = |channel: usize| {
         shown[channel]
@@ -140,7 +140,7 @@ fn more_than_eight_are_left_out() {
 #[test]
 fn values_that_were_never_set_show_nothing() {
     let source = "struct NoneYet { look: gradient, sway: wave } let mut none_yet = NoneYet {};
-        start { screen.bar(none_yet.look, 5); screen.gradient(none_yet.look, 0);
+        on start { screen.bar(none_yet.look, 5); screen.gradient(none_yet.look, 0);
             back.wave(0, 9, none_yet.sway, 3); }";
     let lit = frames(&compiled(source), 1)[0];
     let quiet = |lines: Option<[u16; LINES]>| lines.is_none_or(|l| l == [0; LINES]);
@@ -167,7 +167,7 @@ fn the_pool_is_there_only_when_it_is_used() {
     };
     assert!(!names(&unused).iter().any(|name| name.starts_with("__bar")));
     // Twice the same is there once.
-    let source = "start { screen.gradient(gradient(0, rgb(1, 1, 1), 9, rgb(9, 9, 9)), 0);
+    let source = "on start { screen.gradient(gradient(0, rgb(1, 1, 1), 9, rgb(9, 9, 9)), 0);
         screen.gradient(gradient(0, rgb(1, 1, 1), 9, rgb(9, 9, 9)), 1); }";
     for target in Target::ALL {
         let program = try_compile(source, target).expect("it compiles");
@@ -179,6 +179,6 @@ fn the_pool_is_there_only_when_it_is_used() {
                 .any(|name| name.starts_with("__band"))
         );
     }
-    let most = "start { back.wave(0, 9, wave(256, 1024), 0); }";
+    let most = "on start { back.wave(0, 9, wave(256, 1024), 0); }";
     assert!(compiled(most).assets.lines.len() <= MAX_LINES);
 }

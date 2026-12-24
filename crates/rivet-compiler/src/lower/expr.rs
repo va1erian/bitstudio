@@ -4,6 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
+use super::call::START_IS_NOT_YOURS;
 use super::control::Goal;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
@@ -22,7 +23,7 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Str(text) => Ok(Value::constant(Type::Text, self.cx.text(span, text)?)),
             ExprKind::None if want == Some(Type::Script) => Ok(Value::constant(Type::Script, 0)),
             ExprKind::None => Ok(Value::constant(Type::Entity, NO_ENTITY)),
-            ExprKind::Name(name) => self.name(span, name),
+            ExprKind::Name(name) => self.name(span, name, want),
             ExprKind::Path(owner, member) => self.path(owner, member),
             ExprKind::Unary(op, operand) => self.unary(*op, operand, want),
             ExprKind::Binary(op, a, b) => self.binary(span, *op, a, b, want),
@@ -78,7 +79,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Value::constant(ty, scaled as i32))
     }
 
-    fn name(&mut self, span: Span, name: &str) -> Checked<Value> {
+    fn name(&mut self, span: Span, name: &str, want: Option<Type>) -> Checked<Value> {
         match self.find(name) {
             Some(Local::Variable { id, ty, .. }) => return Ok(Value::new(ty, Mir::Local(id))),
             Some(Local::Component { .. }) => {
@@ -90,7 +91,9 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
-            Some(Symbol::Script(value, _)) => Ok(Value::constant(Type::Script, value)),
+            Some(symbol @ (Symbol::Function(_) | Symbol::Event(_))) => {
+                self.script(span, name, symbol, want)
+            }
             Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
             Some(Symbol::Instance(_)) => {
                 let message = format!("`{name}` is a struct; use one of its fields");
@@ -103,6 +106,40 @@ impl<'a> Lowerer<'_, 'a> {
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
+    }
+
+    /// The name of a function or an event as a value: only one that takes
+    /// nothing and gives nothing can be run later.
+    fn script(
+        &mut self,
+        span: Span,
+        name: &str,
+        symbol: Symbol,
+        want: Option<Type>,
+    ) -> Checked<Value> {
+        if self.is_start(name, span) {
+            return self.cx.error(span, START_IS_NOT_YOURS);
+        }
+        let (takes, gives) = match symbol {
+            Symbol::Function(id) => {
+                let info = &self.cx.functions[id];
+                (!info.params.is_empty(), info.ret != Type::Unit)
+            }
+            Symbol::Event(id) => (!self.cx.events[id].params.is_empty(), false),
+            _ => unreachable!("only functions and events are scripts"),
+        };
+        if !takes && !gives {
+            let value = self.cx.script(symbol);
+            return Ok(Value::constant(Type::Script, value));
+        }
+        let message = if want != Some(Type::Script) {
+            format!("`{name}` is not a value")
+        } else if takes {
+            format!("`{name}` takes values, so it is not a `script`")
+        } else {
+            format!("`{name}` gives a value, so it is not a `script`")
+        };
+        self.cx.error(span, message)
     }
 
     /// What a name declared outside functions means, with constants resolved

@@ -13,7 +13,7 @@ const PLUCK: &str = "instrument PLUCK {
 }";
 
 fn playing(declarations: &str, sound: &str) -> String {
-    format!("{declarations} sound S {{ {sound} }} start {{ play(S); }}")
+    format!("{declarations} sound S {{ {sound} }} on start {{ play(S); }}")
 }
 
 /// The voice operations of a sound: instrument, pitch and volume.
@@ -48,7 +48,7 @@ fn a_program_carries_what_it_plays() {
         };
         assert_eq!(assets.ranges, ranges);
     }
-    assert!(compiled("start { }").assets.instruments.is_empty());
+    assert!(compiled("on start { }").assets.instruments.is_empty());
 }
 
 #[test]
@@ -112,7 +112,10 @@ fn mistakes_are_named() {
         ("fm { tape { } }", "blocks named `operator`"),
         ("fm { noise: true, feedback: 2 }", "no other settings"),
     ] {
-        problem(&format!("instrument I {{ {inside} }} start {{ }}"), message);
+        problem(
+            &format!("instrument I {{ {inside} }} on start {{ }}"),
+            message,
+        );
     }
 }
 

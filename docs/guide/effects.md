@@ -10,7 +10,7 @@ let DUSK: gradient = gradient(
     0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
 let GLOW: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
 
-start { screen.gradient(DUSK, 0); }
+on start { screen.gradient(DUSK, 0); }
 
 system bar {
     screen.bar(GLOW, 60 + (sin(screen.ticks as u8) * 20.0) as i16);
@@ -29,7 +29,7 @@ shines. It is for one frame, so a system repeats it.
 tiles SKY = "gfx/sky.png";
 let RIPPLE: wave = wave(3, 32);
 
-start { back.fill(0, 16, 64, 12, SKY); }
+on start { back.fill(0, 16, 64, 12, SKY); }
 
 system water {
     back.scroll_lines(128, 32, (screen.ticks / 4) as i16);
@@ -46,7 +46,7 @@ slowly and what is near passes fast, and a flat picture gets depth.
 ## Fading
 
 ```rust
-script to_black_and_back {
+fn to_black_and_back() {
     for level in 0..=15 {
         screen.fade((15 - level) as u8);
         wait(2);
@@ -57,7 +57,7 @@ script to_black_and_back {
     }
 }
 
-system door when !script.running {
+system door if !script.running {
     if pad.pressed.a { run(to_black_and_back); }
 }
 ```
@@ -72,7 +72,7 @@ The **canvas** is a bitmap to draw into: lines, triangles, and solids seen by a 
 ```rust
 canvas: (128, 96) = [rgb(219, 182, 146), rgb(255, 255, 255)];
 
-system draw_solid when canvas.ready() {
+system draw_solid if canvas.ready() {
     canvas.clear();
     canvas.camera(screen.ticks as u8, 24, 5.0);
     canvas.row(0, 2, -1.0, 0.0, 1.0, 2.0, 0.0, 0.0);
@@ -90,7 +90,7 @@ to the screen. Keep what must move smoothly in sprites. Always ask for `canvas.r
 - **Shake:** scroll by 2 pixels every other frame, for a third of a second after a hit.
 - **Blink:** take the `Sprite` away for two frames of every four.
 - **Freeze:** let the game stand still for 4 frames at a heavy hit, with a counter that
-  the systems ask in `when`.
+  the systems ask in their `if`.
 
 [Copper Coast](../../examples/copper) shows raster effects, [Sphere World](../../examples/shapes)
 solids made of sprites, and [Chess 3D](../../examples/chess) the canvas. The rules and what

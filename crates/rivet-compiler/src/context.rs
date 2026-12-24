@@ -19,6 +19,9 @@ pub struct Reported;
 
 pub type Checked<T> = Result<T, Reported>;
 
+/// The event of the prelude that the program's entry calls, once.
+pub const START: &str = "start";
+
 /// What a name declared outside functions means.
 #[derive(Clone, Copy, Debug)]
 pub enum Symbol {
@@ -35,8 +38,6 @@ pub enum Symbol {
     Struct(usize),
     Event(usize),
     Function(usize),
-    /// A script: its value and its function.
-    Script(i32, FuncId),
 }
 
 /// A constant, evaluated when first used.
@@ -125,6 +126,9 @@ pub struct Context<'a> {
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
+    /// The functions and events whose names are used as values. A `script` is
+    /// its place here plus 1.
+    pub scripts: Vec<Symbol>,
     /// Width, height and frame count by `image` value.
     pub images: Vec<(u32, u32, u32)>,
     pub globals: Vec<Global>,
@@ -191,7 +195,28 @@ impl<'a> Context<'a> {
                 return;
             }
         };
-        let _ = self.error::<()>(name.span, format!("`{text}` is {what}"));
+        let message = format!("`{text}` is {what}");
+        let _ = if text == START {
+            let help = "write `on start { .. }` to run something at the beginning";
+            self.error_help::<()>(name.span, message, help)
+        } else {
+            self.error::<()>(name.span, message)
+        };
+    }
+
+    /// The value of type `script` that stands for a function or an event.
+    pub fn script(&mut self, symbol: Symbol) -> i32 {
+        let same = |other: &Symbol| match (*other, symbol) {
+            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
+                a == b
+            }
+            _ => false,
+        };
+        let at = self.scripts.iter().position(same).unwrap_or_else(|| {
+            self.scripts.push(symbol);
+            self.scripts.len() - 1
+        });
+        at as i32 + 1
     }
 
     /// What `name` was declared as.

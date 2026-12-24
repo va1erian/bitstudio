@@ -103,9 +103,9 @@ fn run_with(source: &str, frames: u32, pads: &[u16]) -> Recorder {
     interp.hal
 }
 
-/// What `start { body }` logs, with some declarations before it.
+/// What `on start { body }` logs, with some declarations before it.
 fn logs(declarations: &str, body: &str) -> Vec<i32> {
-    run_with(&format!("{declarations}\nstart {{ {body} }}"), 0, &[]).logs
+    run_with(&format!("{declarations}\non start {{ {body} }}"), 0, &[]).logs
 }
 
 fn messages(source: &str) -> Vec<String> {

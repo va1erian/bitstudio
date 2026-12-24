@@ -7,9 +7,9 @@ use super::{logs, messages, run_with, try_compile};
 #[test]
 fn a_blocks_result_survives_what_follows() {
     let declarations = "let mut g: i16 = 100; let mut h: i16 = 7; let mut w: u16 = 77;
-        struct Foo { n: u16 } event Two(a: i16, b: i16);
-        on Two(a, b) { log(a as i32); log(b as i32); } on Two(a, b) { log(a as i32); log(b as i32); }";
-    let body = "log({ let a = h; a }.min(g) as i32); Two(g, { let a = h; a });
+        struct Foo { n: u16 } fn two(a: i16, b: i16);
+        on two(a, b) { log(a as i32); log(b as i32); } on two(a, b) { log(a as i32); log(b as i32); }";
+    let body = "log({ let a = h; a }.min(g) as i32); two(g, { let a = h; a });
         log((if target.pc { let t = g; t } else { 0 as i16 }).max(h) as i32);
         log({ let a = h; { let b = a; b + a } }.clamp(h, g) as i32);
         for i in 0..5 { spawn(Foo); }
@@ -81,7 +81,11 @@ fn loops_without_a_break_never_end() {
 #[test]
 fn negative_numbers_have_a_sign() {
     let cells = |n: &str| {
-        let run = run_with(&format!("start {{ front.number(1, 5, {n}, 4); }}"), 0, &[]);
+        let run = run_with(
+            &format!("on start {{ front.number(1, 5, {n}, 4); }}"),
+            0,
+            &[],
+        );
         let mut row = [0; 4];
         for (_, args) in &run.calls {
             row[args[1] as usize - 1] = args[3] & 0x3FF;
@@ -94,7 +98,7 @@ fn negative_numbers_have_a_sign() {
 
 #[test]
 fn bad_maps_are_only_errors() {
-    let found = messages("map L = \"no.map\"; start { log(L.height as i32); }");
+    let found = messages("map L = \"no.map\"; on start { log(L.height as i32); }");
     assert_eq!(found, ["cannot read `no.map`: no such file"]);
 }
 
@@ -102,9 +106,9 @@ fn bad_maps_are_only_errors() {
 fn names_are_there_once() {
     for source in [
         "fn f(a: i16, a: i16) { }",
-        "event E(x: u8, y: u8); on E(x, x) { }",
-        "start { for (q: Pos, q: Sprite) { } }",
-        "start { for (q: Entity, q: Pos) { } }",
+        "fn ping(x: u8, y: u8); on ping(x, x) { }",
+        "on start { for (q: Pos, q: Sprite) { } }",
+        "on start { for (q: Entity, q: Pos) { } }",
     ] {
         let found = messages(source);
         assert!(found[0].contains("there twice"), "{source}: {found:?}");
@@ -115,7 +119,7 @@ fn names_are_there_once() {
 #[test]
 fn large_indices_are_refused() {
     let found =
-        messages("let mut i: i32 = 0; let T: [u8; 2] = [1, 2]; start { log(T[i] as i32); }");
+        messages("let mut i: i32 = 0; let T: [u8; 2] = [1, 2]; on start { log(T[i] as i32); }");
     assert!(found[0].contains("too large for an index"), "{found:?}");
 }
 
@@ -164,5 +168,5 @@ fn long_programs_compile() {
 
 #[test]
 fn a_byte_order_mark_is_no_problem() {
-    assert!(try_compile("\u{FEFF}start { log(1); }", Target::Pc).is_ok());
+    assert!(try_compile("\u{FEFF}on start { log(1); }", Target::Pc).is_ok());
 }

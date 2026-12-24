@@ -55,7 +55,7 @@ fn break_camp() {
     for (e: Entity, Campfire) { e.despawn(); }
 }
 
-system nod when camping {
+system nod if camping {
     let time = screen.ticks as u8;
     for (camper: Camper, sprite: mut Sprite) {
         let low = if time + camper.rhythm < 44 { 1 as u8 } else { 0 };

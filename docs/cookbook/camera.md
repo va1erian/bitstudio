@@ -117,7 +117,7 @@ let mut first: i16 = 0;                        // the leftmost column drawn
 let mut shake: u8 = 0;
 let mut coins: u8 = 0;
 
-start {
+on start {
     screen.backdrop(rgb(60, 110, 190));
     for x in 0..COLUMNS { draw_column(x); }
     spawn(

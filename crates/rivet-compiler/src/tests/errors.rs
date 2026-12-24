@@ -92,8 +92,8 @@ fn matches_cover_everything() {
 #[test]
 fn recursion_and_misplaced_words() {
     one("fn a() { b(); } fn b() { a(); }", "a calls b calls a");
-    one("event E(); on E() { E(); }", "may not call themselves");
-    one("event E(); fn f() { let a = E(); }", "no value to give");
+    one("fn ping(); on ping { ping(); }", "may not call themselves");
+    one("fn ping(); fn f() { let a = ping(); }", "no value to give");
     body("break;", "no loop");
     body("1 + 1;", "does nothing");
     one("let A: i16 = B; let B: i16 = A;", "defined by itself");
@@ -123,7 +123,7 @@ fn arrays_stay_in_range() {
 #[test]
 fn assets_are_checked() {
     one(
-        "sprite S: (8, 8) = \"none.png\"; start { spawn(Sprite { image: S }); }",
+        "sprite S: (8, 8) = \"none.png\"; on start { spawn(Sprite { image: S }); }",
         "cannot read `none.png`",
     );
     one("map M = \"a.png\";", "");
@@ -146,7 +146,7 @@ fn stages_are_checked() {
     );
     one("tiles T = \"a.png\"; stage S { T } stage S { T }", "`S`");
     one(
-        "tiles T = \"a.png\"; stage S { T } start { screen.stage(T); }",
+        "tiles T = \"a.png\"; stage S { T } on start { screen.stage(T); }",
         "expected `stage`, found `tile`",
     );
 }
@@ -251,14 +251,14 @@ fn a_stop_out_of_order_is_shown_where_it_is() {
 #[test]
 fn broken_programs_are_only_errors() {
     let source = "enum M { A, B } struct C { v: fix = 1.0 } let mut r: [u8; 4] = [1; 4];
-        event Hit(x: fix); on Hit(x) { r[0] = x as u8; }
+        fn hit(x: fix); on hit(x) { r[0] = x as u8; }
         fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
-        system s when screen.ticks > 5 { for (e: Entity, c: mut C, p: Pos, !Sprite) {
-            c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } Hit(c.v); } }
+        system s if screen.ticks > 5 { for (e: Entity, c: mut C, p: Pos, !Sprite) {
+            c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
         instrument P { note: \"C2\", fm { noise: true } }
         let G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
-        start { play(S); front.text(1, 1, \"x\"); f(3);
+        on start { play(S); front.text(1, 1, \"x\"); f(3);
         screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";
     assert!(try_compile(source, Target::MegaDrive).is_ok());
     for end in 0..source.len() {

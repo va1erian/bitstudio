@@ -118,9 +118,10 @@ impl Index {
                 self.global(name, "struct", Module);
                 self.fields(name, fields);
             }
-            Item::Event(name, _) => self.global(name, "event", Other),
-            Item::Function(function) => self.global(&function.name, signature(function), Call),
-            Item::Script(name, _) => self.global(name, "script", Variable),
+            Item::Function(function) => {
+                let kind = if function.body.is_some() { Call } else { Other };
+                self.global(&function.name, signature(function), kind);
+            }
             Item::Sprite(name, ..) => {
                 self.global(name, "sprite", Variable);
                 self.constants(name, &["width", "height", "frames"]);
@@ -138,11 +139,7 @@ impl Index {
             Item::Sound(sound) => self.global(&sound.name, "sound", Variable),
             Item::Music(song) => self.global(&song.name, "music", Variable),
             Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
-            Item::System(..)
-            | Item::Start(..)
-            | Item::Handler(..)
-            | Item::Font(_)
-            | Item::Canvas(_) => {}
+            Item::System(..) | Item::Handler(..) | Item::Font(_) | Item::Canvas(_) => {}
         }
     }
 }

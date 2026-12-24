@@ -30,7 +30,7 @@ fn a_hero_raised_in_a_round_waits_for_the_next() {
         hero.stats[Stat::Agility as i16] = 3;
         act.user = 1;
         battle(Group::Bandit);";
-    let watch = "system watch when act.fight { log(act.user as i32); log(hero.hp[0] as i32); }";
+    let watch = "system watch if act.fight { log(act.user as i32); log(hero.hp[0] as i32); }";
     let mut machine = opens_with(Target::Pc, opening, watch);
     let mut raised = false;
     // Item, the herb, and from the healer up to the fallen.
@@ -84,7 +84,7 @@ fn a_lost_fight_ends_in_bed_without_a_flash() {
 #[test]
 fn people_who_are_spoken_to_stay_on_their_cells() {
     let watch = "let mut spoken: i16 = 0;
-        system meddle when view == View::Explore && !script.running && spoken < 5 {
+        system meddle if view == View::Explore && !script.running && spoken < 5 {
             for (at: At, walk: Walk, Wander) {
                 if walk.left == 8 && walk.dir != Dir::Left && !script.running {
                     leader[At].column = at.column - 1;
@@ -95,7 +95,7 @@ fn people_who_are_spoken_to_stay_on_their_cells() {
                 }
             }
         }
-        system watch when view == View::Explore {
+        system watch if view == View::Explore {
             let mut astray = 0;
             for (at: At, walk: Walk, Wander) {
                 if walk.left == 0 && (at.x != at.column * 16 || at.y != at.row * 16) { astray += 1; }

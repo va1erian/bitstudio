@@ -31,7 +31,7 @@ let MIDDLE_Y: i16 = screen.height / 2;
 struct View { x: i16 = 0, y: i16 = 0 }
 let mut view = View {};
 
-start {
+on start {
     screen.fade(0);
     for y in 0..32 {
         for x in 0..64 {

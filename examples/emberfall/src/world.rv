@@ -121,7 +121,7 @@ fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
     e.add(Chest { item: item, gold: gold, flag: flag });
 }
 
-script open_chest {
+fn open_chest() {
     let flag = who[Chest].flag;
     if is(flag) {
         say("It is empty.");
@@ -254,7 +254,7 @@ fn draw_row(y: i16) {
     for x in camera.column - 1..camera.column + WIDE + 2 { draw_cell(x, y); }
 }
 
-system follow_leader when view == View::Explore {
+system follow_leader if view == View::Explore {
     aim_camera();
     let column = camera.x >> 3;
     let row = camera.y >> 3;

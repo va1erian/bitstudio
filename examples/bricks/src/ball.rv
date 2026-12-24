@@ -12,8 +12,8 @@ let mut speed: fix = 2.0;
 // Frames since a ball last met the paddle.
 let mut lonely: u16 = 0;
 
-event Bounced(x: fix, y: fix);
-event LifeLost();
+fn bounced(x: fix, y: fix);
+fn life_lost();
 
 fn hold_ball() {
     speed = SLOWEST + (game.level.min(8) as fix) * 0.125;
@@ -30,7 +30,7 @@ fn aim(ball: Entity, angle: u8) {
     ball[Ball].vy = sin(angle) * speed;
 }
 
-system fly when running() {
+system fly if running() {
     lonely += 1;
     for (ball: Entity, pos: mut Pos, b: mut Ball) {
         if b.held {
@@ -50,11 +50,11 @@ system fly when running() {
         if pos.x < FIELD_LEFT - 1.0 {
             pos.x = FIELD_LEFT - 1.0;
             b.vx = b.vx.abs();
-            Bounced(pos.x, pos.y);
+            bounced(pos.x, pos.y);
         } else if pos.x > FIELD_RIGHT - 7.0 {
             pos.x = FIELD_RIGHT - 7.0;
             b.vx = -b.vx.abs();
-            Bounced(pos.x, pos.y);
+            bounced(pos.x, pos.y);
         } else if strike(pos.x + if b.vx > 0.0 { 7.0 } else { 1.0 }, pos.y + 4.0) {
             pos.x -= b.vx;
             b.vx = -b.vx;
@@ -64,7 +64,7 @@ system fly when running() {
         if pos.y < FIELD_TOP - 1.0 {
             pos.y = FIELD_TOP - 1.0;
             b.vy = b.vy.abs();
-            Bounced(pos.x, pos.y);
+            bounced(pos.x, pos.y);
         } else if strike(pos.x + 4.0, pos.y + if b.vy > 0.0 { 7.0 } else { 1.0 }) {
             pos.y -= b.vy;
             b.vy = -b.vy;
@@ -88,22 +88,22 @@ system fly when running() {
 
 // A ball can get caught between gold bricks for ever. After fifteen seconds
 // without the paddle it is sent another way.
-system free_balls when running() && lonely > 900 {
+system free_balls if running() && lonely > 900 {
     lonely = 0;
     for (ball: Entity, Ball) { aim(ball, 24 + random(80) as u8); }
 }
 
-system count_balls when running() {
+system count_balls if running() {
     let mut balls = 0;
     for (Ball) { balls += 1; }
-    if balls == 0 { LifeLost(); }
+    if balls == 0 { life_lost(); }
 }
 
-on Bounced(x, y) {
+on bounced(x, y) {
     play(BOUNCE);
 }
 
-on LifeLost() {
+on life_lost {
     game.lives -= 1;
     shake = 10;
     end_powers();

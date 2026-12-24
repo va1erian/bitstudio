@@ -20,7 +20,7 @@ fn make_wall() {
     }
 }
 
-script title {
+fn title() {
     curtain(HALL);
     mode = Mode::Title;
     tilt = TILT;
@@ -74,7 +74,7 @@ fn show_menu() {
     front.text(at + 3, MENU + 4, "PRESS START");
 }
 
-system show_logo when mode == Mode::Title {
+system show_logo if mode == Mode::Title {
     let left = screen.width / 2 - LOGO.width * LOGO.frames / 2;
     for i in 0..LOGO.frames {
         // A slow wave goes through the letters.

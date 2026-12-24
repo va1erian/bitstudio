@@ -50,7 +50,7 @@ fn a_file_changed_elsewhere_is_reloaded_or_asked_about() {
     drive(Theme::light(), fixture.config(Some(&root)), move |d| {
         d.checked();
         // Clean: the next check sees the new text, and so does the editor.
-        std::fs::write(&path, "start { nope(); }\n").unwrap();
+        std::fs::write(&path, "on start { nope(); }\n").unwrap();
         d.send(Msg::Do(Cmd::TargetSnes));
         d.until("the check", |s| !s.problems.is_empty() && !s.checking);
         // Dirty: saving asks, and Cancel writes nothing.
@@ -63,7 +63,7 @@ fn a_file_changed_elsewhere_is_reloaded_or_asked_about() {
         d.send(Msg::Do(Cmd::Build));
         assert_eq!(d.state().form.as_deref(), Some("Changed on disk"));
         d.send(Msg::FormButton(0));
-        assert!(read(&path).starts_with("//x\nstart"), "overwritten");
+        assert!(read(&path).starts_with("//x\non start"), "overwritten");
         d.send(Msg::TreeActivate(row(d, "src/main.rv")));
         d.type_text("//y\n");
         std::fs::write(&path, "// theirs again\n").unwrap();

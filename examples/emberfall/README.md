@@ -31,7 +31,7 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 
 ## Adding to the story
 
-Whatever happens is a script. Put someone in an area (`fill_village` and its
+Whatever happens is a script, a function that may wait. Put someone in an area (`fill_village` and its
 like in `src/story_*.rv`) and say what they do:
 
 ```rust
@@ -40,7 +40,7 @@ chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
 trap(14, 24, to_village);                // invisible, acts when stepped on
 spot(20, 8, shrine);                     // invisible, acts when looked at
 
-script woman {
+fn woman() {
     if is(Flag::FlameBack) {
         talk("MAUD", "The children are playing outside again!");
         return;

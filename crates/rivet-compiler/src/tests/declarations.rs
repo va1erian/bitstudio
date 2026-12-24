@@ -45,11 +45,11 @@ fn only_structs_that_entities_use_count_as_components() {
     let used = |n: u32| {
         let all: String = (0..n).map(|i| format!("spawn(C{i}); ")).collect();
         format!("struct G {{ a: u8 }} let mut g = G {{}}; {} ", structs(n))
-            + &format!("start {{ {all} }}")
+            + &format!("on start {{ {all} }}")
     };
     super::compiled(&used(27));
     one(&used(28), "at most 27 components");
-    let twice = used(28) + " start { spawn(C27); spawn(C27); }";
+    let twice = used(28) + " on start { spawn(C27); spawn(C27); }";
     one(&twice, "at most 27 components");
     super::compiled(&structs(100));
 }
@@ -64,7 +64,7 @@ fn a_struct_is_only_a_component_or_a_global() {
         "fn f() -> G { }",
         "struct H { g: G }",
         "let mut all: [G; 2] = [0; 2];",
-        "event E(g: G);",
+        "fn ping(g: G);",
         "fn f() { let a = 1 as G; }",
     ] {
         one(&with(rest), "can only be a component or a global");
@@ -89,7 +89,7 @@ fn struct_globals_are_checked() {
     one(&with("let mut g: G = 1;"), "is written `G { .. }`");
     one("struct A { a: u8, a: u8 }", "there twice");
     one(
-        "struct A { a: [u8; 2] } start { spawn(A); spawn(A); }",
+        "struct A { a: [u8; 2] } on start { spawn(A); spawn(A); }",
         "has an array, so it cannot be a component",
     );
 }

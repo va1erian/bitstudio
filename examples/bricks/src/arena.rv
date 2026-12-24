@@ -38,7 +38,7 @@ let mut left: i16 = 0;
 // A bomb that is about to go off.
 struct Fuse { cell: i16, wait: u8 }
 
-event Broken(x: fix, y: fix, kind: u8);
+fn broken(x: fix, y: fix, kind: u8);
 
 fn start_level() {
     clear_entities();
@@ -127,11 +127,11 @@ fn break_brick(cell: i16) {
     let y = FIRST_ROW + cell / COLUMNS;
     front.fill(x, y, 2, 1, blank);
     if kind == BOMB { spawn(Fuse { cell: cell, wait: 5 }); }
-    Broken((x * 8) as fix, (y * 8) as fix, kind);
+    broken((x * 8) as fix, (y * 8) as fix, kind);
 }
 
 // Bombs take their neighbours with them, which may be bombs too.
-system explode when running() {
+system explode if running() {
     for (bomb: Entity, fuse: mut Fuse) {
         if fuse.wait > 0 {
             fuse.wait -= 1;
@@ -151,7 +151,7 @@ system explode when running() {
     }
 }
 
-system finish when running() {
+system finish if running() {
     if left == 0 {
         message("CLEARED!");
         enter(Mode::Clear);

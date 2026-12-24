@@ -55,7 +55,7 @@ fn show_scene(scene: Scene) {
 }
 
 // The wall trembles in the heat, and the ground does not.
-system haze when view == View::Fight && scenery == Scene::Lair {
+system haze if view == View::Fight && scenery == Scene::Lair {
     back.wave(0, WALL, HAZE, screen.ticks);
 }
 

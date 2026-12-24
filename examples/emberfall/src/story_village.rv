@@ -35,22 +35,22 @@ fn in_bowl(x: i16, y: i16) -> bool {
     y >> 1 == 7 && x >= 25 && x <= 30
 }
 
-system flicker when here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
+system flicker if here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
     if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
 }
 
-script enter_village {
+fn enter_village() {
     if is(Flag::MetElder) { return; }
     say("Emberfall. The great brazier in the square is cold.");
 }
 
-script leave_village {
+fn leave_village() {
     if is(Flag::MetElder) && !is(Flag::BanditBeaten) && trip.area == Area::World {
         talk("Guard", "Stay on the road and you will be safe. Mostly.");
     }
 }
 
-script village_gate {
+fn village_gate() {
     if !is(Flag::MetElder) {
         talk("Guard", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
         walk_party(Dir::Up);
@@ -74,7 +74,7 @@ fn place_with_leader(e: Entity) {
 
 // ---- Outside ----
 
-script brazier {
+fn brazier() {
     if is(Flag::FlameBack) {
         say("The flame dances. It is warm again.");
         return;
@@ -86,7 +86,7 @@ script brazier {
     if ask("Lay the ember in the brazier?") { run(ending); }
 }
 
-script well {
+fn well() {
     if is(Flag::WellSearched) {
         say("Deep and dark.");
     } else if ask("Something glitters at the bottom. Reach for it?") {
@@ -95,11 +95,11 @@ script well {
     }
 }
 
-script village_sign {
+fn village_sign() {
     say("North: the square. South: the world. Mind the woods.");
 }
 
-script woman {
+fn woman() {
     if is(Flag::FlameBack) {
         talk("Maud", "The children are playing outside again!");
     } else {
@@ -107,11 +107,11 @@ script woman {
     }
 }
 
-script farmer {
+fn farmer() {
     talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
 }
 
-script guard {
+fn guard() {
     if party.size < 3 {
         talk("Guard", "Finn the ranger lives in the house down here. A third bow would not hurt.");
     } else {
@@ -127,10 +127,10 @@ let mut house: i16 = 0;
 let HOUSE_X: [i16; 4] = [5, 23, 10, 23];
 let HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
 
-script door_elder { go_inside(0); }
-script door_inn { go_inside(1); }
-script door_shop { go_inside(2); }
-script door_ranger { go_inside(3); }
+fn door_elder() { go_inside(0); }
+fn door_inn() { go_inside(1); }
+fn door_shop() { go_inside(2); }
+fn door_ranger() { go_inside(3); }
 
 fn go_inside(which: i16) {
     house = which;
@@ -138,7 +138,7 @@ fn go_inside(which: i16) {
     warp(Area::House, 6, 10, Dir::Up);
 }
 
-script go_outside {
+fn go_outside() {
     play(DOOR);
     warp(Area::Village, HOUSE_X[house], HOUSE_Y[house], Dir::Down);
 }
@@ -163,7 +163,7 @@ fn finn() -> Entity {
     e
 }
 
-script elder {
+fn elder() {
     if is(Flag::FlameBack) {
         talk("Elder", "Songs will be sung about you. Short ones, but still.");
     } else if has(Item::Ember) {
@@ -182,7 +182,7 @@ script elder {
     }
 }
 
-script innkeeper {
+fn innkeeper() {
     talk("Hilde", "A bed is 8 gold for all of you.");
     if !ask("Stay for the night?") { return; }
     if pay(8) {
@@ -194,7 +194,7 @@ script innkeeper {
 }
 
 // Where a lost fight ends.
-script wake_up {
+fn wake_up() {
     house = 1;
     heal_party();
     trip.area = Area::House;
@@ -205,17 +205,17 @@ script wake_up {
     run(after_waking);
 }
 
-script after_waking {
+fn after_waking() {
     talk("Hilde", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
 }
 
-script merchant {
+fn merchant() {
     talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
     shop();
     talk("Dora", "Come back alive, dear.");
 }
 
-script ranger {
+fn ranger() {
     talk("Finn", "The deer are gone and my bow is bored. You are looking for the ember?");
     if !ask("Let Finn the ranger join you?") {
         talk("Finn", "Your loss. I will be here.");
@@ -240,7 +240,7 @@ script ranger {
 
 // ---- The end ----
 
-script ending {
+fn ending() {
     take(Item::Ember);
     set(Flag::FlameBack);
     stop_music();
@@ -250,7 +250,7 @@ script ending {
     run(celebrate);
 }
 
-script celebrate {
+fn celebrate() {
     play_music(ENDING_SONG);
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
     talk("Elder", "Three hundred years more! And this time we will put a lid on it.");

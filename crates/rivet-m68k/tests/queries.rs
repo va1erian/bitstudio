@@ -26,9 +26,9 @@ let mut pairs: u16 = 0;
 let mut total: i32 = 0;
 let mut last: Entity = none;
 
-event Died(who: Entity);
+fn died(who: Entity);
 
-start {
+on start {
     for i in 0..20 {
         let e = spawn(Pos { x: i as fix, y: 3.0 }, Vel, Life { left: (i & 7) as u8 + 2 });
         if i & 3 == 1 { e.add(Frozen); }
@@ -61,7 +61,7 @@ system move_all {
         if at.y < -8.0 { vel.y = -vel.y; continue; }
         life.left -= 1;
         if life.left == 0 {
-            Died(e);
+            died(e);
             e.despawn();
         }
     }
@@ -109,7 +109,7 @@ system compare {
     }
 }
 
-on Died(who) {
+on died(who) {
     last = who;
     spawn(Pos { x: who[Pos].x * 0.5, y: 1.0 }, Vel { x: 0.25 }, Life { left: 11 });
 }

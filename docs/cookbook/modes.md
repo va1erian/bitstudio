@@ -2,7 +2,7 @@
 
 A game is several programs that take turns: a title, the game itself, the end. This is
 often called a state machine. In Rivet it is an `enum`, a variable of the whole game, and
-`when`.
+the `if` of a system.
 
 ## Which one it is
 
@@ -12,15 +12,16 @@ enum Mode { Title, Play, Over }
 let mut mode: Mode = Mode::Title;
 ```
 
-Each system says when it runs. It needs no `if`, and a reader sees at once which part
+The `if` of a system says in which frames it runs. The body needs no test, and a reader
+sees at once which part
 of the game it belongs to:
 
 ```rust
-system title when mode == Mode::Title && !script.running {
+system title if mode == Mode::Title && !script.running {
     if pad.pressed.start || pad.pressed.a { run(begin); }
 }
 
-system fall when mode == Mode::Play {
+system fall if mode == Mode::Play {
     for (star: Entity, pos: mut Pos, falling: Falling) {
         pos.y += falling.speed;
         if pos.y > screen.height as fix { star.despawn(); }
@@ -43,7 +44,7 @@ way **in**. A game that cleans up on its way out always forgets something.
 A script is right for this, as a change may take time:
 
 ```rust
-script begin {
+fn begin() {
     fade_out();
     clear_all();
     game.score = 0;
@@ -122,11 +123,11 @@ struct Game {
 }
 let mut game = Game {};
 
-start { show_title(); }
+on start { show_title(); }
 
 // ---- From one mode to the next ----
 
-script begin {
+fn begin() {
     fade_out();
     clear_all();
     game.score = 0;
@@ -142,7 +143,7 @@ script begin {
     fade_in();
 }
 
-script end {
+fn end() {
     mode = Mode::Over;
     best = best.max(game.score);
     front.text(11, 12, "GAME OVER");
@@ -183,13 +184,13 @@ fn fade_in() {
 
 // ---- The title ----
 
-system title when mode == Mode::Title && !script.running {
+system title if mode == Mode::Title && !script.running {
     if pad.pressed.start || pad.pressed.a { run(begin); }
 }
 
 // ---- The game ----
 
-system steer when mode == Mode::Play {
+system steer if mode == Mode::Play {
     for (pos: mut Pos, Player) {
         if pad.left { pos.x -= 2.0; }
         if pad.right { pos.x += 2.0; }
@@ -197,7 +198,7 @@ system steer when mode == Mode::Play {
     }
 }
 
-system rain when mode == Mode::Play && !script.running {
+system rain if mode == Mode::Play && !script.running {
     game.time += 1;
     game.score += 1;
     // More and more of them: one every 30 frames at first, every 8 at last.
@@ -212,14 +213,14 @@ system rain when mode == Mode::Play && !script.running {
     }
 }
 
-system fall when mode == Mode::Play {
+system fall if mode == Mode::Play {
     for (star: Entity, pos: mut Pos, falling: Falling) {
         pos.y += falling.speed;
         if pos.y > screen.height as fix { star.despawn(); }
     }
 }
 
-system crash when mode == Mode::Play && !script.running {
+system crash if mode == Mode::Play && !script.running {
     for (ship: Entity, Player) {
         for (star: Entity, Falling) {
             if touching(ship, star) {
@@ -230,7 +231,7 @@ system crash when mode == Mode::Play && !script.running {
     }
 }
 
-system show when mode == Mode::Play {
+system show if mode == Mode::Play {
     front.number(7, 1, game.score, 5);
 }
 ```
@@ -238,6 +239,6 @@ system show when mode == Mode::Play {
 ## Going on
 
 - `Paused` is one more name in the `enum`. Start switches between it and `Play`.
-- Give each mode its music: `play_music` in the scripts, and `stop_music()` at the end.
+- Give each mode its music: `play_music` in `begin` and `end`, and `stop_music()` at the end.
 - Modes with much art of their own can each have a
   [stage](../language.md#assets), with all of video memory for itself.
