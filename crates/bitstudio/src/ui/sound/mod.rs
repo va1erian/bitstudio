@@ -81,6 +81,20 @@ impl Studio {
         self.keep_playing();
     }
 
+    /// Shows what the text says instead of what was tried.
+    fn give_up_trial(&mut self) {
+        self.listening.try_book(None);
+        self.refresh_sounds();
+    }
+
+    /// Takes over the text of files that were read again. Otherwise the next
+    /// edit would be made to the old notes.
+    pub(super) fn sounds_reloaded(&mut self) {
+        self.listening.try_book(None);
+        let book = self.listening.book().clone();
+        self.set_book(book);
+    }
+
     /// The text of the current tab has changed. Its Sound face does not wait for
     /// the next check.
     pub(super) fn sounds_edited(&mut self) {
@@ -150,9 +164,10 @@ impl Studio {
                 }
                 self.hear_change(note);
             }
-            SoundMsg::Revert => {
-                self.listening.try_book(None);
-                self.refresh_sounds();
+            SoundMsg::Revert => self.give_up_trial(),
+            SoundMsg::LetGo => {
+                self.press(None);
+                self.give_up_trial();
             }
             SoundMsg::Key(key) => {
                 let edits = key.map_or_else(Vec::new, |key| view.enter(key));

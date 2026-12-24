@@ -113,7 +113,9 @@ impl Fields {
                 let cell = &drag.cell;
                 Reply::say(SoundMsg::edit(cell.edits(cell.allowed(drag.now)), true))
             }
-            _ => Reply::redraw(),
+            // What was tried on the way is given up.
+            Some(_) => Reply::say(SoundMsg::Revert),
+            None => Reply::none(),
         }
     }
 
@@ -296,7 +298,8 @@ mod tests {
         fields
     }
 
-    /// The number an edit sets, and whether it is written to the text.
+    /// The number an edit sets, and whether it is written to the text. Nothing
+    /// if what was tried is given up.
     fn said(reply: Reply) -> Option<(String, bool)> {
         match reply.say? {
             SoundMsg::Edit { edits, done, .. } => match &edits[..] {
@@ -304,6 +307,7 @@ mod tests {
                 [Edit::Unset(..)] => Some(("unset".to_owned(), done)),
                 other => panic!("{other:?}"),
             },
+            SoundMsg::Revert => None,
             other => panic!("{other:?}"),
         }
     }
@@ -353,6 +357,11 @@ mod tests {
             Some(("15".into(), true))
         );
         assert_eq!(mouse(&mut fields, Some(false), 0), None);
+        // Back where it was, nothing is written and the text counts again.
+        mouse(&mut fields, Some(true), 30);
+        assert_eq!(mouse(&mut fields, None, 8), Some(("7".into(), false)));
+        assert_eq!(mouse(&mut fields, None, 30), Some(("5".into(), false)));
+        assert_eq!(mouse(&mut fields, Some(false), 30), None);
         mouse(&mut fields, Some(true), 30);
         assert!(matches!(
             fields.handle(&Event::CaptureChanged, AREA).say,

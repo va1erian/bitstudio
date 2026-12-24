@@ -57,7 +57,10 @@ impl RollFace {
                     return Reply::redraw();
                 }
                 match played(key, self.octave) {
-                    Some(played) if repeat <= 1 => Reply::say(SoundMsg::Key(Some(played))),
+                    Some(played) if repeat <= 1 => {
+                        self.held = Some(key);
+                        Reply::say(SoundMsg::Key(Some(played)))
+                    }
                     _ => Reply::none(),
                 }
             }
@@ -65,10 +68,11 @@ impl RollFace {
     }
 
     pub(super) fn key_up(&mut self, key: Key) -> Reply {
-        match played(key, self.octave) {
-            Some(_) => Reply::say(SoundMsg::Key(None)),
-            None => Reply::none(),
+        if self.held != Some(key) {
+            return Reply::none();
         }
+        self.held = None;
+        Reply::say(SoundMsg::Key(None))
     }
 
     pub(super) fn character(&mut self, c: char) -> Reply {

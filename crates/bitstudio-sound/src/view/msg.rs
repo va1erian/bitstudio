@@ -32,6 +32,8 @@ pub enum SoundMsg {
     },
     /// Gives up a drag: everything is as the text says again.
     Revert,
+    /// The keyboard is elsewhere: lets the piano's key go and gives up a drag.
+    LetGo,
     /// Holds a key of the piano, or none.
     Key(Option<u8>),
     /// Uses a button.

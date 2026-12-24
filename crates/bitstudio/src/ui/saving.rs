@@ -14,6 +14,7 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return;
         };
+        let mut reloaded = false;
         for page in self.tabs.iter_mut().filter_map(Tab::text_mut) {
             let document = &mut page.document;
             // A file that is gone or no longer text keeps what was read.
@@ -22,7 +23,11 @@ impl Studio {
                 && document.reload(&root).is_ok()
             {
                 show_text(page);
+                reloaded = true;
             }
+        }
+        if reloaded {
+            self.sounds_reloaded();
         }
     }
 
@@ -114,6 +119,7 @@ impl Studio {
             Ok(()) => {
                 self.retitle(index);
                 if reload {
+                    self.sounds_reloaded();
                     self.request_check();
                 } else {
                     self.saved_files();

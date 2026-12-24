@@ -167,6 +167,101 @@ fn a_new_name_is_used_in_the_whole_project() {
     );
 }
 
+/// Opens the form for another name of what is in a row, and answers it.
+fn rename(d: &Driver, row: usize, new: &str) {
+    d.send(Msg::Sound(SoundMsg::Choose(row)));
+    d.send(Msg::Sound(SoundMsg::Ask(Question::Name)));
+    d.send(Msg::FieldText(0, new.to_owned()));
+    d.send(Msg::FormButton(0));
+}
+
+const DEEP: &str = "// The bass.\n\n
+instrument DEEP { note: \"C2\", fm { noise: true } wave { waves: \"99\" } }
+sound HIT { instrument: DEEP, notes: \"C2 DEEP\" }
+";
+
+/// An editor's text has neither the line ends of Windows nor a byte order mark.
+#[test]
+fn a_new_name_goes_to_the_same_place_whatever_the_line_ends() {
+    let here = DEEP.replace('\n', "\r\n");
+    let (fixture, root) = with_sounds("sound-rename-crlf", &here);
+    let song = "\u{feff}// A song.\r\n\r\nmusic M {\r\n    track { notes: \"C2 DEEP\" }\r\n}\r\n";
+    for file in ["src/a.rv", "src/b.rv"] {
+        let song = song.replace("M {", if file == "src/a.rv" { "M {" } else { "N {" });
+        std::fs::write(root.join(file), song).unwrap();
+    }
+    drive(
+        Theme::light(),
+        fixture.config(Some(&root)),
+        move |d: &Driver| {
+            d.checked();
+            d.open("src/a.rv");
+            show(d, SOUND);
+            rename(d, 1, "LOW");
+            assert_eq!(d.state().form, None);
+            assert_eq!(d.state().sound.as_deref(), Some("LOW"));
+            d.checked();
+            assert_eq!(d.state().problems, [""; 0]);
+            d.send(Msg::Do(Cmd::SaveAll));
+            let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+            assert_eq!(read(SOUND), here.replace("DEEP", "LOW"));
+            let song = song.replace("DEEP", "LOW");
+            assert_eq!(read("src/a.rv"), song);
+            assert_eq!(read("src/b.rv"), song.replace("M {", "N {"));
+        },
+    );
+}
+
+#[test]
+fn a_name_is_changed_everywhere_or_nowhere() {
+    let (fixture, root) = with_sounds("sound-rename-large", DEEP);
+    // Before and after the file that is shown.
+    let song =
+        |name: &str| format!("music {name} {{ track {{ instrument: DEEP, notes: \"C2\" }} }}\n");
+    std::fs::write(root.join("src/a.rv"), song("A")).unwrap();
+    let large = song("Z") + &"// Too large for an editor.\n".repeat(90_000);
+    std::fs::write(root.join("src/z.rv"), &large).unwrap();
+    drive(
+        Theme::light(),
+        fixture.config(Some(&root)),
+        move |d: &Driver| {
+            show(d, SOUND);
+            rename(d, 1, "LOW");
+            assert!(d.state().form.unwrap().starts_with("Rename "));
+            d.send(Msg::FormButton(1));
+            // The first file was opened, so it was the large one that failed.
+            let opened = |(name, _): &(String, bool)| name == "src/a.rv";
+            assert!(d.state().tabs.iter().any(opened), "{:?}", d.state().tabs);
+            assert_eq!(d.state().current.as_deref(), Some(SOUND));
+            assert_eq!(d.state().sound.as_deref(), Some("DEEP"));
+            assert!(d.state().tabs.iter().all(|(_, dirty)| !dirty));
+            d.checked();
+            assert_eq!(d.state().problems, [""; 0]);
+        },
+    );
+}
+
+/// The Sound face shows what another program wrote as soon as it is taken up.
+#[test]
+fn an_edit_is_made_to_the_notes_that_were_read_again() {
+    let text = "music OLD { track { notes: \"C4 D4\" } }\n";
+    let (fixture, root) = with_sounds("sound-reload", text);
+    drive(
+        Theme::light(),
+        fixture.config(Some(&root)),
+        move |d: &Driver| {
+            show(d, SOUND);
+            let new = "music OLD { track { notes: \"C3 E3 G3\" } }\nsound MORE { notes: \"C4\" }\n";
+            std::fs::write(root.join(SOUND), new).unwrap();
+            assert_eq!(saved(d, &root), new);
+            assert_eq!(d.state().pieces.unwrap(), ["OLD", "MORE"]);
+            let raise = SoundMsg::Do(Action::Notes(NoteAction::Raise(1)));
+            d.send(Msg::Sound(raise));
+            assert_eq!(saved(d, &root), new.replace("C3 E3", "C#3 E3"));
+        },
+    );
+}
+
 #[test]
 fn bars_are_laid_out_again_when_asked() {
     let text = "music M {\n    track { notes: \"C4 D4 E4 | F4 G4 . - . hat\" } // Mine\n}\n";

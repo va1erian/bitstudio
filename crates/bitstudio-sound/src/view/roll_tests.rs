@@ -305,3 +305,70 @@ fn everything_can_be_done_with_the_keyboard() {
     desk.key(Key::BACK, none);
     assert_eq!(desk.notes(0), "C5 D4 - - | . . . . | . . .");
 }
+
+/// A note that was moved and put back is as the text says, not as it was tried.
+#[test]
+fn a_note_that_is_put_back_is_not_written() {
+    let text = "music M { track { notes: \"C4 . . .\" } }";
+    let mut desk = Desk::new(text);
+    let (home, away) = (desk.at(0, 60), desk.at(2, 64));
+    let (button, modifiers) = (MouseButton::Left, Modifiers::NONE);
+    let ((x, y), (to_x, to_y)) = (home, away);
+    desk.send(Event::MouseDown {
+        x,
+        y,
+        button,
+        modifiers,
+    });
+    desk.send(Event::MouseMove {
+        x: to_x,
+        y: to_y,
+        modifiers,
+    });
+    desk.send(Event::MouseMove { x, y, modifiers });
+    let up = Event::MouseUp {
+        x,
+        y,
+        button,
+        modifiers,
+    };
+    assert_eq!(desk.roll.handle(&up, AREA).say, Some(SoundMsg::Revert));
+    assert_eq!(desk.text, text);
+}
+
+#[test]
+fn a_key_that_is_held_is_let_go_whatever_happens() {
+    let mut desk = Desk::new("music M { track { notes: \"C4 . . .\" } }");
+    let modifiers = Modifiers::NONE;
+    let down = |key| Event::KeyDown {
+        key,
+        modifiers,
+        repeat: 1,
+        system: false,
+    };
+    let up = |key| Event::KeyUp {
+        key,
+        modifiers,
+        system: false,
+    };
+    let mut say = |event: Event| desk.roll.handle(&event, AREA).say;
+    // The window loses the keyboard, once.
+    assert!(matches!(say(down(Key::Z)), Some(SoundMsg::Key(Some(_)))));
+    assert_eq!(say(Event::KillFocus), Some(SoundMsg::LetGo));
+    assert_eq!(say(Event::KillFocus), None);
+    assert_eq!(say(up(Key::Z)), None);
+    // The octave changes until the key is beyond the piano.
+    assert!(matches!(say(down(Key::P)), Some(SoundMsg::Key(Some(_)))));
+    for _ in 0..9 {
+        say(down(Key::PAGE_UP));
+    }
+    assert_eq!(say(up(Key::P)), Some(SoundMsg::Key(None)));
+    for _ in 0..9 {
+        say(down(Key::PAGE_DOWN));
+    }
+    // Only the last of two keys is heard.
+    say(down(Key::Z));
+    say(down(Key::X));
+    assert_eq!(say(up(Key::Z)), None);
+    assert_eq!(say(up(Key::X)), Some(SoundMsg::Key(None)));
+}

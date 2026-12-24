@@ -6,7 +6,7 @@ use std::sync::Arc;
 use xui_core::Dip;
 use xui_core::backend::Event;
 use xui_core::geometry::Rect;
-use xui_core::message::{Modifiers, MouseButton};
+use xui_core::message::{Key, Modifiers, MouseButton};
 use xui_core::widget::Orientation;
 use xui_core::widget::scrollbar::{TrackHit, hit, offset_from_drag, paged_offset};
 
@@ -62,6 +62,8 @@ pub(super) struct RollFace {
     pub(super) entry: bool,
     /// The octave of the computer's keys.
     pub(super) octave: u8,
+    /// The computer's key that holds a note. Its octave may change meanwhile.
+    pub(super) held: Option<Key>,
 }
 
 impl Default for RollFace {
@@ -80,6 +82,7 @@ impl Default for RollFace {
             lost: false,
             entry: false,
             octave: piano::OCTAVE,
+            held: None,
         }
     }
 }
@@ -289,7 +292,8 @@ impl RollFace {
         self.sheet.remember(pencil.word(), length);
         self.sheet.go(step, false);
         if pencil.unchanged() {
-            return Reply::redraw();
+            // What was tried on the way is given up.
+            return Reply::say(SoundMsg::Revert);
         }
         Reply::say(pencil.say(&self.sheet, true, None))
     }
@@ -456,6 +460,11 @@ impl Face for RollFace {
             } => self.key_down(key, modifiers, repeat),
             Event::KeyUp { key, .. } => self.key_up(key),
             Event::Char(c) => self.character(c),
+            // The release of a key that is down goes elsewhere now.
+            Event::KillFocus if self.held.take().is_some() => {
+                self.drag = None;
+                Reply::say(SoundMsg::LetGo)
+            }
             _ if cancels(event) => self.cancel(),
             _ => Reply::none(),
         }

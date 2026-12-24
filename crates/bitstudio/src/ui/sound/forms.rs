@@ -1,7 +1,5 @@
 //! What a Sound face asks for: another name, and the length of bars.
 
-use std::collections::BTreeSet;
-
 use super::super::form::{Form, Purpose};
 use super::super::state::Studio;
 use super::super::tab::Tab;
@@ -12,6 +10,14 @@ use rivet_project::Unsaved;
 
 /// The longest bar and the most bars in a line.
 const MOST: usize = 256;
+
+/// A project with a new name in it.
+struct Renamed {
+    sources: Vec<Source>,
+    /// The files that are not as they were.
+    changed: Vec<String>,
+    reach: Reach,
+}
 
 impl Studio {
     /// Opens the form for `question`.
@@ -70,10 +76,7 @@ impl Studio {
     fn open_texts(&self) -> Unsaved {
         let pages = self.tabs.iter().filter_map(Tab::text);
         let bytes = |page: &super::TextPage| (page.document.name.clone(), page.document.bytes());
-        pages
-            .filter(|page| page.document.dirty())
-            .map(bytes)
-            .collect()
+        pages.map(bytes).collect()
     }
 
     /// Gives `item` the name that was typed, in every file. It is only done if
@@ -83,8 +86,12 @@ impl Studio {
         if new == old {
             return Ok(());
         }
-        let (sources, reach) = self.renamed_sources(item, new)?;
-        self.apply_renamed(&sources, reach)?;
+        let found = self.renamed_sources(item, new)?;
+        // Nothing is changed before every file is open.
+        let tabs = self.open_all(&found.changed)?;
+        for tab in &tabs {
+            self.rename_in(*tab, item, new, found.reach);
+        }
         if let Some(playing) = &mut self.listening.playing
             && playing.name == old
         {
@@ -94,16 +101,24 @@ impl Studio {
             Item::Piece(_) => Item::Piece(new.to_owned()),
             Item::Instrument(_) => Item::Instrument(new.to_owned()),
         };
-        self.listening.set_book(Book::read(&sources));
-        self.refresh_sounds();
+        self.set_book(Book::read(&found.sources));
         if let Some((_, view)) = self.sound_view() {
             view.find(&self.ui, &item);
         }
+        let files = match tabs.len() {
+            1 => "1 file".to_owned(),
+            count => format!("{count} files"),
+        };
+        let others = match found.reach {
+            Reach::Uses => "",
+            Reach::Words => ", with the variables and fields of the same name",
+        };
+        self.say(&format!("Renamed in {files}{others}"));
         Ok(())
     }
 
     /// What the sources say with the new name, and what else had to get it.
-    fn renamed_sources(&self, item: &Item, new: &str) -> Result<(Vec<Source>, Reach), String> {
+    fn renamed_sources(&self, item: &Item, new: &str) -> Result<Renamed, String> {
         let project = self.project.as_ref().ok_or("No project is open")?;
         let mut texts = self.open_texts();
         let sources = project.sources(&texts).map_err(|p| p.message)?;
@@ -113,16 +128,24 @@ impl Studio {
             .check(target, &texts)
             .map_err(|_| "The program has a mistake. Correct it first: only then can it be seen that the new name changes nothing else")?;
         for reach in [Reach::Uses, Reach::Words] {
-            let mut changed = sources.clone();
-            for source in &mut changed {
-                source.text = renamed(&source.text, item, new, reach);
+            let mut found = Renamed {
+                sources: sources.clone(),
+                changed: Vec::new(),
+                reach,
+            };
+            for source in &mut found.sources {
+                let text = renamed(&source.text, item, new, reach);
+                if text != source.text {
+                    found.changed.push(source.name.clone());
+                }
+                source.text = text;
                 texts.insert(source.name.clone(), source.text.clone().into_bytes());
             }
             if project
                 .check(target, &texts)
                 .is_ok_and(|after| after == before)
             {
-                return Ok((changed, reach));
+                return Ok(found);
             }
         }
         Err(format!(
@@ -130,46 +153,39 @@ impl Studio {
         ))
     }
 
-    /// Writes the sources that have changed into their editors, each as one step
-    /// to undo. Files that are not open are opened for it.
-    fn apply_renamed(&mut self, sources: &[Source], reach: Reach) -> Result<(), String> {
+    /// The numbers of the tabs of `files`, which are opened if they are not. The
+    /// current tab stays the current one.
+    fn open_all(&mut self, files: &[String]) -> Result<Vec<u64>, String> {
         let shown = self.current_tab().map(|tab| tab.id);
-        let open: BTreeSet<u64> = self.tabs.iter().map(|tab| tab.id).collect();
-        let texts = self.open_texts();
-        let project = self.project.as_ref().ok_or("No project is open")?;
-        let old = project.sources(&texts).map_err(|p| p.message)?;
-        let mut files = 0;
-        for (old, new) in old.iter().zip(sources) {
-            let Some(splice) = Splice::between(&old.text, &new.text) else {
-                continue;
-            };
-            files += 1;
-            let tab = |studio: &Studio| studio.tabs.iter().position(|t| t.name() == new.name);
-            if tab(self).is_none() {
-                self.open_text(&new.name);
+        let before = self.tabs.len();
+        let mut open = |name: &String| {
+            let there = self.tabs.iter().any(|tab| tab.name() == name);
+            if !there && !self.open_text(name) {
+                return Err(format!("{name} cannot be opened, so nothing was renamed"));
             }
-            let page = tab(self).and_then(|at| Some((self.tabs[at].id, self.tabs[at].text()?)));
-            let Some((id, page)) = page else {
-                return Err(format!("{} cannot be opened", new.name));
-            };
-            super::replace(page, &splice);
-            self.edited(id);
-        }
-        let more = self.tabs.iter().any(|tab| !open.contains(&tab.id));
+            let tab = self.tabs.iter().find(|tab| tab.name() == name);
+            Ok(tab.map(|tab| tab.id))
+        };
+        let found: Result<Vec<_>, _> = files.iter().filter_map(|f| open(f).transpose()).collect();
         if let Some(at) = self.tabs.iter().position(|tab| Some(tab.id) == shown)
-            && more
+            && self.tabs.len() > before
         {
             self.select_tab(at);
         }
-        let files = match files {
-            1 => "1 file".to_owned(),
-            count => format!("{count} files"),
+        found
+    }
+
+    /// Writes the new name into an editor, as one step to undo. The text there
+    /// may have other line ends than the file.
+    fn rename_in(&mut self, tab: u64, item: &Item, new: &str, reach: Reach) {
+        let page = self.tabs.iter().find(|t| t.id == tab).and_then(Tab::text);
+        let Some(page) = page else {
+            return;
         };
-        let others = match reach {
-            Reach::Uses => "",
-            Reach::Words => ", with the variables and fields of the same name",
-        };
-        self.say(&format!("Renamed in {files}{others}"));
-        Ok(())
+        let text = page.document.text();
+        if let Some(splice) = Splice::between(text, &renamed(text, item, new, reach)) {
+            super::replace(page, &splice);
+            self.edited(tab);
+        }
     }
 }
