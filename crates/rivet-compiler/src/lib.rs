@@ -10,11 +10,13 @@ mod builtins;
 mod collect;
 mod context;
 mod copies;
+mod declared;
 mod fold;
 mod inline;
 mod instruments;
 mod listing;
 mod lower;
+mod options;
 mod program;
 mod prune;
 mod raster;
@@ -23,13 +25,14 @@ mod sound;
 mod structs;
 mod types;
 
-use rivet_mir::{Program, Target};
+use rivet_mir::Program;
 use rivet_syntax::Diagnostic;
 
 /// The words tools offer when completing code.
 pub use builtins::{COMPLETIONS, Completion};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
+pub use options::{Canvas, Font, Ink, Options};
 pub use sound::{DEFAULT as DEFAULT_INSTRUMENT, MAX_STEPS, MAX_TRACKS, SOUND_SPEED, pitch};
 
 /// A source file.
@@ -51,17 +54,6 @@ pub trait Files {
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
 }
 
-/// Settings from the project's manifest.
-#[derive(Clone, Debug)]
-pub struct Options {
-    /// The machine to compile for.
-    pub target: Target,
-    /// The game's title.
-    pub title: String,
-    /// How many entities can exist at once, at most [`MAX_ENTITIES`].
-    pub entities: u16,
-}
-
 /// The largest [`Options::entities`]: more would not fit the consoles' memory
 /// together with a few components.
 pub const MAX_ENTITIES: u16 = 512;
@@ -69,6 +61,10 @@ pub const MAX_ENTITIES: u16 = 512;
 /// The position of the prelude in [`Program::files`] and in [`Diagnostic`]
 /// spans; the program's own files keep the positions they were given.
 pub const PRELUDE_FILE: u16 = u16::MAX;
+
+/// The file of a [`Diagnostic`] about the project's settings, which are not
+/// among the sources.
+pub const MANIFEST_FILE: u16 = u16::MAX - 1;
 
 /// The declarations of the instruments that come with the language.
 pub const INSTRUMENTS: &str = include_str!("prelude/instruments.rv");

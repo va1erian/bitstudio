@@ -36,8 +36,8 @@ pub struct Token<'t> {
     pub span: Span,
 }
 
-/// Words that cannot be names. The words that begin a declaration (`sprite`,
-/// `system`, ...) are not here: they only mean something between declarations.
+/// Words that cannot be names. The words that begin a declaration (`system`,
+/// `sound`, ...) are not here: they only mean something between declarations.
 pub const KEYWORDS: &[&str] = &[
     "as", "break", "continue", "else", "enum", "false", "fn", "for", "if", "in", "let", "loop",
     "match", "mut", "none", "return", "true", "while",

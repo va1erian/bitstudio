@@ -1,16 +1,16 @@
 // What is on the playfields, the boat, the words and the music.
 
-tiles COAST = "gfx/coast.png";
-tiles LIGHTS = "gfx/lights.png";
-sprite BOAT: (32, 32) = "gfx/boat.png";
+let COAST = tiles("gfx/coast.png");
+let LIGHTS = tiles("gfx/lights.png");
+let BOAT = image("gfx/boat.png", 32, 32);
 
-map HILLS = "maps/hills.map";
-map CLOUDS = "maps/clouds.map";
-map SEA = "maps/sea.map";
-map SUN = "maps/sun.map";
-map MOON = "maps/moon.map";
-map GLITTER = "maps/glitter.map";
-map SIGN = "maps/sign.map";
+let HILLS = map("maps/hills.map");
+let CLOUDS = map("maps/clouds.map");
+let SEA = map("maps/sea.map");
+let SUN = map("maps/sun.map");
+let MOON = map("maps/moon.map");
+let GLITTER = map("maps/glitter.map");
+let SIGN = map("maps/sign.map");
 
 let COLUMNS: i16 = screen.width / 8;
 let SUN_COLUMN: i16 = COLUMNS * 5 / 8;

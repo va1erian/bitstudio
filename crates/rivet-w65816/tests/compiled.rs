@@ -218,7 +218,7 @@ fn random_numbers_are_the_same_as_on_pc() {
 fn music_leaves_the_lines_of_the_picture_alone() {
     let picture = |start: &str| {
         let source = format!(
-            "let G: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 128, 64));
+            "let G: gradient = gradient(0, color(0, 0, 0), 223, color(255, 128, 64));
              music TUNE {{ speed: 5, track {{ instrument: strings, notes: \"A3 C4\" }}
                  track {{ instrument: brass, notes: \"A2\" }} }}
              on start {{ {start} }}

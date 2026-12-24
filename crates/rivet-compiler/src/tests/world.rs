@@ -3,7 +3,7 @@
 use rivet_mir::assets::Lettering;
 use rivet_mir::{HalOp, Target};
 
-use super::{compiled, logs, run_with, try_compile};
+use super::{compiled, logs, options, run, run_with, try_compile, try_with};
 
 const PARTS: &str = "struct Hp { n: i32 = 3, m: i32 } struct Tag; struct Other;";
 
@@ -73,7 +73,7 @@ fn pads_report_held_and_pressed() {
 
 #[test]
 fn sprites_are_drawn_where_they_are() {
-    let source = "sprite S: (8, 8) = \"a.png\";
+    let source = "let S = image(\"a.png\", 8, 8);
         on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
     let run = run_with(source, 1, &[]);
     assert_eq!(run.logs, [4]);
@@ -86,7 +86,7 @@ fn sprites_are_drawn_where_they_are() {
 
 #[test]
 fn a_picture_can_be_drawn_without_an_entity() {
-    let source = "sprite S: (8, 8) = \"a.png\";
+    let source = "let S = image(\"a.png\", 8, 8);
         system s { for i in 0..2 { screen.draw(S, i as u8, 5 * i, -3, 2); } }";
     let program = compiled(source);
     let calls = |f: &rivet_mir::Func| format!("{:?}", f.body).contains("Hal(None, Sprite");
@@ -105,7 +105,7 @@ fn a_picture_can_be_drawn_without_an_entity() {
 
 #[test]
 fn playfields_take_text_numbers_and_maps() {
-    let source = "tiles T = \"a.png\"; map M = \"a.map\"; let MAPS: [map; 1] = [M];
+    let source = "let T = tiles(\"a.png\"); let M = map(\"a.map\"); let MAPS: [map; 1] = [M];
         on start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
             log(M.width as i32 * 10 + M.height as i32); log(M.at(0, 1) as i32); log(M.at(2, 0) as i32);
             log(M.at(3, 0) as i32); log((T + 2 - T) as u16 as i32); }";
@@ -183,12 +183,15 @@ fn programs_only_carry_what_they_use() {
 
 #[test]
 fn letters_have_their_own_width() {
-    let found = logs(
-        "font: 20;",
-        "log(letter_width(105) as i32); log(letter_width(77) as i32);
-         log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
-         log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);",
-    );
+    let mut options = options(Target::Pc);
+    options.font.letters = Some(20);
+    let source = "on start {
+        log(letter_width(105) as i32); log(letter_width(77) as i32);
+        log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
+        log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);
+    }";
+    let program = try_with(source, &options).expect("it compiles");
+    let found = run(&program, 0, &[]).logs;
     let [i, m, both, end, number, digits] = found[..] else {
         panic!("{found:?}")
     };
@@ -210,8 +213,8 @@ fn targets_choose_their_branch() {
 
 #[test]
 fn stages_are_values_and_sheets_are_looked_up() {
-    let source = "tiles T = \"a.png\"; sprite S: (8, 8) = \"a.png\";
-        stage ONE { T } stage TWO { S }
+    let source = "let T = tiles(\"a.png\"); let S = image(\"a.png\", 8, 8);
+        let ONE = stage(T); let TWO = stage(S);
         let STAGES: [stage; 2] = [TWO, ONE];
         on start { screen.stage(STAGES[0]); screen.stage(ONE);
             back.put(0, 0, T.at(2)); back.put(1, 0, T + 2); }";
@@ -227,7 +230,7 @@ fn stages_are_values_and_sheets_are_looked_up() {
 
 #[test]
 fn depth_decides_what_is_drawn_first() {
-    let source = "sprite S: (8, 8) = \"a.png\";
+    let source = "let S = image(\"a.png\", 8, 8);
         fn stand(frame: u8, y: i16, feet: i16) {
             spawn(Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
         }

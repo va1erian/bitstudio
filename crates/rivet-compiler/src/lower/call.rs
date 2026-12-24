@@ -7,6 +7,7 @@ use rivet_syntax::ast::{Expr, Name};
 use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, START, Symbol};
+use crate::declared;
 use crate::raster;
 use crate::types::Type;
 
@@ -15,8 +16,11 @@ pub(super) const START_IS_NOT_YOURS: &str =
 
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        if name.text == "rgb" {
-            return self.rgb(name, args);
+        if name.text == "color" {
+            return self.color(name, args);
+        }
+        if declared::CONSTRUCTORS.contains(&name.text.as_str()) {
+            return self.misplaced_asset(name);
         }
         if name.text == "spawn" {
             return self.spawn(name.span, args);
@@ -35,6 +39,10 @@ impl<'a> Lowerer<'_, 'a> {
                 self.cx.error(name.span, START_IS_NOT_YOURS)
             }
             Some(Symbol::Event(id)) => self.emit(name, id, args),
+            _ if name.text == "rgb" => {
+                let message = "there is no `rgb`; write `color(..)`";
+                self.cx.error(name.span, message)
+            }
             _ => self
                 .cx
                 .error(name.span, format!("there is no function `{}`", name.text)),
@@ -112,8 +120,17 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(self.emit_call(info.id, info.ret, args))
     }
 
-    /// `rgb(red, green, blue)` with constants.
-    fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+    fn misplaced_asset(&mut self, name: &Name) -> Checked<Value> {
+        let word = &name.text;
+        let message = format!(
+            "`{word}(..)` declares an asset, so it can only be the whole value of a top-level `let`"
+        );
+        let help = format!("write `let NAME = {word}(..);` at the top of a file, and use `NAME`");
+        self.cx.error_help(name.span, message, help)
+    }
+
+    /// `color(red, green, blue)` with constants.
+    fn color(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let parts = self.cx.color_parts(name.span, args)?;
         Ok(Value::constant(
             Type::Color,

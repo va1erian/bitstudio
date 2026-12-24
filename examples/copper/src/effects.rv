@@ -8,23 +8,23 @@ let SEA_TOP: i16 = 144;
 
 // The sky and the sea at each hour, from the morning on.
 let HOURS: [gradient; 12] = [
-    gradient(0, rgb(48, 96, 176), 143, rgb(255, 212, 160), 144, rgb(72, 128, 176), 223, rgb(16, 48, 104)),
-    gradient(0, rgb(32, 104, 208), 143, rgb(184, 224, 248), 144, rgb(56, 136, 200), 223, rgb(8, 56, 128)),
-    gradient(0, rgb(40, 96, 192), 143, rgb(248, 216, 176), 144, rgb(80, 128, 184), 223, rgb(16, 48, 112)),
-    gradient(0, rgb(48, 72, 160), 80, rgb(200, 128, 144), 143, rgb(255, 184, 88), 144, rgb(176, 112, 112), 223, rgb(32, 32, 96)),
-    gradient(0, rgb(40, 40, 120), 80, rgb(184, 72, 112), 143, rgb(255, 136, 48), 144, rgb(176, 72, 80), 223, rgb(32, 16, 72)),
-    gradient(0, rgb(24, 24, 88), 80, rgb(112, 48, 120), 143, rgb(216, 80, 72), 144, rgb(112, 40, 88), 223, rgb(16, 8, 56)),
-    gradient(0, rgb(8, 8, 56), 80, rgb(48, 32, 104), 143, rgb(120, 48, 112), 144, rgb(56, 24, 88), 223, rgb(8, 0, 40)),
-    gradient(0, rgb(0, 0, 32), 143, rgb(48, 40, 112), 144, rgb(24, 24, 88), 223, rgb(0, 0, 32)),
-    gradient(0, rgb(0, 0, 24), 143, rgb(24, 40, 104), 144, rgb(16, 24, 80), 223, rgb(0, 0, 24)),
-    gradient(0, rgb(0, 0, 32), 143, rgb(40, 56, 120), 144, rgb(24, 32, 88), 223, rgb(0, 0, 32)),
-    gradient(0, rgb(8, 16, 64), 143, rgb(104, 72, 136), 144, rgb(48, 40, 104), 223, rgb(8, 8, 48)),
-    gradient(0, rgb(24, 48, 112), 80, rgb(120, 88, 152), 143, rgb(240, 144, 128), 144, rgb(104, 80, 136), 223, rgb(16, 24, 72)),
+    gradient(0, color(48, 96, 176), 143, color(255, 212, 160), 144, color(72, 128, 176), 223, color(16, 48, 104)),
+    gradient(0, color(32, 104, 208), 143, color(184, 224, 248), 144, color(56, 136, 200), 223, color(8, 56, 128)),
+    gradient(0, color(40, 96, 192), 143, color(248, 216, 176), 144, color(80, 128, 184), 223, color(16, 48, 112)),
+    gradient(0, color(48, 72, 160), 80, color(200, 128, 144), 143, color(255, 184, 88), 144, color(176, 112, 112), 223, color(32, 32, 96)),
+    gradient(0, color(40, 40, 120), 80, color(184, 72, 112), 143, color(255, 136, 48), 144, color(176, 72, 80), 223, color(32, 16, 72)),
+    gradient(0, color(24, 24, 88), 80, color(112, 48, 120), 143, color(216, 80, 72), 144, color(112, 40, 88), 223, color(16, 8, 56)),
+    gradient(0, color(8, 8, 56), 80, color(48, 32, 104), 143, color(120, 48, 112), 144, color(56, 24, 88), 223, color(8, 0, 40)),
+    gradient(0, color(0, 0, 32), 143, color(48, 40, 112), 144, color(24, 24, 88), 223, color(0, 0, 32)),
+    gradient(0, color(0, 0, 24), 143, color(24, 40, 104), 144, color(16, 24, 80), 223, color(0, 0, 24)),
+    gradient(0, color(0, 0, 32), 143, color(40, 56, 120), 144, color(24, 32, 88), 223, color(0, 0, 32)),
+    gradient(0, color(8, 16, 64), 143, color(104, 72, 136), 144, color(48, 40, 104), 223, color(8, 8, 48)),
+    gradient(0, color(24, 48, 112), 80, color(120, 88, 152), 143, color(240, 144, 128), 144, color(104, 80, 136), 223, color(16, 24, 72)),
 ];
 
-let COPPER: gradient = gradient(0, rgb(48, 8, 0), 7, rgb(255, 176, 88), 8, rgb(255, 176, 88), 15, rgb(48, 8, 0));
-let SILVER: gradient = gradient(0, rgb(16, 16, 32), 7, rgb(216, 232, 255), 8, rgb(216, 232, 255), 15, rgb(16, 16, 32));
-let JADE: gradient = gradient(0, rgb(0, 24, 16), 7, rgb(96, 240, 160), 8, rgb(96, 240, 160), 15, rgb(0, 24, 16));
+let COPPER: gradient = gradient(0, color(48, 8, 0), 7, color(255, 176, 88), 8, color(255, 176, 88), 15, color(48, 8, 0));
+let SILVER: gradient = gradient(0, color(16, 16, 32), 7, color(216, 232, 255), 8, color(216, 232, 255), 15, color(16, 16, 32));
+let JADE: gradient = gradient(0, color(0, 24, 16), 7, color(96, 240, 160), 8, color(96, 240, 160), 15, color(0, 24, 16));
 let BARS: [gradient; 3] = [COPPER, SILVER, JADE];
 
 // Small far away, larger near the shore.
@@ -47,7 +47,7 @@ system turn_day {
     if shows(Show::Gradient) {
         screen.gradient(HOURS[hour], 0);
     } else {
-        screen.backdrop(rgb(24, 24, 72));
+        screen.backdrop(color(24, 24, 72));
     }
 }
 

@@ -6,8 +6,8 @@ use rivet_mir::{HalOp, Program, Target};
 
 use super::{compiled, logs, try_compile};
 
-const BLACK_TO_RED: &str = "let RED: color = rgb(255, 0, 0);
-    let G: gradient = gradient(2, rgb(0, 0, 0), 33, RED);";
+const BLACK_TO_RED: &str = "let RED: color = color(255, 0, 0);
+    let G: gradient = gradient(2, color(0, 0, 0), 33, RED);";
 
 /// The values of the lines of each channel as they are at the end of each frame.
 struct Screen<'p> {
@@ -79,8 +79,8 @@ fn a_gradient_begins_at_any_of_its_lines() {
 #[test]
 fn the_earlier_bar_covers_the_later_for_one_frame() {
     let source = format!(
-        "{BLACK_TO_RED} let B: gradient = gradient(0, rgb(0, 0, 255), 3, rgb(0, 0, 255));
-        on start {{ screen.backdrop(rgb(0, 255, 0)); screen.bar(B, 100); screen.bar(G, 98); }}"
+        "{BLACK_TO_RED} let B: gradient = gradient(0, color(0, 0, 255), 3, color(0, 0, 255));
+        on start {{ screen.backdrop(color(0, 255, 0)); screen.bar(B, 100); screen.bar(G, 98); }}"
     );
     let shown = frames(&compiled(&source), 3);
     let first = shown[0][0].expect("bars");
@@ -124,7 +124,7 @@ fn a_wave_sways_around_the_scroll() {
 
 #[test]
 fn more_than_eight_are_left_out() {
-    let source = "let G: gradient = gradient(0, rgb(255, 0, 0));
+    let source = "let G: gradient = gradient(0, color(255, 0, 0));
         on start { for i in 0..12 { screen.bar(G, i); back.scroll_lines(i, 1, 9); } }";
     let shown = frames(&compiled(source), 1)[0];
     let lit = |channel: usize| {
@@ -150,7 +150,7 @@ fn values_that_were_never_set_show_nothing() {
 #[test]
 fn they_are_values_like_any_other() {
     let declarations = format!(
-        "{BLACK_TO_RED} let ALL: [gradient; 2] = [G, gradient(0, rgb(1, 1, 1))];
+        "{BLACK_TO_RED} let ALL: [gradient; 2] = [G, gradient(0, color(1, 1, 1))];
         let mut now: gradient = G; struct Sky {{ look: gradient }}"
     );
     let body = "log(G.height as i32); log(ALL[1].height as i32); log((now == G) as i32);
@@ -167,8 +167,8 @@ fn the_pool_is_there_only_when_it_is_used() {
     };
     assert!(!names(&unused).iter().any(|name| name.starts_with("__bar")));
     // Twice the same is there once.
-    let source = "on start { screen.gradient(gradient(0, rgb(1, 1, 1), 9, rgb(9, 9, 9)), 0);
-        screen.gradient(gradient(0, rgb(1, 1, 1), 9, rgb(9, 9, 9)), 1); }";
+    let source = "on start { screen.gradient(gradient(0, color(1, 1, 1), 9, color(9, 9, 9)), 0);
+        screen.gradient(gradient(0, color(1, 1, 1), 9, color(9, 9, 9)), 1); }";
     for target in Target::ALL {
         let program = try_compile(source, target).expect("it compiles");
         assert!(program.assets.has_valid_lines());

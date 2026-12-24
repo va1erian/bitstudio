@@ -33,46 +33,12 @@ pub enum Item {
     System(Name, Option<Expr>, Block),
     /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
-    /// `sprite NAME: (w, h) = "path";`
-    Sprite(Name, (u32, u32), Name),
-    /// `tiles NAME = "path";`
-    Tiles(Name, Name),
-    /// `stage NAME { TILES, SPRITE, .. }`
-    Stage(Name, Vec<Name>),
-    /// `map NAME = "path";`
-    Map(Name, Name),
-    /// `font = "path";`, `font: tiles = "path";` or `font: tiles;`
-    Font(Font),
-    /// `canvas: (w, h) = [rgb(..), ..];`
-    Canvas(Canvas),
     /// `sound NAME { key: value, .. }`
     Sound(Group),
     /// `music NAME { key: value, track { .. } .. }`
     Music(Group),
     /// `instrument NAME { key: value, fm { .. } wave { .. } }`
     Instrument(Group),
-}
-
-/// The program's font.
-#[derive(Clone, Debug)]
-pub struct Font {
-    /// Where it is declared.
-    pub span: Span,
-    /// How many tiles there are to draw letters of their own width into.
-    pub tiles: Option<u32>,
-    /// Its picture, unless it is the built-in one.
-    pub path: Option<Name>,
-}
-
-/// The bitmap a program draws into.
-#[derive(Clone, Debug)]
-pub struct Canvas {
-    /// Where it is declared.
-    pub span: Span,
-    /// Width and height in pixels.
-    pub size: (u32, u32),
-    /// Its colours.
-    pub inks: Vec<Expr>,
 }
 
 /// A constant, or a global variable.

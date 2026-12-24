@@ -8,8 +8,8 @@ classes and nothing is inherited: a thing that falls and hurts is a thing with a
 ## Components are data
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
 struct Velocity { x: fix, y: fix }
 struct Fuel { left: u16 = 300 }

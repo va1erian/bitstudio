@@ -1,11 +1,11 @@
 // The title: the board turns below the name of the game.
 
-sprite LOGO: (32, 32) = "gfx/logo.png";
-tiles WALL = "gfx/wall.png";
+let LOGO = image("gfx/logo.png", 32, 32);
+let WALL = tiles("gfx/wall.png");
 
 // The table needs the largest pieces, and the title the logo in their place.
-stage HALL { LOGO, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL }
-stage TABLE { WHITE_NEAR, BLACK_NEAR, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL, CURSOR }
+let HALL = stage(LOGO, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL);
+let TABLE = stage(WHITE_NEAR, BLACK_NEAR, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL, CURSOR);
 
 let MENU: i16 = 22;
 

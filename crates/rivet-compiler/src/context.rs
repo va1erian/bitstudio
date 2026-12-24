@@ -176,7 +176,7 @@ impl<'a> Context<'a> {
             Type::Enum(id) => self.enums[usize::from(id)].name.into(),
             Type::Unit | Type::Never => "no value".into(),
             Type::Entity => "Entity".into(),
-            Type::Sheet => "tiles with several palettes".into(),
+            Type::Sheet => "tiles".into(),
             other => format!("{other:?}").to_lowercase(),
         }
     }

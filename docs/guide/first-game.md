@@ -8,7 +8,7 @@ deleting what is in it.
 ## A picture on the screen
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
+let SHIP = image("gfx/ship.png", 16, 16);
 
 struct Player { speed: fix = 2.0 }
 
@@ -22,7 +22,8 @@ on start {
 }
 ```
 
-- `sprite` names a picture of the project and the size of one frame in it.
+- `image` names a picture of the project and the size of one frame in it. An asset is
+  made by calling its type's name in a `let` at the top: `tiles` and `map` are two more.
 - `on start` runs once, when the game begins.
 - `spawn` makes an **entity**: a thing in the game. It is nothing but the **components**
   it is given. `Pos` and `Sprite` come with the language, and whoever has both is drawn.

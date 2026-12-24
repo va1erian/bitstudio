@@ -131,8 +131,8 @@ system fly_enemies {
 ## The whole program
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
 let RELOAD: u8 = 10;
 let SHOT_SPEED: fix = 5.0;

@@ -1,7 +1,7 @@
 // The player's paddle.
 
-sprite PADDLE: (32, 8) = "gfx/paddle.png";
-sprite WIDE: (48, 8) = "gfx/wide.png";
+let PADDLE = image("gfx/paddle.png", 32, 8);
+let WIDE = image("gfx/wide.png", 48, 8);
 
 let PADDLE_Y: fix = 204.0;
 

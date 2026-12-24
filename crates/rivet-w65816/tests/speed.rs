@@ -15,10 +15,6 @@ mod assets;
 use common::{Bus, init_globals, run_anywhere};
 
 /// Master clock cycles from the entry to the first jump-to-itself.
-fn cycles(source: &str) -> u64 {
-    cycles_of(&rivet::program(source))
-}
-
 fn cycles_of(program: &rivet_mir::Program) -> u64 {
     let rom = rivet_w65816::build(program).unwrap_or_else(|e| panic!("{e}"));
     if let Ok(path) = std::env::var("RIVET_LISTING") {
@@ -36,13 +32,21 @@ fn per_iteration(declarations: &str, body: &str) -> u64 {
             "{declarations}\non start {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}"
         )
     };
-    (cycles(&source(256)) - cycles(&source(128))) / 128
+    // One of the costs is that of a letter, which needs tiles.
+    let font = rivet_compiler::Font {
+        file: None,
+        letters: Some(100),
+    };
+    let cycles = |n| {
+        let program = rivet::with_font(&source(n), rivet_mir::Target::Snes, font.clone());
+        cycles_of(&program)
+    };
+    (cycles(256) - cycles(128)) / 128
 }
 
 #[test]
 fn costs_of_common_operations() {
-    let arrays =
-        "font: 100; let mut x: [fix; 128] = [1.5; 128]; let mut vx: [fix; 128] = [0.25; 128];
+    let arrays = "let mut x: [fix; 128] = [1.5; 128]; let mut vx: [fix; 128] = [0.25; 128];
         let mut w: [u16; 128] = [3; 128]; let mut a: u16 = 40000; let mut b: u16 = 0;
         let mut f: fix = 1.5; let mut g: fix = 0.75; let mut n: i32 = 0;";
     let cases = [

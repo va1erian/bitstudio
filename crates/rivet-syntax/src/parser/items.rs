@@ -1,14 +1,12 @@
 //! Declarations.
 
 use super::{Failed, Parsed, Parser};
+use crate::TokenKind;
 use crate::ast::{
-    Canvas, Expr, ExprKind, Field, File, Font, Function, Group, Item, Name, Param, Setting,
-    TypeRef, Variable,
+    Expr, Field, File, Function, Group, Item, Name, Param, Setting, TypeRef, Variable,
 };
-use crate::{Span, TokenKind};
 
-/// Words that began declarations before `let` and `struct` did, and what to
-/// write now. They are only known to say so.
+/// Words that began declarations once, and what to write now. They are only known to say so.
 const FORMER: &[(&str, &str)] = &[
     ("const", "`let`"),
     ("resource", "`let mut`, and a `struct` for a group"),
@@ -16,6 +14,18 @@ const FORMER: &[(&str, &str)] = &[
     ("event", "`fn` and no body"),
     ("script", "`fn`"),
     ("start", "`on start`"),
+    (
+        "sprite",
+        "`let NAME = image(\"picture.png\", width, height);`",
+    ),
+    ("tiles", "`let NAME = tiles(\"picture.png\");`"),
+    ("map", "`let NAME = map(\"level.map\");`"),
+    ("stage", "`let NAME = stage(TILES, IMAGE);`"),
+    ("font", "`file` and `letters` under `[font]` in rivet.toml"),
+    (
+        "canvas",
+        "`width`, `height` and `inks` under `[canvas]` in rivet.toml",
+    ),
 ];
 
 /// The words that begin a declaration, where parsing resumes after an error.
@@ -26,12 +36,6 @@ const STARTERS: &[&str] = &[
     "fn",
     "system",
     "on",
-    "sprite",
-    "tiles",
-    "stage",
-    "map",
-    "font",
-    "canvas",
     "sound",
     "music",
     "instrument",
@@ -74,9 +78,8 @@ impl Parser<'_> {
         let shape = match word {
             "let" => outside && (name_follows || self.peek_second().text == "mut"),
             "start" => self.peek_second().text == "{",
-            "font" => true,
-            // Statements begin with `canvas.`.
-            "canvas" => self.peek_second().text == ":",
+            // These two had no name. Statements begin with `canvas.`.
+            "font" | "canvas" => matches!(self.peek_second().text, ":" | "="),
             _ => name_follows,
         };
         after_end && (former || STARTERS.contains(&word)) && shape
@@ -129,17 +132,6 @@ impl Parser<'_> {
                 let params = self.handler_params(&event)?;
                 Ok(Item::Handler(event, params, self.block()?))
             }
-            "sprite" => self.sprite(),
-            "tiles" => self.asset().map(|(name, path)| Item::Tiles(name, path)),
-            "stage" => {
-                let name = self.name("the stage's name")?;
-                self.expect("{")?;
-                let pictures = self.list("}", |p| p.name("the name of `tiles` or a `sprite`"))?;
-                Ok(Item::Stage(name, pictures))
-            }
-            "map" => self.asset().map(|(name, path)| Item::Map(name, path)),
-            "font" => self.font(first.span),
-            "canvas" => self.canvas(first.span),
             "sound" => {
                 let name = self.name("the sound's name")?;
                 self.expect("{")?;
@@ -169,6 +161,12 @@ impl Parser<'_> {
         let name = (next.kind == TokenKind::Ident).then_some(next.text)?;
         match old {
             "script" => Some(format!("`fn {name}()`")),
+            "sprite" => Some(format!(
+                "`let {name} = image(\"picture.png\", width, height);`"
+            )),
+            "tiles" => Some(format!("`let {name} = tiles(\"picture.png\");`")),
+            "map" => Some(format!("`let {name} = map(\"level.map\");`")),
+            "stage" => Some(format!("`let {name} = stage(..);`")),
             "event" => Some(format!("`fn {name}(..);`")),
             _ => None,
         }
@@ -266,68 +264,6 @@ impl Parser<'_> {
             name,
             len: Some(Box::new(len)),
         })
-    }
-
-    fn sprite(&mut self) -> Parsed<Item> {
-        let name = self.name("the sprite's name")?;
-        let size = self.sides("a sprite's size is written as plain numbers")?;
-        Ok(Item::Sprite(name, size, self.path_value()?))
-    }
-
-    fn canvas(&mut self, span: Span) -> Parsed<Item> {
-        let size = self.sides("the size of the canvas is written as plain numbers")?;
-        self.expect("=")?;
-        self.expect("[")?;
-        let inks = self.list("]", Self::expr)?;
-        self.expect(";")?;
-        Ok(Item::Canvas(Canvas { span, size, inks }))
-    }
-
-    /// `: (width, height)`.
-    fn sides(&mut self, problem: &str) -> Parsed<(u32, u32)> {
-        self.expect(":")?;
-        self.expect("(")?;
-        let width = self.size(problem)?;
-        self.expect(",")?;
-        let height = self.size(problem)?;
-        self.expect(")")?;
-        Ok((width, height))
-    }
-
-    fn font(&mut self, span: Span) -> Parsed<Item> {
-        let mut tiles = None;
-        if self.eat(":") {
-            tiles = Some(self.size("the tiles for letters are written as a plain number")?);
-            if self.eat(";") {
-                let path = None;
-                return Ok(Item::Font(Font { span, tiles, path }));
-            }
-        }
-        let path = Some(self.path_value()?);
-        Ok(Item::Font(Font { span, tiles, path }))
-    }
-
-    /// A number that is known without evaluating anything, or `problem`.
-    fn size(&mut self, problem: &str) -> Parsed<u32> {
-        match self.expr()?.kind {
-            ExprKind::Int(value) => Ok(u32::try_from(value).unwrap_or(0)),
-            _ => {
-                self.report(self.last_span(), problem.into());
-                Err(Failed)
-            }
-        }
-    }
-
-    fn asset(&mut self) -> Parsed<(Name, Name)> {
-        let name = self.name("the asset's name")?;
-        Ok((name, self.path_value()?))
-    }
-
-    fn path_value(&mut self) -> Parsed<Name> {
-        self.expect("=")?;
-        let path = self.string("the file's path, as a string")?;
-        self.expect(";")?;
-        Ok(path)
     }
 
     fn setting(&mut self) -> Parsed<Setting> {

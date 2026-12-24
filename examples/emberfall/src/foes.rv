@@ -1,13 +1,13 @@
 // Monsters: what they are like, and where the party meets them.
 
-sprite SLIME: (48, 40) = "gfx/slime.png";
-sprite BAT: (48, 40) = "gfx/bat.png";
-sprite WOLF: (64, 48) = "gfx/wolf.png";
-sprite WISP: (48, 56) = "gfx/wisp.png";
-sprite GOLEM: (64, 64) = "gfx/golem.png";
-sprite BANDIT_ARMED: (48, 64) = "gfx/bandit_armed.png";
+let SLIME = image("gfx/slime.png", 48, 40);
+let BAT = image("gfx/bat.png", 48, 40);
+let WOLF = image("gfx/wolf.png", 64, 48);
+let WISP = image("gfx/wisp.png", 48, 56);
+let GOLEM = image("gfx/golem.png", 64, 64);
+let BANDIT_ARMED = image("gfx/bandit_armed.png", 48, 64);
 // The wyrm is too large for one sprite: four quarters.
-sprite WYRM: (48, 48) = "gfx/wyrm.png";
+let WYRM = image("gfx/wyrm.png", 48, 48);
 
 enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
 

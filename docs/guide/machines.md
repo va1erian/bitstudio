@@ -17,7 +17,7 @@ drawn first stay.
 **Never write 320.** Use `screen.width`, and the game is right on all machines:
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
+let SHIP = image("gfx/ship.png", 16, 16);
 
 struct Player;
 

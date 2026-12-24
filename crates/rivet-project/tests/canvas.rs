@@ -4,20 +4,29 @@ mod common;
 
 use common::machine;
 use rivet_machine::{Machine, Pad};
-use rivet_project::{Target, Unsaved};
+use rivet_project::{MANIFEST, Target, Unsaved};
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;
 
 /// The seven colours that every machine shows alike, and one more.
-const CANVAS: &str = "canvas: (184, 120) = [rgb(255, 0, 0), rgb(0, 255, 0), rgb(255, 255, 0),
-    rgb(0, 0, 255), rgb(255, 0, 255), rgb(0, 255, 255), rgb(255, 255, 255), rgb(255, 0, 0)];";
+const CANVAS: &str = r##"title = "Test"
+
+[canvas]
+width = 184
+height = 120
+inks = ["#ff0000", "#00ff00", "#ffff00", "#0000ff", "#ff00ff", "#00ffff", "#ffffff", "#ff0000"]
+"##;
+
+fn settings() -> Unsaved {
+    Unsaved::from([(MANIFEST.into(), CANVAS.into())])
+}
 
 /// Everything that lines can have of their own, made again in every frame. The
 /// colours are too dark to count, and the playfields stay where they were.
 const LINES: &str = "
-    let DUSK: gradient = gradient(0, rgb(0, 0, 36), 223, rgb(72, 0, 72));
-    let BAR: gradient = gradient(0, rgb(36, 0, 0), 15, rgb(0, 72, 0));
+    let DUSK: gradient = gradient(0, color(0, 0, 36), 223, color(72, 0, 72));
+    let BAR: gradient = gradient(0, color(36, 0, 0), 15, color(0, 72, 0));
     let STILL: wave = wave(0, 32);
     system lines {
         screen.gradient(DUSK, (screen.ticks % 32) as i16);
@@ -41,7 +50,7 @@ fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
 
 /// Runs a program that uses the canvas and returns what the machine shows.
 fn shown(source: &str, frames: u32, target: Target) -> Vec<[bool; 3]> {
-    let mut machine = machine(&format!("{CANVAS}\n{source}"), &Unsaved::new(), target);
+    let mut machine = machine(source, &settings(), target);
     for _ in 0..frames {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -229,7 +238,7 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
                 front.put(40, y, blank + screen.ticks % 3);
                 back.put(41, y, blank + screen.ticks % 5);
             }
-            if target.snes { screen.backdrop(rgb(0, 0, 0)); }
+            if target.snes { screen.backdrop(color(0, 0, 0)); }
         }";
     for lines in ["", LINES] {
         let picture = same_everywhere(&format!("{source}{lines}"), 200);
@@ -250,8 +259,8 @@ fn no_frame_shows_parts_of_two_pictures() {
     let both = format!("{LINES}{SLOW}");
     let cases = Target::ALL.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
     for (target, more) in cases.into_iter().flatten() {
-        let source = format!("{CANVAS}\n{source}{more}");
-        let mut machine = machine(&source, &Unsaved::new(), target);
+        let source = format!("{source}{more}");
+        let mut machine = machine(&source, &settings(), target);
         let mut changes = 0;
         let mut before = [false; 3];
         for frame in 0..200 {

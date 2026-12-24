@@ -146,6 +146,8 @@ fn program(entities: u16) -> Program {
         target: Target::MegaDrive,
         title: "Queries".into(),
         entities,
+        font: Default::default(),
+        canvas: None,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }

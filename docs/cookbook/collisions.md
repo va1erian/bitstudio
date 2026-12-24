@@ -100,8 +100,8 @@ or move and test twice in a frame.
 ## The whole program
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
 let SAFE_TIME: u8 = 90;
 

@@ -41,10 +41,10 @@ fn every_declaration_parses() {
         system run if mode == Mode::Play { }
         on start { }
         on hit(x) { }
-        sprite BALL: (8, 16) = "a.png";
-        tiles T2 = "b.png";
-        map M = "c.map";
-        font = "f.png";
+        let BALL = image("a.png", 8, 16);
+        let T2: tiles = tiles("b.png");
+        let M = map("c.map");
+        let S2 = stage(BALL, T2);
         sound S { instrument: lead, notes: "C4" }
         music X { speed: 6, track { instrument: bass, notes: "C4" } track { notes: "." } }
         instrument L { decay: 2, fm { algorithm: 7, operator { level: 9 } operator { } } wave { waves: "9" } }
@@ -65,30 +65,24 @@ fn a_block_reaches_from_its_name_to_its_brace() {
 }
 
 #[test]
-fn a_font_has_tiles_a_picture_or_both() {
-    let font = |source: &str| match items(source).pop() {
-        Some(Item::Font(font)) => (font.tiles, font.path.map(|path| path.text)),
-        other => panic!("{other:?}"),
-    };
-    assert_eq!(font("font = \"f.png\";"), (None, Some("f.png".into())));
-    assert_eq!(font("font: 90;"), (Some(90), None));
-    assert_eq!(
-        font("font: 90 = \"f.png\";"),
-        (Some(90), Some("f.png".into()))
-    );
-    for wrong in ["font;", "font:;", "font: many;", "font: 90 \"f.png\";"] {
-        assert!(!messages(wrong).is_empty(), "{wrong}");
-    }
-}
-
-#[test]
-fn a_canvas_has_a_size_and_inks() {
-    let Some(Item::Canvas(canvas)) = items("canvas: (64, 32) = [rgb(1, 2, 3), RED];").pop() else {
-        panic!("not a canvas")
-    };
-    assert_eq!((canvas.size, canvas.inks.len()), ((64, 32), 2));
-    for wrong in ["canvas;", "canvas: 64 = [RED];", "canvas: (64, 32);"] {
-        assert!(!messages(wrong).is_empty(), "{wrong}");
+fn former_asset_words_say_what_to_write() {
+    for (old, help) in [
+        (
+            "sprite A: (8, 8) = \"a.png\";",
+            "`let A = image(\"picture.png\", width, height);`",
+        ),
+        ("tiles B = \"b.png\";", "`let B = tiles(\"picture.png\");`"),
+        ("map C = \"c.map\";", "`let C = map(\"level.map\");`"),
+        ("stage D { A, B }", "`let D = stage(..);`"),
+        ("font: 90 = \"f.png\";", "`[font]` in rivet.toml"),
+        ("font = \"f.png\";", "`[font]` in rivet.toml"),
+        ("canvas: (64, 32) = [RED];", "`[canvas]` in rivet.toml"),
+    ] {
+        let found = messages(&format!("{old}\nfn f() {{ }}"));
+        assert!(
+            found.len() == 1 && found[0].contains(help),
+            "{old}: {found:?}"
+        );
     }
 }
 

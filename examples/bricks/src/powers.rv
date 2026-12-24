@@ -1,7 +1,7 @@
 // Capsules fall out of some bricks and do something when they are caught.
 
-sprite CAPSULE: (16, 8) = "gfx/capsule.png";
-sprite SHOT: (8, 8) = "gfx/shot.png";
+let CAPSULE = image("gfx/capsule.png", 16, 8);
+let SHOT = image("gfx/shot.png", 8, 8);
 
 enum Power { Wide, Multi, Slow, Laser, Life }
 

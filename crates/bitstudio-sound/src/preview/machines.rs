@@ -161,6 +161,8 @@ fn listening(program: &str, target: Target) -> Result<Box<dyn Machine>, String> 
         target,
         title: "Preview".into(),
         entities: 1,
+        font: Default::default(),
+        canvas: None,
     };
     let program = rivet_compiler::compile(&sources, &NoFiles, &options).map_err(|problems| {
         problems

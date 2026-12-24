@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use common::machine;
 use rivet_machine::{Button, Machine, Pad, encode_png};
-use rivet_project::{Target, Unsaved};
+use rivet_project::{MANIFEST, Target, Unsaved};
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;
@@ -35,8 +35,13 @@ fn difference(a: &[bool], b: &[bool]) -> Option<String> {
 /// Runs `source` for `frames` with the pad held as `pad` says and compares the
 /// bright pixels of all machines.
 fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
+    same_with(&Unsaved::new(), source, frames, pad);
+}
+
+/// The same, with files in place of those of the project.
+fn same_with(files: &Unsaved, source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
     let pictures = Target::ALL.map(|target| {
-        let mut machine = machine(source, &Unsaved::new(), target);
+        let mut machine = machine(source, files, target);
         for frame in 0..frames {
             machine.step([pad(frame), Pad(0)]).expect("it runs");
         }
@@ -49,6 +54,16 @@ fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
             panic!("{} differs from the PC: {what}", target.title());
         }
     }
+}
+
+/// A manifest that gives letters so many tiles.
+fn letters(tiles: u16, file: &str) -> (String, Vec<u8>) {
+    let file = match file {
+        "" => String::new(),
+        name => format!("file = \"{name}\""),
+    };
+    let text = format!("title = \"Test\"\n[font]\nletters = {tiles}\n{file}");
+    (MANIFEST.into(), text.into())
 }
 
 const SHOW: &str = "let mut line: i16 = 0;
@@ -112,7 +127,7 @@ fn entities_and_events_are_the_same() {
 
 #[test]
 fn pads_and_sprites_are_the_same() {
-    let source = "sprite STAR: (8, 8) = \"star.png\"; struct Me;
+    let source = "let STAR = image(\"star.png\", 8, 8); struct Me;
         on start { spawn(Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
         system steer {
             for (p: mut Pos, s: mut Sprite, Me) {
@@ -179,9 +194,9 @@ fn shifts_and_products_of_bytes_are_the_same() {
 fn pictures_drawn_in_turn_are_the_same() {
     // Drawing the picture of the sprite before has a short way. So pictures,
     // frames and flips alternate here, on the screen and over its edges.
-    let source = "sprite STAR: (8, 8) = \"star.png\";
-        sprite MARK: (16, 16) = \"marks.png\";
-        sprite WIDE: (32, 16) = \"marks.png\";
+    let source = "let STAR = image(\"star.png\", 8, 8);
+        let MARK = image(\"marks.png\", 16, 16);
+        let WIDE = image(\"marks.png\", 32, 16);
         system show {
             for i in 0..5 {
                 let x = i * 40 + 20;
@@ -205,7 +220,7 @@ fn pictures_drawn_in_turn_are_the_same() {
 
 #[test]
 fn letters_of_their_own_width_are_the_same() {
-    let source = "font: 256;
+    let source = "
         let LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
             \"iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\", \"Quick, jump! 'Tis a wyvern.\"];
         on start {
@@ -229,15 +244,16 @@ fn letters_of_their_own_width_are_the_same() {
                 front.write(5, 21, \"still\");
             }
         }";
-    same_everywhere(source, 80, |_| Pad(0));
+    let files = Unsaved::from([letters(256, "")]);
+    same_with(&files, source, 80, |_| Pad(0));
 }
 
 #[test]
 fn more_text_than_there_are_tiles_loses_the_oldest() {
-    let source = "font: 10;
-        on start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
-    same_everywhere(source, 60, |_| Pad(0));
-    let mut machine = machine(source, &Unsaved::new(), Target::Pc);
+    let source = "on start { for i in 0..6 { front.write(8, i * 2 + 1, \"MMMM\"); } }";
+    let files = Unsaved::from([letters(10, "")]);
+    same_with(&files, source, 60, |_| Pad(0));
+    let mut machine = machine(source, &files, Target::Pc);
     for _ in 0..3 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -275,10 +291,10 @@ fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
 
 #[test]
 fn letters_of_many_colours_are_the_same() {
-    let source = "font: 90 = \"many.png\";
-        on start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
+    let source = "on start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
     let pictures = Target::ALL.map(|target| {
-        let files = Unsaved::from([("many.png".into(), colourful_font())]);
+        let font = ("many.png".into(), colourful_font());
+        let files = Unsaved::from([font, letters(90, "many.png")]);
         let mut machine = machine(source, &files, target);
         for _ in 0..60 {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -307,8 +323,7 @@ fn font_with_tails() -> Vec<u8> {
 
 #[test]
 fn letters_with_tails_are_the_same() {
-    let source = "font: 200 = \"tails.png\";
-        let LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
+    let source = "let LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
         on start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
         system change {
             // Tails must go when other letters come.
@@ -316,7 +331,8 @@ fn letters_with_tails_are_the_same() {
             if screen.ticks > 40 { front.write(12, 1, \"aaaaaaaaaaaa\"); }
         }";
     let pictures = Target::ALL.map(|target| {
-        let files = Unsaved::from([("tails.png".into(), font_with_tails())]);
+        let font = ("tails.png".into(), font_with_tails());
+        let files = Unsaved::from([font, letters(200, "tails.png")]);
         let mut machine = machine(source, &files, target);
         let mut early = Vec::new();
         for frame in 0..90 {
@@ -345,8 +361,8 @@ fn letters_with_tails_are_the_same() {
 
 #[test]
 fn bars_and_waves_are_the_same() {
-    let source = "let NIGHT: gradient = gradient(0, rgb(0, 0, 40), 223, rgb(60, 0, 60));
-        let WHITE: gradient = gradient(0, rgb(255, 255, 255), 4, rgb(255, 255, 255));
+    let source = "let NIGHT: gradient = gradient(0, color(0, 0, 40), 223, color(60, 0, 60));
+        let WHITE: gradient = gradient(0, color(255, 255, 255), 4, color(255, 255, 255));
         let RIPPLE: wave = wave(5, 32);
         on start { for y in 0..28 { for x in 0..8 { back.text(x * 8, y, \"WAVE\"); } } }
         system show {
@@ -374,13 +390,13 @@ fn bars_leave_and_scrolls_come_back() {
     // What has a `y` is gone in the frame after, and what stays is as it was.
     let source = |extra: &str| {
         format!(
-            "let WHITE: gradient = gradient(0, rgb(255, 255, 255), 9, rgb(255, 255, 255));
+            "let WHITE: gradient = gradient(0, color(255, 255, 255), 9, color(255, 255, 255));
             let SWAY: wave = wave(9, 30);
             on start {{ back.text(3, 3, \"BACK\"); front.text(9, 9, \"FRONT\"); screen.gradient(WHITE, -5); }}
             system show {{
                 front.scroll(3, 0);
                 {extra}
-                if screen.ticks > 20 {{ screen.backdrop(rgb(0, 0, 90)); }}
+                if screen.ticks > 20 {{ screen.backdrop(color(0, 0, 90)); }}
                 if screen.ticks > 30 {{ back.scroll(9, 2); }}
             }}"
         )
@@ -405,8 +421,7 @@ fn bars_leave_and_scrolls_come_back() {
 #[test]
 fn text_that_changes_all_the_time_keeps_no_row_back() {
     // More tiles every frame than a blank can take, and a row that waits.
-    let source = "font: 256;
-        let mut turns: u16 = 0;
+    let source = "let mut turns: u16 = 0;
         system flood {
             for y in 0..6 {
                 front.fill(0, y, 32, 1, blank);
@@ -415,8 +430,9 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
             turns += 1;
             if turns == 4 { front.text(1, 20, \"MMMM\"); }
         }";
+    let files = Unsaved::from([letters(256, "")]);
     for target in Target::ALL {
-        let mut machine = machine(source, &Unsaved::new(), target);
+        let mut machine = machine(source, &files, target);
         for _ in 0..120 {
             machine.step([Pad(0); 2]).expect("it runs");
         }

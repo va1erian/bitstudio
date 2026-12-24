@@ -104,6 +104,8 @@ impl Project {
             target,
             title: self.manifest.title.clone(),
             entities: self.manifest.entities,
+            font: self.manifest.font.clone(),
+            canvas: self.manifest.canvas.clone(),
         };
         let files = ProjectFiles {
             root: &self.root,

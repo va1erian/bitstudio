@@ -140,7 +140,7 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(id) = fold::constant(&image) else {
             return self
                 .cx
-                .error(name.span, "only a sprite's own name has sizes");
+                .error(name.span, "only an image's own name has sizes");
         };
         let (width, height, frames) = self.cx.images[id as usize];
         let size = match name.text.as_str() {
@@ -150,7 +150,7 @@ impl<'a> Lowerer<'_, 'a> {
             _ => {
                 return self
                     .cx
-                    .error(name.span, format!("a sprite has no `{}`", name.text));
+                    .error(name.span, format!("an image has no `{}`", name.text));
             }
         };
         Ok(Value::constant(Type::I16, size as i32))
@@ -246,7 +246,7 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error_help(
                 name.span,
                 "there are no tiles to draw letters into",
-                "declare how many with `font: 100;` or `font: 100 = \"picture.png\";`",
+                "set how many in rivet.toml: `letters = 100` under `[font]`",
             );
         }
         if object == "canvas" || name.text == "canvas" {
@@ -258,14 +258,14 @@ impl<'a> Lowerer<'_, 'a> {
         self.call_with(name, id, known.into_iter().collect(), args)
     }
 
-    /// The size of the canvas, which must have been declared.
+    /// The size of the canvas, which the project must have set.
     fn canvas_size(&mut self, name: &Name) -> Checked<(u16, u16)> {
         match self.cx.canvas {
             Some(size) => Ok(size),
             None => self.cx.error_help(
                 name.span,
                 "there is no canvas",
-                "declare its size and colours with `canvas: (128, 96) = [rgb(255, 255, 255)];`",
+                "set `width`, `height` and `inks` under `[canvas]` in rivet.toml",
             ),
         }
     }

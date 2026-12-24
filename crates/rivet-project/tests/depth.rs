@@ -9,9 +9,9 @@ use rivet_project::{Target, Unsaved};
 /// Three squares of 16 pixels that overlap, made from the back to the front
 /// and from the front to the back, and one without `Depth`.
 const PROGRAM: &str = r#"
-    sprite RED: (16, 16) = "red.png";
-    sprite GREEN: (16, 16) = "green.png";
-    sprite BLUE: (16, 16) = "blue.png";
+    let RED = image("red.png", 16, 16);
+    let GREEN = image("green.png", 16, 16);
+    let BLUE = image("blue.png", 16, 16);
     fn square(image: image, x: i16, y: i16, feet: i16) {
         spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
     }

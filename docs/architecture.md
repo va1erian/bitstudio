@@ -102,7 +102,7 @@ frame, which takes up where this one stopped, so that no row waits for ever. `Sc
 top-left corner: a larger x moves the picture left.
 
 **Letters.** Text of `front.write` is drawn into playfield tiles set aside by
-`font: N`. The prelude decides which tile a cell gets; `DrawLetter` only copies a
+`letters` under `[font]` in `rivet.toml`. The prelude decides which tile a cell gets; `DrawLetter` only copies a
 letter's picture into a copy of that tile in work RAM, moved by up to 7 pixels. What
 hangs below the line of a letter is a picture of its own, numbered on from the 96
 letters, and the prelude draws it into the cell below.

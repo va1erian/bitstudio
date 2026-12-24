@@ -29,7 +29,7 @@ pub fn lower(
 ) -> Program {
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
-    let mut graphics = assets::load(&mut cx, trees, files, counts_letters(sources));
+    let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics);
     sounds(&mut cx, trees);
     collect::values(&mut cx, trees);
@@ -174,12 +174,12 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         literals: HashMap::new(),
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
-    // has two sides), silence and no gradient.
+    // has two sides), silence, no gradient, and a sheet of one blank tile.
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
-        ("__CELLS", Ty::U16, Type::U16, Vec::new()),
+        ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
     ];
     for (name, ty, language_type, empty) in pools {

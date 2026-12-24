@@ -1,16 +1,14 @@
 // Windows, messages and choices. The functions that wait for the player can
 // only be used by scripts.
 
-tiles UI = "gfx/ui.png";
+let UI = tiles("gfx/ui.png");
 // Letters stand on the blue of the windows. Each has its own width, and they
-// are drawn into 256 tiles, enough for the menu. An area leaves fewer, but
-// more than a full message box with a question takes.
+// are drawn into 256 tiles, `letters` in rivet.toml: enough for the menu. An
+// area leaves fewer, but more than a full message box with a question takes.
 //
 // A letter stands in one tile, and what hangs below its line, as with a `g`, is
 // in the tile below. So lines are two tiles apart, and nothing else can be
 // right below a line.
-font: 256 = "gfx/font.png";
-
 let WIDE: i16 = screen.width / 8;
 // Every machine shows the 32 columns from here on.
 let LEFT: i16 = (WIDE - 32) / 2;

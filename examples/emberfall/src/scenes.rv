@@ -3,21 +3,21 @@
 // They are 32 tiles wide and go round, so that a Mega Drive has something to
 // show on both sides. What the windows of a fight cover is left out.
 
-tiles LAND = "gfx/title.png";
-tiles LOGO = "gfx/logo.png";
-tiles MEADOW = "gfx/meadow.png";
-tiles WOODS = "gfx/woods.png";
-tiles WILDS = "gfx/wilds.png";
-tiles CAVERN = "gfx/cavern.png";
-tiles LAIR = "gfx/lair.png";
+let LAND = tiles("gfx/title.png");
+let LOGO = tiles("gfx/logo.png");
+let MEADOW = tiles("gfx/meadow.png");
+let WOODS = tiles("gfx/woods.png");
+let WILDS = tiles("gfx/wilds.png");
+let CAVERN = tiles("gfx/cavern.png");
+let LAIR = tiles("gfx/lair.png");
 
-stage ON_TITLE { LAND, LOGO, HEROES, DIE }
-stage IN_MEADOW { MEADOW, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT }
-stage IN_WOODS { WOODS, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, WOLF }
-stage IN_WILDS { WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, WISP }
-stage IN_CAVERN { CAVERN, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WISP, GOLEM }
-stage AT_BRIDGE { WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED }
-stage IN_LAIR { LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM }
+let ON_TITLE = stage(LAND, LOGO, HEROES, DIE);
+let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT);
+let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, WOLF);
+let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, WISP);
+let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WISP, GOLEM);
+let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED);
+let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);

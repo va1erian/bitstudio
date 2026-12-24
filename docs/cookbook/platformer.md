@@ -98,8 +98,8 @@ if !pad.a && hero.dy < -1.5 { hero.dy = -1.5; }
 ## The whole program
 
 ```rust
-sprite HERO: (16, 16) = "gfx/ship.png";
-tiles SKY = "gfx/sky.png";
+let HERO = image("gfx/ship.png", 16, 16);
+let SKY = tiles("gfx/sky.png");
 
 let WALK: fix = 2.0;
 let JUMP: fix = -5.0;
@@ -110,7 +110,7 @@ let LATE: u8 = 6;             // frames in which a jump still counts
 struct Hero { dx: fix, dy: fix, air: u8 }    // air: frames since the ground
 
 on start {
-    screen.backdrop(rgb(90, 150, 220));
+    screen.backdrop(color(90, 150, 220));
     let right = screen.width / 8 - 1;
     platform(0, 25, right + 1, 3);
     platform(0, 0, 1, 28);

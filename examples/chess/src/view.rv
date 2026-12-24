@@ -1,19 +1,7 @@
 // The board in space, drawn into the canvas a part at a time, so that pieces do
 // not wait for it unless the camera moves.
 
-canvas: (224, 128) = [
-    rgb(219, 182, 146),     // 1: light squares
-    rgb(146, 73, 36),       // 2: dark squares
-    rgb(109, 36, 36),       // 3: the frame
-    rgb(73, 36, 36),        // 4: its side in the light
-    rgb(255, 219, 73),      // 5: the chosen piece
-    rgb(109, 182, 73),      // 6: where it can go, light
-    rgb(36, 109, 73),       // 7: and dark
-    rgb(36, 0, 36),         // 8: the side of the frame in the shade
-    rgb(109, 146, 219),     // 9: the last move, light
-    rgb(73, 109, 182),      // 10: and dark
-    rgb(219, 36, 36),       // 11: a king in check
-];
+// The canvas and its inks are set in rivet.toml.
 
 // Where the canvas is on the screen, in tiles.
 let VIEW_X: i16 = (screen.width / 8 - canvas.width / 8) / 2;

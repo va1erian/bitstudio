@@ -100,9 +100,9 @@ It could also carry hills that pass more slowly: `back.scroll(x, y)` for the gro
 ## The whole program
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
-tiles SKY = "gfx/sky.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
 let WORLD: i16 = 200;                         // its width, in tiles
 let COLUMNS: i16 = screen.width / 8 + 1;      // that can be seen, in part or whole
@@ -118,7 +118,7 @@ let mut shake: u8 = 0;
 let mut coins: u8 = 0;
 
 on start {
-    screen.backdrop(rgb(60, 110, 190));
+    screen.backdrop(color(60, 110, 190));
     for x in 0..COLUMNS { draw_column(x); }
     spawn(
         Place { x: 80.0, y: 80.0 },

@@ -5,6 +5,7 @@ use rivet_mir::FuncId;
 use rivet_syntax::ast::{File, Item, Name, Param};
 
 use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
+use crate::declared;
 use crate::structs::{self, StructInfo};
 use crate::types::Type;
 
@@ -33,7 +34,9 @@ pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
                 });
                 cx.declare(name, symbol);
             }
-            Item::Let(variable) if !variable.mutable => {
+            // Assets are loaded in the order they are written, which decides
+            // the stages: `assets::load` declares them.
+            Item::Let(variable) if !variable.mutable && declared::asset(item).is_none() => {
                 cx.constants.push(Constant {
                     variable,
                     state: ConstState::Waiting,

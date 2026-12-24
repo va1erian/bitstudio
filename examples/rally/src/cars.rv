@@ -1,6 +1,6 @@
 // The cars. The place of one is the pixel of the world it stands on.
 
-map SURFACE = "maps/surface.map";
+let SURFACE = map("maps/surface.map");
 
 // The numbers in SURFACE.
 let GRASS: i16 = 1;

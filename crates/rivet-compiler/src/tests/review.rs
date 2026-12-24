@@ -98,7 +98,7 @@ fn negative_numbers_have_a_sign() {
 
 #[test]
 fn bad_maps_are_only_errors() {
-    let found = messages("map L = \"no.map\"; on start { log(L.height as i32); }");
+    let found = messages("let L = map(\"no.map\"); on start { log(L.height as i32); }");
     assert_eq!(found, ["cannot read `no.map`: no such file"]);
 }
 

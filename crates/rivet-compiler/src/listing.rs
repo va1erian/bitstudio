@@ -8,7 +8,7 @@ use rivet_mir::Target;
 use rivet_syntax::ast::File;
 use rivet_syntax::{Diagnostic, Span};
 
-use crate::{Options, PRELUDE, PRELUDE_FILE, Source, collect, program};
+use crate::{Font, Options, PRELUDE, PRELUDE_FILE, Source, collect, program};
 
 /// What the value of a setting comes to. Printed, it can stand in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,6 +92,8 @@ fn checked(
         target,
         title: String::new(),
         entities: 1,
+        font: Font::default(),
+        canvas: None,
     };
     let mut cx = program::context(&options, problems);
     collect::types(&mut cx, trees);

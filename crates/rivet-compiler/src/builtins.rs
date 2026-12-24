@@ -160,7 +160,15 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "play_music", "(music)"),
     word("", "stop_music", "()"),
     word("", "log", "(value: i32)"),
-    word("", "rgb", "(r, g, b) -> color"),
+    word("", "color", "(r, g, b) -> color"),
+    word(
+        "",
+        "image",
+        "(path, width, height), as the value of a `let`",
+    ),
+    word("", "tiles", "(path), as the value of a `let`"),
+    word("", "map", "(path), as the value of a `let`"),
+    word("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     word("", "gradient", "(line, color, line, color, ..) -> gradient"),
     word("", "wave", "(size, period) -> wave"),
     word("", "blank", "tile"),
@@ -189,7 +197,7 @@ pub fn is_object(name: &str) -> bool {
 /// Whether programs may not declare `name`, although the prelude does not.
 pub fn is_reserved(name: &str) -> bool {
     is_object(name)
-        || matches!(name, "rgb" | "blank" | "spawn")
+        || matches!(name, "blank" | "spawn")
         || crate::types::Type::named(name).is_some()
 }
 

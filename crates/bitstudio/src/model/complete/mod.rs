@@ -203,7 +203,7 @@ mod tests {
         struct Game { score: i32 = 0 }\n\
         let mut game = Game {};\n\
         enum Mode { Play, Over }\n\
-        sprite STAR: (8, 8) = \"a.png\";\n\
+        let STAR = image(\"a.png\", 8, 8);\n\
         fn boost(a: fix) -> fix { a }\n\
         system s { for (v: mut Speed) { } }\n";
 

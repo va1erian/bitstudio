@@ -1,10 +1,10 @@
 // The title screen.
 
-map LOGO = "maps/logo.map";
+let LOGO = map("maps/logo.map");
 
-let GOLDEN: gradient = gradient(0, rgb(48, 0, 0), 7, rgb(255, 176, 64), 8, rgb(255, 176, 64), 15, rgb(48, 0, 0));
-let RUBY: gradient = gradient(0, rgb(32, 0, 16), 7, rgb(240, 48, 96), 8, rgb(240, 48, 96), 15, rgb(32, 0, 16));
-let AZURE: gradient = gradient(0, rgb(0, 0, 48), 7, rgb(64, 160, 255), 8, rgb(64, 160, 255), 15, rgb(0, 0, 48));
+let GOLDEN: gradient = gradient(0, color(48, 0, 0), 7, color(255, 176, 64), 8, color(255, 176, 64), 15, color(48, 0, 0));
+let RUBY: gradient = gradient(0, color(32, 0, 16), 7, color(240, 48, 96), 8, color(240, 48, 96), 15, color(32, 0, 16));
+let AZURE: gradient = gradient(0, color(0, 0, 48), 7, color(64, 160, 255), 8, color(64, 160, 255), 15, color(0, 0, 48));
 let BARS: [gradient; 3] = [GOLDEN, RUBY, AZURE];
 
 fn show_title() {

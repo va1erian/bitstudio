@@ -7,7 +7,7 @@ mod guide {
 
 use rivet_machine::script::Script;
 use rivet_machine::{Machine, picture_png};
-use rivet_project::{Game, Project, TEMPLATES, Target, Unsaved};
+use rivet_project::{Game, MANIFEST, Project, TEMPLATES, Target, Unsaved};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -19,9 +19,15 @@ fn docs(folder: &str) -> PathBuf {
 
 /// The Rivet code of a page, block by block.
 fn blocks(page: &Path) -> Vec<String> {
+    blocks_of(page, "rust")
+}
+
+/// The code of a page that is in one `language`, block by block.
+fn blocks_of(page: &Path, language: &str) -> Vec<String> {
     let text = std::fs::read_to_string(page).expect("the page");
     let text = text.replace("\r\n", "\n");
-    let parts = text.split("```rust\n").skip(1);
+    let fence = format!("```{language}\n");
+    let parts = text.split(&fence).skip(1);
     parts
         .map(|part| part.split("```").next().unwrap_or_default().to_owned())
         .collect()
@@ -58,6 +64,17 @@ impl Starter {
         let _ = std::fs::remove_dir_all(&folder);
         let project = TEMPLATES[0].create(&folder, "A game").expect("created");
         Starter { folder, project }
+    }
+
+    /// The same, with more lines in its manifest.
+    fn with(settings: &str) -> Starter {
+        let mut starter = Starter::new();
+        let file = starter.folder.join(MANIFEST);
+        let mut text = std::fs::read_to_string(&file).expect("a manifest");
+        text.push_str(settings);
+        std::fs::write(&file, text).expect("it is written");
+        starter.project = Project::open(&starter.folder).expect("it opens");
+        starter
     }
 
     /// Starts `source` with `probe` behind it, so that its systems run last.
@@ -112,9 +129,11 @@ fn play_everywhere(starter: &Starter, name: &str, source: &str, frames: u32, scr
 
 #[test]
 fn the_code_on_a_page_of_the_guide_is_one_program() {
-    let starter = Starter::new();
     for (name, blocks) in pages("guide") {
         println!("{name}");
+        // What the page says to put into `rivet.toml` is part of the program.
+        let page = docs("guide").join(format!("{name}.md"));
+        let starter = Starter::with(&blocks_of(&page, "toml").concat());
         play_everywhere(&starter, &name, &blocks.concat(), 120, "");
     }
 }

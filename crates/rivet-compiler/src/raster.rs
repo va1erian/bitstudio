@@ -67,7 +67,7 @@ impl Raster {
 pub fn gradient<'a>(cx: &mut Context<'a>, name: &Name, args: &'a [Expr]) -> Checked<i32> {
     let (pairs, rest) = args.as_chunks::<2>();
     if pairs.is_empty() || !rest.is_empty() {
-        let help = "as in `gradient(0, rgb(0, 0, 64), 90, rgb(255, 160, 80))`";
+        let help = "as in `gradient(0, color(0, 0, 64), 90, color(255, 160, 80))`";
         return cx.error_help(
             name.span,
             "`gradient` takes lines, each with a colour",
@@ -119,21 +119,21 @@ fn mix(from: [u8; 3], to: [u8; 3], step: usize, steps: usize) -> [u8; 3] {
 }
 
 /// The red, green and blue of a colour. A machine's own colours are too few to
-/// mix, so this looks for the `rgb` it comes from.
+/// mix, so this looks for the `color(..)` it comes from.
 fn mixable<'a>(cx: &mut Context<'a>, expr: &'a Expr) -> Checked<[u8; 3]> {
     // Also finds constants defined by themselves, which would have no end.
     cx.eval(expr, Type::Color)?;
     let mut expr = expr;
     loop {
         match &expr.kind {
-            ExprKind::Call(name, args) if name.text == "rgb" => {
+            ExprKind::Call(name, args) if name.text == "color" => {
                 return cx.color_parts(name.span, args);
             }
             ExprKind::Name(name) if let Some(Symbol::Const(id)) = cx.symbol(name) => {
                 expr = &cx.constants[id].variable.value;
             }
             _ => {
-                let message = "a gradient mixes `rgb(..)`, or constants that are one";
+                let message = "a gradient mixes `color(..)`, or constants that are one";
                 return cx.error(expr.span, message);
             }
         }
@@ -202,10 +202,10 @@ fn store(cx: &mut Context<'_>, span: Span, kind: Kind, lines: Vec<u16>) -> Check
 }
 
 impl<'a> Context<'a> {
-    /// The parts of `rgb(red, green, blue)`, which are constants.
+    /// The parts of `color(red, green, blue)`, which are constants.
     pub fn color_parts(&mut self, span: Span, args: &'a [Expr]) -> Checked<[u8; 3]> {
         let [r, g, b] = args else {
-            return self.error(span, "`rgb` takes 3 values: red, green and blue");
+            return self.error(span, "`color` takes 3 values: red, green and blue");
         };
         let mut parts = [0; 3];
         for (part, arg) in parts.iter_mut().zip([r, g, b]) {

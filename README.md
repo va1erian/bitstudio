@@ -32,7 +32,7 @@ are sprites, and an opponent that looks up to five moves ahead.*
 and a scroll for each line of the picture.*
 
 ```rust
-sprite STAR: (8, 8) = "gfx/star.png";
+let STAR = image("gfx/star.png", 8, 8);
 
 struct Speed { x: fix = 0.0, y: fix = 1.0 }
 

@@ -1,0 +1,145 @@
+//! What declares an asset, and the settings of the manifest.
+
+use rivet_mir::Target;
+use rivet_syntax::Diagnostic;
+
+use super::{compiled, messages, options, try_compile, try_with};
+use crate::{Canvas, Ink, MANIFEST_FILE, Options};
+
+/// `source` has one problem, whose message has `part` in it.
+fn one(source: &str, part: &str) {
+    let found = messages(source);
+    assert!(
+        found.len() == 1 && found[0].contains(part),
+        "{source}: {found:?}"
+    );
+}
+
+#[test]
+fn assets_are_declared_by_top_level_lets() {
+    compiled(
+        "let A: image = image(\"a.png\", 8, 8); let T: tile = tiles(\"a.png\");
+        let M: map = map(\"a.map\"); let S: stage = stage(A, T);
+        let ALL: [stage; 1] = [S];",
+    );
+}
+
+#[test]
+fn a_constructor_anywhere_else_is_refused() {
+    for call in [
+        "image(\"a.png\", 8, 8)",
+        "tiles(\"a.png\")",
+        "map(\"a.map\")",
+        "stage()",
+    ] {
+        for source in [
+            format!("fn f() {{ let a = {call}; }}"),
+            format!("fn f() {{ log({call}); }}"),
+            format!("let mut a = {call};"),
+            format!("let A: [u8; 1] = [{call}];"),
+        ] {
+            let found = messages(&source);
+            assert!(
+                found.iter().any(|m| m.contains("top-level `let`")),
+                "{source}: {found:?}"
+            );
+        }
+    }
+    let source = "fn f() { let a = map(\"a.map\"); }";
+    let problems = try_compile(source, Target::Pc).expect_err("it has a problem");
+    let span = problems[0].span;
+    assert_eq!(&source[span.start as usize..][..3], "map");
+}
+
+#[test]
+fn constructors_check_what_they_are_given() {
+    for (value, part) in [
+        ("image(\"a.png\")", "takes 3 values"),
+        ("image(\"a.png\", 8, 8, 8)", "takes 3 values"),
+        ("image(1, 8, 8)", "written as a string"),
+        ("image(\"a.png\", W, 8)", "plain numbers"),
+        ("tiles()", "takes 1 value"),
+        ("tiles(2)", "written as a string"),
+        ("map(\"a.map\", \"a.map\")", "takes 1 value"),
+        ("stage(1)", "names of `image` and `tiles`"),
+        ("stage(U)", "no `image` or `tiles` `U`"),
+    ] {
+        one(&format!("let W: i16 = 8; let A = {value};"), part);
+    }
+    one("let T: tiles = tiles(\"a.png\");", "`T` is of type `tile`");
+    one("let M: image = map(\"a.map\");", "`M` is of type `map`");
+    one(
+        "let T = tiles(\"a.png\"); let S = stage(T); let S = stage(T);",
+        "`S`",
+    );
+    one(
+        "let T = tiles(\"a.png\"); let S = stage(T); on start { screen.stage(T); }",
+        "expected `stage`, found `tile`",
+    );
+    one("let C = rgb(1, 2, 3);", "write `color(..)`");
+    one("let C = color(1, 2);", "`color` takes 3 values");
+}
+
+/// What is wrong with the settings that `set` makes, all of it in the manifest.
+fn manifest(set: impl FnOnce(&mut Options), source: &str) -> Vec<Diagnostic> {
+    let mut options = options(Target::Pc);
+    set(&mut options);
+    let problems = try_with(source, &options).expect_err("it has a problem");
+    let there = |p: &Diagnostic| p.span.file == MANIFEST_FILE;
+    assert!(problems.iter().all(there), "{problems:?}");
+    problems
+}
+
+#[test]
+fn letters_need_tiles_to_be_drawn_into() {
+    for source in [
+        "fn f() { front.write(0, 0, \"x\"); }",
+        "fn f() { back.write_number(0, 0, 5); }",
+    ] {
+        one(source, "no tiles to draw letters into");
+    }
+    for tiles in [0, 257, u32::MAX] {
+        let found = manifest(|o| o.font.letters = Some(tiles), "");
+        assert!(found[0].message.starts_with("`[font]`: "), "{found:?}");
+        assert!(found[0].message.contains("between 1 and 256 tiles"));
+    }
+}
+
+#[test]
+fn a_font_is_a_picture_of_the_letters() {
+    for (file, part) in [
+        ("none.png", "cannot read `none.png`"),
+        ("a.map", "`[font]`: "),
+        ("a.png", "a font has 96 tiles"),
+    ] {
+        let found = manifest(|o| o.font.file = Some(file.into()), "");
+        assert!(found[0].message.contains(part), "{file}: {found:?}");
+    }
+}
+
+#[test]
+fn a_canvas_has_a_size_and_colours() {
+    one("fn f() { canvas.clear(); }", "there is no canvas");
+    one("fn f() { back.canvas(0, 0); }", "there is no canvas");
+    for (width, height, inks, part) in [
+        (100, 64, 1, "multiples of 8"),
+        (264, 64, 1, "up to 256x224"),
+        (64, 0, 1, "multiples of 8"),
+        // Cut to 16 bits, it would be 8.
+        (65_544, 8, 1, "up to 256x224"),
+        (64, 64, 0, "between 1 and 15 colours"),
+        (64, 64, 16, "not 16"),
+    ] {
+        let canvas = Canvas {
+            width,
+            height,
+            inks: vec![Ink([1, 2, 3]); inks],
+        };
+        let found = manifest(|o| o.canvas = Some(canvas), "");
+        assert!(found[0].message.starts_with("`[canvas]`: "), "{found:?}");
+        assert!(
+            found[0].message.contains(part),
+            "{width}x{height}: {found:?}"
+        );
+    }
+}

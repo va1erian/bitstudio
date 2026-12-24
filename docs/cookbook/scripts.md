@@ -123,9 +123,9 @@ begins by looking at it.
 ## The whole program
 
 ```rust
-sprite HERO: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
-tiles SKY = "gfx/sky.png";
+let HERO = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
 let BOX: i16 = 20;            // the first row of the text box
 let LINE: i16 = 28;           // letters in a line
@@ -137,7 +137,7 @@ let mut helped: bool = false;
 let mut friend: Entity = none;
 
 on start {
-    screen.backdrop(rgb(40, 90, 70));
+    screen.backdrop(color(40, 90, 70));
     spawn(
         Pos { x: 60.0, y: 100.0 },
         Sprite { image: HERO },

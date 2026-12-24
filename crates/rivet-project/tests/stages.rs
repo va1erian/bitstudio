@@ -4,7 +4,7 @@ mod common;
 
 use common::machine;
 use rivet_machine::{Machine, Pad};
-use rivet_project::{Target, Unsaved};
+use rivet_project::{MANIFEST, Target, Unsaved};
 
 /// The most a colour changes when a Mega Drive shows it.
 const COARSE: i32 = 32;
@@ -60,12 +60,12 @@ fn run(machine: &mut dyn Machine, frames: u32) {
 }
 
 const PROGRAM: &str = r#"
-    tiles DAY = "day.png";
-    tiles NIGHT = "night.png";
-    sprite SUN: (8, 8) = "sun.png";
-    sprite MOON: (8, 8) = "moon.png";
-    stage DAYTIME { DAY, SUN }
-    stage NIGHTTIME { NIGHT, MOON }
+    let DAY = tiles("day.png");
+    let NIGHT = tiles("night.png");
+    let SUN = image("sun.png", 8, 8);
+    let MOON = image("moon.png", 8, 8);
+    let DAYTIME = stage(DAY, SUN);
+    let NIGHTTIME = stage(NIGHT, MOON);
 
     fn both(night: bool) {
         for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
@@ -120,15 +120,16 @@ fn each_stage_has_its_own_tiles_and_colours() {
 #[test]
 fn lines_stay_through_a_change_of_stage() {
     let source = r#"
-        tiles DAY = "day.png";
-        tiles NIGHT = "night.png";
-        stage DAYTIME { DAY }
-        stage NIGHTTIME { NIGHT }
-        let SKY: gradient = gradient(0, rgb(0, 0, 80), 223, rgb(240, 80, 0));
+        let DAY: tiles = tiles("day.png");
+        let NIGHT: tiles = tiles("night.png");
+        let SHEETS: [tiles; 2] = [DAY, NIGHT];
+        let DAYTIME = stage(DAY);
+        let NIGHTTIME = stage(NIGHT);
+        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(240, 80, 0));
         let SWAY: wave = wave(9, 32);
         on start { screen.gradient(SKY, 0); show(false); }
         fn show(night: bool) {
-            for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
+            for i in 0..3 { back.put(2 + i, 2, SHEETS[night as u8].at(i)); }
         }
         let mut age: u16 = 0;
         system change {
@@ -186,11 +187,10 @@ fn letters_get_the_tiles_a_stage_leaves() {
     // The noise needs many of the tiles for letters, the menu none of them. A
     // letter that went up late would show in the noise.
     let program = r#"
-        font: 256;
-        tiles NOISE = "noise.png";
-        tiles DAY = "day.png";
-        stage OUTSIDE { NOISE }
-        stage MENU { DAY }
+        let NOISE = tiles("noise.png");
+        let DAY = tiles("day.png");
+        let OUTSIDE = stage(NOISE);
+        let MENU = stage(DAY);
         let mut time: u16 = 0;
 
         fn outside() {
@@ -216,6 +216,10 @@ fn letters_get_the_tiles_a_stage_leaves() {
         }
     "#;
     let files = Unsaved::from([
+        (
+            MANIFEST.into(),
+            "title = \"Test\"\n[font]\nletters = 256".into(),
+        ),
         ("noise.png".into(), noise()),
         ("day.png".into(), picture(24, 8, 0)),
     ]);

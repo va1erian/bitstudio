@@ -123,12 +123,12 @@ fn arrays_stay_in_range() {
 #[test]
 fn assets_are_checked() {
     one(
-        "sprite S: (8, 8) = \"none.png\"; on start { spawn(Sprite { image: S }); }",
+        "let S = image(\"none.png\", 8, 8); on start { spawn(Sprite { image: S }); }",
         "cannot read `none.png`",
     );
-    one("map M = \"a.png\";", "");
-    one("sprite S: (7, 8) = \"a.png\";", "");
-    one("sprite S: (0, 0) = \"a.png\";", "");
+    one("let M = map(\"a.png\");", "");
+    one("let S = image(\"a.png\", 7, 8);", "");
+    one("let S = image(\"a.png\", 0, 0);", "");
     one("sound S { notes: \"C4 X\" }", "`X` is not a note");
     one(
         "instrument I { fm { noise: screen.ticks } }",
@@ -139,69 +139,26 @@ fn assets_are_checked() {
 }
 
 #[test]
-fn stages_are_checked() {
-    one(
-        "tiles T = \"a.png\"; stage S { T, U }",
-        "there are no `tiles` or `sprite` `U`",
-    );
-    one("tiles T = \"a.png\"; stage S { T } stage S { T }", "`S`");
-    one(
-        "tiles T = \"a.png\"; stage S { T } on start { screen.stage(T); }",
-        "expected `stage`, found `tile`",
-    );
-}
-
-#[test]
-fn letters_need_tiles_to_be_drawn_into() {
-    body("front.write(0, 0, \"x\");", "no tiles to draw letters into");
-    body(
-        "back.write_number(0, 0, 5);",
-        "no tiles to draw letters into",
-    );
-    for tiles in ["0", "257", "2000000000"] {
-        one(&format!("font: {tiles};"), "between 1 and 256 tiles");
-    }
-    one("font: 9; font: 8;", "one font");
-}
-
-#[test]
-fn a_canvas_is_declared_once_with_a_size_and_colours() {
-    body("canvas.clear();", "there is no canvas");
-    body("back.canvas(0, 0);", "there is no canvas");
-    let canvas = |size: &str, inks: &str| format!("canvas: {size} = [{inks}];");
-    one(&canvas("(100, 64)", "rgb(1, 2, 3)"), "multiples of 8");
-    one(&canvas("(264, 64)", "rgb(1, 2, 3)"), "up to 256x224");
-    one(&canvas("(64, 0)", "rgb(1, 2, 3)"), "multiples of 8");
-    one(&canvas("(64, 64)", ""), "between 1 and 15 colours");
-    one(
-        &canvas("(64, 64)", &["rgb(1, 2, 3)"; 16].join(", ")),
-        "not 16",
-    );
-    one(&canvas("(64, 64)", "5"), "expected `color`");
-    one(&canvas("(8, 8)", "rgb(0, 0, 0)").repeat(2), "one canvas");
-}
-
-#[test]
 fn gradients_and_waves_are_checked() {
     let gradient = |args: &str| format!("let A: gradient = gradient({args});");
     for (args, part) in [
         ("", "lines, each with a colour"),
-        ("0, rgb(0, 0, 0), 9", "lines, each with a colour"),
+        ("0, color(0, 0, 0), 9", "lines, each with a colour"),
         (
-            "9, rgb(0, 0, 0), 9, rgb(1, 1, 1)",
+            "9, color(0, 0, 0), 9, color(1, 1, 1)",
             "line 9 has to come after line 9",
         ),
         (
-            "9, rgb(0, 0, 0), 4, rgb(1, 1, 1)",
+            "9, color(0, 0, 0), 4, color(1, 1, 1)",
             "line 4 has to come after line 9",
         ),
-        ("-1, rgb(0, 0, 0)", "go from 0 to 1023"),
-        ("1024, rgb(0, 0, 0)", "go from 0 to 1023"),
+        ("-1, color(0, 0, 0)", "go from 0 to 1023"),
+        ("1024, color(0, 0, 0)", "go from 0 to 1023"),
         ("0, 5", "expected `color`, found `i16`"),
-        ("0, rgb(0, 0)", "`rgb` takes 3 values"),
+        ("0, color(0, 0)", "`color` takes 3 values"),
         (
-            "0, if true { rgb(0, 0, 0) } else { rgb(1, 1, 1) }",
-            "mixes `rgb(..)`",
+            "0, if true { color(0, 0, 0) } else { color(1, 1, 1) }",
+            "mixes `color(..)`",
         ),
         ("0, B", "there is no `B`"),
     ] {
@@ -232,7 +189,9 @@ fn gradients_and_waves_are_checked() {
     );
     let many: String = (0..16)
         .map(|i| {
-            format!("let A{i}: gradient = gradient(0, rgb({i} * 15, 0, 0), 1023, rgb(0, 99, 0));")
+            format!(
+                "let A{i}: gradient = gradient(0, color({i} * 15, 0, 0), 1023, color(0, 99, 0));"
+            )
         })
         .collect();
     one(&many, "take more than 16384 lines");
@@ -241,7 +200,7 @@ fn gradients_and_waves_are_checked() {
 /// A mistake is reported at its own place, not at the function's name.
 #[test]
 fn a_stop_out_of_order_is_shown_where_it_is() {
-    let source = "let A: gradient = gradient(9, rgb(0, 0, 0), 4, rgb(1, 1, 1));";
+    let source = "let A: gradient = gradient(9, color(0, 0, 0), 4, color(1, 1, 1));";
     let problems = try_compile(source, Target::Snes).expect_err("it has a problem");
     let span = problems[0].span;
     assert_eq!(&source[span.start as usize..span.end as usize], "4");
@@ -257,7 +216,7 @@ fn broken_programs_are_only_errors() {
             c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
         instrument P { note: \"C2\", fm { noise: true } }
-        let G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
+        let G: gradient = gradient(0, color(1, 2, 3), 9, color(4, 5, 6));
         on start { play(S); front.text(1, 1, \"x\"); f(3);
         screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";
     assert!(try_compile(source, Target::MegaDrive).is_ok());

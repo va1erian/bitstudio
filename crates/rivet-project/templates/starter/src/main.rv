@@ -1,8 +1,8 @@
 // A small game to start from: fly the ship and catch the falling stars.
 
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
-tiles SKY = "gfx/sky.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
 struct Player { speed: fix = 2.0 }
 struct Falling { speed: fix = 1.0 }

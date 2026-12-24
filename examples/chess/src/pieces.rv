@@ -1,12 +1,12 @@
 // The pieces: pictures that stand on the squares.
 
-sprite WHITE_NEAR: (16, 32) = "gfx/white32.png";
-sprite WHITE_FAR: (16, 24) = "gfx/white24.png";
-sprite WHITE_SMALL: (16, 16) = "gfx/white16.png";
-sprite BLACK_NEAR: (16, 32) = "gfx/black32.png";
-sprite BLACK_FAR: (16, 24) = "gfx/black24.png";
-sprite BLACK_SMALL: (16, 16) = "gfx/black16.png";
-sprite CURSOR: (16, 16) = "gfx/cursor.png";
+let WHITE_NEAR = image("gfx/white32.png", 16, 32);
+let WHITE_FAR = image("gfx/white24.png", 16, 24);
+let WHITE_SMALL = image("gfx/white16.png", 16, 16);
+let BLACK_NEAR = image("gfx/black32.png", 16, 32);
+let BLACK_FAR = image("gfx/black24.png", 16, 24);
+let BLACK_SMALL = image("gfx/black16.png", 16, 16);
+let CURSOR = image("gfx/cursor.png", 16, 16);
 
 // Of the four sizes: the pictures, White's and then Black's, the first frame, and
 // the middle of a piece's foot in it. A Super Nintendo shows 34 tiles of sprites on

@@ -2,37 +2,37 @@
 
 // Each area is painted in two layers: the ground, and the tops of things, which hide
 // whoever is behind them. The tiles of the tops are `TOPS` behind those of the ground.
-tiles WORLD = "gfx/world.png";
-tiles VILLAGE = "gfx/village.png";
-tiles HOUSE = "gfx/house.png";
-tiles CAVE = "gfx/cave.png";
+let WORLD = tiles("gfx/world.png");
+let VILLAGE = tiles("gfx/village.png");
+let HOUSE = tiles("gfx/house.png");
+let CAVE = tiles("gfx/cave.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
-sprite HEROES: (24, 32) = "gfx/heroes.png";
-sprite VILLAGE_FOLK: (24, 32) = "gfx/village_folk.png";
-sprite HOUSE_FOLK: (24, 32) = "gfx/house_folk.png";
-sprite BANDIT: (24, 32) = "gfx/bandit.png";
+let HEROES = image("gfx/heroes.png", 24, 32);
+let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
+let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
+let BANDIT = image("gfx/bandit.png", 24, 32);
 // Two chests and a gate; three flames, two sparkles, a spark and a hand.
-sprite THINGS: (32, 32) = "gfx/things.png";
-sprite EFFECTS: (16, 16) = "gfx/effects.png";
+let THINGS = image("gfx/things.png", 32, 32);
+let EFFECTS = image("gfx/effects.png", 16, 16);
 // The fire in the brazier of the village.
-sprite FIRE: (32, 32) = "gfx/fire.png";
+let FIRE = image("gfx/fire.png", 32, 32);
 // The wyrm in its cave.
-sprite WYRM_ASLEEP: (64, 64) = "gfx/wyrm_asleep.png";
+let WYRM_ASLEEP = image("gfx/wyrm_asleep.png", 64, 64);
 
 let SPARKLES: u8 = 3;
 let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
-stage IN_WORLD { WORLD, HEROES, BANDIT, THINGS }
-stage IN_VILLAGE { VILLAGE, HEROES, VILLAGE_FOLK, FIRE }
-stage IN_HOUSE { HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE }
-stage IN_CAVE { CAVE, HEROES, WYRM_ASLEEP, THINGS }
+let IN_WORLD = stage(WORLD, HEROES, BANDIT, THINGS);
+let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
+let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE);
+let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS);
 
-map WORLD_MAP = "maps/world.map";
-map VILLAGE_MAP = "maps/village.map";
-map HOUSE_MAP = "maps/house.map";
-map CAVE_MAP = "maps/cave.map";
+let WORLD_MAP = map("maps/world.map");
+let VILLAGE_MAP = map("maps/village.map");
+let HOUSE_MAP = map("maps/house.map");
+let CAVE_MAP = map("maps/cave.map");
 
 enum Area { World, Village, House, Cave }
 
@@ -168,7 +168,7 @@ fn seat_look(seat: i16) -> i16 {
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
     screen.stage(AREA_STAGES[here]);
-    screen.backdrop(rgb(0, 0, 0));
+    screen.backdrop(color(0, 0, 0));
     aim_camera();
     scroll_area();
     draw_area();

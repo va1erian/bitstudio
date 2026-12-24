@@ -7,13 +7,12 @@
 mod common;
 
 use common::Machine;
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Files, Font, Options, Source, compile};
 use rivet_m68k::Rom;
 use rivet_mir::{Program, Target};
 
 const SOURCE: &str = r#"
-font: 100;
-sprite DOT: (8, 8) = "dot.png";
+let DOT = image("dot.png", 8, 8);
 
 struct Vel { x: fix = 0.5 }
 struct Missing { left: u8 = 0 }
@@ -91,7 +90,7 @@ impl Files for Dot {
     }
 }
 
-fn build(source: &str) -> (Program, Rom) {
+fn build(source: &str, letters: Option<u32>) -> (Program, Rom) {
     let sources = [Source {
         name: "bench.rv".into(),
         text: source.into(),
@@ -100,6 +99,11 @@ fn build(source: &str) -> (Program, Rom) {
         target: Target::MegaDrive,
         title: "Bench".into(),
         entities: 128,
+        font: Font {
+            file: None,
+            letters,
+        },
+        canvas: None,
     };
     let program = compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"));
     let rom = rivet_m68k::build(&program).unwrap_or_else(|e| panic!("{e}"));
@@ -108,7 +112,7 @@ fn build(source: &str) -> (Program, Rom) {
 
 #[test]
 fn cycles_of_common_operations() {
-    let (program, rom) = build(SOURCE);
+    let (program, rom) = build(SOURCE, Some(100));
     let label = |name: &str| {
         let index = program.funcs.iter().position(|f| f.name == name);
         format!(
@@ -160,7 +164,7 @@ fn cycles_of_common_operations() {
 /// One change of colour per line is the most there can be; a gradient has as
 /// many as this machine has steps between its colours.
 const LINES: &str = r#"
-let SKY: gradient = gradient(0, rgb(0, 0, 64), 223, rgb(255, 128, 0));
+let SKY: gradient = gradient(0, color(0, 0, 64), 223, color(255, 128, 0));
 let SWAY: wave = wave(3, 32);
 system show {
     screen.gradient(SKY, (screen.ticks & 1) as i16);
@@ -171,7 +175,7 @@ system show {
 
 #[test]
 fn cycles_of_lines() {
-    let (_, rom) = build(LINES);
+    let (_, rom) = build(LINES, None);
     let mut machine = Machine::new(&rom);
     machine.bus.io = true;
     machine.call("sound_init");

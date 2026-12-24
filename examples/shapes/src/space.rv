@@ -4,9 +4,9 @@
 // that has a sign is kept as the byte M = m + 128, and c * m = c * M - 128 * c.
 // Sums overflow on the way, but arithmetic wraps and the result fits.
 
-sprite BLUE: (16, 16) = "gfx/blue.png";
-sprite GOLD: (16, 16) = "gfx/gold.png";
-sprite GREEN: (16, 16) = "gfx/green.png";
+let BLUE = image("gfx/blue.png", 16, 16);
+let GOLD = image("gfx/gold.png", 16, 16);
+let GREEN = image("gfx/green.png", 16, 16);
 
 // Where the corner of a ball in the middle goes.
 let MIDDLE_X: i16 = screen.width / 2 - 8;

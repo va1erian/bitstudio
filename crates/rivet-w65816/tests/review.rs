@@ -89,7 +89,7 @@ fn no_row_is_lost_when_the_upload_runs_past_the_blank() {
         system go if screen.ticks % 40 == 0 && screen.ticks > 0 {
             let k = (trial % 16) as i16 + 12;
             let b = if trial / 16 % 2 == 0 { 15 } else { 31 };
-            if trial / 32 % 2 == 1 { screen.backdrop(rgb(0, 0, 32)); }
+            if trial / 32 % 2 == 1 { screen.backdrop(color(0, 0, 32)); }
             trial += 1;
             for r in 0..=k { front.number(1, r, trial as i32, 3); }
             front.number(1, 31, trial as i32, 3);

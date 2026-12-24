@@ -1,12 +1,12 @@
 // The sky, the words and the music.
 
-tiles STARS = "gfx/sky.png";
+let STARS = tiles("gfx/sky.png");
 
 // Night above, and a glow where the words are. A Mega Drive pays for every line
 // on which the colour changes, and here it has little time left.
 let NIGHT: gradient = gradient(
-    0, rgb(0, 0, 16), 90, rgb(0, 0, 56), 150, rgb(36, 0, 96), 192, rgb(140, 24, 140),
-    223, rgb(220, 90, 120),
+    0, color(0, 0, 16), 90, color(0, 0, 56), 150, color(36, 0, 96), 192, color(140, 24, 140),
+    223, color(220, 90, 120),
 );
 
 let NAMES: [text; 7] = [

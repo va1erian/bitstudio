@@ -103,10 +103,30 @@ impl Index {
         }
     }
 
+    /// A constant or a global; what an asset has depends on what made it.
+    fn variable(&mut self, variable: &Variable) {
+        use CompletionKind::{Method, Variable as Value};
+        let name = &variable.name;
+        let Some(asset) = asset(variable) else {
+            self.global(name, described(variable), Value);
+            return;
+        };
+        self.global(name, asset, Value);
+        match asset {
+            "image" => self.constants(name, &["width", "height", "frames"]),
+            "tiles" => self.member(&name.text, Entry::new("at", "(n) -> tile", Method)),
+            "map" => {
+                self.constants(name, &["width", "height"]);
+                self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
+            }
+            _ => {}
+        }
+    }
+
     fn item(&mut self, item: &Item) {
-        use CompletionKind::{Function as Call, Method, Module, Other, Variable};
+        use CompletionKind::{Function as Call, Module, Other, Variable};
         match item {
-            Item::Let(v) => self.global(&v.name, described(v), Variable),
+            Item::Let(v) => self.variable(v),
             Item::Enum(name, variants) => {
                 self.global(name, "enum", Module);
                 for variant in variants {
@@ -122,25 +142,21 @@ impl Index {
                 let kind = if function.body.is_some() { Call } else { Other };
                 self.global(&function.name, signature(function), kind);
             }
-            Item::Sprite(name, ..) => {
-                self.global(name, "sprite", Variable);
-                self.constants(name, &["width", "height", "frames"]);
-            }
-            Item::Tiles(name, _) => {
-                self.global(name, "tiles", Variable);
-                self.member(&name.text, Entry::new("at", "(n) -> tile", Method));
-            }
-            Item::Stage(name, _) => self.global(name, "stage", Variable),
-            Item::Map(name, _) => {
-                self.global(name, "map", Variable);
-                self.constants(name, &["width", "height"]);
-                self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
-            }
             Item::Sound(sound) => self.global(&sound.name, "sound", Variable),
             Item::Music(song) => self.global(&song.name, "music", Variable),
             Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
-            Item::System(..) | Item::Handler(..) | Item::Font(_) | Item::Canvas(_) => {}
+            Item::System(..) | Item::Handler(..) => {}
         }
+    }
+}
+
+/// The asset that the value of a `let` declares: `image`, `tiles`, `map` or
+/// `stage`.
+fn asset(variable: &Variable) -> Option<&str> {
+    match &variable.value.kind {
+        ExprKind::Call(name, _) if !variable.mutable => Some(name.text.as_str())
+            .filter(|name| ["image", "tiles", "map", "stage"].contains(name)),
+        _ => None,
     }
 }
 

@@ -7,8 +7,8 @@ screen was being drawn. Rivet has these tricks as plain functions.
 
 ```rust
 let DUSK: gradient = gradient(
-    0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
-let GLOW: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+    0, color(16, 16, 64), 90, color(150, 60, 120), 223, color(255, 170, 90));
+let GLOW: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, color(60, 0, 0));
 
 on start { screen.gradient(DUSK, 0); }
 
@@ -26,7 +26,7 @@ shines. It is for one frame, so a system repeats it.
 ## Distance and water
 
 ```rust
-tiles SKY = "gfx/sky.png";
+let SKY = tiles("gfx/sky.png");
 let RIPPLE: wave = wave(3, 32);
 
 on start { back.fill(0, 16, 64, 12, SKY); }
@@ -69,9 +69,16 @@ work.
 
 The **canvas** is a bitmap to draw into: lines, triangles, and solids seen by a camera.
 
-```rust
-canvas: (128, 96) = [rgb(219, 182, 146), rgb(255, 255, 255)];
+A program has one canvas. Its size and colours are set in `rivet.toml`:
 
+```toml
+[canvas]
+width = 128
+height = 96
+inks = ["#dbb692", "#ffffff"]
+```
+
+```rust
 system draw_solid if canvas.ready() {
     canvas.clear();
     canvas.camera(screen.ticks as u8, 24, 5.0);

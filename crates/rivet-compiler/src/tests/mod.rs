@@ -1,5 +1,6 @@
 //! Compiles small programs and runs them on the reference interpreter.
 
+mod assets;
 mod declarations;
 mod errors;
 mod instruments;
@@ -15,7 +16,7 @@ use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target};
 use rivet_syntax::Diagnostic;
 
-use crate::{Files, Options, Source, compile};
+use crate::{Files, Font, Options, Source, compile};
 
 /// A project with one picture and one map.
 struct Project;
@@ -38,20 +39,26 @@ impl Files for Project {
     }
 }
 
-fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+fn options(target: Target) -> Options {
+    Options {
+        target,
+        title: "Test".into(),
+        entities: 16,
+        font: Font::default(),
+        canvas: None,
+    }
+}
+
+fn try_with(source: &str, options: &Options) -> Result<Program, Vec<Diagnostic>> {
     let sources = [Source {
         name: "main.rv".into(),
         text: source.into(),
     }];
-    compile(
-        &sources,
-        &Project,
-        &Options {
-            target,
-            title: "Test".into(),
-            entities: 16,
-        },
-    )
+    compile(&sources, &Project, options)
+}
+
+fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    try_with(source, &options(target))
 }
 
 fn compiled(source: &str) -> Program {
@@ -88,13 +95,16 @@ impl Hal for Recorder {
 }
 
 fn run_with(source: &str, frames: u32, pads: &[u16]) -> Recorder {
-    let program = compiled(source);
+    run(&compiled(source), frames, pads)
+}
+
+fn run(program: &Program, frames: u32, pads: &[u16]) -> Recorder {
     let recorder = Recorder {
         frames,
         pads: pads.to_vec(),
         ..Recorder::default()
     };
-    let mut interp = Interp::new(&program, recorder);
+    let mut interp = Interp::new(program, recorder);
     assert_eq!(
         interp.call(program.entry, &[]),
         None,

@@ -8,7 +8,7 @@ is run beside the game.
 ## Events
 
 ```rust
-sprite STAR: (8, 8) = "gfx/star.png";
+let STAR = image("gfx/star.png", 8, 8);
 sound DING { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 
 fn landed(x: fix);

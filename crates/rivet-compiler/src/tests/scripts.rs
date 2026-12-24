@@ -130,10 +130,10 @@ fn nothing_else_can_be_called_start() {
     for own in [
         "struct start;",
         "enum start { A }",
-        "sprite start: (32, 8) = \"a.png\";",
-        "tiles start = \"a.png\";",
-        "map start = \"a.map\";",
-        "stage start { }",
+        "let start = image(\"a.png\", 32, 8);",
+        "let start = tiles(\"a.png\");",
+        "let start = map(\"a.map\");",
+        "let start = stage();",
         "sound start { notes: \"C4\" }",
         "music start { track { notes: \"C4\" } }",
     ] {

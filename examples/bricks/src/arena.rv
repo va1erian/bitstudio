@@ -1,14 +1,14 @@
 // Walls, levels and bricks. Bricks are tiles, not entities: there are many of
 // them, they do not move, and a ball finds the one it touches by its position.
 
-tiles BRICKS = "gfx/bricks.png";
-tiles FRAME = "gfx/frame.png";
+let BRICKS = tiles("gfx/bricks.png");
+let FRAME = tiles("gfx/frame.png");
 
-map LEVEL_1 = "maps/level1.map";
-map LEVEL_2 = "maps/level2.map";
-map LEVEL_3 = "maps/level3.map";
-map LEVEL_4 = "maps/level4.map";
-map LEVEL_5 = "maps/level5.map";
+let LEVEL_1 = map("maps/level1.map");
+let LEVEL_2 = map("maps/level2.map");
+let LEVEL_3 = map("maps/level3.map");
+let LEVEL_4 = map("maps/level4.map");
+let LEVEL_5 = map("maps/level5.map");
 let LEVELS: [map; 5] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
 
 // The arena is 32 tiles wide, walls included, in the middle of any screen.

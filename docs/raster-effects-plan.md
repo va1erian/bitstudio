@@ -12,7 +12,7 @@ ran before phase 1; [what was built](#as-built) has those of the real thing.
   status bar). They are phases 1 to 4.
 - **Vertical scroll per line** (reflections, stretching) works on both consoles
   too, but costs a Mega Drive over a third of its time. It is phase 5, optional.
-- `gradient` and `wave` are two new types of value, made by the compiler as `rgb`
+- `gradient` and `wave` are two new types of value, made by the compiler as `color`
   makes a colour, and placed with four methods. There is no new keyword. One new hardware operation, `Lines`, carries it all.
 - A demo, **Copper Coast**, shows each effect at 60 frames a second.
 
@@ -95,14 +95,14 @@ What remains, and goes into `language.md`:
 ## The language
 
 Two types, `gradient` and `wave`, and a function for each that makes a value of
-constants, as `rgb` does. No word begins a new kind of declaration, and the parser
+constants, as `color` does. No word begins a new kind of declaration, and the parser
 does not change.
 
 ```rust
 // Lines and their colours; those between are mixed.
-let DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 140, rgb(255, 170, 90));
-let NIGHT: gradient = gradient(0, rgb(0, 0, 16), 140, rgb(24, 24, 80));
-let COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let DUSK: gradient = gradient(0, color(16, 16, 64), 90, color(150, 60, 120), 140, color(255, 170, 90));
+let NIGHT: gradient = gradient(0, color(0, 0, 16), 140, color(24, 24, 80));
+let COPPER: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, color(60, 0, 0));
 
 // Up to 3 pixels each way, repeating every 32 lines.
 let RIPPLE: wave = wave(3, 32);
@@ -282,7 +282,7 @@ What differs from the plan above:
 ## Decisions
 
 1. **`gradient` and `wave` are types with a function each**, not declarations of
-   their own (decided). Both names become reserved, as `rgb` and `music` are.
+   their own (decided). Both names become reserved, as `color` and `music` are.
 2. **Bars and bands last one frame**, so a system repeats them. The alternative
    is numbered bands that stay, with calls to remove them.
 3. **Vertical scroll waits for phase 5**, because of what it costs a Mega Drive.

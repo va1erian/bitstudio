@@ -7,18 +7,14 @@ mod common;
 use std::collections::HashMap;
 
 use common::Machine;
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Canvas, Files, Font, Ink, Options, Source, compile};
 use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target, Ty};
 
 const SOURCE: &str = r#"
-sprite DOT: (8, 8) = "dot.png";
-
-font: 20;
+let DOT = image("dot.png", 8, 8);
 
 struct Vel { x: fix = 0.75, y: fix = -0.5 }
-
-canvas: (32, 24) = [rgb(255, 0, 0), rgb(0, 0, 255)];
 
 let mut score: i32 = 0;
 let mut angle: u8 = 0;
@@ -173,6 +169,15 @@ fn build(entities: u16) -> Program {
         target: Target::MegaDrive,
         title: "Trace".into(),
         entities,
+        font: Font {
+            file: None,
+            letters: Some(20),
+        },
+        canvas: Some(Canvas {
+            width: 32,
+            height: 24,
+            inks: vec![Ink([255, 0, 0]), Ink([0, 0, 255])],
+        }),
     };
     compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }
