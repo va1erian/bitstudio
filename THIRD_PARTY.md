@@ -9,7 +9,7 @@ third-party code taken into the tree or linked from git.
   `xui-markdown`), the GUI
   toolkit:
   https://github.com/va1erian/xui at rev
-  `9a103b3629e794df147a758e273c77c38f6349b1`, MIT, Copyright (c) 2026 Valerian.
+  `4f1411be96bfa300e664c3748a80ec4edd1684d1`, MIT, Copyright (c) 2026 Valerian.
   A git dependency; not copied into this tree.
 - **xui-paint**, the picture editor, in `crates/xui-paint`: started as a copy
   of lazyOS's (https://github.com/va1erian/lazyos, `xui-app/crates/paint`, GPL-3.0-or-later)
