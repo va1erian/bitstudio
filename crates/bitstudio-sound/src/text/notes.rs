@@ -62,8 +62,8 @@ impl Notes {
         while self.holds(after) {
             after += 1;
         }
-        for step in steps.start..after {
-            REST.clone_into(&mut self.words[step]);
+        for word in self.words.iter_mut().take(after).skip(steps.start) {
+            REST.clone_into(word);
         }
     }
 
