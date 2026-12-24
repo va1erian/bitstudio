@@ -126,10 +126,10 @@ mod tests {
     /// The limits that the first song of `text` meets, by the frame.
     fn met(text: &str) -> Vec<(u32, Limit)> {
         let book = Book::read(&[Source {
-            name: "a.rv".into(),
+            name: "a.snd".into(),
             text: text.into(),
         }]);
-        let piece = &book.pieces("a.rv")[0];
+        let piece = &book.pieces("a.snd")[0];
         assert_eq!(piece.problems.everywhere(), None);
         let roll = Roll::new(piece, 0, &[]);
         let found = limits(&roll, piece, &book.band());

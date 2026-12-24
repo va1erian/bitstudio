@@ -1,6 +1,6 @@
 //! Giving a declaration another name everywhere.
 
-use rivet_syntax::ast::{ExprKind, Group, Item as Declared};
+use rivet_syntax::ast::{ExprKind, Group, SoundItem as Declared};
 use rivet_syntax::{Span, Token, TokenKind};
 
 use super::Item;
@@ -15,10 +15,11 @@ pub enum Reach {
     Words,
 }
 
-/// `text` with `item` named `to` where it is declared and used. Comments keep
-/// the old name.
+/// `text` with `item` named `to` where it is declared and used, in code or in a
+/// sound file. Comments keep the old name.
 pub fn renamed(text: &str, item: &Item, to: &str, reach: Reach) -> String {
-    let items = rivet_syntax::parse(0, text).0.items;
+    // Code declares no sounds, so all that is found in it are uses.
+    let items = rivet_syntax::parse_sounds(0, text).0.items;
     let mut spans = match item {
         Item::Instrument(name) => instrument(text, &items, name),
         Item::Piece(name) => piece(text, &items, name, reach),
@@ -39,7 +40,7 @@ fn players(items: &[Declared]) -> impl Iterator<Item = &Group> {
     items.iter().flat_map(|item| match item {
         Declared::Sound(group) => std::slice::from_ref(group),
         Declared::Music(group) => group.groups.as_slice(),
-        _ => &[],
+        Declared::Instrument(_) => &[],
     })
 }
 
@@ -113,11 +114,13 @@ mod tests {
     fn an_instrument_is_renamed_in_notes_and_tracks() {
         let text = "// kick\ninstrument kick { note: \"C2\", fm { noise: true } }
             sound kick { notes: \"kick\\u{a0}. | kick kicks\" }
-            music M { track { instrument: kick, notes: \"kick\n kick|-\" } }
-            on start { let kick = 1; play(kick); print(\"kick\"); }"
+            music M { track { instrument: kick, notes: \"kick\n kick|-\" } }"
             .replace("\\u{a0}", "\u{a0}");
         let new = renamed(&text, &Item::Instrument("kick".into()), "THUD", Reach::Uses);
         assert_eq!(new.matches("THUD").count(), 6, "{new}");
+        let code = "on start { let a = \"kick\"; } // kick";
+        let item = Item::Instrument("kick".into());
+        assert_eq!(renamed(code, &item, "THUD", Reach::Uses), code);
         assert!(new.contains("instrument THUD {") && new.contains("instrument: THUD,"));
         assert!(new.contains("\"THUD\u{a0}. | THUD kicks\""), "{new}");
         assert!(new.contains("\"THUD\n THUD|-\""));
@@ -129,12 +132,13 @@ mod tests {
 
     #[test]
     fn a_sound_is_renamed_where_it_is_used() {
-        let text = "sound HIT { instrument: HIT, notes: \"HIT\" }
-            struct A { HIT: i16 } // HIT
+        let sounds = "sound HIT { instrument: HIT, notes: \"HIT\" } // HIT";
+        let text = "struct A { HIT: i16 } // HIT
             on start { play(HIT); let s = HIT; a.HIT = 1; }";
         let item = Item::Piece("HIT".into());
+        let new = renamed(sounds, &item, "BLOW", Reach::Uses);
+        assert_eq!(new, "sound BLOW { instrument: HIT, notes: \"HIT\" } // HIT");
         let new = renamed(text, &item, "BLOW", Reach::Uses);
-        assert!(new.contains("sound BLOW { instrument: HIT, notes: \"HIT\" }"));
         assert!(new.contains("A { HIT: i16 } // HIT"));
         assert!(
             new.contains("play(BLOW); let s = BLOW; a.HIT = 1;"),

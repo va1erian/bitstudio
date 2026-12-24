@@ -3,7 +3,7 @@
 use rivet_mir::assets::Lettering;
 use rivet_mir::{HalOp, Target};
 
-use super::{compiled, logs, options, run, run_with, try_compile, try_with};
+use super::{compiled, logs, options, run, run_with, try_compile, try_sounds, try_with};
 
 const PARTS: &str = "struct Hp { n: i32 = 3, m: i32 } struct Tag; struct Other;";
 
@@ -131,11 +131,12 @@ fn playfields_take_text_numbers_and_maps() {
 
 #[test]
 fn sounds_play_fade_and_end() {
-    let source =
+    let sounds =
         "sound S { instrument: lead, vibrato: 0, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
-        music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }
-        on start { play(S); play_music(M); }";
-    let run = run_with(source, 12, &[]);
+        music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }";
+    let program = try_sounds(sounds, "on start { play(S); play_music(M); }", Target::Pc)
+        .unwrap_or_else(|problems| panic!("{problems:#?}"));
+    let run = run(&program, 12, &[]);
     let voices: Vec<_> = run
         .calls
         .iter()

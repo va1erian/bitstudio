@@ -117,7 +117,7 @@ fn notes_and_calls_are_copied_as_text() {
     );
 }
 
-/// A name in three files: the one that is shown, one that is open and one that
+/// A name in three files, of code and of sounds: the one that is shown, one that is open and one that
 /// is not.
 #[test]
 fn a_new_name_is_used_in_the_whole_project() {
@@ -125,7 +125,7 @@ fn a_new_name_is_used_in_the_whole_project() {
         sound HIT { instrument: DEEP, notes: \"C2\" }\n";
     let (fixture, root) = with_sounds("sound-rename", text);
     let song = "music M { track { instrument: DEEP, notes: \"C2\" } }\n";
-    std::fs::write(root.join("src/a.rv"), song).unwrap();
+    std::fs::write(root.join("src/a.snd"), song).unwrap();
     let play = "fn blow() { play(HIT); }\nfn other(HIT: i16) -> i16 { return HIT; }\n";
     std::fs::write(root.join("src/b.rv"), play).unwrap();
     drive(
@@ -133,7 +133,7 @@ fn a_new_name_is_used_in_the_whole_project() {
         fixture.config(Some(&root)),
         move |d: &Driver| {
             d.checked();
-            d.open("src/a.rv");
+            d.open("src/a.snd");
             show(d, SOUND);
             let name = |row: usize, new: &str| {
                 d.send(Msg::Sound(SoundMsg::Choose(row)));
@@ -158,7 +158,7 @@ fn a_new_name_is_used_in_the_whole_project() {
             let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
             let expected = text.replace("DEEP", "LOW").replace("HIT", "BLOW");
             assert_eq!(read(SOUND), expected);
-            assert_eq!(read("src/a.rv"), song.replace("DEEP", "LOW"));
+            assert_eq!(read("src/a.snd"), song.replace("DEEP", "LOW"));
             assert_eq!(read("src/b.rv"), play.replace("HIT", "BLOW"));
             // Each file has a step to undo.
             d.send(Msg::Do(Cmd::Undo));
@@ -186,8 +186,8 @@ fn a_new_name_goes_to_the_same_place_whatever_the_line_ends() {
     let here = DEEP.replace('\n', "\r\n");
     let (fixture, root) = with_sounds("sound-rename-crlf", &here);
     let song = "\u{feff}// A song.\r\n\r\nmusic M {\r\n    track { notes: \"C2 DEEP\" }\r\n}\r\n";
-    for file in ["src/a.rv", "src/b.rv"] {
-        let song = song.replace("M {", if file == "src/a.rv" { "M {" } else { "N {" });
+    for file in ["src/a.snd", "src/b.snd"] {
+        let song = song.replace("M {", if file == "src/a.snd" { "M {" } else { "N {" });
         std::fs::write(root.join(file), song).unwrap();
     }
     drive(
@@ -195,7 +195,7 @@ fn a_new_name_goes_to_the_same_place_whatever_the_line_ends() {
         fixture.config(Some(&root)),
         move |d: &Driver| {
             d.checked();
-            d.open("src/a.rv");
+            d.open("src/a.snd");
             show(d, SOUND);
             rename(d, 1, "LOW");
             assert_eq!(d.state().form, None);
@@ -206,8 +206,8 @@ fn a_new_name_goes_to_the_same_place_whatever_the_line_ends() {
             let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
             assert_eq!(read(SOUND), here.replace("DEEP", "LOW"));
             let song = song.replace("DEEP", "LOW");
-            assert_eq!(read("src/a.rv"), song);
-            assert_eq!(read("src/b.rv"), song.replace("M {", "N {"));
+            assert_eq!(read("src/a.snd"), song);
+            assert_eq!(read("src/b.snd"), song.replace("M {", "N {"));
         },
     );
 }
@@ -218,9 +218,9 @@ fn a_name_is_changed_everywhere_or_nowhere() {
     // Before and after the file that is shown.
     let song =
         |name: &str| format!("music {name} {{ track {{ instrument: DEEP, notes: \"C2\" }} }}\n");
-    std::fs::write(root.join("src/a.rv"), song("A")).unwrap();
+    std::fs::write(root.join("src/a.snd"), song("A")).unwrap();
     let large = song("Z") + &"// Too large for an editor.\n".repeat(90_000);
-    std::fs::write(root.join("src/z.rv"), &large).unwrap();
+    std::fs::write(root.join("src/z.snd"), &large).unwrap();
     drive(
         Theme::light(),
         fixture.config(Some(&root)),
@@ -230,7 +230,7 @@ fn a_name_is_changed_everywhere_or_nowhere() {
             assert!(d.state().form.unwrap().starts_with("Rename "));
             d.send(Msg::FormButton(1));
             // The first file was opened, so it was the large one that failed.
-            let opened = |(name, _): &(String, bool)| name == "src/a.rv";
+            let opened = |(name, _): &(String, bool)| name == "src/a.snd";
             assert!(d.state().tabs.iter().any(opened), "{:?}", d.state().tabs);
             assert_eq!(d.state().current.as_deref(), Some(SOUND));
             assert_eq!(d.state().sound.as_deref(), Some("DEEP"));

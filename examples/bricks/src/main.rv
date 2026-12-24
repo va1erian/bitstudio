@@ -7,7 +7,7 @@
 // hud.rv     score, lives and messages
 // paddle.rv  the player, or the demo that plays alone
 // powers.rv  falling capsules and what they do
-// sound.rv   music and effects
+// sound.snd  music and effects
 // title.rv   the title screen
 
 enum Mode { Title, Play, Clear, Over }

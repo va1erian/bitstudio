@@ -17,9 +17,11 @@ the parts, and ends with a whole program that runs.
 
 1. Choose **File > New project** and the **Starter** template. The recipes use its
    pictures: `gfx/ship.png`, `gfx/star.png` and `gfx/sky.png`.
-2. Copy the whole program at the end of the recipe over `src/main.rv`: select it
+2. Copy the recipe's whole program over `src/main.rv`: select it
    here and press Ctrl+C, then Ctrl+A and Ctrl+V in the editor.
-3. Press F5. Arrows move, and Z is the A button.
+3. The Starter has sounds of its own in `src/sound.snd`. Replace what is there with the
+   recipe's sound file if it has one, and delete it otherwise.
+4. Press F5. Arrows move, and Z is the A button.
 
 Then change things. Every recipe has a few numbers at its top that are made to be
 played with, and ends with ideas for going on.

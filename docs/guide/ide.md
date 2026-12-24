@@ -29,7 +29,7 @@ game float.
 |---|---|
 | F1 | this guide |
 | F5, Shift+F5 | run, stop |
-| F6 | code or sounds of a file |
+| F6 | a sound file as text or as notes |
 | F7 | build |
 | F8 | play or stop the chosen sound |
 | Ctrl+S, Ctrl+Shift+S | save, save all |
@@ -60,6 +60,6 @@ how one finds out why a shot went through a wall. What the program gives to `log
 - **Pictures** (`.png`): layers, selections and tools to paint. The program sees a picture as
   soon as it is saved.
 - **Maps** (`.map`): paint levels with the tiles of a sheet.
-- **Sounds**: the second face of each `.rv` file; see [Sound and music](sound.md).
+- **Sounds** (`.snd`): the second face of a sound file; see [Sound and music](sound.md).
 
 They all write plain files that other programs can read, so you can use your own tools too.

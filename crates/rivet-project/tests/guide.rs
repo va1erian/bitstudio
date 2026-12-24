@@ -1,5 +1,6 @@
 //! The programs in `docs/guide` and `docs/cookbook`, built in a new project and
-//! played: what the documents show has to work as it is printed.
+//! played: what the documents show has to work as it is printed. Code is in
+//! `rust` blocks, a page's sound file in `snd` blocks.
 
 mod guide {
     mod recipes;
@@ -33,6 +34,11 @@ fn blocks_of(page: &Path, language: &str) -> Vec<String> {
         .collect()
 }
 
+/// The sound file that a page gives.
+fn sounds_of(folder: &str, name: &str) -> String {
+    blocks_of(&docs(folder).join(format!("{name}.md")), "snd").concat()
+}
+
 /// The pages of a folder with code in them, by name.
 fn pages(folder: &str) -> Vec<(String, Vec<String>)> {
     let files = std::fs::read_dir(docs(folder)).expect("the folder");
@@ -44,10 +50,19 @@ fn pages(folder: &str) -> Vec<(String, Vec<String>)> {
     pages.filter(|(_, blocks)| !blocks.is_empty()).collect()
 }
 
-/// The program at the end of a recipe.
-fn recipe(name: &str) -> String {
+/// A program: its code and its sound file.
+struct Program {
+    code: String,
+    sounds: String,
+}
+
+/// The program at the end of a recipe, with the recipe's sounds.
+fn recipe(name: &str) -> Program {
     let found = blocks(&docs("cookbook").join(format!("{name}.md")));
-    found.last().expect("a program").clone()
+    Program {
+        code: found.last().expect("a program").clone(),
+        sounds: sounds_of("cookbook", name),
+    }
 }
 
 /// The starter project, whose pictures all of the programs use.
@@ -78,9 +93,13 @@ impl Starter {
     }
 
     /// Starts `source` with `probe` behind it, so that its systems run last.
-    fn machine(&self, source: &str, probe: &str, target: Target) -> Box<dyn Machine> {
-        let text = format!("{source}\n{probe}");
-        let unsaved = Unsaved::from([("src/main.rv".into(), text.into())]);
+    fn machine(&self, source: &Program, probe: &str, target: Target) -> Box<dyn Machine> {
+        let text = format!("{}\n{probe}", source.code);
+        // The starter's own sounds are never part of a page's program.
+        let unsaved = Unsaved::from([
+            ("src/main.rv".into(), text.into()),
+            ("src/sound.snd".into(), source.sounds.clone().into()),
+        ]);
         let program = self
             .project
             .check(target, &unsaved)
@@ -111,7 +130,7 @@ fn play(machine: &mut dyn Machine, frames: u32, script: &str) -> Vec<i32> {
 
 /// Plays `source` everywhere, and saves the last picture of each machine as
 /// `target/snapshots/guide-NAME-MACHINE.png`. They must show something.
-fn play_everywhere(starter: &Starter, name: &str, source: &str, frames: u32, script: &str) {
+fn play_everywhere(starter: &Starter, name: &str, source: &Program, frames: u32, script: &str) {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/snapshots");
     std::fs::create_dir_all(&folder).expect("the folder");
     for target in Target::ALL {
@@ -134,7 +153,11 @@ fn the_code_on_a_page_of_the_guide_is_one_program() {
         // What the page says to put into `rivet.toml` is part of the program.
         let page = docs("guide").join(format!("{name}.md"));
         let starter = Starter::with(&blocks_of(&page, "toml").concat());
-        play_everywhere(&starter, &name, &blocks.concat(), 120, "");
+        let program = Program {
+            code: blocks.concat(),
+            sounds: sounds_of("guide", &name),
+        };
+        play_everywhere(&starter, &name, &program, 120, "");
     }
 }
 

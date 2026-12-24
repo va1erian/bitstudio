@@ -1,14 +1,24 @@
 # Sound and music
 
-Sound is written in the program, as notes. There are no recordings: each machine plays
-the notes with its own sound chip.
+Sound is written as notes. There are no recordings: each machine plays the notes with its
+own sound chip.
+
+The notes are not code. They go in **sound files**, which end in `.snd` and lie in `src`
+beside the `.rv` files; a new Starter project has `src/sound.snd`. A sound file holds only
+`sound`, `music` and `instrument`, and comments. The code plays what it declares by name.
 
 ## An effect
 
-```rust
+In a sound file:
+
+```snd
 sound JUMP { instrument: lead, volume: 9, speed: 2, slide: 12, notes: "C5 G5" }
 sound CRASH { instrument: noise, volume: 12, speed: 6, decay: 2, notes: "C4 G3" }
+```
 
+In a `.rv` file:
+
+```rust
 on start { front.text(2, 2, "PRESS A OR B"); }
 
 system try_them {
@@ -22,14 +32,20 @@ and one or two notes: up is good news, down is bad news, `noise` is a crash.
 
 ## A song
 
-```rust
+In the sound file:
+
+```snd
 music THEME {
     speed: 8,
     track { instrument: lead, volume: 9, notes: "C5 - E5 G5 | A4 - C5 E5" }
     track { instrument: bass, volume: 12, notes: "C2 . C2 . | A1 . A1 ." }
     track { volume: 8, notes: "kick . hat . | snare . hat ." }
 }
+```
 
+In the code:
+
+```rust
 on start { play_music(THEME); }
 ```
 
@@ -41,7 +57,8 @@ There are six voices in all. A song of four tracks leaves two for effects.
 
 ## Hear it and draw it
 
-Press **F6** in a file with sounds in it. Its **Sound** face shows them as notes on a grid:
+Open a sound file and press **F6**. Its **Sound** face shows what is in it as notes on a
+grid:
 
 - Click to add notes and drag to change them. The keyboard below plays, and so do the
   keys of your computer.
@@ -52,8 +69,8 @@ Press **F6** in a file with sounds in it. Its **Sound** face shows them as notes
 ## Instruments
 
 Many come with the language, from `piano` and `strings` to `growl`; the list is in
-[the language](../language.md#sound). Your own have a part for each kind of sound chip.
-To begin with one that is nearly right, copy it on the Sound face and turn the dials.
+[the language](../language.md#sound). Your own are written for the Mega Drive's FM chip,
+and every machine plays them. To begin with one that is nearly right, copy it on the Sound face and turn the dials.
 
 ## Good habits
 

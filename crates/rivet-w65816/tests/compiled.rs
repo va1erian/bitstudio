@@ -29,16 +29,17 @@ fn run(machine: &mut dyn Machine, frames: u32) {
 fn screen_ticks_count_the_frames_as_on_pc() {
     // The number shown is frozen after 40 turns of the game loop, with music
     // playing so that the sound routine runs in every `EndFrame`.
+    let tune =
+        "music TUNE { speed: 3, track { instrument: lead, volume: 12, notes: \"C4 E4 G4\" } }";
     let source = "
-        music TUNE { speed: 3, track { instrument: lead, volume: 12, notes: \"C4 E4 G4\" } }
         let mut turns: u16 = 0;
         on start { play_music(TUNE); }
         system show {
             turns += 1;
             if turns <= 40 { front.number(0, 0, screen.ticks as i32, 5); }
         }";
-    let mut snes = console::boot(&rivet::program(source));
-    let image = rivet_pc::build(&rivet::program_for(source, Target::Pc)).unwrap();
+    let mut snes = console::boot(&rivet::with_sounds(tune, source, Target::Snes));
+    let image = rivet_pc::build(&rivet::with_sounds(tune, source, Target::Pc)).unwrap();
     let mut pc = rivet_pc::PcMachine::new(image);
     run(&mut snes.0, 100);
     run(&mut pc, 100);
@@ -50,10 +51,10 @@ fn screen_ticks_count_the_frames_as_on_pc() {
 
 #[test]
 fn a_game_with_music_is_heard() {
-    let source = "
-        music TUNE { speed: 16, track { instrument: lead, volume: 12, notes: \"A4 C5 E5 A5\" } }
-        on start { play_music(TUNE); }";
-    let mut snes = console::boot(&rivet::program(source));
+    let tune =
+        "music TUNE { speed: 16, track { instrument: lead, volume: 12, notes: \"A4 C5 E5 A5\" } }";
+    let source = "on start { play_music(TUNE); }";
+    let mut snes = console::boot(&rivet::with_sounds(tune, source, Target::Snes));
     run(&mut snes.0, 30);
     // The pitch of one video frame in every eight, long after the start.
     let mut heard = Vec::new();
@@ -143,13 +144,13 @@ fn share(samples: &[f32], hertz: f32) -> f32 {
 fn instruments_have_the_asked_pitch_and_end_with_the_music() {
     for instrument in ["lead", "strings", "brass", "piano", "noise"] {
         // 220 Hz for a second, then nothing.
-        let source = format!(
-            "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"A3 A3 A3 A3\" }} }}
-             let mut turns: u16 = 0;
-             on start {{ play_music(TUNE); }}
-             system hush {{ turns += 1; if turns == 90 {{ stop_music(); }} }}"
+        let tune = format!(
+            "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"A3 A3 A3 A3\" }} }}"
         );
-        let mut snes = console::boot(&rivet::program(&source));
+        let source = "let mut turns: u16 = 0;
+            on start { play_music(TUNE); }
+            system hush { turns += 1; if turns == 90 { stop_music(); } }";
+        let mut snes = console::boot(&rivet::with_sounds(&tune, source, Target::Snes));
         run(&mut snes.0, 30);
         let heard = listen(&mut snes, 30);
         let [below, own] = [110.0, 220.0].map(|hertz| share(&heard, hertz));
@@ -173,11 +174,11 @@ fn instruments_have_the_asked_pitch_and_end_with_the_music() {
 #[test]
 fn a_note_after_a_rest_or_another_instrument_is_as_loud_as_the_first() {
     for notes in ["A3 . A3 .", "A3 A3 A3 A3", "A3 kick A3 kick"] {
-        let source = format!(
-            "music TUNE {{ speed: 30, track {{ instrument: harp, volume: 15, notes: \"{notes}\" }} }}
-             on start {{ play_music(TUNE); }}"
+        let tune = format!(
+            "music TUNE {{ speed: 30, track {{ instrument: harp, volume: 15, notes: \"{notes}\" }} }}"
         );
-        let mut snes = console::boot(&rivet::program(&source));
+        let source = "on start { play_music(TUNE); }";
+        let mut snes = console::boot(&rivet::with_sounds(&tune, source, Target::Snes));
         let heard = listen(&mut snes, 180);
         // The notes start 60 frames apart, the first after the start.
         let start = heard.iter().position(|s| s.abs() > 0.02).expect("a note");
@@ -217,14 +218,14 @@ fn random_numbers_are_the_same_as_on_pc() {
 #[test]
 fn music_leaves_the_lines_of_the_picture_alone() {
     let picture = |start: &str| {
+        let tune = "music TUNE { speed: 5, track { instrument: strings, notes: \"A3 C4\" }
+            track { instrument: brass, notes: \"A2\" } }";
         let source = format!(
             "let G: gradient = gradient(0, color(0, 0, 0), 223, color(255, 128, 64));
-             music TUNE {{ speed: 5, track {{ instrument: strings, notes: \"A3 C4\" }}
-                 track {{ instrument: brass, notes: \"A2\" }} }}
              on start {{ {start} }}
              system sky {{ screen.gradient(G, 0); back.wave(0, 224, wave(3, 32), 1); }}"
         );
-        let mut snes = console::boot(&rivet::program(&source));
+        let mut snes = console::boot(&rivet::with_sounds(tune, &source, Target::Snes));
         run(&mut snes.0, 90);
         snes.0.picture().to_vec()
     };

@@ -2,9 +2,7 @@
 
 use super::{Failed, Parsed, Parser};
 use crate::TokenKind;
-use crate::ast::{
-    Expr, Field, File, Function, Group, Item, Name, Param, Setting, TypeRef, Variable,
-};
+use crate::ast::{Field, File, Function, Item, Name, Param, TypeRef, Variable};
 
 /// Words that began declarations once, and what to write now. They are only known to say so.
 const FORMER: &[(&str, &str)] = &[
@@ -26,20 +24,13 @@ const FORMER: &[(&str, &str)] = &[
         "canvas",
         "`width`, `height` and `inks` under `[canvas]` in rivet.toml",
     ),
+    ("sound", "it in a `.snd` file"),
+    ("music", "it in a `.snd` file"),
+    ("instrument", "it in a `.snd` file"),
 ];
 
 /// The words that begin a declaration, where parsing resumes after an error.
-const STARTERS: &[&str] = &[
-    "let",
-    "enum",
-    "struct",
-    "fn",
-    "system",
-    "on",
-    "sound",
-    "music",
-    "instrument",
-];
+const STARTERS: &[&str] = &["let", "enum", "struct", "fn", "system", "on"];
 
 impl Parser<'_> {
     pub(super) fn file(&mut self) -> File {
@@ -127,29 +118,10 @@ impl Parser<'_> {
                 };
                 Ok(Item::System(name, condition, self.block()?))
             }
-            "on" => {
+            _ => {
                 let event = self.name("the event's name")?;
                 let params = self.handler_params(&event)?;
                 Ok(Item::Handler(event, params, self.block()?))
-            }
-            "sound" => {
-                let name = self.name("the sound's name")?;
-                self.expect("{")?;
-                let settings = self.list("}", Self::setting)?;
-                Ok(Item::Sound(Group {
-                    span: name.span.to(self.last_span()),
-                    name,
-                    settings,
-                    groups: Vec::new(),
-                }))
-            }
-            "instrument" => {
-                let name = self.name("the instrument's name")?;
-                self.group(name).map(Item::Instrument)
-            }
-            _ => {
-                let name = self.name("the music's name")?;
-                self.group(name).map(Item::Music)
             }
         }
     }
@@ -265,46 +237,10 @@ impl Parser<'_> {
             len: Some(Box::new(len)),
         })
     }
-
-    fn setting(&mut self) -> Parsed<Setting> {
-        let key = self.name("a setting such as `volume` or `notes`")?;
-        self.expect(":")?;
-        let value: Expr = self.expr()?;
-        Ok(Setting { key, value })
-    }
-
-    /// The settings and blocks of `name { key: value, block { .. } .. }`.
-    fn group(&mut self, name: Name) -> Parsed<Group> {
-        self.expect("{")?;
-        let mut settings = Vec::new();
-        let mut groups = Vec::new();
-        while !self.eat("}") {
-            if self.at_group() {
-                let name = self.name("a block such as `track`")?;
-                groups.push(self.nested(|p| p.group(name))?);
-                self.eat(",");
-            } else {
-                settings.push(self.setting()?);
-                if !self.eat(",") && !self.at("}") && !self.at_group() {
-                    return self.fail("`,` or `}`");
-                }
-            }
-        }
-        Ok(Group {
-            span: name.span.to(self.last_span()),
-            name,
-            settings,
-            groups,
-        })
-    }
-
-    fn at_group(&self) -> bool {
-        self.peek().kind == TokenKind::Ident && self.peek_second().text == "{"
-    }
 }
 
 /// How many braces are open after `token`.
-fn nesting(open: u32, token: &str) -> u32 {
+pub(super) fn nesting(open: u32, token: &str) -> u32 {
     match token {
         "{" => open.saturating_add(1),
         "}" => open.saturating_sub(1),

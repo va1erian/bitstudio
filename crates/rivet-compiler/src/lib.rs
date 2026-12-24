@@ -23,6 +23,7 @@ mod raster;
 pub mod settings;
 mod sound;
 mod structs;
+mod trees;
 mod types;
 
 use rivet_mir::Program;
@@ -35,7 +36,13 @@ pub use listing::{Literal, Sounds, Usage, sounds};
 pub use options::{Canvas, Font, Ink, Options};
 pub use sound::{DEFAULT as DEFAULT_INSTRUMENT, MAX_STEPS, MAX_TRACKS, SOUND_SPEED, pitch};
 
-/// A source file.
+/// Whether the source called `name` is a sound file, which holds `sound`,
+/// `music` and `instrument` declarations, rather than code.
+pub fn is_sound_file(name: &str) -> bool {
+    name.ends_with(".snd")
+}
+
+/// A source file: code, or a sound file if its name says so.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
     /// The name shown in messages.
@@ -67,7 +74,7 @@ pub const PRELUDE_FILE: u16 = u16::MAX;
 pub const MANIFEST_FILE: u16 = u16::MAX - 1;
 
 /// The declarations of the instruments that come with the language.
-pub const INSTRUMENTS: &str = include_str!("prelude/instruments.rv");
+pub const INSTRUMENTS: &str = include_str!("prelude/instruments.snd");
 
 /// The prelude is one source: its parts are apart only for the reader.
 const PRELUDE: &str = concat!(
@@ -79,7 +86,6 @@ const PRELUDE: &str = concat!(
     include_str!("prelude/raster.rv"),
     include_str!("prelude/numbers.rv"),
     include_str!("prelude/sound.rv"),
-    include_str!("prelude/instruments.rv"),
     include_str!("prelude/canvas.rv"),
 );
 
@@ -94,14 +100,7 @@ pub fn compile(
     options: &Options,
 ) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = Vec::new();
-    let prelude = rivet_syntax::parse(PRELUDE_FILE, PRELUDE);
-    debug_assert!(prelude.1.is_empty(), "{:?}", prelude.1);
-    let mut trees = vec![prelude.0];
-    for (index, source) in sources.iter().enumerate() {
-        let (tree, found) = rivet_syntax::parse(index as u16, &source.text);
-        trees.push(tree);
-        problems.extend(found);
-    }
+    let trees = trees::parse(sources, &mut problems);
     let program = program::lower(&trees, sources, files, options, &mut problems);
     problems.sort_by_key(|p| (p.span.file, p.span.start));
     problems.dedup();

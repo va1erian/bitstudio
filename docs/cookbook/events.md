@@ -45,8 +45,9 @@ on caught(x, y) { play(CATCH); }
 on round_over { play(FANFARE); }
 ```
 
-A file such as `src/sound.rv` with all of these is a good start: to change how the game
-sounds, nobody has to touch how it plays.
+A file such as `src/effects.rv` with all of these is a good start: to change what is heard
+when something happens, nobody has to touch how the game plays. The sounds themselves are
+in a [sound file](../guide/sound.md), where the editor draws them.
 
 ## Events that cause events
 
@@ -95,9 +96,6 @@ let mut score: i32 = 0;
 let mut round: u8 = 1;
 let mut left: u8 = 0;
 let mut shake: u8 = 0;
-
-sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
-sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
 
 on start {
     front.text(1, 1, "SCORE");
@@ -200,6 +198,15 @@ system show {
     front.number(7, 1, score, 5);
     front.number(26, 1, round as i32, 2);
 }
+```
+
+## The sounds
+
+The whole sound file, `src/sound.snd`:
+
+```snd
+sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
+sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
 ```
 
 ## Going on

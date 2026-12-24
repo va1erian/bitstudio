@@ -6,6 +6,7 @@ use crate::model::complete::Index;
 use crate::model::document::read_text;
 use crate::model::files;
 use bitstudio_sound::Book;
+use rivet_compiler::is_sound_file;
 use rivet_project::{Problem, Project, Target, Unsaved};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -142,17 +143,21 @@ fn book(request: &CheckRequest) -> Result<Book, Problem> {
 
 /// The names declared by the sources, as they are in the editors.
 fn index(request: &CheckRequest) -> Index {
-    let sources: Vec<String> = files::scan_folder(&request.root, "src")
+    let source = |name: &str| name.ends_with(".rv") || is_sound_file(name);
+    let sources: Vec<(String, String)> = files::scan_folder(&request.root, "src")
         .unwrap_or_default()
         .0
-        .iter()
-        .filter(|node| !node.folder && node.name.ends_with(".rv"))
-        .filter_map(|node| match request.unsaved.get(&node.name) {
-            Some(bytes) => String::from_utf8(bytes.clone()).ok(),
-            None => read_text(&request.root, &node.name).ok(),
+        .into_iter()
+        .filter(|node| !node.folder && source(&node.name))
+        .filter_map(|node| {
+            let text = match request.unsaved.get(&node.name) {
+                Some(bytes) => String::from_utf8(bytes.clone()).ok(),
+                None => read_text(&request.root, &node.name).ok(),
+            };
+            Some((node.name, text?))
         })
         .collect();
-    Index::build(sources.iter().map(String::as_str))
+    Index::build(sources.iter().map(|(n, t)| (n.as_str(), t.as_str())))
 }
 
 #[cfg(test)]

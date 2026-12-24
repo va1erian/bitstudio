@@ -221,11 +221,11 @@ fn the_highest_notes_have_their_pitch() {
     for (note, wanted) in [("B7", 3951.0), ("C8", 4186.0), ("G#8", 6645.0)] {
         // Both rise through the middle once a period, so that can be counted.
         for instrument in ["lead", "flute"] {
-            let source = format!(
-                "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"{note} {note}\" }} }}
-                 on start {{ play_music(TUNE); }}"
+            let tune = format!(
+                "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"{note} {note}\" }} }}"
             );
-            let mut snes = console::boot(&rivet::program(&source));
+            let source = "on start { play_music(TUNE); }";
+            let mut snes = console::boot(&rivet::with_sounds(&tune, source, Target::Snes));
             run_frames(&mut snes.0, 30);
             let mut audio = Vec::new();
             snes.0.take_audio(&mut audio);

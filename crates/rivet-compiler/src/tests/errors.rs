@@ -2,12 +2,22 @@
 
 use rivet_mir::Target;
 
-use super::{messages, try_compile};
+use super::{messages, sound_messages, try_compile, try_sounds};
 
 /// Asserts that `source` has exactly one problem, which mentions `part`.
 #[track_caller]
 fn one(source: &str, part: &str) {
     let found = messages(source);
+    assert!(
+        found.len() == 1 && found[0].contains(part),
+        "wanted `{part}`, found {found:#?}"
+    );
+}
+
+/// The same for a sound file beside an empty program.
+#[track_caller]
+fn sound(sounds: &str, part: &str) {
+    let found = sound_messages(sounds, "");
     assert!(
         found.len() == 1 && found[0].contains(part),
         "wanted `{part}`, found {found:#?}"
@@ -129,13 +139,13 @@ fn assets_are_checked() {
     one("let M = map(\"a.png\");", "");
     one("let S = image(\"a.png\", 7, 8);", "");
     one("let S = image(\"a.png\", 0, 0);", "");
-    one("sound S { notes: \"C4 X\" }", "`X` is not a note");
-    one(
+    sound("sound S { notes: \"C4 X\" }", "`X` is not a note");
+    sound(
         "instrument I { fm { noise: screen.ticks } }",
         "known when the program is compiled",
     );
-    one("sound S { volume: 16, notes: \"C4\" }", "from 0 to 15");
-    one("music M { speed: 4 }", "between 1 and 4 tracks");
+    sound("sound S { volume: 16, notes: \"C4\" }", "from 0 to 15");
+    sound("music M { speed: 4 }", "between 1 and 4 tracks");
 }
 
 #[test]
@@ -214,14 +224,17 @@ fn broken_programs_are_only_errors() {
         fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
         system s if screen.ticks > 5 { for (e: Entity, c: mut C, p: Pos, !Sprite) {
             c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } hit(c.v); } }
-        sound S { instrument: P, notes: \"C4 P\" }
-        instrument P { note: \"C2\", fm { noise: true } }
         let G: gradient = gradient(0, color(1, 2, 3), 9, color(4, 5, 6));
         on start { play(S); front.text(1, 1, \"x\"); f(3);
         screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";
-    assert!(try_compile(source, Target::MegaDrive).is_ok());
+    let sounds = "sound S { instrument: P, notes: \"C4 P\" }
+        instrument P { note: \"C2\", fm { noise: true } }";
+    assert!(try_sounds(sounds, source, Target::MegaDrive).is_ok());
     for end in 0..source.len() {
-        let _ = try_compile(&source[..end], Target::Snes);
+        let _ = try_sounds(sounds, &source[..end], Target::Snes);
+    }
+    for end in 0..sounds.len() {
+        let _ = try_sounds(&sounds[..end], source, Target::Snes);
     }
     let words: Vec<&str> = source.split(' ').collect();
     let mut state = 7_usize;
@@ -232,6 +245,9 @@ fn broken_programs_are_only_errors() {
             let (a, b) = ((state >> 8) % words.len(), (state >> 20) % words.len());
             mixed.swap(a, b);
         }
-        let _ = try_compile(&mixed.join(" "), Target::Pc);
+        let mixed = mixed.join(" ");
+        let _ = try_sounds(sounds, &mixed, Target::Pc);
+        // Code where there should only be sounds, and the other way around.
+        let _ = try_sounds(&mixed, sounds, Target::Pc);
     }
 }

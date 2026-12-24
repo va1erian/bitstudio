@@ -1,4 +1,4 @@
-//! The two ways to show a source file.
+//! The two ways to show a sound file.
 
 use super::super::msg::Msg;
 use bitstudio_sound::SoundView;
@@ -6,7 +6,7 @@ use xui::Ui;
 use xui::arrange::{Align, Handle, Layout, LayoutExt, column, panel, row, stack, toggle_button};
 use xui::widget::{Panel, ToggleButton};
 
-/// The two faces of a source file, and the buttons that choose one.
+/// The two faces of a sound file, and the buttons that choose one.
 #[derive(Default)]
 pub(crate) struct Faces {
     text_button: Handle<ToggleButton<Msg>>,

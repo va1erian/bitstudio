@@ -13,7 +13,7 @@
 // roll.rv     the dice that make them
 // scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting
-// sound.rv    music and effects
+// sound.snd   music and effects
 // spells.rv   spells, each with its script
 // story_*.rv  the areas: who is there, and the scripts they trigger
 // ui.rv       windows, messages and choices

@@ -150,9 +150,6 @@ let mut level: u8 = 0;
 let mut pause: u8 = 60;        // frames until the next wave
 let mut score: i32 = 0;
 
-sound PEW { instrument: lead, volume: 7, speed: 2, slide: -12, notes: "C6 G5" }
-sound BOOM { instrument: noise, volume: 12, speed: 4, decay: 2, notes: "C4 G3" }
-
 on start {
     front.text(1, 1, "SCORE");
     front.text(20, 1, "WAVE");
@@ -261,6 +258,15 @@ system show {
     front.number(7, 1, score, 5);
     front.number(25, 1, level as i32, 2);
 }
+```
+
+## The sounds
+
+The whole sound file, `src/sound.snd`:
+
+```snd
+sound PEW { instrument: lead, volume: 7, speed: 2, slide: -12, notes: "C6 G5" }
+sound BOOM { instrument: noise, volume: 12, speed: 4, decay: 2, notes: "C4 G3" }
 ```
 
 ## Going on

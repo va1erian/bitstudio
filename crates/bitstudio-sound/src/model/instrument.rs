@@ -101,7 +101,7 @@ pub fn builtin() -> &'static [Arc<Instrument>] {
     static BUILTIN: OnceLock<Vec<Arc<Instrument>>> = OnceLock::new();
     BUILTIN.get_or_init(|| {
         let sources = [Source {
-            name: "instruments.rv".into(),
+            name: "instruments.snd".into(),
             text: INSTRUMENTS.into(),
         }];
         let sounds = rivet_compiler::sounds(&sources);

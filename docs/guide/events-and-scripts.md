@@ -7,9 +7,16 @@ is run beside the game.
 
 ## Events
 
+The sound goes in a [sound file](sound.md), such as `src/sound.snd`:
+
+```snd
+sound DING { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
+```
+
+The rest is code:
+
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
-sound DING { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 
 fn landed(x: fix);
 

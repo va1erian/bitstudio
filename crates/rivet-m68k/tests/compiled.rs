@@ -21,8 +21,6 @@ let mut angle: u8 = 0;
 
 fn bounced(who: Entity);
 
-sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
-
 on start {
     front.text(1, 1, "SCORE");
     for i in 0..24 {
@@ -70,6 +68,9 @@ on bounced(who) {
     play(PING);
 }
 "#;
+
+const SOUNDS: &str =
+    "sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: \"E5 B5\" }";
 
 const FRAMES: u32 = 120;
 
@@ -161,10 +162,11 @@ const OPS: [HalOp; 17] = [
 ];
 
 fn build(entities: u16) -> Program {
-    let sources = [Source {
-        name: "game.rv".into(),
-        text: SOURCE.into(),
-    }];
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources = [source("game.rv", SOURCE), source("game.snd", SOUNDS)];
     let options = Options {
         target: Target::MegaDrive,
         title: "Trace".into(),

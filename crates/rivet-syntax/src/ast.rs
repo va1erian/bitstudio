@@ -33,6 +33,18 @@ pub enum Item {
     System(Name, Option<Expr>, Block),
     /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
+}
+
+/// The declarations of a sound file.
+#[derive(Clone, Debug, Default)]
+pub struct SoundFile {
+    /// In source order.
+    pub items: Vec<SoundItem>,
+}
+
+/// A declaration of a sound file.
+#[derive(Clone, Debug)]
+pub enum SoundItem {
     /// `sound NAME { key: value, .. }`
     Sound(Group),
     /// `music NAME { key: value, track { .. } .. }`

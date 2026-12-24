@@ -1,7 +1,8 @@
 // Sphere World: solids made of balls, turning in space.
 //
 // main.rv   what is shown, and for how long
-// show.rv   the sky, the words and the music
+// show.rv   the sky and the words
+// show.snd  the music
 // solid.rv  the shapes, and how one becomes the next
 // space.rv  turning, perspective and drawing
 

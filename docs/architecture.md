@@ -4,7 +4,7 @@ BitStudio is a game language, **Rivet**, with compilers for three machines and
 an IDE around them.
 
 ```text
- *.rv sources ─▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
+ *.rv, *.snd ──▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude/)         ├▶ rivet-m68k    Mega Drive ROM
                                                          └▶ rivet-w65816  Super Nintendo ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
@@ -39,9 +39,15 @@ an IDE around them.
   music are lowered to scalars, arrays and loops. A backend sees about ten
   statement kinds, ten expression kinds and eighteen hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
-  and entity drawing are in `prelude/*.rv` and compiled like any program, so they
+  and entity drawing are in `prelude/*.rv` (its instruments in `instruments.snd`) and compiled like any program, so they
   behave the same everywhere. Assembly is only for what touches hardware. A
   prelude function that is just one hardware operation costs no call.
+- **Data that an editor draws is not code.** `sound`, `music` and `instrument`
+  declarations are a small language of their own, in `.snd` files, with a parser
+  of their own (`rivet_syntax::parse_sounds`). The name of a source says which
+  reads it. The compiler keeps one tree of each kind for every source
+  (`rivet-compiler/src/trees.rs`), so a position names its file the same way in
+  both, and the two kinds share one namespace.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
   makes the 65816 pleasant to compile for.
 - **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
@@ -242,11 +248,12 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps.
 
-- **Songs and effects** (`bitstudio-sound`) are a second face of a `.rv` tab,
+- **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`
   with its numbers, which `rivet_compiler::sounds` works out even if other code
-  has mistakes. To play one, the `Book` writes a program with the project's
-  instruments and that piece alone, and the `Preview` thread builds it for all
+  has mistakes. To play one, the `Book` writes a sound file with the project's
+  instruments and that piece alone, and the code that plays it, and the `Preview`
+  thread builds that program for all
   three machines. Each program turns the backdrop green when it listens; then
   Start is pressed on all of them in the same frame, and they run in step.
   Choosing a machine only chooses whose samples reach the speakers.
@@ -265,7 +272,8 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   `model/guide.rs`; links to other files of the repository open in a browser.
   It can also have a window, which is an app of its own: `ui::guide::Reader` is the
   same in both, and the `Place` they share keeps the page and how far it was read.
-  `crates/rivet-project/tests/guide.rs` compiles all code marked `rust` in the first
+  `crates/rivet-project/tests/guide.rs` compiles all code marked `rust` (and sound
+  files marked `snd`) in the first
   two, a page being one program, and plays the recipes. Code that is not a whole
   program is marked `text`.
 

@@ -1,6 +1,6 @@
 //! `let` and `struct`.
 
-use super::{logs, messages};
+use super::{logs, messages, sound_messages};
 
 /// Asserts that `source` has exactly one problem, which mentions `part`.
 #[track_caller]
@@ -115,14 +115,19 @@ fn entities_in_a_value_are_only_errors() {
         "struct A { v: Entity = spawn(A) }",
         "struct A; let B = spawn(A);",
         "let B = none.alive();",
-        "struct A; sound S { notes: \"C4\", volume: spawn(A) }",
-        "sound S { notes: \"C4\", volume: spawn() }",
-        "sound S { notes: \"C4\", volume: none.alive() }",
-        "sound S { notes: \"C4\", volume: random(3) }",
-        "sound S { notes: \"C4\", volume: front.get(0, 0) }",
-        "sound S { notes: \"C4\", volume: \"a\".len() }",
     ] {
         assert!(!messages(source).is_empty(), "{source}");
+    }
+    for volume in [
+        "spawn(A)",
+        "spawn()",
+        "none.alive()",
+        "random(3)",
+        "front.get(0, 0)",
+        "\"a\".len()",
+    ] {
+        let sound = format!("sound S {{ notes: \"C4\", volume: {volume} }}");
+        assert!(!sound_messages(&sound, "struct A;").is_empty(), "{volume}");
     }
 }
 

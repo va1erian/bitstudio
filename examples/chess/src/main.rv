@@ -6,7 +6,7 @@
 // player.rv   choosing a move with the pad
 // title.rv    the title and its menu
 // status.rv   the words on the screen
-// sound.rv    music and effects
+// sound.snd   music and effects
 //
 // These know nothing of the screen, and are tested alone:
 //

@@ -443,11 +443,12 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
 
 #[test]
 fn ticks_and_sound_run_on_every_machine() {
-    let source = "music M { speed: 6, track { instrument: lead, volume: 12, notes: \"A4 C5\" } }
-        on start { play_music(M); }
+    let sounds = "music M { speed: 6, track { instrument: lead, volume: 12, notes: \"A4 C5\" } }";
+    let files = Unsaved::from([("src/sound.snd".into(), sounds.into())]);
+    let source = "on start { play_music(M); }
         system count { front.number(1, 1, screen.ticks as i32, 5); }";
     for target in Target::ALL {
-        let mut machine = machine(source, &Unsaved::new(), target);
+        let mut machine = machine(source, &files, target);
         let mut sound = Vec::new();
         for _ in 0..90 {
             machine.step([Pad(0); 2]).expect("it runs");

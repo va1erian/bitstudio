@@ -5,13 +5,13 @@ use rivet_compiler::Source;
 
 fn read(text: &str) -> Book {
     Book::read(&[Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     }])
 }
 
 fn one(text: &str) -> Arc<Piece> {
-    read(text).pieces("a.rv")[0].clone()
+    read(text).pieces("a.snd")[0].clone()
 }
 
 #[test]
@@ -43,25 +43,25 @@ fn what_the_text_leaves_out_is_filled_in() {
 
 #[test]
 fn songs_come_first_and_other_mistakes_do_not_matter() {
-    let book = read(
-        "sound A { notes: \"C4\" } music B { track { notes: \"C4\" } }
-         sound C { notes: \"X9\" } system s { nope(); }",
-    );
-    let found: Vec<_> = (book.pieces("a.rv").iter())
+    let sounds = "sound A { notes: \"C4\" } music B { track { notes: \"C4\" } }
+         sound C { notes: \"X9\" }";
+    let book = read(sounds).with("main.rv", "system s { nope(); }");
+    let found: Vec<_> = (book.pieces("a.snd").iter())
         .map(|p| (p.name.as_str(), p.problems.everywhere().is_some()))
         .collect();
     assert_eq!(found, [("B", false), ("A", false), ("C", true)]);
-    assert!(book.pieces("b.rv").is_empty());
+    assert!(book.pieces("b.snd").is_empty());
 }
 
 #[test]
 fn programs_stand_alone() {
-    let text = "let TWO: i16 = 2; let LOUD: i16 = 4 + TWO; // é\n
+    let constants = "let TWO: i16 = 2; let LOUD: i16 = 4 + TWO;";
+    let text = "// é\n
         instrument MINE { decay: LOUD, fm { noise: LOUD > 3 } }
         instrument BAD { fm { feedback: 99 } }
         sound S { /* é */ instrument: MINE, volume: LOUD * 2, slide: -4, notes: \"C4\" }";
-    let book = read(text);
-    let program = book.script(&book.pieces("a.rv")[0], 0, &[]).text;
+    let book = read(text).with("main.rv", constants);
+    let program = book.script(&book.pieces("a.snd")[0], 0, &[]).sounds;
     assert!(program.contains("instrument MINE { decay: 6, fm { noise: true } }"));
     assert!(program.contains("volume: 12, slide: -4"), "{program}");
     assert!(!program.contains("LOUD") && !program.contains("BAD"));

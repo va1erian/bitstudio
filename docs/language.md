@@ -28,10 +28,10 @@ system fall {
 }
 ```
 
-A program is every `.rv` file of the project's `src` folder. They share one
-namespace, and the order of declarations does not matter, except that **systems
-run in the order they are written**: `main.rv` first, then the other files by
-name.
+A program is every `.rv` file of the project's `src` folder, with the sounds of its
+[sound files](#sound), which end in `.snd`. They share one namespace, and the order of
+declarations does not matter, except that **systems run in the order they are
+written**: `main.rv` first, then the other files by name.
 
 ## Values
 
@@ -43,7 +43,7 @@ name.
 | `Entity` | an entity, or `none` |
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
 | `image`, `tiles`, `map`, `stage` | a picture, a [painted](#assets) tile sheet, a map, a set of graphics |
-| `sound`, `music` | a sound declared in the program |
+| `sound`, `music` | a sound declared in a [sound file](#sound) |
 | `color` | `color(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
 | `text` | a string constant |
@@ -555,7 +555,12 @@ as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];
 
 ## Sound
 
-```rust
+Sound is data that an editor draws, not code. It has a small language of its own, in
+**sound files**: the files of `src` that end in `.snd`. A sound file holds only `sound`,
+`music` and `instrument` declarations and comments; anything else in it is an error, and
+these three are not declarations of a `.rv` file.
+
+```snd
 sound HIT { instrument: growl, volume: 12, speed: 4, slide: -4, notes: "C6 G5" }
 
 music THEME {
@@ -566,8 +571,15 @@ music THEME {
 }
 ```
 
-`play(HIT)` plays an effect, `play_music(THEME)` loops a song of up to four
-tracks and `stop_music()` ends it. Each track loops on its own. A track has:
+Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
+to four tracks and `stop_music()` ends it. The names are shared with the whole program,
+so none can be used twice, and the values of a sound's settings may be constant
+expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
+have names of their own.
+
+The sources are taken in one order, `main.rv` first and then the others by name, of
+both kinds. Instruments are numbered in that order, as the notes first use them,
+which makes no difference to how a program sounds. Each track loops on its own. A track has:
 
 - `notes`: one word a step. `C4` or `F#3` strikes a note, `.` lets go, `-` holds
   the note before, and `|` is only for the reader. The name of an instrument
@@ -592,7 +604,7 @@ These instruments come with the language:
 Notes go up to G#8; higher ones sound as that one. A Mega Drive has one noise
 generator, which follows the loudest voice that asks for `hat`, `crash` or `noise`. On the Super Nintendo all noise has the pitch that was set last.
 
-In BitStudio, the **Sound** face of a `.rv` file (F6) shows all of this as a piano roll
+In BitStudio, the **Sound** face of a `.snd` file (F6) shows all of this as a piano roll
 and dials, plays it on each machine, and writes the same text: see
 [The sound editor](sound-editor.md).
 
@@ -602,7 +614,7 @@ An instrument is written for the FM chip of the Mega Drive, and sounds nearly th
 same on every machine: the PC imitates the chip, and a Super Nintendo plays short
 recordings of it, which the compiler makes.
 
-```rust
+```snd
 instrument PLUCK {
     decay: 1, vibrato: 2,
     fm {
@@ -645,7 +657,7 @@ then steady sooner. They are sent when the console is turned on, which takes abo
 second if they fill it, so a program with many instruments starts later there.
 
 The language's own are written the same way, in
-[instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
+[instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
 
 ## Other functions
 

@@ -3,14 +3,14 @@
 //! An instrument is written for the FM chip of the Mega Drive, and the other
 //! machines play it too. A program carries only those its notes name, and for the
 //! Super Nintendo, which plays recordings, at which notes. Those that come with
-//! the language are in `instruments.rv`; a program may use their names for its
+//! the language are in `instruments.snd`; a program may use their names for its
 //! own.
 
 use std::collections::HashMap;
 
 use rivet_mir::Target;
 use rivet_mir::instruments::{FmInstrument, FmPatch, MAX_RECORDINGS, NoteRange, Operator};
-use rivet_syntax::ast::{Expr, ExprKind, File, Group, Item, Setting};
+use rivet_syntax::ast::{Expr, ExprKind, Group, Setting, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::context::{Checked, Context};
@@ -78,9 +78,9 @@ impl Instruments<'_> {
 }
 
 /// Checks every declaration. The language's own come first in `trees`.
-pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
     for item in trees.iter().flat_map(|f| &f.items) {
-        let Item::Instrument(group) = item else {
+        let SoundItem::Instrument(group) = item else {
             continue;
         };
         let name = &group.name;

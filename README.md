@@ -62,6 +62,7 @@ system fall {
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **A canvas** takes lines, shapes and solids in space, the same to the pixel everywhere.
+- **Songs, effects and instruments** are data in `.snd` files, which the editor draws.
 - **Instruments** are FM synthesis on every machine, from a library or your own. The
   Super Nintendo plays recordings of them that the compiler makes.
 - **Gradients, copper bars and waves**: colours and scroll that change from line

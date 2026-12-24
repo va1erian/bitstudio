@@ -8,14 +8,14 @@ use std::time::{Duration, Instant};
 
 fn book(text: &str) -> Book {
     Book::read(&[Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     }])
 }
 
 fn script(text: &str, from: u32) -> Script {
     let book = book(text);
-    book.script(&book.pieces("a.rv")[0], from, &[])
+    book.script(&book.pieces("a.snd")[0], from, &[])
 }
 
 const EFFECT: &str = "sound S { notes: \"C4 E4\" }";
@@ -123,7 +123,7 @@ fn keys_are_heard_and_forgotten_after_a_while() {
 fn a_program_that_cannot_be_built_is_over_with_the_reasons() {
     let (mut preview, told) = preview();
     let mut wrong = script(EFFECT, 0);
-    wrong.text = "on start { nope(); }".into();
+    wrong.code = "on start { nope(); }".into();
     preview.play(Request::piece(wrong.clone(), 0, false));
     let news = wait(&preview, &told, |news| news.progress == Progress::Over);
     assert_eq!(news.problems.len(), 3);

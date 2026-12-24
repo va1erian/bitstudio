@@ -4,7 +4,8 @@ use rivet_machine::Machine;
 use rivet_project::{Game, MANIFEST, Manifest, Project, Target, Unsaved};
 
 /// Builds `source` as the program of the project in `tests/data`, with
-/// `files` in place of the ones on disk, the manifest among them.
+/// `files` in place of the ones on disk, the manifest among them. Sounds go in
+/// `src/sound.snd`.
 pub fn machine(source: &str, files: &Unsaved, target: Target) -> Box<dyn Machine> {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let mut project = Project::open(root).expect("a manifest");

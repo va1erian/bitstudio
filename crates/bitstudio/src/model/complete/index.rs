@@ -1,6 +1,7 @@
 //! The names a project's sources declare.
 
-use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, Variable};
+use rivet_compiler::is_sound_file;
+use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, SoundItem, Variable};
 use std::collections::BTreeMap;
 use xui_code_editor::CompletionKind;
 
@@ -35,9 +36,9 @@ pub struct Index {
 }
 
 impl Index {
-    /// Reads every source, then the instruments that come with the language.
-    /// Code with mistakes contributes what parses.
-    pub fn build<'a>(sources: impl IntoIterator<Item = &'a str>) -> Index {
+    /// Reads every source, given by its name and text, then the instruments that
+    /// come with the language. Code with mistakes contributes what parses.
+    pub fn build<'a>(sources: impl IntoIterator<Item = (&'a str, &'a str)>) -> Index {
         let mut index = Index::default();
         use CompletionKind::Property;
         for (component, fields) in [
@@ -55,7 +56,12 @@ impl Index {
         }
         // Globals that are structs, whose fields may be declared later.
         let mut instances = Vec::new();
-        for source in sources.into_iter().chain([rivet_compiler::INSTRUMENTS]) {
+        let language = [("instruments.snd", rivet_compiler::INSTRUMENTS)];
+        for (name, source) in sources.into_iter().chain(language) {
+            if is_sound_file(name) {
+                index.sounds(source);
+                continue;
+            }
             let (file, _) = rivet_syntax::parse(0, source);
             for item in &file.items {
                 index.item(item);
@@ -123,6 +129,18 @@ impl Index {
         }
     }
 
+    /// The names a sound file declares.
+    fn sounds(&mut self, source: &str) {
+        for item in rivet_syntax::parse_sounds(0, source).0.items {
+            let (group, detail) = match &item {
+                SoundItem::Sound(group) => (group, "sound"),
+                SoundItem::Music(group) => (group, "music"),
+                SoundItem::Instrument(group) => (group, "instrument"),
+            };
+            self.global(&group.name, detail, CompletionKind::Variable);
+        }
+    }
+
     fn item(&mut self, item: &Item) {
         use CompletionKind::{Function as Call, Module, Other, Variable};
         match item {
@@ -142,9 +160,6 @@ impl Index {
                 let kind = if function.body.is_some() { Call } else { Other };
                 self.global(&function.name, signature(function), kind);
             }
-            Item::Sound(sound) => self.global(&sound.name, "sound", Variable),
-            Item::Music(song) => self.global(&song.name, "music", Variable),
-            Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
             Item::System(..) | Item::Handler(..) => {}
         }
     }

@@ -8,6 +8,7 @@ mod listing;
 mod raster;
 mod review;
 mod scripts;
+mod sound_files;
 mod values;
 mod world;
 
@@ -59,6 +60,24 @@ fn try_with(source: &str, options: &Options) -> Result<Program, Vec<Diagnostic>>
 
 fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
     try_with(source, &options(target))
+}
+
+/// The sources of a program with a sound file beside its code.
+fn with_sounds(sounds: &str, code: &str) -> [Source; 2] {
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    [source("main.rv", code), source("sound.snd", sounds)]
+}
+
+fn try_sounds(sounds: &str, code: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    compile(&with_sounds(sounds, code), &Project, &options(target))
+}
+
+fn sound_messages(sounds: &str, code: &str) -> Vec<String> {
+    let problems = try_sounds(sounds, code, Target::Pc).expect_err("it has a problem");
+    problems.into_iter().map(|p| p.message).collect()
 }
 
 fn compiled(source: &str) -> Program {

@@ -22,12 +22,26 @@ pub fn program_for(source: &str, target: Target) -> Program {
     with_font(source, target, Font::default())
 }
 
+/// A program with the declarations of a sound file beside its code.
+pub fn with_sounds(sounds: &str, source: &str, target: Target) -> Program {
+    build(
+        &[("main.rv", source), ("sound.snd", sounds)],
+        target,
+        Font::default(),
+    )
+}
+
 /// The same, for a program that writes letters of their own width.
 pub fn with_font(source: &str, target: Target, font: Font) -> Program {
-    let sources = [Source {
-        name: "main.rv".into(),
-        text: source.into(),
-    }];
+    build(&[("main.rv", source)], target, font)
+}
+
+fn build(files: &[(&str, &str)], target: Target, font: Font) -> Program {
+    let source = |&(name, text): &(&str, &str)| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources: Vec<Source> = files.iter().map(source).collect();
     let options = Options {
         target,
         title: "TEST".into(),

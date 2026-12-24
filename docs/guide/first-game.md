@@ -3,7 +3,7 @@
 Choose **File > New project** and pick the **Starter**, then press F5. A ship flies and
 catches stars: arrows move it. This page builds a smaller game step by step, to show
 what the parts are. You can type along in `src/main.rv` of a starter project, after
-deleting what is in it.
+deleting what is in it and in `src/sound.snd`.
 
 ## A picture on the screen
 

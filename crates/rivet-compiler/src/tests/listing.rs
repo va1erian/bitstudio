@@ -2,14 +2,12 @@
 
 use rivet_mir::Target;
 
-use crate::{Literal, Source, sounds};
+use super::with_sounds;
+use crate::{Literal, sounds};
 
-fn listed(text: &str) -> (crate::Sounds, Vec<(String, Literal)>) {
-    let source = Source {
-        name: "main.rv".into(),
-        text: text.into(),
-    };
-    let sounds = sounds(&[source]);
+/// What is told about a sound file beside `code`, with the text of each literal.
+fn listed(code: &str, text: &str) -> (crate::Sounds, Vec<(String, Literal)>) {
+    let sounds = sounds(&with_sounds(text, code));
     let cut = |span: &rivet_syntax::Span| text[span.start as usize..span.end as usize].to_owned();
     let mut found: Vec<_> = sounds.literals.iter().collect();
     found.sort_by_key(|(span, _)| span.start);
@@ -21,9 +19,9 @@ fn listed(text: &str) -> (crate::Sounds, Vec<(String, Literal)>) {
 fn settings_come_with_their_numbers_whatever_else_is_wrong() {
     let (sounds, found) = listed(
         "let LOUD: i16 = 9;
-        sound S { volume: LOUD + 1, slide: -4, notes: \"C4\" }
-        instrument HISS { fm { noise: LOUD > 3 } }
         system broken { nothing_like_this(); }",
+        "sound S { volume: LOUD + 1, slide: -4, notes: \"C4\" }
+        instrument HISS { fm { noise: LOUD > 3 } }",
     );
     assert!(sounds.problems.is_empty(), "{:?}", sounds.problems);
     assert_eq!(
@@ -52,7 +50,7 @@ fn the_room_that_instruments_take_is_counted() {
         format!("{declared}{}{}", effect("S"), effect("T"))
     };
     let used = |count| {
-        let (sounds, _) = listed(&program(count));
+        let (sounds, _) = listed("", &program(count));
         let many = sounds.problems.iter().filter(|(target, problem)| {
             *target == Target::Snes && problem.message.contains("more than 64 recordings")
         });
@@ -68,7 +66,7 @@ fn the_room_that_instruments_take_is_counted() {
 
 #[test]
 fn a_mistake_in_a_sound_is_reported_and_has_no_number() {
-    let (sounds, found) = listed("sound S { speed: 5, volume: 99, notes: \"C4\" }");
+    let (sounds, found) = listed("", "sound S { speed: 5, volume: 99, notes: \"C4\" }");
     assert_eq!(found, [("5".to_owned(), Literal::Number(5))]);
     assert!(sounds.problems[0].1.message.contains("0 to 15"));
 }
@@ -85,7 +83,7 @@ fn the_tables_say_what_is_accepted() {
              {PLAIN} {PLAIN} {PLAIN} }} }}"
         )
     };
-    let accepts = |text: String| listed(&text).0.problems.is_empty();
+    let accepts = |text: String| listed("", &text).0.problems.is_empty();
     let check = |fields: &[Field], text: &dyn Fn(&str) -> String| {
         for field in fields {
             let at = |value: i16| accepts(text(&format!("{}: {value},", field.name)));

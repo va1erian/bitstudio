@@ -1,7 +1,8 @@
 //! Scripts: functions that are run later, and wait while the world goes on.
 //! And events: functions whose bodies are written with `on`.
 
-use super::{compiled, logs, messages, run_with};
+use super::{logs, messages, run_with, sound_messages, try_sounds};
+use rivet_mir::Target;
 
 #[test]
 fn a_script_waits_while_systems_run() {
@@ -126,7 +127,7 @@ fn only_the_program_itself_starts() {
 #[test]
 fn nothing_else_can_be_called_start() {
     // Instruments have names of their own, apart from all others.
-    compiled("instrument start { fm { noise: true } }");
+    assert!(try_sounds("instrument start { fm { noise: true } }", "", Target::Pc).is_ok());
     for own in [
         "struct start;",
         "enum start { A }",
@@ -134,14 +135,19 @@ fn nothing_else_can_be_called_start() {
         "let start = tiles(\"a.png\");",
         "let start = map(\"a.map\");",
         "let start = stage();",
-        "sound start { notes: \"C4\" }",
-        "music start { track { notes: \"C4\" } }",
     ] {
         let found = messages(own);
         assert!(
             found.contains(&"`start` is part of the language".to_string()),
             "{own}: {found:?}"
         );
+    }
+    for own in [
+        "sound start { notes: \"C4\" }",
+        "music start { track { notes: \"C4\" } }",
+    ] {
+        let found = sound_messages(own, "");
+        assert_eq!(found, ["`start` is part of the language"], "{own}");
     }
 }
 

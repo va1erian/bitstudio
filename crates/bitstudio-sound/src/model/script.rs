@@ -1,5 +1,6 @@
-//! The programs that previews run. They use only the public language, and hold
-//! the project's instruments and one thing to play.
+//! The programs that previews run. They use only the public language: a sound
+//! file with the project's instruments and one thing to play, and the code that
+//! plays it.
 
 use rivet_compiler::DEFAULT_INSTRUMENT;
 use rivet_compiler::settings::Field;
@@ -32,8 +33,10 @@ pub fn word(pitch: u8) -> String {
 /// What a preview plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Script {
-    /// The program. Its backdrop turns green as soon as it listens.
-    pub text: String,
+    /// The program's sound file.
+    pub sounds: String,
+    /// Its code. The backdrop turns green as soon as it listens.
+    pub code: String,
     /// The frame of the piece at which it begins.
     pub start: u32,
     /// The frame of the piece at which an effect is over.
@@ -111,9 +114,9 @@ impl Book {
         // Edits of a declaration that parses, which one with a mistake may not.
         let text = edited(&piece.text, &edits).unwrap_or_else(|| piece.text.clone());
         Script {
-            text: format!(
-                "{}{text}\n{LISTEN}system listen {{ if pad.pressed.start {{ {play}({}); }} }}\n",
-                self.instrument_texts(),
+            sounds: format!("{}{text}\n", self.instrument_texts()),
+            code: format!(
+                "{LISTEN}system listen {{ if pad.pressed.start {{ {play}({}); }} }}\n",
                 piece.name
             ),
             start,
@@ -143,13 +146,13 @@ impl Book {
         let names: Vec<String> = (0..KEYS).map(|key| format!("KEY{key}")).collect();
         let bits: Vec<String> = KEY_BITS.iter().enumerate().map(bit).collect();
         Script {
-            text: format!(
-                "{}{songs}let KEYS: [music; {KEYS}] = [{}];\nlet mut down: u16 = 0;\n\
+            sounds: format!("{}{songs}", self.instrument_texts()),
+            code: format!(
+                "let KEYS: [music; {KEYS}] = [{}];\nlet mut down: u16 = 0;\n\
                  {LISTEN}system listen {{\n    let mut key: u16 = 0;\n{}    \
                  if key != down {{\n        down = key;\n        \
                  if key == 0 {{ stop_music(); }} else {{ play_music(KEYS[key - 1]); }}\n    \
                  }}\n}}\n",
-                self.instrument_texts(),
                 names.join(", "),
                 bits.concat()
             ),

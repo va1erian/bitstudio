@@ -1,10 +1,21 @@
-use super::parse;
-use crate::ast::{Binary, ExprKind, Item, StmtKind};
+use super::{parse, parse_sounds};
+use crate::ast::{Binary, ExprKind, Item, SoundItem, StmtKind};
 
 fn items(source: &str) -> Vec<Item> {
     let (file, problems) = parse(0, source);
     assert!(problems.is_empty(), "{problems:?}");
     file.items
+}
+
+fn sounds(source: &str) -> Vec<SoundItem> {
+    let (file, problems) = parse_sounds(0, source);
+    assert!(problems.is_empty(), "{problems:?}");
+    file.items
+}
+
+fn sound_messages(source: &str) -> Vec<String> {
+    let problems = parse_sounds(0, source).1;
+    problems.into_iter().map(|p| p.message).collect()
 }
 
 fn messages(source: &str) -> Vec<String> {
@@ -45,18 +56,26 @@ fn every_declaration_parses() {
         let T2: tiles = tiles("b.png");
         let M = map("c.map");
         let S2 = stage(BALL, T2);
+    "#;
+    assert_eq!(items(source).len(), 17);
+}
+
+#[test]
+fn every_declaration_of_a_sound_file_parses() {
+    let source = r#"
+        // A comment.
         sound S { instrument: lead, notes: "C4" }
         music X { speed: 6, track { instrument: bass, notes: "C4" } track { notes: "." } }
         instrument L { decay: 2, fm { algorithm: 7, operator { level: 9 } operator { } } wave { waves: "9" } }
     "#;
-    assert_eq!(items(source).len(), 20);
+    assert_eq!(sounds(source).len(), 3);
 }
 
 #[test]
 fn a_block_reaches_from_its_name_to_its_brace() {
     let source = "music M { speed: 6, track { notes: \".\" } } sound S { notes: \"-\" }";
     let cut = |span: crate::Span| &source[span.start as usize..span.end as usize];
-    let [Item::Music(song), Item::Sound(sound)] = &items(source)[..] else {
+    let [SoundItem::Music(song), SoundItem::Sound(sound)] = &sounds(source)[..] else {
         panic!("not a song and a sound")
     };
     assert_eq!(cut(song.span), "M { speed: 6, track { notes: \".\" } }");
@@ -84,6 +103,30 @@ fn former_asset_words_say_what_to_write() {
             "{old}: {found:?}"
         );
     }
+}
+
+#[test]
+fn a_sound_declaration_does_not_belong_in_code() {
+    for word in ["sound", "music", "instrument"] {
+        let source = format!("{word} A {{ speed: 1 }}\nfn f() {{}}\n{word} B {{ }}");
+        let found = messages(&source);
+        assert_eq!(found.len(), 2, "{word}: {found:?}");
+        assert!(found[0].contains("write it in a `.snd` file"), "{found:?}");
+    }
+}
+
+#[test]
+fn code_does_not_belong_in_a_sound_file() {
+    let source = "sound A { notes: \"C4\" }\nfn f() { let x = 1; { } }\n\
+        sound B { notes: \"C4\" }\nlet Z = 1;\nmusic C { track { notes: \".\" } }";
+    let (file, problems) = parse_sounds(0, source);
+    assert_eq!(file.items.len(), 3, "{problems:?}");
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems[0].message.contains("`.rv` file"), "{problems:?}");
+    assert_eq!(
+        problems[0].span.start as usize,
+        source.find("fn").unwrap_or(0)
+    );
 }
 
 #[test]
@@ -226,7 +269,7 @@ fn hostile_nesting_is_an_error_not_a_crash() {
         assert!(!messages(&source).is_empty(), "{piece}");
     }
     let blocks = format!("music M {{ {} }}", "a {".repeat(20_000));
-    assert!(!messages(&blocks).is_empty());
+    assert!(!sound_messages(&blocks).is_empty());
 }
 
 #[test]
@@ -237,13 +280,25 @@ fn unfinished_programs_end() {
         "system s if",
         "fn f()",
         "on a(",
-        "music M { track {",
-        "music M { speed: 1 track",
-        "instrument I { fm { operator { level: 1 }",
         "enum E { A",
         "\"",
         "for",
     ] {
         assert!(!messages(source).is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn unfinished_sound_files_end() {
+    for source in [
+        "sound",
+        "sound S {",
+        "music M { track {",
+        "music M { speed: 1 track",
+        "instrument I { fm { operator { level: 1 }",
+        "\"",
+        "}}} sound",
+    ] {
+        assert!(!sound_messages(source).is_empty(), "{source}");
     }
 }

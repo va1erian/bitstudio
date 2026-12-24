@@ -4,13 +4,14 @@ use std::collections::{HashMap, HashSet};
 
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
-use rivet_syntax::ast::{File, Item, Name};
+use rivet_syntax::ast::{File, Item, Name, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::context::{Context, Pools, START, Symbol};
 use crate::instruments::{self, Instruments};
 use crate::lower::Lowerer;
 use crate::raster::Raster;
+use crate::trees::Trees;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, copies, inline, prune, sound};
 
@@ -21,17 +22,18 @@ const MAX_TABLE_BYTES: usize = 32 * 1024;
 const MAX_FUNCS: usize = 8192;
 
 pub fn lower(
-    trees: &[File],
+    trees: &Trees,
     sources: &[Source],
     files: &dyn Files,
     options: &Options,
     problems: &mut Vec<Diagnostic>,
 ) -> Program {
     let mut cx = context(options, problems);
+    let (trees, sound_trees) = (&trees.code, &trees.sounds);
     collect::types(&mut cx, trees);
     let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics);
-    sounds(&mut cx, trees);
+    sounds(&mut cx, sound_trees);
     collect::values(&mut cx, trees);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let mut funcs = functions(&mut cx, trees, &lines);
@@ -192,13 +194,13 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
 }
 
 /// Declares the instruments, sounds and songs.
-pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
     instruments::declare(cx, trees);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {
-            Item::Sound(group) => sound::sound(cx, group),
-            Item::Music(group) => sound::music(cx, group),
-            _ => {}
+            SoundItem::Sound(group) => sound::sound(cx, group),
+            SoundItem::Music(group) => sound::music(cx, group),
+            SoundItem::Instrument(_) => {}
         }
     }
 }
