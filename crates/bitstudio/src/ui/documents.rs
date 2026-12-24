@@ -186,6 +186,8 @@ impl Studio {
         self.retitle(self.tabs.len() - 1);
         self.select_tab(self.tabs.len() - 1);
         self.mark_problems();
+        // Another window can send a tab here while a form is open.
+        self.raise_form();
         Ok(())
     }
 

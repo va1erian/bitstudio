@@ -211,3 +211,29 @@ fn without_a_project_the_start_page_comes_back_behind_the_window() {
         assert_eq!(w.state().tabs.len(), 1);
     });
 }
+
+#[test]
+fn a_form_stays_above_the_guide_that_comes_back() {
+    for project in [true, false] {
+        let fixture = Fixture::new("detach-form");
+        with_windows(&fixture, project, move |w| {
+            w.send(Msg::Do(Cmd::Guide));
+            w.send(Msg::Guide(GuideMsg::Move));
+            w.send(Msg::Do(Cmd::ShowExplorer));
+            w.send(Msg::Do(Cmd::NewProject));
+            let before = w.picture(MAIN);
+            w.click(2, AS_A_TAB);
+            assert!(!w.state().guide_detached);
+            let after = w.picture(MAIN);
+            save(&after, &format!("guide-under-form-{project}"));
+            // The form, without its rounded corners.
+            for y in 330..620 {
+                let row = (y * 1440 + 490) * 4..(y * 1440 + 950) * 4;
+                assert!(
+                    before.pixels()[row.clone()] == after.pixels()[row],
+                    "row {y}"
+                );
+            }
+        });
+    }
+}

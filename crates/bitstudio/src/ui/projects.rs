@@ -155,9 +155,6 @@ impl Studio {
 
     pub(super) fn open_form(&mut self, form: Form, ui: &Ui<Msg>) {
         self.form = Some(form);
-        // Floating panels go back above anything new in the area when it is
-        // laid out, so that has to happen before the form is raised.
-        self.ui.relayout();
         // Raised before its content is made: later nodes are drawn on top,
         // and editors opened since the window was built are later ones.
         self.show_form(true);
@@ -184,14 +181,24 @@ impl Studio {
         self.ui.set_visible(scrim, show);
         self.ui.set_visible(card, show);
         if show {
-            self.ui.raise(scrim);
-            self.ui.raise(card);
+            self.raise_form();
             // Keys must not reach the editor or the game behind the form.
             self.ui.focus(card);
         } else if was_open {
             self.focus_editor();
         }
         self.ui.invalidate_layout();
+    }
+
+    /// Puts an open form above everything made since.
+    pub(super) fn raise_form(&self) {
+        if self.form_open.get() {
+            // Floating panels go back above anything new in the area when it is
+            // laid out, so that has to happen before the form is raised.
+            self.ui.relayout();
+            self.ui.raise(self.widgets.scrim.get().0.id());
+            self.ui.raise(self.widgets.form.get().id());
+        }
     }
 
     pub(super) fn field_text(&mut self, field: usize, value: String) {
