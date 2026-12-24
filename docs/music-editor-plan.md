@@ -2,6 +2,9 @@
 
 Status: phases 1 to 5 are built, the optional sixth is not. Numbers marked *measured* come from
 throwaway code, a release build on one Windows PC. Those marked *calculated* do not.
+Since then instruments have lost their `wave` part: every machine plays the FM one (see
+[Your own instruments](language.md#your-own-instruments)), so what this plan says about
+waves, their panel and missing parts no longer applies.
 
 ## In short
 

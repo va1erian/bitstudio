@@ -36,7 +36,7 @@ impl Remarks {
         };
         let count = |limit| met.iter().filter(|(_, other)| *other == limit).count();
         Remarks(Target::ALL.map(|target| {
-            let own = Limit::ALL.into_iter().filter(|l| l.target() == target);
+            let own = Limit::ALL.into_iter().filter(|l| l.is_on(target));
             let counted = own.map(|limit| (limit, count(limit)));
             Remark {
                 problem: entry.and_then(|e| Some(e.problems().on(target)?.to_owned())),

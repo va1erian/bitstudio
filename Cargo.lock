@@ -2490,12 +2490,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "rivet-fm"
+version = "0.1.0"
+dependencies = [
+ "rivet-mir",
+]
+
+[[package]]
 name = "rivet-m68k"
 version = "0.1.0"
 dependencies = [
  "m68000-emu",
  "rivet-compiler",
  "rivet-emu",
+ "rivet-fm",
  "rivet-machine",
  "rivet-mir",
 ]
@@ -2521,6 +2529,7 @@ version = "0.1.0"
 name = "rivet-pc"
 version = "0.1.0"
 dependencies = [
+ "rivet-fm",
  "rivet-machine",
  "rivet-mir",
 ]
@@ -2573,6 +2582,7 @@ dependencies = [
  "rivet-assets",
  "rivet-compiler",
  "rivet-emu",
+ "rivet-fm",
  "rivet-machine",
  "rivet-mir",
  "rivet-pc",

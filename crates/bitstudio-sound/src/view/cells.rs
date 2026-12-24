@@ -1,10 +1,11 @@
 //! The settings that the panels show, by row. A test compares them with those
 //! the compiler accepts.
 
-use rivet_compiler::settings::{ENVELOPE, FM, MANNER, OPERATOR, SWEEP};
+use rivet_compiler::settings::{FM, MANNER, OPERATOR};
 
 use super::cell::Cell;
-use crate::model::{Fm, Instrument, Piece, TRACK, Wave};
+use super::envelope::SETTINGS;
+use crate::model::{Fm, Instrument, Piece, TRACK};
 use crate::text::{Edit, Place};
 
 /// The operators of a voice that was noise.
@@ -76,33 +77,8 @@ pub(super) fn operator(fm: &Fm, at: usize) -> (Vec<Cell>, Vec<Cell>) {
         return (Vec::new(), Vec::new());
     };
     let mut cells = Cell::numbers(&fm.place.block(at), &OPERATOR, values);
-    let others = cells.split_off(ENVELOPE.len());
+    let others = cells.split_off(SETTINGS);
     (cells, others)
-}
-
-/// The settings of a wave but for its harmonics. Noise has only an envelope.
-pub(super) fn wave(wave: &Wave) -> Vec<Cell> {
-    let place = &wave.place;
-    let settings = SWEEP.iter().map(|field| unset(place, field.name));
-    let mut noise: Vec<Edit> = settings.collect();
-    noise.extend([unset(place, "waves"), set(place, "noise", "true")]);
-    let tone = vec![
-        Edit::string(place.clone(), "waves", "99 50 33 25 20 17 14 12"),
-        unset(place, "noise"),
-    ];
-    let mut cells = vec![Cell::switch("noise", &wave.noise, [tone, noise])];
-    if !wave.noise.on {
-        let mut fields = SWEEP;
-        // It cannot be more than there are waves.
-        fields[2].high = wave.waves.len() as i16;
-        cells.extend(Cell::numbers(place, &fields, &wave.sweep));
-    }
-    cells
-}
-
-/// The settings of the envelope of a wave.
-pub(super) fn envelope(wave: &Wave) -> Vec<Cell> {
-    Cell::numbers(&wave.place, &ENVELOPE, &wave.envelope)
 }
 
 #[cfg(test)]
@@ -122,7 +98,6 @@ mod tests {
 
     const VOICE: &str = "instrument I {
     fm { algorithm: 2, operator {} operator { decay: 3 } operator {} operator {} }
-    wave { sweep: 3, waves: \"9 9 | 8\", repeat: 2, attack: 9 }
 }";
 
     fn names(cells: &[Cell]) -> BTreeSet<String> {
@@ -155,8 +130,7 @@ mod tests {
         let book = read(VOICE);
         let instrument = &book.instruments("a.rv")[0];
         let voice = instrument.fm.as_ref().unwrap();
-        let table = instrument.wave.as_ref().unwrap();
-        let own = known("instrument I { ?? wave { waves: \"9\" } }");
+        let own = known("instrument I { ?? fm { noise: true } }");
         assert_eq!(own, names(&manner(instrument)));
         let four = "operator {} ".repeat(4);
         let inner = known(&format!("instrument I {{ fm {{ ?? {four} }} }}"));
@@ -165,9 +139,6 @@ mod tests {
         let inner = known(&format!("instrument I {{ fm {{ {four} }} }}"));
         let (pictured, others) = operator(voice, 1);
         assert_eq!(inner, names(&[pictured, others].concat()));
-        let inner = known("instrument I { wave { ?? waves: \"9\" } }");
-        let shown = names(&[wave(table), envelope(table)].concat());
-        assert_eq!(with_noise(inner), shown);
     }
 
     #[test]
@@ -196,26 +167,16 @@ mod tests {
     fn noise_and_back_is_always_right() {
         let mut text = VOICE.to_owned();
         for _ in 0..2 {
-            for part in [fm_edits, wave_edits] {
-                text = edited(&text, &part(&text)).expect("it is there");
-                let book = read(&text);
-                let problems = &book.instruments("a.rv")[0].problems;
-                assert_eq!(*problems, crate::Problems::default(), "{text}");
-            }
+            text = edited(&text, &noise_edits(&text)).expect("it is there");
+            let book = read(&text);
+            let problems = &book.instruments("a.rv")[0].problems;
+            assert_eq!(*problems, crate::Problems::default(), "{text}");
         }
-        assert!(
-            text.contains("decay: 8") && text.contains("attack: 9"),
-            "{text}"
-        );
+        assert!(text.contains("decay: 8"), "{text}");
     }
 
-    fn fm_edits(text: &str) -> Vec<Edit> {
+    fn noise_edits(text: &str) -> Vec<Edit> {
         let book = read(text);
         fm(book.instruments("a.rv")[0].fm.as_ref().unwrap())[0].turned()
-    }
-
-    fn wave_edits(text: &str) -> Vec<Edit> {
-        let book = read(text);
-        wave(book.instruments("a.rv")[0].wave.as_ref().unwrap())[0].turned()
     }
 }

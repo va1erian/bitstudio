@@ -30,13 +30,13 @@ impl fmt::Display for Literal {
 
 /// How much room the instruments that a program plays take. More than
 /// [`MAX_INSTRUMENTS`](crate::MAX_INSTRUMENTS) or
-/// [`MAX_WAVES`](rivet_mir::instruments::MAX_WAVES) is a problem.
+/// [`MAX_RECORDINGS`](rivet_mir::instruments::MAX_RECORDINGS) is a problem.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Usage {
     /// How many there are.
     pub instruments: usize,
-    /// The waves they have together.
-    pub waves: usize,
+    /// The recordings a Super Nintendo needs of them.
+    pub recordings: usize,
 }
 
 /// The sounds, songs and instruments of a program.
@@ -48,7 +48,7 @@ pub struct Sounds {
     /// position of its value. Those with a mistake are not there.
     pub literals: HashMap<Span, Literal>,
     /// What is wrong with the syntax, the constants and the sounds, and for
-    /// which machine: an instrument may lack the part that one of them plays.
+    /// which machine: the Super Nintendo has room for fewer instruments.
     pub problems: Vec<(Target, Diagnostic)>,
     /// The most that any machine needs for them.
     pub usage: Usage,
@@ -71,7 +71,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
         let (numbers, used) = checked(&trees, target, &mut found);
         literals.extend(numbers);
         usage.instruments = usage.instruments.max(used.instruments);
-        usage.waves = usage.waves.max(used.waves);
+        usage.recordings = usage.recordings.max(used.recordings);
         problems.extend(found.into_iter().map(|problem| (target, problem)));
     }
     literals.retain(|span, _| span.file != PRELUDE_FILE);

@@ -1,60 +1,60 @@
 //! Tables the sound runtime reads, generated at build time.
 
-use rivet_mir::instruments::WaveInstrument;
-
-use crate::spc::LENGTHS;
+use crate::samples::{Envelope, UNCHANGED, Zones};
 
 /// Voice volume per level, about 2 dB apart, as a DSP `VOL` value.
 pub(crate) const VOLUMES: [u16; 16] = [0, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 64, 80];
 
-/// DSP pitch for each sixteenth of a semitone, with the sample that plays it in
-/// the top two bits. A loop of `n` samples played at pitch `p` sounds at
-/// `p * 32000 / 4096 / n` Hz. A wave is there with 64, 32, 16 and 8 samples
-/// ([`LENGTHS`]), and a note takes the longest of which the DSP need not skip
-/// any: what it skips comes back as false tones.
-pub(crate) fn pitches() -> Vec<u16> {
-    (0..2048)
-        .map(|i| {
-            let semitones = f64::from(i) / 16.0 - 69.0;
-            let frequency = 440.0 * (semitones / 12.0).exp2();
-            let pitch = |n: usize| (frequency * n as f64 * 4096.0 / 32_000.0).round() as u16;
-            let last = LENGTHS.len() - 1;
-            let fits = LENGTHS.iter().position(|&n| pitch(n) <= 0x1000);
-            let size = fits.unwrap_or(last);
-            pitch(LENGTHS[size]).max(1) | (size as u16) << 14
-        })
-        .collect()
+/// The highest value of a DSP `PITCH` register, for four times as fast as recorded
+/// (fullsnes, "SNES APU DSP BRR Pitch").
+const FASTEST: f64 = 16_383.0;
+
+/// DSP pitch for each sixteenth of a semitone, from what a pitch and the offset of
+/// a recording come to.
+pub(crate) fn pitches() -> impl Iterator<Item = u16> {
+    (0..2048).map(|i| {
+        let octaves = f64::from(i - i32::from(UNCHANGED)) / 192.0;
+        (4096.0 * octaves.exp2()).round().min(FASTEST) as u16
+    })
 }
 
-/// The records of the instruments, as `runtime/sound.s` describes them.
-pub(crate) fn instruments(instruments: &[WaveInstrument]) -> Vec<u16> {
-    let mut wave = 0;
-    let mut words = Vec::new();
-    for instrument in instruments {
-        let e = &instrument.envelope;
-        let adsr1 = 0x80 | e.decay << 4 | e.attack;
-        let adsr2 = e.sustain << 5 | e.fade;
-        // GAIN: fall exponentially.
-        let gain = 0xA0 | u16::from(e.release);
-        words.extend([u16::from_le_bytes([adsr1, adsr2]), gain]);
-        // Noise plays over any sample; without a sweep, it stays at that one.
-        let Some(table) = instrument.table() else {
-            words.extend([0, 0, 0, 255, 0, 1]);
-            continue;
-        };
-        let samples = LENGTHS.len() as u16;
-        let last = (table.waves.len() - 1) as u16;
-        words.extend([
-            wave * samples,
-            last * samples,
-            u16::from(table.repeat_from) * samples,
-            u16::from(table.sweep),
-            table.octaves_below() as u16 * 12 * 16,
-            0,
-        ]);
-        wave += last + 1;
+/// The bytes of a zone.
+const RECORD: u16 = 16;
+
+/// The zones of all instruments, as `runtime/sound.s` describes them, and where
+/// those of each instrument begin.
+pub(crate) fn instruments(instruments: &Zones) -> (Vec<u16>, Vec<u16>) {
+    let mut sample = 0;
+    let (mut records, mut firsts) = (Vec::new(), Vec::new());
+    for zones in instruments {
+        firsts.push((records.len() * 2) as u16);
+        for (number, zone) in zones.iter().enumerate() {
+            // Slides may leave the notes that are written.
+            let last = number + 1 == zones.len();
+            let highest = if last { u16::MAX } else { zone.highest };
+            let record = match &zone.recording {
+                Some(recording) => {
+                    sample += 1;
+                    [
+                        u16::from_le_bytes(recording.envelope.registers()),
+                        recording.release.into(),
+                        sample - 1,
+                        recording.offset as u16,
+                        highest,
+                        0,
+                    ]
+                }
+                // Noise plays over any sample. Its GAIN: fall in 2 ms.
+                None => {
+                    let held = u16::from_le_bytes(Envelope::HELD.registers());
+                    [held, 0x9F, 0, 0, highest, 1]
+                }
+            };
+            records.extend(record);
+            records.resize(records.len().next_multiple_of(usize::from(RECORD / 2)), 0);
+        }
     }
-    words
+    (records, firsts)
 }
 
 /// The DSP writes made once at boot, as `value << 8 | register`.

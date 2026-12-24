@@ -25,7 +25,10 @@ fn summary(entry: &Entry) -> String {
     }
     match entry {
         Entry::Piece(piece) => contents(piece),
-        Entry::Instrument(_) => "Play it with the piano below or the computer's keys".to_owned(),
+        Entry::Instrument(instrument) if instrument.builtin => {
+            "Locked: make your own copy to change it".to_owned()
+        }
+        Entry::Instrument(_) => "Drag a number up or down, or click it and type".to_owned(),
     }
 }
 

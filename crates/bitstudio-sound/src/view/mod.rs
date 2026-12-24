@@ -28,7 +28,6 @@ mod status;
 mod surface;
 mod switches;
 mod tracks;
-mod waves;
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -51,7 +50,7 @@ use island::{Island, island};
 pub use list::Entry;
 use list::{Rows, entries};
 use meters::Meters;
-pub use msg::{Action, Look, NoteAction, Part, Question, Shape, SoundMsg, Struck, TrackAction};
+pub use msg::{Action, Look, NoteAction, Question, SoundMsg, Struck, TrackAction};
 use piano::Piano;
 use piece::PieceView;
 use surface::{Surface, surface};
@@ -312,10 +311,10 @@ impl<M: Clone + 'static> SoundView<M> {
     pub fn act(&self, book: &Book, action: Action) -> Outcome {
         let chosen = self.chosen();
         let Some(Entry::Piece(piece)) = &chosen else {
-            return actions::act(book, chosen.as_ref(), self.instrument.wave(), action);
+            return actions::act(book, chosen.as_ref(), action);
         };
         let Some((at, _)) = self.piece.track() else {
-            return actions::act(book, chosen.as_ref(), 0, action);
+            return actions::act(book, chosen.as_ref(), action);
         };
         match action {
             Action::Track(action) => compose::act(book, piece, at, action),
@@ -340,7 +339,7 @@ impl<M: Clone + 'static> SoundView<M> {
                     }])
                 }
             }
-            _ => actions::act(book, chosen.as_ref(), 0, action),
+            _ => actions::act(book, chosen.as_ref(), action),
         }
     }
 
@@ -397,9 +396,6 @@ impl<M: Clone + 'static> SoundView<M> {
         if let Some(item) = &outcome.choose {
             self.find(ui, item);
         }
-        if let Some(wave) = outcome.wave {
-            self.look(ui, Look::Wave(wave));
-        }
         if let Some(track) = outcome.track {
             self.piece.follow(ui, track);
         }
@@ -411,6 +407,11 @@ impl<M: Clone + 'static> SoundView<M> {
             Some(Entry::Instrument(_)) => self.instrument.look(ui, look),
             _ => self.piece.look(ui, look),
         }
+    }
+
+    /// Shows how to change an instrument that comes with the language.
+    pub fn show_copy(&self) {
+        self.instrument.show_copy();
     }
 
     /// Marks the machine that is heard.

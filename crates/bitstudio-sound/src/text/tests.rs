@@ -1,6 +1,6 @@
 //! Every kind of change, to every declaration there is.
 
-use rivet_compiler::settings::{ENVELOPE, FM, Field, MANNER, OPERATOR, SPEED, SWEEP, VOLUME};
+use rivet_compiler::settings::{FM, Field, MANNER, OPERATOR, SPEED, VOLUME};
 use rivet_syntax::ast::{Group, Item as Declared};
 
 use super::*;
@@ -67,7 +67,6 @@ fn fields(place: &Place, group: &Group) -> Vec<Field> {
         (Item::Piece(_), _) => vec![SPEED],
         (_, "fm") => FM.to_vec(),
         (_, "operator") => OPERATOR.to_vec(),
-        (_, "wave") => [&ENVELOPE[..], &SWEEP].concat(),
         _ => MANNER.to_vec(),
     }
 }

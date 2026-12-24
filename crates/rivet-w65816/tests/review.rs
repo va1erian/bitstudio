@@ -218,8 +218,9 @@ fn a_function_over_one_bank_is_named() {
 
 #[test]
 fn the_highest_notes_have_their_pitch() {
-    for (note, wanted) in [("B7", 3951.0), ("C8", 4186.0), ("A8", 7040.0)] {
-        for instrument in ["lead", "organ"] {
+    for (note, wanted) in [("B7", 3951.0), ("C8", 4186.0), ("G#8", 6645.0)] {
+        // Both rise through the middle once a period, so that can be counted.
+        for instrument in ["lead", "flute"] {
             let source = format!(
                 "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"{note} {note}\" }} }}
                  start {{ play_music(TUNE); }}"

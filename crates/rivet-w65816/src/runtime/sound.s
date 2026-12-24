@@ -3,21 +3,18 @@
 ; the sound processor takes. KON is written once per frame. KOF never is: it
 ; ends every note in 8 ms, so a note let go falls by its GAIN register instead.
 ;
-; A wave has four samples in a row in the directory, for four ranges of pitch.
-; Writing another sample number while a note sounds has the DSP go there when
-; the sample in play ends (fullsnes, "SNES APU DSP BRR Samples"; jgenesis
-; snes-core/src/apu/dsp.rs, `decode_brr_group`), which every sample does after
-; one wave. So a note walks through a wavetable.
+; An instrument has a recording, with an envelope of its own, for each range of
+; notes: its zones (src/samples). A note is struck in the zone of its pitch and
+; stays there, however far it slides.
 
-; An instrument record, 16 bytes.
-I_ADSR   = 0            ; ADSR1, ADSR2
-I_GAIN   = 2            ; the GAIN of a note let go
-I_SAMPLE = 4            ; the first sample of its first wave
-I_LAST   = 6            ; 4 * its last wave
-I_REPEAT = 8            ; 4 * the wave after that
-I_SWEEP  = 10           ; frames per wave
-I_DROP   = 12           ; how far its waves are below the note, as a pitch
-I_NOISE  = 14           ; nonzero for noise
+; A zone record, 16 bytes.
+Z_ADSR    = 0           ; ADSR1, ADSR2
+Z_GAIN    = 2           ; the GAIN of a note let go
+Z_SAMPLE  = 4           ; the number of the recording
+Z_OFFSET  = 6           ; what to add to a pitch for pitch_table
+Z_HIGHEST = 8           ; the last pitch of the zone
+Z_NOISE   = 10          ; nonzero for noise
+ZONE_SIZE = 16
 
 rt_voice:
     lda.b HAL0
@@ -95,12 +92,6 @@ sound_flush:
     and #$00FF
     cmp #24
     jcc @next
-    lda.w VOICE_WANT,x
-    asl
-    asl
-    asl
-    asl
-    sta.b T1            ; its instrument
     lda.w VOICE_WANT+4,x
     bne @sounds
     stz.w VOICE_WANT+6,x
@@ -115,13 +106,11 @@ sound_flush:
     bra @changed
 @held:
     lda.w VOICE_NEW,x
-    bne @changed
-    dec.w VOICE_WAVE+2,x
-    jpl @next           ; the same wave goes on
-    inc.w VOICE_WAVE+2,x
+    beq @next
 @changed:
     stz.w VOICE_NEW,x
-    jsr.w voice_wave    ; T2 = the first sample of the wave
+    lda.w VOICE_ZONE,x
+    sta.b T1
     jsr.w voice_pitch
     jsr.w voice_volume
 @next:
@@ -171,12 +160,12 @@ sound_flush:
     jsr.w snd_push
     jra sound_send
 
-; The routines for one voice: X = its record, T1 = its instrument.
+; The routines for one voice: X = its record, T1 = its zone.
 
 voice_release:
     stz.w VOICE_HAS+4,x
     lda #$0001
-    sta.w VOICE_WAVE+6,x
+    sta.w VOICE_ZONE+4,x
     ldy #$0005
     sty.b T5
     lda #$0000          ; ADSR off: GAIN takes over
@@ -185,28 +174,52 @@ voice_release:
 voice_strike:
     stz.w VOICE_WANT+6,x
     stz.w VOICE_HAS+4,x ; the level depends on the instrument too
-    stz.w VOICE_WAVE,x
     lda.b T3
     tsb.b T0
+    lda.w VOICE_WANT+2,x
+    sta.b T2
+    lda.w VOICE_WANT,x
+    asl
     phx
-    ldx.b T1
-    lda.l instrument_data+I_NOISE,x
+    tax
+    lda.l instrument_zones,x
+@zone:
+    tax
+    lda.l zone_data+Z_HIGHEST,x
+    cmp.b T2
+    bcs @found
+    txa
+    clc
+    adc #ZONE_SIZE
+    bra @zone
+@found:
+    stx.b T1
+    lda.l zone_data+Z_NOISE,x
     tay
-    lda.l instrument_data+I_SWEEP,x
+    lda.l zone_data+Z_SAMPLE,x
     plx
-    sta.w VOICE_WAVE+2,x
+    cmp.w VOICE_HAS,x
+    beq @recorded       ; the sound processor still has the rest
+    sta.w VOICE_HAS,x
+    phy
+    ldy #$0004
+    sty.b T5
+    jsr.w push_voice
+    ply
+@recorded:
     tya
     sta.w VOICE_HAS+6,x
     lda.b T1
+    sta.w VOICE_ZONE,x
     inc
-    cmp.w VOICE_WAVE+4,x
-    beq @envelope       ; the sound processor still has the rest
-    sta.w VOICE_WAVE+4,x
+    cmp.w VOICE_ZONE+2,x
+    beq @envelope
+    sta.w VOICE_ZONE+2,x
     phx
     ldx.b T1
-    lda.l instrument_data+I_ADSR+1,x
+    lda.l zone_data+Z_ADSR+1,x
     tay
-    lda.l instrument_data+I_GAIN,x
+    lda.l zone_data+Z_GAIN,x
     plx
     phy
     ldy #$0007
@@ -219,13 +232,13 @@ voice_strike:
     jsr.w push_voice
     bra @adsr
 @envelope:
-    lda.w VOICE_WAVE+6,x
+    lda.w VOICE_ZONE+4,x
     beq @done
 @adsr:
-    stz.w VOICE_WAVE+6,x
+    stz.w VOICE_ZONE+4,x
     phx
     ldx.b T1
-    lda.l instrument_data+I_ADSR,x
+    lda.l zone_data+Z_ADSR,x
     plx
     and #$00FF
     ldy #$0005
@@ -234,74 +247,30 @@ voice_strike:
 @done:
     rts
 
-; T2 = the first sample of the wave the voice has come to.
-voice_wave:
-    lda.w VOICE_WAVE,x
-    ldy.w VOICE_WAVE+2,x
-    phx
-    ldx.b T1
-    sta.b T2
-    dey
-    bpl @stay           ; this wave is not over
-    cmp.l instrument_data+I_LAST,x
-    bne @onward
-    lda.l instrument_data+I_REPEAT,x
-    bra @arrived
-@onward:
-    clc
-    adc #4
-@arrived:
-    sta.b T2
-    lda.l instrument_data+I_SWEEP,x
-    tay
-    dey
-@stay:
-    lda.b T2
-    pha
-    clc
-    adc.l instrument_data+I_SAMPLE,x
-    sta.b T2
-    pla
-    plx
-    sta.w VOICE_WAVE,x
-    tya
-    sta.w VOICE_WAVE+2,x
-    rts
-
-; Writes the sample and the pitch register, or the noise rate, if they changed.
+; Writes the pitch register, or the noise rate, if it changed.
 voice_pitch:
     lda.w VOICE_HAS+6,x
     bne noise_pitch
     lda.w VOICE_WANT+2,x
     cmp #2048
+    bcc @playable
+    lda #2047
+@playable:
+    phx
+    ldx.b T1
+    clc
+    adc.l zone_data+Z_OFFSET,x
+    bpl @not_below
+    lda #$0000
+@not_below:
+    cmp #2048
     bcc @in_range
     lda #2047
 @in_range:
-    phx
-    ldx.b T1
-    sec
-    sbc.l instrument_data+I_DROP,x
-    bcs @not_below
-    lda #0
-@not_below:
     asl
     tax
     lda.l pitch_table,x
     plx
-    pha                 ; the pitch; the top two bits choose the sample
-    asl
-    rol
-    rol
-    and #$0003
-    ora.b T2
-    cmp.w VOICE_HAS,x
-    beq @same_sample
-    sta.w VOICE_HAS,x
-    ldy #$0004
-    sty.b T5
-    jsr.w push_voice
-@same_sample:
-    pla
     cmp.w VOICE_HAS+2,x
     beq @done
     pha
@@ -365,8 +334,17 @@ voice_volume:
     plx
     ldy.w VOICE_HAS+6,x
     beq @level
-    lsr                 ; noise swings between the extremes, unlike the waves:
-    lsr                 ; a quarter is as loud beside them as on the others
+    ; Noise swings between the extremes, unlike recordings: three sixteenths
+    ; are as loud beside them as it is on the others.
+    lsr
+    lsr
+    pha
+    lsr
+    lsr
+    eor #$FFFF
+    sec
+    adc 1,s
+    ply
 @level:
     stz.b T5
     pha

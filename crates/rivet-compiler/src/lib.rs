@@ -27,7 +27,7 @@ use rivet_syntax::Diagnostic;
 
 /// The words tools offer when completing code.
 pub use builtins::{COMPLETIONS, Completion};
-pub use instruments::{MAX_SWEEP, MAX_USED as MAX_INSTRUMENTS};
+pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
 pub use sound::{DEFAULT as DEFAULT_INSTRUMENT, MAX_STEPS, MAX_TRACKS, SOUND_SPEED, pitch};
 

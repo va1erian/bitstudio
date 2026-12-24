@@ -7,7 +7,7 @@ mod generate;
 use common::*;
 use rivet_machine::{Machine, Pad};
 use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
-use rivet_mir::instruments::{Envelope, WaveInstrument, WaveSource, Wavetable};
+use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
 
@@ -75,27 +75,46 @@ fn rich() -> Program {
         palette: 1,
         frames: vec![vec![piece]],
     }];
-    program.assets.waves = instruments();
+    program.assets.instruments = instruments();
     program
 }
 
-fn instruments() -> Vec<WaveInstrument> {
-    let envelope = Envelope {
-        attack: 15,
-        decay: 3,
-        sustain: 5,
-        fade: 12,
-        release: 20,
+fn instruments() -> Vec<FmInstrument> {
+    let operator = Operator {
+        attack: 31,
+        decay: 12,
+        sustain: 3,
+        fade: 8,
+        release: 7,
+        level: 20,
+        multiple: 2,
+        detune: -3,
+        scaling: 1,
     };
-    let table = Wavetable {
-        waves: vec![vec![99, 0, 33], vec![50]],
-        cycles: 2,
-        sweep: 4,
-        repeat_from: 1,
+    let patch = FmPatch {
+        algorithm: 4,
+        feedback: 5,
+        operators: [operator; 4],
     };
-    [WaveSource::Noise, WaveSource::Table(table)]
-        .map(|source| WaveInstrument { envelope, source })
-        .to_vec()
+    vec![FmInstrument::Noise, FmInstrument::Patch(patch)]
+}
+
+#[test]
+fn instruments_beyond_the_chip_are_rejected() {
+    let broken: [fn(&mut FmPatch); 4] = [
+        |patch| patch.algorithm = 8,
+        |patch| patch.feedback = 8,
+        |patch| patch.operators[0].detune = 4,
+        |patch| patch.operators[3].attack = 32,
+    ];
+    for change in broken {
+        let mut program = rich();
+        if let FmInstrument::Patch(patch) = &mut program.assets.instruments[1] {
+            change(patch);
+        }
+        let error = build(&program).expect_err("it is malformed").to_string();
+        assert!(error.contains("instrument 1"), "{error}");
+    }
 }
 
 #[test]
