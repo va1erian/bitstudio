@@ -27,6 +27,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
   web:
+    # Without a limit a browser that hangs holds the check for six hours.
+    timeout-minutes: 15
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
