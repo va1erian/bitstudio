@@ -131,6 +131,11 @@ impl Reply {
         }
     }
 
+    /// To someone who tries to change what cannot be changed.
+    pub fn locked() -> Reply {
+        Reply::say(SoundMsg::Locked)
+    }
+
     pub fn say(message: SoundMsg) -> Reply {
         Reply {
             redraw: true,

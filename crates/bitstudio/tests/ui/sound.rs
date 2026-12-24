@@ -3,7 +3,7 @@
 use crate::common::{Driver, Fixture, drive, save};
 use bitstudio::ui::{Cmd, Msg};
 use bitstudio_sound::text::{Edit, Item, Place};
-use bitstudio_sound::{Action, Kind, Look, Part, Shape, SoundMsg};
+use bitstudio_sound::{Action, Kind, Look, SoundMsg};
 use rivet_project::Target;
 use std::path::{Path, PathBuf};
 use xui::Theme;
@@ -162,10 +162,6 @@ instrument PLUCK {
         operator { attack: 31, decay: 14, sustain: 6, level: 36, multiple: 3 }
         operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 8, detune: 1 }
     }
-    wave {
-        decay: 2, sustain: 4, fade: 13, sweep: 4,
-        waves: \"99 60 40 20 | 99 40 15 | 99 20\",
-    }
 }
 ";
 
@@ -196,14 +192,11 @@ fn instruments_have_panels() {
         (Theme::dark, "dark"),
     ] {
         let (fixture, root) = with_sounds("instrument-shot", PLUCK);
-        for (down, part) in [(0, "fm"), (20, "wave")] {
-            let (image, state) = drive(theme(), fixture.config(Some(&root)), move |d: &Driver| {
-                show(d, SOUND);
-                d.send(Msg::Sound(SoundMsg::Look(Look::Scroll(down))));
-            });
-            assert_eq!(state.sound.unwrap(), "PLUCK");
-            save(&image, &format!("instrument-{part}-{name}"));
-        }
+        let (image, state) = drive(theme(), fixture.config(Some(&root)), |d: &Driver| {
+            show(d, SOUND);
+        });
+        assert_eq!(state.sound.unwrap(), "PLUCK");
+        save(&image, &format!("instrument-fm-{name}"));
         let (image, state) = drive(theme(), fixture.config(Some(&root)), |d: &Driver| {
             show(d, SOUND);
             d.send(Msg::Sound(SoundMsg::Choose(1)));
@@ -213,21 +206,22 @@ fn instruments_have_panels() {
     }
 }
 
-/// The buttons at the right end of the panel, where `instrument-fm-dark` and
-/// `instrument-builtin-light` show them.
+/// The button at the right end of the panel, where `instrument-builtin-light` shows
+/// it.
 #[test]
-fn the_buttons_of_the_panel_are_where_they_are_drawn() {
+fn the_button_of_the_panel_is_where_it_is_drawn() {
     let (fixture, root) = with_sounds("instrument-buttons", PLUCK);
     drive(
         Theme::light(),
         fixture.config(Some(&root)),
         move |d: &Driver| {
             show(d, SOUND);
-            d.stage.click(716, 311);
-            assert!(!saved(d, &root).contains("fm {"));
-            d.stage.click(716, 311);
-            assert!(saved(d, &root).contains("fm {"));
             d.send(Msg::Sound(SoundMsg::Choose(1)));
+            // A click on a number says how to change it, and nothing else.
+            d.send(Msg::Sound(SoundMsg::Look(Look::Scroll(20))));
+            d.stage.click(448, 461);
+            assert!(!saved(d, &root).contains("LEAD"));
+            // It has also scrolled up to the button.
             d.stage.click(676, 233);
             assert!(saved(d, &root).contains("instrument LEAD {"));
         },
@@ -288,20 +282,10 @@ fn instruments_are_made_copied_and_deleted() {
             assert_eq!(d.state().sound.unwrap(), "LEAD_2");
             act(Action::NewInstrument);
             assert_eq!(d.state().sound.unwrap(), "INSTRUMENT");
-            act(Action::Shape(Shape::Square));
-            act(Action::AddWave);
-            act(Action::Part(Part::Fm));
             d.checked();
             assert_eq!(d.state().problems, [""; 0]);
             let text = saved(d, &root);
-            assert!(
-                !text
-                    .split("instrument INSTRUMENT")
-                    .nth(1)
-                    .unwrap()
-                    .contains("fm")
-            );
-            assert!(text.contains("99 0 33 0 20"), "{text}");
+            assert!(text.contains("instrument INSTRUMENT {\n    fm {"), "{text}");
             act(Action::Delete);
             act(Action::NewPiece(Kind::Song));
             assert_eq!(d.state().pieces.unwrap(), ["SONG"]);
@@ -314,7 +298,7 @@ fn instruments_are_made_copied_and_deleted() {
     );
 }
 
-const LIMITED: &str = "instrument HISS { note: \"C7\", wave { noise: true } }
+const LIMITED: &str = "instrument HISS { note: \"C7\", fm { noise: true } }
 music HIGH { track { notes: \"G8 A8 . .\" } }
 music BUSY {
     speed: 4,
@@ -334,14 +318,12 @@ fn the_limits_of_the_machines_are_told() {
                 d.send(Msg::Sound(SoundMsg::Choose(row)));
                 d.state().remark.unwrap()
             };
-            assert_eq!(told(0), "Song, 1 track, 0:00");
-            d.send(Msg::Sound(SoundMsg::Hear(Target::MegaDrive)));
             assert!(told(0).contains("1 note above G#8"), "{}", told(0));
-            assert!(told(2).contains("cannot play this: the instrument `HISS`"));
+            assert_eq!(told(2), "Song, 1 track, 0:00");
+            d.send(Msg::Sound(SoundMsg::Hear(Target::MegaDrive)));
             assert!(told(1).contains("notes at once for the one noise"));
             d.send(Msg::Sound(SoundMsg::Hear(Target::Snes)));
             assert!(told(1).contains("which get one pitch"), "{}", told(1));
-            assert_eq!(told(0), "Song, 1 track, 0:00");
             told(if name == "light" { 2 } else { 1 });
         });
         save(&image, &format!("sound-limits-{name}"));

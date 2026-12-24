@@ -43,9 +43,11 @@ impl Buttons {
 impl Face for Buttons {
     fn paint(&mut self, frame: &mut Frame<'_>) {
         let theme = frame.theme;
-        for (at, (text, _)) in self.all.iter().enumerate() {
+        for (at, (text, action)) in self.all.iter().enumerate() {
             let place = self.place(at, frame.area);
-            frame.round(place, theme.surface);
+            // The way out of a panel in which nothing else can be changed.
+            let main = *action == Action::Copy;
+            frame.round(place, if main { theme.accent } else { theme.surface });
             let current = frame.focused && at == self.at;
             frame.outline(
                 place,
@@ -55,7 +57,11 @@ impl Face for Buttons {
                     theme.border
                 },
             );
-            let mut style = frame.small(theme.text);
+            let mut style = frame.small(if main {
+                theme.text_on_accent
+            } else {
+                theme.text
+            });
             style.align = TextAlign::Center;
             frame.text(text, place, &style);
         }
@@ -101,7 +107,6 @@ impl Face for Buttons {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::Shape;
     use xui_core::message::Modifiers;
 
     #[test]
@@ -112,8 +117,8 @@ mod tests {
             dpi: 96,
         };
         let mut buttons = Buttons::default();
-        let actions = [Action::AddWave, Action::Shape(Shape::Saw)];
-        buttons.show(vec![("Add", actions[0]), ("Saw", actions[1])]);
+        let actions = [Action::Copy, Action::Delete];
+        buttons.show(vec![("Copy", actions[0]), ("Delete", actions[1])]);
         let mut key = |key| {
             let event = Event::KeyDown {
                 key,

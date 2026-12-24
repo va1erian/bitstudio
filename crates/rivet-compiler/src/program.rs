@@ -38,8 +38,10 @@ pub fn lower(
     let step = FuncId(funcs.len() as u16);
     funcs.push(frame(&cx, trees));
     funcs.push(main_loop(&cx, trees, step));
-    graphics.assets.fm = std::mem::take(&mut cx.instruments.fm);
-    graphics.assets.waves = std::mem::take(&mut cx.instruments.wave);
+    graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
+    if options.target == rivet_mir::Target::Snes {
+        graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
+    }
     let entry = FuncId((funcs.len() - 1) as u16);
     check(&mut cx, &funcs, trees, step);
     let mut program = Program {

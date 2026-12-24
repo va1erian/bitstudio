@@ -130,13 +130,12 @@ fn instruments_made_with_constants_play_everywhere() {
         instrument MINE {
             decay: LOUD / 10, vibrato: LOUD - 18,
             fm {
-                algorithm: LOUD / 5, feedback: LOUD / 10,
+                noise: NOISY, algorithm: LOUD / 5, feedback: LOUD / 10,
                 operator { level: LOUD, detune: 0 - LOUD / 10 }
                 operator { decay: LOUD / 2, multiple: 1 }
                 operator { attack: LOUD + 11 }
                 operator { release: LOUD / 4 }
             }
-            wave { noise: NOISY, fade: LOUD / 2, sweep: LOUD / 10, waves: \"99 50 | 99\" }
         }
         sound S { instrument: MINE, volume: LOUD / 2, notes: \"C4 - E4 -\" }";
     let source = Source {
@@ -204,7 +203,8 @@ fn from_first(samples: &[[f32; 2]]) -> &[[f32; 2]] {
 /// Emberfall plays this song on its title screen, among all its other code.
 #[test]
 fn a_preview_sounds_like_the_game() {
-    const FRAMES: u32 = 150;
+    // The Super Nintendo is silent for up to two seconds, while it gets its recordings.
+    const FRAMES: u32 = 210;
     let root = format!("{}/../../examples/emberfall", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let (_, book) = example("emberfall");
@@ -298,33 +298,26 @@ fn a_silent_track_is_not_heard() {
     }
 }
 
-/// An instrument with one part is heard on the machines that play it.
+/// A song that is too much for one machine is heard on the others.
 #[test]
-fn one_part_is_enough_for_its_machines() {
-    let text =
-        "instrument F { fm { algorithm: 7, operator {} operator {} operator {} operator {} } }
-        sound S { instrument: F, notes: \"C4 -\" }";
-    let source = Source {
+fn one_machine_may_lack_the_room() {
+    let voice = "fm { algorithm: 7, operator {} operator {} operator {} operator {} }";
+    let names: Vec<String> = (0..65).map(|n| format!("I{n}")).collect();
+    let declare = |name| format!("instrument {name} {{ note: \"C4\", {voice} }}\n");
+    let declared: String = names.iter().map(declare).collect();
+    let text = format!("{declared} sound S {{ notes: \"{}\" }}", names.join(" "));
+    let book = Book::read(&[Source {
         name: "a.rv".into(),
-        text: text.into(),
-    };
-    let book = Book::read(&[source]);
+        text,
+    }]);
     let piece = &book.pieces("a.rv")[0];
     assert_eq!(piece.problems.everywhere(), None);
-    assert!(
-        piece
-            .problems
-            .on(Target::Snes)
-            .unwrap()
-            .contains("this machine")
-    );
+    let problem = piece.problems.on(Target::Snes).expect("too many");
+    assert!(problem.contains("more than 64 recordings"), "{problem}");
     assert_eq!(piece.problems.on(Target::MegaDrive), None);
     let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
-    let silent = machines.problems();
-    assert_eq!(
-        silent.iter().map(|p| p.0).collect::<Vec<_>>(),
-        [Target::Pc, Target::Snes]
-    );
+    let silent: Vec<_> = machines.problems().iter().map(|p| p.0).collect();
+    assert_eq!(silent, [Target::Snes]);
     assert!(first_sound(&record(&mut machines, 20, None)[1]).is_some());
 }
 
@@ -434,21 +427,8 @@ fn the_marked_limits_are_real() {
     };
     assert!(among(snes));
     assert!(!among(pc));
-    // The harmonics from the 32nd up are the PC's alone.
-    let waves = |more: &str| {
-        let wave = format!("wave {{ waves: \"99{}{more}\" }}", " 0".repeat(38));
-        let text = format!(
-            "instrument W {{ fm {{ noise: true }} {wave} }}
-            music M {{ track {{ instrument: W, notes: \"C3 - - -\" }} }}"
-        );
-        played_by(&text).each_ref().map(|sound| brightness(sound))
-    };
-    let (plain, high) = (waves(""), waves(" 60"));
-    assert!((high[snes] / plain[snes] - 1.0).abs() < 0.03);
-    assert!(high[pc] > 10.0 * plain[pc]);
     // Above G#8 nothing gets higher.
     let tone = |note: &str| played(&[&format!("track {{ instrument: organ, notes: \"{note}\" }}")]);
     let (top, above) = (tone("G#8"), tone("B8"));
-    assert_eq!(top[megadrive], above[megadrive]);
-    assert_ne!(top[pc], above[pc]);
+    assert_eq!(top, above);
 }

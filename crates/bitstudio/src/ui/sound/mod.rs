@@ -177,6 +177,12 @@ impl Studio {
                 }
             }
             SoundMsg::Do(action) => self.act_on_sound(action),
+            SoundMsg::Locked => {
+                view.show_copy();
+                self.say(
+                    "Built-in instruments are locked: press “Make my own copy” to change this one",
+                );
+            }
             SoundMsg::Ask(question) => self.ask_about_sound(question),
             SoundMsg::Look(look) => {
                 view.look(&ui, look);

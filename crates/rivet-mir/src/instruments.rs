@@ -1,19 +1,8 @@
 //! Instruments: what a voice plays its notes with.
 //!
-//! Each machine has its own kind. The Mega Drive synthesizes with a
-//! [`FmInstrument`]; the Super Nintendo and the PC play a [`WaveInstrument`],
-//! with the envelopes of the Super Nintendo's sound processor on both.
-
-/// The most waves the instruments of a program have together: the sample
-/// directory of the Super Nintendo has 256 entries, and each wave takes four.
-pub const MAX_WAVES: usize = 64;
-
-/// The most harmonics of a wave. The Super Nintendo's 64 samples hold the first
-/// 31; the PC plays them all, as far as they can be heard.
-pub const MAX_HARMONICS: usize = 63;
-
-/// The loudest a harmonic can be.
-pub const MAX_LEVEL: u8 = 99;
+//! They are written for the FM chip of the Mega Drive. The PC works out the same
+//! sound as it goes, and the Super Nintendo plays recordings of it, made when the
+//! program is built.
 
 /// One of the four sine generators of an FM voice. The names are those of the
 /// language; the YM2612 manual's are in brackets.
@@ -77,147 +66,88 @@ pub fn carriers(algorithm: u8) -> u8 {
     !bent_by(algorithm).iter().fold(0, |all, bits| all | bits) & 0b1111
 }
 
-/// An instrument of the Mega Drive.
+/// An instrument.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FmInstrument {
-    /// The noise generator of the PSG beside the FM chip.
+    /// The noise generator of the machine: on the Mega Drive, that of the PSG
+    /// beside the FM chip.
     Noise,
     /// An FM voice.
     Patch(FmPatch),
 }
 
-/// How the loudness of a note develops, in the terms of the Super Nintendo's
-/// `ADSR` and `GAIN` registers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Envelope {
-    /// How fast a note starts, 0..=15.
-    pub attack: u8,
-    /// How fast it falls to `sustain`, 0..=7.
-    pub decay: u8,
-    /// Where it falls to, in eighths of the full level less one, 0..=7.
-    pub sustain: u8,
-    /// How fast it goes on falling from there, 0..=31; 0 holds.
-    pub fade: u8,
-    /// How fast it ends once let go, 1..=31.
-    pub release: u8,
+impl Operator {
+    fn is_valid(&self) -> bool {
+        self.attack < 32
+            && self.decay < 32
+            && self.sustain < 16
+            && self.fade < 32
+            && self.release < 16
+            && self.level < 128
+            && self.multiple < 16
+            && (-3..=3).contains(&self.detune)
+            && self.scaling < 4
+    }
 }
 
-/// Waves that a note goes through while it sounds.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Wavetable {
-    /// The level of each harmonic of each wave, up to [`MAX_LEVEL`].
-    pub waves: Vec<Vec<u8>>,
-    /// How many periods of the note a wave is long: 1, 2 or 4. The note itself
-    /// is then the harmonic of that number, and the others lie between and
-    /// below its own.
-    pub cycles: u8,
-    /// The frames each wave lasts.
-    pub sweep: u8,
-    /// The wave that follows the last one.
-    pub repeat_from: u8,
-}
-
-/// What a [`WaveInstrument`] sounds with.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum WaveSource {
-    /// Noise, brighter for higher notes.
-    Noise,
-    /// Waves.
-    Table(Wavetable),
-}
-
-/// An instrument of the Super Nintendo and the PC.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WaveInstrument {
-    /// The development of its loudness.
-    pub envelope: Envelope,
-    /// Its sound.
-    pub source: WaveSource,
-}
-
-impl Wavetable {
+impl FmInstrument {
     /// Whether every value is within its limits.
     pub fn is_valid(&self) -> bool {
-        let wave_ok = |wave: &Vec<u8>| {
-            wave.len() <= MAX_HARMONICS
-                && wave.iter().all(|&level| level <= MAX_LEVEL)
-                && wave.iter().any(|&level| level > 0)
-        };
-        matches!(self.cycles, 1 | 2 | 4)
-            && self.sweep > 0
-            && usize::from(self.repeat_from) < self.waves.len()
-            && self.waves.iter().all(wave_ok)
-    }
-
-    /// The octaves that a wave of [`Self::cycles`] periods lies below its note.
-    pub fn octaves_below(&self) -> u32 {
-        u32::from(self.cycles).trailing_zeros()
-    }
-
-    /// Each wave as `length` samples with no more than `harmonics` harmonics.
-    /// All begin at 0, so that one can follow another without a click, and the
-    /// highest peak of the whole table is 1.
-    pub fn render(&self, length: usize, harmonics: usize) -> Vec<Vec<f32>> {
-        const FINE: usize = 512;
-        let peak = |wave: &Vec<u8>| {
-            let samples = sum_of_sines(wave, FINE, MAX_HARMONICS);
-            samples
-                .into_iter()
-                .fold(0.0, |max: f32, s| max.max(s.abs()))
-        };
-        let highest = self
-            .waves
-            .iter()
-            .map(peak)
-            .fold(f32::MIN_POSITIVE, f32::max);
-        let scaled = |wave: &Vec<u8>| {
-            let samples = sum_of_sines(wave, length, harmonics);
-            samples.into_iter().map(|s| s / highest).collect()
-        };
-        self.waves.iter().map(scaled).collect()
-    }
-}
-
-/// Harmonics that all rise together make a narrow, high peak, which leaves the
-/// wave quiet. The signs of a Rudin-Shapiro sequence spread it, and change
-/// nothing that is heard.
-fn sign(harmonic: usize) -> f32 {
-    let pairs = (harmonic & (harmonic >> 1)).count_ones();
-    if pairs.is_multiple_of(2) { 1.0 } else { -1.0 }
-}
-
-fn sum_of_sines(wave: &[u8], length: usize, harmonics: usize) -> Vec<f32> {
-    let step = std::f32::consts::TAU / length as f32;
-    let sine: Vec<f32> = (0..length).map(|i| (i as f32 * step).sin()).collect();
-    let at = |i: usize| {
-        let heard = (1..).zip(wave).take(harmonics);
-        let part = |(n, &level)| sign(n) * f32::from(level) * sine[i * n % length];
-        heard.map(part).sum()
-    };
-    (0..length).map(at).collect()
-}
-
-impl WaveInstrument {
-    /// Whether every value is within its limits.
-    pub fn is_valid(&self) -> bool {
-        let e = &self.envelope;
-        e.attack < 16
-            && e.decay < 8
-            && e.sustain < 8
-            && e.fade < 32
-            && (1..32).contains(&e.release)
-            && match &self.source {
-                WaveSource::Noise => true,
-                WaveSource::Table(table) => table.is_valid(),
+        match self {
+            FmInstrument::Noise => true,
+            FmInstrument::Patch(patch) => {
+                patch.algorithm < 8
+                    && patch.feedback < 8
+                    && patch.operators.iter().all(Operator::is_valid)
             }
+        }
+    }
+}
+
+/// The most recordings the instruments of a Super Nintendo program have together:
+/// so many short ones always fit in the memory of its sound processor.
+pub const MAX_RECORDINGS: usize = 64;
+
+/// The notes that a recording plays, at most: two octaves, in sixteenths of a
+/// semitone.
+const REACH: u16 = 24 * 16;
+
+/// The notes an instrument is struck at, in sixteenths of a semitone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoteRange {
+    /// The lowest.
+    pub low: u16,
+    /// The highest, which is not below that.
+    pub high: u16,
+}
+
+impl NoteRange {
+    /// Only one note.
+    pub fn of(pitch: u16) -> NoteRange {
+        NoteRange {
+            low: pitch,
+            high: pitch,
+        }
     }
 
-    /// Its waves, if it has any.
-    pub fn table(&self) -> Option<&Wavetable> {
-        match &self.source {
-            WaveSource::Noise => None,
-            WaveSource::Table(table) => Some(table),
+    /// The range with this note too.
+    pub fn with(self, pitch: u16) -> NoteRange {
+        NoteRange {
+            low: self.low.min(pitch),
+            high: self.high.max(pitch),
         }
+    }
+
+    /// The parts of it that need a recording each, from the lowest.
+    pub fn parts(self) -> Vec<NoteRange> {
+        let width = self.high.saturating_sub(self.low);
+        let count = width / (REACH + 1) + 1;
+        let border = |part: u16| (u32::from(width) * u32::from(part) / u32::from(count)) as u16;
+        let part = |number| NoteRange {
+            low: self.low + border(number) + u16::from(number > 0),
+            high: self.low + border(number + 1),
+        };
+        (0..count).map(part).collect()
     }
 }
 
@@ -233,40 +163,19 @@ mod tests {
         assert_eq!([0, 1, 2, 3, 4, 5, 6, 7].map(carriers), heard);
     }
 
-    fn table(waves: &[&[u8]]) -> Wavetable {
-        Wavetable {
-            waves: waves.iter().map(|w| w.to_vec()).collect(),
-            cycles: 1,
-            sweep: 1,
-            repeat_from: 0,
+    #[test]
+    fn wide_ranges_are_parted_without_gaps() {
+        let one = NoteRange::of(900).with(900 + REACH);
+        assert_eq!(one.parts(), [one]);
+        for width in [REACH + 1, 1000, 95 * 16, u16::MAX - 100] {
+            let whole = NoteRange::of(100).with(100 + width);
+            let parts = whole.parts();
+            assert_eq!(
+                (parts[0].low, parts[parts.len() - 1].high),
+                (100, 100 + width)
+            );
+            assert!(parts.iter().all(|p| p.high - p.low <= REACH), "{parts:?}");
+            assert!(parts.windows(2).all(|p| p[0].high + 1 == p[1].low));
         }
-    }
-
-    #[test]
-    fn waves_begin_at_zero_and_share_one_scale() {
-        let rendered = table(&[&[99, 50, 33], &[40]]).render(64, 31);
-        let peak = |w: &[f32]| w.iter().fold(0.0f32, |max, s| max.max(s.abs()));
-        assert!(rendered.iter().all(|w| w[0] == 0.0));
-        assert!((0.97..=1.0).contains(&peak(&rendered[0])));
-        assert!(peak(&rendered[1]) < 0.4, "quieter waves stay quieter");
-    }
-
-    #[test]
-    fn harmonics_above_the_limit_are_left_out() {
-        let full = table(&[&[99, 0, 99]]);
-        let low = full.render(64, 2);
-        assert!(
-            (low[0][16] / low[0][8] - 2f32.sqrt()).abs() < 1e-4,
-            "a sine"
-        );
-    }
-
-    #[test]
-    fn broken_tables_are_found() {
-        assert!(table(&[&[1]]).is_valid());
-        assert!(!table(&[]).is_valid());
-        assert!(!table(&[&[0]]).is_valid());
-        assert!(!table(&[&[100]]).is_valid());
-        assert!(!table(&[&[1; 64]]).is_valid());
     }
 }

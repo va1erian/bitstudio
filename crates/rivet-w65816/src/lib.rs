@@ -8,12 +8,12 @@
 
 mod alloc;
 mod asm;
-mod brr;
 mod canvas;
 mod codegen;
 mod data;
 mod link;
 mod math;
+mod samples;
 mod sound;
 mod spc;
 

@@ -9,7 +9,7 @@ use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
 use crate::codegen::table_label;
-use crate::{canvas, sound};
+use crate::{canvas, samples, sound, spc};
 
 /// `label:` followed by values, sixteen to a line.
 fn block(label: &str, directive: &str, values: impl Iterator<Item = u32>) -> String {
@@ -189,7 +189,9 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
         return Err("the values for lines are too many or begin without zeros".into());
     }
     let mut graphics = stages::blocks(assets)?;
-    let spc = crate::spc::blob(&assets.waves)?;
+    let zones = samples::zones(&assets.instruments, &assets.ranges, spc::ROOM)?;
+    let spc = spc::blob(&zones)?;
+    let (records, firsts) = sound::instruments(&zones);
     let init = sound::dsp_init();
     let mut constants = format!(
         "SPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n\
@@ -206,12 +208,10 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
         sprites(&assets.sprites)?,
         bytes("spc_blob", &spc),
         words("dsp_init", init.into_iter()),
-        words("pitch_table", sound::pitches().into_iter()),
+        words("pitch_table", sound::pitches()),
         words("volume_table", sound::VOLUMES.into_iter()),
-        words(
-            "instrument_data",
-            sound::instruments(&assets.waves).into_iter(),
-        ),
+        words("zone_data", records.into_iter()),
+        words("instrument_zones", firsts.into_iter()),
     ];
     if !assets.lines.is_empty() {
         blocks.push(words("line_values", assets.lines.iter().copied()));

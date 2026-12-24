@@ -43,8 +43,8 @@ LETTERS_FROM = $2316    ; the tiles of letters to upload, from the first
 LETTERS_TO = $2318      ; up to before this one
 LETTERS_LATE = $231A    ; for how many blanks rows waited for them
                        ; $231C to $2325 are those of lines.s
-VOICE_WAVE = $2330      ; per voice: its wave, how many frames that has left,
-                       ; 1 + the instrument whose envelope is set, let go
+VOICE_ZONE = $2330      ; per voice: its zone, 1 + the zone whose envelope is
+                       ; set, let go
 VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note,
                        ; at the same steps of 8 bytes, so up to $2389
 CANVAS_WAITS = $2390    ; tiles of the canvas still to send,

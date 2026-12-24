@@ -1,57 +1,38 @@
-//! The synthesiser: six voices of wavetables and noise.
+//! The synthesiser: six voices of FM and noise.
 //!
-//! A table holds each wave several times, with fewer harmonics for higher
-//! notes, so that none comes out above what the samples can hold. A note goes
-//! from wave to wave smoothly. Changes of level are ramped over 1.5 ms, and
-//! what a new note cuts off dies away as fast, so that nothing clicks.
+//! The FM voices are those of the Mega Drive, sample for sample, through
+//! the console's filter. The mix is then brought from that chip's rate to ours. Changes of level are ramped over
+//! 1.5 ms, and what a new note cuts off dies away as fast, so that nothing
+//! clicks.
 
-mod envelope;
-mod table;
+mod noise;
+mod rate;
 
+use rivet_fm::{LOUDEST, LowPass, RATE, Voice as Fm};
 use rivet_machine::SAMPLE_RATE;
-use rivet_mir::instruments::{WaveInstrument, WaveSource};
+use rivet_mir::instruments::FmInstrument;
 
-use envelope::Envelope;
-use table::{Bank, Place};
+use noise::Noise;
+use rate::Resampler;
 
 pub(crate) const VOICES: usize = 6;
 /// The samples produced by one step: 1/60 s.
 pub(crate) const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 60;
-/// The level of one voice at full volume; six of them stay below 1.
-const VOICE_LEVEL: f32 = 0.15;
-const RAMP_SAMPLES: f32 = SAMPLE_RATE as f32 * 0.0015;
+/// The level of one voice at full volume; six of them come to 1.
+const VOICE_LEVEL: f32 = 1.0 / VOICES as f32;
+const RAMP_SAMPLES: f32 = RATE as f32 * 0.0015;
 /// What is left of a cut off note after each sample.
 const RESIDUE: f32 = 0.95;
-/// MIDI note 127, times 16.
-const MAX_PITCH: u16 = 127 * 16;
-/// The noise generator's clock, as a multiple of the pitch's frequency.
-const NOISE_CLOCKS_PER_CYCLE: f64 = 32.0;
-/// The level of noise, which is as loud beside the waves as it is beside the
-/// FM channels of a Mega Drive.
-const NOISE_LEVEL: f32 = 0.4;
 
-/// An instrument ready to be played.
-struct Sound {
-    envelope: rivet_mir::instruments::Envelope,
-    /// Its waves; noise has none.
-    bank: Option<Bank>,
-}
-
-/// A shift register of 15 bits.
-struct Noise {
-    bits: u16,
-    /// The fraction of a clock accumulated.
-    clock: f64,
+/// What a voice plays its note with.
+enum Source {
+    Fm(Fm),
+    Noise(Noise),
 }
 
 struct Voice {
-    instrument: usize,
+    source: Option<(usize, Source)>,
     held: bool,
-    envelope: Envelope,
-    place: Place,
-    noise: Noise,
-    /// Cycles of the note per sample.
-    step: f64,
     level: f32,
     target: f32,
     /// How far `level` moves per sample.
@@ -62,78 +43,69 @@ struct Voice {
 }
 
 impl Voice {
-    fn new() -> Voice {
-        Voice {
-            instrument: 0,
-            held: false,
-            envelope: Envelope::SILENT,
-            place: Place::default(),
-            noise: Noise {
-                bits: 1,
-                clock: 0.0,
-            },
-            step: 0.0,
-            level: 0.0,
-            target: 0.0,
-            slope: 0.0,
-            last: 0.0,
-            residue: 0.0,
-        }
-    }
+    const SILENT: Voice = Voice {
+        source: None,
+        held: false,
+        level: 0.0,
+        target: 0.0,
+        slope: 0.0,
+        last: 0.0,
+        residue: 0.0,
+    };
 
-    fn strike(&mut self, instrument: usize) {
-        self.instrument = instrument;
+    fn strike(&mut self, number: usize, instrument: &FmInstrument, pitch: u16) {
+        // The envelopes of the chip go on from where the last note left them.
+        if self.source.as_ref().is_none_or(|(old, _)| *old != number) {
+            let source = match instrument {
+                FmInstrument::Patch(patch) => Source::Fm(Fm::new(patch)),
+                FmInstrument::Noise => Source::Noise(Noise::new()),
+            };
+            self.source = Some((number, source));
+        }
+        self.tune(pitch);
+        if let Some((_, Source::Fm(voice))) = &mut self.source {
+            voice.strike();
+        }
         self.held = true;
-        self.envelope = Envelope::STRUCK;
-        self.place = Place::default();
         self.level = self.target;
         self.residue = self.last;
     }
 
-    fn sample(&mut self, sounds: &[Sound]) -> f32 {
+    fn tune(&mut self, pitch: u16) {
+        match &mut self.source {
+            Some((_, Source::Fm(voice))) => voice.tune(pitch),
+            Some((_, Source::Noise(noise))) => noise.tune(pitch),
+            None => {}
+        }
+    }
+
+    fn release(&mut self) {
+        self.held = false;
+        match &mut self.source {
+            Some((_, Source::Fm(voice))) => voice.release(),
+            // Noise has no envelope that would end it.
+            _ => self.go_to(0.0),
+        }
+    }
+
+    fn go_to(&mut self, target: f32) {
+        self.target = target;
+        self.slope = (target - self.level).abs() / RAMP_SAMPLES;
+    }
+
+    fn sample(&mut self) -> f32 {
         self.residue *= RESIDUE;
-        let Some(sound) = sounds.get(self.instrument) else {
-            return 0.0;
+        self.level = approach(self.level, self.target, self.slope);
+        let value = match &mut self.source {
+            Some((_, Source::Fm(voice))) if self.held || !voice.is_over() => {
+                voice.sample() as f32 / LOUDEST as f32
+            }
+            Some((_, Source::Noise(noise))) if self.level > 0.0 => noise.sample(),
+            _ => 0.0,
         };
-        self.last = self.residue;
-        let envelope = self.envelope.next(&sound.envelope, self.held);
-        if envelope > 0.0 {
-            self.level = approach(self.level, self.target, self.slope);
-            let value = match &sound.bank {
-                Some(bank) => bank.sample(&mut self.place, self.step),
-                None => self.noise.sample(self.step),
-            };
-            self.last += value * envelope * self.level;
-        }
+        // The chip cuts off what is too loud for a channel too.
+        self.last = (value * self.level).clamp(-1.0, 1.0) + self.residue;
         self.last
-    }
-}
-
-impl Noise {
-    /// Clocked according to the pitch, and averaged over the clocks that fall
-    /// within one sample.
-    fn sample(&mut self, step: f64) -> f32 {
-        self.clock += step * NOISE_CLOCKS_PER_CYCLE;
-        let clocks = self.clock as u32;
-        self.clock -= f64::from(clocks);
-        if clocks == 0 {
-            return self.output();
-        }
-        let mut sum = 0.0;
-        for _ in 0..clocks {
-            let bit = (self.bits ^ (self.bits >> 1)) & 1;
-            self.bits = (self.bits >> 1) | (bit << 14);
-            sum += self.output();
-        }
-        sum / clocks as f32
-    }
-
-    fn output(&self) -> f32 {
-        if self.bits & 1 == 0 {
-            NOISE_LEVEL
-        } else {
-            -NOISE_LEVEL
-        }
     }
 }
 
@@ -146,54 +118,54 @@ fn approach(value: f32, goal: f32, step: f32) -> f32 {
 }
 
 pub(crate) struct Synth {
-    sounds: Vec<Sound>,
+    instruments: Vec<FmInstrument>,
     voices: [Voice; VOICES],
+    filter: LowPass,
+    resampler: Resampler,
 }
 
 impl Synth {
-    pub(crate) fn new(instruments: &[WaveInstrument]) -> Synth {
-        let sound = |instrument: &WaveInstrument| Sound {
-            envelope: instrument.envelope,
-            bank: match &instrument.source {
-                WaveSource::Noise => None,
-                WaveSource::Table(table) => Some(Bank::new(table)),
-            },
-        };
+    pub(crate) fn new(instruments: &[FmInstrument]) -> Synth {
         Synth {
-            sounds: instruments.iter().map(sound).collect(),
-            voices: std::array::from_fn(|_| Voice::new()),
+            instruments: instruments.to_vec(),
+            voices: [Voice::SILENT; VOICES],
+            filter: LowPass::default(),
+            resampler: Resampler::new(),
         }
     }
 
     /// How many instruments there are.
     pub(crate) fn instruments(&self) -> usize {
-        self.sounds.len()
+        self.instruments.len()
     }
 
     /// Lets go of the note of voice `index`.
     pub(crate) fn release(&mut self, index: usize) {
-        self.voices[index].held = false;
+        self.voices[index].release();
     }
 
     /// Strikes a note on voice `index`, or changes the one it holds. Each
     /// volume step from 15 down is 2 dB quieter.
     pub(crate) fn play(&mut self, index: usize, instrument: usize, pitch: u16, volume: u8) {
         let voice = &mut self.voices[index];
-        let note = f64::from(pitch.min(MAX_PITCH)) / 16.0;
-        voice.step = 440.0 * ((note - 69.0) / 12.0).exp2() / f64::from(SAMPLE_RATE);
-        voice.target = VOICE_LEVEL * 10.0f32.powf(-f32::from(15 - volume.min(15)) / 10.0);
-        if !voice.held {
-            voice.strike(instrument);
+        voice.go_to(10.0f32.powf(-f32::from(15 - volume.min(15)) / 10.0));
+        if voice.held {
+            voice.tune(pitch);
+        } else {
+            voice.strike(instrument, &self.instruments[instrument], pitch);
         }
-        voice.slope = (voice.target - voice.level).abs() / RAMP_SAMPLES;
     }
 
     /// Appends one step's worth of stereo samples.
     pub(crate) fn render(&mut self, out: &mut impl Extend<[f32; 2]>) {
-        let Synth { sounds, voices } = self;
+        let (voices, filter) = (&mut self.voices, &mut self.filter);
+        let mut mix = || {
+            let sum: f32 = voices.iter_mut().map(Voice::sample).sum();
+            filter.next(f64::from(sum * VOICE_LEVEL)) as f32
+        };
         out.extend((0..FRAME_SAMPLES).map(|_| {
-            let mix: f32 = voices.iter_mut().map(|v| v.sample(sounds)).sum();
-            [mix, mix]
+            let sample = self.resampler.next(&mut mix).clamp(-1.0, 1.0);
+            [sample, sample]
         }));
     }
 }

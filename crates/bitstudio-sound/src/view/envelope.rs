@@ -17,6 +17,8 @@ const DECAY: usize = 1;
 const SUSTAIN: usize = 2;
 const FADE: usize = 3;
 const RELEASE: usize = 4;
+/// How many there are.
+pub(super) const SETTINGS: usize = 5;
 
 /// What dragging a corner sideways and up changes.
 const CORNERS: [(Option<usize>, Option<usize>); 4] = [
@@ -34,11 +36,8 @@ const REACH: f32 = 10.0;
 pub(super) struct Shape {
     pub title: String,
     pub place: Place,
-    pub fields: [Field; 5],
-    pub values: [Value; 5],
-    /// Whether `sustain` counts from the top, and a rate of 0 stands still, as
-    /// on the FM chip.
-    pub fm: bool,
+    pub fields: [Field; SETTINGS],
+    pub values: [Value; SETTINGS],
     /// Whether it is heard itself, instead of bending another.
     pub heard: bool,
 }
@@ -62,11 +61,10 @@ impl Shape {
     fn corners(&self) -> [(f32, f32); 4] {
         // A quarter of the width for each section; high rates are quick.
         let slow = |setting| 0.25 * (1.0 - self.part(setting));
-        let still = self.fm && self.values[DECAY].number == 0;
-        let sustain = match (still, self.fm) {
-            (true, _) => 1.0,
-            (false, true) => 1.0 - self.part(SUSTAIN),
-            (false, false) => self.part(SUSTAIN),
+        // The chip counts `sustain` from the top, and a rate of 0 stands still.
+        let sustain = match self.values[DECAY].number {
+            0 => 1.0,
+            _ => 1.0 - self.part(SUSTAIN),
         };
         let top = slow(ATTACK);
         let level = top + slow(DECAY);
@@ -92,8 +90,7 @@ impl Shape {
         let level = up.map(|setting| {
             let part = match setting {
                 FADE => 1.0 - y / corners[1].1.max(0.01),
-                _ if self.fm => 1.0 - y,
-                _ => y,
+                _ => 1.0 - y,
             };
             (setting, part)
         });
@@ -166,7 +163,12 @@ impl Envelopes {
         let corners = self.corners(at, area);
         // The later one, where corners meet: it can be pulled away.
         let found = (0..corners.len()).rev().min_by_key(|c| near(&corners[*c]));
-        let found = found.filter(|c| near(&corners[*c]) <= reach * reach && !self.read_only);
+        let found = found.filter(|c| near(&corners[*c]) <= reach * reach);
+        // Another envelope can still be looked at.
+        if self.read_only && found.is_some() && at == self.at {
+            return Reply::locked();
+        }
+        let found = found.filter(|_| !self.read_only);
         self.drag = found.map(|corner| Drag {
             corner,
             now: Vec::new(),
@@ -285,52 +287,42 @@ impl Face for Envelopes {
 mod tests {
     use super::*;
     use crate::text::Item;
-    use rivet_compiler::settings::{ENVELOPE, OPERATOR};
+    use rivet_compiler::settings::OPERATOR;
 
-    fn shape(fm: bool, numbers: [i16; 5]) -> Shape {
-        let fields = if fm {
-            std::array::from_fn(|at| OPERATOR[at])
-        } else {
-            ENVELOPE
-        };
+    fn shape(numbers: [i16; SETTINGS]) -> Shape {
         Shape {
             title: String::new(),
             place: Place::of(Item::Instrument("I".into())),
-            fields,
+            fields: std::array::from_fn(|at| OPERATOR[at]),
             values: numbers.map(Value::default),
-            fm,
             heard: true,
         }
     }
 
     #[test]
     fn a_corner_dragged_to_where_it_is_changes_nothing() {
-        for (fm, numbers) in [(true, [20, 12, 4, 9, 8]), (false, [9, 3, 5, 13, 20])] {
-            let shape = shape(fm, numbers);
-            for (corner, at) in shape.corners().into_iter().enumerate() {
-                for (setting, number) in shape.dragged(corner, at) {
-                    assert_eq!(number, numbers[setting], "{fm} {corner} {setting}");
-                }
+        let numbers = [20, 12, 4, 9, 8];
+        let shape = shape(numbers);
+        for (corner, at) in shape.corners().into_iter().enumerate() {
+            for (setting, number) in shape.dragged(corner, at) {
+                assert_eq!(number, numbers[setting], "{corner} {setting}");
             }
         }
     }
 
     #[test]
     fn far_drags_stay_within_the_limits() {
-        for fm in [true, false] {
-            let shape = shape(fm, [10, 5, 5, 5, 5]);
-            for to in [(-9.0, -9.0), (9.0, 9.0), (-9.0, 9.0)] {
-                for corner in 0..4 {
-                    for (setting, number) in shape.dragged(corner, to) {
-                        let field = shape.fields[setting];
-                        assert!((field.low..=field.high).contains(&number));
-                    }
+        let shape = shape([10, 5, 5, 5, 5]);
+        for to in [(-9.0, -9.0), (9.0, 9.0), (-9.0, 9.0)] {
+            for corner in 0..4 {
+                for (setting, number) in shape.dragged(corner, to) {
+                    let field = shape.fields[setting];
+                    assert!((field.low..=field.high).contains(&number));
                 }
             }
         }
         // Further right is slower, and higher is louder.
-        let wave = shape(false, [10, 5, 5, 5, 5]);
-        let (x, _) = wave.corners()[1];
-        assert!(wave.dragged(1, (x + 0.05, 1.0)) == [(DECAY, 4), (SUSTAIN, 7)]);
+        let (x, _) = shape.corners()[1];
+        assert!(shape.dragged(1, (x + 0.05, 1.0)) == [(DECAY, 0), (SUSTAIN, 0)]);
     }
 }

@@ -18,6 +18,7 @@ an IDE around them.
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
+| `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -175,8 +176,8 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
-**Voices.** Six voices play the instruments of `Assets`: `fm` for the Mega Drive,
-`waves` for the others, both described in `crates/rivet-mir/src/instruments.rs`.
+**Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
+FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
 numbers. The first `Voice` with a volume strikes a note, later ones change its
 pitch and volume, and volume 0 lets it go. How the sound develops in between is
@@ -187,11 +188,14 @@ per step. For noise the pitch selects a brightness.
 
 - Mega Drive: a voice is an FM channel; noise is the PSG's, clocked by its third
   tone, which is silent itself.
-- Super Nintendo: each wave is four looped samples, for four ranges of pitch.
-  The runtime moves a note on by changing its sample number. The
-  envelopes are the sound processor's own.
-- PC: the same envelopes in software, and waves with as many harmonics as the
-  pitch leaves room for.
+- PC: `rivet-fm` computes the same chip in software. `rivet-m68k/tests/voices.rs`
+  compares it with the emulated one, algorithm by algorithm.
+- Super Nintendo: recordings of `rivet-fm`, made by `rivet-w65816/src/samples` when the
+  program is built. An instrument has one for each two octaves in which its notes are
+  struck, which `Assets::ranges` tells. A recording is the beginning of the note and a
+  part that repeats, without the note's loudness; the sound processor's envelope that
+  comes nearest puts that back. All have the same length, the longest of seven at which
+  they fit into the 64 KiB of the sound processor.
 
 ## Memory maps
 

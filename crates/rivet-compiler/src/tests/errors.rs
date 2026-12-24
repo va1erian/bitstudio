@@ -245,7 +245,7 @@ fn broken_programs_are_only_errors() {
         system s when screen.ticks > 5 { for e @ (c: mut C, p: Pos) without Sprite {
             c.v += p.x.abs().min(3.0); if e.has(C) { despawn e; } emit Hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
-        instrument P { note: \"C2\", fm { noise: true } wave { waves: \"9 | 5 3\" } }
+        instrument P { note: \"C2\", fm { noise: true } }
         const G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
         start { play(S); front.text(1, 1, \"x\"); f(3);
         screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";

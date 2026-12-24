@@ -14,6 +14,7 @@ rivet-mir = { path = "crates/rivet-mir" }
 rivet-syntax = { path = "crates/rivet-syntax" }
 rivet-compiler = { path = "crates/rivet-compiler" }
 rivet-assets = { path = "crates/rivet-assets" }
+rivet-fm = { path = "crates/rivet-fm" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }

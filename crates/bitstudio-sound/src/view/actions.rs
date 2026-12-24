@@ -1,24 +1,17 @@
 //! What the buttons change in the text.
 
-use rivet_mir::instruments::MAX_LEVEL;
-
 use super::list::Entry;
-use super::msg::{Action, Part, Struck, TrackAction};
-use super::waves;
-use crate::model::{Book, Instrument, Kind, Wave};
-use crate::text::{Edit, Item, Place};
+use super::msg::{Action, Struck, TrackAction};
+use crate::model::{Book, Kind};
+use crate::text::{Edit, Item};
 
-/// What a new part of an instrument is: something plain that is heard.
+/// The voice of a new instrument: something plain that is heard.
 const FM: &str = "fm {
         algorithm: 4, feedback: 3,
         operator { decay: 10, sustain: 3, level: 30, multiple: 2 }
         operator { decay: 8, sustain: 2, level: 8 }
         operator { decay: 10, sustain: 3, level: 36 }
         operator { decay: 8, sustain: 2, level: 14 }
-    }";
-const WAVE: &str = "wave {
-        decay: 3, sustain: 5,
-        waves: \"99 50 33 25 20 17 14 12\",
     }";
 
 /// What a button does.
@@ -30,8 +23,6 @@ pub struct Outcome {
     pub choose: Option<Item>,
     /// A note to hear then.
     pub note: Option<Struck>,
-    /// The wave to show then.
-    pub(super) wave: Option<usize>,
     /// What has become of the tracks.
     pub(super) track: Option<TrackAction>,
 }
@@ -53,8 +44,8 @@ impl Outcome {
     }
 }
 
-/// What `action` does while `chosen` is shown, with its wave number `wave`.
-pub(super) fn act(book: &Book, chosen: Option<&Entry>, wave: usize, action: Action) -> Outcome {
+/// What `action` does while `chosen` is shown.
+pub(super) fn act(book: &Book, chosen: Option<&Entry>, action: Action) -> Outcome {
     let after = chosen.and_then(Entry::item);
     match action {
         Action::NewPiece(kind) => {
@@ -75,19 +66,13 @@ pub(super) fn act(book: &Book, chosen: Option<&Entry>, wave: usize, action: Acti
         }
         Action::NewInstrument => {
             let name = book.free_name("INSTRUMENT");
-            let text = format!("instrument {name} {{\n    {FM}\n    {WAVE}\n}}");
+            let text = format!("instrument {name} {{\n    {FM}\n}}");
             Outcome::declare(after, Item::Instrument(name), text)
         }
         Action::Copy => chosen.map_or_else(Outcome::default, |entry| copy(book, entry)),
         Action::Delete => after.map_or_else(Outcome::default, |item| {
             Outcome::of(vec![Edit::Delete(item)])
         }),
-        Action::Part(_) | Action::Shape(_) | Action::AddWave | Action::RemoveWave => match chosen {
-            Some(Entry::Instrument(instrument)) if !instrument.builtin => {
-                change(instrument, wave, action)
-            }
-            _ => Outcome::default(),
-        },
         // These need to know what is edited, which the panel of the piece does.
         Action::Track(_) | Action::Notes(_) | Action::Play(_) => Outcome::default(),
     }
@@ -114,52 +99,4 @@ fn copy(book: &Book, entry: &Entry) -> Outcome {
     text.map_or_else(Outcome::default, |text| {
         Outcome::declare(entry.item(), new, text)
     })
-}
-
-fn change(instrument: &Instrument, at: usize, action: Action) -> Outcome {
-    let part = |place: Option<&Place>, text: &str| match place {
-        Some(place) => Edit::Remove(place.clone()),
-        None => Edit::Add(instrument.place(), text.to_owned()),
-    };
-    let fm = instrument.fm.as_ref().map(|fm| &fm.place);
-    let wave = instrument.wave.as_ref();
-    match action {
-        Action::Part(Part::Fm) => Outcome::of(vec![part(fm, FM)]),
-        Action::Part(Part::Wave) => Outcome::of(vec![part(wave.map(|w| &w.place), WAVE)]),
-        _ => wave.map_or_else(Outcome::default, |wave| draw(wave, at, action)),
-    }
-}
-
-/// Changes the list of waves, of which number `at` is shown.
-fn draw(wave: &Wave, at: usize, action: Action) -> Outcome {
-    let mut all = wave.waves.clone();
-    let shown = all.get(at).cloned().unwrap_or_else(|| vec![MAX_LEVEL]);
-    let next = match action {
-        Action::Shape(shape) if at < all.len() => {
-            all[at] = shape.levels();
-            at
-        }
-        Action::AddWave if all.len() < rivet_compiler::MAX_SWEEP => {
-            let next = (at + 1).min(all.len());
-            all.insert(next, shown);
-            next
-        }
-        Action::RemoveWave if all.len() > 1 && at < all.len() => {
-            all.remove(at);
-            at.min(all.len() - 1)
-        }
-        _ => return Outcome::default(),
-    };
-    let mut edits = vec![waves::edit(&wave.place, &all)];
-    // It cannot be more than there are waves.
-    let repeat = &wave.sweep[2];
-    let count = all.len() as i16;
-    if repeat.number > count {
-        edits.push(Edit::number(wave.place.clone(), "repeat", count));
-    }
-    Outcome {
-        edits,
-        wave: Some(next),
-        ..Outcome::default()
-    }
 }

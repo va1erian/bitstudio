@@ -55,20 +55,3 @@ pub const OPERATOR: [Field; 9] = [
     field("detune", -3, 3, 0),
     field("scaling", 0, 3, 0),
 ];
-
-/// The settings of a `wave` that is noise.
-pub const ENVELOPE: [Field; 5] = [
-    field("attack", 0, 15, 15),
-    field("decay", 0, 7, 7),
-    field("sustain", 0, 7, 7),
-    field("fade", 0, 31, 0),
-    field("release", 1, 31, 20),
-];
-
-/// The settings of any other `wave`, which also has an [`ENVELOPE`]. `cycles`
-/// cannot be 3, and `repeat` not more than there are waves.
-pub const SWEEP: [Field; 3] = [
-    field("cycles", 1, 4, 1),
-    field("sweep", 1, 255, 4),
-    field("repeat", 1, crate::instruments::MAX_SWEEP as i16, 1),
-];
