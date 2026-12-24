@@ -4,6 +4,7 @@
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
 
+use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
 
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
@@ -33,6 +34,8 @@ struct Placed {
 }
 
 pub(crate) struct Video {
+    /// The bitmap programs draw into.
+    pub canvas: Bitmap,
     /// What is in tile memory, 32 bytes each, with the letters drawn since.
     tiles: Vec<u8>,
     /// The back and front maps.
@@ -52,6 +55,7 @@ impl Video {
     /// brightness.
     pub(crate) fn new(assets: &Assets) -> Video {
         let mut video = Video {
+            canvas: Bitmap::new(assets.canvas),
             tiles: Vec::new(),
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
@@ -161,6 +165,20 @@ impl Video {
             }
         }
         true
+    }
+
+    /// What happens between two pictures: a new canvas is copied to the tiles
+    /// that are not on the screen, and the next picture shows them.
+    pub(crate) fn send_canvas(&mut self) {
+        let Some(shown) = self.canvas.send(&mut self.tiles) else {
+            return;
+        };
+        for (at, tile) in (0..).zip(shown.tiles) {
+            let (x, y) = (at % shown.width, at / shown.width);
+            let cell = Target::Pc.cell(tile, shown.palette);
+            let (x, y) = (shown.x.wrapping_add(x), shown.y.wrapping_add(y));
+            self.set_cell(shown.layer, x, y, cell);
+        }
     }
 
     pub(crate) fn clear_sprites(&mut self) {

@@ -2,7 +2,8 @@
 
 use super::{Failed, Parsed, Parser};
 use crate::ast::{
-    Expr, ExprKind, Field, File, Font, Function, Item, Name, Param, Setting, TypeRef, Variable,
+    Canvas, Expr, ExprKind, Field, File, Font, Function, Item, Name, Param, Setting, TypeRef,
+    Variable,
 };
 use crate::{Span, TokenKind};
 
@@ -23,6 +24,7 @@ const STARTERS: &[&str] = &[
     "stage",
     "map",
     "font",
+    "canvas",
     "sound",
     "music",
 ];
@@ -54,7 +56,12 @@ impl Parser<'_> {
     fn starts_item(&self) -> bool {
         let after_end = self.at == 0 || matches!(self.tokens[self.at - 1].text, "}" | ";");
         let name_follows = self.peek_second().kind == TokenKind::Ident;
-        let own_shape = matches!(self.peek().text, "start" | "font");
+        let own_shape = match self.peek().text {
+            "start" | "font" => true,
+            // Statements begin with `canvas.`.
+            "canvas" => self.peek_second().text == ":",
+            _ => false,
+        };
         after_end && STARTERS.contains(&self.peek().text) && (name_follows || own_shape)
     }
 
@@ -118,6 +125,7 @@ impl Parser<'_> {
             }
             "map" => self.asset().map(|(name, path)| Item::Map(name, path)),
             "font" => self.font(first.span),
+            "canvas" => self.canvas(first.span),
             "sound" => {
                 let name = self.name("the sound's name")?;
                 self.expect("{")?;
@@ -203,13 +211,28 @@ impl Parser<'_> {
 
     fn sprite(&mut self) -> Parsed<Item> {
         let name = self.name("the sprite's name")?;
+        let size = self.sides("a sprite's size is written as plain numbers")?;
+        Ok(Item::Sprite(name, size, self.path_value()?))
+    }
+
+    fn canvas(&mut self, span: Span) -> Parsed<Item> {
+        let size = self.sides("the size of the canvas is written as plain numbers")?;
+        self.expect("=")?;
+        self.expect("[")?;
+        let inks = self.list("]", Self::expr)?;
+        self.expect(";")?;
+        Ok(Item::Canvas(Canvas { span, size, inks }))
+    }
+
+    /// `: (width, height)`.
+    fn sides(&mut self, problem: &str) -> Parsed<(u32, u32)> {
         self.expect(":")?;
         self.expect("(")?;
-        let width = self.size("a sprite's size is written as plain numbers")?;
+        let width = self.size(problem)?;
         self.expect(",")?;
-        let height = self.size("a sprite's size is written as plain numbers")?;
+        let height = self.size(problem)?;
         self.expect(")")?;
-        Ok(Item::Sprite(name, (width, height), self.path_value()?))
+        Ok((width, height))
     }
 
     fn font(&mut self, span: Span) -> Parsed<Item> {

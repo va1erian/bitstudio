@@ -1,6 +1,6 @@
 //! Writing the little-endian file format.
 
-use rivet_mir::assets::{Assets, SpriteImage};
+use rivet_mir::assets::{Assets, Canvas, SpriteImage};
 
 use super::{Image, MAGIC, VERSION};
 
@@ -52,6 +52,15 @@ impl Writer {
         self.bytes(&assets.lettering.pictures);
         self.u16(assets.lettering.first);
         self.u16(assets.lettering.tiles);
+        let Canvas {
+            width,
+            height,
+            first,
+            palette,
+        } = assets.canvas;
+        for part in [width, height, first, palette] {
+            self.u16(part);
+        }
     }
 
     fn sprite(&mut self, sprite: &SpriteImage) {

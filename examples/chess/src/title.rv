@@ -1,0 +1,83 @@
+// The title: the board turns below the name of the game.
+
+sprite LOGO: (32, 32) = "gfx/logo.png";
+tiles WALL = "gfx/wall.png";
+
+// The table needs the largest pieces, and the title the logo in their place.
+stage HALL { LOGO, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL }
+stage TABLE { WHITE_NEAR, BLACK_NEAR, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL, CURSOR }
+
+const MENU: i16 = 22;
+
+const PLAYERS_NAMES: [text; 4] = ["YOU ARE WHITE", "YOU ARE BLACK", " TWO PLAYERS ", "WATCH A GAME "];
+const LEVEL_NAMES: [text; 4] = ["LEVEL: NOVICE", "LEVEL: CLUB  ", "LEVEL: EXPERT", "LEVEL: MASTER"];
+
+resource line: u8 = 0;
+
+fn make_wall() {
+    for row in 0..32 {
+        back.fill(0, row, 64, 1, WALL + (row * 4 / 7).min(15));
+    }
+}
+
+script title {
+    curtain(HALL);
+    mode = Mode::Title;
+    set_up(OPENING);
+    show_board();
+    for i in 0..128 { marks[i] = Mark::None; }
+    play_music(ENTRANCE);
+    line = 0;
+    show_menu();
+    lift_curtain();
+    while !pad.pressed.start {
+        if menu_moved() {
+            play(TICK);
+            show_menu();
+        }
+        turn_goal = turn + 3;
+        wait(1);
+    }
+    play(CHECK);
+    run(game);
+}
+
+fn menu_moved() -> bool {
+    if pad.pressed.up || pad.pressed.down {
+        line ^= 1;
+        return true;
+    }
+    let mut change = 0 as u8;
+    if pad.pressed.right || pad.pressed.a { change = 1; }
+    if pad.pressed.left { change = 3; }
+    if change == 0 { return false; }
+    if line == 0 {
+        players = NEXT_PLAYERS[players as u8 + change & 3];
+    } else {
+        level = level + change & 3;
+    }
+    true
+}
+
+const NEXT_PLAYERS: [Players; 4] = [Players::White, Players::Black, Players::Both, Players::Nobody];
+
+fn show_menu() {
+    let at = (screen.width / 8 - 17) / 2;
+    front.text(at + 2, MENU, PLAYERS_NAMES[players as u8]);
+    front.text(at + 2, MENU + 2, LEVEL_NAMES[level]);
+    for i in 0..2 {
+        let here = i == line as i16;
+        front.put(at, MENU + i * 2, if here { letter(60) } else { blank });
+        front.put(at + 16, MENU + i * 2, if here { letter(62) } else { blank });
+    }
+    front.text(at + 3, MENU + 4, "PRESS START");
+}
+
+system show_logo when mode == Mode::Title {
+    let left = screen.width / 2 - LOGO.width * LOGO.frames / 2;
+    for i in 0..LOGO.frames {
+        // A slow wave goes through the letters.
+        let lift = sin((screen.ticks * 2) as u8 + i as u8 * 24) * 3.0;
+        screen.draw(LOGO, i as u8, left + i * LOGO.width, 14 + lift as i16, 0);
+    }
+}

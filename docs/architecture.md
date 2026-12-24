@@ -35,7 +35,7 @@ an IDE around them.
 
 - **The front end does the thinking.** Entities, queries, events, playfields and
   music are lowered to scalars, arrays and loops. A backend sees about ten
-  statement kinds, ten expression kinds and eleven hardware operations.
+  statement kinds, ten expression kinds and seventeen hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
   and entity drawing are in `prelude.rv` and compiled like any program, so they
   behave the same everywhere. Assembly is only for what touches hardware. A
@@ -110,6 +110,19 @@ any tiles in RAM either. Without stages, these tiles follow those of the sheets.
 With stages they are the last ones a cell can show, and the sheets of a stage may
 take the first of them: `Packed::letters_taken` tells the prelude how many.
 
+**Canvas.** A bitmap in work RAM, stored as the tiles that will show it.
+`CanvasEdge` gives a side of a shape: going down it is the right one, going up the
+left one, and for each row it notes where the side is at the middle of that row.
+`FillCanvas` colours each row from its left side up to before its right one, and
+forgets both; a row whose sides are the wrong way round stays as it is. Clipping at
+the top and bottom, shapes, the camera and perspective are the prelude's business
+(`canvas.rv`), with sides exact to the pixel, so all machines draw the same.
+`ShowCanvas` starts sending it. Two sets of tiles take turns: `EndFrame` sends up to
+160 tiles per blank on Mega Drive and 112 on Super Nintendo to the set that is not
+on the screen, before the rows, and none in a blank that sends letters (or, on the
+Mega Drive, colours). After the last one it puts the set in the cells of the
+playfield; from then on `CanvasLeft` is 0, and the next `EndFrame` shows it.
+
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),
 sprites, front cells, back cells, backdrop.
 
@@ -144,14 +157,14 @@ For noise the pitch only selects a brightness.
 ## Memory maps
 
 Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, the tiles letters are
-drawn into, then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+drawn into, the canvas, then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
 variables, scalar globals, function frames and other arrays; the stack is the
 top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
 horizontal scroll `$DC00`, plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
 temporaries, stack below `$2000`, then globals and shadow maps. Bank `$7F`: the
-tiles letters are drawn into, then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
+tiles letters are drawn into, the canvas, then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, sprite tiles `$6000`. Mode 1, BG3 off.
 
 ## Hosts

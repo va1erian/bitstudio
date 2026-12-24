@@ -8,6 +8,12 @@ hal_end_frame:
     clr.w (rt_pal_dirty).w
     jsr fade_palette
 .wait:
+    ; Looked at now: in the blank it would cost a row its place.
+    lea (upload_letters).l,a2
+    tst.w (rt_canvas_waits).w
+    beq .ready
+    lea (upload_canvas).l,a2
+.ready:
     move.l (rt_vcount).w,d0
 .spin:
     cmp.l (rt_vcount).w,d0
@@ -26,7 +32,7 @@ hal_end_frame:
     move.l (rt_hscroll).w,(VDP_DATA).l
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
-    jsr upload_letters
+    jsr (a2)
 
     tst.b d7
     beq .rows
@@ -51,6 +57,7 @@ hal_end_frame:
     bne .pads
     jsr upload_rows
 .pads:
+    jsr place_canvas
     jsr read_pads
     clr.w (rt_sprite_n).w
     move.l (rt_vcount).w,d0

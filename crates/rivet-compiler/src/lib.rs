@@ -3,7 +3,8 @@
 //! Everything that is particular to the language ends here: entities become
 //! arrays with a component mask, queries become loops, events become calls,
 //! and assets become constants. The library part of the language is
-//! `prelude.rv` and `letters.rv`, compiled together with every program.
+//! `prelude.rv`, `letters.rv` and `canvas.rv`, compiled together with every
+//! program.
 
 mod assets;
 mod builtins;
@@ -61,7 +62,11 @@ pub const MAX_ENTITIES: u16 = 512;
 /// spans; the program's own files keep the positions they were given.
 pub const PRELUDE_FILE: u16 = u16::MAX;
 
-const PRELUDE: &str = concat!(include_str!("prelude.rv"), include_str!("letters.rv"));
+const PRELUDE: &str = concat!(
+    include_str!("prelude.rv"),
+    include_str!("letters.rv"),
+    include_str!("canvas.rv")
+);
 
 /// Compiles a program.
 ///

@@ -10,6 +10,8 @@ const MAX_TILES: usize = 1 << 16;
 /// The tiles of the PC's video memory. Sprite pieces of a program without
 /// stages may lie beyond: all its tiles are then video memory.
 pub(crate) const VIDEO_TILES: usize = 2048;
+/// The tiles a playfield cell can show.
+const CELL_TILES: usize = 1024;
 /// The bytes of one tile.
 pub(crate) const TILE_BYTES: usize = 32;
 /// The most sprite images: `HalOp::Sprite` numbers them with a `U8`.
@@ -112,6 +114,9 @@ impl Image {
         };
         check(lettering_fits(&assets.lettering, tiles), || {
             "the letters are malformed".into()
+        })?;
+        check(assets.canvas.fits(tiles.min(CELL_TILES)), || {
+            "the canvas is malformed".into()
         })?;
         for (number, sprite) in assets.sprites.iter().enumerate() {
             check(sprite_fits(sprite, tiles), || {

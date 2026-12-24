@@ -4,6 +4,7 @@ mod common;
 
 use common::*;
 use rivet_machine::{Machine, Pad};
+use rivet_mir::assets::Canvas;
 use rivet_mir::{Expr, GlobalId, HalOp, SourceLine, Stmt, TableId, Target, Ty};
 use rivet_pc::build;
 
@@ -43,6 +44,51 @@ fn a_line_inside_a_block_does_not_apply_after_it() {
         log(cast(Ty::I32, elem)),
     ]);
     assert!(failure(&program).starts_with("file.rv:1: "));
+}
+
+/// The library cuts shapes to the canvas, but a file may ask for anything.
+#[test]
+fn canvas_calls_out_of_range_are_errors_or_ignored() {
+    use HalOp::{CanvasEdge, ClearCanvas, FillCanvas, ShowCanvas};
+    let with = |canvas, calls: &[(HalOp, &[i32])]| {
+        let calls = calls.iter().map(|(op, args)| hal(*op, args));
+        let mut program = once(&[], calls.collect());
+        program.assets.tiles = vec![0; 32 * 3];
+        program.assets.canvas = canvas;
+        program
+    };
+    let small = Canvas {
+        width: 1,
+        height: 1,
+        first: 1,
+        palette: 0,
+    };
+    for canvas in [small, Canvas::default()] {
+        for sides in [[0, -1, 0, 5], [0, 0, 0, 9], [0, 300, 0, -300]] {
+            let error = failure(&with(canvas, &[(CanvasEdge, &sides)]));
+            assert!(error.contains("over the edge"), "{error}");
+        }
+        assert!(failure(&with(canvas, &[(FillCanvas, &[16])])).contains("colour"));
+        assert!(failure(&with(canvas, &[(ShowCanvas, &[2, 0, 0])])).contains("layer"));
+        let harmless = with(
+            canvas,
+            &[
+                (ClearCanvas, &[]),
+                (CanvasEdge, &[7, 0, 7, 0]),
+                (FillCanvas, &[15]),
+                (ShowCanvas, &[1, 65535, 65535]),
+            ],
+        );
+        let mut machine = machine(&harmless);
+        step(&mut machine);
+        step(&mut machine);
+    }
+    let extreme: &[(HalOp, &[i32])] = &[
+        (CanvasEdge, &[-32768, 0, 32767, 8]),
+        (CanvasEdge, &[32767, 8, -32768, 0]),
+        (FillCanvas, &[1]),
+    ];
+    step(&mut machine(&with(small, extreme)));
 }
 
 #[test]

@@ -75,6 +75,44 @@ pub struct Lettering {
     pub tiles: u16,
 }
 
+/// A bitmap that programs draw into. It is drawn in work RAM and shown by
+/// playfield tiles, of which there are two sets: one is on the screen while the
+/// other receives the next picture. All 0 in a program that has none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Canvas {
+    /// Width in tiles, at most [`Canvas::MAX_WIDTH`].
+    pub width: u16,
+    /// Height in tiles, at most [`Canvas::MAX_HEIGHT`].
+    pub height: u16,
+    /// The first playfield tile of the first set, which goes row by row; the
+    /// second set follows.
+    pub first: u16,
+    /// The palette (0..=3) of its colours.
+    pub palette: u16,
+}
+
+impl Canvas {
+    /// The width of the narrowest screen, in tiles.
+    pub const MAX_WIDTH: u16 = 32;
+    /// The height of the screen, in tiles.
+    pub const MAX_HEIGHT: u16 = 28;
+
+    /// The tiles of one set.
+    pub const fn tiles(self) -> u16 {
+        self.width * self.height
+    }
+
+    /// Whether it is empty, or of a valid size with both sets of tiles among
+    /// the first `tiles`.
+    pub const fn fits(self, tiles: usize) -> bool {
+        self.width <= Canvas::MAX_WIDTH
+            && self.height <= Canvas::MAX_HEIGHT
+            && (self.width == 0) == (self.height == 0)
+            && self.palette < 4
+            && self.first as usize + 2 * self.tiles() as usize <= tiles
+    }
+}
+
 /// All graphics of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
@@ -96,6 +134,8 @@ pub struct Assets {
     pub sprites: Vec<SpriteImage>,
     /// Letters for [`HalOp::DrawLetter`](crate::HalOp::DrawLetter).
     pub lettering: Lettering,
+    /// What the canvas operations of [`HalOp`](crate::HalOp) draw into.
+    pub canvas: Canvas,
 }
 
 impl Assets {

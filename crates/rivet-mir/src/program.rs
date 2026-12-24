@@ -253,13 +253,28 @@ pub enum HalOp {
     /// left edge. Pixels left of the letter stay; those right of it become
     /// the font's paper.
     DrawLetter,
+    /// `()`: empties the [`Canvas`](crate::assets::Canvas): colour 0 everywhere.
+    ClearCanvas,
+    /// `(x0 I16, y0 I16, x1 I16, y1 I16)`: a side of the shape to fill next. One
+    /// that goes down bounds it on the right, one that goes up on the left. Both
+    /// `y` are from 0 to the height of the canvas; `x` may lie beside it.
+    CanvasEdge,
+    /// `(color U8)`: fills the shape whose sides were given since the last one
+    /// with an entry (0..=15) of the canvas's palette.
+    FillCanvas,
+    /// `(layer U8, x U16, y U16)`: sends the canvas to video memory, and once it
+    /// is there shows it, with its corner in a cell of a playfield.
+    ShowCanvas,
+    /// `() -> U16`: 0 once the picture of the last `ShowCanvas` is on its way
+    /// to the screen: it shows from the next `EndFrame` on.
+    CanvasLeft,
 }
 
 impl HalOp {
     /// The type of the result, if there is one.
     pub const fn result(self) -> Option<Ty> {
         match self {
-            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad => Some(Ty::U16),
+            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad | HalOp::CanvasLeft => Some(Ty::U16),
             _ => None,
         }
     }
@@ -267,16 +282,18 @@ impl HalOp {
     /// The argument types.
     pub const fn params(self) -> &'static [Ty] {
         match self {
-            HalOp::EndFrame => &[],
+            HalOp::EndFrame | HalOp::ClearCanvas | HalOp::CanvasLeft => &[],
             HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
-            HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
+            HalOp::Fade | HalOp::Stage | HalOp::Pad | HalOp::FillCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
+            HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
+            HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
         }
     }
 }

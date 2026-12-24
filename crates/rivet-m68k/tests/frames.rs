@@ -4,6 +4,7 @@ mod console;
 
 use console::*;
 use rivet_machine::{Machine, Pad};
+use rivet_mir::assets::Canvas;
 use rivet_mir::{BinOp, CmpOp, HalOp, LocalId, Stmt, Target, Ty};
 
 fn pad(player: i32, into: u16) -> Stmt {
@@ -289,6 +290,21 @@ fn rows_changed_every_frame_do_not_starve_the_others() {
     }
 }
 
+/// Makes a program send as much of a canvas as goes into each blank: its picture
+/// is asked for again in every frame, so that it is never complete.
+fn show_canvas_always(program: &mut rivet_mir::Program) {
+    program.assets.canvas = Canvas {
+        width: 28,
+        height: 16,
+        first: 100,
+        palette: 0,
+    };
+    let Some(Stmt::Loop { body, .. }) = program.funcs[0].body.last_mut() else {
+        panic!("it ends with its frames")
+    };
+    body.insert(0, hal(HalOp::ShowCanvas, vec![u8c(BACK), u16c(4), u16c(4)]));
+}
+
 /// Returns the address of the first `jsr target` after `from`.
 fn call_site(rom: &[u8], from: u32, target: u32) -> usize {
     let [high, low] = (target as u16).to_be_bytes();
@@ -302,9 +318,14 @@ fn call_site(rom: &[u8], from: u32, target: u32) -> usize {
 /// shows lines drawn while video memory was still being written.
 #[test]
 fn uploads_end_before_the_picture_starts() {
-    let every = |colours| [1, 2, 3, 5].map(|step| (step, colours));
-    for (step, colours) in every(false).into_iter().chain(every(true)) {
-        let mut rom = rivet_m68k::build(&busy_rows(step, colours)).expect("builds");
+    let every = |colours, canvas| [1, 2, 3, 5].map(|step| (step, colours, canvas));
+    let cases = [(false, false), (true, false), (false, true), (true, true)];
+    for (step, colours, canvas) in cases.into_iter().flat_map(|(a, b)| every(a, b)) {
+        let mut program = busy_rows(step, colours);
+        if canvas {
+            show_canvas_always(&mut program);
+        }
+        let mut rom = rivet_m68k::build(&program).expect("builds");
         let mut patch = 0x7000;
         let start = rom.symbols["hal_end_frame"];
         for (routine, color) in [("dma", 0x0E00u16), ("read_pads", 0x00E0)] {
@@ -344,7 +365,7 @@ fn uploads_end_before_the_picture_starts() {
         }
         assert_eq!(
             worst, 0,
-            "every {step} row(s), colours {colours}: still uploading at line {worst}"
+            "every {step} row(s), colours {colours}, canvas {canvas}: still uploading at line {worst}"
         );
     }
 }

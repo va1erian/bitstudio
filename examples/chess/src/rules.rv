@@ -1,0 +1,322 @@
+// The position on the board, and what a move does to it.
+//
+// Squares are numbered 16 to a rank: 0 is a1, 7 is h1, 16 is a2. Off the board,
+// one of the bits 0x88 is set, so a step over an edge shows at once. Steps wrap
+// around: 240 is one rank down.
+
+const PAWN: u8 = 1;
+const KNIGHT: u8 = 2;
+const BISHOP: u8 = 3;
+const ROOK: u8 = 4;
+const QUEEN: u8 = 5;
+const KING: u8 = 6;
+// A piece is its kind and its side.
+const WHITE: u8 = 0;
+const BLACK: u8 = 8;
+
+const OUTSIDE: u8 = 0x88;
+const NOWHERE: u8 = 0x88;
+
+// What is special about a move. A pawn that reaches the last rank has the kind of
+// piece it becomes here.
+const PLAIN: u8 = 0;
+const DOUBLE: u8 = 8;
+const EN_PASSANT: u8 = 9;
+const CASTLE: u8 = 10;
+
+resource board: [u8; 128] = [0; 128];
+resource side: u8 = WHITE;
+// Who may still castle: 1 and 2 are White's king and queen side, 4 and 8 Black's.
+resource castling: u8 = 0;
+// The square a pawn has just jumped over, if another one could take it there.
+resource jumped: u8 = NOWHERE;
+// Moves since a pawn moved or a piece was taken.
+resource quiet: u8 = 0;
+resource king_at: [u8; 2] = [0; 2];
+// Material and places, good for White.
+resource score: i16 = 0;
+
+// What each piece is worth on each square: `piece * 128 + square`.
+resource worth: [i16; 2048] = [0; 2048];
+// Which rights are left after a move from or to a square.
+resource keeps: [u8; 128] = [15; 128];
+
+// From one square to another, by their difference: the step of the line that
+// joins them, or 0, and the kinds of piece that can go there, a bit for each.
+resource line_step: [u8; 256] = [0; 256];
+resource line_kinds: [u8; 256] = [0; 256];
+// Kinds of piece, a bit for each: knights, those that go slantwise and straight.
+const LEAPS: u8 = 0x04;
+const DIAGONAL: u8 = 0x28;
+const STRAIGHT: u8 = 0x30;
+const SLIDERS: u8 = 0x38;
+// A king or a pawn, which only go to the next square.
+const NEXT: u8 = 0x42;
+
+// Knights take the first 8, bishops the next 4, rooks the last.
+const STEPS: [u8; 16] = [
+    33, 31, 18, 14, 242, 238, 225, 223, 17, 15, 241, 239, 16, 1, 255, 240,
+];
+
+// ---- The moves that were made, to take them back ----
+
+const LONGEST: u16 = 20;
+resource made: u16 = 0;
+resource made_from: [u8; LONGEST] = [0; LONGEST];
+resource made_to: [u8; LONGEST] = [0; LONGEST];
+resource made_kind: [u8; LONGEST] = [0; LONGEST];
+resource made_piece: [u8; LONGEST] = [0; LONGEST];
+resource made_taken: [u8; LONGEST] = [0; LONGEST];
+resource old_castling: [u8; LONGEST] = [0; LONGEST];
+resource old_jumped: [u8; LONGEST] = [0; LONGEST];
+resource old_quiet: [u8; LONGEST] = [0; LONGEST];
+resource old_score: [i16; LONGEST] = [0; LONGEST];
+
+// Once, before anything else.
+fn make_lines() {
+    for i in 0..16 as u8 {
+        let step = STEPS[i];
+        if i < 8 {
+            line_kinds[step] = LEAPS;
+        } else {
+            let slides = if i < 12 { DIAGONAL } else { STRAIGHT };
+            let mut away = step;
+            for n in 0..7 {
+                line_step[away] = step;
+                line_kinds[away] = slides;
+                away += step;
+            }
+            // A king can go any way, and a pawn takes slantwise.
+            line_kinds[step] = slides | if i < 12 { NEXT } else { 0x40 };
+        }
+    }
+    keeps[0] = 13;
+    keeps[4] = 12;
+    keeps[7] = 14;
+    keeps[112] = 7;
+    keeps[116] = 3;
+    keeps[119] = 11;
+}
+
+fn worth_of(piece: u8, square: u8) -> i16 {
+    worth[(piece as u16) << 7 | square as u16]
+}
+
+// Plays a move, which may leave the own king attacked: see `is_safe`.
+fn make(from: u8, to: u8, kind: u8) {
+    let piece = board[from];
+    let taken_at = if kind == EN_PASSANT { to ^ 16 } else { to };
+    let taken = board[taken_at];
+    made_from[made] = from;
+    made_to[made] = to;
+    made_kind[made] = kind;
+    made_piece[made] = piece;
+    made_taken[made] = taken;
+    old_castling[made] = castling;
+    old_jumped[made] = jumped;
+    old_quiet[made] = quiet;
+    old_score[made] = score;
+    made += 1;
+
+    quiet += 1;
+    if taken != 0 {
+        score -= worth_of(taken, taken_at);
+        board[taken_at] = 0;
+        quiet = 0;
+    }
+    let placed = if kind >= KNIGHT && kind <= QUEEN { kind | side } else { piece };
+    score += worth_of(placed, to) - worth_of(piece, from);
+    board[from] = 0;
+    board[to] = placed;
+    if castling != 0 { castling &= keeps[from] & keeps[to]; }
+    jumped = NOWHERE;
+    if piece & 7 == PAWN {
+        quiet = 0;
+        if kind == DOUBLE { jump(from, to); }
+    } else if piece & 7 == KING {
+        king_at[side >> 3] = to;
+        if kind == CASTLE {
+            let rook = ROOK | side;
+            let corner = if to > from { to + 1 } else { to - 2 };
+            let beside = if to > from { to - 1 } else { to + 1 };
+            score += worth_of(rook, beside) - worth_of(rook, corner);
+            board[corner] = 0;
+            board[beside] = rook;
+        }
+    }
+    side ^= BLACK;
+}
+
+// Positions are only the same if the same pawns can be taken, so a jump counts
+// just where a pawn stands ready.
+fn jump(from: u8, to: u8) {
+    let enemy = PAWN | side ^ BLACK;
+    let left = to - 1;
+    let right = to + 1;
+    if left & OUTSIDE == 0 && board[left] == enemy || right & OUTSIDE == 0 && board[right] == enemy {
+        jumped = (from + to) >> 1;
+    }
+}
+
+fn take_back() {
+    made -= 1;
+    side ^= BLACK;
+    let from = made_from[made];
+    let to = made_to[made];
+    let kind = made_kind[made];
+    let piece = made_piece[made];
+    board[to] = 0;
+    board[from] = piece;
+    if made_taken[made] != 0 {
+        board[if kind == EN_PASSANT { to ^ 16 } else { to }] = made_taken[made];
+    }
+    if piece & 7 == KING {
+        king_at[side >> 3] = from;
+        if kind == CASTLE {
+            board[if to > from { to - 1 } else { to + 1 }] = 0;
+            board[if to > from { to + 1 } else { to - 2 }] = ROOK | side;
+        }
+    }
+    castling = old_castling[made];
+    jumped = old_jumped[made];
+    quiet = old_quiet[made];
+    score = old_score[made];
+}
+
+// ---- Attacks ----
+
+// Whether a side could move to a square, looking from the square outwards.
+fn attacked(square: u8, by: u8) -> bool {
+    for i in 0..8 as u8 {
+        let from = square + STEPS[i];
+        if from & OUTSIDE == 0 && board[from] == KNIGHT | by { return true; }
+    }
+    for i in 8..16 as u8 {
+        let step = STEPS[i];
+        let mut from = square + step;
+        while from & OUTSIDE == 0 {
+            let piece = board[from];
+            if piece != 0 {
+                if piece & 8 == by && reaches(piece, from, square) { return true; }
+                break;
+            }
+            from += step;
+        }
+    }
+    false
+}
+
+// Whether a piece can go to a square of the other side, if nothing is between.
+fn reaches(piece: u8, from: u8, to: u8) -> bool {
+    if line_kinds[to - from] >> (piece & 7) & 1 == 0 { return false; }
+    piece & 7 != PAWN || (to > from) == (piece & 8 == 0)
+}
+
+// Whether a side attacks a king along the line on which a square was left.
+fn uncovered(king: u8, square: u8, by: u8) -> bool {
+    let step = line_step[square - king];
+    if step == 0 { return false; }
+    let mut from = king + step;
+    while from & OUTSIDE == 0 {
+        let piece = board[from];
+        if piece != 0 {
+            return piece & 8 == by && (line_kinds[king - from] & SLIDERS) >> (piece & 7) & 1 != 0;
+        }
+        from += step;
+    }
+    false
+}
+
+// Whether the last move was allowed. `checked` is whether its king was attacked.
+fn is_safe(checked: bool) -> bool {
+    let last = made - 1;
+    let king = king_at[(side ^ BLACK) >> 3];
+    if checked || king == made_to[last] || made_kind[last] == EN_PASSANT {
+        return !attacked(king, side);
+    }
+    !uncovered(king, made_from[last], side)
+}
+
+// Whether the last move attacks the king of the side that is next.
+fn gives_check() -> bool {
+    let last = made - 1;
+    let king = king_at[side >> 3];
+    let kind = made_kind[last];
+    let mover = side ^ BLACK;
+    if kind == EN_PASSANT || kind == CASTLE { return attacked(king, mover); }
+    let from = made_to[last];
+    if reaches(board[from], from, king) {
+        let step = line_step[king - from];
+        if step == 0 { return true; }
+        let mut between = from + step;
+        while between != king && board[between] == 0 { between += step; }
+        if between == king { return true; }
+    }
+    uncovered(king, made_from[last], mover)
+}
+
+fn in_check() -> bool {
+    attacked(king_at[side >> 3], side ^ BLACK)
+}
+
+// ---- Setting up ----
+
+const OPENING: text = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+const LETTERS: text = " PNBRQK";
+
+// Reads a position in the notation of Forsyth and Edwards, without its counters.
+fn set_up(position: text) {
+    for i in 0..128 { board[i] = 0; }
+    made = 0;
+    side = WHITE;
+    castling = 0;
+    jumped = NOWHERE;
+    quiet = 0;
+    let mut at = 0;
+    let mut square = 112 as u8;
+    while position.at(at) != 32 {
+        let code = position.at(at);
+        if code == 47 {
+            square -= 24;
+        } else if code < 65 {
+            square += code - 48;
+        } else {
+            place(code, square);
+            square += 1;
+        }
+        at += 1;
+    }
+    if position.at(at + 1) == 98 { side = BLACK; }
+    at += 3;
+    while position.at(at) != 32 && position.at(at) != 0 {
+        match position.at(at) {
+            75 => castling |= 1,
+            81 => castling |= 2,
+            107 => castling |= 4,
+            113 => castling |= 8,
+            _ => {}
+        }
+        at += 1;
+    }
+    if position.at(at + 1) >= 97 {
+        jumped = position.at(at + 1) - 97 + ((position.at(at + 2) - 49) << 4);
+    }
+    count_score();
+}
+
+// Capital letters are White's.
+fn place(code: u8, square: u8) {
+    let capital = code & 0xDF;
+    let color = if code == capital { WHITE } else { BLACK };
+    for kind in 1..7 as u8 {
+        if LETTERS.at(kind as i16) == capital { board[square] = kind | color; }
+    }
+    if capital == 75 { king_at[color >> 3] = square; }
+}
+
+fn count_score() {
+    score = 0;
+    for i in 0..128 as u8 {
+        if board[i] != 0 { score += worth_of(board[i], i); }
+    }
+}

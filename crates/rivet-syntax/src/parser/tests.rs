@@ -62,6 +62,17 @@ fn a_font_has_tiles_a_picture_or_both() {
 }
 
 #[test]
+fn a_canvas_has_a_size_and_inks() {
+    let Some(Item::Canvas(canvas)) = items("canvas: (64, 32) = [rgb(1, 2, 3), RED];").pop() else {
+        panic!("not a canvas")
+    };
+    assert_eq!((canvas.size, canvas.inks.len()), ((64, 32), 2));
+    for wrong in ["canvas;", "canvas: 64 = [RED];", "canvas: (64, 32);"] {
+        assert!(!messages(wrong).is_empty(), "{wrong}");
+    }
+}
+
+#[test]
 fn precedence_follows_rust() {
     let stmts = body("x = 1 + 2 * 3 == 7 && a | b << 1 != 0;");
     let StmtKind::Assign(_, None, value) = &stmts[0] else {

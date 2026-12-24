@@ -64,6 +64,14 @@ rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
 rt_letters_from equ rt_base+$400 ; words: the tiles of letters to upload,
 rt_letters_to  equ rt_base+$402 ; from the first up to before this one
 rt_letters_late equ rt_base+$404 ; word: for how many blanks rows waited for them
+rt_canvas_waits equ rt_base+$406 ; word: tiles of the canvas still to send,
+rt_canvas_there equ rt_base+$408 ; word: and whether all are there but not in cells
+rt_canvas_set  equ rt_base+$40A ; word: the set of tiles they go to, by its first one
+rt_canvas_layer equ rt_base+$40C ; words: where its corner goes
+rt_canvas_x    equ rt_base+$40E
+rt_canvas_y    equ rt_base+$410
+rt_canvas_top  equ rt_base+$412 ; words: the rows of the shape being given
+rt_canvas_bottom equ rt_base+$414
 
 ; A voice record.
 V_WAVE  equ 0

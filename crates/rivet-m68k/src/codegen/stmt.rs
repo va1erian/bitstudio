@@ -19,6 +19,11 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::DrawLetter => "hal_draw_letter",
+        HalOp::ClearCanvas => "hal_clear_canvas",
+        HalOp::CanvasEdge => "hal_canvas_edge",
+        HalOp::FillCanvas => "hal_fill_canvas",
+        HalOp::ShowCanvas => "hal_show_canvas",
+        HalOp::CanvasLeft => "hal_canvas_left",
         HalOp::Log => return None,
     })
 }

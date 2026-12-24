@@ -10,7 +10,7 @@ use super::operand::absolute;
 use crate::BuildError;
 
 /// Tiles fit in video memory below plane A at `$C000`.
-const MAX_TILES: usize = 0xC000 / 32;
+pub(super) const MAX_TILES: usize = 0xC000 / 32;
 
 fn directive(ty: Ty) -> &'static str {
     match ty {

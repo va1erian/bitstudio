@@ -18,6 +18,8 @@ font: 20;
 
 component Vel { x: fix = 0.75, y: fix = -0.5 }
 
+canvas: (32, 24) = [rgb(255, 0, 0), rgb(0, 0, 255)];
+
 resource score: i32 = 0;
 resource angle: u8 = 0;
 
@@ -56,6 +58,13 @@ system show {
     back.scroll((sin(angle) * 40.0) as i16, (cos(angle) * 40.0) as i16);
     front.number(7, 1, score, 6);
     front.write_number(angle as i16 & 7, 3, score);
+    canvas.clear();
+    canvas.camera(angle, 20, 9.5);
+    canvas.row(0, 2, -0.75, 0.5, 0.0, 1.5, 0.25, 0.5);
+    canvas.point(2, 0.25, -3.5, 1.0);
+    canvas.face(0, 1, 2, 2, 1);
+    canvas.wire(1, 0, 2);
+    back.canvas(4, 5);
     log(score * 1000003 / 7);
     log(score % 10);
 }
@@ -125,10 +134,15 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Voice => "hal_voice",
         HalOp::Log => "",
         HalOp::DrawLetter => "hal_draw_letter",
+        HalOp::ClearCanvas => "hal_clear_canvas",
+        HalOp::CanvasEdge => "hal_canvas_edge",
+        HalOp::FillCanvas => "hal_fill_canvas",
+        HalOp::ShowCanvas => "hal_show_canvas",
+        HalOp::CanvasLeft => "hal_canvas_left",
     }
 }
 
-const OPS: [HalOp; 11] = [
+const OPS: [HalOp; 16] = [
     HalOp::EndFrame,
     HalOp::Sprite,
     HalOp::SetCell,
@@ -140,6 +154,11 @@ const OPS: [HalOp; 11] = [
     HalOp::Pad,
     HalOp::Voice,
     HalOp::DrawLetter,
+    HalOp::ClearCanvas,
+    HalOp::CanvasEdge,
+    HalOp::FillCanvas,
+    HalOp::ShowCanvas,
+    HalOp::CanvasLeft,
 ];
 
 fn build(entities: u16) -> Program {
@@ -189,7 +208,7 @@ fn a_game_asks_the_hardware_what_the_interpreter_does() {
         assert_eq!(actual, expected, "operation {i} of {}", trace.len());
     }
     assert_eq!(trace.len(), expected.len());
-    for wanted in [HalOp::Voice, HalOp::DrawLetter] {
+    for wanted in [HalOp::Voice, HalOp::DrawLetter, HalOp::FillCanvas] {
         assert!(trace.iter().any(|(op, _)| *op == wanted));
     }
     for (i, values) in interp.globals.iter().enumerate() {

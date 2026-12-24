@@ -111,6 +111,8 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
         generator.function_body();
     }
     generator.tables();
+    let canvas = (program.assets.canvas, generator.layout.canvas);
+    crate::canvas::constants(&mut generator.out, canvas.0, canvas.1, data::MAX_TILES)?;
     data::assets(&mut generator.out, program)?;
     Ok(Generated {
         text: generator.out,

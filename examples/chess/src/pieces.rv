@@ -1,0 +1,142 @@
+// The pieces: pictures that stand on the squares.
+
+sprite WHITE_NEAR: (16, 32) = "gfx/white32.png";
+sprite WHITE_FAR: (16, 24) = "gfx/white24.png";
+sprite WHITE_SMALL: (16, 16) = "gfx/white16.png";
+sprite BLACK_NEAR: (16, 32) = "gfx/black32.png";
+sprite BLACK_FAR: (16, 24) = "gfx/black24.png";
+sprite BLACK_SMALL: (16, 16) = "gfx/black16.png";
+sprite CURSOR: (16, 16) = "gfx/cursor.png";
+
+// Of the four sizes: the pictures, White's and then Black's, the first frame, and
+// the middle of a piece's foot in it. A Super Nintendo shows 34 tiles of sprites on
+// a line (MAX_SPRITE_TILES_PER_LINE in jgenesis, snes-core/src/ppu.rs) and counts the
+// empty ones, so the pictures are no higher than they must. That is 17 pieces.
+const PICTURES: [image; 8] = [
+    WHITE_NEAR, WHITE_FAR, WHITE_FAR, WHITE_SMALL, BLACK_NEAR, BLACK_FAR, BLACK_FAR, BLACK_SMALL,
+];
+const FIRST_FRAME: [u8; 4] = [0, 0, 10, 0];
+const FOOT_X: i16 = 8;
+const FOOT_Y: [i16; 4] = [27, 19, 19, 13];
+// How high each kind of piece is in the largest size.
+const HEADS: [i16; 7] = [0, 15, 21, 21, 16, 23, 26];
+// The frames of a size: five pieces that look alike from everywhere, or nearly,
+// and the knight from five sides.
+const LOOK_OF: [u8; 7] = [0, 0, 5, 1, 2, 3, 4];
+
+// The camera the squares were placed for.
+resource shown_turn: u8 = 0;
+
+// The pieces on the board, from the front to the back: what is drawn first
+// covers the rest. The list is made anew when something moved.
+resource pieces_moved: bool = true;
+resource count: u8 = 0;
+resource piece_x: [i16; 32] = [0; 32];
+resource piece_y: [i16; 32] = [0; 32];
+resource piece_frame: [u8; 32] = [0; 32];
+resource piece_flip: [u8; 32] = [0; 32];
+resource piece_picture: [image; 32] = [WHITE_NEAR; 32];
+
+// A piece on its way, which is not in the list.
+resource flight {
+    piece: u8 = 0,
+    from: u8 = 0,
+    to: u8 = 0,
+    // Frames so far, and of the whole way.
+    time: i16 = 0,
+    length: i16 = 1,
+}
+// The rook of a king that castles goes with it.
+resource second {
+    piece: u8 = 0,
+    from: u8 = 0,
+    to: u8 = 0,
+}
+
+fn list_pieces() {
+    count = 0;
+    // From rank to rank and from file to file away from the camera.
+    let right = shown_turn < 128;
+    let deep = shown_turn < 64 || shown_turn >= 192;
+    for i in 0..8 as u8 {
+        let rank = if deep { i } else { 7 - i };
+        for k in 0..8 as u8 {
+            let file = if right { k } else { 7 - k };
+            let square = rank << 4 | file;
+            if shown[square] != 0 && count < 32 {
+                let size = square_size[square];
+                piece_x[count] = square_x[square] - FOOT_X;
+                piece_y[count] = square_y[square] - FOOT_Y[size];
+                if square == picked { piece_y[count] -= 4; }
+                set_look(shown[square]);
+                piece_frame[count] = look + FIRST_FRAME[size];
+                piece_flip[count] = mirrored;
+                piece_picture[count] = picture_of(shown[square], size);
+                count += 1;
+            }
+        }
+    }
+}
+
+// What `set_look` found.
+resource look: u8 = 0;
+resource mirrored: u8 = 0;
+
+// Knights look along the ranks, White's to the right, wherever the camera is: from
+// their side they are easiest to tell.
+fn set_look(piece: u8) {
+    look = LOOK_OF[piece & 7];
+    mirrored = 0;
+    if piece & 7 != KNIGHT { return; }
+    // An eighth of a turn for each picture: 0 looks at the camera, 4 away.
+    let ahead = if piece & BLACK == 0 { 64 as u8 } else { 192 as u8 };
+    let view = (ahead + shown_turn + 16) >> 5;
+    if view > 4 {
+        look += 8 - view;
+        mirrored = 1;
+    } else {
+        look += view;
+    }
+}
+
+fn picture_of(piece: u8, size: u8) -> image {
+    PICTURES[if piece & BLACK == 0 { size } else { size + 4 }]
+}
+
+fn draw_piece(piece: u8, size: u8, x: i16, y: i16) {
+    set_look(piece);
+    screen.draw(picture_of(piece, size), look + FIRST_FRAME[size], x - FOOT_X, y - FOOT_Y[size], mirrored);
+}
+
+// A piece between two squares. Not `lift`ed, it slides.
+fn draw_between(piece: u8, from: u8, to: u8, lift: i16) {
+    let x = square_x[from] + (square_x[to] - square_x[from]) * flight.time / flight.length;
+    let y = square_y[from] + (square_y[to] - square_y[from]) * flight.time / flight.length;
+    let near = if flight.time * 2 < flight.length { from } else { to };
+    draw_piece(piece, square_size[near], x, y - lift);
+}
+
+system show_pieces {
+    if pieces_moved {
+        pieces_moved = false;
+        list_pieces();
+    }
+    if mode == Mode::Choose { draw_cursor(); }
+    if flight.piece != 0 {
+        let rest = flight.length - flight.time;
+        draw_between(flight.piece, flight.from, flight.to, (flight.time * rest >> 3).min(12));
+        if second.piece != 0 { draw_between(second.piece, second.from, second.to, 0); }
+    }
+    for i in 0..count {
+        screen.draw(piece_picture[i], piece_frame[i], piece_x[i], piece_y[i], piece_flip[i]);
+    }
+}
+
+// The arrow is over the square, or over the piece on it.
+fn draw_cursor() {
+    let bob = (screen.ticks >> 2 & 7) as i16;
+    let up = if bob < 4 { bob } else { 7 - bob };
+    // A size is about four fifths of the one before.
+    let high = 16 + HEADS[shown[cursor] & 7] * (5 - square_size[cursor] as i16) / 5;
+    screen.draw(CURSOR, (screen.ticks >> 3 & 1) as u8, square_x[cursor] - 8, square_y[cursor] - high - up, 0);
+}

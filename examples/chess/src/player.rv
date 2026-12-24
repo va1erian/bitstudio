@@ -1,0 +1,143 @@
+// Choosing a move with the pad.
+
+resource cursor: u8 = 0x14;
+// The square of the piece that is to go.
+resource picked: u8 = NOWHERE;
+// Frames until a direction that is held counts again.
+resource repeat: u8 = 0;
+
+// One rank up on the screen, by the quarter the camera looks from, and one file
+// to the right.
+const UP: [u8; 4] = [16, 1, 240, 255];
+const RIGHT: [u8; 4] = [1, 240, 255, 16];
+
+// Either pad will do: two players may share one.
+fn confirmed() -> bool { pad.pressed.a || pad2.pressed.a }
+fn cancelled() -> bool { pad.pressed.b || pad2.pressed.b }
+fn steering() -> bool { pad.c || pad2.c }
+
+// Waits until the player has chosen one of the moves in the list.
+fn choose_move() {
+    mode = Mode::Choose;
+    picked = NOWHERE;
+    show_square();
+    loop {
+        wait(1);
+        if pad.pressed.start {
+            leaves = wants_to_leave();
+            if leaves { return; }
+            show_square();
+        }
+        if !steering() { move_cursor(); }
+        if cancelled() && picked != NOWHERE { choose_piece(NOWHERE); }
+        if confirmed() {
+            if picked != NOWHERE && take_move() {
+                picked = NOWHERE;
+                return;
+            }
+            let own = shown[cursor] != 0 && shown[cursor] & BLACK == side;
+            if own && cursor != picked && can_go() {
+                choose_piece(cursor);
+            } else if picked == cursor {
+                choose_piece(NOWHERE);
+            } else {
+                play(WRONG);
+            }
+        }
+    }
+}
+
+fn choose_piece(square: u8) {
+    picked = square;
+    play(TICK);
+    pieces_moved = true;
+    mark_squares(square);
+}
+
+fn can_go() -> bool {
+    for i in 0..moves_end {
+        if move_from[i] == cursor { return true; }
+    }
+    false
+}
+
+// Whether the picked piece can go to the cursor. A pawn at its end becomes what
+// the player wants.
+fn take_move() -> bool {
+    for i in 0..moves_end {
+        if move_from[i] == picked && move_to[i] == cursor {
+            chosen_from = picked;
+            chosen_to = cursor;
+            chosen_kind = move_kind[i];
+            if chosen_kind >= KNIGHT && chosen_kind <= QUEEN { chosen_kind = ask_kind(); }
+            return true;
+        }
+    }
+    false
+}
+
+fn move_cursor() {
+    let left = pad.left || pad2.left;
+    let right = pad.right || pad2.right;
+    let up = pad.up || pad2.up;
+    let down = pad.down || pad2.down;
+    if !left && !right && !up && !down {
+        repeat = 0;
+        return;
+    }
+    if repeat > 0 {
+        repeat -= 1;
+        if repeat > 0 { return; }
+        repeat = 6;
+    } else {
+        repeat = 16;
+    }
+    let quarter = (shown_turn + 32) >> 6;
+    if left { try_step(0 - RIGHT[quarter]); }
+    if right { try_step(RIGHT[quarter]); }
+    if up { try_step(UP[quarter]); }
+    if down { try_step(0 - UP[quarter]); }
+    show_square();
+}
+
+fn try_step(step: u8) {
+    if cursor + step & OUTSIDE == 0 {
+        cursor += step;
+        play(TICK);
+    }
+}
+
+// ---- Colours on the board ----
+
+// The last move, a king in check, and where the piece on a square can go.
+fn mark_squares(from: u8) {
+    for i in 0..128 { marks[i] = Mark::None; }
+    if last_from != NOWHERE {
+        marks[last_from] = Mark::Last;
+        marks[last_to] = Mark::Last;
+    }
+    if in_check() { marks[king_at[side >> 3]] = Mark::Check; }
+    if from != NOWHERE {
+        for i in 0..moves_end {
+            if move_from[i] == from { marks[move_to[i]] = Mark::Target; }
+        }
+        marks[from] = Mark::Chosen;
+    }
+    out_of_date = true;
+}
+
+// ---- The camera ----
+
+// Turns the camera a little for each picture of the board.
+system steer {
+    if steering() && mode != Mode::Title && is_drawn() {
+        if pad.left || pad2.left { turn_goal = turn + TURN_STEP; }
+        if pad.right || pad2.right { turn_goal = turn - TURN_STEP; }
+    }
+    if turn != turn_goal && is_drawn() {
+        // The short way round: more than half a turn ahead is behind.
+        let ahead = turn_goal - turn;
+        if ahead < 128 { turn += ahead.min(TURN_STEP); } else { turn -= (0 - ahead).min(TURN_STEP); }
+        out_of_date = true;
+    }
+}

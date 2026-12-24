@@ -91,7 +91,8 @@ macro_rules! enum_field {
 // The lists follow declaration order, which `op::tests` verifies.
 enum_field!(Ty: U8 U16 I16 I32);
 enum_field!(CmpOp: Eq Ne Lt Le Gt Ge);
-enum_field!(HalOp: EndFrame Sprite SetCell GetCell Scroll SetColor Fade Stage Pad Voice Log DrawLetter);
+enum_field!(HalOp: EndFrame Sprite SetCell GetCell Scroll SetColor Fade Stage Pad Voice Log DrawLetter
+    ClearCanvas CanvasEdge FillCanvas ShowCanvas CanvasLeft);
 
 /// The number of operand words an encoded instruction has.
 pub(crate) const OPERANDS: usize = 4;
@@ -244,6 +245,11 @@ mod tests {
             H::Voice,
             H::Log,
             H::DrawLetter,
+            H::ClearCanvas,
+            H::CanvasEdge,
+            H::FillCanvas,
+            H::ShowCanvas,
+            H::CanvasLeft,
         ]);
     }
 }

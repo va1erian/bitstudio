@@ -71,6 +71,24 @@ fn snes_has_separate_playfield_and_sprite_budgets() {
 }
 
 #[test]
+fn a_canvas_takes_its_tiles_twice() {
+    let pack = |target, tiles: u32| {
+        let mut packer = Packer::new(target);
+        packer.canvas(224, 128, &[1, 2, 1]).unwrap();
+        packer.tiles("level", &solid(tiles * 8, 8)).unwrap();
+        packer.finish()
+    };
+    let full = pack(Target::Snes, 127).expect("896 tiles, the blank one and 127");
+    let canvas = full.assets.canvas;
+    assert_eq!((canvas.width, canvas.height), (28, 16));
+    assert_eq!(full.inks[0], full.inks[2], "the same colour is there once");
+    assert_ne!(full.inks[0], full.inks[1]);
+    assert_over(pack(Target::Snes, 128), "1 tiles too many");
+    assert_over(pack(Target::Pc, 128), "1 tiles too many");
+    assert!(pack(Target::MegaDrive, 128).is_ok());
+}
+
+#[test]
 fn budget_errors_name_the_largest_sheets() {
     let mut packer = Packer::new(Target::Pc);
     // Every tile spells its number inside a corner, so none repeats.

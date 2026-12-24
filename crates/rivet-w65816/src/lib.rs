@@ -8,6 +8,7 @@
 
 mod alloc;
 mod asm;
+mod canvas;
 mod codegen;
 mod data;
 mod link;
@@ -140,7 +141,8 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         })
         .collect::<Result<Vec<_>, BuildError>>()?;
     let (constants, mut blocks) = data::blocks(program).map_err(BuildError::Invalid)?;
-    let (init, image) = data::initial_globals(program, &alloc);
+    let (mut init, image) = data::initial_globals(program, &alloc);
+    init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
         "{constants}entry_point = {}\n",

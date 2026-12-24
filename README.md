@@ -22,6 +22,11 @@ on every machine, diced heroes, an overworld, scripts, shops, random encounters,
 *[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at
 60 frames a second on all three.*
 
+![Chess 3D: the title on the PC, a move on the Mega Drive, the board turned on the Super Nintendo](docs/images/chess.png)
+
+*[Chess 3D](examples/chess), a board drawn as solids into a bitmap, with pieces that
+are sprites, and an opponent that looks up to five moves ahead.*
+
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 
@@ -52,6 +57,7 @@ system fall {
 - **Scripts** wait for the player or for time, and read from top to bottom.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
+- **A canvas** takes lines, shapes and solids in space, the same to the pixel everywhere.
 - **Stages** give each scene of a game all of video memory and all colours.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
@@ -109,6 +115,11 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
   emulator cores, not on real hardware yet.
 - Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
   to roughly 40 while about 18 or more things move at once.
+- The board of Chess 3D turns at about 4 pictures a second on the Mega Drive and 2 or 3
+  on the Super Nintendo; the rest runs at 60, except that a redrawn board
+  costs up to 15 frames on the Super Nintendo, and at 30 while the computer thinks.
+  With more than 17 pieces on one line of the screen, which is rare, a Super Nintendo
+  would leave parts of some out.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers, no raster effects.
 - Sound is six voices of simple waves; there are no samples.

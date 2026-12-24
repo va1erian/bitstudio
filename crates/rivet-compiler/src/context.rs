@@ -99,6 +99,8 @@ pub struct Context<'a> {
     pub entities: u16,
     /// How many tiles letters of their own width can be drawn into.
     pub letter_tiles: u16,
+    /// Width and height of the canvas in pixels, if there is one.
+    pub canvas: Option<(u16, u16)>,
     /// Names and the file that declares them.
     pub symbols: HashMap<&'a str, (Symbol, u16)>,
     pub constants: Vec<Constant<'a>>,

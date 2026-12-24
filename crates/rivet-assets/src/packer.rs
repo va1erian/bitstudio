@@ -2,6 +2,7 @@
 
 mod area;
 mod budget;
+mod canvas;
 mod layout;
 mod lettering;
 mod tiles;
@@ -52,6 +53,8 @@ pub struct Packed {
     /// For each stage, or the one that holds everything, how many of the tiles
     /// for letters it uses itself, counted from the first.
     pub letters_taken: Vec<u16>,
+    /// The palette entry (1..=15) of each colour of the canvas.
+    pub inks: Vec<u8>,
 }
 
 struct TileSheet {
@@ -71,6 +74,17 @@ struct LetterSheet {
     extents: Vec<Extent>,
     /// The tiles to draw them into.
     tiles: u16,
+}
+
+/// A bitmap the program draws into.
+struct CanvasSheet {
+    /// Its sides in tiles.
+    width: u16,
+    height: u16,
+    /// Its different colours.
+    colors: Vec<u16>,
+    /// Which of them each colour the program gave is.
+    inks: Vec<usize>,
 }
 
 struct SpriteSheet {
@@ -102,6 +116,7 @@ pub struct Packer {
     sprite_sheets: Vec<SpriteSheet>,
     stages: Vec<Stage>,
     letters: Option<LetterSheet>,
+    canvas: Option<CanvasSheet>,
 }
 
 impl Packer {
@@ -113,6 +128,7 @@ impl Packer {
             sprite_sheets: Vec::new(),
             stages: Vec::new(),
             letters: None,
+            canvas: None,
         }
     }
 
@@ -246,9 +262,13 @@ impl Packer {
         let stages = self.stages.iter().enumerate();
         let found = stages.filter(|(_, stage)| named(stage));
         match found.fold(0, |bits, (i, _)| bits | 1 << i) {
-            0 => u32::MAX >> (32 - self.stage_count()),
+            0 => self.all_stages(),
             bits => bits,
         }
+    }
+
+    fn all_stages(&self) -> u32 {
+        u32::MAX >> (32 - self.stage_count())
     }
 
     fn stages_of_tiles(&self, sheet: usize) -> u32 {
@@ -260,7 +280,7 @@ impl Packer {
     }
 
     /// Shares the palettes between the groups of the tile sheets, then the
-    /// sprite sheets.
+    /// sprite sheets, then the canvas.
     fn palettes(&self) -> Result<Packing, AssetError> {
         let mut sets: Vec<(&str, u32, Vec<u16>)> = Vec::new();
         for (i, sheet) in self.tile_sheets.iter().enumerate() {
@@ -274,6 +294,9 @@ impl Packer {
         for (i, sheet) in self.sprite_sheets.iter().enumerate() {
             let colors = sheet.image.colors.clone();
             sets.push((&sheet.name, self.stages_of_sprite(i), colors));
+        }
+        if let Some(canvas) = &self.canvas {
+            sets.push(("canvas", self.all_stages(), canvas.colors.clone()));
         }
         let needs: Vec<Need> = sets
             .iter()

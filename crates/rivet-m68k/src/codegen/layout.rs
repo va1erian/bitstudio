@@ -3,7 +3,7 @@
 //! `$FF8000..` is reached by sign-extended 16-bit addresses, so it holds the
 //! runtime's variables, scalar globals, function frames and as many arrays as
 //! fit. `$FF0000..` holds the playfield shadow maps, the tiles that letters are
-//! drawn into and the remaining arrays.
+//! drawn into, the canvas and the remaining arrays.
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
@@ -31,6 +31,8 @@ pub(crate) struct Layout {
     pub locals: Vec<Vec<u32>>,
     /// The copy of the tiles that letters are drawn into.
     pub letters: u32,
+    /// The bitmap that programs draw into.
+    pub canvas: u32,
     /// Bytes of RAM in use, stack included.
     pub used: u32,
 }
@@ -62,7 +64,8 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     // leaves a big one homeless, place the big ones first instead.
     arrays.sort_by_key(|&(_, bytes)| bytes);
     let letters = RAM + SHADOW_BYTES;
-    let low = letters + 32 * u32::from(program.assets.lettering.tiles);
+    let canvas = letters + 32 * u32::from(program.assets.lettering.tiles);
+    let low = canvas + crate::canvas::ram(program.assets.canvas);
     let (high, low) = place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
         place(&arrays, (high, low), &mut globals)
@@ -71,6 +74,7 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         globals,
         locals,
         letters,
+        canvas,
         used: (low - RAM) + (high - HIGH) + STACK_BYTES,
     })
 }

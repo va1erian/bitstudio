@@ -34,6 +34,26 @@ const LAYER_METHODS: &[(&str, &str)] = &[
     ("number", "__number"),
     ("map", "__map"),
     ("scroll", "__scroll"),
+    ("canvas", "__show_canvas"),
+];
+
+const CANVAS_METHODS: &[(&str, &str)] = &[
+    ("clear", "__canvas_clear"),
+    ("ready", "__canvas_ready"),
+    ("edge", "__canvas_edge"),
+    ("fill", "__canvas_fill"),
+    ("rect", "__canvas_rect"),
+    ("line", "__canvas_line"),
+    ("triangle", "__canvas_triangle"),
+    ("quad", "__canvas_quad"),
+    ("camera", "__canvas_camera"),
+    ("point", "__canvas_point"),
+    ("row", "__canvas_row"),
+    ("x", "__canvas_x"),
+    ("y", "__canvas_y"),
+    ("depth", "__canvas_depth"),
+    ("face", "__canvas_face"),
+    ("wire", "__canvas_wire"),
 ];
 
 const SCREEN_METHODS: &[(&str, &str)] = &[
@@ -62,6 +82,25 @@ pub const COMPLETIONS: &[Completion] = &[
     word("front", "number", "(x, y, value: i32, digits)"),
     word("front", "map", "(x, y, map, tiles)"),
     word("front", "scroll", "(x, y)"),
+    word("front", "canvas", "(x, y)"),
+    word("canvas", "width", "i16"),
+    word("canvas", "height", "i16"),
+    word("canvas", "clear", "()"),
+    word("canvas", "ready", "() -> bool"),
+    word("canvas", "edge", "(x0, y0, x1, y1)"),
+    word("canvas", "fill", "(ink: u8)"),
+    word("canvas", "rect", "(x, y, w, h, ink: u8)"),
+    word("canvas", "line", "(x0, y0, x1, y1, ink: u8)"),
+    word("canvas", "triangle", "(x0, y0, x1, y1, x2, y2, ink: u8)"),
+    word("canvas", "quad", "(x0, y0, .., x3, y3, ink: u8)"),
+    word("canvas", "camera", "(turn: u8, tilt: u8, distance: fix)"),
+    word("canvas", "point", "(n: u8, x: fix, y: fix, z: fix)"),
+    word("canvas", "row", "(n: u8, count: u8, x, y, z, dx, dy, dz)"),
+    word("canvas", "x", "(n: u8) -> i16"),
+    word("canvas", "y", "(n: u8) -> i16"),
+    word("canvas", "depth", "(n: u8) -> fix"),
+    word("canvas", "face", "(a: u8, b: u8, c: u8, d: u8, ink: u8)"),
+    word("canvas", "wire", "(a: u8, b: u8, ink: u8)"),
     word("screen", "width", "i16"),
     word("screen", "height", "i16"),
     word("screen", "ticks", "u16"),
@@ -102,6 +141,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "Depth", "{ feet: i16 }"),
     word("", "front", "the playfield in front"),
     word("", "back", "the playfield behind"),
+    word("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
     word("", "script", "the running script"),
     word("", "pad", "the first pad"),
@@ -113,7 +153,7 @@ pub const COMPLETIONS: &[Completion] = &[
 pub fn is_object(name: &str) -> bool {
     matches!(
         name,
-        "front" | "back" | "screen" | "script" | "pad" | "pad2" | "target"
+        "front" | "back" | "canvas" | "screen" | "script" | "pad" | "pad2" | "target"
     )
 }
 
@@ -128,6 +168,7 @@ pub fn object_method(object: &str, name: &str) -> Option<(&'static str, Option<u
         "back" => (LAYER_METHODS, Some(0)),
         "front" => (LAYER_METHODS, Some(1)),
         "screen" => (SCREEN_METHODS, None),
+        "canvas" => (CANVAS_METHODS, None),
         _ => return None,
     };
     let (_, function) = methods.iter().find(|(method, _)| *method == name)?;
@@ -157,6 +198,11 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "voice" => HalOp::Voice,
         "log" => HalOp::Log,
         "draw_letter" => HalOp::DrawLetter,
+        "clear_canvas" => HalOp::ClearCanvas,
+        "canvas_edge" => HalOp::CanvasEdge,
+        "fill_canvas" => HalOp::FillCanvas,
+        "show_canvas" => HalOp::ShowCanvas,
+        "canvas_left" => HalOp::CanvasLeft,
         _ => return None,
     })
 }

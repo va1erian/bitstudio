@@ -5,7 +5,7 @@ use rivet_assets::{
 };
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{File, Font, Item, Name};
+use rivet_syntax::ast::{Canvas, File, Font, Item, Name};
 
 use crate::Files;
 use crate::context::{Checked, Context, Symbol};
@@ -39,6 +39,8 @@ pub struct Graphics {
     pub widths: Vec<u8>,
     /// The picture with the tail of each letter, or 0.
     pub tails: Vec<u8>,
+    /// The palette entry of each colour of the canvas.
+    pub inks: Vec<u8>,
 }
 
 /// Loads every asset and declares its name. The tiles of the font are only in
@@ -85,6 +87,7 @@ pub fn load<'a>(
             _ => {}
         }
     }
+    let _ = canvas(cx, trees, &mut packer);
     stages(cx, trees, &pictures, &mut packer);
     let packed = match packer.finish() {
         Ok(packed) => packed,
@@ -105,6 +108,7 @@ pub fn load<'a>(
                 tile_sets: Vec::new(),
                 letter_cell: 0,
                 letters_taken: vec![0],
+                inks: Vec::new(),
             }
         }
     };
@@ -130,6 +134,7 @@ pub fn load<'a>(
         font: font.unwrap_or(0),
         letters: packed.letter_cell,
         letters_taken: packed.letters_taken,
+        inks: packed.inks,
         assets: packed.assets,
         widths,
         tails,
@@ -229,6 +234,31 @@ fn font<'a>(
         asset_result(cx, *span, added)?;
     }
     Ok((id, picture))
+}
+
+/// Adds the canvas, if there is one.
+fn canvas<'a>(cx: &mut Context<'a>, trees: &'a [File], packer: &mut Packer) -> Checked<()> {
+    let mut canvases = trees
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(|item| match item {
+            Item::Canvas(canvas) => Some(canvas),
+            _ => None,
+        });
+    let Some(Canvas { span, size, inks }) = canvases.next() else {
+        return Ok(());
+    };
+    if let Some(second) = canvases.next() {
+        return cx.error(second.span, "a program has one canvas");
+    }
+    let colors: Checked<Vec<u16>> = inks
+        .iter()
+        .map(|ink| cx.eval(ink, Type::Color).map(|color| color as u16))
+        .collect();
+    let added = packer.canvas(size.0, size.1, &colors?);
+    asset_result(cx, *span, added)?;
+    cx.canvas = Some((size.0 as u16, size.1 as u16));
+    Ok(())
 }
 
 fn letter_tiles(cx: &mut Context<'_>, span: Span, tiles: u32) -> Checked<u16> {
