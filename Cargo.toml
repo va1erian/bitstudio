@@ -22,6 +22,7 @@ rivet-emu = { path = "crates/rivet-emu" }
 rivet-screen = { path = "crates/rivet-screen" }
 rivet-project = { path = "crates/rivet-project" }
 bitstudio-editors = { path = "crates/bitstudio-editors" }
+bitstudio-sound = { path = "crates/bitstudio-sound" }
 xui-paint = { path = "crates/xui-paint" }
 
 # The Mega Drive and Super Nintendo cores (GPL-3.0). Always pin a rev.

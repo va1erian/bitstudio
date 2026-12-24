@@ -98,6 +98,12 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
                 Some(Lucide::ClipboardPaste),
             );
             item(m, Cmd::SelectAll, "Select &all  (Ctrl+A)", None);
+            item(
+                m,
+                Cmd::RenameSound,
+                "Rena&me sound…  (F2)",
+                Some(Lucide::Tag),
+            );
             m.separator();
             item(m, Cmd::Find, "&Find…  (Ctrl+F)", None);
             item(m, Cmd::FindNext, "Find &next  (F3)", None);
@@ -130,6 +136,12 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
         });
         bar.submenu(MenuId::new(104), "&Run", run_menu);
         bar.submenu(MenuId::new(105), "&View", |m| {
+            item(
+                m,
+                Cmd::SwitchFace,
+                "Code or &sound  (F6)",
+                Some(Lucide::Volume2),
+            );
             item(
                 m,
                 Cmd::DetachTab,
@@ -208,6 +220,12 @@ fn run_menu(m: &mut MenuScope<'_>) {
     m.radio(menu_id(Cmd::TargetMegaDrive), "Target: Mega Drive", false);
     m.radio(menu_id(Cmd::TargetSnes), "Target: Super Nintendo", false);
     m.separator();
+    item(
+        m,
+        Cmd::Listen,
+        "Play or stop the s&ong  (F8)",
+        Some(Lucide::Volume2),
+    );
     m.check(menu_id(Cmd::Sound), "Sound", true);
 }
 
@@ -224,10 +242,13 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::O, true, false) => Cmd::OpenProject,
         (Key::W, true, false) => Cmd::CloseTab,
         (Key::F, true, false) => Cmd::Find,
+        (Key::F2, false, false) => Cmd::RenameSound,
         (Key::F3, false, false) => Cmd::FindNext,
         (Key::F5, false, false) => Cmd::Run,
         (Key::F5, false, true) => Cmd::Stop,
+        (Key::F6, false, false) => Cmd::SwitchFace,
         (Key::F7, false, false) => Cmd::Build,
+        (Key::F8, false, false) => Cmd::Listen,
         _ => return None,
     })
 }

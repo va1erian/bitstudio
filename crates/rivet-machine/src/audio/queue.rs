@@ -10,14 +10,20 @@ pub(super) struct Queue {
     head: AtomicUsize,
     /// Samples ever put in.
     tail: AtomicUsize,
+    /// How many samples should be waiting.
+    target: AtomicUsize,
+    /// How often there was none when one was wanted.
+    missing: AtomicUsize,
 }
 
 impl Queue {
-    pub(super) fn new(capacity: usize) -> Self {
+    pub(super) fn new(capacity: usize, target: usize) -> Self {
         Queue {
             slots: (0..capacity).map(|_| AtomicU64::new(0)).collect(),
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
+            target: AtomicUsize::new(target.max(1)),
+            missing: AtomicUsize::new(0),
         }
     }
 
@@ -25,6 +31,18 @@ impl Queue {
     pub(super) fn len(&self) -> usize {
         let head = self.head.load(Ordering::Acquire);
         self.tail.load(Ordering::Acquire).wrapping_sub(head)
+    }
+
+    pub(super) fn target(&self) -> usize {
+        self.target.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn set_target(&self, target: usize) {
+        self.target.store(target.max(1), Ordering::Relaxed);
+    }
+
+    pub(super) fn missing(&self) -> usize {
+        self.missing.load(Ordering::Relaxed)
     }
 
     /// Adds what fits and drops the rest. Only the producer may call this.
@@ -44,6 +62,7 @@ impl Queue {
     pub(super) fn pop(&self) -> Option<[f32; 2]> {
         let head = self.head.load(Ordering::Relaxed);
         if head == self.tail.load(Ordering::Acquire) {
+            self.missing.fetch_add(1, Ordering::Relaxed);
             return None;
         }
         let bits = self.slot(head).load(Ordering::Relaxed);
@@ -65,7 +84,7 @@ mod tests {
 
     #[test]
     fn keeps_order_and_drops_the_excess() {
-        let queue = Queue::new(3);
+        let queue = Queue::new(3, 1);
         queue.push(&[[1.0, -1.0], [2.0, -2.0]]);
         assert_eq!(queue.pop(), Some([1.0, -1.0]));
         queue.push(&[[3.0, 0.0], [4.0, 0.0], [5.0, 0.0]]);
@@ -73,12 +92,12 @@ mod tests {
         for left in [2.0, 3.0, 4.0] {
             assert_eq!(queue.pop().map(|s| s[0]), Some(left));
         }
-        assert_eq!(queue.pop(), None);
+        assert_eq!((queue.pop(), queue.missing()), (None, 1));
     }
 
     #[test]
     fn crosses_threads_intact() {
-        let queue = Queue::new(64);
+        let queue = Queue::new(64, 32);
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 for i in 0..10_000 {

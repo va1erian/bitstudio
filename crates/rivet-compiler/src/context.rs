@@ -1,14 +1,15 @@
 //! What the compiler knows about a program while lowering it.
 
 use std::collections::HashMap;
-use std::ops::RangeInclusive;
 
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
+use crate::listing::Literal;
 use crate::raster::Raster;
+use crate::settings::Field;
 use crate::types::Type;
 
 /// Something went wrong and has been reported.
@@ -123,6 +124,8 @@ pub struct Context<'a> {
     pub raster: Raster,
     pub texts: HashMap<String, u16>,
     pub problems: &'a mut Vec<Diagnostic>,
+    /// What the settings came to, by the position of their values.
+    pub literals: HashMap<Span, Literal>,
 }
 
 impl<'a> Context<'a> {
@@ -142,13 +145,14 @@ impl<'a> Context<'a> {
         Err(Reported)
     }
 
-    /// A constant within `range`.
-    pub fn number(&mut self, value: &'a Expr, range: RangeInclusive<i16>) -> Checked<i16> {
+    /// A constant within the limits of `field`.
+    pub fn number(&mut self, value: &'a Expr, field: &Field) -> Checked<i16> {
         let number = self.eval(value, Type::I16)? as i16;
-        if !range.contains(&number) {
-            let message = format!("this goes from {} to {}", range.start(), range.end());
+        if !(field.low..=field.high).contains(&number) {
+            let message = format!("this goes from {} to {}", field.low, field.high);
             return self.error(value.span, message);
         }
+        self.literals.insert(value.span, Literal::Number(number));
         Ok(number)
     }
 

@@ -1,9 +1,11 @@
 //! What the window remembers, and building it.
 
+use super::clipboard::Clipboard;
 use super::form::Form;
 use super::layout::{Widgets, mount, target_command};
 use super::msg::{Cmd, Msg};
 use super::pictures::Moving;
+use super::sound::Listening;
 use super::tab::Tab;
 use super::{chrome, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
@@ -41,6 +43,8 @@ pub struct Config {
     pub projects_folder: PathBuf,
     /// The editors of pictures and maps.
     pub editors: Box<dyn AssetEditors>,
+    /// Where notes are copied to.
+    pub clipboard: Clipboard,
 }
 
 impl Config {
@@ -61,6 +65,7 @@ impl Config {
             players,
             projects_folder: home.join("rivet-games"),
             editors: Box::new(EditorWindows::default()),
+            clipboard: Clipboard::System,
         }
     }
 }
@@ -74,6 +79,7 @@ pub struct Studio {
     pub(super) players: Option<PathBuf>,
     pub(super) projects_folder: PathBuf,
     pub(super) asset_editors: Box<dyn AssetEditors>,
+    pub(super) clipboard: Clipboard,
     pub(super) open_dialog: FileDialog<Msg>,
     pub(super) project: Option<Project>,
     pub(super) entries: Vec<Node>,
@@ -98,6 +104,7 @@ pub struct Studio {
     pub(super) form: Option<Form>,
     pub(super) form_open: Rc<Cell<bool>>,
     pub(super) running: Running,
+    pub(super) listening: Listening,
     pub(super) report: Report,
 }
 
@@ -146,6 +153,7 @@ impl Studio {
             players: config.players,
             projects_folder: config.projects_folder,
             asset_editors: config.editors,
+            clipboard: config.clipboard,
             open_dialog,
             project: None,
             entries: Vec::new(),
@@ -167,8 +175,10 @@ impl Studio {
             form: None,
             form_open,
             running: Running::default(),
+            listening: Listening::new(Target::Pc),
             report,
         };
+        studio.listening = Listening::new(studio.target());
         studio.show_form(false);
         studio.show_workbench(false);
         studio.show_tabs();
@@ -192,6 +202,7 @@ impl Studio {
     pub(super) fn choose_target(&mut self, target: Target) {
         self.settings.target = target.id().to_owned();
         self.sync_menu(&self.ui.clone());
+        self.hear(target);
         self.keep_settings();
         self.request_check();
     }
@@ -236,6 +247,10 @@ impl Studio {
         state.console.clone_from(&self.console);
         state.form = self.form.as_ref().map(|f| f.title.clone());
         state.building = self.running.building;
+        state.pieces = self.shown_pieces();
+        state.sound = self.shown_sound();
+        state.remark = self.sound_remark();
+        state.playing = self.listening.state();
         state.frames = self.running.session.as_ref().map(|s| s.frames());
     }
 }

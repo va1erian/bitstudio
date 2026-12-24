@@ -4,9 +4,11 @@ use bitstudio::assets::EditorWindows;
 use bitstudio::model::settings::{Settings, SettingsStore};
 use bitstudio::report::{Report, State};
 use bitstudio::testing::TempFolder;
-use bitstudio::ui::{Config, Msg, Studio};
+use bitstudio::ui::{Clipboard, Config, Msg, Studio};
 use rivet_project::TEMPLATES;
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 use xui::backend::Event;
 use xui::image::Image;
@@ -23,6 +25,8 @@ pub const HEIGHT: f32 = 900.0;
 /// project made from a template.
 pub struct Fixture {
     pub folder: TempFolder,
+    /// What the window has copied.
+    pub clipboard: Rc<RefCell<String>>,
 }
 
 impl Fixture {
@@ -34,7 +38,10 @@ impl Fixture {
             ..Settings::default()
         };
         store.save(&settings).unwrap();
-        Fixture { folder }
+        Fixture {
+            folder,
+            clipboard: Rc::default(),
+        }
     }
 
     pub fn store(&self) -> SettingsStore {
@@ -55,6 +62,7 @@ impl Fixture {
             players: None,
             projects_folder: self.folder.path().join("projects"),
             editors: Box::new(EditorWindows::default()),
+            clipboard: Clipboard::Private(self.clipboard.clone()),
         }
     }
 }

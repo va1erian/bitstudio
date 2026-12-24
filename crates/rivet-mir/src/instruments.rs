@@ -51,6 +51,32 @@ pub struct FmPatch {
     pub operators: [Operator; 4],
 }
 
+/// Which operators bend the phase of each, by algorithm, a bit each from the
+/// first (YM2612 manual, "Algorithm"; jgenesis genesis-components/src/ym2612.rs,
+/// `generate_sample`).
+const BENT_BY: [[u8; 4]; 8] = [
+    [0, 0b0001, 0b0010, 0b0100],
+    [0, 0, 0b0011, 0b0100],
+    [0, 0, 0b0010, 0b0101],
+    [0, 0b0001, 0, 0b0110],
+    [0, 0b0001, 0, 0b0100],
+    [0, 0b0001, 0b0001, 0b0001],
+    [0, 0b0001, 0, 0],
+    [0, 0, 0, 0],
+];
+
+/// The operators that bend each of the four in an algorithm, a bit each from
+/// the first.
+pub fn bent_by(algorithm: u8) -> [u8; 4] {
+    BENT_BY[usize::from(algorithm & 7)]
+}
+
+/// The operators of an algorithm that are heard, a bit each from the first: all
+/// that do not bend another.
+pub fn carriers(algorithm: u8) -> u8 {
+    !bent_by(algorithm).iter().fold(0, |all, bits| all | bits) & 0b1111
+}
+
 /// An instrument of the Mega Drive.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FmInstrument {
@@ -198,6 +224,14 @@ impl WaveInstrument {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_operators_that_are_heard_are_those_of_the_manual() {
+        let heard = [
+            0b1000, 0b1000, 0b1000, 0b1000, 0b1010, 0b1110, 0b1110, 0b1111,
+        ];
+        assert_eq!([0, 1, 2, 3, 4, 5, 6, 7].map(carriers), heard);
+    }
 
     fn table(waves: &[&[u8]]) -> Wavetable {
         Wavetable {

@@ -130,7 +130,13 @@ impl Parser<'_> {
             "sound" => {
                 let name = self.name("the sound's name")?;
                 self.expect("{")?;
-                Ok(Item::Sound(name, self.list("}", Self::setting)?))
+                let settings = self.list("}", Self::setting)?;
+                Ok(Item::Sound(Group {
+                    span: name.span.to(self.last_span()),
+                    name,
+                    settings,
+                    groups: Vec::new(),
+                }))
             }
             "instrument" => {
                 let name = self.name("the instrument's name")?;
@@ -304,6 +310,7 @@ impl Parser<'_> {
             }
         }
         Ok(Group {
+            span: name.span.to(self.last_span()),
             name,
             settings,
             groups,

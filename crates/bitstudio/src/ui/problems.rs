@@ -68,6 +68,7 @@ impl Studio {
         self.checked_generation = result.generation;
         self.checks += 1;
         *self.index.borrow_mut() = result.index;
+        self.set_book(result.book);
         self.set_problems(result.problems);
     }
 

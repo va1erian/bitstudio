@@ -128,7 +128,7 @@ impl Index {
                 self.constants(name, &["width", "height"]);
                 self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
             }
-            Item::Sound(name, _) => self.global(name, "sound", Variable),
+            Item::Sound(sound) => self.global(&sound.name, "sound", Variable),
             Item::Music(song) => self.global(&song.name, "music", Variable),
             Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
             Item::System(..)

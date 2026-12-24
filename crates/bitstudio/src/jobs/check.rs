@@ -5,6 +5,7 @@ use super::guarded;
 use crate::model::complete::Index;
 use crate::model::document::read_text;
 use crate::model::files;
+use bitstudio_sound::Book;
 use rivet_project::{Problem, Project, Target, Unsaved};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -32,6 +33,8 @@ pub struct CheckResult {
     pub problems: Vec<Problem>,
     /// The names its sources declare, for completion.
     pub index: Index,
+    /// Its songs and effects.
+    pub book: Book,
 }
 
 #[derive(Default)]
@@ -117,11 +120,24 @@ fn check(request: &CheckRequest) -> CheckResult {
         problems.extend(failed);
         Index::default()
     });
+    // Why there are no sources is among the problems already.
+    let book = guarded(|| Ok(book(request).unwrap_or_default()));
+    let book = book.unwrap_or_else(|failed| {
+        problems.extend(failed);
+        Book::default()
+    });
     CheckResult {
         generation: request.generation,
         problems,
         index,
+        book,
     }
+}
+
+/// The songs and effects of the sources, as they are in the editors.
+fn book(request: &CheckRequest) -> Result<Book, Problem> {
+    let project = Project::open(&request.root)?;
+    Ok(Book::read(&project.sources(&request.unsaved)?))
 }
 
 /// The names declared by the sources, as they are in the editors.

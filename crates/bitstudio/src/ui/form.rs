@@ -2,6 +2,7 @@
 //! messages, built into the card over a dimmed layer.
 
 use super::msg::Msg;
+use bitstudio_sound::text::{Item, Place};
 use xui::Ui;
 use xui::arrange::Align;
 use xui::arrange::{
@@ -33,6 +34,10 @@ pub enum Purpose {
     NewMap,
     /// Rename this file.
     Rename(String),
+    /// Give a song, an effect or an instrument another name.
+    RenameSound(Item),
+    /// Write the notes of this track with other bars.
+    LayOut(Place),
     /// Delete this file.
     Delete(String),
     /// Find text in the current editor.

@@ -29,6 +29,7 @@ an IDE around them.
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and tile maps |
+| `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
@@ -229,6 +230,21 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 - **Maps**, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps.
+
+- **Songs and effects** (`bitstudio-sound`) are a second face of a `.rv` tab,
+  over the same document. A check also reads a `Book`: every `sound` and `music`
+  with its numbers, which `rivet_compiler::sounds` works out even if other code
+  has mistakes. To play one, the `Book` writes a program with the project's
+  instruments and that piece alone, and the `Preview` thread builds it for all
+  three machines. Each program turns the backdrop green when it listens; then
+  Start is pressed on all of them in the same frame, and they run in step.
+  Choosing a machine only chooses whose samples reach the speakers.
+  An edit names what it changes, and becomes one `Splice` of the text: the
+  smallest range that differs, so comments and layout stay and it is one step to
+  undo. While something is dragged, a `Book` of the text as it would be is
+  played, and the document is written on release. A new name is written to every
+  file that uses the old one, if the program compiled with it equals the one
+  before.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

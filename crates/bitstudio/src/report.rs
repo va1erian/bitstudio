@@ -28,6 +28,14 @@ pub struct State {
     pub building: bool,
     /// Frames the running game has shown, or none when nothing runs.
     pub frames: Option<u64>,
+    /// The songs and effects listed, while a Sound face is shown.
+    pub pieces: Option<Vec<String>>,
+    /// What is chosen on it.
+    pub sound: Option<String>,
+    /// What the line above it says.
+    pub remark: Option<String>,
+    /// The song, effect or instrument that plays and the frames it has played.
+    pub playing: Option<(String, u64)>,
 }
 
 /// Where the window publishes its [`State`] after every message.

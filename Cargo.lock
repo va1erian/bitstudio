@@ -240,6 +240,7 @@ name = "bitstudio"
 version = "0.1.0"
 dependencies = [
  "bitstudio-editors",
+ "bitstudio-sound",
  "rivet-assets",
  "rivet-compiler",
  "rivet-machine",
@@ -263,6 +264,18 @@ dependencies = [
  "xui-canvas",
  "xui-core",
  "xui-paint",
+]
+
+[[package]]
+name = "bitstudio-sound"
+version = "0.1.0"
+dependencies = [
+ "rivet-compiler",
+ "rivet-machine",
+ "rivet-mir",
+ "rivet-project",
+ "rivet-syntax",
+ "xui-core",
 ]
 
 [[package]]

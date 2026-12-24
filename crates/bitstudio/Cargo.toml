@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 bitstudio-editors.workspace = true
+bitstudio-sound.workspace = true
 rivet-assets.workspace = true
 rivet-compiler.workspace = true
 rivet-machine = { workspace = true, features = ["audio"] }
