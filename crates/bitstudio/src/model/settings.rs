@@ -1,5 +1,6 @@
 //! The settings file in the user's configuration folder.
 
+use super::panels::Panels;
 use rivet_project::Target;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -36,6 +37,8 @@ pub struct Settings {
     pub sound: bool,
     /// The command line that opens a ROM, by `Target::id`.
     pub emulators: BTreeMap<String, String>,
+    /// Where the panels of the window are, once the user moved one.
+    pub panels: Option<Panels>,
 }
 
 impl Default for Settings {
@@ -46,6 +49,7 @@ impl Default for Settings {
             target: Target::Pc.id().into(),
             sound: true,
             emulators: BTreeMap::new(),
+            panels: None,
         }
     }
 }

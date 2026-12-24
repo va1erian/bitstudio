@@ -6,8 +6,23 @@ use super::state::Studio;
 use crate::model::{files, new_files};
 use bitstudio_sound::Book;
 use rivet_project::{Project, TEMPLATES};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use xui::Ui;
+
+/// Hands a folder or a web address to the program the desktop has for it.
+pub(super) fn open_outside(what: impl AsRef<OsStr>) -> Result<(), String> {
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let started = std::process::Command::new(program).arg(what).spawn();
+    started.map_err(|error| format!("cannot start {program}: {error}"))?;
+    Ok(())
+}
 
 impl Studio {
     /// Opens a project, asking about unsaved changes first.
@@ -132,16 +147,8 @@ impl Studio {
         let Some(project) = &self.project else {
             return;
         };
-        let program = if cfg!(windows) {
-            "explorer"
-        } else if cfg!(target_os = "macos") {
-            "open"
-        } else {
-            "xdg-open"
-        };
         let folder = std::path::absolute(project.root()).unwrap_or_default();
-        if let Err(error) = std::process::Command::new(program).arg(folder).spawn() {
-            let text = format!("cannot start {program}: {error}");
+        if let Err(text) = open_outside(folder) {
             self.open_form(Form::message("Open folder", &text), ui);
         }
     }
@@ -174,14 +181,24 @@ impl Studio {
         self.ui.set_visible(scrim, show);
         self.ui.set_visible(card, show);
         if show {
-            self.ui.raise(scrim);
-            self.ui.raise(card);
+            self.raise_form();
             // Keys must not reach the editor or the game behind the form.
             self.ui.focus(card);
         } else if was_open {
             self.focus_editor();
         }
         self.ui.invalidate_layout();
+    }
+
+    /// Puts an open form above everything made since.
+    pub(super) fn raise_form(&self) {
+        if self.form_open.get() {
+            // Floating panels go back above anything new in the area when it is
+            // laid out, so that has to happen before the form is raised.
+            self.ui.relayout();
+            self.ui.raise(self.widgets.scrim.get().0.id());
+            self.ui.raise(self.widgets.form.get().id());
+        }
     }
 
     pub(super) fn field_text(&mut self, field: usize, value: String) {
