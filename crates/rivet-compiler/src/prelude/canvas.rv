@@ -19,6 +19,11 @@ fn __canvas_fill(ink: u8) {
     hal::fill_canvas(__INKS[ink]);
 }
 
+// What two entries differ in turns each of them into the other.
+fn __canvas_swap(ink: u8, other: u8) {
+    hal::flip_canvas(__INKS[ink] ^ __INKS[other]);
+}
+
 fn __canvas_edge(x0: i16, y0: i16, x1: i16, y1: i16) {
     // Compared as `u16`, what is above the canvas is far below it.
     if y0 as u16 <= __CANVAS_HEIGHT && y1 as u16 <= __CANVAS_HEIGHT {
@@ -127,20 +132,18 @@ fn __look(x: fix, y: fix, z: fix) {
 }
 
 // Something at distance 1 is 256 pixels large. To divide by the distance, it is
-// halved until it is an index of the table, which makes up for the rest.
+// halved until it is an index of the table, and what the table says as often.
 fn __project(n: u8, x: i16, y: i16, z: i16) {
     __point_depth[n] = z;
-    let mut distance = z;
+    let mut distance = z.max(512) as u16;
     let mut halved = 0 as u16;
     while distance >= 1024 {
         distance >>= 1;
         halved += 1;
     }
-    let part = __RECIPROCALS[(distance.max(512) - 512) as u16];
-    __point_x[n] = ((x as i32 * part as i32) >> 16) as i16 >> halved;
-    __point_x[n] += __CANVAS_WIDTH as i16 / 2;
-    __point_y[n] = ((y as i32 * part as i32) >> 16) as i16 >> halved;
-    __point_y[n] += __CANVAS_HEIGHT as i16 / 2;
+    let part = __RECIPROCALS[distance - 512] >> halved;
+    __point_x[n] = ((x as i32 * part as i32) >> 16) as i16 + __CANVAS_WIDTH as i16 / 2;
+    __point_y[n] = ((y as i32 * part as i32) >> 16) as i16 + __CANVAS_HEIGHT as i16 / 2;
 }
 
 fn __canvas_point(n: u8, x: fix, y: fix, z: fix) {
@@ -176,11 +179,20 @@ fn __canvas_depth(n: u8) -> fix {
 }
 
 fn __canvas_face(a: u8, b: u8, c: u8, d: u8, ink: u8) {
+    __face_sides(a, b, c, d);
+    __canvas_fill(ink);
+}
+
+fn __canvas_swap_face(a: u8, b: u8, c: u8, d: u8, ink: u8, other: u8) {
+    __face_sides(a, b, c, d);
+    __canvas_swap(ink, other);
+}
+
+fn __face_sides(a: u8, b: u8, c: u8, d: u8) {
     __canvas_edge(__point_x[a], __point_y[a], __point_x[b], __point_y[b]);
     __canvas_edge(__point_x[b], __point_y[b], __point_x[c], __point_y[c]);
     __canvas_edge(__point_x[c], __point_y[c], __point_x[d], __point_y[d]);
     __canvas_edge(__point_x[d], __point_y[d], __point_x[a], __point_y[a]);
-    __canvas_fill(ink);
 }
 
 fn __canvas_wire(a: u8, b: u8, ink: u8) {

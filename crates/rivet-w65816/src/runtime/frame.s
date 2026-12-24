@@ -1,6 +1,7 @@
 ; EndFrame: present what was written, at the next vertical blank.
 
 rt_end_frame:
+    stz.w CANVAS_FREE   ; this blank belongs to the frame
     ; Hide the sprites the last frame used and this one does not.
     ldx.b OAM_NEXT
     lda #$E000
@@ -83,6 +84,8 @@ rt_end_frame:
     lda.b T6
     sta.b LAST_FRAME
     jsr.w sound_flush
+    lda #1
+    sta.w CANVAS_FREE
     pla
     rtl
 

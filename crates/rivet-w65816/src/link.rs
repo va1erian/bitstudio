@@ -17,13 +17,14 @@ const BANKS: u32 = 64;
 /// Files below 64 KiB are taken for LoROM; this leaves a margin.
 const MIN_SIZE: usize = 0x2_0000;
 
-const PARTS: [&str; 10] = [
+const PARTS: [&str; 11] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
     include_str!("runtime/video.s"),
     include_str!("runtime/letters.s"),
     include_str!("runtime/canvas.s"),
+    include_str!("runtime/shapes.s"),
     include_str!("runtime/lines.s"),
     include_str!("runtime/sprite.s"),
     include_str!("runtime/sound.s"),

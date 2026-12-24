@@ -105,6 +105,7 @@ rt_fade:
 ; The picture goes off at the next blank and stays off until the end of the
 ; frame, so video memory can be written all the time.
 rt_stage:
+    stz.w CANVAS_FREE   ; loading may take longer than a blank
     lda.b FRAME
 @wait:
     cmp.b FRAME

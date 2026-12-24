@@ -123,6 +123,11 @@ impl State {
                 self.video.canvas.fill(color as u8);
                 None
             }
+            H::FlipCanvas => {
+                let bits = index_below(a, 16, "colour")?;
+                self.video.canvas.flip(bits as u8);
+                None
+            }
             H::ShowCanvas => {
                 let layer = index_below(a, 2, "layer")?;
                 self.video.canvas.show(layer, b as u16, c as u16);

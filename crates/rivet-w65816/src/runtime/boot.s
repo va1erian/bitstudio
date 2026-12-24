@@ -132,6 +132,10 @@ nmi:
     lda.l $004210       ; acknowledge
     rep #$30
     .a16
+    lda.l $7E0000+CANVAS_FREE
+    beq @done
+    jsr.w send_canvas_meanwhile
+@done:
     pla
     rti
 

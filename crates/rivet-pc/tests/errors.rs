@@ -49,7 +49,7 @@ fn a_line_inside_a_block_does_not_apply_after_it() {
 /// The library cuts shapes to the canvas, but a file may ask for anything.
 #[test]
 fn canvas_calls_out_of_range_are_errors_or_ignored() {
-    use HalOp::{CanvasEdge, ClearCanvas, FillCanvas, ShowCanvas};
+    use HalOp::{CanvasEdge, ClearCanvas, FillCanvas, FlipCanvas, ShowCanvas};
     let with = |canvas, calls: &[(HalOp, &[i32])]| {
         let calls = calls.iter().map(|(op, args)| hal(*op, args));
         let mut program = once(&[], calls.collect());
@@ -68,7 +68,9 @@ fn canvas_calls_out_of_range_are_errors_or_ignored() {
             let error = failure(&with(canvas, &[(CanvasEdge, &sides)]));
             assert!(error.contains("over the edge"), "{error}");
         }
-        assert!(failure(&with(canvas, &[(FillCanvas, &[16])])).contains("colour"));
+        for ink in [FillCanvas, FlipCanvas] {
+            assert!(failure(&with(canvas, &[(ink, &[16])])).contains("colour"));
+        }
         assert!(failure(&with(canvas, &[(ShowCanvas, &[2, 0, 0])])).contains("layer"));
         let harmless = with(
             canvas,
@@ -76,6 +78,8 @@ fn canvas_calls_out_of_range_are_errors_or_ignored() {
                 (ClearCanvas, &[]),
                 (CanvasEdge, &[7, 0, 7, 0]),
                 (FillCanvas, &[15]),
+                (CanvasEdge, &[7, 0, 7, 0]),
+                (FlipCanvas, &[15]),
                 (ShowCanvas, &[1, 65535, 65535]),
             ],
         );
@@ -87,6 +91,9 @@ fn canvas_calls_out_of_range_are_errors_or_ignored() {
         (CanvasEdge, &[-32768, 0, 32767, 8]),
         (CanvasEdge, &[32767, 8, -32768, 0]),
         (FillCanvas, &[1]),
+        (CanvasEdge, &[-32768, 0, 32767, 8]),
+        (CanvasEdge, &[32767, 8, -32768, 0]),
+        (FlipCanvas, &[1]),
     ];
     step(&mut machine(&with(small, extreme)));
 }

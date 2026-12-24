@@ -138,12 +138,13 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::ClearCanvas => "hal_clear_canvas",
         HalOp::CanvasEdge => "hal_canvas_edge",
         HalOp::FillCanvas => "hal_fill_canvas",
+        HalOp::FlipCanvas => "hal_flip_canvas",
         HalOp::ShowCanvas => "hal_show_canvas",
         HalOp::CanvasLeft => "hal_canvas_left",
     }
 }
 
-const OPS: [HalOp; 16] = [
+const OPS: [HalOp; 17] = [
     HalOp::EndFrame,
     HalOp::Sprite,
     HalOp::SetCell,
@@ -158,6 +159,7 @@ const OPS: [HalOp; 16] = [
     HalOp::ClearCanvas,
     HalOp::CanvasEdge,
     HalOp::FillCanvas,
+    HalOp::FlipCanvas,
     HalOp::ShowCanvas,
     HalOp::CanvasLeft,
 ];

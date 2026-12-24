@@ -23,6 +23,7 @@ fn make_wall() {
 script title {
     curtain(HALL);
     mode = Mode::Title;
+    tilt = TILT;
     set_up(OPENING);
     show_board();
     for i in 0..128 { marks[i] = Mark::None; }

@@ -1,6 +1,7 @@
 ; () -> d0: presents the frame at the next vertical blank.
 hal_end_frame:
     movem.l d3-d7/a2,-(sp)
+    clr.w (rt_canvas_free).w            ; this blank belongs to the frame
     jsr finish_sprites
 ; if lines
     jsr prepare_lines
@@ -98,6 +99,7 @@ hal_end_frame:
     move.l d0,d1
     sub.l (rt_last).w,d0
     move.l d1,(rt_last).w
+    move.w #1,(rt_canvas_free).w
     movem.l (sp)+,d3-d7/a2
     rts
 
