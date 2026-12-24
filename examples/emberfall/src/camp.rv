@@ -40,19 +40,19 @@ fn make_camp() {
     // Whoever is made first is in front.
     for i in 0..party.size {
         let seat = party.size - 1 - i;
-        spawn (
+        spawn(
             Pos { x: (LEFT * 8 + CAMPER_X[seat]) as fix, y: CAMPER_Y[seat] as fix },
             Sprite { image: CAMPERS, frame: (seat * 2) as u8, flip: if seat == 0 { 1 as u8 } else { 0 } },
             Camper { look: (seat * 2) as u8, rhythm: CAMPER_RHYTHMS[seat] },
         );
     }
-    spawn (Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
+    spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
 }
 
 fn break_camp() {
     camping = false;
-    for e @ (Camper) { despawn e; }
-    for e @ (Campfire) { despawn e; }
+    for (e: Entity, Camper) { e.despawn(); }
+    for (e: Entity, Campfire) { e.despawn(); }
 }
 
 system nod when camping {

@@ -115,7 +115,7 @@ fn branches_without_a_value_cannot_be_converted() {
 #[test]
 fn match_arms_take_short_statements() {
     let declarations = "resource n: i32 = 0; event E(a: i32); on E(a) { log(a); }
-        fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => emit E(n), 3 => return, _ => {} } log(n); }";
+        fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => E(n), 3 => return, _ => {} } log(n); }";
     let body = "for i in 0..5 { f(i); } for i in 0..9 { match i { 2 => break, _ => continue, } }";
     assert_eq!(logs(declarations, body), [5, 7, 7, 7, 7]);
 }

@@ -15,7 +15,7 @@ system raise_dust {
     let turn = screen.ticks % 24;
     for (car: Car) {
         if car.number * 4 == turn && car.speed > 1.0 {
-            spawn (
+            spawn(
                 Puff {
                     x: (car.x - cos(car.heading) * 8.0) as i16,
                     y: (car.y - sin(car.heading) * 6.0) as i16,
@@ -29,11 +29,11 @@ system raise_dust {
 }
 
 system drift {
-    for dust @ (puff: mut Puff, pos: mut Pos, sprite: mut Sprite) {
+    for (dust: Entity, puff: mut Puff, pos: mut Pos, sprite: mut Sprite) {
         pos.x = (across(view.x, puff.x) + (MIDDLE_X - PUFF_X)) as fix;
         pos.y = (along(view.y, puff.y) + (MIDDLE_Y - PUFF_Y)) as fix;
         sprite.frame = puff.age / SHOWN;
         puff.age += 1;
-        if puff.age == SHOWN * DUST.frames as u8 { despawn dust; }
+        if puff.age == SHOWN * DUST.frames as u8 { dust.despawn(); }
     }
 }

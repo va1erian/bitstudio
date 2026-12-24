@@ -26,7 +26,7 @@ resource n: u16 = 0;
 
 start {
     for i in 0..128 {
-        spawn (Pos { x: (i as fix) * 2.0, y: 40.0 }, Sprite { image: DOT }, Vel);
+        spawn(Pos { x: (i as fix) * 2.0, y: 40.0 }, Sprite { image: DOT }, Vel);
     }
 }
 

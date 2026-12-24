@@ -7,7 +7,7 @@
 
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, LocalId, LogicOp, Stmt, Ty};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Block, ComponentInit, Expr, ExprKind, Name, Query};
+use rivet_syntax::ast::{Block, Expr, ExprKind, Name, Query};
 
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Symbol};
@@ -65,7 +65,7 @@ impl<'a> Lowerer<'_, 'a> {
             };
             self.bind(&name.text, variable);
         }
-        let filter = self.bind_query(query, entity);
+        let filter = self.bind_query(query, body, entity);
         let body = self.loop_body(body);
         let (with, without) = filter?;
         let slot = Mir::Local(entity);
@@ -88,7 +88,12 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// Binds a query's names; the result is the masks to test.
-    fn bind_query(&mut self, query: &'a Query, entity: LocalId) -> Checked<(u32, u32)> {
+    fn bind_query(
+        &mut self,
+        query: &'a Query,
+        body: &Block,
+        entity: LocalId,
+    ) -> Checked<(u32, u32)> {
         let names = query.with.iter().filter_map(|b| b.name.as_ref());
         self.distinct(query.entity.iter().chain(names));
         let mut with = 1;
@@ -118,6 +123,13 @@ impl<'a> Lowerer<'_, 'a> {
             result = result.and(component.map(|_| ()));
         }
         result?;
+        if query.with.is_empty() {
+            let span = query.without.first().or(query.entity.as_ref());
+            let span = span.map_or(body.span, |name| name.span);
+            return self
+                .cx
+                .error(span, "a query needs a component that must be there");
+        }
         if with & without != 0 {
             let span = query.without[0].span;
             return self
@@ -127,17 +139,35 @@ impl<'a> Lowerer<'_, 'a> {
         Ok((with, without))
     }
 
-    pub(super) fn spawn(&mut self, inits: &'a [ComponentInit]) -> Checked<Value> {
+    /// `spawn(Component { .. }, Tag)`: a new entity, or `none`.
+    pub(super) fn spawn(&mut self, args: &'a [Expr]) -> Checked<Value> {
         let mut mask = 1;
         let mut fields = Vec::new();
-        for init in inits {
-            let id = self.component(&init.component)?;
+        for arg in args {
+            let (name, span, given) = match &arg.kind {
+                ExprKind::Struct(init) => (
+                    &init.component.text,
+                    init.component.span,
+                    init.fields.as_slice(),
+                ),
+                ExprKind::Name(name) => (name, arg.span, [].as_slice()),
+                _ => {
+                    return self.cx.error_help(
+                        arg.span,
+                        "expected a component",
+                        "write `Component { field: value }` or `Component`",
+                    );
+                }
+            };
+            let id = self.component(&Name {
+                text: name.clone(),
+                span,
+            })?;
             if mask & self.bit(id) != 0 {
-                let message = format!("`{}` is there twice", init.component.text);
-                return self.cx.error(init.component.span, message);
+                return self.cx.error(span, format!("`{name}` is there twice"));
             }
             mask |= self.bit(id);
-            fields.push((id, init));
+            fields.push((id, given));
         }
         let values = self.operands_of(&fields)?;
         // The new entity may reuse the slot that the values are read from.
@@ -158,21 +188,21 @@ impl<'a> Lowerer<'_, 'a> {
     /// The values of every field of the given components, defaults included.
     fn operands_of(
         &mut self,
-        inits: &[(usize, &'a ComponentInit)],
+        inits: &[(usize, &'a [(Name, Expr)])],
     ) -> Checked<Vec<(rivet_mir::GlobalId, Value)>> {
         let mut given = Vec::new();
         let mut defaults = Vec::new();
-        for (id, init) in inits {
-            self.check_fields(*id, init)?;
-            let fields = &self.cx.components[*id].fields;
-            for (name, value) in &init.fields {
+        for &(id, written) in inits {
+            self.check_fields(id, written)?;
+            let fields = &self.cx.components[id].fields;
+            for (name, value) in written {
                 let field = fields.iter().find(|f| f.name == name.text);
                 let field = field.expect("`check_fields` found it");
                 given.push((field.global, field.ty, value));
             }
             let missing = fields
                 .iter()
-                .filter(|f| !init.fields.iter().any(|(name, _)| name.text == f.name));
+                .filter(|f| !written.iter().any(|(name, _)| name.text == f.name));
             defaults.extend(missing.map(|f| (f.global, Value::constant(f.ty, f.default))));
         }
         let globals: Vec<_> = given.iter().map(|(global, ..)| *global).collect();
@@ -201,14 +231,14 @@ impl<'a> Lowerer<'_, 'a> {
         fold::logic(LogicOp::And, inside, self.has_exactly(entity, 1, 0))
     }
 
-    fn check_fields(&mut self, id: usize, init: &ComponentInit) -> Checked<()> {
-        for (index, (name, _)) in init.fields.iter().enumerate() {
+    fn check_fields(&mut self, id: usize, given: &[(Name, Expr)]) -> Checked<()> {
+        for (index, (name, _)) in given.iter().enumerate() {
             let info = &self.cx.components[id];
             if !info.fields.iter().any(|f| f.name == name.text) {
                 let message = format!("`{}` has no field `{}`", info.name, name.text);
                 return self.cx.error(name.span, message);
             }
-            if init.fields[..index]
+            if given[..index]
                 .iter()
                 .any(|(other, _)| other.text == name.text)
             {
@@ -225,7 +255,8 @@ impl<'a> Lowerer<'_, 'a> {
         values.into_iter().map(store).collect()
     }
 
-    /// `entity.has(C)`, `add`, `remove` and `alive`; `None` for other names.
+    /// `entity.has(C)`, `add`, `remove`, `alive` and `despawn`; `None` for
+    /// other names.
     pub(super) fn entity_method(
         &mut self,
         entity: Value,
@@ -234,6 +265,9 @@ impl<'a> Lowerer<'_, 'a> {
     ) -> Checked<Option<Value>> {
         if name.text == "alive" && args.is_empty() {
             return Ok(Some(self.call_prelude("__alive", vec![entity.expr])));
+        }
+        if name.text == "despawn" && args.is_empty() {
+            return Ok(Some(self.call_prelude("__despawn", vec![entity.expr])));
         }
         if !matches!(name.text.as_str(), "has" | "add" | "remove") {
             return Ok(None);
@@ -275,7 +309,7 @@ impl<'a> Lowerer<'_, 'a> {
         let (id, values) = match &arg.kind {
             ExprKind::Struct(init) => {
                 let id = self.component(&init.component)?;
-                (id, self.operands_of(&[(id, init)])?)
+                (id, self.operands_of(&[(id, &init.fields)])?)
             }
             ExprKind::Name(name) => (self.tag(name, arg.span)?, Vec::new()),
             _ => return self.cx.error(arg.span, "expected a component"),

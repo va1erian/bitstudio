@@ -131,6 +131,7 @@ fn methods() -> Vec<Entry> {
         ("add", "(Component)"),
         ("remove", "(Component)"),
         ("alive", "() -> bool"),
+        ("despawn", "()"),
     ]
     .map(|(word, detail)| Entry::new(word, detail, CompletionKind::Method))
     .to_vec()
@@ -167,11 +168,17 @@ fn anywhere(index: &Index, text: &str) -> Vec<Entry> {
     entries
 }
 
-/// The names `let` and `for` introduce in this file.
+/// The names `let`, `for` and `name: Entity` introduce in this file.
 fn locals(text: &str) -> Vec<Entry> {
     let mut found = Vec::new();
     for line in text.split('\n') {
         let (tokens, _) = lex_line(line, false);
+        let entities = tokens.windows(3).filter(|w| w[1].text == ":");
+        found.extend(
+            entities
+                .filter(|w| w[0].kind == TokenKind::Ident && w[2].text == "Entity")
+                .map(|w| Entry::new(w[0].text, "local", CompletionKind::Variable)),
+        );
         let mut words = tokens.iter().map(|t| (t.kind, t.text));
         while let Some((_, word)) = words.next() {
             if word == "let" || word == "for" {
@@ -230,6 +237,12 @@ mod tests {
         ] {
             assert!(found.contains(&word.to_owned()), "{word}");
         }
+    }
+
+    #[test]
+    fn a_query_names_its_entity() {
+        let found = words("system t { for (ball: Entity, Speed) {\n  bal");
+        assert!(found.contains(&"ball".to_owned()));
     }
 
     #[test]

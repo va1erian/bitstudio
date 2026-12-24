@@ -70,8 +70,8 @@ impl<'a> Lowerer<'_, 'a> {
                 let side = if name.text == "width" { width } else { height };
                 Value::constant(Type::I16, i32::from(side))
             }
-            ("screen", "ticks") => self.prelude_global("__ticks"),
-            ("script", "running") => self.prelude_global("__scripted"),
+            ("screen", "ticks") => self.prelude_global("__ticks", name)?,
+            ("script", "running") => self.prelude_global("__scripted", name)?,
             ("target", "pc" | "megadrive" | "snes") => {
                 let id = if name.text == "megadrive" {
                     "md"
@@ -88,10 +88,14 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Some(found))
     }
 
-    fn prelude_global(&self, name: &str) -> Value {
-        match self.cx.symbol(name) {
-            Some(Symbol::Resource(ty, id, None)) => Value::new(ty, Mir::Global(id)),
-            _ => unreachable!("the prelude declares {name}"),
+    /// The resource of the prelude behind `object.name`. Sounds and instruments
+    /// are read before resources are declared, where only constants work.
+    fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
+        match self.cx.symbol(global) {
+            Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            _ => self
+                .cx
+                .error(name.span, "this must be known when the program is compiled"),
         }
     }
 
@@ -101,7 +105,7 @@ impl<'a> Lowerer<'_, 'a> {
                 .cx
                 .error(name.span, format!("a pad has no button `{}`", name.text));
         };
-        let held = self.prelude_global(state).expr;
+        let held = self.prelude_global(state, name)?.expr;
         let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
         Ok(Value::new(
             Type::Bool,

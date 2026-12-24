@@ -106,13 +106,40 @@ fn heads_do_not_swallow_the_body() {
 
 #[test]
 fn queries_bind_entities_and_components() {
-    let stmts = body("for e @ (p: mut Pos, Ball) without Dead, Far { despawn e; }");
+    let stmts = body("for (p: mut Pos, !Dead, e: Entity, Ball, !Far) { e.despawn(); }");
     let StmtKind::Query(query, _) = &stmts[0] else {
         panic!("{stmts:?}")
     };
-    assert!(query.entity.is_some());
+    assert_eq!(query.entity.as_ref().map(|n| n.text.as_str()), Some("e"));
     assert!(query.with[0].mutable && query.with[1].name.is_none());
-    assert_eq!(query.without.len(), 2);
+    assert_eq!((query.with.len(), query.without.len()), (2, 2));
+    for wrong in [
+        "for (a: Entity, b: Entity, Pos) { }",
+        "for (a: mut Entity, Pos) { }",
+    ] {
+        assert_eq!(
+            messages(&format!("fn f() {{ {wrong} }}")).len(),
+            1,
+            "{wrong}"
+        );
+    }
+}
+
+#[test]
+fn old_forms_say_what_to_write() {
+    let both = messages("fn f() { despawn e; emit Hit(1); }");
+    assert_eq!(both.len(), 2, "one message for each: {both:?}");
+    for (old, help) in [
+        ("despawn e;", "e.despawn()"),
+        ("emit Hit(1);", "Hit(..)"),
+        ("match a { 1 => emit Hit(), _ => {} }", "Hit(..)"),
+        ("for (Pos) without Dead { }", "!Component"),
+        ("for e @ (Pos) { }", "e: Entity"),
+    ] {
+        let (_, problems) = parse(0, &format!("fn f() {{ {old} }}"));
+        let mut found = problems.iter().filter_map(|p| p.help.as_deref());
+        assert!(found.any(|h| h.contains(help)), "{old}: {problems:?}");
+    }
 }
 
 #[test]

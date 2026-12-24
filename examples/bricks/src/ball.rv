@@ -17,7 +17,7 @@ event LifeLost();
 
 fn hold_ball() {
     speed = SLOWEST + (game.level.min(8) as fix) * 0.125;
-    spawn (
+    spawn(
         Pos { x: 0.0, y: -8.0 },
         Sprite { image: BALL },
         Ball { held: true, offset: paddle.width * 0.5 },
@@ -32,7 +32,7 @@ fn aim(ball: Entity, angle: u8) {
 
 system fly when running() {
     lonely += 1;
-    for ball @ (pos: mut Pos, b: mut Ball) {
+    for (ball: Entity, pos: mut Pos, b: mut Ball) {
         if b.held {
             pos.x = paddle.x + b.offset - 4.0;
             pos.y = PADDLE_Y - 7.0;
@@ -50,11 +50,11 @@ system fly when running() {
         if pos.x < FIELD_LEFT - 1.0 {
             pos.x = FIELD_LEFT - 1.0;
             b.vx = b.vx.abs();
-            emit Bounced(pos.x, pos.y);
+            Bounced(pos.x, pos.y);
         } else if pos.x > FIELD_RIGHT - 7.0 {
             pos.x = FIELD_RIGHT - 7.0;
             b.vx = -b.vx.abs();
-            emit Bounced(pos.x, pos.y);
+            Bounced(pos.x, pos.y);
         } else if strike(pos.x + if b.vx > 0.0 { 7.0 } else { 1.0 }, pos.y + 4.0) {
             pos.x -= b.vx;
             b.vx = -b.vx;
@@ -64,7 +64,7 @@ system fly when running() {
         if pos.y < FIELD_TOP - 1.0 {
             pos.y = FIELD_TOP - 1.0;
             b.vy = b.vy.abs();
-            emit Bounced(pos.x, pos.y);
+            Bounced(pos.x, pos.y);
         } else if strike(pos.x + 4.0, pos.y + if b.vy > 0.0 { 7.0 } else { 1.0 }) {
             pos.y -= b.vy;
             b.vy = -b.vy;
@@ -82,7 +82,7 @@ system fly when running() {
             lonely = 0;
             play(BOUNCE);
         }
-        if pos.y > screen.height as fix { despawn ball; }
+        if pos.y > screen.height as fix { ball.despawn(); }
     }
 }
 
@@ -90,13 +90,13 @@ system fly when running() {
 // without the paddle it is sent another way.
 system free_balls when running() && lonely > 900 {
     lonely = 0;
-    for ball @ (Ball) { aim(ball, 24 + random(80) as u8); }
+    for (ball: Entity, Ball) { aim(ball, 24 + random(80) as u8); }
 }
 
 system count_balls when running() {
     let mut balls = 0;
     for (Ball) { balls += 1; }
-    if balls == 0 { emit LifeLost(); }
+    if balls == 0 { LifeLost(); }
 }
 
 on Bounced(x, y) {

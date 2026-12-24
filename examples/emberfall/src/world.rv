@@ -81,7 +81,7 @@ component Chest { item: Item, gold: i16, flag: Flag }
 // ---- Placing things ----
 
 fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
-    spawn (
+    spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: image },
         Depth { feet: 32 },
@@ -94,7 +94,7 @@ fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Ent
 }
 
 fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
-    spawn (
+    spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: THINGS, frame: frame },
         Depth { feet: 32 },
@@ -107,12 +107,12 @@ fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
 
 // An invisible place that can be looked at.
 fn spot(x: i16, y: i16, what: script) {
-    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
 }
 
 // An invisible place that acts when the party steps on it.
 fn trap(x: i16, y: i16, what: script) {
-    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
 }
 
 fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
@@ -137,7 +137,7 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
     here = area;
     burning = false;
-    for e @ (At) { despawn e; }
+    for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
     match area {
         Area::World => fill_world(),
@@ -262,7 +262,7 @@ system follow_leader when view == View::Explore {
     if row > camera.row { camera.row = row; draw_row(row + 29); }
     if row < camera.row { camera.row = row; draw_row(row - 1); }
     scroll_area();
-    for (pos: mut Pos, at: At) without Person {
+    for (pos: mut Pos, at: At, !Person) {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;
     }

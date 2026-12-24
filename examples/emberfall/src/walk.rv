@@ -81,7 +81,7 @@ fn try_step(dir: Dir) {
     let mut to_x = x;
     let mut to_y = y;
     for seat in 1..party.size {
-        for e @ (follows: Follows, at: At) {
+        for (e: Entity, follows: Follows, at: At) {
             if follows.seat == seat {
                 let from_x = at.column;
                 let from_y = at.row;
@@ -109,7 +109,7 @@ fn follow(e: Entity, dx: i16, dy: i16) {
 fn arrive() {
     let x = leader[At].column;
     let y = leader[At].row;
-    for e @ (at: At, tread: Tread) {
+    for (e: Entity, at: At, tread: Tread) {
         if at.column == x && at.row == y {
             who = e;
             run(tread.what);
@@ -129,7 +129,7 @@ fn look_ahead() {
         x += DIR_X[dir];
         y += DIR_Y[dir];
     }
-    for e @ (at: At, talk: Talk) {
+    for (e: Entity, at: At, talk: Talk) {
         if at.column == x && at.row == y {
             who = e;
             // Whoever is on the way to a cell gets there first.
@@ -152,7 +152,7 @@ fn turned(dir: Dir) -> Dir {
 // ---- Everybody ----
 
 system wander when view == View::Explore && !script.running {
-    for e @ (idle: mut Wander, walk: Walk, at: At) {
+    for (e: Entity, idle: mut Wander, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if idle.wait > 0 { idle.wait -= 1; continue; }
         idle.wait = 40 + random(120) as u8;

@@ -55,7 +55,7 @@ fn line_up() {
         let side: i16 = if i & 1 == 0 { -10 } else { 10 };
         place_x[i] = 484 - 13 * CARS as i16 + i as i16 * 13;
         place_y[i] = 192 + side;
-        spawn (
+        spawn(
             Car {
                 number: i,
                 x: place_x[i] as fix,

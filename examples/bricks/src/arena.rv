@@ -54,8 +54,8 @@ fn start_level() {
 }
 
 fn clear_entities() {
-    for thing @ (Pos) { despawn thing; }
-    for fuse @ (Fuse) { despawn fuse; }
+    for (thing: Entity, Pos) { thing.despawn(); }
+    for (fuse: Entity, Fuse) { fuse.despawn(); }
 }
 
 fn draw_walls() {
@@ -126,20 +126,20 @@ fn break_brick(cell: i16) {
     let x = LEFT + 1 + cell % COLUMNS * 2;
     let y = FIRST_ROW + cell / COLUMNS;
     front.fill(x, y, 2, 1, blank);
-    if kind == BOMB { spawn (Fuse { cell: cell, wait: 5 }); }
-    emit Broken((x * 8) as fix, (y * 8) as fix, kind);
+    if kind == BOMB { spawn(Fuse { cell: cell, wait: 5 }); }
+    Broken((x * 8) as fix, (y * 8) as fix, kind);
 }
 
 // Bombs take their neighbours with them, which may be bombs too.
 system explode when running() {
-    for bomb @ (fuse: mut Fuse) {
+    for (bomb: Entity, fuse: mut Fuse) {
         if fuse.wait > 0 {
             fuse.wait -= 1;
             continue;
         }
         let row = fuse.cell / COLUMNS;
         let column = fuse.cell % COLUMNS;
-        despawn bomb;
+        bomb.despawn();
         for y in (row - 1).max(0)..(row + 2).min(ROWS) {
             for x in (column - 1).max(0)..(column + 2).min(COLUMNS) {
                 let cell = y * COLUMNS + x;

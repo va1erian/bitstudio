@@ -31,7 +31,7 @@ fn set_background(which: u8) {
 
 on Broken(x, y, kind) {
     for i in 0..4 {
-        spawn (
+        spawn(
             Pos { x: x + (i & 1) as fix * 8.0, y: y },
             Sprite { image: SPARK, frame: kind * 3 },
             Spark {
@@ -56,7 +56,7 @@ system sparks {
 system trails when running() && screen.ticks & 1 == 0 {
     for (pos: Pos, ball: Ball) {
         if !ball.held {
-            spawn (Pos { x: pos.x, y: pos.y }, Sprite { image: TRAIL }, Trail, Fading { life: 9 });
+            spawn(Pos { x: pos.x, y: pos.y }, Sprite { image: TRAIL }, Trail, Fading { life: 9 });
         }
     }
 }
@@ -70,9 +70,9 @@ system thin_trails {
 }
 
 system vanish {
-    for thing @ (fading: mut Fading) {
+    for (thing: Entity, fading: mut Fading) {
         fading.life -= 1;
-        if fading.life == 0 { despawn thing; }
+        if fading.life == 0 { thing.despawn(); }
     }
 }
 

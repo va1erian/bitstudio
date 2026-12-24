@@ -72,7 +72,7 @@ const PROGRAM: &str = r#"
     }
     start {
         both(false);
-        let e = spawn (Pos { x: 64.0, y: 64.0 }, Sprite { image: SUN });
+        let e = spawn(Pos { x: 64.0, y: 64.0 }, Sprite { image: SUN });
         wait_and_change(e);
     }
     component Changes { left: u8 }

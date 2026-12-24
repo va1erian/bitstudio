@@ -30,7 +30,7 @@ sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
 start {
     front.text(1, 1, "SCORE");
     for i in 0..24 {
-        spawn (
+        spawn(
             Pos { x: random(300) as fix, y: random(200) as fix },
             Sprite { image: DOT },
             Vel { x: (i as fix) * 0.375 - 3.0, y: 1.0 + (random(8) as fix) / 3.0 },
@@ -39,16 +39,16 @@ start {
 }
 
 system move_all {
-    for e @ (pos: mut Pos, vel: mut Vel) {
+    for (e: Entity, pos: mut Pos, vel: mut Vel) {
         pos.x += vel.x;
         pos.y += vel.y * 1.5;
         if pos.x < 0.0 || pos.x > 312.0 {
             vel.x = -vel.x;
-            emit Bounced(e);
+            Bounced(e);
         }
         if pos.y < 0.0 || pos.y > 216.0 {
             vel.y = -vel.y;
-            emit Bounced(e);
+            Bounced(e);
         }
     }
 }

@@ -37,7 +37,7 @@ system title when mode == Mode::Title && !curtain.closing {
     }
     // Sparks rain from the logo.
     if timer & 7 == 0 {
-        spawn (
+        spawn(
             Pos { x: FIELD_LEFT + 16.0 + random(200) as fix, y: 40.0 + random(80) as fix },
             Sprite { image: SPARK },
             Spark { vx: 0.0, vy: -1.0, look: random(8) as u8 * 3 },

@@ -35,14 +35,14 @@ start {
     }
     front.text(1, 1, "SCORE");
     play_music(TUNE);
-    spawn (
+    spawn(
         Pos { x: (screen.width / 2 - 8) as fix, y: 192.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
         Player,
     );
     for i in 0..8 {
-        spawn (
+        spawn(
             Pos { x: random_x(), y: (i as fix) * -30.0 },
             Sprite { image: STAR },
             Hitbox { w: 8.0, h: 8.0 },
@@ -77,9 +77,9 @@ system fall {
 }
 
 system catch_stars {
-    for ship @ (Player) {
-        for star @ (Falling) {
-            if touching(ship, star) { emit Caught(star); }
+    for (ship: Entity, Player) {
+        for (star: Entity, Falling) {
+            if touching(ship, star) { Caught(star); }
         }
     }
 }

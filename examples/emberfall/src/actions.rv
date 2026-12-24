@@ -70,7 +70,7 @@ fn vanish(someone: Entity) {
         someone[At].y += height;
         wait(4);
     }
-    despawn someone;
+    someone.despawn();
 }
 
 // Shakes the picture.

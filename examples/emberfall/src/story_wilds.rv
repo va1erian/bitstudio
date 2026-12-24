@@ -58,7 +58,7 @@ fn fill_cave() {
     if !is(Flag::GateOpen) { thing(2, 21, 9, gate); }
     if !is(Flag::WyrmBeaten) {
         // The wyrm is larger than its cell.
-        spawn (
+        spawn(
             Pos { x: -64.0, y: 0.0 },
             Sprite { image: WYRM_ASLEEP },
             Depth { feet: 64 },

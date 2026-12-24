@@ -19,7 +19,7 @@ resource paddle {
 
 fn place_paddle() {
     paddle.x = FIELD_LEFT + 104.0;
-    paddle.entity = spawn (Pos { x: paddle.x, y: PADDLE_Y }, Sprite { image: PADDLE }, Paddle);
+    paddle.entity = spawn(Pos { x: paddle.x, y: PADDLE_Y }, Sprite { image: PADDLE }, Paddle);
     end_powers();
     hold_ball();
 }

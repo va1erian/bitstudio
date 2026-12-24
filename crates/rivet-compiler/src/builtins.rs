@@ -139,6 +139,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("pad", "c", "bool"),
     word("pad", "start", "bool"),
     word("pad", "pressed", "true for the first frame"),
+    word("", "spawn", "(Component { .. }, Tag) -> Entity"),
     word("", "random", "(n: u16) -> u16"),
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
@@ -179,7 +180,9 @@ pub fn is_object(name: &str) -> bool {
 
 /// Whether programs may not declare `name`, although the prelude does not.
 pub fn is_reserved(name: &str) -> bool {
-    is_object(name) || matches!(name, "rgb" | "blank") || crate::types::Type::named(name).is_some()
+    is_object(name)
+        || matches!(name, "rgb" | "blank" | "spawn")
+        || crate::types::Type::named(name).is_some()
 }
 
 /// The prelude function behind `object.name(..)`, and the playfield it is for.

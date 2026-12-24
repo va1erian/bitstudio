@@ -36,7 +36,7 @@ fn scripts_are_values_and_can_be_called() {
         script both { hello(); say(6); }
         fn say(n: i32) { wait(1); log(n); }
         start {
-            let e = spawn (Talk { what: ALL[2] });
+            let e = spawn(Talk { what: ALL[2] });
             log((ALL[0] == none) as i32); log((last == hello) as i32);
             wait(1);
             run(e[Talk].what);
@@ -54,7 +54,7 @@ fn nothing_happens_when_there_is_no_script() {
 fn a_system_cannot_wait() {
     let direct = messages("system s { wait(1); }");
     assert_eq!(direct, ["a system cannot wait: s calls wait"]);
-    let far = messages("event E(); on E() { say(); } fn say() { wait(1); } system s { emit E(); }");
+    let far = messages("event E(); on E() { say(); } fn say() { wait(1); } system s { E(); }");
     assert_eq!(
         far,
         ["a system cannot wait: s calls on E calls say calls wait"]

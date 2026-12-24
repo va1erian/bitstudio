@@ -9,30 +9,31 @@ const PARTS: &str = "component Hp { n: i32 = 3, m: i32 } component Tag; componen
 
 #[test]
 fn queries_visit_what_they_ask_for() {
-    let body = "spawn (Hp { n: 1 }, Tag); spawn (Hp { n: 2 }); spawn (Tag); spawn (Hp { m: 4 }, Tag, Other);
+    let body =
+        "spawn(Hp { n: 1 }, Tag); spawn(Hp { n: 2 }); spawn(Tag); spawn(Hp { m: 4 }, Tag, Other);
         for (h: Hp, Tag) { log(h.n * 10 + h.m); }
-        for (h: Hp) without Tag { log(h.n); }
+        for (h: Hp, !Tag) { log(h.n); }
         for (h: mut Hp) { h.n += 100; }
-        for e @ (Hp, Other) { log(e[Hp].n); }";
+        for (e: Entity, Hp, Other) { log(e[Hp].n); }";
     assert_eq!(logs(PARTS, body), [10, 34, 2, 103]);
 }
 
 #[test]
 fn entities_change_while_they_are_visited() {
-    let body = "for i in 0..3 { spawn (Hp { n: i as i32 }); }
-        for e @ (h: Hp) { if h.n == 1 { despawn e; } else { e.add(Tag); } }
+    let body = "for i in 0..3 { spawn(Hp { n: i as i32 }); }
+        for (e: Entity, h: Hp) { if h.n == 1 { e.despawn(); } else { e.add(Tag); } }
         let mut n = 0; for (Tag) { n += 1; } log(n as i32);
-        let e = spawn (Hp { n: 7 }); log(e.has(Tag) as i32); log(e.alive() as i32);
+        let e = spawn(Hp { n: 7 }); log(e.has(Tag) as i32); log(e.alive() as i32);
         e.add(Tag); e.remove(Hp); log(e.has(Hp) as i32); log(e.has(Tag) as i32);
-        despawn e; log(e.alive() as i32); despawn e; let no: Entity = none; log(no.alive() as i32);";
+        e.despawn(); log(e.alive() as i32); e.despawn(); let no: Entity = none; log(no.alive() as i32);";
     assert_eq!(logs(PARTS, body), [2, 0, 1, 0, 1, 0, 0]);
 }
 
 #[test]
 fn a_full_world_gives_none() {
-    let body = "let mut made = 0; for i in 0..40 { if spawn (Hp { n: 1 }) != none { made += 1; } }
-        log(made as i32); for e @ (Hp) { despawn e; } log(__high as i32);
-        log((spawn (Tag) == none) as i32);";
+    let body = "let mut made = 0; for i in 0..40 { if spawn(Hp { n: 1 }) != none { made += 1; } }
+        log(made as i32); for (e: Entity, Hp) { e.despawn(); } log(__high as i32);
+        log((spawn(Tag) == none) as i32);";
     assert_eq!(logs(PARTS, body), [16, 0, 0]);
 }
 
@@ -41,9 +42,9 @@ fn many_components_use_the_second_word() {
     let many: String = (0..20)
         .map(|i| format!("component C{i} {{ v: i32 = {i} }}\n"))
         .collect();
-    let body = "let e = spawn (C1, C19); spawn (C19 { v: 5 }); spawn (C1 { v: 6 });
-        for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19) without C1 { log(b.v); }
-        e.remove(C19); log(e.has(C19) as i32); for (a: C1) without C19 { log(a.v); }";
+    let body = "let e = spawn(C1, C19); spawn(C19 { v: 5 }); spawn(C1 { v: 6 });
+        for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19, !C1) { log(b.v); }
+        e.remove(C19); log(e.has(C19) as i32); for (a: C1, !C19) { log(a.v); }";
     assert_eq!(logs(&many, body), [20, 5, 0, 1, 6]);
 }
 
@@ -51,7 +52,7 @@ fn many_components_use_the_second_word() {
 fn events_reach_every_handler_with_the_same_values() {
     let declarations = "resource n: i32 = 1; event Hit(a: i32, b: i32);
         on Hit(a, b) { n = 50; log(a + b); } on Hit(x, y) { log(x * y); }";
-    assert_eq!(logs(declarations, "emit Hit(n + 1, 3);"), [5, 6]);
+    assert_eq!(logs(declarations, "Hit(n + 1, 3);"), [5, 6]);
 }
 
 #[test]
@@ -73,7 +74,7 @@ fn pads_report_held_and_pressed() {
 #[test]
 fn sprites_are_drawn_where_they_are() {
     let source = "sprite S: (8, 8) = \"a.png\";
-        start { log(S.frames as i32); spawn (Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
+        start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
     let run = run_with(source, 1, &[]);
     assert_eq!(run.logs, [4]);
     assert!(
@@ -228,10 +229,10 @@ fn stages_are_values_and_sheets_are_looked_up() {
 fn depth_decides_what_is_drawn_first() {
     let source = "sprite S: (8, 8) = \"a.png\";
         fn stand(frame: u8, y: i16, feet: i16) {
-            spawn (Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
+            spawn(Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
         }
         start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
-            spawn (Pos, Sprite { image: S, frame: 9 }); }";
+            spawn(Pos, Sprite { image: S, frame: 9 }); }";
     let run = run_with(source, 1, &[]);
     let drawn = run.calls.iter().filter(|(op, _)| *op == HalOp::Sprite);
     let frames: Vec<i32> = drawn.map(|(_, values)| values[1]).collect();

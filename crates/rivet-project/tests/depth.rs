@@ -13,7 +13,7 @@ const PROGRAM: &str = r#"
     sprite GREEN: (16, 16) = "green.png";
     sprite BLUE: (16, 16) = "blue.png";
     fn square(image: image, x: i16, y: i16, feet: i16) {
-        spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
+        spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
     }
     start {
         square(RED, 40, 40, 16);
@@ -30,7 +30,7 @@ const PROGRAM: &str = r#"
         square(RED, 132, 100, 16);
         // Without `Depth` it is in front of all.
         square(GREEN, 200, 100, 16);
-        spawn (Pos { x: 200.0, y: 92.0 }, Sprite { image: BLUE });
+        spawn(Pos { x: 200.0, y: 92.0 }, Sprite { image: BLUE });
     }
 "#;
 

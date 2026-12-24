@@ -216,7 +216,7 @@ pub enum StmtKind {
         /// The body.
         body: Block,
     },
-    /// `for entity @ (name: mut Component, ..) without Other { .. }`
+    /// `for (name: Entity, name: mut Component, !Other) { .. }`
     Query(Query, Block),
     /// `break;`
     Break,
@@ -224,10 +224,6 @@ pub enum StmtKind {
     Continue,
     /// `return value;`
     Return(Option<Expr>),
-    /// `despawn entity;`
-    Despawn(Expr),
-    /// `emit Event(a, b);`
-    Emit(Name, Vec<Expr>),
 }
 
 /// The entities a query visits.
@@ -300,8 +296,6 @@ pub enum ExprKind {
     Repeat(Box<Expr>, Box<Expr>),
     /// `Component { field: value, .. }`
     Struct(ComponentInit),
-    /// `spawn (Component { .. }, Tag)`
-    Spawn(Vec<ComponentInit>),
     /// `if condition { .. } else { .. }`
     If(Box<Expr>, Block, Option<Box<Expr>>),
     /// `match value { pattern => result, .. }`

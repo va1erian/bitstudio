@@ -93,17 +93,17 @@ fn entities_and_events_are_the_same() {
         on Gone(n, by) {{ sum += n * by as i32; }}
         on Gone(n, by) {{ sum += 1; }}
         start {{
-            for i in 0..40 {{ spawn (Hp {{ n: i as i32 * 3 }}, Pos {{ x: i as fix, y: 0.0 }}); }}
-            for e @ (h: mut Hp) {{
+            for i in 0..40 {{ spawn(Hp {{ n: i as i32 * 3 }}, Pos {{ x: i as fix, y: 0.0 }}); }}
+            for (e: Entity, h: mut Hp) {{
                 if h.n % 2 == 0 {{ e.add(Marked); }}
-                if h.n % 5 == 0 {{ emit Gone(h.n, 3); despawn e; }}
+                if h.n % 5 == 0 {{ Gone(h.n, 3); e.despawn(); }}
                 h.step *= 1.5;
             }}
             show(sum);
             let mut n: i32 = 0;
             for (Hp, Marked) {{ n += 1; }} show(n); n = 0;
-            for (h: Hp, p: Pos) without Marked {{ n += h.n + (p.x * h.step) as i32; }} show(n); n = 0;
-            for i in 0..20 {{ if spawn (Marked) != none {{ n += 1; }} }}
+            for (h: Hp, p: Pos, !Marked) {{ n += h.n + (p.x * h.step) as i32; }} show(n); n = 0;
+            for i in 0..20 {{ if spawn(Marked) != none {{ n += 1; }} }}
             for (Marked) {{ n += 100; }} show(n);
         }}"
     );
@@ -113,13 +113,13 @@ fn entities_and_events_are_the_same() {
 #[test]
 fn pads_and_sprites_are_the_same() {
     let source = "sprite STAR: (8, 8) = \"star.png\"; component Me;
-        start { spawn (Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
+        start { spawn(Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
         system steer {
             for (p: mut Pos, s: mut Sprite, Me) {
                 if pad.left { p.x -= 1.5; } if pad.right { p.x += 1.5; }
                 if pad.up { p.y -= 1.0; } if pad.down { p.y += 1.0; }
                 if pad.pressed.a { s.flip ^= 1; } if pad.pressed.b { s.flip ^= 2; }
-                if pad.c { spawn (Pos { x: p.x, y: p.y + 40.0 }, Sprite { image: STAR }); }
+                if pad.c { spawn(Pos { x: p.x, y: p.y + 40.0 }, Sprite { image: STAR }); }
                 if pad.pressed.start { p.x = -3.0; }
             }
         }";
@@ -465,6 +465,6 @@ fn scripts_wait_on_every_machine() {
             run(after);
         }
         script after { say(6, \"AND THEN\"); front.number(14, 6, script.running as i32, 1); }
-        start { spawn (Talk { what: hello }); }";
+        start { spawn(Talk { what: hello }); }";
     same_everywhere(source, 150, |_| Pad(0));
 }

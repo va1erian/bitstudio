@@ -38,7 +38,7 @@ component Speed { x: fix = 0.0, y: fix = 1.0 }
 
 start {
     for i in 0..20 {
-        spawn (
+        spawn(
             Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
             Speed { y: 0.5 + (i as fix) * 0.1 },
             Sprite { image: STAR },

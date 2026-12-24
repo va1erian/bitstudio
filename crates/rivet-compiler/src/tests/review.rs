@@ -9,21 +9,21 @@ fn a_blocks_result_survives_what_follows() {
     let declarations = "resource g: i16 = 100; resource h: i16 = 7; resource w: u16 = 77;
         component Foo { n: u16 } event Two(a: i16, b: i16);
         on Two(a, b) { log(a as i32); log(b as i32); } on Two(a, b) { log(a as i32); log(b as i32); }";
-    let body = "log({ let a = h; a }.min(g) as i32); emit Two(g, { let a = h; a });
+    let body = "log({ let a = h; a }.min(g) as i32); Two(g, { let a = h; a });
         log((if target.pc { let t = g; t } else { 0 as i16 }).max(h) as i32);
         log({ let a = h; { let b = a; b + a } }.clamp(h, g) as i32);
-        for i in 0..5 { spawn (Foo); }
-        let e = spawn (Foo { n: { let a = w; a } }); log(e[Foo].n as i32);";
+        for i in 0..5 { spawn(Foo); }
+        let e = spawn(Foo { n: { let a = w; a } }); log(e[Foo].n as i32);";
     assert_eq!(logs(declarations, body), [7, 100, 7, 100, 7, 100, 14, 77]);
 }
 
 #[test]
 fn fields_are_read_before_any_is_written() {
     let declarations = "component Speed { x: i16, y: i16 }";
-    let body = "let e = spawn (Speed { x: 1, y: 2 });
+    let body = "let e = spawn(Speed { x: 1, y: 2 });
         e.add(Speed { x: e[Speed].y, y: e[Speed].x });
         log(e[Speed].x as i32); log(e[Speed].y as i32);
-        for x @ (s: Speed) { despawn x; spawn (Speed { x: s.y * 5, y: -s.x }); break; }
+        for (x: Entity, s: Speed) { x.despawn(); spawn(Speed { x: s.y * 5, y: -s.x }); break; }
         for (s: Speed) { log(s.x as i32); log(s.y as i32); }";
     assert_eq!(logs(declarations, body), [2, 1, 5, -2]);
 }
@@ -31,18 +31,18 @@ fn fields_are_read_before_any_is_written() {
 #[test]
 fn fields_are_evaluated_as_written() {
     let declarations = "component P { x: i16, y: i16 } fn t(n: i16) -> i16 { log(n as i32); n }";
-    let body = "let e = spawn (P { y: t(1), x: t(2) }); log(e[P].x as i32);";
+    let body = "let e = spawn(P { y: t(1), x: t(2) }); log(e[P].x as i32);";
     assert_eq!(logs(declarations, body), [1, 2, 2]);
 }
 
 #[test]
 fn entities_that_are_gone_stay_gone() {
     let declarations = "component Hp { n: i32 } component Tag;";
-    let body = "let e = spawn (Hp); despawn e; e.add(Tag); e.add(Hp { n: 1 }); e.remove(Hp);
+    let body = "let e = spawn(Hp); e.despawn(); e.add(Tag); e.add(Hp { n: 1 }); e.remove(Hp);
         log(e.alive() as i32); log(e.has(Tag) as i32);
         let no: Entity = none; no.add(Tag); no.remove(Tag); log(no.has(Tag) as i32);
-        for i in 0..16 { spawn (Hp); } for a @ (Hp) { despawn a; a.add(Tag); }
-        let mut n = 0; for i in 0..16 { if spawn (Hp) != none { n += 1; } } log(n as i32);";
+        for i in 0..16 { spawn(Hp); } for (a: Entity, Hp) { a.despawn(); a.add(Tag); }
+        let mut n = 0; for i in 0..16 { if spawn(Hp) != none { n += 1; } } log(n as i32);";
     assert_eq!(logs(declarations, body), [0, 0, 0, 16]);
 }
 
@@ -104,7 +104,7 @@ fn names_are_there_once() {
         "fn f(a: i16, a: i16) { }",
         "event E(x: u8, y: u8); on E(x, x) { }",
         "start { for (q: Pos, q: Sprite) { } }",
-        "start { for q @ (q: Pos) { } }",
+        "start { for (q: Entity, q: Pos) { } }",
     ] {
         let found = messages(source);
         assert!(found[0].contains("there twice"), "{source}: {found:?}");

@@ -66,11 +66,17 @@ fn only_what_is_mutable_changes() {
 
 #[test]
 fn components_are_checked() {
-    body("spawn (Pos { z: 1.0 });", "`Pos` has no field `z`");
-    body("spawn (Pos, Pos);", "there twice");
-    body("spawn (Nope);", "no component `Nope`");
-    body("for (Pos) without Pos { }", "both have and not have");
-    body("let e = spawn (Pos); e.add(Sprite);", "has fields");
+    body("spawn(Pos { z: 1.0 });", "`Pos` has no field `z`");
+    body("spawn(Pos, Pos);", "there twice");
+    body("spawn(Nope);", "no component `Nope`");
+    body("for (Pos, !Pos) { }", "both have and not have");
+    body(
+        "for (e: Entity, !Pos) { }",
+        "needs a component that must be there",
+    );
+    body("spawn(1);", "expected a component");
+    one("fn spawn() { }", "part of the language");
+    body("let e = spawn(Pos); e.add(Sprite);", "has fields");
 }
 
 #[test]
@@ -86,7 +92,8 @@ fn matches_cover_everything() {
 #[test]
 fn recursion_and_misplaced_words() {
     one("fn a() { b(); } fn b() { a(); }", "a calls b calls a");
-    one("event E(); on E() { emit E(); }", "may not call themselves");
+    one("event E(); on E() { E(); }", "may not call themselves");
+    one("event E(); fn f() { let a = E(); }", "no value to give");
     body("break;", "no loop");
     body("1 + 1;", "does nothing");
     one("const A: i16 = B; const B: i16 = A;", "defined by itself");
@@ -116,13 +123,17 @@ fn arrays_stay_in_range() {
 #[test]
 fn assets_are_checked() {
     one(
-        "sprite S: (8, 8) = \"none.png\"; start { spawn (Sprite { image: S }); }",
+        "sprite S: (8, 8) = \"none.png\"; start { spawn(Sprite { image: S }); }",
         "cannot read `none.png`",
     );
     one("map M = \"a.png\";", "");
     one("sprite S: (7, 8) = \"a.png\";", "");
     one("sprite S: (0, 0) = \"a.png\";", "");
     one("sound S { notes: \"C4 X\" }", "`X` is not a note");
+    one(
+        "instrument I { fm { noise: screen.ticks } }",
+        "known when the program is compiled",
+    );
     one("sound S { volume: 16, notes: \"C4\" }", "from 0 to 15");
     one("music M { speed: 4 }", "between 1 and 4 tracks");
 }
@@ -242,8 +253,8 @@ fn broken_programs_are_only_errors() {
     let source = "enum M { A, B } component C { v: fix = 1.0 } resource r: [u8; 4] = [1; 4];
         event Hit(x: fix); on Hit(x) { r[0] = x as u8; }
         fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
-        system s when screen.ticks > 5 { for e @ (c: mut C, p: Pos) without Sprite {
-            c.v += p.x.abs().min(3.0); if e.has(C) { despawn e; } emit Hit(c.v); } }
+        system s when screen.ticks > 5 { for (e: Entity, c: mut C, p: Pos, !Sprite) {
+            c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } Hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
         instrument P { note: \"C2\", fm { noise: true } wave { waves: \"9 | 5 3\" } }
         const G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));

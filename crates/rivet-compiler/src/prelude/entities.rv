@@ -82,11 +82,11 @@ resource __ground: [i16; __ENTITIES] = [0; __ENTITIES];
 
 // What is drawn first is in front.
 fn __draw() {
-    for (at: Pos, sprite: Sprite) without Depth {
+    for (at: Pos, sprite: Sprite, !Depth) {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
     }
     let mut count = 0 as u16;
-    for e @ (at: Pos, depth: Depth, Sprite) {
+    for (e: Entity, at: Pos, depth: Depth, Sprite) {
         let ground = at.y as i16 + depth.feet;
         let mut place = count;
         while place > 0 && __ground[place - 1] < ground {

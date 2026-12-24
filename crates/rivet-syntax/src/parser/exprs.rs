@@ -155,11 +155,6 @@ impl Parser<'_> {
                     inner.kind
                 }
                 "[" => self.array()?,
-                "spawn" => {
-                    self.bump();
-                    self.expect("(")?;
-                    ExprKind::Spawn(self.list(")", Self::component_init)?)
-                }
                 "if" => self.if_expr()?,
                 "match" => self.match_expr()?,
                 "{" => ExprKind::Block(self.block()?),
@@ -248,17 +243,6 @@ impl Parser<'_> {
             self.expect("]")?;
         }
         Ok(ExprKind::Array(values))
-    }
-
-    fn component_init(&mut self) -> Parsed<ComponentInit> {
-        let component = self.name("a component")?;
-        if self.at("{") {
-            return self.component_fields(component);
-        }
-        Ok(ComponentInit {
-            component,
-            fields: Vec::new(),
-        })
     }
 
     fn component_fields(&mut self, component: Name) -> Parsed<ComponentInit> {

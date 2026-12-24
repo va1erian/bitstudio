@@ -11,7 +11,7 @@ component Speed { x: fix = 0.0, y: fix = 1.0 }
 
 start {
     for i in 0..20 {
-        spawn (
+        spawn(
             Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
             Speed { y: 0.5 + (i as fix) * 0.1 },
             Sprite { image: STAR },
@@ -116,34 +116,37 @@ component Brick { hits: u8 = 1, row: u8 }
 component Falling;                          // a tag
 ```
 
-`spawn` creates an entity and returns it, or `none` when there is no room
-(`entities` in `rivet.toml` sets the limit). A field without a value takes its
+`spawn(..)` creates an entity and returns it, or `none` when there is no room
+(`entities` in `rivet.toml` sets the limit). It is given components with their
+values, or by their name alone, such as a tag. A field without a value takes its
 default, or 0.
 
 ```rust
-let e = spawn (Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
+let e = spawn(Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
 if e != none { e[Brick].hits = 3; }     // one component of a known entity
 if e.has(Falling) { e.remove(Falling); }
 e.add(Falling);
-if e.alive() { despawn e; }
+if e.alive() { e.despawn(); }
 ```
 
-`has`, `add`, `remove`, `alive` and `despawn` do nothing, or say `false`, when the
-entity is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
+`has`, `add`, `remove`, `alive` and `despawn` are the methods of an entity. They
+do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
 PC stops with an error and a console reads or writes the wrong memory. A program
 has at most 28 components of its own.
 
-**Queries** are loops. They visit the entities that have every named component:
+**Queries** are loops. They visit the entities that have every named component,
+of which there is at least one, and none of those marked with `!`:
 
 ```rust
-for (pos: mut Pos, brick: Brick) without Falling { ... }
-for ball @ (at: Pos, Ball) { ... }          // `ball` is the entity
+for (pos: mut Pos, brick: Brick, !Falling) { ... }
+for (ball: Entity, at: Pos, Ball) { ... }          // `ball` is the entity
 ```
 
-A component is bound to a name to use its fields, with `mut` to change them. In a
-query it is fine to spawn, despawn and change components, also of the entity
-being visited. A slot is reused after a despawn, so an entity kept in a variable
-for long may come to mean another one.
+A component is bound to a name to use its fields, with `mut` to change them, and
+`name: Entity` names the entity being visited. In a query it is fine to spawn,
+despawn and change components, also of the entity being visited. A slot is reused
+after a despawn, so an entity kept in a variable for long may come to mean another
+one.
 
 **Systems** run once per frame, 60 times per second:
 
@@ -161,10 +164,11 @@ event BrickBroken(x: fix, y: fix);
 on BrickBroken(x, y) { game.score += 10; }
 on BrickBroken(x, y) { sparkle(x, y); }
 
-emit BrickBroken(pos.x, pos.y);
+BrickBroken(pos.x, pos.y);
 ```
 
-`emit` runs the handlers at once, in the order they are written.
+Calling an event runs its handlers at once, in the order they are written. It
+gives no value.
 
 ### Components that come with the language
 

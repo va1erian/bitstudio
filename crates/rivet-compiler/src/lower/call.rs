@@ -15,6 +15,9 @@ impl<'a> Lowerer<'_, 'a> {
         if name.text == "rgb" {
             return self.rgb(name, args);
         }
+        if name.text == "spawn" {
+            return self.spawn(args);
+        }
         if name.text == "gradient" {
             let at = raster::gradient(self.cx, name, args)?;
             return Ok(Value::constant(Type::Gradient, at));
@@ -29,6 +32,7 @@ impl<'a> Lowerer<'_, 'a> {
                 self.arguments(name.span, &name.text, &[], args)?;
                 Ok(self.emit_call(func, Type::Unit, Vec::new()))
             }
+            Some(Symbol::Event(id)) => self.emit(name, id, args),
             _ => self
                 .cx
                 .error(name.span, format!("there is no function `{}`", name.text)),
@@ -86,10 +90,6 @@ impl<'a> Lowerer<'_, 'a> {
         self.emit_call(info.id, info.ret, args)
     }
 
-    pub(super) fn run_prelude(&mut self, name: &str, args: Vec<Mir>) {
-        self.call_prelude(name, args);
-    }
-
     /// `rgb(red, green, blue)` with constants.
     fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let parts = self.cx.color_parts(name.span, args)?;
@@ -124,12 +124,8 @@ impl<'a> Lowerer<'_, 'a> {
         result.map_or_else(Value::unit, |id| Value::new(Type::U16, Mir::Local(id)))
     }
 
-    pub(super) fn emit(&mut self, event: &Name, args: &'a [Expr]) -> Checked<()> {
-        let Some(Symbol::Event(id)) = self.cx.symbol(&event.text) else {
-            return self
-                .cx
-                .error(event.span, format!("there is no event `{}`", event.text));
-        };
+    /// Runs the handlers of an event, which gives no value.
+    fn emit(&mut self, event: &Name, id: usize, args: &'a [Expr]) -> Checked<Value> {
         let params = self.cx.events[id].params.clone();
         let mut values = self.arguments(event.span, &event.text, &params, args)?;
         let handlers = self.cx.events[id].handlers.clone();
@@ -141,6 +137,6 @@ impl<'a> Lowerer<'_, 'a> {
             let args = values.iter().map(|v| v.expr.clone()).collect();
             self.out.push(Stmt::Call(None, handler, args));
         }
-        Ok(())
+        Ok(Value::unit())
     }
 }

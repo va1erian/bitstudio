@@ -39,7 +39,6 @@ pub struct Token<'t> {
 /// Words that cannot be names. The words that begin a declaration (`sprite`,
 /// `system`, ...) are not here: they only mean something between declarations.
 pub const KEYWORDS: &[&str] = &[
-    "as", "break", "const", "continue", "despawn", "else", "emit", "enum", "false", "fn", "for",
-    "if", "in", "let", "loop", "match", "mut", "none", "return", "spawn", "true", "while",
-    "without",
+    "as", "break", "const", "continue", "else", "enum", "false", "fn", "for", "if", "in", "let",
+    "loop", "match", "mut", "none", "return", "true", "while",
 ];

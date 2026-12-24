@@ -46,7 +46,7 @@ fn title() {
     for y in 0..LOGO_HIGH {
         for x in 0..LOGO_WIDE { front.put(LEFT + 2 + x, 2 + y, LOGO.at(y * LOGO_WIDE + x)); }
     }
-    for i in 0..3 { spawn (Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
+    for i in 0..3 { spawn(Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
     window(LEFT + 6, 23, 20, 5);
     centred(26, "Made with Rivet");
     play_music(TITLE_SONG);
@@ -60,7 +60,7 @@ fn title() {
     }
     play(ACCEPT);
     fade_out();
-    for e @ (Fighter) { despawn e; }
+    for (e: Entity, Fighter) { e.despawn(); }
     front.clear();
 }
 

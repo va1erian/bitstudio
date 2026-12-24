@@ -32,7 +32,6 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Method(value, name, args) => self.method(value, name, args, want),
             ExprKind::Field(value, name) => self.field(value, name),
             ExprKind::Index(value, index) => self.index(value, index),
-            ExprKind::Spawn(components) => self.spawn(components),
             ExprKind::If(condition, then, other) => {
                 self.if_expr(condition, then, other.as_deref(), Goal::Want(want))
             }

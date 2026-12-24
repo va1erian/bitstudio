@@ -84,7 +84,7 @@ fn enter_battle(group: Group) {
 
 fn leave_battle() {
     fade_out();
-    for e @ (Fighter) { despawn e; }
+    for (e: Entity, Fighter) { e.despawn(); }
     silent = true;
     show_area();
     if standing() > 0 { fade_in(); }
@@ -205,7 +205,7 @@ fn aim_at_foe(i: i16) -> bool {
     let mut at = 0;
     while foes.hp[at] <= 0 { at += 1; }
     note_text(FOE_NAMES[foes.kind[at]]);
-    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
+    let hand = spawn(Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut choice = -2;
     while choice == -2 {
         point_at(hand, foe_x(at) - 12, foe_y(at) + foe_high(at) / 2 - 8);
@@ -223,14 +223,14 @@ fn aim_at_foe(i: i16) -> bool {
         if pad.pressed.b { choice = -1; }
     }
     play(if choice < 0 { CANCEL } else { ACCEPT });
-    despawn hand;
+    hand.despawn();
     wait(1);
     orders.target[i] = choice;
     choice >= 0
 }
 
 fn aim_at_hero(i: i16) -> bool {
-    let hand = spawn (Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
+    let hand = spawn(Pos, Sprite { image: EFFECTS, frame: HAND }, Fighter { seat: -1 });
     let mut at = i;
     let mut named = -1;
     let mut choice = -2;
@@ -244,7 +244,7 @@ fn aim_at_hero(i: i16) -> bool {
         if pad.pressed.b { choice = -1; }
     }
     play(if choice < 0 { CANCEL } else { ACCEPT });
-    despawn hand;
+    hand.despawn();
     wait(1);
     orders.target[i] = choice;
     choice >= 0

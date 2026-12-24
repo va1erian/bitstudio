@@ -13,7 +13,7 @@ fn fill_village() {
     spot(14, 21, village_sign);
     if is(Flag::FlameBack) {
         burning = true;
-        flame = spawn (
+        flame = spawn(
             Pos { x: -64.0, y: 0.0 },
             Sprite { image: FIRE },
             // Whoever stands below the brazier is in front of its fire.
@@ -21,7 +21,7 @@ fn fill_village() {
             At { x: 208, y: 93, column: 13, row: 8 },
         );
         // Nobody walks through the flames.
-        for x in 13..15 { spawn (At { x: x * 16, y: 112, column: x, row: 7 }, Solid); }
+        for x in 13..15 { spawn(At { x: x * 16, y: 112, column: x, row: 7 }, Solid); }
     }
     person(VILLAGE_FOLK, 0, 9, 9, Dir::Down, woman).add(Wander { wait: 60 });
     person(VILLAGE_FOLK, 1, 21, 10, Dir::Left, farmer).add(Wander { wait: 90 });
@@ -62,7 +62,7 @@ script village_gate {
 // Sends everybody one step back.
 fn walk_party(dir: Dir) {
     walk(leader, dir, 1);
-    for e @ (Follows) { place_with_leader(e); }
+    for (e: Entity, Follows) { place_with_leader(e); }
 }
 
 fn place_with_leader(e: Entity) {
