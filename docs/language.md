@@ -422,22 +422,107 @@ as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2
 ## Sound
 
 ```rust
-sound HIT { wave: square, volume: 12, speed: 2, decay: 1, slide: -4, notes: "C6 G5" }
+sound HIT { instrument: growl, volume: 12, speed: 4, slide: -4, notes: "C6 G5" }
 
 music THEME {
     speed: 7,
-    track { wave: pulse, volume: 9, decay: 1, notes: "C4 . E4 . | G4 - . ." }
-    track { wave: triangle, volume: 12, notes: "C2 - - . | G2 - - ." }
-    track { wave: noise, volume: 8, decay: 3, notes: "C3 . C6 ." }
+    track { instrument: piano, volume: 9, notes: "C4 . E4 . | G4 - . ." }
+    track { instrument: bass, volume: 12, notes: "C2 - - . | G2 - - ." }
+    track { volume: 10, notes: "kick . hat . | snare . hat hat" }
 }
 ```
 
 `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up to four
-tracks and `stop_music()` ends it. Waves are `square`, `pulse`, `triangle`, `saw`
-and `noise`. `speed` is the number of frames per step, `decay` how much volume a
-note loses per frame in quarters of a step, and `slide` how many sixteenths of a
-semitone it rises per frame. In `notes`, `.` is silence, `-` holds the note
-before, and `|` is only for the reader. Each track loops on its own.
+tracks and `stop_music()` ends it. Each track loops on its own. A track has:
+
+- `notes`: one word a step. `C4` or `F#3` strikes a note, `.` lets go, `-` holds
+  the note before, and `|` is only for the reader. The name of an instrument
+  that has a `note` of its own, such as a drum, strikes that instead.
+- `instrument`: what plays the notes, `lead` unless it says otherwise.
+- `volume`: 0 to 15, in steps of 2 dB.
+- `speed`: the number of frames per step.
+- `decay`: how much volume a note loses per frame, in quarters of a step.
+- `slide`: how many sixteenths of a semitone it rises per frame.
+- `vibrato`: how many sixteenths of a semitone it swings each way, up to 15,
+  after a quarter of a second.
+
+The last three are the instrument's own unless the track says otherwise.
+
+These instruments come with the language:
+
+- for tunes: `lead`, `strings`, `choir`, `brass`, `flute`, `reed`, `organ`,
+  `piano`, `guitar`, `harp`, `bell`, `bass`, `growl` and `tom`;
+- to be named in `notes`: `kick`, `snare`, `hat`, `crash`, and `tom` at G3;
+- `noise`, which is brighter for higher notes.
+
+A Mega Drive plays notes up to G#8; higher ones sound as that one. It has one
+noise generator, which follows the loudest voice that asks for `hat`, `crash` or
+`noise`. On the Super Nintendo all noise has the pitch that was set last.
+
+### Your own instruments
+
+A Mega Drive makes its sounds with FM synthesis, a Super Nintendo and the PC
+with wavetables. An instrument therefore has two parts. A game for only some of
+the machines can leave the other out.
+
+```rust
+instrument PLUCK {
+    decay: 1, vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 12, sustain: 4, level: 28, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 6 }
+        operator { attack: 31, decay: 14, sustain: 6, level: 36, multiple: 3 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 8, detune: 1 }
+    }
+    wave {
+        decay: 2, sustain: 4, fade: 13, sweep: 4,
+        waves: "99 60 40 20 | 99 40 15 | 99 20",
+    }
+}
+```
+
+`decay`, `slide` and `vibrato` are what tracks use, and `note: "C2"` lets `notes`
+name the instrument. One of your own may have the name of one of the language's.
+
+`fm` has the settings of the YM2612. `algorithm` (0 to 7) is how the four
+operators are connected, `feedback` (0 to 7) how much the first bends itself. Of
+algorithm 4 the second and fourth are heard, each bent by the one before it; of
+7, all four. Each `operator` has:
+
+| Setting | Range | Default | |
+|---|---|---|---|
+| `attack` | 0 to 31 | 31 | how fast it starts |
+| `decay` | 0 to 31 | 0 | how fast it falls to `sustain` |
+| `sustain` | 0 to 15 | 0 | how far that is, in steps of 3 dB |
+| `fade` | 0 to 31 | 0 | how fast it goes on falling |
+| `release` | 0 to 15 | 8 | how fast it ends when let go |
+| `level` | 0 to 127 | 0 | how much quieter it is, in steps of 0.75 dB |
+| `multiple` | 0 to 15 | 1 | its frequency, times the note's; 0 is half |
+| `detune` | -3 to 3 | 0 | a little lower or higher |
+| `scaling` | 0 to 3 | 0 | how much faster high notes develop |
+
+`wave` has `waves`: the levels (0 to 99) of up to 63 harmonics, from the note
+itself upwards, of which a Super Nintendo plays the first 31, and after each `|` those of the next wave, up to 16. The rest
+is:
+
+| Setting | Range | Default | |
+|---|---|---|---|
+| `sweep` | 1 to 255 | 4 | the frames each wave lasts |
+| `repeat` | 1 to 16 | 1 | how many of the last waves go round |
+| `cycles` | 1, 2 or 4 | 1 | with 2 or 4, the note is that harmonic, which leaves room for partials between and below its own |
+| `attack` | 0 to 15 | 15 | how fast it starts |
+| `decay` | 0 to 7 | 7 | how fast it falls to `sustain` |
+| `sustain` | 0 to 7 | 7 | where that is, in eighths; 7 is the top |
+| `fade` | 0 to 31 | 0 | how fast it goes on falling; 0 holds |
+| `release` | 1 to 31 | 20 | how fast it ends when let go |
+
+Either part can be `noise: true` instead: `fm { noise: true }` has no other
+settings, `wave { noise: true }` those from `attack` on. A program has room for
+the waves it plays, up to 64 together, and at most 255 instruments.
+
+The language's own are written the same way, in
+[instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
 
 ## Other functions
 

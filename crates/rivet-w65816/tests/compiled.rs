@@ -30,7 +30,7 @@ fn screen_ticks_count_the_frames_as_on_pc() {
     // The number shown is frozen after 40 turns of the game loop, with music
     // playing so that the sound routine runs in every `EndFrame`.
     let source = "
-        music TUNE { speed: 3, track { wave: square, volume: 12, notes: \"C4 E4 G4\" } }
+        music TUNE { speed: 3, track { instrument: lead, volume: 12, notes: \"C4 E4 G4\" } }
         resource turns: u16 = 0;
         start { play_music(TUNE); }
         system show {
@@ -51,7 +51,7 @@ fn screen_ticks_count_the_frames_as_on_pc() {
 #[test]
 fn a_game_with_music_is_heard() {
     let source = "
-        music TUNE { speed: 16, track { wave: square, volume: 12, notes: \"A4 C5 E5 A5\" } }
+        music TUNE { speed: 16, track { instrument: lead, volume: 12, notes: \"A4 C5 E5 A5\" } }
         start { play_music(TUNE); }";
     let mut snes = console::boot(&rivet::program(source));
     run(&mut snes.0, 30);
@@ -65,7 +65,7 @@ fn a_game_with_music_is_heard() {
         run(&mut snes.0, 1);
         snes.0.take_audio(&mut audio);
         let loudest = audio.iter().fold(0f32, |m, s| m.max(s[0].abs()));
-        assert!(loudest > 0.05, "silent: {loudest}");
+        assert!(loudest > 0.03, "silent: {loudest}");
         let rises = audio
             .windows(2)
             .filter(|w| w[0][0] < 0.0 && w[1][0] >= 0.0)
@@ -110,48 +110,88 @@ fn every_row_written_before_the_first_frame_arrives_as_on_pc() {
     assert!(snes.chunks(248 * 8).all(|row| row.contains(&true)));
 }
 
+/// The left channel of the next `frames` frames, without its constant part.
+fn listen(snes: &mut console::Console, frames: u32) -> Vec<f32> {
+    let mut audio = Vec::new();
+    snes.0.take_audio(&mut audio);
+    audio.clear();
+    for _ in 0..frames {
+        // It keeps only the last second.
+        run(&mut snes.0, 1);
+        snes.0.take_audio(&mut audio);
+    }
+    let mean = audio.iter().map(|s| s[0]).sum::<f32>() / audio.len() as f32;
+    audio.iter().map(|s| s[0] - mean).collect()
+}
+
+fn rms(samples: &[f32]) -> f32 {
+    (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
+}
+
+/// How much of the sound has the frequency `hertz`, beside its loudness.
+fn share(samples: &[f32], hertz: f32) -> f32 {
+    let (mut re, mut im) = (0.0, 0.0);
+    for (i, sample) in samples.iter().enumerate() {
+        let phase = std::f64::consts::TAU * f64::from(hertz) * i as f64 / 48_000.0;
+        re += f64::from(*sample) * phase.cos();
+        im += f64::from(*sample) * phase.sin();
+    }
+    (re.hypot(im) * 2.0 / samples.len() as f64) as f32 / rms(samples)
+}
+
 #[test]
-fn every_wave_has_the_asked_pitch_and_volume_zero_is_silent() {
-    for wave in ["square", "pulse", "triangle", "saw", "noise"] {
-        // 220 Hz for a second, then volume 0.
+fn instruments_have_the_asked_pitch_and_end_with_the_music() {
+    for instrument in ["lead", "strings", "brass", "piano", "noise"] {
+        // 220 Hz for a second, then nothing.
         let source = format!(
-            "music TUNE {{ speed: 60, track {{ wave: {wave}, volume: 12, decay: 0, notes: \"A3 A3 A3 A3\" }} }}
+            "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"A3 A3 A3 A3\" }} }}
              resource turns: u16 = 0;
              start {{ play_music(TUNE); }}
              system hush {{ turns += 1; if turns == 90 {{ stop_music(); }} }}"
         );
         let mut snes = console::boot(&rivet::program(&source));
         run(&mut snes.0, 30);
-        let mut audio = Vec::new();
-        snes.0.take_audio(&mut audio);
-        audio.clear();
-        run(&mut snes.0, 30);
-        snes.0.take_audio(&mut audio);
-        let mean = audio.iter().map(|s| s[0]).sum::<f32>() / audio.len() as f32;
-        let loudest = audio.iter().fold(0f32, |m, s| m.max(s[0].abs()));
-        let rises = audio
-            .windows(2)
-            .filter(|w| w[0][0] < mean && w[1][0] >= mean)
-            .count();
-        let seconds = audio.len() as f32 / 48_000.0;
-        let pitch = rises as f32 / seconds;
-        println!("{wave}: peak {loudest}, {pitch} Hz");
-        assert!(loudest > 0.05, "{wave} is silent");
-        if wave == "noise" {
-            assert!(pitch > 500.0, "not noise: {pitch}");
+        let heard = listen(&mut snes, 30);
+        let [below, own] = [110.0, 220.0].map(|hertz| share(&heard, hertz));
+        println!(
+            "{instrument}: {}, {own} at 220 Hz, {below} at 110",
+            rms(&heard)
+        );
+        assert!(rms(&heard) > 0.01, "{instrument} is silent");
+        if instrument == "noise" {
+            assert!(own < 0.1, "not noise: {own}");
         } else {
-            assert!((200.0..240.0).contains(&pitch), "{wave}: {pitch} Hz");
+            assert!(own > 0.3 && below < 0.1, "{instrument}: {own}, {below}");
         }
         run(&mut snes.0, 90);
-        audio.clear();
-        snes.0.take_audio(&mut audio);
-        audio.clear();
-        run(&mut snes.0, 30);
-        snes.0.take_audio(&mut audio);
-        let spread = audio
-            .iter()
-            .fold(0f32, |m, s| m.max((s[0] - audio[0][0]).abs()));
-        assert!(spread < 0.01, "{wave} still sounds: {spread}");
+        let after = rms(&listen(&mut snes, 30));
+        assert!(after < 0.002, "{instrument} still sounds: {after}");
+    }
+}
+
+/// The runtime leaves out what the sound processor still has of an instrument.
+#[test]
+fn a_note_after_a_rest_or_another_instrument_is_as_loud_as_the_first() {
+    for notes in ["A3 . A3 .", "A3 A3 A3 A3", "A3 kick A3 kick"] {
+        let source = format!(
+            "music TUNE {{ speed: 30, track {{ instrument: harp, volume: 15, notes: \"{notes}\" }} }}
+             start {{ play_music(TUNE); }}"
+        );
+        let mut snes = console::boot(&rivet::program(&source));
+        let heard = listen(&mut snes, 180);
+        // The notes start 60 frames apart, the first after the start.
+        let start = heard.iter().position(|s| s.abs() > 0.02).expect("a note");
+        let level = |step: usize| rms(&heard[start + step * 24_000..][..4_800]);
+        let (first, third) = (level(0), level(2));
+        println!("{notes}: {first}, {}, {third}", level(1));
+        assert!(
+            (third / first - 1.0).abs() < 0.2,
+            "{notes}: {first}, {third}"
+        );
+        if notes.contains('.') {
+            let rest = rms(&heard[start + 43_200..][..2_400]);
+            assert!(rest < first / 10.0, "{notes}: {rest} in the rest");
+        }
     }
 }
 
@@ -171,4 +211,25 @@ fn random_numbers_are_the_same_as_on_pc() {
     };
     assert!(lit(&snes.0).contains(&true));
     assert_eq!(lit(&snes.0), lit(&pc));
+}
+
+/// The variables of the voices and of the lines are neighbours.
+#[test]
+fn music_leaves_the_lines_of_the_picture_alone() {
+    let picture = |start: &str| {
+        let source = format!(
+            "const G: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 128, 64));
+             music TUNE {{ speed: 5, track {{ instrument: strings, notes: \"A3 C4\" }}
+                 track {{ instrument: brass, notes: \"A2\" }} }}
+             start {{ {start} }}
+             system sky {{ screen.gradient(G, 0); back.wave(0, 224, wave(3, 32), 1); }}"
+        );
+        let mut snes = console::boot(&rivet::program(&source));
+        run(&mut snes.0, 90);
+        snes.0.picture().to_vec()
+    };
+    let quiet = picture("");
+    let colours: std::collections::HashSet<_> = quiet.chunks(4).collect();
+    assert!(colours.len() > 20, "no gradient");
+    assert!(quiet == picture("play_music(TUNE);"));
 }

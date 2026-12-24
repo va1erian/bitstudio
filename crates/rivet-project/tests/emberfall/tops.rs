@@ -61,14 +61,15 @@ fn the_brazier_hides_who_is_behind_it_and_not_who_is_before_it() {
 fn a_closed_window_gives_the_tops_back() {
     // The box covers the roof of the well.
     let opening = "enter_area(Area::Village, 14, 7, Dir::Down); lights_on();
-        wait(100); open_box(); wait(60); close_box(); wait(30000);";
+        wait(100); open_box(); wait(100); close_box(); wait(30000);";
     for target in MACHINES {
         let mut machine = opens_with(target, opening, "");
         run(machine.as_mut(), None, 90);
         let before = machine.picture().to_vec();
-        run(machine.as_mut(), None, 60);
+        // The consoles take up to 50 frames more to start than the PC.
+        run(machine.as_mut(), None, 85);
         assert!(machine.picture() != before, "no window opened");
-        run(machine.as_mut(), None, 60);
+        run(machine.as_mut(), None, 100);
         assert!(machine.picture() == before, "{}", target.title());
     }
 }

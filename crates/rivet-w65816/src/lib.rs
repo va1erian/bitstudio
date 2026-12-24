@@ -8,6 +8,7 @@
 
 mod alloc;
 mod asm;
+mod brr;
 mod codegen;
 mod data;
 mod link;

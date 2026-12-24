@@ -161,10 +161,23 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
-**Voices.** Six voices with a steady tone each; envelopes, songs and effects are
-the prelude's business, which calls `Voice` only when something changes. Pitch
-is a MIDI note number times 16. The volume scale is about 2 dB per step.
-For noise the pitch only selects a brightness.
+**Voices.** Six voices play the instruments of `Assets`: `fm` for the Mega Drive,
+`waves` for the others, both described in `crates/rivet-mir/src/instruments.rs`.
+Only those that the program's notes use are there, in the order of their
+numbers. The first `Voice` with a volume strikes a note, later ones change its
+pitch and volume, and volume 0 lets it go. How the sound develops in between is
+up to the instrument and costs the program nothing; songs, effects, decay, slide
+and vibrato are the prelude's business, which calls `Voice` only when something
+changes. Pitch is a MIDI note number times 16. The volume scale is about 2 dB
+per step. For noise the pitch selects a brightness.
+
+- Mega Drive: a voice is an FM channel; noise is the PSG's, clocked by its third
+  tone, which is silent itself.
+- Super Nintendo: each wave is four looped samples, for four ranges of pitch.
+  The runtime moves a note on by changing its sample number. The
+  envelopes are the sound processor's own.
+- PC: the same envelopes in software, and waves with as many harmonics as the
+  pitch leaves room for.
 
 ## Memory maps
 

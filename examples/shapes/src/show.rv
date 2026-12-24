@@ -18,9 +18,11 @@ const WORDS_ROW: i16 = 25;
 
 music TUNE {
     speed: 8,
-    track { wave: pulse, volume: 8, decay: 1, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
-    track { wave: triangle, volume: 13, decay: 0, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
-    track { wave: noise, volume: 6, decay: 3, notes: "C3 . C6 . C4 . C6 C6" }
+    track { instrument: harp, volume: 13, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
+    track { instrument: bass, volume: 14, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
+    // Apart, so that a Mega Drive need not set a channel to another drum in time.
+    track { volume: 11, notes: "kick . . . . . . ." }
+    track { volume: 11, notes: ". . hat . snare . hat hat" }
 }
 
 // Pictures made since the count began, and when that was.
@@ -44,11 +46,11 @@ fn make_sky() {
     back.text(screen.width / 8 - 7, 1, "FPS");
 }
 
-// How much of the name is written: a letter in each frame, as there is no time
-// for all.
+// How much of the name is written: a letter in each frame but those in which
+// notes begin, as there is no time for all.
 resource named: i16 = 0;
 
-system write_name when named < 10 {
+system write_name when named < 10 && beat & 7 != 1 {
     back.put(named + 1, 2, letter(NAMES[shape as u16].at(named)));
     named += 1;
 }
@@ -58,7 +60,8 @@ system write_name when named < 10 {
 system roll_words {
     words_x += step;
     // Both wrap, at different times, so what counts is how far they are apart.
-    while (words_x + screen.width as u16 + 16 - column * 8) as i16 > 0 {
+    // The 17 is for a frame in which no note begins.
+    while (words_x + screen.width as u16 + 17 - column * 8) as i16 > 0 {
         front.put(column as i16, WORDS_ROW, letter(WORDS.at(next_letter)));
         column += 1;
         next_letter += 1;

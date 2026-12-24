@@ -1,4 +1,6 @@
-//! Graphics converted for a target.
+//! Graphics converted for a target, and its instruments.
+
+use crate::instruments::{FmInstrument, WaveInstrument};
 
 /// One hardware sprite of a sprite frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,7 +83,7 @@ pub const LINES: usize = 224;
 /// The most values in [`Assets::lines`]: 32 KiB, as for tables.
 pub const MAX_LINES: usize = 16 * 1024;
 
-/// All graphics of a program, in the target's native formats.
+/// All graphics and instruments of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
     /// The stages, in `HalOp::Stage` numbering; the first is loaded at power
@@ -102,6 +104,11 @@ pub struct Assets {
     pub sprites: Vec<SpriteImage>,
     /// Letters for [`HalOp::DrawLetter`](crate::HalOp::DrawLetter).
     pub lettering: Lettering,
+    /// The instruments of a Mega Drive program, in [`HalOp::Voice`](crate::HalOp::Voice)
+    /// numbering; empty elsewhere.
+    pub fm: Vec<FmInstrument>,
+    /// Those of a Super Nintendo or PC program; empty on Mega Drive.
+    pub waves: Vec<WaveInstrument>,
     /// The values [`HalOp::Lines`](crate::HalOp::Lines) copies: colours in
     /// native encoding and distances in pixels, at most [`MAX_LINES`]. They
     /// begin with [`LINES`] zeros, so that lines of one value are a run like any

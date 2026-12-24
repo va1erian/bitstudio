@@ -1,7 +1,7 @@
 //! The hardware operations.
 
 use super::{LOG_LIMIT, State};
-use crate::audio::{VOICES, Wave};
+use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
 use crate::video::CHANNELS;
 use crate::vm::HalCall;
@@ -76,8 +76,12 @@ impl State {
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
                 let voice = index_below(a, VOICES, "voice")?;
-                let wave = Wave::from_number(b).ok_or_else(|| format!("there is no wave {b}"))?;
-                self.synth.set(voice, wave, c as u16, d.clamp(0, 15) as u8);
+                if d == 0 {
+                    self.synth.release(voice);
+                } else {
+                    let instrument = index_below(b, self.synth.instruments(), "instrument")?;
+                    self.synth.play(voice, instrument, c as u16, d as u8);
+                }
                 None
             }
             H::Log => {

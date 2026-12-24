@@ -11,6 +11,7 @@ mod collect;
 mod context;
 mod fold;
 mod inline;
+mod instruments;
 mod lower;
 mod program;
 mod prune;
@@ -62,6 +63,9 @@ pub const MAX_ENTITIES: u16 = 512;
 /// spans; the program's own files keep the positions they were given.
 pub const PRELUDE_FILE: u16 = u16::MAX;
 
+/// The declarations of the instruments that come with the language.
+pub const INSTRUMENTS: &str = include_str!("prelude/instruments.rv");
+
 /// The prelude is one source: its parts are apart only for the reader.
 const PRELUDE: &str = concat!(
     include_str!("prelude/entities.rv"),
@@ -72,6 +76,7 @@ const PRELUDE: &str = concat!(
     include_str!("prelude/raster.rv"),
     include_str!("prelude/numbers.rv"),
     include_str!("prelude/sound.rv"),
+    include_str!("prelude/instruments.rv"),
 );
 
 /// Compiles a program.

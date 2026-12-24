@@ -1,21 +1,32 @@
 // ---- Sound ----
 //
 // Voices 0 to 3 play the song and voices 4 and 5 the effects. `sound.rs`
-// describes the format of `__NOTES`.
+// describes the format of `__NOTES`. How loud a note is over time is for the most
+// part up to its instrument, in the hardware; here it can only fade, and swing.
 
 const __VOICES: u16 = 6;
 
 // The track each voice plays; 0 when it is idle.
 resource __track: [u16; 6] = [0; 6];
+// Where the instrument and manner of its note are: the track, or what it struck.
+resource __sound: [u16; 6] = [0; 6];
 resource __repeats: [bool; 6] = [false; 6];
 resource __step: [u16; 6] = [0; 6];
 resource __wait: [u16; 6] = [0; 6];
+// The frames a note has sounded; from `__VIBRATO_AT` on it goes round.
+resource __age: [u16; 6] = [0; 6];
+// Whether a note still sounds and does more than what its instrument does.
+resource __moves: [bool; 6] = [false; 6];
 // The volume in quarters, and what the hardware was last told.
 resource __level: [i16; 6] = [0; 6];
 resource __pitch: [u16; 6] = [0; 6];
 resource __told_volume: [u8; 6] = [0; 6];
 resource __told_pitch: [u16; 6] = [0; 6];
 resource __next_effect: u16 = 4;
+
+// A note swings after a quarter of a second, six times a second.
+const __VIBRATO_AT: u16 = 16;
+const __VIBRATO: [i16; 10] = [0, 9, 15, 15, 9, 0, -9, -15, -15, -9];
 
 fn __start_voice(voice: u16, track: u16, repeats: bool) {
     __track[voice] = track;
@@ -30,7 +41,7 @@ fn __start_voice(voice: u16, track: u16, repeats: bool) {
 fn __silence(voice: u16) {
     if __told_volume[voice] != 0 {
         __told_volume[voice] = 0;
-        hal::voice(voice as u8, 0 as u8, __told_pitch[voice], 0 as u8);
+        hal::voice(voice as u8, 0 as u8, 0 as u16, 0 as u8);
     }
 }
 
@@ -64,19 +75,25 @@ fn __sound_tick() {
             if __wait[voice] == 0 {
                 __next_note(voice, track);
             } else {
-                __level[voice] = (__level[voice] - __NOTES[track + 2] as i16).max(0);
-                __pitch[voice] += __NOTES[track + 4];
-            }
-            if __track[voice] != 0 {
                 __wait[voice] -= 1;
-                __tell(voice, __NOTES[track] as u8);
+                if __moves[voice] {
+                    __move(voice);
+                }
             }
         }
     }
 }
 
+// One frame of a note that fades, slides or swings.
+fn __move(voice: u16) {
+    let sound = __sound[voice];
+    __level[voice] = (__level[voice] - __NOTES[sound + 1] as i16).max(0);
+    __pitch[voice] += __NOTES[sound + 2];
+    __tell(voice);
+}
+
 fn __next_note(voice: u16, track: u16) {
-    let steps = __NOTES[track + 5];
+    let steps = __NOTES[track + 6];
     let mut step = __step[voice];
     if step == steps {
         if !__repeats[voice] {
@@ -86,25 +103,58 @@ fn __next_note(voice: u16, track: u16) {
         }
         step = 0;
     }
-    let note = __NOTES[track + 6 + step];
+    let note = __NOTES[track + 7 + step];
+    __step[voice] = step + 1;
+    __wait[voice] = __NOTES[track + 5] - 1;
     if note == 0 {
-        __level[voice] = 0;
+        __moves[voice] = false;
+        __silence(voice);
     } else if note != 1 {
         __silence(voice);
-        __level[voice] = (__NOTES[track + 1] * 4) as i16;
-        __pitch[voice] = note;
+        __level[voice] = (__NOTES[track + 4] * 4) as i16;
+        __age[voice] = 0;
+        // An instrument struck by its name has its own manner and pitch.
+        if note >= 0x8000 {
+            __sound[voice] = note - 0x8000;
+            __pitch[voice] = __NOTES[note - 0x8000 + 4];
+        } else {
+            __sound[voice] = track;
+            __pitch[voice] = note;
+        }
+        let sound = __sound[voice];
+        __moves[voice] = __NOTES[sound + 1] | __NOTES[sound + 2] | __NOTES[sound + 3] != 0;
+        __tell(voice);
+    } else if __moves[voice] {
+        // Held, it goes on as in any other frame.
+        __move(voice);
     }
-    __step[voice] = step + 1;
-    __wait[voice] = __NOTES[track + 3];
 }
 
 // Tells the hardware about a voice, if anything changed.
-fn __tell(voice: u16, wave: u8) {
+fn __tell(voice: u16) {
     let volume = ((__level[voice] + 3) >> 2) as u8;
-    let pitch = __pitch[voice];
-    if volume != __told_volume[voice] || volume != 0 && pitch != __told_pitch[voice] {
+    if volume == 0 {
+        __moves[voice] = false;
+        __silence(voice);
+        return;
+    }
+    let sound = __sound[voice];
+    let mut pitch = __pitch[voice];
+    let depth = __NOTES[sound + 3] as i16;
+    if depth != 0 {
+        pitch += __swing(voice, depth);
+    }
+    if volume != __told_volume[voice] || pitch != __told_pitch[voice] {
         __told_volume[voice] = volume;
         __told_pitch[voice] = pitch;
-        hal::voice(voice as u8, wave, pitch, volume);
+        hal::voice(voice as u8, __NOTES[sound] as u8, pitch, volume);
     }
+}
+
+// How far vibrato has moved the pitch of a note.
+fn __swing(voice: u16, depth: i16) -> u16 {
+    let age = __age[voice];
+    __age[voice] = if age == __VIBRATO_AT + 9 { __VIBRATO_AT } else { age + 1 };
+    if age < __VIBRATO_AT { return 0; }
+    ((__VIBRATO[age - __VIBRATO_AT] * depth + 8) >> 4) as u16
 }

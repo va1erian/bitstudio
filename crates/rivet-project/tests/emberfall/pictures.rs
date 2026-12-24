@@ -18,20 +18,45 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
+/// How many frames later than the Mega Drive the Super Nintendo may start.
+const LATER: usize = 16;
+
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.
 fn alike(scene: &str, mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) {
+    if let Err(difference) = compare(mega_drive, snes, lines) {
+        panic!("{scene}: {difference}");
+    }
+}
+
+/// The same for pictures that move with time, as the Super Nintendo starts later.
+fn alike_in_time(scene: &str, mega_drive: &dyn Machine, snes: &mut dyn Machine) {
+    for _ in 0..LATER {
+        if compare(mega_drive, snes, 224).is_ok() {
+            return;
+        }
+        snes.step(Default::default()).expect("it runs");
+    }
+    alike(scene, mega_drive, snes, 224);
+}
+
+fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<(), String> {
     let mut rounded: HashMap<Color, Color> = HashMap::new();
     for y in 0..lines {
         for x in 0..snes.size().0 as usize {
             let coarse = color(mega_drive, x + SIDE, y);
             let fine = color(snes, x, y);
             let known = *rounded.entry(fine).or_insert(coarse);
-            assert_eq!(known, coarse, "{scene}: {fine:?} at {x}, {y}");
+            if known != coarse {
+                return Err(format!("{fine:?} is {known:?} and {coarse:?} at {x}, {y}"));
+            }
         }
     }
     let colors = rounded.len();
-    assert!(colors > 24, "{scene} has only {colors} colours");
+    if colors <= 24 {
+        return Err(format!("there are only {colors} colours"));
+    }
+    Ok(())
 }
 
 #[test]
@@ -50,14 +75,14 @@ fn the_consoles_draw_the_same_scenes() {
         ),
     ];
     for (scene, opening) in scenes {
-        let both = [Target::MegaDrive, Target::Snes].map(|target| {
+        let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
             let mut machine = opens_with(target, opening, "");
             for _ in 0..300 {
                 machine.step(Default::default()).expect("it runs");
             }
             machine
         });
-        alike(scene, both[0].as_ref(), both[1].as_ref(), 224);
+        alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
     }
 }
 

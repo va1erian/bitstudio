@@ -57,6 +57,8 @@ system fall {
 - **Scripts** wait for the player or for time, and read from top to bottom.
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
+- **Instruments** are FM synthesis on the Mega Drive and wavetables on the Super
+  Nintendo and the PC, from a library or your own.
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
@@ -119,7 +121,8 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers. Lines of the picture can have their own backdrop colour and
   sideways scroll, nothing else.
-- Sound is six voices of simple waves; there are no samples.
+- Sound is six voices of FM or wavetable instruments; recorded samples cannot be
+  played.
 - No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not
   ship yet.

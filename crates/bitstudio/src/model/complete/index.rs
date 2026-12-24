@@ -35,7 +35,8 @@ pub struct Index {
 }
 
 impl Index {
-    /// Reads every source. Code with mistakes contributes what parses.
+    /// Reads every source, then the instruments that come with the language.
+    /// Code with mistakes contributes what parses.
     pub fn build<'a>(sources: impl IntoIterator<Item = &'a str>) -> Index {
         let mut index = Index::default();
         use CompletionKind::Property;
@@ -52,7 +53,7 @@ impl Index {
                 index.member(component, Entry::new(field, *ty, Property));
             }
         }
-        for source in sources {
+        for source in sources.into_iter().chain([rivet_compiler::INSTRUMENTS]) {
             let (file, _) = rivet_syntax::parse(0, source);
             file.items.iter().for_each(|item| index.item(item));
         }
@@ -128,7 +129,8 @@ impl Index {
                 self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
             }
             Item::Sound(name, _) => self.global(name, "sound", Variable),
-            Item::Music(name, ..) => self.global(name, "music", Variable),
+            Item::Music(song) => self.global(&song.name, "music", Variable),
+            Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
             Item::System(..) | Item::Start(..) | Item::Handler(..) | Item::Font(_) => {}
         }
     }

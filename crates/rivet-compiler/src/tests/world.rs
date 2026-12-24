@@ -131,8 +131,8 @@ fn playfields_take_text_numbers_and_maps() {
 #[test]
 fn sounds_play_fade_and_end() {
     let source =
-        "sound S { wave: saw, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
-        music M { speed: 2, track { wave: noise, volume: 5, notes: \"C2 -\" } }
+        "sound S { instrument: lead, vibrato: 0, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
+        music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }
         start { play(S); play_music(M); }";
     let run = run_with(source, 12, &[]);
     let voices: Vec<_> = run
@@ -141,7 +141,7 @@ fn sounds_play_fade_and_end() {
         .filter(|(op, _)| *op == HalOp::Voice)
         .map(|c| &c.1)
         .collect();
-    assert_eq!(voices[0], &[0, 4, 36 * 16, 5], "the song starts");
+    assert_eq!(voices[0], &[0, 1, 36 * 16, 5], "the song starts");
     let effect: Vec<_> = voices
         .iter()
         .filter(|v| v[0] >= 4)
@@ -151,12 +151,12 @@ fn sounds_play_fade_and_end() {
     assert_eq!(
         effect,
         [
-            (3, c4, 2),
-            (3, c4 + 1, 1),
-            (3, c4 + 2, 0),
-            (3, d4, 2),
-            (3, d4 + 1, 1),
-            (3, d4 + 2, 0)
+            (0, c4, 2),
+            (0, c4 + 1, 1),
+            (0, 0, 0),
+            (0, d4, 2),
+            (0, d4 + 1, 1),
+            (0, 0, 0)
         ]
     );
     let notes = voices.iter().filter(|v| v[0] == 0 && v[3] == 5).count();

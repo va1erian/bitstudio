@@ -34,8 +34,10 @@ hal_lines:
     bset d0,(rt_lines_used).w
     bset d0,(rt_lines_new).w
     lea (line_ram).l,a1
-    move.w d0,d1
-    mulu #LINE_BYTES,d1
+    move.w d0,d1                        ; times LINE_BYTES, which is 512-64: a
+    lsl.w #3,d1                         ; multiplication would hold up a colour
+    sub.w d0,d1
+    lsl.w #6,d1
     adda.w d1,a1
     move.w (rt_args+2).w,d1
     add.w d1,d1
