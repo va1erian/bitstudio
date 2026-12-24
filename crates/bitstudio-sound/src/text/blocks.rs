@@ -8,7 +8,7 @@ use rivet_syntax::{Span, Token};
 use super::{Edit, Item, Notes, Place};
 
 /// Settings that go last because they are long.
-const LONG: [&str; 2] = ["notes", "waves"];
+const LONG: [&str; 1] = ["notes"];
 
 /// A text and what is in it.
 struct Source<'a> {

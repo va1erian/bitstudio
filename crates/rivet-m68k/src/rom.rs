@@ -13,12 +13,13 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 10] = [
+const RUNTIME: [&str; 11] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
     include_str!("../runtime/letters.s"),
     include_str!("../runtime/canvas.s"),
+    include_str!("../runtime/shapes.s"),
     include_str!("../runtime/lines.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
@@ -98,7 +99,7 @@ fn source(program: &Program, generated: &str) -> String {
         out.push_str(&select(part, lines));
     }
     out.push_str(include_str!("../runtime/voice.s"));
-    out.push_str(&tables::source(&program.assets.fm));
+    out.push_str(&tables::source(&program.assets.instruments));
     out.push_str(generated);
     out
 }

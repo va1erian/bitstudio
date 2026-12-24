@@ -88,6 +88,8 @@ vblank:
 ; if lines
     jsr restart_lines
 ; end if
+    tst.w (rt_canvas_free).w
+    bne send_canvas_meanwhile
 hblank:
     rte
 

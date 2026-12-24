@@ -18,6 +18,7 @@ an IDE around them.
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
+| `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -117,14 +118,21 @@ take the first of them: `Packed::letters_taken` tells the prelude how many.
 `CanvasEdge` gives a side of a shape: going down it is the right one, going up the
 left one, and for each row it notes where the side is at the middle of that row.
 `FillCanvas` colours each row from its left side up to before its right one, and
-forgets both; a row whose sides are the wrong way round stays as it is. Clipping at
+forgets both; a row whose sides are the wrong way round stays as it is. `FlipCanvas`
+does the same but exchanges bits of each pixel's ink, which is how two inks change
+places. A Super Nintendo works on two bits of the ink at a time, and leaves out those
+that are clear on the whole canvas and in the ink. Clipping at
 the top and bottom, shapes, the camera and perspective are the prelude's business
 (`canvas.rv`), with sides exact to the pixel, so all machines draw the same.
 `ShowCanvas` starts sending it. Two sets of tiles take turns: `EndFrame` sends up to
 160 tiles per blank on Mega Drive and 112 on Super Nintendo to the set that is not
 on the screen, before the rows, and none in a blank that sends letters (or, on the
 Mega Drive, colours). After the last one it puts the set in the cells of the
-playfield; from then on `CanvasLeft` is 0, and the next `EndFrame` shows it.
+playfield; from then on `CanvasLeft` is 0, and the next `EndFrame` shows it. In a
+frame that is late the vertical interrupt goes on sending, so a program that draws
+for several frames does not hold up the picture before. It may do so only after
+`EndFrame` and before anything that holds up interrupts for longer than a blank, on
+the Super Nintendo through DMA channel 7, as the program may be using channel 0.
 
 **Priority**, top to bottom: cells with the over-sprites bit (front, then back),
 sprites, front cells, back cells, backdrop.
@@ -175,8 +183,8 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
-**Voices.** Six voices play the instruments of `Assets`: `fm` for the Mega Drive,
-`waves` for the others, both described in `crates/rivet-mir/src/instruments.rs`.
+**Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
+FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
 numbers. The first `Voice` with a volume strikes a note, later ones change its
 pitch and volume, and volume 0 lets it go. How the sound develops in between is
@@ -187,11 +195,14 @@ per step. For noise the pitch selects a brightness.
 
 - Mega Drive: a voice is an FM channel; noise is the PSG's, clocked by its third
   tone, which is silent itself.
-- Super Nintendo: each wave is four looped samples, for four ranges of pitch.
-  The runtime moves a note on by changing its sample number. The
-  envelopes are the sound processor's own.
-- PC: the same envelopes in software, and waves with as many harmonics as the
-  pitch leaves room for.
+- PC: `rivet-fm` computes the same chip in software. `rivet-m68k/tests/voices.rs`
+  compares it with the emulated one, algorithm by algorithm.
+- Super Nintendo: recordings of `rivet-fm`, made by `rivet-w65816/src/samples` when the
+  program is built. An instrument has one for each two octaves in which its notes are
+  struck, which `Assets::ranges` tells. A recording is the beginning of the note and a
+  part that repeats, without the note's loudness; the sound processor's envelope that
+  comes nearest puts that back. All have the same length, the longest of seven at which
+  they fit into the 64 KiB of the sound processor.
 
 ## Memory maps
 
@@ -245,6 +256,18 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   played, and the document is written on release. A new name is written to every
   file that uses the old one, if the program compiled with it equals the one
   before.
+- **Panels:** the explorer and the game are panels of xui's `DockArea`, around
+  the editors. Where the user puts them is in the settings (`model::panels`).
+  Problems and console are not: the bottom of a `DockArea` spans the window, and
+  they belong to the editors.
+- **The guide** is a tab with a `MarkdownView`. Its pages are `docs/guide`,
+  `docs/cookbook` and `docs/language.md`, built into the program and listed in
+  `model/guide.rs`; links to other files of the repository open in a browser.
+  It can also have a window, which is an app of its own: `ui::guide::Reader` is the
+  same in both, and the `Place` they share keeps the page and how far it was read.
+  `crates/rivet-project/tests/guide.rs` compiles all code marked `rust` in the first
+  two, a page being one program, and plays the recipes. Code that is not a whole
+  program is marked `text`.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

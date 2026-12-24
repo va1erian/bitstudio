@@ -115,6 +115,10 @@ fn track<'a>(
     for setting in own {
         manner.set(cx, setting)?;
     }
+    let pitches = steps.iter().copied().filter(|step| (2..HIT).contains(step));
+    if instrument.is_some() || pitches.clone().next().is_some() {
+        instruments::struck(cx, span, number, pitches);
+    }
     let mut words = manner_words(number, manner).to_vec();
     words.extend([i32::from(volume), i32::from(speed), steps.len() as i32]);
     words.extend(steps.into_iter().map(i32::from));
@@ -167,6 +171,7 @@ fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<u16> {
         return cx.error_help(span, format!("`{name}` is not a note"), help);
     };
     let (number, instrument) = instruments::number(cx, span, name)?;
+    instruments::struck(cx, span, number, [pitch].into_iter());
     let mut words = manner_words(number, instrument.manner).to_vec();
     words.push(pitch.into());
     let at = store(cx, words);

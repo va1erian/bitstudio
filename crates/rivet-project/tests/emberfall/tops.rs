@@ -6,6 +6,9 @@ use rivet_project::Target;
 
 use super::opens_with;
 
+/// Until every machine shows the area: a Super Nintendo takes two seconds to start.
+const STARTING: u32 = 200;
+
 const MACHINES: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 
 fn run(machine: &mut dyn Machine, button: Option<Button>, frames: u32) {
@@ -27,7 +30,7 @@ fn village(target: Target, x: i32, y: i32, people: bool) -> Box<dyn Machine> {
         if people { "" } else { hide }
     );
     let mut machine = opens_with(target, &opening, "");
-    run(machine.as_mut(), None, 90);
+    run(machine.as_mut(), None, STARTING);
     machine
 }
 
@@ -61,15 +64,15 @@ fn the_brazier_hides_who_is_behind_it_and_not_who_is_before_it() {
 fn a_closed_window_gives_the_tops_back() {
     // The box covers the roof of the well.
     let opening = "enter_area(Area::Village, 14, 7, Dir::Down); lights_on();
-        wait(100); open_box(); wait(100); close_box(); wait(30000);";
+        wait(250); open_box(); wait(200); close_box(); wait(30000);";
     for target in MACHINES {
         let mut machine = opens_with(target, opening, "");
-        run(machine.as_mut(), None, 90);
+        run(machine.as_mut(), None, STARTING);
         let before = machine.picture().to_vec();
-        // The consoles take up to 50 frames more to start than the PC.
-        run(machine.as_mut(), None, 85);
+        // The Super Nintendo takes up to 120 frames more to start than the PC.
+        run(machine.as_mut(), None, 200);
         assert!(machine.picture() != before, "no window opened");
-        run(machine.as_mut(), None, 100);
+        run(machine.as_mut(), None, 220);
         assert!(machine.picture() == before, "{}", target.title());
     }
 }
@@ -79,7 +82,7 @@ fn a_closed_menu_gives_the_tops_back() {
     let opening = "enter_area(Area::House, 7, 5, Dir::Down); lights_on();";
     for target in MACHINES {
         let mut machine = opens_with(target, opening, "");
-        run(machine.as_mut(), None, 90);
+        run(machine.as_mut(), None, STARTING);
         let before = machine.picture().to_vec();
         run(machine.as_mut(), Some(Button::Start), 3);
         run(machine.as_mut(), None, 90);

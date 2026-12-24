@@ -1,5 +1,6 @@
 //! The application's messages.
 
+use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
 use crate::jobs::{BuildOutcome, CheckResult};
 use bitstudio_sound::SoundMsg;
@@ -31,7 +32,7 @@ pub enum Cmd {
     SaveAll,
     /// Close the current tab.
     CloseTab,
-    /// Move the current tab's picture to a window of its own.
+    /// Move the current tab's picture, or the guide, to a window of its own.
     DetachTab,
     /// Quit.
     Exit,
@@ -97,12 +98,20 @@ pub enum Cmd {
     Listen,
     /// Give what is chosen on the Sound face another name.
     RenameSound,
+    /// Open or close the explorer.
+    ShowExplorer,
+    /// Open or close the game's panel.
+    ShowGame,
+    /// Put the panels back where they were at first.
+    ResetPanels,
+    /// Open the guide.
+    Guide,
     /// About the program.
     About,
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 45] = [
+pub const COMMANDS: [Cmd; 49] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -147,6 +156,10 @@ pub const COMMANDS: [Cmd; 45] = [
     Cmd::SwitchFace,
     Cmd::Listen,
     Cmd::RenameSound,
+    Cmd::ShowExplorer,
+    Cmd::ShowGame,
+    Cmd::ResetPanels,
+    Cmd::Guide,
     Cmd::About,
 ];
 
@@ -178,6 +191,14 @@ pub enum Msg {
     TreeToggle(usize, bool),
     /// A tab was selected.
     TabSelected(usize),
+    /// A tab was clicked with the middle button.
+    TabMiddleClicked(usize),
+    /// The user moved, resized or closed a panel.
+    PanelsMoved,
+    /// Something was clicked in the guide.
+    Guide(GuideMsg),
+    /// The guide's own window has something to say.
+    GuideNews(GuideNews),
     /// A tab was dragged out of the strip.
     TabPulled(usize),
     /// The picture in the tab with this number got or lost unsaved changes.

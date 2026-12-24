@@ -1,7 +1,9 @@
 //! Rivet tokens as the classes an editor colours.
 
 use rivet_syntax::{TokenKind, lex_line};
+use std::ops::Range;
 use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
+use xui_markdown::{CodeClass, CodeSpan};
 
 /// Words that begin declarations. The compiler does not reserve them.
 pub const DECLARATIONS: [&str; 15] = [
@@ -28,7 +30,7 @@ pub struct RivetHighlighter;
 
 impl Highlighter for RivetHighlighter {
     fn lex_line(&self, line: &str, state: &LineState) -> (Vec<Token>, LineState) {
-        let (tokens, open) = lex_line(line, state.as_raw() != 0);
+        let (tokens, open) = classify(line, state.as_raw() != 0);
         // Token positions are bytes; the editor counts characters.
         let mut chars = 0;
         let mut byte = 0;
@@ -38,28 +40,62 @@ impl Highlighter for RivetHighlighter {
             chars
         };
         let mut found = Vec::with_capacity(tokens.len());
-        for (index, token) in tokens.iter().enumerate() {
-            let next = tokens.get(index + 1).map(|t| t.text);
-            let class = match token.kind {
-                TokenKind::Keyword => TokenClass::Keyword,
-                TokenKind::Ident if DECLARATIONS.contains(&token.text) && index == 0 => {
-                    TokenClass::Keyword
-                }
-                TokenKind::Ident if next == Some("(") => TokenClass::Function,
-                TokenKind::Ident => TokenClass::Identifier,
-                TokenKind::Int | TokenKind::Fix => TokenClass::Number,
-                TokenKind::Str => TokenClass::String,
-                TokenKind::Comment => TokenClass::Comment,
-                TokenKind::Punct if "()[]{},;".contains(token.text) => TokenClass::Punctuation,
-                TokenKind::Punct => TokenClass::Operator,
-                TokenKind::Unknown | TokenKind::End => continue,
-            };
-            let start = column(token.span.start as usize);
-            let end = column(token.span.end as usize);
+        for (class, bytes) in tokens {
+            let start = column(bytes.start);
+            let end = column(bytes.end);
             found.push(Token { class, start, end });
         }
         (found, LineState::from_raw(u64::from(open)))
     }
+}
+
+/// Colours the programs in the guide like the code editor's.
+impl xui_markdown::Highlighter for RivetHighlighter {
+    fn line(&self, lang: &str, line: &str, state: u32) -> (Vec<CodeSpan>, u32) {
+        // Rivet is marked as Rust, which is what GitHub knows how to colour.
+        if lang != "rust" {
+            return (Vec::new(), 0);
+        }
+        let (tokens, open) = classify(line, state != 0);
+        let spans = tokens.into_iter().filter_map(|(class, range)| {
+            let class = match class {
+                TokenClass::Keyword => CodeClass::Keyword,
+                TokenClass::Function => CodeClass::Function,
+                TokenClass::Number => CodeClass::Number,
+                TokenClass::String => CodeClass::String,
+                TokenClass::Comment => CodeClass::Comment,
+                _ => return None,
+            };
+            Some(CodeSpan { range, class })
+        });
+        (spans.collect(), u32::from(open))
+    }
+}
+
+/// The classes of a line's tokens and their bytes, and whether a block comment
+/// is still open after it; `open` says whether one was before.
+fn classify(line: &str, open: bool) -> (Vec<(TokenClass, Range<usize>)>, bool) {
+    let (tokens, open) = lex_line(line, open);
+    let mut found = Vec::with_capacity(tokens.len());
+    for (index, token) in tokens.iter().enumerate() {
+        let next = tokens.get(index + 1).map(|t| t.text);
+        let class = match token.kind {
+            TokenKind::Keyword => TokenClass::Keyword,
+            TokenKind::Ident if DECLARATIONS.contains(&token.text) && index == 0 => {
+                TokenClass::Keyword
+            }
+            TokenKind::Ident if next == Some("(") => TokenClass::Function,
+            TokenKind::Ident => TokenClass::Identifier,
+            TokenKind::Int | TokenKind::Fix => TokenClass::Number,
+            TokenKind::Str => TokenClass::String,
+            TokenKind::Comment => TokenClass::Comment,
+            TokenKind::Punct if "()[]{},;".contains(token.text) => TokenClass::Punctuation,
+            TokenKind::Punct => TokenClass::Operator,
+            TokenKind::Unknown | TokenKind::End => continue,
+        };
+        found.push((class, token.span.start as usize..token.span.end as usize));
+    }
+    (found, open)
 }
 
 #[cfg(test)]
@@ -82,6 +118,22 @@ mod tests {
         assert!(found.contains(&(Number, 18, 21)));
         assert_eq!(found.last(), Some(&(Comment, 23, 27)));
         assert_eq!(open, 0);
+    }
+
+    #[test]
+    fn the_guide_counts_bytes_and_leaves_other_languages_alone() {
+        let guide = |lang: &str| {
+            let line = "\"ü\" /* ö";
+            xui_markdown::Highlighter::line(&RivetHighlighter, lang, line, 0)
+        };
+        let (spans, open) = guide("rust");
+        let found: Vec<_> = spans.into_iter().map(|s| (s.class, s.range)).collect();
+        assert_eq!(
+            found,
+            [(CodeClass::String, 0..4), (CodeClass::Comment, 5..10)]
+        );
+        assert_eq!(open, 1);
+        assert_eq!(guide("text"), (Vec::new(), 0));
     }
 
     #[test]

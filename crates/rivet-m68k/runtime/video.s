@@ -85,6 +85,7 @@ hal_fade:
 ; (stage): the display goes off at the next blank and stays off until the end
 ; of the frame, so the processor may write video memory all the time.
 hal_stage:
+    clr.w (rt_canvas_free).w            ; loading may take longer than a blank
     move.l (rt_vcount).w,d0
 .spin:
     cmp.l (rt_vcount).w,d0

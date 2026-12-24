@@ -7,8 +7,10 @@ mod documents;
 mod explorer;
 mod form;
 mod game_view;
+mod guide;
 mod layout;
 mod msg;
+mod panels;
 mod pictures;
 mod problems;
 mod projects;
@@ -20,6 +22,7 @@ mod state;
 mod tab;
 
 pub use clipboard::Clipboard;
+pub use guide::{GuideMsg, GuideNews};
 pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
 
@@ -46,6 +49,10 @@ impl App for Studio {
             Msg::TreeToggle(row, open) => self.toggle_folder(row, open),
             Msg::TabSelected(_) => self.tab_changed(),
             Msg::TabPulled(index) => self.tab_pulled(index),
+            Msg::TabMiddleClicked(index) => self.ask_to_close_tab(index, ui),
+            Msg::PanelsMoved => self.panels_moved(),
+            Msg::Guide(message) => self.guide_message(message),
+            Msg::GuideNews(news) => self.guide_news(news),
             Msg::Edited(id) => self.edited(id),
             Msg::PictureChanged(id) => self.picture_changed(id),
             Msg::PictureClosed(id) => self.picture_closed(id),
@@ -97,7 +104,11 @@ impl Studio {
             Cmd::SaveAll => {
                 self.save_all(ui);
             }
-            Cmd::CloseTab => self.ask_to_close_tab(ui),
+            Cmd::CloseTab => {
+                if let Some(index) = self.current_index() {
+                    self.ask_to_close_tab(index, ui);
+                }
+            }
             Cmd::DetachTab => self.detach_tab(),
             Cmd::Exit => self.ask_to_exit(ui),
             Cmd::Undo | Cmd::Redo | Cmd::Cut | Cmd::Copy | Cmd::Paste | Cmd::SelectAll => {
@@ -128,6 +139,10 @@ impl Studio {
             Cmd::SwitchFace => self.switch_face(),
             Cmd::Listen => self.sound_message(bitstudio_sound::SoundMsg::Play),
             Cmd::RenameSound => self.ask_about_sound(bitstudio_sound::Question::Name),
+            Cmd::ShowExplorer => self.toggle_panel(panels::EXPLORER),
+            Cmd::ShowGame => self.toggle_panel(panels::GAME),
+            Cmd::ResetPanels => self.reset_panels(),
+            Cmd::Guide => self.open_guide(),
             Cmd::About => self.open_form(
                 form::Form::message(
                     "BitStudio",
@@ -149,6 +164,7 @@ impl Studio {
             ThemeChoice::Dark => ui.set_theme(Theme::dark()),
             ThemeChoice::System => {}
         }
+        self.guide.set_theme(ui.theme());
         self.sync_menu(ui);
         self.keep_settings();
     }

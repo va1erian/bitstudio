@@ -2,11 +2,8 @@
 
 use std::fmt::Write as _;
 
+use rivet_fm::{CLOCK, f_number};
 use rivet_mir::instruments::{FmInstrument, Operator, carriers};
-
-/// The 68000 and YM2612 clock of an NTSC console: the 53.693175 MHz master
-/// clock divided by 7 (jgenesis genesis-core/src/timing.rs).
-const CLOCK: f64 = 53_693_175.0 / 7.0;
 
 /// The bytes of an instrument in the ROM.
 const RECORD: usize = 32;
@@ -55,13 +52,6 @@ fn record(instrument: &FmInstrument) -> [u8; RECORD] {
 fn bytes(out: &mut String, label: &str, values: impl Iterator<Item = u32>) {
     let values: Vec<String> = values.map(|v| v.to_string()).collect();
     let _ = writeln!(out, "{label}:\n    dc.b {}\n    even", values.join(","));
-}
-
-/// The F-number of `note` (a MIDI number with sixteenths) in block 4:
-/// `144 * f * 2^20 / clock / 2^3` (YM2612 manual, "Frequency Setting").
-fn f_number(note: f64) -> u32 {
-    let hertz = 440.0 * ((note - 69.0) / 12.0).exp2();
-    (144.0 * hertz * f64::from(1u32 << 17) / CLOCK).round() as u32
 }
 
 /// The period of the PSG's third tone that clocks its noise 32 times as fast as

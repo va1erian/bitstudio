@@ -142,17 +142,17 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
                 "Code or &sound  (F6)",
                 Some(Lucide::Volume2),
             );
-            item(
-                m,
-                Cmd::DetachTab,
-                "D&etach picture tab",
-                Some(Lucide::AppWindow),
-            );
+            item(m, Cmd::DetachTab, "D&etach tab", Some(Lucide::AppWindow));
+            m.separator();
+            m.check(menu_id(Cmd::ShowExplorer), "E&xplorer", true);
+            m.check(menu_id(Cmd::ShowGame), "&Game", true);
+            item(m, Cmd::ResetPanels, "&Reset panels", None);
             m.separator();
             m.radio(menu_id(Cmd::Light), "&Light", false);
             m.radio(menu_id(Cmd::Dark), "&Dark", false);
         });
         bar.submenu(MenuId::new(106), "&Help", |m| {
+            item(m, Cmd::Guide, "&Guide  (F1)", Some(Lucide::BookOpen));
             item(m, Cmd::About, "&About BitStudio", Some(Lucide::Info));
         });
     })
@@ -242,6 +242,7 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::O, true, false) => Cmd::OpenProject,
         (Key::W, true, false) => Cmd::CloseTab,
         (Key::F, true, false) => Cmd::Find,
+        (Key::F1, false, false) => Cmd::Guide,
         (Key::F2, false, false) => Cmd::RenameSound,
         (Key::F3, false, false) => Cmd::FindNext,
         (Key::F5, false, false) => Cmd::Run,

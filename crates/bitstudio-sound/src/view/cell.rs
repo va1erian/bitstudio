@@ -145,13 +145,7 @@ impl Cell {
 
     /// The number next to `number` that the setting can have.
     pub fn allowed(&self, number: i16) -> i16 {
-        let number = number.clamp(self.field.low, self.field.high);
-        match (self.field.name, number) {
-            // Waves have 1, 2 or 4.
-            ("cycles", 3) if self.value.number > 3 => 2,
-            ("cycles", 3) => 4,
-            _ => number,
-        }
+        number.clamp(self.field.low, self.field.high)
     }
 
     pub fn edits(&self, number: i16) -> Vec<Edit> {

@@ -18,8 +18,8 @@ use rivet_compiler::{Source, Usage};
 use rivet_project::Target;
 
 use crate::text::{Item, Place};
-pub use instrument::{Fm, Instrument, OPERATORS, Wave, builtin, waves_text};
-pub use limits::{Limit, MEGADRIVE_TOP, limits};
+pub use instrument::{Fm, Instrument, OPERATORS, builtin};
+pub use limits::{Limit, TOP, limits};
 pub use roll::{Lane, Mark, Roll};
 pub(crate) use script::KEY_BITS;
 pub use script::{KEYS, LOWEST_KEY, Script, Voice, word};

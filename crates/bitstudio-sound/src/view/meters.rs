@@ -2,7 +2,7 @@
 //! each is, and how much of their memory the project's instruments take.
 
 use rivet_compiler::{MAX_INSTRUMENTS, Usage};
-use rivet_mir::instruments::MAX_WAVES;
+use rivet_mir::instruments::MAX_RECORDINGS;
 use rivet_project::Target;
 use xui_core::Color;
 use xui_core::backend::{Event, TextAlign};
@@ -189,7 +189,7 @@ impl Face for Meters {
         }
         top += frame.px(3.0);
         let counts = [
-            ("Waves", self.usage.waves, MAX_WAVES),
+            ("Recordings", self.usage.recordings, MAX_RECORDINGS),
             ("Instruments", self.usage.instruments, MAX_INSTRUMENTS),
         ];
         for (name, count, most) in counts {

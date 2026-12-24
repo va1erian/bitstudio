@@ -92,7 +92,7 @@ macro_rules! enum_field {
 enum_field!(Ty: U8 U16 I16 I32);
 enum_field!(CmpOp: Eq Ne Lt Le Gt Ge);
 enum_field!(HalOp: EndFrame Sprite SetCell GetCell Scroll SetColor Fade Stage Pad Voice Log DrawLetter
-    Lines ClearCanvas CanvasEdge FillCanvas ShowCanvas CanvasLeft);
+    Lines ClearCanvas CanvasEdge FillCanvas FlipCanvas ShowCanvas CanvasLeft);
 
 /// The number of operand words an encoded instruction has.
 pub(crate) const OPERANDS: usize = 4;
@@ -249,6 +249,7 @@ mod tests {
             H::ClearCanvas,
             H::CanvasEdge,
             H::FillCanvas,
+            H::FlipCanvas,
             H::ShowCanvas,
             H::CanvasLeft,
         ]);

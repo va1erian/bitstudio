@@ -57,12 +57,12 @@ fn songs_come_first_and_other_mistakes_do_not_matter() {
 #[test]
 fn programs_stand_alone() {
     let text = "const TWO: i16 = 2; const LOUD: i16 = 4 + TWO; // é\n
-        instrument MINE { wave { noise: LOUD > 3, attack: LOUD } }
-        instrument BAD { wave { attack: 99 } }
+        instrument MINE { decay: LOUD, fm { noise: LOUD > 3 } }
+        instrument BAD { fm { feedback: 99 } }
         sound S { /* é */ instrument: MINE, volume: LOUD * 2, slide: -4, notes: \"C4\" }";
     let book = read(text);
     let program = book.script(&book.pieces("a.rv")[0], 0, &[]).text;
-    assert!(program.contains("instrument MINE { wave { noise: true, attack: 6 } }"));
+    assert!(program.contains("instrument MINE { decay: 6, fm { noise: true } }"));
     assert!(program.contains("volume: 12, slide: -4"), "{program}");
     assert!(!program.contains("LOUD") && !program.contains("BAD"));
 }

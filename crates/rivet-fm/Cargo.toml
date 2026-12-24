@@ -1,0 +1,14 @@
+[package]
+name = "rivet-fm"
+description = "The FM voices of the Mega Drive in software, for the machines without the chip"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir = { workspace = true }
+
+[lints]
+workspace = true

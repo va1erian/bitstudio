@@ -163,9 +163,13 @@ fn finish(end: Outcome) {
         play(DRAW);
     }
     wait(60);
+    let mut before = screen.ticks >> 2;
     while !confirmed() && !pad.pressed.start {
-        // The board turns as long as nobody goes on.
-        if !steering() && screen.ticks & 3 == 0 { turn_goal += 1; }
+        // The board turns as long as nobody goes on, at the same speed however long
+        // the frames are, but not so far ahead that the other way round is shorter.
+        let now = screen.ticks >> 2;
+        if !steering() && turn_goal - turn < 64 { turn_goal += (now - before) as u8; }
+        before = now;
         wait(1);
     }
 }

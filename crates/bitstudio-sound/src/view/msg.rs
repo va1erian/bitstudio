@@ -40,6 +40,8 @@ pub enum SoundMsg {
     Do(Action),
     /// Looks at something else, which changes no text.
     Look(Look),
+    /// Tries to change an instrument that comes with the language.
+    Locked,
     /// Wants to be asked for something that has to be typed.
     Ask(Question),
 }
@@ -102,30 +104,6 @@ pub enum NoteAction {
     Repeat,
 }
 
-/// A part of an instrument.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Part {
-    /// What the Mega Drive plays.
-    Fm,
-    /// What the PC and the Super Nintendo play.
-    Wave,
-}
-
-/// A wave to start from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape {
-    /// The note alone.
-    Sine,
-    /// Every harmonic, falling.
-    Saw,
-    /// The odd harmonics.
-    Square,
-    /// The odd harmonics, falling quickly.
-    Triangle,
-    /// Octaves and fifths.
-    Organ,
-}
-
 /// What a button changes in the text. The view makes [`Edit`]s of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -138,14 +116,6 @@ pub enum Action {
     Copy,
     /// Takes what is chosen out.
     Delete,
-    /// Adds a part to the instrument, or takes it out.
-    Part(Part),
-    /// Gives the wave that is shown a shape.
-    Shape(Shape),
-    /// Adds a wave after the one that is shown.
-    AddWave,
-    /// Takes the wave that is shown out.
-    RemoveWave,
     /// Changes the tracks of the song.
     Track(TrackAction),
     /// Changes notes of the track that is edited.
@@ -159,8 +129,6 @@ pub enum Action {
 pub enum Look {
     /// The settings of an operator.
     Operator(usize),
-    /// A wave of an instrument.
-    Wave(usize),
     /// Another track, to edit it.
     Track(usize),
     /// A track is heard no more, or again.

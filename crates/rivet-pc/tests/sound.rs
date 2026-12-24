@@ -4,55 +4,54 @@ mod common;
 
 use common::*;
 use rivet_machine::Machine;
-use rivet_mir::instruments::{Envelope, WaveInstrument, WaveSource, Wavetable};
+use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
 use rivet_mir::{HalOp, Stmt, Ty};
 
-/// One harmonic, held.
+/// One operator alone, held: a sine.
 const SINE: i32 = 0;
-/// All the harmonics there can be, held.
-const SAW: i32 = 1;
+/// Operators that bend each other into very many harmonics, held.
+const BRIGHT: i32 = 1;
 const NOISE: i32 = 2;
-/// Two periods to a wave.
-const DOUBLE: i32 = 3;
-/// A sine for 10 frames, then its second harmonic.
-const SWEEP: i32 = 4;
-/// Falls by itself.
-const PLUCK: i32 = 5;
+/// Four sines at once, louder than a channel can be.
+const LOUD: i32 = 3;
+/// A sine that falls by itself.
+const PLUCK: i32 = 4;
 const A4: i32 = 69 * 16;
 
-fn table(waves: &[&[u8]], cycles: u8) -> WaveSource {
-    WaveSource::Table(Wavetable {
-        waves: waves.iter().map(|w| w.to_vec()).collect(),
-        cycles,
-        sweep: 10,
-        repeat_from: waves.len() as u8 - 1,
-    })
-}
-
-fn instruments() -> Vec<WaveInstrument> {
-    let held = Envelope {
-        attack: 15,
-        decay: 7,
-        sustain: 7,
+fn instruments() -> Vec<FmInstrument> {
+    let held = Operator {
+        attack: 31,
+        decay: 0,
+        sustain: 0,
         fade: 0,
-        release: 28,
+        release: 9,
+        level: 0,
+        multiple: 1,
+        detune: 0,
+        scaling: 0,
     };
-    let falling = Envelope {
-        sustain: 3,
-        fade: 20,
+    let off = Operator { level: 127, ..held };
+    let bending = Operator { level: 20, ..held };
+    let falling = Operator {
+        decay: 14,
+        sustain: 8,
+        fade: 10,
         ..held
     };
-    let saw: Vec<u8> = (1..=63).map(|n| 99 / n).collect();
-    [
-        (held, table(&[&[99]], 1)),
-        (held, table(&[&saw], 1)),
-        (held, WaveSource::Noise),
-        (held, table(&[&[0, 99, 20]], 2)),
-        (held, table(&[&[99], &[0, 99]], 1)),
-        (falling, table(&[&[99]], 1)),
+    let patch = |algorithm, feedback, operators| {
+        FmInstrument::Patch(FmPatch {
+            algorithm,
+            feedback,
+            operators,
+        })
+    };
+    vec![
+        patch(7, 0, [off, off, off, held]),
+        patch(0, 5, [bending, bending, bending, held]),
+        FmInstrument::Noise,
+        patch(7, 0, [held; 4]),
+        patch(7, 0, [off, off, off, falling]),
     ]
-    .map(|(envelope, source)| WaveInstrument { envelope, source })
-    .to_vec()
 }
 
 fn voice(number: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
@@ -68,7 +67,7 @@ fn play(script: Vec<Vec<Stmt>>, frames: usize) -> Vec<f32> {
         body.push(end_frame());
     }
     let mut program = once(&[Ty::U16], body);
-    program.assets.waves = instruments();
+    program.assets.instruments = instruments();
     let mut vm = machine(&program);
     let mut audio = Vec::new();
     for _ in 0..frames {
@@ -121,47 +120,35 @@ fn nothing_playing_is_silent() {
 }
 
 #[test]
-fn waves_have_the_pitch_asked_for() {
-    for instrument in [SINE, DOUBLE] {
-        for (pitch, hertz) in [(A4, 440), (A4 + 12 * 16, 880), (A4 - 24 * 16, 110)] {
-            let samples = play(vec![vec![voice(0, instrument, pitch, 15)]], 60);
-            let found = crossings(&samples);
-            assert!(
-                found.abs_diff(hertz) <= 2,
-                "instrument {instrument}: {found} cycles for {hertz} Hz"
-            );
-        }
+fn notes_have_the_pitch_asked_for() {
+    for (pitch, hertz) in [(A4, 440), (A4 + 12 * 16, 880), (A4 - 24 * 16, 110)] {
+        let samples = play(vec![vec![voice(0, SINE, pitch, 15)]], 60);
+        let found = crossings(&samples[100..]);
+        assert!(found.abs_diff(hertz) <= 2, "{found} cycles for {hertz} Hz");
     }
 }
 
 /// Its harmonics cross zero many times a period, so its own part is measured.
 #[test]
-fn a_wave_of_many_harmonics_has_the_pitch_asked_for() {
+fn a_bright_note_has_the_pitch_asked_for() {
     for (pitch, hertz) in [(A4, 440.0), (A4 + 12 * 16, 880.0), (A4 - 24 * 16, 110.0)] {
-        let samples = play(vec![vec![voice(0, SAW, pitch, 15)]], 60);
-        let own = part(&samples, hertz) / f64::from(rms(&samples));
-        assert!(own > 0.9, "{own} of it is at {hertz} Hz");
-        assert!(part(&samples, hertz / 2.0) < 0.01);
+        let samples = play(vec![vec![voice(0, BRIGHT, pitch, 15)]], 60);
+        assert!(part(&samples, hertz) > 0.01, "nothing at {hertz} Hz");
+        assert!(part(&samples, hertz / 2.0) < 0.001, "{hertz} Hz is not it");
     }
 }
 
 #[test]
-fn notes_reach_up_to_what_can_be_heard() {
-    // The first note is limited by its wave, the others by the sample rate.
-    for (note, highest) in [
-        (45, 6_900.0),
-        (57, 13_800.0),
-        (71, 14_000.0),
-        (86, 14_000.0),
-    ] {
-        let hertz = 440.0 * ((f64::from(note) - 69.0) / 12.0).exp2();
-        let samples = play(vec![vec![voice(0, SAW, note * 16, 15)]], 30);
-        let nearest = (highest / hertz).floor();
-        let level = |n: f64| part(&samples[1600..], hertz * n);
-        // A saw's harmonics fall as their number.
-        let wanted = level(1.0) / nearest;
-        assert!(level(nearest) > wanted / 2.0, "note {note} is dull");
-    }
+fn a_bent_sine_reaches_up_to_what_can_be_heard() {
+    let level = |instrument| {
+        let samples = play(vec![vec![voice(0, instrument, A4, 15)]], 30);
+        part(&samples[1600..], 440.0 * 9.0)
+    };
+    let (sine, bright) = (level(SINE), level(BRIGHT));
+    assert!(
+        bright > 0.001 && sine < bright / 50.0,
+        "{sine} and {bright}"
+    );
 }
 
 #[test]
@@ -175,7 +162,7 @@ fn noise_is_aperiodic_and_pitch_changes_its_brightness() {
 
 #[test]
 fn each_volume_step_is_two_decibels() {
-    let level = |v| rms(&play(vec![vec![voice(0, SAW, A4, v)]], 30)[800..]);
+    let level = |v| rms(&play(vec![vec![voice(0, BRIGHT, A4, v)]], 30)[800..]);
     for volume in [15, 10, 2] {
         let ratio = level(volume - 1) / level(volume);
         let decibels = 20.0 * ratio.log10();
@@ -185,7 +172,7 @@ fn each_volume_step_is_two_decibels() {
 
 #[test]
 fn six_loud_voices_never_clip() {
-    for instrument in [SINE, SAW, NOISE, DOUBLE, SWEEP] {
+    for instrument in [SINE, BRIGHT, NOISE, LOUD] {
         for pitch in [30 * 16, A4, 127 * 16, 65535] {
             let all = (0..6).map(|v| voice(v, instrument, pitch, 15)).collect();
             let samples = play(vec![all], 30);
@@ -193,14 +180,6 @@ fn six_loud_voices_never_clip() {
             assert!(peak(&samples) > 0.1, "{instrument} at {pitch}");
         }
     }
-}
-
-#[test]
-fn a_note_goes_from_wave_to_wave() {
-    let samples = play(vec![vec![voice(0, SWEEP, A4, 15)]], 40);
-    let (first, last) = (&samples[..800], &samples[30 * 800..]);
-    assert!(part(first, 440.0) > 4.0 * part(first, 880.0));
-    assert!(part(last, 880.0) > 20.0 * part(last, 440.0));
 }
 
 #[test]
@@ -238,28 +217,26 @@ fn changes_do_not_click() {
         vec![voice(0, SINE, A4, 3)],
         vec![voice(0, SINE, A4, 0)],
         vec![voice(0, SINE, A4, 15)],
-        vec![voice(0, SINE, A4, 0), voice(0, SWEEP, A4, 15)],
+        vec![voice(0, SINE, A4, 0), voice(0, LOUD, A4, 3)],
     ];
     let samples = play(script, 20);
-    let steady = std::f32::consts::TAU * 0.15 * 660.0 / 48_000.0;
+    let steady = std::f32::consts::TAU * 660.0 / 6.0 / 48_000.0;
     let jump = largest_jump(&samples);
     assert!(jump < steady * 1.5, "{jump}, steady {steady}");
 }
 
-/// Harmonics too high for the samples would come back as tones between the
-/// others, which belong to no note.
+/// The steps between the chip's samples would come back as tones that belong to
+/// no note, if they were not taken out on the way to our rate.
 #[test]
 fn high_notes_have_no_false_tones() {
-    for note in [69, 81, 88, 95, 100, 112] {
+    for note in [69, 88, 100, 112] {
+        let samples = play(vec![vec![voice(0, SINE, note * 16, 15)]], 40);
+        let samples = &samples[1600..];
         let hertz = 440.0 * ((f64::from(note) - 69.0) / 12.0).exp2();
-        let samples = play(vec![vec![voice(0, SAW, note * 16, 15)]], 40);
-        // A whole number of periods, so that the harmonics do not leak.
-        let periods = (0.5 * hertz).floor();
-        let length = (periods / hertz * 48_000.0).round() as usize;
-        let samples = &samples[1600..1600 + length];
-        let count = (24_000.0 / hertz) as u32;
-        let own = (1..=count).map(|n| part(samples, hertz * f64::from(n)).powi(2) / 2.0);
-        let rest = 1.0 - own.sum::<f64>() / f64::from(rms(samples)).powi(2);
-        assert!(rest < 0.001, "note {note}: {rest:.4} is false");
+        // The chip's own steps of frequency are up to a thousandth.
+        let near = (-40..=40).map(|i| part(samples, hertz * (1.0 + f64::from(i) / 40_000.0)));
+        let own = near.fold(0.0, f64::max).powi(2) / 2.0;
+        let rest = 1.0 - own / f64::from(rms(samples)).powi(2);
+        assert!(rest < 0.001, "note {note}: {rest:.5} is false");
     }
 }

@@ -120,7 +120,7 @@ fn play_all(target: Target) -> Vec<(&'static str, Recording)> {
         _ => format!("volume: 15, speed: {HELD}, notes: \"{name}\""),
     });
     let sounds: Vec<String> = melodic.into_iter().chain(drums).collect();
-    let recording = Recording::of(&demo(&sounds), target, sounds.len() * SLOT + 60);
+    let recording = Recording::of(&demo(&sounds), target, sounds.len() * SLOT + 240);
     let names = MELODIC.into_iter().chain(DRUMS);
     names
         .enumerate()

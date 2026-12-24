@@ -44,6 +44,7 @@ const CANVAS_METHODS: &[(&str, &str)] = &[
     ("ready", "__canvas_ready"),
     ("edge", "__canvas_edge"),
     ("fill", "__canvas_fill"),
+    ("swap", "__canvas_swap"),
     ("rect", "__canvas_rect"),
     ("line", "__canvas_line"),
     ("triangle", "__canvas_triangle"),
@@ -55,6 +56,7 @@ const CANVAS_METHODS: &[(&str, &str)] = &[
     ("y", "__canvas_y"),
     ("depth", "__canvas_depth"),
     ("face", "__canvas_face"),
+    ("swap_face", "__canvas_swap_face"),
     ("wire", "__canvas_wire"),
 ];
 
@@ -105,6 +107,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("canvas", "ready", "() -> bool"),
     word("canvas", "edge", "(x0, y0, x1, y1)"),
     word("canvas", "fill", "(ink: u8)"),
+    word("canvas", "swap", "(ink: u8, other: u8)"),
     word("canvas", "rect", "(x, y, w, h, ink: u8)"),
     word("canvas", "line", "(x0, y0, x1, y1, ink: u8)"),
     word("canvas", "triangle", "(x0, y0, x1, y1, x2, y2, ink: u8)"),
@@ -116,6 +119,11 @@ pub const COMPLETIONS: &[Completion] = &[
     word("canvas", "y", "(n: u8) -> i16"),
     word("canvas", "depth", "(n: u8) -> fix"),
     word("canvas", "face", "(a: u8, b: u8, c: u8, d: u8, ink: u8)"),
+    word(
+        "canvas",
+        "swap_face",
+        "(a: u8, b: u8, c: u8, d: u8, ink: u8, other: u8)",
+    ),
     word("canvas", "wire", "(a: u8, b: u8, ink: u8)"),
     word("screen", "width", "i16"),
     word("screen", "height", "i16"),
@@ -225,6 +233,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "clear_canvas" => HalOp::ClearCanvas,
         "canvas_edge" => HalOp::CanvasEdge,
         "fill_canvas" => HalOp::FillCanvas,
+        "flip_canvas" => HalOp::FlipCanvas,
         "show_canvas" => HalOp::ShowCanvas,
         "canvas_left" => HalOp::CanvasLeft,
         _ => return None,

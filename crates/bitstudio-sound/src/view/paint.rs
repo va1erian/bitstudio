@@ -10,7 +10,7 @@ use xui_core::widget::scrollbar::{ThumbState, paint_state};
 use xui_core::{Color, Dip};
 
 use super::grid::Grid;
-use crate::model::{Lane, MEGADRIVE_TOP, Mark, Roll};
+use crate::model::{Lane, Mark, Roll, TOP};
 
 const TEXT: Dip = Dip(11.0);
 
@@ -141,7 +141,7 @@ fn rows(canvas: &mut dyn Canvas, theme: &Theme, grid: &Grid) {
             let shade = theme.surface.lerp(theme.text, 0.05);
             canvas.fill_rect(Rect::new(body.left, top, body.right, bottom), shade);
         }
-        if matches!(lane, Lane::Pitch(pitch) if pitch > MEGADRIVE_TOP) {
+        if matches!(lane, Lane::Pitch(pitch) if pitch > TOP) {
             let shade = theme.surface.lerp(theme.warning, 0.2);
             canvas.fill_rect(Rect::new(body.left, top, body.right, bottom), shade);
         }

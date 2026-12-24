@@ -74,7 +74,10 @@ impl Fields {
         };
         self.at = at;
         let cell = &self.cells[at];
-        if self.read_only || cell.locked() {
+        if self.read_only {
+            return Reply::locked();
+        }
+        if cell.locked() {
             return Reply::redraw();
         }
         if matches!(cell.kind, Kind::Switch(_)) {
@@ -140,7 +143,13 @@ impl Fields {
             }
             _ => {}
         }
-        let Some(cell) = self.cells.get(self.at).filter(|_| !self.read_only) else {
+        if self.read_only {
+            return match key {
+                Key::UP | Key::DOWN => Reply::locked(),
+                _ => Reply::none(),
+            };
+        }
+        let Some(cell) = self.cells.get(self.at) else {
             return Reply::none();
         };
         let (number, field) = (cell.value.number, cell.field);
@@ -218,7 +227,7 @@ impl Face for Fields {
             let name = frame.small(theme.text_secondary);
             frame.text(cell.field.name, text(0, half), &name);
             let current = at == self.at && frame.focused;
-            let color = if written {
+            let color = if written && !self.read_only {
                 theme.text
             } else {
                 theme.text_secondary
@@ -380,6 +389,23 @@ mod tests {
             fields.handle(&Event::Char(c), AREA);
         }
         assert_eq!(key(&mut fields, Key::RETURN), Some(("-120".into(), true)));
+    }
+
+    #[test]
+    fn a_locked_setting_says_so() {
+        let mut fields = fields(Origin::Written);
+        fields.read_only = true;
+        let press = Event::MouseDown {
+            x: 10,
+            y: 30,
+            button: MouseButton::Left,
+            modifiers: Modifiers::NONE,
+        };
+        assert_eq!(fields.handle(&press, AREA).say, Some(SoundMsg::Locked));
+        assert_eq!(mouse(&mut fields, None, -900), None);
+        assert_eq!(fields.key(Key::UP).say, Some(SoundMsg::Locked));
+        // This one scrolls the panel.
+        assert_eq!(fields.key(Key::PAGE_UP).say, None);
     }
 
     #[test]

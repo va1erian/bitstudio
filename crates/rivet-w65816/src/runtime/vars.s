@@ -43,8 +43,8 @@ LETTERS_FROM = $2316    ; the tiles of letters to upload, from the first
 LETTERS_TO = $2318      ; up to before this one
 LETTERS_LATE = $231A    ; for how many blanks rows waited for them
                        ; $231C to $2325 are those of lines.s
-VOICE_WAVE = $2330      ; per voice: its wave, how many frames that has left,
-                       ; 1 + the instrument whose envelope is set, let go
+VOICE_ZONE = $2330      ; per voice: its zone, 1 + the zone whose envelope is
+                       ; set, let go
 VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note,
                        ; at the same steps of 8 bytes, so up to $2389
 CANVAS_WAITS = $2390    ; tiles of the canvas still to send,
@@ -55,6 +55,9 @@ CANVAS_X = $2398
 CANVAS_Y = $239A
 CANVAS_ROWS = $239C     ; 32 bits: rows of the last picture's cells still to send,
 CANVAS_SHOWN = $23A0    ; and where in DIRTY those of its layer are
+CANVAS_USED = $23A2     ; planes that are not empty: $0100 the first two, $0200 others
+CANVAS_CUT = $23A4      ; nonzero: the shape goes over the left or right edge
+CANVAS_FREE = $23A6     ; nonzero while a blank may send tiles by itself
 SND_QUEUE = $2400       ; 128 words: register, value
 LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

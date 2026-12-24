@@ -62,8 +62,8 @@ system fall {
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **A canvas** takes lines, shapes and solids in space, the same to the pixel everywhere.
-- **Instruments** are FM synthesis on the Mega Drive and wavetables on the Super
-  Nintendo and the PC, from a library or your own.
+- **Instruments** are FM synthesis on every machine, from a library or your own. The
+  Super Nintendo plays recordings of them that the compiler makes.
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
@@ -111,7 +111,9 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
 ## Documents
 
+- [Guide](docs/guide/index.md) and [cookbook](docs/cookbook/index.md), also in the IDE under F1
 - [The language](docs/language.md)
+- [The sound editor](docs/sound-editor.md)
 - [Architecture](docs/architecture.md)
 - [Conventions for contributors](AGENTS.md)
 - [Third-party code](THIRD_PARTY.md)
@@ -123,15 +125,15 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
   emulator cores, not on real hardware yet.
 - Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
   to roughly 40 while about 18 or more things move at once.
-- The board of Chess 3D turns at about 4 pictures a second on the Mega Drive and 2 or 3
-  on the Super Nintendo; the rest runs at 60, except that a redrawn board
-  costs up to 15 frames on the Super Nintendo, and at 30 while the computer thinks.
+- The board of Chess 3D moves at about 8 pictures a second on the Mega Drive and 5 on
+  the Super Nintendo, and nothing else moves meanwhile; the rest runs at 60, except
+  while the board is drawn anew after a move, and at 30 while the computer thinks.
   With more than 17 pieces on one line of the screen, which is rare, a Super Nintendo
   would leave parts of some out.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers. Lines of the picture can have their own backdrop colour and
   sideways scroll, nothing else.
-- Sound is six voices of FM or wavetable instruments; recorded samples cannot be
+- Sound is six voices of FM instruments; recorded samples of your own cannot be
   played.
 - No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not

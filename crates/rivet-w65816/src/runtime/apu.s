@@ -6,7 +6,7 @@ rt_sound_init:
 @clear:
     stz.w VOICE_WANT,x
     stz.w VOICE_HAS,x
-    stz.w VOICE_WAVE,x
+    stz.w VOICE_ZONE,x
     stz.w VOICE_NEW,x
     dex
     dex

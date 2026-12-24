@@ -1,7 +1,7 @@
 //! Instruments: what is declared, chosen and carried.
 
 use super::*;
-use rivet_mir::instruments::{FmInstrument, WaveSource};
+use rivet_mir::instruments::{FmInstrument, NoteRange};
 
 const PLUCK: &str = "instrument PLUCK {
     decay: 2, note: \"C2\",
@@ -10,7 +10,6 @@ const PLUCK: &str = "instrument PLUCK {
         operator { level: 20 } operator { decay: 9, detune: -3 }
         operator { multiple: 2 } operator { }
     }
-    wave { fade: 12, cycles: 2, sweep: 3, repeat: 1, waves: \"99 50 | 99 20 | 90\" }
 }";
 
 fn playing(declarations: &str, sound: &str) -> String {
@@ -30,31 +29,26 @@ fn problem(source: &str, part: &str) {
 }
 
 #[test]
-fn a_program_carries_the_targets_part_of_what_it_plays() {
-    let source = playing(PLUCK, "instrument: piano, notes: \"C4 PLUCK . PLUCK\"");
-    let on = |target| try_compile(&source, target).expect("it compiles").assets;
-    let megadrive = on(Target::MegaDrive);
-    assert!(megadrive.waves.is_empty());
-    let [FmInstrument::Patch(pluck), _] = &megadrive.fm[..] else {
-        panic!("{:?}", megadrive.fm)
-    };
-    assert_eq!((pluck.algorithm, pluck.feedback), (4, 3));
-    let [bends, falls, doubled, plain] = pluck.operators;
-    assert_eq!((bends.level, falls.decay, falls.detune), (20, 9, -3));
-    assert_eq!((doubled.multiple, plain.multiple, plain.attack), (2, 1, 31));
-    for target in [Target::Snes, Target::Pc] {
-        let assets = on(target);
-        assert!(assets.fm.is_empty());
-        assert_eq!(assets.waves.len(), 2);
-        assert_eq!(assets.waves[0].envelope.fade, 12);
-        let WaveSource::Table(table) = &assets.waves[0].source else {
-            panic!("no waves")
+fn a_program_carries_what_it_plays() {
+    let source = playing(PLUCK, "instrument: piano, notes: \"C4 PLUCK . PLUCK A4\"");
+    for target in Target::ALL {
+        let assets = try_compile(&source, target).expect("it compiles").assets;
+        let [FmInstrument::Patch(pluck), FmInstrument::Patch(_)] = &assets.instruments[..] else {
+            panic!("{:?}", assets.instruments)
         };
-        assert!(table.is_valid());
-        assert_eq!((table.cycles, table.sweep, table.repeat_from), (2, 3, 2));
-        assert_eq!(table.waves, [vec![99, 50], vec![99, 20], vec![90]]);
+        assert_eq!((pluck.algorithm, pluck.feedback), (4, 3));
+        let [bends, falls, doubled, plain] = pluck.operators;
+        assert_eq!((bends.level, falls.decay, falls.detune), (20, 9, -3));
+        assert_eq!((doubled.multiple, plain.multiple, plain.attack), (2, 1, 31));
+        // Only recordings need to know at which notes.
+        let played = NoteRange::of(60 * 16).with(69 * 16);
+        let ranges = match target {
+            Target::Snes => vec![Some(NoteRange::of(36 * 16)), Some(played)],
+            _ => Vec::new(),
+        };
+        assert_eq!(assets.ranges, ranges);
     }
-    assert!(compiled("start { }").assets.waves.is_empty());
+    assert!(compiled("start { }").assets.instruments.is_empty());
 }
 
 #[test]
@@ -91,20 +85,10 @@ fn tracks_have_the_last_word() {
 
 #[test]
 fn a_program_may_use_the_librarys_names() {
-    let mine = "instrument piano { fm { noise: true } wave { noise: true } }";
+    let mine = "instrument piano { fm { noise: true } }";
     let program = compiled(&playing(mine, "instrument: piano, notes: \"C4\""));
-    assert_eq!(program.assets.waves[0].source, WaveSource::Noise);
+    assert_eq!(program.assets.instruments, [FmInstrument::Noise]);
     problem(&format!("{mine} {mine}"), "already declared");
-}
-
-#[test]
-fn a_missing_part_is_only_missed_where_it_is_needed() {
-    let source = playing(
-        "instrument CHIP { fm { noise: true } }",
-        "instrument: CHIP, notes: \"C4\"",
-    );
-    assert!(try_compile(&source, Target::MegaDrive).is_ok());
-    problem(&source, "`CHIP` cannot be played on this machine");
 }
 
 #[test]
@@ -118,46 +102,34 @@ fn mistakes_are_named() {
     problem(&play("notes: \"C4 kazoo\""), "kazoo");
     problem(&play("notes: \"C4 piano\""), "piano");
     for (inside, message) in [
-        ("", "needs an `fm` or a `wave` part"),
+        ("", "needs an `fm` part"),
         ("loud: 3,", "no setting `loud`"),
-        ("note: 3, wave { noise: true }", "one note"),
-        ("tape { }", "an `fm` and a `wave` part"),
+        ("note: 3, fm { noise: true }", "one note"),
+        ("wave { waves: \"99\" }", "one `fm` part"),
+        ("fm { noise: true } fm { noise: true }", "one `fm` part"),
         ("fm { algorithm: 8 }", "7"),
         ("fm { }", "four `operator` blocks"),
         ("fm { tape { } }", "blocks named `operator`"),
         ("fm { noise: true, feedback: 2 }", "no other settings"),
-        ("wave { }", "`waves` is missing"),
-        ("wave { waves: 3 }", "written as a string"),
-        ("wave { waves: \"99 100\" }", "`100` is not a level"),
-        ("wave { waves: \"99 | 0 0\" }", "not all of them 0"),
-        ("wave { waves: \"\" }", "not all of them 0"),
-        ("wave { cycles: 3, waves: \"99\" }", "1, 2 or 4"),
-        (
-            "wave { repeat: 2, waves: \"99\" }",
-            "more than there are waves",
-        ),
-        ("wave { noise: true, sweep: 2 }", "no setting `sweep`"),
-        ("wave { waves: \"99\" operator { } }", "no blocks here"),
     ] {
         problem(&format!("instrument I {{ {inside} }} start {{ }}"), message);
     }
-    let many = vec!["9"; 17].join("|");
-    let long = vec!["9"; 64].join(" ");
-    let wave = |waves: &str| format!("instrument I {{ wave {{ waves: \"{waves}\" }} }}");
-    problem(&wave(&many), "at most 16 waves");
-    problem(&wave(&long), "up to 63 harmonics");
 }
 
 #[test]
-fn a_program_has_room_for_so_many_waves() {
-    let sixteen = vec!["9"; 16].join("|");
-    let names = ["A1x", "B1x", "C1x", "D1x", "E1x"];
-    let declared: String = names
-        .iter()
-        .map(|n| format!("instrument {n} {{ note: \"C4\", wave {{ waves: \"{sixteen}\" }} }}"))
-        .collect();
-    let four = playing(&declared, "notes: \"A1x B1x C1x D1x\", instrument: A1x");
-    assert_eq!(compiled(&four).assets.waves.len(), 4);
-    let five = playing(&declared, "notes: \"A1x B1x C1x D1x E1x\", instrument: A1x");
-    problem(&five, "more than 64 waves");
+fn the_super_nintendo_has_room_for_so_many_recordings() {
+    let source = |count: usize| {
+        let names: Vec<String> = (0..count).map(|n| format!("I{n}")).collect();
+        let four = "operator {} ".repeat(4);
+        let declare = |name| format!("instrument {name} {{ note: \"C4\", fm {{ {four} }} }}");
+        let declared: String = names.iter().map(declare).collect();
+        let notes = format!("instrument: I0, notes: \"{}\"", names.join(" "));
+        playing(&declared, &notes)
+    };
+    assert!(try_compile(&source(64), Target::Snes).is_ok());
+    let Err(problems) = try_compile(&source(65), Target::Snes) else {
+        panic!("65 fit")
+    };
+    assert!(format!("{problems:?}").contains("more than 64 recordings"));
+    assert!(try_compile(&source(65), Target::MegaDrive).is_ok());
 }

@@ -343,12 +343,17 @@ pixels from its corner, and what is outside of it is cut off.
 | `canvas.triangle(x0, y0, x1, y1, x2, y2, ink)` | |
 | `canvas.quad(x0, y0, x1, y1, x2, y2, x3, y3, ink)` | four corners without a dent |
 | `canvas.edge(x0, y0, x1, y1)`, `canvas.fill(ink)` | any shape that each line crosses once: its sides, then its colour |
+| `canvas.swap(ink, other)` | instead of `fill`: what has one of the two inks gets the other |
 | `front.canvas(x, y)`, `back.canvas(x, y)` | shows it on a playfield, from the tile at `x`, `y` on |
 | `canvas.ready()` | whether the picture shown last is complete |
 | `canvas.width`, `canvas.height` | constants |
 
 Corners go **clockwise**. A shape whose corners go the other way is seen from behind
 and draws nothing. Shapes that share a side fit without a gap or an overlap.
+
+`swap` saves shapes: a checked floor of 64 squares is one face and 8 strips that
+change two inks. What has a third ink gets some other one, so swap where there are
+only the two.
 
 `front.canvas` sends a picture to the screen, which takes some frames; until it is
 complete, the one before stays. **Wait for `canvas.ready()` before drawing the next**,
@@ -368,6 +373,7 @@ which is in the middle of the canvas:
 | `canvas.point(n, x, y, z)` | puts point `n`, of 256, in space |
 | `canvas.row(n, count, x, y, z, dx, dy, dz)` | puts `count` points in a line, a step apart; much faster than one by one |
 | `canvas.face(a, b, c, d, ink)` | a face between four points, clockwise as seen from its front; for a triangle, repeat the last |
+| `canvas.swap_face(a, b, c, d, ink, other)` | the same, but `swap` instead of a colour |
 | `canvas.wire(a, b, ink)` | a line between two points |
 | `canvas.x(n)`, `canvas.y(n)`, `canvas.depth(n)` | where a point is on the canvas, and its distance, to put sprites into the scene |
 
@@ -380,7 +386,9 @@ The canvas takes twice its tiles of the playfields' 1024 (1536 on Mega Drive, wi
 the sprites). A canvas of 224x128 is on its way for 3 frames on Mega Drive and 4 on
 Super Nintendo, and a small face takes a console about a tenth of a frame. So let a
 picture take its time over several frames, as [Chess 3D](../examples/chess) does, and
-keep what moves in sprites.
+keep what moves in sprites. If nothing else moves, longer frames are quicker: the
+picture before still goes up meanwhile. Music keeps its tempo while a frame takes no
+more than 4 of the screen.
 
 ### Lines with a colour or a scroll of their own
 
@@ -532,18 +540,18 @@ These instruments come with the language:
 - to be named in `notes`: `kick`, `snare`, `hat`, `crash`, and `tom` at G3;
 - `noise`, which is brighter for higher notes.
 
-A Mega Drive plays notes up to G#8; higher ones sound as that one. It has one
-noise generator, which follows the loudest voice that asks for `hat`, `crash` or
-`noise`. On the Super Nintendo all noise has the pitch that was set last.
+Notes go up to G#8; higher ones sound as that one. A Mega Drive has one noise
+generator, which follows the loudest voice that asks for `hat`, `crash` or `noise`. On the Super Nintendo all noise has the pitch that was set last.
 
 In BitStudio, the **Sound** face of a `.rv` file (F6) shows all of this as a piano roll
-and dials, plays it on each machine, and writes the same text.
+and dials, plays it on each machine, and writes the same text: see
+[The sound editor](sound-editor.md).
 
 ### Your own instruments
 
-A Mega Drive makes its sounds with FM synthesis, a Super Nintendo and the PC
-with wavetables. An instrument therefore has two parts. A game for only some of
-the machines can leave the other out.
+An instrument is written for the FM chip of the Mega Drive, and sounds nearly the
+same on every machine: the PC imitates the chip, and a Super Nintendo plays short
+recordings of it, which the compiler makes.
 
 ```rust
 instrument PLUCK {
@@ -554,10 +562,6 @@ instrument PLUCK {
         operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 6 }
         operator { attack: 31, decay: 14, sustain: 6, level: 36, multiple: 3 }
         operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 8, detune: 1 }
-    }
-    wave {
-        decay: 2, sustain: 4, fade: 13, sweep: 4,
-        waves: "99 60 40 20 | 99 40 15 | 99 20",
     }
 }
 ```
@@ -582,24 +586,14 @@ algorithm 4 the second and fourth are heard, each bent by the one before it; of
 | `detune` | -3 to 3 | 0 | a little lower or higher |
 | `scaling` | 0 to 3 | 0 | how much faster high notes develop |
 
-`wave` has `waves`: the levels (0 to 99) of up to 63 harmonics, from the note
-itself upwards, of which a Super Nintendo plays the first 31, and after each `|` those of the next wave, up to 16. The rest
-is:
+`fm { noise: true }` is noise instead, and has no other settings. A program has at most
+255 instruments.
 
-| Setting | Range | Default | |
-|---|---|---|---|
-| `sweep` | 1 to 255 | 4 | the frames each wave lasts |
-| `repeat` | 1 to 16 | 1 | how many of the last waves go round |
-| `cycles` | 1, 2 or 4 | 1 | with 2 or 4, the note is that harmonic, which leaves room for partials between and below its own |
-| `attack` | 0 to 15 | 15 | how fast it starts |
-| `decay` | 0 to 7 | 7 | how fast it falls to `sustain` |
-| `sustain` | 0 to 7 | 7 | where that is, in eighths; 7 is the top |
-| `fade` | 0 to 31 | 0 | how fast it goes on falling; 0 holds |
-| `release` | 1 to 31 | 20 | how fast it ends when let go |
-
-Either part can be `noise: true` instead: `fm { noise: true }` has no other
-settings, `wave { noise: true }` those from `attack` on. A program has room for
-the waves it plays, up to 64 together, and at most 255 instruments.
+A Super Nintendo has 64 KiB for all recordings of a program. It needs one for each
+instrument, and another for every two octaves more that its notes span; noise needs
+none. There can be 64 of them, and the more there are, the shorter they get: a note is
+then steady sooner. They are sent when the console is turned on, which takes about a
+second if they fill it, so a program with many instruments starts later there.
 
 The language's own are written the same way, in
 [instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
