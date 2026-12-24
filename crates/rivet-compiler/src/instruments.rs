@@ -7,26 +7,27 @@
 //! own.
 
 use std::collections::HashMap;
-use std::ops::RangeInclusive;
 
 use rivet_mir::Target;
 use rivet_mir::instruments::{
     Envelope, FmInstrument, FmPatch, MAX_HARMONICS, MAX_LEVEL, MAX_WAVES, Operator, WaveInstrument,
     WaveSource, Wavetable,
 };
-use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, File, Group, Item, Setting};
+use rivet_syntax::{Diagnostic, Span};
 
 use crate::context::{Checked, Context};
+use crate::listing::{Literal, Usage};
+use crate::settings::{self, Field};
 use crate::sound;
 use crate::types::Type;
 
 /// The longest wavetable.
-const MAX_SWEEP: usize = 16;
+pub const MAX_SWEEP: usize = 16;
 
 /// The most instruments that notes can use: their numbers are bytes, and the
 /// Mega Drive's runtime has a use for the last.
-const MAX_USED: usize = 255;
+pub const MAX_USED: usize = 255;
 
 /// A checked declaration.
 #[derive(Clone, Debug)]
@@ -67,6 +68,14 @@ impl Instruments<'_> {
     /// The pitch that `name` has in `notes`, if it is an instrument with one.
     pub fn note_of(&self, name: &str) -> Option<u16> {
         self.known.get(name)?.1.as_ref()?.note
+    }
+
+    /// The room taken so far.
+    pub fn usage(&self) -> Usage {
+        Usage {
+            instruments: self.used.len(),
+            waves: self.waves,
+        }
     }
 }
 
@@ -132,10 +141,12 @@ fn carry(cx: &mut Context<'_>, span: Span, name: &str, instrument: &Instrument) 
         let (message, help) = missing("wave");
         return cx.error_help(span, message, help);
     };
+    let before = cx.instruments.waves;
     cx.instruments.waves += wave.table().map_or(0, |table| table.waves.len());
-    if cx.instruments.waves > MAX_WAVES {
+    if before <= MAX_WAVES && cx.instruments.waves > MAX_WAVES {
         let message = format!("the instruments have more than {MAX_WAVES} waves together");
-        return cx.error(span, message);
+        // Said once, and the rest is still counted, to tell how many are too many.
+        cx.problems.push(Diagnostic::new(span, message));
     }
     cx.instruments.wave.push(wave.clone());
     Ok(())
@@ -181,13 +192,12 @@ fn instrument<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Instrument>
 impl Manner {
     /// Takes a setting, or returns whether it is none of these.
     pub fn set<'a>(&mut self, cx: &mut Context<'a>, setting: &'a Setting) -> Checked<bool> {
-        let (range, field) = match setting.key.text.as_str() {
-            "decay" => (0..=60, &mut self.decay),
-            "slide" => (-256..=256, &mut self.slide),
-            "vibrato" => (0..=15, &mut self.vibrato),
-            _ => return Ok(false),
+        let name = setting.key.text.as_str();
+        let Some(at) = settings::MANNER.iter().position(|f| f.name == name) else {
+            return Ok(false);
         };
-        *field = cx.number(&setting.value, range)?;
+        let number = cx.number(&setting.value, &settings::MANNER[at])?;
+        *[&mut self.decay, &mut self.slide, &mut self.vibrato][at] = number;
         Ok(true)
     }
 }
@@ -208,29 +218,33 @@ fn unknown<T>(cx: &mut Context<'_>, setting: &Setting, known: &str) -> Checked<T
     cx.error_help(setting.key.span, message, format!("there are {known}"))
 }
 
-/// A setting that is a number: its name, its limits and where it goes.
-type Field<'f> = (&'static str, RangeInclusive<i16>, &'f mut i16);
-
-fn fill<'a>(
+/// The numbers of `fields`, in their order: what the settings say, or else the
+/// defaults.
+fn numbers<'a, const N: usize>(
     cx: &mut Context<'a>,
     settings: impl Iterator<Item = &'a Setting>,
-    fields: &mut [Field<'_>],
-) -> Checked<()> {
+    fields: &[Field; N],
+) -> Checked<[i16; N]> {
+    let mut numbers = fields.map(|field| field.default);
     for setting in settings {
         let name = setting.key.text.as_str();
-        let Some((_, range, field)) = fields.iter_mut().find(|(key, ..)| *key == name) else {
-            let known: Vec<String> = fields.iter().map(|(key, ..)| format!("`{key}`")).collect();
+        let Some(at) = fields.iter().position(|field| field.name == name) else {
+            let known: Vec<String> = fields.iter().map(|f| format!("`{}`", f.name)).collect();
             return unknown(cx, setting, &known.join(", "));
         };
-        **field = cx.number(&setting.value, range.clone())?;
+        numbers[at] = cx.number(&setting.value, &fields[at])?;
     }
-    Ok(())
+    Ok(numbers)
 }
 
 /// Whether the settings say `noise: true`.
 fn is_noise<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<bool> {
     match group.settings.iter().find(|s| s.key.text == "noise") {
-        Some(setting) => Ok(cx.eval(&setting.value, Type::Bool)? != 0),
+        Some(setting) => {
+            let noise = cx.eval(&setting.value, Type::Bool)? != 0;
+            cx.literals.insert(setting.value.span, Literal::Bool(noise));
+            Ok(noise)
+        }
         None => Ok(false),
     }
 }
@@ -247,12 +261,7 @@ fn fm<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<FmInstrument> {
         }
         return Ok(FmInstrument::Noise);
     }
-    let [mut algorithm, mut feedback] = [0; 2];
-    let mut fields = [
-        ("algorithm", 0..=7, &mut algorithm),
-        ("feedback", 0..=7, &mut feedback),
-    ];
-    fill(cx, others(group, &["noise"]), &mut fields)?;
+    let [algorithm, feedback] = numbers(cx, others(group, &["noise"]), &settings::FM)?;
     let mut operators = Vec::new();
     for part in &group.groups {
         if part.name.text != "operator" {
@@ -272,27 +281,17 @@ fn fm<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<FmInstrument> {
 
 fn operator<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Operator> {
     no_blocks(cx, group)?;
-    let [mut attack, mut release, mut multiple] = [31, 8, 1];
     let [
-        mut decay,
-        mut sustain,
-        mut fade,
-        mut level,
-        mut detune,
-        mut scaling,
-    ] = [0; 6];
-    let mut fields = [
-        ("attack", 0..=31, &mut attack),
-        ("decay", 0..=31, &mut decay),
-        ("sustain", 0..=15, &mut sustain),
-        ("fade", 0..=31, &mut fade),
-        ("release", 0..=15, &mut release),
-        ("level", 0..=127, &mut level),
-        ("multiple", 0..=15, &mut multiple),
-        ("detune", -3..=3, &mut detune),
-        ("scaling", 0..=3, &mut scaling),
-    ];
-    fill(cx, group.settings.iter(), &mut fields)?;
+        attack,
+        decay,
+        sustain,
+        fade,
+        release,
+        level,
+        multiple,
+        detune,
+        scaling,
+    ] = numbers(cx, group.settings.iter(), &settings::OPERATOR)?;
     Ok(Operator {
         attack: attack as u8,
         decay: decay as u8,
@@ -316,41 +315,16 @@ fn no_blocks(cx: &mut Context<'_>, group: &Group) -> Checked<()> {
 fn wave<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<WaveInstrument> {
     no_blocks(cx, group)?;
     let noise = is_noise(cx, group)?;
-    let [mut attack, mut decay, mut sustain, mut fade, mut release] = [15, 7, 7, 0, 20];
-    let [mut cycles, mut sweep, mut repeat] = [1, 4, 1];
-    let mut fields = vec![
-        ("attack", 0..=15, &mut attack),
-        ("decay", 0..=7, &mut decay),
-        ("sustain", 0..=7, &mut sustain),
-        ("fade", 0..=31, &mut fade),
-        ("release", 1..=31, &mut release),
-    ];
-    let mut waves = Vec::new();
-    if !noise {
-        fields.extend([
-            ("cycles", 1..=4, &mut cycles),
-            ("sweep", 1..=255, &mut sweep),
-            ("repeat", 1..=MAX_SWEEP as i16, &mut repeat),
-        ]);
-        waves = harmonics(cx, group)?;
-    }
-    let but: &[&str] = if noise {
-        &["noise"]
-    } else {
-        &["noise", "waves"]
-    };
-    fill(cx, others(group, but), &mut fields)?;
-    let envelope = Envelope {
-        attack: attack as u8,
-        decay: decay as u8,
-        sustain: sustain as u8,
-        fade: fade as u8,
-        release: release as u8,
-    };
     if noise {
-        let source = WaveSource::Noise;
-        return Ok(WaveInstrument { envelope, source });
+        let numbers = numbers(cx, others(group, &["noise"]), &settings::ENVELOPE)?;
+        return Ok(WaveInstrument {
+            envelope: envelope(numbers),
+            source: WaveSource::Noise,
+        });
     }
+    let waves = harmonics(cx, group)?;
+    let [attack, decay, sustain, fade, release, cycles, sweep, repeat] =
+        numbers(cx, others(group, &["noise", "waves"]), &WAVE)?;
     if cycles == 3 {
         return cx.error(group.name.span, "`cycles` is 1, 2 or 4");
     }
@@ -363,7 +337,28 @@ fn wave<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<WaveInstrument> {
         sweep: sweep as u8,
         repeat_from: repeat_from as u8,
     });
-    Ok(WaveInstrument { envelope, source })
+    Ok(WaveInstrument {
+        envelope: envelope([attack, decay, sustain, fade, release]),
+        source,
+    })
+}
+
+/// The settings of a `wave` that is not noise.
+const WAVE: [Field; 8] = {
+    let [attack, decay, sustain, fade, release] = settings::ENVELOPE;
+    let [cycles, sweep, repeat] = settings::SWEEP;
+    [attack, decay, sustain, fade, release, cycles, sweep, repeat]
+};
+
+fn envelope(numbers: [i16; 5]) -> Envelope {
+    let [attack, decay, sustain, fade, release] = numbers.map(|number| number as u8);
+    Envelope {
+        attack,
+        decay,
+        sustain,
+        fade,
+        release,
+    }
 }
 
 /// The levels of the harmonics of each wave: `waves: "99 50 33 | 99 20"`.

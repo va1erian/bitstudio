@@ -2,6 +2,7 @@
 
 use super::form::{Form, Purpose};
 use super::msg::{Cmd, Msg};
+use super::sound::Faces;
 use super::state::Studio;
 use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
@@ -139,11 +140,23 @@ impl Studio {
                 .bind(&editor)
                 .fill(1),
         );
+        let faces = code.then(Faces::default);
+        let layout = match &faces {
+            Some(faces) => faces.layout(layout),
+            None => layout,
+        };
         let title = title(&document.name, document.dirty());
         self.add_tab(id, title, layout, || {
             editor.get().set_text(document.text());
-            Page::Text(TextPage { document, editor })
-        })
+            Page::Text(Box::new(TextPage {
+                document,
+                editor,
+                faces,
+            }))
+        })?;
+        self.show_face(false);
+        self.refresh_sounds();
+        Ok(())
     }
 
     /// Adds and selects a tab showing `layout`; `page` is called once its
@@ -188,7 +201,10 @@ impl Studio {
             return;
         }
         match self.current_tab().map(|tab| &tab.page) {
-            Some(Page::Text(text)) => text.editor.get().focus(),
+            Some(Page::Text(text)) => match &text.faces {
+                Some(faces) if faces.open() => faces.focus(&self.ui),
+                _ => text.editor.get().focus(),
+            },
             Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
             None => {}
         }
@@ -198,6 +214,7 @@ impl Studio {
         if let Some(name) = self.current_tab().map(|t| t.name().to_owned()) {
             self.select_name(&name);
         }
+        self.leave_sound();
     }
 
     /// Takes the editor's text into the document after it changed.
@@ -218,6 +235,7 @@ impl Studio {
         }
         self.retitle(index);
         self.debounce.touch(Instant::now());
+        self.sounds_edited();
     }
 
     /// Updates a tab's title after its file's name or state changed.
@@ -233,6 +251,9 @@ impl Studio {
     }
 
     pub(super) fn edit_command(&mut self, command: Cmd) {
+        if self.sound_takes(command) {
+            return;
+        }
         let Some(tab) = self.current_tab() else {
             return;
         };
@@ -256,7 +277,10 @@ impl Studio {
                 false
             }
         };
-        editor.focus();
+        // The widgets of the Sound face keep the keyboard.
+        if !self.sound_shown() {
+            self.focus_editor();
+        }
         // These do not raise the editor's change message.
         self.edited(id);
     }
@@ -269,6 +293,7 @@ impl Studio {
         self.tabs.remove(index);
         // The page's widgets go with it.
         self.widgets.editors.get().remove_page(index);
+        self.leave_sound();
         self.show_tabs();
         self.focus_editor();
         self.request_check();
@@ -314,6 +339,7 @@ impl Studio {
             self.find_form(ui);
             return;
         }
+        self.show_face(false);
         let Some(page) = self.current_text() else {
             return;
         };
@@ -331,6 +357,7 @@ impl Studio {
         if !self.open_text(file) {
             return;
         }
+        self.show_face(false);
         if let Some(page) = self.current_text() {
             let editor = page.editor.get();
             editor.goto(line.saturating_sub(1), column.saturating_sub(1));

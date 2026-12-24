@@ -29,9 +29,14 @@ fn templates_run_on_every_machine() {
         for target in Target::ALL {
             let game = project.build(target).expect("it builds");
             let mut machine = game.machine().expect("it loads");
+            let mut sound = Vec::new();
             for _ in 0..120 {
                 machine.step([Pad(0); 2]).expect("it runs");
+                machine.take_audio(&mut sound);
             }
+            // Only the starter has a tune.
+            let heard = sound.windows(2).any(|w| (w[1][0] - w[0][0]).abs() > 0.004);
+            assert_eq!(heard, template.id == "starter", "{}", target.title());
             let first = &machine.picture()[..4];
             let varied = machine.picture().chunks(4).any(|pixel| pixel != first);
             assert!(

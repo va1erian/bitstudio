@@ -1,6 +1,7 @@
 //! What a tab of the editors holds.
 
 use super::msg::Msg;
+use super::sound::Faces;
 use crate::model::document::Document;
 use bitstudio_editors::PictureTab;
 use xui::arrange::Handle;
@@ -16,13 +17,15 @@ pub struct Tab {
 
 /// The file of a tab and its editor.
 pub(super) enum Page {
-    Text(TextPage),
+    Text(Box<TextPage>),
     Picture(PicturePage),
 }
 
 pub(super) struct TextPage {
     pub(super) document: Document,
     pub(super) editor: Handle<Editor<Msg>>,
+    /// Only sources have a Sound face.
+    pub(super) faces: Option<Faces>,
 }
 
 pub(super) struct PicturePage {

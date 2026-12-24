@@ -1,6 +1,7 @@
 //! The window: its widgets, its state and what each message does.
 
 mod chrome;
+mod clipboard;
 mod custom;
 mod documents;
 mod explorer;
@@ -14,14 +15,17 @@ mod projects;
 mod running;
 mod saving;
 mod settings_forms;
+mod sound;
 mod state;
 mod tab;
 
+pub use clipboard::Clipboard;
 pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
 
 use crate::model::settings::ThemeChoice;
 use rivet_project::Target;
+use sound::Faces;
 use xui::widget::HasText;
 use xui::{App, Theme, Ui};
 
@@ -58,6 +62,9 @@ impl App for Studio {
             Msg::PadKey(key, down) => self.pad_key(key, down),
             Msg::PadsReleased => self.release_pads(),
             Msg::FocusGame => self.widgets.game.get().focus(),
+            Msg::Face(sound) => self.show_face(sound),
+            Msg::Sound(message) => self.sound_message(message),
+            Msg::SoundNews => self.sound_news(),
             Msg::AssetSaved => self.asset_saved(),
             Msg::Notice(text) => {
                 self.open_form(form::Form::message("Settings", &text), ui);
@@ -118,6 +125,9 @@ impl Studio {
                 self.settings.sound = !self.settings.sound;
                 self.keep_settings();
             }
+            Cmd::SwitchFace => self.switch_face(),
+            Cmd::Listen => self.sound_message(bitstudio_sound::SoundMsg::Play),
+            Cmd::RenameSound => self.ask_about_sound(bitstudio_sound::Question::Name),
             Cmd::About => self.open_form(
                 form::Form::message(
                     "BitStudio",
@@ -153,7 +163,9 @@ impl Studio {
     }
 
     pub(super) fn show_caret(&self) {
-        let text = self.current_text().map_or(String::new(), |page| {
+        let page = self.current_text();
+        let page = page.filter(|page| !page.faces.as_ref().is_some_and(Faces::open));
+        let text = page.map_or(String::new(), |page| {
             let (line, column) = page.editor.get().caret_line_col();
             format!("Ln {}, Col {}", line + 1, column + 1)
         });

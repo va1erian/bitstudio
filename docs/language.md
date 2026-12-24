@@ -532,6 +532,9 @@ A Mega Drive plays notes up to G#8; higher ones sound as that one. It has one
 noise generator, which follows the loudest voice that asks for `hat`, `crash` or
 `noise`. On the Super Nintendo all noise has the pitch that was set last.
 
+In BitStudio, the **Sound** face of a `.rv` file (F6) shows all of this as a piano roll
+and dials, plays it on each machine, and writes the same text.
+
 ### Your own instruments
 
 A Mega Drive makes its sounds with FM synthesis, a Super Nintendo and the PC

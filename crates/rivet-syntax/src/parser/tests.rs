@@ -46,6 +46,18 @@ fn every_declaration_parses() {
 }
 
 #[test]
+fn a_block_reaches_from_its_name_to_its_brace() {
+    let source = "music M { speed: 6, track { notes: \".\" } } sound S { notes: \"-\" }";
+    let cut = |span: crate::Span| &source[span.start as usize..span.end as usize];
+    let [Item::Music(song), Item::Sound(sound)] = &items(source)[..] else {
+        panic!("not a song and a sound")
+    };
+    assert_eq!(cut(song.span), "M { speed: 6, track { notes: \".\" } }");
+    assert_eq!(cut(song.groups[0].span), "track { notes: \".\" }");
+    assert_eq!(cut(sound.span), "S { notes: \"-\" }");
+}
+
+#[test]
 fn a_font_has_tiles_a_picture_or_both() {
     let font = |source: &str| match items(source).pop() {
         Some(Item::Font(font)) => (font.tiles, font.path.map(|path| path.text)),

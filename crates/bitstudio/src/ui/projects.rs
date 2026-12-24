@@ -4,6 +4,7 @@ use super::form::{Form, Input, Pending, Purpose};
 use super::msg::Msg;
 use super::state::Studio;
 use crate::model::{files, new_files};
+use bitstudio_sound::Book;
 use rivet_project::{Project, TEMPLATES};
 use std::path::{Path, PathBuf};
 use xui::Ui;
@@ -86,6 +87,7 @@ impl Studio {
         self.widgets.game.get().clear();
         self.project = None;
         self.close_all_tabs();
+        self.set_book(Book::default());
         self.selected = None;
         self.collapsed.clear();
         self.refresh_tree();
@@ -259,6 +261,8 @@ impl Studio {
             }
             Purpose::Emulators => self.write_emulators(form),
             Purpose::Rename(from) => self.rename(from, form.value(0)),
+            Purpose::RenameSound(item) => self.rename_sound(item, form.value(0)),
+            Purpose::LayOut(place) => self.lay_out(place, form),
             Purpose::Delete(name) => self.delete(name),
             Purpose::NewFile => {
                 let Some(root) = root else { return Ok(()) };

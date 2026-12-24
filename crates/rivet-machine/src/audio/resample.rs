@@ -4,11 +4,8 @@ use super::queue::Queue;
 use crate::SAMPLE_RATE;
 use std::sync::Arc;
 
-/// The samples the queue is steered towards: 50 ms.
-pub(super) const TARGET: usize = SAMPLE_RATE as usize / 20;
-
-/// The most the playback speed is bent to keep the queue at [`TARGET`]; the
-/// game and the audio device run on different clocks.
+/// The most the playback speed is bent to keep the queue at its target; the game
+/// and the audio device run on different clocks.
 const MAX_BEND: f64 = 0.005;
 
 /// Reads the queue at the device's pace, interpolating linearly.
@@ -35,7 +32,8 @@ impl Resampler {
 
     /// The next device sample; silence when the queue runs dry.
     pub(super) fn next_sample(&mut self) -> [f32; 2] {
-        let error = (self.queue.len() as f64 - TARGET as f64) / TARGET as f64;
+        let target = self.queue.target() as f64;
+        let error = (self.queue.len() as f64 - target) / target;
         self.position += self.step * (1.0 + MAX_BEND * error.clamp(-1.0, 1.0));
         while self.position >= 1.0 {
             self.position -= 1.0;
@@ -51,9 +49,11 @@ impl Resampler {
 mod tests {
     use super::*;
 
+    const TARGET: usize = 2400;
+
     /// How many source samples `outputs` device samples use up.
     fn consumed(device_rate: u32, queued: usize, outputs: usize) -> usize {
-        let queue = Arc::new(Queue::new(queued));
+        let queue = Arc::new(Queue::new(queued, TARGET));
         queue.push(&vec![[0.25; 2]; queued]);
         let mut resampler = Resampler::new(queue.clone(), device_rate);
         for _ in 0..outputs {
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn an_empty_queue_is_silent() {
-        let mut resampler = Resampler::new(Arc::new(Queue::new(4)), 44_100);
+        let mut resampler = Resampler::new(Arc::new(Queue::new(4, 2)), 44_100);
         assert_eq!(resampler.next_sample(), [0.0; 2]);
     }
 }

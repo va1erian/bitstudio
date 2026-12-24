@@ -2,6 +2,7 @@
 
 use crate::game::Signal;
 use crate::jobs::{BuildOutcome, CheckResult};
+use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
 use std::path::PathBuf;
 
@@ -90,12 +91,18 @@ pub enum Cmd {
     Dark,
     /// Turn the game's sound on or off.
     Sound,
+    /// Show the current source as text or its sounds.
+    SwitchFace,
+    /// Play or stop the chosen song or effect.
+    Listen,
+    /// Give what is chosen on the Sound face another name.
+    RenameSound,
     /// About the program.
     About,
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 42] = [
+pub const COMMANDS: [Cmd; 45] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -137,6 +144,9 @@ pub const COMMANDS: [Cmd; 42] = [
     Cmd::Light,
     Cmd::Dark,
     Cmd::Sound,
+    Cmd::SwitchFace,
+    Cmd::Listen,
+    Cmd::RenameSound,
     Cmd::About,
 ];
 
@@ -204,6 +214,12 @@ pub enum Msg {
     FocusGame,
     /// Something the user has to be told.
     Notice(String),
+    /// Show the current source as text (false) or its sounds.
+    Face(bool),
+    /// Something was done on a Sound face.
+    Sound(SoundMsg),
+    /// The preview of a song or an effect has news.
+    SoundNews,
     /// A picture or map editor wrote its file.
     AssetSaved,
 }

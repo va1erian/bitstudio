@@ -56,7 +56,7 @@ pub enum Item {
     /// `canvas: (w, h) = [rgb(..), ..];`
     Canvas(Canvas),
     /// `sound NAME { key: value, .. }`
-    Sound(Name, Vec<Setting>),
+    Sound(Group),
     /// `music NAME { key: value, track { .. } .. }`
     Music(Group),
     /// `instrument NAME { key: value, fm { .. } wave { .. } }`
@@ -129,12 +129,14 @@ pub struct Function {
     pub body: Block,
 }
 
-/// `name { key: value, block { .. } .. }`: a song, an instrument or a part of
-/// one.
+/// `name { key: value, block { .. } .. }`: a sound, a song, an instrument or a
+/// part of one.
 #[derive(Clone, Debug)]
 pub struct Group {
     /// Its name, or the word that begins it.
     pub name: Name,
+    /// From the name to the closing brace.
+    pub span: Span,
     /// Its settings.
     pub settings: Vec<Setting>,
     /// The blocks inside it.

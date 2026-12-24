@@ -137,7 +137,7 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
     }
 }
 
-fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
+pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
     let pools = Pools {
         text: TableId(0),
         maps: TableId(1),
@@ -166,6 +166,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         texts: HashMap::new(),
         problems,
         evaluating: 0,
+        literals: HashMap::new(),
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
     // has two sides), silence and no gradient.
@@ -185,11 +186,12 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
     cx
 }
 
-fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+/// Declares the instruments, sounds and songs.
+pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
     instruments::declare(cx, trees);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {
-            Item::Sound(name, settings) => sound::sound(cx, name, settings),
+            Item::Sound(group) => sound::sound(cx, group),
             Item::Music(group) => sound::music(cx, group),
             _ => {}
         }

@@ -10,25 +10,29 @@
 use std::collections::HashMap;
 
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Expr, ExprKind, Group, Name, Setting};
+use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::instruments::{self, Manner};
+use crate::settings::{SPEED, VOLUME};
 use crate::types::Type;
 
 /// Voices a song can use; the prelude keeps the others for effects.
-const MAX_TRACKS: usize = 4;
-const MAX_STEPS: usize = 1024;
+pub const MAX_TRACKS: usize = 4;
+/// The most steps of a track.
+pub const MAX_STEPS: usize = 1024;
 /// What a track plays that names no instrument.
-const DEFAULT: &str = "lead";
+pub const DEFAULT: &str = "lead";
+/// The frames a step of a sound lasts unless it says otherwise.
+pub const SOUND_SPEED: i16 = 4;
 /// Marks a step that names an instrument. The table of notes has at most
 /// 16384 entries, and pitches end far below.
 const HIT: u16 = 0x8000;
 
 /// Declares `sound NAME { .. }`.
-pub fn sound<'a>(cx: &mut Context<'a>, name: &'a Name, settings: &'a [Setting]) {
-    let at = track(cx, name.span, settings, 4);
-    cx.declare(name, Symbol::Value(Type::Sound, at.unwrap_or(0)));
+pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
+    let at = track(cx, group.name.span, &group.settings, SOUND_SPEED);
+    cx.declare(&group.name, Symbol::Value(Type::Sound, at.unwrap_or(0)));
 }
 
 /// Declares `music NAME { .. }`.
@@ -38,10 +42,10 @@ pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
 }
 
 fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<i32> {
-    let mut speed = 6;
+    let mut speed = SPEED.default;
     for setting in &group.settings {
         match setting.key.text.as_str() {
-            "speed" => speed = cx.number(&setting.value, 1..=60)?,
+            "speed" => speed = cx.number(&setting.value, &SPEED)?,
             _ => return cx.error(setting.key.span, "a song has only `speed` and its tracks"),
         }
     }
@@ -76,7 +80,7 @@ fn track<'a>(
     settings: &'a [Setting],
     mut speed: i16,
 ) -> Checked<i32> {
-    let mut volume = 12;
+    let mut volume = VOLUME.default;
     let mut steps = Vec::new();
     let mut instrument = None;
     let mut own = Vec::new();
@@ -84,8 +88,8 @@ fn track<'a>(
         let Setting { key, value } = setting;
         match key.text.as_str() {
             "instrument" => instrument = Some(value),
-            "volume" => volume = cx.number(value, 0..=15)?,
-            "speed" => speed = cx.number(value, 1..=60)?,
+            "volume" => volume = cx.number(value, &VOLUME)?,
+            "speed" => speed = cx.number(value, &SPEED)?,
             "notes" => steps = notes(cx, value)?,
             // What the track says counts more than what its instrument does.
             "decay" | "slide" | "vibrato" => own.push(setting),

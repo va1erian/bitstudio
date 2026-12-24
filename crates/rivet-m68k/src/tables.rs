@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::instruments::{FmInstrument, Operator};
+use rivet_mir::instruments::{FmInstrument, Operator, carriers};
 
 /// The 68000 and YM2612 clock of an NTSC console: the 53.693175 MHz master
 /// clock divided by 7 (jgenesis genesis-core/src/timing.rs).
@@ -15,13 +15,6 @@ const RECORD: usize = 32;
 /// the third's (YM2612 manual, "Register Overview"; jgenesis
 /// genesis-components/src/ym2612.rs, `write_operator_level_register`).
 const REGISTER_ORDER: [usize; 4] = [0, 2, 1, 3];
-
-/// Which operators are heard rather than bend another's phase, by algorithm, a
-/// bit each from the first (YM2612 manual, "Algorithm"; jgenesis, same file,
-/// `generate_sample`).
-const CARRIERS: [u8; 8] = [
-    0b1000, 0b1000, 0b1000, 0b1000, 0b1010, 0b1110, 0b1110, 0b1111,
-];
 
 /// The values of registers `$30` to `$80` for an operator.
 fn registers(operator: &Operator) -> [u8; 6] {
@@ -45,7 +38,7 @@ fn record(instrument: &FmInstrument) -> [u8; RECORD] {
         out[0] = 1;
         return out;
     };
-    let carriers = CARRIERS[usize::from(patch.algorithm & 7)];
+    let carriers = carriers(patch.algorithm);
     out[2] = patch.feedback << 3 | patch.algorithm;
     for (slot, operator) in REGISTER_ORDER.into_iter().enumerate() {
         out[1] |= (carriers >> operator & 1) << slot;

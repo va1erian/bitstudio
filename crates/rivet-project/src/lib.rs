@@ -127,8 +127,13 @@ impl Project {
         Game::build(&program).map_err(|p| vec![p])
     }
 
-    /// `src/main.rv`, then the other sources by name.
-    fn sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
+    /// `src/main.rv`, then the other sources by name, with `unsaved` contents in
+    /// place of the files on disk.
+    ///
+    /// # Errors
+    ///
+    /// When there are none, or one cannot be read or is not text.
+    pub fn sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
         let mut names = Vec::new();
         list(&self.root.join("src"), "src", &mut names)
             .map_err(|e| Problem::general(format!("cannot read the folder `src`: {e}")))?;

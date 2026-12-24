@@ -27,7 +27,7 @@ pub struct Running {
     run_wanted: bool,
     /// The machine of the running game.
     target: Option<Target>,
-    paused: bool,
+    pub(super) paused: bool,
     held: HashSet<Key>,
     status_frame: u64,
 }
@@ -147,6 +147,7 @@ impl Studio {
             Purpose::Build => self.widgets.bottom.get().select(1),
             Purpose::Run if !self.running.run_wanted => {}
             Purpose::Run => {
+                self.stop_sound();
                 self.running.target = Some(target);
                 self.running.run += 1;
                 let run = self.running.run;
@@ -208,6 +209,10 @@ impl Studio {
     }
 
     pub(super) fn pause_game(&mut self) {
+        if self.running.session.is_some() && self.running.paused {
+            // The game is about to be heard again.
+            self.stop_sound();
+        }
         let Some(session) = &self.running.session else {
             return;
         };
