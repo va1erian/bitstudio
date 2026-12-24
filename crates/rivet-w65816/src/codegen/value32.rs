@@ -159,7 +159,7 @@ impl Gen<'_> {
         let (top, done) = (self.out.label(), self.out.label());
         self.out.with("ldx", &at);
         self.out.jump("beq", &done);
-        self.out.place(&top);
+        self.out.place_top(&top);
         self.shift32_once(op, out);
         self.out.op("dex");
         self.out.jump("bne", &top);

@@ -113,8 +113,7 @@ impl Gen<'_> {
             let left = self.leaf(a)[0].clone();
             let right = self.leaf(b)[0].clone();
             let right = self.separate(right, &left);
-            self.load(&left);
-            self.reach_keeping_a(&right);
+            self.load_beside(&left, &right);
             self.alu(op, &right);
             return;
         }
@@ -189,7 +188,7 @@ impl Gen<'_> {
                 let (top, done) = (self.out.label(), self.out.label());
                 self.out.with("ldx", &count);
                 self.out.jump("beq", &done);
-                self.out.place(&top);
+                self.out.place_top(&top);
                 self.shift_by(op, ty, 1);
                 self.out.op("dex");
                 self.out.jump("bne", &top);

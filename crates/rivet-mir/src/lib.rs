@@ -8,6 +8,7 @@
 
 pub mod assets;
 pub mod interp;
+pub mod liveness;
 mod print;
 mod program;
 mod target;

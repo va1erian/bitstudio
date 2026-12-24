@@ -14,7 +14,7 @@ an IDE around them.
 
 | Crate | Role |
 |---|---|
-| `rivet-mir` | The typed IR, targets, native asset formats and the reference interpreter |
+| `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |

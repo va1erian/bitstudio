@@ -1,6 +1,6 @@
 //! Conditions: comparisons and logic as jumps.
 
-use rivet_mir::{CmpOp, Expr, LogicOp, Ty, UnOp};
+use rivet_mir::{BinOp, CmpOp, Expr, LogicOp, Ty, UnOp};
 
 use super::{Gen, Operand};
 
@@ -77,9 +77,14 @@ impl Gen<'_> {
                 self.reach_keeping_a(&pair[1]);
                 self.out.with("ora", &pair[1]);
             }
+            // BIT leaves the value in A for what comes next.
+            Expr::Binary(BinOp::And, _, a, mask) if let Expr::Const(mask, _) = **mask => {
+                self.value16_into_a(a);
+                self.out.with("bit", &Operand::Imm(mask as u16));
+            }
             _ => {
                 self.value16_into_a(expr);
-                if !self.out.flags_from_a {
+                if !self.out.flags_from_a() {
                     self.out.with("cmp", &Operand::Imm(0));
                 }
             }
@@ -116,14 +121,12 @@ impl Gen<'_> {
                     CmpOp::Lt
                 };
             }
-            self.value16_into_a(a);
             if value == 0 && matches!(op, CmpOp::Eq | CmpOp::Ne) {
-                if !self.out.flags_from_a {
-                    self.out.with("cmp", &Operand::Imm(0));
-                }
-                self.jump_if(op, false, target);
-            } else if value == 0 && signed {
-                if !self.out.flags_from_a {
+                return self.nonzero(a, op == CmpOp::Ne, target);
+            }
+            self.value16_into_a(a);
+            if value == 0 && signed {
+                if !self.out.flags_from_a() {
                     self.out.with("cmp", &Operand::Imm(0));
                 }
                 let mnemonic = if op == CmpOp::Lt { "jmi" } else { "jpl" };
@@ -145,8 +148,7 @@ impl Gen<'_> {
         };
         let (left, right) = self.pair16(a, b);
         let right = self.separate(right, &left);
-        self.load(&left);
-        self.reach_keeping_a(&right);
+        self.load_beside(&left, &right);
         if signed && !matches!(op, CmpOp::Eq | CmpOp::Ne) {
             self.out.op("sec");
             self.out.with("sbc", &right);
@@ -206,7 +208,7 @@ impl Gen<'_> {
         }
         if right == [Operand::Imm(0), Operand::Imm(0)] {
             self.load(&left[1]);
-            if !self.out.flags_from_a {
+            if !self.out.flags_from_a() {
                 self.out.with("cmp", &Operand::Imm(0));
             }
             self.out

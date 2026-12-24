@@ -5,6 +5,7 @@ use rivet_mir::{BinOp, Expr, GlobalId, LocalId, Ty};
 use super::Gen;
 use super::binary::mnemonic;
 use super::operand::{Source, absolute, move_size, op_size};
+use super::usage::Array;
 
 /// The right side of `x = x op rhs`, if `value` has that shape and `is_target`
 /// recognises `x`.
@@ -25,20 +26,6 @@ fn update(value: &Expr, is_target: impl Fn(&Expr) -> bool) -> Option<(BinOp, &Ex
     }
 }
 
-/// Whether `expr` reads `local`.
-fn reads(expr: &Expr, local: LocalId) -> bool {
-    match expr {
-        Expr::Local(id) => *id == local,
-        Expr::Const(..) | Expr::Global(_) => false,
-        Expr::Elem(_, a) | Expr::Table(_, a) | Expr::Unary(_, a) | Expr::Cast(_, a) => {
-            reads(a, local)
-        }
-        Expr::Binary(_, _, a, b) | Expr::Compare(_, _, a, b) | Expr::Logic(_, a, b) => {
-            reads(a, local) || reads(b, local)
-        }
-    }
-}
-
 /// What to compute for storing `value` as a `ty`: the store of a byte drops the
 /// upper half itself, so masking before it is wasted.
 fn low_byte(value: &Expr, ty: Ty) -> &Expr {
@@ -49,15 +36,34 @@ fn low_byte(value: &Expr, ty: Ty) -> &Expr {
 }
 
 impl Gen<'_> {
+    /// Whether `expr` is a local in register `r`.
+    fn is_in(&self, expr: &Expr, r: u8) -> bool {
+        matches!(expr, Expr::Local(id) if self.register_of(*id) == Some(r))
+    }
+
+    /// Whether `expr` reads a local in register `r`.
+    fn reads(&self, expr: &Expr, r: u8) -> bool {
+        match expr {
+            Expr::Const(..) | Expr::Local(_) | Expr::Global(_) => self.is_in(expr, r),
+            Expr::Elem(_, a) | Expr::Table(_, a) | Expr::Unary(_, a) | Expr::Cast(_, a) => {
+                self.reads(a, r)
+            }
+            Expr::Binary(_, _, a, b) | Expr::Compare(_, _, a, b) | Expr::Logic(_, a, b) => {
+                self.reads(a, r) || self.reads(b, r)
+            }
+        }
+    }
+
     pub(super) fn set_local(&mut self, local: LocalId, value: &Expr) {
         let ty = self.function().locals[local.index()];
-        let same = |e: &Expr| *e == Expr::Local(local);
         match self.register_of(local) {
             Some(r) => {
+                // Another local may leave its value there for this one.
+                let same = |e: &Expr| self.is_in(e, r);
                 // The right side is computed before the register changes.
                 if let Some((op, rhs)) = update(value, same) {
                     self.update_register(op, ty, rhs, r);
-                } else if !reads(value, local) {
+                } else if !self.reads(value, r) {
                     self.eval(value, r);
                 } else {
                     let d = self.computed(value);
@@ -67,7 +73,7 @@ impl Gen<'_> {
             }
             None => {
                 let address = self.layout.locals[self.func.index()][local.index()];
-                self.set_memory(address, ty, value, same);
+                self.set_memory(address, ty, value, |e| *e == Expr::Local(local));
             }
         }
     }
@@ -170,8 +176,8 @@ impl Gen<'_> {
         } else {
             let d = self.take().unwrap_or(1);
             let index = self.offset(index, ty.bytes(), bytes, d);
-            self.asm(format_args!("lea {},a0", absolute(address)));
-            self.asm(format_args!("move.{size} {},(a0,{index})", source.text()));
+            let a = self.base(Array::Global(id), 0);
+            self.asm(format_args!("move.{size} {},(a{a},{index})", source.text()));
             self.release(d);
         }
         if let Some(d) = held {
@@ -191,9 +197,9 @@ impl Gen<'_> {
             return self.update_memory(op, size, rhs, &target);
         }
         let parallel = match rhs {
-            Expr::Elem(other, i) if **i == *index => {
-                let (other, other_ty, other_bytes) = self.array(*other);
-                (other_ty.bytes() == ty.bytes() && other_bytes == bytes).then_some(other)
+            Expr::Elem(id, i) if **i == *index => {
+                let (_, other_ty, other_bytes) = self.array(*id);
+                (other_ty.bytes() == ty.bytes() && other_bytes == bytes).then_some(*id)
             }
             _ => None,
         };
@@ -214,13 +220,13 @@ impl Gen<'_> {
         let index = self.offset(index, ty.bytes(), bytes, d);
         if let Some(other) = parallel {
             let v = self.take().unwrap_or(0);
-            self.asm(format_args!("lea {},a1", absolute(other)));
-            self.asm(format_args!("move.{size} (a1,{index}),d{v}"));
+            let a = self.base(Array::Global(other), 1);
+            self.asm(format_args!("move.{size} (a{a},{index}),d{v}"));
             source = Some(format!("d{v}"));
             value = Some(v);
         }
-        self.asm(format_args!("lea {},a0", absolute(address)));
-        let target = format!("(a0,{index})");
+        let a = self.base(Array::Global(id), 0);
+        let target = format!("(a{a},{index})");
         match (constant, source) {
             (Some(c), _) => self.with_constant(op, size, c, &target),
             (None, Some(source)) => self.asm(format_args!("{name}.{size} {source},{target}")),

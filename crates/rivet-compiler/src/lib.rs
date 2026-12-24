@@ -10,6 +10,7 @@ mod assets;
 mod builtins;
 mod collect;
 mod context;
+mod copies;
 mod fold;
 mod inline;
 mod lower;

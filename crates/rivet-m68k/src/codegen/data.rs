@@ -45,7 +45,8 @@ impl Gen<'_> {
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
     }
 
-    /// `game_init` copies initial values into the cleared RAM.
+    /// `game_init` copies initial values into the cleared RAM and sets up the
+    /// registers that keep their values.
     pub(super) fn game_init(&mut self) {
         self.place("game_init");
         for (i, global) in self.program.globals.iter().enumerate() {
@@ -75,6 +76,7 @@ impl Gen<'_> {
             self.asm(format_args!("move.{size} (a0)+,(a1)+"));
             self.asm(format_args!("dbra d0,{again}"));
         }
+        self.load_bases();
         self.asm("rts");
     }
 

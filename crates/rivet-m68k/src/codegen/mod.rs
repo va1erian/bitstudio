@@ -1,10 +1,11 @@
 //! MIR to 68000 assembly.
 //!
 //! Conventions of the generated code: values are computed in `d0`-`d2`, the
-//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, and functions
-//! return in `d0`. A `U8` value fills the low word of its register with zeros
+//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, `a2`-`a6` point to
+//! the busiest arrays, and functions return in `d0`. A `U8` value fills the low word of its register with zeros
 //! above it; `U16`/`I16` use the low word only.
 
+mod bases;
 mod binary;
 mod calls;
 mod cond;
@@ -18,6 +19,7 @@ mod peephole;
 mod regs;
 mod stmt;
 mod store;
+mod usage;
 
 use std::fmt::Write as _;
 
@@ -37,12 +39,15 @@ struct Gen<'p> {
     program: &'p Program,
     layout: layout::Layout,
     registers: regs::Registers,
+    bases: bases::Bases,
     out: String,
     /// The function being generated.
     func: FuncId,
     /// Which of `d0`-`d2` are not holding a value, as a bit mask.
     free: u8,
     labels: u32,
+    /// How many calls of the function have been generated.
+    calls: usize,
     /// The `continue` and `break` labels of the enclosing loops.
     loops: Vec<(String, String)>,
     peephole: peephole::Peephole,
@@ -96,11 +101,13 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
     let mut generator = Gen {
         program,
         registers: regs::assign(program, &graph),
+        bases: bases::assign(program, &graph),
         layout,
         out: String::new(),
         func: program.entry,
         free: 0b111,
         labels: 0,
+        calls: 0,
         loops: Vec::new(),
         peephole: peephole::Peephole::default(),
     };

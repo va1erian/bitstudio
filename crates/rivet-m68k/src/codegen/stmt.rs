@@ -4,6 +4,7 @@ use rivet_mir::{Expr, FuncId, HalOp, LocalId, Stmt, Ty};
 
 use super::Gen;
 use super::operand::{absolute, move_size};
+use super::regs::Kept;
 
 /// The runtime routine of an operation; `Log` has none on a console.
 fn routine(op: HalOp) -> Option<&'static str> {
@@ -31,6 +32,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
 impl Gen<'_> {
     pub(super) fn function_body(&mut self) {
         let func = self.function();
+        self.calls = 0;
         self.place(&format!("fn{}", self.func.0));
         self.out
             .push_str(&format!("; {}\n", func.name.escape_default()));
@@ -137,22 +139,19 @@ impl Gen<'_> {
             let address = self.layout.locals[callee.index()][i];
             self.set_memory(address, ty, arg, |_| false);
         }
-        let clobbered = self.registers.clobbers[callee.index()];
-        let saved: Vec<(LocalId, u8)> = (0..self.function().locals.len())
-            .filter_map(|i| {
-                let local = LocalId(i as u16);
-                let r = self.register_of(local)?;
-                (clobbered & (1 << r) != 0).then_some((local, r))
-            })
-            .collect();
-        for &(local, r) in &saved {
+        let kept = self.registers.kept[self.func.index()][self.calls].clone();
+        self.calls += 1;
+        for Kept {
+            local, register, ..
+        } in kept.iter().filter(|kept| kept.store)
+        {
             let size = move_size(self.function().locals[local.index()]);
             let at = absolute(self.layout.locals[self.func.index()][local.index()]);
-            self.asm(format_args!("move.{size} d{r},{at}"));
+            self.asm(format_args!("move.{size} d{register},{at}"));
         }
         self.asm(format_args!("jsr fn{}", callee.0));
-        for &(local, r) in &saved {
-            self.reload(local, r);
+        for kept in &kept {
+            self.reload(kept.local, kept.register);
         }
         self.result(dst);
     }

@@ -112,6 +112,8 @@ hal_fill_canvas:
     move.w d5,d0
     lsl.w #2,d0
     adda.w d0,a4
+    subq.w #8,d5
+    neg.w d5                            ; rows to the next tiles
 .row:
     ; From d1 up to before d2, but not over the edges of the canvas.
     move.w (a2)+,d1
@@ -125,21 +127,20 @@ hal_fill_canvas:
 .ends:
     cmp.w d1,d2
     ble .next
+    ; 8 pixels are a tile of 32 bytes: four times a column is the offset of
+    ; its tile, and in the low bits that of a mask.
+    lsl.w #2,d1
     move.w d1,d0
-    andi.w #$FFF8,d0                    ; 8 pixels are a tile of 32 bytes
-    lsl.w #2,d0
-    lea (a4,d0.w),a0
-    move.w d1,d0
-    andi.w #7,d0
-    lsl.w #2,d0
+    andi.w #7<<2,d0
     move.l (a5,d0.w),d3                 ; the pixels that stay
-    lsr.w #3,d1
-    move.w d2,d4
-    lsr.w #3,d4
-    sub.w d1,d4                         ; tiles to the last one
-    andi.w #7,d2
+    sub.w d0,d1
+    lea (a4,d1.w),a0
     lsl.w #2,d2
-    tst.w d4
+    move.w d2,d4
+    andi.w #7<<2,d2
+    sub.w d2,d4
+    sub.w d1,d4
+    lsr.w #5,d4                         ; tiles to the last one
     bne .wide
     move.l (a5,d2.w),d0                 ; it ends in the tile it begins in
     not.l d0
@@ -174,10 +175,9 @@ hal_fill_canvas:
     move.l d0,(a0)
 .next:
     addq.l #4,a4
-    addq.w #1,d5
-    cmpi.w #8,d5
+    subq.w #1,d5
     bne .same_tiles
-    moveq #0,d5
+    moveq #8,d5
     lea canvas_width*32-32(a4),a4
 .same_tiles:
     dbra d6,.row

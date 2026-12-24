@@ -43,7 +43,7 @@ machine can do in one.
 | Expert | 3 | 25 s |
 | Master | 5 | 50 s |
 
-A move is one of either side. A console looks at 120 to 140 positions a second, so there
+A move is one of either side. A console looks at 200 to 280 positions a second, so there
 the clock ends many searches of the higher levels.
 
 `crates/rivet-project/tests/chess.rs` counts the positions the rules lead to, against

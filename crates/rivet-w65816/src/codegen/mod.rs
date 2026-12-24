@@ -9,6 +9,7 @@ mod branch;
 mod call;
 mod leaf;
 mod stmt;
+mod temps;
 mod value16;
 mod value32;
 mod writer;
@@ -127,6 +128,7 @@ impl Gen<'_> {
     }
 
     fn release(&mut self, mark: u16) {
+        self.out.release(crate::alloc::TEMPS + mark);
         self.temps = mark;
     }
 

@@ -117,17 +117,16 @@ rt_canvas_edge:
     ror
     clc
     adc #$8000
-    sta.b T4
+    tay                 ; the rest stays in Y
     lda.b T5
     adc.b HAL0
+    clc
 @row:
     sta.w $0000,x
-    tay
-    lda.b T4
-    clc
-    adc.b T3
-    sta.b T4
     tya
+    adc.b T3            ; the carry is clear: CPX found a lower X
+    tay
+    lda.w $0000,x
     adc.b T2
     inx
     inx
@@ -160,6 +159,7 @@ divide_by_rows:
 
 ; (colour). A word holds a row of two planes. T0 is what the first two become,
 ; T1 the others.
+FILL_NEXT = HAL1        ; more scratch: there is only one argument
 rt_fill_canvas:
     phb
     pea #$7F7F
@@ -203,6 +203,7 @@ fill_row:
     sta.b T2
     tyx
     and #$FFF8          ; 8 pixels are a tile of 32 bytes
+    sta.b FILL_NEXT
     asl
     asl
     clc
@@ -226,38 +227,39 @@ fill_row:
     ora.b T4
     sta.b T4
     ldx.b T5
-    jsr.w blend
-    bra fill_next
+    bra fill_end
 @wide:
     ldx.b T5
-    jsr.w blend
-    ; Twice the whole tiles between the first and the last.
+    lda.w $0000,x
+    eor.b T0
+    and.b T4
+    eor.b T0
+    sta.w $0000,x
+    lda.w $0010,x
+    eor.b T1
+    and.b T4
+    eor.b T1
+    sta.w $0010,x
+    ; Twice the tiles from the first to the last.
     lda.b T3
+    and #$FFF8
+    sec
+    sbc.b FILL_NEXT
     lsr
     lsr
-    lsr
-    sta.b T5
-    lda.b T2
-    lsr
-    lsr
-    lsr
-    eor #$FFFF
-    clc                 ; last - first - 1
-    adc.b T5
+    cmp #2
     beq fill_last
-    phx
-    asl
     tax
-    lda.l chain_low,x
+    lda.l chain_low-2,x
     sta.b T4
-    lda.l chain_high,x
-    sta.b T5
-    plx
+    lda.l chain_high-2,x
+    sta.b FILL_NEXT
+    ldx.b T5
     lda.b T0
     jmp (T4)
 canvas_middle:          ; the first chain ends here
     lda.b T1
-    jmp (T5)
+    jmp (FILL_NEXT)
 canvas_end:             ; and the second one here
 fill_last:
     lda.b T3
@@ -275,7 +277,17 @@ fill_last:
     clc
     adc.l canvas_rows,x
     tax
-    jsr.w blend
+fill_end:               ; colours a tile's row at X, except the pixels in T4
+    lda.w $0000,x
+    eor.b T0
+    and.b T4
+    eor.b T0
+    sta.w $0000,x
+    lda.w $0010,x
+    eor.b T1
+    and.b T4
+    eor.b T1
+    sta.w $0010,x
 fill_next:
     iny
     iny
@@ -287,20 +299,6 @@ fill_done:
     stz.b CANVAS_BOTTOM
     plb
     rtl
-
-; Colours the row of a tile at X, except the pixels in T4.
-blend:
-    lda.w $0000,x
-    eor.b T0
-    and.b T4
-    eor.b T0
-    sta.w $0000,x
-    lda.w $0010,x
-    eor.b T1
-    and.b T4
-    eor.b T1
-    sta.w $0010,x
-    rts
 
 canvas_planes:
     .word $0000, $00FF, $FF00, $FFFF
