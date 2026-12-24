@@ -12,6 +12,8 @@ hal_end_frame:
     lea (upload_letters).l,a2
     tst.w (rt_canvas_waits).w
     beq .ready
+    tst.l (rt_canvas_rows).w            ; its tiles are still on the screen
+    bne .ready
     lea (upload_canvas).l,a2
 .ready:
     move.l (rt_vcount).w,d0

@@ -245,8 +245,12 @@ upload_canvas:
     jmp upload_letters
 
 ; Once all tiles are there, puts them in the cells of the playfield, whose rows
-; go up in the next blank.
+; go up in the next blank, or in several. Until the last of them has, the screen
+; shows tiles of the other set, which must not change.
 place_canvas:
+    movea.w (rt_canvas_dirty).w,a2
+    move.l (a2),d0
+    and.l d0,(rt_canvas_rows).w
     tst.w (rt_canvas_there).w
     beq .none
     clr.w (rt_canvas_there).w
@@ -261,7 +265,7 @@ place_canvas:
     eori.w #canvas_tiles,(rt_canvas_set).w
     addi.w #canvas_cell,d0
     move.w (rt_canvas_y).w,d1
-    move.l (a2),d5                      ; rows that changed
+    moveq #0,d5                         ; its rows
     moveq #canvas_height-1,d2
 .row:
     andi.w #31,d1
@@ -280,6 +284,8 @@ place_canvas:
     dbra d4,.cell
     addq.w #1,d1
     dbra d2,.row
-    move.l d5,(a2)
+    or.l d5,(a2)
+    move.l d5,(rt_canvas_rows).w
+    move.w a2,(rt_canvas_dirty).w
 .none:
     rts

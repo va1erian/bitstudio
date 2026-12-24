@@ -72,6 +72,8 @@ rt_canvas_x    equ rt_base+$40E
 rt_canvas_y    equ rt_base+$410
 rt_canvas_top  equ rt_base+$412 ; words: the rows of the shape being given
 rt_canvas_bottom equ rt_base+$414
+rt_canvas_rows equ rt_base+$416 ; long: rows of the last picture's cells still to send,
+rt_canvas_dirty equ rt_base+$41A ; word: and the address of its layer's changed rows
 
 ; A voice record.
 V_WAVE  equ 0

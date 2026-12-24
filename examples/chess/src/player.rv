@@ -25,7 +25,10 @@ fn choose_move() {
         wait(1);
         if pad.pressed.start {
             leaves = wants_to_leave();
-            if leaves { return; }
+            if leaves {
+                picked = NOWHERE;
+                return;
+            }
             show_square();
         }
         if !steering() { move_cursor(); }

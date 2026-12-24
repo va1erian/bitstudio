@@ -326,12 +326,15 @@ rt_canvas_left:
     rtl
 
 ; Sends the next tiles of the canvas to the set that is not on the screen,
-; unless letters go up in this blank. The data bank is 0.
+; unless that one is still on it (see place_canvas) or letters go up in this
+; blank. The data bank is 0.
 upload_canvas:
     lda.l $7E0000+CANVAS_WAITS
     beq @none
     tax
-    lda.l $7E0000+LETTERS_TO
+    lda.l $7E0000+CANVAS_ROWS
+    ora.l $7E0000+CANVAS_ROWS+2
+    ora.l $7E0000+LETTERS_TO
     bne @none
     lda #CANVAS_TILES   ; how many are there already
     stx.b T0
@@ -383,8 +386,16 @@ upload_canvas:
     rts
 
 ; Once all tiles are there, puts them in the cells of the playfield, whose rows
-; go up in the next blank. The data bank is $7E.
+; go up in the next blank, or in several. Until the last of them has, the screen
+; shows tiles of the other set, which must not change. The data bank is $7E.
 place_canvas:
+    ldx.w CANVAS_SHOWN
+    lda.b DIRTY,x
+    and.w CANVAS_ROWS
+    sta.w CANVAS_ROWS
+    lda.b DIRTY+2,x
+    and.w CANVAS_ROWS+2
+    sta.w CANVAS_ROWS+2
     lda.w CANVAS_THERE
     bne @there
     rts
@@ -392,6 +403,9 @@ place_canvas:
     stz.w CANVAS_THERE
     lda.w CANVAS_LAYER
     sta.b HAL0
+    asl
+    asl
+    sta.w CANVAS_SHOWN
     lda.w CANVAS_X
     sta.b HAL1
     lda.w CANVAS_Y
@@ -435,7 +449,13 @@ place_canvas:
     cmp.b T3
     bne @cell
     sta.b T1
-    jsr.w mark_row
+    jsr.w mark_row      ; X = twice the row
+    lda.l dirty_low,x
+    ora.w CANVAS_ROWS
+    sta.w CANVAS_ROWS
+    lda.l dirty_high,x
+    ora.w CANVAS_ROWS+2
+    sta.w CANVAS_ROWS+2
     inc.b HAL2
     dec.b T2
     bne @row

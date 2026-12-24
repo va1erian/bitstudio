@@ -96,8 +96,9 @@ fn compute_move() {
     while screen.ticks - from < 40 { wait(1); }
     clear_line(BOTTOM);
     if interrupted {
-        interrupted = false;
         leaves = wants_to_leave();
+        // START may have been pressed in there too.
+        interrupted = false;
     }
 }
 

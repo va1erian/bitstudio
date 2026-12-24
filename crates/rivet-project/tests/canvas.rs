@@ -175,3 +175,31 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
     let picture = same_everywhere(source, 200);
     assert!(picture.iter().filter(|p| **p != [false; 3]).count() == 15 * 23 * 35);
 }
+
+#[test]
+fn no_frame_shows_parts_of_two_pictures() {
+    // A picture is one colour, and the next is shown as soon as it may be.
+    let source = "
+        resource shade: u8 = 1;
+        system draw when canvas.ready() {
+            canvas.rect(0, 0, canvas.width, canvas.height, shade);
+            back.canvas(2, 2);
+            shade = if shade == 1 { 4 } else { 1 };
+        }";
+    for target in Target::ALL {
+        let mut machine = machine(&format!("{CANVAS}\n{source}"), &Unsaved::new(), target);
+        let mut changes = 0;
+        let mut before = [false; 3];
+        for frame in 0..200 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            let picture = colours(machine.as_ref());
+            let first = picture[16 * WIDTH + 16];
+            let whole =
+                (16..136).all(|y| picture[y * WIDTH + 16..][..184].iter().all(|&p| p == first));
+            assert!(whole, "frame {frame} on {}", target.title());
+            changes += u32::from(first != before);
+            before = first;
+        }
+        assert!(changes > 15, "{changes} pictures on {}", target.title());
+    }
+}
