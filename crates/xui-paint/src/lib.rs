@@ -7,20 +7,23 @@
 //!   options bar, a tool grid, the canvas and its panels, mapping input events
 //!   and Paint.NET's keyboard shortcuts to [`view::Msg`] and from there into
 //!   the model.
-//! - [`storage`] is where the host puts a picture; the crate itself opens no
-//!   file.
+//! - [`storage`] is where the host puts a picture and the palettes; the crate
+//!   itself opens no file.
+//! - [`machine`] is how the host tells what becomes of the colours.
 //!
 //! The crate names no backend: the host picks one. `GAPS.md` lists the xui
 //! limitations worked around here, which comments cite as "xui gap: Gn".
 
+pub mod machine;
 pub mod model;
 pub mod render;
 pub mod storage;
 pub mod view;
 pub mod viewport;
 
+pub use machine::Machine;
 pub use model::{Bitmap, Model, Tool};
-pub use storage::Storage;
+pub use storage::{PaletteStore, Storage};
 pub use view::{Msg, Observer, PaintApp, SystemClipboard};
 
 /// The default canvas width in pixels.

@@ -217,7 +217,9 @@ pub fn run_anywhere(rom: &Rom, program: &Program, bus: &mut Bus) -> (u64, u16) {
         cpu.tick(bus);
         if !cpu.is_mid_instruction() {
             let now = u32::from(cpu.registers().pbr) << 16 | u32::from(cpu.registers().pc);
-            if now == last {
+            // `mvn` stays where it is for every byte it copies.
+            let copying = bus.rom[(now & 0x3F_FFFF) as usize & (bus.rom.len() - 1)] == 0x54;
+            if now == last && !copying {
                 return (bus.master - master, cpu.registers().s);
             }
             last = now;

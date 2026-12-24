@@ -19,6 +19,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
         HalOp::DrawLetter => "hal_draw_letter",
+        HalOp::Lines => "hal_lines",
         HalOp::Log => return None,
     })
 }
@@ -166,6 +167,10 @@ impl Gen<'_> {
     /// Arguments go to the runtime's argument words, in order.
     fn hardware(&mut self, dst: Option<LocalId>, op: HalOp, args: &[Expr]) {
         let Some(routine) = routine(op) else { return };
+        if op == HalOp::Lines && self.program.assets.lines.is_empty() {
+            // Only runs of no lines are in range, and the runtime lacks it.
+            return;
+        }
         for (i, (arg, &ty)) in args.iter().zip(op.params()).enumerate() {
             debug_assert!(ty != Ty::I32);
             let address = super::HIGH + 2 * i as u32;

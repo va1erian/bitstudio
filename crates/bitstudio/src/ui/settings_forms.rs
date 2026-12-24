@@ -12,7 +12,7 @@ impl Studio {
         let manifest_edited = self
             .tabs
             .iter()
-            .any(|t| t.document.name == rivet_project::MANIFEST && t.document.dirty());
+            .any(|t| t.name() == rivet_project::MANIFEST && t.dirty());
         if manifest_edited {
             let text = "rivet.toml has unsaved changes. Save or close its tab first.";
             self.open_form(Form::message("Project settings", text), ui);

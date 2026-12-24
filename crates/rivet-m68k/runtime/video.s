@@ -89,6 +89,9 @@ hal_stage:
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin
+; if lines
+    jsr pause_lines
+; end if
     move.w #VDP_HIDE,(VDP_CTRL).l
 ; Loads the stage in rt_args with the display off. stage_table has a pointer
 ; for each stage to 64 colours, the number of loads, and for each load its

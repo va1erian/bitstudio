@@ -212,3 +212,24 @@ fn random_numbers_are_the_same_as_on_pc() {
     assert!(lit(&snes.0).contains(&true));
     assert_eq!(lit(&snes.0), lit(&pc));
 }
+
+/// The variables of the voices and of the lines are neighbours.
+#[test]
+fn music_leaves_the_lines_of_the_picture_alone() {
+    let picture = |start: &str| {
+        let source = format!(
+            "const G: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 128, 64));
+             music TUNE {{ speed: 5, track {{ instrument: strings, notes: \"A3 C4\" }}
+                 track {{ instrument: brass, notes: \"A2\" }} }}
+             start {{ {start} }}
+             system sky {{ screen.gradient(G, 0); back.wave(0, 224, wave(3, 32), 1); }}"
+        );
+        let mut snes = console::boot(&rivet::program(&source));
+        run(&mut snes.0, 90);
+        snes.0.picture().to_vec()
+    };
+    let quiet = picture("");
+    let colours: std::collections::HashSet<_> = quiet.chunks(4).collect();
+    assert!(colours.len() > 20, "no gradient");
+    assert!(quiet == picture("play_music(TUNE);"));
+}

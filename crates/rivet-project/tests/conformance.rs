@@ -344,6 +344,65 @@ fn letters_with_tails_are_the_same() {
 }
 
 #[test]
+fn bars_and_waves_are_the_same() {
+    let source = "const NIGHT: gradient = gradient(0, rgb(0, 0, 40), 223, rgb(60, 0, 60));
+        const WHITE: gradient = gradient(0, rgb(255, 255, 255), 4, rgb(255, 255, 255));
+        const RIPPLE: wave = wave(5, 32);
+        start { for y in 0..28 { for x in 0..8 { back.text(x * 8, y, \"WAVE\"); } } }
+        system show {
+            let t = screen.ticks;
+            screen.gradient(NIGHT, if t < 40 { 0 } else { 3 });
+            screen.bar(WHITE, 100);
+            // Cut off above and below, and wholly off the screen.
+            screen.bar(WHITE, -3);
+            screen.bar(WHITE, 221);
+            screen.bar(WHITE, 224);
+            screen.bar(WHITE, -300);
+            back.scroll(7, 0);
+            back.scroll_lines(16, 24, 50);
+            back.scroll_lines(20, 40, -3);
+            back.wave(60, 40, RIPPLE, 11);
+            back.wave(-10, 20, RIPPLE, 500);
+            back.wave(200, 100, RIPPLE, 0);
+            front.text(4, 15, \"stands\");
+        }";
+    same_everywhere(source, 60, |_| Pad(0));
+}
+
+#[test]
+fn bars_leave_and_scrolls_come_back() {
+    // What has a `y` is gone in the frame after, and what stays is as it was.
+    let source = |extra: &str| {
+        format!(
+            "const WHITE: gradient = gradient(0, rgb(255, 255, 255), 9, rgb(255, 255, 255));
+            const SWAY: wave = wave(9, 30);
+            start {{ back.text(3, 3, \"BACK\"); front.text(9, 9, \"FRONT\"); screen.gradient(WHITE, -5); }}
+            system show {{
+                front.scroll(3, 0);
+                {extra}
+                if screen.ticks > 20 {{ screen.backdrop(rgb(0, 0, 90)); }}
+                if screen.ticks > 30 {{ back.scroll(9, 2); }}
+            }}"
+        )
+    };
+    let busy = source(
+        "if screen.ticks < 25 { screen.bar(WHITE, 50); back.wave(0, 224, SWAY, 3); front.scroll_lines(70, 9, 0); }",
+    );
+    same_everywhere(&busy, 60, |_| Pad(0));
+    for target in Target::ALL {
+        let pictures = [&busy, &source("")].map(|source| {
+            let mut machine = machine(source, &Unsaved::new(), target);
+            for _ in 0..60 {
+                machine.step([Pad(0); 2]).expect("it runs");
+            }
+            bright(machine.as_ref())
+        });
+        let wrong = difference(&pictures[0], &pictures[1]);
+        assert_eq!(wrong, None, "something is left on {}", target.title());
+    }
+}
+
+#[test]
 fn text_that_changes_all_the_time_keeps_no_row_back() {
     // More tiles every frame than a blank can take, and a row that waits.
     let source = "font: 256;

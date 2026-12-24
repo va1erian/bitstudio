@@ -2,6 +2,7 @@
 
 mod errors;
 mod instruments;
+mod raster;
 mod review;
 mod scripts;
 mod values;

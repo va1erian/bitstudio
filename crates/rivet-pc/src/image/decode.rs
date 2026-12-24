@@ -87,6 +87,7 @@ impl<'a> Reader<'a> {
             lettering: self.lettering()?,
             fm: Vec::new(),
             waves: self.list(6, Reader::instrument)?,
+            lines: self.list(2, Reader::u16)?,
         })
     }
 

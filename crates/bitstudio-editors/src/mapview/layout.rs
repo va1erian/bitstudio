@@ -7,10 +7,10 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box, label,
-    number_field, row, separator, spacer, status_bar, toggle_button, vertical_separator,
+    number_field, row, separator, spacer, split, status_bar, toggle_button, vertical_separator,
 };
 use xui_core::backend::Painter;
-use xui_core::widget::{ComboBox, Label, Lucide, NumberField, StatusBar, ToggleButton};
+use xui_core::widget::{ComboBox, Label, Lucide, NumberField, Split, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
 
 use super::paint::{map_painter, palette_painter};
@@ -20,9 +20,19 @@ use super::surface::Surface;
 use super::view::MapMsg;
 use crate::map::Tool;
 
+/// The width the tile panel's fields need.
+const PANEL: Dip = Dip(248.0);
+
+/// The width the tile panel opens at in a view `width` wide: a fifth of it, so
+/// that the tiles are not lost on a large screen.
+pub(super) fn panel_width(width: Dip) -> Dip {
+    Dip((width.0 / 5.0).clamp(PANEL.0, 800.0))
+}
+
 /// The widgets the view changes after mounting.
 pub(super) struct Handles<M: 'static> {
     pub tools: [Handle<ToggleButton<M>>; 5],
+    pub split: Handle<Split<M>>,
     pub canvas: Handle<Surface<M>>,
     pub palette: Handle<Surface<M>>,
     pub tile_set: Handle<ComboBox<M>>,
@@ -36,6 +46,7 @@ impl<M: 'static> Default for Handles<M> {
     fn default() -> Handles<M> {
         Handles {
             tools: std::array::from_fn(|_| Handle::new()),
+            split: Handle::new(),
             canvas: Handle::new(),
             palette: Handle::new(),
             tile_set: Handle::new(),
@@ -60,11 +71,16 @@ pub(super) fn build<M: 'static>(
         .child(view_bar(handles, &lift))
         .child(separator())
         .child(
-            row()
-                .child(tile_panel(state, handles, pictures, &lift).width(248))
-                .child(vertical_separator())
-                .child(surface(state, &handles.canvas, &lift, map_painter, MapMsg::Canvas).fill(1))
-                .fill(1),
+            split(
+                tile_panel(state, handles, pictures, &lift),
+                column().child(
+                    surface(state, &handles.canvas, &lift, map_painter, MapMsg::Canvas).fill(1),
+                ),
+            )
+            .position(PANEL)
+            .min(PANEL, Dip(200.0))
+            .bind(&handles.split)
+            .fill(1),
         )
         .child(status_bar(&["", "", "", ""]).bind(&handles.status))
 }
@@ -158,6 +174,7 @@ fn tile_panel<M: 'static>(
                 .on_select(move |index| choose(MapMsg::TileSet(index)))
                 .bind(&handles.tile_set),
         )
+        .child(tile_zoom(lift))
         .child(
             surface(
                 state,
@@ -179,6 +196,23 @@ fn tile_panel<M: 'static>(
                 .child(spacer())
                 .child(button("Resize").on_click_with(on(lift, MapMsg::Resize))),
         )
+}
+
+/// How large the tiles are shown.
+fn tile_zoom<M: 'static>(lift: &Lift<M>) -> Layout<M> {
+    let zoom = |icon, steps| {
+        button("")
+            .icon(icon)
+            .on_click_with(on(lift, MapMsg::PaletteZoom(steps)))
+    };
+    row()
+        .gap(4)
+        .align(Align::Center)
+        .child(label("Tiles").caption())
+        .child(spacer())
+        .child(zoom(Lucide::Minus, -1))
+        .child(zoom(Lucide::Plus, 1))
+        .child(button("Fit").on_click_with(on(lift, MapMsg::PaletteFit)))
 }
 
 /// One of the two painted grids.

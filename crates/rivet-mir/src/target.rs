@@ -82,6 +82,19 @@ impl Target {
         }
     }
 
+    /// What a colour encoded by [`Target::color`] looks like on this machine;
+    /// 5-bit parts are widened as `rivet-pc/src/video.rs` does.
+    pub fn shown(self, color: u16) -> [u8; 3] {
+        let bits = |shift: u16, mask: u16| color >> shift & mask;
+        match self {
+            Target::MegaDrive => [1, 5, 9].map(|shift| MD_LEVELS[usize::from(bits(shift, 7))]),
+            Target::Pc | Target::Snes => [0, 5, 10].map(|shift| {
+                let level = bits(shift, 31);
+                (level << 3 | level >> 2) as u8
+            }),
+        }
+    }
+
     /// Encodes a playfield cell showing `tile` in `palette`.
     pub const fn cell(self, tile: u16, palette: u16) -> u16 {
         match self {
@@ -127,6 +140,17 @@ mod tests {
         assert_eq!(Target::MegaDrive.color([95, 100, 150]), 0x0844);
         assert_eq!(Target::Snes.color([255, 0, 0]), 0x001F);
         assert_eq!(Target::Snes.color([255, 255, 255]), 0x7FFF);
+    }
+
+    #[test]
+    fn a_shown_colour_encodes_to_itself() {
+        for target in Target::ALL {
+            for color in [[255, 255, 255], [0, 0, 0], [200, 30, 99], [16, 20, 48]] {
+                let native = target.color(color);
+                assert_eq!(target.color(target.shown(native)), native, "{target:?}");
+            }
+            assert_eq!(target.shown(target.color([255, 0, 255])), [255, 0, 255]);
+        }
     }
 
     #[test]

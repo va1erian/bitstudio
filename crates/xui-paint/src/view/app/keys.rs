@@ -24,6 +24,8 @@ pub(super) struct Flags {
     pub frame_keys: Rc<Cell<Option<(Msg, Msg)>>>,
     /// Whether the Text tool has a rasterizer; without one its key does nothing.
     pub has_text: bool,
+    /// The messages whose keys are the host's.
+    pub withheld: Vec<Msg>,
 }
 
 /// Installs the hook on `ui`. `owners` are the controls that leave plain keys
@@ -55,7 +57,7 @@ pub(super) fn install(ui: &Ui<Msg>, menu: &Rc<Menu<Msg>>, owners: [KeyOwner; 4],
         };
         let chosen = chosen.filter(|msg| match msg {
             Msg::Tool(tool) => offered(*tool, flags.has_text),
-            _ => true,
+            _ => !flags.withheld.contains(msg),
         });
         chosen.or_else(|| {
             (flags.float_keys.get() && !blocked)

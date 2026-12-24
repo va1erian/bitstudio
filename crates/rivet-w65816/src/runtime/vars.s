@@ -40,9 +40,10 @@ LAST_SIZE = $2314       ; and size in pixels, or 0 for none yet
 LETTERS_FROM = $2316    ; the tiles of letters to upload, from the first
 LETTERS_TO = $2318      ; up to before this one
 LETTERS_LATE = $231A    ; for how many blanks rows waited for them
-VOICE_WAVE = $2320      ; per voice: its wave, how many frames that has left,
+                       ; $231C to $2325 are those of lines.s
+VOICE_WAVE = $2330      ; per voice: its wave, how many frames that has left,
                        ; 1 + the instrument whose envelope is set, let go
-VOICE_NEW = $2350       ; per voice: nonzero when the program changed its note
+VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note
 SND_QUEUE = $2400       ; 128 words: register, value
 LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

@@ -17,12 +17,13 @@ const BANKS: u32 = 64;
 /// Files below 64 KiB are taken for LoROM; this leaves a margin.
 const MIN_SIZE: usize = 0x2_0000;
 
-const PARTS: [&str; 8] = [
+const PARTS: [&str; 9] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
     include_str!("runtime/video.s"),
     include_str!("runtime/letters.s"),
+    include_str!("runtime/lines.s"),
     include_str!("runtime/sprite.s"),
     include_str!("runtime/sound.s"),
     include_str!("runtime/apu.s"),
@@ -38,10 +39,30 @@ pub(crate) struct Function {
     pub callers: Vec<usize>,
 }
 
-fn runtime(prelude: &str, init: &str) -> String {
+/// The runtime without its parts between `; if lines` and `; end if`, unless
+/// the program has such lines, and else without those for `; if no lines`.
+fn select(text: &str, lines: bool) -> String {
+    let mut keep = true;
+    let mut out = String::new();
+    for line in text.lines() {
+        match line {
+            "; if lines" => keep = lines,
+            "; if no lines" => keep = !lines,
+            "; end if" => keep = true,
+            _ if keep => {
+                out.push_str(line);
+                out.push('\n');
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn runtime(prelude: &str, init: &str, lines: bool) -> String {
     let mut out = format!("{prelude}\n.org ${RUNTIME:06X}\n");
     for part in PARTS {
-        out.push_str(part);
+        out.push_str(&select(part, lines));
     }
     out.push_str(include_str!("runtime/math.s"));
     out.push_str(&math::products());
@@ -100,14 +121,16 @@ fn shorten_calls(functions: &mut [Function], at: &[u32]) {
     }
 }
 
-/// Assembles the whole ROM: the program, its data and the runtime.
+/// Assembles the whole ROM: the program, its data and the runtime, with what
+/// single `lines` need if the program has them.
 pub(crate) fn link(
     prelude: &str,
     init: &str,
     mut functions: Vec<Function>,
     data: Vec<String>,
+    lines: bool,
 ) -> Result<Output, BuildError> {
-    let runtime = runtime(prelude, init);
+    let runtime = runtime(prelude, init, lines);
     let mut space = Space::new(measure(&runtime)?)?;
     let mut at = Vec::with_capacity(functions.len());
     for function in &functions {

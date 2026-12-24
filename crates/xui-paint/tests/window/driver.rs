@@ -3,6 +3,7 @@
 //! the running window.
 
 use std::cell::{Cell, RefCell};
+use std::path::Path;
 use std::rc::Rc;
 
 use xui_canvas::snapshot::{Snapshot, Stage, render_with};
@@ -12,7 +13,8 @@ use xui_core::geometry::Rect;
 use xui_core::image::Image;
 use xui_core::message::{Key, Modifiers, MouseButton};
 use xui_core::widget::{Menu, TaskDialogAction};
-use xui_paint::view::{Observer, PaintApp, Setup, SystemClipboard};
+use xui_paint::model::Bitmap;
+use xui_paint::view::{Command, Observer, PaintApp, Setup, SystemClipboard, menu_item};
 use xui_paint::viewport::Viewport;
 use xui_paint::{Msg, Storage};
 
@@ -313,4 +315,18 @@ pub fn is(image: &Image, x: u32, y: u32, color: [u8; 4]) -> bool {
 /// Part `part` of the status bar: position, size, tool, message, zoom.
 pub fn status(observer: &Seen, part: usize) -> String {
     observer.borrow().status[part].clone()
+}
+
+/// Leaves `image` in `target/snapshots` for a person to look at.
+pub fn keep(image: &Image, name: &str) {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/snapshots");
+    std::fs::create_dir_all(&folder).expect("a folder for snapshots");
+    let png = Bitmap::from_image(image).encode_png().expect("encode");
+    std::fs::write(folder.join(name), png).expect("write");
+}
+
+/// Whether the View menu's row for `command` has a check mark.
+pub fn is_checked(parts: &Parts, command: Command) -> bool {
+    let row = menu_item(Msg::Command(command)).expect("a row");
+    parts.menu.is_checked(row)
 }

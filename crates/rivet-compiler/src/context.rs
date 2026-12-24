@@ -8,6 +8,7 @@ use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
+use crate::raster::Raster;
 use crate::types::Type;
 
 /// Something went wrong and has been reported.
@@ -88,6 +89,8 @@ pub struct Pools {
     pub maps: TableId,
     pub notes: TableId,
     pub cells: TableId,
+    /// Where the lines of gradients and waves are; see `raster.rs`.
+    pub rasters: TableId,
 }
 
 /// How many constants may wait for each other, so that hostile input cannot
@@ -115,6 +118,7 @@ pub struct Context<'a> {
     pub tables: Vec<Table>,
     pub pools: Pools,
     pub instruments: Instruments<'a>,
+    pub raster: Raster,
     pub texts: HashMap<String, u16>,
     pub problems: &'a mut Vec<Diagnostic>,
 }

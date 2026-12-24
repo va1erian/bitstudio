@@ -1,0 +1,45 @@
+// Copper Coast: what can be done with single lines of the picture.
+//
+// main.rv    which effects are shown
+// coast.rv   what is on the playfields, the boat, the words and the music
+// effects.rv the sky, the bars, the bands and the waves
+//
+// Lines of the screen, from above:
+//     0-7    the pictures per second
+//    16-55   the sign; bars pass behind its cut-out letters
+//    64-103  clouds in front of the sun, which stands still
+//   104-143  far hills, then near ones
+//   144-223  the sea
+
+enum Show { All, Gradient, Bars, Bands, Waves }
+
+resource show: Show = Show::All;
+
+start {
+    make_coast();
+    play_music(TIDE);
+}
+
+system choose {
+    if pad.pressed.a { choose_show(next(show)); }
+    if pad.pressed.start { choose_show(Show::All); }
+}
+
+fn choose_show(what: Show) {
+    show = what;
+    show_words();
+}
+
+fn next(now: Show) -> Show {
+    match now {
+        Show::All => Show::Gradient,
+        Show::Gradient => Show::Bars,
+        Show::Bars => Show::Bands,
+        Show::Bands => Show::Waves,
+        Show::Waves => Show::All,
+    }
+}
+
+fn shows(what: Show) -> bool {
+    show == Show::All || show == what
+}

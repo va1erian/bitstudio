@@ -6,6 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::model::Swatches;
+
 /// Where a paint document is saved and loaded.
 pub trait Storage {
     /// Writes `bytes`. An error is a short, human-readable message.
@@ -38,4 +40,21 @@ pub trait Storage {
     fn default_path(&self) -> Option<PathBuf> {
         None
     }
+}
+
+/// Where palettes are kept, to use one again for another picture.
+pub trait PaletteStore {
+    /// The names of what [`load`](PaletteStore::load) can read, in the order to
+    /// list them.
+    fn list(&self) -> Vec<String>;
+
+    /// Reads the colours of `name`, one of the listed ones.
+    fn load(&self, name: &str) -> Result<Swatches, String>;
+
+    /// How a palette saved as `name`, which the user typed, will be listed.
+    fn saved_name(&self, name: &str) -> String;
+
+    /// Keeps `swatches` under a name the user typed, replacing a palette that
+    /// has it.
+    fn save(&self, name: &str, swatches: &Swatches) -> Result<(), String>;
 }

@@ -11,6 +11,7 @@ use super::{Msg, PaintApp};
 use crate::model::Tool;
 use crate::view::Command;
 use crate::view::sysclip::SystemClipboard;
+use crate::viewport::{GRID_ZOOM, TILE_GRID_ZOOM};
 
 /// Which of the three pastes is waiting for the canvas-size answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,13 +39,14 @@ impl PaintApp {
             Command::ZoomToWindow => self.canvas.zoom_fit(),
             Command::ActualSize => self.canvas.actual_size(),
             Command::PixelGrid => {
-                let state = if self.canvas.toggle_grid() {
-                    "on"
-                } else {
-                    "off"
-                };
-                self.message = Some(format!("Pixel grid {state}"));
+                let on = self.canvas.toggle_grid(|grids| &mut grids.pixels);
+                self.grid_toggled("Pixel grid", on, GRID_ZOOM);
             }
+            Command::TileGrid => {
+                let on = self.canvas.toggle_grid(|grids| &mut grids.tiles);
+                self.grid_toggled("Tile grid", on, TILE_GRID_ZOOM);
+            }
+            Command::TileLayout => self.tiles.toggle(ui, &self.model),
             Command::SelectAll => self.model.select_all(),
             Command::Deselect => self.model.deselect(),
             Command::InvertSelection => self.model.invert_selection(),
@@ -72,12 +74,28 @@ impl PaintApp {
             Command::Paste => self.paste(ui, PasteKind::Float),
             Command::PasteNewLayer => self.paste(ui, PasteKind::NewLayer),
             Command::PasteNewImage => self.paste(ui, PasteKind::NewImage),
+            Command::Palettes => self.open_palettes(ui),
+            Command::PaletteFromPicture => self.take_palette(),
+            Command::DefaultPalette => self.reset_palette(),
+            Command::MatchPalette => self.match_palette(),
             Command::ResizeImage => self.open_resize(ui),
             other => {
                 let handled = self.layer_command(ui, other) || self.adjust_command(ui, other);
                 debug_assert!(handled, "{} does nothing", other.label());
             }
         }
+    }
+
+    /// Says that a grid was turned on or off, and from which zoom it shows
+    /// when it cannot be seen yet.
+    fn grid_toggled(&mut self, name: &str, on: bool, from: f64) {
+        self.message = Some(match on {
+            false => format!("{name} off"),
+            true if self.canvas.viewport().zoom() < from => {
+                format!("{name} on, shown from {}%", (from * 100.0) as u32)
+            }
+            true => format!("{name} on"),
+        });
     }
 
     /// The status message for the outcome of an action.

@@ -3,8 +3,7 @@
 //! Everything that is particular to the language ends here: entities become
 //! arrays with a component mask, queries become loops, events become calls,
 //! and assets become constants. The library part of the language is
-//! `prelude.rv`, `letters.rv` and `instruments.rv`, compiled together with
-//! every program.
+//! in `prelude`, compiled together with every program.
 
 mod assets;
 mod builtins;
@@ -16,6 +15,7 @@ mod instruments;
 mod lower;
 mod program;
 mod prune;
+mod raster;
 mod sound;
 mod types;
 
@@ -64,12 +64,19 @@ pub const MAX_ENTITIES: u16 = 512;
 pub const PRELUDE_FILE: u16 = u16::MAX;
 
 /// The declarations of the instruments that come with the language.
-pub const INSTRUMENTS: &str = include_str!("instruments.rv");
+pub const INSTRUMENTS: &str = include_str!("prelude/instruments.rv");
 
+/// The prelude is one source: its parts are apart only for the reader.
 const PRELUDE: &str = concat!(
-    include_str!("prelude.rv"),
-    include_str!("letters.rv"),
-    include_str!("instruments.rv")
+    include_str!("prelude/entities.rv"),
+    include_str!("prelude/frames.rv"),
+    include_str!("prelude/playfields.rv"),
+    include_str!("prelude/letters.rv"),
+    include_str!("prelude/screen.rv"),
+    include_str!("prelude/raster.rv"),
+    include_str!("prelude/numbers.rv"),
+    include_str!("prelude/sound.rv"),
+    include_str!("prelude/instruments.rv"),
 );
 
 /// Compiles a program.

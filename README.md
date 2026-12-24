@@ -22,6 +22,11 @@ on every machine, diced heroes, an overworld, scripts, shops, random encounters,
 *[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at
 60 frames a second on all three.*
 
+![Copper Coast: the morning on the PC, sunset on the Mega Drive, night on the Super Nintendo](docs/images/copper.png)
+
+*[Copper Coast](examples/copper), a day by the sea made of raster effects: a colour
+and a scroll for each line of the picture.*
+
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 
@@ -54,6 +59,8 @@ system fall {
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **Instruments** are FM synthesis on the Mega Drive and wavetables on the Super
   Nintendo and the PC, from a library or your own.
+- **Gradients, copper bars and waves**: colours and scroll that change from line
+  to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
@@ -112,7 +119,8 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 - Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
   to roughly 40 while about 18 or more things move at once.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
-  window layers, no raster effects.
+  window layers. Lines of the picture can have their own backdrop colour and
+  sideways scroll, nothing else.
 - Sound is six voices of FM or wavetable instruments; recorded samples cannot be
   played.
 - No cartridge saves.

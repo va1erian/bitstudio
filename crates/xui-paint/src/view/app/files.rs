@@ -24,7 +24,6 @@ impl PaintApp {
     /// Whether a modal dialog, a prompt or the colour editor has the window.
     pub(super) fn modal_open(&self, ui: &Ui<Msg>) -> bool {
         self.paste_size.is_open()
-            || self.about.is_open()
             || self.unsaved.is_open()
             || self.flatten_prompt.is_open()
             || self.editor.is_open(ui)

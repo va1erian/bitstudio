@@ -44,6 +44,7 @@ name.
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
 | `image`, `map`, `sound`, `music` | an asset declared in the program |
 | `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
+| `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
 | `text` | a string constant |
 | `script` | a script declared in the program, or `none` |
 | an `enum` | one of its names |
@@ -234,7 +235,7 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
-| `screen.backdrop(color)` | the colour behind everything |
+| `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
 
@@ -304,6 +305,61 @@ of `front.text` are only in video memory if the program uses `text`, `number` or
 A letter drawn covers what was right of it in its tiles and keeps what was left, so
 write a line from left to right. It costs a console about a thirtieth of a frame,
 many times a tile of `front.text`. Write a text when it changes, not in every frame.
+
+### Lines with a colour or a scroll of their own
+
+The backdrop can change its colour from line to line, and a playfield its scroll:
+skies, copper bars, water, and clouds that pass at several speeds.
+
+```rust
+// Lines and their colours; those between are mixed.
+const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
+const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+// Up to 3 pixels each way, repeating every 32 lines.
+const RIPPLE: wave = wave(3, 32);
+
+system coast {
+    screen.gradient(DUSK, 0);
+    screen.bar(COPPER, 40 + (sin(screen.ticks as u8) * 20.0) as i16);
+    back.scroll_lines(0, 48, (screen.ticks / 4) as i16);    // far clouds
+    back.wave(150, 74, RIPPLE, screen.ticks);               // water
+}
+```
+
+| | |
+|---|---|
+| `gradient(line, color, line, color, ..)` | made by the compiler: lines 0 to 1023, going up, and `rgb` colours |
+| `wave(pixels, lines)` | made by the compiler: 0 to 256 pixels each way, a period of 2 to 1024 lines |
+| `screen.gradient(DUSK, from)` | behind everything, with its line `from` at the top; stays until `screen.backdrop` or another gradient |
+| `screen.bar(COPPER, y)` | a short gradient over it; the earlier covers the later |
+| `back.scroll_lines(y, h, x)` | these lines of the screen show the playfield from pixel `x` |
+| `back.wave(y, h, RIPPLE, phase)` | these lines sway around the scroll of `back`; add to `phase` to move the wave |
+| `DUSK.height` | the last line named, plus 1 |
+
+[Copper Coast](../examples/copper) shows them all. `front` has the last two methods as
+well. Both types are values: a resource can
+hold the gradient of the hour, and a `const` array waves that swell.
+
+- What has a `y` is for **one frame**, as with `screen.draw`, so a system repeats it.
+- Lines are those of the **screen**, not of the playfield.
+- Gradients and bars show only where both playfields are **transparent**: leave
+  the sky out of the picture.
+- In one frame there can be 8 bars, and 8 `scroll_lines` and `wave` for each
+  playfield; more are ignored. What is off the screen is cut off.
+- The gradients and waves of a program share 16160 lines. A gradient takes as many
+  as its height, and a wave its period and 223 more.
+
+**What it costs.** A gradient that stays as it is takes a Super Nintendo about 4%
+of a frame, and a Mega Drive 0.16% for each change of colour. That console has only
+8 steps of each of red, green and blue, so a sky shows stripes, some 10 to 30. When
+bars move, or the gradient does, the colours are made again: at least another 6% on
+a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
+and 4%. A period that is a power of two is faster.
+
+On a **Mega Drive**, a division just before a change of colour delays it, and the
+first pixels of that line keep the old one. In a gradient that is hard to see;
+avoid many divisions in a game with bars. The border above the picture has the
+colour of the first line, or in a frame that is late, of the last.
 
 `target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
 leaves only one branch in the program.
@@ -466,7 +522,7 @@ settings, `wave { noise: true }` those from `attack` on. A program has room for
 the waves it plays, up to 64 together, and at most 255 instruments.
 
 The language's own are written the same way, in
-[instruments.rv](../crates/rivet-compiler/src/instruments.rv).
+[instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
 
 ## Other functions
 

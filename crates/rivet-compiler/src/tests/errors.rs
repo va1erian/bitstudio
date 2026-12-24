@@ -153,6 +153,72 @@ fn letters_need_tiles_to_be_drawn_into() {
     one("font: 9; font: 8;", "one font");
 }
 
+#[test]
+fn gradients_and_waves_are_checked() {
+    let gradient = |args: &str| format!("const A: gradient = gradient({args});");
+    for (args, part) in [
+        ("", "lines, each with a colour"),
+        ("0, rgb(0, 0, 0), 9", "lines, each with a colour"),
+        (
+            "9, rgb(0, 0, 0), 9, rgb(1, 1, 1)",
+            "line 9 has to come after line 9",
+        ),
+        (
+            "9, rgb(0, 0, 0), 4, rgb(1, 1, 1)",
+            "line 4 has to come after line 9",
+        ),
+        ("-1, rgb(0, 0, 0)", "go from 0 to 1023"),
+        ("1024, rgb(0, 0, 0)", "go from 0 to 1023"),
+        ("0, 5", "expected `color`, found `i16`"),
+        ("0, rgb(0, 0)", "`rgb` takes 3 values"),
+        (
+            "0, if true { rgb(0, 0, 0) } else { rgb(1, 1, 1) }",
+            "mixes `rgb(..)`",
+        ),
+        ("0, B", "there is no `B`"),
+    ] {
+        one(&gradient(args), part);
+    }
+    one(
+        "const C: color = C; const A: gradient = gradient(0, C);",
+        "defined by itself",
+    );
+    let wave = |args: &str| format!("const A: wave = wave({args});");
+    for (args, part) in [
+        ("3", "`wave` takes 2 values"),
+        ("-1, 32", "from 0 to 256"),
+        ("3, 1", "from 2 to 1024"),
+        ("3, 1025", "from 2 to 1024"),
+    ] {
+        one(&wave(args), part);
+    }
+    body(
+        "let b = wave(screen.ticks as i16, 9);",
+        "known when the program is compiled",
+    );
+    one("resource gradient: u8 = 0;", "part of the language");
+    one("fn wave() { }", "part of the language");
+    body(
+        "screen.bar(wave(1, 9), 0);",
+        "expected `gradient`, found `wave`",
+    );
+    let many: String = (0..16)
+        .map(|i| {
+            format!("const A{i}: gradient = gradient(0, rgb({i} * 15, 0, 0), 1023, rgb(0, 99, 0));")
+        })
+        .collect();
+    one(&many, "take more than 16384 lines");
+}
+
+/// A mistake is reported at its own place, not at the function's name.
+#[test]
+fn a_stop_out_of_order_is_shown_where_it_is() {
+    let source = "const A: gradient = gradient(9, rgb(0, 0, 0), 4, rgb(1, 1, 1));";
+    let problems = try_compile(source, Target::Snes).expect_err("it has a problem");
+    let span = problems[0].span;
+    assert_eq!(&source[span.start as usize..span.end as usize], "4");
+}
+
 /// Truncated and shuffled programs must never crash the compiler.
 #[test]
 fn broken_programs_are_only_errors() {
@@ -162,7 +228,10 @@ fn broken_programs_are_only_errors() {
         system s when screen.ticks > 5 { for e @ (c: mut C, p: Pos) without Sprite {
             c.v += p.x.abs().min(3.0); if e.has(C) { despawn e; } emit Hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
-        instrument P { note: \"C2\", fm { noise: true } wave { waves: \"9 | 5 3\" } } start { play(S); front.text(1, 1, \"x\"); f(3); }";
+        instrument P { note: \"C2\", fm { noise: true } wave { waves: \"9 | 5 3\" } }
+        const G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
+        start { play(S); front.text(1, 1, \"x\"); f(3);
+        screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";
     assert!(try_compile(source, Target::MegaDrive).is_ok());
     for end in 0..source.len() {
         let _ = try_compile(&source[..end], Target::Snes);

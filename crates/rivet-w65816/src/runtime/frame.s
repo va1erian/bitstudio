@@ -48,6 +48,9 @@ rt_end_frame:
     jsr.w upload_palette
 @colours_done:
     jsr.w upload_scroll
+; if lines
+    jsr.w show_lines
+; end if
     sep #$20
     .a8
     lda.b BRIGHT
@@ -159,7 +162,13 @@ upload_rows:
     .a16
     lda #$1801          ; two registers, to $2118
     sta $4300
+; if lines
+    lda.l $7E0000+HDMA_ON
+    tay                 ; STY $420B starts channel 0 and keeps HDMA on
+; end if
+; if no lines
     ldy #$0001          ; STY $420B starts channel 0 and leaves HDMA off
+; end if
     lda.l $7E0000+ROW_NEXT
     sta.b T0
     and #$001E

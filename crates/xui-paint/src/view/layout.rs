@@ -2,21 +2,22 @@
 //!
 //! ```text
 //! +--------------------------------------------------------+
-//! | File Edit View Image Layers Adjustments Help           |  menu bar
+//! | File Edit View Image Layers Adjustments Palette        |  menu bar
 //! | Paintbrush   Width: [4]   Hardness: [100]              |  tool options bar
 //! +----+----------------------------------+----------------+
 //! |tool|                                  | Colors         |
 //! |grid|  canvas (or the colour editor)   | primary/second |
-//! | 2  |                                  | 32 swatches    |
-//! |    |                                  | Layers + strip |
-//! |    |                                  | History        |
+//! | 2  |                                  | palette        |
+//! |    |                                  | final colours  |
+//! |    |                                  | Layers, History|
 //! +----+----------------------------------+----------------+
 //! | 100, 40 | 320 x 240 | Pencil | message                 |  status bar
 //! +--------------------------------------------------------+
 //! ```
 //!
-//! The right column holds the Colors panel, the Layers panel with its button
-//! strip and the collapsible History list ([`super::sidebar`]).
+//! The right column holds the Colors panel, the finished colours, the Layers panel with its button
+//! strip and the collapsible History list ([`super::sidebar`]). The Tile Layout
+//! panel ([`super::tiles`]) opens between the canvas and that column.
 
 use std::rc::Rc;
 
@@ -33,8 +34,10 @@ use super::menu;
 use super::options::{self, Options};
 use super::palette::Palette;
 use super::sidebar::Sidebar;
+use super::tiles::TilesPanel;
 use super::toolbar::{self, ToolStrip};
 use super::{AdjustKind, Msg, PaintCanvas};
+use crate::machine::Machine;
 use crate::model::{Pixel, Side, Tool};
 
 /// The menu bar's design height.
@@ -137,6 +140,7 @@ pub(super) struct Widgets {
     pub props: LayerPropsDialog,
     pub frames: Frames,
     pub sidebar: Sidebar,
+    pub tiles: TilesPanel,
     pub status: Rc<StatusBar<Msg>>,
 }
 
@@ -144,8 +148,15 @@ pub(super) struct Widgets {
 /// grid, the canvas (with the colour editor stacked over it) and the Colors
 /// panel in the middle, the status bar along the bottom.
 ///
-/// `families` are the fonts of the Text tool's rasterizer, `None` without one.
-pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widgets> {
+/// `families` are the fonts of the Text tool's rasterizer, `None` without one;
+/// `machines` are the host's, to choose the finished colours of, and
+/// `move_label` what the View menu calls moving the editor elsewhere.
+pub(super) fn mount(
+    ui: &Ui<Msg>,
+    families: Option<Vec<String>>,
+    machines: &[Rc<dyn Machine>],
+    move_label: Option<&'static str>,
+) -> Result<Widgets> {
     let has_text = families.is_some();
     let (menu_handle, canvas, toolbar, palette, status) = (
         Handle::new(),
@@ -158,11 +169,13 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widge
     let editor = ColorEditor::new();
     let props = LayerPropsDialog::new();
     let frames = Frames::new();
-    let (resize, canvas_size) = frames.over_canvas();
-    let sidebar = Sidebar::new();
+    let [resize, canvas_size, palettes] = frames.over_canvas();
+    let machines: Vec<String> = machines.iter().map(|machine| machine.name()).collect();
+    let sidebar = Sidebar::new(machines);
+    let tiles = TilesPanel::new();
     ui.root(
         column().children((
-            menu::bar().bind(&menu_handle).height(MENU_HEIGHT),
+            menu::bar(move_label).bind(&menu_handle).height(MENU_HEIGHT),
             options::row(&options).fixed(OPTIONS_HEIGHT),
             row()
                 .children((
@@ -188,8 +201,10 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widge
                             props.layout(),
                             resize,
                             canvas_size,
+                            palettes,
                         ))
-                        .fill(1),
+                        .fill(2),
+                    tiles.layout(),
                     sidebar.layout(&palette).width(COLORS_WIDTH),
                 ))
                 .fill(1),
@@ -199,16 +214,19 @@ pub(super) fn mount(ui: &Ui<Msg>, families: Option<Vec<String>>) -> Result<Widge
     editor.hide_initially(ui);
     props.hide_initially(ui);
     frames.hide_initially(ui);
+    let canvas = canvas.get();
+    tiles.attach(ui, &canvas);
     Ok(Widgets {
         menu: menu_handle.get(),
         options,
-        canvas: canvas.get(),
+        canvas,
         toolbar: toolbar.get(),
         palette: palette.get(),
         editor,
         props,
         frames,
         sidebar,
+        tiles,
         status: status.get(),
     })
 }

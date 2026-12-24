@@ -16,6 +16,7 @@ pub(super) fn passes(msg: &Msg) -> bool {
             | Msg::Resize(_)
             | Msg::CanvasSize(_)
             | Msg::Adjust(..)
+            | Msg::Palettes(_)
             | Msg::Unsaved(_)
             | Msg::Flatten(_)
             | Msg::DialogClosed
@@ -62,7 +63,6 @@ impl PaintApp {
             self.paste_size.close();
             self.pending_paste = None;
         }
-        self.about.close();
         self.unsaved.close();
         self.flatten_prompt.close();
         self.pending_save = None;

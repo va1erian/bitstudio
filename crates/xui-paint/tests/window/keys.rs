@@ -239,7 +239,7 @@ fn the_view_menu_zooms_by_key_and_by_row() {
         stage.emit(Msg::Command(Command::PixelGrid));
         assert_eq!(status(observer, 3), "Pixel grid off");
         stage.emit(Msg::Command(Command::PixelGrid));
-        assert_eq!(status(observer, 3), "Pixel grid on");
+        assert_eq!(status(observer, 3), "Pixel grid on, shown from 800%");
     });
 }
 

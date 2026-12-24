@@ -7,6 +7,7 @@ use std::path::Path;
 
 use bitstudio_editors::{MapFile, MapMsg, MapWindow, MapWindowMsg, PictureWindow};
 use common::{ball, project, read_picture, snapshot_path, write_picture};
+use rivet_mir::Target;
 use xui_canvas::snapshot::{Snapshot, SnapshotError, render_with};
 use xui_core::backend::BackendError;
 use xui_core::widget::TaskDialogAction;
@@ -83,7 +84,7 @@ fn picture_conflict(name: &str, command: usize) -> (Vec<[u8; 4]>, Vec<[u8; 4]>) 
     finished(render_with(
         Snapshot::new(Dip(900.0), Dip(640.0)),
         move |ui| {
-            PictureWindow::build(ui, build, |_| {})
+            PictureWindow::build(ui, build, Target::MegaDrive, |_| {})
                 .map_err(|error| BackendError::Other(error.to_string()))
         },
         move |stage| {
@@ -147,7 +148,7 @@ fn a_picture_changed_before_closing_stays_open_until_answered() {
     let outcome = render_with(
         Snapshot::new(Dip(900.0), Dip(640.0)),
         move |ui| {
-            PictureWindow::build(ui, build, |_| {})
+            PictureWindow::build(ui, build, Target::MegaDrive, |_| {})
                 .map_err(|error| BackendError::Other(error.to_string()))
         },
         move |stage| {

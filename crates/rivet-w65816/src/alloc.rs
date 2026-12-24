@@ -12,8 +12,9 @@
 //! | `$2000-$47FF` | the runtime's buffers |
 //! | `$4800-$FFFF` | globals |
 //!
-//! Bank `$7F` begins with the tiles that letters are drawn into. Arrays that do
-//! not fit in `$7E` go behind them, smallest first in `$7E`.
+//! Bank `$7F` begins with the tiles that letters are drawn into and the values of
+//! single lines. Arrays that do not fit in `$7E` go behind them, smallest first in
+//! `$7E`.
 //!
 //! Without recursion every local can have a fixed address. Two functions may
 //! share one when neither can be active while the other is.
@@ -31,6 +32,9 @@ pub(crate) const MATH_R: u16 = 0x18;
 pub(crate) const TEMPS: u16 = 0x60;
 /// Bytes of temporaries.
 pub(crate) const TEMPS_SIZE: u16 = 0x40;
+/// What `runtime/lines.s` keeps: two tables of 224 words for each of three kinds
+/// of value.
+const LINE_BYTES: u32 = 3 * 2 * 2 * 224;
 /// Where global arrays and the remaining scalars start.
 pub(crate) const GLOBALS: u16 = 0x4800;
 
@@ -40,6 +44,8 @@ pub(crate) struct Allocation {
     /// Which globals are in bank `$7F`.
     far: Vec<bool>,
     locals: Vec<Vec<u16>>,
+    /// Where in `$7F` the values of single lines are, if there are any.
+    pub lines: u32,
     /// The offset in `$7E` above the last global there.
     pub globals_end: u32,
     /// The offset in `$7F` above everything there.
@@ -88,8 +94,10 @@ impl Allocation {
         // to be read often.
         let mut order: Vec<usize> = (0..program.globals.len()).collect();
         order.sort_by_key(|&i| (program.globals[i].len.is_some(), size(i)));
-        let letters = 32 * u32::from(program.assets.lettering.tiles);
-        let (mut next, mut next_far) = (u32::from(GLOBALS), letters);
+        let lines = 32 * u32::from(program.assets.lettering.tiles);
+        let has_lines = !program.assets.lines.is_empty();
+        let far_arrays = lines + if has_lines { LINE_BYTES } else { 0 };
+        let (mut next, mut next_far) = (u32::from(GLOBALS), far_arrays);
         for i in order {
             if let Some(at) = placed.globals[i] {
                 globals[i] = at;
@@ -111,6 +119,7 @@ impl Allocation {
             globals,
             far,
             locals: placed.locals,
+            lines,
             globals_end: next,
             far_end: next_far,
         })

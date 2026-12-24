@@ -2,6 +2,7 @@
 
 use super::super::shortcuts::tool_hint;
 use super::PaintApp;
+use crate::view::Hint;
 
 impl PaintApp {
     /// Rewrites the status bar parts.
@@ -17,12 +18,13 @@ impl PaintApp {
             None => format!("{width} x {height}"),
         };
         let tool = self.model.tool().label().to_string();
-        // A hovered tool names itself over the last message while the pointer is
+        // A hovered tool or colour names itself over the last message while the pointer is
         // on the grid.
-        let message = match self.hint {
-            Some(tool) => tool_hint(tool),
-            None => self.message.clone().unwrap_or_default(),
-        };
+        let hint = self.hint.and_then(|hint| match hint {
+            Hint::Tool(tool) => Some(tool_hint(tool)),
+            other => self.color_hint(other),
+        });
+        let message = hint.or_else(|| self.message.clone()).unwrap_or_default();
         self.status.set_text(0, &position);
         self.status.set_text(1, &size);
         self.status.set_text(2, &tool);
@@ -45,7 +47,7 @@ impl PaintApp {
         observer.text_editing = self.model.is_editing_text();
         observer.zoom_percent = zoom_percent;
         observer.view_origin = self.canvas.offset();
-        observer.editing = self.editing.map(|(side, _)| side);
+        observer.editing = self.editing.as_ref().and_then(|editing| editing.side());
         observer.layers = self
             .model
             .document()

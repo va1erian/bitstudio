@@ -115,6 +115,52 @@ fn each_stage_has_its_own_tiles_and_colours() {
     }
 }
 
+/// The stage changes while lines have a colour and a scroll of their own, which
+/// go on afterwards as if nothing had happened.
+#[test]
+fn lines_stay_through_a_change_of_stage() {
+    let source = r#"
+        tiles DAY = "day.png";
+        tiles NIGHT = "night.png";
+        stage DAYTIME { DAY }
+        stage NIGHTTIME { NIGHT }
+        const SKY: gradient = gradient(0, rgb(0, 0, 80), 223, rgb(240, 80, 0));
+        const SWAY: wave = wave(9, 32);
+        start { screen.gradient(SKY, 0); show(false); }
+        fn show(night: bool) {
+            for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
+        }
+        resource age: u16 = 0;
+        system change {
+            age += 1;
+            if age == CHANGE { screen.stage(NIGHTTIME); show(true); }
+            back.wave(100, 60, SWAY, 0);
+        }
+    "#;
+    let files = Unsaved::from([
+        ("day.png".into(), picture(24, 8, 0)),
+        ("night.png".into(), picture(24, 8, 100)),
+    ]);
+    for target in Target::ALL {
+        println!("{}", target.title());
+        let after = |change: &str, frames: u32| {
+            let mut machine = machine(&source.replace("CHANGE", change), &files, target);
+            run(machine.as_mut(), frames);
+            machine
+        };
+        // In the first frame, and when the lines have been there for a while.
+        let early = after("1", 70);
+        for change in ["37", "38", "39", "40"] {
+            let late = after(change, 70);
+            shows(late.as_ref(), (16, 16), (24, 8), 100);
+            assert!(early.picture() == late.picture(), "changed at {change}");
+        }
+        // The sky is there: it has no line of the colour below it.
+        let row = early.size().0 as usize * 4;
+        assert_ne!(early.picture()[..4], early.picture()[223 * row..][..4]);
+    }
+}
+
 /// 928 different tiles of black and white.
 fn noise() -> Vec<u8> {
     let (width, height) = (256, 232);

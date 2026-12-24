@@ -13,11 +13,12 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 8] = [
+const RUNTIME: [&str; 9] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
     include_str!("../runtime/letters.s"),
+    include_str!("../runtime/lines.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
     include_str!("../runtime/math.s"),
@@ -56,13 +57,44 @@ fn header(title: &str) -> String {
     out
 }
 
-fn source(program: &Program, generated: &str) -> String {
+/// What the runtime does differently in a program with `HalOp::Lines`: where
+/// the horizontal interrupt goes, and the line of the blank at which rows stop
+/// going up. With an interrupt they must be done before the last line ends.
+fn line_constants(lines: bool) -> &'static str {
+    if lines {
+        "line_interrupt equ next_line\nROWS_END equ $FE\n"
+    } else {
+        "line_interrupt equ hblank\nROWS_END equ $100\n"
+    }
+}
+
+/// The runtime without its parts between `; if lines` and `; end if`, unless
+/// the program has such lines: others pay nothing for them.
+fn select(text: &str, lines: bool) -> String {
+    let mut keep = true;
     let mut out = String::new();
+    for line in text.lines() {
+        match line {
+            "; if lines" => keep = lines,
+            "; end if" => keep = true,
+            _ if keep => {
+                out.push_str(line);
+                out.push('\n');
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn source(program: &Program, generated: &str) -> String {
+    let lines = !program.assets.lines.is_empty();
+    let mut out = String::from(line_constants(lines));
     out.push_str(include_str!("../runtime/defs.s"));
     out.push_str(include_str!("../runtime/header.s"));
     out.push_str(&header(&program.title));
     for part in RUNTIME {
-        out.push_str(part);
+        out.push_str(&select(part, lines));
     }
     out.push_str(include_str!("../runtime/voice.s"));
     out.push_str(&tables::source(&program.assets.fm));

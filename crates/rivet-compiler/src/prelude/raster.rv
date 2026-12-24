@@ -1,0 +1,155 @@
+// ---- Lines with a colour or a scroll of their own ----
+//
+// `raster.rs` describes the format of `__RASTERS`. The lines it points at begin
+// with 224 zeros. Bars and bands wait until the frame ends, for only then is it
+// known what is behind them. `__COLORS` and `__BANDS` are false in a program that
+// has no use for them, which then does not have the code either.
+
+// For the backdrop, the playfield behind and the one in front: whether lines
+// have their own values, which they then keep for ever, and whether those are
+// out of date.
+resource __lined: [bool; 3] = [false; 3];
+resource __stale: [bool; 3] = [false; 3];
+
+// The gradient behind everything and its line at the top; 0 when there is only
+// the colour.
+resource __sky: u16 = 0;
+resource __sky_from: i16 = 0;
+resource __sky_color: u16 = 0;
+
+// The bars of this frame.
+resource __bars: u16 = 0;
+resource __bar_look: [u16; 8] = [0; 8];
+resource __bar_y: [i16; 8] = [0; 8];
+
+// The bands of this frame, 8 places for each playfield: lines of the screen, the
+// first of the lines to copy, and the x of those that are not waves.
+resource __bands: [u16; 2] = [0; 2];
+resource __band_top: [u16; 16] = [0; 16];
+resource __band_lines: [u16; 16] = [0; 16];
+resource __band_from: [u16; 16] = [0; 16];
+resource __band_x: [i16; 16] = [0; 16];
+resource __line_x: [i16; 2] = [0; 2];
+
+fn __gradient(look: gradient, from: i16) {
+    // Beyond these nothing changes any more.
+    let from = from.clamp(-224, 1024);
+    if look as u16 != __sky || from != __sky_from {
+        __sky = look as u16;
+        __sky_from = from;
+        __stale[0] = true;
+    }
+}
+
+fn __line_backdrop(c: color) {
+    if __sky != 0 || c as u16 != __sky_color {
+        __sky = 0;
+        __sky_color = c as u16;
+        if __lined[0] { __stale[0] = true; }
+    }
+}
+
+fn __line_scroll(layer: u8, x: i16) {
+    if x != __line_x[layer] {
+        __line_x[layer] = x;
+        if __lined[layer + 1] { __stale[layer + 1] = true; }
+    }
+}
+
+fn __bar(look: gradient, y: i16) {
+    if __bars < 8 && look as u16 != 0 {
+        __bar_look[__bars] = look as u16;
+        __bar_y[__bars] = y;
+        __bars += 1;
+    }
+}
+
+fn __scroll_lines(layer: u8, y: i16, h: i16, x: i16) {
+    __band(layer, y, h, 0, x);
+}
+
+fn __wave(layer: u8, y: i16, h: i16, look: wave, phase: u16) {
+    let at = look as u16;
+    if at == 0 { return; }
+    // What is above the screen counts, too.
+    let start = phase + if y < 0 { -y as u16 } else { 0 };
+    let period = __RASTERS[at + 1];
+    // Most periods are powers of two, and a division is slow. On a Mega Drive it
+    // also delays the next change of colour.
+    let line = if period & (period - 1) == 0 { start & (period - 1) } else { start % period };
+    __band(layer, y, h, __RASTERS[at] + line, 0);
+}
+
+fn __band(layer: u8, y: i16, h: i16, from: u16, x: i16) {
+    let top = y.max(0);
+    // So that a large number does not wrap.
+    let bottom = (y.min(224) + h.clamp(0, 32000)).min(224);
+    if top >= bottom || __bands[layer] == 8 { return; }
+    let at = layer as u16 * 8 + __bands[layer];
+    __band_top[at] = top as u16;
+    __band_lines[at] = (bottom - top) as u16;
+    __band_from[at] = from;
+    __band_x[at] = x;
+    __bands[layer] += 1;
+}
+
+fn __show_colors() {
+    __lined[0] = true;
+    // Without bars, the next frame is the same again.
+    __stale[0] = __bars != 0;
+    if __sky == 0 {
+        hal::lines(0 as u8, 0 as u16, 224 as u16, 0 as u16, __sky_color as i16);
+    } else {
+        __show_gradient();
+    }
+    // The earlier covers the later.
+    while __bars != 0 {
+        __bars -= 1;
+        let look = __bar_look[__bars];
+        let y = __bar_y[__bars];
+        let top = y.max(0);
+        let bottom = (y + __RASTERS[look + 1] as i16).min(224);
+        if y < 224 && top < bottom {
+            hal::lines(0 as u8, top as u16, (bottom - top) as u16, __RASTERS[look] + (top - y) as u16, 0);
+        }
+    }
+}
+
+// Lines above the gradient go on with its first colour, those below with its last.
+fn __show_gradient() {
+    let top = (0 - __sky_from).max(0) as u16;
+    let bottom = (__RASTERS[__sky + 1] as i16 - __sky_from).clamp(0, 224) as u16;
+    if top > 0 { hal::lines(0 as u8, 0 as u16, top, 0 as u16, __RASTERS[__sky + 2] as i16); }
+    if top < bottom {
+        hal::lines(0 as u8, top, bottom - top, __RASTERS[__sky] + top + __sky_from as u16, 0);
+    }
+    if bottom < 224 {
+        hal::lines(0 as u8, bottom, 224 - bottom, 0 as u16, __RASTERS[__sky + 3] as i16);
+    }
+}
+
+fn __show_bands() {
+    for layer in 0..2 as u8 {
+        if __bands[layer] != 0 || __stale[layer + 1] { __show_playfield(layer); }
+    }
+}
+
+fn __show_playfield(layer: u8) {
+    let channel = layer + 1;
+    let x = __line_x[layer];
+    __lined[channel] = true;
+    __stale[channel] = __bands[layer] != 0;
+    let first = layer as u16 * 8;
+    // One band that covers all is common, and there is nothing behind it.
+    if __bands[layer] != 1 || __band_lines[first] != 224 {
+        hal::lines(channel, 0 as u16, 224 as u16, 0 as u16, x);
+    }
+    let mut at = first + __bands[layer];
+    __bands[layer] = 0;
+    while at != first {
+        at -= 1;
+        let from = __band_from[at];
+        // Only waves are made of lines after the zeros.
+        hal::lines(channel, __band_top[at], __band_lines[at], from, if from == 0 { __band_x[at] } else { x });
+    }
+}

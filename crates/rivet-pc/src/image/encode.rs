@@ -54,6 +54,7 @@ impl Writer {
         self.u16(assets.lettering.first);
         self.u16(assets.lettering.tiles);
         self.list(&assets.waves, Writer::instrument);
+        self.list(&assets.lines, |w, &line| w.u16(line));
     }
 
     /// Noise has no waves.

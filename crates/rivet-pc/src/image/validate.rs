@@ -1,6 +1,6 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::{Assets, LETTERS, Lettering, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
 use rivet_mir::instruments::{MAX_WAVES, WaveInstrument};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
@@ -111,6 +111,9 @@ impl Image {
             "PC programs have no separate sprite tiles".into()
         })?;
         check(assets.palette.len() <= 64, || "too many colours".into())?;
+        check(assets.lines.len() <= MAX_LINES, || {
+            "too many values for lines".into()
+        })?;
         check(assets.sprites.len() <= MAX_SPRITES, || {
             "too many sprites".into()
         })?;

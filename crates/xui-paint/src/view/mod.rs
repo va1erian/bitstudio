@@ -6,6 +6,7 @@ mod canvas;
 mod coloredit;
 mod command;
 mod dialogs;
+mod finished;
 mod icons;
 mod keyfocus;
 mod layerprops;
@@ -17,22 +18,43 @@ mod palette;
 mod shortcuts;
 mod sidebar;
 mod sysclip;
+mod tiles;
 mod toolbar;
 
-pub use app::{PaintApp, Report, Setup};
+pub use app::{PaintApp, Report, Session, Setup};
 pub use canvas::{AdjustPreview, LayerStack};
 pub use canvas::{CanvasMsg, PaintCanvas};
 pub use command::Command;
-pub use dialogs::{AdjustKind, AdjustMsg, CanvasSizeMsg, ResizeMsg};
+pub use dialogs::{AdjustKind, AdjustMsg, CanvasSizeMsg, PalettesMsg, ResizeMsg};
 pub use keyfocus::KeyOwner;
 pub use layout::Observer;
 pub use options::OptMsg;
 pub use shortcuts::ToolGroup;
 pub use sysclip::SystemClipboard;
+pub use tiles::TilesMsg;
 
 use xui_core::Color;
 
 use crate::model::Pixel;
+
+/// What the pointer is on, for the status bar to explain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hint {
+    /// A tool of the grid.
+    Tool(crate::model::Tool),
+    /// A colour of the palette.
+    Swatch(usize),
+    /// The button that adds a colour to the palette.
+    AddSwatch,
+    /// The button of the saved palettes.
+    Palettes,
+    /// The number of colours the finished picture has.
+    Count,
+    /// The transparent entry of a finished palette.
+    Transparent,
+    /// A colour of the finished picture.
+    Final(usize),
+}
 
 // xui gap: G11 — the event vocabulary has no touch/pen/pressure.
 /// The message the widgets map input to; [`PaintApp`] turns it into
@@ -60,10 +82,23 @@ pub enum Msg {
     SizeStep(i32),
     /// Select the next tool of a group (a repeated tool key).
     CycleTool(ToolGroup),
-    /// The pointer is over a tool of the grid, or left it (a status hint).
-    HintTool(Option<crate::model::Tool>),
+    /// The pointer is over something the status bar explains, or left it.
+    Hint(Option<Hint>),
     /// Open the colour editor on a side's colour.
     EditColor(crate::model::Side),
+    /// Open the colour editor on a colour of the palette.
+    EditSwatch(usize),
+    /// Open the colour editor on a colour of the finished picture, to change it
+    /// everywhere.
+    EditFinal(usize),
+    /// Add the primary colour to the palette.
+    AddSwatch,
+    /// Take a colour out of the palette.
+    RemoveSwatch(usize),
+    /// Show the finished colours for this machine of the host's.
+    Machine(usize),
+    /// The Palettes dialog raised something.
+    Palettes(PalettesMsg),
     /// The editor changed the colour it is editing (opaque; the app keeps the
     /// colour's alpha).
     ColorEditing(Pixel),
@@ -85,8 +120,8 @@ pub enum Msg {
     SaveAs,
     /// Quit the application.
     Quit,
-    /// Show the About box.
-    About,
+    /// Move the editor to another window; the host does it.
+    Move,
     /// Move the floating pixels or the selection outline by this many pixels
     /// (the arrow keys while a move tool is active).
     Nudge(i32, i32),
@@ -137,6 +172,8 @@ pub enum Msg {
     NewTransparent,
     /// A menu command; see [`Command`].
     Command(Command),
+    /// A button of the Tile Layout panel.
+    Tiles(TilesMsg),
     /// Load through the storage.
     Open,
     /// Open the Canvas Size dialog.

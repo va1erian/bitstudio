@@ -1,0 +1,72 @@
+// The sky, the bars, the bands and the waves.
+
+// The lines where the parts of the picture begin.
+const CLOUDS_TOP: i16 = 64;
+const FAR_TOP: i16 = 104;
+const NEAR_TOP: i16 = 120;
+const SEA_TOP: i16 = 144;
+
+// The sky and the sea at each hour, from the morning on.
+const HOURS: [gradient; 12] = [
+    gradient(0, rgb(48, 96, 176), 143, rgb(255, 212, 160), 144, rgb(72, 128, 176), 223, rgb(16, 48, 104)),
+    gradient(0, rgb(32, 104, 208), 143, rgb(184, 224, 248), 144, rgb(56, 136, 200), 223, rgb(8, 56, 128)),
+    gradient(0, rgb(40, 96, 192), 143, rgb(248, 216, 176), 144, rgb(80, 128, 184), 223, rgb(16, 48, 112)),
+    gradient(0, rgb(48, 72, 160), 80, rgb(200, 128, 144), 143, rgb(255, 184, 88), 144, rgb(176, 112, 112), 223, rgb(32, 32, 96)),
+    gradient(0, rgb(40, 40, 120), 80, rgb(184, 72, 112), 143, rgb(255, 136, 48), 144, rgb(176, 72, 80), 223, rgb(32, 16, 72)),
+    gradient(0, rgb(24, 24, 88), 80, rgb(112, 48, 120), 143, rgb(216, 80, 72), 144, rgb(112, 40, 88), 223, rgb(16, 8, 56)),
+    gradient(0, rgb(8, 8, 56), 80, rgb(48, 32, 104), 143, rgb(120, 48, 112), 144, rgb(56, 24, 88), 223, rgb(8, 0, 40)),
+    gradient(0, rgb(0, 0, 32), 143, rgb(48, 40, 112), 144, rgb(24, 24, 88), 223, rgb(0, 0, 32)),
+    gradient(0, rgb(0, 0, 24), 143, rgb(24, 40, 104), 144, rgb(16, 24, 80), 223, rgb(0, 0, 24)),
+    gradient(0, rgb(0, 0, 32), 143, rgb(40, 56, 120), 144, rgb(24, 32, 88), 223, rgb(0, 0, 32)),
+    gradient(0, rgb(8, 16, 64), 143, rgb(104, 72, 136), 144, rgb(48, 40, 104), 223, rgb(8, 8, 48)),
+    gradient(0, rgb(24, 48, 112), 80, rgb(120, 88, 152), 143, rgb(240, 144, 128), 144, rgb(104, 80, 136), 223, rgb(16, 24, 72)),
+];
+
+const COPPER: gradient = gradient(0, rgb(48, 8, 0), 7, rgb(255, 176, 88), 8, rgb(255, 176, 88), 15, rgb(48, 8, 0));
+const SILVER: gradient = gradient(0, rgb(16, 16, 32), 7, rgb(216, 232, 255), 8, rgb(216, 232, 255), 15, rgb(16, 16, 32));
+const JADE: gradient = gradient(0, rgb(0, 24, 16), 7, rgb(96, 240, 160), 8, rgb(96, 240, 160), 15, rgb(0, 24, 16));
+const BARS: [gradient; 3] = [COPPER, SILVER, JADE];
+
+// Small far away, larger near the shore.
+const RIPPLE: wave = wave(2, 16);
+const SWELL: wave = wave(5, 32);
+
+// Frames that an hour takes.
+const HOUR: u16 = 128;
+
+resource hour: u16 = 0;
+// Which hour the light above the hills is for; at first none.
+resource lit: u16 = 99;
+
+system turn_day {
+    hour = screen.ticks / HOUR % 12;
+    if hour != lit {
+        lit = hour;
+        show_light(hour);
+    }
+    if shows(Show::Gradient) {
+        screen.gradient(HOURS[hour], 0);
+    } else {
+        screen.backdrop(rgb(24, 24, 72));
+    }
+}
+
+system swing_bars when shows(Show::Bars) {
+    let turn = (screen.ticks * 2) as u8;
+    for i in 0..3 {
+        screen.bar(BARS[i], 28 + (sin(turn - i as u8 * 28) * 16.0) as i16);
+    }
+}
+
+// The clouds are on the front playfield, whose other lines stand still.
+system pass_by when shows(Show::Bands) {
+    let t = screen.ticks;
+    front.scroll_lines(CLOUDS_TOP, 32, (t / 8) as i16);
+    back.scroll_lines(FAR_TOP, 16, (t / 4) as i16);
+    back.scroll_lines(NEAR_TOP, 24, (t / 2) as i16);
+}
+
+system roll_sea when shows(Show::Waves) {
+    back.wave(SEA_TOP, 32, RIPPLE, screen.ticks / 2);
+    back.wave(SEA_TOP + 32, 48, SWELL, screen.ticks);
+}
