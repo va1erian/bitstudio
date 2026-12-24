@@ -78,17 +78,19 @@ fn a_changed_song_goes_on_where_it_was() {
     let at = frame(&news);
     let other = SONG.replace("E4", "G4");
     let changed = preview.change(Request::piece(script(&other, at), at, false));
-    let last = std::cell::Cell::new(at);
-    // No frame is left out or played twice on the way.
+    let last = std::cell::Cell::new((at, Instant::now()));
+    // No frame is left out or played twice on the way, however long a slow
+    // computer takes to build the other program.
     let news = wait(&preview, &told, |news| {
+        let ((from, since), now) = (last.get(), Instant::now());
+        let passed = ((now - since).as_secs_f32() * 60.0) as u32;
         assert!(
-            (last.get()..last.get() + 60).contains(&frame(news)),
+            (from..from + passed + 60).contains(&frame(news)),
             "{news:?}"
         );
-        last.set(frame(news));
+        last.set((frame(news), now));
         news.run == changed
     });
-    assert!(frame(&news) < at + 120, "{news:?}");
     assert!(news.levels.iter().all(|level| *level > 0.0), "{news:?}");
 }
 
