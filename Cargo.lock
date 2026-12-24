@@ -2599,6 +2599,7 @@ dependencies = [
  "rivet-mir",
  "rivet-pc",
  "rivet-syntax",
+ "spc700-emu",
  "wdc65816-emu",
 ]
 

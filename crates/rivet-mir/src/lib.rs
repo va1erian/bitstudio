@@ -12,6 +12,7 @@ pub mod interp;
 pub mod liveness;
 mod print;
 mod program;
+pub mod score;
 mod target;
 
 pub use program::*;

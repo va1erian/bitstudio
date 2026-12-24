@@ -63,7 +63,7 @@ send_canvas_meanwhile:
     move.l #CMD_CRAM,(VDP_CTRL).l       ; as restart_lines left it, for next_line
 ; end if
 .none:
-    rte
+    rts
 
 ; Sends the next tiles of the canvas to the set that is not on the screen,
 ; unless letters or colours (d7.b) go up in this blank, and then the letters.

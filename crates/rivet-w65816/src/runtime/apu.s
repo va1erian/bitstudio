@@ -1,24 +1,13 @@
-; Boot: uploads the sound driver through the IPL ROM (fullsnes, "SNES APU Main
-; CPU Communication Port") and sets the DSP up. Every wait is bounded.
+; The sound processor. It plays sounds and songs by its own clock, with the program
+; in driver.s: the console sends that and all recordings when it starts, and later
+; only says what to play.
+;
+; rt_sound_init uploads them through the IPL ROM (fullsnes, "SNES APU Main CPU
+; Communication Port"). Every wait is bounded.
 
 rt_sound_init:
-    ldx #$0030
-@clear:
-    stz.w VOICE_WANT,x
-    stz.w VOICE_HAS,x
-    stz.w VOICE_ZONE,x
-    stz.w VOICE_NEW,x
-    dex
-    dex
-    bpl @clear
-    stz.w SND_NON
-    stz.w SND_HEAD
-    stz.w SND_TAIL
     stz.w SND_DEAD
     stz.b SND_SEQ
-    lda #$0020
-    sta.w SND_FLG
-
     ldx #$0000          ; timeout: 65536 polls
 @ready:
     lda.l $002140
@@ -28,7 +17,7 @@ rt_sound_init:
     bne @ready
     jra @dead
 @hello:
-    lda #$0200
+    lda #SPC_BASE
     sta.l $002142       ; load address
     sep #$20
     .a8
@@ -51,7 +40,7 @@ rt_sound_init:
     bne @byte
     rep #$20
     .a16
-    lda #$0200
+    lda #SPC_ENTRY
     sta.l $002142       ; entry address
     sep #$20
     .a8
@@ -76,15 +65,6 @@ rt_sound_init:
 @up:
     rep #$30
     .a16
-    ldx #$0000
-@dsp:
-    lda.l dsp_init,x
-    jsr.w snd_push
-    inx
-    inx
-    cpx #DSP_INIT_LEN
-    bne @dsp
-    jsr.w sound_send
     rtl
 @dead8:
     rep #$30
@@ -109,3 +89,59 @@ apu_echo:
     clc
     rts
     .a16
+
+; Plays the sound HAL0 beside the song.
+rt_effect:
+    lda.b HAL0
+    asl
+    tax
+    lda.l effect_places,x
+    ldx #KIND_EFFECT
+    bra command
+
+; Plays the song HAL0 instead of what there is, or ends that if HAL0 is 0.
+rt_song:
+    lda.b HAL0
+    asl
+    tax
+    lda.l song_places,x
+    ldx #KIND_SONG
+
+; Sends the command X with the word A. The driver has taken the one before long
+; ago, unless two come in a row: then this waits, for a millisecond or two if the
+; driver is just busy with the notes. If it takes much longer, there is no hope.
+command:
+    ldy.w SND_DEAD
+    bne @done
+    pha
+    sep #$20
+    .a8
+    lda.b SND_SEQ
+    ldy #8000
+@wait:
+    cmp.l $002140
+    beq @ready
+    dey
+    bne @wait
+    rep #$20
+    .a16
+    pla
+    lda #$0001
+    sta.w SND_DEAD
+@done:
+    rtl
+@ready:
+    rep #$20
+    .a16
+    pla
+    sta.l $002142
+    sep #$20
+    .a8
+    txa
+    sta.l $002141
+    inc.b SND_SEQ
+    lda.b SND_SEQ
+    sta.l $002140
+    rep #$20
+    .a16
+    rtl

@@ -36,7 +36,8 @@ impl Gen<'_> {
             HalOp::Fade => "rt_fade",
             HalOp::Stage => "rt_stage",
             HalOp::Pad => "rt_pad",
-            HalOp::Voice => "rt_voice",
+            HalOp::Effect => "rt_effect",
+            HalOp::Song => "rt_song",
             HalOp::DrawLetter => "rt_draw_letter",
             HalOp::ClearCanvas => "rt_clear_canvas",
             HalOp::CanvasEdge => "rt_canvas_edge",
@@ -44,8 +45,9 @@ impl Gen<'_> {
             HalOp::FlipCanvas => "rt_flip_canvas",
             HalOp::ShowCanvas => "rt_show_canvas",
             HalOp::CanvasLeft => "rt_canvas_left",
-            // Nothing to print on: the argument is pure, so skip it too.
-            HalOp::Log => return,
+            // Nothing to print on: the argument is pure, so skip it too. `validate`
+            // refuses programs with the other.
+            HalOp::Log | HalOp::Voice => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

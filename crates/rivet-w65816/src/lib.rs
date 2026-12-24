@@ -14,7 +14,6 @@ mod data;
 mod link;
 mod math;
 mod samples;
-mod sound;
 mod spc;
 
 use std::fmt;
@@ -111,9 +110,17 @@ fn validate(program: &Program) -> Result<(), BuildError> {
     if program.target != Target::Snes {
         return Err(BuildError::WrongTarget(program.target));
     }
+    if let Some(op) = program.foreign_operation() {
+        return Err(BuildError::Invalid(format!(
+            "a Super Nintendo has no {op:?}"
+        )));
+    }
     let entry = program.funcs.get(program.entry.index());
     if !entry.is_some_and(|f| f.params == 0) {
         return Err(BuildError::Invalid("there is no entry function".into()));
+    }
+    if program.at_blank.is_some() {
+        return Err(BuildError::Invalid("nothing is called at blanks".into()));
     }
     if program.tables.iter().any(|t| t.data.is_empty()) {
         return Err(BuildError::Invalid("a table is empty".into()));
@@ -141,7 +148,8 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
             })
         })
         .collect::<Result<Vec<_>, BuildError>>()?;
-    let (constants, mut blocks) = data::blocks(program).map_err(BuildError::Invalid)?;
+    let sound = spc::image(&program.assets).map_err(BuildError::TooLarge)?;
+    let (constants, mut blocks) = data::blocks(program, &sound).map_err(BuildError::Invalid)?;
     let (mut init, image) = data::initial_globals(program, &alloc);
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);

@@ -148,6 +148,7 @@ pub fn program(funcs: Vec<Func>) -> Program {
         tables: Vec::new(),
         funcs,
         entry: FuncId(0),
+        at_blank: None,
         assets: Assets::default(),
     }
 }

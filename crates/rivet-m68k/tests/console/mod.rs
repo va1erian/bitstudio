@@ -140,22 +140,33 @@ pub fn assets() -> Assets {
     }
 }
 
-/// A program that is one function with the given locals.
+/// A program that is one function with the given locals, and one that does nothing
+/// at each blank: all compiled programs have one, and it must not take the time of
+/// uploads.
 pub fn program(locals: Vec<Ty>, globals: Vec<Global>, body: Vec<Stmt>) -> Program {
+    let main = Func {
+        name: "main".into(),
+        params: 0,
+        locals,
+        ret: None,
+        body,
+    };
+    let blank = Func {
+        name: "blank".into(),
+        params: 1,
+        locals: vec![Ty::U16],
+        ret: None,
+        body: Vec::new(),
+    };
     Program {
         target: Target::MegaDrive,
         title: "Test".into(),
         files: Vec::new(),
         globals,
         tables: Vec::new(),
-        funcs: vec![Func {
-            name: "main".into(),
-            params: 0,
-            locals,
-            ret: None,
-            body,
-        }],
+        funcs: vec![main, blank],
         entry: FuncId(0),
+        at_blank: Some(FuncId(1)),
         assets: assets(),
     }
 }

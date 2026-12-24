@@ -20,6 +20,8 @@ pub struct Bus<'a> {
     product: u16,
     quotient: u16,
     ready_at: u64,
+    /// The last command for the sound processor, which takes each at once.
+    command: u8,
 }
 
 impl<'a> Bus<'a> {
@@ -34,6 +36,7 @@ impl<'a> Bus<'a> {
             product: 0,
             quotient: 0,
             ready_at: 0,
+            command: 0,
         }
     }
 
@@ -73,6 +76,7 @@ impl BusInterface for Bus<'_> {
         }
         self.tick(6);
         match offset {
+            0x2140 => self.command,
             0x4214 => self.result(self.quotient, false),
             0x4215 => self.result(self.quotient, true),
             0x4216 => self.result(self.product, false),
@@ -91,6 +95,8 @@ impl BusInterface for Bus<'_> {
         let bank = address >> 16;
         assert!(bank & 0x7F < 0x40, "write to ROM at ${address:06X}");
         match address & 0xFFFF {
+            0x2140 => self.command = value,
+            0x2141..=0x2143 => {}
             0x4202 => self.multiplicand = value,
             0x4203 => {
                 assert!(self.cycles >= self.ready_at, "multiplier still busy");

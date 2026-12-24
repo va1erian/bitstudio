@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::score::Score;
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
 use rivet_syntax::ast::{File, Item, Name};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
@@ -42,8 +43,11 @@ pub fn lower(
     if options.target == rivet_mir::Target::Snes {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
     }
+    graphics.assets.score = std::mem::take(&mut cx.score);
     let entry = FuncId((funcs.len() - 1) as u16);
     check(&mut cx, &funcs, trees, step);
+    let at_blank = options.target.calls_at_blanks();
+    let at_blank = at_blank.then(|| prelude(&cx, "__sound_until"));
     let mut program = Program {
         target: options.target,
         title: options.title.clone(),
@@ -52,6 +56,7 @@ pub fn lower(
         tables: std::mem::take(&mut cx.tables),
         funcs,
         entry,
+        at_blank,
         assets: Assets {
             lines: std::mem::take(&mut cx.raster).into_lines(),
             ..graphics.assets
@@ -104,6 +109,14 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
         (
             "__FONT",
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
+        ),
+        (
+            "__PLAYS_SCORES",
+            Symbol::Value(Type::Bool, options.target.plays_scores().into()),
+        ),
+        (
+            "__CALLS_AT_BLANKS",
+            Symbol::Value(Type::Bool, options.target.calls_at_blanks().into()),
         ),
         // At least one, for the array that is as long.
         (
@@ -164,6 +177,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         tables: Vec::new(),
         pools,
         instruments: Instruments::default(),
+        score: Score::default(),
         raster: Raster::default(),
         texts: HashMap::new(),
         problems,

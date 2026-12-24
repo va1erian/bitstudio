@@ -84,6 +84,8 @@ impl State {
                 }
                 None
             }
+            // The front end makes the program play its notes itself here.
+            H::Effect | H::Song => return Err("this machine plays no scores".into()),
             H::Log => {
                 if self.log.len() == LOG_LIMIT {
                     self.log.pop_front();

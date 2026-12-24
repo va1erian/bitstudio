@@ -88,10 +88,36 @@ vblank:
 ; if lines
     jsr restart_lines
 ; end if
+; if blanks
+    tst.w (rt_uploads).w                ; hal_end_frame waits, and has no time to lose
+    bne hblank
+; end if
     tst.w (rt_canvas_free).w
-    bne send_canvas_meanwhile
+    beq .sent
+    jsr send_canvas_meanwhile
+.sent:
+; if blanks
+    move.w #$2300,sr                    ; lines go on, and the next blank counts
+    jsr call_at_blank
+; end if
 hblank:
     rte
+
+; if blanks
+; Calls the program's function for blanks, from wherever the program is: as if
+; nothing had happened, but for what that function is about.
+call_at_blank:
+    movem.l d0-d7/a0-a6,-(sp)
+    movem.l (rt_args).w,d0-d3
+    movem.l d0-d3,-(sp)
+    jsr game_bases
+    move.w (rt_vcount+2).w,(blank_count).l
+    jsr blank_entry
+    movem.l (sp)+,d0-d3
+    movem.l d0-d3,(rt_args).w
+    movem.l (sp)+,d0-d7/a0-a6
+    rts
+; end if
 
 ; Any exception: a red screen, silence, and nothing more.
 crash:

@@ -87,6 +87,7 @@ fn workload() -> Program {
             }],
         }],
         entry: FuncId(0),
+        at_blank: None,
         assets: Assets::default(),
     }
 }

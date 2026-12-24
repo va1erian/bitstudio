@@ -119,9 +119,9 @@ const MARK_WORK: i16 = if target.snes { 3 } else { 2 };
 // What a frame has time for beside the pieces.
 const EFFORT: i16 = if target.pc { 500 } else if target.megadrive { 10 } else { 4 };
 // While the camera moves nothing else does, and only the next picture counts: more
-// is done in one go, and the canvas goes up meanwhile. But music loses its tempo in
-// frames that take longer than 4. The frame that shows a picture is a shorter one, for
-// the picture not to wait.
+// is done in one go, and the canvas goes up meanwhile. A Super Nintendo gains nothing
+// from doing even more. The frame that shows a picture is a shorter one, for the
+// picture not to wait.
 const HURRY: i16 = if target.snes { 32 } else { 500 };
 const ARRIVAL: i16 = if target.pc { 500 } else if target.megadrive { 11 } else { 24 };
 
