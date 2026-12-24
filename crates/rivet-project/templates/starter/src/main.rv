@@ -4,10 +4,10 @@ sprite SHIP: (16, 16) = "gfx/ship.png";
 sprite STAR: (8, 8) = "gfx/star.png";
 tiles SKY = "gfx/sky.png";
 
-component Player { speed: fix = 2.0 }
-component Falling { speed: fix = 1.0 }
+struct Player { speed: fix = 2.0 }
+struct Falling { speed: fix = 1.0 }
 
-resource score: i32 = 0;
+let mut score: i32 = 0;
 
 event Caught(star: Entity);
 

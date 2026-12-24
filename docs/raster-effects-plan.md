@@ -100,20 +100,20 @@ does not change.
 
 ```rust
 // Lines and their colours; those between are mixed.
-const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 140, rgb(255, 170, 90));
-const NIGHT: gradient = gradient(0, rgb(0, 0, 16), 140, rgb(24, 24, 80));
-const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 140, rgb(255, 170, 90));
+let NIGHT: gradient = gradient(0, rgb(0, 0, 16), 140, rgb(24, 24, 80));
+let COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
 
 // Up to 3 pixels each way, repeating every 32 lines.
-const RIPPLE: wave = wave(3, 32);
+let RIPPLE: wave = wave(3, 32);
 
 // Which one is shown can change: a resource holds a gradient like any value.
-resource sky: gradient = DUSK;
+let mut sky: gradient = DUSK;
 ```
 
 The lines themselves are in ROM, and a value is only the place where they begin, as
 with `music` and `map`. So `sky = NIGHT` stores one number (showing it takes one
-assembly pass over the lines, once), `const SWELL: [wave; 3]` works, and a component can hold one. What a resource cannot do is change single
+assembly pass over the lines, once), `let SWELL: [wave; 3]` works, and a component can hold one. What a variable cannot do is change single
 colours while the game runs: that would need the lines in RAM and a pass over them,
 a quarter of a Super Nintendo's frame.
 
@@ -167,7 +167,7 @@ Rules, and why:
 Computing a wave on each frame is out of the question on a Super Nintendo. With
 the wave finished in ROM, moving it is only reading from another place, and the
 one loop left is worth writing in assembly: *estimated* 8% and 4% for a whole
-screen, less for part of one. A wave that swells is a `const` array of waves.
+screen, less for part of one. A wave that swells is a constant array of waves.
 
 ## The hardware operation
 

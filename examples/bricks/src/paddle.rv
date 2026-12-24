@@ -3,11 +3,11 @@
 sprite PADDLE: (32, 8) = "gfx/paddle.png";
 sprite WIDE: (48, 8) = "gfx/wide.png";
 
-const PADDLE_Y: fix = 204.0;
+let PADDLE_Y: fix = 204.0;
 
-component Paddle;
+struct Paddle;
 
-resource paddle {
+struct PaddleState {
     x: fix = 0.0,
     // How fast it moves; it takes a few frames to get going.
     pace: fix = 0.0,
@@ -16,6 +16,7 @@ resource paddle {
     steer: fix = 2.5,
     entity: Entity = none,
 }
+let mut paddle = PaddleState {};
 
 fn place_paddle() {
     paddle.x = FIELD_LEFT + 104.0;

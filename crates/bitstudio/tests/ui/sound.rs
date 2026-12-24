@@ -152,7 +152,7 @@ fn a_song_with_a_mistake_is_not_played() {
 }
 
 const PLUCK: &str = "// Mine.
-const SOFT: i16 = 9;
+let SOFT: i16 = 9;
 instrument PLUCK {
     decay: 1, vibrato: 2, // a little
     fm {

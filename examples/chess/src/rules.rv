@@ -4,73 +4,73 @@
 // one of the bits 0x88 is set, so a step over an edge shows at once. Steps wrap
 // around: 240 is one rank down.
 
-const PAWN: u8 = 1;
-const KNIGHT: u8 = 2;
-const BISHOP: u8 = 3;
-const ROOK: u8 = 4;
-const QUEEN: u8 = 5;
-const KING: u8 = 6;
+let PAWN: u8 = 1;
+let KNIGHT: u8 = 2;
+let BISHOP: u8 = 3;
+let ROOK: u8 = 4;
+let QUEEN: u8 = 5;
+let KING: u8 = 6;
 // A piece is its kind and its side.
-const WHITE: u8 = 0;
-const BLACK: u8 = 8;
+let WHITE: u8 = 0;
+let BLACK: u8 = 8;
 
-const OUTSIDE: u8 = 0x88;
-const NOWHERE: u8 = 0x88;
+let OUTSIDE: u8 = 0x88;
+let NOWHERE: u8 = 0x88;
 
 // What is special about a move. A pawn that reaches the last rank has the kind of
 // piece it becomes here.
-const PLAIN: u8 = 0;
-const DOUBLE: u8 = 8;
-const EN_PASSANT: u8 = 9;
-const CASTLE: u8 = 10;
+let PLAIN: u8 = 0;
+let DOUBLE: u8 = 8;
+let EN_PASSANT: u8 = 9;
+let CASTLE: u8 = 10;
 
-resource board: [u8; 128] = [0; 128];
-resource side: u8 = WHITE;
+let mut board: [u8; 128] = [0; 128];
+let mut side: u8 = WHITE;
 // Who may still castle: 1 and 2 are White's king and queen side, 4 and 8 Black's.
-resource castling: u8 = 0;
+let mut castling: u8 = 0;
 // The square a pawn has just jumped over, if another one could take it there.
-resource jumped: u8 = NOWHERE;
+let mut jumped: u8 = NOWHERE;
 // Moves since a pawn moved or a piece was taken.
-resource quiet: u8 = 0;
-resource king_at: [u8; 2] = [0; 2];
+let mut quiet: u8 = 0;
+let mut king_at: [u8; 2] = [0; 2];
 // Material and places, good for White.
-resource score: i16 = 0;
+let mut score: i16 = 0;
 
 // What each piece is worth on each square: `piece * 128 + square`.
-resource worth: [i16; 2048] = [0; 2048];
+let mut worth: [i16; 2048] = [0; 2048];
 // Which rights are left after a move from or to a square.
-resource keeps: [u8; 128] = [15; 128];
+let mut keeps: [u8; 128] = [15; 128];
 
 // From one square to another, by their difference: the step of the line that
 // joins them, or 0, and the kinds of piece that can go there, a bit for each.
-resource line_step: [u8; 256] = [0; 256];
-resource line_kinds: [u8; 256] = [0; 256];
+let mut line_step: [u8; 256] = [0; 256];
+let mut line_kinds: [u8; 256] = [0; 256];
 // Kinds of piece, a bit for each: knights, those that go slantwise and straight.
-const LEAPS: u8 = 0x04;
-const DIAGONAL: u8 = 0x28;
-const STRAIGHT: u8 = 0x30;
-const SLIDERS: u8 = 0x38;
+let LEAPS: u8 = 0x04;
+let DIAGONAL: u8 = 0x28;
+let STRAIGHT: u8 = 0x30;
+let SLIDERS: u8 = 0x38;
 // A king or a pawn, which only go to the next square.
-const NEXT: u8 = 0x42;
+let NEXT: u8 = 0x42;
 
 // Knights take the first 8, bishops the next 4, rooks the last.
-const STEPS: [u8; 16] = [
+let STEPS: [u8; 16] = [
     33, 31, 18, 14, 242, 238, 225, 223, 17, 15, 241, 239, 16, 1, 255, 240,
 ];
 
 // ---- The moves that were made, to take them back ----
 
-const LONGEST: u16 = 20;
-resource made: u16 = 0;
-resource made_from: [u8; LONGEST] = [0; LONGEST];
-resource made_to: [u8; LONGEST] = [0; LONGEST];
-resource made_kind: [u8; LONGEST] = [0; LONGEST];
-resource made_piece: [u8; LONGEST] = [0; LONGEST];
-resource made_taken: [u8; LONGEST] = [0; LONGEST];
-resource old_castling: [u8; LONGEST] = [0; LONGEST];
-resource old_jumped: [u8; LONGEST] = [0; LONGEST];
-resource old_quiet: [u8; LONGEST] = [0; LONGEST];
-resource old_score: [i16; LONGEST] = [0; LONGEST];
+let LONGEST: u16 = 20;
+let mut made: u16 = 0;
+let mut made_from: [u8; LONGEST] = [0; LONGEST];
+let mut made_to: [u8; LONGEST] = [0; LONGEST];
+let mut made_kind: [u8; LONGEST] = [0; LONGEST];
+let mut made_piece: [u8; LONGEST] = [0; LONGEST];
+let mut made_taken: [u8; LONGEST] = [0; LONGEST];
+let mut old_castling: [u8; LONGEST] = [0; LONGEST];
+let mut old_jumped: [u8; LONGEST] = [0; LONGEST];
+let mut old_quiet: [u8; LONGEST] = [0; LONGEST];
+let mut old_score: [i16; LONGEST] = [0; LONGEST];
 
 // Once, before anything else.
 fn make_lines() {
@@ -261,8 +261,8 @@ fn in_check() -> bool {
 
 // ---- Setting up ----
 
-const OPENING: text = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
-const LETTERS: text = " PNBRQK";
+let OPENING: text = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+let LETTERS: text = " PNBRQK";
 
 // Reads a position in the notation of Forsyth and Edwards, without its counters.
 fn set_up(position: text) {

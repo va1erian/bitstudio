@@ -34,7 +34,7 @@ and a scroll for each line of the picture.*
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 
-component Speed { x: fix = 0.0, y: fix = 1.0 }
+struct Speed { x: fix = 0.0, y: fix = 1.0 }
 
 start {
     for i in 0..20 {

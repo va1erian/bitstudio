@@ -1,13 +1,13 @@
 // The sky, the bars, the bands and the waves.
 
 // The lines where the parts of the picture begin.
-const CLOUDS_TOP: i16 = 64;
-const FAR_TOP: i16 = 104;
-const NEAR_TOP: i16 = 120;
-const SEA_TOP: i16 = 144;
+let CLOUDS_TOP: i16 = 64;
+let FAR_TOP: i16 = 104;
+let NEAR_TOP: i16 = 120;
+let SEA_TOP: i16 = 144;
 
 // The sky and the sea at each hour, from the morning on.
-const HOURS: [gradient; 12] = [
+let HOURS: [gradient; 12] = [
     gradient(0, rgb(48, 96, 176), 143, rgb(255, 212, 160), 144, rgb(72, 128, 176), 223, rgb(16, 48, 104)),
     gradient(0, rgb(32, 104, 208), 143, rgb(184, 224, 248), 144, rgb(56, 136, 200), 223, rgb(8, 56, 128)),
     gradient(0, rgb(40, 96, 192), 143, rgb(248, 216, 176), 144, rgb(80, 128, 184), 223, rgb(16, 48, 112)),
@@ -22,21 +22,21 @@ const HOURS: [gradient; 12] = [
     gradient(0, rgb(24, 48, 112), 80, rgb(120, 88, 152), 143, rgb(240, 144, 128), 144, rgb(104, 80, 136), 223, rgb(16, 24, 72)),
 ];
 
-const COPPER: gradient = gradient(0, rgb(48, 8, 0), 7, rgb(255, 176, 88), 8, rgb(255, 176, 88), 15, rgb(48, 8, 0));
-const SILVER: gradient = gradient(0, rgb(16, 16, 32), 7, rgb(216, 232, 255), 8, rgb(216, 232, 255), 15, rgb(16, 16, 32));
-const JADE: gradient = gradient(0, rgb(0, 24, 16), 7, rgb(96, 240, 160), 8, rgb(96, 240, 160), 15, rgb(0, 24, 16));
-const BARS: [gradient; 3] = [COPPER, SILVER, JADE];
+let COPPER: gradient = gradient(0, rgb(48, 8, 0), 7, rgb(255, 176, 88), 8, rgb(255, 176, 88), 15, rgb(48, 8, 0));
+let SILVER: gradient = gradient(0, rgb(16, 16, 32), 7, rgb(216, 232, 255), 8, rgb(216, 232, 255), 15, rgb(16, 16, 32));
+let JADE: gradient = gradient(0, rgb(0, 24, 16), 7, rgb(96, 240, 160), 8, rgb(96, 240, 160), 15, rgb(0, 24, 16));
+let BARS: [gradient; 3] = [COPPER, SILVER, JADE];
 
 // Small far away, larger near the shore.
-const RIPPLE: wave = wave(2, 16);
-const SWELL: wave = wave(5, 32);
+let RIPPLE: wave = wave(2, 16);
+let SWELL: wave = wave(5, 32);
 
 // Frames that an hour takes.
-const HOUR: u16 = 128;
+let HOUR: u16 = 128;
 
-resource hour: u16 = 0;
+let mut hour: u16 = 0;
 // Which hour the light above the hills is for; at first none.
-resource lit: u16 = 99;
+let mut lit: u16 = 99;
 
 system turn_day {
     hour = screen.ticks / HOUR % 12;

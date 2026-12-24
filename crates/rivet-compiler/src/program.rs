@@ -1,6 +1,6 @@
 //! Puts a program together: declarations, functions and the main loop.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
@@ -115,7 +115,7 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             Symbol::Value(Type::Tile, i32::from(graphics.letters)),
         ),
         ("__LETTERS_TAKEN", Symbol::Table(Type::U16, taken, stages)),
-        // A resource cannot begin as an element of a table.
+        // A variable cannot begin as an element of a table.
         (
             "__LETTERS_TAKEN_AT_FIRST",
             Symbol::Value(Type::U16, at_first),
@@ -153,9 +153,11 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         letter_tiles: 0,
         canvas: None,
         symbols: HashMap::new(),
+        library: HashSet::new(),
         constants: Vec::new(),
         enums: Vec::new(),
-        groups: Vec::new(),
+        structs: Vec::new(),
+        instances: Vec::new(),
         components: Vec::new(),
         events: Vec::new(),
         functions: Vec::new(),
@@ -319,7 +321,7 @@ fn main_loop(cx: &Context<'_>, trees: &[File], step: FuncId) -> Func {
 /// Runs the scripts that wait, one after the other.
 fn run_scripts(cx: &Context<'_>, scripts: Vec<Stmt>, chosen: LocalId) -> [Stmt; 2] {
     let global = |name: &str| match cx.symbol(name) {
-        Some(Symbol::Resource(_, id, None)) => id,
+        Some(Symbol::Global(_, id, None)) => id,
         _ => unreachable!("the prelude declares {name}"),
     };
     let is = |op, what: Expr, value: usize| {

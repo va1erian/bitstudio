@@ -2,23 +2,23 @@
 
 enum Dir { Down, Up, Left, Right }
 
-const DIR_X: [i16; 4] = [0, 0, -1, 1];
-const DIR_Y: [i16; 4] = [1, -1, 0, 0];
-const DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
+let DIR_X: [i16; 4] = [0, 0, -1, 1];
+let DIR_Y: [i16; 4] = [1, -1, 0, 0];
+let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
 enum Ground { Open, Path, Tall, Woods, Door, Closed, Counter }
 
-const GROUNDS: i16 = 7;
-const GROUND_KINDS: [Ground; 7] = [
+let GROUNDS: i16 = 7;
+let GROUND_KINDS: [Ground; 7] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
     Ground::Door, Ground::Closed, Ground::Counter,
 ];
 
 // Which kinds of ground can be walked on.
-const OPEN: [bool; 7] = [true, true, true, true, true, false, false];
+let OPEN: [bool; 7] = [true, true, true, true, true, false, false];
 
 // Whether the leader is on the way to a cell.
-resource stepping: bool = false;
+let mut stepping: bool = false;
 
 // The kind of ground in a cell. The pictures of the areas have their tiles in
 // this order; `ground.rv` says where each kind begins.

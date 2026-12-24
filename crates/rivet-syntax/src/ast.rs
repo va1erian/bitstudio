@@ -21,16 +21,12 @@ pub struct File {
 /// A declaration.
 #[derive(Clone, Debug)]
 pub enum Item {
-    /// `const NAME: type = value;`
-    Const(Variable),
-    /// `resource name: type = value;`
-    Resource(Variable),
-    /// `resource name { field: type = value, .. }`
-    ResourceGroup(Name, Vec<Field>),
+    /// `let NAME: type = value;` or `let mut name: type = value;`
+    Let(Variable),
     /// `enum Name { A, B }`
     Enum(Name, Vec<Name>),
-    /// `component Name { field: type = value, .. }` or `component Name;`
-    Component(Name, Vec<Field>),
+    /// `struct Name { field: type = value, .. }` or `struct Name;`
+    Struct(Name, Vec<Field>),
     /// `event Name(a: type, ..);`
     Event(Name, Vec<Param>),
     /// `fn name(a: type) -> type { .. }`
@@ -85,18 +81,20 @@ pub struct Canvas {
     pub inks: Vec<Expr>,
 }
 
-/// A constant or a resource.
+/// A constant, or a global variable.
 #[derive(Clone, Debug)]
 pub struct Variable {
     /// Its name.
     pub name: Name,
-    /// Its type.
-    pub ty: TypeRef,
+    /// Whether it may be assigned; if not, it is a constant.
+    pub mutable: bool,
+    /// Its type, when written.
+    pub ty: Option<TypeRef>,
     /// Its value.
     pub value: Expr,
 }
 
-/// A field of a component or a resource group.
+/// A field of a struct.
 #[derive(Clone, Debug)]
 pub struct Field {
     /// Its name.
@@ -294,8 +292,8 @@ pub enum ExprKind {
     Array(Vec<Expr>),
     /// `[value; count]`
     Repeat(Box<Expr>, Box<Expr>),
-    /// `Component { field: value, .. }`
-    Struct(ComponentInit),
+    /// `Name { field: value, .. }`
+    Struct(StructInit),
     /// `if condition { .. } else { .. }`
     If(Box<Expr>, Block, Option<Box<Expr>>),
     /// `match value { pattern => result, .. }`
@@ -304,11 +302,11 @@ pub enum ExprKind {
     Block(Block),
 }
 
-/// A component with its values.
+/// A struct with the values of some fields.
 #[derive(Clone, Debug)]
-pub struct ComponentInit {
-    /// The component.
-    pub component: Name,
+pub struct StructInit {
+    /// The struct.
+    pub name: Name,
     /// The fields that are given.
     pub fields: Vec<(Name, Expr)>,
 }

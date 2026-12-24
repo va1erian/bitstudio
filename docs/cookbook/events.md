@@ -19,11 +19,11 @@ The system that tests for a catch has one job. It has no idea of points or sound
 
 ```rust
 system catch_stars {
-    for ship @ (Player) {
-        for star @ (at: Pos, Prize) {
+    for (ship: Entity, Player) {
+        for (star: Entity, at: Pos, Prize) {
             if touching(ship, star) {
-                emit Caught(at.x, at.y);
-                despawn star;
+                Caught(at.x, at.y);
+                star.despawn();
             }
         }
     }
@@ -49,14 +49,14 @@ sounds, nobody has to touch how it plays.
 
 ## Events that cause events
 
-A handler can `emit` too. The one for points knows when the round is over, and tells
+A handler can send an event too. The one for points knows when the round is over, and tells
 the others:
 
 ```rust
 on Caught(x, y) {
     score += 10 * (round as i32);
     left -= 1;
-    if left == 0 { emit RoundOver(); }
+    if left == 0 { RoundOver(); }
 }
 ```
 
@@ -65,12 +65,12 @@ themselves; the compiler says so.
 
 ## When handlers run
 
-`emit` runs all handlers **at once**, in the order they are written, and then goes on
+Sending an event runs all handlers **at once**, in the order they are written, and then goes on
 with the next line. There is no queue. This has two effects worth knowing:
 
-- What a handler changes is changed when `emit` is done.
-- Values you need must be passed before they are gone. Here `emit` stands before
-  `despawn`, and the event carries the place and not the star, so no handler can
+- What a handler changes is changed when the call is done.
+- Values you need must be passed before they are gone. Here `Caught(..)` stands before
+  `despawn()`, and the event carries the place and not the star, so no handler can
   reach for an entity that no longer exists.
 
 It costs no more than calling the handlers by name.
@@ -81,19 +81,19 @@ It costs no more than calling the handlers by name.
 sprite SHIP: (16, 16) = "gfx/ship.png";
 sprite STAR: (8, 8) = "gfx/star.png";
 
-const STARS: u8 = 5;
+let STARS: u8 = 5;
 
-component Player;
-component Prize;
-component Spark { dx: fix, dy: fix, life: u8 }
+struct Player;
+struct Prize;
+struct Spark { dx: fix, dy: fix, life: u8 }
 
 event Caught(x: fix, y: fix);
 event RoundOver();
 
-resource score: i32 = 0;
-resource round: u8 = 1;
-resource left: u8 = 0;
-resource shake: u8 = 0;
+let mut score: i32 = 0;
+let mut round: u8 = 1;
+let mut left: u8 = 0;
+let mut shake: u8 = 0;
 
 sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
@@ -101,7 +101,7 @@ sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
 start {
     front.text(1, 1, "SCORE");
     front.text(20, 1, "ROUND");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 180.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
@@ -112,7 +112,7 @@ start {
 
 fn place_stars() {
     for i in 0..STARS {
-        spawn (
+        spawn(
             Pos {
                 x: random(screen.width as u16 - 8) as fix,
                 y: (24 + random(120)) as fix,
@@ -138,11 +138,11 @@ system steer {
 
 // The only place that knows how a star is caught.
 system catch_stars {
-    for ship @ (Player) {
-        for star @ (at: Pos, Prize) {
+    for (ship: Entity, Player) {
+        for (star: Entity, at: Pos, Prize) {
             if touching(ship, star) {
-                emit Caught(at.x, at.y);
-                despawn star;
+                Caught(at.x, at.y);
+                star.despawn();
             }
         }
     }
@@ -153,7 +153,7 @@ system catch_stars {
 on Caught(x, y) {
     score += 10 * (round as i32);
     left -= 1;
-    if left == 0 { emit RoundOver(); }
+    if left == 0 { RoundOver(); }
 }
 
 on RoundOver() {
@@ -166,7 +166,7 @@ on RoundOver() {
 on Caught(x, y) {
     for i in 0..8 {
         let angle = (i * 32) as u8;
-        spawn (
+        spawn(
             Pos { x: x, y: y },
             Sprite { image: STAR },
             Spark { dx: cos(angle) * 2.0, dy: sin(angle) * 2.0, life: 20 },
@@ -177,11 +177,11 @@ on Caught(x, y) {
 on RoundOver() { shake = 20; }
 
 system sparks {
-    for spark @ (pos: mut Pos, moving: mut Spark) {
+    for (spark: Entity, pos: mut Pos, moving: mut Spark) {
         pos.x += moving.dx;
         pos.y += moving.dy;
         moving.life -= 1;
-        if moving.life == 0 { despawn spark; }
+        if moving.life == 0 { spark.despawn(); }
     }
 }
 

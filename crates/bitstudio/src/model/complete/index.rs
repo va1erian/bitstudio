@@ -1,6 +1,6 @@
 //! The names a project's sources declare.
 
-use rivet_syntax::ast::{Field, Function, Item, Name};
+use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, Variable};
 use std::collections::BTreeMap;
 use xui_code_editor::CompletionKind;
 
@@ -53,9 +53,23 @@ impl Index {
                 index.member(component, Entry::new(field, *ty, Property));
             }
         }
+        // Globals that are structs, whose fields may be declared later.
+        let mut instances = Vec::new();
         for source in sources.into_iter().chain([rivet_compiler::INSTRUMENTS]) {
             let (file, _) = rivet_syntax::parse(0, source);
-            file.items.iter().for_each(|item| index.item(item));
+            for item in &file.items {
+                index.item(item);
+                if let Item::Let(global) = item
+                    && let ExprKind::Struct(init) = &global.value.kind
+                {
+                    instances.push((global.name.text.clone(), init.name.text.clone()));
+                }
+            }
+        }
+        for (global, of) in instances {
+            if let Some(fields) = index.members.get(&of).cloned() {
+                index.members.insert(global, fields);
+            }
         }
         index
     }
@@ -92,14 +106,7 @@ impl Index {
     fn item(&mut self, item: &Item) {
         use CompletionKind::{Function as Call, Method, Module, Other, Variable};
         match item {
-            Item::Const(v) => self.global(&v.name, format!("const {}", v.ty.name.text), Variable),
-            Item::Resource(v) => {
-                self.global(&v.name, format!("resource {}", v.ty.name.text), Variable);
-            }
-            Item::ResourceGroup(name, fields) => {
-                self.global(name, "resource", Module);
-                self.fields(name, fields);
-            }
+            Item::Let(v) => self.global(&v.name, described(v), Variable),
             Item::Enum(name, variants) => {
                 self.global(name, "enum", Module);
                 for variant in variants {
@@ -107,8 +114,8 @@ impl Index {
                     self.member(&name.text, entry);
                 }
             }
-            Item::Component(name, fields) => {
-                self.global(name, "component", Module);
+            Item::Struct(name, fields) => {
+                self.global(name, "struct", Module);
                 self.fields(name, fields);
             }
             Item::Event(name, _) => self.global(name, "event", Other),
@@ -138,6 +145,17 @@ impl Index {
             | Item::Canvas(_) => {}
         }
     }
+}
+
+/// `let` or `let mut`, and the type if the declaration tells it.
+fn described(variable: &Variable) -> String {
+    let word = if variable.mutable { "let mut" } else { "let" };
+    let written = variable.ty.as_ref().map(|ty| &ty.name.text);
+    let of = match &variable.value.kind {
+        ExprKind::Struct(init) => Some(&init.name.text),
+        _ => written,
+    };
+    of.map_or(word.to_owned(), |of| format!("{word} {of}"))
 }
 
 fn signature(function: &Function) -> String {

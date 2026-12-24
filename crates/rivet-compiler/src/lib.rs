@@ -20,6 +20,7 @@ mod prune;
 mod raster;
 pub mod settings;
 mod sound;
+mod structs;
 mod types;
 
 use rivet_mir::{Program, Target};

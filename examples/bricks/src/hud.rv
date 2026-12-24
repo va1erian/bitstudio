@@ -1,9 +1,9 @@
 // Score, lives and messages.
 
-const MESSAGE_ROW: i16 = 20;
+let MESSAGE_ROW: i16 = 20;
 
 // How much the next brick counts. Grows until the ball is back at the paddle.
-resource combo: i16 = 1;
+let mut combo: i16 = 1;
 
 fn draw_hud() {
     front.text(LEFT + 1, 0, "SCORE");

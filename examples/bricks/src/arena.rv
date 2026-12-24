@@ -9,34 +9,34 @@ map LEVEL_2 = "maps/level2.map";
 map LEVEL_3 = "maps/level3.map";
 map LEVEL_4 = "maps/level4.map";
 map LEVEL_5 = "maps/level5.map";
-const LEVELS: [map; 5] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
+let LEVELS: [map; 5] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
 
 // The arena is 32 tiles wide, walls included, in the middle of any screen.
-const LEFT: i16 = (screen.width / 8 - 32) / 2;
-const TOP: i16 = 2;
+let LEFT: i16 = (screen.width / 8 - 32) / 2;
+let TOP: i16 = 2;
 // The inside of the walls, in pixels.
-const FIELD_LEFT: fix = (LEFT * 8 + 8) as fix;
-const FIELD_RIGHT: fix = (LEFT * 8 + 248) as fix;
-const FIELD_TOP: fix = (TOP * 8 + 8) as fix;
+let FIELD_LEFT: fix = (LEFT * 8 + 8) as fix;
+let FIELD_RIGHT: fix = (LEFT * 8 + 248) as fix;
+let FIELD_TOP: fix = (TOP * 8 + 8) as fix;
 
 // Bricks are two tiles wide.
-const COLUMNS: i16 = 15;
-const ROWS: i16 = 12;
-const FIRST_ROW: i16 = 5;
+let COLUMNS: i16 = 15;
+let ROWS: i16 = 12;
+let FIRST_ROW: i16 = 5;
 
 // The kinds of bricks, in the order they have in the picture. 0 to 5 are plain.
-const SILVER: u8 = 6;
-const GOLD: u8 = 7;
-const BOMB: u8 = 8;
-const CRACKED: u8 = 9;
-const NONE: u8 = 255;
+let SILVER: u8 = 6;
+let GOLD: u8 = 7;
+let BOMB: u8 = 8;
+let CRACKED: u8 = 9;
+let NONE: u8 = 255;
 
-resource bricks: [u8; 180] = [255; 180];
+let mut bricks: [u8; 180] = [255; 180];
 // How many must still break. Gold never does.
-resource left: i16 = 0;
+let mut left: i16 = 0;
 
 // A bomb that is about to go off.
-component Fuse { cell: i16, wait: u8 }
+struct Fuse { cell: i16, wait: u8 }
 
 event Broken(x: fix, y: fix, kind: u8);
 

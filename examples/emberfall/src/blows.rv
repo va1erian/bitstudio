@@ -1,11 +1,11 @@
 // What fighters do on their turn, and how it looks.
 
 // Everything that is only on the screen in a fight.
-component Fighter { seat: i16 }
+struct Fighter { seat: i16 }
 // A sprite of a foe, so far from the corner of the whole.
-component Body { seat: i16, x: i16, y: i16 }
+struct Body { seat: i16, x: i16, y: i16 }
 // A flame of a spell: which of the three pictures it begins with.
-component Burning { turn: i16 }
+struct Burning { turn: i16 }
 
 sprite FIGHTERS: (32, 32) = "gfx/fighters.png";
 // Digits without a background, for numbers over the picture.
@@ -15,14 +15,14 @@ sprite SLASH: (32, 32) = "gfx/slash.png";
 // The pictures of a hero in a fight, in the order of their sheet.
 enum Pose { Stand, Ready, Strike, Cast, Kneel, Fallen }
 
-const GROUND_X: i16 = LEFT * 8;
+let GROUND_X: i16 = LEFT * 8;
 
 // Where the foes stand: the middle of their feet. One foe has the middle to
 // itself, more of them stand in a row that leads away.
-const ALONE_X: i16 = 72;
-const ALONE_Y: i16 = 142;
-const FEET_X: [i16; 3] = [44, 108, 40];
-const FEET_Y: [i16; 3] = [104, 128, 150];
+let ALONE_X: i16 = 72;
+let ALONE_Y: i16 = 142;
+let FEET_X: [i16; 3] = [44, 108, 40];
+let FEET_Y: [i16; 3] = [104, 128, 150];
 
 fn foe_wide(i: i16) -> i16 { FOE_WIDE[foes.kind[i]] }
 

@@ -6,9 +6,9 @@ screen was being drawn. Rivet has these tricks as plain functions.
 ## A sky of many colours
 
 ```rust
-const DUSK: gradient = gradient(
+let DUSK: gradient = gradient(
     0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
-const GLOW: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let GLOW: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
 
 start { screen.gradient(DUSK, 0); }
 
@@ -27,7 +27,7 @@ shines. It is for one frame, so a system repeats it.
 
 ```rust
 tiles SKY = "gfx/sky.png";
-const RIPPLE: wave = wave(3, 32);
+let RIPPLE: wave = wave(3, 32);
 
 start { back.fill(0, 16, 64, 12, SKY); }
 

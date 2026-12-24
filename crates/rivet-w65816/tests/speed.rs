@@ -40,9 +40,9 @@ fn per_iteration(declarations: &str, body: &str) -> u64 {
 #[test]
 fn costs_of_common_operations() {
     let arrays =
-        "font: 100; resource x: [fix; 128] = [1.5; 128]; resource vx: [fix; 128] = [0.25; 128];
-        resource w: [u16; 128] = [3; 128]; resource a: u16 = 40000; resource b: u16 = 0;
-        resource f: fix = 1.5; resource g: fix = 0.75; resource n: i32 = 0;";
+        "font: 100; let mut x: [fix; 128] = [1.5; 128]; let mut vx: [fix; 128] = [0.25; 128];
+        let mut w: [u16; 128] = [3; 128]; let mut a: u16 = 40000; let mut b: u16 = 0;
+        let mut f: fix = 1.5; let mut g: fix = 0.75; let mut n: i32 = 0;";
     let cases = [
         ("empty loop", ""),
         ("x[i] += vx[i] (fix)", "x[i & 127] += vx[i & 127];"),

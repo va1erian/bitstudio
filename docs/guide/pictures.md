@@ -13,10 +13,10 @@ The screen has three layers. At the back is the playfield `back`, before it the 
 sprite SHIP: (16, 16) = "gfx/ship.png";
 sprite STAR: (8, 8) = "gfx/star.png";
 
-component Player;
+struct Player;
 
 start {
-    spawn (Pos { x: 100.0, y: 150.0 }, Sprite { image: SHIP }, Player);
+    spawn(Pos { x: 100.0, y: 150.0 }, Sprite { image: SHIP }, Player);
     draw_sky();
 }
 

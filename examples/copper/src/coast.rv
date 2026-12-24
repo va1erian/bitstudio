@@ -12,12 +12,12 @@ map MOON = "maps/moon.map";
 map GLITTER = "maps/glitter.map";
 map SIGN = "maps/sign.map";
 
-const COLUMNS: i16 = screen.width / 8;
-const SUN_COLUMN: i16 = COLUMNS * 5 / 8;
-const SUN_ROW: i16 = 8;
+let COLUMNS: i16 = screen.width / 8;
+let SUN_COLUMN: i16 = COLUMNS * 5 / 8;
+let SUN_ROW: i16 = 8;
 
 // Of one length, so that each covers the one before.
-const WORDS: [text; 5] = [
+let WORDS: [text; 5] = [
     "  ALL TOGETHER   A: ONE BY ONE  ",
     " GRADIENT: A COLOUR FOR A LINE  ",
     "   BARS: COPPER, EVERY FRAME    ",
@@ -33,8 +33,8 @@ music TIDE {
 }
 
 // Pictures made since the count began, and when that was.
-resource pictures: i32 = 0;
-resource counted_from: u16 = 0;
+let mut pictures: i32 = 0;
+let mut counted_from: u16 = 0;
 
 fn make_coast() {
     back.map(0, 13, HILLS, COAST);

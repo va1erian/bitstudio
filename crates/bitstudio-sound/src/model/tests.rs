@@ -56,7 +56,7 @@ fn songs_come_first_and_other_mistakes_do_not_matter() {
 
 #[test]
 fn programs_stand_alone() {
-    let text = "const TWO: i16 = 2; const LOUD: i16 = 4 + TWO; // é\n
+    let text = "let TWO: i16 = 2; let LOUD: i16 = 4 + TWO; // é\n
         instrument MINE { decay: LOUD, fm { noise: LOUD > 3 } }
         instrument BAD { fm { feedback: 99 } }
         sound S { /* é */ instrument: MINE, volume: LOUD * 2, slide: -4, notes: \"C4\" }";

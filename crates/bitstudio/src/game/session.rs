@@ -287,7 +287,7 @@ mod tests {
     fn a_failing_program_reports_its_line() {
         let folder = TempFolder::new("failing");
         let project = TEMPLATES[1].create(folder.path(), "T").unwrap();
-        let source = "resource a: [u8; 2] = [0; 2];\nresource i: u16 = 7;\n\
+        let source = "let mut a: [u8; 2] = [0; 2];\nlet mut i: u16 = 7;\n\
                       system s {\n a[i] = 1;\n}\n";
         std::fs::write(folder.path().join("src/main.rv"), source).unwrap();
         let game = project.build(Target::Pc).unwrap();

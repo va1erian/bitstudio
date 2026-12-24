@@ -143,7 +143,9 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn finish(&mut self, body: &Block, value: Value) {
-        if value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
+        // A result type that does not exist was reported with the signature.
+        let unknown = self.ret == Type::Never;
+        if unknown || value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
             return;
         }
         let end = Span {
@@ -337,6 +339,16 @@ impl<'c, 'a> Lowerer<'c, 'a> {
 }
 
 impl<'a> Context<'a> {
+    /// Evaluates a constant expression whose type it tells itself, as the value
+    /// of a `let` without a type does.
+    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, i32)> {
+        let value = Lowerer::new(self, &[], Type::Unit).expr(expr, None)?;
+        match fold::constant(&value.expr) {
+            Some(number) => Ok((value.ty, number)),
+            None => self.error(expr.span, "this must be known when the program is compiled"),
+        }
+    }
+
     /// Evaluates a constant expression of type `ty`.
     pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
         let value = Lowerer::new(self, &[], Type::Unit).typed(expr, ty)?;

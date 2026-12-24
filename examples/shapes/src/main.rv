@@ -8,17 +8,17 @@
 enum Shape { Cube, Sphere, Torus, Octahedron, Rings, Lattice, Hourglass }
 
 // Of 64 balls. The one opposite ball n, through the middle, is n + HALF.
-const HALF: u16 = 32;
+let HALF: u16 = 32;
 
-resource shape: Shape = Shape::Cube;
+let mut shape: Shape = Shape::Cube;
 // Frames of the display since the last picture: 1 as long as all is in time.
-resource step: u16 = 1;
-resource last_ticks: u16 = 0;
+let mut step: u16 = 1;
+let mut last_ticks: u16 = 0;
 // Frames of the music, which goes on by 4 at most after a late picture. In all
 // of 8, a note begins when this is 1 more than a multiple.
-resource beat: u16 = 0;
+let mut beat: u16 = 0;
 // Frames until the next shape.
-resource left: u16 = 420;
+let mut left: u16 = 420;
 
 start {
     make_sky();

@@ -4,17 +4,17 @@ tiles STARS = "gfx/sky.png";
 
 // Night above, and a glow where the words are. A Mega Drive pays for every line
 // on which the colour changes, and here it has little time left.
-const NIGHT: gradient = gradient(
+let NIGHT: gradient = gradient(
     0, rgb(0, 0, 16), 90, rgb(0, 0, 56), 150, rgb(36, 0, 96), 192, rgb(140, 24, 140),
     223, rgb(220, 90, 120),
 );
 
-const NAMES: [text; 7] = [
+let NAMES: [text; 7] = [
     "CUBE      ", "SPHERE    ", "TORUS     ", "OCTAHEDRON", "RINGS     ", "LATTICE   ", "HOURGLASS ",
 ];
 
-const WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE ...          ";
-const WORDS_ROW: i16 = 25;
+let WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE ...          ";
+let WORDS_ROW: i16 = 25;
 
 music TUNE {
     speed: 8,
@@ -26,16 +26,16 @@ music TUNE {
 }
 
 // Pictures made since the count began, and when that was.
-resource pictures: i32 = 0;
-resource counted_from: u16 = 0;
+let mut pictures: i32 = 0;
+let mut counted_from: u16 = 0;
 // What the screen says.
-resource shown: i32 = 0;
+let mut shown: i32 = 0;
 
 // How far the words have come, in pixels; where the next letter goes, and which
 // one it is.
-resource words_x: u16 = 0;
-resource column: u16 = screen.width as u16 / 8;
-resource next_letter: i16 = 0;
+let mut words_x: u16 = 0;
+let mut column: u16 = screen.width as u16 / 8;
+let mut next_letter: i16 = 0;
 
 fn make_sky() {
     screen.gradient(NIGHT, 0);
@@ -48,7 +48,7 @@ fn make_sky() {
 
 // How much of the name is written: a letter in each frame but those in which
 // notes begin, as there is no time for all.
-resource named: i16 = 0;
+let mut named: i16 = 0;
 
 system write_name when named < 10 && beat & 7 != 1 {
     back.put(named + 1, 2, letter(NAMES[shape as u16].at(named)));

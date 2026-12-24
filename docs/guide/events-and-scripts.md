@@ -11,21 +11,21 @@ sound DING { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
 
 event Landed(x: fix);
 
-component Falling;
-resource landings: i32 = 0;
+struct Falling;
+let mut landings: i32 = 0;
 
 start { drop_star(100.0); }
 
 fn drop_star(x: fix) {
-    spawn (Pos { x: x, y: 0.0 }, Sprite { image: STAR }, Falling);
+    spawn(Pos { x: x, y: 0.0 }, Sprite { image: STAR }, Falling);
 }
 
 system fall {
-    for star @ (pos: mut Pos, Falling) {
+    for (star: Entity, pos: mut Pos, Falling) {
         pos.y += 2.0;
         if pos.y > 200.0 {
-            emit Landed(pos.x);
-            despawn star;
+            Landed(pos.x);
+            star.despawn();
         }
     }
 }
@@ -38,7 +38,7 @@ on Landed(x) { drop_star(random(200) as fix); }
 `fall` says what happened and knows nothing of points or sounds. Each `on` is one effect,
 and may be in the file where it belongs. To add another, nothing else is changed.
 
-All handlers run at once, in the order in which they are written, before `emit` is done.
+All handlers run at once, in the order in which they are written, before the call is done.
 
 **Use an event** when a second effect joins the first. For a single one that always
 belongs there, a function is simpler.

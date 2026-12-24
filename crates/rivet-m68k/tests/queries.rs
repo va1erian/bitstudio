@@ -13,18 +13,18 @@ const FRAMES: u32 = 40;
 const MANY: u16 = rivet_compiler::MAX_ENTITIES;
 
 const SOURCE: &str = r#"
-component Vel { x: fix = 0.75, y: fix = -0.5 }
-component Life { left: u8 = 9, hurt: u8 = 0 }
-component Mark { by: Entity, seen: u16 = 0 }
-component Frozen;
-component Big {
+struct Vel { x: fix = 0.75, y: fix = -0.5 }
+struct Life { left: u8 = 9, hurt: u8 = 0 }
+struct Mark { by: Entity, seen: u16 = 0 }
+struct Frozen;
+struct Big {
     a: fix = 1.0, b: fix = 2.0, c: fix = 3.0, d: fix = 4.0, e: fix = 5.0,
     f: fix = 6.0, g: fix = 7.0, h: fix = 8.0, i: fix = 9.0, j: fix = 10.0,
 }
 
-resource pairs: u16 = 0;
-resource total: i32 = 0;
-resource last: Entity = none;
+let mut pairs: u16 = 0;
+let mut total: i32 = 0;
+let mut last: Entity = none;
 
 event Died(who: Entity);
 

@@ -1,14 +1,15 @@
 # Title, game and game over
 
 A game is several programs that take turns: a title, the game itself, the end. This is
-often called a state machine. In Rivet it is an `enum`, a resource, and `when`.
+often called a state machine. In Rivet it is an `enum`, a variable of the whole game, and
+`when`.
 
 ## Which one it is
 
 ```rust
 enum Mode { Title, Play, Over }
 
-resource mode: Mode = Mode::Title;
+let mut mode: Mode = Mode::Title;
 ```
 
 Each system says when it runs. It needs no `if`, and a reader sees at once which part
@@ -20,9 +21,9 @@ system title when mode == Mode::Title && !script.running {
 }
 
 system fall when mode == Mode::Play {
-    for star @ (pos: mut Pos, falling: Falling) {
+    for (star: Entity, pos: mut Pos, falling: Falling) {
         pos.y += falling.speed;
-        if pos.y > screen.height as fix { despawn star; }
+        if pos.y > screen.height as fix { star.despawn(); }
     }
 }
 ```
@@ -48,7 +49,7 @@ script begin {
     game.score = 0;
     game.time = 0;
     front.text(1, 1, "SCORE");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 190.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
@@ -81,10 +82,11 @@ What a round needs is in one group, so it is easy to see whether all of it is se
 again:
 
 ```rust
-resource game {
+struct Game {
     score: i32 = 0,
     time: u16 = 0,
 }
+let mut game = Game {};
 ```
 
 `best` is not in the group, because it outlives the round. (It does not outlive the
@@ -96,7 +98,7 @@ all:
 ```rust
 fn clear_all() {
     front.clear();
-    for thing @ (Pos) { despawn thing; }
+    for (thing: Entity, Pos) { thing.despawn(); }
 }
 ```
 
@@ -108,16 +110,17 @@ sprite STAR: (8, 8) = "gfx/star.png";
 
 enum Mode { Title, Play, Over }
 
-component Player;
-component Falling { speed: fix }
+struct Player;
+struct Falling { speed: fix }
 
-resource mode: Mode = Mode::Title;
-resource best: i32 = 0;
+let mut mode: Mode = Mode::Title;
+let mut best: i32 = 0;
 
-resource game {
+struct Game {
     score: i32 = 0,
     time: u16 = 0,
 }
+let mut game = Game {};
 
 start { show_title(); }
 
@@ -129,7 +132,7 @@ script begin {
     game.score = 0;
     game.time = 0;
     front.text(1, 1, "SCORE");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 190.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
@@ -161,7 +164,7 @@ fn show_title() {
 
 fn clear_all() {
     front.clear();
-    for thing @ (Pos) { despawn thing; }
+    for (thing: Entity, Pos) { thing.despawn(); }
 }
 
 fn fade_out() {
@@ -200,7 +203,7 @@ system rain when mode == Mode::Play && !script.running {
     // More and more of them: one every 30 frames at first, every 8 at last.
     let pause = (30 - (game.time / 128) as i16).max(8);
     if game.time % (pause as u16) == 0 {
-        spawn (
+        spawn(
             Pos { x: random(screen.width as u16 - 8) as fix, y: -8.0 },
             Sprite { image: STAR },
             Hitbox { w: 8.0, h: 8.0 },
@@ -210,15 +213,15 @@ system rain when mode == Mode::Play && !script.running {
 }
 
 system fall when mode == Mode::Play {
-    for star @ (pos: mut Pos, falling: Falling) {
+    for (star: Entity, pos: mut Pos, falling: Falling) {
         pos.y += falling.speed;
-        if pos.y > screen.height as fix { despawn star; }
+        if pos.y > screen.height as fix { star.despawn(); }
     }
 }
 
 system crash when mode == Mode::Play && !script.running {
-    for ship @ (Player) {
-        for star @ (Falling) {
+    for (ship: Entity, Player) {
+        for (star: Entity, Falling) {
             if touching(ship, star) {
                 run(end);
                 return;

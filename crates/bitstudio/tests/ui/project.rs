@@ -218,7 +218,7 @@ fn a_runtime_error_is_reported_with_its_line() {
     let fixture = Fixture::new("runtime");
     let root = fixture.starter();
     let source =
-        "resource a: [u8; 2] = [0; 2];\nresource i: u16 = 7;\nsystem s {\n    a[i] = 1;\n}\n";
+        "let mut a: [u8; 2] = [0; 2];\nlet mut i: u16 = 7;\nsystem s {\n    a[i] = 1;\n}\n";
     std::fs::write(root.join("src/main.rv"), source).unwrap();
     let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
         d.send(Msg::Do(Cmd::Run));

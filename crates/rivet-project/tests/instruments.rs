@@ -97,8 +97,8 @@ fn demo(sounds: &[String]) -> String {
         .map(|(sound, name)| format!("sound {name} {{ {sound} }}\n"))
         .collect();
     format!(
-        "{declared} const ALL: [sound; {count}] = [{}];
-        resource turns: u16 = 0;
+        "{declared} let ALL: [sound; {count}] = [{}];
+        let mut turns: u16 = 0;
         system demo {{
             if turns % {SLOT} == 0 && turns / {SLOT} < {count} {{ play(ALL[turns / {SLOT}]); }}
             turns += 1;

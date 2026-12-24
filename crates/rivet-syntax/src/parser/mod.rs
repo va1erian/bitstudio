@@ -42,7 +42,7 @@ struct Parser<'t> {
     depth: u32,
     /// At least the height of the tree of the expression being parsed.
     height: u32,
-    /// Whether `Name {` starts a component value here. It does not in the head
+    /// Whether `Name {` starts a struct value here. It does not in the head
     /// of an `if`, `while`, `for` or `match`, where `{` opens the body.
     structs: bool,
 }
@@ -161,7 +161,7 @@ impl<'t> Parser<'t> {
         result
     }
 
-    /// Runs `parse` with component values allowed or not.
+    /// Runs `parse` with struct values allowed or not.
     fn with_structs<T>(&mut self, allowed: bool, parse: impl FnOnce(&mut Self) -> T) -> T {
         let before = std::mem::replace(&mut self.structs, allowed);
         let result = parse(self);

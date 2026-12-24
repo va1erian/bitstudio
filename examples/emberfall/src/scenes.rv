@@ -20,16 +20,16 @@ stage AT_BRIDGE { WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED }
 stage IN_LAIR { LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM }
 
 // The air over the lava.
-const HAZE: wave = wave(2, 24);
+let HAZE: wave = wave(2, 24);
 // The lines above the ground of the lair.
-const WALL: i16 = 68;
+let WALL: i16 = 68;
 
 enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair }
 
-const SCENE_STAGES: [stage; 7] = [ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR];
+let SCENE_STAGES: [stage; 7] = [ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR];
 
 // The scene shown last.
-resource scenery: Scene = Scene::Title;
+let mut scenery: Scene = Scene::Title;
 
 // Where a group is fought.
 fn scene_of(group: Group) -> Scene {

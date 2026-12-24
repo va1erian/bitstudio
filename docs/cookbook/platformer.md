@@ -101,13 +101,13 @@ if !pad.a && hero.dy < -1.5 { hero.dy = -1.5; }
 sprite HERO: (16, 16) = "gfx/ship.png";
 tiles SKY = "gfx/sky.png";
 
-const WALK: fix = 2.0;
-const JUMP: fix = -5.0;
-const GRAVITY: fix = 0.25;
-const FALL: fix = 6.0;          // below 8, the size of a tile
-const LATE: u8 = 6;             // frames in which a jump still counts
+let WALK: fix = 2.0;
+let JUMP: fix = -5.0;
+let GRAVITY: fix = 0.25;
+let FALL: fix = 6.0;          // below 8, the size of a tile
+let LATE: u8 = 6;             // frames in which a jump still counts
 
-component Hero { dx: fix, dy: fix, air: u8 }    // air: frames since the ground
+struct Hero { dx: fix, dy: fix, air: u8 }    // air: frames since the ground
 
 start {
     screen.backdrop(rgb(90, 150, 220));
@@ -118,7 +118,7 @@ start {
     platform(8, 20, 6, 1);
     platform(16, 15, 6, 1);
     platform(24, 20, 5, 1);
-    spawn (Pos { x: 40.0, y: 100.0 }, Sprite { image: HERO }, Hero);
+    spawn(Pos { x: 40.0, y: 100.0 }, Sprite { image: HERO }, Hero);
 }
 
 fn platform(x: i16, y: i16, w: i16, h: i16) {

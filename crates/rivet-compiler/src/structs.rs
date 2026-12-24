@@ -1,0 +1,229 @@
+//! Structs and global variables. A struct is only a list of fields until it is
+//! used: by entities, which makes it a component, or as the value of a global,
+//! which makes a global of each of its fields.
+
+use rivet_syntax::Span;
+use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
+
+use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
+use crate::types::Type;
+
+/// Component masks have 32 bits, one of which means "alive".
+const MAX_COMPONENTS: usize = 31;
+
+/// The components that the prelude declares.
+const LIBRARY_COMPONENTS: usize = 4;
+
+/// A declared struct.
+pub struct StructInfo<'a> {
+    pub name: &'a Name,
+    /// The fields as they are written.
+    pub written: &'a [Field],
+    /// Filled by [`resolve`].
+    pub fields: Vec<StructField<'a>>,
+    /// Its number as a component, once entities use it; or that it cannot
+    /// be one, which has then been reported.
+    pub component: Option<Checked<usize>>,
+}
+
+pub struct StructField<'a> {
+    pub name: &'a str,
+    pub ty: Type,
+    /// The length of an array.
+    pub len: Option<u16>,
+    /// The default: one value, or an array's elements; empty means zeros.
+    pub init: Vec<i32>,
+}
+
+/// Works out the fields of every struct, used or not, so that each is checked.
+pub fn resolve(cx: &mut Context<'_>) {
+    for id in 0..cx.structs.len() {
+        let written = cx.structs[id].written;
+        let mut fields: Vec<StructField> = Vec::new();
+        for field in written {
+            let Ok((ty, len)) = cx.type_ref(&field.ty) else {
+                continue;
+            };
+            let name = field.name.text.as_str();
+            if fields.iter().any(|f| f.name == name) {
+                let message = format!("the field `{name}` is there twice");
+                let _ = cx.error::<()>(field.name.span, message);
+            }
+            let init = field
+                .value
+                .as_ref()
+                .map_or(Ok(Vec::new()), |value| values(cx, value, ty, len));
+            fields.push(StructField {
+                name,
+                ty,
+                len,
+                init: init.unwrap_or_default(),
+            });
+        }
+        cx.structs[id].fields = fields;
+    }
+}
+
+/// The initial elements of a field or a variable whose type is known.
+fn values<'a>(
+    cx: &mut Context<'a>,
+    value: &'a Expr,
+    ty: Type,
+    len: Option<u16>,
+) -> Checked<Vec<i32>> {
+    match len {
+        None => cx.eval(value, ty).map(|v| vec![v]),
+        Some(len) => cx.eval_array(value, ty, len),
+    }
+}
+
+/// Declares `let mut name = value;`.
+pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
+    if let ExprKind::Struct(init) = &variable.value.kind {
+        instance(cx, variable, init);
+        return;
+    }
+    if let Some(ty) = &variable.ty
+        && matches!(cx.symbol(&ty.name.text), Some(Symbol::Struct(_)))
+        && ty.len.is_none()
+    {
+        let message = format!("a `{}` is written `{0} {{ .. }}`", ty.name.text);
+        let _ = cx.error::<()>(variable.value.span, message);
+        return;
+    }
+    let Ok((ty, len, init)) = cx.initial(variable) else {
+        return;
+    };
+    let global = cx.global(variable.name.text.clone(), ty.mir(), len, init);
+    cx.declare(&variable.name, Symbol::Global(ty, global, len));
+}
+
+/// A global whose value is a struct: one global for each field.
+fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructInit) {
+    let Some(Symbol::Struct(id)) = cx.symbol(&init.name.text) else {
+        let message = format!("there is no struct `{}`", init.name.text);
+        let _ = cx.error::<()>(init.name.span, message);
+        return;
+    };
+    if let Some(ty) = &variable.ty
+        && (ty.name.text != init.name.text || ty.len.is_some())
+    {
+        let message = format!("the value is a `{}`, not what is written", init.name.text);
+        let _ = cx.error::<()>(ty.name.span, message);
+    }
+    let _ = cx.check_given(id, &init.fields);
+    let mut fields = Vec::new();
+    for index in 0..cx.structs[id].fields.len() {
+        let field = &cx.structs[id].fields[index];
+        let (name, ty, len) = (field.name, field.ty, field.len);
+        let default = field.init.clone();
+        let given = init.fields.iter().find(|(given, _)| given.text == name);
+        let start = match given {
+            Some((_, value)) => values(cx, value, ty, len).unwrap_or_default(),
+            None => default,
+        };
+        let path = format!("{}.{name}", variable.name.text);
+        let global = cx.global(path, ty.mir(), len, start);
+        fields.push(FieldInfo {
+            name,
+            ty,
+            len,
+            default: 0,
+            global,
+        });
+    }
+    cx.instances.push(fields);
+    let symbol = Symbol::Instance(cx.instances.len() - 1);
+    cx.declare(&variable.name, symbol);
+}
+
+impl<'a> Context<'a> {
+    /// Requires every given field to be one of the struct's, and given once.
+    pub fn check_given(&mut self, id: usize, given: &[(Name, Expr)]) -> Checked<()> {
+        let mut result = Ok(());
+        for (index, (name, _)) in given.iter().enumerate() {
+            let info = &self.structs[id];
+            let message = if !info.fields.iter().any(|f| f.name == name.text) {
+                format!("`{}` has no field `{}`", info.name.text, name.text)
+            } else if given[..index].iter().any(|(o, _)| o.text == name.text) {
+                format!("`{}` is given twice", name.text)
+            } else {
+                continue;
+            };
+            result = self.error(name.span, message);
+        }
+        result
+    }
+
+    /// The component that the struct is, which its first use with entities
+    /// makes of it: an array for each field and a bit in the masks.
+    pub fn component(&mut self, id: usize, span: Span) -> Checked<usize> {
+        if let Some(component) = self.structs[id].component {
+            return component;
+        }
+        let component = self.new_component(id, span);
+        self.structs[id].component = Some(component);
+        component
+    }
+
+    fn new_component(&mut self, id: usize, span: Span) -> Checked<usize> {
+        let name = self.structs[id].name.text.as_str();
+        if self.components.len() == MAX_COMPONENTS {
+            let own = MAX_COMPONENTS - LIBRARY_COMPONENTS;
+            let message = format!("a program has at most {own} components of its own");
+            return self.error(span, message);
+        }
+        if self.structs[id].fields.iter().any(|f| f.len.is_some()) {
+            let message = format!("`{name}` has an array, so it cannot be a component");
+            return self.error(span, message);
+        }
+        let mut fields = Vec::new();
+        for index in 0..self.structs[id].fields.len() {
+            let field = &self.structs[id].fields[index];
+            let (field_name, ty) = (field.name, field.ty);
+            let default = field.init.first().copied().unwrap_or(0);
+            let path = format!("{name}.{field_name}");
+            let global = self.global(path, ty.mir(), Some(self.entities), Vec::new());
+            fields.push(FieldInfo {
+                name: field_name,
+                ty,
+                len: None,
+                default,
+                global,
+            });
+        }
+        let bit = self.components.len() as u32 + 1;
+        self.components.push(ComponentInfo {
+            name,
+            strct: id,
+            fields,
+            bit,
+        });
+        Ok(self.components.len() - 1)
+    }
+
+    /// The type, length and elements that a variable begins with.
+    pub fn initial(&mut self, variable: &'a Variable) -> Checked<(Type, Option<u16>, Vec<i32>)> {
+        if let Some(written) = &variable.ty {
+            let (ty, len) = self.type_ref(written)?;
+            return Ok((ty, len, values(self, &variable.value, ty, len)?));
+        }
+        if matches!(
+            variable.value.kind,
+            ExprKind::Array(_) | ExprKind::Repeat(..)
+        ) {
+            let message = "an array needs its type";
+            let help = format!(
+                "write `{}: [u8; 4] = ..` with the elements' type and number",
+                variable.name.text
+            );
+            return self.error_help(variable.value.span, message, help);
+        }
+        let (ty, value) = self.eval_any(&variable.value)?;
+        if matches!(ty, Type::Unit | Type::Never) {
+            let _ = self.error::<()>(variable.value.span, "this has no value");
+            return Err(Reported);
+        }
+        Ok((ty, None, vec![value]))
+    }
+}

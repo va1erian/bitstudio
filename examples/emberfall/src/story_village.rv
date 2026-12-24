@@ -28,7 +28,7 @@ fn fill_village() {
     person(VILLAGE_FOLK, 2, 17, 21, Dir::Left, guard);
 }
 
-resource flame: Entity = none;
+let mut flame: Entity = none;
 
 // Whether a tile of the village is of the bowl of the brazier.
 fn in_bowl(x: i16, y: i16) -> bool {
@@ -122,10 +122,10 @@ script guard {
 // ---- Houses ----
 
 // All houses look alike inside. This is the door the party came through.
-resource house: i16 = 0;
+let mut house: i16 = 0;
 
-const HOUSE_X: [i16; 4] = [5, 23, 10, 23];
-const HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
+let HOUSE_X: [i16; 4] = [5, 23, 10, 23];
+let HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
 
 script door_elder { go_inside(0); }
 script door_inn { go_inside(1); }

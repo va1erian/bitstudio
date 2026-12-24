@@ -83,7 +83,7 @@ fn a_lost_fight_ends_in_bed_without_a_flash() {
 /// The leader appears beside somebody on the way to a cell, and speaks.
 #[test]
 fn people_who_are_spoken_to_stay_on_their_cells() {
-    let watch = "resource spoken: i16 = 0;
+    let watch = "let mut spoken: i16 = 0;
         system meddle when view == View::Explore && !script.running && spoken < 5 {
             for (at: At, walk: Walk, Wander) {
                 if walk.left == 8 && walk.dir != Dir::Left && !script.running {

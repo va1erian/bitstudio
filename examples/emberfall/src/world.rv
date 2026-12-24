@@ -20,8 +20,8 @@ sprite FIRE: (32, 32) = "gfx/fire.png";
 // The wyrm in its cave.
 sprite WYRM_ASLEEP: (64, 64) = "gfx/wyrm_asleep.png";
 
-const SPARKLES: u8 = 3;
-const HAND: u8 = 6;
+let SPARKLES: u8 = 3;
+let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
 stage IN_WORLD { WORLD, HEROES, BANDIT, THINGS }
@@ -36,47 +36,48 @@ map CAVE_MAP = "maps/cave.map";
 
 enum Area { World, Village, House, Cave }
 
-const AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
-const AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
-const AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
+let AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
+let AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
+let AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
 // Each area can have a script for coming and one for going.
-const AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
-const AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
+let AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
+let AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
 
 enum View { Nothing, Explore, Fight }
 
-resource view: View = View::Nothing;
-resource here: Area = Area::House;
-resource leader: Entity = none;
+let mut view: View = View::Nothing;
+let mut here: Area = Area::House;
+let mut leader: Entity = none;
 // The song that plays, so that it goes on from the village into a house.
-resource song_of: Area = Area::World;
-resource silent: bool = true;
-resource screen_shift: i16 = 0;
+let mut song_of: Area = Area::World;
+let mut silent: bool = true;
+let mut screen_shift: i16 = 0;
 // Whether the brazier of the village burns in this area.
-resource burning: bool = false;
+let mut burning: bool = false;
 
 // The pixel of the area at the corner of the screen, and the tile that was
 // there when the map was last drawn.
-resource camera { x: i16, y: i16, column: i16, row: i16 }
+struct Camera { x: i16, y: i16, column: i16, row: i16 }
+let mut camera = Camera {};
 
 // The pixel of an area someone stands at, and the cell of 16 pixels, which
 // changes as soon as a step begins.
-component At { x: i16, y: i16, column: i16, row: i16 }
-component Walk { left: u8, dir: Dir }
+struct At { x: i16, y: i16, column: i16, row: i16 }
+struct Walk { left: u8, dir: Dir }
 // Someone who walks: the first of their pictures, and how many steps to the side
 // they have.
-component Person { look: u8, steps: u8 }
+struct Person { look: u8, steps: u8 }
 // Nobody can walk here.
-component Solid;
+struct Solid;
 // The scripts of a place: `a` pressed in front of it, or stepping on it.
-component Talk { what: script }
-component Tread { what: script }
+struct Talk { what: script }
+struct Tread { what: script }
 // Walks about now and then.
-component Wander { wait: u8 }
+struct Wander { wait: u8 }
 // A hero behind the leader.
-component Follows { seat: i16 }
+struct Follows { seat: i16 }
 // A chest: what is in it, and the flag that says it is empty.
-component Chest { item: Item, gold: i16, flag: Flag }
+struct Chest { item: Item, gold: i16, flag: Flag }
 
 // ---- Placing things ----
 

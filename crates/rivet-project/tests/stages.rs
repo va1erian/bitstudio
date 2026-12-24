@@ -75,7 +75,7 @@ const PROGRAM: &str = r#"
         let e = spawn(Pos { x: 64.0, y: 64.0 }, Sprite { image: SUN });
         wait_and_change(e);
     }
-    component Changes { left: u8 }
+    struct Changes { left: u8 }
     fn wait_and_change(e: Entity) { e.add(Changes { left: 80 }); }
     system change {
         for (changes: mut Changes, sprite: mut Sprite) {
@@ -124,13 +124,13 @@ fn lines_stay_through_a_change_of_stage() {
         tiles NIGHT = "night.png";
         stage DAYTIME { DAY }
         stage NIGHTTIME { NIGHT }
-        const SKY: gradient = gradient(0, rgb(0, 0, 80), 223, rgb(240, 80, 0));
-        const SWAY: wave = wave(9, 32);
+        let SKY: gradient = gradient(0, rgb(0, 0, 80), 223, rgb(240, 80, 0));
+        let SWAY: wave = wave(9, 32);
         start { screen.gradient(SKY, 0); show(false); }
         fn show(night: bool) {
             for i in 0..3 { back.put(2 + i, 2, if night { NIGHT.at(i) } else { DAY.at(i) }); }
         }
-        resource age: u16 = 0;
+        let mut age: u16 = 0;
         system change {
             age += 1;
             if age == CHANGE { screen.stage(NIGHTTIME); show(true); }
@@ -191,7 +191,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
         tiles DAY = "day.png";
         stage OUTSIDE { NOISE }
         stage MENU { DAY }
-        resource time: u16 = 0;
+        let mut time: u16 = 0;
 
         fn outside() {
             front.clear();

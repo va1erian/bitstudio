@@ -7,7 +7,7 @@ ROM, a Super Nintendo ROM and a PC program.
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
 
-component Speed { x: fix = 0.0, y: fix = 1.0 }
+struct Speed { x: fix = 0.0, y: fix = 1.0 }
 
 start {
     for i in 0..20 {
@@ -63,23 +63,34 @@ consoles.
 
 Every number has `abs()`, `min(b)`, `max(b)` and `clamp(low, high)`.
 
-## Constants and resources
+## Constants and variables
 
 ```rust
-const GRAVITY: fix = 0.15;
-const PRIMES: [u8; 5] = [2, 3, 5, 7, 11];
+let GRAVITY: fix = 0.15;
+let PRIMES: [u8; 5] = [2, 3, 5, 7, 11];
 
-resource level: u8 = 0;
-resource seen: [bool; 32] = [false; 32];
+let mut level: u8 = 0;
+let mut seen: [bool; 32] = [false; 32];
 
-resource game {
+struct Game {
     score: i32 = 0,
     lives: u8 = 3,
 }
+let mut game = Game {};
 ```
 
-A resource is a global variable; the second form groups several under a name
-(`game.score`). `PRIMES.len()` is a constant.
+A `let` outside of functions is a constant: it can give an array its length, and
+`PRIMES.len()` is one too. With `mut` it is a global variable, which every part of
+the program can read and change. The type may be left out where the value settles
+it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
+a `Mode`. An array needs its type.
+
+A `struct` is a list of fields, each with a type and perhaps a default. A global
+whose value is one groups several variables under a name (`game.score`). The value
+gives the fields that are not to have their default, or 0:
+`let mut game = Game { lives: 5 };`. Such a global is always `let mut`. Otherwise a
+struct is a [component](#entities); it cannot be the type of anything else, such as
+a local or a parameter.
 
 ## Functions
 
@@ -111,9 +122,11 @@ number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
 
 ## Entities
 
+A **component** is a struct that entities have:
+
 ```rust
-component Brick { hits: u8 = 1, row: u8 }
-component Falling;                          // a tag
+struct Brick { hits: u8 = 1, row: u8 }
+struct Falling;                          // a tag
 ```
 
 `spawn(..)` creates an entity and returns it, or `none` when there is no room
@@ -132,7 +145,8 @@ if e.alive() { e.despawn(); }
 `has`, `add`, `remove`, `alive` and `despawn` are the methods of an entity. They
 do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
 PC stops with an error and a console reads or writes the wrong memory. A program
-has at most 28 components of its own.
+has at most 27 components of its own, and only the structs that entities use count.
+A component cannot have an array.
 
 **Queries** are loops. They visit the entities that have every named component,
 of which there is at least one, and none of those marked with `!`:
@@ -185,7 +199,7 @@ A system does its work within one frame. A **script** takes its time: it can
 `wait`, and the game goes on around it.
 
 ```rust
-component Talk { what: script }
+struct Talk { what: script }
 
 script greet {
     say("Welcome!");
@@ -214,7 +228,7 @@ system talk when !script.running {
 
 Any function can wait, and then only scripts, `start` and other waiting functions
 can call it. The compiler refuses a system that would wait. Scripts are values,
-so a component or a `const` can hold one: `run(e[Talk].what)`.
+so a component or a constant can hold one: `run(e[Talk].what)`.
 
 One script runs at a time, in the order of `run`. The queue has 8 places, and more
 are ignored. No frame passes between a script and the next in the queue, so one
@@ -317,7 +331,7 @@ A bitmap to draw into, for lines, shapes and solids in space:
 ```rust
 canvas: (224, 128) = [rgb(219, 182, 146), rgb(146, 73, 36), rgb(255, 255, 255)];
 
-resource turn: u8 = 0;
+let mut turn: u8 = 0;
 
 system show when canvas.ready() {
     canvas.clear();
@@ -397,10 +411,10 @@ skies, copper bars, water, and clouds that pass at several speeds.
 
 ```rust
 // Lines and their colours; those between are mixed.
-const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
-const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
+let COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
 // Up to 3 pixels each way, repeating every 32 lines.
-const RIPPLE: wave = wave(3, 32);
+let RIPPLE: wave = wave(3, 32);
 
 system coast {
     screen.gradient(DUSK, 0);
@@ -421,8 +435,8 @@ system coast {
 | `DUSK.height` | the last line named, plus 1 |
 
 [Copper Coast](../examples/copper) shows them all. `front` has the last two methods as
-well. Both types are values: a resource can
-hold the gradient of the hour, and a `const` array waves that swell.
+well. Both types are values: a variable can
+hold the gradient of the hour, and a constant array waves that swell.
 
 - What has a `y` is for **one frame**, as with `screen.draw`, so a system repeats it.
 - Lines are those of the **screen**, not of the playfield.
@@ -491,12 +505,12 @@ screen.stage(CASTLE);
 Each stage has video memory and the 4 palettes for itself. Whatever no stage names
 is in all of them, and so is the font if it is used. The first stage is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
-Stages are values: `const PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
+Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 32.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
-as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
+as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ## Input
 

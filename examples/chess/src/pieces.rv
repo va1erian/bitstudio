@@ -12,30 +12,30 @@ sprite CURSOR: (16, 16) = "gfx/cursor.png";
 // the middle of a piece's foot in it. A Super Nintendo shows 34 tiles of sprites on
 // a line (MAX_SPRITE_TILES_PER_LINE in jgenesis, snes-core/src/ppu.rs) and counts the
 // empty ones, so the pictures are no higher than they must. That is 17 pieces.
-const PICTURES: [image; 8] = [
+let PICTURES: [image; 8] = [
     WHITE_NEAR, WHITE_FAR, WHITE_FAR, WHITE_SMALL, BLACK_NEAR, BLACK_FAR, BLACK_FAR, BLACK_SMALL,
 ];
-const FIRST_FRAME: [u8; 4] = [0, 0, 10, 0];
-const FOOT_X: i16 = 8;
-const FOOT_Y: [i16; 4] = [27, 19, 19, 13];
+let FIRST_FRAME: [u8; 4] = [0, 0, 10, 0];
+let FOOT_X: i16 = 8;
+let FOOT_Y: [i16; 4] = [27, 19, 19, 13];
 // How high each kind of piece is in the largest size.
-const HEADS: [i16; 7] = [0, 15, 21, 21, 16, 23, 26];
+let HEADS: [i16; 7] = [0, 15, 21, 21, 16, 23, 26];
 // The frames of a size: five pieces that look alike from everywhere, or nearly,
 // and the knight from five sides.
-const LOOK_OF: [u8; 7] = [0, 0, 5, 1, 2, 3, 4];
+let LOOK_OF: [u8; 7] = [0, 0, 5, 1, 2, 3, 4];
 
 // The pieces on the board, from the front to the back: what is drawn first
 // covers the rest. The list is made anew when something moved.
-resource pieces_moved: bool = true;
-resource count: u8 = 0;
-resource piece_x: [i16; 32] = [0; 32];
-resource piece_y: [i16; 32] = [0; 32];
-resource piece_frame: [u8; 32] = [0; 32];
-resource piece_flip: [u8; 32] = [0; 32];
-resource piece_picture: [image; 32] = [WHITE_NEAR; 32];
+let mut pieces_moved: bool = true;
+let mut count: u8 = 0;
+let mut piece_x: [i16; 32] = [0; 32];
+let mut piece_y: [i16; 32] = [0; 32];
+let mut piece_frame: [u8; 32] = [0; 32];
+let mut piece_flip: [u8; 32] = [0; 32];
+let mut piece_picture: [image; 32] = [WHITE_NEAR; 32];
 
 // A piece on its way, which is not in the list.
-resource flight {
+struct Flight {
     piece: u8 = 0,
     from: u8 = 0,
     to: u8 = 0,
@@ -43,12 +43,14 @@ resource flight {
     time: i16 = 0,
     length: i16 = 1,
 }
+let mut flight = Flight {};
 // The rook of a king that castles goes with it.
-resource second {
+struct Second {
     piece: u8 = 0,
     from: u8 = 0,
     to: u8 = 0,
 }
+let mut second = Second {};
 
 fn list_pieces() {
     count = 0;
@@ -76,8 +78,8 @@ fn list_pieces() {
 }
 
 // What `set_look` found.
-resource look: u8 = 0;
-resource mirrored: u8 = 0;
+let mut look: u8 = 0;
+let mut mirrored: u8 = 0;
 
 // Knights look along the ranks, White's to the right, wherever the camera is: from
 // their side they are easiest to tell.

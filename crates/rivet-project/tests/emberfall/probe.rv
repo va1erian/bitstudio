@@ -1,6 +1,7 @@
 
 // Added to the game by its test: tells the bot what a player would see.
-resource probe { area: i16 = -1, house: i16, flags: i32 = -1 }
+struct Probe { area: i16 = -1, house: i16, flags: i32 = -1 }
+let mut probe = Probe {};
 
 fn flag_bits() -> i32 {
     let mut bits = 0 as i32;

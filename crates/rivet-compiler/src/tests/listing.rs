@@ -20,7 +20,7 @@ fn listed(text: &str) -> (crate::Sounds, Vec<(String, Literal)>) {
 #[test]
 fn settings_come_with_their_numbers_whatever_else_is_wrong() {
     let (sounds, found) = listed(
-        "const LOUD: i16 = 9;
+        "let LOUD: i16 = 9;
         sound S { volume: LOUD + 1, slide: -4, notes: \"C4\" }
         instrument HISS { fm { noise: LOUD > 3 } }
         system broken { nothing_like_this(); }",

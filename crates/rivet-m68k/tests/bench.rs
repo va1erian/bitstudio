@@ -15,14 +15,14 @@ const SOURCE: &str = r#"
 font: 100;
 sprite DOT: (8, 8) = "dot.png";
 
-component Vel { x: fix = 0.5 }
-component Missing { left: u8 = 0 }
+struct Vel { x: fix = 0.5 }
+struct Missing { left: u8 = 0 }
 
-resource a: fix = 1.25;
-resource b: fix = 1.5;
-resource acc: fix = 0.0;
-resource hits: i32 = 0;
-resource n: u16 = 0;
+let mut a: fix = 1.25;
+let mut b: fix = 1.5;
+let mut acc: fix = 0.0;
+let mut hits: i32 = 0;
+let mut n: u16 = 0;
 
 start {
     for i in 0..128 {
@@ -160,8 +160,8 @@ fn cycles_of_common_operations() {
 /// One change of colour per line is the most there can be; a gradient has as
 /// many as this machine has steps between its colours.
 const LINES: &str = r#"
-const SKY: gradient = gradient(0, rgb(0, 0, 64), 223, rgb(255, 128, 0));
-const SWAY: wave = wave(3, 32);
+let SKY: gradient = gradient(0, rgb(0, 0, 64), 223, rgb(255, 128, 0));
+let SWAY: wave = wave(3, 32);
 system show {
     screen.gradient(SKY, (screen.ticks & 1) as i16);
     back.wave(0, 224, SWAY, screen.ticks);

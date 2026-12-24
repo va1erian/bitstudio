@@ -6,9 +6,8 @@ use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
 use xui_markdown::{CodeClass, CodeSpan};
 
 /// Words that begin declarations. The compiler does not reserve them.
-pub const DECLARATIONS: [&str; 15] = [
-    "component",
-    "resource",
+pub const DECLARATIONS: [&str; 14] = [
+    "struct",
     "system",
     "script",
     "start",

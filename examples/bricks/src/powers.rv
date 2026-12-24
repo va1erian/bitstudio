@@ -5,18 +5,19 @@ sprite SHOT: (8, 8) = "gfx/shot.png";
 
 enum Power { Wide, Multi, Slow, Laser, Life }
 
-component Capsule { power: Power }
-component Shot;
+struct Capsule { power: Power }
+struct Shot;
 
-resource powers {
+struct Powers {
     // Frames until these end.
     wide: u16 = 0,
     laser: u16 = 0,
     // Frames until the laser can fire again.
     reload: u8 = 0,
 }
+let mut powers = Powers {};
 
-const MOST_BALLS: i16 = 6;
+let MOST_BALLS: i16 = 6;
 
 on Broken(x, y, kind) {
     if random(7) == 0 {

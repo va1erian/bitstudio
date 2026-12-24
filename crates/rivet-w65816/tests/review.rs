@@ -84,7 +84,7 @@ fn front_rows_that_always_change_do_not_starve_the_others() {
 fn no_row_is_lost_when_the_upload_runs_past_the_blank() {
     // Ever more rows at once, so that uploads end at every point of the blank.
     let source = "
-        resource trial: u16 = 0;
+        let mut trial: u16 = 0;
         start { front.scroll(0, 32); back.scroll(0, 32); }
         system go when screen.ticks % 40 == 0 && screen.ticks > 0 {
             let k = (trial % 16) as i16 + 12;
@@ -143,9 +143,9 @@ fn long_sums_and_deeply_nested_expressions_compile_and_are_right() {
         right = format!("(w[i + {i}] - w[i] * ({right}))");
     }
     let source = format!(
-        "resource a: i32 = 12345; resource b: i32 = -777; resource i: u16 = 2;
-        resource x: [fix; 32] = [1.5; 32]; resource y: [fix; 32] = [2.25; 32];
-        resource w: [u16; 64] = [3; 64];
+        "let mut a: i32 = 12345; let mut b: i32 = -777; let mut i: u16 = 2;
+        let mut x: [fix; 32] = [1.5; 32]; let mut y: [fix; 32] = [2.25; 32];
+        let mut w: [u16; 64] = [3; 64];
         start {{
             front.number(0, 0, {nested}, 11);
             front.number(0, 1, ({elements}) as i32, 9);
@@ -161,9 +161,9 @@ fn long_sums_and_deeply_nested_expressions_compile_and_are_right() {
 #[test]
 fn arrays_that_fill_bank_7e_continue_in_7f() {
     let source = "
-        resource i: u16 = 11999;
-        resource x: [u8; 12000] = [1; 12000]; resource y: [u8; 12000] = [2; 12000];
-        resource f: [fix; 3000] = [1.5; 3000]; resource g: [i16; 100] = [-3; 100];
+        let mut i: u16 = 11999;
+        let mut x: [u8; 12000] = [1; 12000]; let mut y: [u8; 12000] = [2; 12000];
+        let mut f: [fix; 3000] = [1.5; 3000]; let mut g: [i16; 100] = [-3; 100];
         start {
             let mut s: i32 = 0;
             for k in 0..12000 as u16 { s += (x[k] + y[k]) as i32; }
@@ -188,8 +188,8 @@ fn arrays_that_fill_bank_7e_continue_in_7f() {
 #[test]
 fn arrays_too_big_for_both_banks_are_refused() {
     let source = "
-        resource x: [fix; 9000] = [1.0; 9000]; resource y: [fix; 9000] = [1.0; 9000];
-        resource z: [fix; 9000] = [1.0; 9000]; resource w: [fix; 9000] = [1.0; 9000];
+        let mut x: [fix; 9000] = [1.0; 9000]; let mut y: [fix; 9000] = [1.0; 9000];
+        let mut z: [fix; 9000] = [1.0; 9000]; let mut w: [fix; 9000] = [1.0; 9000];
         start { x[0] += y[0] + z[0] + w[0]; }";
     let error = rivet_w65816::build(&rivet::program(source)).unwrap_err();
     assert!(

@@ -1,11 +1,11 @@
 // The words around the board.
 
-const LEFT: i16 = VIEW_X;
-const RIGHT_END: i16 = VIEW_X + canvas.width / 8;
-const TOP_LINE: i16 = 1;
-const BOTTOM: i16 = 23;
+let LEFT: i16 = VIEW_X;
+let RIGHT_END: i16 = VIEW_X + canvas.width / 8;
+let TOP_LINE: i16 = 1;
+let BOTTOM: i16 = 23;
 
-const KIND_NAMES: [text; 7] = ["      ", "PAWN  ", "KNIGHT", "BISHOP", "ROOK  ", "QUEEN ", "KING  "];
+let KIND_NAMES: [text; 7] = ["      ", "PAWN  ", "KNIGHT", "BISHOP", "ROOK  ", "QUEEN ", "KING  "];
 
 fn clear_line(row: i16) {
     front.fill(0, row, screen.width / 8, 1, blank);

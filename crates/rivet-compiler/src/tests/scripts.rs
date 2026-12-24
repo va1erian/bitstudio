@@ -29,9 +29,9 @@ fn scripts_wait_for_their_turn() {
 
 #[test]
 fn scripts_are_values_and_can_be_called() {
-    let source = "component Talk { what: script }
-        const ALL: [script; 3] = [none, hello, both];
-        resource last: script = hello;
+    let source = "struct Talk { what: script }
+        let ALL: [script; 3] = [none, hello, both];
+        let mut last: script = hello;
         script hello { log(5); }
         script both { hello(); say(6); }
         fn say(n: i32) { wait(1); log(n); }

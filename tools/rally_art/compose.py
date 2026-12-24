@@ -260,10 +260,10 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
 def _write_route(path: pathlib.Path) -> None:
     points = layout.route()
     lines = ["// Made by tools/rally_art: pixels of the world along the road, in the direction",
-             "// of the drive, and the way the road goes there over the ground, 16 long.", f"const STOPS: u16 = {len(points)};"]
+             "// of the drive, and the way the road goes there over the ground, 16 long.", f"let STOPS: u16 = {len(points)};"]
     for name, axis in (("STOP_X", 0), ("STOP_Y", 1), ("AHEAD_X", 2), ("AHEAD_Y", 3)):
         numbers = [str(point[axis]) for point in points]
-        lines.append(f"const {name}: [i16; {len(points)}] = [")
+        lines.append(f"let {name}: [i16; {len(points)}] = [")
         lines += ["    " + ", ".join(numbers[i:i + 12]) + "," for i in range(0, len(numbers), 12)]
         lines.append("];")
     path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")

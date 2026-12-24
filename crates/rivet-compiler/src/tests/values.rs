@@ -18,7 +18,7 @@ fn conversions_round_down() {
 
 #[test]
 fn operands_keep_their_value_when_later_ones_have_effects() {
-    let declarations = "resource n: i32 = 1;
+    let declarations = "let mut n: i32 = 1;
         fn bump() -> i32 { n = n * 10; n }
         fn pair(a: i32, b: i32, c: i32) { log(a); log(b); log(c); }";
     let body = "log(n + bump()); log(bump() - bump()); pair(n, bump(), n);
@@ -31,7 +31,7 @@ fn operands_keep_their_value_when_later_ones_have_effects() {
 
 #[test]
 fn an_index_is_what_it_was_before_the_value() {
-    let declarations = "resource a: [i32; 4] = [1, 2, 3, 4]; resource at: u16 = 0;
+    let declarations = "let mut a: [i32; 4] = [1, 2, 3, 4]; let mut at: u16 = 0;
         fn next() -> i32 { at += 1; 10 }";
     let body = "a[at] = next(); a[at] += next(); a[at + 1] *= a[at];
         let mut i: u16 = 1; a[i] = { i = 0; 7 };
@@ -74,7 +74,7 @@ fn branches_are_converted_after_they_agree() {
 
 #[test]
 fn a_conversion_reaches_into_every_branch() {
-    let declarations = "resource A: [u8; 20] = [0; 20];";
+    let declarations = "let mut A: [u8; 20] = [0; 20];";
     let body = "let n = 20; let a = n > 0; let y = 7 as i32; let b: u8 = 7; let f = 1.5;
         log((if a { 1 << n } else { 1 }) as i32);
         log((if a { 300.max(200) * 200 } else { 1 }) as i32);
@@ -114,7 +114,7 @@ fn branches_without_a_value_cannot_be_converted() {
 
 #[test]
 fn match_arms_take_short_statements() {
-    let declarations = "resource n: i32 = 0; event E(a: i32); on E(a) { log(a); }
+    let declarations = "let mut n: i32 = 0; event E(a: i32); on E(a) { log(a); }
         fn f(k: i16) { match k { 0 => n = 5, 1 => n += 2, 2 => E(n), 3 => return, _ => {} } log(n); }";
     let body = "for i in 0..5 { f(i); } for i in 0..9 { match i { 2 => break, _ => continue, } }";
     assert_eq!(logs(declarations, body), [5, 7, 7, 7, 7]);
@@ -131,10 +131,11 @@ fn loops_count_break_and_continue() {
 
 #[test]
 fn constants_tables_and_resources() {
-    let declarations = "const N: u16 = LAST + 1; const LAST: u16 = T.len() - 1;
-        const T: [i16; 3] = [5, -6, 7];
-        resource grid: [u8; N] = [1; N];
-        resource game { score: i32 = 5, best: [i32; 2] = [8, 9] }";
+    let declarations = "let N: u16 = LAST + 1; let LAST: u16 = T.len() - 1;
+        let T: [i16; 3] = [5, -6, 7];
+        let mut grid: [u8; N] = [1; N];
+        struct Game { score: i32 = 5, best: [i32; 2] = [8, 9] }
+        let mut game = Game {};";
     let body = "for i in 0..T.len() { log(T[i] as i32); }
         grid[2] += 4; log(grid[2] as i32); log(grid.len());
         game.score -= 7; game.best[1] = game.score; log(game.best[1]);";

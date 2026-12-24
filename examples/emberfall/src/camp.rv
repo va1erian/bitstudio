@@ -8,17 +8,17 @@ tiles CAMP = "gfx/camp.png";
 sprite CAMPERS: (24, 32) = "gfx/campers.png";
 
 // The first row below the windows of the menu.
-const CAMP_Y: i16 = 14;
+let CAMP_Y: i16 = 14;
 
 stage IN_MENU { CAMP, CAMPERS, FIRE }
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
-component Camper { look: u8, rhythm: u8 }
-component Campfire;
+struct Camper { look: u8, rhythm: u8 }
+struct Campfire;
 
-const CAMPER_X: [i16; 3] = [70, 162, 130];
-const CAMPER_Y: [i16; 3] = [154, 156, 182];
-const CAMPER_RHYTHMS: [u8; 3] = [0, 90, 170];
+let CAMPER_X: [i16; 3] = [70, 162, 130];
+let CAMPER_Y: [i16; 3] = [154, 156, 182];
+let CAMPER_RHYTHMS: [u8; 3] = [0, 90, 170];
 
 // A part of the picture, which is 32 tiles wide and goes round.
 fn draw_camp(x: i16, y: i16, w: i16, h: i16) {

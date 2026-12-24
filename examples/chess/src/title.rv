@@ -7,12 +7,12 @@ tiles WALL = "gfx/wall.png";
 stage HALL { LOGO, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL }
 stage TABLE { WHITE_NEAR, BLACK_NEAR, WHITE_FAR, WHITE_SMALL, BLACK_FAR, BLACK_SMALL, CURSOR }
 
-const MENU: i16 = 22;
+let MENU: i16 = 22;
 
-const PLAYERS_NAMES: [text; 4] = ["YOU ARE WHITE", "YOU ARE BLACK", " TWO PLAYERS ", "WATCH A GAME "];
-const LEVEL_NAMES: [text; 4] = ["LEVEL: NOVICE", "LEVEL: CLUB  ", "LEVEL: EXPERT", "LEVEL: MASTER"];
+let PLAYERS_NAMES: [text; 4] = ["YOU ARE WHITE", "YOU ARE BLACK", " TWO PLAYERS ", "WATCH A GAME "];
+let LEVEL_NAMES: [text; 4] = ["LEVEL: NOVICE", "LEVEL: CLUB  ", "LEVEL: EXPERT", "LEVEL: MASTER"];
 
-resource line: u8 = 0;
+let mut line: u8 = 0;
 
 fn make_wall() {
     for row in 0..32 {
@@ -60,7 +60,7 @@ fn menu_moved() -> bool {
     true
 }
 
-const NEXT_PLAYERS: [Players; 4] = [Players::White, Players::Black, Players::Both, Players::Nobody];
+let NEXT_PLAYERS: [Players; 4] = [Players::White, Players::Black, Players::Both, Players::Nobody];
 
 fn show_menu() {
     let at = (screen.width / 8 - 17) / 2;

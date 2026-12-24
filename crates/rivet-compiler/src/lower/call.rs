@@ -16,7 +16,7 @@ impl<'a> Lowerer<'_, 'a> {
             return self.rgb(name, args);
         }
         if name.text == "spawn" {
-            return self.spawn(args);
+            return self.spawn(name.span, args);
         }
         if name.text == "gradient" {
             let at = raster::gradient(self.cx, name, args)?;
@@ -80,14 +80,29 @@ impl<'a> Lowerer<'_, 'a> {
         Value::new(ret, Mir::Local(result))
     }
 
+    /// The function of the prelude that `name` stands for. Sounds and
+    /// instruments are read before functions are declared, where there is none.
+    pub(super) fn prelude_function(&mut self, name: &str, span: Span) -> Checked<usize> {
+        match self.cx.symbol(name) {
+            Some(Symbol::Function(id)) => Ok(id),
+            _ => {
+                let message = "this must be known when the program is compiled";
+                self.cx.error(span, message)
+            }
+        }
+    }
+
     /// Calls a function of the prelude with checked arguments.
-    pub(super) fn call_prelude(&mut self, name: &str, args: Vec<Mir>) -> Value {
-        let Some(Symbol::Function(id)) = self.cx.symbol(name) else {
-            unreachable!("the prelude declares {name}");
-        };
+    pub(super) fn call_prelude(
+        &mut self,
+        name: &str,
+        span: Span,
+        args: Vec<Mir>,
+    ) -> Checked<Value> {
+        let id = self.prelude_function(name, span)?;
         let info = &self.cx.functions[id];
         debug_assert_eq!(info.params.len(), args.len());
-        self.emit_call(info.id, info.ret, args)
+        Ok(self.emit_call(info.id, info.ret, args))
     }
 
     /// `rgb(red, green, blue)` with constants.

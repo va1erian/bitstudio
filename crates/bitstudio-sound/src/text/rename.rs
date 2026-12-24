@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn a_sound_is_renamed_where_it_is_used() {
         let text = "sound HIT { instrument: HIT, notes: \"HIT\" }
-            component A { HIT: i16 } // HIT
+            struct A { HIT: i16 } // HIT
             start { play(HIT); let s = HIT; a.HIT = 1; }";
         let item = Item::Piece("HIT".into());
         let new = renamed(text, &item, "BLOW", Reach::Uses);

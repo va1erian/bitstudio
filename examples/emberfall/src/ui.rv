@@ -11,36 +11,38 @@ tiles UI = "gfx/ui.png";
 // right below a line.
 font: 256 = "gfx/font.png";
 
-const WIDE: i16 = screen.width / 8;
+let WIDE: i16 = screen.width / 8;
 // Every machine shows the 32 columns from here on.
-const LEFT: i16 = (WIDE - 32) / 2;
+let LEFT: i16 = (WIDE - 32) / 2;
 
-const CURSOR: tile = UI + 9;
-const MORE: tile = UI + 10;
-const BAR: tile = UI + 11;
-const PAPER: tile = UI + 14;
+let CURSOR: tile = UI + 9;
+let MORE: tile = UI + 10;
+let BAR: tile = UI + 11;
+let PAPER: tile = UI + 14;
 
 // How far lines are apart, and how high a window with so many of them is.
-const LINE: i16 = 2;
+let LINE: i16 = 2;
 fn high(lines: i16) -> i16 { lines * LINE + 2 }
 
 // The message box: three lines, 28 tiles wide.
-const BOX_Y: i16 = 19;
-const BOX_HIGH: i16 = 8;
+let BOX_Y: i16 = 19;
+let BOX_HIGH: i16 = 8;
 
 // Where the next letter goes, and the area it has to stay in: `x` in pixels, all
 // others in tiles. `typed` counts the letters.
-resource pen {
+struct Pen {
     x: i16, y: i16,
     left: i16, top: i16, right: i16, bottom: i16,
     typed: u8,
     fast: bool,
 }
+let mut pen = Pen {};
 
 // Windows are in `front`, over the people. In an area so are the tops of things,
 // and `front` goes with the map: this is its cell at the corner of the screen.
 // Windows only open while the party stands, when that cell is there exactly.
-resource corner { x: i16, y: i16 }
+struct Corner { x: i16, y: i16 }
+let mut corner = Corner {};
 
 // Puts a tile of a window in a cell of the screen.
 fn put(x: i16, y: i16, look: tile) {
@@ -84,7 +86,7 @@ fn paper(x: i16, y: i16, w: i16, h: i16) {
 }
 
 // Whether the camp of the menu is in the cells of the windows.
-resource camping: bool = false;
+let mut camping: bool = false;
 
 // Takes a window away and shows again what it hid.
 fn close(x: i16, y: i16, w: i16, h: i16) {
@@ -292,7 +294,7 @@ fn yes_or_no() -> bool {
 
 // ---- Light ----
 
-resource dark: bool = false;
+let mut dark: bool = false;
 
 fn fade_out() {
     // A lost fight ends in the dark, and the way to the inn begins there.

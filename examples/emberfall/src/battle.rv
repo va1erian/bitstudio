@@ -3,19 +3,20 @@
 
 enum Order { Fight, Magic, Item, Guard, Run }
 
-const ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
+let ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
 
 // What each hero is going to do this round.
-resource orders {
+struct Orders {
     what: [Order; 3] = [Order::Fight; 3],
     spell: [Spell; 3] = [Spell::Mend; 3],
     item: [Item; 3] = [Item::Nothing; 3],
     target: [i16; 3] = [0; 3],
 }
+let mut orders = Orders {};
 
-resource fled: bool = false;
+let mut fled: bool = false;
 
-const PANEL_Y: i16 = 19;
+let PANEL_Y: i16 = 19;
 
 // Fights a group and says whether the party won. When everyone falls, the
 // party wakes up at the inn, and the calling script should end.
@@ -258,7 +259,7 @@ fn point_at(hand: Entity, x: i16, y: i16) {
 // ---- Rounds ----
 
 // The turn of everyone, heroes first: higher acts earlier. -1 has acted.
-resource speed: [i16; 6] = [0; 6];
+let mut speed: [i16; 6] = [0; 6];
 
 fn play_round() {
     for i in 0..SEATS {

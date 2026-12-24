@@ -5,7 +5,7 @@ use rivet_mir::{HalOp, Target};
 
 use super::{compiled, logs, run_with, try_compile};
 
-const PARTS: &str = "component Hp { n: i32 = 3, m: i32 } component Tag; component Other;";
+const PARTS: &str = "struct Hp { n: i32 = 3, m: i32 } struct Tag; struct Other;";
 
 #[test]
 fn queries_visit_what_they_ask_for() {
@@ -40,7 +40,7 @@ fn a_full_world_gives_none() {
 #[test]
 fn many_components_use_the_second_word() {
     let many: String = (0..20)
-        .map(|i| format!("component C{i} {{ v: i32 = {i} }}\n"))
+        .map(|i| format!("struct C{i} {{ v: i32 = {i} }}\n"))
         .collect();
     let body = "let e = spawn(C1, C19); spawn(C19 { v: 5 }); spawn(C1 { v: 6 });
         for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19, !C1) { log(b.v); }
@@ -50,14 +50,14 @@ fn many_components_use_the_second_word() {
 
 #[test]
 fn events_reach_every_handler_with_the_same_values() {
-    let declarations = "resource n: i32 = 1; event Hit(a: i32, b: i32);
+    let declarations = "let mut n: i32 = 1; event Hit(a: i32, b: i32);
         on Hit(a, b) { n = 50; log(a + b); } on Hit(x, y) { log(x * y); }";
     assert_eq!(logs(declarations, "Hit(n + 1, 3);"), [5, 6]);
 }
 
 #[test]
 fn systems_run_in_order_when_they_should() {
-    let source = "enum Mode { A, B } resource mode: Mode = Mode::A;
+    let source = "enum Mode { A, B } let mut mode: Mode = Mode::A;
         system first { log(1); if screen.ticks == 2 { mode = Mode::B; } }
         system second when mode == Mode::B { log(2); }
         start { log(0); }";
@@ -105,7 +105,7 @@ fn a_picture_can_be_drawn_without_an_entity() {
 
 #[test]
 fn playfields_take_text_numbers_and_maps() {
-    let source = "tiles T = \"a.png\"; map M = \"a.map\"; const MAPS: [map; 1] = [M];
+    let source = "tiles T = \"a.png\"; map M = \"a.map\"; let MAPS: [map; 1] = [M];
         start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
             log(M.width as i32 * 10 + M.height as i32); log(M.at(0, 1) as i32); log(M.at(2, 0) as i32);
             log(M.at(3, 0) as i32); log((T + 2 - T) as u16 as i32); }";
@@ -212,7 +212,7 @@ fn targets_choose_their_branch() {
 fn stages_are_values_and_sheets_are_looked_up() {
     let source = "tiles T = \"a.png\"; sprite S: (8, 8) = \"a.png\";
         stage ONE { T } stage TWO { S }
-        const STAGES: [stage; 2] = [TWO, ONE];
+        let STAGES: [stage; 2] = [TWO, ONE];
         start { screen.stage(STAGES[0]); screen.stage(ONE);
             back.put(0, 0, T.at(2)); back.put(1, 0, T + 2); }";
     let run = run_with(source, 0, &[]);

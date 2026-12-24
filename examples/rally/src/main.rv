@@ -18,17 +18,18 @@ sprite YELLOW: (24, 24) = "gfx/yellow.png";
 sprite DUST: (16, 16) = "gfx/dust.png";
 
 // The tiles of the ground.
-const CELLS: i16 = 64 * 32;
+let CELLS: i16 = 64 * 32;
 
-const WORLD_WIDE: fix = 512.0;
-const WORLD_HIGH: fix = 256.0;
+let WORLD_WIDE: fix = 512.0;
+let WORLD_HIGH: fix = 256.0;
 
 // Where the car that is followed stays on the screen.
-const MIDDLE_X: i16 = screen.width / 2;
-const MIDDLE_Y: i16 = screen.height / 2;
+let MIDDLE_X: i16 = screen.width / 2;
+let MIDDLE_Y: i16 = screen.height / 2;
 
 // The pixel of the world in the middle of the screen.
-resource view { x: i16 = 0, y: i16 = 0 }
+struct View { x: i16 = 0, y: i16 = 0 }
+let mut view = View {};
 
 start {
     screen.fade(0);

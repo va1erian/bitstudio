@@ -90,12 +90,12 @@ A script is a value. `Talk` holds one, and the system that starts it is the same
 everyone in the game:
 
 ```rust
-component Talk { what: script }
+struct Talk { what: script }
 
 system talk when !script.running {
     if pad.pressed.a {
-        for hero @ (Hero) {
-            for other @ (talk: Talk) {
+        for (hero: Entity, Hero) {
+            for (other: Entity, talk: Talk) {
                 if touching(hero, other) { run(talk.what); }
             }
         }
@@ -115,7 +115,7 @@ stops a system for that time.
 One script runs at a time. `run` puts one in a queue; a script that wants another to
 happen *now* calls it, as `ask_for_help` calls `fly_home()`.
 
-What happened has to be kept somewhere: `helped` is a resource, and the next talk
+What happened has to be kept somewhere: `helped` is a global variable, and the next talk
 begins by looking at it.
 
 ## The whole program
@@ -125,24 +125,24 @@ sprite HERO: (16, 16) = "gfx/ship.png";
 sprite STAR: (8, 8) = "gfx/star.png";
 tiles SKY = "gfx/sky.png";
 
-const BOX: i16 = 20;            // the first row of the text box
-const LINE: i16 = 28;           // letters in a line
+let BOX: i16 = 20;            // the first row of the text box
+let LINE: i16 = 28;           // letters in a line
 
-component Hero;
-component Talk { what: script }
+struct Hero;
+struct Talk { what: script }
 
-resource helped: bool = false;
-resource friend: Entity = none;
+let mut helped: bool = false;
+let mut friend: Entity = none;
 
 start {
     screen.backdrop(rgb(40, 90, 70));
-    spawn (
+    spawn(
         Pos { x: 60.0, y: 100.0 },
         Sprite { image: HERO },
         Hitbox { w: 16.0, h: 16.0 },
         Hero,
     );
-    friend = spawn (
+    friend = spawn(
         Pos { x: 160.0, y: 100.0 },
         Sprite { image: STAR },
         // Larger than the picture: this is how near one has to be to talk.
@@ -243,8 +243,8 @@ system steer when !script.running {
 
 system talk when !script.running {
     if pad.pressed.a {
-        for hero @ (Hero) {
-            for other @ (talk: Talk) {
+        for (hero: Entity, Hero) {
+            for (other: Entity, talk: Talk) {
                 if touching(hero, other) { run(talk.what); }
             }
         }

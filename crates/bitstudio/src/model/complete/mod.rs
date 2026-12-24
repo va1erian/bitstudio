@@ -199,8 +199,9 @@ fn locals(text: &str) -> Vec<Entry> {
 mod tests {
     use super::*;
 
-    const SOURCE: &str = "component Speed { x: fix = 0.0, y: fix }\n\
-        resource game { score: i32 = 0 }\n\
+    const SOURCE: &str = "struct Speed { x: fix = 0.0, y: fix }\n\
+        struct Game { score: i32 = 0 }\n\
+        let mut game = Game {};\n\
         enum Mode { Play, Over }\n\
         sprite STAR: (8, 8) = \"a.png\";\n\
         fn boost(a: fix) -> fix { a }\n\

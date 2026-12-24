@@ -13,7 +13,7 @@
 
 enum Show { All, Gradient, Bars, Bands, Waves }
 
-resource show: Show = Show::All;
+let mut show: Show = Show::All;
 
 start {
     make_coast();

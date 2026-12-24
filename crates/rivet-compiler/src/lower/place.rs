@@ -138,29 +138,35 @@ impl<'a> Lowerer<'_, 'a> {
             None => {}
         }
         match self.cx.symbol(name) {
-            Some(Symbol::Resource(ty, id, None)) => Ok(Place {
+            Some(Symbol::Global(ty, id, None)) => Ok(Place {
                 slot: Slot::Global(id),
                 ty,
             }),
-            Some(Symbol::Resource(..)) => self
+            Some(Symbol::Global(..)) => self
                 .cx
                 .error(span, "arrays are assigned one element at a time"),
+            Some(Symbol::Instance(_)) => self.cx.error(span, "assign the struct's fields instead"),
+            Some(Symbol::Const(_)) => {
+                let message = format!("`{name}` cannot change");
+                let help = format!("to change it, declare it with `let mut {name}`");
+                self.cx.error_help(span, message, help)
+            }
             Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
     }
 
-    /// `array[index]` in a resource.
+    /// `array[index]` of a variable.
     pub(super) fn index_place(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Place> {
         let array = match &value.kind {
             ExprKind::Name(name) if self.find(name).is_none() => match self.cx.symbol(name) {
-                Some(Symbol::Resource(ty, id, Some(len))) => Some((ty, id, len)),
+                Some(Symbol::Global(ty, id, Some(len))) => Some((ty, id, len)),
                 Some(Symbol::Const(_)) => {
                     return self.cx.error(value.span, format!("`{name}` is a constant"));
                 }
                 _ => None,
             },
-            ExprKind::Field(group, field) => self.group_array(group, field),
+            ExprKind::Field(global, field) => self.instance_array(global, field),
             _ => None,
         };
         let Some((ty, id, len)) = array else {
@@ -173,19 +179,25 @@ impl<'a> Lowerer<'_, 'a> {
         })
     }
 
-    /// The array `group.field`.
-    pub(super) fn group_array(&self, group: &Expr, field: &Name) -> Option<(Type, GlobalId, u16)> {
-        let ExprKind::Name(name) = &group.kind else {
+    /// The array `global.field`.
+    pub(super) fn instance_array(
+        &self,
+        global: &Expr,
+        field: &Name,
+    ) -> Option<(Type, GlobalId, u16)> {
+        let ExprKind::Name(name) = &global.kind else {
             return None;
         };
-        let Some(Symbol::Group(id)) = self.cx.symbol(name) else {
+        let Some(Symbol::Instance(id)) = self.cx.symbol(name) else {
             return None;
         };
-        let info = self.cx.groups[id].iter().find(|f| f.name == field.text)?;
+        let info = self.cx.instances[id]
+            .iter()
+            .find(|f| f.name == field.text)?;
         Some((info.ty, info.global, info.len?))
     }
 
-    /// `value.field` when it is a component's or a group's field, and whether
+    /// `value.field` when it is a component's or a struct global's field, and whether
     /// it may be assigned.
     pub(super) fn field_place(
         &mut self,
@@ -206,36 +218,37 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(Local::Variable { .. }) => return Ok(None),
                 None => {}
             }
-            if let Some(Symbol::Group(id)) = self.cx.symbol(name) {
+            if let Some(Symbol::Instance(id)) = self.cx.symbol(name) {
                 return self
-                    .group_field(id, name, field)
+                    .instance_field(id, name, field)
                     .map(|place| Some((place, true)));
             }
         }
         if let ExprKind::Index(entity, component) = &value.kind
             && let ExprKind::Name(name) = &component.kind
-            && let Some(Symbol::Component(id)) = self.cx.symbol(name)
+            && let Some(Symbol::Struct(id)) = self.cx.symbol(name)
         {
+            let id = self.component_of(id, component.span)?;
             let entity = self.typed(entity, Type::Entity)?;
             return Ok(Some((self.component_field(id, entity, field)?, true)));
         }
         Ok(None)
     }
 
-    fn group_field(&mut self, id: usize, group: &str, field: &Name) -> Checked<Place> {
-        let info = self.cx.groups[id].iter().find(|f| f.name == field.text);
+    fn instance_field(&mut self, id: usize, global: &str, field: &Name) -> Checked<Place> {
+        let info = self.cx.instances[id].iter().find(|f| f.name == field.text);
         match info.map(|f| (f.ty, f.global, f.len)) {
             Some((ty, global, None)) => Ok(Place {
                 slot: Slot::Global(global),
                 ty,
             }),
             Some(_) => {
-                let message = format!("`{group}.{0}` is an array; use an index", field.text);
+                let message = format!("`{global}.{0}` is an array; use an index", field.text);
                 self.cx.error(field.span, message)
             }
             None => self.cx.error(
                 field.span,
-                format!("`{group}` has no field `{}`", field.text),
+                format!("`{global}` has no field `{}`", field.text),
             ),
         }
     }

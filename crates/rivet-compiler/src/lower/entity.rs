@@ -22,11 +22,21 @@ fn words(mask: u32) -> [(&'static str, u16); 2] {
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn component(&mut self, name: &Name) -> Checked<usize> {
         match self.cx.symbol(&name.text) {
-            Some(Symbol::Component(id)) => Ok(id),
+            Some(Symbol::Struct(id)) => self.component_of(id, name.span),
             _ => self
                 .cx
                 .error(name.span, format!("there is no component `{}`", name.text)),
         }
+    }
+
+    /// The component that entities make of a struct. Values that are known
+    /// when the program is compiled have no entities.
+    pub(super) fn component_of(&mut self, id: usize, span: Span) -> Checked<usize> {
+        if self.cx.symbol("__mask").is_none() {
+            let message = "this must be known when the program is compiled";
+            return self.cx.error(span, message);
+        }
+        self.cx.component(id, span)
     }
 
     fn bit(&self, component: usize) -> u32 {
@@ -36,7 +46,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// An element of one of the mask arrays.
     fn mask_word(&self, array: &str, entity: Mir) -> Mir {
         match self.cx.symbol(array) {
-            Some(Symbol::Resource(_, id, _)) => Mir::Elem(id, Box::new(entity)),
+            Some(Symbol::Global(_, id, _)) => Mir::Elem(id, Box::new(entity)),
             _ => unreachable!("the prelude declares {array}"),
         }
     }
@@ -69,7 +79,7 @@ impl<'a> Lowerer<'_, 'a> {
         let body = self.loop_body(body);
         let (with, without) = filter?;
         let slot = Mir::Local(entity);
-        let Some(Symbol::Resource(_, high, _)) = self.cx.symbol("__high") else {
+        let Some(Symbol::Global(_, high, _)) = self.cx.symbol("__high") else {
             unreachable!("the prelude declares __high");
         };
         let cond = fold::compare(CmpOp::Lt, Ty::U16, slot.clone(), Mir::Global(high));
@@ -140,16 +150,12 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// `spawn(Component { .. }, Tag)`: a new entity, or `none`.
-    pub(super) fn spawn(&mut self, args: &'a [Expr]) -> Checked<Value> {
+    pub(super) fn spawn(&mut self, at: Span, args: &'a [Expr]) -> Checked<Value> {
         let mut mask = 1;
         let mut fields = Vec::new();
         for arg in args {
             let (name, span, given) = match &arg.kind {
-                ExprKind::Struct(init) => (
-                    &init.component.text,
-                    init.component.span,
-                    init.fields.as_slice(),
-                ),
+                ExprKind::Struct(init) => (&init.name.text, init.name.span, init.fields.as_slice()),
                 ExprKind::Name(name) => (name, arg.span, [].as_slice()),
                 _ => {
                     return self.cx.error_help(
@@ -174,7 +180,7 @@ impl<'a> Lowerer<'_, 'a> {
         let values = self.settled(values);
         let [(_, low), (_, high)] = words(mask);
         let args = vec![fold::u16(low), fold::u16(high)];
-        let entity = self.call_prelude("__spawn", args);
+        let entity = self.call_prelude("__spawn", at, args)?;
         let slot = entity.expr.clone();
         let stmts = Self::store_fields(&slot, values);
         if !stmts.is_empty() {
@@ -193,11 +199,11 @@ impl<'a> Lowerer<'_, 'a> {
         let mut given = Vec::new();
         let mut defaults = Vec::new();
         for &(id, written) in inits {
-            self.check_fields(id, written)?;
+            self.cx.check_given(self.cx.components[id].strct, written)?;
             let fields = &self.cx.components[id].fields;
             for (name, value) in written {
                 let field = fields.iter().find(|f| f.name == name.text);
-                let field = field.expect("`check_fields` found it");
+                let field = field.expect("`check_given` found it");
                 given.push((field.global, field.ty, value));
             }
             let missing = fields
@@ -231,25 +237,6 @@ impl<'a> Lowerer<'_, 'a> {
         fold::logic(LogicOp::And, inside, self.has_exactly(entity, 1, 0))
     }
 
-    fn check_fields(&mut self, id: usize, given: &[(Name, Expr)]) -> Checked<()> {
-        for (index, (name, _)) in given.iter().enumerate() {
-            let info = &self.cx.components[id];
-            if !info.fields.iter().any(|f| f.name == name.text) {
-                let message = format!("`{}` has no field `{}`", info.name, name.text);
-                return self.cx.error(name.span, message);
-            }
-            if given[..index]
-                .iter()
-                .any(|(other, _)| other.text == name.text)
-            {
-                return self
-                    .cx
-                    .error(name.span, format!("`{}` is given twice", name.text));
-            }
-        }
-        Ok(())
-    }
-
     fn store_fields(entity: &Mir, values: Vec<(rivet_mir::GlobalId, Value)>) -> Vec<Stmt> {
         let store = |(global, value): (_, Value)| Stmt::SetElem(global, entity.clone(), value.expr);
         values.into_iter().map(store).collect()
@@ -264,10 +251,14 @@ impl<'a> Lowerer<'_, 'a> {
         args: &'a [Expr],
     ) -> Checked<Option<Value>> {
         if name.text == "alive" && args.is_empty() {
-            return Ok(Some(self.call_prelude("__alive", vec![entity.expr])));
+            return self
+                .call_prelude("__alive", name.span, vec![entity.expr])
+                .map(Some);
         }
         if name.text == "despawn" && args.is_empty() {
-            return Ok(Some(self.call_prelude("__despawn", vec![entity.expr])));
+            return self
+                .call_prelude("__despawn", name.span, vec![entity.expr])
+                .map(Some);
         }
         if !matches!(name.text.as_str(), "has" | "add" | "remove") {
             return Ok(None);
@@ -308,7 +299,7 @@ impl<'a> Lowerer<'_, 'a> {
     fn add(&mut self, entity: Mir, arg: &'a Expr) -> Checked<Value> {
         let (id, values) = match &arg.kind {
             ExprKind::Struct(init) => {
-                let id = self.component(&init.component)?;
+                let id = self.component(&init.name)?;
                 (id, self.operands_of(&[(id, &init.fields)])?)
             }
             ExprKind::Name(name) => (self.tag(name, arg.span)?, Vec::new()),

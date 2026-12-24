@@ -16,67 +16,67 @@ canvas: (224, 128) = [
 ];
 
 // Where the canvas is on the screen, in tiles.
-const VIEW_X: i16 = (screen.width / 8 - canvas.width / 8) / 2;
-const VIEW_Y: i16 = 6;
+let VIEW_X: i16 = (screen.width / 8 - canvas.width / 8) / 2;
+let VIEW_Y: i16 = 6;
 // How far the frame reaches, and how thick the board is.
-const REACH: fix = 4.35;
-const THICK: fix = 0.45;
+let REACH: fix = 4.35;
+let THICK: fix = 0.45;
 
 // ---- The points ----
 
 // The middles of the squares, which the pieces stand on, for three pictures: the
 // one on the screen, the one on its way there, and the one being drawn.
-const MIDDLES: u8 = 64;
+let MIDDLES: u8 = 64;
 // The ends of the lines between the squares on each side, from line 1 after a1's
 // squares on. Line 8 is the end of the board, or a little less (see INSIDE).
-const NEAR: u8 = 192;
-const FAR: u8 = 200;
-const LEFT_SIDE: u8 = 208;
-const RIGHT_SIDE: u8 = 216;
-const BOARD: u8 = 224;
+let NEAR: u8 = 192;
+let FAR: u8 = 200;
+let LEFT_SIDE: u8 = 208;
+let RIGHT_SIDE: u8 = 216;
+let BOARD: u8 = 224;
 // The frame around it has four corners on top and four below.
-const FRAME: u8 = 228;
+let FRAME: u8 = 228;
 // The corners of a square with a colour of its own.
-const CORNERS: u8 = 236;
+let CORNERS: u8 = 236;
 
 // Lines from point to point are not quite the line from corner to corner. So that
 // no light square goes over the end of the board, they stop just before.
-const INSIDE: fix = 3.92;
+let INSIDE: fix = 3.92;
 
 // A picture of the board: how far the camera is around, and its first point.
-resource drawn_turn: u8 = 0;
-resource drawn_points: u8 = 0;
-resource sent_turn: u8 = 0;
-resource sent_points: u8 = 0;
-resource shown_turn: u8 = 0;
-resource shown_points: u8 = 0;
+let mut drawn_turn: u8 = 0;
+let mut drawn_points: u8 = 0;
+let mut sent_turn: u8 = 0;
+let mut sent_points: u8 = 0;
+let mut shown_turn: u8 = 0;
+let mut shown_points: u8 = 0;
 
 // ---- The camera ----
 
 // Which way it looks: 0 is from White's side, 128 from Black's.
-resource turn: u8 = 0;
-resource turn_goal: u8 = 0;
+let mut turn: u8 = 0;
+let mut turn_goal: u8 = 0;
 // How far it looks down. The pieces are drawn for TILT, and look right around it.
-const TILT: u8 = 26;
-const LOWEST: u8 = 16;
-const HIGHEST: u8 = 40;
-resource tilt: u8 = TILT;
+let TILT: u8 = 26;
+let LOWEST: u8 = 16;
+let HIGHEST: u8 = 40;
+let mut tilt: u8 = TILT;
 
 // So that the board fills the canvas: the distance of the camera and the height of
 // the board, for every fourth tilt, and what a view over a corner adds to them, as
 // the board is longer there.
-const VIEWS: [fix; 28] = [
+let VIEWS: [fix; 28] = [
     13.9, 13.8, 13.8, 13.9, 14.0, 15.1, 16.1,
     -0.2, 0.0, 0.4, 0.85, 1.2, 1.2, 1.2,
     2.8, 3.0, 3.3, 3.9, 5.9, 6.7, 7.2,
     0.5, 0.8, 0.95, 0.9, 0.6, 0.6, 0.55,
 ];
-const DISTANCE: u8 = 0;
-const HEIGHT: u8 = 7;
-const CORNER_DISTANCE: u8 = 14;
-const CORNER_HEIGHT: u8 = 21;
-const TITLE_DISTANCE: fix = 16.5;
-resource top: fix = 0.0;
+let DISTANCE: u8 = 0;
+let HEIGHT: u8 = 7;
+let CORNER_DISTANCE: u8 = 14;
+let CORNER_HEIGHT: u8 = 21;
+let TITLE_DISTANCE: fix = 16.5;
+let mut top: fix = 0.0;
 
 // One of the rows of VIEWS for the tilt, mixed from two.
 fn at_tilt(row: u8) -> fix {
@@ -89,48 +89,48 @@ fn at_tilt(row: u8) -> fix {
 // ---- Drawing ----
 
 enum Mark { None, Chosen, Target, Last, Check }
-resource marks: [Mark; 128] = [Mark::None; 128];
+let mut marks: [Mark; 128] = [Mark::None; 128];
 
 // A picture is made of small jobs, and a frame does as many as a machine can.
 // First come the points, for which the picture before may still be on its way.
-const LINES: u8 = 1;
-const RANKS: u8 = 2;
+let LINES: u8 = 1;
+let RANKS: u8 = 2;
 // Then the canvas is cleared, and gets the frame and a board that is all dark.
 // Every other file and every other rank changes dark and light: that makes the
 // squares, in eight strips. Last are those that are neither.
-const TOP_FRAME: u8 = 10;
-const GROUND: u8 = 11;
-const FILE_STRIPS: u8 = 12;
-const RANK_STRIPS: u8 = 16;
-const SIDES: u8 = 20;
-const MARKED: u8 = 21;
-const DONE: u8 = 29;
-const IDLE: u8 = 255;
+let TOP_FRAME: u8 = 10;
+let GROUND: u8 = 11;
+let FILE_STRIPS: u8 = 12;
+let RANK_STRIPS: u8 = 16;
+let SIDES: u8 = 20;
+let MARKED: u8 = 21;
+let DONE: u8 = 29;
+let IDLE: u8 = 255;
 
 // What a job takes, about, in twentieths of a frame of a Mega Drive and tenths of
 // one of a Super Nintendo.
-const BEGIN_WORK: i16 = if target.snes { 5 } else { 3 };
-const LINES_WORK: i16 = if target.snes { 7 } else { 5 };
-const RANK_WORK: i16 = if target.snes { 2 } else { 1 };
-const FACE_WORK: i16 = if target.snes { 8 } else { 11 };
-const STRIP_WORK: i16 = 4;
-const SIDES_WORK: i16 = if target.snes { 5 } else { 8 };
-const MARK_WORK: i16 = if target.snes { 3 } else { 2 };
+let BEGIN_WORK: i16 = if target.snes { 5 } else { 3 };
+let LINES_WORK: i16 = if target.snes { 7 } else { 5 };
+let RANK_WORK: i16 = if target.snes { 2 } else { 1 };
+let FACE_WORK: i16 = if target.snes { 8 } else { 11 };
+let STRIP_WORK: i16 = 4;
+let SIDES_WORK: i16 = if target.snes { 5 } else { 8 };
+let MARK_WORK: i16 = if target.snes { 3 } else { 2 };
 // What a frame has time for beside the pieces.
-const EFFORT: i16 = if target.pc { 500 } else if target.megadrive { 10 } else { 4 };
+let EFFORT: i16 = if target.pc { 500 } else if target.megadrive { 10 } else { 4 };
 // While the camera moves nothing else does, and only the next picture counts: more
 // is done in one go, and the canvas goes up meanwhile. But music loses its tempo in
 // frames that take longer than 4. The frame that shows a picture is a shorter one, for
 // the picture not to wait.
-const HURRY: i16 = if target.snes { 32 } else { 500 };
-const ARRIVAL: i16 = if target.pc { 500 } else if target.megadrive { 11 } else { 24 };
+let HURRY: i16 = if target.snes { 32 } else { 500 };
+let ARRIVAL: i16 = if target.pc { 500 } else if target.megadrive { 11 } else { 24 };
 
-resource job: u8 = IDLE;
-resource out_of_date: bool = true;
+let mut job: u8 = IDLE;
+let mut out_of_date: bool = true;
 // Whether a picture is on its way to the screen.
-resource sending: bool = false;
+let mut sending: bool = false;
 // Whether this frame is the first to show it.
-resource arrived: bool = false;
+let mut arrived: bool = false;
 
 system show_view {
     let mut effort = EFFORT;

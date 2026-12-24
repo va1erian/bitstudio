@@ -3,14 +3,14 @@
 sprite BALL: (8, 8) = "gfx/ball.png";
 
 // `offset` is where on the paddle a ball that is held sits.
-component Ball { vx: fix, vy: fix, held: bool, offset: fix }
+struct Ball { vx: fix, vy: fix, held: bool, offset: fix }
 
-const SLOWEST: fix = 2.0;
-const FASTEST: fix = 3.75;
+let SLOWEST: fix = 2.0;
+let FASTEST: fix = 3.75;
 
-resource speed: fix = 2.0;
+let mut speed: fix = 2.0;
 // Frames since a ball last met the paddle.
-resource lonely: u16 = 0;
+let mut lonely: u16 = 0;
 
 event Bounced(x: fix, y: fix);
 event LifeLost();

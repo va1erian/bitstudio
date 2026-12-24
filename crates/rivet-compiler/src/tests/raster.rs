@@ -6,8 +6,8 @@ use rivet_mir::{HalOp, Program, Target};
 
 use super::{compiled, logs, try_compile};
 
-const BLACK_TO_RED: &str = "const RED: color = rgb(255, 0, 0);
-    const G: gradient = gradient(2, rgb(0, 0, 0), 33, RED);";
+const BLACK_TO_RED: &str = "let RED: color = rgb(255, 0, 0);
+    let G: gradient = gradient(2, rgb(0, 0, 0), 33, RED);";
 
 /// The values of the lines of each channel as they are at the end of each frame.
 struct Screen<'p> {
@@ -79,7 +79,7 @@ fn a_gradient_begins_at_any_of_its_lines() {
 #[test]
 fn the_earlier_bar_covers_the_later_for_one_frame() {
     let source = format!(
-        "{BLACK_TO_RED} const B: gradient = gradient(0, rgb(0, 0, 255), 3, rgb(0, 0, 255));
+        "{BLACK_TO_RED} let B: gradient = gradient(0, rgb(0, 0, 255), 3, rgb(0, 0, 255));
         start {{ screen.backdrop(rgb(0, 255, 0)); screen.bar(B, 100); screen.bar(G, 98); }}"
     );
     let shown = frames(&compiled(&source), 3);
@@ -124,7 +124,7 @@ fn a_wave_sways_around_the_scroll() {
 
 #[test]
 fn more_than_eight_are_left_out() {
-    let source = "const G: gradient = gradient(0, rgb(255, 0, 0));
+    let source = "let G: gradient = gradient(0, rgb(255, 0, 0));
         start { for i in 0..12 { screen.bar(G, i); back.scroll_lines(i, 1, 9); } }";
     let shown = frames(&compiled(source), 1)[0];
     let lit = |channel: usize| {
@@ -139,7 +139,7 @@ fn more_than_eight_are_left_out() {
 
 #[test]
 fn values_that_were_never_set_show_nothing() {
-    let source = "resource none_yet { look: gradient, sway: wave }
+    let source = "struct NoneYet { look: gradient, sway: wave } let mut none_yet = NoneYet {};
         start { screen.bar(none_yet.look, 5); screen.gradient(none_yet.look, 0);
             back.wave(0, 9, none_yet.sway, 3); }";
     let lit = frames(&compiled(source), 1)[0];
@@ -150,8 +150,8 @@ fn values_that_were_never_set_show_nothing() {
 #[test]
 fn they_are_values_like_any_other() {
     let declarations = format!(
-        "{BLACK_TO_RED} const ALL: [gradient; 2] = [G, gradient(0, rgb(1, 1, 1))];
-        resource now: gradient = G; component Sky {{ look: gradient }}"
+        "{BLACK_TO_RED} let ALL: [gradient; 2] = [G, gradient(0, rgb(1, 1, 1))];
+        let mut now: gradient = G; struct Sky {{ look: gradient }}"
     );
     let body = "log(G.height as i32); log(ALL[1].height as i32); log((now == G) as i32);
         now = ALL[screen.ticks + 1]; log(now.height as i32); log((now == G) as i32);";

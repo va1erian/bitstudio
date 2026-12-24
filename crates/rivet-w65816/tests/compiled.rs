@@ -31,7 +31,7 @@ fn screen_ticks_count_the_frames_as_on_pc() {
     // playing so that the sound routine runs in every `EndFrame`.
     let source = "
         music TUNE { speed: 3, track { instrument: lead, volume: 12, notes: \"C4 E4 G4\" } }
-        resource turns: u16 = 0;
+        let mut turns: u16 = 0;
         start { play_music(TUNE); }
         system show {
             turns += 1;
@@ -145,7 +145,7 @@ fn instruments_have_the_asked_pitch_and_end_with_the_music() {
         // 220 Hz for a second, then nothing.
         let source = format!(
             "music TUNE {{ speed: 60, track {{ instrument: {instrument}, volume: 12, vibrato: 0, notes: \"A3 A3 A3 A3\" }} }}
-             resource turns: u16 = 0;
+             let mut turns: u16 = 0;
              start {{ play_music(TUNE); }}
              system hush {{ turns += 1; if turns == 90 {{ stop_music(); }} }}"
         );
@@ -218,7 +218,7 @@ fn random_numbers_are_the_same_as_on_pc() {
 fn music_leaves_the_lines_of_the_picture_alone() {
     let picture = |start: &str| {
         let source = format!(
-            "const G: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 128, 64));
+            "let G: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 128, 64));
              music TUNE {{ speed: 5, track {{ instrument: strings, notes: \"A3 C4\" }}
                  track {{ instrument: brass, notes: \"A2\" }} }}
              start {{ {start} }}

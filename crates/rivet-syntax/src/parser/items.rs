@@ -7,12 +7,19 @@ use crate::ast::{
 };
 use crate::{Span, TokenKind};
 
+/// Words that began declarations before `let` and `struct` did, and what to
+/// write now. They are only known to say so.
+const FORMER: &[(&str, &str)] = &[
+    ("const", "`let`"),
+    ("resource", "`let mut`, and a `struct` for a group"),
+    ("component", "`struct`"),
+];
+
 /// The words that begin a declaration, where parsing resumes after an error.
 const STARTERS: &[&str] = &[
-    "const",
-    "resource",
+    "let",
     "enum",
-    "component",
+    "struct",
     "event",
     "fn",
     "system",
@@ -47,47 +54,58 @@ impl Parser<'_> {
     fn skip_item(&mut self, started_at: usize) {
         self.at = self.at.max(started_at + 1).min(self.tokens.len() - 1);
         self.depth = 0;
-        while self.peek().kind != TokenKind::End && !self.starts_item() {
-            self.bump();
+        let mut braces = 0;
+        for token in &self.tokens[started_at..self.at] {
+            braces = nesting(braces, token.text);
+        }
+        while self.peek().kind != TokenKind::End && !self.starts_item(braces == 0) {
+            braces = nesting(braces, self.bump().text);
         }
     }
 
     /// Whether a declaration seems to begin here: one of the starting words
-    /// right after something that can end a declaration.
-    fn starts_item(&self) -> bool {
+    /// right after something that can end a declaration. `let` also begins
+    /// statements, so it only counts where no brace is open.
+    fn starts_item(&self, outside: bool) -> bool {
         let after_end = self.at == 0 || matches!(self.tokens[self.at - 1].text, "}" | ";");
+        let word = self.peek().text;
+        let former = FORMER.iter().any(|(old, _)| *old == word);
         let name_follows = self.peek_second().kind == TokenKind::Ident;
-        let own_shape = match self.peek().text {
+        let shape = match word {
+            "let" => outside && (name_follows || self.peek_second().text == "mut"),
             "start" | "font" => true,
             // Statements begin with `canvas.`.
             "canvas" => self.peek_second().text == ":",
-            _ => false,
+            _ => name_follows,
         };
-        after_end && STARTERS.contains(&self.peek().text) && (name_follows || own_shape)
+        after_end && (former || STARTERS.contains(&word)) && shape
     }
 
     fn item(&mut self) -> Parsed<Item> {
         let first = self.peek();
+        if let Some((old, new)) = FORMER.iter().find(|(old, _)| *old == first.text) {
+            self.report(first.span, format!("there is no `{old}`; write {new}"));
+            return Err(Failed);
+        }
         if first.kind == TokenKind::Str || !STARTERS.contains(&first.text) {
-            return self.fail("a declaration such as `fn`, `system` or `component`");
+            return self.fail("a declaration such as `fn`, `system` or `struct`");
         }
         self.bump();
         match first.text {
-            "const" => self.variable().map(Item::Const),
-            "resource" => self.resource(),
+            "let" => self.variable().map(Item::Let),
             "enum" => {
                 let name = self.name("the enum's name")?;
                 self.expect("{")?;
                 Ok(Item::Enum(name, self.list("}", |p| p.name("a name"))?))
             }
-            "component" => {
-                let name = self.name("the component's name")?;
+            "struct" => {
+                let name = self.name("the struct's name")?;
                 let fields = if self.eat(";") {
                     Vec::new()
                 } else {
                     self.fields()?
                 };
-                Ok(Item::Component(name, fields))
+                Ok(Item::Struct(name, fields))
             }
             "event" => {
                 let name = self.name("the event's name")?;
@@ -150,21 +168,22 @@ impl Parser<'_> {
     }
 
     fn variable(&mut self) -> Parsed<Variable> {
+        let mutable = self.eat("mut");
         let name = self.name("a name")?;
-        self.expect(":")?;
-        let ty = self.type_ref()?;
+        let ty = if self.eat(":") {
+            Some(self.type_ref()?)
+        } else {
+            None
+        };
         self.expect("=")?;
         let value = self.expr()?;
         self.expect(";")?;
-        Ok(Variable { name, ty, value })
-    }
-
-    fn resource(&mut self) -> Parsed<Item> {
-        if self.peek_second().text != "{" {
-            return self.variable().map(Item::Resource);
-        }
-        let name = self.name("the resource's name")?;
-        Ok(Item::ResourceGroup(name, self.fields()?))
+        Ok(Variable {
+            name,
+            mutable,
+            ty,
+            value,
+        })
     }
 
     fn fields(&mut self) -> Parsed<Vec<Field>> {
@@ -319,5 +338,14 @@ impl Parser<'_> {
 
     fn at_group(&self) -> bool {
         self.peek().kind == TokenKind::Ident && self.peek_second().text == "{"
+    }
+}
+
+/// How many braces are open after `token`.
+fn nesting(open: u32, token: &str) -> u32 {
+    match token {
+        "{" => open.saturating_add(1),
+        "}" => open.saturating_sub(1),
+        _ => open,
     }
 }

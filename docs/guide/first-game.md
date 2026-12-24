@@ -10,11 +10,11 @@ deleting what is in it.
 ```rust
 sprite SHIP: (16, 16) = "gfx/ship.png";
 
-component Player { speed: fix = 2.0 }
+struct Player { speed: fix = 2.0 }
 
 start {
     front.text(1, 1, "FLY!");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 160.0 },
         Sprite { image: SHIP },
         Player,
@@ -51,7 +51,7 @@ that has a `Pos` and a `Player`. `mut` says that the position will be changed.
 ## Something to count
 
 ```rust
-resource seconds: i32 = 0;
+let mut seconds: i32 = 0;
 
 system clock {
     if screen.ticks % 60 == 0 { seconds += 1; }
@@ -59,8 +59,8 @@ system clock {
 }
 ```
 
-A **resource** is a value of the whole game, such as a score. Everything in the project
-can read and change it.
+`let mut` outside of a system makes a **variable** of the whole game, such as a score.
+Everything in the project can read and change it.
 
 ## Make it yours
 

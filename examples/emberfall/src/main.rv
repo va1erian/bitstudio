@@ -34,10 +34,10 @@ script opening {
     warp(Area::Village, 14, 16, Dir::Up);
 }
 
-const LOGO_WIDE: i16 = 28;
-const LOGO_HIGH: i16 = 7;
+let LOGO_WIDE: i16 = 28;
+let LOGO_HIGH: i16 = 7;
 // The ranger, the knight and the mage from behind.
-const TITLE_LOOKS: [u8; 3] = [9, 2, 16];
+let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
 
 fn title() {
     screen.fade(0);

@@ -51,7 +51,7 @@ fn same_everywhere(source: &str, frames: u32, pad: impl Fn(u32) -> Pad) {
     }
 }
 
-const SHOW: &str = "resource line: i16 = 0;
+const SHOW: &str = "let mut line: i16 = 0;
     fn show(value: i32) {
         let x = line / 26 * 12;
         if value < 0 { front.text(x, line % 26 + 1, \"M\"); }
@@ -64,9 +64,9 @@ const SHOW: &str = "resource line: i16 = 0;
 fn arithmetic_is_the_same() {
     let source = format!(
         "{SHOW}
-        resource a: fix = 3.75; resource b: fix = -1.3; resource n: i32 = -100007;
-        resource s: i16 = -7; resource u: u16 = 50000; resource c: u8 = 200;
-        const T: [i16; 4] = [5, -6, 700, -8000];
+        let mut a: fix = 3.75; let mut b: fix = -1.3; let mut n: i32 = -100007;
+        let mut s: i16 = -7; let mut u: u16 = 50000; let mut c: u8 = 200;
+        let T: [i16; 4] = [5, -6, 700, -8000];
         start {{
             bits(a * b); bits(a / b); bits(b / a); bits(a + b); bits(-a - b); bits(a * 0.1);
             show(n / 7); show(n % 7); show(n * 31); show(n >> 3); show(n << 2);
@@ -87,8 +87,8 @@ fn arithmetic_is_the_same() {
 fn entities_and_events_are_the_same() {
     let source = format!(
         "{SHOW}
-        component Hp {{ n: i32 = 3, step: fix = 0.5 }} component Marked;
-        resource sum: i32 = 0;
+        struct Hp {{ n: i32 = 3, step: fix = 0.5 }} struct Marked;
+        let mut sum: i32 = 0;
         event Gone(n: i32, by: u8);
         on Gone(n, by) {{ sum += n * by as i32; }}
         on Gone(n, by) {{ sum += 1; }}
@@ -112,7 +112,7 @@ fn entities_and_events_are_the_same() {
 
 #[test]
 fn pads_and_sprites_are_the_same() {
-    let source = "sprite STAR: (8, 8) = \"star.png\"; component Me;
+    let source = "sprite STAR: (8, 8) = \"star.png\"; struct Me;
         start { spawn(Pos { x: 100.0, y: 60.5 }, Sprite { image: STAR }, Me); }
         system steer {
             for (p: mut Pos, s: mut Sprite, Me) {
@@ -157,9 +157,9 @@ fn shifts_and_products_of_bytes_are_the_same() {
         .collect();
     let source = format!(
         "{SHOW}
-        resource s: i16 = 0; resource sum: i32 = 0;
-        resource a: [u8; 4] = [0, 1, 200, 255]; resource b: [u8; 4] = [255, 128, 3, 0];
-        resource out: [u8; 4] = [7; 4];
+        let mut s: i16 = 0; let mut sum: i32 = 0;
+        let mut a: [u8; 4] = [0, 1, 200, 255]; let mut b: [u8; 4] = [255, 128, 3, 0];
+        let mut out: [u8; 4] = [7; 4];
         start {{
             {shifts}
             for i in 0..4 {{
@@ -206,7 +206,7 @@ fn pictures_drawn_in_turn_are_the_same() {
 #[test]
 fn letters_of_their_own_width_are_the_same() {
     let source = "font: 256;
-        const LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
+        let LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
             \"iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\", \"Quick, jump! 'Tis a wyvern.\"];
         start {
             // Every place in a tile, on both playfields and over the edge of the map.
@@ -308,7 +308,7 @@ fn font_with_tails() -> Vec<u8> {
 #[test]
 fn letters_with_tails_are_the_same() {
     let source = "font: 200 = \"tails.png\";
-        const LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
+        let LINES: [text; 2] = [\"abcdefghijklmnop\", \"ponmlk jih, gfedcba\"];
         start { for i in 0..8 { front.write(i * 9 + 3, i * 2 + 1, LINES[i & 1]); } }
         system change {
             // Tails must go when other letters come.
@@ -345,9 +345,9 @@ fn letters_with_tails_are_the_same() {
 
 #[test]
 fn bars_and_waves_are_the_same() {
-    let source = "const NIGHT: gradient = gradient(0, rgb(0, 0, 40), 223, rgb(60, 0, 60));
-        const WHITE: gradient = gradient(0, rgb(255, 255, 255), 4, rgb(255, 255, 255));
-        const RIPPLE: wave = wave(5, 32);
+    let source = "let NIGHT: gradient = gradient(0, rgb(0, 0, 40), 223, rgb(60, 0, 60));
+        let WHITE: gradient = gradient(0, rgb(255, 255, 255), 4, rgb(255, 255, 255));
+        let RIPPLE: wave = wave(5, 32);
         start { for y in 0..28 { for x in 0..8 { back.text(x * 8, y, \"WAVE\"); } } }
         system show {
             let t = screen.ticks;
@@ -374,8 +374,8 @@ fn bars_leave_and_scrolls_come_back() {
     // What has a `y` is gone in the frame after, and what stays is as it was.
     let source = |extra: &str| {
         format!(
-            "const WHITE: gradient = gradient(0, rgb(255, 255, 255), 9, rgb(255, 255, 255));
-            const SWAY: wave = wave(9, 30);
+            "let WHITE: gradient = gradient(0, rgb(255, 255, 255), 9, rgb(255, 255, 255));
+            let SWAY: wave = wave(9, 30);
             start {{ back.text(3, 3, \"BACK\"); front.text(9, 9, \"FRONT\"); screen.gradient(WHITE, -5); }}
             system show {{
                 front.scroll(3, 0);
@@ -406,7 +406,7 @@ fn bars_leave_and_scrolls_come_back() {
 fn text_that_changes_all_the_time_keeps_no_row_back() {
     // More tiles every frame than a blank can take, and a row that waits.
     let source = "font: 256;
-        resource turns: u16 = 0;
+        let mut turns: u16 = 0;
         system flood {
             for y in 0..6 {
                 front.fill(0, y, 32, 1, blank);
@@ -452,8 +452,8 @@ fn ticks_and_sound_run_on_every_machine() {
 
 #[test]
 fn scripts_wait_on_every_machine() {
-    let source = "component Talk { what: script }
-        resource frames: i16 = 0;
+    let source = "struct Talk { what: script }
+        let mut frames: i16 = 0;
         system count { frames += 1; if frames == 5 { for (t: Talk) { run(t.what); } } }
         fn say(y: i16, words: text) -> i16 {
             let mut at = 0;

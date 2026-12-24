@@ -22,13 +22,14 @@ fn body(source: &str) -> Vec<StmtKind> {
 #[test]
 fn every_declaration_parses() {
     let source = r#"
-        const G: fix = 0.5;
-        const T: [u8; 2] = [1, 2,];
-        resource level: u8 = 1;
-        resource game { score: i32 = 0, lives: u8 }
+        let G = 0.5;
+        let T: [u8; 2] = [1, 2,];
+        let mut level: u8 = 1;
+        struct Game { score: i32 = 0, lives: u8 }
+        let mut game = Game { lives: 2 };
         enum Mode { Title, Play }
-        component Ball;
-        component Brick { hits: u8 = 1 }
+        struct Ball;
+        struct Brick { hits: u8 = 1 }
         event Hit(x: fix);
         fn add(a: i16, b: i16) -> i16 { a + b }
         system run when mode == Mode::Play { }
@@ -42,7 +43,7 @@ fn every_declaration_parses() {
         music X { speed: 6, track { instrument: bass, notes: "C4" } track { notes: "." } }
         instrument L { decay: 2, fm { algorithm: 7, operator { level: 9 } operator { } } wave { waves: "9" } }
     "#;
-    assert_eq!(items(source).len(), 19);
+    assert_eq!(items(source).len(), 20);
 }
 
 #[test]
@@ -140,6 +141,33 @@ fn old_forms_say_what_to_write() {
         let mut found = problems.iter().filter_map(|p| p.help.as_deref());
         assert!(found.any(|h| h.contains(help)), "{old}: {problems:?}");
     }
+}
+
+#[test]
+fn former_declarations_say_what_to_write() {
+    for (old, new) in [
+        ("const A: u8 = 1;", "`let`"),
+        ("resource a: u8 = 1;", "`let mut`"),
+        ("resource game { score: i32 = 0, lives: u8 }", "`struct`"),
+        ("component Brick { hits: u8 }", "`struct`"),
+        ("component Falling;", "`struct`"),
+    ] {
+        let found = messages(&format!("{old}\nfn f() {{}}\n{old}"));
+        assert_eq!(found.len(), 2, "{old}: {found:?}");
+        assert!(found[0].contains(new), "{old}: {found:?}");
+    }
+}
+
+#[test]
+fn a_local_let_is_not_where_declarations_resume() {
+    // The signature is wrong, so the whole function is skipped.
+    let source = "fn f(a) { { c(); } let x = 1; let mut y = 2; }\nlet Z = 1;\nstruct S;";
+    let (file, problems) = parse(0, source);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    let [Item::Let(z), Item::Struct(..)] = &file.items[..] else {
+        panic!("{:?}", file.items)
+    };
+    assert_eq!(z.name.text, "Z");
 }
 
 #[test]

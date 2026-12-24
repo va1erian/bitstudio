@@ -126,7 +126,7 @@ fn the_other_examples_play_everywhere() {
 /// The program that plays a piece has none of the constants of the project.
 #[test]
 fn instruments_made_with_constants_play_everywhere() {
-    let text = "const LOUD: i16 = 20; const NOISY: bool = false;
+    let text = "let LOUD: i16 = 20; let NOISY: bool = false;
         instrument MINE {
             decay: LOUD / 10, vibrato: LOUD - 18,
             fm {

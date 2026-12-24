@@ -12,27 +12,29 @@
 
 enum Mode { Title, Play, Clear, Over }
 
-resource mode: Mode = Mode::Title;
+let mut mode: Mode = Mode::Title;
 // Frames since the mode began.
-resource timer: u16 = 0;
-resource paused: bool = false;
+let mut timer: u16 = 0;
+let mut paused: bool = false;
 // Whether the game plays by itself, to show how it is done.
-resource demo: bool = false;
+let mut demo: bool = false;
 
-resource game {
+struct Game {
     score: i32 = 0,
     high: i32 = 5000,
     lives: u8 = 3,
     level: u8 = 0,
 }
+let mut game = Game {};
 
 // Modes change in the dark: the picture fades out, the next mode sets itself
 // up, and the picture fades in.
-resource curtain {
+struct Curtain {
     light: u8 = 0,
     closing: bool = false,
     next: Mode = Mode::Title,
 }
+let mut curtain = Curtain {};
 
 fn go(next: Mode) {
     if !curtain.closing {

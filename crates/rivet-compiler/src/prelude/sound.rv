@@ -4,29 +4,29 @@
 // describes the format of `__NOTES`. How loud a note is over time is for the most
 // part up to its instrument, in the hardware; here it can only fade, and swing.
 
-const __VOICES: u16 = 6;
+let __VOICES: u16 = 6;
 
 // The track each voice plays; 0 when it is idle.
-resource __track: [u16; 6] = [0; 6];
+let mut __track: [u16; 6] = [0; 6];
 // Where the instrument and manner of its note are: the track, or what it struck.
-resource __sound: [u16; 6] = [0; 6];
-resource __repeats: [bool; 6] = [false; 6];
-resource __step: [u16; 6] = [0; 6];
-resource __wait: [u16; 6] = [0; 6];
+let mut __sound: [u16; 6] = [0; 6];
+let mut __repeats: [bool; 6] = [false; 6];
+let mut __step: [u16; 6] = [0; 6];
+let mut __wait: [u16; 6] = [0; 6];
 // The frames a note has sounded; from `__VIBRATO_AT` on it goes round.
-resource __age: [u16; 6] = [0; 6];
+let mut __age: [u16; 6] = [0; 6];
 // Whether a note still sounds and does more than what its instrument does.
-resource __moves: [bool; 6] = [false; 6];
+let mut __moves: [bool; 6] = [false; 6];
 // The volume in quarters, and what the hardware was last told.
-resource __level: [i16; 6] = [0; 6];
-resource __pitch: [u16; 6] = [0; 6];
-resource __told_volume: [u8; 6] = [0; 6];
-resource __told_pitch: [u16; 6] = [0; 6];
-resource __next_effect: u16 = 4;
+let mut __level: [i16; 6] = [0; 6];
+let mut __pitch: [u16; 6] = [0; 6];
+let mut __told_volume: [u8; 6] = [0; 6];
+let mut __told_pitch: [u16; 6] = [0; 6];
+let mut __next_effect: u16 = 4;
 
 // A note swings after a quarter of a second, six times a second.
-const __VIBRATO_AT: u16 = 16;
-const __VIBRATO: [i16; 10] = [0, 9, 15, 15, 9, 0, -9, -15, -15, -9];
+let __VIBRATO_AT: u16 = 16;
+let __VIBRATO: [i16; 10] = [0, 9, 15, 15, 9, 0, -9, -15, -15, -9];
 
 fn __start_voice(voice: u16, track: u16, repeats: bool) {
     __track[voice] = track;

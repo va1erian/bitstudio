@@ -39,14 +39,23 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Block(block) => self.block(block, Goal::Want(want)),
             ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
                 span,
-                "an array can only be the value of a constant or a resource",
+                "an array can only be the value of a constant or a global",
             ),
-            ExprKind::Struct(init) => self.cx.error_help(
-                span,
-                format!("`{}` is a component, not a value", init.component.text),
-                "components are given to `spawn` or `entity.add`",
-            ),
+            ExprKind::Struct(init) => self.struct_value(span, &init.name),
         }
+    }
+
+    /// `Name { .. }` where a value is wanted, which a struct is not.
+    fn struct_value(&mut self, span: Span, name: &Name) -> Checked<Value> {
+        let Some(Symbol::Struct(_)) = self.cx.symbol(&name.text) else {
+            let message = format!("there is no struct `{}`", name.text);
+            return self.cx.error(name.span, message);
+        };
+        self.cx.error_help(
+            span,
+            format!("`{}` can only be a component or a global", name.text),
+            "give it to `spawn` or `entity.add`, or write `let mut name = ..` at the top",
+        )
     }
 
     fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
@@ -82,8 +91,12 @@ impl<'a> Lowerer<'_, 'a> {
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
             Some(Symbol::Script(value, _)) => Ok(Value::constant(Type::Script, value)),
-            Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
-            Some(Symbol::Table(..) | Symbol::Resource(..)) => self
+            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Instance(_)) => {
+                let message = format!("`{name}` is a struct; use one of its fields");
+                self.cx.error(span, message)
+            }
+            Some(Symbol::Table(..) | Symbol::Global(..)) => self
                 .cx
                 .error(span, format!("`{name}` is an array; use `{name}[index]`")),
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),

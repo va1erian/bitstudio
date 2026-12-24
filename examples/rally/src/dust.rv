@@ -1,13 +1,13 @@
 // Dust from the rear wheels. It stays where it is while the world goes by.
 
-component Puff { x: i16, y: i16, age: u8 }
+struct Puff { x: i16, y: i16, age: u8 }
 
 // Frames of the display that each picture of a puff is shown.
-const SHOWN: u8 = 6;
+let SHOWN: u8 = 6;
 // Where a puff is in its picture, and how much further back it is sorted, to be
 // behind the car it comes from.
-const PUFF_X: i16 = 8;
-const PUFF_Y: i16 = 11;
+let PUFF_X: i16 = 8;
+let PUFF_Y: i16 = 11;
 
 // The cars take turns. A line of the screen of a Super Nintendo has room for 34 tiles
 // of sprites: all cars, 3 wide, and the 6 puffs there are at a time, 2 wide, need 30.

@@ -144,7 +144,7 @@ impl Book {
         let bits: Vec<String> = KEY_BITS.iter().enumerate().map(bit).collect();
         Script {
             text: format!(
-                "{}{songs}const KEYS: [music; {KEYS}] = [{}];\nresource down: u16 = 0;\n\
+                "{}{songs}let KEYS: [music; {KEYS}] = [{}];\nlet mut down: u16 = 0;\n\
                  {LISTEN}system listen {{\n    let mut key: u16 = 0;\n{}    \
                  if key != down {{\n        down = key;\n        \
                  if key == 0 {{ stop_music(); }} else {{ play_music(KEYS[key - 1]); }}\n    \

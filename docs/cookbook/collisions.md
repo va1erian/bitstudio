@@ -17,10 +17,10 @@ meant, so a coin is never compared with another coin:
 
 ```rust
 system gather {
-    for ship @ (Player) {
-        for coin @ (Coin) {
+    for (ship: Entity, Player) {
+        for (coin: Entity, Coin) {
             if touching(ship, coin) {
-                despawn coin;
+                coin.despawn();
                 coins += 1;
             }
         }
@@ -42,7 +42,7 @@ nothing can hurt:
 
 ```rust
 system get_hurt {
-    for ship @ (player: mut Player) {
+    for (ship: Entity, player: mut Player) {
         if player.safe > 0 {
             player.safe -= 1;
         } else if hit_by_hazard(ship) && lives > 0 {
@@ -59,7 +59,7 @@ the answer is known:
 
 ```rust
 fn hit_by_hazard(ship: Entity) -> bool {
-    for hazard @ (Hazard) {
+    for (hazard: Entity, Hazard) {
         if touching(ship, hazard) { return true; }
     }
     false
@@ -72,7 +72,7 @@ every four makes the ship blink:
 
 ```rust
 system blink {
-    for ship @ (player: Player) {
+    for (ship: Entity, player: Player) {
         // Two frames without the picture, two with it, while nothing can hurt.
         if player.safe & 2 != 0 {
             ship.remove(Sprite);
@@ -103,26 +103,26 @@ or move and test twice in a frame.
 sprite SHIP: (16, 16) = "gfx/ship.png";
 sprite STAR: (8, 8) = "gfx/star.png";
 
-const SAFE_TIME: u8 = 90;
+let SAFE_TIME: u8 = 90;
 
-component Player { safe: u8 }       // frames until it can be hurt again
-component Coin;
-component Hazard { dx: fix }
+struct Player { safe: u8 }       // frames until it can be hurt again
+struct Coin;
+struct Hazard { dx: fix }
 
-resource coins: u8 = 0;
-resource lives: u8 = 3;
+let mut coins: u8 = 0;
+let mut lives: u8 = 3;
 
 start {
     front.text(1, 1, "COINS");
     front.text(22, 1, "LIVES");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 160.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
         Player,
     );
     for i in 0..6 {
-        spawn (
+        spawn(
             Pos { x: 24.0 + (i as fix) * 36.0, y: 48.0 },
             Sprite { image: STAR },
             Hitbox { w: 8.0, h: 8.0 },
@@ -130,7 +130,7 @@ start {
         );
     }
     for i in 0..3 {
-        spawn (
+        spawn(
             Pos { x: 40.0 + (i as fix) * 60.0, y: 80.0 + (i as fix) * 24.0 },
             Sprite { image: STAR, flip: 2 },
             Hitbox { w: 8.0, h: 8.0 },
@@ -159,10 +159,10 @@ system patrol {
 }
 
 system gather {
-    for ship @ (Player) {
-        for coin @ (Coin) {
+    for (ship: Entity, Player) {
+        for (coin: Entity, Coin) {
             if touching(ship, coin) {
-                despawn coin;
+                coin.despawn();
                 coins += 1;
             }
         }
@@ -170,7 +170,7 @@ system gather {
 }
 
 system get_hurt {
-    for ship @ (player: mut Player) {
+    for (ship: Entity, player: mut Player) {
         if player.safe > 0 {
             player.safe -= 1;
         } else if hit_by_hazard(ship) && lives > 0 {
@@ -181,14 +181,14 @@ system get_hurt {
 }
 
 fn hit_by_hazard(ship: Entity) -> bool {
-    for hazard @ (Hazard) {
+    for (hazard: Entity, Hazard) {
         if touching(ship, hazard) { return true; }
     }
     false
 }
 
 system blink {
-    for ship @ (player: Player) {
+    for (ship: Entity, player: Player) {
         // Two frames without the picture, two with it, while nothing can hurt.
         if player.safe & 2 != 0 {
             ship.remove(Sprite);

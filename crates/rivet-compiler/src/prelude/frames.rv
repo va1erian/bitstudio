@@ -1,10 +1,10 @@
 // ---- Frames ----
 
-resource __ticks: u16 = 0;
-resource __held: u16 = 0;
-resource __held2: u16 = 0;
-resource __pressed: u16 = 0;
-resource __pressed2: u16 = 0;
+let mut __ticks: u16 = 0;
+let mut __held: u16 = 0;
+let mut __held2: u16 = 0;
+let mut __pressed: u16 = 0;
+let mut __pressed2: u16 = 0;
 
 fn __frame() {
     if __COLORS && (__bars != 0 || __stale[0]) { __show_colors(); }
@@ -32,11 +32,11 @@ fn __frame() {
 // system can never wait: it would call itself.
 
 // The scripts that wait for their turn, in a ring.
-resource __queue: [script; 8] = [none; 8];
-resource __first: u16 = 0;
-resource __waiting: u16 = 0;
+let mut __queue: [script; 8] = [none; 8];
+let mut __first: u16 = 0;
+let mut __waiting: u16 = 0;
 // Whether a script runs or is about to.
-resource __scripted: bool = false;
+let mut __scripted: bool = false;
 
 fn run(what: script) {
     if what != none && __waiting < 8 {

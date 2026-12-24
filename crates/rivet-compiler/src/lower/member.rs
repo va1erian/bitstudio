@@ -88,11 +88,11 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Some(found))
     }
 
-    /// The resource of the prelude behind `object.name`. Sounds and instruments
-    /// are read before resources are declared, where only constants work.
+    /// The variable of the prelude behind `object.name`. Sounds and instruments
+    /// are read before variables are declared, where only constants work.
     fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
         match self.cx.symbol(global) {
-            Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
             _ => self
                 .cx
                 .error(name.span, "this must be known when the program is compiled"),
@@ -215,9 +215,7 @@ impl<'a> Lowerer<'_, 'a> {
         owner: Value,
         args: &'a [Expr],
     ) -> Checked<Value> {
-        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
-            unreachable!("the prelude declares {function}");
-        };
+        let id = self.prelude_function(function, name.span)?;
         let owner = self.save(owner);
         self.call_with(name, id, vec![owner], args)
     }
@@ -227,12 +225,12 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Name(name) if self.find(name).is_none() => {
                 Ok(match self.global_symbol(name)? {
                     Some(Symbol::Table(_, _, len)) => Some(len),
-                    Some(Symbol::Resource(_, _, len)) => len,
+                    Some(Symbol::Global(_, _, len)) => len,
                     _ => None,
                 })
             }
-            ExprKind::Field(group, field) => {
-                Ok(self.group_array(group, field).map(|(_, _, len)| len))
+            ExprKind::Field(global, field) => {
+                Ok(self.instance_array(global, field).map(|(_, _, len)| len))
             }
             _ => Ok(None),
         }
@@ -243,9 +241,7 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.error(name.span, message);
         };
-        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
-            unreachable!("the prelude declares {function}");
-        };
+        let id = self.prelude_function(function, name.span)?;
         if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
             return self.cx.error_help(
                 name.span,

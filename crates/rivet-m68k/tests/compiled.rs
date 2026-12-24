@@ -16,12 +16,12 @@ sprite DOT: (8, 8) = "dot.png";
 
 font: 20;
 
-component Vel { x: fix = 0.75, y: fix = -0.5 }
+struct Vel { x: fix = 0.75, y: fix = -0.5 }
 
 canvas: (32, 24) = [rgb(255, 0, 0), rgb(0, 0, 255)];
 
-resource score: i32 = 0;
-resource angle: u8 = 0;
+let mut score: i32 = 0;
+let mut angle: u8 = 0;
 
 event Bounced(who: Entity);
 

@@ -48,8 +48,8 @@ fn names_must_exist_and_be_unique() {
     body("g();", "no function `g`");
     one("fn f(a: what) { }", "no type `what`");
     one("fn f() { } fn f() { }", "already declared");
-    one("component Pos;", "part of the language");
-    one("resource screen: u8 = 0;", "part of the language");
+    one("struct Pos;", "part of the language");
+    one("let mut screen: u8 = 0;", "part of the language");
     one("enum E { A } fn f() { let a = E::B; }", "`E` has no `B`");
 }
 
@@ -57,9 +57,9 @@ fn names_must_exist_and_be_unique() {
 fn only_what_is_mutable_changes() {
     body("let a = 1; a = 2;", "`a` cannot change");
     body("for (p: Pos) { p.x = 1.0; }", "not mutable");
-    one("const A: i16 = 1; fn f() { A = 2; }", "`A` cannot change");
+    one("let A: i16 = 1; fn f() { A = 2; }", "`A` cannot change");
     one(
-        "const A: [u8; 1] = [1]; fn f() { A[0] = 2; }",
+        "let A: [u8; 1] = [1]; fn f() { A[0] = 2; }",
         "`A` is a constant",
     );
 }
@@ -96,9 +96,9 @@ fn recursion_and_misplaced_words() {
     one("event E(); fn f() { let a = E(); }", "no value to give");
     body("break;", "no loop");
     body("1 + 1;", "does nothing");
-    one("const A: i16 = B; const B: i16 = A;", "defined by itself");
+    one("let A: i16 = B; let B: i16 = A;", "defined by itself");
     one(
-        "fn f() -> i16 { 1 } const A: i16 = f();",
+        "fn f() -> i16 { 1 } let A: i16 = f();",
         "known when the program is compiled",
     );
     body("hal::log(1);", "no function `hal::log`");
@@ -107,15 +107,15 @@ fn recursion_and_misplaced_words() {
 #[test]
 fn arrays_stay_in_range() {
     one(
-        "resource a: [u8; 4] = [0; 4]; fn f() { a[4] = 1; }",
+        "let mut a: [u8; 4] = [0; 4]; fn f() { a[4] = 1; }",
         "index 4 is out of range",
     );
     one(
-        "resource a: [u8; 2] = [1, 2, 3];",
+        "let mut a: [u8; 2] = [1, 2, 3];",
         "expected 2 elements, found 3",
     );
     one(
-        "resource a: [u8; 2] = [0; 2]; fn f() { let b = a; }",
+        "let mut a: [u8; 2] = [0; 2]; fn f() { let b = a; }",
         "is an array",
     );
 }
@@ -183,7 +183,7 @@ fn a_canvas_is_declared_once_with_a_size_and_colours() {
 
 #[test]
 fn gradients_and_waves_are_checked() {
-    let gradient = |args: &str| format!("const A: gradient = gradient({args});");
+    let gradient = |args: &str| format!("let A: gradient = gradient({args});");
     for (args, part) in [
         ("", "lines, each with a colour"),
         ("0, rgb(0, 0, 0), 9", "lines, each with a colour"),
@@ -208,10 +208,10 @@ fn gradients_and_waves_are_checked() {
         one(&gradient(args), part);
     }
     one(
-        "const C: color = C; const A: gradient = gradient(0, C);",
+        "let C: color = C; let A: gradient = gradient(0, C);",
         "defined by itself",
     );
-    let wave = |args: &str| format!("const A: wave = wave({args});");
+    let wave = |args: &str| format!("let A: wave = wave({args});");
     for (args, part) in [
         ("3", "`wave` takes 2 values"),
         ("-1, 32", "from 0 to 256"),
@@ -224,7 +224,7 @@ fn gradients_and_waves_are_checked() {
         "let b = wave(screen.ticks as i16, 9);",
         "known when the program is compiled",
     );
-    one("resource gradient: u8 = 0;", "part of the language");
+    one("let mut gradient: u8 = 0;", "part of the language");
     one("fn wave() { }", "part of the language");
     body(
         "screen.bar(wave(1, 9), 0);",
@@ -232,7 +232,7 @@ fn gradients_and_waves_are_checked() {
     );
     let many: String = (0..16)
         .map(|i| {
-            format!("const A{i}: gradient = gradient(0, rgb({i} * 15, 0, 0), 1023, rgb(0, 99, 0));")
+            format!("let A{i}: gradient = gradient(0, rgb({i} * 15, 0, 0), 1023, rgb(0, 99, 0));")
         })
         .collect();
     one(&many, "take more than 16384 lines");
@@ -241,7 +241,7 @@ fn gradients_and_waves_are_checked() {
 /// A mistake is reported at its own place, not at the function's name.
 #[test]
 fn a_stop_out_of_order_is_shown_where_it_is() {
-    let source = "const A: gradient = gradient(9, rgb(0, 0, 0), 4, rgb(1, 1, 1));";
+    let source = "let A: gradient = gradient(9, rgb(0, 0, 0), 4, rgb(1, 1, 1));";
     let problems = try_compile(source, Target::Snes).expect_err("it has a problem");
     let span = problems[0].span;
     assert_eq!(&source[span.start as usize..span.end as usize], "4");
@@ -250,14 +250,14 @@ fn a_stop_out_of_order_is_shown_where_it_is() {
 /// Truncated and shuffled programs must never crash the compiler.
 #[test]
 fn broken_programs_are_only_errors() {
-    let source = "enum M { A, B } component C { v: fix = 1.0 } resource r: [u8; 4] = [1; 4];
+    let source = "enum M { A, B } struct C { v: fix = 1.0 } let mut r: [u8; 4] = [1; 4];
         event Hit(x: fix); on Hit(x) { r[0] = x as u8; }
         fn f(a: i16) -> i16 { match a { 1..=3 => a * 2, _ => { if a > 9 { return 4; } a } } }
         system s when screen.ticks > 5 { for (e: Entity, c: mut C, p: Pos, !Sprite) {
             c.v += p.x.abs().min(3.0); if e.has(C) { e.despawn(); } Hit(c.v); } }
         sound S { instrument: P, notes: \"C4 P\" }
         instrument P { note: \"C2\", fm { noise: true } }
-        const G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
+        let G: gradient = gradient(0, rgb(1, 2, 3), 9, rgb(4, 5, 6));
         start { play(S); front.text(1, 1, \"x\"); f(3);
         screen.gradient(G, 2); back.wave(0, 9, wave(3, 32), 1); }";
     assert!(try_compile(source, Target::MegaDrive).is_ok());

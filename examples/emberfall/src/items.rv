@@ -10,9 +10,9 @@ enum Item {
 
 enum Kind { Useful, Weapon, Armor, Quest }
 
-const ITEMS: i16 = 13;
+let ITEMS: i16 = 13;
 
-const ITEM_NAMES: [text; 13] = [
+let ITEM_NAMES: [text; 13] = [
     "Nothing",
     "Herb", "Moon Dew", "Firepot", "Home Bell",
     "Dagger", "Staff", "Sword", "Emberblade",
@@ -20,7 +20,7 @@ const ITEM_NAMES: [text; 13] = [
     "Iron Key", "The Ember",
 ];
 
-const ITEM_NOTES: [text; 13] = [
+let ITEM_NOTES: [text; 13] = [
     "",
     "Heals about 20 health.", "Gives back 10 magic.", "Burns every foe.", "Rings you home to Emberfall.",
     "A light blade.", "It helps the mind.", "Good steel.", "It glows like coal.",
@@ -28,7 +28,7 @@ const ITEM_NOTES: [text; 13] = [
     "It is cold and heavy.", "The living flame.",
 ];
 
-const ITEM_KIND: [Kind; 13] = [
+let ITEM_KIND: [Kind; 13] = [
     Kind::Quest,
     Kind::Useful, Kind::Useful, Kind::Useful, Kind::Useful,
     Kind::Weapon, Kind::Weapon, Kind::Weapon, Kind::Weapon,
@@ -37,21 +37,22 @@ const ITEM_KIND: [Kind; 13] = [
 ];
 
 // The attack of a weapon and the defence of an armor.
-const ITEM_POWER: [i16; 13] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0];
-const ITEM_PRICE: [i16; 13] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0];
+let ITEM_POWER: [i16; 13] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0];
+let ITEM_PRICE: [i16; 13] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0];
 
 // How many of each the party carries, besides what the heroes wear.
-resource bag: [u8; 13] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let mut bag: [u8; 13] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 // What an item or a spell is used on, by whom, and whether in a fight.
-resource act {
+struct Act {
     user: i16,
     target: i16,
     fight: bool,
 }
+let mut act = Act {};
 
 // More of one kind do not fit.
-const MOST: u8 = 99;
+let MOST: u8 = 99;
 
 fn has(item: Item) -> bool {
     bag[item] > 0
