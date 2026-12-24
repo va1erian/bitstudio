@@ -7,6 +7,8 @@ usage: python tools/test_site.py [path of a Chromium]
 
 import pathlib
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from playwright.sync_api import Browser, CDPSession, Page, sync_playwright
 
@@ -73,16 +75,21 @@ BRIGHTEST = """() => {
 
 
 def check(fine: bool, what: str) -> None:
-    print("ok  " if fine else "FAIL", what)
+    # At once, or the log of a run that hangs does not say where.
+    print("ok  " if fine else "FAIL", what, flush=True)
     if not fine:
         sys.exit(1)
 
 
-def opened(browser: Browser, address: str = GAME, touch: bool = False) -> Page:
-    page = browser.new_context(has_touch=touch).new_page()
-    page.on("pageerror", lambda error: check(False, f"no script error: {error}"))
-    page.goto(address)
-    return page
+@contextmanager
+def opened(browser: Browser, address: str = GAME, touch: bool = False) -> Iterator[Page]:
+    # Closed again after its test: a game that is left open goes on playing, and
+    # without a graphics card a few of them starve whatever is opened next.
+    with browser.new_context(has_touch=touch) as context:
+        page = context.new_page()
+        page.on("pageerror", lambda error: check(False, f"no script error: {error}"))
+        page.goto(address)
+        yield page
 
 
 def held(page: Page) -> int:
@@ -199,15 +206,19 @@ def main() -> int:
     chromium = sys.argv[1] if len(sys.argv) > 1 else None
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=chromium, args=FLAGS)
-        keeps_time(opened(browser))
-        keeps_sound(opened(browser))
+        for test in (keeps_time, keeps_sound):
+            with opened(browser) as page:
+                test(page)
         for name in ("brick-storm", "emberfall", "copper-coast"):
-            plays(opened(browser, (SITE / f"{name}.html").as_uri()))
-        leaves_buttons_their_keys(opened(browser))
-        survives_errors(opened(browser))
+            with opened(browser, (SITE / f"{name}.html").as_uri()) as page:
+                plays(page)
+        for test in (leaves_buttons_their_keys, survives_errors):
+            with opened(browser) as page:
+                test(page)
         browser.close()
         browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)
-        takes_fingers(opened(browser, touch=True))
+        with opened(browser, touch=True) as page:
+            takes_fingers(page)
         browser.close()
     return 0
 

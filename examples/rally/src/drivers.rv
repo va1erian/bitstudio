@@ -1,0 +1,114 @@
+// Who steers.
+
+const FASTEST: fix = 2.0;
+// Those in front at the start are slower, so that there is something to overtake.
+const PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
+// How far before a stop the next one is headed for, in sixteenths of a pixel.
+const AHEAD: i16 = 20 * 16;
+
+// How much a car turns each time it steers, every second frame.
+const TURN: u8 = 6;
+
+resource player {
+    // Until a button is pressed, the red car finds its own way.
+    drives: bool = false,
+}
+
+system take_wheel {
+    if pad.a || pad.b || pad.left || pad.right { player.drives = true; }
+    if pad.pressed.start {
+        player.drives = false;
+        for (car: mut Car) {
+            if car.number == 0 { car.stop = nearest_stop(place_x[0], place_y[0]); }
+        }
+    }
+}
+
+// The speed after two frames with these buttons.
+fn pedals(speed: fix) -> fix {
+    if pad.a {
+        (speed + 0.1).min(FASTEST)
+    } else if pad.b {
+        (speed - 0.16).max(REVERSE)
+    } else if speed > 0.0 {
+        (speed - 0.04).max(0.0)
+    } else {
+        (speed + 0.04).min(0.0)
+    }
+}
+
+// A car that stands does not turn, and one that goes back turns the other way.
+fn wheel(speed: fix) -> u8 {
+    if speed.abs() <= 0.2 || pad.left == pad.right { return 0; }
+    if pad.right == (speed > 0.0) { TURN } else { 0 - TURN }
+}
+
+// Whether a car so far from a stop should head for the next one.
+fn passed(stop: u16, far_x: i16, far_y: i16) -> bool {
+    // On the ground, a pixel to the south is a third longer.
+    far_x * AHEAD_X[stop] + (far_y + far_y / 3) * AHEAD_Y[stop] < AHEAD
+}
+
+fn after(stop: u16) -> u16 {
+    if stop + 1 == STOPS { 0 } else { stop + 1 }
+}
+
+// How to turn to get to a place beside a stop.
+fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u8 {
+    // The right of the road is a quarter turn from where it goes.
+    let x = (far_x - (lane * AHEAD_Y[stop] >> 4)) as fix;
+    let y = (far_y + far_y / 3 + (lane * AHEAD_X[stop] >> 4)) as fix;
+    let ahead_x = cos(heading);
+    let ahead_y = sin(heading);
+    let side = ahead_x * y - ahead_y * x;
+    if side > 1.5 {
+        TURN
+    } else if side < -1.5 {
+        0 - TURN
+    } else if ahead_x * x + ahead_y * y < 0.0 {
+        TURN
+    } else {
+        0
+    }
+}
+
+// Drivers look out for others in turn, one in a frame.
+system overtake {
+    let looks = screen.ticks % CARS;
+    for (car: mut Car) {
+        let i = car.number;
+        if i == looks { car.lane = free_lane(i, car.stop, car.lane); }
+    }
+}
+
+// The lane to take: the same one, unless a car is close ahead in it.
+fn free_lane(i: u16, stop: u16, lane: i16) -> i16 {
+    for j in 0..CARS {
+        if j != i {
+            let x = across(place_x[i], place_x[j]);
+            let y = along(place_y[i], place_y[j]);
+            if x.abs() < 40 && y.abs() < 30 {
+                let ground_y = y + y / 3;
+                let before = x * AHEAD_X[stop] + ground_y * AHEAD_Y[stop] >> 4;
+                let right = ground_y * AHEAD_X[stop] - x * AHEAD_Y[stop] >> 4;
+                if before > 6 && before < 40 && right.abs() < 12 {
+                    return if lane > 0 { lane - 20 } else { lane + 20 };
+                }
+            }
+        }
+    }
+    lane
+}
+
+fn nearest_stop(x: i16, y: i16) -> u16 {
+    let mut least: i16 = 1000;
+    let mut nearest: u16 = 0;
+    for i in 0..STOPS {
+        let far = across(x, STOP_X[i]).abs() + along(y, STOP_Y[i]).abs();
+        if far < least {
+            least = far;
+            nearest = i;
+        }
+    }
+    nearest
+}

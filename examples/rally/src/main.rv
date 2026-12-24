@@ -1,0 +1,62 @@
+// Clay Rally: a race through a countryside made of 3D models, rendered beforehand.
+//
+// main.rv    the world on the playfields, and the camera
+// cars.rv    the cars: how they drive, and where they are on the screen
+// dust.rv    what the wheels throw up
+// drivers.rv who steers: a player, or a driver that keeps to the road and overtakes
+// route.rv   the road, made with the pictures by tools/rally_art
+//
+// The world is as large as a playfield and goes on at the other edge, as the
+// playfields do, so the race can go on for ever.
+
+// The ground, and below it what stands higher than a car, to drive behind.
+tiles LAND = "gfx/land.png";
+// From east on, clockwise.
+sprite RED: (24, 24) = "gfx/red.png";
+sprite BLUE: (24, 24) = "gfx/blue.png";
+sprite YELLOW: (24, 24) = "gfx/yellow.png";
+sprite DUST: (16, 16) = "gfx/dust.png";
+
+// The tiles of the ground.
+const CELLS: i16 = 64 * 32;
+
+const WORLD_WIDE: fix = 512.0;
+const WORLD_HIGH: fix = 256.0;
+
+// Where the car that is followed stays on the screen.
+const MIDDLE_X: i16 = screen.width / 2;
+const MIDDLE_Y: i16 = screen.height / 2;
+
+// The pixel of the world in the middle of the screen.
+resource view { x: i16 = 0, y: i16 = 0 }
+
+start {
+    screen.fade(0);
+    for y in 0..32 {
+        for x in 0..64 {
+            let cell = y * 64 + x;
+            back.put(x, y, LAND.at(cell));
+            front.put(x, y, LAND.at(CELLS + cell).over());
+        }
+    }
+    line_up();
+    // The consoles take a few frames to send both playfields.
+    wait(8);
+    screen.fade(15);
+}
+
+fn look_at(x: i16, y: i16) {
+    view.x = x;
+    view.y = y;
+    back.scroll(x - MIDDLE_X, y - MIDDLE_Y);
+    front.scroll(x - MIDDLE_X, y - MIDDLE_Y);
+}
+
+// Pixels from one place in the world to another, the short way round.
+fn across(from: i16, to: i16) -> i16 {
+    ((to - from + 256) & 511) - 256
+}
+
+fn along(from: i16, to: i16) -> i16 {
+    ((to - from + 128) & 255) - 128
+}
