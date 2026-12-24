@@ -242,9 +242,11 @@ pub enum HalOp {
     /// `(player U8) -> U16`: buttons held, sampled by `EndFrame`: up 1, down 2,
     /// left 4, right 8, A 16, B 32, C 64, Start 128.
     Pad,
-    /// `(voice U8, wave U8, pitch U16, volume U8)`: sets a voice (0..=5) to a
-    /// steady tone. Wave: 0 square, 1 pulse, 2 triangle, 3 saw, 4 noise. Pitch:
-    /// MIDI note times 16. Volume: 0 (silent) to 15.
+    /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
+    /// The first volume above 0 strikes a note with an instrument of
+    /// [`Assets`]; later ones change its pitch and volume, and not the
+    /// instrument. Volume 0 lets the note go, and the other arguments then mean
+    /// nothing. Pitch: MIDI note times 16. Volume: up to 15.
     Voice,
     /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
     Log,
@@ -253,6 +255,13 @@ pub enum HalOp {
     /// left edge. Pixels left of the letter stay; those right of it become
     /// the font's paper.
     DrawLetter,
+    /// `(channel U8, y U16, count U16, from U16, add I16)`: gives `count` lines
+    /// of the picture, from line `y` on, values of their own: those of
+    /// [`Assets::lines`](crate::assets::Assets::lines) from `from` on, plus
+    /// `add`. Channel 0 is the backdrop's colour, 1 the x of the back layer's
+    /// scroll and 2 that of the front one's. A frame that writes to a channel
+    /// writes all its lines; later ones win.
+    Lines,
     /// `()`: empties the [`Canvas`](crate::assets::Canvas): colour 0 everywhere.
     ClearCanvas,
     /// `(x0 I16, y0 I16, x1 I16, y1 I16)`: a side of the shape to fill next. One
@@ -292,6 +301,7 @@ impl HalOp {
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
+            HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
         }
@@ -355,7 +365,7 @@ pub struct Program {
     pub funcs: Vec<Func>,
     /// Called once the machine is set up. Takes nothing, never returns.
     pub entry: FuncId,
-    /// Graphics in the target's native formats.
+    /// Graphics and instruments in the target's native formats.
     pub assets: Assets,
 }
 

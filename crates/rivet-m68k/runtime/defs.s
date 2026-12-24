@@ -50,8 +50,7 @@ rt_fade      equ rt_base+$026
 rt_pal_dirty equ rt_base+$028
 rt_dirty_front equ rt_base+$02A ; long: one bit per row
 rt_dirty_back  equ rt_base+$02E
-rt_noise_ctl equ rt_base+$032   ; byte: last PSG noise control written
-rt_noise_att equ rt_base+$033   ; byte: last PSG noise attenuation written
+rt_noise_att equ rt_base+$032   ; byte: last PSG noise attenuation written
 rt_row_next  equ rt_base+$034   ; word: the row the next upload starts at
 rt_last_drawn equ rt_base+$036  ; long: image and frame hal_sprite looked up last
 rt_last_piece equ rt_base+$03A  ; long: that one's only piece, or 0 for none yet
@@ -64,23 +63,33 @@ rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
 rt_letters_from equ rt_base+$400 ; words: the tiles of letters to upload,
 rt_letters_to  equ rt_base+$402 ; from the first up to before this one
 rt_letters_late equ rt_base+$404 ; word: for how many blanks rows waited for them
-rt_canvas_waits equ rt_base+$406 ; word: tiles of the canvas still to send,
-rt_canvas_there equ rt_base+$408 ; word: and whether all are there but not in cells
-rt_canvas_set  equ rt_base+$40A ; word: the set of tiles they go to, by its first one
-rt_canvas_layer equ rt_base+$40C ; words: where its corner goes
-rt_canvas_x    equ rt_base+$40E
-rt_canvas_y    equ rt_base+$410
-rt_canvas_top  equ rt_base+$412 ; words: the rows of the shape being given
-rt_canvas_bottom equ rt_base+$414
-rt_canvas_rows equ rt_base+$416 ; long: rows of the last picture's cells still to send,
-rt_canvas_dirty equ rt_base+$41A ; word: and the address of its layer's changed rows
+                        ; $406 to $413 are those of lines.s
+rt_canvas_waits equ rt_base+$414 ; word: tiles of the canvas still to send,
+rt_canvas_there equ rt_base+$416 ; word: and whether all are there but not in cells
+rt_canvas_set  equ rt_base+$418 ; word: the set of tiles they go to, by its first one
+rt_canvas_layer equ rt_base+$41A ; words: where its corner goes
+rt_canvas_x    equ rt_base+$41C
+rt_canvas_y    equ rt_base+$41E
+rt_canvas_top  equ rt_base+$420 ; words: the rows of the shape being given
+rt_canvas_bottom equ rt_base+$422
+rt_canvas_rows equ rt_base+$424 ; long: rows of the last picture's cells still to send,
+rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed rows
 
 ; A voice record.
-V_WAVE  equ 0
-V_VOL   equ 1
+V_VOL   equ 0
+V_KEYED equ 1                   ; nonzero while its FM channel holds a note
 V_PITCH equ 2
-V_PATCH equ 4
-V_KEYED equ 5
-V_HIGH  equ 6                   ; 0, 1 from HIGH_NOTE, 2-4 from C8, C9 and C10
+V_PATCH equ 4                   ; the instrument its FM channel is set to, or $FF
+V_NOISE equ 5                   ; nonzero while it asks for noise
 
-HIGH_NOTE equ 90                ; F#6, see PATCHES in src/tables.rs
+; An instrument, 32 bytes (`instruments` in src/tables.rs).
+I_NOISE     equ 0               ; nonzero for the PSG's noise
+I_CARRIERS  equ 1               ; the operators that are heard, a bit each
+I_CONNECT   equ 2               ; register $B0
+I_OPERATORS equ 4               ; registers $30, $34 .. $8C
+I_LEVELS    equ I_OPERATORS+4   ; of these, $40 .. $4C
+OPERATOR_REGISTERS equ 24
+
+; G#8, the last note the chip can play: in the last block, its F-number is just
+; below 2048.
+LAST_PITCH  equ 116*16

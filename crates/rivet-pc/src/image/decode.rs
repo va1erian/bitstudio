@@ -3,6 +3,7 @@
 
 use rivet_mir::SourceLine;
 use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
+use rivet_mir::instruments::{Envelope, WaveInstrument, WaveSource, Wavetable};
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
@@ -85,7 +86,35 @@ impl<'a> Reader<'a> {
             sprites: self.list(7, Reader::sprite)?,
             lettering: self.lettering()?,
             canvas: self.canvas()?,
+            fm: Vec::new(),
+            waves: self.list(6, Reader::instrument)?,
+            lines: self.list(2, Reader::u16)?,
         })
+    }
+
+    fn instrument(&mut self) -> Result<WaveInstrument> {
+        let [attack, decay, sustain, fade, release, cycles] = self.array()?;
+        let source = if cycles == 0 {
+            WaveSource::Noise
+        } else {
+            WaveSource::Table(Wavetable {
+                cycles,
+                sweep: self.u8()?,
+                repeat_from: self.u8()?,
+                waves: self.list(4, |r| {
+                    let len = r.count(1)?;
+                    Ok(r.take(len)?.to_vec())
+                })?,
+            })
+        };
+        let envelope = Envelope {
+            attack,
+            decay,
+            sustain,
+            fade,
+            release,
+        };
+        Ok(WaveInstrument { envelope, source })
     }
 
     fn lettering(&mut self) -> Result<Lettering> {

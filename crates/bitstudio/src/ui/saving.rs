@@ -5,6 +5,7 @@ use super::documents::show_text;
 use super::form::{Form, Pending, Purpose};
 use super::msg::Msg;
 use super::state::Studio;
+use super::tab::{Page, Tab};
 use xui::Ui;
 
 impl Studio {
@@ -13,14 +14,14 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return;
         };
-        for tab in &mut self.tabs {
-            let document = &mut tab.document;
+        for page in self.tabs.iter_mut().filter_map(Tab::text_mut) {
+            let document = &mut page.document;
             // A file that is gone or no longer text keeps what was read.
             if !document.dirty()
                 && document.changed_on_disk(&root)
                 && document.reload(&root).is_ok()
             {
-                show_text(tab);
+                show_text(page);
             }
         }
     }
@@ -47,18 +48,28 @@ impl Studio {
         let changed: Vec<usize> = indices
             .iter()
             .copied()
-            .filter(|&i| self.tabs.get(i).is_some_and(|t| t.document.dirty()))
+            .filter(|&i| self.tabs.get(i).is_some_and(Tab::dirty))
             .collect();
-        let clash = changed
-            .iter()
-            .find(|&&i| self.tabs[i].document.changed_on_disk(&root));
-        if let Some(&index) = clash {
-            let name = self.tabs[index].document.name.clone();
+        let clash = changed.iter().find_map(|&i| {
+            let document = &self.tabs[i].text()?.document;
+            let clashes = document.changed_on_disk(&root);
+            clashes.then(|| document.name.clone())
+        });
+        if let Some(name) = clash {
             self.ask_conflict(name, ui);
             return false;
         }
         for &index in &changed {
-            if let Err(problem) = self.tabs[index].document.save(&root) {
+            let saved = match &mut self.tabs[index].page {
+                Page::Text(text) => text.document.save(&root),
+                Page::Picture(picture) if picture.editor.get().save() => Ok(()),
+                // Its editor says why, or asks what to do.
+                Page::Picture(_) => {
+                    self.select_tab(index);
+                    return false;
+                }
+            };
+            if let Err(problem) = saved {
                 self.open_form(Form::message("Cannot save", &problem), ui);
                 return false;
             }
@@ -87,15 +98,17 @@ impl Studio {
     /// Writes the editor's text over the file, or reads the file again.
     pub(super) fn settle_conflict(&mut self, name: &str, reload: bool, ui: &Ui<Msg>) {
         let root = self.project.as_ref().map(|p| p.root().to_owned());
-        let index = self.tabs.iter().position(|t| t.document.name == name);
+        let index = self.tabs.iter().position(|t| t.name() == name);
         let (Some(root), Some(index)) = (root, index) else {
             return;
         };
-        let tab = &mut self.tabs[index];
+        let Some(page) = self.tabs[index].text_mut() else {
+            return;
+        };
         let outcome = if reload {
-            tab.document.reload(&root).map(|()| show_text(tab))
+            page.document.reload(&root).map(|()| show_text(page))
         } else {
-            tab.document.save(&root)
+            page.document.save(&root)
         };
         match outcome {
             Ok(()) => {
@@ -114,9 +127,9 @@ impl Studio {
         let Some(index) = self.current_index() else {
             return;
         };
-        let document = &self.tabs[index].document;
-        if document.dirty() {
-            let name = document.name.clone();
+        let tab = &self.tabs[index];
+        if tab.dirty() {
+            let name = tab.name().to_owned();
             let question = format!("{name} has unsaved changes.");
             self.ask_unsaved(&question, Pending::CloseTab(name), ui);
         } else {
@@ -125,7 +138,7 @@ impl Studio {
     }
 
     pub(super) fn any_dirty(&self) -> bool {
-        self.tabs.iter().any(|t| t.document.dirty())
+        self.tabs.iter().any(Tab::dirty)
     }
 
     /// Asks what to do with unsaved changes before `then`.
@@ -139,7 +152,7 @@ impl Studio {
     pub(super) fn save_before(&mut self, then: &Pending, ui: &Ui<Msg>) -> bool {
         match then {
             Pending::CloseTab(name) => {
-                let index = self.tabs.iter().position(|t| &t.document.name == name);
+                let index = self.tabs.iter().position(|t| t.name() == name);
                 let indices: Vec<usize> = index.into_iter().collect();
                 self.save(&indices, ui)
             }

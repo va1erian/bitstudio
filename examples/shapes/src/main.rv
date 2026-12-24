@@ -14,6 +14,9 @@ resource shape: Shape = Shape::Cube;
 // Frames of the display since the last picture: 1 as long as all is in time.
 resource step: u16 = 1;
 resource last_ticks: u16 = 0;
+// Frames of the music, which goes on by 4 at most after a late picture. In all
+// of 8, a note begins when this is 1 more than a multiple.
+resource beat: u16 = 0;
 // Frames until the next shape.
 resource left: u16 = 420;
 
@@ -21,12 +24,12 @@ start {
     make_sky();
     make_sines();
     make_solids();
-    show_name();
     play_music(TUNE);
 }
 
 system clock {
     step = (screen.ticks - last_ticks).clamp(1, 8);
+    beat += (screen.ticks - last_ticks).min(4);
     last_ticks = screen.ticks;
     if left > step {
         left -= step;
@@ -34,7 +37,7 @@ system clock {
         left = 420;
         shape = next(shape);
         aimed = 0;
-        show_name();
+        named = 0;
     }
     if pad.pressed.a || pad.pressed.start { left = 1; }
 }

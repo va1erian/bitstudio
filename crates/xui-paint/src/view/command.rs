@@ -37,6 +37,10 @@ pub enum Command {
     ActualSize,
     /// Toggle the pixel grid (drawn from 800%).
     PixelGrid,
+    /// Show or hide the lines between 8x8 tiles.
+    TileGrid,
+    /// Show or hide the Tile Layout panel.
+    TileLayout,
     // Image.
     /// Crop to the selection.
     CropToSelection,
@@ -84,11 +88,20 @@ pub enum Command {
     BrightnessContrast,
     /// Hue and saturation, with a preview.
     HueSaturation,
+    // The palette.
+    /// Open the dialog that loads and saves palettes.
+    Palettes,
+    /// Make the palette the colours of the finished picture.
+    PaletteFromPicture,
+    /// Restore the palette a new editor has.
+    DefaultPalette,
+    /// Give every pixel the nearest colour of the palette.
+    MatchPalette,
 }
 
 impl Command {
     /// Every command, in menu order.
-    pub const ALL: [Command; 38] = [
+    pub const ALL: [Command; 44] = [
         Command::Cut,
         Command::Copy,
         Command::CopyMerged,
@@ -105,6 +118,8 @@ impl Command {
         Command::ZoomToWindow,
         Command::ActualSize,
         Command::PixelGrid,
+        Command::TileGrid,
+        Command::TileLayout,
         Command::CropToSelection,
         Command::ResizeImage,
         Command::FlipHorizontal,
@@ -127,6 +142,10 @@ impl Command {
         Command::Sepia,
         Command::BrightnessContrast,
         Command::HueSaturation,
+        Command::Palettes,
+        Command::PaletteFromPicture,
+        Command::DefaultPalette,
+        Command::MatchPalette,
     ];
 
     /// Whether the layer stack allows the command: a layer count and the
@@ -193,6 +212,8 @@ impl Command {
             Command::ZoomToWindow => "Zoom to Window",
             Command::ActualSize => "Actual Size",
             Command::PixelGrid => "Pixel Grid",
+            Command::TileGrid => "Tile Grid",
+            Command::TileLayout => "Tile Layout",
             Command::CropToSelection => "Crop to Selection",
             Command::ResizeImage => "Resize",
             Command::FlipHorizontal => "Flip Horizontal",
@@ -215,6 +236,10 @@ impl Command {
             Command::Sepia => "Sepia",
             Command::BrightnessContrast => "Brightness / Contrast",
             Command::HueSaturation => "Hue / Saturation",
+            Command::Palettes => "Palettes",
+            Command::PaletteFromPicture => "Palette from Picture",
+            Command::DefaultPalette => "Default Palette",
+            Command::MatchPalette => "Match Palette",
         }
     }
 }

@@ -1,7 +1,8 @@
-//! Keeps the addresses of the busiest arrays in `a2`-`a6`.
+//! Keeps the addresses of the busiest arrays in those of `a2`-`a6` that no loop
+//! keeps a pointer in (see `walk`).
 //!
-//! They stay there while the program runs: the generated code uses no other
-//! address registers than `a0` and `a1`, and the runtime saves what it changes.
+//! They stay there while the program runs: nothing else in the generated code
+//! uses these registers, and the runtime saves what it changes.
 
 use std::collections::BTreeMap;
 
@@ -12,13 +13,15 @@ use super::calls::CallGraph;
 use super::operand::absolute;
 use super::usage::{Array, ONCE, Usage};
 
-const REGISTERS: std::ops::RangeInclusive<u8> = 2..=6;
-
 /// The address registers and what they point to.
 pub(super) type Bases = Vec<(u8, Array)>;
 
-/// Finds the arrays that a program uses most.
-pub(super) fn assign(program: &Program, graph: &CallGraph) -> Bases {
+/// Finds the arrays that a program uses most, as many as there are `registers`.
+pub(super) fn assign(
+    program: &Program,
+    graph: &CallGraph,
+    registers: impl Iterator<Item = u8>,
+) -> Bases {
     // How often each function runs, roughly.
     let mut heat = vec![1u64; program.funcs.len()];
     let mut arrays: BTreeMap<Array, u64> = BTreeMap::new();
@@ -41,7 +44,7 @@ pub(super) fn assign(program: &Program, graph: &CallGraph) -> Bases {
     let mut order: Vec<_> = arrays.into_iter().collect();
     order.sort_by_key(|&(array, total)| (std::cmp::Reverse(total), array));
     let busiest = order.into_iter().map(|(array, _)| array);
-    REGISTERS.zip(busiest).collect()
+    registers.zip(busiest).collect()
 }
 
 impl Gen<'_> {

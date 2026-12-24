@@ -10,8 +10,11 @@ fn rows() -> Vec<(usize, Msg, &'static str)> {
     let mut all = Vec::new();
     for (menu, top) in MENUS.iter().enumerate() {
         for row in top.rows {
-            if let Row::Item(msg, text) = row {
+            if let Row::Item(msg, text) | Row::Check(msg, text) = row {
                 all.push((menu, *msg, *text));
+            }
+            if let Row::Move = row {
+                all.push((menu, Msg::Move, "&Detach"));
             }
         }
     }
@@ -19,7 +22,7 @@ fn rows() -> Vec<(usize, Msg, &'static str)> {
 }
 
 #[test]
-fn the_bar_has_the_seven_v1_menus_in_order() {
+fn the_bar_has_the_menus_in_order() {
     let titles: Vec<&str> = MENUS.iter().map(|top| top.title).collect();
     assert_eq!(
         titles,
@@ -30,7 +33,7 @@ fn the_bar_has_the_seven_v1_menus_in_order() {
             "&Image",
             "&Layers",
             "&Adjustments",
-            "&Help"
+            "&Palette"
         ]
     );
 }
@@ -74,7 +77,6 @@ fn every_command_has_a_row() {
         Msg::Undo,
         Msg::Redo,
         Msg::CanvasSizeAsk,
-        Msg::About,
     ] {
         assert!(id_of(msg).is_some(), "{msg:?} has a row");
     }
@@ -119,7 +121,7 @@ fn a_row_prints_the_key_that_does_its_work() {
         "Save &As...    Ctrl+Shift+S"
     );
     assert_eq!(label(Msg::New, "&New"), "&New    Ctrl+N");
-    assert_eq!(label(Msg::About, "&About Paint"), "&About Paint");
+    assert_eq!(label(Msg::Clear, "Clear Ima&ge"), "Clear Ima&ge");
     // Every chord in a menu is a real binding for that row's message.
     for (_, msg, _) in rows() {
         if let Some(chord) = chord_for(msg) {
@@ -146,6 +148,7 @@ fn rows_follow_what_they_act_on() {
                     can_redo: true,
                     selection: true,
                     can_paste: true,
+                    palettes: true,
                     layers: 3,
                     active: 1,
                 }
@@ -196,7 +199,6 @@ fn rows_follow_what_they_act_on() {
         Msg::Quit,
         Msg::CanvasSizeAsk,
         Msg::Clear,
-        Msg::About,
     ] {
         assert!(is_enabled(msg, none), "{msg:?} always works");
     }

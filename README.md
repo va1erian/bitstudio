@@ -26,6 +26,10 @@ on every machine, diced heroes, an overworld, scripts, shops, random encounters,
 
 *[Chess 3D](examples/chess), a board drawn as solids into a bitmap, with pieces that
 are sprites, and an opponent that looks up to five moves ahead.*
+![Copper Coast: the morning on the PC, sunset on the Mega Drive, night on the Super Nintendo](docs/images/copper.png)
+
+*[Copper Coast](examples/copper), a day by the sea made of raster effects: a colour
+and a scroll for each line of the picture.*
 
 ```rust
 sprite STAR: (8, 8) = "gfx/star.png";
@@ -58,6 +62,10 @@ system fall {
 - **Sprites, playfields, input and sound** are the same everywhere. The compiler
   arranges tiles and palettes for each machine and says so when they do not fit.
 - **A canvas** takes lines, shapes and solids in space, the same to the pixel everywhere.
+- **Instruments** are FM synthesis on the Mega Drive and wavetables on the Super
+  Nintendo and the PC, from a library or your own.
+- **Gradients, copper bars and waves**: colours and scroll that change from line
+  to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
@@ -121,8 +129,10 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
   With more than 17 pieces on one line of the screen, which is rare, a Super Nintendo
   would leave parts of some out.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
-  window layers, no raster effects.
-- Sound is six voices of simple waves; there are no samples.
+  window layers. Lines of the picture can have their own backdrop colour and
+  sideways scroll, nothing else.
+- Sound is six voices of FM or wavetable instruments; recorded samples cannot be
+  played.
 - No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not
   ship yet.

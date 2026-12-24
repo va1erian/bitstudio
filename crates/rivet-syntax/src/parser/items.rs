@@ -2,8 +2,8 @@
 
 use super::{Failed, Parsed, Parser};
 use crate::ast::{
-    Canvas, Expr, ExprKind, Field, File, Font, Function, Item, Name, Param, Setting, TypeRef,
-    Variable,
+    Canvas, Expr, ExprKind, Field, File, Font, Function, Group, Item, Name, Param, Setting,
+    TypeRef, Variable,
 };
 use crate::{Span, TokenKind};
 
@@ -27,6 +27,7 @@ const STARTERS: &[&str] = &[
     "canvas",
     "sound",
     "music",
+    "instrument",
 ];
 
 impl Parser<'_> {
@@ -131,7 +132,14 @@ impl Parser<'_> {
                 self.expect("{")?;
                 Ok(Item::Sound(name, self.list("}", Self::setting)?))
             }
-            _ => self.music(),
+            "instrument" => {
+                let name = self.name("the instrument's name")?;
+                self.group(name).map(Item::Instrument)
+            }
+            _ => {
+                let name = self.name("the music's name")?;
+                self.group(name).map(Item::Music)
+            }
         }
     }
 
@@ -272,30 +280,37 @@ impl Parser<'_> {
     }
 
     fn setting(&mut self) -> Parsed<Setting> {
-        let key = self.name("a setting such as `wave` or `notes`")?;
+        let key = self.name("a setting such as `volume` or `notes`")?;
         self.expect(":")?;
         let value: Expr = self.expr()?;
         Ok(Setting { key, value })
     }
 
-    fn music(&mut self) -> Parsed<Item> {
-        let name = self.name("the music's name")?;
+    /// The settings and blocks of `name { key: value, block { .. } .. }`.
+    fn group(&mut self, name: Name) -> Parsed<Group> {
         self.expect("{")?;
         let mut settings = Vec::new();
-        let mut tracks = Vec::new();
+        let mut groups = Vec::new();
         while !self.eat("}") {
-            if self.at("track") && self.peek_second().text == "{" {
-                self.bump();
-                self.bump();
-                tracks.push(self.list("}", Self::setting)?);
+            if self.at_group() {
+                let name = self.name("a block such as `track`")?;
+                groups.push(self.nested(|p| p.group(name))?);
                 self.eat(",");
             } else {
                 settings.push(self.setting()?);
-                if !self.eat(",") && !self.at("track") && !self.at("}") {
-                    return self.fail("`,` or `track`");
+                if !self.eat(",") && !self.at("}") && !self.at_group() {
+                    return self.fail("`,` or `}`");
                 }
             }
         }
-        Ok(Item::Music(name, settings, tracks))
+        Ok(Group {
+            name,
+            settings,
+            groups,
+        })
+    }
+
+    fn at_group(&self) -> bool {
+        self.peek().kind == TokenKind::Ident && self.peek_second().text == "{"
     }
 }

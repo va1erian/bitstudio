@@ -45,7 +45,7 @@ impl State {
         State {
             vm: Vm::new(image),
             video: Video::new(&image.assets),
-            synth: Synth::new(),
+            synth: Synth::new(&image.assets.waves),
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
             log: VecDeque::new(),

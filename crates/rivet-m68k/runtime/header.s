@@ -5,7 +5,7 @@ vectors:
     dc.l crash,crash,crash,crash,crash,crash,crash,crash,crash,crash
     dc.l crash,crash,crash,crash,crash,crash,crash,crash,crash,crash
     dc.l crash,crash,crash,crash,crash,crash
-    dc.l hblank                         ; level 4
+    dc.l line_interrupt                         ; level 4
     dc.l crash
     dc.l vblank                         ; level 6
     dc.l crash,crash,crash,crash,crash,crash,crash,crash,crash,crash,crash

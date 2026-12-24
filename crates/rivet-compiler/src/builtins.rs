@@ -34,6 +34,8 @@ const LAYER_METHODS: &[(&str, &str)] = &[
     ("number", "__number"),
     ("map", "__map"),
     ("scroll", "__scroll"),
+    ("scroll_lines", "__scroll_lines"),
+    ("wave", "__wave"),
     ("canvas", "__show_canvas"),
 ];
 
@@ -60,8 +62,20 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("fade", "__fade"),
     ("backdrop", "__backdrop"),
     ("draw", "__sprite"),
+    ("gradient", "__gradient"),
+    ("bar", "__bar"),
     ("stage", "__stage"),
 ];
+
+/// Whether a prelude function gives lines of the picture a colour.
+pub fn colors_lines(function: &str) -> bool {
+    matches!(function, "__gradient" | "__bar")
+}
+
+/// Whether a prelude function gives lines of a playfield a scroll.
+pub fn scrolls_lines(function: &str) -> bool {
+    matches!(function, "__scroll_lines" | "__wave")
+}
 
 const BUTTONS: [&str; 8] = ["up", "down", "left", "right", "a", "b", "c", "start"];
 
@@ -82,6 +96,8 @@ pub const COMPLETIONS: &[Completion] = &[
     word("front", "number", "(x, y, value: i32, digits)"),
     word("front", "map", "(x, y, map, tiles)"),
     word("front", "scroll", "(x, y)"),
+    word("front", "scroll_lines", "(y, h, x), for this frame"),
+    word("front", "wave", "(y, h, wave, phase: u16), for this frame"),
     word("front", "canvas", "(x, y)"),
     word("canvas", "width", "i16"),
     word("canvas", "height", "i16"),
@@ -106,6 +122,8 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "ticks", "u16"),
     word("screen", "fade", "(level: u8)"),
     word("screen", "backdrop", "(color)"),
+    word("screen", "gradient", "(gradient, from: i16)"),
+    word("screen", "bar", "(gradient, y), for this frame"),
     word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
     word("screen", "stage", "(stage)"),
     word("script", "running", "bool"),
@@ -134,6 +152,8 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "stop_music", "()"),
     word("", "log", "(value: i32)"),
     word("", "rgb", "(r, g, b) -> color"),
+    word("", "gradient", "(line, color, line, color, ..) -> gradient"),
+    word("", "wave", "(size, period) -> wave"),
     word("", "blank", "tile"),
     word("", "Pos", "{ x: fix, y: fix }"),
     word("", "Sprite", "{ image, frame: u8, flip: u8 }"),
@@ -198,6 +218,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "voice" => HalOp::Voice,
         "log" => HalOp::Log,
         "draw_letter" => HalOp::DrawLetter,
+        "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,
         "canvas_edge" => HalOp::CanvasEdge,
         "fill_canvas" => HalOp::FillCanvas,

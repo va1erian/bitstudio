@@ -141,7 +141,7 @@ fn hardware_arguments_out_of_range_are_errors() {
         (hal(HalOp::SetColor, &[64, 0]), "there is no colour 64"),
         (hal(HalOp::Pad, &[2]), "there is no player 2"),
         (hal(HalOp::Voice, &[6, 0, 0, 0]), "there is no voice 6"),
-        (hal(HalOp::Voice, &[0, 5, 0, 0]), "there is no wave 5"),
+        (hal(HalOp::Voice, &[0, 5, 0, 1]), "there is no instrument 5"),
         (
             hal(HalOp::Sprite, &[0, 0, 0, 0, 0]),
             "sprite 0 has no frame 0",

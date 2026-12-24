@@ -3,7 +3,7 @@
 use rivet_mir::{Expr, GlobalId, TableId, Ty, UnOp};
 
 use super::Gen;
-use super::operand::{Source, absolute, move_size, op_size};
+use super::operand::{Source, move_size, op_size};
 use super::usage::Array;
 
 impl Gen<'_> {
@@ -20,6 +20,9 @@ impl Gen<'_> {
     /// after it is first written.
     pub(super) fn eval(&mut self, expr: &Expr, d: u8) {
         let ty = self.type_of(expr);
+        if let Some(source) = self.tested(expr) {
+            return self.asm(format_args!("move.{} {source},d{d}", move_size(ty)));
+        }
         match self.direct(expr, move_size(ty)) {
             Some(Source::Constant(value)) => return self.load_constant(value, ty, d),
             Some(source) => {
@@ -138,11 +141,11 @@ impl Gen<'_> {
         format!("d{d}.{size}")
     }
 
-    /// The array's address, element size and total size.
-    pub(super) fn array(&self, id: GlobalId) -> (u32, Ty, u32) {
+    /// The type of the array's elements, and its total size.
+    pub(super) fn array(&self, id: GlobalId) -> (Ty, u32) {
         let global = &self.program.globals[id.index()];
         let bytes = global.ty.bytes() * u32::from(global.len.unwrap_or(1));
-        (self.layout.globals[id.index()], global.ty, bytes)
+        (global.ty, bytes)
     }
 
     /// Reads the element at `index` behind address register `a` into `d`.
@@ -161,10 +164,9 @@ impl Gen<'_> {
     }
 
     fn element(&mut self, id: GlobalId, index: &Expr, d: u8) {
-        let (address, ty, bytes) = self.array(id);
-        if let Expr::Const(index, _) = *index {
+        let (ty, bytes) = self.array(id);
+        if let Some(at) = self.element_at(id, index) {
             // Only byte elements get here: wider ones are direct operands.
-            let at = absolute(address + index as u32 * ty.bytes());
             self.asm(format_args!("moveq #0,d{d}"));
             self.asm(format_args!("move.b {at},d{d}"));
             return;

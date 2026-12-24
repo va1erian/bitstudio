@@ -160,7 +160,7 @@ impl Gen<'_> {
     }
 
     fn write_element(&mut self, id: GlobalId, index: &Expr, value: &Expr) {
-        let (address, ty, bytes) = self.array(id);
+        let (ty, bytes) = self.array(id);
         // Bytes are written as bytes, not as the words scalars travel in.
         let size = op_size(ty);
         let (source, held) = match self.direct(value, size) {
@@ -170,8 +170,7 @@ impl Gen<'_> {
                 (Source::Register(d), Some(d))
             }
         };
-        if let Expr::Const(index, _) = *index {
-            let target = absolute(address + index as u32 * ty.bytes());
+        if let Some(target) = self.element_at(id, index) {
             self.asm(format_args!("move.{size} {},{target}", source.text()));
         } else {
             let d = self.take().unwrap_or(1);
@@ -189,16 +188,15 @@ impl Gen<'_> {
     /// same element of another array of equally sized items, the offset is
     /// shared, as in `x[i] += vx[i]`.
     fn update_element(&mut self, id: GlobalId, index: &Expr, op: BinOp, rhs: &Expr) {
-        let (address, ty, bytes) = self.array(id);
+        let (ty, bytes) = self.array(id);
         let size = op_size(ty);
         let name = mnemonic(op);
-        if let Expr::Const(index, _) = *index {
-            let target = absolute(address + index as u32 * ty.bytes());
+        if let Some(target) = self.element_at(id, index) {
             return self.update_memory(op, size, rhs, &target);
         }
         let parallel = match rhs {
             Expr::Elem(id, i) if **i == *index => {
-                let (_, other_ty, other_bytes) = self.array(*id);
+                let (other_ty, other_bytes) = self.array(*id);
                 (other_ty.bytes() == ty.bytes() && other_bytes == bytes).then_some(*id)
             }
             _ => None,

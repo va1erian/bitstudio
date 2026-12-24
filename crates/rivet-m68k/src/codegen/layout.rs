@@ -3,7 +3,7 @@
 //! `$FF8000..` is reached by sign-extended 16-bit addresses, so it holds the
 //! runtime's variables, scalar globals, function frames and as many arrays as
 //! fit. `$FF0000..` holds the playfield shadow maps, the tiles that letters are
-//! drawn into, the canvas and the remaining arrays.
+//! drawn into, the canvas, the values of single lines and the remaining arrays.
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
@@ -20,6 +20,9 @@ pub(crate) const SHADOW_BYTES: u32 = 2 * 64 * 32 * 2;
 pub(crate) const HIGH: u32 = 0xFFFF_8000;
 /// Bytes of runtime variables at [`HIGH`]; `runtime/defs.s` lays them out.
 pub(crate) const RUNTIME_BYTES: u32 = 0x500;
+/// What `runtime/lines.s` keeps: three words for every line and two lists of
+/// colours.
+const LINE_BYTES: u32 = 3 * 2 * 224 + 2 * (2 + 4 * 225);
 /// The stack occupies the top of RAM and grows down from 0.
 const STACK_BYTES: u32 = 0x400;
 const HIGH_END: u32 = 0u32.wrapping_sub(STACK_BYTES);
@@ -33,6 +36,8 @@ pub(crate) struct Layout {
     pub letters: u32,
     /// The bitmap that programs draw into.
     pub canvas: u32,
+    /// The values of single lines, in a program that has them.
+    pub lines: u32,
     /// Bytes of RAM in use, stack included.
     pub used: u32,
 }
@@ -65,7 +70,9 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     arrays.sort_by_key(|&(_, bytes)| bytes);
     let letters = RAM + SHADOW_BYTES;
     let canvas = letters + 32 * u32::from(program.assets.lettering.tiles);
-    let low = canvas + crate::canvas::ram(program.assets.canvas);
+    let lines = canvas + crate::canvas::ram(program.assets.canvas);
+    let has_lines = !program.assets.lines.is_empty();
+    let low = lines + if has_lines { LINE_BYTES } else { 0 };
     let (high, low) = place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
         place(&arrays, (high, low), &mut globals)
@@ -75,6 +82,7 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         locals,
         letters,
         canvas,
+        lines,
         used: (low - RAM) + (high - HIGH) + STACK_BYTES,
     })
 }

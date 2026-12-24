@@ -8,12 +8,14 @@ mod form;
 mod game_view;
 mod layout;
 mod msg;
+mod pictures;
 mod problems;
 mod projects;
 mod running;
 mod saving;
 mod settings_forms;
 mod state;
+mod tab;
 
 pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
@@ -39,7 +41,11 @@ impl App for Studio {
             Msg::TreeActivate(row) => self.activate_entry(row, ui),
             Msg::TreeToggle(row, open) => self.toggle_folder(row, open),
             Msg::TabSelected(_) => self.tab_changed(),
+            Msg::TabPulled(index) => self.tab_pulled(index),
             Msg::Edited(id) => self.edited(id),
+            Msg::PictureChanged(id) => self.picture_changed(id),
+            Msg::PictureClosed(id) => self.picture_closed(id),
+            Msg::PicturesMoved => self.pictures_moved(ui),
             Msg::Tick => self.tick(),
             Msg::Checked(result) => self.checked(*result),
             Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
@@ -85,6 +91,7 @@ impl Studio {
                 self.save_all(ui);
             }
             Cmd::CloseTab => self.ask_to_close_tab(ui),
+            Cmd::DetachTab => self.detach_tab(),
             Cmd::Exit => self.ask_to_exit(ui),
             Cmd::Undo | Cmd::Redo | Cmd::Cut | Cmd::Copy | Cmd::Paste | Cmd::SelectAll => {
                 self.edit_command(command);
@@ -146,8 +153,8 @@ impl Studio {
     }
 
     pub(super) fn show_caret(&self) {
-        let text = self.current_tab().map_or(String::new(), |tab| {
-            let (line, column) = tab.editor.get().caret_line_col();
+        let text = self.current_text().map_or(String::new(), |page| {
+            let (line, column) = page.editor.get().caret_line_col();
             format!("Ln {}, Col {}", line + 1, column + 1)
         });
         let status = self.widgets.status.get();

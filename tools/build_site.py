@@ -24,6 +24,7 @@ DEMOS = {
     "emberfall": ("emberfall", 90, ()),
     "bricks": ("brick-storm", 420, (60,)),
     "chess": ("chess-3d", 100, ()),
+    "copper": ("copper-coast", 560, ()),
 }
 
 

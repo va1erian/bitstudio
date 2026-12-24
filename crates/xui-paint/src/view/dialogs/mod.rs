@@ -13,6 +13,7 @@
 
 mod adjust;
 mod canvas_size;
+mod palettes;
 mod prompts;
 mod resize;
 
@@ -20,6 +21,8 @@ pub(super) use adjust::AdjustPanel;
 pub use adjust::{AdjustKind, AdjustMsg};
 pub(super) use canvas_size::CanvasSizeDialog;
 pub use canvas_size::CanvasSizeMsg;
+pub(super) use palettes::PalettesDialog;
+pub use palettes::PalettesMsg;
 pub(super) use prompts::{FlattenPrompt, UnsavedPrompt};
 pub(super) use resize::ResizeDialog;
 pub use resize::ResizeMsg;
@@ -32,11 +35,12 @@ use xui_core::widget::{Edit, RadioGroup};
 use super::Msg;
 use crate::model::{MAX_SIDE, MIN_SIDE};
 
-/// The four frames, mounted by the window layout: Resize and Canvas Size over
-/// the canvas, the two adjustment strips under it.
+/// The frames, mounted by the window layout: Resize, Canvas Size and Palettes
+/// over the canvas, the two adjustment strips under it.
 pub(super) struct Frames {
     pub resize: ResizeDialog,
     pub canvas_size: CanvasSizeDialog,
+    pub palettes: PalettesDialog,
     pub brightness: AdjustPanel,
     pub hue: AdjustPanel,
 }
@@ -46,6 +50,7 @@ impl Frames {
         Frames {
             resize: ResizeDialog::new(),
             canvas_size: CanvasSizeDialog::new(),
+            palettes: PalettesDialog::new(),
             brightness: AdjustPanel::new(AdjustKind::BrightnessContrast),
             hue: AdjustPanel::new(AdjustKind::HueSaturation),
         }
@@ -55,6 +60,7 @@ impl Frames {
     pub(super) fn hide_initially(&self, ui: &Ui<Msg>) {
         self.resize.hide_initially(ui);
         self.canvas_size.hide_initially(ui);
+        self.palettes.close(ui);
         self.brightness.hide_initially(ui);
         self.hue.hide_initially(ui);
     }
@@ -63,6 +69,7 @@ impl Frames {
     pub(super) fn is_open(&self, ui: &Ui<Msg>) -> bool {
         self.resize.is_open(ui)
             || self.canvas_size.is_open(ui)
+            || self.palettes.is_open(ui)
             || self.brightness.is_open(ui)
             || self.hue.is_open(ui)
     }
@@ -78,6 +85,12 @@ impl Frames {
                 Msg::CanvasSize(CanvasSizeMsg::Cancel),
             ));
         }
+        if self.palettes.is_open(ui) {
+            return Some((
+                Msg::Palettes(PalettesMsg::Enter),
+                Msg::Palettes(PalettesMsg::Cancel),
+            ));
+        }
         [&self.brightness, &self.hue]
             .into_iter()
             .find(|panel| panel.is_open(ui))
@@ -90,9 +103,13 @@ impl Frames {
             })
     }
 
-    /// The Resize and Canvas Size layouts, for the stack over the canvas.
-    pub(super) fn over_canvas(&self) -> (GroupBuild<Msg>, GroupBuild<Msg>) {
-        (self.resize.layout(), self.canvas_size.layout())
+    /// The layouts for the stack over the canvas.
+    pub(super) fn over_canvas(&self) -> [GroupBuild<Msg>; 3] {
+        [
+            self.resize.layout(),
+            self.canvas_size.layout(),
+            self.palettes.layout(),
+        ]
     }
 }
 

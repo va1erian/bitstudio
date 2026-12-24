@@ -1,8 +1,9 @@
 //! The hardware operations.
 
 use super::{LOG_LIMIT, State};
-use crate::audio::{VOICES, Wave};
+use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
+use crate::video::CHANNELS;
 use crate::vm::HalCall;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
@@ -28,7 +29,12 @@ impl State {
         let [a, b, c, d, e] = args;
         let result = match call.op {
             // One blank always passes: the PC never misses a frame.
-            H::EndFrame => Some(1),
+            H::EndFrame => {
+                self.video.finish_lines().map_err(|(channel, line)| {
+                    format!("the frame left out line {line} of channel {channel}")
+                })?;
+                Some(1)
+            }
             H::Sprite => {
                 let found =
                     self.video
@@ -70,8 +76,12 @@ impl State {
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
                 let voice = index_below(a, VOICES, "voice")?;
-                let wave = Wave::from_number(b).ok_or_else(|| format!("there is no wave {b}"))?;
-                self.synth.set(voice, wave, c as u16, d.clamp(0, 15) as u8);
+                if d == 0 {
+                    self.synth.release(voice);
+                } else {
+                    let instrument = index_below(b, self.synth.instruments(), "instrument")?;
+                    self.synth.play(voice, instrument, c as u16, d as u8);
+                }
                 None
             }
             H::Log => {
@@ -87,6 +97,17 @@ impl State {
                 let letter = index_below(b, letters.pictures.len() / TILE_BYTES, "letter")?;
                 let offset = c.clamp(-7, 7);
                 self.video.draw_letter(letters, tile, letter, offset);
+                None
+            }
+            H::Lines => {
+                let channel = index_below(a, CHANNELS, "channel for lines")?;
+                let (y, count, from) = (b as usize, c as usize, d as usize);
+                let source = image.assets.lines.get(from..from + count);
+                let source = source
+                    .ok_or_else(|| format!("there are no {count} values for lines from {from}"))?;
+                if !self.video.lines(channel).write(y, source, e as u16) {
+                    return Err(format!("{count} lines from {y} leave the picture"));
+                }
                 None
             }
             H::ClearCanvas => {

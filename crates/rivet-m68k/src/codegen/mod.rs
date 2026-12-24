@@ -1,9 +1,10 @@
 //! MIR to 68000 assembly.
 //!
 //! Conventions of the generated code: values are computed in `d0`-`d2`, the
-//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, `a2`-`a6` point to
-//! the busiest arrays, and functions return in `d0`. A `U8` value fills the low word of its register with zeros
-//! above it; `U16`/`I16` use the low word only.
+//! busiest locals live in `d3`-`d7`, `a0`/`a1` are scratch, loops keep pointers
+//! in `a2`-`a6`, of which those that no loop needs point to the busiest arrays,
+//! and functions return in `d0`. A `U8` value fills the low word of its register
+//! with zeros above it; `U16`/`I16` use the low word only.
 
 mod bases;
 mod binary;
@@ -20,6 +21,7 @@ mod regs;
 mod stmt;
 mod store;
 mod usage;
+mod walk;
 
 use std::fmt::Write as _;
 
@@ -40,6 +42,7 @@ struct Gen<'p> {
     layout: layout::Layout,
     registers: regs::Registers,
     bases: bases::Bases,
+    walks: walk::Walks,
     out: String,
     /// The function being generated.
     func: FuncId,
@@ -98,10 +101,12 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
     let graph = calls::call_graph(program)?;
     let layout = layout::layout(program, &graph)?;
     let ram_used = layout.used;
+    let walks = walk::plan(program, &graph, &layout);
     let mut generator = Gen {
         program,
         registers: regs::assign(program, &graph),
-        bases: bases::assign(program, &graph),
+        bases: bases::assign(program, &graph, walks.unused()),
+        walks,
         layout,
         out: String::new(),
         func: program.entry,

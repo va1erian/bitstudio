@@ -130,6 +130,13 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
         });
         bar.submenu(MenuId::new(104), "&Run", run_menu);
         bar.submenu(MenuId::new(105), "&View", |m| {
+            item(
+                m,
+                Cmd::DetachTab,
+                "D&etach picture tab",
+                Some(Lucide::AppWindow),
+            );
+            m.separator();
             m.radio(menu_id(Cmd::Light), "&Light", false);
             m.radio(menu_id(Cmd::Dark), "&Dark", false);
         });

@@ -1,7 +1,8 @@
 //! The seam to the editors of pictures and maps.
 
 use crate::ui::Msg;
-use bitstudio_editors::{EditorError, EditorWindow};
+use bitstudio_editors::{EditorWindow, OnMove, Picture};
+use rivet_project::Target;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xui::Ui;
@@ -13,20 +14,29 @@ pub struct AssetFile {
     pub project: PathBuf,
     /// The file's path from the project's folder, with `/`.
     pub name: String,
+    /// The machine the user builds for.
+    pub target: Target,
     /// Call this after writing the file, from any thread: the IDE reads the
     /// project again and rechecks it.
     pub saved: Arc<dyn Fn() + Send + Sync>,
 }
 
-/// Opens the editors of pictures and maps. An editor is free to open its own
-/// window on `ui`.
+/// The editors that have windows of their own: every map, and the pictures
+/// moved out of their tab.
 pub trait AssetEditors {
-    /// Edits a PNG picture.
+    /// Goes on editing a picture in a window. `on_move` is told when the user
+    /// wants it back in a tab.
     ///
     /// # Errors
     ///
-    /// A message for people when the editor cannot open the file.
-    fn open_picture(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String>;
+    /// A message for people when there is no window; `picture` then still has
+    /// everything it had.
+    fn show_picture(
+        &mut self,
+        ui: &Ui<Msg>,
+        picture: &Picture,
+        on_move: OnMove,
+    ) -> Result<(), String>;
 
     /// Edits a `.map` file.
     ///
@@ -47,45 +57,35 @@ pub trait AssetEditors {
     fn reload_assets(&mut self);
 }
 
-/// The editors of `bitstudio-editors`, each file in a window of its own.
+/// The windows of `bitstudio-editors`.
 #[derive(Default)]
 pub struct EditorWindows {
     windows: Vec<EditorWindow>,
 }
 
-impl EditorWindows {
-    /// Keeps a window that `open` makes, unless one already has the file.
-    fn open(
+impl AssetEditors for EditorWindows {
+    fn show_picture(
         &mut self,
-        file: AssetFile,
-        open: impl FnOnce(PathBuf, PathBuf, OnSaved) -> Result<EditorWindow, EditorError>,
+        ui: &Ui<Msg>,
+        picture: &Picture,
+        on_move: OnMove,
     ) -> Result<(), String> {
         self.windows.retain(EditorWindow::is_open);
-        let path = file.project.join(&file.name);
-        if self.windows.iter().any(|window| window.path() == path) {
-            return Err(format!("{} is already open in its own window.", file.name));
-        }
-        let saved = file.saved;
-        let window = open(file.project, path, Box::new(move |_| saved()));
+        let window = picture.in_window(ui, on_move);
         self.windows.push(window.map_err(|e| e.to_string())?);
         Ok(())
     }
-}
-
-/// What an editor calls with the file's path after writing it.
-type OnSaved = Box<dyn Fn(&Path)>;
-
-impl AssetEditors for EditorWindows {
-    fn open_picture(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
-        self.open(file, |_, path, saved| {
-            bitstudio_editors::open_picture(ui, path, saved)
-        })
-    }
 
     fn open_map(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
-        self.open(file, |project, path, saved| {
-            bitstudio_editors::open_map(ui, project, path, saved)
-        })
+        self.windows.retain(EditorWindow::is_open);
+        let path = file.project.join(&file.name);
+        if self.is_open(&path) {
+            return Err(format!("{} is already open in its own window.", file.name));
+        }
+        let saved = file.saved;
+        let window = bitstudio_editors::open_map(ui, file.project, path, move |_| saved());
+        self.windows.push(window.map_err(|e| e.to_string())?);
+        Ok(())
     }
 
     fn close_unsaved(&mut self) -> bool {

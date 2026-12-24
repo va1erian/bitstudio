@@ -1,11 +1,14 @@
 //! What the compiler knows about a program while lowering it.
 
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
 
+use crate::instruments::Instruments;
+use crate::raster::Raster;
 use crate::types::Type;
 
 /// Something went wrong and has been reported.
@@ -86,6 +89,8 @@ pub struct Pools {
     pub maps: TableId,
     pub notes: TableId,
     pub cells: TableId,
+    /// Where the lines of gradients and waves are; see `raster.rs`.
+    pub rasters: TableId,
 }
 
 /// How many constants may wait for each other, so that hostile input cannot
@@ -114,6 +119,8 @@ pub struct Context<'a> {
     pub globals: Vec<Global>,
     pub tables: Vec<Table>,
     pub pools: Pools,
+    pub instruments: Instruments<'a>,
+    pub raster: Raster,
     pub texts: HashMap<String, u16>,
     pub problems: &'a mut Vec<Diagnostic>,
 }
@@ -133,6 +140,16 @@ impl<'a> Context<'a> {
         self.problems
             .push(Diagnostic::new(span, message).help(help));
         Err(Reported)
+    }
+
+    /// A constant within `range`.
+    pub fn number(&mut self, value: &'a Expr, range: RangeInclusive<i16>) -> Checked<i16> {
+        let number = self.eval(value, Type::I16)? as i16;
+        if !range.contains(&number) {
+            let message = format!("this goes from {} to {}", range.start(), range.end());
+            return self.error(value.span, message);
+        }
+        Ok(number)
     }
 
     /// The name of a type, for messages.

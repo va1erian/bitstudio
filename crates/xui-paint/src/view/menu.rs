@@ -1,4 +1,5 @@
-//! The menu bar: File, Edit, View, Image, Layers, Adjustments and Help.
+//! The menu bar: File, Edit, View, Image, Layers, Adjustments and
+//! Palette.
 //!
 //! The menus are a static table ([`MENUS`]) of rows, each a message and a label
 //! with a `&` mnemonic. Ids are derived from the row's place in the table, so
@@ -18,6 +19,11 @@ use super::{Command, Msg};
 enum Row {
     /// A command: its message and its label.
     Item(Msg, &'static str),
+    /// A command that turns something on or off: its message and its label.
+    Check(Msg, &'static str),
+    /// Moving the editor elsewhere, in the host's words, under a divider; only
+    /// with a host that can.
+    Move,
     /// A divider.
     Separator,
 }
@@ -30,6 +36,10 @@ struct Top {
 
 const fn cmd(command: Command, label: &'static str) -> Row {
     Row::Item(Msg::Command(command), label)
+}
+
+const fn check(command: Command, label: &'static str) -> Row {
+    Row::Check(Msg::Command(command), label)
 }
 
 /// Every menu, in bar order.
@@ -76,7 +86,10 @@ static MENUS: &[Top] = &[
             cmd(Command::ZoomToWindow, "Zoom to &Window"),
             cmd(Command::ActualSize, "&Actual Size"),
             Row::Separator,
-            cmd(Command::PixelGrid, "&Pixel Grid"),
+            check(Command::PixelGrid, "&Pixel Grid"),
+            check(Command::TileGrid, "&Tile Grid"),
+            check(Command::TileLayout, "Tile &Layout"),
+            Row::Move,
         ],
     },
     Top {
@@ -126,8 +139,14 @@ static MENUS: &[Top] = &[
         ],
     },
     Top {
-        title: "&Help",
-        rows: &[Row::Item(Msg::About, "&About Paint")],
+        title: "&Palette",
+        rows: &[
+            cmd(Command::Palettes, "&Load or Save..."),
+            cmd(Command::PaletteFromPicture, "&Take from Picture"),
+            cmd(Command::DefaultPalette, "&Default Palette"),
+            Row::Separator,
+            cmd(Command::MatchPalette, "&Match Picture to Palette"),
+        ],
     },
 ];
 
@@ -152,14 +171,24 @@ fn label(msg: Msg, text: &str) -> String {
 }
 
 /// The menu bar. A chosen row raises its message; map it with [`message`].
-pub(super) fn bar() -> Build<Menu<Msg>, Msg> {
-    menu_bar(|bar: &mut MenuScope<'_>| {
+/// `move_label` is the host's name for moving the editor elsewhere.
+pub(super) fn bar(move_label: Option<&'static str>) -> Build<Menu<Msg>, Msg> {
+    menu_bar(move |bar: &mut MenuScope<'_>| {
         for (menu, top) in MENUS.iter().enumerate() {
             bar.submenu(title_id(menu), top.title, |scope| {
                 for (index, row) in top.rows.iter().enumerate() {
                     match row {
                         Row::Item(msg, text) => {
                             scope.item(row_id(menu, index), &label(*msg, text));
+                        }
+                        Row::Check(msg, text) => {
+                            scope.check(row_id(menu, index), &label(*msg, text), false);
+                        }
+                        Row::Move => {
+                            if let Some(text) = move_label {
+                                scope.separator();
+                                scope.item(row_id(menu, index), &label(Msg::Move, text));
+                            }
                         }
                         Row::Separator => {
                             scope.separator();
@@ -189,7 +218,8 @@ fn items() -> impl Iterator<Item = (MenuId, Msg)> {
             .iter()
             .enumerate()
             .filter_map(move |(index, row)| match row {
-                Row::Item(msg, _) => Some((row_id(menu, index), *msg)),
+                Row::Item(msg, _) | Row::Check(msg, _) => Some((row_id(menu, index), *msg)),
+                Row::Move => Some((row_id(menu, index), Msg::Move)),
                 Row::Separator => None,
             })
     })
@@ -206,6 +236,8 @@ pub(super) struct Enabled {
     pub selection: bool,
     /// Whether there is a picture to paste.
     pub can_paste: bool,
+    /// Whether palettes can be saved and loaded.
+    pub palettes: bool,
     /// How many layers the image has.
     pub layers: usize,
     /// The active layer's index.
@@ -219,9 +251,31 @@ impl Default for Enabled {
             can_redo: false,
             selection: false,
             can_paste: false,
+            palettes: false,
             layers: 1,
             active: 0,
         }
+    }
+}
+
+/// Which checkable rows are on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Checked {
+    /// Whether the pixel grid is shown.
+    pub pixel_grid: bool,
+    /// Whether the tile grid is shown.
+    pub tile_grid: bool,
+    /// Whether the Tile Layout panel is open.
+    pub tile_layout: bool,
+}
+
+/// Whether the row for `msg` has a check mark; `None` for a row that never has.
+pub(super) fn is_checked(msg: Msg, state: Checked) -> Option<bool> {
+    match msg {
+        Msg::Command(Command::PixelGrid) => Some(state.pixel_grid),
+        Msg::Command(Command::TileGrid) => Some(state.tile_grid),
+        Msg::Command(Command::TileLayout) => Some(state.tile_layout),
+        _ => None,
     }
 }
 
@@ -231,6 +285,7 @@ pub(super) fn is_enabled(msg: Msg, state: Enabled) -> bool {
         Msg::Command(command) => {
             (!command.needs_selection() || state.selection)
                 && (!command.needs_clipboard() || state.can_paste)
+                && (command != Command::Palettes || state.palettes)
                 && command.layer_ok(state.layers, state.active)
         }
         Msg::Undo => state.can_undo,
@@ -255,16 +310,20 @@ pub(super) fn command_enabled(command: Command, model: &crate::model::Model) -> 
     )
 }
 
-/// Sets every row's enabled state, once the menu is built.
-pub(super) fn init(menu: &Menu<Msg>, state: Enabled) {
+/// Sets every row's enabled state, once the menu is built. The rows of
+/// `withheld` are off for good.
+pub(super) fn init(menu: &Menu<Msg>, state: Enabled, withheld: &[Msg]) {
     for (id, msg) in items() {
-        menu.set_enabled(id, is_enabled(msg, state));
+        menu.set_enabled(id, is_enabled(msg, state) && !withheld.contains(&msg));
     }
 }
 
 /// Updates the rows `state` can change.
-pub(super) fn sync(menu: &Menu<Msg>, state: Enabled) {
+pub(super) fn sync(menu: &Menu<Msg>, state: Enabled, checked: Checked) {
     for (id, msg) in items() {
+        if let Some(on) = is_checked(msg, checked) {
+            menu.set_checked(id, on);
+        }
         let live = match msg {
             Msg::Undo | Msg::Redo => true,
             Msg::Command(command) => {

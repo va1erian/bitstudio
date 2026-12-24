@@ -3,7 +3,8 @@
 //! [`Picture`] reads PNG files, [`Map`] reads playfield maps, and [`Packer`]
 //! turns tile sheets and sprite sheets into the native
 //! [`Assets`](rivet_mir::assets::Assets) a backend loads into video memory.
-//! [`font`] is the built-in character set.
+//! [`font`] is the built-in character set, and [`Survey`] tells an editor what a
+//! machine makes of a picture's colours.
 
 mod encode;
 mod error;
@@ -17,6 +18,7 @@ mod palette;
 mod picture;
 mod sheet;
 mod sprite;
+mod survey;
 
 pub use error::AssetError;
 pub use font::font;
@@ -24,3 +26,4 @@ pub use letters::{letter_tails, letter_widths};
 pub use map::{Map, MapNotes};
 pub use packer::{Packed, Packer, SpriteId, TileSet, TileSetId};
 pub use picture::Picture;
+pub use survey::{ShownColor, Survey};

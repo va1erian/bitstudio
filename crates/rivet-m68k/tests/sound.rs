@@ -3,18 +3,73 @@
 mod console;
 
 use console::*;
-use rivet_mir::{CmpOp, Expr, HalOp, LocalId, Stmt, Ty};
+use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::{CmpOp, HalOp, LocalId, Stmt, Ty};
 
-const SQUARE: i32 = 0;
-const NOISE: i32 = 4;
+/// One operator alone, held: a sine.
+const SINE: i32 = 0;
+/// Four sines at different octaves, all of them heard.
+const ORGAN: i32 = 1;
+const NOISE: i32 = 2;
+/// A sine that falls by itself.
+const PLUCK: i32 = 3;
+/// A sine whose phase another bends.
+const BENT: i32 = 4;
 /// A4, 440 Hz, in sixteenths of a MIDI note.
 const A4: i32 = 69 * 16;
 
-fn voice(voice: i32, wave: i32, pitch: i32, volume: Expr) -> Stmt {
+fn instruments() -> Vec<FmInstrument> {
+    let held = Operator {
+        attack: 31,
+        decay: 0,
+        sustain: 0,
+        fade: 0,
+        release: 12,
+        level: 6,
+        multiple: 1,
+        detune: 0,
+        scaling: 0,
+    };
+    let off = Operator { level: 127, ..held };
+    let falling = Operator {
+        decay: 12,
+        sustain: 8,
+        fade: 8,
+        ..held
+    };
+    let bending = Operator { level: 24, ..held };
+    let at = |multiple| Operator {
+        multiple,
+        level: 14,
+        ..held
+    };
+    let patch = |algorithm, operators| {
+        FmInstrument::Patch(FmPatch {
+            algorithm,
+            feedback: 0,
+            operators,
+        })
+    };
+    vec![
+        patch(7, [held, off, off, off]),
+        patch(7, [at(1), at(2), at(4), at(8)]),
+        FmInstrument::Noise,
+        patch(7, [off, off, off, falling]),
+        patch(4, [bending, held, off, off]),
+    ]
+}
+
+fn voice(voice: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
     hal(
         HalOp::Voice,
-        vec![u8c(voice), u8c(wave), u16c(pitch), volume],
+        vec![u8c(voice), u8c(instrument), u16c(pitch), u8c(volume)],
     )
+}
+
+fn boot(body: Vec<Stmt>) -> Console {
+    let mut program = program(vec![Ty::U16], Vec::new(), body);
+    program.assets.fm = instruments();
+    Console::boot(&program)
 }
 
 /// Plays `loud` until A is held, then runs `quiet`.
@@ -27,17 +82,14 @@ fn player(loud: Vec<Stmt>, quiet: Vec<Stmt>) -> Console {
         Stmt::If(held, quiet, Vec::new()),
         end_frame(),
     ]));
-    let mut console = Console::boot(&program(vec![Ty::U16], Vec::new(), body));
+    let mut console = boot(body);
     console.run(BOOT, 0);
     console
 }
 
-/// The loudness and the zero crossings per second of the next half second.
-fn listen(console: &mut Console, pad: u16) -> (f32, u32) {
-    console.run(6, pad);
-    console.audio.clear();
-    console.run(30, pad);
-    let samples: Vec<f32> = console.audio.iter().map(|s| s[0] + s[1]).collect();
+/// The loudness and the zero crossings per second of `samples`.
+fn measure(samples: &[[f32; 2]]) -> (f32, u32) {
+    let samples: Vec<f32> = samples.iter().map(|s| s[0] + s[1]).collect();
     let mean = samples.iter().sum::<f32>() / samples.len() as f32;
     let power = samples.iter().map(|s| (s - mean).powi(2)).sum::<f32>() / samples.len() as f32;
     let loudness = power.sqrt();
@@ -55,65 +107,119 @@ fn listen(console: &mut Console, pad: u16) -> (f32, u32) {
     (loudness, (crossings as f32 / seconds) as u32)
 }
 
-#[test]
-fn every_tone_wave_plays_its_pitch_and_stops() {
-    for wave in 0..4 {
-        let mut console = player(
-            vec![voice(0, wave, A4, u8c(15))],
-            vec![voice(0, wave, A4, u8c(0))],
-        );
-        let (loudness, crossings) = listen(&mut console, 0);
-        println!("wave {wave}: loudness {loudness}, {crossings} crossings/s");
-        assert!(loudness > 0.01, "wave {wave} is silent: {loudness}");
-        assert!((850..=910).contains(&crossings), "wave {wave}: {crossings}");
-        let (after, _) = listen(&mut console, 16);
-        assert!(after < loudness / 50.0, "wave {wave} still sounds: {after}");
+/// Measures the next half second.
+fn listen(console: &mut Console, pad: u16) -> (f32, u32) {
+    console.run(6, pad);
+    console.audio.clear();
+    console.run(30, pad);
+    measure(&console.audio)
+}
+
+/// How much of the sound has the frequency `hertz`, as an amplitude.
+fn part(samples: &[[f32; 2]], hertz: f64) -> f64 {
+    let length = samples.len() as f64;
+    let (mut re, mut im) = (0.0, 0.0);
+    for (i, sample) in samples.iter().enumerate() {
+        let at = std::f64::consts::TAU * i as f64;
+        // A Hann window keeps the parts out of each other.
+        let window = 1.0 - (at / length).cos();
+        let value = f64::from(sample[0] + sample[1]) * window;
+        let phase = at * hertz / f64::from(rivet_machine::SAMPLE_RATE);
+        re += value * phase.cos();
+        im += value * phase.sin();
     }
+    re.hypot(im) * 2.0 / length
 }
 
 #[test]
-fn all_six_voices_sound_and_pitch_follows() {
+fn every_voice_plays_its_pitch_follows_it_and_stops() {
     for channel in 0..6 {
-        let mut console = player(
-            vec![voice(channel, SQUARE, A4, u8c(15))],
-            vec![voice(channel, SQUARE, A4 - 12 * 16, u8c(15))],
-        );
+        let down = voice(channel, SINE, A4 - 12 * 16, 15);
+        let mut console = player(vec![voice(channel, SINE, A4, 15)], vec![down]);
         let (loudness, crossings) = listen(&mut console, 0);
         assert!(loudness > 0.01, "voice {channel} is silent");
-        assert!(
-            (850..=910).contains(&crossings),
-            "voice {channel}: {crossings}"
-        );
-        let (_, octave_down) = listen(&mut console, 16);
-        assert!(
-            (425..=455).contains(&octave_down),
-            "voice {channel}: {octave_down}"
-        );
+        assert!((870..=890).contains(&crossings), "{channel}: {crossings}");
+        let (_, below) = listen(&mut console, 16);
+        assert!((430..=450).contains(&below), "{channel}: {below}");
+
+        let off = voice(channel, SINE, A4, 0);
+        let mut console = player(vec![voice(channel, SINE, A4, 15)], vec![off]);
+        listen(&mut console, 0);
+        let (after, _) = listen(&mut console, 16);
+        assert!(after < loudness / 50.0, "voice {channel} goes on: {after}");
     }
+}
+
+/// Each operator lands in its own register, whatever order the chip has them in.
+#[test]
+fn every_operator_is_heard_at_its_multiple() {
+    let mut console = player(vec![voice(0, ORGAN, A4, 15)], Vec::new());
+    listen(&mut console, 0);
+    let parts = [1.0, 2.0, 4.0, 8.0].map(|n| part(&console.audio, 440.0 * n));
+    assert!(parts.iter().all(|p| *p > parts[0] / 3.0), "{parts:?}");
+    assert!(part(&console.audio, 440.0 * 3.0) < parts[0] / 50.0);
+}
+
+#[test]
+fn one_operator_bends_another_into_harmonics() {
+    let overtones = |instrument| {
+        let mut console = player(vec![voice(0, instrument, A4, 15)], Vec::new());
+        listen(&mut console, 0);
+        let first = part(&console.audio, 440.0);
+        part(&console.audio, 880.0) / first
+    };
+    let (sine, bent) = (overtones(SINE), overtones(BENT));
+    assert!(sine < 0.02 && bent > 0.1, "{sine} and {bent}");
 }
 
 #[test]
 fn volume_steps_are_about_two_decibels() {
-    let mut console = player(
-        vec![voice(0, SQUARE, A4, u8c(15))],
-        vec![voice(0, SQUARE, A4, u8c(10))],
-    );
-    let (full, _) = listen(&mut console, 0);
-    let (lower, _) = listen(&mut console, 16);
-    let decibels = 20.0 * (full / lower).log10();
-    assert!(
-        (8.0..=12.0).contains(&decibels),
-        "{decibels} dB for 5 steps"
-    );
+    for instrument in [SINE, ORGAN, BENT, NOISE] {
+        let play = |volume| voice(0, instrument, A4, volume);
+        let mut console = player(vec![play(15)], vec![play(10)]);
+        let (full, _) = listen(&mut console, 0);
+        let (lower, _) = listen(&mut console, 16);
+        let decibels = 20.0 * (full / lower).log10();
+        assert!(
+            (8.0..=12.0).contains(&decibels),
+            "{instrument}: {decibels} dB for 5 steps"
+        );
+    }
 }
 
 #[test]
-fn noise_plays_and_stops_on_volume_and_wave_changes() {
-    for quiet in [voice(2, NOISE, A4, u8c(0)), voice(2, SQUARE, A4, u8c(0))] {
-        let mut console = player(vec![voice(2, NOISE, 100 * 16, u8c(15))], vec![quiet]);
-        let (loudness, crossings) = listen(&mut console, 0);
-        assert!(loudness > 0.01, "no noise: {loudness}");
-        assert!(crossings > 3000, "not noise: {crossings}");
+fn a_note_let_go_and_played_again_is_struck_again() {
+    let again = vec![voice(0, PLUCK, A4, 0), voice(0, PLUCK, A4, 15)];
+    let mut body = vec![voice(0, PLUCK, A4, 15)];
+    body.extend((0..60).map(|_| end_frame()));
+    body.extend(again);
+    body.push(forever(vec![end_frame()]));
+    let mut console = boot(body);
+    let mut levels = Vec::new();
+    for _ in 0..BOOT + 80 {
+        console.audio.clear();
+        console.run(1, 0);
+        levels.push(measure(&console.audio).0);
+    }
+    let first = levels.iter().position(|l| *l > 0.02).expect("a note");
+    let fallen = levels[first + 55];
+    let struck = levels[first + 58..].iter().copied().fold(0.0, f32::max);
+    assert!(struck > 3.0 * fallen, "{struck} after {fallen}");
+}
+
+#[test]
+fn noise_plays_brighter_for_higher_notes_and_stops() {
+    let low = voice(2, NOISE, 40 * 16, 15);
+    let mut console = player(vec![voice(2, NOISE, 80 * 16, 15)], vec![low]);
+    let (loudness, bright) = listen(&mut console, 0);
+    let (_, dark) = listen(&mut console, 16);
+    assert!(loudness > 0.01, "no noise: {loudness}");
+    assert!(bright > 3000, "not noise: {bright}");
+    assert!(dark < bright / 3, "{dark} is no darker than {bright}");
+    for instrument in [NOISE, SINE] {
+        let off = voice(2, instrument, A4, 0);
+        let mut console = player(vec![voice(2, NOISE, 80 * 16, 15)], vec![off]);
+        listen(&mut console, 0);
         let (after, _) = listen(&mut console, 16);
         assert!(after < loudness / 50.0, "still sounds: {after}");
     }
@@ -121,115 +227,27 @@ fn noise_plays_and_stops_on_volume_and_wave_changes() {
 
 #[test]
 fn leaving_noise_for_a_tone_leaves_only_the_tone() {
-    let mut console = player(
-        vec![voice(1, NOISE, A4, u8c(15))],
-        vec![voice(1, SQUARE, A4, u8c(15))],
-    );
+    let mut console = player(vec![voice(1, NOISE, A4, 15)], vec![voice(1, SINE, A4, 15)]);
     listen(&mut console, 0);
-    let (loudness, crossings) = listen(&mut console, 16);
-    assert!(loudness > 0.01);
-    assert!((850..=910).contains(&crossings), "{crossings}");
+    let (loudness, _) = listen(&mut console, 16);
+    let tone = part(&console.audio, 440.0) / f64::from(loudness) / 2.0f64.sqrt();
+    assert!(loudness > 0.01 && tone > 0.9, "{loudness}, {tone}");
 }
 
 #[test]
-fn the_top_octaves_keep_their_pitch() {
-    // B7, then A8 and B8, which lie above the chip's last block.
-    for (note, hertz) in [(107, 3951.0), (117, 7040.0), (119, 7902.0)] {
-        for wave in 0..4 {
-            // Start low, so that the note is reached while sounding too.
-            let mut console = player(
-                vec![voice(0, wave, note * 16, u8c(15))],
-                vec![voice(0, wave, A4, u8c(15))],
-            );
-            let (_, crossings) = listen(&mut console, 0);
-            let expected = 2.0 * hertz;
-            let error = (crossings as f32 - expected).abs() / expected;
-            assert!(error < 0.03, "note {note} wave {wave}: {crossings}");
-            let (_, low) = listen(&mut console, 16);
-            assert!((850..=910).contains(&low), "back down: {low}");
-        }
-    }
-}
-
-/// The amplitude of each harmonic of `hertz` in `samples`, from the first.
-fn harmonics(samples: &[[f32; 2]], hertz: f64, count: usize) -> Vec<f64> {
-    let length = samples.len() as f64;
-    let part = |frequency: f64| {
-        let (mut re, mut im) = (0.0, 0.0);
-        for (i, sample) in samples.iter().enumerate() {
-            let at = std::f64::consts::TAU * i as f64;
-            // A Hann window keeps the harmonics out of each other.
-            let window = 1.0 - (at / length).cos();
-            let value = f64::from(sample[0] + sample[1]) * window;
-            let phase = at * frequency / f64::from(rivet_machine::SAMPLE_RATE);
-            re += value * phase.cos();
-            im += value * phase.sin();
-        }
-        re.hypot(im) * 2.0 / length
-    };
-    (1..=count).map(|n| part(hertz * n as f64)).collect()
-}
-
-/// Harmonic `n` of the waves that `rivet-pc` plays: their Fourier series.
-fn ideal(wave: i32, n: f64) -> f64 {
-    use std::f64::consts::PI;
-    let pulse = |duty: f64, height: f64| 2.0 * height / (PI * n) * (PI * n * duty).sin().abs();
-    match wave {
-        0 => pulse(0.5, 2.0),
-        1 => pulse(0.25, 4.0 / 3.0),
-        2 => pulse(0.5, 2.0) * 2.0 / (PI * n),
-        _ => 2.0 / (PI * n),
-    }
-}
-
-/// As it leaves the console, whose filter the voices make up for.
-#[test]
-fn waves_are_as_bright_and_as_loud_as_on_the_pc() {
-    const COUNT: usize = 16;
-    let decibels = |a: f64, b: f64| 20.0 * (a / b).log10();
-    let mut scale = None;
-    for wave in 0..4 {
-        let mut console = player(vec![voice(0, wave, A4, u8c(15))], Vec::new());
-        listen(&mut console, 0);
-        let heard = harmonics(&console.audio, 440.0, COUNT);
-        let wanted: Vec<f64> = (1..=COUNT).map(|n| ideal(wave, n as f64)).collect();
-        // All waves are measured against the fundamental of the square.
-        let scale = *scale.get_or_insert(heard[0] / wanted[0]);
-        let first = decibels(heard[0], wanted[0] * scale);
-        assert!(first.abs() < 1.5, "wave {wave} is {first:.1} dB off");
-        // Four plain sines, without modulation, miss the last by 30 dB.
-        for (from, limit) in [(3, 2.5), (9, 10.0)] {
-            let energy = |all: &[f64]| all[from - 1..].iter().map(|a| a * a).sum::<f64>();
-            let off = decibels(energy(&heard).sqrt(), energy(&wanted).sqrt() * scale);
-            println!("wave {wave}: {off:.1} dB off from harmonic {from}");
-            assert!(off.abs() < limit, "wave {wave}: {off:.1} dB from {from}");
-        }
-    }
-}
-
-/// Harmonics too high for the chip would come back as tones between the
-/// others, which belong to no note.
-#[test]
-fn high_notes_have_no_false_tones() {
-    // F6 is the last note with the full patches, F#6 the first without.
-    for (note, hertz) in [
-        (84, 1046.5),
-        (89, 1396.91),
-        (90, 1479.98),
-        (95, 1975.53),
-        (107, 3951.07),
-        (117, 7040.0),
-    ] {
-        for wave in 0..4 {
-            let play = vec![voice(0, wave, note * 16, u8c(15))];
-            let mut console = player(play, Vec::new());
-            let (loudness, _) = listen(&mut console, 0);
-            // Short, as the chip's pitch is some Hz off up there.
-            let count = f64::from(rivet_machine::SAMPLE_RATE) / 2.0 / hertz;
-            let own = harmonics(&console.audio[..1024], hertz, count as usize);
-            let own = own.iter().map(|a| a * a / 2.0).sum::<f64>();
-            let rest = 1.0 - own / f64::from(loudness).powi(2);
-            assert!(rest < 0.01, "note {note} wave {wave}: {rest:.3} is false");
-        }
+fn high_notes_keep_their_pitch_up_to_the_last() {
+    // B7 and G#8, the chip's last; what is above stays there.
+    for (note, hertz) in [(107, 3951.0), (116, 6644.9), (119, 6644.9)] {
+        // Start low, so that the note is reached while sounding too.
+        let mut console = player(
+            vec![voice(0, SINE, note * 16, 15)],
+            vec![voice(0, SINE, A4, 15)],
+        );
+        let (_, crossings) = listen(&mut console, 0);
+        let expected = 2.0 * hertz;
+        let error = (crossings as f32 - expected).abs() / expected;
+        assert!(error < 0.01, "note {note}: {crossings}");
+        let (_, low) = listen(&mut console, 16);
+        assert!((870..=890).contains(&low), "back down: {low}");
     }
 }

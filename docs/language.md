@@ -44,6 +44,7 @@ name.
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
 | `image`, `map`, `sound`, `music` | an asset declared in the program |
 | `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
+| `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
 | `text` | a string constant |
 | `script` | a script declared in the program, or `none` |
 | an `enum` | one of its names |
@@ -218,7 +219,7 @@ that puts itself back must `wait` first, or the game stands still.
 ## The screen
 
 Two **playfields** of 64x32 tiles, `back` and `front`, scroll independently;
-sprites are drawn over both. `screen.width` is 320 on Mega Drive and PC and 256 on
+sprites are drawn over both, except for [tiles that are `over()` them](#tiles-over-sprites). `screen.width` is 320 on Mega Drive and PC and 256 on
 Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 
 | | |
@@ -234,9 +235,26 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
-| `screen.backdrop(color)` | the colour behind everything |
+| `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### Tiles over sprites
+
+A tile is behind all sprites or, with `over()`, in front of them all. To let
+someone walk behind a tree, paint the ground and the tops of things apart, the tops
+see-through where there is nothing, and scroll both playfields together:
+
+```rust
+back.put(x, y, GROUND.at(cell));
+front.put(x, y, TOPS.at(cell).over());
+```
+
+A tile that is over sprites hides all of them, so a top is only what nobody can
+stand in front of: the crown of a tree and not its trunk. Windows can share `front`
+with the tops. Add the tile at the corner of the screen to their places, open them
+while the picture stands still, and put the tops back when they close. `corner` in
+[`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
 
 ### Letters of their own width
 
@@ -360,6 +378,62 @@ Super Nintendo, and a small face takes a console about a tenth of a frame. So le
 picture take its time over several frames, as [Chess 3D](../examples/chess) does, and
 keep what moves in sprites.
 
+### Lines with a colour or a scroll of their own
+
+The backdrop can change its colour from line to line, and a playfield its scroll:
+skies, copper bars, water, and clouds that pass at several speeds.
+
+```rust
+// Lines and their colours; those between are mixed.
+const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
+const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+// Up to 3 pixels each way, repeating every 32 lines.
+const RIPPLE: wave = wave(3, 32);
+
+system coast {
+    screen.gradient(DUSK, 0);
+    screen.bar(COPPER, 40 + (sin(screen.ticks as u8) * 20.0) as i16);
+    back.scroll_lines(0, 48, (screen.ticks / 4) as i16);    // far clouds
+    back.wave(150, 74, RIPPLE, screen.ticks);               // water
+}
+```
+
+| | |
+|---|---|
+| `gradient(line, color, line, color, ..)` | made by the compiler: lines 0 to 1023, going up, and `rgb` colours |
+| `wave(pixels, lines)` | made by the compiler: 0 to 256 pixels each way, a period of 2 to 1024 lines |
+| `screen.gradient(DUSK, from)` | behind everything, with its line `from` at the top; stays until `screen.backdrop` or another gradient |
+| `screen.bar(COPPER, y)` | a short gradient over it; the earlier covers the later |
+| `back.scroll_lines(y, h, x)` | these lines of the screen show the playfield from pixel `x` |
+| `back.wave(y, h, RIPPLE, phase)` | these lines sway around the scroll of `back`; add to `phase` to move the wave |
+| `DUSK.height` | the last line named, plus 1 |
+
+[Copper Coast](../examples/copper) shows them all. `front` has the last two methods as
+well. Both types are values: a resource can
+hold the gradient of the hour, and a `const` array waves that swell.
+
+- What has a `y` is for **one frame**, as with `screen.draw`, so a system repeats it.
+- Lines are those of the **screen**, not of the playfield.
+- Gradients and bars show only where both playfields are **transparent**: leave
+  the sky out of the picture.
+- In one frame there can be 8 bars, and 8 `scroll_lines` and `wave` for each
+  playfield; more are ignored. What is off the screen is cut off.
+- The gradients and waves of a program share 16160 lines. A gradient takes as many
+  as its height, and a wave its period and 223 more.
+
+**What it costs.** A gradient that stays as it is takes a Super Nintendo about 4%
+of a frame, and a Mega Drive 0.16% for each change of colour. That console has only
+8 steps of each of red, green and blue, so a sky shows stripes, some 10 to 30. When
+bars move, or the gradient does, the colours are made again: at least another 6% on
+a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
+and 4%. A period that is a power of two is faster.
+
+On a **Mega Drive**, a division just before a change of colour delays it, and the
+first pixels of that line keep the old one. In a gradient that is hard to see;
+avoid many divisions in a game with bars. Each slanted side of a
+shape on the canvas takes two. The border above the picture has the
+colour of the first line, or in a frame that is late, of the last.
+
 `target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
 leaves only one branch in the program.
 
@@ -421,22 +495,107 @@ as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2
 ## Sound
 
 ```rust
-sound HIT { wave: square, volume: 12, speed: 2, decay: 1, slide: -4, notes: "C6 G5" }
+sound HIT { instrument: growl, volume: 12, speed: 4, slide: -4, notes: "C6 G5" }
 
 music THEME {
     speed: 7,
-    track { wave: pulse, volume: 9, decay: 1, notes: "C4 . E4 . | G4 - . ." }
-    track { wave: triangle, volume: 12, notes: "C2 - - . | G2 - - ." }
-    track { wave: noise, volume: 8, decay: 3, notes: "C3 . C6 ." }
+    track { instrument: piano, volume: 9, notes: "C4 . E4 . | G4 - . ." }
+    track { instrument: bass, volume: 12, notes: "C2 - - . | G2 - - ." }
+    track { volume: 10, notes: "kick . hat . | snare . hat hat" }
 }
 ```
 
 `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up to four
-tracks and `stop_music()` ends it. Waves are `square`, `pulse`, `triangle`, `saw`
-and `noise`. `speed` is the number of frames per step, `decay` how much volume a
-note loses per frame in quarters of a step, and `slide` how many sixteenths of a
-semitone it rises per frame. In `notes`, `.` is silence, `-` holds the note
-before, and `|` is only for the reader. Each track loops on its own.
+tracks and `stop_music()` ends it. Each track loops on its own. A track has:
+
+- `notes`: one word a step. `C4` or `F#3` strikes a note, `.` lets go, `-` holds
+  the note before, and `|` is only for the reader. The name of an instrument
+  that has a `note` of its own, such as a drum, strikes that instead.
+- `instrument`: what plays the notes, `lead` unless it says otherwise.
+- `volume`: 0 to 15, in steps of 2 dB.
+- `speed`: the number of frames per step.
+- `decay`: how much volume a note loses per frame, in quarters of a step.
+- `slide`: how many sixteenths of a semitone it rises per frame.
+- `vibrato`: how many sixteenths of a semitone it swings each way, up to 15,
+  after a quarter of a second.
+
+The last three are the instrument's own unless the track says otherwise.
+
+These instruments come with the language:
+
+- for tunes: `lead`, `strings`, `choir`, `brass`, `flute`, `reed`, `organ`,
+  `piano`, `guitar`, `harp`, `bell`, `bass`, `growl` and `tom`;
+- to be named in `notes`: `kick`, `snare`, `hat`, `crash`, and `tom` at G3;
+- `noise`, which is brighter for higher notes.
+
+A Mega Drive plays notes up to G#8; higher ones sound as that one. It has one
+noise generator, which follows the loudest voice that asks for `hat`, `crash` or
+`noise`. On the Super Nintendo all noise has the pitch that was set last.
+
+### Your own instruments
+
+A Mega Drive makes its sounds with FM synthesis, a Super Nintendo and the PC
+with wavetables. An instrument therefore has two parts. A game for only some of
+the machines can leave the other out.
+
+```rust
+instrument PLUCK {
+    decay: 1, vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 12, sustain: 4, level: 28, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 6 }
+        operator { attack: 31, decay: 14, sustain: 6, level: 36, multiple: 3 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, level: 8, detune: 1 }
+    }
+    wave {
+        decay: 2, sustain: 4, fade: 13, sweep: 4,
+        waves: "99 60 40 20 | 99 40 15 | 99 20",
+    }
+}
+```
+
+`decay`, `slide` and `vibrato` are what tracks use, and `note: "C2"` lets `notes`
+name the instrument. One of your own may have the name of one of the language's.
+
+`fm` has the settings of the YM2612. `algorithm` (0 to 7) is how the four
+operators are connected, `feedback` (0 to 7) how much the first bends itself. Of
+algorithm 4 the second and fourth are heard, each bent by the one before it; of
+7, all four. Each `operator` has:
+
+| Setting | Range | Default | |
+|---|---|---|---|
+| `attack` | 0 to 31 | 31 | how fast it starts |
+| `decay` | 0 to 31 | 0 | how fast it falls to `sustain` |
+| `sustain` | 0 to 15 | 0 | how far that is, in steps of 3 dB |
+| `fade` | 0 to 31 | 0 | how fast it goes on falling |
+| `release` | 0 to 15 | 8 | how fast it ends when let go |
+| `level` | 0 to 127 | 0 | how much quieter it is, in steps of 0.75 dB |
+| `multiple` | 0 to 15 | 1 | its frequency, times the note's; 0 is half |
+| `detune` | -3 to 3 | 0 | a little lower or higher |
+| `scaling` | 0 to 3 | 0 | how much faster high notes develop |
+
+`wave` has `waves`: the levels (0 to 99) of up to 63 harmonics, from the note
+itself upwards, of which a Super Nintendo plays the first 31, and after each `|` those of the next wave, up to 16. The rest
+is:
+
+| Setting | Range | Default | |
+|---|---|---|---|
+| `sweep` | 1 to 255 | 4 | the frames each wave lasts |
+| `repeat` | 1 to 16 | 1 | how many of the last waves go round |
+| `cycles` | 1, 2 or 4 | 1 | with 2 or 4, the note is that harmonic, which leaves room for partials between and below its own |
+| `attack` | 0 to 15 | 15 | how fast it starts |
+| `decay` | 0 to 7 | 7 | how fast it falls to `sustain` |
+| `sustain` | 0 to 7 | 7 | where that is, in eighths; 7 is the top |
+| `fade` | 0 to 31 | 0 | how fast it goes on falling; 0 holds |
+| `release` | 1 to 31 | 20 | how fast it ends when let go |
+
+Either part can be `noise: true` instead: `fm { noise: true }` has no other
+settings, `wave { noise: true }` those from `attack` on. A program has room for
+the waves it plays, up to 64 together, and at most 255 instruments.
+
+The language's own are written the same way, in
+[instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
 
 ## Other functions
 

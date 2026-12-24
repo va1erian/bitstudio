@@ -7,12 +7,21 @@ use rivet_syntax::ast::{Expr, Name};
 use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, Symbol};
+use crate::raster;
 use crate::types::Type;
 
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         if name.text == "rgb" {
             return self.rgb(name, args);
+        }
+        if name.text == "gradient" {
+            let at = raster::gradient(self.cx, name, args)?;
+            return Ok(Value::constant(Type::Gradient, at));
+        }
+        if name.text == "wave" {
+            let at = raster::wave(self.cx, name, args)?;
+            return Ok(Value::constant(Type::Wave, at));
         }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
@@ -83,15 +92,7 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// `rgb(red, green, blue)` with constants.
     fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        let [r, g, b] = args else {
-            return self
-                .cx
-                .error(name.span, "`rgb` takes 3 values: red, green and blue");
-        };
-        let mut parts = [0; 3];
-        for (part, arg) in parts.iter_mut().zip([r, g, b]) {
-            *part = self.cx.eval(arg, Type::U8)? as u8;
-        }
+        let parts = self.cx.color_parts(name.span, args)?;
         Ok(Value::constant(
             Type::Color,
             i32::from(self.cx.target.color(parts)),

@@ -8,6 +8,7 @@
 
 mod alloc;
 mod asm;
+mod brr;
 mod canvas;
 mod codegen;
 mod data;
@@ -145,10 +146,12 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
-        "{constants}entry_point = {}\n",
+        "{constants}LINE_RAM = {}\nentry_point = {}\n",
+        alloc.lines,
         codegen::label(program.entry)
     );
-    let code = link::link(&prelude, &init, functions, blocks)?;
+    let has_lines = !program.assets.lines.is_empty();
+    let code = link::link(&prelude, &init, functions, blocks, has_lines)?;
     let address = |label: &str| code.symbols.get(label).copied().unwrap_or(0);
     let globals = (0..program.globals.len())
         .map(|i| alloc.address(rivet_mir::GlobalId(i as u16)))

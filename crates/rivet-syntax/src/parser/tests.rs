@@ -38,10 +38,11 @@ fn every_declaration_parses() {
         tiles T2 = "b.png";
         map M = "c.map";
         font = "f.png";
-        sound S { wave: square, notes: "C4" }
-        music X { speed: 6, track { wave: saw, notes: "C4" } track { notes: "." } }
+        sound S { instrument: lead, notes: "C4" }
+        music X { speed: 6, track { instrument: bass, notes: "C4" } track { notes: "." } }
+        instrument L { decay: 2, fm { algorithm: 7, operator { level: 9 } operator { } } wave { waves: "9" } }
     "#;
-    assert_eq!(items(source).len(), 18);
+    assert_eq!(items(source).len(), 19);
 }
 
 #[test]
@@ -125,6 +126,8 @@ fn hostile_nesting_is_an_error_not_a_crash() {
         let source = format!("fn f() {{ {} }}", piece.repeat(20_000));
         assert!(!messages(&source).is_empty(), "{piece}");
     }
+    let blocks = format!("music M {{ {} }}", "a {".repeat(20_000));
+    assert!(!messages(&blocks).is_empty());
 }
 
 #[test]
@@ -134,6 +137,8 @@ fn unfinished_programs_end() {
         "fn f() {",
         "system s when",
         "music M { track {",
+        "music M { speed: 1 track",
+        "instrument I { fm { operator { level: 1 }",
         "enum E { A",
         "\"",
         "for",

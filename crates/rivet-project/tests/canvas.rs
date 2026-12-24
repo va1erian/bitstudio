@@ -13,6 +13,19 @@ const WIDTH: usize = 256;
 const CANVAS: &str = "canvas: (184, 120) = [rgb(255, 0, 0), rgb(0, 255, 0), rgb(255, 255, 0),
     rgb(0, 0, 255), rgb(255, 0, 255), rgb(0, 255, 255), rgb(255, 255, 255), rgb(255, 0, 0)];";
 
+/// Everything that lines can have of their own, made again in every frame. The
+/// colours are too dark to count, and the playfields stay where they were.
+const LINES: &str = "
+    const DUSK: gradient = gradient(0, rgb(0, 0, 36), 223, rgb(72, 0, 72));
+    const BAR: gradient = gradient(0, rgb(36, 0, 0), 15, rgb(0, 72, 0));
+    const STILL: wave = wave(0, 32);
+    system lines {
+        screen.gradient(DUSK, (screen.ticks % 32) as i16);
+        screen.bar(BAR, (screen.ticks % 200) as i16);
+        back.wave(0, 224, STILL, screen.ticks);
+        front.wave(0, 224, STILL, screen.ticks);
+    }";
+
 /// Which of red, green and blue are on in each pixel of the left 256 columns.
 fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
     let width = machine.size().0 as usize;
@@ -172,8 +185,10 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
             }
             if target.snes { screen.backdrop(rgb(0, 0, 0)); }
         }";
-    let picture = same_everywhere(source, 200);
-    assert!(picture.iter().filter(|p| **p != [false; 3]).count() == 15 * 23 * 35);
+    for lines in ["", LINES] {
+        let picture = same_everywhere(&format!("{source}{lines}"), 200);
+        assert!(picture.iter().filter(|p| **p != [false; 3]).count() == 15 * 23 * 35);
+    }
 }
 
 #[test]
@@ -186,17 +201,23 @@ fn no_frame_shows_parts_of_two_pictures() {
             back.canvas(2, 2);
             shade = if shade == 1 { 4 } else { 1 };
         }";
-    for target in Target::ALL {
-        let mut machine = machine(&format!("{CANVAS}\n{source}"), &Unsaved::new(), target);
+    let cases = Target::ALL.map(|target| [(target, ""), (target, LINES)]);
+    for (target, lines) in cases.into_iter().flatten() {
+        let source = format!("{CANVAS}\n{source}{lines}");
+        let mut machine = machine(&source, &Unsaved::new(), target);
         let mut changes = 0;
         let mut before = [false; 3];
         for frame in 0..200 {
             machine.step([Pad(0); 2]).expect("it runs");
             let picture = colours(machine.as_ref());
             let first = picture[16 * WIDTH + 16];
-            let whole =
-                (16..136).all(|y| picture[y * WIDTH + 16..][..184].iter().all(|&p| p == first));
-            assert!(whole, "frame {frame} on {}", target.title());
+            let shown = (16..136).flat_map(|y| &picture[y * WIDTH + 16..][..184]);
+            let others: Vec<_> = shown.filter(|&&p| p != first).collect();
+            // On a Mega Drive a division holds up the colour of a line, which
+            // then leaves a dot (docs/architecture.md, "Lines").
+            let dots = usize::from(target == Target::MegaDrive && !lines.is_empty());
+            let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
+            assert!(whole, "frame {frame} on {}: {others:?}", target.title());
             changes += u32::from(first != before);
             before = first;
         }

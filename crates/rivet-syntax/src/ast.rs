@@ -58,7 +58,9 @@ pub enum Item {
     /// `sound NAME { key: value, .. }`
     Sound(Name, Vec<Setting>),
     /// `music NAME { key: value, track { .. } .. }`
-    Music(Name, Vec<Setting>, Vec<Vec<Setting>>),
+    Music(Group),
+    /// `instrument NAME { key: value, fm { .. } wave { .. } }`
+    Instrument(Group),
 }
 
 /// The program's font.
@@ -125,6 +127,18 @@ pub struct Function {
     pub ret: Option<TypeRef>,
     /// Its statements.
     pub body: Block,
+}
+
+/// `name { key: value, block { .. } .. }`: a song, an instrument or a part of
+/// one.
+#[derive(Clone, Debug)]
+pub struct Group {
+    /// Its name, or the word that begins it.
+    pub name: Name,
+    /// Its settings.
+    pub settings: Vec<Setting>,
+    /// The blocks inside it.
+    pub groups: Vec<Group>,
 }
 
 /// A `key: value` of a sound.

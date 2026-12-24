@@ -1,7 +1,7 @@
 // The camp in the woods where the party rests while the menu is open.
 //
-// It is drawn in the cells of the windows, behind the sprites. So the map stays
-// in its own, and closing the menu only brings back the tiles of the area.
+// It is drawn in the cells of the windows, behind the sprites. So the ground of the
+// area stays in its own, and closing the menu only brings back the tops of things.
 
 tiles CAMP = "gfx/camp.png";
 // Two pictures of each: awake, and nodding.

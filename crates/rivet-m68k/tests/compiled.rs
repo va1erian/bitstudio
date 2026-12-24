@@ -25,7 +25,7 @@ resource angle: u8 = 0;
 
 event Bounced(who: Entity);
 
-sound PING { wave: square, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
+sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
 
 start {
     front.text(1, 1, "SCORE");
@@ -132,6 +132,7 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Stage => "hal_stage",
         HalOp::Pad => "hal_pad",
         HalOp::Voice => "hal_voice",
+        HalOp::Lines => "hal_lines",
         HalOp::Log => "",
         HalOp::DrawLetter => "hal_draw_letter",
         HalOp::ClearCanvas => "hal_clear_canvas",

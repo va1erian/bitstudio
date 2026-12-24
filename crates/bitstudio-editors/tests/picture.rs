@@ -7,8 +7,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use bitstudio_editors::{PictureWindow, open_picture};
-use common::{Scratch, ball, capture, child, read_picture, with_host, write_picture};
+use bitstudio_editors::PictureWindow;
+use common::{Scratch, ball, capture, child, open_picture, read_picture, with_host, write_picture};
+use rivet_mir::Target;
 use xui_canvas::snapshot::{Snapshot, SnapshotError, render_with, try_render};
 use xui_core::backend::BackendError;
 use xui_core::{Dip, Theme};
@@ -54,7 +55,7 @@ fn drive(path: PathBuf, messages: Vec<Msg>) -> (bool, Vec<PathBuf>) {
     let outcome = render_with(
         Snapshot::new(Dip(900.0), Dip(640.0)),
         move |ui| {
-            let app = PictureWindow::build(ui, path, move |saved| {
+            let app = PictureWindow::build(ui, path, Target::MegaDrive, move |saved| {
                 report.borrow_mut().push(saved.to_path_buf());
             })
             .map_err(|error| BackendError::Other(error.to_string()))?;
@@ -116,15 +117,25 @@ fn a_file_that_is_not_a_picture_is_not_opened() {
     let path = scratch.0.join("gfx/bad.png");
     fs::write(&path, b"not a picture").unwrap();
     with_host(Theme::light(), move |backend, ui| {
-        let error = open_picture(ui, &path, |_| {}).err().expect("refused");
+        let error = open_picture(ui, &path, Target::MegaDrive, |_| {})
+            .err()
+            .expect("refused");
         assert!(error.to_string().contains("bad.png"), "{error}");
-        assert!(open_picture(ui, path.with_file_name("none.png"), |_| {}).is_err());
+        assert!(
+            open_picture(
+                ui,
+                path.with_file_name("none.png"),
+                Target::MegaDrive,
+                |_| {}
+            )
+            .is_err()
+        );
         // A readable picture that Save would turn into a PNG under its name.
         let bmp = path.with_file_name("old.bmp");
         let model = xui_paint::Model::new(2, 2);
         let bytes = model.save_bytes(xui_paint::model::Format::Bmp).unwrap();
         fs::write(&bmp, bytes).unwrap();
-        assert!(open_picture(ui, &bmp, |_| {}).is_err());
+        assert!(open_picture(ui, &bmp, Target::MegaDrive, |_| {}).is_err());
         assert_eq!(backend.window_count(), 1);
         assert_eq!(fs::read(&path).unwrap(), b"not a picture");
     });
@@ -135,7 +146,7 @@ fn closing_an_untouched_window_closes_only_that_window() {
     let scratch = Scratch::new("close");
     let path = sprite(&scratch);
     with_host(Theme::light(), move |backend, ui| {
-        let window = open_picture(ui, &path, |_| {}).unwrap();
+        let window = open_picture(ui, &path, Target::MegaDrive, |_| {}).unwrap();
         backend.pump(child());
         assert!(window.is_open() && !window.has_unsaved_changes());
         window.request_close();
@@ -172,7 +183,7 @@ fn snapshots_of_the_paint_window() {
         let path = sprite(&scratch);
         let asked = path.clone();
         with_host(theme, move |backend, ui| {
-            let window = open_picture(ui, &path, |_| {}).unwrap();
+            let window = open_picture(ui, &path, Target::MegaDrive, |_| {}).unwrap();
             backend.pump(child());
             capture(backend, child(), &format!("paint-{name}.png"));
             assert!(window.is_open());
@@ -183,7 +194,7 @@ fn snapshots_of_the_paint_window() {
         let prompt = try_render(
             Snapshot::new(Dip(900.0), Dip(640.0)).theme(theme),
             move |ui| {
-                let app = PictureWindow::build(ui, asked, |_| {})
+                let app = PictureWindow::build(ui, asked, Target::MegaDrive, |_| {})
                     .map_err(|error| BackendError::Other(error.to_string()))?;
                 for message in dot(0, 0) {
                     ui.emit(message);

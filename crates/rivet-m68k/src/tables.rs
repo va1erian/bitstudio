@@ -2,72 +2,62 @@
 
 use std::fmt::Write as _;
 
+use rivet_mir::instruments::{FmInstrument, Operator};
+
 /// The 68000 and YM2612 clock of an NTSC console: the 53.693175 MHz master
 /// clock divided by 7 (jgenesis genesis-core/src/timing.rs).
 const CLOCK: f64 = 53_693_175.0 / 7.0;
 
-/// How the chip plays a wave: two pairs of operators, each a modulator that
-/// bends the phase of a carrier (algorithm 4). Values are in the order of the
-/// registers: modulator 1, modulator 2, carrier 1, carrier 2.
-struct Patch {
-    /// How much modulator 1 bends its own phase, 0-7.
-    feedback: u8,
-    /// Frequency as a multiple of the note's.
-    multiple: [u8; 4],
-    /// Attenuation at full volume in total-level steps of 0.75 dB. For a
-    /// modulator it sets how many harmonics its carrier gets.
-    level: [u8; 4],
-}
+/// The bytes of an instrument in the ROM.
+const RECORD: usize = 32;
 
-/// Square, pulse, triangle and saw. Found by a search for the harmonics, up to
-/// the 24th, of the waves that `rivet-pc` plays, and for their loudness beside
-/// each other, at several pitches, as feedback acts differently on each;
-/// `tests/sound.rs` measures them. The console's own filter takes 3 dB away at
-/// 3.4 kHz and more above (jgenesis genesis-config, `MODEL_1_VA2_LPF_CUTOFF`),
-/// so they are brighter by as much as it takes from a note of 400 Hz.
-///
-/// Then the same waves for notes from F#6 on (`HIGH_NOTE` in `runtime/defs.s`).
-/// The chip makes 53267 samples a second, and harmonics above half of that come
-/// back as wrong notes. So these are only the first two harmonics that each
-/// wave has, without modulation. They fit up to C#9.
-const PATCHES: [Patch; 8] = [
-    Patch {
-        feedback: 5,
-        multiple: [2, 6, 3, 1],
-        level: [18, 41, 12, 6],
-    },
-    Patch {
-        feedback: 5,
-        multiple: [1, 1, 2, 1],
-        level: [12, 40, 13, 17],
-    },
-    Patch {
-        feedback: 4,
-        multiple: [2, 2, 1, 1],
-        level: [18, 49, 47, 15],
-    },
-    Patch {
-        feedback: 5,
-        multiple: [1, 1, 3, 1],
-        level: [13, 53, 10, 6],
-    },
-    Patch::two_sines([1, 3], [8, 17]),
-    Patch::two_sines([1, 2], [17, 17]),
-    Patch::two_sines([1, 3], [14, 35]),
-    Patch::two_sines([1, 2], [16, 20]),
+/// The operators in the order of their registers: `$30` is the first's, `$34`
+/// the third's (YM2612 manual, "Register Overview"; jgenesis
+/// genesis-components/src/ym2612.rs, `write_operator_level_register`).
+const REGISTER_ORDER: [usize; 4] = [0, 2, 1, 3];
+
+/// Which operators are heard rather than bend another's phase, by algorithm, a
+/// bit each from the first (YM2612 manual, "Algorithm"; jgenesis, same file,
+/// `generate_sample`).
+const CARRIERS: [u8; 8] = [
+    0b1000, 0b1000, 0b1000, 0b1000, 0b1010, 0b1110, 0b1110, 0b1111,
 ];
 
-impl Patch {
-    const fn two_sines(multiple: [u8; 2], level: [u8; 2]) -> Patch {
-        Patch {
-            feedback: 0,
-            multiple: [1, 1, multiple[0], multiple[1]],
-            level: [127, 127, level[0], level[1]],
-        }
-    }
+/// The values of registers `$30` to `$80` for an operator.
+fn registers(operator: &Operator) -> [u8; 6] {
+    let o = operator;
+    // Detune is a sign and a size.
+    let detune = if o.detune < 0 { 4 } else { 0 } | o.detune.unsigned_abs();
+    [
+        detune << 4 | o.multiple,
+        o.level,
+        o.scaling << 6 | o.attack,
+        o.decay,
+        o.fade,
+        o.sustain << 4 | o.release,
+    ]
 }
 
-const ALGORITHM: u8 = 4;
+/// An instrument as `runtime/defs.s` describes it.
+fn record(instrument: &FmInstrument) -> [u8; RECORD] {
+    let mut out = [0; RECORD];
+    let FmInstrument::Patch(patch) = instrument else {
+        out[0] = 1;
+        return out;
+    };
+    let carriers = CARRIERS[usize::from(patch.algorithm & 7)];
+    out[2] = patch.feedback << 3 | patch.algorithm;
+    for (slot, operator) in REGISTER_ORDER.into_iter().enumerate() {
+        out[1] |= (carriers >> operator & 1) << slot;
+        for (group, value) in registers(&patch.operators[operator])
+            .into_iter()
+            .enumerate()
+        {
+            out[4 + group * 4 + slot] = value;
+        }
+    }
+    out
+}
 
 fn bytes(out: &mut String, label: &str, values: impl Iterator<Item = u32>) {
     let values: Vec<String> = values.map(|v| v.to_string()).collect();
@@ -81,20 +71,30 @@ fn f_number(note: f64) -> u32 {
     (144.0 * hertz * f64::from(1u32 << 17) / CLOCK).round() as u32
 }
 
+/// The period of the PSG's third tone that clocks its noise 32 times as fast as
+/// `note`, as on the other machines. The PSG runs at the master clock / 15; a
+/// tone flips every 16 * period clocks, and the noise moves on at every second
+/// flip (jgenesis genesis-core/src/timing.rs, ti-sn76489/src/lib.rs).
+fn noise_period(note: u32) -> u32 {
+    let hertz = 440.0 * ((f64::from(note) - 69.0) / 12.0).exp2();
+    let period = CLOCK * 7.0 / 15.0 / 32.0 / (32.0 * hertz);
+    (period.round() as u32).clamp(1, 1023)
+}
+
 /// Assembly text of every table.
-pub(crate) fn source() -> String {
+pub(crate) fn source(instruments: &[FmInstrument]) -> String {
     let mut out = String::from("pitch_table:\n");
     for step in 0..192 {
         let _ = writeln!(out, "    dc.w {}", f_number(60.0 + f64::from(step) / 16.0));
     }
-    let multiples = PATCHES.iter().flat_map(|p| p.multiple).map(u32::from);
-    bytes(&mut out, "patch_multiple", multiples);
-    let levels = PATCHES.iter().flat_map(|p| p.level).map(u32::from);
-    bytes(&mut out, "patch_level", levels);
-    let connections = PATCHES
-        .iter()
-        .map(|p| u32::from(p.feedback << 3 | ALGORITHM));
-    bytes(&mut out, "patch_connection", connections);
+    out.push_str("noise_period:\n");
+    for note in 0..128 {
+        let _ = writeln!(out, "    dc.w {}", noise_period(note));
+    }
+    // One that nobody plays, so that there is always a table.
+    let records = instruments.iter().chain([&FmInstrument::Noise]);
+    let records = records.flat_map(record).map(u32::from);
+    bytes(&mut out, "instrument_data", records);
     // A volume step is about 2 dB, or 8/3 total-level steps.
     let volumes = (0..16).map(|v| ((15 - v) * 8 + 1) / 3);
     bytes(&mut out, "volume_level", volumes);

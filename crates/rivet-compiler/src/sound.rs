@@ -1,96 +1,63 @@
 //! Sounds and songs, written as notes, become entries of the notes table.
 //!
-//! A track is `[wave, volume, decay, speed, slide, steps, step...]`; a step is
-//! 0 for silence, 1 to hold, or a pitch in sixteenths of a semitone. A song is
+//! A track is `[instrument, decay, slide, vibrato, volume, speed, steps,
+//! step...]`; a step is 0 for silence, 1 to hold, a pitch in sixteenths of a
+//! semitone, or [`HIT`] and the position of `[instrument, decay, slide,
+//! vibrato, pitch]`, for an instrument that is struck by its name. A song is
 //! `[tracks, track position...]`. Position 0 is never used, so that it can
 //! mean "nothing" in the prelude.
 
+use std::collections::HashMap;
+
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Expr, ExprKind, Name, Setting};
+use rivet_syntax::ast::{Expr, ExprKind, Group, Name, Setting};
 
 use crate::context::{Checked, Context, Symbol};
+use crate::instruments::{self, Manner};
 use crate::types::Type;
 
 /// Voices a song can use; the prelude keeps the others for effects.
 const MAX_TRACKS: usize = 4;
 const MAX_STEPS: usize = 1024;
-const WAVES: [&str; 5] = ["square", "pulse", "triangle", "saw", "noise"];
-
-struct Track {
-    wave: u16,
-    volume: u16,
-    decay: u16,
-    speed: u16,
-    slide: i16,
-    steps: Vec<u16>,
-}
-
-impl Track {
-    fn new(speed: u16) -> Track {
-        Track {
-            wave: 0,
-            volume: 12,
-            decay: 0,
-            speed,
-            slide: 0,
-            steps: Vec::new(),
-        }
-    }
-
-    fn words(self) -> Vec<i32> {
-        let slide = self.slide as u16;
-        let head = [
-            self.wave,
-            self.volume,
-            self.decay,
-            self.speed,
-            slide,
-            self.steps.len() as u16,
-        ];
-        head.into_iter().chain(self.steps).map(i32::from).collect()
-    }
-}
+/// What a track plays that names no instrument.
+const DEFAULT: &str = "lead";
+/// Marks a step that names an instrument. The table of notes has at most
+/// 16384 entries, and pitches end far below.
+const HIT: u16 = 0x8000;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, name: &'a Name, settings: &'a [Setting]) {
-    let at = track(cx, name.span, settings, Track::new(4)).map(|track| store(cx, track.words()));
+    let at = track(cx, name.span, settings, 4);
     cx.declare(name, Symbol::Value(Type::Sound, at.unwrap_or(0)));
 }
 
 /// Declares `music NAME { .. }`.
-pub fn music<'a>(
-    cx: &mut Context<'a>,
-    name: &'a Name,
-    settings: &'a [Setting],
-    tracks: &'a [Vec<Setting>],
-) {
-    let at = song(cx, name, settings, tracks);
-    cx.declare(name, Symbol::Value(Type::Music, at.unwrap_or(0)));
+pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
+    let at = song(cx, group);
+    cx.declare(&group.name, Symbol::Value(Type::Music, at.unwrap_or(0)));
 }
 
-fn song<'a>(
-    cx: &mut Context<'a>,
-    name: &'a Name,
-    settings: &'a [Setting],
-    tracks: &'a [Vec<Setting>],
-) -> Checked<i32> {
+fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<i32> {
     let mut speed = 6;
-    for setting in settings {
+    for setting in &group.settings {
         match setting.key.text.as_str() {
-            "speed" => speed = number(cx, &setting.value, 1..=60)? as u16,
+            "speed" => speed = cx.number(&setting.value, 1..=60)?,
             _ => return cx.error(setting.key.span, "a song has only `speed` and its tracks"),
         }
     }
+    let tracks = &group.groups;
     if tracks.is_empty() || tracks.len() > MAX_TRACKS {
         return cx.error(
-            name.span,
+            group.name.span,
             format!("a song has between 1 and {MAX_TRACKS} tracks"),
         );
     }
     let mut words = vec![tracks.len() as i32];
-    for settings in tracks {
-        let track = track(cx, name.span, settings, Track::new(speed))?;
-        words.push(store(cx, track.words()));
+    for block in tracks {
+        if block.name.text != "track" || !block.groups.is_empty() {
+            return cx.error(block.name.span, "a song has only `speed` and its tracks");
+        }
+        words.push(track(cx, group.name.span, &block.settings, speed)?);
     }
     Ok(store(cx, words))
 }
@@ -102,54 +69,66 @@ fn store(cx: &mut Context<'_>, words: Vec<i32>) -> i32 {
     at as i32
 }
 
+/// Stores a track and returns its position.
 fn track<'a>(
     cx: &mut Context<'a>,
     span: Span,
     settings: &'a [Setting],
-    mut track: Track,
-) -> Checked<Track> {
-    for Setting { key, value } in settings {
+    mut speed: i16,
+) -> Checked<i32> {
+    let mut volume = 12;
+    let mut steps = Vec::new();
+    let mut instrument = None;
+    let mut own = Vec::new();
+    for setting in settings {
+        let Setting { key, value } = setting;
         match key.text.as_str() {
-            "wave" => track.wave = wave(cx, value)?,
-            "volume" => track.volume = number(cx, value, 0..=15)? as u16,
-            "decay" => track.decay = number(cx, value, 0..=60)? as u16,
-            "speed" => track.speed = number(cx, value, 1..=60)? as u16,
-            "slide" => track.slide = number(cx, value, -256..=256)?,
-            "notes" => track.steps = notes(cx, value)?,
+            "instrument" => instrument = Some(value),
+            "volume" => volume = cx.number(value, 0..=15)?,
+            "speed" => speed = cx.number(value, 1..=60)?,
+            "notes" => steps = notes(cx, value)?,
+            // What the track says counts more than what its instrument does.
+            "decay" | "slide" | "vibrato" => own.push(setting),
             other => {
-                let help = "there are `wave`, `volume`, `decay`, `speed`, `slide` and `notes`";
+                let help = "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
+                    `vibrato` and `notes`";
                 return cx.error_help(key.span, format!("there is no setting `{other}`"), help);
             }
         }
     }
-    if track.steps.is_empty() {
+    if steps.is_empty() {
         return cx.error(span, "`notes` is missing");
     }
-    Ok(track)
-}
-
-fn number<'a>(
-    cx: &mut Context<'a>,
-    value: &'a Expr,
-    range: std::ops::RangeInclusive<i16>,
-) -> Checked<i16> {
-    let number = cx.eval(value, Type::I16)? as i16;
-    if !range.contains(&number) {
-        let message = format!("this goes from {} to {}", range.start(), range.end());
-        return cx.error(value.span, message);
-    }
-    Ok(number)
-}
-
-fn wave(cx: &mut Context<'_>, value: &Expr) -> Checked<u16> {
-    let known = match &value.kind {
-        ExprKind::Name(name) => WAVES.iter().position(|wave| wave == name),
-        _ => None,
+    let (number, mut manner) = match instrument {
+        Some(value) => named(cx, value)?,
+        None if steps.iter().any(|&step| (2..HIT).contains(&step)) => {
+            let (number, instrument) = instruments::number(cx, span, DEFAULT)?;
+            (number, instrument.manner)
+        }
+        // It only strikes instruments by name.
+        None => (0, Manner::default()),
     };
-    match known {
-        Some(index) => Ok(index as u16),
-        None => cx.error(value.span, format!("a wave is one of {}", WAVES.join(", "))),
+    for setting in own {
+        manner.set(cx, setting)?;
     }
+    let mut words = manner_words(number, manner).to_vec();
+    words.extend([i32::from(volume), i32::from(speed), steps.len() as i32]);
+    words.extend(steps.into_iter().map(i32::from));
+    Ok(store(cx, words))
+}
+
+fn manner_words(instrument: u16, manner: Manner) -> [i32; 4] {
+    let slide = i32::from(manner.slide as u16);
+    let (decay, vibrato) = (manner.decay.into(), manner.vibrato.into());
+    [instrument.into(), decay, slide, vibrato]
+}
+
+fn named(cx: &mut Context<'_>, value: &Expr) -> Checked<(u16, Manner)> {
+    let ExprKind::Name(name) = &value.kind else {
+        return cx.error(value.span, "expected the name of an instrument");
+    };
+    let (number, instrument) = instruments::number(cx, value.span, name)?;
+    Ok((number, instrument.manner))
 }
 
 fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<u16>> {
@@ -157,14 +136,17 @@ fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<u16>> {
         return cx.error(value.span, "notes are written as a string");
     };
     let mut steps = Vec::new();
+    let mut struck = HashMap::new();
     for word in text.split_whitespace().filter(|word| *word != "|") {
-        match step(word) {
-            Some(step) => steps.push(step),
+        let step = match step(word).or_else(|| struck.get(word).copied()) {
+            Some(step) => step,
             None => {
-                let help = "a note is like `C4`, `F#3` or `Bb5`; `.` is silence and `-` holds";
-                return cx.error_help(value.span, format!("`{word}` is not a note"), help);
+                let step = hit(cx, value.span, word)?;
+                struck.insert(word, step);
+                step
             }
-        }
+        };
+        steps.push(step);
     }
     if steps.is_empty() || steps.len() > MAX_STEPS {
         let message = format!("a track has between 1 and {MAX_STEPS} steps");
@@ -173,12 +155,30 @@ fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<u16>> {
     Ok(steps)
 }
 
+/// The step that strikes the instrument `name` at its own pitch.
+fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<u16> {
+    let Some(pitch) = cx.instruments.note_of(name) else {
+        let help = "a note is like `C4`, `F#3` or `Bb5`, or an instrument with a `note` of its \
+            own, such as `kick`; `.` is silence and `-` holds";
+        return cx.error_help(span, format!("`{name}` is not a note"), help);
+    };
+    let (number, instrument) = instruments::number(cx, span, name)?;
+    let mut words = manner_words(number, instrument.manner).to_vec();
+    words.push(pitch.into());
+    let at = store(cx, words);
+    Ok(HIT | at as u16)
+}
+
 fn step(word: &str) -> Option<u16> {
     match word {
-        "." => return Some(0),
-        "-" => return Some(1),
-        _ => {}
+        "." => Some(0),
+        "-" => Some(1),
+        note => pitch(note),
     }
+}
+
+/// The pitch of a note such as `C#4`: its MIDI number times 16.
+pub fn pitch(word: &str) -> Option<u16> {
     let mut chars = word.chars();
     let semitone = match chars.next()? {
         'C' => 0,

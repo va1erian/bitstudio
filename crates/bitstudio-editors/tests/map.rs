@@ -89,12 +89,24 @@ fn drive(
     shot: Option<String>,
     script: impl FnOnce(&Driver<'_, '_>) + 'static,
 ) -> Vec<PathBuf> {
+    drive_in(Dip(1100.0), Dip(720.0), root, theme, shot, script)
+}
+
+/// Like [`drive`], in a window of this size.
+fn drive_in(
+    width: Dip,
+    height: Dip,
+    root: &Path,
+    theme: Theme,
+    shot: Option<String>,
+    script: impl FnOnce(&Driver<'_, '_>) + 'static,
+) -> Vec<PathBuf> {
     let saves: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
     let window: Window = Rc::default();
     let file = MapFile::load(root, root.join("maps/level.map")).unwrap();
     let (report, slot, driven) = (Rc::clone(&saves), Rc::clone(&window), Rc::clone(&window));
     let outcome = render_with(
-        Snapshot::new(Dip(1100.0), Dip(720.0)).theme(theme),
+        Snapshot::new(width, height).theme(theme),
         move |ui| {
             let built = MapWindow::build(ui, file, move |path| {
                 report.borrow_mut().push(path.to_path_buf());
@@ -212,6 +224,34 @@ fn zoom_scroll_and_tile_set_choice() {
         assert!(driver.view(|view| view.has_unsaved_changes()));
         driver.send(MapMsg::Undo);
         assert!(!driver.view(|view| view.has_unsaved_changes()));
+    });
+}
+
+#[test]
+fn the_tile_palette_is_large_on_a_large_screen_and_zooms() {
+    let scratch = project("palette-zoom");
+    let root = scratch.0.clone();
+    let tile = |driver: &Driver<'_, '_>| {
+        driver.stage.ui().capture().unwrap();
+        driver.tile(4, 0).0 - driver.tile(3, 0).0
+    };
+    drive(&root, Theme::light(), None, move |driver| {
+        let fitted = tile(driver);
+        assert_eq!(fitted, 24);
+        driver.send(MapMsg::PaletteZoom(2));
+        assert_eq!(tile(driver), 40);
+        // The tile under the pointer is still the one that is chosen.
+        driver.click(driver.tile(4, 0));
+        driver.click(driver.cell(2, 2));
+        driver.send(MapMsg::Save);
+        driver.send(MapMsg::PaletteFit);
+        assert_eq!(tile(driver), fitted);
+    });
+    assert_eq!(saved_map(&root).get(2, 2), Some(4));
+    let shot = Some("map-4k.png".to_string());
+    let (width, height) = (Dip(3840.0), Dip(2160.0));
+    drive_in(width, height, &root, Theme::dark(), shot, move |driver| {
+        assert!(tile(driver) >= 88, "{}", tile(driver));
     });
 }
 

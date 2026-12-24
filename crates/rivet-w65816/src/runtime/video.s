@@ -113,6 +113,10 @@ rt_stage:
     .a8
     lda #$8F
     sta.l $002100
+; if lines
+    lda #$00
+    sta.l $00420C       ; no HDMA during long DMA; EndFrame turns it on again
+; end if
     rep #$20
     .a16
 ; Loads stage HAL0 while the picture is off. stage_data begins with the offset

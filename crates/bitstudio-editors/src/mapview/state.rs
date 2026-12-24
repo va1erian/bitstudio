@@ -178,6 +178,19 @@ impl State {
         self.revision += 1;
     }
 
+    /// Zooms the palette by `steps`, which then keeps its zoom.
+    pub(super) fn zoom_palette(&mut self, steps: i32) {
+        self.palette_zoomed = true;
+        self.palette.zoom_by(steps);
+        self.revision += 1;
+    }
+
+    /// Lets the palette follow the width of its panel again.
+    pub(super) fn fit_palette(&mut self) {
+        self.palette_zoomed = false;
+        self.revision += 1;
+    }
+
     pub(super) fn palette_pointer(&mut self, pointer: Pointer) {
         let before = self.palette.camera;
         if matches!(pointer, Pointer::Wheel { modifiers, .. } if modifiers.ctrl) {

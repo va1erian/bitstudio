@@ -42,6 +42,15 @@ impl FileStorage {
         }
     }
 
+    pub(super) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The hook told about each save.
+    pub(super) fn on_saved(&self) -> OnSaved {
+        Rc::clone(&self.on_saved)
+    }
+
     /// Whether `encoded` differs from what the file holds.
     pub(super) fn differs(&self, encoded: &[u8]) -> bool {
         *self.saved.borrow() != encoded

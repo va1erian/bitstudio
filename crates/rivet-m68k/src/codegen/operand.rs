@@ -71,6 +71,17 @@ impl Gen<'_> {
         Source::Memory(Self::memory(self.layout.globals[global.index()], size))
     }
 
+    /// The operand for `array[index]` if nothing has to be computed for it: the
+    /// index is a constant or a loop has a pointer to the element.
+    pub(super) fn element_at(&self, array: GlobalId, index: &Expr) -> Option<String> {
+        let Expr::Const(index, _) = *index else {
+            return self.walked(array, index);
+        };
+        let ty = self.program.globals[array.index()].ty;
+        let address = self.layout.globals[array.index()] + index as u32 * ty.bytes();
+        Some(absolute(address))
+    }
+
     /// `expr` as an operand of an instruction of size `size`, if it is one.
     pub(super) fn direct(&self, expr: &Expr, size: char) -> Option<Source> {
         match expr {
@@ -78,16 +89,12 @@ impl Gen<'_> {
             Expr::Local(id) => Some(self.local_source(*id, size)),
             Expr::Global(id) => Some(self.global_source(*id, size)),
             Expr::Elem(id, index) => {
-                let Expr::Const(index, _) = **index else {
-                    return None;
-                };
                 let ty = self.program.globals[id.index()].ty;
                 // A byte element is only a byte.
                 if ty == Ty::U8 && size != 'b' {
                     return None;
                 }
-                let address = self.layout.globals[id.index()] + index as u32 * ty.bytes();
-                Some(Source::Memory(absolute(address)))
+                self.element_at(*id, index).map(Source::Memory)
             }
             Expr::Table(id, index) => {
                 let Expr::Const(index, _) = **index else {

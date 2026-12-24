@@ -1,5 +1,5 @@
-//! The modal dialogs Paint opens: the Open/Save As pickers, the About box and
-//! the oversized-paste question.
+//! The modal dialogs Paint opens: the Open/Save As pickers and the
+//! oversized-paste question.
 //!
 //! [`Msg`] is `Copy`, so a dialog's payload (a path, the typed size) never rides
 //! in the message: the dialog's mapper parks it in a shared slot and raises a
@@ -11,9 +11,7 @@ use std::rc::Rc;
 
 use xui_core::app::Ui;
 use xui_core::backend::Result;
-use xui_core::widget::{
-    Dialog, FileDialog, FileSystem, TaskDialog, TaskDialogAction, TaskDialogIcon,
-};
+use xui_core::widget::{FileDialog, FileSystem, TaskDialog, TaskDialogAction, TaskDialogIcon};
 
 use crate::view::Msg;
 
@@ -104,36 +102,6 @@ fn accept(chosen: &Slot<PathBuf>, msg: Msg) -> impl Fn(PathBuf) -> Option<Msg> +
     move |path| {
         *chosen.borrow_mut() = Some(path);
         Some(msg)
-    }
-}
-
-/// The About box: one message dialog, built when first shown.
-#[derive(Default)]
-pub(super) struct AboutBox {
-    dialog: Option<Dialog<Msg>>,
-}
-
-impl AboutBox {
-    pub(super) fn is_open(&self) -> bool {
-        self.dialog.as_ref().is_some_and(Dialog::is_open)
-    }
-
-    /// Hides the box.
-    pub(super) fn close(&self) {
-        if let Some(dialog) = &self.dialog {
-            dialog.close();
-        }
-    }
-
-    pub(super) fn show(&mut self, ui: &Ui<Msg>) -> Result<()> {
-        let dialog = match self.dialog.take() {
-            Some(dialog) => dialog,
-            None => Dialog::message(ui, "About Paint", "Paint, the picture editor of BitStudio.")?
-                .on_action(|_| Some(Msg::DialogClosed)),
-        };
-        dialog.open();
-        self.dialog = Some(dialog);
-        Ok(())
     }
 }
 

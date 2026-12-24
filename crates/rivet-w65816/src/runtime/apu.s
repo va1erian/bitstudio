@@ -6,10 +6,11 @@ rt_sound_init:
 @clear:
     stz.w VOICE_WANT,x
     stz.w VOICE_HAS,x
+    stz.w VOICE_WAVE,x
+    stz.w VOICE_NEW,x
     dex
     dex
     bpl @clear
-    stz.w SND_KOF
     stz.w SND_NON
     stz.w SND_HEAD
     stz.w SND_TAIL

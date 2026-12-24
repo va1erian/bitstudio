@@ -3,7 +3,9 @@
 use super::form::Form;
 use super::layout::{Widgets, mount, target_command};
 use super::msg::{Cmd, Msg};
-use super::{chrome, documents::Tab, running::Running};
+use super::pictures::Moving;
+use super::tab::Tab;
+use super::{chrome, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{CheckResult, Checker};
 use crate::model::complete::Index;
@@ -79,6 +81,8 @@ pub struct Studio {
     pub(super) selected: Option<String>,
     pub(super) tabs: Vec<Tab>,
     pub(super) next_tab: u64,
+    /// Pictures on their way between a tab and a window.
+    pub(super) moving: Moving,
     pub(super) index: Rc<RefCell<Index>>,
     pub(super) checker: Checker,
     pub(super) generation: u64,
@@ -149,6 +153,7 @@ impl Studio {
             selected: None,
             tabs: Vec::new(),
             next_tab: 0,
+            moving: Moving::default(),
             index: Rc::default(),
             checker,
             generation: 0,
@@ -222,9 +227,9 @@ impl Studio {
         state.tabs = self
             .tabs
             .iter()
-            .map(|t| (t.document.name.clone(), t.document.dirty()))
+            .map(|t| (t.name().to_owned(), t.dirty()))
             .collect();
-        state.current = self.current_tab().map(|t| t.document.name.clone());
+        state.current = self.current_tab().map(|t| t.name().to_owned());
         state.problems = self.problems.iter().map(ToString::to_string).collect();
         state.checks = self.checks;
         state.checking = self.checked_generation != self.generation || self.debounce.pending();

@@ -226,7 +226,7 @@ mod tests {
     fn free_words_include_declared_names_and_keywords() {
         let found = words("let speed = 1;\n  bo");
         for word in [
-            "boost", "Speed", "STAR", "speed", "random", "while", "system",
+            "boost", "Speed", "STAR", "speed", "random", "while", "system", "piano",
         ] {
             assert!(found.contains(&word.to_owned()), "{word}");
         }

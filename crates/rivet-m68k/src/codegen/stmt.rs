@@ -25,6 +25,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::FillCanvas => "hal_fill_canvas",
         HalOp::ShowCanvas => "hal_show_canvas",
         HalOp::CanvasLeft => "hal_canvas_left",
+        HalOp::Lines => "hal_lines",
         HalOp::Log => return None,
     })
 }
@@ -33,6 +34,7 @@ impl Gen<'_> {
     pub(super) fn function_body(&mut self) {
         let func = self.function();
         self.calls = 0;
+        self.walks.enter();
         self.place(&format!("fn{}", self.func.0));
         self.out
             .push_str(&format!("; {}\n", func.name.escape_default()));
@@ -116,6 +118,7 @@ impl Gen<'_> {
     fn repeat(&mut self, cond: Option<&Expr>, body: &[Stmt], step: &[Stmt]) {
         let (top, test) = (self.label(), self.label());
         let (next, end) = (self.label(), self.label());
+        self.start_walk();
         if cond.is_some() {
             self.asm(format_args!("bra {test}"));
         }
@@ -124,6 +127,7 @@ impl Gen<'_> {
         self.block(body);
         self.place(&next);
         self.block(step);
+        self.finish_walk();
         self.loops.pop();
         self.place(&test);
         match cond {
@@ -167,6 +171,10 @@ impl Gen<'_> {
     /// Arguments go to the runtime's argument words, in order.
     fn hardware(&mut self, dst: Option<LocalId>, op: HalOp, args: &[Expr]) {
         let Some(routine) = routine(op) else { return };
+        if op == HalOp::Lines && self.program.assets.lines.is_empty() {
+            // Only runs of no lines are in range, and the runtime lacks it.
+            return;
+        }
         for (i, (arg, &ty)) in args.iter().zip(op.params()).enumerate() {
             debug_assert!(ty != Ty::I32);
             let address = super::HIGH + 2 * i as u32;
