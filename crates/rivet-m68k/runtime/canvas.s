@@ -27,6 +27,10 @@ hal_clear_canvas:
 
 ; (layer, x, y)
 hal_show_canvas:
+    ; A picture that is complete but in no cell yet makes way for this one, or the
+    ; sets would change places in the middle of it. First nothing more may come.
+    clr.w (rt_canvas_waits).w
+    clr.w (rt_canvas_there).w
     move.l (rt_args).w,(rt_canvas_layer).w
     move.w (rt_args+4).w,(rt_canvas_y).w
     move.w #canvas_tiles,(rt_canvas_waits).w
@@ -55,6 +59,9 @@ send_canvas_meanwhile:
     movem.l d0-d2/d4/a0,-(sp)
     jsr send_canvas
     movem.l (sp)+,d0-d2/d4/a0
+; if lines
+    move.l #CMD_CRAM,(VDP_CTRL).l       ; as restart_lines left it, for next_line
+; end if
 .none:
     rte
 

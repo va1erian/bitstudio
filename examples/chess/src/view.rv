@@ -135,8 +135,9 @@ resource arrived: bool = false;
 system show_view {
     let mut effort = EFFORT;
     if move_camera() {
-        // The menu has to see short presses, and the logo moves.
-        effort = if mode == Mode::Title { EFFORT * 2 } else if arrived { ARRIVAL } else { HURRY };
+        // Where the board turns by itself, short presses have to be seen.
+        let alone = mode == Mode::Title || mode == Mode::Over && !steering();
+        effort = if alone { EFFORT * 2 } else if arrived { ARRIVAL } else { HURRY };
     }
     if job == IDLE && out_of_date {
         out_of_date = false;

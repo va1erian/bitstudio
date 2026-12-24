@@ -39,6 +39,10 @@ rt_clear_canvas:
 
 ; (layer, x, y)
 rt_show_canvas:
+    ; A picture that is complete but in no cell yet makes way for this one, or the
+    ; sets would change places in the middle of it. First nothing more may come.
+    stz.w CANVAS_WAITS
+    stz.w CANVAS_THERE
     lda.b HAL0
     sta.w CANVAS_LAYER
     lda.b HAL1

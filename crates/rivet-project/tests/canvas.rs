@@ -247,7 +247,8 @@ fn no_frame_shows_parts_of_two_pictures() {
             back.canvas(2, 2);
             shade = if shade == 1 { 4 } else { 1 };
         }";
-    let cases = Target::ALL.map(|target| ["", LINES, SLOW].map(|more| (target, more)));
+    let both = format!("{LINES}{SLOW}");
+    let cases = Target::ALL.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
     for (target, more) in cases.into_iter().flatten() {
         let source = format!("{CANVAS}\n{source}{more}");
         let mut machine = machine(&source, &Unsaved::new(), target);
@@ -261,7 +262,7 @@ fn no_frame_shows_parts_of_two_pictures() {
             let others: Vec<_> = shown.filter(|&&p| p != first).collect();
             // On a Mega Drive a division holds up the colour of a line, which
             // then leaves a dot (docs/architecture.md, "Lines").
-            let dots = usize::from(target == Target::MegaDrive && more == LINES);
+            let dots = usize::from(target == Target::MegaDrive && more.contains(LINES));
             let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
             assert!(whole, "frame {frame} on {}: {others:?}", target.title());
             changes += u32::from(first != before);
@@ -269,5 +270,37 @@ fn no_frame_shows_parts_of_two_pictures() {
         }
         // The canvas goes up in every blank, also within a frame that is late.
         assert!(changes > 15, "{changes} pictures on {}", target.title());
+    }
+}
+
+#[test]
+fn a_picture_shown_twice_is_not_mixed_with_the_one_before() {
+    // The third picture goes up in late frames, and once all of it is there it is
+    // shown again elsewhere, without a look at `ready`. So nothing has put it in
+    // the cells yet.
+    let source = "
+        resource step: u8 = 0;
+        resource waste: u16 = 1;
+        fn waste_time() { for i in 0..20000 { waste = waste * 5 + 1; } }
+        system draw when step < 4 {
+            if step == 3 {
+                waste_time();
+                back.canvas(4, 4);
+                step = 4;
+                return;
+            }
+            if !canvas.ready() { return; }
+            step += 1;
+            canvas.rect(0, 0, canvas.width, canvas.height, step);
+            back.canvas(2, 2);
+        }";
+    for target in Target::ALL {
+        let picture = shown(source, 300, target);
+        // The first pictures were in cells further up and to the left.
+        for y in 32..152 {
+            let row = &picture[y * WIDTH + 32..][..184];
+            let whole = row.iter().all(|p| *p == [true, true, false]);
+            assert!(whole, "row {y} on {}", target.title());
+        }
     }
 }
