@@ -80,6 +80,8 @@ struct Walk {
 pub(super) struct Walks {
     /// By function, then by loop in the order the generator meets them.
     planned: Vec<Vec<Option<Walk>>>,
+    /// The address registers that some loop uses, as a bit mask.
+    used: u8,
     /// The next loop of the function being generated.
     next: usize,
     /// The loops around the statement being generated, the innermost last.
@@ -104,6 +106,7 @@ pub(super) fn plan(program: &Program, graph: &CallGraph, layout: &Layout) -> Wal
     }
     Walks {
         planned,
+        used: clobbers.iter().fold(0, |all, used| all | used),
         next: 0,
         active: Vec::new(),
     }
@@ -320,6 +323,12 @@ impl Uses {
 }
 
 impl Walks {
+    /// The address registers that no loop uses.
+    pub fn unused(&self) -> impl Iterator<Item = u8> + use<> {
+        let unused = REGISTERS & !self.used;
+        (0..8).filter(move |r| unused & (1 << r) != 0)
+    }
+
     /// Begins a function.
     pub fn enter(&mut self) {
         self.next = 0;

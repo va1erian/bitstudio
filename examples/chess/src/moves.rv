@@ -1,0 +1,231 @@
+// Finding moves, and the end of a game.
+
+// Lists of moves, one behind the other: the search has one for each move that it
+// looks ahead.
+const MOVES: u16 = 800;
+resource move_from: [u8; MOVES] = [0; MOVES];
+resource move_to: [u8; MOVES] = [0; MOVES];
+resource move_kind: [u8; MOVES] = [0; MOVES];
+// The most promising is tried first.
+resource move_order: [i16; MOVES] = [0; MOVES];
+resource moves_end: u16 = 0;
+
+// The piece whose moves are being listed: its row in `worth`, and what it is
+// worth where it stands.
+resource mover_row: u16 = 0;
+resource mover_worth: i16 = 0;
+resource mover_value: i16 = 0;
+
+const VALUES: [i16; 7] = [0, 100, 320, 330, 500, 900, 0];
+const CAPTURE: i16 = 4000;
+
+fn add_move(from: u8, to: u8, kind: u8) {
+    if moves_end == MOVES { return; }
+    move_from[moves_end] = from;
+    move_to[moves_end] = to;
+    move_kind[moves_end] = kind;
+    let taken = board[to];
+    let mut order = 0;
+    if taken != 0 {
+        // The best prey first, and of its hunters the cheapest.
+        order = CAPTURE + VALUES[taken & 7] * 4 - mover_value;
+    } else {
+        order = worth[mover_row | to as u16] - mover_worth;
+        if side != WHITE { order = -order; }
+    }
+    if kind == QUEEN { order += CAPTURE; }
+    move_order[moves_end] = order;
+    moves_end += 1;
+}
+
+// Appends the moves of the side that is next. Some may leave its king attacked.
+// Without `all`, only those that take something or make a queen.
+fn find_moves(all: bool) {
+    let mut square = 0 as u8;
+    while square < 128 {
+        let piece = board[square];
+        if piece != 0 && piece & 8 == side {
+            mover_row = (piece as u16) << 7;
+            mover_worth = worth[mover_row | square as u16];
+            mover_value = VALUES[piece & 7];
+            match piece & 7 {
+                PAWN => pawn_moves(square, all),
+                KNIGHT => steps(square, 0, 8, all),
+                BISHOP => slides(square, 8, 12, all),
+                ROOK => slides(square, 12, 16, all),
+                QUEEN => slides(square, 8, 16, all),
+                _ => {
+                    steps(square, 8, 16, all);
+                    if all && castling != 0 { castles(square); }
+                }
+            }
+        }
+        square += 1;
+        if square & 8 != 0 { square += 8; }
+    }
+}
+
+fn steps(from: u8, first: u8, end: u8, all: bool) {
+    for i in first..end {
+        let to = from + STEPS[i];
+        if to & OUTSIDE == 0 {
+            let there = board[to];
+            if there == 0 {
+                if all { add_move(from, to, PLAIN); }
+            } else if there & 8 != side {
+                add_move(from, to, PLAIN);
+            }
+        }
+    }
+}
+
+fn slides(from: u8, first: u8, end: u8, all: bool) {
+    for i in first..end {
+        let step = STEPS[i];
+        let mut to = from + step;
+        while to & OUTSIDE == 0 {
+            let there = board[to];
+            if there != 0 {
+                if there & 8 != side { add_move(from, to, PLAIN); }
+                break;
+            }
+            if all { add_move(from, to, PLAIN); }
+            to += step;
+        }
+    }
+}
+
+fn pawn_moves(from: u8, all: bool) {
+    let ahead = if side == WHITE { 16 as u8 } else { 240 as u8 };
+    let one = from + ahead;
+    let last = one < 16 || one >= 112;
+    if board[one] == 0 && (all || last) {
+        pawn_move(from, one, last, all);
+        let home = if side == WHITE { 1 as u8 } else { 6 as u8 };
+        if from >> 4 == home && board[one + ahead] == 0 { add_move(from, one + ahead, DOUBLE); }
+    }
+    pawn_takes(from, one - 1, last, all);
+    pawn_takes(from, one + 1, last, all);
+}
+
+fn pawn_takes(from: u8, to: u8, last: bool, all: bool) {
+    if to & OUTSIDE != 0 { return; }
+    if to == jumped {
+        add_move(from, to, EN_PASSANT);
+    } else if board[to] != 0 && board[to] & 8 != side {
+        pawn_move(from, to, last, all);
+    }
+}
+
+fn pawn_move(from: u8, to: u8, last: bool, all: bool) {
+    if !last {
+        add_move(from, to, PLAIN);
+        return;
+    }
+    add_move(from, to, QUEEN);
+    if all {
+        add_move(from, to, KNIGHT);
+        add_move(from, to, ROOK);
+        add_move(from, to, BISHOP);
+    }
+}
+
+fn castles(king: u8) {
+    let rights = if side == WHITE { castling } else { castling >> 2 };
+    if rights & 3 == 0 { return; }
+    let enemy = side ^ BLACK;
+    let short = rights & 1 != 0 && board[king + 1] == 0 && board[king + 2] == 0;
+    let long = rights & 2 != 0 && board[king - 1] == 0 && board[king - 2] == 0 && board[king - 3] == 0;
+    if !short && !long || attacked(king, enemy) { return; }
+    // Where the king arrives is looked at after the move, as with any other.
+    if short && !attacked(king + 1, enemy) { add_move(king, king + 2, CASTLE); }
+    if long && !attacked(king - 1, enemy) { add_move(king, king - 2, CASTLE); }
+}
+
+// Makes the list hold the moves that are allowed, and nothing else.
+fn find_allowed() {
+    moves_end = 0;
+    find_moves(true);
+    let checked = in_check();
+    let mut kept = 0 as u16;
+    for i in 0..moves_end {
+        make(move_from[i], move_to[i], move_kind[i]);
+        if is_safe(checked) {
+            move_from[kept] = move_from[i];
+            move_to[kept] = move_to[i];
+            move_kind[kept] = move_kind[i];
+            kept += 1;
+        }
+        take_back();
+    }
+    moves_end = kept;
+}
+
+// ---- The end ----
+
+// The positions since the last move that cannot be undone, as two numbers each.
+// A game is over long before the list is full.
+resource seen_a: [u16; 128] = [0; 128];
+resource seen_b: [u16; 128] = [0; 128];
+resource sum_a: u16 = 0;
+resource sum_b: u16 = 0;
+
+fn sum_up() {
+    sum_a = castling as u16 << 8 | side as u16;
+    sum_b = jumped as u16;
+    let mut square = 0 as u8;
+    while square < 128 {
+        let piece = board[square] as u16;
+        sum_a = sum_a * 31 + piece;
+        sum_b = (sum_b ^ piece) * 0x6255 + 0x3619;
+        square += 1;
+        if square & 8 != 0 { square += 8; }
+    }
+}
+
+// Notes the position on the board after a move of the game.
+fn remember() {
+    sum_up();
+    seen_a[quiet & 127] = sum_a;
+    seen_b[quiet & 127] = sum_b;
+}
+
+// How often the position was on the board before.
+fn times_seen() -> u8 {
+    let mut times = 0 as u8;
+    // Four moves are the shortest way back.
+    if quiet < 4 { return 0; }
+    sum_up();
+    for i in 0..quiet {
+        if seen_a[i & 127] == sum_a && seen_b[i & 127] == sum_b { times += 1; }
+    }
+    times
+}
+
+// Whether neither side has enough to win: a king alone, or with one minor piece.
+fn is_bare() -> bool {
+    let mut minor = 0;
+    for i in 0..128 as u8 {
+        let kind = board[i] & 7;
+        if kind == PAWN || kind == ROOK || kind == QUEEN { return false; }
+        if kind == KNIGHT || kind == BISHOP { minor += 1; }
+    }
+    minor < 2
+}
+
+enum Outcome { None, Mate, Stalemate, Moves, Repeated, Bare }
+
+// Needs the list of `find_allowed`, and `remember` for the position.
+fn outcome() -> Outcome {
+    if moves_end == 0 {
+        if in_check() { Outcome::Mate } else { Outcome::Stalemate }
+    } else if quiet >= 100 {
+        Outcome::Moves
+    } else if times_seen() >= 2 {
+        Outcome::Repeated
+    } else if is_bare() {
+        Outcome::Bare
+    } else {
+        Outcome::None
+    }
+}

@@ -53,6 +53,8 @@ pub enum Item {
     Map(Name, Name),
     /// `font = "path";`, `font: tiles = "path";` or `font: tiles;`
     Font(Font),
+    /// `canvas: (w, h) = [rgb(..), ..];`
+    Canvas(Canvas),
     /// `sound NAME { key: value, .. }`
     Sound(Name, Vec<Setting>),
     /// `music NAME { key: value, track { .. } .. }`
@@ -70,6 +72,17 @@ pub struct Font {
     pub tiles: Option<u32>,
     /// Its picture, unless it is the built-in one.
     pub path: Option<Name>,
+}
+
+/// The bitmap a program draws into.
+#[derive(Clone, Debug)]
+pub struct Canvas {
+    /// Where it is declared.
+    pub span: Span,
+    /// Width and height in pixels.
+    pub size: (u32, u32),
+    /// Its colours.
+    pub inks: Vec<Expr>,
 }
 
 /// A constant or a resource.

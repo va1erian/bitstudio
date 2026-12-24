@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod asm;
+mod canvas;
 mod codegen;
 mod rom;
 mod tables;

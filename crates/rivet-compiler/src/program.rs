@@ -12,7 +12,7 @@ use crate::instruments::{self, Instruments};
 use crate::lower::Lowerer;
 use crate::raster::Raster;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, inline, prune, sound};
+use crate::{Files, Options, Source, assets, collect, copies, inline, prune, sound};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -57,6 +57,7 @@ pub fn lower(
     };
     inline::forwarders(&mut program);
     prune::unused(&mut program);
+    program.funcs.iter_mut().for_each(copies::merge);
     program
 }
 
@@ -85,6 +86,14 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
     let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
     let (stages, at_first) = (taken.len() as u16, taken[0]);
     let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
+    let mut inks = vec![0];
+    inks.extend(graphics.inks.iter().map(|&n| i32::from(n)));
+    let ink_count = inks.len() as u16;
+    let inks = cx.table("__INKS".into(), Ty::U8, inks);
+    // 2^24 / n from 512 on; the first would not fit an `i16`.
+    let reciprocals = (512..1024).map(|n| ((1 << 24) / n).min(0x7FFF)).collect();
+    let reciprocals = cx.table("__RECIPROCALS".into(), Ty::I16, reciprocals);
+    let (canvas_width, canvas_height) = cx.canvas.unwrap_or((0, 0));
     let constants = [
         (
             "__ENTITIES",
@@ -111,6 +120,16 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
         ),
         ("__TAILS", Symbol::Table(Type::U8, tails, LETTERS as u16)),
         ("__HAS_TAILS", Symbol::Value(Type::Bool, has_tails.into())),
+        ("__INKS", Symbol::Table(Type::U8, inks, ink_count)),
+        ("__RECIPROCALS", Symbol::Table(Type::I16, reciprocals, 512)),
+        (
+            "__CANVAS_WIDTH",
+            Symbol::Value(Type::U16, canvas_width.into()),
+        ),
+        (
+            "__CANVAS_HEIGHT",
+            Symbol::Value(Type::U16, canvas_height.into()),
+        ),
         ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
     ];
     for (name, symbol) in constants {
@@ -130,6 +149,7 @@ fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<
         target: options.target,
         entities: options.entities.clamp(1, crate::MAX_ENTITIES),
         letter_tiles: 0,
+        canvas: None,
         symbols: HashMap::new(),
         constants: Vec::new(),
         enums: Vec::new(),

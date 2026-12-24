@@ -1,0 +1,55 @@
+// What a piece is worth, by the square it stands on: hundredths of a pawn.
+
+// The left half of the board, from White's first rank on. The right one mirrors it.
+const PLACES: [i16; 224] = [
+    // Pawns want to go on, those in the middle first.
+    0, 0, 0, 0, 5, 10, 8, -18, 4, 0, -4, 2, 0, 0, 8, 22,
+    6, 8, 14, 28, 14, 18, 28, 36, 50, 55, 60, 65, 0, 0, 0, 0,
+    // Knights are bad at the edge.
+    -50, -36, -30, -28, -38, -18, 0, 4, -28, 4, 12, 15, -28, 2, 16, 20,
+    -28, 4, 16, 22, -28, 4, 12, 16, -38, -18, 0, 2, -50, -38, -30, -28,
+    // Bishops
+    -18, -10, -14, -10, -8, 8, 2, 4, -8, 8, 9, 8, -8, 2, 10, 11,
+    -8, 5, 6, 11, -8, 2, 6, 10, -10, 0, 0, 0, -20, -10, -10, -10,
+    // Rooks
+    -2, -2, 3, 7, -5, 0, 0, 2, -5, 0, 0, 2, -5, 0, 0, 2,
+    -5, 0, 0, 2, -5, 0, 0, 2, 8, 12, 12, 12, 2, 2, 2, 2,
+    // Queens
+    -18, -10, -8, -3, -10, 0, 3, 2, -8, 3, 4, 4, -4, 0, 4, 5,
+    -4, 0, 4, 5, -8, 0, 4, 5, -10, 0, 0, 0, -18, -10, -8, -4,
+    // Kings hide in a corner while there are queens,
+    22, 32, 12, -4, 16, 14, -8, -12, -12, -20, -22, -24, -22, -30, -32, -40,
+    -30, -40, -42, -50, -30, -40, -42, -50, -30, -40, -42, -50, -30, -40, -42, -50,
+    // and go to the middle when these are gone.
+    -50, -32, -28, -26, -28, -20, -2, 0, -26, -6, 18, 26, -24, -4, 28, 36,
+    -22, -2, 28, 36, -20, 0, 20, 28, -24, -12, 0, 0, -48, -36, -28, -22,
+];
+
+// Fills in one kind, from one of the tables. With some luck of its own in every
+// number, no two games are the same.
+fn value_kind(kind: u8, place: u16, luck: u16) {
+    for i in 0..64 as u16 {
+        let file = i & 7;
+        let column = if file < 4 { file } else { 7 - file };
+        let value = VALUES[kind] + PLACES[place * 32 + (i >> 3) * 4 + column];
+        let square = (i & 56) << 1 | file;
+        let white = (kind as u16) << 7;
+        worth[white | square] = value + random(luck + 1) as i16;
+        worth[white | BLACK as u16 << 7 | square ^ 0x70] = -value - random(luck + 1) as i16;
+    }
+}
+
+fn value_pieces(luck: u16) {
+    for kind in 1..7 as u8 { value_kind(kind, kind as u16 - 1, luck); }
+}
+
+// When little is left on the board, the kings come out. To be called between moves.
+fn value_kings(luck: u16) {
+    let mut left = 0;
+    for i in 0..128 as u8 {
+        let kind = board[i] & 7;
+        if kind != PAWN && kind != KING { left += VALUES[kind]; }
+    }
+    value_kind(KING, if left < 2700 { 6 } else { 5 }, luck);
+    count_score();
+}

@@ -110,6 +110,25 @@ impl State {
                 }
                 None
             }
+            H::ClearCanvas => {
+                self.video.canvas.clear();
+                None
+            }
+            H::CanvasEdge => {
+                self.video.canvas.edge([(a, b), (c, d)])?;
+                None
+            }
+            H::FillCanvas => {
+                let color = index_below(a, 16, "colour")?;
+                self.video.canvas.fill(color as u8);
+                None
+            }
+            H::ShowCanvas => {
+                let layer = index_below(a, 2, "layer")?;
+                self.video.canvas.show(layer, b as u16, c as u16);
+                None
+            }
+            H::CanvasLeft => Some(self.video.canvas.left()),
         };
         if let Some(result) = result {
             self.vm.memory[call.dst.at()] = result;

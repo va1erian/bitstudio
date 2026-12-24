@@ -6,7 +6,7 @@ mod generate;
 
 use common::*;
 use rivet_machine::{Machine, Pad};
-use rivet_mir::assets::{LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
+use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
 use rivet_mir::instruments::{Envelope, WaveInstrument, WaveSource, Wavetable};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
@@ -28,6 +28,11 @@ fn rich() -> Program {
         hal(HalOp::Sprite, &[0, 0, 10, 10, 3]),
         hal(HalOp::Voice, &[2, 1, 900, 9]),
         hal(HalOp::DrawLetter, &[1, 40, -3]),
+        hal(HalOp::ClearCanvas, &[]),
+        hal(HalOp::CanvasEdge, &[7, 0, 4, 8]),
+        hal(HalOp::CanvasEdge, &[1, 8, 2, 0]),
+        hal(HalOp::FillCanvas, &[2]),
+        hal(HalOp::ShowCanvas, &[0, 3, 3]),
         hal(HalOp::Lines, &[0, 0, 224, 1, 5]),
         hal(HalOp::Lines, &[2, 0, 200, 0, -5]),
         hal(HalOp::Lines, &[2, 200, 24, 201, 0]),
@@ -49,6 +54,12 @@ fn rich() -> Program {
         pictures: vec![0x21; 32 * LETTERS],
         first: 1,
         tiles: 2,
+    };
+    program.assets.canvas = Canvas {
+        width: 1,
+        height: 1,
+        first: 1,
+        palette: 1,
     };
     program.assets.lines = (0..225).collect();
     let piece = Piece {
@@ -121,6 +132,27 @@ fn letters_need_their_pictures_and_tiles() {
             Err(error) => error.to_string(),
         };
         assert!(error.contains("letters"), "{error}");
+    }
+}
+
+#[test]
+fn a_canvas_needs_its_tiles() {
+    let broken: [fn(&mut Canvas); 4] = [
+        |canvas| canvas.first = 2,
+        |canvas| canvas.width = 33,
+        |canvas| canvas.height = 0,
+        |canvas| canvas.palette = 4,
+    ];
+    for change in broken {
+        let mut program = rich();
+        change(&mut program.assets.canvas);
+        let error = match build(&program) {
+            Ok(image) => Image::from_bytes(&image.to_bytes())
+                .expect_err("it does not fit")
+                .to_string(),
+            Err(error) => error.to_string(),
+        };
+        assert!(error.contains("canvas"), "{error}");
     }
 }
 

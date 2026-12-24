@@ -104,7 +104,7 @@ rt_sprite:
     lda.b HAL4
     and #$0003
     sta.b HAL4
-    beq @table
+    beq @upright
     ; Flipping needs the image's size, and mirrors its pieces.
     lda.l sprite_data,x
     sta.b T4
@@ -121,6 +121,25 @@ rt_sprite:
     beq @table
     lda #$8000
     tsb.b T6
+    bra @table
+@upright:
+    ; Wholly on the screen, and with room in the list for all of it?
+    lda #256
+    sec
+    sbc.l sprite_data,x
+    cmp.b HAL2
+    bcc @table
+    lda #224
+    sec
+    sbc.l sprite_data+2,x
+    cmp.b HAL3
+    bcc @table
+    lda.b T3
+    asl
+    asl
+    adc.b OAM_NEXT      ; the carry is clear
+    cmp #513
+    jcc whole_sprite
 @table:
     lda.b HAL1
     asl
@@ -240,6 +259,66 @@ rt_sprite:
     adc #8
     tax
     jmp @piece
+@done:
+    sty.b OAM_NEXT
+    rtl
+
+; The rest of rt_sprite for the header at X, if no piece of it can be over an
+; edge and none is flipped: they need no tests, which take most of the time.
+whole_sprite:
+    lda.b HAL1
+    asl
+    clc
+    adc.l sprite_data+6,x
+    tax
+    lda.l sprite_data,x
+    tax                 ; X = the first piece
+    lda.b HAL3
+    xba
+    ora.b HAL2
+    sta.b T2            ; x and y of the corner
+    ldy.b OAM_NEXT
+@piece:
+    lda.l sprite_data+2,x
+    xba
+    ora.l sprite_data,x
+    clc
+    adc.b T2
+    sta.w OAM,y
+    lda.l sprite_data+6,x
+    sta.w OAM+2,y
+    lda.l sprite_data+4,x
+    cmp #16
+    bne @small
+    phx
+    tya
+    and #$000C
+    lsr
+    tax
+    lda.l large_bits,x
+    sta.b T1
+    tya
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda.b T1
+    ora.w OAM_HIGH,x
+    sta.w OAM_HIGH,x
+    plx
+@small:
+    iny
+    iny
+    iny
+    iny
+    dec.b T3
+    beq @done
+    txa
+    clc
+    adc #8
+    tax
+    bra @piece
 @done:
     sty.b OAM_NEXT
     rtl

@@ -57,6 +57,7 @@ rt_end_frame:
     sta $2100
     rep #$20
     .a16
+    jsr.w upload_canvas
     jsr.w upload_letters
     lda.l $7E0000+LETTERS_LATE
     bne @rows_done
@@ -64,6 +65,7 @@ rt_end_frame:
 @rows_done:
     jsr.w read_pads
     plb
+    jsr.w place_canvas
 
     stz.b OAM_NEXT
     ldx #30

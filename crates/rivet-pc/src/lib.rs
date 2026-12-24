@@ -6,6 +6,7 @@
 
 mod audio;
 pub mod bundle;
+mod canvas;
 mod compile;
 mod image;
 mod machine;

@@ -9,6 +9,7 @@ mod assets;
 mod builtins;
 mod collect;
 mod context;
+mod copies;
 mod fold;
 mod inline;
 mod instruments;
@@ -77,6 +78,7 @@ const PRELUDE: &str = concat!(
     include_str!("prelude/numbers.rv"),
     include_str!("prelude/sound.rv"),
     include_str!("prelude/instruments.rv"),
+    include_str!("prelude/canvas.rv"),
 );
 
 /// Compiles a program.

@@ -30,6 +30,12 @@ rt_set_cell:
     cmp.w MAP,x
     beq @same           ; nothing to upload
     sta.w MAP,x
+    jsr.w mark_row
+@same:
+    rtl
+
+; Row HAL2 of layer HAL0 has changed.
+mark_row:
     lda.b HAL2
     and #$001F
     asl
@@ -40,14 +46,13 @@ rt_set_cell:
     tsb.b DIRTY
     lda.l dirty_high,x
     tsb.b DIRTY+2
-    rtl
+    rts
 @front:
     lda.l dirty_low,x
     tsb.b DIRTY+4
     lda.l dirty_high,x
     tsb.b DIRTY+6
-@same:
-    rtl
+    rts
 
 ; The 32-bit mask of each row, as two words.
 dirty_low:

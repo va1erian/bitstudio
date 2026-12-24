@@ -131,7 +131,11 @@ impl Index {
             Item::Sound(name, _) => self.global(name, "sound", Variable),
             Item::Music(song) => self.global(&song.name, "music", Variable),
             Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
-            Item::System(..) | Item::Start(..) | Item::Handler(..) | Item::Font(_) => {}
+            Item::System(..)
+            | Item::Start(..)
+            | Item::Handler(..)
+            | Item::Font(_)
+            | Item::Canvas(_) => {}
         }
     }
 }

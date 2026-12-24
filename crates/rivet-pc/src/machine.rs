@@ -144,6 +144,7 @@ impl Machine for PcMachine {
         let state = &mut self.state;
         state.video.render();
         state.video.clear_sprites();
+        state.video.send_canvas();
         state.synth.render(&mut state.audio);
         let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
         state.audio.drain(..excess);

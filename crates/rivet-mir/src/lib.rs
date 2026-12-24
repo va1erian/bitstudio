@@ -9,6 +9,7 @@
 pub mod assets;
 pub mod instruments;
 pub mod interp;
+pub mod liveness;
 mod print;
 mod program;
 mod target;

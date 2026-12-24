@@ -65,6 +65,11 @@ impl<'a> Lowerer<'_, 'a> {
             ("pad2", _) => return self.button("__held2", name).map(Some),
             ("screen", "width") => Value::constant(Type::I16, i32::from(width)),
             ("screen", "height") => Value::constant(Type::I16, i32::from(height)),
+            ("canvas", "width" | "height") => {
+                let (width, height) = self.canvas_size(name)?;
+                let side = if name.text == "width" { width } else { height };
+                Value::constant(Type::I16, i32::from(side))
+            }
             ("screen", "ticks") => self.prelude_global("__ticks"),
             ("script", "running") => self.prelude_global("__scripted"),
             ("target", "pc" | "megadrive" | "snes") => {
@@ -244,10 +249,25 @@ impl<'a> Lowerer<'_, 'a> {
                 "declare how many with `font: 100;` or `font: 100 = \"picture.png\";`",
             );
         }
+        if object == "canvas" || name.text == "canvas" {
+            self.canvas_size(name)?;
+        }
         self.cx.raster.colored |= builtins::colors_lines(function);
         self.cx.raster.scrolled |= builtins::scrolls_lines(function);
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
+    }
+
+    /// The size of the canvas, which must have been declared.
+    fn canvas_size(&mut self, name: &Name) -> Checked<(u16, u16)> {
+        match self.cx.canvas {
+            Some(size) => Ok(size),
+            None => self.cx.error_help(
+                name.span,
+                "there is no canvas",
+                "declare its size and colours with `canvas: (128, 96) = [rgb(255, 255, 255)];`",
+            ),
+        }
     }
 
     /// `TILES.at(n)` of tiles with one palette, whose cells are consecutive.

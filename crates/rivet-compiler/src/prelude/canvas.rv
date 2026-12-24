@@ -1,0 +1,188 @@
+// The part of the prelude for the canvas: a bitmap, and solids drawn into it.
+//
+// `__CANVAS_WIDTH` and `__CANVAS_HEIGHT` are its sides in pixels, `__INKS` is the
+// palette entry of each of its colours, and `__RECIPROCALS` helps to divide.
+
+fn __canvas_clear() {
+    hal::clear_canvas();
+}
+
+fn __canvas_ready() -> bool {
+    hal::canvas_left() == 0
+}
+
+fn __show_canvas(layer: u8, x: i16, y: i16) {
+    hal::show_canvas(layer, x as u16, y as u16);
+}
+
+fn __canvas_fill(ink: u8) {
+    hal::fill_canvas(__INKS[ink]);
+}
+
+fn __canvas_edge(x0: i16, y0: i16, x1: i16, y1: i16) {
+    // Compared as `u16`, what is above the canvas is far below it.
+    if y0 as u16 <= __CANVAS_HEIGHT && y1 as u16 <= __CANVAS_HEIGHT {
+        hal::canvas_edge(x0, y0, x1, y1);
+    } else if y0 < y1 {
+        __cut_edge(x0, y0, x1, y1, true);
+    } else {
+        // Both shapes at a side cut it alike, so that they still meet.
+        __cut_edge(x1, y1, x0, y0, false);
+    }
+}
+
+// The part on the canvas of a side from the upper to the lower end.
+fn __cut_edge(x0: i16, y0: i16, x1: i16, y1: i16, down: bool) {
+    let height = __CANVAS_HEIGHT as i16;
+    if y1 <= 0 || y0 >= height { return; }
+    let top = y0.max(0);
+    let bottom = y1.min(height);
+    let from = __crossing(x0, y0, x1, y1, top);
+    let to = __crossing(x0, y0, x1, y1, bottom);
+    if down { hal::canvas_edge(from, top, to, bottom); } else { hal::canvas_edge(to, bottom, from, top); }
+}
+
+// Where a side is at the height `y`.
+fn __crossing(x0: i16, y0: i16, x1: i16, y1: i16, y: i16) -> i16 {
+    let across = x1 as i32 - x0 as i32;
+    let along = y as i32 - y0 as i32;
+    x0 + (across * along / (y1 as i32 - y0 as i32)) as i16
+}
+
+fn __canvas_rect(x: i16, y: i16, w: i16, h: i16, ink: u8) {
+    __canvas_edge(x + w, y, x + w, y + h);
+    __canvas_edge(x, y + h, x, y);
+    __canvas_fill(ink);
+}
+
+fn __canvas_triangle(x0: i16, y0: i16, x1: i16, y1: i16, x2: i16, y2: i16, ink: u8) {
+    __canvas_edge(x0, y0, x1, y1);
+    __canvas_edge(x1, y1, x2, y2);
+    __canvas_edge(x2, y2, x0, y0);
+    __canvas_fill(ink);
+}
+
+fn __canvas_quad(
+    x0: i16, y0: i16, x1: i16, y1: i16, x2: i16, y2: i16, x3: i16, y3: i16, ink: u8,
+) {
+    __canvas_edge(x0, y0, x1, y1);
+    __canvas_edge(x1, y1, x2, y2);
+    __canvas_edge(x2, y2, x3, y3);
+    __canvas_edge(x3, y3, x0, y0);
+    __canvas_fill(ink);
+}
+
+// A line is a shape too: as wide as it moves sideways from one row to the next.
+fn __canvas_line(x0: i16, y0: i16, x1: i16, y1: i16, ink: u8) {
+    let up = y1 < y0;
+    let from = if up { x1 } else { x0 };
+    let to = if up { x0 } else { x1 };
+    let top = y0.min(y1);
+    let rows = (y1 - y0).abs() + 1;
+    let width = (to - from).abs() / rows + 1;
+    let half = width >> 1;
+    __canvas_edge(from - half + width, top, to - half + width, top + rows);
+    __canvas_edge(to - half, top + rows, from - half, top);
+    __canvas_fill(ink);
+}
+
+// ---- Space ----
+//
+// Lengths and factors are 256 times as large in here, so that a product of two
+// takes the consoles one multiplication of 16 bits.
+
+// The camera: how far it is turned and tilted, and its distance.
+resource __turn_sin: i16 = 0;
+resource __turn_cos: i16 = 256;
+resource __tilt_sin: i16 = 0;
+resource __tilt_cos: i16 = 256;
+resource __distance: i16 = 1024;
+
+// Where the points are on the canvas, and how far away.
+resource __point_x: [i16; 256] = [0; 256];
+resource __point_y: [i16; 256] = [0; 256];
+resource __point_depth: [i16; 256] = [0; 256];
+
+// What `__look` found: right, down and away as the camera sees it.
+resource __seen_x: i16 = 0;
+resource __seen_y: i16 = 0;
+resource __seen_z: i16 = 0;
+
+fn __canvas_camera(turn: u8, tilt: u8, distance: fix) {
+    __turn_sin = (sin(turn) * 256.0) as i16;
+    __turn_cos = (cos(turn) * 256.0) as i16;
+    __tilt_sin = (sin(tilt) * 256.0) as i16;
+    __tilt_cos = (cos(tilt) * 256.0) as i16;
+    __distance = (distance * 256.0) as i16;
+}
+
+fn __look(x: fix, y: fix, z: fix) {
+    let right = (x * 256.0) as i16;
+    let up = (y * 256.0) as i16;
+    let ahead = (z * 256.0) as i16;
+    __seen_x = ((right as i32 * __turn_cos as i32 - ahead as i32 * __turn_sin as i32) >> 8) as i16;
+    let away = ((right as i32 * __turn_sin as i32 + ahead as i32 * __turn_cos as i32) >> 8) as i16;
+    __seen_y = ((-(up as i32 * __tilt_cos as i32) - away as i32 * __tilt_sin as i32) >> 8) as i16;
+    __seen_z = ((away as i32 * __tilt_cos as i32 - up as i32 * __tilt_sin as i32) >> 8) as i16;
+}
+
+// Something at distance 1 is 256 pixels large. To divide by the distance, it is
+// halved until it is an index of the table, which makes up for the rest.
+fn __project(n: u8, x: i16, y: i16, z: i16) {
+    __point_depth[n] = z;
+    let mut distance = z;
+    let mut halved = 0 as u16;
+    while distance >= 1024 {
+        distance >>= 1;
+        halved += 1;
+    }
+    let part = __RECIPROCALS[(distance.max(512) - 512) as u16];
+    __point_x[n] = ((x as i32 * part as i32) >> 16) as i16 >> halved;
+    __point_x[n] += __CANVAS_WIDTH as i16 / 2;
+    __point_y[n] = ((y as i32 * part as i32) >> 16) as i16 >> halved;
+    __point_y[n] += __CANVAS_HEIGHT as i16 / 2;
+}
+
+fn __canvas_point(n: u8, x: fix, y: fix, z: fix) {
+    __look(x, y, z);
+    __project(n, __seen_x, __seen_y, __seen_z + __distance);
+}
+
+// The camera turns the first point and the step, and then only adds.
+fn __canvas_row(n: u8, count: u8, x: fix, y: fix, z: fix, dx: fix, dy: fix, dz: fix) {
+    __look(x, y, z);
+    let mut right = __seen_x;
+    let mut down = __seen_y;
+    let mut away = __seen_z + __distance;
+    __look(dx, dy, dz);
+    for i in 0..count {
+        __project(n + i, right, down, away);
+        right += __seen_x;
+        down += __seen_y;
+        away += __seen_z;
+    }
+}
+
+fn __canvas_x(n: u8) -> i16 {
+    __point_x[n]
+}
+
+fn __canvas_y(n: u8) -> i16 {
+    __point_y[n]
+}
+
+fn __canvas_depth(n: u8) -> fix {
+    __point_depth[n] as fix * 0.00390625
+}
+
+fn __canvas_face(a: u8, b: u8, c: u8, d: u8, ink: u8) {
+    __canvas_edge(__point_x[a], __point_y[a], __point_x[b], __point_y[b]);
+    __canvas_edge(__point_x[b], __point_y[b], __point_x[c], __point_y[c]);
+    __canvas_edge(__point_x[c], __point_y[c], __point_x[d], __point_y[d]);
+    __canvas_edge(__point_x[d], __point_y[d], __point_x[a], __point_y[a]);
+    __canvas_fill(ink);
+}
+
+fn __canvas_wire(a: u8, b: u8, ink: u8) {
+    __canvas_line(__point_x[a], __point_y[a], __point_x[b], __point_y[b], ink);
+}

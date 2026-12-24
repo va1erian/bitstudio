@@ -154,6 +154,23 @@ fn letters_need_tiles_to_be_drawn_into() {
 }
 
 #[test]
+fn a_canvas_is_declared_once_with_a_size_and_colours() {
+    body("canvas.clear();", "there is no canvas");
+    body("back.canvas(0, 0);", "there is no canvas");
+    let canvas = |size: &str, inks: &str| format!("canvas: {size} = [{inks}];");
+    one(&canvas("(100, 64)", "rgb(1, 2, 3)"), "multiples of 8");
+    one(&canvas("(264, 64)", "rgb(1, 2, 3)"), "up to 256x224");
+    one(&canvas("(64, 0)", "rgb(1, 2, 3)"), "multiples of 8");
+    one(&canvas("(64, 64)", ""), "between 1 and 15 colours");
+    one(
+        &canvas("(64, 64)", &["rgb(1, 2, 3)"; 16].join(", ")),
+        "not 16",
+    );
+    one(&canvas("(64, 64)", "5"), "expected `color`");
+    one(&canvas("(8, 8)", "rgb(0, 0, 0)").repeat(2), "one canvas");
+}
+
+#[test]
 fn gradients_and_waves_are_checked() {
     let gradient = |args: &str| format!("const A: gradient = gradient({args});");
     for (args, part) in [

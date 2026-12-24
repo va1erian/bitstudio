@@ -5,6 +5,7 @@ use rivet_mir::assets::{Assets, Load, Piece, SpriteImage, Stage};
 
 use super::area::Area;
 use super::budget::{Budget, Size};
+use super::canvas;
 use super::lettering::{self, Room};
 use super::tiles::{Tile, TilePlan, entries, tile};
 use super::{Packed, Packer, SpriteSheet, TileSet};
@@ -142,6 +143,8 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     for i in widest_first(tile_plans.iter().map(|p| p.1)) {
         firsts[i] = area.run(tile_plans[i].0.tiles.len(), tile_plans[i].1);
     }
+    let canvas_place = packer.canvas.as_ref().and(places.last());
+    let canvas = canvas::reserve(packer, canvas_place, &mut area, &mut sizes);
     let mut letter_room = Room::new(packer, cell_tiles(target), &mut area, &mut sizes);
     let budget = Budget { packer };
     match target {
@@ -199,6 +202,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     };
     let mut parts = vec![blank];
     parts.extend(letter_room.part(packer));
+    parts.extend(canvas::part(packer, canvas));
     parts.extend(
         tile_plans
             .iter()
@@ -236,6 +240,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
             .zip(places)
             .map(|((plan, at), place)| plan.image(at, place.palette))
             .collect(),
+        canvas,
         ..Assets::default()
     };
     if packer.stages.is_empty() {
@@ -255,6 +260,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         tile_sets,
         letter_cell,
         letters_taken: letter_room.taken,
+        inks: canvas::inks(packer, canvas_place),
     })
 }
 

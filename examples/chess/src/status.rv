@@ -1,0 +1,94 @@
+// The words around the board.
+
+const LEFT: i16 = VIEW_X;
+const RIGHT_END: i16 = VIEW_X + canvas.width / 8;
+const TOP_LINE: i16 = 1;
+const BOTTOM: i16 = 23;
+
+const KIND_NAMES: [text; 7] = ["      ", "PAWN  ", "KNIGHT", "BISHOP", "ROOK  ", "QUEEN ", "KING  "];
+
+fn clear_line(row: i16) {
+    front.fill(0, row, screen.width / 8, 1, blank);
+}
+
+fn centred(row: i16, words: text) {
+    clear_line(row);
+    front.text((screen.width / 8 - words.len()) / 2, row, words);
+}
+
+fn write_square(x: i16, y: i16, square: u8) {
+    front.put(x, y, letter(65 + (square & 7)));
+    front.put(x + 1, y, letter(49 + (square >> 4)));
+}
+
+// Whose turn it is, and the move before.
+fn show_status() {
+    clear_line(TOP_LINE);
+    front.text(LEFT, TOP_LINE, if side == WHITE { "WHITE TO MOVE" } else { "BLACK TO MOVE" });
+    front.number(RIGHT_END - 9, TOP_LINE, (turns / 2 + 1) as i32, 3);
+    if last_from != NOWHERE {
+        write_square(RIGHT_END - 5, TOP_LINE, last_from);
+        front.text(RIGHT_END - 3, TOP_LINE, "-");
+        write_square(RIGHT_END - 2, TOP_LINE, last_to);
+    }
+    clear_line(TOP_LINE + 2);
+    if in_check() { centred(TOP_LINE + 2, "CHECK!"); }
+    centred(BOTTOM + 2, if is_human() { "A:MOVE  B:BACK  C+<>:TURN" } else { "C+<>:TURN  START:LEAVE" });
+}
+
+fn show_thinking() {
+    centred(BOTTOM, "I AM THINKING...");
+}
+
+fn show_square() {
+    clear_line(BOTTOM);
+    write_square(LEFT + 9, BOTTOM, cursor);
+    front.text(LEFT + 13, BOTTOM, KIND_NAMES[shown[cursor] & 7]);
+}
+
+// What a pawn becomes: left and right change it.
+fn ask_kind() -> u8 {
+    let mut kind = QUEEN;
+    clear_line(BOTTOM);
+    centred(BOTTOM + 2, "<> A: THE PAWN BECOMES THIS");
+    loop {
+        front.text(LEFT + 11, BOTTOM, KIND_NAMES[kind]);
+        wait(1);
+        if confirmed() { return kind; }
+        if pad.pressed.left || pad2.pressed.left {
+            kind = if kind == KNIGHT { QUEEN } else { kind - 1 };
+            play(TICK);
+        }
+        if pad.pressed.right || pad2.pressed.right {
+            kind = if kind == QUEEN { KNIGHT } else { kind + 1 };
+            play(TICK);
+        }
+    }
+    QUEEN
+}
+
+fn wants_to_leave() -> bool {
+    centred(BOTTOM, "LEAVE THIS GAME?");
+    centred(BOTTOM + 2, "A:YES   B:NO");
+    wait(1);
+    while !confirmed() && !cancelled() { wait(1); }
+    let yes = pad.pressed.a || pad2.pressed.a;
+    show_status();
+    clear_line(BOTTOM);
+    wait(1);
+    yes
+}
+
+fn show_end(end: Outcome) {
+    clear_line(TOP_LINE + 2);
+    let words = match end {
+        Outcome::Mate => if side == WHITE { "CHECKMATE - BLACK WINS" } else { "CHECKMATE - WHITE WINS" },
+        Outcome::Stalemate => "STALEMATE - A DRAW",
+        Outcome::Moves => "50 MOVES - A DRAW",
+        Outcome::Repeated => "THREE TIMES THE SAME - A DRAW",
+        _ => "NOBODY CAN WIN - A DRAW",
+    };
+    centred(TOP_LINE + 2, words);
+    centred(BOTTOM, "PRESS START");
+    centred(BOTTOM + 2, "C+<>:TURN");
+}

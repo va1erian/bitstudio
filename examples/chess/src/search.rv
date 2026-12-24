@@ -1,0 +1,251 @@
+// The computer's player.
+//
+// It looks a few moves ahead, and then on along captures until all is quiet,
+// leaving out what a good enemy would never allow (alpha-beta). Functions may not
+// call themselves, so each ply, a move of one side, has its place in arrays.
+
+const MATE: i16 = 30000;
+const DEEPEST: u16 = 16;
+
+resource ply: u16 = 0;
+// Up to this ply all moves are looked at, and beyond it only captures.
+resource horizon: u16 = 0;
+// The list of moves of a ply, and the next one to try.
+resource list_from: [u16; DEEPEST] = [0; DEEPEST];
+resource list_next: [u16; DEEPEST] = [0; DEEPEST];
+resource list_end: [u16; DEEPEST] = [0; DEEPEST];
+// What the side to move has for certain, and what its enemy will not exceed.
+resource low: [i16; DEEPEST] = [0; DEEPEST];
+resource high: [i16; DEEPEST] = [0; DEEPEST];
+resource best: [i16; DEEPEST] = [0; DEEPEST];
+resource checked: [bool; DEEPEST] = [false; DEEPEST];
+resource looks_at_all: [bool; DEEPEST] = [false; DEEPEST];
+resource any_allowed: [bool; DEEPEST] = [false; DEEPEST];
+// The quiet move that was last too good at a ply is often good again.
+resource killer_from: [u8; DEEPEST] = [0; DEEPEST];
+resource killer_to: [u8; DEEPEST] = [0; DEEPEST];
+
+resource choice: u16 = 0;
+resource chosen_from: u8 = 0;
+resource chosen_to: u8 = 0;
+resource chosen_kind: u8 = 0;
+// How good the choice is for the side that made it.
+resource chosen_value: i16 = 0;
+
+// ---- Time ----
+//
+// The picture and the music go on while the computer thinks, so it does as many
+// steps in a frame as the machine can: more after a frame that was in time, and
+// fewer after a late one. Only every second frame is a new one then: to draw the
+// pieces takes much of a frame, and nothing moves.
+
+const FRAMES: u16 = if target.pc { 1 } else { 2 };
+const FEWEST: i16 = 8;
+const MOST: i16 = if target.pc { 3000 } else { 400 };
+// To list all moves, or the captures, takes as long as so many other steps.
+const LISTING: i16 = 14;
+const LISTING_CAPTURES: i16 = 7;
+resource portion: i16 = 16;
+resource steps_left: i16 = 16;
+resource last_seen: u16 = 0;
+resource time_left: u16 = 0;
+
+fn breathe() {
+    wait(1);
+    let passed = screen.ticks - last_seen;
+    last_seen = screen.ticks;
+    if passed > FRAMES {
+        portion = (portion - (portion >> 3)).max(FEWEST);
+    } else {
+        portion = (portion + 2).min(MOST);
+    }
+    steps_left = portion;
+    time_left -= passed.min(time_left);
+}
+
+// ---- Searching ----
+
+// Chooses a move in at most `time` frames, up to `depth` plies ahead. There must
+// be an allowed one.
+fn think(depth: u16, time: u16) {
+    time_left = time;
+    last_seen = screen.ticks;
+    for i in 0..DEEPEST { killer_from[i] = NOWHERE; }
+    moves_end = 0;
+    find_moves(true);
+    list_from[0] = 0;
+    list_end[0] = moves_end;
+    checked[0] = in_check();
+    looks_at_all[0] = true;
+    for plies in 1..=depth {
+        horizon = plies;
+        let done = search();
+        // Of a search that ran out of time, only what beats the choice before
+        // counts, and that one is tried first.
+        if best[0] > -MATE { choose(choice, best[0]); }
+        if !done || chosen_value.abs() > MATE - 100 { break; }
+    }
+}
+
+fn choose(index: u16, value: i16) {
+    chosen_from = move_from[index];
+    chosen_to = move_to[index];
+    chosen_kind = move_kind[index];
+    chosen_value = value;
+    move_order[index] = 20000;
+}
+
+// Finds the best move of the list at ply 0. False if there was no time.
+fn search() -> bool {
+    ply = 0;
+    list_next[0] = 0;
+    moves_end = list_end[0];
+    low[0] = -MATE;
+    high[0] = MATE;
+    best[0] = -MATE;
+    any_allowed[0] = false;
+    loop {
+        if low[ply] >= high[ply] || !pick() {
+            if ply == 0 { return true; }
+            leave();
+        } else {
+            step();
+        }
+        steps_left -= 1;
+        if steps_left <= 0 {
+            breathe();
+            if time_left == 0 && chosen_ready() {
+                while ply > 0 {
+                    ply -= 1;
+                    take_back();
+                }
+                return false;
+            }
+        }
+    }
+    false
+}
+
+// The first search, of one ply, is always finished.
+fn chosen_ready() -> bool {
+    horizon > 1
+}
+
+// Brings the most promising of the moves that are left to the front.
+fn pick() -> bool {
+    let next = list_next[ply];
+    let end = list_end[ply];
+    if next >= end { return false; }
+    let mut top = next;
+    let mut order = move_order[next];
+    for i in next + 1..end {
+        if move_order[i] > order {
+            order = move_order[i];
+            top = i;
+        }
+    }
+    if top != next { swap(top, next); }
+    list_next[ply] = next + 1;
+    true
+}
+
+fn swap(a: u16, b: u16) {
+    let from = move_from[a];
+    let to = move_to[a];
+    let kind = move_kind[a];
+    let order = move_order[a];
+    move_from[a] = move_from[b];
+    move_to[a] = move_to[b];
+    move_kind[a] = move_kind[b];
+    move_order[a] = move_order[b];
+    move_from[b] = from;
+    move_to[b] = to;
+    move_kind[b] = kind;
+    move_order[b] = order;
+}
+
+// Plays the move that was picked and looks at what the enemy can do.
+fn step() {
+    let move = list_next[ply] - 1;
+    let to = move_to[move];
+    // A capture that is still not enough need not be tried.
+    if !looks_at_all[ply] && best[ply] + VALUES[board[to] & 7] + 200 < low[ply] && move_kind[move] == PLAIN {
+        return;
+    }
+    make(move_from[move], to, move_kind[move]);
+    if !is_safe(checked[ply]) {
+        take_back();
+        return;
+    }
+    any_allowed[ply] = true;
+    if ply == 0 && times_seen() > 0 {
+        // What was there before may well come again, and then it is a draw.
+        take_back();
+        raise(0);
+        return;
+    }
+    ply += 1;
+    low[ply] = -high[ply - 1];
+    high[ply] = -low[ply - 1];
+    enter();
+}
+
+// Begins a ply: the list of its moves.
+fn enter() {
+    list_from[ply] = moves_end;
+    list_next[ply] = moves_end;
+    any_allowed[ply] = false;
+    let check = gives_check();
+    checked[ply] = check;
+    let all = ply < horizon || check && ply < horizon + 3;
+    looks_at_all[ply] = all;
+    if all {
+        best[ply] = -MATE;
+        find_moves(true);
+        steps_left -= LISTING;
+        prefer_killer();
+    } else {
+        // Nobody has to take anything.
+        best[ply] = if side == WHITE { score } else { -score };
+        low[ply] = low[ply].max(best[ply]);
+        if low[ply] < high[ply] && ply < DEEPEST - 1 {
+            find_moves(false);
+            steps_left -= LISTING_CAPTURES;
+        }
+    }
+    list_end[ply] = moves_end;
+}
+
+fn prefer_killer() {
+    let from = killer_from[ply];
+    let to = killer_to[ply];
+    if from == NOWHERE { return; }
+    for i in list_from[ply]..moves_end {
+        if move_from[i] == from && move_to[i] == to { move_order[i] += 2000; }
+    }
+}
+
+// Ends a ply, and tells the one before how good its move was.
+fn leave() {
+    let mut value = best[ply];
+    if looks_at_all[ply] && !any_allowed[ply] {
+        // A mate that is near is better than one that is far.
+        value = if checked[ply] { ply as i16 - MATE } else { 0 };
+    }
+    moves_end = list_from[ply];
+    ply -= 1;
+    take_back();
+    raise(-value);
+}
+
+fn raise(value: i16) {
+    if value <= best[ply] { return; }
+    let move = list_next[ply] - 1;
+    best[ply] = value;
+    if ply == 0 { choice = move; }
+    low[ply] = low[ply].max(value);
+    if value >= high[ply] && board[move_to[move]] == 0 {
+        killer_from[ply] = move_from[move];
+        killer_to[ply] = move_to[move];
+    }
+}

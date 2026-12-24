@@ -306,6 +306,78 @@ A letter drawn covers what was right of it in its tiles and keeps what was left,
 write a line from left to right. It costs a console about a thirtieth of a frame,
 many times a tile of `front.text`. Write a text when it changes, not in every frame.
 
+### The canvas
+
+A bitmap to draw into, for lines, shapes and solids in space:
+
+```rust
+canvas: (224, 128) = [rgb(219, 182, 146), rgb(146, 73, 36), rgb(255, 255, 255)];
+
+resource turn: u8 = 0;
+
+system show when canvas.ready() {
+    canvas.clear();
+    canvas.camera(turn, 24, 7.0);
+    canvas.row(0, 2, -1.0, 0.0, 1.0, 2.0, 0.0, 0.0);     // points 0 and 1: far
+    canvas.row(2, 2, -1.0, 0.0, -1.0, 2.0, 0.0, 0.0);    // points 2 and 3: near
+    canvas.face(0, 1, 3, 2, 1);                          // a square on the ground
+    front.canvas(6, 6);
+    turn += 2;
+}
+```
+
+A program has one canvas. Its sides are multiples of 8, up to 256x224, and it has 1
+to 15 colours, the **inks**, numbered from 1; ink 0 is transparent and wipes. What is
+drawn stays until `clear`, and later shapes cover earlier ones. Positions are `i16`
+pixels from its corner, and what is outside of it is cut off.
+
+| | |
+|---|---|
+| `canvas.clear()` | makes it transparent |
+| `canvas.rect(x, y, w, h, ink)` | |
+| `canvas.line(x0, y0, x1, y1, ink)` | |
+| `canvas.triangle(x0, y0, x1, y1, x2, y2, ink)` | |
+| `canvas.quad(x0, y0, x1, y1, x2, y2, x3, y3, ink)` | four corners without a dent |
+| `canvas.edge(x0, y0, x1, y1)`, `canvas.fill(ink)` | any shape that each line crosses once: its sides, then its colour |
+| `front.canvas(x, y)`, `back.canvas(x, y)` | shows it on a playfield, from the tile at `x`, `y` on |
+| `canvas.ready()` | whether the picture shown last is complete |
+| `canvas.width`, `canvas.height` | constants |
+
+Corners go **clockwise**. A shape whose corners go the other way is seen from behind
+and draws nothing. Shapes that share a side fit without a gap or an overlap.
+
+`front.canvas` sends a picture to the screen, which takes some frames; until it is
+complete, the one before stays. **Wait for `canvas.ready()` before drawing the next**,
+or it mixes with this one. The new picture is shown at the end of the first frame
+in which `ready` is true, together with the sprites of that frame. A canvas of up to
+16 tiles in height changes at once, and of a higher one the lower part may follow a
+frame later. On a Mega Drive no part of a canvas is sent in a frame that changes
+colours or fades, and on neither console in one that draws letters with `write`, so a
+game that does this in every frame never gets to see it.
+
+**Space.** `x` goes to the right, `y` up and `z` away. The camera looks at 0, 0, 0,
+which is in the middle of the canvas:
+
+| | |
+|---|---|
+| `canvas.camera(turn, tilt, distance)` | how far it is around, and how far above, in 256ths of a full turn, and its distance |
+| `canvas.point(n, x, y, z)` | puts point `n`, of 256, in space |
+| `canvas.row(n, count, x, y, z, dx, dy, dz)` | puts `count` points in a line, a step apart; much faster than one by one |
+| `canvas.face(a, b, c, d, ink)` | a face between four points, clockwise as seen from its front; for a triangle, repeat the last |
+| `canvas.wire(a, b, ink)` | a line between two points |
+| `canvas.x(n)`, `canvas.y(n)`, `canvas.depth(n)` | where a point is on the canvas, and its distance, to put sprites into the scene |
+
+Something of size 1 at distance 1 is 256 pixels large. Points and `camera` must come
+in this order, and lengths, distance included, stay below 64. Nothing comes nearer
+than 2: a camera does not go through things. There is no depth buffer, so draw what
+is far first.
+
+The canvas takes twice its tiles of the playfields' 1024 (1536 on Mega Drive, with
+the sprites). A canvas of 224x128 is on its way for 3 frames on Mega Drive and 4 on
+Super Nintendo, and a small face takes a console about a tenth of a frame. So let a
+picture take its time over several frames, as [Chess 3D](../examples/chess) does, and
+keep what moves in sprites.
+
 ### Lines with a colour or a scroll of their own
 
 The backdrop can change its colour from line to line, and a playfield its scroll:
@@ -358,7 +430,8 @@ and 4%. A period that is a power of two is faster.
 
 On a **Mega Drive**, a division just before a change of colour delays it, and the
 first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. The border above the picture has the
+avoid many divisions in a game with bars. Each slanted side of a
+shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 
 `target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them

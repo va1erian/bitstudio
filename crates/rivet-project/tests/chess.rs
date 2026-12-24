@@ -1,0 +1,231 @@
+//! The chess of `examples/chess`: its rules, against the known numbers of
+//! positions, and its player, against problems with one solution.
+
+mod common;
+
+use common::machine;
+use rivet_machine::{Pad, script::Script};
+use rivet_project::{Project, Target, Unsaved};
+
+/// The files that know chess. They need nothing of the screen.
+const CHESS: &str = concat!(
+    include_str!("../../../examples/chess/src/rules.rv"),
+    include_str!("../../../examples/chess/src/moves.rv"),
+    include_str!("../../../examples/chess/src/values.rv"),
+    include_str!("../../../examples/chess/src/search.rv"),
+);
+
+/// Runs `source` on the PC, which stops at any wrong index, until it has logged
+/// `lines` lines.
+fn logged(source: &str, lines: usize) -> Vec<String> {
+    let mut machine = machine(&format!("{CHESS}\n{source}"), &Unsaved::new(), Target::Pc);
+    let mut log = Vec::new();
+    for _ in 0..60_000 {
+        machine.step([Pad(0); 2]).expect("it runs");
+        log.extend(machine.take_log());
+        if log.len() >= lines {
+            return log;
+        }
+    }
+    panic!("only {log:?}");
+}
+
+/// Counts the positions after `depth` moves. Every one of them must be taken
+/// back without a trace, and every short cut agree with the long way.
+const COUNT: &str = "
+fn count(depth: u16) -> i32 {
+    let mut found = 0 as i32;
+    let mut turns = 0;
+    moves_end = 0; ply = 0;
+    list_from[0] = 0; list_next[0] = 0; checked[0] = in_check();
+    find_moves(true);
+    list_end[0] = moves_end;
+    loop {
+        if list_next[ply] == list_end[ply] {
+            if ply == 0 { return found; }
+            moves_end = list_from[ply];
+            ply -= 1;
+            take_back();
+        } else {
+            let i = list_next[ply];
+            list_next[ply] = i + 1;
+            make(move_from[i], move_to[i], move_kind[i]);
+            let safe = is_safe(checked[ply]);
+            if safe == attacked(king_at[(side ^ BLACK) >> 3], side) { log(-1); }
+            if safe {
+                if ply + 1 == depth {
+                    found += 1;
+                    take_back();
+                } else {
+                    ply += 1;
+                    checked[ply] = gives_check();
+                    if checked[ply] != in_check() { log(-2); }
+                    let counted = score;
+                    count_score();
+                    if counted != score { log(-3); }
+                    list_from[ply] = moves_end;
+                    list_next[ply] = moves_end;
+                    find_moves(true);
+                    list_end[ply] = moves_end;
+                }
+            } else {
+                take_back();
+            }
+            turns += 1;
+            if turns == 500 { turns = 0; wait(1); }
+        }
+    }
+    0
+}";
+
+/// The numbers are those of <https://www.chessprogramming.org/Perft_Results>.
+#[test]
+fn every_position_has_the_right_number_of_moves() {
+    let source = format!(
+        "{COUNT}
+        start {{
+            make_lines();
+            value_pieces(5);
+            set_up(OPENING);
+            log(count(1)); log(count(2)); log(count(3)); log(count(4));
+            set_up(\"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -\");
+            log(count(1)); log(count(2)); log(count(3));
+            set_up(\"8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -\");
+            log(count(1)); log(count(2)); log(count(3)); log(count(4));
+            set_up(\"r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -\");
+            log(count(1)); log(count(2)); log(count(3));
+            set_up(\"rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ -\");
+            log(count(1)); log(count(2)); log(count(3));
+        }}"
+    );
+    let expected = [
+        20, 400, 8902, 197_281, 48, 2039, 97_862, 14, 191, 2812, 43_238, 6, 264, 9467, 44, 1486,
+        62_379,
+    ];
+    assert_eq!(
+        logged(&source, expected.len()),
+        expected.map(|n: i32| n.to_string())
+    );
+}
+
+/// The move that the player chooses, as `from to`.
+fn choice(position: &str, depth: u16) -> String {
+    let source = format!(
+        "start {{
+            make_lines();
+            value_pieces(0);
+            set_up(\"{position}\");
+            value_kings(0);
+            think({depth}, 60000);
+            log(chosen_from as i32); log(chosen_to as i32); log(chosen_value as i32);
+        }}"
+    );
+    let log = logged(&source, 3);
+    let name = |square: &str| {
+        let square: u8 = square.parse().expect("a square");
+        format!("{}{}", char::from(b'a' + (square & 7)), (square >> 4) + 1)
+    };
+    format!("{}{} {}", name(&log[0]), name(&log[1]), log[2])
+}
+
+#[test]
+fn the_player_finds_what_is_there() {
+    // Mate in one, on the back rank.
+    assert_eq!(choice("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -", 2), "a1a8 29999");
+    // Mate in two: one rook takes the seventh rank, and the other the last.
+    assert!(choice("7k/8/8/8/8/8/R7/1R4K1 w - -", 4).ends_with(" 29997"));
+    // Black takes a queen that nobody guards.
+    assert!(choice("4k3/8/8/3q4/8/8/8/3QK3 b - -", 3).starts_with("d5d1"));
+    // A pawn that is guarded is no prey for a queen.
+    assert!(!choice("4k3/2p5/3p4/8/8/8/3Q4/4K3 w - -", 1).starts_with("d2d6"));
+    // The knight attacks king and queen at once.
+    assert!(choice("q3k3/8/8/3N4/8/8/8/4K3 w - -", 3).starts_with("d5c7"));
+}
+
+/// How a game stands after the moves, given as squares `from, to`.
+fn outcome(position: &str, quiet: u8, moves: &[[u8; 2]]) -> i32 {
+    let moves: String = moves
+        .iter()
+        .map(|[from, to]| format!("make({from}, {to}, PLAIN); made = 0; remember();"))
+        .collect();
+    let source = format!(
+        "start {{
+            make_lines();
+            value_pieces(0);
+            set_up(\"{position}\");
+            quiet = {quiet};
+            remember();
+            {moves}
+            find_allowed();
+            log(outcome() as i32);
+        }}"
+    );
+    logged(&source, 1)[0].parse().expect("a number")
+}
+
+#[test]
+fn games_end_when_they_should() {
+    let [none, mate, stalemate, fifty, repeated, bare] = [0, 1, 2, 3, 4, 5];
+    assert_eq!(outcome("7k/5Q2/6K1/8/8/8/8/8 b - -", 0, &[]), stalemate);
+    assert_eq!(outcome("7k/6Q1/6K1/8/8/8/8/8 b - -", 0, &[]), mate);
+    // Mate counts before the fifty moves.
+    assert_eq!(outcome("7k/6Q1/6K1/8/8/8/8/8 b - -", 100, &[]), mate);
+    let rook = "4k3/8/8/8/8/8/8/R3K3 w - -";
+    assert_eq!(outcome(rook, 99, &[]), none);
+    assert_eq!(outcome(rook, 99, &[[0, 1]]), fifty);
+    assert_eq!(outcome("4k3/8/8/8/8/8/8/4KB2 w - -", 0, &[]), bare);
+    assert_eq!(outcome("4k3/8/8/8/8/8/P7/4K3 w - -", 0, &[]), none);
+    // Rook and king go away and back: the third time is a draw, not the second.
+    let round = [[0, 1], [116, 117], [1, 0], [117, 116]];
+    assert_eq!(outcome(rook, 0, &round), none);
+    assert_eq!(outcome(rook, 0, &[round, round].concat()), repeated);
+}
+
+/// The pixels in the blue that marks the last move.
+fn marked(picture: &[u8]) -> usize {
+    let blue = |p: &&[u8]| p[0] < 130 && (90..170).contains(&p[1]) && p[2] > 180;
+    picture.chunks(4).filter(blue).count()
+}
+
+/// Starts a game, moves the king's pawn, and waits for the answer.
+fn begins(target: Target) {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/chess");
+    let game = Project::open(root)
+        .expect("a manifest")
+        .build(target)
+        .expect("it builds");
+    let mut machine = game.machine().expect("it loads");
+    let pads = "150 1 start\n155 1 none\n500 1 a\n505 1 none\n520 1 up\n525 1 none
+        540 1 up\n545 1 none\n560 1 a\n565 1 none";
+    let pads = Script::parse(pads).expect("a script");
+    let mut moves = Vec::new();
+    let mut before = 0;
+    for frame in 0..1500 {
+        machine.step(pads.pads(frame)).expect("it runs");
+        // The black pieces have a little of that blue too.
+        let now = marked(machine.picture());
+        if frame > 500 && now.abs_diff(before) > 100 {
+            moves.push(frame);
+        }
+        before = now;
+    }
+    let [own, answer] = moves[..] else {
+        panic!("{moves:?} on {}", target.title())
+    };
+    assert!(own < answer, "{moves:?}");
+}
+
+#[test]
+fn a_game_begins_on_the_pc() {
+    begins(Target::Pc);
+}
+
+#[test]
+fn a_game_begins_on_the_mega_drive() {
+    begins(Target::MegaDrive);
+}
+
+#[test]
+fn a_game_begins_on_the_super_nintendo() {
+    begins(Target::Snes);
+}

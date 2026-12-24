@@ -63,6 +63,17 @@ rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
 rt_letters_from equ rt_base+$400 ; words: the tiles of letters to upload,
 rt_letters_to  equ rt_base+$402 ; from the first up to before this one
 rt_letters_late equ rt_base+$404 ; word: for how many blanks rows waited for them
+                        ; $406 to $413 are those of lines.s
+rt_canvas_waits equ rt_base+$414 ; word: tiles of the canvas still to send,
+rt_canvas_there equ rt_base+$416 ; word: and whether all are there but not in cells
+rt_canvas_set  equ rt_base+$418 ; word: the set of tiles they go to, by its first one
+rt_canvas_layer equ rt_base+$41A ; words: where its corner goes
+rt_canvas_x    equ rt_base+$41C
+rt_canvas_y    equ rt_base+$41E
+rt_canvas_top  equ rt_base+$420 ; words: the rows of the shape being given
+rt_canvas_bottom equ rt_base+$422
+rt_canvas_rows equ rt_base+$424 ; long: rows of the last picture's cells still to send,
+rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed rows
 
 ; A voice record.
 V_VOL   equ 0

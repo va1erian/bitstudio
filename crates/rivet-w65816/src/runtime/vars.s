@@ -4,6 +4,8 @@ HAL1 = $02
 HAL2 = $04
 HAL3 = $06
 HAL4 = $08
+CANVAS_TOP = $0A        ; the rows of the shape being given: the first,
+CANVAS_BOTTOM = $0C     ; and the one behind the last
 FRAME = $30             ; vertical blanks counted by the NMI handler
 LAST_FRAME = $32
 PADS = $34              ; two words
@@ -43,7 +45,16 @@ LETTERS_LATE = $231A    ; for how many blanks rows waited for them
                        ; $231C to $2325 are those of lines.s
 VOICE_WAVE = $2330      ; per voice: its wave, how many frames that has left,
                        ; 1 + the instrument whose envelope is set, let go
-VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note
+VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note,
+                       ; at the same steps of 8 bytes, so up to $2389
+CANVAS_WAITS = $2390    ; tiles of the canvas still to send,
+CANVAS_THERE = $2392    ; and whether all are there but not in cells yet
+CANVAS_SET = $2394      ; the set of tiles they go to, in words from the first
+CANVAS_LAYER = $2396    ; where its corner goes
+CANVAS_X = $2398
+CANVAS_Y = $239A
+CANVAS_ROWS = $239C     ; 32 bits: rows of the last picture's cells still to send,
+CANVAS_SHOWN = $23A0    ; and where in DIRTY those of its layer are
 SND_QUEUE = $2400       ; 128 words: register, value
 LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

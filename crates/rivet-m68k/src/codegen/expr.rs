@@ -3,7 +3,8 @@
 use rivet_mir::{Expr, GlobalId, TableId, Ty, UnOp};
 
 use super::Gen;
-use super::operand::{Source, absolute, move_size, op_size};
+use super::operand::{Source, move_size, op_size};
+use super::usage::Array;
 
 impl Gen<'_> {
     /// Loads a constant of type `ty`.
@@ -140,30 +141,30 @@ impl Gen<'_> {
         format!("d{d}.{size}")
     }
 
-    /// The array's address, element size and total size.
-    pub(super) fn array(&self, id: GlobalId) -> (u32, Ty, u32) {
+    /// The type of the array's elements, and its total size.
+    pub(super) fn array(&self, id: GlobalId) -> (Ty, u32) {
         let global = &self.program.globals[id.index()];
         let bytes = global.ty.bytes() * u32::from(global.len.unwrap_or(1));
-        (self.layout.globals[id.index()], global.ty, bytes)
+        (global.ty, bytes)
     }
 
-    /// Reads the element at `(a0,index)` into `d`.
-    fn read_indexed(&mut self, ty: Ty, index: &str, d: u8) {
+    /// Reads the element at `index` behind address register `a` into `d`.
+    fn read_indexed(&mut self, ty: Ty, a: u8, index: &str, d: u8) {
         if ty == Ty::U8 && !index.starts_with(&format!("d{d}")) {
             // Clearing first is shorter, when that does not lose the index.
             self.asm(format_args!("moveq #0,d{d}"));
-            self.asm(format_args!("move.b (a0,{index}),d{d}"));
+            self.asm(format_args!("move.b (a{a},{index}),d{d}"));
         } else if ty == Ty::U8 {
-            self.asm(format_args!("move.b (a0,{index}),d{d}"));
+            self.asm(format_args!("move.b (a{a},{index}),d{d}"));
             self.asm(format_args!("andi.w #$ff,d{d}"));
         } else {
             let size = move_size(ty);
-            self.asm(format_args!("move.{size} (a0,{index}),d{d}"));
+            self.asm(format_args!("move.{size} (a{a},{index}),d{d}"));
         }
     }
 
     fn element(&mut self, id: GlobalId, index: &Expr, d: u8) {
-        let (address, ty, bytes) = self.array(id);
+        let (ty, bytes) = self.array(id);
         if let Some(at) = self.element_at(id, index) {
             // Only byte elements get here: wider ones are direct operands.
             self.asm(format_args!("moveq #0,d{d}"));
@@ -171,15 +172,15 @@ impl Gen<'_> {
             return;
         }
         let index = self.offset(index, ty.bytes(), bytes, d);
-        self.asm(format_args!("lea {},a0", absolute(address)));
-        self.read_indexed(ty, &index, d);
+        let a = self.base(Array::Global(id), 0);
+        self.read_indexed(ty, a, &index, d);
     }
 
     fn table(&mut self, id: TableId, index: &Expr, d: u8) {
         let table = &self.program.tables[id.index()];
         let (ty, bytes) = (table.ty, table.ty.bytes() * table.data.len() as u32);
         let index = self.offset(index, ty.bytes(), bytes, d);
-        self.asm(format_args!("lea tbl{},a0", id.0));
-        self.read_indexed(ty, &index, d);
+        let a = self.base(Array::Table(id), 0);
+        self.read_indexed(ty, a, &index, d);
     }
 }

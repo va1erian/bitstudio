@@ -1,0 +1,192 @@
+// Chess 3D: a board in space, pieces on it, and somebody to play against.
+//
+// main.rv     the course of a game
+// view.rv     the board, drawn into the canvas
+// pieces.rv   the pieces and the cursor, which are sprites
+// player.rv   choosing a move with the pad
+// title.rv    the title and its menu
+// status.rv   the words on the screen
+// sound.rv    music and effects
+//
+// These know nothing of the screen, and are tested alone:
+//
+// rules.rv    the position and what a move does to it
+// moves.rv    which moves there are, and when a game is over
+// values.rv   what a piece is worth, and where
+// search.rv   the computer's player
+
+enum Mode { Title, Choose, Think, Move, Over }
+resource mode: Mode = Mode::Title;
+
+enum Players { White, Black, Both, Nobody }
+resource players: Players = Players::White;
+
+// How far the computer looks ahead, for how many frames at most, and how much it
+// misjudges what it sees.
+const LEVELS: u16 = 4;
+const DEPTHS: [u16; LEVELS] = [1, 2, 3, 5];
+const TIMES: [u16; LEVELS] = [600, 600, 1500, 3000];
+const LUCK: [u16; LEVELS] = [70, 10, 6, 4];
+resource level: u8 = 1;
+
+// The pieces as they are shown. The computer moves those of `board` while it thinks.
+resource shown: [u8; 128] = [0; 128];
+resource last_from: u8 = NOWHERE;
+resource last_to: u8 = NOWHERE;
+// Moves of both sides since the start.
+resource turns: u16 = 0;
+resource leaves: bool = false;
+
+start {
+    make_lines();
+    make_wall();
+    run(title);
+}
+
+script game {
+    curtain(TABLE);
+    set_up(OPENING);
+    value_pieces(LUCK[level]);
+    show_board();
+    turns = 0;
+    last_from = NOWHERE;
+    leaves = false;
+    cursor = if players == Players::Black { 0x64 } else { 0x14 };
+    turn_goal = if players == Players::Black { 128 } else { 0 };
+    turn = turn_goal + 64;
+    remember();
+    mode = Mode::Move;
+    play_music(PARLOUR);
+    mark_squares(NOWHERE);
+    show_status();
+    lift_curtain();
+    while turn != turn_goal { wait(1); }
+    let mut end = Outcome::None;
+    loop {
+        find_allowed();
+        mark_squares(NOWHERE);
+        show_status();
+        end = outcome();
+        if end != Outcome::None { break; }
+        if is_human() { choose_move(); } else { compute_move(); }
+        if leaves { break; }
+        mode = Mode::Move;
+        perform();
+    }
+    if !leaves { finish(end); }
+    run(title);
+}
+
+fn is_human() -> bool {
+    match players {
+        Players::White => side == WHITE,
+        Players::Black => side == BLACK,
+        Players::Both => true,
+        Players::Nobody => false,
+    }
+}
+
+fn compute_move() {
+    mode = Mode::Think;
+    show_thinking();
+    let from = screen.ticks;
+    value_kings(LUCK[level]);
+    think(DEPTHS[level], TIMES[level]);
+    // An answer at once would be missed.
+    while screen.ticks - from < 40 { wait(1); }
+    clear_line(BOTTOM);
+    if interrupted {
+        leaves = wants_to_leave();
+        // START may have been pressed in there too.
+        interrupted = false;
+    }
+}
+
+// START ends the thinking with the best move so far, and then asks.
+resource interrupted: bool = false;
+
+system interrupt when mode == Mode::Think {
+    if pad.pressed.start {
+        interrupted = true;
+        time_left = time_left.min(1);
+    }
+}
+
+// Moves the chosen piece on the screen and then on the board.
+fn perform() {
+    flight.piece = shown[chosen_from];
+    flight.from = chosen_from;
+    flight.to = chosen_to;
+    second.piece = 0;
+    shown[chosen_from] = 0;
+    if chosen_kind == CASTLE {
+        let right = chosen_to > chosen_from;
+        second.from = if right { chosen_to + 1 } else { chosen_to - 2 };
+        second.to = if right { chosen_to - 1 } else { chosen_to + 1 };
+        second.piece = shown[second.from];
+        shown[second.from] = 0;
+    }
+    pieces_moved = true;
+    play(LIFT);
+    flight.length = 24;
+    for i in 0..flight.length {
+        flight.time = i;
+        wait(1);
+    }
+    make(chosen_from, chosen_to, chosen_kind);
+    play(if made_taken[0] != 0 { TAKE } else { SET });
+    // The moves of a game are not taken back.
+    made = 0;
+    flight.piece = 0;
+    last_from = chosen_from;
+    last_to = chosen_to;
+    turns += 1;
+    show_board();
+    remember();
+    if in_check() { play(CHECK); }
+    // Two players look at the board from their own side.
+    if players == Players::Both { turn_goal = if side == WHITE { 0 } else { 128 }; }
+}
+
+fn show_board() {
+    for i in 0..128 { shown[i] = board[i]; }
+    pieces_moved = true;
+}
+
+fn finish(end: Outcome) {
+    mode = Mode::Over;
+    show_end(end);
+    if end == Outcome::Mate {
+        play_music(VICTORY);
+    } else {
+        stop_music();
+        play(DRAW);
+    }
+    wait(60);
+    while !confirmed() && !pad.pressed.start {
+        // The board turns as long as nobody goes on.
+        if !steering() && screen.ticks & 3 == 0 { turn_goal += 1; }
+        wait(1);
+    }
+}
+
+// ---- The curtain ----
+
+fn curtain(next: stage) {
+    for i in 0..16 as u8 {
+        screen.fade(15 - i);
+        wait(1);
+    }
+    front.clear();
+    screen.stage(next);
+    out_of_date = true;
+}
+
+// Once the board has been drawn.
+fn lift_curtain() {
+    while !is_drawn() { wait(1); }
+    for i in 0..16 as u8 {
+        screen.fade(i);
+        wait(1);
+    }
+}

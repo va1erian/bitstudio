@@ -131,6 +131,15 @@ impl Gen<'_> {
         self.out.with("lda", operand);
     }
 
+    /// Loads `left` and makes X ready for `right`, in the shorter order.
+    pub(super) fn load_beside(&mut self, left: &Operand, right: &Operand) {
+        if left.index().is_none() && !self.out.holds(left) {
+            self.reach(right);
+        }
+        self.load(left);
+        self.reach_keeping_a(right);
+    }
+
     /// Whether all the indexed operands use the same index, so that one value
     /// of X serves them all.
     pub(super) fn one_index(operands: &[&Operand]) -> Option<Option<u16>> {

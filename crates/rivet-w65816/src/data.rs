@@ -9,7 +9,7 @@ use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
 use crate::codegen::table_label;
-use crate::sound;
+use crate::{canvas, sound};
 
 /// `label:` followed by values, sixteen to a line.
 fn block(label: &str, directive: &str, values: impl Iterator<Item = u32>) -> String {
@@ -191,7 +191,7 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
     let mut graphics = stages::blocks(assets)?;
     let spc = crate::spc::blob(&assets.waves)?;
     let init = sound::dsp_init();
-    let constants = format!(
+    let mut constants = format!(
         "SPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n\
          LETTER_FIRST = {}\nLETTER_BYTES = {}\n",
         assets.sprites.len(),
@@ -200,6 +200,7 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
         lettering.first,
         letter_bytes(lettering),
     );
+    constants.push_str(&canvas::constants(assets)?);
     let mut blocks = vec![
         bytes("letter_pictures", &lettering.pictures),
         sprites(&assets.sprites)?,

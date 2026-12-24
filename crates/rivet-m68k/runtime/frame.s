@@ -11,6 +11,14 @@ hal_end_frame:
     clr.w (rt_pal_dirty).w
     jsr fade_palette
 .wait:
+    ; Looked at now: in the blank it would cost a row its place.
+    lea (upload_letters).l,a2
+    tst.w (rt_canvas_waits).w
+    beq .ready
+    tst.l (rt_canvas_rows).w            ; its tiles are still on the screen
+    bne .ready
+    lea (upload_canvas).l,a2
+.ready:
     move.l (rt_vcount).w,d0
 .spin:
     cmp.l (rt_vcount).w,d0
@@ -35,7 +43,7 @@ hal_end_frame:
 ; end if
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
-    jsr upload_letters
+    jsr (a2)
 
 ; if lines
     btst #0,(rt_lines_used).w
@@ -80,6 +88,7 @@ hal_end_frame:
     bne .pads
     jsr upload_rows
 .pads:
+    jsr place_canvas
 ; if lines
     jsr resume_lines
 ; end if

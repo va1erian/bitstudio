@@ -4,6 +4,28 @@ use rivet_mir::{BinOp, Expr, Stmt, Ty};
 
 use super::{Gen, Operand, Pair};
 
+/// A load that a piece of text begins with.
+struct FirstLoad {
+    from: Operand,
+    /// Whether the text may use the flags the load sets.
+    flags: bool,
+}
+
+/// Splits the load of a variable off the beginning of `text`.
+fn split_load(text: &str) -> (Option<FirstLoad>, &str) {
+    let found = text.split_once('\n').and_then(|(line, rest)| {
+        let address = line
+            .strip_prefix("    lda.b $")
+            .or_else(|| line.strip_prefix("    lda.w $"))?;
+        let at = u16::from_str_radix(address, 16).ok()?;
+        let sets_them = ["cmp", "bit", "and", "eor", "asl"];
+        let flags = !sets_them.iter().any(|m| rest.trim_start().starts_with(m));
+        let from = Operand::Mem(at);
+        Some((Some(FirstLoad { from, flags }), rest))
+    });
+    found.unwrap_or((None, text))
+}
+
 impl Gen<'_> {
     pub(super) fn block(&mut self, body: &[Stmt]) {
         for stmt in body {
@@ -132,29 +154,51 @@ impl Gen<'_> {
         }
     }
 
-    /// The condition sits at the bottom, so an iteration takes one branch.
+    /// The condition sits at the bottom, so an iteration takes one branch. It
+    /// is compiled first, because the body starts with what it leaves in A
+    /// and X. A load it begins with goes in front of both ways to it: behind
+    /// the step, A mostly holds the counter already.
     fn repeat(&mut self, cond: Option<&Expr>, body: &[Stmt], step: &[Stmt]) {
-        let top = self.out.label();
-        let next = self.out.label();
-        let test = self.out.label();
-        let end = self.out.label();
-        if cond.is_some() {
+        let [top, next, test, end] = std::array::from_fn(|_| self.out.label());
+        let condition = cond.map(|cond| {
+            let around = self.out.detach();
+            self.branch(cond, true, &top);
+            self.out.arrive(&end);
+            let condition = self.out.attach(around);
+            let (first, condition) = split_load(&condition);
+            self.load_first(first.as_ref());
             self.out.jump("jra", &test);
+            (first, format!("{test}:\n{condition}"))
+        });
+        if condition.is_some() {
+            self.out.place(&top);
+        } else {
+            self.out.place_top(&top);
         }
-        self.out.place(&top);
         self.loops.push((end.clone(), next.clone()));
         self.block(body);
         self.out.place(&next);
         self.block(step);
         self.loops.pop();
-        match cond {
-            Some(cond) => {
-                self.out.place(&test);
-                self.branch(cond, true, &top);
+        match condition {
+            Some((first, condition)) => {
+                self.load_first(first.as_ref());
+                self.out.text.push_str(&condition);
             }
             None => self.out.jump("jra", &top),
         }
+        self.out.unreachable();
         self.out.place(&end);
+    }
+
+    fn load_first(&mut self, first: Option<&FirstLoad>) {
+        let Some(FirstLoad { from, flags }) = first else {
+            return;
+        };
+        if *flags && !self.out.flags_from_a() {
+            self.out.forget_a();
+        }
+        self.out.with("lda", from);
     }
 
     /// `return`: a word in A, an `I32` in A (low) and X (high).
