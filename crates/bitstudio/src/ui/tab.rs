@@ -1,5 +1,6 @@
 //! What a tab of the editors holds.
 
+use super::guide::{self, GuidePage};
 use super::msg::Msg;
 use super::sound::Faces;
 use crate::model::document::Document;
@@ -19,6 +20,7 @@ pub struct Tab {
 pub(super) enum Page {
     Text(Box<TextPage>),
     Picture(PicturePage),
+    Guide(GuidePage),
 }
 
 pub(super) struct TextPage {
@@ -39,6 +41,7 @@ impl Tab {
         match &self.page {
             Page::Text(text) => &text.document.name,
             Page::Picture(picture) => &picture.name,
+            Page::Guide(_) => guide::TAB,
         }
     }
 
@@ -47,27 +50,35 @@ impl Tab {
         match &self.page {
             Page::Text(text) => text.document.dirty(),
             Page::Picture(picture) => picture.editor.get().has_unsaved_changes(),
+            Page::Guide(_) => false,
         }
     }
 
     pub(super) fn text(&self) -> Option<&TextPage> {
         match &self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) => None,
+            Page::Picture(_) | Page::Guide(_) => None,
         }
     }
 
     pub(super) fn text_mut(&mut self) -> Option<&mut TextPage> {
         match &mut self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) => None,
+            Page::Picture(_) | Page::Guide(_) => None,
         }
     }
 
     pub(super) fn picture(&self) -> Option<&PicturePage> {
         match &self.page {
             Page::Picture(picture) => Some(picture),
-            Page::Text(_) => None,
+            Page::Text(_) | Page::Guide(_) => None,
+        }
+    }
+
+    pub(super) fn guide(&self) -> Option<&GuidePage> {
+        match &self.page {
+            Page::Guide(guide) => Some(guide),
+            Page::Text(_) | Page::Picture(_) => None,
         }
     }
 

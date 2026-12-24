@@ -5,16 +5,18 @@ use super::chrome;
 use super::custom::Canvas;
 use super::game_view::GameView;
 use super::msg::{Cmd, Msg};
+use super::panels;
 use rivet_project::Target;
 use xui::arrange::Align;
 use xui::arrange::{
-    Build, Handle, Layout, LayoutExt, build, button, column, combo_box, label, list, panel, row,
-    split, stack, status_bar, tabs, toolbar, tree_view,
+    Build, Handle, Layout, LayoutExt, build, button, column, combo_box, dock_area, dock_panel,
+    label, list, panel, row, split, stack, status_bar, tabs, toolbar, tree_view,
 };
 use xui::backend::Result;
 use xui::icon::Lucide;
 use xui::widget::{
-    Button, ComboBox, Fill, Label, ListView, Menu, Panel, PartWidth, StatusBar, Tabs, TreeView,
+    Button, ComboBox, DockArea, DockSide, Fill, Label, ListView, Menu, Panel, PartWidth, StatusBar,
+    Tabs, TreeView,
 };
 use xui::{Dip, Ui};
 
@@ -27,6 +29,8 @@ pub struct Widgets {
     pub target: Handle<ComboBox<Msg>>,
     /// The page with the explorer, the editors and the game.
     pub workbench: Handle<Panel<Msg>>,
+    /// The panels around the editors.
+    pub dock: Handle<DockArea<Msg>>,
     /// The page shown without a project.
     pub start: Handle<Panel<Msg>>,
     /// The recent projects on the start page.
@@ -126,45 +130,42 @@ fn workbench(widgets: &Widgets) -> Layout<Msg> {
         .position(520)
         .min(120, 80)
         .fill(1);
-    let right = split(column().child(center), game(widgets))
-        .position(Dip(560.0))
-        .min(260, 250)
-        .fill(1);
+    let explorer = dock_panel(panels::EXPLORER, "Explorer", explorer(widgets));
+    let game = dock_panel(panels::GAME, "Game", game(widgets));
     column().child(
-        split(explorer(widgets), column().child(right))
-            .position(210)
-            .min(120, 500)
+        dock_area(column().child(center))
+            .panel(explorer.size(210, 480))
+            // Wide enough for a picture of twice its size.
+            .panel(game.side(DockSide::Right).size(660, 560))
+            .on_change(Msg::PanelsMoved)
+            .bind(&widgets.dock)
             .fill(1),
     )
 }
 
-/// A pane's title with its small buttons.
-fn header(title: &str, buttons: Vec<(Lucide, &'static str, Cmd)>) -> Layout<Msg> {
+/// The small buttons above the explorer's tree.
+fn file_buttons() -> Layout<Msg> {
+    const BUTTONS: [(Lucide, &str, Cmd); 4] = [
+        (Lucide::FilePlus, "New file", Cmd::NewFile),
+        (Lucide::Image, "New picture", Cmd::NewPicture),
+        (Lucide::Grid3x3, "New map", Cmd::NewMap),
+        (Lucide::Trash2, "Delete", Cmd::Delete),
+    ];
     let mut bar = toolbar();
-    let mut commands = Vec::new();
-    for (icon, tip, command) in buttons {
+    for (icon, tip, _) in BUTTONS {
         bar = bar.item(icon, tip);
-        commands.push(command);
     }
-    let width = commands.len() as f32 * 30.0;
-    row().padding(4).gap(4).align(Align::Center).children((
-        label(title).caption().fill(1),
-        bar.on_click(move |i| Msg::Do(commands.get(i).copied().unwrap_or(Cmd::About)))
-            .size(width, 28),
-    ))
+    let clicked = |i: usize| BUTTONS.get(i).map(|&(_, _, command)| Msg::Do(command));
+    row().padding(4).child(
+        bar.then(move |bar| bar.on_click(clicked))
+            .height(28)
+            .fill(1),
+    )
 }
 
 fn explorer(widgets: &Widgets) -> Layout<Msg> {
     column().children((
-        header(
-            "Explorer",
-            vec![
-                (Lucide::FilePlus, "New file", Cmd::NewFile),
-                (Lucide::Image, "New picture", Cmd::NewPicture),
-                (Lucide::Grid3x3, "New map", Cmd::NewMap),
-                (Lucide::Trash2, "Delete", Cmd::Delete),
-            ],
-        ),
+        file_buttons(),
         tree_view()
             .on_select(Msg::TreeSelect)
             .on_activate(Msg::TreeActivate)
@@ -181,6 +182,7 @@ fn editors(widgets: &Widgets) -> Layout<Msg> {
                 tabs()
                     .on_change(Msg::TabSelected)
                     .on_pull(Msg::TabPulled)
+                    .on_middle_click(Msg::TabMiddleClicked)
                     .bind(&widgets.editors)
                     .fill(1),
             ),
@@ -239,7 +241,6 @@ fn small(text: &str, command: Cmd) -> Build<Button<Msg>, Msg> {
 
 fn game(widgets: &Widgets) -> Layout<Msg> {
     column().children((
-        header("Game", Vec::new()),
         build(GameView::new).bind(&widgets.game).fill(1),
         row().padding(4).gap(4).align(Align::Center).children((
             small("Pause", Cmd::Pause).bind(&widgets.pause),
@@ -262,6 +263,7 @@ fn start_page(widgets: &Widgets) -> Layout<Msg> {
                 .on_click(Msg::Do(Cmd::NewProject))
                 .primary(),
             button("Open project…").on_click(Msg::Do(Cmd::OpenProject)),
+            button("Guide").on_click(Msg::Do(Cmd::Guide)),
         )),
         label("Recent projects").caption(),
         list()

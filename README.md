@@ -111,6 +111,7 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
 ## Documents
 
+- [Guide](docs/guide/index.md) and [cookbook](docs/cookbook/index.md), also in the IDE under F1
 - [The language](docs/language.md)
 - [Architecture](docs/architecture.md)
 - [Conventions for contributors](AGENTS.md)

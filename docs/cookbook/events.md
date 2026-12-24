@@ -1,0 +1,210 @@
+# Events: one thing, many effects
+
+The ship catches a star. That adds points, throws sparks, plays a sound, and after the
+last star starts a new round. Written in one place, the function that finds the catch
+would know about everything else in the game. With an event, it only says what
+happened.
+
+## Say what happened
+
+An event has a name and what others may want to know about it:
+
+```rust
+event Caught(x: fix, y: fix);
+
+event RoundOver();
+```
+
+The system that tests for a catch has one job. It has no idea of points or sounds:
+
+```rust
+system catch_stars {
+    for ship @ (Player) {
+        for star @ (at: Pos, Prize) {
+            if touching(ship, star) {
+                emit Caught(at.x, at.y);
+                despawn star;
+            }
+        }
+    }
+}
+```
+
+Name events after what **happened** (`Caught`, `DoorOpened`, `HeroHurt`) and not
+after what should be done (`PlaySound`, `AddPoints`). Then a new effect needs no
+change where the event comes from.
+
+## Let others listen
+
+Any number of handlers can listen, in any file of the project. Each part of the game
+keeps its own:
+
+```rust
+on Caught(x, y) { play(CATCH); }
+on RoundOver() { play(FANFARE); }
+```
+
+A file such as `src/sound.rv` with all of these is a good start: to change how the game
+sounds, nobody has to touch how it plays.
+
+## Events that cause events
+
+A handler can `emit` too. The one for points knows when the round is over, and tells
+the others:
+
+```rust
+on Caught(x, y) {
+    score += 10 * (round as i32);
+    left -= 1;
+    if left == 0 { emit RoundOver(); }
+}
+```
+
+An event may not lead back to itself, for the same reason that functions may not call
+themselves; the compiler says so.
+
+## When handlers run
+
+`emit` runs all handlers **at once**, in the order they are written, and then goes on
+with the next line. There is no queue. This has two effects worth knowing:
+
+- What a handler changes is changed when `emit` is done.
+- Values you need must be passed before they are gone. Here `emit` stands before
+  `despawn`, and the event carries the place and not the star, so no handler can
+  reach for an entity that no longer exists.
+
+It costs no more than calling the handlers by name.
+
+## The whole program
+
+```rust
+sprite SHIP: (16, 16) = "gfx/ship.png";
+sprite STAR: (8, 8) = "gfx/star.png";
+
+const STARS: u8 = 5;
+
+component Player;
+component Prize;
+component Spark { dx: fix, dy: fix, life: u8 }
+
+event Caught(x: fix, y: fix);
+event RoundOver();
+
+resource score: i32 = 0;
+resource round: u8 = 1;
+resource left: u8 = 0;
+resource shake: u8 = 0;
+
+sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
+sound FANFARE { instrument: brass, volume: 12, speed: 5, notes: "C5 E5 G5 C6" }
+
+start {
+    front.text(1, 1, "SCORE");
+    front.text(20, 1, "ROUND");
+    spawn (
+        Pos { x: 120.0, y: 180.0 },
+        Sprite { image: SHIP },
+        Hitbox { w: 16.0, h: 16.0 },
+        Player,
+    );
+    place_stars();
+}
+
+fn place_stars() {
+    for i in 0..STARS {
+        spawn (
+            Pos {
+                x: random(screen.width as u16 - 8) as fix,
+                y: (24 + random(120)) as fix,
+            },
+            Sprite { image: STAR },
+            Hitbox { w: 8.0, h: 8.0 },
+            Prize,
+        );
+    }
+    left = STARS;
+}
+
+system steer {
+    for (pos: mut Pos, Player) {
+        if pad.left { pos.x -= 2.5; }
+        if pad.right { pos.x += 2.5; }
+        if pad.up { pos.y -= 2.5; }
+        if pad.down { pos.y += 2.5; }
+        pos.x = pos.x.clamp(0.0, (screen.width - 16) as fix);
+        pos.y = pos.y.clamp(16.0, (screen.height - 16) as fix);
+    }
+}
+
+// The only place that knows how a star is caught.
+system catch_stars {
+    for ship @ (Player) {
+        for star @ (at: Pos, Prize) {
+            if touching(ship, star) {
+                emit Caught(at.x, at.y);
+                despawn star;
+            }
+        }
+    }
+}
+
+// ---- Points and rounds ----
+
+on Caught(x, y) {
+    score += 10 * (round as i32);
+    left -= 1;
+    if left == 0 { emit RoundOver(); }
+}
+
+on RoundOver() {
+    round += 1;
+    place_stars();
+}
+
+// ---- What it looks like ----
+
+on Caught(x, y) {
+    for i in 0..8 {
+        let angle = (i * 32) as u8;
+        spawn (
+            Pos { x: x, y: y },
+            Sprite { image: STAR },
+            Spark { dx: cos(angle) * 2.0, dy: sin(angle) * 2.0, life: 20 },
+        );
+    }
+}
+
+on RoundOver() { shake = 20; }
+
+system sparks {
+    for spark @ (pos: mut Pos, moving: mut Spark) {
+        pos.x += moving.dx;
+        pos.y += moving.dy;
+        moving.life -= 1;
+        if moving.life == 0 { despawn spark; }
+    }
+}
+
+system shake_screen {
+    if shake > 0 { shake -= 1; }
+    front.scroll((shake & 2) as i16, 0);
+}
+
+// ---- What it sounds like ----
+
+on Caught(x, y) { play(CATCH); }
+on RoundOver() { play(FANFARE); }
+
+system show {
+    front.number(7, 1, score, 5);
+    front.number(26, 1, round as i32, 2);
+}
+```
+
+## Going on
+
+- Listen to `Caught` once more for a combo: more points for a catch within a second
+  of the last.
+- Give `RoundOver` a [script](scripts.md) that says "ROUND 2" and waits.
+- When something should happen **later**, an event is not enough. Use a script, or a
+  component that counts down as `Spark` does.

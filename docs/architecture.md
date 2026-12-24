@@ -245,6 +245,18 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   played, and the document is written on release. A new name is written to every
   file that uses the old one, if the program compiled with it equals the one
   before.
+- **Panels:** the explorer and the game are panels of xui's `DockArea`, around
+  the editors. Where the user puts them is in the settings (`model::panels`).
+  Problems and console are not: the bottom of a `DockArea` spans the window, and
+  they belong to the editors.
+- **The guide** is a tab with a `MarkdownView`. Its pages are `docs/guide`,
+  `docs/cookbook` and `docs/language.md`, built into the program and listed in
+  `model/guide.rs`; links to other files of the repository open in a browser.
+  It can also have a window, which is an app of its own: `ui::guide::Reader` is the
+  same in both, and the `Place` they share keeps the page and how far it was read.
+  `crates/rivet-project/tests/guide.rs` compiles all code marked `rust` in the first
+  two, a page being one program, and plays the recipes. Code that is not a whole
+  program is marked `text`.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

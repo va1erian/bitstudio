@@ -7,7 +7,7 @@ use super::msg::{Cmd, Msg};
 use super::pictures::Moving;
 use super::sound::Listening;
 use super::tab::Tab;
-use super::{chrome, running::Running};
+use super::{chrome, guide, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{CheckResult, Checker};
 use crate::model::complete::Index;
@@ -103,6 +103,8 @@ pub struct Studio {
     pub(super) sought: String,
     pub(super) form: Option<Form>,
     pub(super) form_open: Rc<Cell<bool>>,
+    /// Where the guide was left, and its window.
+    pub(super) guide: guide::Guide,
     pub(super) running: Running,
     pub(super) listening: Listening,
     pub(super) report: Report,
@@ -174,6 +176,7 @@ impl Studio {
             sought: String::new(),
             form: None,
             form_open,
+            guide: guide::Guide::default(),
             running: Running::default(),
             listening: Listening::new(Target::Pc),
             report,
@@ -182,6 +185,7 @@ impl Studio {
         studio.show_form(false);
         studio.show_workbench(false);
         studio.show_tabs();
+        studio.restore_panels();
         studio.sync_menu(ui);
         if let Some(path) = config.open {
             ui.emit(Msg::Open(path));
@@ -241,6 +245,9 @@ impl Studio {
             .map(|t| (t.name().to_owned(), t.dirty()))
             .collect();
         state.current = self.current_tab().map(|t| t.name().to_owned());
+        state.guide = self.guide_shown();
+        state.guide_detached = self.guide_detached();
+        state.panels = self.open_panels();
         state.problems = self.problems.iter().map(ToString::to_string).collect();
         state.checks = self.checks;
         state.checking = self.checked_generation != self.generation || self.debounce.pending();

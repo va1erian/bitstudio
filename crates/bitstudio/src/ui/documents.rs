@@ -206,6 +206,7 @@ impl Studio {
                 _ => text.editor.get().focus(),
             },
             Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            Some(Page::Guide(guide)) => guide.focus(),
             None => {}
         }
     }
@@ -214,6 +215,7 @@ impl Studio {
         if let Some(name) = self.current_tab().map(|t| t.name().to_owned()) {
             self.select_name(&name);
         }
+        self.return_focus_from_panels();
         self.leave_sound();
     }
 
@@ -265,6 +267,10 @@ impl Studio {
                 self.focus_editor();
                 return;
             }
+            Page::Guide(guide) => {
+                guide.edit(command);
+                return;
+            }
         };
         match command {
             Cmd::Undo => editor.undo(),
@@ -290,11 +296,18 @@ impl Studio {
         if index >= self.tabs.len() {
             return;
         }
+        if let Some(guide) = self.tabs[index].guide() {
+            guide.remember();
+        }
         self.tabs.remove(index);
         // The page's widgets go with it.
         self.widgets.editors.get().remove_page(index);
         self.leave_sound();
         self.show_tabs();
+        if self.tabs.is_empty() && self.project.is_none() {
+            // Only the guide was here.
+            self.show_workbench(false);
+        }
         self.focus_editor();
         self.request_check();
     }

@@ -67,6 +67,8 @@ impl Studio {
         for &index in &changed {
             let saved = match &mut self.tabs[index].page {
                 Page::Text(text) => text.document.save(&root),
+                // The guide never has changes.
+                Page::Guide(_) => Ok(()),
                 Page::Picture(picture) if picture.editor.get().save() => Ok(()),
                 // Its editor says why, or asks what to do.
                 Page::Picture(_) => {
@@ -129,13 +131,15 @@ impl Studio {
         }
     }
 
-    pub(super) fn ask_to_close_tab(&mut self, ui: &Ui<Msg>) {
-        let Some(index) = self.current_index() else {
+    /// Closes the tab at `index`, asking about unsaved changes first.
+    pub(super) fn ask_to_close_tab(&mut self, index: usize, ui: &Ui<Msg>) {
+        let Some(tab) = self.tabs.get(index) else {
             return;
         };
-        let tab = &self.tabs[index];
         if tab.dirty() {
             let name = tab.name().to_owned();
+            // It is easier to decide about what one can see.
+            self.select_tab(index);
             let question = format!("{name} has unsaved changes.");
             self.ask_unsaved(&question, Pending::CloseTab(name), ui);
         } else {

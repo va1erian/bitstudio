@@ -6,8 +6,23 @@ use super::state::Studio;
 use crate::model::{files, new_files};
 use bitstudio_sound::Book;
 use rivet_project::{Project, TEMPLATES};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use xui::Ui;
+
+/// Hands a folder or a web address to the program the desktop has for it.
+pub(super) fn open_outside(what: impl AsRef<OsStr>) -> Result<(), String> {
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let started = std::process::Command::new(program).arg(what).spawn();
+    started.map_err(|error| format!("cannot start {program}: {error}"))?;
+    Ok(())
+}
 
 impl Studio {
     /// Opens a project, asking about unsaved changes first.
@@ -132,22 +147,17 @@ impl Studio {
         let Some(project) = &self.project else {
             return;
         };
-        let program = if cfg!(windows) {
-            "explorer"
-        } else if cfg!(target_os = "macos") {
-            "open"
-        } else {
-            "xdg-open"
-        };
         let folder = std::path::absolute(project.root()).unwrap_or_default();
-        if let Err(error) = std::process::Command::new(program).arg(folder).spawn() {
-            let text = format!("cannot start {program}: {error}");
+        if let Err(text) = open_outside(folder) {
             self.open_form(Form::message("Open folder", &text), ui);
         }
     }
 
     pub(super) fn open_form(&mut self, form: Form, ui: &Ui<Msg>) {
         self.form = Some(form);
+        // Floating panels go back above anything new in the area when it is
+        // laid out, so that has to happen before the form is raised.
+        self.ui.relayout();
         // Raised before its content is made: later nodes are drawn on top,
         // and editors opened since the window was built are later ones.
         self.show_form(true);

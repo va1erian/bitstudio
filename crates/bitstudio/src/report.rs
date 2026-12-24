@@ -14,6 +14,12 @@ pub struct State {
     pub tabs: Vec<(String, bool)>,
     /// The selected tab's name.
     pub current: Option<String>,
+    /// The title of the guide's page, while the guide is open.
+    pub guide: Option<String>,
+    /// Whether the guide has a window of its own.
+    pub guide_detached: bool,
+    /// The keys of the panels that are open.
+    pub panels: Vec<String>,
     /// The problems list, as printed.
     pub problems: Vec<String>,
     /// How many checks have finished.

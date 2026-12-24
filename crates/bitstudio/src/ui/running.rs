@@ -2,6 +2,7 @@
 
 use super::form::Form;
 use super::msg::{Msg, Purpose};
+use super::panels;
 use super::state::Studio;
 use crate::game::{Command, GameSession, Options, Signal};
 use crate::jobs::{self, BuildOutcome, BuildRequest, Export};
@@ -102,6 +103,7 @@ impl Studio {
             self.say("A build is already running");
         } else if self.project.is_some() && self.save_all(ui) {
             self.stop_game();
+            self.open_panel(panels::GAME);
             self.running.run_wanted = true;
             self.start_build(vec![self.target()], None, Purpose::Run);
         }
