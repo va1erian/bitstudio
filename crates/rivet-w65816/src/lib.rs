@@ -18,6 +18,7 @@ mod spc;
 
 use std::fmt;
 
+use rivet_mir::footprint::{self, Footprint};
 use rivet_mir::{FuncId, Program, Stmt, Target};
 
 /// A built cartridge.
@@ -31,6 +32,8 @@ pub struct Rom {
     pub ram_used: u32,
     /// Bytes of code and data in the ROM, without padding.
     pub rom_used: u32,
+    /// What takes the console's memories.
+    pub footprint: Footprint,
     /// The work RAM address of every global, by [`rivet_mir::GlobalId`]. An
     /// `I32` array is a plane of low words followed by a plane of high words;
     /// every other element is a word.
@@ -159,7 +162,16 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         codegen::label(program.entry)
     );
     let has_lines = !program.assets.lines.is_empty();
-    let code = link::link(&prelude, &init, functions, blocks, has_lines)?;
+    let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, has_lines)?;
+    let footprint = Footprint {
+        areas: vec![
+            rom,
+            alloc.ram.clone(),
+            footprint::tiles(&program.assets, 32 * canvas::CELL_TILES as u32),
+            footprint::sprite_tiles(&program.assets, 32 * data::SPRITE_TILES as u32),
+            sound.memory(),
+        ],
+    };
     let address = |label: &str| code.symbols.get(label).copied().unwrap_or(0);
     let globals = (0..program.globals.len())
         .map(|i| alloc.address(rivet_mir::GlobalId(i as u16)))
@@ -170,6 +182,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     Ok(Rom {
         bytes: link::image(&code, &program.title)?,
         rom_used: code.len() as u32,
+        footprint,
         listing: code.listing,
         ram_used: if alloc.far_end > 0 {
             0x1_0000 + alloc.far_end

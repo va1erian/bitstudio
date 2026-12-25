@@ -237,3 +237,24 @@ fn a_form_stays_above_the_guide_that_comes_back() {
         });
     }
 }
+
+#[test]
+fn a_keyword_is_shown_in_the_window_of_the_guide() {
+    let fixture = Fixture::new("detach-keyword");
+    with_windows(&fixture, true, |w| {
+        w.send(Msg::Do(Cmd::Guide));
+        w.send(Msg::Do(Cmd::DetachTab));
+        assert!(w.state().guide_detached);
+        for letter in "loop".chars() {
+            w.backend
+                .inject(WindowId::from_raw(MAIN), Event::Char(letter));
+        }
+        w.pump();
+        w.send(Msg::Do(Cmd::Definition));
+        w.send(Msg::Tick);
+        assert_eq!(w.state().guide.as_deref(), Some("Keywords"));
+        // Still one window, in front as it is new, and no tab.
+        assert_eq!((w.backend.window_count(), w.state().tabs.len()), (2, 1));
+        save(&w.picture(3), "jump-keyword-window");
+    });
+}

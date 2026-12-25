@@ -75,6 +75,11 @@ fn one(
         path.display(),
         game.bytes.len()
     ));
+    let sizes = game
+        .footprint
+        .iter()
+        .map(|f| format!("    {}", f.summary()));
+    outcome.lines.extend(sizes);
     if let Some(export) = &request.export
         && target == Target::Pc
     {

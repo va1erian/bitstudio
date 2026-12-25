@@ -22,6 +22,8 @@ pub enum GuideMsg {
     Link(String),
     /// Return to the page before.
     Back,
+    /// Turn to a heading of a page.
+    Open(&'static Page, String),
     /// Go from the tab to a window, or from there to a tab.
     Move,
     /// A page was drawn for the first time.
@@ -193,6 +195,7 @@ impl<M: 'static> Reader<M> {
                     self.show();
                 }
             }
+            GuideMsg::Open(page, heading) => self.turn_to(page, Some(heading)),
             GuideMsg::Drawn => self.settle(),
             GuideMsg::Move => {}
         }

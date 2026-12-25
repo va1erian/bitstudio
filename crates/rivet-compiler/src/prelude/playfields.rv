@@ -1,13 +1,18 @@
 // ---- Playfields ----
+//
+// What is said here and below of `front` is true of `back` as well.
 
+// `front.put`: shows a tile in a cell of a playfield.
 fn __put(layer: u8, x: i16, y: i16, t: tile) {
     hal::set_cell(layer, x as u16, y as u16, t);
 }
 
+// `front.get`: the tile in a cell of a playfield.
 fn __get(layer: u8, x: i16, y: i16) -> tile {
     hal::get_cell(layer, x as u16, y as u16) as tile
 }
 
+// `front.fill`: the same tile in `w` times `h` cells.
 fn __fill(layer: u8, x: i16, y: i16, w: i16, h: i16, t: tile) {
     for row in y..y + h {
         for column in x..x + w {
@@ -16,10 +21,12 @@ fn __fill(layer: u8, x: i16, y: i16, w: i16, h: i16, t: tile) {
     }
 }
 
+// `front.clear`: empties a whole playfield.
 fn __clear(layer: u8) {
     __fill(layer, 0, 0, 64, 32, blank);
 }
 
+// `front.text`: a text with one letter in each cell, over sprites.
 fn __text(layer: u8, x: i16, y: i16, t: text) {
     let start = t as u16 + 1;
     for i in 0..__TEXT[start - 1] as u16 {
@@ -36,10 +43,13 @@ fn __text_at(t: text, at: i16) -> u8 {
     if at < 0 || at >= __text_len(t) { 0 } else { __TEXT[t as u16 + 1 + at as u16] }
 }
 
+// The tile of one letter, by its ASCII code.
 fn letter(code: u8) -> tile {
     (__FONT + (code.max(32) as u16 - 32)).over()
 }
 
+// `front.number`: a number at the right of `digits` cells, padded with 0. A `-` takes the
+// first cell.
 fn __number(layer: u8, x: i16, y: i16, value: i32, digits: i16) {
     let mut rest = value.abs();
     let mut column = x + digits;

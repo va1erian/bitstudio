@@ -71,6 +71,7 @@ impl Studio {
             Some(Page::Text(text)) if !text.faces.as_ref().is_some_and(Faces::open) => {
                 Some(text.editor.get().id())
             }
+            Some(Page::Library(library)) => Some(library.editor.get().id()),
             Some(Page::Guide(guide)) => Some(guide.id()),
             _ => None,
         };

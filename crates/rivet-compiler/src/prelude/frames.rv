@@ -38,6 +38,8 @@ let mut __waiting: u16 = 0;
 // Whether a script runs or is about to.
 let mut __scripted: bool = false;
 
+// Puts a script in the queue, which holds 8. It starts after the systems of this
+// frame; `none` does nothing.
 fn run(what: script) {
     if what != none && __waiting < 8 {
         __queue[(__first + __waiting) & 7] = what;
@@ -53,6 +55,7 @@ fn __next_script() -> script {
     next
 }
 
+// Goes on after so many frames. Systems run and the screen is drawn in between.
 fn wait(frames: u16) {
     for i in 0..frames {
         __turn();

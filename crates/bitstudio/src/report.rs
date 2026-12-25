@@ -14,6 +14,8 @@ pub struct State {
     pub tabs: Vec<(String, bool)>,
     /// The selected tab's name.
     pub current: Option<String>,
+    /// The line and column of the caret, from 1, in a tab with a text.
+    pub caret: Option<(usize, usize)>,
     /// The title of the guide's page, while the guide is open.
     pub guide: Option<String>,
     /// Whether the guide has a window of its own.
@@ -22,6 +24,8 @@ pub struct State {
     pub panels: Vec<String>,
     /// The problems list, as printed.
     pub problems: Vec<String>,
+    /// The rows of the memory page.
+    pub memory: Vec<[String; 4]>,
     /// How many checks have finished.
     pub checks: u64,
     /// Whether a check is waiting or running.

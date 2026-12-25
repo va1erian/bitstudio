@@ -21,6 +21,7 @@
 
 mod locals;
 
+use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
 
 use crate::{BuildError, canvas};
@@ -35,8 +36,14 @@ pub(crate) const TEMPS_SIZE: u16 = 0x40;
 /// What `runtime/lines.s` keeps: two tables of 224 words for each of three kinds
 /// of value.
 const LINE_BYTES: u32 = 3 * 2 * 2 * 224;
+/// Where the local variables start, the stack, and the runtime's buffers.
+const LOCALS: u16 = 0xA0;
+const STACK: u16 = 0x1B00;
+const BUFFERS: u16 = 0x2000;
 /// Where global arrays and the remaining scalars start.
 pub(crate) const GLOBALS: u16 = 0x4800;
+/// Both banks of work RAM (jgenesis, `snes-core/src/memory.rs`, `MAIN_RAM_LEN`).
+const RAM_BYTES: u32 = 0x2_0000;
 
 /// The addresses of a program's variables.
 pub(crate) struct Allocation {
@@ -50,6 +57,8 @@ pub(crate) struct Allocation {
     pub globals_end: u32,
     /// The offset in `$7F` above everything there.
     pub far_end: u32,
+    /// The work RAM in use.
+    pub ram: Area,
 }
 
 /// Work RAM a scalar of type `ty` takes: whole words.
@@ -99,7 +108,11 @@ impl Allocation {
         let has_lines = !program.assets.lines.is_empty();
         let far_arrays = lines + if has_lines { LINE_BYTES } else { 0 };
         let (mut next, mut next_far) = (u32::from(GLOBALS), far_arrays);
+        let mut variables = Variables::default();
         for i in order {
+            if placed.globals[i].is_none() {
+                variables.add(&program.globals[i], size(i));
+            }
             if let Some(at) = placed.globals[i] {
                 globals[i] = at;
             } else if next + size(i) <= 0x1_0000 {
@@ -116,6 +129,17 @@ impl Allocation {
                 )));
             }
         }
+        let library = LOCALS + (GLOBALS - BUFFERS);
+        let parts = [
+            ("Arrays and components", variables.arrays),
+            ("Variables", variables.single),
+            ("Reserved for local variables", u32::from(STACK - LOCALS)),
+            ("Letters", letters),
+            ("Canvas", lines - letters),
+            ("Lines", far_arrays - lines),
+            ("Library", u32::from(library) + variables.library),
+            ("Stack", u32::from(BUFFERS - STACK)),
+        ];
         Ok(Allocation {
             globals,
             far,
@@ -123,6 +147,7 @@ impl Allocation {
             lines,
             globals_end: next,
             far_end: next_far,
+            ram: Area::new(Memory::WorkRam, RAM_BYTES, parts),
         })
     }
 }

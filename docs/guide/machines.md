@@ -69,6 +69,11 @@ system watch {
 }
 ```
 
+## When it gets big
+
+**Memory**, below the editors, shows how full each console is; see
+[How big the game is](ide.md#how-big-the-game-is).
+
 ## Giving it to others
 
 - **Build > Build all** makes the ROMs and the PC file, in the folder `build` of the

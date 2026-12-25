@@ -10,7 +10,7 @@ mod bases;
 mod binary;
 mod calls;
 mod cond;
-mod data;
+pub(crate) mod data;
 mod expr;
 mod fixed;
 mod layout;
@@ -25,6 +25,7 @@ mod walk;
 
 use std::fmt::Write as _;
 
+use rivet_mir::footprint::Area;
 use rivet_mir::{Expr, Func, FuncId, Program, Ty};
 
 use crate::BuildError;
@@ -33,7 +34,7 @@ use layout::HIGH;
 /// Code and data for a program, ready to follow the runtime.
 pub(crate) struct Generated {
     pub text: String,
-    pub ram_used: u32,
+    pub ram: Area,
 }
 
 /// The state of generating one program.
@@ -100,7 +101,7 @@ impl<'p> Gen<'p> {
 pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
     let graph = calls::call_graph(program)?;
     let layout = layout::layout(program, &graph)?;
-    let ram_used = layout.used;
+    let ram = layout.ram.clone();
     let walks = walk::plan(program, &graph, &layout);
     let mut generator = Gen {
         program,
@@ -128,6 +129,6 @@ pub(crate) fn generate(program: &Program) -> Result<Generated, BuildError> {
     data::assets(&mut generator.out, program)?;
     Ok(Generated {
         text: generator.out,
-        ram_used,
+        ram,
     })
 }
