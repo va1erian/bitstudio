@@ -1,6 +1,7 @@
 //! What happens before every instruction of a debugged program.
 
 use rivet_mir::SourceLine;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::breakpoint::Breakpoints;
 use super::debugger::{Go, Reason};
@@ -24,7 +25,7 @@ pub(super) struct Stepping {
 struct Running {
     system: usize,
     depth: usize,
-    /// Its first statement is still to come and is to stop.
+    /// The first statement of its body is still to come and is to stop.
     stop: bool,
 }
 
@@ -145,7 +146,7 @@ impl Control {
             true => None,
             false => self.breakpoint(view, pc, scope),
         };
-        let system = self.system_stop(depth);
+        let system = self.system_stop(view.table, pc, depth);
         breakpoint
             .or(system)
             .or_else(|| {
@@ -170,8 +171,13 @@ impl Control {
         })
     }
 
-    fn system_stop(&mut self, depth: usize) -> Option<Reason> {
+    /// At the first statement of the body of a system that is to stop. Those of
+    /// its condition, and of what the condition calls, come before.
+    fn system_stop(&mut self, table: &Table, pc: usize, depth: usize) -> Option<Reason> {
         let running = self.running.as_mut().filter(|r| r.depth == depth)?;
+        if pc < table.body_of(running.system) {
+            return None;
+        }
         std::mem::take(&mut running.stop).then_some(Reason::System(running.system))
     }
 
@@ -191,16 +197,37 @@ impl Control {
     }
 }
 
+/// A [`Watcher`] with something done before each instruction. A running
+/// program has nothing to do there; a test interrupts it at chosen ones.
+pub(super) struct Hooked<'a, F> {
+    pub watcher: Watcher<'a>,
+    pub hook: F,
+}
+
+impl<F: FnMut()> Probe for Hooked<'_, F> {
+    const ACTIVE: bool = true;
+
+    fn before(&mut self, pc: usize, depth: usize, memory: &[i32]) -> bool {
+        (self.hook)();
+        self.watcher.before(pc, depth, memory)
+    }
+}
+
 /// The probe of a [`Debugger`](super::Debugger).
 pub(super) struct Watcher<'a> {
     pub table: &'a Table,
     pub control: &'a mut Control,
+    pub interrupt: &'a AtomicBool,
 }
 
 impl Probe for Watcher<'_> {
     const ACTIVE: bool = true;
 
     fn before(&mut self, pc: usize, depth: usize, memory: &[i32]) -> bool {
+        // Ahead of everything, so that the instruction is met again unchanged.
+        if self.interrupt.load(Ordering::Relaxed) {
+            return true;
+        }
         let control = &mut *self.control;
         if std::mem::take(&mut control.skip) {
             control.count();

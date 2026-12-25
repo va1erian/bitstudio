@@ -301,6 +301,7 @@ impl Studio {
             }
             Signal::Saved(Ok(path)) => self.log(format!("Saved {}", path.display())),
             Signal::Saved(Err(problem)) => self.log(problem),
+            Signal::Debug => {}
         }
     }
 

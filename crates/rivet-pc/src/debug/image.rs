@@ -1,11 +1,12 @@
 //! A program built for debugging.
 
-use rivet_mir::debug::{DebugInfo, FuncDebug};
-use rivet_mir::{Program, SourceLine};
+use rivet_mir::debug::{DebugInfo, FuncDebug, SystemInfo};
+use rivet_mir::{Program, SourceLine, Stmt};
 
 use super::check;
 use crate::compile::{self, BuildError, Layout};
 use crate::image::Image;
+use crate::op::Op;
 
 /// A compiled program with what a [`Debugger`](super::Debugger) needs to know
 /// about it.
@@ -35,10 +36,8 @@ impl DebugImage {
 pub fn build_debug(program: &Program, info: DebugInfo) -> Result<DebugImage, BuildError> {
     let (image, layout) = compile::compile(program)?;
     check::fits(program, &info)?;
-    Ok(DebugImage {
-        image,
-        table: Table::new(program, info, layout),
-    })
+    let table = Table::new(program, &image.code, info, layout);
+    Ok(DebugImage { image, table })
 }
 
 /// Where a global is.
@@ -63,16 +62,21 @@ pub(super) struct Table {
     locals: Vec<u32>,
     /// By [`GlobalId`](rivet_mir::GlobalId).
     pub globals: Vec<GlobalPlace>,
+    /// The first instruction of each system's body.
+    bodies: Vec<usize>,
 }
 
 impl Table {
-    fn new(program: &Program, info: DebugInfo, layout: Layout) -> Table {
+    fn new(program: &Program, code: &[Op], info: DebugInfo, layout: Layout) -> Table {
         let globals = layout.globals.iter().zip(&program.globals);
         let globals = globals.map(|(&slot, global)| GlobalPlace {
             slot,
             len: global.len.map(u32::from),
         });
+        let bodies = info.systems.iter();
+        let bodies = bodies.map(|s| body_start(program, code, &layout.entries, s));
         let mut table = Table {
+            bodies: bodies.collect(),
             files: program.files.clone(),
             starts: vec![SourceLine::default(); layout.code_len as usize],
             entries: layout.entries,
@@ -119,8 +123,36 @@ impl Table {
         (0..self.starts.len()).filter_map(|pc| Some((pc, self.statement(pc)?)))
     }
 
+    /// The first instruction of a system's body, after its condition if it has
+    /// one.
+    pub fn body_of(&self, system: usize) -> usize {
+        self.bodies.get(system).copied().unwrap_or(usize::MAX)
+    }
+
     /// The slot of a local of `func`.
     pub fn local_slot(&self, func: usize, local: usize) -> u32 {
         self.locals[func] + local as u32
     }
+}
+
+/// Where the body of a system begins: after the return that the compiler makes
+/// for a condition that does not hold.
+fn body_start(program: &Program, code: &[Op], entries: &[u32], system: &SystemInfo) -> usize {
+    let func = system.func.index();
+    let entry = entries[func] as usize;
+    if !system.conditional {
+        return entry;
+    }
+    let guarded = program.funcs[func].body.iter().any(|stmt| match stmt {
+        Stmt::If(_, then, other) => then.is_empty() && matches!(other[..], [Stmt::Return(None)]),
+        _ => false,
+    });
+    if !guarded {
+        return entry;
+    }
+    // A condition has no return of its own, so the first is the guard's. It is
+    // there even when the condition is a constant.
+    let code = code.iter().enumerate().skip(entry);
+    let mut returns = code.filter(|(_, op)| matches!(op, Op::Ret { .. }));
+    returns.next().map_or(usize::MAX, |(pc, _)| pc + 1)
 }

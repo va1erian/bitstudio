@@ -1,5 +1,8 @@
 //! Where breakpoints are, when they stop, and going on from them.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use rivet_mir::{CmpOp, Stmt, Ty};
 use rivet_pc::debug::{Condition, Outcome, Reason};
 
@@ -184,4 +187,22 @@ fn conditions_see_the_locals_of_the_line() {
     vm.set_breakpoints(&[when(32, "y == 6")]);
     assert_eq!(stop(&mut vm), Reason::Breakpoint(0));
     assert_eq!(show(&vm, "x"), "3");
+}
+
+#[test]
+fn an_interrupted_run_goes_on_as_if_nothing_was() {
+    let mut vm = debugger(game());
+    let flag = Arc::new(AtomicBool::new(false));
+    vm.interrupt_on(flag.clone());
+    vm.set_breakpoints(&[breakpoint(12)]);
+    assert_eq!(run(&mut vm), Outcome::Stopped(Reason::Breakpoint(0)));
+    flag.store(true, Ordering::Relaxed);
+    for _ in 0..3 {
+        assert_eq!(run(&mut vm), Outcome::Interrupted);
+    }
+    assert_eq!(lines(&vm), [12]);
+    flag.store(false, Ordering::Relaxed);
+    // The statement it stood at does not stop it a second time.
+    assert_eq!(run(&mut vm), Outcome::Frame);
+    assert_eq!(vm.take_log(), ["2", "1"]);
 }

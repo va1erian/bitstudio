@@ -1,6 +1,11 @@
 //! The running game.
 
 pub mod debug;
+#[cfg(test)]
+mod debug_tests;
+mod debugged;
+mod plain;
+mod runner;
 mod session;
 mod shared;
 
