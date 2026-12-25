@@ -31,6 +31,7 @@ fn execute(args: &Args) -> Outcome {
         "new" => new(args),
         "check" => check(&project(args)?),
         "build" => build(&project(args)?, args),
+        "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
         "test" => test(&project(args)?, args),
         "emit" => emit(&project(args)?, args),
@@ -89,8 +90,30 @@ fn build(project: &Project, args: &Args) -> Outcome {
             path.display(),
             game.bytes.len()
         );
+        if let Some(footprint) = &game.footprint {
+            println!("{:14} {}", "", footprint.summary());
+        }
         if target == Target::Pc {
             export(&path, &project.manifest.title, args)?;
+        }
+    }
+    Ok(())
+}
+
+/// Prints what takes the memories of the consoles.
+fn sizes(project: &Project, args: &Args) -> Outcome {
+    let targets = match args.targets.as_slice() {
+        [] => &Target::CONSOLES,
+        chosen => chosen,
+    };
+    for &target in targets {
+        let game = project.build(target).map_err(listed)?;
+        println!("{}: {} bytes", target.title(), game.bytes.len());
+        for area in game.footprint.iter().flat_map(|f| &f.areas) {
+            println!("  {area}");
+            for part in &area.parts {
+                println!("{:>12}  {}", part.bytes, part.name);
+            }
         }
     }
     Ok(())

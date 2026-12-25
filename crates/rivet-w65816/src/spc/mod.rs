@@ -10,6 +10,7 @@ mod tables;
 mod tests;
 
 use rivet_mir::assets::Assets;
+use rivet_mir::footprint::{self, Area};
 use rivet_mir::instruments::MAX_RECORDINGS;
 
 use crate::samples::{self, Recording, Zones};
@@ -26,6 +27,8 @@ const DRIVER_ROOM: u16 = 0x350;
 /// The end of what can be loaded: the IPL ROM lies over the last 64 bytes while it
 /// is (fullsnes, "SNES APU Main CPU Communication Port").
 const END: u16 = 0xFFC0;
+/// The size of the memory (fullsnes, "SNES APU Memory and I/O Map").
+const CAPACITY: u32 = 0x1_0000;
 
 const DRIVER: &str = concat!(
     include_str!("../runtime/driver.s"),
@@ -44,9 +47,21 @@ pub(crate) struct Image {
     pub(crate) effects: Vec<u16>,
     /// Where the songs are.
     pub(crate) songs: Vec<u16>,
+    /// How many of the bytes are recordings.
+    recordings: usize,
 }
 
 impl Image {
+    /// What is in the memory while the game runs.
+    pub(crate) fn memory(&self) -> Area {
+        let rest = usize::from(DIRECTORY) + self.bytes.len() - self.recordings;
+        let parts = [
+            ("Recordings of instruments", self.recordings as u32),
+            ("Driver, sounds and songs", rest as u32),
+        ];
+        Area::new(footprint::Memory::SoundRam, CAPACITY, parts)
+    }
+
     /// The constants of `runtime/apu.s`.
     pub(crate) fn constants(&self) -> String {
         format!(
@@ -109,7 +124,9 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
     let zones = samples::zones(&assets.instruments, &assets.ranges, room)?;
     let [low, high] = put_zones(&mut memory, &zones)?;
     memory.set(firsts, &[low, high].concat());
+    let before = memory.bytes.len();
     put_recordings(&mut memory, &zones)?;
+    let recordings = memory.bytes.len() - before;
     let driver = asm::assemble(DRIVER, DRIVER_AT, &mut memory.symbols)?;
     if driver.len() > usize::from(DRIVER_ROOM) {
         return Err(format!("the sound driver has {} bytes", driver.len()));
@@ -119,6 +136,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
         bytes: memory.bytes,
         effects: packed.effects,
         songs: packed.songs,
+        recordings,
     };
     Ok((image, zones))
 }

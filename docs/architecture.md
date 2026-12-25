@@ -262,6 +262,10 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 
 - **Checks and builds** (`jobs`) run on worker threads. A check covers the text
   in the editors, saved or not, and one that is out of date is dropped.
+- **Sizes** (`jobs::measure`) are found by building the game for both consoles,
+  on a thread of their own after each check without problems, as that takes many
+  times as long as the check. A backend fills in a `rivet_mir::footprint` while
+  it places things, so nothing is estimated twice.
 - **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
   picture, the log and the pads with the window; nothing queues up, so a slow
   window skips pictures and never slows the game.
@@ -294,14 +298,20 @@ headless tests, the desktop window and the IDE's game view treat them alike.
   Problems and console are not: the bottom of a `DockArea` spans the window, and
   they belong to the editors.
 - **The guide** is a tab with a `MarkdownView`. Its pages are `docs/guide`,
-  `docs/cookbook` and `docs/language.md`, built into the program and listed in
+  `docs/cookbook`, `docs/language.md` and `docs/keywords.md`, built into the program and listed in
   `model/guide.rs`; links to other files of the repository open in a browser.
   It can also have a window, which is an app of its own: `ui::guide::Reader` is the
   same in both, and the `Place` they share keeps the page and how far it was read.
   `crates/rivet-project/tests/guide.rs` compiles all code marked `rust` (and sound
   files marked `snd`) in the first
-  two, a page being one program, and plays the recipes. Code that is not a whole
+  two and the last, a page being one program, and plays the recipes. Code that is not a whole
   program is marked `text`.
+
+- **Go to definition** (`model::symbols`) reads the sources again when it is
+  asked, so it knows what was just typed. It looks at the words around the caret
+  to tell a field from a name, and at the syntax tree for local names. The parts
+  of the prelude are opened from the compiler (`PRELUDE_PARTS`), under names that
+  begin with `//prelude/`.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

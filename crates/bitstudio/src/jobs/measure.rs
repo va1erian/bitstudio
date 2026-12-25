@@ -1,0 +1,123 @@
+//! What a game takes of the consoles' memories. The only way to know is to build
+//! it, which takes longer than checking.
+
+use super::{CheckRequest, guarded};
+use rivet_project::{Footprint, Game, Problem, Project, Target, size};
+
+/// How a game fills the consoles.
+#[derive(Clone, Debug)]
+pub struct Measured {
+    /// The request's generation.
+    pub generation: u64,
+    /// Rows for people: a memory or a part of it, its size, the size of the
+    /// memory, and how full that is.
+    pub rows: Vec<[String; 4]>,
+}
+
+/// Builds the project for each console, the chosen machine first.
+pub fn run(request: &CheckRequest) -> Measured {
+    let mut consoles = Target::CONSOLES;
+    consoles.sort_by_key(|&console| console != request.target);
+    let measured = consoles.into_iter().flat_map(|console| {
+        let built = guarded(|| {
+            let project = Project::open(&request.root).map_err(|p| vec![p])?;
+            let program = project.check(console, &request.unsaved)?;
+            Game::build(&program).map_err(|p| vec![p])
+        });
+        rows(console, built)
+    });
+    Measured {
+        generation: request.generation,
+        rows: measured.collect(),
+    }
+}
+
+/// The rows of one console, or why there are none.
+fn rows(console: Target, built: Result<Game, Vec<Problem>>) -> Vec<[String; 4]> {
+    let row = |name: String, used: String| [name, used, String::new(), String::new()];
+    match built {
+        Ok(game) => {
+            let cartridge = size(game.bytes.len() as u32);
+            let title = format!("{} (cartridge of {cartridge})", console.title());
+            let mut rows = vec![row(title, String::new())];
+            rows.extend(game.footprint.iter().flat_map(memories));
+            rows
+        }
+        Err(problems) => {
+            let why = problems.first().map_or("", |problem| &problem.message);
+            let what = format!("{}: cannot be built: {why}", console.title());
+            vec![row(what, String::new())]
+        }
+    }
+}
+
+fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
+    let areas = footprint.areas.iter().flat_map(|area| {
+        let full = format!("{}%", area.percent());
+        let title = format!("    {}", area.memory.title());
+        let total = [title, size(area.used()), size(area.capacity), full];
+        let parts = area.parts.iter().map(|part| {
+            let name = format!("        {}", part.name);
+            [name, size(part.bytes), String::new(), String::new()]
+        });
+        std::iter::once(total).chain(parts)
+    });
+    areas.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::TempFolder;
+    use rivet_project::{TEMPLATES, Unsaved};
+
+    fn measured(text: &str) -> Vec<[String; 4]> {
+        let folder = TempFolder::new("measure");
+        TEMPLATES[1].create(folder.path(), "T").unwrap();
+        let unsaved = Unsaved::from([("src/main.rv".to_owned(), text.as_bytes().to_vec())]);
+        let request = CheckRequest {
+            generation: 3,
+            root: folder.path().to_owned(),
+            target: Target::Snes,
+            unsaved,
+        };
+        let measured = run(&request);
+        assert_eq!(measured.generation, 3);
+        measured.rows
+    }
+
+    #[test]
+    fn the_text_in_the_editors_is_measured_for_the_chosen_console_first() {
+        let with = |len: u32| {
+            let text = format!("let mut a: [u8; {len}] = [0; {len}]; system s {{ a[0] = 1; }}");
+            measured(&text)
+        };
+        let rows = with(4096);
+        let consoles = rows.iter().filter(|row| !row[0].starts_with(' '));
+        let consoles: Vec<&str> = consoles.map(|row| row[0].as_str()).collect();
+        assert!(consoles[0].starts_with("Super Nintendo (cartridge of "));
+        assert!(consoles[1].starts_with("Mega Drive (cartridge of "));
+        let changed = with(1024);
+        let differ = |name: &str| {
+            let pairs = rows.iter().zip(&changed);
+            let pairs = pairs.filter(|(row, _)| row[0].trim() == name);
+            pairs.filter(|(row, other)| row[1] != other[1]).count()
+        };
+        assert_eq!(
+            (differ("Arrays and components"), differ("Work RAM")),
+            (2, 2)
+        );
+        assert_eq!(differ("Stack"), 0);
+    }
+
+    #[test]
+    fn a_game_that_is_too_big_says_so() {
+        let rows = measured(
+            "let mut a: [i32; 9000] = [0; 9000]; let mut b: [i32; 9000] = [0; 9000]; \
+             system s { a[0] = 1; b[0] = 1; }",
+        );
+        let why = |console: &str| rows.iter().find(|row| row[0].starts_with(console)).unwrap();
+        assert!(why("Mega Drive")[0].contains("cannot be built"), "{rows:?}");
+        assert!(why("Super")[0].contains("cartridge of"), "{rows:?}");
+    }
+}

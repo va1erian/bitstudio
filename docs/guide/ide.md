@@ -3,7 +3,7 @@
 ## The window
 
 The files of the project are at the left, the game at the right, and between them what you
-work on. Below the editors are the **Problems** and the **Console**.
+work on. Below the editors are the **Problems**, the **Console** and the [**Memory**](#how-big-the-game-is).
 
 - **Move a panel** by dragging its title: to another side of the window, or away from the
   sides to let it float. Drag the line between panels to resize them.
@@ -32,6 +32,7 @@ game float.
 | F6 | a sound file as text or as notes |
 | F7 | build |
 | F8 | play or stop the chosen sound |
+| F12 | go to where the name at the caret is declared |
 | Ctrl+S, Ctrl+Shift+S | save, save all |
 | Ctrl+F, F3 | find, find next |
 | Ctrl+Z, Ctrl+Y | undo, redo |
@@ -46,6 +47,39 @@ if it does not listen.
 The program is checked all the time, saved or not. What is wrong is in **Problems**; a click
 goes to the place. The editor also offers names as you write, and what `front.`, `pad.` and
 others can do after their dot.
+
+## What is this name?
+
+**F12**, or **Edit > Go to definition**, goes from the name at the caret to the place that
+says what it is:
+
+- A name of the project leads to its declaration, in whichever file that is. That works for
+  fields, events, local names, sounds, and the instruments in `notes` too.
+- What comes with the language and is written in Rivet, such as `random` or `front.put`,
+  leads to its source. It opens in a tab of its own and can only be read.
+- A [keyword](../keywords.md) leads to its explanation in this guide, and so does what has
+  no source, such as `spawn`, `pad.a` or `fix`.
+
+## How big the game is
+
+**Memory**, below the editors, says what the game takes on a Mega Drive and on a Super
+Nintendo, whichever machine is chosen. The numbers follow what you type, a moment after the
+program has no problems; until then those from before stay.
+
+| | |
+|---|---|
+| ROM | the cartridge: code, pictures, sounds and tables. The file is larger, as cartridges come in fixed sizes |
+| Work RAM | variables, one place in each component for every entity there can be, and what the language needs itself |
+| Tiles in video memory | the pictures of the [stage](../language.md#assets) that has the most, letters and the canvas |
+| Sprite tiles in video memory | the same for sprites, which only a Super Nintendo keeps apart |
+| Sound memory | the sound processor of the Super Nintendo. Recordings are shortened until they fit, so a high number is no reason to worry |
+
+The numbers are those of a real build, so they are exact, except for memory that has to be
+kept free for the worst case: the stack, and on a Super Nintendo the local variables. If a
+game is too big for a machine, its row says so. To save work RAM, lower `entities` in
+`rivet.toml` first.
+
+`rivet size` prints the same in a terminal.
 
 ## Looking closely at a game
 

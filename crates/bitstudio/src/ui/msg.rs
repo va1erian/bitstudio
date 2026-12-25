@@ -2,7 +2,7 @@
 
 use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
-use crate::jobs::{BuildOutcome, CheckResult};
+use crate::jobs::{BuildOutcome, CheckResult, Measured};
 use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
 use std::path::PathBuf;
@@ -52,6 +52,8 @@ pub enum Cmd {
     Find,
     /// Find the same text again.
     FindNext,
+    /// Go to where the word at the caret is declared or explained.
+    Definition,
     /// Edit the project's settings.
     ProjectSettings,
     /// Set the external emulators.
@@ -66,6 +68,8 @@ pub enum Cmd {
     Export,
     /// Make a web page.
     ExportWeb,
+    /// Show what the game takes of the consoles' memories.
+    Memory,
     /// Build and run.
     Run,
     /// Stop the game.
@@ -111,7 +115,7 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 49] = [
+pub const COMMANDS: [Cmd; 51] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -133,6 +137,7 @@ pub const COMMANDS: [Cmd; 49] = [
     Cmd::SelectAll,
     Cmd::Find,
     Cmd::FindNext,
+    Cmd::Definition,
     Cmd::ProjectSettings,
     Cmd::Emulators,
     Cmd::OpenFolder,
@@ -140,6 +145,7 @@ pub const COMMANDS: [Cmd; 49] = [
     Cmd::BuildAll,
     Cmd::Export,
     Cmd::ExportWeb,
+    Cmd::Memory,
     Cmd::Run,
     Cmd::Stop,
     Cmd::Pause,
@@ -213,6 +219,8 @@ pub enum Msg {
     Tick,
     /// A check finished.
     Checked(Box<CheckResult>),
+    /// What the game takes of the consoles' memories is known.
+    Measured(Measured),
     /// A build finished.
     Built(Box<BuildOutcome>, Purpose),
     /// A row of the problems list was chosen.

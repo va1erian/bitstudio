@@ -65,7 +65,10 @@ pub const SECTIONS: &[Section] = &[
     },
     Section {
         title: "Reference",
-        pages: pages!["language.md": "The Rivet language"],
+        pages: pages![
+            "language.md": "The Rivet language",
+            "keywords.md": "Keywords",
+        ],
     },
 ];
 

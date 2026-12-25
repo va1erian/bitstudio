@@ -107,6 +107,7 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
             m.separator();
             item(m, Cmd::Find, "&Find…  (Ctrl+F)", None);
             item(m, Cmd::FindNext, "Find &next  (F3)", None);
+            item(m, Cmd::Definition, "&Go to definition  (F12)", None);
         });
         bar.submenu(MenuId::new(102), "&Project", |m| {
             item(
@@ -133,6 +134,8 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
                 "Export &web page",
                 Some(Lucide::AppWindow),
             );
+            m.separator();
+            item(m, Cmd::Memory, "&Memory use", None);
         });
         bar.submenu(MenuId::new(104), "&Run", run_menu);
         bar.submenu(MenuId::new(105), "&View", |m| {
@@ -250,6 +253,7 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::F6, false, false) => Cmd::SwitchFace,
         (Key::F7, false, false) => Cmd::Build,
         (Key::F8, false, false) => Cmd::Listen,
+        (Key::F12, false, false) => Cmd::Definition,
         _ => return None,
     })
 }

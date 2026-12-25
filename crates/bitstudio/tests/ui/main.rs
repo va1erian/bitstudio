@@ -6,6 +6,8 @@ mod detached;
 mod docking;
 mod editing;
 mod guide;
+mod jumping;
+mod memory;
 mod opening;
 mod pictures;
 mod project;

@@ -14,6 +14,7 @@ mod tables;
 use std::collections::HashMap;
 
 use rivet_mir::Program;
+use rivet_mir::footprint::Footprint;
 
 /// A built cartridge.
 #[derive(Clone, Debug)]
@@ -24,6 +25,8 @@ pub struct Rom {
     pub listing: String,
     /// Bytes of work RAM in use, stack reservation included.
     pub ram_used: u32,
+    /// What takes the console's memories. Its ROM is without padding.
+    pub footprint: Footprint,
     /// Addresses and constants by name. `g<n>` is global `n`, `l<f>_<n>` a
     /// local of function `f` and `fn<f>` its code.
     pub symbols: HashMap<String, u32>,

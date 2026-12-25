@@ -26,6 +26,7 @@ pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
 pub use problem::{Place, Problem};
 pub use rivet_mir::Target;
+pub use rivet_mir::footprint::{Footprint, size};
 pub use template::{TEMPLATES, Template};
 pub use web::{WEB_PLAYER, export_page};
 

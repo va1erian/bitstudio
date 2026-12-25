@@ -2,9 +2,13 @@
 
 mod build;
 mod check;
+mod measure;
+mod worker;
 
 pub use build::{BuildOutcome, BuildRequest, Export, run as build};
-pub use check::{CheckRequest, CheckResult, Checker};
+pub use check::{CheckRequest, CheckResult, run as check, sources};
+pub use measure::{Measured, run as measure};
+pub use worker::Worker;
 
 use rivet_project::Problem;
 use std::any::Any;

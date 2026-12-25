@@ -2,8 +2,10 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::{Program, Target, Ty};
+use rivet_mir::footprint::{self, Area, Footprint, Memory};
+use rivet_mir::{Program, Table, Target, Ty};
 
+use crate::codegen::data::MAX_TILES;
 use crate::{BuildError, Rom, asm, codegen, tables};
 
 /// The largest cartridge without a mapper.
@@ -125,6 +127,23 @@ fn finish(mut bytes: Vec<u8>) -> Result<Vec<u8>, BuildError> {
     Ok(bytes)
 }
 
+/// What is in the ROM, whose first `size` bytes are in use. The labels are those
+/// between its parts.
+fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32) -> Area {
+    let at = |label: &str| symbols.get(label).copied().unwrap_or(size);
+    let (code, data, pictures) = (at("game_init"), at("game_data"), at("tile_data"));
+    let bytes = |table: &Table| table.ty.bytes() * table.data.len() as u32;
+    let [sounds, _] = footprint::tables(program, bytes);
+    let parts = [
+        ("Code", data - code),
+        ("Pictures", size - pictures),
+        ("Sounds and songs", sounds),
+        ("Maps, texts and tables", pictures - data - sounds),
+        ("Library", code),
+    ];
+    Area::new(Memory::Rom, MAX_ROM as u32, parts)
+}
+
 pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
     if program.target != Target::MegaDrive {
         return Err(BuildError::Invalid(
@@ -153,10 +172,18 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         .into_iter()
         .map(|(name, value)| (name, value as u32))
         .collect();
+    let footprint = Footprint {
+        areas: vec![
+            rom_area(program, &symbols, assembly.bytes.len() as u32),
+            generated.ram.clone(),
+            footprint::tiles(&program.assets, MAX_TILES as u32 * 32),
+        ],
+    };
     Ok(Rom {
         bytes: finish(assembly.bytes)?,
         listing: assembly.listing,
-        ram_used: generated.ram_used,
+        ram_used: generated.ram.used(),
+        footprint,
         symbols,
     })
 }

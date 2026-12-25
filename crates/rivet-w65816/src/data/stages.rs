@@ -4,7 +4,8 @@ use std::fmt::Write as _;
 
 use rivet_mir::assets::{Assets, Load};
 
-use super::bytes;
+use super::{SPRITE_TILES, bytes};
+use crate::canvas::CELL_TILES;
 
 /// Bytes of a planar tile.
 const TILE: usize = 32;
@@ -66,13 +67,13 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         label: "tiles",
         tiles: &assets.tiles,
         start: 0,
-        size: 1024,
+        size: CELL_TILES,
     };
     let sprite_tiles = Area {
         label: "sprite_tiles",
         tiles: &assets.sprite_tiles,
         start: 0x6000,
-        size: 512,
+        size: SPRITE_TILES,
     };
     for area in [&tiles, &sprite_tiles] {
         if !area.tiles.len().is_multiple_of(TILE) {
