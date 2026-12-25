@@ -1,7 +1,6 @@
 //! A thread for work that only matters while it is new.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
-use std::thread::JoinHandle;
 
 struct Slot<T> {
     next: Option<T>,
@@ -29,11 +28,11 @@ impl<T> Shared<T> {
     }
 }
 
-/// One thread that keeps only the newest request. Dropping it waits for the
-/// work in progress.
+/// One thread that keeps only the newest request. Dropping this does not wait for
+/// the work in progress, which would keep a window from closing: the thread ends
+/// after it.
 pub struct Worker<T> {
     shared: Arc<Shared<T>>,
-    thread: Option<JoinHandle<()>>,
 }
 
 impl<T: Send + 'static> Worker<T> {
@@ -46,15 +45,12 @@ impl<T: Send + 'static> Worker<T> {
         let wake = Condvar::new();
         let shared = Arc::new(Shared { slot, wake });
         let requests = Arc::clone(&shared);
-        let thread = std::thread::spawn(move || {
+        std::thread::spawn(move || {
             while let Some(request) = requests.next() {
                 work(request);
             }
         });
-        Worker {
-            shared,
-            thread: Some(thread),
-        }
+        Worker { shared }
     }
 
     /// Does `request` next, in place of any that is still waiting.
@@ -68,10 +64,6 @@ impl<T> Drop for Worker<T> {
     fn drop(&mut self) {
         self.shared.lock().quit = true;
         self.shared.wake.notify_one();
-        if let Some(thread) = self.thread.take() {
-            // The thread only panics if the work does.
-            let _ = thread.join();
-        }
     }
 }
 
@@ -98,6 +90,25 @@ mod tests {
         assert_eq!(starts.recv_timeout(wait), Ok(3));
         go.send(()).unwrap();
         drop(worker);
-        assert!(starts.try_recv().is_err());
+        let ended = starts.recv_timeout(wait);
+        assert_eq!(ended, Err(mpsc::RecvTimeoutError::Disconnected));
+    }
+
+    #[test]
+    fn dropping_it_does_not_wait_for_the_work() {
+        let (started, starts) = mpsc::channel();
+        let (go, gate) = mpsc::channel::<()>();
+        let (finished, finish) = mpsc::channel();
+        let wait = Duration::from_secs(20);
+        let worker = Worker::new(move |()| {
+            started.send(()).unwrap();
+            finished.send(gate.recv_timeout(wait).is_ok()).unwrap();
+        });
+        worker.request(());
+        starts.recv_timeout(wait).unwrap();
+        drop(worker);
+        // Had the drop waited, the work would have given up by now.
+        go.send(()).unwrap();
+        assert_eq!(finish.recv_timeout(wait), Ok(true));
     }
 }
