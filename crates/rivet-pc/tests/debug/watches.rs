@@ -80,3 +80,31 @@ fn watches_survive_a_reset() {
     assert_eq!(stop(&mut vm), changed(0, "0", "1"));
     assert_eq!(lines(&vm), [12]);
 }
+
+#[test]
+fn a_watch_stays_with_the_function_whose_local_it_means() {
+    let (mut program, mut info) = game();
+    // `count` gets a `y` of its own, which holds something else than
+    // `double`'s where it has a value.
+    let count = info.funcs[1].as_mut().expect("`count` is named");
+    count.locals[0].name = "y".into();
+    let ninety_nine = set(0, int(99));
+    let end = program.funcs[1].body.len() - 2;
+    program.funcs[1].body.insert(end, ninety_nine);
+    let mut vm = debugger((program, info));
+    vm.set_watches(&[watch("y")]);
+    // Seen first in `double`, whose value goes from 2 to 4 a frame later.
+    assert_eq!(stop(&mut vm), changed(0, "2", "4"));
+    assert_eq!(lines(&vm), [32, 12]);
+}
+
+#[test]
+fn a_change_is_told_where_a_breakpoint_is_too() {
+    let mut vm = debugger(game());
+    vm.set_watches(&[watch("total")]);
+    vm.set_breakpoints(&[breakpoint(22)]);
+    // `total` grows on line 21; line 22 both sees it and has the breakpoint.
+    assert_eq!(stop(&mut vm), changed(0, "0", "1"));
+    assert_eq!(lines(&vm), [22]);
+    assert_eq!(run(&mut vm), Outcome::Frame);
+}

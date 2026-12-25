@@ -25,6 +25,8 @@ impl Studio {
             if document.reload(&root).is_ok() {
                 self.breakpoints
                     .edited(&document.name, &before, document.text());
+                self.debugger
+                    .text_edited(&document.name, &before, document.text());
                 reloaded.push(document.name.clone());
                 show_text(page);
             }
@@ -125,6 +127,8 @@ impl Studio {
                 let document = &page.document;
                 self.breakpoints
                     .edited(&document.name, &before, document.text());
+                self.debugger
+                    .text_edited(&document.name, &before, document.text());
                 show_text(page);
             })
         } else {

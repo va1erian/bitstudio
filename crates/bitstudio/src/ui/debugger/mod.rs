@@ -4,17 +4,21 @@
 //! command goes to it through `debug_send`, and what it says comes back as
 //! snapshots, given to [`Studio::show_snapshot`].
 
+mod given;
 mod layout;
 mod report;
 mod session;
 mod show;
 
 pub(super) use layout::{Widgets, panel};
+pub(super) use session::is_code;
 
 use super::state::Studio;
 use crate::game::debug::{DebugCommand, Snapshot};
 use crate::model::debugger::{CallRow, Node, Opened, SystemRow, watches};
-use rivet_pc::debug::{Breakpoint, Watch};
+use crate::model::moves::Moves;
+use given::Given;
+use rivet_pc::debug::Watch;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
@@ -75,8 +79,9 @@ pub(super) struct Debugger {
     snapshot: Option<Snapshot>,
     /// The names of the systems to stop at.
     system_stops: BTreeSet<String>,
-    /// The breakpoints last sent, whose numbers snapshots use.
-    breakpoints: RefCell<Vec<Breakpoint>>,
+    given: RefCell<Given>,
+    /// Where the lines of the built files are now.
+    moves: Moves,
     watches: Vec<Watch>,
     /// Whether code was edited since the build.
     stale: bool,
@@ -92,6 +97,16 @@ pub(super) struct Debugger {
     /// Why the last watch was not added.
     problem: String,
     shown: Shown,
+}
+
+impl Debugger {
+    /// Follows a change of a file's text, so that a line of the running game
+    /// is still found in it.
+    pub(super) fn text_edited(&mut self, file: &str, old: &str, new: &str) {
+        if self.active {
+            self.moves.edited(file, old, new);
+        }
+    }
 }
 
 impl Studio {

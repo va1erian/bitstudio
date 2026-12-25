@@ -21,6 +21,8 @@ pub(super) struct Debugged {
     selected: usize,
     /// Why the program stands; none while it runs.
     stopped: Option<Reason>,
+    /// Whether a step is under way.
+    stepping: bool,
     /// Whether the program is inside a frame, whose pads are then taken.
     mid_frame: bool,
     /// A [`DebugCommand::NextFrame`] whose frame has not ended yet.
@@ -44,6 +46,7 @@ impl Debugged {
             placed: Vec::new(),
             selected: 0,
             stopped: None,
+            stepping: false,
             mid_frame: false,
             next_frame: false,
             changed: false,
@@ -56,10 +59,22 @@ impl Debugged {
     }
 
     /// Goes on, unless the program cannot or there is nothing to do.
+    ///
+    /// A step is taken only from a stop. The window sees nothing of a step
+    /// until it ends, so it may ask for another while one runs, which would
+    /// begin wherever the first happens to be. A step that arrives before the
+    /// program has stopped again is dropped, so that of several sent in a row
+    /// only the first is made. Pause and Continue end a step under way.
     fn go(&mut self, go: Go) {
-        if self.failed() || (go == Go::Pause && self.stopped.is_some()) {
+        let step = matches!(go, Go::Into | Go::Over | Go::Out);
+        let useless = match go {
+            Go::Pause => self.stopped.is_some(),
+            _ => step && self.stopped.is_none(),
+        };
+        if self.failed() || useless {
             return;
         }
+        self.stepping = step;
         self.next_frame = false;
         self.resume(go);
     }
@@ -71,8 +86,9 @@ impl Debugged {
 
     /// While running this is also how a pause and a step in one come out: the
     /// frame that is due runs, and the program stops at the start of the next.
+    /// A step under way is left to end as it would.
     fn finish_frame(&mut self) {
-        if !self.failed() {
+        if !self.failed() && !self.stepping {
             self.resume(Go::Continue);
             self.next_frame = true;
         }
@@ -84,6 +100,7 @@ impl Debugged {
             _ => Ran::Stopped,
         };
         self.stopped = Some(reason);
+        self.stepping = false;
         self.mid_frame = true;
         self.next_frame = false;
         self.selected = 0;
@@ -153,6 +170,7 @@ impl Engine for Debugged {
     fn reset(&mut self) {
         self.debugger.reset();
         self.stopped = None;
+        self.stepping = false;
         self.mid_frame = false;
         self.next_frame = false;
         self.selected = 0;

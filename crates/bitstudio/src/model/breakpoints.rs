@@ -18,6 +18,20 @@ pub struct Breakpoint<'a> {
     pub line: usize,
     /// When to stop there; none means always.
     pub condition: Option<&'a str>,
+    /// Which breakpoint this is. It stays the same while its line moves, and
+    /// none made later gets it.
+    pub id: u64,
+}
+
+impl<'a> Breakpoint<'a> {
+    fn of(((file, line), entry): (&'a (String, usize), &'a Entry)) -> Breakpoint<'a> {
+        Breakpoint {
+            file,
+            line: *line,
+            condition: entry.condition.as_deref(),
+            id: entry.id,
+        }
+    }
 }
 
 impl fmt::Display for Breakpoint<'_> {
@@ -33,27 +47,27 @@ impl fmt::Display for Breakpoint<'_> {
 /// The breakpoints of a project. A line has at most one.
 #[derive(Clone, Debug, Default)]
 pub struct Breakpoints {
-    all: BTreeMap<(String, usize), Option<String>>,
+    all: BTreeMap<(String, usize), Entry>,
+    /// How many were ever made.
+    made: u64,
+}
+
+#[derive(Clone, Debug)]
+struct Entry {
+    id: u64,
+    condition: Option<String>,
 }
 
 impl Breakpoints {
     /// The breakpoint on `line` of `file`, if there is one.
     pub fn get(&self, file: &str, line: usize) -> Option<Breakpoint<'_>> {
-        let ((file, line), condition) = self.all.get_key_value(&(file.to_owned(), line))?;
-        Some(Breakpoint {
-            file,
-            line: *line,
-            condition: condition.as_deref(),
-        })
+        let entry = self.all.get_key_value(&(file.to_owned(), line))?;
+        Some(Breakpoint::of(entry))
     }
 
     /// Every breakpoint, ordered by file and then line.
     pub fn iter(&self) -> impl Iterator<Item = Breakpoint<'_>> {
-        self.all.iter().map(|((file, line), condition)| Breakpoint {
-            file,
-            line: *line,
-            condition: condition.as_deref(),
-        })
+        self.all.iter().map(Breakpoint::of)
     }
 
     /// The lines of `file` that have one, counting from 1.
@@ -68,8 +82,14 @@ impl Breakpoints {
         if self.all.remove(&key).is_some() {
             return false;
         }
-        self.all.insert(key, None);
+        self.insert(key, None);
         true
+    }
+
+    fn insert(&mut self, key: (String, usize), condition: Option<String>) {
+        self.made += 1;
+        let id = self.made;
+        self.all.insert(key, Entry { id, condition });
     }
 
     /// Gives the breakpoint on `line` a condition, making it if there is none.
@@ -77,7 +97,10 @@ impl Breakpoints {
     pub fn set_condition(&mut self, file: &str, line: usize, condition: &str) {
         let condition = condition.trim();
         let condition = (!condition.is_empty()).then(|| condition.to_owned());
-        self.all.insert((file.to_owned(), line), condition);
+        match self.all.get_mut(&(file.to_owned(), line)) {
+            Some(entry) => entry.condition = condition,
+            None => self.insert((file.to_owned(), line), condition),
+        }
     }
 
     /// Removes every breakpoint.
@@ -86,7 +109,7 @@ impl Breakpoints {
     }
 
     /// Takes the breakpoints of `file` out, with their lines.
-    fn take(&mut self, file: &str) -> Vec<(usize, Option<String>)> {
+    fn take(&mut self, file: &str) -> Vec<(usize, Entry)> {
         let lines: Vec<usize> = self.lines(file).collect();
         lines
             .into_iter()
@@ -101,11 +124,11 @@ impl Breakpoints {
             return;
         }
         let change = Change::between(old, new);
-        for (line, condition) in self.take(file) {
+        for (line, entry) in self.take(file) {
             if let Some(line) = change.follow(line - 1) {
                 // A line joined to one that has its own keeps that one.
                 let key = (file.to_owned(), line + 1);
-                self.all.entry(key).or_insert(condition);
+                self.all.entry(key).or_insert(entry);
             }
         }
     }
@@ -129,8 +152,8 @@ impl Breakpoints {
             let new = format!("{to}{}", &file[from.len()..]);
             let taken = self.take(&file);
             if takes_breakpoints(&new) {
-                for (line, condition) in taken {
-                    self.all.insert((new.clone(), line), condition);
+                for (line, entry) in taken {
+                    self.all.insert((new.clone(), line), entry);
                 }
             }
         }
@@ -146,7 +169,7 @@ impl Breakpoints {
 
 /// The lines two texts differ in: what is left between the lines they start
 /// with and end with alike.
-struct Change<'a> {
+pub(super) struct Change<'a> {
     old: Vec<&'a str>,
     new: Vec<&'a str>,
     /// How many lines at the start are alike.
@@ -156,7 +179,7 @@ struct Change<'a> {
 }
 
 impl<'a> Change<'a> {
-    fn between(old: &'a str, new: &'a str) -> Change<'a> {
+    pub(super) fn between(old: &'a str, new: &'a str) -> Change<'a> {
         let old: Vec<&str> = old.split('\n').collect();
         let new: Vec<&str> = new.split('\n').collect();
         let head = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
@@ -172,7 +195,7 @@ impl<'a> Change<'a> {
     }
 
     /// Where line `line` of the old text is in the new one, counting from 0.
-    fn follow(&self, line: usize) -> Option<usize> {
+    pub(super) fn follow(&self, line: usize) -> Option<usize> {
         if line < self.head {
             return Some(line);
         }

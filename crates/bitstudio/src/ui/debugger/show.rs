@@ -99,8 +99,8 @@ impl Studio {
         }
         match &debugger.snapshot {
             Some(snapshot) => {
-                let breakpoints = debugger.breakpoints.borrow();
-                let state = debugger::state_line(snapshot, &breakpoints, &debugger.watches);
+                let given = debugger.given.borrow();
+                let state = debugger::state_line(snapshot, &given.list, &debugger.watches);
                 text.push(state);
             }
             None if debugger.active => text.push("Starting…".to_owned()),

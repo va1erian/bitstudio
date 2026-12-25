@@ -287,6 +287,8 @@ impl Studio {
         let document = &page.document;
         self.breakpoints
             .edited(&document.name, &before, document.text());
+        self.debugger
+            .text_edited(&document.name, &before, document.text());
         let name = document.name.clone();
         self.code_changed(&name);
         self.show_markers();

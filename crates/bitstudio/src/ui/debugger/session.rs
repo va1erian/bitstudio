@@ -4,6 +4,7 @@
 use crate::game::GameSession;
 use crate::game::debug::{DebugCommand, Snapshot};
 use crate::model::debugger::{resumable, stopped_at};
+use crate::ui::debugger::given::Given;
 use crate::ui::form::Form;
 use crate::ui::msg::{Msg, Purpose};
 use crate::ui::panels;
@@ -11,6 +12,7 @@ use crate::ui::state::Studio;
 use rivet_compiler::is_sound_file;
 use rivet_pc::debug::{Breakpoint, Condition, DebugImage, Go, Reason};
 use rivet_project::Target;
+use std::collections::HashSet;
 use xui::Ui;
 use xui::backend::WidgetId;
 use xui::widget::HasText;
@@ -49,15 +51,15 @@ impl Studio {
             return;
         }
         let resumed = self.debugger.resumed.replace(false);
+        let marked = self.marked();
         let old = self.debugger.snapshot.as_ref();
         let first = old.is_none();
-        let marked = old.and_then(marked);
         let new_stop = snapshot.stopped.is_some()
             && (resumed || old.is_none_or(|old| stop_of(old) != stop_of(&snapshot)));
         self.follow_in_game_panel(&snapshot);
         self.debugger.snapshot = Some(snapshot);
         self.draw_debugger();
-        if self.stop_mark() != marked.as_ref().map(|(file, line)| (&**file, *line)) {
+        if self.marked() != marked {
             self.show_markers();
         }
         if new_stop {
@@ -95,8 +97,10 @@ impl Studio {
         let Some(snapshot) = &self.debugger.snapshot else {
             return;
         };
-        let breakpoints = self.debugger.breakpoints.borrow();
-        let mut all = breakpoints.iter().zip(&snapshot.placed);
+        let given = self.debugger.given.borrow();
+        // One that was removed names no file, and nothing is said of it.
+        let all = given.list.iter().zip(&snapshot.placed);
+        let mut all = all.filter(|(asked, _)| !asked.file.is_empty());
         let Some((asked, placed)) = all.find(|(asked, placed)| **placed != Some(asked.line)) else {
             return;
         };
@@ -107,10 +111,17 @@ impl Studio {
         });
     }
 
-    /// The file and line, counting from 1, the game is stopped at.
+    /// The file and line, counting from 1, the game is stopped at, where that
+    /// line is now. None if it was edited away.
     pub(crate) fn stop_mark(&self) -> Option<(&str, usize)> {
         let frame = stopped_at(self.debugger.snapshot.as_ref()?)?;
-        Some((&frame.file, frame.line as usize))
+        let line = self.debugger.moves.now(&frame.file, frame.line as usize)?;
+        Some((&frame.file, line))
+    }
+
+    fn marked(&self) -> Option<(String, usize)> {
+        let (file, line) = self.stop_mark()?;
+        Some((file.to_owned(), line))
     }
 
     /// Opens the file the game stopped in and scrolls to the line. The
@@ -172,8 +183,8 @@ impl Studio {
         self.open_panel(panels::DEBUGGER);
         self.debugger.active = true;
         // The lines of the files as they are built.
-        let breakpoints = self.debug_breakpoints();
-        self.debugger.breakpoints.replace(breakpoints);
+        self.debugger.moves = Default::default();
+        self.debugger.given.replace(self.all_breakpoints());
         self.running.run_wanted = true;
         self.start_build(vec![Target::Pc], None, Purpose::Debug);
         self.draw_debugger();
@@ -182,13 +193,10 @@ impl Studio {
     /// Starts the built program, told what to watch for before its first
     /// instruction.
     pub(crate) fn start_debugging(&mut self, image: DebugImage, ui: &Ui<Msg>) {
-        // Breakpoints set during the build count too, unless lines moved.
-        if !self.debugger.stale {
-            let breakpoints = self.debug_breakpoints();
-            self.debugger.breakpoints.replace(breakpoints);
-        }
+        // Breakpoints set during the build count too.
+        self.update_given();
         let mut setup = vec![
-            DebugCommand::Breakpoints(self.debugger.breakpoints.borrow().clone()),
+            DebugCommand::Breakpoints(self.debugger.given.borrow().list.clone()),
             DebugCommand::Watches(self.debugger.watches.clone()),
         ];
         let info = image.info();
@@ -216,35 +224,57 @@ impl Studio {
         self.show_markers();
     }
 
-    fn debug_breakpoints(&self) -> Vec<Breakpoint> {
-        let all = self.breakpoints.iter().map(|b| Breakpoint {
-            file: b.file.to_owned(),
-            line: u32::try_from(b.line).unwrap_or(u32::MAX),
-            // The form lets only conditions in that can be read.
-            condition: b.condition.and_then(|text| Condition::parse(text).ok()),
-        });
-        all.collect()
+    /// The window's breakpoints, as a game built from its files takes them.
+    fn all_breakpoints(&self) -> Given {
+        let mut given = Given::default();
+        for b in self.breakpoints.iter() {
+            given.ids.push(b.id);
+            given.list.push(Breakpoint {
+                file: b.file.to_owned(),
+                line: u32::try_from(b.line).unwrap_or(u32::MAX),
+                // The form lets only conditions in that can be read.
+                condition: b.condition.and_then(|text| Condition::parse(text).ok()),
+            });
+        }
+        given
+    }
+
+    /// Brings the list for the game up to date; true if it changed. Lines of
+    /// edited code mean other statements to the running game, so that then
+    /// breakpoints are only taken away.
+    fn update_given(&self) -> bool {
+        let now = if self.debugger.stale {
+            let kept: HashSet<u64> = self.breakpoints.iter().map(|b| b.id).collect();
+            let given = self.debugger.given.borrow();
+            given.without_removed(|id| kept.contains(&id))
+        } else {
+            self.all_breakpoints()
+        };
+        let changed = *self.debugger.given.borrow() != now;
+        self.debugger.given.replace(now);
+        changed
     }
 
     /// Gives a debugged game the breakpoints, if they changed.
     pub(crate) fn sync_breakpoints(&self) {
-        // Lines of edited code mean other statements to the running game.
         let running = self.running.session.is_some();
-        if !self.debugger.active || !running || self.debugger.stale {
-            return;
-        }
-        let breakpoints = self.debug_breakpoints();
-        if *self.debugger.breakpoints.borrow() != breakpoints {
-            self.debugger.breakpoints.replace(breakpoints.clone());
-            self.debug_send(DebugCommand::Breakpoints(breakpoints));
+        if self.debugger.active && running && self.update_given() {
+            let list = self.debugger.given.borrow().list.clone();
+            self.debug_send(DebugCommand::Breakpoints(list));
         }
     }
 
     /// Notes that the file `name` changed, which may leave the running game
     /// behind.
     pub(crate) fn code_changed(&mut self, name: &str) {
-        let code = name.ends_with(".rv") || is_sound_file(name);
-        if code && self.debugger.active && !self.debugger.stale {
+        if is_code(name) {
+            self.code_is_newer();
+        }
+    }
+
+    /// Notes that the running game is older than the code.
+    pub(crate) fn code_is_newer(&mut self) {
+        if self.debugger.active && !self.debugger.stale {
             self.debugger.stale = true;
             self.draw_debugger();
         }
@@ -294,8 +324,7 @@ impl Studio {
     }
 }
 
-/// The stopped line of a snapshot, owned.
-fn marked(snapshot: &Snapshot) -> Option<(String, usize)> {
-    let frame = stopped_at(snapshot)?;
-    Some((frame.file.clone(), frame.line as usize))
+/// Whether the file `name` is part of the program that is built.
+pub(crate) fn is_code(name: &str) -> bool {
+    name.ends_with(".rv") || is_sound_file(name)
 }

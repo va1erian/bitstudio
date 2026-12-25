@@ -142,6 +142,8 @@ impl Studio {
             let name = &document.name;
             self.breakpoints
                 .edited(name, document.text(), document.saved_text());
+            self.debugger
+                .text_edited(name, document.text(), document.saved_text());
         }
     }
 }

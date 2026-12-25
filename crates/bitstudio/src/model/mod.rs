@@ -10,6 +10,7 @@ pub mod files;
 pub mod guide;
 pub mod highlight;
 pub mod marks;
+pub mod moves;
 pub mod new_files;
 pub mod panels;
 pub mod settings;

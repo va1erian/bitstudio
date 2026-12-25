@@ -119,9 +119,13 @@ on the line of the caret. A red dot marks it, and it moves along as you edit.
 
 - On a line without a statement (blank, a comment, a `}`) it works at the next statement
   of that function. When debugging starts, the status bar says which line that is.
-- On the first line of a function, system or handler it works at its first statement.
+- On the first line of a function, system or handler it works at its first statement. A
+  system with a condition, such as `system alarm if score > 100 {`, has the condition
+  there: it stops at it every frame, whether it holds or not.
 - Inside a loop or the body of a query it stops for each pass, so for each entity. The
-  first line of a loop is reached once, when the loop begins.
+  first line of a `for`, or of a simple `while`, is reached once, when the loop begins. A
+  `while` whose condition calls a function stops there on each pass, and on `loop {` a
+  breakpoint works at the first statement inside.
 
 **Shift+F9** gives a breakpoint a condition, and the game stops there only when it holds:
 
@@ -133,7 +137,8 @@ mode == Mode::Play
 ```
 
 A condition is a path, or `!` and a path, or a path, one of `==` `!=` `<` `<=` `>` `>=`
-and a value or a second path.
+and a value or a second path. One that cannot be worked out, such as `hero[Pos].x > 1`
+while `hero` is `none`, stops the game too, and the panel says why.
 
 **Run > Remove all breakpoints** clears them. Breakpoints are kept until you close the
 project.
@@ -142,7 +147,7 @@ project.
 
 | | |
 |---|---|
-| **F10** step over | the next line, without going into the functions it calls |
+| **F10** step over | the next statement, without going into the functions it calls |
 | **F11** step into | the same, but into a function |
 | **Shift+F11** step out | until this function is done |
 | **Step frame** (button) | one frame of the game |
@@ -151,9 +156,15 @@ project.
 The buttons are at the top of the **Debugger** panel. **Pause**, **Step** and **Reset**
 under the game work too.
 
+Several statements on one line take a press each. On a line that both declares a name and
+uses it, the value shown for that name before the line has run may not be the right one.
+
 The highlighted line is the one about to run. Functions of the library, such as
 `front.text` or `spawn`, are passed over. A step past the end of a system arrives in the
 next one, and stepping over `wait(60)` in a script arrives after the wait.
+
+**Pause** stops before the next statement, so it cannot stop a loop with nothing in it,
+such as `while n == 0 {}`: that ends as an error at its line.
 
 While the game is stopped, the picture is that of the last finished frame: what the
 current frame has drawn so far is not on it yet.
@@ -215,7 +226,8 @@ again.
 
 ## Editing while debugging
 
-The game that runs is the one that was built. If you change a `.rv` or `.snd` file, the
-panel says that the running game is older, and breakpoints you set from then on are not
-given to it. A changed picture, map or setting is not noticed. Debug again to run what
-you have now.
+The game that runs is the one that was built. If you change, rename or delete a `.rv` or
+`.snd` file, the panel says that the running game is older. It still loses the breakpoints
+you remove, but is not given new ones or new conditions. The highlight moves with the
+text, and goes if its line is deleted; the panel goes on naming lines as they were built.
+A changed picture, map or setting is not noticed. Debug again to run what you have now.

@@ -1,8 +1,12 @@
 //! A debugged game on its thread, with real programs and no sound.
 
 use super::debug::{DebugCommand, Snapshot};
+use super::debugged::Debugged;
+use super::runner::{Engine, Ran};
+use super::shared::Shared;
 use super::{Command, GameSession, Options, Signal};
 use crate::testing::TempFolder;
+use rivet_machine::Pad;
 use rivet_pc::debug::{Breakpoint, DebugImage, Go, Path, Reason, Watch};
 use rivet_project::TEMPLATES;
 use std::sync::mpsc::{self, Receiver};
@@ -318,4 +322,112 @@ fn a_long_frame_can_be_paused_and_dropped_in() {
     // Three quarters of the frame were still to run.
     let ended = start.elapsed();
     assert!(ended < frame / 2, "{ended:?} of a frame of {frame:?}");
+}
+
+/// `heavy` says that it has begun and then takes two million passes.
+const HEAVY: &str = "\
+let mut n: i32 = 0;
+fn heavy() {
+    log(1);
+    for i in 0..2000 {
+        for j in 0..1000 {
+            n += 1;
+        }
+    }
+}
+system s {
+    heavy();
+    n += 1;
+}
+";
+const CALL: u32 = 11;
+
+impl Debugging {
+    /// Steps over the call from a stop on it, and returns once the step is
+    /// inside the function.
+    fn step_into_heavy(&self) {
+        self.session.take_log();
+        self.send(DebugCommand::Go(Go::Over));
+        let start = Instant::now();
+        while self.session.take_log().is_empty() {
+            assert!(start.elapsed() < Duration::from_secs(20), "not in it");
+            // Any order calls the game out of its frame, which hands the log on.
+            self.send(DebugCommand::Select(0));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
+/// The reason and line of the next stop after the one at the call.
+fn after_heavy(orders: &[DebugCommand]) -> (Option<Reason>, u32) {
+    let debugging = start(HEAVY, vec![at(CALL)]);
+    debugging.stopped();
+    debugging.step_into_heavy();
+    for order in orders {
+        debugging.send(order.clone());
+    }
+    let next = debugging.snapshot(|s| s.stopped.is_some() && s.stack[0].line != CALL);
+    (next.stopped, next.stack[0].line)
+}
+
+#[test]
+fn a_step_asked_for_during_a_step_does_not_change_it() {
+    for order in [
+        DebugCommand::Go(Go::Over),
+        DebugCommand::Go(Go::Into),
+        DebugCommand::Go(Go::Out),
+        DebugCommand::NextFrame,
+    ] {
+        let stop = after_heavy(std::slice::from_ref(&order));
+        assert_eq!(stop, (Some(Reason::Step), CALL + 1), "{order:?}");
+    }
+}
+
+#[test]
+fn a_step_can_be_paused_or_left_to_run() {
+    let (reason, line) = after_heavy(&[DebugCommand::Go(Go::Pause)]);
+    assert_eq!(reason, Some(Reason::Pause));
+    assert!(line < CALL, "paused inside the call, not at {line}");
+
+    let debugging = start(HEAVY, vec![at(CALL)]);
+    debugging.stopped();
+    debugging.step_into_heavy();
+    debugging.send(DebugCommand::Go(Go::Continue));
+    // The next stop is the breakpoint of the next frame: the step is off.
+    let next = debugging.snapshot(|s| s.stopped.is_some() && s.frames > 1);
+    assert_eq!(next.stopped, Some(Reason::Breakpoint(0)));
+}
+
+/// An engine that was called out of its first frame before it ended.
+fn mid_frame() -> (Debugged, Shared) {
+    let shared = Shared::default();
+    let mut engine = Debugged::new(image(PROGRAM), shared.interrupt_flag());
+    shared.interrupt();
+    assert!(matches!(engine.run(&shared), Ran::Interrupted));
+    (engine, shared)
+}
+
+#[test]
+fn a_tap_during_a_frame_waits_for_the_next() {
+    let (mut engine, shared) = mid_frame();
+    shared.set_pads([Pad(8), Pad(0)]);
+    shared.set_pads([Pad(0), Pad(0)]);
+    engine.run(&shared);
+    assert_eq!(shared.pads(), [Pad(8), Pad(0)]);
+}
+
+#[test]
+fn a_running_program_is_not_shown_in_the_middle_of_a_frame() {
+    let (mut engine, shared) = mid_frame();
+    assert!(engine.snapshot(0, false).is_none());
+    shared.settle();
+    assert!(matches!(engine.run(&shared), Ran::Frame));
+    assert!(engine.snapshot(1, false).is_some());
+}
+
+#[test]
+fn a_reset_in_a_frame_leaves_the_program_between_frames() {
+    let (mut engine, _shared) = mid_frame();
+    engine.reset();
+    assert!(engine.snapshot(0, false).is_some());
 }

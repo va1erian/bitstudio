@@ -147,15 +147,16 @@ impl Control {
             false => self.breakpoint(view, pc, scope),
         };
         let system = self.system_stop(view.table, pc, depth);
-        breakpoint
-            .or(system)
-            .or_else(|| {
-                changed.map(|c| Reason::Changed {
-                    watch: c.watch,
-                    from: c.from,
-                    to: c.to,
-                })
+        // A change is told first: its value now counts as seen, so no later
+        // statement would tell it.
+        changed
+            .map(|c| Reason::Changed {
+                watch: c.watch,
+                from: c.from,
+                to: c.to,
             })
+            .or(breakpoint)
+            .or(system)
             .or_else(|| self.stepped(depth))
     }
 
