@@ -65,7 +65,7 @@ impl<'a> Lowerer<'_, 'a> {
         test
     }
 
-    pub(super) fn query(&mut self, query: &'a Query, body: &'a Block) -> Checked<()> {
+    pub(super) fn query(&mut self, at: Span, query: &'a Query, body: &'a Block) -> Checked<()> {
         let entity = self.local(Ty::U16);
         if let Some(name) = &query.entity {
             let variable = Local::Variable {
@@ -78,6 +78,7 @@ impl<'a> Lowerer<'_, 'a> {
         let filter = self.bind_query(query, body, entity);
         let body = self.loop_body(body);
         let (with, without) = filter?;
+        self.record_query(at, query);
         let slot = Mir::Local(entity);
         let Some(Symbol::Global(_, high, _)) = self.cx.symbol("__high") else {
             unreachable!("the prelude declares __high");

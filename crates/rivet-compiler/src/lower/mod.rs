@@ -8,6 +8,7 @@
 
 mod call;
 mod control;
+mod debug;
 mod entity;
 mod expr;
 mod member;
@@ -17,12 +18,13 @@ mod stmt;
 
 use std::collections::HashMap;
 
-use rivet_mir::{Expr as Mir, Func, LocalId, SourceLine, Stmt, Ty};
+use rivet_mir::{Expr as Mir, Func, LocalId, Stmt, Ty};
 use rivet_syntax::ast::{Block, Expr, Name};
 use rivet_syntax::{LineIndex, Span};
 
 use self::control::Goal;
 use crate::context::{Checked, Context, Reported};
+use crate::debug::FunctionRecorder;
 use crate::fold;
 use crate::types::Type;
 
@@ -85,6 +87,8 @@ pub struct Lowerer<'c, 'a> {
     out: Vec<Stmt>,
     loops: u32,
     ret: Type,
+    /// Only in a debug compile.
+    debug: Option<&'c mut FunctionRecorder>,
 }
 
 impl<'c, 'a> Lowerer<'c, 'a> {
@@ -100,6 +104,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             out: Vec::new(),
             loops: 0,
             ret,
+            debug: None,
         }
     }
 
@@ -167,6 +172,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn bind(&mut self, name: &'a str, local: Local) {
+        self.record_local(name, local);
         let scope = self.scopes.last_mut().expect("a function has a scope");
         scope.names.insert(name, local);
     }
@@ -190,7 +196,13 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     /// Runs `body` in a scope of its own.
     fn scoped<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
         self.scopes.push(Scope::default());
+        if let Some(debug) = &mut self.debug {
+            debug.enter();
+        }
         let result = body(self);
+        if let Some(debug) = &mut self.debug {
+            debug.leave();
+        }
         let scope = self.scopes.pop().expect("pushed above");
         self.free.extend(scope.locals);
         result
@@ -327,16 +339,6 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         let value = self.expr(expr, Some(wanted))?;
         self.same(value.ty, wanted, expr.span)?;
         Ok(value.expr)
-    }
-
-    fn line(&mut self, span: Span) {
-        if let Some(index) = self.lines.get(usize::from(span.file)) {
-            let line = index.line(span.start) as u32 + 1;
-            self.out.push(Stmt::Line(SourceLine {
-                file: span.file,
-                line,
-            }));
-        }
     }
 }
 
