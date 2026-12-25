@@ -16,8 +16,8 @@
 //! ```
 //!
 //! The right column holds the Colors panel, the finished colours, the Layers panel with its button
-//! strip and the collapsible History list ([`super::sidebar`]). The Tile Layout
-//! panel ([`super::tiles`]) opens between the canvas and that column.
+//! strip and the collapsible History list ([`super::sidebar`]). The Map Preview
+//! panel ([`super::preview`]) opens between the canvas and that column.
 
 use std::rc::Rc;
 
@@ -33,8 +33,8 @@ use super::layerprops::LayerPropsDialog;
 use super::menu;
 use super::options::{self, Options};
 use super::palette::Palette;
+use super::preview::PreviewPanel;
 use super::sidebar::Sidebar;
-use super::tiles::TilesPanel;
 use super::toolbar::{self, ToolStrip};
 use super::{AdjustKind, Msg, PaintCanvas};
 use crate::machine::Machine;
@@ -140,7 +140,7 @@ pub(super) struct Widgets {
     pub props: LayerPropsDialog,
     pub frames: Frames,
     pub sidebar: Sidebar,
-    pub tiles: TilesPanel,
+    pub preview: PreviewPanel,
     pub status: Rc<StatusBar<Msg>>,
 }
 
@@ -172,7 +172,7 @@ pub(super) fn mount(
     let [resize, canvas_size, palettes] = frames.over_canvas();
     let machines: Vec<String> = machines.iter().map(|machine| machine.name()).collect();
     let sidebar = Sidebar::new(machines);
-    let tiles = TilesPanel::new();
+    let preview = PreviewPanel::new();
     ui.root(
         column().children((
             menu::bar(move_label).bind(&menu_handle).height(MENU_HEIGHT),
@@ -203,8 +203,8 @@ pub(super) fn mount(
                             canvas_size,
                             palettes,
                         ))
-                        .fill(2),
-                    tiles.layout(),
+                        .fill(3),
+                    preview.layout(),
                     sidebar.layout(&palette).width(COLORS_WIDTH),
                 ))
                 .fill(1),
@@ -215,7 +215,7 @@ pub(super) fn mount(
     props.hide_initially(ui);
     frames.hide_initially(ui);
     let canvas = canvas.get();
-    tiles.attach(ui, &canvas);
+    preview.attach(ui, &canvas);
     Ok(Widgets {
         menu: menu_handle.get(),
         options,
@@ -226,7 +226,7 @@ pub(super) fn mount(
         props,
         frames,
         sidebar,
-        tiles,
+        preview,
         status: status.get(),
     })
 }

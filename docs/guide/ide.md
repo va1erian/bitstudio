@@ -92,7 +92,8 @@ how one finds out why a shot went through a wall. What the program gives to `log
 ## The other editors
 
 - **Pictures** (`.png`): layers, selections and tools to paint. The program sees a picture as
-  soon as it is saved.
+  soon as it is saved. **View > Map Preview** tries tiles out while you draw them: pick some
+  from the sheet, put them on a map, and every stroke shows there at once.
 - **Maps** (`.map`): paint levels with the tiles of a sheet.
 - **Sounds** (`.snd`): the second face of a sound file; see [Sound and music](sound.md).
 

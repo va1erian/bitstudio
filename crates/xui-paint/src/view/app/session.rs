@@ -15,7 +15,7 @@ use super::{Msg, PaintApp};
 use crate::model::{Bitmap, Model, Swatches};
 use crate::view::SystemClipboard;
 use crate::view::canvas::View;
-use crate::view::tiles::TilesView;
+use crate::view::preview::PreviewView;
 
 /// An editor's state without its widgets, from [`PaintApp::leave`].
 pub struct Session {
@@ -27,7 +27,7 @@ pub struct Session {
     pub(super) system: Option<Rc<dyn SystemClipboard>>,
     pub(super) outdated: Option<Bitmap>,
     pub(super) view: View,
-    pub(super) tiles: TilesView,
+    pub(super) preview: PreviewView,
 }
 
 impl PaintApp {
@@ -38,7 +38,7 @@ impl PaintApp {
         self.update(Msg::Move, ui);
         Session {
             view: self.canvas.view(),
-            tiles: self.tiles.view(ui),
+            preview: self.preview.view(ui),
             model: std::mem::replace(&mut self.model, Model::new(1, 1)),
             saved: std::mem::take(&mut self.saved),
             swatches: std::mem::take(&mut self.colors.swatches),
@@ -60,6 +60,6 @@ impl PaintApp {
         self.system = session.system;
         self.outdated = session.outdated;
         self.canvas.resume(session.view, &self.model);
-        self.tiles.resume(ui, session.tiles);
+        self.preview.resume(ui, session.preview);
     }
 }

@@ -16,9 +16,9 @@ use super::layout::{self, Observer};
 use super::menu::{self, Checked, Enabled};
 use super::options::{Options, step_size};
 use super::palette::Palette;
+use super::preview::PreviewPanel;
 use super::sidebar::Sidebar;
 use super::sysclip::SystemClipboard;
-use super::tiles::TilesPanel;
 use super::toolbar::ToolStrip;
 use super::{Hint, Msg, PaintCanvas};
 use crate::model::{Bitmap, Format, LayerProps, Model, Side};
@@ -73,7 +73,7 @@ pub struct PaintApp {
     editor: ColorEditor,
     props: LayerPropsDialog,
     sidebar: Sidebar,
-    tiles: TilesPanel,
+    preview: PreviewPanel,
     /// The layer whose properties are being edited and what it had.
     editing_layer: Option<(usize, LayerProps)>,
     status: Rc<StatusBar<Msg>>,
@@ -159,7 +159,7 @@ impl PaintApp {
             props,
             frames,
             sidebar,
-            tiles,
+            preview,
             status,
         } = layout::mount(ui, families, &machines, move_label)?;
         let modal = Rc::new(Cell::new(false));
@@ -202,7 +202,7 @@ impl PaintApp {
             editor,
             props,
             sidebar,
-            tiles,
+            preview,
             editing_layer: None,
             status,
             storage,
@@ -268,7 +268,7 @@ impl PaintApp {
         Checked {
             pixel_grid: grids.pixels,
             tile_grid: grids.tiles,
-            tile_layout: self.tiles.is_open(ui),
+            map_preview: self.preview.is_open(ui),
         }
     }
 
@@ -306,7 +306,7 @@ impl PaintApp {
         self.sidebar.sync_finished(ui, &self.colors.finished);
         self.options.sync(ui, &self.model);
         self.sidebar.sync(ui, &self.model);
-        self.tiles.sync(&self.model);
+        self.preview.sync(&self.model);
         menu::sync(&self.menu, self.enabled(), self.checked(ui));
         self.modal.set(self.modal_open(ui));
         self.frame_keys.set(self.frame_msgs(ui));
@@ -403,7 +403,7 @@ impl App for PaintApp {
             // The host's to do, with `leave`.
             Msg::Move => {}
             Msg::Command(command) => self.run_command(ui, command),
-            Msg::Tiles(msg) => self.tiles.apply(msg, &self.model),
+            Msg::Preview(msg) => self.preview.apply(msg),
             Msg::OpenStartup => self.open_startup(),
             Msg::OpenChosen => self.open_chosen(ui),
             Msg::SaveChosen => self.save_chosen(ui),
