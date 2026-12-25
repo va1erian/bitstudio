@@ -13,6 +13,8 @@ mod condition;
 mod debugger;
 mod image;
 mod inspect;
+#[cfg(test)]
+mod interrupt_tests;
 mod path;
 mod probe;
 mod value;

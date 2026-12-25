@@ -244,6 +244,7 @@ dependencies = [
  "rivet-assets",
  "rivet-compiler",
  "rivet-machine",
+ "rivet-pc",
  "rivet-project",
  "rivet-syntax",
  "serde",

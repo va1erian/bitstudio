@@ -1,10 +1,12 @@
 //! The machine under a debugger.
 
 use rivet_machine::{Machine, MachineError, Pad};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use super::breakpoint::Breakpoint;
 use super::image::{DebugImage, Table};
-use super::probe::{Control, Stepping, Watcher};
+use super::probe::{Control, Hooked, Stepping, Watcher};
 use super::view::{Scope, View};
 use super::watch::Watch;
 use crate::machine::PcMachine;
@@ -32,6 +34,9 @@ pub enum Outcome {
     Frame,
     /// The program stopped before a statement, in the middle of a frame.
     Stopped(Reason),
+    /// The flag of [`Debugger::interrupt_on`] was up. The program is between two
+    /// instructions, and the next [`Debugger::run`] goes on as if nothing was.
+    Interrupted,
 }
 
 /// Why the program stopped.
@@ -46,7 +51,8 @@ pub enum Reason {
         /// What is wrong with its condition.
         error: String,
     },
-    /// This system started, see [`Debugger::break_on_system`].
+    /// This system is at the first statement of its body, see
+    /// [`Debugger::break_on_system`].
     System(usize),
     /// A step is done.
     Step,
@@ -76,6 +82,8 @@ pub struct Debugger {
     left: Option<u32>,
     /// A budget for the frames to come, set while one was under way.
     next_budget: Option<u32>,
+    /// Raised by another thread to have [`Debugger::run`] return.
+    interrupt: Arc<AtomicBool>,
 }
 
 impl Debugger {
@@ -88,12 +96,24 @@ impl Debugger {
             current: None,
             left: None,
             next_budget: None,
+            interrupt: Arc::default(),
         }
+    }
+
+    /// Makes [`Debugger::run`] return as soon as `flag` is true, even in the
+    /// middle of a long loop. Whoever owns the flag lowers it again.
+    pub fn interrupt_on(&mut self, flag: Arc<AtomicBool>) {
+        self.interrupt = flag;
     }
 
     /// Runs to the end of the frame or to a stop. `pads` are taken when a frame
     /// begins.
     pub fn run(&mut self, pads: [Pad; 2]) -> Outcome {
+        self.run_hooked(pads, || {})
+    }
+
+    /// [`Debugger::run`] that calls `hook` before each instruction.
+    pub(super) fn run_hooked(&mut self, pads: [Pad; 2], hook: impl FnMut()) -> Outcome {
         if let Some(failure) = self.machine.failure() {
             return Outcome::Stopped(Reason::Failed(failure.clone()));
         }
@@ -107,11 +127,13 @@ impl Debugger {
                 self.machine.budget()
             }
         };
-        let mut watcher = Watcher {
+        let watcher = Watcher {
             table: &self.table,
             control: &mut self.control,
+            interrupt: &self.interrupt,
         };
-        let result = self.machine.advance(&mut left, &mut watcher);
+        let mut probe = Hooked { watcher, hook };
+        let result = self.machine.advance(&mut left, &mut probe);
         let vm = self.machine.vm();
         match result {
             Ok(true) => {
@@ -123,7 +145,7 @@ impl Debugger {
                 self.current = Some(vm.pc());
                 self.left = Some(left);
                 let reason = self.control.reason.take();
-                Outcome::Stopped(reason.unwrap_or(Reason::Pause))
+                reason.map_or(Outcome::Interrupted, Outcome::Stopped)
             }
             Err(error) => {
                 self.current = Some(vm.last_pc());
@@ -151,7 +173,9 @@ impl Debugger {
         self.control.breakpoints.set(&self.table, breakpoints)
     }
 
-    /// Stops, or no longer, when a system starts.
+    /// Stops, or no longer, when a system starts to run its body: before the
+    /// first statement of it. A system whose condition does not hold does not
+    /// stop, nor does one whose body has no statement.
     pub fn break_on_system(&mut self, system: usize, stop: bool) {
         self.control.break_on(system, stop);
     }
