@@ -58,6 +58,8 @@ toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 wasm-bindgen = "=0.2.130"
 winit = "0.30"
+# Puts the icons into the Windows programs.
+winresource = { version = "0.1", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
