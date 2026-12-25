@@ -26,7 +26,7 @@ system count {
 const START: u32 = 3;
 const COUNT: u32 = 6;
 
-fn image(source: &str) -> DebugImage {
+pub(super) fn image(source: &str) -> DebugImage {
     let folder = TempFolder::new("debug-session");
     let project = TEMPLATES[1].create(folder.path(), "T").unwrap();
     std::fs::write(folder.path().join("src/main.rv"), source).unwrap();

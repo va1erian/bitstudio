@@ -44,6 +44,13 @@ impl fmt::Display for Breakpoint<'_> {
     }
 }
 
+/// What `name` is called after the file or folder `from` is renamed to `to`;
+/// none if that does not rename it.
+pub(super) fn renamed_name(name: &str, from: &str, to: &str) -> Option<String> {
+    let rest = name.strip_prefix(from)?;
+    (rest.is_empty() || rest.starts_with('/')).then(|| format!("{to}{rest}"))
+}
+
 /// The breakpoints of a project. A line has at most one.
 #[derive(Clone, Debug, Default)]
 pub struct Breakpoints {
@@ -149,7 +156,9 @@ impl Breakpoints {
     /// no longer holds code loses them.
     pub fn renamed(&mut self, from: &str, to: &str) {
         for file in self.under(from) {
-            let new = format!("{to}{}", &file[from.len()..]);
+            let Some(new) = renamed_name(&file, from, to) else {
+                continue;
+            };
             let taken = self.take(&file);
             if takes_breakpoints(&new) {
                 for (line, entry) in taken {

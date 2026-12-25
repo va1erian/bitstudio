@@ -21,7 +21,7 @@ pub(super) struct Debugged {
     selected: usize,
     /// Why the program stands; none while it runs.
     stopped: Option<Reason>,
-    /// Whether a step is under way.
+    /// Whether a step is under way that has not left the frame it began in.
     stepping: bool,
     /// Whether the program is inside a frame, whose pads are then taken.
     mid_frame: bool,
@@ -86,7 +86,8 @@ impl Debugged {
 
     /// While running this is also how a pause and a step in one come out: the
     /// frame that is due runs, and the program stops at the start of the next.
-    /// A step under way is left to end as it would.
+    /// A step under way is left to end as it would, but only until its frame
+    /// ends: one that goes on over frames may never end, and then this stops it.
     fn finish_frame(&mut self) {
         if !self.failed() && !self.stepping {
             self.resume(Go::Continue);
@@ -141,6 +142,7 @@ impl Engine for Debugged {
         match self.debugger.run(pads) {
             Outcome::Frame => {
                 self.mid_frame = false;
+                self.stepping = false;
                 if std::mem::take(&mut self.next_frame) {
                     self.debugger.go(Go::Into);
                 }

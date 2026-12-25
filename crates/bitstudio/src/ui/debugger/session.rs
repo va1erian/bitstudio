@@ -4,6 +4,7 @@
 use crate::game::GameSession;
 use crate::game::debug::{DebugCommand, Snapshot};
 use crate::model::debugger::{resumable, stopped_at};
+use crate::model::symbols::library;
 use crate::ui::debugger::given::Given;
 use crate::ui::form::Form;
 use crate::ui::msg::{Msg, Purpose};
@@ -11,7 +12,7 @@ use crate::ui::panels;
 use crate::ui::state::Studio;
 use rivet_compiler::is_sound_file;
 use rivet_pc::debug::{Breakpoint, Condition, DebugImage, Go, Reason};
-use rivet_project::Target;
+use rivet_project::{Project, Target};
 use std::collections::HashSet;
 use xui::Ui;
 use xui::backend::WidgetId;
@@ -51,7 +52,7 @@ impl Studio {
             return;
         }
         let resumed = self.debugger.resumed.replace(false);
-        let marked = self.marked();
+        let marked = self.stop_mark();
         let old = self.debugger.snapshot.as_ref();
         let first = old.is_none();
         let new_stop = snapshot.stopped.is_some()
@@ -59,7 +60,7 @@ impl Studio {
         self.follow_in_game_panel(&snapshot);
         self.debugger.snapshot = Some(snapshot);
         self.draw_debugger();
-        if self.marked() != marked {
+        if self.stop_mark() != marked {
             self.show_markers();
         }
         if new_stop {
@@ -111,17 +112,35 @@ impl Studio {
         });
     }
 
-    /// The file and line, counting from 1, the game is stopped at, where that
-    /// line is now. None if it was edited away.
-    pub(crate) fn stop_mark(&self) -> Option<(&str, usize)> {
+    /// The file and line, counting from 1, the game is stopped at, as they are
+    /// called and numbered now. None if the line was edited away.
+    pub(crate) fn stop_mark(&self) -> Option<(String, usize)> {
         let frame = stopped_at(self.debugger.snapshot.as_ref()?)?;
-        let line = self.debugger.moves.now(&frame.file, frame.line as usize)?;
-        Some((&frame.file, line))
+        let moves = &self.debugger.moves;
+        let line = moves.now(&frame.file, frame.line as usize)?;
+        Some((moves.name(&frame.file), line))
     }
 
-    fn marked(&self) -> Option<(String, usize)> {
-        let (file, line) = self.stop_mark()?;
-        Some((file.to_owned(), line))
+    /// Goes to a line of the running game's code, where it is now. A file that
+    /// is gone is only told of.
+    pub(super) fn go_to_built(&mut self, file: &str, line: usize) {
+        let name = self.debugger.moves.name(file);
+        // The line of one edited away is where it was.
+        let line = self.debugger.moves.now(file, line).unwrap_or(line);
+        if !self.gone(&name) {
+            self.go_to(&name, line, 1);
+        }
+    }
+
+    /// Whether there is no file `name` to show any more, which is then said.
+    fn gone(&self, name: &str) -> bool {
+        let open = self.tabs.iter().any(|tab| tab.name() == name);
+        let kept = |project: &Project| project.root().join(name).is_file();
+        let gone = !open && library(name).is_none() && !self.project.as_ref().is_some_and(kept);
+        if gone {
+            self.say(&format!("{name} is no longer there"));
+        }
+        gone
     }
 
     /// Opens the file the game stopped in and scrolls to the line. The
@@ -130,8 +149,7 @@ impl Studio {
         let Some((file, line)) = self.stop_mark() else {
             return;
         };
-        let file = file.to_owned();
-        if self.form_open.get() {
+        if self.form_open.get() || self.gone(&file) {
             return;
         }
         let holder = self.ui.focus_holder();

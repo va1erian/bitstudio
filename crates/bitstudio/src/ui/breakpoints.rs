@@ -38,9 +38,11 @@ impl Studio {
     /// Shows every editor's marks. An editor's marks are replaced as a whole,
     /// and do not move with its text.
     pub(super) fn show_markers(&self) {
+        let stopped = self.stop_mark();
+        let stopped = stopped.as_ref().map(|(file, line)| (file.as_str(), *line));
         for page in self.tabs.iter().filter_map(Tab::text) {
             let lines = self.breakpoints.lines(&page.document.name);
-            let all = markers(page, &self.problems, lines, self.stop_mark());
+            let all = markers(page, &self.problems, lines, stopped);
             page.editor.get().set_markers(all);
         }
         // Every change of the breakpoints ends up here.

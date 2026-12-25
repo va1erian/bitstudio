@@ -107,6 +107,13 @@ impl Debugger {
             self.moves.edited(file, old, new);
         }
     }
+
+    /// Follows a file or folder that was renamed.
+    pub(super) fn renamed(&mut self, from: &str, to: &str) {
+        if self.active {
+            self.moves.renamed(from, to);
+        }
+    }
 }
 
 impl Studio {
@@ -157,7 +164,7 @@ impl Studio {
         };
         let (file, line) = (frame.file.clone(), frame.line as usize);
         self.debug_send(DebugCommand::Select(row));
-        self.go_to(&file, line, 1);
+        self.go_to_built(&file, line);
     }
 
     fn add_watch(&mut self) {
@@ -225,7 +232,7 @@ impl Studio {
         };
         let (file, line) = (system.file.clone(), system.line as usize);
         self.draw_debugger();
-        self.go_to(&file, line, 1);
+        self.go_to_built(&file, line);
     }
 
     fn tick_system(&mut self, on: bool) {

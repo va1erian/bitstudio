@@ -250,6 +250,7 @@ impl Studio {
         let code = holds_code(&root, from) || is_code(&to);
         files::rename(&root, from, &to)?;
         self.breakpoints.renamed(from, &to);
+        self.debugger.renamed(from, &to);
         if code {
             self.code_is_newer();
         }

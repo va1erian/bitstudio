@@ -228,6 +228,7 @@ again.
 
 The game that runs is the one that was built. If you change, rename or delete a `.rv` or
 `.snd` file, the panel says that the running game is older. It still loses the breakpoints
-you remove, but is not given new ones or new conditions. The highlight moves with the
-text, and goes if its line is deleted; the panel goes on naming lines as they were built.
-A changed picture, map or setting is not noticed. Debug again to run what you have now.
+you remove, but is not given new ones or new conditions. The highlight, and a click on a
+call or a system, follow lines that move and files that are renamed; the panel goes on
+naming both as they were built. The highlight goes if its line is deleted. A changed
+picture, map or setting is not noticed. Debug again to run what you have now.

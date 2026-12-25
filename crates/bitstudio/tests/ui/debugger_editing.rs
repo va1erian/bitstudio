@@ -4,7 +4,7 @@
 use crate::common::{Driver, drive};
 use crate::debugger_game::*;
 use bitstudio::game::Signal;
-use bitstudio::ui::{Cmd, Msg};
+use bitstudio::ui::{Cmd, DebuggerMsg, Msg};
 use std::fmt::Write;
 use std::path::Path;
 use xui::Theme;
@@ -187,5 +187,57 @@ fn a_breakpoint_set_during_the_build_reaches_the_game() {
         assert!(d.state().building, "it was built too soon");
         // `on start` runs once: only the setup can stop in it.
         wait_stop(d, 2, "(breakpoint)");
+    });
+}
+
+#[test]
+fn a_renamed_file_keeps_the_stopped_line() {
+    window("dbg-renamed", TWO, |d| {
+        let shows = |d: &Driver, name: &str, line: usize| {
+            let at = format!("{name}:{line}");
+            d.until(&at, |s| s.debugger.marked.as_ref() == Some(&at));
+            let state = d.state();
+            assert_eq!(state.form, None, "{state:?}");
+            assert_eq!(state.current.as_deref(), Some(name));
+        };
+        breakpoint(d, 3);
+        debug(d);
+        wait_stop(d, 3, "(breakpoint)");
+        let first = frame(d);
+        rename(d, "src/main.rv", "src/game.rv");
+        shows(d, "src/game.rv", 3);
+        go_on(d);
+        let second = wait_frame_after(d, first);
+        shows(d, "src/game.rv", 3);
+        rename(d, "src", "code");
+        line_above(d);
+        go_on(d);
+        wait_frame_after(d, second);
+        shows(d, "code/game.rv", 4);
+        // A call is gone to in the file and on the line as they are now.
+        caret_to(d, 1);
+        panel(d, DebuggerMsg::CallChosen(0));
+        d.send(Msg::Tick);
+        assert_eq!(d.state().caret, Some((4, 1)));
+        // A file that is gone is not asked for.
+        let third = frame(d);
+        delete(d, "code/game.rv");
+        system_key(d, Key::F10);
+        wait_stop(d, 4, "(step)");
+        panel(d, DebuggerMsg::CallChosen(0));
+        assert_eq!(d.state().form, None, "at {third}: {:?}", d.state());
+    });
+}
+
+#[test]
+fn debugging_again_forgets_how_lines_moved() {
+    window("dbg-again", TWO, |d| {
+        breakpoint(d, 3);
+        debug(d);
+        wait_stop(d, 3, "(breakpoint)");
+        line_above(d);
+        debug(d);
+        wait_stop(d, 4, "(breakpoint)");
+        assert_eq!(d.state().debugger.marked.as_deref(), Some("src/main.rv:4"));
     });
 }
