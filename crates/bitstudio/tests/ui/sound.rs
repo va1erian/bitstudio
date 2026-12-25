@@ -8,7 +8,8 @@ use rivet_project::Target;
 use std::path::{Path, PathBuf};
 use xui::Theme;
 
-pub const SOUND: &str = "src/sound.rv";
+/// A sound file of the tests' own, beside the starter's.
+pub const SOUND: &str = "src/effects.snd";
 
 fn example(name: &str) -> PathBuf {
     let examples = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples");
@@ -36,7 +37,7 @@ fn songs_are_shown_and_played() {
         let fixture = Fixture::new("sound-shot");
         let root = example("emberfall");
         let (image, state) = drive(theme(), fixture.config(Some(&root)), |d: &Driver| {
-            show(d, SOUND);
+            show(d, "src/sound.snd");
         });
         let pieces = state.pieces.expect("the Sound face");
         assert!(pieces.iter().any(|p| p == "BATTLE_SONG"), "{pieces:?}");
@@ -44,7 +45,7 @@ fn songs_are_shown_and_played() {
         save(&image, &format!("sound-{name}"));
 
         let (image, state) = drive(theme(), fixture.config(Some(&root)), |d: &Driver| {
-            show(d, SOUND);
+            show(d, "src/sound.snd");
             let row = d.state().pieces.unwrap();
             let row = row.iter().position(|p| p == "BATTLE_SONG").unwrap();
             d.send(Msg::Sound(SoundMsg::Choose(row)));
@@ -151,8 +152,23 @@ fn a_song_with_a_mistake_is_not_played() {
     });
 }
 
+#[test]
+fn code_has_no_sound_face() {
+    let fixture = Fixture::new("sound-code");
+    let root = fixture.starter();
+    drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.checked();
+        d.open("src/main.rv");
+        d.send(Msg::Do(Cmd::SwitchFace));
+        d.send(Msg::Face(true));
+        assert_eq!(d.state().pieces, None);
+        d.open("src/sound.snd");
+        d.send(Msg::Do(Cmd::SwitchFace));
+        assert_eq!(d.state().pieces.unwrap(), ["TUNE", "CATCH"]);
+    });
+}
+
 const PLUCK: &str = "// Mine.
-const SOFT: i16 = 9;
 instrument PLUCK {
     decay: 1, vibrato: 2, // a little
     fm {
@@ -169,6 +185,8 @@ pub fn with_sounds(name: &str, text: &str) -> (Fixture, PathBuf) {
     let fixture = Fixture::new(name);
     let root = fixture.starter();
     std::fs::write(root.join(SOUND), text).unwrap();
+    // A number that the code works out.
+    std::fs::write(root.join("src/soft.rv"), "let SOFT: i16 = 9;\n").unwrap();
     (fixture, root)
 }
 

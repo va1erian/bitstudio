@@ -2,7 +2,7 @@
 
 use super::{Failed, MAX_HEIGHT, Parsed, Parser};
 use crate::TokenKind;
-use crate::ast::{Arm, Binary, ComponentInit, Expr, ExprKind, Name, Pattern, Unary};
+use crate::ast::{Arm, Binary, Expr, ExprKind, Name, Pattern, StructInit, Unary};
 
 /// Binary operators from loosest to tightest; one row per level.
 const LEVELS: &[&[(&str, Binary)]] = &[
@@ -155,11 +155,6 @@ impl Parser<'_> {
                     inner.kind
                 }
                 "[" => self.array()?,
-                "spawn" => {
-                    self.bump();
-                    self.expect("(")?;
-                    ExprKind::Spawn(self.list(")", Self::component_init)?)
-                }
                 "if" => self.if_expr()?,
                 "match" => self.match_expr()?,
                 "{" => ExprKind::Block(self.block()?),
@@ -225,7 +220,7 @@ impl Parser<'_> {
             return Ok(ExprKind::Call(name, self.list(")", Self::inner)?));
         }
         if self.structs && self.at("{") {
-            return Ok(ExprKind::Struct(self.component_fields(name)?));
+            return Ok(ExprKind::Struct(self.struct_fields(name)?));
         }
         Ok(ExprKind::Name(name.text))
     }
@@ -250,18 +245,7 @@ impl Parser<'_> {
         Ok(ExprKind::Array(values))
     }
 
-    fn component_init(&mut self) -> Parsed<ComponentInit> {
-        let component = self.name("a component")?;
-        if self.at("{") {
-            return self.component_fields(component);
-        }
-        Ok(ComponentInit {
-            component,
-            fields: Vec::new(),
-        })
-    }
-
-    fn component_fields(&mut self, component: Name) -> Parsed<ComponentInit> {
+    fn struct_fields(&mut self, name: Name) -> Parsed<StructInit> {
         self.expect("{")?;
         let fields = self.list("}", |p| {
             let name = p.name("a field's name")?;
@@ -275,7 +259,7 @@ impl Parser<'_> {
             };
             Ok((name, value))
         })?;
-        Ok(ComponentInit { component, fields })
+        Ok(StructInit { name, fields })
     }
 
     pub(super) fn if_expr(&mut self) -> Parsed<ExprKind> {

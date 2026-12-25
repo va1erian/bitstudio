@@ -1,23 +1,23 @@
 // What makes it look lively.
 
-sprite SPARK: (8, 8) = "gfx/spark.png";
-sprite TRAIL: (8, 8) = "gfx/trail.png";
-tiles SKY = "gfx/sky.png";
+let SPARK = image("gfx/spark.png", 8, 8);
+let TRAIL = image("gfx/trail.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
-component Spark { vx: fix, vy: fix, look: u8 }
+struct Spark { vx: fix, vy: fix, look: u8 }
 // Something that is gone after some frames.
-component Fading { life: u8 }
+struct Fading { life: u8 }
 
 // Frames of shaking left.
-resource shake: u8 = 0;
+let mut shake: u8 = 0;
 
-const INDIGO: gradient = gradient(0, rgb(0, 0, 24), 100, rgb(16, 8, 72), 223, rgb(88, 24, 104));
-const PURPLE: gradient = gradient(0, rgb(16, 0, 32), 100, rgb(56, 0, 64), 223, rgb(116, 24, 48));
-const TEAL: gradient = gradient(0, rgb(0, 12, 24), 100, rgb(0, 40, 64), 223, rgb(0, 88, 88));
-const NIGHTS: [gradient; 3] = [INDIGO, PURPLE, TEAL];
+let INDIGO: gradient = gradient(0, color(0, 0, 24), 100, color(16, 8, 72), 223, color(88, 24, 104));
+let PURPLE: gradient = gradient(0, color(16, 0, 32), 100, color(56, 0, 64), 223, color(116, 24, 48));
+let TEAL: gradient = gradient(0, color(0, 12, 24), 100, color(0, 40, 64), 223, color(0, 88, 88));
+let NIGHTS: [gradient; 3] = [INDIGO, PURPLE, TEAL];
 
 // An explosion goes through the background as a wave that dies down.
-const SHOCK: [wave; 3] = [wave(1, 32), wave(3, 32), wave(5, 32)];
+let SHOCK: [wave; 3] = [wave(1, 32), wave(3, 32), wave(5, 32)];
 
 fn set_background(which: u8) {
     screen.gradient(NIGHTS[which], 0);
@@ -29,9 +29,9 @@ fn set_background(which: u8) {
     }
 }
 
-on Broken(x, y, kind) {
+on broken(x, y, kind) {
     for i in 0..4 {
-        spawn (
+        spawn(
             Pos { x: x + (i & 1) as fix * 8.0, y: y },
             Sprite { image: SPARK, frame: kind * 3 },
             Spark {
@@ -53,15 +53,15 @@ system sparks {
     }
 }
 
-system trails when running() && screen.ticks & 1 == 0 {
+system trails if running() && screen.ticks & 1 == 0 {
     for (pos: Pos, ball: Ball) {
         if !ball.held {
-            spawn (Pos { x: pos.x, y: pos.y }, Sprite { image: TRAIL }, Trail, Fading { life: 9 });
+            spawn(Pos { x: pos.x, y: pos.y }, Sprite { image: TRAIL }, Trail, Fading { life: 9 });
         }
     }
 }
 
-component Trail;
+struct Trail;
 
 system thin_trails {
     for (sprite: mut Sprite, fading: Fading, Trail) {
@@ -70,9 +70,9 @@ system thin_trails {
 }
 
 system vanish {
-    for thing @ (fading: mut Fading) {
+    for (thing: Entity, fading: mut Fading) {
         fading.life -= 1;
-        if fading.life == 0 { despawn thing; }
+        if fading.life == 0 { thing.despawn(); }
     }
 }
 

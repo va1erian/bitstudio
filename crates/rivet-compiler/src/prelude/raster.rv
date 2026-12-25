@@ -8,28 +8,28 @@
 // For the backdrop, the playfield behind and the one in front: whether lines
 // have their own values, which they then keep for ever, and whether those are
 // out of date.
-resource __lined: [bool; 3] = [false; 3];
-resource __stale: [bool; 3] = [false; 3];
+let mut __lined: [bool; 3] = [false; 3];
+let mut __stale: [bool; 3] = [false; 3];
 
 // The gradient behind everything and its line at the top; 0 when there is only
 // the colour.
-resource __sky: u16 = 0;
-resource __sky_from: i16 = 0;
-resource __sky_color: u16 = 0;
+let mut __sky: u16 = 0;
+let mut __sky_from: i16 = 0;
+let mut __sky_color: u16 = 0;
 
 // The bars of this frame.
-resource __bars: u16 = 0;
-resource __bar_look: [u16; 8] = [0; 8];
-resource __bar_y: [i16; 8] = [0; 8];
+let mut __bars: u16 = 0;
+let mut __bar_look: [u16; 8] = [0; 8];
+let mut __bar_y: [i16; 8] = [0; 8];
 
 // The bands of this frame, 8 places for each playfield: lines of the screen, the
 // first of the lines to copy, and the x of those that are not waves.
-resource __bands: [u16; 2] = [0; 2];
-resource __band_top: [u16; 16] = [0; 16];
-resource __band_lines: [u16; 16] = [0; 16];
-resource __band_from: [u16; 16] = [0; 16];
-resource __band_x: [i16; 16] = [0; 16];
-resource __line_x: [i16; 2] = [0; 2];
+let mut __bands: [u16; 2] = [0; 2];
+let mut __band_top: [u16; 16] = [0; 16];
+let mut __band_lines: [u16; 16] = [0; 16];
+let mut __band_from: [u16; 16] = [0; 16];
+let mut __band_x: [i16; 16] = [0; 16];
+let mut __line_x: [i16; 2] = [0; 2];
 
 fn __gradient(look: gradient, from: i16) {
     // Beyond these nothing changes any more.

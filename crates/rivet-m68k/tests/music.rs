@@ -4,7 +4,7 @@
 mod console;
 
 use console::Console;
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Canvas, Files, Font, Ink, Options, Source, compile};
 use rivet_machine::Machine;
 use rivet_mir::{Program, Target};
 
@@ -19,15 +19,18 @@ impl Files for NoFiles {
     }
 }
 
-fn program(source: &str) -> Program {
-    let sources = [Source {
-        name: "main.rv".into(),
-        text: source.into(),
-    }];
+fn program(sounds: &str, code: &str, canvas: Option<Canvas>) -> Program {
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources = [source("main.rv", code), source("sound.snd", sounds)];
     let options = Options {
         target: Target::MegaDrive,
         title: "TEST".into(),
         entities: 16,
+        font: Font::default(),
+        canvas,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
@@ -51,16 +54,17 @@ fn onsets(samples: &[[f32; 2]]) -> Vec<f64> {
 fn music_keeps_its_tempo_in_frames_of_any_length() {
     // A note every 24 frames, while each turn of the main loop counts for long.
     for work in [0, 1, 3, 8, 20] {
+        let sounds =
+            "music TUNE { speed: 12, track { instrument: lead, volume: 12, notes: \"A4 .\" } }";
         let source = format!(
-            "music TUNE {{ speed: 12, track {{ instrument: lead, volume: 12, notes: \"A4 .\" }} }}
-             resource sum: u16 = 0;
-             start {{ play_music(TUNE); }}
+            "let mut sum: u16 = 0;
+             on start {{ play_music(TUNE); }}
              system work {{
                  for i in 0..{work} as u16 {{ for j in 0..3000 as u16 {{ sum += i ^ j; }} }}
                  front.number(0, 0, sum as i32, 5);
              }}"
         );
-        let mut console = Console::boot(&program(&source));
+        let mut console = Console::boot(&program(sounds, &source, None));
         console.run(480, 0);
         let heard = onsets(&console.audio);
         let gaps: Vec<f64> = heard.windows(2).map(|two| two[1] - two[0]).collect();
@@ -78,7 +82,7 @@ fn music_keeps_its_tempo_in_frames_of_any_length() {
 }
 
 /// A song and effects that use all voices, and fades, slides and swings.
-const NOISY: &str = "
+const NOISY_SOUNDS: &str = "
     instrument HISS { decay: 5, slide: 40, note: \"D5\", fm { noise: true } }
     music TUNE { speed: 3,
         track { instrument: lead, volume: 12, vibrato: 9, notes: \"A4 - C5 - . E5\" }
@@ -86,8 +90,10 @@ const NOISY: &str = "
         track { instrument: strings, volume: 9, decay: 1, notes: \"A3 - - - E3 -\" }
         track { notes: \"HISS . HISS HISS\" } }
     sound FIRST { instrument: bell, volume: 12, speed: 9, slide: -9, notes: \"C5 G5\" }
-    sound SECOND { instrument: noise, volume: 12, speed: 7, decay: 2, notes: \"C5 C4\" }
-    start { play_music(TUNE); }
+    sound SECOND { instrument: noise, volume: 12, speed: 7, decay: 2, notes: \"C5 C4\" }";
+
+const NOISY: &str = "
+    on start { play_music(TUNE); }
     system sounds {
         for i in 0..9 as u16 { play(FIRST); play(SECOND); }
         if rounds & 7 == 0 { stop_music(); play_music(TUNE); }
@@ -97,11 +103,10 @@ const NOISY: &str = "
 /// functions, arguments of the hardware, long multiplications and divisions, and
 /// the canvas.
 const WORK: &str = "
-    canvas: (96, 64) = [rgb(255, 0, 0), rgb(0, 255, 0), rgb(0, 0, 255)];
-    resource rounds: u16 = 0;
-    resource sum: i32 = 1;
-    resource far: fix = 1.0;
-    resource many: [i32; 64] = [0; 64];
+    let mut rounds: u16 = 0;
+    let mut sum: i32 = 1;
+    let mut far: fix = 1.0;
+    let mut many: [i32; 64] = [0; 64];
     fn mixed(a: i32, b: i32, c: u16) -> i32 {
         let d = a * 31 + b;
         let e = d / (c as i32 + 3);
@@ -109,7 +114,7 @@ const WORK: &str = "
         many[c & 63] = many[(c + 7) & 63] + e - f;
         d ^ e + f * 5
     }
-    system work when rounds < 24 {
+    system work if rounds < 24 {
         rounds += 1;
         canvas.clear();
         for i in 0..260 as u16 {
@@ -128,17 +133,27 @@ const WORK: &str = "
         if rounds == 24 { front.canvas(20, 0); }
     }";
 
+/// The canvas that `WORK` draws into.
+fn canvas() -> Canvas {
+    Canvas {
+        width: 96,
+        height: 64,
+        inks: vec![Ink([255, 0, 0]), Ink([0, 255, 0]), Ink([0, 0, 255])],
+    }
+}
+
 #[test]
 fn the_interrupt_leaves_the_program_as_it_was() {
-    let after = |more: &str| {
-        let mut console = Console::boot(&program(&format!("{WORK}{more}")));
+    let after = |sounds: &str, more: &str| {
+        let code = format!("{WORK}{more}");
+        let mut console = Console::boot(&program(sounds, &code, Some(canvas())));
         console.run(1500, 0);
         let shown = console.machine.picture().to_vec();
         (console, shown)
     };
-    let (quiet, alone) = after("");
+    let (quiet, alone) = after("", "");
     quiet.shot("music_work");
-    let (noisy, interrupted) = after(NOISY);
+    let (noisy, interrupted) = after(NOISY_SOUNDS, NOISY);
     noisy.shot("music_work_interrupted");
     let last = &noisy.audio[noisy.audio.len() - 48_000..];
     assert!(swing(last) > 0.02, "no music");
@@ -151,17 +166,18 @@ const MARGIN: usize = 20;
 
 #[test]
 fn lines_keep_their_colours_beside_music() {
-    let sky = "const SKY: gradient = gradient(0, rgb(0, 0, 0), 223, rgb(255, 170, 90));
-        start { screen.gradient(SKY, 0); }
-        resource rounds: u16 = 0;
-        resource sum: u16 = 0;
+    let sky = "let SKY: gradient = gradient(0, color(0, 0, 0), 223, color(255, 170, 90));
+        on start { screen.gradient(SKY, 0); }
+        let mut rounds: u16 = 0;
+        let mut sum: u16 = 0;
         system work {
             rounds += 1;
             for i in 0..8 as u16 { for j in 0..3000 as u16 { sum += i ^ j; } }
         }";
-    let mut quiet = Console::boot(&program(sky));
+    let mut quiet = Console::boot(&program("", sky, None));
     quiet.run(60, 0);
-    let mut noisy = Console::boot(&program(&format!("{sky}{NOISY}")));
+    let code = format!("{sky}{NOISY}");
+    let mut noisy = Console::boot(&program(NOISY_SOUNDS, &code, None));
     noisy.run(60, 0);
     noisy.shot("music_lines");
     assert_ne!(quiet.pixel(9, 9), quiet.pixel(9, 200));

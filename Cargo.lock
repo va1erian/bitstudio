@@ -2485,6 +2485,7 @@ dependencies = [
  "rivet-assets",
  "rivet-mir",
  "rivet-syntax",
+ "serde",
 ]
 
 [[package]]

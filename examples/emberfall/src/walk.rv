@@ -2,23 +2,23 @@
 
 enum Dir { Down, Up, Left, Right }
 
-const DIR_X: [i16; 4] = [0, 0, -1, 1];
-const DIR_Y: [i16; 4] = [1, -1, 0, 0];
-const DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
+let DIR_X: [i16; 4] = [0, 0, -1, 1];
+let DIR_Y: [i16; 4] = [1, -1, 0, 0];
+let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
 enum Ground { Open, Path, Tall, Woods, Door, Closed, Counter }
 
-const GROUNDS: i16 = 7;
-const GROUND_KINDS: [Ground; 7] = [
+let GROUNDS: i16 = 7;
+let GROUND_KINDS: [Ground; 7] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
     Ground::Door, Ground::Closed, Ground::Counter,
 ];
 
 // Which kinds of ground can be walked on.
-const OPEN: [bool; 7] = [true, true, true, true, true, false, false];
+let OPEN: [bool; 7] = [true, true, true, true, true, false, false];
 
 // Whether the leader is on the way to a cell.
-resource stepping: bool = false;
+let mut stepping: bool = false;
 
 // The kind of ground in a cell. The pictures of the areas have their tiles in
 // this order; `ground.rv` says where each kind begins.
@@ -48,7 +48,7 @@ fn begin_step(e: Entity, dir: Dir) {
 
 // ---- The player ----
 
-system steer when view == View::Explore && !script.running {
+system steer if view == View::Explore && !script.running {
     if leader[Walk].left > 0 { return; }
     if stepping {
         stepping = false;
@@ -81,7 +81,7 @@ fn try_step(dir: Dir) {
     let mut to_x = x;
     let mut to_y = y;
     for seat in 1..party.size {
-        for e @ (follows: Follows, at: At) {
+        for (e: Entity, follows: Follows, at: At) {
             if follows.seat == seat {
                 let from_x = at.column;
                 let from_y = at.row;
@@ -109,7 +109,7 @@ fn follow(e: Entity, dx: i16, dy: i16) {
 fn arrive() {
     let x = leader[At].column;
     let y = leader[At].row;
-    for e @ (at: At, tread: Tread) {
+    for (e: Entity, at: At, tread: Tread) {
         if at.column == x && at.row == y {
             who = e;
             run(tread.what);
@@ -129,7 +129,7 @@ fn look_ahead() {
         x += DIR_X[dir];
         y += DIR_Y[dir];
     }
-    for e @ (at: At, talk: Talk) {
+    for (e: Entity, at: At, talk: Talk) {
         if at.column == x && at.row == y {
             who = e;
             // Whoever is on the way to a cell gets there first.
@@ -151,8 +151,8 @@ fn turned(dir: Dir) -> Dir {
 
 // ---- Everybody ----
 
-system wander when view == View::Explore && !script.running {
-    for e @ (idle: mut Wander, walk: Walk, at: At) {
+system wander if view == View::Explore && !script.running {
+    for (e: Entity, idle: mut Wander, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if idle.wait > 0 { idle.wait -= 1; continue; }
         idle.wait = 40 + random(120) as u8;
@@ -164,7 +164,7 @@ system wander when view == View::Explore && !script.running {
     }
 }
 
-system move_all when view == View::Explore {
+system move_all if view == View::Explore {
     for (at: mut At, walk: mut Walk) {
         if walk.left > 0 {
             walk.left -= 2;

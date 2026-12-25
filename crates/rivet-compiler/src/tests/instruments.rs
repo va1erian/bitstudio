@@ -12,19 +12,30 @@ const PLUCK: &str = "instrument PLUCK {
     }
 }";
 
+/// A sound file with `declarations` and the sound `S`, which is played.
 fn playing(declarations: &str, sound: &str) -> String {
-    format!("{declarations} sound S {{ {sound} }} start {{ play(S); }}")
+    format!("{declarations} sound S {{ {sound} }}")
+}
+
+const PLAY: &str = "on start { play(S); }";
+
+fn built(sounds: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    try_sounds(sounds, PLAY, target)
+}
+
+fn program_of(sounds: &str) -> Program {
+    built(sounds, Target::Pc).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
 
 /// The voice operations of a sound: instrument, pitch and volume.
 fn notes(declarations: &str, sound: &str) -> Vec<(i32, i32, i32)> {
-    let run = run_with(&playing(declarations, sound), 40, &[]);
+    let run = run(&program_of(&playing(declarations, sound)), 40, &[]);
     let voices = run.calls.iter().filter(|(op, _)| *op == HalOp::Voice);
     voices.map(|(_, a)| (a[1], a[2], a[3])).collect()
 }
 
-fn problem(source: &str, part: &str) {
-    let found = messages(source).join("\n");
+fn problem(sounds: &str, part: &str) {
+    let found = sound_messages(sounds, "").join("\n");
     assert!(found.contains(part), "`{part}` is not in `{found}`");
 }
 
@@ -32,7 +43,7 @@ fn problem(source: &str, part: &str) {
 fn a_program_carries_what_it_plays() {
     let source = playing(PLUCK, "instrument: piano, notes: \"C4 PLUCK . PLUCK A4\"");
     for target in Target::ALL {
-        let assets = try_compile(&source, target).expect("it compiles").assets;
+        let assets = built(&source, target).expect("it compiles").assets;
         let [FmInstrument::Patch(pluck), FmInstrument::Patch(_)] = &assets.instruments[..] else {
             panic!("{:?}", assets.instruments)
         };
@@ -48,7 +59,7 @@ fn a_program_carries_what_it_plays() {
         };
         assert_eq!(assets.ranges, ranges);
     }
-    assert!(compiled("start { }").assets.instruments.is_empty());
+    assert!(compiled("on start { }").assets.instruments.is_empty());
 }
 
 #[test]
@@ -86,7 +97,7 @@ fn tracks_have_the_last_word() {
 #[test]
 fn a_program_may_use_the_librarys_names() {
     let mine = "instrument piano { fm { noise: true } }";
-    let program = compiled(&playing(mine, "instrument: piano, notes: \"C4\""));
+    let program = program_of(&playing(mine, "instrument: piano, notes: \"C4\""));
     assert_eq!(program.assets.instruments, [FmInstrument::Noise]);
     problem(&format!("{mine} {mine}"), "already declared");
 }
@@ -112,7 +123,7 @@ fn mistakes_are_named() {
         ("fm { tape { } }", "blocks named `operator`"),
         ("fm { noise: true, feedback: 2 }", "no other settings"),
     ] {
-        problem(&format!("instrument I {{ {inside} }} start {{ }}"), message);
+        problem(&format!("instrument I {{ {inside} }}"), message);
     }
 }
 
@@ -126,10 +137,10 @@ fn the_super_nintendo_has_room_for_so_many_recordings() {
         let notes = format!("instrument: I0, notes: \"{}\"", names.join(" "));
         playing(&declared, &notes)
     };
-    assert!(try_compile(&source(64), Target::Snes).is_ok());
-    let Err(problems) = try_compile(&source(65), Target::Snes) else {
+    assert!(built(&source(64), Target::Snes).is_ok());
+    let Err(problems) = built(&source(65), Target::Snes) else {
         panic!("65 fit")
     };
     assert!(format!("{problems:?}").contains("more than 64 recordings"));
-    assert!(try_compile(&source(65), Target::MegaDrive).is_ok());
+    assert!(built(&source(65), Target::MegaDrive).is_ok());
 }

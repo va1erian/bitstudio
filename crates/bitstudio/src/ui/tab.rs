@@ -26,7 +26,7 @@ pub(super) enum Page {
 pub(super) struct TextPage {
     pub(super) document: Document,
     pub(super) editor: Handle<Editor<Msg>>,
-    /// Only sources have a Sound face.
+    /// Only sound files have a Sound face.
     pub(super) faces: Option<Faces>,
 }
 

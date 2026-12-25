@@ -4,7 +4,7 @@ use rivet_compiler::{Files, Options, Source};
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Game, Target};
 
-use crate::model::KEY_BITS;
+use crate::model::{KEY_BITS, Script};
 
 /// The frames a machine may take to say that it listens. The Super Nintendo
 /// needs the most, as it sends its samples to the sound processor first.
@@ -70,12 +70,12 @@ pub struct Machines {
 }
 
 impl Machines {
-    /// Builds the program of a [`Script`](crate::Script) for every
+    /// Builds the program of a [`Script`] for every
     /// machine and runs each until it listens. A machine that cannot play it
     /// stays silent.
-    pub fn ready(program: &str) -> Machines {
+    pub fn ready(script: &Script) -> Machines {
         let machines = std::thread::scope(|scope| {
-            let threads = Target::ALL.map(|target| scope.spawn(move || listening(program, target)));
+            let threads = Target::ALL.map(|target| scope.spawn(move || listening(script, target)));
             threads.map(|thread| {
                 // The emulators contain their own panics; this is for the rest.
                 let crashed = |_| Err("the build crashed".to_owned());
@@ -152,15 +152,21 @@ impl Files for NoFiles {
 }
 
 /// A machine whose program waits for Start.
-fn listening(program: &str, target: Target) -> Result<Box<dyn Machine>, String> {
-    let sources = [Source {
-        name: "preview".into(),
-        text: program.into(),
-    }];
+fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String> {
+    let source = |name: &str, text: &String| Source {
+        name: name.into(),
+        text: text.clone(),
+    };
+    let sources = [
+        source("preview.rv", &script.code),
+        source("preview.snd", &script.sounds),
+    ];
     let options = Options {
         target,
         title: "Preview".into(),
         entities: 1,
+        font: Default::default(),
+        canvas: None,
     };
     let program = rivet_compiler::compile(&sources, &NoFiles, &options).map_err(|problems| {
         problems

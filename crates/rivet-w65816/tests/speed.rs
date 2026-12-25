@@ -15,10 +15,6 @@ mod assets;
 use common::{Bus, init_globals, run_anywhere};
 
 /// Master clock cycles from the entry to the first jump-to-itself.
-fn cycles(source: &str) -> u64 {
-    cycles_of(&rivet::program(source))
-}
-
 fn cycles_of(program: &rivet_mir::Program) -> u64 {
     let rom = rivet_w65816::build(program).unwrap_or_else(|e| panic!("{e}"));
     if let Ok(path) = std::env::var("RIVET_LISTING") {
@@ -32,17 +28,27 @@ fn cycles_of(program: &rivet_mir::Program) -> u64 {
 /// Master cycles one more iteration of `body` costs, with `i` counting.
 fn per_iteration(declarations: &str, body: &str) -> u64 {
     let source = |n: u32| {
-        format!("{declarations}\nstart {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}")
+        format!(
+            "{declarations}\non start {{ for i in 0..{n} as u16 {{ {body} }} while true {{}} }}"
+        )
     };
-    (cycles(&source(256)) - cycles(&source(128))) / 128
+    // One of the costs is that of a letter, which needs tiles.
+    let font = rivet_compiler::Font {
+        file: None,
+        letters: Some(100),
+    };
+    let cycles = |n| {
+        let program = rivet::with_font(&source(n), rivet_mir::Target::Snes, font.clone());
+        cycles_of(&program)
+    };
+    (cycles(256) - cycles(128)) / 128
 }
 
 #[test]
 fn costs_of_common_operations() {
-    let arrays =
-        "font: 100; resource x: [fix; 128] = [1.5; 128]; resource vx: [fix; 128] = [0.25; 128];
-        resource w: [u16; 128] = [3; 128]; resource a: u16 = 40000; resource b: u16 = 0;
-        resource f: fix = 1.5; resource g: fix = 0.75; resource n: i32 = 0;";
+    let arrays = "let mut x: [fix; 128] = [1.5; 128]; let mut vx: [fix; 128] = [0.25; 128];
+        let mut w: [u16; 128] = [3; 128]; let mut a: u16 = 40000; let mut b: u16 = 0;
+        let mut f: fix = 1.5; let mut g: fix = 0.75; let mut n: i32 = 0;";
     let cases = [
         ("empty loop", ""),
         ("x[i] += vx[i] (fix)", "x[i & 127] += vx[i & 127];"),

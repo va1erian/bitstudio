@@ -7,30 +7,24 @@ mod common;
 use std::collections::HashMap;
 
 use common::Machine;
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Canvas, Files, Font, Ink, Options, Source, compile};
 use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target, Ty};
 
 const SOURCE: &str = r#"
-sprite DOT: (8, 8) = "dot.png";
+let DOT = image("dot.png", 8, 8);
 
-font: 20;
+struct Vel { x: fix = 0.75, y: fix = -0.5 }
 
-component Vel { x: fix = 0.75, y: fix = -0.5 }
+let mut score: i32 = 0;
+let mut angle: u8 = 0;
 
-canvas: (32, 24) = [rgb(255, 0, 0), rgb(0, 0, 255)];
+fn bounced(who: Entity);
 
-resource score: i32 = 0;
-resource angle: u8 = 0;
-
-event Bounced(who: Entity);
-
-sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: "E5 B5" }
-
-start {
+on start {
     front.text(1, 1, "SCORE");
     for i in 0..24 {
-        spawn (
+        spawn(
             Pos { x: random(300) as fix, y: random(200) as fix },
             Sprite { image: DOT },
             Vel { x: (i as fix) * 0.375 - 3.0, y: 1.0 + (random(8) as fix) / 3.0 },
@@ -39,16 +33,16 @@ start {
 }
 
 system move_all {
-    for e @ (pos: mut Pos, vel: mut Vel) {
+    for (e: Entity, pos: mut Pos, vel: mut Vel) {
         pos.x += vel.x;
         pos.y += vel.y * 1.5;
         if pos.x < 0.0 || pos.x > 312.0 {
             vel.x = -vel.x;
-            emit Bounced(e);
+            bounced(e);
         }
         if pos.y < 0.0 || pos.y > 216.0 {
             vel.y = -vel.y;
-            emit Bounced(e);
+            bounced(e);
         }
     }
 }
@@ -69,11 +63,14 @@ system show {
     log(score % 10);
 }
 
-on Bounced(who) {
+on bounced(who) {
     score += 7 * (who[Pos].x as i32 + 1);
     play(PING);
 }
 "#;
+
+const SOUNDS: &str =
+    "sound PING { instrument: lead, volume: 11, speed: 3, decay: 1, notes: \"E5 B5\" }";
 
 const FRAMES: u32 = 120;
 
@@ -165,14 +162,24 @@ const OPS: [HalOp; 17] = [
 ];
 
 fn build(entities: u16) -> Program {
-    let sources = [Source {
-        name: "game.rv".into(),
-        text: SOURCE.into(),
-    }];
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources = [source("game.rv", SOURCE), source("game.snd", SOUNDS)];
     let options = Options {
         target: Target::MegaDrive,
         title: "Trace".into(),
         entities,
+        font: Font {
+            file: None,
+            letters: Some(20),
+        },
+        canvas: Some(Canvas {
+            width: 32,
+            height: 24,
+            inks: vec![Ink([255, 0, 0]), Ink([0, 0, 255])],
+        }),
     };
     compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }

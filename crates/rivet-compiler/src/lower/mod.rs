@@ -103,12 +103,12 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
     }
 
-    /// Lowers a function that does nothing unless `when` holds.
+    /// Lowers a function that does nothing unless `condition` holds.
     pub fn function(
         mut self,
         name: &str,
         params: &[(&'a Name, Type)],
-        when: Option<&'a Expr>,
+        condition: Option<&'a Expr>,
         body: &'a Block,
     ) -> Func {
         self.distinct(params.iter().map(|(name, _)| *name));
@@ -124,11 +124,13 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 },
             );
         }
-        if let Some(when) = when {
-            self.line(when.span);
-            let condition = self.typed(when, Type::Bool).unwrap_or(fold::bool(true));
+        if let Some(condition) = condition {
+            self.line(condition.span);
+            let holds = self
+                .typed(condition, Type::Bool)
+                .unwrap_or(fold::bool(true));
             self.out
-                .push(Stmt::If(condition, Vec::new(), vec![Stmt::Return(None)]));
+                .push(Stmt::If(holds, Vec::new(), vec![Stmt::Return(None)]));
         }
         if let Ok(value) = self.block(body, Goal::Want(Some(self.ret))) {
             self.finish(body, value);
@@ -143,7 +145,9 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn finish(&mut self, body: &Block, value: Value) {
-        if value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
+        // A result type that does not exist was reported with the signature.
+        let unknown = self.ret == Type::Never;
+        if unknown || value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
             return;
         }
         let end = Span {
@@ -337,6 +341,16 @@ impl<'c, 'a> Lowerer<'c, 'a> {
 }
 
 impl<'a> Context<'a> {
+    /// Evaluates a constant expression whose type it tells itself, as the value
+    /// of a `let` without a type does.
+    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, i32)> {
+        let value = Lowerer::new(self, &[], Type::Unit).expr(expr, None)?;
+        match fold::constant(&value.expr) {
+            Some(number) => Ok((value.ty, number)),
+            None => self.error(expr.span, "this must be known when the program is compiled"),
+        }
+    }
+
     /// Evaluates a constant expression of type `ty`.
     pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
         let value = Lowerer::new(self, &[], Type::Unit).typed(expr, ty)?;

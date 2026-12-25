@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Files, Font, Options, Source, compile};
 use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target};
 use spc700_emu::Spc700;
@@ -20,15 +20,18 @@ impl Files for NoFiles {
     }
 }
 
-fn program(source: &str, target: Target) -> Program {
-    let sources = [Source {
-        name: "main.rv".into(),
-        text: source.into(),
-    }];
+fn program(sounds: &str, code: &str, target: Target) -> Program {
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources = [source("main.rv", code), source("sound.snd", sounds)];
     let options = Options {
         target,
         title: "TEST".into(),
         entities: 1,
+        font: Font::default(),
+        canvas: None,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
@@ -243,11 +246,11 @@ impl Voice {
     }
 }
 
-/// Plays `source` both ways for some frames, and returns the most cycles that a tick
+/// Plays `code` with its `sounds` both ways for some frames, and returns the most cycles that a tick
 /// of the driver takes.
-fn plays_the_same(source: &str, frames: usize) -> u32 {
-    let library = program(source, Target::Pc);
-    let console = program(source, Target::Snes);
+fn plays_the_same(sounds: &str, code: &str, frames: usize) -> u32 {
+    let library = program(sounds, code, Target::Pc);
+    let console = program(sounds, code, Target::Snes);
     let (image, zones) = build(&console.assets).unwrap_or_else(|error| panic!("{error}"));
     let mut driver = Driver::start(&image);
     let mut voices = [Voice::default(); 6];
@@ -279,7 +282,10 @@ fn plays_the_same(source: &str, frames: usize) -> u32 {
         for (number, voice) in voices.iter().enumerate() {
             let check = || voice.compare(number, &zones, &driver.bus);
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(check));
-            assert!(result.is_ok(), "frame {frame}, voice {number} of\n{source}");
+            assert!(
+                result.is_ok(),
+                "frame {frame}, voice {number} of\n{sounds}\n{code}"
+            );
         }
     }
     slowest
@@ -291,7 +297,7 @@ const PLUCK: &str = "instrument PLUCK { decay: 2, slide: -3, vibrato: 9, note: \
 
 #[test]
 fn songs_and_effects_sound_as_the_library_plays_them() {
-    let source = format!(
+    let sounds = format!(
         "{PLUCK}
         sound RISE {{ instrument: lead, volume: 9, speed: 5, decay: 2, slide: 12, notes: \"C5 G5 - .\" }}
         sound DIVE {{ instrument: bell, volume: 15, speed: 40, slide: -256, notes: \"C2 C8\" }}
@@ -302,20 +308,21 @@ fn songs_and_effects_sound_as_the_library_plays_them() {
             track {{ notes: \"PLUCK . - PLUCK -\" }}
             track {{ instrument: bass, volume: 0, notes: \"E2 -\" }}
             track {{ instrument: harp, decay: 60, speed: 1, notes: \"E1 . G8\" }} }}
-        music SECOND {{ track {{ instrument: brass, volume: 1, notes: \"A3 A3 HISS\" }} }}
-        start {{ play_music(FIRST); }}
-        system go {{
-            let now = screen.ticks;
-            if now == 20 {{ play(RISE); play(DIVE); }}
-            if now == 25 {{ play(FLY); }}
-            if now == 150 {{ play(CRASH); }}
-            if now == 180 {{ play_music(SECOND); }}
-            if now == 230 {{ stop_music(); play(RISE); }}
-            if now == 231 {{ play(RISE); play(RISE); play(RISE); }}
-            if now == 260 {{ play_music(FIRST); play_music(FIRST); }}
-        }}"
+        music SECOND {{ track {{ instrument: brass, volume: 1, notes: \"A3 A3 HISS\" }} }}"
     );
-    let cycles = plays_the_same(&source, 500);
+    let code = "
+        on start { play_music(FIRST); }
+        system go {
+            let now = screen.ticks;
+            if now == 20 { play(RISE); play(DIVE); }
+            if now == 25 { play(FLY); }
+            if now == 150 { play(CRASH); }
+            if now == 180 { play_music(SECOND); }
+            if now == 230 { stop_music(); play(RISE); }
+            if now == 231 { play(RISE); play(RISE); play(RISE); }
+            if now == 260 { play_music(FIRST); play_music(FIRST); }
+        }";
+    let cycles = plays_the_same(&sounds, code, 500);
     println!("at most {cycles} cycles for a tick");
     // As driver.s says of the timer. There are 1024 in a millisecond.
     assert!(cycles < 5000, "{cycles} cycles for a tick");
@@ -349,32 +356,32 @@ fn any_song_sounds_as_the_library_plays_it() {
                 notes.join(" "),
             )
         };
-        let mut source = String::from(PLUCK);
+        let mut sounds = String::from(PLUCK);
         let (mut effects, mut songs) = (String::new(), String::new());
         for number in 0..3 {
-            let _ = writeln!(source, "sound E{number} {{ {} }}", track(false));
+            let _ = writeln!(sounds, "sound E{number} {{ {} }}", track(false));
             let tracks: String = (0..=number + 1)
                 .map(|_| format!("track {{ {} }}", track(true)))
                 .collect();
-            let _ = writeln!(source, "music M{number} {{ {tracks} }}");
+            let _ = writeln!(sounds, "music M{number} {{ {tracks} }}");
             let _ = write!(effects, "if what == {number} {{ play(E{number}); }}");
             let _ = write!(songs, "if what == {number} {{ play_music(M{number}); }}");
         }
-        let _ = writeln!(
-            source,
-            "start {{ play_music(M0); }}
-             system effects when random(9) == 0 {{ let what = random(3); {effects} }}
-             system songs when random(90) == 0 {{ let what = random(4); {songs}
+        let code = format!(
+            "on start {{ play_music(M0); }}
+             system effects if random(9) == 0 {{ let what = random(3); {effects} }}
+             system songs if random(90) == 0 {{ let what = random(4); {songs}
                  if what == 3 {{ stop_music(); }} }}"
         );
-        plays_the_same(&source, 900);
+        plays_the_same(&sounds, &code, 900);
     }
 }
 
 #[test]
 fn songs_that_are_too_long_are_an_error() {
-    let source = "music LONG { track { notes: \"A4\" } } start { play_music(LONG); }";
-    let mut assets = program(source, Target::Snes).assets;
+    let sounds = "music LONG { track { notes: \"A4\" } }";
+    let code = "on start { play_music(LONG); }";
+    let mut assets = program(sounds, code, Target::Snes).assets;
     let mut with_steps = |count: usize| {
         let steps = &mut assets.score.songs[0][0].steps;
         steps.resize(count, steps[0]);

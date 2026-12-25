@@ -55,12 +55,12 @@ def write_grounds(areas):
         "// Written by tools/emberfall_art: the first tile of each kind of ground, in the",
         "// order of `Ground`, for each area.",
         "",
-        f"const GROUND_TILES: [i16; {len(areas) * len(GROUNDS)}] = [",
+        f"let GROUND_TILES: [i16; {len(areas) * len(GROUNDS)}] = [",
         *("    " + ", ".join(map(str, starts)) + "," for starts, _ in areas),
         "];",
         "",
         "// How far the top of a tile, which goes over people, is behind it in its sheet.",
-        f"const TOPS: [i16; {len(areas)}] = [{', '.join(str(tops) for _, tops in areas)}];",
+        f"let TOPS: [i16; {len(areas)}] = [{', '.join(str(tops) for _, tops in areas)}];",
     ]
     (GFX.parent / "src" / "ground.rv").write_text("\n".join(lines) + "\n", newline="\n")
 

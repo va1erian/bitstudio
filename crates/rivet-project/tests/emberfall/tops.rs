@@ -23,7 +23,7 @@ fn run(machine: &mut dyn Machine, button: Option<Button>, frames: u32) {
 
 /// The picture of the village with the leader in a cell, or with nobody.
 fn village(target: Target, x: i32, y: i32, people: bool) -> Box<dyn Machine> {
-    let hide = "for e @ (Person) { e.remove(Sprite); }";
+    let hide = "for (e: Entity, Person) { e.remove(Sprite); }";
     let opening = format!(
         "enter_area(Area::Village, {x}, {y}, Dir::Down);
         {} lights_on(); wait(30000);",

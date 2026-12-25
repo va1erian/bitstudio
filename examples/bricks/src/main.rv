@@ -7,32 +7,34 @@
 // hud.rv     score, lives and messages
 // paddle.rv  the player, or the demo that plays alone
 // powers.rv  falling capsules and what they do
-// sound.rv   music and effects
+// sound.snd  music and effects
 // title.rv   the title screen
 
 enum Mode { Title, Play, Clear, Over }
 
-resource mode: Mode = Mode::Title;
+let mut mode: Mode = Mode::Title;
 // Frames since the mode began.
-resource timer: u16 = 0;
-resource paused: bool = false;
+let mut timer: u16 = 0;
+let mut paused: bool = false;
 // Whether the game plays by itself, to show how it is done.
-resource demo: bool = false;
+let mut demo: bool = false;
 
-resource game {
+struct Game {
     score: i32 = 0,
     high: i32 = 5000,
     lives: u8 = 3,
     level: u8 = 0,
 }
+let mut game = Game {};
 
 // Modes change in the dark: the picture fades out, the next mode sets itself
 // up, and the picture fades in.
-resource curtain {
+struct Curtain {
     light: u8 = 0,
     closing: bool = false,
     next: Mode = Mode::Title,
 }
+let mut curtain = Curtain {};
 
 fn go(next: Mode) {
     if !curtain.closing {
@@ -41,7 +43,7 @@ fn go(next: Mode) {
     }
 }
 
-start {
+on start {
     enter(Mode::Title);
 }
 
@@ -88,7 +90,7 @@ fn running() -> bool {
     mode == Mode::Play && !paused && !curtain.closing
 }
 
-system pause when mode == Mode::Play && !demo {
+system pause if mode == Mode::Play && !demo {
     if pad.pressed.start {
         paused = !paused;
         if paused { message("PAUSED"); } else { message("         "); }
@@ -96,18 +98,18 @@ system pause when mode == Mode::Play && !demo {
     }
 }
 
-system leave_demo when demo && mode != Mode::Title {
+system leave_demo if demo && mode != Mode::Title {
     if pad.pressed.start || pad.pressed.a || timer > 3600 { go(Mode::Title); }
 }
 
-system cleared when mode == Mode::Clear {
+system cleared if mode == Mode::Clear {
     if timer == 100 {
         game.level += 1;
         go(Mode::Play);
     }
 }
 
-system over when mode == Mode::Over {
+system over if mode == Mode::Over {
     if timer > 90 && (pad.pressed.start || pad.pressed.a) || timer > 420 {
         go(Mode::Title);
     }

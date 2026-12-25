@@ -8,13 +8,15 @@ classes and nothing is inherited: a thing that falls and hurts is a thing with a
 ## Components are data
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
-component Velocity { x: fix, y: fix }
-component Fuel { left: u16 = 300 }
-component Frozen;                   // a tag: there or not there
+struct Velocity { x: fix, y: fix }
+struct Fuel { left: u16 = 300 }
+struct Frozen;                   // a tag: there or not there
 ```
+
+A component is a `struct`, a list of fields, that entities have.
 
 Keep them small. `Velocity` can serve the ship, its shots and the stars, and one system
 moves them all.
@@ -23,14 +25,14 @@ moves them all.
 
 ```rust
 system drift {
-    for (pos: mut Pos, moving: Velocity) without Frozen {
+    for (pos: mut Pos, moving: Velocity, !Frozen) {
         pos.x += moving.x;
         pos.y += moving.y;
     }
 }
 
 system burn {
-    for ship @ (fuel: mut Fuel) {
+    for (ship: Entity, fuel: mut Fuel) {
         if fuel.left > 0 {
             fuel.left -= 1;
         } else if !ship.has(Frozen) {
@@ -40,8 +42,8 @@ system burn {
 }
 ```
 
-The loop is a **query**: it visits exactly those that fit. `without` leaves some out, and
-`ship @` gives the entity itself a name.
+The loop is a **query**: it visits exactly those that fit. `!Frozen` leaves some out, and
+`ship: Entity` gives the entity itself a name.
 
 Adding or removing a component is how something changes its nature. `Frozen` stops the
 ship without a word about ships in `drift`.
@@ -53,14 +55,14 @@ numbers.
 ## Making and removing
 
 ```rust
-start {
-    let ship = spawn (Pos { x: 100.0, y: 100.0 }, Sprite { image: SHIP }, Fuel);
+on start {
+    let ship = spawn(Pos { x: 100.0, y: 100.0 }, Sprite { image: SHIP }, Fuel);
     ship.add(Velocity { x: 0.25, y: 0.0 });
     for i in 0..10 { launch(i); }
 }
 
 fn launch(i: i16) {
-    spawn (
+    spawn(
         Pos { x: random(screen.width as u16) as fix, y: (i * 20) as fix },
         Velocity { x: 0.0, y: 0.5 + (i as fix) * 0.125 },
         Sprite { image: STAR },
@@ -68,8 +70,8 @@ fn launch(i: i16) {
 }
 
 system leave {
-    for thing @ (pos: Pos) {
-        if pos.y > screen.height as fix { despawn thing; }
+    for (thing: Entity, pos: Pos) {
+        if pos.y > screen.height as fix { thing.despawn(); }
     }
 }
 ```
@@ -80,11 +82,11 @@ up to 512 if **Project > Settings** says so; when all are taken, `spawn` gives `
 ## Remembering an entity
 
 ```rust
-resource leader: Entity = none;
+let mut leader: Entity = none;
 
 system choose_leader {
     if leader.alive() { return; }
-    for star @ (Velocity) without Fuel { leader = star; }
+    for (star: Entity, Velocity, !Fuel) { leader = star; }
 }
 
 system mark_leader {
@@ -99,20 +101,20 @@ it for long.
 ## When only some systems should run
 
 ```rust
-resource paused: bool = false;
-resource time: u16 = 0;
+let mut paused: bool = false;
+let mut time: u16 = 0;
 
 system pause {
     if pad.pressed.start { paused = !paused; }
 }
 
-system clock when !paused {
+system clock if !paused {
     time += 1;
     front.number(1, 1, time as i32, 5);
 }
 ```
 
-`when` decides in every frame. With an `enum` it makes a title, a game and an ending out
+The `if` decides in every frame. With an `enum` it makes a title, a game and an ending out
 of one program: see [the recipe](../cookbook/modes.md).
 
 **Go on:** [touching things](../cookbook/collisions.md),

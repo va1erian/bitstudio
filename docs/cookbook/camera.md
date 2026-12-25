@@ -8,9 +8,9 @@ A landscape of 200 columns to fly through, on a playfield that has only 64.
 place in the **world**, and that is the one the game thinks in:
 
 ```rust
-component Place { x: fix, y: fix }              // where it is in the world
+struct Place { x: fix, y: fix }              // where it is in the world
 
-resource camera: fix = 0.0;                     // the world's x at the left edge
+let mut camera: fix = 0.0;                     // the world's x at the left edge
 ```
 
 The camera is the place in the world that is at the left edge of the screen. One system,
@@ -100,27 +100,27 @@ It could also carry hills that pass more slowly: `back.scroll(x, y)` for the gro
 ## The whole program
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
-tiles SKY = "gfx/sky.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
-const WORLD: i16 = 200;                         // its width, in tiles
-const COLUMNS: i16 = screen.width / 8 + 1;      // that can be seen, in part or whole
-const ROWS: i16 = 28;
+let WORLD: i16 = 200;                         // its width, in tiles
+let COLUMNS: i16 = screen.width / 8 + 1;      // that can be seen, in part or whole
+let ROWS: i16 = 28;
 
-component Place { x: fix, y: fix }              // where it is in the world
-component Player;
-component Coin;
+struct Place { x: fix, y: fix }              // where it is in the world
+struct Player;
+struct Coin;
 
-resource camera: fix = 0.0;                     // the world's x at the left edge
-resource first: i16 = 0;                        // the leftmost column drawn
-resource shake: u8 = 0;
-resource coins: u8 = 0;
+let mut camera: fix = 0.0;                     // the world's x at the left edge
+let mut first: i16 = 0;                        // the leftmost column drawn
+let mut shake: u8 = 0;
+let mut coins: u8 = 0;
 
-start {
-    screen.backdrop(rgb(60, 110, 190));
+on start {
+    screen.backdrop(color(60, 110, 190));
     for x in 0..COLUMNS { draw_column(x); }
-    spawn (
+    spawn(
         Place { x: 80.0, y: 80.0 },
         Pos,
         Sprite { image: SHIP },
@@ -128,7 +128,7 @@ start {
         Player,
     );
     for i in 0..12 {
-        spawn (
+        spawn(
             Place { x: 200.0 + (i as fix) * 112.0, y: (60 + random(80)) as fix },
             Pos,
             Sprite { image: STAR },
@@ -150,7 +150,7 @@ fn draw_column(x: i16) {
 }
 
 system steer {
-    for ship @ (place: mut Place, Player) {
+    for (ship: Entity, place: mut Place, Player) {
         if pad.left { place.x -= 2.5; }
         if pad.right { place.x += 2.5; }
         if pad.up { place.y -= 2.0; }
@@ -201,10 +201,10 @@ system look {
 }
 
 system gather {
-    for ship @ (Player) {
-        for coin @ (Coin) {
+    for (ship: Entity, Player) {
+        for (coin: Entity, Coin) {
             if touching(ship, coin) {
-                despawn coin;
+                coin.despawn();
                 coins += 1;
             }
         }

@@ -1,6 +1,7 @@
 //! Problems of a project, with places that tools and people can use.
 
-use rivet_compiler::Source;
+use crate::MANIFEST;
+use rivet_compiler::{MANIFEST_FILE, Source};
 use rivet_syntax::{Diagnostic, LineIndex};
 use std::fmt;
 
@@ -52,9 +53,15 @@ impl Problem {
                 column: column + 1,
             }
         });
+        // The compiler knows no lines of the manifest, but it names the key.
+        let message = if span.file == MANIFEST_FILE {
+            format!("{MANIFEST}: {}", problem.message)
+        } else {
+            problem.message
+        };
         Problem {
             place,
-            message: problem.message,
+            message,
             help: problem.help,
         }
     }

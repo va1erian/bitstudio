@@ -11,10 +11,10 @@ const AREA: Area = Area {
 
 fn piece(text: &str) -> Arc<Piece> {
     let source = Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     };
-    crate::Book::read(&[source]).pieces("a.rv")[0].clone()
+    crate::Book::read(&[source]).pieces("a.snd")[0].clone()
 }
 
 /// A roll and the text it shows, changed as the host would.

@@ -4,6 +4,7 @@ use rivet_mir::Expr as Mir;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 
+use super::call::START_IS_NOT_YOURS;
 use super::control::Goal;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
@@ -22,7 +23,7 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Str(text) => Ok(Value::constant(Type::Text, self.cx.text(span, text)?)),
             ExprKind::None if want == Some(Type::Script) => Ok(Value::constant(Type::Script, 0)),
             ExprKind::None => Ok(Value::constant(Type::Entity, NO_ENTITY)),
-            ExprKind::Name(name) => self.name(span, name),
+            ExprKind::Name(name) => self.name(span, name, want),
             ExprKind::Path(owner, member) => self.path(owner, member),
             ExprKind::Unary(op, operand) => self.unary(*op, operand, want),
             ExprKind::Binary(op, a, b) => self.binary(span, *op, a, b, want),
@@ -32,7 +33,6 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Method(value, name, args) => self.method(value, name, args, want),
             ExprKind::Field(value, name) => self.field(value, name),
             ExprKind::Index(value, index) => self.index(value, index),
-            ExprKind::Spawn(components) => self.spawn(components),
             ExprKind::If(condition, then, other) => {
                 self.if_expr(condition, then, other.as_deref(), Goal::Want(want))
             }
@@ -40,14 +40,23 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Block(block) => self.block(block, Goal::Want(want)),
             ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
                 span,
-                "an array can only be the value of a constant or a resource",
+                "an array can only be the value of a constant or a global",
             ),
-            ExprKind::Struct(init) => self.cx.error_help(
-                span,
-                format!("`{}` is a component, not a value", init.component.text),
-                "components are given to `spawn` or `entity.add`",
-            ),
+            ExprKind::Struct(init) => self.struct_value(span, &init.name),
         }
+    }
+
+    /// `Name { .. }` where a value is wanted, which a struct is not.
+    fn struct_value(&mut self, span: Span, name: &Name) -> Checked<Value> {
+        let Some(Symbol::Struct(_)) = self.cx.symbol(&name.text) else {
+            let message = format!("there is no struct `{}`", name.text);
+            return self.cx.error(name.span, message);
+        };
+        self.cx.error_help(
+            span,
+            format!("`{}` can only be a component or a global", name.text),
+            "give it to `spawn` or `entity.add`, or write `let mut name = ..` at the top",
+        )
     }
 
     fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
@@ -70,7 +79,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Value::constant(ty, scaled as i32))
     }
 
-    fn name(&mut self, span: Span, name: &str) -> Checked<Value> {
+    fn name(&mut self, span: Span, name: &str, want: Option<Type>) -> Checked<Value> {
         match self.find(name) {
             Some(Local::Variable { id, ty, .. }) => return Ok(Value::new(ty, Mir::Local(id))),
             Some(Local::Component { .. }) => {
@@ -82,15 +91,55 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
-            Some(Symbol::Script(value, _)) => Ok(Value::constant(Type::Script, value)),
-            Some(Symbol::Resource(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
-            Some(Symbol::Table(..) | Symbol::Resource(..)) => self
+            Some(symbol @ (Symbol::Function(_) | Symbol::Event(_))) => {
+                self.script(span, name, symbol, want)
+            }
+            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Instance(_)) => {
+                let message = format!("`{name}` is a struct; use one of its fields");
+                self.cx.error(span, message)
+            }
+            Some(Symbol::Table(..) | Symbol::Global(..)) => self
                 .cx
                 .error(span, format!("`{name}` is an array; use `{name}[index]`")),
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
+    }
+
+    /// The name of a function or an event as a value: only one that takes
+    /// nothing and gives nothing can be run later.
+    fn script(
+        &mut self,
+        span: Span,
+        name: &str,
+        symbol: Symbol,
+        want: Option<Type>,
+    ) -> Checked<Value> {
+        if self.is_start(name, span) {
+            return self.cx.error(span, START_IS_NOT_YOURS);
+        }
+        let (takes, gives) = match symbol {
+            Symbol::Function(id) => {
+                let info = &self.cx.functions[id];
+                (!info.params.is_empty(), info.ret != Type::Unit)
+            }
+            Symbol::Event(id) => (!self.cx.events[id].params.is_empty(), false),
+            _ => unreachable!("only functions and events are scripts"),
+        };
+        if !takes && !gives {
+            let value = self.cx.script(symbol);
+            return Ok(Value::constant(Type::Script, value));
+        }
+        let message = if want != Some(Type::Script) {
+            format!("`{name}` is not a value")
+        } else if takes {
+            format!("`{name}` takes values, so it is not a `script`")
+        } else {
+            format!("`{name}` gives a value, so it is not a `script`")
+        };
+        self.cx.error(span, message)
     }
 
     /// What a name declared outside functions means, with constants resolved

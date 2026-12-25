@@ -41,7 +41,7 @@ fn completion_offers_the_methods_of_a_playfield() {
     let fixture = Fixture::new("completion");
     let root = fixture.starter();
     let main = root.join("src/main.rv");
-    std::fs::write(&main, "start {\n    \n}\n").unwrap();
+    std::fs::write(&main, "on start {\n    \n}\n").unwrap();
     let path = main.clone();
     let (image, _) = drive(
         Theme::dark(),

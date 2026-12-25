@@ -1,9 +1,9 @@
 // Score, lives and messages.
 
-const MESSAGE_ROW: i16 = 20;
+let MESSAGE_ROW: i16 = 20;
 
 // How much the next brick counts. Grows until the ball is back at the paddle.
-resource combo: i16 = 1;
+let mut combo: i16 = 1;
 
 fn draw_hud() {
     front.text(LEFT + 1, 0, "SCORE");
@@ -35,13 +35,13 @@ fn message(words: text) {
     front.text(LEFT + 11, MESSAGE_ROW, words);
 }
 
-on Broken(x, y, kind) {
+on broken(x, y, kind) {
     add_score((combo * 10) as i32);
     combo = (combo + 1).min(20);
     play(BREAK);
 }
 
-system show_combo when running() {
+system show_combo if running() {
     if combo > 3 {
         front.text(LEFT + 14, 1, "X");
         front.number(LEFT + 15, 1, combo as i32, 2);

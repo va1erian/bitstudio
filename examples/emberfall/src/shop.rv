@@ -1,6 +1,6 @@
 // Buying and resting.
 
-const WARES: [Item; 7] = [
+let WARES: [Item; 7] = [
     Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
 ];
 

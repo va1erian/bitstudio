@@ -97,21 +97,21 @@ fn __canvas_line(x0: i16, y0: i16, x1: i16, y1: i16, ink: u8) {
 // takes the consoles one multiplication of 16 bits.
 
 // The camera: how far it is turned and tilted, and its distance.
-resource __turn_sin: i16 = 0;
-resource __turn_cos: i16 = 256;
-resource __tilt_sin: i16 = 0;
-resource __tilt_cos: i16 = 256;
-resource __distance: i16 = 1024;
+let mut __turn_sin: i16 = 0;
+let mut __turn_cos: i16 = 256;
+let mut __tilt_sin: i16 = 0;
+let mut __tilt_cos: i16 = 256;
+let mut __distance: i16 = 1024;
 
 // Where the points are on the canvas, and how far away.
-resource __point_x: [i16; 256] = [0; 256];
-resource __point_y: [i16; 256] = [0; 256];
-resource __point_depth: [i16; 256] = [0; 256];
+let mut __point_x: [i16; 256] = [0; 256];
+let mut __point_y: [i16; 256] = [0; 256];
+let mut __point_depth: [i16; 256] = [0; 256];
 
 // What `__look` found: right, down and away as the camera sees it.
-resource __seen_x: i16 = 0;
-resource __seen_y: i16 = 0;
-resource __seen_z: i16 = 0;
+let mut __seen_x: i16 = 0;
+let mut __seen_y: i16 = 0;
+let mut __seen_z: i16 = 0;
 
 fn __canvas_camera(turn: u8, tilt: u8, distance: fix) {
     __turn_sin = (sin(turn) * 256.0) as i16;

@@ -9,7 +9,7 @@ enum Flag {
     ChestWoods, ChestShore, ChestCave, ChestKey, ChestDeep, ChestHouse,
 }
 
-resource flags: [bool; 12] = [false; 12];
+let mut flags: [bool; 12] = [false; 12];
 
 fn set(flag: Flag) {
     flags[flag] = true;
@@ -53,7 +53,7 @@ fn pay(amount: i16) -> bool {
 // ---- Movement ----
 
 // The entity whose script runs: the one the party spoke to or stepped on.
-resource who: Entity = none;
+let mut who: Entity = none;
 
 // Walks someone some cells, through anything.
 fn walk(someone: Entity, dir: Dir, cells: i16) {
@@ -70,7 +70,7 @@ fn vanish(someone: Entity) {
         someone[At].y += height;
         wait(4);
     }
-    despawn someone;
+    someone.despawn();
 }
 
 // Shakes the picture.
@@ -86,7 +86,8 @@ fn shake(frames: i16) {
 
 // ---- Travel ----
 
-resource trip { area: Area, x: i16, y: i16, dir: Dir }
+struct Trip { area: Area, x: i16, y: i16, dir: Dir }
+let mut trip = Trip {};
 
 // Takes the party elsewhere. Leaving an area and entering one have scripts
 // too, so this happens in three steps, after the script that asks for it.
@@ -100,7 +101,7 @@ fn warp(area: Area, x: i16, y: i16, dir: Dir) {
     run(AREA_ENTER[area]);
 }
 
-script travel {
+fn travel() {
     fade_out();
     enter_area(trip.area, trip.x, trip.y, trip.dir);
     fade_in();

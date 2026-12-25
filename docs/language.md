@@ -5,13 +5,13 @@ components and systems built in, and compiles the same source to a Mega Drive
 ROM, a Super Nintendo ROM and a PC program.
 
 ```rust
-sprite STAR: (8, 8) = "gfx/star.png";
+let STAR = image("gfx/star.png", 8, 8);
 
-component Speed { x: fix = 0.0, y: fix = 1.0 }
+struct Speed { x: fix = 0.0, y: fix = 1.0 }
 
-start {
+on start {
     for i in 0..20 {
-        spawn (
+        spawn(
             Pos { x: random(screen.width as u16) as fix, y: random(224) as fix },
             Speed { y: 0.5 + (i as fix) * 0.1 },
             Sprite { image: STAR },
@@ -28,10 +28,10 @@ system fall {
 }
 ```
 
-A program is every `.rv` file of the project's `src` folder. They share one
-namespace, and the order of declarations does not matter, except that **systems
-run in the order they are written**: `main.rv` first, then the other files by
-name.
+A program is every `.rv` file of the project's `src` folder, with the sounds of its
+[sound files](#sound), which end in `.snd`. They share one namespace, and the order of
+declarations does not matter, except that **systems run in the order they are
+written**: `main.rv` first, then the other files by name.
 
 ## Values
 
@@ -42,11 +42,12 @@ name.
 | `fix` | a fixed-point number, 16 bits before and 16 after the point |
 | `Entity` | an entity, or `none` |
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
-| `image`, `map`, `sound`, `music` | an asset declared in the program |
-| `color` | `rgb(255, 128, 0)`, rounded to what the machine can show |
+| `image`, `tiles`, `map`, `stage` | a picture, a [painted](#assets) tile sheet, a map, a set of graphics |
+| `sound`, `music` | a sound declared in a [sound file](#sound) |
+| `color` | `color(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
 | `text` | a string constant |
-| `script` | a script declared in the program, or `none` |
+| `script` | a function to [run later](#scripts), or `none` |
 | an `enum` | one of its names |
 
 Every value is a plain number inside, so all of them can be stored, passed and
@@ -63,23 +64,34 @@ consoles.
 
 Every number has `abs()`, `min(b)`, `max(b)` and `clamp(low, high)`.
 
-## Constants and resources
+## Constants and variables
 
 ```rust
-const GRAVITY: fix = 0.15;
-const PRIMES: [u8; 5] = [2, 3, 5, 7, 11];
+let GRAVITY: fix = 0.15;
+let PRIMES: [u8; 5] = [2, 3, 5, 7, 11];
 
-resource level: u8 = 0;
-resource seen: [bool; 32] = [false; 32];
+let mut level: u8 = 0;
+let mut seen: [bool; 32] = [false; 32];
 
-resource game {
+struct Game {
     score: i32 = 0,
     lives: u8 = 3,
 }
+let mut game = Game {};
 ```
 
-A resource is a global variable; the second form groups several under a name
-(`game.score`). `PRIMES.len()` is a constant.
+A `let` outside of functions is a constant: it can give an array its length, and
+`PRIMES.len()` is one too. With `mut` it is a global variable, which every part of
+the program can read and change. The type may be left out where the value settles
+it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
+a `Mode`. An array needs its type.
+
+A `struct` is a list of fields, each with a type and perhaps a default. A global
+whose value is one groups several variables under a name (`game.score`). The value
+gives the fields that are not to have their default, or 0:
+`let mut game = Game { lives: 5 };`. Such a global is always `let mut`. Otherwise a
+struct is a [component](#entities); it cannot be the type of anything else, such as
+a local or a parameter.
 
 ## Functions
 
@@ -92,6 +104,9 @@ fn lerp(a: fix, b: fix, t: fix) -> fix {
 The last expression is the result. `if`, `match` and blocks are expressions too.
 **Functions may not call themselves**, directly or in a circle: that is what
 lets every variable have a fixed address on the consoles.
+
+A function without a body is an [event](#events), and the name of one that takes
+nothing and gives nothing is a [`script`](#scripts) value.
 
 Statements: `let`, `let mut`, assignment, `if`/`else`, `match`, `while`, `loop`,
 `for i in 0..10`, `for i in 1..=n`, `break`, `continue`, `return`.
@@ -111,60 +126,77 @@ number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
 
 ## Entities
 
+A **component** is a struct that entities have:
+
 ```rust
-component Brick { hits: u8 = 1, row: u8 }
-component Falling;                          // a tag
+struct Brick { hits: u8 = 1, row: u8 }
+struct Falling;                          // a tag
 ```
 
-`spawn` creates an entity and returns it, or `none` when there is no room
-(`entities` in `rivet.toml` sets the limit). A field without a value takes its
+`spawn(..)` creates an entity and returns it, or `none` when there is no room
+(`entities` in `rivet.toml` sets the limit). It is given components with their
+values, or by their name alone, such as a tag. A field without a value takes its
 default, or 0.
 
 ```rust
-let e = spawn (Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
+let e = spawn(Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);
 if e != none { e[Brick].hits = 3; }     // one component of a known entity
 if e.has(Falling) { e.remove(Falling); }
 e.add(Falling);
-if e.alive() { despawn e; }
+if e.alive() { e.despawn(); }
 ```
 
-`has`, `add`, `remove`, `alive` and `despawn` do nothing, or say `false`, when the
-entity is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
+`has`, `add`, `remove`, `alive` and `despawn` are the methods of an entity. They
+do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
 PC stops with an error and a console reads or writes the wrong memory. A program
-has at most 28 components of its own.
+has at most 27 components of its own, and only the structs that entities use count.
+A component cannot have an array.
 
-**Queries** are loops. They visit the entities that have every named component:
-
-```rust
-for (pos: mut Pos, brick: Brick) without Falling { ... }
-for ball @ (at: Pos, Ball) { ... }          // `ball` is the entity
-```
-
-A component is bound to a name to use its fields, with `mut` to change them. In a
-query it is fine to spawn, despawn and change components, also of the entity
-being visited. A slot is reused after a despawn, so an entity kept in a variable
-for long may come to mean another one.
-
-**Systems** run once per frame, 60 times per second:
+**Queries** are loops. They visit the entities that have every named component,
+of which there is at least one, and none of those marked with `!`:
 
 ```rust
-system paddle when game.mode == Mode::Play { ... }
+for (pos: mut Pos, brick: Brick, !Falling) { ... }
+for (ball: Entity, at: Pos, Ball) { ... }          // `ball` is the entity
 ```
 
-`start { ... }` runs once, before the first frame.
+A component is bound to a name to use its fields, with `mut` to change them, and
+`name: Entity` names the entity being visited. In a query it is fine to spawn,
+despawn and change components, also of the entity being visited. A slot is reused
+after a despawn, so an entity kept in a variable for long may come to mean another
+one.
 
-**Events** connect systems that should not know each other:
+**Systems** run once per frame, 60 times per second. With `if`, one runs only in the
+frames where the condition holds:
 
 ```rust
-event BrickBroken(x: fix, y: fix);
-
-on BrickBroken(x, y) { game.score += 10; }
-on BrickBroken(x, y) { sparkle(x, y); }
-
-emit BrickBroken(pos.x, pos.y);
+system paddle if game.mode == Mode::Play { ... }
 ```
 
-`emit` runs the handlers at once, in the order they are written.
+### Events
+
+**Events** connect parts of a game that should not know each other. An event is a
+function without a body. `on` adds one, as often as wanted and in any file:
+
+```rust
+fn brick_broken(x: fix, y: fix);
+
+on brick_broken(x, y) { game.score += 10; }
+on brick_broken(x, y) { sparkle(x, y); }
+
+system smash {
+    for (pos: Pos, brick: Brick) {
+        if brick.hits == 0 { brick_broken(pos.x, pos.y); }
+    }
+}
+```
+
+Calling an event runs its bodies at once, in the order they are written. It gives
+no value, so it is declared without a result. `on` names the values without types,
+and leaves the parentheses out when there are none: `on round_over { ... }`.
+
+`start` is an event of the language. `on start { ... }` runs once, before the
+first frame. A program cannot call it.
 
 ### Components that come with the language
 
@@ -177,13 +209,14 @@ emit BrickBroken(pos.x, pos.y);
 
 ## Scripts
 
-A system does its work within one frame. A **script** takes its time: it can
-`wait`, and the game goes on around it.
+A system does its work within one frame. A **script** takes its time: it is a
+function that is run beside the game, so it can `wait`, and the game goes on around
+it.
 
 ```rust
-component Talk { what: script }
+struct Talk { what: script }
 
-script greet {
+fn greet() {
     say("Welcome!");
     wait(30);
     say("Mind the step.");
@@ -196,7 +229,7 @@ fn say(words: text) {
     front.fill(2, 20, words.len(), 1, blank);
 }
 
-system talk when !script.running {
+system talk if !script.running {
     if pad.pressed.a { run(greet); }
 }
 ```
@@ -205,12 +238,14 @@ system talk when !script.running {
 |---|---|
 | `wait(frames)` | goes on after so many frames; systems run and the screen is drawn in between |
 | `run(greet)` | puts a script in the queue; it starts after this frame's systems. `none` does nothing |
-| `greet()` | in a script, does what another script says and comes back |
+| `greet()` | an ordinary call: does what `greet` says and comes back |
 | `script.running` | true for systems while a script runs or waits |
 
-Any function can wait, and then only scripts, `start` and other waiting functions
-can call it. The compiler refuses a system that would wait. Scripts are values,
-so a component or a `const` can hold one: `run(e[Talk].what)`.
+Any function can wait, also the bodies of `on start` and of other events. A system
+cannot: the compiler refuses one that would wait, also through a call. The name of a
+function that takes nothing and gives nothing is a value of type `script`, so a
+component or a constant can hold one: `run(e[Talk].what)`,
+`let DOORS: [script; 2] = [door_a, door_b];`.
 
 One script runs at a time, in the order of `run`. The queue has 8 places, and more
 are ignored. No frame passes between a script and the next in the queue, so one
@@ -259,11 +294,17 @@ while the picture stands still, and put the tops back when they close. `corner` 
 ### Letters of their own width
 
 `front.text` puts every letter in a tile of its own, so an `i` is as wide as an
-`M`. `front.write` sets them side by side by the pixel:
+`M`. `front.write` sets them side by side by the pixel. The letters are drawn into tiles
+that are set aside for them in `rivet.toml`:
+
+```toml
+[font]
+file = "gfx/font.png"    # optional: without it, the built-in font
+letters = 100            # tiles to draw letters into, 1 to 256
+```
 
 ```rust
-font: 100 = "gfx/font.png";                 // 100 tiles to draw letters into
-start {
+on start {
     let end = front.write(20, 3, "Will it fill the inn? ");
     front.write_number(end, 3, 42);
 }
@@ -289,9 +330,8 @@ one takes away what an older one left there. So lines are at least two tiles apa
 with such a font, and nothing else belongs right below a line.
 `front.text` leaves tails out.
 
-These letters are drawn into tiles set aside for them, 1 to 256, as many as `font:`
-says; `font: 100;` uses the built-in font. They take room from the other tiles, of
-which a playfield has 1024 on PC and Super Nintendo. A tile belongs to the cell a
+These letters are drawn into the tiles set aside for them, as many as `letters`
+says. They take room from the other tiles, of which a playfield has 1024 on PC and Super Nintendo. A tile belongs to the cell a
 letter was written to and is free again when that cell shows something else, so
 clear a text as any other, with `fill`. Count one for each 8 pixels of text on the
 screen, and one or two for each tail; when all are taken, the oldest text loses its tiles to the new one.
@@ -310,12 +350,17 @@ many times a tile of `front.text`. Write a text when it changes, not in every fr
 
 A bitmap to draw into, for lines, shapes and solids in space:
 
+```toml
+[canvas]                                        # in rivet.toml
+width = 224
+height = 128
+inks = ["#dbb692", "#924924", "#ffffff"]        # its colours, as #rrggbb
+```
+
 ```rust
-canvas: (224, 128) = [rgb(219, 182, 146), rgb(146, 73, 36), rgb(255, 255, 255)];
+let mut turn: u8 = 0;
 
-resource turn: u8 = 0;
-
-system show when canvas.ready() {
+system show if canvas.ready() {
     canvas.clear();
     canvas.camera(turn, 24, 7.0);
     canvas.row(0, 2, -1.0, 0.0, 1.0, 2.0, 0.0, 0.0);     // points 0 and 1: far
@@ -326,8 +371,8 @@ system show when canvas.ready() {
 }
 ```
 
-A program has one canvas. Its sides are multiples of 8, up to 256x224, and it has 1
-to 15 colours, the **inks**, numbered from 1; ink 0 is transparent and wipes. What is
+A program has one canvas, set in `rivet.toml`. Its sides are multiples of 8, up to 256x224,
+and it has 1 to 15 colours, the **inks**, numbered from 1; ink 0 is transparent and wipes. What is
 drawn stays until `clear`, and later shapes cover earlier ones. Positions are `i16`
 pixels from its corner, and what is outside of it is cut off.
 
@@ -393,10 +438,10 @@ skies, copper bars, water, and clouds that pass at several speeds.
 
 ```rust
 // Lines and their colours; those between are mixed.
-const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 223, rgb(255, 170, 90));
-const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let DUSK: gradient = gradient(0, color(16, 16, 64), 90, color(150, 60, 120), 223, color(255, 170, 90));
+let COPPER: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, color(60, 0, 0));
 // Up to 3 pixels each way, repeating every 32 lines.
-const RIPPLE: wave = wave(3, 32);
+let RIPPLE: wave = wave(3, 32);
 
 system coast {
     screen.gradient(DUSK, 0);
@@ -408,7 +453,7 @@ system coast {
 
 | | |
 |---|---|
-| `gradient(line, color, line, color, ..)` | made by the compiler: lines 0 to 1023, going up, and `rgb` colours |
+| `gradient(line, color, line, color, ..)` | made by the compiler: lines 0 to 1023, going up, and `color(..)` colours |
 | `wave(pixels, lines)` | made by the compiler: 0 to 256 pixels each way, a period of 2 to 1024 lines |
 | `screen.gradient(DUSK, from)` | behind everything, with its line `from` at the top; stays until `screen.backdrop` or another gradient |
 | `screen.bar(COPPER, y)` | a short gradient over it; the earlier covers the later |
@@ -417,8 +462,8 @@ system coast {
 | `DUSK.height` | the last line named, plus 1 |
 
 [Copper Coast](../examples/copper) shows them all. `front` has the last two methods as
-well. Both types are values: a resource can
-hold the gradient of the hour, and a `const` array waves that swell.
+well. Both types are values: a variable can
+hold the gradient of the hour, and a constant array waves that swell.
 
 - What has a `y` is for **one frame**, as with `screen.draw`, so a system repeats it.
 - Lines are those of the **screen**, not of the playfield.
@@ -448,14 +493,20 @@ leaves only one branch in the program.
 ## Assets
 
 ```rust
-sprite BALL: (8, 8) = "gfx/ball.png";       // frames of 8x8 pixels
-tiles BRICKS = "gfx/bricks.png";            // 8x8 tiles, numbered row by row
-map LEVEL_1 = "maps/level1.map";
-font = "gfx/font.png";                      // optional: 96 tiles from space on
+let BALL = image("gfx/ball.png", 8, 8);     // frames of 8x8 pixels
+let BRICKS = tiles("gfx/bricks.png");       // 8x8 tiles, numbered row by row
+let LEVEL_1 = map("maps/level1.map");
 ```
 
-`font: 100 = "gfx/font.png";` also sets tiles aside for
-[letters of their own width](#letters-of-their-own-width).
+A value of an asset type is made by calling the type's name. `image`, `tiles`, `map`
+and `stage` can only be the whole value of a `let` at the top of a file, without `mut`;
+the type may be written, as in `let BALL: image = image("gfx/ball.png", 8, 8);`. A path
+is written as a string, and the width and height of a frame as plain numbers. The names
+are constants like any other: they can be elements of an array.
+
+The font is a setting of the project and not a value. `file` under `[font]` in
+`rivet.toml` replaces the built-in one: 96 tiles from the space on.
+[Letters of their own width](#letters-of-their-own-width) are set aside there too.
 
 A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
 per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a
@@ -465,34 +516,36 @@ program chooses the tiles it really loads. The editor keeps the other comments
 and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
-Paths are relative to the project. A sprite may use 15 colours and transparency.
+Paths are relative to the project. An image may use 15 colours and transparency.
 A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
 must fit in 4 palettes of 15 colours, which the compiler arranges.
 
-`BRICKS.at(n)` is tile `n` of a sheet. Of a sheet with at most 15 colours and 256
-tiles, `BRICKS + n` is the same. Larger and richer sheets are paintings: a tile
+`BRICKS.at(n)` is tile `n` of a sheet. A sheet with at most 15 colours and 256
+tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
+Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
 The paintings of a program have at most 16384 tiles in all.
 
 Graphics that are never on the screen together can take turns in video memory:
 
 ```rust
-stage FOREST { TREES, WOLF, HERO }          // names of `tiles` and `sprite`
-stage CASTLE { WALLS, GUARD, HERO }
+let FOREST = stage(TREES, WOLF, HERO);      // names of `tiles` and `image` assets
+let CASTLE = stage(WALLS, GUARD, HERO);
 
 screen.fade(0);
 screen.stage(CASTLE);
 ```
 
 Each stage has video memory and the 4 palettes for itself. Whatever no stage names
-is in all of them, and so is the font if it is used. The first stage is there from the start.
+is in all of them, and so is the font if it is used. The first stage as written, in
+`main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
-Stages are values: `const PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
+Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 32.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
-as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
+as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ## Input
 
@@ -502,7 +555,12 @@ as an `i16`, or -1. Maps are values: `const LEVELS: [map; 2] = [LEVEL_1, LEVEL_2
 
 ## Sound
 
-```rust
+Sound is data that an editor draws, not code. It has a small language of its own, in
+**sound files**: the files of `src` that end in `.snd`. A sound file holds only `sound`,
+`music` and `instrument` declarations and comments; anything else in it is an error, and
+these three are not declarations of a `.rv` file.
+
+```snd
 sound HIT { instrument: growl, volume: 12, speed: 4, slide: -4, notes: "C6 G5" }
 
 music THEME {
@@ -513,8 +571,15 @@ music THEME {
 }
 ```
 
-`play(HIT)` plays an effect, `play_music(THEME)` loops a song of up to four
-tracks and `stop_music()` ends it. Each track loops on its own. A track has:
+Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
+to four tracks and `stop_music()` ends it. The names are shared with the whole program,
+so none can be used twice, and the values of a sound's settings may be constant
+expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
+have names of their own.
+
+The sources are taken in one order, `main.rv` first and then the others by name, of
+both kinds. Instruments are numbered in that order, as the notes first use them,
+which makes no difference to how a program sounds. Each track loops on its own. A track has:
 
 - `notes`: one word a step. `C4` or `F#3` strikes a note, `.` lets go, `-` holds
   the note before, and `|` is only for the reader. The name of an instrument
@@ -539,7 +604,7 @@ These instruments come with the language:
 Notes go up to G#8; higher ones sound as that one. A Mega Drive has one noise
 generator, which follows the loudest voice that asks for `hat`, `crash` or `noise`. On the Super Nintendo all noise has the pitch that was set last.
 
-In BitStudio, the **Sound** face of a `.rv` file (F6) shows all of this as a piano roll
+In BitStudio, the **Sound** face of a `.snd` file (F6) shows all of this as a piano roll
 and dials, plays it on each machine, and writes the same text: see
 [The sound editor](sound-editor.md).
 
@@ -549,7 +614,7 @@ An instrument is written for the FM chip of the Mega Drive, and sounds nearly th
 same on every machine: the PC imitates the chip, and a Super Nintendo plays short
 recordings of it, which the compiler makes.
 
-```rust
+```snd
 instrument PLUCK {
     decay: 1, vibrato: 2,
     fm {
@@ -593,7 +658,7 @@ then steady sooner. They are sent when the console is turned on, which takes abo
 second if they fill it, so a program with many instruments starts later there.
 
 The language's own are written the same way, in
-[instruments.rv](../crates/rivet-compiler/src/prelude/instruments.rv).
+[instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
 
 ## Other functions
 

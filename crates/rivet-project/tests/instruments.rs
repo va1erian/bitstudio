@@ -25,8 +25,9 @@ struct Recording {
 
 impl Recording {
     /// Runs a program that makes a sound at once.
-    fn of(source: &str, target: Target, frames: usize) -> Recording {
-        let mut machine = machine(source, &Unsaved::new(), target);
+    fn of((sounds, source): &(String, String), target: Target, frames: usize) -> Recording {
+        let files = Unsaved::from([("src/sound.snd".into(), sounds.clone().into_bytes())]);
+        let mut machine = machine(source, &files, target);
         let mut audio = Vec::new();
         for _ in 0..frames {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -89,22 +90,23 @@ fn part(samples: &[f32], hertz: f64) -> f64 {
     re.hypot(im) * 2.0 / length
 }
 
-/// A program that plays one sound after another.
-fn demo(sounds: &[String]) -> String {
+/// A sound file, and a program that plays its sounds one after another.
+fn demo(sounds: &[String]) -> (String, String) {
     let count = sounds.len();
     let names: Vec<String> = (0..count).map(|i| format!("S{i}")).collect();
     let declared: String = (sounds.iter().zip(&names))
         .map(|(sound, name)| format!("sound {name} {{ {sound} }}\n"))
         .collect();
-    format!(
-        "{declared} const ALL: [sound; {count}] = [{}];
-        resource turns: u16 = 0;
+    let code = format!(
+        "let ALL: [sound; {count}] = [{}];
+        let mut turns: u16 = 0;
         system demo {{
             if turns % {SLOT} == 0 && turns / {SLOT} < {count} {{ play(ALL[turns / {SLOT}]); }}
             turns += 1;
         }}",
         names.join(", ")
-    )
+    );
+    (declared, code)
 }
 
 fn play_all(target: Target) -> Vec<(&'static str, Recording)> {

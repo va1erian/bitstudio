@@ -1,18 +1,19 @@
 // Who steers.
 
-const FASTEST: fix = 2.0;
+let FASTEST: fix = 2.0;
 // Those in front at the start are slower, so that there is something to overtake.
-const PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
+let PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
 // How far before a stop the next one is headed for, in sixteenths of a pixel.
-const AHEAD: i16 = 20 * 16;
+let AHEAD: i16 = 20 * 16;
 
 // How much a car turns each time it steers, every second frame.
-const TURN: u8 = 6;
+let TURN: u8 = 6;
 
-resource player {
+struct Player {
     // Until a button is pressed, the red car finds its own way.
     drives: bool = false,
 }
+let mut player = Player {};
 
 system take_wheel {
     if pad.a || pad.b || pad.left || pad.right { player.drives = true; }

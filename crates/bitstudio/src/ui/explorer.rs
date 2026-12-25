@@ -5,6 +5,7 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
+use rivet_compiler::is_sound_file;
 use std::path::Path;
 use std::sync::Arc;
 use xui::Ui;
@@ -19,6 +20,7 @@ fn icon(node: &Node) -> Lucide {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
+        FileKind::Text if is_sound_file(&node.name) => Lucide::Disc,
         FileKind::Text => Lucide::FileText,
     }
 }
@@ -157,8 +159,13 @@ impl Studio {
 
     pub(super) fn new_file_form(&mut self, ui: &Ui<Msg>) {
         if self.project.is_some() {
-            let name = format!("{}new.rv", self.folder_for("src/"));
-            let form = Form::new("New file", "Create", Purpose::NewFile).text("Name", &name);
+            // Beside a sound file another one is likely wanted.
+            let sounds = self.selected.as_deref().is_some_and(is_sound_file);
+            let extension = if sounds { "snd" } else { "rv" };
+            let name = format!("{}new.{extension}", self.folder_for("src/"));
+            let form = Form::new("New file", "Create", Purpose::NewFile)
+                .note("Code goes in a .rv file, sounds and music in a .snd file.")
+                .text("Name", &name);
             self.open_form(form, ui);
         }
     }

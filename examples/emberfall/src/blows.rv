@@ -1,28 +1,28 @@
 // What fighters do on their turn, and how it looks.
 
 // Everything that is only on the screen in a fight.
-component Fighter { seat: i16 }
+struct Fighter { seat: i16 }
 // A sprite of a foe, so far from the corner of the whole.
-component Body { seat: i16, x: i16, y: i16 }
+struct Body { seat: i16, x: i16, y: i16 }
 // A flame of a spell: which of the three pictures it begins with.
-component Burning { turn: i16 }
+struct Burning { turn: i16 }
 
-sprite FIGHTERS: (32, 32) = "gfx/fighters.png";
+let FIGHTERS = image("gfx/fighters.png", 32, 32);
 // Digits without a background, for numbers over the picture.
-tiles DIGITS = "gfx/digits.png";
-sprite SLASH: (32, 32) = "gfx/slash.png";
+let DIGITS = tiles("gfx/digits.png");
+let SLASH = image("gfx/slash.png", 32, 32);
 
 // The pictures of a hero in a fight, in the order of their sheet.
 enum Pose { Stand, Ready, Strike, Cast, Kneel, Fallen }
 
-const GROUND_X: i16 = LEFT * 8;
+let GROUND_X: i16 = LEFT * 8;
 
 // Where the foes stand: the middle of their feet. One foe has the middle to
 // itself, more of them stand in a row that leads away.
-const ALONE_X: i16 = 72;
-const ALONE_Y: i16 = 142;
-const FEET_X: [i16; 3] = [44, 108, 40];
-const FEET_Y: [i16; 3] = [104, 128, 150];
+let ALONE_X: i16 = 72;
+let ALONE_Y: i16 = 142;
+let FEET_X: [i16; 3] = [44, 108, 40];
+let FEET_Y: [i16; 3] = [104, 128, 150];
 
 fn foe_wide(i: i16) -> i16 { FOE_WIDE[foes.kind[i]] }
 
@@ -56,7 +56,7 @@ fn place_foe(i: i16) {
 }
 
 fn place_body(i: i16, frame: u8, x: i16, y: i16) {
-    spawn (
+    spawn(
         Pos,
         Sprite { image: FOE_IMAGE[foes.kind[i]], frame: frame },
         Depth { feet: foe_high(i) - y },
@@ -82,7 +82,7 @@ fn hide_foe(i: i16) {
 }
 
 fn place_fighter(i: i16) {
-    spawn (
+    spawn(
         Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
         Sprite { image: FIGHTERS },
         Depth { feet: 32 },
@@ -102,7 +102,7 @@ fn resting(i: i16) -> Pose {
 }
 
 fn fighter(i: i16) -> Entity {
-    for e @ (fighter: Fighter) {
+    for (e: Entity, fighter: Fighter) {
         if fighter.seat == i { return e; }
     }
     none
@@ -286,7 +286,7 @@ fn lunge(i: i16) {
 
 // Something that shines for a moment in front of everyone.
 fn shine(image: image, frame: u8, x: i16, y: i16) -> Entity {
-    spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: image, frame: frame }, Fighter { seat: -1 })
+    spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: image, frame: frame }, Fighter { seat: -1 })
 }
 
 fn slash(x: i16, y: i16) {
@@ -294,7 +294,7 @@ fn slash(x: i16, y: i16) {
     wait(4);
     e[Sprite].frame = 1;
     wait(4);
-    despawn e;
+    e.despawn();
 }
 
 // A number that jumps at a place of the screen, for a moment.
@@ -324,8 +324,8 @@ fn hurt_foe(i: i16, points: i16) {
             if step & 1 == 0 { hide_foe(i); } else { move_foe(i, 0); }
             wait(1 + (14 - step) as u16 / 5);
         }
-        for e @ (body: Body) {
-            if body.seat == i { despawn e; }
+        for (e: Entity, body: Body) {
+            if body.seat == i { e.despawn(); }
         }
         wait(12);
     }
@@ -363,8 +363,8 @@ fn sparkle_hero(i: i16) {
         right[Pos].y -= 0.5;
         wait(1);
     }
-    despawn left;
-    despawn right;
+    left.despawn();
+    right.despawn();
 }
 
 // A fire at the feet of one foe.
@@ -382,7 +382,7 @@ fn burn(target: i16, points: i16) {
         }
         wait(1);
     }
-    for e @ (Burning) { despawn e; }
+    for (e: Entity, Burning) { e.despawn(); }
     // A wisp is fire itself.
     hurt_foe(target, if foes.kind[target] == Foe::Wisp { points / 4 + 1 } else { points });
 }

@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 LIMIT = 500
-SUFFIXES = (".rs", ".py", ".rv", ".s")
+SUFFIXES = (".rs", ".py", ".rv", ".snd", ".s")
 
 
 def main() -> int:

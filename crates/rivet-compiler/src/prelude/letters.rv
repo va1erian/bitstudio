@@ -6,14 +6,14 @@
 // is free as soon as its cell shows something else.
 
 // The cell each tile was last put in: layer, y and x in 1, 5 and 6 bits.
-resource __letter_cells: [u16; __LETTER_TILES] = [0; __LETTER_TILES];
+let mut __letter_cells: [u16; __LETTER_TILES] = [0; __LETTER_TILES];
 // The tiles before this one belong to the pictures of the stage.
-resource __first_letter: u16 = __LETTERS_TAKEN_AT_FIRST;
+let mut __first_letter: u16 = __LETTERS_TAKEN_AT_FIRST;
 // Taken in turn, so that one just freed has left the screen before it is drawn.
-resource __letter_next: u16 = __LETTERS_TAKEN_AT_FIRST;
+let mut __letter_next: u16 = __LETTERS_TAKEN_AT_FIRST;
 // The frame in which none was free. Looking at all of them takes a console a
 // frame, so it happens once in one.
-resource __letters_full: u16 = 65535;
+let mut __letters_full: u16 = 65535;
 
 // The tile that is drawn into for a cell; not below `__LETTER_TILES` if none is.
 fn __letter_tile(layer: u8, column: u16, y: u16) -> u16 {
@@ -94,7 +94,7 @@ fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {
 }
 
 // The digits of a number, the last one first.
-resource __digits: [u8; 10] = [0; 10];
+let mut __digits: [u8; 10] = [0; 10];
 
 fn __write_number(layer: u8, x: i16, y: i16, value: i32) -> i16 {
     let mut rest = value.abs();

@@ -13,24 +13,24 @@ const FRAMES: u32 = 40;
 const MANY: u16 = rivet_compiler::MAX_ENTITIES;
 
 const SOURCE: &str = r#"
-component Vel { x: fix = 0.75, y: fix = -0.5 }
-component Life { left: u8 = 9, hurt: u8 = 0 }
-component Mark { by: Entity, seen: u16 = 0 }
-component Frozen;
-component Big {
+struct Vel { x: fix = 0.75, y: fix = -0.5 }
+struct Life { left: u8 = 9, hurt: u8 = 0 }
+struct Mark { by: Entity, seen: u16 = 0 }
+struct Frozen;
+struct Big {
     a: fix = 1.0, b: fix = 2.0, c: fix = 3.0, d: fix = 4.0, e: fix = 5.0,
     f: fix = 6.0, g: fix = 7.0, h: fix = 8.0, i: fix = 9.0, j: fix = 10.0,
 }
 
-resource pairs: u16 = 0;
-resource total: i32 = 0;
-resource last: Entity = none;
+let mut pairs: u16 = 0;
+let mut total: i32 = 0;
+let mut last: Entity = none;
 
-event Died(who: Entity);
+fn died(who: Entity);
 
-start {
+on start {
     for i in 0..20 {
-        let e = spawn (Pos { x: i as fix, y: 3.0 }, Vel, Life { left: (i & 7) as u8 + 2 });
+        let e = spawn(Pos { x: i as fix, y: 3.0 }, Vel, Life { left: (i & 7) as u8 + 2 });
         if i & 3 == 1 { e.add(Frozen); }
         if i & 3 == 2 { e.add(Big { a: i as fix }); }
     }
@@ -38,7 +38,7 @@ start {
 
 // Calls a function with a query of its own.
 system count {
-    for e @ (at: Pos, life: mut Life) without Frozen {
+    for (e: Entity, at: Pos, life: mut Life, !Frozen) {
         life.hurt += near(e);
         total += at.x as i32;
     }
@@ -46,7 +46,7 @@ system count {
 
 fn near(who: Entity) -> u8 {
     let mut found = 0 as u8;
-    for other @ (at: Pos, Life) {
+    for (other: Entity, at: Pos, Life) {
         if other == who { continue; }
         if at.x > who[Pos].x + 4.0 { break; }
         found += 1;
@@ -55,14 +55,14 @@ fn near(who: Entity) -> u8 {
 }
 
 system move_all {
-    for e @ (at: mut Pos, vel: mut Vel, life: mut Life) {
+    for (e: Entity, at: mut Pos, vel: mut Vel, life: mut Life) {
         at.x += vel.x;
         at.y += vel.y * 1.5;
         if at.y < -8.0 { vel.y = -vel.y; continue; }
         life.left -= 1;
         if life.left == 0 {
-            emit Died(e);
-            despawn(e);
+            died(e);
+            e.despawn();
         }
     }
 }
@@ -77,7 +77,7 @@ system grow {
 }
 
 system thaw {
-    for e @ (Frozen, at: Pos) {
+    for (e: Entity, Frozen, at: Pos) {
         if at.x > 6.0 {
             e.remove(Frozen);
             e.add(Mark { by: last });
@@ -87,8 +87,8 @@ system thaw {
 
 // A query in a query, which uses the entities of both.
 system meet {
-    for a @ (at: Pos, mark: mut Mark) {
-        for b @ (to: mut Pos, life: Life) without Mark {
+    for (a: Entity, at: Pos, mark: mut Mark) {
+        for (b: Entity, to: mut Pos, life: Life, !Mark) {
             if a == b { continue; }
             if at.x < to.x { mark.seen += life.hurt as u16; to.y += at.y; }
             pairs += 1;
@@ -100,7 +100,7 @@ system meet {
 // Both queries want a pointer for each size of element, more than there are.
 system compare {
     for (at: mut Pos, life: mut Life) {
-        for (to: Pos, other: mut Life) without Frozen {
+        for (to: Pos, other: mut Life, !Frozen) {
             if to.x > to.y { other.hurt += 1; other.left += 1; other.left -= 1; }
         }
         at.y += at.x;
@@ -109,9 +109,9 @@ system compare {
     }
 }
 
-on Died(who) {
+on died(who) {
     last = who;
-    spawn (Pos { x: who[Pos].x * 0.5, y: 1.0 }, Vel { x: 0.25 }, Life { left: 11 });
+    spawn(Pos { x: who[Pos].x * 0.5, y: 1.0 }, Vel { x: 0.25 }, Life { left: 11 });
 }
 "#;
 
@@ -146,6 +146,8 @@ fn program(entities: u16) -> Program {
         target: Target::MegaDrive,
         title: "Queries".into(),
         entities,
+        font: Default::default(),
+        canvas: None,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }

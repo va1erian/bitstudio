@@ -103,7 +103,7 @@ impl Work {
     }
 
     fn finish(&mut self, job: &Job, done: &Sender<Command>) {
-        let mut machines = Machines::ready(&job.script.text);
+        let mut machines = Machines::ready(&job.script);
         loop {
             if self.stale() {
                 return;
@@ -130,7 +130,7 @@ impl Work {
     /// Plays `key` where it is not heard. `None` if something else has to be
     /// done meanwhile.
     fn measured(&mut self, script: &Script, key: u8) -> Option<Levels> {
-        let mut machines = Machines::ready(&script.text);
+        let mut machines = Machines::ready(script);
         let mut sounds = [const { Vec::new() }; Target::ALL.len()];
         for frame in 0..MEASURED.end {
             if self.stale() {

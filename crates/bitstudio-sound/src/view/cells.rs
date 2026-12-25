@@ -91,7 +91,7 @@ mod tests {
 
     fn read(text: &str) -> Book {
         Book::read(&[Source {
-            name: "a.rv".into(),
+            name: "a.snd".into(),
             text: text.into(),
         }])
     }
@@ -107,7 +107,7 @@ mod tests {
     /// The settings that the compiler offers when one is not known.
     fn known(text: &str) -> BTreeSet<String> {
         let sources = [Source {
-            name: "a.rv".into(),
+            name: "a.snd".into(),
             text: text.replace("??", "nonsense: 1,"),
         }];
         let sounds = rivet_compiler::sounds(&sources);
@@ -128,7 +128,7 @@ mod tests {
     #[test]
     fn the_panels_have_every_setting_of_an_instrument() {
         let book = read(VOICE);
-        let instrument = &book.instruments("a.rv")[0];
+        let instrument = &book.instruments("a.snd")[0];
         let voice = instrument.fm.as_ref().unwrap();
         let own = known("instrument I { ?? fm { noise: true } }");
         assert_eq!(own, names(&manner(instrument)));
@@ -149,7 +149,7 @@ mod tests {
         assert!(wanted.remove("instrument") && wanted.remove("notes"));
         wanted.insert("steps".to_owned());
         let book = read(&song.replace("?? ", ""));
-        let shown = &book.pieces("a.rv")[0];
+        let shown = &book.pieces("a.snd")[0];
         assert_eq!(names(&track(shown, 0)), wanted);
         assert_eq!(piece(shown)[0].show(), "7  129 bpm");
         let steps = track(shown, 0).pop().expect("steps");
@@ -169,7 +169,7 @@ mod tests {
         for _ in 0..2 {
             text = edited(&text, &noise_edits(&text)).expect("it is there");
             let book = read(&text);
-            let problems = &book.instruments("a.rv")[0].problems;
+            let problems = &book.instruments("a.snd")[0].problems;
             assert_eq!(*problems, crate::Problems::default(), "{text}");
         }
         assert!(text.contains("decay: 8"), "{text}");
@@ -177,6 +177,6 @@ mod tests {
 
     fn noise_edits(text: &str) -> Vec<Edit> {
         let book = read(text);
-        fm(book.instruments("a.rv")[0].fm.as_ref().unwrap())[0].turned()
+        fm(book.instruments("a.snd")[0].fm.as_ref().unwrap())[0].turned()
     }
 }

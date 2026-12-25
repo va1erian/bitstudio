@@ -70,8 +70,8 @@ impl<'a> Lowerer<'_, 'a> {
                 let side = if name.text == "width" { width } else { height };
                 Value::constant(Type::I16, i32::from(side))
             }
-            ("screen", "ticks") => self.prelude_global("__ticks"),
-            ("script", "running") => self.prelude_global("__scripted"),
+            ("screen", "ticks") => self.prelude_global("__ticks", name)?,
+            ("script", "running") => self.prelude_global("__scripted", name)?,
             ("target", "pc" | "megadrive" | "snes") => {
                 let id = if name.text == "megadrive" {
                     "md"
@@ -88,10 +88,14 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Some(found))
     }
 
-    fn prelude_global(&self, name: &str) -> Value {
-        match self.cx.symbol(name) {
-            Some(Symbol::Resource(ty, id, None)) => Value::new(ty, Mir::Global(id)),
-            _ => unreachable!("the prelude declares {name}"),
+    /// The variable of the prelude behind `object.name`. Sounds and instruments
+    /// are read before variables are declared, where only constants work.
+    fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
+        match self.cx.symbol(global) {
+            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            _ => self
+                .cx
+                .error(name.span, "this must be known when the program is compiled"),
         }
     }
 
@@ -101,7 +105,7 @@ impl<'a> Lowerer<'_, 'a> {
                 .cx
                 .error(name.span, format!("a pad has no button `{}`", name.text));
         };
-        let held = self.prelude_global(state).expr;
+        let held = self.prelude_global(state, name)?.expr;
         let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
         Ok(Value::new(
             Type::Bool,
@@ -136,7 +140,7 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(id) = fold::constant(&image) else {
             return self
                 .cx
-                .error(name.span, "only a sprite's own name has sizes");
+                .error(name.span, "only an image's own name has sizes");
         };
         let (width, height, frames) = self.cx.images[id as usize];
         let size = match name.text.as_str() {
@@ -146,7 +150,7 @@ impl<'a> Lowerer<'_, 'a> {
             _ => {
                 return self
                     .cx
-                    .error(name.span, format!("a sprite has no `{}`", name.text));
+                    .error(name.span, format!("an image has no `{}`", name.text));
             }
         };
         Ok(Value::constant(Type::I16, size as i32))
@@ -211,9 +215,7 @@ impl<'a> Lowerer<'_, 'a> {
         owner: Value,
         args: &'a [Expr],
     ) -> Checked<Value> {
-        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
-            unreachable!("the prelude declares {function}");
-        };
+        let id = self.prelude_function(function, name.span)?;
         let owner = self.save(owner);
         self.call_with(name, id, vec![owner], args)
     }
@@ -223,12 +225,12 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Name(name) if self.find(name).is_none() => {
                 Ok(match self.global_symbol(name)? {
                     Some(Symbol::Table(_, _, len)) => Some(len),
-                    Some(Symbol::Resource(_, _, len)) => len,
+                    Some(Symbol::Global(_, _, len)) => len,
                     _ => None,
                 })
             }
-            ExprKind::Field(group, field) => {
-                Ok(self.group_array(group, field).map(|(_, _, len)| len))
+            ExprKind::Field(global, field) => {
+                Ok(self.instance_array(global, field).map(|(_, _, len)| len))
             }
             _ => Ok(None),
         }
@@ -239,14 +241,12 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.error(name.span, message);
         };
-        let Some(Symbol::Function(id)) = self.cx.symbol(function) else {
-            unreachable!("the prelude declares {function}");
-        };
+        let id = self.prelude_function(function, name.span)?;
         if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
             return self.cx.error_help(
                 name.span,
                 "there are no tiles to draw letters into",
-                "declare how many with `font: 100;` or `font: 100 = \"picture.png\";`",
+                "set how many in rivet.toml: `letters = 100` under `[font]`",
             );
         }
         if object == "canvas" || name.text == "canvas" {
@@ -258,14 +258,14 @@ impl<'a> Lowerer<'_, 'a> {
         self.call_with(name, id, known.into_iter().collect(), args)
     }
 
-    /// The size of the canvas, which must have been declared.
+    /// The size of the canvas, which the project must have set.
     fn canvas_size(&mut self, name: &Name) -> Checked<(u16, u16)> {
         match self.cx.canvas {
             Some(size) => Ok(size),
             None => self.cx.error_help(
                 name.span,
                 "there is no canvas",
-                "declare its size and colours with `canvas: (128, 96) = [rgb(255, 255, 255)];`",
+                "set `width`, `height` and `inks` under `[canvas]` in rivet.toml",
             ),
         }
     }

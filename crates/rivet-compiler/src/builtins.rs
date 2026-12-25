@@ -147,19 +147,28 @@ pub const COMPLETIONS: &[Completion] = &[
     word("pad", "c", "bool"),
     word("pad", "start", "bool"),
     word("pad", "pressed", "true for the first frame"),
+    word("", "spawn", "(Component { .. }, Tag) -> Entity"),
     word("", "random", "(n: u16) -> u16"),
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
     word("", "touching", "(a: Entity, b: Entity) -> bool"),
     word("", "run", "(script)"),
-    word("", "wait", "(frames: u16), in a script"),
+    word("", "wait", "(frames: u16), not in a system"),
     word("", "letter", "(code: u8) -> tile"),
     word("", "letter_width", "(code: u8) -> i16"),
     word("", "play", "(sound)"),
     word("", "play_music", "(music)"),
     word("", "stop_music", "()"),
     word("", "log", "(value: i32)"),
-    word("", "rgb", "(r, g, b) -> color"),
+    word("", "color", "(r, g, b) -> color"),
+    word(
+        "",
+        "image",
+        "(path, width, height), as the value of a `let`",
+    ),
+    word("", "tiles", "(path), as the value of a `let`"),
+    word("", "map", "(path), as the value of a `let`"),
+    word("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     word("", "gradient", "(line, color, line, color, ..) -> gradient"),
     word("", "wave", "(size, period) -> wave"),
     word("", "blank", "tile"),
@@ -187,7 +196,9 @@ pub fn is_object(name: &str) -> bool {
 
 /// Whether programs may not declare `name`, although the prelude does not.
 pub fn is_reserved(name: &str) -> bool {
-    is_object(name) || matches!(name, "rgb" | "blank") || crate::types::Type::named(name).is_some()
+    is_object(name)
+        || matches!(name, "blank" | "spawn")
+        || crate::types::Type::named(name).is_some()
 }
 
 /// The prelude function behind `object.name(..)`, and the playfield it is for.

@@ -2,29 +2,41 @@
 //! that functions can be lowered in any order.
 
 use rivet_mir::FuncId;
-use rivet_syntax::ast::{Field, File, Item, Name, Param, Variable};
+use rivet_syntax::ast::{File, Item, Name, Param};
 
-use crate::context::{
-    ComponentInfo, ConstState, Constant, Context, EnumInfo, EventInfo, FieldInfo, FunctionInfo,
-    Symbol,
-};
+use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
+use crate::declared;
+use crate::structs::{self, StructInfo};
 use crate::types::Type;
-
-/// Component masks have 32 bits, one of which means "alive".
-const MAX_COMPONENTS: usize = 31;
-
-/// The components that the prelude declares.
-const LIBRARY_COMPONENTS: usize = 3;
 
 /// The function that runs one frame.
 pub const STEP: &str = "__turn";
 
 /// Declares the types, so that every other declaration can use them.
 pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    for item in files.first().into_iter().flat_map(|prelude| &prelude.items) {
+        match item {
+            Item::Function(function) => cx.library.insert(&function.name.text),
+            Item::Let(variable) if variable.mutable => cx.library.insert(&variable.name.text),
+            _ => false,
+        };
+    }
     for item in files.iter().flat_map(|f| &f.items) {
         match item {
             Item::Enum(name, members) => declare_enum(cx, name, members),
-            Item::Const(variable) => {
+            Item::Struct(name, fields) => {
+                let symbol = Symbol::Struct(cx.structs.len());
+                cx.structs.push(StructInfo {
+                    name,
+                    written: fields,
+                    fields: Vec::new(),
+                    component: None,
+                });
+                cx.declare(name, symbol);
+            }
+            // Assets are loaded in the order they are written, which decides
+            // the stages: `assets::load` declares them.
+            Item::Let(variable) if !variable.mutable && declared::asset(item).is_none() => {
                 cx.constants.push(Constant {
                     variable,
                     state: ConstState::Waiting,
@@ -56,44 +68,12 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
     cx.declare(name, symbol);
 }
 
-/// Declares everything that has a type: resources, components, events and
+/// Declares everything that has a type: fields, variables, events and
 /// functions. `next` numbers the functions as `program::lower` will emit them.
 pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    scripts(cx, files);
-    let mut next = 0;
-    for item in files.iter().flat_map(|f| &f.items) {
-        match item {
-            Item::Component(name, fields) => component(cx, name, fields),
-            Item::Resource(variable) => resource(cx, variable),
-            Item::ResourceGroup(name, fields) => group(cx, name, fields),
-            Item::Event(name, params) => {
-                let params = signature(cx, params);
-                cx.events.push(EventInfo {
-                    params,
-                    handlers: Vec::new(),
-                });
-                let symbol = Symbol::Event(cx.events.len() - 1);
-                cx.declare(name, symbol);
-            }
-            Item::Function(function) => {
-                let params = signature(cx, &function.params);
-                let ret = function
-                    .ret
-                    .as_ref()
-                    .map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
-                let ret = ret.unwrap_or(Type::Unit);
-                cx.functions.push(FunctionInfo {
-                    params,
-                    ret,
-                    id: FuncId(next),
-                });
-                let symbol = Symbol::Function(cx.functions.len() - 1);
-                cx.declare(&function.name, symbol);
-            }
-            _ => {}
-        }
-        next = next.wrapping_add(is_function(item).into());
-    }
+    // All names first, so that constants and defaults can name any function.
+    let next = names(cx, files);
+    signatures(cx, files);
     // One frame of the program, which `program::lower` adds after the others.
     cx.functions.push(FunctionInfo {
         params: Vec::new(),
@@ -104,23 +84,86 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     cx.symbols.insert(STEP, (step, crate::PRELUDE_FILE));
     handlers(cx, files);
     system_names(cx, files);
+    // Only now, so that a value that wrongly calls a function finds it.
+    structs::resolve(cx);
+    library_components(cx);
+    for item in files.iter().flat_map(|f| &f.items) {
+        if let Item::Let(variable) = item
+            && variable.mutable
+        {
+            structs::variable(cx, variable);
+        }
+    }
     // Unused constants are checked too.
     for id in 0..cx.constants.len() {
         let _ = cx.constant(id);
     }
 }
 
-/// Declares the scripts, before the constants and defaults that name them.
-fn scripts<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    let functions = files
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter(|item| is_function(item));
-    let mut value = 0;
-    for (index, item) in functions.enumerate() {
-        if let Item::Script(name, _) = item {
-            value += 1;
-            cx.declare(name, Symbol::Script(value, FuncId(index as u16)));
+/// The prelude's structs are components from the start: their bits come
+/// first, and none can run out of them in code of the language's own.
+fn library_components(cx: &mut Context<'_>) {
+    for id in 0..cx.structs.len() {
+        let name = cx.structs[id].name;
+        if name.span.file == crate::PRELUDE_FILE {
+            let _ = cx.component(id, name.span);
+        }
+    }
+}
+
+/// Declares the functions, and those without a body as events. Their types
+/// are not resolved yet, but how many values they take and whether they give
+/// one is already right. Returns the number of the next function.
+fn names<'a>(cx: &mut Context<'a>, files: &'a [File]) -> u16 {
+    let mut next: u16 = 0;
+    for item in files.iter().flat_map(|f| &f.items) {
+        if let Item::Function(function) = item {
+            let params = vec![Type::Never; function.params.len()];
+            let symbol = if function.body.is_some() {
+                let written = function.ret.as_ref();
+                cx.functions.push(FunctionInfo {
+                    params,
+                    ret: written.map_or(Type::Unit, |_| Type::Never),
+                    id: FuncId(next),
+                });
+                Symbol::Function(cx.functions.len() - 1)
+            } else {
+                cx.events.push(EventInfo {
+                    params,
+                    handlers: Vec::new(),
+                });
+                Symbol::Event(cx.events.len() - 1)
+            };
+            cx.declare(&function.name, symbol);
+        }
+        next = next.wrapping_add(is_function(item).into());
+    }
+    next
+}
+
+/// Resolves the types of what `names` declared, in the same order.
+fn signatures<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    let (mut functions, mut events) = (0, 0);
+    for item in files.iter().flat_map(|f| &f.items) {
+        let Item::Function(function) = item else {
+            continue;
+        };
+        let params = signature(cx, &function.params);
+        if function.body.is_some() {
+            let ret = function
+                .ret
+                .as_ref()
+                .map_or(Ok(Type::Unit), |ty| cx.plain_type(ty));
+            cx.functions[functions].params = params;
+            cx.functions[functions].ret = ret.unwrap_or(Type::Unit);
+            functions += 1;
+        } else {
+            if let Some(ty) = &function.ret {
+                let message = "a function without a body gives no result";
+                let _ = cx.error::<()>(ty.name.span, message);
+            }
+            cx.events[events].params = params;
+            events += 1;
         }
     }
 }
@@ -140,14 +183,11 @@ fn system_names(cx: &mut Context<'_>, files: &[File]) {
 
 /// Whether `program::lower` emits a function for `item`.
 pub fn is_function(item: &Item) -> bool {
-    matches!(
-        item,
-        Item::Function(_)
-            | Item::System(..)
-            | Item::Script(..)
-            | Item::Start(..)
-            | Item::Handler(..)
-    )
+    match item {
+        Item::Function(function) => function.body.is_some(),
+        Item::System(..) | Item::Handler(..) => true,
+        _ => false,
+    }
 }
 
 fn signature<'a>(cx: &mut Context<'a>, params: &'a [Param]) -> Vec<Type> {
@@ -166,9 +206,20 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         let Item::Handler(event, params, _) = item else {
             continue;
         };
-        let Some(Symbol::Event(id)) = cx.symbol(&event.text) else {
-            let _ = cx.error::<()>(event.span, format!("there is no event `{}`", event.text));
-            continue;
+        let id = match cx.symbol(&event.text) {
+            Some(Symbol::Event(id)) => id,
+            Some(Symbol::Function(_)) => {
+                let name = &event.text;
+                let message = format!("`{name}` already has a body, so `on` cannot add one");
+                let help = format!("declare it without one: `fn {name}(..);`");
+                let _ = cx.error_help::<()>(event.span, message, help);
+                continue;
+            }
+            _ => {
+                let message = format!("there is no event `{}`", event.text);
+                let _ = cx.error::<()>(event.span, message);
+                continue;
+            }
         };
         let wanted = cx.events[id].params.len();
         if params.len() != wanted {
@@ -177,113 +228,4 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         }
         cx.events[id].handlers.push(FuncId(index as u16));
     }
-}
-
-fn component<'a>(cx: &mut Context<'a>, name: &'a Name, fields: &'a [Field]) {
-    if cx.components.len() == MAX_COMPONENTS {
-        let own = MAX_COMPONENTS - LIBRARY_COMPONENTS;
-        let message = format!("a program has at most {own} components of its own");
-        let _ = cx.error::<()>(name.span, message);
-        return;
-    }
-    let len = Some(cx.entities);
-    let mut infos = Vec::new();
-    for field in fields {
-        let Ok(ty) = cx.plain_type(&field.ty) else {
-            continue;
-        };
-        let default = field
-            .value
-            .as_ref()
-            .map_or(Ok(0), |value| cx.eval(value, ty));
-        let global = cx.global(path(name, field), ty.mir(), len, Vec::new());
-        let default = default.unwrap_or(0);
-        push_field(
-            cx,
-            &mut infos,
-            field,
-            FieldInfo {
-                name: "",
-                ty,
-                len: None,
-                default,
-                global,
-            },
-        );
-    }
-    let bit = cx.components.len() as u32 + 1;
-    cx.components.push(ComponentInfo {
-        name: &name.text,
-        fields: infos,
-        bit,
-    });
-    let symbol = Symbol::Component(cx.components.len() - 1);
-    cx.declare(name, symbol);
-}
-
-fn path(owner: &Name, field: &Field) -> String {
-    format!("{}.{}", owner.text, field.name.text)
-}
-
-fn push_field<'a>(
-    cx: &mut Context<'a>,
-    fields: &mut Vec<FieldInfo<'a>>,
-    field: &'a Field,
-    info: FieldInfo<'a>,
-) {
-    let name = field.name.text.as_str();
-    if fields.iter().any(|f| f.name == name) {
-        let _ = cx.error::<()>(
-            field.name.span,
-            format!("the field `{name}` is there twice"),
-        );
-    }
-    fields.push(FieldInfo { name, ..info });
-}
-
-fn resource<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
-    let Ok((ty, len)) = cx.type_ref(&variable.ty) else {
-        return;
-    };
-    let init = match len {
-        None => cx.eval(&variable.value, ty).map(|v| vec![v]),
-        Some(len) => cx.eval_array(&variable.value, ty, len),
-    };
-    let global = cx.global(
-        variable.name.text.clone(),
-        ty.mir(),
-        len,
-        init.unwrap_or_default(),
-    );
-    cx.declare(&variable.name, Symbol::Resource(ty, global, len));
-}
-
-fn group<'a>(cx: &mut Context<'a>, name: &'a Name, fields: &'a [Field]) {
-    let mut infos = Vec::new();
-    for field in fields {
-        let Ok((ty, len)) = cx.type_ref(&field.ty) else {
-            continue;
-        };
-        let init = match (&field.value, len) {
-            (None, _) => Ok(Vec::new()),
-            (Some(value), None) => cx.eval(value, ty).map(|v| vec![v]),
-            (Some(value), Some(len)) => cx.eval_array(value, ty, len),
-        };
-        let global = cx.global(path(name, field), ty.mir(), len, init.unwrap_or_default());
-        push_field(
-            cx,
-            &mut infos,
-            field,
-            FieldInfo {
-                name: "",
-                ty,
-                len,
-                default: 0,
-                global,
-            },
-        );
-    }
-    cx.groups.push(infos);
-    let symbol = Symbol::Group(cx.groups.len() - 1);
-    cx.declare(name, symbol);
 }

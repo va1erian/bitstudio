@@ -83,7 +83,7 @@ fn count(depth: u16) -> i32 {
 fn every_position_has_the_right_number_of_moves() {
     let source = format!(
         "{COUNT}
-        start {{
+        on start {{
             make_lines();
             value_pieces(5);
             set_up(OPENING);
@@ -111,7 +111,7 @@ fn every_position_has_the_right_number_of_moves() {
 /// The move that the player chooses, as `from to`.
 fn choice(position: &str, depth: u16) -> String {
     let source = format!(
-        "start {{
+        "on start {{
             make_lines();
             value_pieces(0);
             set_up(\"{position}\");
@@ -149,7 +149,7 @@ fn outcome(position: &str, quiet: u8, moves: &[[u8; 2]]) -> i32 {
         .map(|[from, to]| format!("make({from}, {to}, PLAIN); made = 0; remember();"))
         .collect();
     let source = format!(
-        "start {{
+        "on start {{
             make_lines();
             value_pieces(0);
             set_up(\"{position}\");

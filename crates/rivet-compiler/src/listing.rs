@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use std::fmt;
 
 use rivet_mir::Target;
-use rivet_syntax::ast::File;
+use rivet_syntax::ast::SoundFile;
 use rivet_syntax::{Diagnostic, Span};
 
-use crate::{Options, PRELUDE, PRELUDE_FILE, Source, collect, program};
+use crate::trees::{self, Trees};
+use crate::{Font, Options, PRELUDE_FILE, Source, collect, program};
 
 /// What the value of a setting comes to. Printed, it can stand in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,8 +43,8 @@ pub struct Usage {
 /// The sounds, songs and instruments of a program.
 #[derive(Clone, Debug)]
 pub struct Sounds {
-    /// The sources' trees, in their order.
-    pub files: Vec<File>,
+    /// The sources' sound trees, in their order: those of code are empty.
+    pub files: Vec<SoundFile>,
     /// What each setting that is a number or a truth value comes to, by the
     /// position of its value. Those with a mistake are not there.
     pub literals: HashMap<Span, Literal>,
@@ -56,13 +57,8 @@ pub struct Sounds {
 
 /// Checks the instruments, sounds and songs of a program for every machine.
 pub fn sounds(sources: &[Source]) -> Sounds {
-    let mut trees = vec![rivet_syntax::parse(PRELUDE_FILE, PRELUDE).0];
     let mut wrong = Vec::new();
-    for (index, source) in sources.iter().enumerate() {
-        let (tree, found) = rivet_syntax::parse(index as u16, &source.text);
-        trees.push(tree);
-        wrong.extend(found);
-    }
+    let mut trees = trees::parse(sources, &mut wrong);
     let mut literals = HashMap::new();
     let mut problems = Vec::new();
     let mut usage = Usage::default();
@@ -76,7 +72,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
     }
     literals.retain(|span, _| span.file != PRELUDE_FILE);
     Sounds {
-        files: trees.split_off(1),
+        files: trees.sounds.split_off(1),
         literals,
         problems,
         usage,
@@ -84,7 +80,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
 }
 
 fn checked(
-    trees: &[File],
+    trees: &Trees,
     target: Target,
     problems: &mut Vec<Diagnostic>,
 ) -> (HashMap<Span, Literal>, Usage) {
@@ -92,10 +88,12 @@ fn checked(
         target,
         title: String::new(),
         entities: 1,
+        font: Font::default(),
+        canvas: None,
     };
     let mut cx = program::context(&options, problems);
-    collect::types(&mut cx, trees);
-    program::sounds(&mut cx, trees);
+    collect::types(&mut cx, &trees.code);
+    program::sounds(&mut cx, &trees.sounds);
     let usage = cx.instruments.usage();
     (std::mem::take(&mut cx.literals), usage)
 }

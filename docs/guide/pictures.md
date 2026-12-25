@@ -10,13 +10,13 @@ The screen has three layers. At the back is the playfield `back`, before it the 
 ## Sprites
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
-component Player;
+struct Player;
 
-start {
-    spawn (Pos { x: 100.0, y: 150.0 }, Sprite { image: SHIP }, Player);
+on start {
+    spawn(Pos { x: 100.0, y: 150.0 }, Sprite { image: SHIP }, Player);
     draw_sky();
 }
 
@@ -38,12 +38,12 @@ sprite.frame = (screen.ticks as u8 >> 3) % WALK.frames;
 
 `flip: 1` mirrors a sprite sideways, so a hero needs to be painted in one direction only.
 
-A sprite may use 15 colours and transparency.
+An image may use 15 colours and transparency.
 
 ## Tiles
 
 ```rust
-tiles SKY = "gfx/sky.png";
+let SKY = tiles("gfx/sky.png");
 
 fn draw_sky() {
     for y in 0..32 {
@@ -69,8 +69,8 @@ Large levels are painted, not programmed. **File > New map** makes a `.map` file
 double click opens it in the map editor. In the program:
 
 ```text
-tiles BRICKS = "gfx/bricks.png";
-map LEVEL = "maps/level1.map";
+let BRICKS = tiles("gfx/bricks.png");
+let LEVEL = map("maps/level1.map");
 
 front.map(0, 0, LEVEL, BRICKS);     // all of it at once
 let tile = LEVEL.at(x, y);          // or one tile's number; -1 is empty
@@ -82,14 +82,15 @@ and spawn an enemy wherever tile 7 is.
 ## Text
 
 ```rust
-start {
+on start {
     front.text(1, 1, "SCORE");
     front.number(7, 1, 1250, 5);
 }
 ```
 
 `front.text` puts each letter in a tile. `front.write` sets letters by the pixel, which
-looks better in long texts and costs more: see
+looks better in long texts and costs more. It needs `letters = 100` or so under `[font]` in
+`rivet.toml`: see
 [letters of their own width](../language.md#letters-of-their-own-width).
 
 ## When the pictures do not fit
@@ -102,8 +103,8 @@ sorts tiles and colours into them, and tells you when it cannot. Then:
   the screen at the same time, so each can have all the room for itself:
 
 ```text
-stage FOREST { TREES, WOLF, HERO }
-stage CASTLE { WALLS, GUARD, HERO }
+let FOREST = stage(TREES, WOLF, HERO);
+let CASTLE = stage(WALLS, GUARD, HERO);
 ```
 
 [Emberfall](../../examples/emberfall) has large painted scenes thanks to stages. The rules

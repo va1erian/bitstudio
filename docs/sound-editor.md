@@ -1,8 +1,12 @@
 # The sound editor
 
-A `.rv` file has two faces: **Code** and **Sound** (<kbd>F6</kbd> changes between
-them). They are the same document. What you change on the Sound face is written into
-the text, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back.
+Songs, effects and instruments are written in [sound files](language.md#sound), which end
+in `.snd`. A sound file has two faces: **Code** and **Sound** (<kbd>F6</kbd> changes
+between them). They are the same document. What you change on the Sound face is written
+into the text, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back.
+
+A new Starter project has `src/sound.snd`. To make another, choose **File > New file**
+and give it a name that ends in `.snd`.
 
 ## Change an instrument
 

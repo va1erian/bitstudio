@@ -2,86 +2,87 @@
 
 // Each area is painted in two layers: the ground, and the tops of things, which hide
 // whoever is behind them. The tiles of the tops are `TOPS` behind those of the ground.
-tiles WORLD = "gfx/world.png";
-tiles VILLAGE = "gfx/village.png";
-tiles HOUSE = "gfx/house.png";
-tiles CAVE = "gfx/cave.png";
+let WORLD = tiles("gfx/world.png");
+let VILLAGE = tiles("gfx/village.png");
+let HOUSE = tiles("gfx/house.png");
+let CAVE = tiles("gfx/cave.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
-sprite HEROES: (24, 32) = "gfx/heroes.png";
-sprite VILLAGE_FOLK: (24, 32) = "gfx/village_folk.png";
-sprite HOUSE_FOLK: (24, 32) = "gfx/house_folk.png";
-sprite BANDIT: (24, 32) = "gfx/bandit.png";
+let HEROES = image("gfx/heroes.png", 24, 32);
+let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
+let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
+let BANDIT = image("gfx/bandit.png", 24, 32);
 // Two chests and a gate; three flames, two sparkles, a spark and a hand.
-sprite THINGS: (32, 32) = "gfx/things.png";
-sprite EFFECTS: (16, 16) = "gfx/effects.png";
+let THINGS = image("gfx/things.png", 32, 32);
+let EFFECTS = image("gfx/effects.png", 16, 16);
 // The fire in the brazier of the village.
-sprite FIRE: (32, 32) = "gfx/fire.png";
+let FIRE = image("gfx/fire.png", 32, 32);
 // The wyrm in its cave.
-sprite WYRM_ASLEEP: (64, 64) = "gfx/wyrm_asleep.png";
+let WYRM_ASLEEP = image("gfx/wyrm_asleep.png", 64, 64);
 
-const SPARKLES: u8 = 3;
-const HAND: u8 = 6;
+let SPARKLES: u8 = 3;
+let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
-stage IN_WORLD { WORLD, HEROES, BANDIT, THINGS }
-stage IN_VILLAGE { VILLAGE, HEROES, VILLAGE_FOLK, FIRE }
-stage IN_HOUSE { HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE }
-stage IN_CAVE { CAVE, HEROES, WYRM_ASLEEP, THINGS }
+let IN_WORLD = stage(WORLD, HEROES, BANDIT, THINGS);
+let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
+let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE);
+let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS);
 
-map WORLD_MAP = "maps/world.map";
-map VILLAGE_MAP = "maps/village.map";
-map HOUSE_MAP = "maps/house.map";
-map CAVE_MAP = "maps/cave.map";
+let WORLD_MAP = map("maps/world.map");
+let VILLAGE_MAP = map("maps/village.map");
+let HOUSE_MAP = map("maps/house.map");
+let CAVE_MAP = map("maps/cave.map");
 
 enum Area { World, Village, House, Cave }
 
-const AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
-const AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
-const AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
+let AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
+let AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
+let AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
 // Each area can have a script for coming and one for going.
-const AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
-const AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
+let AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
+let AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
 
 enum View { Nothing, Explore, Fight }
 
-resource view: View = View::Nothing;
-resource here: Area = Area::House;
-resource leader: Entity = none;
+let mut view: View = View::Nothing;
+let mut here: Area = Area::House;
+let mut leader: Entity = none;
 // The song that plays, so that it goes on from the village into a house.
-resource song_of: Area = Area::World;
-resource silent: bool = true;
-resource screen_shift: i16 = 0;
+let mut song_of: Area = Area::World;
+let mut silent: bool = true;
+let mut screen_shift: i16 = 0;
 // Whether the brazier of the village burns in this area.
-resource burning: bool = false;
+let mut burning: bool = false;
 
 // The pixel of the area at the corner of the screen, and the tile that was
 // there when the map was last drawn.
-resource camera { x: i16, y: i16, column: i16, row: i16 }
+struct Camera { x: i16, y: i16, column: i16, row: i16 }
+let mut camera = Camera {};
 
 // The pixel of an area someone stands at, and the cell of 16 pixels, which
 // changes as soon as a step begins.
-component At { x: i16, y: i16, column: i16, row: i16 }
-component Walk { left: u8, dir: Dir }
+struct At { x: i16, y: i16, column: i16, row: i16 }
+struct Walk { left: u8, dir: Dir }
 // Someone who walks: the first of their pictures, and how many steps to the side
 // they have.
-component Person { look: u8, steps: u8 }
+struct Person { look: u8, steps: u8 }
 // Nobody can walk here.
-component Solid;
+struct Solid;
 // The scripts of a place: `a` pressed in front of it, or stepping on it.
-component Talk { what: script }
-component Tread { what: script }
+struct Talk { what: script }
+struct Tread { what: script }
 // Walks about now and then.
-component Wander { wait: u8 }
+struct Wander { wait: u8 }
 // A hero behind the leader.
-component Follows { seat: i16 }
+struct Follows { seat: i16 }
 // A chest: what is in it, and the flag that says it is empty.
-component Chest { item: Item, gold: i16, flag: Flag }
+struct Chest { item: Item, gold: i16, flag: Flag }
 
 // ---- Placing things ----
 
 fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
-    spawn (
+    spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: image },
         Depth { feet: 32 },
@@ -94,7 +95,7 @@ fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Ent
 }
 
 fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
-    spawn (
+    spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: THINGS, frame: frame },
         Depth { feet: 32 },
@@ -107,12 +108,12 @@ fn thing(frame: u8, x: i16, y: i16, what: script) -> Entity {
 
 // An invisible place that can be looked at.
 fn spot(x: i16, y: i16, what: script) {
-    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
 }
 
 // An invisible place that acts when the party steps on it.
 fn trap(x: i16, y: i16, what: script) {
-    spawn (At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
 }
 
 fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
@@ -120,7 +121,7 @@ fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
     e.add(Chest { item: item, gold: gold, flag: flag });
 }
 
-script open_chest {
+fn open_chest() {
     let flag = who[Chest].flag;
     if is(flag) {
         say("It is empty.");
@@ -137,7 +138,7 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
     here = area;
     burning = false;
-    for e @ (At) { despawn e; }
+    for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
     match area {
         Area::World => fill_world(),
@@ -167,7 +168,7 @@ fn seat_look(seat: i16) -> i16 {
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
     screen.stage(AREA_STAGES[here]);
-    screen.backdrop(rgb(0, 0, 0));
+    screen.backdrop(color(0, 0, 0));
     aim_camera();
     scroll_area();
     draw_area();
@@ -253,7 +254,7 @@ fn draw_row(y: i16) {
     for x in camera.column - 1..camera.column + WIDE + 2 { draw_cell(x, y); }
 }
 
-system follow_leader when view == View::Explore {
+system follow_leader if view == View::Explore {
     aim_camera();
     let column = camera.x >> 3;
     let row = camera.y >> 3;
@@ -262,7 +263,7 @@ system follow_leader when view == View::Explore {
     if row > camera.row { camera.row = row; draw_row(row + 29); }
     if row < camera.row { camera.row = row; draw_row(row - 1); }
     scroll_area();
-    for (pos: mut Pos, at: At) without Person {
+    for (pos: mut Pos, at: At, !Person) {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;
     }

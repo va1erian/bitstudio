@@ -17,13 +17,13 @@ drawn first stay.
 **Never write 320.** Use `screen.width`, and the game is right on all machines:
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
+let SHIP = image("gfx/ship.png", 16, 16);
 
-component Player;
+struct Player;
 
-start {
+on start {
     let middle = (screen.width / 2 - 8) as fix;
-    spawn (Pos { x: middle, y: 180.0 }, Sprite { image: SHIP }, Player);
+    spawn(Pos { x: middle, y: 180.0 }, Sprite { image: SHIP }, Player);
     front.text(screen.width / 8 - 9, 1, "TOP RIGHT");
 }
 ```
@@ -32,9 +32,9 @@ Where a machine needs something else, ask which one it is. Only the branch that 
 the program, so this costs nothing:
 
 ```rust
-const RAIN: i16 = if target.pc { 60 } else { 30 };
+let RAIN: i16 = if target.pc { 60 } else { 30 };
 
-start { front.number(1, 1, RAIN as i32, 2); }
+on start { front.number(1, 1, RAIN as i32, 2); }
 ```
 
 **Try the consoles early.** Change the target once a day, not at the end. A PC is so much

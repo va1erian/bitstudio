@@ -52,7 +52,6 @@ impl<'a> Lowerer<'_, 'a> {
             ast::ExprKind::Call(..)
                 | ast::ExprKind::PathCall(..)
                 | ast::ExprKind::Method(..)
-                | ast::ExprKind::Spawn(_)
                 | ast::ExprKind::If(..)
                 | ast::ExprKind::Match(..)
                 | ast::ExprKind::Block(_)
@@ -84,12 +83,6 @@ impl<'a> Lowerer<'_, 'a> {
                 body,
             } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
             StmtKind::Query(query, body) => self.scoped(|l| l.query(query, body)),
-            StmtKind::Despawn(entity) => {
-                let entity = self.typed(entity, Type::Entity)?;
-                self.run_prelude("__despawn", vec![entity]);
-                Ok(())
-            }
-            StmtKind::Emit(event, args) => self.emit(event, args),
             _ => unreachable!("handled by `stmt`"),
         }
     }

@@ -4,33 +4,33 @@
 // leaving out what a good enemy would never allow (alpha-beta). Functions may not
 // call themselves, so each ply, a move of one side, has its place in arrays.
 
-const MATE: i16 = 30000;
-const DEEPEST: u16 = 16;
+let MATE: i16 = 30000;
+let DEEPEST: u16 = 16;
 
-resource ply: u16 = 0;
+let mut ply: u16 = 0;
 // Up to this ply all moves are looked at, and beyond it only captures.
-resource horizon: u16 = 0;
+let mut horizon: u16 = 0;
 // The list of moves of a ply, and the next one to try.
-resource list_from: [u16; DEEPEST] = [0; DEEPEST];
-resource list_next: [u16; DEEPEST] = [0; DEEPEST];
-resource list_end: [u16; DEEPEST] = [0; DEEPEST];
+let mut list_from: [u16; DEEPEST] = [0; DEEPEST];
+let mut list_next: [u16; DEEPEST] = [0; DEEPEST];
+let mut list_end: [u16; DEEPEST] = [0; DEEPEST];
 // What the side to move has for certain, and what its enemy will not exceed.
-resource low: [i16; DEEPEST] = [0; DEEPEST];
-resource high: [i16; DEEPEST] = [0; DEEPEST];
-resource best: [i16; DEEPEST] = [0; DEEPEST];
-resource checked: [bool; DEEPEST] = [false; DEEPEST];
-resource looks_at_all: [bool; DEEPEST] = [false; DEEPEST];
-resource any_allowed: [bool; DEEPEST] = [false; DEEPEST];
+let mut low: [i16; DEEPEST] = [0; DEEPEST];
+let mut high: [i16; DEEPEST] = [0; DEEPEST];
+let mut best: [i16; DEEPEST] = [0; DEEPEST];
+let mut checked: [bool; DEEPEST] = [false; DEEPEST];
+let mut looks_at_all: [bool; DEEPEST] = [false; DEEPEST];
+let mut any_allowed: [bool; DEEPEST] = [false; DEEPEST];
 // The quiet move that was last too good at a ply is often good again.
-resource killer_from: [u8; DEEPEST] = [0; DEEPEST];
-resource killer_to: [u8; DEEPEST] = [0; DEEPEST];
+let mut killer_from: [u8; DEEPEST] = [0; DEEPEST];
+let mut killer_to: [u8; DEEPEST] = [0; DEEPEST];
 
-resource choice: u16 = 0;
-resource chosen_from: u8 = 0;
-resource chosen_to: u8 = 0;
-resource chosen_kind: u8 = 0;
+let mut choice: u16 = 0;
+let mut chosen_from: u8 = 0;
+let mut chosen_to: u8 = 0;
+let mut chosen_kind: u8 = 0;
 // How good the choice is for the side that made it.
-resource chosen_value: i16 = 0;
+let mut chosen_value: i16 = 0;
 
 // ---- Time ----
 //
@@ -39,16 +39,16 @@ resource chosen_value: i16 = 0;
 // fewer after a late one. Only every second frame is a new one then: to draw the
 // pieces takes much of a frame, and nothing moves.
 
-const FRAMES: u16 = if target.pc { 1 } else { 2 };
-const FEWEST: i16 = 8;
-const MOST: i16 = if target.pc { 3000 } else { 400 };
+let FRAMES: u16 = if target.pc { 1 } else { 2 };
+let FEWEST: i16 = 8;
+let MOST: i16 = if target.pc { 3000 } else { 400 };
 // To list all moves, or the captures, takes as long as so many other steps.
-const LISTING: i16 = 14;
-const LISTING_CAPTURES: i16 = 7;
-resource portion: i16 = 16;
-resource steps_left: i16 = 16;
-resource last_seen: u16 = 0;
-resource time_left: u16 = 0;
+let LISTING: i16 = 14;
+let LISTING_CAPTURES: i16 = 7;
+let mut portion: i16 = 16;
+let mut steps_left: i16 = 16;
+let mut last_seen: u16 = 0;
+let mut time_left: u16 = 0;
 
 fn breathe() {
     wait(1);

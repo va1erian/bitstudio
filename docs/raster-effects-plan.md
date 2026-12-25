@@ -12,7 +12,7 @@ ran before phase 1; [what was built](#as-built) has those of the real thing.
   status bar). They are phases 1 to 4.
 - **Vertical scroll per line** (reflections, stretching) works on both consoles
   too, but costs a Mega Drive over a third of its time. It is phase 5, optional.
-- `gradient` and `wave` are two new types of value, made by the compiler as `rgb`
+- `gradient` and `wave` are two new types of value, made by the compiler as `color`
   makes a colour, and placed with four methods. There is no new keyword. One new hardware operation, `Lines`, carries it all.
 - A demo, **Copper Coast**, shows each effect at 60 frames a second.
 
@@ -95,25 +95,25 @@ What remains, and goes into `language.md`:
 ## The language
 
 Two types, `gradient` and `wave`, and a function for each that makes a value of
-constants, as `rgb` does. No word begins a new kind of declaration, and the parser
+constants, as `color` does. No word begins a new kind of declaration, and the parser
 does not change.
 
 ```rust
 // Lines and their colours; those between are mixed.
-const DUSK: gradient = gradient(0, rgb(16, 16, 64), 90, rgb(150, 60, 120), 140, rgb(255, 170, 90));
-const NIGHT: gradient = gradient(0, rgb(0, 0, 16), 140, rgb(24, 24, 80));
-const COPPER: gradient = gradient(0, rgb(60, 0, 0), 8, rgb(255, 200, 90), 15, rgb(60, 0, 0));
+let DUSK: gradient = gradient(0, color(16, 16, 64), 90, color(150, 60, 120), 140, color(255, 170, 90));
+let NIGHT: gradient = gradient(0, color(0, 0, 16), 140, color(24, 24, 80));
+let COPPER: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, color(60, 0, 0));
 
 // Up to 3 pixels each way, repeating every 32 lines.
-const RIPPLE: wave = wave(3, 32);
+let RIPPLE: wave = wave(3, 32);
 
-// Which one is shown can change: a resource holds a gradient like any value.
-resource sky: gradient = DUSK;
+// Which one is shown can change: a variable holds a gradient like any value.
+let mut sky: gradient = DUSK;
 ```
 
 The lines themselves are in ROM, and a value is only the place where they begin, as
 with `music` and `map`. So `sky = NIGHT` stores one number (showing it takes one
-assembly pass over the lines, once), `const SWELL: [wave; 3]` works, and a component can hold one. What a resource cannot do is change single
+assembly pass over the lines, once), `let SWELL: [wave; 3]` works, and a component can hold one. What a variable cannot do is change single
 colours while the game runs: that would need the lines in RAM and a pass over them,
 a quarter of a Super Nintendo's frame.
 
@@ -167,7 +167,7 @@ Rules, and why:
 Computing a wave on each frame is out of the question on a Super Nintendo. With
 the wave finished in ROM, moving it is only reading from another place, and the
 one loop left is worth writing in assembly: *estimated* 8% and 4% for a whole
-screen, less for part of one. A wave that swells is a `const` array of waves.
+screen, less for part of one. A wave that swells is a constant array of waves.
 
 ## The hardware operation
 
@@ -282,7 +282,7 @@ What differs from the plan above:
 ## Decisions
 
 1. **`gradient` and `wave` are types with a function each**, not declarations of
-   their own (decided). Both names become reserved, as `rgb` and `music` are.
+   their own (decided). Both names become reserved, as `color` and `music` are.
 2. **Bars and bands last one frame**, so a system repeats them. The alternative
    is numbered bands that stay, with calls to remove them.
 3. **Vertical scroll waits for phase 5**, because of what it costs a Mega Drive.

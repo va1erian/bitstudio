@@ -6,6 +6,7 @@ use crate::model::complete::Index;
 use crate::model::document::read_text;
 use crate::model::files;
 use bitstudio_sound::Book;
+use rivet_compiler::is_sound_file;
 use rivet_project::{Problem, Project, Target, Unsaved};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -142,17 +143,21 @@ fn book(request: &CheckRequest) -> Result<Book, Problem> {
 
 /// The names declared by the sources, as they are in the editors.
 fn index(request: &CheckRequest) -> Index {
-    let sources: Vec<String> = files::scan_folder(&request.root, "src")
+    let source = |name: &str| name.ends_with(".rv") || is_sound_file(name);
+    let sources: Vec<(String, String)> = files::scan_folder(&request.root, "src")
         .unwrap_or_default()
         .0
-        .iter()
-        .filter(|node| !node.folder && node.name.ends_with(".rv"))
-        .filter_map(|node| match request.unsaved.get(&node.name) {
-            Some(bytes) => String::from_utf8(bytes.clone()).ok(),
-            None => read_text(&request.root, &node.name).ok(),
+        .into_iter()
+        .filter(|node| !node.folder && source(&node.name))
+        .filter_map(|node| {
+            let text = match request.unsaved.get(&node.name) {
+                Some(bytes) => String::from_utf8(bytes.clone()).ok(),
+                None => read_text(&request.root, &node.name).ok(),
+            };
+            Some((node.name, text?))
         })
         .collect();
-    Index::build(sources.iter().map(String::as_str))
+    Index::build(sources.iter().map(|(n, t)| (n.as_str(), t.as_str())))
 }
 
 #[cfg(test)]
@@ -177,12 +182,12 @@ mod tests {
             target: Target::Pc,
             unsaved: Unsaved::from([("src/main.rv".to_owned(), text.as_bytes().to_vec())]),
         };
-        checker.request(request(1, "start { nope(); }"));
+        checker.request(request(1, "on start { nope(); }"));
         let result = results.recv_timeout(Duration::from_secs(20)).unwrap();
         assert_eq!(result.generation, 1);
         let place = result.problems[0].place.as_ref().unwrap();
         assert_eq!((place.file.as_str(), place.line), ("src/main.rv", 1));
-        checker.request(request(2, "start { }"));
+        checker.request(request(2, "on start { }"));
         let result = results.recv_timeout(Duration::from_secs(20)).unwrap();
         assert!(result.problems.is_empty(), "{:?}", result.problems);
     }

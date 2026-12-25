@@ -3,18 +3,18 @@
 Choose **File > New project** and pick the **Starter**, then press F5. A ship flies and
 catches stars: arrows move it. This page builds a smaller game step by step, to show
 what the parts are. You can type along in `src/main.rv` of a starter project, after
-deleting what is in it.
+deleting what is in it and in `src/sound.snd`.
 
 ## A picture on the screen
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
+let SHIP = image("gfx/ship.png", 16, 16);
 
-component Player { speed: fix = 2.0 }
+struct Player { speed: fix = 2.0 }
 
-start {
+on start {
     front.text(1, 1, "FLY!");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 160.0 },
         Sprite { image: SHIP },
         Player,
@@ -22,8 +22,9 @@ start {
 }
 ```
 
-- `sprite` names a picture of the project and the size of one frame in it.
-- `start` runs once, when the game begins.
+- `image` names a picture of the project and the size of one frame in it. An asset is
+  made by calling its type's name in a `let` at the top: `tiles` and `map` are two more.
+- `on start` runs once, when the game begins.
 - `spawn` makes an **entity**: a thing in the game. It is nothing but the **components**
   it is given. `Pos` and `Sprite` come with the language, and whoever has both is drawn.
   `Player` is our own.
@@ -51,7 +52,7 @@ that has a `Pos` and a `Player`. `mut` says that the position will be changed.
 ## Something to count
 
 ```rust
-resource seconds: i32 = 0;
+let mut seconds: i32 = 0;
 
 system clock {
     if screen.ticks % 60 == 0 { seconds += 1; }
@@ -59,8 +60,8 @@ system clock {
 }
 ```
 
-A **resource** is a value of the whole game, such as a score. Everything in the project
-can read and change it.
+`let mut` outside of a system makes a **variable** of the whole game, such as a score.
+Everything in the project can read and change it.
 
 ## Make it yours
 

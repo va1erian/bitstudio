@@ -1,0 +1,8 @@
+music TUNE {
+    speed: 8,
+    track { instrument: harp, volume: 13, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
+    track { instrument: bass, volume: 14, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
+    // Apart, so that a Mega Drive need not set a channel to another drum in time.
+    track { volume: 11, notes: "kick . . . . . . ." }
+    track { volume: 11, notes: ". . hat . snare . hat hat" }
+}

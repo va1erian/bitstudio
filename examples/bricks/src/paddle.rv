@@ -1,13 +1,13 @@
 // The player's paddle.
 
-sprite PADDLE: (32, 8) = "gfx/paddle.png";
-sprite WIDE: (48, 8) = "gfx/wide.png";
+let PADDLE = image("gfx/paddle.png", 32, 8);
+let WIDE = image("gfx/wide.png", 48, 8);
 
-const PADDLE_Y: fix = 204.0;
+let PADDLE_Y: fix = 204.0;
 
-component Paddle;
+struct Paddle;
 
-resource paddle {
+struct PaddleState {
     x: fix = 0.0,
     // How fast it moves; it takes a few frames to get going.
     pace: fix = 0.0,
@@ -16,10 +16,11 @@ resource paddle {
     steer: fix = 2.5,
     entity: Entity = none,
 }
+let mut paddle = PaddleState {};
 
 fn place_paddle() {
     paddle.x = FIELD_LEFT + 104.0;
-    paddle.entity = spawn (Pos { x: paddle.x, y: PADDLE_Y }, Sprite { image: PADDLE }, Paddle);
+    paddle.entity = spawn(Pos { x: paddle.x, y: PADDLE_Y }, Sprite { image: PADDLE }, Paddle);
     end_powers();
     hold_ball();
 }
@@ -38,7 +39,7 @@ fn set_width(wide: bool) {
     paddle.x += (before - paddle.width) * 0.5;
 }
 
-system steer when running() {
+system steer if running() {
     let mut way = pad.right as i16 - pad.left as i16;
     if demo { way = demo_way(); }
     // Holding B is for the last few pixels.

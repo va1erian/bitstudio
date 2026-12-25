@@ -7,17 +7,19 @@ mod common;
 use std::ops::Range;
 
 use common::Machine;
-use rivet_compiler::{Files, Options, Source, compile};
+use rivet_compiler::{Files, Font, Options, Source, compile};
 use rivet_m68k::Rom;
 use rivet_mir::{Program, Target};
 
-const SOURCE: &str = "
+const SOUNDS: &str = "
     music TUNE { speed: 1,
         track { instrument: lead, volume: 12, vibrato: 9, notes: \"A4 - C5 .\" }
         track { instrument: bass, volume: 12, slide: 3, decay: 1, notes: \"A2 - A3\" } }
-    sound HIT { instrument: noise, volume: 12, speed: 2, notes: \"C5 C4\" }
-    resource sum: i32 = 1;
-    resource many: [i32; 16] = [0; 16];
+    sound HIT { instrument: noise, volume: 12, speed: 2, notes: \"C5 C4\" }";
+
+const SOURCE: &str = "
+    let mut sum: i32 = 1;
+    let mut many: [i32; 16] = [0; 16];
     fn mixed(a: i32, b: i32, c: u16) -> i32 {
         many[c & 15] = a / (c as i32 + 3) - b % 1009;
         a * 31 ^ many[(c + 3) & 15]
@@ -69,14 +71,17 @@ impl Files for NoFiles {
 }
 
 fn program() -> Program {
-    let sources = [Source {
-        name: "main.rv".into(),
-        text: SOURCE.into(),
-    }];
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    let sources = [source("main.rv", SOURCE), source("sound.snd", SOUNDS)];
     let options = Options {
         target: Target::MegaDrive,
         title: "TEST".into(),
         entities: 1,
+        font: Font::default(),
+        canvas: None,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

@@ -9,13 +9,13 @@ use rivet_project::{Target, Unsaved};
 /// Three squares of 16 pixels that overlap, made from the back to the front
 /// and from the front to the back, and one without `Depth`.
 const PROGRAM: &str = r#"
-    sprite RED: (16, 16) = "red.png";
-    sprite GREEN: (16, 16) = "green.png";
-    sprite BLUE: (16, 16) = "blue.png";
+    let RED = image("red.png", 16, 16);
+    let GREEN = image("green.png", 16, 16);
+    let BLUE = image("blue.png", 16, 16);
     fn square(image: image, x: i16, y: i16, feet: i16) {
-        spawn (Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
+        spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: image }, Depth { feet: feet });
     }
-    start {
+    on start {
         square(RED, 40, 40, 16);
         square(GREEN, 48, 44, 16);
         square(BLUE, 56, 48, 16);
@@ -30,7 +30,7 @@ const PROGRAM: &str = r#"
         square(RED, 132, 100, 16);
         // Without `Depth` it is in front of all.
         square(GREEN, 200, 100, 16);
-        spawn (Pos { x: 200.0, y: 92.0 }, Sprite { image: BLUE });
+        spawn(Pos { x: 200.0, y: 92.0 }, Sprite { image: BLUE });
     }
 "#;
 

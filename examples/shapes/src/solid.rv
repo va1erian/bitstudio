@@ -5,31 +5,31 @@
 // and so on, and only the eight balls whose coordinates are all positive are
 // kept: the seeds. They are at most 83 from the middle, see space.rv.
 
-const SEEDS: u16 = 8;
+let SEEDS: u16 = 8;
 
 // Where the seeds are, and where they are going.
-resource x: [u8; 8] = [0; 8];
-resource y: [u8; 8] = [0; 8];
-resource z: [u8; 8] = [0; 8];
-resource goal_x: [u8; 8] = [0; 8];
-resource goal_y: [u8; 8] = [0; 8];
-resource goal_z: [u8; 8] = [0; 8];
+let mut x: [u8; 8] = [0; 8];
+let mut y: [u8; 8] = [0; 8];
+let mut z: [u8; 8] = [0; 8];
+let mut goal_x: [u8; 8] = [0; 8];
+let mut goal_y: [u8; 8] = [0; 8];
+let mut goal_z: [u8; 8] = [0; 8];
 
 // Every shape, eight seeds after eight: worked out once, for there is no time
 // for sines while the balls turn.
-resource solid_x: [u8; 56] = [0; 56];
-resource solid_y: [u8; 56] = [0; 56];
-resource solid_z: [u8; 56] = [0; 56];
+let mut solid_x: [u8; 56] = [0; 56];
+let mut solid_y: [u8; 56] = [0; 56];
+let mut solid_z: [u8; 56] = [0; 56];
 
 // The seeds below this one have their goal in the current shape.
-resource aimed: u16 = 0;
+let mut aimed: u16 = 0;
 // Frames until the next seed gets its goal.
-resource pause: u16 = 0;
+let mut pause: u16 = 0;
 
 // Angles that share out a quarter turn, 64, evenly among 4, 3 and 2 balls.
-const FOUR: [u8; 4] = [8, 24, 40, 56];
-const THREE: [u8; 3] = [11, 32, 53];
-const TWO: [u8; 2] = [16, 48];
+let FOUR: [u8; 4] = [8, 24, 40, 56];
+let THREE: [u8; 3] = [11, 32, 53];
+let TWO: [u8; 2] = [16, 48];
 
 // Works out all shapes, and comes back to the first.
 fn make_solids() {
@@ -136,7 +136,7 @@ fn aim(s: u16) {
 }
 
 // Gives the seeds their new goals one after the other.
-system aiming when aimed < SEEDS {
+system aiming if aimed < SEEDS {
     if pause > step {
         pause -= step;
     } else {
@@ -148,7 +148,7 @@ system aiming when aimed < SEEDS {
 
 // Two frames of four, twice as far: notes begin in the others, and there is no
 // time for both.
-system morph when (beat + 1) & 2 == 0 {
+system morph if (beat + 1) & 2 == 0 {
     let most = step * 4;
     for s in 0..SEEDS {
         if x[s] != goal_x[s] { x[s] = nearer(x[s] as u16, goal_x[s] as u16, most); }

@@ -16,7 +16,7 @@ system shoot {
         } else if pad.a {
             player.reload = RELOAD;
             play(PEW);
-            spawn (
+            spawn(
                 Pos { x: pos.x + 4.0, y: pos.y - 8.0 },
                 Sprite { image: STAR },
                 Hitbox { w: 8.0, h: 8.0 },
@@ -34,9 +34,9 @@ What leaves the screen must go, or the game fills up with shots that nobody sees
 
 ```rust
 system fly_shots {
-    for shot @ (pos: mut Pos, Shot) {
+    for (shot: Entity, pos: mut Pos, Shot) {
         pos.y -= SHOT_SPEED;
-        if pos.y < -8.0 { despawn shot; }
+        if pos.y < -8.0 { shot.despawn(); }
     }
 }
 ```
@@ -48,17 +48,17 @@ system fly_shots {
 
 ```rust
 system hit {
-    for shot @ (Shot) {
-        for target @ (enemy: mut Enemy) {
+    for (shot: Entity, Shot) {
+        for (target: Entity, enemy: mut Enemy) {
             if touching(shot, target) {
                 enemy.hits -= 1;
                 enemy.flash = 6;
                 if enemy.hits == 0 {
-                    despawn target;
+                    target.despawn();
                     score += 50;
                     play(BOOM);
                 }
-                despawn shot;
+                shot.despawn();
                 break;
             }
         }
@@ -77,11 +77,11 @@ The numbers of all waves stand together, so making the game harder means changin
 table and not the program:
 
 ```rust
-const COUNT: [u8; 4] = [4, 6, 6, 8];
+let COUNT: [u8; 4] = [4, 6, 6, 8];
 
-const HITS: [u8; 4] = [1, 1, 2, 3];
+let HITS: [u8; 4] = [1, 1, 2, 3];
 
-const SWAY: [u8; 4] = [1, 2, 2, 3];
+let SWAY: [u8; 4] = [1, 2, 2, 3];
 ```
 
 A system waits until everyone is gone, then for a moment longer, and sends the next:
@@ -96,7 +96,7 @@ system send_waves {
     // After the last wave, that one comes again and again.
     let n = level.min(COUNT.len() as u8 - 1);
     for i in 0..COUNT[n] {
-        spawn (
+        spawn(
             Pos { x: 0.0, y: -16.0 - (i as fix) * 20.0 },
             Sprite { image: SHIP, flip: 2 },
             Hitbox { w: 16.0, h: 16.0 },
@@ -131,32 +131,29 @@ system fly_enemies {
 ## The whole program
 
 ```rust
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
 
-const RELOAD: u8 = 10;
-const SHOT_SPEED: fix = 5.0;
+let RELOAD: u8 = 10;
+let SHOT_SPEED: fix = 5.0;
 
 // The waves: how many enemies, how many hits each takes, how fast they sway.
-const COUNT: [u8; 4] = [4, 6, 6, 8];
-const HITS: [u8; 4] = [1, 1, 2, 3];
-const SWAY: [u8; 4] = [1, 2, 2, 3];
+let COUNT: [u8; 4] = [4, 6, 6, 8];
+let HITS: [u8; 4] = [1, 1, 2, 3];
+let SWAY: [u8; 4] = [1, 2, 2, 3];
 
-component Player { reload: u8 }
-component Shot;
-component Enemy { hits: u8, angle: u8, home: fix, flash: u8 }
+struct Player { reload: u8 }
+struct Shot;
+struct Enemy { hits: u8, angle: u8, home: fix, flash: u8 }
 
-resource level: u8 = 0;
-resource pause: u8 = 60;        // frames until the next wave
-resource score: i32 = 0;
+let mut level: u8 = 0;
+let mut pause: u8 = 60;        // frames until the next wave
+let mut score: i32 = 0;
 
-sound PEW { instrument: lead, volume: 7, speed: 2, slide: -12, notes: "C6 G5" }
-sound BOOM { instrument: noise, volume: 12, speed: 4, decay: 2, notes: "C4 G3" }
-
-start {
+on start {
     front.text(1, 1, "SCORE");
     front.text(20, 1, "WAVE");
-    spawn (
+    spawn(
         Pos { x: 120.0, y: 196.0 },
         Sprite { image: SHIP },
         Player,
@@ -178,7 +175,7 @@ system shoot {
         } else if pad.a {
             player.reload = RELOAD;
             play(PEW);
-            spawn (
+            spawn(
                 Pos { x: pos.x + 4.0, y: pos.y - 8.0 },
                 Sprite { image: STAR },
                 Hitbox { w: 8.0, h: 8.0 },
@@ -189,9 +186,9 @@ system shoot {
 }
 
 system fly_shots {
-    for shot @ (pos: mut Pos, Shot) {
+    for (shot: Entity, pos: mut Pos, Shot) {
         pos.y -= SHOT_SPEED;
-        if pos.y < -8.0 { despawn shot; }
+        if pos.y < -8.0 { shot.despawn(); }
     }
 }
 
@@ -204,7 +201,7 @@ system send_waves {
     // After the last wave, that one comes again and again.
     let n = level.min(COUNT.len() as u8 - 1);
     for i in 0..COUNT[n] {
-        spawn (
+        spawn(
             Pos { x: 0.0, y: -16.0 - (i as fix) * 20.0 },
             Sprite { image: SHIP, flip: 2 },
             Hitbox { w: 16.0, h: 16.0 },
@@ -236,17 +233,17 @@ system fly_enemies {
 }
 
 system hit {
-    for shot @ (Shot) {
-        for target @ (enemy: mut Enemy) {
+    for (shot: Entity, Shot) {
+        for (target: Entity, enemy: mut Enemy) {
             if touching(shot, target) {
                 enemy.hits -= 1;
                 enemy.flash = 6;
                 if enemy.hits == 0 {
-                    despawn target;
+                    target.despawn();
                     score += 50;
                     play(BOOM);
                 }
-                despawn shot;
+                shot.despawn();
                 break;
             }
         }
@@ -261,6 +258,15 @@ system show {
     front.number(7, 1, score, 5);
     front.number(25, 1, level as i32, 2);
 }
+```
+
+## The sounds
+
+The whole sound file, `src/sound.snd`:
+
+```snd
+sound PEW { instrument: lead, volume: 7, speed: 2, slide: -12, notes: "C6 G5" }
+sound BOOM { instrument: noise, volume: 12, speed: 4, decay: 2, notes: "C4 G3" }
 ```
 
 ## Going on

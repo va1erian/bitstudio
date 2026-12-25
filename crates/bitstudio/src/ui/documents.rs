@@ -7,9 +7,10 @@ use super::state::Studio;
 use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
 use crate::model::document::Document;
-use crate::model::highlight::RivetHighlighter;
+use crate::model::highlight::{RivetHighlighter, SoundHighlighter};
 use crate::model::marks;
 use bitstudio_editors::PictureCommand;
+use rivet_compiler::is_sound_file;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -27,10 +28,30 @@ pub(super) fn show_text(page: &TextPage) {
     editor.set_caret(caret.min(page.document.text().chars().count()));
 }
 
+/// How the text of a file is coloured and completed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Language {
+    Code,
+    Sounds,
+    Plain,
+}
+
+impl Language {
+    fn of(name: &str) -> Language {
+        if is_sound_file(name) {
+            Language::Sounds
+        } else if name.ends_with(".rv") {
+            Language::Code
+        } else {
+            Language::Plain
+        }
+    }
+}
+
 fn new_editor(
     ui: &Ui<Msg>,
     id: u64,
-    code: bool,
+    language: Language,
     index: Rc<RefCell<Index>>,
 ) -> xui::backend::Result<Editor<Msg>> {
     let options = Options {
@@ -38,28 +59,29 @@ fn new_editor(
             family: Some("monospace".to_owned()),
             size: Dip(13.0),
         },
-        smart_indent: code,
+        smart_indent: language != Language::Plain,
         ..Options::default()
     };
     let editor = Editor::with_options(ui, Default::default(), options)?
         .on_change(move |_| Some(Msg::Edited(id)));
-    if !code {
-        return Ok(editor);
-    }
-    Ok(editor
-        .with_highlighter(RivetHighlighter)
-        .with_completer(move |text: &str, caret: usize| {
-            let offer = complete::offer(&index.borrow(), text, caret)?;
-            let items = offer
-                .entries
-                .into_iter()
-                .map(|e| CompletionItem::new(e.word, e.kind).with_detail(e.detail))
-                .collect();
-            Some(Completion {
-                start: offer.start,
-                items,
-            })
-        }))
+    let sounds = language == Language::Sounds;
+    let editor = match language {
+        Language::Plain => return Ok(editor),
+        Language::Code => editor.with_highlighter(RivetHighlighter),
+        Language::Sounds => editor.with_highlighter(SoundHighlighter),
+    };
+    Ok(editor.with_completer(move |text: &str, caret: usize| {
+        let offer = complete::offer(&index.borrow(), text, caret, sounds)?;
+        let items = offer
+            .entries
+            .into_iter()
+            .map(|e| CompletionItem::new(e.word, e.kind).with_detail(e.detail))
+            .collect();
+        Some(Completion {
+            start: offer.start,
+            items,
+        })
+    }))
 }
 
 /// What a command of the Edit menu is to the picture editor.
@@ -132,15 +154,15 @@ impl Studio {
 
     fn add_text(&mut self, document: Document) -> xui::backend::Result<()> {
         let id = self.new_tab_id();
-        let code = document.name.ends_with(".rv");
+        let language = Language::of(&document.name);
         let index = self.index.clone();
         let editor: Handle<Editor<Msg>> = Handle::new();
         let layout = column().child(
-            build(move |ui| new_editor(ui, id, code, index))
+            build(move |ui| new_editor(ui, id, language, index))
                 .bind(&editor)
                 .fill(1),
         );
-        let faces = code.then(Faces::default);
+        let faces = (language == Language::Sounds).then(Faces::default);
         let layout = match &faces {
             Some(faces) => faces.layout(layout),
             None => layout,

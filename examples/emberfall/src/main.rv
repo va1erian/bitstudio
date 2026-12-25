@@ -13,7 +13,7 @@
 // roll.rv     the dice that make them
 // scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting
-// sound.rv    music and effects
+// sound.snd   music and effects
 // spells.rv   spells, each with its script
 // story_*.rv  the areas: who is there, and the scripts they trigger
 // ui.rv       windows, messages and choices
@@ -23,21 +23,21 @@
 // Everything that takes time is a script or is called by one, so it reads from
 // top to bottom: `say(..)` comes back when the player has read it.
 
-start {
+on start {
     run(opening);
 }
 
-script opening {
+fn opening() {
     title();
     make_party();
     prologue();
     warp(Area::Village, 14, 16, Dir::Up);
 }
 
-const LOGO_WIDE: i16 = 28;
-const LOGO_HIGH: i16 = 7;
+let LOGO_WIDE: i16 = 28;
+let LOGO_HIGH: i16 = 7;
 // The ranger, the knight and the mage from behind.
-const TITLE_LOOKS: [u8; 3] = [9, 2, 16];
+let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
 
 fn title() {
     screen.fade(0);
@@ -46,7 +46,7 @@ fn title() {
     for y in 0..LOGO_HIGH {
         for x in 0..LOGO_WIDE { front.put(LEFT + 2 + x, 2 + y, LOGO.at(y * LOGO_WIDE + x)); }
     }
-    for i in 0..3 { spawn (Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
+    for i in 0..3 { spawn(Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
     window(LEFT + 6, 23, 20, 5);
     centred(26, "Made with Rivet");
     play_music(TITLE_SONG);
@@ -60,7 +60,7 @@ fn title() {
     }
     play(ACCEPT);
     fade_out();
-    for e @ (Fighter) { despawn e; }
+    for (e: Entity, Fighter) { e.despawn(); }
     front.clear();
 }
 

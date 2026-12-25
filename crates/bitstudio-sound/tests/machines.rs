@@ -31,7 +31,7 @@ fn first_sound(samples: &[[f32; 2]]) -> Option<usize> {
 
 /// The milliseconds from Start to the first sound of each machine.
 fn starts(book: &Book, piece: &Piece) -> Vec<f64> {
-    let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
+    let mut machines = Machines::ready(&book.script(piece, 0, &[]));
     assert_eq!(machines.problems(), [], "{}", piece.name);
     let mut heard: BTreeMap<usize, Vec<[f32; 2]>> = BTreeMap::new();
     // A track may begin with rests.
@@ -84,14 +84,23 @@ fn play_all(sources: &[Source], book: &Book) -> usize {
 /// What a new project starts with, which no machine changes either.
 #[test]
 fn the_starter_plays_everywhere() {
-    let text = include_str!("../../rivet-project/templates/starter/src/main.rv");
-    let sources = [Source {
-        name: "main.rv".into(),
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
         text: text.into(),
-    }];
+    };
+    let sources = [
+        source(
+            "main.rv",
+            include_str!("../../rivet-project/templates/starter/src/main.rv"),
+        ),
+        source(
+            "sound.snd",
+            include_str!("../../rivet-project/templates/starter/src/sound.snd"),
+        ),
+    ];
     let book = Book::read(&sources);
     assert_eq!(play_all(&sources, &book), 2);
-    let tune = &book.pieces("main.rv")[0];
+    let tune = &book.pieces("sound.snd")[0];
     let roll = Roll::new(tune, 0, &[]);
     assert_eq!(limits(&roll, tune, &book.band()), []);
 }
@@ -126,8 +135,8 @@ fn the_other_examples_play_everywhere() {
 /// The program that plays a piece has none of the constants of the project.
 #[test]
 fn instruments_made_with_constants_play_everywhere() {
-    let text = "const LOUD: i16 = 20; const NOISY: bool = false;
-        instrument MINE {
+    let constants = "let LOUD: i16 = 20; let NOISY: bool = false;";
+    let text = "instrument MINE {
             decay: LOUD / 10, vibrato: LOUD - 18,
             fm {
                 noise: NOISY, algorithm: LOUD / 5, feedback: LOUD / 10,
@@ -138,14 +147,14 @@ fn instruments_made_with_constants_play_everywhere() {
             }
         }
         sound S { instrument: MINE, volume: LOUD / 2, notes: \"C4 - E4 -\" }";
-    let source = Source {
-        name: "main.rv".into(),
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
         text: text.into(),
     };
-    let book = Book::read(&[source]);
-    let piece = &book.pieces("main.rv")[0];
+    let book = Book::read(&[source("main.rv", constants), source("a.snd", text)]);
+    let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
-    let program = book.script(piece, 0, &[]).text;
+    let program = book.script(piece, 0, &[]).sounds;
     assert!(
         !program.contains("LOUD") && !program.contains("NOISY"),
         "{program}"
@@ -208,10 +217,10 @@ fn a_preview_sounds_like_the_game() {
     let root = format!("{}/../../examples/emberfall", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let (_, book) = example("emberfall");
-    let pieces = book.pieces("src/sound.rv");
+    let pieces = book.pieces("src/sound.snd");
     let play = |name: &str| {
         let piece = pieces.iter().find(|p| p.name == name).expect("a song");
-        let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
+        let mut machines = Machines::ready(&book.script(piece, 0, &[]));
         let mut heard = Target::ALL.map(|_| Vec::new());
         for _ in 0..FRAMES {
             machines.step(None);
@@ -255,14 +264,14 @@ fn record(machines: &mut Machines, count: u32, key: Option<u8>) -> [Vec<[f32; 2]
 #[test]
 fn a_song_can_start_anywhere() {
     let (_, book) = example("emberfall");
-    let pieces = book.pieces("src/sound.rv");
+    let pieces = book.pieces("src/sound.snd");
     let piece = pieces.iter().find(|p| p.name == "BATTLE_SONG").unwrap();
     // The second place is in the second round.
     for from in [500, piece.frames() + 333] {
         let play = |wanted: u32| {
             let script = book.script(piece, wanted, &[]);
             assert!(script.start <= wanted && wanted - script.start <= 120.max(wanted));
-            let mut machines = Machines::ready(&script.text);
+            let mut machines = Machines::ready(&script);
             machines.skip(u64::from(from - script.start));
             (script.start, record(&mut machines, 90, None))
         };
@@ -281,14 +290,14 @@ fn a_song_can_start_anywhere() {
 fn a_silent_track_is_not_heard() {
     let text = "music M { track { notes: \"C4 - - -\" } track { notes: \"C6 - - -\" } }";
     let source = |text: &str| Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     };
     let book = Book::read(&[source(text)]);
     let alone = Book::read(&[source("music M { track { notes: \"C4 - - -\" } }")]);
     let play = |book: &Book, silent: &[bool]| {
-        let script = book.script(&book.pieces("a.rv")[0], 0, silent);
-        record(&mut Machines::ready(&script.text), 60, None)
+        let script = book.script(&book.pieces("a.snd")[0], 0, silent);
+        record(&mut Machines::ready(&script), 60, None)
     };
     let (one, both) = (play(&alone, &[]), play(&book, &[false, false]));
     let muted = play(&book, &[false, true]);
@@ -307,15 +316,15 @@ fn one_machine_may_lack_the_room() {
     let declared: String = names.iter().map(declare).collect();
     let text = format!("{declared} sound S {{ notes: \"{}\" }}", names.join(" "));
     let book = Book::read(&[Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text,
     }]);
-    let piece = &book.pieces("a.rv")[0];
+    let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
     let problem = piece.problems.on(Target::Snes).expect("too many");
     assert!(problem.contains("more than 64 recordings"), "{problem}");
     assert_eq!(piece.problems.on(Target::MegaDrive), None);
-    let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
+    let mut machines = Machines::ready(&book.script(piece, 0, &[]));
     let silent: Vec<_> = machines.problems().iter().map(|p| p.0).collect();
     assert_eq!(silent, [Target::Snes]);
     assert!(first_sound(&record(&mut machines, 20, None)[1]).is_some());
@@ -337,7 +346,7 @@ fn frequency(samples: &[[f32; 2]], expected: f64) -> f64 {
 #[test]
 fn every_key_plays_its_note() {
     let script = Book::default().keyboard(&Voice::plain("organ"));
-    let mut machines = Machines::ready(&script.text);
+    let mut machines = Machines::ready(&script);
     assert_eq!(machines.problems(), []);
     record(&mut machines, 10, None);
     for key in [0, 23, 36, 45, 60, KEYS - 24] {
@@ -359,7 +368,7 @@ fn every_instrument_has_a_keyboard() {
     for instrument in builtin() {
         assert_eq!(instrument.problems.everywhere(), None);
         let script = book.keyboard(&Voice::plain(&instrument.name));
-        let mut machines = Machines::ready(&script.text);
+        let mut machines = Machines::ready(&script);
         assert_eq!(machines.problems(), [], "{}", instrument.name);
         for (samples, target) in record(&mut machines, 20, Some(36)).iter().zip(Target::ALL) {
             let heard = first_sound(samples).is_some();
@@ -376,10 +385,10 @@ fn played(tracks: &[&str]) -> [Vec<[f32; 2]>; 3] {
 /// What each machine plays in the first frames of the first song of `text`.
 fn played_by(text: &str) -> [Vec<[f32; 2]>; 3] {
     let book = Book::read(&[Source {
-        name: "main.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     }]);
-    let mut machines = Machines::ready(&book.script(&book.pieces("main.rv")[0], 0, &[]).text);
+    let mut machines = Machines::ready(&book.script(&book.pieces("a.snd")[0], 0, &[]));
     assert_eq!(machines.problems(), []);
     let mut heard = [const { Vec::new() }; 3];
     for _ in 0..25 {
