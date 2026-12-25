@@ -28,7 +28,10 @@ game float.
 | Key | |
 |---|---|
 | F1 | this guide |
-| F5, Shift+F5 | run, stop |
+| F5, Shift+F5 | run (go on, when debugging is stopped), stop |
+| Ctrl+F5 | [debug](debugging.md) |
+| F9, Shift+F9 | breakpoint, its condition |
+| F10, F11, Shift+F11 | step over, into, out |
 | F6 | a sound file as text or as notes |
 | F7 | build |
 | F8 | play or stop the chosen sound |
@@ -53,7 +56,11 @@ others can do after their dot.
 how one finds out why a shot went through a wall. What the program gives to `log` is in the
 **Console**.
 
-**Screenshot** saves the picture as a file.
+**Screenshot** saves the picture as a file. While debugging, these buttons work the
+debugger.
+
+To stop in the middle of a frame, on a line of your choice, and see the variables and
+entities, use the debugger: see [Debugging](debugging.md).
 
 ## The other editors
 

@@ -16,6 +16,7 @@ language, start with [your first game](first-game.md); it assumes nothing.
 | [Sprites, playfields, maps, stages](pictures.md) | pictures and levels |
 | [Gradients, bars, waves, the canvas](effects.md) | skies, water, solids in space |
 | [Instruments, songs, effects](sound.md) | music written as text or drawn as notes |
+| [The debugger](debugging.md) | finding out why a game does the wrong thing |
 | [One source, three machines](machines.md) | releasing real ROMs and a PC program |
 
 ## Three kinds of pages

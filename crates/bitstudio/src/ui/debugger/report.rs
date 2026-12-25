@@ -46,13 +46,6 @@ impl Studio {
             marked: self
                 .stop_mark()
                 .map(|(file, line)| format!("{file}:{line}")),
-            sent: self
-                .debugger
-                .sent
-                .borrow()
-                .iter()
-                .map(|command| format!("{command:?}"))
-                .collect(),
         }
     }
 }

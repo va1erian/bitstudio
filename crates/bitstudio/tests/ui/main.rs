@@ -5,6 +5,8 @@ mod common;
 mod composing;
 mod debugger;
 mod debugger_game;
+mod debugger_hunt;
+mod debugger_live;
 mod debugger_pictures;
 mod detached;
 mod docking;

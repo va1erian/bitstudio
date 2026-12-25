@@ -64,7 +64,6 @@ impl App for Studio {
             Msg::PicturesMoved => self.pictures_moved(ui),
             Msg::Tick => self.tick(),
             Msg::Debugger(message) => self.debugger_message(message),
-            Msg::Snapshot(snapshot) => self.show_snapshot(*snapshot),
             Msg::Checked(result) => self.checked(*result),
             Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
             Msg::Problem(row) => self.go_to_problem(row, ui),

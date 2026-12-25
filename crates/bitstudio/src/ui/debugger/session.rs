@@ -1,18 +1,19 @@
 //! A debug run: starting and ending it, the commands that go to the game, the
 //! snapshots that come back and the line it is stopped at.
 
+use crate::game::GameSession;
 use crate::game::debug::{DebugCommand, Snapshot};
 use crate::model::debugger::{resumable, stopped_at};
 use crate::ui::form::Form;
+use crate::ui::msg::{Msg, Purpose};
 use crate::ui::panels;
 use crate::ui::state::Studio;
 use rivet_compiler::is_sound_file;
-use rivet_pc::debug::{Breakpoint, Condition, Go, Reason};
+use rivet_pc::debug::{Breakpoint, Condition, DebugImage, Go, Reason};
 use rivet_project::Target;
+use xui::Ui;
 use xui::backend::WidgetId;
-
-/// How many commands are remembered.
-const REMEMBERED: usize = 64;
+use xui::widget::HasText;
 
 /// How many lines around the stopped one are scrolled into view.
 const CONTEXT: usize = 4;
@@ -24,28 +25,36 @@ fn stop_of(snapshot: &Snapshot) -> impl PartialEq + use<'_> {
 }
 
 impl Studio {
-    /// Every command to the debugged game goes through here.
-    pub(crate) fn debug_send(&self, command: DebugCommand) {
+    /// Every command to the debugged game goes through here. While the game
+    /// is being built there is none, and its setup says the same.
+    pub(super) fn debug_send(&self, command: DebugCommand) {
         if matches!(command, DebugCommand::Go(_) | DebugCommand::NextFrame) {
             self.debugger.resumed.set(true);
         }
-        let mut sent = self.debugger.sent.borrow_mut();
-        sent.push(command);
-        let excess = sent.len().saturating_sub(REMEMBERED);
-        sent.drain(..excess);
+        if let Some(session) = &self.running.session {
+            session.debug(command);
+        }
     }
 
-    /// Takes what the debugged game says about itself. News of a run that has
-    /// ended is dropped.
+    /// Notes that the game starts again, whose first stop may look like the
+    /// one it stands at.
+    pub(crate) fn debug_restarting(&mut self) {
+        self.debugger.resumed.set(true);
+        self.stop_sound();
+    }
+
+    /// Takes what the debugged game says about itself.
     pub(crate) fn show_snapshot(&mut self, snapshot: Snapshot) {
         if !self.debugger.active {
             return;
         }
         let resumed = self.debugger.resumed.replace(false);
         let old = self.debugger.snapshot.as_ref();
+        let first = old.is_none();
         let marked = old.and_then(marked);
         let new_stop = snapshot.stopped.is_some()
             && (resumed || old.is_none_or(|old| stop_of(old) != stop_of(&snapshot)));
+        self.follow_in_game_panel(&snapshot);
         self.debugger.snapshot = Some(snapshot);
         self.draw_debugger();
         if self.stop_mark() != marked.as_ref().map(|(file, line)| (&**file, *line)) {
@@ -54,6 +63,48 @@ impl Studio {
         if new_stop {
             self.show_stop();
         }
+        if first {
+            self.say_where_placed();
+        }
+    }
+
+    /// Has the line under the game and its pause button say how it is.
+    fn follow_in_game_panel(&self, snapshot: &Snapshot) {
+        let status = match &snapshot.stopped {
+            None => "Running".to_owned(),
+            Some(Reason::Failed(_)) => "Stopped on an error; press Reset to start again".to_owned(),
+            Some(_) => format!("Stopped at frame {}", snapshot.frames),
+        };
+        let label = self.widgets.game_status.get();
+        if label.text() != status {
+            self.set_game_status(&status);
+        }
+        let button = if resumable(snapshot) {
+            "Resume"
+        } else {
+            "Pause"
+        };
+        let pause = self.widgets.pause.get();
+        if pause.text() != button {
+            pause.set_text(button);
+        }
+    }
+
+    /// Says so when a breakpoint is not on the line it was set on.
+    fn say_where_placed(&self) {
+        let Some(snapshot) = &self.debugger.snapshot else {
+            return;
+        };
+        let breakpoints = self.debugger.breakpoints.borrow();
+        let mut all = breakpoints.iter().zip(&snapshot.placed);
+        let Some((asked, placed)) = all.find(|(asked, placed)| **placed != Some(asked.line)) else {
+            return;
+        };
+        let place = format!("{}:{}", asked.file, asked.line);
+        self.say(&match placed {
+            Some(line) => format!("The breakpoint at {place} stops at line {line}"),
+            None => format!("The breakpoint at {place} has no code to stop at"),
+        });
     }
 
     /// The file and line, counting from 1, the game is stopped at.
@@ -120,14 +171,37 @@ impl Studio {
         self.open_panel(panels::GAME);
         self.open_panel(panels::DEBUGGER);
         self.debugger.active = true;
-        self.say("Debugging");
-        // The thread that builds and runs the game is to be started here; what
-        // is sent next is its first orders.
+        // The lines of the files as they are built.
         let breakpoints = self.debug_breakpoints();
-        self.debugger.breakpoints.replace(breakpoints.clone());
-        self.debug_send(DebugCommand::Breakpoints(breakpoints));
-        self.debug_send(DebugCommand::Watches(self.debugger.watches.clone()));
+        self.debugger.breakpoints.replace(breakpoints);
+        self.running.run_wanted = true;
+        self.start_build(vec![Target::Pc], None, Purpose::Debug);
         self.draw_debugger();
+    }
+
+    /// Starts the built program, told what to watch for before its first
+    /// instruction.
+    pub(crate) fn start_debugging(&mut self, image: DebugImage, ui: &Ui<Msg>) {
+        // Breakpoints set during the build count too, unless lines moved.
+        if !self.debugger.stale {
+            let breakpoints = self.debug_breakpoints();
+            self.debugger.breakpoints.replace(breakpoints);
+        }
+        let mut setup = vec![
+            DebugCommand::Breakpoints(self.debugger.breakpoints.borrow().clone()),
+            DebugCommand::Watches(self.debugger.watches.clone()),
+        ];
+        let info = image.info();
+        for (number, system) in info.systems.iter().enumerate() {
+            let func = info.funcs.get(system.func.index()).and_then(Option::as_ref);
+            if func.is_some_and(|f| self.debugger.system_stops.contains(&f.name)) {
+                setup.push(DebugCommand::BreakOnSystem(number, true));
+            }
+        }
+        self.play(Target::Pc, ui, |options, notify| {
+            GameSession::start_debug(image, setup, options, notify)
+        });
+        self.say("Debugging");
     }
 
     /// Ends the debug run, if one is on.
@@ -140,7 +214,6 @@ impl Studio {
         self.debugger.resumed.set(false);
         self.draw_debugger();
         self.show_markers();
-        self.say("Stopped");
     }
 
     fn debug_breakpoints(&self) -> Vec<Breakpoint> {
@@ -156,7 +229,8 @@ impl Studio {
     /// Gives a debugged game the breakpoints, if they changed.
     pub(crate) fn sync_breakpoints(&self) {
         // Lines of edited code mean other statements to the running game.
-        if !self.debugger.active || self.debugger.stale {
+        let running = self.running.session.is_some();
+        if !self.debugger.active || !running || self.debugger.stale {
             return;
         }
         let breakpoints = self.debug_breakpoints();
@@ -187,6 +261,9 @@ impl Studio {
             _ => resumable(snapshot),
         };
         if possible {
+            if go != Go::Pause {
+                self.stop_sound();
+            }
             self.debug_send(DebugCommand::Go(go));
         } else if go == Go::Pause {
             self.say("The game is stopped already");
@@ -209,6 +286,7 @@ impl Studio {
     pub(crate) fn debug_frame(&mut self) {
         let snapshot = self.debugger.snapshot.as_ref();
         if snapshot.is_some_and(|s| !matches!(s.stopped, Some(Reason::Failed(_)))) {
+            self.stop_sound();
             self.debug_send(DebugCommand::NextFrame);
         } else {
             self.say("There is no frame to step");

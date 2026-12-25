@@ -1,8 +1,8 @@
 //! The Debugger panel and the window's side of a debugged game.
 //!
-//! What the game's thread needs is all here: it takes every command from
-//! [`Studio::debug_send`] and gives every snapshot to
-//! [`Studio::show_snapshot`].
+//! A debug run builds and starts the program ([`Studio::debug_game`]); every
+//! command goes to it through `debug_send`, and what it says comes back as
+//! snapshots, given to [`Studio::show_snapshot`].
 
 mod layout;
 mod report;
@@ -16,6 +16,7 @@ use crate::game::debug::{DebugCommand, Snapshot};
 use crate::model::debugger::{CallRow, Node, Opened, SystemRow, watches};
 use rivet_pc::debug::{Breakpoint, Watch};
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 
 /// Something done on the Debugger panel.
 #[derive(Clone, Debug)]
@@ -72,8 +73,8 @@ pub(super) struct Debugger {
     /// Whether a debug run is on: snapshots are shown until it ends.
     active: bool,
     snapshot: Option<Snapshot>,
-    /// The latest commands, for tests and reports.
-    sent: RefCell<Vec<DebugCommand>>,
+    /// The names of the systems to stop at.
+    system_stops: BTreeSet<String>,
     /// The breakpoints last sent, whose numbers snapshots use.
     breakpoints: RefCell<Vec<Breakpoint>>,
     watches: Vec<Watch>,
@@ -223,9 +224,14 @@ impl Studio {
             *checked = on;
         }
         if let Some(snapshot) = &mut self.debugger.snapshot
-            && let Some(system) = snapshot.systems.get_mut(system)
+            && let Some(found) = snapshot.systems.get_mut(system)
         {
-            system.breaks = on;
+            found.breaks = on;
+            if on {
+                self.debugger.system_stops.insert(found.name.clone());
+            } else {
+                self.debugger.system_stops.remove(&found.name);
+            }
         }
         self.debug_send(DebugCommand::BreakOnSystem(system, on));
         self.draw_debugger();
@@ -234,6 +240,7 @@ impl Studio {
     /// Forgets the watches and what was open, with the project.
     pub(super) fn forget_debugging(&mut self) {
         self.debugger.watches.clear();
+        self.debugger.system_stops.clear();
         self.debugger.variables_opened = Opened::default();
         self.debugger.entities_opened = Opened::default();
         self.debugger.filter = None;

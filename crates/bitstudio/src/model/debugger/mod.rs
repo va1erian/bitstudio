@@ -58,9 +58,13 @@ pub fn state_line(snapshot: &Snapshot, breakpoints: &[Breakpoint], watches: &[Wa
             let name = name.unwrap_or_else(|| "A watched value".to_owned());
             format!("{name} changed from {from} to {to}. {at}")
         }
-        Reason::Failed(error) => match place {
-            Some(place) => format!("Error at {place}: {error}"),
-            None => format!("Error: {error}"),
+        // The machine's message usually begins with the place itself.
+        Reason::Failed(error) => match (place, stopped_at(snapshot)) {
+            (_, Some(frame)) if error.0.starts_with(&format!("{}:", frame.file)) => {
+                format!("Error at {error}")
+            }
+            (Some(place), _) => format!("Error at {place}: {error}"),
+            _ => format!("Error: {error}"),
         },
     }
 }

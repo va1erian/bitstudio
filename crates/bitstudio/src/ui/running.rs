@@ -14,6 +14,9 @@ use std::path::{Path, PathBuf};
 use xui::Ui;
 use xui::widget::HasText;
 
+/// How the game thread tells the window that there is news.
+type Notify = Box<dyn Fn(Signal) + Send>;
+
 /// How often the status under the game is refreshed, in frames.
 const STATUS_EVERY: u64 = 15;
 
@@ -25,7 +28,7 @@ pub struct Running {
     run: u64,
     pub(super) building: bool,
     /// Whether the build in progress is still to be run when it is done.
-    run_wanted: bool,
+    pub(super) run_wanted: bool,
     /// The machine of the running game.
     target: Option<Target>,
     pub(super) paused: bool,
@@ -34,7 +37,12 @@ pub struct Running {
 }
 
 impl Studio {
-    fn start_build(&mut self, targets: Vec<Target>, export: Option<Export>, purpose: Purpose) {
+    pub(super) fn start_build(
+        &mut self,
+        targets: Vec<Target>,
+        export: Option<Export>,
+        purpose: Purpose,
+    ) {
         let Some(project) = &self.project else {
             return;
         };
@@ -53,7 +61,10 @@ impl Studio {
         self.say("Building…");
         let proxy = self.ui.proxy();
         std::thread::spawn(move || {
-            let outcome = jobs::build(&request);
+            let outcome = match purpose {
+                Purpose::Debug => jobs::build_debug(&request.root),
+                _ => jobs::build(&request),
+            };
             let _ = proxy.send(Msg::Built(Box::new(outcome), purpose));
         });
     }
@@ -138,9 +149,18 @@ impl Studio {
             self.say("Build failed");
             self.set_problems(outcome.problems);
             self.widgets.bottom.get().select(0);
+            if purpose == Purpose::Debug {
+                self.end_debugging();
+            }
             return;
         }
         self.say("Build finished");
+        if let Some(image) = outcome.debug {
+            if self.running.run_wanted {
+                self.start_debugging(image, ui);
+            }
+            return;
+        }
         let Some((game, path)) = outcome.games.into_iter().next() else {
             return;
         };
@@ -149,27 +169,42 @@ impl Studio {
             Purpose::Build => self.widgets.bottom.get().select(1),
             Purpose::Run if !self.running.run_wanted => {}
             Purpose::Run => {
-                self.stop_sound();
-                self.running.target = Some(target);
-                self.running.run += 1;
-                let run = self.running.run;
-                let proxy = ui.proxy();
-                let options = Options {
-                    sound: self.settings.sound,
-                };
-                self.running.session = Some(GameSession::start(game, options, move |signal| {
-                    let _ = proxy.send(Msg::Game(run, signal));
-                }));
-                self.running.paused = false;
-                self.running.held.clear();
-                self.widgets.pause.get().set_text("Pause");
-                self.set_game_status("Starting…");
-                if !self.form_open.get() {
-                    self.widgets.game.get().focus();
-                }
+                self.play(target, ui, |options, notify| {
+                    GameSession::start(game, options, notify)
+                });
                 self.say("Running");
             }
+            // A debug build makes no game file, and was dealt with above.
+            Purpose::Debug => {}
             Purpose::Emulator => self.start_emulator(target, &path, ui),
+        }
+    }
+
+    /// Makes the session that `start` starts the running game.
+    pub(super) fn play(
+        &mut self,
+        target: Target,
+        ui: &Ui<Msg>,
+        start: impl FnOnce(Options, Notify) -> GameSession,
+    ) {
+        self.stop_sound();
+        self.running.target = Some(target);
+        self.running.run += 1;
+        let run = self.running.run;
+        let proxy = ui.proxy();
+        let options = Options {
+            sound: self.settings.sound,
+        };
+        let notify: Notify = Box::new(move |signal| {
+            let _ = proxy.send(Msg::Game(run, signal));
+        });
+        self.running.session = Some(start(options, notify));
+        self.running.paused = false;
+        self.running.held.clear();
+        self.widgets.pause.get().set_text("Pause");
+        self.set_game_status("Starting…");
+        if !self.form_open.get() {
+            self.widgets.game.get().focus();
         }
     }
 
@@ -199,8 +234,13 @@ impl Studio {
     }
 
     pub(super) fn stop_game(&mut self) {
-        if std::mem::take(&mut self.running.run_wanted) && self.running.building {
-            self.say("Run cancelled");
+        let cancelled = std::mem::take(&mut self.running.run_wanted) && self.running.building;
+        if cancelled {
+            self.say(if self.debugging() {
+                "Debugging cancelled"
+            } else {
+                "Run cancelled"
+            });
         }
         // Dropping the session stops the thread and waits for it.
         if self.running.session.take().is_some() {
@@ -208,6 +248,7 @@ impl Studio {
             self.say("Stopped");
         }
         self.running.held.clear();
+        self.widgets.pause.get().set_text("Pause");
         self.end_debugging();
     }
 
@@ -246,6 +287,9 @@ impl Studio {
     }
 
     pub(super) fn reset_game(&mut self) {
+        if self.debugging() {
+            self.debug_restarting();
+        }
         if let Some(session) = &self.running.session {
             session.send(Command::Reset);
         }
@@ -272,6 +316,8 @@ impl Studio {
         if run != self.running.run {
             return;
         }
+        // While debugging, the status under the game follows the snapshots.
+        let debugging = self.debugging();
         let Some(session) = &self.running.session else {
             return;
         };
@@ -283,8 +329,9 @@ impl Studio {
                 }
                 if self.running.paused {
                     self.set_game_status(&format!("Paused at frame {frames}"));
-                } else if frames >= self.running.status_frame + STATUS_EVERY
-                    || frames < self.running.status_frame
+                } else if !debugging
+                    && (frames >= self.running.status_frame + STATUS_EVERY
+                        || frames < self.running.status_frame)
                 {
                     self.running.status_frame = frames;
                     self.set_game_status(&format!("{speed:.0} fps, frame {frames}"));
@@ -295,13 +342,20 @@ impl Studio {
                 self.log_lines(lines);
             }
             Signal::Failed(problem) => {
-                self.set_game_status("Stopped on an error; press Run to start again");
+                let again = if debugging { "Reset" } else { "Run" };
+                self.set_game_status(&format!(
+                    "Stopped on an error; press {again} to start again"
+                ));
                 self.log(problem);
                 self.widgets.bottom.get().select(1);
             }
             Signal::Saved(Ok(path)) => self.log(format!("Saved {}", path.display())),
             Signal::Saved(Err(problem)) => self.log(problem),
-            Signal::Debug => {}
+            Signal::Debug => {
+                if let Some(snapshot) = session.take_snapshot() {
+                    self.show_snapshot(snapshot);
+                }
+            }
         }
     }
 

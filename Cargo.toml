@@ -37,12 +37,12 @@ spc700-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
-xui = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
-xui-canvas = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
-xui-d2d = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
-xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
-xui-markdown = { git = "https://github.com/va1erian/xui", rev = "23456a8c41c03b2503ba2cfc85f9e8c745d048d4" }
+xui = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
+xui-canvas = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
+xui-d2d = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
+xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
+xui-markdown = { git = "https://github.com/va1erian/xui", rev = "a914a569782bd6a886c98475d3dc2ed40f1d48bb" }
 
 base64 = "0.22"
 bincode = "2"

@@ -26,6 +26,7 @@ use std::time::Duration;
 use xui::backend::Result;
 use xui::message::Key;
 use xui::widget::FileDialog;
+use xui::widget::HasText;
 use xui::{Theme, Ui};
 
 /// How long typing pauses before the project is checked.
@@ -264,6 +265,10 @@ impl Studio {
         state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
         state.checks = self.checks;
         state.debugger = self.debug_report();
+        state.game_status = self.widgets.game_status.get().text();
+        state.status = self.widgets.status.get().text(0).unwrap_or_default();
+        state.caret = self.widgets.status.get().text(1).unwrap_or_default();
+        state.pause_button = self.widgets.pause.get().text();
         state.form_error = self.form.as_ref().and_then(|f| f.error.clone());
         state.checking = self.checked_generation != self.generation || self.debounce.pending();
         state.console.clone_from(&self.console);

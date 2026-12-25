@@ -27,6 +27,14 @@ pub struct State {
     pub breakpoints: Vec<String>,
     /// Why the open form refused what was typed.
     pub form_error: Option<String>,
+    /// Where the status bar says the caret is.
+    pub caret: String,
+    /// What the pause button under the game is called.
+    pub pause_button: String,
+    /// The line under the game.
+    pub game_status: String,
+    /// What the status bar says about the last action.
+    pub status: String,
     /// The Debugger panel.
     pub debugger: DebugState,
     /// How many checks have finished.
@@ -78,8 +86,6 @@ pub struct DebugState {
     pub systems: Vec<String>,
     /// The line marked as the one the game is stopped at, as `file:line`.
     pub marked: Option<String>,
-    /// The latest commands given to the debugged game.
-    pub sent: Vec<String>,
 }
 
 /// Where the window publishes its [`State`] after every message.

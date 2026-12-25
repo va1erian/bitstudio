@@ -3,7 +3,6 @@
 use super::debugger::DebuggerMsg;
 use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
-use crate::game::debug::Snapshot;
 use crate::jobs::{BuildOutcome, CheckResult};
 use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
@@ -202,6 +201,8 @@ pub enum Purpose {
     Build,
     /// To run it in the game view.
     Run,
+    /// To run it under the debugger.
+    Debug,
     /// To open it in another emulator.
     Emulator,
 }
@@ -280,6 +281,4 @@ pub enum Msg {
     AssetSaved,
     /// Something was done on the Debugger panel.
     Debugger(DebuggerMsg),
-    /// News from the debugged game.
-    Snapshot(Box<Snapshot>),
 }
