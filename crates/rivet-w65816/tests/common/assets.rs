@@ -153,14 +153,6 @@ pub fn fade(level: i32) -> Stmt {
     hal(HalOp::Fade, &[(level, Ty::U8)])
 }
 
-pub fn voice(voice: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
-    use Ty::{U8, U16};
-    hal(
-        HalOp::Voice,
-        &[(voice, U8), (instrument, U8), (pitch, U16), (volume, U8)],
-    )
-}
-
 pub fn end_frame() -> Stmt {
     Stmt::Hal(None, HalOp::EndFrame, vec![])
 }

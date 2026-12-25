@@ -4,6 +4,7 @@
 use rivet_mir::SourceLine;
 use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
 use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::score::Score;
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
@@ -88,6 +89,7 @@ impl<'a> Reader<'a> {
             canvas: self.canvas()?,
             instruments: self.list(1, Reader::instrument)?,
             ranges: Vec::new(),
+            score: Score::default(),
             lines: self.list(2, Reader::u16)?,
         })
     }

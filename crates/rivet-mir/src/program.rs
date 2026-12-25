@@ -246,7 +246,8 @@ pub enum HalOp {
     /// The first volume above 0 strikes a note with an instrument of
     /// [`Assets`]; later ones change its pitch and volume, and not the
     /// instrument. Volume 0 lets the note go, and the other arguments then mean
-    /// nothing. Pitch: MIDI note times 16. Volume: up to 15.
+    /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
+    /// where [`Target::plays_scores`].
     Voice,
     /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
     Log,
@@ -280,6 +281,14 @@ pub enum HalOp {
     /// `() -> U16`: 0 once the picture of the last `ShowCanvas` is on its way
     /// to the screen: it shows from the next `EndFrame` on.
     CanvasLeft,
+    /// `(sound U16)`: plays one of the effects of
+    /// [`Score`](crate::score::Score), counted from 1, beside the song; 0 is
+    /// silence. Only where [`Target::plays_scores`].
+    Effect,
+    /// `(music U16)`: ends the song, if there is one, and starts another of
+    /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
+    /// [`Target::plays_scores`].
+    Song,
 }
 
 impl HalOp {
@@ -303,11 +312,21 @@ impl HalOp {
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
+            HalOp::Effect | HalOp::Song => &[Ty::U16],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
             HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
+        }
+    }
+
+    /// Whether the machine has this operation.
+    pub const fn is_on(self, target: Target) -> bool {
+        match self {
+            HalOp::Voice => !target.plays_scores(),
+            HalOp::Effect | HalOp::Song => target.plays_scores(),
+            _ => true,
         }
     }
 }
@@ -369,11 +388,31 @@ pub struct Program {
     pub funcs: Vec<Func>,
     /// Called once the machine is set up. Takes nothing, never returns.
     pub entry: FuncId,
+    /// Called with the number of vertical blanks so far, once in or soon after each,
+    /// wherever the rest of the program is; only where [`Target::calls_at_blanks`].
+    /// It takes one `U16` and returns nothing. What it shares with the rest of the
+    /// program, functions too, the rest may only use while this would do nothing.
+    pub at_blank: Option<FuncId>,
     /// Graphics and instruments in the target's native formats.
     pub assets: Assets,
 }
 
 impl Program {
+    /// An operation of the program that its machine does not have, if any. The
+    /// front end never makes such a program.
+    pub fn foreign_operation(&self) -> Option<HalOp> {
+        fn find(body: &[Stmt], target: Target) -> Option<HalOp> {
+            body.iter().find_map(|stmt| match stmt {
+                Stmt::Hal(_, op, _) => (!op.is_on(target)).then_some(*op),
+                Stmt::If(_, then, other) => find(then, target).or_else(|| find(other, target)),
+                Stmt::Loop { body, step, .. } => find(body, target).or_else(|| find(step, target)),
+                _ => None,
+            })
+        }
+        let mut bodies = self.funcs.iter().map(|func| &func.body);
+        bodies.find_map(|body| find(body, self.target))
+    }
+
     /// The type an expression in `func` evaluates to.
     pub fn type_of(&self, func: &Func, expr: &Expr) -> Ty {
         match expr {

@@ -28,8 +28,8 @@ pub const MAX_USED: usize = 255;
 pub struct Instrument {
     /// What tracks use unless they say otherwise.
     pub manner: Manner,
-    /// The pitch it has when `notes` name it.
-    pub note: Option<u16>,
+    /// The MIDI number of the note it has when `notes` name it.
+    pub note: Option<u8>,
     fm: FmInstrument,
 }
 
@@ -58,8 +58,8 @@ pub struct Instruments<'a> {
 }
 
 impl Instruments<'_> {
-    /// The pitch that `name` has in `notes`, if it is an instrument with one.
-    pub fn note_of(&self, name: &str) -> Option<u16> {
+    /// The note that `name` has in `notes`, if it is an instrument with one.
+    pub fn note_of(&self, name: &str) -> Option<u8> {
         self.known.get(name)?.1.as_ref()?.note
     }
 
@@ -178,13 +178,13 @@ impl Manner {
     }
 }
 
-fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u16> {
-    let pitch = match &value.kind {
-        ExprKind::Str(text) => sound::pitch(text),
+fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u8> {
+    let note = match &value.kind {
+        ExprKind::Str(text) => sound::midi(text),
         _ => None,
     };
-    match pitch {
-        Some(pitch) => Ok(pitch),
+    match note {
+        Some(note) => Ok(note),
         None => cx.error(value.span, "this is one note, such as \"C2\""),
     }
 }

@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use rivet_mir::score::Score;
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
@@ -84,7 +85,8 @@ pub struct FunctionInfo {
 }
 
 /// The tables that collect texts, maps, notes and the cells of tile sheets. Values of those types are
-/// positions in them.
+/// positions in them, except that those of sounds and songs are numbers where the
+/// machine plays them by itself.
 pub struct Pools {
     pub text: TableId,
     pub maps: TableId,
@@ -121,6 +123,8 @@ pub struct Context<'a> {
     pub tables: Vec<Table>,
     pub pools: Pools,
     pub instruments: Instruments<'a>,
+    /// The sounds and songs, where the machine plays them by itself.
+    pub score: Score,
     pub raster: Raster,
     pub texts: HashMap<String, u16>,
     pub problems: &'a mut Vec<Diagnostic>,

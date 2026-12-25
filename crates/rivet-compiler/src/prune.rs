@@ -97,6 +97,7 @@ impl Kept {
 pub fn unused(program: &mut Program) {
     let mut funcs = vec![false; program.funcs.len()];
     let mut waiting = vec![program.entry];
+    waiting.extend(program.at_blank);
     while let Some(id) = waiting.pop() {
         if std::mem::replace(&mut funcs[id.index()], true) {
             continue;
@@ -138,7 +139,12 @@ pub fn unused(program: &mut Program) {
             },
         );
     }
-    program.entry.0 = funcs.get(program.entry.0);
+    for id in [&mut program.entry]
+        .into_iter()
+        .chain(&mut program.at_blank)
+    {
+        id.0 = funcs.get(id.0);
+    }
 }
 
 /// Visits, and may change, every reference in a function.
