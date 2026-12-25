@@ -9,10 +9,6 @@
 use crate::model::{Bitmap, Damage, Document, TILE, div255};
 use crate::viewport::{GRID_ZOOM, TILE_GRID_ZOOM, Viewport};
 
-mod tiles;
-
-pub use tiles::{Tiles, render_tiles};
-
 /// The checkerboard cell edge in view pixels at 96 dpi.
 pub const CHECKER: i64 = 8;
 /// The two checkerboard greys.

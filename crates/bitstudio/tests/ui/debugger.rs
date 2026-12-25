@@ -30,7 +30,7 @@ fn each_stop_is_told_marked_and_gone_to() {
         let state = d.state();
         let mark = format!("src/main.rv:{line}");
         assert_eq!(state.debugger.marked.as_ref(), Some(&mark));
-        assert_eq!(state.caret, format!("Ln {line}, Col 1"));
+        assert_eq!(state.caret, Some((line, 1)));
         assert_eq!(state.pause_button, "Resume");
         breakpoint(d, line);
         command(d, Cmd::Pause);
@@ -61,9 +61,9 @@ fn the_same_stop_again_is_gone_to_only_after_going_on() {
         // The same stop told again, with a watch beside it.
         watch(d, "nothing");
         wait_watch(d, "[ ] nothing: there is no `nothing` here");
-        assert_eq!(d.state().caret, "Ln 1, Col 1", "nothing new");
+        assert_eq!(d.state().caret, Some((1, 1)), "nothing new");
         command(d, Cmd::Reset);
-        d.until("the stop again", |s| s.caret == "Ln 2, Col 1");
+        d.until("the stop again", |s| s.caret == Some((2, 1)));
     });
 }
 
@@ -95,7 +95,7 @@ fn variables_stay_open_and_calls_go_to_their_lines() {
         });
         assert_eq!(d.state().debugger.variables.len(), open.len());
         panel(d, DebuggerMsg::CallChosen(1));
-        assert_eq!(d.state().caret, format!("Ln {outer}, Col 1"));
+        assert_eq!(d.state().caret, Some((outer, 1)));
         d.until("the caller", |s| {
             s.debugger.call == Some(1) && s.debugger.variables.contains(&"  last = 2".to_owned())
         });
@@ -178,7 +178,7 @@ fn systems_are_listed_and_stopped_at() {
         assert!(rows[2].starts_with("|(mut Pos, Falling)|1|"), "{rows:?}");
         panel(d, DebuggerMsg::SystemChosen(2));
         let query = line_of(&program(), "for (star: Entity");
-        assert_eq!(d.state().caret, format!("Ln {query}, Col 1"));
+        assert_eq!(d.state().caret, Some((query, 1)));
     });
 }
 

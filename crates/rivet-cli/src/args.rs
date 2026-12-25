@@ -10,14 +10,17 @@ rivet - build games for the Mega Drive, the Super Nintendo and the PC
   rivet new <folder> [--title <title>] [--template starter|empty]
   rivet check [folder]
   rivet build [folder] [--target pc|md|snes]... [--export] [--web]
+  rivet size  [folder] [--target md|snes]...
   rivet run   [folder] [--target pc|md|snes] [--scale 1-8]
   rivet test  [folder] [--target pc|md|snes] [--frames <n>]
               [--script <file>] [--shot <frame>:<file.png>]... [--wav <file>]
   rivet emit  [folder] [--target pc|md|snes] [--mir]
 
 `build` makes every target unless some are named; --export also makes a PC
-program that runs without rivet, and --web a page that plays in a browser. `test` runs without a window. `emit` prints
-the generated code. The folder is the current one unless given.";
+program that runs without rivet, and --web a page that plays in a browser.
+`size` tells what takes the memories of the consoles. `test` runs without a
+window. `emit` prints the generated code. The folder is the current one unless
+given.";
 
 /// A parsed command line.
 #[derive(Debug, Default, PartialEq, Eq)]

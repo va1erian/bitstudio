@@ -74,8 +74,8 @@ impl Studio {
         for &index in &changed {
             let saved = match &mut self.tabs[index].page {
                 Page::Text(text) => text.document.save(&root),
-                // The guide never has changes.
-                Page::Guide(_) => Ok(()),
+                // These never have changes.
+                Page::Guide(_) | Page::Library(_) => Ok(()),
                 Page::Picture(picture) if picture.editor.get().save() => Ok(()),
                 // Its editor says why, or asks what to do.
                 Page::Picture(_) => {

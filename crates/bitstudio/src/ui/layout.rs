@@ -54,6 +54,8 @@ pub struct Widgets {
     pub problems: Handle<ListView<Msg>>,
     /// The output.
     pub console: Handle<ListView<Msg>>,
+    /// What the game takes of the consoles' memories.
+    pub memory: Handle<ListView<Msg>>,
     /// The game's screen.
     pub game: Handle<GameView>,
     /// Frames and speed.
@@ -242,6 +244,18 @@ fn bottom(widgets: &Widgets) -> Layout<Msg> {
                         .column("Output", Fill)
                         .on_activate(Msg::ConsoleLine)
                         .bind(&widgets.console)
+                        .fill(1),
+                ),
+            )
+            .page(
+                "Memory",
+                column().child(
+                    list()
+                        .column("Memory", Fill)
+                        .column_right("Used", 110)
+                        .column_right("Of", 110)
+                        .column_right("Full", 70)
+                        .bind(&widgets.memory)
                         .fill(1),
                 ),
             )

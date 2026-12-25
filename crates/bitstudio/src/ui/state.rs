@@ -10,7 +10,7 @@ use super::sound::Listening;
 use super::tab::Tab;
 use super::{chrome, guide, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
-use crate::jobs::{CheckResult, Checker};
+use crate::jobs::{self, CheckRequest, Worker};
 use crate::model::breakpoints::Breakpoints;
 use crate::model::complete::Index;
 use crate::model::debounce::Debounce;
@@ -93,7 +93,8 @@ pub struct Studio {
     /// Pictures on their way between a tab and a window.
     pub(super) moving: Moving,
     pub(super) index: Rc<RefCell<Index>>,
-    pub(super) checker: Checker,
+    pub(super) checker: Worker<CheckRequest>,
+    pub(super) measurer: Worker<CheckRequest>,
     pub(super) generation: u64,
     pub(super) checked_generation: u64,
     pub(super) checks: u64,
@@ -101,6 +102,8 @@ pub struct Studio {
     pub(super) problems: Vec<Problem>,
     /// Where the program is to stop.
     pub(super) breakpoints: Breakpoints,
+    /// The rows of the memory page.
+    pub(super) memory: Vec<[String; 4]>,
     pub(super) console: Vec<String>,
     /// Whether the explorer could not list every file.
     pub(super) truncated: bool,
@@ -138,8 +141,12 @@ impl Studio {
             .on_accept(|path| Some(Msg::Open(path)));
 
         let proxy = ui.proxy();
-        let checker = Checker::new(move |result: CheckResult| {
-            let _ = proxy.send(Msg::Checked(Box::new(result)));
+        let checker = Worker::new(move |request| {
+            let _ = proxy.send(Msg::Checked(Box::new(jobs::check(&request))));
+        });
+        let proxy = ui.proxy();
+        let measurer = Worker::new(move |request| {
+            let _ = proxy.send(Msg::Measured(jobs::measure(&request)));
         });
         let form_open = Rc::new(Cell::new(false));
         let asking = form_open.clone();
@@ -176,12 +183,14 @@ impl Studio {
             moving: Moving::default(),
             index: Rc::default(),
             checker,
+            measurer,
             generation: 0,
             checked_generation: 0,
             checks: 0,
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),
             breakpoints: Breakpoints::default(),
+            memory: Vec::new(),
             console: Vec::new(),
             truncated: false,
             sought: String::new(),
@@ -258,16 +267,20 @@ impl Studio {
             .map(|t| (t.name().to_owned(), t.dirty()))
             .collect();
         state.current = self.current_tab().map(|t| t.name().to_owned());
+        state.caret = self.current_editor().map(|editor| {
+            let (line, column) = editor.get().caret_line_col();
+            (line + 1, column + 1)
+        });
         state.guide = self.guide_shown();
         state.guide_detached = self.guide_detached();
         state.panels = self.open_panels();
         state.problems = self.problems.iter().map(ToString::to_string).collect();
         state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
+        state.memory.clone_from(&self.memory);
         state.checks = self.checks;
         state.debugger = self.debug_report();
         state.game_status = self.widgets.game_status.get().text();
         state.status = self.widgets.status.get().text(0).unwrap_or_default();
-        state.caret = self.widgets.status.get().text(1).unwrap_or_default();
         state.pause_button = self.widgets.pause.get().text();
         state.form_error = self.form.as_ref().and_then(|f| f.error.clone());
         state.checking = self.checked_generation != self.generation || self.debounce.pending();

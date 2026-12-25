@@ -52,6 +52,7 @@ fn __silence(voice: u16) {
     }
 }
 
+// Plays an effect. Two can sound at once.
 fn play(effect: sound) {
     if __PLAYS_SCORES {
         hal::effect(effect as u16);
@@ -62,6 +63,7 @@ fn play(effect: sound) {
     }
 }
 
+// Plays a song in place of the one before, over and over until `stop_music`.
 fn play_music(song: music) {
     if __PLAYS_SCORES {
         hal::song(song as u16);
@@ -72,6 +74,7 @@ fn play_music(song: music) {
     }
 }
 
+// Ends the song. Effects go on.
 fn stop_music() {
     if __PLAYS_SCORES {
         hal::song(0 as u16);

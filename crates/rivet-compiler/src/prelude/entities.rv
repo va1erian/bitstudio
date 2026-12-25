@@ -5,9 +5,16 @@
 // `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__NOTES`,
 // `__CELLS`, `__RASTERS`, `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler.
 
+// Where an entity is, in pixels from the corner of the screen at the upper left.
 struct Pos { x: fix, y: fix }
+
+// The picture of an entity, drawn at its `Pos` in every frame. `flip`: 1 mirrors x, 2
+// mirrors y.
 struct Sprite { image: image, frame: u8, flip: u8 }
+
+// The size of an entity for `touching`, from its `Pos` on.
 struct Hitbox { w: fix, h: fix }
+
 // Whoever stands lower on the screen is drawn in front: `feet` is how far below
 // `Pos` they touch the ground.
 struct Depth { feet: i16 }
@@ -64,6 +71,7 @@ fn __despawn(entity: Entity) {
     }
 }
 
+// Whether the hitboxes of two entities overlap. Both need a `Pos` and a `Hitbox`.
 fn touching(a: Entity, b: Entity) -> bool {
     a[Pos].x < b[Pos].x + b[Hitbox].w
         && b[Pos].x < a[Pos].x + a[Hitbox].w
@@ -71,7 +79,7 @@ fn touching(a: Entity, b: Entity) -> bool {
         && b[Pos].y < a[Pos].y + a[Hitbox].h
 }
 
-// A picture that is no entity: it shows for this frame only.
+// `screen.draw`: a picture that is no entity. It shows for this frame only.
 fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }

@@ -109,6 +109,7 @@ impl Studio {
         self.collapsed.clear();
         self.refresh_tree();
         self.set_problems(Vec::new());
+        self.show_memory(Vec::new());
         self.console.clear();
         self.show_console();
         self.ui.set_window_title("BitStudio");

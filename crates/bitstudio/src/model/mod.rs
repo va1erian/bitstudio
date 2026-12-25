@@ -13,3 +13,4 @@ pub mod marks;
 pub mod new_files;
 pub mod panels;
 pub mod settings;
+pub mod symbols;

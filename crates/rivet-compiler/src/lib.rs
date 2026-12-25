@@ -32,8 +32,8 @@ use rivet_mir::Program;
 use rivet_mir::debug::DebugInfo;
 use rivet_syntax::Diagnostic;
 
-/// The words tools offer when completing code.
-pub use builtins::{COMPLETIONS, Completion};
+/// The words tools offer when completing code, and what is behind them.
+pub use builtins::{COMPLETIONS, Completion, object_method};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
 pub use options::{Canvas, Font, Ink, Options};
@@ -79,17 +79,27 @@ pub const MANIFEST_FILE: u16 = u16::MAX - 1;
 /// The declarations of the instruments that come with the language.
 pub const INSTRUMENTS: &str = include_str!("prelude/instruments.snd");
 
-/// The prelude is one source: its parts are apart only for the reader.
-const PRELUDE: &str = concat!(
-    include_str!("prelude/entities.rv"),
-    include_str!("prelude/frames.rv"),
-    include_str!("prelude/playfields.rv"),
-    include_str!("prelude/letters.rv"),
-    include_str!("prelude/screen.rv"),
-    include_str!("prelude/raster.rv"),
-    include_str!("prelude/numbers.rv"),
-    include_str!("prelude/sound.rv"),
-    include_str!("prelude/canvas.rv"),
+macro_rules! prelude {
+    ($($name:literal),* $(,)?) => {
+        /// The prelude is one source: its parts are apart only for the reader.
+        const PRELUDE: &str = concat!($(include_str!(concat!("prelude/", $name))),*);
+
+        /// The files of the prelude, by name, for tools that show them.
+        pub const PRELUDE_PARTS: &[(&str, &str)] =
+            &[$(($name, include_str!(concat!("prelude/", $name)))),*];
+    };
+}
+
+prelude!(
+    "entities.rv",
+    "frames.rv",
+    "playfields.rv",
+    "letters.rv",
+    "screen.rv",
+    "raster.rv",
+    "numbers.rv",
+    "sound.rv",
+    "canvas.rv",
 );
 
 /// Compiles a program.

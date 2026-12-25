@@ -487,6 +487,8 @@ avoid many divisions in a game with bars. Rarely, music does the same in a late 
 shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 
+## The machine
+
 `target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
 leaves only one branch in the program.
 

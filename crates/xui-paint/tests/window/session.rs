@@ -8,7 +8,7 @@ use xui_core::Dip;
 use xui_core::app::{App, Ui};
 use xui_core::message::{Key, MouseButton};
 use xui_paint::model::Tool;
-use xui_paint::view::{Command, PaintApp, Session, Setup, menu_item};
+use xui_paint::view::{Command, PaintApp, PreviewMsg, Session, Setup, menu_item};
 use xui_paint::{Msg, Storage};
 
 use super::driver::*;
@@ -74,7 +74,8 @@ fn a_moved_editor_keeps_the_picture_the_history_and_the_view() {
         click(stage, (x + 5, y + 5), MouseButton::Left);
         stage.emit(Msg::AddSwatch);
         stage.emit(Msg::Command(Command::TileGrid));
-        stage.emit(Msg::Command(Command::TileLayout));
+        stage.emit(Msg::Command(Command::MapPreview));
+        stage.emit(Msg::Preview(PreviewMsg::Fill));
         // Zoomed until the picture no longer fits.
         (0..6).for_each(|_| stage.emit(Msg::Command(Command::ZoomIn)));
         assert!(seen.borrow().dirty);
@@ -91,11 +92,12 @@ fn a_moved_editor_keeps_the_picture_the_history_and_the_view() {
             assert_eq!((state.tool, state.primary), (Tool::Fill, RED));
             assert!(state.zoom_percent > 200, "{}", state.zoom_percent);
             assert!(is_checked(parts, Command::TileGrid));
-            assert!(is_checked(parts, Command::TileLayout));
+            assert!(is_checked(parts, Command::MapPreview));
             assert!(state.title.contains('*'), "{}", state.title);
         },
     );
     assert!(is(&image, 300, 300, RED), "the picture is drawn");
+    assert!(is(&image, 520, 480, RED), "and the map has its tiles");
     // The new editor can undo what the old one did.
     session_of(
         resumed(&leave(|stage, _, at| {

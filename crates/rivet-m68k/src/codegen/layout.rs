@@ -7,6 +7,7 @@
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
+use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::{Global, Program, Ty};
 
 use super::calls::CallGraph;
@@ -14,6 +15,8 @@ use crate::BuildError;
 
 /// Start of work RAM (Genesis Software Manual, "Memory Map").
 pub(crate) const RAM: u32 = 0x00FF_0000;
+/// Its size (Genesis Software Manual, "Memory Map").
+const RAM_BYTES: u32 = 0x1_0000;
 /// Two playfield shadow maps of 64x32 words each.
 pub(crate) const SHADOW_BYTES: u32 = 2 * 64 * 32 * 2;
 /// First address reached by `(xxx).w` in RAM, as a 32-bit value.
@@ -39,8 +42,8 @@ pub(crate) struct Layout {
     pub canvas: u32,
     /// The values of single lines, in a program that has them.
     pub lines: u32,
-    /// Bytes of RAM in use, stack included.
-    pub used: u32,
+    /// The RAM in use, stack included.
+    pub ram: Area,
 }
 
 /// Bytes a scalar takes: 8-bit values are kept as words.
@@ -53,6 +56,14 @@ fn array_bytes(global: &Global, len: u16) -> u32 {
 }
 
 pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, BuildError> {
+    let mut variables = Variables::default();
+    for global in &program.globals {
+        let bytes = match global.len {
+            Some(len) => array_bytes(global, len),
+            None => scalar_bytes(global.ty),
+        };
+        variables.add(global, bytes);
+    }
     let mut high = HIGH + RUNTIME_BYTES;
     let mut globals = vec![0; program.globals.len()];
     let scalars = program.globals.iter().enumerate();
@@ -74,27 +85,36 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     let lines = canvas + crate::canvas::ram(program.assets.canvas);
     let has_lines = !program.assets.lines.is_empty();
     let low = lines + if has_lines { LINE_BYTES } else { 0 };
-    let (high, low) = place(&arrays, (high, low), &mut globals).or_else(|_| {
+    place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
         place(&arrays, (high, low), &mut globals)
     })?;
+    let parts = [
+        ("Arrays and components", variables.arrays),
+        ("Variables", variables.single),
+        ("Local variables", frames),
+        ("Letters", canvas - letters),
+        ("Canvas", lines - canvas),
+        ("Lines", low - lines),
+        ("Library", RUNTIME_BYTES + SHADOW_BYTES + variables.library),
+        ("Stack", STACK_BYTES),
+    ];
     Ok(Layout {
         globals,
         locals,
         letters,
         canvas,
         lines,
-        used: (low - RAM) + (high - HIGH) + STACK_BYTES,
+        ram: Area::new(Memory::WorkRam, RAM_BYTES, parts),
     })
 }
 
-/// Puts each array above `high` if it fits, else above `low`. Returns the two
-/// ends.
+/// Puts each array above `high` if it fits, else above `low`.
 fn place(
     arrays: &[(usize, u32)],
     (mut high, mut low): (u32, u32),
     globals: &mut [u32],
-) -> Result<(u32, u32), BuildError> {
+) -> Result<(), BuildError> {
     for &(i, bytes) in arrays {
         if high.checked_add(bytes).is_some_and(|end| end <= HIGH_END) {
             globals[i] = high;
@@ -106,7 +126,7 @@ fn place(
             return Err(BuildError::OutOfRam);
         }
     }
-    Ok((high, low))
+    Ok(())
 }
 
 fn take(cursor: u32, bytes: u32) -> Result<u32, BuildError> {

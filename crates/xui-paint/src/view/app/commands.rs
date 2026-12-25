@@ -46,7 +46,7 @@ impl PaintApp {
                 let on = self.canvas.toggle_grid(|grids| &mut grids.tiles);
                 self.grid_toggled("Tile grid", on, TILE_GRID_ZOOM);
             }
-            Command::TileLayout => self.tiles.toggle(ui, &self.model),
+            Command::MapPreview => self.preview.toggle(ui),
             Command::SelectAll => self.model.select_all(),
             Command::Deselect => self.model.deselect(),
             Command::InvertSelection => self.model.invert_selection(),

@@ -10,6 +10,7 @@ mod explorer;
 mod form;
 mod game_view;
 mod guide;
+mod jumping;
 mod layout;
 mod msg;
 mod panels;
@@ -65,6 +66,7 @@ impl App for Studio {
             Msg::Tick => self.tick(),
             Msg::Debugger(message) => self.debugger_message(message),
             Msg::Checked(result) => self.checked(*result),
+            Msg::Measured(measured) => self.measured(measured),
             Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
             Msg::Problem(row) => self.go_to_problem(row, ui),
             Msg::ConsoleLine(row) => self.go_to_console_line(row, ui),
@@ -96,6 +98,7 @@ impl Studio {
         match command {
             Cmd::Find => self.find_form(ui),
             Cmd::FindNext => self.find_next(ui),
+            Cmd::Definition => self.go_to_definition(),
             Cmd::NewProject => self.new_project_form(ui),
             Cmd::OpenProject => self.open_dialog.open(),
             Cmd::CloseProject => self.ask_to_close_project(ui),
@@ -126,6 +129,7 @@ impl Studio {
             Cmd::Build | Cmd::BuildAll => self.build_games(command == Cmd::BuildAll, ui),
             Cmd::Export => self.export_program(ui),
             Cmd::ExportWeb => self.export_web_page(ui),
+            Cmd::Memory => self.widgets.bottom.get().select(2),
             Cmd::Run if self.debug_stopped() => self.debug_go(Go::Continue),
             Cmd::Run => self.run_game(ui),
             Cmd::Debug => self.debug_game(),
@@ -200,10 +204,13 @@ impl Studio {
     }
 
     pub(super) fn show_caret(&self) {
-        let page = self.current_text();
-        let page = page.filter(|page| !page.faces.as_ref().is_some_and(Faces::open));
-        let text = page.map_or(String::new(), |page| {
-            let (line, column) = page.editor.get().caret_line_col();
+        let tab = self.current_tab();
+        let sounds = tab.and_then(|tab| tab.text()?.faces.as_ref());
+        let editor = tab
+            .filter(|_| !sounds.is_some_and(Faces::open))
+            .and_then(|tab| tab.editor());
+        let text = editor.map_or(String::new(), |editor| {
+            let (line, column) = editor.get().caret_line_col();
             format!("Ln {}, Col {}", line + 1, column + 1)
         });
         let status = self.widgets.status.get();

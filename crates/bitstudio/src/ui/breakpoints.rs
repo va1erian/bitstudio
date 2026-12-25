@@ -52,7 +52,7 @@ impl Studio {
     fn caret_place(&self) -> Option<(String, usize)> {
         let page = self.current_text();
         let Some(page) = page.filter(|page| takes_breakpoints(&page.document.name)) else {
-            self.say("Breakpoints are set in .rv files");
+            self.say("Breakpoints are set in the project's .rv files");
             return None;
         };
         let (line, _) = page.editor.get().caret_line_col();

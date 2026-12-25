@@ -18,3 +18,6 @@ path = "src/main.rs"
 rivet-machine = { workspace = true, features = ["window"] }
 rivet-mir.workspace = true
 rivet-project.workspace = true
+
+[build-dependencies]
+winresource.workspace = true

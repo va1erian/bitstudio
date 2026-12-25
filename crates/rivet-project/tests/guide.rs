@@ -161,6 +161,16 @@ fn the_code_on_a_page_of_the_guide_is_one_program() {
     }
 }
 
+#[test]
+fn the_code_about_keywords_is_one_program() {
+    let page = docs("keywords.md");
+    let program = Program {
+        code: blocks(&page).concat(),
+        sounds: blocks_of(&page, "snd").concat(),
+    };
+    play_everywhere(&Starter::new(), "keywords", &program, 60, "");
+}
+
 /// Lines without what surrounds them, to find an excerpt in a program.
 fn lines(code: &str) -> Vec<&str> {
     let lines = code.lines().map(str::trim);

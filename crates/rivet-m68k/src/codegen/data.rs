@@ -10,7 +10,7 @@ use super::operand::absolute;
 use crate::BuildError;
 
 /// Tiles fit in video memory below plane A at `$C000`.
-pub(super) const MAX_TILES: usize = 0xC000 / 32;
+pub(crate) const MAX_TILES: usize = 0xC000 / 32;
 
 fn directive(ty: Ty) -> &'static str {
     match ty {
@@ -90,6 +90,7 @@ impl Gen<'_> {
 
     /// Constant tables and the data `game_init` copies.
     pub(super) fn tables(&mut self) {
+        self.out.push_str("    even\ngame_data:\n");
         for (i, table) in self.program.tables.iter().enumerate() {
             let _ = writeln!(self.out, "    even\ntbl{i}:");
             let data = table.data.iter().map(|&v| i64::from(v));

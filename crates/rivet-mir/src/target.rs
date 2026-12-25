@@ -23,6 +23,9 @@ impl Target {
     /// Every target, in the order tools list them.
     pub const ALL: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 
+    /// The targets that are consoles, with memories to run out of.
+    pub const CONSOLES: [Target; 2] = [Target::MegaDrive, Target::Snes];
+
     /// The visible picture in pixels.
     pub const fn screen(self) -> (u16, u16) {
         match self {

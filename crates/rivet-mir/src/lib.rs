@@ -8,6 +8,7 @@
 
 pub mod assets;
 pub mod debug;
+pub mod footprint;
 pub mod instruments;
 pub mod interp;
 pub mod liveness;

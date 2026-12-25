@@ -17,6 +17,9 @@ use xui::arrange::{Handle, Layout, LayoutExt, build, column};
 use xui::{Dip, Ui};
 use xui_code_editor::{Completion, CompletionItem, Editor, FontConfig, Options, Query};
 
+/// The lines to show below one that is gone to.
+const FOLLOWING: usize = 12;
+
 /// Puts the document's text in its editor, leaving the caret about where it was.
 pub(super) fn show_text(page: &TextPage) {
     let editor = page.editor.get();
@@ -27,14 +30,14 @@ pub(super) fn show_text(page: &TextPage) {
 
 /// How the text of a file is coloured and completed.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Language {
+pub(super) enum Language {
     Code,
     Sounds,
     Plain,
 }
 
 impl Language {
-    fn of(name: &str) -> Language {
+    pub(super) fn of(name: &str) -> Language {
         if is_sound_file(name) {
             Language::Sounds
         } else if name.ends_with(".rv") {
@@ -45,11 +48,11 @@ impl Language {
     }
 }
 
-fn new_editor(
+/// An editor that colours the text of a file, for the tab numbered `id`.
+pub(super) fn plain_editor(
     ui: &Ui<Msg>,
     id: u64,
     language: Language,
-    index: Rc<RefCell<Index>>,
 ) -> xui::backend::Result<Editor<Msg>> {
     let options = Options {
         font: FontConfig {
@@ -61,15 +64,29 @@ fn new_editor(
     };
     let editor = Editor::with_options(ui, Default::default(), options)?
         .on_change(move |_| Some(Msg::Edited(id)));
-    let sounds = language == Language::Sounds;
+    Ok(match language {
+        Language::Plain => editor,
+        Language::Code => editor.with_highlighter(RivetHighlighter),
+        Language::Sounds => editor.with_highlighter(SoundHighlighter),
+    })
+}
+
+/// The same, offering the names of `index` while one writes.
+fn new_editor(
+    ui: &Ui<Msg>,
+    id: u64,
+    language: Language,
+    index: Rc<RefCell<Index>>,
+) -> xui::backend::Result<Editor<Msg>> {
+    let editor = plain_editor(ui, id, language)?;
+    // Only the project's code can have breakpoints; elsewhere, also in the
+    // sources of the language, the margin places the caret.
     let editor = match language {
         Language::Plain => return Ok(editor),
-        // Only code can have breakpoints; elsewhere the margin places the caret.
-        Language::Code => editor
-            .with_highlighter(RivetHighlighter)
-            .on_gutter_click(move |line| Some(Msg::GutterClicked(id, line))),
-        Language::Sounds => editor.with_highlighter(SoundHighlighter),
+        Language::Sounds => editor,
+        Language::Code => editor.on_gutter_click(move |line| Some(Msg::GutterClicked(id, line))),
     };
+    let sounds = language == Language::Sounds;
     Ok(editor.with_completer(move |text: &str, caret: usize| {
         let offer = complete::offer(&index.borrow(), text, caret, sounds)?;
         let items = offer
@@ -230,6 +247,7 @@ impl Studio {
                 _ => text.editor.get().focus(),
             },
             Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            Some(Page::Library(library)) => library.editor.get().focus(),
             Some(Page::Guide(guide)) => guide.focus(),
             None => {}
         }
@@ -248,6 +266,12 @@ impl Studio {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else {
             return;
         };
+        if let Some(library) = self.tabs[index].library() {
+            if library.restore() {
+                self.say("The sources of the language can only be read");
+            }
+            return;
+        }
         let Some(page) = self.tabs[index].text_mut() else {
             return;
         };
@@ -302,6 +326,10 @@ impl Studio {
                 guide.edit(command);
                 return;
             }
+            Page::Library(library) => {
+                library.edit(command);
+                return;
+            }
         };
         match command {
             Cmd::Undo => editor.undo(),
@@ -350,9 +378,13 @@ impl Studio {
         }
     }
 
-    /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
+    /// The editor of the current tab, if it has a text.
+    pub(super) fn current_editor(&self) -> Option<&Handle<Editor<Msg>>> {
+        self.current_tab()?.editor()
+    }
+
     pub(super) fn find_form(&mut self, ui: &Ui<Msg>) {
-        if self.current_text().is_none() {
+        if self.current_editor().is_none() {
             return;
         }
         let form = Form::new("Find", "Find next", Purpose::Find)
@@ -368,10 +400,9 @@ impl Studio {
             return;
         }
         self.show_face(false);
-        let Some(page) = self.current_text() else {
+        let Some(editor) = self.current_editor().map(Handle::get) else {
             return;
         };
-        let editor = page.editor.get();
         let found = editor.find_next(&Query::parse(&self.sought), false, true);
         editor.focus();
         match found {
@@ -381,13 +412,15 @@ impl Studio {
         }
     }
 
+    /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
     pub(super) fn go_to(&mut self, file: &str, line: usize, column: usize) {
-        if !self.open_text(file) {
+        if !self.open_source(file) {
             return;
         }
         self.show_face(false);
-        if let Some(page) = self.current_text() {
-            let editor = page.editor.get();
+        if let Some(editor) = self.current_editor().map(Handle::get) {
+            // Scrolls so far that what follows the line can be seen as well.
+            editor.goto(line + FOLLOWING, 0);
             editor.goto(line.saturating_sub(1), column.saturating_sub(1));
             editor.focus();
         }

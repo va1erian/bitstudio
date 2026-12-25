@@ -15,10 +15,10 @@ mod layout;
 mod menu;
 mod options;
 mod palette;
+mod preview;
 mod shortcuts;
 mod sidebar;
 mod sysclip;
-mod tiles;
 mod toolbar;
 
 pub use app::{PaintApp, Report, Session, Setup};
@@ -29,9 +29,9 @@ pub use dialogs::{AdjustKind, AdjustMsg, CanvasSizeMsg, PalettesMsg, ResizeMsg};
 pub use keyfocus::KeyOwner;
 pub use layout::Observer;
 pub use options::OptMsg;
+pub use preview::{Grid, PreviewMsg};
 pub use shortcuts::ToolGroup;
 pub use sysclip::SystemClipboard;
-pub use tiles::TilesMsg;
 
 use xui_core::Color;
 
@@ -172,8 +172,8 @@ pub enum Msg {
     NewTransparent,
     /// A menu command; see [`Command`].
     Command(Command),
-    /// A button of the Tile Layout panel.
-    Tiles(TilesMsg),
+    /// A button of the Map Preview panel.
+    Preview(PreviewMsg),
     /// Load through the storage.
     Open,
     /// Open the Canvas Size dialog.

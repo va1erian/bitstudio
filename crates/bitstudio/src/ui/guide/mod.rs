@@ -9,6 +9,7 @@ pub use window::GuideNews;
 use super::msg::Msg;
 use super::state::Studio;
 use super::tab::{Page, title};
+use crate::model::guide;
 use reader::{Place, Reader};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -53,6 +54,21 @@ impl Studio {
         } else {
             self.show_guide_tab();
         }
+    }
+
+    /// Shows a heading of a page of the guide, wherever the guide is.
+    pub(super) fn open_guide_at(&mut self, page: &'static guide::Page, heading: String) {
+        let message = GuideMsg::Open(page, heading);
+        if self.guide_tab().is_none()
+            && let Some(window) = self.guide.window()
+        {
+            // The new window opens where this one is then.
+            window.send(WindowMsg::Reader(message));
+            window.send(WindowMsg::Reopen);
+            return;
+        }
+        self.open_guide();
+        self.guide_message(message);
     }
 
     fn guide_tab(&self) -> Option<usize> {

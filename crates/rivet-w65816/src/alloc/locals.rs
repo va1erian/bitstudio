@@ -4,11 +4,11 @@ use std::collections::HashSet;
 
 use rivet_mir::{Expr, Program, Stmt};
 
-use super::words;
+use super::{LOCALS, STACK, words};
 use crate::BuildError;
 
-const DIRECT: (u16, u16) = (0xA0, 0x100);
-const ABSOLUTE: (u16, u16) = (0x100, 0x1B00);
+const DIRECT: (u16, u16) = (LOCALS, 0x100);
+const ABSOLUTE: (u16, u16) = (0x100, STACK);
 
 /// The result of [`place`]; `globals` is `Some` for those in the direct page.
 pub(super) struct Placed {

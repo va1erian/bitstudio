@@ -6,7 +6,7 @@ use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Canvas};
 
 /// The tiles background cells can show.
-const CELL_TILES: usize = 1024;
+pub(crate) const CELL_TILES: usize = 1024;
 
 /// Work RAM behind the letters that the canvas takes: its tiles, and two words
 /// for each row.
