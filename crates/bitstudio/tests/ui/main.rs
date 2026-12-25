@@ -1,5 +1,6 @@
 //! The window, driven headlessly.
 
+mod breakpoints;
 mod common;
 mod composing;
 mod detached;

@@ -1,5 +1,6 @@
 //! The window: its widgets, its state and what each message does.
 
+mod breakpoints;
 mod chrome;
 mod clipboard;
 mod custom;
@@ -54,6 +55,7 @@ impl App for Studio {
             Msg::Guide(message) => self.guide_message(message),
             Msg::GuideNews(news) => self.guide_news(news),
             Msg::Edited(id) => self.edited(id),
+            Msg::GutterClicked(id, line) => self.gutter_clicked(id, line),
             Msg::PictureChanged(id) => self.picture_changed(id),
             Msg::PictureClosed(id) => self.picture_closed(id),
             Msg::PicturesMoved => self.pictures_moved(ui),
@@ -143,6 +145,9 @@ impl Studio {
             Cmd::ShowGame => self.toggle_panel(panels::GAME),
             Cmd::ResetPanels => self.reset_panels(),
             Cmd::Guide => self.open_guide(),
+            Cmd::ToggleBreakpoint => self.toggle_breakpoint(),
+            Cmd::BreakpointCondition => self.condition_form(ui),
+            Cmd::RemoveBreakpoints => self.remove_breakpoints(),
             Cmd::About => self.open_form(
                 form::Form::message(
                     "BitStudio",

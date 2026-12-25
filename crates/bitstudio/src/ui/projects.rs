@@ -102,6 +102,7 @@ impl Studio {
         self.widgets.game.get().clear();
         self.project = None;
         self.close_all_tabs();
+        self.breakpoints.clear();
         self.set_book(Book::default());
         self.selected = None;
         self.collapsed.clear();
@@ -281,6 +282,10 @@ impl Studio {
             Purpose::RenameSound(item) => self.rename_sound(item, form.value(0)),
             Purpose::LayOut(place) => self.lay_out(place, form),
             Purpose::Delete(name) => self.delete(name),
+            Purpose::BreakpointCondition(file, line) => {
+                self.set_condition(file, *line, form.value(0));
+                Ok(())
+            }
             Purpose::NewFile => {
                 let Some(root) = root else { return Ok(()) };
                 let name = files::clean_name(form.value(0))?;

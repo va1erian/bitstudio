@@ -10,6 +10,7 @@ use super::tab::Tab;
 use super::{chrome, guide, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{CheckResult, Checker};
+use crate::model::breakpoints::Breakpoints;
 use crate::model::complete::Index;
 use crate::model::debounce::Debounce;
 use crate::model::files::Node;
@@ -96,6 +97,8 @@ pub struct Studio {
     pub(super) checks: u64,
     pub(super) debounce: Debounce,
     pub(super) problems: Vec<Problem>,
+    /// Where the program is to stop.
+    pub(super) breakpoints: Breakpoints,
     pub(super) console: Vec<String>,
     /// Whether the explorer could not list every file.
     pub(super) truncated: bool,
@@ -171,6 +174,7 @@ impl Studio {
             checks: 0,
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),
+            breakpoints: Breakpoints::default(),
             console: Vec::new(),
             truncated: false,
             sought: String::new(),
@@ -249,6 +253,7 @@ impl Studio {
         state.guide_detached = self.guide_detached();
         state.panels = self.open_panels();
         state.problems = self.problems.iter().map(ToString::to_string).collect();
+        state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
         state.checks = self.checks;
         state.checking = self.checked_generation != self.generation || self.debounce.pending();
         state.console.clone_from(&self.console);

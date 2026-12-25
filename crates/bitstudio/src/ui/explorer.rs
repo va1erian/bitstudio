@@ -247,6 +247,7 @@ impl Studio {
             return Err(format!("Close the tab editing {from} first."));
         }
         files::rename(&root, from, &to)?;
+        self.breakpoints.renamed(from, &to);
         for index in 0..self.tabs.len() {
             let Some(page) = self.tabs[index].text_mut() else {
                 continue;
@@ -259,6 +260,7 @@ impl Studio {
             }
             self.retitle(index);
         }
+        self.show_markers();
         self.selected = Some(to);
         self.refresh_tree();
         self.request_check();
@@ -278,6 +280,8 @@ impl Studio {
         while let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
             self.close_tab(index);
         }
+        self.breakpoints.removed(name);
+        self.show_markers();
         self.selected = None;
         self.refresh_tree();
         self.request_check();

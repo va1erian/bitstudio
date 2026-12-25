@@ -91,7 +91,7 @@ impl Studio {
             })
             .collect();
         self.widgets.problems.get().set_model(Rows(rows));
-        self.mark_problems();
+        self.show_markers();
         let count = match self.problems.len() {
             0 => "No problems".to_owned(),
             1 => "1 problem".to_owned(),

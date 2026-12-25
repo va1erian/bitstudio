@@ -22,6 +22,9 @@ pub struct State {
     pub panels: Vec<String>,
     /// The problems list, as printed.
     pub problems: Vec<String>,
+    /// The breakpoints, as `file:line`, with ` if condition` when they have
+    /// one.
+    pub breakpoints: Vec<String>,
     /// How many checks have finished.
     pub checks: u64,
     /// Whether a check is waiting or running.

@@ -108,10 +108,16 @@ pub enum Cmd {
     Guide,
     /// About the program.
     About,
+    /// Make or remove a breakpoint on the caret's line.
+    ToggleBreakpoint,
+    /// Say when the breakpoint on the caret's line stops.
+    BreakpointCondition,
+    /// Remove every breakpoint.
+    RemoveBreakpoints,
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 49] = [
+pub const COMMANDS: [Cmd; 52] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -161,6 +167,9 @@ pub const COMMANDS: [Cmd; 49] = [
     Cmd::ResetPanels,
     Cmd::Guide,
     Cmd::About,
+    Cmd::ToggleBreakpoint,
+    Cmd::BreakpointCondition,
+    Cmd::RemoveBreakpoints,
 ];
 
 /// What a build is for.
@@ -209,6 +218,9 @@ pub enum Msg {
     PicturesMoved,
     /// The text in the editor with this number changed.
     Edited(u64),
+    /// The margin of the editor with this number was clicked beside this line,
+    /// counting from 0.
+    GutterClicked(u64, usize),
     /// Time passed.
     Tick,
     /// A check finished.

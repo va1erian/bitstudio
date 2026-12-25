@@ -1,5 +1,6 @@
 //! What the IDE knows, without any user interface types.
 
+pub mod breakpoints;
 pub mod command;
 pub mod complete;
 pub mod debounce;

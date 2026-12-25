@@ -40,6 +40,8 @@ pub enum Purpose {
     LayOut(Place),
     /// Delete this file.
     Delete(String),
+    /// Give the breakpoint on this file's line, counting from 1, a condition.
+    BreakpointCondition(String, usize),
     /// Find text in the current editor.
     Find,
     /// Write the manifest.

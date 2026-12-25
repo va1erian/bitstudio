@@ -216,6 +216,20 @@ fn run_menu(m: &mut MenuScope<'_>) {
         Some(Lucide::ExternalLink),
     );
     m.separator();
+    item(
+        m,
+        Cmd::ToggleBreakpoint,
+        "Toggle &breakpoint  (F9)",
+        Some(Lucide::CircleDot),
+    );
+    item(
+        m,
+        Cmd::BreakpointCondition,
+        "Breakpoint co&ndition…  (Shift+F9)",
+        None,
+    );
+    item(m, Cmd::RemoveBreakpoints, "Remove all breakpoints", None);
+    m.separator();
     m.radio(menu_id(Cmd::TargetPc), "Target: PC", false);
     m.radio(menu_id(Cmd::TargetMegaDrive), "Target: Mega Drive", false);
     m.radio(menu_id(Cmd::TargetSnes), "Target: Super Nintendo", false);
@@ -250,6 +264,8 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::F6, false, false) => Cmd::SwitchFace,
         (Key::F7, false, false) => Cmd::Build,
         (Key::F8, false, false) => Cmd::Listen,
+        (Key::F9, false, false) => Cmd::ToggleBreakpoint,
+        (Key::F9, false, true) => Cmd::BreakpointCondition,
         _ => return None,
     })
 }
