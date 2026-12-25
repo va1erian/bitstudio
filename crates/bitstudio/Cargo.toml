@@ -26,3 +26,6 @@ xui-markdown.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 xui-d2d.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
