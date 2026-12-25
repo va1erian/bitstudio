@@ -10,17 +10,24 @@ impl Compiler<'_> {
     /// what follows the block.
     pub(super) fn block(&mut self, body: &[Stmt]) -> Result<(), BuildError> {
         let outer = self.line;
+        let (before, start) = (self.pending, self.code.len());
         for stmt in body {
             self.temps_used = 0;
             self.statement(stmt)?;
         }
         self.line = outer;
+        // A `Line` with no code after it in its block is no statement. An outer
+        // one still waits if the block had no code at all.
+        self.pending = before.filter(|_| self.code.len() == start);
         Ok(())
     }
 
     fn statement(&mut self, stmt: &Stmt) -> Result<(), BuildError> {
         match stmt {
-            Stmt::Line(line) => self.line = *line,
+            Stmt::Line(line) => {
+                self.line = *line;
+                self.pending = (line.line != 0).then_some(*line);
+            }
             Stmt::SetLocal(id, value) => {
                 let dst = self.local(*id)?;
                 self.value_into(value, dst)?;

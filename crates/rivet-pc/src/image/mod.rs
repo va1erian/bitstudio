@@ -94,13 +94,16 @@ impl Image {
         (index < region.len).then(|| Slot(region.base + index))
     }
 
-    /// `file:line` of the instruction at `pc`, when known.
-    pub(crate) fn location(&self, pc: usize) -> Option<String> {
+    /// The source line of the instruction at `pc`, when known.
+    pub(crate) fn line_at(&self, pc: usize) -> Option<SourceLine> {
         let after = self.lines.partition_point(|e| e.pc as usize <= pc);
         let at = self.lines.get(after.checked_sub(1)?)?.at;
-        if at.line == 0 {
-            return None;
-        }
+        (at.line != 0).then_some(at)
+    }
+
+    /// `file:line` of the instruction at `pc`, when known.
+    pub(crate) fn location(&self, pc: usize) -> Option<String> {
+        let at = self.line_at(pc)?;
         let file = self.files.get(usize::from(at.file))?;
         Some(format!("{file}:{}", at.line))
     }
