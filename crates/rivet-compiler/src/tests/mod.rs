@@ -1,6 +1,7 @@
 //! Compiles small programs and runs them on the reference interpreter.
 
 mod assets;
+mod debug;
 mod declarations;
 mod errors;
 mod instruments;

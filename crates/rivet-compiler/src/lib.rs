@@ -10,8 +10,10 @@ mod builtins;
 mod collect;
 mod context;
 mod copies;
+mod debug;
 mod declared;
 mod fold;
+mod functions;
 mod inline;
 mod instruments;
 mod listing;
@@ -27,6 +29,7 @@ mod trees;
 mod types;
 
 use rivet_mir::Program;
+use rivet_mir::debug::DebugInfo;
 use rivet_syntax::Diagnostic;
 
 /// The words tools offer when completing code.
@@ -99,9 +102,34 @@ pub fn compile(
     files: &dyn Files,
     options: &Options,
 ) -> Result<Program, Vec<Diagnostic>> {
+    build(sources, files, options, None)
+}
+
+/// Compiles a program for a debugger: it behaves the same, but has more lines
+/// and a place of its own for each variable, and comes with their names.
+///
+/// # Errors
+///
+/// Those of [`compile`].
+pub fn compile_debug(
+    sources: &[Source],
+    files: &dyn Files,
+    options: &Options,
+) -> Result<(Program, DebugInfo), Vec<Diagnostic>> {
+    let mut table = DebugInfo::default();
+    let program = build(sources, files, options, Some(&mut table))?;
+    Ok((program, table))
+}
+
+fn build(
+    sources: &[Source],
+    files: &dyn Files,
+    options: &Options,
+    table: Option<&mut DebugInfo>,
+) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = Vec::new();
     let trees = trees::parse(sources, &mut problems);
-    let program = program::lower(&trees, sources, files, options, &mut problems);
+    let program = program::lower(&trees, sources, files, options, &mut problems, table);
     problems.sort_by_key(|p| (p.span.file, p.span.start));
     problems.dedup();
     if problems.is_empty() {

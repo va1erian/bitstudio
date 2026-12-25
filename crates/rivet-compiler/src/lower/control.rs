@@ -58,6 +58,11 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    fn else_branch(&mut self, other: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
+        self.else_line(other);
+        self.reach(other, goal)
+    }
+
     /// Lowers a block to its result.
     pub(super) fn block(&mut self, block: &'a Block, goal: Goal<'a>) -> Checked<Value> {
         self.scoped(|l| {
@@ -110,7 +115,7 @@ impl<'a> Lowerer<'_, 'a> {
         };
         // The branch that is only a number takes the type of the other.
         let (yes, no) = if goal.is_open() && block_adapts(then) {
-            let no = self.branch(other.span, |l| l.reach(other, goal));
+            let no = self.branch(other.span, |l| l.else_branch(other, goal));
             let hint = number(&no);
             (self.branch(then.span, |l| l.block(then, goal.or(hint))), no)
         } else {
@@ -118,7 +123,7 @@ impl<'a> Lowerer<'_, 'a> {
             let hint = number(&yes);
             (
                 yes,
-                self.branch(other.span, |l| l.reach(other, goal.or(hint))),
+                self.branch(other.span, |l| l.else_branch(other, goal.or(hint))),
             )
         };
         let (condition, yes, no) = (condition?, yes?, no?);
@@ -217,7 +222,10 @@ impl<'a> Lowerer<'_, 'a> {
         let mut branches = Vec::new();
         for (index, arm) in telling.into_iter().chain(plain) {
             let condition = self.arm_condition(&subject, &arm.patterns)?;
-            let branch = self.branch(arm.body.span, |l| l.reach(&arm.body, goal.or(hint)));
+            let branch = self.branch(arm.body.span, |l| {
+                l.arm_line(&arm.body);
+                l.reach(&arm.body, goal.or(hint))
+            });
             hint = hint.or(number(&branch));
             branches.push((index, condition, branch?));
         }
