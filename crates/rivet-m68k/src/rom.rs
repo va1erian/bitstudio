@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::{Program, Target};
+use rivet_mir::{Program, Target, Ty};
 
 use crate::{BuildError, Rom, asm, codegen, tables};
 
@@ -71,13 +71,15 @@ fn line_constants(lines: bool) -> &'static str {
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
-/// the program has such lines: others pay nothing for them.
-fn select(text: &str, lines: bool) -> String {
+/// the program has such lines, and the same for `; if blanks` and
+/// [`Program::at_blank`]: others pay nothing for them.
+fn select(text: &str, lines: bool, blanks: bool) -> String {
     let mut keep = true;
     let mut out = String::new();
     for line in text.lines() {
         match line {
             "; if lines" => keep = lines,
+            "; if blanks" => keep = blanks,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -96,7 +98,7 @@ fn source(program: &Program, generated: &str) -> String {
     out.push_str(include_str!("../runtime/header.s"));
     out.push_str(&header(&program.title));
     for part in RUNTIME {
-        out.push_str(&select(part, lines));
+        out.push_str(&select(part, lines, program.at_blank.is_some()));
     }
     out.push_str(include_str!("../runtime/voice.s"));
     out.push_str(&tables::source(&program.assets.instruments));
@@ -129,10 +131,19 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
             "the program was not lowered for Mega Drive".into(),
         ));
     }
+    if let Some(op) = program.foreign_operation() {
+        return Err(BuildError::Invalid(format!("a Mega Drive has no {op:?}")));
+    }
     let entry = program.funcs.get(program.entry.index());
     if entry.is_none_or(|f| f.params != 0) {
         return Err(BuildError::Invalid(
             "no entry function without parameters".into(),
+        ));
+    }
+    let at_blank = program.at_blank.map(|id| program.funcs.get(id.index()));
+    if at_blank.is_some_and(|f| f.is_none_or(|f| f.params != 1 || f.locals[0] != Ty::U16)) {
+        return Err(BuildError::Invalid(
+            "no function that takes the number of blanks".into(),
         ));
     }
     let generated = codegen::generate(program)?;

@@ -78,6 +78,8 @@ pub struct Interp<'p, H> {
     pub globals: Vec<Vec<i32>>,
     /// The hardware.
     pub hal: H,
+    /// The vertical blanks that `EndFrame` has said there were.
+    blanks: i32,
 }
 
 impl<'p, H: Hal> Interp<'p, H> {
@@ -96,6 +98,7 @@ impl<'p, H: Hal> Interp<'p, H> {
             program,
             globals,
             hal,
+            blanks: 0,
         }
     }
 
@@ -150,6 +153,9 @@ impl<'p, H: Hal> Interp<'p, H> {
                 let Some(result) = self.hal.call(*op, &args) else {
                     return Flow::Stop;
                 };
+                if *op == HalOp::EndFrame && self.blanks(result).is_none() {
+                    return Flow::Stop;
+                }
                 if let Some(dst) = dst {
                     locals[dst.index()] = result;
                 }
@@ -169,6 +175,15 @@ impl<'p, H: Hal> Interp<'p, H> {
             }
         }
         Flow::Next
+    }
+
+    /// Some blanks have passed. Here they never come in the middle of a frame.
+    fn blanks(&mut self, passed: i32) -> Option<()> {
+        self.blanks = Ty::U16.wrap(i64::from(self.blanks) + i64::from(passed));
+        if let Some(id) = self.program.at_blank {
+            self.call(id, &[self.blanks])?;
+        }
+        Some(())
     }
 
     fn repeat(

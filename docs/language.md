@@ -428,8 +428,8 @@ the sprites). A canvas of 224x128 is on its way for 3 frames on Mega Drive and 4
 Super Nintendo, and a small face takes a console about a tenth of a frame. So let a
 picture take its time over several frames, as [Chess 3D](../examples/chess) does, and
 keep what moves in sprites. If nothing else moves, longer frames are quicker: the
-picture before still goes up meanwhile. Music keeps its tempo while a frame takes no
-more than 4 of the screen.
+picture before still goes up meanwhile. Music keeps its tempo however long a frame
+takes.
 
 ### Lines with a colour or a scroll of their own
 
@@ -483,7 +483,7 @@ and 4%. A period that is a power of two is faster.
 
 On a **Mega Drive**, a division just before a change of colour delays it, and the
 first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Each slanted side of a
+avoid many divisions in a game with bars. Rarely, music does the same in a late frame. Each slanted side of a
 shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 
@@ -586,7 +586,7 @@ which makes no difference to how a program sounds. Each track loops on its own. 
   that has a `note` of its own, such as a drum, strikes that instead.
 - `instrument`: what plays the notes, `lead` unless it says otherwise.
 - `volume`: 0 to 15, in steps of 2 dB.
-- `speed`: the number of frames per step.
+- `speed`: the number of frames per step, each a sixtieth of a second.
 - `decay`: how much volume a note loses per frame, in quarters of a step.
 - `slide`: how many sixteenths of a semitone it rises per frame.
 - `vibrato`: how many sixteenths of a semitone it swings each way, up to 15,
@@ -650,7 +650,8 @@ algorithm 4 the second and fourth are heard, each bent by the one before it; of
 `fm { noise: true }` is noise instead, and has no other settings. A program has at most
 255 instruments.
 
-A Super Nintendo has 64 KiB for all recordings of a program. It needs one for each
+A Super Nintendo has 64 KiB for all recordings, sounds and songs of a program; a step
+of a track takes a byte. It needs one recording for each
 instrument, and another for every two octaves more that its notes span; noise needs
 none. There can be 64 of them, and the more there are, the shorter they get: a note is
 then steady sooner. They are sent when the console is turned on, which takes about a

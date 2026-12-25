@@ -410,18 +410,28 @@ fn brightness(sound: &[[f32; 2]]) -> f32 {
     steps.sum::<f32>() / loud
 }
 
+/// How much of a sound is not in another, 0 if they are the same.
+fn difference(sound: &[[f32; 2]], other: &[[f32; 2]]) -> f32 {
+    let mean = sound.iter().map(|s| s[0]).sum::<f32>() / sound.len() as f32;
+    let loud: f32 = sound.iter().map(|s| (s[0] - mean).powi(2)).sum();
+    let apart = sound.iter().zip(other).map(|(a, b)| (a[0] - b[0]).powi(2));
+    apart.sum::<f32>() / loud
+}
+
 /// The limits that the editor marks are those of the machines, and the PC has
 /// none of them.
 #[test]
 fn the_marked_limits_are_real() {
     const LOUD: &str = "track { instrument: noise, volume: 15, notes: \"C7\" }";
-    const LOW: &str = "track { instrument: noise, volume: 5, notes: \"C3\" }";
+    const LOW: &str = "track { instrument: noise, volume: 12, notes: \"C3\" }";
     let place = |target| Target::ALL.iter().position(|t| *t == target).unwrap();
     let [pc, megadrive, snes] = [Target::Pc, Target::MegaDrive, Target::Snes].map(place);
     let (one, two) = (played(&[LOUD]), played(&[LOUD, LOW]));
     // The one noise generator follows the loudest voice.
-    assert_eq!(one[megadrive], two[megadrive]);
-    assert_ne!(one[pc], two[pc]);
+    let apart = |at: usize| difference(&one[at], &two[at]);
+    // An interrupt begins the song, which may shift it by a part of a sample.
+    assert!(apart(megadrive) < 0.05, "{}", apart(megadrive));
+    assert!(apart(pc) > 0.5, "{}", apart(pc));
     // Two noises of different pitches sound as two of the same.
     let pitches = |a: &str, b: &str| {
         let track = |note: &str| format!("track {{ instrument: noise, notes: \"{note}\" }}");

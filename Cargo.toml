@@ -33,15 +33,16 @@ snes-core = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d7
 snes-config = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 jgenesis-common = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 m68000-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
+spc700-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
-xui = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
-xui-canvas = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
-xui-d2d = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
-xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
-xui-markdown = { git = "https://github.com/va1erian/xui", rev = "9a103b3629e794df147a758e273c77c38f6349b1" }
+xui = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
+xui-canvas = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
+xui-d2d = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
+xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
+xui-markdown = { git = "https://github.com/va1erian/xui", rev = "4f1411be96bfa300e664c3748a80ec4edd1684d1" }
 
 base64 = "0.22"
 bincode = "2"

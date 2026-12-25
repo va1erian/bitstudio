@@ -1,5 +1,6 @@
 //! The checks that let the machine run a program without distrusting it.
 
+use rivet_mir::Target;
 use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
@@ -78,7 +79,7 @@ impl Image {
         for (pc, op) in self.code.iter().enumerate() {
             let mut ok = op.operands_valid(limits);
             if let Op::Hal { op, args, .. } = op {
-                ok &= args.at() + op.params().len() <= limits.slots;
+                ok &= args.at() + op.params().len() <= limits.slots && op.is_on(Target::Pc);
             }
             check(ok, || format!("instruction {pc} is out of range"))?;
         }

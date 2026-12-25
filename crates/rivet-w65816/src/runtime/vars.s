@@ -27,13 +27,7 @@ SND_SEQ = $5E           ; last command number sent to the sound processor
 OAM = $2000             ; 512 bytes, then the 32-byte high table
 OAM_HIGH = $2200
 CGSHADOW = $2220        ; 64 colours
-VOICE_WANT = $22A0      ; per voice: instrument, pitch, volume, note to strike
-VOICE_HAS = $22D0       ; per voice: sample, pitch register, volume, noise
-SND_NON = $2302         ; noise bits
-SND_FLG = $2304
-SND_HEAD = $2306        ; queue of DSP writes: read position (bytes)
-SND_TAIL = $2308        ; write position
-SND_DEAD = $230A        ; nonzero: no sound processor answered
+SND_DEAD = $230A        ; nonzero: the sound processor does not answer
 ROW_NEXT = $230C        ; where the next map upload starts
 LAST_IMAGE = $230E      ; the picture sprite.s looked up last: image, frame,
 LAST_FRAME_OF = $2310
@@ -43,10 +37,6 @@ LETTERS_FROM = $2316    ; the tiles of letters to upload, from the first
 LETTERS_TO = $2318      ; up to before this one
 LETTERS_LATE = $231A    ; for how many blanks rows waited for them
                        ; $231C to $2325 are those of lines.s
-VOICE_ZONE = $2330      ; per voice: its zone, 1 + the zone whose envelope is
-                       ; set, let go
-VOICE_NEW = $2360       ; per voice: nonzero when the program changed its note,
-                       ; at the same steps of 8 bytes, so up to $2389
 CANVAS_WAITS = $2390    ; tiles of the canvas still to send,
 CANVAS_THERE = $2392    ; and whether all are there but not in cells yet
 CANVAS_SET = $2394      ; the set of tiles they go to, in words from the first
@@ -58,6 +48,5 @@ CANVAS_SHOWN = $23A0    ; and where in DIRTY those of its layer are
 CANVAS_USED = $23A2     ; planes that are not empty: $0100 the first two, $0200 others
 CANVAS_CUT = $23A4      ; nonzero: the shape goes over the left or right edge
 CANVAS_FREE = $23A6     ; nonzero while a blank may send tiles by itself
-SND_QUEUE = $2400       ; 128 words: register, value
 LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

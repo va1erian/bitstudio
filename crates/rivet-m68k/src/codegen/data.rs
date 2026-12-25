@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, SpriteImage, Stage};
-use rivet_mir::{Program, Ty};
+use rivet_mir::{FuncId, Program, Ty};
 
 use super::Gen;
 use super::operand::absolute;
@@ -46,6 +46,9 @@ impl Gen<'_> {
             let _ = writeln!(self.out, "line_ram equ ${:08X}", self.layout.lines);
         }
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
+        if let Some(FuncId(id)) = self.program.at_blank {
+            let _ = writeln!(self.out, "blank_entry equ fn{id}\nblank_count equ l{id}_0");
+        }
     }
 
     /// `game_init` copies initial values into the cleared RAM and sets up the
@@ -79,6 +82,8 @@ impl Gen<'_> {
             self.asm(format_args!("move.{size} (a0)+,(a1)+"));
             self.asm(format_args!("dbra d0,{again}"));
         }
+        // Also for what interrupts the runtime, which uses them for itself.
+        self.place("game_bases");
         self.load_bases();
         self.asm("rts");
     }

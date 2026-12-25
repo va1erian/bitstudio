@@ -16,6 +16,7 @@ pub fn program(globals: Vec<Global>, tables: Vec<Table>, funcs: Vec<Func>) -> Pr
         globals,
         tables,
         entry: FuncId(funcs.len() as u16 - 1),
+        at_blank: None,
         funcs,
         assets: Assets::default(),
     }

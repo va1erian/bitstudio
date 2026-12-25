@@ -7,7 +7,7 @@
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
-use rivet_mir::{FuncId, Global, Program, Ty};
+use rivet_mir::{Global, Program, Ty};
 
 use super::calls::CallGraph;
 use crate::BuildError;
@@ -23,7 +23,8 @@ pub(crate) const RUNTIME_BYTES: u32 = 0x500;
 /// What `runtime/lines.s` keeps: three words for every line and two lists of
 /// colours.
 const LINE_BYTES: u32 = 3 * 2 * 224 + 2 * (2 + 4 * 225);
-/// The stack occupies the top of RAM and grows down from 0.
+/// The stack occupies the top of RAM and grows down from 0. The deepest calls take
+/// half of it, and an interrupt that plays music, and another in it, a quarter.
 const STACK_BYTES: u32 = 0x400;
 const HIGH_END: u32 = 0u32.wrapping_sub(STACK_BYTES);
 
@@ -127,13 +128,24 @@ fn frames(
         .map(|f| f.locals.iter().map(|&ty| scalar_bytes(ty)).sum())
         .collect();
     let mut offsets = vec![0u32; program.funcs.len()];
-    // Callers come before callees in the reverse of a callees-first order.
-    for &FuncId(id) in graph.callees_first.iter().rev() {
-        let id = usize::from(id);
-        let end = offsets[id] + sizes[id];
-        for callee in &graph.callees[id] {
-            offsets[callee.index()] = offsets[callee.index()].max(end);
+    // What runs at a blank comes after all others, as it may interrupt any of them.
+    let at_blank = graph.reached_from(program.at_blank);
+    let mut top = 0;
+    for blank in [false, true] {
+        // Callers come before callees in the reverse of a callees-first order.
+        let order = graph.callees_first.iter().rev().map(|id| id.index());
+        for id in order.filter(|&id| at_blank[id] == blank) {
+            if blank {
+                offsets[id] = offsets[id].max(top);
+            }
+            let end = offsets[id] + sizes[id];
+            for callee in &graph.callees[id] {
+                offsets[callee.index()] = offsets[callee.index()].max(end);
+            }
         }
+        let ends = (0..sizes.len()).filter(|&id| at_blank[id] == blank);
+        let end = ends.map(|id| offsets[id] + sizes[id]).max();
+        top = top.max(end.unwrap_or(0));
     }
     let total = offsets.iter().zip(&sizes).map(|(o, s)| o + s).max();
     let total = total.unwrap_or(0);

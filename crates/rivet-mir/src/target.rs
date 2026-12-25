@@ -58,6 +58,19 @@ impl Target {
         }
     }
 
+    /// Whether a processor of its own plays sounds and songs, and the program only
+    /// says which. On the others the program plays them, a frame at a time.
+    pub const fn plays_scores(self) -> bool {
+        matches!(self, Target::Snes)
+    }
+
+    /// Whether the vertical blank interrupts the program for
+    /// [`Program::at_blank`](crate::Program::at_blank), so that music goes on in a
+    /// frame that takes long.
+    pub const fn calls_at_blanks(self) -> bool {
+        matches!(self, Target::MegaDrive)
+    }
+
     /// The target named `id`, as [`Target::id`] spells it.
     pub fn from_id(id: &str) -> Option<Target> {
         Target::ALL.into_iter().find(|t| t.id() == id)

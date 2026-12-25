@@ -3,6 +3,10 @@
 // Voices 0 to 3 play the song and voices 4 and 5 the effects. `sound.rs`
 // describes the format of `__NOTES`. How loud a note is over time is for the most
 // part up to its instrument, in the hardware; here it can only fade, and swing.
+//
+// Where the machine `__PLAYS_SCORES`, its sound processor does all this by itself,
+// and is only told what to play. Its driver, `runtime/driver.s` of `rivet-w65816`,
+// has to do the same as what is here: a test of that crate compares them.
 
 let __VOICES: u16 = 6;
 
@@ -23,6 +27,9 @@ let mut __pitch: [u16; 6] = [0; 6];
 let mut __told_volume: [u8; 6] = [0; 6];
 let mut __told_pitch: [u16; 6] = [0; 6];
 let mut __next_effect: u16 = 4;
+// Whether the interrupt has to leave all this alone, and the ticks it has done.
+let mut __sound_busy: bool = false;
+let mut __sound_ticks: u16 = 0;
 
 // A note swings after a quarter of a second, six times a second.
 let __VIBRATO_AT: u16 = 16;
@@ -46,6 +53,50 @@ fn __silence(voice: u16) {
 }
 
 fn play(effect: sound) {
+    if __PLAYS_SCORES {
+        hal::effect(effect as u16);
+    } else {
+        __sound_busy = true;
+        __play(effect);
+        __sound_busy = false;
+    }
+}
+
+fn play_music(song: music) {
+    if __PLAYS_SCORES {
+        hal::song(song as u16);
+    } else {
+        __sound_busy = true;
+        __play_music(song);
+        __sound_busy = false;
+    }
+}
+
+fn stop_music() {
+    if __PLAYS_SCORES {
+        hal::song(0 as u16);
+    } else {
+        __sound_busy = true;
+        __stop_music();
+        __sound_busy = false;
+    }
+}
+
+// Where the machine `__CALLS_AT_BLANKS`, it interrupts the program for this, with
+// the number of blanks so far. It may even interrupt this itself. While somebody is
+// busy with the variables here, it leaves the ticks to the next blank.
+fn __sound_until(now: u16) {
+    if __sound_busy { return; }
+    __sound_busy = true;
+    // `now` is behind if a blank came before this was busy.
+    while (now - __sound_ticks) as i16 > 0 {
+        __sound_ticks += 1;
+        __sound_tick();
+    }
+    __sound_busy = false;
+}
+
+fn __play(effect: sound) {
     __next_effect ^= 1;
     if __track[__next_effect] != 0 && __track[__next_effect ^ 1] == 0 {
         __next_effect ^= 1;
@@ -53,15 +104,15 @@ fn play(effect: sound) {
     __start_voice(__next_effect, effect as u16, false);
 }
 
-fn play_music(song: music) {
-    stop_music();
+fn __play_music(song: music) {
+    __stop_music();
     let start = song as u16;
     for i in 0..__NOTES[start] {
         __start_voice(i, __NOTES[start + 1 + i], true);
     }
 }
 
-fn stop_music() {
+fn __stop_music() {
     for voice in 0..4 as u16 {
         __track[voice] = 0;
         __silence(voice);

@@ -229,3 +229,65 @@ fn a_game_begins_on_the_mega_drive() {
 fn a_game_begins_on_the_super_nintendo() {
     begins(Target::Snes);
 }
+
+/// How loud each fiftieth of a second of a game is, with pads that turn the camera
+/// for a while, or not; and how many pictures it showed meanwhile.
+fn loudness(target: Target, turns: bool) -> (Vec<f32>, usize) {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/chess");
+    let project = Project::open(root).expect("a manifest");
+    let game = project.build(target).expect("it builds");
+    let mut machine = game.machine().expect("it loads");
+    let pads = "150 1 start\n155 1 none\n500 1 c+left\n1100 1 none";
+    let pads = Script::parse(pads).expect("a script");
+    let mut sound = Vec::new();
+    let (mut before, mut pictures) = (Vec::new(), 0);
+    for frame in 0..1100 {
+        let held = if turns || frame < 400 {
+            pads.pads(frame)
+        } else {
+            [Pad(0); 2]
+        };
+        machine.step(held).expect("it runs");
+        if frame < 500 {
+            sound.clear();
+        } else if machine.picture() != before {
+            before = machine.picture().to_vec();
+            pictures += 1;
+        }
+        machine.take_audio(&mut sound);
+    }
+    let hops = sound.chunks(rivet_machine::SAMPLE_RATE as usize / 50);
+    // A Mega Drive rests at a constant that is not 0.
+    let power = |hop: &[[f32; 2]]| {
+        let mean = hop.iter().map(|s| s[0]).sum::<f32>() / hop.len() as f32;
+        hop.iter().map(|s| (s[0] - mean).powi(2)).sum::<f32>() / hop.len() as f32
+    };
+    (hops.map(|hop| power(hop).sqrt()).collect(), pictures)
+}
+
+/// The song is the same whatever the game does.
+fn keeps_its_tempo(target: Target) {
+    let (still, _) = loudness(target, false);
+    let (turning, pictures) = loudness(target, true);
+    assert!(pictures > 20, "the camera stands still: {pictures}");
+    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+    let mean = |a: &[f32]| a.iter().sum::<f32>() / a.len() as f32;
+    let level = |a: &[f32]| a.iter().map(|v| v - mean(a)).collect::<Vec<_>>();
+    let (still, turning) = (level(&still), level(&turning));
+    let alike = dot(&still, &turning) / (dot(&still, &still) * dot(&turning, &turning)).sqrt();
+    println!("{target:?}: {alike:.4} alike, {pictures} pictures");
+    // Uploads may delay a note by a few milliseconds, but that never adds up.
+    assert!(alike > 0.95, "only {alike} alike");
+}
+
+/// Its sound processor plays by itself.
+#[test]
+fn the_music_keeps_its_tempo_on_the_super_nintendo() {
+    keeps_its_tempo(Target::Snes);
+}
+
+/// The vertical interrupt plays it.
+#[test]
+fn the_music_keeps_its_tempo_on_the_mega_drive() {
+    keeps_its_tempo(Target::MegaDrive);
+}

@@ -76,6 +76,9 @@ pub fn build(program: &Program) -> Result<Image, BuildError> {
             program.target.title()
         )));
     }
+    if program.at_blank.is_some() {
+        return Err(BuildError("PC programs call nothing at blanks".into()));
+    }
     if !program.assets.sprite_tiles.is_empty() {
         return Err(BuildError(
             "PC programs have no separate sprite tiles".into(),

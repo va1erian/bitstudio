@@ -86,6 +86,9 @@ hal_fade:
 ; of the frame, so the processor may write video memory all the time.
 hal_stage:
     clr.w (rt_canvas_free).w            ; loading may take longer than a blank
+; if blanks
+    move.w #1,(rt_uploads).w
+; end if
     move.l (rt_vcount).w,d0
 .spin:
     cmp.l (rt_vcount).w,d0
@@ -94,6 +97,9 @@ hal_stage:
     jsr pause_lines
 ; end if
     move.w #VDP_HIDE,(VDP_CTRL).l
+; if blanks
+    clr.w (rt_uploads).w                ; what comes now is no matter of time
+; end if
 ; Loads the stage in rt_args with the display off. stage_table has a pointer
 ; for each stage to 64 colours, the number of loads, and for each load its
 ; source, the VDP command that sets the address, and the tiles less one.

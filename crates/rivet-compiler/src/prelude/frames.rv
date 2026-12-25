@@ -22,10 +22,7 @@ fn __frame() {
     __held2 = held2;
     // How long a player takes is what makes numbers random.
     __seed += held + __ticks;
-    // Music keeps its tempo when the game drops frames.
-    for i in 0..passed.min(4) {
-        __sound_tick();
-    }
+    if !__PLAYS_SCORES && !__CALLS_AT_BLANKS { __sound_tick(); }
 }
 
 // ---- Scripts ----

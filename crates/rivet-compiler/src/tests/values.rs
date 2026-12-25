@@ -130,7 +130,7 @@ fn loops_count_break_and_continue() {
 }
 
 #[test]
-fn constants_tables_and_resources() {
+fn constants_tables_and_variables() {
     let declarations = "let N: u16 = LAST + 1; let LAST: u16 = T.len() - 1;
         let T: [i16; 3] = [5, -6, 7];
         let mut grid: [u8; N] = [1; N];

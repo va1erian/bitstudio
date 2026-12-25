@@ -37,11 +37,13 @@ an IDE around them.
 
 - **The front end does the thinking.** Entities, queries, events, playfields and
   music are lowered to scalars, arrays and loops. A backend sees about ten
-  statement kinds, ten expression kinds and eighteen hardware operations.
+  statement kinds, ten expression kinds and some twenty hardware operations.
 - **The library is written in Rivet.** Text, the sound sequencer, random numbers
   and entity drawing are in `prelude/*.rv` (its instruments in `instruments.snd`) and compiled like any program, so they
   behave the same everywhere. Assembly is only for what touches hardware. A
-  prelude function that is just one hardware operation costs no call.
+  prelude function that is just one hardware operation costs no call. The one
+  exception is the sequencer on the Super Nintendo: its sound processor has one of
+  its own, and a test compares them.
 - **Data that an editor draws is not code.** `sound`, `music` and `instrument`
   declarations are a small language of their own, in `.snd` files, with a parser
   of their own (`rivet_syntax::parse_sounds`). The name of a source says which
@@ -74,6 +76,9 @@ deploys to GitHub Pages whenever `main` changes.
 
 - Expressions are pure: calls and hardware operations are statements.
 - The call graph has no cycles. `entry` takes nothing and never returns.
+- `at_blank`, on a Mega Drive only, is called at vertical blanks, in the middle of
+  whatever the program does. The backend gives its functions variables that no other
+  function shares; for what both use, the library has a flag, `__sound_busy`.
 - Comparison and logic results are `U8` 0 or 1; every `U8` used as a condition
   is 0 or 1 too.
 - Array indices are `U16` and in range. The PC target reports a violation with
@@ -203,12 +208,33 @@ per step. For noise the pitch selects a brightness.
   tone, which is silent itself.
 - PC: `rivet-fm` computes the same chip in software. `rivet-m68k/tests/voices.rs`
   compares it with the emulated one, algorithm by algorithm.
-- Super Nintendo: recordings of `rivet-fm`, made by `rivet-w65816/src/samples` when the
-  program is built. An instrument has one for each two octaves in which its notes are
-  struck, which `Assets::ranges` tells. A recording is the beginning of the note and a
-  part that repeats, without the note's loudness; the sound processor's envelope that
-  comes nearest puts that back. All have the same length, the longest of seven at which
-  they fit into the 64 KiB of the sound processor.
+- Super Nintendo: no `Voice`, but the scores below. Its instruments are recordings of
+  `rivet-fm`, made by `rivet-w65816/src/samples` when the program is built. An
+  instrument has one for each two octaves in which its notes are struck, which
+  `Assets::ranges` tells. A recording is the beginning of the note and a part that
+  repeats, without the note's loudness; the sound processor's envelope that comes
+  nearest puts that back. All have the same length, the longest of seven at which they
+  fit into the 64 KiB of the sound processor beside the songs.
+
+**Scores.** On the Super Nintendo (`Target::plays_scores`) the program does not play
+its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say which to
+play, and that is all the program does. The console sends them to the sound processor
+when it starts, with a driver: `runtime/driver.s` and `voice.s`. The driver steps
+through the tracks by a timer of its own, 60.11 times a second, fades, slides and
+swings notes, chooses the voice of an effect, and writes the DSP. So music keeps its
+tempo however long a frame takes. A command is four bytes in the ports, one of them a
+count that the driver echoes; the console waits only if the driver has not yet taken
+the command before. `spc/tests.rs` runs the driver on an emulated sound processor and
+compares all voices after every tick with what `prelude/sound.rv` plays.
+
+**Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
+library's sequencer. Its Z80 stays off: it has 8 KiB (jgenesis
+`genesis-components/src/memory.rs`), and the songs of a program can take more. The
+sequencer is `Program::at_blank`. In a frame that is late the vertical interrupt calls
+it, after it has sent a part of the canvas; else `EndFrame` does after its uploads, for
+which every line of the blank counts. It is told how many blanks there were, so one
+that comes while the program begins a sound is made up for at the next.
+`rivet-m68k/tests/interrupt.rs` interrupts a program after every instruction.
 
 ## Memory maps
 

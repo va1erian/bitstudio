@@ -235,6 +235,8 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
         "voice" => HalOp::Voice,
+        "effect" => HalOp::Effect,
+        "song" => HalOp::Song,
         "log" => HalOp::Log,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,

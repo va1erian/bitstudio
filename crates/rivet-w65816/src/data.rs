@@ -8,8 +8,9 @@ use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
 use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
+use crate::canvas;
 use crate::codegen::table_label;
-use crate::{canvas, samples, sound, spc};
+use crate::spc::Image;
 
 /// `label:` followed by values, sixteen to a line.
 fn block(label: &str, directive: &str, values: impl Iterator<Item = u32>) -> String {
@@ -172,7 +173,7 @@ fn letter_bytes(lettering: &Lettering) -> u32 {
 }
 
 /// Every data block of the ROM, and the constants the runtime needs.
-pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String> {
+pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<String>), String> {
     let assets = &program.assets;
     let lettering = &assets.lettering;
     let letters_end = usize::from(lettering.first) + usize::from(lettering.tiles);
@@ -189,29 +190,24 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
         return Err("the values for lines are too many or begin without zeros".into());
     }
     let mut graphics = stages::blocks(assets)?;
-    let zones = samples::zones(&assets.instruments, &assets.ranges, spc::ROOM)?;
-    let spc = spc::blob(&zones)?;
-    let (records, firsts) = sound::instruments(&zones);
-    let init = sound::dsp_init();
     let mut constants = format!(
-        "SPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n\
-         LETTER_FIRST = {}\nLETTER_BYTES = {}\n",
+        "SPRITE_COUNT = {}\nLETTER_FIRST = {}\nLETTER_BYTES = {}\n",
         assets.sprites.len(),
-        spc.len(),
-        init.len() * 2,
         lettering.first,
         letter_bytes(lettering),
     );
     constants.push_str(&canvas::constants(assets)?);
+    constants.push_str(&sound.constants());
+    // Number 0 is silence.
+    let places = |label: &str, places: &[u16]| {
+        words(label, std::iter::once(0).chain(places.iter().copied()))
+    };
     let mut blocks = vec![
         bytes("letter_pictures", &lettering.pictures),
         sprites(&assets.sprites)?,
-        bytes("spc_blob", &spc),
-        words("dsp_init", init.into_iter()),
-        words("pitch_table", sound::pitches()),
-        words("volume_table", sound::VOLUMES.into_iter()),
-        words("zone_data", records.into_iter()),
-        words("instrument_zones", firsts.into_iter()),
+        bytes("spc_blob", &sound.bytes),
+        places("effect_places", &sound.effects),
+        places("song_places", &sound.songs),
     ];
     if !assets.lines.is_empty() {
         blocks.push(words("line_values", assets.lines.iter().copied()));

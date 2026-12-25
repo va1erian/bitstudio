@@ -107,7 +107,7 @@ let COPPER: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, 
 // Up to 3 pixels each way, repeating every 32 lines.
 let RIPPLE: wave = wave(3, 32);
 
-// Which one is shown can change: a resource holds a gradient like any value.
+// Which one is shown can change: a variable holds a gradient like any value.
 let mut sky: gradient = DUSK;
 ```
 

@@ -4,7 +4,7 @@
 //! An instrument is recorded once for every two octaves in which it is struck. A
 //! recording has the beginning of the note and a part that repeats, both with the
 //! loudness of the note taken out of them, which the sound processor's envelope
-//! puts back in. All of them share 64 KiB with the driver, so the more there are,
+//! puts back in. All of them share 64 KiB with the driver and the songs, so the more there are,
 //! the shorter they get.
 
 mod brr;
@@ -13,6 +13,8 @@ mod note;
 mod rate;
 
 use rivet_mir::instruments::{FmInstrument, MAX_RECORDINGS, NoteRange};
+
+use crate::spc::ZONE_BYTES;
 
 pub(crate) use envelope::Envelope;
 use note::Note;
@@ -61,9 +63,9 @@ impl Recording {
         (bytes, self.repeat / brr::BLOCK * brr::BYTES)
     }
 
-    /// The bytes it takes, with its entry in the directory.
+    /// The bytes it takes.
     fn size(&self) -> usize {
-        self.samples.len() / brr::BLOCK * brr::BYTES + 4
+        self.samples.len() / brr::BLOCK * brr::BYTES
     }
 }
 
@@ -91,7 +93,8 @@ fn notes(instrument: &FmInstrument, range: Option<NoteRange>) -> Vec<(NoteRange,
 }
 
 /// Records the instruments at the notes they are struck at, as long as they can be
-/// to take no more than `room` bytes together.
+/// to take no more than `room` bytes together, with what the driver needs to know of
+/// their zones.
 pub(crate) fn zones(
     instruments: &[FmInstrument],
     ranges: &[Option<NoteRange>],
@@ -115,20 +118,22 @@ pub(crate) fn zones(
         zones.collect()
     };
     let size = |zones: &Zones| -> usize {
-        let recordings = zones.iter().flatten().filter_map(|z| z.recording.as_ref());
-        recordings.map(Recording::size).sum()
+        let size = |zone: &Zone| ZONE_BYTES + zone.recording.as_ref().map_or(0, Recording::size);
+        zones.iter().flatten().map(size).sum()
     };
     let mut tried = LENGTHS.into_iter().map(recorded);
     tried
         .find(|zones| size(zones) <= room)
-        .ok_or_else(|| "the recordings of the instruments do not fit".into())
+        .ok_or_else(|| "the instruments do not fit in the sound memory beside the songs".into())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::spc::ROOM;
     use rivet_mir::instruments::{FmPatch, Operator};
+
+    /// What a program with a few songs leaves for recordings.
+    const FREE: usize = 0xE800;
 
     /// Numbers without a pattern, below `limit`.
     fn numbers(mut seed: u32) -> impl FnMut(u8) -> u8 {
@@ -166,7 +171,7 @@ mod tests {
         let instruments: Vec<_> = (0..count).map(patch).collect();
         let pitch = |at: u32| Some(NoteRange::of((at * 2047 / (count - 1)) as u16));
         let ranges: Vec<_> = (0..count).map(pitch).collect();
-        let zones = zones(&instruments, &ranges, ROOM).expect("they fit");
+        let zones = zones(&instruments, &ranges, FREE).expect("they fit");
         for recording in zones.iter().flatten().filter_map(|z| z.recording.as_ref()) {
             let (bytes, repeat) = recording.encoded();
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
@@ -195,7 +200,7 @@ mod tests {
             });
             let instruments = vec![organ; count];
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let zones = zones(&instruments, &ranges, ROOM).expect("they fit");
+            let zones = zones(&instruments, &ranges, FREE).expect("they fit");
             zones[0][0].recording.as_ref().map(|r| r.samples.len())
         };
         let lengths = [4, 20, 60].map(length);
