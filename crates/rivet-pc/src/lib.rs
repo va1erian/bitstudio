@@ -8,6 +8,7 @@ mod audio;
 pub mod bundle;
 mod canvas;
 mod compile;
+pub mod debug;
 mod image;
 mod machine;
 mod math;
