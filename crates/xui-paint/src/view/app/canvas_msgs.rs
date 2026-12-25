@@ -25,7 +25,6 @@ impl PaintApp {
                 }
                 self.hint = None;
                 self.cursor = Some((x, y));
-                self.tiles.pressed((x, y));
                 if self.model.tool() == Tool::Zoom {
                     self.zoom_drag = Some(ZoomDrag {
                         start: (x, y),
