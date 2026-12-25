@@ -265,6 +265,11 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 - **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
   picture, the log and the pads with the window; nothing queues up, so a slow
   window skips pictures and never slows the game.
+- **The debugger** (`ui/debugger`) is the window's side of a PC game run under
+  `rivet_pc::debug`. Its commands all go through `Studio::debug_send`, and what
+  the game says comes back as a `Snapshot` in a message; `game/debug.rs` has
+  both types. What the panel says is built from a snapshot in
+  `model/debugger`, and a widget is only touched when that changed.
 - **Pictures** open in tabs. The picture editor is a whole xui app of its own,
   run inside the tab with `Ui::embed`. A widget cannot change windows, so moving
   a picture to a window and back closes the editor in one place and builds it in

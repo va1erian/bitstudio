@@ -107,7 +107,8 @@ impl Form {
 
     /// Adds an explanation.
     pub fn note(mut self, text: &str) -> Form {
-        self.notes.extend(text.lines().flat_map(wrap));
+        self.notes
+            .extend(text.lines().flat_map(|line| wrap(line, WIDTH)));
         self
     }
 
@@ -177,7 +178,7 @@ impl Form {
             });
         }
         if let Some(error) = &self.error {
-            rows.extend(wrap(error).map(|line| label(format!("⚠ {line}")).into_entry()));
+            rows.extend(wrap(error, WIDTH).map(|line| label(format!("⚠ {line}")).into_entry()));
         }
         let buttons: Vec<Entry<Msg>> = self
             .buttons
@@ -203,14 +204,16 @@ impl Form {
     }
 }
 
-/// Splits a long line at spaces, and a word wider than a line (a path) within
-/// itself, since labels do not wrap.
-fn wrap(line: &str) -> impl Iterator<Item = String> {
-    const WIDTH: usize = 62;
+/// The characters in a line of a form.
+const WIDTH: usize = 62;
+
+/// Splits a long line at spaces into lines of at most `width` characters, and
+/// a word wider than a line (a path) within itself, since labels do not wrap.
+pub(super) fn wrap(line: &str, width: usize) -> impl Iterator<Item = String> + use<> {
     let mut lines = vec![String::new()];
     for word in line.split(' ') {
         let chars: Vec<char> = word.chars().collect();
-        let mut pieces = chars.chunks(WIDTH).map(String::from_iter);
+        let mut pieces = chars.chunks(width).map(String::from_iter);
         let word = pieces.next_back().unwrap_or_default();
         for piece in pieces {
             lines.push(piece);
@@ -218,7 +221,7 @@ fn wrap(line: &str) -> impl Iterator<Item = String> {
         let current = lines.last_mut().expect("one line at least");
         if current.is_empty() {
             current.push_str(&word);
-        } else if current.chars().count() + word.chars().count() < WIDTH {
+        } else if current.chars().count() + word.chars().count() < width {
             current.push(' ');
             current.push_str(&word);
         } else {

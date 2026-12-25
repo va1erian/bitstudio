@@ -10,7 +10,7 @@ use xui::widget::{Menu, MenuId, MenuScope, Toolbar};
 type Tool = (Cmd, Lucide, &'static str, Option<&'static str>);
 
 /// The toolbar's buttons, left to right; `None` is a separator.
-const TOOLS: [Option<Tool>; 11] = [
+const TOOLS: [Option<Tool>; 12] = [
     Some((
         Cmd::NewProject,
         Lucide::FilePlus,
@@ -32,6 +32,7 @@ const TOOLS: [Option<Tool>; 11] = [
     )),
     None,
     Some((Cmd::Run, Lucide::Play, "Build and run (F5)", Some("Run"))),
+    Some((Cmd::Debug, Lucide::Bug, "Debug (Ctrl+F5)", Some("Debug"))),
     Some((Cmd::Stop, Lucide::Square, "Stop (Shift+F5)", Some("Stop"))),
     None,
     Some((Cmd::Build, Lucide::Package, "Build (F7)", Some("Build"))),
@@ -146,6 +147,7 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
             m.separator();
             m.check(menu_id(Cmd::ShowExplorer), "E&xplorer", true);
             m.check(menu_id(Cmd::ShowGame), "&Game", true);
+            m.check(menu_id(Cmd::ShowDebugger), "De&bugger", false);
             item(m, Cmd::ResetPanels, "&Reset panels", None);
             m.separator();
             m.radio(menu_id(Cmd::Light), "&Light", false);
@@ -204,8 +206,12 @@ fn file_menu(m: &mut MenuScope<'_>) {
 
 fn run_menu(m: &mut MenuScope<'_>) {
     item(m, Cmd::Run, "&Run  (F5)", Some(Lucide::Play));
+    item(m, Cmd::Debug, "&Debug  (Ctrl+F5)", Some(Lucide::Bug));
     item(m, Cmd::Stop, "&Stop  (Shift+F5)", Some(Lucide::Square));
     item(m, Cmd::Pause, "&Pause / resume", Some(Lucide::Pause));
+    item(m, Cmd::StepOver, "Step o&ver  (F10)", None);
+    item(m, Cmd::StepInto, "Step &into  (F11)", None);
+    item(m, Cmd::StepOut, "Step o&ut  (Shift+F11)", None);
     item(m, Cmd::Step, "Step one &frame", Some(Lucide::SkipForward));
     item(m, Cmd::Reset, "Rese&t", Some(Lucide::RefreshCw));
     item(m, Cmd::Screenshot, "Save s&creenshot", Some(Lucide::Image));
@@ -260,6 +266,11 @@ pub fn shortcut(key: Key, modifiers: Modifiers) -> Option<Cmd> {
         (Key::F2, false, false) => Cmd::RenameSound,
         (Key::F3, false, false) => Cmd::FindNext,
         (Key::F5, false, false) => Cmd::Run,
+        (Key::F5, true, false) => Cmd::Debug,
+        // Windows gives F10 to the menu bar unless it is taken here.
+        (Key::F10, false, false) => Cmd::StepOver,
+        (Key::F11, false, false) => Cmd::StepInto,
+        (Key::F11, false, true) => Cmd::StepOut,
         (Key::F5, false, true) => Cmd::Stop,
         (Key::F6, false, false) => Cmd::SwitchFace,
         (Key::F7, false, false) => Cmd::Build,

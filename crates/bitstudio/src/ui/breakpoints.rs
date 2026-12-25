@@ -6,15 +6,18 @@ use super::state::Studio;
 use super::tab::{Page, Tab, TextPage};
 use crate::model::breakpoints::takes_breakpoints;
 use crate::model::marks;
+use rivet_pc::debug::Condition;
 use rivet_project::Problem;
 use xui::Ui;
 use xui_code_editor::{Marker, MarkerKind};
 
-/// What one editor marks: the problems of its file and its breakpoints.
+/// What one editor marks: the problems of its file, its breakpoints and the
+/// line a debugged game is stopped at.
 fn markers(
     page: &TextPage,
     problems: &[Problem],
     lines: impl Iterator<Item = usize>,
+    stopped: Option<(&str, usize)>,
 ) -> Vec<Marker> {
     let name = &page.document.name;
     let places = problems.iter().filter_map(|p| p.place.as_ref());
@@ -23,7 +26,12 @@ fn markers(
         Marker::new(span.line, span.start, span.end, MarkerKind::Error)
     });
     let stops = lines.map(|line| Marker::line(line.saturating_sub(1), MarkerKind::Breakpoint));
-    errors.chain(stops).collect()
+    // Warnings are not used for problems, so this tint is the debugger's own.
+    // It comes last, to be painted over the others.
+    let stopped = stopped.filter(|&(file, _)| file == name);
+    let current =
+        stopped.map(|(_, line)| Marker::line(line.saturating_sub(1), MarkerKind::Warning));
+    errors.chain(stops).chain(current).collect()
 }
 
 impl Studio {
@@ -32,9 +40,11 @@ impl Studio {
     pub(super) fn show_markers(&self) {
         for page in self.tabs.iter().filter_map(Tab::text) {
             let lines = self.breakpoints.lines(&page.document.name);
-            let all = markers(page, &self.problems, lines);
+            let all = markers(page, &self.problems, lines, self.stop_mark());
             page.editor.get().set_markers(all);
         }
+        // Every change of the breakpoints ends up here.
+        self.sync_breakpoints();
     }
 
     /// The file and line of the current editor's caret, if code is shown.
@@ -99,10 +109,23 @@ impl Studio {
     }
 
     /// Takes what was typed into the condition form.
-    pub(super) fn set_condition(&mut self, file: &str, line: usize, condition: &str) {
+    ///
+    /// # Errors
+    ///
+    /// When the debugger could not read it.
+    pub(super) fn set_condition(
+        &mut self,
+        file: &str,
+        line: usize,
+        condition: &str,
+    ) -> Result<(), String> {
+        if !condition.trim().is_empty() {
+            Condition::parse(condition)?;
+        }
         self.breakpoints.set_condition(file, line, condition);
         self.say_set(file, line);
         self.show_markers();
+        Ok(())
     }
 
     pub(super) fn remove_breakpoints(&mut self) {

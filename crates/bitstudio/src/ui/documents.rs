@@ -263,6 +263,8 @@ impl Studio {
         let document = &page.document;
         self.breakpoints
             .edited(&document.name, &before, document.text());
+        let name = document.name.clone();
+        self.code_changed(&name);
         self.show_markers();
         self.retitle(index);
         self.debounce.touch(Instant::now());

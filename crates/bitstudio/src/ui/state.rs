@@ -1,6 +1,7 @@
 //! What the window remembers, and building it.
 
 use super::clipboard::Clipboard;
+use super::debugger::{Debugger, DebuggerMsg};
 use super::form::Form;
 use super::layout::{Widgets, mount, target_command};
 use super::msg::{Cmd, Msg};
@@ -110,6 +111,7 @@ pub struct Studio {
     pub(super) guide: guide::Guide,
     pub(super) running: Running,
     pub(super) listening: Listening,
+    pub(super) debugger: Debugger,
     pub(super) report: Report,
 }
 
@@ -144,6 +146,10 @@ impl Studio {
             if asking.get() {
                 // The last button cancels.
                 return (key == Key::ESCAPE).then_some(Msg::FormButton(usize::MAX));
+            }
+            // Edits have no message of their own for Return.
+            if key == Key::RETURN && !modifiers.ctrl && !modifiers.alt {
+                return Some(Msg::Debugger(DebuggerMsg::Enter));
             }
             chrome::shortcut(key, modifiers).map(Msg::Do)
         });
@@ -183,6 +189,7 @@ impl Studio {
             guide: guide::Guide::default(),
             running: Running::default(),
             listening: Listening::new(Target::Pc),
+            debugger: Debugger::default(),
             report,
         };
         studio.listening = Listening::new(studio.target());
@@ -191,6 +198,7 @@ impl Studio {
         studio.show_tabs();
         studio.restore_panels();
         studio.sync_menu(ui);
+        studio.draw_debugger();
         if let Some(path) = config.open {
             ui.emit(Msg::Open(path));
         }
@@ -255,6 +263,8 @@ impl Studio {
         state.problems = self.problems.iter().map(ToString::to_string).collect();
         state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
         state.checks = self.checks;
+        state.debugger = self.debug_report();
+        state.form_error = self.form.as_ref().and_then(|f| f.error.clone());
         state.checking = self.checked_generation != self.generation || self.debounce.pending();
         state.console.clone_from(&self.console);
         state.form = self.form.as_ref().map(|f| f.title.clone());

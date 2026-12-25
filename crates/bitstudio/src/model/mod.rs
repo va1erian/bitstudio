@@ -4,6 +4,7 @@ pub mod breakpoints;
 pub mod command;
 pub mod complete;
 pub mod debounce;
+pub mod debugger;
 pub mod document;
 pub mod files;
 pub mod guide;

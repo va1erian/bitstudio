@@ -248,6 +248,7 @@ impl Studio {
         }
         files::rename(&root, from, &to)?;
         self.breakpoints.renamed(from, &to);
+        self.code_changed(from);
         for index in 0..self.tabs.len() {
             let Some(page) = self.tabs[index].text_mut() else {
                 continue;
@@ -281,6 +282,7 @@ impl Studio {
             self.close_tab(index);
         }
         self.breakpoints.removed(name);
+        self.code_changed(name);
         self.show_markers();
         self.selected = None;
         self.refresh_tree();

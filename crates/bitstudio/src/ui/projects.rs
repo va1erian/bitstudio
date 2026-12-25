@@ -103,6 +103,7 @@ impl Studio {
         self.project = None;
         self.close_all_tabs();
         self.breakpoints.clear();
+        self.forget_debugging();
         self.set_book(Book::default());
         self.selected = None;
         self.collapsed.clear();
@@ -283,8 +284,7 @@ impl Studio {
             Purpose::LayOut(place) => self.lay_out(place, form),
             Purpose::Delete(name) => self.delete(name),
             Purpose::BreakpointCondition(file, line) => {
-                self.set_condition(file, *line, form.value(0));
-                Ok(())
+                self.set_condition(file, *line, form.value(0))
             }
             Purpose::NewFile => {
                 let Some(root) = root else { return Ok(()) };

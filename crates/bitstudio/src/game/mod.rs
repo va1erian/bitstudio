@@ -1,5 +1,6 @@
 //! The running game.
 
+pub mod debug;
 mod session;
 mod shared;
 

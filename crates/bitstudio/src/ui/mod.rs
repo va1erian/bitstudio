@@ -4,6 +4,7 @@ mod breakpoints;
 mod chrome;
 mod clipboard;
 mod custom;
+mod debugger;
 mod documents;
 mod explorer;
 mod form;
@@ -23,11 +24,13 @@ mod state;
 mod tab;
 
 pub use clipboard::Clipboard;
+pub use debugger::DebuggerMsg;
 pub use guide::{GuideMsg, GuideNews};
 pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
 
 use crate::model::settings::ThemeChoice;
+use rivet_pc::debug::Go;
 use rivet_project::Target;
 use sound::Faces;
 use xui::widget::HasText;
@@ -60,6 +63,8 @@ impl App for Studio {
             Msg::PictureClosed(id) => self.picture_closed(id),
             Msg::PicturesMoved => self.pictures_moved(ui),
             Msg::Tick => self.tick(),
+            Msg::Debugger(message) => self.debugger_message(message),
+            Msg::Snapshot(snapshot) => self.show_snapshot(*snapshot),
             Msg::Checked(result) => self.checked(*result),
             Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
             Msg::Problem(row) => self.go_to_problem(row, ui),
@@ -122,9 +127,20 @@ impl Studio {
             Cmd::Build | Cmd::BuildAll => self.build_games(command == Cmd::BuildAll, ui),
             Cmd::Export => self.export_program(ui),
             Cmd::ExportWeb => self.export_web_page(ui),
+            Cmd::Run if self.debug_stopped() => self.debug_go(Go::Continue),
             Cmd::Run => self.run_game(ui),
+            Cmd::Debug => self.debug_game(),
+            Cmd::Continue => self.debug_go(Go::Continue),
+            Cmd::Break => self.debug_go(Go::Pause),
+            Cmd::StepOver => self.debug_go(Go::Over),
+            Cmd::StepInto => self.debug_go(Go::Into),
+            Cmd::StepOut => self.debug_go(Go::Out),
             Cmd::Stop => self.stop_game(),
+            // While debugging, the game's own buttons order the debugger.
+            Cmd::Pause if self.debug_stopped() => self.debug_go(Go::Continue),
+            Cmd::Pause if self.debugging() => self.debug_go(Go::Pause),
             Cmd::Pause => self.pause_game(),
+            Cmd::Step if self.debugging() => self.debug_frame(),
             Cmd::Step => self.step_game(),
             Cmd::Reset => self.reset_game(),
             Cmd::Screenshot => self.screenshot(),
@@ -143,6 +159,7 @@ impl Studio {
             Cmd::RenameSound => self.ask_about_sound(bitstudio_sound::Question::Name),
             Cmd::ShowExplorer => self.toggle_panel(panels::EXPLORER),
             Cmd::ShowGame => self.toggle_panel(panels::GAME),
+            Cmd::ShowDebugger => self.toggle_panel(panels::DEBUGGER),
             Cmd::ResetPanels => self.reset_panels(),
             Cmd::Guide => self.open_guide(),
             Cmd::ToggleBreakpoint => self.toggle_breakpoint(),

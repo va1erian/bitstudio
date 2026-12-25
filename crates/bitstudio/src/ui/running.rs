@@ -208,6 +208,7 @@ impl Studio {
             self.say("Stopped");
         }
         self.running.held.clear();
+        self.end_debugging();
     }
 
     pub(super) fn pause_game(&mut self) {

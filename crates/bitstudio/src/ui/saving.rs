@@ -14,7 +14,7 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return;
         };
-        let mut reloaded = false;
+        let mut reloaded = Vec::new();
         for page in self.tabs.iter_mut().filter_map(Tab::text_mut) {
             let document = &mut page.document;
             if document.dirty() || !document.changed_on_disk(&root) {
@@ -25,11 +25,14 @@ impl Studio {
             if document.reload(&root).is_ok() {
                 self.breakpoints
                     .edited(&document.name, &before, document.text());
+                reloaded.push(document.name.clone());
                 show_text(page);
-                reloaded = true;
             }
         }
-        if reloaded {
+        for name in &reloaded {
+            self.code_changed(name);
+        }
+        if !reloaded.is_empty() {
             self.show_markers();
             self.sounds_reloaded();
         }
@@ -131,6 +134,7 @@ impl Studio {
             Ok(()) => {
                 self.retitle(index);
                 if reload {
+                    self.code_changed(name);
                     self.show_markers();
                     self.sounds_reloaded();
                     self.request_check();

@@ -1,7 +1,9 @@
 //! The application's messages.
 
+use super::debugger::DebuggerMsg;
 use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
+use crate::game::debug::Snapshot;
 use crate::jobs::{BuildOutcome, CheckResult};
 use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
@@ -114,10 +116,24 @@ pub enum Cmd {
     BreakpointCondition,
     /// Remove every breakpoint.
     RemoveBreakpoints,
+    /// Build the PC game and run it under the debugger.
+    Debug,
+    /// Let a stopped game go on.
+    Continue,
+    /// Stop a debugged game where it is.
+    Break,
+    /// Step to the next line.
+    StepOver,
+    /// Step, into a function too.
+    StepInto,
+    /// Run until the function is done.
+    StepOut,
+    /// Open or close the debugger's panel.
+    ShowDebugger,
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 52] = [
+pub const COMMANDS: [Cmd; 59] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -170,6 +186,13 @@ pub const COMMANDS: [Cmd; 52] = [
     Cmd::ToggleBreakpoint,
     Cmd::BreakpointCondition,
     Cmd::RemoveBreakpoints,
+    Cmd::Debug,
+    Cmd::Continue,
+    Cmd::Break,
+    Cmd::StepOver,
+    Cmd::StepInto,
+    Cmd::StepOut,
+    Cmd::ShowDebugger,
 ];
 
 /// What a build is for.
@@ -255,4 +278,8 @@ pub enum Msg {
     SoundNews,
     /// A picture or map editor wrote its file.
     AssetSaved,
+    /// Something was done on the Debugger panel.
+    Debugger(DebuggerMsg),
+    /// News from the debugged game.
+    Snapshot(Box<Snapshot>),
 }

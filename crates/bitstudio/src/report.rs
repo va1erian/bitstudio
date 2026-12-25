@@ -25,6 +25,10 @@ pub struct State {
     /// The breakpoints, as `file:line`, with ` if condition` when they have
     /// one.
     pub breakpoints: Vec<String>,
+    /// Why the open form refused what was typed.
+    pub form_error: Option<String>,
+    /// The Debugger panel.
+    pub debugger: DebugState,
     /// How many checks have finished.
     pub checks: u64,
     /// Whether a check is waiting or running.
@@ -45,6 +49,37 @@ pub struct State {
     pub remark: Option<String>,
     /// The song, effect or instrument that plays and the frames it has played.
     pub playing: Option<(String, u64)>,
+}
+
+/// What the Debugger panel shows.
+#[derive(Clone, Debug, Default)]
+pub struct DebugState {
+    /// The lines that say how the game is.
+    pub state: Vec<String>,
+    /// The calls, as `name file:line`.
+    pub calls: Vec<String>,
+    /// The call marked in that list.
+    pub call: Option<usize>,
+    /// The rows of the variables that are in view or can be scrolled to,
+    /// indented by their depth.
+    pub variables: Vec<String>,
+    /// The watches, each starting with `[x]` or `[ ]`.
+    pub watches: Vec<String>,
+    /// The selected watch.
+    pub watch: Option<usize>,
+    /// Why the last watch was not added.
+    pub problem: String,
+    /// The rows of the entities, like those of the variables.
+    pub entities: Vec<String>,
+    /// The selected row of the entities.
+    pub entity: Option<String>,
+    /// The rows of the systems, cells joined by `|`, starting with `*` when
+    /// the game stops at the system.
+    pub systems: Vec<String>,
+    /// The line marked as the one the game is stopped at, as `file:line`.
+    pub marked: Option<String>,
+    /// The latest commands given to the debugged game.
+    pub sent: Vec<String>,
 }
 
 /// Where the window publishes its [`State`] after every message.

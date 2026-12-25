@@ -3,6 +3,9 @@
 mod breakpoints;
 mod common;
 mod composing;
+mod debugger;
+mod debugger_game;
+mod debugger_pictures;
 mod detached;
 mod docking;
 mod editing;
