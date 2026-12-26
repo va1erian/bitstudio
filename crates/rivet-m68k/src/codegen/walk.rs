@@ -1,7 +1,7 @@
 //! Keeps pointers into the arrays that a counting loop goes through.
 //!
 //! `a[i]` costs a shift, a `lea` and an indexed access every time. A loop that
-//! counts `i` up from 0, as every query does, can hold the element's address in
+//! counts `i` up by 1, as every query does, can hold the element's address in
 //! `a2`-`a6` instead and advance it with `i`. Arrays of equally sized elements
 //! stay the same distance apart, so one pointer serves all of them.
 //!
@@ -73,6 +73,8 @@ impl Pointer {
 #[derive(Clone)]
 struct Walk {
     counter: LocalId,
+    /// Whether the counter starts at 0, and not at what it was set to before the loop.
+    from_zero: bool,
     pointers: Vec<Pointer>,
 }
 
@@ -124,33 +126,39 @@ impl Planner<'_> {
     /// Plans the loops in `body` and returns the registers it changes.
     fn block(&mut self, body: &[Stmt]) -> u8 {
         let mut used = 0;
-        // The local that was just set to 0.
-        let mut zeroed = None;
+        // The local that was just set, and whether that was to 0.
+        let mut start = None;
         for stmt in body {
             used |= match stmt {
                 Stmt::Call(_, callee, _) => self.clobbers[callee.index()],
                 Stmt::If(_, then, other) => self.block(then) | self.block(other),
-                Stmt::Loop { body, step, .. } => self.counting(zeroed, body, step),
+                Stmt::Loop { body, step, .. } => self.counting(start, body, step),
                 _ => 0,
             };
-            zeroed = match stmt {
-                Stmt::SetLocal(id, Expr::Const(0, Ty::U16)) => Some(*id),
-                Stmt::Line(_) => zeroed,
+            start = match stmt {
+                Stmt::SetLocal(id, value) => Some((*id, *value == Expr::Const(0, Ty::U16))),
+                Stmt::Line(_) => start,
                 _ => None,
             };
         }
         used
     }
 
-    fn counting(&mut self, zeroed: Option<LocalId>, body: &[Stmt], step: &[Stmt]) -> u8 {
+    fn counting(&mut self, start: Option<(LocalId, bool)>, body: &[Stmt], step: &[Stmt]) -> u8 {
         let index = self.loops.len();
         self.loops.push(None);
         let used = self.block(body) | self.block(step);
-        let counter = zeroed.filter(|&i| steps_by_one(step, i) && !writes(body, i));
-        let Some(counter) = counter else { return used };
+        let start = start.filter(|&(i, _)| steps_by_one(step, i) && !writes(body, i));
+        let Some((counter, from_zero)) = start else {
+            return used;
+        };
         let pointers = self.pointers(counter, body, REGISTERS & !used);
         let taken = pointers.iter().fold(used, |mask, p| mask | 1 << p.register);
-        self.loops[index] = (!pointers.is_empty()).then_some(Walk { counter, pointers });
+        self.loops[index] = (!pointers.is_empty()).then_some(Walk {
+            counter,
+            from_zero,
+            pointers,
+        });
         taken
     }
 
@@ -340,11 +348,32 @@ impl Gen<'_> {
     pub(super) fn start_walk(&mut self) {
         let walk = self.walks.planned[self.func.index()][self.walks.next].clone();
         self.walks.next += 1;
-        for pointer in walk.iter().flat_map(|walk| &walk.pointers) {
-            let (base, r) = (absolute(pointer.base), pointer.register);
-            self.asm(format_args!("lea {base},a{r}"));
+        if let Some(walk) = &walk {
+            self.set_pointers(walk);
         }
         self.walks.active.push(walk);
+    }
+
+    fn set_pointers(&mut self, walk: &Walk) {
+        if !walk.from_zero {
+            let counter = self.local_source(walk.counter, 'w').text();
+            self.asm(format_args!("move.w {counter},d0"));
+        }
+        // `d0` is how far the first element is, by the size of ever larger ones.
+        let mut scale = 1;
+        let mut pointers: Vec<&Pointer> = walk.pointers.iter().collect();
+        pointers.sort_by_key(|pointer| pointer.stride);
+        for pointer in pointers {
+            let (base, r) = (absolute(pointer.base), pointer.register);
+            self.asm(format_args!("lea {base},a{r}"));
+            if !walk.from_zero {
+                while scale < pointer.stride {
+                    self.asm("add.w d0,d0");
+                    scale *= 2;
+                }
+                self.asm(format_args!("adda.w d0,a{r}"));
+            }
+        }
     }
 
     /// Moves the pointers of the innermost loop on to the next elements. What

@@ -14,6 +14,7 @@ use crate::context::{Context, Pools, START, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::limits;
+use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
@@ -138,6 +139,7 @@ fn prelude_constants(
             "__ENTITIES",
             Symbol::Value(Type::U16, i32::from(options.entities)),
         ),
+        ("__GROUP", Symbol::Value(Type::U16, i32::from(GROUP))),
         (
             "__FONT",
             Symbol::Value(Type::Tile, i32::from(graphics.font)),

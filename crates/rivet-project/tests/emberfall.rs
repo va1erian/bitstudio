@@ -5,6 +5,8 @@
 mod bot;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/idle.rs"]
+mod idle;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
 #[path = "emberfall/pictures.rs"]

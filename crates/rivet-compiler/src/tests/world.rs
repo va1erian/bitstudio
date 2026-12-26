@@ -37,6 +37,52 @@ fn a_full_world_gives_none() {
     assert_eq!(logs(PARTS, body), [16, 0, 0]);
 }
 
+/// Slots 0 to 7 are a group, and 8 to 15 the next.
+#[test]
+fn queries_go_on_and_stop_in_any_group() {
+    let body = "for i in 0..16 { let e = spawn(Hp { n: i as i32 }); if i > 8 { e.add(Tag); } }
+        for (h: Hp, Tag) { log(h.n); if h.n == 10 { break; } }
+        for (h: Hp) { if h.n == 1 { break; } log(h.n); }
+        for (h: Hp, Tag) {
+            for (o: Hp) { if o.n == 9 { break; } if o.n == 8 { log(h.n * 10); } }
+            if h.n < 11 { continue; }
+            if h.n == 11 { break; }
+        }";
+    assert_eq!(logs(PARTS, body), [9, 10, 0, 90, 100, 110]);
+}
+
+#[test]
+fn queries_meet_what_changes_in_groups_that_are_ahead() {
+    let declarations = format!("{PARTS} let mut all: [Entity; 12] = [none; 12];");
+    let body = "for i in 0..12 { all[i] = spawn(Hp { n: i as i32 }, Other); }
+        all[0].add(Tag); let mut made = false;
+        for (h: Hp, Tag) {
+            log(h.n);
+            if !made { all[5].add(Tag); all[9].add(Tag); spawn(Hp { n: 12 }, Tag); }
+            made = true;
+        }
+        for (e: Entity, h: Hp, Tag) { if h.n == 9 { e.remove(Tag); } else { e.despawn(); } }
+        for (Tag) { log(-1); }
+        for (h: Hp, Other, !Tag) { if h.n > 8 { log(h.n); } }";
+    assert_eq!(logs(&declarations, body), [0, 5, 9, 12, 9, 10, 11]);
+}
+
+/// The last group is whole, though not all of its slots can be used.
+#[test]
+fn a_world_need_not_end_with_a_group() {
+    let source = format!(
+        "{PARTS} on start {{ let mut made = 0;
+            for i in 0..40 {{ if spawn(Hp {{ n: 1 }}) != none {{ made += 1; }} }}
+            log(made as i32); made = 0; for (Hp) {{ made += 1; }} log(made as i32);
+            for (e: Entity, Hp) {{ e.despawn(); }}
+            log(__groups as i32); log((__group_mask[0] | __group_mask[1]) as i32); }}"
+    );
+    let mut few = options(Target::Pc);
+    few.entities = 13;
+    let program = try_with(&source, &few).unwrap_or_else(|p| panic!("{p:#?}"));
+    assert_eq!(run(&program, 0, &[]).logs, [13, 13, 0, 0]);
+}
+
 #[test]
 fn many_components_use_the_second_word() {
     let many: String = (0..20)

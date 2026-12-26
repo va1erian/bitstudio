@@ -174,6 +174,11 @@ despawn and change components, also of the entity being visited. A slot is reuse
 after a despawn, so an entity kept in a variable for long may come to mean another
 one.
 
+A query costs time for the entities it visits, and little for others: it passes over
+them eight slots at a time, as long as none of the eight has all that it asks for. A new
+entity gets the first free slot, so those that are spawned one after the other are mostly
+together.
+
 **Systems** run once per frame, 60 times per second. With `if`, one runs only in the
 frames where the condition holds:
 

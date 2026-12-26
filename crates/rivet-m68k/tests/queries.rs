@@ -201,10 +201,12 @@ fn a_query_goes_through_its_arrays_with_pointers() {
     assert!(!code.contains(",d0.w)"), "an indexed access:\n{code}");
 }
 
+/// Both do for each slot, and the inner one for each group, too. For the groups of the
+/// outer one, which are tested least, there is no register left.
 #[test]
 fn nested_queries_both_advance_with_their_tests() {
     let rom = rivet_m68k::build(&program(32)).unwrap_or_else(|e| panic!("{e}"));
     let code = rom.listing.split("; compare").nth(1).expect("the system");
     let code = code.split("rts").next().expect("its code");
-    assert_eq!(code.matches(")+,d0").count(), 2, "{code}");
+    assert_eq!(code.matches(")+,d0").count(), 3, "{code}");
 }
