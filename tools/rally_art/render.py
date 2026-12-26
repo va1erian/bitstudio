@@ -15,9 +15,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import layout  # noqa: E402
 import models  # noqa: E402
+import stand  # noqa: E402
 from solids import UNIT, material  # noqa: E402
 from space import (CAR_AT, CAR_SIDE, CELL, DUST_FRAMES, DUST_SIDE, GROUNDS, HEADINGS, LIFT,  # noqa: E402
-                   PAINTS, ROAD, SAMPLES, SCALE, SQUASH, SUN, TEXTURE, THINGS)
+                   PAINTS, ROAD, SAMPLES, SCALE, SIGNS, SQUASH, SUN, TEXTURE, THINGS)
 
 # A higher sun for the shadows of the cars, which have little room in their pictures.
 CAR_SUN = (SUN[0] / 3, SUN[1] / 3, SUN[2])
@@ -187,6 +188,11 @@ def main():
         elif name.startswith("dust"):
             age = int(name[4:]) / (DUST_FRAMES - 1)
             thing(lambda: models.dust(age), (DUST_SIDE, DUST_SIDE), DUST_AT, out, name)
+        elif name.startswith("sign"):
+            scene = new_scene()
+            stand.sign(scene, name[4:], SIGNS[name[4:]], out / f"{name}.png")
+        elif name == "title":
+            stand.title(new_scene(), out / "title.png")
         else:
             raise SystemExit(f"nothing is called {name}")
 

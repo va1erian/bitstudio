@@ -1,17 +1,29 @@
 // The cars. The place of one is the pixel of the world it stands on.
 
-map SURFACE = "maps/surface.map";
+// From east on, clockwise.
+sprite RED: (24, 24) = "gfx/red.png";
+sprite BLUE: (24, 24) = "gfx/blue.png";
+sprite YELLOW: (24, 24) = "gfx/yellow.png";
 
 // The numbers in SURFACE.
 const GRASS: i16 = 1;
 const SOLID: i16 = 2;
 
 // A step to the south is shorter on the screen than one to the east: `SQUASH` in
-// tools/rally_art/space.py, which the pictures are rendered with.
-const SQUASH: fix = 0.75;
+// tools/rally_art/space.py, which the pictures are rendered with, is 1 less this.
+const SHORTER: fix = 0.25;
 // Where a car stands in its picture: `CAR_AT` in tools/rally_art/space.py.
 const STANDS_X: i16 = 10;
 const STANDS_Y: i16 = 16;
+
+// 64 times the sine of each 64th of a turn. Long multiplications with `sin` are too slow
+// for a Super Nintendo with so many cars.
+const SINE: [i16; 64] = [
+    0, 6, 12, 19, 24, 30, 36, 41, 45, 49, 53, 56, 59, 61, 63, 64,
+    64, 64, 63, 61, 59, 56, 53, 49, 45, 41, 36, 30, 24, 19, 12, 6,
+    0, -6, -12, -19, -24, -30, -36, -41, -45, -49, -53, -56, -59, -61, -63, -64,
+    -64, -64, -63, -61, -59, -56, -53, -49, -45, -41, -36, -30, -24, -19, -12, -6,
+];
 
 const CARS: u16 = 6;
 // Car 0 is the player's, and the only red one.
@@ -48,19 +60,35 @@ resource place_y: [i16; 6] = [0; 6];
 // Where other cars push each one.
 resource push_x: [i16; 6] = [0; 6];
 resource push_y: [i16; 6] = [0; 6];
+// When the player's car last touched another.
+resource knocked: u16 = 0;
+
+// The place of the car that is last at the start, in the middle of the road.
+const LAST_X: i16 = 278;
+const ROAD_Y: i16 = 832;
+// The cars are so far apart along the road.
+const APART: i16 = 13;
+// These bits are set in a place that is not in the world.
+const OUTSIDE: i16 = -1024;
 
 // Two and two behind the start line, the player last.
 fn line_up() {
+    reset_race();
+    player.lost = 0;
     for i in 0..CARS {
         let side: i16 = if i & 1 == 0 { -10 } else { 10 };
-        place_x[i] = 484 - 13 * CARS as i16 + i as i16 * 13;
-        place_y[i] = 192 + side;
+        place_x[i] = LAST_X + i as i16 * APART;
+        place_y[i] = ROAD_Y + side;
+        push_x[i] = 0;
+        push_y[i] = 0;
+        let stop = nearest_stop(place_x[i], place_y[i]);
+        passed_stops[i] = stop as i16 - STOPS as i16;
         spawn (
             Car {
                 number: i,
                 x: place_x[i] as fix,
                 y: place_y[i] as fix,
-                stop: nearest_stop(place_x[i], place_y[i]),
+                stop: stop,
                 lane: side,
                 pace: PACES[i],
             },
@@ -71,75 +99,109 @@ fn line_up() {
     }
 }
 
+// The frames of the game. `screen.ticks` leaves some out if one is late, and could then
+// give always the same cars their turn.
+resource frames: u16 = 0;
+
+system count_frames { frames += 1; }
+
 // Half of the cars steer in a frame, and the others in the next: a Super Nintendo is
 // too slow for all.
-system steer {
-    let turn = screen.ticks & 1;
-    for (car: mut Car, sprite: mut Sprite) {
+system steer when mode == Mode::Race {
+    let turn = frames & 1;
+    for e @ (car: mut Car, sprite: mut Sprite) {
         let i = car.number;
         if i & 1 == turn {
-            if i == 0 && player.drives {
+            let far_x = between(place_x[i], STOP_X[car.stop]);
+            let far_y = between(place_y[i], STOP_Y[car.stop]);
+            let left = left_to(car.stop, far_x, far_y);
+            measure(i, left);
+            let near = far_x.abs() < NEAR && far_y.abs() < NEAR;
+            if left < AHEAD && near {
+                count_stop(i, car.stop);
+                car.stop = after(car.stop);
+            }
+            if i == 0 && player.drives && !finished(0) {
+                player.lost = if near { 0 } else { player.lost + 1 };
                 car.speed = pedals(car.speed);
                 car.heading += wheel(car.speed);
             } else {
-                let far_x = across(place_x[i], STOP_X[car.stop]);
-                let far_y = along(place_y[i], STOP_Y[car.stop]);
-                if passed(car.stop, far_x, far_y) { car.stop = after(car.stop); }
                 car.heading += towards(car.heading, car.stop, car.lane, far_x, far_y);
                 car.speed = (car.speed + 0.08).min(car.pace);
             }
             if car.ground == GRASS && car.speed > ON_GRASS { car.speed -= 0.2; }
-            car.step_x = cos(car.heading) * car.speed;
-            car.step_y = sin(car.heading) * car.speed * SQUASH;
+            // In 1/128 of a pixel, so that the products are 16 bits long.
+            let speed = (car.speed * 128.0) as i16;
+            car.step_x = (east(car.heading) * speed) as fix * 0.0001220703125;
+            let south = (south(car.heading) * speed) as fix * 0.0001220703125;
+            car.step_y = south - south * SHORTER;
+            // The others keep to the road, so every second time is enough, in turns.
+            if i == 0 || (frames ^ i) & 2 == 0 { feel_ground(e, i); }
             sprite.frame = (car.heading + 8) >> 4;
         }
     }
 }
 
-system drive {
+// Looks where a car will be when it steers again, and stops it before a wall.
+fn feel_ground(e: Entity, i: u16) {
+    let x = (e[Car].x + e[Car].step_x * 2.0) as i16;
+    let y = (e[Car].y + e[Car].step_y * 2.0) as i16;
+    let ground = surface(x, y);
+    // A car that was pushed into something can always leave.
+    if ground != SOLID || e[Car].ground == SOLID {
+        e[Car].ground = ground;
+        return;
+    }
+    // Along a wall a car slides on.
+    e[Car].speed = e[Car].speed * 0.75;
+    if surface(x, place_y[i]) != SOLID {
+        e[Car].step_y = 0.0;
+    } else {
+        e[Car].step_x = 0.0;
+        if surface(place_x[i], y) == SOLID { e[Car].step_y = 0.0; }
+    }
+}
+
+system drive when mode == Mode::Race {
     for (car: mut Car) {
         let i = car.number;
-        let x = around(car.x + car.step_x + push_x[i] as fix, WORLD_WIDE);
-        let y = around(car.y + car.step_y + push_y[i] as fix, WORLD_HIGH);
-        let ground = surface(x as i16, y as i16);
-        if ground != SOLID {
-            car.ground = ground;
-            car.x = x;
-            car.y = y;
-        } else {
-            // Along a wall a car slides on.
-            car.speed = car.speed * 0.75;
-            if surface(x as i16, place_y[i]) != SOLID {
-                car.x = x;
-            } else if surface(place_x[i], y as i16) != SOLID {
-                car.y = y;
-            }
-        }
+        car.x += car.step_x + push_x[i] as fix;
+        car.y += car.step_y + push_y[i] as fix;
+        // The world goes on at its other edge.
+        if car.x as i16 & OUTSIDE != 0 { car.x = (car.x as i16 & WORLD_SIDE - 1) as fix; }
+        if car.y as i16 & OUTSIDE != 0 { car.y = (car.y as i16 & WORLD_SIDE - 1) as fix; }
         place_x[i] = car.x as i16;
         place_y[i] = car.y as i16;
     }
     look_at(place_x[0], place_y[0]);
 }
 
-system show_cars {
+system show_cars when mode != Mode::Pause {
+    // As `between`, with all that is the same for each car worked out before.
+    let half = WORLD_SIDE / 2;
+    let west = view.x - half;
+    let north = view.y - half;
     for (car: Car, pos: mut Pos) {
         let i = car.number;
-        pos.x = (across(view.x, place_x[i]) + (MIDDLE_X - STANDS_X)) as fix;
-        pos.y = (along(view.y, place_y[i]) + (MIDDLE_Y - STANDS_Y)) as fix;
+        pos.x = ((place_x[i] - west & WORLD_SIDE - 1) + (MIDDLE_X - STANDS_X - half)) as fix;
+        pos.y = ((place_y[i] - north & WORLD_SIDE - 1) + (MIDDLE_Y - STANDS_Y - half)) as fix;
     }
 }
 
-// Cars that touch push each other apart, a pixel in a frame.
-system bump {
+// Cars that touch push each other apart, a pixel in a frame. They are compared in the
+// frames in which the player's car does not steer.
+system bump when mode == Mode::Race && frames & 1 == 1 {
     for i in 0..CARS {
         push_x[i] = 0;
         push_y[i] = 0;
     }
     for i in 1..CARS {
+        let at = place_x[i];
         for j in 0..i {
-            let x = across(place_x[i], place_x[j]);
+            // The road does not go over an edge of the world.
+            let x = place_x[j] - at;
             if x.abs() < TOUCH_X {
-                let y = along(place_y[i], place_y[j]);
+                let y = place_y[j] - place_y[i];
                 if y.abs() < TOUCH_Y { part(i, j, x, y); }
             }
         }
@@ -147,6 +209,11 @@ system bump {
 }
 
 fn part(i: u16, j: u16, x: i16, y: i16) {
+    if j == 0 {
+        // Once for as long as they touch.
+        if frames - knocked > 20 { play(KNOCK); }
+        knocked = frames;
+    }
     // Along the shorter way out.
     if TOUCH_X - x.abs() < TOUCH_Y - y.abs() {
         let way: i16 = if x > 0 { 1 } else { -1 };
@@ -159,10 +226,9 @@ fn part(i: u16, j: u16, x: i16, y: i16) {
     }
 }
 
-fn around(at: fix, size: fix) -> fix {
-    if at < 0.0 { at + size } else if at >= size { at - size } else { at }
-}
+// How far to the east and to the south a heading goes, over the ground, 64 long.
+fn east(heading: u8) -> i16 { south(heading + 64) }
+fn south(heading: u8) -> i16 { SINE[(heading >> 2) as u16] }
 
-fn surface(x: i16, y: i16) -> i16 {
-    SURFACE.at(x >> 3, y >> 3)
-}
+// The pixels of the ground in pixels of the screen, up or down: about a third more.
+fn on_ground(y: i16) -> i16 { y + (y >> 2) + (y >> 4) }

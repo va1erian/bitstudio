@@ -1,39 +1,48 @@
 // Dust from the rear wheels. It stays where it is while the world goes by.
 
-component Puff { x: i16, y: i16, age: u8 }
+sprite DUST: (16, 16) = "gfx/dust.png";
 
-// Frames of the display that each picture of a puff is shown.
-const SHOWN: u8 = 6;
-// Where a puff is in its picture, and how much further back it is sorted, to be
-// behind the car it comes from.
+// The picture of a puff in each frame of its life. A division would take longer.
+const LOOK: [u8; 24] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
+const GONE: u8 = 24;
+// Where a puff is in its picture.
 const PUFF_X: i16 = 8;
 const PUFF_Y: i16 = 11;
 
-// The cars take turns. A line of the screen of a Super Nintendo has room for 34 tiles
-// of sprites: all cars, 3 wide, and the 6 puffs there are at a time, 2 wide, need 30.
-system raise_dust {
-    let turn = screen.ticks % 24;
+// A line of the screen of a Super Nintendo has room for 34 tiles of sprites: all cars, 3
+// wide, and as many puffs, 2 wide, need 30.
+const PUFFS: u16 = 6;
+// Entities would have to be sorted with the cars, which takes long.
+resource puff_x: [i16; 6] = [0; 6];
+resource puff_y: [i16; 6] = [0; 6];
+resource puff_age: [u8; 6] = [GONE; 6];
+
+fn no_dust() {
+    for i in 0..PUFFS { puff_age[i] = GONE; }
+}
+
+// The cars take turns, each with a puff of its own, which is gone by then.
+system raise_dust when mode == Mode::Race {
+    let turn = frames % 24;
+    if turn & 3 != 1 { return; }
     for (car: Car) {
-        if car.number * 4 == turn && car.speed > 1.0 {
-            spawn (
-                Puff {
-                    x: (car.x - cos(car.heading) * 8.0) as i16,
-                    y: (car.y - sin(car.heading) * 6.0) as i16,
-                },
-                Pos {},
-                Sprite { image: DUST },
-                Depth { feet: 0 },
-            );
+        let i = car.number;
+        if i * 4 + 1 == turn && car.speed > 1.0 {
+            puff_x[i] = place_x[i] - (east(car.heading) * 5 >> 5);
+            puff_y[i] = place_y[i] - (south(car.heading) * 4 >> 5);
+            puff_age[i] = 0;
         }
     }
 }
 
-system drift {
-    for dust @ (puff: mut Puff, pos: mut Pos, sprite: mut Sprite) {
-        pos.x = (across(view.x, puff.x) + (MIDDLE_X - PUFF_X)) as fix;
-        pos.y = (along(view.y, puff.y) + (MIDDLE_Y - PUFF_Y)) as fix;
-        sprite.frame = puff.age / SHOWN;
-        puff.age += 1;
-        if puff.age == SHOWN * DUST.frames as u8 { despawn dust; }
+system drift when mode == Mode::Race {
+    for i in 0..PUFFS {
+        let age = puff_age[i];
+        if age < GONE {
+            let x = between(view.x, puff_x[i]) + (MIDDLE_X - PUFF_X);
+            let y = between(view.y, puff_y[i]) + (MIDDLE_Y - PUFF_Y);
+            screen.draw(DUST, LOOK[age as u16], x, y, 0);
+            puff_age[i] = age + 1;
+        }
     }
 }

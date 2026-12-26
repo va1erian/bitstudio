@@ -1,62 +1,125 @@
 // Clay Rally: a race through a countryside made of 3D models, rendered beforehand.
 //
-// main.rv    the world on the playfields, and the camera
+// main.rv    the title, a race and its results, one after the other
+// world.rv   the world on the playfields, drawn at the edges as the camera moves
 // cars.rv    the cars: how they drive, and where they are on the screen
-// dust.rv    what the wheels throw up
 // drivers.rv who steers: a player, or a driver that keeps to the road and overtakes
-// route.rv   the road, made with the pictures by tools/rally_art
-//
-// The world is as large as a playfield and goes on at the other edge, as the
-// playfields do, so the race can go on for ever.
+// race.rv    laps, places and times
+// hud.rv     what the player is told during a race
+// dust.rv    what the wheels throw up
+// sound.rv   music and effects
+// track.rv   the road, made with the pictures by tools/rally_art
 
-// The ground, and below it what stands higher than a car, to drive behind.
-tiles LAND = "gfx/land.png";
-// From east on, clockwise.
-sprite RED: (24, 24) = "gfx/red.png";
-sprite BLUE: (24, 24) = "gfx/blue.png";
-sprite YELLOW: (24, 24) = "gfx/yellow.png";
-sprite DUST: (16, 16) = "gfx/dust.png";
+tiles TITLE = "gfx/title.png";
 
-// The tiles of the ground.
-const CELLS: i16 = 64 * 32;
+stage AT_TITLE { TITLE }
+stage AT_RACE { LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO }
 
-const WORLD_WIDE: fix = 512.0;
-const WORLD_HIGH: fix = 256.0;
+// The title is as wide as the widest screen. A narrower one shows its middle.
+const TITLE_WIDE: i16 = 40;
+const WIDE: i16 = screen.width / 8;
+const HIGH: i16 = 28;
 
-// Where the car that is followed stays on the screen.
-const MIDDLE_X: i16 = screen.width / 2;
-const MIDDLE_Y: i16 = screen.height / 2;
+// Frames that the title waits before it shows a race without a player.
+const PATIENCE: u16 = 600;
 
-// The pixel of the world in the middle of the screen.
-resource view { x: i16 = 0, y: i16 = 0 }
+// Grid: the cars wait for the start. Race: they drive.
+enum Mode { Pause, Grid, Race }
+
+resource mode: Mode = Mode::Pause;
 
 start {
-    screen.fade(0);
-    for y in 0..32 {
-        for x in 0..64 {
-            let cell = y * 64 + x;
-            back.put(x, y, LAND.at(cell));
-            front.put(x, y, LAND.at(CELLS + cell).over());
-        }
+    loop {
+        show_title();
+        race();
+        show_results();
     }
-    line_up();
-    // The consoles take a few frames to send both playfields.
+}
+
+fn show_title() {
+    darken();
+    screen.stage(AT_TITLE);
+    back.scroll(0, 0);
+    front.scroll(0, 0);
+    front.clear();
+    let left = (TITLE_WIDE - WIDE) / 2;
+    for y in 0..HIGH {
+        for x in 0..WIDE { back.put(x, y, TITLE.at(y * TITLE_WIDE + x + left)); }
+    }
+    play_music(TITLE_SONG);
     wait(8);
     screen.fade(15);
+    let mut waited: u16 = 0;
+    while !any_pressed() && waited < PATIENCE {
+        if waited & 31 == 0 {
+            if waited & 32 == 0 {
+                front.text(WIDE / 2 - 5, 26, "PRESS START");
+            } else {
+                front.fill(0, 26, WIDE, 1, blank);
+            }
+        }
+        waited += 1;
+        wait(1);
+    }
+    player.drives = waited < PATIENCE;
 }
 
-fn look_at(x: i16, y: i16) {
-    view.x = x;
-    view.y = y;
-    back.scroll(x - MIDDLE_X, y - MIDDLE_Y);
-    front.scroll(x - MIDDLE_X, y - MIDDLE_Y);
+fn race() {
+    darken();
+    screen.stage(AT_RACE);
+    line_up();
+    look_at(place_x[0], place_y[0]);
+    draw_world();
+    mode = Mode::Grid;
+    wait(8);
+    screen.fade(15);
+    wait(40);
+    for i in 0..3 {
+        hud.count = 3 - i as u8;
+        play(READY);
+        wait(45);
+    }
+    hud.count = 0;
+    hud.go = 45;
+    // Before the cars move, as it takes a console more than a frame to begin a song.
+    play_music(RACE_SONG);
+    play(START);
+    // An even number, for the notes to change in frames in which the player's car does
+    // not steer: both at once are nearly too much for a Super Nintendo.
+    wait(2);
+    // So that a race goes the same way however long the title was shown.
+    frames = 0;
+    mode = Mode::Race;
+    while !finished(0) && !given_up() {
+        wait(1);
+        if player.lost > LOST { put_back(); }
+    }
+    if finished(0) {
+        stop_music();
+        play(FINISH);
+        // The others go on, and the player's car drives itself.
+        let mut waited: u16 = 0;
+        while standing.finished < CARS && waited < PATIENCE && (waited < 60 || !any_pressed()) {
+            waited += 1;
+            wait(1);
+        }
+    }
 }
 
-// Pixels from one place in the world to another, the short way round.
-fn across(from: i16, to: i16) -> i16 {
-    ((to - from + 256) & 511) - 256
+// A player leaves a race with Start, and a demonstration ends with any button.
+fn given_up() -> bool {
+    if player.drives { pad.pressed.start } else { any_pressed() }
 }
 
-fn along(from: i16, to: i16) -> i16 {
-    ((to - from + 128) & 255) - 128
+fn any_pressed() -> bool {
+    pad.pressed.start || pad.pressed.a || pad.pressed.b || pad.pressed.c
+}
+
+// Leaves whatever is on the screen.
+fn darken() {
+    screen.fade(0);
+    mode = Mode::Pause;
+    stop_music();
+    for car @ (Car) { despawn car; }
+    no_dust();
 }

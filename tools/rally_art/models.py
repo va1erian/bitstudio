@@ -101,7 +101,7 @@ PAINTS = {"red": (0.68, 0.012, 0.02), "blue": (0.02, 0.13, 0.62), "yellow": (0.9
 
 def car(color: str):
     """A little buggy, heading east."""
-    paint = material("paint", PAINTS[color], 0.22)
+    paint = material(f"paint-{color}", PAINTS[color], 0.22)
     white = material("stripe", (0.90, 0.88, 0.80), 0.3)
     rubber = material("rubber", (0.018, 0.018, 0.022), 0.6)
     hub = material("hub", (0.60, 0.60, 0.62), 0.3, 0.3)
