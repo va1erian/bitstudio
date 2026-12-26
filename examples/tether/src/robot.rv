@@ -1,0 +1,174 @@
+// How the robot moves. Its place is the middle of a box of 12x24 pixels.
+
+let RUN: fix = 2.4;
+// What the buttons add to the speed in a frame, on the ground, in the air and on the
+// cable.
+let PUSH: fix = 0.3;
+let DRIFT: fix = 0.16;
+let PUMP: fix = 0.1;
+let GRAVITY: fix = 0.22;
+let JUMP: fix = -4.7;
+// What letting go with a jump adds.
+let LEAP: fix = -2.6;
+// Below 8, the size of a tile, nothing goes through a wall.
+let FASTEST: fix = 6.5;
+// Frames in which a jump still counts: after the edge, and before the ground.
+let LATE: u8 = 6;
+let EARLY: u8 = 6;
+
+// How far above its middle the robot holds the cable.
+let HAND: fix = 10.0;
+
+struct Robot {
+    x: fix = 0.0,
+    y: fix = 0.0,
+    dx: fix = 0.0,
+    dy: fix = 0.0,
+    left: bool = false,
+    // Frames since it stood on something, and since the jump button was pressed.
+    air: u8 = 0,
+    asked: u8 = 255,
+    // Whether it rises from a jump that ends when the button is let go.
+    jumps: bool = false,
+    // Frames until it can be steered again, after a blow.
+    dazed: u8 = 0,
+    // How far it ran, for its legs.
+    stride: fix = 0.0,
+}
+let mut robot = Robot {};
+
+// Puts the robot on the ground at a pixel, with nothing going on.
+fn place_robot(x: i16, y: i16) {
+    robot.x = x as fix;
+    robot.y = (y - 12) as fix;
+    robot.dx = 0.0;
+    robot.dy = 0.0;
+    robot.left = false;
+    robot.air = 0;
+    robot.jumps = false;
+    robot.dazed = 0;
+    cable.hook = Hook::Away;
+}
+
+fn stands() -> bool { robot.air == 0 }
+
+fn hangs() -> bool { cable.hook == Hook::Holds && robot.air > 0 }
+
+fn steer() {
+    if robot.asked < 255 { robot.asked += 1; }
+    if pad.pressed.a { robot.asked = 0; }
+    if robot.dazed > 0 {
+        robot.dazed -= 1;
+    } else {
+        push();
+        jump();
+    }
+    robot.dy += GRAVITY;
+}
+
+fn push() {
+    if pad.left != pad.right {
+        robot.left = pad.left;
+        let way: fix = if pad.left { -1.0 } else { 1.0 };
+        if hangs() {
+            robot.dx += way * PUMP;
+        } else {
+            // A robot that flies faster than it runs keeps its speed.
+            let speed = robot.dx * way;
+            if speed < RUN {
+                let more = if stands() { PUSH } else { DRIFT };
+                robot.dx += way * (if speed < 0.0 && stands() { more * 2.0 } else { more });
+            } else if stands() {
+                robot.dx -= way * 0.2;
+            }
+        }
+    } else if stands() {
+        robot.dx = robot.dx * 0.75;
+    }
+}
+
+fn jump() {
+    if robot.asked < EARLY {
+        if robot.air < LATE {
+            robot.dy = JUMP;
+            robot.air = LATE;
+            robot.asked = 255;
+            robot.jumps = true;
+            say(HOP);
+        } else if hangs() {
+            robot.dy = robot.dy.min(0.5) + LEAP;
+            robot.asked = 255;
+            robot.jumps = false;
+            let_go();
+            say(HOP);
+        }
+    }
+    if robot.dy >= 0.0 { robot.jumps = false; }
+    if robot.jumps && !pad.a && robot.dy < -1.8 { robot.dy = -1.8; }
+}
+
+fn move_robot() {
+    robot.dx = robot.dx.clamp(-FASTEST, FASTEST);
+    robot.dy = robot.dy.clamp(-FASTEST, FASTEST);
+    let mut x = robot.x + robot.dx;
+    let mut y = robot.y + robot.dy;
+    if cable.hook == Hook::Holds {
+        let away_x = x - cable.x;
+        let away_y = y - HAND - cable.y;
+        let pull = tension(away_x, away_y);
+        x -= away_x * pull;
+        y -= away_y * pull;
+    }
+    move_across(x);
+    move_down(y);
+    robot.x = robot.x.clamp(8.0, (WIDE - 8) as fix);
+    if robot.y < 14.0 {
+        robot.y = 14.0;
+        robot.dy = robot.dy.max(0.0);
+    }
+    if tile_at(robot.x as i16, robot.y as i16 + 8) >= HURT_FROM || robot.y > (HIGH - 8) as fix { fall(); }
+}
+
+// One direction after the other, so that a wall stops the walk and not the fall.
+fn move_across(x: fix) {
+    let right = x > robot.x;
+    let edge = if right { (x + 5.9) as i16 } else { (x - 6.0) as i16 };
+    let y = robot.y as i16;
+    if blocked(edge, y - 12) || blocked(edge, y - 4) || blocked(edge, y + 4) || blocked(edge, y + 11) {
+        robot.x = (if right { (edge & -8) - 6 } else { (edge | 7) + 7 }) as fix;
+        // On the cable it bounces off a wall.
+        robot.dx = if hangs() { robot.dx * -0.4 } else { 0.0 };
+    } else {
+        robot.x = x;
+    }
+}
+
+fn move_down(y: fix) {
+    let down = y > robot.y;
+    let edge = if down { (y + 11.9) as i16 } else { (y - 12.0) as i16 };
+    let x = robot.x as i16;
+    if blocked(x - 6, edge) || blocked(x, edge) || blocked(x + 5, edge) {
+        robot.y = (if down { (edge & -8) - 12 } else { (edge | 7) + 13 }) as fix;
+        if down {
+            if robot.air > 12 { say(STEP); }
+            robot.air = 0;
+        }
+        robot.dy = 0.0;
+    } else {
+        robot.y = y;
+        if robot.air < 255 { robot.air += 1; }
+    }
+    if stands() { robot.stride += robot.dx.abs(); }
+    if robot.stride > 1000.0 { robot.stride -= 960.0; }
+}
+
+// Throws the robot back from a place.
+fn hit_robot(from: fix) {
+    let_go();
+    robot.dx = if robot.x < from { -3.0 } else { 3.0 };
+    robot.dy = -3.0;
+    robot.air = LATE;
+    robot.jumps = false;
+    robot.dazed = 20;
+    say(HURT);
+}

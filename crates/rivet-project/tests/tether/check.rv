@@ -1,0 +1,24 @@
+// Added to the game by the test: logs -1 when a bend of the cable has nothing to hold it,
+// which is when the solid is not on the inside of the bend.
+system check_bends if cable.hook == Hook::Holds {
+    for i in 0..cable.bends {
+        let last = i + 1 == cable.bends;
+        let x = bend_x[i + 1];
+        let y = bend_y[i + 1];
+        let to_x = if last { hand_x() } else { bend_x[i + 2] };
+        let to_y = if last { hand_y() } else { bend_y[i + 2] };
+        let held = is_held(i + 1, x - bend_x[i], y - bend_y[i]) && is_held(i + 1, to_x - x, to_y - y);
+        if !held { log(-1); }
+    }
+}
+
+// Whether the solid at a bend is on the inner side of a cable that goes this way.
+fn is_held(bend: u16, way_x: i16, way_y: i16) -> bool {
+    let x = bend_x[bend];
+    let y = bend_y[bend];
+    let aside: i16 = if blocked(x + 1, y - 1) || blocked(x + 1, y + 1) { 1 } else { -1 };
+    let down: i16 = if blocked(x - 1, y + 1) || blocked(x + 1, y + 1) { 1 } else { -1 };
+    let area = turn(way_x, way_y, aside, 0);
+    let other = turn(way_x, way_y, 0, down);
+    if bend_right[bend] { area >= 0 && other >= 0 } else { area <= 0 && other <= 0 }
+}
