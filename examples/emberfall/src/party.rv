@@ -28,6 +28,7 @@ struct Hero {
     stats: [i16; 15] = [0; 15],
     weapon: [Item; 3] = [Item::Dagger, Item::Staff, Item::Dagger],
     armor: [Item; 3] = [Item::Tunic; 3],
+    die: [Die; 3] = [Die::Plain; 3],
 }
 let mut hero = Hero {};
 

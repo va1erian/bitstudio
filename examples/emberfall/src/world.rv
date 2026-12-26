@@ -43,12 +43,12 @@ let IN_WORLD = stage(WORLD, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT
 let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE);
+let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
-let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
+let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_COAST = stage(COAST, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, BOAT);
-let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS);
+let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
 
 let WORLD_MAP = map("maps/world.map");
 let VILLAGE_MAP = map("maps/village.map");
@@ -246,12 +246,12 @@ fn area_stage() -> stage {
 
 fn aim_camera() {
     let area = AREA_MAPS[here];
-    camera.x = aim(leader[At].x - screen.width / 2 + 8, area.width * 8 - screen.width);
-    camera.y = aim(leader[At].y - screen.height / 2 + 8, area.height * 8 - screen.height);
+    camera.x = kept_inside(leader[At].x - screen.width / 2 + 8, area.width * 8 - screen.width);
+    camera.y = kept_inside(leader[At].y - screen.height / 2 + 8, area.height * 8 - screen.height);
 }
 
 // Keeps the camera inside the area, and small areas in the middle.
-fn aim(wanted: i16, most: i16) -> i16 {
+fn kept_inside(wanted: i16, most: i16) -> i16 {
     if most < 0 { most / 2 } else { wanted.clamp(0, most) }
 }
 

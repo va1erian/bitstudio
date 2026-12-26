@@ -1,0 +1,56 @@
+// Odd dice. Each hero carries one, in place of an ordinary one: the die at the end of their
+// blows and spells, and one of the three in a trial.
+
+enum Die { Plain, Iron, Glass, Loaded, Blank }
+
+let DIE_KINDS: u16 = 5;
+let ALL_DICE: [Die; 5] = [Die::Plain, Die::Iron, Die::Glass, Die::Loaded, Die::Blank];
+let DIE_NAMES: [text; 5] = ["Bone die", "Iron die", "Glass die", "Loaded die", "Blank die"];
+let DIE_NOTES: [text; 5] = [
+    "One to six, like everybody's.",
+    "Always a four. One can count on it.",
+    "It falls twice, and keeps the higher.",
+    "One or six, and nothing else.",
+    "Nothing on it. Twice as many critical hits.",
+];
+
+// How many of each odd die the party has found. Bone dice are no treasure.
+let mut dice_found: [u8; DIE_KINDS] = [0; DIE_KINDS];
+let MOST_DICE: u8 = 3;
+
+// What a die shows: 1 to 6, or 0 for a blank one.
+fn roll_die(die: Die) -> i16 {
+    match die {
+        Die::Plain => dice(1, 6),
+        Die::Iron => 4,
+        Die::Glass => dice(1, 6).max(dice(1, 6)),
+        Die::Loaded => if random(2) == 0 { 1 } else { 6 },
+        Die::Blank => 0,
+    }
+}
+
+// The die at the end of a hero's blow.
+fn die_of(who: i16) -> i16 { roll_die(hero.die[who]) }
+
+// How many of an odd die are in the bag, and so with no hero.
+fn dice_free(die: Die) -> i16 {
+    let mut free = dice_found[die] as i16;
+    for who in 0..SEATS {
+        if hero.die[who] == die { free -= 1; }
+    }
+    free
+}
+
+// The party finds a die.
+fn give_die(die: Die) {
+    if dice_found[die] < MOST_DICE { dice_found[die] += 1; }
+    play(CHEST);
+    open_box();
+    write("You got a die: ");
+    write(DIE_NAMES[die]);
+    write(". ");
+    write(DIE_NOTES[die]);
+    read_on();
+    close_box();
+    say("At a blue crystal, a hero can change the die they carry.");
+}
