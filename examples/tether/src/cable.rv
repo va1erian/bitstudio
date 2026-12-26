@@ -186,17 +186,23 @@ fn hold() {
     cable.yank = if pad.down { 0.0 } else { cable.long * YANK };
     if robot.air > 0 { robot.asked = 255; }
     bow.speed += 2.0;
-    // The hook flew along a line that is as good as free. What the hand has moved since then, from `from_x`
-    // on, `bend_cable` makes up for in this frame.
-    cable.from_x = earlier(cable.from_x, hand_x());
-    cable.from_y = earlier(cable.from_y, hand_y());
+    widen_sweep(x, y);
     burst(x, y);
     view.waits = true;
     say(CLAMP);
 }
 
-fn earlier(from: i16, to: i16) -> i16 {
-    if from < to { from - GRAZE } else if from > to { from + GRAZE } else { from }
+// The hook flew along a line that is as good as free. What the hand has moved since it was
+// thrown, `bend_cable` makes up for in this frame. This begins that sweep a little earlier:
+// aside of the line, against the way in which the hand turned around the hook.
+fn widen_sweep(x: i16, y: i16) {
+    let way = turn(cable.from_x - x, cable.from_y - y, hand_x() - x, hand_y() - y);
+    if way == 0 { return; }
+    let back = if way > 0 { GRAZE } else { -GRAZE };
+    // The hook never flies down.
+    if cable.dy < 0.0 { cable.from_x += back; }
+    if cable.dx > 0.0 { cable.from_y += back; }
+    if cable.dx < 0.0 { cable.from_y -= back; }
 }
 
 fn let_go() {
