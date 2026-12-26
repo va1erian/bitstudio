@@ -16,6 +16,11 @@ def night():
     return material("night", (0.030, 0.020, 0.060), 0.8)
 
 
+def deep(odd):
+    """The glass of a floor over which the light goes: nearly black, so that a ray is seen."""
+    return material(f"deep{odd % 2}", ((0.010, 0.036, 0.085), (0.018, 0.085, 0.150))[odd % 2], 0.5)
+
+
 # ---- Surfaces: they fill a picture whose middle is the origin ----
 
 def paving():
@@ -71,6 +76,18 @@ def glass_way():
         box(gilt(), (1.2, 400, 2.4), (column * 16, 0, 0), bevel=0)
 
 
+def mosaic():
+    """The floor of the house of the lamp: dark glass between lines of bronze, on which a ray
+    of light is seen well. It repeats after 32."""
+    box(material("bronze", (0.30, 0.17, 0.12)), (240, 400, 1), (0, 0, -3), bevel=0)
+    for row in range(-4, 4):
+        for column in range(-4, 4):
+            x, y = column * 16 + 8, (row + 0.5) * 16 * DEEP
+            box(deep(row + column), (14.8, 16 * DEEP - 1.6, 4), (x, y, -2), bevel=0.4)
+            if (row + column) % 2 == 0:
+                box(deep(1), (5, 5 * DEEP, 0.6), (x, y, 0.2), bevel=0)
+
+
 # ---- In the streets ----
 
 def glass_rail():
@@ -94,6 +111,14 @@ def newel():
     box(marble(1.35), (8.4, 8.4, 3.4), (0, 3, 53), bevel=0.6)
     lump(glass(3), (4.4, 4.4, 4.4), (0, 3, 59.5))
     lump(glass(4), (1.8, 1, 2), (-1.4, -1, 61), detail=2)
+
+
+def oculus():
+    """A round window in a wall, through which the light of the next mirror comes."""
+    cone(gilt(), 8.4, 8.4, 3, (0, 1, 9), (90, 0, 0), sides=32)
+    cone(material("shine", (1.0, 0.92, 0.66), 0.2), 6.2, 6.2, 3, (0, -0.4, 9), (90, 0, 0), sides=32)
+    for turn in range(4):
+        box(gilt(), (0.9, 1, 12), (0, -3.6, 9), (0, turn * 45, 0), bevel=0)
 
 
 def topiary():
@@ -229,6 +254,6 @@ def dune_grass():
 
 
 THINGS = {make.__name__: make for make in (
-    glass_rail, newel, topiary, flower_tub, sundial, prism_lamp, heliostat, parasols, glass_pylon, glass_bench, shard,
+    glass_rail, newel, oculus, topiary, flower_tub, sundial, prism_lamp, heliostat, parasols, glass_pylon, glass_bench, shard,
     looking_glass, dune_grass)}
-SURFACES = {make.__name__: make for make in (paving, terrace_wall, glass_steps, glass_way)}
+SURFACES = {make.__name__: make for make in (mosaic, paving, terrace_wall, glass_steps, glass_way)}

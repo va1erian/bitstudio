@@ -22,7 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -54,9 +54,12 @@ HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
-STILL = ("chief", "captain", "steward", "gambler", "smith")
+STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb")
 HAVEN_FOLK = ("oona", "fisher", "child")
 DEN_FOLK = ("gambler", "smith", "sailor")
+# Those in the streets of Brightholm, and those in its houses.
+BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
+BRIGHT_HOSTS = ("quill", "mirren", "cousin")
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -67,7 +70,8 @@ MONSTERS = {
     "wyrm": ((96, 96), (42, 90), -48), "wyrm_asleep": ((64, 64), (32, 54), 0),
     "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
-    "spider": ((48, 40), (23, 34), -30), "boar": ((64, 48), (28, 44), -58),
+    "spider": ((48, 40), (23, 34), -30), "glass_moth": ((48, 40), (24, 38), 16),
+    "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -142,20 +146,25 @@ SURFACES.update({
 # Brightholm, and the road to it.
 THINGS.update({
     "glass_house": ((152, 112), (64, 104)), "glass_wing": ((64, 100), (24, 94)), "lamp_tower": ((104, 176), (44, 168)),
-    "heart": ((16, 16), (8, 12)), "glass_rail": ((72, 32), (32, 24)), "topiary": ((36, 52), (14, 44)), "newel": ((20, 64), (8, 56)),
+    "heart": ((16, 16), (8, 12)), "lens": ((72, 104), (36, 100)), "oculus": ((24, 24), (12, 20)), "glass_rail": ((72, 32), (32, 24)), "topiary": ((36, 52), (14, 44)), "newel": ((20, 64), (8, 56)),
     "flower_tub": ((32, 32), (12, 24)), "sundial": ((64, 56), (24, 44)), "prism_lamp": ((28, 56), (10, 50)),
     "heliostat": ((44, 56), (16, 48)), "parasols": ((80, 64), (32, 54)), "glass_pylon": ((40, 76), (14, 68)),
     "glass_bench": ((44, 28), (18, 20)), "shard": ((52, 48), (20, 38)), "looking_glass": ((56, 56), (22, 46)),
     "dune_grass": ((16, 16), (8, 13)),
 })
-SURFACES.update({"paving": (96, 96), "terrace_wall": (96, 48), "glass_steps": (48, 48), "glass_way": (64, 64)})
+# The sheet of the mirrors in the house of the lamp, in the order of `mirrors.rv`.
+MIRRORS = ("mirror_up", "mirror_edge", "mirror_down", "half_up", "half_edge", "half_down", "eye_dark", "eye_lit",
+           "leaf_shut", "leaf_ajar", "leaf_open", "coat")
+THINGS.update({name: ((32, 32), (16, 26)) for name in MIRRORS})
+SURFACES.update({"mosaic": (96, 96), "paving": (96, 96), "terrace_wall": (96, 48), "glass_steps": (48, 48), "glass_way": (64, 64)})
 
 CASTLE_FOLK = ("captain", "steward")
 
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, "bandit", "chief", "boat")
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
+            "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]

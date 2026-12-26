@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from core import paste, tiled
+from core import ids, tiled
 from kit import Kit, Thing, Yard, repeated
 from palettes import GARDEN, GLAZED
 from plans_bright import BRIGHTHOLM as PLAN, LOWER, SHOWN
@@ -18,6 +18,8 @@ PLACES = {"L": ("prism_lamp", 8, False), "t": ("topiary", 8, True), "h": ("helio
 # What a colour of this city is in a shadow.
 SHADES = {"q4": "q3", "q3": "q2", "q2": "q1", "q1": "q0", "u5": "u3", "u4": "u2", "u3": "u1", "u2": "u1", "u1": "u0",
           "gold": "tan", "tan": "u0", "co": "u1"}
+# The edge of a terrace at its sides, seen from above.
+CURB = "u3 u5 u5 u5 gold u2"
 # Above this row the houses of the uppermost terrace have the sky behind them.
 BACK = 10
 # The middle of the house of the lamp, and the line it stands on.
@@ -36,25 +38,32 @@ def glass_house(piece):
     return piece
 
 
-def terrace(kit, plan):
-    """The ground: paving, steps, walls and the floors of glass, and else nothing."""
+def terrace(kit, plan, floor="paving", back=BACK):
+    """The ground: paving, steps, walls and the floors of glass, and else nothing. Houses
+    above the row `back` have the sky behind them."""
     picture = np.zeros((plan.shape[0] * 16, plan.shape[1] * 16), np.int32)
-    slabs = tiled(kit.piece("paving", GLAZED, dither=0.0)[32:64, 32:64], picture.shape[1], picture.shape[0])
+    slabs = tiled(kit.piece(floor, GLAZED, dither=0.0)[32:64, 32:64], picture.shape[1], picture.shape[0])
     steps, way = kit.piece("glass_steps", GLAZED, dither=0.0), kit.piece("glass_way", GLAZED, dither=0.0)
     wall = kit.piece("terrace_wall", GLAZED, dither=0.02)
+    curb = kit.dots.add(ids(CURB), np.ones((6, 3)))
     for (y, x), letter in np.ndenumerate(plan):
         here = np.s_[y * 16 : y * 16 + 16, x * 16 : x * 16 + 16]
         if letter == "=":
             picture[here] = steps[16:32, 16:32]
         elif letter == "_":
             picture[here] = way[(y % 2 + 1) * 16 :, (x % 2 + 1) * 16 :][:16, :16]
-        elif letter == "#":
-            row = next(n for n in range(4) if plan[y - n - 1, x] != "#")
+        elif letter in "#O":
+            row = next(n for n in range(4) if y == n or plan[y - n - 1, x] not in "#O")
             picture[here] = wall[row * 16 :, (x % 2 + 1) * 16 :][:16, :16]
-        elif letter in "GH" and y < BACK:
+        elif letter in "GHC" and y < back:
             continue
         elif letter != "@":
             picture[here] = slabs[here]
+    beyond = np.pad(plan == "@", 1, constant_values=True)
+    for x, y in cells(plan, "r"):
+        for beside, edge in ((x, slice(0, 6)), (x + 2, slice(10, 16))):
+            if beyond[y + 1, beside]:
+                picture[y * 16 : y * 16 + 16, x * 16 : x * 16 + 16][:, edge] = curb
     return picture
 
 
@@ -63,7 +72,7 @@ def railing(kit, plan):
     whole, (left, foot) = kit.piece("glass_rail"), THINGS["glass_rail"][1]
     middle = whole[:, left - 8 : left + 8]
     return [(Thing(middle, None, (0, foot)), x * 16, y * 16 + 14) for x, y in cells(plan, "r")
-            if x + 1 < plan.shape[1] and "r" in (plan[y, x - 1], plan[y, x + 1])]
+            if 0 < x < plan.shape[1] - 1 and "r" in (plan[y, x - 1], plan[y, x + 1])]
 
 
 def add_houses(yard, houses):
@@ -87,7 +96,7 @@ def add_lamp_house(yard):
 def add_newels(yard, plan):
     """A post on both sides of each flight of steps."""
     for x, y in cells(plan, "="):
-        if plan[y + 1, x] != "=":
+        if y + 1 == len(plan) or plan[y + 1, x] != "=":
             for beside, edge in ((x - 1, x * 16 - 2), (x + 1, x * 16 + 18)):
                 if plan[y, beside] == "#":
                     yard.add(yard.kit.thing("newel", shadow=False), edge, y * 16 + 14)
@@ -98,7 +107,7 @@ def add_places(yard, plan):
     for letter, (name, middle, shaded) in PLACES.items():
         for x, y in cells(plan, letter):
             yard.add(yard.kit.thing(name, shadow=shaded), x * 16 + middle, y * 16 + 14)
-    for x, y in cells(plan, "b"):
+    for x, y in cells(plan, "k"):
         yard.add("glass_bench", x * 16 + 8, y * 16 + 13)
     for letter, name, middle in (("S", "sundial", 32), ("P", "parasols", 24)):
         for x, y in cells(plan, letter)[:1]:

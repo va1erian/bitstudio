@@ -6,14 +6,14 @@ the game cover on every machine is left out; at the sides of that wider picture 
 """
 
 from develop import drawn
-from palettes import AURORA, EVENING, FIRE, NIGHT, PEAKS, SKY, STONE, WILDS, WOODS
+from palettes import AURORA, EVENING, FIRE, GLAZED, NIGHT, PEAKS, SKY, STONE, WILDS, WOODS
 
 SCENES = {"meadow": EVENING, "woods": WOODS, "wilds": WILDS, "cavern": STONE, "lair": FIRE, "camp": NIGHT, "title": SKY,
           "peaks": PEAKS,
-          "tundra": AURORA}
+          "tundra": AURORA, "roofs": GLAZED}
 # What is covered: rows and columns.
 FIGHT = slice(152, 216), slice(40, 216)
-COVERED = {**dict.fromkeys(("meadow", "woods", "wilds", "cavern", "lair", "peaks", "tundra"), FIGHT),
+COVERED = {**dict.fromkeys(("meadow", "woods", "wilds", "cavern", "lair", "peaks", "tundra", "roofs"), FIGHT),
            "camp": (slice(0, 112), slice(32, 224))}
 
 

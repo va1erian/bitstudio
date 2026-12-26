@@ -203,6 +203,11 @@ def great_lamp(up, y=24):
     lump(gilt(), (2.6, 2.6, 2.6), (0, y, up + 61), detail=3)
 
 
+def lens():
+    """The great lamp as one sees it on the roof, six cells wide."""
+    great_lamp(0, 30)
+
+
 def heart():
     """The sign of the hospital: a coral heart on white."""
     box(gilt(), (16, 2.4, 14), (0, 0, 7), bevel=0.6)
@@ -212,4 +217,4 @@ def heart():
         box(coral(), (5.2, 1.6, 4.4), (side * 1.3, -2, 6.0), (0, side * 45, 0), bevel=0.4)
 
 
-THINGS = {make.__name__: make for make in (glass_house, glass_wing, lamp_tower, heart)}
+THINGS = {make.__name__: make for make in (glass_house, glass_wing, lamp_tower, lens, heart)}

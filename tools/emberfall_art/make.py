@@ -20,14 +20,18 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
+import bright
 import castle
 import cave
 import coast
 import effects
 import farm
+import glassroad
 import haven
 import house
+import lamphouse
 import mountains
+import parlour
 import people
 import scenery
 import space
@@ -39,7 +43,7 @@ import world
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import FROST, HALL, HARBOUR, LAND, ROOM, STONE, TOWN, fit
+from palettes import FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, ROOM, STONE, TOWN, fit
 from thrift import saved
 
 AREAS = {
@@ -51,9 +55,13 @@ AREAS = {
     "castle": (castle, HALL, ROOM),
     "coast": (coast, FROST, HARBOUR),
     "haven": (haven, FROST, HARBOUR),
+    "brightholm": (bright, GLAZED, GARDEN),
+    "parlour": (parlour, GLAZED, GARDEN),
+    "glassroad": (glassroad, LAND, GLAZED),
+    "lamphouse": (lamphouse, GLAZED, GARDEN),
 }
 # How many tiles the ground of an area may take, where it would take more than there are.
-MOST = {"mountains": 695}
+MOST = {"mountains": 695, "brightholm": 730}
 
 # Where the boat goes: see `sail.rv`.
 SAILED = ("world", "coast")
@@ -92,7 +100,7 @@ def main():
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(),
              "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth()}
+             "dead_hearth": haven.dead_hearth(), "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
         save(sheet, f"{name}.png")
