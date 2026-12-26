@@ -57,11 +57,11 @@ blocks of 4 by 4 pixels, *measured*:
 
 | Playfield palettes | Distance |
 |---|---|
-| 2, in Mega Drive colours | 3.87 |
-| 2, as it is on a Super Nintendo | 3.22 |
-| 2, with fitted colours | 2.07 |
-| 4, with fitted colours | 1.41 |
-| 7, with fitted colours | 1.35 |
+| 2, in Mega Drive colours | 3.86 |
+| 2, as it is on a Super Nintendo | 3.20 |
+| 2, with fitted colours | 2.05 |
+| 4, with fitted colours | 1.40 |
+| 7, with fitted colours | 1.37 |
 
 The game's colours are brighter than the renders on purpose, so nearer is not better here.
 The numbers say that past 4 there is nothing left to gain in fidelity.

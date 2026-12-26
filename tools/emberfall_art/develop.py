@@ -8,23 +8,28 @@ from PIL import Image
 import inks
 from colors import COLORS
 from core import INDEX, blank, ids, shift
-from looks import FINE, LOOKS
+from looks import FINE, LOOKS, STEP
 from space import SAMPLES
-from terrain import DARKER as DARKER_NAMES
 
 RENDERS = pathlib.Path(__file__).parents[2] / "target/emberfall_art"
 
 # What each colour is in a shadow.
+SHADES = {
+    "g5": "g3", "g4": "g2", "g3": "g2", "g2": "g1", "g1": "g0", "p3": "p1", "p2": "p1", "p1": "t1",
+    "c5": "c3", "c4": "c2", "c3": "c2", "c2": "c1", "c1": "c0",
+}
 DARKER = np.arange(len(INDEX) + 1)
-for _light, _dark in DARKER_NAMES.items():
+for _light, _dark in SHADES.items():
     DARKER[INDEX[_light]] = INDEX[_dark]
 
 # The light on white clay at which a material shows its next colour.
 STEPS = (0.24, 0.38, 0.64)
 # Where it shows nothing but its first and its last one, and how wide the dither is
-# between two colours: 1 leaves no even areas, and 0 has hard edges.
+# between two colours: 1 leaves no even areas, and 0 has hard edges. Monsters are
+# larger, and have less of it.
 DARK, BRIGHT = 0.08, 0.95
 MIXED = 0.8
+MIXED_LARGE = 0.45
 
 
 def samples(name):
@@ -38,7 +43,7 @@ def samples(name):
 def materials(name):
     """The material that each pixel shows most of, or -1."""
     seen = samples(f"{name}-looks")
-    number = np.round(seen[..., 0] * 25.5).astype(int) * (seen[..., 3] > 0.5) - 1
+    number = np.round(seen[..., 0] * 255 / STEP).astype(int) * (seen[..., 3] > 0.5) - 1
     share = np.stack([(number == n).mean(-1) for n in range(len(LOOKS))], -1)
     best = np.where(share.sum(-1) >= 0.5, share.argmax(-1), -1)
     for look, enough in FINE.items():
@@ -55,11 +60,11 @@ def light(name, best, number):
     return (bright * own).sum(-1) / np.maximum(own.sum(-1), 1)
 
 
-def person(name):
+def person(name, mixed=MIXED):
     """Somebody, drawn with the colours of `LOOKS`, and a line around them. Where the
     light turns, two colours mix in the pattern that the scenery has too."""
     best, number = materials(name)
-    level = levels(light(name, best, number))
+    level = levels(light(name, best, number), mixed)
     out = blank(best.shape[1], best.shape[0])
     for n, (_, ramp, _) in enumerate(LOOKS.values()):
         here = best == n
@@ -67,13 +72,13 @@ def person(name):
     return contoured(out, best)
 
 
-def levels(value):
+def levels(value, mixed=MIXED):
     """Which of its four colours a material shows in a light, dithered."""
     height, width = value.shape
     pattern = np.tile(inks.DITHER, (height // 4, width // 4))
     # A step lies halfway between two colours.
     exact = np.interp(value, (DARK, *STEPS, BRIGHT), (0, 0.5, 1.5, 2.5, 3))
-    return np.clip(np.round(exact + pattern * MIXED), 0, 3).astype(int)
+    return np.clip(np.round(exact + pattern * mixed), 0, 3).astype(int)
 
 
 def contoured(picture, best):

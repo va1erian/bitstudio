@@ -1,16 +1,16 @@
-"""The ground of the village for Blender's Python: grass, roads and a pond.
+"""The grounds of the areas for Blender's Python: grass, roads, beaches, water and rock.
 
-What is at a place depends only on the cells around it, and on where in its cell it is.
-So `village.py` can use one piece for all places that are alike.
+What is at a place depends only on the cells around it, and on where in its cell it is:
+see `swatch.py`.
 """
 
 import math
 
 import numpy as np
 
-from plans import VILLAGE
-from space import CELL, SQUASH, SURFACES
+from space import CELL, SQUASH
 from studio import lay_mesh
+from swatch import ROAD, ROCK, SAND, WATER, sheet
 
 # Steps of the mesh in a pixel.
 FINE = 1.5
@@ -34,14 +34,14 @@ def near(kinds, x, y):
     return total
 
 
-def waves(x, y, seed, low, high):
-    """Noise from -1 to 1 that repeats in every cell."""
+def waves(x, y, seed, low, high, period=CELL):
+    """Noise from -1 to 1 that repeats, or it does so in every cell."""
     chance = np.random.default_rng(seed)
     total = np.zeros_like(x)
     for _ in range(18):
         kx, ky = chance.integers(-high, high + 1, 2)
         if low <= math.hypot(kx, ky) <= high:
-            total += np.sin(math.tau * (kx * x + ky * y) / CELL + chance.uniform(0, math.tau))
+            total += np.sin(math.tau * (kx * x + ky * y) / period + chance.uniform(0, math.tau))
     return total / np.abs(total).max()
 
 
@@ -50,28 +50,81 @@ def step(value, sharp=9.0):
     return 1 / (1 + np.exp(-(value - 0.5) * sharp))
 
 
-def ground():
-    """All of it, as one surface with a colour at each corner."""
-    width, height = SURFACES["ground"]
+def lit(color, light):
+    """A colour, lighter and darker over an area."""
+    return np.array(color) * light[..., None]
+
+
+def mixed(under, over, share):
+    return under * (1 - share[..., None]) + over * share[..., None]
+
+
+def swatches(area):
+    """The sheet of an area: its cells, and the places of a fine mesh in pixels."""
+    cells = sheet(area)
+    height, width = (side * CELL for side in cells.shape)
     x, y = np.meshgrid(np.arange(-8, width + 8, 1 / FINE), np.arange(-8, height + 8, 1 / FINE))
+    return cells, x, y
+
+
+def lay(cells, x, y, height, color):
+    """Puts the mesh of a sheet below the camera."""
+    rows, columns = cells.shape
+    lay_mesh(x - columns * CELL / 2, -(y - rows * CELL / 2) / SQUASH, height, color)
+
+
+def land(area):
+    """Grass, roads, beaches and water, as one surface with a colour at each corner."""
+    cells, x, y = swatches(area)
     rough, fine = waves(x, y, 5, 1, 2), waves(x, y, 6, 2, 4)
-    road = step(near(np.isin(VILLAGE, ["-", "u"]), x, y) + 0.05 * fine)
-    pond = step(near(VILLAGE == "~", x, y) + 0.04 * fine, 12)
+    road = step(near(cells == ROAD, x, y) + 0.05 * fine)
+    pond = step(near(cells == WATER, x, y) + 0.04 * fine, 12)
+    # A beach goes on below the water.
+    beach = step(near(np.isin(cells, [SAND, WATER]), x, y) + 0.05 * fine) * near(cells == SAND, x, y).clip(0, 0.12) / 0.12
     # A few hollows in the road, and long low waves, twice in each cell from north to south.
     pebbles = np.clip(waves(x, y, 12, 2, 4) - 0.62, 0, 1)
     bend = 1.1 * np.sin(math.tau * x / CELL) + 0.5 * np.sin(2 * math.tau * x / CELL + 1)
     ripples = np.clip(np.sin(2 * math.tau * y / CELL + bend), 0.55, 1) ** 2 - 0.3
-    turf = np.array((0.085, 0.27, 0.035)) * (1 + 0.08 * rough + 0.12 * fine)[..., None]
-    earth = np.array((0.50, 0.29, 0.115)) * (1 + 0.16 * rough + 0.10 * fine - 0.9 * pebbles)[..., None]
-    water = np.array((0.030, 0.125, 0.36)) * (1 + 1.7 * ripples)[..., None]
-    high = 0.8 * fine + 0.5 * rough
-    height_of = high * (1 - road) + (0.35 * fine - 2.6) * road
-    # A lip of turf over the road, and a bank of earth around the pond.
-    height_of += 1.4 * np.exp(-((road - 0.25) / 0.16) ** 2)
-    color = turf * (1 - road[..., None]) + earth * road[..., None]
-    bank = np.exp(-((pond - 0.42) / 0.30) ** 2)[..., None]
-    foam = np.exp(-((pond - 0.86) / 0.10) ** 2)[..., None]
-    color = color * (1 - bank) + np.array((0.60, 0.40, 0.20)) * bank
-    color = np.where(pond[..., None] > 0.7, water * (1 - foam) + np.array((0.55, 0.80, 0.95)) * foam, color)
-    height_of = height_of * (1 - pond) - 5.0 * pond
-    lay_mesh(x - width / 2, -(y - height / 2) / SQUASH, height_of, color)
+    dunes = np.sin(math.tau * (y * 2 + 2.4 * np.sin(math.tau * x / CELL)) / CELL)
+    color = lit((0.085, 0.27, 0.035), 1 + 0.08 * rough + 0.12 * fine)
+    color = mixed(color, lit((0.50, 0.29, 0.115), 1 + 0.16 * rough + 0.10 * fine - 0.9 * pebbles), road)
+    color = mixed(color, lit((0.78, 0.51, 0.25), 1 + 0.10 * dunes + 0.05 * fine), beach)
+    water = lit((0.030, 0.125, 0.36), 1 + 1.7 * ripples)
+    height = (0.8 * fine + 0.5 * rough) * (1 - road) + (0.35 * fine - 2.6) * road
+    height = height * (1 - beach) + (0.5 * dunes - 2.2) * beach
+    # A lip of turf over the road and the beach, and a bank of earth around the water.
+    for edge in (road, beach):
+        height += 1.4 * np.exp(-((edge - 0.25) / 0.16) ** 2)
+    bank = np.exp(-((pond - 0.42) / 0.30) ** 2)
+    foam = np.exp(-((pond - 0.86) / 0.10) ** 2)
+    color = mixed(color, np.array((0.60, 0.40, 0.20)), bank * (1 - 0.6 * beach))
+    color = np.where(pond[..., None] > 0.7, mixed(water, np.array((0.55, 0.80, 0.95)), foam), color)
+    lay(cells, x, y, height * (1 - pond) - 5.0 * pond, color)
+
+
+def rock():
+    """The top of the rock around the rooms of the cave, which gets lost in the dark."""
+    cells, x, y = swatches("cave")
+    rough, fine = waves(x, y, 31, 1, 2), waves(x, y, 32, 2, 4)
+    room = near(cells != ROCK, x, y)
+    away = np.clip(room * 2.3 - 0.3 + 0.10 * rough + 0.08 * fine, 0, 1)
+    color = lit((0.36, 0.25, 0.28), away ** 1.5 * (1 + 0.25 * fine)) + np.array((0.004, 0.002, 0.014))
+    lay(cells, x, y, 2.6 * rough * away + 1.6 * fine * away - 7 * (1 - away), color)
+
+
+def worn(size=64):
+    """The floor of the cave: large slabs, worn, with cracks between them."""
+    x, y = np.meshgrid(np.arange(-size, size, 1 / FINE), np.arange(-size, size, 1 / FINE))
+    chance = np.random.default_rng(71)
+    first, second = np.full(x.shape, 1e9), np.full(x.shape, 1e9)
+    tone = np.zeros(x.shape)
+    for px, py, light in chance.uniform(0, 1, (15, 3)):
+        dx = (x - px * size + size / 2) % size - size / 2
+        dy = (y - py * size + size / 2) % size - size / 2
+        far = np.hypot(dx, dy)
+        tone = np.where(far < first, light, tone)
+        first, second = np.minimum(first, far), np.where(far < first, first, np.minimum(second, far))
+    crack = np.exp(-((second - first) / 1.3) ** 2)
+    fine = waves(x, y, 72, 4, 12, size)
+    color = lit((0.215, 0.120, 0.170), (0.86 + 0.30 * tone) * (1 + 0.10 * fine) * (1 - 0.62 * crack))
+    lay_mesh(x, -y / SQUASH, 0.5 * fine - 1.8 * crack + 0.8 * tone, color)

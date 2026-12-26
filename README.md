@@ -14,7 +14,7 @@ Super Nintendo (left to right).*
 
 ![Emberfall: the village on the PC, a fight on the Mega Drive, the wyrm on the Super Nintendo](docs/images/emberfall.png)
 
-*[Emberfall](examples/emberfall), a small role-playing game: the same painted scenes
+*[Emberfall](examples/emberfall), a small role-playing game: the same scenes
 on every machine, diced heroes, an overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
 
 ![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)

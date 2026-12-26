@@ -3,6 +3,7 @@
 Arguments after `--`: the folder for the renders, then the names of those to make.
 """
 
+import functools
 import math
 import pathlib
 import sys
@@ -13,17 +14,33 @@ from mathutils import Matrix, Vector
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
-import studio  # noqa: E402
+import beasts  # noqa: E402
+import depths  # noqa: E402
+import giants  # noqa: E402
+import grotto  # noqa: E402
+import ground  # noqa: E402
+import land  # noqa: E402
+import logo  # noqa: E402
+import night  # noqa: E402
 import room  # noqa: E402
+import studio  # noqa: E402
+import swatch  # noqa: E402
+import treasure  # noqa: E402
+import vistas  # noqa: E402
 import yard  # noqa: E402
 from costumes import dress  # noqa: E402
-from ground import ground  # noqa: E402
 from solids import UNIT  # noqa: E402
-from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, PEOPLE_SQUASH, SAMPLES,  # noqa: E402
-                   SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER,
-                   WALKER_AT)
+from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, LOGO_HIGH,  # noqa: E402
+                   LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, SAMPLES, SCENE, SCENE_SQUASH,
+                   SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
-MODELS = {**yard.THINGS, **room.THINGS}
+MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS}
+FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES,
+          "village_ground": functools.partial(ground.land, "village"),
+          "world_ground": functools.partial(ground.land, "world")}
+SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES}
+BODIES = {**beasts.BODIES, **giants.BODIES}
 
 
 def shoot(scene, size, at, path, squash=SQUASH, clear=True):
@@ -100,6 +117,23 @@ def person(name, out):
     light_and_looks(scene, size, at, out, name, PEOPLE_SQUASH)
 
 
+def monster(name, out):
+    """Somebody whom one fights."""
+    size, at, turn = MONSTERS[name]
+    scene = new_scene()
+    BODIES[name]()
+    pivot().rotation_euler.z = -math.radians(turn)
+    light_and_looks(scene, size, at, out, name, PEOPLE_SQUASH)
+
+
+def prop(name, out):
+    """Something small that is a sprite."""
+    size, at = PROPS[name]
+    scene = new_scene()
+    treasure.PROPS[name]()
+    light_and_looks(scene, size, at, out, name, SQUASH)
+
+
 def thing(name, out):
     """Renders a thing, and the shadow that it throws on a white ground."""
     size, at = THINGS[name]
@@ -118,21 +152,43 @@ def thing(name, out):
 
 def surface(name, out):
     """Renders something that fills its picture."""
-    size = SURFACES[name]
+    size = SIZES[name]
     scene = new_scene()
     # Gaps show something dark, and not the sky.
     studio.floor((0.02, 0.01, 0.012)).visible_camera = True
     bpy.context.object.location.z = -2
-    {"ground": ground, **room.SURFACES}[name]()
+    FILLED[name]()
     shoot(scene, size, (size[0] // 2, size[1] // 2), out / f"{name}.png", clear=False)
+
+
+def title_name(name, out):
+    """Renders the name of the game."""
+    scene = new_scene()
+    logo.logo()
+    light_and_looks(scene, LOGO, (LOGO[0] // 2, LOGO_TOP + LOGO_HIGH), out, name, 0.0)
+
+
+def scene_of(name, out):
+    """Renders a whole scene."""
+    scene = new_scene()
+    VISTAS[name]()
+    shoot(scene, SCENE, (0, HORIZON), out / f"{name}.png", SCENE_SQUASH, clear=False)
+
+
+def maker(name):
+    """The function that renders what is called so."""
+    for known, make in ((THINGS, thing), (FILLED, surface), (MONSTERS, monster), (PROPS, prop),
+                        (VISTAS, scene_of), (("logo",), title_name)):
+        if name in known:
+            return make
+    return person
 
 
 def main():
     arguments = sys.argv[sys.argv.index("--") + 1:]
     out = pathlib.Path(arguments[0])
     for name in arguments[1:]:
-        make = thing if name in THINGS else surface if name in SURFACES else person
-        make(name, out)
+        maker(name)(name, out)
 
 
 if __name__ == "__main__":
