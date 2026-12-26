@@ -151,6 +151,11 @@ impl GameView {
         self.control.invalidate();
     }
 
+    /// The node that holds the keyboard when the game is played.
+    pub fn view_id(&self) -> WidgetId {
+        self.control.id()
+    }
+
     /// Takes the keyboard.
     pub fn focus(&self) {
         self.control.focus();

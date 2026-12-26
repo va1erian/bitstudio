@@ -48,6 +48,7 @@ pub const SECTIONS: &[Section] = &[
             "guide/sound.md": "Sound and music",
             "guide/machines.md": "Three machines",
             "guide/ide.md": "Working in BitStudio",
+            "guide/debugging.md": "Debugging",
         ],
     },
     Section {

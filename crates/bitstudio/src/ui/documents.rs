@@ -8,7 +8,6 @@ use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
 use crate::model::document::Document;
 use crate::model::highlight::{RivetHighlighter, SoundHighlighter};
-use crate::model::marks;
 use bitstudio_editors::PictureCommand;
 use rivet_compiler::is_sound_file;
 use std::cell::RefCell;
@@ -16,9 +15,7 @@ use std::rc::Rc;
 use std::time::Instant;
 use xui::arrange::{Handle, Layout, LayoutExt, build, column};
 use xui::{Dip, Ui};
-use xui_code_editor::{
-    Completion, CompletionItem, Editor, FontConfig, Marker, MarkerKind, Options, Query,
-};
+use xui_code_editor::{Completion, CompletionItem, Editor, FontConfig, Options, Query};
 
 /// The lines to show below one that is gone to.
 const FOLLOWING: usize = 12;
@@ -82,9 +79,13 @@ fn new_editor(
     index: Rc<RefCell<Index>>,
 ) -> xui::backend::Result<Editor<Msg>> {
     let editor = plain_editor(ui, id, language)?;
-    if language == Language::Plain {
-        return Ok(editor);
-    }
+    // Only the project's code can have breakpoints; elsewhere, also in the
+    // sources of the language, the margin places the caret.
+    let editor = match language {
+        Language::Plain => return Ok(editor),
+        Language::Sounds => editor,
+        Language::Code => editor.on_gutter_click(move |line| Some(Msg::GutterClicked(id, line))),
+    };
     let sounds = language == Language::Sounds;
     Ok(editor.with_completer(move |text: &str, caret: usize| {
         let offer = complete::offer(&index.borrow(), text, caret, sounds)?;
@@ -223,7 +224,7 @@ impl Studio {
         // A picture moved here may have unsaved changes already.
         self.retitle(self.tabs.len() - 1);
         self.select_tab(self.tabs.len() - 1);
-        self.mark_problems();
+        self.show_markers();
         // Another window can send a tab here while a form is open.
         self.raise_form();
         Ok(())
@@ -278,10 +279,19 @@ impl Studio {
         if text == page.document.text() {
             return;
         }
+        let before = page.document.text().to_owned();
         page.document.set_text(&text);
         if page.document.text() != text {
             show_text(page);
         }
+        let document = &page.document;
+        self.breakpoints
+            .edited(&document.name, &before, document.text());
+        self.debugger
+            .text_edited(&document.name, &before, document.text());
+        let name = document.name.clone();
+        self.code_changed(&name);
+        self.show_markers();
         self.retitle(index);
         self.debounce.touch(Instant::now());
         self.sounds_edited();
@@ -350,6 +360,7 @@ impl Studio {
         if let Some(guide) = self.tabs[index].guide() {
             guide.remember();
         }
+        self.drop_unsaved_moves(index);
         self.tabs.remove(index);
         // The page's widgets go with it.
         self.widgets.editors.get().remove_page(index);
@@ -366,23 +377,6 @@ impl Studio {
     pub(super) fn close_all_tabs(&mut self) {
         while !self.tabs.is_empty() {
             self.close_tab(self.tabs.len() - 1);
-        }
-    }
-
-    /// Underlines each problem in the editor of its file.
-    pub(super) fn mark_problems(&self) {
-        for page in self.tabs.iter().filter_map(Tab::text) {
-            let markers = self
-                .problems
-                .iter()
-                .filter_map(|p| p.place.as_ref())
-                .filter(|place| place.file == page.document.name)
-                .map(|place| {
-                    let span = marks::span(page.document.text(), place);
-                    Marker::new(span.line, span.start, span.end, MarkerKind::Error)
-                })
-                .collect();
-            page.editor.get().set_markers(markers);
         }
     }
 

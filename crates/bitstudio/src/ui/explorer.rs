@@ -1,5 +1,6 @@
 //! The tree of the project's files and the changes made to them.
 
+use super::debugger::is_code;
 use super::form::{Form, Purpose};
 use super::msg::Msg;
 use super::state::Studio;
@@ -246,7 +247,13 @@ impl Studio {
         if self.picture_open_in(from) {
             return Err(format!("Close the tab editing {from} first."));
         }
+        let code = holds_code(&root, from) || is_code(&to);
         files::rename(&root, from, &to)?;
+        self.breakpoints.renamed(from, &to);
+        self.debugger.renamed(from, &to);
+        if code {
+            self.code_is_newer();
+        }
         for index in 0..self.tabs.len() {
             let Some(page) = self.tabs[index].text_mut() else {
                 continue;
@@ -259,6 +266,7 @@ impl Studio {
             }
             self.retitle(index);
         }
+        self.show_markers();
         self.selected = Some(to);
         self.refresh_tree();
         self.request_check();
@@ -278,9 +286,23 @@ impl Studio {
         while let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
             self.close_tab(index);
         }
+        self.breakpoints.removed(name);
+        self.code_changed(name);
+        self.show_markers();
         self.selected = None;
         self.refresh_tree();
         self.request_check();
         Ok(())
     }
+}
+
+/// Whether `name` is a file of the program, or a folder with one in it.
+fn holds_code(root: &Path, name: &str) -> bool {
+    if !root.join(name).is_dir() {
+        return is_code(name);
+    }
+    // What cannot be listed to the end may hold some.
+    files::scan_folder(root, name).map_or(true, |(nodes, more)| {
+        more || nodes.iter().any(|n| !n.folder && is_code(&n.name))
+    })
 }

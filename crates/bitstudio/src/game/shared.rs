@@ -1,10 +1,11 @@
 //! What the game thread and the window share. Nothing queues up: the window
 //! gets the newest picture, and is signalled once until it takes it.
 
+use super::debug::Snapshot;
 use rivet_machine::Pad;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// The most log lines kept while the window is busy; older ones are dropped.
 const MOST_LINES: usize = 500;
@@ -31,6 +32,9 @@ pub enum Signal {
     Failed(String),
     /// A screenshot was written, or why not.
     Saved(Result<PathBuf, String>),
+    /// A snapshot of the debugged program waits in
+    /// [`GameSession::take_snapshot`](super::GameSession::take_snapshot).
+    Debug,
 }
 
 #[derive(Default)]
@@ -44,6 +48,10 @@ pub(super) struct Shared {
     frames: AtomicU64,
     /// Frames per second, in tenths.
     speed: AtomicU32,
+    snapshot: Mutex<Option<Snapshot>>,
+    /// Up while something waits for the thread, which may be deep in a frame
+    /// of a debugged program.
+    interrupt: Arc<AtomicBool>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -75,6 +83,34 @@ impl Shared {
 
     pub(super) fn take_log(&self) -> Vec<String> {
         std::mem::take(&mut lock(&self.log))
+    }
+
+    /// Keeps `snapshot` as the newest; true when the window must be told.
+    pub(super) fn put_snapshot(&self, snapshot: Snapshot) -> bool {
+        lock(&self.snapshot).replace(snapshot).is_none()
+    }
+
+    pub(super) fn take_snapshot(&self) -> Option<Snapshot> {
+        lock(&self.snapshot).take()
+    }
+
+    /// Whether a snapshot has not been taken yet.
+    pub(super) fn snapshot_waits(&self) -> bool {
+        lock(&self.snapshot).is_some()
+    }
+
+    /// The flag a debugger stops running for.
+    pub(super) fn interrupt_flag(&self) -> Arc<AtomicBool> {
+        self.interrupt.clone()
+    }
+
+    pub(super) fn interrupt(&self) {
+        self.interrupt.store(true, Ordering::Release);
+    }
+
+    /// Lowers the flag; to be done before looking for what raised it.
+    pub(super) fn settle(&self) {
+        self.interrupt.swap(false, Ordering::AcqRel);
     }
 
     pub(super) fn set_pads(&self, pads: [Pad; 2]) {

@@ -10,7 +10,7 @@ use rivet_mir::Target;
 use crate::audio::Synth;
 use crate::image::Image;
 use crate::video::Video;
-use crate::vm::{Fault, Vm};
+use crate::vm::{Fault, Probe, Unwatched, Vm};
 
 /// The instructions one step may run before the program is considered stuck.
 pub const DEFAULT_BUDGET: u32 = 50_000_000;
@@ -76,22 +76,75 @@ impl PcMachine {
         self.state.instructions
     }
 
-    /// Runs the program up to its next `EndFrame`.
-    fn run_frame(&mut self) -> Result<(), MachineError> {
-        let mut left = self.budget;
-        let result = loop {
-            let call = match self.state.vm.run(&self.image, &mut left) {
-                Ok(call) => call,
-                Err(fault) => break Err(self.describe(&fault)),
+    /// Why the program stopped for good, until a reset.
+    pub(crate) fn failure(&self) -> Option<&MachineError> {
+        self.state.failure.as_ref()
+    }
+
+    /// The instructions one frame may run.
+    pub(crate) fn budget(&self) -> u32 {
+        self.budget
+    }
+
+    pub(crate) fn image(&self) -> &Image {
+        &self.image
+    }
+
+    pub(crate) fn vm(&self) -> &Vm {
+        &self.state.vm
+    }
+
+    /// Holds `pads` for the frame that is about to begin.
+    pub(crate) fn set_pads(&mut self, pads: [Pad; 2]) {
+        self.state.pads = pads;
+    }
+
+    /// Runs on in the current frame, taking instructions out of `left`, the
+    /// rest of its budget. True when the frame ended, with its picture and
+    /// sound made; false when `probe` stopped it first.
+    pub(crate) fn advance<P: Probe>(
+        &mut self,
+        left: &mut u32,
+        probe: &mut P,
+    ) -> Result<bool, MachineError> {
+        let result = self.run_to_end_frame(left, probe);
+        self.state.instructions = self.budget - *left;
+        match &result {
+            Ok(true) => self.present(),
+            Ok(false) => {}
+            Err(error) => self.state.failure = Some(error.clone()),
+        }
+        result
+    }
+
+    fn run_to_end_frame<P: Probe>(
+        &mut self,
+        left: &mut u32,
+        probe: &mut P,
+    ) -> Result<bool, MachineError> {
+        loop {
+            let call = match self.state.vm.run(&self.image, left, probe) {
+                Ok(Some(call)) => call,
+                Ok(None) => return Ok(false),
+                Err(fault) => return Err(self.describe(&fault)),
             };
             match self.state.hardware(&self.image, &call) {
-                Ok(true) => break Ok(()),
+                Ok(true) => return Ok(true),
                 Ok(false) => {}
-                Err(message) => break Err(self.located(message)),
+                Err(message) => return Err(self.located(message)),
             }
-        };
-        self.state.instructions = self.budget - left;
-        result
+        }
+    }
+
+    /// Draws the frame that ended and makes its sound.
+    fn present(&mut self) {
+        let state = &mut self.state;
+        state.video.render();
+        state.video.clear_sprites();
+        state.video.send_canvas();
+        state.synth.render(&mut state.audio);
+        let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
+        state.audio.drain(..excess);
     }
 
     /// `message`, prefixed with the source position of the failing
@@ -136,19 +189,9 @@ impl Machine for PcMachine {
         if let Some(failure) = &self.state.failure {
             return Err(failure.clone());
         }
-        self.state.pads = pads;
-        if let Err(error) = self.run_frame() {
-            self.state.failure = Some(error.clone());
-            return Err(error);
-        }
-        let state = &mut self.state;
-        state.video.render();
-        state.video.clear_sprites();
-        state.video.send_canvas();
-        state.synth.render(&mut state.audio);
-        let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
-        state.audio.drain(..excess);
-        Ok(())
+        self.set_pads(pads);
+        let mut left = self.budget;
+        self.advance(&mut left, &mut Unwatched).map(drop)
     }
 
     fn picture(&self) -> &[u8] {

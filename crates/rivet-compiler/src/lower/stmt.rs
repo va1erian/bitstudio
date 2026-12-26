@@ -33,6 +33,10 @@ impl<'a> Lowerer<'_, 'a> {
                 });
                 return ends;
             }
+            StmtKind::Query(query, body) => {
+                let _ = self.scoped(|l| l.query(stmt.span, query, body));
+                return false;
+            }
             StmtKind::Break => self.out.push(Stmt::Break),
             StmtKind::Continue => self.out.push(Stmt::Continue),
             other => {
@@ -82,7 +86,6 @@ impl<'a> Lowerer<'_, 'a> {
                 inclusive,
                 body,
             } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
-            StmtKind::Query(query, body) => self.scoped(|l| l.query(query, body)),
             _ => unreachable!("handled by `stmt`"),
         }
     }

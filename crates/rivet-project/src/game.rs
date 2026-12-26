@@ -27,9 +27,7 @@ impl Game {
     ///
     /// When the program does not fit the machine.
     pub fn build(program: &Program) -> Result<Game, Problem> {
-        let failed = |e: &dyn std::fmt::Display| {
-            Problem::general(format!("{}: {e}", program.target.title()))
-        };
+        let failed = |e: &dyn std::fmt::Display| Problem::backend(program.target, e);
         let (bytes, listing, footprint) = match program.target {
             Target::Pc => {
                 let image = rivet_pc::build(program).map_err(|e| failed(&e))?;

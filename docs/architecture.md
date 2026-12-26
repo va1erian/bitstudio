@@ -255,6 +255,24 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
 
+## Debugging
+
+Only programs for the PC are debugged. A debug build is a build of its own, so what
+is run or exported otherwise is the same with and without a debugger.
+
+- **The compiler** (`rivet_compiler::compile_debug`) makes a `rivet_mir::debug::DebugInfo`
+  beside the program: names, types and scopes of variables, components, systems. The
+  program behaves the same, but has a mark for each statement and a place of its own
+  for each variable. Functions of the library are not in the table, which is why the
+  debugger passes over them.
+- **The machine** (`rivet_pc::debug`) runs the same bytecode as `rivet_pc::PcMachine`.
+  The VM is generic over a `Probe` that is asked before every instruction; the one of a
+  plain run does nothing and compiles away. A `Debugger` stops only before a statement,
+  never inside one, and what it says of the program is copied out for another thread.
+- **The game thread** (`bitstudio`, `game/runner.rs`) has one loop for both: a plain and
+  a debugged game are two `Engine`s in it. A command to a debugged game interrupts a
+  frame that runs long.
+
 ## The IDE
 
 `bitstudio` is one xui app: `ui::Studio` holds the widgets and takes every
@@ -269,6 +287,12 @@ headless tests, the desktop window and the IDE's game view treat them alike.
 - **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
   picture, the log and the pads with the window; nothing queues up, so a slow
   window skips pictures and never slows the game.
+- **The debugger** (`ui/debugger`) is the window's side of a PC game run under
+  `rivet_pc::debug`: a build on a worker thread, then the game thread with a
+  debugger in it. Commands go through `Studio::debug_send`; the game signals that
+  a `Snapshot` waits, and the window takes the newest (`game/debug.rs` has both
+  types). What the panel says is built from a snapshot in `model/debugger`, and a
+  widget is only touched when that changed.
 - **Pictures** open in tabs. The picture editor is a whole xui app of its own,
   run inside the tab with `Ui::embed`. A widget cannot change windows, so moving
   a picture to a window and back closes the editor in one place and builds it in

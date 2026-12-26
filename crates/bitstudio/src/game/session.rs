@@ -1,17 +1,17 @@
 //! One run of a game on its own thread, at 60 frames a second.
 
+use super::debug::{DebugCommand, Snapshot};
+use super::debugged::Debugged;
+use super::plain::Plain;
+use super::runner::{Engine, Order, Runner, contained};
 use super::shared::{Frame, Shared, Signal};
-use crate::jobs::panic_message;
-use rivet_machine::audio::Audio;
-use rivet_machine::pace::Pacer;
-use rivet_machine::{Machine, Pad, picture_png};
+use rivet_machine::Pad;
+use rivet_pc::debug::DebugImage;
 use rivet_project::Game;
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
 
 /// How the game is run.
 #[derive(Clone, Copy, Debug, Default)]
@@ -35,7 +35,7 @@ pub enum Command {
 
 /// A running game. Dropping it stops the thread and waits for it.
 pub struct GameSession {
-    commands: Option<Sender<Command>>,
+    orders: Option<Sender<Order>>,
     shared: Arc<Shared>,
     thread: Option<JoinHandle<()>>,
 }
@@ -47,26 +47,45 @@ impl GameSession {
         options: Options,
         notify: impl Fn(Signal) + Send + 'static,
     ) -> GameSession {
-        let (commands, inbox) = mpsc::channel();
+        GameSession::spawn(notify, move |orders, shared, notify| match game.machine() {
+            Ok(machine) => {
+                let mut plain = Plain::new(machine);
+                Runner::new(&mut plain, options.sound, shared, notify).run(orders);
+            }
+            Err(error) => notify(Signal::Failed(error.to_string())),
+        })
+    }
+
+    /// Starts `image` under the debugger. `setup` is obeyed before the first
+    /// instruction runs, so that breakpoints in `on start` work.
+    pub fn start_debug(
+        image: DebugImage,
+        setup: Vec<DebugCommand>,
+        options: Options,
+        notify: impl Fn(Signal) + Send + 'static,
+    ) -> GameSession {
+        GameSession::spawn(notify, move |orders, shared, notify| {
+            let mut debugged = Debugged::new(image, shared.interrupt_flag());
+            for command in setup {
+                debugged.debug(command);
+            }
+            Runner::new(&mut debugged, options.sound, shared, notify).run(orders);
+        })
+    }
+
+    /// Runs `work` on a new thread, with what connects it to the session.
+    fn spawn<N: Fn(Signal) + Send + 'static>(
+        notify: N,
+        work: impl FnOnce(&Receiver<Order>, Arc<Shared>, &dyn Fn(Signal)) + Send + 'static,
+    ) -> GameSession {
+        let (orders, inbox) = mpsc::channel();
         let shared = Arc::new(Shared::default());
         let worker = shared.clone();
         let thread = std::thread::spawn(move || {
-            contained(&notify, || match game.machine() {
-                Ok(machine) => Runner {
-                    machine,
-                    sound: options.sound.then(Audio::open).flatten(),
-                    shared: worker,
-                    notify: &notify,
-                    paused: false,
-                    failed: false,
-                    frames: 0,
-                }
-                .run(&inbox),
-                Err(error) => notify(Signal::Failed(error.to_string())),
-            });
+            contained(&notify, || work(&inbox, worker, &notify));
         });
         GameSession {
-            commands: Some(commands),
+            orders: Some(orders),
             shared,
             thread: Some(thread),
         }
@@ -74,9 +93,24 @@ impl GameSession {
 
     /// Sends a command. Does nothing when the thread has ended.
     pub fn send(&self, command: Command) {
-        if let Some(commands) = &self.commands {
-            let _ = commands.send(command);
+        self.order(Order::Game(command));
+    }
+
+    /// Sends a command to the debugger; a plain game ignores it.
+    pub fn debug(&self, command: DebugCommand) {
+        self.order(Order::Debug(command));
+    }
+
+    fn order(&self, order: Order) {
+        if let Some(orders) = &self.orders {
+            let _ = orders.send(order);
+            self.shared.interrupt();
         }
+    }
+
+    /// The newest snapshot of a debugged program not yet taken.
+    pub fn take_snapshot(&self) -> Option<Snapshot> {
+        self.shared.take_snapshot()
     }
 
     /// Holds the buttons of the two pads.
@@ -108,137 +142,13 @@ impl GameSession {
 impl Drop for GameSession {
     fn drop(&mut self) {
         // Closing the channel is what ends the loop.
-        self.commands = None;
+        self.orders = None;
+        self.shared.interrupt();
         if let Some(thread) = self.thread.take() {
             // The thread only panics if `notify` does.
             let _ = thread.join();
         }
     }
-}
-
-/// Runs `work`, reporting a panic of the machine as a failure of the game.
-fn contained(notify: &dyn Fn(Signal), work: impl FnOnce()) {
-    if let Err(panic) = catch_unwind(AssertUnwindSafe(work)) {
-        let message = panic_message(panic.as_ref());
-        notify(Signal::Failed(format!("the machine crashed: {message}")));
-    }
-}
-
-struct Runner<'a> {
-    machine: Box<dyn Machine>,
-    sound: Option<Audio>,
-    shared: Arc<Shared>,
-    notify: &'a dyn Fn(Signal),
-    paused: bool,
-    failed: bool,
-    frames: u64,
-}
-
-impl Runner<'_> {
-    fn run(mut self, commands: &Receiver<Command>) {
-        let mut pacer = Pacer::new(Instant::now());
-        let mut samples = Vec::new();
-        let mut measured = (Instant::now(), 0_u64);
-        loop {
-            let waiting = self.paused || self.failed;
-            let command = if waiting {
-                match commands.recv_timeout(Duration::from_millis(100)) {
-                    Ok(command) => Some(command),
-                    Err(RecvTimeoutError::Timeout) => None,
-                    Err(RecvTimeoutError::Disconnected) => return,
-                }
-            } else {
-                match commands.try_recv() {
-                    Ok(command) => Some(command),
-                    Err(TryRecvError::Empty) => None,
-                    Err(TryRecvError::Disconnected) => return,
-                }
-            };
-            if let Some(command) = command {
-                self.obey(command, &mut samples);
-                // A frame stepped or a pause lifted starts a new schedule.
-                pacer = Pacer::new(Instant::now());
-                measured = (Instant::now(), self.frames);
-                continue;
-            }
-            if self.paused || self.failed {
-                self.shared.set_speed(0.0);
-                continue;
-            }
-            self.frame(&mut samples);
-            std::thread::sleep(pacer.wait(Instant::now()));
-            let elapsed = measured.0.elapsed();
-            if elapsed >= Duration::from_millis(500) {
-                let run = self.frames - measured.1;
-                self.shared.set_speed(run as f32 / elapsed.as_secs_f32());
-                measured = (Instant::now(), self.frames);
-            }
-        }
-    }
-
-    fn obey(&mut self, command: Command, samples: &mut Vec<[f32; 2]>) {
-        match command {
-            Command::Pause(paused) => self.paused = paused,
-            Command::Step if self.paused && !self.failed => self.frame(samples),
-            Command::Step => {}
-            Command::Reset => {
-                self.machine.reset();
-                self.failed = false;
-                self.frames = 0;
-                self.shared.set_frames(0);
-                if self.paused {
-                    self.publish();
-                }
-            }
-            Command::Screenshot(path) => {
-                let outcome = save(self.machine.as_ref(), &path).map(|()| path);
-                (self.notify)(Signal::Saved(outcome));
-            }
-        }
-    }
-
-    fn frame(&mut self, samples: &mut Vec<[f32; 2]>) {
-        let outcome = self.machine.step(self.shared.pads());
-        if self.shared.put_log(self.machine.take_log()) {
-            (self.notify)(Signal::Log);
-        }
-        match outcome {
-            Ok(()) => {
-                self.frames += 1;
-                self.shared.set_frames(self.frames);
-                self.machine.take_audio(samples);
-                if let Some(sound) = &self.sound {
-                    sound.push(samples);
-                }
-                samples.clear();
-                self.publish();
-            }
-            Err(error) => {
-                self.failed = true;
-                (self.notify)(Signal::Failed(error.to_string()));
-            }
-        }
-    }
-
-    fn publish(&self) {
-        let (width, height) = self.machine.size();
-        let frame = Frame {
-            width,
-            height,
-            rgba: self.machine.picture().to_vec(),
-        };
-        if self.shared.put_frame(frame) {
-            (self.notify)(Signal::Frame);
-        }
-    }
-}
-
-fn save(machine: &dyn Machine, path: &Path) -> Result<(), String> {
-    let png = picture_png(machine).map_err(|e| e.to_string())?;
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 #[cfg(test)]
@@ -247,6 +157,7 @@ mod tests {
     use crate::testing::TempFolder;
     use rivet_project::{TEMPLATES, Target};
     use std::cell::RefCell;
+    use std::time::{Duration, Instant};
 
     fn wait(until: impl Fn() -> bool) {
         let start = Instant::now();

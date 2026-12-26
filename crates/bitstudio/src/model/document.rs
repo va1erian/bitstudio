@@ -75,6 +75,11 @@ impl Document {
         &self.text
     }
 
+    /// The text as the file has it.
+    pub fn saved_text(&self) -> &str {
+        &self.saved
+    }
+
     /// Takes the editor's text, which may have pasted line ends in it.
     pub fn set_text(&mut self, text: &str) {
         self.text = unix_lines(text);
