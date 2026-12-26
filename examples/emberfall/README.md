@@ -76,7 +76,7 @@ stands.
 
 ## Pictures
 
-The pictures and maps are painted by programs in
+The pictures and maps are made by programs in
 [`tools/emberfall_art`](../../tools/emberfall_art):
 
 ```bash
@@ -92,34 +92,40 @@ is not on the path. `make.py knight-front tree` renders only these again, and
 `check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
 cannot tell apart.
 
-People, the village and the houses are 3D models that were rendered beforehand, as in
-[Clay Rally](../rally):
+All but the letters, the windows, the dice, and the hand, sparkles and
+blows of a fight are 3D models that
+were rendered beforehand, as in [Clay Rally](../rally):
 
 | File | |
 |---|---|
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py` | the body of a person and its poses, and what each of them wears |
-| `yard.py`, `room.py`, `ground.py` | the models of the village, of a house, and the grounds |
+| `beasts.py`, `giants.py`, `treasure.py` | the models of the monsters, and of chests, the gate and fire |
+| `yard.py`, `room.py`, `land.py`, `grotto.py` | the models of the village, of a house, of the open land and of the cave |
+| `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
+| `stagecraft.py`, `vistas.py`, `depths.py`, `night.py` | the scenes: under the sky, under the mountain, the camp and the title |
+| `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py` | put the areas together, after the letters in `plans.py` |
+| `kit.py`, `village.py`, `house.py`, `world.py`, `cave.py` | put the areas together, after the letters in `plans.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
-- **People** have large heads and few, bright colours. A second render says what
+- **People and monsters** have large heads and few, bright colours. A second render says what
   material each pixel is, and the light only chooses between the four shades of that
   material, so faces stay clean. Between two shades they have the same dither as the
   scenery, and the line around them has the dark colour of what it is around. Black is
   for eyes.
 - **Areas are a kit** of small models, and what is long repeats a small part. All roofs
   repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
-  tree again and again. So the village takes 526 tiles, tops included, and a house 257.
+  tree again and again. So the village takes 529 tiles, tops included, a house 257,
+  the cave 418 and the open land 916.
   Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
   and hardly any new tiles.
+- **Scenes go round.** What is behind a fight is seen from low, still without
+  perspective, so that its left side fits its right one. What is far is built smaller.
+  Where the windows of a fight cover it, no tiles are spent.
 
-The monsters, the bandit, the open land, the cave, and what is behind a fight are
-painted by programs without models: `light.py` lights a shape as a solid and dithers
-its shades, `sculpt.py` builds the monsters of such solids, and `relief.py` lights a
-drawing. `colors.py` has the colours of the game and `palettes.py` those that go together.
+`colors.py` has the colours of the game and `palettes.py` those that go together.
 
 Everything has the same scale, and light from the upper left. Somebody is 24 pixels
 wide and 32 high, so a door is 40 high and a house 96.

@@ -3,9 +3,10 @@
 import numpy as np
 
 from core import paste
-from kit import Kit, Thing, Yard, alike, repeated
+from kit import Kit, Thing, Yard, repeated
 from palettes import LAND, TOWN
 from plans import VILLAGE as PLAN
+from swatch import laid
 
 GROUND = {".": "open", "*": "open", "-": "path", "i": "tall", "W": "woods"}
 # The cell of the upper left corner of each house, and its sign.
@@ -47,15 +48,20 @@ def fence(kit, cells_wide):
     return Thing(shorter(whole.dots), shorter(whole.shadow), (left, whole.at[1]))
 
 
-def paint_ground(kit):
-    """Grass, roads and the pond, of pieces of 8 pixels, and what grows there."""
-    kinds = np.select([np.isin(PLAN, ["-", "u"]), PLAN == "~"], [1, 2], 0)
-    picture = alike(kit.piece("ground", LAND, dither=0.02).copy(), kinds)
-    reeds = kit.piece("reeds")[8:24, 16:32]
-    for x, y in cells(PLAN, "i"):
+def meadow(kit, area, plan):
+    """The ground of an area, with its high grass and its flowers."""
+    picture = laid(kit.piece(f"{area}_ground", LAND, dither=0.02), area)
+    reeds = kit.piece("reeds", LAND)[8:24, 16:32]
+    for x, y in cells(plan, "i"):
         paste(picture, reeds, x * 16, y * 16)
-    for x, y in cells(PLAN, "*"):
-        paste(picture, kit.piece(("daisies", "bells")[(x + y) % 2]), x * 16, y * 16)
+    for x, y in cells(plan, "*"):
+        paste(picture, kit.piece(("daisies", "bells")[(x + y) % 2], LAND), x * 16, y * 16)
+    return picture
+
+
+def paint_ground(kit):
+    """Grass, roads and the pond, and what grows there."""
+    picture = meadow(kit, "village", PLAN)
     for x, y in cells(PLAN, "."):
         if (x * 7 + y * 11) % 16 < GROWTH["tuft"]:
             paste(picture, kit.piece("tuft"), x * 16, y * 16)
@@ -101,7 +107,7 @@ def add_props(yard):
 def compose():
     """The village, put together from its pieces, and what each cell is."""
     kit = Kit(TOWN)
-    for name in ("tree", "tuft", "daisies", "bells", "reeds"):
+    for name in ("tree", "tuft"):
         kit.piece(name, LAND)
     kit.replace("house", house)
     yard = Yard(kit, paint_ground(kit))

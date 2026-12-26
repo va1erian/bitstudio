@@ -7,11 +7,12 @@ far before them, and how high. They look south until they are turned.
 import contextlib
 import math
 
+import bmesh
 import bpy
 from mathutils import Vector
 
-from looks import LOOKS
-from solids import UNIT, box, cone, lump, material
+from looks import LOOKS, STEP
+from solids import UNIT, box, cone, finish, lump, material
 
 # The middle of the head, and its half axes.
 HEAD = (0, 0, 17.6)
@@ -27,7 +28,7 @@ def look(name):
     made = material(name, (1, 1, 1))
     nodes = made.node_tree
     glow = nodes.nodes.new("ShaderNodeEmission")
-    number = (list(LOOKS).index(name) + 1) * 10 / 255
+    number = (list(LOOKS).index(name) + 1) * STEP / 255
     glow.inputs["Color"].default_value = (number, number, number, 1)
     nodes.links.new(glow.outputs[0], nodes.nodes["Material Output"].inputs["Surface"])
     return made
@@ -62,6 +63,15 @@ def rod(name, start, end, thick, thin=None):
     return part
 
 
+def web(name, corners, thick=0.7):
+    """A thin skin between corners, which lie almost in one plane."""
+    mesh = bmesh.new()
+    mesh.faces.new([mesh.verts.new([v / UNIT for v in place(at)]) for at in corners])
+    part = finish(mesh, look(name))
+    part.modifiers.new("thick", "SOLIDIFY").thickness = thick / UNIT
+    return part
+
+
 def limb(name, start, end, thick):
     """A bar with round ends."""
     rod(name, start, end, thick)
@@ -83,6 +93,16 @@ def group(shift=(0, 0, 0), about=(0, 0, 0), turn=(0, 0, 0)):
             part.parent = pivot
     pivot.location = middle + Vector(place(shift)) / UNIT
     pivot.rotation_euler = [math.radians(angle) for angle in turn]
+
+
+def scaled(size):
+    """Stretches all there is; `size` has a part for each of Blender's axes."""
+    whole = bpy.data.objects.new("whole", None)
+    for part in bpy.context.scene.collection.objects:
+        if part.parent is None and part.type in ("MESH", "EMPTY"):
+            part.parent = whole
+    bpy.context.collection.objects.link(whole)
+    whole.scale = size
 
 
 def face(open_eyes=True, cheeks=True):
@@ -114,6 +134,7 @@ POSES = {
                   head=(0, -1.6, 0)),
     "strike": dict(hands=((-4.4, 8.0, 9.0), (5.4, -2.6, 8.0)), feet=((-2.8, 4.8, 0), (2.8, -4.4, 0.6)), sink=1.6,
                    head=(0, 2.0, 0)),
+    "brawl": dict(hands=((-7.6, 6.4, 8.0), (7.4, 6.6, 14.0)), feet=((-3.0, 3.6, 0), (3.0, -3.8, 0)), sink=0.4),
     "cast": dict(hands=((-6.2, 4.6, 13.0), (6.2, 4.6, 12.0)), feet=((-2.8, 1.6, 0), (2.8, -1.6, 0))),
     "kneel": dict(hands=((-5.4, 5.4, 5.4), (5.0, 3.6, 4.0)), feet=((-2.8, 3.4, 0), (2.8, -4.6, 0)), sink=3.6,
                   head=(0, 2.0, -0.8)),

@@ -1,0 +1,75 @@
+"""Grounds from few pieces. How the ground around a corner of four cells looks depends
+only on those four. So each four that an area has is rendered once, on a sheet of
+swatches, and the area is put together from the middles of these.
+
+Imported by Blender's Python and by the other one.
+"""
+
+import numpy as np
+
+from plans import CAVE, VILLAGE, WORLD
+from space import CELL
+
+TURF, ROAD, WATER, SAND = range(4)
+ROOM, ROCK = range(2)
+
+# What the ground is below each letter of a plan; it is 0 below all others.
+KINDS = {
+    "village": (VILLAGE, {"-": ROAD, "u": ROAD, "~": WATER}),
+    "world": (WORLD, {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, ":": SAND}),
+    "cave": (CAVE, {"@": ROCK}),
+}
+# The renders of the sheets, and the area that each is for.
+SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave"}
+# Swatches in a row of the sheet.
+ACROSS = 12
+SWATCH = 2 * CELL
+
+
+def kinds(area):
+    """The kind of ground of each cell."""
+    plan, letters = KINDS[area]
+    return np.select([plan == letter for letter in letters], list(letters.values()), 0)
+
+
+def corners(area):
+    """For each corner of the cells, also those at the edge, the kinds of the four
+    around it, from the upper left to the lower right."""
+    ground = np.pad(kinds(area), 1, mode="edge")
+    return np.stack([ground[:-1, :-1], ground[:-1, 1:], ground[1:, :-1], ground[1:, 1:]], -1)
+
+
+def fours(area):
+    """The different ones of `corners`, and which of them each corner is."""
+    every = corners(area)
+    different, which = np.unique(every.reshape(-1, 4), axis=0, return_inverse=True)
+    return different, which.reshape(every.shape[:2])
+
+
+def sheet(area):
+    """The kinds of the cells of the sheet of swatches."""
+    different, _ = fours(area)
+    out = np.zeros((-(-len(different) // ACROSS) * 2, ACROSS * 2), int)
+    for n, four in enumerate(different):
+        row, column = n // ACROSS * 2, n % ACROSS * 2
+        out[row : row + 2, column : column + 2] = four.reshape(2, 2)
+    return out
+
+
+def size(area):
+    """The size of the render of the sheet."""
+    rows, columns = sheet(area).shape
+    return columns * CELL, rows * CELL
+
+
+def laid(swatches, area):
+    """The ground of the whole area, from the render of its sheet."""
+    _, which = fours(area)
+    half = CELL // 2
+    rows, columns = which.shape
+    out = np.zeros((rows * CELL, columns * CELL), swatches.dtype)
+    for (row, column), n in np.ndenumerate(which):
+        top, left = n // ACROSS * SWATCH + half, n % ACROSS * SWATCH + half
+        out[row * CELL : (row + 1) * CELL, column * CELL : (column + 1) * CELL] = (
+            swatches[top : top + CELL, left : left + CELL])
+    return out[half:-half, half:-half]

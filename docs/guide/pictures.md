@@ -107,7 +107,7 @@ let FOREST = stage(TREES, WOLF, HERO);
 let CASTLE = stage(WALLS, GUARD, HERO);
 ```
 
-[Emberfall](../../examples/emberfall) has large painted scenes thanks to stages. The rules
+[Emberfall](../../examples/emberfall) has large scenes thanks to stages. The rules
 are in [the language](../language.md#assets).
 
 **Go on:** [a world larger than the screen](../cookbook/camera.md).

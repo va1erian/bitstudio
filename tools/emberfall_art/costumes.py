@@ -196,7 +196,32 @@ def merchant(pose, eyes):
             ball("gold", (1.2, 1.2, 1.5), (side * 7.5, 1.4, 13.4))
 
 
-COSTUMES = {make.__name__: make for make in (knight, ranger, mage, woman, farmer, guard, elder, innkeeper, merchant)}
+def bandit(pose, eyes):
+    legs(pose, "blue", "leather")
+    chest(pose, "leather")
+    low = pose["sink"]
+    # An open coat over a shirt, and a long red sash.
+    frustum("leather", 6.4, 4.9, 4.6, (0, -0.6, 2.8 - low), flat=0.84)
+    block("white", (3.4, 1.4, 6.0), (0, 3.7, 9.0 - low), (-12, 0, 0))
+    belt(pose, "red", "gold", 5.0, 6.1)
+    limb("red", (4.0, 4.0, 5.4 - low), (4.8, 4.6, 1.6), 1.2)
+    arms(pose, "leather")
+    with head(pose):
+        skull()
+        face(eyes, cheeks=False)
+        # A patch on one eye, a black beard, and a red cloth with a knot at the back.
+        ball("eye", (2.4, 0.9, 2.5), (3.2, 5.7, 16.6))
+        rod("eye", (3.2, 5.6, 17.6), (-3.6, 5.2, 21.0), 0.7)
+        ball("hair", (7.5, 5.6, 4.2), (0, 0.6, 12.6))
+        ball("skin", (2.2, 1.2, 1.0), (0, 6.3, 13.6))
+        ball("red", (8.1, 7.8, 6.6), (0, -0.9, 20.2))
+        ball("red", (2.4, 2.0, 2.0), (1.0, -8.6, 18.6))
+        for side in (-1, 1):
+            limb("red", (side * 1.0 + 1, -9.0, 18.0), (side * 2.4 + 1, -10.0, 13.4), 1.2)
+
+
+COSTUMES = {make.__name__: make for make in (knight, ranger, mage, woman, farmer, guard, elder, innkeeper, merchant,
+                                             bandit)}
 
 
 def head(pose):

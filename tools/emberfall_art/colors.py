@@ -10,9 +10,6 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 COLORS = {
     # Shared by everything.
     "ink": (18, 12, 24),
-    # A line of a drawing, until `relief.py` gives it the colour of what it is
-    # around. No palette has it, so none can be forgotten.
-    "line": (255, 0, 255),
     # Windows.
     "paper": (44, 60, 148),
     "deep": (22, 24, 86),

@@ -13,8 +13,6 @@ from core import paste
 from space import CELL, THINGS
 from stage import Stage
 
-HALF = CELL // 2
-
 
 class Kit:
     """The renders that an area is made of, in the colours of its palettes."""
@@ -87,18 +85,4 @@ def repeated(picture, source, columns, step=CELL):
     part = picture[:, source : source + step].copy()
     for column in columns:
         picture[:, column : column + step] = part
-    return picture
-
-
-def alike(picture, kinds):
-    """Gives all quarters of cells whose surroundings are of the same kinds the same
-    dots. `kinds` has the kind of ground of each cell."""
-    around = np.pad(kinds, 1, mode="edge")
-    known = {}
-    for row in range(kinds.shape[0] * 2):
-        for column in range(kinds.shape[1] * 2):
-            y, x, down, right = row // 2 + 1, column // 2 + 1, row % 2 * 2 - 1, column % 2 * 2 - 1
-            key = (down, right, *(around[at] for at in ((y, x), (y + down, x), (y, x + right), (y + down, x + right))))
-            spot = np.s_[row * HALF : row * HALF + HALF, column * HALF : column * HALF + HALF]
-            picture[spot] = known.setdefault(key, picture[spot].copy())
     return picture

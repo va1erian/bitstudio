@@ -19,6 +19,15 @@ SAMPLES = 8
 
 CELL = 16
 
+# The scenes behind a fight, the camp and the title: their size, the row of the horizon,
+# and how much of a step to the south is seen there.
+SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title")
+
+# The name of the game, which is seen from the front: the size of its picture, and where
+# its letters begin and how high they are.
+LOGO, LOGO_TOP, LOGO_HIGH = (224, 56), 17, 36
+
 # People are seen from lower than the ground they stand on, as in most games of the
 # kind: from as high as that, large heads hide their faces and the bodies below.
 PEOPLE_SQUASH = 0.34
@@ -45,9 +54,26 @@ HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 
+# Those that one fights, who look to the right: the size of the picture, where in it
+# they stand, and how far they are turned.
+MONSTERS = {
+    "slime": ((48, 40), (24, 36), -24), "bat": ((48, 40), (23, 38), -16),
+    "wolf": ((64, 48), (28, 44), -58), "wisp": ((48, 56), (22, 52), -8),
+    "golem": ((64, 64), (32, 59), -22), "bandit_armed": ((48, 64), (20, 59), -40),
+    "wyrm": ((96, 96), (42, 90), -48), "wyrm_asleep": ((64, 64), (32, 54), 0),
+}
+
 # Who sits at the camp, how far they are turned, and whether they nod.
 CAMP = [(who, turn, nods) for who, turn in (("knight", SIDEWAYS), ("mage", SIDEWAYS), ("ranger", 180))
         for nods in (False, True)]
+
+# Things that are drawn as people are, because a sprite has one palette: the size of
+# the picture, and where in it they stand.
+PROPS = {
+    "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)), "gate": ((32, 32), (16, 30)),
+    **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},
+    **{f"flame{turn}": ((16, 16), (8, 15)) for turn in range(3)},
+}
 
 # What stands in the village and in the house: the size of its picture, and where in
 # it the thing stands. The pictures have room for the shadow on the right.
@@ -62,14 +88,21 @@ THINGS = {
     "painting": ((24, 32), (12, 28)), "bed": ((48, 60), (20, 52)), "barrel": ((36, 36), (12, 28)),
     "counter": ((144, 40), (64, 32)), "bread": ((16, 16), (8, 12)), "jar": ((16, 16), (8, 13)),
     "potion": ((16, 16), (8, 13)), "book": ((16, 16), (8, 12)),
+    "crown": ((40, 40), (17, 30)), "sapling": ((32, 32), (13, 24)), "fir": ((48, 60), (16, 50)),
+    "peak": ((72, 72), (28, 66)), "peak_other": ((72, 72), (28, 66)), "crag": ((60, 60), (24, 54)),
+    "hill": ((40, 28), (16, 22)), "cave_mouth": ((56, 56), (22, 48)), "hamlet": ((88, 64), (36, 54)),
+    "shrine": ((64, 64), (24, 54)),
+    "cluster": ((48, 48), (18, 40)), "altar": ((64, 48), (24, 40)), "stairs": ((48, 48), (20, 42)),
+    "pebbles": ((16, 16), (8, 10)), "sprouts": ((16, 16), (8, 13)), "caps": ((16, 16), (8, 13)),
 }
-# Surfaces, which fill their pictures and repeat after 16 or 32 pixels.
-SURFACES = {"ground": (448, 384), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16)}
+# Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
+# are in `swatch.py`.
+SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16)}
 
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    walks = [f"{who}-{view}" for who in HEROES + VILLAGE_FOLK + HOUSE_FOLK for view in WALK]
+    walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
     return walks + fights + camps

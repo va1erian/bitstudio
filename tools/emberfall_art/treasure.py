@@ -1,0 +1,93 @@
+"""Chests, the gate of the cave, and flames, for Blender's Python: see `beasts.py`."""
+
+import functools
+
+from beasts import flame
+from rig import ball, block, rod, scaled
+
+WIDE, DEEP, HIGH = 26, 13, 9
+
+
+def trunk():
+    """The lower half of a chest, with its bands."""
+    block("plank", (WIDE - 1, DEEP, HIGH), (0, 0, HIGH / 2), bevel=0.8)
+    for side in (-1, 1):
+        block("brass", (4, DEEP + 1.4, HIGH + 0.4), (side * 10.6, 0, HIGH / 2), bevel=0.6)
+    block("brass", (WIDE, DEEP + 1, 2.0), (0, 0, HIGH - 0.6), bevel=0.5)
+
+
+def lid(name, wide, radius, at):
+    """Half a barrel that lies on its side; what is below is in the trunk."""
+    side, front, up = at
+    rod(name, (side - wide / 2, front, up), (side + wide / 2, front, up), radius)
+
+
+def chest():
+    """A chest with a round lid and a large lock."""
+    trunk()
+    lid("plank", WIDE - 1, 6.6, (0, 0, HIGH))
+    for side in (-1, 1):
+        lid("brass", 4, 7.3, (side * 10.6, 0, HIGH))
+    block("brass", (6.4, 2.4, 7.0), (0, DEEP / 2 + 0.8, HIGH - 0.6), bevel=0.8)
+    ball("eye", (1.2, 0.9, 1.5), (0, DEEP / 2 + 2.2, HIGH - 0.6))
+
+
+def chest_open():
+    """The chest with its lid thrown back. It is empty."""
+    trunk()
+    block("eye", (WIDE - 5, DEEP - 3, 1.6), (0, 0, HIGH + 0.2), bevel=0)
+    block("plank", (WIDE - 1, 3.0, 11.0), (0, -DEEP / 2 - 1.0, HIGH + 5.6), (14, 0, 0), 1.2)
+    block("eye", (WIDE - 6, 1.0, 7.4), (0, -DEEP / 2 + 0.8, HIGH + 5.0), (14, 0, 0), 0)
+    for side in (-1, 1):
+        block("brass", (4, 3.8, 11.8), (side * 10.6, -DEEP / 2 - 1.0, HIGH + 5.6), (14, 0, 0), 0.8)
+
+
+def gate():
+    """Bars of iron between two posts, with a lock."""
+    for x in (-8.5, 0, 8.5):
+        rod("steel", (x, 0, 0), (x, 0, 28.0), 1.25)
+        rod("steel", (x, 0, 27.0), (x, 0, 32.6), 2.0, 0.2)
+    for side in (-1, 1):
+        rod("iron", (side * 13.8, 0, 0), (side * 13.8, 0, 30.0), 1.9)
+        ball("steel", (2.3, 2.3, 2.3), (side * 13.4, 0, 30.4))
+    for up in (4.6, 25.6):
+        block("iron", (27, 2.4, 2.4), (0, 0.4, up), bevel=0.5)
+    block("brass", (9.0, 4.0, 8.6), (0, 1.0, 15.4), bevel=1.2)
+    ball("eye", (1.7, 1.2, 1.7), (0, 3.4, 16.8))
+    block("eye", (1.5, 1.2, 3.6), (0, 3.2, 14.6), bevel=0)
+
+
+# How the three tongues of a fire lean, and how high they are, in one of its moments.
+TURNS = (((-2.2, 0.90), (2.0, 1.00), (3.0, 0.80)), ((1.6, 1.06), (-2.6, 0.90), (1.0, 1.02)),
+         ((-0.6, 0.78), (0.6, 1.08), (-2.4, 0.92)))
+# Each colour lies before the last, as flat as paper: how large it is, and how far up
+# it begins.
+FLAT = (1, 0.03, 1)
+SHEETS = (("wrath", 1.0, 0.0), ("blaze", 0.84, 0.3), ("flare", 0.66, 0.6), ("heart", 0.46, 0.9), ("core", 0.24, 1.2))
+
+
+def tongues(turn, wide, high, apart):
+    """A fire with a tall tongue between two small ones."""
+    for layer, (name, size, up) in enumerate(SHEETS):
+        for (lean, tall), side, part in zip(TURNS[turn], (-1, 0, 1), (0.68, 1.0, 0.68)):
+            if layer == len(SHEETS) - 1 and side:
+                continue
+            at = (side * apart, layer * 20 + abs(side) * 4, up)
+            reach = high * part * tall * (0.3 + 0.7 * size)
+            flame(name, at, wide * part * size, reach, lean * wide / 7 * (1 if side == 0 else part))
+    scaled(FLAT)
+
+
+def small_flame(turn):
+    """One tongue, for a spell."""
+    lean, tall = TURNS[turn][1]
+    for layer, (name, size, up) in enumerate(SHEETS[1:]):
+        flame(name, (0, layer * 20, up), 5.6 * size, 14.0 * tall * (0.42 + 0.58 * size), lean)
+    scaled(FLAT)
+
+
+PROPS = {
+    "chest": chest, "chest_open": chest_open, "gate": gate,
+    **{f"fire{turn}": functools.partial(tongues, turn, 8.4, 30, 8.6) for turn in range(3)},
+    **{f"flame{turn}": functools.partial(small_flame, turn) for turn in range(3)},
+}
