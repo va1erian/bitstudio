@@ -1,6 +1,7 @@
 //! What the window remembers, and building it.
 
 use super::clipboard::Clipboard;
+use super::debugger::{Debugger, DebuggerMsg};
 use super::form::Form;
 use super::layout::{Widgets, mount, target_command};
 use super::msg::{Cmd, Msg};
@@ -10,6 +11,7 @@ use super::tab::Tab;
 use super::{chrome, guide, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{self, CheckRequest, Worker};
+use crate::model::breakpoints::Breakpoints;
 use crate::model::complete::Index;
 use crate::model::debounce::Debounce;
 use crate::model::files::Node;
@@ -24,6 +26,7 @@ use std::time::Duration;
 use xui::backend::Result;
 use xui::message::Key;
 use xui::widget::FileDialog;
+use xui::widget::HasText;
 use xui::{Theme, Ui};
 
 /// How long typing pauses before the project is checked.
@@ -97,6 +100,8 @@ pub struct Studio {
     pub(super) checks: u64,
     pub(super) debounce: Debounce,
     pub(super) problems: Vec<Problem>,
+    /// Where the program is to stop.
+    pub(super) breakpoints: Breakpoints,
     /// The rows of the memory page.
     pub(super) memory: Vec<[String; 4]>,
     pub(super) console: Vec<String>,
@@ -110,6 +115,7 @@ pub struct Studio {
     pub(super) guide: guide::Guide,
     pub(super) running: Running,
     pub(super) listening: Listening,
+    pub(super) debugger: Debugger,
     pub(super) report: Report,
 }
 
@@ -149,6 +155,10 @@ impl Studio {
                 // The last button cancels.
                 return (key == Key::ESCAPE).then_some(Msg::FormButton(usize::MAX));
             }
+            // Edits have no message of their own for Return.
+            if key == Key::RETURN && !modifiers.ctrl && !modifiers.alt {
+                return Some(Msg::Debugger(DebuggerMsg::Enter));
+            }
             chrome::shortcut(key, modifiers).map(Msg::Do)
         });
         ui.on_close(|| Some(Msg::Do(Cmd::Exit)));
@@ -179,6 +189,7 @@ impl Studio {
             checks: 0,
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),
+            breakpoints: Breakpoints::default(),
             memory: Vec::new(),
             console: Vec::new(),
             truncated: false,
@@ -188,6 +199,7 @@ impl Studio {
             guide: guide::Guide::default(),
             running: Running::default(),
             listening: Listening::new(Target::Pc),
+            debugger: Debugger::default(),
             report,
         };
         studio.listening = Listening::new(studio.target());
@@ -196,6 +208,7 @@ impl Studio {
         studio.show_tabs();
         studio.restore_panels();
         studio.sync_menu(ui);
+        studio.draw_debugger();
         if let Some(path) = config.open {
             ui.emit(Msg::Open(path));
         }
@@ -262,8 +275,14 @@ impl Studio {
         state.guide_detached = self.guide_detached();
         state.panels = self.open_panels();
         state.problems = self.problems.iter().map(ToString::to_string).collect();
+        state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
         state.memory.clone_from(&self.memory);
         state.checks = self.checks;
+        state.debugger = self.debug_report();
+        state.game_status = self.widgets.game_status.get().text();
+        state.status = self.widgets.status.get().text(0).unwrap_or_default();
+        state.pause_button = self.widgets.pause.get().text();
+        state.form_error = self.form.as_ref().and_then(|f| f.error.clone());
         state.checking = self.checked_generation != self.generation || self.debounce.pending();
         state.console.clone_from(&self.console);
         state.form = self.form.as_ref().map(|f| f.title.clone());

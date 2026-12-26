@@ -3,6 +3,7 @@
 
 use super::chrome;
 use super::custom::Canvas;
+use super::debugger;
 use super::game_view::GameView;
 use super::msg::{Cmd, Msg};
 use super::panels;
@@ -15,8 +16,8 @@ use xui::arrange::{
 use xui::backend::Result;
 use xui::icon::Lucide;
 use xui::widget::{
-    Button, ComboBox, DockArea, DockSide, Fill, Label, ListView, Menu, Panel, PartWidth, StatusBar,
-    Tabs, TreeView,
+    Button, ComboBox, DockArea, DockLength, DockSide, Fill, Label, ListView, Menu, Panel,
+    PartWidth, StatusBar, Tabs, TreeView,
 };
 use xui::{Dip, Ui};
 
@@ -63,6 +64,8 @@ pub struct Widgets {
     pub pause: Handle<Button<Msg>>,
     /// The status bar.
     pub status: Handle<StatusBar<Msg>>,
+    /// The Debugger panel's.
+    pub(super) debugger: debugger::Widgets,
 }
 
 /// The names of the targets in the toolbar's chooser, in [`Target::ALL`]'s
@@ -134,9 +137,21 @@ fn workbench(widgets: &Widgets) -> Layout<Msg> {
         .fill(1);
     let explorer = dock_panel(panels::EXPLORER, "Explorer", explorer(widgets));
     let game = dock_panel(panels::GAME, "Game", game(widgets));
+    let debugger = dock_panel(
+        panels::DEBUGGER,
+        "Debugger",
+        debugger::panel(&widgets.debugger),
+    );
     column().child(
         dock_area(column().child(center))
             .panel(explorer.size(210, 480))
+            // Under the explorer, and most of that side while it is open.
+            .panel(
+                debugger
+                    .size(350, 600)
+                    .length(DockLength::Fill(3.0))
+                    .closed(),
+            )
             // Wide enough for a picture of twice its size.
             .panel(game.side(DockSide::Right).size(660, 560))
             .on_change(Msg::PanelsMoved)

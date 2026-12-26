@@ -13,6 +13,10 @@ use xui::widget::{DockLength, DockPanelState, DockSide, DockState};
 pub(super) const EXPLORER: &str = "explorer";
 /// The panel with the running game.
 pub(super) const GAME: &str = "game";
+/// The panel of the debugger.
+pub(super) const DEBUGGER: &str = "debugger";
+/// The narrowest side on which the debugger's tabs are all whole.
+const DEBUGGER_WIDTH: Dip = Dip(300.0);
 
 impl Studio {
     /// Puts the panels where the settings say.
@@ -26,7 +30,32 @@ impl Studio {
     pub(super) fn toggle_panel(&mut self, key: &str) {
         let dock = self.widgets.dock.get();
         dock.set_open(key, !dock.is_open(key));
+        if key == DEBUGGER && dock.is_open(key) {
+            self.widen_for_debugger();
+        }
         self.panels_moved();
+    }
+
+    /// Widens the side the debugger is docked on, if a width the user chose
+    /// for what was there before would cut it off.
+    fn widen_for_debugger(&self) {
+        let dock = self.widgets.dock.get();
+        let mut state = dock.state();
+        let docked = state.panels.iter().find(|panel| panel.key == DEBUGGER);
+        let Some(side) = docked.filter(|panel| !panel.floating).map(|p| p.side) else {
+            return;
+        };
+        // In the order of `DockState::extents`.
+        let index = match side {
+            DockSide::Left => 0,
+            DockSide::Right => 1,
+            DockSide::Top | DockSide::Bottom => return,
+        };
+        let extent = &mut state.extents[index];
+        if extent.is_some_and(|width| width.value() < DEBUGGER_WIDTH.value()) {
+            *extent = Some(DEBUGGER_WIDTH);
+            dock.restore(&state);
+        }
     }
 
     /// Opens a panel that has something to show.
@@ -48,6 +77,8 @@ impl Studio {
         self.settings.panels = Some(from_dock(&self.widgets.dock.get().state()));
         self.keep_settings();
         self.sync_panels();
+        // The state of a debugged game is wrapped to the panel's width.
+        self.draw_debugger();
     }
 
     /// The keys of the open panels.
@@ -62,6 +93,7 @@ impl Studio {
         let (menu, dock) = (self.widgets.menu.get(), self.widgets.dock.get());
         menu.set_checked(menu_id(Cmd::ShowExplorer), dock.is_open(EXPLORER));
         menu.set_checked(menu_id(Cmd::ShowGame), dock.is_open(GAME));
+        menu.set_checked(menu_id(Cmd::ShowDebugger), dock.is_open(DEBUGGER));
     }
 
     /// Has the current editor get the keyboard back when the user is done

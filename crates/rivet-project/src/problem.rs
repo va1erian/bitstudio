@@ -2,6 +2,7 @@
 
 use crate::MANIFEST;
 use rivet_compiler::{MANIFEST_FILE, Source};
+use rivet_mir::Target;
 use rivet_syntax::{Diagnostic, LineIndex};
 use std::fmt;
 
@@ -39,6 +40,11 @@ impl Problem {
             message: message.into(),
             help: None,
         }
+    }
+
+    /// Why the backend of `target` could not make the program.
+    pub(crate) fn backend(target: Target, error: &dyn fmt::Display) -> Problem {
+        Problem::general(format!("{}: {error}", target.title()))
     }
 
     pub(crate) fn from_diagnostic(problem: Diagnostic, sources: &[Source]) -> Problem {

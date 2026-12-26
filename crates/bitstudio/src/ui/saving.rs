@@ -14,19 +14,28 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return;
         };
-        let mut reloaded = false;
+        let mut reloaded = Vec::new();
         for page in self.tabs.iter_mut().filter_map(Tab::text_mut) {
             let document = &mut page.document;
+            if document.dirty() || !document.changed_on_disk(&root) {
+                continue;
+            }
+            let before = document.text().to_owned();
             // A file that is gone or no longer text keeps what was read.
-            if !document.dirty()
-                && document.changed_on_disk(&root)
-                && document.reload(&root).is_ok()
-            {
+            if document.reload(&root).is_ok() {
+                self.breakpoints
+                    .edited(&document.name, &before, document.text());
+                self.debugger
+                    .text_edited(&document.name, &before, document.text());
+                reloaded.push(document.name.clone());
                 show_text(page);
-                reloaded = true;
             }
         }
-        if reloaded {
+        for name in &reloaded {
+            self.code_changed(name);
+        }
+        if !reloaded.is_empty() {
+            self.show_markers();
             self.sounds_reloaded();
         }
     }
@@ -113,7 +122,15 @@ impl Studio {
             return;
         };
         let outcome = if reload {
-            page.document.reload(&root).map(|()| show_text(page))
+            let before = page.document.text().to_owned();
+            page.document.reload(&root).map(|()| {
+                let document = &page.document;
+                self.breakpoints
+                    .edited(&document.name, &before, document.text());
+                self.debugger
+                    .text_edited(&document.name, &before, document.text());
+                show_text(page);
+            })
         } else {
             page.document.save(&root)
         };
@@ -121,6 +138,8 @@ impl Studio {
             Ok(()) => {
                 self.retitle(index);
                 if reload {
+                    self.code_changed(name);
+                    self.show_markers();
                     self.sounds_reloaded();
                     self.request_check();
                 } else {

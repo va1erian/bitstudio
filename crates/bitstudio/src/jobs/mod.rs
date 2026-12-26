@@ -5,7 +5,7 @@ mod check;
 mod measure;
 mod worker;
 
-pub use build::{BuildOutcome, BuildRequest, Export, run as build};
+pub use build::{BuildOutcome, BuildRequest, Export, run as build, run_debug as build_debug};
 pub use check::{CheckRequest, CheckResult, run as check, sources};
 pub use measure::{Measured, run as measure};
 pub use worker::Worker;

@@ -126,3 +126,22 @@ fn nothing_happens_where_there_is_nothing_to_find() {
     });
     assert_eq!(state.tabs.len(), 1);
 }
+
+#[test]
+fn the_prelude_takes_no_breakpoints() {
+    let fixture = Fixture::new("jump-breakpoints");
+    let root = two_files(&fixture);
+    let config = fixture.config(Some(&root));
+    let (_, state) = drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        step(d, 1, 12);
+        d.key(Key::F12, true);
+        let place = d.state().caret;
+        // The margin places the caret here, so the click did land in it.
+        d.stage.click(222, 300);
+        d.send(Msg::Tick);
+        assert_ne!(d.state().caret, place);
+        d.key(Key::F9, true);
+    });
+    assert_eq!(state.breakpoints, Vec::<String>::new());
+}

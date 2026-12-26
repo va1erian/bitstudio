@@ -18,6 +18,8 @@ mod web;
 
 use rivet_compiler::{Files, Options, Source, is_sound_file};
 use rivet_mir::Program;
+use rivet_pc::debug::DebugImage;
+use rivet_syntax::Diagnostic;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -101,6 +103,16 @@ impl Project {
     ///
     /// Everything that is wrong with it.
     pub fn check(&self, target: Target, unsaved: &Unsaved) -> Result<Program, Vec<Problem>> {
+        self.compiled(target, unsaved, rivet_compiler::compile)
+    }
+
+    /// Hands the project to `compile` and places what it finds wrong.
+    fn compiled<T>(
+        &self,
+        target: Target,
+        unsaved: &Unsaved,
+        compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
+    ) -> Result<T, Vec<Problem>> {
         let sources = self.sources(unsaved).map_err(|p| vec![p])?;
         let options = Options {
             target,
@@ -113,7 +125,7 @@ impl Project {
             root: &self.root,
             unsaved,
         };
-        rivet_compiler::compile(&sources, &files, &options).map_err(|problems| {
+        compile(&sources, &files, &options).map_err(|problems| {
             let problems = problems.into_iter();
             problems
                 .map(|p| Problem::from_diagnostic(p, &sources))
@@ -129,6 +141,18 @@ impl Project {
     pub fn build(&self, target: Target) -> Result<Game, Vec<Problem>> {
         let program = self.check(target, &Unsaved::new())?;
         Game::build(&program).map_err(|p| vec![p])
+    }
+
+    /// Builds what is on disk for the PC, to be debugged, in memory.
+    ///
+    /// # Errors
+    ///
+    /// Everything that is wrong with the project.
+    pub fn build_debug(&self) -> Result<DebugImage, Vec<Problem>> {
+        let (program, info) =
+            self.compiled(Target::Pc, &Unsaved::new(), rivet_compiler::compile_debug)?;
+        rivet_pc::debug::build_debug(&program, info)
+            .map_err(|e| vec![Problem::backend(Target::Pc, &e)])
     }
 
     /// `src/main.rv`, then the other sources by name, code and sound files

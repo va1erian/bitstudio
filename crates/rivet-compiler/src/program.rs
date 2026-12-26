@@ -3,18 +3,19 @@
 use std::collections::{HashMap, HashSet};
 
 use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
 use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
-use rivet_syntax::ast::{File, Item, Name, SoundFile, SoundItem};
+use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::context::{Context, Pools, START, Symbol};
+use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
-use crate::lower::Lowerer;
 use crate::raster::Raster;
 use crate::trees::Trees;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, copies, inline, prune, sound};
+use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -22,12 +23,14 @@ const MAX_TABLE_BYTES: usize = 32 * 1024;
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
 const MAX_FUNCS: usize = 8192;
 
+/// Lowers a program; with `table`, one for a debugger, whose table is filled in.
 pub fn lower(
     trees: &Trees,
     sources: &[Source],
     files: &dyn Files,
     options: &Options,
     problems: &mut Vec<Diagnostic>,
+    table: Option<&mut DebugInfo>,
 ) -> Program {
     let mut cx = context(options, problems);
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
@@ -37,10 +40,15 @@ pub fn lower(
     sounds(&mut cx, sound_trees);
     collect::values(&mut cx, trees);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
-    let mut funcs = functions(&mut cx, trees, &lines);
+    let lowered = functions(&mut cx, trees, &lines, table.is_some());
+    let Lowered {
+        mut funcs,
+        mut records,
+    } = lowered;
     let step = FuncId(funcs.len() as u16);
     funcs.push(frame(&cx, trees));
     funcs.push(main_loop(&cx, step));
+    records.extend([None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target == rivet_mir::Target::Snes {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
@@ -65,8 +73,12 @@ pub fn lower(
         },
     };
     inline::forwarders(&mut program);
-    prune::unused(&mut program);
-    program.funcs.iter_mut().for_each(copies::merge);
+    let numbers = prune::unused(&mut program);
+    match table {
+        // A debugger wants each variable to keep a place of its own.
+        Some(table) => *table = debug::assemble(&cx, trees, records, &numbers),
+        None => program.funcs.iter_mut().for_each(copies::merge),
+    }
     program
 }
 
@@ -217,74 +229,6 @@ pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
             SoundItem::Instrument(_) => {}
         }
     }
-}
-
-fn functions<'a>(cx: &mut Context<'a>, trees: &'a [File], lines: &[LineIndex]) -> Vec<Func> {
-    let lower = |cx: &mut Context<'a>, trees: &'a [File]| -> Vec<Func> {
-        let items = trees
-            .iter()
-            .flat_map(|f| &f.items)
-            .filter(|item| collect::is_function(item));
-        items.map(|item| function(cx, item, lines)).collect()
-    };
-    // The prelude comes first in the program but is lowered last, when it is
-    // known whether lines have values of their own: if none do, it has no code
-    // for them.
-    let (prelude, own) = trees.split_at(1);
-    let own = lower(cx, own);
-    for (name, used) in [
-        ("__COLORS", cx.raster.colored),
-        ("__BANDS", cx.raster.scrolled),
-    ] {
-        let symbol = Symbol::Value(Type::Bool, i32::from(used));
-        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
-    }
-    let mut funcs = lower(cx, prelude);
-    funcs.extend(own);
-    funcs
-}
-
-fn function<'a>(cx: &mut Context<'a>, item: &'a Item, lines: &[LineIndex]) -> Func {
-    match item {
-        Item::Function(function) => {
-            let Some(body) = &function.body else {
-                unreachable!("an event is not a function of its own");
-            };
-            // A name declared twice still gets its own, correct signature.
-            let types: Vec<Type> = function
-                .params
-                .iter()
-                .map(|p| scalar_or_never(cx, &p.ty.name))
-                .collect();
-            let ret = function
-                .ret
-                .as_ref()
-                .map_or(Type::Unit, |ty| scalar_or_never(cx, &ty.name));
-            let params: Vec<_> = function.params.iter().map(|p| &p.name).zip(types).collect();
-            Lowerer::new(cx, lines, ret).function(&function.name.text, &params, None, body)
-        }
-        Item::Handler(event, names, body) => {
-            let types = match cx.symbol(&event.text) {
-                Some(Symbol::Event(id)) => cx.events[id].params.clone(),
-                _ => Vec::new(),
-            };
-            let params: Vec<(&Name, Type)> = names.iter().zip(types).collect();
-            let name = format!("on {}", event.text);
-            Lowerer::new(cx, lines, Type::Unit).function(&name, &params, None, body)
-        }
-        Item::System(name, condition, body) => {
-            Lowerer::new(cx, lines, Type::Unit).function(&name.text, &[], condition.as_ref(), body)
-        }
-        _ => unreachable!("not a function"),
-    }
-}
-
-/// The type a signature names; its problems were reported by `collect`.
-fn scalar_or_never(cx: &mut Context<'_>, name: &Name) -> Type {
-    let known = cx.problems.len();
-    let ty = cx.scalar(name).unwrap_or(Type::Never);
-    cx.problems.truncate(known);
-    ty
 }
 
 /// The numbers of the functions `wanted` chooses, in source order.
