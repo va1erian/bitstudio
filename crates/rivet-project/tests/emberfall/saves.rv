@@ -19,6 +19,14 @@ fn mix(start: i16) {
     for i in 0..15 { hero.stats[i] = if new { 0 } else { start + 10 + i }; }
     for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
     for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
+    chapter = if new { 1 } else { 5 };
+    for i in 0..DEBTS { owed[i] = if new { Owed::Never } else { OWED_KINDS[1 + i % 2] }; }
+    for i in 0..AIM_LETTERS { aim_letters[i] = if new { 0 as u8 } else { 65 + (i % 26) as u8 }; }
+    for i in 0..3 {
+        helped_in[i] = if new { 0 } else { 2 + i };
+        hero.die[i] = if new { Die::Plain } else { ALL_DICE[1 + i] };
+    }
+    for i in 0..DIE_KINDS { dice_found[i] = if new { 0 as u8 } else { 1 + (i % 3) as u8 }; }
     boat.area = if new { Area::World } else { Area::Coast };
     boat.x = if new { 0 } else { start + 10 };
     boat.y = if new { 0 } else { start + 11 };
@@ -47,6 +55,11 @@ fn tell_all() {
     for i in 0..15 { log(hero.stats[i] as i32); }
     for i in 0..ITEMS { log(bag[i] as i32); }
     for i in 0..flags.len() { log(flags[i] as i32); }
+    log(chapter as i32);
+    for i in 0..DEBTS { log(owed[i] as i32); }
+    for i in 0..AIM_LETTERS { log(aim_letters[i] as i32); }
+    for i in 0..3 { log(helped_in[i] as i32); log(hero.die[i] as i32); }
+    for i in 0..DIE_KINDS { log(dice_found[i] as i32); }
     log(boat.area as i32);
     log(boat.x as i32);
     log(boat.y as i32);
@@ -78,5 +91,7 @@ fn tell_bounds() {
     }
     for i in 0..ITEMS { fine = fine && bag[i] <= MOST; }
     for i in 0..15 { fine = fine && hero.stats[i] >= 0 && hero.stats[i] <= MOST_STAT; }
+    fine = fine && chapter >= 1 && chapter <= 9;
+    for i in 0..AIM_LETTERS { fine = fine && (aim_letters[i] == 0 || aim_letters[i] >= 32 && aim_letters[i] < 127); }
     log(fine as i32);
 }

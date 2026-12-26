@@ -26,9 +26,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
-      # The art tools write maps that hold what was placed in the editor.
+      # The art tools write maps that hold what was placed in the editor, and their models
+      # run in Blender only, so what they ask of each other is read from the sources.
       - run: pip install numpy pillow
       - run: python tools/test_maps.py
+      - run: python tools/test_art.py
   # release.yml builds for Linux only on the day of a release, and runs no tests.
   linux:
     # The Ubuntu the releases are built on.

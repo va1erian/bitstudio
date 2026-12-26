@@ -1,0 +1,165 @@
+// Trials: dice against a stat, outside of fights. Three fall, and if their sum is not above
+// the stat it works. Three sixes never do.
+
+// The window at the top: what is tried, a line for each hero, and the dice at its right.
+let TRIAL_HIGH: i16 = 10;
+let THROW_X: i16 = LEFT + 25;
+let THROW_Y: i16 = 1;
+
+// A blank die has nothing on it, which counts as this much here, where low is good.
+let BLANK_COUNTS: i16 = 2;
+
+struct Trial {
+    who: i16,
+    // What each of the three dice shows; the first is the hero's own.
+    dice: [i16; 3] = [0; 3],
+}
+let mut trial_now = Trial {};
+
+// In which chapter each hero last threw a die again for somebody else.
+let mut helped_in: [i16; 3] = [0; 3];
+
+// Lets the player choose who tries something, and says whether it works. When it does not,
+// the story goes on by another way. The stage needs `DIE`.
+fn trial(which: Stat, what: text) -> bool {
+    window(LEFT, 0, 32, TRIAL_HIGH);
+    label(LEFT + 2, 1, what);
+    for who in 0..party.size { draw_chance(who, which); }
+    let mut who = -1;
+    while who < 0 { who = pick(LEFT + 1, 1 + LINE, party.size, 0); }
+    trial_now.who = who;
+    let most = stat(who, which);
+    throw_all(who);
+    let mut works = judge(most);
+    if !works { works = helped(who, most); }
+    close(LEFT, 0, 32, TRIAL_HIGH);
+    works
+}
+
+// How a hero would find it, in words.
+fn draw_chance(who: i16, which: Stat) {
+    let y = 1 + LINE + who * LINE;
+    label(LEFT + 2, y, HERO_NAMES[who]);
+    label(LEFT + 6, y, chance_word(chance(hero.die[who], stat(who, which))));
+}
+
+fn chance_word(percent: i16) -> text {
+    if percent >= 90 { "could do it asleep" }
+    else if percent >= 72 { "would find it easy" }
+    else if percent >= 50 { "might well do it" }
+    else if percent >= 25 { "would find it hard" }
+    else { "would need a miracle" }
+}
+
+// In how many of 100 trials a hero with this die and this stat gets through.
+fn chance(die: Die, most: i16) -> i16 {
+    let mut good = 0;
+    for face in 1..7 { good += chance_with(die, face, most); }
+    // Of 6 faces, 6 and 6 again.
+    good * 25 / 54
+}
+
+// In how many of 36 throws of the two bone dice it works, if the hero's own falls on a face.
+fn chance_with(die: Die, face: i16, most: i16) -> i16 {
+    match die {
+        Die::Plain => pairs(most - face, face == 6),
+        Die::Iron => pairs(most - 4, false),
+        // The higher of two throws is a 1 once in 36, a 2 three times, and so on.
+        Die::Glass => pairs(most - face, face == 6) * (face * 2 - 1) / 6,
+        Die::Loaded => if face <= 3 { pairs(most - 1, false) } else { pairs(most - 6, true) },
+        Die::Blank => pairs(most - BLANK_COUNTS, false),
+    }
+}
+
+// How many of the 36 throws of two dice are not above `most`.
+fn pairs(most: i16, beside_a_six: bool) -> i16 {
+    let mut count = 0;
+    for a in 1..7 {
+        for b in 1..7 {
+            if a + b <= most && !(beside_a_six && a + b == 12) { count += 1; }
+        }
+    }
+    count
+}
+
+// ---- The dice ----
+
+// All three tumble, and stop one after the other.
+fn throw_all(who: i16) {
+    for i in 0..3 {
+        tumble(i, 3, if i == 0 { 5 } else { 3 });
+        stop_die(i, if i == 0 { hero.die[who] } else { Die::Plain });
+    }
+}
+
+fn tumble(first: i16, end: i16, turns: i16) {
+    play(DICE);
+    for turn in 0..turns {
+        for place in first..end { draw_die(THROW_X + place * 2, THROW_Y, dice(1, 6)); }
+        wait(3);
+    }
+}
+
+fn stop_die(place: i16, die: Die) {
+    let shown = roll_die(die);
+    trial_now.dice[place] = if die == Die::Blank { BLANK_COUNTS } else { shown };
+    draw_die(THROW_X + place * 2, THROW_Y, shown);
+    play(BLIP);
+}
+
+fn thrown() -> i16 { trial_now.dice[0] + trial_now.dice[1] + trial_now.dice[2] }
+
+// Shows the sum, and says whether it is good enough.
+fn judge(most: i16) -> bool {
+    let sum = thrown();
+    let works = sum < 18 && sum <= most;
+    paper(THROW_X, THROW_Y + LINE, 6, LINE);
+    label(THROW_X, THROW_Y + LINE, if works { "It works!" } else { "Not quite." });
+    play(if works { LEVEL_UP } else { CANCEL });
+    wait(40);
+    works
+}
+
+// ---- A die thrown again for a friend ----
+
+// After a failure one of the others may throw the worst die again, once a chapter each.
+fn helped(who: i16, most: i16) -> bool {
+    let place = worst_die();
+    // Nobody offers what cannot help.
+    if thrown() - trial_now.dice[place] + 1 > most { return false; }
+    for friend in 0..party.size {
+        if friend == who || helped_in[friend] == chapter { continue; }
+        if !offers(friend) { continue; }
+        helped_in[friend] = chapter;
+        tumble(place, place + 1, 6);
+        stop_die(place, hero.die[friend]);
+        owe(DICE_OWED[friend]);
+        return judge(most);
+    }
+    false
+}
+
+let DICE_OWED: [Debt; 3] = [Debt::DieOfBran, Debt::DieOfLyra, Debt::DieOfFinn];
+let OFFERS: [text; 3] = [
+    "Let me throw that one again. You can write it down.",
+    "May I borrow your bad luck? I throw better ones.",
+    "Give me the ugly one. No, I do not want anything for it.",
+];
+
+fn offers(friend: i16) -> bool {
+    open_box();
+    write(HERO_NAMES[friend]);
+    write(": ");
+    write(OFFERS[friend]);
+    let yes = yes_or_no();
+    close_box();
+    yes
+}
+
+fn worst_die() -> i16 {
+    let mut worst = 0;
+    for i in 1..3 {
+        if trial_now.dice[i] > trial_now.dice[worst] { worst = i; }
+    }
+    worst
+}

@@ -21,6 +21,16 @@ let PANEL_Y: i16 = 19;
 // Fights a group and says whether the party won. When everyone falls, the
 // party wakes up at the inn, and the calling script should end.
 fn battle(group: Group) -> bool {
+    let won = fight(group);
+    if standing() == 0 {
+        wait(60);
+        fall_asleep();
+    }
+    won
+}
+
+// The same without what comes after a loss: the picture then still shows the fight.
+fn fight(group: Group) -> bool {
     gather(group);
     enter_battle(group);
     fled = false;
@@ -29,21 +39,23 @@ fn battle(group: Group) -> bool {
         play_round();
     }
     let won = foes_left() == 0;
-    let lost = standing() == 0;
     if won { spoils(); }
-    if lost {
+    if standing() == 0 {
         stop_music();
         play(DEFEAT);
         note_text("The party has fallen...");
-        wait(90);
+        wait(30);
+        return false;
     }
-    act.fight = false;
     leave_battle();
-    if lost {
-        party.gold = party.gold / 2;
-        run(wake_up);
-    }
     won
+}
+
+// Everybody has fallen, and somebody will find them.
+fn fall_asleep() {
+    leave_battle();
+    party.gold = party.gold / 2;
+    run(wake_up);
 }
 
 fn foes_left() -> i16 {
@@ -84,11 +96,16 @@ fn enter_battle(group: Group) {
 }
 
 fn leave_battle() {
-    fade_out();
-    for (e: Entity, Fighter) { e.despawn(); }
+    act.fight = false;
+    clear_fight();
     silent = true;
     show_area();
     if standing() > 0 { fade_in(); }
+}
+
+fn clear_fight() {
+    fade_out();
+    for (e: Entity, Fighter) { e.despawn(); }
 }
 
 // The windows below: the foes, and how the party is doing.

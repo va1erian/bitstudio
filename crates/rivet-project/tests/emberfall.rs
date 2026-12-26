@@ -80,12 +80,9 @@ fn chapter(opening: &str) -> Bot {
     probed(main_file().replace("fn opening() {", &opening))
 }
 
-/// The design has 160 flags, more than the game has yet.
+/// The bot learns of each flag, also of those that nothing sets yet.
 #[test]
 fn the_probe_logs_as_many_flags_as_there_are() {
-    let actions = std::fs::read_to_string(format!("{ROOT}/src/actions.rv")).expect("the game");
-    let more = actions.replace("let FLAGS: u16 = 48;", "let FLAGS: u16 = 160;");
-    assert_ne!(more, actions);
     let opening = "fn opening() {
             party.size = 2;
             ready(0);
@@ -95,12 +92,7 @@ fn the_probe_logs_as_many_flags_as_there_are() {
             lights_on();
         }
         fn first_opening() {";
-    let main = main_file().replace("fn opening() {", opening) + include_str!("emberfall/probe.rv");
-    let unsaved = Unsaved::from([
-        ("src/main.rv".to_owned(), main.into_bytes()),
-        ("src/actions.rv".to_owned(), more.into_bytes()),
-    ]);
-    let mut bot = Bot::new(built(Target::Pc, unsaved), 1000);
+    let mut bot = probed(main_file().replace("fn opening() {", opening));
     bot.go_on();
     for flag in 0..160 {
         assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");

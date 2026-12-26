@@ -1,0 +1,75 @@
+// Bran's notebook: what to do next, and what the party owes. A paid debt is crossed out
+// and stays.
+
+// New debts go to the end, as saved games count them, and so do their lines in the tables.
+enum Debt {
+    // Chapter 1.
+    FortyGold, Apple, Fish, Mat, Soup, Flag,
+    // Chapter 2.
+    Painter,
+    // A die that one of the party threw again for another: see `trials.rv`.
+    DieOfBran, DieOfLyra, DieOfFinn,
+}
+
+let DEBTS: u16 = 10;
+
+// What is owed, and to whom.
+let DEBT_LINES: [text; 10] = [
+    "Forty gold. Captain Ysra.",
+    "One apple. Greta.",
+    "A fish's opinion. Per.",
+    "A key, below no mat.",
+    "Soup, several bowls. Nobody.",
+    "One flag, up there. Odo.",
+    "A warm king. The painter.",
+    "One die. Bran.",
+    "One die. Lyra.",
+    "One die. Finn.",
+];
+// Since when, and how it came to that.
+let DEBT_NOTES: [text; 10] = [
+    "Since the castle gate. She counted it.",
+    "Since the market. It was a good apple.",
+    "Since the pond. He has waited eleven years.",
+    "Since that door in the south of the city.",
+    "Since the hut in the mountains. It was cold.",
+    "Since his grave. He never got it down.",
+    "Since the hall with the two portraits.",
+    "He threw it again for a friend.",
+    "She threw it again for a friend.",
+    "He threw it again for a friend.",
+];
+
+enum Owed { Never, Open, Paid }
+let OWED_KINDS: [Owed; 3] = [Owed::Never, Owed::Open, Owed::Paid];
+
+let mut owed: [Owed; DEBTS] = [Owed::Never; DEBTS];
+
+// The next thing to do, as letters: a saved game cannot hold a `text`, whose number is
+// another one in the next version of the game.
+let AIM_LETTERS: u16 = 96;
+let mut aim_letters: [u8; AIM_LETTERS] = [0; AIM_LETTERS];
+
+// Which chapter of the story it is, from 1 on.
+let mut chapter: i16 = 1;
+let MOST_CHAPTER: u8 = 9;
+
+// Writes a debt down. One that is there already stays as it is.
+fn owe(debt: Debt) {
+    if owed[debt] != Owed::Open { owed[debt] = Owed::Open; }
+}
+
+// Crosses a debt out, if it is open.
+fn settle(debt: Debt) {
+    if owed[debt] == Owed::Open { owed[debt] = Owed::Paid; }
+}
+
+fn owes(debt: Debt) -> bool { owed[debt] == Owed::Open }
+
+// Whether a debt was paid, ever.
+fn has_paid(debt: Debt) -> bool { owed[debt] == Owed::Paid }
+
+// Says in the notebook what to do next.
+fn aim(words: text) {
+    for i in 0..AIM_LETTERS { aim_letters[i] = words.at(i as i16); }
+}

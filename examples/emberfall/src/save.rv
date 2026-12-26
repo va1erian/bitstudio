@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 1;
+let SAVE_VERSION: u8 = 2;
 
 // ---- The crystals ----
 
@@ -80,7 +80,8 @@ fn record() {
     if standing() == 0 { hero.hp[0] = 1; }
     for i in 0..hero.stats.len() { hero.stats[i] = save.word(hero.stats[i]).clamp(0, MOST_STAT); }
     for i in 0..ITEMS { bag[i] = save.byte(bag[i]).min(MOST); }
-    for i in 0..flags.len() { flags[i] = save.flag(flags[i]); }
+    record_flags();
+    record_notebook();
     record_boat();
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
@@ -98,6 +99,31 @@ fn record_hero(who: i16) {
     hero.mp[who] = save.word(hero.mp[who]).clamp(0, hero.most_mp[who]);
     hero.weapon[who] = weapon_of(save.byte(hero.weapon[who] as u8));
     hero.armor[who] = armor_of(save.byte(hero.armor[who] as u8));
+}
+
+// Eight flags in a byte.
+fn record_flags() {
+    for first in 0..FLAGS as i16 / 8 {
+        let mut bits = 0 as u8;
+        for i in 0..8 {
+            if flags[first * 8 + i] { bits |= (1 as u8) << i as u8; }
+        }
+        bits = save.byte(bits);
+        for i in 0..8 { flags[first * 8 + i] = bits >> i as u8 & 1 != 0; }
+    }
+}
+
+// What is owed, what is next, and the odd dice.
+fn record_notebook() {
+    chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
+    for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }
+    for i in 0..AIM_LETTERS {
+        let letter = save.byte(aim_letters[i]);
+        aim_letters[i] = if letter == 0 { 0 } else { letter.clamp(32, 126) };
+    }
+    for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
+    for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
+    for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
 }
 
 // Crystals are on land, so nobody is aboard. Only two lands have a shore for the boat.

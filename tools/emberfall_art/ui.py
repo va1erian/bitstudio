@@ -61,6 +61,7 @@ def gauge(filled):
 
 
 PIPS = {
+    0: [],
     1: [(7, 7)],
     2: [(4, 4), (10, 10)],
     3: [(4, 4), (7, 7), (10, 10)],
@@ -107,8 +108,8 @@ def ui():
 
 
 def dice():
-    """The six sides of a die."""
-    return np.hstack([die(value) for value in range(1, 7)])
+    """The six sides of a die, and one with nothing on it."""
+    return np.hstack([die(value) for value in (*range(1, 7), 0)])
 
 
 def digits():

@@ -209,9 +209,25 @@ def lighthouse():
         box(dark, (4, 3, 7), (0, 4.0 + z * 0.07, z), bevel=0)
 
 
+def hamlet():
+    """Three houses, with a fence and a gate with a lamp in front."""
+    land.cottage(0, 25, 26, 17)
+    land.cottage(-18, 12, 25, 15)
+    land.cottage(18, 12, 25, 15)
+    timber, rail = yard.wood(), material("rail", (0.55, 0.32, 0.12), 0.7)
+    for i in range(-7, 8):
+        if abs(i) > 1:
+            cone(rail, 2.2, 2.0, 9, (i * 4.3, 0, 0), sides=10)
+            cone(rail, 2.0, 0.2, 3.4, (i * 4.3, 0, 9), sides=10)
+    for side in (-1, 1):
+        box(timber, (4, 4, 19), (side * 7.4, 0, 9.5), bevel=0.6)
+    box(timber, (22, 4.4, 4), (0, 0, 19), bevel=0.6)
+    lump(material("glow", (1.0, 0.27, 0.06), 0.3), (2.2, 1.4, 2.2), (0, -2.6, 19))
+
+
 def saltmere():
     """The town seen from the road: roofs with snow, and its beacon behind them."""
-    land.hamlet()
+    hamlet()
     tower(40, 9, 26)
 
 

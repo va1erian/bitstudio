@@ -1,0 +1,42 @@
+// Bosses: fights that can be tried again at once, as strong as at their start.
+
+// How strong the party was before the first blow.
+struct Before {
+    hp: [i16; 3] = [0; 3],
+    mp: [i16; 3] = [0; 3],
+    bag: [u8; 21] = [0; 21],
+}
+let mut before = Before {};
+
+// Fights a boss and says whether the party won. When it falls it may try again at once;
+// whoever does not want to wakes up at the inn as after any fight, and the calling script
+// should end.
+fn boss(group: Group) -> bool {
+    note_strength();
+    loop {
+        let won = fight(group);
+        if won || standing() > 0 { return won; }
+        if !ask("The party has fallen. Try again at once, as strong as before?") {
+            fall_asleep();
+            return false;
+        }
+        bring_back_strength();
+        clear_fight();
+    }
+}
+
+fn note_strength() {
+    for who in 0..SEATS {
+        before.hp[who] = hero.hp[who];
+        before.mp[who] = hero.mp[who];
+    }
+    for i in 0..ITEMS { before.bag[i] = bag[i]; }
+}
+
+fn bring_back_strength() {
+    for who in 0..SEATS {
+        hero.hp[who] = before.hp[who];
+        hero.mp[who] = before.mp[who];
+    }
+    for i in 0..ITEMS { bag[i] = before.bag[i]; }
+}
