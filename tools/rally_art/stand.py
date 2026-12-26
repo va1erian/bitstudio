@@ -8,8 +8,9 @@ import numpy as np
 from mathutils import Vector
 
 import models
-from solids import material
+from solids import UNIT, material
 from space import SAMPLES, TITLE
+from studio import lay_mesh
 
 YELLOW, EDGE = (1.0, 0.50, 0.02), (0.55, 0.05, 0.01)
 
@@ -112,9 +113,6 @@ def place(build, at, turn=0.0, scale=1.0):
 
 def title(scene, path):
     """Three cars on their way out of the picture, below the name of the game."""
-    from render import lay_mesh
-    from solids import UNIT
-
     x, y, z, color = land()
     lay_mesh(x * UNIT, y * UNIT, z * UNIT, color)
     place(lambda: models.car("red"), (0.0, -2.5), -112, 1.15)

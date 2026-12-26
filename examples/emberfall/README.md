@@ -80,21 +80,51 @@ The pictures and maps are painted by programs in
 [`tools/emberfall_art`](../../tools/emberfall_art):
 
 ```bash
-python tools/emberfall_art/make.py    # needs numpy and Pillow
+pip install pillow numpy
+python tools/emberfall_art/make.py
 python tools/emberfall_art/check.py
 ```
 
 `make.py` writes `gfx`, `maps` and `src/ground.rv`, over any changes made there by
-hand. The areas are drawn after the letters in `plans.py`, one for each cell of 16
-pixels. `colors.py` has the colours of the game and `palettes.py` those that go
-together. `check.py` looks for tiles that fit no palette, and for colours that a
-Mega Drive cannot tell apart.
+hand. It needs Blender 5; the environment variable `BLENDER` names the program if it
+is not on the path. `make.py knight-front tree` renders only these again, and
+`make.py --reduce` uses the renders there are, which are in `target/emberfall_art`.
+`check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
+cannot tell apart.
 
-Everything has the same scale and the same light. Somebody is 24 pixels wide and
-32 high, so a door is 40 high and a house 96. The light comes from the upper left:
-`light.py` lights a shape as a solid and dithers its shades, `sculpt.py` builds the
-monsters of such solids, and `relief.py` lights the drawings of people. Contours
-have the dark colour of what they are around; black is for eyes and holes.
+People, the village and the houses are 3D models that were rendered beforehand, as in
+[Clay Rally](../rally):
+
+| File | |
+|---|---|
+| `space.py` | the cameras, the sun and the sizes that all share |
+| `rig.py`, `costumes.py` | the body of a person and its poses, and what each of them wears |
+| `yard.py`, `room.py`, `ground.py` | the models of the village, of a house, and the grounds |
+| `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
+| `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
+| `kit.py`, `village.py`, `house.py` | put the areas together, after the letters in `plans.py` |
+| `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
+
+- **People** have large heads and few, bright colours. A second render says what
+  material each pixel is, and the light only chooses between the four shades of that
+  material, so faces stay clean. Between two shades they have the same dither as the
+  scenery, and the line around them has the dark colour of what it is around. Black is
+  for eyes.
+- **Areas are a kit** of small models, and what is long repeats a small part. All roofs
+  repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
+  tree again and again. So the village takes 526 tiles, tops included, and a house 257.
+  Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
+  and hardly any new tiles.
+
+The monsters, the bandit, the open land, the cave, and what is behind a fight are
+painted by programs without models: `light.py` lights a shape as a solid and dithers
+its shades, `sculpt.py` builds the monsters of such solids, and `relief.py` lights a
+drawing. `colors.py` has the colours of the game and `palettes.py` those that go together.
+
+Everything has the same scale, and light from the upper left. Somebody is 24 pixels
+wide and 32 high, so a door is 40 high and a house 96.
 
 Both consoles show the same pixels. The Mega Drive rounds the colours to its own,
 and its screen is 64 pixels wider, so it shows more on both sides.
+[What more palettes could do](../../docs/extra-palettes-plan.md) on a Super Nintendo
+and a PC is a study so far.

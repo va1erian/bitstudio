@@ -1,0 +1,139 @@
+"""Renders the models of Emberfall. Blender runs this: see `make.py`.
+
+Arguments after `--`: the folder for the renders, then the names of those to make.
+"""
+
+import math
+import pathlib
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
+
+import studio  # noqa: E402
+import room  # noqa: E402
+import yard  # noqa: E402
+from costumes import dress  # noqa: E402
+from ground import ground  # noqa: E402
+from solids import UNIT  # noqa: E402
+from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, PEOPLE_SQUASH, SAMPLES,  # noqa: E402
+                   SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER,
+                   WALKER_AT)
+
+MODELS = {**yard.THINGS, **room.THINGS}
+
+
+def shoot(scene, size, at, path, squash=SQUASH, clear=True):
+    """Renders with a camera of Emberfall: see `studio.shoot`."""
+    studio.shoot(scene, size, at, path, squash, SAMPLES, clear)
+
+
+def pivot():
+    """An empty that all models hang on."""
+    made = bpy.data.objects.new("pivot", None)
+    bpy.context.collection.objects.link(made)
+    for part in bpy.context.scene.collection.objects:
+        if part.parent is None and part.type in ("MESH", "EMPTY") and part is not made:
+            part.parent = made
+    return made
+
+
+# How far somebody who lies on their back is turned towards us, and where the feet are.
+ROLL, FEET = 42, (-15, 0, 5)
+
+
+def lay_down():
+    """Turns the figure onto its back, with the head to the right."""
+    lying = Matrix(((0, 0, 1), (-1, 0, 0), (0, -1, 0))).to_4x4()
+    place = Matrix.Translation(Vector(FEET) / UNIT)
+    pivot().matrix_world = place @ Matrix.Rotation(math.radians(ROLL), 4, "X") @ lying
+
+
+def new_scene():
+    """An empty scene with the light of Emberfall. A pixel of the game has the mean of
+    many of a render, so each of those may be rough."""
+    scene = studio.new_scene(SUN)
+    scene.cycles.samples = 8
+    return scene
+
+
+def light_and_looks(scene, size, at, out, name, squash):
+    """Renders a scene in white clay for its light, and once more as the numbers of
+    the materials."""
+    clay = studio.material("clay", (0.8, 0.8, 0.8), 0.5)
+    layer = scene.view_layers[0]
+    layer.material_override = clay
+    plane = studio.floor((0.45, 0.45, 0.40))
+    # Or the lit sides would all be white, and have no highlights.
+    scene.view_settings.exposure = -0.7
+    shoot(scene, size, at, out / f"{name}.png", squash)
+    layer.material_override = None
+    bpy.data.objects.remove(plane)
+    scene.cycles.samples = 1
+    scene.cycles.filter_width = 0.01
+    scene.view_settings.view_transform, scene.view_settings.exposure = "Raw", 0
+    shoot(scene, size, at, out / f"{name}-looks.png", squash)
+
+
+def person(name, out):
+    """One picture of somebody."""
+    who, what = name.split("-")
+    scene = new_scene()
+    if what in WALK:
+        turn, pose = WALK[what]
+        dress(who, pose)
+        size, at = WALKER, WALKER_AT
+    elif what in FIGHT:
+        dress(who, what, armed=True, eyes=what != "fallen")
+        turn, size, at = SIDEWAYS, FIGHTER, FIGHTER_AT
+    else:
+        turn = next(turn for sitter, turn, _ in CAMP if sitter == who)
+        dress(who, "sit", eyes=what != "nod", nods=what == "nod")
+        size, at = WALKER, CAMPER_AT
+    if what == "fallen":
+        lay_down()
+    else:
+        pivot().rotation_euler.z = -math.radians(turn)
+    light_and_looks(scene, size, at, out, name, PEOPLE_SQUASH)
+
+
+def thing(name, out):
+    """Renders a thing, and the shadow that it throws on a white ground."""
+    size, at = THINGS[name]
+    scene = new_scene()
+    MODELS[name]()
+    parts = [part for part in scene.collection.objects if part.type == "MESH"]
+    plane = studio.floor((0.12, 0.25, 0.05))
+    shoot(scene, size, at, out / f"{name}.png")
+    plane.data.materials[0] = studio.material("white", (0.5, 0.5, 0.5), 1.0)
+    plane.visible_camera = True
+    studio.aim(SHADOW_SUN)
+    for part in parts:
+        part.visible_camera = False
+    shoot(scene, size, at, out / f"{name}-shadow.png", clear=False)
+
+
+def surface(name, out):
+    """Renders something that fills its picture."""
+    size = SURFACES[name]
+    scene = new_scene()
+    # Gaps show something dark, and not the sky.
+    studio.floor((0.02, 0.01, 0.012)).visible_camera = True
+    bpy.context.object.location.z = -2
+    {"ground": ground, **room.SURFACES}[name]()
+    shoot(scene, size, (size[0] // 2, size[1] // 2), out / f"{name}.png", clear=False)
+
+
+def main():
+    arguments = sys.argv[sys.argv.index("--") + 1:]
+    out = pathlib.Path(arguments[0])
+    for name in arguments[1:]:
+        make = thing if name in THINGS else surface if name in SURFACES else person
+        make(name, out)
+
+
+if __name__ == "__main__":
+    main()

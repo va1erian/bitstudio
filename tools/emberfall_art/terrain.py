@@ -232,19 +232,6 @@ def canopy(size, lobes, names=LEAVES, seed=1, leaf=0.5):
     return out
 
 
-def trunk(width, height):
-    """A stem with roots, round and lit on its left."""
-    rows, columns = np.indices((height, width)) + 0.5
-    half = 3.6 + np.clip(rows - height + 6, 0, 6) ** 1.6 * 0.42
-    across = (columns - width / 2) / half
-    bark = np.sin(columns * 2.4 + np.sin(rows * 0.7) * 1.2) * 0.14
-    out = blank(width, height)
-    colors = dithered(0.52 - across * 0.42 + bark - np.clip(5 - rows, 0, 5) * 0.09, "t0 t0 t1 p1 p2")
-    inside = np.abs(across) < 1
-    out[inside] = colors[inside]
-    return out
-
-
 def shade(picture, x, y, rx, ry):
     """The shadow of something on grass: each green becomes the next darker."""
     rows, columns = np.indices(picture.shape)
@@ -260,17 +247,3 @@ def darken(picture, where):
     before = picture.copy()
     for light, dark in DARKER.items():
         picture[where & (before == INDEX[light])] = INDEX[dark]
-
-
-CROWNS = [
-    [(14, 17, 10), (34, 16, 10), (24, 10, 10), (9, 27, 8.5), (40, 27, 8.5), (24, 23, 12), (16, 34, 9), (32, 35, 9.5)],
-    [(24, 9, 9), (13, 15, 9.5), (35, 15, 9.5), (24, 19, 11), (9, 28, 8.5), (39, 28, 8.5), (18, 32, 10), (31, 34, 9.5)],
-]
-
-
-def tree(kind=0):
-    """A broad tree, 48 pixels wide and 56 high, without its shadow."""
-    out = blank(48, 56)
-    paste(out, trunk(22, 18), 13, 38)
-    paste(out, canopy((48, 45), CROWNS[kind], seed=5 + kind), 0, 0)
-    return out

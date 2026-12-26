@@ -6,7 +6,7 @@ import pathlib
 import numpy as np
 from PIL import Image
 
-import colors
+import inks as colors
 import layout
 import signs
 import title

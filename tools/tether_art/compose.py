@@ -5,7 +5,7 @@ import pathlib
 import numpy as np
 from PIL import Image
 
-import colors
+import inks as colors
 import layout
 from layout import AIR, TILE
 

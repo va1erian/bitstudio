@@ -11,7 +11,7 @@ import bpy
 from mathutils import Vector
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "rally_art")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
 from models import HANGS, SPRITES  # noqa: E402
 from pieces import PIECES  # noqa: E402

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-import colors
+import inks as colors
 from space import TITLE
 
 TILE = 8

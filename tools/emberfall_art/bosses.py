@@ -2,14 +2,14 @@
 
 import numpy as np
 
-import heads
+import bandit as walker
 from core import INDEX, grid, noise, paste, shift
 from relief import lit
 from sculpt import canvas, ellipse, finish, fur, part, polygon, smooth, tube
 
 ROCK = "c1 c1 c2 c2 c3 c4 c5"
 KEY = {
-    **heads.KEY, "k": "ink", "0": "c0", "1": "c1", "2": "c2", "3": "c3", "4": "c4", "5": "c5", "a": "k1", "e": "k2", "c": "k3",
+    **walker.KEY, "k": "ink", "0": "c0", "1": "c1", "2": "c2", "3": "c3", "4": "c4", "5": "c5", "a": "k1", "e": "k2", "c": "k3",
     "x": "x0", "q": "x1", "p": "x2", "f": "x3", "h": "x4",
 }
 
@@ -91,7 +91,7 @@ def bandit():
     part(out, tube(size, [(6, 36, 3), (13, 35, 2.6)]), COAT, 0.1)
     knife(out, (15, 34), 0)
     # The head is the one that he has on the road, turned.
-    paste(out, lit(heads.head("bandit", 2)[:, ::-1]), 15, 3)
+    paste(out, lit(walker.head(2)[:, ::-1]), 15, 3)
     for x, y in ((12, 20), (33, 20)):
         part(out, ellipse(size, x + 1, y + 3, 4.6, 3.4), "dark brown tan", 0.15)
         out[y + 2, x] = out[y + 3, x + 3] = INDEX["gold"]

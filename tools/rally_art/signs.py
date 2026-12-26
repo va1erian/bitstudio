@@ -2,7 +2,7 @@
 
 import numpy as np
 
-import colors
+import inks as colors
 from space import SIGNS
 
 # Five by seven pixels each; those up to the colon are a sheet.

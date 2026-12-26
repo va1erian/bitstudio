@@ -54,13 +54,13 @@ the renders there are, which are in `target/rally_art`.
 | File | |
 |---|---|
 | `space.py` | the camera, the sun and the sizes that all share |
-| `solids.py`, `models.py` | the models, made of boxes, cones and lumps |
+| `models.py` | the models, made of boxes, cones and lumps |
 | `layout.py` | the road as a map of letters, and where things stand |
 | `render.py` | runs in Blender: each piece by itself, four times as large, and its shadow |
 | `stand.py`, `title.py` | the scene of the title, and its colours |
 | `signs.py` | numbers and small letters |
 | `compose.py` | puts the pieces together, and the tops of things on the other playfield |
-| `colors.py` | chooses palettes and dithers |
+| `../clay` | what [Emberfall](../emberfall) uses too: solids, lights, running Blender, and choosing palettes and dithers |
 
 What makes it fit in a console:
 
