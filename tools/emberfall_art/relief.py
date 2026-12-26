@@ -1,6 +1,6 @@
 """Lights drawings of people as solids.
 
-The drawings in `bodies.py` and `heads.py` say what is where: which cloth, and
+The drawings in `bandit.py` and `bosses.py` say what is where: which cloth, and
 which side of a fold is dark. Here every piece of one material becomes a solid
 under the lamp of `light.py`, and the lines around the pieces take the dark
 colour of what they enclose, lighter where the light falls on them.

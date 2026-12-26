@@ -20,7 +20,9 @@ LEFT, ABOVE, WIDE, HIGH = 4, 16, 24, 32
 class Stage:
     """Things that stand on the ground: whoever stands lower is in front."""
 
-    def __init__(self, ground):
+    def __init__(self, ground, inks=lambda picture: picture):
+        """`inks` gives the colours of a picture, if it is not painted in them."""
+        self.inks = inks
         self.ground = ground
         self.picture = ground.copy()
         # One more than the row of cells that the thing seen at a pixel stands
@@ -55,7 +57,8 @@ class Stage:
     def layers(self, free):
         """The ground and the tops, for people who can be in the cells `free`."""
         over = self.hiding(free)
-        return np.where(over, self.ground, self.picture), np.where(over, self.picture, 0)
+        ground, tops = np.where(over, self.ground, self.picture), np.where(over, self.picture, 0)
+        return self.inks(ground), self.inks(tops)
 
     def hiding(self, free):
         """The pixels of things that go over people."""

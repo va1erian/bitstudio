@@ -1,4 +1,4 @@
-"""The camp in the woods at night, behind the menu, and the party at its fire.
+"""The camp in the woods at night, behind the menu.
 
 The picture is 256 pixels wide and goes round like the landscapes of a fight. The
 windows of the menu cover it down to line 112, except for the sides that a Mega
@@ -7,11 +7,7 @@ Drive shows.
 
 import numpy as np
 
-import heads
 from core import INDEX, blank, grid, noise, paste, shift
-from fighters import clothes
-from people import drawing
-from relief import lit
 from scenery import BLADES, BUSHES, HEIGHT, SIDE, WIDTH, around, bands
 from sculpt import curve
 
@@ -137,29 +133,3 @@ def hearth(out):
     for path in ([(x - 13, y + 4), (x + 9, y - 4)], [(x + 13, y + 4), (x - 9, y - 4)]):
         for px, py, _ in curve([(*point, 1) for point in path], 26):
             out[int(py) : int(py) + 3, int(px)] = [INDEX["p1"], INDEX["t1"], INDEX["n0"]]
-
-
-def sitting(who, low):
-    """A hero who looks into the fire on the left; `low` with the head down."""
-    out = blank(24, 32)
-    paste(out, clothes(who, "kneel"), 0, 17)
-    paste(out, heads.head(who, 2)[: 17 - low], 2, 2 + low)
-    if low:
-        eyes = out[8:15, 2:9]
-        eyes[np.isin(eyes, [INDEX["white"], INDEX["navy"]])] = INDEX["skin"]
-    return lit(out)
-
-
-def from_behind(who, low):
-    """A hero on a log with the back to us."""
-    whole = drawing(who, "back", "stand")
-    out = blank(24, 32)
-    paste(out, whole[16:27], 0, 21)
-    paste(out, whole[: 18 - low], 0, 5 + low)
-    return lit(out)
-
-
-def party():
-    """The knight, the mage and the ranger, each awake and nodding."""
-    pictures = [draw(who, low) for draw, who in ((sitting, "knight"), (sitting, "mage"), (from_behind, "ranger")) for low in (0, 1)]
-    return np.hstack(pictures)

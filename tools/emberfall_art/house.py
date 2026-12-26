@@ -1,144 +1,111 @@
-"""The inside of the houses of Emberfall: one room for all of them."""
+"""The inside of the houses of Emberfall, put together from the renders of `room.py`:
+one room for all of them."""
 
 import numpy as np
 
-import furniture as f
-from buildings import beam, plaster
-from core import INDEX, blank, paste
-from light import dithered
+from core import ids, paste
+from kit import Kit, Thing, Yard
+from palettes import LAND, ROOM
 from plans import HOUSE as PLAN
-from terrain import darken
-from stage import Stage
 from village import cells, grounds
 
 GROUND = {"_": "open", "t": "open", "c": "counter"}
 WALL = 48
 
 
-def boards(width, height):
-    """A floor of long boards, each with its own grain and shade."""
-    rows, columns = np.indices((height, width))
-    row = rows // 8
-    along = (columns + row * 13) % 64
-    end = (along % 32 == 9).astype(float)
-    grain = np.sin(along * 0.2 + np.sin(rows % 8 * 1.4) * 1.5) > 0.93
-    tone = np.array([0.0, 0.05, -0.05, 0.03])[row % 4]
-    value = 0.58 + tone + (rows % 8 == 0) * 0.2 - (rows % 8 == 7) * 0.5 - end * 0.4 - grain * 0.18
-    return dithered(value, "t0 t1 p1 p2", 0.25)
+def carpet(rug, across, down):
+    """A carpet of cells of 16 pixels: those of its middle are all the same."""
+
+    def stretched(picture, count):
+        middle = picture[:, 32:48]
+        return np.hstack([picture[:, :16], *[middle] * (count - 2), picture[:, 64:]])
+
+    return stretched(stretched(rug, across).T, down).T
 
 
-def back_wall(width):
-    """Three cells high: a beam, plaster, and panels of wood below."""
-    out = np.tile(plaster(64, WALL), (1, width // 64 + 1))[:, :width]
-    paste(out, beam(width, 7, 0.0), 0, 0)
-    out[7] = INDEX["t0"]
-    for x in range(0, width, 16):
-        paste(out, f.board(16, 14, -0.1), x, WALL - 15)
-        out[WALL - 15 :, x] = INDEX["t0"]
-        out[WALL - 11 : WALL - 4, x + 4 : x + 13] = INDEX["t1"]
-        out[WALL - 11, x + 4 : x + 13] = out[WALL - 11 : WALL - 4, x + 4] = INDEX["t0"]
-        out[WALL - 4, x + 4 : x + 14] = INDEX["p2"]
-    paste(out, beam(width, 3, 0.2), 0, WALL - 17)
-    out[WALL - 1] = INDEX["ink"]
-    return out
-
-
-def carpet(width, height):
-    """A woven carpet with a border and diamonds."""
-    rows, columns = np.indices((height, width))
-    diamond = (np.abs((columns + 0.5) % 16 - 8) + np.abs((rows + 0.5) % 16 - 8)).astype(int)
-    out = dithered(0.40 - (diamond == 7) * 0.3 + (diamond < 5) * 0.16 + (diamond < 3) * 0.3, "r0 r1 r2 r3", 0.2)
-    out[diamond < 1] = INDEX["s4"]
-    inset = np.minimum(np.minimum(rows, height - 1 - rows), np.minimum(columns, width - 1 - columns))
-    for depth, color in enumerate(("r0", "p2", "p3", "r0")):
-        out[inset == depth] = INDEX[color]
-    for y in (0, height - 1):
-        out[y, ::2] = INDEX["p3"]
-    return out
-
-
-def side_walls(picture):
-    """The walls to the left and right are seen from above."""
-    height, width = picture.shape
-    left = beam(8, height, 0.1)
-    left[:, 7] = INDEX["ink"]
-    paste(picture, left, 0, 0)
-    right = beam(8, height, -0.1)
-    right[:, 0] = INDEX["ink"]
-    paste(picture, right, width - 8, 0)
-
-
-def shadows(picture, plan):
-    """Shade along the walls, and to the lower right of what stands about."""
-    where = np.zeros(picture.shape, bool)
-    where[WALL : WALL + 5, 8:-8] = True
-    where[WALL:, 8:12] = True
-    for x, y in cells(plan, "b") + cells(plan, "l"):
-        where[y * 16 + 4 : y * 16 + 18, x * 16 + 4 : x * 16 + 21] = True
-    counters = cells(plan, "c")
-    left, right = counters[0][0] * 16, counters[-1][0] * 16 + 16
-    foot = counters[0][1] * 16 + 16
-    where[foot : foot + 4, left + 3 : right + 4] = True
-    darken(picture, where)
-
-
-def furnish(stage, plan):
-    """Everything along the wall and in the room, the farthest first."""
-    width = stage.ground.shape[1]
-    for thing, x, y in (
-        (f.shelf(3), 12, 2),
-        (f.window(), 56, 7),
-        (f.hearth(), width // 2 - 24, 2),
-        (f.painting(), width // 2 + 28, 10),
-        (f.shelf(8), width - 52, 2),
-    ):
-        stage.lay(thing, x, y, 0)
-    x, y = cells(plan, "b")[-2]
-    stage.lay(f.bed(), x * 16 + 1, y * 16 + 16 - 46, y)
-    for x, y in cells(plan, "l"):
-        stage.lay(f.barrel(), x * 16 - 2, y * 16 + 15 - 27, y)
-    counters = cells(plan, "c")
-    x, y = counters[0]
-    long = len(counters) * 16
-    stage.lay(f.counter(long), x * 16, y * 16 + 16 - 20, y)
-    for thing, at, up in ((f.LOAF, 8, 0), (f.jar("s1 s2 s3 s4"), 24, 3), (f.BOOK, 60, 1), (f.SCALES, long - 20, 3), (f.jar("r0 r1 r2 r3"), long - 34, 3)):
-        stage.lay(thing, x * 16 + at, y * 16 - 5 - up, y)
-
-
-def lay_carpets(picture, plan):
+def lay_carpets(picture, rug):
     """One carpet for each block of its cells."""
-    rug = plan == "t"
-    for y, x in np.argwhere(rug):
-        if rug[y - 1, x] or rug[y, x - 1]:
+    there = PLAN == "t"
+    for y, x in np.argwhere(there):
+        if there[y - 1, x] or there[y, x - 1]:
             continue
-        tall = next(n for n in range(1, 9) if y + n == len(rug) or not rug[y + n, x])
-        wide = next(n for n in range(1, 9) if not rug[y, x + n])
-        paste(picture, carpet(wide * 16, tall * 16), x * 16, y * 16)
+        tall = next(n for n in range(1, 9) if y + n == len(there) or not there[y + n, x])
+        wide = next(n for n in range(1, 9) if not there[y, x + n])
+        paste(picture, carpet(rug, wide, tall), x * 16, y * 16)
 
 
-def front(picture, y, gap):
-    """The wall towards the player, with the way out."""
-    left, right = gap[0] * 16, gap[-1] * 16 + 16
-    for start, end in ((0, left), (right, picture.shape[1])):
-        picture[y : y + 16, start:end] = INDEX["ink"]
-        paste(picture, beam(end - start, 9, 0.05), start, y)
-        picture[y + 9, start:end] = INDEX["t0"]
-    rows, columns = np.indices((12, right - left - 4))
-    mat = dithered(0.7 - columns / 28 * 0.3 - (rows % 3 == 0) * 0.3, "g1 g2 g3")
-    mat[::2, 0] = mat[::2, -1] = INDEX["p3"]
-    paste(picture, mat, left + 2, y + 2)
+def tiled(piece, width, height):
+    """A piece repeated over an area."""
+    down, across = -(-height // piece.shape[0]), -(-width // piece.shape[1])
+    return np.tile(piece, (down, across))[:height, :width]
+
+
+def shell(kit, ink):
+    """The floor and the four walls."""
+    height, width = PLAN.shape[0] * 16, PLAN.shape[1] * 16
+    picture = np.full((height, width), ink, np.int32)
+    paste(picture, tiled(kit.piece("boards", dither=0.015)[32:48, 32:64], width, height), 0, 0)
+    paste(picture, tiled(kit.piece("wall", dither=0.02)[:, 32:48], width, WALL), 0, 0)
+    # The walls beside the room, and the one before it, are seen from above.
+    post = kit.piece("beam")[32:40, 32:40]
+    for x in (0, width - 8):
+        paste(picture, tiled(post, 8, height), x, 0)
+    way_out = np.nonzero(PLAN[-1] == "_")[0]
+    left, right = way_out[0] * 16, way_out[-1] * 16 + 16
+    for start, end in ((0, left), (right, width)):
+        picture[height - 16 :, start:end] = ink
+        paste(picture, tiled(post.T, end - start, 8), start, height - 16)
+    paste(picture, kit.piece("mat", LAND), left, height - 16)
+    lay_carpets(picture, kit.piece("rug"))
+    return picture
+
+
+def shade_walls(kit, picture):
+    """Shade on the floor along the walls."""
+    where = np.zeros(picture.shape, bool)
+    where[WALL : WALL + 4, 8:-8] = where[WALL:-16, 8:11] = True
+    kit.dots.darken(picture, where)
+
+
+def counter(kit, cells_wide):
+    """A counter whose cells between its ends are the same."""
+    whole = kit.thing("counter")
+
+    def shorter(picture):
+        middle = picture[:, 32:48]
+        return np.hstack([picture[:, :16], *[middle] * (cells_wide - 2), picture[:, 112:]])
+
+    return Thing(shorter(whole.dots), shorter(whole.shadow), (0, whole.at[1]))
+
+
+def furnish(yard):
+    """Everything along the wall and in the room. What hangs on the wall or stands
+    before it has its foot where the floor begins."""
+    width = PLAN.shape[1] * 16
+    for name, x, up in (("shelf", 32, 0), ("window", 72, 4), ("hearth", width // 2, 0), ("painting", 152, 8),
+                        ("shelf", width - 32, 0)):
+        yard.add(name, x, WALL, up)
+    x, y = cells(PLAN, "b")[-2]
+    yard.add("bed", x * 16 + 16, y * 16 + 15)
+    for x, y in cells(PLAN, "l"):
+        yard.add("barrel", x * 16 + 8, y * 16 + 13)
+    goods = cells(PLAN, "c")
+    x, y = goods[0]
+    foot = y * 16 + 15
+    yard.add(counter(yard.kit, len(goods)), x * 16, foot)
+    for name, cell in (("bread", 0), ("jar", 1), ("book", 3), ("potion", len(goods) - 2), ("jar", len(goods) - 1)):
+        yard.add(name, (x + cell) * 16 + 8, foot, 18)
 
 
 def paint():
-    plan = PLAN
-    height, width = plan.shape[0] * 16, plan.shape[1] * 16
-    picture = blank(width, height, "ink")
-    paste(picture, boards(width - 16, height - WALL - 8), 8, WALL)
-    paste(picture, back_wall(width - 16), 8, 0)
-    side_walls(picture)
-    lay_carpets(picture, plan)
-    shadows(picture, plan)
-    front(picture, height - 16, np.nonzero(plan[-1] == "_")[0])
-    stage = Stage(picture)
-    furnish(stage, plan)
-    return stage, grounds(plan, GROUND)
+    """The stage of the room, and what each cell is."""
+    kit = Kit(ROOM)
+    ink = kit.dots.add(ids("ink").reshape(1, 1), np.zeros((1, 1, 3)))[0, 0]
+    for name in ("window", "painting"):
+        kit.piece(name, ROOM, LAND)
+    kit.piece("counter", dither=0.02)
+    picture = shell(kit, ink)
+    shade_walls(kit, picture)
+    yard = Yard(kit, picture)
+    furnish(yard)
+    return yard.show(), grounds(PLAN, GROUND)

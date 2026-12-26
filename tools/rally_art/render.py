@@ -9,15 +9,17 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
 import layout  # noqa: E402
 import models  # noqa: E402
-from solids import UNIT, material  # noqa: E402
-from space import (CAR_AT, CAR_SIDE, CELL, DUST_FRAMES, DUST_SIDE, GROUNDS, HEADINGS, LIFT,  # noqa: E402
-                   PAINTS, ROAD, SAMPLES, SCALE, SQUASH, SUN, TEXTURE, THINGS)
+import studio  # noqa: E402
+from solids import material  # noqa: E402
+from space import (CAR_AT, CAR_SIDE, CELL, DUST_FRAMES, DUST_SIDE, GROUNDS, HEADINGS, PAINTS,  # noqa: E402
+                   ROAD, SAMPLES, SCALE, SQUASH, SUN, TEXTURE, THINGS)
+from studio import aim, floor, lay_mesh, new_scene  # noqa: E402
 
 # A higher sun for the shadows of the cars, which have little room in their pictures.
 CAR_SUN = (SUN[0] / 3, SUN[1] / 3, SUN[2])
@@ -25,53 +27,9 @@ CAR_SUN = (SUN[0] / 3, SUN[1] / 3, SUN[2])
 DUST_AT = (DUST_SIDE // 2, 11)
 
 
-def new_scene() -> bpy.types.Scene:
-    """An empty scene with the light of the rally."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 48
-    scene.cycles.use_denoising = False
-    scene.cycles.seed = 1
-    scene.view_settings.view_transform = "Standard"
-    scene.render.image_settings.color_mode = "RGBA"
-    scene.world = bpy.data.worlds.new("sky")
-    scene.world.use_nodes = True
-    sky = scene.world.node_tree.nodes["Background"]
-    sky.inputs["Color"].default_value = (0.62, 0.78, 1.0, 1)
-    sky.inputs["Strength"].default_value = 0.55
-    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle, sun.data.color = 3.3, 0.03, (1.0, 0.93, 0.80)
-    scene.collection.objects.link(sun)
-    aim(SUN)
-    return scene
-
-
-def aim(towards):
-    """Puts the sun in a direction."""
-    sun = bpy.data.objects["sun"]
-    sun.rotation_euler = Vector(towards).to_track_quat("Z", "Y").to_euler()
-
-
 def shoot(scene, size, at, path, clear=True):
-    """Renders `size` pixels, of which `at` shows the origin of the ground."""
-    width, height = size
-    data = bpy.data.cameras.new("camera")
-    data.type, data.ortho_scale = "ORTHO", max(size) / UNIT
-    data.clip_end = 200
-    camera = bpy.data.objects.new("camera", data)
-    # Going north is `SQUASH` up in the picture, and rising is `LIFT` up.
-    right, up = Vector((1, 0, 0)), Vector((0, SQUASH, LIFT))
-    back = right.cross(up)
-    middle = right * (width / 2 - at[0]) + up * (at[1] - height / 2)
-    camera.location = middle / UNIT + back * 60
-    camera.rotation_euler = back.to_track_quat("Z", "Y").to_euler()
-    scene.collection.objects.link(camera)
-    scene.camera = camera
-    scene.render.resolution_x, scene.render.resolution_y = width * SAMPLES, height * SAMPLES
-    scene.render.film_transparent = clear
-    scene.render.filepath = str(path)
-    bpy.ops.render.render(write_still=True)
+    """Renders with the camera of the rally: see `studio.shoot`."""
+    studio.shoot(scene, size, at, path, SQUASH, SAMPLES, clear)
 
 
 def waves(x, y, seed, low, high):
@@ -117,39 +75,9 @@ def ground(kind: str):
     lay_mesh(x, -y, height, color)
 
 
-def lay_mesh(x, y, z, color):
-    """A surface with a colour at each corner."""
-    rows, columns = x.shape
-    corners = np.stack((x, y, z), -1).reshape(-1, 3) / UNIT
-    first = (np.arange(rows - 1)[:, None] * columns + np.arange(columns - 1)).ravel()
-    faces = np.stack((first, first + columns, first + columns + 1, first + 1), -1)
-    data = bpy.data.meshes.new("ground")
-    data.from_pydata(corners.tolist(), [], faces.tolist())
-    paint = data.color_attributes.new("paint", "FLOAT_COLOR", "POINT")
-    paint.data.foreach_set("color", np.dstack((color, np.ones(x.shape))).astype(np.float32).ravel())
-    for face in data.polygons:
-        face.use_smooth = True
-    look = material("ground", (1, 1, 1), 0.95)
-    nodes = look.node_tree
-    source = nodes.nodes.new("ShaderNodeVertexColor")
-    source.layer_name = "paint"
-    nodes.links.new(source.outputs["Color"], nodes.nodes["Principled BSDF"].inputs["Base Color"])
-    data.materials.append(look)
-    bpy.context.collection.objects.link(bpy.data.objects.new("ground", data))
-
-
-def floor(color):
-    """An even ground, which only passes light on until it is shown."""
-    bpy.ops.mesh.primitive_plane_add(size=60)
-    plane = bpy.context.object
-    plane.data.materials.append(material("floor", color, 1.0))
-    plane.visible_camera = False
-    return plane
-
-
 def thing(build, size, at, out, name, turn=0.0, sun=SUN):
     """Renders a model, and the shadow `sun` throws of it on a white ground."""
-    scene = new_scene()
+    scene = new_scene(SUN)
     build()
     parts = [part for part in scene.collection.objects if part.type == "MESH"]
     pivot = bpy.data.objects.new("pivot", None)
@@ -173,7 +101,7 @@ def main():
     out, wanted = pathlib.Path(arguments[0]), arguments[1:]
     for name in wanted:
         if name in GROUNDS:
-            scene = new_scene()
+            scene = new_scene(SUN)
             ground(name)
             shoot(scene, (CELL, CELL), (CELL // 2, CELL // 2), out / f"{name}.png", clear=False)
         elif name in THINGS:

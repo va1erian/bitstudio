@@ -5,7 +5,7 @@ import pathlib
 import numpy as np
 from PIL import Image
 
-import colors
+import inks as colors
 import layout
 from space import (CAR_AT, CAR_DOWN, CAR_UP, CAR_WIDE, CELL, DUST_FRAMES, DUST_SIDE, HEADINGS,
                    PAINTS, ROAD, SAMPLES, SQUASH, TEXTURE, THINGS, WORLD)
