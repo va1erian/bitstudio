@@ -139,6 +139,16 @@ SURFACES.update({
     "dais": (80, 80), "dais_carpet": (80, 80),
 })
 
+# Brightholm, and the road to it.
+THINGS.update({
+    "glass_house": ((152, 112), (64, 104)), "glass_wing": ((64, 100), (24, 94)), "lamp_tower": ((104, 176), (44, 168)),
+    "heart": ((16, 16), (8, 12)), "glass_rail": ((72, 32), (32, 24)), "topiary": ((36, 52), (14, 44)), "newel": ((20, 64), (8, 56)),
+    "flower_tub": ((32, 32), (12, 24)), "sundial": ((64, 56), (24, 44)), "prism_lamp": ((28, 56), (10, 50)),
+    "heliostat": ((44, 56), (16, 48)), "parasols": ((80, 64), (32, 54)), "glass_pylon": ((40, 76), (14, 68)),
+    "glass_bench": ((44, 28), (18, 20)), "shard": ((52, 48), (20, 38)), "looking_glass": ((56, 56), (22, 46)),
+    "dune_grass": ((16, 16), (8, 13)),
+})
+SURFACES.update({"paving": (96, 96), "terrace_wall": (96, 48), "glass_steps": (48, 48), "glass_way": (64, 64)})
 
 CASTLE_FOLK = ("captain", "steward")
 

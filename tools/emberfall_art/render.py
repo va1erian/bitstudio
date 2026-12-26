@@ -29,10 +29,12 @@ import keep  # noqa: E402
 import land  # noqa: E402
 import logo  # noqa: E402
 import night  # noqa: E402
+import panes  # noqa: E402
 import room  # noqa: E402
 import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
+import terrace  # noqa: E402
 import treasure  # noqa: E402
 import vistas  # noqa: E402
 import yard  # noqa: E402
@@ -43,11 +45,11 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
-          **streets.THINGS}
+          **streets.THINGS, **panes.THINGS, **terrace.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "world_ground": functools.partial(ground.land, "world"),
-          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES}
+          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES,
