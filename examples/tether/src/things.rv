@@ -1,0 +1,107 @@
+// What the robot meets: energy cells, drones and beacons. And sparks.
+
+let mut taken: [bool; 64] = [false; 64];
+let mut broken: [bool; 16] = [false; 16];
+// The first cell that may be on the screen; they are sorted by x.
+let mut near_cell: u16 = 0;
+// The first drone that may be on the screen, and the first after it that is not.
+let mut near_drone: u16 = 0;
+let mut far_drone: u16 = 0;
+
+struct Spark { x: fix, y: fix, dx: fix, dy: fix, age: u8 = 0 }
+
+fn meet_things() {
+    take_cells();
+    find_drones();
+    if robot.dazed == 0 { meet_drones(); }
+    for i in game.beacon..BEACONS {
+        if robot.x as i16 >= BEACON_X[i] && (robot.y as i16 + 12 - BEACON_Y[i]).abs() < 40 {
+            game.beacon = i + 1;
+            say(LIT);
+        }
+    }
+}
+
+fn find_drones() {
+    // They are up to 32 pixels from their middle, and 12 pixels wide each way.
+    let left = view.x - 44;
+    let right = view.x + screen.width + 44;
+    while near_drone < DRONES && DRONE_X[near_drone] < left { near_drone += 1; }
+    while near_drone > 0 && DRONE_X[near_drone - 1] >= left { near_drone -= 1; }
+    while far_drone < DRONES && DRONE_X[far_drone] < right { far_drone += 1; }
+    while far_drone > 0 && DRONE_X[far_drone - 1] >= right { far_drone -= 1; }
+}
+
+fn take_cells() {
+    let left = view.x - 16;
+    while near_cell < CELLS && CELL_X[near_cell] < left { near_cell += 1; }
+    while near_cell > 0 && CELL_X[near_cell - 1] >= left { near_cell -= 1; }
+    let x = robot.x as i16;
+    let y = robot.y as i16;
+    let mut i = near_cell;
+    while i < CELLS && CELL_X[i] < x + 16 {
+        if !taken[i] && CELL_X[i] > x - 16 && (CELL_Y[i] - y).abs() < 21 {
+            taken[i] = true;
+            count_cell();
+            say(SAVED_CELL);
+        }
+        i += 1;
+    }
+}
+
+fn drone_x(i: u16) -> i16 {
+    DRONE_X[i] + (sin((game.clock as u16 + i * 40) as u8) * DRONE_REACH[i] as fix) as i16
+}
+
+fn drone_y(i: u16) -> i16 {
+    DRONE_Y[i] + (sin((game.clock as u16 * 3) as u8) * 3.0) as i16
+}
+
+fn meet_drones() {
+    for i in near_drone..far_drone {
+        if !broken[i] && (DRONE_X[i] - robot.x as i16).abs() < 60 {
+            let x = drone_x(i);
+            if (x - robot.x as i16).abs() < 14 && (drone_y(i) - robot.y as i16).abs() < 19 { hit_robot(x as fix); }
+        }
+    }
+}
+
+// Whether the hook hit a drone, which breaks it.
+fn hook_drone() -> bool {
+    for i in near_drone..far_drone {
+        if !broken[i] && (DRONE_X[i] - cable.x as i16).abs() < 60 {
+            if (drone_x(i) - cable.x as i16).abs() < 13 && (drone_y(i) - cable.y as i16).abs() < 13 {
+                broken[i] = true;
+                burst(drone_x(i), drone_y(i));
+                say(BREAK);
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn burst(x: i16, y: i16) {
+    for i in 0..4 {
+        spawn(Spark {
+            x: x as fix,
+            y: y as fix,
+            dx: if i & 1 == 0 { -1.5 } else { 1.5 },
+            dy: if i < 2 { -2.0 } else { -0.5 },
+        });
+    }
+}
+
+system fly_sparks {
+    for (one: Entity, spark: mut Spark) {
+        spark.x += spark.dx;
+        spark.y += spark.dy;
+        spark.dy += 0.15;
+        spark.age += 1;
+        if spark.age == 16 {
+            one.despawn();
+        } else {
+            screen.draw(SPARK, spark.age >> 2, spark.x as i16 - view.x - 8, spark.y as i16 - view.y - 8, 0);
+        }
+    }
+}

@@ -1,0 +1,71 @@
+# Tether
+
+A platformer with one robot, one hook and one level. The cable is flexible: it hangs
+through when it is slack, trembles when it is pulled, lies on the ground, and bends
+around every corner it meets, so the robot can wind itself up around a block and come
+back around it. At the end of the level is a machine that ends the world, unless the
+hook gets into it.
+
+| Button | |
+|---|---|
+| left, right | run; on the cable, swing |
+| A | jump; on the cable, let go with a leap |
+| B | throw the hook, and hold on to it for as long as the button is held |
+| up, down | reel in and out |
+
+The hook flies forwards and up. With up it goes straight up, with up and a side steeply
+to that side, and with down straight ahead. When it holds, the winch takes in some of the
+cable at once, unless down is held. Letting go keeps the speed of the swing. The hook
+slips off glass, and breaks drones. Acid sends the robot back to the last beacon.
+
+## The cable
+
+`src/cable.rv` does not simulate a chain. The cable is straight between the corners it is
+bent around, and only the part behind the last bend moves. In each frame that part sweeps
+over a triangle, from where the hand was to where it is:
+
+- A corner of the level in the triangle, with the solid ahead, becomes a bend. If there
+  are several, the one that is met first does, and the rest of the sweep goes on from it.
+- If the cable has turned back past the last bend, that bend is gone, and its length is
+  free again.
+
+The robot is then held on a circle around the last bend: the part of its speed that
+pulls outwards is taken away, and it is put back onto the circle. That is a few
+multiplications in a frame, and no division.
+
+What is seen of it (`src/draw.rv`) is a chain of round beads, one 8x8 sprite each. Beads
+look the same in all directions, so there is one picture and no angle to find. The last
+part is a parabola, whose middle hangs down as far as the slack allows and lags behind the
+swing. From bead to bead it takes additions only.
+
+A Super Nintendo shows 60 frames a second of all this because the level is copied into an
+array when it is turned on, and the columns that come into sight are drawn a few rows at a
+time. `crates/rivet-project/tests/tether.rs` plays the level from start to end on every
+machine, which only works out if no frame is late.
+
+## From models to tiles
+
+`tools/tether_art` makes the pictures, the map and `src/layout.rv` in the way of
+[Clay Rally](../rally), and shares its materials and its choice of colours:
+
+```bash
+pip install pillow numpy
+python tools/tether_art/make.py
+```
+
+It needs Blender 5; the environment variable `BLENDER` names the program if it is not on
+the path. `make.py robot3 hull` renders only these again, and `make.py --reduce` uses the
+renders there are, which are in `target/tether_art`.
+
+| File | |
+|---|---|
+| `layout.py` | the level: its blocks, what stands on them, cells, drones and beacons |
+| `models.py` | the robot in its poses, and what it meets |
+| `pieces.py` | what blocks, props and the city are made of |
+| `render.py` | runs in Blender: each model by itself, four times as large |
+| `compose.py` | puts the level together from tiles of the pieces, and chooses the colours |
+
+To change the level, change `layout.py` and run `make.py --reduce`. A block of any size is
+put together from the tiles of one piece: its edges, and between them 4 tiles that repeat.
+So the 8192 cells of the level take about 150 different tiles. The sky is a gradient, and
+the city a second playfield that moves more slowly.

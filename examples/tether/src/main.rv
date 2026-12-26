@@ -1,0 +1,183 @@
+// Tether: a robot with a hook on a cable saves the world, in one level.
+//
+// main.rv    what a game is, from the title to the end
+// cable.rv   the hook and its cable, which bends around corners
+// draw.rv    the robot, the cable as a chain of beads, and the counter
+// layout.rv  what is where, made with the pictures by tools/tether_art
+// robot.rv   how the robot runs, falls and swings
+// sound.snd  music and effects
+// things.rv  energy cells, drones, beacons and sparks
+// world.rv   the level on the playfields, and the camera
+
+let LAND = tiles("gfx/land.png");
+let CITY = tiles("gfx/city.png");
+let ROBOT = image("gfx/robot.png", 32, 32);
+let BEAD = image("gfx/bead.png", 8, 8);
+let HOOK = image("gfx/hook.png", 16, 16);
+let CELL = image("gfx/cell.png", 16, 16);
+let DRONE = image("gfx/drone.png", 24, 24);
+let BEACON = image("gfx/beacon.png", 16, 24);
+let SPARK = image("gfx/spark.png", 16, 16);
+let DIGITS = image("gfx/digits.png", 8, 8);
+
+let LEVEL = map("maps/level.map");
+
+let DUSK: gradient = gradient(0, color(36, 36, 87), 90, color(116, 52, 116), 150, color(206, 87, 87), 223, color(255, 172, 87));
+
+enum Mode { Title, Play, Fallen, Saved }
+
+struct Game {
+    mode: Mode = Mode::Title,
+    // Frames since the mode began.
+    time: u16 = 0,
+    // How long the robot is under way, in frames.
+    clock: i32 = 0,
+    // The beacon to go on from, counting from 1.
+    beacon: u16 = 0,
+    cells: u16 = 0,
+}
+let mut game = Game {};
+
+on start {
+    screen.fade(0);
+    screen.gradient(DUSK, 0);
+    paint_city();
+    read_level();
+    title();
+}
+
+fn enter(mode: Mode) {
+    game.mode = mode;
+    game.time = 0;
+}
+
+fn title() {
+    enter(Mode::Title);
+    front.clear();
+    front.scroll(0, 0);
+    let middle = screen.width / 16;
+    front.text(middle - 5, 9, "T E T H E R");
+    front.text(middle - 13, 12, "ONE ROBOT, ONE HOOK, AND A");
+    front.text(middle - 13, 13, "MACHINE THAT ENDS THE WORLD");
+    front.text(middle - 10, 16, "B      HOLD THE CABLE");
+    front.text(middle - 10, 17, "A      JUMP, LET GO");
+    front.text(middle - 10, 18, "< >    RUN, SWING");
+    front.text(middle - 10, 19, "UP DN  AIM, REEL");
+    front.text(middle - 5, 23, "PRESS START");
+    play_music(NIGHT);
+    wait(8);
+    screen.fade(15);
+}
+
+system leave_title if game.mode == Mode::Title && !script.running {
+    if pad.pressed.start || pad.pressed.a { run(begin); }
+}
+
+fn begin() {
+    say(SAVED_CELL);
+    dim();
+    game.beacon = 0;
+    game.cells = 0;
+    counted.tens = 0;
+    counted.ones = 0;
+    game.clock = 0;
+    for i in 0..CELLS { taken[i] = false; }
+    for i in 0..DRONES { broken[i] = false; }
+    place_robot(START_X, START_Y);
+    show_level();
+    play_music(MARCH);
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+fn dim() {
+    let mut light: u8 = 15;
+    while light > 0 {
+        light -= 1;
+        screen.fade(light);
+        wait(1);
+    }
+}
+
+// Whether something was heard in this frame.
+let mut heard: bool = false;
+
+// Plays a sound, but only the first of a frame: for a second one a Super Nintendo would
+// wait until its sound processor has taken the first, which makes the frame late.
+fn say(what: sound) {
+    if heard { return; }
+    heard = true;
+    play(what);
+}
+
+system count_time {
+    heard = false;
+    game.time += 1;
+    if game.mode == Mode::Play { game.clock += 1; }
+}
+
+system play_frame if game.mode == Mode::Play {
+    steer();
+    work_hook();
+    move_robot();
+    bend_cable();
+    meet_things();
+    follow();
+}
+
+// The robot fell into the acid.
+fn fall() {
+    if game.mode != Mode::Play { return; }
+    say(FALLEN);
+    burst(robot.x as i16, robot.y as i16);
+    cable.hook = Hook::Away;
+    enter(Mode::Fallen);
+    run(try_again);
+}
+
+fn try_again() {
+    wait(24);
+    dim();
+    if game.beacon == 0 {
+        place_robot(START_X, START_Y);
+    } else {
+        place_robot(BEACON_X[game.beacon - 1], BEACON_Y[game.beacon - 1]);
+    }
+    show_level();
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+// The hook is in the machine.
+fn save_world() {
+    if game.mode != Mode::Play { return; }
+    enter(Mode::Saved);
+    log(game.clock);
+    run(ending);
+}
+
+fn ending() {
+    stop_music();
+    for i in 0..8 {
+        say(FALLEN);
+        burst(cable.x as i16 - 20 + random(40) as i16, cable.y as i16 - 20 + random(40) as i16);
+        wait(9);
+    }
+    cable.hook = Hook::Away;
+    play_music(DAWN);
+    let x = (view.x >> 3) + screen.width / 16;
+    let y = (view.y >> 3) + 11;
+    front.text(x - 11, y, "THE MACHINE IS SILENT.");
+    front.text(x - 11, y + 1, " THE WORLD IS SAVED.  ");
+    front.text(x - 6, y + 3, "CELLS     /");
+    front.number(x + 1, y + 3, game.cells as i32, 2);
+    front.number(x + 5, y + 3, CELLS as i32, 2);
+    front.text(x - 6, y + 4, "SECONDS");
+    front.number(x + 4, y + 4, game.clock / 60, 3);
+    wait(60);
+    while !pad.pressed.start && !pad.pressed.a { wait(1); }
+    dim();
+    title();
+}
