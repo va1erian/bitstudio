@@ -2,8 +2,10 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::{Program, Target};
+use rivet_mir::footprint::{self, Area, Footprint, Memory};
+use rivet_mir::{Program, Table, Target, Ty};
 
+use crate::codegen::data::MAX_TILES;
 use crate::{BuildError, Rom, asm, codegen, tables};
 
 /// The largest cartridge without a mapper.
@@ -13,12 +15,13 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 10] = [
+const RUNTIME: [&str; 11] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
     include_str!("../runtime/letters.s"),
     include_str!("../runtime/canvas.s"),
+    include_str!("../runtime/shapes.s"),
     include_str!("../runtime/lines.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
@@ -70,13 +73,15 @@ fn line_constants(lines: bool) -> &'static str {
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
-/// the program has such lines: others pay nothing for them.
-fn select(text: &str, lines: bool) -> String {
+/// the program has such lines, and the same for `; if blanks` and
+/// [`Program::at_blank`]: others pay nothing for them.
+fn select(text: &str, lines: bool, blanks: bool) -> String {
     let mut keep = true;
     let mut out = String::new();
     for line in text.lines() {
         match line {
             "; if lines" => keep = lines,
+            "; if blanks" => keep = blanks,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -95,10 +100,10 @@ fn source(program: &Program, generated: &str) -> String {
     out.push_str(include_str!("../runtime/header.s"));
     out.push_str(&header(&program.title));
     for part in RUNTIME {
-        out.push_str(&select(part, lines));
+        out.push_str(&select(part, lines, program.at_blank.is_some()));
     }
     out.push_str(include_str!("../runtime/voice.s"));
-    out.push_str(&tables::source(&program.assets.fm));
+    out.push_str(&tables::source(&program.assets.instruments));
     out.push_str(generated);
     out
 }
@@ -122,16 +127,42 @@ fn finish(mut bytes: Vec<u8>) -> Result<Vec<u8>, BuildError> {
     Ok(bytes)
 }
 
+/// What is in the ROM, whose first `size` bytes are in use. The labels are those
+/// between its parts.
+fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32) -> Area {
+    let at = |label: &str| symbols.get(label).copied().unwrap_or(size);
+    let (code, data, pictures) = (at("game_init"), at("game_data"), at("tile_data"));
+    let bytes = |table: &Table| table.ty.bytes() * table.data.len() as u32;
+    let [sounds, _] = footprint::tables(program, bytes);
+    let parts = [
+        ("Code", data - code),
+        ("Pictures", size - pictures),
+        ("Sounds and songs", sounds),
+        ("Maps, texts and tables", pictures - data - sounds),
+        ("Library", code),
+    ];
+    Area::new(Memory::Rom, MAX_ROM as u32, parts)
+}
+
 pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
     if program.target != Target::MegaDrive {
         return Err(BuildError::Invalid(
             "the program was not lowered for Mega Drive".into(),
         ));
     }
+    if let Some(op) = program.foreign_operation() {
+        return Err(BuildError::Invalid(format!("a Mega Drive has no {op:?}")));
+    }
     let entry = program.funcs.get(program.entry.index());
     if entry.is_none_or(|f| f.params != 0) {
         return Err(BuildError::Invalid(
             "no entry function without parameters".into(),
+        ));
+    }
+    let at_blank = program.at_blank.map(|id| program.funcs.get(id.index()));
+    if at_blank.is_some_and(|f| f.is_none_or(|f| f.params != 1 || f.locals[0] != Ty::U16)) {
+        return Err(BuildError::Invalid(
+            "no function that takes the number of blanks".into(),
         ));
     }
     let generated = codegen::generate(program)?;
@@ -141,10 +172,18 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         .into_iter()
         .map(|(name, value)| (name, value as u32))
         .collect();
+    let footprint = Footprint {
+        areas: vec![
+            rom_area(program, &symbols, assembly.bytes.len() as u32),
+            generated.ram.clone(),
+            footprint::tiles(&program.assets, MAX_TILES as u32 * 32),
+        ],
+    };
     Ok(Rom {
         bytes: finish(assembly.bytes)?,
         listing: assembly.listing,
-        ram_used: generated.ram_used,
+        ram_used: generated.ram.used(),
+        footprint,
         symbols,
     })
 }

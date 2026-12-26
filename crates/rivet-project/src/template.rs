@@ -28,7 +28,7 @@ pub const TEMPLATES: &[Template] = &[
         id: "starter",
         title: "Starter",
         about: "A ship to fly, stars to catch, a score and sounds.",
-        files: files!("starter": "src/main.rv", "gfx/ship.png", "gfx/star.png", "gfx/sky.png"),
+        files: files!("starter": "src/main.rv", "src/sound.snd", "gfx/ship.png", "gfx/star.png", "gfx/sky.png"),
     },
     Template {
         id: "empty",

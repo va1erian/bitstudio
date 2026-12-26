@@ -1,5 +1,6 @@
 //! What a tab of the editors holds.
 
+use super::guide::{self, GuidePage};
 use super::msg::Msg;
 use super::sound::Faces;
 use crate::model::document::Document;
@@ -19,12 +20,14 @@ pub struct Tab {
 pub(super) enum Page {
     Text(Box<TextPage>),
     Picture(PicturePage),
+    Guide(GuidePage),
+    Library(LibraryPage),
 }
 
 pub(super) struct TextPage {
     pub(super) document: Document,
     pub(super) editor: Handle<Editor<Msg>>,
-    /// Only sources have a Sound face.
+    /// Only sound files have a Sound face.
     pub(super) faces: Option<Faces>,
 }
 
@@ -34,11 +37,21 @@ pub(super) struct PicturePage {
     pub(super) editor: Handle<PictureTab<Msg>>,
 }
 
+/// A source of the language, which is only read.
+pub(super) struct LibraryPage {
+    /// Its name among the open files, which no file can have.
+    pub(super) name: String,
+    pub(super) text: &'static str,
+    pub(super) editor: Handle<Editor<Msg>>,
+}
+
 impl Tab {
     pub(super) fn name(&self) -> &str {
         match &self.page {
             Page::Text(text) => &text.document.name,
             Page::Picture(picture) => &picture.name,
+            Page::Guide(_) => guide::TAB,
+            Page::Library(library) => &library.name,
         }
     }
 
@@ -47,27 +60,51 @@ impl Tab {
         match &self.page {
             Page::Text(text) => text.document.dirty(),
             Page::Picture(picture) => picture.editor.get().has_unsaved_changes(),
+            Page::Guide(_) | Page::Library(_) => false,
         }
     }
 
     pub(super) fn text(&self) -> Option<&TextPage> {
         match &self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) => None,
+            Page::Picture(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
 
     pub(super) fn text_mut(&mut self) -> Option<&mut TextPage> {
         match &mut self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) => None,
+            Page::Picture(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
 
     pub(super) fn picture(&self) -> Option<&PicturePage> {
         match &self.page {
             Page::Picture(picture) => Some(picture),
-            Page::Text(_) => None,
+            Page::Text(_) | Page::Guide(_) | Page::Library(_) => None,
+        }
+    }
+
+    pub(super) fn guide(&self) -> Option<&GuidePage> {
+        match &self.page {
+            Page::Guide(guide) => Some(guide),
+            Page::Text(_) | Page::Picture(_) | Page::Library(_) => None,
+        }
+    }
+
+    pub(super) fn library(&self) -> Option<&LibraryPage> {
+        match &self.page {
+            Page::Library(library) => Some(library),
+            Page::Text(_) | Page::Picture(_) | Page::Guide(_) => None,
+        }
+    }
+
+    /// The editor of a text or of a source of the language.
+    pub(super) fn editor(&self) -> Option<&Handle<Editor<Msg>>> {
+        match &self.page {
+            Page::Text(text) => Some(&text.editor),
+            Page::Library(library) => Some(&library.editor),
+            Page::Picture(_) | Page::Guide(_) => None,
         }
     }
 
@@ -77,9 +114,11 @@ impl Tab {
     }
 }
 
-/// The strip's title for the file `name`: a dot marks unsaved changes.
+/// The strip's title for the file `name`: a dot marks unsaved changes. What is
+/// not a file of the project has a name that begins with `//`, and is whole.
 pub(super) fn title(name: &str, dirty: bool) -> String {
-    let label = name.rsplit('/').next().unwrap_or(name);
+    let file = || name.rsplit('/').next().unwrap_or(name);
+    let label = name.strip_prefix("//").unwrap_or_else(file);
     let dot = if dirty { "● " } else { "" };
     format!("{dot}{label}")
 }

@@ -1,188 +1,290 @@
-// The board in space, drawn into the canvas a part at a time, so that pieces
-// and music never wait for it.
-//
-// Points 0 to 80 are the corners of the squares, 9 to a rank from a1's on. The
-// frame around them has four on top and four below.
+// The board in space, drawn into the canvas a part at a time, so that pieces do
+// not wait for it unless the camera moves.
 
-canvas: (224, 128) = [
-    rgb(219, 182, 146),     // 1: light squares
-    rgb(146, 73, 36),       // 2: dark squares
-    rgb(109, 36, 36),       // 3: the frame
-    rgb(73, 36, 36),        // 4: its side in the light
-    rgb(36, 0, 36),         // 5: its side in the shade
-    rgb(255, 219, 73),      // 6: the chosen piece
-    rgb(109, 182, 73),       // 7: where it can go, light
-    rgb(36, 109, 73),        // 8: and dark
-    rgb(109, 146, 219),     // 9: the last move, light
-    rgb(73, 109, 182),      // 10: and dark
-    rgb(219, 36, 36),       // 11: a king in check
-];
+// The canvas and its inks are set in rivet.toml.
 
-const FRAME: u8 = 81;
 // Where the canvas is on the screen, in tiles.
-const VIEW_X: i16 = (screen.width / 8 - canvas.width / 8) / 2;
-const VIEW_Y: i16 = 6;
-const TILT: u8 = 26;
+let VIEW_X: i16 = (screen.width / 8 - canvas.width / 8) / 2;
+let VIEW_Y: i16 = 6;
 // How far the frame reaches, and how thick the board is.
-const REACH: fix = 4.35;
-const THICK: fix = 0.45;
-// The board is above the middle, as its near half takes more of the picture.
-resource top: fix = 0.75;
-// How far the camera turns from one picture to the next, of 256.
-const TURN_STEP: u8 = if target.pc { 2 } else if target.megadrive { 8 } else { 12 };
+let REACH: fix = 4.35;
+let THICK: fix = 0.45;
 
-// Which way the camera looks: 0 is from White's side, 128 from Black's.
-resource turn: u8 = 0;
-resource turn_goal: u8 = 0;
+// ---- The points ----
 
-enum Mark { None, Chosen, Target, Last, Check }
-resource marks: [Mark; 128] = [Mark::None; 128];
+// The middles of the squares, which the pieces stand on, for three pictures: the
+// one on the screen, the one on its way there, and the one being drawn.
+let MIDDLES: u8 = 64;
+// The ends of the lines between the squares on each side, from line 1 after a1's
+// squares on. Line 8 is the end of the board, or a little less (see INSIDE).
+let NEAR: u8 = 192;
+let FAR: u8 = 200;
+let LEFT_SIDE: u8 = 208;
+let RIGHT_SIDE: u8 = 216;
+let BOARD: u8 = 224;
+// The frame around it has four corners on top and four below.
+let FRAME: u8 = 228;
+// The corners of a square with a colour of its own.
+let CORNERS: u8 = 236;
+
+// Lines from point to point are not quite the line from corner to corner. So that
+// no light square goes over the end of the board, they stop just before.
+let INSIDE: fix = 3.92;
+
+// A picture of the board: how far the camera is around, and its first point.
+let mut drawn_turn: u8 = 0;
+let mut drawn_points: u8 = 0;
+let mut sent_turn: u8 = 0;
+let mut sent_points: u8 = 0;
+let mut shown_turn: u8 = 0;
+let mut shown_points: u8 = 0;
+
+// ---- The camera ----
+
+// Which way it looks: 0 is from White's side, 128 from Black's.
+let mut turn: u8 = 0;
+let mut turn_goal: u8 = 0;
+// How far it looks down. The pieces are drawn for TILT, and look right around it.
+let TILT: u8 = 26;
+let LOWEST: u8 = 16;
+let HIGHEST: u8 = 40;
+let mut tilt: u8 = TILT;
+
+// So that the board fills the canvas: the distance of the camera and the height of
+// the board, for every fourth tilt, and what a view over a corner adds to them, as
+// the board is longer there.
+let VIEWS: [fix; 28] = [
+    13.9, 13.8, 13.8, 13.9, 14.0, 15.1, 16.1,
+    -0.2, 0.0, 0.4, 0.85, 1.2, 1.2, 1.2,
+    2.8, 3.0, 3.3, 3.9, 5.9, 6.7, 7.2,
+    0.5, 0.8, 0.95, 0.9, 0.6, 0.6, 0.55,
+];
+let DISTANCE: u8 = 0;
+let HEIGHT: u8 = 7;
+let CORNER_DISTANCE: u8 = 14;
+let CORNER_HEIGHT: u8 = 21;
+let TITLE_DISTANCE: fix = 16.5;
+let mut top: fix = 0.0;
+
+// One of the rows of VIEWS for the tilt, mixed from two.
+fn at_tilt(row: u8) -> fix {
+    let i = row + (tilt - LOWEST >> 2);
+    let part = tilt & 3;
+    if part == 0 { return VIEWS[i]; }
+    VIEWS[i] + (VIEWS[i + 1] - VIEWS[i]) * (part as fix * 0.25)
+}
 
 // ---- Drawing ----
 
-// A picture is made of small jobs, and a frame does as many as a machine can.
-// First the canvas is cleared; then follow the corners of each rank, the frame,
-// strips of light squares, and the squares that are not light.
-const CORNERS: u8 = 1;
-const EDGES: u8 = 10;
-const STRIPS: u8 = 11;
-const SQUARES: u8 = 19;
-const SENDING: u8 = 83;
-const IDLE: u8 = 255;
-// What a frame has time for beside the pieces. A dark square counts as 1.
-const EFFORT: i16 = if target.pc { 500 } else if target.megadrive { 5 } else { 3 };
-// While the camera turns nothing else moves, and only the next picture counts.
-const HURRY: i16 = if target.pc { 500 } else { 20 };
+enum Mark { None, Chosen, Target, Last, Check }
+let mut marks: [Mark; 128] = [Mark::None; 128];
 
-resource job: u8 = IDLE;
-resource out_of_date: bool = true;
-resource drawn_turn: u8 = 0;
+// A picture is made of small jobs, and a frame does as many as a machine can.
+// First come the points, for which the picture before may still be on its way.
+let LINES: u8 = 1;
+let RANKS: u8 = 2;
+// Then the canvas is cleared, and gets the frame and a board that is all dark.
+// Every other file and every other rank changes dark and light: that makes the
+// squares, in eight strips. Last are those that are neither.
+let TOP_FRAME: u8 = 10;
+let GROUND: u8 = 11;
+let FILE_STRIPS: u8 = 12;
+let RANK_STRIPS: u8 = 16;
+let SIDES: u8 = 20;
+let MARKED: u8 = 21;
+let DONE: u8 = 29;
+let IDLE: u8 = 255;
+
+// What a job takes, about, in twentieths of a frame of a Mega Drive and tenths of
+// one of a Super Nintendo.
+let BEGIN_WORK: i16 = if target.snes { 5 } else { 3 };
+let LINES_WORK: i16 = if target.snes { 7 } else { 5 };
+let RANK_WORK: i16 = if target.snes { 2 } else { 1 };
+let FACE_WORK: i16 = if target.snes { 8 } else { 11 };
+let STRIP_WORK: i16 = 4;
+let SIDES_WORK: i16 = if target.snes { 5 } else { 8 };
+let MARK_WORK: i16 = if target.snes { 3 } else { 2 };
+// What a frame has time for beside the pieces.
+let EFFORT: i16 = if target.pc { 500 } else if target.megadrive { 10 } else { 4 };
+// While the camera moves nothing else does, and only the next picture counts: more
+// is done in one go, and the canvas goes up meanwhile. A Super Nintendo gains nothing
+// from doing even more. The frame that shows a picture is a shorter one, for the
+// picture not to wait.
+let HURRY: i16 = if target.snes { 32 } else { 500 };
+let ARRIVAL: i16 = if target.pc { 500 } else if target.megadrive { 11 } else { 24 };
+
+let mut job: u8 = IDLE;
+let mut out_of_date: bool = true;
+// Whether a picture is on its way to the screen.
+let mut sending: bool = false;
+// Whether this frame is the first to show it.
+let mut arrived: bool = false;
 
 system show_view {
-    if job == IDLE && out_of_date && canvas.ready() {
+    let mut effort = EFFORT;
+    if move_camera() {
+        // Where the board turns by itself, short presses have to be seen.
+        let alone = mode == Mode::Title || mode == Mode::Over && !steering();
+        effort = if alone { EFFORT * 2 } else if arrived { ARRIVAL } else { HURRY };
+    }
+    if job == IDLE && out_of_date {
         out_of_date = false;
         job = 0;
     }
-    if job == SENDING && canvas.ready() {
-        // The new picture and the pieces on it are shown together.
-        job = IDLE;
-        place_squares();
-    }
-    let turning = (turn != turn_goal || steering()) && mode != Mode::Title;
-    let mut effort = if turning { HURRY } else { EFFORT };
-    while effort > 0 && job < SENDING {
+    while effort > 0 && job < DONE {
+        // What is on its way must not change.
+        if job == TOP_FRAME && sending { return; }
         effort -= do_job();
         job += 1;
-        if job == SENDING { front.canvas(VIEW_X, VIEW_Y); }
+    }
+    if job == DONE {
+        front.canvas(VIEW_X, VIEW_Y);
+        sending = true;
+        sent_turn = drawn_turn;
+        sent_points = drawn_points;
+        job = IDLE;
+    }
+}
+
+// A picture that is complete shows at the end of this frame, and so must the pieces
+// on it. So this comes before they are drawn.
+fn show_sent() {
+    arrived = sending && canvas.ready();
+    if arrived {
+        sending = false;
+        shown_turn = sent_turn;
+        shown_points = sent_points;
+        pieces_moved = true;
     }
 }
 
 fn is_drawn() -> bool {
-    job == IDLE && !out_of_date
+    job == IDLE && !out_of_date && !sending
 }
 
 // Does a part of the picture and tells how much work it was.
 fn do_job() -> i16 {
-    if job < CORNERS {
+    if job < LINES {
         begin_view();
-        2
-    } else if job < EDGES {
-        let rank = job - CORNERS;
-        canvas.row(rank * 9, 9, -4.0, top, rank as fix - 4.0, 1.0, 0.0, 0.0);
-        1
-    } else if job < STRIPS {
-        draw_frame();
-        4
-    } else if job < SQUARES {
-        draw_strip(job - STRIPS);
-        2
+        BEGIN_WORK
+    } else if job < RANKS {
+        find_lines();
+        LINES_WORK
+    } else if job < TOP_FRAME {
+        let rank = job - RANKS;
+        canvas.row(drawn_points + rank * 8, 8, -3.5, top, rank as fix - 3.5, 1.0, 0.0, 0.0);
+        RANK_WORK
+    } else if job < GROUND {
+        canvas.clear();
+        canvas.face(FRAME, FRAME + 1, FRAME + 2, FRAME + 3, 3);
+        FACE_WORK
+    } else if job < FILE_STRIPS {
+        canvas.face(BOARD, BOARD + 1, BOARD + 2, BOARD + 3, 2);
+        FACE_WORK
+    } else if job < RANK_STRIPS {
+        let n = (job - FILE_STRIPS) * 2;
+        canvas.swap_face(FAR + n, FAR + n + 1, NEAR + n + 1, NEAR + n, 1, 2);
+        STRIP_WORK
+    } else if job < SIDES {
+        let n = (job - RANK_STRIPS) * 2;
+        canvas.swap_face(LEFT_SIDE + n + 1, RIGHT_SIDE + n + 1, RIGHT_SIDE + n, LEFT_SIDE + n, 1, 2);
+        STRIP_WORK
+    } else if job < MARKED {
+        draw_sides();
+        SIDES_WORK
     } else {
-        draw_square(job - SQUARES)
+        draw_marked(job - MARKED)
     }
 }
 
 fn begin_view() {
-    canvas.clear();
     drawn_turn = turn;
+    drawn_points = if drawn_points == MIDDLES * 2 { 0 } else { drawn_points + MIDDLES };
     // Over a corner the board is longer, so the camera steps back.
     let slant = sin(turn * 2).abs();
-    let distance = if mode == Mode::Title { 16.5 } else { 13.8 };
-    canvas.camera(turn, TILT, distance + slant * 3.4);
-    top = 0.75 + slant * 0.4;
+    let distance = if mode == Mode::Title { TITLE_DISTANCE } else { at_tilt(DISTANCE) };
+    canvas.camera(turn, tilt, distance + slant * at_tilt(CORNER_DISTANCE));
+    top = at_tilt(HEIGHT) + slant * at_tilt(CORNER_HEIGHT);
+    find_corners(FRAME, REACH, top);
+    find_corners(FRAME + 4, REACH, top - THICK);
 }
 
-fn draw_frame() {
-    for i in 0..2 as u8 {
-        let y = if i == 0 { top } else { top - THICK };
-        let n = FRAME + i * 4;
-        canvas.point(n, -REACH, y, REACH);
-        canvas.point(n + 1, REACH, y, REACH);
-        canvas.point(n + 2, REACH, y, -REACH);
-        canvas.point(n + 3, -REACH, y, -REACH);
-    }
-    canvas.face(FRAME, FRAME + 1, FRAME + 2, FRAME + 3, 3);
-    // Of the four sides, those that look away draw nothing.
+// The corners of a square around the middle, clockwise from the far left one.
+fn find_corners(n: u8, reach: fix, height: fix) {
+    canvas.point(n, -reach, height, reach);
+    canvas.point(n + 1, reach, height, reach);
+    canvas.point(n + 2, reach, height, -reach);
+    canvas.point(n + 3, -reach, height, -reach);
+}
+
+fn find_lines() {
+    find_corners(BOARD, 4.0, top);
+    canvas.row(NEAR, 7, -3.0, top, -INSIDE, 1.0, 0.0, 0.0);
+    canvas.row(FAR, 7, -3.0, top, INSIDE, 1.0, 0.0, 0.0);
+    canvas.row(LEFT_SIDE, 7, -INSIDE, top, -3.0, 0.0, 0.0, 1.0);
+    canvas.row(RIGHT_SIDE, 7, INSIDE, top, -3.0, 0.0, 0.0, 1.0);
+    canvas.point(NEAR + 7, INSIDE, top, -INSIDE);
+    canvas.point(FAR + 7, INSIDE, top, INSIDE);
+    canvas.point(LEFT_SIDE + 7, -INSIDE, top, INSIDE);
+    canvas.point(RIGHT_SIDE + 7, INSIDE, top, INSIDE);
+}
+
+// Of the four sides, those whose right end is on the left look away. Below the frame
+// there is nothing yet, and a Super Nintendo turns that into 4 or 8 faster than it
+// fills.
+fn draw_sides() {
     for i in 0..4 as u8 {
         let next = i + 1 & 3;
-        let shade = if i & 1 == 0 { 4 as u8 } else { 5 as u8 };
-        canvas.face(FRAME + next, FRAME + i, FRAME + 4 + i, FRAME + 4 + next, shade);
+        if canvas.x(FRAME + next) < canvas.x(FRAME + i) {
+            let shade = if i & 1 == 0 { 4 as u8 } else { 8 as u8 };
+            canvas.swap_face(FRAME + next, FRAME + i, FRAME + 4 + i, FRAME + 4 + next, 0, shade);
+        }
     }
 }
 
-// A whole rank or file of light squares, whichever lies across the picture: its
-// short ends are then the edge of the board, and just those of the dark squares.
-fn draw_strip(n: u8) {
-    if drawn_turn + 32 & 64 == 0 {
-        let corner = n * 9;
-        canvas.face(corner + 9, corner + 17, corner + 8, corner, 1);
-    } else {
-        canvas.face(n + 72, n + 73, n + 1, n, 1);
+// The squares of a rank with a colour of their own.
+fn draw_marked(rank: u8) -> i16 {
+    let mut work = 0;
+    for file in 0..8 as u8 {
+        let mark = marks[rank << 4 | file];
+        if mark != Mark::None {
+            let x = file as fix - 4.0;
+            canvas.row(CORNERS, 2, x, top, rank as fix - 4.0, 1.0, 0.0, 0.0);
+            canvas.row(CORNERS + 2, 2, x, top, rank as fix - 3.0, 1.0, 0.0, 0.0);
+            let ink = ink_of(mark, file + rank & 1 == 0);
+            canvas.face(CORNERS + 2, CORNERS + 3, CORNERS + 1, CORNERS, ink);
+            work += MARK_WORK;
+        }
     }
-}
-
-fn draw_square(n: u8) -> i16 {
-    let file = n & 7;
-    let rank = n >> 3;
-    let ink = ink_of(marks[rank << 4 | file], file + rank & 1 == 0);
-    if ink == 1 { return 0; }
-    let corner = rank * 9 + file;
-    canvas.face(corner + 9, corner + 10, corner + 1, corner, ink);
-    1
+    work
 }
 
 fn ink_of(mark: Mark, dark: bool) -> u8 {
     match mark {
-        Mark::None => if dark { 2 } else { 1 },
-        Mark::Chosen => 6,
-        Mark::Target => if dark { 8 } else { 7 },
+        Mark::Chosen => 5,
+        Mark::Target => if dark { 7 } else { 6 },
         Mark::Last => if dark { 10 } else { 9 },
-        Mark::Check => 11,
+        _ => 11,
     }
 }
 
 // ---- Where the squares are on the screen ----
 
-resource square_x: [i16; 128] = [0; 128];
-resource square_y: [i16; 128] = [0; 128];
-// How large a piece is there: 0 is near.
-resource square_size: [u8; 128] = [0; 128];
-
-fn place_squares() {
-    for square in 0..128 as u8 {
-        if square & OUTSIDE == 0 {
-            let corner = (square >> 4) * 9 + (square & 7);
-            // The middle is where the lines between the corners cross, nearly.
-            square_x[square] = ((canvas.x(corner) + canvas.x(corner + 10)) >> 1) + VIEW_X * 8;
-            square_y[square] = ((canvas.y(corner) + canvas.y(corner + 10)) >> 1) + VIEW_Y * 8;
-            let depth = canvas.depth(corner) + canvas.depth(corner + 10);
-            square_size[square] = size_at(depth);
-        }
-    }
-    shown_turn = drawn_turn;
-    pieces_moved = true;
+// The point in the middle of a square, of 8 a rank instead of 16.
+fn point_of(square: u8) -> u8 {
+    shown_points + (square + (square & 7) >> 1)
 }
 
-// The size of a piece by twice its distance.
-fn size_at(depth: fix) -> u8 {
-    if depth < 24.5 && mode != Mode::Title { 0 } else if depth < 30.7 { 1 } else if depth < 38.0 { 2 } else { 3 }
+fn square_x(square: u8) -> i16 {
+    canvas.x(point_of(square)) + VIEW_X * 8
+}
+
+fn square_y(square: u8) -> i16 {
+    canvas.y(point_of(square)) + VIEW_Y * 8
+}
+
+// How large a piece is there: 0 is near.
+fn square_size(square: u8) -> u8 {
+    let depth = canvas.depth(point_of(square));
+    if depth < 12.25 && mode != Mode::Title { 0 } else if depth < 15.35 { 1 } else if depth < 19.0 { 2 } else { 3 }
 }

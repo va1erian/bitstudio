@@ -84,6 +84,8 @@ impl State {
                 }
                 None
             }
+            // The front end makes the program play its notes itself here.
+            H::Effect | H::Song => return Err("this machine plays no scores".into()),
             H::Log => {
                 if self.log.len() == LOG_LIMIT {
                     self.log.pop_front();
@@ -121,6 +123,11 @@ impl State {
             H::FillCanvas => {
                 let color = index_below(a, 16, "colour")?;
                 self.video.canvas.fill(color as u8);
+                None
+            }
+            H::FlipCanvas => {
+                let bits = index_below(a, 16, "colour")?;
+                self.video.canvas.flip(bits as u8);
                 None
             }
             H::ShowCanvas => {

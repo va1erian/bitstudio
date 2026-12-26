@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use rivet_compiler::settings::{ENVELOPE, FM, MANNER, OPERATOR, SWEEP};
+use rivet_compiler::settings::{FM, MANNER, OPERATOR};
 use rivet_compiler::{INSTRUMENTS, Source};
 use rivet_syntax::ast::Group;
 
@@ -14,7 +14,7 @@ use crate::text::{Item, Place};
 /// The operators of an FM voice.
 pub const OPERATORS: usize = 4;
 
-/// The part that the Mega Drive plays.
+/// The voice of an instrument.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Fm {
     /// Its place in the text.
@@ -25,21 +25,6 @@ pub struct Fm {
     pub settings: [Value; FM.len()],
     /// The settings [`OPERATOR`] of each; not four when the text has a mistake.
     pub operators: Vec<[Value; OPERATOR.len()]>,
-}
-
-/// The part that the PC and the Super Nintendo play.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Wave {
-    /// Its place in the text.
-    pub place: Place,
-    /// Whether it is noise, which only has an envelope.
-    pub noise: Switch,
-    /// The settings [`ENVELOPE`].
-    pub envelope: [Value; ENVELOPE.len()],
-    /// The settings [`SWEEP`].
-    pub sweep: [Value; SWEEP.len()],
-    /// The levels of the harmonics of each wave.
-    pub waves: Vec<Vec<u8>>,
 }
 
 /// An instrument.
@@ -53,10 +38,8 @@ pub struct Instrument {
     pub note: Option<String>,
     /// The settings [`MANNER`].
     pub manner: [Value; MANNER.len()],
-    /// Its part for the Mega Drive.
+    /// Its voice; none when the text has a mistake.
     pub fm: Option<Fm>,
-    /// Its part for the PC and the Super Nintendo.
-    pub wave: Option<Wave>,
     /// What is wrong with its text.
     pub problems: Problems,
     /// Its declaration, with numbers in place of expressions.
@@ -101,20 +84,12 @@ impl Instrument {
                 .map(|o| values.all(o, &OPERATOR))
                 .collect(),
         });
-        let wave = part("wave").map(|(place, part)| Wave {
-            place,
-            noise: values.switch(part, "noise"),
-            envelope: values.all(part, &ENVELOPE),
-            sweep: values.all(part, &SWEEP),
-            waves: waves(&string(part, "waves").unwrap_or_default()),
-        });
         Instrument {
             name: group.name.text.clone(),
             builtin,
             note: string(group, "note"),
             manner: values.all(group, &MANNER),
             fm,
-            wave,
             problems: reader.problems(group),
             text: format!("instrument {}", reader.text(group)),
         }
@@ -126,7 +101,7 @@ pub fn builtin() -> &'static [Arc<Instrument>] {
     static BUILTIN: OnceLock<Vec<Arc<Instrument>>> = OnceLock::new();
     BUILTIN.get_or_init(|| {
         let sources = [Source {
-            name: "instruments.rv".into(),
+            name: "instruments.snd".into(),
             text: INSTRUMENTS.into(),
         }];
         let sounds = rivet_compiler::sounds(&sources);
@@ -134,22 +109,4 @@ pub fn builtin() -> &'static [Arc<Instrument>] {
         let read = |group| Arc::new(Instrument::read(&reader, group, true));
         reader.instruments(0).map(read).collect()
     })
-}
-
-/// The levels in the text of `waves`. A word that is no level counts as 0; the
-/// compiler has reported it.
-fn waves(text: &str) -> Vec<Vec<u8>> {
-    let level = |word: &str| word.parse().unwrap_or(0);
-    let wave = |wave: &str| wave.split_whitespace().map(level).collect();
-    text.split('|').map(wave).collect()
-}
-
-/// The text of `waves`.
-pub fn waves_text(waves: &[Vec<u8>]) -> String {
-    let wave = |wave: &Vec<u8>| {
-        let words: Vec<String> = wave.iter().map(u8::to_string).collect();
-        words.join(" ")
-    };
-    let waves: Vec<String> = waves.iter().map(wave).collect();
-    waves.join(" | ")
 }

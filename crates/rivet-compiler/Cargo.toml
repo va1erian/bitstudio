@@ -11,6 +11,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+serde.workspace = true
 rivet-assets.workspace = true
 rivet-mir.workspace = true
 rivet-syntax.workspace = true

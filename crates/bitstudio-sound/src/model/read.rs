@@ -5,7 +5,7 @@ use std::sync::Arc;
 use rivet_compiler::settings::{MANNER, SPEED, VOLUME};
 use rivet_compiler::{DEFAULT_INSTRUMENT, SOUND_SPEED, Sounds, Source};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{ExprKind, Group, Item};
+use rivet_syntax::ast::{ExprKind, Group, SoundItem};
 
 use super::instrument::{Instrument, builtin};
 use super::values::{Value, Values, find, string};
@@ -33,9 +33,9 @@ impl Book {
             let mut pieces = Vec::new();
             for item in &file.items {
                 match item {
-                    Item::Music(group) => pieces.push(reader.piece(group, Kind::Song)),
-                    Item::Sound(group) => pieces.push(reader.piece(group, Kind::Effect)),
-                    _ => {}
+                    SoundItem::Music(group) => pieces.push(reader.piece(group, Kind::Song)),
+                    SoundItem::Sound(group) => pieces.push(reader.piece(group, Kind::Effect)),
+                    SoundItem::Instrument(_) => {}
                 }
             }
             pieces.sort_by_key(|piece| piece.kind == Kind::Effect);
@@ -71,7 +71,7 @@ impl<'a> Reader<'a> {
             .items
             .iter()
             .filter_map(|item| match item {
-                Item::Instrument(group) => Some(group),
+                SoundItem::Instrument(group) => Some(group),
                 _ => None,
             })
     }

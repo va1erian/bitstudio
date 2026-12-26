@@ -1,7 +1,7 @@
 //! The checks that let the machine run a program without distrusting it.
 
+use rivet_mir::Target;
 use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
-use rivet_mir::instruments::{MAX_WAVES, WaveInstrument};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
@@ -34,18 +34,12 @@ impl Image {
     }
 
     fn validate_instruments(&self) -> Result<(), ImageError> {
-        let instruments = &self.assets.waves;
-        check(self.assets.fm.is_empty(), || {
-            "PC programs have no FM instruments".into()
-        })?;
-        for (number, instrument) in instruments.iter().enumerate() {
+        for (number, instrument) in self.assets.instruments.iter().enumerate() {
             check(instrument.is_valid(), || {
                 format!("instrument {number} is malformed")
             })?;
         }
-        let tables = instruments.iter().filter_map(WaveInstrument::table);
-        let waves: usize = tables.map(|table| table.waves.len()).sum();
-        check(waves <= MAX_WAVES, || "too many waves".into())
+        Ok(())
     }
 
     fn validate_layout(&self) -> Result<(), ImageError> {
@@ -85,7 +79,7 @@ impl Image {
         for (pc, op) in self.code.iter().enumerate() {
             let mut ok = op.operands_valid(limits);
             if let Op::Hal { op, args, .. } = op {
-                ok &= args.at() + op.params().len() <= limits.slots;
+                ok &= args.at() + op.params().len() <= limits.slots && op.is_on(Target::Pc);
             }
             check(ok, || format!("instruction {pc} is out of range"))?;
         }

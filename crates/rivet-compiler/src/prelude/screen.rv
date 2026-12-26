@@ -1,5 +1,7 @@
 // ---- Maps and the whole screen ----
 
+// `front.map`: a whole map, drawn with the tiles of a sheet. Its empty cells change
+// nothing.
 fn __map(layer: u8, x: i16, y: i16, m: map, tiles: tile) {
     let mut at = m as u16 + 2;
     for row in 0..__MAPS[m as u16 + 1] {
@@ -22,6 +24,7 @@ fn __map_at(m: map, x: i16, y: i16) -> i16 {
     __MAPS[start + 2 + (y * width + x) as u16] as i16
 }
 
+// `front.scroll`: the pixel of a playfield that is at the screen's corner.
 fn __scroll(layer: u8, x: i16, y: i16) {
     hal::scroll(layer, x, y);
     if __BANDS { __line_scroll(layer, x); }
@@ -32,16 +35,19 @@ fn __sheet_at(first: u16, at: i16) -> tile {
     __CELLS[first + at as u16] as tile
 }
 
+// `screen.stage`: loads the graphics of a stage. This takes some frames.
 fn __stage(s: stage) {
     hal::stage(s as u8);
     __first_letter = __LETTERS_TAKEN[s as u8];
     __letter_next = __first_letter;
 }
 
+// `screen.fade`: the brightness, from 0 for black to 15.
 fn __fade(level: u8) {
     hal::fade(level.min(15));
 }
 
+// `screen.backdrop`: the colour behind everything. It ends a gradient.
 fn __backdrop(c: color) {
     hal::set_color(0 as u8, c);
     if __COLORS { __line_backdrop(c); }

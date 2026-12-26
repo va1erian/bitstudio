@@ -44,6 +44,8 @@ impl Studio {
             entities: entities
                 .parse()
                 .map_err(|_| format!("`{entities}` is not a number of entities"))?,
+            // The form has no fields for the rest.
+            ..project.manifest.clone()
         };
         Manifest::parse(&manifest.to_text())?;
         let old = std::mem::replace(&mut project.manifest, manifest);

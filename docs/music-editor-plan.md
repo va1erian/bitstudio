@@ -2,10 +2,14 @@
 
 Status: phases 1 to 5 are built, the optional sixth is not. Numbers marked *measured* come from
 throwaway code, a release build on one Windows PC. Those marked *calculated* do not.
+Since then `sound`, `music` and `instrument` have left the `.rv` files for [sound
+files](language.md#sound), and instruments have lost their `wave` part: every machine plays the FM one (see
+[Your own instruments](language.md#your-own-instruments)), so what this plan says about
+waves, their panel and missing parts no longer applies.
 
 ## In short
 
-- A tab with a `.rv` file gets a second face, **Sound**, beside **Code**. It shows the
+- A tab with a `.snd` file gets a second face, **Sound**, beside **Code**. It shows the
   file's songs, effects and instruments, and edits them with the mouse and keyboard.
 - **The text stays the only place anything is stored.** The editor changes just the
   words it must, so comments, bar lines and layout survive, and both faces share one
@@ -14,7 +18,7 @@ throwaway code, a release build on one Windows PC. Those marked *calculated* do 
   runs on the PC machine or an emulated console. There is no second synthesizer.
 - **All three machines run together**, so switching from Mega Drive to Super Nintendo in
   the middle of a bar only changes which one reaches the speakers.
-- The language does not change. Five phases, each useful alone; a sixth is optional.
+- The language does not change for it. Five phases, each useful alone; a sixth is optional.
 
 ## What it looks like
 
@@ -89,7 +93,7 @@ edit into a **splice**: a range and its new text.
 - **Never write a declaration anew.** The parser drops comments, so that would lose
   them. A changed volume replaces one number; a changed note replaces one word inside
   the string.
-- **The syntax tree lacks two positions**: `Group` and `Item::Sound` know where their
+- **The syntax tree lacks two positions**: `Group` and `SoundItem::Sound` know where their
   name is but not where their braces are. Adding a setting or a track needs them, so
   both get a span.
 - **Setting names, limits and defaults** are now spread over `sound.rs` and
@@ -152,8 +156,9 @@ by side, about 30 ms. The device's own buffer comes on top; nobody has recorded 
 
 ### The preview programs
 
-They are generated Rivet and use only the public language. Each holds the project's
-`instrument` declarations, with numbers in place of expressions, and one of:
+They are generated Rivet and use only the public language: a sound file with the
+project's `instrument` declarations, with numbers in place of expressions, and the code
+that plays one of:
 
 - **The song or effect**, as it is in the editor, with muted tracks silenced.
 - **The keyboard:** 96 one-note songs, C1 to B8. The number of the key goes in as **pad

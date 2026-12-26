@@ -1,22 +1,22 @@
 // Who steers.
 
-const FASTEST: fix = 2.0;
+let FASTEST: fix = 2.0;
 // Those in front at the start are slower, so that there is something to overtake.
-const PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
+let PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
 // How far before a stop the next one is headed for, in pixels.
-const AHEAD: i16 = 20;
+let AHEAD: i16 = 20;
 // A stop counts only for a car this near to it to the side and up or down, so that
 // nobody gets around the track over the grass. Roads are 128 pixels apart.
-const NEAR: i16 = 96;
+let NEAR: i16 = 96;
 // How often the player's car may steer further away than that before it is put back.
-const LOST: u8 = 60;
+let LOST: u8 = 60;
 
 // How much a car turns each time it steers, every second frame.
-const TURN: u8 = 6;
+let TURN: u8 = 6;
 // A driver does not turn for less than two pixels to the side, in 64ths.
-const SLACK: i16 = 2 * 64;
+let SLACK: i16 = 2 * 64;
 
-resource player {
+struct Player {
     // Without a player, the red car finds its own way.
     drives: bool = false,
     // How often it has steered too far from the road.
@@ -24,6 +24,7 @@ resource player {
     // How much it turned last.
     turn: u8 = 0,
 }
+let mut player = Player {};
 
 // Back on the road, where it was left.
 fn put_back() {
@@ -100,9 +101,10 @@ fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u8 {
 }
 
 // Who looks at whom next: one driver at one other car in a turn.
-resource looks { driver: u16 = 0, other: u16 = 0 }
+struct Looks { driver: u16 = 0, other: u16 = 0 }
+let mut looks = Looks {};
 
-system overtake when mode == Mode::Race && frames & 3 == 2 {
+system overtake if mode == Mode::Race && frames & 3 == 2 {
     looks.other += 1;
     if looks.other == CARS {
         looks.other = 0;

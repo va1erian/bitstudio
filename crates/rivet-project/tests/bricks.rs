@@ -27,8 +27,9 @@ fn play(target: Target) {
     // Nobody moves the paddle: much later the game is lost and the wall whole.
     for frame in 0..900 {
         let mut pad = Pad(0);
-        // Leaves the title screen, then serves the ball.
-        pad.set(Button::Start, frame == 60);
+        // Leaves the title screen, which a Super Nintendo shows after a second and a
+        // half, then serves the ball.
+        pad.set(Button::Start, frame == 120);
         pad.set(Button::A, frame > 200 && frame % 60 == 0);
         machine.step([pad, Pad(0)]).expect("it runs");
         machine.take_audio(&mut sound);

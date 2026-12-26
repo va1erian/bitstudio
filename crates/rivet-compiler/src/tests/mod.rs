@@ -1,11 +1,15 @@
 //! Compiles small programs and runs them on the reference interpreter.
 
+mod assets;
+mod debug;
+mod declarations;
 mod errors;
 mod instruments;
 mod listing;
 mod raster;
 mod review;
 mod scripts;
+mod sound_files;
 mod values;
 mod world;
 
@@ -14,7 +18,7 @@ use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target};
 use rivet_syntax::Diagnostic;
 
-use crate::{Files, Options, Source, compile};
+use crate::{Files, Font, Options, Source, compile};
 
 /// A project with one picture and one map.
 struct Project;
@@ -37,20 +41,44 @@ impl Files for Project {
     }
 }
 
-fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+fn options(target: Target) -> Options {
+    Options {
+        target,
+        title: "Test".into(),
+        entities: 16,
+        font: Font::default(),
+        canvas: None,
+    }
+}
+
+fn try_with(source: &str, options: &Options) -> Result<Program, Vec<Diagnostic>> {
     let sources = [Source {
         name: "main.rv".into(),
         text: source.into(),
     }];
-    compile(
-        &sources,
-        &Project,
-        &Options {
-            target,
-            title: "Test".into(),
-            entities: 16,
-        },
-    )
+    compile(&sources, &Project, options)
+}
+
+fn try_compile(source: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    try_with(source, &options(target))
+}
+
+/// The sources of a program with a sound file beside its code.
+fn with_sounds(sounds: &str, code: &str) -> [Source; 2] {
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
+        text: text.into(),
+    };
+    [source("main.rv", code), source("sound.snd", sounds)]
+}
+
+fn try_sounds(sounds: &str, code: &str, target: Target) -> Result<Program, Vec<Diagnostic>> {
+    compile(&with_sounds(sounds, code), &Project, &options(target))
+}
+
+fn sound_messages(sounds: &str, code: &str) -> Vec<String> {
+    let problems = try_sounds(sounds, code, Target::Pc).expect_err("it has a problem");
+    problems.into_iter().map(|p| p.message).collect()
 }
 
 fn compiled(source: &str) -> Program {
@@ -87,13 +115,16 @@ impl Hal for Recorder {
 }
 
 fn run_with(source: &str, frames: u32, pads: &[u16]) -> Recorder {
-    let program = compiled(source);
+    run(&compiled(source), frames, pads)
+}
+
+fn run(program: &Program, frames: u32, pads: &[u16]) -> Recorder {
     let recorder = Recorder {
         frames,
         pads: pads.to_vec(),
         ..Recorder::default()
     };
-    let mut interp = Interp::new(&program, recorder);
+    let mut interp = Interp::new(program, recorder);
     assert_eq!(
         interp.call(program.entry, &[]),
         None,
@@ -102,9 +133,9 @@ fn run_with(source: &str, frames: u32, pads: &[u16]) -> Recorder {
     interp.hal
 }
 
-/// What `start { body }` logs, with some declarations before it.
+/// What `on start { body }` logs, with some declarations before it.
 fn logs(declarations: &str, body: &str) -> Vec<i32> {
-    run_with(&format!("{declarations}\nstart {{ {body} }}"), 0, &[]).logs
+    run_with(&format!("{declarations}\non start {{ {body} }}"), 0, &[]).logs
 }
 
 fn messages(source: &str) -> Vec<String> {

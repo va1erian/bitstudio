@@ -2,9 +2,10 @@
 
 mod exprs;
 mod items;
+mod sounds;
 mod stmts;
 
-use crate::ast::{File, Name};
+use crate::ast::{File, Name, SoundFile};
 use crate::{Diagnostic, Span, Token, TokenKind, lex};
 
 /// How deeply expressions and blocks may nest, so that hostile input cannot
@@ -15,18 +16,18 @@ const MAX_DEPTH: u32 = 64;
 /// of operators is as deep as it is long.
 const MAX_HEIGHT: u32 = 256;
 
-/// Parses one file. The tree holds every declaration that could be understood.
+/// Parses one file of code. The tree holds every declaration that could be
+/// understood.
 pub fn parse(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
-    let (tokens, problems) = lex(file, text);
-    let mut parser = Parser {
-        tokens,
-        at: 0,
-        problems,
-        depth: 0,
-        height: 0,
-        structs: true,
-    };
+    let mut parser = Parser::new(file, text);
     let file = parser.file();
+    (file, parser.problems)
+}
+
+/// Parses one sound file, as [`parse`] does a file of code.
+pub fn parse_sounds(file: u16, text: &str) -> (SoundFile, Vec<Diagnostic>) {
+    let mut parser = Parser::new(file, text);
+    let file = parser.sound_file();
     (file, parser.problems)
 }
 
@@ -42,12 +43,24 @@ struct Parser<'t> {
     depth: u32,
     /// At least the height of the tree of the expression being parsed.
     height: u32,
-    /// Whether `Name {` starts a component value here. It does not in the head
+    /// Whether `Name {` starts a struct value here. It does not in the head
     /// of an `if`, `while`, `for` or `match`, where `{` opens the body.
     structs: bool,
 }
 
 impl<'t> Parser<'t> {
+    fn new(file: u16, text: &'t str) -> Parser<'t> {
+        let (tokens, problems) = lex(file, text);
+        Parser {
+            tokens,
+            at: 0,
+            problems,
+            depth: 0,
+            height: 0,
+            structs: true,
+        }
+    }
+
     fn peek(&self) -> Token<'t> {
         self.tokens[self.at]
     }
@@ -161,7 +174,7 @@ impl<'t> Parser<'t> {
         result
     }
 
-    /// Runs `parse` with component values allowed or not.
+    /// Runs `parse` with struct values allowed or not.
     fn with_structs<T>(&mut self, allowed: bool, parse: impl FnOnce(&mut Self) -> T) -> T {
         let before = std::mem::replace(&mut self.structs, allowed);
         let result = parse(self);

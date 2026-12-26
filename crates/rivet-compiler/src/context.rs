@@ -1,15 +1,17 @@
 //! What the compiler knows about a program while lowering it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use rivet_mir::score::Score;
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
-use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
+use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
 use crate::listing::Literal;
 use crate::raster::Raster;
 use crate::settings::Field;
+use crate::structs::StructInfo;
 use crate::types::Type;
 
 /// Something went wrong and has been reported.
@@ -17,6 +19,9 @@ use crate::types::Type;
 pub struct Reported;
 
 pub type Checked<T> = Result<T, Reported>;
+
+/// The event of the prelude that the program's entry calls, once.
+pub const START: &str = "start";
 
 /// What a name declared outside functions means.
 #[derive(Clone, Copy, Debug)]
@@ -26,14 +31,14 @@ pub enum Symbol {
     Value(Type, i32),
     /// A ROM table: element type and length.
     Table(Type, TableId, u16),
-    Resource(Type, GlobalId, Option<u16>),
-    Group(usize),
+    /// A global variable: its type, and the length of an array.
+    Global(Type, GlobalId, Option<u16>),
+    /// A global whose value is a struct, by its place among them.
+    Instance(usize),
     Enum(u16),
-    Component(usize),
+    Struct(usize),
     Event(usize),
     Function(usize),
-    /// A script: its value and its function.
-    Script(i32, FuncId),
 }
 
 /// A constant, evaluated when first used.
@@ -55,11 +60,11 @@ pub struct EnumInfo<'a> {
     pub members: Vec<&'a str>,
 }
 
-/// A field stored in a global: one per entity, or a member of a group.
+/// A field stored in a global: one per entity, or a member of a struct global.
 pub struct FieldInfo<'a> {
     pub name: &'a str,
     pub ty: Type,
-    /// The length of an array; only resources have them.
+    /// The length of an array; only fields of a global have them.
     pub len: Option<u16>,
     pub default: i32,
     pub global: GlobalId,
@@ -67,6 +72,8 @@ pub struct FieldInfo<'a> {
 
 pub struct ComponentInfo<'a> {
     pub name: &'a str,
+    /// The struct that it is.
+    pub strct: usize,
     pub fields: Vec<FieldInfo<'a>>,
     /// The bit in the 32-bit component mask; bit 0 means "alive".
     pub bit: u32,
@@ -84,7 +91,8 @@ pub struct FunctionInfo {
 }
 
 /// The tables that collect texts, maps, notes and the cells of tile sheets. Values of those types are
-/// positions in them.
+/// positions in them, except that those of sounds and songs are numbers where the
+/// machine plays them by itself.
 pub struct Pools {
     pub text: TableId,
     pub maps: TableId,
@@ -109,18 +117,28 @@ pub struct Context<'a> {
     pub canvas: Option<(u16, u16)>,
     /// Names and the file that declares them.
     pub symbols: HashMap<&'a str, (Symbol, u16)>,
+    /// The prelude's functions and variables, which are declared after the
+    /// program's types and constants have their names.
+    pub library: HashSet<&'a str>,
     pub constants: Vec<Constant<'a>>,
     pub enums: Vec<EnumInfo<'a>>,
-    pub groups: Vec<Vec<FieldInfo<'a>>>,
+    pub structs: Vec<StructInfo<'a>>,
+    /// The fields of the globals that are structs.
+    pub instances: Vec<Vec<FieldInfo<'a>>>,
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
+    /// The functions and events whose names are used as values. A `script` is
+    /// its place here plus 1.
+    pub scripts: Vec<Symbol>,
     /// Width, height and frame count by `image` value.
     pub images: Vec<(u32, u32, u32)>,
     pub globals: Vec<Global>,
     pub tables: Vec<Table>,
     pub pools: Pools,
     pub instruments: Instruments<'a>,
+    /// The sounds and songs, where the machine plays them by itself.
+    pub score: Score,
     pub raster: Raster,
     pub texts: HashMap<String, u16>,
     pub problems: &'a mut Vec<Diagnostic>,
@@ -162,7 +180,7 @@ impl<'a> Context<'a> {
             Type::Enum(id) => self.enums[usize::from(id)].name.into(),
             Type::Unit | Type::Never => "no value".into(),
             Type::Entity => "Entity".into(),
-            Type::Sheet => "tiles with several palettes".into(),
+            Type::Sheet => "tiles".into(),
             other => format!("{other:?}").to_lowercase(),
         }
     }
@@ -173,12 +191,36 @@ impl<'a> Context<'a> {
             Some((_, crate::PRELUDE_FILE)) => "part of the language",
             Some(_) => "already declared",
             None if crate::builtins::is_reserved(text) => "part of the language",
+            None if name.span.file != crate::PRELUDE_FILE && self.library.contains(text) => {
+                "part of the language"
+            }
             None => {
                 self.symbols.insert(text, (symbol, name.span.file));
                 return;
             }
         };
-        let _ = self.error::<()>(name.span, format!("`{text}` is {what}"));
+        let message = format!("`{text}` is {what}");
+        let _ = if text == START {
+            let help = "write `on start { .. }` to run something at the beginning";
+            self.error_help::<()>(name.span, message, help)
+        } else {
+            self.error::<()>(name.span, message)
+        };
+    }
+
+    /// The value of type `script` that stands for a function or an event.
+    pub fn script(&mut self, symbol: Symbol) -> i32 {
+        let same = |other: &Symbol| match (*other, symbol) {
+            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
+                a == b
+            }
+            _ => false,
+        };
+        let at = self.scripts.iter().position(same).unwrap_or_else(|| {
+            self.scripts.push(symbol);
+            self.scripts.len() - 1
+        });
+        at as i32 + 1
     }
 
     /// What `name` was declared as.
@@ -193,10 +235,10 @@ impl<'a> Context<'a> {
         }
         match self.symbol(&name.text) {
             Some(Symbol::Enum(id)) => Ok(Type::Enum(id)),
-            Some(Symbol::Component(_)) => self.error_help(
+            Some(Symbol::Struct(_)) => self.error_help(
                 name.span,
-                format!("`{}` is a component, not a type", name.text),
-                "pass the entity and use `entity[Component].field`",
+                format!("`{}` can only be a component or a global", name.text),
+                "for a component, pass the entity and use `entity[Component].field`",
             ),
             _ => self.error(name.span, format!("there is no type `{}`", name.text)),
         }
@@ -219,7 +261,7 @@ impl<'a> Context<'a> {
     pub fn plain_type(&mut self, ty: &'a TypeRef) -> Checked<Type> {
         match self.type_ref(ty)? {
             (scalar, None) => Ok(scalar),
-            _ => self.error(ty.name.span, "only constants and resources can be arrays"),
+            _ => self.error(ty.name.span, "only constants and globals can be arrays"),
         }
     }
 
@@ -279,18 +321,22 @@ impl<'a> Context<'a> {
     }
 
     fn evaluate(&mut self, variable: &'a Variable) -> Checked<Symbol> {
-        let (ty, len) = self.type_ref(&variable.ty)?;
+        if let ExprKind::Struct(init) = &variable.value.kind {
+            let name = &variable.name.text;
+            let help = format!("write `let mut {name} = {} {{}};`", init.name.text);
+            let message = "a global that is a struct must be `let mut`";
+            return self.error_help(variable.name.span, message, help);
+        }
+        let (ty, len, data) = self.initial(variable)?;
         let Some(len) = len else {
-            return Ok(Symbol::Value(ty, self.eval(&variable.value, ty)?));
+            return Ok(Symbol::Value(ty, data[0]));
         };
-        let data = self.eval_array(&variable.value, ty, len)?;
         let id = self.table(variable.name.text.clone(), ty.mir(), data);
         Ok(Symbol::Table(ty, id, len))
     }
 
     /// Evaluates the elements of an array of constants.
     pub fn eval_array(&mut self, value: &'a Expr, ty: Type, len: u16) -> Checked<Vec<i32>> {
-        use rivet_syntax::ast::ExprKind;
         match &value.kind {
             ExprKind::Array(items) if items.len() == usize::from(len) => {
                 items.iter().map(|item| self.eval(item, ty)).collect()

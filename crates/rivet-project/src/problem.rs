@@ -1,6 +1,8 @@
 //! Problems of a project, with places that tools and people can use.
 
-use rivet_compiler::Source;
+use crate::MANIFEST;
+use rivet_compiler::{MANIFEST_FILE, Source};
+use rivet_mir::Target;
 use rivet_syntax::{Diagnostic, LineIndex};
 use std::fmt;
 
@@ -40,6 +42,11 @@ impl Problem {
         }
     }
 
+    /// Why the backend of `target` could not make the program.
+    pub(crate) fn backend(target: Target, error: &dyn fmt::Display) -> Problem {
+        Problem::general(format!("{}: {error}", target.title()))
+    }
+
     pub(crate) fn from_diagnostic(problem: Diagnostic, sources: &[Source]) -> Problem {
         let span = problem.span;
         let place = sources.get(usize::from(span.file)).map(|source| {
@@ -52,9 +59,15 @@ impl Problem {
                 column: column + 1,
             }
         });
+        // The compiler knows no lines of the manifest, but it names the key.
+        let message = if span.file == MANIFEST_FILE {
+            format!("{MANIFEST}: {}", problem.message)
+        } else {
+            problem.message
+        };
         Problem {
             place,
-            message: problem.message,
+            message,
             help: problem.help,
         }
     }

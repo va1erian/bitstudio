@@ -33,6 +33,10 @@ impl<'a> Lowerer<'_, 'a> {
                 });
                 return ends;
             }
+            StmtKind::Query(query, body) => {
+                let _ = self.scoped(|l| l.query(stmt.span, query, body));
+                return false;
+            }
             StmtKind::Break => self.out.push(Stmt::Break),
             StmtKind::Continue => self.out.push(Stmt::Continue),
             other => {
@@ -52,7 +56,6 @@ impl<'a> Lowerer<'_, 'a> {
             ast::ExprKind::Call(..)
                 | ast::ExprKind::PathCall(..)
                 | ast::ExprKind::Method(..)
-                | ast::ExprKind::Spawn(_)
                 | ast::ExprKind::If(..)
                 | ast::ExprKind::Match(..)
                 | ast::ExprKind::Block(_)
@@ -83,13 +86,6 @@ impl<'a> Lowerer<'_, 'a> {
                 inclusive,
                 body,
             } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
-            StmtKind::Query(query, body) => self.scoped(|l| l.query(query, body)),
-            StmtKind::Despawn(entity) => {
-                let entity = self.typed(entity, Type::Entity)?;
-                self.run_prelude("__despawn", vec![entity]);
-                Ok(())
-            }
-            StmtKind::Emit(event, args) => self.emit(event, args),
             _ => unreachable!("handled by `stmt`"),
         }
     }

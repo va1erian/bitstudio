@@ -1,6 +1,7 @@
 ; () -> d0: presents the frame at the next vertical blank.
 hal_end_frame:
     movem.l d3-d7/a2,-(sp)
+    clr.w (rt_canvas_free).w            ; this blank belongs to the frame
     jsr finish_sprites
 ; if lines
     jsr prepare_lines
@@ -19,6 +20,9 @@ hal_end_frame:
     bne .ready
     lea (upload_canvas).l,a2
 .ready:
+; if blanks
+    move.w #1,(rt_uploads).w
+; end if
     move.l (rt_vcount).w,d0
 .spin:
     cmp.l (rt_vcount).w,d0
@@ -93,11 +97,16 @@ hal_end_frame:
     jsr resume_lines
 ; end if
     jsr read_pads
+; if blanks
+    clr.w (rt_uploads).w
+    jsr call_at_blank
+; end if
     clr.w (rt_sprite_n).w
     move.l (rt_vcount).w,d0
     move.l d0,d1
     sub.l (rt_last).w,d0
     move.l d1,(rt_last).w
+    move.w #1,(rt_canvas_free).w
     movem.l (sp)+,d3-d7/a2
     rts
 
@@ -133,7 +142,8 @@ dma:
 ; for the front layer and 32-63 for the back one. A frame that runs out of
 ; time records where it stopped, and the next one carries on from there, so
 ; that rows changed every frame cannot keep the others waiting; otherwise the
-; front layer comes first.
+; front layer comes first. The short branches are asked for, as each cycle counts:
+; the assembler takes some for long ones, depending on what is before them.
 upload_rows:
     move.w (rt_row_next).w,d0           ; row
     clr.w (rt_row_next).w
@@ -141,11 +151,11 @@ upload_rows:
 .scan:
     move.l (rt_dirty_front).w,d7
     cmpi.w #32,d0
-    bcs .plane
+    bcs.s .plane
     move.l (rt_dirty_back).w,d7
 .plane:
     btst d0,d7                          ; the bit number is taken modulo 32
-    bne .run
+    bne.s .run
     addq.w #1,d0
     andi.w #63,d0
     subq.w #1,d6
@@ -161,7 +171,7 @@ upload_rows:
     move.w d5,d3
     sub.w d1,d3
     cmpi.w #$E5,d1
-    bcc .counted
+    bcc.s .counted
     addq.w #6,d3                        ; the first pass: the repeat is ahead
 .counted:
     ; A row costs under 0.8 of a line (0.6 of DMA, the rest finding it), and
@@ -175,17 +185,17 @@ upload_rows:
     addq.w #1,d2
     addq.w #1,d0
     subq.w #1,d6
-    beq .flush
+    beq.s .flush
     cmp.w d3,d2
-    beq .flush
+    beq.s .flush
     move.w d0,d1
     andi.w #31,d1
-    beq .flush                          ; a run stays within one plane
+    beq.s .flush                        ; a run stays within one plane
     btst d0,d7
     bne .grow
 .flush:
     cmpa.w #32,a1
-    bcc .back
+    bcc.s .back
     move.l d7,(rt_dirty_front).w
     bra .send
 .back:
@@ -217,7 +227,7 @@ upload_rows:
     lsl.w #7,d1
     addi.w #$4000,d1                    ; VRAM write, address bits 0-13
     cmpa.w #32,a1
-    bcs .command
+    bcs.s .command
     addi.w #$1000,d1
 .command:
     move.w d1,(a0)

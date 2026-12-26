@@ -16,12 +16,17 @@ bitstudio-sound.workspace = true
 rivet-assets.workspace = true
 rivet-compiler.workspace = true
 rivet-machine = { workspace = true, features = ["audio"] }
+rivet-pc.workspace = true
 rivet-project.workspace = true
 rivet-syntax.workspace = true
 serde.workspace = true
 toml.workspace = true
 xui.workspace = true
 xui-code-editor.workspace = true
+xui-markdown.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 xui-d2d.workspace = true
+
+[build-dependencies]
+winresource.workspace = true

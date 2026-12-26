@@ -1,6 +1,6 @@
-//! The Sound face of a source file, and hearing what it shows.
+//! The Sound face of a sound file, and hearing what it shows.
 //!
-//! A source can be shown in two ways: as text, or as the songs, effects and
+//! A sound file can be shown in two ways: as text, or as the songs, effects and
 //! instruments that the text declares. Both are the same document: what is
 //! changed on the Sound face is written into the text, where it is one step to
 //! undo.
@@ -19,7 +19,7 @@ use bitstudio_sound::text::{Edit, Splice, edited};
 use bitstudio_sound::{Action, Book, Entry, NoteAction, SoundMsg, SoundView};
 
 impl Studio {
-    /// The current tab's faces and its number, if it is a source file.
+    /// The current tab's faces and its number, if it is a sound file.
     fn faces(&self) -> Option<(u64, &Faces)> {
         let tab = self.current_tab()?;
         Some((tab.id, tab.text()?.faces.as_ref()?))
@@ -59,7 +59,8 @@ impl Studio {
     pub(super) fn set_book(&mut self, mut book: Book) {
         for page in self.tabs.iter().filter_map(Tab::text) {
             let (name, text) = (&page.document.name, page.document.text());
-            if page.faces.is_some() && book.text(name).is_some_and(|old| old != text) {
+            // Code counts too: sound files name its constants.
+            if book.text(name).is_some_and(|old| old != text) {
                 book = book.with(name, text);
             }
         }
@@ -177,6 +178,12 @@ impl Studio {
                 }
             }
             SoundMsg::Do(action) => self.act_on_sound(action),
+            SoundMsg::Locked => {
+                view.show_copy();
+                self.say(
+                    "Built-in instruments are locked: press “Make my own copy” to change this one",
+                );
+            }
             SoundMsg::Ask(question) => self.ask_about_sound(question),
             SoundMsg::Look(look) => {
                 view.look(&ui, look);

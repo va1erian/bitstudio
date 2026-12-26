@@ -1,6 +1,7 @@
 //! Graphics converted for a target, and its instruments.
 
-use crate::instruments::{FmInstrument, WaveInstrument};
+use crate::instruments::{FmInstrument, NoteRange};
+use crate::score::Score;
 
 /// One hardware sprite of a sprite frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,11 +145,15 @@ pub struct Assets {
     pub lettering: Lettering,
     /// What the canvas operations of [`HalOp`](crate::HalOp) draw into.
     pub canvas: Canvas,
-    /// The instruments of a Mega Drive program, in [`HalOp::Voice`](crate::HalOp::Voice)
-    /// numbering; empty elsewhere.
-    pub fm: Vec<FmInstrument>,
-    /// Those of a Super Nintendo or PC program; empty on Mega Drive.
-    pub waves: Vec<WaveInstrument>,
+    /// The instruments, in [`HalOp::Voice`](crate::HalOp::Voice) numbering.
+    pub instruments: Vec<FmInstrument>,
+    /// The notes each of them is struck at, if any, for the recordings of a Super
+    /// Nintendo program; empty elsewhere.
+    pub ranges: Vec<Option<NoteRange>>,
+    /// What [`HalOp::Effect`](crate::HalOp::Effect) and
+    /// [`HalOp::Song`](crate::HalOp::Song) play; empty where the program plays its
+    /// notes itself.
+    pub score: Score,
     /// The values [`HalOp::Lines`](crate::HalOp::Lines) copies: colours in
     /// native encoding and distances in pixels, at most [`MAX_LINES`]. They
     /// begin with [`LINES`] zeros, so that lines of one value are a run like any

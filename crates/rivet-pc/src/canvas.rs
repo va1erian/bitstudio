@@ -83,12 +83,22 @@ impl Bitmap {
     }
 
     pub fn fill(&mut self, color: u8) {
+        self.shape(|pixels| pixels.fill(color));
+    }
+
+    /// Changes these bits of every pixel in the shape.
+    pub fn flip(&mut self, bits: u8) {
+        self.shape(|pixels| pixels.iter_mut().for_each(|p| *p ^= bits));
+    }
+
+    /// Changes the shape whose sides were given, a row at a time.
+    fn shape(&mut self, change: impl Fn(&mut [u8])) {
         let width = usize::from(self.canvas.width) * 8;
         let end = width as i16;
         for row in self.rows.clone() {
             let [left, right] = self.sides[row].map(|x| x.clamp(0, end) as usize);
             if left < right {
-                self.pixels[row * width..][left..right].fill(color);
+                change(&mut self.pixels[row * width..][left..right]);
             }
         }
         self.rows = self.sides.len()..0;

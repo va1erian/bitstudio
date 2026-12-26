@@ -23,6 +23,9 @@ impl Target {
     /// Every target, in the order tools list them.
     pub const ALL: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 
+    /// The targets that are consoles, with memories to run out of.
+    pub const CONSOLES: [Target; 2] = [Target::MegaDrive, Target::Snes];
+
     /// The visible picture in pixels.
     pub const fn screen(self) -> (u16, u16) {
         match self {
@@ -56,6 +59,19 @@ impl Target {
             Target::MegaDrive => "md",
             Target::Snes => "sfc",
         }
+    }
+
+    /// Whether a processor of its own plays sounds and songs, and the program only
+    /// says which. On the others the program plays them, a frame at a time.
+    pub const fn plays_scores(self) -> bool {
+        matches!(self, Target::Snes)
+    }
+
+    /// Whether the vertical blank interrupts the program for
+    /// [`Program::at_blank`](crate::Program::at_blank), so that music goes on in a
+    /// frame that takes long.
+    pub const fn calls_at_blanks(self) -> bool {
+        matches!(self, Target::MegaDrive)
     }
 
     /// The target named `id`, as [`Target::id`] spells it.

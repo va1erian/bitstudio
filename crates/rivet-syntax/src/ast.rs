@@ -21,40 +21,30 @@ pub struct File {
 /// A declaration.
 #[derive(Clone, Debug)]
 pub enum Item {
-    /// `const NAME: type = value;`
-    Const(Variable),
-    /// `resource name: type = value;`
-    Resource(Variable),
-    /// `resource name { field: type = value, .. }`
-    ResourceGroup(Name, Vec<Field>),
+    /// `let NAME: type = value;` or `let mut name: type = value;`
+    Let(Variable),
     /// `enum Name { A, B }`
     Enum(Name, Vec<Name>),
-    /// `component Name { field: type = value, .. }` or `component Name;`
-    Component(Name, Vec<Field>),
-    /// `event Name(a: type, ..);`
-    Event(Name, Vec<Param>),
-    /// `fn name(a: type) -> type { .. }`
+    /// `struct Name { field: type = value, .. }` or `struct Name;`
+    Struct(Name, Vec<Field>),
+    /// `fn name(a: type) -> type { .. }`, or `fn name(a: type);`
     Function(Function),
-    /// `system name when condition { .. }`
+    /// `system name if condition { .. }`
     System(Name, Option<Expr>, Block),
-    /// `script name { .. }`
-    Script(Name, Block),
-    /// `start { .. }`
-    Start(Span, Block),
-    /// `on Event(a, b) { .. }`
+    /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
-    /// `sprite NAME: (w, h) = "path";`
-    Sprite(Name, (u32, u32), Name),
-    /// `tiles NAME = "path";`
-    Tiles(Name, Name),
-    /// `stage NAME { TILES, SPRITE, .. }`
-    Stage(Name, Vec<Name>),
-    /// `map NAME = "path";`
-    Map(Name, Name),
-    /// `font = "path";`, `font: tiles = "path";` or `font: tiles;`
-    Font(Font),
-    /// `canvas: (w, h) = [rgb(..), ..];`
-    Canvas(Canvas),
+}
+
+/// The declarations of a sound file.
+#[derive(Clone, Debug, Default)]
+pub struct SoundFile {
+    /// In source order.
+    pub items: Vec<SoundItem>,
+}
+
+/// A declaration of a sound file.
+#[derive(Clone, Debug)]
+pub enum SoundItem {
     /// `sound NAME { key: value, .. }`
     Sound(Group),
     /// `music NAME { key: value, track { .. } .. }`
@@ -63,40 +53,20 @@ pub enum Item {
     Instrument(Group),
 }
 
-/// The program's font.
-#[derive(Clone, Debug)]
-pub struct Font {
-    /// Where it is declared.
-    pub span: Span,
-    /// How many tiles there are to draw letters of their own width into.
-    pub tiles: Option<u32>,
-    /// Its picture, unless it is the built-in one.
-    pub path: Option<Name>,
-}
-
-/// The bitmap a program draws into.
-#[derive(Clone, Debug)]
-pub struct Canvas {
-    /// Where it is declared.
-    pub span: Span,
-    /// Width and height in pixels.
-    pub size: (u32, u32),
-    /// Its colours.
-    pub inks: Vec<Expr>,
-}
-
-/// A constant or a resource.
+/// A constant, or a global variable.
 #[derive(Clone, Debug)]
 pub struct Variable {
     /// Its name.
     pub name: Name,
-    /// Its type.
-    pub ty: TypeRef,
+    /// Whether it may be assigned; if not, it is a constant.
+    pub mutable: bool,
+    /// Its type, when written.
+    pub ty: Option<TypeRef>,
     /// Its value.
     pub value: Expr,
 }
 
-/// A field of a component or a resource group.
+/// A field of a struct.
 #[derive(Clone, Debug)]
 pub struct Field {
     /// Its name.
@@ -125,8 +95,9 @@ pub struct Function {
     pub params: Vec<Param>,
     /// Its result type.
     pub ret: Option<TypeRef>,
-    /// Its statements.
-    pub body: Block,
+    /// Its statements. A function without them is an event, whose bodies are
+    /// written with `on`.
+    pub body: Option<Block>,
 }
 
 /// `name { key: value, block { .. } .. }`: a sound, a song, an instrument or a
@@ -216,7 +187,7 @@ pub enum StmtKind {
         /// The body.
         body: Block,
     },
-    /// `for entity @ (name: mut Component, ..) without Other { .. }`
+    /// `for (name: Entity, name: mut Component, !Other) { .. }`
     Query(Query, Block),
     /// `break;`
     Break,
@@ -224,10 +195,6 @@ pub enum StmtKind {
     Continue,
     /// `return value;`
     Return(Option<Expr>),
-    /// `despawn entity;`
-    Despawn(Expr),
-    /// `emit Event(a, b);`
-    Emit(Name, Vec<Expr>),
 }
 
 /// The entities a query visits.
@@ -298,10 +265,8 @@ pub enum ExprKind {
     Array(Vec<Expr>),
     /// `[value; count]`
     Repeat(Box<Expr>, Box<Expr>),
-    /// `Component { field: value, .. }`
-    Struct(ComponentInit),
-    /// `spawn (Component { .. }, Tag)`
-    Spawn(Vec<ComponentInit>),
+    /// `Name { field: value, .. }`
+    Struct(StructInit),
     /// `if condition { .. } else { .. }`
     If(Box<Expr>, Block, Option<Box<Expr>>),
     /// `match value { pattern => result, .. }`
@@ -310,11 +275,11 @@ pub enum ExprKind {
     Block(Block),
 }
 
-/// A component with its values.
+/// A struct with the values of some fields.
 #[derive(Clone, Debug)]
-pub struct ComponentInit {
-    /// The component.
-    pub component: Name,
+pub struct StructInit {
+    /// The struct.
+    pub name: Name,
     /// The fields that are given.
     pub fields: Vec<(Name, Expr)>,
 }

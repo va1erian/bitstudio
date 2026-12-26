@@ -154,7 +154,7 @@ impl World {
 /// The edges of the screen are where scenery that is drawn too late would show.
 #[test]
 fn the_scenery_is_there_before_it_is_seen() {
-    let spy = "system spy when mode == Mode::Race {
+    let spy = "system spy if mode == Mode::Race {
         for (pos: mut Pos) { pos.y = 300.0; }
         log(view.x as i32 * 1024 + view.y as i32);
     }";
@@ -162,9 +162,9 @@ fn the_scenery_is_there_before_it_is_seen() {
     let copy = with_spy("rally-view", spy);
     let dust = copy.join("src/dust.rv");
     let source = std::fs::read_to_string(&dust).expect("the dust");
-    let shown = "system drift when mode == Mode::Race";
+    let shown = "system drift if mode == Mode::Race";
     assert!(source.contains(shown));
-    std::fs::write(&dust, source.replace(shown, "system drift when false")).expect("no dust");
+    std::fs::write(&dust, source.replace(shown, "system drift if false")).expect("no dust");
     let mut machine = start(&copy, Target::Pc);
     let mut seen = 0;
     while seen < STARTING + LAP {
@@ -189,8 +189,8 @@ fn the_scenery_is_there_before_it_is_seen() {
 
 #[test]
 fn a_race_ends_with_every_car_in_the_order_of_their_times() {
-    let spy = "resource told: u16 = 0;
-    system spy when mode == Mode::Race {
+    let spy = "let mut told: u16 = 0;
+    system spy if mode == Mode::Race {
         if told < standing.finished {
             let car = finishers[told];
             let seconds = done_minutes[car] as i32 * 60 + done_seconds[car] as i32;
@@ -213,7 +213,7 @@ fn a_race_ends_with_every_car_in_the_order_of_their_times() {
 
 /// Logs where the player's car is and how many stops of the road it has passed, and 100
 /// more, as they are fewer than none before the line.
-const WATCH_PLAYER: &str = "system spy when mode == Mode::Race {
+const WATCH_PLAYER: &str = "system spy if mode == Mode::Race {
     log(place_x[0] as i32 * 1000 + passed_stops[0] as i32 + 100);
 }";
 

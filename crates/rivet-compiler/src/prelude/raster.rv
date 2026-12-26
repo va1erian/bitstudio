@@ -8,29 +8,31 @@
 // For the backdrop, the playfield behind and the one in front: whether lines
 // have their own values, which they then keep for ever, and whether those are
 // out of date.
-resource __lined: [bool; 3] = [false; 3];
-resource __stale: [bool; 3] = [false; 3];
+let mut __lined: [bool; 3] = [false; 3];
+let mut __stale: [bool; 3] = [false; 3];
 
 // The gradient behind everything and its line at the top; 0 when there is only
 // the colour.
-resource __sky: u16 = 0;
-resource __sky_from: i16 = 0;
-resource __sky_color: u16 = 0;
+let mut __sky: u16 = 0;
+let mut __sky_from: i16 = 0;
+let mut __sky_color: u16 = 0;
 
 // The bars of this frame.
-resource __bars: u16 = 0;
-resource __bar_look: [u16; 8] = [0; 8];
-resource __bar_y: [i16; 8] = [0; 8];
+let mut __bars: u16 = 0;
+let mut __bar_look: [u16; 8] = [0; 8];
+let mut __bar_y: [i16; 8] = [0; 8];
 
 // The bands of this frame, 8 places for each playfield: lines of the screen, the
 // first of the lines to copy, and the x of those that are not waves.
-resource __bands: [u16; 2] = [0; 2];
-resource __band_top: [u16; 16] = [0; 16];
-resource __band_lines: [u16; 16] = [0; 16];
-resource __band_from: [u16; 16] = [0; 16];
-resource __band_x: [i16; 16] = [0; 16];
-resource __line_x: [i16; 2] = [0; 2];
+let mut __bands: [u16; 2] = [0; 2];
+let mut __band_top: [u16; 16] = [0; 16];
+let mut __band_lines: [u16; 16] = [0; 16];
+let mut __band_from: [u16; 16] = [0; 16];
+let mut __band_x: [i16; 16] = [0; 16];
+let mut __line_x: [i16; 2] = [0; 2];
 
+// `screen.gradient`: colours behind everything, with the line `from` at the top. They
+// stay until the next gradient or `screen.backdrop`.
 fn __gradient(look: gradient, from: i16) {
     // Beyond these nothing changes any more.
     let from = from.clamp(-224, 1024);
@@ -56,6 +58,7 @@ fn __line_scroll(layer: u8, x: i16) {
     }
 }
 
+// `screen.bar`: a short gradient over the backdrop, for this frame. One frame has up to 8.
 fn __bar(look: gradient, y: i16) {
     if __bars < 8 && look as u16 != 0 {
         __bar_look[__bars] = look as u16;
@@ -64,10 +67,14 @@ fn __bar(look: gradient, y: i16) {
     }
 }
 
+// `front.scroll_lines`: `h` lines of the screen, from `y` on, show the playfield from
+// pixel `x` on, for this frame.
 fn __scroll_lines(layer: u8, y: i16, h: i16, x: i16) {
     __band(layer, y, h, 0, x);
 }
 
+// `front.wave`: `h` lines of the screen, from `y` on, sway for this frame. A `phase` that
+// grows moves the wave.
 fn __wave(layer: u8, y: i16, h: i16, look: wave, phase: u16) {
     let at = look as u16;
     if at == 0 { return; }

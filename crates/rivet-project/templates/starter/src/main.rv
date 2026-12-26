@@ -1,33 +1,17 @@
 // A small game to start from: fly the ship and catch the falling stars.
 
-sprite SHIP: (16, 16) = "gfx/ship.png";
-sprite STAR: (8, 8) = "gfx/star.png";
-tiles SKY = "gfx/sky.png";
+let SHIP = image("gfx/ship.png", 16, 16);
+let STAR = image("gfx/star.png", 8, 8);
+let SKY = tiles("gfx/sky.png");
 
-component Player { speed: fix = 2.0 }
-component Falling { speed: fix = 1.0 }
+struct Player { speed: fix = 2.0 }
+struct Falling { speed: fix = 1.0 }
 
-resource score: i32 = 0;
+let mut score: i32 = 0;
 
-event Caught(star: Entity);
+fn caught(star: Entity);
 
-sound CATCH { instrument: bell, volume: 11, speed: 3, notes: "E5 B5" }
-
-// Open the Sound face of this file (F6) to hear it and to change it.
-music TUNE {
-    speed: 8,
-    track {
-        instrument: lead, volume: 9,
-        notes: "C5 - E5 G5 - E5 D5 - | A4 - C5 E5 - - D5 - | F4 - A4 C5 - A4 D5 - | G4 - B4 D5 - - . .",
-    }
-    track {
-        instrument: bass, volume: 12,
-        notes: "C2 . C2 . G2 . C2 . | A1 . A1 . E2 . A1 . | F1 . F1 . C2 . F1 . | G1 . G1 . D2 . G1 .",
-    }
-    track { volume: 8, notes: "kick . hat . snare . hat ." }
-}
-
-start {
+on start {
     for y in 0..32 {
         for x in 0..64 {
             back.put(x, y, SKY + random(8));
@@ -35,14 +19,14 @@ start {
     }
     front.text(1, 1, "SCORE");
     play_music(TUNE);
-    spawn (
+    spawn(
         Pos { x: (screen.width / 2 - 8) as fix, y: 192.0 },
         Sprite { image: SHIP },
         Hitbox { w: 16.0, h: 16.0 },
         Player,
     );
     for i in 0..8 {
-        spawn (
+        spawn(
             Pos { x: random_x(), y: (i as fix) * -30.0 },
             Sprite { image: STAR },
             Hitbox { w: 8.0, h: 8.0 },
@@ -77,9 +61,9 @@ system fall {
 }
 
 system catch_stars {
-    for ship @ (Player) {
-        for star @ (Falling) {
-            if touching(ship, star) { emit Caught(star); }
+    for (ship: Entity, Player) {
+        for (star: Entity, Falling) {
+            if touching(ship, star) { caught(star); }
         }
     }
 }
@@ -89,7 +73,7 @@ system show {
     front.number(7, 1, score, 5);
 }
 
-on Caught(star) {
+on caught(star) {
     score += 10;
     play(CATCH);
     star[Pos].y = -8.0;

@@ -1,14 +1,19 @@
 //! The window: its widgets, its state and what each message does.
 
+mod breakpoints;
 mod chrome;
 mod clipboard;
 mod custom;
+mod debugger;
 mod documents;
 mod explorer;
 mod form;
 mod game_view;
+mod guide;
+mod jumping;
 mod layout;
 mod msg;
+mod panels;
 mod pictures;
 mod problems;
 mod projects;
@@ -20,10 +25,13 @@ mod state;
 mod tab;
 
 pub use clipboard::Clipboard;
+pub use debugger::DebuggerMsg;
+pub use guide::{GuideMsg, GuideNews};
 pub use msg::{Cmd, Msg, Purpose};
 pub use state::{Config, Studio};
 
 use crate::model::settings::ThemeChoice;
+use rivet_pc::debug::Go;
 use rivet_project::Target;
 use sound::Faces;
 use xui::widget::HasText;
@@ -46,12 +54,19 @@ impl App for Studio {
             Msg::TreeToggle(row, open) => self.toggle_folder(row, open),
             Msg::TabSelected(_) => self.tab_changed(),
             Msg::TabPulled(index) => self.tab_pulled(index),
+            Msg::TabMiddleClicked(index) => self.ask_to_close_tab(index, ui),
+            Msg::PanelsMoved => self.panels_moved(),
+            Msg::Guide(message) => self.guide_message(message),
+            Msg::GuideNews(news) => self.guide_news(news),
             Msg::Edited(id) => self.edited(id),
+            Msg::GutterClicked(id, line) => self.gutter_clicked(id, line),
             Msg::PictureChanged(id) => self.picture_changed(id),
             Msg::PictureClosed(id) => self.picture_closed(id),
             Msg::PicturesMoved => self.pictures_moved(ui),
             Msg::Tick => self.tick(),
+            Msg::Debugger(message) => self.debugger_message(message),
             Msg::Checked(result) => self.checked(*result),
+            Msg::Measured(measured) => self.measured(measured),
             Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
             Msg::Problem(row) => self.go_to_problem(row, ui),
             Msg::ConsoleLine(row) => self.go_to_console_line(row, ui),
@@ -83,6 +98,7 @@ impl Studio {
         match command {
             Cmd::Find => self.find_form(ui),
             Cmd::FindNext => self.find_next(ui),
+            Cmd::Definition => self.go_to_definition(),
             Cmd::NewProject => self.new_project_form(ui),
             Cmd::OpenProject => self.open_dialog.open(),
             Cmd::CloseProject => self.ask_to_close_project(ui),
@@ -97,7 +113,11 @@ impl Studio {
             Cmd::SaveAll => {
                 self.save_all(ui);
             }
-            Cmd::CloseTab => self.ask_to_close_tab(ui),
+            Cmd::CloseTab => {
+                if let Some(index) = self.current_index() {
+                    self.ask_to_close_tab(index, ui);
+                }
+            }
             Cmd::DetachTab => self.detach_tab(),
             Cmd::Exit => self.ask_to_exit(ui),
             Cmd::Undo | Cmd::Redo | Cmd::Cut | Cmd::Copy | Cmd::Paste | Cmd::SelectAll => {
@@ -109,9 +129,21 @@ impl Studio {
             Cmd::Build | Cmd::BuildAll => self.build_games(command == Cmd::BuildAll, ui),
             Cmd::Export => self.export_program(ui),
             Cmd::ExportWeb => self.export_web_page(ui),
+            Cmd::Memory => self.widgets.bottom.get().select(2),
+            Cmd::Run if self.debug_stopped() => self.debug_go(Go::Continue),
             Cmd::Run => self.run_game(ui),
+            Cmd::Debug => self.debug_game(),
+            Cmd::Continue => self.debug_go(Go::Continue),
+            Cmd::Break => self.debug_go(Go::Pause),
+            Cmd::StepOver => self.debug_go(Go::Over),
+            Cmd::StepInto => self.debug_go(Go::Into),
+            Cmd::StepOut => self.debug_go(Go::Out),
             Cmd::Stop => self.stop_game(),
+            // While debugging, the game's own buttons order the debugger.
+            Cmd::Pause if self.debug_stopped() => self.debug_go(Go::Continue),
+            Cmd::Pause if self.debugging() => self.debug_go(Go::Pause),
             Cmd::Pause => self.pause_game(),
+            Cmd::Step if self.debugging() => self.debug_frame(),
             Cmd::Step => self.step_game(),
             Cmd::Reset => self.reset_game(),
             Cmd::Screenshot => self.screenshot(),
@@ -128,6 +160,14 @@ impl Studio {
             Cmd::SwitchFace => self.switch_face(),
             Cmd::Listen => self.sound_message(bitstudio_sound::SoundMsg::Play),
             Cmd::RenameSound => self.ask_about_sound(bitstudio_sound::Question::Name),
+            Cmd::ShowExplorer => self.toggle_panel(panels::EXPLORER),
+            Cmd::ShowGame => self.toggle_panel(panels::GAME),
+            Cmd::ShowDebugger => self.toggle_panel(panels::DEBUGGER),
+            Cmd::ResetPanels => self.reset_panels(),
+            Cmd::Guide => self.open_guide(),
+            Cmd::ToggleBreakpoint => self.toggle_breakpoint(),
+            Cmd::BreakpointCondition => self.condition_form(ui),
+            Cmd::RemoveBreakpoints => self.remove_breakpoints(),
             Cmd::About => self.open_form(
                 form::Form::message(
                     "BitStudio",
@@ -149,6 +189,7 @@ impl Studio {
             ThemeChoice::Dark => ui.set_theme(Theme::dark()),
             ThemeChoice::System => {}
         }
+        self.guide.set_theme(ui.theme());
         self.sync_menu(ui);
         self.keep_settings();
     }
@@ -163,10 +204,13 @@ impl Studio {
     }
 
     pub(super) fn show_caret(&self) {
-        let page = self.current_text();
-        let page = page.filter(|page| !page.faces.as_ref().is_some_and(Faces::open));
-        let text = page.map_or(String::new(), |page| {
-            let (line, column) = page.editor.get().caret_line_col();
+        let tab = self.current_tab();
+        let sounds = tab.and_then(|tab| tab.text()?.faces.as_ref());
+        let editor = tab
+            .filter(|_| !sounds.is_some_and(Faces::open))
+            .and_then(|tab| tab.editor());
+        let text = editor.map_or(String::new(), |editor| {
+            let (line, column) = editor.get().caret_line_col();
             format!("Ln {}, Col {}", line + 1, column + 1)
         });
         let status = self.widgets.status.get();

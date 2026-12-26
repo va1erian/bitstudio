@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use std::fmt;
 
 use rivet_mir::Target;
-use rivet_syntax::ast::File;
+use rivet_syntax::ast::SoundFile;
 use rivet_syntax::{Diagnostic, Span};
 
-use crate::{Options, PRELUDE, PRELUDE_FILE, Source, collect, program};
+use crate::trees::{self, Trees};
+use crate::{Font, Options, PRELUDE_FILE, Source, collect, program};
 
 /// What the value of a setting comes to. Printed, it can stand in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,25 +31,25 @@ impl fmt::Display for Literal {
 
 /// How much room the instruments that a program plays take. More than
 /// [`MAX_INSTRUMENTS`](crate::MAX_INSTRUMENTS) or
-/// [`MAX_WAVES`](rivet_mir::instruments::MAX_WAVES) is a problem.
+/// [`MAX_RECORDINGS`](rivet_mir::instruments::MAX_RECORDINGS) is a problem.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Usage {
     /// How many there are.
     pub instruments: usize,
-    /// The waves they have together.
-    pub waves: usize,
+    /// The recordings a Super Nintendo needs of them.
+    pub recordings: usize,
 }
 
 /// The sounds, songs and instruments of a program.
 #[derive(Clone, Debug)]
 pub struct Sounds {
-    /// The sources' trees, in their order.
-    pub files: Vec<File>,
+    /// The sources' sound trees, in their order: those of code are empty.
+    pub files: Vec<SoundFile>,
     /// What each setting that is a number or a truth value comes to, by the
     /// position of its value. Those with a mistake are not there.
     pub literals: HashMap<Span, Literal>,
     /// What is wrong with the syntax, the constants and the sounds, and for
-    /// which machine: an instrument may lack the part that one of them plays.
+    /// which machine: the Super Nintendo has room for fewer instruments.
     pub problems: Vec<(Target, Diagnostic)>,
     /// The most that any machine needs for them.
     pub usage: Usage,
@@ -56,13 +57,8 @@ pub struct Sounds {
 
 /// Checks the instruments, sounds and songs of a program for every machine.
 pub fn sounds(sources: &[Source]) -> Sounds {
-    let mut trees = vec![rivet_syntax::parse(PRELUDE_FILE, PRELUDE).0];
     let mut wrong = Vec::new();
-    for (index, source) in sources.iter().enumerate() {
-        let (tree, found) = rivet_syntax::parse(index as u16, &source.text);
-        trees.push(tree);
-        wrong.extend(found);
-    }
+    let mut trees = trees::parse(sources, &mut wrong);
     let mut literals = HashMap::new();
     let mut problems = Vec::new();
     let mut usage = Usage::default();
@@ -71,12 +67,12 @@ pub fn sounds(sources: &[Source]) -> Sounds {
         let (numbers, used) = checked(&trees, target, &mut found);
         literals.extend(numbers);
         usage.instruments = usage.instruments.max(used.instruments);
-        usage.waves = usage.waves.max(used.waves);
+        usage.recordings = usage.recordings.max(used.recordings);
         problems.extend(found.into_iter().map(|problem| (target, problem)));
     }
     literals.retain(|span, _| span.file != PRELUDE_FILE);
     Sounds {
-        files: trees.split_off(1),
+        files: trees.sounds.split_off(1),
         literals,
         problems,
         usage,
@@ -84,7 +80,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
 }
 
 fn checked(
-    trees: &[File],
+    trees: &Trees,
     target: Target,
     problems: &mut Vec<Diagnostic>,
 ) -> (HashMap<Span, Literal>, Usage) {
@@ -92,10 +88,12 @@ fn checked(
         target,
         title: String::new(),
         entities: 1,
+        font: Font::default(),
+        canvas: None,
     };
     let mut cx = program::context(&options, problems);
-    collect::types(&mut cx, trees);
-    program::sounds(&mut cx, trees);
+    collect::types(&mut cx, &trees.code);
+    program::sounds(&mut cx, &trees.sounds);
     let usage = cx.instruments.usage();
     (std::mem::take(&mut cx.literals), usage)
 }

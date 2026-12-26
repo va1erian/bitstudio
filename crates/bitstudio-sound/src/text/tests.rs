@@ -1,7 +1,7 @@
 //! Every kind of change, to every declaration there is.
 
-use rivet_compiler::settings::{ENVELOPE, FM, Field, MANNER, OPERATOR, SPEED, SWEEP, VOLUME};
-use rivet_syntax::ast::{Group, Item as Declared};
+use rivet_compiler::settings::{FM, Field, MANNER, OPERATOR, SPEED, VOLUME};
+use rivet_syntax::ast::{Group, SoundItem as Declared};
 
 use super::*;
 
@@ -9,11 +9,11 @@ use super::*;
 fn sources() -> Vec<String> {
     let examples = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/");
     let files = [
-        "bricks/src/sound.rv",
-        "chess/src/sound.rv",
-        "copper/src/coast.rv",
-        "emberfall/src/sound.rv",
-        "shapes/src/show.rv",
+        "bricks/src/sound.snd",
+        "chess/src/sound.snd",
+        "copper/src/coast.snd",
+        "emberfall/src/sound.snd",
+        "shapes/src/show.snd",
     ];
     let read = |file: &str| std::fs::read_to_string(format!("{examples}{file}")).expect(file);
     let mut texts: Vec<String> = files.map(read).to_vec();
@@ -46,13 +46,12 @@ fn places(text: &str) -> Vec<(Place, Group)> {
         all.push((place, group.clone()));
     }
     let mut all = Vec::new();
-    for item in rivet_syntax::parse(0, text).0.items {
+    for item in rivet_syntax::parse_sounds(0, text).0.items {
         let (item, group) = match &item {
             Declared::Music(group) | Declared::Sound(group) => {
                 (Item::Piece(group.name.text.clone()), group)
             }
             Declared::Instrument(group) => (Item::Instrument(group.name.text.clone()), group),
-            _ => continue,
         };
         add(Place::of(item), group, &mut all);
     }
@@ -67,7 +66,6 @@ fn fields(place: &Place, group: &Group) -> Vec<Field> {
         (Item::Piece(_), _) => vec![SPEED],
         (_, "fm") => FM.to_vec(),
         (_, "operator") => OPERATOR.to_vec(),
-        (_, "wave") => [&ENVELOPE[..], &SWEEP].concat(),
         _ => MANNER.to_vec(),
     }
 }
@@ -215,8 +213,8 @@ fn a_declaration_starts_an_empty_file() {
     let new = || Edit::Declare(None, "sound S { notes: \"C4\" }".into());
     let one = edited("", &[new()]).expect("a file");
     assert_eq!(one, "sound S { notes: \"C4\" }\n");
-    let after = edited("start { }\n", &[new()]).expect("a file");
-    assert_eq!(after, "start { }\n\nsound S { notes: \"C4\" }\n");
+    let after = edited("// Sounds.\n", &[new()]).expect("a file");
+    assert_eq!(after, "// Sounds.\n\nsound S { notes: \"C4\" }\n");
     let item = Item::Piece("S".into());
     assert_eq!(declaration(&after, &item).as_deref(), Some(one.trim_end()));
     let renamed = edited(&one, &[Edit::Name(item, "T".into())]);

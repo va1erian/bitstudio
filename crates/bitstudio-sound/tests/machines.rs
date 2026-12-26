@@ -31,7 +31,7 @@ fn first_sound(samples: &[[f32; 2]]) -> Option<usize> {
 
 /// The milliseconds from Start to the first sound of each machine.
 fn starts(book: &Book, piece: &Piece) -> Vec<f64> {
-    let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
+    let mut machines = Machines::ready(&book.script(piece, 0, &[]));
     assert_eq!(machines.problems(), [], "{}", piece.name);
     let mut heard: BTreeMap<usize, Vec<[f32; 2]>> = BTreeMap::new();
     // A track may begin with rests.
@@ -84,14 +84,23 @@ fn play_all(sources: &[Source], book: &Book) -> usize {
 /// What a new project starts with, which no machine changes either.
 #[test]
 fn the_starter_plays_everywhere() {
-    let text = include_str!("../../rivet-project/templates/starter/src/main.rv");
-    let sources = [Source {
-        name: "main.rv".into(),
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
         text: text.into(),
-    }];
+    };
+    let sources = [
+        source(
+            "main.rv",
+            include_str!("../../rivet-project/templates/starter/src/main.rv"),
+        ),
+        source(
+            "sound.snd",
+            include_str!("../../rivet-project/templates/starter/src/sound.snd"),
+        ),
+    ];
     let book = Book::read(&sources);
     assert_eq!(play_all(&sources, &book), 2);
-    let tune = &book.pieces("main.rv")[0];
+    let tune = &book.pieces("sound.snd")[0];
     let roll = Roll::new(tune, 0, &[]);
     assert_eq!(limits(&roll, tune, &book.band()), []);
 }
@@ -126,27 +135,26 @@ fn the_other_examples_play_everywhere() {
 /// The program that plays a piece has none of the constants of the project.
 #[test]
 fn instruments_made_with_constants_play_everywhere() {
-    let text = "const LOUD: i16 = 20; const NOISY: bool = false;
-        instrument MINE {
+    let constants = "let LOUD: i16 = 20; let NOISY: bool = false;";
+    let text = "instrument MINE {
             decay: LOUD / 10, vibrato: LOUD - 18,
             fm {
-                algorithm: LOUD / 5, feedback: LOUD / 10,
+                noise: NOISY, algorithm: LOUD / 5, feedback: LOUD / 10,
                 operator { level: LOUD, detune: 0 - LOUD / 10 }
                 operator { decay: LOUD / 2, multiple: 1 }
                 operator { attack: LOUD + 11 }
                 operator { release: LOUD / 4 }
             }
-            wave { noise: NOISY, fade: LOUD / 2, sweep: LOUD / 10, waves: \"99 50 | 99\" }
         }
         sound S { instrument: MINE, volume: LOUD / 2, notes: \"C4 - E4 -\" }";
-    let source = Source {
-        name: "main.rv".into(),
+    let source = |name: &str, text: &str| Source {
+        name: name.into(),
         text: text.into(),
     };
-    let book = Book::read(&[source]);
-    let piece = &book.pieces("main.rv")[0];
+    let book = Book::read(&[source("main.rv", constants), source("a.snd", text)]);
+    let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
-    let program = book.script(piece, 0, &[]).text;
+    let program = book.script(piece, 0, &[]).sounds;
     assert!(
         !program.contains("LOUD") && !program.contains("NOISY"),
         "{program}"
@@ -204,14 +212,15 @@ fn from_first(samples: &[[f32; 2]]) -> &[[f32; 2]] {
 /// Emberfall plays this song on its title screen, among all its other code.
 #[test]
 fn a_preview_sounds_like_the_game() {
-    const FRAMES: u32 = 150;
+    // The Super Nintendo is silent for up to two seconds, while it gets its recordings.
+    const FRAMES: u32 = 210;
     let root = format!("{}/../../examples/emberfall", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let (_, book) = example("emberfall");
-    let pieces = book.pieces("src/sound.rv");
+    let pieces = book.pieces("src/sound.snd");
     let play = |name: &str| {
         let piece = pieces.iter().find(|p| p.name == name).expect("a song");
-        let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
+        let mut machines = Machines::ready(&book.script(piece, 0, &[]));
         let mut heard = Target::ALL.map(|_| Vec::new());
         for _ in 0..FRAMES {
             machines.step(None);
@@ -255,14 +264,14 @@ fn record(machines: &mut Machines, count: u32, key: Option<u8>) -> [Vec<[f32; 2]
 #[test]
 fn a_song_can_start_anywhere() {
     let (_, book) = example("emberfall");
-    let pieces = book.pieces("src/sound.rv");
+    let pieces = book.pieces("src/sound.snd");
     let piece = pieces.iter().find(|p| p.name == "BATTLE_SONG").unwrap();
     // The second place is in the second round.
     for from in [500, piece.frames() + 333] {
         let play = |wanted: u32| {
             let script = book.script(piece, wanted, &[]);
             assert!(script.start <= wanted && wanted - script.start <= 120.max(wanted));
-            let mut machines = Machines::ready(&script.text);
+            let mut machines = Machines::ready(&script);
             machines.skip(u64::from(from - script.start));
             (script.start, record(&mut machines, 90, None))
         };
@@ -281,14 +290,14 @@ fn a_song_can_start_anywhere() {
 fn a_silent_track_is_not_heard() {
     let text = "music M { track { notes: \"C4 - - -\" } track { notes: \"C6 - - -\" } }";
     let source = |text: &str| Source {
-        name: "a.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     };
     let book = Book::read(&[source(text)]);
     let alone = Book::read(&[source("music M { track { notes: \"C4 - - -\" } }")]);
     let play = |book: &Book, silent: &[bool]| {
-        let script = book.script(&book.pieces("a.rv")[0], 0, silent);
-        record(&mut Machines::ready(&script.text), 60, None)
+        let script = book.script(&book.pieces("a.snd")[0], 0, silent);
+        record(&mut Machines::ready(&script), 60, None)
     };
     let (one, both) = (play(&alone, &[]), play(&book, &[false, false]));
     let muted = play(&book, &[false, true]);
@@ -298,33 +307,26 @@ fn a_silent_track_is_not_heard() {
     }
 }
 
-/// An instrument with one part is heard on the machines that play it.
+/// A song that is too much for one machine is heard on the others.
 #[test]
-fn one_part_is_enough_for_its_machines() {
-    let text =
-        "instrument F { fm { algorithm: 7, operator {} operator {} operator {} operator {} } }
-        sound S { instrument: F, notes: \"C4 -\" }";
-    let source = Source {
-        name: "a.rv".into(),
-        text: text.into(),
-    };
-    let book = Book::read(&[source]);
-    let piece = &book.pieces("a.rv")[0];
+fn one_machine_may_lack_the_room() {
+    let voice = "fm { algorithm: 7, operator {} operator {} operator {} operator {} }";
+    let names: Vec<String> = (0..65).map(|n| format!("I{n}")).collect();
+    let declare = |name| format!("instrument {name} {{ note: \"C4\", {voice} }}\n");
+    let declared: String = names.iter().map(declare).collect();
+    let text = format!("{declared} sound S {{ notes: \"{}\" }}", names.join(" "));
+    let book = Book::read(&[Source {
+        name: "a.snd".into(),
+        text,
+    }]);
+    let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
-    assert!(
-        piece
-            .problems
-            .on(Target::Snes)
-            .unwrap()
-            .contains("this machine")
-    );
+    let problem = piece.problems.on(Target::Snes).expect("too many");
+    assert!(problem.contains("more than 64 recordings"), "{problem}");
     assert_eq!(piece.problems.on(Target::MegaDrive), None);
-    let mut machines = Machines::ready(&book.script(piece, 0, &[]).text);
-    let silent = machines.problems();
-    assert_eq!(
-        silent.iter().map(|p| p.0).collect::<Vec<_>>(),
-        [Target::Pc, Target::Snes]
-    );
+    let mut machines = Machines::ready(&book.script(piece, 0, &[]));
+    let silent: Vec<_> = machines.problems().iter().map(|p| p.0).collect();
+    assert_eq!(silent, [Target::Snes]);
     assert!(first_sound(&record(&mut machines, 20, None)[1]).is_some());
 }
 
@@ -344,7 +346,7 @@ fn frequency(samples: &[[f32; 2]], expected: f64) -> f64 {
 #[test]
 fn every_key_plays_its_note() {
     let script = Book::default().keyboard(&Voice::plain("organ"));
-    let mut machines = Machines::ready(&script.text);
+    let mut machines = Machines::ready(&script);
     assert_eq!(machines.problems(), []);
     record(&mut machines, 10, None);
     for key in [0, 23, 36, 45, 60, KEYS - 24] {
@@ -366,7 +368,7 @@ fn every_instrument_has_a_keyboard() {
     for instrument in builtin() {
         assert_eq!(instrument.problems.everywhere(), None);
         let script = book.keyboard(&Voice::plain(&instrument.name));
-        let mut machines = Machines::ready(&script.text);
+        let mut machines = Machines::ready(&script);
         assert_eq!(machines.problems(), [], "{}", instrument.name);
         for (samples, target) in record(&mut machines, 20, Some(36)).iter().zip(Target::ALL) {
             let heard = first_sound(samples).is_some();
@@ -383,10 +385,10 @@ fn played(tracks: &[&str]) -> [Vec<[f32; 2]>; 3] {
 /// What each machine plays in the first frames of the first song of `text`.
 fn played_by(text: &str) -> [Vec<[f32; 2]>; 3] {
     let book = Book::read(&[Source {
-        name: "main.rv".into(),
+        name: "a.snd".into(),
         text: text.into(),
     }]);
-    let mut machines = Machines::ready(&book.script(&book.pieces("main.rv")[0], 0, &[]).text);
+    let mut machines = Machines::ready(&book.script(&book.pieces("a.snd")[0], 0, &[]));
     assert_eq!(machines.problems(), []);
     let mut heard = [const { Vec::new() }; 3];
     for _ in 0..25 {
@@ -408,18 +410,28 @@ fn brightness(sound: &[[f32; 2]]) -> f32 {
     steps.sum::<f32>() / loud
 }
 
+/// How much of a sound is not in another, 0 if they are the same.
+fn difference(sound: &[[f32; 2]], other: &[[f32; 2]]) -> f32 {
+    let mean = sound.iter().map(|s| s[0]).sum::<f32>() / sound.len() as f32;
+    let loud: f32 = sound.iter().map(|s| (s[0] - mean).powi(2)).sum();
+    let apart = sound.iter().zip(other).map(|(a, b)| (a[0] - b[0]).powi(2));
+    apart.sum::<f32>() / loud
+}
+
 /// The limits that the editor marks are those of the machines, and the PC has
 /// none of them.
 #[test]
 fn the_marked_limits_are_real() {
     const LOUD: &str = "track { instrument: noise, volume: 15, notes: \"C7\" }";
-    const LOW: &str = "track { instrument: noise, volume: 5, notes: \"C3\" }";
+    const LOW: &str = "track { instrument: noise, volume: 12, notes: \"C3\" }";
     let place = |target| Target::ALL.iter().position(|t| *t == target).unwrap();
     let [pc, megadrive, snes] = [Target::Pc, Target::MegaDrive, Target::Snes].map(place);
     let (one, two) = (played(&[LOUD]), played(&[LOUD, LOW]));
     // The one noise generator follows the loudest voice.
-    assert_eq!(one[megadrive], two[megadrive]);
-    assert_ne!(one[pc], two[pc]);
+    let apart = |at: usize| difference(&one[at], &two[at]);
+    // An interrupt begins the song, which may shift it by a part of a sample.
+    assert!(apart(megadrive) < 0.05, "{}", apart(megadrive));
+    assert!(apart(pc) > 0.5, "{}", apart(pc));
     // Two noises of different pitches sound as two of the same.
     let pitches = |a: &str, b: &str| {
         let track = |note: &str| format!("track {{ instrument: noise, notes: \"{note}\" }}");
@@ -434,21 +446,8 @@ fn the_marked_limits_are_real() {
     };
     assert!(among(snes));
     assert!(!among(pc));
-    // The harmonics from the 32nd up are the PC's alone.
-    let waves = |more: &str| {
-        let wave = format!("wave {{ waves: \"99{}{more}\" }}", " 0".repeat(38));
-        let text = format!(
-            "instrument W {{ fm {{ noise: true }} {wave} }}
-            music M {{ track {{ instrument: W, notes: \"C3 - - -\" }} }}"
-        );
-        played_by(&text).each_ref().map(|sound| brightness(sound))
-    };
-    let (plain, high) = (waves(""), waves(" 60"));
-    assert!((high[snes] / plain[snes] - 1.0).abs() < 0.03);
-    assert!(high[pc] > 10.0 * plain[pc]);
     // Above G#8 nothing gets higher.
     let tone = |note: &str| played(&[&format!("track {{ instrument: organ, notes: \"{note}\" }}")]);
     let (top, above) = (tone("G#8"), tone("B8"));
-    assert_eq!(top[megadrive], above[megadrive]);
-    assert_ne!(top[pc], above[pc]);
+    assert_eq!(top, above);
 }

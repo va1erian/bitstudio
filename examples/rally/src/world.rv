@@ -5,40 +5,41 @@
 // the number of each, LAND their pictures and SURFACE what a car drives on there.
 
 // The ground, and `TOPS` tiles later what stands higher than a car, to drive behind.
-tiles LAND = "gfx/land.png";
-map WORLD = "maps/world.map";
-map SURFACE = "maps/surface.map";
+let LAND = tiles("gfx/land.png");
+let WORLD = map("maps/world.map");
+let SURFACE = map("maps/surface.map");
 
 // The world goes on at its other edge. Its sides are powers of two, for that.
-const WORLD_SIDE: i16 = 1024;
-const WORLD_TILES: i16 = 128;
+let WORLD_SIDE: i16 = 1024;
+let WORLD_TILES: i16 = 128;
 
 // Where the car that is followed stays on the screen.
-const MIDDLE_X: i16 = screen.width / 2;
-const MIDDLE_Y: i16 = screen.height / 2;
+let MIDDLE_X: i16 = screen.width / 2;
+let MIDDLE_Y: i16 = screen.height / 2;
 
 // Tiles drawn beyond the left and the right edge of the screen. There is time to
 // draw a column before it is seen, and for the rows it changed to be sent.
-const BESIDE: i16 = 4;
-const DRAWN_WIDE: i16 = screen.width / 8 + 1 + 2 * BESIDE;
+let BESIDE: i16 = 4;
+let DRAWN_WIDE: i16 = screen.width / 8 + 1 + 2 * BESIDE;
 // A playfield is only 3 tiles higher than the screen, so all of it is used.
-const DRAWN_HIGH: i16 = 32;
+let DRAWN_HIGH: i16 = 32;
 // So many rows at the top are never over sprites, or a roof would hide the signs of
 // `hud.rv` there.
-const FLAT: i16 = 7;
+let FLAT: i16 = 7;
 
 // The tiles of a row and of a column that are drawn in one frame. A fast car needs a new
 // column every 4 frames or a new row every 5, or both a little less often.
-const PART: i16 = DRAWN_WIDE / 4 + 1;
-const DOWN: i16 = 11;
+let PART: i16 = DRAWN_WIDE / 4 + 1;
+let DOWN: i16 = 11;
 
 // The pixel of the world in the middle of the screen.
-resource view { x: i16 = 0, y: i16 = 0 }
+struct View { x: i16 = 0, y: i16 = 0 }
+let mut view = View {};
 
 // The part of the world that is on the playfields, from this tile on, and what of it
 // is still to be drawn: a row, with it the tops of one that comes under the signs or
 // leaves them, and a column.
-resource drawn {
+struct Drawn {
     column: i16 = 0,
     row: i16 = 0,
     new_row: i16 = 0,
@@ -48,6 +49,7 @@ resource drawn {
     new_column: i16 = 0,
     column_from: i16 = DRAWN_HIGH,
 }
+let mut drawn = Drawn {};
 
 fn look_at(x: i16, y: i16) {
     view.x = x;
@@ -69,7 +71,7 @@ fn draw_world() {
     for i in 0..DRAWN_HIGH { draw_across(drawn.column, drawn.row + i, DRAWN_WIDE); }
 }
 
-system scenery when mode == Mode::Race {
+system scenery if mode == Mode::Race {
     if drawn.row_from >= DRAWN_WIDE { begin_row(); }
     if drawn.column_from >= DRAWN_HIGH { begin_column(); }
     // A row comes first, as it is seen soon.

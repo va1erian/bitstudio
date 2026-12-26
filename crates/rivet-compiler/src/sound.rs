@@ -6,9 +6,13 @@
 //! vibrato, pitch]`, for an instrument that is struck by its name. A song is
 //! `[tracks, track position...]`. Position 0 is never used, so that it can
 //! mean "nothing" in the prelude.
+//!
+//! For a machine that plays them by itself they go to `Assets::score` instead,
+//! and are numbered from 1.
 
 use std::collections::HashMap;
 
+use rivet_mir::score::{Step, Style, Track};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
 
@@ -31,17 +35,35 @@ const HIT: u16 = 0x8000;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
-    let at = track(cx, group.name.span, &group.settings, SOUND_SPEED);
-    cx.declare(&group.name, Symbol::Value(Type::Sound, at.unwrap_or(0)));
+    let track = track(cx, group.name.span, &group.settings, SOUND_SPEED);
+    let value = track.map_or(0, |track| {
+        if cx.target.plays_scores() {
+            cx.score.effects.push(track);
+            cx.score.effects.len() as i32
+        } else {
+            store_track(cx, &track)
+        }
+    });
+    cx.declare(&group.name, Symbol::Value(Type::Sound, value));
 }
 
 /// Declares `music NAME { .. }`.
 pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
-    let at = song(cx, group);
-    cx.declare(&group.name, Symbol::Value(Type::Music, at.unwrap_or(0)));
+    let song = song(cx, group);
+    let value = song.map_or(0, |tracks| {
+        if cx.target.plays_scores() {
+            cx.score.songs.push(tracks);
+            cx.score.songs.len() as i32
+        } else {
+            let mut words = vec![tracks.len() as i32];
+            words.extend(tracks.iter().map(|track| store_track(cx, track)));
+            store(cx, words)
+        }
+    });
+    cx.declare(&group.name, Symbol::Value(Type::Music, value));
 }
 
-fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<i32> {
+fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Vec<Track>> {
     let mut speed = SPEED.default;
     for setting in &group.settings {
         match setting.key.text.as_str() {
@@ -56,14 +78,14 @@ fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<i32> {
             format!("a song has between 1 and {MAX_TRACKS} tracks"),
         );
     }
-    let mut words = vec![tracks.len() as i32];
+    let mut checked = Vec::new();
     for block in tracks {
         if block.name.text != "track" || !block.groups.is_empty() {
             return cx.error(block.name.span, "a song has only `speed` and its tracks");
         }
-        words.push(track(cx, group.name.span, &block.settings, speed)?);
+        checked.push(track(cx, group.name.span, &block.settings, speed)?);
     }
-    Ok(store(cx, words))
+    Ok(checked)
 }
 
 fn store(cx: &mut Context<'_>, words: Vec<i32>) -> i32 {
@@ -73,13 +95,47 @@ fn store(cx: &mut Context<'_>, words: Vec<i32>) -> i32 {
     at as i32
 }
 
-/// Stores a track and returns its position.
+/// Stores a track, and before it the instruments it strikes by name, and returns
+/// its position.
+fn store_track(cx: &mut Context<'_>, track: &Track) -> i32 {
+    let mut struck = HashMap::new();
+    let steps: Vec<i32> = track
+        .steps
+        .iter()
+        .map(|&step| match step {
+            Step::Silence => 0,
+            Step::Hold => 1,
+            Step::Note(note) => sixteenths(note).into(),
+            Step::Hit(style, note) => *struck.entry((style, note)).or_insert_with(|| {
+                let mut words = style_words(style).to_vec();
+                words.push(sixteenths(note).into());
+                i32::from(HIT) | store(cx, words)
+            }),
+        })
+        .collect();
+    let mut words = style_words(track.style).to_vec();
+    words.extend([track.volume.into(), track.speed.into(), steps.len() as i32]);
+    words.extend(steps);
+    store(cx, words)
+}
+
+fn style_words(style: Style) -> [i32; 4] {
+    let slide = i32::from(style.slide as u16);
+    let (decay, vibrato) = (style.decay.into(), style.vibrato.into());
+    [style.instrument.into(), decay, slide, vibrato]
+}
+
+/// The pitch of a MIDI note.
+fn sixteenths(note: u8) -> u16 {
+    u16::from(note) * 16
+}
+
 fn track<'a>(
     cx: &mut Context<'a>,
     span: Span,
     settings: &'a [Setting],
     mut speed: i16,
-) -> Checked<i32> {
+) -> Checked<Track> {
     let mut volume = VOLUME.default;
     let mut steps = Vec::new();
     let mut instrument = None;
@@ -105,7 +161,7 @@ fn track<'a>(
     }
     let (number, mut manner) = match instrument {
         Some(value) => named(cx, value)?,
-        None if steps.iter().any(|&step| (2..HIT).contains(&step)) => {
+        None if steps.iter().any(|step| matches!(step, Step::Note(_))) => {
             let (number, instrument) = instruments::number(cx, span, DEFAULT)?;
             (number, instrument.manner)
         }
@@ -115,16 +171,28 @@ fn track<'a>(
     for setting in own {
         manner.set(cx, setting)?;
     }
-    let mut words = manner_words(number, manner).to_vec();
-    words.extend([i32::from(volume), i32::from(speed), steps.len() as i32]);
-    words.extend(steps.into_iter().map(i32::from));
-    Ok(store(cx, words))
+    let pitches = steps.iter().filter_map(|step| match step {
+        Step::Note(note) => Some(sixteenths(*note)),
+        _ => None,
+    });
+    if instrument.is_some() || pitches.clone().next().is_some() {
+        instruments::struck(cx, span, number, pitches);
+    }
+    Ok(Track {
+        style: style(number, manner),
+        volume: volume as u8,
+        speed: speed as u8,
+        steps,
+    })
 }
 
-fn manner_words(instrument: u16, manner: Manner) -> [i32; 4] {
-    let slide = i32::from(manner.slide as u16);
-    let (decay, vibrato) = (manner.decay.into(), manner.vibrato.into());
-    [instrument.into(), decay, slide, vibrato]
+fn style(instrument: u16, manner: Manner) -> Style {
+    Style {
+        instrument: instrument as u8,
+        decay: manner.decay as u8,
+        slide: manner.slide,
+        vibrato: manner.vibrato as u8,
+    }
 }
 
 fn named(cx: &mut Context<'_>, value: &Expr) -> Checked<(u16, Manner)> {
@@ -135,7 +203,7 @@ fn named(cx: &mut Context<'_>, value: &Expr) -> Checked<(u16, Manner)> {
     Ok((number, instrument.manner))
 }
 
-fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<u16>> {
+fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<Step>> {
     let ExprKind::Str(text) = &value.kind else {
         return cx.error(value.span, "notes are written as a string");
     };
@@ -160,29 +228,32 @@ fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<u16>> {
 }
 
 /// The step that strikes the instrument `name` at its own pitch.
-fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<u16> {
-    let Some(pitch) = cx.instruments.note_of(name) else {
+fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<Step> {
+    let Some(note) = cx.instruments.note_of(name) else {
         let help = "a note is like `C4`, `F#3` or `Bb5`, or an instrument with a `note` of its \
             own, such as `kick`; `.` is silence and `-` holds";
         return cx.error_help(span, format!("`{name}` is not a note"), help);
     };
     let (number, instrument) = instruments::number(cx, span, name)?;
-    let mut words = manner_words(number, instrument.manner).to_vec();
-    words.push(pitch.into());
-    let at = store(cx, words);
-    Ok(HIT | at as u16)
+    instruments::struck(cx, span, number, [sixteenths(note)].into_iter());
+    Ok(Step::Hit(style(number, instrument.manner), note))
 }
 
-fn step(word: &str) -> Option<u16> {
+fn step(word: &str) -> Option<Step> {
     match word {
-        "." => Some(0),
-        "-" => Some(1),
-        note => pitch(note),
+        "." => Some(Step::Silence),
+        "-" => Some(Step::Hold),
+        note => midi(note).map(Step::Note),
     }
 }
 
 /// The pitch of a note such as `C#4`: its MIDI number times 16.
 pub fn pitch(word: &str) -> Option<u16> {
+    midi(word).map(sixteenths)
+}
+
+/// The MIDI number of a note such as `C#4`.
+pub fn midi(word: &str) -> Option<u8> {
     let mut chars = word.chars();
     let semitone = match chars.next()? {
         'C' => 0,
@@ -206,19 +277,19 @@ pub fn pitch(word: &str) -> Option<u16> {
     }
     let octave = octave.parse::<i32>().ok().filter(|o| (1..=8).contains(o))?;
     // MIDI numbers C4 as 60.
-    Some(((octave + 1) * 12_i32 + semitone + shift) as u16 * 16)
+    Some(((octave + 1) * 12_i32 + semitone + shift) as u8)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::step;
+    use super::{Step, step};
 
     #[test]
     fn notes_become_midi_pitches() {
-        assert_eq!(step("A4"), Some(69 * 16));
-        assert_eq!(step("C#4"), Some(61 * 16));
-        assert_eq!(step("Bb3"), Some(58 * 16));
-        assert_eq!(step("."), Some(0));
+        assert_eq!(step("A4"), Some(Step::Note(69)));
+        assert_eq!(step("C#4"), Some(Step::Note(61)));
+        assert_eq!(step("Bb3"), Some(Step::Note(58)));
+        assert_eq!(step("."), Some(Step::Silence));
         for wrong in ["H4", "C", "C9", "C+4", "C+", "c4", "C##4", "é"] {
             assert_eq!(step(wrong), None, "{wrong}");
         }

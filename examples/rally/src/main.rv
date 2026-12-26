@@ -7,28 +7,28 @@
 // race.rv    laps, places and times
 // hud.rv     what the player is told during a race
 // dust.rv    what the wheels throw up
-// sound.rv   music and effects
+// sound.snd  music and effects
 // track.rv   the road, made with the pictures by tools/rally_art
 
-tiles TITLE = "gfx/title.png";
+let TITLE = tiles("gfx/title.png");
 
-stage AT_TITLE { TITLE }
-stage AT_RACE { LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO }
+let AT_TITLE = stage(TITLE);
+let AT_RACE = stage(LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO);
 
 // The title is as wide as the widest screen. A narrower one shows its middle.
-const TITLE_WIDE: i16 = 40;
-const WIDE: i16 = screen.width / 8;
-const HIGH: i16 = 28;
+let TITLE_WIDE: i16 = 40;
+let WIDE: i16 = screen.width / 8;
+let HIGH: i16 = 28;
 
 // Frames that the title waits before it shows a race without a player.
-const PATIENCE: u16 = 600;
+let PATIENCE: u16 = 600;
 
 // Grid: the cars wait for the start. Race: they drive.
 enum Mode { Pause, Grid, Race }
 
-resource mode: Mode = Mode::Pause;
+let mut mode: Mode = Mode::Pause;
 
-start {
+on start {
     loop {
         show_title();
         race();
@@ -120,6 +120,6 @@ fn darken() {
     screen.fade(0);
     mode = Mode::Pause;
     stop_music();
-    for car @ (Car) { despawn car; }
+    for (car: Entity, Car) { car.despawn(); }
     no_dust();
 }

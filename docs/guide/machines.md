@@ -1,0 +1,85 @@
+# One game, three machines
+
+F5 runs the game on the machine that is chosen at the top right. The same source makes all
+three, and the console builds are real ROM files.
+
+| | PC | Mega Drive | Super Nintendo |
+|---|---|---|---|
+| Screen | 320 x 224 | 320 x 224 | 256 x 224 |
+| Sprite pieces at a time | 80 | 80 | 128 |
+| Sound | wavetables | FM | wavetables |
+
+A large sprite is made of several pieces. More than fit are not drawn; those
+drawn first stay.
+
+## Write for all of them
+
+**Never write 320.** Use `screen.width`, and the game is right on all machines:
+
+```rust
+let SHIP = image("gfx/ship.png", 16, 16);
+
+struct Player;
+
+on start {
+    let middle = (screen.width / 2 - 8) as fix;
+    spawn(Pos { x: middle, y: 180.0 }, Sprite { image: SHIP }, Player);
+    front.text(screen.width / 8 - 9, 1, "TOP RIGHT");
+}
+```
+
+Where a machine needs something else, ask which one it is. Only the branch that fits is in
+the program, so this costs nothing:
+
+```rust
+let RAIN: i16 = if target.pc { 60 } else { 30 };
+
+on start { front.number(1, 1, RAIN as i32, 2); }
+```
+
+**Try the consoles early.** Change the target once a day, not at the end. A PC is so much
+faster that it hides everything that is slow.
+
+## When it gets slow
+
+A frame that takes too long is shown late, and the game slows down. The usual causes, and
+what helps:
+
+- **Drawing what has not changed.** Playfields and texts stay. Write a score when it
+  changes.
+- **Pairs.** 20 things that all look for each other are 400 tests. Use tags so that only
+  those that matter meet, and let some of them wait a frame.
+- **Dividing.** A division of `fix` numbers is slow on the consoles. `* 0.5` costs a
+  shift, and so does any power of two.
+- **`front.write`.** A letter costs about a thirtieth of a frame. Write a line once, or
+  letter by letter in a script.
+- **Drawing on the canvas.** Spread one picture over several frames.
+
+`random(n)`, `sin` and `cos` need no division.
+
+## Mistakes that only a PC reports
+
+A PC stops when an index is outside of an array, or when `e[Brick]` is used for an entity
+that is `none`, and says where. A console reads the wrong memory and goes on. So play on
+the PC first, look at the **Console**, and use `log(value)` to see numbers there:
+
+```rust
+system watch {
+    if pad.pressed.a { log(screen.ticks as i32); }
+}
+```
+
+## When it gets big
+
+**Memory**, below the editors, shows how full each console is; see
+[How big the game is](ide.md#how-big-the-game-is).
+
+## Giving it to others
+
+- **Build > Build all** makes the ROMs and the PC file, in the folder `build` of the
+  project.
+- **Build > Export PC program** makes a program that needs no BitStudio.
+- **Build > Export web page** makes a single page that runs in a browser.
+
+The ROMs are tested on emulator cores and not on real hardware yet. Games run at 60 frames
+a second, as on consoles from Japan and America; European ones are not handled.

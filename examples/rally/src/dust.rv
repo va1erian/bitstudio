@@ -1,28 +1,28 @@
 // Dust from the rear wheels. It stays where it is while the world goes by.
 
-sprite DUST: (16, 16) = "gfx/dust.png";
+let DUST = image("gfx/dust.png", 16, 16);
 
 // The picture of a puff in each frame of its life. A division would take longer.
-const LOOK: [u8; 24] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
-const GONE: u8 = 24;
+let LOOK: [u8; 24] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
+let GONE: u8 = 24;
 // Where a puff is in its picture.
-const PUFF_X: i16 = 8;
-const PUFF_Y: i16 = 11;
+let PUFF_X: i16 = 8;
+let PUFF_Y: i16 = 11;
 
 // A line of the screen of a Super Nintendo has room for 34 tiles of sprites: all cars, 3
 // wide, and as many puffs, 2 wide, need 30.
-const PUFFS: u16 = 6;
+let PUFFS: u16 = 6;
 // Entities would have to be sorted with the cars, which takes long.
-resource puff_x: [i16; 6] = [0; 6];
-resource puff_y: [i16; 6] = [0; 6];
-resource puff_age: [u8; 6] = [GONE; 6];
+let mut puff_x: [i16; 6] = [0; 6];
+let mut puff_y: [i16; 6] = [0; 6];
+let mut puff_age: [u8; 6] = [GONE; 6];
 
 fn no_dust() {
     for i in 0..PUFFS { puff_age[i] = GONE; }
 }
 
 // The cars take turns, each with a puff of its own, which is gone by then.
-system raise_dust when mode == Mode::Race {
+system raise_dust if mode == Mode::Race {
     let turn = frames % 24;
     if turn & 3 != 1 { return; }
     for (car: Car) {
@@ -35,7 +35,7 @@ system raise_dust when mode == Mode::Race {
     }
 }
 
-system drift when mode == Mode::Race {
+system drift if mode == Mode::Race {
     for i in 0..PUFFS {
         let age = puff_age[i];
         if age < GONE {

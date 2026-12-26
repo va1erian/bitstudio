@@ -1,0 +1,212 @@
+// The instruments that come with the language.
+//
+// They are written for the FM chip of the Mega Drive; the Super Nintendo and the
+// PC play them too. docs/language.md explains the settings.
+
+// ---- Melody ----
+
+// A clear, hollow lead: the odd harmonics of a square wave, with a sharper start.
+instrument lead {
+    vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 31, decay: 10, sustain: 2, fade: 0, release: 8, level: 28, multiple: 2 }
+        operator { attack: 31, decay: 6, sustain: 1, fade: 0, release: 8, level: 16, multiple: 3 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 0, release: 8, level: 44, multiple: 6 }
+        operator { attack: 31, decay: 6, sustain: 1, fade: 0, release: 8, level: 3, multiple: 1 }
+    }
+}
+
+// Many bows: two detuned saws that swell.
+instrument strings {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 20, decay: 6, sustain: 1, fade: 0, release: 6, level: 26, multiple: 1, detune: 2 }
+        operator { attack: 15, decay: 4, sustain: 0, fade: 0, release: 6, level: 9, multiple: 1, detune: 1 }
+        operator { attack: 18, decay: 6, sustain: 1, fade: 0, release: 6, level: 28, multiple: 1, detune: -2 }
+        operator { attack: 14, decay: 4, sustain: 0, fade: 0, release: 6, level: 21, multiple: 1, detune: -2 }
+    }
+}
+
+// Voices singing "ah".
+instrument choir {
+    vibrato: 2,
+    fm {
+        algorithm: 5, feedback: 3,
+        operator { attack: 18, decay: 4, sustain: 1, fade: 0, release: 6, level: 36, multiple: 1 }
+        operator { attack: 14, decay: 4, sustain: 1, fade: 0, release: 6, level: 14, multiple: 1, detune: 1 }
+        operator { attack: 15, decay: 4, sustain: 1, fade: 0, release: 6, level: 24, multiple: 2, detune: -1 }
+        operator { attack: 13, decay: 4, sustain: 1, fade: 0, release: 6, level: 16, multiple: 1, detune: -2 }
+    }
+}
+
+// Brass, which opens as it is blown.
+instrument brass {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 17, decay: 7, sustain: 2, fade: 0, release: 8, level: 20, multiple: 1 }
+        operator { attack: 22, decay: 5, sustain: 1, fade: 0, release: 8, level: 11, multiple: 1 }
+        operator { attack: 16, decay: 7, sustain: 2, fade: 0, release: 8, level: 24, multiple: 1, detune: 1 }
+        operator { attack: 21, decay: 5, sustain: 1, fade: 0, release: 8, level: 18, multiple: 1, detune: 1 }
+    }
+}
+
+// A flute, breathing.
+instrument flute {
+    vibrato: 2,
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 20, decay: 8, sustain: 3, fade: 0, release: 8, level: 46, multiple: 1 }
+        operator { attack: 17, decay: 5, sustain: 1, fade: 0, release: 8, level: 5, multiple: 1 }
+        operator { attack: 24, decay: 14, sustain: 6, fade: 0, release: 8, level: 40, multiple: 3 }
+        operator { attack: 18, decay: 8, sustain: 3, fade: 0, release: 8, level: 24, multiple: 2 }
+    }
+}
+
+// A clarinet: dark, with odd harmonics.
+instrument reed {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 20, decay: 8, sustain: 2, fade: 0, release: 8, level: 34, multiple: 2 }
+        operator { attack: 19, decay: 5, sustain: 1, fade: 0, release: 8, level: 5, multiple: 1 }
+        operator { attack: 20, decay: 8, sustain: 3, fade: 0, release: 8, level: 40, multiple: 2 }
+        operator { attack: 19, decay: 8, sustain: 2, fade: 0, release: 8, level: 24, multiple: 3 }
+    }
+}
+
+// An organ with four drawbars.
+instrument organ {
+    fm {
+        algorithm: 7, feedback: 2,
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 12, multiple: 1 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 2 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 18, multiple: 3 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 0 }
+    }
+}
+
+// ---- Plucked and struck ----
+
+// A piano: bright hammers, then a long fall.
+instrument piano {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 11, sustain: 5, fade: 6, release: 7, level: 30, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 34, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: -1, scaling: 1 }
+    }
+}
+
+// A steel-string guitar.
+instrument guitar {
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 31, decay: 13, sustain: 5, fade: 7, release: 7, level: 24, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 10, release: 7, level: 8, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 6, fade: 8, release: 7, level: 28, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 11, release: 7, level: 12, multiple: 1, detune: 2, scaling: 1 }
+    }
+}
+
+// A harp or a music box: a pure tone that rings.
+instrument harp {
+    fm {
+        algorithm: 4, feedback: 1,
+        operator { attack: 31, decay: 15, sustain: 7, fade: 8, release: 7, level: 38, multiple: 4, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 11, release: 7, level: 7, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 44, multiple: 2, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 12, release: 7, level: 14, multiple: 2, scaling: 1 }
+    }
+}
+
+// A bell, whose partials are no harmonics.
+instrument bell {
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 31, decay: 8, sustain: 4, fade: 6, release: 6, level: 38, multiple: 7, detune: 1 }
+        operator { attack: 31, decay: 9, sustain: 2, fade: 8, release: 6, level: 10, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 5, fade: 7, release: 6, level: 34, multiple: 3 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 6, level: 10, multiple: 1 }
+    }
+}
+
+// A round finger bass.
+instrument bass {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 12, sustain: 6, fade: 4, release: 9, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 9, level: 5, multiple: 1 }
+        operator { attack: 31, decay: 15, sustain: 9, fade: 6, release: 9, level: 32, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 8, release: 9, level: 14, multiple: 1 }
+    }
+}
+
+// A growling synthesizer bass.
+instrument growl {
+    fm {
+        algorithm: 0, feedback: 6,
+        operator { attack: 31, decay: 10, sustain: 3, fade: 0, release: 9, level: 30, multiple: 1 }
+        operator { attack: 31, decay: 12, sustain: 4, fade: 0, release: 9, level: 36, multiple: 3 }
+        operator { attack: 31, decay: 9, sustain: 3, fade: 4, release: 9, level: 28, multiple: 1 }
+        operator { attack: 31, decay: 7, sustain: 1, fade: 6, release: 9, level: 7, multiple: 1 }
+    }
+}
+
+// ---- Percussion, which `notes` can strike by name ----
+
+// A bass drum: a low note that falls.
+instrument kick {
+    slide: -20, decay: 3, note: "C3",
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 20, sustain: 8, fade: 0, release: 12, level: 22, multiple: 1 }
+        operator { attack: 31, decay: 10, sustain: 4, fade: 12, release: 12, level: 7, multiple: 1 }
+        operator { attack: 31, decay: 24, sustain: 12, fade: 0, release: 12, level: 20, multiple: 5 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 14, release: 12, level: 14, multiple: 1 }
+    }
+}
+
+// A tom, at any pitch.
+instrument tom {
+    slide: -7, decay: 2, note: "G3",
+    fm {
+        algorithm: 4, feedback: 3,
+        operator { attack: 31, decay: 18, sustain: 8, fade: 0, release: 11, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 11, sustain: 4, fade: 11, release: 11, level: 4, multiple: 1 }
+        operator { attack: 31, decay: 20, sustain: 12, fade: 0, release: 11, level: 26, multiple: 3 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 12, release: 11, level: 12, multiple: 2 }
+    }
+}
+
+// A snare drum.
+instrument snare {
+    decay: 2, note: "C5",
+    fm {
+        algorithm: 4, feedback: 7,
+        operator { attack: 31, decay: 8, sustain: 2, fade: 0, release: 12, level: 0, multiple: 15, detune: 3 }
+        operator { attack: 31, decay: 13, sustain: 3, fade: 14, release: 12, level: 2, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 0, release: 12, level: 8, multiple: 13, detune: -3 }
+        operator { attack: 31, decay: 13, sustain: 3, fade: 14, release: 12, level: 2, multiple: 2 }
+    }
+}
+
+// A closed cymbal.
+instrument hat {
+    decay: 5, note: "C7",
+    fm { noise: true }
+}
+
+// A crash cymbal.
+instrument crash {
+    decay: 1, note: "G6",
+    fm { noise: true }
+}
+
+// Plain noise: wind, blows, explosions. Higher notes are brighter.
+instrument noise {
+    fm { noise: true }
+}

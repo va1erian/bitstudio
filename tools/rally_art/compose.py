@@ -317,18 +317,18 @@ def _write_track(path: pathlib.Path, tops: int, plain: int, high: list[bool]) ->
     turns = [round(math.atan2(point[3], point[2]) * 128 / math.pi) % 256 for point in points]
     lines = ["// Made by tools/rally_art.", "",
              "// Where the tops begin in the sheet of the scenery, and a block that is only grass.",
-             f"const TOPS: i16 = {tops};", f"const PLAIN: i16 = {plain};",
-             "// Whether a block has any tops.", f"const HIGH_BLOCK: [bool; {len(high)}] = [",
+             f"let TOPS: i16 = {tops};", f"let PLAIN: i16 = {plain};",
+             "// Whether a block has any tops.", f"let HIGH_BLOCK: [bool; {len(high)}] = [",
              *("    " + ", ".join(str(each).lower() for each in high[i:i + 12]) + ","
                for i in range(0, len(high), 12)), "];", "",
              "// Pixels of the world along the road, in the direction of the drive from the start",
              "// line on, the way the road goes there over the ground, 16 long, and its heading.",
-             f"const STOPS: u16 = {len(points)};"]
+             f"let STOPS: u16 = {len(points)};"]
     columns = [[point[axis] for point in points] for axis in range(4)]
     for name, kind, numbers in (("STOP_X", "i16", columns[0]), ("STOP_Y", "i16", columns[1]),
                                 ("AHEAD_X", "i16", columns[2]), ("AHEAD_Y", "i16", columns[3]),
                                 ("HEADING", "u8", turns)):
-        lines.append(f"const {name}: [{kind}; {len(points)}] = [")
+        lines.append(f"let {name}: [{kind}; {len(points)}] = [")
         lines += ["    " + ", ".join(map(str, numbers[i:i + 12])) + "," for i in range(0, len(numbers), 12)]
         lines.append("];")
     path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")

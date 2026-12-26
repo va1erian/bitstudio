@@ -1,3 +1,20 @@
 title = "Chess 3D"
 author = "BitStudio"
 entities = 8
+
+[canvas]
+width = 224
+height = 128
+inks = [
+    "#dbb692",  # 1: light squares
+    "#924924",  # 2: dark squares
+    "#6d2424",  # 3: the frame
+    "#492424",  # 4: its side in the light
+    "#ffdb49",  # 5: the chosen piece
+    "#6db649",  # 6: where it can go, light
+    "#246d49",  # 7: and dark
+    "#240024",  # 8: the side of the frame in the shade
+    "#6d92db",  # 9: the last move, light
+    "#496db6",  # 10: and dark
+    "#db2424",  # 11: a king in check
+]

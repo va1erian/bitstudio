@@ -1,5 +1,6 @@
-//! Rivet projects: a folder with a `rivet.toml`, the sources in `src`, and
-//! whatever pictures and maps they name.
+//! Rivet projects: a folder with a `rivet.toml`, the sources in `src` (code in
+//! `.rv` files, sounds in `.snd` files), and whatever pictures and maps they
+//! name.
 //!
 //! ```no_run
 //! use rivet_project::{Project, Target};
@@ -15,8 +16,10 @@ mod problem;
 mod template;
 mod web;
 
-use rivet_compiler::{Files, Options, Source};
+use rivet_compiler::{Files, Options, Source, is_sound_file};
 use rivet_mir::Program;
+use rivet_pc::debug::DebugImage;
+use rivet_syntax::Diagnostic;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -25,6 +28,7 @@ pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
 pub use problem::{Place, Problem};
 pub use rivet_mir::Target;
+pub use rivet_mir::footprint::{Footprint, size};
 pub use template::{TEMPLATES, Template};
 pub use web::{WEB_PLAYER, export_page};
 
@@ -99,17 +103,29 @@ impl Project {
     ///
     /// Everything that is wrong with it.
     pub fn check(&self, target: Target, unsaved: &Unsaved) -> Result<Program, Vec<Problem>> {
+        self.compiled(target, unsaved, rivet_compiler::compile)
+    }
+
+    /// Hands the project to `compile` and places what it finds wrong.
+    fn compiled<T>(
+        &self,
+        target: Target,
+        unsaved: &Unsaved,
+        compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
+    ) -> Result<T, Vec<Problem>> {
         let sources = self.sources(unsaved).map_err(|p| vec![p])?;
         let options = Options {
             target,
             title: self.manifest.title.clone(),
             entities: self.manifest.entities,
+            font: self.manifest.font.clone(),
+            canvas: self.manifest.canvas.clone(),
         };
         let files = ProjectFiles {
             root: &self.root,
             unsaved,
         };
-        rivet_compiler::compile(&sources, &files, &options).map_err(|problems| {
+        compile(&sources, &files, &options).map_err(|problems| {
             let problems = problems.into_iter();
             problems
                 .map(|p| Problem::from_diagnostic(p, &sources))
@@ -127,8 +143,21 @@ impl Project {
         Game::build(&program).map_err(|p| vec![p])
     }
 
-    /// `src/main.rv`, then the other sources by name, with `unsaved` contents in
-    /// place of the files on disk.
+    /// Builds what is on disk for the PC, to be debugged, in memory.
+    ///
+    /// # Errors
+    ///
+    /// Everything that is wrong with the project.
+    pub fn build_debug(&self) -> Result<DebugImage, Vec<Problem>> {
+        let (program, info) =
+            self.compiled(Target::Pc, &Unsaved::new(), rivet_compiler::compile_debug)?;
+        rivet_pc::debug::build_debug(&program, info)
+            .map_err(|e| vec![Problem::backend(Target::Pc, &e)])
+    }
+
+    /// `src/main.rv`, then the other sources by name, code and sound files
+    /// alike, with `unsaved` contents in place of the files on disk. Systems run
+    /// in this order, and sound declarations get their instrument numbers in it.
     ///
     /// # Errors
     ///
@@ -138,7 +167,7 @@ impl Project {
         list(&self.root.join("src"), "src", &mut names)
             .map_err(|e| Problem::general(format!("cannot read the folder `src`: {e}")))?;
         names.sort_by_key(|name| (name != "src/main.rv", name.clone()));
-        if names.is_empty() {
+        if names.iter().all(|name| is_sound_file(name)) {
             return Err(Problem::general("there is no `.rv` file in `src`"));
         }
         let read = |name: String| {
@@ -155,7 +184,7 @@ impl Project {
     }
 }
 
-/// Collects the `.rv` files in and below a folder.
+/// Collects the `.rv` and `.snd` files in and below a folder.
 fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
     for entry in std::fs::read_dir(folder)? {
         let entry = entry?;
@@ -165,7 +194,7 @@ fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
         let name = format!("{name}/{file}");
         if entry.file_type()?.is_dir() {
             list(&entry.path(), &name, found)?;
-        } else if name.ends_with(".rv") {
+        } else if name.ends_with(".rv") || is_sound_file(&name) {
             found.push(name);
         }
     }

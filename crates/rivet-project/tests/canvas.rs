@@ -4,27 +4,41 @@ mod common;
 
 use common::machine;
 use rivet_machine::{Machine, Pad};
-use rivet_project::{Target, Unsaved};
+use rivet_project::{MANIFEST, Target, Unsaved};
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;
 
 /// The seven colours that every machine shows alike, and one more.
-const CANVAS: &str = "canvas: (184, 120) = [rgb(255, 0, 0), rgb(0, 255, 0), rgb(255, 255, 0),
-    rgb(0, 0, 255), rgb(255, 0, 255), rgb(0, 255, 255), rgb(255, 255, 255), rgb(255, 0, 0)];";
+const CANVAS: &str = r##"title = "Test"
+
+[canvas]
+width = 184
+height = 120
+inks = ["#ff0000", "#00ff00", "#ffff00", "#0000ff", "#ff00ff", "#00ffff", "#ffffff", "#ff0000"]
+"##;
+
+fn settings() -> Unsaved {
+    Unsaved::from([(MANIFEST.into(), CANVAS.into())])
+}
 
 /// Everything that lines can have of their own, made again in every frame. The
 /// colours are too dark to count, and the playfields stay where they were.
 const LINES: &str = "
-    const DUSK: gradient = gradient(0, rgb(0, 0, 36), 223, rgb(72, 0, 72));
-    const BAR: gradient = gradient(0, rgb(36, 0, 0), 15, rgb(0, 72, 0));
-    const STILL: wave = wave(0, 32);
+    let DUSK: gradient = gradient(0, color(0, 0, 36), 223, color(72, 0, 72));
+    let BAR: gradient = gradient(0, color(36, 0, 0), 15, color(0, 72, 0));
+    let STILL: wave = wave(0, 32);
     system lines {
         screen.gradient(DUSK, (screen.ticks % 32) as i16);
         screen.bar(BAR, (screen.ticks % 200) as i16);
         back.wave(0, 224, STILL, screen.ticks);
         front.wave(0, 224, STILL, screen.ticks);
     }";
+
+/// Frames that take a console several blanks.
+const SLOW: &str = "
+    let mut waste: u16 = 1;
+    system waste_time { for i in 0..4000 { waste = waste * 5 + 1; } }";
 
 /// Which of red, green and blue are on in each pixel of the left 256 columns.
 fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
@@ -36,7 +50,7 @@ fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
 
 /// Runs a program that uses the canvas and returns what the machine shows.
 fn shown(source: &str, frames: u32, target: Target) -> Vec<[bool; 3]> {
-    let mut machine = machine(&format!("{CANVAS}\n{source}"), &Unsaved::new(), target);
+    let mut machine = machine(source, &settings(), target);
     for _ in 0..frames {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -68,7 +82,7 @@ fn same_everywhere(source: &str, frames: u32) -> Vec<[bool; 3]> {
 #[test]
 fn shapes_of_every_kind_are_the_same() {
     let picture = same_everywhere(
-        "start {
+        "on start {
             canvas.clear();
             // Every beginning and end within a tile, in all colours.
             for i in 0..64 { canvas.rect(i % 8 + 3, i, i / 8 + 1, 1, (i % 7 + 1) as u8); }
@@ -97,13 +111,54 @@ fn shapes_of_every_kind_are_the_same() {
 }
 
 #[test]
+fn two_inks_change_places() {
+    // A checked board of strips each way, over all edges too, on two pairs of
+    // inks: 1 and 2 are the same in half of the planes, 3 and 4 in others.
+    let picture = same_everywhere(
+        "on start {
+            canvas.clear();
+            canvas.rect(8, 8, 80, 80, 1);
+            canvas.rect(90, 0, 94, 120, 4);
+            for i in 0..5 {
+                canvas.edge(8 + i * 16 + 9, 8, 8 + i * 16 + 9, 88);
+                canvas.edge(8 + i * 16, 88, 8 + i * 16, 8);
+                canvas.swap(1, 2);
+                canvas.edge(88, 8 + i * 16, 88, 16 + i * 16);
+                canvas.edge(8, 16 + i * 16, 8, 8 + i * 16);
+                canvas.swap(2, 1);
+            }
+            canvas.camera(0, 0, 4.0);
+            canvas.row(0, 2, 0.2, -0.9, 0.0, 2.0, 0.3, 0.0);
+            canvas.row(2, 2, 0.1, 0.7, 0.0, 2.0, 0.3, 0.0);
+            canvas.swap_face(2, 3, 1, 0, 3, 4);
+            // Alike, or from behind: nothing changes.
+            canvas.swap_face(2, 3, 1, 0, 4, 4);
+            canvas.swap_face(0, 1, 3, 2, 3, 4);
+            back.canvas(3, 5);
+        }",
+        90,
+    );
+    let at = |x: usize, y: usize| picture[(y + 40) * WIDTH + x + 24];
+    for y in 0..80 {
+        for x in 0..80 {
+            let swapped = (x % 16 < 9) != (y % 16 < 8);
+            assert_eq!(at(x + 8, y + 8), [!swapped, swapped, false], "{x}, {y}");
+        }
+    }
+    let seen = |colour| picture.iter().filter(|&&p| p == colour).count();
+    let (yellow, blue) = (seen([true, true, false]), seen([false, false, true]));
+    assert!(yellow > 5000 && blue > 1000, "{yellow} and {blue}");
+    assert_eq!(yellow + blue, 94 * 120);
+}
+
+#[test]
 fn neighbours_share_every_edge() {
     // A fan of triangles around a point has no gaps and no overlaps, wherever
     // the point is: two colours take turns, and white must be gone.
     let picture = same_everywhere(
-        "const X: [i16; 9] = [50, 91, 130, 128, 131, 90, 50, 52, 50];
-        const Y: [i16; 9] = [20, 17, 20, 60, 100, 103, 100, 61, 20];
-        start {
+        "let X: [i16; 9] = [50, 91, 130, 128, 131, 90, 50, 52, 50];
+        let Y: [i16; 9] = [20, 17, 20, 60, 100, 103, 100, 61, 20];
+        on start {
             canvas.clear();
             canvas.quad(50, 20, 130, 20, 131, 100, 50, 100, 7);
             for i in 0..8 {
@@ -129,9 +184,9 @@ fn neighbours_share_every_edge() {
 fn a_cube_turns_the_same_everywhere() {
     let source = "
         // Corners are numbered by their sides: 1 is right, 2 is up, 4 is away.
-        const SIDES: [u8; 24] = [2, 3, 1, 0, 7, 6, 4, 5, 6, 2, 0, 4, 3, 7, 5, 1, 6, 7, 3, 2, 0, 1, 5, 4];
-        resource shown: u8 = 0;
-        system draw when shown < 5 {
+        let SIDES: [u8; 24] = [2, 3, 1, 0, 7, 6, 4, 5, 6, 2, 0, 4, 3, 7, 5, 1, 6, 7, 3, 2, 0, 1, 5, 4];
+        let mut shown: u8 = 0;
+        system draw if shown < 5 {
             if !canvas.ready() { return; }
             canvas.clear();
             canvas.camera(shown * 6 + 14, 24, 7.0);
@@ -168,8 +223,8 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
     // What a Super Nintendo sends after the blank is lost, and would be missing
     // here. A Mega Drive sends no canvas in a blank with colours.
     let source = "
-        resource drawn: i16 = 0;
-        system draw when drawn < 4 {
+        let mut drawn: i16 = 0;
+        system draw if drawn < 4 {
             if !canvas.ready() { return; }
             canvas.clear();
             for y in 0..15 { for x in 0..23 {
@@ -183,7 +238,7 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
                 front.put(40, y, blank + screen.ticks % 3);
                 back.put(41, y, blank + screen.ticks % 5);
             }
-            if target.snes { screen.backdrop(rgb(0, 0, 0)); }
+            if target.snes { screen.backdrop(color(0, 0, 0)); }
         }";
     for lines in ["", LINES] {
         let picture = same_everywhere(&format!("{source}{lines}"), 200);
@@ -195,16 +250,17 @@ fn a_picture_arrives_whole_while_all_else_changes_too() {
 fn no_frame_shows_parts_of_two_pictures() {
     // A picture is one colour, and the next is shown as soon as it may be.
     let source = "
-        resource shade: u8 = 1;
-        system draw when canvas.ready() {
+        let mut shade: u8 = 1;
+        system draw if canvas.ready() {
             canvas.rect(0, 0, canvas.width, canvas.height, shade);
             back.canvas(2, 2);
             shade = if shade == 1 { 4 } else { 1 };
         }";
-    let cases = Target::ALL.map(|target| [(target, ""), (target, LINES)]);
-    for (target, lines) in cases.into_iter().flatten() {
-        let source = format!("{CANVAS}\n{source}{lines}");
-        let mut machine = machine(&source, &Unsaved::new(), target);
+    let both = format!("{LINES}{SLOW}");
+    let cases = Target::ALL.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
+    for (target, more) in cases.into_iter().flatten() {
+        let source = format!("{source}{more}");
+        let mut machine = machine(&source, &settings(), target);
         let mut changes = 0;
         let mut before = [false; 3];
         for frame in 0..200 {
@@ -215,12 +271,45 @@ fn no_frame_shows_parts_of_two_pictures() {
             let others: Vec<_> = shown.filter(|&&p| p != first).collect();
             // On a Mega Drive a division holds up the colour of a line, which
             // then leaves a dot (docs/architecture.md, "Lines").
-            let dots = usize::from(target == Target::MegaDrive && !lines.is_empty());
+            let dots = usize::from(target == Target::MegaDrive && more.contains(LINES));
             let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
             assert!(whole, "frame {frame} on {}: {others:?}", target.title());
             changes += u32::from(first != before);
             before = first;
         }
+        // The canvas goes up in every blank, also within a frame that is late.
         assert!(changes > 15, "{changes} pictures on {}", target.title());
+    }
+}
+
+#[test]
+fn a_picture_shown_twice_is_not_mixed_with_the_one_before() {
+    // The third picture goes up in late frames, and once all of it is there it is
+    // shown again elsewhere, without a look at `ready`. So nothing has put it in
+    // the cells yet.
+    let source = "
+        let mut step: u8 = 0;
+        let mut waste: u16 = 1;
+        fn waste_time() { for i in 0..20000 { waste = waste * 5 + 1; } }
+        system draw if step < 4 {
+            if step == 3 {
+                waste_time();
+                back.canvas(4, 4);
+                step = 4;
+                return;
+            }
+            if !canvas.ready() { return; }
+            step += 1;
+            canvas.rect(0, 0, canvas.width, canvas.height, step);
+            back.canvas(2, 2);
+        }";
+    for target in Target::ALL {
+        let picture = shown(source, 300, target);
+        // The first pictures were in cells further up and to the left.
+        for y in 32..152 {
+            let row = &picture[y * WIDTH + 32..][..184];
+            let whole = row.iter().all(|p| *p == [true, true, false]);
+            assert!(whole, "row {y} on {}", target.title());
+        }
     }
 }

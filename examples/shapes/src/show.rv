@@ -1,41 +1,32 @@
-// The sky, the words and the music.
+// The sky and the words.
 
-tiles STARS = "gfx/sky.png";
+let STARS = tiles("gfx/sky.png");
 
 // Night above, and a glow where the words are. A Mega Drive pays for every line
 // on which the colour changes, and here it has little time left.
-const NIGHT: gradient = gradient(
-    0, rgb(0, 0, 16), 90, rgb(0, 0, 56), 150, rgb(36, 0, 96), 192, rgb(140, 24, 140),
-    223, rgb(220, 90, 120),
+let NIGHT: gradient = gradient(
+    0, color(0, 0, 16), 90, color(0, 0, 56), 150, color(36, 0, 96), 192, color(140, 24, 140),
+    223, color(220, 90, 120),
 );
 
-const NAMES: [text; 7] = [
+let NAMES: [text; 7] = [
     "CUBE      ", "SPHERE    ", "TORUS     ", "OCTAHEDRON", "RINGS     ", "LATTICE   ", "HOURGLASS ",
 ];
 
-const WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE ...          ";
-const WORDS_ROW: i16 = 25;
-
-music TUNE {
-    speed: 8,
-    track { instrument: harp, volume: 13, notes: "A3 E4 A4 C5 B4 A4 E4 C4 | F3 C4 F4 A4 G4 F4 C4 A3 | C4 G4 C5 E5 D5 C5 G4 E4 | G3 D4 G4 B4 A4 G4 D4 B3" }
-    track { instrument: bass, volume: 14, notes: "A2 - - A2 - - A2 - | F2 - - F2 - - F2 - | C3 - - C3 - - C3 - | G2 - - G2 - - G2 -" }
-    // Apart, so that a Mega Drive need not set a channel to another drum in time.
-    track { volume: 11, notes: "kick . . . . . . ." }
-    track { volume: 11, notes: ". . hat . snare . hat hat" }
-}
+let WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE ...          ";
+let WORDS_ROW: i16 = 25;
 
 // Pictures made since the count began, and when that was.
-resource pictures: i32 = 0;
-resource counted_from: u16 = 0;
+let mut pictures: i32 = 0;
+let mut counted_from: u16 = 0;
 // What the screen says.
-resource shown: i32 = 0;
+let mut shown: i32 = 0;
 
 // How far the words have come, in pixels; where the next letter goes, and which
 // one it is.
-resource words_x: u16 = 0;
-resource column: u16 = screen.width as u16 / 8;
-resource next_letter: i16 = 0;
+let mut words_x: u16 = 0;
+let mut column: u16 = screen.width as u16 / 8;
+let mut next_letter: i16 = 0;
 
 fn make_sky() {
     screen.gradient(NIGHT, 0);
@@ -48,9 +39,9 @@ fn make_sky() {
 
 // How much of the name is written: a letter in each frame but those in which
 // notes begin, as there is no time for all.
-resource named: i16 = 0;
+let mut named: i16 = 0;
 
-system write_name when named < 10 && beat & 7 != 1 {
+system write_name if named < 10 && beat & 7 != 1 {
     back.put(named + 1, 2, letter(NAMES[shape as u16].at(named)));
     named += 1;
 }

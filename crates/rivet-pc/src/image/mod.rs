@@ -20,7 +20,7 @@ pub(crate) const MAX_SLOTS: usize = 1 << 22;
 pub(crate) const MAX_CODE: usize = 1 << 22;
 
 const MAGIC: [u8; 4] = *b"RVX\x1a";
-const VERSION: u16 = 6;
+const VERSION: u16 = 7;
 
 /// Why a file is not a usable program.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -94,13 +94,16 @@ impl Image {
         (index < region.len).then(|| Slot(region.base + index))
     }
 
-    /// `file:line` of the instruction at `pc`, when known.
-    pub(crate) fn location(&self, pc: usize) -> Option<String> {
+    /// The source line of the instruction at `pc`, when known.
+    pub(crate) fn line_at(&self, pc: usize) -> Option<SourceLine> {
         let after = self.lines.partition_point(|e| e.pc as usize <= pc);
         let at = self.lines.get(after.checked_sub(1)?)?.at;
-        if at.line == 0 {
-            return None;
-        }
+        (at.line != 0).then_some(at)
+    }
+
+    /// `file:line` of the instruction at `pc`, when known.
+    pub(crate) fn location(&self, pc: usize) -> Option<String> {
+        let at = self.line_at(pc)?;
         let file = self.files.get(usize::from(at.file))?;
         Some(format!("{file}:{}", at.line))
     }

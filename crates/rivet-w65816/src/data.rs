@@ -8,8 +8,31 @@ use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
 use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
+use crate::canvas;
 use crate::codegen::table_label;
-use crate::{canvas, sound};
+use crate::spc::Image;
+
+/// The tiles sprites can show.
+pub(crate) const SPRITE_TILES: usize = 512;
+
+/// What a block of data is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Pictures,
+    Sounds,
+    Tables,
+}
+
+/// Data that is placed whole in one bank.
+pub(crate) struct Block {
+    pub kind: Kind,
+    /// Its assembly, starting with its label.
+    pub text: String,
+}
+
+fn all(kind: Kind, texts: impl IntoIterator<Item = String>) -> impl Iterator<Item = Block> {
+    texts.into_iter().map(move |text| Block { kind, text })
+}
 
 /// `label:` followed by values, sixteen to a line.
 fn block(label: &str, directive: &str, values: impl Iterator<Item = u32>) -> String {
@@ -88,7 +111,7 @@ fn sprites(images: &[SpriteImage]) -> Result<String, String> {
 
 /// The routine that gives globals their initial values, and the block it
 /// copies arrays from.
-pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String, Vec<String>) {
+pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String, Vec<Block>) {
     let mut code = String::from("init_globals:\n");
     // What to copy to `$7E` from `GLOBALS` up and to `$7F` from the start.
     let near_len = alloc.globals_end.saturating_sub(u32::from(GLOBALS));
@@ -156,7 +179,7 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
         if far == 1 {
             code.push_str("    pea #$7E7E\n    plb\n    plb\n");
         }
-        blocks.push(bytes(label, &images[far]));
+        blocks.extend(all(Kind::Tables, [bytes(label, &images[far])]));
     }
     code.push_str("    rtl\n");
     (code, blocks)
@@ -172,7 +195,7 @@ fn letter_bytes(lettering: &Lettering) -> u32 {
 }
 
 /// Every data block of the ROM, and the constants the runtime needs.
-pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String> {
+pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Block>), String> {
     let assets = &program.assets;
     let lettering = &assets.lettering;
     let letters_end = usize::from(lettering.first) + usize::from(lettering.tiles);
@@ -188,35 +211,33 @@ pub(crate) fn blocks(program: &Program) -> Result<(String, Vec<String>), String>
     if !assets.has_valid_lines() {
         return Err("the values for lines are too many or begin without zeros".into());
     }
-    let mut graphics = stages::blocks(assets)?;
-    let spc = crate::spc::blob(&assets.waves)?;
-    let init = sound::dsp_init();
+    let graphics = stages::blocks(assets)?;
     let mut constants = format!(
-        "SPRITE_COUNT = {}\nSPC_LEN = {}\nDSP_INIT_LEN = {}\n\
-         LETTER_FIRST = {}\nLETTER_BYTES = {}\n",
+        "SPRITE_COUNT = {}\nLETTER_FIRST = {}\nLETTER_BYTES = {}\n",
         assets.sprites.len(),
-        spc.len(),
-        init.len() * 2,
         lettering.first,
         letter_bytes(lettering),
     );
     constants.push_str(&canvas::constants(assets)?);
-    let mut blocks = vec![
-        bytes("letter_pictures", &lettering.pictures),
-        sprites(&assets.sprites)?,
-        bytes("spc_blob", &spc),
-        words("dsp_init", init.into_iter()),
-        words("pitch_table", sound::pitches().into_iter()),
-        words("volume_table", sound::VOLUMES.into_iter()),
-        words(
-            "instrument_data",
-            sound::instruments(&assets.waves).into_iter(),
-        ),
+    constants.push_str(&sound.constants());
+    // Number 0 is silence.
+    let places = |label: &str, places: &[u16]| {
+        words(label, std::iter::once(0).chain(places.iter().copied()))
+    };
+    let mut blocks = Vec::new();
+    let letters = bytes("letter_pictures", &lettering.pictures);
+    blocks.extend(all(Kind::Pictures, [letters, sprites(&assets.sprites)?]));
+    let sounds = [
+        bytes("spc_blob", &sound.bytes),
+        places("effect_places", &sound.effects),
+        places("song_places", &sound.songs),
     ];
+    blocks.extend(all(Kind::Sounds, sounds));
     if !assets.lines.is_empty() {
-        blocks.push(words("line_values", assets.lines.iter().copied()));
+        let lines = words("line_values", assets.lines.iter().copied());
+        blocks.extend(all(Kind::Pictures, [lines]));
     }
-    blocks.append(&mut graphics);
-    blocks.extend(tables(program));
+    blocks.extend(all(Kind::Pictures, graphics));
+    blocks.extend(all(Kind::Tables, tables(program)));
     Ok((constants, blocks))
 }

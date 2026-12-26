@@ -7,17 +7,18 @@ use super::state::Studio;
 use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
 use crate::model::document::Document;
-use crate::model::highlight::RivetHighlighter;
-use crate::model::marks;
+use crate::model::highlight::{RivetHighlighter, SoundHighlighter};
 use bitstudio_editors::PictureCommand;
+use rivet_compiler::is_sound_file;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 use xui::arrange::{Handle, Layout, LayoutExt, build, column};
 use xui::{Dip, Ui};
-use xui_code_editor::{
-    Completion, CompletionItem, Editor, FontConfig, Marker, MarkerKind, Options, Query,
-};
+use xui_code_editor::{Completion, CompletionItem, Editor, FontConfig, Options, Query};
+
+/// The lines to show below one that is gone to.
+const FOLLOWING: usize = 12;
 
 /// Puts the document's text in its editor, leaving the caret about where it was.
 pub(super) fn show_text(page: &TextPage) {
@@ -27,39 +28,77 @@ pub(super) fn show_text(page: &TextPage) {
     editor.set_caret(caret.min(page.document.text().chars().count()));
 }
 
-fn new_editor(
+/// How the text of a file is coloured and completed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Language {
+    Code,
+    Sounds,
+    Plain,
+}
+
+impl Language {
+    pub(super) fn of(name: &str) -> Language {
+        if is_sound_file(name) {
+            Language::Sounds
+        } else if name.ends_with(".rv") {
+            Language::Code
+        } else {
+            Language::Plain
+        }
+    }
+}
+
+/// An editor that colours the text of a file, for the tab numbered `id`.
+pub(super) fn plain_editor(
     ui: &Ui<Msg>,
     id: u64,
-    code: bool,
-    index: Rc<RefCell<Index>>,
+    language: Language,
 ) -> xui::backend::Result<Editor<Msg>> {
     let options = Options {
         font: FontConfig {
             family: Some("monospace".to_owned()),
             size: Dip(13.0),
         },
-        smart_indent: code,
+        smart_indent: language != Language::Plain,
         ..Options::default()
     };
     let editor = Editor::with_options(ui, Default::default(), options)?
         .on_change(move |_| Some(Msg::Edited(id)));
-    if !code {
-        return Ok(editor);
-    }
-    Ok(editor
-        .with_highlighter(RivetHighlighter)
-        .with_completer(move |text: &str, caret: usize| {
-            let offer = complete::offer(&index.borrow(), text, caret)?;
-            let items = offer
-                .entries
-                .into_iter()
-                .map(|e| CompletionItem::new(e.word, e.kind).with_detail(e.detail))
-                .collect();
-            Some(Completion {
-                start: offer.start,
-                items,
-            })
-        }))
+    Ok(match language {
+        Language::Plain => editor,
+        Language::Code => editor.with_highlighter(RivetHighlighter),
+        Language::Sounds => editor.with_highlighter(SoundHighlighter),
+    })
+}
+
+/// The same, offering the names of `index` while one writes.
+fn new_editor(
+    ui: &Ui<Msg>,
+    id: u64,
+    language: Language,
+    index: Rc<RefCell<Index>>,
+) -> xui::backend::Result<Editor<Msg>> {
+    let editor = plain_editor(ui, id, language)?;
+    // Only the project's code can have breakpoints; elsewhere, also in the
+    // sources of the language, the margin places the caret.
+    let editor = match language {
+        Language::Plain => return Ok(editor),
+        Language::Sounds => editor,
+        Language::Code => editor.on_gutter_click(move |line| Some(Msg::GutterClicked(id, line))),
+    };
+    let sounds = language == Language::Sounds;
+    Ok(editor.with_completer(move |text: &str, caret: usize| {
+        let offer = complete::offer(&index.borrow(), text, caret, sounds)?;
+        let items = offer
+            .entries
+            .into_iter()
+            .map(|e| CompletionItem::new(e.word, e.kind).with_detail(e.detail))
+            .collect();
+        Some(Completion {
+            start: offer.start,
+            items,
+        })
+    }))
 }
 
 /// What a command of the Edit menu is to the picture editor.
@@ -132,15 +171,15 @@ impl Studio {
 
     fn add_text(&mut self, document: Document) -> xui::backend::Result<()> {
         let id = self.new_tab_id();
-        let code = document.name.ends_with(".rv");
+        let language = Language::of(&document.name);
         let index = self.index.clone();
         let editor: Handle<Editor<Msg>> = Handle::new();
         let layout = column().child(
-            build(move |ui| new_editor(ui, id, code, index))
+            build(move |ui| new_editor(ui, id, language, index))
                 .bind(&editor)
                 .fill(1),
         );
-        let faces = code.then(Faces::default);
+        let faces = (language == Language::Sounds).then(Faces::default);
         let layout = match &faces {
             Some(faces) => faces.layout(layout),
             None => layout,
@@ -185,7 +224,9 @@ impl Studio {
         // A picture moved here may have unsaved changes already.
         self.retitle(self.tabs.len() - 1);
         self.select_tab(self.tabs.len() - 1);
-        self.mark_problems();
+        self.show_markers();
+        // Another window can send a tab here while a form is open.
+        self.raise_form();
         Ok(())
     }
 
@@ -206,6 +247,8 @@ impl Studio {
                 _ => text.editor.get().focus(),
             },
             Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            Some(Page::Library(library)) => library.editor.get().focus(),
+            Some(Page::Guide(guide)) => guide.focus(),
             None => {}
         }
     }
@@ -214,6 +257,7 @@ impl Studio {
         if let Some(name) = self.current_tab().map(|t| t.name().to_owned()) {
             self.select_name(&name);
         }
+        self.return_focus_from_panels();
         self.leave_sound();
     }
 
@@ -222,6 +266,12 @@ impl Studio {
         let Some(index) = self.tabs.iter().position(|t| t.id == id) else {
             return;
         };
+        if let Some(library) = self.tabs[index].library() {
+            if library.restore() {
+                self.say("The sources of the language can only be read");
+            }
+            return;
+        }
         let Some(page) = self.tabs[index].text_mut() else {
             return;
         };
@@ -229,10 +279,19 @@ impl Studio {
         if text == page.document.text() {
             return;
         }
+        let before = page.document.text().to_owned();
         page.document.set_text(&text);
         if page.document.text() != text {
             show_text(page);
         }
+        let document = &page.document;
+        self.breakpoints
+            .edited(&document.name, &before, document.text());
+        self.debugger
+            .text_edited(&document.name, &before, document.text());
+        let name = document.name.clone();
+        self.code_changed(&name);
+        self.show_markers();
         self.retitle(index);
         self.debounce.touch(Instant::now());
         self.sounds_edited();
@@ -265,6 +324,14 @@ impl Studio {
                 self.focus_editor();
                 return;
             }
+            Page::Guide(guide) => {
+                guide.edit(command);
+                return;
+            }
+            Page::Library(library) => {
+                library.edit(command);
+                return;
+            }
         };
         match command {
             Cmd::Undo => editor.undo(),
@@ -290,11 +357,19 @@ impl Studio {
         if index >= self.tabs.len() {
             return;
         }
+        if let Some(guide) = self.tabs[index].guide() {
+            guide.remember();
+        }
+        self.drop_unsaved_moves(index);
         self.tabs.remove(index);
         // The page's widgets go with it.
         self.widgets.editors.get().remove_page(index);
         self.leave_sound();
         self.show_tabs();
+        if self.tabs.is_empty() && self.project.is_none() {
+            // Only the guide was here.
+            self.show_workbench(false);
+        }
         self.focus_editor();
         self.request_check();
     }
@@ -305,26 +380,13 @@ impl Studio {
         }
     }
 
-    /// Underlines each problem in the editor of its file.
-    pub(super) fn mark_problems(&self) {
-        for page in self.tabs.iter().filter_map(Tab::text) {
-            let markers = self
-                .problems
-                .iter()
-                .filter_map(|p| p.place.as_ref())
-                .filter(|place| place.file == page.document.name)
-                .map(|place| {
-                    let span = marks::span(page.document.text(), place);
-                    Marker::new(span.line, span.start, span.end, MarkerKind::Error)
-                })
-                .collect();
-            page.editor.get().set_markers(markers);
-        }
+    /// The editor of the current tab, if it has a text.
+    pub(super) fn current_editor(&self) -> Option<&Handle<Editor<Msg>>> {
+        self.current_tab()?.editor()
     }
 
-    /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
     pub(super) fn find_form(&mut self, ui: &Ui<Msg>) {
-        if self.current_text().is_none() {
+        if self.current_editor().is_none() {
             return;
         }
         let form = Form::new("Find", "Find next", Purpose::Find)
@@ -340,10 +402,9 @@ impl Studio {
             return;
         }
         self.show_face(false);
-        let Some(page) = self.current_text() else {
+        let Some(editor) = self.current_editor().map(Handle::get) else {
             return;
         };
-        let editor = page.editor.get();
         let found = editor.find_next(&Query::parse(&self.sought), false, true);
         editor.focus();
         match found {
@@ -353,13 +414,15 @@ impl Studio {
         }
     }
 
+    /// Opens `file` and puts the caret at `line` and `column`, counting from 1.
     pub(super) fn go_to(&mut self, file: &str, line: usize, column: usize) {
-        if !self.open_text(file) {
+        if !self.open_source(file) {
             return;
         }
         self.show_face(false);
-        if let Some(page) = self.current_text() {
-            let editor = page.editor.get();
+        if let Some(editor) = self.current_editor().map(Handle::get) {
+            // Scrolls so far that what follows the line can be seen as well.
+            editor.goto(line + FOLLOWING, 0);
             editor.goto(line.saturating_sub(1), column.saturating_sub(1));
             editor.focus();
         }

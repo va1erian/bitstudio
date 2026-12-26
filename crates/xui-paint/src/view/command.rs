@@ -39,8 +39,8 @@ pub enum Command {
     PixelGrid,
     /// Show or hide the lines between 8x8 tiles.
     TileGrid,
-    /// Show or hide the Tile Layout panel.
-    TileLayout,
+    /// Show or hide the Map Preview panel.
+    MapPreview,
     // Image.
     /// Crop to the selection.
     CropToSelection,
@@ -119,7 +119,7 @@ impl Command {
         Command::ActualSize,
         Command::PixelGrid,
         Command::TileGrid,
-        Command::TileLayout,
+        Command::MapPreview,
         Command::CropToSelection,
         Command::ResizeImage,
         Command::FlipHorizontal,
@@ -213,7 +213,7 @@ impl Command {
             Command::ActualSize => "Actual Size",
             Command::PixelGrid => "Pixel Grid",
             Command::TileGrid => "Tile Grid",
-            Command::TileLayout => "Tile Layout",
+            Command::MapPreview => "Map Preview",
             Command::CropToSelection => "Crop to Selection",
             Command::ResizeImage => "Resize",
             Command::FlipHorizontal => "Flip Horizontal",

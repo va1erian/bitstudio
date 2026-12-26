@@ -27,6 +27,28 @@ pub(crate) enum Fault {
     BadPc,
 }
 
+/// Watches the program run, one instruction at a time.
+pub(crate) trait Probe {
+    /// Whether [`Probe::before`] is called at all. When not, the interpreter
+    /// is compiled without it and loses no speed.
+    const ACTIVE: bool;
+
+    /// Called before the instruction at `pc` runs, `depth` calls deep. When it
+    /// returns true the machine stops there, with the instruction still to run.
+    fn before(&mut self, pc: usize, depth: usize, memory: &[i32]) -> bool;
+}
+
+/// The probe of a machine nobody debugs.
+pub(crate) struct Unwatched;
+
+impl Probe for Unwatched {
+    const ACTIVE: bool = false;
+
+    fn before(&mut self, _: usize, _: usize, _: &[i32]) -> bool {
+        false
+    }
+}
+
 /// Where a call returns to.
 struct Frame {
     pc: usize,
@@ -55,9 +77,25 @@ impl Vm {
         self.pc.saturating_sub(1)
     }
 
+    /// The index of the next instruction.
+    pub(crate) fn pc(&self) -> usize {
+        self.pc
+    }
+
+    /// Where the open calls return to, the innermost last. Their number is the
+    /// depth a [`Probe`] is told.
+    pub(crate) fn returns(&self) -> impl DoubleEndedIterator<Item = usize> + ExactSizeIterator {
+        self.stack.iter().map(|frame| frame.pc)
+    }
+
     /// Runs until the next hardware operation, taking the instructions it
-    /// executes out of `budget`.
-    pub(crate) fn run(&mut self, image: &Image, budget: &mut u32) -> Result<HalCall, Fault> {
+    /// executes out of `budget`. `None` means that `probe` stopped it first.
+    pub(crate) fn run<P: Probe>(
+        &mut self,
+        image: &Image,
+        budget: &mut u32,
+        probe: &mut P,
+    ) -> Result<Option<HalCall>, Fault> {
         let code = image.code.as_slice();
         let mem = self.memory.as_mut_slice();
         let mut pc = self.pc;
@@ -81,6 +119,9 @@ impl Vm {
                 pc += 1;
                 break Err(Fault::BadPc);
             };
+            if P::ACTIVE && probe.before(pc, self.stack.len(), mem) {
+                break Ok(None);
+            }
             pc += 1;
             if left == 0 {
                 break Err(Fault::Budget);
@@ -156,7 +197,7 @@ impl Vm {
                     get!(frame.dst) = get!(src);
                     pc = frame.pc;
                 }
-                Op::Hal { op, dst, args } => break Ok(HalCall { op, dst, args }),
+                Op::Hal { op, dst, args } => break Ok(Some(HalCall { op, dst, args })),
             }
         };
         self.pc = pc;

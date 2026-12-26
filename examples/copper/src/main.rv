@@ -1,7 +1,8 @@
 // Copper Coast: what can be done with single lines of the picture.
 //
 // main.rv    which effects are shown
-// coast.rv   what is on the playfields, the boat, the words and the music
+// coast.rv   what is on the playfields, the boat and the words
+// coast.snd  the music
 // effects.rv the sky, the bars, the bands and the waves
 //
 // Lines of the screen, from above:
@@ -13,9 +14,9 @@
 
 enum Show { All, Gradient, Bars, Bands, Waves }
 
-resource show: Show = Show::All;
+let mut show: Show = Show::All;
 
-start {
+on start {
     make_coast();
     play_music(TIDE);
 }

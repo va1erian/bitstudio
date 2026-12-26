@@ -1,8 +1,8 @@
 //! Statements and blocks.
 
 use super::{Failed, Parsed, Parser};
-use crate::TokenKind;
 use crate::ast::{Binary, Binding, Block, Expr, ExprKind, Query, Stmt, StmtKind};
+use crate::{Diagnostic, TokenKind};
 
 /// What stands at a place in a block.
 enum Entry {
@@ -61,6 +61,7 @@ impl Parser<'_> {
 
     fn entry(&mut self) -> Parsed<Entry> {
         let first = self.peek();
+        self.refuse_old_statement()?;
         let kind = match first.text {
             _ if first.kind != TokenKind::Keyword => return self.expr_entry(),
             "let" => self.let_stmt()?,
@@ -87,7 +88,7 @@ impl Parser<'_> {
     }
 
     fn at_short(&self) -> bool {
-        ["break", "continue", "return", "despawn", "emit"].contains(&self.peek().text)
+        ["break", "continue", "return"].contains(&self.peek().text)
     }
 
     /// A statement that may also stand alone in a `match` arm, up to its end.
@@ -95,12 +96,6 @@ impl Parser<'_> {
         Ok(match self.bump().text {
             "break" => StmtKind::Break,
             "continue" => StmtKind::Continue,
-            "despawn" => StmtKind::Despawn(self.expr()?),
-            "emit" => {
-                let event = self.name("the event's name")?;
-                self.expect("(")?;
-                StmtKind::Emit(event, self.list(")", Self::expr)?)
-            }
             _ => {
                 let ends = [";", ",", "}"].contains(&self.peek().text);
                 StmtKind::Return(if ends { None } else { Some(self.expr()?) })
@@ -108,9 +103,28 @@ impl Parser<'_> {
         })
     }
 
+    /// Says how to write `despawn e` and `emit Event(..)` now. Two names in a
+    /// row are never Rivet, so no program is turned away by this.
+    fn refuse_old_statement(&mut self) -> Parsed<()> {
+        let (first, second) = (self.peek(), self.peek_second());
+        if second.kind != TokenKind::Ident {
+            return Ok(());
+        }
+        let help = match first.text {
+            "despawn" => format!("write `{}.despawn();`", second.text),
+            "emit" => format!("call the event: `{}(..);`", second.text),
+            _ => return Ok(()),
+        };
+        let message = format!("there is no `{}` statement", first.text);
+        self.problems
+            .push(Diagnostic::new(first.span, message).help(help));
+        Err(Failed)
+    }
+
     /// What follows `=>`: an expression, or one statement without its `;`.
     pub(super) fn arm_body(&mut self) -> Parsed<Expr> {
         let first = self.peek().span;
+        self.refuse_old_statement()?;
         let kind = if self.at_short() {
             self.short()?
         } else {
@@ -155,11 +169,14 @@ impl Parser<'_> {
     fn for_stmt(&mut self) -> Parsed<StmtKind> {
         self.bump();
         if self.at("(") {
-            return self.query(None);
+            return self.query();
         }
         let name = self.name("a counter, or `(` and the components to visit")?;
-        if self.eat("@") {
-            return self.query(Some(name));
+        if self.at("(") {
+            let help = format!("write `for ({}: Entity, ..)`", name.text);
+            self.problems
+                .push(Diagnostic::new(name.span, "expected `in`").help(help));
+            return Err(Failed);
         }
         self.expect("in")?;
         let from = self.head()?;
@@ -177,41 +194,58 @@ impl Parser<'_> {
         })
     }
 
-    fn query(&mut self, entity: Option<crate::ast::Name>) -> Parsed<StmtKind> {
+    fn query(&mut self) -> Parsed<StmtKind> {
         self.expect("(")?;
-        let with = self.list(")", Self::binding)?;
-        let mut without = Vec::new();
-        if self.eat("without") {
-            without.push(self.name("a component")?);
-            while self.eat(",") {
-                without.push(self.name("a component")?);
-            }
+        let mut query = Query {
+            entity: None,
+            with: Vec::new(),
+            without: Vec::new(),
+        };
+        self.list(")", |p| p.query_term(&mut query))?;
+        if self.at("without") {
+            let span = self.peek().span;
+            let message = "`without` is not a word of Rivet";
+            let help = "write `!Component` inside the parentheses";
+            self.problems
+                .push(Diagnostic::new(span, message).help(help));
+            return Err(Failed);
         }
-        Ok(StmtKind::Query(
-            Query {
-                entity,
-                with,
-                without,
-            },
-            self.block()?,
-        ))
+        Ok(StmtKind::Query(query, self.block()?))
     }
 
-    fn binding(&mut self) -> Parsed<Binding> {
+    /// `!Component`, `name: Entity`, `name: mut Component` or `Component`.
+    fn query_term(&mut self, query: &mut Query) -> Parsed<()> {
+        if self.eat("!") {
+            query.without.push(self.name("a component")?);
+            return Ok(());
+        }
         let first = self.name("a component, or `name: Component`")?;
         if !self.eat(":") {
-            return Ok(Binding {
+            query.with.push(Binding {
                 name: None,
                 mutable: false,
                 component: first,
             });
+            return Ok(());
         }
         let mutable = self.eat("mut");
-        Ok(Binding {
-            name: Some(first),
-            mutable,
-            component: self.name("a component")?,
-        })
+        let component = self.name("a component, or `Entity`")?;
+        if component.text != "Entity" {
+            query.with.push(Binding {
+                name: Some(first),
+                mutable,
+                component,
+            });
+        } else if mutable {
+            let message = "the entity being visited cannot change".into();
+            self.report(component.span, message);
+        } else if query.entity.is_some() {
+            let message = "a query names its entity once".into();
+            self.report(first.span, message);
+        } else {
+            query.entity = Some(first);
+        }
+        Ok(())
     }
 
     fn expr_entry(&mut self) -> Parsed<Entry> {

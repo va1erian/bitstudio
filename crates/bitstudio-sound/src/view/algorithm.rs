@@ -60,8 +60,13 @@ impl Algorithms {
         let Some((place, value)) = &self.shown else {
             return Reply::none();
         };
-        let locked = self.read_only || matches!(value.origin, Origin::Computed(_));
-        if locked || algorithm == value.number || !(0..ALGORITHMS.into()).contains(&algorithm) {
+        if algorithm == value.number || !(0..ALGORITHMS.into()).contains(&algorithm) {
+            return Reply::none();
+        }
+        if self.read_only {
+            return Reply::locked();
+        }
+        if matches!(value.origin, Origin::Computed(_)) {
             return Reply::none();
         }
         let edit = Edit::number(place.clone(), "algorithm", algorithm);

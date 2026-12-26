@@ -23,10 +23,12 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::ClearCanvas => "hal_clear_canvas",
         HalOp::CanvasEdge => "hal_canvas_edge",
         HalOp::FillCanvas => "hal_fill_canvas",
+        HalOp::FlipCanvas => "hal_flip_canvas",
         HalOp::ShowCanvas => "hal_show_canvas",
         HalOp::CanvasLeft => "hal_canvas_left",
         HalOp::Lines => "hal_lines",
-        HalOp::Log => return None,
+        // `rom::build` refuses programs with the other two.
+        HalOp::Log | HalOp::Effect | HalOp::Song => return None,
     })
 }
 

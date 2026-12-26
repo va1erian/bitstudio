@@ -1,0 +1,113 @@
+//! The declarations of assets, such as `let BALL = image("ball.png", 8, 8);`:
+//! a call of the type's name as the whole value of a top-level `let`.
+
+use rivet_syntax::ast::{Expr, ExprKind, Item, Name, Variable};
+
+use crate::context::{Checked, Context};
+use crate::types::Type;
+
+/// The calls that declare an asset, and may stand nowhere else.
+pub const CONSTRUCTORS: [&str; 4] = ["image", "tiles", "map", "stage"];
+
+/// An asset as it is written.
+#[derive(Clone, Copy)]
+pub struct Declared<'a> {
+    pub variable: &'a Variable,
+    pub constructor: &'a Name,
+    pub args: &'a [Expr],
+}
+
+/// The asset that `item` declares, if it declares one.
+pub fn asset(item: &Item) -> Option<Declared<'_>> {
+    let Item::Let(variable) = item else {
+        return None;
+    };
+    let ExprKind::Call(constructor, args) = &variable.value.kind else {
+        return None;
+    };
+    let found = !variable.mutable && CONSTRUCTORS.contains(&constructor.text.as_str());
+    found.then_some(Declared {
+        variable,
+        constructor,
+        args,
+    })
+}
+
+impl<'a> Declared<'a> {
+    /// The path of `image(path, width, height)`, and the size of a frame.
+    pub fn image(&self, cx: &mut Context<'a>) -> Checked<(Name, (u32, u32))> {
+        let [path, width, height] = self.args else {
+            let message = "`image` takes 3 values: a path, and the width and height of a frame";
+            let help = "as in `image(\"gfx/ball.png\", 8, 8)`";
+            return cx.error_help(self.constructor.span, message, help);
+        };
+        let size = (side(cx, width), side(cx, height));
+        let path = self::path(cx, path)?;
+        Ok((path, (size.0?, size.1?)))
+    }
+
+    /// The path of `tiles(path)` or `map(path)`.
+    pub fn file(&self, cx: &mut Context<'a>) -> Checked<Name> {
+        let [path] = self.args else {
+            let name = &self.constructor.text;
+            let message = format!("`{name}` takes 1 value: the file's path");
+            return cx.error(self.constructor.span, message);
+        };
+        self::path(cx, path)
+    }
+
+    /// The names of `stage(..)`.
+    pub fn members(&self, cx: &mut Context<'a>) -> Vec<Name> {
+        let mut names = Vec::new();
+        for member in self.args {
+            match &member.kind {
+                ExprKind::Name(text) => names.push(Name {
+                    text: text.clone(),
+                    span: member.span,
+                }),
+                _ => {
+                    let message = "`stage` takes the names of `image` and `tiles` assets";
+                    let _ = cx.error::<()>(member.span, message);
+                }
+            }
+        }
+        names
+    }
+
+    /// Requires a written type to be the one that the asset has.
+    pub fn typed(&self, cx: &mut Context<'a>, found: Type) -> Checked<()> {
+        let Some(written) = &self.variable.ty else {
+            return Ok(());
+        };
+        if cx.type_ref(written)? == (found, None) {
+            return Ok(());
+        }
+        let name = &self.variable.name.text;
+        let shown = cx.show(found);
+        let message = format!("`{name}` is of type `{shown}`");
+        let help = format!("write `: {shown}`, or leave the type out");
+        cx.error_help(written.name.span, message, help)
+    }
+}
+
+fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {
+    match &value.kind {
+        ExprKind::Str(text) => Ok(Name {
+            text: text.clone(),
+            span: value.span,
+        }),
+        _ => cx.error(value.span, "the file's path is written as a string"),
+    }
+}
+
+/// A width or height, which is known without evaluating anything.
+fn side(cx: &mut Context<'_>, value: &Expr) -> Checked<u32> {
+    match value.kind {
+        // Too large a number is refused by the same check as 0.
+        ExprKind::Int(number) => Ok(u32::try_from(number).unwrap_or(0)),
+        _ => cx.error(
+            value.span,
+            "a frame's width and height are written as plain numbers",
+        ),
+    }
+}

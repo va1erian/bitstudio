@@ -5,19 +5,35 @@ use rivet_assets::{
 };
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Canvas, File, Font, Item, Name};
+use rivet_syntax::ast::{File, Name};
 
-use crate::Files;
 use crate::context::{Checked, Context, Symbol};
+use crate::declared::{self, Declared};
 use crate::types::Type;
+use crate::{Canvas, Files, Font, MANIFEST_FILE, Options};
+
+/// Where problems of the manifest are.
+const MANIFEST: Span = Span {
+    file: MANIFEST_FILE,
+    start: 0,
+    end: 0,
+};
 
 /// A picture that waits for its place in video memory.
 enum Pending<'a> {
-    Tiles(&'a Name, TileSetId),
-    Sprite(&'a Name, SpriteId, (u32, u32, u32)),
+    Tiles(Declared<'a>, TileSetId),
+    Sprite(Declared<'a>, SpriteId, (u32, u32, u32)),
 }
 
-/// The pictures of a program by the names of their `tiles` and `sprite`.
+impl Pending<'_> {
+    fn name(&self) -> &str {
+        match self {
+            Pending::Tiles(asset, _) | Pending::Sprite(asset, ..) => &asset.variable.name.text,
+        }
+    }
+}
+
+/// The pictures of a program.
 #[derive(Default)]
 struct Pictures<'a> {
     pending: Vec<Pending<'a>>,
@@ -49,60 +65,39 @@ pub fn load<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
     files: &dyn Files,
+    options: &Options,
     counts_letters: bool,
 ) -> Graphics {
     let mut packer = Packer::new(cx.target);
-    let (font, widths, tails) = match font(cx, trees, files, &mut packer, counts_letters) {
+    let loaded = about(cx, "`[font]`", |cx| {
+        font(cx, &options.font, files, &mut packer, counts_letters)
+    });
+    let (font, widths, tails) = match loaded {
         Ok((id, own)) => (Some(id), letter_widths(&own), letter_tails(&own)),
         Err(_) => (None, vec![8; LETTERS], vec![0; LETTERS]),
     };
     let mut pictures = Pictures::default();
-    for item in trees.iter().flat_map(|f| &f.items) {
-        // A name must exist even when its file has a problem.
-        match item {
-            Item::Tiles(name, path) => match tiles(cx, files, &mut packer, name, path) {
-                Ok(id) => pictures.pending.push(Pending::Tiles(name, id)),
-                Err(_) => {
-                    pictures.broken.push(&name.text);
-                    cx.declare(name, Symbol::Value(Type::Tile, 0));
-                }
-            },
-            Item::Sprite(name, size, path) => {
-                match sprite(cx, files, &mut packer, name, *size, path) {
-                    Ok((id, shape)) => {
-                        pictures.pending.push(Pending::Sprite(name, id, shape));
-                    }
-                    Err(_) => {
-                        pictures.broken.push(&name.text);
-                        cx.images.push((size.0, size.1, 1));
-                        let id = (cx.images.len() - 1) as i32;
-                        cx.declare(name, Symbol::Value(Type::Image, id));
-                    }
-                }
-            }
-            Item::Map(name, path) => {
-                let at = map(cx, files, path).unwrap_or(0);
-                cx.declare(name, Symbol::Value(Type::Map, at));
-            }
-            _ => {}
-        }
+    let assets = || {
+        trees
+            .iter()
+            .flat_map(|f| &f.items)
+            .filter_map(declared::asset)
+    };
+    for asset in assets() {
+        declare(cx, files, &mut packer, &mut pictures, asset);
     }
-    let _ = canvas(cx, trees, &mut packer);
-    stages(cx, trees, &pictures, &mut packer);
+    if let Some(wanted) = &options.canvas {
+        let _ = about(cx, "`[canvas]`", |cx| canvas(cx, wanted, &mut packer));
+    }
+    stages(cx, assets(), &pictures, &mut packer);
     let packed = match packer.finish() {
         Ok(packed) => packed,
         Err(error) => {
-            let span = trees
-                .iter()
-                .rev()
-                .flat_map(|f| &f.items)
-                .find_map(|item| match item {
-                    Item::Tiles(name, _) | Item::Sprite(name, ..) | Item::Stage(name, _) => {
-                        Some(name.span)
-                    }
-                    _ => None,
-                });
-            let _ = cx.error::<()>(span.unwrap_or_default(), error.to_string());
+            // At the last declaration that takes video memory; without one,
+            // it is the canvas of the manifest.
+            let last = assets().rfind(|a| a.constructor.text != "map");
+            let span = last.map(|a| a.variable.name.span);
+            let _ = cx.error::<()>(span.unwrap_or(MANIFEST), error.to_string());
             rivet_assets::Packed {
                 assets: Assets::default(),
                 tile_sets: Vec::new(),
@@ -114,17 +109,23 @@ pub fn load<'a>(
     };
     for asset in pictures.pending {
         match asset {
-            Pending::Tiles(name, id) => {
-                let symbol = tiles_symbol(cx, packed.tile_sets.get(id.0));
-                cx.declare(name, symbol);
+            Pending::Tiles(asset, id) => {
+                let set = packed.tile_sets.get(id.0);
+                let symbol = tiles_symbol(cx, set);
+                // Without a place, which was reported, its type is unknown.
+                if let (Some(_), Symbol::Value(ty, _)) = (set, symbol) {
+                    let _ = asset.typed(cx, ty);
+                }
+                cx.declare(&asset.variable.name, symbol);
             }
-            Pending::Sprite(name, id, shape) => {
+            Pending::Sprite(asset, id, shape) => {
                 let index = usize::from(id.0);
                 if cx.images.len() <= index {
                     cx.images.resize(index + 1, (0, 0, 0));
                 }
                 cx.images[index] = shape;
-                cx.declare(name, Symbol::Value(Type::Image, i32::from(id.0)));
+                let symbol = Symbol::Value(Type::Image, i32::from(id.0));
+                cx.declare(&asset.variable.name, symbol);
             }
         }
     }
@@ -157,107 +158,136 @@ fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>) -> Symbol {
     Symbol::Value(Type::Sheet, at)
 }
 
-/// Declares the stages and tells the packer what is in them.
+/// Loads the file of one declaration. A name must exist even when its file has
+/// a problem. Stages wait until all their pictures are there.
+fn declare<'a>(
+    cx: &mut Context<'a>,
+    files: &dyn Files,
+    packer: &mut Packer,
+    pictures: &mut Pictures<'a>,
+    asset: Declared<'a>,
+) {
+    let name = &asset.variable.name;
+    match asset.constructor.text.as_str() {
+        "tiles" => match asset
+            .file(cx)
+            .and_then(|path| tiles(cx, files, packer, name, &path))
+        {
+            Ok(id) => pictures.pending.push(Pending::Tiles(asset, id)),
+            Err(_) => {
+                pictures.broken.push(&name.text);
+                cx.declare(name, Symbol::Value(Type::Tile, 0));
+            }
+        },
+        "image" => {
+            let _ = asset.typed(cx, Type::Image);
+            let loaded = asset
+                .image(cx)
+                .and_then(|(path, size)| sprite(cx, files, packer, name, size, &path));
+            match loaded {
+                Ok((id, shape)) => pictures.pending.push(Pending::Sprite(asset, id, shape)),
+                Err(_) => {
+                    pictures.broken.push(&name.text);
+                    cx.images.push((0, 0, 0));
+                    let id = (cx.images.len() - 1) as i32;
+                    cx.declare(name, Symbol::Value(Type::Image, id));
+                }
+            }
+        }
+        "map" => {
+            let _ = asset.typed(cx, Type::Map);
+            let at = asset.file(cx).and_then(|path| map(cx, files, &path));
+            cx.declare(name, Symbol::Value(Type::Map, at.unwrap_or(0)));
+        }
+        _ => {}
+    }
+}
+
+/// Declares the stages, in the order they are written, and tells the packer
+/// what is in them.
 fn stages<'a>(
     cx: &mut Context<'a>,
-    trees: &'a [File],
+    assets: impl Iterator<Item = Declared<'a>>,
     pictures: &Pictures<'a>,
     packer: &mut Packer,
 ) {
-    let items = trees.iter().flat_map(|f| &f.items);
-    let stages = items.filter_map(|item| match item {
-        Item::Stage(name, members) => Some((name, members)),
-        _ => None,
-    });
-    for (number, (name, members)) in stages.enumerate() {
+    let stages = assets.filter(|asset| asset.constructor.text == "stage");
+    for (number, asset) in stages.enumerate() {
         let (mut tiles, mut sprites) = (Vec::new(), Vec::new());
-        for member in members {
-            let found = pictures.pending.iter().find(|p| match p {
-                Pending::Tiles(name, _) | Pending::Sprite(name, ..) => name.text == member.text,
-            });
-            match found {
+        for member in asset.members(cx) {
+            match pictures.pending.iter().find(|p| p.name() == member.text) {
                 Some(Pending::Tiles(_, id)) => tiles.push(*id),
                 Some(Pending::Sprite(_, id, _)) => sprites.push(*id),
                 None if pictures.broken.contains(&member.text.as_str()) => {}
                 None => {
-                    let message = format!("there are no `tiles` or `sprite` `{}`", member.text);
+                    let message = format!("there is no `image` or `tiles` `{}`", member.text);
                     let _ = cx.error::<()>(member.span, message);
                 }
             }
         }
+        let name = &asset.variable.name;
         let added = packer.stage(&name.text, &tiles, &sprites);
         let _ = asset_result(cx, name.span, added);
+        let _ = asset.typed(cx, Type::Stage);
         cx.declare(name, Symbol::Value(Type::Stage, number as i32));
     }
 }
 
-/// Adds the font, and returns its sheet and its picture.
-fn font<'a>(
+/// What `load` reports is about `key` of the manifest.
+fn about<'a, T>(
     cx: &mut Context<'a>,
-    trees: &'a [File],
+    key: &str,
+    load: impl FnOnce(&mut Context<'a>) -> Checked<T>,
+) -> Checked<T> {
+    let known = cx.problems.len();
+    let result = load(cx);
+    for problem in &mut cx.problems[known..] {
+        problem.span = MANIFEST;
+        problem.message = format!("{key}: {}", problem.message);
+    }
+    result
+}
+
+/// Adds the font, and returns its sheet and its picture.
+fn font(
+    cx: &mut Context<'_>,
+    wanted: &Font,
     files: &dyn Files,
     packer: &mut Packer,
     counts_letters: bool,
 ) -> Checked<(TileSetId, Picture)> {
-    let mut fonts = trees
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter_map(|item| match item {
-            Item::Font(font) => Some(font),
-            _ => None,
-        });
-    let own = fonts.next();
-    if let Some(second) = fonts.next() {
-        let _ = cx.error::<()>(second.span, "a program has one font");
-    }
-    let path = own.and_then(|font| font.path.as_ref());
-    let picture = match path {
-        Some(path) => picture(cx, files, path)?,
+    let picture = match &wanted.file {
+        Some(file) => {
+            let path = Name {
+                text: file.clone(),
+                span: MANIFEST,
+            };
+            picture(cx, files, &path)?
+        }
         None => rivet_assets::font(),
     };
-    let span = path.map(|path| path.span).unwrap_or_default();
     let tiles = (picture.width / 8 * (picture.height / 8)) as usize;
     if tiles < LETTERS {
         let message = format!("a font has {LETTERS} tiles, from the space on; this has {tiles}");
-        return cx.error(span, message);
+        return cx.error(MANIFEST, message);
     }
     let added = packer.tiles("the font", &picture);
-    let id = asset_result(cx, span, added)?;
-    if let Some(Font {
-        span,
-        tiles: Some(tiles),
-        ..
-    }) = own
-    {
-        cx.letter_tiles = letter_tiles(cx, *span, *tiles)?;
+    let id = asset_result(cx, MANIFEST, added)?;
+    if let Some(tiles) = wanted.letters {
+        cx.letter_tiles = letter_tiles(cx, MANIFEST, tiles)?;
         let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
-        asset_result(cx, *span, added)?;
+        asset_result(cx, MANIFEST, added)?;
     }
     Ok((id, picture))
 }
 
-/// Adds the canvas, if there is one.
-fn canvas<'a>(cx: &mut Context<'a>, trees: &'a [File], packer: &mut Packer) -> Checked<()> {
-    let mut canvases = trees
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter_map(|item| match item {
-            Item::Canvas(canvas) => Some(canvas),
-            _ => None,
-        });
-    let Some(Canvas { span, size, inks }) = canvases.next() else {
-        return Ok(());
-    };
-    if let Some(second) = canvases.next() {
-        return cx.error(second.span, "a program has one canvas");
-    }
-    let colors: Checked<Vec<u16>> = inks
-        .iter()
-        .map(|ink| cx.eval(ink, Type::Color).map(|color| color as u16))
-        .collect();
-    let added = packer.canvas(size.0, size.1, &colors?);
-    asset_result(cx, *span, added)?;
-    cx.canvas = Some((size.0 as u16, size.1 as u16));
+fn canvas(cx: &mut Context<'_>, wanted: &Canvas, packer: &mut Packer) -> Checked<()> {
+    let target = cx.target;
+    let colors: Vec<u16> = wanted.inks.iter().map(|ink| target.color(ink.0)).collect();
+    let added = packer.canvas(wanted.width, wanted.height, &colors);
+    asset_result(cx, MANIFEST, added)?;
+    // The packer refused what would not fit.
+    cx.canvas = Some((wanted.width as u16, wanted.height as u16));
     Ok(())
 }
 

@@ -14,6 +14,21 @@ pub(crate) struct CallGraph {
     pub callees_first: Vec<FuncId>,
 }
 
+impl CallGraph {
+    /// Whether each function is `root` or may run when that is called.
+    pub fn reached_from(&self, root: Option<FuncId>) -> Vec<bool> {
+        let mut reached = vec![false; self.callees.len()];
+        root.iter().for_each(|root| reached[root.index()] = true);
+        for id in self.callees_first.iter().rev() {
+            if reached[id.index()] {
+                let callees = &self.callees[id.index()];
+                callees.iter().for_each(|id| reached[id.index()] = true);
+            }
+        }
+        reached
+    }
+}
+
 fn called(body: &[Stmt], out: &mut Vec<FuncId>) {
     for stmt in body {
         match stmt {

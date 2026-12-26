@@ -1,6 +1,7 @@
 ; EndFrame: present what was written, at the next vertical blank.
 
 rt_end_frame:
+    stz.w CANVAS_FREE   ; this blank belongs to the frame
     ; Hide the sprites the last frame used and this one does not.
     ldx.b OAM_NEXT
     lda #$E000
@@ -75,15 +76,13 @@ rt_end_frame:
     dex
     bpl @clear_high
 
-    ; Count the blanks first: the sound routine uses the scratch words.
-    lda.b T6
+    ldx.b T6
+    txa
     sec
-    sbc.b LAST_FRAME
-    pha
-    lda.b T6
-    sta.b LAST_FRAME
-    jsr.w sound_flush
-    pla
+    sbc.b LAST_FRAME    ; the blanks that passed
+    stx.b LAST_FRAME
+    ldx #1
+    stx.w CANVAS_FREE   ; from here on, the interrupt may use the scratch words
     rtl
 
 ; Colours 0-63 as background palettes 0-3 and as sprite palettes 0-3.

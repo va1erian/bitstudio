@@ -33,16 +33,16 @@ fn game(target: Target, main: String) -> Box<dyn Machine> {
 fn opens_with(target: Target, opening: &str, declarations: &str) -> Box<dyn Machine> {
     let opening = format!(
         "{declarations}
-        script opening {{
+        fn opening() {{
             party.size = 2;
             for i in 0..15 {{ hero.stats[i] = 18; }}
             ready(0);
             ready(1);
             {opening}
         }}
-        script first_opening {{"
+        fn first_opening() {{"
     );
-    game(target, main_file().replace("script opening {", &opening))
+    game(target, main_file().replace("fn opening() {", &opening))
 }
 
 /// The game with a probe that logs what the bot has to know.

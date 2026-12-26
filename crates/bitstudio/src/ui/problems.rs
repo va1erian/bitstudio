@@ -3,7 +3,7 @@
 use super::msg::Msg;
 use super::state::Studio;
 use super::tab::Tab;
-use crate::jobs::{CheckRequest, CheckResult};
+use crate::jobs::{CheckRequest, CheckResult, Measured};
 use rivet_project::{Problem, Unsaved};
 use xui::Ui;
 use xui::icon::{IconRef, Lucide};
@@ -42,10 +42,15 @@ impl Studio {
     pub(super) fn request_check(&mut self) {
         self.generation += 1;
         self.reload_clean_tabs();
-        let Some(project) = &self.project else {
-            self.checked_generation = self.generation;
-            return;
-        };
+        match self.project_now() {
+            Some(request) => self.checker.request(request),
+            None => self.checked_generation = self.generation,
+        }
+    }
+
+    /// The project as it is in the editors.
+    pub(super) fn project_now(&self) -> Option<CheckRequest> {
+        let project = self.project.as_ref()?;
         let unsaved: Unsaved = self
             .tabs
             .iter()
@@ -53,12 +58,12 @@ impl Studio {
             .filter(|page| page.document.dirty())
             .map(|page| (page.document.name.clone(), page.document.bytes()))
             .collect();
-        self.checker.request(CheckRequest {
+        Some(CheckRequest {
             generation: self.generation,
             root: project.root().to_owned(),
             target: self.target(),
             unsaved,
-        });
+        })
     }
 
     pub(super) fn checked(&mut self, result: CheckResult) {
@@ -70,6 +75,29 @@ impl Studio {
         *self.index.borrow_mut() = result.index;
         self.set_book(result.book);
         self.set_problems(result.problems);
+        // With problems, the sizes from before them stay.
+        if self.problems.is_empty() && !self.debounce.pending() {
+            self.request_sizes();
+        }
+    }
+
+    /// Has the game measured for the consoles, which takes a while.
+    fn request_sizes(&self) {
+        if let Some(request) = self.project_now() {
+            self.measurer.request(request);
+        }
+    }
+
+    pub(super) fn measured(&mut self, measured: Measured) {
+        if measured.generation == self.generation {
+            self.show_memory(measured.rows);
+        }
+    }
+
+    pub(super) fn show_memory(&mut self, rows: Vec<[String; 4]>) {
+        let model: Vec<Vec<String>> = rows.iter().map(|row| row.to_vec()).collect();
+        self.widgets.memory.get().refresh_model(model);
+        self.memory = rows;
     }
 
     pub(super) fn set_problems(&mut self, problems: Vec<Problem>) {
@@ -91,7 +119,7 @@ impl Studio {
             })
             .collect();
         self.widgets.problems.get().set_model(Rows(rows));
-        self.mark_problems();
+        self.show_markers();
         let count = match self.problems.len() {
             0 => "No problems".to_owned(),
             1 => "1 problem".to_owned(),

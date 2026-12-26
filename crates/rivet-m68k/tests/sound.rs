@@ -68,7 +68,7 @@ fn voice(voice: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
 
 fn boot(body: Vec<Stmt>) -> Console {
     let mut program = program(vec![Ty::U16], Vec::new(), body);
-    program.assets.fm = instruments();
+    program.assets.instruments = instruments();
     Console::boot(&program)
 }
 

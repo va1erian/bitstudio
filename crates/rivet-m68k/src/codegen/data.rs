@@ -3,14 +3,14 @@
 use std::fmt::Write as _;
 
 use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, SpriteImage, Stage};
-use rivet_mir::{Program, Ty};
+use rivet_mir::{FuncId, Program, Ty};
 
 use super::Gen;
 use super::operand::absolute;
 use crate::BuildError;
 
 /// Tiles fit in video memory below plane A at `$C000`.
-pub(super) const MAX_TILES: usize = 0xC000 / 32;
+pub(crate) const MAX_TILES: usize = 0xC000 / 32;
 
 fn directive(ty: Ty) -> &'static str {
     match ty {
@@ -46,6 +46,9 @@ impl Gen<'_> {
             let _ = writeln!(self.out, "line_ram equ ${:08X}", self.layout.lines);
         }
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
+        if let Some(FuncId(id)) = self.program.at_blank {
+            let _ = writeln!(self.out, "blank_entry equ fn{id}\nblank_count equ l{id}_0");
+        }
     }
 
     /// `game_init` copies initial values into the cleared RAM and sets up the
@@ -79,12 +82,15 @@ impl Gen<'_> {
             self.asm(format_args!("move.{size} (a0)+,(a1)+"));
             self.asm(format_args!("dbra d0,{again}"));
         }
+        // Also for what interrupts the runtime, which uses them for itself.
+        self.place("game_bases");
         self.load_bases();
         self.asm("rts");
     }
 
     /// Constant tables and the data `game_init` copies.
     pub(super) fn tables(&mut self) {
+        self.out.push_str("    even\ngame_data:\n");
         for (i, table) in self.program.tables.iter().enumerate() {
             let _ = writeln!(self.out, "    even\ntbl{i}:");
             let data = table.data.iter().map(|&v| i64::from(v));

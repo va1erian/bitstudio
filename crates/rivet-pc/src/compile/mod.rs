@@ -31,6 +31,22 @@ struct FuncSlots {
     locals: u32,
 }
 
+/// Where the compiler put things, for a debugger.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Layout {
+    /// The first instruction after each [`rivet_mir::Stmt::Line`] that has
+    /// code, in order of address.
+    pub statements: Vec<(u32, SourceLine)>,
+    /// The address of each function's first instruction.
+    pub entries: Vec<u32>,
+    /// The slot of local 0 of each function.
+    pub locals: Vec<u32>,
+    /// The slot of each global.
+    pub globals: Vec<u32>,
+    /// The number of instructions.
+    pub code_len: u32,
+}
+
 /// The jumps of the innermost loop, patched when it ends.
 #[derive(Default)]
 struct LoopJumps {
@@ -44,6 +60,9 @@ struct Compiler<'p> {
     lines: Vec<LineEntry>,
     /// The source line of the statement being compiled.
     line: SourceLine,
+    /// The line of a statement that has no instruction yet.
+    pending: Option<SourceLine>,
+    statements: Vec<(u32, SourceLine)>,
     memory: Vec<i32>,
     globals: Vec<u32>,
     regions: Vec<Region>,
@@ -70,11 +89,19 @@ struct Compiler<'p> {
 /// When the program is not for the PC, refers to things it does not define,
 /// is too large, or has graphics the machine cannot show.
 pub fn build(program: &Program) -> Result<Image, BuildError> {
+    compile(program).map(|(image, _)| image)
+}
+
+/// [`build`], and where everything went.
+pub(crate) fn compile(program: &Program) -> Result<(Image, Layout), BuildError> {
     if program.target != Target::Pc {
         return Err(BuildError(format!(
             "this program was lowered for the {}, not the PC",
             program.target.title()
         )));
+    }
+    if program.at_blank.is_some() {
+        return Err(BuildError("PC programs call nothing at blanks".into()));
     }
     if !program.assets.sprite_tiles.is_empty() {
         return Err(BuildError(
@@ -104,6 +131,8 @@ impl<'p> Compiler<'p> {
             code: Vec::new(),
             lines: Vec::new(),
             line: SourceLine::default(),
+            pending: None,
+            statements: Vec::new(),
             memory: vec![0; 2],
             globals: Vec::new(),
             regions: Vec::new(),
@@ -183,6 +212,7 @@ impl<'p> Compiler<'p> {
         self.func = func;
         self.current = index;
         self.line = SourceLine::default();
+        self.pending = None;
         self.temps.clear();
         self.temps_used = 0;
         self.block(&func.body)?;
@@ -200,6 +230,9 @@ impl<'p> Compiler<'p> {
                 pc: pc as u32,
                 at: self.line,
             });
+        }
+        if let Some(at) = self.pending.take() {
+            self.statements.push((pc as u32, at));
         }
         self.code.push(op);
         pc
@@ -226,11 +259,18 @@ impl<'p> Compiler<'p> {
         Ok(self.temps[self.temps_used - 1])
     }
 
-    fn finish(mut self, funcs: Vec<FuncInfo>) -> Result<Image, BuildError> {
+    fn finish(mut self, funcs: Vec<FuncInfo>) -> Result<(Image, Layout), BuildError> {
         for (at, callee) in std::mem::take(&mut self.calls) {
             let entry = Label(funcs[callee].entry);
             self.patch(&[at], entry);
         }
+        let layout = Layout {
+            statements: std::mem::take(&mut self.statements),
+            entries: funcs.iter().map(|func| func.entry).collect(),
+            locals: self.funcs.iter().map(|func| func.locals).collect(),
+            globals: std::mem::take(&mut self.globals),
+            code_len: self.code.len() as u32,
+        };
         let image = Image {
             title: self.program.title.clone(),
             files: self.program.files.clone(),
@@ -244,7 +284,7 @@ impl<'p> Compiler<'p> {
             assets: self.program.assets.clone(),
         };
         image.validate().map_err(|e| BuildError(e.to_string()))?;
-        Ok(image)
+        Ok((image, layout))
     }
 }
 

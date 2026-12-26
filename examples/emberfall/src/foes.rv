@@ -1,35 +1,36 @@
 // Monsters: what they are like, and where the party meets them.
 
-sprite SLIME: (48, 40) = "gfx/slime.png";
-sprite BAT: (48, 40) = "gfx/bat.png";
-sprite WOLF: (64, 48) = "gfx/wolf.png";
-sprite WISP: (48, 56) = "gfx/wisp.png";
-sprite GOLEM: (64, 64) = "gfx/golem.png";
-sprite BANDIT_ARMED: (48, 64) = "gfx/bandit_armed.png";
+let SLIME = image("gfx/slime.png", 48, 40);
+let BAT = image("gfx/bat.png", 48, 40);
+let WOLF = image("gfx/wolf.png", 64, 48);
+let WISP = image("gfx/wisp.png", 48, 56);
+let GOLEM = image("gfx/golem.png", 64, 64);
+let BANDIT_ARMED = image("gfx/bandit_armed.png", 48, 64);
 // The wyrm is too large for one sprite: four quarters.
-sprite WYRM: (48, 48) = "gfx/wyrm.png";
+let WYRM = image("gfx/wyrm.png", 48, 48);
 
 enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
 
-const FOE_NAMES: [text; 7] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm"];
-const FOE_IMAGE: [image; 7] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM];
-const FOE_WIDE: [i16; 7] = [48, 48, 64, 48, 64, 48, 96];
-const FOE_HIGH: [i16; 7] = [40, 40, 48, 56, 64, 64, 96];
-const FOE_HP: [i16; 7] = [12, 10, 20, 18, 40, 34, 160];
-const FOE_ATTACK: [i16; 7] = [7, 8, 12, 10, 17, 14, 22];
-const FOE_DEFENCE: [i16; 7] = [2, 1, 4, 8, 12, 5, 10];
-const FOE_AGILITY: [i16; 7] = [4, 14, 11, 12, 3, 10, 12];
-const FOE_XP: [i16; 7] = [5, 6, 11, 14, 28, 30, 200];
-const FOE_GOLD: [i16; 7] = [6, 4, 9, 12, 25, 40, 300];
+let FOE_NAMES: [text; 7] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm"];
+let FOE_IMAGE: [image; 7] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM];
+let FOE_WIDE: [i16; 7] = [48, 48, 64, 48, 64, 48, 96];
+let FOE_HIGH: [i16; 7] = [40, 40, 48, 56, 64, 64, 96];
+let FOE_HP: [i16; 7] = [12, 10, 20, 18, 40, 34, 160];
+let FOE_ATTACK: [i16; 7] = [7, 8, 12, 10, 17, 14, 22];
+let FOE_DEFENCE: [i16; 7] = [2, 1, 4, 8, 12, 5, 10];
+let FOE_AGILITY: [i16; 7] = [4, 14, 11, 12, 3, 10, 12];
+let FOE_XP: [i16; 7] = [5, 6, 11, 14, 28, 30, 200];
+let FOE_GOLD: [i16; 7] = [6, 4, 9, 12, 25, 40, 300];
 
-const FOE_SEATS: i16 = 3;
+let FOE_SEATS: i16 = 3;
 
 // The foes of a fight. The seat of a foe is its number in every list.
-resource foes {
+struct Foes {
     size: i16 = 0,
     kind: [Foe; 3] = [Foe::Slime; 3],
     hp: [i16; 3] = [0; 3],
 }
+let mut foes = Foes {};
 
 enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm }
 
@@ -75,7 +76,7 @@ fn gather(group: Group) {
 // ---- Random encounters ----
 
 // Burns down with every step; a fight begins when nothing is left.
-resource peace: i16 = 200;
+let mut peace: i16 = 200;
 
 fn meet_monsters(x: i16, y: i16) {
     if here == Area::Village || here == Area::House { return; }
@@ -97,7 +98,7 @@ fn dwellers() -> Group {
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 
-script ambush {
+fn ambush() {
     peace = 120 + random(200) as i16;
     battle(dwellers());
 }

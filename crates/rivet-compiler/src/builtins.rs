@@ -44,6 +44,7 @@ const CANVAS_METHODS: &[(&str, &str)] = &[
     ("ready", "__canvas_ready"),
     ("edge", "__canvas_edge"),
     ("fill", "__canvas_fill"),
+    ("swap", "__canvas_swap"),
     ("rect", "__canvas_rect"),
     ("line", "__canvas_line"),
     ("triangle", "__canvas_triangle"),
@@ -55,6 +56,7 @@ const CANVAS_METHODS: &[(&str, &str)] = &[
     ("y", "__canvas_y"),
     ("depth", "__canvas_depth"),
     ("face", "__canvas_face"),
+    ("swap_face", "__canvas_swap_face"),
     ("wire", "__canvas_wire"),
 ];
 
@@ -105,6 +107,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("canvas", "ready", "() -> bool"),
     word("canvas", "edge", "(x0, y0, x1, y1)"),
     word("canvas", "fill", "(ink: u8)"),
+    word("canvas", "swap", "(ink: u8, other: u8)"),
     word("canvas", "rect", "(x, y, w, h, ink: u8)"),
     word("canvas", "line", "(x0, y0, x1, y1, ink: u8)"),
     word("canvas", "triangle", "(x0, y0, x1, y1, x2, y2, ink: u8)"),
@@ -116,6 +119,11 @@ pub const COMPLETIONS: &[Completion] = &[
     word("canvas", "y", "(n: u8) -> i16"),
     word("canvas", "depth", "(n: u8) -> fix"),
     word("canvas", "face", "(a: u8, b: u8, c: u8, d: u8, ink: u8)"),
+    word(
+        "canvas",
+        "swap_face",
+        "(a: u8, b: u8, c: u8, d: u8, ink: u8, other: u8)",
+    ),
     word("canvas", "wire", "(a: u8, b: u8, ink: u8)"),
     word("screen", "width", "i16"),
     word("screen", "height", "i16"),
@@ -139,19 +147,28 @@ pub const COMPLETIONS: &[Completion] = &[
     word("pad", "c", "bool"),
     word("pad", "start", "bool"),
     word("pad", "pressed", "true for the first frame"),
+    word("", "spawn", "(Component { .. }, Tag) -> Entity"),
     word("", "random", "(n: u16) -> u16"),
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
     word("", "touching", "(a: Entity, b: Entity) -> bool"),
     word("", "run", "(script)"),
-    word("", "wait", "(frames: u16), in a script"),
+    word("", "wait", "(frames: u16), not in a system"),
     word("", "letter", "(code: u8) -> tile"),
     word("", "letter_width", "(code: u8) -> i16"),
     word("", "play", "(sound)"),
     word("", "play_music", "(music)"),
     word("", "stop_music", "()"),
     word("", "log", "(value: i32)"),
-    word("", "rgb", "(r, g, b) -> color"),
+    word("", "color", "(r, g, b) -> color"),
+    word(
+        "",
+        "image",
+        "(path, width, height), as the value of a `let`",
+    ),
+    word("", "tiles", "(path), as the value of a `let`"),
+    word("", "map", "(path), as the value of a `let`"),
+    word("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     word("", "gradient", "(line, color, line, color, ..) -> gradient"),
     word("", "wave", "(size, period) -> wave"),
     word("", "blank", "tile"),
@@ -179,7 +196,9 @@ pub fn is_object(name: &str) -> bool {
 
 /// Whether programs may not declare `name`, although the prelude does not.
 pub fn is_reserved(name: &str) -> bool {
-    is_object(name) || matches!(name, "rgb" | "blank") || crate::types::Type::named(name).is_some()
+    is_object(name)
+        || matches!(name, "blank" | "spawn")
+        || crate::types::Type::named(name).is_some()
 }
 
 /// The prelude function behind `object.name(..)`, and the playfield it is for.
@@ -216,12 +235,15 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
         "voice" => HalOp::Voice,
+        "effect" => HalOp::Effect,
+        "song" => HalOp::Song,
         "log" => HalOp::Log,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,
         "canvas_edge" => HalOp::CanvasEdge,
         "fill_canvas" => HalOp::FillCanvas,
+        "flip_canvas" => HalOp::FlipCanvas,
         "show_canvas" => HalOp::ShowCanvas,
         "canvas_left" => HalOp::CanvasLeft,
         _ => return None,

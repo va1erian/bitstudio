@@ -11,7 +11,7 @@ mod splice;
 #[cfg(test)]
 mod tests;
 
-use rivet_syntax::ast::{Group, Item as Declared};
+use rivet_syntax::ast::{Group, SoundItem as Declared};
 
 pub use notes::Notes;
 pub use rename::{Reach, renamed};
@@ -124,7 +124,7 @@ pub fn edited(text: &str, edits: &[Edit]) -> Option<String> {
 
 /// The text of the block at `place`, with the word that begins it.
 pub fn block(text: &str, place: &Place) -> Option<String> {
-    let items = rivet_syntax::parse(0, text).0.items;
+    let items = rivet_syntax::parse_sounds(0, text).0.items;
     let span = place.find(&items)?.span;
     Some(text[span.start as usize..span.end as usize].to_owned())
 }

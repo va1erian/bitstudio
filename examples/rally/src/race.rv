@@ -1,29 +1,31 @@
 // Laps, places and times.
 
-const LAPS: u16 = 3;
+let LAPS: u16 = 3;
 
 // The stops of the route each car has passed since the start line, which is the first.
 // Before the line they are fewer than none.
-resource passed_stops: [i16; 6] = [0; 6];
+let mut passed_stops: [i16; 6] = [0; 6];
 // How far each car is, to compare them: 32 for each stop, and pixels in between.
-resource progress: [i16; 6] = [0; 6];
+let mut progress: [i16; 6] = [0; 6];
 
 // The time since the start, in parts that are shown.
-resource clock { frames: u8, tenths: u8, seconds: u8, tens: u8, minutes: u8 }
+struct Clock { frames: u8, tenths: u8, seconds: u8, tens: u8, minutes: u8 }
+let mut clock = Clock {};
 
 // When each car finished, in the parts of the clock; no car has a time of 0.
-resource done_minutes: [u8; 6] = [0; 6];
-resource done_seconds: [u8; 6] = [0; 6];
-resource done_tenths: [u8; 6] = [0; 6];
+let mut done_minutes: [u8; 6] = [0; 6];
+let mut done_seconds: [u8; 6] = [0; 6];
+let mut done_tenths: [u8; 6] = [0; 6];
 
-resource standing {
+struct Standing {
     // The player's place, from 1 on, and lap.
     place: u16 = 6,
     lap: u16 = 1,
     // How many cars have finished, and which, in that order.
     finished: u16 = 0,
 }
-resource finishers: [u16; 6] = [0; 6];
+let mut standing = Standing {};
+let mut finishers: [u16; 6] = [0; 6];
 
 fn finished(car: u16) -> bool {
     passed_stops[car] > (LAPS * STOPS) as i16
@@ -45,7 +47,7 @@ fn clock_is_full() -> bool {
     clock.minutes == 9 && clock.tens == 5 && clock.seconds == 9 && clock.tenths == 9
 }
 
-system count_time when mode == Mode::Race && !clock_is_full() {
+system count_time if mode == Mode::Race && !clock_is_full() {
     clock.frames += 1;
     if clock.frames == 6 {
         clock.frames = 0;
@@ -91,7 +93,7 @@ fn measure(car: u16, left: i16) {
 }
 
 // Not in every frame, or two cars side by side would make it flicker.
-system find_place when mode == Mode::Race && frames & 15 == 7 {
+system find_place if mode == Mode::Race && frames & 15 == 7 {
     if finished(0) { return; }
     let mut place: u16 = 1;
     for i in 1..CARS {
@@ -102,7 +104,7 @@ system find_place when mode == Mode::Race && frames & 15 == 7 {
 
 // ---- The results ----
 
-const NAMES: [text; 6] = ["YOU", "BRUNO", "CLARA", "DIEGO", "EMMA", "FRANK"];
+let NAMES: [text; 6] = ["YOU", "BRUNO", "CLARA", "DIEGO", "EMMA", "FRANK"];
 
 fn show_results() {
     if !finished(0) { return; }
@@ -124,7 +126,7 @@ fn show_results() {
         front.number(left, y, i as i32 + 1, 1);
         front.text(left + 6, y, if car == 0 && !player.drives { "ADA" } else { NAMES[car] });
         if i < standing.finished { write_time(left + 13, y, car); }
-        spawn (
+        spawn(
             Pos { x: (left * 8 + 16) as fix, y: (y * 8 - 10) as fix },
             Sprite { image: LOOKS[car] },
             Listed,
@@ -137,11 +139,11 @@ fn show_results() {
         waited += 1;
         wait(1);
     }
-    for car @ (Listed) { despawn car; }
+    for (car: Entity, Listed) { car.despawn(); }
 }
 
 // A car in the list of results.
-component Listed;
+struct Listed;
 
 fn write_time(x: i16, y: i16, car: u16) {
     front.number(x, y, done_minutes[car] as i32, 1);

@@ -6,7 +6,7 @@
 // player.rv   choosing a move with the pad
 // title.rv    the title and its menu
 // status.rv   the words on the screen
-// sound.rv    music and effects
+// sound.snd   music and effects
 //
 // These know nothing of the screen, and are tested alone:
 //
@@ -16,34 +16,34 @@
 // search.rv   the computer's player
 
 enum Mode { Title, Choose, Think, Move, Over }
-resource mode: Mode = Mode::Title;
+let mut mode: Mode = Mode::Title;
 
 enum Players { White, Black, Both, Nobody }
-resource players: Players = Players::White;
+let mut players: Players = Players::White;
 
 // How far the computer looks ahead, for how many frames at most, and how much it
 // misjudges what it sees.
-const LEVELS: u16 = 4;
-const DEPTHS: [u16; LEVELS] = [1, 2, 3, 5];
-const TIMES: [u16; LEVELS] = [600, 600, 1500, 3000];
-const LUCK: [u16; LEVELS] = [70, 10, 6, 4];
-resource level: u8 = 1;
+let LEVELS: u16 = 4;
+let DEPTHS: [u16; LEVELS] = [1, 2, 3, 5];
+let TIMES: [u16; LEVELS] = [600, 600, 1500, 3000];
+let LUCK: [u16; LEVELS] = [70, 10, 6, 4];
+let mut level: u8 = 1;
 
 // The pieces as they are shown. The computer moves those of `board` while it thinks.
-resource shown: [u8; 128] = [0; 128];
-resource last_from: u8 = NOWHERE;
-resource last_to: u8 = NOWHERE;
+let mut shown: [u8; 128] = [0; 128];
+let mut last_from: u8 = NOWHERE;
+let mut last_to: u8 = NOWHERE;
 // Moves of both sides since the start.
-resource turns: u16 = 0;
-resource leaves: bool = false;
+let mut turns: u16 = 0;
+let mut leaves: bool = false;
 
-start {
+on start {
     make_lines();
     make_wall();
     run(title);
 }
 
-script game {
+fn game() {
     curtain(TABLE);
     set_up(OPENING);
     value_pieces(LUCK[level]);
@@ -103,9 +103,9 @@ fn compute_move() {
 }
 
 // START ends the thinking with the best move so far, and then asks.
-resource interrupted: bool = false;
+let mut interrupted: bool = false;
 
-system interrupt when mode == Mode::Think {
+system interrupt if mode == Mode::Think {
     if pad.pressed.start {
         interrupted = true;
         time_left = time_left.min(1);
@@ -163,9 +163,13 @@ fn finish(end: Outcome) {
         play(DRAW);
     }
     wait(60);
+    let mut before = screen.ticks >> 2;
     while !confirmed() && !pad.pressed.start {
-        // The board turns as long as nobody goes on.
-        if !steering() && screen.ticks & 3 == 0 { turn_goal += 1; }
+        // The board turns as long as nobody goes on, at the same speed however long
+        // the frames are, but not so far ahead that the other way round is shorter.
+        let now = screen.ticks >> 2;
+        if !steering() && turn_goal - turn < 64 { turn_goal += (now - before) as u8; }
+        before = now;
         wait(1);
     }
 }

@@ -1,10 +1,10 @@
 // Made by tools/rally_art.
 
 // Where the tops begin in the sheet of the scenery, and a block that is only grass.
-const TOPS: i16 = 5120;
-const PLAIN: i16 = 11;
+let TOPS: i16 = 5120;
+let PLAIN: i16 = 11;
 // Whether a block has any tops.
-const HIGH_BLOCK: [bool; 80] = [
+let HIGH_BLOCK: [bool; 80] = [
     true, false, false, false, false, true, false, true, false, false, true, false,
     false, false, true, true, true, true, false, false, false, false, true, false,
     false, true, true, true, false, false, false, false, false, true, true, true,
@@ -16,8 +16,8 @@ const HIGH_BLOCK: [bool; 80] = [
 
 // Pixels of the world along the road, in the direction of the drive from the start
 // line on, the way the road goes there over the ground, 16 long, and its heading.
-const STOPS: u16 = 288;
-const STOP_X: [i16; 288] = [
+let STOPS: u16 = 288;
+let STOP_X: [i16; 288] = [
     368, 384, 400, 416, 432, 448, 464, 480, 496, 512, 528, 544,
     560, 576, 592, 608, 624, 640, 656, 672, 688, 704, 720, 736,
     752, 768, 780, 792, 804, 813, 821, 827, 831, 832, 831, 827,
@@ -43,7 +43,7 @@ const STOP_X: [i16; 288] = [
     64, 64, 65, 69, 75, 83, 92, 104, 116, 128, 144, 160,
     176, 192, 208, 224, 240, 256, 272, 288, 304, 320, 336, 352,
 ];
-const STOP_Y: [i16; 288] = [
+let STOP_Y: [i16; 288] = [
     832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832,
     832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832,
     832, 832, 831, 827, 821, 813, 804, 792, 780, 768, 756, 744,
@@ -69,7 +69,7 @@ const STOP_Y: [i16; 288] = [
     752, 768, 780, 792, 804, 813, 821, 827, 831, 832, 832, 832,
     832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832, 832,
 ];
-const AHEAD_X: [i16; 288] = [
+let AHEAD_X: [i16; 288] = [
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
     16, 16, 15, 14, 12, 10, 7, 5, 2, -1, -2, -5,
@@ -95,7 +95,7 @@ const AHEAD_X: [i16; 288] = [
     0, 1, 2, 5, 7, 10, 12, 14, 15, 16, 16, 16,
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
 ];
-const AHEAD_Y: [i16; 288] = [
+let AHEAD_Y: [i16; 288] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, -2, -4, -8, -11, -13, -14, -15, -16, -16, -16, -15,
@@ -121,7 +121,7 @@ const AHEAD_Y: [i16; 288] = [
     16, 16, 16, 15, 14, 13, 11, 8, 4, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
-const HEADING: [u8; 288] = [
+let HEADING: [u8; 288] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 251, 245, 235, 226, 219, 211, 205, 197, 189, 187, 179,

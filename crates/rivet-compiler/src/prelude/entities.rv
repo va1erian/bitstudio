@@ -5,21 +5,28 @@
 // `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__NOTES`,
 // `__CELLS`, `__RASTERS`, `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler.
 
-component Pos { x: fix, y: fix }
-component Sprite { image: image, frame: u8, flip: u8 }
-component Hitbox { w: fix, h: fix }
+// Where an entity is, in pixels from the corner of the screen at the upper left.
+struct Pos { x: fix, y: fix }
+
+// The picture of an entity, drawn at its `Pos` in every frame. `flip`: 1 mirrors x, 2
+// mirrors y.
+struct Sprite { image: image, frame: u8, flip: u8 }
+
+// The size of an entity for `touching`, from its `Pos` on.
+struct Hitbox { w: fix, h: fix }
+
 // Whoever stands lower on the screen is drawn in front: `feet` is how far below
 // `Pos` they touch the ground.
-component Depth { feet: i16 }
+struct Depth { feet: i16 }
 
 // ---- Entities ----
 
 // Which components each slot has. Bit 0 of `__mask` marks a slot in use.
-resource __mask: [u16; __ENTITIES] = [0; __ENTITIES];
-resource __more: [u16; __ENTITIES] = [0; __ENTITIES];
+let mut __mask: [u16; __ENTITIES] = [0; __ENTITIES];
+let mut __more: [u16; __ENTITIES] = [0; __ENTITIES];
 // Every slot from `__high` on is free, and none below `__free` is.
-resource __high: u16 = 0;
-resource __free: u16 = 0;
+let mut __high: u16 = 0;
+let mut __free: u16 = 0;
 
 fn __spawn(mask: u16, more: u16) -> Entity {
     let mut slot = __free;
@@ -64,6 +71,7 @@ fn __despawn(entity: Entity) {
     }
 }
 
+// Whether the hitboxes of two entities overlap. Both need a `Pos` and a `Hitbox`.
 fn touching(a: Entity, b: Entity) -> bool {
     a[Pos].x < b[Pos].x + b[Hitbox].w
         && b[Pos].x < a[Pos].x + a[Hitbox].w
@@ -71,22 +79,22 @@ fn touching(a: Entity, b: Entity) -> bool {
         && b[Pos].y < a[Pos].y + a[Hitbox].h
 }
 
-// A picture that is no entity: it shows for this frame only.
+// `screen.draw`: a picture that is no entity. It shows for this frame only.
 fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }
 
 // The entities with `Depth`, from the front to the back, and where they stand.
-resource __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
-resource __ground: [i16; __ENTITIES] = [0; __ENTITIES];
+let mut __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
+let mut __ground: [i16; __ENTITIES] = [0; __ENTITIES];
 
 // What is drawn first is in front.
 fn __draw() {
-    for (at: Pos, sprite: Sprite) without Depth {
+    for (at: Pos, sprite: Sprite, !Depth) {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
     }
     let mut count = 0 as u16;
-    for e @ (at: Pos, depth: Depth, Sprite) {
+    for (e: Entity, at: Pos, depth: Depth, Sprite) {
         let ground = at.y as i16 + depth.feet;
         let mut place = count;
         while place > 0 && __ground[place - 1] < ground {

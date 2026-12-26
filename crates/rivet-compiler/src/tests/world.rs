@@ -3,63 +3,64 @@
 use rivet_mir::assets::Lettering;
 use rivet_mir::{HalOp, Target};
 
-use super::{compiled, logs, run_with, try_compile};
+use super::{compiled, logs, options, run, run_with, try_compile, try_sounds, try_with};
 
-const PARTS: &str = "component Hp { n: i32 = 3, m: i32 } component Tag; component Other;";
+const PARTS: &str = "struct Hp { n: i32 = 3, m: i32 } struct Tag; struct Other;";
 
 #[test]
 fn queries_visit_what_they_ask_for() {
-    let body = "spawn (Hp { n: 1 }, Tag); spawn (Hp { n: 2 }); spawn (Tag); spawn (Hp { m: 4 }, Tag, Other);
+    let body =
+        "spawn(Hp { n: 1 }, Tag); spawn(Hp { n: 2 }); spawn(Tag); spawn(Hp { m: 4 }, Tag, Other);
         for (h: Hp, Tag) { log(h.n * 10 + h.m); }
-        for (h: Hp) without Tag { log(h.n); }
+        for (h: Hp, !Tag) { log(h.n); }
         for (h: mut Hp) { h.n += 100; }
-        for e @ (Hp, Other) { log(e[Hp].n); }";
+        for (e: Entity, Hp, Other) { log(e[Hp].n); }";
     assert_eq!(logs(PARTS, body), [10, 34, 2, 103]);
 }
 
 #[test]
 fn entities_change_while_they_are_visited() {
-    let body = "for i in 0..3 { spawn (Hp { n: i as i32 }); }
-        for e @ (h: Hp) { if h.n == 1 { despawn e; } else { e.add(Tag); } }
+    let body = "for i in 0..3 { spawn(Hp { n: i as i32 }); }
+        for (e: Entity, h: Hp) { if h.n == 1 { e.despawn(); } else { e.add(Tag); } }
         let mut n = 0; for (Tag) { n += 1; } log(n as i32);
-        let e = spawn (Hp { n: 7 }); log(e.has(Tag) as i32); log(e.alive() as i32);
+        let e = spawn(Hp { n: 7 }); log(e.has(Tag) as i32); log(e.alive() as i32);
         e.add(Tag); e.remove(Hp); log(e.has(Hp) as i32); log(e.has(Tag) as i32);
-        despawn e; log(e.alive() as i32); despawn e; let no: Entity = none; log(no.alive() as i32);";
+        e.despawn(); log(e.alive() as i32); e.despawn(); let no: Entity = none; log(no.alive() as i32);";
     assert_eq!(logs(PARTS, body), [2, 0, 1, 0, 1, 0, 0]);
 }
 
 #[test]
 fn a_full_world_gives_none() {
-    let body = "let mut made = 0; for i in 0..40 { if spawn (Hp { n: 1 }) != none { made += 1; } }
-        log(made as i32); for e @ (Hp) { despawn e; } log(__high as i32);
-        log((spawn (Tag) == none) as i32);";
+    let body = "let mut made = 0; for i in 0..40 { if spawn(Hp { n: 1 }) != none { made += 1; } }
+        log(made as i32); for (e: Entity, Hp) { e.despawn(); } log(__high as i32);
+        log((spawn(Tag) == none) as i32);";
     assert_eq!(logs(PARTS, body), [16, 0, 0]);
 }
 
 #[test]
 fn many_components_use_the_second_word() {
     let many: String = (0..20)
-        .map(|i| format!("component C{i} {{ v: i32 = {i} }}\n"))
+        .map(|i| format!("struct C{i} {{ v: i32 = {i} }}\n"))
         .collect();
-    let body = "let e = spawn (C1, C19); spawn (C19 { v: 5 }); spawn (C1 { v: 6 });
-        for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19) without C1 { log(b.v); }
-        e.remove(C19); log(e.has(C19) as i32); for (a: C1) without C19 { log(a.v); }";
+    let body = "let e = spawn(C1, C19); spawn(C19 { v: 5 }); spawn(C1 { v: 6 });
+        for (a: C1, b: C19) { log(a.v + b.v); } for (b: C19, !C1) { log(b.v); }
+        e.remove(C19); log(e.has(C19) as i32); for (a: C1, !C19) { log(a.v); }";
     assert_eq!(logs(&many, body), [20, 5, 0, 1, 6]);
 }
 
 #[test]
 fn events_reach_every_handler_with_the_same_values() {
-    let declarations = "resource n: i32 = 1; event Hit(a: i32, b: i32);
-        on Hit(a, b) { n = 50; log(a + b); } on Hit(x, y) { log(x * y); }";
-    assert_eq!(logs(declarations, "emit Hit(n + 1, 3);"), [5, 6]);
+    let declarations = "let mut n: i32 = 1; fn hit(a: i32, b: i32);
+        on hit(a, b) { n = 50; log(a + b); } on hit(x, y) { log(x * y); }";
+    assert_eq!(logs(declarations, "hit(n + 1, 3);"), [5, 6]);
 }
 
 #[test]
 fn systems_run_in_order_when_they_should() {
-    let source = "enum Mode { A, B } resource mode: Mode = Mode::A;
+    let source = "enum Mode { A, B } let mut mode: Mode = Mode::A;
         system first { log(1); if screen.ticks == 2 { mode = Mode::B; } }
-        system second when mode == Mode::B { log(2); }
-        start { log(0); }";
+        system second if mode == Mode::B { log(2); }
+        on start { log(0); }";
     assert_eq!(run_with(source, 3, &[]).logs, [0, 1, 1, 2, 1, 2]);
 }
 
@@ -72,8 +73,8 @@ fn pads_report_held_and_pressed() {
 
 #[test]
 fn sprites_are_drawn_where_they_are() {
-    let source = "sprite S: (8, 8) = \"a.png\";
-        start { log(S.frames as i32); spawn (Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
+    let source = "let S = image(\"a.png\", 8, 8);
+        on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
     let run = run_with(source, 1, &[]);
     assert_eq!(run.logs, [4]);
     assert!(
@@ -85,7 +86,7 @@ fn sprites_are_drawn_where_they_are() {
 
 #[test]
 fn a_picture_can_be_drawn_without_an_entity() {
-    let source = "sprite S: (8, 8) = \"a.png\";
+    let source = "let S = image(\"a.png\", 8, 8);
         system s { for i in 0..2 { screen.draw(S, i as u8, 5 * i, -3, 2); } }";
     let program = compiled(source);
     let calls = |f: &rivet_mir::Func| format!("{:?}", f.body).contains("Hal(None, Sprite");
@@ -104,8 +105,8 @@ fn a_picture_can_be_drawn_without_an_entity() {
 
 #[test]
 fn playfields_take_text_numbers_and_maps() {
-    let source = "tiles T = \"a.png\"; map M = \"a.map\"; const MAPS: [map; 1] = [M];
-        start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
+    let source = "let T = tiles(\"a.png\"); let M = map(\"a.map\"); let MAPS: [map; 1] = [M];
+        on start { front.text(1, 2, \"AB\"); back.number(0, 0, 70042, 6); back.map(5, 6, MAPS[0], T);
             log(M.width as i32 * 10 + M.height as i32); log(M.at(0, 1) as i32); log(M.at(2, 0) as i32);
             log(M.at(3, 0) as i32); log((T + 2 - T) as u16 as i32); }";
     let source = source.replace("log((T + 2 - T) as u16 as i32);", "");
@@ -130,11 +131,12 @@ fn playfields_take_text_numbers_and_maps() {
 
 #[test]
 fn sounds_play_fade_and_end() {
-    let source =
+    let sounds =
         "sound S { instrument: lead, vibrato: 0, volume: 2, speed: 3, decay: 4, slide: 1, notes: \"C4 . D4\" }
-        music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }
-        start { play(S); play_music(M); }";
-    let run = run_with(source, 12, &[]);
+        music M { speed: 2, track { instrument: noise, volume: 5, notes: \"C2 -\" } }";
+    let program = try_sounds(sounds, "on start { play(S); play_music(M); }", Target::Pc)
+        .unwrap_or_else(|problems| panic!("{problems:#?}"));
+    let run = run(&program, 12, &[]);
     let voices: Vec<_> = run
         .calls
         .iter()
@@ -165,7 +167,7 @@ fn sounds_play_fade_and_end() {
 
 #[test]
 fn programs_only_carry_what_they_use() {
-    let small = compiled("start { }");
+    let small = compiled("on start { }");
     assert!(
         !small
             .funcs
@@ -174,7 +176,7 @@ fn programs_only_carry_what_they_use() {
     );
     assert!(!small.tables.iter().any(|t| t.name == "__TEXT"));
     assert!(!small.globals.iter().any(|g| g.name.starts_with("Hitbox")));
-    let plain = compiled("start { front.text(1, 1, \"PLAIN\"); }");
+    let plain = compiled("on start { front.text(1, 1, \"PLAIN\"); }");
     assert_eq!(plain.assets.lettering, Lettering::default());
     assert!(!plain.tables.iter().any(|t| t.name == "__WIDTHS"));
     assert!(!plain.globals.iter().any(|g| g.name.starts_with("__letter")));
@@ -182,12 +184,15 @@ fn programs_only_carry_what_they_use() {
 
 #[test]
 fn letters_have_their_own_width() {
-    let found = logs(
-        "font: 20;",
-        "log(letter_width(105) as i32); log(letter_width(77) as i32);
-         log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
-         log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);",
-    );
+    let mut options = options(Target::Pc);
+    options.font.letters = Some(20);
+    let source = "on start {
+        log(letter_width(105) as i32); log(letter_width(77) as i32);
+        log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
+        log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);
+    }";
+    let program = try_with(source, &options).expect("it compiles");
+    let found = run(&program, 0, &[]).logs;
     let [i, m, both, end, number, digits] = found[..] else {
         panic!("{found:?}")
     };
@@ -198,7 +203,7 @@ fn letters_have_their_own_width() {
 
 #[test]
 fn targets_choose_their_branch() {
-    let source = "start { if target.snes { log(screen.width as i32); } else { log(1); } }";
+    let source = "on start { if target.snes { log(screen.width as i32); } else { log(1); } }";
     let program = try_compile(source, Target::Snes).expect("it compiles");
     let listing = program.to_string();
     assert!(
@@ -209,10 +214,10 @@ fn targets_choose_their_branch() {
 
 #[test]
 fn stages_are_values_and_sheets_are_looked_up() {
-    let source = "tiles T = \"a.png\"; sprite S: (8, 8) = \"a.png\";
-        stage ONE { T } stage TWO { S }
-        const STAGES: [stage; 2] = [TWO, ONE];
-        start { screen.stage(STAGES[0]); screen.stage(ONE);
+    let source = "let T = tiles(\"a.png\"); let S = image(\"a.png\", 8, 8);
+        let ONE = stage(T); let TWO = stage(S);
+        let STAGES: [stage; 2] = [TWO, ONE];
+        on start { screen.stage(STAGES[0]); screen.stage(ONE);
             back.put(0, 0, T.at(2)); back.put(1, 0, T + 2); }";
     let run = run_with(source, 0, &[]);
     let of = |wanted: HalOp| {
@@ -226,12 +231,12 @@ fn stages_are_values_and_sheets_are_looked_up() {
 
 #[test]
 fn depth_decides_what_is_drawn_first() {
-    let source = "sprite S: (8, 8) = \"a.png\";
+    let source = "let S = image(\"a.png\", 8, 8);
         fn stand(frame: u8, y: i16, feet: i16) {
-            spawn (Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
+            spawn(Pos { x: 0.0, y: y as fix }, Sprite { image: S, frame: frame }, Depth { feet: feet });
         }
-        start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
-            spawn (Pos, Sprite { image: S, frame: 9 }); }";
+        on start { stand(0, 10, 8); stand(1, 30, 8); stand(2, 5, 28); stand(3, 10, 8);
+            spawn(Pos, Sprite { image: S, frame: 9 }); }";
     let run = run_with(source, 1, &[]);
     let drawn = run.calls.iter().filter(|(op, _)| *op == HalOp::Sprite);
     let frames: Vec<i32> = drawn.map(|(_, values)| values[1]).collect();

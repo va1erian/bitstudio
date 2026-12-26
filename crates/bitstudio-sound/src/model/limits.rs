@@ -6,9 +6,9 @@ use rivet_project::Target;
 
 use super::{Instrument, Lane, Mark, Piece, Roll, Step};
 
-/// The highest note of the Mega Drive's FM chip, G#8; higher ones sound as that
-/// one (`rivet-m68k/tests/sound.rs`, `high_notes_keep_their_pitch_up_to_the_last`).
-pub const MEGADRIVE_TOP: u8 = 116;
+/// The highest note of the FM chip, G#8. Higher ones sound as that one, also where
+/// the chip is only imitated (`rivet_fm::LAST_PITCH`).
+pub const TOP: u8 = 116;
 
 /// What a machine cannot do with a note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,7 +16,7 @@ pub enum Limit {
     /// The Mega Drive has one noise generator, which follows the loudest voice
     /// (`noise_update` in `rivet-m68k/runtime/voice.s`).
     OneNoise,
-    /// The note is above [`MEGADRIVE_TOP`].
+    /// The note is above [`TOP`].
     TooHigh,
     /// All noise of the Super Nintendo has the pitch that was set last
     /// (`noise_pitch` in `rivet-w65816/src/runtime/sound.s`).
@@ -27,11 +27,12 @@ impl Limit {
     /// All there are.
     pub const ALL: [Limit; 3] = [Limit::OneNoise, Limit::TooHigh, Limit::OnePitch];
 
-    /// The machine that has it.
-    pub fn target(self) -> Target {
+    /// Whether `target` has it.
+    pub fn is_on(self, target: Target) -> bool {
         match self {
-            Limit::OneNoise | Limit::TooHigh => Target::MegaDrive,
-            Limit::OnePitch => Target::Snes,
+            Limit::OneNoise => target == Target::MegaDrive,
+            Limit::OnePitch => target == Target::Snes,
+            Limit::TooHigh => true,
         }
     }
 
@@ -50,9 +51,8 @@ impl Limit {
 struct Noise {
     mark: usize,
     end: u32,
-    /// Its rate on the Super Nintendo, if it is noise there.
-    snes: Option<u8>,
-    megadrive: bool,
+    /// Its rate on the Super Nintendo.
+    rate: u8,
 }
 
 /// What is wrong with the notes of `roll`, by their position in
@@ -67,32 +67,29 @@ pub fn limits(roll: &Roll, piece: &Piece, band: &[Arc<Instrument>]) -> Vec<(usiz
         let Some((instrument, pitch)) = played(mark, roll, piece, band) else {
             continue;
         };
-        let fm = instrument.fm.as_ref().map(|part| part.noise.on);
-        if fm == Some(false) && pitch > MEGADRIVE_TOP {
-            found.push((at, Limit::TooHigh));
+        let Some(voice) = &instrument.fm else {
+            continue;
+        };
+        if !voice.noise.on {
+            if pitch > TOP {
+                found.push((at, Limit::TooHigh));
+            }
+            continue;
         }
-        let wave = instrument.wave.as_ref().is_some_and(|part| part.noise.on);
         let new = Noise {
             mark: at,
             end: mark.frames.end,
             // Three rates make an octave, so four notes share one.
-            snes: wave.then_some(pitch / 4),
-            megadrive: fm == Some(true),
+            rate: pitch / 4,
         };
         sounding.retain(|noise| noise.end > mark.frames.start);
         for old in &sounding {
-            if old.megadrive && new.megadrive {
-                found.extend([(old.mark, Limit::OneNoise), (at, Limit::OneNoise)]);
-            }
-            if let (Some(one), Some(other)) = (old.snes, new.snes)
-                && one != other
-            {
+            found.extend([(old.mark, Limit::OneNoise), (at, Limit::OneNoise)]);
+            if old.rate != new.rate {
                 found.extend([(old.mark, Limit::OnePitch), (at, Limit::OnePitch)]);
             }
         }
-        if new.megadrive || new.snes.is_some() {
-            sounding.push(new);
-        }
+        sounding.push(new);
     }
     found.sort_by_key(|(at, limit)| (*at, *limit as u8));
     found.dedup();
@@ -129,10 +126,10 @@ mod tests {
     /// The limits that the first song of `text` meets, by the frame.
     fn met(text: &str) -> Vec<(u32, Limit)> {
         let book = Book::read(&[Source {
-            name: "a.rv".into(),
+            name: "a.snd".into(),
             text: text.into(),
         }]);
-        let piece = &book.pieces("a.rv")[0];
+        let piece = &book.pieces("a.snd")[0];
         assert_eq!(piece.problems.everywhere(), None);
         let roll = Roll::new(piece, 0, &[]);
         let found = limits(&roll, piece, &book.band());

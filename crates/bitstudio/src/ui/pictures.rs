@@ -90,12 +90,13 @@ impl Studio {
 
     /// The user dragged the tab at `index` out of the strip.
     pub(super) fn tab_pulled(&mut self, index: usize) {
-        match self.tabs.get(index).and_then(|tab| tab.picture()) {
-            Some(picture) => {
+        match self.tabs.get(index).map(|tab| &tab.page) {
+            Some(Page::Picture(picture)) => {
                 let editor = picture.editor.get();
                 editor.run(bitstudio_editors::PictureCommand::Move);
             }
-            None => self.say("Only pictures can move to a window of their own"),
+            Some(Page::Guide(_)) => self.detach_guide(index),
+            _ => self.say("Only pictures and the guide can have a window of their own"),
         }
     }
 

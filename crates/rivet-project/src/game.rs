@@ -2,6 +2,7 @@
 
 use crate::Problem;
 use rivet_machine::{Machine, MachineError};
+use rivet_mir::footprint::Footprint;
 use rivet_mir::{Program, Target};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,8 @@ pub struct Game {
     pub bytes: Vec<u8>,
     /// The generated code, for people.
     pub listing: String,
+    /// What takes the memories of a console; nothing on PC.
+    pub footprint: Option<Footprint>,
 }
 
 impl Game {
@@ -24,27 +27,26 @@ impl Game {
     ///
     /// When the program does not fit the machine.
     pub fn build(program: &Program) -> Result<Game, Problem> {
-        let failed = |e: &dyn std::fmt::Display| {
-            Problem::general(format!("{}: {e}", program.target.title()))
-        };
-        let (bytes, listing) = match program.target {
+        let failed = |e: &dyn std::fmt::Display| Problem::backend(program.target, e);
+        let (bytes, listing, footprint) = match program.target {
             Target::Pc => {
                 let image = rivet_pc::build(program).map_err(|e| failed(&e))?;
-                (image.to_bytes(), image.listing())
+                (image.to_bytes(), image.listing(), None)
             }
             Target::MegaDrive => {
                 let rom = rivet_m68k::build(program).map_err(|e| failed(&e))?;
-                (rom.bytes, rom.listing)
+                (rom.bytes, rom.listing, Some(rom.footprint))
             }
             Target::Snes => {
                 let rom = rivet_w65816::build(program).map_err(|e| failed(&e))?;
-                (rom.bytes, rom.listing)
+                (rom.bytes, rom.listing, Some(rom.footprint))
             }
         };
         Ok(Game {
             target: program.target,
             bytes,
             listing,
+            footprint,
         })
     }
 

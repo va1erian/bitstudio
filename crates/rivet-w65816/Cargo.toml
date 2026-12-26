@@ -8,9 +8,11 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+rivet-fm.workspace = true
 rivet-mir.workspace = true
 
 [dev-dependencies]
+spc700-emu.workspace = true
 wdc65816-emu.workspace = true
 rivet-assets.workspace = true
 rivet-compiler.workspace = true

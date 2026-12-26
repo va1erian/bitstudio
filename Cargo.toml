@@ -14,6 +14,7 @@ rivet-mir = { path = "crates/rivet-mir" }
 rivet-syntax = { path = "crates/rivet-syntax" }
 rivet-compiler = { path = "crates/rivet-compiler" }
 rivet-assets = { path = "crates/rivet-assets" }
+rivet-fm = { path = "crates/rivet-fm" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }
@@ -32,14 +33,16 @@ snes-core = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d7
 snes-config = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 jgenesis-common = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 m68000-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
+spc700-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
-xui = { git = "https://github.com/va1erian/xui", rev = "78ea09af34aacd7ea540c61eadf2489b71b3c523" }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "78ea09af34aacd7ea540c61eadf2489b71b3c523" }
-xui-canvas = { git = "https://github.com/va1erian/xui", rev = "78ea09af34aacd7ea540c61eadf2489b71b3c523" }
-xui-d2d = { git = "https://github.com/va1erian/xui", rev = "78ea09af34aacd7ea540c61eadf2489b71b3c523" }
-xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "78ea09af34aacd7ea540c61eadf2489b71b3c523" }
+xui = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
+xui-canvas = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
+xui-d2d = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
+xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
+xui-markdown = { git = "https://github.com/va1erian/xui", rev = "590e9c71d583d88bc1b28e0448b396029935240d" }
 
 base64 = "0.22"
 bincode = "2"
@@ -55,6 +58,8 @@ toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 wasm-bindgen = "=0.2.130"
 winit = "0.30"
+# Puts the icons into the Windows programs.
+winresource = { version = "0.1", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

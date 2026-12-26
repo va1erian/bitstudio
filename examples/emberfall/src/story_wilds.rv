@@ -10,17 +10,17 @@ fn fill_world() {
     if !is(Flag::BanditBeaten) { person(BANDIT, 0, 29, 20, Dir::Left, bandit); }
 }
 
-script enter_world {}
+fn enter_world() {}
 
-script to_village { warp(Area::Village, 15, 22, Dir::Up); }
+fn to_village() { warp(Area::Village, 15, 22, Dir::Up); }
 
-script to_cave { warp(Area::Cave, 18, 21, Dir::Up); }
+fn to_cave() { warp(Area::Cave, 18, 21, Dir::Up); }
 
-script road_sign {
+fn road_sign() {
     say("West of the river: Emberfall. East: do not go east.");
 }
 
-script shrine {
+fn shrine() {
     say("A small shrine. Someone still brings flowers.");
     if ask("Rest here for a moment?") {
         rest();
@@ -28,7 +28,7 @@ script shrine {
     }
 }
 
-script bandit {
+fn bandit() {
     talk("Bandit", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
     if party.gold >= 100 {
         if ask("Pay 100 gold?") {
@@ -58,7 +58,7 @@ fn fill_cave() {
     if !is(Flag::GateOpen) { thing(2, 21, 9, gate); }
     if !is(Flag::WyrmBeaten) {
         // The wyrm is larger than its cell.
-        spawn (
+        spawn(
             Pos { x: -64.0, y: 0.0 },
             Sprite { image: WYRM_ASLEEP },
             Depth { feet: 64 },
@@ -70,17 +70,17 @@ fn fill_cave() {
     spot(18, 4, altar);
 }
 
-script enter_cave {
+fn enter_cave() {
     if !is(Flag::GateOpen) { say("Cold air. Something large is breathing, far away."); }
 }
 
-script leave_cave {
+fn leave_cave() {
     if has(Item::Ember) { say("The ember glows in your bag. Time to go home."); }
 }
 
-script out_of_cave { warp(Area::World, 52, 12, Dir::Down); }
+fn out_of_cave() { warp(Area::World, 52, 12, Dir::Down); }
 
-script gate {
+fn gate() {
     if !has(Item::Key) {
         say("An iron gate, and it is locked.");
         return;
@@ -92,7 +92,7 @@ script gate {
     vanish(who);
 }
 
-script wyrm {
+fn wyrm() {
     talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
     if !battle(Group::Wyrm) { return; }
@@ -106,7 +106,7 @@ script wyrm {
     give(Item::Emberblade);
 }
 
-script altar {
+fn altar() {
     if is(Flag::WyrmBeaten) {
         say("Old letters: Fire is only lent.");
     } else {

@@ -1,7 +1,9 @@
 //! The application's messages.
 
+use super::debugger::DebuggerMsg;
+use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
-use crate::jobs::{BuildOutcome, CheckResult};
+use crate::jobs::{BuildOutcome, CheckResult, Measured};
 use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
 use std::path::PathBuf;
@@ -31,7 +33,7 @@ pub enum Cmd {
     SaveAll,
     /// Close the current tab.
     CloseTab,
-    /// Move the current tab's picture to a window of its own.
+    /// Move the current tab's picture, or the guide, to a window of its own.
     DetachTab,
     /// Quit.
     Exit,
@@ -51,6 +53,8 @@ pub enum Cmd {
     Find,
     /// Find the same text again.
     FindNext,
+    /// Go to where the word at the caret is declared or explained.
+    Definition,
     /// Edit the project's settings.
     ProjectSettings,
     /// Set the external emulators.
@@ -65,6 +69,8 @@ pub enum Cmd {
     Export,
     /// Make a web page.
     ExportWeb,
+    /// Show what the game takes of the consoles' memories.
+    Memory,
     /// Build and run.
     Run,
     /// Stop the game.
@@ -97,12 +103,40 @@ pub enum Cmd {
     Listen,
     /// Give what is chosen on the Sound face another name.
     RenameSound,
+    /// Open or close the explorer.
+    ShowExplorer,
+    /// Open or close the game's panel.
+    ShowGame,
+    /// Put the panels back where they were at first.
+    ResetPanels,
+    /// Open the guide.
+    Guide,
     /// About the program.
     About,
+    /// Make or remove a breakpoint on the caret's line.
+    ToggleBreakpoint,
+    /// Say when the breakpoint on the caret's line stops.
+    BreakpointCondition,
+    /// Remove every breakpoint.
+    RemoveBreakpoints,
+    /// Build the PC game and run it under the debugger.
+    Debug,
+    /// Let a stopped game go on.
+    Continue,
+    /// Stop a debugged game where it is.
+    Break,
+    /// Step to the next line.
+    StepOver,
+    /// Step, into a function too.
+    StepInto,
+    /// Run until the function is done.
+    StepOut,
+    /// Open or close the debugger's panel.
+    ShowDebugger,
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 45] = [
+pub const COMMANDS: [Cmd; 61] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -124,6 +158,7 @@ pub const COMMANDS: [Cmd; 45] = [
     Cmd::SelectAll,
     Cmd::Find,
     Cmd::FindNext,
+    Cmd::Definition,
     Cmd::ProjectSettings,
     Cmd::Emulators,
     Cmd::OpenFolder,
@@ -131,6 +166,7 @@ pub const COMMANDS: [Cmd; 45] = [
     Cmd::BuildAll,
     Cmd::Export,
     Cmd::ExportWeb,
+    Cmd::Memory,
     Cmd::Run,
     Cmd::Stop,
     Cmd::Pause,
@@ -147,7 +183,21 @@ pub const COMMANDS: [Cmd; 45] = [
     Cmd::SwitchFace,
     Cmd::Listen,
     Cmd::RenameSound,
+    Cmd::ShowExplorer,
+    Cmd::ShowGame,
+    Cmd::ResetPanels,
+    Cmd::Guide,
     Cmd::About,
+    Cmd::ToggleBreakpoint,
+    Cmd::BreakpointCondition,
+    Cmd::RemoveBreakpoints,
+    Cmd::Debug,
+    Cmd::Continue,
+    Cmd::Break,
+    Cmd::StepOver,
+    Cmd::StepInto,
+    Cmd::StepOut,
+    Cmd::ShowDebugger,
 ];
 
 /// What a build is for.
@@ -157,6 +207,8 @@ pub enum Purpose {
     Build,
     /// To run it in the game view.
     Run,
+    /// To run it under the debugger.
+    Debug,
     /// To open it in another emulator.
     Emulator,
 }
@@ -178,6 +230,14 @@ pub enum Msg {
     TreeToggle(usize, bool),
     /// A tab was selected.
     TabSelected(usize),
+    /// A tab was clicked with the middle button.
+    TabMiddleClicked(usize),
+    /// The user moved, resized or closed a panel.
+    PanelsMoved,
+    /// Something was clicked in the guide.
+    Guide(GuideMsg),
+    /// The guide's own window has something to say.
+    GuideNews(GuideNews),
     /// A tab was dragged out of the strip.
     TabPulled(usize),
     /// The picture in the tab with this number got or lost unsaved changes.
@@ -188,10 +248,15 @@ pub enum Msg {
     PicturesMoved,
     /// The text in the editor with this number changed.
     Edited(u64),
+    /// The margin of the editor with this number was clicked beside this line,
+    /// counting from 0.
+    GutterClicked(u64, usize),
     /// Time passed.
     Tick,
     /// A check finished.
     Checked(Box<CheckResult>),
+    /// What the game takes of the consoles' memories is known.
+    Measured(Measured),
     /// A build finished.
     Built(Box<BuildOutcome>, Purpose),
     /// A row of the problems list was chosen.
@@ -222,4 +287,6 @@ pub enum Msg {
     SoundNews,
     /// A picture or map editor wrote its file.
     AssetSaved,
+    /// Something was done on the Debugger panel.
+    Debugger(DebuggerMsg),
 }

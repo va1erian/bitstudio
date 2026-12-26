@@ -1,42 +1,42 @@
 // The cars. The place of one is the pixel of the world it stands on.
 
 // From east on, clockwise.
-sprite RED: (24, 24) = "gfx/red.png";
-sprite BLUE: (24, 24) = "gfx/blue.png";
-sprite YELLOW: (24, 24) = "gfx/yellow.png";
+let RED = image("gfx/red.png", 24, 24);
+let BLUE = image("gfx/blue.png", 24, 24);
+let YELLOW = image("gfx/yellow.png", 24, 24);
 
 // The numbers in SURFACE.
-const GRASS: i16 = 1;
-const SOLID: i16 = 2;
+let GRASS: i16 = 1;
+let SOLID: i16 = 2;
 
 // A step to the south is shorter on the screen than one to the east: `SQUASH` in
 // tools/rally_art/space.py, which the pictures are rendered with, is 1 less this.
-const SHORTER: fix = 0.25;
+let SHORTER: fix = 0.25;
 // Where a car stands in its picture: `CAR_AT` in tools/rally_art/space.py.
-const STANDS_X: i16 = 10;
-const STANDS_Y: i16 = 16;
+let STANDS_X: i16 = 10;
+let STANDS_Y: i16 = 16;
 
 // 64 times the sine of each 64th of a turn. Long multiplications with `sin` are too slow
 // for a Super Nintendo with so many cars.
-const SINE: [i16; 64] = [
+let SINE: [i16; 64] = [
     0, 6, 12, 19, 24, 30, 36, 41, 45, 49, 53, 56, 59, 61, 63, 64,
     64, 64, 63, 61, 59, 56, 53, 49, 45, 41, 36, 30, 24, 19, 12, 6,
     0, -6, -12, -19, -24, -30, -36, -41, -45, -49, -53, -56, -59, -61, -63, -64,
     -64, -64, -63, -61, -59, -56, -53, -49, -45, -41, -36, -30, -24, -19, -12, -6,
 ];
 
-const CARS: u16 = 6;
+let CARS: u16 = 6;
 // Car 0 is the player's, and the only red one.
-const LOOKS: [image; 6] = [RED, BLUE, YELLOW, BLUE, YELLOW, BLUE];
+let LOOKS: [image; 6] = [RED, BLUE, YELLOW, BLUE, YELLOW, BLUE];
 
-const ON_GRASS: fix = 0.8;
-const REVERSE: fix = -0.7;
+let ON_GRASS: fix = 0.8;
+let REVERSE: fix = -0.7;
 
 // Cars nearer than this touch.
-const TOUCH_X: i16 = 14;
-const TOUCH_Y: i16 = 9;
+let TOUCH_X: i16 = 14;
+let TOUCH_Y: i16 = 9;
 
-component Car {
+struct Car {
     number: u16,
     x: fix,
     y: fix,
@@ -55,21 +55,21 @@ component Car {
 }
 
 // The places in whole pixels, for the cars to look at each other.
-resource place_x: [i16; 6] = [0; 6];
-resource place_y: [i16; 6] = [0; 6];
+let mut place_x: [i16; 6] = [0; 6];
+let mut place_y: [i16; 6] = [0; 6];
 // Where other cars push each one.
-resource push_x: [i16; 6] = [0; 6];
-resource push_y: [i16; 6] = [0; 6];
+let mut push_x: [i16; 6] = [0; 6];
+let mut push_y: [i16; 6] = [0; 6];
 // When the player's car last touched another.
-resource knocked: u16 = 0;
+let mut knocked: u16 = 0;
 
 // The place of the car that is last at the start, in the middle of the road.
-const LAST_X: i16 = 278;
-const ROAD_Y: i16 = 832;
+let LAST_X: i16 = 278;
+let ROAD_Y: i16 = 832;
 // The cars are so far apart along the road.
-const APART: i16 = 13;
+let APART: i16 = 13;
 // These bits are set in a place that is not in the world.
-const OUTSIDE: i16 = -1024;
+let OUTSIDE: i16 = -1024;
 
 // Two and two behind the start line, the player last.
 fn line_up() {
@@ -83,7 +83,7 @@ fn line_up() {
         push_y[i] = 0;
         let stop = nearest_stop(place_x[i], place_y[i]);
         passed_stops[i] = stop as i16 - STOPS as i16;
-        spawn (
+        spawn(
             Car {
                 number: i,
                 x: place_x[i] as fix,
@@ -101,15 +101,15 @@ fn line_up() {
 
 // The frames of the game. `screen.ticks` leaves some out if one is late, and could then
 // give always the same cars their turn.
-resource frames: u16 = 0;
+let mut frames: u16 = 0;
 
 system count_frames { frames += 1; }
 
 // Half of the cars steer in a frame, and the others in the next: a Super Nintendo is
 // too slow for all.
-system steer when mode == Mode::Race {
+system steer if mode == Mode::Race {
     let turn = frames & 1;
-    for e @ (car: mut Car, sprite: mut Sprite) {
+    for (e: Entity, car: mut Car, sprite: mut Sprite) {
         let i = car.number;
         if i & 1 == turn {
             let far_x = between(place_x[i], STOP_X[car.stop]);
@@ -162,7 +162,7 @@ fn feel_ground(e: Entity, i: u16) {
     }
 }
 
-system drive when mode == Mode::Race {
+system drive if mode == Mode::Race {
     for (car: mut Car) {
         let i = car.number;
         car.x += car.step_x + push_x[i] as fix;
@@ -176,7 +176,7 @@ system drive when mode == Mode::Race {
     look_at(place_x[0], place_y[0]);
 }
 
-system show_cars when mode != Mode::Pause {
+system show_cars if mode != Mode::Pause {
     // As `between`, with all that is the same for each car worked out before.
     let half = WORLD_SIDE / 2;
     let west = view.x - half;
@@ -190,7 +190,7 @@ system show_cars when mode != Mode::Pause {
 
 // Cars that touch push each other apart, a pixel in a frame. They are compared in the
 // frames in which the player's car does not steer.
-system bump when mode == Mode::Race && frames & 1 == 1 {
+system bump if mode == Mode::Race && frames & 1 == 1 {
     for i in 0..CARS {
         push_x[i] = 0;
         push_y[i] = 0;

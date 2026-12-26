@@ -3,18 +3,19 @@
 enum Job { Knight, Mage, Ranger }
 enum Stat { Might, Agility, Body, Mind, Luck }
 
-const SEATS: i16 = 3;
-const STATS: i16 = 5;
-const STAT_NAMES: [text; 5] = ["Might", "Agility", "Body", "Mind", "Luck"];
-const JOB_NAMES: [text; 3] = ["Knight", "Mage", "Ranger"];
-const HERO_NAMES: [text; 3] = ["Bran", "Lyra", "Finn"];
+let SEATS: i16 = 3;
+let STATS: i16 = 5;
+let STAT_NAMES: [text; 5] = ["Might", "Agility", "Body", "Mind", "Luck"];
+let JOB_NAMES: [text; 3] = ["Knight", "Mage", "Ranger"];
+let HERO_NAMES: [text; 3] = ["Bran", "Lyra", "Finn"];
 
-resource party {
+struct Party {
     size: i16 = 0,
     gold: i32 = 30,
 }
+let mut party = Party {};
 
-resource hero {
+struct Hero {
     job: [Job; 3] = [Job::Knight, Job::Mage, Job::Ranger],
     level: [i16; 3] = [1; 3],
     // Experience that is not spent yet.
@@ -28,6 +29,7 @@ resource hero {
     weapon: [Item; 3] = [Item::Dagger, Item::Staff, Item::Dagger],
     armor: [Item; 3] = [Item::Tunic; 3],
 }
+let mut hero = Hero {};
 
 fn stat(who: i16, which: Stat) -> i16 {
     hero.stats[who * STATS + which as i16]

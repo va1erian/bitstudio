@@ -473,6 +473,7 @@ pub fn program(seed: u64) -> Program {
         title: format!("seed {seed}"),
         files: Vec::new(),
         entry: FuncId(generator.funcs.len() as u16 - 1),
+        at_blank: None,
         globals: generator.globals,
         tables: generator.tables,
         funcs: generator.funcs,

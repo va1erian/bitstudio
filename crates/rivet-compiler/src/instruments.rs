@@ -1,19 +1,16 @@
-//! Instruments: declarations checked and turned into what each machine plays.
+//! Instruments: declarations checked and turned into what a program carries.
 //!
-//! An instrument has a part for the FM chip of the Mega Drive and one for the
-//! wavetables of the other machines. A program carries only the part for its
-//! target, and only of the instruments its notes name. Those that come with
-//! the language are in `instruments.rv`; a program may use their names for its
+//! An instrument is written for the FM chip of the Mega Drive, and the other
+//! machines play it too. A program carries only those its notes name, and for the
+//! Super Nintendo, which plays recordings, at which notes. Those that come with
+//! the language are in `instruments.snd`; a program may use their names for its
 //! own.
 
 use std::collections::HashMap;
 
 use rivet_mir::Target;
-use rivet_mir::instruments::{
-    Envelope, FmInstrument, FmPatch, MAX_HARMONICS, MAX_LEVEL, MAX_WAVES, Operator, WaveInstrument,
-    WaveSource, Wavetable,
-};
-use rivet_syntax::ast::{Expr, ExprKind, File, Group, Item, Setting};
+use rivet_mir::instruments::{FmInstrument, FmPatch, MAX_RECORDINGS, NoteRange, Operator};
+use rivet_syntax::ast::{Expr, ExprKind, Group, Setting, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::context::{Checked, Context};
@@ -21,9 +18,6 @@ use crate::listing::{Literal, Usage};
 use crate::settings::{self, Field};
 use crate::sound;
 use crate::types::Type;
-
-/// The longest wavetable.
-pub const MAX_SWEEP: usize = 16;
 
 /// The most instruments that notes can use: their numbers are bytes, and the
 /// Mega Drive's runtime has a use for the last.
@@ -34,10 +28,9 @@ pub const MAX_USED: usize = 255;
 pub struct Instrument {
     /// What tracks use unless they say otherwise.
     pub manner: Manner,
-    /// The pitch it has when `notes` name it.
-    pub note: Option<u16>,
-    fm: Option<FmInstrument>,
-    wave: Option<WaveInstrument>,
+    /// The MIDI number of the note it has when `notes` name it.
+    pub note: Option<u8>,
+    fm: FmInstrument,
 }
 
 /// How the prelude plays the notes of an instrument.
@@ -58,31 +51,36 @@ pub struct Instruments<'a> {
     known: HashMap<&'a str, (u16, Option<Instrument>)>,
     /// The names of those that notes use, in the order of their numbers.
     used: Vec<&'a str>,
-    /// How many waves the used ones have.
-    waves: usize,
-    pub fm: Vec<FmInstrument>,
-    pub wave: Vec<WaveInstrument>,
+    /// Those, as they are carried.
+    pub carried: Vec<FmInstrument>,
+    /// The notes each of them is struck at.
+    pub ranges: Vec<Option<NoteRange>>,
 }
 
 impl Instruments<'_> {
-    /// The pitch that `name` has in `notes`, if it is an instrument with one.
-    pub fn note_of(&self, name: &str) -> Option<u16> {
+    /// The note that `name` has in `notes`, if it is an instrument with one.
+    pub fn note_of(&self, name: &str) -> Option<u8> {
         self.known.get(name)?.1.as_ref()?.note
     }
 
     /// The room taken so far.
     pub fn usage(&self) -> Usage {
+        let struck = self.carried.iter().zip(&self.ranges);
+        let recordings = struck.filter_map(|(instrument, range)| match instrument {
+            FmInstrument::Noise => None,
+            FmInstrument::Patch(_) => Some((*range)?.parts().len()),
+        });
         Usage {
             instruments: self.used.len(),
-            waves: self.waves,
+            recordings: recordings.sum(),
         }
     }
 }
 
 /// Checks every declaration. The language's own come first in `trees`.
-pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File]) {
+pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
     for item in trees.iter().flat_map(|f| &f.items) {
-        let Item::Instrument(group) = item else {
+        let SoundItem::Instrument(group) = item else {
             continue;
         };
         let name = &group.name;
@@ -118,38 +116,29 @@ pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Ins
             format!("a program has at most {MAX_USED} instruments"),
         );
     }
-    carry(cx, span, name, &instrument)?;
     cx.instruments.used.push(name);
+    cx.instruments.carried.push(instrument.fm.clone());
+    cx.instruments.ranges.push(None);
     Ok((index as u16, instrument))
 }
 
-/// Puts the target's part of an instrument in the program.
-fn carry(cx: &mut Context<'_>, span: Span, name: &str, instrument: &Instrument) -> Checked<()> {
-    let missing = |part: &str| {
-        let message = format!("the instrument `{name}` cannot be played on this machine");
-        (message, format!("give it a `{part} {{ .. }}` part"))
-    };
-    if cx.target == Target::MegaDrive {
-        let Some(fm) = &instrument.fm else {
-            let (message, help) = missing("fm");
-            return cx.error_help(span, message, help);
-        };
-        cx.instruments.fm.push(fm.clone());
-        return Ok(());
+/// Notes that the instrument `number` is struck at these pitches, by what is at
+/// `span`.
+pub fn struck(cx: &mut Context<'_>, span: Span, number: u16, pitches: impl Iterator<Item = u16>) {
+    let before = cx.instruments.usage().recordings;
+    let range = &mut cx.instruments.ranges[usize::from(number)];
+    for pitch in pitches {
+        *range = Some(range.map_or(NoteRange::of(pitch), |range| range.with(pitch)));
     }
-    let Some(wave) = &instrument.wave else {
-        let (message, help) = missing("wave");
-        return cx.error_help(span, message, help);
-    };
-    let before = cx.instruments.waves;
-    cx.instruments.waves += wave.table().map_or(0, |table| table.waves.len());
-    if before <= MAX_WAVES && cx.instruments.waves > MAX_WAVES {
-        let message = format!("the instruments have more than {MAX_WAVES} waves together");
+    let after = cx.instruments.usage().recordings;
+    let full = before <= MAX_RECORDINGS && after > MAX_RECORDINGS;
+    if full && cx.target == Target::Snes {
+        let message = format!("the instruments need more than {MAX_RECORDINGS} recordings");
+        let help = "there is one for each instrument and every two octaves it plays";
         // Said once, and the rest is still counted, to tell how many are too many.
-        cx.problems.push(Diagnostic::new(span, message));
+        let problem = Diagnostic::new(span, message).help(help);
+        cx.problems.push(problem);
     }
-    cx.instruments.wave.push(wave.clone());
-    Ok(())
 }
 
 fn instrument<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Instrument> {
@@ -162,31 +151,18 @@ fn instrument<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Instrument>
             return unknown(cx, setting, "`decay`, `slide`, `vibrato` and `note`");
         }
     }
-    let mut made = Instrument {
-        manner,
-        note,
-        fm: None,
-        wave: None,
-    };
+    let mut voice = None;
     for part in &group.groups {
-        match part.name.text.as_str() {
-            "fm" => made.fm = Some(fm(cx, part)?),
-            "wave" => made.wave = Some(wave(cx, part)?),
-            _ => {
-                return cx.error(
-                    part.name.span,
-                    "an instrument has an `fm` and a `wave` part",
-                );
-            }
+        if part.name.text != "fm" || voice.is_some() {
+            let help = "every machine plays it";
+            return cx.error_help(part.name.span, "an instrument has one `fm` part", help);
         }
+        voice = Some(fm(cx, part)?);
     }
-    if made.fm.is_none() && made.wave.is_none() {
-        return cx.error(
-            group.name.span,
-            "an instrument needs an `fm` or a `wave` part",
-        );
-    }
-    Ok(made)
+    let Some(fm) = voice else {
+        return cx.error(group.name.span, "an instrument needs an `fm` part");
+    };
+    Ok(Instrument { manner, note, fm })
 }
 
 impl Manner {
@@ -202,13 +178,13 @@ impl Manner {
     }
 }
 
-fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u16> {
-    let pitch = match &value.kind {
-        ExprKind::Str(text) => sound::pitch(text),
+fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u8> {
+    let note = match &value.kind {
+        ExprKind::Str(text) => sound::midi(text),
         _ => None,
     };
-    match pitch {
-        Some(pitch) => Ok(pitch),
+    match note {
+        Some(note) => Ok(note),
         None => cx.error(value.span, "this is one note, such as \"C2\""),
     }
 }
@@ -310,89 +286,4 @@ fn no_blocks(cx: &mut Context<'_>, group: &Group) -> Checked<()> {
         Some(inner) => cx.error(inner.name.span, "there are no blocks here"),
         None => Ok(()),
     }
-}
-
-fn wave<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<WaveInstrument> {
-    no_blocks(cx, group)?;
-    let noise = is_noise(cx, group)?;
-    if noise {
-        let numbers = numbers(cx, others(group, &["noise"]), &settings::ENVELOPE)?;
-        return Ok(WaveInstrument {
-            envelope: envelope(numbers),
-            source: WaveSource::Noise,
-        });
-    }
-    let waves = harmonics(cx, group)?;
-    let [attack, decay, sustain, fade, release, cycles, sweep, repeat] =
-        numbers(cx, others(group, &["noise", "waves"]), &WAVE)?;
-    if cycles == 3 {
-        return cx.error(group.name.span, "`cycles` is 1, 2 or 4");
-    }
-    let Some(repeat_from) = waves.len().checked_sub(repeat as usize) else {
-        return cx.error(group.name.span, "`repeat` is more than there are waves");
-    };
-    let source = WaveSource::Table(Wavetable {
-        waves,
-        cycles: cycles as u8,
-        sweep: sweep as u8,
-        repeat_from: repeat_from as u8,
-    });
-    Ok(WaveInstrument {
-        envelope: envelope([attack, decay, sustain, fade, release]),
-        source,
-    })
-}
-
-/// The settings of a `wave` that is not noise.
-const WAVE: [Field; 8] = {
-    let [attack, decay, sustain, fade, release] = settings::ENVELOPE;
-    let [cycles, sweep, repeat] = settings::SWEEP;
-    [attack, decay, sustain, fade, release, cycles, sweep, repeat]
-};
-
-fn envelope(numbers: [i16; 5]) -> Envelope {
-    let [attack, decay, sustain, fade, release] = numbers.map(|number| number as u8);
-    Envelope {
-        attack,
-        decay,
-        sustain,
-        fade,
-        release,
-    }
-}
-
-/// The levels of the harmonics of each wave: `waves: "99 50 33 | 99 20"`.
-fn harmonics(cx: &mut Context<'_>, group: &Group) -> Checked<Vec<Vec<u8>>> {
-    let Some(setting) = group.settings.iter().find(|s| s.key.text == "waves") else {
-        return cx.error(group.name.span, "`waves` is missing");
-    };
-    let span = setting.value.span;
-    let ExprKind::Str(text) = &setting.value.kind else {
-        return cx.error(span, "waves are written as a string");
-    };
-    let mut waves = Vec::new();
-    for wave in text.split('|') {
-        let mut levels = Vec::new();
-        for word in wave.split_whitespace() {
-            match word.parse().ok().filter(|level| *level <= MAX_LEVEL) {
-                Some(level) => levels.push(level),
-                None => {
-                    let message = format!("`{word}` is not a level from 0 to {MAX_LEVEL}");
-                    return cx.error(span, message);
-                }
-            }
-        }
-        if levels.len() > MAX_HARMONICS || levels.iter().all(|&level| level == 0) {
-            let message = format!(
-                "a wave has the levels of up to {MAX_HARMONICS} harmonics, not all of them 0"
-            );
-            return cx.error(span, message);
-        }
-        waves.push(levels);
-    }
-    if waves.len() > MAX_SWEEP {
-        let message = format!("an instrument has at most {MAX_SWEEP} waves");
-        return cx.error(span, message);
-    }
-    Ok(waves)
 }

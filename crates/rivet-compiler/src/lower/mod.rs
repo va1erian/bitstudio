@@ -8,6 +8,7 @@
 
 mod call;
 mod control;
+mod debug;
 mod entity;
 mod expr;
 mod member;
@@ -17,12 +18,13 @@ mod stmt;
 
 use std::collections::HashMap;
 
-use rivet_mir::{Expr as Mir, Func, LocalId, SourceLine, Stmt, Ty};
+use rivet_mir::{Expr as Mir, Func, LocalId, Stmt, Ty};
 use rivet_syntax::ast::{Block, Expr, Name};
 use rivet_syntax::{LineIndex, Span};
 
 use self::control::Goal;
 use crate::context::{Checked, Context, Reported};
+use crate::debug::FunctionRecorder;
 use crate::fold;
 use crate::types::Type;
 
@@ -85,6 +87,8 @@ pub struct Lowerer<'c, 'a> {
     out: Vec<Stmt>,
     loops: u32,
     ret: Type,
+    /// Only in a debug compile.
+    debug: Option<&'c mut FunctionRecorder>,
 }
 
 impl<'c, 'a> Lowerer<'c, 'a> {
@@ -100,15 +104,16 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             out: Vec::new(),
             loops: 0,
             ret,
+            debug: None,
         }
     }
 
-    /// Lowers a function that does nothing unless `when` holds.
+    /// Lowers a function that does nothing unless `condition` holds.
     pub fn function(
         mut self,
         name: &str,
         params: &[(&'a Name, Type)],
-        when: Option<&'a Expr>,
+        condition: Option<&'a Expr>,
         body: &'a Block,
     ) -> Func {
         self.distinct(params.iter().map(|(name, _)| *name));
@@ -124,11 +129,13 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 },
             );
         }
-        if let Some(when) = when {
-            self.line(when.span);
-            let condition = self.typed(when, Type::Bool).unwrap_or(fold::bool(true));
+        if let Some(condition) = condition {
+            self.line(condition.span);
+            let holds = self
+                .typed(condition, Type::Bool)
+                .unwrap_or(fold::bool(true));
             self.out
-                .push(Stmt::If(condition, Vec::new(), vec![Stmt::Return(None)]));
+                .push(Stmt::If(holds, Vec::new(), vec![Stmt::Return(None)]));
         }
         if let Ok(value) = self.block(body, Goal::Want(Some(self.ret))) {
             self.finish(body, value);
@@ -143,7 +150,9 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn finish(&mut self, body: &Block, value: Value) {
-        if value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
+        // A result type that does not exist was reported with the signature.
+        let unknown = self.ret == Type::Never;
+        if unknown || value.ty == Type::Never || self.ret == Type::Unit && value.ty == Type::Unit {
             return;
         }
         let end = Span {
@@ -163,6 +172,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     fn bind(&mut self, name: &'a str, local: Local) {
+        self.record_local(name, local);
         let scope = self.scopes.last_mut().expect("a function has a scope");
         scope.names.insert(name, local);
     }
@@ -186,7 +196,13 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     /// Runs `body` in a scope of its own.
     fn scoped<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
         self.scopes.push(Scope::default());
+        if let Some(debug) = &mut self.debug {
+            debug.enter();
+        }
         let result = body(self);
+        if let Some(debug) = &mut self.debug {
+            debug.leave();
+        }
         let scope = self.scopes.pop().expect("pushed above");
         self.free.extend(scope.locals);
         result
@@ -324,19 +340,19 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         self.same(value.ty, wanted, expr.span)?;
         Ok(value.expr)
     }
-
-    fn line(&mut self, span: Span) {
-        if let Some(index) = self.lines.get(usize::from(span.file)) {
-            let line = index.line(span.start) as u32 + 1;
-            self.out.push(Stmt::Line(SourceLine {
-                file: span.file,
-                line,
-            }));
-        }
-    }
 }
 
 impl<'a> Context<'a> {
+    /// Evaluates a constant expression whose type it tells itself, as the value
+    /// of a `let` without a type does.
+    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, i32)> {
+        let value = Lowerer::new(self, &[], Type::Unit).expr(expr, None)?;
+        match fold::constant(&value.expr) {
+            Some(number) => Ok((value.ty, number)),
+            None => self.error(expr.span, "this must be known when the program is compiled"),
+        }
+    }
+
     /// Evaluates a constant expression of type `ty`.
     pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
         let value = Lowerer::new(self, &[], Type::Unit).typed(expr, ty)?;

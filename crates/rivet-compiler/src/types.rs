@@ -14,7 +14,7 @@ pub enum Type {
     Entity,
     Tile,
     /// Tiles with more than one palette, by the position of their first cell in
-    /// the cells table. It has no name: only `tiles` declares one.
+    /// the cells table.
     Sheet,
     Stage,
     Color,
@@ -49,6 +49,7 @@ impl Type {
             "fix" => Type::Fix,
             "Entity" => Type::Entity,
             "tile" => Type::Tile,
+            "tiles" => Type::Sheet,
             "stage" => Type::Stage,
             "color" => Type::Color,
             "image" => Type::Image,

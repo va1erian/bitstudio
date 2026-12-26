@@ -6,7 +6,10 @@
 
 use std::fmt::Write as _;
 
+use rivet_mir::footprint::{Area, Memory};
+
 use crate::asm::{self, Output};
+use crate::data::{Block, Kind};
 use crate::{BuildError, math};
 
 const ROM_BASE: u32 = 0xC0_0000;
@@ -24,9 +27,9 @@ const PARTS: [&str; 10] = [
     include_str!("runtime/video.s"),
     include_str!("runtime/letters.s"),
     include_str!("runtime/canvas.s"),
+    include_str!("runtime/shapes.s"),
     include_str!("runtime/lines.s"),
     include_str!("runtime/sprite.s"),
-    include_str!("runtime/sound.s"),
     include_str!("runtime/apu.s"),
 ];
 
@@ -122,17 +125,25 @@ fn shorten_calls(functions: &mut [Function], at: &[u32]) {
     }
 }
 
+/// An assembled ROM.
+pub(crate) struct Linked {
+    pub code: Output,
+    /// What is in it.
+    pub rom: Area,
+}
+
 /// Assembles the whole ROM: the program, its data and the runtime, with what
 /// single `lines` need if the program has them.
 pub(crate) fn link(
     prelude: &str,
     init: &str,
     mut functions: Vec<Function>,
-    data: Vec<String>,
+    data: Vec<Block>,
     lines: bool,
-) -> Result<Output, BuildError> {
+) -> Result<Linked, BuildError> {
     let runtime = runtime(prelude, init, lines);
-    let mut space = Space::new(measure(&runtime)?)?;
+    let library = measure(&runtime)?;
+    let mut space = Space::new(library)?;
     let mut at = Vec::with_capacity(functions.len());
     for function in &functions {
         let size = measure(&function.text)?;
@@ -146,16 +157,37 @@ pub(crate) fn link(
         at.push(space.take(size)?);
     }
     let mut places = Vec::with_capacity(data.len());
+    let (mut pictures, mut sounds, mut tables) = (0, 0, 0);
     for block in &data {
-        places.push(space.take(measure(block)?)?);
+        let size = measure(&block.text)?;
+        places.push(space.take(size)?);
+        *match block.kind {
+            Kind::Pictures => &mut pictures,
+            Kind::Sounds => &mut sounds,
+            Kind::Tables => &mut tables,
+        } += size;
     }
     shorten_calls(&mut functions, &at);
     let mut source = runtime;
-    let texts = functions.iter().map(|f| &f.text).chain(&data);
+    let texts = functions
+        .iter()
+        .map(|f| &f.text)
+        .chain(data.iter().map(|b| &b.text));
     for (text, address) in texts.zip(at.iter().chain(&places)) {
         let _ = write!(source, "\n.org ${address:06X}\n{text}");
     }
-    Ok(asm::assemble(&source, false)?)
+    let code = asm::assemble(&source, false)?;
+    // Calls became shorter since the functions were measured.
+    let functions = code.len() as u32 - library - pictures - sounds - tables;
+    let parts = [
+        ("Code", functions),
+        ("Pictures", pictures),
+        ("Sounds and songs", sounds),
+        ("Maps, texts and tables", tables),
+        ("Library", library),
+    ];
+    let rom = Area::new(Memory::Rom, BANKS << 16, parts);
+    Ok(Linked { code, rom })
 }
 
 /// The ROM image with its header, vectors and checksum.

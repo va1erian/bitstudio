@@ -1,7 +1,7 @@
 // What a piece is worth, by the square it stands on: hundredths of a pawn.
 
 // The left half of the board, from White's first rank on. The right one mirrors it.
-const PLACES: [i16; 224] = [
+let PLACES: [i16; 224] = [
     // Pawns want to go on, those in the middle first.
     0, 0, 0, 0, 5, 10, 8, -18, 4, 0, -4, 2, 0, 0, 8, 22,
     6, 8, 14, 28, 14, 18, 28, 36, 50, 55, 60, 65, 0, 0, 0, 0,

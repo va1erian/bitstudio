@@ -1,6 +1,7 @@
 //! The names a project's sources declare.
 
-use rivet_syntax::ast::{Field, Function, Item, Name};
+use rivet_compiler::is_sound_file;
+use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, SoundItem, Variable};
 use std::collections::BTreeMap;
 use xui_code_editor::CompletionKind;
 
@@ -35,9 +36,9 @@ pub struct Index {
 }
 
 impl Index {
-    /// Reads every source, then the instruments that come with the language.
-    /// Code with mistakes contributes what parses.
-    pub fn build<'a>(sources: impl IntoIterator<Item = &'a str>) -> Index {
+    /// Reads every source, given by its name and text, then the instruments that
+    /// come with the language. Code with mistakes contributes what parses.
+    pub fn build<'a>(sources: impl IntoIterator<Item = (&'a str, &'a str)>) -> Index {
         let mut index = Index::default();
         use CompletionKind::Property;
         for (component, fields) in [
@@ -53,9 +54,28 @@ impl Index {
                 index.member(component, Entry::new(field, *ty, Property));
             }
         }
-        for source in sources.into_iter().chain([rivet_compiler::INSTRUMENTS]) {
+        // Globals that are structs, whose fields may be declared later.
+        let mut instances = Vec::new();
+        let language = [("instruments.snd", rivet_compiler::INSTRUMENTS)];
+        for (name, source) in sources.into_iter().chain(language) {
+            if is_sound_file(name) {
+                index.sounds(source);
+                continue;
+            }
             let (file, _) = rivet_syntax::parse(0, source);
-            file.items.iter().for_each(|item| index.item(item));
+            for item in &file.items {
+                index.item(item);
+                if let Item::Let(global) = item
+                    && let ExprKind::Struct(init) = &global.value.kind
+                {
+                    instances.push((global.name.text.clone(), init.name.text.clone()));
+                }
+            }
+        }
+        for (global, of) in instances {
+            if let Some(fields) = index.members.get(&of).cloned() {
+                index.members.insert(global, fields);
+            }
         }
         index
     }
@@ -89,17 +109,42 @@ impl Index {
         }
     }
 
+    /// A constant or a global; what an asset has depends on what made it.
+    fn variable(&mut self, variable: &Variable) {
+        use CompletionKind::{Method, Variable as Value};
+        let name = &variable.name;
+        let Some(asset) = asset(variable) else {
+            self.global(name, described(variable), Value);
+            return;
+        };
+        self.global(name, asset, Value);
+        match asset {
+            "image" => self.constants(name, &["width", "height", "frames"]),
+            "tiles" => self.member(&name.text, Entry::new("at", "(n) -> tile", Method)),
+            "map" => {
+                self.constants(name, &["width", "height"]);
+                self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
+            }
+            _ => {}
+        }
+    }
+
+    /// The names a sound file declares.
+    fn sounds(&mut self, source: &str) {
+        for item in rivet_syntax::parse_sounds(0, source).0.items {
+            let (group, detail) = match &item {
+                SoundItem::Sound(group) => (group, "sound"),
+                SoundItem::Music(group) => (group, "music"),
+                SoundItem::Instrument(group) => (group, "instrument"),
+            };
+            self.global(&group.name, detail, CompletionKind::Variable);
+        }
+    }
+
     fn item(&mut self, item: &Item) {
-        use CompletionKind::{Function as Call, Method, Module, Other, Variable};
+        use CompletionKind::{Function as Call, Module, Other, Variable};
         match item {
-            Item::Const(v) => self.global(&v.name, format!("const {}", v.ty.name.text), Variable),
-            Item::Resource(v) => {
-                self.global(&v.name, format!("resource {}", v.ty.name.text), Variable);
-            }
-            Item::ResourceGroup(name, fields) => {
-                self.global(name, "resource", Module);
-                self.fields(name, fields);
-            }
+            Item::Let(v) => self.variable(v),
             Item::Enum(name, variants) => {
                 self.global(name, "enum", Module);
                 for variant in variants {
@@ -107,37 +152,38 @@ impl Index {
                     self.member(&name.text, entry);
                 }
             }
-            Item::Component(name, fields) => {
-                self.global(name, "component", Module);
+            Item::Struct(name, fields) => {
+                self.global(name, "struct", Module);
                 self.fields(name, fields);
             }
-            Item::Event(name, _) => self.global(name, "event", Other),
-            Item::Function(function) => self.global(&function.name, signature(function), Call),
-            Item::Script(name, _) => self.global(name, "script", Variable),
-            Item::Sprite(name, ..) => {
-                self.global(name, "sprite", Variable);
-                self.constants(name, &["width", "height", "frames"]);
+            Item::Function(function) => {
+                let kind = if function.body.is_some() { Call } else { Other };
+                self.global(&function.name, signature(function), kind);
             }
-            Item::Tiles(name, _) => {
-                self.global(name, "tiles", Variable);
-                self.member(&name.text, Entry::new("at", "(n) -> tile", Method));
-            }
-            Item::Stage(name, _) => self.global(name, "stage", Variable),
-            Item::Map(name, _) => {
-                self.global(name, "map", Variable);
-                self.constants(name, &["width", "height"]);
-                self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
-            }
-            Item::Sound(sound) => self.global(&sound.name, "sound", Variable),
-            Item::Music(song) => self.global(&song.name, "music", Variable),
-            Item::Instrument(made) => self.global(&made.name, "instrument", Variable),
-            Item::System(..)
-            | Item::Start(..)
-            | Item::Handler(..)
-            | Item::Font(_)
-            | Item::Canvas(_) => {}
+            Item::System(..) | Item::Handler(..) => {}
         }
     }
+}
+
+/// The asset that the value of a `let` declares: `image`, `tiles`, `map` or
+/// `stage`.
+fn asset(variable: &Variable) -> Option<&str> {
+    match &variable.value.kind {
+        ExprKind::Call(name, _) if !variable.mutable => Some(name.text.as_str())
+            .filter(|name| ["image", "tiles", "map", "stage"].contains(name)),
+        _ => None,
+    }
+}
+
+/// `let` or `let mut`, and the type if the declaration tells it.
+fn described(variable: &Variable) -> String {
+    let word = if variable.mutable { "let mut" } else { "let" };
+    let written = variable.ty.as_ref().map(|ty| &ty.name.text);
+    let of = match &variable.value.kind {
+        ExprKind::Struct(init) => Some(&init.name.text),
+        _ => written,
+    };
+    of.map_or(word.to_owned(), |of| format!("{word} {of}"))
 }
 
 fn signature(function: &Function) -> String {

@@ -253,6 +253,47 @@ impl Gen<'_> {
         }
     }
 
+    /// Computes the low word of `expr` into A if it is a value shifted right by one
+    /// byte or two: that is a word in memory, and no others are needed.
+    pub(super) fn upper_word(&mut self, expr: &Expr) -> bool {
+        let shifted = |expr: &Expr, wanted| match expr {
+            Expr::Binary(op, _, a, b) if *op == wanted => match **b {
+                Expr::Const(count, _) => Some(((**a).clone(), count)),
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some((mut a, mut right)) = shifted(expr, BinOp::Shr) else {
+            return false;
+        };
+        // To the left before means less to the right, but for bits above the word.
+        if let Some((inner, left @ 0..=16)) = shifted(&a, BinOp::Shl)
+            && right == 16
+        {
+            (a, right) = (inner, right - left);
+        }
+        if right != 8 && right != 16 {
+            return false;
+        }
+        let [low, high] = self.value32(&a);
+        match (&low, &high) {
+            _ if right == 16 => self.load(&high),
+            (Operand::Mem(l), Operand::Mem(h)) if *h == l + 2 => {
+                self.load(&Operand::Mem(l + 1));
+            }
+            _ => {
+                let at = Operand::Mem(self.temp(2));
+                self.load(&high);
+                self.shift_by(BinOp::Shl, Ty::U16, 8);
+                self.out.with("sta", &at);
+                self.load(&low);
+                self.shift_by(BinOp::Shr, Ty::U16, 8);
+                self.out.with("ora", &at);
+            }
+        }
+        true
+    }
+
     /// Replaces A by 0 or `$FFFF` according to its sign.
     fn sign_of_a(&mut self) {
         self.out.op("asl");

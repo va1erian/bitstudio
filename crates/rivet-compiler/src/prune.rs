@@ -64,6 +64,24 @@ fn visit_stmt(stmt: &Stmt, see: &mut impl FnMut(&Stmt)) {
     }
 }
 
+/// What [`unused`] did to the numbers of functions and variables.
+pub struct Renumbering {
+    funcs: Kept,
+    globals: Kept,
+}
+
+impl Renumbering {
+    /// The new number of the function that was `old`, if it is left.
+    pub fn func(&self, old: usize) -> Option<u16> {
+        self.funcs.find(old)
+    }
+
+    /// The new number of a variable, if it is left.
+    pub fn global(&self, old: GlobalId) -> Option<GlobalId> {
+        self.globals.find(old.index()).map(GlobalId)
+    }
+}
+
 /// New numbers for what is kept.
 struct Kept(Vec<Option<u16>>);
 
@@ -83,6 +101,10 @@ impl Kept {
         self.0[usize::from(old)].expect("only used things are referred to")
     }
 
+    fn find(&self, old: usize) -> Option<u16> {
+        self.0.get(old).copied().flatten()
+    }
+
     fn retain<T>(&self, items: &mut Vec<T>) {
         let mut index = 0;
         items.retain(|_| {
@@ -94,9 +116,10 @@ impl Kept {
 
 /// Removes functions that cannot run, and the variables and tables that only
 /// they used.
-pub fn unused(program: &mut Program) {
+pub fn unused(program: &mut Program) -> Renumbering {
     let mut funcs = vec![false; program.funcs.len()];
     let mut waiting = vec![program.entry];
+    waiting.extend(program.at_blank);
     while let Some(id) = waiting.pop() {
         if std::mem::replace(&mut funcs[id.index()], true) {
             continue;
@@ -138,7 +161,13 @@ pub fn unused(program: &mut Program) {
             },
         );
     }
-    program.entry.0 = funcs.get(program.entry.0);
+    for id in [&mut program.entry]
+        .into_iter()
+        .chain(&mut program.at_blank)
+    {
+        id.0 = funcs.get(id.0);
+    }
+    Renumbering { funcs, globals }
 }
 
 /// Visits, and may change, every reference in a function.

@@ -6,14 +6,24 @@ use rivet_syntax::ast::{Expr, Name};
 
 use super::{Lowerer, Value};
 use crate::builtins;
-use crate::context::{Checked, Symbol};
+use crate::context::{Checked, START, Symbol};
+use crate::declared;
 use crate::raster;
 use crate::types::Type;
 
+pub(super) const START_IS_NOT_YOURS: &str =
+    "`start` happens once, when the program begins; a program cannot call it";
+
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        if name.text == "rgb" {
-            return self.rgb(name, args);
+        if name.text == "color" {
+            return self.color(name, args);
+        }
+        if declared::CONSTRUCTORS.contains(&name.text.as_str()) {
+            return self.misplaced_asset(name);
+        }
+        if name.text == "spawn" {
+            return self.spawn(name.span, args);
         }
         if name.text == "gradient" {
             let at = raster::gradient(self.cx, name, args)?;
@@ -25,14 +35,23 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
-            Some(Symbol::Script(_, func)) => {
-                self.arguments(name.span, &name.text, &[], args)?;
-                Ok(self.emit_call(func, Type::Unit, Vec::new()))
+            Some(Symbol::Event(_)) if self.is_start(&name.text, name.span) => {
+                self.cx.error(name.span, START_IS_NOT_YOURS)
+            }
+            Some(Symbol::Event(id)) => self.emit(name, id, args),
+            _ if name.text == "rgb" => {
+                let message = "there is no `rgb`; write `color(..)`";
+                self.cx.error(name.span, message)
             }
             _ => self
                 .cx
                 .error(name.span, format!("there is no function `{}`", name.text)),
         }
+    }
+
+    /// Whether the program names the event that only its entry may call.
+    pub(super) fn is_start(&self, name: &str, span: Span) -> bool {
+        name == START && span.file != crate::PRELUDE_FILE
     }
 
     /// Calls a function with some arguments already known.
@@ -76,22 +95,42 @@ impl<'a> Lowerer<'_, 'a> {
         Value::new(ret, Mir::Local(result))
     }
 
+    /// The function of the prelude that `name` stands for. Sounds and
+    /// instruments are read before functions are declared, where there is none.
+    pub(super) fn prelude_function(&mut self, name: &str, span: Span) -> Checked<usize> {
+        match self.cx.symbol(name) {
+            Some(Symbol::Function(id)) => Ok(id),
+            _ => {
+                let message = "this must be known when the program is compiled";
+                self.cx.error(span, message)
+            }
+        }
+    }
+
     /// Calls a function of the prelude with checked arguments.
-    pub(super) fn call_prelude(&mut self, name: &str, args: Vec<Mir>) -> Value {
-        let Some(Symbol::Function(id)) = self.cx.symbol(name) else {
-            unreachable!("the prelude declares {name}");
-        };
+    pub(super) fn call_prelude(
+        &mut self,
+        name: &str,
+        span: Span,
+        args: Vec<Mir>,
+    ) -> Checked<Value> {
+        let id = self.prelude_function(name, span)?;
         let info = &self.cx.functions[id];
         debug_assert_eq!(info.params.len(), args.len());
-        self.emit_call(info.id, info.ret, args)
+        Ok(self.emit_call(info.id, info.ret, args))
     }
 
-    pub(super) fn run_prelude(&mut self, name: &str, args: Vec<Mir>) {
-        self.call_prelude(name, args);
+    fn misplaced_asset(&mut self, name: &Name) -> Checked<Value> {
+        let word = &name.text;
+        let message = format!(
+            "`{word}(..)` declares an asset, so it can only be the whole value of a top-level `let`"
+        );
+        let help = format!("write `let NAME = {word}(..);` at the top of a file, and use `NAME`");
+        self.cx.error_help(name.span, message, help)
     }
 
-    /// `rgb(red, green, blue)` with constants.
-    fn rgb(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+    /// `color(red, green, blue)` with constants.
+    fn color(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         let parts = self.cx.color_parts(name.span, args)?;
         Ok(Value::constant(
             Type::Color,
@@ -124,12 +163,8 @@ impl<'a> Lowerer<'_, 'a> {
         result.map_or_else(Value::unit, |id| Value::new(Type::U16, Mir::Local(id)))
     }
 
-    pub(super) fn emit(&mut self, event: &Name, args: &'a [Expr]) -> Checked<()> {
-        let Some(Symbol::Event(id)) = self.cx.symbol(&event.text) else {
-            return self
-                .cx
-                .error(event.span, format!("there is no event `{}`", event.text));
-        };
+    /// Runs the handlers of an event, which gives no value.
+    fn emit(&mut self, event: &Name, id: usize, args: &'a [Expr]) -> Checked<Value> {
         let params = self.cx.events[id].params.clone();
         let mut values = self.arguments(event.span, &event.text, &params, args)?;
         let handlers = self.cx.events[id].handlers.clone();
@@ -141,6 +176,6 @@ impl<'a> Lowerer<'_, 'a> {
             let args = values.iter().map(|v| v.expr.clone()).collect();
             self.out.push(Stmt::Call(None, handler, args));
         }
-        Ok(())
+        Ok(Value::unit())
     }
 }

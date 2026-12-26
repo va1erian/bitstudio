@@ -24,7 +24,7 @@ touch push each other apart.
 | `world.rv` | the world on the playfields |
 | `cars.rv`, `drivers.rv` | how cars drive, and who steers them |
 | `race.rv`, `hud.rv` | laps, places and times, and the signs that show them |
-| `dust.rv`, `sound.rv` | what the wheels throw up, music and effects |
+| `dust.rv`, `sound.snd` | what the wheels throw up, music and effects |
 | `track.rv` | the road, made with the pictures |
 
 ## A world larger than a playfield
@@ -36,7 +36,7 @@ the screen.
 
 A Super Nintendo has no time to spare with six cars, so the work is spread over frames: a
 row takes four, half of the cars steer in each, and one driver looks at one other car at
-a time. Now and then, a few times in a race, it still shows a picture twice.
+a time.
 
 ## From models to tiles
 

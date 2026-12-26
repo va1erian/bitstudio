@@ -1,23 +1,23 @@
-// What is on the playfields, the boat, the words and the music.
+// What is on the playfields, the boat and the words.
 
-tiles COAST = "gfx/coast.png";
-tiles LIGHTS = "gfx/lights.png";
-sprite BOAT: (32, 32) = "gfx/boat.png";
+let COAST = tiles("gfx/coast.png");
+let LIGHTS = tiles("gfx/lights.png");
+let BOAT = image("gfx/boat.png", 32, 32);
 
-map HILLS = "maps/hills.map";
-map CLOUDS = "maps/clouds.map";
-map SEA = "maps/sea.map";
-map SUN = "maps/sun.map";
-map MOON = "maps/moon.map";
-map GLITTER = "maps/glitter.map";
-map SIGN = "maps/sign.map";
+let HILLS = map("maps/hills.map");
+let CLOUDS = map("maps/clouds.map");
+let SEA = map("maps/sea.map");
+let SUN = map("maps/sun.map");
+let MOON = map("maps/moon.map");
+let GLITTER = map("maps/glitter.map");
+let SIGN = map("maps/sign.map");
 
-const COLUMNS: i16 = screen.width / 8;
-const SUN_COLUMN: i16 = COLUMNS * 5 / 8;
-const SUN_ROW: i16 = 8;
+let COLUMNS: i16 = screen.width / 8;
+let SUN_COLUMN: i16 = COLUMNS * 5 / 8;
+let SUN_ROW: i16 = 8;
 
 // Of one length, so that each covers the one before.
-const WORDS: [text; 5] = [
+let WORDS: [text; 5] = [
     "  ALL TOGETHER   A: ONE BY ONE  ",
     " GRADIENT: A COLOUR FOR A LINE  ",
     "   BARS: COPPER, EVERY FRAME    ",
@@ -25,16 +25,9 @@ const WORDS: [text; 5] = [
     "  WAVES: A SCROLL FROM A SINE   ",
 ];
 
-music TIDE {
-    speed: 9,
-    track { instrument: harp, volume: 13, notes: "D4 A4 D5 F5 E5 D5 A4 F4 | C4 G4 C5 E5 D5 C5 G4 E4 | A#3 F4 A#4 D5 C5 A#4 F4 D4 | A3 E4 A4 C#5 E5 C#5 A4 E4" }
-    track { instrument: bass, volume: 14, notes: "D2 - - D2 - - A2 - | C2 - - C2 - - G2 - | A#2 - - A#2 - - F2 - | A2 - - A2 - - E2 -" }
-    track { volume: 11, notes: "kick . hat . snare . hat ." }
-}
-
 // Pictures made since the count began, and when that was.
-resource pictures: i32 = 0;
-resource counted_from: u16 = 0;
+let mut pictures: i32 = 0;
+let mut counted_from: u16 = 0;
 
 fn make_coast() {
     back.map(0, 13, HILLS, COAST);

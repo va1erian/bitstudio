@@ -1,10 +1,13 @@
 // ---- Frames ----
 
-resource __ticks: u16 = 0;
-resource __held: u16 = 0;
-resource __held2: u16 = 0;
-resource __pressed: u16 = 0;
-resource __pressed2: u16 = 0;
+// What `on start` adds to. The program's entry calls it before the first frame.
+fn start();
+
+let mut __ticks: u16 = 0;
+let mut __held: u16 = 0;
+let mut __held2: u16 = 0;
+let mut __pressed: u16 = 0;
+let mut __pressed2: u16 = 0;
 
 fn __frame() {
     if __COLORS && (__bars != 0 || __stale[0]) { __show_colors(); }
@@ -19,10 +22,7 @@ fn __frame() {
     __held2 = held2;
     // How long a player takes is what makes numbers random.
     __seed += held + __ticks;
-    // Music keeps its tempo when the game drops frames.
-    for i in 0..passed.min(4) {
-        __sound_tick();
-    }
+    if !__PLAYS_SCORES && !__CALLS_AT_BLANKS { __sound_tick(); }
 }
 
 // ---- Scripts ----
@@ -32,12 +32,14 @@ fn __frame() {
 // system can never wait: it would call itself.
 
 // The scripts that wait for their turn, in a ring.
-resource __queue: [script; 8] = [none; 8];
-resource __first: u16 = 0;
-resource __waiting: u16 = 0;
+let mut __queue: [script; 8] = [none; 8];
+let mut __first: u16 = 0;
+let mut __waiting: u16 = 0;
 // Whether a script runs or is about to.
-resource __scripted: bool = false;
+let mut __scripted: bool = false;
 
+// Puts a script in the queue, which holds 8. It starts after the systems of this
+// frame; `none` does nothing.
 fn run(what: script) {
     if what != none && __waiting < 8 {
         __queue[(__first + __waiting) & 7] = what;
@@ -53,6 +55,7 @@ fn __next_script() -> script {
     next
 }
 
+// Goes on after so many frames. Systems run and the screen is drawn in between.
 fn wait(frames: u16) {
     for i in 0..frames {
         __turn();

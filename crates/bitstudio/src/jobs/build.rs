@@ -1,6 +1,7 @@
 //! Building the project for one machine or all of them.
 
 use super::guarded;
+use rivet_pc::debug::DebugImage;
 use rivet_project::{Game, Problem, Project, Target, export_page, export_player};
 use std::path::{Path, PathBuf};
 
@@ -35,6 +36,8 @@ pub struct BuildOutcome {
     pub problems: Vec<Problem>,
     /// The games that were built, with where they were written.
     pub games: Vec<(Game, PathBuf)>,
+    /// The PC game built for the debugger, which is nowhere on disk.
+    pub debug: Option<DebugImage>,
 }
 
 /// Builds what is on disk, stopping at the first machine that fails.
@@ -45,17 +48,39 @@ pub fn run(request: &BuildRequest) -> BuildOutcome {
     };
     for &target in &request.targets {
         if let Err(problems) = guarded(|| one(request, target, &mut outcome)) {
-            outcome
-                .lines
-                .push(format!("{}: build failed", target.title()));
-            outcome
-                .lines
-                .extend(problems.iter().map(ToString::to_string));
-            outcome.problems = problems;
+            outcome.fail(target, problems);
             break;
         }
     }
     outcome
+}
+
+/// Builds what is on disk in the folder `root` for the PC's debugger, writing
+/// nothing. A request of its own, as there is nothing to export and no other
+/// machine to debug.
+pub fn run_debug(root: &Path) -> BuildOutcome {
+    let mut outcome = BuildOutcome {
+        root: root.to_owned(),
+        ..BuildOutcome::default()
+    };
+    let built = guarded(|| Project::open(root).map_err(|p| vec![p])?.build_debug());
+    match built {
+        Ok(image) => {
+            let line = format!("{}: built for debugging", Target::Pc.title());
+            outcome.lines.push(line);
+            outcome.debug = Some(image);
+        }
+        Err(problems) => outcome.fail(Target::Pc, problems),
+    }
+    outcome
+}
+
+impl BuildOutcome {
+    fn fail(&mut self, target: Target, problems: Vec<Problem>) {
+        self.lines.push(format!("{}: build failed", target.title()));
+        self.lines.extend(problems.iter().map(ToString::to_string));
+        self.problems = problems;
+    }
 }
 
 fn one(
@@ -75,6 +100,11 @@ fn one(
         path.display(),
         game.bytes.len()
     ));
+    let sizes = game
+        .footprint
+        .iter()
+        .map(|f| format!("    {}", f.summary()));
+    outcome.lines.extend(sizes);
     if let Some(export) = &request.export
         && target == Target::Pc
     {
@@ -117,6 +147,21 @@ mod tests {
         request.export = Some(Export::Program(folder.path().join("no-player")));
         let outcome = run(&request);
         assert!(outcome.problems[0].message.contains("cannot export"));
+    }
+
+    #[test]
+    fn a_debug_build_writes_nothing() {
+        let folder = TempFolder::new("debug-build");
+        TEMPLATES[1].create(folder.path(), "T").unwrap();
+        let outcome = run_debug(folder.path());
+        assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
+        assert!(outcome.debug.is_some() && outcome.games.is_empty());
+        assert_eq!(outcome.lines, ["PC: built for debugging"]);
+        assert!(!folder.path().join("build").exists());
+        std::fs::write(folder.path().join("src/main.rv"), "on start {").unwrap();
+        let outcome = run_debug(folder.path());
+        assert!(outcome.debug.is_none() && !outcome.problems.is_empty());
+        assert_eq!(outcome.lines[0], "PC: build failed");
     }
 
     #[test]

@@ -6,8 +6,9 @@ use std::collections::HashSet;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
 
-/// Until the coast is on the screen, with all its rows.
-const STARTING: u32 = 30;
+/// Until the coast is on the screen, with all its rows. The Super Nintendo gets its
+/// instruments before.
+const STARTING: u32 = 45;
 /// Twelve hours of 128 frames.
 const DAY: u32 = 12 * 128;
 

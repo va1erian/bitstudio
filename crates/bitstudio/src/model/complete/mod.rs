@@ -4,7 +4,7 @@ mod index;
 
 pub use index::{Entry, Index};
 
-use super::highlight::DECLARATIONS;
+use super::highlight::{DECLARATIONS, SOUND_WORDS};
 use rivet_compiler::COMPLETIONS;
 use rivet_syntax::{KEYWORDS, Token, TokenKind, lex_line};
 use xui_code_editor::CompletionKind;
@@ -18,9 +18,9 @@ pub struct Offer {
     pub entries: Vec<Entry>,
 }
 
-/// The offer for the word ending at the character offset `caret` of `text`,
-/// or none inside a comment or a string.
-pub fn offer(index: &Index, text: &str, caret: usize) -> Option<Offer> {
+/// The offer for the word ending at the character offset `caret` of `text`, a
+/// sound file if `sounds`; none inside a comment or a string.
+pub fn offer(index: &Index, text: &str, caret: usize, sounds: bool) -> Option<Offer> {
     let caret_byte = text
         .char_indices()
         .nth(caret)
@@ -60,6 +60,7 @@ pub fn offer(index: &Index, text: &str, caret: usize) -> Option<Offer> {
             .and_then(|owner| index.members.get(owner.text))
             .cloned()
             .unwrap_or_default(),
+        _ if sounds => in_sound_file(index),
         _ => anywhere(index, text),
     };
     (!entries.is_empty()).then_some(Offer { start, entries })
@@ -131,6 +132,7 @@ fn methods() -> Vec<Entry> {
         ("add", "(Component)"),
         ("remove", "(Component)"),
         ("alive", "() -> bool"),
+        ("despawn", "()"),
     ]
     .map(|(word, detail)| Entry::new(word, detail, CompletionKind::Method))
     .to_vec()
@@ -150,6 +152,13 @@ fn builtins(owner: &str) -> impl Iterator<Item = Entry> {
         })
 }
 
+/// The names a setting of a sound file can use, and the words of sound files.
+fn in_sound_file(index: &Index) -> Vec<Entry> {
+    let mut entries = index.globals.clone();
+    entries.extend(SOUND_WORDS.map(|k| Entry::new(k, "keyword", CompletionKind::Keyword)));
+    entries
+}
+
 /// Everything that can stand on its own, the project's names first.
 fn anywhere(index: &Index, text: &str) -> Vec<Entry> {
     let mut entries = index.globals.clone();
@@ -167,11 +176,17 @@ fn anywhere(index: &Index, text: &str) -> Vec<Entry> {
     entries
 }
 
-/// The names `let` and `for` introduce in this file.
+/// The names `let`, `for` and `name: Entity` introduce in this file.
 fn locals(text: &str) -> Vec<Entry> {
     let mut found = Vec::new();
     for line in text.split('\n') {
         let (tokens, _) = lex_line(line, false);
+        let entities = tokens.windows(3).filter(|w| w[1].text == ":");
+        found.extend(
+            entities
+                .filter(|w| w[0].kind == TokenKind::Ident && w[2].text == "Entity")
+                .map(|w| Entry::new(w[0].text, "local", CompletionKind::Variable)),
+        );
         let mut words = tokens.iter().map(|t| (t.kind, t.text));
         while let Some((_, word)) = words.next() {
             if word == "let" || word == "for" {
@@ -192,17 +207,18 @@ fn locals(text: &str) -> Vec<Entry> {
 mod tests {
     use super::*;
 
-    const SOURCE: &str = "component Speed { x: fix = 0.0, y: fix }\n\
-        resource game { score: i32 = 0 }\n\
+    const SOURCE: &str = "struct Speed { x: fix = 0.0, y: fix }\n\
+        struct Game { score: i32 = 0 }\n\
+        let mut game = Game {};\n\
         enum Mode { Play, Over }\n\
-        sprite STAR: (8, 8) = \"a.png\";\n\
+        let STAR = image(\"a.png\", 8, 8);\n\
         fn boost(a: fix) -> fix { a }\n\
         system s { for (v: mut Speed) { } }\n";
 
     fn words(typed: &str) -> Vec<String> {
         let text = format!("{SOURCE}{typed}");
-        let index = Index::build([text.as_str()]);
-        let offer = offer(&index, &text, text.chars().count());
+        let index = Index::build([("a.rv", text.as_str())]);
+        let offer = offer(&index, &text, text.chars().count(), false);
         offer.map_or(Vec::new(), |o| {
             o.entries.into_iter().map(|e| e.word).collect()
         })
@@ -233,6 +249,12 @@ mod tests {
     }
 
     #[test]
+    fn a_query_names_its_entity() {
+        let found = words("system t { for (ball: Entity, Speed) {\n  bal");
+        assert!(found.contains(&"ball".to_owned()));
+    }
+
+    #[test]
     fn nothing_in_comments_and_strings() {
         assert!(words("// fro").is_empty());
         assert!(words("/* a\n fro").is_empty());
@@ -244,6 +266,6 @@ mod tests {
     fn the_start_counts_characters() {
         let index = Index::default();
         let text = "\"é\" fro";
-        assert_eq!(offer(&index, text, 7).unwrap().start, 4);
+        assert_eq!(offer(&index, text, 7, false).unwrap().start, 4);
     }
 }

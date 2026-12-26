@@ -1,11 +1,11 @@
 // The words around the board.
 
-const LEFT: i16 = VIEW_X;
-const RIGHT_END: i16 = VIEW_X + canvas.width / 8;
-const TOP_LINE: i16 = 1;
-const BOTTOM: i16 = 23;
+let LEFT: i16 = VIEW_X;
+let RIGHT_END: i16 = VIEW_X + canvas.width / 8;
+let TOP_LINE: i16 = 1;
+let BOTTOM: i16 = 23;
 
-const KIND_NAMES: [text; 7] = ["      ", "PAWN  ", "KNIGHT", "BISHOP", "ROOK  ", "QUEEN ", "KING  "];
+let KIND_NAMES: [text; 7] = ["      ", "PAWN  ", "KNIGHT", "BISHOP", "ROOK  ", "QUEEN ", "KING  "];
 
 fn clear_line(row: i16) {
     front.fill(0, row, screen.width / 8, 1, blank);
@@ -33,11 +33,13 @@ fn show_status() {
     }
     clear_line(TOP_LINE + 2);
     if in_check() { centred(TOP_LINE + 2, "CHECK!"); }
-    centred(BOTTOM + 2, if is_human() { "A:MOVE  B:BACK  C+<>:TURN" } else { "C+<>:TURN  START:LEAVE" });
+    centred(BOTTOM + 2, if is_human() { "A:MOVE  B:BACK  C+PAD:LOOK" } else { "C+PAD:LOOK  START:LEAVE" });
 }
 
 fn show_thinking() {
     centred(BOTTOM, "I AM THINKING...");
+    // Against a player the camera has to wait, see may_steer.
+    if players != Players::Nobody { centred(BOTTOM + 2, "START:LEAVE"); }
 }
 
 fn show_square() {
@@ -90,5 +92,5 @@ fn show_end(end: Outcome) {
     };
     centred(TOP_LINE + 2, words);
     centred(BOTTOM, "PRESS START");
-    centred(BOTTOM + 2, "C+<>:TURN");
+    centred(BOTTOM + 2, "C+PAD:LOOK");
 }

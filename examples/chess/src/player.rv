@@ -1,15 +1,15 @@
 // Choosing a move with the pad.
 
-resource cursor: u8 = 0x14;
+let mut cursor: u8 = 0x14;
 // The square of the piece that is to go.
-resource picked: u8 = NOWHERE;
+let mut picked: u8 = NOWHERE;
 // Frames until a direction that is held counts again.
-resource repeat: u8 = 0;
+let mut repeat: u8 = 0;
 
 // One rank up on the screen, by the quarter the camera looks from, and one file
 // to the right.
-const UP: [u8; 4] = [16, 1, 240, 255];
-const RIGHT: [u8; 4] = [1, 240, 255, 16];
+let UP: [u8; 4] = [16, 1, 240, 255];
+let RIGHT: [u8; 4] = [1, 240, 255, 16];
 
 // Either pad will do: two players may share one.
 fn confirmed() -> bool { pad.pressed.a || pad2.pressed.a }
@@ -131,16 +131,33 @@ fn mark_squares(from: u8) {
 
 // ---- The camera ----
 
-// Turns the camera a little for each picture of the board.
-system steer {
-    if steering() && mode != Mode::Title && is_drawn() {
+// How far it moves from one picture to the next, of 256.
+let TURN_STEP: u8 = if target.pc { 2 } else if target.megadrive { 5 } else { 7 };
+let TILT_STEP: u8 = if target.pc { 1 } else if target.megadrive { 2 } else { 3 };
+
+// While the computer thinks, all time is for that. Where nobody plays, it always
+// does, and there is nothing to do but to look around.
+fn may_steer() -> bool {
+    mode != Mode::Title && (mode != Mode::Think || players == Players::Nobody)
+}
+
+// Takes a step before a picture is begun. Tells whether the camera is on its way.
+fn move_camera() -> bool {
+    let steered = steering() && may_steer();
+    if job != IDLE { return steered || turn != turn_goal; }
+    let before = tilt;
+    if steered {
         if pad.left || pad2.left { turn_goal = turn + TURN_STEP; }
         if pad.right || pad2.right { turn_goal = turn - TURN_STEP; }
+        if pad.up || pad2.up { tilt = (tilt + TILT_STEP).min(HIGHEST); }
+        if pad.down || pad2.down { tilt = (tilt - TILT_STEP).max(LOWEST); }
     }
-    if turn != turn_goal && is_drawn() {
+    let moves = turn != turn_goal;
+    if moves {
         // The short way round: more than half a turn ahead is behind.
         let ahead = turn_goal - turn;
         if ahead < 128 { turn += ahead.min(TURN_STEP); } else { turn -= (0 - ahead).min(TURN_STEP); }
-        out_of_date = true;
     }
+    if moves || tilt != before { out_of_date = true; }
+    moves || steered
 }

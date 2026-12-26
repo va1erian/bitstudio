@@ -1,7 +1,7 @@
 //! Projects on disk, from template to running game.
 
 use rivet_machine::Pad;
-use rivet_project::{Project, TEMPLATES, Target, Template, Unsaved};
+use rivet_project::{Game, Project, TEMPLATES, Target, Template, Unsaved};
 use std::path::PathBuf;
 
 /// A folder that is removed when the test ends.
@@ -63,7 +63,7 @@ fn problems_point_into_unsaved_text() {
     let folder = Folder::new("unsaved");
     let empty = Template::find("empty").expect("it exists");
     let project = empty.create(&folder.0, "A game").expect("created");
-    let text = "start {\n    é = 1;\n}\n";
+    let text = "on start {\n    é = 1;\n}\n";
     let unsaved = Unsaved::from([("src/main.rv".into(), text.into())]);
     let problems = project.check(Target::Pc, &unsaved).expect_err("a mistake");
     let place = problems[0].place.as_ref().expect("a place");
@@ -77,12 +77,47 @@ fn problems_point_into_unsaved_text() {
 }
 
 #[test]
+fn a_sheet_that_nothing_set_is_one_blank_tile() {
+    let folder = Folder::new("no-sheet");
+    let empty = Template::find("empty").expect("it exists");
+    let project = empty.create(&folder.0, "A game").expect("created");
+    // No picture is a painting, so there are no other tiles to look up.
+    let text = "struct A { sheet: tiles }
+        on start { let e = spawn(A); front.put(0, 0, e[A].sheet.at(0)); }";
+    let unsaved = Unsaved::from([("src/main.rv".into(), text.into())]);
+    for target in Target::ALL {
+        let program = project.check(target, &unsaved).expect("it compiles");
+        let game = Game::build(&program).expect("it fits");
+        let mut machine = game.machine().expect("it loads");
+        for _ in 0..10 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+    }
+}
+
+#[test]
+fn problems_of_the_settings_name_the_manifest() {
+    let folder = Folder::new("settings");
+    let empty = Template::find("empty").expect("it exists");
+    let mut project = empty.create(&folder.0, "A game").expect("created");
+    project.manifest.font.file = Some("gfx/none.png".into());
+    project.save_manifest().expect("saved");
+    let project = Project::open(&folder.0).expect("it opens");
+    let problems = project.check(Target::Pc, &Unsaved::new());
+    let problem = problems.expect_err("no font").remove(0);
+    assert_eq!(problem.place, None);
+    let found = problem.to_string();
+    let wanted = "rivet.toml: `[font]`: cannot read `gfx/none.png`";
+    assert!(found.starts_with(wanted), "{found}");
+}
+
+#[test]
 fn assets_stay_inside_the_project() {
     let folder = Folder::new("inside");
     let empty = Template::find("empty").expect("it exists");
     let project = empty.create(&folder.0, "A game").expect("created");
     for path in ["../a.png", "/a.png", "C:/a.png", "gfx\\\\a.png"] {
-        let text = format!("tiles T = \"{path}\"; start {{ back.put(0, 0, T); }}");
+        let text = format!("let T = tiles(\"{path}\"); on start {{ back.put(0, 0, T); }}");
         let unsaved = Unsaved::from([("src/main.rv".into(), text.into_bytes())]);
         let problems = project.check(Target::Pc, &unsaved).expect_err(path);
         assert!(

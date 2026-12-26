@@ -1,10 +1,12 @@
 //! The tree of the project's files and the changes made to them.
 
+use super::debugger::is_code;
 use super::form::{Form, Purpose};
 use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
+use rivet_compiler::is_sound_file;
 use std::path::Path;
 use std::sync::Arc;
 use xui::Ui;
@@ -19,6 +21,7 @@ fn icon(node: &Node) -> Lucide {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
+        FileKind::Text if is_sound_file(&node.name) => Lucide::Disc,
         FileKind::Text => Lucide::FileText,
     }
 }
@@ -157,8 +160,13 @@ impl Studio {
 
     pub(super) fn new_file_form(&mut self, ui: &Ui<Msg>) {
         if self.project.is_some() {
-            let name = format!("{}new.rv", self.folder_for("src/"));
-            let form = Form::new("New file", "Create", Purpose::NewFile).text("Name", &name);
+            // Beside a sound file another one is likely wanted.
+            let sounds = self.selected.as_deref().is_some_and(is_sound_file);
+            let extension = if sounds { "snd" } else { "rv" };
+            let name = format!("{}new.{extension}", self.folder_for("src/"));
+            let form = Form::new("New file", "Create", Purpose::NewFile)
+                .note("Code goes in a .rv file, sounds and music in a .snd file.")
+                .text("Name", &name);
             self.open_form(form, ui);
         }
     }
@@ -239,7 +247,13 @@ impl Studio {
         if self.picture_open_in(from) {
             return Err(format!("Close the tab editing {from} first."));
         }
+        let code = holds_code(&root, from) || is_code(&to);
         files::rename(&root, from, &to)?;
+        self.breakpoints.renamed(from, &to);
+        self.debugger.renamed(from, &to);
+        if code {
+            self.code_is_newer();
+        }
         for index in 0..self.tabs.len() {
             let Some(page) = self.tabs[index].text_mut() else {
                 continue;
@@ -252,6 +266,7 @@ impl Studio {
             }
             self.retitle(index);
         }
+        self.show_markers();
         self.selected = Some(to);
         self.refresh_tree();
         self.request_check();
@@ -271,9 +286,23 @@ impl Studio {
         while let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
             self.close_tab(index);
         }
+        self.breakpoints.removed(name);
+        self.code_changed(name);
+        self.show_markers();
         self.selected = None;
         self.refresh_tree();
         self.request_check();
         Ok(())
     }
+}
+
+/// Whether `name` is a file of the program, or a folder with one in it.
+fn holds_code(root: &Path, name: &str) -> bool {
+    if !root.join(name).is_dir() {
+        return is_code(name);
+    }
+    // What cannot be listed to the end may hold some.
+    files::scan_folder(root, name).map_or(true, |(nodes, more)| {
+        more || nodes.iter().any(|n| !n.folder && is_code(&n.name))
+    })
 }

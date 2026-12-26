@@ -3,9 +3,9 @@
 // The menu fills the screen, so that its many letters can have the tiles of the
 // area. Below it is the camp.
 
-const MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Status", "Train"];
+let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Status", "Train"];
 
-script open_menu {
+fn open_menu() {
     play(ACCEPT);
     act.fight = false;
     show_menu();
@@ -25,7 +25,7 @@ script open_menu {
 
 // How long the screen stays dark: until the letters and then the cells are in
 // video memory.
-const TURN: u16 = 4;
+let TURN: u16 = 4;
 
 // The first `draw_menu` shows it.
 fn show_menu() {
@@ -99,11 +99,11 @@ fn pick_hero() -> i16 {
 
 // ---- Lists ----
 
-resource lines: [u8; 13] = [0; 13];
+let mut lines: [u8; 13] = [0; 13];
 
 // The bag is shown in two columns, which hold every kind of item.
-const BAG_LINES: i16 = 6;
-const BAG_WIDE: i16 = 15;
+let BAG_LINES: i16 = 6;
+let BAG_WIDE: i16 = 15;
 
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed.
@@ -145,13 +145,13 @@ fn item_of(i: i16) -> Item {
     ALL_ITEMS[i]
 }
 
-const ALL_ITEMS: [Item; 13] = [
+let ALL_ITEMS: [Item; 13] = [
     Item::Nothing, Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Dagger, Item::Staff,
     Item::Sword, Item::Emberblade, Item::Tunic, Item::Mail, Item::Key, Item::Ember,
 ];
 
-const ALL_SPELLS: [Spell; 3] = [Spell::Mend, Spell::Flame, Spell::Quake];
-const ALL_STATS: [Stat; 5] = [Stat::Might, Stat::Agility, Stat::Body, Stat::Mind, Stat::Luck];
+let ALL_SPELLS: [Spell; 3] = [Spell::Mend, Spell::Flame, Spell::Quake];
+let ALL_STATS: [Stat; 5] = [Stat::Might, Stat::Agility, Stat::Body, Stat::Mind, Stat::Luck];
 
 fn until_button() {
     wait(1);
@@ -291,7 +291,7 @@ fn draw_stats(who: i16) {
 }
 
 // How far the columns of stats are apart.
-const STATS_WIDE: i16 = 9;
+let STATS_WIDE: i16 = 9;
 
 fn draw_worth(line: i16, name: text, value: i32) {
     let y = CAMP_Y + 3 + line * LINE;

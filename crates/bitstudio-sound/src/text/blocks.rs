@@ -2,13 +2,13 @@
 
 use std::ops::Range;
 
-use rivet_syntax::ast::{ExprKind, Group, Item as Declared, Setting};
+use rivet_syntax::ast::{ExprKind, Group, Setting, SoundItem as Declared};
 use rivet_syntax::{Span, Token};
 
 use super::{Edit, Item, Notes, Place};
 
 /// Settings that go last because they are long.
-const LONG: [&str; 2] = ["notes", "waves"];
+const LONG: [&str; 1] = ["notes"];
 
 /// A text and what is in it.
 struct Source<'a> {
@@ -21,7 +21,7 @@ impl<'a> Source<'a> {
     fn new(text: &'a str) -> Source<'a> {
         Source {
             text,
-            items: rivet_syntax::parse(0, text).0.items,
+            items: rivet_syntax::parse_sounds(0, text).0.items,
             tokens: rivet_syntax::lex(0, text).0,
         }
     }

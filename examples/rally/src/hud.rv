@@ -1,27 +1,28 @@
 // What the player is told during a race, all in sprites, as the playfields move.
 
 // 1 to 6.
-sprite PLACES: (16, 16) = "gfx/places.png";
-sprite GO: (32, 16) = "gfx/go.png";
+let PLACES = image("gfx/places.png", 16, 16);
+let GO = image("gfx/go.png", 32, 16);
 // 0 to 9 and a colon.
-sprite DIGITS: (8, 8) = "gfx/digits.png";
-sprite LAP: (24, 8) = "gfx/lap.png";
+let DIGITS = image("gfx/digits.png", 8, 8);
+let LAP = image("gfx/lap.png", 24, 8);
 // Which lap it is, of how many.
-sprite LAP_OF: (24, 8) = "gfx/laps.png";
-sprite DEMO: (32, 8) = "gfx/demo.png";
+let LAP_OF = image("gfx/laps.png", 24, 8);
+let DEMO = image("gfx/demo.png", 32, 8);
 
-const COLON: u8 = 10;
+let COLON: u8 = 10;
 
-const EDGE: i16 = 12;
-const RIGHT: i16 = screen.width - EDGE;
+let EDGE: i16 = 12;
+let RIGHT: i16 = screen.width - EDGE;
 
-resource hud {
+struct Hud {
     // What is counted down, and for how many more frames to say that it is over.
     count: u8 = 0,
     go: u8 = 0,
 }
+let mut hud = Hud {};
 
-system show_hud when mode != Mode::Pause {
+system show_hud if mode != Mode::Pause {
     if hud.count > 0 {
         screen.draw(PLACES, hud.count - 1, MIDDLE_X - 8, 56, 0);
     } else if hud.go > 0 {

@@ -74,6 +74,9 @@ rt_canvas_top  equ rt_base+$420 ; words: the rows of the shape being given
 rt_canvas_bottom equ rt_base+$422
 rt_canvas_rows equ rt_base+$424 ; long: rows of the last picture's cells still to send,
 rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed rows
+rt_canvas_free equ rt_base+$42C ; word: nonzero while a blank may send tiles by itself
+rt_uploads   equ rt_base+$42E   ; word, with `at_blank`: nonzero while this blank or the next is for uploads
+rt_canvas_cut  equ rt_base+$42A ; word: whether the shape goes over the left or right edge
 
 ; A voice record.
 V_VOL   equ 0

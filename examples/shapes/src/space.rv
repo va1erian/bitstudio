@@ -4,45 +4,45 @@
 // that has a sign is kept as the byte M = m + 128, and c * m = c * M - 128 * c.
 // Sums overflow on the way, but arithmetic wraps and the result fits.
 
-sprite BLUE: (16, 16) = "gfx/blue.png";
-sprite GOLD: (16, 16) = "gfx/gold.png";
-sprite GREEN: (16, 16) = "gfx/green.png";
+let BLUE = image("gfx/blue.png", 16, 16);
+let GOLD = image("gfx/gold.png", 16, 16);
+let GREEN = image("gfx/green.png", 16, 16);
 
 // Where the corner of a ball in the middle goes.
-const MIDDLE_X: i16 = screen.width / 2 - 8;
-const MIDDLE_Y: i16 = 100;
+let MIDDLE_X: i16 = screen.width / 2 - 8;
+let MIDDLE_Y: i16 = 100;
 
 // Where each ball is on the screen; the middle is at 128. The second half are
 // the balls opposite those of the first.
-resource flat_x: [u8; 64] = [0; 64];
-resource flat_y: [u8; 64] = [0; 64];
+let mut flat_x: [u8; 64] = [0; 64];
+let mut flat_y: [u8; 64] = [0; 64];
 
 // The balls sorted by distance: for every four steps of it a chain of balls,
 // from `first` along `after`. `END` ends a chain.
-const END: u8 = 255;
-const LAYERS: u16 = 45;
-resource first: [u8; 45] = [END; 45];
-resource after: [u8; 64] = [END; 64];
+let END: u8 = 255;
+let LAYERS: u16 = 45;
+let mut first: [u8; 45] = [END; 45];
+let mut after: [u8; 64] = [END; 64];
 
 // The angles, in 1/256 of a turn.
-resource angle: [u16; 3] = [0; 3];
+let mut angle: [u16; 3] = [0; 3];
 
 // The rotation, 128 too large: for each axis of the screen a row. Across and
 // down 1 is 95. The last row is the distance, and there 1 is 127.
-resource xx: u8 = 0; resource xy: u8 = 0; resource xz: u8 = 0;
-resource yx: u8 = 0; resource yy: u8 = 0; resource yz: u8 = 0;
-resource zx: u8 = 0; resource zy: u8 = 0; resource zz: u8 = 0;
+let mut xx: u8 = 0; let mut xy: u8 = 0; let mut xz: u8 = 0;
+let mut yx: u8 = 0; let mut yy: u8 = 0; let mut yz: u8 = 0;
+let mut zx: u8 = 0; let mut zy: u8 = 0; let mut zz: u8 = 0;
 
 // What is added to the sums: the middle, at 128, and the distance to it.
-const MIDDLE: i16 = 128 << 6;
-const DISTANCE: i16 = 88 << 7;
+let MIDDLE: i16 = 128 << 6;
+let DISTANCE: i16 = 88 << 7;
 
 // The sine in 1/127, and a quarter turn more of it.
-resource sines: [i16; 320] = [0; 320];
+let mut sines: [i16; 320] = [0; 320];
 
 // What the turned position is multiplied with to be pixels in 1/256, by
 // distance: 43520 / (168 + distance). `BASE` moves the middle to 128.
-const SCALE: [u8; 177] = [
+let SCALE: [u8; 177] = [
     255, 255, 255, 255, 253, 252, 250, 249, 247, 246, 244, 243, 242, 240, 239, 238,
     237, 235, 234, 233, 231, 230, 229, 228, 227, 225, 224, 223, 222, 221, 220, 219,
     218, 217, 215, 214, 213, 212, 211, 210, 209, 208, 207, 206, 205, 204, 203, 202,
@@ -56,7 +56,7 @@ const SCALE: [u8; 177] = [
     133, 132, 132, 131, 131, 131, 130, 130, 130, 129, 129, 128, 128, 128, 127, 127,
     127,
 ];
-const BASE: [u16; 177] = [
+let BASE: [u16; 177] = [
     128, 128, 128, 128, 384, 512, 768, 896, 1152, 1280, 1536, 1664,
     1792, 2048, 2176, 2304, 2432, 2688, 2816, 2944, 3200, 3328, 3456, 3584,
     3712, 3968, 4096, 4224, 4352, 4480, 4608, 4736, 4864, 4992, 5248, 5376,
@@ -75,7 +75,7 @@ const BASE: [u16; 177] = [
 ];
 
 // The size of the balls of a layer.
-const SIZE: [u8; 45] = [
+let SIZE: [u8; 45] = [
     0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
     4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7,
 ];

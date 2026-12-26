@@ -88,7 +88,7 @@ static MENUS: &[Top] = &[
             Row::Separator,
             check(Command::PixelGrid, "&Pixel Grid"),
             check(Command::TileGrid, "&Tile Grid"),
-            check(Command::TileLayout, "Tile &Layout"),
+            check(Command::MapPreview, "&Map Preview"),
             Row::Move,
         ],
     },
@@ -265,8 +265,8 @@ pub(super) struct Checked {
     pub pixel_grid: bool,
     /// Whether the tile grid is shown.
     pub tile_grid: bool,
-    /// Whether the Tile Layout panel is open.
-    pub tile_layout: bool,
+    /// Whether the Map Preview panel is open.
+    pub map_preview: bool,
 }
 
 /// Whether the row for `msg` has a check mark; `None` for a row that never has.
@@ -274,7 +274,7 @@ pub(super) fn is_checked(msg: Msg, state: Checked) -> Option<bool> {
     match msg {
         Msg::Command(Command::PixelGrid) => Some(state.pixel_grid),
         Msg::Command(Command::TileGrid) => Some(state.tile_grid),
-        Msg::Command(Command::TileLayout) => Some(state.tile_layout),
+        Msg::Command(Command::MapPreview) => Some(state.map_preview),
         _ => None,
     }
 }
