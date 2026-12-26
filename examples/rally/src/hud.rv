@@ -1,0 +1,55 @@
+// What the player is told during a race, all in sprites, as the playfields move.
+
+// 1 to 6.
+let PLACES = image("gfx/places.png", 16, 16);
+let GO = image("gfx/go.png", 32, 16);
+// 0 to 9 and a colon.
+let DIGITS = image("gfx/digits.png", 8, 8);
+let LAP = image("gfx/lap.png", 24, 8);
+// Which lap it is, of how many.
+let LAP_OF = image("gfx/laps.png", 24, 8);
+let DEMO = image("gfx/demo.png", 32, 8);
+
+let COLON: u8 = 10;
+
+let EDGE: i16 = 12;
+let RIGHT: i16 = screen.width - EDGE;
+
+struct Hud {
+    // What is counted down, and for how many more frames to say that it is over.
+    count: u8 = 0,
+    go: u8 = 0,
+}
+let mut hud = Hud {};
+
+system show_hud if mode != Mode::Pause {
+    if hud.count > 0 {
+        screen.draw(PLACES, hud.count - 1, MIDDLE_X - 8, 56, 0);
+    } else if hud.go > 0 {
+        screen.draw(GO, 0, MIDDLE_X - 16, 56, 0);
+        hud.go -= 1;
+    }
+    if finished(0) {
+        if screen.ticks & 16 == 0 { show_place(MIDDLE_X - 8, 10); }
+        return;
+    }
+    show_place(EDGE, 10);
+    screen.draw(LAP, 0, RIGHT - 52, 10, 0);
+    screen.draw(LAP_OF, (standing.lap - 1) as u8, RIGHT - 24, 10, 0);
+    if player.drives {
+        digit(clock.minutes, RIGHT - 32, 20);
+        digit(COLON, RIGHT - 24, 20);
+        digit(clock.tens, RIGHT - 16, 20);
+        digit(clock.seconds, RIGHT - 8, 20);
+    } else if screen.ticks & 32 == 0 {
+        screen.draw(DEMO, 0, RIGHT - 32, 20, 0);
+    }
+}
+
+fn show_place(x: i16, y: i16) {
+    screen.draw(PLACES, (standing.place - 1) as u8, x, y, 0);
+}
+
+fn digit(what: u8, x: i16, y: i16) {
+    screen.draw(DIGITS, what, x, y, 0);
+}

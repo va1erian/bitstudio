@@ -1,0 +1,402 @@
+// The hook and its cable.
+//
+// The cable runs from the hook over the corners it is bent around to the robot's hand.
+// Only the part behind the last bend moves. When the hand moves, that part sweeps over
+// a triangle: a corner of the level in it becomes a bend, and when the cable has turned
+// back past a bend, the bend is gone. So the cable winds and unwinds exactly, for a few
+// multiplications in a frame.
+
+// How far the hook flies, and so how long the cable is.
+let REACH: fix = 148.0;
+// The hook goes four of these steps in a frame. Between two it can graze a corner.
+let STEP_LONG: fix = 3.5;
+// So the first sweep begins this much earlier, to bend around such a corner.
+let GRAZE: i16 = 3;
+let SHORTEST: fix = 10.0;
+// It is a little longer than it should be if the robot flies away from the hook, or if a
+// bend leaves less than the shortest.
+let LONGEST: fix = 160.0;
+let REEL_IN: fix = 1.8;
+let REEL_OUT: fix = 2.4;
+// What part of the cable the winch takes in as soon as the hook holds, and how fast.
+let YANK: fix = 0.3;
+let YANKING: fix = 3.0;
+// 1/256, to undo the factor of `Cable.over`.
+let PART: fix = 0.00390625;
+
+// 256/n, as a division takes a Super Nintendo a twentieth of a frame.
+let OVER: [fix; 161] = [
+    256.0000, 256.0000, 128.0000, 85.3333, 64.0000, 51.2000, 42.6667, 36.5714, 32.0000, 28.4444, 25.6000,
+    23.2727, 21.3333, 19.6923, 18.2857, 17.0667, 16.0000, 15.0588, 14.2222, 13.4737, 12.8000, 12.1905,
+    11.6364, 11.1304, 10.6667, 10.2400, 9.8462, 9.4815, 9.1429, 8.8276, 8.5333, 8.2581, 8.0000,
+    7.7576, 7.5294, 7.3143, 7.1111, 6.9189, 6.7368, 6.5641, 6.4000, 6.2439, 6.0952, 5.9535,
+    5.8182, 5.6889, 5.5652, 5.4468, 5.3333, 5.2245, 5.1200, 5.0196, 4.9231, 4.8302, 4.7407,
+    4.6545, 4.5714, 4.4912, 4.4138, 4.3390, 4.2667, 4.1967, 4.1290, 4.0635, 4.0000, 3.9385,
+    3.8788, 3.8209, 3.7647, 3.7101, 3.6571, 3.6056, 3.5556, 3.5068, 3.4595, 3.4133, 3.3684,
+    3.3247, 3.2821, 3.2405, 3.2000, 3.1605, 3.1220, 3.0843, 3.0476, 3.0118, 2.9767, 2.9425,
+    2.9091, 2.8764, 2.8444, 2.8132, 2.7826, 2.7527, 2.7234, 2.6947, 2.6667, 2.6392, 2.6122,
+    2.5859, 2.5600, 2.5347, 2.5098, 2.4854, 2.4615, 2.4381, 2.4151, 2.3925, 2.3704, 2.3486,
+    2.3273, 2.3063, 2.2857, 2.2655, 2.2456, 2.2261, 2.2069, 2.1880, 2.1695, 2.1513, 2.1333,
+    2.1157, 2.0984, 2.0813, 2.0645, 2.0480, 2.0317, 2.0157, 2.0000, 1.9845, 1.9692, 1.9542,
+    1.9394, 1.9248, 1.9104, 1.8963, 1.8824, 1.8686, 1.8551, 1.8417, 1.8286, 1.8156, 1.8028,
+    1.7902, 1.7778, 1.7655, 1.7534, 1.7415, 1.7297, 1.7181, 1.7067, 1.6954, 1.6842, 1.6732,
+    1.6623, 1.6516, 1.6410, 1.6306, 1.6203, 1.6101, 1.6000,
+];
+
+enum Hook { Away, Flies, Holds, Returns }
+
+struct Cable {
+    hook: Hook = Hook::Away,
+    // The hook while it moves; else the last bend, or the hook if there is none.
+    x: fix = 0.0,
+    y: fix = 0.0,
+    // The way the hook flies.
+    dx: fix = 0.0,
+    dy: fix = 0.0,
+    // Where the hand was when it was thrown.
+    from_x: i16 = 0,
+    from_y: i16 = 0,
+    // How far the hook flew.
+    flown: fix = 0.0,
+    // The length of the part that moves, its square, and 256 over it.
+    long: fix = 16.0,
+    square: fix = 256.0,
+    over: fix = 16.0,
+    // Whether the robot pulls at it.
+    tight: bool = false,
+    // What the winch has still to take in.
+    yank: fix = 0.0,
+    // The length of the parts between bends.
+    fixed: fix = 0.0,
+    bends: u16 = 0,
+    // The corners near the robot, from BEND_X.
+    first: u16 = 0,
+    last: u16 = 0,
+}
+let mut cable = Cable {};
+
+// The hook and the bends after it, the length of the part before each, and which way
+// it turned there.
+let MOST_BENDS: u16 = 12;
+let mut bend_x: [i16; 13] = [0; 13];
+let mut bend_y: [i16; 13] = [0; 13];
+let mut bend_long: [i16; 13] = [0; 13];
+let mut bend_right: [bool; 13] = [false; 13];
+
+fn hand_x() -> i16 { robot.x as i16 }
+fn hand_y() -> i16 { (robot.y - HAND) as i16 }
+
+fn work_hook() {
+    match cable.hook {
+        Hook::Away | Hook::Returns => {
+            if pad.pressed.b && robot.dazed == 0 { throw_hook(); }
+        }
+        Hook::Flies => {}
+        Hook::Holds => {
+            if pad.b { reel(); } else { let_go(); }
+        }
+    }
+    if cable.hook == Hook::Flies { fly(); }
+    if cable.hook == Hook::Returns { come_back(); }
+}
+
+fn throw_hook() {
+    let way: fix = if robot.left { -1.0 } else { 1.0 };
+    let aside = pad.left != pad.right;
+    if pad.up && !aside {
+        cable.dx = 0.0;
+        cable.dy = -1.0;
+    } else if pad.up {
+        cable.dx = way * 0.42;
+        cable.dy = -0.91;
+    } else if pad.down {
+        cable.dx = way;
+        cable.dy = 0.0;
+    } else {
+        cable.dx = way * 0.707;
+        cable.dy = -0.707;
+    }
+    cable.x = robot.x;
+    cable.y = robot.y - HAND;
+    cable.from_x = hand_x();
+    cable.from_y = hand_y();
+    cable.flown = 0.0;
+    cable.hook = Hook::Flies;
+    say(THROW);
+}
+
+fn fly() {
+    for i in 0..4 {
+        cable.x += cable.dx * STEP_LONG;
+        cable.y += cable.dy * STEP_LONG;
+        cable.flown += STEP_LONG;
+        let hit = tile_at(cable.x as i16, cable.y as i16);
+        if hit >= SOLID_FROM {
+            hold();
+            return;
+        }
+        if hit >= SLICK_FROM {
+            say(CLANK);
+            burst(cable.x as i16, cable.y as i16);
+            cable.hook = Hook::Returns;
+            return;
+        }
+        if hit >= GOAL_FROM {
+            save_world();
+            return;
+        }
+        let far = (cable.x - robot.x).abs() > LONGEST || (cable.y - robot.y).abs() > LONGEST;
+        if far || cable.flown > REACH || (i & 1 == 1 && hook_drone()) {
+            cable.hook = Hook::Returns;
+            return;
+        }
+    }
+}
+
+fn come_back() {
+    let x = robot.x - cable.x;
+    let y = robot.y - HAND - cable.y;
+    cable.x += x * 0.375;
+    cable.y += y * 0.375;
+    if x.abs() < 12.0 && y.abs() < 12.0 { cable.hook = Hook::Away; }
+}
+
+// The hook is in something solid: there it stays.
+fn hold() {
+    // Back to the surface.
+    while blocked(cable.x as i16, cable.y as i16) {
+        cable.x -= cable.dx;
+        cable.y -= cable.dy;
+    }
+    let x = cable.x as i16;
+    let y = cable.y as i16;
+    let long = length(hand_x() - x, hand_y() - y) as fix;
+    if long > LONGEST {
+        cable.hook = Hook::Returns;
+        return;
+    }
+    cable.x = x as fix;
+    cable.y = y as fix;
+    cable.hook = Hook::Holds;
+    cable.bends = 0;
+    cable.fixed = 0.0;
+    bend_x[0] = x;
+    bend_y[0] = y;
+    set_long(long);
+    cable.yank = if pad.down { 0.0 } else { cable.long * YANK };
+    if robot.air > 0 { robot.asked = 255; }
+    bow.speed += 2.0;
+    widen_sweep(x, y);
+    burst(x, y);
+    view.waits = true;
+    say(CLAMP);
+}
+
+// The hook flew along a line that is as good as free. What the hand has moved since it was
+// thrown, `bend_cable` makes up for in this frame. This begins that sweep a little earlier:
+// aside of the line, against the way in which the hand turned around the hook.
+fn widen_sweep(x: i16, y: i16) {
+    let way = turn(cable.from_x - x, cable.from_y - y, hand_x() - x, hand_y() - y);
+    if way == 0 { return; }
+    let back = if way > 0 { GRAZE } else { -GRAZE };
+    // The hook never flies down.
+    if cable.dy < 0.0 { cable.from_x += back; }
+    if cable.dx > 0.0 { cable.from_y += back; }
+    if cable.dx < 0.0 { cable.from_y -= back; }
+}
+
+fn let_go() {
+    if cable.hook != Hook::Holds { return; }
+    cable.hook = Hook::Returns;
+    cable.bends = 0;
+}
+
+fn set_long(long: fix) {
+    cable.long = long.clamp(SHORTEST, LONGEST);
+    cable.square = cable.long * cable.long;
+    // One step of Newton's way to 1/x, from that of the whole number.
+    let near = OVER[cable.long as u16];
+    cable.over = near * (2.0 - cable.long * near * PART);
+}
+
+fn reel() {
+    if cable.yank > 0.0 {
+        let step = cable.yank.min(YANKING);
+        cable.yank -= step;
+        if pad.down { cable.yank = 0.0; }
+        shorten(step);
+    } else if pad.up {
+        shorten(REEL_IN);
+    } else if pad.down && cable.long + cable.fixed < REACH {
+        set_long(cable.long + REEL_OUT);
+    }
+}
+
+// Whoever swings on a shorter cable swings faster.
+fn shorten(by: fix) {
+    if cable.long - by < SHORTEST { return; }
+    if hangs() {
+        let more = 1.0 + by * cable.over * PART;
+        robot.dx = robot.dx * more;
+        robot.dy = robot.dy * more;
+    }
+    set_long(cable.long - by);
+}
+
+// The hand would be this far from the last bend. If the cable is too short for that,
+// takes away the speed that pulls at it, and gives the part of the way to go back.
+fn tension(x: fix, y: fix) -> fix {
+    if x.abs() > 176.0 || y.abs() > 176.0 {
+        let_go();
+        return 0.0;
+    }
+    let square = x * x + y * y;
+    cable.tight = square > cable.square;
+    if !cable.tight { return 0.0; }
+    let ahead_x = x * cable.over * PART;
+    let ahead_y = y * cable.over * PART;
+    let outward = robot.dx * ahead_x + robot.dy * ahead_y;
+    if outward > 0.0 {
+        robot.dx -= ahead_x * outward;
+        robot.dy -= ahead_y * outward;
+    }
+    // For a square that is a little too large, half of that is what the root is too much.
+    // Two products with `over` are quicker than a division by the square.
+    ((square - cable.square) * PART * cable.over * PART * cable.over * 0.5).min(0.4)
+}
+
+// After the robot moved: the bends that are gone, and new ones.
+fn bend_cable() {
+    if cable.hook != Hook::Holds { return; }
+    let x = hand_x();
+    let y = hand_y();
+    unwind(x, y);
+    find_corners();
+    sweep(cable.from_x, cable.from_y, x, y);
+    cable.from_x = x;
+    cable.from_y = y;
+}
+
+// Twice the area between two ways from a point: above 0 if the second is clockwise of
+// the first on the screen.
+fn turn(ax: i16, ay: i16, bx: i16, by: i16) -> i32 {
+    (ax as i32) * (by as i32) - (ay as i32) * (bx as i32)
+}
+
+fn unwind(x: i16, y: i16) {
+    while cable.bends > 0 {
+        let n = cable.bends;
+        let turned = turn(bend_x[n] - bend_x[n - 1], bend_y[n] - bend_y[n - 1], x - bend_x[n], y - bend_y[n]);
+        if turned == 0 || bend_right[n] == (turned > 0) { return; }
+        // The sweep goes on from where the cable came off the corner.
+        cable.from_x = bend_x[n] * 2 - bend_x[n - 1];
+        cable.from_y = bend_y[n] * 2 - bend_y[n - 1];
+        cable.bends = n - 1;
+        cable.fixed -= bend_long[n] as fix;
+        set_long(cable.long + bend_long[n] as fix);
+        cable.x = bend_x[n - 1] as fix;
+        cable.y = bend_y[n - 1] as fix;
+    }
+}
+
+// Keeps the range of corners that are near enough to matter; they are sorted by x.
+fn find_corners() {
+    let least = hand_x() - 160;
+    let most = hand_x() + 160;
+    while cable.last < BENDS && BEND_X[cable.last] < most { cable.last += 1; }
+    while cable.last > 0 && BEND_X[cable.last - 1] >= most { cable.last -= 1; }
+    while cable.first < BENDS && BEND_X[cable.first] < least { cable.first += 1; }
+    while cable.first > 0 && BEND_X[cable.first - 1] >= least { cable.first -= 1; }
+}
+
+// Bends the cable around the corners that it meets while the hand goes from one place
+// to another.
+fn sweep(from_x: i16, from_y: i16, to_x: i16, to_y: i16) {
+    if from_x == to_x && from_y == to_y { return; }
+    let mut old_x = from_x;
+    let mut old_y = from_y;
+    while cable.bends < MOST_BENDS {
+        let x = bend_x[cable.bends];
+        let y = bend_y[cable.bends];
+        let way = turn(old_x - x, old_y - y, to_x - x, to_y - y);
+        if way == 0 { return; }
+        let corner = first_corner(x, y, old_x, old_y, to_x, to_y, way > 0);
+        if corner == BENDS { return; }
+        bend_around(BEND_X[corner], BEND_Y[corner], way > 0);
+        // What is left of the way begins in line with the part that is now fixed.
+        old_x = BEND_X[corner] * 2 - x;
+        old_y = BEND_Y[corner] * 2 - y;
+    }
+}
+
+// The corner that a line from x, y meets first while its end moves, or BENDS.
+fn first_corner(x: i16, y: i16, old_x: i16, old_y: i16, to_x: i16, to_y: i16, right: bool) -> u16 {
+    let low_x = x.min(old_x).min(to_x);
+    let high_x = x.max(old_x).max(to_x);
+    let low_y = y.min(old_y).min(to_y);
+    let high_y = y.max(old_y).max(to_y);
+    let new_x = to_x - x;
+    let new_y = to_y - y;
+    let mut found = BENDS;
+    let mut found_x: i16 = 0;
+    let mut found_y: i16 = 0;
+    for i in cable.first..cable.last {
+        let at_x = BEND_X[i];
+        let at_y = BEND_Y[i];
+        if at_x >= low_x && at_x <= high_x && at_y >= low_y && at_y <= high_y && (at_x != x || at_y != y) {
+            let far_x = at_x - x;
+            let far_y = at_y - y;
+            // The cable turns towards the solid behind the corner: both of its sides are
+            // on the inside of the bend. Else nothing would hold the cable there.
+            let aside = if right { -far_y } else { far_y };
+            let along = if right { far_x } else { -far_x };
+            if aside * BEND_RIGHT[i] >= 0 && along * BEND_DOWN[i] >= 0 {
+                let before = turn(old_x - x, old_y - y, far_x, far_y);
+                let after = turn(new_x, new_y, far_x, far_y);
+                let met = if right { before >= 0 && after < 0 } else { before <= 0 && after > 0 };
+                if met && (found == BENDS || (turn(far_x, far_y, found_x, found_y) > 0) == right) {
+                    found = i;
+                    found_x = far_x;
+                    found_y = far_y;
+                }
+            }
+        }
+    }
+    found
+}
+
+fn bend_around(x: i16, y: i16, right: bool) {
+    let n = cable.bends;
+    let long = length(x - bend_x[n], y - bend_y[n]);
+    cable.bends = n + 1;
+    bend_x[n + 1] = x;
+    bend_y[n + 1] = y;
+    bend_long[n + 1] = long;
+    bend_right[n + 1] = right;
+    cable.fixed += long as fix;
+    set_long(cable.long - long as fix);
+    cable.x = x as fix;
+    cable.y = y as fix;
+    say(TICK);
+}
+
+// The length of a way of less than 181 pixels each way, without a division.
+fn length(x: i16, y: i16) -> i16 {
+    root((x * x) as u16 + (y * y) as u16) as i16
+}
+
+fn root(square: u16) -> u16 {
+    let mut rest = square;
+    let mut found: u16 = 0;
+    let mut bit: u16 = 0x4000;
+    while bit != 0 {
+        if rest >= found + bit {
+            rest -= found + bit;
+            found = (found >> 1) + bit;
+        } else {
+            found = found >> 1;
+        }
+        bit = bit >> 2;
+    }
+    found
+}

@@ -15,10 +15,11 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
 import layout  # noqa: E402
 import models  # noqa: E402
+import stand  # noqa: E402
 import studio  # noqa: E402
 from solids import material  # noqa: E402
 from space import (CAR_AT, CAR_SIDE, CELL, DUST_FRAMES, DUST_SIDE, GROUNDS, HEADINGS, PAINTS,  # noqa: E402
-                   ROAD, SAMPLES, SCALE, SQUASH, SUN, TEXTURE, THINGS)
+                   ROAD, SAMPLES, SCALE, SIGNS, SQUASH, SUN, TEXTURE, THINGS)
 from studio import aim, floor, lay_mesh, new_scene  # noqa: E402
 
 # A higher sun for the shadows of the cars, which have little room in their pictures.
@@ -115,6 +116,11 @@ def main():
         elif name.startswith("dust"):
             age = int(name[4:]) / (DUST_FRAMES - 1)
             thing(lambda: models.dust(age), (DUST_SIDE, DUST_SIDE), DUST_AT, out, name)
+        elif name.startswith("sign"):
+            scene = new_scene(SUN)
+            stand.sign(scene, name[4:], SIGNS[name[4:]], out / f"{name}.png")
+        elif name == "title":
+            stand.title(new_scene(SUN), out / "title.png")
         else:
             raise SystemExit(f"nothing is called {name}")
 

@@ -1,0 +1,43 @@
+// Music and effects.
+
+sound HOP { instrument: lead, volume: 8, speed: 5, decay: 3, slide: 14, notes: "A3" }
+sound STEP { instrument: tom, volume: 9, speed: 4, decay: 4, notes: "C3" }
+sound THROW { instrument: noise, volume: 10, speed: 7, decay: 4, slide: 30, notes: "C6" }
+sound CLAMP { instrument: bell, volume: 13, speed: 3, decay: 4, notes: "E5 A4" }
+sound CLANK { instrument: bell, volume: 11, speed: 4, decay: 5, slide: -8, notes: "D#6" }
+sound TICK { instrument: guitar, volume: 9, speed: 3, decay: 4, notes: "E6" }
+sound SAVED_CELL { instrument: harp, volume: 12, speed: 3, notes: "E5 G#5 B5 E6" }
+sound LIT { instrument: brass, volume: 11, speed: 5, notes: "E4 B4 E5 -" }
+sound BREAK { instrument: growl, volume: 12, speed: 6, decay: 3, slide: -30, notes: "C5 G4" }
+sound HURT { instrument: growl, volume: 13, speed: 5, decay: 2, slide: -16, notes: "G4 C4" }
+sound FALLEN { instrument: noise, volume: 14, speed: 24, decay: 2, slide: -14, notes: "G4" }
+
+// Before anything happens.
+music NIGHT {
+    speed: 11,
+    track { instrument: harp, volume: 11, notes: "E4 . B4 . G4 . B4 . | C4 . G4 . E4 . G4 . | A3 . E4 . C4 . E4 . | B3 . F#4 . D#4 . F#4 ." }
+    track { instrument: choir, volume: 9, notes: "E3 - - - - - - - | C3 - - - - - - - | A2 - - - - - - - | B2 - - - - - - -" }
+    track { instrument: bass, volume: 12, notes: "E2 - - - - - E2 - | C2 - - - - - C2 - | A1 - - - - - A1 - | B1 - - - - - B1 -" }
+}
+
+music MARCH {
+    speed: 7,
+    track {
+        instrument: brass, volume: 10,
+        notes: "E4 - . E4 G4 - A4 - | B4 - - - G4 - E4 - | C5 - . B4 A4 - G4 - | F#4 - - - D#4 - B3 -
+            E4 - . E4 G4 - A4 - | B4 - - - D5 - E5 - | C5 - B4 - A4 - F#4 - | B4 - - - - - . .",
+    }
+    track {
+        instrument: bass, volume: 14,
+        notes: "E2 . E2 E3 . E2 E3 . | E2 . E2 E3 . E2 D3 . | A1 . A1 A2 . A1 A2 . | B1 . B1 B2 . B1 B2 .
+            E2 . E2 E3 . E2 E3 . | G2 . G2 G3 . G2 G3 . | C2 . C2 C3 . A1 A2 . | B1 . B1 B2 . B1 D#2 .",
+    }
+    track { volume: 11, notes: "kick . hat hat snare . hat kick | kick . hat . snare . hat hat" }
+}
+
+music DAWN {
+    speed: 10,
+    track { instrument: strings, volume: 11, notes: "E4 - G#4 - B4 - - - | A4 - C#5 - E5 - - - | B4 - D#5 - F#5 - - - | E5 - - - - - - -" }
+    track { instrument: harp, volume: 11, notes: "E3 B3 E4 G#4 B4 G#4 E4 B3 | A3 C#4 E4 A4 C#5 A4 E4 C#4 | B3 D#4 F#4 B4 D#5 B4 F#4 D#4 | E3 B3 E4 G#4 E5 G#4 E4 B3" }
+    track { instrument: bass, volume: 12, notes: "E2 - - - - - - - | A1 - - - - - - - | B1 - - - - - - - | E2 - - - - - - -" }
+}

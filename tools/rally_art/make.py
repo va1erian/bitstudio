@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parent / "clay"))
 
 import compose  # noqa: E402
 import farm  # noqa: E402
-from space import DUST_FRAMES, GROUNDS, HEADINGS, PAINTS, THINGS  # noqa: E402
+from space import DUST_FRAMES, GROUNDS, HEADINGS, PAINTS, SIGNS, THINGS  # noqa: E402
 
 ROOT = HERE.parent.parent
 RENDERS = ROOT / "target/rally_art"
@@ -27,7 +27,8 @@ def main() -> None:
     names = sys.argv[1:]
     if names != ["--reduce"]:
         everything = [*GROUNDS, *THINGS, *(f"{paint}{i}" for paint in PAINTS for i in range(HEADINGS)),
-                      *(f"dust{i}" for i in range(DUST_FRAMES))]
+                      *(f"dust{i}" for i in range(DUST_FRAMES)),
+                      *(f"sign{text}" for text in SIGNS), "title"]
         farm.render(HERE / "render.py", RENDERS, names or everything)
     compose.write(RENDERS, ROOT / "examples/rally")
 

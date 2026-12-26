@@ -1,0 +1,214 @@
+// The sprites. What is drawn first is in front of what comes later.
+
+// The cable is a chain of round beads, which look the same however it turns. Pixels
+// between two of them:
+let BEAD_LONG: i16 = 8;
+let MOST_BEADS: u16 = 19;
+
+// For a cable of n beads, h = 1/n. A bow of height 1 is at 4t(1 - t) a part t of the way.
+// Going from bead to bead, that grows by 4(h - hh), and each time by 8hh less: a chain
+// takes additions only, which a console has the time for.
+let SHARE: [fix; 20] = [
+    1.00000, 1.00000, 0.50000, 0.33333, 0.25000, 0.20000, 0.16667, 0.14286, 0.12500, 0.11111,
+    0.10000, 0.09091, 0.08333, 0.07692, 0.07143, 0.06667, 0.06250, 0.05882, 0.05556, 0.05263,
+];
+let RISE: [fix; 20] = [
+    0.00000, 0.00000, 1.00000, 0.88889, 0.75000, 0.64000, 0.55556, 0.48980, 0.43750, 0.39506,
+    0.36000, 0.33058, 0.30556, 0.28402, 0.26531, 0.24889, 0.23438, 0.22145, 0.20988, 0.19945,
+];
+let FALL: [fix; 20] = [
+    8.00000, 8.00000, 2.00000, 0.88889, 0.50000, 0.32000, 0.22222, 0.16327, 0.12500, 0.09877,
+    0.08000, 0.06612, 0.05556, 0.04734, 0.04082, 0.03556, 0.03125, 0.02768, 0.02469, 0.02216,
+];
+// Beads are placed in parts of a pixel, as an `i16` from the last bend.
+let PARTS: fix = 128.0;
+
+// The cable between the last bend and the hand is a bow: how far its middle hangs aside
+// when it is tight, which trembles, and down when it is slack.
+struct Bow { aside: fix = 0.0, speed: fix = 0.0 }
+let mut bow = Bow {};
+
+system show if game.mode != Mode::Title {
+    if game.mode == Mode::Play || game.mode == Mode::Saved {
+        show_counter();
+        show_robot();
+        show_cable();
+    }
+    show_things();
+}
+
+// The robot swings from the top of the title.
+system show_title if game.mode == Mode::Title {
+    let sway = (sin(screen.ticks as u8) * 40.0) as i16;
+    let x = screen.width / 2;
+    screen.draw(ROBOT, (15 + sway / 16) as u8, x + sway - 16, 30, 0);
+    screen.draw(HOOK, 0, x - 8, 0, 0);
+    // A curved chain of 5 beads that ends in the hand.
+    show_chain(5, x, 8, sway * 18, 700, sway * -4, 0);
+}
+
+// The figures of the counter, as a division in each frame is slow.
+struct Counted { tens: u8 = 0, ones: u8 = 0 }
+let mut counted = Counted {};
+
+fn count_cell() {
+    game.cells += 1;
+    counted.ones += 1;
+    if counted.ones == 10 {
+        counted.ones = 0;
+        counted.tens += 1;
+    }
+}
+
+fn show_counter() {
+    screen.draw(CELL, 0, 8, 8, 0);
+    screen.draw(DIGITS, counted.tens, 25, 13, 0);
+    screen.draw(DIGITS, counted.ones, 32, 13, 0);
+}
+
+fn show_robot() {
+    let flip: u8 = if robot.left { 1 } else { 0 };
+    let frame = robot_frame();
+    screen.draw(ROBOT, frame, robot.x as i16 - 16 - view.x, robot.y as i16 - 16 - view.y, flip);
+}
+
+fn robot_frame() -> u8 {
+    if robot.dazed > 0 { return 18; }
+    if hangs() {
+        // It leans as the cable does.
+        let lean = ((robot.x - cable.x) * cable.over * 0.0117) as i16;
+        return (15 + (if robot.left { -lean } else { lean }).clamp(-2, 2)) as u8;
+    }
+    if cable.hook == Hook::Flies { return 12; }
+    if !stands() { return if robot.dy < 0.0 { 10 } else { 11 }; }
+    if robot.dx.abs() > 0.4 { return 2 + ((robot.stride as i16 >> 3) & 7) as u8; }
+    ((screen.ticks >> 5) & 1) as u8
+}
+
+fn show_cable() {
+    if cable.hook == Hook::Away { return; }
+    let x = bend_x[0];
+    let y = bend_y[0];
+    if cable.hook == Hook::Holds {
+        screen.draw(HOOK, 0, x - 8 - view.x, y - 8 - view.y, 0);
+        for i in 0..cable.bends { show_part(bend_x[i], bend_y[i], bend_x[i + 1], bend_y[i + 1], bend_long[i + 1]); }
+        show_bow(beads(cable.long as i16), true);
+    } else {
+        screen.draw(HOOK, 0, cable.x as i16 - 8 - view.x, cable.y as i16 - 8 - view.y, 0);
+        show_bow(beads(length(cable.x as i16 - hand_x(), cable.y as i16 - hand_y())), false);
+    }
+}
+
+// How many beads a length takes.
+fn beads(long: i16) -> u16 {
+    let mut count: u16 = 1;
+    let mut rest = long;
+    while rest > BEAD_LONG && count < MOST_BEADS {
+        rest -= BEAD_LONG;
+        count += 1;
+    }
+    count
+}
+
+// A straight part of the cable, between two bends.
+fn show_part(x0: i16, y0: i16, x1: i16, y1: i16, long: i16) {
+    let count = beads(long);
+    let share = SHARE[count] * PARTS;
+    show_chain(count, x0 - view.x, y0 - view.y, ((x1 - x0) as fix * share) as i16, ((y1 - y0) as fix * share) as i16, 0, 0);
+}
+
+// Beads from a pixel of the screen on. Each goes a step further, and the step itself
+// gets shorter from bead to bead.
+fn show_chain(count: u16, x: i16, y: i16, step_x: i16, step_y: i16, less_x: i16, less_y: i16) {
+    let mut dx = step_x;
+    let mut dy = step_y;
+    let mut at_x: i16 = 0;
+    let mut at_y: i16 = 0;
+    for i in 0..count {
+        screen.draw(BEAD, 0, x + (at_x >> 7) - 4, y + (at_y >> 7) - 4, 0);
+        at_x += dx;
+        at_y += dy;
+        dx -= less_x;
+        dy -= less_y;
+    }
+}
+
+// The part between the last bend and the hand, bent by its slack and its trembling.
+fn show_bow(count: u16, holds: bool) {
+    let way_x = robot.x as i16 - cable.x as i16;
+    let way_y = hand_y() - cable.y as i16;
+    // It lags behind the swing.
+    bow.speed = (bow.speed - (robot.dx + bow.aside) * 0.25) * 0.75;
+    bow.aside += bow.speed;
+    let sag = if holds && !cable.tight { slack(way_x, way_y) } else { 0.0 };
+    let share = SHARE[count] * PARTS;
+    let rise = RISE[count] * PARTS;
+    let fall = FALL[count] * PARTS;
+    let step_x = (way_x as fix * share + bow.aside * rise) as i16;
+    let step_y = way_y as fix * share + sag * rise;
+    let x = cable.x as i16 - view.x;
+    let y = cable.y as i16 - view.y;
+    // In the air there is hardly any ground below a bow, and much else to do.
+    if sag > 3.0 && stands() {
+        lay_chain(count, x, y, step_x, step_y as i16, (bow.aside * fall) as i16, (sag * fall) as i16);
+    } else {
+        show_chain(count, x, y, step_x, step_y as i16, (bow.aside * fall) as i16, (sag * fall) as i16);
+    }
+}
+
+// As `show_chain`, for a slack cable: it lies on the ground and does not hang through it.
+fn lay_chain(count: u16, x: i16, y: i16, step_x: i16, step_y: i16, less_x: i16, less_y: i16) {
+    let mut dx = step_x;
+    let mut dy = step_y;
+    let mut at_x: i16 = 0;
+    let mut at_y: i16 = 0;
+    for i in 0..count {
+        let across = x + (at_x >> 7);
+        screen.draw(BEAD, 0, across - 4, lie(across, y + (at_y >> 7)) - 4, 0);
+        at_x += dx;
+        at_y += dy;
+        dx -= less_x;
+        dy -= less_y;
+    }
+}
+
+// How far the middle of the cable hangs down, as it is longer than the way.
+fn slack(x: i16, y: i16) -> fix {
+    let way = length(x, y);
+    let more = cable.long as i16 - way;
+    if more < 2 { return 0.0; }
+    // A flat bow of height h over a way w is 8/3 h * h / w longer than that.
+    let height = root(((way.max(8) as u16 * more as u16) >> 3) * 3) as fix;
+    height.min(cable.long * 0.5)
+}
+
+// Where on the screen something at x, y lies that would sink into the ground.
+fn lie(x: i16, y: i16) -> i16 {
+    let across = x + view.x;
+    let mut down = y + view.y;
+    if !blocked(across, down) { return y; }
+    for i in 0..6 {
+        down = (down & -8) - 1;
+        if !blocked(across, down) { return down - view.y; }
+    }
+    y
+}
+
+fn show_things() {
+    let right = view.x + screen.width + 16;
+    let mut i = near_cell;
+    let frame = ((screen.ticks >> 3) & 3) as u8;
+    while i < CELLS && CELL_X[i] < right {
+        if !taken[i] { screen.draw(CELL, frame, CELL_X[i] - 8 - view.x, CELL_Y[i] - 8 - view.y, 0); }
+        i += 1;
+    }
+    for i in near_drone..far_drone {
+        if !broken[i] {
+            screen.draw(DRONE, ((screen.ticks >> 2) & 1) as u8, drone_x(i) - 12 - view.x, drone_y(i) - 12 - view.y, 0);
+        }
+    }
+    for i in 0..BEACONS {
+        let x = BEACON_X[i] - 8 - view.x;
+        if x > -16 && x < screen.width { screen.draw(BEACON, if i < game.beacon { 1 } else { 0 }, x, BEACON_Y[i] - 21 - view.y, 0); }
+    }
+}

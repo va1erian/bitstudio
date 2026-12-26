@@ -1,5 +1,6 @@
 """Puts the renders together: the playfields, the car and its dust."""
 
+import math
 import pathlib
 
 import numpy as np
@@ -7,6 +8,8 @@ from PIL import Image
 
 import inks as colors
 import layout
+import signs
+import title
 from space import (CAR_AT, CAR_DOWN, CAR_UP, CAR_WIDE, CELL, DUST_FRAMES, DUST_SIDE, HEADINGS,
                    PAINTS, ROAD, SAMPLES, SQUASH, TEXTURE, THINGS, WORLD)
 
@@ -16,6 +19,10 @@ SCENERY_PALETTES = 3
 # Playfield cells reach 1024 tiles (`CELL_TILES` in
 # `crates/rivet-assets/src/packer/layout.rs`); some stay free for a font and more.
 MOST_TILES = 900
+# The blocks of the world are in rows of this many in their sheet. All sheets of a
+# program have at most 16384 tiles (docs/language.md), and a block has 64 on each playfield.
+BLOCKS_WIDE = 16
+MOST_BLOCKS = 128
 # How much of the light a white ground gets where a shadow is dark enough to draw.
 SHADE = 0.55
 SHADOW = (0, 0, 0)
@@ -43,7 +50,7 @@ class Renders:
     def __init__(self, folder: pathlib.Path):
         self.folder = folder
 
-    def _smaller(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+    def over(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         """Light times cover, and cover, per pixel."""
         picture = np.asarray(Image.open(self.folder / f"{name}.png").convert("RGBA"), float)
         cover = picture[..., 3:] / 255
@@ -55,7 +62,7 @@ class Renders:
     def ground(self, name: str) -> np.ndarray:
         """The light of a piece of the ground. What looks the same in several places
         is taken from one, or the noise of the renders would tell them apart."""
-        light = self._smaller(name)[0]
+        light = self.over(name)[0]
         if name == "start":
             line = slice(CELL // 2 + layout.LINE_AT - 8, CELL // 2 + layout.LINE_AT + 8)
             straight = self.ground("we")
@@ -63,18 +70,18 @@ class Renders:
             return straight
         if name in ("grass", "we"):
             light = np.tile(light[:, :TEXTURE], (1, CELL // TEXTURE, 1))
-        if name == "grass":
+        if name in ("grass", "ns"):
             light = np.tile(light[:TEXTURE], (CELL // TEXTURE, 1, 1))
         return light
 
     def thing(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         """The light of a model without what is behind it, and where the model is."""
-        light, cover = self._smaller(name)
+        light, cover = self.over(name)
         return light / np.maximum(cover, 1e-6)[..., None], cover >= 0.5
 
     def shadow(self, name: str) -> np.ndarray:
         """What part of the light the ground keeps next to a model."""
-        light = self._smaller(f"{name}-shadow")[0]
+        light = self.over(f"{name}-shadow")[0]
         return np.clip(light / np.percentile(light, 90, axis=(0, 1)), 0, 1)
 
 
@@ -119,9 +126,8 @@ class World:
         self.front[spots] = np.where(top[..., None], light, self.front[spots])
         self.covered[spots] |= top
 
-    def picture(self) -> np.ndarray:
-        """The playfields in the colours of the consoles, as RGBA: the front one is
-        below the back one, as only tiles of one sheet are sure to share palettes."""
+    def pictures(self) -> list[np.ndarray]:
+        """Both playfields in the colours of the consoles, as RGBA."""
         shown = [colors.dithered(colors.to_lab(self.back), 0.055),
                  colors.dithered(colors.to_lab(self.front), 0.055)]
         masks = [np.ones_like(self.covered), self.covered]
@@ -140,7 +146,7 @@ class World:
             made[layer][spot][..., :3] = colors.paint(shown[layer][spot], inks[owner])
             made[layer][spot][..., 3] = mask * 255
             made[layer][spot][~mask] = 0
-        return np.vstack(made)
+        return made
 
 
 def different_tiles(picture: np.ndarray) -> int:
@@ -195,8 +201,9 @@ def sprites(renders: Renders) -> dict[str, np.ndarray]:
     inks = np.concatenate((colors.choose_inks(points, SPRITE_INKS - DUST_INKS - len(fixed)),
                            colors.choose_inks(dusty, DUST_INKS), *fixed))
     inks = np.unique(inks)
+    made = {**cars, "dust": puffs, **signs.pictures(renders)}
     return {name: np.hstack([_inked(*each, inks) for each in pictures])
-            for name, pictures in {**cars, "dust": puffs}.items()}
+            for name, pictures in made.items()}
 
 
 def _check_room(name, there, shadow):
@@ -234,36 +241,94 @@ def _inked(lab, there, shadow, inks):
     return picture
 
 
+def blocks(layers: list[np.ndarray], ground: np.ndarray) -> tuple[np.ndarray, ...]:
+    """Cuts the world into blocks as large as the texture of the ground, as many of
+    them are the same: the number of each, and the different ones in rows of
+    `BLOCKS_WIDE`, as a picture with the front below the back, and as surfaces."""
+    known: dict[bytes, int] = {}
+    parts, floors = [], []
+    numbers = np.zeros((WORLD[1] // TEXTURE, WORLD[0] // TEXTURE), int)
+    for (row, column), _ in np.ndenumerate(numbers):
+        spot = _square(row, column, TEXTURE)
+        floor = ground[_square(row, column, TEXTURE // TILE)]
+        both = [layer[spot] for layer in layers]
+        key = b"".join(each.tobytes() for each in (*both, floor))
+        if key not in known:
+            known[key] = len(parts)
+            parts.append(both)
+            floors.append(floor)
+        numbers[row, column] = known[key]
+    sheets = [_in_rows([part[layer] for part in parts]) for layer in (0, 1)]
+    return numbers, np.vstack(sheets), _in_rows(floors)
+
+
+def _square(row: int, column: int, side: int) -> tuple[slice, slice]:
+    return np.s_[row * side:(row + 1) * side, column * side:(column + 1) * side]
+
+
+def _in_rows(parts: list[np.ndarray]) -> np.ndarray:
+    rows = -(-len(parts) // BLOCKS_WIDE)
+    filled = parts + [np.zeros_like(parts[0])] * (rows * BLOCKS_WIDE - len(parts))
+    return np.vstack([np.hstack(filled[i * BLOCKS_WIDE:(i + 1) * BLOCKS_WIDE])
+                      for i in range(rows)])
+
+
+def _parts(sheet: np.ndarray, count: int) -> list[np.ndarray]:
+    """The blocks in a sheet, the other way round from `_in_rows`."""
+    return [sheet[_square(i // BLOCKS_WIDE, i % BLOCKS_WIDE, TEXTURE)] for i in range(count)]
+
+
 def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
-    """Makes the pictures, the map of surfaces and the route of the game."""
+    """Makes the pictures, the maps and the route of the game."""
     renders = Renders(renders_in)
-    land = World(renders).picture()
-    tiles = different_tiles(land)
+    ground = np.array(surfaces())
+    away = layout.from_middle()[TILE // 2::TILE, TILE // 2::TILE]
+    if ((ground == SOLID) & (away <= ROAD)).any():
+        raise SystemExit("something stands on the road")
+    numbers, land, floors = blocks(World(renders).pictures(), ground)
+    tiles, different = different_tiles(land), numbers.max() + 1
     print(f"{tiles} different tiles of scenery, at most {MOST_TILES}")
-    if tiles > MOST_TILES:
-        raise SystemExit("the scenery has too many different tiles")
-    pictures = {"land": land, **sprites(renders)}
+    print(f"{different} different blocks, at most {MOST_BLOCKS}")
+    if tiles > MOST_TILES or different > MOST_BLOCKS:
+        raise SystemExit("the scenery is too rich")
+    pictures = {"land": land, "title": title.picture(renders), **sprites(renders)}
     for folder in ("gfx", "maps", "src"):
         (project / folder).mkdir(parents=True, exist_ok=True)
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    rows = surfaces()
-    away = layout.from_middle()[TILE // 2::TILE, TILE // 2::TILE]
-    if ((np.array(rows) == SOLID) & (away <= ROAD)).any():
-        raise SystemExit("something stands on the road")
-    text = [f"# Made by tools/rally_art: {EARTH} road, {GRASS} grass, {SOLID} what stops a car.",
-            f"map {len(rows[0])} {len(rows)}", *(" ".join(map(str, row)) for row in rows)]
-    (project / "maps/surface.map").write_text("\n".join(text) + "\n", "utf-8", newline="\n")
-    _write_route(project / "src/route.rv")
+    _write_map(project / "maps/world.map", numbers, "the block in each square of the world")
+    _write_map(project / "maps/surface.map", floors,
+               f"in each block {EARTH} road, {GRASS} grass, {SOLID} what stops a car")
+    # Most of the world is grass.
+    plain = np.bincount(numbers.ravel()).argmax()
+    _write_track(project / "src/track.rv", land.shape[0] // 2 * land.shape[1] // TILE ** 2, plain,
+                 [bool(top[..., 3].any()) for top in _parts(land[len(land) // 2:], different)])
 
 
-def _write_route(path: pathlib.Path) -> None:
+def _write_map(path: pathlib.Path, numbers: np.ndarray, what: str) -> None:
+    lines = [f"# Made by tools/rally_art: {what}.", f"map {numbers.shape[1]} {numbers.shape[0]}",
+             *(" ".join(map(str, row)) for row in numbers)]
+    path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
+
+
+def _write_track(path: pathlib.Path, tops: int, plain: int, high: list[bool]) -> None:
     points = layout.route()
-    lines = ["// Made by tools/rally_art: pixels of the world along the road, in the direction",
-             "// of the drive, and the way the road goes there over the ground, 16 long.", f"let STOPS: u16 = {len(points)};"]
-    for name, axis in (("STOP_X", 0), ("STOP_Y", 1), ("AHEAD_X", 2), ("AHEAD_Y", 3)):
-        numbers = [str(point[axis]) for point in points]
-        lines.append(f"let {name}: [i16; {len(points)}] = [")
-        lines += ["    " + ", ".join(numbers[i:i + 12]) + "," for i in range(0, len(numbers), 12)]
+    # Where a car on the road looks: a clockwise turn from the east, as on the screen.
+    turns = [round(math.atan2(point[3], point[2]) * 128 / math.pi) % 256 for point in points]
+    lines = ["// Made by tools/rally_art.", "",
+             "// Where the tops begin in the sheet of the scenery, and a block that is only grass.",
+             f"let TOPS: i16 = {tops};", f"let PLAIN: i16 = {plain};",
+             "// Whether a block has any tops.", f"let HIGH_BLOCK: [bool; {len(high)}] = [",
+             *("    " + ", ".join(str(each).lower() for each in high[i:i + 12]) + ","
+               for i in range(0, len(high), 12)), "];", "",
+             "// Pixels of the world along the road, in the direction of the drive from the start",
+             "// line on, the way the road goes there over the ground, 16 long, and its heading.",
+             f"let STOPS: u16 = {len(points)};"]
+    columns = [[point[axis] for point in points] for axis in range(4)]
+    for name, kind, numbers in (("STOP_X", "i16", columns[0]), ("STOP_Y", "i16", columns[1]),
+                                ("AHEAD_X", "i16", columns[2]), ("AHEAD_Y", "i16", columns[3]),
+                                ("HEADING", "u8", turns)):
+        lines.append(f"let {name}: [{kind}; {len(points)}] = [")
+        lines += ["    " + ", ".join(map(str, numbers[i:i + 12])) + "," for i in range(0, len(numbers), 12)]
         lines.append("];")
     path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")

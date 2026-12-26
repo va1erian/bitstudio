@@ -241,7 +241,15 @@ fn lost<'t>(known: &Known, file: &str, text: &'t str) -> Vec<&'t str> {
 
 #[test]
 fn every_name_in_the_examples_leads_somewhere() {
-    for name in ["bricks", "chess", "copper", "emberfall", "rally", "shapes"] {
+    for name in [
+        "bricks",
+        "chess",
+        "copper",
+        "emberfall",
+        "rally",
+        "shapes",
+        "tether",
+    ] {
         let sources = example(name);
         let known = Known::read(&sources);
         for (file, text) in &sources {
