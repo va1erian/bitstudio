@@ -4,28 +4,49 @@ import math
 
 import numpy as np
 
-from space import CELL, ROAD, SQUASH, WORLD
+from space import CELL, SQUASH, TEXTURE, WORLD
 
-# The ground, 4 by 2 pieces. The road goes round once, over the left and right edge.
-GROUND = (
-    ("se", "ws", "grass", "grass"),
-    ("wn", "ne", "we", "start"),
-)
+# The pieces of the ground: a road goes round once, clockwise from the start.
+GROUND = tuple(tuple(row.split()) for row in (
+    "se    we    we    ws    grass se    ws    grass",
+    "ns    grass grass ne    we    wn    ns    grass",
+    "ne    ws    grass grass grass grass ns    grass",
+    "grass ns    grass se    ws    grass ns    grass",
+    "se    wn    grass ns    ne    we    wn    grass",
+    "ns    grass grass ne    we    we    ws    grass",
+    "ne    we    start we    we    we    wn    grass",
+    "grass grass grass grass grass grass grass grass",
+))
 # The start line, from the centre of its piece to the east, and half its width.
 LINE_AT, LINE_HALF = 40, 4
 
-# Each thing with the pixel of the world it stands on. Things a whole texture of the
-# ground apart share their tiles.
-PLACES = (
-    ("house", (120, 136)),
-    ("barn", (368, 88)),
-    ("tower", (296, 104)),
-    ("pine", (24, 56)), ("pine", (216, 56)), ("pine", (472, 56)),
-    ("pine", (88, 248)), ("pine", (344, 248)),
-    ("oak", (48, 24)), ("oak", (240, 24)), ("oak", (432, 88)),
-    ("rocks", (168, 232)), ("rocks", (424, 232)),
-    ("hay", (16, 120)), ("hay", (400, 120)),
+# What stands in each square as large as the texture of the ground, by its letter.
+SQUARES = (
+    "p.......h.o...p.",
+    "..p.rh...p....h.",
+    "...H.o........B.",
+    "..ph..rp...h...p",
+    "....B...H.o...T.",
+    "p....r.p.T.p..h.",
+    ".h..p.....ro...p",
+    "p....o....p...H.",
+    "p...B.........r.",
+    "..hp....p.r.h..p",
+    "..r.H.........o.",
+    "..ph.r.p.rhp....",
+    "..............T.",
+    "p.h...p.....h..p",
+    "...o....H..o....",
+    "h....r...p...p..",
 )
+# The letters, and where in its square a thing stands: always at the same place of the
+# texture, so that all of its kind share their tiles.
+STANDS = {"H": ("house", (56, 8)), "B": ("barn", (48, 24)), "T": ("tower", (40, 40)),
+          "p": ("pine", (24, 56)), "o": ("oak", (48, 24)), "r": ("rocks", (40, 40)),
+          "h": ("hay", (16, 56))}
+PLACES = [(name, (column * TEXTURE + x, row * TEXTURE + y))
+          for row, line in enumerate(SQUARES) for column, letter in enumerate(line)
+          if letter in STANDS for name, (x, y) in [STANDS[letter]]]
 
 # Where the road crosses the sides of a piece, in pixels of the ground.
 WIDE, HIGH = CELL / 2, CELL / 2 / SQUASH
@@ -40,7 +61,7 @@ def middle_line(kind: str, steps: int = 48) -> list[tuple[float, float]]:
     if kind == "start":
         kind = "we"
     (ax, ay), (bx, by) = SIDES[kind[0]], SIDES[kind[1]]
-    if kind == "we":
+    if ax + bx == 0 and ay + by == 0:
         return [(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1)]
     # A quarter of an ellipse around the corner between both sides.
     corner = (ax + bx, ay + by)
@@ -49,14 +70,23 @@ def middle_line(kind: str, steps: int = 48) -> list[tuple[float, float]]:
              corner[1] - by * math.cos(t) - ay * math.sin(t)) for t in turn]
 
 
+def _start() -> tuple[int, int]:
+    return next((column, row) for row, line in enumerate(GROUND)
+                for column, kind in enumerate(line) if kind == "start")
+
+
 def route(per_piece: int = 8) -> list[tuple[int, int, int, int]]:
     """Pixels of the world along the road, in the direction of the drive, each with
-    the way the road goes there over the ground, 16 long."""
-    column, row, side = 0, 1, "w"
+    the way the road goes there over the ground, 16 long. The first is right behind
+    the start line."""
+    column, row = _start()
+    side = "w"
     points = []
     while True:
         kind = GROUND[row][column]
         sides = "we" if kind == "start" else kind
+        if side not in sides:
+            raise SystemExit(f"the road ends before piece {column}, {row}")
         line = middle_line(kind, per_piece)
         if sides[0] != side:
             line.reverse()
@@ -71,8 +101,11 @@ def route(per_piece: int = 8) -> list[tuple[int, int, int, int]]:
         step = {"w": (-1, 0), "e": (1, 0), "n": (0, -1), "s": (0, 1)}[side]
         column, row = (column + step[0]) % len(GROUND[0]), (row + step[1]) % len(GROUND)
         side = {"w": "e", "e": "w", "n": "s", "s": "n"}[side]
-        if (column, row, side) == (0, 1, "w"):
-            return points
+        if (column, row) == _start():
+            break
+    line_at = column * CELL + CELL // 2 + LINE_AT
+    first = next(i for i, point in enumerate(points) if point[0] > line_at)
+    return points[first:] + points[:first]
 
 
 def from_middle() -> np.ndarray:

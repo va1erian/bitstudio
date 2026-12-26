@@ -16,8 +16,8 @@ SUN = (-0.70, -0.28, 0.80)
 # Renders are this many times as large as the pictures.
 SAMPLES = 4
 
-# The world repeats after this many pixels, which is the size of a playfield.
-WORLD = (512, 256)
+# The world repeats after this many pixels.
+WORLD = (1024, 1024)
 # A piece of the ground on the screen, and what its grass and earth repeat after.
 CELL = 128
 TEXTURE = 64
@@ -38,7 +38,7 @@ DUST_SIDE = 16
 DUST_FRAMES = 4
 
 # The road enters and leaves each kind of ground through the sides named.
-GROUNDS = ("grass", "we", "start", "wn", "se", "ws", "ne")
+GROUNDS = ("grass", "we", "ns", "start", "wn", "se", "ws", "ne")
 
 # For each thing that stands in the scenery: the size of its picture, where in it
 # the thing stands, and half of the ground it takes, to the east and to the south.
@@ -51,3 +51,8 @@ THINGS = {
     "rocks": ((50, 32), (20, 20), (11, 8)),
     "hay": ((38, 26), (14, 17), (7, 6)),
 }
+
+# The picture of the title, as large as the widest screen, and the signs of a race.
+TITLE = (320, 224)
+SIGNS = {"1": (16, 16), "2": (16, 16), "3": (16, 16), "4": (16, 16), "5": (16, 16),
+         "6": (16, 16), "GO": (32, 16)}

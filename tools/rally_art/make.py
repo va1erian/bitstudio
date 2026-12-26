@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 import compose
-from space import DUST_FRAMES, GROUNDS, HEADINGS, PAINTS, THINGS
+from space import DUST_FRAMES, GROUNDS, HEADINGS, PAINTS, SIGNS, THINGS
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -40,7 +40,8 @@ def main() -> None:
     names = sys.argv[1:]
     if names != ["--reduce"]:
         everything = [*GROUNDS, *THINGS, *(f"{paint}{i}" for paint in PAINTS for i in range(HEADINGS)),
-                      *(f"dust{i}" for i in range(DUST_FRAMES))]
+                      *(f"dust{i}" for i in range(DUST_FRAMES)),
+                      *(f"sign{text}" for text in SIGNS), "title"]
         render(names or everything)
     compose.write(RENDERS, ROOT / "examples/rally")
 

@@ -1,25 +1,46 @@
 # Clay Rally
 
-Six cars race on a country road, where everything on the screen is a 3D model that was
-rendered beforehand, as in the games of the middle of the nineties. The red car is
-yours; it finds its own way until a button is pressed.
+A race of six cars over three laps of a country road, where everything on the screen is
+a 3D model that was rendered beforehand, as in the games of the middle of the nineties.
+The red car is yours. If nobody presses a button, the title shows a race by itself.
 
 | Button | |
 |---|---|
 | A | drive |
 | B | brake, then go back |
 | left, right | steer |
-| Start | let the car drive by itself again |
+| Start | start, or leave the race |
 
-Grass is slow. The world is as large as a playfield and has no edges.
+Grass is slow. The road goes on over the edges of the world, and only counts if you
+follow it: a car that is lost is put back where it left.
 
-The other drivers keep to a lane of the road and change it when a car is close ahead.
-Cars that touch push each other apart. For a Super Nintendo to show 60 frames a second,
-only half of the cars steer in a frame.
+The other drivers keep to a lane and change it when a car is close ahead. They wait a
+little for a player who is far behind, and catch up with one who is far ahead. Cars that
+touch push each other apart.
+
+| File | |
+|---|---|
+| `main.rv` | the title, a race and its results, one after the other |
+| `world.rv` | the world on the playfields |
+| `cars.rv`, `drivers.rv` | how cars drive, and who steers them |
+| `race.rv`, `hud.rv` | laps, places and times, and the signs that show them |
+| `dust.rv`, `sound.snd` | what the wheels throw up, music and effects |
+| `track.rv` | the road, made with the pictures |
+
+## A world larger than a playfield
+
+The world is 1024x1024 pixels, eight times a playfield. It is cut into squares of 64x64
+pixels, of which only 80 are different, so `maps/world.map` is 16x16 numbers. As the
+camera moves, `world.rv` draws the row or the column that comes next beyond the edge of
+the screen.
+
+A Super Nintendo has no time to spare with six cars, so the work is spread over frames: a
+row takes four, half of the cars steer in each, and one driver looks at one other car at
+a time.
 
 ## From models to tiles
 
-`tools/rally_art` makes all pictures, the map of what stops a car, and `src/route.rv`:
+`tools/rally_art` makes all pictures, the maps, and `src/track.rv`:
 
 ```bash
 pip install pillow numpy
@@ -34,8 +55,10 @@ the renders there are, which are in `target/rally_art`.
 |---|---|
 | `space.py` | the camera, the sun and the sizes that all share |
 | `solids.py`, `models.py` | the models, made of boxes, cones and lumps |
-| `layout.py` | the road, and where things stand |
+| `layout.py` | the road as a map of letters, and where things stand |
 | `render.py` | runs in Blender: each piece by itself, four times as large, and its shadow |
+| `stand.py`, `title.py` | the scene of the title, and its colours |
+| `signs.py` | numbers and small letters |
 | `compose.py` | puts the pieces together, and the tops of things on the other playfield |
 | `colors.py` | chooses palettes and dithers |
 
@@ -43,10 +66,10 @@ What makes it fit in a console:
 
 - **One light and one camera** without perspective. A thing looks the same wherever it
   stands, so its tiles are in video memory once. The pattern of the dither repeats
-  within a tile for the same reason. The world has 4096 cells on both playfields and
-  about 800 different tiles.
+  within a tile for the same reason. The world has 16384 cells on each
+  playfield and about 900 different tiles.
 - **Three palettes for the scenery**, chosen together with which tile uses which, and
-  one for the cars, their dust and the font. All colours are ones a Mega Drive has.
+  one for the cars, the signs and the font. All colours are ones a Mega Drive has.
 - **Shadows** of the scenery are part of the ground. A sprite cannot dim what is behind
   it, so the shadow of a car is a chequered black.
 - **Small cars**, of 24x24 pixels. Sprites of a Super Nintendo have 512 tiles, and three
@@ -55,5 +78,5 @@ What makes it fit in a console:
   `split` in `compose.py` says where a thing is cut, and `maps/surface.map` keeps cars
   from where the cut would show.
 
-`crates/rivet-project/tests/rally.rs` checks that every machine shows a new picture
-in each frame of a lap.
+`crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
+the PC, and the edges of the screen with the world, and checks the rules of a race.

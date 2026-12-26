@@ -1,0 +1,176 @@
+// Laps, places and times.
+
+let LAPS: u16 = 3;
+
+// The stops of the route each car has passed since the start line, which is the first.
+// Before the line they are fewer than none.
+let mut passed_stops: [i16; 6] = [0; 6];
+// How far each car is, to compare them: 32 for each stop, and pixels in between.
+let mut progress: [i16; 6] = [0; 6];
+
+// The time since the start, in parts that are shown.
+struct Clock { frames: u8, tenths: u8, seconds: u8, tens: u8, minutes: u8 }
+let mut clock = Clock {};
+
+// When each car finished, in the parts of the clock; no car has a time of 0.
+let mut done_minutes: [u8; 6] = [0; 6];
+let mut done_seconds: [u8; 6] = [0; 6];
+let mut done_tenths: [u8; 6] = [0; 6];
+
+struct Standing {
+    // The player's place, from 1 on, and lap.
+    place: u16 = 6,
+    lap: u16 = 1,
+    // How many cars have finished, and which, in that order.
+    finished: u16 = 0,
+}
+let mut standing = Standing {};
+let mut finishers: [u16; 6] = [0; 6];
+
+fn finished(car: u16) -> bool {
+    passed_stops[car] > (LAPS * STOPS) as i16
+}
+
+fn reset_race() {
+    clock.frames = 0;
+    clock.tenths = 0;
+    clock.seconds = 0;
+    clock.tens = 0;
+    clock.minutes = 0;
+    standing.place = CARS;
+    standing.lap = 1;
+    standing.finished = 0;
+}
+
+// It has one digit for the minutes, and stops at the last time it can show.
+fn clock_is_full() -> bool {
+    clock.minutes == 9 && clock.tens == 5 && clock.seconds == 9 && clock.tenths == 9
+}
+
+system count_time if mode == Mode::Race && !clock_is_full() {
+    clock.frames += 1;
+    if clock.frames == 6 {
+        clock.frames = 0;
+        clock.tenths += 1;
+        if clock.tenths == 10 {
+            clock.tenths = 0;
+            clock.seconds += 1;
+            if clock.seconds == 10 {
+                clock.seconds = 0;
+                clock.tens += 1;
+                if clock.tens == 6 {
+                    clock.tens = 0;
+                    clock.minutes += 1;
+                }
+            }
+        }
+    }
+}
+
+// A car has passed a stop of the route.
+fn count_stop(car: u16, stop: u16) {
+    if finished(car) { return; }
+    passed_stops[car] += 1;
+    if stop != 0 { return; }
+    if finished(car) {
+        finishers[standing.finished] = car;
+        standing.finished += 1;
+        done_minutes[car] = clock.minutes;
+        done_seconds[car] = clock.tens * 10 + clock.seconds;
+        done_tenths[car] = clock.tenths;
+        // Whoever finishes later is behind, however far they go on.
+        progress[car] = 32000 - standing.finished as i16;
+        if car == 0 { standing.place = standing.finished; }
+    } else if car == 0 && passed_stops[0] > 1 {
+        standing.lap += 1;
+        play(if standing.lap == LAPS { LAST_LAP } else { NEXT_LAP });
+    }
+}
+
+// `left` is how many pixels a car has to go to the stop it heads for.
+fn measure(car: u16, left: i16) {
+    if !finished(car) { progress[car] = passed_stops[car] * 32 - left.clamp(0, 31); }
+}
+
+// Not in every frame, or two cars side by side would make it flicker.
+system find_place if mode == Mode::Race && frames & 15 == 7 {
+    if finished(0) { return; }
+    let mut place: u16 = 1;
+    for i in 1..CARS {
+        if progress[i] > progress[0] { place += 1; }
+    }
+    standing.place = place;
+}
+
+// ---- The results ----
+
+let NAMES: [text; 6] = ["YOU", "BRUNO", "CLARA", "DIEGO", "EMMA", "FRANK"];
+
+fn show_results() {
+    if !finished(0) { return; }
+    rank_the_rest();
+    darken();
+    back.scroll(0, 0);
+    front.scroll(0, 0);
+    front.clear();
+    for y in 0..HIGH {
+        for x in 0..WIDE {
+            back.put(x, y, LAND.at(cell_of(PLAIN, x & 7, y & 7)));
+        }
+    }
+    let left = WIDE / 2 - 9;
+    front.text(WIDE / 2 - 4, 3, "RESULTS");
+    for i in 0..CARS {
+        let car = finishers[i];
+        let y = 7 + i as i16 * 3;
+        front.number(left, y, i as i32 + 1, 1);
+        front.text(left + 6, y, if car == 0 && !player.drives { "ADA" } else { NAMES[car] });
+        if i < standing.finished { write_time(left + 13, y, car); }
+        spawn(
+            Pos { x: (left * 8 + 16) as fix, y: (y * 8 - 10) as fix },
+            Sprite { image: LOOKS[car] },
+            Listed,
+        );
+    }
+    wait(8);
+    screen.fade(15);
+    let mut waited: u16 = 0;
+    while !any_pressed() && waited < PATIENCE {
+        waited += 1;
+        wait(1);
+    }
+    for (car: Entity, Listed) { car.despawn(); }
+}
+
+// A car in the list of results.
+struct Listed;
+
+fn write_time(x: i16, y: i16, car: u16) {
+    front.number(x, y, done_minutes[car] as i32, 1);
+    front.text(x + 1, y, ":");
+    front.number(x + 2, y, done_seconds[car] as i32, 2);
+    front.text(x + 4, y, ".");
+    front.number(x + 5, y, done_tenths[car] as i32, 1);
+}
+
+// Those who are still on the road, the furthest first.
+fn rank_the_rest() {
+    for at in standing.finished..CARS {
+        let mut best: u16 = 0;
+        let mut furthest: i16 = -32000;
+        for car in 0..CARS {
+            if progress[car] > furthest && !listed(car, at) {
+                best = car;
+                furthest = progress[car];
+            }
+        }
+        finishers[at] = best;
+    }
+}
+
+fn listed(car: u16, count: u16) -> bool {
+    for i in 0..count {
+        if finishers[i] == car { return true; }
+    }
+    false
+}

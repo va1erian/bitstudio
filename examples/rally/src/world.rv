@@ -1,0 +1,184 @@
+// The world on the playfields. It is larger than they are, so the camera draws what
+// comes next beyond the edges of the screen, a little in each frame.
+//
+// The world is cut into blocks of 8x8 tiles, as many of them are the same: WORLD has
+// the number of each, LAND their pictures and SURFACE what a car drives on there.
+
+// The ground, and `TOPS` tiles later what stands higher than a car, to drive behind.
+let LAND = tiles("gfx/land.png");
+let WORLD = map("maps/world.map");
+let SURFACE = map("maps/surface.map");
+
+// The world goes on at its other edge. Its sides are powers of two, for that.
+let WORLD_SIDE: i16 = 1024;
+let WORLD_TILES: i16 = 128;
+
+// Where the car that is followed stays on the screen.
+let MIDDLE_X: i16 = screen.width / 2;
+let MIDDLE_Y: i16 = screen.height / 2;
+
+// Tiles drawn beyond the left and the right edge of the screen. There is time to
+// draw a column before it is seen, and for the rows it changed to be sent.
+let BESIDE: i16 = 4;
+let DRAWN_WIDE: i16 = screen.width / 8 + 1 + 2 * BESIDE;
+// A playfield is only 3 tiles higher than the screen, so all of it is used.
+let DRAWN_HIGH: i16 = 32;
+// So many rows at the top are never over sprites, or a roof would hide the signs of
+// `hud.rv` there.
+let FLAT: i16 = 7;
+
+// The tiles of a row and of a column that are drawn in one frame. A fast car needs a new
+// column every 4 frames or a new row every 5, or both a little less often.
+let PART: i16 = DRAWN_WIDE / 4 + 1;
+let DOWN: i16 = 11;
+
+// The pixel of the world in the middle of the screen.
+struct View { x: i16 = 0, y: i16 = 0 }
+let mut view = View {};
+
+// The part of the world that is on the playfields, from this tile on, and what of it
+// is still to be drawn: a row, with it the tops of one that comes under the signs or
+// leaves them, and a column.
+struct Drawn {
+    column: i16 = 0,
+    row: i16 = 0,
+    new_row: i16 = 0,
+    row_column: i16 = 0,
+    row_from: i16 = DRAWN_WIDE,
+    tops_row: i16 = 0,
+    new_column: i16 = 0,
+    column_from: i16 = DRAWN_HIGH,
+}
+let mut drawn = Drawn {};
+
+fn look_at(x: i16, y: i16) {
+    view.x = x;
+    view.y = y;
+    back.scroll(x - MIDDLE_X, y - MIDDLE_Y);
+    front.scroll(x - MIDDLE_X, y - MIDDLE_Y);
+}
+
+// The tile of the world that should be the first on the playfields.
+fn wanted_column() -> i16 { (view.x - MIDDLE_X >> 3) - BESIDE }
+fn wanted_row() -> i16 { (view.y - MIDDLE_Y >> 3) - 1 }
+
+// Everything around the camera, which takes a console some frames.
+fn draw_world() {
+    drawn.column = wanted_column();
+    drawn.row = wanted_row();
+    drawn.row_from = DRAWN_WIDE;
+    drawn.column_from = DRAWN_HIGH;
+    for i in 0..DRAWN_HIGH { draw_across(drawn.column, drawn.row + i, DRAWN_WIDE); }
+}
+
+system scenery if mode == Mode::Race {
+    if drawn.row_from >= DRAWN_WIDE { begin_row(); }
+    if drawn.column_from >= DRAWN_HIGH { begin_column(); }
+    // A row comes first, as it is seen soon.
+    if drawn.row_from < DRAWN_WIDE {
+        let count = (DRAWN_WIDE - drawn.row_from).min(PART);
+        draw_across(drawn.row_column + drawn.row_from, drawn.new_row, count);
+        draw_tops(drawn.row_column + drawn.row_from, drawn.tops_row);
+        drawn.row_from += PART;
+    } else if drawn.column_from < DRAWN_HIGH {
+        draw_down(drawn.new_column, drawn.column_from);
+        drawn.column_from += DOWN;
+    }
+}
+
+fn begin_row() {
+    let far = tiles_between(drawn.row, wanted_row());
+    // One row late is early enough, and a car that weaves around the edge of a tile
+    // does not have the same row drawn again and again.
+    if far == 0 || far == 1 { return; }
+    if far > 0 { drawn.row += 1; } else { drawn.row -= 1; }
+    drawn.tops_row = if far > 0 { drawn.row + FLAT - 1 } else { drawn.row + FLAT };
+    drawn.new_row = if far > 0 { drawn.row + DRAWN_HIGH - 1 } else { drawn.row };
+    // The camera may move on before the row is done.
+    drawn.row_column = drawn.column;
+    drawn.row_from = 0;
+}
+
+fn begin_column() {
+    let far = tiles_between(drawn.column, wanted_column());
+    if far == 0 || far == 1 { return; }
+    if far > 0 { drawn.column += 1; } else { drawn.column -= 1; }
+    drawn.new_column = if far > 0 { drawn.column + DRAWN_WIDE - 1 } else { drawn.column };
+    drawn.column_from = 0;
+}
+
+fn tiles_between(from: i16, to: i16) -> i16 {
+    ((to - from + WORLD_TILES / 2) & (WORLD_TILES - 1)) - WORLD_TILES / 2
+}
+
+fn draw_across(column: i16, row: i16, count: i16) {
+    let end = column + count;
+    let mut x = column;
+    while x < end {
+        // As far as the block goes.
+        let next = ((x | 7) + 1).min(end);
+        let block = block_at(x, row);
+        let mut cell = cell_of(block, x & 7, row & 7);
+        let high = HIGH_BLOCK[block as u16];
+        while x < next {
+            back.put(x, row, LAND.at(cell));
+            // Most blocks have no tops, and to look them up takes long.
+            if high { draw_top(x, row, cell); } else { front.put(x, row, blank); }
+            x += 1;
+            cell += 1;
+        }
+    }
+}
+
+// `DOWN` tiles of a column, from this row of the playfield on. By now a row at the top
+// may have made place for one at the bottom, or the other way.
+fn draw_down(column: i16, from: i16) {
+    let mut y = drawn.row + (from - drawn.row & DRAWN_HIGH - 1);
+    let mut left = DOWN;
+    while left > 0 {
+        // As far as the block goes, or to where the rows begin again.
+        if y == drawn.row + DRAWN_HIGH { y = drawn.row; }
+        let next = ((y | 7) + 1).min(y + left).min(drawn.row + DRAWN_HIGH);
+        left -= next - y;
+        let block = block_at(column, y);
+        let mut cell = cell_of(block, column & 7, y & 7);
+        let high = HIGH_BLOCK[block as u16];
+        while y < next {
+            back.put(column, y, LAND.at(cell));
+            if high { draw_top(column, y, cell); } else { front.put(column, y, blank); }
+            y += 1;
+            cell += 128;
+        }
+    }
+}
+
+// The tops of a row that is drawn already. Most of it is blank.
+fn draw_tops(column: i16, row: i16) {
+    for x in column..column + PART {
+        if front.get(x, row) != blank { draw_top(x, row, cell_of(block_at(x, row), x & 7, row & 7)); }
+    }
+}
+
+fn draw_top(x: i16, y: i16, cell: i16) {
+    let mut top = LAND.at(TOPS + cell);
+    if top != blank && (y - drawn.row & WORLD_TILES - 1) >= FLAT { top = top.over(); }
+    front.put(x, y, top);
+}
+
+// The block that a tile of the world is in.
+fn block_at(column: i16, row: i16) -> i16 { WORLD.at(column >> 3 & 15, row >> 3 & 15) }
+
+// The number in LAND of a tile of a block. The blocks there are in rows of 16.
+fn cell_of(block: i16, x: i16, y: i16) -> i16 {
+    ((block >> 4 << 3 | y) << 7) + ((block & 15) << 3 | x)
+}
+
+fn surface(x: i16, y: i16) -> i16 {
+    let block = WORLD.at(x >> 6, y >> 6);
+    SURFACE.at((block & 15) << 3 | x >> 3 & 7, block >> 4 << 3 | y >> 3 & 7)
+}
+
+// Pixels from one place in the world to another, the short way round, in x or in y.
+fn between(from: i16, to: i16) -> i16 {
+    ((to - from + WORLD_SIDE / 2) & (WORLD_SIDE - 1)) - WORLD_SIDE / 2
+}

@@ -1,0 +1,36 @@
+// Music and effects.
+
+sound READY { instrument: brass, volume: 13, speed: 12, decay: 1, notes: "C5" }
+sound START { instrument: brass, volume: 14, speed: 24, notes: "C6" }
+sound NEXT_LAP { instrument: bell, volume: 14, speed: 5, decay: 1, notes: "G5 C6" }
+sound LAST_LAP { instrument: bell, volume: 15, speed: 5, decay: 1, notes: "G5 C6 G5 C6 E6 G6" }
+sound FINISH { instrument: brass, volume: 14, speed: 8, notes: "C5 C5 C5 G5 - E5 G5 C6 - - - -" }
+sound KNOCK { instrument: tom, volume: 12, speed: 5, decay: 3, notes: "G3" }
+
+music TITLE_SONG {
+    speed: 8,
+    track {
+        instrument: guitar, volume: 12,
+        notes: "G4 . B4 D5 . B4 G4 . | C5 . E5 G5 . E5 C5 . | G4 . B4 D5 . B4 G4 . | D5 . C5 A4 . F#4 D4 .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "G2 . . D3 G2 . D3 . | C3 . . G2 C3 . G2 . | G2 . . D3 G2 . D3 . | D3 . . A2 D3 . F#2 .",
+    }
+    track { volume: 9, notes: "kick . hat . snare . hat hat" }
+}
+
+music RACE_SONG {
+    speed: 6,
+    track {
+        instrument: lead, volume: 9,
+        notes: "E5 . E5 G5 . E5 D5 . | B4 . D5 E5 - - . . | E5 . E5 G5 . A5 G5 . | E5 . D5 B4 - - . .
+            C5 . C5 E5 . G5 E5 . | D5 . D5 F#5 . A5 F#5 . | E5 . G5 B5 . A5 G5 . | F#5 . D5 E5 - - . .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "E2 . E3 E2 . E2 E3 . | E2 . E3 E2 . E2 D3 . | E2 . E3 E2 . E2 E3 . | G2 . G3 G2 . A2 B2 .
+            C3 . C3 C2 . C3 G2 . | D3 . D3 D2 . D3 A2 . | E2 . E3 E2 . E2 E3 . | B2 . B2 E2 . E3 D3 .",
+    }
+    track { volume: 10, notes: "kick . hat hat snare . hat kick kick . hat . snare . hat hat" }
+}
