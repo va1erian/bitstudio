@@ -44,9 +44,9 @@ def paint_ground(kit):
     height, width = PLAN.shape
     picture = tiled(kit.piece("worn", dither=0.02), width * 16, height * 16).copy()
     void = enlarged(PLAN == "@")
-    picture[void] = laid(kit.piece("rim", RIM), "cave")[void]
+    picture[void] = laid(kit.piece("rim", RIM), "cave", PLAN)[void]
     lake = enlarged(PLAN == "~")
-    picture[lake] = laid(kit.piece("shore"), "pool")[lake]
+    picture[lake] = laid(kit.piece("shore"), "pool", PLAN)[lake]
     lay_walls(picture, kit.piece("cliff"))
     shade_foot(kit, picture, ~void & ~lake & ~enlarged(PLAN == "%"))
     return picture
