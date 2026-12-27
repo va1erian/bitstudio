@@ -58,26 +58,7 @@ const STRAIT: i32 = 4;
 /// How many flags the probe logs in one number.
 const FLAGS: usize = 30;
 
-// Flags by their place in `Flag`, in `src/actions.rv`.
-pub const MET_ELDER: usize = 0;
-pub const BANDIT_BEATEN: usize = 2;
-pub const GATE_OPEN: usize = 3;
-pub const WYRM_BEATEN: usize = 4;
-pub const FLAME_BACK: usize = 5;
-pub const CHEST_KEY: usize = 9;
-pub const MET_CAPTAIN: usize = 12;
-pub const SENTRY_BEATEN: usize = 15;
-pub const CHIEF_BEATEN: usize = 16;
-pub const TRUST_WON: usize = 17;
-pub const QUEST_GIVEN: usize = 18;
-pub const NEWS_HEARD: usize = 19;
-pub const HAS_BOAT: usize = 20;
-pub const MET_KEEPER: usize = 21;
-pub const CHEST_LAKE: usize = 41;
-pub const WATCH_BEATEN: usize = 46;
-
-/// The place of a flag in `Flag`, by its name there. Whoever counts by hand counts anew each
-/// time that somebody adds one.
+/// The place of a flag in `Flag`, in `src/actions.rv`, by its name there.
 pub fn flag(name: &str) -> usize {
     let source = include_str!("../../../../examples/emberfall/src/actions.rv");
     let list = source.split_once("enum Flag {").expect("the flags").1;
