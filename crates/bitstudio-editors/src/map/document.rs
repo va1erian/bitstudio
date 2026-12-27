@@ -25,8 +25,15 @@ enum Step {
 struct ThingsStep {
     before: Vec<Thing>,
     after: Vec<Thing>,
-    /// The thing and the field being typed in, whose next change joins this.
-    field: Option<(usize, String)>,
+}
+
+/// A kind of change that comes in many small ones, which are one step.
+#[derive(Debug, PartialEq, Eq)]
+enum Run {
+    /// Letters typed in this field.
+    Typing(String),
+    /// Moves by the arrow keys.
+    Moving,
 }
 
 /// A map being edited.
@@ -36,6 +43,9 @@ pub struct Document {
     saved: Map,
     undo: VecDeque<Step>,
     redo: Vec<Step>,
+    /// The thing and what is being done to it, while the last step is that and
+    /// more of the same joins it.
+    run: Option<(usize, Run)>,
     /// The tiles the open stroke has changed, as they were before it.
     stroke: BTreeMap<usize, u16>,
 }
@@ -48,6 +58,7 @@ impl Document {
             map,
             undo: VecDeque::new(),
             redo: Vec::new(),
+            run: None,
             stroke: BTreeMap::new(),
         }
     }
@@ -65,6 +76,13 @@ impl Document {
     /// Records that the map is now in its file.
     pub fn mark_saved(&mut self) {
         self.saved = self.map.clone();
+        self.end_run();
+    }
+
+    /// Makes the next change a step of its own, even if it goes on with the
+    /// last one.
+    pub fn end_run(&mut self) {
+        self.run = None;
     }
 
     /// Whether there is a step to undo.
@@ -155,19 +173,25 @@ impl Document {
         field: Option<&str>,
         change: impl FnOnce(&mut Thing),
     ) {
-        let field = field.map(|field| (index, field.to_string()));
-        self.change_things(field, |things| {
+        let run = field.map(|field| (index, Run::Typing(field.to_string())));
+        self.change_things(run, |things| {
             if let Some(thing) = things.get_mut(index) {
                 change(thing);
             }
         });
     }
 
-    fn change_things(
-        &mut self,
-        field: Option<(usize, String)>,
-        change: impl FnOnce(&mut Vec<Thing>),
-    ) {
+    /// Puts the thing at `index` at `x`, `y`. Moves of it in a row are one
+    /// step, so that a long way by the arrow keys does not use up the history.
+    pub fn move_thing(&mut self, index: usize, x: i16, y: i16) {
+        self.change_things(Some((index, Run::Moving)), |things| {
+            if let Some(thing) = things.get_mut(index) {
+                (thing.x, thing.y) = (x, y);
+            }
+        });
+    }
+
+    fn change_things(&mut self, run: Option<(usize, Run)>, change: impl FnOnce(&mut Vec<Thing>)) {
         self.end_stroke();
         let before = self.map.things.clone();
         change(&mut self.map.things);
@@ -175,19 +199,21 @@ impl Document {
             return;
         }
         let after = self.map.things.clone();
-        if field.is_some()
+        if run.is_some()
+            && run == self.run
             && let Some(Step::Things(last)) = self.undo.back_mut()
-            && last.field == field
         {
             last.after = after;
             self.redo.clear();
+            // Back where it began, there is nothing left to undo.
+            if last.before == last.after {
+                self.undo.pop_back();
+                self.end_run();
+            }
             return;
         }
-        self.push(Step::Things(ThingsStep {
-            before,
-            after,
-            field,
-        }));
+        self.push(Step::Things(ThingsStep { before, after }));
+        self.run = run;
     }
 
     fn replace(&mut self, next: Map) {
@@ -201,6 +227,7 @@ impl Document {
     /// Takes the last step back.
     pub fn undo(&mut self) {
         self.end_stroke();
+        self.end_run();
         if let Some(step) = self.undo.pop_back() {
             match &step {
                 Step::Cells(cells) => {
@@ -220,6 +247,7 @@ impl Document {
     /// Does the last undone step again.
     pub fn redo(&mut self) {
         self.end_stroke();
+        self.end_run();
         if let Some(step) = self.redo.pop() {
             match &step {
                 Step::Cells(cells) => {
@@ -237,6 +265,7 @@ impl Document {
     }
 
     fn push(&mut self, step: Step) {
+        self.end_run();
         self.redo.clear();
         self.undo.push_back(step);
         if self.undo.len() > MAX_STEPS {
