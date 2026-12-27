@@ -23,7 +23,7 @@ const DIRECTORY: u16 = 0x0200;
 /// Where the driver is and starts.
 const DRIVER_AT: u16 = DIRECTORY + 4 * MAX_RECORDINGS as u16;
 /// The bytes set aside for it.
-const DRIVER_ROOM: u16 = 0x350;
+const DRIVER_ROOM: u16 = 0x360;
 /// The end of what can be loaded: the IPL ROM lies over the last 64 bytes while it
 /// is (fullsnes, "SNES APU Main CPU Communication Port").
 const END: u16 = 0xFFC0;
@@ -154,6 +154,7 @@ fn put_tables(memory: &mut Memory) -> Result<(), String> {
         ("DSP_INIT_LEN".into(), init.len() as u16),
         ("PITCH_END".into(), tables::PITCH_END),
         ("KIND_SONG".into(), KIND_SONG),
+        ("LONGEST_HOLD".into(), score::LONGEST_HOLD.into()),
     ]);
     Ok(())
 }
