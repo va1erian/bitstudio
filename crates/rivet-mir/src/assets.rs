@@ -76,6 +76,18 @@ pub struct Lettering {
     pub first: u16,
     /// How many of those there are, at most [`MAX_LETTER_TILES`].
     pub tiles: u16,
+    /// The stage that leaves the fewest of them to letters, in a program with
+    /// stages. It is for people: a built game does not carry it.
+    pub tightest: Option<Tightest>,
+}
+
+/// The room for letters in the stage that has the least of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tightest {
+    /// The name the program gives the stage.
+    pub stage: String,
+    /// The tiles that its pictures leave for letters.
+    pub tiles: u16,
 }
 
 /// A bitmap that programs draw into. It is drawn in work RAM and shown by

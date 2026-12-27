@@ -1,6 +1,6 @@
 //! The tiles that letters of their own width are drawn into.
 
-use rivet_mir::assets::{LETTERS, Lettering};
+use rivet_mir::assets::{LETTERS, Lettering, Tightest};
 
 use super::area::Area;
 use super::budget::Size;
@@ -60,6 +60,22 @@ impl Room {
         Ok(())
     }
 
+    /// The first of the stages that leave letters the fewest tiles, if the
+    /// program has letters and stages.
+    pub fn tightest(&self, packer: &Packer) -> Option<Tightest> {
+        if self.tiles == 0 {
+            return None;
+        }
+        let rooms = packer.stages.iter().zip(&self.taken);
+        let rooms = rooms.map(|(stage, &taken)| (&stage.name, self.tiles as u16 - taken));
+        rooms
+            .min_by_key(|&(_, tiles)| tiles)
+            .map(|(stage, tiles)| Tightest {
+                stage: stage.clone(),
+                tiles,
+            })
+    }
+
     /// Takes the tiles from what is placed in `area` from now on.
     pub fn reserve(&self, area: &mut Area) {
         area.reserve(self.first..self.first + self.tiles);
@@ -81,7 +97,7 @@ pub(super) fn pictures(
     packer: &Packer,
     letters: &LetterSheet,
     place: &Place,
-    first: usize,
+    room: &Room,
 ) -> Lettering {
     let sheet = &packer.tile_sheets[letters.font.0];
     let image = &sheet.image;
@@ -98,7 +114,8 @@ pub(super) fn pictures(
     }
     Lettering {
         pictures,
-        first: first as u16,
+        first: room.first as u16,
         tiles: letters.tiles,
+        tightest: room.tightest(packer),
     }
 }
