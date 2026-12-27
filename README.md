@@ -78,7 +78,9 @@ system fall {
 
 Programs for Windows and Linux are attached to each
 [release](https://github.com/va1erian/bitstudio/releases). To build from source,
-you need [Rust](https://rustup.rs). BitStudio is developed on Windows.
+you need [Rust](https://rustup.rs). BitStudio is developed on Windows. On Linux
+it also needs the development files of ALSA and udev (on Ubuntu,
+`libasound2-dev libudev-dev pkg-config`).
 
 ```bash
 cargo run --release -p bitstudio -- --project examples/bricks
@@ -110,6 +112,11 @@ Keys while a game runs: arrows, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> for A, B
 and C, <kbd>Enter</kbd> for Start. In the PC and the web player,
 <kbd>F2</kbd> switches the look of an old television and <kbd>F3</kbd> whole-number
 scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
+
+On the desktop, in the IDE and in a game's own window, game controllers play
+too: the first is player one, the second player two. The d-pad or left stick
+steers, A and B are A and B, X and Y are C, and Start is Start. The web player
+takes no controllers yet.
 
 ![Emberfall with the look of an old television](docs/images/crt.png)
 
