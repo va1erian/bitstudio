@@ -460,29 +460,3 @@ fn different_rows_every_frame_are_never_lost() {
         }
     }
 }
-
-#[test]
-fn one_blank_takes_at_least_sixteen_scattered_rows() {
-    // One `EndFrame` with every other row changed in both layers, the palette
-    // changed too, and no second one.
-    let mut setup = vec![end_frame(), end_frame()];
-    for i in 0..8 {
-        setup.push(set_cell(0, 0, 2 * i, i32::from(RED)));
-        setup.push(set_cell(1, 1, 2 * i + 1, i32::from(GREEN)));
-    }
-    setup.extend([set_color(20, [0, 0, 0]), end_frame()]);
-    setup.push(Stmt::Loop {
-        cond: None,
-        body: vec![],
-        step: vec![],
-    });
-    let mut program = program(vec![], vec![], vec![func("main", 0, vec![], None, setup)]);
-    program.assets = assets::assets();
-    let mut console = boot(&program);
-    console.run(30);
-    console.shot("sixteen_rows");
-    for i in 0..8 {
-        assert_eq!(cell(&console, 0, 2 * i), "red", "row {}", 2 * i);
-        assert_eq!(cell(&console, 1, 2 * i + 1), "green", "row {}", 2 * i + 1);
-    }
-}

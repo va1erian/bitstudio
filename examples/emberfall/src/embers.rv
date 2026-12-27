@@ -4,6 +4,9 @@
 let POOL_MOST: i16 = 5;
 let POOL_LEAST: i16 = -3;
 
+// Where no fire burns there is nothing to take, and one can only borrow.
+fn most_embers() -> i16 { if no_fires() { 0 } else { POOL_MOST } }
+
 struct Embers {
     pool: i16 = 1,
     // With what the next fight begins: one ember, less what is owed.
@@ -14,7 +17,7 @@ struct Embers {
 let mut embers = Embers {};
 
 fn open_pool() {
-    embers.pool = embers.next.clamp(POOL_LEAST, POOL_MOST);
+    embers.pool = embers.next.clamp(POOL_LEAST, most_embers());
     embers.caught = false;
 }
 
@@ -37,12 +40,12 @@ fn stoke(who: i16) {
 fn put_back(who: i16) {
     if !orders.hot[who] { return; }
     orders.hot[who] = false;
-    embers.pool = (embers.pool + 1).min(POOL_MOST);
+    embers.pool = (embers.pool + 1).min(most_embers());
 }
 
 // An ember comes, from a place of the screen.
 fn gain_ember(x: i16, y: i16) {
-    if embers.pool == POOL_MOST || pool_is_frozen() { return; }
+    if embers.pool >= most_embers() || pool_is_frozen() { return; }
     embers.pool += 1;
     ember_flies_in(x, y);
 }

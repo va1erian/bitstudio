@@ -14,7 +14,7 @@ mod repeat;
 mod sinc;
 mod wav;
 
-pub use fit::{Fitted, fit, heard_rate};
+pub use fit::{Fitted, Plan, fit, heard_rate, plan};
 pub use font::{Cut, Font, Note, Preset};
 pub use sinc::at;
 pub use wav::Wave;
