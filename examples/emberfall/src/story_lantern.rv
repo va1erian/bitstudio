@@ -83,16 +83,20 @@ fn brazier_from_lantern() {
     run(the_line);
 }
 
-// Who stands behind Bran with a candle that does not burn yet: the rows of `VILLAGE_FOLK`. The
-// line begins below him and goes to the left, so that no window hides its end.
-let LINE_ROWS: [i16; 6] = [1, 0, 2, 1, 0, 0];
+// The line begins below Bran and goes to the left, so that no window hides its end.
 let LINE_LONG: i16 = 6;
 let LINE_Y: i16 = SQUARE_Y + 1;
+
+// Somebody in it, with a candle that does not burn yet.
+@place(always, VILLAGE_FOLK, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn in_the_line(x: i16, y: i16, row: i16, dir: Dir = Dir::Right) -> Entity {
+    if !in_line { return none; }
+    person(VILLAGE_FOLK, row, x >> 4, y >> 4, dir, none)
+}
 
 fn the_line() {
     stop_music();
     let mut last = leader;
-    for i in 0..LINE_LONG { person(VILLAGE_FOLK, LINE_ROWS[i], SQUARE_X - i, LINE_Y, if i == 0 { Dir::Up } else { Dir::Right }, none); }
     wait(90);
     say("There is no feast. People have come with candles, and stand in a line.");
     light_candle(leader);

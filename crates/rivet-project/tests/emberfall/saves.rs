@@ -13,7 +13,7 @@ const MACHINES: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 pub const COPY: usize = 1360;
 pub const HEAD: usize = 8;
 /// What Emberfall saves. When this changes, `SAVE_VERSION` has to, too.
-pub const DATA: usize = 320;
+pub const DATA: usize = 322;
 
 /// The game with only this for an opening.
 fn opening(script: &str) -> String {
@@ -39,7 +39,7 @@ fn told(script: &str) -> Vec<i32> {
 fn everything_that_is_saved_comes_back() {
     let wanted = told("mix(7); tell_all();");
     let new = told("mix(0); tell_all();");
-    assert_eq!(wanted.len(), 432);
+    assert_eq!(wanted.len(), 435);
     let found = told(
         "mix(7); log(keep(1, 4) as i32); mix(0); log(recall(1) as i32); log(crystal as i32); tell_all();",
     );
@@ -172,5 +172,38 @@ fn a_party_of_nonsense_can_fight() {
         );
         let mut bot = probed(opening(&script));
         bot.go_on();
+    }
+}
+
+/// An older version of the game and a torn save are no journeys, and leave the others alone.
+#[test]
+fn only_whole_journeys_of_this_version_are_offered() {
+    let script = "if save.found(0, SAVE_VERSION) {
+            for slot in 0..SLOT_LINES { log(is_used(slot) as i32); log(recall(slot as u8) as i32); log(crystal as i32); }
+            log(first_slot(true) as i32); log(first_slot(false) as i32);
+        } else {
+            mix(7); keep(0, 4); keep(2, 6);
+            save.begin(1, SAVE_VERSION - 1); record(); save.end();
+        }
+        wait(30000);";
+    for target in MACHINES {
+        let mut machine = game(target, opening(script));
+        step(machine.as_mut(), 200);
+        let mut saved = machine.take_save().expect("it saved");
+        for copy in [4, 5] {
+            saved[copy * COPY + HEAD + 40] ^= 0x55;
+        }
+        machine.insert_save(&saved);
+        machine.reset();
+        machine.take_log();
+        step(machine.as_mut(), 200);
+        // The consoles say nothing: it is enough that they go on.
+        if target == Target::Pc {
+            let lines = machine.take_log();
+            assert_eq!(
+                lines,
+                ["1", "1", "4", "0", "0", "4", "0", "0", "4", "0", "1"]
+            );
+        }
     }
 }

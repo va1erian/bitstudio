@@ -196,7 +196,7 @@ impl Bot {
     }
 
     /// Whether the player can walk now.
-    fn free(&self) -> bool {
+    pub fn is_free(&self) -> bool {
         self.state.view == EXPLORE && !self.state.scripted && !self.state.walking
     }
 
@@ -205,7 +205,7 @@ impl Bot {
     /// boss again.
     pub fn go_on(&mut self) {
         let mut fallen = self.state.fallen;
-        while !self.free() {
+        while !self.is_free() {
             if fallen && !self.state.fallen {
                 self.retries = self.retries.saturating_sub(1);
             }
@@ -398,7 +398,7 @@ impl Bot {
                 self.tap(Button::Down);
             }
             self.tap(Button::A);
-            while !self.free() {
+            while !self.is_free() {
                 self.tap(Button::B);
             }
         }

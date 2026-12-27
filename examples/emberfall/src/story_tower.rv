@@ -142,7 +142,6 @@ system sweep_the_hall if view == View::Explore && here == Area::Tower && !script
 fn swept_back() {
     play(SWEEP);
     say("A broom touches Finn's boots. Somebody turns him around by the shoulders, quite gently, and sweeps him back to the stairs.");
-    stepping = false;
     run(finn_goes_on);
 }
 

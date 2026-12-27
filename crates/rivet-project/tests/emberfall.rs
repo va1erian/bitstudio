@@ -1,6 +1,8 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/astray.rs"]
+mod astray;
 #[path = "emberfall/atlas.rs"]
 mod atlas;
 #[path = "emberfall/balance.rs"]
@@ -15,6 +17,8 @@ mod brightholm;
 mod collectors;
 #[path = "emberfall/comfort.rs"]
 mod comfort;
+#[path = "emberfall/continues.rs"]
+mod continues;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]
@@ -31,6 +35,8 @@ mod last_debts;
 mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
+#[path = "emberfall/monkey.rs"]
+mod monkey;
 #[path = "emberfall/night.rs"]
 mod night;
 #[path = "emberfall/oster.rs"]
@@ -39,6 +45,8 @@ mod oster;
 mod passing;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/reach.rs"]
+mod reach;
 #[path = "emberfall/retries.rs"]
 mod retries;
 #[path = "emberfall/ride.rs"]
@@ -49,6 +57,8 @@ mod run;
 mod saves;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
+#[path = "emberfall/stages.rs"]
+mod stages;
 #[path = "emberfall/story.rs"]
 mod story;
 #[path = "emberfall/tops.rs"]
