@@ -118,7 +118,7 @@ fn down_from_the_hall() {
 // They walk to and fro along a row, and sweep back whoever stands in their way.
 let ROUND_FRAMES: u8 = 12;
 
-@place(always, STREET_FOLK, 4, -4, -16)
+@place(always, STREET_FOLK, 6, -4, -16)
 fn hall_sweeper(x: i16, y: i16, dir: Dir = Dir::Right) -> Entity {
     if is(Flag::BroomHeard) || alone < 0 { return none; }
     let e = person(STREET_FOLK, 0, x >> 4, y >> 4, dir, swept_back);

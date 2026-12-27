@@ -34,6 +34,20 @@ def look(name):
     return made
 
 
+def headed(made):
+    """The same material on a head: `develop.py` tells it from the body by its green."""
+    name = f"{made.name} on a head"
+    known = bpy.data.materials.get(name)
+    if known or made.name.endswith("on a head"):
+        return known or made
+    twin = made.copy()
+    twin.name = name
+    glow = next(node for node in twin.node_tree.nodes if node.type == "EMISSION")
+    red, _, blue, alpha = glow.inputs["Color"].default_value
+    glow.inputs["Color"].default_value = (red, 1, blue, alpha)
+    return twin
+
+
 def place(at):
     """A place of the rig in Blender's axes."""
     return (at[0], -at[1], at[2])
@@ -124,11 +138,12 @@ def skull():
 
 
 # For each pose: how far the head is moved, where the hands and the feet are, with
-# the one on our left first, and how far the body is lowered.
+# the one on our left first, and how far the body is lowered. Whoever takes a step has the head
+# where it is when they stand, so that `develop.py` can take it over dot for dot.
 POSES = {
     "stand": dict(hands=((-6.0, 1.0, 7.0), (6.0, 1.0, 7.0)), feet=((-2.5, 0.4, 0), (2.5, 0.4, 0))),
-    "step": dict(hands=((-5.8, 3.6, 8.4), (5.8, -3.0, 7.4)), feet=((-2.5, -3.6, 1.6), (2.5, 3.8, 0)), sink=-0.6),
-    "other": dict(hands=((-5.8, -3.0, 7.4), (5.8, 3.6, 8.4)), feet=((-2.5, 3.8, 0), (2.5, -3.6, 1.6)), sink=-0.6),
+    "step": dict(hands=((-5.8, 3.6, 8.4), (5.8, -3.0, 7.4)), feet=((-2.5, -3.6, 1.6), (2.5, 3.8, 0))),
+    "other": dict(hands=((-5.8, -3.0, 7.4), (5.8, 3.6, 8.4)), feet=((-2.5, 3.8, 0), (2.5, -3.6, 1.6))),
     "idle": dict(hands=((-5.6, 5.0, 8.6), (5.4, 2.6, 7.6)), feet=((-2.8, 2.6, 0), (2.8, -2.6, 0)), sink=0.8),
     "ready": dict(hands=((-6.4, -4.0, 12.0), (5.6, 4.0, 9.0)), feet=((-2.8, -3.6, 0), (2.8, 3.2, 0)), sink=1.2,
                   head=(0, -1.6, 0)),
@@ -148,10 +163,16 @@ def pose_of(name):
     return {"sink": 0.0, "head": (0, 0, 0), **POSES[name]}
 
 
+@contextlib.contextmanager
 def head(pose):
     """Everything made within is a part of the head."""
     side, front, up = pose["head"]
-    return group((side, front, up - pose["sink"]), (0, 0, 11), pose.get("nod", (0, 0, 0)))
+    before = set(bpy.data.objects)
+    with group((side, front, up - pose["sink"]), (0, 0, 11), pose.get("nod", (0, 0, 0))):
+        yield
+    for part in set(bpy.data.objects) - before:
+        if part.type == "MESH":
+            part.data.materials[0] = headed(part.data.materials[0])
 
 
 def legs(pose, trousers, boots):

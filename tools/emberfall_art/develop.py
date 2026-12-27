@@ -64,8 +64,39 @@ def light(name, best, number):
 def person(name, mixed=MIXED):
     """Somebody, drawn with the colours of `LOOKS`, and a line around them. Where the
     light turns, two colours mix in the pattern that the scenery has too."""
+    return colored(*lit(name, mixed))
+
+
+def lit(name, mixed=MIXED):
+    """The material that each pixel shows, or -1, and which of its four colours."""
     best, number = materials(name)
-    level = levels(light(name, best, number), mixed)
+    return best, levels(light(name, best, number), mixed)
+
+
+# By how many pixels a head sinks while the feet are apart.
+NOD = 1
+
+
+def in_step(name, standing):
+    """Somebody who takes a step, with the head of the picture in which they stand, dot for
+    dot: another render has the light elsewhere, and then eyes and hair seem to twitch."""
+    (best, level), (stands, stands_level) = lit(name), lit(standing)
+    once = heads(standing, stands)
+    # Of its own head only that is seen from which an arm has gone.
+    best = np.where(heads(name, best) & (once | (stands < 0)), -1, best)
+    kept = shift(once, 0, NOD)
+    best = np.where(kept, shift(stands, 0, NOD), best)
+    return colored(best, np.where(kept, shift(stands_level, 0, NOD), level))
+
+
+def heads(name, best):
+    """Where a head is seen, whose materials have green: see `rig.py`."""
+    seen = samples(f"{name}-looks")
+    return (seen[..., 1].sum(-1) >= seen[..., 3].sum(-1) / 2) & (best >= 0)
+
+
+def colored(best, level):
+    """Materials and lights in the colours of the game, with the line around them."""
     out = blank(best.shape[1], best.shape[0])
     for n, (_, ramp, _) in enumerate(LOOKS.values()):
         here = best == n

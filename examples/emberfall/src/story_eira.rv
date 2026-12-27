@@ -5,7 +5,7 @@
 
 let TOWER_TOP = tiles("gfx/tower_top.png");
 let TOWER_TOP_MAP = map("maps/tower_top.map");
-let EIRA = image("gfx/eira.png", 24, 32);
+let EIRA = image("gfx/eira.png", 24, 32, 2);
 // One eye of the Lender, as it opens and open.
 let EYE = image("gfx/eye.png", 16, 16);
 let AT_THE_TOP = stage(TOWER_TOP, HEROES, EIRA, VAIL, EYE, EFFECTS);
