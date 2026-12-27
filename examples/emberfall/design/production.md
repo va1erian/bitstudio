@@ -202,7 +202,7 @@ Each step ends with a game that can be played from the start to a real end.
 | **4. The coast** | Oster and Low Harbour | both orders of 4 and 5 are tested |
 | **5. The fall** | Hearthrow, the tower, Eira | |
 | **6. The night** | chapter 8, in areas that exist | |
-| **7. The gift** | chapter 9, the end, the credits | |
+| **7. The gift** (built) | chapter 9, the end, the credits | the bot walks from the boats to the last picture, whether the party was good to people or not |
 | **8. Care** | side stories, the second player, balance | |
 
 **If time is short,** leave out Oster first. Nothing hangs on it but a cart, a die and Marn's

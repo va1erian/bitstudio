@@ -20,6 +20,11 @@ fn show_foes() {
             label(LEFT + 2, y + 2 * LINE, "Book");
             tally(LEFT + 6, y + 2 * LINE, villain.lines as i32, 2);
         }
+        if is_book(i) || is_lender(i) {
+            label(LEFT + 2, y + LINE, if is_book(i) { "Lines" } else { "Lights" });
+            tally(LEFT + 7, y + LINE, foes.hp[i] as i32, 2);
+            continue;
+        }
         if wards.beacon == 0 || foes.glass[i] { continue; }
         if foes.size == 1 {
             tally(LEFT + 2, y + LINE, foes.hp[i] as i32, 3);

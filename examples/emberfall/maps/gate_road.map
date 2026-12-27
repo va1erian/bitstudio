@@ -78,3 +78,4 @@ thing treasure 544 352 flag=Flag::ChestWoods item=Item::Dew
 thing treasure 400 80 flag=Flag::ChestWorld1 gold=60
 thing someone 160 144 look=VAIL row=0 says=before_the_gate until=Flag::MetCaptain
 thing ash 464 208
+thing at_rest_here 160 144 look=VAIL_SMOKES says=vail_at_the_gate

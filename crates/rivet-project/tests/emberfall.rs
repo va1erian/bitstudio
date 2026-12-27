@@ -31,6 +31,8 @@ mod maps;
 mod night;
 #[path = "emberfall/oster.rs"]
 mod oster;
+#[path = "emberfall/passing.rs"]
+mod passing;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
 #[path = "emberfall/retries.rs"]

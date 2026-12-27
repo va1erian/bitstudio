@@ -12,6 +12,8 @@ let NOTICED: i16 = 5;
 
 @place(again, GLIMMER, 0, 0, -6)
 fn cold_light(x: i16, y: i16, group: Group) -> Entity {
+    // In the end the cold has left the streets of Hearthrow first.
+    if is(Flag::StarHome) || chapter == 9 && here == Area::Hearthrow { return none; }
     let column = x >> 4;
     let row = y >> 4;
     spawn(

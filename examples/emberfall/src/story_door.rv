@@ -178,7 +178,7 @@ fn say_something(which: i16) {
 
 // Where Halvard sits.
 let BENCH_X: i16 = 16;
-let BENCH_Y: i16 = 21;
+let BENCH_Y: i16 = 20;
 
 fn the_bench_creaks() {
     say("The bench creaks.");
@@ -207,6 +207,8 @@ fn the_bench_creaks() {
 
 // Whoever comes by again.
 fn halvard() {
+    if is(Flag::StarHome) { halvard_at_home(); return; }
+    if still_dark(Keeper::Halvard) { halvard_and_his_lantern(); return; }
     talk("Halvard", if is(Flag::WaitedAtDoor) {
         "He said nothing, for so long. I did not know that anybody could do that."
     } else {

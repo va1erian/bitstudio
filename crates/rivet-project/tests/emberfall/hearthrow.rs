@@ -74,7 +74,7 @@ fn ice_way(bot: &Bot, from: (i32, i32), to: (i32, i32)) -> Option<Vec<Button>> {
 }
 
 /// Over the ice, and up the stairs behind it.
-fn cross_the_ice(bot: &mut Bot) {
+pub fn cross_the_ice(bot: &mut Bot) {
     bot.visit(FOOT_OF_THE_ICE);
     let way = ice_way(bot, bot.cell(), HEAD_OF_THE_ICE).expect("a way over the ice");
     for step in way {
@@ -181,7 +181,7 @@ fn nobody_is_caught_on_the_ice_of_the_tower() {
 }
 
 /// The numbers a script logs, while the player says yes to everything, or no.
-fn numbers(script: &str, wanted: usize, button: Button) -> Vec<i32> {
+pub fn numbers(script: &str, wanted: usize, button: Button) -> Vec<i32> {
     let mut pc = opens_with(Target::Pc, script, "");
     let mut told = Vec::new();
     for frame in 0..30_000 {

@@ -9,7 +9,11 @@ fn enter_castle() {
 // ---- The king ----
 
 fn king() {
-    if is(Flag::MetKeeper) {
+    if is(Flag::StarHome) {
+        king_at_home();
+    } else if still_dark(Keeper::Aldric) {
+        king_and_the_way_north();
+    } else if is(Flag::MetKeeper) {
         talk("King Aldric", "So the Pale Hand is real. My grandfather used to stop talking when somebody said that name.");
         talk("King Aldric", "Sail on, and take back what they took. I will keep our brazier warm, and sit very close to it.");
     } else if is(Flag::HasBoat) {
@@ -71,7 +75,9 @@ fn king_sends_for_finn() {
 
 // Until the flame is back she bars the gate outside.
 fn captain_at_court() {
-    if is(Flag::MetKeeper) {
+    if chapter == 9 {
+        captain_in_the_end();
+    } else if is(Flag::MetKeeper) {
         talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
     } else if is(Flag::HasBoat) {
         talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
