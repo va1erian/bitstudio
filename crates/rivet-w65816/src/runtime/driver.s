@@ -29,9 +29,8 @@ S_VIBRATO = 4
 T_VOLUME  = 5
 T_SPEED   = 6
 TRACK_HEAD = 7
-; A step: silence, hold, a MIDI note, or from $80 on a style with its note
-SILENCE   = 0
-HOLD      = 1
+; A step: silence; up to LONGEST_HOLD, that many steps in which the note goes on,
+; or the silence lasts; a MIDI note; or from $80 on a style with its note
 STEPS_END = $FF
 ; A style that is struck by name
 HIT_NOTE  = 5
@@ -80,6 +79,7 @@ STYLE_H   = $62
 ZONE_L    = $68
 ZONE_H    = $6E
 SOUNDS    = $74         ; nonzero until the note is let go
+HELD      = $7A         ; steps that go on after the one that is waited for
 
 start:
     mov x,#$EF
@@ -159,6 +159,7 @@ start_voice:
     call !rewind
     mov a,#0
     mov WAIT+x,a
+    mov HELD+x,a
     jmp !release
 
 ; A song: the number of its tracks, and where they are.
@@ -234,6 +235,19 @@ rewind:
     ret
 
 next_step:
+    mov a,TRACK_L+x
+    mov STYLE,a
+    mov a,TRACK_H+x
+    mov STYLE+1,a
+    mov y,#T_SPEED
+    mov a,[STYLE]+y
+    dec a
+    mov WAIT+x,a
+    mov a,HELD+x
+    beq read_step
+    dec HELD+x
+    bra go_on
+read_step:
     mov a,STEP_L+x
     mov PTR,a
     mov a,STEP_H+x
@@ -245,7 +259,7 @@ next_step:
     cmp x,#4            ; effects end, songs begin again
     bcs track_ends
     call !rewind
-    bra next_step
+    bra read_step
 track_ends:
     mov a,#0
     mov TRACK_H+x,a
@@ -256,18 +270,13 @@ has_step:
     bne same_page
     inc STEP_H+x
 same_page:
-    mov a,TRACK_L+x
-    mov STYLE,a
-    mov a,TRACK_H+x
-    mov STYLE+1,a
-    mov y,#T_SPEED
-    mov a,[STYLE]+y
-    dec a
-    mov WAIT+x,a
     mov a,STEP
     beq release
-    cmp a,#HOLD
-    bne strike
+    cmp a,#LONGEST_HOLD+1
+    bcs strike
+    dec a
+    mov HELD+x,a
+go_on:
     mov a,MOVES+x       ; held, it goes on as in any other tick
     beq nothing
     jmp !move

@@ -134,16 +134,16 @@ fn tell_about(debt: i16) {
 
 // What there is to talk about, in the order in which it happens; and the flag of each talk
 // that was held.
-let TALKS: i16 = 8;
+let TALKS: i16 = 9;
 // The first of the three about a die, one for each of `DICE_OWED`.
 let DICE_TALKS: i16 = 4;
-let TALK_AFTER: [Flag; 8] = [
+let TALK_AFTER: [Flag; 9] = [
     Flag::MetCaptain, Flag::ChiefBeaten, Flag::WyrmBeaten, Flag::HasBoat, Flag::Always, Flag::Always, Flag::Always,
-    Flag::OsterDone,
+    Flag::OsterDone, Flag::BookRead,
 ];
-let TALK_HELD: [Flag; 8] = [
+let TALK_HELD: [Flag; 9] = [
     Flag::TalkedOfGold, Flag::TalkedOfMarn, Flag::TalkedOfReceipt, Flag::TalkedOfBoats, Flag::Never, Flag::Never, Flag::Never,
-    Flag::TalkedOfCoat,
+    Flag::TalkedOfCoat, Flag::TalkedOfRegrets,
 ];
 
 // The next talk, or -1. Those about a die come whenever one is owed.
@@ -201,6 +201,13 @@ fn talk_at_fire() {
             talk("Finn", "They were cold.");
             talk("Bran", "What do they owe you? For the book.");
             talk("Finn", "I got it all back. And a scarf. I think that I owe them.");
+        }
+        8 => {
+            talk("Finn", "What does it mean? 'Regrets.'");
+            talk("Lyra", "It means no.");
+            talk("Bran", "Somebody stood outside in the cold, and asked at six doors.");
+            talk("Lyra", "That was a hundred years ago. We were not there.");
+            talk("Bran", "No. I have written that down, too.");
         }
         _ => {
             talk("Bran", "Finn. The die that you threw for us.");

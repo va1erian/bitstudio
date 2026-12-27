@@ -302,7 +302,9 @@ its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say w
 play, and that is all the program does. The console sends them to the sound processor
 when it starts, with a driver: `runtime/driver.s` and `voice.s`. The driver steps
 through the tracks by a timer of its own, 60.11 times a second, fades, slides and
-swings notes, chooses the voice of an effect, and writes the DSP. So music keeps its
+swings notes, chooses the voice of an effect, and writes the DSP. Of the steps in
+which nothing new happens, holds and the rests behind a rest, its copy of a track has
+only the number: one byte for up to 16, which no note has (`spc/score.rs`). So music keeps its
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
 count that the driver echoes; the console waits only if the driver has not yet taken
 the command before. `spc/tests.rs` runs the driver on an emulated sound processor and

@@ -29,8 +29,11 @@ fn light_brazier(x: i16, y: i16) -> Entity {
 let mut flame: Entity = none;
 
 // Whether a tile of the city is of the bowl of the brazier.
+// The row of 16 pixels that the fire of the bowl burns in.
+let BOWL_ROW: i16 = 12;
+
 fn in_bowl(x: i16, y: i16) -> bool {
-    y >> 1 == 12 && x >= 41 && x <= 46
+    y >> 1 == BOWL_ROW && x >= 41 && x <= 46
 }
 
 system flicker if here == Area::Village && view == View::Explore && is(Flag::FlameBack) {

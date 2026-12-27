@@ -50,6 +50,10 @@ enum Flag {
     FiresOut, Relit,
     CameHome, GateHeld, GateNeverFell, ClothOff, ContractRead, SchoolLetters,
     DoorOpened, WaitedAtDoor, PageTorn, KilnLit, BridgeLit, RoadLit, PierLit,
+    // Chapter 6: Low Harbour, the ball, and what was in the safe.
+    LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
+    SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
+    ChestLow1, ChestLow2, ChestSaloon,
 }
 
 // Room for every `Flag`.
