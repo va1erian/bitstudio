@@ -35,6 +35,7 @@ let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF
 let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, CHIEF_ARMED);
 let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE, YETI);
 let ON_SNOWY_ROAD = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, COLLECTOR_ARMED);
+let IN_THE_DUNES = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, COLLECTOR_ARMED);
 let ON_ROOFS = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, GLASS_MOTH);
 let AT_LAMP = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, LAMPLIGHTER_ARMED);
 let IN_GALLERY = stage(GALLERY, FIGHTERS_MARN, EFFECTS, SLASH, EMBERS, NUMBERS, RIMER);
@@ -55,14 +56,14 @@ let HAZE: wave = wave(2, 24);
 let WALL: i16 = 68;
 
 enum Scene {
-    Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom,
+    Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Dunes, Ballroom,
     Gate, Boars, Night, Street, Lanterns, Beside, Warm, Dawn,
 }
 
-let SCENE_STAGES: [stage; 25] = [
+let SCENE_STAGES: [stage; 26] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
     ON_ROOFS, AT_LAMP,
-    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
+    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_THE_DUNES, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
     IN_STILL_STREET, IN_LANTERN_HALL, BESIDE_HER, IN_HER_LIGHT, AT_THE_END,
 ];
 
@@ -92,7 +93,7 @@ fn scene_of(group: Group) -> Scene {
         Group::Streets => Scene::Street,
         Group::Vail => Scene::Lanterns,
         Group::Book | Group::Lender => Scene::Beside,
-        Group::Collector => Scene::Road,
+        Group::Collector => if here == Area::GlassRoad { Scene::Dunes } else { Scene::Road },
     }
 }
 
@@ -129,7 +130,7 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Woods => WOODS.at(cell),
         Scene::Wilds => WILDS.at(cell),
         Scene::Cavern => CAVERN.at(cell),
-        Scene::Bridge => WILDS.at(cell),
+        Scene::Bridge | Scene::Dunes => WILDS.at(cell),
         Scene::Lair => LAIR.at(cell),
         Scene::Peaks | Scene::Camp => PEAKS.at(cell),
         Scene::Tundra | Scene::Drifts | Scene::Road => TUNDRA.at(cell),
