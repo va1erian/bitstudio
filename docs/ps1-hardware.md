@@ -109,6 +109,7 @@ All from spx `geometrytransformationenginegte.md`.
 | The texture memory of the drawing chip holds 2 KiB; changing the page fills it anew | the same, "Texture Caching"; cost in `psoxide` `gpu.rs`, before `gp0_packet_timing_cost` |
 | Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
 | A face counts what changes across it from its leftmost corner. Of two that are as far left the later counts, but of the first and the third the first | `psoxide` `gpu/raster.rs`, `tri_raster_setup` |
+| Of four corners, the chip draws the second, fourth and third first, in this order, and then the first three | `psoxide` `gpu.rs`, `draw_textured_shaded_quad` |
 | A face can be added to what is behind it: bit 1 of its command, and bits 5 and 6 of the page being 1. With a texture, only texels with their highest bit are | spx, the same, "Semi Transparency" |
 | A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
@@ -188,7 +189,7 @@ In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console).
 | Work of the processor | Cycles |
 |---|---|
 | A mesh, before its points and faces | about 750, and the prelude's work on its turn |
-| A point | 30 |
+| A point; one nearer than 12 units | 35; 45 |
 | A face that looks away | 45 |
 | Three or four corners in one colour | 105 |
 | Three corners, textured | 120 |
@@ -197,7 +198,10 @@ In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console).
 | Four corners with a colour each; textured | 185; 205 |
 | Three corners in the fog; textured | 420; 570 |
 | Four corners in the fog; textured | 590; 660 to 730 |
-| A floor of four corners that is cut on all sides, and drawn in several triangles | 6,500 |
+| Four corners, textured, nearer than 12 units, but not cut | 180 |
+| Four corners, textured, cut because the texture would bend: in 2 pieces; in 4 | 1,850; 3,500 |
+| A textured floor of 40 by 40 units under the camera, as one face | 95,000 |
+| For each face of a mesh of more than 98 points, which are not in the fast memory then | 40 more |
 
 So 1,000 textured faces of four corners that are seen, on 1,000 points, take some 160,000 cycles, which is 14% of the
 time at 30 pictures a second. The room in the list ends first, at 1,638 such faces.

@@ -129,26 +129,18 @@ def ground(half: int, cell: int) -> str:
 
 
 def walls(half: int, high: int) -> str:
-    """A texture is as wide as the walls are high, and is cut in four. One stands closer to
-    a wall than to the ground, and it bends the more."""
+    """A texture is as wide as the walls are high."""
     text = f"# A wall around the yard, {high} units high, seen from inside.\n"
     text += "texture stone gfx/wall.png\n\n"
-    step = high / 2
-    line = [n * step - half for n in range(round(half * 2 / step))]
+    line = range(-half, half, high)
     around = [(at, half) for at in line] + [(half, -at) for at in line]
     around += [(-at, -half) for at in line] + [(-half, at) for at in line]
     for n, (x, z) in enumerate(around):
-        for row in range(3):
-            text += f"point w{n}_{row} {x:g} {row * step:g} {z:g}\n"
+        text += f"point top{n} {x} {high} {z}\npoint foot{n} {x} 0 {z}\n"
     text += "\n"
     for n in range(len(around)):
-        m, left = (n + 1) % len(around), n % 2 * 16
-        for row in (1, 0):
-            top = 16 - row * 16
-            corners = ((n, 1, left, top), (m, 1, left + 16, top))
-            corners += ((m, 0, left + 16, top + 16), (n, 0, left, top + 16))
-            words = [f"w{at}_{row + up}:{x},{y}" for at, up, x, y in corners]
-            text += f"face {' '.join(words)} texture=stone\n"
+        m = (n + 1) % len(around)
+        text += f"face top{n}:0,0 top{m}:32,0 foot{m}:32,32 foot{n}:0,32 texture=stone\n"
     return text
 
 

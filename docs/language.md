@@ -633,8 +633,10 @@ Pictures on boards and on meshes are PNG files of at most 256x256, with up to 25
 colours and none take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of 256x256
 with 15 colours; `rivet size` tells how much is taken.
 
-**Textures bend** on large faces near the camera, because the machine knows nothing of their depth while it draws. The
-PC does the same. Cut such faces into smaller ones. Textures do not repeat on a face either.
+**Textures bend** a little on faces that go away from the camera, because the machine knows nothing of their depth
+while it draws. The PC does the same. Faces with a texture that are nearer than 12 units are cut into pieces while
+the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
+with one picture of 32x32 is a good size.
 
 ### Meshes
 
