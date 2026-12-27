@@ -18,6 +18,7 @@
 // items.rv    objects and equipment, each with its script
 // menu.rv     the party's menu
 // party.rv    the heroes, their stats and levels
+// placed.rv   what the maps of the areas can place
 // roll.rv     the dice that make them
 // sail.rv     the boat, and the way across the sea
 // save.rv     saved games: what is kept, and where it goes on

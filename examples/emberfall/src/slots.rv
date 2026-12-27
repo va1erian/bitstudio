@@ -59,7 +59,7 @@ fn touch_crystal() {
     let slot = pick_slot(0, if journey >= 0 { journey } else { first_slot(false) });
     if slot < 0 { return; }
     if slot != journey && is_used(slot) && !ask("Another journey is kept there. Write over it?") { return; }
-    if keep(slot as u8, crystal_here()) {
+    if keep(slot as u8, near_crystal.number) {
         journey = slot;
         play(SPELL);
         say("The crystal will remember you.");

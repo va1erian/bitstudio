@@ -1,6 +1,6 @@
 
 // Added to the game by its test: tells the bot what a player would see.
-struct Probe { area: i16 = -1, house: i16 }
+struct Probe { area: i16 = -1, house: i16, standing: i32 }
 let mut probe = Probe {};
 // The flags as they were last seen, 30 to a number.
 let mut seen: [i32; (FLAGS + 29) / 30] = [0; (FLAGS + 29) / 30];
@@ -26,13 +26,23 @@ fn flags_changed() -> bool {
     changed
 }
 
+// Another number whenever somebody or something else stands in the way: things come and
+// go with the camera. Those who walk about are not counted, as the bot walks around them.
+fn all_standing() -> i32 {
+    let mut sum = 0 as i32;
+    for (at: At, Solid, !Wander) { sum += 1009 + at.column as i32 * 64 + at.row as i32 * 4099; }
+    sum
+}
+
 system report {
     let area = here as i16;
     if view == View::Explore && !script.running {
         // Asked every time, so that what is seen stays up to date.
         let flagged = flags_changed();
-        if flagged || probe.area != area || probe.house != house {
+        let standing = all_standing();
+        if flagged || probe.standing != standing || probe.area != area || probe.house != house {
             probe.area = area;
+            probe.standing = standing;
             probe.house = house;
             report_cells();
         }
@@ -83,8 +93,8 @@ fn cell_kind(x: i16, y: i16) -> i32 {
     for (at: At, Solid, !Wander) {
         if at.column == x && at.row == y { return 0; }
     }
-    for (at: At, Tread) {
-        if at.column == x && at.row == y { return 2; }
+    for (at: At, tread: Tread) {
+        if covers(at.column, at.row, tread.wide, tread.high, x, y) { return 2; }
     }
     1
 }

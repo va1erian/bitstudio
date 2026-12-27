@@ -139,6 +139,16 @@ SURFACES.update({
     "dais": (80, 80), "dais_carpet": (80, 80),
 })
 
+# What stands beside the roads: see `wayside.py`.
+THINGS.update({
+    "bowl": ((32, 40), (12, 34)), "fern": ((16, 16), (8, 13)), "rocks": ((72, 64), (28, 56)),
+    "causeway": ((144, 64), (72, 56)), "parapet": ((144, 24), (72, 18)), "cave_gate": ((120, 88), (52, 78)),
+    "kiln": ((80, 56), (32, 46)), "burner_hut": ((88, 72), (36, 62)), "wick_pillar": ((40, 72), (14, 62)),
+    "wick_stump": ((40, 48), (14, 40)), "wick_fallen": ((64, 32), (28, 24)), "flame_shrine": ((72, 80), (30, 70)),
+    "kings_boat": ((152, 120), (68, 100)),
+})
+SURFACES.update({"sheer": (64, 64), "jetty": (48, 32), "paving": (64, 64), "cobbles": (32, 32)})
+
 
 CASTLE_FOLK = ("captain", "steward")
 

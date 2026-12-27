@@ -20,7 +20,7 @@ KEPT = "-H="
 
 def snowfield(kit, area, plan):
     """The ground of an area in the snow: what lies on it, and the planks over water."""
-    picture = laid(kit.piece(f"{area}_ground", FROST, dither=0.02), area)
+    picture = laid(kit.piece(f"{area}_ground", FROST, dither=0.02), area, plan)
     reeds = kit.piece("cold_reeds", FROST)[8:24, 16:32]
     for x, y in cells(plan, "i"):
         paste(picture, reeds, x * 16, y * 16)
