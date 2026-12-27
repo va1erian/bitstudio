@@ -26,7 +26,7 @@ let BREAKWATER: i16 = 166;
 
 // How far one stroke draws the boat: to its side, and towards the shore.
 let DRAWN_SIDE: i16 = 14;
-let DRAWN_IN: i16 = 3;
+let DRAWN_IN: i16 = 5;
 // How long a bell swings before it can be rung again.
 let SWING: i16 = 34;
 // How often a wave takes the boat back by a pixel.

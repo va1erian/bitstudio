@@ -10,7 +10,7 @@ fn lesson() {
     embers.next = 1;
     begin_fight(Group::Lesson);
     enter_battle(Group::Lesson);
-    coach("The flame up there is an ember. It belongs to all of you. Choose Fight with C, and not with A: the blow takes the ember, cannot miss, and does twice as much.");
+    coach("The flame up there is an ember. Choose Fight with C, and not with A: the blow takes the ember, cannot miss, and hurts twice as much.");
     for round in 0..LESSON_ROUNDS {
         if !is_going_on() { break; }
         give_orders();
@@ -28,11 +28,11 @@ fn after_round(round: i16, stoked: bool) {
     match round {
         0 => {
             coach(if stoked { "Like that. Do not tell anybody that it hurt." } else { "That was A. C is the one beside it. Never mind." });
-            coach("Now the number over my head. Do that much in one round, and my large blow never falls. Or guard: a blow on a guard strikes an ember.");
+            coach("Now the number over my head. Do that in one round, and my blow never falls. Or guard: a blow on a guard strikes an ember.");
         }
         1 => {
             coach(if foes.mood[0] == 0 { "You stopped me! Everything large breathes in first. Remember that in a cave." } else { "That is how it feels when nobody stops it. Everything large breathes in first." });
-            coach("No ember left? C borrows one. But the foes collect: for each, a blow that is twice as hard. Once more!");
+            coach("No ember left? C borrows one. For each, a foe strikes twice as hard, once. They always collect. Again!");
         }
         _ => {}
     }
