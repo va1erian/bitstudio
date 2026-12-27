@@ -1,6 +1,8 @@
 // Added to the game by the test: logs -1 when a bend of the cable has nothing to hold it,
-// which is when the solid is not on the inside of the bend.
+// which is when the solid is not on the inside of the bend, or when the level has more
+// corners than there is room for.
 system check_bends if cable.hook == Hook::Holds {
+    if corners == MOST_CORNERS { log(-1); }
     for i in 0..cable.bends {
         let last = i + 1 == cable.bends;
         let x = bend_x[i + 1];

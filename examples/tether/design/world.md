@@ -22,9 +22,8 @@ section is half as wide, what stands beside it on a wide screen is drawn once, a
 that is remembered, and one thing that moves in the background. On paper it is one sentence, which has a verb of the cable
 in it. If it has none, it is not built.
 
-**Blocks are 16 pixels** and not 8, as today. That makes a map
-[a quarter as large](production.md#room-for-an-hour). Today's level has blocks at odd places, so it
-is laid out again on the new grid, and its list of buttons is made anew.
+**Blocks are 16 pixels** and not 8, as they were at first. That makes a map
+[a quarter as large](production.md#room-for-an-hour). Today's level is laid out on that grid already.
 
 ## The 20 levels
 
@@ -79,7 +78,7 @@ to it alone.
 - **The painter's job** goes on as it does now: models in Blender, reduced to tiles by `tools/tether_art`.
   Each place gets a file for its pieces and one for its city.
 - **The levels** are no longer in the tool. Today `layout.py` writes the map, and a change in the editor is lost.
-  With blocks of 16 pixels the map editor of BitStudio can draw a level, with the comments `# block 16` and
+  As its cells are blocks of 16 pixels, the map editor of BitStudio can draw a level, with the comments `# block 16` and
   `# snap 16`, and what stands in it is placed there as today.
 - **The moon** is a part of the backdrop, painted once for each world. Its lamp is one sprite of 8x8.
 

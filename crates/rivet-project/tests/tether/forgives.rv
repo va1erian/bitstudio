@@ -1,0 +1,64 @@
+// Added to the game by the test: logs 1 for each small mistake that is forgiven, and 2 for
+// each larger one that is not. The places are those of maps/level.map.
+let mut tried: bool = false;
+
+system try_mistakes if game.mode == Mode::Play && !tried {
+    tried = true;
+    // Feet a little and far below the edge of the box at the start.
+    log(if climbs(184.0) { 1 } else { 0 });
+    log(if climbs(188.0) { 0 } else { 2 });
+    // A head a little and far under the corner of the first beam.
+    log(if slips(238.0) { 1 } else { 0 });
+    log(if slips(246.0) { 0 } else { 2 });
+    // A hook that meets the glass a little and far beside the first hold on it.
+    log(if catches(1340.0) { 1 } else { 0 });
+    log(if catches(1330.0) { 0 } else { 2 });
+    // A jump a little and long after the hand was opened.
+    log(if leaps(LATE) { 1 } else { 0 });
+    log(if leaps(LATE + 1) { 0 } else { 2 });
+    place_robot(home.x, home.y);
+}
+
+// The test presses down, and then the button for the hook while it cannot be thrown yet.
+system daze if tried && pad.pressed.down { robot.dazed = HASTE - 1; }
+
+system see_hook if tried && cable.hook == Hook::Flies && robot.dazed == 0 { log(3); }
+
+fn climbs(y: fix) -> bool {
+    robot.x = 118.0;
+    robot.y = y;
+    robot.dy = 1.0;
+    move_across(124.0);
+    robot.x == 124.0 && robot.y == 180.0
+}
+
+fn slips(x: fix) -> bool {
+    robot.x = x;
+    robot.y = 109.0;
+    robot.dy = -3.0;
+    move_down(106.0);
+    robot.x == 234.0 && robot.y == 106.0 && robot.dy < 0.0
+}
+
+fn catches(x: fix) -> bool {
+    robot.x = x;
+    robot.y = 130.0;
+    cable.x = x;
+    cable.y = 52.0;
+    cable.dx = 0.0;
+    cable.dy = -STEP_LONG;
+    cable.flown = 0.0;
+    cable.hook = Hook::Flies;
+    fly();
+    cable.hook == Hook::Holds && !blocked(cable.x as i16, cable.y as i16)
+}
+
+fn leaps(late: u8) -> bool {
+    cable.hook = Hook::Away;
+    robot.air = 40;
+    robot.loose = late;
+    robot.asked = 0;
+    robot.dy = 0.0;
+    jump();
+    robot.dy < 0.0
+}

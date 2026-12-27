@@ -1,0 +1,161 @@
+// The bends of the cable around the corners of the level.
+//
+// When the hand moves, the part behind the last bend sweeps over a triangle: a corner in
+// it becomes a bend, and when the cable has turned back past a bend, the bend is gone. So
+// the cable winds and unwinds exactly, for a few multiplications in a frame.
+
+// The hook and the bends after it, the length of the part before each, and which way
+// it turned there.
+let MOST_BENDS: u16 = 12;
+let mut bend_x: [i16; 13] = [0; 13];
+let mut bend_y: [i16; 13] = [0; 13];
+let mut bend_long: [i16; 13] = [0; 13];
+let mut bend_right: [bool; 13] = [false; 13];
+
+// After the robot moved: the bends that are gone, or a new one. There is one in a frame at
+// most, and none in the frame in which the hook takes hold, which has enough to do. What
+// is left of the sweep then waits for the next frame.
+fn bend_cable() {
+    if cable.hook != Hook::Holds { return; }
+    if cable.fresh {
+        cable.fresh = false;
+        return;
+    }
+    let x = hand_x();
+    let y = hand_y();
+    unwind(x, y);
+    find_corners();
+    sweep(x, y);
+}
+
+// Whether the second of two ways from a point is clockwise of the first on the screen: 1,
+// or -1 if it is the other way round, or 0. The ways are shorter than 181 pixels, so their
+// products have room in 16 bits.
+fn turn(ax: i16, ay: i16, bx: i16, by: i16) -> i16 {
+    let there = ax * by;
+    let back = ay * bx;
+    if there > back { 1 } else if there < back { -1 } else { 0 }
+}
+
+fn unwind(x: i16, y: i16) {
+    while cable.bends > 0 {
+        let n = cable.bends;
+        let turned = turn(bend_x[n] - bend_x[n - 1], bend_y[n] - bend_y[n - 1], x - bend_x[n], y - bend_y[n]);
+        if turned == 0 || bend_right[n] == (turned > 0) { return; }
+        // The sweep goes on from where the cable came off the corner.
+        cable.from_x = bend_x[n] * 2 - bend_x[n - 1];
+        cable.from_y = bend_y[n] * 2 - bend_y[n - 1];
+        cable.bends = n - 1;
+        cable.fixed -= bend_long[n] as fix;
+        set_long(cable.long + bend_long[n] as fix);
+        cable.x = bend_x[n - 1] as fix;
+        cable.y = bend_y[n - 1] as fix;
+    }
+}
+
+// Keeps the range of corners that are near enough to matter; they are sorted by x.
+fn find_corners() {
+    let least = hand_x() - 160;
+    let most = hand_x() + 160;
+    while cable.last < corners && corner_x[cable.last] < most { cable.last += 1; }
+    while cable.last > 0 && corner_x[cable.last - 1] >= most { cable.last -= 1; }
+    while cable.first < corners && corner_x[cable.first] < least { cable.first += 1; }
+    while cable.first > 0 && corner_x[cable.first - 1] >= least { cable.first -= 1; }
+}
+
+// Bends the cable around the first corner that it meets while the hand goes to a place from
+// where it was.
+fn sweep(to_x: i16, to_y: i16) {
+    let x = bend_x[cable.bends];
+    let y = bend_y[cable.bends];
+    let old_x = cable.from_x;
+    let old_y = cable.from_y;
+    cable.from_x = to_x;
+    cable.from_y = to_y;
+    if (old_x == to_x && old_y == to_y) || cable.bends == MOST_BENDS { return; }
+    let way = turn(old_x - x, old_y - y, to_x - x, to_y - y);
+    if way == 0 { return; }
+    let corner = first_corner(x, y, old_x, old_y, to_x, to_y, way > 0);
+    if corner == corners { return; }
+    bend_around(corner_x[corner], corner_y[corner], way > 0);
+    // What is left of the way begins in line with the part that is now fixed.
+    cable.from_x = corner_x[corner] * 2 - x;
+    cable.from_y = corner_y[corner] * 2 - y;
+}
+
+// The corner that a line from x, y meets first while its end moves, or corners.
+fn first_corner(x: i16, y: i16, old_x: i16, old_y: i16, to_x: i16, to_y: i16, right: bool) -> u16 {
+    let low_x = x.min(old_x).min(to_x);
+    let high_x = x.max(old_x).max(to_x);
+    let low_y = y.min(old_y).min(to_y);
+    let high_y = y.max(old_y).max(to_y);
+    let new_x = to_x - x;
+    let new_y = to_y - y;
+    // The sign of a ^ b ^ side is - if a and b have different signs, and + if they have the
+    // same. When the cable turns left it is the other way round.
+    let side: i16 = if right { 0 } else { -1 };
+    let mut found = corners;
+    let mut found_x: i16 = 0;
+    let mut found_y: i16 = 0;
+    for i in cable.first..cable.last {
+        let at_x = corner_x[i];
+        if at_x < low_x { continue; }
+        if at_x > high_x { break; }
+        let at_y = corner_y[i];
+        if at_y >= low_y && at_y <= high_y && (at_x != x || at_y != y) {
+            let far_x = at_x - x;
+            let far_y = at_y - y;
+            // The cable turns towards the solid behind the corner: both of its sides are
+            // on the inside of the bend. Else nothing would hold the cable there.
+            if far_y != 0 && (far_y ^ corner_right[i] ^ side) >= 0 { continue; }
+            if far_x != 0 && (far_x ^ corner_down[i] ^ side) < 0 { continue; }
+            let before = turn(old_x - x, old_y - y, far_x, far_y);
+            if (if right { before < 0 } else { before > 0 }) { continue; }
+            let after = turn(new_x, new_y, far_x, far_y);
+            if (if right { after >= 0 } else { after <= 0 }) { continue; }
+            if found == corners || (turn(far_x, far_y, found_x, found_y) > 0) == right {
+                found = i;
+                found_x = far_x;
+                found_y = far_y;
+            }
+        }
+    }
+    found
+}
+
+fn bend_around(x: i16, y: i16, right: bool) {
+    let n = cable.bends;
+    let long = length(x - bend_x[n], y - bend_y[n]);
+    cable.bends = n + 1;
+    bend_x[n + 1] = x;
+    bend_y[n + 1] = y;
+    bend_long[n + 1] = long;
+    bend_right[n + 1] = right;
+    cable.fixed += long as fix;
+    set_long(cable.long - long as fix);
+    cable.x = x as fix;
+    cable.y = y as fix;
+    view.waits = true;
+    say(TICK);
+}
+
+// The length of a way of less than 181 pixels each way, without a division.
+fn length(x: i16, y: i16) -> i16 {
+    root((x * x) as u16 + (y * y) as u16) as i16
+}
+
+fn root(square: u16) -> u16 {
+    let mut rest = square;
+    let mut found: u16 = 0;
+    let mut bit: u16 = 0x4000;
+    while bit != 0 {
+        if rest >= found + bit {
+            rest -= found + bit;
+            found = (found >> 1) + bit;
+        } else {
+            found = found >> 1;
+        }
+        bit = bit >> 2;
+    }
+    found
+}

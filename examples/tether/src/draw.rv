@@ -2,26 +2,17 @@
 
 // The cable is a chain of round beads, which look the same however it turns. Pixels
 // between two of them:
-let BEAD_LONG: i16 = 8;
-let MOST_BEADS: u16 = 19;
+let BEAD_LONG: i16 = 12;
+let MOST_BEADS: u16 = 14;
 
-// For a cable of n beads, h = 1/n. A bow of height 1 is at 4t(1 - t) a part t of the way.
-// Going from bead to bead, that grows by 4(h - hh), and each time by 8hh less: a chain
-// takes additions only, which a console has the time for.
-let SHARE: [fix; 20] = [
-    1.00000, 1.00000, 0.50000, 0.33333, 0.25000, 0.20000, 0.16667, 0.14286, 0.12500, 0.11111,
-    0.10000, 0.09091, 0.08333, 0.07692, 0.07143, 0.06667, 0.06250, 0.05882, 0.05556, 0.05263,
-];
-let RISE: [fix; 20] = [
-    0.00000, 0.00000, 1.00000, 0.88889, 0.75000, 0.64000, 0.55556, 0.48980, 0.43750, 0.39506,
-    0.36000, 0.33058, 0.30556, 0.28402, 0.26531, 0.24889, 0.23438, 0.22145, 0.20988, 0.19945,
-];
-let FALL: [fix; 20] = [
-    8.00000, 8.00000, 2.00000, 0.88889, 0.50000, 0.32000, 0.22222, 0.16327, 0.12500, 0.09877,
-    0.08000, 0.06612, 0.05556, 0.04734, 0.04082, 0.03556, 0.03125, 0.02768, 0.02469, 0.02216,
-];
-// Beads are placed in parts of a pixel, as an `i16` from the last bend.
-let PARTS: fix = 128.0;
+// Beads are placed in 1/128 of a pixel, as an `i16` from the last bend. For a cable of n
+// beads, h = 1/n. A bow of height 1 is at 4t(1 - t) a part t of the way. Going from bead to
+// bead, that grows by 4(h - hh), and each time by 8hh less: a chain takes additions only,
+// which a console has the time for. Here are h for 1/128 of a pixel, and the other two, all
+// 256 times as large, as whole numbers of 16 bits are multiplied faster than `fix`.
+let SHARE: [i16; 15] = [32767, 32767, 16384, 10923, 8192, 6554, 5461, 4681, 4096, 3641, 3277, 2979, 2731, 2521, 2341];
+let RISE: [i16; 15] = [0, 0, 256, 228, 192, 164, 142, 125, 112, 101, 92, 85, 78, 73, 68];
+let FALL: [i16; 15] = [0, 0, 512, 228, 128, 82, 57, 42, 32, 25, 20, 17, 14, 12, 10];
 
 // The cable between the last bend and the hand is a bow: how far its middle hangs aside
 // when it is tight, which trembles, and down when it is slack.
@@ -76,7 +67,7 @@ fn robot_frame() -> u8 {
     if robot.dazed > 0 { return 18; }
     if hangs() {
         // It leans as the cable does.
-        let lean = ((robot.x - cable.x) * cable.over * 0.0117) as i16;
+        let lean = (cable.ahead_x + cable.ahead_x + cable.ahead_x) as i16;
         return (15 + (if robot.left { -lean } else { lean }).clamp(-2, 2)) as u8;
     }
     if cable.hook == Hook::Flies { return 12; }
@@ -101,20 +92,19 @@ fn show_cable() {
 
 // How many beads a length takes.
 fn beads(long: i16) -> u16 {
-    let mut count: u16 = 1;
-    let mut rest = long;
-    while rest > BEAD_LONG && count < MOST_BEADS {
-        rest -= BEAD_LONG;
-        count += 1;
-    }
-    count
+    // 171/2048 is 1/12.
+    (((long as u16 * 171) >> 11) + 1).min(MOST_BEADS)
 }
 
 // A straight part of the cable, between two bends.
 fn show_part(x0: i16, y0: i16, x1: i16, y1: i16, long: i16) {
     let count = beads(long);
-    let share = SHARE[count] * PARTS;
-    show_chain(count, x0 - view.x, y0 - view.y, ((x1 - x0) as fix * share) as i16, ((y1 - y0) as fix * share) as i16, 0, 0);
+    show_chain(count, x0 - view.x, y0 - view.y, part(x1 - x0, SHARE[count]), part(y1 - y0, SHARE[count]), 0, 0);
+}
+
+// A product of a number and one that is 256 times as large as it should be.
+fn part(of: i16, share: i16) -> i16 {
+    ((of as i32 * share as i32) >> 8) as i16
 }
 
 // Beads from a pixel of the screen on. Each goes a step further, and the step itself
@@ -138,21 +128,27 @@ fn show_bow(count: u16, holds: bool) {
     let way_x = robot.x as i16 - cable.x as i16;
     let way_y = hand_y() - cable.y as i16;
     // It lags behind the swing.
-    bow.speed = (bow.speed - (robot.dx + bow.aside) * 0.25) * 0.75;
+    let speed = bow.speed - (robot.dx + bow.aside) * 0.25;
+    bow.speed = speed - speed * 0.25;
     bow.aside += bow.speed;
-    let sag = if holds && !cable.tight { slack(way_x, way_y) } else { 0.0 };
-    let share = SHARE[count] * PARTS;
-    let rise = RISE[count] * PARTS;
-    let fall = FALL[count] * PARTS;
-    let step_x = (way_x as fix * share + bow.aside * rise) as i16;
-    let step_y = way_y as fix * share + sag * rise;
+    let aside = (bow.aside * 128.0) as i16;
+    let step_x = part(way_x, SHARE[count]) + part(aside, RISE[count]);
+    let mut step_y = part(way_y, SHARE[count]);
+    let less_x = part(aside, FALL[count]);
+    let mut less_y: i16 = 0;
+    let sag = if holds && !cable.tight { slack(way_x, way_y) } else { 0 };
+    if sag > 0 {
+        step_y += part(sag << 7, RISE[count]);
+        less_y = part(sag << 7, FALL[count]);
+    }
     let x = cable.x as i16 - view.x;
     let y = cable.y as i16 - view.y;
-    // In the air there is hardly any ground below a bow, and much else to do.
-    if sag > 3.0 && stands() {
-        lay_chain(count, x, y, step_x, step_y as i16, (bow.aside * fall) as i16, (sag * fall) as i16);
+    // In the air there is hardly any ground below a bow, and much else to do. And as soon as
+    // the hook holds, the winch lifts it.
+    if sag > 3 && stands() && cable.yank <= 0.0 {
+        lay_chain(count, x, y, step_x, step_y, less_x, less_y);
     } else {
-        show_chain(count, x, y, step_x, step_y as i16, (bow.aside * fall) as i16, (sag * fall) as i16);
+        show_chain(count, x, y, step_x, step_y, less_x, less_y);
     }
 }
 
@@ -173,13 +169,13 @@ fn lay_chain(count: u16, x: i16, y: i16, step_x: i16, step_y: i16, less_x: i16, 
 }
 
 // How far the middle of the cable hangs down, as it is longer than the way.
-fn slack(x: i16, y: i16) -> fix {
+fn slack(x: i16, y: i16) -> i16 {
     let way = length(x, y);
     let more = cable.long as i16 - way;
-    if more < 2 { return 0.0; }
+    if more < 2 { return 0; }
     // A flat bow of height h over a way w is 8/3 h * h / w longer than that.
-    let height = root(((way.max(8) as u16 * more as u16) >> 3) * 3) as fix;
-    height.min(cable.long * 0.5)
+    let height = root(((way.max(8) as u16 * more as u16) >> 3) * 3) as i16;
+    height.min(cable.long as i16 >> 1)
 }
 
 // Where on the screen something at x, y lies that would sink into the ground.
@@ -187,24 +183,9 @@ fn lie(x: i16, y: i16) -> i16 {
     let across = x + view.x;
     let mut down = y + view.y;
     if !blocked(across, down) { return y; }
-    for i in 0..6 {
-        down = (down & -8) - 1;
+    for i in 0..3 {
+        down = (down & -16) - 1;
         if !blocked(across, down) { return down - view.y; }
     }
     y
-}
-
-fn show_things() {
-    let frame = ((screen.ticks >> 3) & 3) as u8;
-    let flap = ((screen.ticks >> 2) & 1) as u8;
-    for (one: Entity, item: Item) {
-        match item.kind {
-            Kind::Cell => screen.draw(CELL, frame, item.x - 8 - view.x, item.y - 8 - view.y, 0),
-            Kind::Drone => screen.draw(DRONE, flap, drone_x(one) - 12 - view.x, drone_y(one) - 12 - view.y, 0),
-            Kind::Beacon => {
-                let lit: u8 = if item.number <= game.beacon { 1 } else { 0 };
-                screen.draw(BEACON, lit, item.x - 8 - view.x, item.y - 21 - view.y, 0);
-            },
-        }
-    }
 }

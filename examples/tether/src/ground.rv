@@ -1,0 +1,60 @@
+// What the level is made of: cells of 16x16 pixels, and the corners a cable can bend around.
+
+let WIDE: i16 = LEVEL.width * 16;
+let HIGH: i16 = LEVEL.height * 16;
+
+// The cells of LEVEL, counting from 1, or 0. They are here column after column of 16, as
+// finding a place in a map takes a multiplication, which is too slow for so many.
+let mut ground: [u8; 2048] = [0; 2048];
+
+// The corners from left to right: the pixel just outside of each, and which way the solid
+// is from there, 1 or -1.
+let MOST_CORNERS: u16 = 128;
+let mut corners: u16 = 0;
+let mut corner_x: [i16; 128] = [0; 128];
+let mut corner_y: [i16; 128] = [0; 128];
+let mut corner_right: [i16; 128] = [0; 128];
+let mut corner_down: [i16; 128] = [0; 128];
+
+fn read_level() {
+    let mut place: u16 = 0;
+    for x in 0..LEVEL.width {
+        for y in 0..LEVEL.height {
+            ground[place] = (LEVEL.at(x, y) + 1) as u8;
+            place += 1;
+        }
+    }
+    corners = 0;
+    for x in 1..LEVEL.width as u16 {
+        // Those with the solid on their right are a pixel further left.
+        find_corners_beside(x, (x - 1) << 4, x << 4, 1);
+        find_corners_beside(x, x << 4, (x - 1) << 4, -1);
+    }
+}
+
+// The corners on the line before column `x` whose solid is in one of the two columns there.
+// Where one of the four cells around a point is solid, there is a corner.
+fn find_corners_beside(x: u16, open: u16, solid: u16, right: i16) {
+    for y in 1..LEVEL.height as u16 {
+        let above = is_solid(solid + y - 1);
+        if above == is_solid(solid + y) { continue; }
+        if is_solid(open + y - 1) || is_solid(open + y) || corners == MOST_CORNERS { continue; }
+        corner_x[corners] = (x << 4) as i16 - (if right > 0 { 1 } else { 0 });
+        corner_y[corners] = (y << 4) as i16 - (if above { 0 } else { 1 });
+        corner_right[corners] = right;
+        corner_down[corners] = if above { -1 } else { 1 };
+        corners += 1;
+    }
+}
+
+fn is_solid(place: u16) -> bool { ground[place] as i16 > GOAL_FROM }
+
+// What is at a pixel of the level: the number of a cell, or -1.
+fn ground_at(x: i16, y: i16) -> i16 {
+    if x < 0 || y < 0 || x >= WIDE || y >= HIGH { return -1; }
+    ground[(x as u16 & 0xFFF0) + (y as u16 >> 4)] as i16 - 1
+}
+
+fn blocked(x: i16, y: i16) -> bool {
+    ground_at(x, y) >= GOAL_FROM
+}
