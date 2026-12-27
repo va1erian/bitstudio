@@ -69,6 +69,9 @@ pub struct Area {
     pub capacity: u32,
     /// Everything in it; what is empty is left out.
     pub parts: Vec<Part>,
+    /// What people should know beside the sizes: what was given up to make it
+    /// all fit.
+    pub note: Option<String>,
 }
 
 impl Area {
@@ -83,7 +86,13 @@ impl Area {
             memory,
             capacity,
             parts: parts.map(|(name, bytes)| Part { name, bytes }).collect(),
+            note: None,
         }
+    }
+
+    /// The same, with something to say about it.
+    pub fn with_note(self, note: Option<String>) -> Area {
+        Area { note, ..self }
     }
 
     /// The bytes in use.

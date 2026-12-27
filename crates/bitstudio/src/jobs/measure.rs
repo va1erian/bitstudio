@@ -60,7 +60,11 @@ fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
             let name = format!("        {}", part.name);
             [name, size(part.bytes), String::new(), String::new()]
         });
-        std::iter::once(total).chain(parts)
+        let note = area.note.iter().map(|note| {
+            let name = format!("        {note}");
+            [name, String::new(), String::new(), String::new()]
+        });
+        std::iter::once(total).chain(parts).chain(note)
     });
     areas.collect()
 }
@@ -69,6 +73,7 @@ fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
 mod tests {
     use super::*;
     use crate::testing::TempFolder;
+    use rivet_project::{Area, Memory};
     use rivet_project::{TEMPLATES, Unsaved};
 
     fn measured(text: &str) -> Vec<[String; 4]> {
@@ -84,6 +89,15 @@ mod tests {
         let measured = run(&request);
         assert_eq!(measured.generation, 3);
         measured.rows
+    }
+
+    #[test]
+    fn what_a_memory_has_to_say_is_a_row_below_it() {
+        let area = Area::new(Memory::SoundRam, 1024, [("Recordings", 512)]);
+        let areas = vec![area.with_note(Some("Step 2 of 10".into()))];
+        let rows = memories(&Footprint { areas });
+        let names: Vec<&str> = rows.iter().map(|row| row[0].trim()).collect();
+        assert_eq!(names, ["Sound memory", "Recordings", "Step 2 of 10"]);
     }
 
     #[test]

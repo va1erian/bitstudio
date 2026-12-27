@@ -117,6 +117,9 @@ fn sizes(project: &Project, args: &Args) -> Outcome {
             for part in &area.parts {
                 println!("{:>12}  {}", part.bytes, part.name);
             }
+            if let Some(note) = &area.note {
+                println!("{:>12}  {note}", "");
+            }
         }
     }
     Ok(())

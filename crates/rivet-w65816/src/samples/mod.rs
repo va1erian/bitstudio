@@ -82,6 +82,17 @@ impl Length {
     }
 }
 
+/// What people are told of the length that [`zones`] took.
+pub(crate) fn describe(step: usize) -> String {
+    let Length { start, rate, .. } = LENGTHS[step];
+    format!(
+        "Step {} of {}: attack {start} s, {} kHz",
+        step + 1,
+        LENGTHS.len(),
+        rate / 1000.0,
+    )
+}
+
 /// How an instrument plays the notes up to one.
 pub(crate) struct Zone {
     /// The highest pitch that is played like this.
@@ -127,12 +138,12 @@ fn notes(instrument: &Timbre, range: Option<NoteRange>) -> Vec<(NoteRange, Sound
 
 /// Records the instruments at the notes they are struck at, as long as they can be
 /// to take no more than `room` bytes together, with what the driver needs to know of
-/// their zones.
+/// their zones. Returns beside them which step was taken, the best one being 0.
 pub(crate) fn zones(
     instruments: &[Timbre],
     ranges: &[Option<NoteRange>],
     room: usize,
-) -> Result<Zones, String> {
+) -> Result<(Zones, usize), String> {
     if instruments.len() != ranges.len() || !instruments.iter().all(Timbre::is_valid) {
         return Err("the instruments are malformed".into());
     }
@@ -149,14 +160,15 @@ pub(crate) fn zones(
         parts.map(|part| ZONE_BYTES + size(part)).sum()
     };
     // Recording takes far longer than counting, so only the length that is taken is.
-    let length = LENGTHS.into_iter().find(|length| size(*length) <= room);
-    let length = length.ok_or("the instruments do not fit in the sound memory beside the songs")?;
+    let step = LENGTHS.iter().position(|length| size(*length) <= room);
+    let step = step.ok_or("the instruments do not fit in the sound memory beside the songs")?;
+    let length = LENGTHS[step];
     let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
         highest: range.high,
         recording: sounding.record(*range, length),
     };
     let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
-    Ok(zones.collect())
+    Ok((zones.collect(), step))
 }
 
 #[cfg(test)]
@@ -203,7 +215,7 @@ mod tests {
         let instruments: Vec<_> = (0..count).map(patch).collect();
         let pitch = |at: u32| Some(NoteRange::of((at * 2047 / (count - 1)) as u16));
         let ranges: Vec<_> = (0..count).map(pitch).collect();
-        let zones = zones(&instruments, &ranges, FREE).expect("they fit");
+        let (zones, _) = zones(&instruments, &ranges, FREE).expect("they fit");
         for recording in zones.iter().flatten().filter_map(|z| z.recording.as_ref()) {
             let (bytes, repeat) = recording.encoded();
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
@@ -250,7 +262,7 @@ mod tests {
     fn samples_are_as_good_as_there_is_room_for() {
         let bytes = |count: usize, repeat| {
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let zones = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
+            let (zones, _) = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
             let recording = zones[0][0].recording.as_ref().expect("a sample");
             let (bytes, repeat) = recording.encoded();
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
@@ -272,7 +284,8 @@ mod tests {
     fn a_sample_is_played_at_its_own_pitch() {
         for (low, high) in [(60, 60), (30, 60), (24, 119)] {
             let range = NoteRange::of(low * 16).with(high * 16);
-            let zones = zones(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
+            let taken = zones(&[tone(1, Some(0))], &[Some(range)], FREE);
+            let (zones, _) = taken.expect("it fits");
             let recording = zones[0][0].recording.as_ref().expect("a sample");
             // At its root, it takes a second to play all of it.
             let octaves = f64::from(60 * 16 + recording.offset - UNCHANGED as i16) / 192.0;
@@ -304,10 +317,20 @@ mod tests {
             });
             let instruments = vec![organ; count];
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let zones = zones(&instruments, &ranges, FREE).expect("they fit");
-            zones[0][0].recording.as_ref().map(|r| r.samples.len())
+            let (zones, step) = zones(&instruments, &ranges, FREE).expect("they fit");
+            let samples = zones[0][0].recording.as_ref().map(|r| r.samples.len());
+            (samples, step)
         };
-        let lengths = [4, 20, 60].map(length);
-        assert!(lengths.is_sorted_by(|a, b| a > b), "{lengths:?}");
+        let [few, more, many] = [4, 20, 60].map(length);
+        assert!(
+            few.0 > more.0 && more.0 > many.0,
+            "{few:?} {more:?} {many:?}"
+        );
+        assert!(
+            few.1 < more.1 && more.1 < many.1,
+            "{few:?} {more:?} {many:?}"
+        );
+        assert_eq!(describe(0), "Step 1 of 10: attack 0.3 s, 22.05 kHz");
+        assert_eq!(describe(9), "Step 10 of 10: attack 0.03 s, 4 kHz");
     }
 }
