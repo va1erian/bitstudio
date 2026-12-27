@@ -1,14 +1,16 @@
 """The plans of the green land between Emberfall, the cave and the sea, at the scale of the
 people in it: see `plans.py` for the letters, and `plans_mountains.py` for those of cliffs.
 
-    M  wall of the city, and what is behind it         ,  old flags, overgrown
+    M  wall of the city, and what is behind it         D  its gate
+    ,  old flags, overgrown                            V  water that falls down a cliff
     w  the ground of a wood, between its trees         X  cliff that is higher than two cells
     =  deck of the toll bridge                         H  front of the toll bridge
     j  pier           b  bowl of a fire                L  lamp
     u  shrine         U  the painted shrine            O  way into the cave
     P  pillar         p  broken pillar                 f  fallen pillar
     h  charcoal burner's hut                           k  kiln
-    R  rocks, three cells wide                         C  crate, l  barrel, B  boulder
+    R  rocks, three cells wide                         #  ledge
+    C  crate, c on the bridge; l  barrel; B  boulder
 
 A road that leaves in the east goes on in the west of the next area, and one that leaves in
 the south in its north.
@@ -23,10 +25,10 @@ MMMMMMMMMMMMMMMMMMMMMMMMMTTT.--..TTTTTTT
 MMMMMMMMMMMMMMMMMMMMMMMMM.TT.--..TTTTTTT
 MMMMMMMMMMMMMMMMMMMMMMMMM...s--.*TTTTTTT
 MMMMMMMMMMMMMMMMMMMMMMMMM....--..TTTTTTT
-MMMMMMMMMMMMMMMMMMMMMMMMM.TT.--..TTTTTTT
-MMMMMMMMMMMMMMMMMMMMMMMMM.TT.--..%%%%%%%
-MMMMMMMMMMMMMMMMMMMMMMMMM....--..%%%%%%%
-MMMMMMMMMMMMMMMMMMMMMMMMM....--........T
+MMMMMMMMMM--MMMMMMMMMMMMM.TT.--..TTTTTTT
+MMMMMMMMMM--MMMMMMMMMMMMM.TT.--..%%%%%%%
+MMMMMMMMMM--MMMMMMMMMMMMM....--..%%%%%%%
+MMMMMMMMMMDDMMMMMMMMMMMMM....--........T
 TT......--------.....*....*..--.iiiii.TT
 TTT.....--------......uuu....--.iiiii.TT
 TTT.A.....--..........uuu....--.iiiii..T
@@ -58,10 +60,10 @@ TOLL_BRIDGE = layout(
 TTTTTTTTTTTTTTT~~~~~~TTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTT~~~~~~TTTTTTTTTTTTTTT
 TTTTTTTTTTTTTT.~~B~~~.TTTTTTTTTTTTTT
-TTTTTTTT.......~~~~~~........TTTTTTT
-TTTTTTTT.iiii..~~~~~~..iiii.wwwwwTTT
-Twwwwww..iiii..~~~~~~..iiii.wwwwwTTT
-Twwwwww..iiii..~~~~B~..iiii.ww....TT
+TTTTTTTT.......~~~~~~.......TTTTTTTT
+TTTTTTTT.iiii..~~~~~~..iiii.TTTTTTTT
+Twwwwww..iiii..~~~~~~..iiii.TTTTTTTT
+Twwwwww..iiii..~~~~B~..iiii.TTTTTTTT
 T....ww..iiii..~~~~~~...............
 ...............~~~~~~.....*.........
 ...*......*.*..~~~~~~...*.....A..*..
@@ -70,17 +72,17 @@ T....ww..iiii..~~~~~~...............
 --------------========--------------
 %%%%%SS%%%%%%%HHHHHHHH%%%%%%%%%%%%%%
 %%%%%SS%%%%%%%HHHHHHHH%%%%%%%%%%%%%%
-.....--.............................
-.....------------------B............
-..............~~~~~~~~....iii.TTTTTT
-....iiii......~~~~~~~~....iii.TTTTTT
-....iiiiB..*..~~~~~~~~........TTTTTT
-TTT.iiii......~~B~~~~~...*....TTTTTT
-TTT.........*.~~~~~~~~........TTTTTT
-TTT...........~~~~~~~~...TTTTTTTTTTT
+TTTT.--.......................TTTTTT
+TTTT.------------------B......TTTTTT
+TTTT..........~~~~~~~~....iii.TTTTTT
+TTTT.iii......~~~~~~~~....iii.TTTTTT
+TTTT.iiiB..*..~~~~~~~~........TTTTTT
+TTTTiiii......~~B~~~~~...*....TTTTTT
+TTTT.iii....*.~~~~~~~~........TTTTTT
+TTTT..........~~~~~~~~...TTTTTTTTTTT
 TTTTTTTTTT....~~~~~~~~..TTTTTTTTTTTT
-TTTTTTTTTTT...~~~~~~~~..TTTTTTTTTTTT
-TTTTTTTTTTT...~~~~~~~~..TTTTTTTTTTTT
+TTTTTTTTTTTTT.~~~~~~~~.TTTTTTTTTTTTT
+TTTTTTTTTTTTTT~~~~~~~~TTTTTTTTTTTTTT
 """
 )
 
@@ -96,24 +98,24 @@ EAST_ROAD = layout(
 TT....XXXXXXVVXXXXXXXXXXXXXXXXXXXXXXXXXX
 TTT...XXXXXXVVXXXXXXXXXXXXXXXXXXXXXXXXXX
 TTT........~~~~~..XXXXXXXXXXXXXXXXXXXXXX
-TTT..iiiii.~~~~~..XXXXXXXXXXXXXXXXXX.TTT
-TTT..iiiii........XXXXXXXXOOXXXXXXXXTTTT
-TTT..iiiii...........B....--..B..A..TTTT
+TTT..iiiii.~~~~~..XXXXXXXXXXXXXXXXXXXTTT
+TTT..iiiii........XXXXXXXXOOXXXXXXXXXTTT
+TTT..iiiii...........B....--..B..A...TTT
 TTT..iiiii....iiii.A...A..--...*....TTTT
 TT............iiii..*.....--........TTTT
 ....A...*.*...iiii........--.........TTT
-..........................--...hhhh.....
-----------------------------...hhhh.kkk.
-------------------------------------kkk.
-.........*..........s.--.......-----....
-TTT...................--*.....*.........
-TTT...~~~~~~~~~....*..--..........*.....
+..........................--...hhhh....T
+----------------------------...hhhh.kkkT
+------------------------------------kkkT
+.........*..........s.--.......-----..TT
+TTT...............ii..--*.....*.......TT
+TTT...~~~~~~~~~...i*..--..........*...TT
+TTT.~~~~~~~~~~~~~.ii..--...TTTTTTTTTTTTT
 TTT.~~~~~~~~~~~~~.....--...TTTTTTTTTTTTT
-TTT.~~~~~~~~~~~~~.....--...TTTTTTTTTTTTT
-TTT.~~~~~~~~~~~~~.....--..wwwwwwwwwwTTTT
-TTT.~~~~~~~~~~~~~.iii.--..wwwwwwwwwwTTTT
-TTT.~~~~~~~~~~~~~.iii.--...TTTTTT.wwTTTT
-TTT.~~~~~~~~~~~~~.iii.--..TTTTTTT.wwTTTT
+TTT.~~~~~~~~~~~~~TTTT.--..wwwwwwwwwwTTTT
+TTT.~~~~~~~~~~~~~TTTT.--..wwwwwwwwwwTTTT
+TTT.~~~~~~~~~~~~~TTTT.--...TTTTTT.wwTTTT
+TTT.~~~~~~~~~~~~~TTTT.--..TTTTTTT.wwTTTT
 TTT...~~~~~~~~........--..TTTTwwwwwwTTTT
 TTT...................--..TTTTwwwwwwTTTT
 TTTTTTTTTTTTTTTTTTTTT.--..TTTTTTTTTTTTTT
@@ -164,15 +166,15 @@ TTTT.........*.--.A.......TTTTTT
 TTTT.*iiii..A..--..iiiii..TTTTTT
 TTTT..iiii.*...--..iiiii..TTTTTT
 TTTT..iiii.....--..iiiii...TTTTT
-TTTTT.......*..--.s.....*A......
-TTTTT...:::::::::::*::::........
-::::::RRR:::::::::::::::::::::::
-::::::RRR:::l:::::::::::::::::::
-:::::RRR::::::L::::Cl::::::B::::
-:::::RRR::::::::::::::::::::::::
-::::::RRR:::::::::::::::::::::::
-::::::RRR::::::jj::::~~~~~~~~~~~
-::::~~~~~~~~~~~jj~~~~~~~~~~~~~~~
+TTTTTTT.....*..--.s.....*A...RRR
+TTTTTTT.:::::::::::*::::.....RRR
+B:::::RRR::::::::::::::::::::RRR
+B:::::RRR:::l::::::::::::::::RRR
+B::::RRR::::::L::::Cl::::::B:RRR
+B::::RRR:::::::::::::::::::::RRR
+B:::::RRR::::::::::::::::::::::~
+B:::::RRR::::::jj::::~~~~~~~~~~~
+~:::~~~~~~~~~~~jj~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~jj~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~jj~~~~~~~~~~~~B~~
 ~~~~~~~~~~~~~~~jj~~~~~~~~~~~~~~~
@@ -197,15 +199,15 @@ TTTT.........*.--.A.......TTTTTT
 TTTT.*iiii..A..--..iiiii..TTTTTT
 TTTT..iiii.*...--..iiiii..TTTTTT
 TTTT..iiii.....--..iiiii...TTTTT
-TTTTT.......*..--.s.....*A......
-TTTTT...:::::::::::*::::........
-::::::RRR:::::::::::::::::::::::
-::::::RRR:::l:::::::::::::::::::
-:::::RRR::::::L::::Cl::::::B::::
-:::::RRR::::::::::::::::::::::::
-::::::RRR:::::::::::::::::::::::
-::::::RRR::::::jj::::~~~~~~~~~~~
-:::::::::::~~~~jj~~~~~~~~~~~~~~~
+TTTTTTT.....*..--.s.....*A...RRR
+TTTTTTT.:::::::::::*::::.....RRR
+B:::::RRR::::::::::::::::::::RRR
+B:::::RRR:::l::::::::::::::::RRR
+B::::RRR::::::L::::Cl::::::B:RRR
+B::::RRR:::::::::::::::::::::RRR
+B:::::RRR::::::::::::::::::::::~
+B:::::RRR::::::jj::::~~~~~~~~~~~
+~::::::::::~~~~jj~~~~~~~~~~~~~~~
 ~~~~::::::~~~~~jj~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~jj~~~~~~~~~~~~B~~
 ~~~~~~~~~~~~~~~jj~~~~~~~~~~~~~~~

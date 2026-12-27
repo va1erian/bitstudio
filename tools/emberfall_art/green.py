@@ -15,7 +15,7 @@ from village import add_trees, cells, courses, grounds, hall, house, meadow, ram
 
 GROUND = {
     ".": "open", "*": "open", ":": "open", ",": "path", "-": "path", "S": "path", "=": "path", "j": "path",
-    "O": "path", "i": "tall", "w": "woods", "~": "water",
+    "O": "path", "D": "door", "i": "tall", "w": "woods", "~": "water",
 }
 # Things on one cell, or on several of the same letter: the render, and its size in cells.
 PLACES = {
@@ -86,16 +86,16 @@ def add_city(yard, plan):
     """The wall of Emberfall with its gate, and the roofs behind it."""
     kit = yard.kit
     wide, high = (int(np.argmin(line)) for line in (plan[0] == "M", plan[:, 0] == "M"))
-    foot, gate = high * 16 - 1, 11 * 16 + 16
-    for x, up, look in ((20, 92, "slated"), (132, 96, "house"), (244, 92, "slated"), (356, 94, "house"),
-                        (64, 40, "house"), (304, 40, "slated"), (412, 44, "house")):
+    foot, gate = high * 16 - 1, 11 * 16
+    for x, up, look in ((4, 92, "slated"), (116, 92, "house"), (228, 92, "slated"), (340, 92, "house"),
+                        (64, 40, "house"), (304, 40, "slated")):
         yard.add(dataclasses.replace(kit.thing("house", shadow=False), dots=kit.piece(look)), x, foot - up)
         yard.add(kit.thing("chimney", shadow=False), x + 32, foot - up, 71)
     yard.add(hall(kit, 7), gate - 56, foot - 38)
     for side in (-1, 1):
         yard.add(kit.thing("turret", shadow=False), gate + side * 60, foot - 22)
-    yard.add(rampart(kit, 11), 0, foot)
-    yard.add(rampart(kit, wide - 14), gate + 16, foot)
+    yard.add(rampart(kit, 10), 0, foot)
+    yard.add(rampart(kit, wide - 12), gate + 16, foot)
     yard.add(kit.thing("gate_arch", shadow=False), gate, foot)
     for side in (-1, 1):
         yard.add(kit.thing("bastion", shadow=False), gate + side * 32, foot)
@@ -113,7 +113,8 @@ def add_bridge(yard, plan):
     yard.add(yard.kit.thing("parapet", shadow=False), middle, min(y for _, y in deck) * 16 - 1)
     fall = yard.kit.piece("fall")
     sheet = np.vstack([fall[8:24], fall[8:]])[:, np.r_[0:16, 8:24, 16:32]]
-    yard.add(Thing(sheet, None, (24, 47)), middle, foot + 24)
+    # Its foot is a row further down, so that it hides whoever walks behind it.
+    yard.add(Thing(sheet, None, (24, 58)), middle, foot + 35)
 
 
 def add_cave(yard, plan):
@@ -126,6 +127,7 @@ def add_boat(yard, plan):
     """The king's boat beside the end of the pier."""
     x, y = cells(plan, "j")[-1]
     yard.add(yard.kit.thing("kings_boat", shadow=False), x * 16 + 82, y * 16 + 4)
+    yard.add(yard.kit.thing("plank", shadow=False), x * 16 + 24, y * 16 - 24)
 
 
 def new_kit():
@@ -141,25 +143,28 @@ def new_kit():
     return kit
 
 
-def paint(plan, more=()):
-    """The stage of an area, and what each cell is; `more` adds what only this area has."""
-    kit = new_kit()
-    yard = Yard(kit, paint_ground(kit, plan))
-    for add in (*more, add_places):
-        add(yard, plan)
-    add_peaks(yard, plan)
-    add_firs(yard, plan)
-    add_trees(yard, plan)
-    ground = grounds(plan, GROUND)
-    close_hidden(ground, plan, yard.things)
-    return yard.show(), ground
+@dataclasses.dataclass(frozen=True)
+class Area:
+    """An area of the green land: its plan, and what adds the things that only it has."""
+
+    plan: np.ndarray
+    more: tuple = ()
+
+    def paint(self):
+        """The stage of the area, and what each cell is."""
+        kit = new_kit()
+        yard = Yard(kit, paint_ground(kit, self.plan))
+        for add in (*self.more, add_places, add_peaks, add_firs, add_trees):
+            add(yard, self.plan)
+        ground = grounds(self.plan, GROUND)
+        close_hidden(ground, self.plan, yard.things)
+        return yard.show(), ground
 
 
-AREAS = {
-    "gate_road": (plans_green.GATE_ROAD, (add_city,)),
-    "toll_bridge": (plans_green.TOLL_BRIDGE, (add_bridge,)),
-    "east_road": (plans_green.EAST_ROAD, (add_cave,)),
-    "old_shrine": (plans_green.OLD_SHRINE, ()),
-    "landing": (plans_green.LANDING, (add_boat,)),
-    "landing_low": (plans_green.LANDING_LOW, (add_boat,)),
-}
+GATE_ROAD = Area(plans_green.GATE_ROAD, (add_city,))
+TOLL_BRIDGE = Area(plans_green.TOLL_BRIDGE, (add_bridge,))
+EAST_ROAD = Area(plans_green.EAST_ROAD, (add_cave,))
+OLD_SHRINE = Area(plans_green.OLD_SHRINE)
+LANDING = Area(plans_green.LANDING, (add_boat,))
+# The same at low water, when one can walk around the rocks.
+LANDING_LOW = Area(plans_green.LANDING_LOW, (add_boat,))

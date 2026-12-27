@@ -5,6 +5,7 @@
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
 // orders.rv   what each hero is told to do in a round
+// bosses.rv   fights that one can try again at once
 // blows.rv    what fighters do on their turn, and the rules of it
 // embers.rv   the pool of embers: stoking and borrowing
 // villains.rv what is special about each foe, and announced blows
@@ -13,16 +14,18 @@
 // panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
 // den.rv      the dice den, a game for gold
+// dice.rv     odd dice, and who carries them
 // foes.rv     the monsters and where they live
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
+// harbour.rv  the piers, and the way over the sea
 // items.rv    objects and equipment, each with its script
 // lesson.rv   how one learns what an ember is for
 // menu.rv     the party's menu
+// notebook.rv the debts of the party, and its aim
 // notes.rv    the page of the notebook, and talks at the fire
 // party.rv    the heroes, their stats and levels
 // placed.rv   what the maps of the areas can place
 // roll.rv     the dice that make them
-// sail.rv     the boat, and the way across the sea
 // save.rv     saved games: what is kept, and where it goes on
 // scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting
@@ -30,6 +33,7 @@
 // sound.snd   music and effects
 // spells.rv   spells, each with its script
 // story_*.rv  the areas: who is there, and the scripts they trigger; how it ends
+// trials.rv   three dice against a stat
 // ui.rv       windows, messages and choices
 // walk.rv     walking about, and what a step or a button triggers
 // world.rv    areas, the camera and the map on the screen

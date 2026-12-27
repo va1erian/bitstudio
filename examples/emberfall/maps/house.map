@@ -41,5 +41,5 @@ thing someone 96 80 look=DEN_FOLK row=1 says=smith home=5
 thing finn_at_home 112 128
 thing treasure 160 128 flag=Flag::ChestHouse item=Item::Herb home=3
 thing treasure 32 128 flag=Flag::ChestDen gold=35 home=4
-thing stroller 160 128 look=DEN_FOLK row=2 says=old_sailor rest=100 home=4
 thing someone 48 144 look=HOUSE_FOLK row=0 says=painter dir=Dir::Left home=1
+thing stroller 160 128 look=DEN_FOLK row=2 says=old_sailor rest=100 home=4 until=Flag::HasBoat

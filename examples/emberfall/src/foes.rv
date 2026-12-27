@@ -252,23 +252,25 @@ fn is_safe(area: Area) -> bool {
     }
 }
 
-// The last column of the open land that is on this side of the river.
-let RIVER: i16 = 44;
+// Whether the party is away from the city's gate: there, more come at once.
+fn far_from_home() -> bool { here != Area::GateRoad }
 
-// Whether the party is many steps from the city's gate: there, more come at once.
-fn far_from_home() -> bool {
-    if here != Area::World { return true; }
-    let east = leader[At].column - CITY_X;
-    let south = leader[At].row - CITY_Y;
-    east.max(-east) + south.max(-south) > 24
-}
+// The last column of the toll bridge: beyond the river the tame land ends.
+let RIVER: i16 = 21;
 
 // What lives where the party is.
 fn dwellers() -> Group {
-    if here == Area::Cave { return Group::Cave; }
-    if here == Area::Mountains { return Group::Peaks; }
-    if here == Area::Coast { return Group::Tundra; }
-    if leader[At].column > RIVER { return Group::Wilds; }
+    match here {
+        Area::Cave => Group::Cave,
+        Area::Mountains => Group::Peaks,
+        Area::Coast => Group::Tundra,
+        Area::EastRoad | Area::OldShrine => Group::Wilds,
+        Area::TollBridge => if leader[At].column > RIVER { Group::Wilds } else { tame_dwellers() },
+        _ => tame_dwellers(),
+    }
+}
+
+fn tame_dwellers() -> Group {
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 

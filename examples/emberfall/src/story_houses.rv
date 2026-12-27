@@ -68,7 +68,6 @@ fn innkeeper() {
 // Where a lost fight ends.
 fn wake_up() {
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
-    send_boat(if beyond_the_sea() { Area::Coast } else { Area::World });
     heal_party();
     trip.area = Area::House;
     trip.x = 3;
@@ -134,9 +133,7 @@ fn smith() {
 }
 
 fn old_sailor() {
-    if is(Flag::HasBoat) {
-        talk("Old Tam", "The king's boat? She pulls to the left. Do not tell him that I know.");
-    } else if is(Flag::NewsHeard) {
+    if is(Flag::NewsHeard) {
         talk("Old Tam", "Saltmere without a light... No ship finds that harbour in the dark. East, always east, that is all I can tell you.");
     } else {
         talk("Old Tam", "He holds at 18, always. So hold at 19, I say. Not that it ever helped me.");

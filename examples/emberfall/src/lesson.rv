@@ -6,6 +6,8 @@ let LESSON_ROUNDS: i16 = 3;
 fn lesson() {
     talk("Ysra", "This sword is made of wood. It hurts less, and teaches the same.");
     note_strength();
+    // It begins with one ember, whatever is owed elsewhere.
+    embers.next = 1;
     begin_fight(Group::Lesson);
     enter_battle(Group::Lesson);
     coach("The flame up there is an ember. It belongs to all of you. Choose Fight with C, and not with A: the blow takes the ember, cannot miss, and does twice as much.");
