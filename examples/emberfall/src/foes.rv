@@ -13,6 +13,8 @@ let CHIEF_ARMED = image("gfx/chief_armed.png", 64, 64);
 let YSRA = image("gfx/ysra.png", 32, 32);
 let SHADE = image("gfx/shade.png", 48, 56);
 let YETI = image("gfx/yeti.png", 64, 64);
+let LAMPLIGHTER_ARMED = image("gfx/lamplighter_armed.png", 64, 64);
+let GLASS_MOTH = image("gfx/glass_moth.png", 48, 40);
 // The wyrm is too large for one sprite: four quarters.
 let WYRM = image("gfx/wyrm.png", 48, 48);
 
@@ -30,11 +32,11 @@ let FOE_NAMES: [text; 24] = [
 ];
 let FOE_IMAGE: [image; 24] = [
     SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    BANDIT_ARMED, GOLEM, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, BAT, GOLEM, SHADE, WISP, YSRA,
+    LAMPLIGHTER_ARMED, GOLEM, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, GLASS_MOTH, GOLEM, SHADE, WISP, YSRA,
 ];
 let FOE_WIDE: [i16; 24] = [
     48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
-    48, 64, 64, 48, 48, 48, 64, 48, 48, 32,
+    64, 64, 64, 48, 48, 48, 64, 48, 48, 32,
 ];
 let FOE_HIGH: [i16; 24] = [
     40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
@@ -249,7 +251,8 @@ fn is_safe(area: Area) -> bool {
     match area {
         Area::Village | Area::House | Area::Castle | Area::Haven => true,
         // Beyond the sea one sees them coming: see `lights.rv`.
-        Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar | Area::Deck => true,
+        Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar => true,
+        Area::Brightholm | Area::Parlour | Area::LampHouse | Area::Deck => true,
         _ => false,
     }
 }
@@ -265,6 +268,7 @@ fn dwellers() -> Group {
     match here {
         Area::Cave => Group::Cave,
         Area::Mountains => Group::Peaks,
+        Area::GlassRoad => Group::Moths,
         Area::EastRoad | Area::OldShrine => Group::Wilds,
         Area::TollBridge => if leader[At].column > RIVER { Group::Wilds } else { tame_dwellers() },
         _ => tame_dwellers(),

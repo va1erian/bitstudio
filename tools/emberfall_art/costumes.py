@@ -295,10 +295,11 @@ def dress(who, name, armed=False, eyes=True, nods=False):
 
 
 # The people of other places are dressed in files of their own, which use what is above.
+import dress_bright  # noqa: E402
 import dress_castle  # noqa: E402
 import dress_city  # noqa: E402
 import dress_north  # noqa: E402
 import dress_peaks  # noqa: E402
 
-for others in (dress_castle, dress_city, dress_north, dress_peaks):
+for others in (dress_bright, dress_castle, dress_city, dress_north, dress_peaks):
     COSTUMES.update(others.COSTUMES)

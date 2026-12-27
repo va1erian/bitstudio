@@ -56,7 +56,6 @@ fn tam_at_sea() {
     hold_the_rudder();
     talk("Old Tam", "That will do. She always pulls to the left. I have told the king, and he had the rudder painted.");
     say("For a moment she felt like somebody who knows the way, and is not asked.");
-    set(Flag::HeldTheRudder);
     arrive_by_sea();
 }
 

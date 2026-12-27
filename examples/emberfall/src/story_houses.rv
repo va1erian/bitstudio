@@ -67,6 +67,7 @@ fn innkeeper() {
 
 // Where a lost fight ends.
 fn wake_up() {
+    if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
     heal_party();
     trip.area = Area::House;

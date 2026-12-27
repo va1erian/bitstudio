@@ -21,15 +21,19 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
 import atlas
+import bright
 import castle
 import cave
 import deck
 import effects
 import farm
+import glassroad
 import green
 import haven
 import house
+import lamphouse
 import mountains
+import parlour
 import people
 import scenery
 import snow
@@ -41,7 +45,7 @@ import village
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import FROST, HALL, HARBOUR, LAND, ROOM, STONE, TOWN, fit
+from palettes import FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, PEOPLE, ROOM, STONE, TOWN, fit
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -62,13 +66,18 @@ AREAS = {
     "lake": (snow.LAKE, FROST, HARBOUR),
     "watchtower": (snow.WATCHTOWER, FROST, HARBOUR),
     "cellar": (snow.CELLAR, FROST, HARBOUR),
+    "brightholm": (bright, GLAZED, GARDEN),
+    "parlour": (parlour, GLAZED, GARDEN),
+    "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
+    "lamp_house": (lamphouse, GLAZED, GARDEN),
     "deck": (deck, FROST, HARBOUR),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
           "frozen": ("frozen_pier", "lake", "cellar")}
 # How many tiles the ground of an area may take, where it would take more than there are.
-MOST = {"mountains": 695}
+MOST = {"mountains": 695, "brightholm": 730}
+
 
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
@@ -113,7 +122,8 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings()}
+             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     atlas.save_atlas()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():

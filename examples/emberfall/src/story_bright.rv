@@ -1,0 +1,216 @@
+// Brightholm, the city of glass, and the Glass Road over the dunes that leads there.
+
+// ---- The hour ----
+
+// The sky goes on with the story: from the morning in which the party comes, to the evening.
+let MORNING: gradient = gradient(0, color(88, 152, 216), 120, color(168, 208, 232), 223, color(255, 224, 184));
+let NOON: gradient = gradient(0, color(40, 120, 216), 120, color(104, 184, 240), 223, color(200, 240, 248));
+let AFTERNOON: gradient = gradient(0, color(72, 120, 192), 120, color(208, 184, 176), 223, color(255, 200, 112));
+let EVENING: gradient = gradient(0, color(40, 32, 88), 110, color(160, 72, 120), 223, color(255, 160, 88));
+
+// Where nothing is painted, one sees the sky.
+fn open_sky() {
+    if here != Area::Brightholm && here != Area::GlassRoad && here != Area::LampHouse { return; }
+    if is(Flag::MapSeen) { screen.gradient(EVENING, 0); }
+    else if is(Flag::LampBeaten) { screen.gradient(AFTERNOON, 0); }
+    else if is(Flag::LampFloor2) { screen.gradient(NOON, 0); }
+    else { screen.gradient(MORNING, 0); }
+}
+
+// ---- The lower town ----
+
+// The rows of tiles of the lowest terrace, and how far below them the map has it once more, in
+// the light. Nobody can walk there, and the camera does not go so far.
+let LOWER_TOP: i16 = 66;
+let LOWER_END: i16 = 92;
+let TO_THE_LIGHT: i16 = 30;
+let SHOWN_HIGH: i16 = 768;
+
+// What the map has in a tile of this area; below 0, nothing.
+fn map_at(x: i16, y: i16) -> i16 {
+    let mut row = y;
+    if here == Area::Brightholm && y >= LOWER_TOP && y < LOWER_END && is(Flag::LightLower) { row += TO_THE_LIGHT; }
+    AREA_MAPS[here].at(x, row)
+}
+
+// How many pixels of an area can be seen from its top on.
+fn height_of_area() -> i16 {
+    if here == Area::Brightholm { SHOWN_HIGH } else { AREA_MAPS[here].height * 8 }
+}
+
+// ---- Coming and going ----
+
+// Brightholm and Oster can come in either order: the first is chapter 4, the other chapter 5.
+fn begin_city() { chapter = if chapter < 4 { 4 } else { 5 }; }
+
+// What is learnt in the second of the two is worth more.
+fn city_points(points: i16) -> i16 { if chapter >= 5 { points * 8 / 5 } else { points } }
+
+fn enter_glassroad() {
+    if is(Flag::RoadSeen) { return; }
+    set(Flag::RoadSeen);
+    begin_city();
+    say("The Glass Road. Somebody has melted a dune, in a straight line, and swept it twice a day ever since. Lately only once.");
+    aim("The Glass Road: north, to Brightholm.", Area::Brightholm);
+}
+
+fn glassroad_to_brightholm() { warp(Area::Brightholm, 19, 45, Dir::Up); }
+fn brightholm_to_glassroad() { warp(Area::GlassRoad, 15, 1, Dir::Down); }
+
+fn enter_brightholm() {
+    if !is(Flag::BrightSeen) {
+        set(Flag::BrightSeen);
+        say("Brightholm. Three terraces of glass, one above the other. The upper one shines. The lowest is as dark as a cellar, at ten in the morning.");
+        talk("Finn", "Do they know that it is day?");
+        aim("Brightholm: find out who sells the daylight. The guild is on the upper terrace, in the west.", Area::Brightholm);
+    } else if is(Flag::MapSeen) && !is(Flag::LetterRead) {
+        set(Flag::LetterRead);
+        letter_for_lyra();
+    }
+}
+
+fn letter_for_lyra() {
+    talk("Ninepence", "Stop! Stop! Is one of you Lyra? There is a letter! It had nine pence to pay, so I paid. I always have nine pence.");
+    owe(Debt::Postage);
+    say("Good white paper. The seal is a hand.");
+    talk("Lyra", "It will be about the fine.");
+    say("She does not open it. She puts it to the others.");
+    talk("Bran", "Which others?");
+    aim("Two cities are left that everybody knows. The boat is at the pier of the Glass Road.", Area::GlassRoad);
+}
+
+// ---- The Glass Road ----
+
+fn road_lamp() {
+    say("A pillar with a lamp. A brass plate: Rest in our light! Ten gold the hour. Shadows free of charge.");
+    if !ask("Sit down for an hour?") { return; }
+    if !pay(10) { say("The lamp goes out, politely."); return; }
+    rest();
+    say("Health and magic are back. The lamp says: ting.");
+}
+
+fn road_mirror() {
+    say("A mirror for travellers. It shows the party as it is. Nobody says anything for a moment.");
+    talk("Finn", "I thought that I was taller.");
+}
+
+fn old_road_mirror() {
+    say("The sand has made it blind. Somebody has wiped a small hole into it, just as high as a child.");
+}
+
+// Who else has walked this road, long before.
+fn one_person_more() {
+    say("The mirror shows the party on the road. It shows one person more.");
+    say("She stands behind you and carries a lamp. When you turn around there is only sand.");
+    if !is(Flag::RoadMirror) {
+        set(Flag::RoadMirror);
+        talk("Bran", "Did she look angry?");
+        talk("Lyra", "No. She looked like somebody who counts, to see whether all are there.");
+    }
+}
+
+fn road_shard() {
+    say("A pane of the old road stands in the sand. On the edge somebody has scratched: 1 hour from here to the shade. It is crossed out.");
+}
+
+// ---- In the streets ----
+
+fn tower_plate() {
+    say("The House of the Lamp. Daylight by the hour, the half and the quarter. Under a quarter please ask in the lower town.");
+}
+
+fn sundial() {
+    say("A sundial with prices instead of hours. Noon is the dearest. At night it says: Closed.");
+}
+
+fn bench() {
+    say("A bench in the sun. Small letters: The first minute is free. Somebody has sat here for one minute, very often.");
+}
+
+fn city_mirror() {
+    say("It catches the light from above and hands it on. On its foot is a number, and behind the number a price.");
+}
+
+fn dark_mirror() {
+    if is(Flag::LightLower) {
+        say("The mirror is warm. A cat sits before it and does not intend to move this week.");
+    } else {
+        say("A mirror with nothing to do. In it one sees the upper town, very small, and very bright.");
+    }
+}
+
+fn lady() {
+    if !is(Flag::LightChosen) {
+        talk("Madam Vitrine", "One promenades from ten to nine. I have paid for all of it, so I cannot stop.");
+    } else if !is(Flag::LightUpper) {
+        talk("Madam Vitrine", "It is dark in my drawing room. At eleven! I had to ask my husband who he was.");
+    } else if is(Flag::LightLower) {
+        talk("Madam Vitrine", "Half as bright. One sees half as much, and I must say, it was the better half. The dust has gone.");
+    } else {
+        talk("Madam Vitrine", "They say that somebody was up at the lamp and changed nothing. I call that manners.");
+    }
+}
+
+fn tobb() {
+    if owes(Debt::Shadow) { tobb_wants_his_gold(); return; }
+    if is(Flag::LightLower) {
+        talk("Tobb", "Customers! From below! They have never had one of their own. They want them long, and with hats.");
+        return;
+    }
+    if has_paid(Debt::Shadow) {
+        talk("Tobb", "How is it? Does it stay behind you? They do that. Do not turn around too quickly, it is shy.");
+        return;
+    }
+    talk("Tobb", "Shade! Fresh shade! Cool, dark, only used in the mornings!");
+    talk("Tobb", "The tourists stood in line for it. Then came the prices for the sun, and now nobody has enough light to throw one of their own.");
+    if !ask("Take a shadow along for 12 gold?") {
+        talk("Tobb", "Just looking. Yes. Everybody is just looking. There are no tourists, that is what it is.");
+        return;
+    }
+    talk("Tobb", "This one belonged to a judge. It nods. Pay me when it fits!");
+    owe(Debt::Shadow);
+}
+
+fn tobb_wants_his_gold() {
+    talk("Tobb", "The judge! It suits you. It makes you look guilty. That was 12 gold.");
+    if !ask("Pay 12 gold?") {
+        talk("Tobb", "Of course. It stays in the book. The book is in the shade, nobody can read it.");
+        return;
+    }
+    if !pay(12) { talk("Tobb", "You have less than I have. That was not easy."); return; }
+    settle(Debt::Shadow);
+    talk("Tobb", "Twelve! You are my best customer this year. You are my customer this year.");
+    learn(city_points(30));
+}
+
+fn ninepence() {
+    if owes(Debt::Postage) {
+        talk("Ninepence", "Nine pence, please. I am not worried. I only stand here.");
+        if ask("Pay 9 gold?") && pay(9) {
+            settle(Debt::Postage);
+            talk("Ninepence", "Thank you! You could have run away, you know. I was looking the other way on purpose.");
+        }
+    } else if is(Flag::LightLower) {
+        talk("Ninepence", "It is still here! I went in for soup and came out again, and it is still here!");
+    } else if is(Flag::MirrorTurned) {
+        talk("Ninepence", "My doorstep has nine minutes and a bit. The bit is the best.");
+    } else {
+        talk("Ninepence", "I am called Ninepence, that is one for each minute. At noon the light comes to that door there. I live one door further.");
+        talk("Ninepence", "The old mirror could turn it a little. But it is stuck, and I am small.");
+    }
+}
+
+// The mirror of which she speaks.
+fn stuck_mirror() {
+    if is(Flag::MirrorTurned) || is(Flag::LightLower) { dark_mirror(); return; }
+    say("A mirror that nobody has turned for years. It points at the wall beside a door.");
+    if !ask("Try to turn it?") { return; }
+    set(Flag::MirrorTurned);
+    if trial(Stat::Agility, "Turn the rusty mirror") {
+        say("It turns like butter. A small square of light moves over one door, stops, and lies down on a doorstep.");
+    } else {
+        say("It turns, and screams. A square of light falls through a window, on a man in his bath. He waves. Then it slides on to the next doorstep.");
+    }
+    talk("Ninepence", "That is mine! That is my doorstep! It has a crack! I never knew that it had a crack!");
+    learn(city_points(30));
+}

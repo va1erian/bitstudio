@@ -18,8 +18,10 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start.
-const LATER: usize = 16;
+/// How many frames later than the Mega Drive the Super Nintendo may start: as
+/// many as a fight takes until it shows the same picture again. The wyrm's was measured to
+/// match 17 frames later, and then every 24.
+const LATER: usize = 24;
 
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.
@@ -85,6 +87,11 @@ fn the_consoles_draw_the_same_fights() {
         ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
         ("Chief", vec!["Chief", "Outlaw"]),
         ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
+        ("Moths", vec!["Glint", "Glint"]),
+        (
+            "Lamplighter",
+            vec!["Lamplighter", "Lamplighter", "Lamplighter"],
+        ),
     ];
     for (group, foes) in fights {
         let foes: String = foes
@@ -113,16 +120,23 @@ fn the_consoles_draw_the_same_areas() {
         ("FrozenPier", 16, 11),
         ("Lake", 20, 12),
         ("Watchtower", 20, 10),
+        ("Brightholm", 19, 28),
+        ("GlassRoad", 16, 20),
+        // Where no sky shows: each console has its own steps between the colours of that.
+        ("LampHouse", 8, 66),
         ("Deck", 11, 10),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower" | "Deck" => {
-                String::new()
-            }
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
+            | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            "LampHouse" => format!(
+                "{crystal} thing(THINGS, 0, 10, {y}, none);
+                person(HEROES, 2, 11, {y}, Dir::Down, none);"
+            ),
             _ => crystal,
         };
         // People walk about and crystals hover, and not in step.

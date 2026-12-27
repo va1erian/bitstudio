@@ -29,8 +29,12 @@ enum Flag {
     SledgeFound,
     // What the map of the world shows: see `atlas.rv`.
     SeenSaltmere, SeenOldShrine, HeardOfCities,
-    // On the first voyage.
-    HeldTheRudder,
+    // Chapter 4: the Glass Road, Brightholm, and the house of the lamp.
+    RoadSeen, RoadMirror, BrightSeen, MetOrsola, ListRead, LampSeen,
+    LampFloor1, LampFloor2, LampFloor3, OwnShadow, LampFloor4, LampBeaten, OrsolaUp, CoatOff, SpokeAtLamp,
+    LightChosen, LightUpper, LightLower, MapSeen, LetterRead,
+    MirrorTurned, MirrenThanks, JackdawBeaten, EmptyHouseSeen,
+    ChestLamp, ChestBright1, ChestBright2, ChestRoad1, ChestRoad2,
 }
 
 // Room for every `Flag`.

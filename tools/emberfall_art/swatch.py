@@ -8,6 +8,7 @@ Imported by Blender's Python and by the other one.
 import numpy as np
 
 from plans import VILLAGE
+from plans_bright import GLASS_ROAD
 from plans_cave import CAVE
 from plans_green import EAST_ROAD, GATE_ROAD, LANDING, LANDING_LOW, OLD_SHRINE, TOLL_BRIDGE
 from plans_mountains import MOUNTAINS
@@ -32,11 +33,12 @@ KINDS = {
               {**dict.fromkeys("-uhkMOD", ROAD), **dict.fromkeys("~=cj", WATER), **dict.fromkeys(":RLCl", SAND),
                **dict.fromkeys("^%XSHV#", CREST)}),
     "pool": ((CAVE,), {"~": WATER}),
+    "road": ((GLASS_ROAD,), {**dict.fromkeys("~J", WATER), **dict.fromkeys(":-_rpXM@", SAND)}),
 }
 # The renders of the sheets, and which of `KINDS` each is for.
 SHEETS = {"village_ground": "village", "rim": "cave", "shore": "pool",
           "mountains_ground": "mountains", "snow_ground": "snow", "haven_ground": "haven",
-          "green_ground": "green"}
+          "green_ground": "green", "road_ground": "road"}
 # Swatches in a row of the sheet.
 ACROSS = 12
 SWATCH = 2 * CELL

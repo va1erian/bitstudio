@@ -1,4 +1,5 @@
-"""Tests that the art tools call nothing that one of their modules no longer has.
+"""Tests that the art tools call nothing that one of their modules no longer has, and that no
+table of theirs gives a name twice.
 
 Only Blender runs the models, so this reads the sources and runs none of them.
 
@@ -27,6 +28,17 @@ def defined(tree):
         else:
             waiting.extend(ast.iter_child_nodes(node))
     return names
+
+
+def doubled(source):
+    """The names that a table of a module has twice. Python keeps the last one and says nothing,
+    so that two people who add the same name to a table change each other's pictures."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Dict):
+            keys = [key.value for key in node.keys if isinstance(key, ast.Constant)]
+            found += sorted({key for key in keys if keys.count(key) > 1}, key=str)
+    return found
 
 
 def missing(sources):
@@ -61,6 +73,13 @@ class ArtTools(unittest.TestCase):
     def test_every_name_that_is_asked_for_is_there(self):
         paths = [*(TOOLS / "clay").glob("*.py"), *(TOOLS / "emberfall_art").glob("*.py")]
         self.assertEqual(missing({path.stem: path.read_text("utf-8") for path in paths}), [])
+
+    def test_a_name_that_a_table_has_twice_is_found(self):
+        self.assertEqual(doubled('COLORS = {"q0": 1, "q1": 2, "q0": 3}\n'), ["q0"])
+
+    def test_no_table_has_a_name_twice(self):
+        for path in [*(TOOLS / "clay").glob("*.py"), *(TOOLS / "emberfall_art").glob("*.py")]:
+            self.assertEqual(doubled(path.read_text("utf-8")), [], path.name)
 
 
 if __name__ == "__main__":

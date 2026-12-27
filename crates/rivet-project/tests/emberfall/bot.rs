@@ -50,6 +50,20 @@ pub const MET_KEEPER: usize = 21;
 pub const CHEST_LAKE: usize = 41;
 pub const WATCH_BEATEN: usize = 46;
 
+/// The place of a flag in `Flag`, by its name there. Whoever counts by hand counts anew each
+/// time that somebody adds one.
+pub fn flag(name: &str) -> usize {
+    let source = include_str!("../../../../examples/emberfall/src/actions.rv");
+    let list = source.split_once("enum Flag {").expect("the flags").1;
+    let list = list.split_once("\n}").expect("their end").0;
+    let lines = list.lines().filter(|line| !line.trim().starts_with("//"));
+    let names = lines.flat_map(|line| line.split(',')).map(str::trim);
+    let place = names
+        .filter(|name| !name.is_empty())
+        .position(|other| other == name);
+    place.unwrap_or_else(|| panic!("there is no flag {name}"))
+}
+
 pub struct Bot {
     machine: Box<dyn Machine>,
     pub state: State,
