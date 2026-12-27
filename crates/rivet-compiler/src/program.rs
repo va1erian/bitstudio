@@ -89,6 +89,7 @@ pub fn lower(
         at_blank,
         assets: Assets {
             lines: std::mem::take(&mut cx.raster).into_lines(),
+            maps: Some(cx.pools.spill.for_hardware()),
             ..graphics.assets
         },
     };

@@ -43,10 +43,10 @@ def pictures(renders) -> dict[str, list]:
 
 def _large(renders, text):
     light, there = renders.thing(f"sign{text}")
-    return colors.to_lab(light), there, _around(there) & ~there
+    return colors.to_lab(light), there, around(there) & ~there
 
 
-def _around(there):
+def around(there):
     """Every pixel next to these, also at a corner."""
     wide = np.pad(there, 1)
     near = np.zeros_like(there)

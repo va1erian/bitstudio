@@ -31,6 +31,7 @@ impl Gen<'_> {
             HalOp::Sprite => "rt_sprite",
             HalOp::SetCell => "rt_set_cell",
             HalOp::GetCell => "rt_get_cell",
+            HalOp::MapLine => "rt_map_line",
             HalOp::Scroll => "rt_scroll",
             HalOp::SetColor => "rt_set_color",
             HalOp::Fade => "rt_fade",

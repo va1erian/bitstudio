@@ -286,6 +286,8 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `words.len()`, `words.at(i)` | the length of a `text`, and the ASCII code of a letter, or 0 outside |
 | `front.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
+| `front.part(x, y, w, h, LEVEL, TILES)` | [a part of a map](#maps-larger-than-a-playfield), for a camera that moves over it |
+| `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
@@ -310,6 +312,24 @@ stand in front of: the crown of a tree and not its trunk. Windows can share `fro
 with the tops. Add the tile at the corner of the screen to their places, open them
 while the picture stands still, and put the tops back when they close. `corner` in
 [`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
+
+### Maps larger than a playfield
+
+`front.part` shows what a map has from the cell `x`, `y` on, `w` cells wide and `h`
+high, in the cells of the playfield with the same numbers, which wrap. Empty cells and
+those outside the map become blank. A camera scrolls to the pixel of the map at the corner
+of the screen, and draws the row or column that comes next:
+
+```rust
+back.scroll(view.x, view.y);
+back.part(view.x / 8 + 41, view.y / 8, 1, 29, LEVEL, LAND);
+```
+
+It is the fastest way to a map on a screen: a cell takes a Super Nintendo about a quarter
+of the time of a `put` with `at`, or less. To start a row or a column takes as long as 6 to
+8 of its cells, so one long line is better than several short ones. If one map says what is on both playfields,
+`LAND.from(n)` is the sheet from its tile `n` on. [`examples/rally/src/world.rv`](../examples/rally/src/world.rv)
+draws a world of 128 by 128 cells this way.
 
 ### Letters of their own width
 
@@ -703,7 +723,7 @@ Paths are relative to the project. An image may use 15 colours and transparency.
 A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
 must fit in 4 palettes of 15 colours, which the compiler arranges.
 
-`BRICKS.at(n)` is tile `n` of a sheet. A sheet with at most 15 colours and 256
+`BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.

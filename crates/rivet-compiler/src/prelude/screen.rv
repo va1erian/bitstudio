@@ -13,6 +13,63 @@ fn __map(layer: u8, x: i16, y: i16, m: map, tiles: tile) {
     }
 }
 
+// `front.part` and `front.part_over`: a part of a map, in the cells of the playfield that
+// have the same place as in the map. What is empty there, or beside the map, becomes
+// blank. `how` has what `HalOp::MapLine` wants to know, but for the 2.
+fn __part(how: u8, x: i16, y: i16, w: i16, h: i16, m: map, sheet: u16) {
+    let mut left = x;
+    let mut top = y;
+    let mut wide = w;
+    let mut high = h;
+    let beside = __MAPS[m as u16] as i16 - x;
+    let below = __MAPS[m as u16 + 1] as i16 - y;
+    // Most parts are all in the map. One question is enough for that, as only a negative
+    // number brings a sign.
+    if x | y | beside | below | beside - w | below - h < 0 {
+        let layer = how & 1;
+        left = x.max(0);
+        top = y.max(0);
+        wide = (x + w).min(x + beside) - left;
+        high = (y + h).min(y + below) - top;
+        if wide <= 0 || high <= 0 {
+            __fill(layer, x, y, w, h, blank);
+            return;
+        }
+        __fill(layer, x, y, w, top - y, blank);
+        __fill(layer, x, top + high, w, y + h - top - high, blank);
+        __fill(layer, x, top, left - x, high, blank);
+        __fill(layer, left + wide, top, x + w - left - wide, high, blank);
+    }
+    if target.pc {
+        for row in top..top + high {
+            for column in left..left + wide { __part_cell(how, sheet, column, row, __map_at(m, column, row)); }
+        }
+    } else {
+        let blocks = __MAPS[m as u16] + 1 >> 1;
+        let mut place = __MAPS[m as u16 + 2] + (top as u16 >> 1) * blocks + (left as u16 >> 1);
+        // Along its longer side, as each line has something to begin with.
+        if wide >= high {
+            for row in top..top + high {
+                hal::map_line(how, left as u16, row as u16, wide as u16, place, 1 as u16, sheet);
+                if row & 1 != 0 { place += blocks; }
+            }
+        } else {
+            for column in left..left + wide {
+                hal::map_line(how | 2, column as u16, top as u16, high as u16, place, blocks, sheet);
+                if column & 1 != 0 { place += 1; }
+            }
+        }
+    }
+}
+
+// What `HalOp::MapLine` does with a cell, for the PC.
+fn __part_cell(how: u8, sheet: u16, x: i16, y: i16, cell: i16) {
+    let mut t = blank;
+    if cell >= 0 { t = if how & 4 != 0 { __sheet_at(sheet, cell) } else { (sheet + cell as u16) as tile }; }
+    if t != blank && how & 8 != 0 { t = t.over(); }
+    hal::set_cell(how & 1, x as u16, y as u16, t);
+}
+
 // A map has blocks of 2 by 2 cells: `maps.rs` of the compiler packs them. Where its
 // blocks are, and what is in them, may go over several tables (`spill.rs`).
 fn __map_at(m: map, x: i16, y: i16) -> i16 {
@@ -57,6 +114,11 @@ fn __sheet_at(first: u16, at: i16) -> tile {
     else if __CELL_TABLES == 2 || place < 2 * __TABLE_ENTRIES { __MORE_CELLS[place - __TABLE_ENTRIES] as tile }
     else if __CELL_TABLES == 3 || place < 3 * __TABLE_ENTRIES { __CELLS_2[place - 2 * __TABLE_ENTRIES] as tile }
     else { __CELLS_3[place - 3 * __TABLE_ENTRIES] as tile }
+}
+
+// `LAND.from(at)`: a painting without its first `at` tiles.
+fn __sheet_from(sheet: tiles, at: i16) -> tiles {
+    (sheet as u16 + at as u16) as tiles
 }
 
 // `screen.stage`: loads the graphics of a stage. This takes some frames.

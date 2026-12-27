@@ -18,6 +18,17 @@ pub enum HalOp {
     SetCell,
     /// `(layer U8, x U16, y U16) -> U16`: reads a cell back.
     GetCell,
+    /// `(how U8, x U16, y U16, count U16, place U16, step U16, sheet U16)`: shows a line
+    /// of a map in the cells of a playfield that have the same `x` and `y`, which wrap as
+    /// in `SetCell`. The map is read from [`MapTables`](crate::assets::MapTables), and
+    /// all of the line must be in it. `how` is a sum: 1 for the front layer, 2 for a
+    /// line that goes down and not to the right, 4 if `sheet` is where the cells of a
+    /// painting begin in the table of cells and not a cell to count from, and 8 for
+    /// tiles over sprites. `place` is where in the table of places the block of the first
+    /// cell is, and `step` how many places on that of the next block. An empty cell of the
+    /// map becomes blank, and a blank one is never over sprites. Only on consoles: the
+    /// library does without it elsewhere.
+    MapLine,
     /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
     Scroll,
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
@@ -130,6 +141,9 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
     types
 };
 
+/// The arguments of [`HalOp::MapLine`].
+const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
+
 impl HalOp {
     /// The most arguments that an operation has.
     pub const MOST_PARAMS: usize = 12;
@@ -151,6 +165,7 @@ impl HalOp {
             HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::MapLine => &MAP_LINE,
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
@@ -187,6 +202,7 @@ impl HalOp {
             | HalOp::Fog => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
             HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            HalOp::MapLine => flat && target.is_console(),
             _ => flat,
         }
     }

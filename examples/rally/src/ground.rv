@@ -1,0 +1,25 @@
+// What a car drives on. What a surface does is a row of numbers in `handling.rv`.
+
+// In the order of `SURFACES` in tools/rally_art/roads.py.
+let ROAD: u8 = 0;
+let WATER: u8 = 5;
+let ICE: u8 = 6;
+let PAD: u8 = 7;
+let MOUND: u8 = 8;
+let SOLID: u8 = 9;
+
+// Water rises with every lap of the player: how fast one gets through.
+let FORDS: [fix; 3] = [2.3, 1.9, 1.5];
+
+// What a car drives on at a pixel of the world.
+fn surface(x: i16, y: i16) -> u8 {
+    let cell = WORLDS[track.number].at(x >> 3 & WORLD_TILES - 1, y >> 3 & WORLD_TILES - 1) as i16;
+    KINDS[(track.kinds + cell) as u16]
+}
+
+// The speed after a step on this ground.
+fn slowed(speed: fix, ground: u8) -> fix {
+    if ground == ROAD { return speed; }
+    let least = if ground == WATER { FORDS[standing.lap - 1] } else { SLOWS_TO[ground as u16] };
+    if speed > least { speed - SLOWS_BY[ground as u16] } else { speed }
+}

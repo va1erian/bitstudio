@@ -145,10 +145,9 @@ be smaller. What the two files could share is little more than a list of tables.
 alternative, pools that are found through a table of pointers, would be new work for
 every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
-This is to be looked at again when a fourth way would be needed: when another table
-is too small, or when one of these pools needs more than its numbers can count (65,536
-places, cells of blocks or of paintings, 160 KiB of texts, 32,767 steps). Then pools in
-the backends should replace all three, rather than come beside them.
+This is to be looked at again when another table is too small, or when a pool needs more
+than its numbers can count (65,536 places, cells of blocks or of paintings, 160 KiB of
+texts, 32,767 steps). Then pools in the backends should replace all three.
 
 `rivet-project/tests/together.rs` runs one program that is beyond a single table in all
 of these, and beyond 32 stages, on every machine.
@@ -190,6 +189,10 @@ fits beside the most of these and leaves time for a row (`BLANK_BYTES` in
 `canvas.rs`). While rows wait for letters, so does the list. When a
 canvas takes its place in the cells, the list turns into marked rows, as it may hold older
 values of the same cells.
+
+**Lines of maps.** `MapLine` puts a row or a column of a map into the cells, and reads the
+map by itself, from `Assets::maps`; the prelude cuts off what is outside, and does without
+it on a PC. On the Super Nintendo a line to the right marks its row and lists no cells.
 
 **Letters.** Text of `front.write` is drawn into playfield tiles set aside by
 `letters` under `[font]` in `rivet.toml`. The prelude decides which tile a cell gets; `DrawLetter` only copies a

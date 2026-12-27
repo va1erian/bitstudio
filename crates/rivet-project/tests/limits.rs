@@ -53,8 +53,8 @@ fn shown() -> Vec<(usize, usize)> {
 /// are right and magenta if not, and shows tiles of paintings.
 fn reading() -> (String, Unsaved) {
     let mut files = Unsaved::new();
-    let mut source = paintings(44, &mut files);
-    const { assert!(44 * PAINTED > 3 * TABLE) };
+    let mut source = paintings(45, &mut files);
+    const { assert!(1 + 44 * PAINTED > 3 * TABLE) };
     let mut checks = String::new();
     // Which tables of places and of blocks were looked into.
     let (mut places, mut blocks) = ([false; 4], [false; 4]);
@@ -81,6 +81,14 @@ fn reading() -> (String, Unsaved) {
                 checks,
                 "if far_{name}.at({x}, {y}) != {value} {{ bad += 1; }}"
             );
+            // The first cells of these paintings are each in a table of their own.
+            for painting in [0, 15, 30, 44] {
+                let _ = writeln!(
+                    checks,
+                    "back.part({x}, {y}, 1, 1, {name}, P{painting});
+                    if back.get({x}, {y}) != P{painting}.at({value}) {{ bad += 1; }}"
+                );
+            }
         }
         let (wide, high) = (width * 2, height * 2);
         let _ = writeln!(
@@ -102,6 +110,7 @@ fn reading() -> (String, Unsaved) {
         on start {{
             check();
             screen.backdrop(if bad == 0 {{ color(255, 255, 0) }} else {{ color(255, 0, 255) }});
+            back.clear();
             {puts}
         }}"
     );

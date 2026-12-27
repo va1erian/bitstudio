@@ -1,0 +1,35 @@
+// What one sees of a drift, a spurt and a slipstream, at the wheels of the player's car.
+
+// Two yellow ones, two orange ones, and two white lines.
+let SPARKS = image("gfx/sparks.png", 8, 8);
+
+system show_sparks if mode == Mode::Race {
+    // Which pair: they flicker.
+    let flicker = (frames >> 1 & 1) as u8;
+    if player.drives && air[0] == 0 { spark_player(flicker); }
+    // Diego has them in every corner, before anybody else has any.
+    if flashy && air[DIEGO] == 0 { at_wheels(DIEGO, flashy_heading, 2 + flicker); }
+}
+
+fn spark_player(flicker: u8) {
+    if drift.side != 0 && drift.pay >= PAYS_WHOLE {
+        at_wheels(0, player.heading, 2 + flicker);
+    } else if drift.side != 0 && drift.pay >= PAYS_HALF {
+        at_wheels(0, player.heading, flicker);
+    } else if spurt[0] > 0 {
+        at_wheels(0, player.heading, if flicker == 0 { 0 } else { 3 });
+    } else if behind > 0 {
+        at_wheels(0, player.heading, 4 + flicker);
+    }
+}
+
+fn at_wheels(car: u16, heading: u16, look: u8) {
+    let nose = (heading + nose[car] >> 8) as u8;
+    // Behind the car, and to either side of there.
+    let x = on_screen_x(car) - 4 - (east(nose) * 5 >> 5);
+    let y = on_screen_y(car) - 6 - (south(nose) * 4 >> 5);
+    let side_x = south(nose) >> 4;
+    let side_y = east(nose) >> 4;
+    screen.draw(SPARKS, look, x - side_x, y + side_y, 0);
+    screen.draw(SPARKS, look, x + side_x, y - side_y, 0);
+}

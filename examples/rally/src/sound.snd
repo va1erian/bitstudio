@@ -5,6 +5,17 @@ sound START { instrument: brass, volume: 14, speed: 24, notes: "C6" }
 sound NEXT_LAP { instrument: bell, volume: 14, speed: 5, decay: 1, notes: "G5 C6" }
 sound LAST_LAP { instrument: bell, volume: 15, speed: 5, decay: 1, notes: "G5 C6 G5 C6 E6 G6" }
 sound FINISH { instrument: brass, volume: 14, speed: 8, notes: "C5 C5 C5 G5 - E5 G5 C6 - - - -" }
+sound CLICK_YELLOW { instrument: bell, volume: 13, speed: 4, decay: 2, notes: "C6" }
+sound CLICK_ORANGE { instrument: bell, volume: 14, speed: 4, decay: 2, notes: "G6" }
+sound SPURT { instrument: brass, volume: 13, speed: 3, slide: 6, notes: "C4 G4 C5 - - -" }
+sound JUMP { instrument: flute, volume: 13, speed: 10, slide: 14, notes: "C5 -" }
+sound LANDING { instrument: tom, volume: 14, speed: 6, slide: -8, notes: "C3" }
+sound HISS { instrument: noise, volume: 9, speed: 7, decay: 1, notes: "C5" }
+// The engine of the player's car, faster and higher in four steps.
+sound PUTT_1 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "C2" }
+sound PUTT_2 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "E2" }
+sound PUTT_3 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "G2" }
+sound PUTT_4 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "B2" }
 sound KNOCK { volume: 13, speed: 36, notes: "CRASH" }
 
 music TITLE_SONG {

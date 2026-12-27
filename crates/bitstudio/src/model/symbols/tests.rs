@@ -190,7 +190,9 @@ fn every_word_that_is_offered_leads_somewhere() {
         }
     }
     let members = ["abs", "min", "max", "clamp", "has", "add", "remove"];
-    let more = ["alive", "despawn", "over", "flip_x", "len", "at", "frames"];
+    let more = [
+        "alive", "despawn", "over", "flip_x", "len", "at", "from", "frames",
+    ];
     for word in members.iter().chain(&more) {
         check(
             word,

@@ -13,6 +13,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Sprite => "hal_sprite",
         HalOp::SetCell => "hal_set_cell",
         HalOp::GetCell => "hal_get_cell",
+        HalOp::MapLine => "hal_map_line",
         HalOp::Scroll => "hal_scroll",
         HalOp::SetColor => "hal_set_color",
         HalOp::Fade => "hal_fade",

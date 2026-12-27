@@ -31,17 +31,17 @@ rt_canvas_edge:
     sta.w CANVAS_CUT
 @inside:
     lda.b HAL1
-    cmp.b CANVAS_TOP
+    cmp.w CANVAS_TOP
     bcs @top
-    sta.b CANVAS_TOP
+    sta.w CANVAS_TOP
 @top:
     asl
     adc.b T0            ; the carry is clear: a row is below 256
     tax                 ; the first row's word
     lda.b HAL3
-    cmp.b CANVAS_BOTTOM
+    cmp.w CANVAS_BOTTOM
     bcc @bottom
-    sta.b CANVAS_BOTTOM
+    sta.w CANVAS_BOTTOM
 @bottom:
     asl
     adc.b T0
@@ -143,12 +143,12 @@ cut_canvas_shape:
     ldx #CANVAS_ENDS
 cut_sides:
     stx.b T0
-    lda.b CANVAS_BOTTOM
+    lda.w CANVAS_BOTTOM
     asl
     clc
     adc.b T0
     sta.b T1            ; the word behind the last row's
-    lda.b CANVAS_TOP
+    lda.w CANVAS_TOP
     asl
     adc.b T0
     tax
@@ -208,7 +208,7 @@ canvas_shape:
     beq @inside
     jsr.w cut_canvas_shape
 @inside:
-    lda.b CANVAS_BOTTOM
+    lda.w CANVAS_BOTTOM
     asl
     sta.b SHAPE_END
     lda.b HAL0
@@ -229,8 +229,8 @@ canvas_shape:
     jsr.w shape_planes
 @done:
     lda #CANVAS_LINES
-    sta.b CANVAS_TOP
-    stz.b CANVAS_BOTTOM
+    sta.w CANVAS_TOP
+    stz.w CANVAS_BOTTOM
     rtl
 
 ; Goes over two planes, which X stands for in CANVAS_USED, with the bits in A.
@@ -246,7 +246,7 @@ shape_planes:
     tax
     lda.l canvas_planes,x
     sta.b PATTERN
-    lda.b CANVAS_TOP
+    lda.w CANVAS_TOP
     asl
     tay
     phb

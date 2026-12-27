@@ -1,0 +1,44 @@
+// Where one looks: ahead of the player's car, more the faster it is.
+
+struct Camera {
+    // How far ahead of the car the camera is, and where it wants to be.
+    lead_x: i16 = 0,
+    lead_y: i16 = 0,
+    wanted_x: i16 = 0,
+    wanted_y: i16 = 0,
+    // The frames it still shakes.
+    shakes: u8 = 0,
+}
+let mut camera = Camera {};
+
+fn reset_camera() {
+    camera.lead_x = 0;
+    camera.lead_y = 0;
+    camera.wanted_x = 0;
+    camera.wanted_y = 0;
+    camera.shakes = 0;
+}
+
+// `step_x` and `step_y` are how far the car goes in a frame.
+fn look_ahead(step_x: fix, step_y: fix) {
+    camera.wanted_x = (step_x * 8.0 + step_x * 2.0) as i16;
+    camera.wanted_y = (step_y * 8.0 + step_y * 2.0) as i16;
+}
+
+// The lead changes by a pixel a frame at most, and one way at a time. In a spurt that is
+// every fourth frame, as the car alone goes nearly as fast then as the scenery is drawn.
+fn follow() {
+    if spurt[0] == 0 || frames & 2 == 0 {
+        if frames & 1 == 0 {
+            camera.lead_x += (camera.wanted_x - camera.lead_x).clamp(-1, 1);
+        } else {
+            camera.lead_y += (camera.wanted_y - camera.lead_y).clamp(-1, 1);
+        }
+    }
+    let mut y = place_y[0] + camera.lead_y;
+    if camera.shakes > 0 {
+        camera.shakes -= 1;
+        y += if camera.shakes & 2 == 0 { 2 } else { -2 };
+    }
+    look_at(place_x[0] + camera.lead_x, y);
+}

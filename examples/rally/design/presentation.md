@@ -27,11 +27,11 @@ palette, and hardly any time.
 
 ## The cars
 
-![Six cars in sixteen headings, in the colours of one palette](cars.png)
+![Ada, Bruno, Clara, Diego, Emma and Frank in sixteen headings](cars.png)
 
 *Tried:* six colours in the one palette that sprites have, made of today's red car. Red, blue and yellow are there; white and black
-need nothing new, and violet two entries. Green was tried and is no good on grass. The real ones are rendered, with a dark edge, and
-each gets one thing of its own that is seen from above: a rack, a stripe, a dent, a horn, a scarf, a mattress.
+need nothing new, and violet two entries. Green was tried and is no good on grass. The ones above are those of the game, rendered, and
+each has a thing of its own that is seen from above: Bruno horns, Clara a scarf, Emma a gramophone, Frank a mattress. Ada and Diego have stripes.
 
 ## The camera
 
@@ -50,6 +50,8 @@ each gets one thing of its own that is seen from above: a rack, a stripe, a dent
 | Upwards, where a step is only three quarters as long | 1.0 s | 1.2 s |
 
 ## The co-driver
+
+*Built in step 1.*
 
 At this speed one sees a corner about a second before it comes. A rally has an answer: somebody who
 reads out the road. **A sign at the upper edge shows what comes next, two seconds ahead,** and stays until it begins.
@@ -73,7 +75,7 @@ it, and never again after that.
 | top right, below | the item, in a small round field | new |
 | top middle | the co-driver, or 3, 2, 1 | new, and *(there)* |
 | lower edge | the Roller's picture, when it is behind the player and near | new |
-| above cars | what a rival feels: steam, a note, a drop, a laugh | new. For a second, and for two cars at a time at most |
+| above cars | what a rival feels: steam, a note, a drop, a laugh | *(there)*. For a second or two, and for two cars at a time at most |
 
 Nothing else. No speedometer: speed is seen in the dust. No bar for the drift: sparks at the wheels say it where one looks anyway.
 
@@ -86,7 +88,7 @@ Nothing else. No speedometer: speed is seen in the dust. No bar for the drift: s
 | **Spurt** | the same sound for all of them |
 | **Items** | one sound each, when it is thrown and when it hits. The Roller rumbles before one sees it |
 | **People** | each rival has a horn of two notes. It sounds when they pass the player, or are passed |
-| **The player's engine** | a short, low putt, struck again and again, in four steps: faster and higher with speed. A sound cannot change its pitch while it plays, but a new one can have another. To be tried in step 1, and the options turn it off. The others have none |
+| **The player's engine** | a short, low putt, struck again and again, in four steps: faster and higher with speed. A sound cannot change its pitch while it plays, but a new one can have another. *Built in step 1.* How it sounds after ten minutes nobody has judged yet. The options turn it off. The others have none |
 
 **On a Mega Drive all of these share one voice,** because the song has a recorded guitar in it (`prelude/sound.rv`). A new effect ends the one before. So
 they have a rank, and a lower one does not start while a higher one sounds:

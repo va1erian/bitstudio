@@ -161,6 +161,13 @@ pub fn unused(program: &mut Program) -> Renumbering {
             },
         );
     }
+    // Those that the machine reads by itself.
+    if !program.draws_maps() {
+        program.assets.maps = None;
+    }
+    if let Some(maps) = &mut program.assets.maps {
+        maps.all_mut().for_each(|id| tables[id.index()] = true);
+    }
     let globals = Kept::new(&globals);
     let tables = Kept::new(&tables);
     globals.retain(&mut program.globals);
@@ -174,6 +181,9 @@ pub fn unused(program: &mut Program) -> Renumbering {
                 table: &mut |id| id.0 = tables.get(id.0),
             },
         );
+    }
+    if let Some(maps) = &mut program.assets.maps {
+        maps.all_mut().for_each(|id| id.0 = tables.get(id.0));
     }
     for id in [&mut program.entry]
         .into_iter()
