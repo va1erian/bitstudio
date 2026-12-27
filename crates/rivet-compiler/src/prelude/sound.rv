@@ -254,11 +254,12 @@ fn __tell(voice: u16) {
     if volume != __told_volume[voice] || pitch != __told_pitch[voice] {
         __told_volume[voice] = volume;
         __told_pitch[voice] = pitch;
-        __speak(voice);
+        // As `__speak` says it, without the cost of a call in every frame.
+        hal::voice(voice as u8, __NOTES[sound] as u8, pitch, volume | __quieter[voice]);
     }
 }
 
-// The hardware's part of `__tell`: what it was last told, as quiet as the game wants it.
+// Tells the hardware again what it was told of a voice, as quiet as the game wants it.
 fn __speak(voice: u16) {
     let instrument = __NOTES[__sound[voice]] as u8;
     let volume = __told_volume[voice] | __quieter[voice];
