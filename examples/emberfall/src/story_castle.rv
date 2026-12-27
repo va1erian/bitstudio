@@ -214,6 +214,7 @@ fn book_of_the_flame() {
     if reads_here(0) { return; }
     say("'Of the Fallen Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
     say("'As long as one of them burns, a spark will catch anywhere. Should all of them go out...' The rest is burnt.");
+    if is(Flag::StarHome) { say("Somebody has written on, beside the burnt edge: '...ask somebody.' It is Lyra's hand."); }
 }
 
 fn book_of_the_hand() {

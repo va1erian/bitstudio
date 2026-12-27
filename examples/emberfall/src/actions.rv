@@ -70,7 +70,7 @@ enum Flag {
 }
 
 // Room for every `Flag`.
-let FLAGS: u16 = 192;
+let FLAGS: u16 = 200;
 let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {

@@ -7,9 +7,12 @@ let BELL_FRAME = image("gfx/bell_frame.png", 32, 32);
 
 // ---- One bell, in small coins ----
 
-@place(near, BELL_FRAME, 0, -8, -16)
+@place(near, BELL_FRAME, 0, -8, -28)
 fn bell_of_hearthrow(x: i16, y: i16) -> Entity {
-    thing(BELL_FRAME, if is(Flag::BellHung) { 1 } else { 0 }, x >> 4, y >> 4, bell_frame)
+    let e = thing(BELL_FRAME, if is(Flag::BellHung) { 1 } else { 0 }, x >> 4, y >> 4, bell_frame);
+    // So high that one sees it swing behind whoever rings it.
+    e[At].y -= 12;
+    e
 }
 
 fn bell_frame() {
@@ -127,6 +130,8 @@ fn look_down_from_the_top() {
     wait(60);
     hurried(300);
     end_chart();
+    enter_area(here, leader[At].column, leader[At].row, leader[Walk].dir);
+    fade_in();
 }
 
 // ---- One throw, below a hand ----

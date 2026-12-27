@@ -64,7 +64,11 @@ plan is the quickest way to win, and there also the quickest to lose.
 while she can; whoever is below 45% gets Mend or one of five Tonics; Bran guards when an announced
 blow cannot be stopped. Stats begin at 10 or 11.
 
-**In a whole run** nobody begins with full health. RUNRESULT
+**In a whole run** nobody begins with full health. A bot that plays sensibly, in 24 runs with 12 for each
+city first, never lost against Red Marn, the wyrm or the Lamplighter. It lost at least once against
+the Cold Engine in 2 runs, the Harbourmaster in 11 and Mister Vail in 7. The wyrm took 10 of 24
+before there was a warm wall to rest at in its cave: its numbers were fair, but the party came to it
+with half its health.
 
 | To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at |
 |---|---|---|---|---|---|---|---|
@@ -72,8 +76,8 @@ blow cannot be stopped. Stats begin at 10 or 11.
 | Wyrm | 280 | 34 | 10 | 12 | 1 | 14 + 2 dice | 50 |
 | Lamplighter, first / second | 380 / 460 | 46 / 52 | 12 | 13 | 1 | 16 / 20 + 2 dice | 65 / 75 |
 | Cold Engine, first / second | 420 / 480 | 46 / 50 | 14 / 16 | 6 | 1, or 2 at the top | 20 / 24 + 2 dice | 60 / 70 |
-| Harbourmaster | 470 | 48 | 14 | 15 | TURNSH | 18 + 2 dice | 80 |
-| Mister Vail | 580 | 53 | 16 | 14 | TURNSV | 14 + 2 dice, and up to four single blows for what he has written down | 90 |
+| Harbourmaster | 470 | 48 | 14 | 15 | 2 | 18 + 2 dice | 80 |
+| Mister Vail | 580 | 53 | 16 | 14 | 2 | 14 + 2 dice, and up to four single blows for what he has written down | 90 |
 
 Chapters 4 and 5 can come in either order, so their bosses have numbers for both.
 
@@ -338,12 +342,12 @@ something one can use.
 | Debt | |
 |---|---|
 | Per's fish | they have known each other for eleven years. Per would like to know its opinion |
-| Odo, first to climb the north face | the second climb, on ice, to bring down his flag |
+| Odo, first to climb the north face | his flag in chapter 1; in chapter 9, over the ice, to the very top with it |
 | The key below the mat | there is no mat. It is in Oster. It is a long story |
 | The painter who was paid for two | wants to paint the king once more, warm |
-| Rook's four cousins | dice in every city, each with one rule changed, for an odd die |
+| Rook's four cousins | dice in every city, each with one rule changed, for an odd die; the fourth, Raven, has stood in Hearthrow over his throw for a hundred years |
 | Nils, who plays in the dark | he has rolled three sixes a hundred times. In the light it turns out to be true |
-| The cold coins | melt them all down, and Hearthrow has a bell |
+| The cold coins | they were its bell: a basket from Low Harbour, cast by Ida, hung at the pier, and rung for supper |
 
 At the end the notebook shows its pages: what was paid, who was never asked, which way a failed
 trial would have gone. That, and not stronger foes, is the reason to begin again.
