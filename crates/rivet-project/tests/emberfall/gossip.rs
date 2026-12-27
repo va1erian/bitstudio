@@ -43,8 +43,11 @@ fn houses(one: i32) -> std::ops::Range<i32> {
     }
 }
 
+/// One of the two orders of the cities, a stage in it, and whether all debts have been made.
+type Moment = (bool, usize, bool);
+
 /// The opening at a stage, a script that leads from place to place, and how many there are.
-fn round(oster_first: bool, at: usize) -> (String, String, usize) {
+fn round((oster_first, at, owing): Moment) -> (String, String, usize) {
     let stages = stages(oster_first);
     let is_open = |stage: &str| stages[..=at].iter().any(|(name, _)| *name == stage);
     let places: Vec<String> = OPENS
@@ -68,9 +71,14 @@ fn round(oster_first: bool, at: usize) -> (String, String, usize) {
         include_str!("gossip.rv")
     );
     let story: String = stages[..=at].iter().map(|(_, script)| *script).collect();
+    let debts = if owing {
+        "for i in 0..DEBTS { owed[i] = Owed::Open; }"
+    } else {
+        ""
+    };
     let opening = format!(
         "party.gold = 900; for i in 0..3 {{ hero.level[i] = 12; hero.most_hp[i] = 400; hero.hp[i] = 400; }}
-        {story} set_down(Area::Village, 0, 21, 31);"
+        {story} {debts} set_down(Area::Village, 0, 21, 31);"
     );
     (opening, declarations, count)
 }
@@ -105,13 +113,8 @@ fn answer(luck: &mut Luck, frame: usize, pad: &mut Pad) {
 
 /// The flags that are set when everybody has been talked to, and what became of the debts, by their
 /// names; or what went wrong.
-fn gossip(
-    oster_first: bool,
-    at: usize,
-    seed: u64,
-    rounds: usize,
-) -> Result<BTreeSet<String>, String> {
-    let (opening, declarations, places) = round(oster_first, at);
+fn gossip(moment: Moment, seed: u64, rounds: usize) -> Result<BTreeSet<String>, String> {
+    let (opening, declarations, places) = round(moment);
     let mut machine = opens_with(Target::Pc, &opening, &declarations);
     let mut luck = Luck(seed * 7919 + 1);
     let mut pad = Pad(0);
@@ -128,7 +131,7 @@ fn gossip(
         }
         let wrong = |what: &str, told: &[i32]| {
             Err(format!(
-                "stage {at}, seed {seed}, frame {frame}: {what}, {told:?}"
+                "{moment:?}, seed {seed}, frame {frame}: {what}, {told:?}"
             ))
         };
         if let Err(error) = machine.step_unseen([pad, Pad(0)]) {
@@ -190,7 +193,7 @@ fn everybody_can_be_talked_to_at_any_time() {
     }
     for (at, (name, _)) in stages(true).iter().enumerate() {
         if LATE.contains(name) {
-            gossip(true, at, 1, 1).unwrap_or_else(|error| panic!("{name}: {error}"));
+            gossip((true, at, false), 1, 1).unwrap_or_else(|error| panic!("{name}: {error}"));
         }
     }
 }
@@ -202,10 +205,17 @@ fn all_stages(seeds: std::ops::Range<usize>) {
         let mut all: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
         for (at, (name, _)) in stages(oster_first).iter().enumerate() {
             println!("{at} {name}");
+            // Every other one goes on with what was begun long ago.
             for seed in seeds.clone() {
-                let set = gossip(oster_first, at, seed as u64, 3)
+                let moment = (oster_first, at, seed % 2 == 1);
+                let set = gossip(moment, seed as u64, 3)
                     .unwrap_or_else(|error| panic!("{name}: {error}"));
                 for flag in set {
+                    let flag = if moment.2 {
+                        format!("{flag}, owed before")
+                    } else {
+                        flag
+                    };
                     all.entry(flag).or_default().insert(at);
                 }
             }

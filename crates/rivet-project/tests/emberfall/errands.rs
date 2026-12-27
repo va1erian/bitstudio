@@ -62,8 +62,8 @@ impl Hands {
                             && items[i].power > items[worn].power
                             && wants(memory, items[i].kind, who)
                     };
-                    for i in 0..items.len() {
-                        if bag[i] > 0 && better(i, worn) {
+                    for (i, count) in bag.iter().enumerate() {
+                        if *count > 0 && better(i, worn) {
                             worn = i;
                         }
                     }
