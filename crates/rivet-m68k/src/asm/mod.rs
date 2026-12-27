@@ -3,7 +3,9 @@
 //! Sources are laid out repeatedly until nothing moves. Branches start short
 //! and absolute addresses start as `(xxx).w`; either only ever grows, so the
 //! process ends. It grows only when a distance that it cannot be shorter than
-//! says so (see [`Context::lookup`]); only `align` and `ds` can take that back.
+//! says so (see [`Context::lookup`]). The exception is a distance across an
+//! `align` to more than 2, whose padding may take in what grew before it: such
+//! a branch may be longer than it needs to be, never shorter.
 
 mod encode;
 mod expr;
@@ -75,8 +77,7 @@ impl Context<'_> {
     pub fn lookup(&self, name: &str) -> Option<i64> {
         let name = full_name(self.scope, name);
         let value = *self.symbols.get(name.as_ref())?;
-        let ahead =
-            self.addresses.contains(name.as_ref()) && !self.reached.contains(name.as_ref());
+        let ahead = self.addresses.contains(name.as_ref()) && !self.reached.contains(name.as_ref());
         Some(if ahead { value + self.moved } else { value })
     }
 
