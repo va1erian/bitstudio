@@ -43,14 +43,14 @@ enum Display {
     /// That of a 2D project.
     Flat(Box<Video>),
     /// That of a 3D project.
-    Space(Scene),
+    Space(Box<Scene>),
 }
 
 impl Display {
     fn new(image: &Image) -> Display {
         match image.target.kind() {
             Kind::Flat => Display::Flat(Box::new(Video::new(&image.assets))),
-            Kind::Space => Display::Space(Scene::new(&image.assets.glyphs)),
+            Kind::Space => Display::Space(Box::new(Scene::new(&image.assets.space))),
         }
     }
 
@@ -90,6 +90,8 @@ struct State {
     failure: Option<MachineError>,
     /// Instructions the last step ran.
     instructions: u32,
+    /// How many steps the picture of the last frame stays before the next one begins.
+    rest: u8,
 }
 
 impl State {
@@ -104,6 +106,7 @@ impl State {
             saved,
             failure: None,
             instructions: 0,
+            rest: 0,
         }
     }
 }
@@ -161,10 +164,19 @@ impl PcMachine {
         probe: &mut P,
         output: Output,
     ) -> Result<bool, MachineError> {
+        if let Some(rest) = self.state.rest.checked_sub(1) {
+            self.state.rest = rest;
+            self.state.instructions = 0;
+            self.sound(output);
+            return Ok(true);
+        }
         let result = self.run_to_end_frame(left, probe);
         self.state.instructions = self.budget - *left;
         match &result {
-            Ok(true) => self.present(output),
+            Ok(true) => {
+                self.state.display.end_frame(output == Output::Shown);
+                self.sound(output);
+            }
             Ok(false) => {}
             Err(error) => self.state.failure = Some(error.clone()),
         }
@@ -190,13 +202,10 @@ impl PcMachine {
         }
     }
 
-    /// Ends the frame: draws it and makes its sound if `output` asks, and moves
-    /// what the program drew on towards the screen either way.
-    fn present(&mut self, output: Output) {
-        let shown = output == Output::Shown;
+    /// Makes the sound of a step if `output` asks for it.
+    fn sound(&mut self, output: Output) {
         let state = &mut self.state;
-        state.display.end_frame(shown);
-        if shown {
+        if output == Output::Shown {
             state.synth.render(&mut state.audio);
             let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
             state.audio.drain(..excess);

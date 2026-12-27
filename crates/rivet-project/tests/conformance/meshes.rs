@@ -1,0 +1,159 @@
+//! Meshes are drawn by a program on the PC and by the chips of the PlayStation. Both
+//! show the same.
+
+use crate::common::machine;
+use rivet_machine::Pad;
+use rivet_project::{MANIFEST, Target, Unsaved};
+
+const MANIFEST_3D: &str = "title = \"Test\"\nkind = \"3d\"\nrate = 30\n";
+
+/// A box with a texture on it, one with colours that differ in the corners, and a sheet
+/// of four squares, two of which are as deep as two others.
+const FILES: [(&str, &str); 4] = [
+    (MANIFEST, MANIFEST_3D),
+    (
+        "crate.mesh",
+        include_str!("../../../../examples/crate/models/crate.mesh"),
+    ),
+    (
+        "gem.mesh",
+        include_str!("../../../../examples/crate/models/gem.mesh"),
+    ),
+    (
+        "flat.mesh",
+        "point a -1 1 0
+         point b 1 1 0
+         point c 1 -1 0
+         point d -1 -1 0
+         face a:#ff0000 b:#00ff00 c:#0000ff d:#ffffff
+         face a b c d #808080
+         face a c d #ff8000",
+    ),
+];
+
+fn files() -> Unsaved {
+    let wood = include_bytes!("../../../../examples/crate/gfx/wood.png");
+    let texts = FILES.map(|(path, text)| (path.into(), text.into()));
+    let mut files = Unsaved::from(texts);
+    files.insert("gfx/wood.png".into(), wood.to_vec());
+    files
+}
+
+/// A scene that stands still.
+fn scene(setup: &str, draw: &str) -> String {
+    format!(
+        "let CRATE = mesh(\"crate.mesh\"); let GEM = mesh(\"gem.mesh\");
+         let FLAT = mesh(\"flat.mesh\"); let WHITE = color(255, 255, 255);
+         on start {{ {setup} }}
+         system show {{ {draw} }}"
+    )
+}
+
+type Pixels = Vec<[u8; 4]>;
+
+fn picture(source: &str, target: Target) -> Pixels {
+    let mut machine = machine(source, &files(), target);
+    for _ in 0..24 {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+    machine.picture().as_chunks::<4>().0.to_vec()
+}
+
+/// Checks that both show the same but for so many pixels, and returns what the PC shows.
+///
+/// The emulator takes the texel or the shade beside the right one where a step between
+/// corners is exactly half way (`docs/ps1-hardware.md`), so that a few may differ.
+fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
+    let source = scene(setup, draw);
+    let [pc, console] = Target::SPACE.map(|target| picture(&source, target));
+    let differ = |at: &usize| pc[*at] != console[*at];
+    let wrong: Vec<_> = (0..pc.len()).filter(differ).collect();
+    let first = wrong.first().map(|at| (at % 320, at / 320));
+    let count = wrong.len();
+    assert!(
+        count <= pixels,
+        "{count} differ, the first {first:?}: {draw}"
+    );
+    pc
+}
+
+fn lit(picture: &Pixels) -> usize {
+    picture.iter().filter(|p| p[..3] != [0; 3]).count()
+}
+
+const CAMERA: &str = "space.camera(0.0, 2.0, -6.0, 0, 2600);
+    space.light(6000, 9000, color(255, 240, 210), color(70, 70, 110));";
+
+#[test]
+fn a_turned_box_is_the_same_but_for_a_few_texels() {
+    for turn in [0, 5000, 23456, 50000] {
+        let draw = format!("space.draw(CRATE, -0.5, 0.3, 0.0, {turn}, 1234, 777, WHITE);");
+        assert!(lit(&same_but_for(80, CAMERA, &draw)) > 8000);
+    }
+}
+
+#[test]
+fn shades_are_the_same_but_for_a_few_pixels() {
+    for turn in [0, 5000, 23456, 50000] {
+        let draw = format!(
+            "space.draw(GEM, -1.0, 0.0, 0.0, {turn}, 60000, 0, WHITE);
+             space.draw(FLAT, 1.5, 0.0, 0.0, {turn}, 3000, 40000, color(255, 160, 200));"
+        );
+        assert!(lit(&same_but_for(8, CAMERA, &draw)) > 3000);
+    }
+}
+
+#[test]
+fn what_is_nearer_covers_the_rest() {
+    let draw = "space.draw(GEM, 0.0, 0.0, 0.0, 0, 0, 0, WHITE);
+        space.draw(FLAT, 0.4, 0.0, 1.0, 0, 0, 0, WHITE);
+        space.draw(GEM, 0.8, 0.0, 0.0, 9000, 0, 0, color(255, 0, 0));
+        screen.text(150, 110, \"FRONT\");";
+    assert!(lit(&same_but_for(8, CAMERA, draw)) > 3000);
+}
+
+#[test]
+fn faces_too_near_too_far_and_beside_the_picture_are_left_out() {
+    // One that goes through the camera, some at the edges and one at the end of sight.
+    let draw = "space.draw(GEM, 0.0, 0.0, 0.4, 100, 200, 0, WHITE);
+        space.draw(GEM, 3.0, 0.0, 4.0, 100, 200, 0, WHITE);
+        space.draw(GEM, -9.0, 5.0, 12.0, 100, 200, 0, WHITE);
+        space.draw(GEM, 0.0, 9.0, 12.0, 100, 200, 0, WHITE);
+        space.draw(GEM, 5.0, 0.0, 255.5, 100, 200, 0, WHITE);
+        space.draw(GEM, 0.0, 0.0, -8.0, 100, 200, 0, WHITE);";
+    assert!(lit(&same_but_for(0, "", draw)) > 200);
+}
+
+#[test]
+fn the_lens_changes_how_much_is_seen() {
+    let draw = "space.draw(GEM, 0.5, 0.0, 6.0, 100, 200, 0, WHITE);";
+    let [wide, narrow] =
+        ["space.lens(160);", "space.lens(600);"].map(|setup| lit(&same_but_for(0, setup, draw)));
+    assert!(narrow > wide * 8, "{narrow} and {wide} pixels");
+}
+
+#[test]
+fn a_full_frame_leaves_out_the_same() {
+    // 8 faces of 5 or 8 words, or 4 seen of them: more than there is room for.
+    let draw = "for row in 0..30 { for at in 0..30 {
+            space.draw(GEM, at as fix * 0.5 - 7.0, row as fix * 0.4 - 6.0, 9.0, 100, 200, 0, WHITE);
+        } }
+        screen.text(150, 110, \"LATE\");";
+    assert!(lit(&same_but_for(0, "", draw)) > 10_000);
+}
+
+#[test]
+fn half_the_rate_is_every_other_frame() {
+    let source = "system count { log(screen.ticks as i32); }";
+    for target in Target::SPACE {
+        let mut machine = machine(source, &files(), target);
+        let mut lines: Vec<String> = Vec::new();
+        for _ in 0..60 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            lines.extend(machine.take_log());
+        }
+        let ticks: Vec<i32> = lines.iter().map(|l| l.parse().expect("a number")).collect();
+        assert!((25..=30).contains(&ticks.len()), "{ticks:?}");
+        assert!(ticks[3..].is_sorted_by(|a, b| b - a == 2), "{ticks:?}");
+    }
+}

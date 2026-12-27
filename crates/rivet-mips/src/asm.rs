@@ -3,7 +3,8 @@
 //! A line is `label: instruction ; comment`, and each part may be missing. Labels that
 //! begin with a dot belong to the last one that does not. Besides the instructions of
 //! [`Inst`] there are `nop`, `move`, `li`, `la`, `beqz`, `bnez`, and loads and stores
-//! with a label in place of an address, which change `at`. The directives are `section`
+//! with a label in place of an address, which change `at`. The registers of the second
+//! processor are numbers. The directives are `section`
 //! (`text`, `data` or `bss`), `db`, `dw`, `ds`, `align` and `name = value`.
 
 mod number;
@@ -12,8 +13,8 @@ use std::collections::HashMap;
 
 use crate::inst::Part;
 use crate::link::load_address;
-use crate::{Branch, Error, Immediate, Inst, Item, Memory, MulDiv, Reg, Section, Shift};
-use crate::{ThreeReg, Value};
+use crate::{Branch, DataMemory, Error, Geometry, Immediate, Inst, Item, Memory, MulDiv, Reg};
+use crate::{Section, Shift, ThreeReg, Transfer, Value};
 
 /// The most zeros one `ds` makes: all the memory there is.
 const MOST_SPACE: i32 = 0x20_0000;
@@ -119,6 +120,16 @@ impl Parser {
         if let Some(op) = Memory::named(word) {
             return self.memory(op, operands);
         }
+        if let Some(op) = DataMemory::named(word) {
+            let [number, place] = operands else {
+                return Err(format!("`{word}` takes a number and a place"));
+            };
+            let Some((offset, base)) = self.place(place)? else {
+                return Err(format!("`{place}` has no register to add it to"));
+            };
+            let number = self.data(number)?;
+            return Ok(vec![Inst::DataMemory(op, number, offset, base)]);
+        }
         if word == "la" {
             let [to, place] = operands else {
                 return Err("`la` takes a register and a label".into());
@@ -164,6 +175,10 @@ impl Parser {
                     Inst::Immediate(op, reg(0)?, reg(1)?, self.value(operands[2])?)
                 } else if let (Some(op), 2) = (MulDiv::named(word), count) {
                     Inst::MulDiv(op, reg(0)?, reg(1)?)
+                } else if let (Some(op), 0) = (Geometry::named(word), count) {
+                    Inst::Geometry(op)
+                } else if let (Some(op), 2) = (Transfer::named(word), count) {
+                    Inst::Transfer(op, reg(0)?, self.data(operands[1])?)
                 } else {
                     return self.branch(word, operands);
                 }
@@ -191,13 +206,8 @@ impl Parser {
             return Err(format!("`{}` takes a register and a place", op.text()));
         };
         let value = register(value)?;
-        // The base is in the last parentheses: `%lo(name)(t0)` has others.
-        if let Some((offset, base)) = place.strip_suffix(')').and_then(|p| p.rsplit_once('(')) {
-            let offset = match offset {
-                "" => Value::Number(0),
-                offset => self.value(offset)?,
-            };
-            return Ok(vec![Inst::Memory(op, value, offset, register(base)?)]);
+        if let Some((offset, base)) = self.place(place)? {
+            return Ok(vec![Inst::Memory(op, value, offset, base)]);
         }
         let Value::Symbol(name, add, Part::Whole) = self.value(place)? else {
             return Err(format!("`{place}` has no register to add it to"));
@@ -207,6 +217,26 @@ impl Parser {
             Inst::Lui(Reg::AT, part(Part::High)),
             Inst::Memory(op, value, part(Part::Low), Reg::AT),
         ])
+    }
+
+    /// `offset(base)`, unless there is no base.
+    fn place(&self, text: &str) -> Result<Option<(Value, Reg)>, String> {
+        // It is in the last parentheses: `%lo(name)(t0)` has others.
+        let Some((offset, base)) = text.strip_suffix(')').and_then(|t| t.rsplit_once('(')) else {
+            return Ok(None);
+        };
+        let offset = match offset {
+            "" => Value::Number(0),
+            offset => self.value(offset)?,
+        };
+        Ok(Some((offset, register(base)?)))
+    }
+
+    /// The number of a register of another processor.
+    fn data(&self, text: &str) -> Result<u8, String> {
+        let number = self.number(text)?;
+        let known = u8::try_from(number).ok().filter(|number| *number < 32);
+        known.ok_or_else(|| format!("there is no register {number}"))
     }
 
     fn byte(&self, text: &str) -> Result<u8, String> {
@@ -314,6 +344,8 @@ mod tests {
         assert_eq!(wrong("lw t0, 4").1, "`4` has no register to add it to");
         assert_eq!(wrong("section rom").1, "no section `rom`");
         assert_eq!(wrong("ds -1").1, "no room for -1 bytes");
+        assert_eq!(wrong("mtc2 t0, 32").1, "there is no register 32");
+        assert_eq!(wrong("swc2 14, 4").1, "`4` has no register to add it to");
         assert_eq!(wrong("align 3").1, "cannot align to 3");
     }
 }

@@ -29,6 +29,7 @@ pub fn kind(ty: Type) -> Kind {
         Type::Color => Kind::Asset("color"),
         Type::Image => Kind::Asset("image"),
         Type::Map => Kind::Asset("map"),
+        Type::Mesh => Kind::Asset("mesh"),
         Type::Sound => Kind::Asset("sound"),
         Type::Music => Kind::Asset("music"),
         Type::Gradient => Kind::Asset("gradient"),

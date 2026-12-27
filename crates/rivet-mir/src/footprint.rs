@@ -34,6 +34,9 @@ pub enum Memory {
     Tiles,
     /// The same for sprites, on a machine that keeps them apart.
     SpriteTiles,
+    /// The part of video memory that holds textures, on a machine that draws without
+    /// tiles.
+    Textures,
     /// The sound processor's memory.
     SoundRam,
 }
@@ -46,6 +49,7 @@ impl Memory {
             Memory::WorkRam => "Work RAM",
             Memory::Tiles => "Tiles in video memory",
             Memory::SpriteTiles => "Sprite tiles in video memory",
+            Memory::Textures => "Textures in video memory",
             Memory::SoundRam => "Sound memory",
         }
     }

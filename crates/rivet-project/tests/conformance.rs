@@ -3,6 +3,8 @@
 mod common;
 #[path = "conformance/letters.rs"]
 mod letters;
+#[path = "conformance/meshes.rs"]
+mod meshes;
 #[path = "conformance/programs.rs"]
 mod programs;
 #[path = "conformance/space.rs"]

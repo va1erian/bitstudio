@@ -4,9 +4,12 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
+use rivet_mir::space::{DEPTHS, FRAME_WORDS, MOST_WORDS, Space};
 use rivet_mir::{Program, Target};
 
-use crate::{BuildError, Executable, font};
+use crate::font::{self, Sheet};
+use crate::vram::{self, Picture, VideoMemory};
+use crate::{BuildError, Executable, mesh};
 
 /// Where the program goes: what is below belongs to the BIOS (psx-spx `memorymap.md`).
 const BASE: u32 = 0x8001_0000;
@@ -18,10 +21,11 @@ const STACK_BYTES: u32 = 0x8000;
 /// `cdromfileformats.md`, "FILENAME.EXE").
 const BLOCK: usize = 0x800;
 
-const RUNTIME: [&str; 6] = [
+const RUNTIME: [&str; 7] = [
     include_str!("../runtime/start.s"),
+    include_str!("../runtime/list.s"),
     include_str!("../runtime/frame.s"),
-    include_str!("../runtime/letters.s"),
+    include_str!("../runtime/mesh.s"),
     include_str!("../runtime/pads.s"),
     include_str!("../runtime/log.s"),
     MATH,
@@ -34,12 +38,17 @@ const RUNTIME: [&str; 6] = [
 /// When it was lowered for another machine, is inconsistent, or does not fit.
 pub fn build(program: &Program) -> Result<Executable, BuildError> {
     validate(program)?;
+    let space = &program.assets.space;
+    let sheet = Sheet::new(&space.glyphs);
+    let pictures = space.textures.iter().map(Picture::from);
+    let pictures: Vec<Picture<'_>> = [sheet.picture()].into_iter().chain(pictures).collect();
+    let video = VideoMemory::new(&pictures)?;
     let mut items = rivet_mips::generate(program)?;
     items.push(Item::Section(Section::Text));
-    let source = format!("STACK = {STACK}\n{}{}", font::constants(), RUNTIME.concat());
-    items.extend(rivet_mips::parse(&source)?);
+    items.extend(rivet_mips::parse(&runtime(space, &video))?);
     items.push(Item::Section(Section::Text));
-    items.extend(font::uploads(&program.assets.glyphs));
+    items.extend(mesh::items(&space.meshes, &video.places[1..]));
+    items.extend(video.uploads());
     let linked = rivet_mips::link(items, BASE)?;
     if let Some(excess) = linked
         .end
@@ -51,9 +60,25 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
     let bytes = file(&linked);
     Ok(Executable {
         bytes,
-        footprint: footprint(program, &linked),
+        footprint: footprint(program, &linked, video.used),
         listing: linked.listing,
     })
+}
+
+/// The source of the runtime, with what it has to know of the program.
+fn runtime(space: &Space, video: &VideoMemory) -> String {
+    let constants = [
+        ("STACK", STACK),
+        ("DEPTHS", DEPTHS as u32),
+        ("FRAME_WORDS", FRAME_WORDS as u32),
+        ("MOST_WORDS", MOST_WORDS as u32),
+        ("BLANKS", space.blanks.into()),
+        ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
+    ];
+    let constants = constants.map(|(name, value)| format!("{name} = {value}\n"));
+    let faces = mesh::kinds(&space.meshes).into_iter();
+    let faces: String = faces.map(|kind| kind.source()).collect();
+    constants.concat() + &font::constants(video.places[0]) + &RUNTIME.concat() + &faces
 }
 
 fn validate(program: &Program) -> Result<(), BuildError> {
@@ -67,6 +92,9 @@ fn validate(program: &Program) -> Result<(), BuildError> {
     let entry = program.funcs.get(program.entry.index());
     if entry.is_none_or(|f| f.params != 0) {
         return invalid("no entry function without parameters".into());
+    }
+    if !program.assets.space.is_valid() {
+        return invalid("the textures or meshes are malformed".into());
     }
     Ok(())
 }
@@ -92,10 +120,12 @@ fn file(linked: &Linked) -> Vec<u8> {
 }
 
 /// What is in the memory. Everything is there at once: there is no cartridge.
-fn footprint(program: &Program, linked: &Linked) -> Footprint {
+fn footprint(program: &Program, linked: &Linked, textures: u32) -> Footprint {
     let symbols: &HashMap<String, u32> = &linked.symbols;
     let runtime = symbols["start"];
     let tables = symbols.get("t0").copied().unwrap_or(runtime);
+    let meshes = symbols["meshes"];
+    let frames = symbols["lists_end"] - symbols["lists"];
     let (uploads, text_end) = (symbols["uploads"], symbols["uploads_end"]);
     let mut variables = Variables::default();
     for global in &program.globals {
@@ -103,17 +133,26 @@ fn footprint(program: &Program, linked: &Linked) -> Footprint {
         variables.add(global, bytes);
     }
     // Those of the library, the runtime, and what is lost between them.
-    let rest = linked.end - text_end - variables.single - variables.arrays;
+    let rest = linked.end - text_end - variables.single - variables.arrays - frames;
     let parts = [
         ("Code", tables - BASE),
         ("Maps, texts and tables", runtime - tables),
         ("Pictures", text_end - uploads),
+        ("Meshes", uploads - meshes),
+        ("Faces of two frames", frames),
         ("Variables", variables.single),
         ("Arrays and components", variables.arrays),
-        ("Library", uploads - runtime + rest),
+        ("Library", meshes - runtime + rest),
         ("Stack", STACK_BYTES),
     ];
     Footprint {
-        areas: vec![Area::new(Memory::WorkRam, STACK - BASE, parts)],
+        areas: vec![
+            Area::new(Memory::WorkRam, STACK - BASE, parts),
+            Area::new(
+                Memory::Textures,
+                vram::CAPACITY,
+                [("Letters and textures", textures)],
+            ),
+        ],
     }
 }

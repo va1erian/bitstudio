@@ -32,6 +32,11 @@ are sprites, and an opponent that looks up to five moves ahead.*
 *[Copper Coast](examples/copper), a day by the sea made of raster effects: a colour
 and a scroll for each line of the picture.*
 
+![A wooden crate and a gem of coloured faces, the same on the PC and the PlayStation](docs/images/crate.png)
+
+*[Crate](examples/crate), the first [3D project](docs/language.md#3d-projects), on the PC
+and the PlayStation.*
+
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
 
@@ -71,8 +76,8 @@ system fall {
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
-- **3D projects** for the **PlayStation** and the PC have begun: so far they show text and read
-  the pads. The [plan](docs/rivet3d-plan.md) says what comes next.
+- **3D projects** for the **PlayStation** and the PC have begun: textured and
+  lit meshes, text and pads. The [plan](docs/rivet3d-plan.md) says what comes next.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
 
@@ -135,7 +140,7 @@ takes no controllers yet.
 
 - 60 frames a second (NTSC) only; PAL consoles are not handled.
 - The console builds are tested on the [jgenesis](https://github.com/jsgroth/jgenesis)
-  and [starpsx](https://github.com/kaezrr/starpsx) emulator cores, not on real hardware yet.
+  and [starpsx](https://github.com/va1erian/starpsx) emulator cores, not on real hardware yet.
 - Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
   to roughly 40 while about 18 or more things move at once.
 - The board of Chess 3D moves at about 8 pictures a second on the Mega Drive and 5 on

@@ -48,6 +48,7 @@ fn build(files: &[(&str, &str)], target: Target, font: Font) -> Program {
         entities: 128,
         font,
         canvas: None,
+        rate: Default::default(),
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

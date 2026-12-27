@@ -11,6 +11,14 @@ I_STAT = $1070
 I_MASK = $1074
 LINES = $1110           ; timer 1, which counts lines
 LINES_MODE = $1114
+DMA_ON = $10F0
+DRAW_FROM = $10A0       ; channel 2, to the drawing chip
+DRAW_COUNT = $10A4
+DRAW_RUN = $10A8
+TABLE_FROM = $10E0      ; channel 6, which makes empty tables
+TABLE_COUNT = $10E4
+TABLE_RUN = $10E8
+RUNNING = $0100         ; the upper half of a channel's state
 GP0 = $1810
 GP1 = $1814             ; read, it is GPUSTAT
 
@@ -27,6 +35,7 @@ start:
     addiu   a0, a0, 4
     bne     a0, a1, .clear
 .cleared:
+    jal     start_meshes
     jal     start_video
     jal     start_pads
     jal     game_entry

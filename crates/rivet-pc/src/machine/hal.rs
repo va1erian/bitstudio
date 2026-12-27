@@ -1,8 +1,11 @@
 //! The hardware operations.
 
+use rivet_mir::HalOp;
+
 use super::{Display, LOG_LIMIT, State};
 use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
+use crate::space::Scene;
 use crate::video::{CHANNELS, Video};
 use crate::vm::HalCall;
 
@@ -22,11 +25,19 @@ impl State {
         }
     }
 
+    /// The meshes and letters, of which the same is true.
+    fn scene(&mut self) -> Result<&mut Scene, String> {
+        match &mut self.display {
+            Display::Space(scene) => Ok(scene),
+            Display::Flat(_) => Err("a 2D program has no meshes".into()),
+        }
+    }
+
     /// Performs the operation the program is waiting for, and returns whether
     /// it ended the frame.
     pub(super) fn hardware(&mut self, image: &Image, call: &HalCall) -> Result<bool, String> {
-        use rivet_mir::HalOp as H;
-        let mut args = [0; 5];
+        use HalOp as H;
+        let mut args = [0; HalOp::MOST_PARAMS];
         let types = call.op.params();
         let words = &self.vm.memory[call.args.at()..][..types.len()];
         // A hand-made image can leave anything in the slots; narrow each
@@ -34,17 +45,22 @@ impl State {
         for ((arg, &ty), &word) in args.iter_mut().zip(types).zip(words) {
             *arg = ty.wrap(i64::from(word));
         }
-        let [a, b, c, d, e] = args;
+        let [a, b, c, d, e, ..] = args;
         let result = match call.op {
-            // One blank always passes: the PC never misses a frame.
-            H::EndFrame => {
-                if let Display::Flat(video) = &mut self.display {
+            // The PC never misses a frame.
+            H::EndFrame => match &mut self.display {
+                Display::Flat(video) => {
                     video.finish_lines().map_err(|(channel, line)| {
                         format!("the frame left out line {line} of channel {channel}")
                     })?;
+                    Some(1)
                 }
-                Some(1)
-            }
+                Display::Space(_) => {
+                    let blanks = image.assets.space.blanks;
+                    self.rest = blanks - 1;
+                    Some(blanks.into())
+                }
+            },
             H::Sprite => {
                 let found = self.video()?.add_sprite(
                     &image.assets,
@@ -108,9 +124,28 @@ impl State {
                 None
             }
             H::Letter => {
-                if let Display::Space(scene) = &mut self.display {
-                    scene.add_letter(a as u8, b, c);
+                self.scene()?.add_letter(a as u8, b, c);
+                None
+            }
+            H::Transform => {
+                let turn = [0, 3, 6].map(|row| [0, 1, 2].map(|n| args[row + n] as i16));
+                let place = [args[9], args[10], args[11]];
+                self.scene()?.meshes.transform(turn, place);
+                None
+            }
+            H::Mesh => {
+                if !self.scene()?.add_mesh(a as usize, b as u16) {
+                    return Err(format!("there is no mesh {a}"));
                 }
+                None
+            }
+            H::Lens => {
+                self.scene()?.meshes.lens(a as u16);
+                None
+            }
+            H::Light => {
+                let from = [a, b, c].map(|at| at as i16);
+                self.scene()?.meshes.light(from, d as u16, e as u16);
                 None
             }
             H::DrawLetter => {

@@ -50,6 +50,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "pad" | "pad2" => "input",
         "things" | "near" | "again" | "always" => "things-in-a-level",
         "target" => "the-machine",
+        "mesh" | "space" => "3d-projects",
         _ => return None,
     };
     at(LANGUAGE, heading)
