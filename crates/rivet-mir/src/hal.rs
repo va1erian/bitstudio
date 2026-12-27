@@ -135,6 +135,16 @@ pub enum HalOp {
     /// frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
     /// is over all meshes, and over the letters and pictures added before it.
     Picture,
+    /// `(x I16, y I16, z I16, reach U16, color U16)`: a lamp for the next `Mesh` alone, of
+    /// at most [`MOST_LAMPS`](crate::space::MOST_LAMPS), as the mesh sees it: its place
+    /// among the points of the mesh, less than 256 units away along each axis, and how far
+    /// it reaches, 2 to 64 units, both in 64ths of a unit. Each corner gets its light, times
+    /// `1 - (d / reach)²` at a distance of `d`, wherever its face looks.
+    Lamp,
+    /// `(x I16, y I16, z I16, color U16)`: a second light like that of `Light` for the next
+    /// `Mesh` alone. A face gets half of it wherever it looks, and the other half as much as
+    /// it looks to where it comes from.
+    Glow,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -205,6 +215,8 @@ impl HalOp {
             HalOp::Backdrop => &[Ty::U16],
             HalOp::Fog => &[Ty::U16, Ty::U16],
             HalOp::Picture => &PICTURE,
+            HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
+            HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
         }
     }
 
@@ -220,7 +232,9 @@ impl HalOp {
             | HalOp::Light
             | HalOp::Backdrop
             | HalOp::Fog
-            | HalOp::Picture => !flat,
+            | HalOp::Picture
+            | HalOp::Lamp
+            | HalOp::Glow => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
             HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),

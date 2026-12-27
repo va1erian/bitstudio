@@ -42,6 +42,17 @@ impl Kind {
         format!("draw_{:02x}", self.command())
     }
 
+    /// The label of the loop for a mesh with lamps.
+    fn lit_label(self) -> String {
+        format!("lit_{:02x}", self.command())
+    }
+
+    /// What is drawn of it with lamps, which give each corner a colour of its own.
+    fn lit(self) -> Kind {
+        let is_plain = false;
+        Kind { is_plain, ..self }
+    }
+
     /// The words of a face in the list, with the one that leads to the next.
     pub fn words(self) -> usize {
         let places = if self.is_textured { self.corners() } else { 0 };
@@ -69,10 +80,21 @@ impl Kind {
         16 + 4 * (self.words() - 1 - self.corners())
     }
 
-    /// The source of its loop.
+    /// The source of its loop. Before it is where the one for lamps is.
     pub fn source(self) -> String {
-        let mut source = format!("{}:\n.face:\n", self.label());
-        for part in [self.points(), self.depth(), self.packet(), self.end()] {
+        let other = format!("dw {}\n", self.lit_label());
+        other + &self.turns(&self.label(), self.packet(), self)
+    }
+
+    /// The source of the loop for a mesh with lamps.
+    pub fn lit_source(self) -> String {
+        self.turns(&self.lit_label(), self.lit_packet(), self.lit())
+    }
+
+    /// A loop that writes `drawn` with `packet`.
+    fn turns(self, label: &str, packet: Vec<String>, drawn: Kind) -> String {
+        let mut source = format!("{label}:\n.face:\n");
+        for part in [self.points(), self.depth(), packet, self.end(drawn)] {
             for line in part {
                 // Writing to a string cannot fail.
                 let _ = writeln!(source, "    {line}");
@@ -146,7 +168,7 @@ impl Kind {
             .map(|corner| format!("swc2    {}, {}(a2)", 12 + corner, place(corner)))
             .collect();
         lines.extend(["lwc2    0, 8(a0)", "lwc2    1, 12(a0)"].map(String::from));
-        let mut copies = self.copies().into_iter();
+        let mut copies = self.copies(self).into_iter();
         for number in 0..self.colors() {
             lines.push(format!("lwc2    6, {}(a0)", 16 + number * 4));
             lines.extend(copies.by_ref().take(2));
@@ -158,16 +180,77 @@ impl Kind {
         lines
     }
 
-    /// What of a face does not need the second processor.
-    fn copies(self) -> Vec<String> {
+    /// The same with the light of lamps, which is as much farther on than a point as `gp`
+    /// says. The light that falls on all of the face is in `t0` and `t1`: red with green
+    /// above it, and blue.
+    fn lit_packet(self) -> Vec<String> {
+        let drawn = self.lit();
+        let mut lines: Vec<String> = (0..3)
+            .map(|corner| format!("swc2    {}, {}(a2)", 12 + corner, drawn.corner(corner)[0]))
+            .collect();
+        lines.extend(["lwc2    0, 8(a0)", "lwc2    1, 12(a0)"].map(String::from));
+        let mut copies = self.copies(drawn).into_iter();
+        lines.extend(copies.by_ref().take(2));
+        lines.push("ncs".into());
+        lines.extend(copies);
+        lines.extend(
+            [
+                "mfc2    t0, 9",
+                "mfc2    v0, 10",
+                "mfc2    t1, 11",
+                "sll     v0, v0, 16",
+                "or      t0, t0, v0",
+                "mtc2    zero, 8",
+            ]
+            .map(String::from),
+        );
+        for corner in 0..self.corners() {
+            lines.extend([
+                format!("addu    at, t{}, gp", corner + 2),
+                "lw      v0, 0(at)".into(),
+                "lw      v1, 4(at)".into(),
+                "addu    v0, v0, t0".into(),
+                "addu    v1, v1, t1".into(),
+            ]);
+            // The colour before has to be fetched before the next begins.
+            if let Some(before) = corner.checked_sub(1) {
+                lines.push(format!("swc2    22, {}(a2)", drawn.color(before)));
+            }
+            if corner < self.colors() {
+                lines.push(format!("lwc2    6, {}(a0)", 16 + corner * 4));
+            }
+            lines.extend(
+                [
+                    "mtc2    v0, 9",
+                    "srl     v0, v0, 16",
+                    "mtc2    v0, 10",
+                    "mtc2    v1, 11",
+                    "dcpl",
+                ]
+                .map(String::from),
+            );
+        }
+        lines.push(format!(
+            "swc2    22, {}(a2)",
+            drawn.color(self.corners() - 1)
+        ));
+        if self.is_plain {
+            lines.push(format!("li      v0, {}", drawn.command()));
+            lines.push(format!("sb      v0, {}(a2)", drawn.color(0) + 3));
+        }
+        lines
+    }
+
+    /// What of a face does not need the second processor, if it is written as `drawn`.
+    fn copies(self, drawn: Kind) -> Vec<String> {
         let mut words = Vec::new();
         if self.is_quad {
-            words.push(("0(t5)".to_string(), self.corner(3)[0]));
+            words.push(("0(t5)".to_string(), drawn.corner(3)[0]));
         }
         if self.is_textured {
             let first = 16 + self.colors() * 4;
             let places = (0..self.corners()).map(|n| (format!("{}(a0)", first + n * 4), n));
-            words.extend(places.map(|(from, n)| (from, self.corner(n)[1])));
+            words.extend(places.map(|(from, n)| (from, drawn.corner(n)[1])));
         }
         let mut lines = Vec::new();
         for two in words.chunks(2) {
@@ -177,7 +260,7 @@ impl Kind {
         }
         lines.extend([
             "lw      v0, 0(t6)".into(),
-            format!("lui     v1, {}", (self.words() - 1) << 8),
+            format!("lui     v1, {}", (drawn.words() - 1) << 8),
             "or      v0, v0, v1".into(),
             "sw      v0, 0(a2)".into(),
             "and     v1, a2, t9".into(),
@@ -186,9 +269,9 @@ impl Kind {
         lines
     }
 
-    fn end(self) -> Vec<String> {
+    fn end(self, drawn: Kind) -> Vec<String> {
         vec![
-            format!("addiu   a2, a2, {}", self.words() * 4),
+            format!("addiu   a2, a2, {}", drawn.words() * 4),
             ".next:".into(),
             format!("addiu   a0, a0, {}", self.bytes()),
             "addiu   a1, a1, -1".into(),

@@ -624,10 +624,11 @@ of a face.
 | `camera.yaw`, `camera.pitch` | where it looks |
 | `camera.look(at)` | turns it to a place |
 | `space.light(way, light, shade)` | light that shines along `way`, its colour, and the colour that is everywhere. Without it everything is as bright as it is |
+| `space.lamp(at, reach, color)` | light [around a place](#lamps), for this frame only |
 | `space.fog(from, to)` | things begin to take the colour of the backdrop at the first distance, and are gone at the second. What is behind it takes no time |
 | `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 64 to 1024. 256 at the start |
 
-They stay until they are changed. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
+They stay until they are changed, but for lamps. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
 should not come closer to a wall than 0.7, or farther than 256 units. If a frame is full, which is after 630 to 3,276
 faces, the rest is left out: faces with a texture, a colour for each corner and fog take the most.
 
@@ -651,6 +652,29 @@ system spin {
     for (turn: mut Turn) { turn.yaw += 256; }
 }
 ```
+
+### Lamps
+
+`space.lamp(at, 8.0, color(255, 180, 90))` adds light around a place to that of `space.light`: a lantern, a fire, a
+shot. It is strongest at the place and gone at its reach, which is 2 to 64 units. A lamp shines for one frame, on what is
+drawn after it: levels, models of entities, and what is drawn by hand further on. So call it in a system, in each round:
+
+```text
+system lantern {
+    for (pos: Pos, Hero) { space.lamp(pos.at + vec(0.0, 1.5, 0.0), 9.0, color(255, 180, 90)); }
+}
+```
+
+- There are up to four in a frame. The rest is left out.
+- **A mesh that a level puts** gets the light at each of its corners, which the machine blends in between. So a floor
+  needs corners: with one every 4 units, a reach of 8 or more looks round. On a floor that is one large face
+  whose corners are out of reach, a lamp in the middle is not seen at all.
+- **Any other mesh** gets one amount of light, for the distance of its middle, most of it on the side of the lamps.
+- Boards are not lit. Give them a `tint`.
+- Lamps shine through walls. Make lights that are always there with colours at the corners of a mesh,
+  which take no time.
+- Meshes in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
+  the list and of the time. Three lamps take a PlayStation no longer than one.
 
 ### Textures and boards
 

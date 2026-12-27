@@ -91,7 +91,8 @@ All from spx `geometrytransformationenginegte.md`.
 - Reading a result too early waits by itself. No pause is needed after a command.
 - None of its instructions may stand right after a jump.
 - Cycles: three points 23 (`RTPT`), one point 15 (`RTPS`), which way a face looks 8 (`NCLIP`), mean depth of
-  four points 6 (`AVSZ4`).
+  four points 6 (`AVSZ4`), a product with a matrix 8 (`MVMVA`), one number added to three products 5 (`GPL`),
+  light on a way 14 (`NCS`), a colour times light 8 (`DCPL`).
 - **What is too near.** A point at half the distance to the screen or nearer (`SZ3 <= H/2`), or behind the
   camera, does not fail. Its place on the screen becomes wrong, and bit 17 of `FLAG` says so. A
   face with such a point has to be cut or dropped.
@@ -202,6 +203,12 @@ In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console).
 | Four corners, textured, cut because the texture would bend: in 2 pieces; in 4 | 1,850; 3,500 |
 | A textured floor of 40 by 40 units under the camera, as one face | 95,000 |
 | For each face of a mesh of more than 98 points, which are not in the fast memory then | 40 more |
+
+| A mesh with lamps, before its points: up to three; four | about 700; 2,000 |
+| A point with up to three lamps; with four | 42; 92 |
+| Three or four corners under lamps: in one colour | 95 more |
+| The same with a colour each | 30 to 40 more |
+| A mesh with a second light, for all lamps at once | 250, and the prelude's 1,500 for one lamp to 2,300 for four |
 
 So 1,000 textured faces of four corners that are seen, on 1,000 points, take some 160,000 cycles, which is 14% of the
 time at 30 pictures a second. The room in the list ends first, at 1,638 such faces.

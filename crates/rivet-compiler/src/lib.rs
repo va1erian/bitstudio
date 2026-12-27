@@ -132,6 +132,7 @@ prelude!(
     "space/meshes.rv",
     "space/rooms.rv",
     "space/levels.rv",
+    "space/lamps.rv",
     "things.rv",
     "space/look.rv",
     "space/touch.rv",

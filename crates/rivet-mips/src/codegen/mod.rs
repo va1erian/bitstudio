@@ -67,6 +67,8 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Backdrop => "hal_backdrop",
         HalOp::Fog => "hal_fog",
         HalOp::Picture => "hal_picture",
+        HalOp::Lamp => "hal_lamp",
+        HalOp::Glow => "hal_glow",
     }
 }
 

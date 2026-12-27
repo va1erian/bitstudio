@@ -24,23 +24,23 @@ fn turned([x, y, z]: [f64; 3], quarters: u32, mirrored: bool) -> [f64; 3] {
 }
 
 /// All ways that a room can be there.
-fn ways() -> impl Iterator<Item = (u32, bool)> {
+pub(super) fn ways() -> impl Iterator<Item = (u32, bool)> {
     (0..8).map(|way| (way % 4, way > 3))
 }
 
-fn written([x, y, z]: [f64; 3]) -> String {
+pub(super) fn written([x, y, z]: [f64; 3]) -> String {
     format!("vec({x:.4}, {y:.4}, {z:.4})")
 }
 
 /// Opens the level only as one more room, 20 units ahead and a little up and aside.
-fn added(quarters: u32, mirrored: bool) -> String {
+pub(super) fn added(quarters: u32, mirrored: bool) -> String {
     format!("space.close(); space.add(L, vec(2.5, 0.25, 20.0), {quarters}, {mirrored});")
 }
 
 const ROOM_AT: [f64; 3] = [2.5, 0.25, 20.0];
 
 /// Where a place of the level is in the room of [`added`].
-fn in_room(at: [f64; 3], quarters: u32, mirrored: bool) -> [f64; 3] {
+pub(super) fn in_room(at: [f64; 3], quarters: u32, mirrored: bool) -> [f64; 3] {
     let at = turned(at, quarters, mirrored);
     [0, 1, 2].map(|axis| at[axis] + ROOM_AT[axis])
 }
