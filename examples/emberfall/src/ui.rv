@@ -189,7 +189,7 @@ fn type_letter(code: u8) {
     pen.typed += 1;
     if pen.typed & 3 == 0 { play(LETTER); }
     // Holding a button hurries the text.
-    if !pad.b && !pad.a || pen.typed & 3 == 0 { wait(1); }
+    if !pad.b && !pad.a && !pad.c || pen.typed & 3 == 0 { wait(1); }
 }
 
 fn write_number(value: i32) {
@@ -205,7 +205,7 @@ fn write_number(value: i32) {
 fn read_on() {
     let mut time = 0 as u16;
     wait(4);
-    while !pad.pressed.a && !pad.pressed.b {
+    while !pad.pressed.a && !pad.pressed.b && !pad.pressed.c {
         let arrow = if time & 31 < 20 { MORE } else { PAPER };
         put(pen.right, pen.bottom - LINE, arrow);
         time += 1;
@@ -233,6 +233,10 @@ fn talk(name: text, words: text) {
 
 // ---- Choices ----
 
+// Whether the player has chosen something with C since this was last cleared. Only fights
+// make a difference between A and C.
+let mut picked_with_c: bool = false;
+
 // Lets the player choose one of `count` lines; -1 when they go back.
 fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
     pick_in_columns(x, y, count, first, count, 0)
@@ -253,7 +257,9 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
             put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
-        if pad.pressed.a || pad.pressed.start {
+        let with_c = pad.pressed.c && act.fight;
+        if pad.pressed.a || pad.pressed.start || with_c {
+            if with_c { picked_with_c = true; }
             play(ACCEPT);
             wait(1);
             return at;

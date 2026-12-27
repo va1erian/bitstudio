@@ -10,11 +10,16 @@ beginning.
 | A | talk, look, choose; hurries messages while held |
 | B | back; hurries messages while held |
 | Start, C | the menu |
+| C in a fight | chooses like A, but stokes the order with an ember, or borrows one |
 
 - Each stat is the sum of three dice. MIGHT hits harder, AGILITY acts earlier,
   hits and dodges, BODY is health and defence, MIND is magic, LUCK makes critical
   hits.
 - A blow takes half the attack less half the defence, and 1 to 6 more.
+- The party shares a pool of embers, from -3 to 5. A stoked order does twice as much. One comes
+  when a blow lands on somebody who guards, with a critical hit and when a foe falls. What
+  is borrowed belongs to the foes: their next blow that lands does twice as much for each.
+- Bosses announce their largest blow a round ahead, with a number. Whoever deals that much stops it.
 - Experience is spent: `Train` in the menu buys a level and raises a stat.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
@@ -24,7 +29,7 @@ beginning.
 
 Text is set in letters of their own width, on every machine: `label`, `centred`
 and `tally` in `src/ui.rv` take cells as places and let the letters run on
-by the pixel. Only the numbers that fly off in a fight keep to the cells.
+by the pixel.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
 letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer,

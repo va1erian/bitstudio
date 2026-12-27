@@ -158,7 +158,7 @@ fn chief() {
         return;
     }
     talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
-    if !battle(Group::Chief) { return; }
+    if !boss(Group::Chief) { return; }
     set(Flag::ChiefBeaten);
     shake(20);
     talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");

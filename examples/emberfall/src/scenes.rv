@@ -14,15 +14,15 @@ let PEAKS = tiles("gfx/peaks.png");
 let TUNDRA = tiles("gfx/tundra.png");
 
 let ON_TITLE = stage(LAND, LOGO, HEROES, DIE);
-let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, BOAR);
-let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, WOLF, SPIDER);
-let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, WISP, SPIDER);
-let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, DIGITS, WISP, GOLEM, SPIDER);
-let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED);
-let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM);
-let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, HARPY);
-let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED, CHIEF_ARMED);
-let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, DIGITS, WOLF, SHADE, YETI);
+let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, BOAR);
+let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, WOLF, SPIDER);
+let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, WISP, SPIDER);
+let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WISP, GOLEM, SPIDER);
+let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED);
+let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WYRM);
+let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, HARPY);
+let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, CHIEF_ARMED);
+let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE, YETI);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);
@@ -50,6 +50,12 @@ fn scene_of(group: Group) -> Scene {
         Group::Peaks => Scene::Peaks,
         Group::Outlaws | Group::Chief => Scene::Camp,
         Group::Tundra => Scene::Tundra,
+        // Until their cities are there. Nothing in the story leads to these yet.
+        Group::Engine | Group::Mine => Scene::Cavern,
+        Group::Streets => Scene::Tundra,
+        Group::Moths => Scene::Peaks,
+        Group::Ashes => Scene::Wilds,
+        Group::Lamplighter | Group::Harbourmaster | Group::Vail | Group::Collector => Scene::Camp,
     }
 }
 
