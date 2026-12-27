@@ -27,6 +27,9 @@ pub enum Area {
     GlassRoad,
     LampHouse,
     Deck,
+    SlagRoad,
+    Oster,
+    Mine,
 }
 
 impl Area {
@@ -54,6 +57,9 @@ impl Area {
             18 => Area::GlassRoad,
             19 => Area::LampHouse,
             20 => Area::Deck,
+            21 => Area::SlagRoad,
+            22 => Area::Oster,
+            23 => Area::Mine,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -70,7 +76,8 @@ struct Way(Area, (i32, i32), Area);
 const WAYS: &[Way] = {
     use Area::{
         Brightholm, Castle, Cave, Cellar, EastRoad, FrozenPier, GateRoad, GlassRoad, Haven, House,
-        Lake, LampHouse, Landing, Mountains, OldShrine, Parlour, TollBridge, Village, Watchtower,
+        Lake, LampHouse, Landing, Mountains, OldShrine, Oster, Parlour, SlagRoad, TollBridge,
+        Village, Watchtower,
     };
     &[
         Way(GateRoad, (10, 8), Village),
@@ -136,6 +143,23 @@ const WAYS: &[Way] = {
         Way(Parlour(21), (6, 11), Brightholm),
         Way(Brightholm, (32, 38), Parlour(22)),
         Way(Parlour(22), (6, 11), Brightholm),
+        // The Slag Road, Oster, and its houses from `OSTER_HOUSES` on. No way leads into the mine.
+        Way(SlagRoad, (15, 0), Oster),
+        Way(Oster, (19, 39), SlagRoad),
+        Way(Oster, (6, 9), House(23)),
+        Way(House(23), (6, 11), Oster),
+        Way(Oster, (19, 9), House(24)),
+        Way(House(24), (6, 11), Oster),
+        Way(Oster, (33, 9), House(25)),
+        Way(House(25), (6, 11), Oster),
+        Way(Oster, (7, 27), House(26)),
+        Way(House(26), (6, 11), Oster),
+        Way(Oster, (14, 27), House(27)),
+        Way(House(27), (6, 11), Oster),
+        Way(Oster, (26, 27), House(28)),
+        Way(House(28), (6, 11), Oster),
+        Way(Oster, (34, 27), House(29)),
+        Way(House(29), (6, 11), Oster),
     ]
 };
 

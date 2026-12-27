@@ -68,7 +68,7 @@ fn change_dice() {
     while who >= 0 {
         window(LEFT, 0, 32, high(party.size));
         for i in 0..party.size {
-            label(LEFT + 3, 1 + i * LINE, HERO_NAMES[i]);
+            label(LEFT + 3, 1 + i * LINE, name_of(i));
             label(LEFT + 9, 1 + i * LINE, DIE_NAMES[hero.die[i]]);
         }
         who = pick(LEFT + 1, 1, party.size, who);

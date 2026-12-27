@@ -1,0 +1,94 @@
+# The ride through the mine, part 1: boulders, beams and gaps.
+# tiles gfx/track.png
+# block 64
+map 100 3
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+margin 160
+thing shout 110 100 call=Call::First
+thing shout 308 100 call=Call::Rock
+thing ore 556 128
+thing ore 582 107
+thing boulder 608 150
+thing ore 608 100
+thing shout 628 100 call=Call::Rock
+thing ore 634 107
+thing ore 660 128
+thing ore 876 128
+thing ore 902 107
+thing boulder 928 150
+thing ore 928 100
+thing ore 954 107
+thing ore 980 128
+thing shout 1012 100 call=Call::Beam
+thing low_beam 1312 150
+thing shout 1332 100 call=Call::Beam
+thing low_beam 1632 150
+thing shout 1652 100 call=Call::Rock
+thing ore 1900 128
+thing ore 1926 107
+thing boulder 1952 150
+thing ore 1952 100
+thing shout 1972 100 call=Call::Beam
+thing ore 1978 107
+thing ore 2004 128
+thing low_beam 2272 150
+thing shout 2356 100 call=Call::Gap
+thing ore 2604 128
+thing ore 2630 107
+thing ore 2656 100
+thing ore 2682 107
+thing ore 2708 128
+thing shout 2740 100 call=Call::Gap
+thing ore 2988 128
+thing ore 3014 107
+thing ore 3040 100
+thing ore 3066 107
+thing ore 3092 128
+thing shout 3124 100 call=Call::Two
+thing ore 3372 128
+thing ore 3398 107
+thing boulder 3424 150
+thing ore 3424 100
+thing ore 3450 107
+thing ore 3476 128
+thing ore 3564 128
+thing ore 3590 107
+thing boulder 3616 150
+thing ore 3616 100
+thing shout 3636 100 call=Call::Beam
+thing ore 3642 107
+thing ore 3668 128
+thing low_beam 3936 150
+thing shout 3956 100 call=Call::Gap
+thing ore 4204 128
+thing ore 4230 107
+thing ore 4256 100
+thing shout 4276 100 call=Call::Rock
+thing ore 4282 107
+thing ore 4308 128
+thing ore 4524 128
+thing ore 4550 107
+thing boulder 4576 150
+thing ore 4576 100
+thing ore 4602 107
+thing shout 4614 100 call=Call::Again
+thing ore 4628 128
+thing low_beam 4768 150
+thing shout 4852 100 call=Call::Gap
+thing ore 5100 128
+thing ore 5126 107
+thing ore 5152 100
+thing shout 5172 100 call=Call::Beam
+thing ore 5178 107
+thing ore 5204 128
+thing shout 5428 100 call=Call::Rock
+thing low_beam 5472 150
+thing ore 5676 128
+thing ore 5702 107
+thing boulder 5728 150
+thing ore 5728 100
+thing ore 5754 107
+thing ore 5780 128
+thing end_of_part 6080 150

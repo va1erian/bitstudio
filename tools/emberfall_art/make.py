@@ -34,20 +34,24 @@ import house
 import lamphouse
 import low
 import mountains
+import oster
 import parlour
 import people
+import pit
 import saloons
 import scenery
 import snow
 import space
 import swatch
 import title
+import track
 import ui
 import village
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import BELOW, FROST, GARDEN, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, ROOM, STONE, TOWN, fit
+from palettes import (BELOW, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
+                      SLAG, STONE, TOWN, fit)
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -73,6 +77,9 @@ AREAS = {
     "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
     "lamp_house": (lamphouse, GLAZED, GARDEN),
     "deck": (deck, FROST, HARBOUR),
+    "slag_road": (oster.ROAD, SLAG, FORGED, PEOPLE),
+    "oster": (oster.TOWN, SLAG, FORGED),
+    "mine": (pit, PIT, GEARS),
     "low_harbour": (low, HULLS, BELOW),
     "cabin": (saloons.CABIN, HULLS, BELOW),
     "saloon": (saloons.SALOON, HULLS, BELOW),
@@ -87,7 +94,7 @@ MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
     # The scenes take longest, so they are shared out first.
-    everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.PROPS, *space.THINGS,
+    everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.RIDE, *space.PROPS, *space.THINGS,
                   *space.SURFACES, "logo"]
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
@@ -128,10 +135,11 @@ def main():
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "track": track.track(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites(), "gaze": saloons.gaze()}
     atlas.save_atlas()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
+    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **people.ride(), **scenes}.items():
         save(sheet, f"{name}.png")
 
 

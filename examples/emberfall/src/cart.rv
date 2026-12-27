@@ -1,0 +1,262 @@
+// The mine cart: a ride of three parts through the mine of Oster, seen from the side.
+//
+// A jumps, B ducks, up and down choose the rails at the next fork. The maps `cart1` to `cart3`
+// have the rails in blocks of 64 pixels, and as things all that lies on them and what Red
+// Marn shouts about it. Whoever leaves the rails begins the same part again at once.
+
+let SHAFT = tiles("gfx/shaft.png");
+let TRACK = tiles("gfx/track.png");
+let CART = image("gfx/cart.png", 48, 48);
+let PERILS = image("gfx/perils.png", 32, 32);
+let IN_CART = stage(SHAFT, TRACK, CART, PERILS, GLINT);
+
+let CART1 = map("maps/cart1.map");
+let CART2 = map("maps/cart2.map");
+let CART3 = map("maps/cart3.map");
+let CART_MAPS: [map; 3] = [CART1, CART2, CART3];
+let CART_SPEED: [fix; 3] = [2.5, 2.9, 3.2];
+
+// Where the cart is on the screen: its middle.
+let SEAT: i16 = LEFT * 8 + 72;
+let BLOCK: i16 = 64;
+// The only block of `gfx/track.png` that matters here; all others are only looked at.
+let GAP_BLOCK: i16 = 2;
+// The part of such a block where there is nothing below the cart. A little less than one
+// sees, so that nobody falls who jumped just in time.
+let GAP_FIRST: i16 = 20;
+let GAP_LAST: i16 = 46;
+// Of each picture, the line of the rails above and below.
+let HIGH_RAILS: fix = 86.0;
+let LOW_RAILS: fix = 150.0;
+let RAMP_LONG: i16 = 128;
+
+let HOP: fix = 5.2;
+let WEIGHT: fix = 0.3;
+// Pressed this many frames before the cart lands, A still counts.
+let EARLY: i16 = 9;
+// How long heads stay down after B was let go.
+let DUCKED: i16 = 10;
+// How long the cart remembers which rails were chosen.
+let CHOSEN: i16 = 120;
+
+enum Lane { Any, Up, Down }
+
+struct Ride {
+    on: bool,
+    x: fix, speed: fix,
+    lift: fix, rise: fix,
+    upper: bool,
+    // 1 on a ramp up, -1 on one down, and where that began.
+    ramp: i16, ramp_x: i16,
+    duck: i16, eager: i16,
+    lane: Lane, lane_for: i16,
+    column: i16, jolt: i16,
+    crashed: bool, done: bool,
+    // Marn steers.
+    helped: bool,
+    // What is in the cart, and what of it was there when this part began.
+    ore: i16, kept: i16,
+}
+let mut ride = Ride {};
+
+// ---- The ride ----
+
+// The whole way down, which nobody can lose.
+fn ride_the_cart() {
+    ride.kept = 0;
+    play_music(BATTLE_SONG);
+    for part in 0..3 {
+        words_before(part);
+        let mut attempts = 0;
+        while !ride_part(part) {
+            attempts += 1;
+            if attempts % 3 == 0 && !ride.helped { offer_help(); }
+        }
+        ride.helped = false;
+        ride.kept = ride.ore;
+    }
+    fade_out();
+    ride.on = false;
+    silent = true;
+}
+
+// The picture without rails, for a talk before a part of the ride.
+fn show_shaft() {
+    ride.on = false;
+    fade_out();
+    view = View::Nothing;
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    screen.stage(IN_CART);
+    screen.backdrop(color(0, 0, 0));
+    clear_front();
+    for y in 0..28 {
+        for x in 0..64 { back.put(x, y, SHAFT.at(y * 32 + (x & 31))); }
+    }
+}
+
+// One attempt at a part. Whether the cart got to its end.
+fn ride_part(part: i16) -> bool {
+    begin_part(part);
+    ride.on = true;
+    lights_on();
+    while !ride.crashed && !ride.done { wait(1); }
+    if ride.done { return true; }
+    crash();
+    false
+}
+
+fn begin_part(part: i16) {
+    fade_out();
+    // Who steers stays as it was.
+    ride.ore = ride.kept;
+    ride.x = SEAT as fix;
+    ride.speed = CART_SPEED[part];
+    ride.lift = 0.0;
+    ride.rise = 0.0;
+    ride.upper = false;
+    ride.ramp = 0;
+    ride.duck = 0;
+    ride.eager = 0;
+    ride.lane = Lane::Any;
+    ride.lane_for = 0;
+    ride.column = -1;
+    ride.jolt = 0;
+    ride.crashed = false;
+    ride.done = false;
+    course = CART_MAPS[part];
+    for (e: Entity, Peril) { e.despawn(); }
+    things.open(course);
+    clear_front();
+    window(LEFT, SHOUT_Y, 32, SHOUT_HIGH);
+    label(LEFT + 24, SHOUT_Y + 1, "Ore");
+    tell_ore();
+    for x in 0..WIDE + 3 { lay_column(x); }
+    ride.column = WIDE + 2;
+}
+
+// The cart jumps off the rails, and it is dark before anybody is angry.
+fn crash() {
+    ride.on = false;
+    play(CRITICAL);
+    let y = rails_at(ride.x as i16) as i16 - ride.lift as i16;
+    for i in 0..22 {
+        let up = i * (18 - i) / 4;
+        screen.draw(CART, 3, SEAT - 24 + i, y - 46 - up, 0);
+        show_bands(if i < 10 { i & 2 } else { 0 });
+        wait(1);
+    }
+    fade_out();
+}
+
+// ---- What happens in a frame ----
+
+system roll if ride.on {
+    steer_cart();
+    ride.x += ride.speed;
+    let at = ride.x as i16;
+    if ride.ramp != 0 && at >= ride.ramp_x + RAMP_LONG { ride.ramp = 0; }
+    if ride.duck > 0 { ride.duck -= 1; }
+    if ride.jolt > 0 { ride.jolt -= 1; }
+    if ride.lane_for > 0 { ride.lane_for -= 1; } else { ride.lane = Lane::Any; }
+    fly_or_roll();
+    if ride.lift == 0.0 && over_gap(at) { ride.crashed = true; }
+    // One column of rails at a time comes into the picture.
+    let ahead = (at - SEAT >> 3) + WIDE + 2;
+    if ahead > ride.column { ride.column += 1; lay_column(ride.column); }
+}
+
+fn steer_cart() {
+    // Nobody helps her.
+    if ride.helped { marn_steers(); return; }
+    if pad.pressed.a { ride.eager = EARLY; }
+    if pad.b { ride.duck = DUCKED; }
+    if pad.pressed.up { choose(Lane::Up); }
+    if pad.pressed.down { choose(Lane::Down); }
+}
+
+fn choose(lane: Lane) {
+    ride.lane = lane;
+    ride.lane_for = CHOSEN;
+    play(BLIP);
+}
+
+fn fly_or_roll() {
+    if ride.eager > 0 {
+        ride.eager -= 1;
+        if ride.lift == 0.0 {
+            ride.rise = HOP;
+            ride.eager = 0;
+            play(MISS);
+        }
+    }
+    if ride.rise == 0.0 && ride.lift == 0.0 { return; }
+    ride.lift += ride.rise;
+    ride.rise -= WEIGHT;
+    if ride.lift <= 0.0 {
+        ride.lift = 0.0;
+        ride.rise = 0.0;
+        ride.jolt = 8;
+        play(HIT);
+    }
+}
+
+// The line of the rails below the cart.
+fn rails_at(at: i16) -> fix {
+    let here = if ride.upper { HIGH_RAILS } else { LOW_RAILS };
+    if ride.ramp == 0 { return here; }
+    // What is left of the ramp, which is half as high as it is long.
+    let left = (ride.ramp_x + RAMP_LONG - at) as fix * 0.5;
+    if ride.ramp > 0 { here + left } else { here - left }
+}
+
+fn row_of_cart() -> i16 { if ride.upper { 0 } else { 1 } }
+
+fn over_gap(at: i16) -> bool {
+    if ride.ramp != 0 { return false; }
+    let block = course.at(at / BLOCK, row_of_cart());
+    let along = at % BLOCK;
+    // Where there is no block at all, the rails have ended.
+    if block <= 0 { return along > GAP_FIRST; }
+    if block != GAP_BLOCK { return false; }
+    along > GAP_FIRST && along < GAP_LAST
+}
+
+// ---- The picture ----
+
+let mut course: map = CART1;
+
+// A column of tiles of the rails. The lowest rows belong to the window.
+fn lay_column(x: i16) {
+    for row in 0..3 {
+        let block = course.at(x >> 3, row);
+        for y in 0..if row < 2 { 8 } else { SHOUT_Y - 20 } {
+            front.put(x, 4 + row * 8 + y, if block <= 0 { blank } else { TRACK.at(block * 8 + (x & 7) + y * TRACK_WIDE) });
+        }
+    }
+}
+// How many tiles wide the picture of the blocks is.
+let TRACK_WIDE: i16 = 96;
+
+system show_cart if ride.on {
+    let y = (rails_at(ride.x as i16) - ride.lift) as i16;
+    let frame: u8 = if ride.duck > 0 { 2 } else if ride.lift == 0.0 && ride.x as i16 >> 5 & 1 == 0 { 1 } else { 0 };
+    let low = if ride.jolt > 5 { 2 } else { 0 };
+    screen.draw(CART, frame, SEAT - 24, y - 46 + low, 0);
+    // Sparks where the wheels come down.
+    if ride.jolt > 0 {
+        screen.draw(GLINT, (ride.jolt & 2) as u8 / 2, SEAT - 22 - (8 - ride.jolt) * 3, y - 14, 0);
+        screen.draw(GLINT, (ride.jolt & 2) as u8 / 2, SEAT + 10 - (8 - ride.jolt) * 4, y - 12, 0);
+    }
+    show_bands(0);
+}
+
+// What is farther away passes more slowly. The rows are those of `BANDS` in `pitscape.py`.
+fn show_bands(shake: i16) {
+    let x = ride.x as i16 - SEAT;
+    back.scroll_lines(0, 40, (x >> 2) + shake);
+    back.scroll_lines(40, 72, (x >> 3) + shake);
+    back.scroll_lines(112, 48, (x >> 2) + shake);
+    back.scroll_lines(160, 64, (x >> 1) + shake);
+    front.scroll(x + shake, 0);
+    front.scroll_lines(SHOUT_Y * 8, SHOUT_HIGH * 8, 0);
+}

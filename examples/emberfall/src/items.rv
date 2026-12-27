@@ -112,6 +112,7 @@ fn throw_fire(points: i16) {
 }
 
 fn use_bell() {
+    if guest_here { talk("Marn", "A bell? Down HERE? I want to see what is at the end. So do you."); give(Item::Bell); return; }
     say("The bell rings, and the world turns white...");
     into_square();
 }

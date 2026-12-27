@@ -86,7 +86,7 @@ fn foe_still_there(wanted: i16) -> i16 {
 fn hero_strikes(i: i16) {
     let target = foe_still_there(act.target);
     let kind = foes.kind[target];
-    tell(HERO_NAMES[i], " strikes ", FOE_NAMES[kind]);
+    tell(name_of(i), " strikes ", FOE_NAMES[kind]);
     swing(i);
     let sure = act.hot || wards.beacon > 0;
     if !sure && !hits(stat(i, Stat::Agility), FOE_AGILITY[kind]) {
@@ -115,7 +115,7 @@ fn is_critical(i: i16) -> bool {
 
 fn hero_casts(i: i16) {
     let spell = orders.spell[i];
-    tell(HERO_NAMES[i], " casts ", SPELL_NAMES[spell]);
+    tell(name_of(i), " casts ", SPELL_NAMES[spell]);
     if hero.mp[i] < SPELL_COST[spell] {
         tell("But the magic is gone.", "", "");
         beat(24);
@@ -130,7 +130,7 @@ fn hero_casts(i: i16) {
 
 fn hero_uses(i: i16) {
     let item = orders.item[i];
-    tell(HERO_NAMES[i], " uses ", ITEM_NAMES[item]);
+    tell(name_of(i), " uses ", ITEM_NAMES[item]);
     cast_pose(i);
     if has(item) { use_item(item); } else { tell("But there is none left.", "", ""); }
     beat(14);
@@ -138,11 +138,11 @@ fn hero_uses(i: i16) {
 
 fn hero_guards(i: i16) {
     if act.hot {
-        tell(HERO_NAMES[i], " covers everybody.", "");
+        tell(name_of(i), " covers everybody.", "");
         play(STOKE);
         for friend in 0..party.size { glint_hero(friend); }
     } else {
-        tell(HERO_NAMES[i], if can_vow(i) { " stands before the others." } else { " stands guard." }, "");
+        tell(name_of(i), if can_vow(i) { " stands before the others." } else { " stands guard." }, "");
     }
     beat(10);
 }
@@ -175,11 +175,11 @@ fn foe_strikes(i: i16, times: i16) {
     let vowed = wards.vow >= 0 && hero.hp[wards.vow] > 0 && wards.vow != target;
     // A wisp is fire, which goes through armor.
     let burns = kind == Foe::Wisp;
-    tell(FOE_NAMES[kind], if burns { " burns " } else { " attacks " }, HERO_NAMES[target]);
+    tell(FOE_NAMES[kind], if burns { " burns " } else { " attacks " }, name_of(target));
     lunge(i);
     if vowed {
         target = wards.vow;
-        tell(HERO_NAMES[target], " takes the blow.", "");
+        tell(name_of(target), " takes the blow.", "");
     }
     if !burns && !hits(FOE_AGILITY[kind], stat(target, Stat::Agility)) {
         play(MISS);
@@ -265,7 +265,7 @@ fn hurt_hero(i: i16, points: i16) {
     beat(8);
     if hero.hp[i] > 0 { return; }
     put_back(i);
-    tell(HERO_NAMES[i], " falls!", "");
+    tell(name_of(i), " falls!", "");
     beat(20);
 }
 

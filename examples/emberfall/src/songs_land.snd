@@ -231,3 +231,34 @@ music SEA_SONG {
         notes: "kick . . hat . hat snare . . hat . hat",
     }
 }
+
+// Oster: a song for hammers. D minor, stamped on the beat, and the second half roars along
+// in the major.
+music OSTER_SONG {
+    speed: 7,
+    track {
+        instrument: brass, volume: 12,
+        notes: "D4 - . D4 F4 - G4 - | A4 - - - F4 - D4 - | C4 - . C4 E4 - F4 - | G4 - - - E4 - C4 - |
+            D4 - . D4 F4 - G4 - | A4 - - - D5 - A4 - | A#4 - A4 - G4 - E4 - | D4 - - - D4 . . . |
+            F4 - . F4 A4 - C5 - | D5 - - - C5 - A4 - | A#4 - . A#4 A4 - G4 - | A4 - - - F4 - C4 - |
+            F4 - . F4 A4 - C5 - | D5 - - - F5 - D5 - | C#5 - A4 - E4 - C#4 - | D4 - - - D4 . D4 .",
+    }
+    track {
+        instrument: guitar, volume: 9,
+        notes: ". . A3 . . . A3 . | . . A3 . . . F3 . | . . G3 . . . G3 . | . . G3 . . . E3 . |
+            . . A3 . . . A3 . | . . A3 . . . F3 . | . . A#3 . . . A3 . | . . A3 . A3 . . . |
+            . . C4 . . . C4 . | . . A#3 . . . F3 . | . . A#3 . . . A#3 . | . . C4 . . . A3 . |
+            . . C4 . . . C4 . | . . A#3 . . . F3 . | . . C#4 . . . A3 . | . . A3 . A3 . A3 .",
+    }
+    track {
+        instrument: bass, volume: 14,
+        notes: "D2 - . . A2 - . . | D2 - . . A2 - . . | C2 - . . G2 - . . | C2 - . . G2 - . . |
+            D2 - . . A2 - . . | D2 - . . A2 - . . | G2 - . . A2 - . . | D2 - . . D2 . . . |
+            F2 - . . C3 - . . | A#2 - . . F2 - . . | G2 - . . C2 - . . | F2 - . . C3 - . . |
+            F2 - . . C3 - . . | A#2 - . . F2 - . . | A2 - . . E2 - . . | D2 - . . D2 . D2 .",
+    }
+    track {
+        volume: 13,
+        notes: "kick . hat . snare . hat . | kick . hat kick snare . snare .",
+    }
+}

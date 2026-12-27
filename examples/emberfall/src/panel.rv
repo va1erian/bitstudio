@@ -37,7 +37,7 @@ fn show_party() {
 fn show_hero(i: i16) {
     let x = LEFT + 13;
     let y = PANEL_Y + 1 + i * LINE;
-    label(x, y, HERO_NAMES[i]);
+    label(x, y, name_of(i));
     tally(x + 4, y, hero.hp[i] as i32, 3);
     gauge(x + 8, y, 6, hero.hp[i], hero.most_hp[i]);
     if hero.most_mp[i] > 0 {
