@@ -34,7 +34,14 @@ struct Attempt {
     error: i64,
 }
 
-fn attempt(wanted: &[i32], shift: u8, filter: u8, mut history: [i32; 2]) -> Attempt {
+/// Tries a scale and a filter, and gives up once it is no nearer than `limit`: most are
+/// hopeless from the first samples on.
+fn attempt(
+    wanted: &[i32],
+    (shift, filter): (u8, u8),
+    mut history: [i32; 2],
+    limit: i64,
+) -> Option<Attempt> {
     let mut bytes = [0; BYTES];
     bytes[0] = shift << 4 | filter << 2;
     let mut error = 0;
@@ -50,15 +57,18 @@ fn attempt(wanted: &[i32], shift: u8, filter: u8, mut history: [i32; 2]) -> Atte
         let near = (middle - 1).clamp(-8, 7)..=(middle + 2).clamp(-8, 7);
         let nibble = near.min_by_key(distance).unwrap_or(0);
         error += i64::from(distance(&nibble)).pow(2);
+        if error >= limit {
+            return None;
+        }
         history = [history[1], decode(nibble, shift, filter, history)];
         let bits = (nibble & 15) as u8;
         bytes[1 + i / 2] |= if i % 2 == 0 { bits << 4 } else { bits };
     }
-    Attempt {
+    Some(Attempt {
         bytes,
         history,
         error,
-    }
+    })
 }
 
 /// Whole blocks of samples that repeat from `repeat`, which is where a block
@@ -76,9 +86,10 @@ pub(super) fn encode(samples: &[f32], repeat: usize) -> Vec<u8> {
         let fresh = index == 0 || index * BLOCK == repeat;
         let filters = if fresh { 0..1 } else { 0..4 };
         let attempts = filters.flat_map(|filter| (1..=12).map(move |shift| (shift, filter)));
-        let best = attempts
-            .map(|(shift, filter)| attempt(block, shift, filter, history))
-            .min_by_key(|attempt| attempt.error);
+        let best = attempts.fold(None, |best: Option<Attempt>, form| {
+            let limit = best.as_ref().map_or(i64::MAX, |best| best.error);
+            attempt(block, form, history, limit).or(best)
+        });
         if let Some(mut best) = best {
             let ends = (index + 1) * BLOCK >= wanted.len();
             best.bytes[0] |= 0x02 | u8::from(ends);
@@ -123,6 +134,18 @@ mod tests {
         assert_eq!([filters[0], filters[4]], [0, 0], "{filters:?}");
         for (made, wanted) in decoded(&bytes).iter().zip(&wave) {
             assert!((*made as f32 - wanted * FULL).abs() < FULL / 12.0);
+        }
+    }
+
+    #[test]
+    fn an_attempt_gives_up_only_at_its_limit() {
+        let wanted: Vec<i32> = (0..16).map(|i| i * i * 40 - 3000).collect();
+        for form in (0..4).flat_map(|filter| (1..=12).map(move |shift| (shift, filter))) {
+            let attempt = |limit| attempt(&wanted, form, [200, -700], limit);
+            let whole = attempt(i64::MAX).expect("no limit");
+            let again = attempt(whole.error + 1).expect("nearer than the limit");
+            assert_eq!((again.bytes, again.error), (whole.bytes, whole.error));
+            assert!(attempt(whole.error).is_none(), "{form:?}");
         }
     }
 

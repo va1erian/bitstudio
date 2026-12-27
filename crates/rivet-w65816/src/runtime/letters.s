@@ -1,10 +1,9 @@
 ; Letters of their own width. They are drawn into a copy of their tiles in bank
 ; $7F, at LETTER_RAM, which the vertical blank sends to video memory.
 
-; What a blank sends at most: 3072 bytes, or 19 lines at 8 master cycles a byte
-; and 1364 a line (fullsnes, "DMA Transfers" and "PPU Timings"). Sprites and
-; colours take 5 of the 37 lines before it, rows of cells what remains.
-LETTERS_PER_BLANK = 96
+; A blank sends LETTERS_PER_BLANK tiles at most: 3072 bytes, or 19 lines at 8 master
+; cycles a byte and 1364 a line (fullsnes, "DMA Transfers" and "PPU Timings").
+; Sprites and colours take 5 of the 37 lines before it, cells what remains.
 
 ; (tile, letter, x). A word holds a row of two planes, so its bytes are shifted
 ; side by side, and a mask removes what went from one into the other.
