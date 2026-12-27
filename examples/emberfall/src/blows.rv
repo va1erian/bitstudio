@@ -156,7 +156,7 @@ fn run_away(i: i16) {
     tell("The party runs...", "", "");
     play(STEP_BACK);
     beat(16);
-    if siege.on || is_boss(foes.kind[0]) || !act.hot && random(20) as i16 + stat(i, Stat::Agility) < 14 {
+    if !act.hot && random(20) as i16 + stat(i, Stat::Agility) < 14 {
         tell("There is no way out!", "", "");
         beat(20);
     } else {

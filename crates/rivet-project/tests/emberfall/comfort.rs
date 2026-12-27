@@ -47,15 +47,16 @@ fn one_player_is_enough() {
     assert_eq!(orders_of(0), 1);
 }
 
-/// Whoever comes after the one who runs is not asked, and runs too. The fallen do nothing.
-#[test]
-fn one_says_to_run_for_all() {
-    let script =
-        "party.size = 3; ready(2); begin_fight(Group::Meadow); enter_battle(Group::Meadow);
+/// What comes of pressing Run again and again: whether a hero after the first is asked before
+/// all orders are given, and who of the three runs then. The second of them has fallen.
+fn after_run(group: &str) -> (bool, Vec<i32>) {
+    let script = format!(
+        "party.size = 3; ready(2); begin_fight(Group::{group}); enter_battle(Group::{group});
         orders.what[1] = Order::Guard; hero.hp[1] = 0;
         give_orders(); log(-1);
-        for i in 0..3 { log((orders.what[i] == Order::Run) as i32); } wait(30000);";
-    let mut pc = opens_with(Target::Pc, script, WATCH);
+        for i in 0..3 {{ log((orders.what[i] == Order::Run) as i32); }} wait(30000);"
+    );
+    let mut pc = opens_with(Target::Pc, &script, WATCH);
     let mut told = Vec::new();
     for frame in 0..4000 {
         let mut pad = Pad(0);
@@ -74,8 +75,20 @@ fn one_says_to_run_for_all() {
         .iter()
         .position(|said| *said == -1)
         .expect("all orders");
-    assert!(!told[..end].contains(&1), "somebody else is asked");
-    assert_eq!(told[end + 1..][..3], [1, 0, 1]);
+    (told[..end].contains(&1), told[end + 1..][..3].to_vec())
+}
+
+/// Whoever comes after the one who runs is not asked, and runs too. The fallen do nothing.
+#[test]
+fn one_says_to_run_for_all() {
+    assert_eq!(after_run("Meadow"), (false, vec![1, 0, 1]));
+}
+
+/// No turn is lost with a run from somebody whom nobody gets away from: the same hero is
+/// asked again, and then the next one.
+#[test]
+fn nobody_orders_a_run_that_leads_nowhere() {
+    assert_eq!(after_run("Wyrm"), (true, vec![0, 0, 0]));
 }
 
 /// Foes that are caught from behind do not act in the first round, and then as always. One
