@@ -28,7 +28,7 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime and the program file |
-| `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
+| `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |

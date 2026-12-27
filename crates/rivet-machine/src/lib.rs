@@ -10,6 +10,7 @@ pub mod keys;
 pub mod pace;
 mod pad;
 mod players;
+pub mod record;
 mod saved;
 pub mod script;
 mod wav;

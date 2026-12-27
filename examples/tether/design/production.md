@@ -132,7 +132,7 @@ Each step ends with a game that can be played from its start to a real end.
 
 | Step | What | Done when |
 |---|---|---|
-| **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time |
+| **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down); the person is not, yet |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start; tall sections | today's level plays on the new grid, with 25% to spare on all machines |
 | **2. Rooms without pictures** | each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone |
 | **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
