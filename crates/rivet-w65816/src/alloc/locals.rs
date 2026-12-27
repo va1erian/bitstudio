@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use rivet_mir::{Expr, Program, Stmt};
+use rivet_mir::{Expr, Program, Stmt, is_outer_half};
 
 use super::{LOCALS, STACK, words};
 use crate::BuildError;
@@ -60,7 +60,8 @@ impl Uses {
                     self.block(other, weight);
                 }
                 Stmt::Loop { cond, body, step } => {
-                    let inner = weight.saturating_mul(16);
+                    let times = if is_outer_half(body) { 1 } else { 16 };
+                    let inner = weight.saturating_mul(times);
                     if let Some(cond) = cond {
                         self.expr(cond, inner);
                     }

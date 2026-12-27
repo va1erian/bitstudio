@@ -9,7 +9,7 @@
 //! there is a pointer per element size and not per array, and why the test at
 //! the top of a query, which runs exactly once per element, advances its own.
 
-use rivet_mir::{BinOp, Expr, GlobalId, LocalId, Program, Stmt, Ty};
+use rivet_mir::{BinOp, Expr, GlobalId, LocalId, Program, Stmt, Ty, is_outer_half};
 
 use super::Gen;
 use super::calls::CallGraph;
@@ -148,7 +148,10 @@ impl Planner<'_> {
         let index = self.loops.len();
         self.loops.push(None);
         let used = self.block(body) | self.block(step);
-        let start = start.filter(|&(i, _)| steps_by_one(step, i) && !writes(body, i));
+        // An outer half runs seldom beside the inner one, and a register that no loop
+        // takes serves the whole program (see `bases`).
+        let start = start
+            .filter(|&(i, _)| steps_by_one(step, i) && !writes(body, i) && !is_outer_half(body));
         let Some((counter, from_zero)) = start else {
             return used;
         };
@@ -319,7 +322,8 @@ impl Uses {
                     self.block(other, weight);
                 }
                 Stmt::Loop { cond, body, step } => {
-                    let inner = weight.saturating_mul(8);
+                    let times = if is_outer_half(body) { 1 } else { 8 };
+                    let inner = weight.saturating_mul(times);
                     cond.iter().for_each(|c| self.expr(c, inner));
                     self.block(body, inner);
                     self.block(step, inner);

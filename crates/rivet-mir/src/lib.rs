@@ -13,10 +13,12 @@ pub mod footprint;
 pub mod instruments;
 pub mod interp;
 pub mod liveness;
+mod loops;
 mod print;
 mod program;
 pub mod score;
 mod target;
 
+pub use loops::is_outer_half;
 pub use program::*;
 pub use target::{SAVE_BYTES, Target};
