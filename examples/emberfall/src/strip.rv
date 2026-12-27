@@ -32,8 +32,7 @@ fn draw_strip(cells: i16) {
     let count = cells.min(strip.left);
     if count <= 0 { return; }
     // Beams of light, the lever of Brightholm and hearths that are cold.
-    let changed = here == Area::LampHouse || here == Area::Saloon || here == Area::Brightholm
-        || here == Area::House;
+    let changed = here == Area::LampHouse || here == Area::Brightholm || here == Area::House;
     let area = AREA_MAPS[here];
     let sheet = sheet_here();
     // The light that somebody carries does not reach the edge of the screen: see `dark.rv`.
@@ -58,6 +57,8 @@ fn draw_strip(cells: i16) {
         }
         if strip.across { x += 1; } else { y += 1; }
     }
+    // What the ushers see is marked over that.
+    if here == Area::Saloon && is_sneaking() { mark_strip(strip.x, strip.y, strip.across, count); }
     strip.x = x;
     strip.y = y;
     strip.left -= count;

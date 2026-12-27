@@ -64,8 +64,6 @@ thing friend 224 240 part=0
 thing friend 304 208 part=1
 thing dancer 192 208 row=3 wide=5 high=3
 thing dancer 192 224 row=4 wide=5 high=3 step=15
-thing dancer 240 320 row=3 wide=3 high=3 step=5
-thing dancer 240 304 row=4 wide=3 high=3 step=4
 thing someone 256 192 look=BALL_GUESTS row=0 says=madam_at_the_ball until=Flag::SafeOpen
 thing someone 96 80 look=BALL_GUESTS row=0 says=madam_waits dir=Dir::Left after=Flag::SafeOpen until=Flag::HarbourBeaten
 thing someone 432 224 look=BALL_GUESTS row=4 says=admiral_in_the_kitchen dir=Dir::Left
