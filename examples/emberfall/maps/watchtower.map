@@ -78,3 +78,4 @@ thing cold_light 128 208 group=Group::Tundra
 thing cold_light 368 192 group=Group::Tundra
 thing cold_light 416 272 group=Group::Tundra
 thing cold_light 256 384 group=Group::Tundra
+thing collector 112 384

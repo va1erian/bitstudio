@@ -7,20 +7,21 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 6;
+let SAVE_VERSION: u8 = 9;
 
 // ---- The crystals ----
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 10;
-let CRYSTAL_AREA: [Area; 10] = [
+let CRYSTALS: i16 = 12;
+let CRYSTAL_AREA: [Area; 12] = [
     Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Lake,
     Area::OldShrine,
     Area::Parlour, Area::LampHouse,
+    Area::House, Area::Mine,
 ];
 // Only for those in a house: the inns of the city, of Saltmere and of Brightholm.
-let CRYSTAL_HOUSE: [i16; 10] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0];
+let CRYSTAL_HOUSE: [i16; 12] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 // Those that the party has touched, one bit each.
@@ -74,6 +75,7 @@ fn record() {
     for who in 0..SEATS { hero.level[who] = limited_level(save.word(hero.level[who])); }
     party.size = save.word(party.size).clamp(2, SEATS);
     party.gold = save.long(party.gold).clamp(0, MOST_GOLD);
+    record_guest();
     for who in 0..SEATS { record_hero(who); }
     // A fight looks for somebody to strike until it finds one.
     if standing() == 0 { hero.hp[0] = 1; }
@@ -115,6 +117,7 @@ fn record_flags() {
 // What is owed, in embers too, what is next, the spells that were taught, and the odd dice.
 fn record_notebook() {
     embers.next = save.word(embers.next).clamp(POOL_LEAST, 1);
+    receipts = save.byte(receipts);
     for i in 0..taught.len() { taught[i] = save.flag(taught[i]); }
     chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
     for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }

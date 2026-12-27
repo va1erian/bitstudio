@@ -4,17 +4,17 @@
 // they went ashore, and they cannot walk to another pier.
 
 // New ones go to the end, and into each table below.
-enum Harbour { Landing, Frostmark, GlassRoad }
+enum Harbour { Landing, Frostmark, GlassRoad, SlagRoad }
 
-let HARBOURS: i16 = 3;
-let HARBOUR_NAMES: [text; 3] = ["Emberfall", "The Frostmark", "Brightholm"];
+let HARBOURS: i16 = 4;
+let HARBOUR_NAMES: [text; 4] = ["Emberfall", "The Frostmark", "Brightholm", "Oster"];
 // Where the party goes ashore.
-let HARBOUR_AREA: [Area; 3] = [Area::Landing, Area::FrozenPier, Area::GlassRoad];
-let HARBOUR_X: [i16; 3] = [16, 9, 16];
-let HARBOUR_Y: [i16; 3] = [19, 20, 25];
-let HARBOUR_DIR: [Dir; 3] = [Dir::Up, Dir::Up, Dir::Up];
+let HARBOUR_AREA: [Area; 4] = [Area::Landing, Area::FrozenPier, Area::GlassRoad, Area::SlagRoad];
+let HARBOUR_X: [i16; 4] = [16, 9, 16, 16];
+let HARBOUR_Y: [i16; 4] = [19, 20, 25, 22];
+let HARBOUR_DIR: [Dir; 4] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up];
 // From when on one can sail there.
-let HARBOUR_SINCE: [Flag; 3] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark];
+let HARBOUR_SINCE: [Flag; 4] = [Flag::HasBoat, Flag::HasBoat, Flag::HeardOfCities, Flag::Never];
 
 // The party stands before the plank.
 fn board() {
@@ -50,7 +50,12 @@ let LATER_PULL: i16 = 12;
 
 // Takes the party to another pier.
 fn sail_to(harbour: i16) {
-    voyage(here, HARBOUR_AREA[harbour], if is(Flag::SeenFrostmark) { LATER_PULL } else { PULL });
+    // On the first voyage she stops at sea.
+    if !is(Flag::SeenFrostmark) {
+        voyage_with_deck(harbour);
+        return;
+    }
+    voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }
 

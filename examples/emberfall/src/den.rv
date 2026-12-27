@@ -86,7 +86,7 @@ fn play_dice() {
 fn draw_table() {
     window(LEFT, 0, TABLE_WIDE, TABLE_HIGH);
     label(LEFT + 1, ROOK_LINE, "Rook");
-    label(LEFT + 1, YOUR_LINE, HERO_NAMES[0]);
+    label(LEFT + 1, YOUR_LINE, name_of(0));
     window(LEFT + TABLE_WIDE, 0, 32 - TABLE_WIDE, TABLE_HIGH);
     label(LEFT + TABLE_WIDE + 1, 1, "Gold");
     label(LEFT + TABLE_WIDE + 1, 3, "Stake");

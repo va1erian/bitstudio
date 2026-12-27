@@ -20,6 +20,7 @@ fn mix(start: i16) {
     for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
     for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
     embers.next = if new { 1 } else { -2 };
+    receipts = if new { 0 as u8 } else { 41 };
     // Three spells need no teacher.
     for i in 0..SPELLS { taught[i] = new == (i < 3); }
     chapter = if new { 1 } else { 5 };
@@ -35,6 +36,17 @@ fn mix(start: i16) {
     den.told = !new;
     den.won = if new { 0 } else { start + 300 };
     den.lost = if new { 0 } else { start + 400 };
+    guest_here = !new;
+    absent.level = if new { 1 } else { start + 5 };
+    absent.xp = if new { 0 as i32 } else { 100000 as i32 * start as i32 + 7 };
+    absent.most_hp = if new { 1 } else { 310 + start };
+    absent.hp = if new { 0 } else { 210 + start };
+    absent.most_mp = if new { 0 } else { 70 + start };
+    absent.mp = if new { 0 } else { 40 + start };
+    for i in 0..STATS { absent.stats[i] = if new { 0 } else { start + 40 + i }; }
+    absent.weapon = if new { Item::Dagger } else { WEAPONS[4] };
+    absent.armor = if new { Item::Tunic } else { ARMORS[2] };
+    absent.die = if new { Die::Plain } else { ALL_DICE[2] };
     crystal = 0;
     crystals_met = if new { 0 as i32 } else { 1234567 };
     aimed = if new { -1 } else { 5 };
@@ -57,6 +69,7 @@ fn tell_all() {
     for i in 0..ITEMS { log(bag[i] as i32); }
     for i in 0..flags.len() { log(flags[i] as i32); }
     log(embers.next as i32);
+    log(receipts as i32);
     for i in 0..SPELLS { log(taught[i] as i32); }
     log(chapter as i32);
     for i in 0..DEBTS { log(owed[i] as i32); }
@@ -68,6 +81,17 @@ fn tell_all() {
     log(den.told as i32);
     log(den.won as i32);
     log(den.lost as i32);
+    log(guest_here as i32);
+    log(absent.level as i32);
+    log(absent.xp);
+    log(absent.most_hp as i32);
+    log(absent.hp as i32);
+    log(absent.most_mp as i32);
+    log(absent.mp as i32);
+    for i in 0..STATS { log(absent.stats[i] as i32); }
+    log(absent.weapon as i32);
+    log(absent.armor as i32);
+    log(absent.die as i32);
     log(crystals_met);
     log(aimed as i32);
 }

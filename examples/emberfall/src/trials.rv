@@ -39,7 +39,7 @@ fn trial(which: Stat, what: text) -> bool {
 // How a hero would find it, in words.
 fn draw_chance(who: i16, which: Stat) {
     let y = 1 + LINE + who * LINE;
-    label(LEFT + 2, y, HERO_NAMES[who]);
+    label(LEFT + 2, y, name_of(who));
     label(LEFT + 6, y, chance_word(chance(hero.die[who], stat(who, which))));
 }
 
@@ -133,7 +133,8 @@ fn helped(who: i16, most: i16) -> bool {
         helped_in[friend] = chapter;
         tumble(place, place + 1, 6);
         stop_die(place, hero.die[friend]);
-        owe(DICE_OWED[friend]);
+        // A guest writes nothing down, and nobody else saw it.
+        if !is_guest(friend) { owe(DICE_OWED[friend]); }
         return judge(most);
     }
     false
@@ -148,9 +149,9 @@ let OFFERS: [text; 3] = [
 
 fn offers(friend: i16) -> bool {
     open_box();
-    write(HERO_NAMES[friend]);
+    write(name_of(friend));
     write(": ");
-    write(OFFERS[friend]);
+    write(if is_guest(friend) { "That one fell badly. Look at the window. There, it falls again." } else { OFFERS[friend] });
     let yes = yes_or_no();
     close_box();
     yes

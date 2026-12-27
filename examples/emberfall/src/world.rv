@@ -21,19 +21,37 @@ let BRIGHTHOLM = tiles("gfx/brightholm.png");
 let PARLOUR = tiles("gfx/parlour.png");
 let GLASS_ROAD = tiles("gfx/glass_road.png");
 let LAMP_HOUSE = tiles("gfx/lamp_house.png");
+let DECK = tiles("gfx/deck.png");
+let SLAG_ROAD = tiles("gfx/slag_road.png");
+let OSTER = tiles("gfx/oster.png");
+let MINE = tiles("gfx/mine.png");
 // The fireplace of a house where no fire burns.
 let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
 let HEROES = image("gfx/heroes.png", 24, 32);
+// The same with a guest in the row of whoever is away.
+let HEROES_MARN = image("gfx/heroes_marn.png", 24, 32);
 let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
 let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
 let BANDIT = image("gfx/bandit.png", 24, 32);
 let DEN_FOLK = image("gfx/den_folk.png", 24, 32);
+// Old Tam, a Collector, and Ilka.
+let ROAD_FOLK = image("gfx/road_folk.png", 24, 32);
 let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32);
 let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32);
 let BRIGHT_FOLK = image("gfx/bright_folk.png", 24, 32);
 let BRIGHT_HOSTS = image("gfx/bright_hosts.png", 24, 32);
+let OSTER_FOLK = image("gfx/oster_folk.png", 24, 32);
+let OSTER_HOSTS = image("gfx/oster_hosts.png", 24, 32);
+// Finn in his shirt, and a miner.
+let INFIRMARY_FOLK = image("gfx/infirmary.png", 24, 32);
+// A door of ice, and a wheel that opens it: two sheets, as they share no colours.
+let ICE_DOOR = image("gfx/ice_door.png", 32, 32);
+let VALVE = image("gfx/valve.png", 32, 32);
+let BOLTS_CART = image("gfx/bolts_cart.png", 32, 32);
+// What the miners have instead of chests, shut and open.
+let STRONGBOX = image("gfx/strongbox.png", 32, 32);
 let ORSOLA = image("gfx/orsola.png", 24, 32);
 let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
 let CAPTAIN = image("gfx/captain.png", 24, 32);
@@ -63,20 +81,29 @@ let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GL
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
+let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let ON_EAST_ROAD = stage(EAST_ROAD, HEROES, THINGS, DIE);
 let AT_RUINS = stage(RUINS, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let AT_LANDING = stage(SHORE, HEROES, DEN_FOLK, THINGS, DIE);
-let IN_FROSTMARK = stage(FROZEN, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
-let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, THINGS, GLIMMER, DIE);
+let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
+let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
+let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
 let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, THINGS, DIE);
 let IN_PARLOUR = stage(PARLOUR, HEROES, BRIGHT_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_GUILD = stage(PARLOUR, HEROES, ORSOLA, THINGS, DIE);
-let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, DEN_FOLK, THINGS, DIE);
+let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, ROAD_FOLK, THINGS, DIE);
 // Orsola comes up when the lamplighter has gone.
 let IN_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, LAMPLIGHTER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_FREE_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, ORSOLA, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, DEN_FOLK, THINGS, GLIMMER, DIE);
+let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, THINGS, DIE);
+let IN_LODGE = stage(HOUSE, HEROES, OSTER_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_WORKSHOP = stage(HOUSE, HEROES, OSTER_FOLK, THINGS, DIE);
+let IN_PIT_HOUSE = stage(HOUSE, HEROES, CHIEF, BOLTS_CART, THINGS, DIE);
+let IN_INFIRMARY = stage(HOUSE, HEROES, INFIRMARY_FOLK, THINGS, DIE);
+// Nobody comes here but with Marn.
+let IN_MINE = stage(MINE, HEROES_MARN, ICE_DOOR, VALVE, STRONGBOX, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 
 let VILLAGE_MAP = map("maps/village.map");
 let HOUSE_MAP = map("maps/house.map");
@@ -98,6 +125,10 @@ let BRIGHTHOLM_MAP = map("maps/brightholm.map");
 let PARLOUR_MAP = map("maps/parlour.map");
 let GLASS_ROAD_MAP = map("maps/glass_road.map");
 let LAMP_HOUSE_MAP = map("maps/lamp_house.map");
+let DECK_MAP = map("maps/deck.map");
+let SLAG_ROAD_MAP = map("maps/slag_road.map");
+let OSTER_MAP = map("maps/oster.map");
+let MINE_MAP = map("maps/mine.map");
 
 // In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
 // and `Haven` that of Saltmere. The landing is there twice, at high
@@ -108,44 +139,53 @@ enum Area {
     FrozenPier, Lake, Watchtower, Cellar,
     // `Parlour` is any house of Brightholm.
     Brightholm, Parlour, GlassRoad, LampHouse,
+    // At sea: see `deck.rv`.
+    Deck,
+    // Chapter 5.
+    SlagRoad, Oster, Mine,
 }
 
 // How many areas there are.
-let AREAS: u8 = 20;
+let AREAS: u8 = 24;
 
-let AREA_MAPS: [map; 20] = [
+let AREA_MAPS: [map; 24] = [
     VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, HAVEN_MAP,
     GATE_ROAD_MAP, TOLL_BRIDGE_MAP, EAST_ROAD_MAP, OLD_SHRINE_MAP, LANDING_MAP, LANDING_LOW_MAP,
     FROZEN_PIER_MAP, LAKE_MAP, WATCHTOWER_MAP, CELLAR_MAP,
-    BRIGHTHOLM_MAP, PARLOUR_MAP, GLASS_ROAD_MAP, LAMP_HOUSE_MAP,
+    BRIGHTHOLM_MAP, PARLOUR_MAP, GLASS_ROAD_MAP, LAMP_HOUSE_MAP, DECK_MAP,
+    SLAG_ROAD_MAP, OSTER_MAP, MINE_MAP,
 ];
-let AREA_STAGES: [stage; 20] = [
+let AREA_STAGES: [stage; 24] = [
     IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_HAVEN,
     ON_GATE_ROAD, AT_RUINS, ON_EAST_ROAD, AT_RUINS, AT_LANDING, AT_LANDING,
     IN_FROSTMARK, IN_FROSTMARK, AT_WATCHTOWER, IN_FROSTMARK,
-    IN_BRIGHTHOLM, IN_PARLOUR, ON_GLASS_ROAD, IN_LAMP_HOUSE,
+    IN_BRIGHTHOLM, IN_PARLOUR, ON_GLASS_ROAD, IN_LAMP_HOUSE, ON_DECK,
+    ON_SLAG_ROAD, IN_OSTER, IN_MINE,
 ];
-let AREA_SONGS: [music; 20] = [
+let AREA_SONGS: [music; 24] = [
     VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, HAVEN_SONG,
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
     COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
-    BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG,
+    BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, SEA_SONG,
+    OSTER_SONG, OSTER_SONG, CAVE_SONG,
 ];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 20] = [
+let AREA_ENTER: [script; 24] = [
     enter_village, none, enter_cave, enter_mountains, enter_castle, enter_haven,
     none, none, none, enter_old_shrine, none, none,
     enter_frostmark, none, none, none,
-    enter_brightholm, none, enter_glassroad, enter_lamp_house,
+    enter_brightholm, none, enter_glassroad, enter_lamp_house, enter_deck,
+    enter_slag_road, enter_oster, enter_mine,
 ];
-let AREA_LEAVE: [script; 20] = [
+let AREA_LEAVE: [script; 24] = [
     leave_village, none, leave_cave, none, none, none,
     none, none, none, none, none, none,
     none, none, none, none,
-    none, none, none, none,
+    none, none, none, none, none,
+    none, none, none,
 ];
 
-enum View { Nothing, Explore, Fight, Atlas }
+enum View { Nothing, Explore, Fight, Atlas, Strait }
 
 let mut view: View = View::Nothing;
 let mut here: Area = Area::House;
@@ -255,7 +295,7 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
 // The leader is made first and so drawn in front of whoever is in their cell.
 fn place_party(x: i16, y: i16, dir: Dir) {
     for seat in 0..party.size {
-        let e = person(HEROES, 0, x, y, dir, none);
+        let e = person(if guest_here { HEROES_MARN } else { HEROES }, 0, x, y, dir, none);
         e[Person].look = (seat_look(seat) * 7) as u8;
         e[Person].steps = 2;
         e.remove(Solid);
@@ -277,7 +317,9 @@ fn stand_by_crystal() {
     }
 }
 
+// The row of a hero in every sheet. A guest has that of whoever is away.
 fn seat_look(seat: i16) -> i16 {
+    if is_guest(seat) { return 1; }
     match hero.job[seat] { Job::Knight => 0, Job::Ranger => 1, Job::Mage => 2 }
 }
 
@@ -303,11 +345,13 @@ fn play_song() {
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
-    if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
+    if here == Area::House && house >= OSTER_HOUSES { OSTER_SONG }
+    else if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
 
 // What is in video memory here. The houses from `DEN_HOUSES` on have other people.
 fn area_stage() -> stage {
+    if here == Area::House && house >= OSTER_HOUSES { return oster_house_stage(); }
     if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
     if here == Area::Parlour { return parlour_stage(); }
     if here == Area::LampHouse && is(Flag::OrsolaUp) { return IN_FREE_LAMP_HOUSE; }
@@ -354,6 +398,10 @@ fn area_tile(cell: i16) -> tile {
         Area::Parlour => PARLOUR.at(cell),
         Area::GlassRoad => GLASS_ROAD.at(cell),
         Area::LampHouse => LAMP_HOUSE.at(cell),
+        Area::Deck => DECK.at(cell),
+        Area::SlagRoad => SLAG_ROAD.at(cell),
+        Area::Oster => OSTER.at(cell),
+        Area::Mine => MINE.at(cell),
     }
 }
 

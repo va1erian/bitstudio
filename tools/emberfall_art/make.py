@@ -24,6 +24,7 @@ import atlas
 import bright
 import castle
 import cave
+import deck
 import effects
 import farm
 import glassroad
@@ -32,19 +33,23 @@ import haven
 import house
 import lamphouse
 import mountains
+import oster
 import parlour
 import people
+import pit
 import scenery
 import snow
 import space
+import strait
 import swatch
 import title
+import track
 import ui
 import village
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, PEOPLE, ROOM, STONE, TOWN, fit
+from palettes import FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, LAND, PEOPLE, PIT, ROOM, SLAG, STONE, TOWN, fit
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -69,6 +74,10 @@ AREAS = {
     "parlour": (parlour, GLAZED, GARDEN),
     "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
     "lamp_house": (lamphouse, GLAZED, GARDEN),
+    "deck": (deck, FROST, HARBOUR),
+    "slag_road": (oster.ROAD, SLAG, FORGED, PEOPLE),
+    "oster": (oster.TOWN, SLAG, FORGED),
+    "mine": (pit, PIT, GEARS),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
@@ -80,7 +89,7 @@ MOST = {"mountains": 695, "brightholm": 730}
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
     # The scenes take longest, so they are shared out first.
-    everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.PROPS, *space.THINGS,
+    everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.RIDE, *space.PROPS, *space.THINGS,
                   *space.SURFACES, "logo"]
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
@@ -120,11 +129,14 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "track": track.track(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     atlas.save_atlas()
+    strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
+    others = {**people.sheets(), **people.monsters(), **people.things(), **people.ride(), **strait.sprites(), **scenes}
+    for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
 
 

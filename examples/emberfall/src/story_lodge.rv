@@ -1,0 +1,168 @@
+// Those who live in Oster, behind their doors: old Cinder, Magpie, Ida, and a man from
+// Emberfall. Whom one needs for the story is in `story_pit.rv`.
+
+// ---- Old Cinder's lodging house ----
+
+let RENT: i16 = 44;
+
+fn cinder() {
+    if owes(Debt::Rent) && rent_is_settled() { return; }
+    talk("Cinder", "A bed is 30 gold. The blankets are warm, for I sit on them until somebody comes.");
+    if !ask("Stay for the night?") { return; }
+    if pay(30) {
+        rest();
+        talk("Cinder", "UP WITH YOU! That was quiet? That was the night shift. You should hear the day!");
+    } else {
+        talk("Cinder", "Then you get the chair. The chair is free. The chair is also broken, love.");
+    }
+}
+
+// Whether the talk was about the rent. Marn pays by herself when the pit is open again.
+fn rent_is_settled() -> bool {
+    if is(Flag::OsterDone) {
+        talk("Cinder", "She was here. Marn. Put 44 gold on my table, in small coins, and called me a hyena.");
+        talk("Cinder", "Then she slept for two days in her own bed. She snores as she did when she was six.");
+        settle(Debt::Rent);
+        learn(city_points(20));
+        return true;
+    }
+    talk("Cinder", "The wall? You have read my wall? She was sixteen, and off over the hill. I make her bed every winter. It keeps me in practice.");
+    if !ask("Pay Marn's rent, 44 gold?") {
+        talk("Cinder", "Quite right. Let her do it. I have waited eleven winters, and I am not even sixty. Do not laugh.");
+        return true;
+    }
+    if !pay(RENT) {
+        talk("Cinder", "With THAT? Put it away, love, before the mice see it.");
+        return true;
+    }
+    settle(Debt::Rent);
+    set(Flag::RentByUs);
+    talk("Cinder", "...All of it. Well. Then she can come home, and I have nothing left to shout at her for. That was a mean trick.");
+    give(Item::Tonic);
+    learn(city_points(20));
+    true
+}
+
+// ---- Magpie, in the canteen ----
+
+let MAGPIE_STAKE: i16 = 60;
+// She throws until she has this many.
+let MAGPIE_HOLDS: i16 = 18;
+
+// A cousin of Rook's. Here one plays to twenty-one, too, but says before each throw whether
+// it is a bone die or one of iron, which always shows a four.
+fn magpie() {
+    if is(Flag::MagpieBeaten) {
+        talk("Magpie", "You have my iron die. Now I have to lose with ordinary ones, like a tourist.");
+        return;
+    }
+    talk("Magpie", "Rook wrote about you! He says that you hold at 19 and look sad. HA! Sit down!");
+    talk("Magpie", "Twenty-one. But HERE you say before each throw which die: bone, or iron. Iron is always a four. It is boring, and it has made me rich.");
+    talk("Magpie", "Sixty gold. If you win, the iron one is yours as well. If we are even, I win. The house is cold, it has to live on something.");
+    while party.gold >= MAGPIE_STAKE as i32 && ask("Play for 60 gold?") {
+        if play_with_magpie() { return; }
+    }
+    talk("Magpie", "Come back when you are rich, or stupid. Both are fine.");
+}
+
+fn play_with_magpie() -> bool {
+    if !pay(MAGPIE_STAKE) { return false; }
+    window(LEFT, 0, TABLE_WIDE, TABLE_HIGH);
+    label(LEFT + 1, ROOK_LINE, "Magpie");
+    label(LEFT + 1, YOUR_LINE, name_of(0));
+    let yours = your_iron_turn();
+    let hers = if yours > GOAL { 0 } else { magpies_turn() };
+    let wins = yours <= GOAL && (hers > GOAL || yours > hers);
+    wait(30);
+    close(LEFT, 0, TABLE_WIDE, TABLE_HIGH);
+    if !wins {
+        play(CANCEL);
+        talk("Magpie", if yours > GOAL { "Over! OVER! You had an iron one lying right there!" } else { "Mine. Do not cry, it freezes." });
+        return false;
+    }
+    set(Flag::MagpieBeaten);
+    party.gold += MAGPIE_STAKE as i32 * 2;
+    play(LEVEL_UP);
+    talk("Magpie", "NO! ...Fine. FINE! Take your gold, and take the die. It has never done me any good to be sure of something.");
+    give_die(Die::Iron);
+    true
+}
+
+fn your_iron_turn() -> i16 {
+    den.dice = 0;
+    let mut sum = 0;
+    while sum < GOAL {
+        paper(LEFT + 1, CHOICE_LINE, TABLE_WIDE - 2, LINE);
+        label(LEFT + 3, CHOICE_LINE, "Bone");
+        label(LEFT + 9, CHOICE_LINE, "Iron");
+        if sum > 0 { label(LEFT + 15, CHOICE_LINE, "Hold"); }
+        let mut choice = -1;
+        while choice < 0 { choice = pick_in_columns(LEFT + 2, CHOICE_LINE, if sum > 0 { 3 } else { 2 }, 0, 1, 6); }
+        if choice == 2 { break; }
+        sum += if choice == 1 { iron_die(YOUR_LINE, sum) } else { throw_die(YOUR_LINE, sum) };
+    }
+    paper(LEFT + 1, CHOICE_LINE, TABLE_WIDE - 2, LINE);
+    sum
+}
+
+// Seventeen and a four are twenty-one, which is all there is to her secret.
+fn magpies_turn() -> i16 {
+    den.dice = 0;
+    let mut sum = 0;
+    while sum < MAGPIE_HOLDS {
+        wait(20);
+        sum += if sum == GOAL - 4 { iron_die(ROOK_LINE, sum) } else { throw_die(ROOK_LINE, sum) };
+    }
+    sum
+}
+
+// A die that falls once, and lies there.
+fn iron_die(line: i16, before: i16) -> i16 {
+    let x = LEFT + 5 + den.dice.min(DICE_SEEN - 1) * 2;
+    den.dice += 1;
+    play(HIT);
+    draw_die(x, line, 4);
+    tally(LEFT + TABLE_WIDE - 3, line, before as i32 + 4, 2);
+    wait(16);
+    4
+}
+
+// ---- Ida, the smith ----
+
+fn ida() {
+    if is(Flag::EngineBeaten) { talk("Ida", "It BENDS again! Look at that! I have made eleven hooks since breakfast. Nobody needs a hook!"); }
+    else { talk("Ida", "Cold iron! I hit it, it hits back! What hangs there is from before. It will hold. I will not, much longer!"); }
+    shop(Shop::Ida);
+    talk("Ida", "WHAT? Oh. Goodbye! Mind the step, it bites!");
+}
+
+// ---- Hob, and the mat ----
+
+// He lived in the south of Emberfall, in the house without a mat. One hears his story in
+// pieces, between two blows of the hammer next door.
+fn hob() {
+    if has_paid(Debt::Mat) {
+        talk("Hob", "Is it still raining at home? No? It rained when I left. I always think of it as raining.");
+        return;
+    }
+    if !owes(Debt::Mat) {
+        talk("Hob", "You are from Emberfall? By the voice! Nobody else whispers so. Sit on the... no, not on the mat, please.");
+        return;
+    }
+    talk("Bran", "There is a door in Emberfall. The key is below the mat. There is no mat.");
+    say("The man looks at the floor. There is a mat on it. It is a very good one.");
+    talk("Hob", "I LOCKED UP, AND THEN I THOUGHT, IT IS A LONG WAY, AND THE FLOORS IN OSTER ARE...");
+    say("Clang.");
+    talk("Hob", "...SO I ROLLED IT UP, AND ONLY WHEN I WAS ON THE BOAT DID I...");
+    say("Clang. Clang.");
+    talk("Hob", "...eleven years. And the key?");
+    if !ask("Ask him to look below the mat?") {
+        talk("Lyra", "He is looking already.");
+    }
+    say("He lifts a corner of the mat. There is a key below it. He has walked over it every day.");
+    settle(Debt::Mat);
+    talk("Hob", "Take this. It was for the way back, and I have just noticed that I am staying.");
+    give_gold(90);
+    learn(city_points(30));
+    talk("Bran", "What do I write? 'One key, below a mat after all.'");
+}

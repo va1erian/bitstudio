@@ -23,11 +23,14 @@ pub struct State {
     can_rise: i32,
     /// Whether everybody has fallen.
     fallen: bool,
+    /// The boat off Saltmere, in pixels.
+    pub boat: (i32, i32),
 }
 
 /// What the probe logs after the flags and their count.
-const FIELDS: usize = 12;
+const FIELDS: usize = 14;
 const EXPLORE: i32 = 1;
+const STRAIT: i32 = 4;
 
 /// How many flags the probe logs in one number.
 const FLAGS: usize = 30;
@@ -151,7 +154,9 @@ impl Bot {
     /// says no: it rests, and trains, before it tries a boss again.
     pub fn go_on(&mut self) {
         while !self.free() {
-            if self.state.scripted {
+            if self.state.view == STRAIT {
+                self.ring();
+            } else if self.state.scripted {
                 self.tap(if self.state.fallen {
                     Button::B
                 } else {
@@ -161,6 +166,22 @@ impl Bot {
                 self.step(None);
             }
         }
+    }
+
+    /// Rings the bell that draws the boat off Saltmere to where the way in is free.
+    fn ring(&mut self) {
+        let (x, y) = self.state.boat;
+        // Around the first rocks, between the next, and past the last.
+        let lane = match y {
+            ..86 => 120,
+            86..133 => 150,
+            _ => 134,
+        };
+        self.tap(if x > lane {
+            Button::Left
+        } else {
+            Button::Right
+        });
     }
 
     /// Walks to a place, through doors and fights. Says whether it is there.
@@ -208,7 +229,16 @@ impl Bot {
     fn sail(&mut self, pier: Place, towards: Button, to: Area) {
         while self.state.area != to {
             self.act_at(pier, towards);
+            // On the first voyage she stops at sea.
+            if self.state.area == Area::Deck {
+                self.act_at(RUDDER, Button::Left);
+            }
         }
+    }
+
+    /// How long it has played.
+    pub fn frames(&self) -> u32 {
+        self.frames
     }
 
     /// The number of what the screen shows, in `enum View`.
@@ -332,5 +362,6 @@ fn read(fields: &[i32], flags: &[i32]) -> State {
         level: fields[9],
         can_rise: fields[10],
         fallen: fields[11] != 0,
+        boat: (fields[12], fields[13]),
     }
 }

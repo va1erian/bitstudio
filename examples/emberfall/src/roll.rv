@@ -37,7 +37,7 @@ fn roll_hero(who: i16) {
 // Rolls one hero in the open window, in the column at `x`.
 fn roll_hero_at(who: i16, x: i16) {
     paper(x, 3, 6, 15);
-    label(x, 3, HERO_NAMES[who]);
+    label(x, 3, name_of(who));
     label(x, 5, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
         label(LEFT + 2, 7 + i * LINE, STAT_NAMES[i]);

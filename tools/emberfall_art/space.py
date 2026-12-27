@@ -22,7 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "gallery", "engine_hall", "shaft")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -54,12 +54,23 @@ HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
-STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb")
-HAVEN_FOLK = ("oona", "fisher", "child")
+STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
+         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka")
+HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
+# Who is met on the roads beyond the sea.
+ROAD_FOLK = ("sailor", "collector", "ilka")
 # Those in the streets of Brightholm, and those in its houses.
 BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
 BRIGHT_HOSTS = ("quill", "mirren", "cousin")
+# Those in the streets of Oster, and those in its houses. The last is Finn without his coat.
+OSTER_FOLK = ("miner", "pitwoman", "cartboy")
+OSTER_HOSTS = ("cinder", "grell", "magpie")
+FINN_COLD = "ranger_cold"
+# Whom a chapter lends a seat in a fight: see `guest.rv`.
+GUEST = "chief"
+# On whose seat the guest is.
+LENT = "ranger"
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -71,18 +82,31 @@ MONSTERS = {
     "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
     "spider": ((48, 40), (23, 34), -30), "glass_moth": ((48, 40), (24, 38), 16),
+    "collector_armed": ((48, 64), (22, 60), -34),
     "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
+    "rimer": ((48, 64), (24, 58), -24), "cold_engine_awake": ((96, 96), (48, 86), -8),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
 CAMP = [(who, turn, nods) for who, turn in (("knight", SIDEWAYS), ("mage", SIDEWAYS), ("ranger", 180))
         for nods in (False, True)]
 
+# The ride through the mine: the size of the picture, where in it the rails are, and how far
+# it is turned.
+RIDE = {
+    **{name: ((48, 48), (23, 43), SIDEWAYS + 14) for name in ("cart_ride", "cart_jolt", "cart_duck", "cart_crash")},
+    **{name: ((32, 32), (16, 29), -20) for name in ("rail_rock", "rail_bat0", "rail_bat1", "rail_ore", "rail_up", "rail_down")},
+    "rail_beam": ((32, 32), (16, 32), -20),
+}
+
 # Things that are drawn as people are, because a sprite has one palette: the size of
 # the picture, and where in it they stand.
 PROPS = {
+    **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)},
+    **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
-    "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)),
+    "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),
+    "box_shut": ((32, 32), (16, 29)), "box_open": ((32, 32), (16, 29)), "bolts_cart": ((32, 32), (16, 29)),
     **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},
     **{f"flame{turn}": ((16, 16), (8, 15)) for turn in range(3)},
 }
@@ -125,7 +149,7 @@ THINGS = {
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
-SURFACES = {"cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80),
+SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80),
             "mat": (32, 16), "scarp": (64, 32), "flight": (32, 32), "fall": (32, 40)}
 
 # The inside of the castle.
@@ -163,6 +187,20 @@ THINGS.update({
     "wick_stump": ((40, 48), (14, 40)), "wick_fallen": ((64, 32), (28, 24)), "flame_shrine": ((72, 80), (30, 70)),
     "kings_boat": ((152, 120), (68, 100)), "plank": ((40, 24), (16, 14)),
 })
+# The deck of the king's boat: see `ship.py`.
+THINGS.update({
+    "deck": ((304, 128), (140, 64)), "bulwark": ((304, 80), (140, 24)), "sail": ((128, 160), (72, 150)),
+    "bench": ((48, 32), (20, 26)), "tiller": ((48, 40), (16, 32)), "bow_lamp": ((24, 56), (8, 50)),
+})
+# Oster, the Slag Road and the mine: see `smelter.py` and `pitwork.py`.
+THINGS.update({
+    "slag_heap": ((72, 72), (28, 46)), "slag_fire": ((96, 80), (38, 54)), "clinker": ((16, 16), (8, 11)), "old_wall": ((112, 48), (48, 38)),
+    "iron_house": ((152, 112), (64, 104)), "iron_chimney": ((24, 32), (8, 28)), "furnace": ((96, 112), (38, 102)),
+    "headframe": ((160, 136), (72, 126)), "iron_lamp": ((24, 48), (8, 42)), "ore_cart": ((44, 40), (16, 32)), "ingots": ((44, 36), (16, 28)),
+    "pit_prop": ((32, 48), (12, 40)), "pit_cart": ((44, 44), (16, 36)), "barrel_frozen": ((36, 40), (12, 32)),
+    "cold_engine": ((144, 112), (60, 100)),
+})
+SURFACES.update({"melt": (64, 48), "pit_rails": (48, 32)})
 # In the Frostmark: see `rime.py`.
 THINGS.update({
     "cold_bowl": ((32, 40), (12, 34)), "ice_rock": ((40, 36), (16, 28)), "cold_lamp": ((24, 48), (8, 44)),
@@ -177,9 +215,11 @@ CASTLE_FOLK = ("captain", "steward")
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
-            "orsola", "lamplighter", "bandit", "chief", "boat")
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
+            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
-    fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
-    camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    return ["king-front", *walks, *fights, *camps]
+    fights = [f"{who}-{pose}" for who in (*HEROES, GUEST) for pose in FIGHT]
+    camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in (*CAMP, (GUEST, 0, False), (GUEST, 0, True))]
+    # The guest stands still in the mountains, and walks where she is one of the party.
+    steps = [f"{GUEST}-{view}" for view in WALK if f"{GUEST}-{view}" not in walks]
+    return ["king-front", *walks, *steps, *fights, *camps]

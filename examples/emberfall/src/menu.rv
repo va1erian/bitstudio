@@ -39,7 +39,7 @@ fn show_menu() {
     dark = true;
     screen.fade(0);
     view = View::Nothing;
-    screen.stage(IN_MENU);
+    screen.stage(if guest_here { IN_MENU_MARN } else { IN_MENU });
     clear_front();
     make_camp();
 }
@@ -76,10 +76,10 @@ fn draw_menu() {
 fn summary_y(who: i16) -> i16 { 1 + who * 4 }
 
 fn draw_summary(who: i16, x: i16, y: i16) {
-    label(x, y, HERO_NAMES[who]);
+    label(x, y, name_of(who));
     label(x + 5, y, "Lv");
     tally(x + 7, y, hero.level[who] as i32, 2);
-    label(x + 10, y, JOB_NAMES[hero.job[who]]);
+    label(x + 10, y, trade_of(who));
     let below = y + LINE;
     tally(x, below, hero.hp[who] as i32, 3);
     label(x + 3, below, "/");
@@ -297,6 +297,7 @@ fn menu_magic(user: i16) {
 }
 
 fn menu_equip(user: i16) {
+    if refuses(user, "Hands off. The axe is called Judith, and she bites.") { return; }
     let mut part = 0;
     while part >= 0 {
         let y = CAMP_Y + 1;
@@ -324,9 +325,9 @@ fn draw_stats(who: i16) {
     window(LEFT, CAMP_Y, 32, high(5));
     wait(1);
     stats_line();
-    write(HERO_NAMES[who]);
+    write(name_of(who));
     write(" the ");
-    write(JOB_NAMES[hero.job[who]]);
+    write(trade_of(who));
     for i in 0..STATS {
         let x = LEFT + 3 + i / 3 * STATS_WIDE;
         let y = CAMP_Y + 3 + i % 3 * LINE;
@@ -358,6 +359,7 @@ fn stats_line() {
 
 // Experience buys a level, and the player chooses the stat that grows most.
 fn menu_train(user: i16) {
+    if refuses(user, "Training? I am the training.") { return; }
     draw_stats(user);
     if !can_rise(user) {
         stats_line();
@@ -374,7 +376,7 @@ fn menu_train(user: i16) {
     play(LEVEL_UP);
     draw_stats(user);
     stats_line();
-    write(HERO_NAMES[user]);
+    write(name_of(user));
     write(" reaches level ");
     write_number(hero.level[user] as i32);
     write("!");

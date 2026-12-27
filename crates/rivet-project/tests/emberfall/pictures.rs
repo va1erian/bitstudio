@@ -122,16 +122,20 @@ fn the_consoles_draw_the_same_areas() {
         ("Watchtower", 20, 10),
         ("Brightholm", 19, 28),
         ("GlassRoad", 16, 20),
+        ("SlagRoad", 16, 15),
+        ("Oster", 19, 18),
         // Where no sky shows: each console has its own steps between the colours of that.
         ("LampHouse", 8, 66),
+        ("Deck", 11, 10),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
-            | "Brightholm" | "GlassRoad" => String::new(),
+            | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            "SlagRoad" | "Oster" => String::new(),
             "LampHouse" => format!(
                 "{crystal} thing(THINGS, 0, 10, {y}, none);
                 person(HEROES, 2, 11, {y}, Dir::Down, none);"
@@ -143,6 +147,7 @@ fn the_consoles_draw_the_same_areas() {
             "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
             for (e: Entity, Flake) {{ e.despawn(); }}
+            for (e: Entity, Crest) {{ e.despawn(); }}
             for (e: Entity, Prowler) {{ e.despawn(); }}
             for (e: Entity, Hover) {{ e.remove(Hover); }}
             for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"

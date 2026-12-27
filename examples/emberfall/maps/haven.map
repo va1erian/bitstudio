@@ -63,4 +63,5 @@ thing sight 288 176 says=beacon
 thing treasure 32 160 flag=Flag::ChestHaven1 gold=60
 thing someone 272 192 look=HAVEN_FOLK row=0 says=oona
 thing someone 128 208 look=HAVEN_FOLK row=1 says=fisherman dir=Dir::Left
+thing someone 112 208 look=HAVEN_FOLK row=3 says=eskil after=Flag::BoyHome
 thing stroller 224 240 look=HAVEN_FOLK row=2 says=girl rest=80

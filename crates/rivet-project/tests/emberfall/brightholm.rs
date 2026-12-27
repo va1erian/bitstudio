@@ -78,11 +78,11 @@ fn a_party_can_climb_to_the_great_lamp() {
     bot.fight_at(LAMPLIGHTER, flag("LampBeaten"));
 }
 
-/// The boat goes to Brightholm once the Frostmark was seen, and back.
+/// The boat goes to Brightholm once Oona has told of it, and back.
 #[test]
 fn a_party_can_sail_to_the_glass_road() {
     let mut bot = chapter(
-        "set(Flag::HasBoat); set(Flag::TamHired); set(Flag::SeenFrostmark);
+        "set(Flag::HasBoat); set(Flag::TamHired); set(Flag::SeenFrostmark); set(Flag::HeardOfCities);
         enter_area(Area::Landing, 16, 17, Dir::Up);",
     );
     bot.visit(Place(Area::Landing, 16, 19));

@@ -26,6 +26,14 @@ GLAZED = "ink q0 q1 q2 q3 q4 u0 u1 u2 u3 u4 u5 gold tan co"
 # The moths of glass in it.
 MOTHS = "ink k1 k2 k3 white gold v0 v2 v3"
 GARDEN = "ink g0 g1 g2 g4 u0 u1 u3 u4 u5 gold tan co navy v0"
+# Oster: black slag with fire in it, snow and the sea; and brick, rust and iron.
+SLAG = "ink f0 f1 f2 t0 x2 x3 x4 y1 y2 z1 z2 z3 z4 z5"
+FORGED = "ink f0 j1 j2 s3 t0 t1 p1 r0 r1 x3 x4 z1 z3 z5"
+# Its mine: the rock of the cave with timber and lamps, and what its engine is made of.
+PIT = "ink c0 c1 c2 c3 c4 c5 k1 k2 k3 white t1 p1 x3 x4"
+GEARS = "ink c0 j1 j2 s3 k1 k2 k3 white t1 p1 gold"
+# What is made of iron and ice: the Rimers, the Cold Engine, and what is on its rails.
+COLD = "ink navy blue iron steel white k1 k2 k3 dark brown tan gold wine red"
 AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"
