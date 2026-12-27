@@ -254,6 +254,7 @@ impl Studio {
 
     fn ask(&mut self, tab: u64, name: String, script: Script, request: Request, start: Start) {
         // Two things at once cannot be told apart.
+        self.stop_wave();
         if !self.running.paused {
             self.pause_game();
         }
@@ -281,6 +282,7 @@ impl Studio {
     }
 
     pub(in crate::ui) fn stop_sound(&mut self) {
+        self.stop_wave();
         let Some(playing) = self.listening.playing.take() else {
             return;
         };
