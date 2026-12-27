@@ -13,7 +13,7 @@ let mut receipts: u8 = 0;
 @place(again, ROAD_FOLK, 6, -4, -16)
 fn collector(x: i16, y: i16, dir: Dir = Dir::Down) -> Entity {
     // They come after the flames, and not before somebody has told of them.
-    if !is(Flag::MetKeeper) { return none; }
+    if !is(Flag::MetKeeper) || is(Flag::StarHome) { return none; }
     let e = person(ROAD_FOLK, 1, x >> 4, y >> 4, dir, excuse_me);
     e.add(Collects);
     e

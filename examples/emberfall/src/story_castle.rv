@@ -9,7 +9,11 @@ fn enter_castle() {
 // ---- The king ----
 
 fn king() {
-    if is(Flag::OsterDone) && is(Flag::LetterRead) {
+    if is(Flag::StarHome) {
+        king_at_home();
+    } else if still_dark(Keeper::Aldric) {
+        king_and_the_way_north();
+    } else if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("King Aldric", "Two cities, and both of them write to me about you. One in verse. The other one has mostly underlined.");
         talk("King Aldric", "I have looked for my grandfather's letters, to see what he knew. There is a gap on the shelf. It is a very tidy gap.");
     } else if is(Flag::MetKeeper) {
@@ -74,7 +78,9 @@ fn king_sends_for_finn() {
 
 // Until the flame is back she bars the gate outside.
 fn captain_at_court() {
-    if is(Flag::OsterDone) && is(Flag::LetterRead) {
+    if chapter == 9 {
+        captain_in_the_end();
+    } else if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("Captain Ysra", "I am having the gate looked after. The hinges, the bar, the stones. No, I do not know why. That is when one does it.");
     } else if is(Flag::MetKeeper) {
         talk("Captain Ysra", "One white glove? I put one like that out into the rain, a week before our fire went. He thanked me for my time.");

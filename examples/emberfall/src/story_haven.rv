@@ -10,16 +10,22 @@ fn enter_haven() {
 // ---- In the streets ----
 
 fn haven_sign() {
+    if makers_sign(1) { return; }
     say("Welcome to Saltmere. Hot soup at the inn! The word Hot is crossed out.");
 }
 
 fn beacon() {
+    if last_beacon() { return; }
     say("The beacon of Saltmere. Its lamp is full of oil, and as dark as the sea.");
 }
 
 // Sister Oona keeps the flame, and goes down to the water when the boy is home.
 fn oona() {
-    if is(Flag::HeardOfCities) {
+    if is(Flag::StarHome) {
+        oona_at_home();
+    } else if still_dark(Keeper::Oona) {
+        oona_and_the_lamp();
+    } else if is(Flag::HeardOfCities) {
         talk("Oona", "Sit down, if you like. He is telling it again. The rocks get bigger each time.");
     } else if is(Flag::MetKeeper) {
         talk("Oona", "Jorun is down at the water, and calls. Go to him. I have nothing here that would keep you.");
@@ -75,6 +81,7 @@ fn a_light_for_oona() {
 // ---- The boy on the water ----
 
 fn fisherman() {
+    if last_words(Folk::Jorun) { return; }
     if is(Flag::BoyHome) {
         talk("Jorun", "He eats. He has eaten four raw herrings. I have never seen anything so beautiful.");
     } else if is(Flag::MetKeeper) {
@@ -95,6 +102,7 @@ fn jorun_waits() {
     stop_music();
     let wet = ring_him_in();
     set(Flag::BoyHome);
+    if wet == 0 { set(Flag::BoyDry); }
     leader[Walk].dir = Dir::Left;
     silent = true;
     roll_up();
@@ -132,6 +140,7 @@ fn eskil() {
 }
 
 fn girl() {
+    if last_words(Folk::Pia) { return; }
     talk("Pia", "What is colder than soup in Saltmere? Nothing! That was the joke. Nobody laughs, it hurts the teeth.");
 }
 

@@ -83,17 +83,17 @@ let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, HALVARD, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, HALVARD, PINS, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, PINS, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
-let ON_GATE_ROAD = stage(GATE_ROAD, DARK, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_GATE_ROAD = stage(GATE_ROAD, DARK, HEROES, VAIL, VAIL_SMOKES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_EAST_ROAD = stage(EAST_ROAD, DARK, HEROES, THINGS, GLIMMER, DIE);
 let AT_RUINS = stage(RUINS, DARK, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
 let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
 let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
-let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, THINGS, DIE);
+let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, ORSOLA_WAITS, PINS, THINGS, DIE);
 let IN_PARLOUR = stage(PARLOUR, HEROES, BRIGHT_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_GUILD = stage(PARLOUR, HEROES, ORSOLA, THINGS, DIE);
 let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, ROAD_FOLK, THINGS, DIE);
@@ -101,7 +101,7 @@ let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, ROAD_FOLK, THINGS, DIE);
 let IN_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, LAMPLIGHTER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_FREE_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, ORSOLA, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
-let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, THINGS, DIE);
+let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, GRELL_WAITS, PINS, THINGS, DIE);
 let IN_LODGE = stage(HOUSE, HEROES, OSTER_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_WORKSHOP = stage(HOUSE, HEROES, OSTER_FOLK, THINGS, DIE);
 let IN_PIT_HOUSE = stage(HOUSE, HEROES, CHIEF, BOLTS_CART, THINGS, DIE);
@@ -212,7 +212,7 @@ let mut leader: Entity = none;
 let mut playing: music = TITLE_SONG;
 let mut silent: bool = true;
 let mut screen_shift: i16 = 0;
-// Whether the brazier of the village burns in this area.
+// Whether the brazier of a city burns in this area.
 let mut burning: bool = false;
 
 // The pixel of the area at the corner of the screen, and the tile that was
@@ -226,7 +226,7 @@ let mut camera = Camera {};
 fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
     here = area;
-    burning = false;
+    burning = area == Area::Hearthrow && is(Flag::VailComes);
     things.clear();
     for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
@@ -301,12 +301,14 @@ fn play_song() {
 }
 
 // Where there is no song: Hearthrow has only its broom, which `story_hearth.rv` plays, and
-// the top of the tower not even that.
-fn is_still() -> bool { (here == Area::Hearthrow || here == Area::TowerTop) && !no_fires() }
+// the top of the tower not even that, until all of them are awake.
+fn is_still() -> bool { (here == Area::Hearthrow || here == Area::TowerTop) && !no_fires() && !is(Flag::StarHome) }
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
     if no_fires() { return NIGHT_SONG; }
+    // The whole walk has one song.
+    if is(Flag::StarHome) { return WALK_SONG; }
     if here == Area::House && house >= OSTER_HOUSES { MOUNTAIN_SONG }
     else if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
@@ -316,6 +318,10 @@ fn area_stage() -> stage {
     if moonlit || is_at_dark_landing() { return night_stage(); }
     if here == Area::House && house >= OSTER_HOUSES { return oster_house_stage(); }
     if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
+    if here == Area::House && house == 1 && is(Flag::StarHome) { return IN_LATE_INN; }
+    if here == Area::Tower && chapter == 9 { return IN_HELD_TOWER; }
+    if thawed { return IN_THAWED_HEARTHROW; }
+    if here == Area::Hearthrow && chapter == 9 { return IN_LATE_HEARTHROW; }
     if here == Area::Parlour { return parlour_stage(); }
     if here == Area::LampHouse && is(Flag::OrsolaUp) { return IN_FREE_LAMP_HOUSE; }
     if here == Area::Village && is(Flag::FlameBack) && !no_fires() { return IN_LIT_VILLAGE; }
@@ -352,7 +358,7 @@ let AREA_SHEETS: [tiles; 31] = [
 ];
 
 // The tiles that are shown here: by night they have other colours.
-fn sheet_here() -> tiles { if moonlit { night_sheet() } else { AREA_SHEETS[here] } }
+fn sheet_here() -> tiles { if moonlit { night_sheet() } else if thawed { HEARTHROW_THAWED } else { AREA_SHEETS[here] } }
 
 fn area_tile(cell: i16) -> tile { sheet_here().at(cell) }
 

@@ -1,0 +1,65 @@
+// The book of Eira: a fight in which nobody fights her. The cold strikes for her, twice a
+// round, and what the party strikes at are the lines of her book: 21, one for each of
+// seven cities in each of three centuries.
+
+struct Reading {
+    // Whether a guard has struck out a line in this round.
+    guarded: bool,
+    // How many lines are struck out. They stay so when the party falls, and comes back.
+    struck: i16,
+}
+let mut reading = Reading {};
+
+// How much harder the cold strikes with each round.
+let COLD_GROWS: i16 = 3;
+
+// What she reads aloud, and how many lines are left when she does.
+let READINGS: i16 = 7;
+let READ_AT: [i16; 7] = [19, 16, 13, 10, 7, 4, 1];
+let LINES_READ: [text; 7] = [
+    "'Saltmere. As soon as the ships are in.'",
+    "'Brightholm. When the tower is done.'",
+    "'Oster. After this shift.'",
+    "'Low Harbour. The wall comes first.'",
+    "'Wick. Nobody at home.'",
+    "'Emberfall. We regret.'",
+    "'Until spring.'",
+];
+
+fn is_book(i: i16) -> bool { foes.kind[i] == Foe::Book }
+
+// How many lines a blow strikes out, however hard it was. Nobody can have too poor dice for this.
+fn lines_struck() -> i16 { if act.hot || act.critical { 2 } else { 1 } }
+
+// A blow of the cold that lands on a guard strikes one out, too.
+fn holds_against_cold(i: i16) {
+    if !is_book(i) || reading.guarded || foes.hp[i] <= 0 { return; }
+    reading.guarded = true;
+    strike_out(i, 1);
+}
+
+fn strike_out(i: i16, lines: i16) {
+    let before = foes.hp[i];
+    foes.hp[i] = (before - lines).max(0);
+    reading.struck += before - foes.hp[i];
+    pop(foe_middle_x(i), foe_y(i) + 4, lines);
+    show_foes();
+    if foes.hp[i] == 0 { lets_go_of_book(i); return; }
+    for place in 0..READINGS {
+        if before > READ_AT[place] && foes.hp[i] <= READ_AT[place] { read_line(place); }
+    }
+}
+
+fn read_line(place: i16) {
+    tell("Eira: ", LINES_READ[place], "");
+    beat(56);
+}
+
+// She has never let go of the hand.
+fn lets_go_of_book(i: i16) {
+    foes.mood[i] = 1;
+    play(MISS);
+    empty_her_hand();
+    tell("She lets go of the book.", "", "");
+    wait(90);
+}

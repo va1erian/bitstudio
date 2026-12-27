@@ -1,6 +1,7 @@
 // What people in the streets of Emberfall talk about, which changes with the story.
 
 fn woman() {
+    if last_words(Folk::Maud) { return; }
     if is(Flag::HeardOfCities) {
         talk("Maud", "My sister writes that the blanket is the wrong colour. She is sitting in it with a boy whom somebody rang home. She sounds quite proud.");
     } else if is(Flag::NewsHeard) {
@@ -13,6 +14,7 @@ fn woman() {
 }
 
 fn farmer() {
+    if last_words(Folk::Olaf) { return; }
     if is(Flag::FlameBack) && olaf_and_the_soup() { return; }
     if is(Flag::HeardOfCities) {
         talk("Olaf", "They cannot cook over there? At all? I would send them soup. But they have suffered enough.");
@@ -34,6 +36,7 @@ fn doubter() {
 }
 
 fn market_woman() {
+    if !owes(Debt::Apple) && last_words(Folk::Greta) { return; }
     if is(Flag::HeardOfCities) {
         talk("Greta", "A gentleman with one white glove, over there, too? He bought an apple from me, and paid at once. I should have known then.");
     } else if is(Flag::FlameBack) {
@@ -47,6 +50,7 @@ fn market_woman() {
 }
 
 fn angler() {
+    if !owes(Debt::Fish) && last_words(Folk::Per) { return; }
     if is(Flag::HasBoat) {
         talk("Per", "The king's own boat? And I may not even stand on the bridge.");
     } else if has_paid(Debt::Fish) {

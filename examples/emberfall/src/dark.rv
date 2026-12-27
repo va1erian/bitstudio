@@ -16,17 +16,18 @@ let DUSK_FRAMES: i16 = 4;
 // When the leader is more tiles than this from the light, it does not follow but jumps.
 let FAR_AHEAD: i16 = 3;
 
-// The floor with the mirror, in tiles.
-let MIRROR_FLOOR: i16 = 96;
-let FLOOR_HIGH: i16 = 32;
+// Which floor of the tower the mirror is on, from above, and how many times one halves a
+// row of tiles to get its floor.
+let MIRROR_FLOOR: i16 = 3;
+let FLOOR_BITS: i16 = 5;
 
 struct Dark {
     // Whether it is dark in this area at all.
     on: bool,
     // The first number of the circle in the lists of `dusk.rv`.
     size: i16,
-    // Whether a mirror has made a floor light for good.
-    mirror: bool,
+    // A bit for each floor of the tower that has a light for good, the highest first.
+    lit: i16,
     // The tile in the area to the right of the light and below it.
     x: i16,
     y: i16,
@@ -47,7 +48,7 @@ fn is_dark_here() -> bool {
 }
 
 fn is_dark_north() -> bool {
-    match here { Area::Hearthrow | Area::Tower => true, _ => false }
+    match here { Area::Hearthrow => !is(Flag::VailComes), Area::Tower => !is(Flag::StarHome), _ => false }
 }
 
 // How bright the Emberblade glows: the embers that were left when the last fight ended.
@@ -59,11 +60,23 @@ fn light_size() -> i16 {
 
 // How large the circle of the blade is: whoever owes embers sees least.
 fn blade_size() -> i16 {
+    // In the end the blade is one of seven.
+    if is(Flag::LetterRegretted) { return 3; }
     if alone >= 0 || glow < 0 { 0 } else if glow < 2 { 1 } else if glow < 4 { 2 } else { 3 }
 }
 
-// Whether a tile is on the floor with the mirror, once that has light.
-fn is_lit_floor(y: i16) -> bool { dark_here.mirror && y >= MIRROR_FLOOR && y < MIRROR_FLOOR + FLOOR_HIGH }
+// Whether a tile is on a floor that has light.
+fn is_lit_floor(y: i16) -> bool { dark_here.lit != 0 && y >= 0 && dark_here.lit >> (y >> FLOOR_BITS) & 1 != 0 }
+
+// The mirror lights its floor, until somebody has to stay there; whoever stays does it later.
+fn lit_floors() -> i16 {
+    if here != Area::Tower { return 0; }
+    let mut lit: i16 = if is(Flag::MirrorLit) && !is(Flag::TowerShut) { 1 << MIRROR_FLOOR } else { 0 };
+    for floor in 0..TOWER_FLOORS {
+        if floor_is_lit(floor) { lit |= 1 << (TOWER_FLOORS - 1 - floor); }
+    }
+    lit
+}
 
 // The light of a scene, which a script changes.
 let mut shown_size: i16 = 0;
@@ -81,7 +94,7 @@ fn dark_shows(size: i16) {
 fn look_for_dark() {
     dark_here.on = is_dark_here();
     if !dark_here.on { return; }
-    dark_here.mirror = here == Area::Tower && is(Flag::MirrorLit);
+    dark_here.lit = lit_floors();
     dark_here.size = light_size();
     let first = dark_here.size * CIRCLE_CELLS;
     for i in 0..CIRCLE_CELLS {

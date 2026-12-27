@@ -59,6 +59,7 @@ fn rent_wall() {
 fn goats_heap() { say("Warm slag, and on top of it a goat. She looks at you as if you had not paid."); }
 
 fn furnace() {
+    if last_furnace() { return; }
     if is(Flag::EngineBeaten) { say("The furnace roars, and you take a step back. It is HOT. A cat has moved in below it, and looks as if it had been there forever."); }
     else { say("The iron runs, the sparks fly, the bricks are cold. Somebody has hung their washing in front of the fire. It is frozen stiff."); }
 }
@@ -69,9 +70,13 @@ fn dented_anvil() { say("An anvil with a dent as large as a head. Nobody in Oste
 
 fn full_cart() { say("Ore, more of it than four furnaces can melt. It has frozen into one lump."); }
 
-fn oster_gate() { say("A board: DAYS WITHOUT AN ACCIDENT. The number has been wiped off so often that there is a hole."); }
+fn oster_gate() {
+    if makers_sign(3) { return; }
+    say("A board: DAYS WITHOUT AN ACCIDENT. The number has been wiped off so often that there is a hole.");
+}
 
 fn stump() {
+    if last_words(Folk::Stump) { return; }
     if is(Flag::OsterDone) {
         talk("Stump", "Up at six, down at seven, and complaining by eight! Oh, how I have missed it!");
     } else if is(Flag::EngineBeaten) {
@@ -83,6 +88,7 @@ fn stump() {
 }
 
 fn nan() {
+    if last_words(Folk::Nan) { return; }
     if is(Flag::EngineBeaten) {
         talk("Nan", "I sing louder than the hammer again. Ask anybody. Ask them in the next town!");
         return;
@@ -92,6 +98,7 @@ fn nan() {
 }
 
 fn tin() {
+    if last_words(Folk::Tin) { return; }
     if is(Flag::EngineBeaten) {
         talk("Tin", "I touched the furnace! Look! A BLISTER! I'm the first one this year!");
         return;

@@ -1,0 +1,125 @@
+// What people in the cities say in chapter 9: before their city has a light, after it, and on
+// the walk at the end, when the jokes come back. Before that each says something true for once.
+
+enum Folk {
+    Pia, Jorun, Stump, Nan, Tin, Tobb, Vitrine, Ninepence, Nell, Merriweather, Greta, Per, Maud, Olaf,
+}
+
+let FOLK_NAMES: [text; 14] = [
+    "Pia", "Jorun", "Stump", "Nan", "Tin", "Tobb", "Madam Vitrine", "Ninepence", "Nell", "Merriweather", "Greta", "Per", "Maud", "Olaf",
+];
+
+// Who has to be given a light before anything is different for them.
+let FOLK_KEEPERS: [Keeper; 14] = [
+    Keeper::Oona, Keeper::Oona, Keeper::Grell, Keeper::Grell, Keeper::Grell, Keeper::Orsola, Keeper::Orsola, Keeper::Orsola,
+    Keeper::Harbourmaster, Keeper::Harbourmaster, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric,
+];
+
+let WORDS_IN_THE_DARK: [text; 14] = [
+    "What is colder than soup in Saltmere? ...I do not know one today.",
+    "The boy asks when it will be warm. I say: soon. I have begun to hate that word.",
+    "It is so quiet that I hear my own feet. I would rather not know what they say.",
+    "I could sing. But there is nothing to sing over.",
+    "I grease the wheels anyway. When it comes back, they should not squeak.",
+    "No light, no shadows. I have put mine on the counter, so that it is not alone.",
+    "One sees nobody. And I had always thought that I walked here for the others.",
+    "A letter is a letter. I know the doors with my hands.",
+    "The buckets are empty, and the wall is cold. I stand here so that it is not alone with that.",
+    "One ought to say something charming. I have looked. There is nothing there.",
+    "They say that the line goes on, beyond the landing. I have gone back to its end twice, to look.",
+    "It is still down there, below the ice. We have waited for each other.",
+    "My sister in Saltmere has my blanket. I would like to know that she does not need it.",
+    "Soup, for whoever comes by. No, sit down first. Then tell me where you are going.",
+];
+
+let WORDS_IN_THE_LIGHT: [text; 14] = [
+    "What is colder than soup in Saltmere? EVERYTHING! It burns the tongue! It was never a good joke, and now it is not even true.",
+    "He eats his herring fried. He says that it was better raw. I could kiss him.",
+    "Do you hear that? BOOM. I have missed it like a tooth.",
+    "I have sung my mother's song. The clean one. I had forgotten that there was a clean one.",
+    "It is WARM. I am not touching it. I am only LOOKING.",
+    "They have all come back, and lain down behind people, as if nothing had been.",
+    "I have been in the lower town. They have chairs there. One sits down on them, and somebody asks how one is.",
+    "Everybody has written to everybody. I have never carried so much. I have not asked for a penny.",
+    "It drips! I have never been so glad about a leak.",
+    "I have burnt my tongue. On soup! I have apologised to it.",
+    "Even the king has gone. He asked me for an apple for the road, and he paid.",
+    "If the king can go north, I can say good morning to a fish.",
+    "They have all gone north, with blankets. Somebody has to stay at home, so that it is one.",
+    "I have sent the large pot along. It is the first time that anybody has asked for it.",
+];
+
+let WORDS_AT_THE_END: [text; 14] = [
+    "I have a new one! What is hotter than soup in Saltmere? Nobody knows yet. We are trying things.",
+    "Eskil steers by the lamp again. And by both bells. He says that one can never have too many people who shout.",
+    "Up at six, down at seven, and on STRIKE by eight! We do not want anything. It is only nice to be asked.",
+    "The one with the leg has a new verse! He finds the dog. After that it gets rude again.",
+    "I have greased ALL of the wheels. The lucky one, too. Nothing has happened! Well. Not MUCH.",
+    "Shadows are free now. I sell hats for them.",
+    "My husband and I have been introduced again. He is charming. He had only been standing in the dark.",
+    "Nine pence! No, no. I only say it. It is my name.",
+    "The wall is only a wall now. One can lean on it. It is wonderfully vulgar.",
+    "The sea has moved back by a hand, one hears. We have sent it a card.",
+    "Baked apples, for everybody! One each. Two for the girl at Hilde's.",
+    "It had something to say, after all. It was about me. It was quite fair.",
+    "My sister writes that the blanket is the wrong colour. I have not been so glad for years.",
+    "The girl at the inn has had three bowls. Nobody has ever had three. I had to sit down.",
+];
+
+// Says what there is to say in the last chapter, and whether it was that.
+fn last_words(folk: Folk) -> bool {
+    if chapter < 9 { return false; }
+    talk(FOLK_NAMES[folk], if is(Flag::StarHome) { WORDS_AT_THE_END[folk] }
+        else if comes(FOLK_KEEPERS[folk]) { WORDS_IN_THE_LIGHT[folk] }
+        else { WORDS_IN_THE_DARK[folk] });
+    true
+}
+
+// ---- Things that are cold, or no longer ----
+
+// Says one of two things about a place in the last chapter, and whether it was that.
+fn last_look(keeper: Keeper, dark: text, light: text) -> bool {
+    if chapter < 9 { return false; }
+    say(if comes(keeper) { light } else { dark });
+    true
+}
+
+fn last_furnace() -> bool {
+    last_look(Keeper::Grell, "The furnace is out. The cat sits before it, and waits, with her back to the town.",
+        "The furnace burns, quite low. The cat has not moved. She had never doubted it.")
+}
+
+fn last_beacon() -> bool {
+    last_look(Keeper::Oona, "The beacon of Saltmere. Somebody has polished the glass, and put a chair beside it.",
+        "The beacon burns. One hears it. On the chair beside it lies a scarf, in case somebody wants to stay longer.")
+}
+
+fn last_sundial() -> bool {
+    last_look(Keeper::Orsola, "The sundial. All prices are crossed out. There is no time to sell.",
+        "The sundial. There are no prices on it any more. It is only late, or early.")
+}
+
+fn last_frozen_wall() -> bool {
+    last_look(Keeper::Harbourmaster, "Ice, from the inside, as thick as an arm. Forty buckets stand before it in a row.",
+        "The ice has gone thin. Behind it something swims past, and stops, and looks at the light.")
+}
+
+// ---- Those who stood still ----
+
+let WOKEN: i16 = 7;
+let WORDS_OF_THE_WOKEN: [text; 7] = [
+    "I was about to say something. It was... good morning. It was good morning!",
+    "Who has dusted me?",
+    "My shoe is open! It has been open the whole time!",
+    "I only wanted to stand for a moment. My knees say that it was longer.",
+    "There was a boat out there. There IS a boat out there. There are eleven!",
+    "Sit down, sit down! It was going to be cold anyway.",
+    "I am late for supper. Am I late for supper?",
+];
+
+// What somebody in Hearthrow says who has stood there for a hundred years, and whether they do.
+fn has_woken(which: i16) -> bool {
+    if !is(Flag::StarHome) { return false; }
+    talk("Neighbour", WORDS_OF_THE_WOKEN[which]);
+    true
+}

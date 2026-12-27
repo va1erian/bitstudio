@@ -4,7 +4,7 @@ use rivet_machine::Button;
 
 use super::bot::{self, Area, Place};
 use super::run::{Run, Training};
-use super::{hearthrow, night};
+use super::{hearthrow, night, passing};
 
 /// Before the counter of the one who lives in a house, whichever house it is.
 const fn counter(area: Area) -> Place {
@@ -269,11 +269,7 @@ impl Run {
         self.mark("6 Low Harbour");
     }
 
-    /// Over the sea to the tower, and to who waits at its top.
-    pub fn hearthrow(&mut self) {
-        for house in [LOW_SHOP, LOW_INN] {
-            self.act(house, Button::Up);
-        }
+    fn sail_north(&mut self) {
         self.visit(hearthrow::PLANK);
         self.timed(|bot| {
             bot.tap(Button::Up);
@@ -283,6 +279,14 @@ impl Run {
             bot.tap(Button::Up);
             bot.go_on();
         });
+    }
+
+    /// Over the sea to the tower, and to who waits at its top.
+    pub fn hearthrow(&mut self) {
+        for house in [LOW_SHOP, LOW_INN] {
+            self.act(house, Button::Up);
+        }
+        self.sail_north();
         self.until("HearthSeen", bot::RUDDER, Button::Left, None);
         self.act(hearthrow::TABLE, Button::Right);
         self.act(hearthrow::TACE, Button::Down);
@@ -334,6 +338,24 @@ impl Run {
         }
         self.until("Relit", night::BRAZIER, Button::Up, None);
         self.mark("8 the brazier");
+    }
+
+    /// The light goes on to everybody, up the tower, and home again to the last picture.
+    pub fn gift(&mut self) {
+        self.moored = Port::Emberfall;
+        for (sails, place, comes) in passing::KEEPERS {
+            if let Some(to) = sails {
+                self.sail(to);
+            }
+            self.until(comes, place, Button::Up, None);
+        }
+        self.mark("9 six lights");
+        self.sail_north();
+        self.until("VailComes", passing::BEFORE_VAIL, Button::Right, None);
+        self.timed(passing::up_the_tower);
+        self.mark("9 the top");
+        self.timed(passing::walk_to_the_end);
+        self.mark("9 the end");
     }
 }
 

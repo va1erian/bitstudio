@@ -61,7 +61,10 @@ fn sail_to(harbour: i16) {
         voyage_with_deck(harbour);
         return;
     }
-    if harbour == Harbour::Hearthrow as i16 { sail_north(); return; }
+    if harbour == Harbour::Hearthrow as i16 {
+        if is_time_for_the_fleet() { show_all_going_north(); go_ashore_in_the_north(); } else { sail_north(); }
+        return;
+    }
     voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }

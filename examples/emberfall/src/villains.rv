@@ -29,7 +29,7 @@ let mut bargain = Bargain {};
 
 fn is_boss(kind: Foe) -> bool {
     match kind {
-        Foe::Bandit | Foe::Chief | Foe::Wyrm | Foe::Lamplighter | Foe::Engine | Foe::Harbourmaster | Foe::Vail => true,
+        Foe::Bandit | Foe::Chief | Foe::Wyrm | Foe::Lamplighter | Foe::Engine | Foe::Harbourmaster | Foe::Vail | Foe::Book | Foe::Lender => true,
         _ => false,
     }
 }
@@ -41,6 +41,8 @@ fn prepare_villains() {
     villain.lines = 0;
     bargain.struck = false;
     if foes.kind[0] == Foe::Lamplighter { hide_among_mirrors(); }
+    if is_lender(0) { prepare_gift(); }
+    if is_book(0) { foes.hp[0] -= reading.struck; }
 }
 
 // ---- The round ----
@@ -49,7 +51,7 @@ fn foes_begin_round() {
     for i in 0..foes.size {
         let mut turns = 1;
         match foes.kind[i] {
-            Foe::Harbourmaster | Foe::Vail => { turns = 2; }
+            Foe::Harbourmaster | Foe::Vail | Foe::Book => { turns = 2; }
             Foe::Engine => { if villain.cold == COLD_TOP { turns = 2; } }
             _ => {}
         }
@@ -88,6 +90,7 @@ fn foe_ends_round(i: i16) {
         }
         Foe::Harbourmaster => { if warns { threaten(i, "She takes off all her hats.", 80); } }
         Foe::Vail => { if warns { threaten(i, "Mister Vail opens his book.", 90); } }
+        Foe::Lender => storm_abates(),
         _ => {}
     }
 }
@@ -152,6 +155,7 @@ fn foe_does_more(i: i16) -> bool {
             true
         }
         Foe::Harbourmaster => harbour_dues(i),
+        Foe::Lender => { shivers(i); true }
         _ => false,
     }
 }
@@ -269,6 +273,8 @@ fn foe_defence(i: i16) -> i16 {
 
 fn foe_attack(i: i16) -> i16 {
     let attack = most_attack(foes.kind[i]);
+    // Three hundred years make the cold worse with each round.
+    if is_book(i) { return attack + fight_now.round * COLD_GROWS; }
     if foes.kind[i] == Foe::Harbourmaster && villain.hat == Hat::Attack { attack + attack / 4 } else { attack }
 }
 
@@ -284,6 +290,7 @@ fn foe_feels(i: i16, points: i16) -> i16 {
     match foes.kind[i] {
         Foe::Harbourmaster => if villain.hat == Hat::Guard { (points / 2).max(1) } else { points },
         Foe::Glint => { gives_magic_back(); points }
+        Foe::Lender => { tell("It does nothing. She is only cold.", "", ""); beat(40); 0 }
         _ => points,
     }
 }

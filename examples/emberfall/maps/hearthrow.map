@@ -139,3 +139,10 @@ thing cold_light 656 288 group=Group::Streets
 thing cold_light 64 144 group=Group::Streets
 thing cold_light 688 464 group=Group::Streets
 thing cold_light 144 592 group=Group::Streets
+thing keeper 304 384 who=Keeper::Vail says=vail_at_the_brazier after=Flag::Relit until=Flag::VailComes
+thing keeper 384 368 who=Keeper::Oona says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing keeper 400 384 who=Keeper::Orsola says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing keeper 384 400 who=Keeper::Grell says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing keeper 416 368 who=Keeper::Harbourmaster says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing keeper 368 352 who=Keeper::Aldric says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing keeper 416 400 who=Keeper::Halvard says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut

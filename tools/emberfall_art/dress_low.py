@@ -28,7 +28,7 @@ def evening_coat(pose, name, front):
     ball("red", (1.9, 0.9, 1.0), (0, 4.8, 11.4 - low))
 
 
-def vail(pose, eyes):
+def vail(pose, eyes, glove="white"):
     """Mister Vail: a long coat of good cloth, a tall hat, a pipe, and one white glove."""
     legs(pose, "iron", "leather")
     chest(pose, "iron", 4.7)
@@ -39,7 +39,7 @@ def vail(pose, eyes):
     for up in (3.8, 6.4):
         ball("steel", (0.7, 0.6, 0.7), (1.0, 5.4, up - low))
     arms(pose, "iron", "skin", 2.0)
-    ball("white", (2.2, 2.2, 2.2), pose["hands"][0])
+    ball(glove, (2.2, 2.2, 2.2), pose["hands"][0])
     with head(pose):
         skull()
         face(eyes, cheeks=False)

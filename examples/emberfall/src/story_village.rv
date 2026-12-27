@@ -28,12 +28,19 @@ fn light_brazier(x: i16, y: i16) -> Entity {
 
 let mut flame: Entity = none;
 
-// Whether a tile of the city is of the bowl of the brazier.
-// The row of 16 pixels that the fire of the bowl burns in.
+// The rows of 16 pixels that the fires of the two bowls burn in, here and in Hearthrow, and
+// their first tiles.
 let BOWL_ROW: i16 = 12;
+let BOWL_LEFT: i16 = 41;
+let NORTH_BOWL_ROW: i16 = 23;
+let NORTH_BOWL_LEFT: i16 = 39;
 
+fn bowl_row() -> i16 { if here == Area::Hearthrow { NORTH_BOWL_ROW } else { BOWL_ROW } }
+
+// Whether a tile of the city is of the bowl of its brazier.
 fn in_bowl(x: i16, y: i16) -> bool {
-    y >> 1 == BOWL_ROW && x >= 41 && x <= 46
+    let left = if here == Area::Hearthrow { NORTH_BOWL_LEFT } else { BOWL_LEFT };
+    y >> 1 == bowl_row() && x >= left && x <= left + 5
 }
 
 system flicker if here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
@@ -228,6 +235,7 @@ fn root_stall() {
 }
 
 fn village_sign() {
+    if makers_sign(0) { return; }
     say("North: the market, the square, the castle. South: everything else.");
 }
 

@@ -20,6 +20,7 @@ Grell
 Greta
 Guard
 Hagen
+Halvard
 Harbourmaster
 Hilde
 Hob
@@ -43,11 +44,13 @@ Mirren
 Mister Vail
 Mrs Flott
 Nan
+Neighbour
 Nell
 Nils
 Ninepence
 Olaf
 Old Tam
+Old woman
 Oona
 Orsola
 Other Sentry
@@ -61,6 +64,7 @@ Sentry
 Sister Oona
 Stump
 Tace
+The Lender
 Tilo
 Tin
 Tobb
@@ -68,5 +72,3 @@ Usher
 Voice
 Wyrm
 Ysra
-Halvard
-Mister Vail

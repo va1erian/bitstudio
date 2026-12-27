@@ -18,6 +18,7 @@ let mut visit = Visit {};
 fn enter_top() {
     stop_music();
     silent = true;
+    if chapter == 9 { before_eira(); return; }
     visit.reads = false;
     for i in 0..3 { visit.seen[i] = false; }
     wait(70);

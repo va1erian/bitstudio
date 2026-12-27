@@ -5,7 +5,7 @@ import numpy as np
 
 from develop import MIXED_LARGE, person
 from space import (BALL_GUESTS, BRIGHT_FOLK, BRIGHT_HOSTS, CAMP, CASTLE_FOLK, DEN_FOLK, FIGHT, FINN_COLD, GUEST,
-                   HAVEN_FOLK, HEROES, HOUSE_FOLK, LENT, LOW_FOLK, LOW_HOSTS, MONSTERS, OSTER_FOLK, OSTER_HOSTS,
+                   HAVEN_FOLK, HEROES, HOUSE_FOLK, KEEPERS, LENT, LOW_FOLK, LOW_HOSTS, MONSTERS, OSTER_FOLK, OSTER_HOSTS,
                    PLEDGE, ROAD_FOLK, STILL, STREET_FOLK, VILLAGE_FOLK, WALK)
 
 # Whose robe hides both feet: their second step to the side is the first one again,
@@ -68,6 +68,12 @@ def sheets():
         # Bran and the captain, in the night in which they hold the gate.
         "fighters_ysra": fighting(["knight", "captain"]),
         "halvard": walking("halvard", views[:-1]),
+        # Those who step forward with a light at the end, a picture for each.
+        "keepers": np.hstack([person(f"{who}-side") for who in KEEPERS]),
+        # Three of them alone, for streets that have no room for all.
+        **{f"keeper_{who}": person(f"{who}-side") for who in KEEPERS[1:4]},
+        "eira_eats": person("eira_eats-front"),
+        "vail_smokes": person("vail_smokes-front"),
         "campers": camping([(who, nods) for who, _, nods in CAMP]),
     }
 
@@ -107,7 +113,8 @@ def parts(picture, size):
 def monsters():
     """The sheets of those that one fights, by the names of their files."""
     shown = {name: person(name, MIXED_LARGE) for name in MONSTERS}
-    return {**shown, "wyrm": parts(shown["wyrm"], 48),
+    without = shown.pop("eira_waits")
+    return {**shown, "eira_reads": np.hstack([shown["eira_reads"], without]), "wyrm": parts(shown["wyrm"], 48),
             "cold_engine_awake": parts(shown["cold_engine_awake"], 48)}
 
 
