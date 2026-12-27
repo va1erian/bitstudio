@@ -148,11 +148,11 @@ through them. Two were helped by hand: the shot over the bowstring's gap, and th
 | The weight | 7 | 52% | 54% |
 | The last swing | 7 | 50% | 51% |
 | Two hands | 12 | 53% | 58% |
-| The bowstring | 14 | 62% | 58% |
-| Trolleys | 11 | 58% | 60% |
-| Kites | 5 | 64% | 70% |
-| The shaft | 17 | 65% | 73% |
-| Lamps | 6 | 71% | 57% |
+| The bowstring | 14 | 56% | 58% |
+| Trolleys | 11 | 59% | 61% |
+| Kites | 5 | 60% | 63% |
+| The shaft | 17 | 69% | 73% |
+| Lamps | 6 | 72% | 58% |
 | Crates | 19 | 64% | 68% |
 | The tide | 6 | 63% | 60% |
 | The snare | 13 | 56% | 58% |
