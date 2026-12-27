@@ -2,6 +2,8 @@
 
 #[cfg(feature = "audio")]
 pub mod audio;
+#[cfg(feature = "gamepad")]
+pub mod gamepad;
 pub mod headless;
 mod image;
 pub mod keys;
