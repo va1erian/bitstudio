@@ -1,0 +1,95 @@
+// Levels that are higher than a playfield: their rows are drawn just before they come into
+// sight. A playfield is 64 columns wide, so that all of theirs are always there.
+
+// The rows of tiles that are drawn. The one that is left takes the next, and one waits
+// above and one below what can be seen, so a row has to be there within a frame of a fall.
+let DRAWN_ROWS: i16 = 31;
+
+// The corners from top to bottom.
+fn find_tall_corners() {
+    for y in 1..(level.high >> 4) as u16 {
+        // Those with the solid below are a pixel further up.
+        find_corners_along(y, y - 1, y, 1);
+        find_corners_along(y, y, y - 1, -1);
+    }
+}
+
+// The corners on the line above row `y` whose solid is in one of the two rows there.
+fn find_corners_along(y: u16, open: u16, solid: u16, down: i16) {
+    let mut left: u16 = 0;
+    for x in 1..(level.wide >> 4) as u16 {
+        let right = left + 64;
+        let before = is_solid(left + solid);
+        if before != is_solid(right + solid) && !is_solid(left + open) && !is_solid(right + open) && corners < MOST_CORNERS {
+            add_corner(x, y, if before { -1 } else { 1 }, down);
+        }
+        left = right;
+    }
+}
+
+// Keeps the range of corners that are near enough to matter.
+fn find_corners_by_height() {
+    let least = hand_y() - 160;
+    let most = hand_y() + 160;
+    while cable.last < corners && corner_y[cable.last] < most { cable.last += 1; }
+    while cable.last > 0 && corner_y[cable.last - 1] >= most { cable.last -= 1; }
+    while cable.first < corners && corner_y[cable.first] < least { cable.first += 1; }
+    while cable.first > 0 && corner_y[cable.first - 1] >= least { cable.first -= 1; }
+}
+
+// Shows the rows around the robot at once.
+fn show_rows() {
+    view.first = (view.y >> 3) - 1;
+    for i in 0..DRAWN_ROWS { draw_row(view.first + i); }
+}
+
+fn follow_rows() {
+    let behind = (view.y >> 3) - 1 - view.first;
+    if behind > 0 {
+        replace_row(view.first + DRAWN_ROWS, -16);
+        view.first += 1;
+    } else if behind < 0 {
+        view.first -= 1;
+        replace_row(view.first, 16);
+    }
+}
+
+fn draw_row(y: i16) {
+    if y < 0 || y >= level.high >> 3 { return; }
+    let mut place = y as u16 >> 1;
+    for x in 0..level.wide >> 4 {
+        draw_cell(x << 1, y, ground[place]);
+        place += 64;
+    }
+}
+
+// Draws a row over the one that stands where it goes, which is `away` cells below it. Walls
+// go on for long, so most of it is there already, unless words were written over it.
+fn replace_row(y: i16, away: i16) {
+    let old_y = y + away * 2;
+    let written = old_y == view.words || old_y == view.words + 2;
+    if written || old_y < 0 || old_y >= level.high >> 3 {
+        draw_row(y);
+        return;
+    }
+    if y < 0 || y >= level.high >> 3 { return; }
+    let mut place = y as u16 >> 1;
+    let mut old = old_y as u16 >> 1;
+    for x in 0..level.wide >> 4 {
+        let cell = ground[place];
+        if cell != ground[old] { draw_cell(x << 1, y, cell); }
+        place += 64;
+        old += 64;
+    }
+}
+
+fn draw_cell(x: i16, y: i16, cell: u8) {
+    if cell == 0 {
+        front.put(x, y, blank);
+        front.put(x + 1, y, blank);
+    } else {
+        let tile = tile_of(cell as i16 - 1) + ((y & 1) << 5);
+        front.put(x, y, view.sheet.at(tile));
+        front.put(x + 1, y, view.sheet.at(tile + 1));
+    }
+}
