@@ -5,7 +5,7 @@ mod stmt;
 
 use std::fmt;
 
-use rivet_mir::{Func, Program, SourceLine};
+use rivet_mir::{Func, HalOp, Program, SourceLine};
 
 use crate::image::{FuncInfo, Image, LineEntry, MAX_SLOTS, Region};
 use crate::op::{Label, Op, RegionId, SINK, Slot, ZERO};
@@ -21,9 +21,6 @@ impl fmt::Display for BuildError {
 }
 
 impl std::error::Error for BuildError {}
-
-/// The number of slots hardware operation arguments are collected in.
-const HAL_ARGS: u32 = 5;
 
 /// Where one function's variables live.
 struct FuncSlots {
@@ -179,7 +176,7 @@ impl<'p> Compiler<'p> {
             let locals = self.reserve(len, &[], &func.name)?;
             self.funcs.push(FuncSlots { locals });
         }
-        self.hal_args = self.reserve(HAL_ARGS, &[], "hardware arguments")?;
+        self.hal_args = self.reserve(HalOp::MOST_PARAMS as u32, &[], "hardware arguments")?;
         Ok(())
     }
 

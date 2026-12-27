@@ -3,11 +3,13 @@
 
 use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::space::Space;
 use rivet_syntax::ast::{File, SoundFile, SoundItem};
 
 use crate::assets::{self, Graphics, MANIFEST};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
+use crate::meshes::Meshes;
 use crate::types::Type;
 use crate::{Files, Options, builtins};
 
@@ -19,8 +21,7 @@ pub fn missing(kind: Kind, owner: &str, word: &str) -> Option<String> {
     (place != kind).then(|| format!("a {} project has no `{owner}{dot}{word}`", kind.title()))
 }
 
-/// Loads the font. No other asset is there yet, and those of a 2D project are
-/// reported.
+/// Loads the font and the meshes. The assets of a 2D project are reported.
 pub fn load<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
@@ -28,8 +29,12 @@ pub fn load<'a>(
     options: &Options,
 ) -> Graphics {
     let items = trees.iter().flat_map(|f| &f.items);
+    let mut meshes = Meshes::default();
     for asset in items.filter_map(declared::asset) {
-        refuse(cx, asset);
+        match asset.constructor.text.as_str() {
+            "mesh" => meshes.declare(cx, files, asset),
+            _ => refuse(cx, asset),
+        }
     }
     if options.canvas.is_some() {
         let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
@@ -43,7 +48,12 @@ pub fn load<'a>(
     });
     Graphics {
         assets: Assets {
-            glyphs: glyphs.unwrap_or_default(),
+            space: Space {
+                glyphs: glyphs.unwrap_or_default(),
+                textures: meshes.textures,
+                meshes: meshes.meshes,
+                blanks: options.blanks(),
+            },
             ..Assets::default()
         },
         font: 0,

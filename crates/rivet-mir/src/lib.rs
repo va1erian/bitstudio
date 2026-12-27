@@ -17,6 +17,7 @@ mod loops;
 mod print;
 mod program;
 pub mod score;
+pub mod space;
 mod target;
 
 pub use loops::is_outer_half;

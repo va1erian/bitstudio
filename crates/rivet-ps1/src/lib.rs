@@ -6,7 +6,10 @@
 #![forbid(unsafe_code)]
 
 mod exe;
+mod faces;
 mod font;
+mod mesh;
+mod vram;
 
 pub use exe::build;
 
