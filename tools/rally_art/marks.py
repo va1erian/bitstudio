@@ -5,10 +5,11 @@ import numpy as np
 
 import signs
 
-CLEAR, BLACK, WHITE, YELLOW, RED = ((0, 0, 0, 0), (0, 0, 0, 255), (255, 255, 255, 255),
-                                    (255, 172, 52, 255), (206, 52, 52, 255))
+CLEAR, BLACK, WHITE, YELLOW, RED, BLUE = ((0, 0, 0, 0), (0, 0, 0, 255), (255, 255, 255, 255),
+                                          (255, 172, 52, 255), (206, 52, 52, 255),
+                                          (52, 116, 206, 255))
 # The colours that are not in every palette of sprites anyway.
-INKS = (YELLOW[:3], RED[:3])
+INKS = (YELLOW[:3], RED[:3], BLUE[:3])
 SIDE, FINER = 24, 8
 # The arrows of the signs: the points of their middles, on a sign of 24 by 24 pixels.
 ARROWS = {
@@ -23,7 +24,7 @@ THICK, HEAD, WING = 1.6, 5.0, 4.4
 
 def pictures() -> dict[str, np.ndarray]:
     return {"corners": np.hstack([_sign(name) for name in ARROWS]), "button": _button(),
-            "sparks": np.hstack(_sparks()), "shadow": _shadow()}
+            "sparks": np.hstack(_sparks()), "shadow": _shadow(), "moods": np.hstack(_moods())}
 
 
 def _sign(name: str) -> np.ndarray:
@@ -83,6 +84,35 @@ def _sparks() -> list[np.ndarray]:
             (line, WHITE, WHITE), (line[::-1], WHITE, WHITE)]
     return [np.array([[{".": CLEAR, "x": core, "o": edge}[each] for each in row] for row in rows], np.uint8)
             for rows, core, edge in inks]
+
+
+# What the rivals feel, as `moods.rv` has it in order: two pictures of each.
+MOODS = (
+    (WHITE, ["..............", "..............", "..ww......ww..", ".wwww....wwww.", ".wwww....wwww.", "..www....www..",
+             "...ww....ww...", "...w......w..."]),
+    (WHITE, [".ww........ww.", "wwww......wwww", "wwww......wwww", ".www......www.", "..ww......ww..", "...w......w...",
+             "....w....w....", ".............."]),
+    (YELLOW, ["....wwwww", "....wwwww", "....w...w", "....w...w", "....w...w", ".wwww.www", "wwwwwwwww", ".www..ww."]),
+    (YELLOW, ["...wwwww.", "...wwwww.", "...w...w.", "...w...w.", "...w...w.", "wwww.www.", "wwwwwwww.", ".ww..ww.."]),
+    (BLUE, ["..w......w..", "..w......w..", ".www....www.", ".www....www.", "..w......w..", "............"]),
+    (BLUE, [".w........w.", ".w........w.", "www......www", "www......www", ".w........w.", "............"]),
+    (YELLOW, ["w..w..ww.", "w..w.w..w", "wwww.wwww", "w..w.w..w", "w..w.w..w", ".........", "........."]),
+    (YELLOW, [".........", ".........", "w..w..ww.", "w..w.w..w", "wwww.wwww", "w..w.w..w", "w..w.w..w"]),
+)
+
+
+def _moods() -> list[np.ndarray]:
+    """In the middle of 16 by 16 pixels, with a dark edge to be seen on any ground."""
+    made = []
+    for ink, rows in MOODS:
+        there = np.zeros((16, 16), bool)
+        top, left = (16 - len(rows)) // 2, (16 - len(rows[0])) // 2
+        there[top:top + len(rows), left:left + len(rows[0])] = [[each == "w" for each in row] for row in rows]
+        picture = np.zeros((16, 16, 4), np.uint8)
+        picture[signs.around(there)] = BLACK
+        picture[there] = ink
+        made.append(picture)
+    return made
 
 
 def _shadow() -> np.ndarray:

@@ -32,6 +32,8 @@ SHADOW = (0, 0, 0)
 # The built-in font always has two entries of a palette: white, and a dark blue that
 # only it uses (`INK` and `SHADOW` in `crates/rivet-assets/src/font.rs`).
 WHITE = (255, 255, 255)
+# Chosen by hand, as one colour would do for both of these cars else.
+BLUE, VIOLET = (52, 116, 206), (144, 52, 172)
 SPRITE_INKS = colors.INKS - 1
 DUST_INKS = 2
 
@@ -197,7 +199,7 @@ def sprites(renders: Renders) -> dict[str, np.ndarray]:
             _check_room(f"{paint}{i}", there, shadow)
     points = np.concatenate([lab[there] for car in cars.values() for lab, there, _ in car])
     dusty = np.concatenate([lab[there] for lab, there, _ in puffs])
-    fixed = [np.flatnonzero((colors.GRID == each).all(1)) for each in (SHADOW, WHITE, *marks.INKS)]
+    fixed = [np.flatnonzero((colors.GRID == each).all(1)) for each in (SHADOW, WHITE, BLUE, VIOLET, *marks.INKS)]
     inks = np.concatenate((colors.choose_inks(points, SPRITE_INKS - DUST_INKS - len(fixed)),
                            colors.choose_inks(dusty, DUST_INKS), *fixed))
     inks = np.unique(inks)
@@ -287,12 +289,19 @@ def plain_grass(numbers: np.ndarray) -> tuple[int, int]:
 def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
     """Makes the pictures, the maps and the roads of the game."""
     renders = Renders(renders_in)
-    pictures = {"title": title.picture(renders), **sprites(renders)}
-    for folder in ("gfx", "maps", "src"):
-        (project / folder).mkdir(parents=True, exist_ok=True)
+    _save({"title": title.picture(renders)}, project)
+    write_sprites(renders, project)
+    write_tracks(World(renders).pictures(), project)
+
+
+def write_sprites(renders: Renders, project: pathlib.Path) -> None:
+    """Makes the cars, their dust and the large signs."""
+    _save(sprites(renders), project)
+
+
+def _save(pictures: dict[str, np.ndarray], project: pathlib.Path) -> None:
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    write_tracks(World(renders).pictures(), project)
 
 
 def write_tracks(furrow: list[np.ndarray], project: pathlib.Path) -> None:

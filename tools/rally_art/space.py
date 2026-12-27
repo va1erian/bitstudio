@@ -29,7 +29,7 @@ ROAD = 28
 SCALE = 0.75
 
 HEADINGS = 16
-PAINTS = ("red", "blue", "yellow")
+PAINTS = ("red", "black", "white", "yellow", "violet", "blue")
 CAR_SIDE = 24
 # Where a car stands in its picture, and how far it reaches from there in any
 # heading: up, down, and to either side. `compose.py` checks it.

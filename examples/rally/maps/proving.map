@@ -130,8 +130,8 @@ map 128 128
 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8
 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8 9 9 8 8
 thing car 278 54 number=0 lane=-10
-thing car 291 74 number=1 lane=10
+thing car 317 74 number=1 lane=10
 thing car 304 54 number=2 lane=-10
-thing car 317 74 number=3 lane=10
+thing car 291 74 number=3 lane=10
 thing car 330 54 number=4 lane=-10
-thing car 343 74 number=5 lane=10
+thing car 265 74 number=5 lane=10

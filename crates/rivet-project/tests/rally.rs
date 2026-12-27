@@ -3,6 +3,8 @@
 
 #[path = "rally/laps.rs"]
 mod laps;
+#[path = "rally/people.rs"]
+mod people;
 #[path = "rally/rewards.rs"]
 mod rewards;
 #[path = "rally/scenery.rs"]
@@ -40,8 +42,20 @@ fn is_dark(machine: &dyn Machine) -> bool {
 }
 
 /// The first picture of the race that begins when nobody touches the title.
-fn demonstration(target: Target) -> Box<dyn Machine> {
-    until_the_race(start(Path::new(GAME), target), Pad(0))
+fn demonstration(copy: &Path, target: Target) -> Box<dyn Machine> {
+    until_the_race(start(copy, target), Pad(0))
+}
+
+/// Takes the luck out of a copy: all days are alike, and Diego slides in every corner.
+/// `random` hangs on the time since the machine was turned on, and they load at their own pace.
+fn without_luck(copy: &Path) {
+    replace(copy, "tempers.rv", "DAYS: u16 = 3;", "DAYS: u16 = 0;");
+    replace(
+        copy,
+        "tempers.rv",
+        "MISTAKES: u16 = 8;",
+        "MISTAKES: u16 = 1;",
+    );
 }
 
 /// The same for somebody who holds these buttons at the title.

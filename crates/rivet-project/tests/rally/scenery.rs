@@ -57,6 +57,7 @@ fn scenery_is_there_in_time(name: &str, lead: &str) {
         ("dust.rv", "drift_away"),
         ("air.rv", "fly"),
         ("sparks.rv", "show_sparks"),
+        ("moods.rv", "show_moods"),
     ] {
         let system = format!("system {name} if mode == Mode::Race");
         replace(

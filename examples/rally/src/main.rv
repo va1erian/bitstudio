@@ -5,7 +5,10 @@
 // world.rv     the world on the playfields, drawn at the edges as the camera moves
 // camera.rv    where one looks
 // cars.rv      how cars move, and where they are on the screen
-// drivers.rv   who steers: the player, or a driver that keeps to the road and overtakes
+// drivers.rv   the player's buttons, and how anybody keeps to the road
+// tempers.rv   the five others, as numbers
+// rivals.rv    what they do on the road, and why
+// moods.rv     what they feel, and whom they do not forgive
 // handling.rv  how the player's car handles, in numbers; tools/rally_art/lap.py reads it too
 // drift.rv     what the player can earn: drift, start and slipstream
 // ground.rv    what a car drives on
@@ -14,16 +17,16 @@
 // hud.rv, codriver.rv        what the player is told during a race
 // dust.rv, sparks.rv         what the wheels throw up
 // noises.rv, sound.snd       music and effects, and which may end which
-// roads.rv     the roads, made with the pictures by tools/rally_art
+// roads.rv, paces.rv         the roads and how fast one can be there, made by tools/rally_art
 
 let TITLE = tiles("gfx/title.png");
 
 let AT_TITLE = stage(TITLE);
 let AT_FURROW = stage(
-    LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON,
+    LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
 );
 let AT_PROVING = stage(
-    PROVING_LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON,
+    PROVING_LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
 );
 
 // The title is as wide as the widest screen. A narrower one shows its middle.

@@ -36,6 +36,8 @@ AHEAD, NEAR = 20, 96
 # The steps in the air.
 FLIGHT = 22
 SINE = np.array(tables.sine())
+# The roads, in the order of the game.
+GROUNDS = (layout.GROUND, proving.GROUND)
 
 
 def numbers(source: pathlib.Path) -> dict[str, np.ndarray]:

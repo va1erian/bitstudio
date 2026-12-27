@@ -19,12 +19,14 @@ let mut done_tenths: [u8; 6] = [0; 6];
 
 struct Standing {
     // The player's place, from 1 on, and lap.
-    place: u16 = 6,
+    place: u16 = 5,
     lap: u16 = 1,
     // How many cars have finished.
     finished: u16 = 0,
 }
 let mut standing = Standing {};
+// As they line up, the first in front. Frank always comes last. The maps have their places.
+let GRID: [u16; 6] = [EMMA, BRUNO, CLARA, DIEGO, ADA, FRANK];
 // The cars from the first to the last, and at which place of this list each one is.
 let mut order: [u16; 6] = [0; 6];
 let mut place_of: [u16; 6] = [0; 6];
@@ -39,14 +41,13 @@ fn reset_race() {
     clock.seconds = 0;
     clock.tens = 0;
     clock.minutes = 0;
-    standing.place = CARS;
+    standing.place = CARS - 1;
     standing.lap = 1;
     standing.finished = 0;
     compared = 0;
-    // As they line up.
     for i in 0..CARS {
-        order[i] = CARS - 1 - i;
-        place_of[i] = CARS - 1 - i;
+        order[i] = GRID[i];
+        place_of[GRID[i]] = i;
     }
 }
 
@@ -80,6 +81,7 @@ fn count_stop(car: u16, stop: u16) {
     if finished(car) { return; }
     passed_stops[car] += 1;
     if stop != track.first { return; }
+    if car == FRANK { form[FRANK] += WARMS_UP; }
     if finished(car) {
         standing.finished += 1;
         done_minutes[car] = clock.minutes;

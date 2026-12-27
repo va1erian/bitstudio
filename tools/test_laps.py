@@ -15,6 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "rally_art"))
 import codriver  # noqa: E402
 import lap  # noqa: E402
 import novice  # noqa: E402
+import pace  # noqa: E402
 import roads  # noqa: E402
 
 NOTHING = ("grass " * 8,) * 7
@@ -49,6 +50,23 @@ class Drifts(unittest.TestCase):
                 drifts, grips = (novice.drive(track, at, drifts) for drifts in (True, False))
                 self.assertLess(max(drifts.laps), min(grips.laps) * 0.9)
                 self.assertLess(drifts.grass, 0.05)
+
+
+class Rivals(unittest.TestCase):
+    def test_their_table_is_the_one_of_the_numbers_there_are(self):
+        """Fails after a change to `handling.rv` or a road: `python tools/rally_art/pace.py`."""
+        written = lap.numbers(lap.SOURCES / "paces.rv")
+        speeds, lines = written["SPEEDS"], written["LINES"]
+        for name, (track, at) in lap.tracks().items():
+            with self.subTest(track=name):
+                found_speeds, found_lines = pace.table(track, at)
+                self.assertEqual(speeds[:track.stops].tolist(), found_speeds.tolist())
+                self.assertEqual(lines[:track.stops].tolist(), found_lines.tolist())
+                speeds, lines = speeds[track.stops:], lines[track.stops:]
+
+    def test_a_half_circle_is_one_bend(self):
+        ground = roads.world(("se we ws", "ne start wn"))
+        self.assertEqual({abs(bend) for bend in pace.bends(ground)}, {0, 2})
 
 
 class Signs(unittest.TestCase):

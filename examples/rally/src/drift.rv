@@ -100,12 +100,12 @@ fn mind_slipstream(stop: u16) {
         behind = 0;
         return;
     }
-    let other = order[place - 1];
-    if air[0] == 0 && in_the_way(other, 0, stop, 0) {
+    look_for(order[place - 1], 0, stop);
+    let close = seen.near && seen.before > 6 && seen.before < 40 && seen.right.abs() < 12;
+    if air[0] == 0 && close {
         behind = (behind + 1).min(LONG_BEHIND);
     } else {
-        let near = between(place_x[0], place_x[other]).abs() < 48 && between(place_y[0], place_y[other]).abs() < 40;
-        if behind == LONG_BEHIND && near { give_spurt(0, HALF_SPURT); }
+        if behind == LONG_BEHIND && seen.near && seen.before.abs() < 48 { give_spurt(0, HALF_SPURT); }
         behind = 0;
     }
 }

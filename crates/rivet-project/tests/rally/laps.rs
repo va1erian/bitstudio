@@ -49,9 +49,10 @@ fn keeps_up_with_the_pc(
     );
 }
 
-fn shows_a_demonstration(target: Target) {
-    let machines = [Target::Pc, target].map(demonstration);
-    let [pc, console] = machines;
+fn shows_a_demonstration(name: &str, target: Target) {
+    let copy = with_spy(name, "");
+    without_luck(&copy);
+    let [pc, console] = [Target::Pc, target].map(|target| demonstration(&copy, target));
     keeps_up_with_the_pc(pc, console, &Script::default(), STARTING + LAP);
 }
 
@@ -60,6 +61,7 @@ fn shows_a_demonstration(target: Target) {
 fn shows_a_player(name: &str, target: Target) {
     let copy = with_spy(name, "");
     choose_track(&copy, 1);
+    without_luck(&copy);
     replace(&copy, "cars.rv", "part(i, j, x, y);", "");
     let race = |target| until_the_race(start(&copy, target), Pad(Button::Start as u16));
     keeps_up_with_the_pc(race(Target::Pc), race(target), &keys(1), last_step(1));
@@ -67,12 +69,12 @@ fn shows_a_player(name: &str, target: Target) {
 
 #[test]
 fn the_mega_drive_keeps_up_with_the_pc() {
-    shows_a_demonstration(Target::MegaDrive);
+    shows_a_demonstration("rally-md", Target::MegaDrive);
 }
 
 #[test]
 fn the_super_nintendo_keeps_up_with_the_pc() {
-    shows_a_demonstration(Target::Snes);
+    shows_a_demonstration("rally-snes", Target::Snes);
 }
 
 #[test]

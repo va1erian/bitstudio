@@ -1,0 +1,64 @@
+// What the others feel, as a sign above the car, and whom they do not forgive.
+
+// Steam, a note, drops of sweat and a laugh, with two pictures each.
+let MOODS = image("gfx/moods.png", 16, 16, 2);
+let STEAM: u8 = 0;
+let NOTE: u8 = 2;
+let DROPS: u8 = 4;
+let LAUGH: u8 = 6;
+
+// A line of a Super Nintendo has room for all cars, their dust, and two signs. So there are
+// two at a time, each with whose it is and the frames it still has.
+let mut feeling: [u16; 2] = [0; 2];
+let mut mood: [u8; 2] = [0; 2];
+let mut mood_left: [u8; 2] = [0; 2];
+
+// Who hit them last, and the looks around until that is forgotten: ten seconds.
+let mut grudge: [u16; 6] = [0; 6];
+let mut grudge_left: [u8; 6] = [0; 6];
+let REMEMBERS: u8 = 37;
+// The frames for which one sees it.
+let ANGRY: u8 = 90;
+
+fn feel(car: u16, what: u8, time: u8) {
+    let first = mood_left[0] > 0;
+    let place: u16 = if first && feeling[0] != car { 1 } else { 0 };
+    // Whoever comes third keeps it to themselves.
+    if mood_left[place] > 0 && feeling[place] != car { return; }
+    feeling[place] = car;
+    mood[place] = what;
+    mood_left[place] = time;
+}
+
+// Two cars touch, and one of them minds: each in their own way, but Clara shows nothing, and
+// the player knows how it feels. It is the fault of the one behind, and always of Bruno.
+fn blame(a: u16, b: u16) {
+    let by_a = a == BRUNO || (b != BRUNO && place_of[a] > place_of[b]);
+    if by_a { remember(b, a); } else { remember(a, b); }
+}
+
+fn remember(victim: u16, other: u16) {
+    if grudge_left[victim] > 0 && grudge[victim] == other { return; }
+    grudge[victim] = other;
+    grudge_left[victim] = REMEMBERS;
+    if victim == BRUNO {
+        feel(BRUNO, STEAM, ANGRY);
+    } else if victim == DIEGO {
+        feel(DIEGO, LAUGH, ANGRY);
+    } else if victim == EMMA {
+        feel(EMMA, NOTE, ANGRY);
+    } else if victim == FRANK {
+        feel(FRANK, DROPS, ANGRY);
+    }
+}
+
+system show_moods if mode == Mode::Race {
+    for i in 0..2 {
+        if mood_left[i] > 0 {
+            mood_left[i] -= 1;
+            let car = feeling[i];
+            let look = mood[i] + (frames >> 3 & 1) as u8;
+            screen.draw(MOODS, look, on_screen_x(car) - 8, on_screen_y(car) - 30, 0);
+        }
+    }
+}

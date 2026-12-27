@@ -10,31 +10,39 @@ let PUFF_X: i16 = 8;
 let PUFF_Y: i16 = 11;
 
 // A line of the screen of a Super Nintendo has room for 34 tiles of sprites: all cars, 3
-// wide, and as many puffs, 2 wide, need 30.
-let PUFFS: u16 = 6;
+// wide, these puffs and two signs, 2 wide, need 30. The first puff is the player's, and the
+// others share the rest.
+let PUFFS: u16 = 4;
 // Entities would have to be sorted with the cars, which takes long.
-let mut puff_x: [i16; 6] = [0; 6];
-let mut puff_y: [i16; 6] = [0; 6];
-let mut puff_age: [u8; 6] = [0; 6];
+let mut puff_x: [i16; 4] = [0; 4];
+let mut puff_y: [i16; 4] = [0; 4];
+let mut puff_age: [u8; 4] = [0; 4];
 // A slow car raises none.
-let mut puff_shown: [bool; 6] = [false; 6];
+let mut puff_shown: [bool; 4] = [false; 4];
 
 fn no_dust() {
     for i in 0..PUFFS {
         puff_shown[i] = false;
-        // The cars take turns.
-        puff_age[i] = i as u8 * 4;
+        // Not all of them at once.
+        puff_age[i] = i as u8 * 8;
     }
+    oldest = PUFFS - 1;
 }
 
-// The next puff of a car, whose last one is gone.
-fn raise_dust(i: u16, heading: u8, fast: bool) {
+// The puff of the others that is gone next. They all last as long, so it is always the same
+// way around.
+let mut oldest: u16 = 1;
+
+// The next puff of a car, once there is one to have.
+fn raise_dust(e: Entity, car: u16) {
+    let i = if car == 0 { 0 } else { oldest };
+    if puff_age[i] < GONE { return; }
+    if car != 0 { oldest = if i == PUFFS - 1 { 1 } else { i + 1 }; }
+    let heading = (e[Car].heading >> 8) as u8;
     puff_age[i] = 0;
-    puff_shown[i] = fast;
-    if fast {
-        puff_x[i] = place_x[i] - (east(heading) * 5 >> 5);
-        puff_y[i] = place_y[i] - (south(heading) * 4 >> 5);
-    }
+    puff_shown[i] = e[Car].speed > 1.0;
+    puff_x[i] = place_x[car] - (east(heading) * 5 >> 5);
+    puff_y[i] = place_y[car] - (south(heading) * 4 >> 5);
 }
 
 system drift_away if mode == Mode::Race {
