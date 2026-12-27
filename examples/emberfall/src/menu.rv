@@ -373,6 +373,7 @@ fn menu_train(user: i16) {
     if which < 0 { return; }
     let magic = knows(user, Spell::Quake);
     rise(user, ALL_STATS[which]);
+    if guest_here { marn_keeps_up(); }
     play(LEVEL_UP);
     draw_stats(user);
     stats_line();

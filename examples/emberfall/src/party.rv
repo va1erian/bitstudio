@@ -99,8 +99,9 @@ fn level_price(who: i16) -> i32 {
     4 * level * level * level + 11
 }
 
+// A guest buys nothing: what is learnt in that seat belongs to whoever comes back to it.
 fn can_rise(who: i16) -> bool {
-    hero.xp[who] >= level_price(who)
+    !is_guest(who) && hero.xp[who] >= level_price(who)
 }
 
 // Which stats a ranger who comes late has trained, one after the other.

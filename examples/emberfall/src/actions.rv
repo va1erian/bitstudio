@@ -43,6 +43,8 @@ enum Flag {
     BoyHome,
     // The youngest of the Collectors: see `collectors.rv`.
     IlkaOnce, IlkaTwice, IlkaThrice,
+    // Chapter 5: Finn has his coat back.
+    FinnDressed,
     // Chapter 6: Low Harbour, the ball, and what was in the safe.
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,

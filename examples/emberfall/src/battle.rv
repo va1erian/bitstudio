@@ -146,7 +146,7 @@ fn spoils() {
     let mut gold = 0;
     for i in 0..foes.size {
         if foes.left[i] || foes.glass[i] { continue; }
-        xp += FOE_XP[foes.kind[i]];
+        xp += experience(foes.kind[i]);
         gold += FOE_GOLD[foes.kind[i]];
     }
     party.gold += gold as i32;

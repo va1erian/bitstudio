@@ -66,9 +66,10 @@ thing sight 400 224 says=cold_heap wide=3 high=2
 thing sight 48 240 says=cold_heap wide=3 high=2
 thing sight 320 128 says=rent_wall wide=5
 thing sight 448 96 says=slag_sign
-thing someone 432 112 look=DEN_FOLK row=1 says=carter dir=Dir::Down
+thing someone 224 336 look=ROAD_FOLK row=0 says=old_tam dir=Dir::Right
 thing treasure 464 144 flag=Flag::ChestSlag1 item=Item::Tonic
 thing treasure 48 272 flag=Flag::ChestSlag2 gold=60
+thing collector 288 224 dir=Dir::Left
 thing cold_light 384 208 group=Group::Mine
 thing cold_light 464 160 group=Group::Mine
 thing cold_light 80 144 group=Group::Mine
