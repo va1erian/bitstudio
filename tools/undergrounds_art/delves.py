@@ -1,0 +1,261 @@
+"""The rules by which delves are made, tried on many of them.
+
+    python tools/undergrounds_art/delves.py --campaigns 400
+
+It prints the numbers that `docs/undergrounds/delves.md` quotes. Every delve is walked, with its
+keys, from the door to the job and back after the Turn; one that cannot be is a mistake here.
+"""
+
+import argparse
+import collections
+import dataclasses
+import random
+import statistics
+
+WIDE, HIGH = 4, 3
+
+# Seconds that a room takes on the way in, by what it is. First guesses.
+SECONDS = {"fight": 55, "crossing": 40, "riddle": 70, "store": 25, "hearth": 20, "guest": 45, "stairs": 15, "door": 20, "job": 170}
+# What the rooms of a delve are, beside its door, stairs, key rooms and job.
+BAG = ["fight", "crossing", "riddle", "fight", "store", "crossing", "fight", "hearth", "guest"]
+# Seconds that a room takes on the way out, and what the job makes of it.
+BACK, SLOW = 24, {"fetch": 1.3, "find": 1.2, "quiet": 1.0, "chart": 0.9, "mend": 1.0, "bring": 1.0, "catch": 1.3, "guide": 1.2}
+# Minutes between delves: the desk before, the reckoning after.
+OFFICE = 2.5
+
+Edge = frozenset
+
+
+@dataclasses.dataclass
+class Storey:
+    """A floor of a delve: rooms by their place, and the ways between them."""
+
+    entry: tuple
+    end: tuple
+    path: list
+    kinds: dict = dataclasses.field(default_factory=dict)
+    ways: set = dataclasses.field(default_factory=set)
+    # Shutters open only from their deeper side: a room, and the one that it leads back to.
+    shutters: dict = dataclasses.field(default_factory=dict)
+    lock: Edge | None = None
+    key: tuple | None = None
+    fallen: set = dataclasses.field(default_factory=set)
+    # The way through it before the Turn and after.
+    inward: list = dataclasses.field(default_factory=list)
+    outward: list = dataclasses.field(default_factory=list)
+
+
+def beside(at):
+    x, y = at
+    around = ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+    return [(a, b) for a, b in around if 0 <= a < WIDE and 0 <= b < HIGH]
+
+
+def walk(dice, start, length):
+    """A way of `length` rooms that crosses none of its own, or none."""
+    path = [start]
+    while len(path) < length:
+        free = [at for at in beside(path[-1]) if at not in path]
+        if not free:
+            return None
+        path.append(dice.choice(free))
+    return path
+
+
+def search(start, goal, ways):
+    """The shortest way between two rooms."""
+    came, line = {start: None}, collections.deque([start])
+    while line:
+        at = line.popleft()
+        if at == goal:
+            way = [at]
+            while came[way[-1]] is not None:
+                way.append(came[way[-1]])
+            return way[::-1]
+        for other in beside(at):
+            if other not in came and Edge((at, other)) in ways:
+                came[other] = at
+                line.append(other)
+    return None
+
+
+def storey(dice, start, rooms) -> Storey | None:
+    path = walk(dice, start, dice.randint(5, 6))
+    if path is None:
+        return None
+    made = Storey(path[0], path[-1], path)
+    made.ways = {Edge(pair) for pair in zip(path, path[1:])}
+    order = {at: number for number, at in enumerate(path)}
+    # Rooms beside the way, none behind the last one: the job is an end.
+    while len(order) < rooms:
+        free = [(at, new) for at in order if at != path[-1] for new in beside(at) if new not in order]
+        if not free:
+            return None
+        at, new = dice.choice(free)
+        made.ways.add(Edge((at, new)))
+        order[new] = order[at] + 0.5
+    # A lock on the way, and its key in a room beside it that one gets to before.
+    side = [at for at in order if at not in path]
+    locks = [(i, at) for i in range(2, len(path)) for at in side if order[at] < i - 0.4]
+    if not locks:
+        return None
+    i, made.key = dice.choice(locks)
+    made.lock = Edge((path[i - 1], path[i]))
+    # Shutters: from a deeper room back to an earlier one that is beside it.
+    chances = [(at, other) for at in order for other in beside(at)
+               if other in order and order[at] >= order[other] + 1.5 and Edge((at, other)) not in made.ways]
+    dice.shuffle(chances)
+    made.shutters = dict(chances[:2])
+    made.kinds = dict.fromkeys(order)
+    return made if made.shutters and turn(dice, made) else None
+
+
+def turn(dice, made: Storey) -> bool:
+    """After the job, ways that one came by fall shut, and all shutters open. The way out has to
+    be another one, and neither short nor long."""
+    locked = made.ways - {made.lock}
+    to_key = search(made.entry, made.key, locked)
+    onward = search(made.key, made.end, made.ways)
+    if to_key is None or onward is None:
+        return False
+    made.inward = to_key + onward[1:]
+    after = made.ways | {Edge(pair) for pair in made.shutters.items()}
+    # Beside the shutters, the Turn opens up to two walls between rooms that are there.
+    walls = [Edge((at, other)) for at in made.kinds for other in beside(at) if other in made.kinds]
+    walls = sorted({wall for wall in walls if wall not in after}, key=lambda wall: sorted(wall))
+    dice.shuffle(walls)
+    after |= set(walls[:2])
+    path_ways = [Edge(pair) for pair in zip(made.path, made.path[1:])]
+    best = None
+    for one in path_ways:
+        for other in path_ways:
+            way = search(made.end, made.entry, after - {one, other})
+            if way is None or not 3 <= len(way) <= 7:
+                continue
+            fresh = sum(Edge(pair) not in made.ways for pair in zip(way, way[1:]))
+            if best is None or fresh > best[0]:
+                best = (fresh, {one, other}, way)
+    if best is None or best[0] == 0:
+        return False
+    _, made.fallen, made.outward = best
+    return True
+
+
+def delve(dice, storeys=2, rooms=8) -> list[Storey]:
+    """The floors of a delve. Each begins where the stairs of the last one end."""
+    while True:
+        made, start = [], (dice.randrange(WIDE), 0)
+        for _ in range(storeys):
+            floor = next((one for one in (storey(dice, start, rooms) for _ in range(60)) if one), None)
+            if floor is None:
+                break
+            made.append(floor)
+            start = floor.end
+        if len(made) == storeys:
+            furnish(dice, made)
+            return made
+
+
+def furnish(dice, floors):
+    """Says what each room is, from a bag, so that no kind is missing or comes too often."""
+    bag = []
+    for number, floor in enumerate(floors):
+        last = number == len(floors) - 1
+        for at in floor.kinds:
+            if at == floor.entry:
+                floor.kinds[at] = "door" if number == 0 else "stairs"
+            elif at == floor.end:
+                floor.kinds[at] = "job" if last else "stairs"
+            else:
+                bag = bag or dice.sample(BAG, len(BAG))
+                kind = bag.pop()
+                # A key wants something done for it.
+                floor.kinds[at] = "riddle" if at == floor.key and kind in ("hearth", "store") else kind
+
+
+def check(floors) -> None:
+    for floor in floors:
+        assert search(floor.entry, floor.key, floor.ways - {floor.lock}), "the key is behind its lock"
+        assert search(floor.key, floor.end, floor.ways), "no way to the end"
+        assert floor.outward[0] == floor.end and floor.outward[-1] == floor.entry, "no way out"
+        assert not {Edge(pair) for pair in zip(floor.outward, floor.outward[1:])} & floor.fallen, "a fallen way"
+
+
+def minutes(floors, job, side=0.5) -> tuple:
+    """How long the way in takes, the job, and the way out, with `side` of the rooms beside the way."""
+    way_in = job_time = 0.0
+    for floor in floors:
+        walked = set(floor.inward)
+        for at, kind in floor.kinds.items():
+            share = 1.0 if at in walked else side
+            if kind == "job":
+                job_time += SECONDS[kind]
+            else:
+                way_in += SECONDS[kind] * share
+        # Rooms that one walks through again on the way to the lock.
+        way_in += 8 * (len(floor.inward) - len(walked))
+    out = sum(len(floor.outward) for floor in floors) * BACK * SLOW[job]
+    return way_in / 60, job_time / 60, out / 60
+
+
+# The twelve contracts of the story, as `delves.md` has them: a region, a job, its floors.
+STORY = (("cellars", "fetch", 2), ("cellars", "quiet", 2), ("drowned", "find", 2), ("drowned", "chart", 2),
+         ("works", "mend", 2), ("cellars", "bring", 2), ("works", "catch", 2), ("ice", "guide", 2),
+         ("drowned", "fetch", 2), ("ice", "quiet", 2), ("works", "find", 2), ("ice", "bring", 3))
+
+
+def campaign(dice, own: int, common: int) -> list[int]:
+    """How many rooms of each delve show a pattern that was seen before, with `own` patterns for each
+    region and `common` ones. Used ones go to the end of their pile."""
+    piles = {region: dice.sample(range(own), own) for region, _, _ in STORY}
+    shared, seen, again = dice.sample(range(common), common), set(), []
+    for region, _, storeys in STORY:
+        count, repeats = 0, 0
+        for floor in delve(dice, storeys):
+            count += len(floor.kinds)
+        for number in range(count):
+            pile, name = (shared, "all") if number % 4 == 3 else (piles[region], region)
+            pattern = pile.pop(0)
+            pile.append(pattern)
+            repeats += (name, pattern) in seen
+            seen.add((name, pattern))
+        again.append(repeats)
+    return again
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--campaigns", type=int, default=400)
+    count = parser.parse_args().campaigns
+    dice = random.Random(1)
+    times, fresh, outs = collections.defaultdict(list), [], []
+    for _ in range(count):
+        for _, job, storeys in STORY:
+            floors = delve(dice, storeys)
+            check(floors)
+            times[job, storeys].append(minutes(floors, job))
+            for floor in floors:
+                ways = [Edge(pair) for pair in zip(floor.outward, floor.outward[1:])]
+                fresh.append(sum(way not in floor.ways for way in ways) / len(ways))
+                outs.append(len(floor.outward))
+    print(f"{count * len(STORY)} delves, all of them walked in and out")
+    total = []
+    for (job, storeys), rows in times.items():
+        parts = [statistics.mean(column) for column in zip(*rows)]
+        whole = sorted(sum(row) + OFFICE for row in rows)
+        total.append(whole[len(whole) // 2])
+        spread = f"{whole[len(whole) // 10]:.0f} to {whole[len(whole) * 9 // 10]:.0f}"
+        print(f"  {job:6} {storeys} floors: in {parts[0]:4.1f}  job {parts[1]:3.1f}  out {parts[2]:3.1f}  "
+              f"with the office {sum(parts) + OFFICE:4.1f} minutes, 8 of 10 within {spread}")
+    story = sum(statistics.mean(sum(row) + OFFICE for row in times[job, storeys]) for _, job, storeys in STORY)
+    print(f"the story: {story / 60:.1f} hours")
+    print(f"ways out: {statistics.mean(outs):.1f} rooms a floor, {statistics.mean(fresh):.0%} of the doors new")
+    for own, common in ((12, 12), (24, 16), (36, 16), (36, 24), (48, 24)):
+        runs = [campaign(dice, own, common) for _ in range(20)]
+        by_delve = [statistics.mean(column) for column in zip(*runs)]
+        print(f"patterns {own} a region + {common}: {4 * own + common} in all, seen before in each delve: "
+              + " ".join(f"{value:.0f}" for value in by_delve))
+
+
+if __name__ == "__main__":
+    main()
