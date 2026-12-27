@@ -136,6 +136,7 @@ fn oona_tells_of_the_cities() {
 }
 
 fn eskil() {
+    if last_words(Folk::Eskil) { return; }
     talk("Eskil", "I could not see anything. But somebody was there, left, and right, the whole time. Was that you?");
 }
 
@@ -161,7 +162,7 @@ fn back_to_haven() {
 }
 
 fn haven_innkeeper() {
-    talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra.");
+    if !last_words(Folk::Bede) { talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra."); }
     if !ask("Stay for the night?") { return; }
     if pay(20) {
         rest();
@@ -176,12 +177,13 @@ fn after_waking_in_haven() {
 }
 
 fn haven_merchant() {
-    talk("Runa", "I was a smith. Now I hit cold iron and shout at it. What you see is from better days.");
+    if !last_words(Folk::Runa) { talk("Runa", "I was a smith. Now I hit cold iron and shout at it. What you see is from better days."); }
     shop(Shop::Haven);
     talk("Runa", "Keep moving out there. The ones who stop are still standing.");
 }
 
 fn gambler_in_the_dark() {
+    if last_words(Folk::Nils) { return; }
     talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. A hundred times three sixes! I am very lonely.");
     if !ask("Hold the blade over his table?") { return; }
     say("He rolls. Three sixes. He looks at them, and then at you, and then he rolls again. Three sixes.");

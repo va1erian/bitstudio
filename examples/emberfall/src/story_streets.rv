@@ -27,6 +27,7 @@ fn farmer() {
 
 // He has been to the inn, where one of the crystals is.
 fn doubter() {
+    if last_words(Folk::Anton) { return; }
     if is(Flag::MetKeeper) {
         talk("Anton", "Saltmere has one of those crystals, too? In the inn, like ours? So they float, they glitter, and they like beds.");
     } else {
@@ -61,6 +62,7 @@ fn angler() {
 }
 
 fn gossip() {
+    if last_words(Folk::Ilse) { return; }
     if is(Flag::HeardOfCities) {
         talk("Ilse", "Brightholm, Oster, and nobody hears from Low Harbour? Whoever has that many fires must be terribly cold. That is what I say.");
     } else if is(Flag::NewsHeard) {
@@ -73,6 +75,7 @@ fn gossip() {
 }
 
 fn watchman() {
+    if last_words(Folk::Watchman) { return; }
     if is(Flag::HeardOfCities) {
         talk("Guard", "I am to ask every gentleman what he wants the light for. So far it was always for a pipe. Whoever has only one glove has to show me the other.");
     } else if is(Flag::FlameBack) {
@@ -83,6 +86,7 @@ fn watchman() {
 }
 
 fn guard() {
+    if last_words(Folk::Salute) { return; }
     if !is(Flag::MetCaptain) {
         talk("Guard", "New here? Then speak with Captain Ysra, at the gate of the castle. It is up the street. You cannot miss it, it is a castle.");
     } else if party.size < 3 {

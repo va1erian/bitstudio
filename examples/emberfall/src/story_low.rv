@@ -35,6 +35,7 @@ fn low_wall() {
 }
 
 fn frozen_wall() {
+    if takes_the_coins() { return; }
     if last_frozen_wall() { return; }
     if is(Flag::WallTold) { say("Forty people with lamp oil, hammers and hot soup. Coins lie on the cobbles by the basketful. Nobody picks one up."); return; }
     say("Ice. The sea is on the other side, and it is not frozen. This comes from the inside.");
@@ -66,7 +67,7 @@ fn nell() {
 
 fn nell_and_the_wall() {
     talk("Nell", "What splendid boots! Would you stand a little further to the left in them? There is a drop there. It is new.");
-    talk("Nell", "Every morning I knock on the wall, and it answers. Since the spring it answers in another voice. I have written to Madam about it, eleven times.");
+    talk("Nell", "Every morning I knock on the wall, and it answers. Since the spring it answers in another voice. I have written to Madam about it, fourteen times.");
     talk("Nell", "She has thanked me for my handwriting.");
     if is(Flag::WallKnown) { return; }
     set(Flag::WallKnown);

@@ -10,10 +10,17 @@ let EIRA = image("gfx/eira.png", 24, 32);
 let EYE = image("gfx/eye.png", 16, 16);
 let AT_THE_TOP = stage(TOWER_TOP, HEROES, EIRA, VAIL, EYE, EFFECTS);
 
+// How far they have got: she has the notebook, and what the party has looked at while she reads.
+// There is no way back to a crystal from here, so it need not be saved.
+struct Visit { reads: bool, seen: [bool; 3] }
+let mut visit = Visit {};
+
 fn enter_top() {
     stop_music();
     silent = true;
     if chapter == 9 { before_eira(); return; }
+    visit.reads = false;
+    for i in 0..3 { visit.seen[i] = false; }
     wait(70);
     say("A girl sits on the floor, and holds a hand that is longer than she is.");
     say("The rest of it is as large as a house. It is grey, and it breathes.");
@@ -21,19 +28,24 @@ fn enter_top() {
     talk("Eira", "You are late.");
     wait(40);
     talk("Eira", "It is all right. Everybody is.");
-    go_to_the_table();
-    she_reads_the_notebook();
+}
+
+// Whoever goes to her gives her the book. While she reads it there is time to look around.
+fn eira() {
+    if !visit.reads {
+        she_reads_the_notebook();
+        visit.reads = true;
+        return;
+    }
+    if !has_seen_all() {
+        say("She reads. Her own hand is white, up to the wrist. She does not let go of the other one, not even to turn a page.");
+        return;
+    }
     she_tells();
     she_asks();
     she_calls_them_back();
     show_fires_going_out();
     run(long_night);
-}
-
-fn go_to_the_table() {
-    for i in 0..2 { lead_on(Dir::Up); }
-    for i in 0..2 { lead_on(Dir::Left); }
-    leader[Walk].dir = Dir::Up;
 }
 
 // The party walks a step, one behind the other.
@@ -42,14 +54,52 @@ fn lead_on(dir: Dir) {
     while leader[Walk].left > 0 { wait(1); }
 }
 
+// ---- What there is to see ----
+
+fn has_seen_all() -> bool { visit.seen[0] && visit.seen[1] && visit.seen[2] }
+
+// Marks something as seen, and says whether she tells something about it now.
+fn is_new_here(which: i16) -> bool {
+    if !visit.reads || visit.seen[which] { return false; }
+    visit.seen[which] = true;
+    true
+}
+
+fn thirty_rows() {
+    say("Strokes on the wall, in rows of ten, as high as a girl can reach. There are thirty rows.");
+    if is_new_here(0) { talk("Eira", "Those are the springs. I listened for them, every time."); after_a_look(); }
+}
+
+fn sisters_table() {
+    say("A pen lies on the table. It is a very small one.");
+    if is_new_here(1) {
+        talk("Eira", "My sister could write. They asked for seven flames, until spring, and she wrote it down, so that it would be proper.");
+        after_a_look();
+    }
+}
+
+fn the_sleeper() {
+    say("She breathes in. One waits. She breathes out.");
+    if is_new_here(2) {
+        talk("Eira", "There were seven of them, and they were freezing. They found her here, and she was warm. She did not say no.");
+        after_a_look();
+    }
+}
+
+fn after_a_look() {
+    if !has_seen_all() { return; }
+    wait(40);
+    say("Eira shuts the book, and looks at you.");
+}
+
 // ---- What is open ----
 
 // How many debts she reads one by one, before she turns the pages faster.
 let READ_ALOUD: i16 = 5;
 
 fn she_reads_the_notebook() {
-    talk("Eira", "Sit down. It is a long way up here. May I see your book?");
-    say("Bran lays it on the table. The letter from Emberfall lies on top.");
+    talk("Eira", "It is a long way up here. May I see your book?");
+    say("Bran gives it to her. The letter from Emberfall lies on top.");
     say("She puts the letter aside, face up, and turns the first page.");
     wait(40);
     let count = read_open_debts();
@@ -70,13 +120,17 @@ fn she_reads_the_notebook() {
     wait(70);
     talk("Eira", "I know.");
     wait(70);
+    say("Then she turns back to the first page. She wants to read all of it, and there is time to look around.");
 }
+
+// What nobody can have paid before they come to her: a bell and a throw, both from her own street.
+fn is_from_hearthrow(debt: i16) -> bool { debt == Debt::Bell as i16 || debt == Debt::Throw as i16 }
 
 // Reads what is open, but for Oona's flame, which comes last. Says how much it was.
 fn read_open_debts() -> i16 {
     let mut count = 0;
     for i in 0..DEBTS as i16 {
-        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 { continue; }
+        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 || is_from_hearthrow(i) { continue; }
         count += 1;
         if count <= READ_ALOUD { read_debt(i); }
     }
@@ -118,14 +172,10 @@ fn she_reads_the_receipts() {
 // ---- Her own story ----
 
 fn she_tells() {
-    talk("Eira", "There were seven of them, and they were freezing. My sister could write. They found her here, and she was warm.");
-    talk("Eira", "They asked whether they might borrow some fire. Seven flames, until spring. My sister wrote it down, so that it would be proper.");
     talk("Eira", "Somebody had to stay, as a pledge. I was twelve. I held her hand, so that she would not be alone.");
     wait(50);
-    talk("Eira", "Then it was spring. I listened for them. I have listened to three hundred springs.");
-    talk("Eira", "Later others came, with one ember in a pot. They had asked at six doors. They are called the Pale Hand now, and they are always polite.");
+    talk("Eira", "Then it was spring. Later others came, with one ember in a pot. They had asked at six doors. They are called the Pale Hand now, and they are always polite.");
     wait(80);
-    say("Her own hand is white, up to the wrist. She has not let go once while she spoke.");
     talk("Eira", "She has never said a word. She is so cold. I think that she is waiting for her fire. So I have sent for it.");
     wait(50);
 }
@@ -141,7 +191,7 @@ fn she_asks() {
     } else {
         say("She nods, and waits. She has time.");
         wait(150);
-        say("The letter lies on the table between them. It can be read from both sides.");
+        say("The letter lies on the table. It can be read from both sides.");
         wait(90);
     }
     screen.fade(11);

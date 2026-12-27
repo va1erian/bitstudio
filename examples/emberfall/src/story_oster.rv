@@ -1,5 +1,5 @@
 // Oster, the town of iron, and the Slag Road from its pier. Everybody shouts there, as the
-// forges are loud, and nobody has felt their fingers since the autumn.
+// forges are loud, and nobody has felt their fingers since the spring.
 
 // ---- Coming and going ----
 
@@ -108,6 +108,7 @@ fn tin() {
 }
 
 fn carter() {
+    if last_words(Folk::Dell) { return; }
     talk("Dell", "The road is full of cold lights. They look at you, and you forget what you came for. I came for... something with a handle.");
 }
 

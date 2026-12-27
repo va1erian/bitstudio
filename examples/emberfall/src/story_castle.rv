@@ -35,7 +35,7 @@ fn king() {
 }
 
 fn give_the_quest() {
-    talk("King Aldric", "So you are the ones my captain trusts. She does not trust me with a candle.");
+    talk("King Aldric", "So you are the ones my captain trusts. She does not trust me with a candle. The one in the helmet... have I met you? No? No.");
     talk("King Aldric", "A wyrm has swallowed our flame. It sleeps in a cave in the far east, and I had the cave closed with my seal.");
     talk("King Aldric", "There must be an ember left in the beast. Bring it back, and Emberfall will burn again. In the good way.");
     if ask("Will you go into the cave?") {
@@ -83,7 +83,7 @@ fn captain_at_court() {
     } else if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("Captain Ysra", "I am having the gate looked after. The hinges, the bar, the stones. No, I do not know why. That is when one does it.");
     } else if is(Flag::MetKeeper) {
-        talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
+        talk("Captain Ysra", "One white glove? I put one like that out into the rain, a week before our fire went. He thanked me for my time.");
     } else if is(Flag::HasBoat) {
         talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
     } else if is(Flag::NewsHeard) {
@@ -95,6 +95,20 @@ fn captain_at_court() {
 
 fn steward() {
     if no_fires() { steward_by_night(); return; }
+    if !last_words(Folk::Wynn) { steward_greets(); }
+    if !ask("Rest in the guest room?") { return; }
+    talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
+    heal_party();
+    play(HEAL);
+    trip.area = Area::Castle;
+    trip.x = 4;
+    trip.y = 26;
+    trip.dir = Dir::Down;
+    run(travel);
+    run(after_guest_room);
+}
+
+fn steward_greets() {
     if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("Lady Wynn", "Four hundred candles. I have begun to count the other things, too: blankets, buckets, doors that shut. One sleeps better.");
     } else if is(Flag::MetKeeper) {
@@ -108,16 +122,6 @@ fn steward() {
     } else {
         talk("Lady Wynn", "Welcome to the castle. The king is straight ahead. Follow the carpet, it is the only warm thing here.");
     }
-    if !ask("Rest in the guest room?") { return; }
-    talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
-    heal_party();
-    play(HEAL);
-    trip.area = Area::Castle;
-    trip.x = 4;
-    trip.y = 26;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_guest_room);
 }
 
 fn after_guest_room() {
@@ -126,6 +130,7 @@ fn after_guest_room() {
 
 fn hall_guard() {
     if no_fires() { talk("Guard", "Good evening."); return; }
+    if last_words(Folk::HallGuard) { return; }
     if is(Flag::NewsHeard) {
         talk("Guard", "My cousin lives beyond the sea. She writes that she eats everything raw now. Even the bread.");
     } else if is(Flag::FlameBack) {
@@ -139,6 +144,7 @@ fn hall_guard() {
 
 fn other_hall_guard() {
     if no_fires() { talk("Guard", "We still take turns. It helps."); return; }
+    if last_words(Folk::OtherGuard) { return; }
     if is(Flag::FlameBack) {
         talk("Guard", "I have stood here for a year, and nobody has attacked. You are welcome.");
     } else {
@@ -208,6 +214,7 @@ fn book_of_the_flame() {
     if reads_here(0) { return; }
     say("'Of the Fallen Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
     say("'As long as one of them burns, a spark will catch anywhere. Should all of them go out...' The rest is burnt.");
+    if is(Flag::StarHome) { say("Somebody has written on, beside the burnt edge: '...ask somebody.' It is Lyra's hand."); }
 }
 
 fn book_of_the_hand() {

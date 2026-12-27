@@ -1,0 +1,196 @@
+// Three debts that nobody has asked for, and that take the whole journey: the bell of Hearthrow,
+// which is in everybody's pockets by now, the top of the north face, and a throw that has been
+// covered by a hand for a hundred years.
+
+// The frame without a bell, the bell in it, and the bell as it swings.
+let BELL_FRAME = image("gfx/bell_frame.png", 32, 32);
+
+// ---- One bell, in small coins ----
+
+@place(near, BELL_FRAME, 0, -8, -28)
+fn bell_of_hearthrow(x: i16, y: i16) -> Entity {
+    let e = thing(BELL_FRAME, if is(Flag::BellHung) { 1 } else { 0 }, x >> 4, y >> 4, bell_frame);
+    // So high that one sees it swing behind whoever rings it.
+    e[At].y -= 12;
+    e
+}
+
+fn bell_frame() {
+    if is(Flag::BellHung) {
+        if !is(Flag::StarHome) { say("The bell hangs in its frame. Nobody has rung it yet. One does not wake people like that."); }
+        else if ask("Ring the bell?") { ring_for_supper(); }
+        return;
+    }
+    if is(Flag::BellCast) { hang_the_bell(); return; }
+    say("A frame for a bell. The rope has been coiled up, and swept around. There is no bell.");
+    owe(Debt::Bell);
+}
+
+// Where the cold coins come from. Tace says so when somebody has seen the frame.
+fn tace_and_the_bell() -> bool {
+    if !owes(Debt::Bell) || is(Flag::BellExplained) { return false; }
+    set(Flag::BellExplained);
+    talk("Tace", "The bell? We had to pay for the errands with something. It was the only thing here that one could make small.");
+    say("Finn takes a cold coin out of his pocket, and lets it fall. It does not sound like money.");
+    true
+}
+
+// They lie at the wall of Low Harbour, where they were paid for a flame.
+fn takes_the_coins() -> bool {
+    if !comes(Keeper::Harbourmaster) || !owes(Debt::Bell) || is(Flag::CoinsTaken) { return false; }
+    say("Baskets of cold coins stand below the wall. By now one may take as many as one likes. Nobody does.");
+    if ask("Take a basket along?") {
+        set(Flag::CoinsTaken);
+        say("Finn and Bran carry it between them. With every step it rings a little.");
+    }
+    true
+}
+
+fn ida_casts_the_bell() -> bool {
+    if !comes(Keeper::Grell) || !is(Flag::CoinsTaken) || is(Flag::BellCast) { return false; }
+    say("Bran puts the basket on the anvil. Frost creeps over the iron.");
+    talk("Ida", "MONEY? I do not want any... That is COLD! What IS that?");
+    talk("Lyra", "A bell. It was one, and we think that it would like to be one again.");
+    talk("Ida", "Who makes small change out of a BELL?");
+    talk("Finn", "Somebody who needed a light.");
+    wait(40);
+    say("For once she says nothing. She blows into the fire until it is white.");
+    play(FLAME);
+    say("The coins do not want to melt. Then the open hands close, one after the other, and run together.");
+    fade_out();
+    wait(60);
+    fade_in();
+    say("In the morning the bell stands on the floor. It is still warm.");
+    talk("Ida", "Do NOT ring it in here! If I hear it, I want to KEEP it!");
+    set(Flag::BellCast);
+    learn(200);
+    true
+}
+
+fn hang_the_bell() {
+    say("Bran lifts, Finn ties the knot, and Lyra says that it is crooked. Then it hangs.");
+    who[Sprite].frame = 1;
+    set(Flag::BellHung);
+    settle(Debt::Bell);
+    learn(200);
+    say("Tace has come to look, with the broom in his hand.");
+    talk("Tace", "It was larger.");
+    wait(60);
+    talk("Tace", "No. I was smaller.");
+}
+
+fn ring_for_supper() {
+    for stroke in 0..3 {
+        play(LEFT_BELL);
+        for turn in 0..4 {
+            who[Sprite].frame = 2;
+            who[Sprite].flip = (turn % 2) as u8;
+            wait(10);
+        }
+        who[Sprite].frame = 1;
+        wait(16);
+    }
+    if is(Flag::BellRung) { return; }
+    set(Flag::BellRung);
+    say("The whole street stops talking.");
+    wait(40);
+    talk("Neighbour", "SUPPER!");
+    say("It is the woman at the long table. She has wanted to call that for a hundred years.");
+    heal_party();
+    say("Three more plates have been laid. Nobody has asked for whom.");
+}
+
+// ---- One flag, to the top ----
+
+// Odo never got there. Now that the north face is ice, one can.
+fn odo_once_more() {
+    if is(Flag::FlagOnTop) {
+        say("High above, where the mountain ends, something red moves in the wind.");
+        return;
+    }
+    say("His flag lies on the stones. It says: ALMOST. Above it the north face has frozen over, up to the very top.");
+    if !ask("Carry the flag up, all the way?") { return; }
+    if trial(Stat::Agility, "Climb the ice") { say("One axe, one foot, one axe. The ice sings, but it holds."); }
+    else { say("The ice comes down in one piece, and you with it. Where it was, there are steps in the rock."); }
+    if trial(Stat::Body, "Climb on above the clouds") { say("The air is thin up here. Nobody says anything. That is new."); }
+    else { say("You have to sit down on a ledge. There is a tin cup on it, with a name: ODO. So he sat here, too."); }
+    say("Then there is no more mountain.");
+    look_down_from_the_top();
+    say("You put up the flag. The wind takes it and turns it round, and there is something on the back.");
+    wait(30);
+    say("ALMOST, says the one side. THERE, says the other.");
+    set(Flag::FlagOnTop);
+    learn(300);
+}
+
+// All lands at once, with every fire that burns again.
+fn look_down_from_the_top() {
+    unroll();
+    lights_on();
+    wait(60);
+    hurried(300);
+    end_chart();
+    enter_area(here, leader[At].column, leader[At].row, leader[Walk].dir);
+    fade_in();
+}
+
+// ---- One throw, below a hand ----
+
+let RAVENS_POT: i16 = 100;
+
+// The last stool in the den of Emberfall.
+fn ravens_stool() {
+    if is(Flag::RavenPlayed) { say("The last stool at the table is taken. Somebody has put a cushion on it."); return; }
+    say("The last stool at the table is free. A small black bird is painted on it, and below it: TAKEN. The paint is very old.");
+    if no_fires() { return; }
+    talk("Rook", "Not that one! That is Raven's. He went north with a cup, to win us a larger house. In this family one waits until the throw is over.");
+}
+
+// The oldest of the cousins stands in Hearthrow, where everybody has stopped.
+fn raven() {
+    if is(Flag::RavenPlayed) { talk("Raven", "I am on my way home. I only wanted to look at the water first. It moves!"); return; }
+    if is(Flag::StarHome) { raven_wakes(); return; }
+    say("A man holds a cup upside down on a barrel, and his hand is on the cup. On his sleeve is a small black bird.");
+    owe(Debt::Throw);
+}
+
+fn raven_wakes() {
+    talk("Raven", "Do not look! It is still my throw.");
+    wait(30);
+    say("Very slowly he lifts the cup. A two, and a one.");
+    talk("Raven", "And I thought the whole time: that feels like a nine.");
+    play(DICE);
+    say("Finn throws. It does not matter what. It is more.");
+    talk("Raven", "You win! So you pay. At my table the winner gives the pot to whoever has less.");
+    talk("Lyra", "But that is no game.");
+    talk("Raven", "I have had some time to think about it.");
+    if party.gold < RAVENS_POT as i32 {
+        talk("Raven", "Is that all you have? Then you have less than I do, and the pot is yours. You see? It works.");
+        give_gold(RAVENS_POT);
+    } else if ask("Give him 100 gold?") {
+        pay(RAVENS_POT);
+    } else {
+        talk("Raven", "Quite right. You have not stood still for long enough.");
+        return;
+    }
+    talk("Raven", "And take my die. There is nothing on it. So nobody can ever have less.");
+    give_die(Die::Blank);
+    // Whoever never looked at him before has nothing to cross out.
+    owe(Debt::Throw);
+    settle(Debt::Throw);
+    set(Flag::RavenPlayed);
+    talk("Raven", "Is there still a house with a grey roof, down there in the south? I think that I have a seat in it.");
+}
+
+// What Rook says in the last chapter, before he plays all the same.
+fn rook_in_the_end() {
+    if is(Flag::RavenPlayed) {
+        talk("Rook", "He is sitting on it! He wins, and then he gives it away. I say: that is not how it works. He says: wait a hundred years.");
+    } else if is(Flag::StarHome) {
+        talk("Rook", "They have woken up in the north, all of them. Somebody up there still owes this house a throw. Go and ask him for it!");
+    } else if comes(Keeper::Aldric) {
+        talk("Rook", "The king has borrowed two dice from me, for the way. I told him that they are not quite honest. He asked me who was.");
+    } else {
+        talk("Rook", "People come in, and sit down, and do not play. I have lit a candle for them. It is very bad for business.");
+    }
+}

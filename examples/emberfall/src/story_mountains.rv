@@ -44,6 +44,12 @@ fn listen_to_nobody() {
     set(Flag::HeardPassword);
 }
 
+// Below the house of the hermit, on the other side of the river.
+fn river() {
+    say("The river is in a hurry.");
+    if chapter < 8 { say("Somewhere above the falls a voice shouts at it to be quiet, as nobody is trying to sleep."); }
+}
+
 fn grave() { odo_and_the_flag(); }
 
 fn loose_stone() {
@@ -131,6 +137,7 @@ fn carrots() {
 }
 
 fn chief() {
+    if last_words(Folk::Marn) { return; }
     if is(Flag::TrustWon) {
         talk("Red Marn", "Ysra let you in? She once chased me over that gate. We were both younger, and the gate was lower.");
         return;
@@ -162,6 +169,7 @@ fn chief() {
 }
 
 fn cold_bandit() {
+    if last_words(Folk::ColdBandit) { return; }
     if is(Flag::TrustWon) {
         talk("Bandit", "What does a bandit without a fire tell at night? Chilling tales. That is the only joke we have left.");
     } else if is(Flag::ChiefBeaten) {
@@ -172,6 +180,7 @@ fn cold_bandit() {
 }
 
 fn cook() {
+    if last_words(Folk::CampCook) { return; }
     if is(Flag::TrustWon) {
         talk("Cook", "I hear that the king eats cold soup too. Tell him: more salt. It helps nothing, but one feels busy.");
     } else if is(Flag::ChiefBeaten) {
@@ -182,6 +191,7 @@ fn cook() {
 }
 
 fn camp_gambler() {
+    if last_words(Folk::CampGambler) { return; }
     if is(Flag::TrustWon) {
         talk("Bandit", "My cousin runs a dice den in the city. He says that nobody cheats there. He says it a lot.");
     } else if is(Flag::ChiefBeaten) {

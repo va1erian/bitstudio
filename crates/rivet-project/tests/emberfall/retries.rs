@@ -57,3 +57,27 @@ fn a_beaten_party_can_try_again() {
     assert_eq!(tap_until_told(pc.as_mut(), Button::A), ["-1"]);
     assert_eq!(tap_until_told(pc.as_mut(), Button::B), ["0"]);
 }
+
+/// Whoever comes back to one of the two last hosts without anything that heals gets some, and
+/// whoever has enough keeps it.
+#[test]
+fn a_host_pours_for_whoever_comes_back() {
+    for scene in ["madam_waits()", "set(Flag::VailHasWon); mister_vail()"] {
+        for (had, has) in [(0, "3"), (5, "5")] {
+            let opening = format!(
+                "enter_area(Area::Village, 21, 17, Dir::Up);
+                lights_on();
+                bag[Item::Tonic] = {had};
+                {scene};"
+            );
+            let logged = "
+                let mut begun: bool = false;
+                system tell_tonics if view == View::Fight && !begun {
+                    begun = true;
+                    log(bag[Item::Tonic] as i32);
+                }";
+            let mut pc = opens_with(Target::Pc, &opening, logged);
+            assert_eq!(tap_until_told(pc.as_mut(), Button::A), [has], "{scene}");
+        }
+    }
+}

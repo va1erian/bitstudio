@@ -184,7 +184,7 @@ fn words_before(part: i16) {
     match part {
         0 => {
             talk("Lyra", "Where are the brakes?");
-            talk("Marn", "Bolt took them out to clean them. In the autumn.");
+            talk("Marn", "Bolt took them out to clean them. In the spring.");
             talk("Marn", "I shout, you do. A is jump. B is heads down. Get in!");
         }
         1 => {

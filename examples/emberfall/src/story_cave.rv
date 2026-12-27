@@ -41,7 +41,26 @@ fn lift_the_gate() {
     vanish(iron);
 }
 
+// The rock around the wyrm has taken some of the warmth that the wyrm cannot find. Whoever comes
+// through the cave with little left can rest here before the fight.
+fn warm_wall() {
+    if is(Flag::WyrmBeaten) { say("The wall is cold now. It is only a wall."); return; }
+    say("The wall is warm here. Behind it lies something that has swallowed a fire.");
+    if ask("Lean against it for a while?") {
+        rest();
+        say("Health and magic are back. It breathes slowly, in there.");
+    }
+}
+
+fn is_battered() -> bool {
+    for who in 0..party.size {
+        if hero.hp[who] * 2 < hero.most_hp[who] { return true; }
+    }
+    false
+}
+
 fn wyrm() {
+    if is_battered() { talk("Lyra", "Not like this. The wall beside the passage is warm. Let us lean against it first."); }
     talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
     if !boss(Group::Wyrm) { return; }
@@ -63,4 +82,14 @@ fn wyrm() {
 fn altar() {
     say("Old letters: Fire is only lent.");
     say("Across them, in white and not old at all: the print of a hand.");
+}
+
+fn cave_water() {
+    if is(Flag::WyrmBeaten) { say("The water is as cold as it should be, and very glad about it."); }
+    else { say("The water is a little warm. The passage in the north is where that comes from, and the breathing, too."); }
+}
+
+// It lies in the south-east, where one looks for the key in vain.
+fn royal_reminder() {
+    say("Scratched into the crystal, with great care: 'The key is in the north-west. So that I do not forget it. A., King.'");
 }

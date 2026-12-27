@@ -204,7 +204,7 @@ fn see_the_light_fall(to: Lit) {
     match to {
         Lit::Lower => {
             say("Far below, one after the other, windows light up that nobody has ever washed, because nobody could see them.");
-            talk("Orsola", "Listen. They have stopped talking. Eleven thousand people, and nobody says anything.");
+            talk("Orsola", "Listen. They have stopped talking. Nine thousand people, and nobody says anything.");
         }
         Lit::Both => {
             say("Half a ray for the roofs, and half a ray for the cellars. Neither is bright. Both are day.");
