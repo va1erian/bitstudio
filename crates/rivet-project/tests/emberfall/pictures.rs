@@ -18,8 +18,10 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start.
-const LATER: usize = 16;
+/// How many frames later than the Mega Drive the Super Nintendo may start: it first
+/// fills the memory of its sound processor, which takes longer the better the
+/// recordings are.
+const LATER: usize = 24;
 
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.

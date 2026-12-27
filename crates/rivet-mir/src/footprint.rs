@@ -64,6 +64,15 @@ pub struct Part {
     pub bytes: u32,
 }
 
+/// Something about a memory other than a size.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Remark {
+    /// The name shown to people.
+    pub name: &'static str,
+    /// What it is, with its unit.
+    pub value: String,
+}
+
 /// One memory and what is in it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Area {
@@ -73,6 +82,8 @@ pub struct Area {
     pub capacity: u32,
     /// Everything in it; what is empty is left out.
     pub parts: Vec<Part>,
+    /// What else there is to say about it.
+    pub remarks: Vec<Remark>,
 }
 
 impl Area {
@@ -87,6 +98,7 @@ impl Area {
             memory,
             capacity,
             parts: parts.map(|(name, bytes)| Part { name, bytes }).collect(),
+            remarks: Vec::new(),
         }
     }
 
