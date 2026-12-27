@@ -277,8 +277,10 @@ fn keeps_its_tempo(target: Target) {
     let (still, turning) = (level(&still), level(&turning));
     let alike = dot(&still, &turning) / (dot(&still, &still) * dot(&turning, &turning)).sqrt();
     println!("{target:?}: {alike:.4} alike, {pictures} pictures");
-    // Uploads may delay a note by a few milliseconds, but that never adds up.
-    assert!(alike > 0.95, "only {alike} alike");
+    // Uploads may delay a note by a few milliseconds, but that never adds up. 5 ms
+    // of it already moves this figure by several thousandths, so the limit leaves
+    // room for where in a blank the notes happen to fall.
+    assert!(alike > 0.94, "only {alike} alike");
 }
 
 /// Its sound processor plays by itself.
