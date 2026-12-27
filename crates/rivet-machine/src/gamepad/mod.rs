@@ -9,11 +9,8 @@
 //! are only heard while a window of the program has the focus (gilrs
 //! `README.md`, "Windows Gaming Input").
 
-mod players;
-
-use crate::{Button, Pad};
+use crate::{Button, Pad, Players};
 use gilrs::{Axis, EventType, GamepadId, Gilrs};
-use players::Players;
 
 /// How far the stick has to be pushed to count as a direction, of 1.
 const PUSHED: f32 = 0.5;

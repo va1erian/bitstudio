@@ -8,7 +8,7 @@ from land import fir
 from night import dim
 from solids import box, lump, material
 from space import HORIZON
-from stagecraft import WIDTH, Stamp, ground, paint, ramp, rolling, sky, sprinkle
+from stagecraft import WIDTH, Stamp, ground, ramp, rolling, sky, sprinkle
 from vistas import grown
 from yard import TILES, tuft
 

@@ -96,6 +96,7 @@ fn assets_for(load: Load) -> rivet_mir::assets::Assets {
             pictures: tile(|_, _| WHITE).repeat(LETTERS),
             first: LETTERS_AT as u16,
             tiles: LETTER_TILES as u16,
+            tightest: None,
         };
     }
     if load == Load::Canvas {

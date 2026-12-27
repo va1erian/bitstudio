@@ -50,4 +50,3 @@ fn __despawn(entity: Entity) {
         __high -= 1;
     }
 }
-

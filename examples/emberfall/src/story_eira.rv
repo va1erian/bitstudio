@@ -48,12 +48,6 @@ fn eira() {
     run(long_night);
 }
 
-// The party walks a step, one behind the other.
-fn lead_on(dir: Dir) {
-    step_party(dir);
-    while leader[Walk].left > 0 { wait(1); }
-}
-
 // ---- What there is to see ----
 
 fn has_seen_all() -> bool { visit.seen[0] && visit.seen[1] && visit.seen[2] }
