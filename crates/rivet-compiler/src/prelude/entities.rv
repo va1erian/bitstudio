@@ -87,45 +87,39 @@ fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }
 
-// The entities with `Depth` that are on the screen, from the back to the front, and where
-// they stand. They start in the middle, so that there is room on both sides.
-let mut __standing: [Entity; 2 * __ENTITIES] = [none; 2 * __ENTITIES];
-let mut __ground: [i16; 2 * __ENTITIES] = [0; 2 * __ENTITIES];
+// The entities with `Depth`, from the front to the back, and where they stand.
+let mut __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
+let mut __ground: [i16; __ENTITIES] = [0; __ENTITIES];
 
 // What is drawn first is in front.
 fn __draw() {
     for (at: Pos, sprite: Sprite, !Depth) {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
     }
-    let mut first = __ENTITIES as u16;
-    let mut end = first;
+    __draw_standing();
+}
+
+// Those with `Depth`. By themselves, so that the loop above keeps its registers.
+fn __draw_standing() {
+    let mut count = 0 as u16;
     for (e: Entity, at: Pos, depth: Depth, Sprite) {
-        let y = at.y as i16;
-        // Nothing is wider or higher than 64 pixels. As unsigned numbers, what is left
-        // of the screen or above it is past its far side too.
+        // Nothing is wider or higher than 64 pixels. As unsigned numbers, what is
+        // left of the screen or above it is past its far side too.
+        if (at.y as i16 + 63) as u16 >= (screen.height + 63) as u16 { continue; }
         if (at.x as i16 + 63) as u16 >= (screen.width + 63) as u16 { continue; }
-        if (y + 63) as u16 >= (screen.height + 63) as u16 { continue; }
-        let ground = y + depth.feet;
-        let mut place = end;
-        // Whoever comes before or after all the others moves nobody, so it costs little
-        // that things are often made from the top of a level down, or the other way.
-        if first < end && ground <= __ground[first] {
-            first -= 1;
-            place = first;
-        } else {
-            while place > first && __ground[place - 1] >= ground {
-                __ground[place] = __ground[place - 1];
-                __standing[place] = __standing[place - 1];
-                place -= 1;
-            }
-            end += 1;
+        let ground = at.y as i16 + depth.feet;
+        let mut place = count;
+        while place > 0 && __ground[place - 1] < ground {
+            __ground[place] = __ground[place - 1];
+            __standing[place] = __standing[place - 1];
+            place -= 1;
         }
         __ground[place] = ground;
         __standing[place] = e;
+        count += 1;
     }
-    while end > first {
-        end -= 1;
-        let e = __standing[end];
+    for i in 0..count {
+        let e = __standing[i];
         hal::sprite(e[Sprite].image, e[Sprite].frame, e[Pos].x as i16, e[Pos].y as i16, e[Sprite].flip);
     }
 }
