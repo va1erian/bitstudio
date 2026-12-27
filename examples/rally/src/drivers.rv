@@ -70,8 +70,9 @@ fn hand() -> i16 {
 // A step of the player's car on the ground. `lap.py` does the same, in this order.
 fn drive_player(e: Entity, near: bool) {
     player.lost = if near { 0 } else { player.lost + 1 };
-    mind_button(e);
     mind_drift(e[Car].speed);
+    // After that, or a Spring would end a drift that begins again in the air.
+    mind_button(e);
     e[Car].speed = pedals(e[Car].speed, e[Car].ground);
     if spurt[0] > 0 { spurt[0] -= 1; }
     if drift.side != 0 { e[Car].heading += drift_turn(); } else { e[Car].heading += wheel(e[Car].speed, e[Car].ground); }
@@ -106,8 +107,8 @@ fn pedals(speed: fix, ground: u8) -> fix {
         spinning -= 1;
         return 0.0;
     }
-    if state[0] == State::Flat { return FLAT_SPEED; }
-    if state[0] == State::Sliding { return (speed - EASE * 2.0).max(SLIDING); }
+    if state[0] == State::Flat { return speed.min(FLAT_SPEED); }
+    if state[0] == State::Sliding { return (speed - EASE * 2.0).max(speed.min(SLIDING)); }
     if pad.b || drift.side != 0 {
         // A drift costs no speed on ice.
         let slides = drift.side != 0 && ground != ICE;
