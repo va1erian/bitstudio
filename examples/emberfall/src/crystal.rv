@@ -21,10 +21,10 @@ let GLINT_X: [i16; 4] = [5, -1, 9, 2];
 let GLINT_Y: [i16; 4] = [0, 9, 7, 14];
 
 // Puts a crystal into the area. `what` runs when the party looks at it.
-fn place_crystal(x: i16, y: i16, what: script) {
+fn place_crystal(x: i16, y: i16, what: script) -> Entity {
     let left = x * 16;
     let top = y * 16;
-    spawn(
+    let foot = spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: CRYSTAL_FOOT },
         Depth { feet: 16 },
@@ -47,6 +47,7 @@ fn place_crystal(x: i16, y: i16, what: script) {
         At { x: OUT_OF_SIGHT, y: top - 21, column: x, row: y },
         Glitter { x: left, y: top - 21 },
     );
+    foot
 }
 
 // Left of every area.

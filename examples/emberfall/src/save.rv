@@ -12,29 +12,20 @@ let SAVE_VERSION: u8 = 2;
 // ---- The crystals ----
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
-// come back inside a wall. New ones go to the end, or old saves lead elsewhere.
+// come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
 let CRYSTALS: i16 = 7;
 let CRYSTAL_AREA: [Area; 7] = [
     Area::House, Area::House, Area::World, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
 ];
 // Only for those in a house: the inn of the city, and that of Saltmere.
 let CRYSTAL_HOUSE: [i16; 7] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0];
-// The cell of the crystal.
-let CRYSTAL_X: [i16; 7] = [10, 10, 28, 12, 4, 29, 24];
-let CRYSTAL_Y: [i16; 7] = [8, 8, 17, 20, 25, 12, 19];
-// On which side of it the party comes back: from below, they would hide it.
-let CRYSTAL_SIDE: [i16; 7] = [-1, -1, -1, -1, -1, 1, 1];
-
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 
-// The crystal of the area where the party is, or -1. None has more than one.
-fn crystal_here() -> i16 {
-    for i in 0..CRYSTALS {
-        if CRYSTAL_AREA[i] == here && (here != Area::House || CRYSTAL_HOUSE[i] == house) { return i; }
-    }
-    -1
-}
+// The crystal of the area where the party is, and where it stands before it. The thing
+// `save_crystal` of a map says so; no area has more than one.
+struct Crystal { number: i16, x: i16, y: i16, dir: Dir }
+let mut near_crystal = Crystal {};
 
 // ---- Numbers back into things ----
 
@@ -156,6 +147,5 @@ fn recall(slot: u8) -> bool {
 // Takes the party to the crystal of its journey.
 fn go_on() {
     house = CRYSTAL_HOUSE[crystal];
-    let side = CRYSTAL_SIDE[crystal];
-    warp(CRYSTAL_AREA[crystal], CRYSTAL_X[crystal] + side, CRYSTAL_Y[crystal], if side < 0 { Dir::Right } else { Dir::Left });
+    warp(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
 }

@@ -2,19 +2,6 @@
 
 fn into_haven() { warp(Area::Haven, 15, 24, Dir::Up); }
 
-fn fill_haven() {
-    for x in 14..17 { trap(x, 25, out_of_haven); }
-    trap(13, 7, door_haven_inn);
-    trap(25, 18, door_haven_shop);
-    trap(24, 7, door_haven_house);
-    spot(12, 22, haven_sign);
-    spot(18, 11, beacon);
-    chest(2, 10, Item::Nothing, 60, Flag::ChestHaven1);
-    person(HAVEN_FOLK, 0, 17, 12, Dir::Down, oona);
-    person(HAVEN_FOLK, 1, 8, 13, Dir::Left, fisherman);
-    person(HAVEN_FOLK, 2, 14, 15, Dir::Down, girl).add(Wander { wait: 80 });
-}
-
 fn enter_haven() {
     if !is(Flag::MetKeeper) { say("Saltmere. Not one window has a light, and no chimney smokes."); }
 }
@@ -87,15 +74,6 @@ fn door_haven_house() { go_inside(HAVEN_HOUSES + 2); }
 fn back_to_haven() {
     let door = house - HAVEN_HOUSES;
     warp(Area::Haven, HAVEN_DOOR_X[door], HAVEN_DOOR_Y[door], Dir::Down);
-}
-
-fn fill_haven_house() {
-    match house - HAVEN_HOUSES {
-        0 => person(DEN_FOLK, 2, 6, 5, Dir::Down, haven_innkeeper),
-        1 => person(DEN_FOLK, 1, 6, 5, Dir::Down, haven_merchant),
-        _ => person(DEN_FOLK, 0, 7, 8, Dir::Down, gambler_in_the_dark),
-    };
-    if house == HAVEN_HOUSES + 2 { chest(10, 8, Item::Dew, 0, Flag::ChestHaven2); }
 }
 
 // The tile of a house at the corner of its fire, which is 4 wide and 3 high.
