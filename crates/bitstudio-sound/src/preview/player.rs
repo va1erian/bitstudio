@@ -183,7 +183,7 @@ impl Player {
             return;
         };
         let problems = machines.problems();
-        if problems.len() == Target::ALL.len() {
+        if problems.len() == Target::FLAT.len() {
             match &mut self.playing {
                 // It plays on, and says why it is not what was asked for.
                 Some(playing) => (playing.request.run, playing.refused) = (run, problems),
@@ -240,7 +240,7 @@ impl Player {
             return;
         };
         let mut problems = playing.machines.problems();
-        let silent = problems.len() == Target::ALL.len();
+        let silent = problems.len() == Target::FLAT.len();
         let idle = keys && self.keys.idle();
         if silent || playing.over() || idle && self.next.is_none() && self.wanted.is_none() {
             self.tell(&playing.request, Progress::Over, problems);
@@ -346,7 +346,7 @@ impl Player {
                 progress,
                 problems,
                 no_device: request.aloud && progress != Progress::Preparing && self.audio.is_none(),
-                levels: Target::ALL.map(|target| level(sound(target))),
+                levels: Target::FLAT.map(|target| level(sound(target))),
                 wave: sound(self.heard).iter().map(mono).collect(),
                 balance: shared.0.balance.filter(|_| progress != Progress::Preparing),
             };

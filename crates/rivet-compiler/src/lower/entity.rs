@@ -40,9 +40,10 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn component(&mut self, name: &Name) -> Checked<usize> {
         match self.cx.symbol(&name.text) {
             Some(Symbol::Struct(id)) => self.component_of(id, name.span),
-            _ => self
-                .cx
-                .error(name.span, format!("there is no component `{}`", name.text)),
+            _ => {
+                let message = format!("there is no component `{}`", name.text);
+                self.cx.unknown(&name.text, name.span, message)
+            }
         }
     }
 

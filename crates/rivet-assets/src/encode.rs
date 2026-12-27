@@ -8,8 +8,8 @@ pub(crate) const TILE_BYTES: usize = 32;
 /// Appends the tile whose 64 colour numbers (0..=15, row by row) are `pixels`.
 pub(crate) fn push_tile(out: &mut Vec<u8>, pixels: &[u8; 64], target: Target) {
     match target {
-        Target::Pc | Target::MegaDrive => push_packed(out, pixels),
         Target::Snes => push_planar(out, pixels),
+        _ => push_packed(out, pixels),
     }
 }
 

@@ -13,12 +13,15 @@ take_z80:
 ; Called when a blank begins, before anything is copied from the ROM: the Z80 may still
 ; have to finish a slot, 400 of its cycles, before it leaves the ROM alone. It would
 ; stop until the copy is done.
+; The vertical interrupt calls this in the middle of the program's work, so all of d0
+; is kept: `moveq` writes all 32 bits, and a word restored would leave the upper half
+; of whatever the program had there cleared.
 z80_looks_away:
-    move.w d0,-(sp)
-    moveq #45,d0                        ; 860 cycles from the interrupt on
+    move.l d0,-(sp)
+    moveq #47,d0                        ; 860 cycles from the interrupt on, at least
 .wait:
     dbra d0,.wait
-    move.w (sp)+,d0
+    move.l (sp)+,d0
     rts
 
 ; Loads the Z80's memory and starts it. The bus is taken.
@@ -177,11 +180,13 @@ sample_step:
     bcs .in_range
     move.w #STEP_END-1,d0
 .in_range:
-    ext.l d0
-    divu.w #192,d0                      ; octave, and position in it
-    moveq #22,d1
-    sub.w d0,d1
-    swap d0
+    ; Octave, and position in it: no division, as in `write_pitch`.
+    moveq #23,d1                        ; 22 less the octave
+.octave:
+    subq.w #1,d1
+    subi.w #192,d0
+    bcc .octave
+    addi.w #192,d0
     add.w d0,d0
     lea step_table,a1
     move.w (a1,d0.w),d0

@@ -37,7 +37,7 @@ fn jump_in(file: &str, marked: &str) -> Option<(String, String)> {
     let mut sources = sources();
     sources.retain(|(name, _)| name != file);
     sources.push((file.to_owned(), text.clone()));
-    let found = find(&sources, file, &text, caret)?;
+    let found = find(Kind::Flat, &sources, file, &text, caret)?;
     Some(match found {
         Destination::Guide { page, heading } => (page.path.to_owned(), heading),
         Destination::Source(place) => {
@@ -100,13 +100,13 @@ fn names_of_the_prelude_lead_to_its_source() {
     place("fn f() { ^random(3); }", "numbers.rv", "random(n: u16)");
     place("fn f() { front.^put(1, 1, t); }", "playfields.rv", "__put(");
     place("fn f() { canvas.^line(); }", "canvas.rv", "__canvas_line(");
-    place("fn f() { ^Pos { }; }", "entities.rv", "Pos { x");
+    place("fn f() { ^Pos { }; }", "components.rv", "Pos { x");
     place(
         "system s { for (p: Pos) { p.^y; } }",
-        "entities.rv",
+        "components.rv",
         "y: fix",
     );
-    place("on ^start { }", "frames.rv", "start();");
+    place("on ^start { }", "pads.rv", "start();");
     // From inside of the prelude.
     let name = "//prelude/playfields.rv";
     let text = library(name)
@@ -166,15 +166,15 @@ fn check(word: &str, to: Option<Destination>) {
 #[test]
 fn every_keyword_is_explained() {
     for word in KEYWORDS.iter().chain(&DECLARATIONS) {
-        let to = find(&[], "src/main.rv", word, 0);
+        let to = find(Kind::Flat, &[], "src/main.rv", word, 0);
         assert!(matches!(&to, Some(Destination::Guide { page, .. })
             if page.path == "docs/keywords.md"));
         check(word, to);
     }
     let text = "@place fn f(x: i16, y: i16) {}";
-    check("@place", find(&[], "src/main.rv", text, 1));
+    check("@place", find(Kind::Flat, &[], "src/main.rv", text, 1));
     for word in SOUND_WORDS {
-        check(word, find(&[], "src/a.snd", word, 0));
+        check(word, find(Kind::Flat, &[], "src/a.snd", word, 0));
     }
 }
 
@@ -185,12 +185,17 @@ fn every_word_that_is_offered_leads_somewhere() {
             "" => word.word.to_owned(),
             owner => format!("{owner}.{}", word.word),
         };
-        check(&text, find(&[], "src/main.rv", &text, text.len()));
+        for kind in word.kind.map_or(Kind::ALL.to_vec(), |kind| vec![kind]) {
+            check(&text, find(kind, &[], "src/main.rv", &text, text.len()));
+        }
     }
     let members = ["abs", "min", "max", "clamp", "has", "add", "remove"];
     let more = ["alive", "despawn", "over", "flip_x", "len", "at", "frames"];
     for word in members.iter().chain(&more) {
-        check(word, find(&[], "src/main.rv", &format!("x.{word}"), 2));
+        check(
+            word,
+            find(Kind::Flat, &[], "src/main.rv", &format!("x.{word}"), 2),
+        );
     }
 }
 
@@ -254,7 +259,7 @@ fn every_name_in_the_examples_leads_somewhere() {
         "tether",
     ] {
         let sources = example(name);
-        let known = Known::read(&sources);
+        let known = Known::read(Kind::Flat, &sources);
         for (file, text) in &sources {
             let lost = lost(&known, file, text);
             assert!(lost.is_empty(), "{name}, {file}: {lost:?}");

@@ -98,7 +98,7 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 title = "Crate Yard"
 kind = "3d"                  # "2d" if left out, so old projects stay valid
 targets = ["pc", "ps1"]      # which machines it must fit; all of its kind if left out
-rate = 30                    # pictures a second: 30 or 60
+rate = 30                    # pictures a second: 30 or 60 (from milestone 2 on)
 ```
 
 - `kind` decides which library, types, templates and editors a project has. A target of the
@@ -111,7 +111,8 @@ In the code, `Target` gets `Ps1` and `Pc3d`, and a `Kind` with the targets that 
 of a 3D project is a machine of its own, with its own screen, colours and assets, although people
 see "PC" and write `pc` for both. That way no backend is handed a program it cannot run. The
 uses of `Target::ALL` in the CLI, the IDE and the sound preview become `kind.targets()`.
-`Program::assets` becomes one of two: the flat assets of today, or those of space.
+`Program::assets` becomes one of two, the flat assets of today or those of space, once there are textures and
+meshes (milestone 2). Until then a 3D project uses one field of it, the glyphs of its letters.
 
 ## In a game
 
@@ -185,6 +186,7 @@ one operation. The prelude works out where everything is.
 | `Board` (image, frame, place, size) | a picture that faces the camera |
 | `Lens`, `Light`, `Fog` | how the scene is seen; kept until changed |
 
+`Letter` (code, place), which milestone 1 brought, draws one letter of the font.
 `EndFrame`, `Sprite`, `Pad`, `Fade`, `Log`, `Voice` and the save operations are used as they are.
 
 **The PlayStation's code generator** should be the easiest of the three: 32 registers of 32 bits,
@@ -247,7 +249,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | | Contents | Done when |
 |---|---|---|
 | **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | **Done:** the test above looks the same in two emulators, without a BIOS |
-| **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | The conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` |
+| **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | **Done:** the conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` (`rivet-project/tests/conformance/space.rs`) |
 | **2. Space** | `rivet-raster`, `texture`, `mesh`, the new operations, on PC and PlayStation | A turning crate from Rivet source, compared on both. The cost of a face, *measured* |
 | **3. Language** | `vec`, components, camera, light, fog, OBJ import, a template | A small game to walk around in, documented in the guide |
 | **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |

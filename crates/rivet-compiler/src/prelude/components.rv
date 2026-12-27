@@ -1,0 +1,23 @@
+// The part of Rivet's library that is written in Rivet.
+//
+// Names that begin with two underscores are for the compiler, which calls them
+// for `front.put`, `spawn` and so on. `__ENTITIES`, `__GROUP`, `__FONT`, `__LETTERS`,
+// `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__PLACES`, `__BLOCKS`,
+// `__NOTES`, `__STEPS`, `__FAR_TEXT_0` to `__FAR_TEXT_3`, `__CELLS`, `__RASTERS`, `__WIDTHS` and
+// `__LETTERS_TAKEN` come from the compiler, as do the further tables of those that go over several
+// (`spill.rs`) and the constants and tables of `things.rv`.
+
+// Where an entity is, in pixels from the corner of the screen at the upper left.
+struct Pos { x: fix, y: fix }
+
+// The picture of an entity, drawn at its `Pos` in every frame. `flip`: 1 mirrors x, 2
+// mirrors y.
+struct Sprite { image: image, frame: u8, flip: u8 }
+
+// The size of an entity for `touching`, from its `Pos` on.
+struct Hitbox { w: fix, h: fix }
+
+// Whoever stands lower on the screen is drawn in front: `feet` is how far below
+// `Pos` they touch the ground.
+struct Depth { feet: i16 }
+

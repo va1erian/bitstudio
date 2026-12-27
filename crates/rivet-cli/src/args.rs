@@ -1,26 +1,27 @@
 //! The command line.
 
-use rivet_mir::Target;
+use rivet_project::{Target, Targets};
 use std::path::PathBuf;
 use std::str::FromStr;
 
 /// What `rivet help` prints.
 pub const USAGE: &str = "\
-rivet - build games for the Mega Drive, the Super Nintendo and the PC
+rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and the PC
 
   rivet new <folder> [--title <title>] [--template starter|empty]
   rivet check [folder]
-  rivet build [folder] [--target pc|md|snes]... [--export] [--web]
-  rivet size  [folder] [--target md|snes]...
-  rivet run   [folder] [--target pc|md|snes] [--scale 1-8]
-  rivet test  [folder] [--target pc|md|snes] [--frames <n>]
+  rivet build [folder] [--target <id>]... [--export] [--web]
+  rivet size  [folder] [--target <id>]...
+  rivet run   [folder] [--target <id>] [--scale 1-8]
+  rivet test  [folder] [--target <id>] [--frames <n>]
               [--script <file>] [--shot <frame>:<file.png>]... [--wav <file>]
-  rivet emit  [folder] [--target pc|md|snes] [--mir]
+  rivet emit  [folder] [--target <id>] [--mir]
   rivet sample <font.sf2> [--preset <bank>:<number>] [--note <C4 or 0-127>]
               [--seconds <0.1-20>] [--velocity <1-127>] [--held | --once]
               [--out <file.wav>]
 
-`build` makes every target unless some are named; --export also makes a PC
+A target is pc, md or snes, and in a 3D project pc or ps1. `build` makes every
+target of the project unless some are named; --export also makes a PC
 program that runs without rivet, and --web a page that plays in a browser.
 `size` tells what takes the memories of the consoles. `test` runs without a
 window. `emit` prints the generated code. The folder is the current one unless
@@ -51,8 +52,8 @@ pub struct Args {
     pub command: String,
     /// The project's folder, or the SoundFont.
     pub folder: Option<PathBuf>,
-    /// `--target`, in order.
-    pub targets: Vec<Target>,
+    /// `--target`, in order. The project decides which there are.
+    pub targets: Vec<String>,
     /// `--title`.
     pub title: Option<String>,
     /// `--template`.
@@ -103,12 +104,7 @@ impl Args {
                 "--frames" => args.frames = Some(number(&value()?)?),
                 "--script" => args.script = Some(value()?.into()),
                 "--wav" => args.wav = Some(value()?.into()),
-                "--target" => {
-                    let id = value()?;
-                    let target = Target::from_id(&id);
-                    let target = target.ok_or(format!("`{id}` is not one of pc, md, snes"))?;
-                    args.targets.push(target);
-                }
+                "--target" => args.targets.push(value()?),
                 "--shot" => {
                     let shot = value()?;
                     let (frame, path) = shot
@@ -132,16 +128,21 @@ impl Args {
                 _ => return Err(format!("there is no option {word}")),
             }
         }
-        let on_pc = args.targets.is_empty() || args.targets.contains(&Target::Pc);
+        let on_pc = args.targets.is_empty() || args.targets.iter().any(|id| id == "pc");
         if (args.export || args.web) && !on_pc {
             return Err("--export and --web need the target pc".to_owned());
         }
         Ok(args)
     }
 
-    /// The one target of commands that take one, the PC by default.
-    pub fn target(&self) -> Target {
-        self.targets.last().copied().unwrap_or(Target::Pc)
+    /// The targets that are named, which must be among those of a project.
+    pub fn targets(&self, all: &Targets) -> Result<Vec<Target>, String> {
+        self.targets.iter().map(|id| all.named(id)).collect()
+    }
+
+    /// The one target of commands that take one: without a name, the first of the project.
+    pub fn target(&self, all: &Targets) -> Result<Target, String> {
+        Ok(self.targets(all)?.pop().unwrap_or(all.first()))
     }
 }
 
@@ -153,6 +154,7 @@ fn number<T: FromStr>(text: &str) -> Result<T, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rivet_project::Kind;
 
     fn parse(line: &str) -> Result<Args, String> {
         Args::parse(line.split_whitespace().map(String::from))
@@ -162,11 +164,22 @@ mod tests {
     fn options_and_folders_mix() {
         let args = parse("test --target md game --frames 60 --shot 9:C:/a.png").expect("valid");
         assert_eq!(args.command, "test");
-        assert_eq!(args.target(), Target::MegaDrive);
+        assert_eq!(args.targets, ["md"]);
         assert_eq!(args.folder, Some("game".into()));
         assert_eq!(args.frames, Some(60));
         assert_eq!(args.shots, [(9, PathBuf::from("C:/a.png"))]);
         assert_eq!(parse("").expect("valid").command, "help");
+    }
+
+    #[test]
+    fn the_project_decides_what_targets_there_are() {
+        let (flat, space) = (Targets::all(Kind::Flat), Targets::all(Kind::Space));
+        let args = parse("run --target ps1").expect("valid");
+        assert_eq!(args.target(&space), Ok(Target::Ps1));
+        assert!(args.target(&flat).expect_err("2D").contains("`ps1`"));
+        let args = parse("run").expect("valid");
+        assert_eq!(args.target(&flat), Ok(Target::Pc));
+        assert_eq!(args.target(&space), Ok(Target::Pc3d));
     }
 
     #[test]
@@ -184,7 +197,6 @@ mod tests {
             ("run a b", "two folders"),
             ("run --scale", "needs a value"),
             ("run --scale x", "not a number"),
-            ("run --target gba", "gba"),
             ("run --shot 5", "--shot"),
             ("run --loud", "--loud"),
             ("sample a.sf2 --preset 56", "<bank>:<number>"),

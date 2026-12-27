@@ -1,12 +1,13 @@
 # Architecture
 
-BitStudio is a game language, **Rivet**, with compilers for three machines and
+BitStudio is a game language, **Rivet**, with compilers for four machines and
 an IDE around them.
 
 ```text
  *.rv, *.snd ──▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude/)         ├▶ rivet-m68k    Mega Drive ROM
-                                                         └▶ rivet-w65816  Super Nintendo ROM
+                                                         ├▶ rivet-w65816  Super Nintendo ROM
+                                                         └▶ rivet-ps1     PlayStation program
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
@@ -25,8 +26,10 @@ an IDE around them.
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
+| `rivet-mips` | MIPS assembler and code generator; knows no console |
+| `rivet-ps1` | PlayStation runtime and the program file |
 | `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
-| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
@@ -56,6 +59,24 @@ an IDE around them.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
   makes the 65816 pleasant to compile for.
 - **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
+
+## Kinds of projects
+
+A project is 2D or 3D (`rivet_mir::Kind`), and each `Target` belongs to one of them. The PC is two
+targets, `Pc` and `Pc3d`, because their pictures and assets have nothing in common, though people
+see and write "PC" for both. `kind.targets()` is what a project may be for, and
+`Manifest::targets` what it is for; nothing goes through all targets there are.
+
+- The prelude has two sets of parts, `rivet_compiler::prelude_parts(kind)`. Entities, pads, scripts
+  and numbers are in both; the parts of 3D alone are in `prelude/space/`.
+- `builtins.rs` says of every built-in name which kind has it. So a word of the other kind is
+  reported as that, and code completion does not offer it.
+- An image for the PC says in its first four bytes which of the two machines it is for.
+- `HalOp::is_on` says which hardware operations a target has. No backend is handed another.
+
+`crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
+they log with the interpreter. What the PlayStation backend knows about the console, and from
+where, is in [ps1-hardware.md](ps1-hardware.md).
 
 ## Showing a game
 
@@ -266,8 +287,9 @@ per step. For noise the pitch selects a brightness.
   instrument has one for each two octaves in which its notes are struck, which
   `Assets::ranges` tells. A recording is the beginning of the note and a part that
   repeats, without the note's loudness; the sound processor's envelope that comes
-  nearest puts that back. All have the same length, the longest of seven at which they
-  fit into the 64 KiB of the sound processor beside the songs.
+  nearest puts that back. All have the same length and rate, the best of ten steps (`LENGTHS`) at which
+  they fit into the 64 KiB of the sound processor beside the songs. It is chosen by
+  counting, before anything is recorded, and the footprint's `remarks` say which it is.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
@@ -306,7 +328,9 @@ swings notes, chooses the voice of an effect, and writes the DSP. So music keeps
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
 count that the driver echoes; the console waits only if the driver has not yet taken
 the command before. `spc/tests.rs` runs the driver on an emulated sound processor and
-compares all voices after every tick with what `prelude/sound.rv` plays.
+compares all voices after every tick with what `prelude/sound.rv` plays. A step is a
+byte, and so are up to 11 rests or 12 holds that follow each other (`spc/score.rs`):
+that takes a third off the songs of Emberfall, and leaves room for better recordings.
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
 library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
@@ -336,7 +360,8 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
 Both desktop hosts read the keyboard and `rivet_machine::gamepad`, and give the
-machine what either holds.
+machine what either holds. The web page reads controllers with the browser's
+Gamepad API, and `rivet-web` seats them as the desktop does.
 A test that plays without looking calls `step_unseen`: the PC then neither draws
 nor makes sound, which is nearly all of its work; the consoles run a whole frame.
 
@@ -445,7 +470,7 @@ is run or exported otherwise is the same with and without a debugger.
 - **Go to definition** (`model::symbols`) reads the sources again when it is
   asked, so it knows what was just typed. It looks at the words around the caret
   to tell a field from a name, and at the syntax tree for local names. The parts
-  of the prelude are opened from the compiler (`PRELUDE_PARTS`), under names that
+  of the prelude are opened from the compiler (`prelude_parts`), under names that
   begin with `//prelude/`. F12 asks about the
   caret; a Ctrl+click or a right click asks about the name under the pointer
   (`ui::pointing`, over the editor's symbol mappers) and leaves the caret alone.

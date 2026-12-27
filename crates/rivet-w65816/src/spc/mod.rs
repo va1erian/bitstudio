@@ -12,8 +12,9 @@ mod tests;
 use rivet_mir::assets::Assets;
 use rivet_mir::footprint::{self, Area};
 use rivet_mir::instruments::MAX_RECORDINGS;
+use rivet_mir::score::LOWEST_NOTE;
 
-use crate::samples::{self, Recording, Zones};
+use crate::samples::{self, Quality, Recording, Zones};
 use asm::Symbols;
 pub(crate) use tables::ZONE_BYTES;
 
@@ -23,7 +24,7 @@ const DIRECTORY: u16 = 0x0200;
 /// Where the driver is and starts.
 const DRIVER_AT: u16 = DIRECTORY + 4 * MAX_RECORDINGS as u16;
 /// The bytes set aside for it.
-const DRIVER_ROOM: u16 = 0x350;
+const DRIVER_ROOM: u16 = 0x360;
 /// The end of what can be loaded: the IPL ROM lies over the last 64 bytes while it
 /// is (fullsnes, "SNES APU Main CPU Communication Port").
 const END: u16 = 0xFFC0;
@@ -49,6 +50,8 @@ pub(crate) struct Image {
     pub(crate) songs: Vec<u16>,
     /// How many of the bytes are recordings.
     recordings: usize,
+    /// How good those are, if there are any of instruments.
+    quality: Option<Quality>,
 }
 
 impl Image {
@@ -59,7 +62,10 @@ impl Image {
             ("Recordings of instruments", self.recordings as u32),
             ("Driver, sounds and songs", rest as u32),
         ];
-        Area::new(footprint::Memory::SoundRam, CAPACITY, parts)
+        Area {
+            remarks: self.quality.map_or(Vec::new(), Quality::remarks),
+            ..Area::new(footprint::Memory::SoundRam, CAPACITY, parts)
+        }
     }
 
     /// The constants of `runtime/apu.s`.
@@ -121,7 +127,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
     memory.put("zones_low", &vec![0; instruments])?;
     memory.put("zones_high", &vec![0; instruments])?;
     let room = usize::from(END - memory.end()?);
-    let zones = samples::zones(&assets.instruments, &assets.ranges, room)?;
+    let (zones, quality) = samples::zones(&assets.instruments, &assets.ranges, room)?;
     let [low, high] = put_zones(&mut memory, &zones)?;
     memory.set(firsts, &[low, high].concat());
     let before = memory.bytes.len();
@@ -137,6 +143,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
         effects: packed.effects,
         songs: packed.songs,
         recordings,
+        quality,
     };
     Ok((image, zones))
 }
@@ -154,6 +161,8 @@ fn put_tables(memory: &mut Memory) -> Result<(), String> {
         ("DSP_INIT_LEN".into(), init.len() as u16),
         ("PITCH_END".into(), tables::PITCH_END),
         ("KIND_SONG".into(), KIND_SONG),
+        ("HOLD".into(), score::HOLD.into()),
+        ("LOWEST_NOTE".into(), LOWEST_NOTE.into()),
     ]);
     Ok(())
 }

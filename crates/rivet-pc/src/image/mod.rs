@@ -7,8 +7,8 @@ mod validate;
 
 use std::fmt;
 
-use rivet_mir::SourceLine;
 use rivet_mir::assets::Assets;
+use rivet_mir::{SourceLine, Target};
 
 use crate::op::{Op, RegionId, Slot};
 
@@ -19,7 +19,8 @@ pub(crate) const MAX_SLOTS: usize = 1 << 22;
 /// The most instructions a program can have.
 pub(crate) const MAX_CODE: usize = 1 << 22;
 
-const MAGIC: [u8; 4] = *b"RVX\x1a";
+/// What the file begins with, by the PC it is for. A 3D program has other assets.
+const MAGIC: [(Target, [u8; 4]); 2] = [(Target::Pc, *b"RVX\x1a"), (Target::Pc3d, *b"RV3\x1a")];
 const VERSION: u16 = 8;
 
 /// Why a file is not a usable program.
@@ -60,6 +61,8 @@ pub(crate) struct LineEntry {
 /// trust its slots, jump targets and references.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Image {
+    /// One of the two PCs.
+    pub(crate) target: Target,
     pub(crate) title: String,
     pub(crate) files: Vec<String>,
     pub(crate) entry: u32,

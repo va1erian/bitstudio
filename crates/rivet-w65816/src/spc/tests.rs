@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 
 use rivet_compiler::{Files, Font, Options, Source, compile};
+use rivet_mir::assets::Assets;
 use rivet_mir::interp::{Hal, Interp};
 use rivet_mir::{HalOp, Program, Target};
 use spc700_emu::Spc700;
@@ -328,6 +329,42 @@ fn songs_and_effects_sound_as_the_library_plays_them() {
     assert!(cycles < 5000, "{cycles} cycles for a tick");
 }
 
+#[test]
+fn long_notes_and_rests_last_as_the_library_has_them() {
+    // Around what a byte of the score can count, while a note swings, slides or fades,
+    // and in effects that take each other's voices.
+    let long = |word: &str, count: usize| format!("{word} ").repeat(count);
+    let notes: String = [1, 10, 11, 12, 13, 23, 24, 25, 37]
+        .map(|count| format!("C4 {}{} ", long("-", count), long(".", count)))
+        .concat();
+    let sounds = format!(
+        "{PLUCK}
+        sound SIREN {{ instrument: lead, speed: 1, slide: 3, vibrato: 9, notes: \"C4 {}. A5\" }}
+        sound LATE {{ instrument: bell, speed: 2, decay: 1, notes: \"{}C5 {}{}G4\" }}
+        music LONG {{
+            track {{ instrument: strings, speed: 1, vibrato: 12, notes: \"{notes}\" }}
+            track {{ instrument: lead, speed: 3, slide: -1, notes: \"{notes}\" }}
+            track {{ instrument: harp, speed: 2, decay: 1, notes: \"{}{notes}\" }}
+            track {{ speed: 5, notes: \"PLUCK {}. PLUCK\" }} }}",
+        long("-", 47),
+        long(".", 12),
+        long("-", 24),
+        long(".", 13),
+        long(".", 30),
+        long("-", 12),
+    );
+    let code = "
+        on start { play_music(LONG); }
+        system go {
+            let now = screen.ticks;
+            if now % 40 == 9 { play(SIREN); }
+            if now % 70 == 9 { play(LATE); }
+            if now == 1500 { play_music(LONG); }
+        }";
+    let cycles = plays_the_same(&sounds, code, 2000);
+    println!("at most {cycles} cycles for a tick");
+}
+
 /// Numbers without a pattern, below `limit`.
 fn numbers(mut seed: u32) -> impl FnMut(u32) -> u32 {
     move |limit| {
@@ -344,7 +381,17 @@ fn any_song_sounds_as_the_library_plays_it() {
             let instrument = ["PLUCK", "lead", "bass", "piano"][below(4) as usize];
             // Only one voice has noise: its rate is that of all.
             let words = ["C2", "D#4", "B8", ".", "-", "PLUCK", "kick", "A3", "-", "-"];
-            let notes: Vec<_> = (0..=below(12)).map(|_| words[below(10) as usize]).collect();
+            let mut notes = Vec::new();
+            for _ in 0..=below(12) {
+                notes.push(words[below(10) as usize]);
+                let again = below(4) == 0 && ["-", "."].contains(&notes[notes.len() - 1]);
+                let more = if again { below(30) } else { 0 };
+                notes.extend(
+                    (0..more)
+                        .map(|_| notes[notes.len() - 1])
+                        .collect::<Vec<_>>(),
+                );
+            }
             format!(
                 "instrument: {instrument}, volume: {}, speed: {}, decay: {}, slide: {},
                  vibrato: {}, notes: \"{}\"",
@@ -375,6 +422,31 @@ fn any_song_sounds_as_the_library_plays_it() {
         );
         plays_the_same(&sounds, &code, 900);
     }
+}
+
+#[test]
+fn the_footprint_says_how_good_the_recordings_are() {
+    let sounds = "music LONG { track { instrument: strings, notes: \"A4 -\" } }";
+    let code = "on start { play_music(LONG); }";
+    let remarks = |assets: &Assets| -> Vec<String> {
+        let (image, _) = build(assets).unwrap_or_else(|error| panic!("{error}"));
+        let remarks = image.memory().remarks.into_iter();
+        remarks.map(|remark| remark.value).collect()
+    };
+    let mut assets = program(sounds, code, Target::Snes).assets;
+    let first = ["1 of 10", "0.30 s", "22.05 kHz"];
+    assert_eq!(remarks(&assets), first);
+    let mut with_steps = |step: usize| {
+        let steps = &mut assets.score.songs[0][0].steps;
+        steps.resize(62_000, steps[step]);
+        let remarks = remarks(&assets);
+        assets.score.songs[0][0].steps.truncate(2);
+        remarks
+    };
+    assert_eq!(with_steps(1), first, "holds take no room");
+    assert_eq!(with_steps(0), ["5 of 10", "0.09 s", "10.5 kHz"]);
+    let silent = program("", "", Target::Snes).assets;
+    assert!(remarks(&silent).is_empty());
 }
 
 #[test]

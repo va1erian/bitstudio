@@ -7,17 +7,16 @@ use super::debugger;
 use super::game_view::GameView;
 use super::msg::{Cmd, Msg};
 use super::panels;
-use rivet_project::Target;
 use xui::arrange::Align;
 use xui::arrange::{
-    Build, Handle, Layout, LayoutExt, build, button, column, combo_box, dock_area, dock_panel,
-    label, list, panel, row, split, stack, status_bar, tabs, toolbar, tree_view,
+    Build, Handle, Layout, LayoutExt, build, button, column, dock_area, dock_panel, label, list,
+    panel, row, split, stack, status_bar, tabs, toolbar, tree_view,
 };
 use xui::backend::Result;
 use xui::icon::Lucide;
 use xui::widget::{
-    Button, ComboBox, DockArea, DockLength, DockSide, Fill, Label, ListView, Menu, Panel,
-    PartWidth, StatusBar, Tabs, TreeView,
+    Button, DockArea, DockLength, DockSide, Fill, Label, ListView, Menu, Panel, PartWidth,
+    StatusBar, Tabs, TreeView,
 };
 use xui::{Dip, Ui};
 
@@ -26,8 +25,8 @@ use xui::{Dip, Ui};
 pub struct Widgets {
     /// The menu bar.
     pub menu: Handle<Menu<Msg>>,
-    /// The target chooser of the toolbar.
-    pub target: Handle<ComboBox<Msg>>,
+    /// Where the target chooser of the toolbar is.
+    pub target: Handle<Panel<Msg>>,
     /// The page with the explorer, the editors and the game.
     pub workbench: Handle<Panel<Msg>>,
     /// The panels around the editors.
@@ -66,12 +65,6 @@ pub struct Widgets {
     pub status: Handle<StatusBar<Msg>>,
     /// The Debugger panel's.
     pub(super) debugger: debugger::Widgets,
-}
-
-/// The names of the targets in the toolbar's chooser, in [`Target::ALL`]'s
-/// order.
-pub fn target_names() -> [&'static str; 3] {
-    Target::ALL.map(Target::title)
 }
 
 /// Creates the window's widgets.
@@ -113,20 +106,8 @@ fn tool_row(widgets: &Widgets) -> Layout<Msg> {
     row().gap(8).padding(4).align(Align::Center).children((
         chrome::tools().fill(1),
         label("Target").width(44),
-        combo_box(&target_names())
-            .on_select(|i| Msg::Do(target_command(i)))
-            .bind(&widgets.target)
-            .width(150),
+        panel(column()).plain().bind(&widgets.target).width(150),
     ))
-}
-
-/// The command that chooses the target in row `index` of the chooser.
-pub fn target_command(index: usize) -> Cmd {
-    match Target::ALL.get(index) {
-        Some(Target::MegaDrive) => Cmd::TargetMegaDrive,
-        Some(Target::Snes) => Cmd::TargetSnes,
-        _ => Cmd::TargetPc,
-    }
 }
 
 fn workbench(widgets: &Widgets) -> Layout<Msg> {

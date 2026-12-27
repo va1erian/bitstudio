@@ -231,8 +231,8 @@ fn a_game_begins_on_the_super_nintendo() {
     begins(Target::Snes);
 }
 
-/// How loud each fiftieth of a second of a game is, with pads that turn the camera
-/// for a while, or not; and how many pictures it showed meanwhile.
+/// How loud a game is around every thousandth of a second, with pads that turn the
+/// camera for a while, or not; and how many pictures it showed meanwhile.
 fn loudness(target: Target, turns: bool) -> (Vec<f32>, usize) {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/chess");
     let project = Project::open(root).expect("a manifest");
@@ -257,7 +257,8 @@ fn loudness(target: Target, turns: bool) -> (Vec<f32>, usize) {
         }
         machine.take_audio(&mut sound);
     }
-    let hops = sound.chunks(rivet_machine::SAMPLE_RATE as usize / 50);
+    let rate = rivet_machine::SAMPLE_RATE as usize;
+    let hops = sound.windows(rate / 50).step_by(rate / 1000);
     // A Mega Drive rests at a constant that is not 0.
     let power = |hop: &[[f32; 2]]| {
         let mean = hop.iter().map(|s| s[0]).sum::<f32>() / hop.len() as f32;
@@ -266,21 +267,85 @@ fn loudness(target: Target, turns: bool) -> (Vec<f32>, usize) {
     (hops.map(|hop| power(hop).sqrt()).collect(), pictures)
 }
 
+/// How alike two stretches of loudness are: 1 is the same.
+fn likeness(a: &[f32], b: &[f32]) -> f32 {
+    let mean = |a: &[f32]| a.iter().sum::<f32>() / a.len() as f32;
+    let (a_mean, b_mean) = (mean(a), mean(b));
+    let pairs = || a.iter().zip(b).map(|(a, b)| (a - a_mean, b - b_mean));
+    let sum = |of: fn((f32, f32)) -> f32| pairs().map(of).sum::<f32>();
+    sum(|(a, b)| a * b) / (sum(|(a, _)| a * a) * sum(|(_, b)| b * b)).sqrt()
+}
+
+/// The most milliseconds that `fits` looks for a part of the song too early or late.
+const REACH: usize = 40;
+
+/// Where a quarter of a song is found in another performance of it.
+#[derive(Debug)]
+struct Fit {
+    /// By how many milliseconds it is late there.
+    late: i32,
+    /// The share of the time in which both are about as loud, within a quarter.
+    ///
+    /// How alike the curves are says less: voices that begin a millisecond apart add
+    /// up or cancel out, and one note that does weighs more than all the others.
+    same: f32,
+}
+
+/// How each quarter of a song fits another performance.
+fn fits(song: &[f32], other: &[f32]) -> Vec<Fit> {
+    let quarter = (song.len().min(other.len()) - 2 * REACH) / 4;
+    let fit = |part: usize| {
+        let from = part * quarter;
+        let expected = &song[REACH + from..][..quarter];
+        let at = |shift: &usize| &other[from + shift..][..quarter];
+        let alike = |shift: &usize| likeness(expected, at(shift));
+        let best = (0..=2 * REACH)
+            .max_by(|a, b| alike(a).total_cmp(&alike(b)))
+            .expect("a shift");
+        let pairs = expected.iter().zip(at(&best));
+        let same = pairs.filter(|(a, b)| (*a - *b).abs() <= a.max(**b) / 4.0);
+        Fit {
+            late: best as i32 - REACH as i32,
+            same: same.count() as f32 / quarter as f32,
+        }
+    };
+    (0..4).map(fit).collect()
+}
+
+/// The share of the whole song in which two performances are about as loud.
+fn same(fits: &[Fit]) -> f32 {
+    fits.iter().map(|fit| fit.same).sum::<f32>() / fits.len() as f32
+}
+
 /// The song is the same whatever the game does.
 fn keeps_its_tempo(target: Target) {
     let (still, _) = loudness(target, false);
     let (turning, pictures) = loudness(target, true);
     assert!(pictures > 20, "the camera stands still: {pictures}");
-    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
-    let mean = |a: &[f32]| a.iter().sum::<f32>() / a.len() as f32;
-    let level = |a: &[f32]| a.iter().map(|v| v - mean(a)).collect::<Vec<_>>();
-    let (still, turning) = (level(&still), level(&turning));
-    let alike = dot(&still, &turning) / (dot(&still, &still) * dot(&turning, &turning)).sqrt();
-    println!("{target:?}: {alike:.4} alike, {pictures} pictures");
-    // Uploads may delay a note by a few milliseconds, but that never adds up. 5 ms
-    // of it already moves this figure by several thousandths, so the limit leaves
-    // room for where in a blank the notes happen to fall.
-    assert!(alike > 0.94, "only {alike} alike");
+    let fits = fits(&still, &turning);
+    println!("{target:?}: {fits:.3?}, {pictures} pictures");
+    // Uploads may delay a note by a few milliseconds, but that never adds up: a blank
+    // without its tick would move all that follows by 17.
+    assert!(fits.iter().all(|fit| fit.late.abs() <= 8), "{fits:?}");
+    assert!(same(&fits) > 0.95, "{fits:?}");
+}
+
+/// The measure itself finds a single lost tick, silences and another tune.
+#[test]
+fn a_song_that_is_not_the_same_is_found() {
+    let (song, _) = loudness(Target::MegaDrive, false);
+    let mut lost = song.clone();
+    lost.drain(song.len() / 2..song.len() / 2 + 17);
+    let late = fits(&song, &lost).into_iter().map(|fit| fit.late);
+    assert_eq!(late.collect::<Vec<_>>(), [0, 0, -17, -17]);
+    let mut gaps = song.clone();
+    for second in (0..gaps.len() - 100).step_by(1000) {
+        gaps[second..second + 100].fill(0.0);
+    }
+    assert!(same(&fits(&song, &gaps)) < 0.92);
+    let mut other = song.clone();
+    other.rotate_left(song.len() / 2);
+    assert!(same(&fits(&song, &other)) < 0.8);
 }
 
 /// Its sound processor plays by itself.

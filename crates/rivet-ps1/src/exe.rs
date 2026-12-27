@@ -1,0 +1,119 @@
+//! Putting the program, the runtime and the header of the file together.
+
+use std::collections::HashMap;
+
+use rivet_mips::{Item, Linked, MATH, Section};
+use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
+use rivet_mir::{Program, Target};
+
+use crate::{BuildError, Executable, font};
+
+/// Where the program goes: what is below belongs to the BIOS (psx-spx `memorymap.md`).
+const BASE: u32 = 0x8001_0000;
+/// Where the stack begins, downwards.
+const STACK: u32 = 0x801F_FF00;
+/// The bytes kept free for it.
+const STACK_BYTES: u32 = 0x8000;
+/// The size of the header, and what the size of the rest is a multiple of (psx-spx
+/// `cdromfileformats.md`, "FILENAME.EXE").
+const BLOCK: usize = 0x800;
+
+const RUNTIME: [&str; 6] = [
+    include_str!("../runtime/start.s"),
+    include_str!("../runtime/frame.s"),
+    include_str!("../runtime/letters.s"),
+    include_str!("../runtime/pads.s"),
+    include_str!("../runtime/log.s"),
+    MATH,
+];
+
+/// Compiles a program for the PlayStation.
+///
+/// # Errors
+///
+/// When it was lowered for another machine, is inconsistent, or does not fit.
+pub fn build(program: &Program) -> Result<Executable, BuildError> {
+    validate(program)?;
+    let mut items = rivet_mips::generate(program)?;
+    items.push(Item::Section(Section::Text));
+    let source = format!("STACK = {STACK}\n{}{}", font::constants(), RUNTIME.concat());
+    items.extend(rivet_mips::parse(&source)?);
+    items.push(Item::Section(Section::Text));
+    items.extend(font::uploads(&program.assets.glyphs));
+    let linked = rivet_mips::link(items, BASE)?;
+    if let Some(excess) = linked
+        .end
+        .checked_sub(STACK - STACK_BYTES)
+        .filter(|e| *e > 0)
+    {
+        return Err(BuildError::OutOfMemory(excess));
+    }
+    let bytes = file(&linked);
+    Ok(Executable {
+        bytes,
+        footprint: footprint(program, &linked),
+        listing: linked.listing,
+    })
+}
+
+fn validate(program: &Program) -> Result<(), BuildError> {
+    let invalid = |what: String| Err(BuildError::Invalid(what));
+    if program.target != Target::Ps1 {
+        return invalid("the program was not lowered for PlayStation".into());
+    }
+    if let Some(op) = program.foreign_operation() {
+        return invalid(format!("a PlayStation has no {op:?}"));
+    }
+    let entry = program.funcs.get(program.entry.index());
+    if entry.is_none_or(|f| f.params != 0) {
+        return invalid("no entry function without parameters".into());
+    }
+    Ok(())
+}
+
+/// The header and the program, filled up to whole blocks. The header's room for a text
+/// with the name of a company stays empty: nothing checks it.
+fn file(linked: &Linked) -> Vec<u8> {
+    let size = linked.bytes.len().next_multiple_of(BLOCK);
+    let mut file = vec![0; BLOCK];
+    file[..8].copy_from_slice(b"PS-X EXE");
+    let start = linked.symbols["start"];
+    for (at, value) in [
+        (0x10, start),
+        (0x18, BASE),
+        (0x1C, size as u32),
+        (0x30, STACK),
+    ] {
+        file[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    file.extend(&linked.bytes);
+    file.resize(BLOCK + size, 0);
+    file
+}
+
+/// What is in the memory. Everything is there at once: there is no cartridge.
+fn footprint(program: &Program, linked: &Linked) -> Footprint {
+    let symbols: &HashMap<String, u32> = &linked.symbols;
+    let runtime = symbols["start"];
+    let tables = symbols.get("t0").copied().unwrap_or(runtime);
+    let (uploads, text_end) = (symbols["uploads"], symbols["uploads_end"]);
+    let mut variables = Variables::default();
+    for global in &program.globals {
+        let bytes = global.ty.bytes() * u32::from(global.len.unwrap_or(1));
+        variables.add(global, bytes);
+    }
+    // Those of the library, the runtime, and what is lost between them.
+    let rest = linked.end - text_end - variables.single - variables.arrays;
+    let parts = [
+        ("Code", tables - BASE),
+        ("Maps, texts and tables", runtime - tables),
+        ("Pictures", text_end - uploads),
+        ("Variables", variables.single),
+        ("Arrays and components", variables.arrays),
+        ("Library", uploads - runtime + rest),
+        ("Stack", STACK_BYTES),
+    ];
+    Footprint {
+        areas: vec![Area::new(Memory::WorkRam, STACK - BASE, parts)],
+    }
+}

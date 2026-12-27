@@ -10,7 +10,7 @@ use xui_paint::model::Bitmap;
 
 /// Every machine, `first` before the others.
 pub(super) fn machines(first: Target) -> Vec<Rc<dyn Machine>> {
-    let others = Target::ALL.into_iter().filter(|&target| target != first);
+    let others = Target::FLAT.into_iter().filter(|&target| target != first);
     let all = [first].into_iter().chain(others);
     all.map(|target| Rc::new(Console(target)) as Rc<dyn Machine>)
         .collect()
@@ -66,7 +66,7 @@ mod tests {
             machines.iter().map(|machine| machine.name()).collect()
         };
         assert_eq!(names(Target::Snes)[0], Target::Snes.title());
-        assert_eq!(names(Target::Snes).len(), Target::ALL.len());
+        assert_eq!(names(Target::Snes).len(), Target::FLAT.len());
     }
 
     #[test]

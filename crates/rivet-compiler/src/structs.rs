@@ -111,7 +111,7 @@ pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
 fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructInit) {
     let Some(Symbol::Struct(id)) = cx.symbol(&init.name.text) else {
         let message = format!("there is no struct `{}`", init.name.text);
-        let _ = cx.error::<()>(init.name.span, message);
+        let _ = cx.unknown::<()>(&init.name.text, init.name.span, message);
         return;
     };
     if let Some(ty) = &variable.ty

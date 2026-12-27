@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 pub struct Game {
     /// The machine.
     pub target: Target,
-    /// The bytecode image or cartridge.
+    /// The bytecode image, cartridge or executable.
     pub bytes: Vec<u8>,
     /// The generated code, for people.
     pub listing: String,
@@ -29,7 +29,7 @@ impl Game {
     pub fn build(program: &Program) -> Result<Game, Problem> {
         let failed = |e: &dyn std::fmt::Display| Problem::backend(program.target, e);
         let (bytes, listing, footprint) = match program.target {
-            Target::Pc => {
+            Target::Pc | Target::Pc3d => {
                 let image = rivet_pc::build(program).map_err(|e| failed(&e))?;
                 (image.to_bytes(), image.listing(), None)
             }
@@ -40,6 +40,10 @@ impl Game {
             Target::Snes => {
                 let rom = rivet_w65816::build(program).map_err(|e| failed(&e))?;
                 (rom.bytes, rom.listing, Some(rom.footprint))
+            }
+            Target::Ps1 => {
+                let exe = rivet_ps1::build(program).map_err(|e| failed(&e))?;
+                (exe.bytes, exe.listing, Some(exe.footprint))
             }
         };
         Ok(Game {
@@ -57,7 +61,7 @@ impl Game {
     ///
     /// When the machine refuses the game.
     pub fn machine(&self) -> Result<Box<dyn Machine>, MachineError> {
-        if self.target != Target::Pc {
+        if self.target.is_console() {
             return rivet_emu::load(self.target, self.bytes.clone());
         }
         let image =

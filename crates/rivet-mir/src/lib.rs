@@ -21,4 +21,4 @@ mod target;
 
 pub use loops::is_outer_half;
 pub use program::*;
-pub use target::{SAVE_BYTES, Target};
+pub use target::{Kind, SAVE_BYTES, Target};

@@ -70,7 +70,8 @@ fn book(request: &CheckRequest) -> Result<Book, Problem> {
 /// The names declared by the sources, as they are in the editors.
 fn index(request: &CheckRequest) -> Index {
     let sources = sources(request);
-    Index::build(sources.iter().map(|(n, t)| (n.as_str(), t.as_str())))
+    let sources = sources.iter().map(|(n, t)| (n.as_str(), t.as_str()));
+    Index::build(request.target.kind(), sources)
 }
 
 /// The names and texts of the sources, as they are in the editors. What cannot

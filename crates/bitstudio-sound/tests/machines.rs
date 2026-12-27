@@ -44,7 +44,7 @@ fn starts(book: &Book, piece: &Piece) -> Vec<f64> {
     });
     for _ in 0..first.min().unwrap_or(0) + 40 {
         machines.step(None);
-        for (place, target) in Target::ALL.into_iter().enumerate() {
+        for (place, target) in Target::FLAT.into_iter().enumerate() {
             heard
                 .entry(place)
                 .or_default()
@@ -234,17 +234,17 @@ fn a_preview_sounds_like_the_game() {
     let play = |name: &str| {
         let piece = pieces.iter().find(|p| p.name == name).expect("a song");
         let mut machines = Machines::ready(&book.script(piece, 0, &[]));
-        let mut heard = Target::ALL.map(|_| Vec::new());
+        let mut heard = Target::FLAT.map(|_| Vec::new());
         for _ in 0..FRAMES {
             machines.step(None);
-            for (samples, target) in heard.iter_mut().zip(Target::ALL) {
+            for (samples, target) in heard.iter_mut().zip(Target::FLAT) {
                 samples.extend_from_slice(machines.sound(target));
             }
         }
         heard
     };
     let (preview, other) = (play("TITLE_SONG"), play("BATTLE_SONG"));
-    for (place, target) in Target::ALL.into_iter().enumerate() {
+    for (place, target) in Target::FLAT.into_iter().enumerate() {
         let game = project.build(target).expect("the game builds");
         let mut machine = game.machine().expect("it starts");
         let mut heard = Vec::new();
@@ -262,10 +262,10 @@ fn a_preview_sounds_like_the_game() {
 
 /// What each machine plays in `count` frames from here on.
 fn record(machines: &mut Machines, count: u32, key: Option<u8>) -> [Vec<[f32; 2]>; 3] {
-    let mut heard = Target::ALL.map(|_| Vec::new());
+    let mut heard = Target::FLAT.map(|_| Vec::new());
     for _ in 0..count {
         machines.step(key);
-        for (samples, target) in heard.iter_mut().zip(Target::ALL) {
+        for (samples, target) in heard.iter_mut().zip(Target::FLAT) {
             samples.extend_from_slice(machines.sound(target));
         }
     }
@@ -291,7 +291,7 @@ fn a_song_can_start_anywhere() {
         let ((start, whole), (turned, part)) = (play(0), play(from));
         assert_eq!(start, 0);
         assert!(turned > from - 120, "{turned}");
-        for (place, target) in Target::ALL.into_iter().enumerate() {
+        for (place, target) in Target::FLAT.into_iter().enumerate() {
             let same = likeness_nearby(&whole[place], &part[place]);
             println!("{target:?} from {from}: {same:.3}");
             assert!(same > 0.95, "{target:?} from {from}: {same}");
@@ -317,7 +317,7 @@ fn a_silent_track_is_not_heard() {
     };
     let (one, both) = (play(&alone, &[]), play(&book, &[false, false]));
     let muted = play(&book, &[false, true]);
-    for place in 0..Target::ALL.len() {
+    for place in 0..Target::FLAT.len() {
         assert!(likeness(&one[place], &muted[place]) > 0.99);
         assert!(likeness(&one[place], &both[place]) < 0.95);
     }
@@ -372,7 +372,7 @@ fn every_key_plays_its_note() {
         let heard = record(&mut machines, 24, Some(key));
         let note = f64::from(LOWEST_KEY + key);
         let expected = 440.0 * ((note - 69.0) / 12.0).exp2();
-        for (samples, target) in heard.iter().zip(Target::ALL) {
+        for (samples, target) in heard.iter().zip(Target::FLAT) {
             let found = frequency(&samples[samples.len() / 2..], expected);
             let off = (found / expected).log2() * 12.0;
             assert!(off.abs() < 0.6, "{target:?} key {key}: {off} semitones");
@@ -389,7 +389,7 @@ fn every_instrument_has_a_keyboard() {
         let script = book.keyboard(&Voice::plain(&instrument.name));
         let mut machines = Machines::ready(&script);
         assert_eq!(machines.problems(), [], "{}", instrument.name);
-        for (samples, target) in record(&mut machines, 20, Some(36)).iter().zip(Target::ALL) {
+        for (samples, target) in record(&mut machines, 20, Some(36)).iter().zip(Target::FLAT) {
             let heard = first_sound(samples).is_some();
             assert!(heard, "{} on {target:?}", instrument.name);
         }
@@ -415,7 +415,7 @@ fn played_by(text: &str) -> [Vec<[f32; 2]>; 3] {
     let mut heard = [const { Vec::new() }; 3];
     for _ in 0..25 {
         machines.step(None);
-        for (target, sound) in Target::ALL.into_iter().zip(&mut heard) {
+        for (target, sound) in Target::FLAT.into_iter().zip(&mut heard) {
             sound.extend_from_slice(machines.sound(target));
         }
     }
@@ -446,7 +446,7 @@ fn difference(sound: &[[f32; 2]], other: &[[f32; 2]]) -> f32 {
 fn the_marked_limits_are_real() {
     const LOUD: &str = "track { instrument: noise, volume: 15, notes: \"C7\" }";
     const LOW: &str = "track { instrument: noise, volume: 12, notes: \"C3\" }";
-    let place = |target| Target::ALL.iter().position(|t| *t == target).unwrap();
+    let place = |target| Target::FLAT.iter().position(|t| *t == target).unwrap();
     let [pc, megadrive, snes] = [Target::Pc, Target::MegaDrive, Target::Snes].map(place);
     let (one, two) = (played(&[LOUD]), played(&[LOUD, LOW]));
     // The one noise generator follows the loudest voice.
@@ -470,6 +470,18 @@ fn the_marked_limits_are_real() {
     assert!(!among(pc));
     // Above G#8 nothing gets higher.
     let tone = |note: &str| played(&[&format!("track {{ instrument: organ, notes: \"{note}\" }}")]);
-    let (top, above) = (tone("G#8"), tone("B8"));
-    assert_eq!(top, above);
+    let (below, top, above) = (tone("G8"), tone("G#8"), tone("B8"));
+    for at in [pc, snes] {
+        assert_eq!(top[at], above[at]);
+    }
+    // The higher note takes the 68000 a few cycles more or less on its way to the
+    // chip, which may be heard a sample later.
+    let apart = |other: &[Vec<[f32; 2]>; 3]| {
+        let (top, other) = (&top[megadrive], &other[megadrive]);
+        let shifts = [(0, 0), (0, 1), (1, 0)];
+        let apart = shifts.map(|(a, b)| difference(&top[a..], &other[b..]));
+        apart.into_iter().fold(f32::INFINITY, f32::min)
+    };
+    assert!(apart(&above) < 0.05, "{}", apart(&above));
+    assert!(apart(&below) > 0.5, "{}", apart(&below));
 }

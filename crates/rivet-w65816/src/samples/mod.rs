@@ -13,6 +13,7 @@ mod note;
 mod rate;
 mod recorded;
 
+use rivet_mir::footprint::Remark;
 use rivet_mir::instruments::{MAX_RECORDINGS, NoteRange, Sample, Timbre};
 
 use crate::spc::ZONE_BYTES;
@@ -82,6 +83,28 @@ impl Length {
     }
 }
 
+/// Which of [`LENGTHS`] the recordings have.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Quality {
+    /// Counted from 1, which is the best.
+    step: usize,
+    length: Length,
+}
+
+impl Quality {
+    /// It for people.
+    pub(crate) fn remarks(self) -> Vec<Remark> {
+        let Length { start, rate, .. } = self.length;
+        let step = format!("{} of {}", self.step, LENGTHS.len());
+        let values = [
+            ("Recordings: step (1 is best)", step),
+            ("Recordings: attack", format!("{start:.2} s")),
+            ("Recordings: rate", format!("{} kHz", rate / 1000.0)),
+        ];
+        values.map(|(name, value)| Remark { name, value }).into()
+    }
+}
+
 /// How an instrument plays the notes up to one.
 pub(crate) struct Zone {
     /// The highest pitch that is played like this.
@@ -127,12 +150,12 @@ fn notes(instrument: &Timbre, range: Option<NoteRange>) -> Vec<(NoteRange, Sound
 
 /// Records the instruments at the notes they are struck at, as long as they can be
 /// to take no more than `room` bytes together, with what the driver needs to know of
-/// their zones.
+/// their zones. Also says how good they are, if anything had to be recorded.
 pub(crate) fn zones(
     instruments: &[Timbre],
     ranges: &[Option<NoteRange>],
     room: usize,
-) -> Result<Zones, String> {
+) -> Result<(Zones, Option<Quality>), String> {
     if instruments.len() != ranges.len() || !instruments.iter().all(Timbre::is_valid) {
         return Err("the instruments are malformed".into());
     }
@@ -149,14 +172,17 @@ pub(crate) fn zones(
         parts.map(|part| ZONE_BYTES + size(part)).sum()
     };
     // Recording takes far longer than counting, so only the length that is taken is.
-    let length = LENGTHS.into_iter().find(|length| size(*length) <= room);
-    let length = length.ok_or("the instruments do not fit in the sound memory beside the songs")?;
+    let mut steps = (1..).zip(LENGTHS);
+    let found = steps.find(|(_, length)| size(*length) <= room);
+    let (step, length) =
+        found.ok_or("the instruments do not fit in the sound memory beside the songs")?;
     let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
         highest: range.high,
         recording: sounding.record(*range, length),
     };
     let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
-    Ok(zones.collect())
+    let quality = (count > 0).then_some(Quality { step, length });
+    Ok((zones.collect(), quality))
 }
 
 #[cfg(test)]
@@ -203,7 +229,7 @@ mod tests {
         let instruments: Vec<_> = (0..count).map(patch).collect();
         let pitch = |at: u32| Some(NoteRange::of((at * 2047 / (count - 1)) as u16));
         let ranges: Vec<_> = (0..count).map(pitch).collect();
-        let zones = zones(&instruments, &ranges, FREE).expect("they fit");
+        let (zones, _) = zones(&instruments, &ranges, FREE).expect("they fit");
         for recording in zones.iter().flatten().filter_map(|z| z.recording.as_ref()) {
             let (bytes, repeat) = recording.encoded();
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
@@ -250,7 +276,7 @@ mod tests {
     fn samples_are_as_good_as_there_is_room_for() {
         let bytes = |count: usize, repeat| {
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let zones = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
+            let (zones, _) = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
             let recording = zones[0][0].recording.as_ref().expect("a sample");
             let (bytes, repeat) = recording.encoded();
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
@@ -272,7 +298,7 @@ mod tests {
     fn a_sample_is_played_at_its_own_pitch() {
         for (low, high) in [(60, 60), (30, 60), (24, 119)] {
             let range = NoteRange::of(low * 16).with(high * 16);
-            let zones = zones(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
+            let (zones, _) = zones(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
             let recording = zones[0][0].recording.as_ref().expect("a sample");
             // At its root, it takes a second to play all of it.
             let octaves = f64::from(60 * 16 + recording.offset - UNCHANGED as i16) / 192.0;
@@ -304,7 +330,7 @@ mod tests {
             });
             let instruments = vec![organ; count];
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let zones = zones(&instruments, &ranges, FREE).expect("they fit");
+            let (zones, _) = zones(&instruments, &ranges, FREE).expect("they fit");
             zones[0][0].recording.as_ref().map(|r| r.samples.len())
         };
         let lengths = [4, 20, 60].map(length);

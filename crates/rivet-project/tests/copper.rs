@@ -85,7 +85,7 @@ fn sky_colours(machine: &dyn Machine) -> usize {
 
 #[test]
 fn each_effect_is_shown_alone() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = copper(target);
         let machine = machine.as_mut();
         // The boat has not come to the screen's middle, and is not in the sky.

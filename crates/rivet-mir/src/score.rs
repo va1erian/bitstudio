@@ -16,6 +16,9 @@ pub struct Style {
     pub vibrato: u8,
 }
 
+/// The lowest note there is, as a MIDI number: `Cb1` in a sound file.
+pub const LOWEST_NOTE: u8 = 23;
+
 /// What a track does at one step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
@@ -23,7 +26,8 @@ pub enum Step {
     Silence,
     /// The note before goes on.
     Hold,
-    /// Strikes a note in the style of the track: its MIDI number.
+    /// Strikes a note in the style of the track: its MIDI number, not below
+    /// [`LOWEST_NOTE`].
     Note(u8),
     /// Strikes a note in a style of its own.
     Hit(Style, u8),

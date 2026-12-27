@@ -12,7 +12,8 @@ pub use declared::Place;
 use super::guide::Page;
 use super::highlight::{DECLARATIONS, SOUND_WORDS};
 use declared::{Declarations, Places};
-use rivet_compiler::{INSTRUMENTS, PRELUDE_PARTS, is_sound_file, object_method};
+use rivet_compiler::{INSTRUMENTS, is_sound_file, object_method, prelude_parts};
+use rivet_project::Kind;
 use rivet_syntax::{Token, TokenKind};
 
 /// Where a jump leads.
@@ -33,22 +34,24 @@ pub enum Destination {
 /// project can.
 const LIBRARY: &str = "//prelude/";
 
-/// The language's own sources, by the names that [`Place`]s have.
-fn library_sources() -> impl Iterator<Item = (String, &'static str)> {
-    let parts = PRELUDE_PARTS.iter().copied();
-    let parts = parts.chain([("instruments.snd", INSTRUMENTS)]);
+/// The language's own sources for a kind of project, by the names that [`Place`]s have.
+fn library_sources(kind: Kind) -> impl Iterator<Item = (String, &'static str)> {
+    let instruments = (kind == Kind::Flat).then_some(("instruments.snd", INSTRUMENTS));
+    let parts = prelude_parts(kind).iter().copied().chain(instruments);
     parts.map(|(name, text)| (format!("{LIBRARY}{name}"), text))
 }
 
 /// The text of the language's own source `name`, if it is one.
 pub fn library(name: &str) -> Option<&'static str> {
-    let mut sources = library_sources();
+    let mut sources = Kind::ALL.into_iter().flat_map(library_sources);
     Some(sources.find(|(source, _)| source == name)?.1)
 }
 
 /// Where the word at the character offset `caret` of `text`, the source called
-/// `file`, leads. `sources` are the names and texts of the project's.
+/// `file`, leads. `sources` are the names and texts of the project's, which is of the
+/// kind `kind`.
 pub fn find(
+    kind: Kind,
     sources: &[(String, String)],
     file: &str,
     text: &str,
@@ -63,7 +66,7 @@ pub fn find(
     let (tokens, _) = rivet_syntax::lex(0, text);
     let index = token_at(&tokens, at)?;
     let search = Search {
-        known: &Known::read(sources),
+        known: &Known::read(kind, sources),
         file,
         text,
         tokens: &tokens,
@@ -111,8 +114,8 @@ struct Known {
 }
 
 impl Known {
-    fn read(sources: &[(String, String)]) -> Known {
-        let library: Vec<(String, &str)> = library_sources().collect();
+    fn read(kind: Kind, sources: &[(String, String)]) -> Known {
+        let library: Vec<(String, &str)> = library_sources(kind).collect();
         Known {
             project: Declarations::read(sources.iter().map(|(n, t)| (n.as_str(), t.as_str()))),
             library: Declarations::read(library.iter().map(|(n, t)| (n.as_str(), *t))),

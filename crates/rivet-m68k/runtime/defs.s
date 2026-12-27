@@ -57,9 +57,9 @@ rt_dirty_front equ rt_base+$02A ; long: one bit per row
 rt_dirty_back  equ rt_base+$02E
 rt_noise_att equ rt_base+$032   ; byte: last PSG noise attenuation written
 rt_row_next  equ rt_base+$034   ; word: the row the next upload starts at
-rt_last_drawn equ rt_base+$036  ; long: image and frame hal_sprite looked up last
-rt_last_piece equ rt_base+$03A  ; long: that one's only piece, or 0 for none yet
-rt_last_pal  equ rt_base+$03E   ; word: its palette bits
+rt_last_drawn equ rt_base+$036  ; long: image and frame hal_sprite looked up last, all
+                        ; bits flipped, or 0 for none yet
+rt_last_piece equ rt_base+$03A  ; long: that one's only piece
 rt_voices    equ rt_base+$040   ; six records of 8 bytes
 rt_palette   equ rt_base+$080   ; 64 words
 rt_faded     equ rt_base+$100   ; 64 words
@@ -85,6 +85,8 @@ rt_canvas_cut  equ rt_base+$42A ; word: whether the shape goes over the left or 
 rt_sample_owner equ rt_base+$430 ; word: the voice whose sample is played,
 rt_drum_owner equ rt_base+$434 ; word: and the one whose drum is
 rt_ym_head equ rt_base+$432    ; byte: where the Z80's queue is filled
+rt_last_look equ rt_base+$436  ; long: what a sprite table entry has of rt_last_piece
+                        ; between its place: size, no link, attributes
 
 ; A voice record.
 V_VOL   equ 0
