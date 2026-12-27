@@ -6,6 +6,7 @@ Bilge
 Bran
 Captain Ysra
 Cinder
+Collector
 Cook
 Cormorant
 Dell
@@ -22,6 +23,7 @@ Harbourmaster
 Hilde
 Hob
 Ida
+Ilka
 Ilse
 Jackdaw
 Jorun

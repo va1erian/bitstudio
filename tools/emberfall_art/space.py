@@ -57,9 +57,11 @@ HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
 STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
          "wall_hand", "salvager", "publican", "cormorant", "harbourmaster", "masked_vail", "masked_lady", "masked_lord", "usher",
-         "pitwoman", "cinder", "grell", "magpie", "ranger_cold")
+         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka")
 HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
+# Who is met on the roads beyond the sea.
+ROAD_FOLK = ("sailor", "collector", "ilka")
 # Those in the streets of Brightholm, and those in its houses.
 BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
 BRIGHT_HOSTS = ("quill", "mirren", "cousin")
@@ -86,6 +88,7 @@ MONSTERS = {
     "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
     "spider": ((48, 40), (23, 34), -30), "glass_moth": ((48, 40), (24, 38), 16),
+    "collector_armed": ((48, 64), (22, 60), -34),
     "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
     "harbourmaster_armed": ((64, 64), (32, 61), -30),
     "rimer": ((48, 64), (24, 58), -24), "cold_engine_awake": ((96, 96), (48, 86), -8),
@@ -233,7 +236,7 @@ CASTLE_FOLK = ("captain", "steward")
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
             *LOW_HOSTS, "wall_hand", *BALL_GUESTS[:-1], "vail",
             *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]

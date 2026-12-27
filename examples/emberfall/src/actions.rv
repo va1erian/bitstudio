@@ -41,6 +41,8 @@ enum Flag {
     ChestSlag1, ChestSlag2, ChestOster1, ChestOster2, ChestMine1, ChestMine2, ChestMine3, ChestMine4,
     // Chapter 3: Jorun's son is ashore.
     BoyHome,
+    // The youngest of the Collectors: see `collectors.rv`.
+    IlkaOnce, IlkaTwice, IlkaThrice,
     // Chapter 6: Low Harbour, the ball, and what was in the safe.
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,

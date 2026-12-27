@@ -72,7 +72,7 @@ map 64 68
 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143 137 143
 thing way 224 0 to=glassroad_to_brightholm wide=4
 thing sight 272 432 says=board high=2
-thing someone 288 400 look=DEN_FOLK row=2 says=old_tam dir=Dir::Left
+thing someone 288 400 look=ROAD_FOLK row=0 says=old_tam dir=Dir::Left
 thing sight 192 96 says=road_lamp wide=2
 thing sight 288 96 says=road_lamp wide=2
 thing sight 160 144 says=road_mirror wide=2
@@ -83,3 +83,5 @@ thing sight 320 112 says=road_shard
 thing sight 368 240 says=road_shard
 thing treasure 416 128 flag=Flag::ChestRoad1 item=Item::Tonic
 thing treasure 64 176 flag=Flag::ChestRoad2 gold=120
+thing collector 272 224
+thing someone 304 128 look=ROAD_FOLK row=2 says=ilka_on_the_glass_road dir=Dir::Left after=Flag::HeardOfCities until=Flag::IlkaTwice

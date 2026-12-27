@@ -20,6 +20,7 @@ fn mix(start: i16) {
     for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
     for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
     embers.next = if new { 1 } else { -2 };
+    receipts = if new { 0 as u8 } else { 41 };
     // Three spells need no teacher.
     for i in 0..SPELLS { taught[i] = new == (i < 3); }
     chapter = if new { 1 } else { 5 };
@@ -68,6 +69,7 @@ fn tell_all() {
     for i in 0..ITEMS { log(bag[i] as i32); }
     for i in 0..flags.len() { log(flags[i] as i32); }
     log(embers.next as i32);
+    log(receipts as i32);
     for i in 0..SPELLS { log(taught[i] as i32); }
     log(chapter as i32);
     for i in 0..DEBTS { log(owed[i] as i32); }

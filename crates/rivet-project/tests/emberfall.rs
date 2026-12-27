@@ -11,6 +11,8 @@ mod bells;
 mod bot;
 #[path = "emberfall/brightholm.rs"]
 mod brightholm;
+#[path = "emberfall/collectors.rs"]
+mod collectors;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]

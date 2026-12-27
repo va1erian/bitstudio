@@ -117,6 +117,7 @@ fn record_flags() {
 // What is owed, in embers too, what is next, the spells that were taught, and the odd dice.
 fn record_notebook() {
     embers.next = save.word(embers.next).clamp(POOL_LEAST, 1);
+    receipts = save.byte(receipts);
     for i in 0..taught.len() { taught[i] = save.flag(taught[i]); }
     chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
     for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }

@@ -11,7 +11,7 @@ use super::{main_file, opens_with, probed};
 const GATE_TRIED: usize = 55;
 
 /// The numbers a script logs, while the player says yes to everything.
-fn numbers(script: &str, wanted: usize) -> Vec<i32> {
+pub fn numbers(script: &str, wanted: usize) -> Vec<i32> {
     let opening = format!("enter_area(Area::Village, 21, 17, Dir::Up); lights_on(); {script}");
     let mut pc = opens_with(Target::Pc, &opening, "");
     let mut told = Vec::new();
