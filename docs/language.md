@@ -701,6 +701,8 @@ thing gem 3 0.8 4 phase=9000
 - `thing KIND x y z` places a thing. `near` is how far from the camera things live, 40 if left out.
 - Places are at most 500 units from the middle, with up to three digits after the point. A level has at most 512 meshes
   put in it and 512 things. `#` and a space begin a comment.
+- What all levels of a program have in common are tables of at most 32 KiB each, for their floors, their walls and the
+  squares that these are found by. That is ten levels with some 320 faces on 68 by 52 units.
 
 | | |
 |---|---|
