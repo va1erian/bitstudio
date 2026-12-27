@@ -24,7 +24,7 @@ const DIRECTORY: u16 = 0x0200;
 /// Where the driver is and starts.
 const DRIVER_AT: u16 = DIRECTORY + 4 * MAX_RECORDINGS as u16;
 /// The bytes set aside for it.
-const DRIVER_ROOM: u16 = 0x360;
+const DRIVER_ROOM: u16 = 0x3C0;
 /// The end of what can be loaded: the IPL ROM lies over the last 64 bytes while it
 /// is (fullsnes, "SNES APU Main CPU Communication Port").
 const END: u16 = 0xFFC0;
@@ -39,6 +39,7 @@ const DRIVER: &str = concat!(
 /// What a command is about.
 const KIND_EFFECT: u16 = 1;
 const KIND_SONG: u16 = 2;
+const KIND_VOLUME: u16 = 3;
 
 /// What the console has to send, and what it has to know about it.
 pub(crate) struct Image {
@@ -72,7 +73,8 @@ impl Image {
     pub(crate) fn constants(&self) -> String {
         format!(
             "SPC_BASE = {DIRECTORY}\nSPC_ENTRY = {DRIVER_AT}\nSPC_LEN = {}\n\
-             KIND_EFFECT = {KIND_EFFECT}\nKIND_SONG = {KIND_SONG}\n",
+             KIND_EFFECT = {KIND_EFFECT}\nKIND_SONG = {KIND_SONG}\n\
+             KIND_VOLUME = {KIND_VOLUME}\n",
             self.bytes.len(),
         )
     }
@@ -161,6 +163,7 @@ fn put_tables(memory: &mut Memory) -> Result<(), String> {
         ("DSP_INIT_LEN".into(), init.len() as u16),
         ("PITCH_END".into(), tables::PITCH_END),
         ("KIND_SONG".into(), KIND_SONG),
+        ("KIND_VOLUME".into(), KIND_VOLUME),
         ("HOLD".into(), score::HOLD.into()),
         ("LOWEST_NOTE".into(), LOWEST_NOTE.into()),
     ]);

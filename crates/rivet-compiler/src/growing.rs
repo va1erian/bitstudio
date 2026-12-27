@@ -49,9 +49,15 @@ impl Growing {
         self.table(name).extend(values);
     }
 
+    /// The entries of a table.
+    pub fn of(&self, name: &str) -> &[i32] {
+        let found = self.tables.iter().find(|table| table.name == name);
+        &found.expect("the caller knows its tables").data
+    }
+
     /// How many entries a table has.
-    pub fn len(&mut self, name: &str) -> i32 {
-        self.table(name).len() as i32
+    pub fn len(&self, name: &str) -> i32 {
+        self.of(name).len() as i32
     }
 
     /// Notes that the level at `span` is all in the tables, in case it is the one with

@@ -142,7 +142,12 @@ fn __shine() {
 }
 
 fn __lit(row: u16) -> i16 {
-    let sum = __sight[row] * __light_x + __sight[row + 1] * __light_y + __sight[row + 2] * __light_z;
+    __seen_way(row, __light_x, __light_y, __light_z)
+}
+
+// A way of 4096, or shorter, along one of the axes of the camera.
+fn __seen_way(row: u16, x: i32, y: i32, z: i32) -> i16 {
+    let sum = __sight[row] * x + __sight[row + 1] * y + __sight[row + 2] * z;
     (sum >> 12) as i16
 }
 
@@ -159,6 +164,7 @@ fn __draw_mesh(
     let place = __seen_place(at);
     if __is_out(place, __REACHES[what as u16]) { return; }
     __turn_by(yaw, pitch, roll);
+    if __lamps != 0 { __lamps_on(what, at); }
     // In quarters of a unit.
     __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16, false);
 }

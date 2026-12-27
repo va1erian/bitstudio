@@ -154,10 +154,16 @@ impl Synth {
     }
 
     /// Strikes a note on voice `index`, or changes the one it holds. Each
-    /// volume step from 15 down is 2 dB quieter.
+    /// volume step from 15 down is 2 dB quieter. The volume is as
+    /// [`HalOp::Voice`](rivet_mir::HalOp::Voice) has it.
     pub(crate) fn play(&mut self, index: usize, instrument: usize, pitch: u16, volume: u8) {
         let voice = &mut self.voices[index];
-        voice.go_to(10.0f32.powf(-f32::from(15 - volume.min(15)) / 10.0));
+        let volume = (volume & 15).saturating_sub(volume >> 4);
+        let gain = match volume {
+            0 => 0.0,
+            _ => 10.0f32.powf(-f32::from(15 - volume) / 10.0),
+        };
+        voice.go_to(gain);
         if voice.held {
             voice.tune(pitch);
         } else {

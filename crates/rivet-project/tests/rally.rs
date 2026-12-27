@@ -5,6 +5,8 @@
 mod items;
 #[path = "rally/laps.rs"]
 mod laps;
+#[path = "rally/lying.rs"]
+mod lying;
 #[path = "rally/people.rs"]
 mod people;
 #[path = "rally/rewards.rs"]

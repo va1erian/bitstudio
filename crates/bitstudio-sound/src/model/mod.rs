@@ -112,6 +112,8 @@ pub struct Piece {
     pub kind: Kind,
     /// The `speed` of a song, which its tracks have unless they say otherwise.
     pub speed: Value,
+    /// The `priority` of an effect.
+    pub priority: Value,
     /// Its tracks, in the order of the text.
     pub tracks: Vec<Track>,
     /// What is wrong with its text.

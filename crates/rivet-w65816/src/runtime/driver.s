@@ -22,7 +22,8 @@ COUNTER_2 = $FF         ; 4 bits, cleared when read
 PERIOD    = 82
 PERIODS   = 13
 
-; A track: style (5 bytes), volume in quarters, speed, steps. A style:
+; A track: style (5 bytes), volume in quarters with the priority in the two highest
+; bits, speed, steps. A style:
 S_DECAY   = 1           ; after the instrument
 S_SLIDE   = 2
 S_VIBRATO = 4
@@ -61,8 +62,8 @@ LAST_EFFECT = $10       ; its voice
 KEYS      = $11         ; the voices struck in this tick
 NOISE     = $12         ; those that play noise
 STEP      = $13
-VOLUME    = $14
 COUNT     = $15
+OWN       = $16         ; the rank of the effect that wants a voice
 ; For each of the six voices
 TRACK_L   = $20
 TRACK_H   = $26         ; 0 when it is idle
@@ -80,6 +81,7 @@ ZONE_L    = $68
 ZONE_H    = $6E
 SOUNDS    = $74         ; nonzero until the note is let go
 MORE      = $7A         ; steps that go on like this one
+QUIET     = $80         ; steps of volume that the game has turned the voice down
 
 start:
     mov x,#$EF
@@ -137,16 +139,37 @@ command:
     mov PORT_TURN,a     ; the console may write the next
     cmp x,#KIND_SONG
     beq start_song
-    ; An effect takes the voice that the last one did not, unless only that is busy.
-    mov a,LAST_EFFECT
+    cmp x,#KIND_VOLUME
+    beq set_volume
+    ; An effect takes a voice that is free, or else the one of the lowest priority; of
+    ; two alike, the one that the last one did not. It is dropped if all there is holds
+    ; an effect above it, as `__play` of sound.rv does.
+    mov a,#1            ; the rank of effect 0, which is none
+    mov y,WHAT+1
+    beq own_known
+    mov y,#T_VOLUME
+    mov a,[WHAT]+y
+    and a,#$C0
+    inc a
+own_known:
+    mov OWN,a
+    mov x,LAST_EFFECT
+    call !rank
+    mov COUNT,a
+    mov a,x
     eor a,#1
     mov x,a
-    mov a,TRACK_H+x
-    beq effect_voice
-    mov y,LAST_EFFECT
-    mov a,!TRACK_H+y
-    bne effect_voice
+    call !rank
+    cmp a,COUNT
+    bcc chosen
+    beq chosen
     mov x,LAST_EFFECT
+    mov a,COUNT
+chosen:
+    cmp a,OWN
+    bcc effect_voice
+    beq effect_voice
+    ret
 effect_voice:
     mov LAST_EFFECT,x
 
@@ -161,6 +184,37 @@ start_voice:
     mov WAIT+x,a
     mov MORE+x,a
     jmp !release
+
+; The low byte of WHAT is the steps, the high one the first voice: 0 or 4.
+set_volume:
+    mov x,WHAT+1
+turn_down:
+    mov a,WHAT
+    mov QUIET+x,a
+    mov a,SOUNDS+x
+    beq turned
+    call !loudness      ; what sounds goes on, neither struck nor moved
+turned:
+    inc x
+    cmp x,#4
+    beq started
+    cmp x,#6
+    bne turn_down
+    ret
+
+; A = what voice X holds: 0 when it is free, else 1 and the priority of its effect.
+rank:
+    mov a,TRACK_H+x
+    beq ranked
+    mov PTR+1,a
+    mov a,TRACK_L+x
+    mov PTR,a
+    mov y,#T_VOLUME
+    mov a,[PTR]+y
+    and a,#$C0
+    inc a
+ranked:
+    ret
 
 ; A song: the number of its tracks, and where they are.
 start_song:
@@ -298,6 +352,7 @@ strike:
     mov STEP,a
     mov y,#T_VOLUME
     mov a,[STYLE]+y
+    and a,#$3F          ; without the priority
     beq release         ; one that is not heard
     mov LEVEL+x,a
     mov a,#0

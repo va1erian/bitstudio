@@ -39,6 +39,7 @@ impl Gen<'_> {
             HalOp::Pad => "rt_pad",
             HalOp::Effect => "rt_effect",
             HalOp::Song => "rt_song",
+            HalOp::Volume => "rt_volume",
             HalOp::DrawLetter => "rt_draw_letter",
             HalOp::ClearCanvas => "rt_clear_canvas",
             HalOp::CanvasEdge => "rt_canvas_edge",
@@ -58,7 +59,9 @@ impl Gen<'_> {
             | HalOp::Light
             | HalOp::Backdrop
             | HalOp::Fog
-            | HalOp::Picture => return,
+            | HalOp::Picture
+            | HalOp::Lamp
+            | HalOp::Glow => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

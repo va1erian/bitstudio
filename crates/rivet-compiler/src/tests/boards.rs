@@ -171,3 +171,19 @@ fn pictures_are_the_part_of_the_texture_that_their_frame_is() {
     let again = vec![0, 0, 0, 8, 4, 1, 2, white];
     assert_eq!(args, [first, again, vec![0, 0, 0, 32, 8, 0, 0, white]]);
 }
+
+#[test]
+fn lamps_do_not_shine_on_boards() {
+    let source = format!(
+        "{TOP} on start {{
+            space.lamp(vec(0.0, 0.0, 4.0), 8.0, color(255, 0, 0));
+            space.board(FIRE, 0, vec(0.0, 0.0, 5.0), 1.0, color(255, 255, 255));
+            space.draw(SQUARE, vec(0.0, 0.0, 5.0), 0, 0, 0, color(255, 255, 255));
+            spawn(Pos {{ at: vec(0.0, 0.0, 6.0) }}, Board {{ texture: FIRE }});
+        }}"
+    );
+    let found = uses(&source, 1, &[HalOp::Lamp, HalOp::Glow, HalOp::Mesh]);
+    let ops: Vec<HalOp> = found.into_iter().map(|(op, _)| op).collect();
+    use HalOp::{Glow, Mesh};
+    assert_eq!(ops, [Mesh, Glow, Mesh, Mesh]);
+}

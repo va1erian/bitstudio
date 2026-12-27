@@ -30,6 +30,9 @@ pub const SPEED: Field = field("speed", 1, 60, 6);
 /// How loud a track is.
 pub const VOLUME: Field = field("volume", 0, 15, 12);
 
+/// How much a `sound` matters: it makes room only for one that is not below it.
+pub const PRIORITY: Field = field("priority", 0, 3, 1);
+
 /// How the notes of an instrument are played: `decay` is the volume lost per
 /// frame in quarters of a step, `slide` what the pitch rises per frame and
 /// `vibrato` how far it swings, in sixteenths of a semitone. A track without

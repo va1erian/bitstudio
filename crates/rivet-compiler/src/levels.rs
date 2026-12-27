@@ -278,13 +278,22 @@ impl Levels {
         self.tables.push("__SQUARES", end);
     }
 
-    /// Declares the tables, and whether there are any levels.
-    pub fn finish(self, cx: &mut Context<'_>) {
+    /// Declares the tables, whether there are any levels, and which of so many meshes they
+    /// put somewhere. A program without a mesh has one that is not there.
+    pub fn finish(self, cx: &mut Context<'_>, meshes: usize) {
         let any = Symbol::number(Type::Bool, (self.count > 0).into());
         cx.symbols.insert("__HAS_LEVELS", (any, PRELUDE_FILE));
         // One more, for the meshes without a name.
         let switches = Symbol::number(Type::U16, cx.switches.len() as i32 + 1);
         cx.symbols.insert("__SWITCHES", (switches, PRELUDE_FILE));
+        let mut is_put = vec![0; meshes.max(1)];
+        for mesh in self.tables.of("__PIECE_MESH") {
+            is_put[*mesh as usize] = 1;
+        }
+        let len = is_put.len() as u16;
+        let table = cx.table("__IS_PUT".into(), Type::Bool.mir(), is_put);
+        let entry = (Symbol::table(Type::Bool, table, len), PRELUDE_FILE);
+        cx.symbols.insert("__IS_PUT", entry);
         self.tables.declare(cx);
     }
 }

@@ -51,6 +51,8 @@ mod journeys;
 mod last_debts;
 #[path = "emberfall/letters.rs"]
 mod letters;
+#[path = "emberfall/loud.rs"]
+mod loud;
 #[path = "emberfall/low.rs"]
 mod low;
 #[path = "emberfall/maps.rs"]

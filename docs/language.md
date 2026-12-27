@@ -628,10 +628,11 @@ of a face.
 | `camera.yaw`, `camera.pitch` | where it looks |
 | `camera.look(at)` | turns it to a place |
 | `space.light(way, light, shade)` | light that shines along `way`, its colour, and the colour that is everywhere. Without it everything is as bright as it is |
+| `space.lamp(at, reach, color)` | light [around a place](#lamps), for this frame only |
 | `space.fog(from, to)` | things begin to take the colour of the backdrop at the first distance, and are gone at the second. What is behind it takes no time |
 | `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 64 to 1024. 256 at the start |
 
-They stay until they are changed. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
+They stay until they are changed, but for lamps. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
 should not come closer to a wall than 0.7, or farther than 256 units. If a frame is full, which is after 630 to 3,276
 faces, the rest is left out: faces with a texture, a colour for each corner and fog take the most.
 
@@ -655,6 +656,30 @@ system spin {
     for (turn: mut Turn) { turn.yaw += 256; }
 }
 ```
+
+### Lamps
+
+`space.lamp(at, 8.0, color(255, 180, 90))` adds light around a place to that of `space.light`: a lantern, a fire, a
+shot. It is strongest at the place and gone at its reach, which is 2 to 64 units. A lamp shines for one frame, on what is
+drawn after it: levels, models of entities, and what is drawn by hand further on. So call it in a system, in each round:
+
+```text
+system lantern {
+    for (pos: Pos, Hero) { space.lamp(pos.at + vec(0.0, 1.5, 0.0), 9.0, color(255, 180, 90)); }
+}
+```
+
+- There are up to four in a frame. The rest is left out.
+- **A mesh that a level puts** gets the light at each of its corners, which the machine blends in between. So a floor
+  needs corners: with one every 4 units, a reach of 8 or more looks round. On a floor that is one large face
+  whose corners are out of reach, a lamp in the middle is not seen at all.
+- **Any other mesh** gets one amount of light, for the distance of its middle, most of it on the side of the lamps.
+- Boards are not lit. Give them a `tint`.
+- In a mesh that is more than 120 units across, a reach below 8 is rough. Smaller meshes are exact enough for any.
+- Lamps shine through walls. Make lights that are always there with colours at the corners of a mesh,
+  which take no time.
+- Meshes of a level in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
+  the list and of the time. Three lamps take a PlayStation no longer than one.
 
 ### Textures and boards
 
@@ -1062,6 +1087,17 @@ so none can be used twice, and the values of a sound's settings may be constant
 expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
 have names of their own.
 
+`set_music_volume(v)` and `set_effect_volume(v)` take a `u8` and are how loud the song and
+the effects are: 15, which both are at first, is as the sound file says, each step below
+is 2 dB (one step of `volume`) quieter, 0 is silent, and a number above 15 counts as 15.
+They hold for what sounds now and for what comes. No note is struck again, and the song
+and fades keep their time, so a note that fades is as far along when it is turned up as
+if it had never been turned down. A note that is too quiet to be heard goes on in
+silence, with one exception: on a Mega Drive a recording that begins while it is silent is
+left out, and has its sound again with its next note. (Its two recordings are shared, and
+a silent one would take one from a note that is heard.) The end of a note that was let go
+already keeps the volume it had.
+
 The sources are taken in one order, `main.rv` first and then the others by name, of
 both kinds. Instruments are numbered in that order, as the notes first use them,
 which makes no difference to how a program sounds. Each track loops on its own. A track has:
@@ -1078,6 +1114,14 @@ which makes no difference to how a program sounds. Each track loops on its own. 
   after a quarter of a second.
 
 The last three are the instrument's own unless the track says otherwise.
+
+A `sound` also has a `priority`, 0 to 3, which is 1 if left out. Two effects can sound at
+once, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
+share one voice, and those with only recordings have the other). A new effect takes a
+voice that is free. If none is, it replaces the one with the lowest priority that is not
+above its own; of two alike, the one that the last effect did not take. If all are above
+it, it is not played. So a tick with `priority: 0` in every frame cannot end a jingle.
+`priority` says nothing about songs, which have voices of their own.
 
 These instruments come with the language:
 

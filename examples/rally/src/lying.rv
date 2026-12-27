@@ -1,5 +1,5 @@
 // What lies on the road: the lumps with an item in them, and Slips. They are tiles on `front`,
-// which no tile of the tops is on where a road is, and so cars drive over them.
+// where it has no tops of things, and so cars drive over them. A road never has any.
 
 // A lump, and beside it a puddle.
 let WARES = tiles("gfx/wares.png");
@@ -69,6 +69,11 @@ fn change(i: u16, there: bool) {
     lies[i] = there;
     drawn_again[i] = AGAIN;
     look_at_lying(i);
+    if there { return; }
+    // What lies there as well is seen again.
+    for other in 0..ALL_LIE {
+        if lies[other] { drawn_again[other] = AGAIN; }
+    }
 }
 
 fn look_at_lying(i: u16) {
@@ -85,12 +90,18 @@ fn look_at_lying(i: u16) {
     drawn_again[i] -= 1;
     let first: i16 = if i < LUMPS_LIE { 0 } else { 2 };
     for down in 0..2 {
-        for right in 0..2 {
-            front.put(x + right, y + down, if lies[i] {
-                WARES.at(first + right + down * WARES_WIDE)
-            } else {
-                blank
-            });
+        if lies[i] {
+            for right in 0..2 {
+                // A puddle can be behind the top of a tree, or under a lump.
+                if i < LUMPS_LIE || front.get(x + right, y + down) == blank {
+                    front.put(x + right, y + down, WARES.at(first + right + down * WARES_WIDE));
+                }
+            }
+        } else if i < LUMPS_LIE {
+            // A road has no tops, and this is faster.
+            front.fill(x, y + down, 2, 1, blank);
+        } else {
+            draw_across(y + down, far_x, 2, if far_y + down < FLAT { Part::FlatTops } else { Part::HighTops });
         }
     }
 }

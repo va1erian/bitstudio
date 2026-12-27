@@ -87,3 +87,40 @@ fn whoever_pulls_out_of_a_slipstream_gets_a_spurt() {
     assert!(close[0] == 0 && close[1] > 0, "{close:?}");
     assert_eq!(after_following(60), [0, 0]);
 }
+
+#[test]
+fn a_spring_out_of_a_drift_does_not_land_crooked() {
+    // The direction and A stay pressed, as they are by somebody who drifts.
+    let spy = "let mut shaken: bool = false;
+    system spy if mode == Mode::Race {
+        if frames == 80 {
+            log(drift.side as i32);
+            holds[0] = Item::Spring;
+            opening[0] = 0;
+            item_hand.pressed = true;
+        }
+        if frames == 90 { log(if air[0] > 0 { 1 } else { 0 }); log(drift.side as i32); }
+        if frames > 90 && camera.shakes > 0 { shaken = true; }
+        if frames == 140 { log(if shaken { 1 } else { 0 }); }
+    }";
+    let buttons = "177 1 b\n245 1 a+b+right";
+    assert_eq!(told("rally-spring", spy, buttons, 400), [1, 1, 0, 0]);
+}
+
+#[test]
+fn nobody_gets_faster_by_being_hit() {
+    for (name, hit) in [("flat", "flatten(0, 3)"), ("slid", "slip_on(0)")] {
+        // A player who stands still.
+        let spy = format!(
+            "system spy if mode == Mode::Race {{
+                if frames == 60 {{ {hit}; }}
+                if frames == 70 {{
+                    log(if state[0] == State::Fine {{ 0 }} else {{ 1 }});
+                    for (car: Car) {{ if car.number == 0 {{ log((car.speed * 100.0) as i32); }} }}
+                }}
+            }}"
+        );
+        let told = told(&format!("rally-stands-{name}"), &spy, "", 400);
+        assert_eq!(told, [1, 0], "{name}");
+    }
+}

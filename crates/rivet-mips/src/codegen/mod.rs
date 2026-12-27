@@ -58,6 +58,7 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::CanvasLeft => "hal_canvas_left",
         HalOp::Effect => "hal_effect",
         HalOp::Song => "hal_song",
+        HalOp::Volume => "hal_volume",
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
         HalOp::Transform => "hal_transform",
@@ -67,6 +68,8 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Backdrop => "hal_backdrop",
         HalOp::Fog => "hal_fog",
         HalOp::Picture => "hal_picture",
+        HalOp::Lamp => "hal_lamp",
+        HalOp::Glow => "hal_glow",
     }
 }
 

@@ -84,6 +84,11 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 (`near.rs` and `near.s`), so that it bends less. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
+**Lamps are light for the next mesh.** `HalOp::Lamp` gives one to its corners, as the mesh sees it, and `HalOp::Glow` a second
+light to all of it. The prelude decides who gets which (`prelude/space/lamps.rv`): the corners of what a level puts
+are close together and stay where they are, and those of a figure are not worth the time. The numbers are in
+`rivet-raster/src/lamp.rs` and `rivet-ps1/runtime/lamps.s`, and `tests/conformance/lamps.rs` compares them.
+
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
@@ -394,7 +399,7 @@ its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say w
 play, and that is all the program does. The console sends them to the sound processor
 when it starts, with a driver: `runtime/driver.s` and `voice.s`. The driver steps
 through the tracks by a timer of its own, 60.11 times a second, fades, slides and
-swings notes, chooses the voice of an effect, and writes the DSP. Of the steps in
+swings notes, chooses the voice of an effect, turns the voices down as the console says, and writes the DSP. Of the steps in
 which nothing new happens, holds and the rests behind a rest, its copy of a track has
 only the number: one byte for up to 16, which no note has (`spc/score.rs`). So music keeps its
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
@@ -403,6 +408,15 @@ the command before. `spc/tests.rs` runs the driver on an emulated sound processo
 compares all voices after every tick with what `prelude/sound.rv` plays. A step is a
 byte, and so are up to 11 rests or 12 holds that follow each other (`spc/score.rs`):
 that takes a third off the songs of Emberfall, and leaves room for better recordings.
+
+**Priorities and volumes.** `play` picks a voice by what each holds: nothing, or an effect
+of a `priority`, which the table of notes keeps above the instrument of its track (in the
+driver's copy above the volume). `set_music_volume` and `set_effect_volume` reach
+`hal::voice` as the steps quieter in the upper half of its volume byte, so that a note
+made silent is still held, and reach the sound processor as `Volume`. A Mega Drive takes
+silence as the level 127 on FM, the attenuation 15 on the PSG and page 0 of a sample's
+volumes; a recording that is struck silent does not take the Z80's sample or drum
+(`runtime/sample.s`).
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
 library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
@@ -518,7 +532,7 @@ is run or exported otherwise is the same with and without a debugger.
   by the rule of the prelude, for things that have not moved.
 - **The level editor** draws with `rivet-raster`, the same code that draws the PC's
   games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
-  fog. So its count of the list of faces is that of a game. `level/` is the editor without
+  fog. So its count of the list of faces is that of a game, but for lamps, which only a game has. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
 

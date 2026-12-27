@@ -1,6 +1,8 @@
 //! The same program shows the same thing on every machine.
 
 mod common;
+#[path = "conformance/lamps.rs"]
+mod lamps;
 #[path = "conformance/layer.rs"]
 mod layer;
 #[path = "conformance/letters.rs"]

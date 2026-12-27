@@ -104,7 +104,7 @@ impl State {
             }
             // The front end makes the program play its notes itself here.
             H::MapLine => return Err("this machine draws no maps by itself".into()),
-            H::Effect | H::Song => return Err("this machine plays no scores".into()),
+            H::Effect | H::Song | H::Volume => return Err("this machine plays no scores".into()),
             H::Log => {
                 if self.log.len() == LOG_LIMIT {
                     self.log.pop_front();
@@ -138,6 +138,16 @@ impl State {
             H::Light => {
                 let from = [a, b, c].map(|at| at as i16);
                 self.scene()?.meshes.light(from, d as u16, e as u16);
+                None
+            }
+            H::Lamp => {
+                let at = [a, b, c].map(|at| at as i16);
+                self.scene()?.meshes.lamp(at, d as u16, e as u16);
+                None
+            }
+            H::Glow => {
+                let from = [a, b, c].map(|at| at as i16);
+                self.scene()?.meshes.glow(from, d as u16);
                 None
             }
             H::Backdrop => {

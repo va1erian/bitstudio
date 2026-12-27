@@ -131,7 +131,12 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Voice => "hal_voice",
         HalOp::Lines => "hal_lines",
         // Not on this console, or not in the program.
-        HalOp::Log | HalOp::Effect | HalOp::Song | HalOp::ReadSave | HalOp::WriteSave => "",
+        HalOp::Log
+        | HalOp::Effect
+        | HalOp::Song
+        | HalOp::Volume
+        | HalOp::ReadSave
+        | HalOp::WriteSave => "",
         HalOp::MapLine
         | HalOp::Letter
         | HalOp::Transform
@@ -140,7 +145,9 @@ fn routine(op: HalOp) -> &'static str {
         | HalOp::Light
         | HalOp::Backdrop
         | HalOp::Fog
-        | HalOp::Picture => "",
+        | HalOp::Picture
+        | HalOp::Lamp
+        | HalOp::Glow => "",
         HalOp::DrawLetter => "hal_draw_letter",
         HalOp::ClearCanvas => "hal_clear_canvas",
         HalOp::CanvasEdge => "hal_canvas_edge",

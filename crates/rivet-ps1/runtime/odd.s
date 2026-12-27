@@ -190,11 +190,24 @@ odd_face:
     addiu   t1, a0, 16
     addu    v0, a0, s5
     move    t0, s4
+    beqz    gp, .corner
+    ncs                             ; what lamps add to is the same in all corners
+    mfc2    v1, 9
+    mfc2    t6, 10
+    mfc2    at, 11
+    sll     t6, t6, 16
+    or      v1, v1, t6
+    la      t6, base
+    sw      v1, 0(t6)
+    sw      at, 4(t6)
+    mtc2    zero, 8
 .corner:
     lwc2    6, 0(t1)
+    bnez    gp, .lamps
     lw      v1, 0(t2)
     lw      at, 4(t2)
     nccs
+.lit:
     sw      v1, 0(t7)
     lhu     v1, 0(v0)
     sw      at, 4(t7)
@@ -227,6 +240,23 @@ odd_face:
     lw      ra, 0(sp)
     addiu   sp, sp, 8
     jr      ra
+.lamps:
+    lw      t6, base                ; its place is found in `at`, so it comes first
+    addu    at, t2, gp
+    lw      v1, 0(at)
+    addu    v1, v1, t6
+    mtc2    v1, 9
+    srl     v1, v1, 16
+    mtc2    v1, 10
+    lw      t6, base+4
+    addu    at, t2, gp
+    lw      v1, 4(at)
+    addu    v1, v1, t6
+    mtc2    v1, 11
+    lw      v1, 0(t2)
+    lw      at, 4(t2)
+    dcpl
+    j       .lit
 
 ; Finds the place in the table for the s4 corners at t1 to t4, by their mean depth: s3.
 ; Changes t5 to t7 and at.

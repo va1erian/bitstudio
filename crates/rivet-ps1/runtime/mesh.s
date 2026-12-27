@@ -31,14 +31,6 @@ start_meshes:
     ctc2    t1, 24
     lui     t1, 120
     ctc2    t1, 25
-    ; There is one light, which takes the first row of the lights and the first column of
-    ; their colours. The rest stays 0.
-    ctc2    zero, 9
-    ctc2    zero, 10
-    ctc2    zero, 11
-    ctc2    zero, 12
-    ctc2    zero, 18
-    ctc2    zero, 20
     li      a0, 256
 
 ; HalOp::Lens: a0 is the distance of the picture. What is at half of it is too near for the
@@ -136,8 +128,11 @@ hal_light:
 ; any of them, and s2 how much farther on they are as they are in the program. s8 is 0, or
 ; -1 if the mesh is mirrored: all bits of what `nclip` gives are turned around by it, since
 ; the corners of a mirrored face go the other way around.
+;
+; gp is how much farther on the light of lamps is than a point as it is seen, or 0 without
+; lamps. The program has its own there, but nothing in the runtime needs that.
 hal_mesh:
-    addiu   sp, sp, -44
+    addiu   sp, sp, -48
     sw      s0, 0(sp)
     sw      s1, 4(sp)
     sw      s2, 8(sp)
@@ -149,33 +144,26 @@ hal_mesh:
     sw      ra, 32(sp)
     sw      a2, 36(sp)
     sw      s8, 40(sp)
+    sw      gp, 44(sp)
     subu    s8, zero, a3
     sw      s8, around
+    lw      t0, lamp_count
+    li      gp, 0
+    beqz    t0, .light
+    jal     shine_lamps
 
-    ; Where the light comes from, as the mesh sees it.
-    la      t0, turn
+    ; The light takes the first row of the lights, and the first column of their colours. A
+    ; second one takes the next.
+.light:
+    ctc2    zero, 10
+    ctc2    zero, 11
+    ctc2    zero, 12
+    ctc2    zero, 18
+    ctc2    zero, 20
     lw      t1, light
     lw      t2, light+4
     lw      t3, light+8
-    li      t4, 3
-.column:
-    lw      v0, 0(t0)
-    lw      v1, 12(t0)
-    lw      at, 24(t0)
-    mult    v0, t1
-    mflo    v0
-    mult    v1, t2
-    mflo    v1
-    mult    at, t3
-    mflo    at
-    addu    v0, v0, v1
-    addu    v0, v0, at
-    move    t5, t6
-    move    t6, t7
-    sra     t7, v0, 12
-    addiu   t0, t0, 4
-    addiu   t4, t4, -1
-    bnez    t4, .column
+    jal     turn_back
     andi    t5, t5, $FFFF
     sll     t6, t6, 16
     or      t5, t5, t6
@@ -184,6 +172,7 @@ hal_mesh:
     ctc2    t7, 9
 
     ; The colours of light and shade times the tint.
+    move    a3, a1
     la      t0, shine
     li      t3, 3
 .part:
@@ -214,6 +203,10 @@ hal_mesh:
     ctc2    t7, 13
     ctc2    t8, 14
     ctc2    t9, 15
+    lw      t0, glows
+    beqz    t0, .lit
+    jal     shine_glow
+.lit:
 
     ; The points, three at a time.
     sll     a0, a0, 2
@@ -230,7 +223,7 @@ hal_mesh:
 .some:
     lw      s0, 0(a0)
     lw      a1, 4(a0)
-    addiu   a0, a0, 8
+    addiu   a0, a0, 12
     li      s1, 1
     move    a2, s0
     subu    s2, a0, s0
@@ -343,6 +336,9 @@ mesh_group:
     lw      a1, 4(a0)
     beqz    t0, mesh_full
     addiu   a0, a0, 8
+    beqz    gp, .same
+    lw      t0, -4(t0)              ; the loop for the same faces with lamps
+.same:
     jr      t0
 mesh_full:
     sw      a2, next
@@ -356,5 +352,30 @@ mesh_full:
     lw      s2, 8(sp)
     lw      s3, 12(sp)
     lw      s8, 40(sp)
-    addiu   sp, sp, 44
+    lw      gp, 44(sp)
+    addiu   sp, sp, 48
+    jr      ra
+
+; Turns a way that the camera sees, t1 to t3, into one that the mesh sees: t5 to t7.
+turn_back:
+    la      t0, turn
+    li      t4, 3
+.column:
+    lw      v0, 0(t0)
+    lw      v1, 12(t0)
+    lw      at, 24(t0)
+    mult    v0, t1
+    mflo    v0
+    mult    v1, t2
+    mflo    v1
+    mult    at, t3
+    mflo    at
+    addu    v0, v0, v1
+    addu    v0, v0, at
+    move    t5, t6
+    move    t6, t7
+    sra     t7, v0, 12
+    addiu   t0, t0, 4
+    addiu   t4, t4, -1
+    bnez    t4, .column
     jr      ra

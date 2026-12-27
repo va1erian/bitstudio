@@ -1,0 +1,97 @@
+// ---- Lamps ----
+//
+// They shine on what is drawn after them in the same frame. A mesh that a level puts gets
+// their light at each corner, so that it falls smoothly on a floor. Any other gets one amount
+// for all of it, like a second light from where the lamps are. Boards get none.
+
+let __LAMPS: u16 = 4;
+
+let mut __lamps: u16 = 0;
+let mut __lamp_at: [vec; __LAMPS] = [vec(0.0, 0.0, 0.0); __LAMPS];
+let mut __lamp_reach: [fix; __LAMPS] = [0.0; __LAMPS];
+// 1 divided by that.
+let mut __lamp_share: [fix; __LAMPS] = [0.0; __LAMPS];
+let mut __lamp_color: [color; __LAMPS] = [color(0, 0, 0); __LAMPS];
+
+// `space.lamp`: light around a place, for this frame.
+fn __space_lamp(at: vec, reach: fix, light: color) {
+    if __SHOWS_HALF && __unseen { return; }
+    if __lamps == __LAMPS || reach <= 0.0 { return; }
+    __lamp_at[__lamps] = at;
+    let held = reach.clamp(2.0, 64.0);
+    __lamp_reach[__lamps] = held;
+    __lamp_share[__lamps] = 1.0 / held;
+    __lamp_color[__lamps] = light;
+    __lamps += 1;
+}
+
+// Lets the lamps shine on the mesh that is drawn next, whose middle is at a place and whose
+// turn is in `__turned`. It is called only if there are any, as every mesh comes by here.
+fn __lamps_on(what: mesh, at: vec) {
+    if !__IS_PUT[what as u16] { __glow_on(at); return; }
+    for n in 0..__lamps {
+        let way = __lamp_at[n] - at;
+        let reach = __lamp_reach[n];
+        if __reaches(way, reach + __REACHES[what as u16]) {
+            hal::lamp(
+                __from_mesh(0, way), __from_mesh(1, way), __from_mesh(2, way),
+                (reach * 64.0) as u16, __lamp_color[n],
+            );
+        }
+    }
+}
+
+fn __reaches(way: vec, reach: fix) -> bool {
+    way.x.abs() < reach && way.y.abs() < reach && way.z.abs() < reach
+}
+
+// A way as the mesh sees it, along one of its axes and in 64ths of a unit.
+fn __from_mesh(axis: u16, way: vec) -> i16 {
+    let sum = __turned[axis] * ((way.x * 64.0) as i32)
+        + __turned[axis + 3] * ((way.y * 64.0) as i32)
+        + __turned[axis + 6] * ((way.z * 64.0) as i32);
+    (sum >> 12).clamp(-16383, 16383) as i16
+}
+
+// One light for all lamps that reach a place. It comes from where most of them are, and the
+// machine lets half of it fall everywhere. The nearer that is to the place itself, the less
+// it matters: half way between two lamps, or right under one, a step must not turn the light.
+fn __glow_on(at: vec) {
+    let mut from = vec(0.0, 0.0, 0.0);
+    let mut all: fix = 0.0;
+    let mut red: fix = 0.0;
+    let mut green: fix = 0.0;
+    let mut blue: fix = 0.0;
+    for n in 0..__lamps {
+        let way = __lamp_at[n] - at;
+        if __reaches(way, __lamp_reach[n]) {
+            let part = way * __lamp_share[n];
+            let much = 1.0 - part.dot(part);
+            if much > 0.0 {
+                let light = __lamp_color[n] as u16;
+                from = from + part * much;
+                all += much;
+                red += ((light & 31) as fix) * much;
+                green += ((light >> 5 & 31) as fix) * much;
+                blue += ((light >> 10 & 31) as fix) * much;
+            }
+        }
+    }
+    let light = __color_part(red) | __color_part(green) << 5 | __color_part(blue) << 10;
+    if light == 0 { return; }
+    // There is some light, so `all` is not next to nothing. A quarter of the reach is enough
+    // for the whole of a way.
+    let mean = from * (4.0 / all);
+    let way = (if mean.dot(mean) > 1.0 { mean.normal() } else { mean }) * 4096.0;
+    let x = way.x as i32;
+    let y = way.y as i32;
+    let z = way.z as i32;
+    hal::glow(
+        __seen_way(0, x, y, z), __seen_way(3, x, y, z), __seen_way(6, x, y, z), light as color,
+    );
+}
+
+// A part of a colour: 0 to 31.
+fn __color_part(much: fix) -> u16 {
+    (much + 0.5).min(31.0) as u16
+}
