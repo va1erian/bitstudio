@@ -41,6 +41,7 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
   often in high grass, and most in the woods.
 - Outside of fights three dice against a stat decide a trial. Whoever fails gets on by
   another way, and a friend may throw one die again, which is a debt.
+- `Options` in the menu sets how loud the music and the effects are, from 0 to 10. The journey keeps it.
 - `Notes` in the menu is Bran's notebook: what to do next, and what the party owes. Paid
   debts are crossed out. When somebody has something to say, C lets them talk at the fire.
 - Odd dice are found, and changed at crystals. They fall in trials, blows and spells.
