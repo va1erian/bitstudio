@@ -1,9 +1,9 @@
-//! Which controller is which player.
+//! Which controller is which player, for hosts that read controllers.
 
 use crate::{Button, Pad};
 
 /// The two seats, and the presses not yet given to a step.
-pub(super) struct Players<Id> {
+pub struct Players<Id> {
     seats: [Option<Id>; 2],
     /// Pressed since the last step, so that a press and release within one
     /// frame is not lost.
@@ -21,14 +21,14 @@ impl<Id> Default for Players<Id> {
 
 impl<Id: Copy + PartialEq> Players<Id> {
     /// Notes that `button` went down on the controller `id`.
-    pub(super) fn press(&mut self, id: Id, button: Button) {
+    pub fn press(&mut self, id: Id, button: Button) {
         self.tapped.push((id, button));
     }
 
     /// The pads for one step, from what each connected controller holds. A
     /// seat whose controller is gone is freed, and a free seat is taken by the
     /// first controller without one.
-    pub(super) fn pads(&mut self, connected: &[(Id, Pad)]) -> [Pad; 2] {
+    pub fn pads(&mut self, connected: &[(Id, Pad)]) -> [Pad; 2] {
         for seat in &mut self.seats {
             if seat.is_some_and(|id| !connected.iter().any(|&(other, _)| other == id)) {
                 *seat = None;

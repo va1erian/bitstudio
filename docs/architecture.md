@@ -360,7 +360,8 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
 Both desktop hosts read the keyboard and `rivet_machine::gamepad`, and give the
-machine what either holds.
+machine what either holds. The web page reads controllers with the browser's
+Gamepad API, and `rivet-web` seats them as the desktop does.
 A test that plays without looking calls `step_unseen`: the PC then neither draws
 nor makes sound, which is nearly all of its work; the consoles run a whole frame.
 
