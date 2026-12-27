@@ -129,7 +129,7 @@ fn shivers(i: i16) {
     tell("The Lender shivers.", "", "");
     play(FLAME);
     snow_flies();
-    jolt(10 + count_given() * 2);
+    shake(10 + count_given() * 2);
     if shelter == Shelter::Whole {
         tell("Nobody feels any of it.", "", "");
         beat(40);

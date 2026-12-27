@@ -93,9 +93,6 @@ fn small_coats() { say("White coats, on pegs, by size. The smallest has been let
 
 // ---- The last hall ----
 
-// Finn's seat in the party.
-let RANGER_SEAT: i16 = 2;
-
 // From the stairs on he goes without the others, and without the light.
 fn last_hall() {
     if is(Flag::BroomHeard) || alone >= 0 { return; }
@@ -103,7 +100,7 @@ fn last_hall() {
     talk("Finn", "They will see the light. Wait here with it.");
     talk("Bran", "You will not see anything.");
     talk("Finn", "I shall hear them.");
-    alone = RANGER_SEAT;
+    alone = Job::Ranger as i16;
     run(finn_goes_on);
 }
 
