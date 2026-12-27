@@ -125,7 +125,7 @@ THINGS = {
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
-SURFACES = {"cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80),
+SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80),
             "mat": (32, 16), "scarp": (64, 32), "flight": (32, 32), "fall": (32, 40)}
 
 # The inside of the castle.
@@ -162,6 +162,11 @@ THINGS.update({
     "kiln": ((80, 56), (32, 46)), "burner_hut": ((88, 72), (36, 62)), "wick_pillar": ((40, 72), (14, 62)),
     "wick_stump": ((40, 48), (14, 40)), "wick_fallen": ((64, 32), (28, 24)), "flame_shrine": ((72, 80), (30, 70)),
     "kings_boat": ((152, 120), (68, 100)), "plank": ((40, 24), (16, 14)),
+})
+# The deck of the king's boat: see `ship.py`.
+THINGS.update({
+    "deck": ((304, 128), (140, 64)), "bulwark": ((304, 80), (140, 24)), "sail": ((128, 160), (72, 150)),
+    "bench": ((48, 32), (20, 26)), "tiller": ((48, 40), (16, 32)), "bow_lamp": ((24, 56), (8, 50)),
 })
 # In the Frostmark: see `rime.py`.
 THINGS.update({

@@ -26,6 +26,7 @@ pub enum Area {
     Parlour(i32),
     GlassRoad,
     LampHouse,
+    Deck,
 }
 
 impl Area {
@@ -52,6 +53,7 @@ impl Area {
             17 => Area::Parlour(house),
             18 => Area::GlassRoad,
             19 => Area::LampHouse,
+            20 => Area::Deck,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -174,6 +176,8 @@ pub const KEY: Place = Place(Area::Cave, 17, 12);
 pub const GATE: Place = Place(Area::Cave, 24, 19);
 pub const WYRM: Place = Place(Area::Cave, 31, 8);
 pub const KEEPER: Place = Place(Area::Haven, 17, 13);
+/// Before Old Tam on the deck, who wants somebody to hold the rudder.
+pub const RUDDER: Place = Place(Area::Deck, 6, 10);
 /// Where the lake can be seen, and its chest on the ice.
 pub const SHORE: Place = Place(Area::Lake, 14, 14);
 pub const LAKE_CHEST: (i32, i32) = (22, 22);

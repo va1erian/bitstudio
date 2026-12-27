@@ -340,6 +340,13 @@ def pins():
     return np.hstack([grid(rows, PIN_KEY) for rows in PINS])
 
 
+def foam():
+    """Two crests of waves that go past a boat."""
+    crests = ("........................\n.........wwwww..........\n.....wwwwsssswww........\n..wwwsss......ssww......\n.wss.............sww....\n..................ssw...\n........................\n........................",
+              "........................\n........................\n...........wwww.........\n.......wwwwsssswww......\n....wwwsss.....ssww.....\n...ws.............sw....\n........................\n........................")
+    return np.hstack([grid(rows, {"w": "white", "s": "steel"}) for rows in crests])
+
+
 def rings():
     """A ring drawn with a broad pen, and the same a little wider."""
     rows, columns = np.indices((24, 24)) + 0.5

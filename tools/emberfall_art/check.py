@@ -29,6 +29,7 @@ STAGES = {
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
     "menu": (["camp", "campers", "fire"], [NIGHT]),
+    "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
     "title": (["title", "logo", "heroes"], [SKY]),
     "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),

@@ -38,6 +38,7 @@ import panes  # noqa: E402
 import rime  # noqa: E402
 import room  # noqa: E402
 import saloon  # noqa: E402
+import ship  # noqa: E402
 import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
@@ -55,8 +56,8 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
           **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
           **hulls.THINGS, **flotsam.THINGS, **saloon.THINGS,
-          **rime.THINGS}
-FILLED = {**room.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
+          **rime.THINGS, **ship.THINGS}
+FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "green_ground": functools.partial(ground.land, "green"),
           "road_ground": functools.partial(ground.land, "road"),

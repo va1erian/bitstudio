@@ -24,6 +24,7 @@ import atlas
 import bright
 import castle
 import cave
+import deck
 import effects
 import farm
 import glassroad
@@ -69,6 +70,7 @@ AREAS = {
     "parlour": (parlour, GLAZED, GARDEN),
     "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
     "lamp_house": (lamphouse, GLAZED, GARDEN),
+    "deck": (deck, FROST, HARBOUR),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
@@ -120,7 +122,7 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     atlas.save_atlas()
     scenes = {name: scenery.scene(name) for name in space.SCENES}

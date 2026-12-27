@@ -50,7 +50,12 @@ let LATER_PULL: i16 = 12;
 
 // Takes the party to another pier.
 fn sail_to(harbour: i16) {
-    voyage(here, HARBOUR_AREA[harbour], if is(Flag::SeenFrostmark) { LATER_PULL } else { PULL });
+    // On the first voyage she stops at sea.
+    if !is(Flag::SeenFrostmark) {
+        voyage_with_deck(harbour);
+        return;
+    }
+    voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }
 

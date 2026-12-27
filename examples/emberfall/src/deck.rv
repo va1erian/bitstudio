@@ -1,0 +1,139 @@
+// The deck of the king's boat, on the key voyages: one walks about on it while the sea goes
+// past, and holds the rudder.
+
+// Two crests of waves.
+let FOAM = image("gfx/foam.png", 24, 8);
+
+// The pixels of the deck's area.
+let SEA_WIDE: i16 = 24 * 16;
+
+// A crest that goes to the left, as she sails to the right, and some faster than others.
+struct Crest { step: i16 }
+
+@place(always, FOAM, 0, 0, 0)
+fn crest(x: i16, y: i16, step: i16 = 1) -> Entity {
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: FOAM, frame: (step & 1) as u8 },
+        Depth { feet: 0 },
+        // Its cell is outside of the area, so that nobody meets it.
+        At { x: x, y: y, column: -1, row: -1 },
+        Crest { step: step },
+    )
+}
+
+system drift_by if view == View::Explore && here == Area::Deck {
+    for (at: mut At, crest: Crest) {
+        at.x -= crest.step;
+        if at.x < -24 { at.x += SEA_WIDE + 24; }
+    }
+}
+
+// ---- The voyage ----
+
+// Where the voyage goes that stops at the deck.
+let mut bound_for: i16 = 0;
+// The step of a voyage at which the deck is seen.
+let AT_SEA: i16 = 15;
+
+fn voyage_with_deck(harbour: i16) {
+    bound_for = harbour;
+    let from = here;
+    go_along(from, HARBOUR_AREA[harbour], PULL, 0, AT_SEA);
+    end_chart();
+    warp(Area::Deck, 11, 10, Dir::Right);
+}
+
+fn enter_deck() {
+    say("Open water. Behind you Emberfall is one small warm light. Before you there is none.");
+    talk("Old Tam", "When you have looked at enough water, come back here to me. I could use a hand.");
+}
+
+// Old Tam at the rudder.
+fn tam_at_sea() {
+    talk("Old Tam", "Would you hold her for a moment? I have a sandwich.");
+    talk("Old Tam", "She drifts to the left. Push her to the right, until the lamp of the bow is over the star. Nothing can go wrong. I have tried.");
+    hold_the_rudder();
+    talk("Old Tam", "That will do. She always pulls to the left. I have told the king, and he had the rudder painted.");
+    say("For a moment she felt like somebody who knows the way, and is not asked.");
+    arrive_by_sea();
+}
+
+fn arrive_by_sea() {
+    let harbour = bound_for;
+    if !go_along(Area::Landing, HARBOUR_AREA[harbour], PULL, AT_SEA, STEPS) { hurried(40); }
+    end_chart();
+    warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
+}
+
+// ---- What people say at sea ----
+
+fn at_the_bow() {
+    talk("Finn", "My father said that the sea has no roads. Then he took one.");
+    talk("Bran", "Did he say where to?");
+    talk("Finn", "He said to eat something. Look, a wave.");
+}
+
+fn at_the_bench() {
+    talk("Lyra", "I have a book about Saltmere in here. It is three years late. Everything in this bag is late.");
+    talk("Bran", "I could write that down for you.");
+    talk("Lyra", "Please do not.");
+}
+
+fn at_the_mast() {
+    say("A small compass is nailed to the mast. Its needle points to the left of the boat. So does the boat.");
+}
+
+// ---- The rudder ----
+
+// The star stands still at the top of the picture, and the lamp of the bow goes to and fro
+// below it, in fourths of a pixel. She has to be over the star for a while; if she never is,
+// it takes a minute, and that is all.
+struct Helm { on: bool, lamp: i16, pull: i16, way: i16 }
+let mut helm = Helm {};
+
+// The window with the star, in tiles, and the star in it.
+let HELM_LEFT: i16 = LEFT + 2;
+let HELM_HIGH: i16 = 7;
+let HELM_Y: i16 = 12;
+let STAR_X: i16 = LEFT * 8 + 120;
+// How far the lamp can go to each side, in fourths of a pixel, and how near is near enough.
+let HELM_WIDE: i16 = 80 * 4;
+let HELM_NEAR: i16 = 9 * 4;
+// How much way there is to make: three times as much in a frame with the lamp over the star.
+let HELM_WAY: i16 = 3000;
+
+fn hold_the_rudder() {
+    helm.lamp = -60 * 4;
+    helm.pull = 2;
+    helm.way = 0;
+    window(HELM_LEFT, 0, 24, HELM_HIGH);
+    // Its paper goes behind the star, not over it.
+    front.fill(corner.x + HELM_LEFT + 1, corner.y + 1, 22, HELM_HIGH - 3, PAPER);
+    helm.on = true;
+    // Whatever button closed the last message.
+    wait(10);
+    while helm.way < HELM_WAY {
+        if screen.ticks & 63 == 0 { helm.pull = 1 + random(4) as i16; }
+        helm.lamp -= helm.pull;
+        if pad.right { helm.lamp += 6; }
+        if pad.left { helm.lamp -= 4; }
+        helm.lamp = helm.lamp.clamp(-HELM_WIDE, HELM_WIDE);
+        let near = helm.lamp.abs() < HELM_NEAR;
+        helm.way += if near { 3 } else { 1 };
+        if near && screen.ticks & 31 == 0 { play(BLIP); }
+        if screen.ticks & 7 == 0 { gauge(HELM_LEFT + 2, HELM_HIGH - 2, 20, helm.way / 16, HELM_WAY / 16); }
+        wait(1);
+    }
+    helm.on = false;
+    close(HELM_LEFT, 0, 24, HELM_HIGH);
+    play(ACCEPT);
+}
+
+// What is drawn first is in front.
+system draw_helm if helm.on {
+    let near = helm.lamp.abs() < HELM_NEAR;
+    let twinkle = (screen.ticks >> 4 & 1) as u8;
+    screen.draw(EFFECTS, (screen.ticks >> 3) as u8 % 3, STAR_X + helm.lamp / 4, HELM_Y + 9, 0);
+    screen.draw(EFFECTS, if near { SPARKLES } else { SPARKLES + twinkle }, STAR_X, HELM_Y - 4, 0);
+}

@@ -6,7 +6,7 @@ import numpy as np
 
 from solids import box, cone, lump, material
 from studio import lay_mesh
-from yard import stone
+from yard import stone, wood
 
 EARTH, SNOW = np.array((0.33, 0.18, 0.095)), np.array((0.95, 0.93, 0.88))
 
@@ -62,4 +62,16 @@ def shrine():
         cone(look, 5.6 * size, 0.2, 17 * size, (0, front, 7), sides=20)
 
 
+def bridge():
+    """Two cells of planks between two rails. They are alike."""
+    plank, rail = material("rail", (0.55, 0.32, 0.12), 0.7), wood()
+    for i in range(-8, 8):
+        box(plank, (3.5, 20, 2), (i * 4 + 2, 0, 0), bevel=0.4)
+    for y in (-10.4, 11.4):
+        box(rail, (64, 2, 2), (0, y, 5), bevel=0.4)
+        for i in range(-4, 4):
+            box(rail, (3, 3, 8), (i * 8 + 4, y, 2), bevel=0.4)
+
+
 THINGS = {make.__name__: make for make in (fir, peak, shrine)}
+SURFACES = {"bridge": bridge}
