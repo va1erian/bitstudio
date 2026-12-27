@@ -193,6 +193,14 @@ fn the_consoles_draw_the_same_map_of_the_world() {
     same("the map", opening);
 }
 
+/// Three people on the top of the north face, and the cities that shine below them.
+#[test]
+fn the_consoles_draw_the_same_top_of_the_mountain() {
+    let opening = "party.size = 3; ready(2); chapter = 9; set(Flag::Relit); set(Flag::OonaComes);
+        enter_area(Area::Mountains, 41, 21, Dir::Up); stand_on_the_top();";
+    same("the summit", opening);
+}
+
 /// The menu needs more letters than any other page, also over the city, which has the fewest.
 /// Its windows cover the whole picture that both show, and have few colours. The bag opens after
 /// as long as it takes to choose it.
