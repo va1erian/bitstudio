@@ -47,10 +47,12 @@ pub(crate) fn constants(assets: &Assets) -> Result<String, String> {
     let list = LIST_BYTES.min(BLANK_BYTES - 32 * tiles.max(letters));
     Ok(format!(
         "CELLS_FULL = {list}\nCANVAS_PER_BLANK = {TILES_PER_BLANK}\n\
+         STREAM_PER_BLANK = {}\n\
          LETTERS_PER_BLANK = {LETTERS_PER_BLANK}\n\
          CANVAS_RAM = {start}\nCANVAS_BYTES = {bytes}\nCANVAS_BEGINS = {}\nCANVAS_ENDS = {}\n\
          CANVAS_TILES = {}\nCANVAS_PIXELS = {}\nCANVAS_LINES = {lines}\nCANVAS_FIRST = {}\n\
          CANVAS_CELL = {}\n",
+        BLANK_BYTES / 32,
         start + bytes,
         start + bytes + 2 * lines,
         canvas.tiles(),

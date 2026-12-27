@@ -57,16 +57,8 @@ impl State {
                 Some(1)
             }
             H::Sprite => {
-                let found = self.video()?.add_sprite(
-                    &image.assets,
-                    a as usize,
-                    b as usize,
-                    (c, d),
-                    e as u8,
-                );
-                if !found {
-                    return Err(format!("sprite {a} has no frame {b}"));
-                }
+                self.video()?
+                    .add_sprite(&image.assets, a as usize, b as usize, (c, d), e as u8)?;
                 None
             }
             H::SetCell => {

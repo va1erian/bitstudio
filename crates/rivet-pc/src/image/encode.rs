@@ -1,7 +1,7 @@
 //! Writing the little-endian file format.
 
 use rivet_mir::Kind;
-use rivet_mir::assets::{Assets, Canvas, SpriteImage};
+use rivet_mir::assets::{Assets, Canvas, SpriteImage, Stream};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 
 use super::{Image, MAGIC, VERSION};
@@ -51,6 +51,8 @@ impl Writer {
             });
         });
         self.list(&assets.sprites, Writer::sprite);
+        self.bytes(&assets.streamed);
+        self.list(&assets.streams, Writer::stream);
         self.bytes(&assets.lettering.pictures);
         self.u16(assets.lettering.first);
         self.u16(assets.lettering.tiles);
@@ -101,6 +103,14 @@ impl Writer {
         ] {
             self.u8(byte);
         }
+    }
+
+    fn stream(&mut self, stream: &Stream) {
+        self.u8(stream.image);
+        self.bytes(stream.name.as_bytes());
+        self.u32(stream.stages as u32);
+        self.u32((stream.stages >> 32) as u32);
+        self.list(&stream.frames, |w, &frame| w.u16(frame));
     }
 
     fn sprite(&mut self, sprite: &SpriteImage) {

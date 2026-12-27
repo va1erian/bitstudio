@@ -9,7 +9,8 @@ use rivet_syntax::ast::{File, Name};
 use rivet_syntax::{Site, Span};
 
 use crate::context::{Checked, Context, Symbol};
-use crate::declared::{self, Declared};
+use crate::declared::{self, Declared, Frames};
+use crate::screens::Screens;
 use crate::types::Type;
 use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
 
@@ -40,6 +41,8 @@ struct Pictures<'a> {
     pending: Vec<Pending<'a>>,
     /// Names whose picture has a problem that was reported.
     broken: Vec<&'a str>,
+    /// What the maps show of the tile sheets.
+    screens: Screens,
 }
 
 /// The graphics of a program, and what the prelude has to know about them.
@@ -92,7 +95,11 @@ pub fn load<'a>(
     }
     stages(cx, assets(), &pictures, &mut packer);
     let packed = match packer.finish() {
-        Ok(packed) => packed,
+        Ok(mut packed) => {
+            let census = &mut packed.assets.census;
+            pictures.screens.count(cx.target, &packed.tile_sets, census);
+            packed
+        }
         Err(error) => {
             // At the last declaration that takes video memory; without one,
             // it is the canvas of the manifest.
@@ -171,11 +178,14 @@ fn declare<'a>(
 ) {
     let name = &asset.variable.name;
     match asset.constructor.text.as_str() {
-        "tiles" => match asset
-            .file(cx)
-            .and_then(|path| tiles(cx, files, packer, name, &path))
-        {
-            Ok(id) => pictures.pending.push(Pending::Tiles(asset, id)),
+        "tiles" => match asset.file(cx).and_then(|path| {
+            let id = tiles(cx, files, packer, name, &path)?;
+            Ok((id, path))
+        }) {
+            Ok((id, path)) => {
+                pictures.screens.sheet(&path.text, id.0);
+                pictures.pending.push(Pending::Tiles(asset, id));
+            }
             Err(_) => {
                 pictures.broken.push(&name.text);
                 cx.declare(name, Symbol::Value(Type::Tile, 0));
@@ -185,7 +195,7 @@ fn declare<'a>(
             let _ = asset.typed(cx, Type::Image);
             let loaded = asset
                 .image(cx)
-                .and_then(|(path, size)| sprite(cx, files, packer, name, size, &path));
+                .and_then(|frames| sprite(cx, files, packer, name, &frames));
             match loaded {
                 Ok((id, shape)) => pictures.pending.push(Pending::Sprite(asset, id, shape)),
                 Err(_) => {
@@ -198,7 +208,12 @@ fn declare<'a>(
         }
         "map" => {
             let _ = asset.typed(cx, Type::Map);
-            let at = asset.file(cx).and_then(|path| map(cx, files, name, &path));
+            let at = asset.file(cx).and_then(|path| {
+                let map = read_map(cx, files, &path)?;
+                let at = map_tables(cx, name, &map);
+                pictures.screens.map(map);
+                Ok(at)
+            });
             cx.declare(name, Symbol::Value(Type::Map, at.unwrap_or(0)));
         }
         "mesh" => {
@@ -347,33 +362,38 @@ fn sprite(
     files: &dyn Files,
     packer: &mut Packer,
     name: &Name,
-    (width, height): (u32, u32),
-    path: &Name,
+    frames: &Frames,
 ) -> Checked<(SpriteId, (u32, u32, u32))> {
+    let (path, (width, height)) = (&frames.path, frames.size);
     let picture = picture(cx, files, path)?;
-    let id = asset_result(
-        cx,
-        path.span,
-        packer.sprite(&name.text, &picture, width, height),
-    )?;
+    let added = packer.sprite(&name.text, &picture, width, height);
+    let id = asset_result(cx, path.span, added)?;
+    if let Some(shown) = frames.shown {
+        let streamed = packer.stream(id, shown);
+        asset_result(cx, path.span, streamed)?;
+    }
     let frames = (picture.width / width) * (picture.height / height);
     Ok((id, (width, height, frames)))
 }
 
-/// Adds a map to the tables of maps, places and blocks; see `maps.rs`.
-fn map(cx: &mut Context<'_>, files: &dyn Files, name: &Name, path: &Name) -> Checked<i32> {
+fn read_map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Map> {
     let bytes = read(cx, files, path)?;
     let text = String::from_utf8_lossy(&bytes);
-    let map = asset_result(cx, path.span, Map::parse(&text))?;
+    asset_result(cx, path.span, Map::parse(&text))
+}
+
+/// Adds a map to the tables of maps, places and blocks, and returns where; see
+/// `maps.rs`.
+fn map_tables(cx: &mut Context<'_>, name: &Name, map: &Map) -> i32 {
     let tables = [cx.pools.maps, cx.pools.spill.places[0], cx.pools.blocks];
     let [headers, places, blocks] = tables.map(|table| table.index());
     let mut used = std::mem::take(&mut cx.tables[places].data);
     let mut known = std::mem::take(&mut cx.tables[blocks].data);
-    let at = maps::pack(&map, &mut cx.tables[headers].data, &mut used, &mut known);
+    let at = maps::pack(map, &mut cx.tables[headers].data, &mut used, &mut known);
     cx.tables[places].data = used;
     cx.tables[blocks].data = known;
     for table in tables {
         cx.filled(table, name.span);
     }
-    Ok(at as i32)
+    at as i32
 }

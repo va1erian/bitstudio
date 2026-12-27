@@ -3,6 +3,9 @@
 rt_end_frame:
     stz.w CANVAS_FREE   ; this blank belongs to the frame
     jsr.w drop_full_list
+; if streams
+    jsr.w send_frames_ahead
+; end if
     ; Hide the sprites the last frame used and this one does not.
     ldx.b OAM_NEXT
     lda #$E000
@@ -59,6 +62,10 @@ rt_end_frame:
     sta $2100
     rep #$20
     .a16
+; if streams
+    lda.l $7E0000+STREAM_BUDGET
+    jsr.w send_frames
+; end if
     jsr.w upload_canvas
     jsr.w upload_letters
     lda.l $7E0000+LETTERS_LATE
@@ -70,6 +77,9 @@ rt_end_frame:
     plb
     jsr.w empty_sent_list
     jsr.w place_canvas
+; if streams
+    jsr.w streams_next_frame
+; end if
 
     stz.b OAM_NEXT
     ldx #30

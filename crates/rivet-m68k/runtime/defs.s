@@ -88,6 +88,15 @@ rt_ym_head equ rt_base+$432    ; byte: where the Z80's queue is filled
 rt_last_look equ rt_base+$436  ; long: what a sprite table entry has of rt_last_piece
                         ; between its place: size, no link, attributes
 
+; Of streams.s: where the queue of frames to send goes on, the end of those that no room
+rt_stream_next equ rt_base+$43A ; on the screen is for, and the first of the others,
+rt_stream_low equ rt_base+$43E
+rt_stream_high equ rt_base+$442
+rt_stream_cost equ rt_base+$446 ; word: what they all take of a blank, in tiles,
+rt_stream_spent equ rt_base+$448 ; word: and what this blank has spent on them
+rt_stream_now equ rt_base+$44A  ; word: the number of the frame being drawn
+rt_stage   equ rt_base+$44C     ; word
+
 ; A voice record.
 V_VOL   equ 0
 V_KEYED equ 1                   ; nonzero while its FM channel holds a note

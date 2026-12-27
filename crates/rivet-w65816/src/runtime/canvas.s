@@ -104,10 +104,21 @@ upload_canvas:
     sec
     sbc.b T0
     sta.b T1
+; if streams
+    lda.l $7E0000+STREAM_LEAVES
+    beq @none           ; frames of sprites took all of it
+    sta.b T2
+    txa
+    cmp.b T2
+    bcc @count
+    lda.b T2
+; end if
+; if no streams
     txa
     cmp #CANVAS_PER_BLANK
     bcc @count
     lda #CANVAS_PER_BLANK
+; end if
 @count:
     sta.b T2
     txa

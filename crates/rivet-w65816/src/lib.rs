@@ -15,6 +15,7 @@ mod link;
 mod math;
 mod samples;
 mod spc;
+mod streams;
 
 use std::fmt;
 
@@ -164,13 +165,18 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     let needs = link::Needs {
         lines: !program.assets.lines.is_empty(),
         saves: program.saves(),
+        streams: !program.assets.streams.is_empty(),
     };
     let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, needs)?;
     let footprint = Footprint {
         areas: vec![
             rom,
             alloc.ram.clone(),
-            footprint::tiles(&program.assets, 32 * canvas::CELL_TILES as u32),
+            footprint::tiles(
+                &program.assets,
+                Target::Snes,
+                32 * canvas::CELL_TILES as u32,
+            ),
             footprint::sprite_tiles(&program.assets, 32 * data::SPRITE_TILES as u32),
             sound.memory(),
         ],

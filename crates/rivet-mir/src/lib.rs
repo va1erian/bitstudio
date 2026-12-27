@@ -7,6 +7,7 @@
 //! [`interp`] is the executable definition of the arithmetic.
 
 pub mod assets;
+pub mod census;
 mod check;
 pub mod debug;
 pub mod footprint;
