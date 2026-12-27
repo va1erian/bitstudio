@@ -81,7 +81,6 @@ fn area_outside() -> Area {
 // ---- What lies on the painting ----
 
 let DOTS: u16 = 40;
-let MOST_SPARKS: u16 = 3;
 // `ring` is an area, or -1. The hand points at a choice.
 struct Chart {
     sparks: i16,
@@ -222,7 +221,6 @@ fn banner(words: text) {
 
 // ---- Choosing ----
 
-let MOST_GOALS: u16 = 16;
 // The areas that can be chosen, and what each is called.
 struct Goals { size: i16, area: [i16; 16] = [0; 16], name: [text; 16] = [""; 16] }
 let mut goals = Goals {};

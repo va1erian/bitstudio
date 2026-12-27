@@ -222,6 +222,18 @@ fn travel_to(area: Area, x: i16, y: i16, dir: Dir) {
     run(AREA_ENTER[area]);
 }
 
+// Takes the party to where somebody has put it to bed, and `then` says who. It has not come
+// through a door, so nothing happens there as it does when one arrives.
+fn wake_at(area: Area, x: i16, y: i16, dir: Dir, then: script) {
+    heal_party();
+    trip.area = area;
+    trip.x = x;
+    trip.y = y;
+    trip.dir = dir;
+    run(travel);
+    run(then);
+}
+
 fn travel() {
     fade_out();
     enter_area(trip.area, trip.x, trip.y, trip.dir);

@@ -209,18 +209,16 @@ fn wake_in_hearthrow() {
     // In the end nobody is carried past those who hold the floors.
     let in_bed = is(Flag::BedsSeen) && chapter < 9;
     alone = -1;
-    heal_party();
-    trip.area = if in_bed { Area::Tower } else { Area::Hearthrow };
-    trip.x = if in_bed { 5 } else { 22 };
-    trip.y = if in_bed { 22 } else { 10 };
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking_in_hearthrow);
+    if in_bed { wake_at(Area::Tower, 5, 22, Dir::Down, after_waking_in_a_bed); }
+    else { wake_at(Area::Hearthrow, 22, 10, Dir::Down, after_waking_in_the_street); }
 }
 
-fn after_waking_in_hearthrow() {
-    if is(Flag::BedsSeen) && chapter < 9 { say("You wake up in a bed that is too short for you. Somebody has tucked you in. Half of the gold is gone."); }
-    else { say("Somebody has swept you out into the street, and put a blanket over you. Half of the gold is gone."); }
+fn after_waking_in_a_bed() {
+    say("You wake up in a bed that is too short for you. Somebody has tucked you in. Half of the gold is gone.");
+}
+
+fn after_waking_in_the_street() {
+    say("Somebody has swept you out into the street, and put a blanket over you. Half of the gold is gone.");
 }
 
 // ---- The gate ----

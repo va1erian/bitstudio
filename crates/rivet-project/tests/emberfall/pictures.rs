@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rivet_machine::Machine;
+use rivet_machine::{Button, Machine, Pad};
 use rivet_project::Target;
 
 use super::{game, main_file, opens_with};
@@ -84,6 +84,36 @@ fn same(scene: &str, opening: &str) {
     alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
 }
 
+/// How many frames after the button both consoles stand still in the next scene.
+const SETTLED: usize = 200;
+
+/// Compares scenes that one program shows one after the other, each when A is pressed: to build
+/// a program for each of them takes longer than all else.
+fn same_one_by_one(scenes: &[(&str, String)]) {
+    let (mut opening, mut declarations) = (String::new(), String::new());
+    for (number, (_, script)) in scenes.iter().enumerate() {
+        declarations += &format!("fn scene_{number}() {{ {script} }}\n");
+        opening += &format!("scene_{number}(); while !pad.pressed.a {{ wait(1); }} fade_out();\n");
+    }
+    let mut machines =
+        [Target::MegaDrive, Target::Snes].map(|target| opens_with(target, &opening, &declarations));
+    let mut before = Vec::new();
+    for (number, (scene, _)) in scenes.iter().enumerate() {
+        let mut button = Pad(0);
+        button.set(Button::A, number > 0);
+        for machine in &mut machines {
+            for frame in 0..if number == 0 { 300 } else { SETTLED } {
+                let pad = if frame < 3 { button } else { Pad(0) };
+                machine.step([pad, Pad(0)]).expect("it runs");
+            }
+        }
+        let [mega_drive, snes] = &mut machines;
+        assert!(mega_drive.picture() != before, "{scene} did not come");
+        before = mega_drive.picture().to_vec();
+        alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+    }
+}
+
 #[test]
 fn the_consoles_draw_the_same_fights() {
     // Which foes come is a matter of luck, so these are put there by hand.
@@ -107,13 +137,17 @@ fn the_consoles_draw_the_same_fights() {
             vec!["Lamplighter", "Lamplighter", "Lamplighter"],
         ),
     ];
-    for (group, foes) in fights {
+    let scenes = fights.map(|(group, foes)| {
         let foes: String = foes
             .iter()
             .map(|foe| format!("add_foe(Foe::{foe});"))
             .collect();
-        same(group, &format!("{foes} enter_battle(Group::{group});"));
-    }
+        (
+            group,
+            format!("clear_fight(); foes.size = 0; {foes} enter_battle(Group::{group});"),
+        )
+    });
+    same_one_by_one(&scenes);
 }
 
 #[test]
@@ -150,14 +184,14 @@ fn the_consoles_draw_the_same_areas() {
         ("LampHouse", 8, 66),
         ("Deck", 11, 10),
     ];
-    for (area, x, y) in places {
+    let scenes = places.map(|(area, x, y)| {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
-            | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
+            | "Brightholm" | "GlassRoad" | "Deck" | "SlagRoad" | "Oster" | "Mine"
+            | "LowHarbour" | "Saloon" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
-            "SlagRoad" | "Oster" | "Mine" | "LowHarbour" | "Saloon" => String::new(),
             // As wide as the picture of one console, whose camera cannot move.
             "Tower" | "TowerGallery" | "TowerTop" => "leader[At].x = 152;".to_owned(),
             "LampHouse" => format!(
@@ -179,8 +213,9 @@ fn the_consoles_draw_the_same_areas() {
             for (e: Entity, Hover) {{ e.remove(Hover); }}
             for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
         );
-        same(area, &opening);
-    }
+        (area, opening)
+    });
+    same_one_by_one(&scenes);
 }
 
 #[test]
