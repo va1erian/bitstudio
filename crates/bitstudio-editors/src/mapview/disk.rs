@@ -155,7 +155,7 @@ impl<M: 'static> MapView<M> {
 }
 
 /// Where `thing`, which was at `index`, is in `map`, if it is there unchanged.
-fn same_thing(map: &Map, index: usize, thing: &Thing) -> Option<usize> {
+pub(super) fn same_thing(map: &Map, index: usize, thing: &Thing) -> Option<usize> {
     let same = |other: &Thing| {
         (&other.kind, other.x, other.y, &other.values, other.life)
             == (&thing.kind, thing.x, thing.y, &thing.values, thing.life)

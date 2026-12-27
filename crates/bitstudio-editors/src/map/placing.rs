@@ -48,6 +48,8 @@ pub struct Placing {
     /// Where in the chosen thing the pointer holds it, and where that would be
     /// put.
     drag: Option<(Spot, Spot)>,
+    /// Set when another thing was chosen, or none, since the last change.
+    chosen_anew: bool,
 }
 
 impl Placing {
@@ -58,6 +60,7 @@ impl Placing {
 
     /// Chooses a thing, or none.
     pub fn select(&mut self, index: Option<usize>) {
+        self.chosen_anew |= self.selected != index;
         self.selected = index;
         self.drag = None;
     }
@@ -80,7 +83,7 @@ impl Placing {
     /// takes hold of the thing, or places the next one.
     pub fn press(&mut self, document: &mut Document, spot: Spot, hit: Option<usize>) {
         if let Some(index) = hit {
-            self.selected = Some(index);
+            self.select(Some(index));
             self.follow_kind(document.map(), index);
             if let Some(place) = self.place(document.map(), index) {
                 self.drag = Some(((spot.0 - place.0, spot.1 - place.1), place));
@@ -134,15 +137,15 @@ impl Placing {
         }
     }
 
-    /// The button came up: a thing that moved is put down as one step.
+    /// The button came up: a thing that moved is put down, as part of the same
+    /// step as its moves just before.
     pub fn release(&mut self, document: &mut Document) {
         let Some((_, (x, y))) = self.drag.take() else {
             return;
         };
         if let Some(index) = self.selected(document.map()) {
-            document.edit_thing(index, None, |thing| {
-                (thing.x, thing.y) = (x as i16, y as i16);
-            });
+            self.settle(document);
+            document.move_thing(index, x as i16, y as i16);
         }
     }
 
@@ -160,6 +163,14 @@ impl Placing {
         }
     }
 
+    /// Tells `document` before a change of the chosen thing whether it was
+    /// chosen anew, which makes the change a step of its own.
+    pub fn settle(&mut self, document: &mut Document) {
+        if std::mem::take(&mut self.chosen_anew) {
+            document.end_run();
+        }
+    }
+
     /// Moves the chosen thing by cells of the snap grid.
     pub fn nudge(&mut self, document: &mut Document, dx: i32, dy: i32) {
         let map = document.map();
@@ -171,9 +182,8 @@ impl Placing {
         };
         let snap = i32::from(map.snap);
         let (x, y) = inside(map, (x + dx * snap, y + dy * snap));
-        document.edit_thing(index, None, |thing| {
-            (thing.x, thing.y) = (x as i16, y as i16);
-        });
+        self.settle(document);
+        document.move_thing(index, x as i16, y as i16);
     }
 }
 

@@ -9,15 +9,15 @@ use rivet_mir::assets::Assets;
 /// Its width is kept here alone, and checked against the most stages a
 /// program has.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Stages(u64);
+pub(crate) struct Stages(u128);
 
-const _: () = assert!(Assets::MAX_STAGES <= u64::BITS as usize);
+const _: () = assert!(Assets::MAX_STAGES <= u128::BITS as usize);
 
 impl Stages {
     /// No stage.
     pub const NONE: Stages = Stages(0);
     /// Every stage a program could have.
-    pub const EVERY: Stages = Stages(u64::MAX);
+    pub const EVERY: Stages = Stages(u128::MAX);
 
     /// The stage `number`, below [`Assets::MAX_STAGES`].
     pub const fn one(number: usize) -> Stages {
@@ -26,11 +26,18 @@ impl Stages {
 
     /// The first `count` stages, from 1 to [`Assets::MAX_STAGES`].
     pub const fn first(count: usize) -> Stages {
-        Stages(u64::MAX >> (u64::BITS as usize - count))
+        Stages(u128::MAX >> (u128::BITS as usize - count))
     }
 
     pub const fn contains(self, number: usize) -> bool {
-        self.0 >> number & 1 == 1
+        // By halves: a shift of all 128 bits by a number only known when it runs
+        // is what the search for palettes would spend its time on.
+        let half = if number < 64 {
+            self.0 as u64
+        } else {
+            (self.0 >> 64) as u64
+        };
+        half >> (number % 64) & 1 == 1
     }
 
     /// Whether a stage is in both.

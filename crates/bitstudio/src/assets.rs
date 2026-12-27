@@ -16,6 +16,9 @@ pub struct AssetFile {
     pub name: String,
     /// The machine the user builds for.
     pub target: Target,
+    /// The line of the file to show, counting from 1, when a problem leads
+    /// there.
+    pub line: Option<usize>,
     /// Call this after writing the file, from any thread: the IDE reads the
     /// project again and rechecks it.
     pub saved: Arc<dyn Fn() + Send + Sync>,
@@ -80,12 +83,20 @@ impl AssetEditors for EditorWindows {
     fn open_map(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
         self.windows.retain(EditorWindow::is_open);
         let path = file.project.join(&file.name);
-        if self.is_open(&path) {
-            return Err(format!("{} is already open in its own window.", file.name));
+        if let Some(window) = self.windows.iter().find(|w| w.path() == path) {
+            let Some(line) = file.line else {
+                return Err(format!("{} is already open in its own window.", file.name));
+            };
+            window.show_line(line);
+            return Ok(());
         }
         let saved = file.saved;
         let window = bitstudio_editors::open_map(ui, file.project, path, move |_| saved());
-        self.windows.push(window.map_err(|e| e.to_string())?);
+        let window = window.map_err(|e| e.to_string())?;
+        if let Some(line) = file.line {
+            window.show_line(line);
+        }
+        self.windows.push(window);
         Ok(())
     }
 

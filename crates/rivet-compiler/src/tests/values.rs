@@ -197,3 +197,53 @@ fn an_entity_field_without_a_value_is_none() {
         first.add(Aim {}); log((first[Aim].at == none) as i32);";
     assert_eq!(logs(declarations, body), [1, 0, 1, 3, 1, 1, 1]);
 }
+
+/// The operators that take two whole numbers, without the shifts.
+pub(super) const OPERATORS: [&str; 14] = [
+    "+", "-", "*", "/", "%", "&", "|", "^", "==", "!=", "<", "<=", ">", ">=",
+];
+
+#[test]
+fn a_length_takes_the_type_it_meets_on_either_side() {
+    let declarations = "let A: [u8; 200] = [7; 200]; let mut I: u8 = 9;
+        fn number(n: i32) { log(n); } fn truth(b: bool) { log(if b { 1 } else { 0 }); }";
+    // What a written number does is what the length has to do.
+    let body = |len: &str| {
+        let each = OPERATORS.iter().enumerate().map(|(at, op)| {
+            let (show, ty) = if at < 8 {
+                ("number", " as i32")
+            } else {
+                ("truth", "")
+            };
+            format!("{show}(({len} {op} I){ty}); {show}((I {op} {len}){ty});")
+        });
+        let rest = format!(
+            "let a: u8 = {len} << I; number(a as i32); let b: u8 = I << {len}; number(b as i32);
+            let c: u8 = {len} >> I; number(c as i32); let d: u8 = I >> {len}; number(d as i32);
+            truth({len} + 1 > I); truth(-{len} < I as i16);
+            number((if I > 0 {{ {len} }} else {{ I }}) as i32);
+            number((match I {{ 0 => I, _ => {len} }}) as i32);
+            for n in {len}..I + 195 {{ number(n as i32); }}"
+        );
+        each.collect::<String>() + &rest
+    };
+    let expected = logs(declarations, &body("200"));
+    assert_eq!(expected.len(), 40);
+    assert_eq!(logs(declarations, &body("A.len()")), expected);
+}
+
+#[test]
+fn a_length_is_a_fix_where_a_written_number_would_be() {
+    let declarations = "let A: [u8; 200] = [7; 200]; let mut I: u8 = 9; let mut S: fix = 0.5;";
+    let body = |len: &str| {
+        format!(
+            "let a: fix = {len}; log(a as i32); log((5 + {len}) as fix as i32);
+            log((100 * {len}) as fix as i32);
+            log((if I > 0 {{ 5 + {len} }} else {{ 0 }}) as fix as i32);
+            log(({len} + if I > 0 {{ 1 }} else {{ 2 }}) as fix as i32);
+            log((S * {len}) as i32); log(({len} * S) as i32); log((-{len} + S) as i32);"
+        )
+    };
+    let expected = logs(declarations, &body("200"));
+    assert_eq!(logs(declarations, &body("A.len()")), expected);
+}

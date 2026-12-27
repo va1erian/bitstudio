@@ -12,9 +12,10 @@ import unittest
 from unittest import mock
 
 TOOLS = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
+sys.path[:0] = [str(TOOLS), str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
 
 import areas
+import draw_coast
 import levels
 
 # A map as the editor saves it, with `# snap` below the `map` line. A test of
@@ -22,6 +23,11 @@ import levels
 EDITED = (TOOLS / "fixtures" / "edited.map").read_text("utf-8")
 ROWS = "1 . . .\n. . . 2\n"
 PLACED = EDITED.split(ROWS)[1]
+
+
+def without_tiles(text):
+    """A map without the comment that names its tiles, which may stand on either side of `map`."""
+    return [line for line in text.split("\n") if not line.startswith("# tiles ")]
 
 
 class RepaintedMaps(unittest.TestCase):
@@ -40,6 +46,24 @@ class RepaintedMaps(unittest.TestCase):
             "# Emberfall. Painted by tools/emberfall_art.\n# tiles gfx/world.png\n"
             "map 4 2\n# snap 16\n. 7 . .\n. . 8 .\n" + PLACED,
         )
+
+    def test_copper_coast_keeps_things_grid_and_its_cells(self):
+        committed = sorted((draw_coast.ROOT / "maps").glob("*.map"))
+        (self.maps / "maps").mkdir()
+        placed = {}
+        for path in committed:
+            text = path.read_text("utf-8")
+            size = next(line for line in text.split("\n") if line.startswith("map "))
+            # As if the editor had put a grid and a thing into it.
+            if "# snap" not in text:
+                text = text.replace(f"{size}\n", f"{size}\n# snap 16\n")
+            placed[path.name] = text + "thing door 0 0\n"
+            (self.maps / "maps" / path.name).write_text(placed[path.name], "utf-8", newline="\n")
+        with mock.patch.object(draw_coast, "ROOT", self.maps):
+            draw_coast.main()
+        for name, text in placed.items():
+            drawn = (self.maps / "maps" / name).read_text("utf-8")
+            self.assertEqual(without_tiles(drawn), without_tiles(text), name)
 
     def test_the_grid_is_found_on_either_side_of_the_map_line(self):
         for before in ("# snap 16\nmap 4 2\n", "map 4 2\n# snap 16\n", "#snap 16\nmap 4 2\n"):

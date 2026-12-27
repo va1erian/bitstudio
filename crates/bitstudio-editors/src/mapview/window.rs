@@ -231,6 +231,10 @@ impl Editor for MapWindow {
         MapWindowMsg::Close
     }
 
+    fn line_message(line: usize) -> Option<MapWindowMsg> {
+        Some(MapWindowMsg::View(MapMsg::ShowLine(line)))
+    }
+
     fn reload_message() -> Option<MapWindowMsg> {
         Some(MapWindowMsg::View(MapMsg::ReloadTiles))
     }

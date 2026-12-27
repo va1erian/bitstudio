@@ -21,6 +21,7 @@ pub struct EditorWindow {
     is_open: Box<dyn Fn() -> bool>,
     request_close: Box<dyn Fn()>,
     reload_assets: Box<dyn Fn()>,
+    show_line: Box<dyn Fn(usize)>,
 }
 
 impl EditorWindow {
@@ -30,6 +31,7 @@ impl EditorWindow {
         is_open: impl Fn() -> bool + 'static,
         request_close: impl Fn() + 'static,
         reload_assets: impl Fn() + 'static,
+        show_line: impl Fn(usize) + 'static,
     ) -> EditorWindow {
         EditorWindow {
             path,
@@ -37,6 +39,7 @@ impl EditorWindow {
             is_open: Box::new(is_open),
             request_close: Box::new(request_close),
             reload_assets: Box::new(reload_assets),
+            show_line: Box::new(show_line),
         }
     }
 
@@ -64,6 +67,14 @@ impl EditorWindow {
         }
     }
 
+    /// Tells a map window to choose the thing on `line` of its file, counting
+    /// from 1, and to scroll to it. A picture window ignores it.
+    pub fn show_line(&self, line: usize) {
+        if self.is_open() {
+            (self.show_line)(line);
+        }
+    }
+
     /// Does what the window's close button does: it closes, first asking about
     /// unsaved changes.
     pub fn request_close(&self) {
@@ -84,6 +95,12 @@ pub(crate) trait Editor: App + 'static {
     /// What makes the editor read the pictures it shows again, if it shows any
     /// other than the one it edits.
     fn reload_message() -> Option<Self::Msg> {
+        None
+    }
+
+    /// What makes the editor show what is on a line of its file, if its file
+    /// has lines.
+    fn line_message(_line: usize) -> Option<Self::Msg> {
         None
     }
 }
@@ -141,7 +158,7 @@ where
         .map_err(EditorError::other)?;
     match outcome {
         Ok(dirty) => {
-            let (open, close, reload) = (handle.clone(), handle.clone(), handle);
+            let (open, close, reload) = (handle.clone(), handle.clone(), handle.clone());
             Ok(EditorWindow::new(
                 path,
                 dirty,
@@ -150,6 +167,11 @@ where
                 move || {
                     if let Some(message) = A::reload_message() {
                         reload.send(message);
+                    }
+                },
+                move |line| {
+                    if let Some(message) = A::line_message(line) {
+                        handle.send(message);
                     }
                 },
             ))

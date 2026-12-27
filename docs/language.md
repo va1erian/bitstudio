@@ -86,7 +86,8 @@ let mut game = Game {};
 ```
 
 A `let` outside of functions is a constant: it can give an array its length, and
-`PRIMES.len()` is one too. With `mut` it is a global variable, which every part of
+`PRIMES.len()` is one too. Like a number written out, the length of an array
+takes the type of what it meets, so `PRIMES.len() > i` is fine for a `u8` `i`. With `mut` it is a global variable, which every part of
 the program can read and change. The type may be left out where the value settles
 it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
 a `Mode`. An array needs its type.
@@ -553,7 +554,7 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
-most 64.
+most 128.
 
 A recoloured copy of a sheet, such as a forest by night, is stored once on every
 machine, so it costs almost nothing. The two pictures have the same size and, for

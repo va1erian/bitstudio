@@ -139,7 +139,8 @@ impl<'a> Reader<'a> {
 
     /// What is wrong within `group`.
     pub fn problems(&self, group: &Group) -> Problems {
-        let inside = (self.sounds.problems.iter()).filter(|(_, p)| within(p.span, group.span));
+        let inside = (self.sounds.problems.iter())
+            .filter(|(_, p)| p.at.span().is_some_and(|at| within(at, group.span)));
         Problems(inside.map(|(t, p)| (*t, p.message.clone())).collect())
     }
 
