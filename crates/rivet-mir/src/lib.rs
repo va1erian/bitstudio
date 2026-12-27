@@ -16,6 +16,7 @@ pub mod liveness;
 mod print;
 mod program;
 pub mod score;
+pub mod space;
 mod target;
 
 pub use program::*;

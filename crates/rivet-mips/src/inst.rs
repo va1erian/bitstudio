@@ -67,7 +67,7 @@ macro_rules! operations {
             }
 
             /// The bits that select it.
-            const fn code(self) -> u32 {
+            pub(crate) const fn code(self) -> u32 {
                 match self { $($name::$op => $code,)* }
             }
 
@@ -78,6 +78,10 @@ macro_rules! operations {
         }
     };
 }
+
+mod gte;
+
+pub use gte::{DataMemory, Geometry, Transfer};
 
 operations!(
     /// `d = s op t`; the variable shifts are `d = t op s`.
@@ -221,6 +225,12 @@ pub enum Inst {
     Call(String),
     /// Goes where a register says.
     JumpReg(Reg),
+    /// Work for the second processor.
+    Geometry(Geometry),
+    /// A register and the number of one of another processor.
+    Transfer(Transfer, Reg, u8),
+    /// The number of a register of the second processor, `offset(base)`.
+    DataMemory(DataMemory, u8, Value, Reg),
 }
 
 impl Inst {
@@ -257,6 +267,7 @@ impl Inst {
             | Inst::Mfhi(to)
             | Inst::Mflo(to) => Some(*to),
             Inst::Memory(op, to, ..) if op.loads() => Some(*to),
+            Inst::Transfer(op, to, _) if op.fetches() => Some(*to),
             Inst::Call(_) => Some(Reg::RA),
             _ => None,
         }
@@ -273,9 +284,15 @@ impl Inst {
             | Inst::Immediate(_, _, a, _)
             | Inst::Memory(_, _, _, a)
             | Inst::JumpReg(a) => [*a, Reg::ZERO],
-            Inst::Lui(..) | Inst::Mfhi(_) | Inst::Mflo(_) | Inst::Jump(_) | Inst::Call(_) => {
-                [Reg::ZERO; 2]
-            }
+            Inst::Transfer(op, value, _) if !op.fetches() => [*value, Reg::ZERO],
+            Inst::DataMemory(_, _, _, base) => [*base, Reg::ZERO],
+            Inst::Lui(..)
+            | Inst::Mfhi(_)
+            | Inst::Mflo(_)
+            | Inst::Jump(_)
+            | Inst::Call(_)
+            | Inst::Geometry(_)
+            | Inst::Transfer(..) => [Reg::ZERO; 2],
         };
         reg != Reg::ZERO && sources.contains(&reg)
     }
@@ -288,12 +305,41 @@ impl Inst {
         )
     }
 
+    /// Whether it gives something to the second processor, or switches it on.
+    pub const fn supplies(&self) -> bool {
+        match self {
+            Inst::Transfer(op, ..) => !op.fetches(),
+            Inst::DataMemory(op, ..) => matches!(op, DataMemory::Lwc2),
+            _ => false,
+        }
+    }
+
+    /// Whether it wants something that the second processor has.
+    pub const fn consults(&self) -> bool {
+        match self {
+            Inst::Geometry(_) => true,
+            Inst::Transfer(op, ..) => op.fetches(),
+            Inst::DataMemory(op, ..) => matches!(op, DataMemory::Swc2),
+            _ => false,
+        }
+    }
+
+    /// Whether what it brings into a register is not there yet for the next instruction.
+    pub const fn is_late(&self) -> bool {
+        match self {
+            Inst::Memory(op, ..) => op.loads(),
+            Inst::Transfer(op, ..) => op.fetches(),
+            _ => false,
+        }
+    }
+
     /// The number or place in it.
     pub(crate) const fn value(&self) -> Option<&Value> {
         match self {
             Inst::Immediate(_, _, _, value)
             | Inst::Lui(_, value)
-            | Inst::Memory(_, _, value, _) => Some(value),
+            | Inst::Memory(_, _, value, _)
+            | Inst::DataMemory(_, _, value, _) => Some(value),
             _ => None,
         }
     }
@@ -335,6 +381,11 @@ impl Inst {
             Inst::Jump(_) => 0x02 << 26,
             Inst::Call(_) => 0x03 << 26,
             Inst::JumpReg(s) => registers(*s, Reg::ZERO, Reg::ZERO) | 0x08,
+            Inst::Geometry(op) => op.code(),
+            Inst::Transfer(op, t, d) => op.code() | t.number() << 16 | (*d as u32) << 11,
+            Inst::DataMemory(op, t, _, base) => {
+                op.code() << 26 | base.number() << 21 | (*t as u32) << 16
+            }
         }
     }
 }
@@ -360,6 +411,9 @@ impl fmt::Display for Inst {
             Inst::Jump(label) => write!(f, "j {label}"),
             Inst::Call(label) => write!(f, "jal {label}"),
             Inst::JumpReg(s) => write!(f, "jr {s}"),
+            Inst::Geometry(op) => f.write_str(op.text()),
+            Inst::Transfer(op, t, d) => write!(f, "{} {t}, {d}", op.text()),
+            Inst::DataMemory(op, t, value, base) => write!(f, "{} {t}, {value}({base})", op.text()),
         }
     }
 }

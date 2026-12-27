@@ -94,6 +94,13 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("number", "__screen_number"),
 ];
 
+const SPACE_METHODS: &[(&str, &str)] = &[
+    ("camera", "__space_camera"),
+    ("lens", "__space_lens"),
+    ("light", "__space_light"),
+    ("draw", "__space_draw"),
+];
+
 const SAVE_METHODS: &[(&str, &str)] = &[
     ("found", "__save_found"),
     ("begin", "__save_begin"),
@@ -183,6 +190,22 @@ pub const COMPLETIONS: &[Completion] = &[
         "number",
         "(x, y, value: i32, digits), for this frame",
     ),
+    space(
+        "space",
+        "camera",
+        "(x: fix, y: fix, z: fix, yaw: u16, pitch: u16)",
+    ),
+    space("space", "lens", "(distance: u16)"),
+    space(
+        "space",
+        "light",
+        "(yaw: u16, pitch: u16, light: color, shade: color)",
+    ),
+    space(
+        "space",
+        "draw",
+        "(mesh, x: fix, y: fix, z: fix, yaw: u16, pitch: u16, roll: u16, tint: color), for this frame",
+    ),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
@@ -232,6 +255,7 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "tiles", "(path), as the value of a `let`"),
     flat("", "map", "(path), as the value of a `let`"),
     flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
+    space("", "mesh", "(path), as the value of a `let`"),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
     flat("", "blank", "tile"),
@@ -243,6 +267,7 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "back", "the playfield behind"),
     flat("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
+    space("", "space", "the camera, light and meshes"),
     flat("", "save", "the saved games"),
     flat("", "things", "what is placed in the level"),
     word("", "script", "the running script"),
@@ -260,9 +285,10 @@ pub fn kind_of(owner: &str, word: &str) -> Option<Kind> {
     words.find(|c| c.owner == owner && c.word == word)?.kind
 }
 
-/// Whether `name` is an object such as `screen`.
-pub fn is_object(name: &str) -> bool {
-    matches!(
+/// Whether `name` is an object such as `screen`. Of those that only one kind of project
+/// has, the newer ones, which are of 3D projects, are free names in the other.
+pub fn is_object(kind: Kind, name: &str) -> bool {
+    let object = matches!(
         name,
         "front"
             | "back"
@@ -274,14 +300,15 @@ pub fn is_object(name: &str) -> bool {
             | "pad"
             | "pad2"
             | "target"
-    )
+    );
+    object || kind == Kind::Space && name == "space"
 }
 
 /// Whether programs may not declare `name`, although the prelude does not.
-pub fn is_reserved(name: &str) -> bool {
-    is_object(name)
+pub fn is_reserved(kind: Kind, name: &str) -> bool {
+    is_object(kind, name)
         || matches!(name, "blank" | "spawn")
-        || crate::types::Type::named(name).is_some()
+        || crate::types::Type::named(kind, name).is_some()
 }
 
 /// The prelude function behind `object.name(..)`, and the playfield it is for.
@@ -293,6 +320,7 @@ pub fn object_method(object: &str, name: &str) -> Option<(&'static str, Option<u
         "canvas" => (CANVAS_METHODS, None),
         "save" => (SAVE_METHODS, None),
         "things" => (THINGS_METHODS, None),
+        "space" => (SPACE_METHODS, None),
         _ => return None,
     };
     let (_, function) = methods.iter().find(|(method, _)| *method == name)?;
@@ -324,6 +352,10 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "song" => HalOp::Song,
         "log" => HalOp::Log,
         "letter" => HalOp::Letter,
+        "transform" => HalOp::Transform,
+        "mesh" => HalOp::Mesh,
+        "lens" => HalOp::Lens,
+        "light" => HalOp::Light,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

@@ -1,0 +1,17 @@
+# An octahedron of coloured faces, one of them shaded from corner to corner.
+
+point top 0 1 0
+point low 0 -1 0
+point w -0.7 0 0
+point n 0 0 0.7
+point e 0.7 0 0
+point s 0 0 -0.7
+
+face top e s #ff4040
+face top:#ffffff n:#4040ff e:#40ff40
+face top w n #4040ff
+face top s w #ffff40
+face low s e #ff40ff
+face low e n #40ffff
+face low n w #808080
+face low w s #ffffff

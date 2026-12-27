@@ -2,8 +2,23 @@
 //
 // The parts in this folder take the place of those about playfields and sprites.
 
+// Systems run 60 times a second on every machine, so that a game is as fast on each. One
+// that `__SHOWS_HALF` shows only what every second round draws, and has the time of two
+// rounds for it. What the others draw is left out.
+let mut __unseen: bool = false;
+
 fn __frame() {
-    __ticks += hal::end_frame();
+    if __SHOWS_HALF && __unseen {
+        __unseen = false;
+        __ticks += 1;
+    } else {
+        __ticks += hal::end_frame();
+        if __SHOWS_HALF {
+            // The round that is not shown counts one of them.
+            __unseen = true;
+            __ticks -= 1;
+        }
+    }
     let held = hal::pad(0 as u8);
     __pressed = held & !__held;
     __held = held;

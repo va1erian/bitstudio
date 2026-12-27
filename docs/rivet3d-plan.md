@@ -1,6 +1,7 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: milestone 0 is done, and nothing is built yet. What was tried is marked *measured*; what
+Status: milestones 0 to 2 are done: a 3D project shows meshes on the PC and the PlayStation, as
+[the language reference](language.md#3d-projects) describes. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -98,21 +99,22 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 title = "Crate Yard"
 kind = "3d"                  # "2d" if left out, so old projects stay valid
 targets = ["pc", "ps1"]      # which machines it must fit; all of its kind if left out
-rate = 30                    # pictures a second: 30 or 60 (from milestone 2 on)
+rate = 30                    # pictures a second on the console: 30, or 60 if left out
 ```
 
 - `kind` decides which library, types, templates and editors a project has. A target of the
   other kind is an error at its line.
 - `targets` decides what is checked and built. The limits of every machine named count for the whole
   project, so the size of a texture is known to be wrong while it is drawn.
+- `rate` is for consoles. **The PC always shows 60 pictures a second.** Systems run 60 times a second on every machine, so
+  that a game is as fast on each without a word about it; a console at 30 shows every second round.
 - 2D projects may name `targets` too. It is then only a shorter list of builds.
 
 In the code, `Target` gets `Ps1` and `Pc3d`, and a `Kind` with the targets that belong to it. The PC
 of a 3D project is a machine of its own, with its own screen, colours and assets, although people
 see "PC" and write `pc` for both. That way no backend is handed a program it cannot run. The
 uses of `Target::ALL` in the CLI, the IDE and the sound preview become `kind.targets()`.
-`Program::assets` becomes one of two, the flat assets of today or those of space, once there are textures and
-meshes (milestone 2). Until then a 3D project uses one field of it, the glyphs of its letters.
+`Program::assets` has a part for space, `rivet_mir::space::Space`, which is empty in a 2D project.
 
 ## In a game
 
@@ -183,8 +185,8 @@ one operation. The prelude works out where everything is.
 |---|---|
 | `Transform` (nine `I16`, three `I32`) | the turn and place of what comes next, as the camera sees it |
 | `Mesh` (mesh, tint) | turns, lights, drops and sorts the faces of a mesh |
-| `Board` (image, frame, place, size) | a picture that faces the camera |
-| `Lens`, `Light`, `Fog` | how the scene is seen; kept until changed |
+| `Lens`, `Light` | how the scene is seen; kept until changed |
+| `Board` (image, frame, place, size), `Fog` | a picture that faces the camera, and fog: with milestone 3 |
 
 `Letter` (code, place), which milestone 1 brought, draws one letter of the font.
 `EndFrame`, `Sprite`, `Pad`, `Fade`, `Log`, `Voice` and the save operations are used as they are.
@@ -212,7 +214,7 @@ with the PSoXide emulator and, once, with a photograph of a console.
 | No depth buffer | A table of 1024 depths, as in the test. A level can put a mesh behind all others, for floors and skies |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
 | 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
-| 571,200 cycles for each picture, of which there are 59.29 a second | `rate = 30` in the template, and a budget for each level that the editor shows |
+| 571,200 cycles for each picture, of which there are 59.29 a second | 60 pictures on the PC, `rate = 30` for the PlayStation in the template, and a budget for each level that the editor shows |
 | 512 KiB for sounds | The recordings `rivet-w65816` makes today, in the PlayStation's format, which is close to the Super Nintendo's |
 
 The sources of these numbers, and what the GTE does with points that are too near, are in
@@ -250,14 +252,18 @@ Each ends with something that runs, and is one or more pull requests that pass t
 |---|---|---|
 | **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | **Done:** the test above looks the same in two emulators, without a BIOS |
 | **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | **Done:** the conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` (`rivet-project/tests/conformance/space.rs`) |
-| **2. Space** | `rivet-raster`, `texture`, `mesh`, the new operations, on PC and PlayStation | A turning crate from Rivet source, compared on both. The cost of a face, *measured* |
-| **3. Language** | `vec`, components, camera, light, fog, OBJ import, a template | A small game to walk around in, documented in the guide |
+| **2. Space** | `rivet-raster`, textures, `mesh`, the new operations, on PC and PlayStation | **Done:** [`examples/crate`](../examples/crate) turns on both, `rivet-project/tests/conformance/meshes.rs` compares them, and [what a face costs](ps1-hardware.md#what-a-face-costs) is measured |
+| **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | A small game to walk around in, documented in the guide |
 | **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
 | **8. Movement** | Models in parts, animations and their editor | A character that walks |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
+
+**What milestone 2 left for later.** Textures come with the meshes that name them; there is no `texture(..)` yet, as
+nothing in a game could use one. Boards and fog wait for the language that sets them. Faces with a corner too near
+or too far are dropped, not cut, which milestone 3 has to change before a game can walk through a room.
 
 - The web export needs no work of its own: it runs the PC machine.
 - The debugger works on the PC machine, as today.
@@ -283,7 +289,7 @@ of `targets` cover the rest.
 | Risk | Answer |
 |---|---|
 | The core is not accurate about time: `starpsx-core` counts two cycles for every instruction | Use it for pictures and logic. Take speed from PSoXide, which profiles cycles, and from a console |
-| Cores panic on what they do not know (62 places in `starpsx-core`, 135 in `trapezoid-core`) | Only our own programs are run in them. Pin a revision of a fork, which also carries the three changes it needs |
+| Cores panic on what they do not know (62 places in `starpsx-core`, 135 in `trapezoid-core`) | Only our own programs are run in them. We pin a revision of a fork, which also carries the changes it needs |
 | Two languages in one | One syntax, one compiler, one `prelude` with two sets of parts. A test compiles every 2D example to the same bytes as before |
 | The mesh editor grows without end | It is for some hundred faces. Everything else is imported |
 | 2D work waits | Milestones 0 to 2 touch 2D code only at `Target`, the manifest and `Assets` |
@@ -310,5 +316,5 @@ Proposed, and open until someone says otherwise:
 4. **`vec` as a type of the language**, rather than three numbers everywhere.
 5. **`starpsx-core` as the emulator**, confirmed by milestone 0: the same licence as ours, no
    `unsafe`, a renderer in software, and it takes a program from memory. It needs
-   [three small changes](ps1-hardware.md#the-emulators), so a fork to pin, or their author's yes.
-6. **30 pictures a second** as the usual rate of a 3D game.
+   [some changes](ps1-hardware.md#the-emulators), so we pin a fork.
+6. **60 pictures a second on the PC**, and 30 as the usual rate on the PlayStation, with systems at 60 on both.

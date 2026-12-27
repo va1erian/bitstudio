@@ -1,0 +1,141 @@
+// ---- Meshes in space ----
+//
+// `x` goes to the right, `y` up and `z` away. Turns are nine numbers of 4096 for 1: what
+// `x`, `y` and `z` add to each of the three, row by row.
+
+// A quarter turn in 64 steps, in 1/16384, and one more step for `__sine`.
+let __SINES: [u16; 66] = [
+    0, 402, 804, 1205, 1606, 2006, 2404, 2801, 3196, 3590, 3981, 4370, 4756, 5139, 5520, 5897,
+    6270, 6639, 7005, 7366, 7723, 8076, 8423, 8765, 9102, 9434, 9760, 10080, 10394, 10702,
+    11003, 11297, 11585, 11866, 12140, 12406, 12665, 12916, 13160, 13395, 13623, 13842, 14053,
+    14256, 14449, 14635, 14811, 14978, 15137, 15286, 15426, 15557, 15679, 15791, 15893, 15986,
+    16069, 16143, 16207, 16261, 16305, 16340, 16364, 16379, 16384, 16384,
+];
+
+// The turn that `__turn_by` made.
+let mut __turned: [i32; 9] = [4096, 0, 0, 0, 4096, 0, 0, 0, 4096];
+
+// How the camera sees what is not turned, with `y` down as the picture has it, and the
+// same as `fix`.
+let mut __sight: [i32; 9] = [4096, 0, 0, 0, -4096, 0, 0, 0, 4096];
+let mut __sight_fix: [fix; 9] = [1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0];
+let mut __camera_x: fix = 0.0;
+let mut __camera_y: fix = 0.0;
+let mut __camera_z: fix = 0.0;
+
+// Where light comes from, its colour and that of the shade.
+let mut __light_x: i32 = 0;
+let mut __light_y: i32 = 0;
+let mut __light_z: i32 = 0;
+let mut __light_color: color = color(0, 0, 0);
+let mut __shade_color: color = color(255, 255, 255);
+
+// The sine of an angle in 65536ths of a full turn, in 1/4096.
+fn __sine(angle: u16) -> i32 {
+    let along = angle & 0x3FFF;
+    let at = if angle & 0x4000 == 0 { along } else { 0x4000 - along };
+    let low = __SINES[at >> 8] as i32;
+    let high = __SINES[(at >> 8) + 1] as i32;
+    let size = (low * 256 + (high - low) * ((at & 255) as i32)) >> 10;
+    if angle < 0x8000 { size } else { -size }
+}
+
+fn __cosine(angle: u16) -> i32 {
+    __sine(angle + 0x4000)
+}
+
+// The turn of what is first rolled about its own `z`, then pitched about `x` and then
+// yawed about `y`.
+fn __turn_by(yaw: u16, pitch: u16, roll: u16) {
+    let ys = __sine(yaw);
+    let yc = __cosine(yaw);
+    let ps = __sine(pitch);
+    let pc = __cosine(pitch);
+    let rs = __sine(roll);
+    let rc = __cosine(roll);
+    let away_x = (ps * rs) >> 12;
+    let away_y = (ps * rc) >> 12;
+    __turned[0] = (yc * rc + ys * away_x) >> 12;
+    __turned[1] = (ys * away_y - yc * rs) >> 12;
+    __turned[2] = (ys * pc) >> 12;
+    __turned[3] = (pc * rs) >> 12;
+    __turned[4] = (pc * rc) >> 12;
+    __turned[5] = -ps;
+    __turned[6] = (yc * away_x - ys * rc) >> 12;
+    __turned[7] = (ys * rs + yc * away_y) >> 12;
+    __turned[8] = (yc * pc) >> 12;
+}
+
+fn __set_sight(at: u16, value: i32) {
+    __sight[at] = value;
+    __sight_fix[at] = (value as fix) * 0.000244140625;
+}
+
+// `space.camera`: looks from a place. `yaw` turns to the right and `pitch` down.
+fn __space_camera(x: fix, y: fix, z: fix, yaw: u16, pitch: u16) {
+    __camera_x = x;
+    __camera_y = y;
+    __camera_z = z;
+    __turn_by(yaw, pitch, 0);
+    // What the camera sees is turned the other way: rows are columns.
+    for n in 0..(3 as u16) {
+        __set_sight(n, __turned[n * 3]);
+        __set_sight(n + 3, -__turned[n * 3 + 1]);
+        __set_sight(n + 6, __turned[n * 3 + 2]);
+    }
+    __shine();
+}
+
+// `space.lens`: how far away the picture is for the camera, in pixels.
+fn __space_lens(distance: u16) {
+    hal::lens(distance.max(1).min(1024));
+}
+
+// `space.light`: light that shines the way a camera with these angles looks.
+fn __space_light(yaw: u16, pitch: u16, light: color, shade: color) {
+    __turn_by(yaw, pitch, 0);
+    __light_x = -__turned[2];
+    __light_y = -__turned[5];
+    __light_z = -__turned[8];
+    __light_color = light;
+    __shade_color = shade;
+    __shine();
+}
+
+// Tells the machine where light comes from, as the camera sees it.
+fn __shine() {
+    hal::light(__lit(0), __lit(3), __lit(6), __light_color, __shade_color);
+}
+
+fn __lit(row: u16) -> i16 {
+    let sum = __sight[row] * __light_x + __sight[row + 1] * __light_y + __sight[row + 2] * __light_z;
+    (sum >> 12) as i16
+}
+
+// `space.draw`: a mesh, turned, with its middle at a place.
+fn __space_draw(what: mesh, x: fix, y: fix, z: fix, yaw: u16, pitch: u16, roll: u16, tint: color) {
+    if __SHOWS_HALF && __unseen { return; }
+    __turn_by(yaw, pitch, roll);
+    let dx = x - __camera_x;
+    let dy = y - __camera_y;
+    let dz = z - __camera_z;
+    hal::transform(
+        __seen_turn(0, 0), __seen_turn(0, 1), __seen_turn(0, 2),
+        __seen_turn(3, 0), __seen_turn(3, 1), __seen_turn(3, 2),
+        __seen_turn(6, 0), __seen_turn(6, 1), __seen_turn(6, 2),
+        __seen_place(0, dx, dy, dz), __seen_place(3, dx, dy, dz), __seen_place(6, dx, dy, dz),
+    );
+    hal::mesh(what, tint);
+}
+
+// A row of the camera's times a column of the mesh's.
+fn __seen_turn(row: u16, column: u16) -> i16 {
+    let sum = __sight[row] * __turned[column]
+        + __sight[row + 1] * __turned[column + 3]
+        + __sight[row + 2] * __turned[column + 6];
+    (sum >> 12) as i16
+}
+
+fn __seen_place(row: u16, x: fix, y: fix, z: fix) -> fix {
+    __sight_fix[row] * x + __sight_fix[row + 1] * y + __sight_fix[row + 2] * z
+}
