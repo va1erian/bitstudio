@@ -8,7 +8,7 @@ const STEPS: u32 = 80;
 
 /// Straight free ways, long enough for the camera to move all the time: the area, what
 /// is set before, the cell to start at, and the way out and back.
-const WAYS: [(&str, &str, i16, i16, [Button; 2]); 8] = [
+const WAYS: [(&str, &str, i16, i16, [Button; 2]); 9] = [
     ("Village", "", 21, 17, [Button::Down, Button::Up]),
     (
         "Village",
@@ -16,6 +16,14 @@ const WAYS: [(&str, &str, i16, i16, [Button; 2]); 8] = [
         21,
         17,
         [Button::Down, Button::Up],
+    ),
+    // Past the brazier to the gate of the castle, which fills the picture.
+    (
+        "Village",
+        "set(Flag::TrustWon); set(Flag::FlameBack);",
+        20,
+        17,
+        [Button::Up, Button::Down],
     ),
     ("Castle", "", 14, 9, [Button::Down, Button::Up]),
     ("Mountains", "", 12, 12, [Button::Right, Button::Left]),
