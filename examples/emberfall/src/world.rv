@@ -173,7 +173,7 @@ let AREA_SONGS: [music; 31] = [
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
     COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
     BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, SEA_SONG,
-    MOUNTAIN_SONG, MOUNTAIN_SONG, CAVE_SONG,
+    MOUNTAIN_SONG, OSTER_SONG, CAVE_SONG,
     LOW_SONG, LOW_SONG, LOW_SONG,
     STILLNESS, TOWER_SONG, TOWER_SONG, STILLNESS,
 ];
@@ -293,7 +293,7 @@ fn play_song() {
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
     if no_fires() { return NIGHT_SONG; }
-    if here == Area::House && house >= OSTER_HOUSES { MOUNTAIN_SONG }
+    if here == Area::House && house >= OSTER_HOUSES { OSTER_SONG }
     else if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
 
