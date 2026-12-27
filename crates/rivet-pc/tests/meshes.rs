@@ -21,7 +21,11 @@ fn square() -> Program {
     let transform: Vec<Expr> = turn.into_iter().chain(place).collect();
     let body = vec![
         Stmt::Hal(None, HalOp::Transform, transform),
-        Stmt::Hal(None, HalOp::Mesh, vec![c(0, U16), c(0x7FFF, U16)]),
+        Stmt::Hal(
+            None,
+            HalOp::Mesh,
+            vec![c(0, U16), c(0x7FFF, U16), c(0, U16)],
+        ),
         end_frame(),
     ];
     let mut program = program(vec![func("main", 0, &[], None, vec![forever(body)])]);

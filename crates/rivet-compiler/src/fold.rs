@@ -121,7 +121,7 @@ pub fn logic(op: LogicOp, a: Expr, b: Expr) -> Expr {
 pub fn decided(op: LogicOp, a: &Expr, b: &Expr, target: Target) -> Option<bool> {
     let decides = i32::from(op == LogicOp::Or);
     let checked =
-        target == Target::Pc && any(a, &mut |e| matches!(e, Expr::Elem(..) | Expr::Table(..)));
+        !target.is_console() && any(a, &mut |e| matches!(e, Expr::Elem(..) | Expr::Table(..)));
     (constant(b) == Some(decides) && !checked).then_some(decides == 1)
 }
 

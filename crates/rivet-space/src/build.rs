@@ -67,7 +67,7 @@ impl Mesh {
 
     /// Where a face looks. For one of four corners it is what is upright on both of
     /// its diagonals, also if it is a little bent.
-    fn normal(&self, corners: &[Corner]) -> Option<[i16; 3]> {
+    pub(crate) fn normal(&self, corners: &[Corner]) -> Option<[i16; 3]> {
         let at = |n: usize| self.points[corners[n].point].at.map(f64::from);
         let way = |from: usize, to: usize| {
             let (from, to) = (at(from), at(to));

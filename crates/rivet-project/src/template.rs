@@ -1,6 +1,6 @@
 //! What new projects start with.
 
-use crate::{MANIFEST, Manifest, Project};
+use crate::{Kind, MANIFEST, Manifest, Project};
 use std::io;
 use std::path::Path;
 
@@ -13,11 +13,13 @@ pub struct Template {
     pub title: &'static str,
     /// One sentence about it.
     pub about: &'static str,
+    /// Whether it is flat or in space.
+    pub kind: Kind,
     files: &'static [(&'static str, &'static [u8])],
 }
 
 macro_rules! files {
-    ($folder:literal: $($path:literal),*) => {
+    ($folder:literal: $($path:literal),* $(,)?) => {
         &[$(($path, include_bytes!(concat!("../templates/", $folder, "/", $path)))),*]
     };
 }
@@ -28,13 +30,26 @@ pub const TEMPLATES: &[Template] = &[
         id: "starter",
         title: "Starter",
         about: "A ship to fly, stars to catch, a score and sounds.",
+        kind: Kind::Flat,
         files: files!("starter": "src/main.rv", "src/sound.snd", "gfx/ship.png", "gfx/star.png", "gfx/sky.png"),
     },
     Template {
         id: "empty",
         title: "Empty",
         about: "One line of text.",
+        kind: Kind::Flat,
         files: files!("empty": "src/main.rv"),
+    },
+    Template {
+        id: "walk",
+        title: "3D walk",
+        about: "A yard to walk around in, with trees, crates and a gem to find.",
+        kind: Kind::Space,
+        files: files!(
+            "walk": "src/main.rv", "models/ground.mesh", "models/walls.mesh",
+            "models/crate.mesh", "models/gem.obj", "models/gem.mtl", "gfx/grass.png",
+            "gfx/wall.png", "gfx/crate.png", "gfx/tree.png"
+        ),
     },
 ];
 
@@ -54,7 +69,7 @@ impl Template {
             let message = format!("{} is not empty", folder.display());
             return Err(io::Error::new(io::ErrorKind::AlreadyExists, message));
         }
-        let manifest = Manifest::new(title);
+        let manifest = Manifest::new(title, self.kind);
         Manifest::parse(&manifest.to_text()).map_err(io::Error::other)?;
         for (path, bytes) in self.files {
             let path = folder.join(path);

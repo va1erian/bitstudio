@@ -4,6 +4,7 @@ use rivet_mir::{BinOp, CmpOp, Expr as Mir, LogicOp, Stmt, Ty, UnOp};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Binary, Expr, ExprKind, Unary};
 
+use super::vector::beside;
 use super::{Lowerer, Value};
 use crate::context::Checked;
 use crate::fold;
@@ -81,13 +82,14 @@ impl<'a> Lowerer<'_, 'a> {
             Unary::Neg if ty.is_number() => UnOp::Neg,
             Unary::Not if ty == Type::Bool => UnOp::IsZero,
             Unary::Not if ty.is_int() => UnOp::Not,
+            Unary::Neg if ty == Type::Vec => return Ok(Self::vec_opposite(value)),
             _ => {
                 let sign = if op == Unary::Neg { '-' } else { '!' };
                 let message = format!("`{sign}` does not apply to `{}`", self.cx.show(ty));
                 return self.cx.error(operand.span, message);
             }
         };
-        Ok(Value::new(ty, fold::unary(mir, ty.mir(), value.expr)))
+        Ok(Value::new(ty, fold::unary(mir, ty.mir(), value.one())))
     }
 
     fn negative(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
@@ -112,39 +114,38 @@ impl<'a> Lowerer<'_, 'a> {
         b: &'a Expr,
         want: Option<Type>,
     ) -> Checked<Value> {
+        let whole = op;
         match kind(op) {
             Kind::Logic(op) => self.logic(op, a, b),
             Kind::Compare(op) => {
-                let (a, b) = self.pair(a, b, None)?;
+                let (a, b) = self.pair(whole, a, b, None)?;
                 self.compare(span, op, a, b)
             }
             Kind::Arithmetic(op @ (BinOp::Shl | BinOp::Shr)) => self.shift(op, a, b, want),
             Kind::Arithmetic(op) => {
-                let (a, b) = self.pair(a, b, want)?;
+                let (a, b) = self.pair(whole, a, b, want)?;
                 self.arithmetic(span, op, a, b)
             }
         }
     }
 
     /// Lowers both operands, letting whole numbers take the other's type.
-    fn pair(&mut self, a: &'a Expr, b: &'a Expr, want: Option<Type>) -> Checked<(Value, Value)> {
+    fn pair(
+        &mut self,
+        op: Binary,
+        a: &'a Expr,
+        b: &'a Expr,
+        want: Option<Type>,
+    ) -> Checked<(Value, Value)> {
         if self.adapts(a) && !self.adapts(b) {
             // Order does not matter: `a` is only numbers.
             let right = self.expr(b, want)?;
-            let hint = if right.ty == Type::Tile {
-                Type::U16
-            } else {
-                right.ty
-            };
+            let hint = beside(right.ty, op);
             return Ok((self.expr(a, Some(hint))?, right));
         }
         let left = self.expr(a, want)?;
         let mark = self.out.len();
-        let hint = if left.ty == Type::Tile {
-            Type::U16
-        } else {
-            left.ty
-        };
+        let hint = beside(left.ty, op);
         let right = self.expr(b, Some(hint))?;
         Ok((self.keep(mark, left), right))
     }
@@ -158,9 +159,12 @@ impl<'a> Lowerer<'_, 'a> {
         b: Value,
     ) -> Checked<Value> {
         let ty = a.ty;
+        if ty == Type::Vec || b.ty == Type::Vec && ty == Type::Fix {
+            return self.vec_arithmetic(span, op, a, b);
+        }
         if ty == Type::Tile && b.ty.is_int() && matches!(op, BinOp::Add | BinOp::Sub) {
-            let offset = fold::cast(b.ty.mir(), Ty::U16, b.expr);
-            return Ok(Value::new(ty, fold::binary(op, Ty::U16, a.expr, offset)));
+            let offset = fold::cast(b.ty.mir(), Ty::U16, b.one());
+            return Ok(Value::new(ty, fold::binary(op, Ty::U16, a.one(), offset)));
         }
         self.same(b.ty, ty, span)?;
         let bits = matches!(op, BinOp::And | BinOp::Or | BinOp::Xor);
@@ -173,7 +177,7 @@ impl<'a> Lowerer<'_, 'a> {
                 return self.cx.error(span, message);
             }
         };
-        Ok(Value::new(ty, fold::binary(op, ty.mir(), a.expr, b.expr)))
+        Ok(Value::new(ty, fold::binary(op, ty.mir(), a.one(), b.one())))
     }
 
     fn compare(&mut self, span: Span, op: CmpOp, a: Value, b: Value) -> Checked<Value> {
@@ -183,9 +187,12 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{}` values have no order", self.cx.show(a.ty));
             return self.cx.error(span, message);
         }
+        if a.ty == Type::Vec && b.ty == Type::Vec {
+            return Ok(Self::vec_compare(op, a, b));
+        }
         Ok(Value::new(
             Type::Bool,
-            fold::compare(op, a.ty.mir(), a.expr, b.expr),
+            fold::compare(op, a.ty.mir(), a.one(), b.one()),
         ))
     }
 
@@ -213,17 +220,17 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(span, "a shift count is a whole number");
         }
         let mask = value.ty.mir().bytes() * 8 - 1;
-        let count = fold::cast(count.ty.mir(), Ty::U16, count.expr);
+        let count = fold::cast(count.ty.mir(), Ty::U16, count.one());
         let count = fold::binary(BinOp::And, Ty::U16, count, fold::u16(mask as u16));
         Ok(Value::new(
             value.ty,
-            fold::binary(op, value.ty.mir(), value.expr, count),
+            fold::binary(op, value.ty.mir(), value.one(), count),
         ))
     }
 
     fn logic(&mut self, op: LogicOp, a: &'a Expr, b: &'a Expr) -> Checked<Value> {
-        let left = self.typed(a, Type::Bool)?;
-        let (right_stmts, right) = self.collect(|l| l.typed(b, Type::Bool));
+        let left = self.number(a, Type::Bool)?;
+        let (right_stmts, right) = self.collect(|l| l.number(b, Type::Bool));
         let right = right?;
         if right_stmts.is_empty() {
             if let Some(known) = fold::decided(op, &left, &right, self.cx.target) {

@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use rivet_machine::record::Recorder;
 use rivet_machine::script::Script;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
@@ -90,9 +91,8 @@ fn letters(machine: &dyn Machine) -> usize {
         .count()
 }
 
-fn saves_the_world(target: Target) {
-    let mut machine = load(Path::new(ROOT), target);
-    begin(machine.as_mut());
+fn saves_the_world(machine: &mut dyn Machine, target: Target) {
+    begin(machine);
     let script = Script::parse(RUN).expect("a script");
     let last = RUN.lines().last().expect("an entry");
     let end = last.split(' ').next().and_then(|frame| frame.parse().ok());
@@ -100,11 +100,11 @@ fn saves_the_world(target: Target) {
     for frame in 0..end {
         machine.step(script.pads(frame)).expect("it runs");
     }
-    let before = letters(machine.as_ref());
+    let before = letters(machine);
     for _ in 0..ENDING {
         machine.step(NONE).expect("it runs");
     }
-    let after = letters(machine.as_ref());
+    let after = letters(machine);
     assert!(
         after > before + 600,
         "{}: {before} white pixels, then {after}",
@@ -114,17 +114,48 @@ fn saves_the_world(target: Target) {
 
 #[test]
 fn it_ends_on_the_pc() {
-    saves_the_world(Target::Pc);
+    let mut machine = load(Path::new(ROOT), Target::Pc);
+    saves_the_world(machine.as_mut(), Target::Pc);
 }
 
 #[test]
 fn it_ends_on_the_mega_drive() {
-    saves_the_world(Target::MegaDrive);
+    let mut machine = load(Path::new(ROOT), Target::MegaDrive);
+    saves_the_world(machine.as_mut(), Target::MegaDrive);
 }
 
 #[test]
 fn it_ends_on_the_super_nintendo() {
-    saves_the_world(Target::Snes);
+    let mut machine = load(Path::new(ROOT), Target::Snes);
+    saves_the_world(machine.as_mut(), Target::Snes);
+}
+
+/// The whole way through the level, written down from power on, ends as it did when it
+/// is played again, and has the time in it that the game took.
+#[test]
+fn a_recorded_run_can_be_played_again() {
+    let path = std::env::temp_dir().join(format!("rivet-tether-{}.keys", std::process::id()));
+    let _ = fs::remove_file(&path);
+    let played = load(Path::new(ROOT), Target::Pc);
+    let mut played = Recorder::new(played, &path);
+    saves_the_world(&mut played, Target::Pc);
+    let said = played.take_log();
+    let picture = played.picture().to_vec();
+    played.reset();
+
+    let list = fs::read_to_string(&path).expect("a list");
+    fs::remove_file(&path).expect("the list is there");
+    let last = list.lines().last().expect("an entry");
+    let frames = last.split(' ').nth(1).and_then(|frame| frame.parse().ok());
+    let script = Script::parse(&list).expect("a script");
+    let mut machine = load(Path::new(ROOT), Target::Pc);
+    for frame in 0..frames.expect("the length") {
+        machine.step(script.pads(frame)).expect("it runs");
+    }
+    assert!(machine.picture() == picture, "another picture");
+    assert_eq!(machine.take_log(), said);
+    assert_eq!(said.len(), 1, "the frames under way");
+    assert!(list.contains(&format!(": {}\n", said[0])), "{list}");
 }
 
 /// Minutes of buttons without a plan break no rule that the virtual machine checks, and

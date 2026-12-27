@@ -99,6 +99,11 @@ pub fn line(name: &str) -> u32 {
 
 /// Builds a project whose only source is `source` for debugging.
 pub fn debugger_of(source: &str) -> Debugger {
+    debugger_in("title = \"Debugged\"\n", source)
+}
+
+/// The same with a manifest.
+pub fn debugger_in(manifest: &str, source: &str) -> Debugger {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let number = COUNT.fetch_add(1, Ordering::Relaxed);
     let name = format!("rivet-debugger-{}-{number}", std::process::id());
@@ -110,6 +115,7 @@ pub fn debugger_of(source: &str) -> Debugger {
         .expect("it exists");
     template.create(&folder.0, "Debugged").expect("created");
     std::fs::write(folder.0.join("src/main.rv"), source).expect("written");
+    std::fs::write(folder.0.join("rivet.toml"), manifest).expect("written");
     let project = Project::open(&folder.0).expect("it opens");
     let image = project.build_debug();
     Debugger::new(image.unwrap_or_else(|problems| panic!("{problems:#?}")))

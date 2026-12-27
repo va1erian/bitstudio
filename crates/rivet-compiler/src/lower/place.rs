@@ -4,14 +4,18 @@ use rivet_mir::{BinOp, Expr as Mir, GlobalId, LocalId, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Binary, Expr, ExprKind, Name};
 
+use super::vector::{axis, beside};
 use super::{Local, Lowerer, Value};
+use crate::builtins;
 use crate::context::{Checked, Reported, Symbol};
+use crate::fold;
+use crate::parts::Parts;
 use crate::types::Type;
 
 enum Slot {
-    Local(LocalId),
-    Global(GlobalId),
-    Element(GlobalId, Mir),
+    Local(Parts<LocalId>),
+    Global(Parts<GlobalId>),
+    Element(Parts<GlobalId>, Mir),
 }
 
 /// A variable, a field or an element.
@@ -24,21 +28,58 @@ pub(super) struct Place {
 
 impl Place {
     pub(super) fn read(&self) -> Value {
-        let expr = match &self.slot {
-            Slot::Local(id) => Mir::Local(*id),
-            Slot::Global(id) => Mir::Global(*id),
-            Slot::Element(id, index) => Mir::Elem(*id, Box::new(index.clone())),
+        let parts = match &self.slot {
+            Slot::Local(id) => id.map(Mir::Local),
+            Slot::Global(id) => id.map(Mir::Global),
+            Slot::Element(id, index) => id.map(|id| Mir::Elem(id, Box::new(index.clone()))),
         };
-        Value::new(self.ty, expr)
+        Value { ty: self.ty, parts }
     }
 
-    fn write(self, value: Mir) -> Stmt {
+    fn write(self, value: Parts<Mir>) -> Parts<Stmt> {
         match self.slot {
-            Slot::Local(id) => Stmt::SetLocal(id, value),
-            Slot::Global(id) => Stmt::SetGlobal(id, value),
-            Slot::Element(id, index) => Stmt::SetElem(id, index, value),
+            Slot::Local(id) => id.zip(value).map(|(id, part)| Stmt::SetLocal(id, part)),
+            Slot::Global(id) => id.zip(value).map(|(id, part)| Stmt::SetGlobal(id, part)),
+            Slot::Element(id, index) => {
+                let set = |(id, part)| Stmt::SetElem(id, index.clone(), part);
+                id.zip(value).map(set)
+            }
         }
     }
+
+    /// Whether an expression reads one of the first `count` parts, or an element of
+    /// their arrays.
+    fn is_read_by(&self, expr: &Mir, count: usize) -> bool {
+        fold::any(expr, &mut |e| match (&self.slot, e) {
+            (Slot::Local(ids), Mir::Local(read)) => {
+                ids.into_iter().take(count).any(|id| id == *read)
+            }
+            (Slot::Global(ids), Mir::Global(read))
+            | (Slot::Element(ids, _), Mir::Elem(read, _)) => {
+                ids.into_iter().take(count).any(|id| id == *read)
+            }
+            _ => false,
+        })
+    }
+
+    /// The place of one number of a `vec`.
+    fn part(self, axis: usize) -> Place {
+        let slot = match self.slot {
+            Slot::Local(id) => Slot::Local(only(id, axis)),
+            Slot::Global(id) => Slot::Global(only(id, axis)),
+            Slot::Element(id, index) => Slot::Element(only(id, axis), index),
+        };
+        Place {
+            slot,
+            ty: Type::Fix,
+            needs: self.needs,
+        }
+    }
+}
+
+fn only<T>(parts: Parts<T>, axis: usize) -> Parts<T> {
+    let part = parts.into_iter().nth(axis);
+    Parts::One(part.expect("only a `vec` has fields"))
 }
 
 impl<'a> Lowerer<'_, 'a> {
@@ -59,13 +100,13 @@ impl<'a> Lowerer<'_, 'a> {
         let mut place = self.place(target)?;
         let mark = self.out.len();
         let right = match op {
-            None => Value::new(place.ty, self.typed(value, place.ty)?),
+            None => self.typed(value, place.ty)?,
             Some(op) => {
                 let shift = matches!(op, Binary::Shl | Binary::Shr);
-                let hint = if shift || place.ty == Type::Tile {
+                let hint = if shift {
                     Type::U16
                 } else {
-                    place.ty
+                    beside(place.ty, op)
                 };
                 self.expr(value, Some(hint))?
             }
@@ -74,23 +115,39 @@ impl<'a> Lowerer<'_, 'a> {
             // The index is what it was before the value was computed, and
             // `op=` uses it twice.
             let mut index = self.keep(mark, Value::new(Type::U16, index));
-            if op.is_some() && !matches!(index.expr, Mir::Local(_) | Mir::Const(..)) {
+            let is_simple = matches!(index.parts, Parts::One(Mir::Local(_) | Mir::Const(..)));
+            if (op.is_some() || place.ty == Type::Vec) && !is_simple {
                 index = self.save(index);
             }
-            place.slot = Slot::Element(id, index.expr);
+            place.slot = Slot::Element(id, index.one());
         }
         self.require_component(&place);
         let result = match op {
-            None => right.expr,
+            None => right,
             Some(op) => self.combined(&place, op, right, value.span)?,
         };
-        self.out.push(place.write(result));
+        if result.ty == Type::Never {
+            return Ok(());
+        }
+        let result = self.untangled(&place, result);
+        self.out.extend(place.write(result.parts));
         Ok(())
+    }
+
+    /// Saves a value that is about to be written part by part, if one of its parts reads
+    /// what is written before it.
+    fn untangled(&mut self, place: &Place, value: Value) -> Value {
+        let parts = value.parts.as_ref().into_iter().zip(0..);
+        let mut tangled = false;
+        for (part, before) in parts {
+            tangled |= place.is_read_by(part, before);
+        }
+        if tangled { self.save(value) } else { value }
     }
 
     /// What `place op= right` stores. `a += f()` adds to what `a` is after
     /// `f`, as in Rust.
-    fn combined(&mut self, place: &Place, op: Binary, right: Value, span: Span) -> Checked<Mir> {
+    fn combined(&mut self, place: &Place, op: Binary, right: Value, span: Span) -> Checked<Value> {
         let left = place.read();
         let op = match op {
             Binary::Add => BinOp::Add,
@@ -101,11 +158,11 @@ impl<'a> Lowerer<'_, 'a> {
             Binary::BitAnd => BinOp::And,
             Binary::BitOr => BinOp::Or,
             Binary::BitXor => BinOp::Xor,
-            Binary::Shl => return Ok(self.shifted(BinOp::Shl, left, right, span)?.expr),
-            Binary::Shr => return Ok(self.shifted(BinOp::Shr, left, right, span)?.expr),
+            Binary::Shl => return self.shifted(BinOp::Shl, left, right, span),
+            Binary::Shr => return self.shifted(BinOp::Shr, left, right, span),
             _ => return self.cx.error(span, "this operator cannot assign"),
         };
-        Ok(self.arithmetic(span, op, left, right)?.expr)
+        self.arithmetic(span, op, left, right)
     }
 
     fn place(&mut self, target: &'a Expr) -> Checked<Place> {
@@ -118,11 +175,26 @@ impl<'a> Lowerer<'_, 'a> {
                     "this component is not mutable here",
                     "name it `name: mut Component` in the query",
                 ),
-                None => self.cx.error(target.span, "this cannot be assigned"),
+                None => self.part_place(target.span, value, field),
             },
             ExprKind::Index(value, index) => self.index_place(value, index),
             _ => self.cx.error(target.span, "this cannot be assigned"),
         }
+    }
+
+    /// `place.x`, a number of a `vec`.
+    fn part_place(&mut self, span: Span, whole: &'a Expr, field: &Name) -> Checked<Place> {
+        let holds = matches!(
+            whole.kind,
+            ExprKind::Name(_) | ExprKind::Field(..) | ExprKind::Index(..)
+        );
+        if let Some(axis) = axis(field).filter(|_| holds) {
+            let whole = self.place(whole)?;
+            if whole.ty == Type::Vec {
+                return Ok(whole.part(axis));
+            }
+        }
+        self.cx.error(span, "this cannot be assigned")
     }
 
     fn name_place(&mut self, span: Span, name: &str) -> Checked<Place> {
@@ -200,7 +272,7 @@ impl<'a> Lowerer<'_, 'a> {
         &self,
         global: &Expr,
         field: &Name,
-    ) -> Option<(Type, GlobalId, u16)> {
+    ) -> Option<(Type, Parts<GlobalId>, u16)> {
         let ExprKind::Name(name) = &global.kind else {
             return None;
         };
@@ -239,13 +311,24 @@ impl<'a> Lowerer<'_, 'a> {
                     .instance_field(id, name, field)
                     .map(|place| Some((place, true)));
             }
+            if let Some(object) = self.object(value)
+                && let Some(variable) = builtins::object_variable(object, &field.text)
+                && let Some(Symbol::Global(ty, id, None)) = self.cx.symbol(variable)
+            {
+                let place = Place {
+                    slot: Slot::Global(id),
+                    ty,
+                    needs: None,
+                };
+                return Ok(Some((place, true)));
+            }
         }
         if let ExprKind::Index(entity, component) = &value.kind
             && let ExprKind::Name(name) = &component.kind
             && let Some(Symbol::Struct(id)) = self.cx.symbol(name)
         {
             let id = self.component_of(id, component.span)?;
-            let entity = self.typed(entity, Type::Entity)?;
+            let entity = self.number(entity, Type::Entity)?;
             let mut place = self.component_field(id, entity, field)?;
             place.needs = Some(id);
             return Ok(Some((place, true)));

@@ -9,6 +9,7 @@ use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
 use crate::listing::Literal;
+use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::settings::Field;
 use crate::structs::StructInfo;
@@ -29,11 +30,11 @@ pub const START: &str = "start";
 pub enum Symbol {
     Const(usize),
     /// A known value, such as an asset.
-    Value(Type, i32),
+    Value(Type, Parts<i32>),
     /// A ROM table: element type and length.
-    Table(Type, TableId, u16),
+    Table(Type, Parts<TableId>, u16),
     /// A global variable: its type, and the length of an array.
-    Global(Type, GlobalId, Option<u16>),
+    Global(Type, Parts<GlobalId>, Option<u16>),
     /// A global whose value is a struct, by its place among them.
     Instance(usize),
     Enum(u16),
@@ -43,6 +44,18 @@ pub enum Symbol {
     /// A name whose value could not be made, which has been reported: what uses
     /// it is not a second problem.
     Unknown,
+}
+
+impl Symbol {
+    /// A known value that is one number.
+    pub fn number(ty: Type, value: i32) -> Symbol {
+        Symbol::Value(ty, Parts::One(value))
+    }
+
+    /// A ROM table of such values.
+    pub fn table(ty: Type, table: TableId, len: u16) -> Symbol {
+        Symbol::Table(ty, Parts::One(table), len)
+    }
 }
 
 /// A constant, evaluated when first used.
@@ -70,8 +83,8 @@ pub struct FieldInfo<'a> {
     pub ty: Type,
     /// The length of an array; only fields of a global have them.
     pub len: Option<u16>,
-    pub default: i32,
-    pub global: GlobalId,
+    pub default: Parts<i32>,
+    pub global: Parts<GlobalId>,
 }
 
 pub struct ComponentInfo<'a> {
@@ -292,7 +305,19 @@ impl<'a> Context<'a> {
         }
     }
 
-    pub fn global(&mut self, name: String, ty: Ty, len: Option<u16>, init: Vec<i32>) -> GlobalId {
+    /// A global variable, or one for each part of its value.
+    pub fn add_globals(
+        &mut self,
+        name: &str,
+        ty: Type,
+        len: Option<u16>,
+        init: Parts<Vec<i32>>,
+    ) -> Parts<GlobalId> {
+        let named = Parts::named(ty, name).zip(init);
+        named.map(|(name, init)| self.global(name, ty.mir(), len, init))
+    }
+
+    fn global(&mut self, name: String, ty: Ty, len: Option<u16>, init: Vec<i32>) -> GlobalId {
         self.globals.push(Global {
             name,
             ty,
@@ -340,18 +365,29 @@ impl<'a> Context<'a> {
         }
         let (ty, len, data) = self.initial(variable)?;
         let Some(len) = len else {
-            return Ok(Symbol::Value(ty, data[0]));
+            return Ok(Symbol::Value(ty, data.map(|data| data[0])));
         };
-        let id = self.table(variable.name.text.clone(), ty.mir(), data);
-        self.filled(id, variable.name.span);
-        Ok(Symbol::Table(ty, id, len))
+        let named = Parts::named(ty, &variable.name.text).zip(data);
+        let ids = named.map(|(name, data)| self.table(name, ty.mir(), data));
+        for id in ids {
+            self.filled(id, variable.name.span);
+        }
+        Ok(Symbol::Table(ty, ids, len))
     }
 
     /// Evaluates the elements of an array of constants.
-    pub fn eval_array(&mut self, value: &'a Expr, ty: Type, len: u16) -> Checked<Vec<i32>> {
+    pub fn eval_array(&mut self, value: &'a Expr, ty: Type, len: u16) -> Checked<Parts<Vec<i32>>> {
         match &value.kind {
             ExprKind::Array(items) if items.len() == usize::from(len) => {
-                items.iter().map(|item| self.eval(item, ty)).collect()
+                let mut found = Parts::of(ty, Vec::new);
+                for item in items {
+                    let parts = self.eval_parts(item, ty)?;
+                    found = found.zip(parts).map(|(mut all, part)| {
+                        all.push(part);
+                        all
+                    });
+                }
+                Ok(found)
             }
             ExprKind::Array(items) => self.error(
                 value.span,
@@ -361,7 +397,8 @@ impl<'a> Context<'a> {
                 if self.eval(count, Type::U16)? != i32::from(len) {
                     return self.error(count.span, format!("the array has {len} elements"));
                 }
-                Ok(vec![self.eval(item, ty)?; usize::from(len)])
+                let item = self.eval_parts(item, ty)?;
+                Ok(item.map(|part| vec![part; usize::from(len)]))
             }
             _ => self.error(value.span, "expected the array's elements in `[ ]`"),
         }

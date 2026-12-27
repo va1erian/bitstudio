@@ -9,6 +9,7 @@ mod exe;
 mod faces;
 mod font;
 mod mesh;
+mod odd;
 mod vram;
 
 pub use exe::build;

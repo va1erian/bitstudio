@@ -8,11 +8,11 @@ use std::str::FromStr;
 pub const USAGE: &str = "\
 rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and the PC
 
-  rivet new <folder> [--title <title>] [--template starter|empty]
+  rivet new <folder> [--title <title>] [--template starter|empty|walk]
   rivet check [folder]
   rivet build [folder] [--target <id>]... [--export] [--web]
   rivet size  [folder] [--target <id>]...
-  rivet run   [folder] [--target <id>] [--scale 1-8]
+  rivet run   [folder] [--target <id>] [--scale 1-8] [--record <file>]
   rivet test  [folder] [--target <id>] [--frames <n>]
               [--script <file>] [--shot <frame>:<file.png>]... [--wav <file>]
   rivet emit  [folder] [--target <id>] [--mir]
@@ -23,10 +23,12 @@ rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and 
 A target is pc, md or snes, and in a 3D project pc or ps1. `build` makes every
 target of the project unless some are named; --export also makes a PC
 program that runs without rivet, and --web a page that plays in a browser.
-`size` tells what takes the memories of the consoles. `test` runs without a
-window. `emit` prints the generated code. The folder is the current one unless
-given. `sample` lists the presets of a SoundFont, or makes a recording of a note
-of one and prints the instrument that plays it.";
+`size` tells what takes the memories of the consoles. `run --record` starts
+without saved games and writes the buttons down, for the --script of `test`; F5
+begins another list, in a file of its own. `test` runs without a window. `emit`
+prints the generated code. The folder is the current one unless given. `sample`
+lists the presets of a SoundFont, or makes a recording of a note of one and
+prints the instrument that plays it.";
 
 /// The options of `rivet sample`.
 #[derive(Debug, Default, PartialEq)]
@@ -66,6 +68,8 @@ pub struct Args {
     pub mir: bool,
     /// `--scale`.
     pub scale: Option<u32>,
+    /// `--record`.
+    pub record: Option<PathBuf>,
     /// `--frames`.
     pub frames: Option<u32>,
     /// `--script`.
@@ -101,6 +105,7 @@ impl Args {
                 "--title" => args.title = Some(value()?),
                 "--template" => args.template = Some(value()?),
                 "--scale" => args.scale = Some(number(&value()?)?),
+                "--record" => args.record = Some(value()?.into()),
                 "--frames" => args.frames = Some(number(&value()?)?),
                 "--script" => args.script = Some(value()?.into()),
                 "--wav" => args.wav = Some(value()?.into()),
@@ -197,6 +202,7 @@ mod tests {
             ("run a b", "two folders"),
             ("run --scale", "needs a value"),
             ("run --scale x", "not a number"),
+            ("run --record", "needs a value"),
             ("run --shot 5", "--shot"),
             ("run --loud", "--loud"),
             ("sample a.sf2 --preset 56", "<bank>:<number>"),

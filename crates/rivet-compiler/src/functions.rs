@@ -42,7 +42,7 @@ pub fn functions<'a>(
         ("__COLORS", cx.raster.colored),
         ("__BANDS", cx.raster.scrolled),
     ] {
-        let symbol = Symbol::Value(Type::Bool, i32::from(used));
+        let symbol = Symbol::number(Type::Bool, i32::from(used));
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
     let (mut funcs, mut records) = lower(cx, prelude, false);

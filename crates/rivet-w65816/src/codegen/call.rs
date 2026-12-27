@@ -50,7 +50,13 @@ impl Gen<'_> {
             // Nothing to print on: the argument is pure, so skip it too. `validate`
             // refuses programs with the others.
             HalOp::Log | HalOp::Voice => return,
-            HalOp::Letter | HalOp::Transform | HalOp::Mesh | HalOp::Lens | HalOp::Light => return,
+            HalOp::Letter
+            | HalOp::Transform
+            | HalOp::Mesh
+            | HalOp::Lens
+            | HalOp::Light
+            | HalOp::Backdrop
+            | HalOp::Fog => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

@@ -1,7 +1,8 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: milestones 0 to 2 are done: a 3D project shows meshes on the PC and the PlayStation, as
-[the language reference](language.md#3d-projects) describes. What was tried is marked *measured*; what
+Status: milestones 0 to 3 are done: one can make a game to walk around in, for the PC and the PlayStation, as
+[the guide](guide/first-3d-game.md) and [the language reference](language.md#3d-projects) describe. Next are
+[textures that bend less](#textures-that-bend-less). What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -17,7 +18,7 @@ console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1
   makes cartridges today. The open projects serve as references and as a second opinion.
 - The language gets one new type, `vec`, and three kinds of asset: `texture`, `mesh`, `level`.
 - The IDE gets a level editor in space, then an editor for low-poly meshes.
-- Ten milestones, the last being the Nintendo 64. The first thing to see, a turning crate from
+- Eleven milestones, the last being the Nintendo 64. The first thing to see, a turning crate from
   Rivet source on both machines, is the third.
 
 ## Which console first
@@ -118,7 +119,7 @@ uses of `Target::ALL` in the CLI, the IDE and the sound preview become `kind.tar
 
 ## In a game
 
-A draft of what it should feel like:
+What it was meant to feel like, before it was built. [The reference](language.md#3d-projects) has what is there:
 
 ```text
 let CRATE = mesh("models/crate.mesh");
@@ -148,7 +149,7 @@ system look {
 | `texture("gfx/wall.png")` | a picture with 16 or 256 colours, up to 256x256 |
 | `mesh("models/crate.mesh")` | points, faces of three or four corners, colours and places in textures |
 | `level("levels/yard.level")` | meshes in their places, lights, and things as in a map |
-| `Pos { at }`, `Turn { yaw, pitch, roll }`, `Model { mesh, tint }`, `Billboard { image, frame }` | components of 3D projects |
+| `Pos { at }`, `Turn { yaw, pitch, roll }`, `Model { mesh, tint }`, `Board { texture, frame, size, tint }` | components of 3D projects |
 | `camera`, `space`, `light` | where from, what is open and in which fog, and up to three directions of light |
 | `screen.draw`, `screen.text` | flat, over the scene: scores and menus |
 
@@ -184,9 +185,11 @@ one operation. The prelude works out where everything is.
 | Operation | Does |
 |---|---|
 | `Transform` (nine `I16`, three `I32`) | the turn and place of what comes next, as the camera sees it |
-| `Mesh` (mesh, tint) | turns, lights, drops and sorts the faces of a mesh |
+| `Mesh` (mesh, tint, behind) | turns, lights, cuts and sorts the faces of a mesh, as if they were so much farther away |
 | `Lens`, `Light` | how the scene is seen; kept until changed |
-| `Board` (image, frame, place, size), `Fog` | a picture that faces the camera, and fog: with milestone 3 |
+| `Fog`, `Backdrop` | from where to where things fade, and into which colour |
+
+A board needs no operation: each of its frames is a mesh of one face, which the prelude turns to the camera.
 
 `Letter` (code, place), which milestone 1 brought, draws one letter of the font.
 `EndFrame`, `Sprite`, `Pad`, `Fade`, `Log`, `Voice` and the save operations are used as they are.
@@ -209,9 +212,9 @@ with the PSoXide emulator and, once, with a photograph of a console.
 
 | Limit | What Rivet3D does |
 |---|---|
-| Textures bend on large faces near the camera | The builder cuts large faces of levels; the runtime cuts again up close, in space and not on the screen (as nugget's `psyqo/subdivision.hh` explains). The editor marks faces that are too large |
-| Nothing is cut off at the camera | Faces that cross its near plane are cut or dropped by the runtime |
-| No depth buffer | A table of 1024 depths, as in the test. A level can put a mesh behind all others, for floors and skies |
+| Textures bend on large faces near the camera | The runtime cuts them up close, in space and not on the screen (as nugget's `psyqo/subdivision.hh` explains): [the design](#textures-that-bend-less). The builder cuts large faces of levels. The editor marks faces that are too large |
+| Nothing is cut off at the camera | The runtime cuts faces that cross its near plane |
+| No depth buffer | A table of 1024 depths, as in the test. `behind` sorts a floor behind what stands on it |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
 | 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
 | 571,200 cycles for each picture, of which there are 59.29 a second | 60 pictures on the PC, `rate = 30` for the PlayStation in the template, and a budget for each level that the editor shows |
@@ -253,7 +256,8 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | **Done:** the test above looks the same in two emulators, without a BIOS |
 | **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | **Done:** the conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` (`rivet-project/tests/conformance/space.rs`) |
 | **2. Space** | `rivet-raster`, textures, `mesh`, the new operations, on PC and PlayStation | **Done:** [`examples/crate`](../examples/crate) turns on both, `rivet-project/tests/conformance/meshes.rs` compares them, and [what a face costs](ps1-hardware.md#what-a-face-costs) is measured |
-| **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | A small game to walk around in, documented in the guide |
+| **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | **Done:** [`examples/yard`](../examples/yard) is played by a test on both machines and holds 30 pictures a second in PSoXide; [a page of the guide](guide/first-3d-game.md) builds the template |
+| **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | Along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, which a test compares with a picture in true perspective; `examples/yard` has large faces again and still holds 30 pictures a second |
 | **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
@@ -261,13 +265,45 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **8. Movement** | Models in parts, animations and their editor | A character that walks |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
 
-**What milestone 2 left for later.** Textures come with the meshes that name them; there is no `texture(..)` yet, as
-nothing in a game could use one. Boards and fog wait for the language that sets them. Faces with a corner too near
-or too far are dropped, not cut, which milestone 3 has to change before a game can walk through a room.
+**What milestone 3 left for later.** Flat pictures over the scene (`screen.draw`), more than one light, models
+of another size than their mesh, and faster fog: a foggy face costs three to five times as much as another.
 
 - The web export needs no work of its own: it runs the PC machine.
 - The debugger works on the PC machine, as today.
 - Milestone 7 can move up if a console is at hand. The sooner a real one is seen, the better.
+
+## Textures that bend less
+
+The chip spreads a texture evenly over the screen and knows nothing of depth, so that it bends on faces that go
+away from the camera. Walking along a wall shows it at once. Cutting the models finely
+everywhere, as `examples/yard` does for its walls, costs that much also where nobody stands. So the runtime
+has to cut the near faces, and **it comes before levels**: it decides how large a floor may be in a level, how
+`.level` files are built, and what the level editor has to warn of.
+
+**How far off a texture is.** On an edge whose ends are `z0` and `z1` away, the middle of the texture is at
+`z0 / (z0 + z1)` of the way on the screen, and the chip puts it at a half. The mistake is
+`(z1 - z0) / (2 * (z0 + z1))` of the edge. With 32 texels on it, one texel is off when `z1 - z0` is a sixteenth of
+`z0 + z1`: a wall of 3 units is wrong from anywhere nearer than about 22 units if it goes straight away, and by
+9 texels at one unit.
+
+**The design**, to be tried first:
+
+1. **Each edge decides for itself** whether it is cut in half, by its two depths alone. Two faces that share an
+   edge then decide alike. This is what avoids gaps between a face that is cut and its neighbour that is not.
+2. The new corner is the middle of the edge in the mesh, `(a + b) / 2` in whole numbers, which is the same from both
+   sides, and goes through the GTE like any other point. Colour and place on the texture are halved too.
+3. A face is drawn in the pieces that its cut edges ask for, and a piece may be cut once more. Twice is the most:
+   16 pieces, each with an eighth or less of the mistake.
+4. Only faces with a texture, and only those near enough. The test has to be cheap for all others. It can join
+   the one for what is `odd` about points, which costs ordinary faces next to nothing.
+5. `rivet-raster` does the same with the same numbers, and PSoXide judges.
+
+| To find out | Why |
+|---|---|
+| What a face in four pieces costs. The aim is less than 900 cycles; four of its own would be 520 | Some 100 near faces are then a tenth of the time at 30 pictures a second |
+| Whether the cut at the near plane comes before or after | A floor under the camera is cut on all sides today, for 6,500 cycles. In pieces, most of it needs no cut |
+| How much more room the list needs | It holds 1,638 faces with a texture |
+| Whether a game has to say anything | If it is fast enough for all, no. If not, a field in `Model` |
 
 ## The Nintendo 64, later
 
