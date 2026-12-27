@@ -58,6 +58,7 @@ fn scenery_is_there_in_time(name: &str, lead: &str) {
         ("air.rv", "fly"),
         ("sparks.rv", "show_sparks"),
         ("moods.rv", "show_moods"),
+        ("lying.rv", "lie_there"),
     ] {
         let system = format!("system {name} if mode == Mode::Race");
         replace(
@@ -67,6 +68,7 @@ fn scenery_is_there_in_time(name: &str, lead: &str) {
             &format!("system {name} if false && mode == Mode::Race"),
         );
     }
+    replace(&copy, "lying.rv", "lies[i] = true;", "");
     replace(&copy, "cars.rv", "    follow();", "    lead();");
     let mut machine = start(&copy, Target::Pc);
     let mut seen = 0;

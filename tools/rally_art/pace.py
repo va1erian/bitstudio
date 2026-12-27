@@ -15,6 +15,7 @@ import numpy as np
 import lap
 import roads
 import tables
+import tracks
 
 # What the game multiplies speeds with: a pixel a frame has so many parts.
 PARTS = 64
@@ -85,11 +86,10 @@ def bends(ground: roads.World) -> list[int]:
 
 
 def write(path: pathlib.Path) -> None:
-    tracks = lap.tracks().values()
     with concurrent.futures.ProcessPoolExecutor() as pool:
-        found = list(pool.map(table, *zip(*tracks)))
+        found = list(pool.map(table, *zip(*lap.tracks().values())))
     speeds, lines = (np.concatenate([each[i] for each in found]) for i in (0, 1))
-    corners = [bend for ground in lap.GROUNDS for bend in bends(ground)]
+    corners = [bend for track in tracks.ALL for bend in bends(track.ground)]
     text = ["// Made by tools/rally_art/pace.py from the fastest laps that a search has found. The",
             "// tracks stand behind each other, as in `roads.rv`.", "",
             f"// How fast one can be on the way to each stop, in {PARTS}ths of a pixel a frame.",

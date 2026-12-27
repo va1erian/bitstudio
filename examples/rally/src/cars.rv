@@ -98,6 +98,8 @@ fn line_up() {
     }
     reset_player();
     reset_rivals();
+    reset_items();
+    lay_out();
     things.open(WORLDS[track.number]);
 }
 
@@ -118,7 +120,8 @@ system steer if mode == Mode::Race {
         } else {
             continue;
         }
-        sprite.frame = ((e[Car].heading + nose[i] + HALF_HEADING) >> 12) as u8;
+        sprite.image = look_of(i);
+        sprite.frame = frame_of(i, e[Car].heading);
     }
 }
 
@@ -126,6 +129,7 @@ system steer if mode == Mode::Race {
 fn pass_stop(e: Entity, i: u16, left: i16, near: bool) -> bool {
     if left >= AHEAD || !near { return false; }
     count_stop(i, e[Car].stop);
+    pick_up(i, e[Car].stop);
     e[Car].stop = after(e[Car].stop);
     true
 }
@@ -137,11 +141,13 @@ fn steer_player(e: Entity) {
     let left = left_to(stop, far_x, far_y);
     if frames & 15 == 0 { measure(0, left); }
     let near = far_x.abs() < NEAR && far_y.abs() < NEAR;
+    if frames & 3 == 0 { pass_time(0); }
     if pass_stop(e, 0, left, near) { earn(stop); }
     if air[0] > 0 {
         turn_in_the_air();
     } else {
         if e[Car].aloft { land(e, 0); }
+        feel_slips(0);
         drive_player(e, near);
         e[Car].speed = slowed(e[Car].speed, e[Car].ground);
         go_on(e);
@@ -158,6 +164,7 @@ fn steer_rival(e: Entity, i: u16) {
     let left = left_to(stop, far_x, far_y);
     // Once in 16 frames, and never two of them at once.
     let looks = frames >> 2 & 3 == i & 3;
+    pass_time(i);
     if looks { measure(i, left); }
     if pass_stop(e, i, left, far_x.abs() < NEAR && far_y.abs() < NEAR) {
         stop = e[Car].stop;
@@ -166,9 +173,13 @@ fn steer_rival(e: Entity, i: u16) {
     if air[i] == 0 {
         if e[Car].aloft { land(e, i); }
         e[Car].heading += towards((e[Car].heading >> 8) as u8, stop, e[Car].lane, far_x, far_y);
+        feel_slips(i);
         hold_pace(e, i);
         lie(e, i);
-        if looks { look_around(i, stop); }
+        if looks {
+            look_around(i, stop);
+            if can_use(i) { think_of_item(e, i); }
+        }
         e[Car].speed = slowed(e[Car].speed, e[Car].ground);
         go_on(e);
         feel_ground(e, i, (e[Car].x + e[Car].step_x * 4.0) as i16, (e[Car].y + e[Car].step_y * 4.0) as i16);
@@ -250,11 +261,15 @@ system show_cars if mode != Mode::Pause {
             // It is drawn before or behind others by where its shadow is.
             depth.feet = STANDS_Y + height;
         } else {
-            pos.y = y as fix;
+            // Whoever cannot be hit blinks.
+            pos.y = if state[i] == State::Safe && frames & 2 == 0 { GONE_Y } else { y as fix };
             depth.feet = STANDS_Y;
         }
     }
 }
+
+// Below the screen.
+let GONE_Y: fix = 240.0;
 
 // The pixel of the screen on which a car stands.
 fn on_screen_x(car: u16) -> i16 { between(view.x, place_x[car]) + MIDDLE_X }
@@ -288,6 +303,7 @@ fn part(i: u16, j: u16, x: i16, y: i16) {
         knocked = frames;
     }
     blame(i, j);
+    if state[i] == State::Rolling { flatten(j, i); } else if state[j] == State::Rolling { flatten(i, j); }
     // Bruno is heavy, and pushes twice as hard.
     let mine: i16 = if j == BRUNO { 2 } else { 1 };
     let theirs: i16 = if i == BRUNO { 2 } else { 1 };

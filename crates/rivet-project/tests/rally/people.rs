@@ -57,12 +57,9 @@ fn wins(track: u16, count: usize) -> [usize; 6] {
 
 #[test]
 fn everybody_wins_some_of_a_hundred_races() {
-    let [furrow, proving] = [0, 1].map(|track| wins(track, 50));
-    let all: Vec<usize> = furrow.iter().zip(proving).map(|(a, b)| a + b).collect();
-    assert!(
-        all.iter().all(|each| (3..=40).contains(each)),
-        "{furrow:?} {proving:?}"
-    );
+    let tracks = [0, 1, 2].map(|track| wins(track, 34));
+    let all = [0, 1, 2, 3, 4, 5].map(|car| tracks.iter().map(|wins| wins[car]).sum::<usize>());
+    assert!(all.iter().all(|each| (3..=40).contains(each)), "{tracks:?}");
 }
 
 /// The table is the speed of the best lap that a player can drive. Nobody plans to be faster,
@@ -123,8 +120,10 @@ fn bruno_is_wide_in_half_circles_and_clara_inside() {
 
 #[test]
 fn frank_gets_spurts_out_of_slipstreams_and_the_others_do_not() {
+    // Without items, as Fire and a Roller give some too.
     let spy = "let mut before: [u8; 6] = [0; 6];
     system spy if mode == Mode::Race {
+        for i in 0..CARS { holds[i] = Item::Nothing; }
         for i in 0..CARS {
             if spurt[i] > before[i] { log(100 + i as i32); }
             before[i] = spurt[i];
@@ -166,25 +165,27 @@ fn moods_tell_what_somebody_is_like() {
 
 #[test]
 fn a_grudge_is_forgotten_after_ten_seconds() {
-    // How long each one was borne, once it is over.
+    // How long each one was borne, once it is over. A new hit begins it anew.
     let spy = "let mut left: [u8; 6] = [0; 6];
     let mut since: [u16; 6] = [0; 6];
     system spy if mode == Mode::Race {
         for i in 0..CARS {
-            if grudge_left[i] > left[i] { since[i] = frames; }
-            if left[i] > 0 && grudge_left[i] == 0 && frames > 0 {
+            if left[i] > 0 && grudge_left[i] == 0 && frames > since[i] {
                 log(1000 + (frames - since[i]) as i32);
             }
             left[i] = grudge_left[i];
         }
     }";
     let copy = races("rally-grudges", 0, spy);
+    let hit = "grudge_left[victim] = REMEMBERS;";
+    let noted = format!("{hit} since[victim] = frames;");
+    replace(&copy, "moods.rv", hit, &noted);
     let mut borne: Vec<i32> = told(&copy, 2);
     borne.retain(|&each| each >= 1000);
     assert!(borne.len() > 10, "{borne:?}");
-    // A look around is every 16th step.
+    // A look around is every 16th step, but nobody looks in the air: a jump takes up to two.
     assert!(
-        borne.iter().all(|each| (1576..=1600).contains(each)),
+        borne.iter().all(|each| (1576..=1632).contains(each)),
         "{borne:?}"
     );
 }

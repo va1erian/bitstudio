@@ -1,0 +1,103 @@
+// Items: who gets which, who holds one, and what it does. `lying.rv` has what lies on the road,
+// `thrown.rv` what rolls along it, and `mishaps.rv` what happens to those who are hit.
+
+enum Item { Nothing, Lump, Slip, Spring, Glaze, Fire, Roller }
+
+// In the order of `Item`, without Nothing.
+let ICONS = image("gfx/items.png", 16, 16);
+// The A and the C.
+let BUTTONS = image("gfx/button.png", 16, 16);
+let BUTTON_A: u8 = 0;
+let BUTTON_C: u8 = 1;
+
+// What the first gets, the second and the third, the next two, and the last: one of eight
+// each. So items close a race up, and nothing else has to.
+let BY_PLACE: [Item; 32] = [
+    Item::Slip, Item::Slip, Item::Slip, Item::Slip, Item::Glaze, Item::Glaze, Item::Spring, Item::Spring,
+    Item::Slip, Item::Slip, Item::Glaze, Item::Spring, Item::Spring, Item::Lump, Item::Lump, Item::Lump,
+    Item::Spring, Item::Spring, Item::Lump, Item::Lump, Item::Lump, Item::Fire, Item::Fire, Item::Fire,
+    Item::Spring, Item::Lump, Item::Lump, Item::Fire, Item::Fire, Item::Fire, Item::Roller, Item::Roller,
+];
+// The row of each place, from the first on.
+let ROWS: [u16; 6] = [0, 8, 8, 16, 16, 24];
+
+let mut holds: [Item; 6] = [Item::Nothing; 6];
+// How often four frames have to pass until one can use it. The pictures change until then.
+let mut opening: [u8; 6] = [0; 6];
+let OPENS: u8 = 10;
+
+struct Hand {
+    // The player has pressed the button since the car was last steered.
+    pressed: bool = false,
+    // Whether an item has ever been used: until then its button is shown.
+    learned: bool = false,
+}
+let mut item_hand = Hand {};
+
+fn reset_items() {
+    for i in 0..CARS {
+        holds[i] = Item::Nothing;
+        opening[i] = 0;
+        state[i] = State::Fine;
+        state_left[i] = 0;
+    }
+    item_hand.pressed = false;
+    ball.left = 0;
+}
+
+fn get_item(car: u16) {
+    if car == 0 { make_noise(OPEN, RANK_REWARD); }
+    if holds[car] != Item::Nothing { return; }
+    holds[car] = BY_PLACE[ROWS[place_of[car]] + random(8)];
+    opening[car] = OPENS;
+}
+
+system press_item if mode == Mode::Race && pad.pressed.c && player.drives { item_hand.pressed = true; }
+
+// Whether a car on the ground can use what it has now. One Lump rolls at a time, and one
+// Roller: that is what a Super Nintendo has time for, and one can still read the road.
+fn can_use(car: u16) -> bool {
+    if opening[car] > 0 || state[car] == State::Flat || state[car] == State::Sliding { return false; }
+    match holds[car] {
+        Item::Nothing => false,
+        Item::Lump => ball.left == 0,
+        Item::Roller => !somebody_rolls(),
+        _ => true,
+    }
+}
+
+fn mind_button(e: Entity) {
+    if item_hand.pressed && can_use(0) {
+        use_item(e, 0);
+        item_hand.learned = true;
+    }
+    item_hand.pressed = false;
+}
+
+fn use_item(e: Entity, car: u16) {
+    match holds[car] {
+        Item::Nothing => {}
+        Item::Lump => throw(car, e[Car].stop),
+        Item::Slip => spill(car, (e[Car].heading >> 8) as u8),
+        Item::Spring => {
+            e[Car].aloft = true;
+            take_off(car);
+        }
+        Item::Glaze => become(car, State::Glazed, GLAZED),
+        Item::Fire => give_spurt(car, WHOLE_SPURT),
+        Item::Roller => {
+            become(car, State::Rolling, ROLLS_FOR);
+            give_spurt(car, ROLLS_FOR * 2);
+        }
+    }
+    holds[car] = Item::Nothing;
+}
+
+// Top right, below the time.
+system show_item if mode == Mode::Race && player.drives && !finished(0) && holds[0] != Item::Nothing {
+    let icon = if opening[0] > 0 { (frames >> 2) as u8 % 6 } else { holds[0] as u8 - 1 };
+    screen.draw(ICONS, icon, RIGHT - 16, 32, 0);
+    if !item_hand.learned && opening[0] == 0 && frames & 16 == 0 {
+        screen.draw(BUTTONS, BUTTON_C, RIGHT - 34, 32, 0);
+    }
+}

@@ -1,0 +1,105 @@
+// The Lump: a ball of clay that rolls ahead along the road, in the lane in which it was
+// thrown, until it meets a car.
+
+let BALL = image("gfx/ball.png", 16, 16, 1);
+
+struct Ball {
+    // The stops it still rolls. There is none while that is 0.
+    left: u8 = 0,
+    by: u16 = 0,
+    // The stop it rolls to, and how far beside the middle of the road.
+    stop: u16 = 0,
+    lane: i16 = 0,
+    // Four frames from stop to stop, which is half as fast again as a car: where it was at the
+    // last one, and how far the next one is from there.
+    part: i16 = 0,
+    from_x: i16 = 0,
+    from_y: i16 = 0,
+    far_x: i16 = 0,
+    far_y: i16 = 0,
+    x: i16 = 0,
+    y: i16 = 0,
+}
+let mut ball = Ball {};
+
+let ROLLS_FAR: u8 = 60;
+// So long it does not hit who has thrown it.
+let LEAVES: u8 = 50;
+
+fn throw(car: u16, stop: u16) {
+    ball.left = ROLLS_FAR;
+    ball.by = car;
+    ball.stop = after(stop);
+    ball.lane = beside_road(car, stop).clamp(-WIDEST, WIDEST);
+    ball.x = place_x[car];
+    ball.y = place_y[car];
+    aim_ball();
+    if car == 0 { make_noise(THROW, RANK_REWARD); }
+}
+
+fn aim_ball() {
+    let stop = ball.stop;
+    ball.part = 0;
+    ball.from_x = ball.x;
+    ball.from_y = ball.y;
+    ball.far_x = between(ball.x, STOP_X[stop] - (ball.lane * AHEAD_Y[stop] >> 4));
+    // On the screen a step to the south is a quarter shorter.
+    let south = ball.lane * AHEAD_X[stop] >> 4;
+    ball.far_y = between(ball.y, STOP_Y[stop] + south - (south >> 2));
+}
+
+system roll_ball if mode == Mode::Race && ball.left > 0 {
+    ball.part += 1;
+    ball.x = ball.from_x + (ball.far_x * ball.part >> 2) & WORLD_SIDE - 1;
+    ball.y = ball.from_y + (ball.far_y * ball.part >> 2) & WORLD_SIDE - 1;
+    if ball.part == 4 {
+        ball.left -= 1;
+        ball.stop = after(ball.stop);
+        aim_ball();
+    }
+    // Half of the cars in each frame.
+    let mut i = frames & 1;
+    while i < CARS {
+        if (i != ball.by || ball.left < LEAVES) && touches(i, ball.x, ball.y) && flatten(i, ball.by) {
+            ball.left = 0;
+            return;
+        }
+        i += 2;
+    }
+    let x = between(view.x, ball.x) + MIDDLE_X;
+    let y = between(view.y, ball.y) + MIDDLE_Y;
+    screen.draw(BALL, (frames >> 2) as u8 & 3, x - 7, y - 11, 0);
+    if ball.by != 0 { warn(player.stop as i16 - ball.stop as i16, x, y, Item::Lump); }
+}
+
+// The sign of what comes from behind and is not to be seen yet, at the edge of the screen: nobody
+// is hit from nowhere. `behind` is by how many stops, or a lap more or fewer.
+fn warn(behind: i16, x: i16, y: i16, what: Item) {
+    if !player.drives || finished(0) || frames & 4 == 0 { return; }
+    if x > 0 && x < screen.width && y > 0 && y < screen.height { return; }
+    let lap = (track.end - track.first) as i16;
+    let behind = if behind < 0 { behind + lap } else if behind >= lap { behind - lap } else { behind };
+    if behind > WARNS { return; }
+    screen.draw(ICONS, what as u8 - 1, (x - 8).clamp(8, screen.width - 24), (y - 8).clamp(8, screen.height - 24), 0);
+    if frames & 15 == 4 { make_noise(RUMBLE, RANK_REWARD); }
+}
+// About a second and a half of the ball.
+let WARNS: i16 = 22;
+
+// The same for a Roller, and what a Glaze looks like.
+system show_states if mode == Mode::Race {
+    for i in 0..CARS {
+        match state[i] {
+            State::Rolling => {
+                if i > 0 { warn(passed_stops[0] - passed_stops[i], on_screen_x(i), on_screen_y(i), Item::Roller); }
+            }
+            State::Glazed => {
+                // One star that goes around.
+                let turn = (frames << 3) as u8;
+                let x = on_screen_x(i) - 4 + (east(turn) * 3 >> 4);
+                screen.draw(SPARKS, (frames >> 2) as u8 & 1, x, on_screen_y(i) - 10 + (south(turn) >> 3), 0);
+            }
+            _ => {}
+        }
+    }
+}
