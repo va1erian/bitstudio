@@ -7,7 +7,7 @@ let NIGHT_MEADOW = tiles("gfx/night_meadow.png");
 let BEFORE_THE_GATE = stage(NIGHT_MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE);
 // By themselves: boars and wolves have the same place in sprite memory.
 let BOARS_AT_THE_GATE = stage(NIGHT_MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, BOAR);
-let IN_THE_NIGHT = stage(NIGHT_MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WISP);
+let IN_THE_NIGHT = stage(NIGHT_MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, ASH);
 
 let WAVES: i16 = 3;
 let WAVE_GROUPS: [Group; 3] = [Group::FirstWave, Group::SecondWave, Group::ThirdWave];
@@ -54,10 +54,17 @@ fn hold_against_them() {
     siege.barred = false;
 }
 
-// Half of their health is what a street is worth.
+// A street is worth three quarters of their health.
 fn get_up_again() {
-    for who in 0..party.size { hero.hp[who] = hero.hp[who].max(hero.most_hp[who] / 2); }
+    for who in 0..party.size { hero.hp[who] = hero.hp[who].max(hero.most_hp[who] * 3 / 4); }
     embers.next = 0;
+}
+
+// A minute under a blanket gives back half of what is missing.
+fn sit_down() {
+    for who in 0..party.size {
+        heal(who, (hero.most_hp[who] - hero.hp[who] + 1) / 2);
+    }
 }
 
 // Whoever has climbed over the carts is tired.

@@ -115,6 +115,30 @@ def glint():
     return np.hstack(STARS)
 
 
+# A flame on a candle, in two moments.
+CANDLES = [
+    grid([*rows, "..kwtk..", "..kwtk..", "..kwtk..", "..kwtk..", "...kk..."], KEY)
+    for rows in (["...r....", "...yr...", "..ryyr..", "..ryyr..", ".ryyyyr.", ".ryywyr.", ".ryywyr.", ".ryywyr.", "..rwwr..", "...rr...",
+                  "..kkkk.."],
+                 ["....r...", "...ry...", "..ryyr..", ".ryyyr..", ".ryyyyr.", ".rywyyr.", ".rywyyr.", ".ryywyr.", "..rwwr..", "...rr...",
+                  "..kkkk.."])
+]
+
+
+def candle():
+    """A small flame that somebody holds."""
+    return np.hstack(CANDLES)
+
+
+# The colours of ash, for those of fire.
+BURNT = {"wine": "dark", "red": "iron", "ember": "steel", "gold": "steel"}
+
+
+def ash(wisp):
+    """A wisp that has nothing left to burn."""
+    return recolored(wisp, BURNT)
+
+
 # The colours of a fire that belongs to somebody else, for those of a warm one.
 COOLED = {"red": "deep", "wine": "ink", "ember": "iron", "gold": "sky", "brown": "ink"}
 
@@ -125,11 +149,15 @@ SOCKET = grid(["................"] * 9 + ["..kkkkkkkkkkkk..", ".kwttttttttttTk."
 
 def cold_flame(turn):
     """A flame that belongs to somebody else."""
-    flame = person(f"flame{turn}")
-    cold = flame.copy()
-    for warm, cool in COOLED.items():
-        cold[flame == INDEX[warm]] = INDEX[cool]
-    return cold
+    return recolored(person(f"flame{turn}"), COOLED)
+
+
+def recolored(picture, colors):
+    """The same dots, some of them in other colours."""
+    out = picture.copy()
+    for old, new in colors.items():
+        out[picture == INDEX[old]] = INDEX[new]
+    return out
 
 
 def embers():

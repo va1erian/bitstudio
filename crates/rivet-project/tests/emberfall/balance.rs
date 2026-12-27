@@ -36,7 +36,17 @@ fn plays(boss: &(&str, i32, i32, &str, &str)) -> Outcome {
         }}
         fn first_opening() {{"
     );
-    let main = main_file().replace("fn opening() {", &opening) + include_str!("balance.rv");
+    let told = numbers(&opening, 8);
+    let won = [0, 1, 2, 3].map(|style| told[style * 2] * 100 / FIGHTS);
+    let rounds = [0, 1, 2, 3].map(|style| told[style * 2 + 1]);
+    Outcome { won, rounds }
+}
+
+/// The first numbers that the game logs without its pictures.
+fn numbers(opening: &str, wanted: usize) -> Vec<i32> {
+    let main = main_file().replace("fn opening() {", opening)
+        + include_str!("balance.rv")
+        + include_str!("siege.rv");
     let quiet = include_str!("quiet.rv");
     let unsaved = Unsaved::from([
         ("src/main.rv".to_owned(), main.into_bytes()),
@@ -46,7 +56,7 @@ fn plays(boss: &(&str, i32, i32, &str, &str)) -> Outcome {
     ]);
     let mut machine = built(Target::Pc, unsaved);
     let mut told = Vec::new();
-    while told.len() < 8 {
+    while told.len() < wanted {
         machine.step_unseen([Pad(0); 2]).expect("it runs");
         let lines = machine.take_log();
         told.extend(
@@ -55,9 +65,7 @@ fn plays(boss: &(&str, i32, i32, &str, &str)) -> Outcome {
                 .map(|line| line.parse::<i32>().expect("a number")),
         );
     }
-    let won = [0, 1, 2, 3].map(|style| told[style * 2] * 100 / FIGHTS);
-    let rounds = [0, 1, 2, 3].map(|style| told[style * 2 + 1]);
-    Outcome { won, rounds }
+    told
 }
 
 /// Borrowing to stop an announced blow is the best play there is, and wins at the level that
@@ -78,4 +86,38 @@ fn a_party_that_borrows_to_break_wins() {
         wrong.is_empty(),
         "never, breaks, borrows, always: {wrong:#?}"
     );
+}
+
+/// How often of a hundred nights the gate is held, the street behind it, and the square.
+fn nights(level: i32, careful: bool, before: &str) -> Vec<i32> {
+    let opening = format!(
+        "fn opening() {{
+            chapter = 8;
+            raise_party({level}, Item::OldIce, Item::WhiteCoat);
+            set(Flag::FiresOut);
+            {before}
+            tell_nights(100, {careful});
+            wait(30000);
+        }}
+        fn first_opening() {{"
+    );
+    let told = numbers(&opening, 4);
+    println!("level {level}, careful {careful}, {before}: {told:?}");
+    told
+}
+
+/// At the level of the story the gate is held by whoever uses the minutes between the waves, or
+/// has paid their debts. Without either it falls, and even a weak party never needs forever.
+#[test]
+fn the_siege_is_won_by_those_who_stand_together() {
+    let paid = "owe(Debt::Apple); settle(Debt::Apple); owe(Debt::Fish); settle(Debt::Fish);
+        owe(Debt::Painter); settle(Debt::Painter);";
+    assert!(nights(10, true, "")[0] >= 90);
+    assert!(nights(10, false, paid)[0] >= 90);
+    assert!(nights(10, false, "")[0] <= 20);
+    // Two levels lower one needs both.
+    let friends = nights(8, true, paid)[0];
+    assert!(friends >= 90 && friends > nights(8, true, "")[0] + 20);
+    let weak = nights(6, false, "");
+    assert!(weak[2] >= 90 && weak[3] < 30, "{weak:?}");
 }

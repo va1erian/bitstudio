@@ -97,9 +97,8 @@ fn the_long_night_has_an_end() {
 /// Whoever says nothing at the door is thanked for it. One fire on the way is enough.
 #[test]
 fn silence_is_an_answer() {
-    let mut bot = in_the_night(
-        "set(Flag::FiresOut); alone = 2; warp(Area::Mountains, 14, 21, Dir::Down);",
-    );
+    let mut bot =
+        in_the_night("set(Flag::FiresOut); alone = 2; warp(Area::Mountains, 14, 21, Dir::Down);");
     bot.tap(Button::Up);
     bot.tap(Button::A);
     // What the voice says is read, and what Finn says; then the hands are still.
@@ -125,7 +124,10 @@ fn a_weak_party_holds_the_square() {
         alone = 0; warp(Area::Village, 21, 32, Dir::Down); run(to_the_gate);",
     );
     hold_the_gate(&mut bot);
-    assert!(!bot.has(flag("GateNeverFell")), "thirty points of health held it");
+    assert!(
+        !bot.has(flag("GateNeverFell")),
+        "thirty points of health held it"
+    );
     read_the_page(&mut bot);
 }
 
@@ -138,7 +140,10 @@ fn a_page_can_be_read_with_a_finger() {
     );
     // In another order nothing happens, and nothing is lost.
     bot.act_at(TABLE, Button::Up);
-    assert!(!bot.has(flag("ContractRead")), "she began with the last line");
+    assert!(
+        !bot.has(flag("ContractRead")),
+        "she began with the last line"
+    );
     read_the_page(&mut bot);
 }
 

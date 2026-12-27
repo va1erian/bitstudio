@@ -77,6 +77,7 @@ fn brazier_from_lantern() {
     say("The lantern is very small beside it.");
     play(FLAME);
     set(Flag::Relit);
+    in_line = true;
     fade_out();
     warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Up);
     run(the_line);
@@ -107,9 +108,20 @@ fn the_line() {
     talk("Greta", "There is nobody behind me.");
     wait(50);
     talk("Bran", "There is. They are only further away.");
+    wait(60);
+    it_gets_light();
     chapter = 9;
     learn(600);
     aim("Carry it on, to whoever stands behind us in the line.", Area::Landing);
+}
+
+// The line goes on without them, and it is morning.
+fn it_gets_light() {
+    fade_out();
+    wait(60);
+    in_line = false;
+    enter_area(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down);
+    fade_in();
 }
 
 // A flame on a candle. Its cell is outside of the area, which tells it from everything else.
@@ -117,9 +129,9 @@ fn light_candle(whose: Entity) {
     play(ACCEPT);
     spawn(
         Pos { x: -64.0, y: 0.0 },
-        Sprite { image: GLINT },
+        Sprite { image: CANDLE },
         Depth { feet: 60 },
-        At { x: whose[At].x + 8, y: whose[At].y + 2, column: -1, row: -1 },
+        At { x: whose[At].x - 2, y: whose[At].y - 8, column: -1, row: -1 },
     );
 }
 

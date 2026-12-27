@@ -79,7 +79,7 @@ let HAND: u8 = 6;
 // What is in video memory in each area. Windows and letters always are.
 // The captain leaves the gate when the flame is back, and its fire takes the room.
 let IN_VILLAGE = stage(VILLAGE, DARK, HEROES, VILLAGE_FOLK, CAPTAIN);
-let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, GLINT, FIRE);
+let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
@@ -311,9 +311,6 @@ fn place_party(x: i16, y: i16, dir: Dir) {
         if seat == 0 { leader = e; } else { e.add(Follows { seat: seat }); }
     }
 }
-
-// Which of the heroes walks about without the others, or -1.
-let mut alone: i16 = -1;
 
 fn place_hero(seat: i16, x: i16, y: i16, dir: Dir) -> Entity {
     let e = person(if marn_is_here() { HEROES_MARN } else { HEROES }, 0, x, y, dir, none);

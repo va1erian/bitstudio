@@ -9,6 +9,8 @@ let NIGHT_SHORE = tiles("gfx/night_shore.png");
 let NIGHT_MOUNTAINS = tiles("gfx/night_mountains.png");
 // Finn's father.
 let HALVARD = image("gfx/halvard.png", 24, 32);
+// A flame on a candle.
+let CANDLE = image("gfx/candle.png", 8, 16);
 // Steps in the snow.
 let TRACKS = image("gfx/tracks.png", 16, 16);
 
@@ -24,6 +26,10 @@ let MOUNTAINS_AT_NIGHT = stage(NIGHT_MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER
 // reaches: then the stage is that of the day, which has `DARK` for what is beyond.
 let mut moonlit: bool = false;
 
+// Whether the line of people with candles stands in the square, and it is not day yet.
+let mut in_line: bool = false;
+let IN_LINE = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CANDLE, FIRE);
+
 // Before an area is drawn, with the leader in it.
 fn look_at_night() {
     moonlit = is_moonlit_here();
@@ -32,6 +38,7 @@ fn look_at_night() {
 }
 
 fn is_moonlit_here() -> bool {
+    if in_line { return true; }
     if !no_fires() || carries_lantern() || dark_scene { return false; }
     match here {
         Area::Village | Area::GateRoad | Area::Landing | Area::LandingLow | Area::Mountains => true,
@@ -43,6 +50,7 @@ fn is_moonlit_here() -> bool {
 fn is_at_dark_landing() -> bool { no_fires() && (here == Area::Landing || here == Area::LandingLow) }
 
 fn night_stage() -> stage {
+    if in_line { return IN_LINE; }
     match here {
         Area::Village => VILLAGE_AT_NIGHT,
         Area::GateRoad => GATE_ROAD_AT_NIGHT,

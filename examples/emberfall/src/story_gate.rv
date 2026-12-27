@@ -36,7 +36,7 @@ fn guard_at_the_gate() {
 
 fn maud_and_the_blankets() {
     if ask("Maud: Sit down, both of you. Will you?") {
-        heal_party();
+        sit_down();
         play(HEAL);
         one_thing_done();
     }

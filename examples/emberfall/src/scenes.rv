@@ -70,7 +70,7 @@ fn scene_of(group: Group) -> Scene {
         Group::Engine => Scene::Engine,
         // Until their cities are there. Nothing in the story leads to these yet.
         Group::Streets => Scene::Tundra,
-        Group::Ashes => if no_fires() { Scene::Night } else { Scene::Wilds },
+        Group::Ashes => Scene::Night,
         Group::FirstWave | Group::ThirdWave => Scene::Gate,
         Group::SecondWave => Scene::Boars,
         Group::Harbourmaster => Scene::Ballroom,

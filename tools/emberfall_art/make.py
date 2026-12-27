@@ -147,7 +147,8 @@ def main():
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "glimmer": effects.glimmer(), "embers": effects.embers(),
-             "strike": effects.strike(), "tracks": effects.tracks(), "draped": np.hstack([effects.draped(), effects.grandfather()]),
+             "strike": effects.strike(), "tracks": effects.tracks(), "candle": effects.candle(),
+             "ash": effects.ash(people.monsters()["wisp"]), "draped": np.hstack([effects.draped(), effects.grandfather()]),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
