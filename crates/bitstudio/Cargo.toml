@@ -32,3 +32,6 @@ xui-d2d.workspace = true
 
 [build-dependencies]
 winresource.workspace = true
+
+[dev-dependencies]
+rivet-sample.workspace = true

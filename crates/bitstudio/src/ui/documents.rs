@@ -249,6 +249,7 @@ impl Studio {
                 _ => text.editor.get().focus(),
             },
             Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            Some(Page::Wave(wave)) => wave.view.focus(&self.ui),
             Some(Page::Library(library)) => library.editor.get().focus(),
             Some(Page::Guide(guide)) => guide.focus(),
             None => {}
@@ -261,6 +262,7 @@ impl Studio {
         }
         self.return_focus_from_panels();
         self.leave_sound();
+        self.leave_wave();
     }
 
     /// Takes the editor's text into the document after it changed.
@@ -326,6 +328,8 @@ impl Studio {
                 self.focus_editor();
                 return;
             }
+            // There is nothing to edit in it.
+            Page::Wave(_) => return,
             Page::Guide(guide) => {
                 guide.edit(command);
                 return;
@@ -367,6 +371,7 @@ impl Studio {
         // The page's widgets go with it.
         self.widgets.editors.get().remove_page(index);
         self.leave_sound();
+        self.leave_wave();
         self.show_tabs();
         if self.tabs.is_empty() && self.project.is_none() {
             // Only the guide was here.

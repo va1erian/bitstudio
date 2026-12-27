@@ -6,9 +6,9 @@ S_ROOMS     equ 0               ; word: its rooms, less one
 S_TILES     equ 2               ; word: the tiles of a frame
 S_FRAMES    equ 4               ; word: its frames
 S_STATE     equ 6               ; long: the rooms' state in work RAM
-S_STAGES    equ 10              ; two longs: the stages that have the rooms, a bit each from the first on
-S_COMMANDS  equ 18              ; long: the VDP commands to write to each room
-S_SOURCES   equ 22              ; longs: where each frame is in the ROM
+S_STAGES    equ 10              ; four longs: the stages that have the rooms, a bit each from the first on
+S_COMMANDS  equ 26              ; long: the VDP commands to write to each room
+S_SOURCES   equ 30              ; longs: where each frame is in the ROM
 ; The state of a room: the frame number (rt_stream_now) when it was last drawn, 0 for
 ; never, and the source of the frame it holds, 0 for none.
 R_USED      equ 0
@@ -21,6 +21,15 @@ Q_BYTES     equ 10
 ; takes as long as four of them.
 STREAM_PER_BLANK equ 160
 STREAM_SETUP equ 4
+; Changed rows of the playfields go up last. 160 tiles leave time for them, but not always
+; when there are also colours, or a scroll for each line in one layer or both. If a blank
+; left some behind, frames get this much less of the next one (measured, with a full list
+; of sprites and with `z80_looks_away`), or they could keep the rows waiting for ever.
+COLOURS_COST equ 20
+SCROLL_COST equ 40
+; So it is with a canvas, if it got less than CANVAS_LEAST tiles.
+CANVAS_SHARE equ 32
+CANVAS_LEAST equ 8
 
 ; Before the display is on.
 streams_init:
@@ -176,24 +185,62 @@ send_frames:
     rts
 
 ; Before the blank of EndFrame: takes blanks more, as long as that one could not send
-; all that waits and the letters too. The last picture stays on the screen meanwhile;
+; all that waits and everything else too. The last picture stays on the screen meanwhile;
 ; what it does not show goes first.
 send_frames_ahead:
+    jsr stream_budget
+    cmp.w (rt_stream_cost).w,d0
+    bge .fits
+    jsr send_in_extra_blank
+    bra send_frames_ahead
+.fits:
+    rts
+
+; How many tiles of frames fit in the blank of EndFrame beside all else, in d0.
+stream_budget:
     move.w #STREAM_PER_BLANK,d0
+    tst.w (rt_rows_late).w
+    beq .no_rows
+; if lines
+    move.b (rt_lines_used).w,d1
+    andi.b #6,d1                        ; the back layer's scroll, and the front one's
+    beq .no_scroll
+    subi.w #SCROLL_COST,d0
+.no_scroll:
+    btst #0,(rt_lines_used).w           ; the colour of the first line
+    bne .colours
+; end if
+    tst.w (rt_pal_dirty).w
+    beq .no_rows
+.colours:
+    subi.w #COLOURS_COST,d0
+.no_rows:
+    tst.w (rt_canvas_starved).w
+    beq .letters
+    ; As `upload_canvas` decides whether the canvas goes up.
+    tst.w (rt_pal_dirty).w
+    bne .letters
+    tst.w (rt_letters_to).w
+    bne .letters
+    tst.l (rt_canvas_rows).w
+    bne .letters
+    tst.w (rt_canvas_waits).w
+    beq .letters
+    subi.w #CANVAS_SHARE,d0
+.letters:
     move.w (rt_letters_to).w,d1
     sub.w (rt_letters_from).w,d1
     bls .limit
     cmpi.w #LETTERS_PER_BLANK,d1
-    bls .letters
+    bls .some
     move.w #LETTERS_PER_BLANK,d1
-.letters:
+.some:
     sub.w d1,d0
 .limit:
-    cmp.w (rt_stream_cost).w,d0
-    bcc .fits
-    jsr send_in_extra_blank
-    bra send_frames_ahead
-.fits:
+    tst.w d0
+    bpl .done
+    moveq #0,d0
+.done:
     rts
 
 ; Before another stage is loaded: all that waits is sent.
@@ -235,6 +282,9 @@ send_in_extra_blank:
 ; After the blank of EndFrame. Before the count of frames begins again, all rooms are
 ; made as if they had not been drawn from for long.
 streams_next_frame:
+    cmpi.w #STREAM_PER_BLANK-CANVAS_LEAST+1,(rt_stream_spent).w
+    scc d0
+    move.b d0,(rt_canvas_starved).w
     clr.w (rt_stream_spent).w
     clr.l (rt_last_drawn).w             ; its room can be given away from here on
     addq.w #1,(rt_stream_now).w

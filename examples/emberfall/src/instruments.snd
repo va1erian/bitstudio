@@ -140,6 +140,19 @@ instrument bell {
     sample { file: "samples/bell.wav", release: 5 }
 }
 
+// Deep notes of the bell. The overtones of `bell` are higher than those of the recording: on
+// high notes nobody hears that, and on these a Mega Drive was 7 dB louder than the others.
+instrument DEEP_BELL {
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 31, decay: 8, sustain: 4, fade: 6, release: 6, level: 52, multiple: 7, detune: 1 }
+        operator { attack: 31, decay: 9, sustain: 2, fade: 8, release: 6, level: 22, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 5, fade: 7, release: 6, level: 44, multiple: 3 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 6, level: 10, multiple: 1 }
+    }
+    sample { file: "samples/bell.wav", release: 5 }
+}
+
 instrument bass {
     fm {
         algorithm: 4, feedback: 4,

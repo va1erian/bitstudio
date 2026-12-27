@@ -222,11 +222,21 @@ pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
         ("Letters", letters * TILE),
         ("Canvas", canvas * TILE),
     ];
-    let mut area = Area::new(Memory::Tiles, capacity, parts);
-    area.remarks = assets
+    let lettering = &assets.lettering;
+    let room = lettering.tightest.iter().map(|tightest| Remark {
+        name: "Room for letters, in the tightest stage".to_owned(),
+        value: format!(
+            "{} of {} tiles in `{}`",
+            tightest.tiles, lettering.tiles, tightest.stage
+        ),
+    });
+    let sheets = assets
         .census
         .remarks(stage, |sheet| shared || !sheet.is_sprite());
-    area
+    Area {
+        remarks: room.chain(sheets).collect(),
+        ..Area::new(Memory::Tiles, capacity, parts)
+    }
 }
 
 /// The tiles in the memory that sprites have for themselves, in the stage that

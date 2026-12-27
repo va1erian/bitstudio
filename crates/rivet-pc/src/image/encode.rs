@@ -108,8 +108,9 @@ impl Writer {
     fn stream(&mut self, stream: &Stream) {
         self.u8(stream.image);
         self.bytes(stream.name.as_bytes());
-        self.u32(stream.stages as u32);
-        self.u32((stream.stages >> 32) as u32);
+        for word in 0..4 {
+            self.u32((stream.stages >> (32 * word)) as u32);
+        }
         self.list(&stream.frames, |w, &frame| w.u16(frame));
     }
 

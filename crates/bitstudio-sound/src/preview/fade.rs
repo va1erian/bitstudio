@@ -3,7 +3,7 @@
 
 /// Goes from `from` to `volume` times `to` over the length of a frame. The
 /// machines' frames differ by a few samples; one that is silent has none.
-pub(super) fn faded(from: &[[f32; 2]], to: &[[f32; 2]], volume: f32) -> Vec<[f32; 2]> {
+pub(crate) fn faded(from: &[[f32; 2]], to: &[[f32; 2]], volume: f32) -> Vec<[f32; 2]> {
     let count = if to.is_empty() { from.len() } else { to.len() };
     let at = |sound: &[[f32; 2]], i: usize| sound.get(i).copied().unwrap_or_default();
     let mixed = |i: usize| {

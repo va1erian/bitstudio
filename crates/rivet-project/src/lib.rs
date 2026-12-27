@@ -28,7 +28,7 @@ use std::path::{Component, Path, PathBuf};
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
 pub use problem::{Place, Problem};
-pub use rivet_mir::footprint::{Footprint, size};
+pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};

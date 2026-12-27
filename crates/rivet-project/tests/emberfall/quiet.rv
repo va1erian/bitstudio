@@ -1,0 +1,65 @@
+// What a fight looks like, for the test of its balance: nothing at all, in no time. It takes
+// the place of `looks.rv`, `lastlooks.rv`, `sparks.rv` and `panel.rv`, so that the rules play by themselves.
+
+struct Fighter { seat: i16 }
+let FIGHTERS = image("gfx/fighters.png", 32, 32);
+let FIGHTERS_MARN = image("gfx/fighters_marn.png", 32, 32);
+
+let SLASH = image("gfx/slash.png", 24, 32);
+let EMBERS = image("gfx/embers.png", 16, 16);
+let NUMBERS = image("gfx/digits.png", 8, 8);
+let PANEL_Y: i16 = 19;
+let GROUND_X: i16 = LEFT * 8;
+
+fn beat(frames: i16) {}
+fn foe_x(i: i16) -> i16 { 0 }
+fn foe_y(i: i16) -> i16 { 0 }
+fn foe_middle_x(i: i16) -> i16 { 0 }
+fn foe_middle_y(i: i16) -> i16 { 0 }
+fn fighter_x(i: i16) -> i16 { 0 }
+fn fighter_y(i: i16) -> i16 { 0 }
+fn place_foe(i: i16) {}
+fn place_fighter(i: i16) {}
+fn at_rest(i: i16) {}
+fn step_forward(i: i16) {}
+fn swing(i: i16) {}
+fn cast_pose(i: i16) {}
+fn reel_hero(i: i16) {}
+fn lunge(i: i16) {}
+fn reel_foe(i: i16) {}
+fn fade_foe(i: i16) {}
+fn raise_foe(i: i16) {}
+fn slash(i: i16, hot: bool) {}
+fn jolt(frames: i16) {}
+fn sparkle_hero(i: i16) {}
+fn glint_hero(i: i16) {}
+fn kindle(i: i16) {}
+fn dress_foes() {}
+fn run_in() {}
+fn rejoice() {}
+fn light_goes_on(from: i16, to: i16) {}
+
+let KEEPERS_LOOK = image("gfx/keepers.png", 24, 32);
+fn keeper_comes_forward(keeper: Keeper) {}
+fn lights_answer() {}
+fn snow_flies() {}
+fn empty_her_hand() {}
+fn is_beside_her() -> bool { false }
+fn she_wakes() {}
+fn eira_lets_go() {}
+
+fn clear_sparks() {}
+fn burst(x: i16, y: i16) {}
+fn pop(x: i16, y: i16, points: i16) {}
+fn ember_flies_in(x: i16, y: i16) {}
+fn ember_flies_to_hero(who: i16) {}
+fn debt_flies_to_foe(foe: i16) {}
+
+fn draw_panel() {}
+fn show_foes() {}
+fn show_hero(i: i16) {}
+fn note() {}
+fn note_name(name: text) {}
+fn tell(first: text, second: text, third: text) {}
+fn tell_threat(words: text, points: i16) {}
+fn takes_her_gold() -> bool { false }

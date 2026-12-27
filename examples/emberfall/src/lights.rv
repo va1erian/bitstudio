@@ -1,0 +1,113 @@
+// Foes that are seen before they are met: beyond the sea, cold lights that drift over the
+// snow. Off the roads they come closer to whoever they notice, and they notice nobody behind them.
+
+// A light that burns blue, in three turns.
+let GLIMMER = image("gfx/glimmer.png", 16, 16);
+
+// Who waits in the light, and how many frames until it goes on.
+struct Prowler { group: Group, wait: u8 }
+
+// Whether the party has come up behind the light that it fights next.
+let mut caught_from_behind: bool = false;
+
+// How many cells away the party is noticed.
+let NOTICED: i16 = 5;
+
+@place(again, GLIMMER, 0, 0, -6)
+fn cold_light(x: i16, y: i16, group: Group) -> Entity {
+    // In the end the cold has left the streets of Hearthrow first.
+    if is(Flag::StarHome) || chapter == 9 && here == Area::Hearthrow { return none; }
+    let column = x >> 4;
+    let row = y >> 4;
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: GLIMMER },
+        Depth { feet: 20 },
+        At { x: column * 16, y: row * 16 - 6, column: column, row: row },
+        Walk { left: 0, dir: Dir::Down },
+        Prowler { group: group, wait: 40 },
+    )
+}
+
+system prowl if view == View::Explore && !script.running {
+    // On roads and on ice nothing waits for anybody.
+    let ground = block_at(leader[At].column, leader[At].row);
+    // Who carries a light is seen everywhere.
+    let hidden = !carries_lantern() && (ground == Ground::Path || ground == Ground::Ice);
+    for (e: Entity, prowler: mut Prowler, walk: Walk, at: At) {
+        if walk.left > 0 { continue; }
+        if prowler.wait > 0 { prowler.wait -= 1; continue; }
+        let east = leader[At].column - at.column;
+        let south = leader[At].row - at.row;
+        let far = east.abs() + south.abs();
+        // It does not look back, so one can come up behind it.
+        let behind = east * DIR_X[walk.dir] + south * DIR_Y[walk.dir] < 0;
+        if !hidden && far <= 1 {
+            who = e;
+            caught_from_behind = behind;
+            run(meet_light);
+            return;
+        }
+        let noticed = !hidden && !behind && far <= NOTICED;
+        prowler.wait = if noticed { 8 } else { 30 + random(60) as u8 };
+        drift(e, if noticed { towards(east, south) } else { any_dir() });
+    }
+}
+
+// The way that is longer first.
+fn towards(east: i16, south: i16) -> Dir {
+    if east.abs() > south.abs() {
+        if east > 0 { Dir::Right } else { Dir::Left }
+    } else if south > 0 { Dir::Down } else { Dir::Up }
+}
+
+// One cell on, if there is snow or grass; what comes to a lantern also takes the road.
+fn drift(e: Entity, dir: Dir) {
+    let x = e[At].column + DIR_X[dir];
+    let y = e[At].row + DIR_Y[dir];
+    let ground = block_at(x, y);
+    let wild = ground == Ground::Open || ground == Ground::Tall || carries_lantern() && ground == Ground::Path;
+    if !wild || !free(x, y) { return; }
+    begin_step(e, dir);
+}
+
+// The light goes out with whoever was in it. If the party ran, it needs a while.
+fn meet_light() {
+    let light = who;
+    play(CANCEL);
+    if battle(light[Prowler].group) {
+        light.despawn();
+    } else if standing() > 0 {
+        light[Prowler].wait = 240;
+    }
+}
+
+system glimmer if view == View::Explore && small_things_move() {
+    let turn = (screen.ticks >> 3 & 3) as u8;
+    for (sprite: mut Sprite, Prowler) { sprite.frame = if turn == 3 { 1 } else { turn }; }
+}
+
+// ---- Snow that falls upwards ----
+
+// The lines of the area between which a flake rises.
+struct Flake { low: i16, high: i16 }
+
+@place(near, GLINT, 0, 0, 0)
+fn rising_flake(x: i16, y: i16, high: i16 = 96) -> Entity {
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: GLINT },
+        Depth { feet: 200 },
+        // Its cell is outside of the area, so that nobody walks into it.
+        At { x: x, y: y - random(high as u16) as i16, column: -1, row: -1 },
+        Flake { low: y, high: y - high },
+    )
+}
+
+system rise if view == View::Explore && screen.ticks & 1 == 0 {
+    for (at: mut At, flake: Flake) {
+        at.y -= 1;
+        if at.y & 15 == 0 { at.x += if at.y & 16 == 0 { 2 } else { -2 }; }
+        if at.y < flake.high { at.y = flake.low; }
+    }
+}

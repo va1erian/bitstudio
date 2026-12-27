@@ -1,0 +1,291 @@
+// Chapter 9, its middle: seven lights go north, a king says what he came to say, and the tower
+// is climbed once more. It shuts behind them, so on each floor somebody has to stay.
+
+// ---- Seven lines ----
+
+// The first picture of the game had three sparks that met at a cold city. Now six go out.
+struct Fleet { on: bool, step: i16 }
+let mut fleet = Fleet {};
+let FLEET_STEPS: i16 = 40;
+
+// Whether six lights are there, and have not sailed yet.
+fn is_time_for_the_fleet() -> bool { chapter == 9 && count_keepers() == OTHER_CITIES && !is(Flag::LetterRegretted) }
+
+fn show_all_going_north() {
+    unroll();
+    for i in 0..CITIES { chart.hearth[i] = if i == Town::Hearthrow as i16 { Hearth::Out } else { Hearth::Lit }; }
+    fleet.step = 0;
+    fleet.on = true;
+    lights_on();
+    wait(60);
+    let mut seen = false;
+    while fleet.step < FLEET_STEPS {
+        fleet.step += 1;
+        if fleet.step & 7 == 0 { play(BLIP); }
+        if !seen { seen = hurried(STEP_FRAMES); }
+    }
+    hurried(80);
+    end_chart();
+    fleet.on = false;
+}
+
+system draw_fleet if view == View::Atlas && fleet.on {
+    let time = screen.ticks;
+    for i in 0..CITIES {
+        if i == Town::Hearthrow as i16 { continue; }
+        for dot in 0..fleet.step / 5 { pin(PINS, DOT_PIN, fleet_x(i, dot * 5) - 4, fleet_y(i, dot * 5) - 4); }
+        pin(PINS, (time >> 3 & 1) as u8, fleet_x(i, fleet.step) - 4, fleet_y(i, fleet.step) - 4);
+    }
+}
+
+fn fleet_x(city: i16, step: i16) -> i16 { CITY_X[city] + (CITY_X[Town::Hearthrow] - CITY_X[city]) * step / FLEET_STEPS }
+fn fleet_y(city: i16, step: i16) -> i16 { CITY_Y[city] + (CITY_Y[Town::Hearthrow] - CITY_Y[city]) * step / FLEET_STEPS }
+
+// ---- At the long table ----
+
+fn they_stand_at_the_table() {
+    stop_music();
+    wait(60);
+    say("Boats lie at the pier in the north, more of them than it has rings. Nobody has had to steer.");
+    say("They go up to the square together. Nobody has said that one should be quiet here.");
+    fade_out();
+    // From now on the map has all of them there.
+    set(Flag::LetterRegretted);
+    // In the middle of them, so that his light reaches all.
+    enter_area(Area::Hearthrow, 23, 23, Dir::Up);
+    fade_in();
+    wait(50);
+    talk("King Aldric", "I have practised a speech.");
+    say("He unfolds it. He looks at those who stand there. Then he puts it away, and takes the letter from Bran.");
+    talk("King Aldric", "'We regret that our flame is not transferable.'");
+    wait(80);
+    talk("King Aldric", "It says that he regrets it. I have looked in all his papers. He did not.");
+    wait(60);
+    talk("King Aldric", "I do. You were cold, and it would have cost us nothing. I am sorry.");
+    wait(100);
+    say("Nobody answers. They cannot hear it yet.");
+    talk("King Aldric", "I shall say it again when they can.");
+    say("He lays the letter back between the plates, the other way up.");
+    learn(300);
+    aim("Hearthrow. Somebody stands at the cold brazier, and does not know what to do with his hands.", Area::Hearthrow);
+}
+
+// ---- The seventh ----
+
+fn vail_at_the_brazier() {
+    if count_keepers() < OTHER_CITIES {
+        talk("Mister Vail", "Good evening. There are six before me. I do not mind. I have made people wait, too.");
+        return;
+    }
+    talk("Mister Vail", "Good evening. I was not sure whether I should be here. There is nothing to collect.");
+    if owes(Debt::Glove) {
+        say("Bran holds out a small box. In it lies a white glove, for the other hand.");
+        talk("Mister Vail", "You have kept it. Please keep it a little longer. I am not going to wear them.");
+        settle(Debt::Glove);
+    }
+    say("He looks at the lantern. He looks at it for a long time.");
+    if !ask("Mister Vail: May I?") {
+        talk("Mister Vail", "Of course not. I would not, either. I shall stand here, if that is not in the way.");
+        return;
+    }
+    say("He takes off the white glove. The hand in it has not felt anything for a very long time.");
+    light_goes_over();
+    wait(60);
+    talk("Mister Vail", "Oh.");
+    wait(60);
+    talk("Mister Vail", "It is hot. I had always written 'warm'.");
+    say("He lights the brazier of his city with it. It takes him three attempts, as he cannot see very well just now.");
+    if comes_with_all(Keeper::Vail) {
+        talk("Ilka", "Can we come? We have coats.");
+        say("Nine more stand behind her, by size. Tace has leant his broom against the wall. It has never stood there before.");
+    } else {
+        talk("Mister Vail", "The others are still afraid that somebody will ask them for something. I shall go first, then.");
+    }
+    comes_along(Keeper::Vail);
+    aim("Up the tower, once more, with all of them.", Area::Tower);
+}
+
+// The fire that he lights: a flame for each who has come.
+let COALS_X: i16 = 316;
+let COALS_Y: i16 = 373;
+let FLAME_X: [i16; 7] = [12, 20, 6, 26, 0, 32, 16];
+let FLAME_Y: [i16; 7] = [-7, -4, -3, 0, 2, 3, 4];
+
+system draw_brazier_of_hearthrow if view == View::Explore && here == Area::Hearthrow && burning {
+    let time = (screen.ticks >> 3) as i16;
+    for i in 0..7 {
+        screen.draw(PINS, (time + i & 1) as u8, COALS_X + FLAME_X[i] - camera.x - screen_shift, COALS_Y + FLAME_Y[i] - camera.y, 0);
+    }
+}
+
+// ---- Who holds which floor ----
+
+// Nobody sweeps there any more, and the room is for those who stay.
+let IN_HELD_TOWER = stage(SPIRE, DARK, HEROES, KEEPERS_WAIT, THINGS, GLIMMER, DIE);
+
+let TOWER_FLOORS: i16 = 6;
+// Who stays on each, from the bell up: one more than the keeper, or 0. It is saved.
+let mut stays: [i16; 6] = [0; 6];
+// To whom each floor opens by itself.
+let FITS: [Keeper; 6] = [Keeper::Oona, Keeper::Halvard, Keeper::Orsola, Keeper::Grell, Keeper::Vail, Keeper::Harbourmaster];
+// What the others have to do there instead.
+let FLOOR_STATS: [Stat; 6] = [Stat::Might, Stat::Agility, Stat::Mind, Stat::Might, Stat::Mind, Stat::Agility];
+let FLOOR_TRIALS: [text; 6] = [
+    "Pull the bell rope", "Find where the ice holds", "Go by the echo", "Turn the winch", "Read the door good night", "Keep step with the brooms",
+];
+let FLOOR_WORDS: [text; 6] = [
+    "The bell. The stairs behind it have closed. Somebody has to stay here and ring, so that they know the way up is still wanted.",
+    "The ice. It is thinner than it was. Somebody has to stay who knows how to stand on it, and tell the others where.",
+    "The mirror. Its light has gone, and the hall is long. Somebody has to stay and hold a light up to it.",
+    "The lift. The rope has frozen to its drum again. Somebody has to stay at the winch until the last one is up.",
+    "Ten beds. The door above them does not open to a push. Somebody used to stand here in the evening, and say good night.",
+    "Brooms, in the dark. They sweep everybody back to the stairs. They only wait for somebody who tells them to stop.",
+];
+
+// A keeper to whose city the party was good can hold two.
+fn floors_held_by(keeper: Keeper) -> i16 {
+    let mut count = 0;
+    for floor in 0..TOWER_FLOORS { if stays[floor] == keeper as i16 + 1 { count += 1; } }
+    count
+}
+
+fn can_stay(keeper: Keeper) -> bool { floors_held_by(keeper) < if comes_with_all(keeper) { 2 } else { 1 } }
+
+// Whether a floor has a light, as whoever holds it is at home on it.
+fn floor_is_lit(floor: i16) -> bool { stays[floor] > 0 && stays[floor] == FITS[floor] as i16 + 1 }
+
+// Before the party goes on a floor.
+fn come_to_floor(floor: i16) {
+    if stays[floor] > 0 || is(Flag::StarHome) { return; }
+    say(FLOOR_WORDS[floor]);
+    let keeper = ask_who_stays();
+    if keeper == FITS[floor] {
+        stays[floor] = keeper as i16 + 1;
+        opens_short_way(keeper);
+        learn(100);
+    } else if !opens_long_way(keeper, floor) {
+        // Whoever got away stands below, and can ask somebody else.
+        if standing() > 0 && floor > 0 { walk_party(Dir::Down); }
+        return;
+    } else {
+        stays[floor] = keeper as i16 + 1;
+    }
+    look_for_dark();
+    draw_all_tops();
+    if floor + 1 == TOWER_FLOORS { say("The last one has a floor. Above them there is a warm light, and somebody who holds a hand."); }
+    if floor == 1 && keeper == Keeper::Halvard { over_the_ice(); }
+}
+
+let mut may_stay: [i16; 7] = [0; 7];
+
+// All of them, in two columns. Somebody has to stay, so B does not end it.
+fn ask_who_stays() -> Keeper {
+    let mut count = 0;
+    window(LEFT, 0, 32, high(5));
+    label(LEFT + 2, 1, "Who stays here?");
+    for i in 0..KEEPERS {
+        if !can_stay(ALL_KEEPERS[i]) { continue; }
+        label(LEFT + 3 + count / 4 * 15, 3 + count % 4 * LINE, KEEPER_NAMES[i]);
+        may_stay[count] = i;
+        count += 1;
+    }
+    let mut at = -1;
+    while at < 0 { at = pick_in_columns(LEFT + 2, 3, count, 0, 4, 15); }
+    close(LEFT, 0, 32, high(5));
+    ALL_KEEPERS[may_stay[at]]
+}
+
+fn opens_short_way(keeper: Keeper) {
+    match keeper {
+        Keeper::Oona => {
+            say("The clapper is wrapped in wool. She unwraps it as one unwraps a child that has slept in the snow.");
+            play(LEFT_BELL);
+            wait(70);
+            play(RIGHT_BELL);
+            say("Nobody has ever rung it. It is quite a low note, and one hears it in the stomach.");
+        }
+        Keeper::Halvard => say("He kneels down, and lays a hand on the ice. 'One must not hurry it,' he says. 'Behind me.'"),
+        Keeper::Orsola => {
+            play(SPELL);
+            say("She turns the mirror by the width of a finger. The light goes from pillar to pillar. 'For everybody,' she says. 'All day.'");
+        }
+        Keeper::Grell => {
+            play(QUAKE);
+            shake(24);
+            say("'On ONE!' he shouts, and is startled. It is the first loud thing that anybody has said in here. The rope lets go of the drum.");
+        }
+        Keeper::Vail => say("He goes from bed to bed, and straightens ten blankets. 'Good night,' he says to each. The door above opens by itself."),
+        _ => {
+            play(STEP_BACK);
+            say("'Gentlemen,' says the Harbourmaster. 'That will do for today. It is quite clean.' The brooms stop. They had only waited for that.");
+        }
+    }
+}
+
+// Whoever is not at home there holds it all the same, but it takes the party longer. Says
+// whether the floor is held.
+fn opens_long_way(keeper: Keeper, floor: i16) -> bool {
+    open_box();
+    write(KEEPER_NAMES[keeper]);
+    write(" stays. It is not what they are best at. They stay all the same.");
+    read_on();
+    close_box();
+    if trial(FLOOR_STATS[floor], FLOOR_TRIALS[floor]) {
+        say("It holds. One can go on.");
+        learn(50);
+        return true;
+    }
+    if comes_with_all(keeper) {
+        say("It does not work. Then a good many people come up the stairs behind them, and take hold as well. It works.");
+        return true;
+    }
+    say("It does not work, and somebody has heard it.");
+    battle(Group::Streets)
+}
+
+// He tells them where to step, and they are over it.
+fn over_the_ice() {
+    fade_out();
+    enter_area(Area::Tower, 4, 67, Dir::Up);
+    fade_in();
+}
+
+// Whoever stays on a floor, where it begins. Before that nobody is there.
+@place(near, KEEPERS_WAIT, 0, -4, -16)
+fn holder(x: i16, y: i16, floor: i16) -> Entity {
+    if stays[floor] == 0 || is(Flag::StarHome) { return none; }
+    keeper_at(ALL_KEEPERS[stays[floor] - 1], x >> 4, y >> 4, keeper_waits)
+}
+
+fn keeper_waits() { say("They hold up their light, and nod. Go on."); }
+
+// ---- The gate ----
+
+fn enter_tower_together() {
+    if !is(Flag::TowerShut) {
+        set(Flag::TowerShut);
+        play(QUAKE);
+        shake(24);
+        say("When the last of them is inside, the tower shivers. High above them one door after the other falls shut.");
+        talk("Lyra", "It shuts behind everybody. They only stay open where somebody holds them.");
+    }
+    // Below the first floor there is nowhere to go back to, so whoever got away asks again.
+    loop {
+        come_to_floor(0);
+        if stays[0] > 0 || standing() == 0 { break; }
+    }
+}
+
+// The fires that were in the lanterns are gone, and the light in them now is that of Hearthrow.
+fn gallery_in_the_end() {
+    if is(Flag::StarHome) || is(Flag::GalleryLit) { return; }
+    set(Flag::GalleryLit);
+    wait(30);
+    say("Somebody has gone ahead, and has lit the lanterns again, so that one sees the way. On the carpet lies a white glove.");
+}
+
+fn floor_of_ice() { come_to_floor(1); }
+fn floor_of_mirror() { come_to_floor(2); }
+fn floor_of_lift() { come_to_floor(3); }
+fn floor_of_beds() { come_to_floor(4); }
+fn floor_of_brooms() { come_to_floor(5); }

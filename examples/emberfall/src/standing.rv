@@ -1,0 +1,83 @@
+// Who and what stands in an area: what each of them is made of, and how one is made. What the
+// maps place is in `placed.rv`.
+
+// The pixel of an area someone stands at, and the cell of 16 pixels, which
+// changes as soon as a step begins.
+struct At { x: i16, y: i16, column: i16, row: i16 }
+struct Walk { left: u8, dir: Dir }
+// Someone who walks: the first of their pictures, and how many steps to the side
+// they have.
+struct Person { look: u8, steps: u8 }
+// Nobody can walk here.
+struct Solid;
+// The scripts of a place, which may be some cells wide and high: `a` pressed in front of
+// it, or stepping on it.
+struct Talk { what: script, wide: i16 = 1, high: i16 = 1 }
+struct Tread { what: script, wide: i16 = 1, high: i16 = 1 }
+// Walks about now and then.
+struct Wander { wait: u8 }
+// A hero behind the leader.
+struct Follows { seat: i16 }
+// A chest: what is in it, and the flag that says it is empty.
+struct Chest { item: Item, gold: i16, flag: Flag }
+
+// ---- Making them ----
+
+fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: image },
+        Depth { feet: 32 },
+        At { x: x * 16, y: y * 16, column: x, row: y },
+        Walk { left: 0, dir: dir },
+        Person { look: (row * 6) as u8, steps: 1 },
+        Solid,
+        Talk { what: what },
+    )
+}
+
+fn thing(image: image, frame: u8, x: i16, y: i16, what: script) -> Entity {
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: image, frame: frame },
+        Depth { feet: 32 },
+        // Its picture is two cells wide and high, and stands in the middle.
+        At { x: x * 16 - 8, y: y * 16 - 16, column: x, row: y },
+        Solid,
+        Talk { what: what },
+    )
+}
+
+// An invisible place that can be looked at.
+fn spot(x: i16, y: i16, what: script) -> Entity {
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what })
+}
+
+// An invisible place that acts when the party steps on it.
+fn trap(x: i16, y: i16, what: script) -> Entity {
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what })
+}
+
+fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) -> Entity {
+    let e = thing(THINGS, if is(flag) { 1 } else { 0 }, x, y, open_chest);
+    e.add(Chest { item: item, gold: gold, flag: flag });
+    e
+}
+
+fn open_chest() {
+    let flag = who[Chest].flag;
+    if is(flag) {
+        say("It is empty.");
+        return;
+    }
+    set(flag);
+    who[Sprite].frame = 1;
+    // The lid flies up, and the chest with it.
+    let floor = who[At].y;
+    for up in 0..4 {
+        who[At].y = floor - up * (4 - up);
+        wait(2);
+    }
+    who[At].y = floor;
+    if who[Chest].gold > 0 { give_gold(who[Chest].gold); } else { give(who[Chest].item); }
+}

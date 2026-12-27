@@ -35,12 +35,16 @@ const PROGRAM: &str = r#"
 "#;
 
 fn square(color: [u8; 3]) -> Vec<u8> {
+    sized(color, 16)
+}
+
+fn sized(color: [u8; 3], side: u16) -> Vec<u8> {
     let mut file = Vec::new();
-    let mut encoder = png::Encoder::new(&mut file, 16, 16);
+    let mut encoder = png::Encoder::new(&mut file, side.into(), side.into());
     encoder.set_color(png::ColorType::Rgb);
     let mut writer = encoder.write_header().expect("a picture");
     writer
-        .write_image_data(&color.repeat(256))
+        .write_image_data(&color.repeat(usize::from(side) * usize::from(side)))
         .expect("a picture");
     writer.finish().expect("a picture");
     file
@@ -73,6 +77,37 @@ fn whoever_is_lower_on_the_screen_is_in_front() {
             let pixel = &machine.picture()[(y * width + x) * 4..][..3];
             let brightest = (0..3).max_by_key(|&c| pixel[c]).expect("a channel");
             assert_eq!(brightest, channel, "{} at {x}, {y}", target.title());
+        }
+    }
+}
+
+/// The largest sprites, each with only its last column or row on the screen.
+const EDGES: &str = r#"
+    let BIG = image("big.png", 64, 64);
+    fn big(x: i16, y: i16) {
+        spawn(Pos { x: x as fix, y: y as fix }, Sprite { image: BIG }, Depth { feet: 64 });
+    }
+    on start {
+        big(-63, 80);
+        big(screen.width - 1, 80);
+        big(100, -63);
+        big(100, screen.height - 1);
+    }
+"#;
+
+#[test]
+fn a_sprite_shows_as_long_as_a_pixel_of_it_is_on_the_screen() {
+    let files = Unsaved::from([("big.png".into(), sized([255, 0, 0], 64))]);
+    for target in Target::FLAT {
+        let mut machine = machine(EDGES, &files, target);
+        for _ in 0..30 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        let (width, height) = machine.size();
+        let (width, height) = (width as usize, height as usize);
+        for (x, y) in [(0, 100), (width - 1, 100), (120, 0), (120, height - 1)] {
+            let pixel = &machine.picture()[(y * width + x) * 4..][..3];
+            assert!(pixel[0] > 200, "{} at {x}, {y}", target.title());
         }
     }
 }

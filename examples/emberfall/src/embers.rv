@@ -1,0 +1,93 @@
+// Embers: the pool that the party shares in a fight. C chooses the same orders as A, but
+// stoked, for one ember. Without any the party can borrow, and the foes collect.
+
+let POOL_MOST: i16 = 5;
+let POOL_LEAST: i16 = -3;
+
+// Where no fire burns there is nothing to take, and one can only borrow.
+fn most_embers() -> i16 { if no_fires() { 0 } else { sockets() } }
+
+// How many there is a place for: at the end, one for each flame.
+fn sockets() -> i16 { if is_lender(0) { KEEPERS } else { POOL_MOST } }
+
+struct Embers {
+    pool: i16 = 1,
+    // With what the next fight begins: one ember, less what is owed.
+    next: i16 = 1,
+    // Whether somebody's guard has caught one in this round.
+    caught: bool,
+    // Who passes their light on, or -1, and whether anybody has in this round.
+    from: i16 = -1,
+    passed: bool,
+}
+let mut embers = Embers {};
+
+fn open_pool() {
+    embers.pool = embers.next.clamp(POOL_LEAST, most_embers());
+    embers.caught = false;
+}
+
+// What is owed goes along into the next fight. What is left goes out.
+fn close_pool() {
+    glow = embers.pool;
+    embers.next = if embers.pool < 0 { embers.pool } else { 1 };
+}
+
+// Whether there is an ember to take, or anybody who trusts the party with one.
+fn can_stoke() -> bool { embers.pool > POOL_LEAST }
+
+// A hero takes an ember for an order.
+fn stoke(who: i16) {
+    embers.pool -= 1;
+    orders.hot[who] = true;
+    ember_flies_to_hero(who);
+}
+
+// It was not needed after all.
+fn put_back(who: i16) {
+    if !orders.hot[who] { return; }
+    orders.hot[who] = false;
+    embers.pool = (embers.pool + 1).min(most_embers());
+}
+
+// An ember comes, from a place of the screen.
+fn gain_ember(x: i16, y: i16) {
+    if embers.pool >= most_embers() || pool_is_frozen() { return; }
+    embers.pool += 1;
+    ember_flies_in(x, y);
+}
+
+fn lose_ember() {
+    embers.pool = (embers.pool - 1).max(POOL_LEAST);
+}
+
+// A foe whose blow lands takes one ember that it is owed, and strikes twice as hard.
+fn collects(foe: i16) -> bool {
+    if embers.pool >= 0 { return false; }
+    embers.pool += 1;
+    debt_flies_to_foe(foe);
+    true
+}
+
+// ---- Passing on ----
+
+fn begin_passing() {
+    embers.from = -1;
+    embers.passed = false;
+}
+
+// Since the page is torn, the first ember of a round goes on to whoever acts next, and costs
+// them nothing.
+fn passes_light(who: i16) {
+    if embers.from >= 0 {
+        // Theirs was not needed.
+        if act.hot { embers.pool = (embers.pool + 1).min(most_embers()); }
+        act.hot = true;
+        if orders.what[who] == Order::Guard { wards.cover = true; }
+        light_goes_on(embers.from, who);
+        embers.from = -1;
+    } else if act.hot && !embers.passed && is(Flag::PageTorn) {
+        embers.passed = true;
+        embers.from = who;
+    }
+}

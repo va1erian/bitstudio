@@ -1,0 +1,204 @@
+// The siege of Emberfall: three times three foes, and one minute between them, in which there is
+// time for two things. If the gate falls, those who held it hold the next street, and after that
+// the square, where nobody loses. What is said there is in `story_gate.rv`.
+
+let FIGHTERS_YSRA = image("gfx/fighters_ysra.png", 32, 32);
+let NIGHT_MEADOW = tiles("gfx/night_meadow.png");
+let BEFORE_THE_GATE = stage(SIEGE, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE);
+// By themselves: boars and wolves have the same place in sprite memory.
+let BOARS_AT_THE_GATE = stage(SIEGE, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, BOAR);
+let IN_THE_NIGHT = stage(NIGHT_MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, ASH);
+
+let WAVES: i16 = 3;
+let WAVE_GROUPS: [Group; 3] = [Group::FirstWave, Group::SecondWave, Group::ThirdWave];
+// What there is time for between two of them.
+let HANDS: i16 = 2;
+
+// Where they stand: at the gate, in the street behind it, and in the square.
+let GATE_FALLEN: i16 = 1;
+let IN_THE_SQUARE: i16 = 2;
+let STAND_Y: [i16; 3] = [32, 27, 17];
+
+// Nobody can save while it goes on, so nothing of this is kept.
+struct Siege {
+    on: bool,
+    wave: i16,
+    place: i16,
+    // What was done in this minute, or before.
+    hands: i16,
+    barred: bool,
+    olaf: bool,
+}
+let mut siege = Siege {};
+
+fn begin_siege() {
+    siege.on = true;
+    siege.wave = 0;
+    siege.place = 0;
+    siege.hands = HANDS;
+    siege.barred = false;
+    siege.olaf = false;
+    ysra_comes();
+}
+
+// Fights those who come now, further and further back until they are beaten.
+fn hold_against_them() {
+    while !fight(WAVE_GROUPS[siege.wave]) {
+        siege.place = (siege.place + 1).min(IN_THE_SQUARE);
+        clear_fight();
+        get_up_again();
+        fall_back();
+    }
+    siege.wave += 1;
+    siege.hands = HANDS;
+    siege.barred = false;
+}
+
+// A street is worth three quarters of their health.
+fn get_up_again() {
+    for who in 0..party.size { hero.hp[who] = hero.hp[who].max(hero.most_hp[who] * 3 / 4); }
+    embers.next = 0;
+}
+
+// A minute under a blanket gives back half of what is missing.
+fn sit_down() {
+    for who in 0..party.size {
+        heal(who, (hero.most_hp[who] - hero.hp[who] + 1) / 2);
+    }
+}
+
+// Whoever has climbed over the carts is tired.
+fn tire_the_foes() {
+    if !siege.on || !siege.barred { return; }
+    for i in 0..foes.size { foes.hp[i] = foes.hp[i] * 3 / 4; }
+}
+
+// In the square there is always a hand. Says whether somebody was held up by it.
+fn is_held_up(who: i16) -> bool {
+    if !siege.on || siege.place < IN_THE_SQUARE { return false; }
+    hero.hp[who] = hero.most_hp[who] / 2;
+    put_back(who);
+    tell(name_of(who), " falls. Many hands", " hold on.");
+    play(HEAL);
+    show_hero(who);
+    at_rest(who);
+    beat(30);
+    true
+}
+
+// ---- Those who stand behind them ----
+
+enum Helper { Guards, Olaf, Greta, Per, Tilo }
+let HELPERS: i16 = 5;
+let ALL_HELPERS: [Helper; 5] = [Helper::Guards, Helper::Olaf, Helper::Greta, Helper::Per, Helper::Tilo];
+// Each of them does something in every third round.
+let HELPS_EVERY: i16 = 3;
+
+// Whom Bran has paid back comes without being asked. In the square everybody is there.
+fn stands_there(helper: Helper) -> bool {
+    if siege.place == IN_THE_SQUARE { return true; }
+    match helper {
+        Helper::Guards => true,
+        Helper::Olaf => siege.olaf,
+        Helper::Greta => has_paid(Debt::Apple),
+        Helper::Per => has_paid(Debt::Fish),
+        Helper::Tilo => has_paid(Debt::Painter),
+    }
+}
+
+// At the end of a round.
+fn those_behind_help() {
+    if !siege.on { return; }
+    for i in 0..HELPERS {
+        if (fight_now.round + i) % HELPS_EVERY == 0 && is_going_on() && stands_there(ALL_HELPERS[i]) { helps_out(ALL_HELPERS[i]); }
+    }
+}
+
+fn helps_out(helper: Helper) {
+    let foe = foe_still_there(0);
+    match helper {
+        Helper::Guards => throws_at(foe, "A guard throws a spear.", 20),
+        Helper::Olaf => throws_at(foe, "Olaf has a fork. It is for hay.", 26),
+        Helper::Greta => {
+            tell("Greta throws an apple. Somebody catches it.", "", "");
+            beat(20);
+            mend(who_needs_it_most(), 26);
+        }
+        Helper::Per => holds_back(foe, "Per throws his net."),
+        Helper::Tilo => holds_back(foe, "Tilo throws a bucket of white paint."),
+    }
+    beat(20);
+}
+
+fn throws_at(foe: i16, words: text, points: i16) {
+    tell(words, "", "");
+    beat(16);
+    play(HIT);
+    hurt_foe(foe, points + dice(1, 6));
+}
+
+// It loses its next turn.
+fn holds_back(foe: i16, words: text) {
+    tell(words, "", "");
+    play(MISS);
+    reel_foe(foe);
+    if foes.hushed[foe] == 0 { foes.hushed[foe] = 1; }
+}
+
+fn who_needs_it_most() -> i16 {
+    let mut weakest = 0;
+    for who in 1..party.size {
+        if hero.hp[who] > 0 && (hero.hp[weakest] <= 0 || hero.hp[who] < hero.hp[weakest]) { weakest = who; }
+    }
+    weakest
+}
+
+// ---- The captain on Lyra's seat ----
+
+let YSRA_SEAT: i16 = 1;
+let YSRA_STATS: [i16; 5] = [15, 13, 15, 8, 9];
+let YSRA_TRAINED: [Stat; 3] = [Stat::Might, Stat::Body, Stat::Might];
+
+// She is as good as Bran, and somewhat more careful.
+fn ysra_comes() {
+    trade_seats();
+    for i in 0..STATS { hero.stats[YSRA_SEAT * STATS + i] = YSRA_STATS[i]; }
+    ready(YSRA_SEAT);
+    hero.level[YSRA_SEAT] = 1;
+    hero.xp[YSRA_SEAT] = 0;
+    for step in 1..hero.level[0] {
+        hero.xp[YSRA_SEAT] += level_price(YSRA_SEAT);
+        rise(YSRA_SEAT, YSRA_TRAINED[step % 3]);
+    }
+    hero.weapon[YSRA_SEAT] = Item::Sabre;
+    hero.armor[YSRA_SEAT] = Item::Plate;
+    hero.die[YSRA_SEAT] = Die::Plain;
+    restore(YSRA_SEAT);
+    party.size = 2;
+}
+
+fn end_siege() {
+    guest_leaves();
+    party.size = SEATS;
+    siege.on = false;
+}
+
+// ---- What the night leaves ----
+
+// No fanfare, and no gold. Everybody learns, as after every fight.
+fn quiet_spoils() {
+    let mut xp = 0;
+    for i in 0..foes.size { xp += experience(foes.kind[i]); }
+    for who in 0..SEATS {
+        hero.xp[who] += xp as i32;
+        if who < party.size { hero.hp[who] = hero.hp[who].max(1); }
+    }
+    stop_music();
+    close(LEFT, PANEL_Y, 32, 8);
+    open_box();
+    write("It is quiet. Everyone gains ");
+    write_number(xp as i32);
+    write(" experience.");
+    read_on();
+    close_box();
+}

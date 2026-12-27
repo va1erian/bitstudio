@@ -1,0 +1,40 @@
+// The keepers: who brings the seven flames in chapter 9. How each of them comes was decided
+// long before, by what the party did in their city.
+
+// In the order in which the flames were lost.
+enum Keeper { Oona, Orsola, Grell, Harbourmaster, Aldric, Halvard, Vail }
+
+let KEEPERS: i16 = 7;
+let ALL_KEEPERS: [Keeper; 7] = [
+    Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Aldric, Keeper::Halvard, Keeper::Vail,
+];
+let KEEPER_NAMES: [text; 7] = ["Sister Oona", "Orsola", "Grell", "Harbourmaster", "King Aldric", "Halvard", "Mister Vail"];
+// Whether each has a light and comes along.
+let KEEPER_COMES: [Flag; 7] = [
+    Flag::OonaComes, Flag::OrsolaComes, Flag::GrellComes, Flag::HarbourComes, Flag::AldricComes, Flag::HalvardComes, Flag::VailComes,
+];
+
+fn comes(keeper: Keeper) -> bool { is(KEEPER_COMES[keeper]) }
+
+fn count_keepers() -> i16 {
+    let mut count = 0;
+    for i in 0..KEEPERS {
+        if comes(ALL_KEEPERS[i]) { count += 1; }
+    }
+    count
+}
+
+// Whether the party was good to a city when nobody asked for it. Then its keeper does not
+// come alone.
+fn comes_with_all(keeper: Keeper) -> bool {
+    match keeper {
+        Keeper::Oona => is(Flag::BoyDry),
+        Keeper::Orsola => is(Flag::LightLower),
+        Keeper::Grell => is(Flag::EngineLow),
+        Keeper::Harbourmaster => is(Flag::WallTold),
+        Keeper::Aldric => has_paid(Debt::FortyGold),
+        Keeper::Halvard => is(Flag::WaitedAtDoor),
+        // A light that the Collectors were given, whether Vail has torn the receipts or not.
+        Keeper::Vail => receipts > 0 || is(Flag::ReceiptsTorn),
+    }
+}

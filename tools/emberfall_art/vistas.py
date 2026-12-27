@@ -7,7 +7,7 @@ import numpy as np
 from land import mount
 from solids import cone, lump, material
 from space import HORIZON
-from stagecraft import UP, WIDTH, Stamp, bush, ground, paint, ramp, rolling, size_at, sky, sprinkle
+from stagecraft import UP, WIDTH, Stamp, bush, ground, paint, ramp, rolling, size_at, sky, south, sprinkle
 from yard import bells, daisies, tuft
 
 GRASS = (0.115, 0.30, 0.045)
@@ -162,4 +162,37 @@ def peaks():
     sprinkle([Stamp(functools.partial(boulders, 4))], 9, 27, HORIZON + 14)
 
 
-SCENES = {make.__name__: make for make in (meadow, woods, wilds, peaks)}
+def sea_of_clouds(x, row):
+    """Clouds from above, in long banks whose crests have the last light."""
+    near = np.clip((row - HORIZON) / 90, 0, 1)
+    bank = rolling(x, row, 83, 2, 6) + 0.55 * rolling(x, row, 84, 6, 15)
+    return 9 * bank * (0.25 + near), ramp(0.50 + 0.30 * bank - 0.26 * near, "h0 h1 h1 h2 h3 h4")
+
+
+# Where the top of the north face is in the picture, how far its flat part reaches to the side
+# and to the south, and how high it stands over the clouds.
+TOP, TOP_WIDE, TOP_DEEP, TOP_HIGH = (128, 200), 66, 34, 80
+
+
+def north_face(x, row):
+    """The clouds, and out of them the last of the mountain: flat, with snow on it."""
+    height, color = sea_of_clouds(x, row)
+    ridges = rolling(x, row, 91, 5, 14)
+    across, down = np.abs(x - TOP[0]), np.abs(south(row) - south(TOP[1]))
+    away = np.clip(np.hypot(across / TOP_WIDE, down / TOP_DEEP) - 1 + 0.12 * ridges, 0, 2)
+    rock = TOP_HIGH * (1 - np.clip(away, 0, 1.2) ** 0.8) + 7 * ridges * np.clip(away * 4, 0, 1)
+    white = (away < 0.20 + 0.22 * ridges)[..., None]
+    snow = paint("fw") * (0.84 + 0.10 * ridges[..., None])
+    stone = np.array((0.20, 0.095, 0.055)) * (1 + 0.6 * ridges[..., None])
+    on_top = rock > np.maximum(height, 0)
+    return np.where(on_top, rock, height), np.where(on_top[..., None], np.where(white, snow, stone), color)
+
+
+def summit():
+    """Where there is no more mountain, and every land is below."""
+    evening()
+    range_of(HORIZON + 3, 15, 93, tuple(paint("m2") * 0.95), 0.45, (34, 62))
+    ground(north_face)
+
+
+SCENES = {make.__name__: make for make in (meadow, woods, wilds, peaks, summit)}

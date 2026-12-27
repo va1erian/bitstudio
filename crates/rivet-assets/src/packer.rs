@@ -5,6 +5,7 @@ mod budget;
 mod canvas;
 mod layout;
 mod lettering;
+mod palettes;
 mod sprites;
 mod tiles;
 
@@ -13,7 +14,6 @@ use rivet_mir::assets::Assets;
 
 use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
-use crate::palette::{self, Need, PALETTES, Packing};
 use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
 use crate::stage_set::Stages;
 use crate::{AssetError, Picture};
@@ -119,6 +119,8 @@ pub struct Packer {
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
     stages: Vec<Stage>,
+    /// Stages beyond the most there may be, which nothing is laid out for.
+    refused: Vec<Stage>,
     letters: Option<LetterSheet>,
     canvas: Option<CanvasSheet>,
 }
@@ -131,6 +133,7 @@ impl Packer {
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
             stages: Vec::new(),
+            refused: Vec::new(),
             letters: None,
             canvas: None,
         }
@@ -252,17 +255,24 @@ impl Packer {
         tiles: &[TileSetId],
         sprites: &[SpriteId],
     ) -> Result<(), AssetError> {
-        if self.stages.len() == Assets::MAX_STAGES {
+        let stage = Stage {
+            name: name.to_string(),
+            tiles: tiles.to_vec(),
+            sprites: sprites.to_vec(),
+        };
+        if self.stages.len() < Assets::MAX_STAGES {
+            self.stages.push(stage);
+            return Ok(());
+        }
+        // Said once, however many there are too many.
+        let first = self.refused.is_empty();
+        self.refused.push(stage);
+        if first {
             return Err(AssetError::new(format!(
                 "a program has at most {} stages",
                 Assets::MAX_STAGES
             )));
         }
-        self.stages.push(Stage {
-            name: name.to_string(),
-            tiles: tiles.to_vec(),
-            sprites: sprites.to_vec(),
-        });
         Ok(())
     }
 
@@ -278,11 +288,14 @@ impl Packer {
     }
 
     /// The stages in which `named` finds a sheet; all of them if none does.
-    fn stages_with(&self, named: impl Fn(&Stage) -> bool) -> Stages {
+    ///
+    /// A sheet that only a refused stage names is in none: in all of them it
+    /// would take room that is not missing, and cause errors of its own.
+    fn stages_with(&self, named: impl Fn(&Stage) -> bool + Copy) -> Stages {
         let stages = self.stages.iter().enumerate();
         let found = stages.filter(|(_, stage)| named(stage));
         let found = found.fold(Stages::NONE, |set, (i, _)| set | Stages::one(i));
-        if found.is_empty() {
+        if found.is_empty() && !self.refused.iter().any(named) {
             self.all_stages()
         } else {
             found
@@ -299,64 +312,6 @@ impl Packer {
 
     fn stages_of_sprite(&self, sheet: usize) -> Stages {
         self.stages_with(|stage| stage.sprites.iter().any(|id| usize::from(id.0) == sheet))
-    }
-
-    /// Shares the palettes between the groups of the tile sheets, then the
-    /// sprite sheets, then the canvas.
-    fn palettes(&self) -> Result<Packing, AssetError> {
-        let mut sets: Vec<(&str, Stages, Vec<u16>)> = Vec::new();
-        for (i, sheet) in self.tile_sheets.iter().enumerate() {
-            for group in &sheet.groups.colors {
-                let colors = group
-                    .iter()
-                    .map(|&n| sheet.image.colors[usize::from(n) - 1]);
-                sets.push((&sheet.name, self.stages_of_tiles(i), colors.collect()));
-            }
-        }
-        for (i, sheet) in self.sprite_sheets.iter().enumerate() {
-            let colors = sheet.image.colors.clone();
-            sets.push((&sheet.name, self.stages_of_sprite(i), colors));
-        }
-        if let Some(canvas) = &self.canvas {
-            sets.push(("canvas", self.all_stages(), canvas.colors.clone()));
-        }
-        let needs: Vec<Need> = sets
-            .iter()
-            .map(|(_, stages, colors)| Need {
-                colors,
-                stages: *stages,
-            })
-            .collect();
-        palette::pack(&needs, self.stage_count()).ok_or_else(|| self.too_many_palettes(&sets))
-    }
-
-    fn too_many_palettes(&self, sets: &[(&str, Stages, Vec<u16>)]) -> AssetError {
-        // The first stage that is too much by itself, if there is one.
-        let alone = |stage: &usize| {
-            let there = sets.iter().filter(|set| set.1.contains(*stage));
-            let needs: Vec<Need> = there
-                .map(|(_, _, colors)| Need {
-                    colors,
-                    stages: Stages::one(0),
-                })
-                .collect();
-            palette::pack(&needs, 1).is_none()
-        };
-        let stage = (0..self.stages.len()).find(alone);
-        let shown = |set: &&(&str, Stages, Vec<u16>)| stage.is_none_or(|s| set.1.contains(s));
-        let list: Vec<String> = sets
-            .iter()
-            .filter(shown)
-            .map(|(name, _, colors)| format!("`{name}` ({} colours)", colors.len()))
-            .collect();
-        let place = stage.map_or(String::new(), |s| {
-            format!(" of stage `{}`", self.stages[s].name)
-        });
-        AssetError::new(format!(
-            "the graphics{place} need more than {PALETTES} palettes of {PALETTE_COLORS} colours; \
-             let these sheets share more colours: {}",
-            list.join(", ")
-        ))
     }
 }
 

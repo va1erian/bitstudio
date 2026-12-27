@@ -1,0 +1,127 @@
+// Added to the game by the test of its balance: a party that plays by itself, with the rules
+// of the game.
+
+// How it uses embers.
+enum Style { Never, ToBreak, BorrowToBreak, Always }
+
+struct Player { style: Style, rounds: i32 }
+let mut player = Player {};
+
+// Heroes with stats of 10 and 11 that grew to a level, with these on.
+fn raise_party(level: i16, weapon: Item, armor: Item) {
+    party.size = 3;
+    for i in 0..15 { hero.stats[i] = 10 + i % 2; }
+    for who in 0..3 {
+        hero.level[who] = 1;
+        ready(who);
+        for next in 1..level {
+            hero.xp[who] = 9999;
+            rise(who, if who == 1 { Stat::Mind } else if next % 2 == 1 { Stat::Might } else { Stat::Body });
+        }
+        hero.weapon[who] = if who == 1 { Item::Staff } else { weapon };
+        hero.armor[who] = armor;
+        restore(who);
+    }
+    for i in 0..ITEMS { bag[i] = 0; }
+}
+
+// How many of so many fights the party wins.
+fn wins(group: Group, style: Style, fights: i16) -> i16 {
+    player.style = style;
+    player.rounds = 0;
+    let mut won = 0;
+    for i in 0..fights {
+        heal_party();
+        bag[Item::Tonic] = 5;
+        embers.next = 1;
+        reading.struck = 0;
+        begin_fight(group);
+        while is_going_on() && fight_now.round < 60 {
+            think();
+            play_round();
+        }
+        player.rounds += fight_now.round as i32;
+        if foes_left() == 0 { won += 1; }
+    }
+    won
+}
+
+fn think() {
+    let mut threat = 0;
+    for i in 0..foes.size { if !foes.glass[i] { threat = threat.max(foes.threat[i]); } }
+    let mut aim_at = 0;
+    while foes.glass[aim_at] || foes.hp[aim_at] <= 0 { aim_at += 1; }
+    let mut dealt = 0;
+    for i in 0..party.size {
+        if hero.hp[i] <= 0 { continue; }
+        orders.target[i] = aim_at;
+        if helps(i) { continue; }
+        let casts = i == 1 && hero.mp[1] >= SPELL_COST[Spell::Flame];
+        orders.what[i] = if casts { Order::Magic } else { Order::Fight };
+        orders.spell[i] = Spell::Flame;
+        dealt += worth(i, casts, aim_at);
+    }
+    match player.style {
+        Style::Never => {}
+        Style::Always => { for i in 0..party.size { if can_stoke() && hero.hp[i] > 0 { stoke(i); } } }
+        _ => { if threat > 0 { try_to_break(threat, dealt, aim_at); } }
+    }
+    // Whoever cannot stop it stands guard.
+    if threat > dealt && orders.what[0] == Order::Fight && !orders.hot[0] && hero.hp[0] > 0 { orders.what[0] = Order::Guard; }
+}
+
+// What an order does on average.
+fn worth(i: i16, casts: bool, foe: i16) -> i16 {
+    if casts { 9 + magic_of(i) / 2 + hero.level[i] * 2 } else { (attack_of(i) - foe_defence(foe)) / 2 + 3 }
+}
+
+// Stokes as many orders as it takes, if there are enough embers for that.
+fn try_to_break(threat: i16, plain: i16, foe: i16) {
+    let least = if player.style == Style::ToBreak { 0 } else { POOL_LEAST };
+    let mut dealt = plain;
+    let mut needed = 0;
+    for i in 0..party.size {
+        if hero.hp[i] > 0 && strikes(i) && dealt < threat + 6 {
+            dealt += worth(i, orders.what[i] == Order::Magic, foe);
+            needed += 1;
+        }
+    }
+    if embers.pool - needed < least { return; }
+    for i in 0..party.size {
+        if needed > 0 && hero.hp[i] > 0 && strikes(i) { stoke(i); needed -= 1; }
+    }
+}
+
+fn strikes(i: i16) -> bool { orders.what[i] == Order::Fight || orders.what[i] == Order::Magic && orders.spell[i] == Spell::Flame }
+
+// Heals somebody whom nobody before this hero heals in this round.
+fn helps(i: i16) -> bool {
+    for friend in 0..party.size {
+        if hero.hp[friend] * 100 >= hero.most_hp[friend] * 45 { continue; }
+        let mut cared = false;
+        for before in 0..i {
+            let heals = orders.what[before] == Order::Item || orders.what[before] == Order::Magic && orders.spell[before] == Spell::Mend;
+            cared = cared || heals && orders.target[before] == friend && hero.hp[before] > 0;
+        }
+        if cared { continue; }
+        if knows(i, Spell::Mend) && hero.mp[i] >= 3 && hero.hp[friend] > 0 {
+            orders.what[i] = Order::Magic;
+            orders.spell[i] = Spell::Mend;
+        } else if has(Item::Tonic) {
+            orders.what[i] = Order::Item;
+            orders.item[i] = Item::Tonic;
+        } else {
+            return false;
+        }
+        orders.target[i] = friend;
+        return true;
+    }
+    false
+}
+
+fn tell_wins(group: Group, fights: i16) {
+    for style in 0..4 {
+        log(wins(group, match style { 0 => Style::Never, 1 => Style::ToBreak, 2 => Style::BorrowToBreak, _ => Style::Always }, fights) as i32);
+        log(player.rounds * 10 / fights as i32);
+    }
+}

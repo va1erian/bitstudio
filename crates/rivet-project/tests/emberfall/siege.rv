@@ -1,0 +1,43 @@
+
+// Added to the game after `balance.rv` by the test of the siege.
+
+let mut held: [i16; 3] = [0; 3];
+
+// Holds the gate so many nights, and logs in how many it was held at the gate, in the street
+// and in the square. Whoever is `careful` bars it, rests, and lets Olaf stand beside them.
+fn tell_nights(nights: i16, careful: bool) {
+    let mut longest = 0;
+    for night in 0..nights {
+        heal_party();
+        begin_siege();
+        bag[Item::Tonic] = 5;
+        siege.olaf = careful;
+        embers.next = 0;
+        for wave in 0..WAVES {
+            siege.barred = careful;
+            // There is time for two things: once that was Olaf.
+            if careful && wave > 0 { sit_down(); }
+            while !holds_against(WAVE_GROUPS[wave]) {
+                siege.place = (siege.place + 1).min(IN_THE_SQUARE);
+                get_up_again();
+            }
+            siege.wave += 1;
+            longest = longest.max(fight_now.round);
+        }
+        held[siege.place] += 1;
+        end_siege();
+    }
+    for i in 0..3 { log(held[i] as i32); }
+    log(longest as i32);
+}
+
+// As `fight` does it: what is owed goes along to the next wave.
+fn holds_against(group: Group) -> bool {
+    begin_fight(group);
+    while is_going_on() {
+        think();
+        play_round();
+    }
+    if standing() > 0 { close_pool(); }
+    foes_left() == 0
+}

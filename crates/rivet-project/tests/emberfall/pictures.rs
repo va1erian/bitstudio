@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rivet_machine::Machine;
+use rivet_machine::{Button, Machine, Pad};
 use rivet_project::Target;
 
 use super::{game, main_file, opens_with};
@@ -43,6 +43,16 @@ fn alike_in_time(scene: &str, mega_drive: &dyn Machine, snes: &mut dyn Machine) 
 }
 
 fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<(), String> {
+    let colors = rounded(mega_drive, snes, lines)?;
+    // The map of the world, in ink and two washes, has the fewest: 21.
+    if colors <= 20 {
+        return Err(format!("there are only {colors} colours"));
+    }
+    Ok(())
+}
+
+/// How many colours the Super Nintendo shows, if the Mega Drive has one for each.
+fn rounded(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<usize, String> {
     let mut rounded: HashMap<Color, Color> = HashMap::new();
     for y in 0..lines {
         for x in 0..snes.size().0 as usize {
@@ -54,23 +64,59 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
             }
         }
     }
-    let colors = rounded.len();
-    if colors <= 24 {
-        return Err(format!("there are only {colors} colours"));
-    }
-    Ok(())
+    Ok(rounded.len())
 }
 
-/// Opens the game in the same way on both consoles and compares what they show.
-fn same(scene: &str, opening: &str) {
-    let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
+/// Both consoles, some time after the same opening.
+fn both(opening: &str) -> [Box<dyn Machine>; 2] {
+    [Target::MegaDrive, Target::Snes].map(|target| {
         let mut machine = opens_with(target, opening, "");
         for _ in 0..300 {
             machine.step(Default::default()).expect("it runs");
         }
         machine
-    });
+    })
+}
+
+/// Opens the game in the same way on both consoles and compares what they show.
+fn same(scene: &str, opening: &str) {
+    let [mega_drive, mut snes] = both(opening);
     alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+}
+
+/// How many frames after the button both consoles stand still in the next scene.
+const SETTLED: usize = 200;
+
+/// Compares scenes that one program shows one after the other, each when A is pressed: to build
+/// a program for each of them takes longer than all else.
+fn same_one_by_one(scenes: &[(&str, String)]) {
+    let (mut opening, mut declarations) = (String::new(), String::new());
+    for (number, (_, script)) in scenes.iter().enumerate() {
+        declarations += &format!("fn scene_{number}() {{ {script} }}\n");
+        opening += &format!("scene_{number}(); while !pad.pressed.a {{ wait(1); }} fade_out();\n");
+    }
+    let mut machines =
+        [Target::MegaDrive, Target::Snes].map(|target| opens_with(target, &opening, &declarations));
+    let mut before = Vec::new();
+    for (number, (scene, _)) in scenes.iter().enumerate() {
+        let mut button = Pad(0);
+        button.set(Button::A, number > 0);
+        for machine in &mut machines {
+            for frame in 0..if number == 0 { 300 } else { SETTLED } {
+                let pad = if frame < 3 { button } else { Pad(0) };
+                machine.step([pad, Pad(0)]).expect("it runs");
+            }
+        }
+        let [mega_drive, snes] = &mut machines;
+        assert!(mega_drive.picture() != before, "{scene} did not come");
+        before = mega_drive.picture().to_vec();
+        // A colour of the sky that is sent a moment late shows as a dot on a Mega Drive, for one
+        // frame: see `frame.s`. The next one has none there.
+        if compare(mega_drive.as_ref(), snes.as_ref(), 224).is_err() {
+            mega_drive.step(Default::default()).expect("it runs");
+        }
+        alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+    }
 }
 
 #[test]
@@ -86,56 +132,158 @@ fn the_consoles_draw_the_same_fights() {
         ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
         ("Chief", vec!["Chief", "Outlaw"]),
         ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
+        ("Moths", vec!["Glint", "Glint"]),
+        ("Mine", vec!["Rimer", "Rimer"]),
+        ("Harbourmaster", vec!["Harbourmaster"]),
+        ("Streets", vec!["Sweeper", "Sweeper"]),
+        ("Vail", vec!["Vail"]),
+        (
+            "Lamplighter",
+            vec!["Lamplighter", "Lamplighter", "Lamplighter"],
+        ),
     ];
-    for (group, foes) in fights {
+    let scenes = fights.map(|(group, foes)| {
         let foes: String = foes
             .iter()
             .map(|foe| format!("add_foe(Foe::{foe});"))
             .collect();
-        same(group, &format!("{foes} enter_battle(Group::{group});"));
-    }
+        (
+            group,
+            format!("clear_fight(); foes.size = 0; {foes} enter_battle(Group::{group});"),
+        )
+    });
+    same_one_by_one(&scenes);
 }
 
 #[test]
 fn the_consoles_draw_the_same_areas() {
     // The camera is far enough from the sides for both.
     let places = [
-        ("World", 17, 39),
         ("Village", 21, 9),
         ("Castle", 14, 8),
         ("Cave", 31, 8),
         ("Mountains", 22, 9),
-        ("Coast", 37, 10),
         ("Haven", 17, 14),
+        ("GateRoad", 22, 14),
+        ("TollBridge", 14, 11),
+        ("EastRoad", 26, 14),
+        ("OldShrine", 16, 14),
+        ("Landing", 16, 13),
+        ("LandingLow", 13, 14),
+        ("FrozenPier", 16, 11),
+        ("Lake", 20, 12),
+        ("Watchtower", 20, 10),
+        ("Brightholm", 19, 28),
+        ("GlassRoad", 16, 20),
+        ("SlagRoad", 16, 15),
+        ("Oster", 19, 18),
+        ("Mine", 30, 20),
+        ("LowHarbour", 21, 20),
+        ("Cabin", 6, 8),
+        ("Saloon", 15, 12),
+        ("Hearthrow", 22, 24),
+        ("Tower", 10, 55),
+        ("TowerGallery", 10, 9),
+        ("TowerTop", 10, 12),
+        // Where no sky shows: each console has its own steps between the colours of that.
+        ("LampHouse", 8, 66),
+        ("Deck", 11, 10),
     ];
-    for (area, x, y) in places {
+    let scenes = places.map(|(area, x, y)| {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
-        // The two towns have no crystal in their streets, and only the cave has a gate.
+        // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" => String::new(),
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
+            | "Brightholm" | "GlassRoad" | "Deck" | "SlagRoad" | "Oster" | "Mine"
+            | "LowHarbour" | "Saloon" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            // As wide as the picture of one console, whose camera cannot move.
+            "Tower" | "TowerGallery" | "TowerTop" => "leader[At].x = 152;".to_owned(),
+            "LampHouse" => format!(
+                "{crystal} thing(THINGS, 0, 10, {y}, none);
+                person(HEROES, 2, 11, {y}, Dir::Down, none);"
+            ),
             _ => crystal,
         };
-        // People walk about and crystals hover, and not in step.
+        // Nobody comes to the mine without Marn, and its stage has only her.
+        // People walk about and crystals hover, and not in step: whether one has moved yet when
+        // it is stopped is chance, so it goes back to its place.
         let opening = format!(
-            "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
+            "guest_here = Area::{area} == Area::Mine;
+            enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
-            for (e: Entity, Hover) {{ e.remove(Hover); }}
-            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
+            for (e: Entity, Flake) {{ e.despawn(); }}
+            for (e: Entity, Crest) {{ e.despawn(); }}
+            for (e: Entity, Waltz) {{ e.remove(Waltz); }}
+            for (e: Entity, Prowler) {{ e.despawn(); }}
+            for (e: Entity, at: mut At, hover: Hover) {{ at.y = hover.y; e.remove(Hover); }}
+            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; at.y = star.y; e.remove(Glitter); }}"
         );
-        same(area, &opening);
-    }
+        (area, opening)
+    });
+    same_one_by_one(&scenes);
 }
 
 #[test]
+fn the_consoles_draw_the_same_map_of_the_world() {
+    // The spark and the ring move with time, and not in step.
+    let opening = "for i in 0..flags.len() { flags[i] = true; }
+        enter_area(Area::Landing, 16, 13, Dir::Up);
+        unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
+        banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
+    same("the map", opening);
+}
+
+/// Three people on the top of the north face, and the cities that shine below them.
+#[test]
+fn the_consoles_draw_the_same_top_of_the_mountain() {
+    let opening = "party.size = 3; ready(2); chapter = 9; set(Flag::Relit); set(Flag::OonaComes);
+        enter_area(Area::Mountains, 41, 21, Dir::Up); stand_on_the_top();";
+    same("the summit", opening);
+}
+
+/// The menu needs more letters than any other page, also over the city, which has the fewest.
+/// Its windows cover the whole picture that both show, and have few colours. The bag opens after
+/// as long as it takes to choose it.
+#[test]
+fn the_consoles_draw_the_same_menu_with_a_full_bag() {
+    let opening = "party.size = 3; ready(2); party.gold = 12345;
+        enter_area(Area::Village, 21, 17, Dir::Up);
+        for i in 0..ITEMS { bag[i] = 2; }
+        show_menu(); draw_menu(); wait(TURN); lights_on(); wait(30);
+        list_bag(Kind::Useful, true, false); draw_bag_page(0, 11, true); wait(30000);";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the menu");
+    assert!(colors > 10, "there are only {colors} colours");
+}
+
+/// The notebook of a late party has more letters than any other page. Nobody shows through it.
+#[test]
+fn the_consoles_have_room_for_the_words_of_the_notebook() {
+    // Those at the fire nod, and not in step.
+    let opening = "party.size = 3; ready(2);
+        for i in 0..DEBTS { owed[i] = if i % 2 == 0 { Owed::Open } else { Owed::Paid }; }
+        aim(\"The boat waits at the pier of the Glass Road, and so does everybody else who can walk.\", Area::Haven);
+        enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on(); menu_notes();";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the notebook");
+    // Paper, ink and the frame, and no wood: only there is it beside the pages.
+    assert!(colors >= 8, "there are only {colors} colours");
+}
+
+/// The Super Nintendo first loads its sounds, and starts so many frames later.
+const LOADS_SOUNDS: usize = 70;
+
+#[test]
 fn the_consoles_draw_the_same_title() {
-    let both = [Target::MegaDrive, Target::Snes].map(|target| {
-        let mut machine = game(target, main_file());
-        for _ in 0..200 {
-            machine.step(Default::default()).expect("it runs");
-        }
-        machine
-    });
-    // Below are the words that come and go.
-    alike("the title", both[0].as_ref(), both[1].as_ref(), 192);
+    // By then its name burns. The embers over it rise by a clock, the same on both.
+    let [mega_drive, mut snes] = [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)]
+        .map(|(target, frames)| {
+            let mut machine = game(target, main_file());
+            for _ in 0..frames {
+                machine.step(Default::default()).expect("it runs");
+            }
+            machine
+        });
+    alike_in_time("the title", mega_drive.as_ref(), snes.as_mut());
 }

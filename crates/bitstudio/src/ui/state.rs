@@ -9,6 +9,7 @@ use super::pictures::Moving;
 use super::sound::Listening;
 use super::tab::Tab;
 use super::targets::Chooser;
+use super::wave::PlayingWave;
 use super::{chrome, guide, pointing, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{self, CheckRequest, Worker};
@@ -119,6 +120,8 @@ pub struct Studio {
     pub(super) guide: guide::Guide,
     pub(super) running: Running,
     pub(super) listening: Listening,
+    /// The WAV file that is heard, if one is.
+    pub(super) playing_wave: Option<PlayingWave>,
     pub(super) debugger: Debugger,
     pub(super) report: Report,
 }
@@ -206,6 +209,7 @@ impl Studio {
             guide: guide::Guide::default(),
             running: Running::default(),
             listening: Listening::new(Target::Pc),
+            playing_wave: None,
             debugger: Debugger::default(),
             report,
         };
@@ -278,6 +282,7 @@ impl Studio {
         state.sound = self.shown_sound();
         state.remark = self.sound_remark();
         state.playing = self.listening.state();
+        state.recording = self.wave_state();
         state.frames = self.running.session.as_ref().map(|s| s.frames());
     }
 }

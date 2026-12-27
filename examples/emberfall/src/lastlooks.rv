@@ -1,0 +1,103 @@
+// What the last encounter looks like: Eira beside the Lender, the keepers who come forward
+// with their lights, the storm, and the sky, which gets a little lighter with each of them.
+
+// A picture of each, in the order of `Keeper`.
+let KEEPERS_LOOK = image("gfx/keepers.png", 24, 32);
+
+// Where Eira stands: her white hand is on the hand of the Lender.
+let EIRA_X: i16 = 80;
+let EIRA_FEET: i16 = 135;
+
+// The hole above the wall shows the night, and at the end the first of the morning.
+let NIGHT_SKY: [gradient; 8] = [
+    gradient(24, color(8, 8, 24), 72, color(24, 24, 72)),
+    gradient(24, color(8, 8, 32), 72, color(48, 48, 96)),
+    gradient(24, color(16, 16, 40), 72, color(64, 64, 120)),
+    gradient(24, color(24, 24, 56), 72, color(96, 80, 136)),
+    gradient(24, color(32, 32, 72), 72, color(136, 96, 136)),
+    gradient(24, color(32, 48, 96), 72, color(184, 120, 128)),
+    gradient(24, color(48, 72, 128), 72, color(224, 152, 120)),
+    gradient(24, color(72, 104, 168), 72, color(248, 200, 136)),
+];
+
+// Where each stands who has been with her, around her: the middle of their feet.
+let KEEPER_X: [i16; 7] = [14, 36, 58, 112, 136, 160, 24];
+let KEEPER_FEET: [i16; 7] = [122, 132, 150, 150, 148, 150, 148];
+// How far away the one who comes forward still is.
+let mut coming: i16 = 0;
+let KEEPER_WALK: i16 = 64;
+
+// The first of them are at her left, and come from there.
+fn keeper_x(place: i16) -> i16 {
+    let away = if place == gift.last as i16 { coming } else { 0 };
+    GROUND_X + KEEPER_X[place] - 12 + if KEEPER_X[place] < EIRA_X { -away } else { away }
+}
+
+fn keeper_comes_forward(keeper: Keeper) {
+    play(STEP_BACK);
+    coming = KEEPER_WALK;
+    while coming > 0 { coming -= 1; beat(1); }
+    play(EMBER_COMES);
+    let x = keeper_x(keeper as i16);
+    let y = KEEPER_FEET[keeper] - 26;
+    fly(0, x, y, GROUND_X + 120, 62);
+    beat(FLIGHT);
+    burst(GROUND_X + 120, 62);
+}
+
+// All seven go to her at once, and stay where they are.
+fn lights_answer() {
+    play(EMBER_COMES);
+    for i in 0..KEEPERS {
+        fly(0, keeper_x(i), KEEPER_FEET[i] - 26, GROUND_X + 120, 62);
+        wait(12);
+    }
+    wait(FLIGHT as u16);
+    burst(GROUND_X + 120, 62);
+}
+
+// The storm comes out of the dark behind her.
+fn snow_flies() {
+    for i in 0..12 {
+        spark(SPARKLES, GROUND_X + 60 + i * 7 % 40, 36 + i * 9, 3.0 + (i % 3) as fix * 0.5, 0.3, 44);
+    }
+}
+
+// Her book is no longer there.
+fn empty_her_hand() {
+    for (sprite: mut Sprite, Body) { sprite.frame = 1; }
+}
+
+fn is_beside_her() -> bool { scenery == Scene::Beside || scenery == Scene::Warm }
+
+// She has her light, and sees who is there. For a blink it is dark, as in Emberfall.
+fn she_wakes() {
+    play(LEVEL_UP);
+    fade_out();
+    show_scene(Scene::Warm);
+    wait(TURN);
+    fade_in();
+    burst(GROUND_X + 120, 62);
+}
+
+// Eira takes a step back from the hand that she has held.
+fn eira_lets_go() {
+    for i in 0..6 {
+        stances.foe_dx[0] -= 1;
+        wait(6);
+    }
+}
+
+system draw_last_night if view == View::Fight && is_beside_her() {
+    let lit: i16 = if is_lender(0) { count_given() } else { 0 };
+    screen.gradient(NIGHT_SKY[lit], 0);
+    if !is_lender(0) { return; }
+    let flicker = (screen.ticks >> 3) as i16;
+    for place in 0..KEEPERS {
+        if !gift.given[place] { continue; }
+        let x = keeper_x(place);
+        let y = KEEPER_FEET[place] - 29;
+        screen.draw(EFFECTS, ((flicker + place as i16) % 3) as u8, x - 5, y + 6, 0);
+        screen.draw(KEEPERS_LOOK, place as u8, x, y, 0);
+    }
+}

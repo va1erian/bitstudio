@@ -1,6 +1,6 @@
 """Saltmere, the harbour in the snow, put together from the renders of `frost.py`."""
 
-from coast import add_firs, snowfield
+from frostland import add_woods, snowfield
 from develop import drawn
 from kit import Kit, Yard
 from palettes import FROST, HARBOUR, ROOM
@@ -31,8 +31,11 @@ def paint():
             yard.add(name, x * 16 + middle, y * 16 + 14)
     x, y = cells(PLAN, "L")[-2]
     yard.add("lighthouse", x * 16 + 8, y * 16 + 14)
-    add_firs(yard, PLAN, "T")
-    return yard.show(), grounds(PLAN, GROUND)
+    add_woods(yard, PLAN, "T")
+    kinds = grounds(PLAN, GROUND)
+    # Nobody is seen behind the lighthouse, so one only passes there, along the street.
+    kinds[y - 2][x] = kinds[y - 4][x] = "closed"
+    return yard.show(), kinds
 
 
 def dead_hearth():

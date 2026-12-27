@@ -29,6 +29,8 @@ mod surface;
 mod switches;
 mod tracks;
 
+pub(crate) use surface::{Frame, paint_with};
+
 use std::cell::RefCell;
 use std::sync::Arc;
 

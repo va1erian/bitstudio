@@ -1,0 +1,363 @@
+// What is special about each foe. Common ones have one trait. Bosses say a round ahead that
+// something large is coming, and how much it takes to stop it.
+
+let WARN_EVERY: i16 = 3;
+
+// What only one boss at a time needs.
+struct Boss {
+    // The lamplighter: on which side his light is. Only he looks at it, his reflections do not.
+    light_left: bool,
+    // The engine: how high the cold has risen.
+    cold: i16,
+    // The harbourmaster: her hat, and whether she has made her offer.
+    hat: Hat,
+    offered: bool,
+    // Mister Vail: how many stoked orders are in his book.
+    lines: i16,
+}
+let mut villain = Boss {};
+
+enum Hat { Guard, Attack, Dues }
+let HATS: [Hat; 3] = [Hat::Guard, Hat::Attack, Hat::Dues];
+
+// The cold at which the engine takes two turns.
+let COLD_TOP: i16 = 4;
+
+// Whether the party took her gold and called it a draw.
+struct Bargain { struck: bool }
+let mut bargain = Bargain {};
+
+fn is_boss(kind: Foe) -> bool {
+    match kind {
+        Foe::Bandit | Foe::Chief | Foe::Wyrm | Foe::Lamplighter | Foe::Engine | Foe::Harbourmaster | Foe::Vail | Foe::Book | Foe::Lender => true,
+        _ => false,
+    }
+}
+
+fn prepare_villains() {
+    villain.cold = 0;
+    villain.hat = Hat::Dues;
+    villain.offered = is(Flag::OfferTaken);
+    villain.lines = 0;
+    bargain.struck = false;
+    if foes.kind[0] == Foe::Lamplighter { hide_among_mirrors(); }
+    if is_lender(0) { prepare_gift(); }
+    if is_book(0) { foes.hp[0] -= reading.struck; }
+}
+
+// ---- The round ----
+
+fn foes_begin_round() {
+    for i in 0..foes.size {
+        let mut turns = 1;
+        match foes.kind[i] {
+            Foe::Harbourmaster | Foe::Vail | Foe::Book => { turns = 2; }
+            Foe::Engine => { if villain.cold == COLD_TOP { turns = 2; } }
+            _ => {}
+        }
+        if foes.kind[i] == Foe::Chief && foes.mood[i] == 2 { turns = 0; }
+        foes.turns[i] = turns;
+        if foes.kind[i] == Foe::Harbourmaster && foes.hp[i] > 0 { change_hats(); }
+    }
+}
+
+// Whether a foe that acts now may do so again in this round.
+fn takes_another_turn(i: i16) -> bool {
+    foes.turns[i] -= 1;
+    foes.turns[i] > 0
+}
+
+fn foe_ends_round(i: i16) {
+    foes.quiet_rounds[i] += 1;
+    if foes.hushed[i] < 0 { foes.hushed[i] += 1; }
+    if foes.threat[i] > 0 {
+        foes.threat[i] = 0;
+        comes_down(i);
+        return;
+    }
+    let warns = fight_now.round % WARN_EVERY == WARN_EVERY - 1;
+    let again = second_city();
+    match foes.kind[i] {
+        Foe::Chief => marn_borrows(i),
+        Foe::Yeti => { if random(3) == 0 { threaten(i, "The Yeti raises both fists.", 30); } }
+        Foe::Sweeper => sweep(i),
+        Foe::Ysra => { if fight_now.round == 1 { threaten(i, "Ysra lifts the wooden sword.", 14); } }
+        Foe::Wyrm => { if warns { threaten(i, "The wyrm draws breath.", 50); } }
+        Foe::Lamplighter => { if warns { threaten(i, "The great lamp turns to you.", if again { 75 } else { 65 }); } }
+        Foe::Engine => {
+            villain.cold = (villain.cold + 1).min(COLD_TOP);
+            if warns { threaten(i, "The engine holds its breath.", if again { 70 } else { 60 }); }
+        }
+        Foe::Harbourmaster => { if warns { threaten(i, "She takes off all her hats.", 80); } }
+        Foe::Vail => { if warns { threaten(i, "Mister Vail opens his book.", 90); } }
+        Foe::Lender => storm_abates(),
+        _ => {}
+    }
+}
+
+// Chapters 4 and 5 can come in either order, so their bosses have numbers for both.
+fn second_city() -> bool { chapter >= 5 }
+
+// ---- Blows that are announced ----
+
+fn threaten(i: i16, words: text, points: i16) {
+    foes.threat[i] = points;
+    play(WARNING);
+    tell_threat(words, points);
+    beat(50);
+}
+
+// The party strikes at whoever gathers strength.
+fn weaken(i: i16, points: i16) {
+    foes.threat[i] -= points;
+    if foes.threat[i] > 0 { return; }
+    foes.threat[i] = 0;
+    play(BREAK);
+    burst(foe_middle_x(i) - 8, foe_middle_y(i) - 8);
+    tell(FOE_BREAKS[foes.kind[i]], "", "");
+    jolt(14);
+    beat(24);
+    if foes.kind[i] == Foe::Vail { villain.lines = 0; }
+}
+
+// The large blow falls.
+fn comes_down(i: i16) {
+    let again = second_city();
+    let two = dice(2, 6);
+    play(FLAME);
+    match foes.kind[i] {
+        Foe::Yeti => { strikes_down(i); }
+        Foe::Ysra => { foes.mood[i] = 1; tell("With the flat of the sword!", "", ""); jolt(8); storm(i, 3); }
+        Foe::Wyrm => { tell("The wyrm breathes fire!", "", ""); jolt(16); storm(i, 14 + two); }
+        Foe::Lamplighter => { tell("The great lamp burns!", "", ""); jolt(12); storm(i, if again { 20 } else { 16 } + two); }
+        Foe::Engine => { tell("The cold bursts out!", "", ""); jolt(20); storm(i, if again { 24 } else { 20 } + two); }
+        Foe::Harbourmaster => { tell("All four hats at once!", "", ""); jolt(12); storm(i, 18 + two); }
+        _ => { reads_aloud(i, two); }
+    }
+}
+
+// Both fists of a yeti, on one of the party.
+fn strikes_down(i: i16) {
+    foe_strikes(i, 2);
+    jolt(10);
+    beat(8);
+}
+
+// What a foe does besides striking; `true` if that was its turn.
+fn foe_does_more(i: i16) -> bool {
+    match foes.kind[i] {
+        Foe::Chief => {
+            if foes.mood[i] != 1 { return false; }
+            play(STOKE);
+            foe_strikes(i, 2);
+            jolt(8);
+            beat(8);
+            true
+        }
+        Foe::Harbourmaster => harbour_dues(i),
+        Foe::Lender => { shivers(i); true }
+        _ => false,
+    }
+}
+
+// ---- Red Marn, who borrows ----
+
+// She strikes twice as hard, and is out of breath in the round after that.
+fn marn_borrows(i: i16) {
+    foes.mood[i] = if foes.mood[i] == 1 { 2 } else { 1 };
+    if foes.mood[i] == 1 {
+        play(BORROW);
+        burst(foe_middle_x(i) - 8, foe_middle_y(i) - 8);
+        tell("Marn borrows an ember. Judith glows!", "", "");
+    } else {
+        tell("Marn is out of breath. And open.", "", "");
+    }
+    beat(44);
+}
+
+// ---- The lamplighter and his reflections ----
+
+// He goes to another place, and the light to another side.
+fn hide_among_mirrors() {
+    let mut real = 0;
+    for i in 0..foes.size {
+        if !foes.glass[i] { real = i; }
+    }
+    let to = random(foes.size as u16) as i16;
+    let health = foes.hp[real];
+    for i in 0..foes.size {
+        foes.glass[i] = i != to;
+        foes.hp[i] = if i == to { health } else { 1 };
+    }
+    villain.light_left = random(2) == 0;
+}
+
+fn finds_new_mirrors() {
+    hide_among_mirrors();
+    dress_foes();
+    play(SPELL);
+    tell("The mirrors turn. Only he looks into the light.", "", "");
+    beat(40);
+}
+
+// ---- The engine ----
+
+// Fire pushes the cold down.
+fn warm(target: i16) {
+    if foes.kind[target] == Foe::Engine { villain.cold = (villain.cold - if act.hot { 2 } else { 1 }).max(0); }
+}
+
+// ---- The harbourmaster ----
+
+fn change_hats() {
+    villain.hat = HATS[(villain.hat as i16 + 1) % 3];
+    play(DOOR);
+    tell(match villain.hat {
+        Hat::Guard => "The first hat: she guards the harbour.",
+        Hat::Attack => "The second hat: she commands the fleet.",
+        Hat::Dues => "The third hat: she collects the dues.",
+    }, "", "");
+    beat(30);
+}
+
+let BRIBE: i16 = 200;
+
+// With the hat of the dues her first turn takes an ember, whether there is one or not. Once,
+// when she has lost half her health, she offers gold.
+fn harbour_dues(i: i16) -> bool {
+    if !villain.offered && foes.hp[i] * 2 < most_health(foes.kind[i]) {
+        villain.offered = true;
+        bargain.struck = takes_her_gold();
+        if bargain.struck { party.gold += BRIBE as i32; }
+        return true;
+    }
+    if villain.hat != Hat::Dues || foes.turns[i] == 0 { return false; }
+    lose_ember();
+    play(COLLECT);
+    tell("Harbour dues: one ember. She signs for it.", "", "");
+    beat(34);
+    true
+}
+
+// ---- Mister Vail ----
+
+// The most lines that he reads at once.
+let MOST_LINES: i16 = 4;
+
+// He writes down every stoked order.
+fn writes_down() {
+    if foes.kind[0] != Foe::Vail { return; }
+    villain.lines += 1;
+    show_foes();
+}
+
+// And pays them back, a blow for each.
+fn reads_aloud(i: i16, two: i16) {
+    tell("Mister Vail reads aloud what is owed.", "", "");
+    jolt(12);
+    storm(i, 14 + two);
+    let lines = villain.lines.min(MOST_LINES);
+    villain.lines = 0;
+    for line in 0..lines {
+        if standing() > 0 { foe_strikes(i, 1); }
+    }
+    show_foes();
+}
+
+// ---- Traits ----
+
+fn foe_defence(i: i16) -> i16 {
+    if foes.kind[i] == Foe::Chief && foes.mood[i] == 2 { return 0; }
+    FOE_DEFENCE[foes.kind[i]] + if foes.kind[i] == Foe::Engine && second_city() { 2 } else { 0 }
+}
+
+fn foe_attack(i: i16) -> i16 {
+    let attack = most_attack(foes.kind[i]);
+    // Three hundred years make the cold worse with each round.
+    if is_book(i) { return attack + fight_now.round * COLD_GROWS; }
+    if foes.kind[i] == Foe::Harbourmaster && villain.hat == Hat::Attack { attack + attack / 4 } else { attack }
+}
+
+// What a blow does to a foe, which is not always what it was meant to do.
+fn foe_feels(i: i16, points: i16) -> i16 {
+    if foes.glass[i] {
+        lose_ember();
+        play(MISS);
+        tell("Only glass. It keeps your light.", "", "");
+        beat(24);
+        return 0;
+    }
+    match foes.kind[i] {
+        Foe::Harbourmaster => if villain.hat == Hat::Guard { (points / 2).max(1) } else { points },
+        Foe::Glint => { gives_magic_back(); points }
+        Foe::Lender => { tell("It does nothing. She is only cold.", "", ""); beat(40); 0 }
+        _ => points,
+    }
+}
+
+// A moth of glass rains magic when it is struck.
+fn gives_magic_back() {
+    for who in 0..party.size {
+        if hero.hp[who] <= 0 || hero.mp[who] >= hero.most_mp[who] { continue; }
+        hero.mp[who] = (hero.mp[who] + 2).min(hero.most_mp[who]);
+        glint_hero(who);
+        show_hero(who);
+    }
+}
+
+// Ash comes back once, unless a critical hit has scattered it.
+fn foe_rises_again(i: i16) -> bool {
+    if foes.kind[i] == Foe::Lamplighter { break_mirrors(); }
+    if foes.kind[i] != Foe::Ash || foes.mood[i] == 1 || act.critical { return false; }
+    foes.mood[i] = 1;
+    foes.hp[i] = most_health(Foe::Ash) / 2;
+    play(FLAME);
+    raise_foe(i);
+    tell("The ash stirs, and stands up again.", "", "");
+    beat(30);
+    true
+}
+
+// Without him there is nothing to reflect.
+fn break_mirrors() {
+    for i in 0..foes.size {
+        if foes.glass[i] { foes.hp[i] = 0; fade_foe(i); }
+    }
+}
+
+// A pick that nobody holds: no ember comes while it stands.
+fn pool_is_frozen() -> bool {
+    for i in 0..foes.size {
+        if foes.kind[i] == Foe::Rimer && foes.hp[i] > 0 { return true; }
+    }
+    false
+}
+
+// A coat with a broom sweeps an ember away, and leaves if nobody minds it.
+fn sweep(i: i16) {
+    if foes.quiet_rounds[i] > 2 {
+        foes.hp[i] = 0;
+        foes.left[i] = true;
+        fade_foe(i);
+        tell("The Sweeper is done here, and goes.", "", "");
+        show_foes();
+        beat(34);
+    } else if embers.pool > 0 {
+        lose_ember();
+        play(MISS);
+        tell("The Sweeper sweeps an ember away.", "", "");
+        beat(28);
+    }
+}
+
+// ---- Hush ----
+
+// Whether a foe loses its turn to a spell. The next round it listens to nobody.
+fn is_hushed(i: i16) -> bool {
+    if foes.hushed[i] <= 0 { return false; }
+    foes.hushed[i] -= 1;
+    if foes.hushed[i] == 0 { foes.hushed[i] = -2; }
+    tell(FOE_NAMES[foes.kind[i]], " says nothing, and does nothing.", "");
+    beat(24);
+    true
+}

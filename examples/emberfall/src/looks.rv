@@ -1,0 +1,320 @@
+// What a fight looks like: where everybody stands, and how they move. Nothing here changes
+// how a fight goes; the test of the balance plays the rules without this file.
+
+// Everything that is only on the screen in a fight or on the title.
+struct Fighter { seat: i16 }
+// A sprite of a foe, so far from the corner of the whole.
+struct Body { seat: i16, x: i16, y: i16 }
+
+let FIGHTERS = image("gfx/fighters.png", 32, 32);
+// The same with a guest in the row of whoever is away.
+let FIGHTERS_MARN = image("gfx/fighters_marn.png", 32, 32);
+let SLASH = image("gfx/slash.png", 24, 32);
+
+// The pictures of a hero in a fight, in the order of their sheet.
+enum Pose { Stand, Ready, Strike, Cast, Kneel, Fallen }
+
+let GROUND_X: i16 = LEFT * 8;
+
+// Where the foes stand: the middle of their feet. One foe has the middle to
+// itself, more of them stand in a row that leads away.
+let ALONE_X: i16 = 72;
+let ALONE_Y: i16 = 142;
+let FEET_X: [i16; 3] = [44, 108, 40];
+let FEET_Y: [i16; 3] = [104, 128, 150];
+
+// How far everybody is from their place, and for how many frames they still stagger. The
+// script of a fight sets these and goes on; `stand` moves the pictures.
+struct Stances {
+    foe_dx: [i16; 3] = [0; 3],
+    foe_reels: [i16; 3] = [0; 3],
+    // A foe that has fallen flickers for this long.
+    foe_fades: [i16; 3] = [0; 3],
+    foe_gone: [bool; 3] = [false; 3],
+    hero_dx: [i16; 3] = [0; 3],
+    hero_reels: [i16; 3] = [0; 3],
+    // For how many frames both sides still run to their places.
+    arrive: i16,
+    // Whether the heroes jump for joy.
+    glad: bool,
+}
+let mut stances = Stances {};
+
+let REEL_FRAMES: i16 = 14;
+let FADE_FRAMES: i16 = 30;
+
+// Waits for a moment of a fight. Holding a button hurries it, as it does the text.
+fn beat(frames: i16) {
+    let mut left = frames;
+    while left > 0 {
+        wait(1);
+        left -= if pad.a || pad.b || pad.c { 3 } else { 1 };
+    }
+}
+
+// ---- Places ----
+
+fn foe_wide(i: i16) -> i16 { FOE_WIDE[foes.kind[i]] }
+
+fn foe_high(i: i16) -> i16 { FOE_HIGH[foes.kind[i]] }
+
+fn stands_beside_her() -> bool { is_book(0) || is_lender(0) }
+
+fn foe_x(i: i16) -> i16 {
+    let middle = if stands_beside_her() { EIRA_X } else if foes.size == 1 { ALONE_X } else { FEET_X[i] };
+    GROUND_X + middle - foe_wide(i) / 2
+}
+
+fn foe_y(i: i16) -> i16 {
+    let feet = if stands_beside_her() { EIRA_FEET } else if foes.size == 1 { ALONE_Y } else { FEET_Y[i] };
+    feet - foe_high(i)
+}
+
+// The middle of a foe, where blows land.
+fn foe_middle_x(i: i16) -> i16 { foe_x(i) + foe_wide(i) / 2 }
+fn foe_middle_y(i: i16) -> i16 { foe_y(i) + foe_high(i) / 2 }
+
+fn fighter_x(i: i16) -> i16 { GROUND_X + 184 + i * 16 }
+fn fighter_y(i: i16) -> i16 { 68 + i * 25 }
+
+// ---- Coming and going ----
+
+// In how many frames everybody runs in, while the picture gets light. They come from the
+// sides, quickly at first.
+let ARRIVAL: i16 = 26;
+fn still_away() -> i16 { stances.arrive * stances.arrive >> 3 }
+
+fn run_in() {
+    stances.arrive = ARRIVAL;
+    stances.glad = false;
+}
+
+// How high everybody jumps after a victory, one after the other.
+let JOY: [i16; 16] = [0, 3, 5, 6, 6, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+fn rejoice() { stances.glad = true; }
+
+fn joy_of(seat: i16) -> i16 {
+    if !stances.glad || hero.hp[seat] <= 0 { 0 } else { JOY[(screen.ticks >> 1) as i16 + seat * 5 & 15] }
+}
+
+fn place_foe(i: i16) {
+    stances.foe_dx[i] = 0;
+    stances.foe_reels[i] = 0;
+    stances.foe_fades[i] = 0;
+    stances.foe_gone[i] = false;
+    if foes.kind[i] == Foe::Wyrm || foes.kind[i] == Foe::Engine {
+        for part in 0..4 { place_body(i, part as u8, (part & 1) * 48, (part >> 1) * 48); }
+    } else {
+        // Beside the Lender Eira stands without her book.
+        place_body(i, is_lender(i) as u8, 0, 0);
+    }
+}
+
+fn place_body(i: i16, frame: u8, x: i16, y: i16) {
+    spawn(
+        Pos { x: (foe_x(i) + x) as fix, y: (foe_y(i) + y) as fix },
+        Sprite { image: FOE_IMAGE[foes.kind[i]], frame: frame },
+        Depth { feet: foe_high(i) - y },
+        Body { seat: i, x: x, y: y },
+        Fighter { seat: -1 },
+    );
+}
+
+fn place_fighter(i: i16) {
+    stances.hero_dx[i] = 0;
+    stances.hero_reels[i] = 0;
+    spawn(
+        Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
+        Sprite { image: if siege.on { FIGHTERS_YSRA } else if guest_here { FIGHTERS_MARN } else { FIGHTERS } },
+        Depth { feet: 32 },
+        Fighter { seat: i },
+    );
+    at_rest(i);
+}
+
+system stand if view == View::Fight {
+    if stances.arrive > 0 { stances.arrive -= 1; }
+    // The engine stands where it was built.
+    let foes_away = if foes.kind[0] == Foe::Engine { 0 } else { still_away() };
+    for i in 0..3 {
+        if stances.foe_reels[i] > 0 { stances.foe_reels[i] -= 1; }
+        if stances.foe_fades[i] > 0 {
+            stances.foe_fades[i] -= 1;
+            if stances.foe_fades[i] == 0 { stances.foe_gone[i] = true; }
+        }
+    }
+    for (pos: mut Pos, body: Body) {
+        let seat = body.seat;
+        let blink = stances.foe_reels[seat] & 2 != 0 || stances.foe_fades[seat] & 1 != 0;
+        pos.x = (foe_x(seat) + body.x + stances.foe_dx[seat] - foes_away) as fix;
+        pos.y = if stances.foe_gone[seat] || blink { -128.0 } else { (foe_y(seat) + body.y) as fix };
+    }
+    for (pos: mut Pos, fighter: Fighter, !Body) {
+        let seat = fighter.seat;
+        if seat < 0 { continue; }
+        let reels = stances.hero_reels[seat];
+        if reels > 0 {
+            stances.hero_reels[seat] = reels - 1;
+            if reels == 1 { pose(seat, resting(seat)); }
+        }
+        pos.x = (fighter_x(seat) + stances.hero_dx[seat] + (reels & 2) * 3 + still_away()) as fix;
+        pos.y = (fighter_y(seat) - joy_of(seat)) as fix;
+    }
+}
+
+// ---- Heroes ----
+
+fn pose(i: i16, pose: Pose) {
+    for (sprite: mut Sprite, fighter: Fighter, !Body) {
+        if fighter.seat == i { sprite.frame = (seat_look(i) * 6 + pose as i16) as u8; }
+    }
+}
+
+// How a hero stands who does nothing.
+fn resting(i: i16) -> Pose {
+    if hero.hp[i] <= 0 { Pose::Fallen } else if hero.hp[i] * 4 <= hero.most_hp[i] { Pose::Kneel } else { Pose::Stand }
+}
+
+fn at_rest(i: i16) {
+    stances.hero_dx[i] = 0;
+    pose(i, resting(i));
+}
+
+// Whoever gets an order or has their turn steps forward.
+fn step_forward(i: i16) {
+    stances.hero_dx[i] = -10;
+    pose(i, Pose::Stand);
+}
+
+// Somebody runs at the foes and swings.
+fn swing(i: i16) {
+    pose(i, Pose::Ready);
+    for step in 1..5 {
+        stances.hero_dx[i] = -10 - step * 7;
+        beat(2);
+    }
+    pose(i, Pose::Strike);
+}
+
+fn cast_pose(i: i16) {
+    pose(i, Pose::Cast);
+    beat(12);
+}
+
+// Somebody is hit.
+fn reel_hero(i: i16) {
+    stances.hero_reels[i] = REEL_FRAMES;
+    pose(i, if hero.hp[i] > 0 { Pose::Kneel } else { Pose::Fallen });
+}
+
+// ---- Foes ----
+
+fn lunge(i: i16) {
+    for step in 1..4 { stances.foe_dx[i] = step * 6; wait(1); }
+    beat(3);
+    stances.foe_dx[i] = 8;
+    wait(1);
+    stances.foe_dx[i] = 0;
+}
+
+fn reel_foe(i: i16) { stances.foe_reels[i] = REEL_FRAMES; }
+
+fn fade_foe(i: i16) { stances.foe_fades[i] = FADE_FRAMES; }
+
+// A foe that comes back after it fell.
+fn raise_foe(i: i16) {
+    stances.foe_fades[i] = 0;
+    stances.foe_gone[i] = false;
+    stances.foe_reels[i] = REEL_FRAMES;
+}
+
+// Which way a foe of one sprite looks: to the party, or away from it.
+fn turn_foe(i: i16, away: bool) {
+    for (sprite: mut Sprite, body: Body) {
+        if body.seat == i { sprite.flip = away as u8; }
+    }
+}
+
+// The mark of a blade on a foe.
+fn slash(i: i16, hot: bool) {
+    let x = foe_middle_x(i) - 16;
+    let y = foe_middle_y(i) - 16;
+    for turn in 0..8 {
+        // The first of the two pictures is of the right side of the mark.
+        let left = if turn < 4 { x + 8 } else { x };
+        screen.draw(SLASH, (turn >> 2) as u8, left, y, 0);
+        if hot { screen.draw(SLASH, (turn >> 2) as u8, x + 8 - (left - x), y + 2, 1); }
+        wait(1);
+    }
+}
+
+// The picture jumps, for what is heavier than a blow. Fights call this and not `shake`, so that
+// the test of the balance, which has no pictures, does not wait for it.
+fn jolt(frames: i16) { shake(frames); }
+
+// ---- Fire and healing ----
+
+fn sparkle_hero(i: i16) {
+    let x = fighter_x(i);
+    let y = fighter_y(i);
+    spark(SPARKLES, x - 2, y + 14, 0.0, -0.5, 24);
+    spark(SPARKLES, x + 16, y + 4, 0.0, -0.5, 24);
+}
+
+// A fire at the feet of one foe.
+fn kindle(i: i16) {
+    let x = foe_middle_x(i) - 8;
+    let y = foe_y(i) + foe_high(i) - 16;
+    for turn in 0..3 { spark(turn as u8, x - 12 + turn * 12, y + (turn & 1) * 2, 0.0, -0.5, 22); }
+}
+
+// The light of one hero goes on to another.
+fn light_goes_on(from: i16, to: i16) {
+    play(STOKE);
+    fly(0, fighter_x(from) - 2, fighter_y(from) - 10, fighter_x(to) - 2, fighter_y(to) - 10);
+    tell(name_of(from), " passes the light on to ", name_of(to));
+    beat(FLIGHT + 8);
+}
+
+// ---- Magic between heroes and blows ----
+
+fn glint_hero(i: i16) { spark(SPARKLES, fighter_x(i) + 2, fighter_y(i) + 6, 0.0, 0.0, 16); }
+
+// ---- What some foes bring along ----
+
+// Only the real lamplighter looks into the light.
+fn dress_foes() {
+    if foes.kind[0] != Foe::Lamplighter { return; }
+    for i in 0..foes.size { turn_foe(i, foes.glass[i] == villain.light_left); }
+}
+
+system draw_props if view == View::Fight {
+    let flicker = (screen.ticks >> 3) as i16;
+    if foes.kind[0] == Foe::Lamplighter {
+        screen.draw(EFFECTS, (flicker % 3) as u8, GROUND_X + if villain.light_left { 0 } else { 144 }, 88, 0);
+    }
+    if foes.kind[0] == Foe::Engine { raise_cold(); }
+}
+
+// ---- The shaft behind the engine ----
+
+// The picture of the hall has a hole where one looks into the shaft, and the cold rises in
+// it: dark air, a bright edge, and blue below.
+let COLD_AIR: gradient = gradient(0, color(8, 8, 24), 3, color(16, 40, 88), 5, color(224, 248, 255), 10, color(104, 200, 248), 70, color(24, 56, 152));
+// The last line of the shaft, and how many each step of the cold fills: at four of them it is
+// just below the window of what happens.
+let SHAFT_FOOT: i16 = 66;
+let COLD_STEP: i16 = 7;
+
+// How high the cold is seen. It follows the rules line by line.
+let mut cold_seen: i16 = 0;
+
+fn raise_cold() {
+    let goal = villain.cold * COLD_STEP;
+    if screen.ticks & 3 != 0 { return; }
+    if cold_seen < goal { cold_seen += 1; }
+    if cold_seen > goal { cold_seen -= 1; }
+    let swell = if screen.ticks >> 4 & 1 == 0 { 0 } else { 1 };
+    screen.gradient(COLD_AIR, cold_seen - SHAFT_FOOT + swell);
+}

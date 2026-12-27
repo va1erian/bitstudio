@@ -273,6 +273,7 @@ dependencies = [
  "rivet-machine",
  "rivet-pc",
  "rivet-project",
+ "rivet-sample",
  "rivet-space",
  "rivet-syntax",
  "serde",
@@ -309,6 +310,7 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-project",
+ "rivet-sample",
  "rivet-syntax",
  "xui-core",
 ]

@@ -1,0 +1,426 @@
+// The map of the world: a painting on which the party is a spark. One looks at it from the
+// menu, chooses on it where to go at a pier or a crystal, and it shows the voyages.
+//
+// The painting is drawn by tools/emberfall_art/atlas.py. A second one has every name on it
+// and no stain; from there comes what the party knows by now.
+
+let ATLAS = tiles("gfx/atlas.png");
+let ATLAS_MAP = map("maps/atlas.map");
+let ATLAS_CLEAN_MAP = map("maps/atlas_clean.map");
+// Small things on the map: two pictures of a flame, a cold hearth, and a dot of a line.
+let PINS = image("gfx/pins.png", 8, 8);
+// Ink around a place, in two sizes.
+let RING = image("gfx/ring.png", 24, 24);
+
+let ON_ATLAS = stage(ATLAS, EFFECTS, PINS, RING);
+
+let COLD_PIN: u8 = 2;
+let DOT_PIN: u8 = 3;
+
+// ---- Places ----
+
+// Where each area is on the painting, in the order of `Area`: a new one costs a line of each.
+// Whoever is in a house is at its door, so `House` has no place of its own.
+let ATLAS_X: [i16; 31] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264, 226, 226, 226, 164, 190, 190, 190];
+let ATLAS_Y: [i16; 31] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130, 174, 174, 174, 36, 30, 30, 30];
+
+let AREA_NAMES: [text; 31] = [
+    "Emberfall", "", "The wyrm's cave", "The mountains", "The castle", "Saltmere",
+    "The Gate Road", "The Toll Bridge", "The East Road", "The Old Shrine", "The King's Landing", "The King's Landing",
+    "The Frozen Pier", "The Lake", "The Watchtower", "The Watchtower",
+    "Brightholm", "Brightholm", "The Glass Road", "Brightholm", "At sea",
+    "The Slag Road", "Oster", "The mine of Oster",
+    "Low Harbour", "Low Harbour", "The ball",
+    "Hearthrow", "The tower", "The tower", "The tower",
+];
+
+// The seven cities.
+enum Town { Emberfall, Saltmere, Brightholm, Oster, LowHarbour, Hearthrow, Wick }
+
+let CITIES: i16 = 7;
+let CITY_X: [i16; 7] = [72, 212, 246, 258, 226, 164, 128];
+let CITY_Y: [i16; 7] = [114, 52, 102, 132, 160, 24, 146];
+// The name of each on the clean painting, in tiles, and the flag since which it is written.
+let NAME_X: [i16; 7] = [7, 19, 22, 28, 19, 19, 12];
+let NAME_Y: [i16; 7] = [17, 7, 13, 17, 21, 5, 21];
+let NAME_WIDE: [i16; 7] = [5, 5, 6, 3, 7, 6, 6];
+let NAME_SINCE: [Flag; 7] = [
+    Flag::Always, Flag::SeenSaltmere, Flag::BrightSeen, Flag::OsterSeen, Flag::LowSeen, Flag::MapSeen, Flag::SeenOldShrine,
+];
+
+enum Hearth { Unknown, Lit, Out }
+
+// How the flame of a city is, as far as the party knows.
+fn hearth_of(city: Town) -> Hearth {
+    if no_fires() { return Hearth::Unknown; }
+    if chapter == 9 { return if city == Town::Emberfall || is(Flag::StarHome) || comes(TOWN_KEEPERS[city]) { Hearth::Lit } else { Hearth::Out }; }
+    match city {
+        Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
+        Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },
+        Town::Oster => if is(Flag::EngineBeaten) { Hearth::Lit } else if is(Flag::HeardOfCities) { Hearth::Out } else { Hearth::Unknown },
+        Town::Brightholm => if is(Flag::HeardOfCities) { Hearth::Out } else { Hearth::Unknown },
+        Town::LowHarbour => if is(Flag::HeardOfCities) { Hearth::Lit } else { Hearth::Unknown },
+        Town::Hearthrow | Town::Wick => Hearth::Unknown,
+    }
+}
+
+let ALL_TOWNS: [Town; 7] = [
+    Town::Emberfall, Town::Saltmere, Town::Brightholm, Town::Oster, Town::LowHarbour, Town::Hearthrow, Town::Wick,
+];
+
+// Who brings each a light in the end. That of Emberfall is there before.
+let TOWN_KEEPERS: [Keeper; 7] = [
+    Keeper::Aldric, Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Vail, Keeper::Halvard,
+];
+
+// The area on the map in which the party is.
+fn area_outside() -> Area {
+    if here != Area::House { here } else if house >= OSTER_HOUSES { Area::Oster } else if house >= HAVEN_HOUSES { Area::Haven } else { Area::Village }
+}
+
+// ---- What lies on the painting ----
+
+let DOTS: u16 = 40;
+// `ring` is an area, or -1. The hand points at a choice.
+struct Chart {
+    sparks: i16,
+    spark_x: [i16; 3] = [0; 3],
+    spark_y: [i16; 3] = [0; 3],
+    dots: i16,
+    dot_x: [i16; 40] = [0; 40],
+    dot_y: [i16; 40] = [0; 40],
+    hearth: [Hearth; 7] = [Hearth::Unknown; 7],
+    ring: i16 = -1,
+    hand: i16 = -1,
+}
+let mut chart = Chart {};
+
+// The column of the screen at which the painting begins; a Mega Drive shows all of it.
+let ATLAS_LEFT: i16 = LEFT - 4;
+
+fn pin(look: image, frame: u8, x: i16, y: i16) {
+    screen.draw(look, frame, ATLAS_LEFT * 8 + x, y, 0);
+}
+
+// What is drawn first is in front.
+system draw_chart if view == View::Atlas {
+    let time = screen.ticks;
+    if chart.hand >= 0 { pin(EFFECTS, HAND, ATLAS_X[chart.hand] + 4 + (time >> 4 & 1) as i16, ATLAS_Y[chart.hand] - 8); }
+    for i in 0..chart.sparks {
+        // It flares up now and then.
+        let glow = match time >> 3 & 3 { 0 => SPARKLES, 2 => SPARKLES + 1, _ => SPARK };
+        pin(EFFECTS, glow, chart.spark_x[i] - 8, chart.spark_y[i] - 8);
+    }
+    for i in 0..CITIES {
+        match chart.hearth[i] {
+            Hearth::Unknown => {}
+            Hearth::Lit => pin(PINS, (time >> 3 & 1) as u8, CITY_X[i] - 4, CITY_Y[i] - 4),
+            Hearth::Out => pin(PINS, COLD_PIN, CITY_X[i] - 4, CITY_Y[i] - 4),
+        }
+    }
+    if chart.ring >= 0 { pin(RING, (time >> 4 & 1) as u8, ATLAS_X[chart.ring] - 12, ATLAS_Y[chart.ring] - 12); }
+    for i in 0..chart.dots { pin(PINS, DOT_PIN, chart.dot_x[i] - 4, chart.dot_y[i] - 4); }
+}
+
+// Makes room for a picture of the whole screen, in the dark.
+fn leave_area(for_it: stage) {
+    fade_out();
+    view = View::Nothing;
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    clear_front();
+    screen.stage(for_it);
+    screen.backdrop(color(0, 0, 0));
+    back.scroll(0, 0);
+}
+
+// Unrolls the map. The screen stays dark until somebody lights it.
+fn unroll() {
+    if view == View::Atlas { return; }
+    leave_area(ON_ATLAS);
+    if no_fires() { paint_what_is_lit(); } else {
+        copy_painting(ATLAS_MAP, 0, 0, 40, 28);
+        if is(Flag::HearthSeen) { clear_stain(STAIN_TOP); }
+    }
+    for i in 0..CITIES {
+        chart.hearth[i] = hearth_of(ALL_TOWNS[i]);
+        if no_fires() { continue; }
+        if NAME_SINCE[i] == Flag::Always || is(NAME_SINCE[i]) { write_name(i); }
+    }
+    chart.sparks = 0;
+    chart.dots = 0;
+    chart.ring = -1;
+    chart.hand = -1;
+    view = View::Atlas;
+    wait(TURN);
+}
+
+// The world is black but for where a fire burns again.
+fn paint_what_is_lit() {
+    back.clear();
+    if is(Flag::PageTorn) { paint_around(Area::OldShrine); }
+    if is(Flag::KilnLit) { paint_around(Area::EastRoad); }
+    if is(Flag::BridgeLit) { paint_around(Area::TollBridge); }
+    if is(Flag::RoadLit) { paint_around(Area::GateRoad); }
+    if is(Flag::PierLit) { paint_around(Area::Landing); }
+}
+
+fn paint_around(area: Area) { copy_painting(ATLAS_MAP, ATLAS_X[area] / 8 - 2, ATLAS_Y[area] / 8 - 2, 5, 4); }
+
+fn write_name(city: i16) {
+    copy_painting(ATLAS_CLEAN_MAP, NAME_X[city], NAME_Y[city], NAME_WIDE[city], 2);
+}
+
+fn copy_painting(from: map, x: i16, y: i16, wide: i16, tall: i16) {
+    for row in y..y + tall {
+        for column in x..x + wide {
+            let at = ATLAS_LEFT + column;
+            if at >= 0 && at < WIDE { back.put(at, row, ATLAS.at(from.at(column, row))); }
+        }
+    }
+}
+
+// Rolls it up again, over the area where the party stands.
+fn roll_up() {
+    fade_out();
+    front.clear();
+    show_area();
+    wait(TURN);
+    fade_in();
+}
+
+fn put_spark(which: i16, x: i16, y: i16) {
+    chart.spark_x[which] = x;
+    chart.spark_y[which] = y;
+    chart.sparks = chart.sparks.max(which + 1);
+}
+
+fn spark_at(area: Area) { put_spark(0, ATLAS_X[area], ATLAS_Y[area]); }
+
+// ---- Looking ----
+
+// From the menu, which comes back by itself.
+fn open_atlas() {
+    unroll();
+    let at = area_outside();
+    spark_at(at);
+    chart.ring = aimed;
+    banner(AREA_NAMES[at]);
+    lights_on();
+    while !pad.pressed.a && !pad.pressed.b && !pad.pressed.c && !pad.pressed.start { wait(1); }
+    play(CANCEL);
+    fade_out();
+    front.clear();
+    view = View::Nothing;
+}
+
+let BANNER_Y: i16 = 23;
+
+// The name of a place, below the painting.
+fn banner(words: text) {
+    window(LEFT + 8, BANNER_Y, 16, high(1));
+    label(LEFT + 16 - words.width() / 16, BANNER_Y + 1, words);
+}
+
+// ---- Choosing ----
+
+// The areas that can be chosen, and what each is called.
+struct Goals { size: i16, area: [i16; 16] = [0; 16], name: [text; 16] = [""; 16] }
+let mut goals = Goals {};
+
+fn clear_goals() { goals.size = 0; }
+
+fn add_goal(area: Area, name: text) {
+    goals.area[goals.size] = area as i16;
+    goals.name[goals.size] = name;
+    goals.size += 1;
+}
+
+// Lets the player choose one of `goals`; -1 if they stay, and then the area is back.
+fn pick_on_atlas() -> i16 {
+    unroll();
+    spark_at(area_outside());
+    let mut at = nearest_goal();
+    chart.ring = aimed;
+    point_at(at);
+    lights_on();
+    loop {
+        wait(1);
+        if pad.pressed.a || pad.pressed.start {
+            play(ACCEPT);
+            chart.hand = -1;
+            close(LEFT + 8, BANNER_Y, 16, high(1));
+            return at;
+        }
+        if pad.pressed.b { break; }
+        let step = if pad.pressed.down || pad.pressed.right { 1 } else if pad.pressed.up || pad.pressed.left { goals.size - 1 } else { 0 };
+        if step == 0 { continue; }
+        at = (at + step) % goals.size;
+        play(BLIP);
+        point_at(at);
+    }
+    play(CANCEL);
+    roll_up();
+    -1
+}
+
+// The goal nearest to where the notebook sends the party, or the first if that is right here.
+fn nearest_goal() -> i16 {
+    if aimed < 0 { return 0; }
+    let mut best = 0;
+    let mut least = far_from_aim(area_outside() as i16);
+    for i in 0..goals.size {
+        let far = far_from_aim(goals.area[i]);
+        if far < least { best = i; least = far; }
+    }
+    best
+}
+
+fn far_from_aim(area: i16) -> i16 {
+    (ATLAS_X[area] - ATLAS_X[aimed]).abs() + (ATLAS_Y[area] - ATLAS_Y[aimed]).abs()
+}
+
+fn point_at(goal: i16) {
+    chart.hand = goals.area[goal];
+    banner(goals.name[goal]);
+}
+
+// ---- Voyages ----
+
+// How many steps a voyage has, and how many frames each takes.
+let STEPS: i16 = 32;
+let STEP_FRAMES: u16 = 5;
+
+// Whether the player has seen enough of a voyage.
+fn hurried(frames: u16) -> bool {
+    for i in 0..frames {
+        if pad.pressed.a { return true; }
+        wait(1);
+    }
+    false
+}
+
+// The spark goes from one area to another, and the line behind it bends to the north, by up
+// to `pull`, before somebody bends it back. The screen is dark after it.
+fn voyage(from: Area, to: Area, pull: i16) {
+    if !go_along(from, to, pull, 0, STEPS) { hurried(40); }
+    end_chart();
+}
+
+// The voyage itself, or only its steps from `first` to `last`; those before are there already.
+// Says whether the player has seen enough.
+fn go_along(from: Area, to: Area, pull: i16, first: i16, last: i16) -> bool {
+    unroll();
+    chart.dots = 0;
+    spark_at(from);
+    chart.ring = to as i16;
+    for step in 1..first + 1 { sail_a_step(from, to, pull, step); }
+    lights_on();
+    // The A that chose the voyage does not end it.
+    wait(1);
+    let mut seen = hurried(30);
+    for step in first + 1..last + 1 {
+        if seen { break; }
+        sail_a_step(from, to, pull, step);
+        if step & 7 == 0 { play(BLIP); }
+        seen = hurried(STEP_FRAMES);
+    }
+    seen
+}
+
+fn sail_a_step(from: Area, to: Area, pull: i16, step: i16) {
+    if step & 1 == 1 { leave_dot(); }
+    put_spark(0, between(ATLAS_X[from], ATLAS_X[to], step), between(ATLAS_Y[from], ATLAS_Y[to], step) - bent(pull, step));
+}
+
+fn end_chart() {
+    fade_out();
+    view = View::Nothing;
+}
+
+fn leave_dot() {
+    if chart.dots == DOTS as i16 { return; }
+    chart.dot_x[chart.dots] = chart.spark_x[0];
+    chart.dot_y[chart.dots] = chart.spark_y[0];
+    chart.dots += 1;
+}
+
+fn between(from: i16, to: i16, step: i16) -> i16 { from + (to - from) * step / STEPS }
+
+// Slowly away from the line, most at two thirds of the way, and quickly back.
+fn bent(pull: i16, step: i16) -> i16 {
+    let away = step as i32 * step as i32 * (STEPS - step) as i32;
+    (away * pull as i32 / 4851) as i16
+}
+
+// Chapter 1: three sparks from three edges of the map meet at a cold city.
+let EDGE_X: [i16; 3] = [36, 150, 84];
+let EDGE_Y: [i16; 3] = [84, 150, 204];
+
+fn show_gathering() {
+    let mut seen = false;
+    for step in 0..STEPS + 1 {
+        for i in 0..3 {
+            put_spark(i, between(EDGE_X[i], ATLAS_X[Area::Village], step), between(EDGE_Y[i], ATLAS_Y[Area::Village], step));
+        }
+        // They bring some light with them.
+        screen.fade((DIM + (15 - DIM) * step / STEPS) as u8);
+        if seen { continue; }
+        if step & 7 == 0 { play(BLIP); }
+        seen = hurried(GATHER_FRAMES);
+    }
+    play(EMBER_COMES);
+    hurried(20);
+}
+
+// Before that: the map as it was for three hundred years, and the night in which it went dark.
+let DIM: i16 = 10;
+let GATHER_FRAMES: u16 = 3;
+
+fn show_the_old_flame() {
+    unroll();
+    chart.hearth[Town::Emberfall] = Hearth::Lit;
+    fade_in();
+    wait(20);
+}
+
+fn put_out_the_flame() {
+    for i in 0..10 {
+        chart.hearth[Town::Emberfall] = if i & 1 == 0 { Hearth::Unknown } else { Hearth::Lit };
+        wait(2 + i as u16 & 3);
+    }
+    chart.hearth[Town::Emberfall] = Hearth::Out;
+    play(FALL);
+    for level in 0..15 - DIM {
+        screen.fade((14 - level) as u8);
+        wait(3);
+    }
+    wait(20);
+}
+
+// Chapter 2: the ember comes home, and the flame of Emberfall lights up with it.
+fn show_way_home() {
+    go_along(Area::Cave, Area::Village, 0, 0, STEPS);
+    spark_at(Area::Village);
+    chart.ring = -1;
+    chart.hearth[Town::Emberfall] = Hearth::Lit;
+    play(FLAME);
+    wait(70);
+    end_chart();
+}
+
+// Chapter 3, at its end: the other cities, one after the other. One of them is still lit.
+fn show_cold_cities() {
+    unroll();
+    spark_at(area_outside());
+    chart.hearth[Town::Emberfall] = Hearth::Lit;
+    for city in 2..5 { chart.hearth[city] = Hearth::Lit; }
+    lights_on();
+    wait(60);
+    for city in 2..4 {
+        chart.hearth[city] = Hearth::Out;
+        play(MISS);
+        wait(50);
+    }
+    wait(60);
+    end_chart();
+}

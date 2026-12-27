@@ -3,13 +3,13 @@
 [Overview](README.md) · [Story](story.md) · **Gameplay** · [World](world.md) · [Production](production.md) · [Reviews](reviews.md)
 
 Three things carry the five hours: fights with **embers**, **dice** outside of fights, and
-a **new idea** in every chapter. All else stays as it is: walking, talking, chests, the
+a **new idea** in every chapter. All else is as one knows it: walking, talking, chests, the
 menu, `Train`.
 
 ## Fights: embers
 
-Today a fight is Fight, Magic, Item, Guard and Run, and the best answer is mostly the first.
-One rule changes that, and needs one button.
+A fight is Fight, Magic, Item, Guard and Run, and by themselves the best answer is mostly the
+first. One rule changes that, and needs one button.
 
 **A chooses an order. C chooses the same order *stoked***, for one ember of the party:
 
@@ -43,37 +43,47 @@ It is the plot as a rule: borrowing is easy, it can save you, and somebody colle
 
 ### Does it work?
 
-A simulation with the game's own formulas (`blow`, `hits`, the spells), 1200 fights each: how
-many are won, and in how many rounds.
+`balance.rs` among the tests plays 200 fights for each boss and each way to play, with the rules and
+numbers of the game itself: how many are won, and in how many rounds.
 
-| Boss | Level | Never stoked | Embers to guard | Embers to break | Borrowed to break | Always borrowed | Guarding all the time |
+| Boss | Level | Never stoked | Embers to break | Borrowed to break | Always borrowed |
+|---|---|---|---|---|---|
+| Red Marn | 3 | 100%, 5.8 | 100%, 5.7 | 100%, 5.7 | 100%, 3.4 |
+| Wyrm | 5 | 100%, 6.0 | 100%, 5.4 | 100%, 5.3 | 96%, 4.1 |
+| Lamplighter, first | 7 | 100%, 6.6 | 100%, 5.9 | 100%, 5.8 | 96%, 4.4 |
+| Lamplighter, second | 8 | 100%, 7.6 | 100%, 6.5 | 100%, 6.2 | 96%, 5.2 |
+| Cold Engine, first | 7 | 100%, 6.7 | 100%, 6.4 | 100%, 6.4 | 100%, 5.0 |
+| Cold Engine, second | 8 | 100%, 7.3 | 100%, 6.4 | 100%, 6.4 | 98%, 5.4 |
+| Harbourmaster | 9 | 87%, 10.0 | 98%, 8.4 | 97%, 7.8 | 85%, 5.9 |
+| Mister Vail | 10 | 100%, 9.4 | 100%, 7.7 | 100%, 7.4 | 89%, 4.7 |
+
+So the rule is learnt while it is harmless, and helps most from chapter 6 on. Borrowing without a
+plan is the quickest way to win, and there also the quickest to lose.
+
+*How the simulated party plays:* it begins with full health, Bran and Finn strike and Lyra casts Flame
+while she can; whoever is below 45% gets Mend or one of five Tonics; Bran guards when an announced
+blow cannot be stopped. Stats begin at 10 or 11.
+
+**In a whole run** nobody begins with full health. A bot that plays sensibly, in 24 runs with 12 for each
+city first, never loses against the wyrm. It loses at least once against Red Marn, the Lamplighter
+and the Cold Engine in 1 or 2 runs each, the Harbourmaster in 7 and Mister Vail in 4. The wyrm took 10 of 24
+before there was a warm wall to rest at in its cave: its numbers were fair, but the party came to it
+with half its health.
+
+**The two last hosts pour.** At level 9 and with full health the best play wins against Mister Vail in
+39 of 100 fights without a tonic and in 86 with three, and nobody sells any in the tower: one run
+fell 49 times before him. Whoever comes back to him or to the Harbourmaster has at least three.
+
+| To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at |
 |---|---|---|---|---|---|---|---|
-| Lamplighter, first | 7 | 99%, 7.9 | 99%, 7.7 | 99%, 6.1 | 99%, 5.8 | 84%, 4.9 | 99%, 10.1 |
-| Lamplighter, second | 8 | 97%, 9.0 | 98%, 8.6 | 99%, 6.8 | 99%, 6.2 | 69%, 5.3 | 98%, 11.2 |
-| Cold Engine, first | 7 | 100%, 7.2 | 99%, 7.9 | 100%, 6.4 | 100%, 6.0 | 90%, 5.3 | 100%, 11.3 |
-| Cold Engine, second | 8 | 99%, 9.1 | 99%, 9.8 | 99%, 7.4 | 99%, 6.8 | 72%, 6.3 | 99%, 13.5 |
-| Harbourmaster | 9 | 77%, 10.2 | 93%, 9.3 | 97%, 6.8 | 99%, 6.3 | 56%, 4.7 | 92%, 11.4 |
-| Mister Vail | 10 | 76%, 11.9 | 93%, 11.1 | 95%, 7.7 | 99%, 6.6 | 48%, 5.3 | 93%, 12.6 |
+| Red Marn | 150 | 28 | 9 | 11 | 1 | strikes twice as hard | |
+| Wyrm | 280 | 34 | 10 | 12 | 1 | 14 + 2 dice | 50 |
+| Lamplighter, first / second | 380 / 460 | 46 / 52 | 12 | 13 | 1 | 16 / 20 + 2 dice | 65 / 75 |
+| Cold Engine, first / second | 420 / 480 | 46 / 50 | 14 / 16 | 6 | 1, or 2 at the top | 20 / 24 + 2 dice | 60 / 70 |
+| Harbourmaster | 470 | 48 | 14 | 15 | 2 | 18 + 2 dice | 80 |
+| Mister Vail | 580 | 53 | 16 | 14 | 2 | 14 + 2 dice, and up to four single blows for what he has written down | 90 |
 
-So the rule is learnt while it is harmless, needed from chapter 6 on, and borrowing at the right
-moment is the best play there is. Borrowing without a plan loses every other fight from chapter 6
-on, and hiding behind the guard works but takes twice as long. Heroes with poor dice, 9 where
-others have 10 or 11, still win 92% or more if they borrow to break.
-
-*How the simulated party plays:* Bran and Finn strike and Lyra casts Flame while she can;
-whoever is below 45% gets Mend or one of five Tonics; Bran guards in the round after each
-announced blow. Stats begin at 10 or 11. Each boss's own trick is left out. It was
-throwaway code, and measures rules, not fun.
-
-| To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at | Weapon, armour |
-|---|---|---|---|---|---|---|---|---|
-| Lamplighter, first / second | 380 / 460 | 46 / 52 | 12 | 13 | 1 | 16 / 20 + 2 dice | 65 / 75 | 15, 8 / 17, 9 |
-| Cold Engine, first / second | 420 / 520 | 46 / 54 | 14 / 16 | 6 | 1 | 20 / 24 + 2 dice | 60 / 70 | 15, 8 / 17, 9 |
-| Harbourmaster | 470 | 43 | 14 | 15 | 2 | 18 + 2 dice | 80 | 19, 10 |
-| Mister Vail | 560 | 46 | 16 | 14 | 2 | 20 + 2 dice | 90 | 21, 11 |
-
-Chapters 4 and 5 can come in either order, so their bosses have numbers for both. A blow can pass
-99, and `pop` in `blows.rv` shows two digits: it needs a third.
+Chapters 4 and 5 can come in either order, so their bosses have numbers for both.
 
 ### Bosses are puzzles with health
 
@@ -96,7 +106,7 @@ trait, which says something about embers.
 
 | Where | Foe | Trait |
 |---|---|---|
-| Frostmark | Shade, Yeti *(there)* | a Shade cannot be guarded against; a Yeti's blow can be broken |
+| Frostmark | Shade, Yeti | a Shade cannot be guarded against; a Yeti's blow can be broken |
 | Chapters 3 to 7 | **Collector** | see below |
 | Brightholm | **Glint**, a moth of glass | gives magic back, so it wants to be hit |
 | Oster | **Rimer**, a pick that nobody holds | freezes the pool: no ember comes while it stands |
@@ -114,7 +124,7 @@ add up with itself: casting again begins it anew.
 
 | Spell | From | Who | Costs | On | Does |
 |---|---|---|---|---|---|
-| Mend, Flame, Quake | *(there)* | | 3, 4, 9 | | |
+| Mend, Flame, Quake | known from the start | | 3, 4, 9 | | |
 | Beacon | Saltmere, 3 | Lyra, Finn | 4 | the party | nobody misses for two rounds; shows what a foe has left |
 | Mirror | Brightholm, 4 | Lyra | 6 | one hero | the next blow at them alone goes back. Not one that hits everyone |
 | Hush | Hearthrow, 7 | Lyra, Finn | 7 | one foe | loses its next turn. Not a boss, not twice in a row |
@@ -145,8 +155,7 @@ There are three places, as a fight has room for three. Guests take one for a cha
 in the mine, **Captain Ysra** in the siege. A guest has the average level of the party, and dice
 that are thrown before the player's eyes, like everyone's. Marn cheats, visibly.
 
-**Finn** joins in the same way: with the experience the others have on average, not with 60 as
-today. His dice may be thrown again too.
+**Finn** joins in the same way: with the experience the others have on average. His dice may be thrown again too.
 
 ## Dice outside of fights
 
@@ -162,18 +171,9 @@ today. His dice may be thrown again too.
 - **Lending a die.** After a failure one of the others may throw one die again for them, once a
   chapter each. The notebook writes down who owes whom, and the two have a talk about it at the
   camp.
-- About 25 in the whole game, half of them on the way and half for the curious.
+- About twenty in the whole game, half of them on the way and half for the curious.
 
-```rust
-// Whether a hero passes a trial of one of their stats.
-fn passes(who: i16, which: Stat) -> bool {
-    let thrown = throw_dice(LEFT + 25);
-    thrown < 18 && thrown <= stat(who, which)
-}
-```
-
-`throw_dice` is the one that makes the heroes, in `roll.rv`. It needs the dice in
-the stage of an area, which are 24 tiles.
+The rules are in `src/trials.rv`. The dice are 24 tiles, for which the stage of an area needs room.
 
 ## The notebook
 
@@ -190,7 +190,7 @@ the open debts are still there, under another heading: *Things I would like to d
 
 ## A new idea every quarter of an hour
 
-Each is **taught** where nothing can go wrong, and **used**. Most come back. Bold ones are new.
+Each is **taught** where nothing can go wrong, and **used**. Most come back.
 
 | At | Chapter | Idea | Comes back |
 |---|---|---|---|
@@ -220,17 +220,17 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back. Bol
 - **Ice.** The frozen lake of the Frostmark is a puzzle of sliding. A new kind of ground repeats the
   step until the way is blocked, in `arrive`. Chests there are the prize, and the way
   over the lake is a short cut.
-- **The rudder.** On the deck of the boat one holds her on her course for a minute, and she pulls to
+- **The rudder.** On the deck of the boat one holds her on her course for ten seconds to half a minute, and she pulls to
   the left. How one travels by sea is in [the lands](world.md#by-sea). It is a joke until chapter 7.
 - **The bell.** It is dark, and a boat is out there. Each stroke shows it for a moment and draws
-  it towards the ear. Two bells, left and right; rocks between. Two minutes, and nobody drowns:
+  it towards the ear. Two bells, left and right; rocks between. A minute, and nobody drowns:
   he only gets wetter.
 
 ### 4: mirrors
 
 A beam comes in at the top of the screen, and mirrors on pedestals turn by a quarter when one
 looks at them. The beam is drawn into the playfield, and changes only when a mirror does. Light
-opens glass doors, melts ice and wakes people up. Five rooms: one mirror, then two, then a beam
+opens glass doors, and wakes what sleeps in the dark. Five floors: one mirror, then two, then a beam
 that has to be split, then one that the party blocks by standing in it, then the great lamp.
 Beyond the edge of the terraces one sees the sky, a gradient that goes from morning to evening as
 the chapter goes on.
@@ -268,9 +268,10 @@ and is meant to feel like that.
 
 - **Bran: the siege.** Nine foes, three at a time, with Ysra and two guards. Between the waves
   there is one minute in the streets, to choose what is barred, who rests, and who stands beside
-  him. People he has paid back come by themselves. It needs numbers of its own: no simulation
-  above covers it. If the gate falls they hold the next street, and after that the square, where
-  nobody loses.
+  him. People he has paid back come by themselves. A test plays a hundred nights for each party:
+  at level 10 the gate holds in nine of ten and more for whoever uses the minutes or has paid
+  three debts, and nearly never without either; at level 8 it takes both. If the gate falls they
+  hold the next street, and after that the square, where nobody loses.
 - **Lyra: the letter.** Three trials of Mind to read a burnt contract, and seven letters from her
   school that she has never opened. She can read one, or all.
 - **Finn: the trail.** Footprints in the snow, some of them his own from the way before. No
@@ -335,28 +336,31 @@ something one can use.
 | Debt | |
 |---|---|
 | Per's fish | they have known each other for eleven years. Per would like to know its opinion |
-| Odo, first to climb the north face | the second climb, on ice, to bring down his flag |
+| Odo, first to climb the north face | his flag in chapter 1; in chapter 9, over the ice, to the very top with it |
 | The key below the mat | there is no mat. It is in Oster. It is a long story |
 | The painter who was paid for two | wants to paint the king once more, warm |
-| Rook's four cousins | dice in every city, each with one rule changed, for an odd die |
+| Rook's four cousins | dice in every city, each with one rule changed, for an odd die; the fourth, Raven, has stood in Hearthrow over his throw for a hundred years |
 | Nils, who plays in the dark | he has rolled three sixes a hundred times. In the light it turns out to be true |
-| The cold coins | melt them all down, and Hearthrow has a bell |
+| The cold coins | they were its bell: a basket from Low Harbour, cast by Ida, hung at the pier, and rung for supper |
 
-At the end the notebook shows its pages: what was paid, who was never asked, which way a failed
-trial would have gone. That, and not stronger foes, is the reason to begin again.
+At the end the notebook shows its pages: what was given, what was paid, and what one would do next
+time. That, and not stronger foes, is the reason to begin again.
 
 ## Comfort
 
-- **Saving** is at the blue crystals of the [save plan](production.md#saved-games): seven in the
-  lands there are, and one in each new city, before each boss, and at the old shrine.
-- **A lost fight** ends at the inn, as today. Before a boss it can also be tried again at once,
-  as strong as at its start.
-- **In chapters 7 to 9** there is no inn to wake up in: one begins again at the last crystal's
-  place, with what one has.
+- **Saving** is at fifteen blue crystals: in every inn, in most areas outside, and before what waits
+  at the end of a long way.
+- **A lost fight** ends at the nearest inn, for half of the gold. A boss can also be tried again at
+  once, as strong as at its start.
+- **In the north and in the Long Night** there is no inn: one wakes up in the street before the
+  tower, in one of its ten beds, or at the last fire that was lit, which costs no gold.
 - **Fewer fights.** Beyond the sea foes are lights that move about. Touching one from behind gives
   the party the first round.
 - **Prices.** A step of weapon or armour costs what the fights of one chapter bring, so
   one can buy one of the two, and the other is found. Side stories pay for the rest.
+- **Nothing is spent for nothing.** A hand that heals begins at whoever is hurt most, and the menu
+  uses up nothing on the healthy. A shop says what a thing changes for each hero, and who gains
+  most can put it on at once.
 - **Two players.** The second pad gives the orders of the second and third hero in a fight, if
   somebody picks it up. Nothing asks for it.
 
@@ -377,4 +381,5 @@ a die, but no experience that is needed.
 | 9 | 11 to 12 | 5335 | 5 of 350 | 3600 | 5350 |
 
 Chapters 4 and 5 give what their *place* in the order asks for, not their number. Only
-`Train` turns it into a level, so a story that pays says so, as `spoils` does today.
+`Train` turns it into a level, so a story that pays says so, as a won fight does: once, when the price is reached. After that
+`Train!` in the menu says it.

@@ -1,13 +1,15 @@
 //! Sharing four palettes between the colour sets of all sheets.
 
+mod attempts;
+
+use attempts::{Found, greedy, largest_first, search, widest_first};
+pub(crate) use attempts::{packs_at_once, stuck};
+
 use crate::sheet::PALETTE_COLORS;
 use crate::stage_set::Stages;
 
 /// Palettes the hardware offers.
 pub(crate) const PALETTES: usize = 4;
-
-/// How many placements the exhaustive search tries before giving up.
-const SEARCH_STEPS: u32 = 50_000;
 
 /// Colours that have to be in one palette, at most 15 different ones.
 #[derive(Clone, Copy, Debug)]
@@ -15,6 +17,10 @@ pub(crate) struct Need<'a> {
     pub colors: &'a [u16],
     /// The stages they are shown in.
     pub stages: Stages,
+    /// Needs with the same number are recoloured copies: their colours
+    /// correspond one by one, and their tiles are stored once if the entries
+    /// do too.
+    pub twins: Option<usize>,
 }
 
 /// Where the colours of a [`Need`] ended up.
@@ -43,8 +49,7 @@ struct Palette(Vec<Colors>);
 
 impl Palette {
     fn in_stages(&self, stages: Stages) -> impl Iterator<Item = &Colors> {
-        let shown = move |(i, _): &(usize, &Colors)| stages.contains(*i);
-        self.0.iter().enumerate().filter(shown).map(|(_, c)| c)
+        stages.numbers().map(|i| &self.0[i])
     }
 
     /// How many of the stages have `color` at a position, unless another
@@ -110,11 +115,25 @@ impl Palette {
         Some(entries)
     }
 
-    fn set(&mut self, at: usize, color: u16, stages: Stages) {
-        for (i, colors) in self.0.iter_mut().enumerate() {
-            if stages.contains(i) {
-                colors[at] = Some(color);
+    /// Adds the colours at exactly these entries, or changes nothing if one
+    /// of them is taken.
+    fn add_at(&mut self, need: Need, entries: &[u8]) -> bool {
+        let free = |(&color, &entry): (&u16, &u8)| {
+            let at = usize::from(entry) - 1;
+            self.matches(at, color, need.stages).is_some()
+        };
+        let fits = need.colors.iter().zip(entries).all(free);
+        if fits {
+            for (&color, &entry) in need.colors.iter().zip(entries) {
+                self.set(usize::from(entry) - 1, color, need.stages);
             }
+        }
+        fits
+    }
+
+    fn set(&mut self, at: usize, color: u16, stages: Stages) {
+        for i in stages.numbers() {
+            self.0[i][at] = Some(color);
         }
     }
 }
@@ -123,94 +142,44 @@ impl Palette {
 /// no way to do so was found. Needs that no stage has in common do not
 /// compete.
 pub(crate) fn pack(needs: &[Need], stages: usize) -> Option<Packing> {
-    // Large sets first: they are the hardest to place.
-    let mut order: Vec<usize> = (0..needs.len()).collect();
-    order.sort_by_key(|&i| (std::cmp::Reverse(needs[i].colors.len()), i));
-    let empty: [Palette; PALETTES] =
-        std::array::from_fn(|_| Palette(vec![[None; PALETTE_COLORS]; stages]));
-
-    let mut search = Search {
-        needs,
-        order: &order,
-        places: vec![Place::default(); needs.len()],
-        steps: SEARCH_STEPS,
-    };
-    let palettes = greedy(&mut search, empty.clone()).or_else(|| search.place(0, empty))?;
-    let stages = (0..stages)
-        .map(|stage| std::array::from_fn(|p| palettes[p].0[stage]))
-        .collect();
+    // Copies get the same entries if a single pass can give them those;
+    // otherwise they are placed like any other sets.
+    let copies = needs.iter().any(|need| need.twins.is_some());
+    let alike = copies.then(|| {
+        let order = largest_first(needs);
+        let found = greedy(needs, &order, stages).ok();
+        found.or_else(|| widest_first(needs, stages))
+    });
+    let found = alike.flatten().or_else(|| apart(needs, stages))?;
     Some(Packing {
-        places: search.places,
-        stages,
+        stages: (0..stages)
+            .map(|stage| std::array::from_fn(|p| found.palettes[p].0[stage]))
+            .collect(),
+        places: found.places,
     })
 }
 
-/// Places each need where it shares the most colours.
-fn greedy(search: &mut Search, mut palettes: [Palette; PALETTES]) -> Option<[Palette; PALETTES]> {
-    for &i in search.order {
-        let need = search.needs[i];
-        let mut choices: Vec<usize> = (0..PALETTES).collect();
-        // Most overlap; else an unused palette; else the fullest one.
-        choices.sort_by_key(|&p| {
-            let shared = palettes[p].shared(need);
-            let len = palettes[p].len(need.stages);
-            std::cmp::Reverse((shared, shared == 0 && len == 0, len, PALETTES - p))
-        });
-        let place = |p: usize| {
-            let entries = palettes[p].add(need)?;
-            Some(Place {
-                palette: p,
-                entries,
-            })
-        };
-        search.places[i] = choices.into_iter().find_map(place)?;
-    }
-    Some(palettes)
-}
-
-/// A backtracking search with a bounded number of steps.
-struct Search<'a> {
-    needs: &'a [Need<'a>],
-    order: &'a [usize],
-    places: Vec<Place>,
-    steps: u32,
-}
-
-impl Search<'_> {
-    fn place(
-        &mut self,
-        depth: usize,
-        palettes: [Palette; PALETTES],
-    ) -> Option<[Palette; PALETTES]> {
-        let Some(&i) = self.order.get(depth) else {
-            return Some(palettes);
-        };
-        for p in 0..PALETTES {
-            if self.steps == 0 {
-                return None;
-            }
-            self.steps -= 1;
-            let mut next = palettes.clone();
-            if let Some(entries) = next[p].add(self.needs[i]) {
-                self.places[i] = Place {
-                    palette: p,
-                    entries,
-                };
-                if let Some(found) = self.place(depth + 1, next) {
-                    return Some(found);
-                }
-            }
-            // Unused palettes are interchangeable: trying one is enough.
-            if palettes[p].is_empty() {
-                break;
-            }
-        }
-        None
-    }
+/// Packs the needs without regard to which are copies.
+fn apart(needs: &[Need], stages: usize) -> Option<Found> {
+    let needs: Vec<Need> = needs
+        .iter()
+        .map(|&need| Need {
+            twins: None,
+            ..need
+        })
+        .collect();
+    // The order matters: a later attempt only gets what every earlier one gave
+    // up on, so improving one never moves the colours of a program that packed.
+    let order = largest_first(&needs);
+    greedy(&needs, &order, stages)
+        .ok()
+        .or_else(|| search(&needs, &order, stages))
+        .or_else(|| widest_first(&needs, stages))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::attempts::{greedy, largest_first, search};
     use super::*;
 
     fn set(colors: std::ops::Range<u16>) -> Vec<u16> {
@@ -230,6 +199,7 @@ mod tests {
             .map(|(colors, stages)| Need {
                 colors,
                 stages: stages_of(*stages),
+                twins: None,
             })
             .collect();
         let packing = pack(&needs, stages)?;
@@ -306,19 +276,100 @@ mod tests {
             .map(|colors| Need {
                 colors,
                 stages: Stages::one(0),
+                twins: None,
             })
             .collect();
-        let mut order: Vec<usize> = (0..sets.len()).collect();
-        order.sort_by_key(|&i| std::cmp::Reverse(sets[i].len()));
-        let mut search = Search {
-            needs: &needs,
-            order: &order,
-            places: vec![Place::default(); sets.len()],
-            steps: 0,
-        };
-        let empty = std::array::from_fn(|_| Palette(vec![[None; PALETTE_COLORS]]));
-        assert!(greedy(&mut search, empty).is_none());
+        assert!(greedy(&needs, &largest_first(&needs), 1).is_err());
         assert!(pack_all(&sets).is_some());
+    }
+
+    #[test]
+    fn widely_shared_sets_choose_first_if_all_else_fails() {
+        // Cut down from a game: a set of every stage and two of some, among
+        // sets of one stage that take their numbers if the large ones choose
+        // first, too many of them for the search to go back far enough.
+        let sets = [
+            (vec![0, 1, 2], 0b000001),
+            (vec![3, 4, 5], 0b000010),
+            (vec![6, 7, 8], 0b000100),
+            (vec![9, 10, 11], 0b000100),
+            (vec![9, 12, 13], 0b111111),
+            (
+                vec![14, 15, 16, 17, 18, 19, 20, 21, 3, 22, 23, 24, 25],
+                0b001000,
+            ),
+            (
+                vec![26, 27, 14, 15, 16, 28, 29, 17, 30, 18, 31, 32, 3],
+                0b001000,
+            ),
+            (
+                vec![33, 14, 15, 34, 20, 35, 17, 3, 36, 22, 24, 21, 19],
+                0b010000,
+            ),
+            (
+                vec![33, 14, 15, 37, 38, 39, 34, 40, 35, 41, 10, 36, 42],
+                0b010000,
+            ),
+            (vec![7, 8, 43, 44], 0b100000),
+            (vec![10, 11, 14, 6], 0b100000),
+            (
+                vec![45, 46, 47, 48, 49, 50, 51, 52, 53, 24, 54, 55, 56],
+                0b011000,
+            ),
+            (
+                vec![45, 46, 9, 53, 50, 51, 49, 47, 52, 24, 54, 55, 56, 57],
+                0b010000,
+            ),
+        ];
+        let needs: Vec<Need> = sets
+            .iter()
+            .map(|(colors, stages)| Need {
+                colors,
+                stages: stages_of(*stages),
+                twins: None,
+            })
+            .collect();
+        let order = largest_first(&needs);
+        assert!(greedy(&needs, &order, 6).is_err());
+        assert!(search(&needs, &order, 6).is_none());
+        assert!(pack_stages(&sets, 6).is_some());
+    }
+
+    /// Packs sets given with their stages and, for copies, a shared number.
+    fn pack_twins(sets: &[(Vec<u16>, u32, Option<usize>)], stages: usize) -> Vec<Place> {
+        let needs: Vec<Need> = sets
+            .iter()
+            .map(|(colors, stages, twins)| Need {
+                colors,
+                stages: stages_of(*stages),
+                twins: *twins,
+            })
+            .collect();
+        pack(&needs, stages).expect("it fits").places
+    }
+
+    #[test]
+    fn a_recoloured_copy_gets_the_entries_of_the_first() {
+        // The colour the first shares with its neighbour is at entry 1, so its
+        // entries are not in the order of its colours.
+        let sets = [
+            (set(0..5), 0b01, None),
+            (vec![10, 11, 0], 0b01, Some(1)),
+            (vec![20, 21, 22], 0b10, Some(1)),
+        ];
+        let places = pack_twins(&sets, 2);
+        assert_eq!(places[1].entries, places[2].entries);
+        assert_ne!(places[2].entries, [1, 2, 3]);
+    }
+
+    #[test]
+    fn a_copy_that_cannot_have_the_same_entries_is_placed_like_any_set() {
+        // Entry 1 is taken in all four palettes of the copy's stage.
+        let mut sets = vec![(set(0..1), 0b01, Some(0)), (set(1..2), 0b10, Some(0))];
+        sets.extend((0..4).map(|i| (set(i * 20 + 100..i * 20 + 114), 0b10, None)));
+        let places = pack_twins(&sets, 2);
+        assert_eq!(places[0].entries, [1]);
+        assert_eq!(places[1].entries, [15]);
     }
 
     #[test]

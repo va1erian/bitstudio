@@ -7,6 +7,10 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 `check.py` makes sure of it.
 """
 
+from homes import FROSTED, SOOTED
+from moonlight import MOONLIT, SUNNY
+from pallor import PALLID
+
 COLORS = {
     # Shared by everything.
     "ink": (18, 12, 24),
@@ -118,8 +122,49 @@ COLORS = {
     "e2": (32, 84, 80),
     "j1": (70, 74, 98),
     "j2": (118, 122, 146),
+    # The map of the world: parchment and ink, and washes of water and grass.
+    "o0": (60, 32, 22),
+    "o1": (108, 66, 46),
+    "o2": (150, 106, 66),
+    "o3": (178, 138, 86),
+    "o4": (206, 168, 114),
+    "o5": (222, 194, 146),
+    "o6": (240, 220, 174),
+    "o7": (252, 240, 208),
+    "b1": (118, 144, 148),
+    "b2": (172, 184, 172),
+    "d1": (116, 120, 64),
+    "d2": (164, 166, 98),
     # Lights in the northern sky.
     "a1": (30, 104, 116),
     "a2": (66, 170, 140),
     "a3": (150, 230, 172),
+    # The glass of Brightholm.
+    "q0": (18, 44, 82),
+    "q1": (30, 88, 124),
+    "q2": (52, 148, 170),
+    "q3": (112, 208, 204),
+    "q4": (196, 248, 232),
+    # Its white stone, from the shade into the sun, and its flowers.
+    "u0": (80, 64, 110),
+    "u1": (124, 104, 146),
+    "u2": (174, 146, 172),
+    "u3": (212, 184, 180),
+    "u4": (240, 214, 188),
+    "u5": (254, 246, 222),
+    "co": (240, 114, 104),
+    # Low Harbour: stone that was the bottom of the sea, and the light down there.
+    "lo0": (14, 34, 46),
+    "lo1": (24, 62, 76),
+    "lo2": (44, 98, 104),
+    "lo3": (84, 140, 136),
+    "lo4": (140, 186, 170),
+    "lo5": (206, 226, 200),
+    # The land at night.
+    **MOONLIT,
+    **SUNNY,
+    **PALLID,
+    # The houses of other cities.
+    **SOOTED,
+    **FROSTED,
 }

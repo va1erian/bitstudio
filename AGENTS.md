@@ -27,3 +27,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python tools/check_file_length.py
 ```
+
+Before a pull request is marked ready or merged, review its whole diff:
+
+- Run a code review over it (`/code-review high <pull request>` in Claude Code), also
+  when all checks are green, and again after larger changes.
+- Try what the review suspects, on every console the change touches and at the limits
+  it promises: full blanks, full lists, the largest maps.
+- Fix what it finds, with a test that fails without the fix, or say in the pull
+  request why it stays.

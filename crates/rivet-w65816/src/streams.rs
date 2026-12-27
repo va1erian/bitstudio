@@ -23,7 +23,7 @@ const SPRITE_AREA: usize = 0x6000;
 const TILE_WORDS: usize = 16;
 
 /// The words of a record before the places of its rooms.
-const RECORD: usize = 10;
+const RECORD: usize = 14;
 
 fn image<'a>(assets: &'a Assets, stream: &Stream) -> Option<&'a SpriteImage> {
     assets.sprites.get(usize::from(stream.image))
@@ -78,7 +78,7 @@ fn record(
     let cost = height * (width + 1) + 2;
     let rooms = image.frames.len();
     let mut words = vec![rooms * ROOM, state, width * TILE, height, cost];
-    words.extend((0..4).map(|word| usize::from((stream.stages >> (16 * word)) as u16)));
+    words.extend((0..8).map(|word| usize::from((stream.stages >> (16 * word)) as u16)));
     words.push(at + 2 * (RECORD + rooms));
     let place = |room: &Vec<_>| SPRITE_AREA + usize::from(first_tile(room)) * TILE_WORDS;
     words.extend(image.frames.iter().map(place));

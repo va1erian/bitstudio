@@ -105,6 +105,7 @@ pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
         return;
     }
     let Ok((ty, len, init)) = cx.initial(variable) else {
+        cx.declare(&variable.name, Symbol::Unknown);
         return;
     };
     let global = cx.add_globals(&variable.name.text, ty, len, init);

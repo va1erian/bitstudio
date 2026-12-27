@@ -210,10 +210,13 @@ fn the_emulator_of_the_built_machine_is_used() {
     store.save(&settings).unwrap();
     let (_, state) = drive(Theme::light(), fixture.config(Some(&root)), |d| {
         d.checked();
-        d.send(Msg::Do(Cmd::Emulator));
-        d.send(Msg::Do(Cmd::TargetSnes));
-        // With a form open the failure to start goes to the console.
-        d.send(Msg::Do(Cmd::About));
+        // The target is changed and a form opened while it is being built. With
+        // a form open the failure to start goes to the console.
+        d.at_once([
+            Msg::Do(Cmd::Emulator),
+            Msg::Do(Cmd::TargetSnes),
+            Msg::Do(Cmd::About),
+        ]);
         d.until("the build", |s| !s.building);
     });
     let told = state.console.iter().any(|l| l.contains("emulator-md"));

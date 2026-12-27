@@ -1,0 +1,363 @@
+// The mirrors in the house of the lamp.
+//
+// On each of its five floors a ray falls from the wall in the north, and mirrors hand it on.
+// Whoever looks at one turns it by a quarter. A glass door is open while there is light in
+// every eye of its floor, and whoever stands in a ray keeps it from the eyes.
+//
+// The floors are 16 cells wide. Rays and mirrors are kept in lists with a number for each
+// cell of each floor, so nothing is lost when the camera looks elsewhere.
+
+let MIRRORS = image("gfx/mirrors.png", 32, 32);
+// Light in a cell, for every way that it can go from its middle: see `WAY_BIT`.
+let BEAM = tiles("gfx/beam.png");
+
+let FLOORS: i16 = 5;
+let FLOOR_WIDE: i16 = 16;
+let FLOOR_CELLS: i16 = 176;
+let ALL_CELLS: u16 = 880;
+// From the lowest floor to the great lamp: the row of the wall where the ray begins, how many
+// rows there are from it on, and the column of the ray.
+let FLOOR_TOP: [i16; 5] = [59, 47, 35, 23, 3];
+let FLOOR_ROWS: [i16; 5] = [10, 10, 10, 10, 11];
+let FLOOR_RAY: [i16; 5] = [3, 12, 7, 3, 7];
+// The flag that says that a floor is behind the party.
+let FLOOR_DONE: [Flag; 5] = [
+    Flag::LampFloor1, Flag::LampFloor2, Flag::LampFloor3, Flag::LampFloor4, Flag::LightChosen,
+];
+// The floor where one's own shadow is in the way, and that of the great lamp.
+let SHADOW_FLOOR: i16 = 3;
+let LAMP_FLOOR: i16 = 4;
+
+// What is in a cell: a mirror from the lower left to the upper right, one that leans the
+// other way, the same two with half their silver, or an eye.
+enum Glass { Nothing, Up, Down, HalfUp, HalfDown, Eye }
+
+let mut glass: [Glass; ALL_CELLS] = [Glass::Nothing; ALL_CELLS];
+// The ways that light goes from the middle of each cell: 1 north, 2 east, 4 south, 8 west.
+let mut light: [u8; ALL_CELLS] = [0; ALL_CELLS];
+// The same while the rays are followed; the upper half says which way they came through.
+let mut fresh: [u8; 176] = [0; 176];
+
+let WAY_DOWN: [i16; 4] = [-1, 0, 1, 0];
+let WAY_ALONG: [i16; 4] = [0, 1, 0, -1];
+let WAY_BIT: [u8; 4] = [1, 2, 4, 8];
+// Where a ray goes on from a mirror that leans up, and from one that leans down.
+let OFF_UP: [i16; 4] = [1, 0, 3, 2];
+let OFF_DOWN: [i16; 4] = [3, 2, 1, 0];
+let SOUTH: i16 = 2;
+
+// Rays that still have to be followed: a half mirror makes two of one.
+struct Rays { count: i16, cell: [i16; 8] = [0; 8], way: [i16; 8] = [0; 8] }
+let mut rays = Rays {};
+let MOST_RAYS: i16 = 8;
+
+struct Mirror { cell: i16 }
+struct Eye { cell: i16, of_case: bool }
+struct Gate { floor: i16, open: bool }
+
+struct Lamps {
+    // Nothing has been followed yet since the party came in.
+    stale: bool,
+    // The cells of the party when it was last asked where its shadow falls.
+    party: [i16; 3] = [0; 3],
+    case_lit: bool,
+    // The door of the shadows has just shut again.
+    slammed: bool,
+}
+let mut lamps = Lamps {};
+
+// ---- What the map places ----
+
+enum Lean { Up, Down }
+
+let FRAME_HALF: u8 = 3;
+let FRAME_EYE: u8 = 6;
+let FRAME_SHUT: u8 = 8;
+let FRAME_OPEN: u8 = 10;
+let FRAME_COAT: u8 = 11;
+
+// A mirror. `ends` is how it stands once its floor is behind the party.
+@place(always, MIRRORS, if starts == Lean::Up { 0 } else { 2 }, -8, -16)
+fn mirror(x: i16, y: i16, starts: Lean, ends: Lean, half: bool = false) -> Entity {
+    let cell = cell_at(x >> 4, y >> 4);
+    let up = if is(FLOOR_DONE[cell / FLOOR_CELLS]) { ends } else { starts } == Lean::Up;
+    glass[cell] = mirror_kind(half, up);
+    let e = thing(MIRRORS, mirror_frame(half, up), x >> 4, y >> 4, turn_mirror);
+    e.add(Mirror { cell: cell });
+    e
+}
+
+fn mirror_kind(half: bool, up: bool) -> Glass {
+    if half {
+        if up { Glass::HalfUp } else { Glass::HalfDown }
+    } else {
+        if up { Glass::Up } else { Glass::Down }
+    }
+}
+
+fn mirror_frame(half: bool, up: bool) -> u8 {
+    let first: u8 = if half { FRAME_HALF } else { 0 };
+    if up { first } else { first + 2 }
+}
+
+// The half mirror under the great lamp, with somebody's coat on it. Light goes by below.
+@place(always, MIRRORS, FRAME_COAT, -8, -16)
+fn coat_mirror(x: i16, y: i16) -> Entity {
+    if is(Flag::CoatOff) { return mirror(x, y, Lean::Up, Lean::Up, true); }
+    thing(MIRRORS, FRAME_COAT, x >> 4, y >> 4, take_coat)
+}
+
+// An eye: the door of its floor asks for light in it, or, with `case`, a glass case does.
+@place(always, MIRRORS, FRAME_EYE, -8, -16)
+fn eye(x: i16, y: i16, case: bool = false) -> Entity {
+    let cell = cell_at(x >> 4, y >> 4);
+    glass[cell] = Glass::Eye;
+    let e = thing(MIRRORS, FRAME_EYE, x >> 4, y >> 4, look_at_eye);
+    e.add(Eye { cell: cell, of_case: case });
+    e
+}
+
+// The glass door at the foot of the stairs to the next floor.
+@place(always, MIRRORS, FRAME_SHUT, -8, -16)
+fn glass_door(x: i16, y: i16) -> Entity {
+    let floor = floor_at(y >> 4);
+    let open = is(FLOOR_DONE[floor]);
+    let e = thing(MIRRORS, if open { FRAME_OPEN } else { FRAME_SHUT }, x >> 4, y >> 4, look_at_door);
+    e.add(Gate { floor: floor, open: open });
+    if open { e.remove(Solid); }
+    e
+}
+
+// Before the map is read: no mirrors and no light.
+fn darken_floors() {
+    for i in 0..ALL_CELLS {
+        glass[i] = Glass::Nothing;
+        light[i] = 0;
+    }
+    lamps.stale = true;
+    lamps.case_lit = false;
+    lamps.slammed = false;
+}
+
+// ---- Cells ----
+
+// The floor that a row of the area belongs to, or -1 on the stairs.
+fn floor_at(row: i16) -> i16 {
+    for floor in 0..FLOORS {
+        if row >= FLOOR_TOP[floor] && row < FLOOR_TOP[floor] + FLOOR_ROWS[floor] { return floor; }
+    }
+    -1
+}
+
+// The number of a cell of the area, or -1.
+fn cell_at(column: i16, row: i16) -> i16 {
+    let floor = floor_at(row);
+    if floor < 0 || column < 0 || column >= FLOOR_WIDE { return -1; }
+    floor * FLOOR_CELLS + (row - FLOOR_TOP[floor]) * FLOOR_WIDE + column
+}
+
+// The tile of `BEAM` in a tile of the area, or -1. `draw_top` in world.rv asks for it.
+fn beam_at(x: i16, y: i16) -> i16 {
+    if here == Area::Saloon { return gaze_at(x, y); }
+    if here != Area::LampHouse { return -1; }
+    let cell = cell_at(x >> 1, y >> 1);
+    if cell < 0 || light[cell] == 0 { return -1; }
+    light[cell] as i16 * 2 + (x & 1) + (y & 1) * 32
+}
+
+// ---- Following the light ----
+
+// Follows all rays of a floor from where they come in. Only somebody of the party who stands
+// in one, the walls, and an eye stop it.
+fn follow_light(floor: i16) {
+    for i in 0..FLOOR_CELLS { fresh[i] = 0; }
+    rays.count = 0;
+    if floor != LAMP_FLOOR || is(Flag::LampBeaten) { add_ray(FLOOR_RAY[floor], SOUTH); }
+    let mut next = 0;
+    while next < rays.count {
+        follow_ray(floor, rays.cell[next], rays.way[next]);
+        next += 1;
+    }
+}
+
+fn add_ray(cell: i16, way: i16) {
+    if rays.count == MOST_RAYS { return; }
+    rays.cell[rays.count] = cell;
+    rays.way[rays.count] = way;
+    rays.count += 1;
+}
+
+fn follow_ray(floor: i16, from: i16, first: i16) {
+    let base = floor * FLOOR_CELLS;
+    let mut cell = from;
+    let mut way = first;
+    loop {
+        // Where a ray has been, going the same way, another one has nothing to add.
+        let been = WAY_BIT[way] << 4;
+        if fresh[cell] & been != 0 { return; }
+        fresh[cell] = fresh[cell] | been | WAY_BIT[way + 2 & 3];
+        if stands_in(base + cell) { return; }
+        let what = glass[base + cell];
+        if what == Glass::Eye { return; }
+        let on = way;
+        if what == Glass::Up || what == Glass::HalfUp { way = OFF_UP[on]; }
+        if what == Glass::Down || what == Glass::HalfDown { way = OFF_DOWN[on]; }
+        // A half mirror also lets light pass.
+        if what == Glass::HalfUp || what == Glass::HalfDown {
+            fresh[cell] = fresh[cell] | WAY_BIT[on];
+            if is_inside(floor, cell, on) { add_ray(beyond(cell, on), on); }
+        }
+        fresh[cell] = fresh[cell] | WAY_BIT[way];
+        if !is_inside(floor, cell, way) { return; }
+        cell = beyond(cell, way);
+    }
+}
+
+// The next cell on a way.
+fn beyond(cell: i16, way: i16) -> i16 { cell + WAY_ALONG[way] + WAY_DOWN[way] * FLOOR_WIDE }
+
+// Whether the next cell on a way is one of the floor, and not of its walls.
+fn is_inside(floor: i16, cell: i16, way: i16) -> bool {
+    let column = (cell & 15) + WAY_ALONG[way];
+    let row = (cell >> 4) + WAY_DOWN[way];
+    column > 0 && column < FLOOR_WIDE - 1 && row > 0 && row < FLOOR_ROWS[floor]
+}
+
+fn stands_in(cell: i16) -> bool {
+    cell == lamps.party[0] || cell == lamps.party[1] || cell == lamps.party[2]
+}
+
+// The party makes room for the light under the lamp, until it takes its next step.
+fn step_out_of_the_light() {
+    for seat in 0..3 { lamps.party[seat] = -1; }
+    shine(LAMP_FLOOR);
+}
+
+// Follows the light of a floor again, and shows what has changed.
+fn shine(floor: i16) {
+    follow_light(floor);
+    let base = floor * FLOOR_CELLS;
+    for i in 0..FLOOR_CELLS {
+        let now = fresh[i] & 15;
+        if light[base + i] != now {
+            light[base + i] = now;
+            redraw_cell(i & 15, FLOOR_TOP[floor] + (i >> 4));
+        }
+    }
+    wake_eyes(floor);
+}
+
+fn redraw_cell(column: i16, row: i16) {
+    for y in row * 2..row * 2 + 2 {
+        for x in column * 2..column * 2 + 2 {
+            if is_drawn(x, y) { draw_top(x, y, map_at(x, y)); }
+        }
+    }
+}
+
+// Whether a tile of the area is in video memory now: see `draw_column` in world.rv.
+fn is_drawn(x: i16, y: i16) -> bool {
+    x >= camera.column - 1 && x < camera.column + WIDE + 2 && y >= camera.row - 1 && y < camera.row + 30
+}
+
+// ---- What light does ----
+
+// Shows which eyes of a floor have light, and opens or shuts its door.
+fn wake_eyes(floor: i16) {
+    let mut dark = 0;
+    for (eye: Eye, sprite: mut Sprite) {
+        if eye.cell / FLOOR_CELLS != floor { continue; }
+        let lit = light[eye.cell] != 0;
+        sprite.frame = FRAME_EYE + lit as u8;
+        if eye.of_case { lamps.case_lit = lit; } else if !lit { dark += 1; }
+    }
+    if floor == LAMP_FLOOR { return; }
+    let open = dark == 0 || is(FLOOR_DONE[floor]);
+    for (e: Entity, gate: mut Gate) {
+        if gate.floor != floor || gate.open == open { continue; }
+        gate.open = open;
+        lamps.slammed = !open;
+        play(DOOR);
+        if open { e.remove(Solid); } else { e.add(Solid); }
+    }
+    if dark == 0 && floor < SHADOW_FLOOR && !is(FLOOR_DONE[floor]) {
+        set(FLOOR_DONE[floor]);
+        run(moths_come);
+    }
+}
+
+// Doors take a moment.
+system slide_doors if view == View::Explore && here == Area::LampHouse {
+    if screen.ticks & 3 != 0 { return; }
+    for (gate: Gate, sprite: mut Sprite) {
+        if gate.open && sprite.frame < FRAME_OPEN { sprite.frame += 1; }
+        if !gate.open && sprite.frame > FRAME_SHUT { sprite.frame -= 1; }
+    }
+}
+
+// The party throws shadows wherever it goes.
+system throw_shadows if view == View::Explore && here == Area::LampHouse {
+    if lamps.stale {
+        lamps.stale = false;
+        note_party();
+        for floor in 0..FLOORS { shine(floor); }
+        return;
+    }
+    if script.running || !note_party() { return; }
+    let floor = floor_at(leader[At].row);
+    if floor < 0 { return; }
+    shine(floor);
+    if floor == SHADOW_FLOOR { try_the_dark_door(); }
+}
+
+// Writes down the cells of the party, and says whether they are others than before.
+fn note_party() -> bool {
+    let mut moved = note_cell(0, leader[At].column, leader[At].row);
+    for (at: At, follows: Follows) {
+        if note_cell(follows.seat, at.column, at.row) { moved = true; }
+    }
+    moved
+}
+
+fn note_cell(seat: i16, column: i16, row: i16) -> bool {
+    let cell = cell_at(column, row);
+    let moved = lamps.party[seat] != cell;
+    lamps.party[seat] = cell;
+    moved
+}
+
+// The column of the narrow bridge to the door on the floor of shadows.
+let BRIDGE_X: i16 = 8;
+
+// Once somebody is through that door it stays open; and whoever finds it shut before their
+// nose is told why, once.
+fn try_the_dark_door() {
+    if is(Flag::LampFloor4) { return; }
+    let row = leader[At].row - FLOOR_TOP[SHADOW_FLOOR];
+    if row == 0 {
+        set(Flag::LampFloor4);
+        run(through_the_dark_door);
+    } else if leader[At].column == BRIDGE_X && row <= 3 && lamps.slammed && !is(Flag::OwnShadow) {
+        set(Flag::OwnShadow);
+        run(own_shadow);
+    }
+}
+
+// ---- What one can do ----
+
+// The mirror that the party looks at turns by a quarter.
+fn turn_mirror() {
+    let e = who;
+    let cell = e[Mirror].cell;
+    if cell / FLOOR_CELLS == LAMP_FLOOR && !may_turn_lamp() { return; }
+    let now = glass[cell];
+    let half = now == Glass::HalfUp || now == Glass::HalfDown;
+    let up = now == Glass::Down || now == Glass::HalfDown;
+    play(ACCEPT);
+    // It is seen from its edge for a moment.
+    e[Sprite].frame = mirror_frame(half, true) + 1;
+    wait(5);
+    e[Sprite].frame = mirror_frame(half, up);
+    glass[cell] = mirror_kind(half, up);
+    shine(cell / FLOOR_CELLS);
+}

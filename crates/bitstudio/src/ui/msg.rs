@@ -4,7 +4,7 @@ use super::debugger::DebuggerMsg;
 use super::guide::{GuideMsg, GuideNews};
 use crate::game::Signal;
 use crate::jobs::{BuildOutcome, CheckResult, Measured};
-use bitstudio_sound::SoundMsg;
+use bitstudio_sound::{SoundMsg, WaveMsg};
 use rivet_machine::keys::Key;
 use std::path::PathBuf;
 use xui::geometry::Point;
@@ -302,6 +302,11 @@ pub enum Msg {
     Sound(SoundMsg),
     /// The preview of a song or an effect has news.
     SoundNews,
+    /// Something was done in the previewer of the WAV file in the tab with this
+    /// number.
+    Wave(u64, WaveMsg),
+    /// The recording that plays has come further.
+    WaveNews,
     /// A picture or map editor wrote its file.
     AssetSaved,
     /// Something was done on the Debugger panel.

@@ -1,0 +1,94 @@
+// The piers, and the king's boat from one to the next.
+//
+// She lies at every pier where the party can be, as a part of the picture: she is wherever
+// they went ashore, and they cannot walk to another pier.
+
+// New ones go to the end, and into each table below.
+enum Harbour { Landing, Frostmark, GlassRoad, SlagRoad, LowHarbour, Hearthrow }
+
+let HARBOURS: i16 = 6;
+let HARBOUR_NAMES: [text; 6] = ["Emberfall", "The Frostmark", "Brightholm", "Oster", "Low Harbour", "The north"];
+// Where the party goes ashore.
+let HARBOUR_AREA: [Area; 6] = [Area::Landing, Area::FrozenPier, Area::GlassRoad, Area::SlagRoad, Area::LowHarbour, Area::Hearthrow];
+let HARBOUR_X: [i16; 6] = [16, 9, 16, 16, 13, 22];
+let HARBOUR_Y: [i16; 6] = [19, 20, 25, 22, 4, 39];
+let HARBOUR_DIR: [Dir; 6] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up, Dir::Down, Dir::Up];
+// From when on one can sail there.
+let HARBOUR_SINCE: [Flag; 6] = [Flag::HasBoat, Flag::HasBoat, Flag::HeardOfCities, Flag::HeardOfCities, Flag::OsterDone, Flag::NorthSeen];
+
+// Low Harbour comes after Brightholm and Oster, whichever of them was the first.
+fn sails_to(harbour: i16) -> bool {
+    is(HARBOUR_SINCE[harbour]) && (harbour != Harbour::LowHarbour as i16 || is(Flag::LetterRead))
+}
+
+// The party stands before the plank.
+fn board() {
+    if !is(Flag::HasBoat) {
+        say("The king's own boat. A sign hangs on her plank: Not for passengers. Signed, the passenger.");
+        return;
+    }
+    // Every other shore is out of reach that night, and the voyage would never end.
+    if no_fires() {
+        say("The boat rocks in the dark. Out there is no light to steer by. Not tonight.");
+        return;
+    }
+    if here == Area::LowHarbour && is(Flag::HarbourBeaten) && !is(Flag::NorthSeen) { away_from_the_ball(); return; }
+    let to = pick_harbour();
+    if to >= 0 { sail_to(to); }
+}
+
+// Lets the player choose where to, on the map of the world; -1 if they stay.
+fn pick_harbour() -> i16 {
+    clear_goals();
+    for i in 0..HARBOURS {
+        if sails_to(i) && !lies_here(i) { add_goal(HARBOUR_AREA[i], HARBOUR_NAMES[i]); }
+    }
+    let goal = pick_on_atlas();
+    if goal < 0 { return -1; }
+    for i in 0..HARBOURS {
+        if HARBOUR_AREA[i] as i16 == goals.area[goal] { return i; }
+    }
+    -1
+}
+
+fn lies_here(harbour: i16) -> bool {
+    HARBOUR_AREA[harbour] == here || here == Area::LandingLow && harbour == Harbour::Landing as i16
+}
+
+// How far she bends to the north on her way: at first, and once somebody knows her.
+let PULL: i16 = 26;
+let LATER_PULL: i16 = 12;
+
+// Takes the party to another pier.
+fn sail_to(harbour: i16) {
+    // On the first voyage she stops at sea.
+    if !is(Flag::SeenFrostmark) {
+        voyage_with_deck(harbour);
+        return;
+    }
+    if harbour == Harbour::Hearthrow as i16 {
+        if is_time_for_the_fleet() { show_all_going_north(); go_ashore_in_the_north(); } else { sail_north(); }
+        return;
+    }
+    voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
+    warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
+}
+
+// In which chapter he has last said what he thinks of the north.
+let mut tam_grumbled: i16 = 0;
+
+fn old_tam() {
+    if !is(Flag::TamHired) {
+        set(Flag::TamHired);
+        talk("Old Tam", "The king needed somebody who knows the sea. I needed somebody who does not play dice.");
+        talk("Old Tam", "She pulls to the left. Do not tell him that I know. Where to?");
+    } else if is(Flag::StarHome) {
+        talk("Old Tam", "Where to? North, for all I care. They have hot soup there now, I am told.");
+    } else if chapter == 9 {
+        talk("Old Tam", "Where to? You can say north. I have thought about it, and I would only sit here and wonder.");
+    } else if tam_grumbled != chapter {
+        tam_grumbled = chapter;
+        talk("Old Tam", "Where to? And do not say north.");
+    }
+    run(board);
+}

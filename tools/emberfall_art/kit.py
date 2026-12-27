@@ -9,6 +9,7 @@ import dataclasses
 import numpy as np
 
 import develop
+import swatch
 from core import INDEX, paste
 from space import CELL, THINGS
 from stage import Stage
@@ -25,6 +26,8 @@ class Kit:
     def piece(self, name, *palettes, dither=0.04):
         """The dots of a render, which are the same whenever it is used."""
         if name not in self._pieces:
+            if name in swatch.SHEETS:
+                swatch.demand(name, develop.RENDERS)
             self._pieces[name] = self.dots.add(*develop.drawn(name, palettes or self.palettes, dither))
         return self._pieces[name]
 

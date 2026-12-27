@@ -1,22 +1,98 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/asides.rs"]
+mod asides;
+#[path = "emberfall/astray.rs"]
+mod astray;
+#[path = "emberfall/atlas.rs"]
+mod atlas;
+#[path = "emberfall/balance.rs"]
+mod balance;
+#[path = "emberfall/bells.rs"]
+mod bells;
 #[path = "emberfall/bot.rs"]
 mod bot;
+#[path = "emberfall/brightholm.rs"]
+mod brightholm;
+#[path = "emberfall/collectors.rs"]
+mod collectors;
+#[path = "emberfall/comfort.rs"]
+mod comfort;
+#[path = "emberfall/console.rs"]
+mod console;
+#[path = "emberfall/continues.rs"]
+mod continues;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/covered.rs"]
+mod covered;
+#[path = "emberfall/debts.rs"]
+mod debts;
+#[path = "emberfall/dots.rs"]
+mod dots;
+#[path = "emberfall/errands.rs"]
+mod errands;
+#[path = "emberfall/film.rs"]
+mod film;
+#[path = "emberfall/gossip.rs"]
+mod gossip;
+#[path = "emberfall/hands.rs"]
+mod hands;
+#[path = "emberfall/hearthrow.rs"]
+mod hearthrow;
+#[path = "emberfall/ice.rs"]
+mod ice;
 #[path = "emberfall/idle.rs"]
 mod idle;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/last_debts.rs"]
+mod last_debts;
 #[path = "emberfall/letters.rs"]
 mod letters;
+#[path = "emberfall/low.rs"]
+mod low;
+#[path = "emberfall/maps.rs"]
+mod maps;
+#[path = "emberfall/memory.rs"]
+mod memory;
+#[path = "emberfall/monkey.rs"]
+mod monkey;
+#[path = "emberfall/night.rs"]
+mod night;
+#[path = "emberfall/orders.rs"]
+mod orders;
+#[path = "emberfall/oster.rs"]
+mod oster;
+#[path = "emberfall/passing.rs"]
+mod passing;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/reach.rs"]
+mod reach;
+#[path = "emberfall/retries.rs"]
+mod retries;
+#[path = "emberfall/ride.rs"]
+mod ride;
+#[path = "emberfall/run.rs"]
+mod run;
 #[path = "emberfall/saves.rs"]
 mod saves;
+#[path = "emberfall/shut.rs"]
+mod shut;
+#[path = "emberfall/smooth.rs"]
+mod smooth;
+#[path = "emberfall/stages.rs"]
+mod stages;
+#[path = "emberfall/story.rs"]
+mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/whole.rs"]
+mod whole;
+#[path = "emberfall/words.rs"]
+mod words;
 #[path = "emberfall/world.rs"]
 mod world;
 
@@ -68,8 +144,14 @@ fn probed(main: String) -> Bot {
 
 /// A later chapter of the story, for a party of three with experience to spend.
 fn chapter(opening: &str) -> Bot {
+    chapter_with(opening, "")
+}
+
+/// The same with more declarations.
+fn chapter_with(opening: &str, declarations: &str) -> Bot {
     let opening = format!(
-        "fn opening() {{
+        "{declarations}
+        fn opening() {{
             party.size = 3;
             for i in 0..15 {{ hero.stats[i] = 11; }}
             for i in 0..3 {{ ready(i); hero.xp[i] = 1850; }}
@@ -84,30 +166,22 @@ fn chapter(opening: &str) -> Bot {
     probed(main_file().replace("fn opening() {", &opening))
 }
 
-/// The design has 160 flags, more than the game has yet.
+/// The bot learns of each flag, also of those that nothing sets yet.
 #[test]
 fn the_probe_logs_as_many_flags_as_there_are() {
-    let actions = std::fs::read_to_string(format!("{ROOT}/src/actions.rv")).expect("the game");
-    let more = actions.replace("let FLAGS: u16 = 48;", "let FLAGS: u16 = 160;");
-    assert_ne!(more, actions);
     let opening = "fn opening() {
             party.size = 2;
             ready(0);
             ready(1);
-            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 159; }
+            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 191; }
             enter_area(Area::Village, 21, 17, Dir::Up);
             lights_on();
         }
         fn first_opening() {";
-    let main = main_file().replace("fn opening() {", opening) + include_str!("emberfall/probe.rv");
-    let unsaved = Unsaved::from([
-        ("src/main.rv".to_owned(), main.into_bytes()),
-        ("src/actions.rv".to_owned(), more.into_bytes()),
-    ]);
-    let mut bot = Bot::new(built(Target::Pc, unsaved), 1000);
+    let mut bot = probed(main_file().replace("fn opening() {", opening));
     bot.go_on();
-    for flag in 0..160 {
-        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");
+    for flag in 0..192 {
+        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 191, "flag {flag}");
     }
 }
 
@@ -117,45 +191,48 @@ fn a_party_can_win_the_trust_of_the_captain() {
     let mut bot = probed(main_file());
     bot.go_on();
     bot.act_at(bot::ELDER, Button::Up);
-    assert!(bot.has(bot::MET_ELDER), "the elder said nothing");
+    assert!(bot.has(bot::flag("MetElder")), "the elder said nothing");
     bot.act_at(bot::RANGER, Button::Up);
     assert_eq!(bot.state.party, 3, "the ranger stayed at home");
     bot.act_at(bot::CAPTAIN, Button::Up);
-    assert!(bot.has(bot::MET_CAPTAIN), "the captain said nothing");
+    assert!(bot.has(bot::flag("MetCaptain")), "the captain said nothing");
     assert!(!bot.can_reach(21, 6), "the castle is open to all");
     bot.grind(3);
-    bot.fight_at(bot::WATCH, bot::WATCH_BEATEN);
+    bot.fight_at(bot::WATCH, bot::flag("WatchBeaten"));
     bot.act_at(bot::HERMIT, Button::Up);
-    bot.fight_at(bot::SENTRIES, bot::SENTRY_BEATEN);
-    bot.fight_at(bot::CHIEF, bot::CHIEF_BEATEN);
+    bot.fight_at(bot::SENTRIES, bot::flag("SentryBeaten"));
+    bot.fight_at(bot::CHIEF, bot::flag("ChiefBeaten"));
     bot.act_at(bot::CAPTAIN, Button::Up);
-    assert!(bot.has(bot::TRUST_WON), "the letter is worth nothing");
+    assert!(
+        bot.has(bot::flag("TrustWon")),
+        "the letter is worth nothing"
+    );
     bot.act_at(bot::KING, Button::Up);
-    assert!(bot.has(bot::QUEST_GIVEN), "the king gave no quest");
+    assert!(bot.has(bot::flag("QuestGiven")), "the king gave no quest");
 }
 
 /// Over the bridge, through the cave and back.
 #[test]
 fn a_party_can_bring_the_flame_back() {
-    let mut bot = chapter("enter_area(Area::World, 30, 17, Dir::Down);");
-    bot.visit(bot::MEADOW);
-    assert!(!bot.can_reach(48, 26), "one can walk around the bandit");
-    while !bot.has(bot::BANDIT_BEATEN) {
+    let mut bot = chapter("enter_area(Area::GateRoad, 23, 12, Dir::Down);");
+    bot.visit(bot::BANDIT);
+    assert!(!bot.can_reach(24, 12), "one can walk around the bandit");
+    while !bot.has(bot::flag("BanditBeaten")) {
         bot.train();
         bot.act_at(bot::BANDIT, Button::Right);
     }
-    bot.visit(bot::MEADOW);
-    assert!(bot.can_reach(48, 26), "the bridge is still closed");
-    while !bot.has(bot::CHEST_KEY) {
+    bot.visit(bot::BANDIT);
+    assert!(bot.can_reach(24, 12), "the bridge is still closed");
+    while !bot.has(bot::flag("ChestKey")) {
         bot.act_at(bot::KEY, Button::Up);
     }
-    while !bot.has(bot::GATE_OPEN) {
+    while !bot.has(bot::flag("GateOpen")) {
         bot.act_at(bot::GATE, Button::Up);
     }
-    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
+    bot.fight_at(bot::WYRM, bot::flag("WyrmBeaten"));
     bot.act_at(bot::BRAZIER, Button::Up);
-    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
-    assert!(bot.has(bot::NEWS_HEARD), "nobody brought the news");
+    assert!(bot.has(bot::flag("FlameBack")), "the brazier is still cold");
+    assert!(bot.has(bot::flag("NewsHeard")), "nobody brought the news");
 }
 
 /// From the news to the town beyond the sea, and back over it.
@@ -168,10 +245,18 @@ fn a_party_can_sail_away() {
     );
     bot.train();
     bot.act_at(bot::KING, Button::Up);
-    assert!(bot.has(bot::HAS_BOAT), "the king kept his boat");
+    assert!(bot.has(bot::flag("HasBoat")), "the king kept his boat");
     bot.sail_away();
     bot.act_at(bot::KEEPER, Button::Up);
-    assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    assert!(
+        bot.has(bot::flag("MetKeeper")),
+        "Saltmere has nothing to tell"
+    );
+    bot.act_at(bot::JORUN, Button::Left);
+    assert!(
+        bot.has(bot::flag("HeardOfCities")),
+        "the boy is still out there"
+    );
     bot.sail_home();
 }
 
@@ -181,7 +266,7 @@ fn a_beaten_party_can_sail_home() {
     let mut bot = chapter(
         "set(Flag::HasBoat);
         set(Flag::MetKeeper);
-        here = Area::Coast;
+        here = Area::Lake;
         run(wake_up);",
     );
     bot.sail_home();
@@ -204,10 +289,10 @@ fn is_dark(machine: &dyn Machine) -> bool {
     pixels.all(|p| p[..3].iter().all(|part| *part < 16))
 }
 
-/// From the title through the dice to the village, where the party walks.
+/// From the title through the dice, and past the gentleman at the gate, to the village, where the party walks.
 fn starts(target: Target) {
     let mut machine = game(target, main_file());
-    let sound = press_on(machine.as_mut(), 1100);
+    let sound = press_on(machine.as_mut(), 1500);
     let loud = sound.iter().any(|s| s[0].abs() > 0.02);
     assert!(loud, "{} is silent", target.title());
     assert!(!is_dark(machine.as_ref()), "{} is dark", target.title());
@@ -227,7 +312,7 @@ fn starts(target: Target) {
 fn fights(target: Target) {
     let mut machine = opens_with(
         target,
-        "enter_area(Area::World, 14, 26, Dir::Down);
+        "enter_area(Area::GateRoad, 24, 25, Dir::Down);
         if battle(Group::Woods) { fade_out(); wait(30000); }",
         "",
     );

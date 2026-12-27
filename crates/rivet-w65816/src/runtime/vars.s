@@ -60,6 +60,7 @@ STREAM_LEAVES = $237A   ; and how many this one has for the canvas after them
 STREAM_NOW = $237C      ; the number of the frame being drawn
 STREAM_OF = $237E       ; the record of the image being drawn, or 0
 STAGE = $2380
+CANVAS_STARVED = $2382  ; nonzero if frames left the canvas next to nothing (streams.s)
 LISTED_FRONT = $2330    ; a word per row: not 0 if a cell of it is in CELLS,
 LISTED_BACK = $23B0     ; or came when that was full
 CELLS = $2400           ; up to 256 changed cells to send

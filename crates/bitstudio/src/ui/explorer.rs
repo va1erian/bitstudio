@@ -23,6 +23,7 @@ fn icon(node: &Node) -> Lucide {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
         FileKind::Level => Lucide::Box,
+        FileKind::Wave => Lucide::Volume2,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
         FileKind::Text if is_sound_file(&node.name) => Lucide::Disc,
         FileKind::Text => Lucide::FileText,
@@ -140,7 +141,8 @@ impl Studio {
         };
         let outcome = match kind {
             FileKind::Map | FileKind::Level => self.asset_editors.open_window(ui, file),
-            _ => self.open_picture(file),
+            FileKind::Wave => self.open_wave(name),
+            FileKind::Picture | FileKind::Text => self.open_picture(file),
         };
         if let Err(problem) = outcome {
             self.open_form(Form::message("Cannot open the file", &problem), ui);
@@ -298,10 +300,9 @@ impl Studio {
             self.code_is_newer();
         }
         for index in 0..self.tabs.len() {
-            let Some(page) = self.tabs[index].text_mut() else {
+            let Some(name) = self.tabs[index].movable_name() else {
                 continue;
             };
-            let name = &mut page.document.name;
             if name == from {
                 name.clone_from(&to);
             } else if let Some(rest) = name.strip_prefix(&format!("{from}/")) {

@@ -25,3 +25,4 @@ mod review;
 mod snapshots;
 mod sound;
 mod space;
+mod wave;

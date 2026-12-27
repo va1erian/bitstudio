@@ -103,3 +103,21 @@ music BATTLE_SONG {
         notes: "kick . hat . snare . hat kick kick . hat . snare . hat .",
     }
 }
+
+// The two bells of Saltmere, and a boat that meets a rock.
+sound LEFT_BELL { instrument: DEEP_BELL, volume: 15, speed: 10, notes: "G3 G4 - - - -" }
+sound RIGHT_BELL { instrument: DEEP_BELL, volume: 15, speed: 10, notes: "D4 D5 - - - -" }
+sound SPLASH { instrument: noise, volume: 12, speed: 4, decay: 1, slide: -20, notes: "C5 G4 C4 -" }
+
+// Embers: one comes, one goes into an order, one is borrowed, and a foe takes what it is owed.
+// Then a blow that is announced, one that is stopped in time, and somebody who falls.
+sound EMBER_COMES { instrument: bell, volume: 12, speed: 3, notes: "E5 B5 E6" }
+sound STOKE { instrument: noise, volume: 12, speed: 6, decay: 1, slide: 20, notes: "C3 G3 -" }
+sound BORROW { instrument: DEEP_BELL, volume: 13, speed: 6, slide: -8, notes: "E5 C5 A4 -" }
+sound COLLECT { instrument: growl, volume: 14, speed: 5, slide: 16, notes: "C3 F3" }
+sound WARNING { instrument: reed, volume: 14, speed: 8, notes: "A3 A#3 A3 A#3 -" }
+sound BREAK { volume: 15, speed: 5, notes: "PUNCH snare THUNDER - - -" }
+sound FALL { instrument: growl, volume: 12, speed: 6, decay: 1, slide: -30, notes: "C4 G3 C3" }
+// Hearthrow: a broom, two strokes at a time, near and far away.
+sound SWEEP { instrument: noise, volume: 8, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
+sound FAR_SWEEP { instrument: noise, volume: 4, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }

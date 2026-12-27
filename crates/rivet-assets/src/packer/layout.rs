@@ -1,5 +1,7 @@
 //! Numbering and encoding the tiles, within each target's video memory.
 
+use std::collections::HashMap;
+
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Load, Stage};
 use rivet_mir::census::{Census, Content, Sheet};
@@ -176,7 +178,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     let mut letter_cell = 0;
     if let Some(letters) = &packer.letters {
         let place = &tile_places[letters.font.0][0];
-        assets.lettering = lettering::pictures(packer, letters, place, letter_room.first);
+        assets.lettering = lettering::pictures(packer, letters, place, &letter_room);
         letter_cell = target.cell(assets.lettering.first, place.palette as u16);
     }
     Ok(Packed {
@@ -254,15 +256,36 @@ fn store(
 /// Tiles as they are stored, and what each stage loads of them.
 type Pool = (Vec<u8>, Vec<Vec<Load>>);
 
+/// A part that has the same tiles as an earlier one, as a recoloured copy of
+/// a sheet does, is not stored again. Its tiles may be in another order: the
+/// numbers they have in video memory depend on the sheet's neighbours.
 fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetError> {
     let mut bytes = Vec::new();
     let mut loads: Vec<Vec<Load>> = vec![Vec::new(); stages];
+    // The first tile and the tiles of each stored part, by its tiles in any order.
+    let mut stored: HashMap<Vec<Tile>, (usize, Vec<Tile>)> = HashMap::new();
     for part in parts {
-        for (to, pixels) in &part.tiles {
-            let from = u16::try_from(bytes.len() / TILE_BYTES).map_err(|_| {
+        let tiles: Vec<Tile> = part.tiles.iter().map(|&(_, pixels)| pixels).collect();
+        let mut key = tiles.clone();
+        key.sort_unstable();
+        let known = stored.get(&key);
+        let next = bytes.len() / TILE_BYTES;
+        for (i, (to, pixels)) in part.tiles.iter().enumerate() {
+            let at = match known {
+                // At the same place in the part if it can, so that one load
+                // takes many tiles.
+                Some((first, there)) if there[i] == *pixels => first + i,
+                Some((first, there)) => {
+                    first + there.iter().position(|t| t == pixels).unwrap_or_default()
+                }
+                None => {
+                    push_tile(&mut bytes, pixels, target);
+                    next + i
+                }
+            };
+            let from = u16::try_from(at).map_err(|_| {
                 AssetError::new("the graphics of all stages take more than 65536 tiles")
             })?;
-            push_tile(&mut bytes, pixels, target);
             let to = *to as u16;
             for (stage, loads) in loads.iter_mut().enumerate() {
                 if !part.stages.contains(stage) {
@@ -275,6 +298,9 @@ fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetErro
                     _ => loads.push(Load { from, to, count: 1 }),
                 }
             }
+        }
+        if known.is_none() {
+            stored.insert(key, (next, tiles));
         }
     }
     Ok((bytes, loads))
