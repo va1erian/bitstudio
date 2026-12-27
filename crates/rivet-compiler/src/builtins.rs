@@ -278,7 +278,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "screen", "the picture"),
     space("", "vec", "(x: fix, y: fix, z: fix) -> vec"),
     space("", "Turn", "{ yaw: u16, pitch: u16, roll: u16 }"),
-    space("", "Model", "{ mesh, tint: color }"),
+    space("", "Model", "{ mesh, tint: color, behind: fix }"),
     space(
         "",
         "Board",

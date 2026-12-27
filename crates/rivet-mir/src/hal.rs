@@ -93,13 +93,15 @@ pub enum HalOp {
     /// mesh's own `x`, `y` and `z` add to each of those, row by row, with 4096 for 1;
     /// the place is in 16.16 fixed point.
     Transform,
-    /// `(mesh U16, tint U16)`: adds a mesh of
+    /// `(mesh U16, tint U16, behind U16)`: adds a mesh of
     /// [`Space::meshes`](crate::space::Space::meshes) to the frame, its colours times
     /// the tint. Faces that look away are left out, and so are those with a corner 256
     /// units away or farther. What is nearer than `Lens` / 512 units, or far beside the
     /// picture, is cut off. They are drawn from the farthest to the nearest, by the mean
     /// depth of their corners in steps of a quarter of a unit; of those in one step, the
-    /// last is drawn first.
+    /// last is drawn first. `behind` is how many steps farther away they are sorted than
+    /// they are, less than [`MOST_BEHIND`](crate::space::MOST_BEHIND): for a floor, whose
+    /// faces would cover the feet of what stands on their farther half.
     Mesh,
     /// `(distance U16)`: how far away the picture is for the camera, in pixels: the
     /// larger, the narrower is what it sees. 1..=1024, and 256 at first.
@@ -163,7 +165,7 @@ impl HalOp {
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Transform => &TRANSFORM,
-            HalOp::Mesh => &[Ty::U16, Ty::U16],
+            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16],
             HalOp::Lens => &[Ty::U16],
             HalOp::Light => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Backdrop => &[Ty::U16],

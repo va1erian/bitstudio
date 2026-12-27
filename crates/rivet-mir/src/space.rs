@@ -15,6 +15,9 @@ pub const DEPTHS: usize = 1024;
 /// How much farther away each of them is than the one before.
 pub const DEPTH: i32 = 0x1_0000 / DEPTHS as i32;
 
+/// By how many depths a mesh can be sorted behind where it is: less than this.
+pub const MOST_BEHIND: usize = 64;
+
 /// The most points of a mesh.
 pub const MAX_POINTS: usize = 1024;
 

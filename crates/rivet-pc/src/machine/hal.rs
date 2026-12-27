@@ -129,7 +129,7 @@ impl State {
                 None
             }
             H::Mesh => {
-                if !self.scene()?.add_mesh(a as usize, b as u16) {
+                if !self.scene()?.add_mesh(a as usize, b as u16, c as u16) {
                     return Err(format!("there is no mesh {a}"));
                 }
                 None

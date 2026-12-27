@@ -71,8 +71,8 @@ impl Scene {
         fits
     }
 
-    /// Adds a mesh.
-    pub fn mesh(&mut self, mesh: &Mesh, tint: u16) {
+    /// Adds a mesh, which is sorted so many depths behind where it is.
+    pub fn mesh(&mut self, mesh: &Mesh, tint: u16, behind: u16) {
         let mut seen = std::mem::take(&mut self.seen);
         seen.clear();
         let (view, fog) = (self.view, self.fog);
@@ -88,6 +88,7 @@ impl Scene {
         for (depth, parts) in mesh.faces.iter().filter_map(|face| around.place(face)) {
             for layers in parts {
                 if self.take(layers.iter().map(Placed::words).sum()) {
+                    let depth = depth + usize::from(behind);
                     self.faces
                         .extend(layers.into_iter().map(|face| (depth, face)));
                 }
@@ -171,7 +172,7 @@ mod tests {
     fn a_square_is_where_it_should_be() {
         let mut scene = Scene::new(320, 240);
         scene.transform(UPRIGHT, at(4));
-        scene.mesh(&square([255; 3]), WHITE);
+        scene.mesh(&square([255; 3]), WHITE, 0);
         let picture = drawn(&mut scene);
         let lit = picture.pixels().iter().filter(|pixel| **pixel != 0);
         assert_eq!(lit.count(), 128 * 128);
@@ -186,7 +187,7 @@ mod tests {
     fn what_looks_away_is_not_drawn() {
         let mut scene = Scene::new(320, 240);
         scene.transform([[-4096, 0, 0], [0, -4096, 0], [0, 0, -4096]], at(4));
-        scene.mesh(&square([255; 3]), WHITE);
+        scene.mesh(&square([255; 3]), WHITE, 0);
         assert_eq!(middle(&drawn(&mut scene)), 0);
     }
 
@@ -197,7 +198,7 @@ mod tests {
             for z in order {
                 scene.transform(UPRIGHT, at(z));
                 let red = if z == 3 { 248 } else { 0 };
-                scene.mesh(&square([red, 248, 0]), WHITE);
+                scene.mesh(&square([red, 248, 0]), WHITE, 0);
             }
             assert_eq!(middle(&drawn(&mut scene)), 0x3FF, "{order:?}");
         }
@@ -207,9 +208,22 @@ mod tests {
     fn of_two_as_deep_the_first_covers_the_last() {
         let mut scene = Scene::new(320, 240);
         scene.transform(UPRIGHT, at(4));
-        scene.mesh(&square([248, 0, 0]), WHITE);
-        scene.mesh(&square([0, 248, 0]), WHITE);
+        scene.mesh(&square([248, 0, 0]), WHITE, 0);
+        scene.mesh(&square([0, 248, 0]), WHITE, 0);
         assert_eq!(middle(&drawn(&mut scene)), 0x1F);
+    }
+
+    #[test]
+    fn a_floor_can_be_sorted_behind_what_stands_on_it() {
+        for (behind, shown) in [(3, 0x1F), (4, 0x1F), (5, 0x3E0)] {
+            let mut scene = Scene::new(320, 240);
+            scene.transform(UPRIGHT, at(4));
+            scene.mesh(&square([248, 0, 0]), WHITE, behind);
+            // Four steps of a quarter behind it.
+            scene.transform(UPRIGHT, at(5));
+            scene.mesh(&square([0, 248, 0]), WHITE, 0);
+            assert_eq!(middle(&drawn(&mut scene)), shown, "{behind}");
+        }
     }
 
     #[test]
@@ -220,7 +234,7 @@ mod tests {
         scene.fog(4 * 256, 8 * 256);
         let mut shown = |z| {
             scene.transform(UPRIGHT, at(z));
-            scene.mesh(&square([0; 3]), WHITE);
+            scene.mesh(&square([0; 3]), WHITE, 0);
             let count = scene.faces.len();
             (count, middle(&drawn(&mut scene)))
         };
@@ -236,7 +250,7 @@ mod tests {
         let mut scene = Scene::new(320, 240);
         let turn = [[0, 0, -4096], [0, -4096, 0], [32767, 0, 0]];
         scene.transform(turn, [-2 << 16, 0, 0]);
-        scene.mesh(&square([255; 3]), WHITE);
+        scene.mesh(&square([255; 3]), WHITE, 0);
         let picture = drawn(&mut scene);
         let lit = |x: usize, y: usize| picture.pixels()[y * 320 + x] != 0;
         for (x, y, wanted) in [
@@ -257,7 +271,7 @@ mod tests {
         scene.transform(UPRIGHT, at(4));
         let mesh = square([255; 3]);
         for _ in 0..FRAME_WORDS {
-            scene.mesh(&mesh, WHITE);
+            scene.mesh(&mesh, WHITE, 0);
         }
         // Six words each, as long as there is room for thirteen.
         assert_eq!(scene.faces.len(), (FRAME_WORDS - MOST_WORDS) / 6 + 1);
@@ -275,7 +289,7 @@ mod tests {
             for z in extremes {
                 scene.transform([[i16::MIN; 3], [i16::MAX; 3], [i16::MIN; 3]], [x, z, z]);
                 scene.light([i16::MIN; 3], WHITE, WHITE);
-                scene.mesh(&square([255; 3]), WHITE);
+                scene.mesh(&square([255; 3]), WHITE, 0);
                 scene.draw(&[], &mut picture);
                 scene.clear();
             }

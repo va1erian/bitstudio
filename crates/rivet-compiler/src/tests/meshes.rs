@@ -73,7 +73,7 @@ fn meshes_share_their_pictures() {
     // Faces without a texture come first.
     let textures = space.meshes[0].faces.iter().map(|face| face.texture);
     assert_eq!(textures.collect::<Vec<_>>(), [None, Some(0)]);
-    assert_eq!(uses(source, HalOp::Mesh), [[1, 0x1F]]);
+    assert_eq!(uses(source, HalOp::Mesh), [[1, 0x1F, 0]]);
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn what_cannot_be_seen_is_not_drawn() {
 #[test]
 fn models_are_drawn_where_they_are() {
     let source = format!(
-        "{TOP} on start {{ spawn(Pos {{ at: vec(1.0, 2.0, 9.0) }}, Model {{ mesh: SQUARE }});
+        "{TOP} on start {{ spawn(Pos {{ at: vec(1.0, 2.0, 9.0) }}, Model {{ mesh: SQUARE, behind: 2.5 }});
             spawn(Pos {{ at: vec(0.0, 0.0, 9.0) }}, Turn {{ yaw: 16384 }},
                 Model {{ mesh: SQUARE, tint: color(255, 0, 0) }});
             spawn(Pos {{ at: vec(0.0, 0.0, 9.0) }}); }}
@@ -251,8 +251,8 @@ fn models_are_drawn_where_they_are() {
     );
     let calls = run(&compiled(&source), 1, &[]).calls;
     let of = |op| calls.iter().filter(move |(found, _)| *found == op);
-    let tints: Vec<_> = of(HalOp::Mesh).map(|(_, args)| args[1]).collect();
-    assert_eq!(tints, [0x1F, 0x7FFF]);
+    let drawn: Vec<_> = of(HalOp::Mesh).map(|(_, args)| &args[1..]).collect();
+    assert_eq!(drawn, [[0x1F, 0], [0x7FFF, 10]]);
     let places: Vec<_> = of(HalOp::Transform)
         .map(|(_, a)| [a[0], a[9], a[10], a[11]])
         .collect();

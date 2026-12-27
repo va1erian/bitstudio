@@ -47,7 +47,7 @@ fn boards_face_the_camera_and_begin_again_after_the_last_frame() {
     };
     assert_eq!(turn[..9], [2048, 0, 0, 0, -2048, 0, 0, 0, 2048]);
     assert_eq!(turn[9..], [0, 65536, 9 * 65536]);
-    assert_eq!(*mesh, [1 + 11 % 8, 0x1F]);
+    assert_eq!(*mesh, [1 + 11 % 8, 0x1F, 0]);
 }
 
 #[test]
@@ -64,9 +64,9 @@ fn light_leaves_boards_alone_and_comes_back_after_them() {
     let expected = [
         (HalOp::Light, sun.to_vec()),
         (HalOp::Light, none.to_vec()),
-        (HalOp::Mesh, vec![1, 0x7FFF]),
+        (HalOp::Mesh, vec![1, 0x7FFF, 0]),
         (HalOp::Light, sun.to_vec()),
-        (HalOp::Mesh, vec![0, 0x7FFF]),
+        (HalOp::Mesh, vec![0, 0x7FFF, 0]),
     ];
     assert_eq!(found, expected);
 }

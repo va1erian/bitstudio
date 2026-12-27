@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
-use rivet_mir::space::{DEPTHS, FRAME_WORDS, MOST_WORDS, Space};
+use rivet_mir::space::{DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, Space};
 use rivet_mir::{Program, Target};
 
 use crate::font::{self, Sheet};
@@ -71,7 +71,7 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
 fn runtime(space: &Space, video: &VideoMemory) -> String {
     let constants = [
         ("STACK", STACK),
-        ("DEPTHS", DEPTHS as u32),
+        ("DEPTHS", (DEPTHS + MOST_BEHIND) as u32),
         ("FRAME_WORDS", FRAME_WORDS as u32),
         ("MOST_WORDS", MOST_WORDS as u32),
         ("BLANKS", space.blanks.into()),

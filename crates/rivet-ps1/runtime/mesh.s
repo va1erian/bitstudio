@@ -126,14 +126,15 @@ hal_light:
     bnez    t1, .part
     jr      ra
 
-; HalOp::Mesh: a0 is its number, a1 the colour that it is tinted with.
+; HalOp::Mesh: a0 is its number, a1 the colour that it is tinted with, a2 how many entries
+; of the table it is sorted behind where it is.
 ;
 ; The loops of the faces have the next face in a0, how many there are in a1, the end of
 ; the list in a2, its table in a3, and in t8 the last place where there is room. t9 is
 ; $00FFFFFF. s0 is where the points are as they are seen, s1 whether nothing is odd about
 ; any of them, and s2 how much farther on they are as they are in the program.
 hal_mesh:
-    addiu   sp, sp, -36
+    addiu   sp, sp, -40
     sw      s0, 0(sp)
     sw      s1, 4(sp)
     sw      s2, 8(sp)
@@ -143,6 +144,7 @@ hal_mesh:
     sw      s6, 24(sp)
     sw      s7, 28(sp)
     sw      ra, 32(sp)
+    sw      a2, 36(sp)
 
     ; Where the light comes from, as the mesh sees it.
     la      t0, turn
@@ -308,6 +310,9 @@ hal_mesh:
 .faces:
     lw      a2, next
     lw      a3, list
+    lw      at, 36(sp)              ; as if its table began later
+    sll     at, at, 2
+    addu    a3, a3, at
     lw      t8, last
     li      t9, $00FFFFFF
 ; The next faces that are alike.
@@ -328,5 +333,5 @@ mesh_full:
     lw      s1, 4(sp)
     lw      s2, 8(sp)
     lw      s3, 12(sp)
-    addiu   sp, sp, 36
+    addiu   sp, sp, 40
     jr      ra

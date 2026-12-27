@@ -148,6 +148,12 @@ fn __lit(row: u16) -> i16 {
 
 // `space.draw`: a mesh, turned, with its middle at a place.
 fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color) {
+    __draw_mesh(what, at, yaw, pitch, roll, tint, 0.0);
+}
+
+fn __draw_mesh(
+    what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color, behind: fix,
+) {
     if __SHOWS_HALF && __unseen { return; }
     __open_eyes();
     let place = __seen_place(at);
@@ -159,7 +165,8 @@ fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: colo
         __seen_turn(6, 0), __seen_turn(6, 1), __seen_turn(6, 2),
         place.x, place.y, place.z,
     );
-    hal::mesh(what, tint);
+    // In quarters of a unit.
+    hal::mesh(what, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
 }
 
 // `space.board`: a picture that stands on a place and faces the camera.
@@ -188,7 +195,7 @@ fn __board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
     if __is_out(place, __REACHES[shown] * scale * 0.25) { return; }
     let turn = (scale * 1024.0) as i16;
     hal::transform(turn, 0, 0, 0, -turn, 0, 0, 0, turn, place.x, place.y, place.z);
-    hal::mesh(shown, tint);
+    hal::mesh(shown, tint, 0 as u16);
 }
 
 // Whether nothing of what reaches so far around a place can be in the picture. A mesh

@@ -8,8 +8,9 @@ struct Pos { at: vec }
 struct Turn { yaw: u16, pitch: u16, roll: u16 }
 
 // The mesh of an entity, drawn at its `Pos` in every frame. White leaves its colours as
-// they are.
-struct Model { mesh: mesh, tint: color = color(255, 255, 255) }
+// they are. Faces are sorted by their distance, and those of a floor should be `behind`
+// what stands on them: they count as so many units farther away, up to 15.
+struct Model { mesh: mesh, tint: color = color(255, 255, 255), behind: fix }
 
 // A picture of an entity that stands on its `Pos` and always faces the camera. It is `size`
 // units high, up to 32, and as wide as it has to be then. Frames begin again after the last.
@@ -21,10 +22,10 @@ struct Board {
 fn __draw() {
     if __SHOWS_HALF && __unseen { return; }
     for (pos: Pos, turn: Turn, model: Model) {
-        __space_draw(model.mesh, pos.at, turn.yaw, turn.pitch, turn.roll, model.tint);
+        __draw_mesh(model.mesh, pos.at, turn.yaw, turn.pitch, turn.roll, model.tint, model.behind);
     }
     for (pos: Pos, model: Model, !Turn) {
-        __space_draw(model.mesh, pos.at, 0, 0, 0, model.tint);
+        __draw_mesh(model.mesh, pos.at, 0, 0, 0, model.tint, model.behind);
     }
     __dim();
     for (pos: Pos, board: Board) {
