@@ -9,7 +9,9 @@ use super::{logs, messages, try_compile, try_sounds};
 fn at_line(source: &str) -> (usize, String) {
     let problems = try_compile(source, Target::Pc).expect_err("it has a problem");
     assert_eq!(problems.len(), 1, "{problems:?}");
-    let line = source[..problems[0].span.start as usize].lines().count();
+    let line = source[..problems[0].at.span().unwrap().start as usize]
+        .lines()
+        .count();
     (line, problems[0].message.clone())
 }
 
@@ -108,7 +110,7 @@ fn a_pool_that_is_too_large_is_reported_where_it_crossed_the_limit() {
         .collect();
     let problems = try_sounds(&sounds, "", Target::Pc).expect_err("too large");
     assert_eq!(problems.len(), 1, "{problems:?}");
-    let span = problems[0].span;
+    let span = problems[0].at.span().unwrap();
     assert_eq!(span.file, 1);
     // 32 KiB hold the step before the first sound and those of 31 sounds.
     let name = &sounds[span.start as usize..span.end as usize];
@@ -124,7 +126,7 @@ fn a_chain_that_is_too_long_is_reported_in_the_program() {
     source += "fn f125() { front.text(2, 2, \"A\"); }\non start { f0(); }";
     let problems = try_compile(&source, Target::Pc).expect_err("too deep");
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert_eq!(problems[0].span.file, 0, "{problems:?}");
+    assert_eq!(problems[0].at.span().unwrap().file, 0, "{problems:?}");
 }
 
 #[test]

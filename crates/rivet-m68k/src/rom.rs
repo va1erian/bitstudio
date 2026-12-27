@@ -161,14 +161,21 @@ fn append_samples(
     }
 }
 
+/// The most that a program may take of its cartridge.
+fn rom_limit(saves: bool) -> usize {
+    if saves { MAX_SAVING_ROM } else { MAX_ROM }
+}
+
 /// Pads to a power of two and writes the ROM end address and checksum.
 fn finish(mut bytes: Vec<u8>, saves: bool) -> Result<Vec<u8>, BuildError> {
     let size = bytes.len().max(MIN_ROM).next_power_of_two();
-    if size > MAX_ROM {
-        return Err(BuildError::RomTooLarge(bytes.len()));
-    }
-    if saves && size > MAX_SAVING_ROM {
-        return Err(BuildError::NoRoomToSave(bytes.len()));
+    if size > rom_limit(saves) {
+        let refusal = if saves {
+            BuildError::NoRoomToSave
+        } else {
+            BuildError::RomTooLarge
+        };
+        return Err(refusal(bytes.len()));
     }
     bytes.resize(size, 0);
     let end = (size - 1) as u32;
@@ -198,7 +205,7 @@ fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32, sample
         ("Maps, texts and tables", pictures - data - sounds),
         ("Library", code),
     ];
-    Area::new(Memory::Rom, MAX_ROM as u32, parts)
+    Area::new(Memory::Rom, rom_limit(program.saves()) as u32, parts)
 }
 
 pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {

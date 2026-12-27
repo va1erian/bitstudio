@@ -17,6 +17,10 @@ use crate::{EditorError, EditorWindow};
 /// The window's size at 96 dpi.
 const SIZE: (f32, f32) = (1100.0, 720.0);
 
+/// How often the window looks at its file. Another program writes it while
+/// this window is in the background, where no input says so.
+const CHECK_MS: u32 = 1000;
+
 /// The messages of a map editor window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MapWindowMsg {
@@ -24,6 +28,8 @@ pub enum MapWindowMsg {
     View(MapMsg),
     /// A key of the editor's, which a field with the keyboard may need.
     Shortcut(MapMsg),
+    /// Time to see whether another program changed the file.
+    CheckFile,
     /// The window's close button.
     Close,
     /// The answer to the open question. "Save changes?": command 0 saves, 1
@@ -64,6 +70,7 @@ impl MapWindow {
         let (mut view, layout) = MapView::new(file, ui.dpi(), on_saved, MapWindowMsg::View);
         ui.root(layout)?;
         ui.on_close(|| Some(MapWindowMsg::Close));
+        ui.every(CHECK_MS, MapWindowMsg::CheckFile);
         ui.on_key(|key, modifiers| map_shortcut(key, modifiers).map(MapWindowMsg::Shortcut));
         view.sync(ui);
         let window = MapWindow {
@@ -197,6 +204,10 @@ impl App for MapWindow {
                     self.ask_changed(ui, false);
                 }
             }
+            MapWindowMsg::CheckFile => {
+                self.view.check_file(ui);
+                self.follow_changes(ui);
+            }
             MapWindowMsg::Close => {
                 self.view.finish_typing(ui);
                 if self.view.has_unsaved_changes() {
@@ -218,6 +229,10 @@ impl Editor for MapWindow {
 
     fn close_message() -> MapWindowMsg {
         MapWindowMsg::Close
+    }
+
+    fn line_message(line: usize) -> Option<MapWindowMsg> {
+        Some(MapWindowMsg::View(MapMsg::ShowLine(line)))
     }
 
     fn reload_message() -> Option<MapWindowMsg> {

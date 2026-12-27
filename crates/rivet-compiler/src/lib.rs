@@ -149,7 +149,7 @@ fn build(
     let mut problems = Vec::new();
     let trees = trees::parse(sources, &mut problems);
     let program = program::lower(&trees, sources, files, options, &mut problems, table);
-    problems.sort_by_key(|p| (p.span.file, p.span.start));
+    problems.sort_by(|a, b| a.at.cmp(&b.at));
     problems.dedup();
     if problems.is_empty() {
         // A mistake of the compiler's, shown here and not by a backend.

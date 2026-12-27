@@ -176,7 +176,7 @@ mod tests {
     fn problems_have_positions() {
         let (_, problems) = lex(0, "let a = 1 $\n\"open");
         assert_eq!(problems.len(), 2);
-        assert_eq!(problems[0].span.start, 10);
+        assert_eq!(problems[0].at.span().unwrap().start, 10);
     }
 
     #[test]

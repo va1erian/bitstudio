@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::machine;
+use common::{machine, project};
 use rivet_machine::Pad;
 use rivet_project::{Target, Unsaved};
 
@@ -79,4 +79,24 @@ fn a_crossed_level_looks_the_same_on_every_machine() {
         let same = boxes(picture) == boxes(&pictures[0]);
         assert!(same, "{} differs from the PC", target.title());
     }
+}
+
+#[test]
+fn a_mistake_in_a_map_is_placed_at_the_line_of_the_map() {
+    let mut files = files();
+    let map = String::from("map 1 1\n.\nthing crate 1 1\nthing nope 1 1\n");
+    files.insert("maps/things.map".into(), map.into_bytes());
+    files.insert("src/main.rv".into(), PROGRAM.into());
+    let problems = project(&files)
+        .check(Target::Pc, &files)
+        .expect_err("it has no thing `nope`");
+    let [problem] = &problems[..] else {
+        panic!("{problems:#?}");
+    };
+    assert_eq!(
+        problem.to_string(),
+        "maps/things.map:4:1: there is no thing `nope`"
+    );
+    let place = problem.place.as_ref().expect("a place");
+    assert_eq!((place.start, place.end), (26, 40), "the bytes of the line");
 }

@@ -109,29 +109,34 @@ impl Envelope {
         f64::from(level) / f64::from(FULL)
     }
 
-    /// The envelope nearest to `loudness`, pairs of a time and a level. Up to
-    /// `free` the recording makes up for what it lacks, if that is not too much,
-    /// and from there on it is as loud as it was then.
-    pub(super) fn nearest(loudness: &[(f64, f64)], free: f64) -> Envelope {
-        let loudest = loudness.iter().fold(1e-9, |max: f64, l| max.max(l.1));
-        let wanted: Vec<(f64, f64)> = loudness
-            .iter()
-            .map(|(time, level)| (*time, decibels(level / loudest).max(FLOOR)))
-            .collect();
-        let all = (0..8).flat_map(|decay| (0..8).map(move |sustain| (decay, sustain)));
-        let all = all.flat_map(|(decay, sustain)| {
+    /// Every envelope there is.
+    fn all() -> impl Iterator<Item = Envelope> {
+        let falls = (0..8).flat_map(|decay| (0..8).map(move |sustain| (decay, sustain)));
+        falls.flat_map(|(decay, sustain)| {
             (0..32).map(move |fade| Envelope {
                 decay,
                 sustain,
                 fade,
             })
-        });
-        let judged = all.map(|envelope| (envelope, envelope.distance(&wanted, free)));
-        let best = judged.min_by(|a, b| a.1.total_cmp(&b.1));
-        best.map_or(Envelope::HELD, |(envelope, _)| envelope)
+        })
     }
 
-    fn distance(self, wanted: &[(f64, f64)], free: f64) -> f64 {
+    /// The envelope nearest to `loudness`, pairs of a time and a level. Up to
+    /// `free` the recording makes up for what it lacks, if that is not too much,
+    /// and from there on it is as loud as it was then.
+    pub(super) fn nearest(loudness: &[(f64, f64)], free: f64) -> Envelope {
+        let wanted = below_loudest(loudness);
+        let start = (Envelope::HELD, f64::INFINITY);
+        let (best, _) = Envelope::all().fold(start, |best, envelope| {
+            let nearer = envelope.distance(&wanted, free, best.1);
+            nearer.map_or(best, |distance| (envelope, distance))
+        });
+        best
+    }
+
+    /// How far it is from `wanted`, or nothing once that is no less than `limit`: most
+    /// are so from the first times on.
+    fn distance(self, wanted: &[(f64, f64)], free: f64, limit: f64) -> Option<f64> {
         let own = |time| decibels(self.level(time)).max(FLOOR);
         let turn = wanted.partition_point(|w| w.0 < free).min(wanted.len() - 1);
         let gain = wanted[turn].1 - own(wanted[turn].0);
@@ -145,9 +150,21 @@ impl Envelope {
             // What is quiet matters less.
             off * off * 10f64.powf(level / 40.0)
         };
-        let errors = wanted.iter().enumerate().map(error);
-        errors.sum::<f64>() + 100.0 * (gain - ROOM).max(0.0).powi(2)
+        let mut errors = wanted.iter().enumerate().map(error);
+        let sum = errors.try_fold(0.0, |sum, error| {
+            let sum = sum + error;
+            (sum < limit).then_some(sum)
+        })?;
+        let distance = sum + 100.0 * (gain - ROOM).max(0.0).powi(2);
+        (distance < limit).then_some(distance)
     }
+}
+
+/// Times and levels with the levels in decibels, of which 0 is the loudest.
+fn below_loudest(loudness: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let loudest = loudness.iter().fold(1e-9, |max: f64, l| max.max(l.1));
+    let below = |(time, level): &(f64, f64)| (*time, decibels(level / loudest).max(FLOOR));
+    loudness.iter().map(below).collect()
 }
 
 /// The `GAIN` register that has a note fall by 20 decibels in `seconds`.
@@ -176,6 +193,27 @@ mod tests {
         let times = (0..200).map(|i| f64::from(i) * 0.01);
         let loudness: Vec<(f64, f64)> = times.map(|t| (t, 500.0 * own.level(t))).collect();
         assert_eq!(Envelope::nearest(&loudness, 0.1), own);
+    }
+
+    #[test]
+    fn giving_up_early_finds_the_same_envelope() {
+        // Swelling, falling in two parts, and none that the chip has.
+        let shapes: [fn(f64) -> f64; 3] = [
+            |t| (-0.5 * t).exp() * (8.0 * t).min(1.0),
+            |t| 0.7 * (-9.0 * t).exp() + 0.3 * (-0.4 * t).exp(),
+            |t| 0.6 + 0.4 * (7.0 * t).sin(),
+        ];
+        for (shape, free) in shapes.iter().flat_map(|s| [(s, 0.03), (s, 0.3)]) {
+            let times = (0..100).map(|i| f64::from(i) * 0.015);
+            let loudness: Vec<(f64, f64)> = times.map(|t| (t, shape(t))).collect();
+            let wanted = below_loudest(&loudness);
+            let distance = |e: &Envelope| e.distance(&wanted, free, f64::INFINITY);
+            let nearest = Envelope::all().min_by(|a, b| {
+                let [a, b] = [a, b].map(|e| distance(e).expect("no limit"));
+                a.total_cmp(&b)
+            });
+            assert_eq!(Some(Envelope::nearest(&loudness, free)), nearest);
+        }
     }
 
     #[test]

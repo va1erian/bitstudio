@@ -101,22 +101,36 @@ fn no_row_is_lost_when_the_upload_runs_past_the_blank() {
 
 #[test]
 fn a_cell_written_with_its_own_value_is_not_uploaded_again() {
-    // The changed-row bits are at $48: four words.
-    let dirty = |writes: Vec<Stmt>| {
+    // What the next blank will send (`vars.s`): the bits of whole rows are at $48, four
+    // words. The list of cells is at $2400, with its length in bytes at $23A8, and a
+    // word for each row of the front layer that is in it is at $2330.
+    let sent = |writes: Vec<Stmt>| {
         let mut built = program::program(vec![], vec![], vec![program::entry(vec![], writes)]);
         built.assets = assets::assets();
         let rom = rivet_w65816::build(&built).unwrap_or_else(|e| panic!("{e}"));
         let mut bus = Bus::new(&rom.bytes);
         init_globals(&built, &rom, &mut bus);
         run(&rom, &built, &mut bus);
-        bus.ram[0x48..0x50].to_vec()
+        let word = |at: usize| u16::from_le_bytes([bus.ram[at], bus.ram[at + 1]]);
+        assert_eq!(bus.ram[0x48..0x50], [0; 8], "`SetCell` marks no row itself");
+        let front: Vec<usize> = (0..32).filter(|r| word(0x2330 + 2 * r) != 0).collect();
+        (word(0x23A8), [word(0x2400), word(0x2402)], front)
     };
     let unchanged = vec![assets::set_cell(0, 3, 5, 0), assets::set_cell(1, 3, 6, 0)];
-    assert_eq!(dirty(unchanged), [0; 8]);
-    assert_eq!(
-        dirty(vec![assets::set_cell(1, 3, 6, 7)]),
-        [0, 0, 0, 0, 64, 0, 0, 0]
-    );
+    assert_eq!(sent(unchanged), (0, [0, 0], vec![]));
+    // The front's map is at word $4000 of video memory, with 32 cells in a row.
+    let changed = assets::set_cell(1, 3, 6, 7);
+    let once = (4, [0x4000 + 6 * 32 + 3, 7], vec![6]);
+    assert_eq!(sent(vec![changed.clone()]), once);
+    assert_eq!(sent(vec![changed.clone(), changed.clone()]), once);
+    // With a full list a cell counts as one too many, but only if it changes.
+    let fill = |end: Stmt| {
+        let cells = (0..256).map(|i| assets::set_cell(0, i % 64, i / 64, 1));
+        let (bytes, _, front) = sent(cells.chain([end]).collect());
+        (bytes, front)
+    };
+    assert_eq!(fill(assets::set_cell(1, 3, 6, 0)), (1024, vec![]));
+    assert_eq!(fill(changed), (1028, vec![6]));
 }
 
 #[test]

@@ -86,7 +86,8 @@ let mut game = Game {};
 ```
 
 A `let` outside of functions is a constant: it can give an array its length, and
-`PRIMES.len()` is one too. With `mut` it is a global variable, which every part of
+`PRIMES.len()` is one too. Like a number written out, the length of an array
+takes the type of what it meets, so `PRIMES.len() > i` is fine for a `u8` `i`. With `mut` it is a global variable, which every part of
 the program can read and change. The type may be left out where the value settles
 it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
 a `Mode`. An array needs its type.

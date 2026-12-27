@@ -69,6 +69,10 @@ fn costs_of_common_operations() {
         ),
         ("set_cell", "back.put(i as i16, 3, blank);"),
         (
+            "set_cell, changed",
+            "back.put((i & 63) as i16, (i >> 6) as i16, blank + 1);",
+        ),
+        (
             "random tile put",
             "back.put((i & 63) as i16, (i >> 6) as i16, (blank + random(8)));",
         ),

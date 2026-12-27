@@ -55,6 +55,29 @@ struct Loop {
     offset: i16,
 }
 
+/// How a note is cut to a length, known before anything is recorded.
+struct Cut {
+    /// The samples before what repeats.
+    start: usize,
+    repeat: Loop,
+    /// Whether the note is over by then, so that a block of silence repeats.
+    over: bool,
+}
+
+impl Loop {
+    /// Samples per second.
+    fn rate(&self) -> f64 {
+        self.length as f64 / self.seconds
+    }
+}
+
+impl Cut {
+    /// All its samples.
+    fn length(&self) -> usize {
+        self.start + if self.over { BLOCK } else { self.repeat.length }
+    }
+}
+
 impl Note {
     pub(super) fn listen(patch: &FmPatch, pitch: u16) -> Note {
         let mut voice = Voice::new(patch);
@@ -101,31 +124,41 @@ impl Note {
         Some(after.0)
     }
 
-    /// Records it with a beginning and a repeating part of about `length`.
-    pub(super) fn record(&self, length: Length) -> Recording {
+    fn cut(&self, length: Length) -> Cut {
         let ends = self.end().filter(|end| *end < length.start + length.repeat);
         let repeat = self.repeat(length.repeat);
-        let rate = repeat.length as f64 / repeat.seconds;
-        let blocks = (ends.unwrap_or(length.start) * rate / BLOCK as f64).ceil() as usize;
-        let start = blocks.max(1) * BLOCK;
+        let blocks = ends.unwrap_or(length.start) * repeat.rate() / BLOCK as f64;
+        Cut {
+            start: (blocks.ceil() as usize).max(1) * BLOCK,
+            repeat,
+            over: ends.is_some(),
+        }
+    }
+
+    /// The samples that [`Note::record`] makes at this length.
+    pub(super) fn length(&self, length: Length) -> usize {
+        self.cut(length).length()
+    }
+
+    /// Records it with a beginning and a repeating part of about `length`.
+    pub(super) fn record(&self, length: Length) -> Recording {
+        let cut = self.cut(length);
+        let (start, rate) = (cut.start, cut.repeat.rate());
         let free = start as f64 / rate;
         let envelope = Envelope::nearest(&self.loudness, free);
-        let samples = match ends {
-            Some(_) => {
-                let mut samples = self.flat(start, rate, free, envelope);
-                samples.extend([0.0; BLOCK]);
-                samples
-            }
-            None => {
-                let mut samples = self.flat(start + repeat.length, rate, free, envelope);
-                blend(&mut samples, start);
-                samples
-            }
+        let samples = if cut.over {
+            let mut samples = self.flat(start, rate, free, envelope);
+            samples.resize(cut.length(), 0.0);
+            samples
+        } else {
+            let mut samples = self.flat(cut.length(), rate, free, envelope);
+            blend(&mut samples, start);
+            samples
         };
         Recording {
             samples,
             repeat: start,
-            offset: repeat.offset,
+            offset: cut.repeat.offset,
             envelope,
             release: self.release,
         }
