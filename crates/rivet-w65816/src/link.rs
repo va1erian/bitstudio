@@ -85,6 +85,7 @@ fn runtime(prelude: &str, init: &str, needs: Needs) -> String {
         out.push_str(&select(part, needs));
     }
     out.push_str(include_str!("runtime/math.s"));
+    out.push_str(include_str!("runtime/product.s"));
     out.push_str(&math::products());
     out.push_str(init);
     out
