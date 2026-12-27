@@ -80,8 +80,14 @@ def ember():
     return grid(["................"] * 5 + ["......oo........", ".....oyyo.......", "....oywwyo......", ".....oyyo.......", "......oo........"] + ["................"] * 6, KEY)
 
 
+def slashes():
+    """The mark of a blade as it opens and as it fades. Each is 24 dots wide: the first is cut
+    at its left and the second at its right, where there is nothing."""
+    return np.hstack([slash(0)[:, 8:], slash(1)[:, :24]])
+
+
 def slash(turn):
-    """The mark of a blade: a thin crescent, 32 by 32, that opens and fades."""
+    """One of the two moments of that mark: a thin crescent in 32 by 32 dots."""
     rows, columns = np.indices((32, 32)) + 0.5
     out = blank(32, 32)
     outer = np.hypot(columns - 34, rows - 32)
@@ -107,6 +113,23 @@ STARS = [
 def glint():
     """The two moments of the glitter on a crystal."""
     return np.hstack(STARS)
+
+
+# The colours of a fire that belongs to somebody else, for those of a warm one.
+COOLED = {"red": "deep", "wine": "ink", "ember": "iron", "gold": "sky", "brown": "ink"}
+
+# The place of an ember that is not there.
+SOCKET = grid(["................"] * 9 + ["..kkkkkkkkkkkk..", ".kwttttttttttTk.", ".ktkkkkkkkkkkTk.", "..kttTTTTTTTTk..",
+                                          "...kkTTTTTTkk...", ".....kkkkkk.....", "................"], KEY)
+
+
+def embers():
+    """A cold flame, which the game mirrors to make it flicker, and an empty place for one."""
+    flame = person("flame0")
+    cold = flame.copy()
+    for warm, cool in COOLED.items():
+        cold[flame == INDEX[warm]] = INDEX[cool]
+    return np.hstack([cold, SOCKET])
 
 
 def effects():

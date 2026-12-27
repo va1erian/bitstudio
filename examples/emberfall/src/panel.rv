@@ -1,0 +1,81 @@
+// The windows of a fight: the foes, how the party is doing, and a line of words above.
+
+let PANEL_Y: i16 = 19;
+
+fn draw_panel() {
+    window(LEFT, PANEL_Y, 12, 8);
+    window(LEFT + 12, PANEL_Y, 20, 8);
+    show_foes();
+    show_party();
+}
+
+// The foes that stand. In the light of a beacon one sees how much each has left.
+fn show_foes() {
+    paper(LEFT + 1, PANEL_Y + 1, 10, 6);
+    for i in 0..foes.size {
+        if foes.hp[i] <= 0 { continue; }
+        let y = PANEL_Y + 1 + i * LINE;
+        label(LEFT + 2, y, FOE_NAMES[foes.kind[i]]);
+        if foes.kind[i] == Foe::Vail {
+            label(LEFT + 2, y + 2 * LINE, "Book");
+            tally(LEFT + 6, y + 2 * LINE, villain.lines as i32, 2);
+        }
+        if wards.beacon == 0 || foes.glass[i] { continue; }
+        if foes.size == 1 {
+            tally(LEFT + 2, y + LINE, foes.hp[i] as i32, 3);
+            gauge(LEFT + 6, y + LINE, 5, foes.hp[i], most_health(foes.kind[i]));
+        } else {
+            tally(LEFT + 8, y, foes.hp[i] as i32, 3);
+        }
+    }
+}
+
+fn show_party() {
+    for i in 0..party.size { show_hero(i); }
+}
+
+fn show_hero(i: i16) {
+    let x = LEFT + 13;
+    let y = PANEL_Y + 1 + i * LINE;
+    label(x, y, HERO_NAMES[i]);
+    tally(x + 4, y, hero.hp[i] as i32, 3);
+    gauge(x + 8, y, 6, hero.hp[i], hero.most_hp[i]);
+    if hero.most_mp[i] > 0 {
+        tally(x + 14, y, hero.mp[i] as i32, 2);
+        label(x + 16, y, "MP");
+    }
+}
+
+// ---- The line above ----
+
+// Starts it anew.
+fn note() {
+    paper(LEFT + 1, 1, 30, LINE);
+    pen_area(LEFT + 2, 1, 28, LINE);
+    pen.fast = true;
+}
+
+// Says up to three texts, one after the other.
+fn tell(first: text, second: text, third: text) {
+    note();
+    write(first);
+    write(second);
+    write(third);
+}
+
+// Says what is coming, and how much stops it.
+fn tell_threat(words: text, points: i16) {
+    note();
+    write(words);
+    write(" (");
+    write_number(points as i32);
+    write(")");
+}
+
+// ---- Her offer ----
+
+fn takes_her_gold() -> bool {
+    let yes = ask("Harbourmaster: Two hundred gold, and we call it a draw. Yes?");
+    draw_panel();
+    yes
+}

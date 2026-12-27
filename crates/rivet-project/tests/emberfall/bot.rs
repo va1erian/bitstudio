@@ -21,10 +21,12 @@ pub struct State {
     weakest: i32,
     level: i32,
     can_rise: i32,
+    /// Whether everybody has fallen.
+    fallen: bool,
 }
 
 /// What the probe logs after the flags and their count.
-const FIELDS: usize = 11;
+const FIELDS: usize = 12;
 const EXPLORE: i32 = 1;
 
 /// How many flags the probe logs in one number.
@@ -130,11 +132,16 @@ impl Bot {
         self.state.view == EXPLORE && !self.state.scripted && !self.state.walking
     }
 
-    /// Reads messages, says yes, and strikes the first foe.
+    /// Reads messages, says yes, and strikes the first foe. Only when everybody has fallen it
+    /// says no: it rests, and trains, before it tries a boss again.
     pub fn go_on(&mut self) {
         while !self.free() {
             if self.state.scripted {
-                self.tap(Button::A);
+                self.tap(if self.state.fallen {
+                    Button::B
+                } else {
+                    Button::A
+                });
             } else {
                 self.step(None);
             }
@@ -301,5 +308,6 @@ fn read(fields: &[i32], flags: &[i32]) -> State {
         weakest: fields[8],
         level: fields[9],
         can_rise: fields[10],
+        fallen: fields[11] != 0,
     }
 }

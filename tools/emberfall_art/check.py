@@ -15,7 +15,7 @@ from core import GFX
 from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 SAVES = ["crystal", "crystal_foot", "glint"]
-PARTY = ["fighters", "effects", "slash"]
+PARTY = ["fighters", "effects", "slash", "embers", "digits"]
 
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {

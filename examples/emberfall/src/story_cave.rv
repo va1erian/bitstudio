@@ -50,7 +50,7 @@ fn gate() {
 fn wyrm() {
     talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
-    if !battle(Group::Wyrm) { return; }
+    if !boss(Group::Wyrm) { return; }
     set(Flag::WyrmBeaten);
     talk("Wyrm", "They promised me warmth... I slept, and I was hungry, and a pale hand opened the way.");
     talk("Wyrm", "It sold me your fire. Ask it... who bought the others.");

@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 2;
+let SAVE_VERSION: u8 = 3;
 
 // ---- The crystals ----
 
@@ -30,8 +30,12 @@ let mut near_crystal = Crystal {};
 // ---- Numbers back into things ----
 
 // A number cannot be made an `Item`, so what heroes can wear is looked up here.
-let WEAPONS: [Item; 6] = [Item::Dagger, Item::Staff, Item::Sword, Item::Emberblade, Item::Axe, Item::Pike];
-let ARMORS: [Item; 4] = [Item::Tunic, Item::Mail, Item::Cloak, Item::Plate];
+let WEAPONS: [Item; 9] = [
+    Item::Dagger, Item::Staff, Item::Sword, Item::Emberblade, Item::Axe, Item::Pike, Item::Spear, Item::Sabre, Item::OldIce,
+];
+let ARMORS: [Item; 7] = [
+    Item::Tunic, Item::Mail, Item::Cloak, Item::Plate, Item::MirrorMail, Item::PilotCoat, Item::WhiteCoat,
+];
 
 fn weapon_of(number: u8) -> Item {
     for i in 0..WEAPONS.len() {
@@ -104,8 +108,10 @@ fn record_flags() {
     }
 }
 
-// What is owed, what is next, and the odd dice.
+// What is owed, in embers too, what is next, the spells that were taught, and the odd dice.
 fn record_notebook() {
+    embers.next = save.word(embers.next).clamp(POOL_LEAST, 1);
+    for i in 0..taught.len() { taught[i] = save.flag(taught[i]); }
     chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
     for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }
     for i in 0..AIM_LETTERS {

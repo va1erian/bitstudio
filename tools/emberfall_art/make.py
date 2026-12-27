@@ -98,8 +98,8 @@ def main():
         render(sys.argv[1:])
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
-             "glint": effects.glint(),
-             "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo(),
+             "glint": effects.glint(), "embers": effects.embers(),
+             "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():

@@ -103,3 +103,13 @@ music BATTLE_SONG {
         notes: "kick . hat . snare . hat kick kick . hat . snare . hat .",
     }
 }
+
+// Embers: one comes, one goes into an order, one is borrowed, and a foe takes what it is owed.
+// Then a blow that is announced, one that is stopped in time, and somebody who falls.
+sound EMBER_COMES { instrument: bell, volume: 12, speed: 3, notes: "E5 B5 E6" }
+sound STOKE { instrument: noise, volume: 12, speed: 6, decay: 1, slide: 20, notes: "C3 G3 -" }
+sound BORROW { instrument: bell, volume: 13, speed: 6, slide: -8, notes: "E5 C5 A4 -" }
+sound COLLECT { instrument: growl, volume: 14, speed: 5, slide: 16, notes: "C3 F3" }
+sound WARNING { instrument: reed, volume: 14, speed: 8, notes: "A3 A#3 A3 A#3 -" }
+sound BREAK { volume: 15, speed: 5, notes: "PUNCH snare THUNDER - - -" }
+sound FALL { instrument: growl, volume: 12, speed: 6, decay: 1, slide: -30, notes: "C4 G3 C3" }

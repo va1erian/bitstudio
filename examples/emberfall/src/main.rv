@@ -4,7 +4,13 @@
 // main.rv     the title, and how a game begins
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
-// blows.rv    what fighters do on their turn, and how it looks
+// orders.rv   what each hero is told to do in a round
+// blows.rv    what fighters do on their turn, and the rules of it
+// embers.rv   the pool of embers: stoking and borrowing
+// villains.rv what is special about each foe, and announced blows
+// looks.rv    what a fight looks like: places and moves
+// sparks.rv   what flies in a fight: embers, sparks and numbers
+// panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
 // den.rv      the dice den, a game for gold
 // foes.rv     the monsters and where they live
