@@ -1,7 +1,7 @@
 // Written by tools/emberfall_art: the first tile of each kind of ground, in the
 // order of `Ground`, for each area.
 
-let GROUND_TILES: [i16; 64] = [
+let GROUND_TILES: [i16; 96] = [
     0, 233, 287, 291, 319, 319, 368, 697,
     0, 204, 309, 313, 313, 324, 324, 902,
     0, 90, 90, 90, 90, 90, 90, 259,
@@ -10,7 +10,11 @@ let GROUND_TILES: [i16; 64] = [
     0, 322, 322, 322, 322, 331, 331, 857,
     0, 273, 331, 372, 443, 443, 500, 839,
     0, 152, 227, 227, 227, 231, 260, 442,
+    0, 246, 286, 286, 286, 302, 302, 954,
+    0, 59, 62, 62, 62, 62, 62, 189,
+    0, 76, 103, 121, 121, 121, 143, 201,
+    0, 26, 41, 41, 41, 41, 41, 192,
 ];
 
 // How far the top of a tile, which goes over people, is behind it in its sheet.
-let TOPS: [i16; 8] = [704, 928, 288, 608, 1024, 864, 864, 448];
+let TOPS: [i16; 12] = [704, 928, 288, 608, 1024, 864, 864, 448, 960, 224, 224, 192];

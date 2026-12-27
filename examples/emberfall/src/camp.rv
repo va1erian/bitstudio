@@ -32,6 +32,7 @@ fn draw_camp(x: i16, y: i16, w: i16, h: i16) {
 // The people of the area wait outside the picture, and the party sits down.
 fn make_camp() {
     camping = true;
+    screen.backdrop(color(0, 0, 0));
     for (pos: mut Pos, At) { pos.x = -64.0; }
     // What the windows of the menu cover is left out.
     draw_camp(0, 0, LEFT, 28);
@@ -51,6 +52,7 @@ fn make_camp() {
 
 fn break_camp() {
     camping = false;
+    open_sky();
     for (e: Entity, Camper) { e.despawn(); }
     for (e: Entity, Campfire) { e.despawn(); }
 }

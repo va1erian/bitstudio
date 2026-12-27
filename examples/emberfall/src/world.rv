@@ -10,6 +10,10 @@ let MOUNTAINS = tiles("gfx/mountains.png");
 let CASTLE = tiles("gfx/castle.png");
 let COAST = tiles("gfx/coast.png");
 let HAVEN = tiles("gfx/haven.png");
+let BRIGHTHOLM = tiles("gfx/brightholm.png");
+let PARLOUR = tiles("gfx/parlour.png");
+let GLASS_ROAD = tiles("gfx/glassroad.png");
+let LAMP_HOUSE = tiles("gfx/lamphouse.png");
 // The fireplace of a house where no fire burns.
 let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
@@ -21,6 +25,10 @@ let BANDIT = image("gfx/bandit.png", 24, 32);
 let DEN_FOLK = image("gfx/den_folk.png", 24, 32);
 let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32);
 let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32);
+let BRIGHT_FOLK = image("gfx/bright_folk.png", 24, 32);
+let BRIGHT_HOSTS = image("gfx/bright_hosts.png", 24, 32);
+let ORSOLA = image("gfx/orsola.png", 24, 32);
+let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
 let CAPTAIN = image("gfx/captain.png", 24, 32);
 let CHIEF = image("gfx/chief.png", 24, 32);
 let BOAT = image("gfx/boat.png", 24, 32);
@@ -49,6 +57,12 @@ let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYS
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_COAST = stage(COAST, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, BOAT);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
+let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, THINGS, DIE);
+let IN_PARLOUR = stage(PARLOUR, HEROES, BRIGHT_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_GUILD = stage(PARLOUR, HEROES, ORSOLA, THINGS, DIE);
+let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, THINGS, BOAT, DIE);
+// Orsola comes up when the lamplighter has gone.
+let IN_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, LAMPLIGHTER, ORSOLA, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 
 let WORLD_MAP = map("maps/world.map");
 let VILLAGE_MAP = map("maps/village.map");
@@ -58,25 +72,35 @@ let MOUNTAINS_MAP = map("maps/mountains.map");
 let CASTLE_MAP = map("maps/castle.map");
 let COAST_MAP = map("maps/coast.map");
 let HAVEN_MAP = map("maps/haven.map");
+let BRIGHTHOLM_MAP = map("maps/brightholm.map");
+let PARLOUR_MAP = map("maps/parlour.map");
+let GLASS_ROAD_MAP = map("maps/glassroad.map");
+let LAMP_HOUSE_MAP = map("maps/lamphouse.map");
 
 // In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
-// `Coast` the land beyond the sea and `Haven` its town.
-enum Area { World, Village, House, Cave, Mountains, Castle, Coast, Haven }
+// `Coast` the land beyond the sea and `Haven` its town. `Parlour` is any house of Brightholm.
+enum Area { World, Village, House, Cave, Mountains, Castle, Coast, Haven, Brightholm, Parlour, GlassRoad, LampHouse }
 
-let AREA_MAPS: [map; 8] = [
+let AREA_MAPS: [map; 12] = [
     WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, COAST_MAP, HAVEN_MAP,
+    BRIGHTHOLM_MAP, PARLOUR_MAP, GLASS_ROAD_MAP, LAMP_HOUSE_MAP,
 ];
-let AREA_STAGES: [stage; 8] = [
+let AREA_STAGES: [stage; 12] = [
     IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_COAST, IN_HAVEN,
+    IN_BRIGHTHOLM, IN_PARLOUR, ON_GLASS_ROAD, IN_LAMP_HOUSE,
 ];
-let AREA_SONGS: [music; 8] = [
+let AREA_SONGS: [music; 12] = [
     FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, COAST_SONG, HAVEN_SONG,
+    BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG,
 ];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 8] = [
+let AREA_ENTER: [script; 12] = [
     enter_world, enter_village, none, enter_cave, enter_mountains, enter_castle, enter_coast, enter_haven,
+    enter_brightholm, none, enter_glassroad, enter_lamp_house,
 ];
-let AREA_LEAVE: [script; 8] = [none, leave_village, none, leave_cave, none, none, none, none];
+let AREA_LEAVE: [script; 12] = [
+    none, leave_village, none, leave_cave, none, none, none, none, none, none, none, none,
+];
 
 enum View { Nothing, Explore, Fight }
 
@@ -187,7 +211,8 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
         Area::Mountains => fill_mountains(),
         Area::Castle => fill_castle(),
         Area::Coast => fill_coast(),
-        Area::Haven => {}
+        Area::LampHouse => darken_floors(),
+        Area::Haven | Area::Brightholm | Area::Parlour | Area::GlassRoad => {}
     }
     things.open(AREA_MAPS[area]);
     if x == BESIDE_CRYSTAL { stand_by_crystal(); }
@@ -232,6 +257,7 @@ fn seat_look(seat: i16) -> i16 {
 fn show_area() {
     screen.stage(area_stage());
     screen.backdrop(color(0, 0, 0));
+    open_sky();
     aim_camera();
     scroll_area();
     things.look(camera.x, camera.y);
@@ -256,6 +282,7 @@ fn song_here() -> music {
 // What is in video memory here. The houses from `DEN_HOUSES` on have other people.
 fn area_stage() -> stage {
     if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
+    if here == Area::Parlour { return parlour_stage(); }
     if here == Area::Village && is(Flag::FlameBack) { return IN_LIT_VILLAGE; }
     AREA_STAGES[here]
 }
@@ -265,7 +292,7 @@ fn area_stage() -> stage {
 fn aim_camera() {
     let area = AREA_MAPS[here];
     camera.x = kept_inside(leader[At].x - screen.width / 2 + 8, area.width * 8 - screen.width);
-    camera.y = kept_inside(leader[At].y - screen.height / 2 + 8, area.height * 8 - screen.height);
+    camera.y = kept_inside(leader[At].y - screen.height / 2 + 8, height_of_area() - screen.height);
 }
 
 // Keeps the camera inside the area, and small areas in the middle.
@@ -291,6 +318,10 @@ fn area_tile(cell: i16) -> tile {
         Area::Castle => CASTLE.at(cell),
         Area::Coast => COAST.at(cell),
         Area::Haven => HAVEN.at(cell),
+        Area::Brightholm => BRIGHTHOLM.at(cell),
+        Area::Parlour => PARLOUR.at(cell),
+        Area::GlassRoad => GLASS_ROAD.at(cell),
+        Area::LampHouse => LAMP_HOUSE.at(cell),
     }
 }
 
@@ -303,7 +334,7 @@ fn draw_area() {
 }
 
 fn draw_cell(x: i16, y: i16) {
-    let cell = AREA_MAPS[here].at(x, y);
+    let cell = map_at(x, y);
     back.put(x, y, if cell < 0 { blank }
         else if is_cold(x, y) { DEAD_HEARTH.at(x - HEARTH_X + (y - HEARTH_Y) * 4) }
         else { area_tile(cell) });
@@ -311,6 +342,9 @@ fn draw_cell(x: i16, y: i16) {
 }
 
 fn draw_top(x: i16, y: i16, cell: i16) {
+    let ray = beam_at(x, y);
+    // Light is behind whoever walks through it.
+    if ray >= 0 { front.put(x, y, BEAM.at(ray)); return; }
     let mut top = blank;
     if cell >= 0 { top = area_tile(cell + TOPS[here]); }
     // The fire is in front of its bowl.
@@ -319,10 +353,9 @@ fn draw_top(x: i16, y: i16, cell: i16) {
 
 // Only the tops, in a part of the screen that a window has left.
 fn draw_tops(x: i16, y: i16, w: i16, h: i16) {
-    let area = AREA_MAPS[here];
     for row in corner.y + y..corner.y + y + h {
         for column in corner.x + x..corner.x + x + w {
-            draw_top(column, row, area.at(column, row));
+            draw_top(column, row, map_at(column, row));
         }
     }
 }

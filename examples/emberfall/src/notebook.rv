@@ -9,12 +9,14 @@ enum Debt {
     Painter,
     // A die that one of the party threw again for another: see `trials.rv`.
     DieOfBran, DieOfLyra, DieOfFinn,
+    // Chapter 4.
+    NineMinutes, Shadow, Postage,
 }
 
-let DEBTS: u16 = 10;
+let DEBTS: u16 = 13;
 
 // What is owed, and to whom.
-let DEBT_LINES: [text; 10] = [
+let DEBT_LINES: [text; 13] = [
     "Forty gold. Captain Ysra.",
     "One apple. Greta.",
     "A fish's opinion. Per.",
@@ -25,9 +27,12 @@ let DEBT_LINES: [text; 10] = [
     "One die. Bran.",
     "One die. Lyra.",
     "One die. Finn.",
+    "Nine minutes, and one. Mirren.",
+    "One shadow. Tobb.",
+    "Nine pence. Ninepence.",
 ];
 // Since when, and how it came to that.
-let DEBT_NOTES: [text; 10] = [
+let DEBT_NOTES: [text; 13] = [
     "Since the castle gate. She counted it.",
     "Since the market. It was a good apple.",
     "Since the pond. He has waited eleven years.",
@@ -38,6 +43,9 @@ let DEBT_NOTES: [text; 10] = [
     "He threw it again for a friend.",
     "She threw it again for a friend.",
     "He threw it again for a friend.",
+    "Since the hospital in Brightholm. Forty beds.",
+    "Since the stall. It nods.",
+    "Since the letter. Lyra has not read it.",
 ];
 
 enum Owed { Never, Open, Paid }

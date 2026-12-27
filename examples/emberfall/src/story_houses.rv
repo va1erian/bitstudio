@@ -97,6 +97,7 @@ fn innkeeper() {
 
 // Where a lost fight ends.
 fn wake_up() {
+    if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
     send_boat(if beyond_the_sea() { Area::Coast } else { Area::World });
     heal_party();

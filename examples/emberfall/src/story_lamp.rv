@@ -1,0 +1,216 @@
+// The house of the lamp in Brightholm: who is on its floors, and who gets the light.
+
+// The eyes below the great lamp: that of the lower town is in the west.
+let LOWER_EYE_X: i16 = 1;
+let UPPER_EYE_X: i16 = 13;
+let EYES_Y: i16 = 11;
+
+fn into_lamp_house() {
+    if !is(Flag::MetOrsola) {
+        say("The door is open, and a white rope hangs across it. A sign: Guild only. Ask Orsola. Asking is free.");
+        walk(leader, Dir::Down, 1);
+        return;
+    }
+    play(DOOR);
+    warp(Area::LampHouse, 7, 68, Dir::Up);
+}
+
+fn out_of_lamp_house() {
+    play(DOOR);
+    warp(Area::Brightholm, 19, 11, Dir::Down);
+}
+
+fn enter_lamp_house() {
+    if is(Flag::LampSeen) { return; }
+    set(Flag::LampSeen);
+    say("Five floors of glass under the open sky. A ray falls from the wall, and ends in nothing.");
+    talk("Finn", "A mirror. If I look at it, does it look away?");
+}
+
+// ---- What stands there ----
+
+fn look_at_eye() {
+    if who[Eye].of_case {
+        say("A prism on a post. A thin wire of gold goes from it to the chest beside it.");
+    } else if light[who[Eye].cell] != 0 {
+        say("The prism is full of light. It hums, like a cat with a bill.");
+    } else {
+        say("A prism on a post, and it is dark. A wire of gold goes from it to the door.");
+    }
+}
+
+fn look_at_door() {
+    say("Glass, as thick as a hand. Small letters: Opens by daylight. No knocking.");
+}
+
+// It holds the armor of this city; the shop has the weapon.
+@place(always, THINGS, 0, -8, -16)
+fn wired_chest(x: i16, y: i16, flag: Flag, item: Item) -> Entity {
+    let e = thing(THINGS, is(flag) as u8, x >> 4, y >> 4, open_by_daylight);
+    e.add(Chest { item: item, gold: 0, flag: flag });
+    e
+}
+
+fn open_by_daylight() {
+    if is(who[Chest].flag) || lamps.case_lit { open_chest(); return; }
+    say("It has no lock, only a wire of gold, which leads to the prism beside it.");
+}
+
+// ---- The way up ----
+
+// On the first three floors something else has waited for light.
+fn moths_come() {
+    wait(20);
+    say(if !is(Flag::LampFloor2) { "The door slides open. And something behind the glass wakes up, and wants the light for itself." }
+        else if !is(Flag::LampFloor3) { "The door opens. Two more of them. They must have been cold for a long time." }
+        else { "Both eyes shine. So do four others, with wings." });
+    battle(Group::Moths);
+}
+
+fn own_shadow() {
+    say("The door shuts before your nose. Behind you the ray ends on somebody's back.");
+    talk("Lyra", "Bran. You are standing in the light.");
+    talk("Bran", "We all are. It is a narrow bridge.");
+    talk("Finn", "Then the light has to come from somewhere else.");
+}
+
+fn through_the_dark_door() {
+    say("The door stays open behind you. Glass seems to know when it has lost.");
+    talk("Lyra", "Turn it, and what comes at you goes back to where it came from. I think that works without a mirror, too.");
+    teach(Spell::Mirror);
+    learn(lesson(100));
+}
+
+fn landing_wall() {
+    say("On the wall, in white chalk, a hundred and eighty lines in rows of ten. Below them: What a view.");
+}
+
+// ---- The Lamplighter ----
+
+fn lamplighter() {
+    talk("Lamplighter", "Mind the glass! Up here everything is glass. Is it a quarter past already?");
+    talk("Lamplighter", "I am with the Hand. I was sent for the flame, and to see that nobody lights another. It should have taken an hour.");
+    talk("Finn", "That was half a year ago.");
+    talk("Lamplighter", "Have you seen it from here? In the morning the sea is copper. At noon you can count the ships. At seven all the windows burn, and none of them is hot.");
+    talk("Lamplighter", "Nobody told me that it would be beautiful. It is not in my papers.");
+    talk("Bran", "Down there they pay for minutes. And you turn the lamp to where you like to look.");
+    talk("Lamplighter", "Yes. I know. One gets used to it so quickly. Please do not make me go down.");
+    let him = who;
+    if !boss(Group::Lamplighter) { return; }
+    set(Flag::LampBeaten);
+    after_the_lamplighter(him);
+}
+
+fn after_the_lamplighter(him: Entity) {
+    talk("Lamplighter", "Oh. The one who squints. You knew me by the light, did you not?");
+    talk("Lamplighter", "They will ask me what I did here. I shall say: I kept a lamp. It is nearly true.");
+    talk("Lamplighter", "Somebody will come and wipe it all off the map. They always do, once the flame is gone. Tell them to be quick, down there.");
+    walk(him, Dir::Right, 1);
+    walk(him, Dir::Down, 5);
+    vanish(him);
+    say("Something small has fallen out of his pocket. It is a die, and one can see through it.");
+    give_die(Die::Glass);
+    say("The great lamp is free. Its ray falls to the floor like something set down after a long way.");
+    lamps.stale = true;
+    talk("Lyra", "One ray. The prism in the east goes to the upper town. The one in the west, to the lower.");
+    talk("Bran", "And the mirror asks us.");
+    fade_out();
+    set(Flag::OrsolaUp);
+    wait(40);
+    fade_in();
+    say("Somebody is coming up the stairs, and counts them.");
+    aim("Brightholm: turn the great lamp to whom you want. Then tell Orsola, who has come up.");
+}
+
+// The mirrors under the lamp turn when he is gone, and until it is decided.
+fn may_turn_lamp() -> bool {
+    if is(Flag::LightChosen) { say("It stays as it is. That is on the list now."); return false; }
+    if !is(Flag::LampBeaten) { say("Somebody has tied it to the lamp, with a neat white knot."); return false; }
+    true
+}
+
+fn take_coat() {
+    if !is(Flag::LampBeaten) { say("A white coat hangs on something. There is the sea in every button."); return; }
+    say("His coat is still here. It hangs on a mirror that has lost half of its silver.");
+    if is(Flag::LightChosen) || !ask("Take the coat off?") { return; }
+    set(Flag::CoatOff);
+    let x = who[At].column * 16;
+    let y = who[At].row * 16;
+    who.despawn();
+    play(SPELL);
+    mirror(x, y, Lean::Up, Lean::Up, true);
+    shine(LAMP_FLOOR);
+    talk("Lyra", "Half the silver. Then half the light goes through it. And the other half...");
+    talk("Finn", "...does not have to ask.");
+}
+
+// The two mirrors under the lamp that decide: the one in the middle, and that of the lower
+// town in the west. They lean down until it is settled who gets the light.
+@place(always, MIRRORS, 2, -8, -16)
+fn lamp_mirror(x: i16, y: i16, west: bool = false) -> Entity {
+    let ends_up = if west { is(Flag::LightLower) } else { !is(Flag::LightUpper) };
+    mirror(x, y, Lean::Down, if ends_up { Lean::Up } else { Lean::Down }, false)
+}
+
+// ---- Who gets the light ----
+
+// Whom the great lamp shines on.
+enum Lit { Nobody, Upper, Lower, Both }
+
+fn lamp_shines_on() -> Lit {
+    let upper = light[cell_at(UPPER_EYE_X, EYES_Y)] != 0;
+    let lower = light[cell_at(LOWER_EYE_X, EYES_Y)] != 0;
+    if upper && lower { Lit::Both } else if upper { Lit::Upper } else if lower { Lit::Lower } else { Lit::Nobody }
+}
+
+// Orsola has come up for the first time in years.
+fn orsola_at_the_lamp() {
+    if is(Flag::LightChosen) {
+        talk("Orsola", "From here one sees every roof. I always knew the number. I did not know that people keep flowers on them.");
+        return;
+    }
+    if !is(Flag::SpokeAtLamp) {
+        set(Flag::SpokeAtLamp);
+        talk("Orsola", "A hundred and twelve steps. I had forgotten that they cost breath.");
+        talk("Orsola", "Somebody had to decide who gets the day, so I did. Today it is you. I would like to watch how one does that.");
+    }
+    match lamp_shines_on() {
+        Lit::Nobody => talk("Orsola", "Now it shines on nobody. That is just, I suppose. Turn a mirror. I can wait four minutes."),
+        Lit::Upper => decide(Lit::Upper, "To the upper town, as it was. Eleven hours above, nine minutes below, and all of it paid until spring."),
+        Lit::Lower => decide(Lit::Lower, "To the hospital. The upper town will sit in the dark and write me letters."),
+        Lit::Both => decide(Lit::Both, "Both? There is no line for both on my list. I would have to write one."),
+    }
+}
+
+fn decide(to: Lit, words: text) {
+    talk("Orsola", words);
+    if !ask("Leave the light as it falls now?") {
+        talk("Orsola", "Then turn it. The mirrors do not mind. They never did, that was the convenient thing about them.");
+        return;
+    }
+    if to != Lit::Lower { set(Flag::LightUpper); }
+    if to != Lit::Upper { set(Flag::LightLower); settle(Debt::NineMinutes); }
+    set(Flag::LightChosen);
+    see_the_light_fall(to);
+    learn(lesson(40));
+    talk("Orsola", "Come to my archive, in the east of the middle terrace. Something has hung there since before my time, and I think that it is yours.");
+    aim("Brightholm: Orsola's archive, in the east of the middle terrace.");
+}
+
+fn see_the_light_fall(to: Lit) {
+    play(LEVEL_UP);
+    match to {
+        Lit::Lower => {
+            say("Far below, one after the other, windows light up that nobody has ever washed, because nobody could see them.");
+            talk("Orsola", "Listen. They have stopped talking. Eleven thousand people, and nobody says anything.");
+        }
+        Lit::Both => {
+            say("Half a ray for the roofs, and half a ray for the cellars. Neither is bright. Both are day.");
+            talk("Orsola", "Half. All these years I have asked who. It never came to me to ask how much.");
+        }
+        _ => {
+            talk("Orsola", "Then nothing changes. You would be surprised how many people climb up here to say that.");
+            talk("Orsola", "It was not wrong. It was only the list. I will carry it down again. It is heavier than it looks.");
+        }
+    }
+}

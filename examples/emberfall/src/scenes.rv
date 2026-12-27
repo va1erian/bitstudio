@@ -12,6 +12,7 @@ let CAVERN = tiles("gfx/cavern.png");
 let LAIR = tiles("gfx/lair.png");
 let PEAKS = tiles("gfx/peaks.png");
 let TUNDRA = tiles("gfx/tundra.png");
+let ROOFS = tiles("gfx/roofs.png");
 
 let ON_TITLE = stage(LAND, LOGO, HEROES, DIE);
 let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, BOAR);
@@ -23,16 +24,19 @@ let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WYRM);
 let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, HARPY);
 let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, CHIEF_ARMED);
 let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE, YETI);
+let ON_ROOFS = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, GLASS_MOTH);
+let AT_LAMP = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, LAMPLIGHTER_ARMED);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);
 // The lines above the ground of the lair.
 let WALL: i16 = 68;
 
-enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra }
+enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp }
 
-let SCENE_STAGES: [stage; 10] = [
+let SCENE_STAGES: [stage; 12] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
+    ON_ROOFS, AT_LAMP,
 ];
 
 // The scene shown last.
@@ -50,12 +54,13 @@ fn scene_of(group: Group) -> Scene {
         Group::Peaks => Scene::Peaks,
         Group::Outlaws | Group::Chief => Scene::Camp,
         Group::Tundra => Scene::Tundra,
+        Group::Moths => Scene::Roofs,
+        Group::Lamplighter => Scene::Lamp,
         // Until their cities are there. Nothing in the story leads to these yet.
         Group::Engine | Group::Mine => Scene::Cavern,
         Group::Streets => Scene::Tundra,
-        Group::Moths => Scene::Peaks,
         Group::Ashes => Scene::Wilds,
-        Group::Lamplighter | Group::Harbourmaster | Group::Vail | Group::Collector => Scene::Camp,
+        Group::Harbourmaster | Group::Vail | Group::Collector => Scene::Camp,
     }
 }
 
@@ -63,6 +68,8 @@ fn scene_of(group: Group) -> Scene {
 fn show_scene(scene: Scene) {
     scenery = scene;
     screen.stage(SCENE_STAGES[scene]);
+    // No sky of an area behind it.
+    screen.backdrop(color(0, 0, 0));
     back.scroll(0, 0);
     for y in 0..28 {
         // One more on each side, for when the picture shakes.
@@ -86,5 +93,6 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Lair => LAIR.at(cell),
         Scene::Peaks | Scene::Camp => PEAKS.at(cell),
         Scene::Tundra => TUNDRA.at(cell),
+        Scene::Roofs | Scene::Lamp => ROOFS.at(cell),
     }
 }

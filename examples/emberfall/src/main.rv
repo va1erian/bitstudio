@@ -17,6 +17,7 @@
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
 // items.rv    objects and equipment, each with its script
 // menu.rv     the party's menu
+// mirrors.rv  rays and mirrors in the house of the lamp
 // party.rv    the heroes, their stats and levels
 // placed.rv   what the maps of the areas can place
 // roll.rv     the dice that make them

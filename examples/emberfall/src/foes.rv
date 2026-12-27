@@ -12,6 +12,8 @@ let HARPY = image("gfx/harpy.png", 64, 48);
 let CHIEF_ARMED = image("gfx/chief_armed.png", 64, 64);
 let SHADE = image("gfx/shade.png", 48, 56);
 let YETI = image("gfx/yeti.png", 64, 64);
+let LAMPLIGHTER_ARMED = image("gfx/lamplighter_armed.png", 64, 64);
+let GLASS_MOTH = image("gfx/glass_moth.png", 48, 40);
 // The wyrm is too large for one sprite: four quarters.
 let WYRM = image("gfx/wyrm.png", 48, 48);
 
@@ -27,11 +29,11 @@ let FOE_NAMES: [text; 23] = [
 ];
 let FOE_IMAGE: [image; 23] = [
     SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    BANDIT_ARMED, GOLEM, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, BAT, GOLEM, SHADE, WISP,
+    LAMPLIGHTER_ARMED, GOLEM, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, GLASS_MOTH, GOLEM, SHADE, WISP,
 ];
 let FOE_WIDE: [i16; 23] = [
     48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
-    48, 64, 64, 48, 48, 48, 64, 48, 48,
+    64, 64, 64, 48, 48, 48, 64, 48, 48,
 ];
 let FOE_HIGH: [i16; 23] = [
     40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
@@ -243,6 +245,7 @@ fn meet_monsters(x: i16, y: i16) {
 fn is_safe(area: Area) -> bool {
     match area {
         Area::Village | Area::House | Area::Castle | Area::Haven => true,
+        Area::Brightholm | Area::Parlour | Area::LampHouse => true,
         _ => false,
     }
 }
@@ -263,6 +266,7 @@ fn dwellers() -> Group {
     if here == Area::Cave { return Group::Cave; }
     if here == Area::Mountains { return Group::Peaks; }
     if here == Area::Coast { return Group::Tundra; }
+    if here == Area::GlassRoad { return Group::Moths; }
     if leader[At].column > RIVER { return Group::Wilds; }
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }

@@ -13,12 +13,13 @@ let SAVE_VERSION: u8 = 3;
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 7;
-let CRYSTAL_AREA: [Area; 7] = [
+let CRYSTALS: i16 = 9;
+let CRYSTAL_AREA: [Area; 9] = [
     Area::House, Area::House, Area::World, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
+    Area::Parlour, Area::LampHouse,
 ];
-// Only for those in a house: the inn of the city, and that of Saltmere.
-let CRYSTAL_HOUSE: [i16; 7] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0];
+// Only for those in a house: the inns of the city, of Saltmere and of Brightholm.
+let CRYSTAL_HOUSE: [i16; 9] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, BRIGHT_INN, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 
