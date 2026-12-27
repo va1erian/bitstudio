@@ -29,7 +29,9 @@ fn give_orders() {
         }
         put_back(i);
         step_forward(i);
+        second_player_too = i > 0;
         let done = order_hero(i);
+        second_player_too = false;
         at_rest(i);
         if done {
             i += 1;
@@ -177,8 +179,8 @@ fn point_at_foe(first: i16) -> i16 {
     loop {
         draw_hand(foe_x(at) - 12, foe_middle_y(at) - 8);
         wait(1);
-        let step = if pad.pressed.down || pad.pressed.right { 1 }
-            else if pad.pressed.up || pad.pressed.left { foes.size - 1 }
+        let step = if pressed_down() || pressed_right() { 1 }
+            else if pressed_up() || pressed_left() { foes.size - 1 }
             else { 0 };
         if step != 0 {
             play(BLIP);
@@ -204,8 +206,8 @@ fn aim_at_hero(i: i16, fallen: bool) -> bool {
         if at != named { tell(name_of(at), "", ""); named = at; }
         draw_hand(fighter_x(at) - 14, fighter_y(at) + 8);
         wait(1);
-        if pad.pressed.down || pad.pressed.right { at = (at + 1) % party.size; play(BLIP); }
-        if pad.pressed.up || pad.pressed.left { at = (at + party.size - 1) % party.size; play(BLIP); }
+        if pressed_down() || pressed_right() { at = (at + 1) % party.size; play(BLIP); }
+        if pressed_up() || pressed_left() { at = (at + party.size - 1) % party.size; play(BLIP); }
         let answer = pointed();
         if answer != 0 {
             orders.target[i] = at;
@@ -220,13 +222,13 @@ fn draw_hand(x: i16, y: i16) {
 
 // 1 if the player has decided, with A or C, -1 to go back, and 0 for nothing yet.
 fn pointed() -> i16 {
-    if pad.pressed.a || pad.pressed.c {
-        if pad.pressed.c { picked_with_c = true; }
+    if pressed_a() || pressed_c() {
+        if pressed_c() { picked_with_c = true; }
         play(ACCEPT);
         wait(1);
         return 1;
     }
-    if pad.pressed.b {
+    if pressed_b() {
         play(CANCEL);
         wait(1);
         return -1;

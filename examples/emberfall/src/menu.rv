@@ -206,7 +206,7 @@ let ALL_STATS: [Stat; 5] = [Stat::Might, Stat::Agility, Stat::Body, Stat::Mind, 
 
 fn until_button() {
     wait(1);
-    while !pad.pressed.a && !pad.pressed.b { wait(1); }
+    while !pressed_a() && !pressed_b() { wait(1); }
     wait(1);
 }
 

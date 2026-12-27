@@ -9,17 +9,17 @@ use rivet_project::Target;
 use super::bot::{Area, Bot, Place, RUDDER, flag};
 use super::{chapter, is_dark, opens_with};
 
-const PLANK: Place = Place(Area::LowHarbour, 13, 4);
-const TACE: Place = Place(Area::Hearthrow, 30, 19);
+pub const PLANK: Place = Place(Area::LowHarbour, 13, 4);
+pub const TACE: Place = Place(Area::Hearthrow, 30, 19);
 const GATE: Place = Place(Area::Hearthrow, 21, 8);
-const TABLE: Place = Place(Area::Hearthrow, 15, 21);
+pub const TABLE: Place = Place(Area::Hearthrow, 15, 21);
 const FOOT_OF_THE_ICE: Place = Place(Area::Tower, 15, 78);
 const HEAD_OF_THE_ICE: (i32, i32) = (4, 67);
-const MIRROR: Place = Place(Area::Tower, 7, 57);
-const WINCH_BELOW: Place = Place(Area::Tower, 16, 46);
-const TO_THE_BEDS: Place = Place(Area::Tower, 4, 31);
+pub const MIRROR: Place = Place(Area::Tower, 7, 57);
+pub const WINCH_BELOW: Place = Place(Area::Tower, 16, 46);
+pub const TO_THE_BEDS: Place = Place(Area::Tower, 4, 31);
 const BEFORE_THE_HALL: Place = Place(Area::Tower, 15, 19);
-const VAIL: Place = Place(Area::TowerGallery, 9, 5);
+pub const VAIL: Place = Place(Area::TowerGallery, 9, 5);
 
 const STEPS: [(i32, i32, Button); 4] = [
     (0, -1, Button::Up),
@@ -85,7 +85,7 @@ pub fn cross_the_ice(bot: &mut Bot) {
 }
 
 /// Up through the last hall: Finn waits until all brooms are in the middle, and goes past them.
-fn cross_the_hall(bot: &mut Bot) {
+pub fn cross_the_hall(bot: &mut Bot) {
     bot.visit(BEFORE_THE_HALL);
     bot.visit(Place(Area::Tower, 15, 16));
     bot.visit(Place(Area::Tower, 15, 15));

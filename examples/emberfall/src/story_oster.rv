@@ -7,7 +7,7 @@ fn enter_slag_road() {
     if is(Flag::SlagSeen) { return; }
     set(Flag::SlagSeen);
     begin_city();
-    say("The Slag Road. Eleven miles of what is left when one has taken the iron out of a mountain.");
+    say("The Slag Road. Nine miles of what is left when one has taken the iron out of a mountain.");
     talk("Finn", "It smokes.");
     talk("Lyra", "It has smoked for a hundred years. Do not sit on it. Or do.");
     aim("Go north on the Slag Road, to Oster. One can hear it.", Area::Oster);
@@ -32,7 +32,7 @@ fn great_heap() {
     say("The slag still has last year's fire in it. Below the crust it glows, and it is warm. Really warm.");
     if !ask("Sit down beside it?") { return; }
     rest();
-    say("For an hour nobody says anything. Then everybody has a hole in their trousers. Health and magic are back.");
+    say("It is the best hour since Saltmere. Afterwards everybody has a hole in their trousers. Health and magic are back.");
 }
 
 fn cold_heap() { say("A heap of slag, as high as a house. On top of it somebody has planted a small flag: MINE. It is a pun."); }

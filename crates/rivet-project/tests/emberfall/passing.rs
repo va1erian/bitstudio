@@ -6,8 +6,9 @@ use rivet_machine::Button;
 use super::bot::{Area, Bot, Place, flag};
 use super::chapter;
 use super::hearthrow::{cross_the_ice, numbers};
+use super::story::Port;
 
-const BEFORE_VAIL: Place = Place(Area::Hearthrow, 18, 24);
+pub const BEFORE_VAIL: Place = Place(Area::Hearthrow, 18, 24);
 const WINCH: Place = Place(Area::Tower, 16, 46);
 const GATE: Place = Place(Area::GateRoad, 9, 9);
 
@@ -43,6 +44,16 @@ const CITIES: [(&str, Place, &str); 6] = [
         Place(Area::Mountains, 16, 21),
         "HalvardComes",
     ),
+];
+
+/// The same as a journey: where one has to sail before, whoever is at home first.
+pub const KEEPERS: [(Option<Port>, Place, &str); 6] = [
+    (None, CITIES[4].1, CITIES[4].2),
+    (None, CITIES[5].1, CITIES[5].2),
+    (Some(Port::Frostmark), CITIES[0].1, CITIES[0].2),
+    (Some(Port::Brightholm), CITIES[1].1, CITIES[1].2),
+    (Some(Port::Oster), CITIES[2].1, CITIES[2].2),
+    (Some(Port::LowHarbour), CITIES[3].1, CITIES[3].2),
 ];
 
 /// Whoever has settled everything, and has been good to every city.
@@ -113,14 +124,23 @@ fn to_the_end(before: &str) {
     passes(&bot, "LetterRegretted");
     bot.act_at(BEFORE_VAIL, Button::Right);
     passes(&bot, "VailComes");
-    // Whoever falls up there is carried down, and what is done stays done.
+    up_the_tower(&mut bot);
+    walk_to_the_end(&mut bot);
+}
+
+/// Whoever falls up there is carried down, and what is done stays done.
+pub fn up_the_tower(bot: &mut Bot) {
     while !bot.has(flag("StarHome")) {
-        climb(&mut bot);
+        climb(bot);
         while bot.state.area != Area::Hearthrow && !bot.has(flag("StarHome")) {
             bot.wait(30);
             bot.go_on();
         }
     }
+}
+
+/// From the bed at Hilde's to the gate, and behind the last picture.
+pub fn walk_to_the_end(bot: &mut Bot) {
     bot.go_on();
     assert_eq!(bot.state.area, Area::House(1), "nobody wakes up at Hilde's");
     bot.act_at(GATE, Button::Right);

@@ -23,7 +23,7 @@ fn meet_grell() {
     talk("Grell", "This one has an engine. It runs on cold! Water into the cracks, ice, CRACK, and the rock comes down by itself, day and night. A BARGAIN!");
     talk("Bran", "Who sold it to you?");
     talk("Grell", "A gentleman with one white glove. Very polite. He did not even want money, he said that we would settle later.");
-    say("Nobody says anything. Somewhere a hammer falls.");
+    say("Bran and Lyra look at each other. Somewhere a hammer falls.");
     talk("Grell", "It does not know when to stop. Go down and see to it, and I pay. Here is your paper. Bolt has the only cart that still runs.");
     set(Flag::MetGrell);
     learn(city_points(60));
@@ -54,7 +54,7 @@ fn settle_with_grell() {
     learn(city_points(70));
     give_gold(150);
     talk("Grell", "One thing. He left a card, your gentleman. 'If you need me: Low Harbour.' I do not think that I need him.");
-    aim(if second_city() { "Low Harbour is left. The boat waits at the end of the Slag Road." } else { "Oster is warm. The boat waits at the end of the Slag Road." }, Area::SlagRoad);
+    aim(if second_city() { "Low Harbour is left. The boat waits at the end of the Slag Road." } else { "Brightholm is still dark. The boat waits at the end of the Slag Road." }, Area::SlagRoad);
 }
 
 // ---- The pit house ----

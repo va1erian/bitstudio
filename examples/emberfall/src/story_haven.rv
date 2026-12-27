@@ -37,7 +37,7 @@ fn oona() {
 
 fn oona_tells() {
     talk("Sister Oona", "You came on a boat with a flame on its sail. Then it is true. Emberfall burns again.");
-    talk("Sister Oona", "I keep the flame of this town. It is a quiet office now. It has been dead for months.");
+    talk("Sister Oona", "I keep the flame of this town. It is a quiet office now. It has been dead since last autumn.");
     talk("Sister Oona", "A gentleman came, with one white glove. He asked for a light for his pipe. I gave him one, and the whole flame went with it.");
     say("She has kept a slip of paper, soft from being read. 'Received: one flame, in good order. With my best thanks. Vail.'");
     talk("Sister Oona", "He thanked me. That was the worst of it.");
@@ -131,7 +131,7 @@ fn oona_tells_of_the_cities() {
     talk("Oona", "Brightholm is dark, and Oster. A gentleman, they write, and so polite. Low Harbour still has its light. Nobody there has answered a letter for weeks.");
     talk("Oona", "And in the north stands a tower of ice. One sees it from the hills. But the ice closes behind a boat. Somebody has to know the way.");
     set(Flag::HeardOfCities);
-    aim("From the Frozen Pier, sail along the coast to Brightholm, the city of glass.", Area::Brightholm);
+    aim("From the Frozen Pier, sail along the coast: to Brightholm, the city of glass, or to Oster, the city of iron.", Area::FrozenPier);
     say("That night nobody in Saltmere goes to bed. They sit in the dark around a wet boy, and he tells them where the rocks are.");
 }
 
@@ -192,5 +192,8 @@ fn haven_merchant() {
 }
 
 fn gambler_in_the_dark() {
-    talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. I am very lonely.");
+    talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. A hundred times three sixes! I am very lonely.");
+    if !ask("Hold the blade over his table?") { return; }
+    say("He rolls. Three sixes. He looks at them, and then at you, and then he rolls again. Three sixes.");
+    talk("Nils", "Then it was true. All of it. And nobody has believed me, not even I.");
 }

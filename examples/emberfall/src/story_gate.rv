@@ -9,6 +9,8 @@ fn to_the_gate() {
 
 fn before_the_first() {
     talk("Ysra", "They come three at a time. Between them we have a minute. That is enough for two things.");
+    say("Lady Wynn has come down from the castle with her list. Buckets here, children there, and who sleeps when. It takes her as long as it takes to say it.");
+    talk("Ysra", "I would have needed a week for that.");
     say("The guard could bar the gate. Maud has blankets. Olaf has brought a fork.");
 }
 
