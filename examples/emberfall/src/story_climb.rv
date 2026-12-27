@@ -51,7 +51,8 @@ fn they_stand_at_the_table() {
     fade_out();
     // From now on the map has all of them there.
     set(Flag::LetterRegretted);
-    enter_area(Area::Hearthrow, 21, 22, Dir::Right);
+    // In the middle of them, so that his light reaches all.
+    enter_area(Area::Hearthrow, 23, 23, Dir::Up);
     fade_in();
     wait(50);
     talk("King Aldric", "I have practised a speech.");
@@ -181,7 +182,7 @@ let mut may_stay: [i16; 7] = [0; 7];
 // All of them, in two columns. Somebody has to stay, so B does not end it.
 fn ask_who_stays() -> Keeper {
     let mut count = 0;
-    window(LEFT, 0, 32, high(4) + 1);
+    window(LEFT, 0, 32, high(5));
     label(LEFT + 2, 1, "Who stays here?");
     for i in 0..KEEPERS {
         if !can_stay(ALL_KEEPERS[i]) { continue; }
@@ -191,7 +192,7 @@ fn ask_who_stays() -> Keeper {
     }
     let mut at = -1;
     while at < 0 { at = pick_in_columns(LEFT + 2, 3, count, 0, 4, 15); }
-    close(LEFT, 0, 32, high(4) + 1);
+    close(LEFT, 0, 32, high(5));
     ALL_KEEPERS[may_stay[at]]
 }
 
