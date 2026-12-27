@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 11;
+let SAVE_VERSION: u8 = 12;
 
 // ---- The crystals ----
 
@@ -84,6 +84,8 @@ fn record() {
     record_flags();
     record_notebook();
     crystals_met = save.long(crystals_met);
+    // One more than the seat, as mostly nobody is alone.
+    alone = save.byte((alone + 1) as u8).min(SEATS as u8) as i16 - 1;
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
     den.told = save.flag(den.told);
@@ -153,5 +155,5 @@ fn recall(slot: u8) -> bool {
 // Takes the party to the crystal of its journey.
 fn go_on() {
     house = CRYSTAL_HOUSE[crystal];
-    warp(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
+    travel_to(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
 }

@@ -292,6 +292,7 @@ def axe(hand, name):
 
 
 WEAPONS["chief"] = axe
+WEAPONS["captain"] = sword
 
 
 def dress(who, name, armed=False, eyes=True, nods=False):

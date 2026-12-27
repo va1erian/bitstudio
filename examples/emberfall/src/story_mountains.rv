@@ -3,6 +3,7 @@
 fn into_mountains() { warp(Area::Mountains, 22, 42, Dir::Up); }
 
 fn enter_mountains() {
+    if is_on_the_trail() { find_the_trail(); return; }
     if !is(Flag::WatchBeaten) { say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }
 }
 
@@ -20,6 +21,7 @@ fn bridge_watch() {
 }
 
 fn hermit() {
+    if is_on_the_trail() { finn_at_the_door(); return; }
     if owes(Debt::Soup) && is(Flag::SoupCarried) { hermit_gets_soup(); return; }
     if is(Flag::ChiefBeaten) {
         talk("Voice", "So quiet up there since you came. I could get used to people like you. Leaving people.");

@@ -3,7 +3,7 @@
 It also has the monsters of the peaks, which need nothing of `beasts.py` but eyes and teeth.
 """
 
-from rig import POSES, arms, ball, block, chest, face, frustum, group, legs, limb, rod, scaled, skull, web
+from rig import POSES, arms, ball, block, chest, face, frustum, group, head, legs, limb, rod, scaled, skull, web
 
 
 def chief(pose, eyes):
@@ -39,6 +39,32 @@ def chief_head(eyes):
         ball("ginger", (2.8, 2.2, 2.4), (side, 4.2, up))
     # A cloth would only hide the hair: a band of gold is enough.
     frustum("gold", 8.1, 7.9, 1.4, (0, -1.2, 21.2)).rotation_euler.x = 0.16
+
+
+def halvard(pose, eyes):
+    """The hermit, who painted a white hand: a tall man in a coat of patches, with the hair
+    of his son gone grey, and paint on one glove."""
+    legs(pose, "iron", "leather")
+    chest(pose, "wood")
+    low = pose["sink"]
+    frustum("wood", 6.4, 4.8, 7.4 - low, (0, -0.3, 1.8), flat=0.86)
+    block("green", (3.0, 1.2, 3.0), (-2.6, 4.2, 5.6 - low), (0, 8, 0))
+    block("leather", (2.6, 1.2, 2.6), (2.8, 4.4, 8.4 - low), (0, -6, 0))
+    arms(pose, "wood", "leather")
+    side, front, up = pose["hands"][1]
+    ball("white", (2.6, 2.6, 2.6), (side, front, up))
+    for step in range(-3, 4):
+        ball("green", (2.0, 2.2, 1.6), (step * 1.6, 2.6 - abs(step) * 0.7, 12.4 - low))
+    with head(pose):
+        skull()
+        face(eyes, cheeks=False)
+        ball("steel", (8.2, 7.4, 7.0), (0, -1.9, 18.4))
+        for side in (-1, 1):
+            ball("steel", (2.2, 3.0, 5.4), (side * 6.9, 0.6, 14.4))
+        for side, up in ((-4.4, 22.6), (-0.6, 23.8), (3.2, 23.0)):
+            ball("steel", (2.7, 2.2, 2.2), (side, 4.0, up))
+        ball("steel", (5.4, 2.6, 4.2), (0, 4.8, 9.8))
+        ball("skin", (1.8, 1.0, 0.9), (0, 6.6, 13.2))
 
 
 def great_axe(low, high):
@@ -113,5 +139,5 @@ def harpy_head():
     rod("glare", (0, 8.6, 26.4), (0, 13.4, 24.6), 2.0, 0.3)
 
 
-COSTUMES = {"chief": chief}
+COSTUMES = {"chief": chief, "halvard": halvard}
 BODIES = {"chief_armed": chief_armed, "harpy": harpy}

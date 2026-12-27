@@ -43,12 +43,15 @@ fn make_camp() {
     // Whoever is made first is in front.
     for i in 0..party.size {
         let seat = party.size - 1 - i;
+        if alone >= 0 && seat != alone { continue; }
         spawn(
             Pos { x: (LEFT * 8 + CAMPER_X[seat]) as fix, y: CAMPER_Y[seat] as fix },
             Sprite { image: if guest_here { CAMPERS_MARN } else { CAMPERS }, frame: (seat * 2) as u8, flip: if seat == 0 { 1 as u8 } else { 0 } },
             Camper { look: (seat * 2) as u8, rhythm: CAMPER_RHYTHMS[seat] },
         );
     }
+    // That night nothing burns but what is in the lantern.
+    if no_fires() && !carries_lantern() { return; }
     spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
 }
 

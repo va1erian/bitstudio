@@ -1,0 +1,105 @@
+// Lyra reads the burnt page in the library of the castle: three trials of Mind, each at another
+// place of the room. And then her own letters.
+
+// How much of the page she has read. Whoever saves in between begins it again.
+let mut lines_read: i16 = 0;
+
+fn lyra_reads() {
+    alone = Job::Mage as i16;
+    lines_read = 0;
+    warp(Area::Castle, 3, 20, Dir::Up);
+    run(before_the_page);
+}
+
+fn before_the_page() {
+    say("Lyra has sat here since they came home. 'As long as one of them burns...' The rest is ash, and she has not thrown it away.");
+    aim("The burnt page is in the library, at the left of the hall.", Area::Castle);
+}
+
+fn is_reading() -> bool { alone == Job::Mage as i16 && !is(Flag::ContractRead) }
+
+// What she knows already makes the next line easier.
+let EACH_LINE_HELPS: i16 = 1;
+
+fn tries_to_read(what: text) -> bool {
+    let works = trial_of(Job::Mage as i16, Stat::Mind, lines_read * EACH_LINE_HELPS, what);
+    lines_read += 1;
+    works
+}
+
+// Grey letters on black. Whoever cannot see them can feel them.
+fn first_line() {
+    if lines_read > 0 { say("The page has said what it can. Beside it lies the book of the guilds."); return; }
+    say(if tries_to_read("Read grey on black") {
+        "If one holds it against the window, the ink is grey, and the paper is black."
+    } else {
+        "One cannot see it. But whoever wrote this pressed hard. She reads it with her finger."
+    });
+    say("'...between seven cities and a guest. She has no name. She is cold.' It is no story. It is a contract.");
+    say("The hand is a clerk's. The book of the guilds is in the same one.");
+}
+
+fn second_line() {
+    if lines_read != 1 { say(if lines_read == 0 { "Later. First the page." } else { "The same clerk. He made his A like a small tent." }); return; }
+    say(if tries_to_read("Find the missing words") {
+        "He wrote everything twice, as clerks do. Here are the words that burnt."
+    } else {
+        "She looks for the words in every contract he ever wrote. In the last one they are there."
+    });
+    say("'One flame, to be shared by seven. Lent, until it is no longer needed.' Below that something is crossed out.");
+    say("There is a better light at the table with the books. A little.");
+}
+
+fn last_line() {
+    if lines_read < 2 { say("Two books, and her bag. First the page."); return; }
+    say(if tries_to_read("Read what is crossed out") {
+        "Another ink. The clerk has asked something, and somebody else has answered him."
+    } else {
+        "The pen went over it four times. She counts the strokes, and takes them away."
+    });
+    wait(40);
+    say("'She said: Take it. Come back when you are warm. Is that a term?'");
+    wait(80);
+    say("'No.'");
+    wait(80);
+    set(Flag::ContractRead);
+    learn(400);
+    run(her_own_letters);
+}
+
+// ---- Seven letters ----
+
+let LETTERS: i16 = 7;
+
+fn her_own_letters() {
+    say("There is nothing left to read. Only her own letters. Seven, from her school, and she has opened none of them.");
+    if ask("Open one?") { read_letters(); } else { say("She knows what is in them. It will be about the fine. She holds the first one for a while."); }
+    say("Then she blows on her fingers, and puts on her coat.");
+    run(finn_follows);
+}
+
+fn read_letters() {
+    set(Flag::SchoolLetters);
+    for number in 0..LETTERS {
+        if number > 0 && !ask("And the next?") { return; }
+        play(BLIP);
+        say(match number {
+            0 => "There is no fine. 'About the books: Keep them. You were the only one who ever read them. Are you eating?'",
+            1 => "'You have not answered. Keep them. You were the only one who ever read them. Are you eating?'",
+            2 => "'It has snowed. Keep them. You were the only one who ever read them. Are you eating?'",
+            3 => "'Your bed is still there. Keep them. You were the only one. Are you eating?'",
+            4 => "'Somebody asked for a book today. I said that it was in good hands. Are you eating?'",
+            5 => "'We have no fire any more, and I write this with gloves. Are you eating?'",
+            _ => "The last one is short. 'Are you eating?'",
+        });
+    }
+    wait(60);
+}
+
+// Where she looks for something in the library, as long as she reads. The rest of the time the
+// books say what they always do.
+fn reads_here(line: i16) -> bool {
+    if !is_reading() { return false; }
+    match line { 0 => first_line(), 1 => second_line(), _ => last_line() }
+    true
+}

@@ -1,0 +1,59 @@
+// Who sits close together at the cold brazier of Emberfall in the Long Night, and what little
+// they say. What is there to look at says as little.
+
+// Whether something is not as it is on other days, as no fire burns; then it says only this.
+fn is_out(when: bool, words: text) -> bool {
+    if !no_fires() || !when { return false; }
+    say(words);
+    true
+}
+
+// Whoever sees the lantern has nothing to say, and that is no reproach.
+fn sees_the_lantern() -> bool {
+    if !carries_lantern() { return false; }
+    say("They look at the lantern. Nobody speaks. They make room.");
+    true
+}
+
+fn greta_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Greta", if is(Flag::GateHeld) { "There are apples left. Take one. No, do not write it down." } else { "Good evening. Stand closer. There is room." });
+}
+
+fn per_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Per", if has_paid(Debt::Fish) { "The pond is frozen to the bottom. I went and told him good night." } else { "Good evening. The pond is frozen to the bottom." });
+}
+
+fn tilo_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Tilo", "Good evening. I have all my colours here. One cannot see which is which.");
+}
+
+fn maud_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Maud", "Good evening. There are blankets. Three people to each.");
+}
+
+fn olaf_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Olaf", "I have brought wood. It is very good wood.");
+}
+
+fn guard_by_night() {
+    if sees_the_lantern() { return; }
+    talk("Guard", if is(Flag::GateNeverFell) { "Good evening. It is still our gate." } else { "Good evening." });
+}
+
+fn elder_by_night() {
+    talk("Elder", "Good evening. Sit down.");
+    wait(60);
+    talk("Elder", "I had a speech. For when it comes back. I have it here.");
+    wait(60);
+    say("He does not read it.");
+}
+
+fn steward_by_night() {
+    talk("Lady Wynn", "Good evening. All the blankets are in the guest room.");
+    if ask("Rest there for a while?") { rest(); }
+}

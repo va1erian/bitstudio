@@ -115,6 +115,30 @@ def glint():
     return np.hstack(STARS)
 
 
+# A flame on a candle, in two moments.
+CANDLES = [
+    grid([*rows, "..kwtk..", "..kwtk..", "..kwtk..", "..kwtk..", "...kk..."], KEY)
+    for rows in (["...r....", "...yr...", "..ryyr..", "..ryyr..", ".ryyyyr.", ".ryywyr.", ".ryywyr.", ".ryywyr.", "..rwwr..", "...rr...",
+                  "..kkkk.."],
+                 ["....r...", "...ry...", "..ryyr..", ".ryyyr..", ".ryyyyr.", ".rywyyr.", ".rywyyr.", ".ryywyr.", "..rwwr..", "...rr...",
+                  "..kkkk.."])
+]
+
+
+def candle():
+    """A small flame that somebody holds."""
+    return np.hstack(CANDLES)
+
+
+# The colours of ash, for those of fire.
+BURNT = {"wine": "dark", "red": "iron", "ember": "steel", "gold": "steel"}
+
+
+def ash(wisp):
+    """A wisp that has nothing left to burn."""
+    return recolored(wisp, BURNT)
+
+
 # The colours of a fire that belongs to somebody else, for those of a warm one.
 COOLED = {"red": "deep", "wine": "ink", "ember": "iron", "gold": "sky", "brown": "ink"}
 
@@ -125,11 +149,15 @@ SOCKET = grid(["................"] * 9 + ["..kkkkkkkkkkkk..", ".kwttttttttttTk."
 
 def cold_flame(turn):
     """A flame that belongs to somebody else."""
-    flame = person(f"flame{turn}")
-    cold = flame.copy()
-    for warm, cool in COOLED.items():
-        cold[flame == INDEX[warm]] = INDEX[cool]
-    return cold
+    return recolored(person(f"flame{turn}"), COOLED)
+
+
+def recolored(picture, colors):
+    """The same dots, some of them in other colours."""
+    out = picture.copy()
+    for old, new in colors.items():
+        out[picture == INDEX[old]] = INDEX[new]
+    return out
 
 
 def embers():
@@ -140,6 +168,15 @@ def embers():
 def glimmer():
     """The light in which foes come closer: a cold flame that burns."""
     return np.hstack([cold_flame(turn) for turn in range(3)])
+
+
+def tracks():
+    """Two steps in the snow: up or down, and across."""
+    out = blank(16, 16)
+    for x, y in ((4, 9), (9, 2)):
+        out[y : y + 5, x : x + 3] = INDEX["navy"]
+        out[y + 3, x : x + 3] = INDEX["blue"]
+    return np.hstack([out, out.T])
 
 
 def strike():
@@ -173,6 +210,19 @@ def draped():
     around[:, :-1] |= solid[:, 1:]
     edge[around & ~solid] = INDEX["ink"]
     return edge
+
+
+def grandfather():
+    """The same painting without its cloth: a king who looks like the one there is."""
+    out = blank(32, 32)
+    out[3:32, 5:27] = INDEX["ink"]
+    out[4:31, 6:26] = INDEX["gold"]
+    out[5:30, 7:25] = INDEX["brown"]
+    out[6:29, 8:24] = INDEX["navy"]
+    king = person("king-front")[4:27, 4:20]
+    # An old painting has gone dark.
+    out[6:29, 8:24][king > 0] = king[king > 0]
+    return np.where(out == INDEX["white"], INDEX["steel"], out)
 
 
 def ysra(walking):
