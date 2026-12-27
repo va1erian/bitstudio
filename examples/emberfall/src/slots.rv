@@ -1,11 +1,12 @@
 // The list of saved journeys, which the title and the crystals share.
 
 // What the list calls the place of each crystal.
-let CRYSTAL_NAMES: [text; 13] = [
+let CRYSTAL_NAMES: [text; 15] = [
     "Hilde's inn", "Bede's inn", "The gate road", "The hermit's hut", "The castle", "The wyrm's cave", "The frozen lake",
     "The old shrine",
     "Quill's inn", "The great lamp",
     "Old Cinder's", "The mine of Oster", "Bilge's inn",
+    "The gate of the tower", "The seven lanterns",
 ];
 
 // The slot of the journey that is played, or -1 before it is saved for the first time.
@@ -106,7 +107,7 @@ fn save_here() {
 
 // From chapter 3 on the crystals know each other, on each side of the sea. While all fires are
 // out they are silent.
-let CRYSTAL_BEYOND_THE_SEA: [bool; 13] = [false, true, false, false, false, false, true, false, true, true, true, true, true];
+let CRYSTAL_BEYOND_THE_SEA: [bool; 15] = [false, true, false, false, false, false, true, false, true, true, true, true, true, true, true];
 // Those that can be reached from here, and their number.
 let mut linked: [i16; 16] = [0; 16];
 

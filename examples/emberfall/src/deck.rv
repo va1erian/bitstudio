@@ -45,6 +45,7 @@ fn voyage_with_deck(harbour: i16) {
 }
 
 fn enter_deck() {
+    if bound_for == Harbour::Hearthrow as i16 { on_the_way_north(); return; }
     if is(Flag::LowDone) { read_the_receipts(); return; }
     say("Open water. Behind you Emberfall is one small warm light. Before you there is none.");
     talk("Old Tam", "When you have looked at enough water, come back here to me. I could use a hand.");
@@ -52,6 +53,7 @@ fn enter_deck() {
 
 // Old Tam at the rudder.
 fn tam_at_sea() {
+    if bound_for == Harbour::Hearthrow as i16 { let_go_of_the_rudder(); return; }
     if is(Flag::LowDone) { let_her_go(); return; }
     talk("Old Tam", "Would you hold her for a moment? I have a sandwich.");
     talk("Old Tam", "She drifts to the left. Push her to the right, until the lamp of the bow is over the star. Nothing can go wrong. I have tried.");
@@ -108,9 +110,8 @@ let HELM_NEAR: i16 = 9 * 4;
 // How much way there is to make: three times as much in a frame with the lamp over the star.
 let HELM_WAY: i16 = 3000;
 
-fn hold_the_rudder() {
-    helm.lamp = -60 * 4;
-    helm.pull = 2;
+fn open_helm(lamp: i16) {
+    helm.lamp = lamp;
     helm.way = 0;
     window(HELM_LEFT, 0, 24, HELM_HIGH);
     // Its paper goes behind the star, not over it.
@@ -118,6 +119,17 @@ fn hold_the_rudder() {
     helm.on = true;
     // Whatever button closed the last message.
     wait(10);
+}
+
+fn close_helm() {
+    helm.on = false;
+    close(HELM_LEFT, 0, 24, HELM_HIGH);
+    play(ACCEPT);
+}
+
+fn hold_the_rudder() {
+    open_helm(-60 * 4);
+    helm.pull = 2;
     while helm.way < HELM_WAY {
         if screen.ticks & 63 == 0 { helm.pull = 1 + random(4) as i16; }
         helm.lamp -= helm.pull;
@@ -130,9 +142,24 @@ fn hold_the_rudder() {
         if screen.ticks & 7 == 0 { gauge(HELM_LEFT + 2, HELM_HIGH - 2, 20, helm.way / 16, HELM_WAY / 16); }
         wait(1);
     }
-    helm.on = false;
-    close(HELM_LEFT, 0, 24, HELM_HIGH);
-    play(ACCEPT);
+    close_helm();
+}
+
+// On the way to the north the star is where she wants to go, and she gets there unless
+// somebody holds her.
+let NORTH_WAY: i16 = 300;
+
+fn let_her_steer() {
+    open_helm(70 * 4);
+    while helm.way < NORTH_WAY {
+        if pad.right || pad.left { helm.lamp = (helm.lamp + if pad.right { 5 } else { -5 }).clamp(-HELM_WIDE, HELM_WIDE); }
+        else if helm.lamp > 0 { helm.lamp -= 2; }
+        else if helm.lamp < 0 { helm.lamp += 2; }
+        else { helm.way += 2; }
+        if screen.ticks & 7 == 0 { gauge(HELM_LEFT + 2, HELM_HIGH - 2, 20, helm.way, NORTH_WAY); }
+        wait(1);
+    }
+    close_helm();
 }
 
 // What is drawn first is in front.

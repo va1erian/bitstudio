@@ -266,8 +266,10 @@ per step. For noise the pitch selects a brightness.
   instrument has one for each two octaves in which its notes are struck, which
   `Assets::ranges` tells. A recording is the beginning of the note and a part that
   repeats, without the note's loudness; the sound processor's envelope that comes
-  nearest puts that back. All have the same length, the longest of seven at which they
-  fit into the 64 KiB of the sound processor beside the songs.
+  nearest puts that back. There are ten steps of length and rate (`LENGTHS`), and all
+  recordings of a program take the best one at which they fit into the 64 KiB of the
+  sound processor beside the songs: the more songs, the shorter and duller they can get.
+  `rivet size` and the memory panel say which step it is.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck

@@ -21,16 +21,17 @@ let DOT_PIN: u8 = 3;
 
 // Where each area is on the painting, in the order of `Area`: a new one costs a line of each.
 // Whoever is in a house is at its door, so `House` has no place of its own.
-let ATLAS_X: [i16; 27] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264, 226, 226, 226];
-let ATLAS_Y: [i16; 27] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130, 174, 174, 174];
+let ATLAS_X: [i16; 31] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264, 226, 226, 226, 164, 190, 190, 190];
+let ATLAS_Y: [i16; 31] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130, 174, 174, 174, 36, 30, 30, 30];
 
-let AREA_NAMES: [text; 27] = [
+let AREA_NAMES: [text; 31] = [
     "Emberfall", "", "The wyrm's cave", "The mountains", "The castle", "Saltmere",
     "The Gate Road", "The Toll Bridge", "The East Road", "The Old Shrine", "The King's Landing", "The King's Landing",
     "The Frozen Pier", "The Lake", "The Watchtower", "The Watchtower",
     "Brightholm", "Brightholm", "The Glass Road", "Brightholm", "At sea",
     "The Slag Road", "Oster", "The mine of Oster",
     "Low Harbour", "Low Harbour", "The ball",
+    "Hearthrow", "The tower", "The tower", "The tower",
 ];
 
 // The seven cities.
@@ -131,7 +132,10 @@ fn leave_area(for_it: stage) {
 fn unroll() {
     if view == View::Atlas { return; }
     leave_area(ON_ATLAS);
-    if no_fires() { paint_what_is_lit(); } else { copy_painting(ATLAS_MAP, 0, 0, 40, 28); }
+    if no_fires() { paint_what_is_lit(); } else {
+        copy_painting(ATLAS_MAP, 0, 0, 40, 28);
+        if is(Flag::HearthSeen) { clear_stain(STAIN_TOP); }
+    }
     for i in 0..CITIES {
         chart.hearth[i] = hearth_of(ALL_TOWNS[i]);
         if no_fires() { continue; }

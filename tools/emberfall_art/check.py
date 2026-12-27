@@ -13,9 +13,9 @@ from PIL import Image
 from colors import COLORS
 from core import GFX
 from moonlight import moonlit
-from palettes import (AURORA, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR,
-                      HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON, SCALES, SKY, SLAG,
-                      STONE, TOWN, UI, WILDS, WOODS)
+from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
+                      GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
+                      SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -73,6 +73,12 @@ STAGES = {
     "house in oster": (["house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES], [ROOM, LAND]),
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
+    "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "glimmer", *SAVES], [SPIRE, GILDED]),
+    "tower": (["spire", "dark", "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),
+    "seven lanterns": (["spire", "heroes", "vail", "things", *SAVES], [SPIRE, GILDED]),
+    "top of the tower": (["tower_top", "heroes", "eira", "vail", "eye"], [SPIRE, ASHEN]),
+    "still street": (["still_street", "sweeper", *PARTY], [BARE]),
+    "hall of lanterns": (["lantern_hall", "vail_armed", *PARTY], [GILDED]),
     "gallery": (["gallery", "rimer", *WITH_MARN], [PIT, COLD]),
     "hall of the engine": (["engine_hall", "cold_engine_awake", *WITH_MARN], [PIT, COLD]),
 }

@@ -12,7 +12,7 @@ const OPEN: [usize; 6] = [0, 1, 2, 3, 4, 8];
 /// How many kinds there are.
 const KINDS: usize = 9;
 
-const LANDS: [&str; 14] = [
+const LANDS: [&str; 15] = [
     "gate_road",
     "toll_bridge",
     "east_road",
@@ -27,6 +27,7 @@ const LANDS: [&str; 14] = [
     "slag_road",
     "oster",
     "low_harbour",
+    "hearthrow",
 ];
 
 /// A line that places something.

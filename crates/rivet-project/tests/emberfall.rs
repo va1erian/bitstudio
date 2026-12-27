@@ -17,6 +17,8 @@ mod collectors;
 mod corners;
 #[path = "emberfall/debts.rs"]
 mod debts;
+#[path = "emberfall/hearthrow.rs"]
+mod hearthrow;
 #[path = "emberfall/ice.rs"]
 mod ice;
 #[path = "emberfall/journeys.rs"]

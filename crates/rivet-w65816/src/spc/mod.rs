@@ -49,6 +49,9 @@ pub(crate) struct Image {
     pub(crate) songs: Vec<u16>,
     /// How many of the bytes are recordings.
     recordings: usize,
+    /// Which of the lengths of recordings was taken, if any instrument is
+    /// recorded.
+    step: Option<usize>,
 }
 
 impl Image {
@@ -59,7 +62,8 @@ impl Image {
             ("Recordings of instruments", self.recordings as u32),
             ("Driver, sounds and songs", rest as u32),
         ];
-        Area::new(footprint::Memory::SoundRam, CAPACITY, parts)
+        let area = Area::new(footprint::Memory::SoundRam, CAPACITY, parts);
+        area.with_note(self.step.map(samples::describe))
     }
 
     /// The constants of `runtime/apu.s`.
@@ -121,7 +125,8 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
     memory.put("zones_low", &vec![0; instruments])?;
     memory.put("zones_high", &vec![0; instruments])?;
     let room = usize::from(END - memory.end()?);
-    let zones = samples::zones(&assets.instruments, &assets.ranges, room)?;
+    let (zones, step) = samples::zones(&assets.instruments, &assets.ranges, room)?;
+    let recorded = zones.iter().flatten().any(|zone| zone.recording.is_some());
     let [low, high] = put_zones(&mut memory, &zones)?;
     memory.set(firsts, &[low, high].concat());
     let before = memory.bytes.len();
@@ -137,6 +142,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
         effects: packed.effects,
         songs: packed.songs,
         recordings,
+        step: recorded.then_some(step),
     };
     Ok((image, zones))
 }

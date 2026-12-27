@@ -7,17 +7,18 @@ the game cover on every machine is left out; at the sides of that wider picture 
 
 from core import INDEX
 from develop import drawn
-from palettes import AURORA, EVENING, FIRE, GLAZED, NIGHT, PEAKS, PIT, SALOON, SKY, STONE, WILDS, WOODS
+from palettes import AURORA, BARE, EVENING, FIRE, GILDED, GLAZED, NIGHT, PEAKS, PIT, SALOON, SKY, STONE, WILDS, WOODS
 from space import HORIZON
 from thrift import saved
 
 SCENES = {"meadow": EVENING, "woods": WOODS, "wilds": WILDS, "cavern": STONE, "lair": FIRE, "camp": NIGHT, "title": SKY,
           "peaks": PEAKS,
-          "tundra": AURORA, "roofs": GLAZED, "gallery": PIT, "engine_hall": PIT, "shaft": PIT, "ballroom": SALOON}
+          "tundra": AURORA, "roofs": GLAZED, "gallery": PIT, "engine_hall": PIT, "shaft": PIT, "ballroom": SALOON,
+          "still_street": BARE, "lantern_hall": GILDED}
 # What is covered: rows and columns.
 FIGHT = slice(152, 216), slice(40, 216)
 COVERED = {**dict.fromkeys(("meadow", "woods", "wilds", "cavern", "lair", "peaks", "tundra", "roofs", "gallery", "engine_hall",
-                            "ballroom"), FIGHT),
+                            "ballroom", "still_street", "lantern_hall"), FIGHT),
            "camp": (slice(0, 112), slice(32, 224))}
 
 

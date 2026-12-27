@@ -142,3 +142,29 @@ music ENDING_SONG {
             B2 - - - F#3 - B3 - | D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | A2 - - - E3 - A3 -",
     }
 }
+
+// The tower: the title theme in A minor, one voice after another, with more rests than notes.
+// It does not come to an end, but asks again.
+music TOWER_SONG {
+    speed: 22,
+    track {
+        instrument: harp, volume: 14,
+        notes: "A4 - E5 - - - . . | . . . . . . . . | A4 - E5 - - - D5 C5 | D5 - - - . . . . |
+            A4 - E5 - - - . . | . . . . F5 - E5 - | D5 - - - C5 - B4 - | A4 - - - - - . . |
+            C5 - G5 - - - . . | . . . . . . . . | F5 - E5 - D5 - C5 - | E5 - - - . . . . |
+            A4 - E5 - - - . . | . . . . . . . . | F5 - - - E5 - - - | B4 - - - - - - - ",
+    }
+    track {
+        instrument: strings, volume: 9,
+        notes: "A3 - - - - - - - | - - - - - - - - | F3 - - - - - - - | G3 - - - - - - - |
+            A3 - - - - - - - | F3 - - - - - - - | D3 - - - E3 - - - | A3 - - - - - - - |
+            C4 - - - - - - - | G3 - - - - - - - | F3 - - - - - - - | E3 - - - - - - - |
+            A3 - - - - - - - | C4 - - - - - - - | D3 - - - - - - - | E3 - - - - - - - ",
+    }
+}
+
+// No song: in Hearthrow there is only a broom, which `story_hearth.rv` plays.
+music STILLNESS {
+    speed: 60,
+    track { instrument: harp, volume: 1, notes: ". . . . . . . ." }
+}
