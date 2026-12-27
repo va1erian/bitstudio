@@ -52,7 +52,7 @@ enum Hearth { Unknown, Lit, Out }
 
 // How the flame of a city is, as far as the party knows.
 fn hearth_of(city: Town) -> Hearth {
-    if no_fires() { return Hearth::Out; }
+    if no_fires() { return Hearth::Unknown; }
     match city {
         Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
         Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },
@@ -132,10 +132,13 @@ fn leave_area(for_it: stage) {
 fn unroll() {
     if view == View::Atlas { return; }
     leave_area(ON_ATLAS);
-    copy_painting(ATLAS_MAP, 0, 0, 40, 28);
-    if is(Flag::HearthSeen) { clear_stain(STAIN_TOP); }
+    if no_fires() { paint_what_is_lit(); } else {
+        copy_painting(ATLAS_MAP, 0, 0, 40, 28);
+        if is(Flag::HearthSeen) { clear_stain(STAIN_TOP); }
+    }
     for i in 0..CITIES {
         chart.hearth[i] = hearth_of(ALL_TOWNS[i]);
+        if no_fires() { continue; }
         if NAME_SINCE[i] == Flag::Always || is(NAME_SINCE[i]) { write_name(i); }
     }
     chart.sparks = 0;
@@ -145,6 +148,18 @@ fn unroll() {
     view = View::Atlas;
     wait(TURN);
 }
+
+// The world is black but for where a fire burns again.
+fn paint_what_is_lit() {
+    back.clear();
+    if is(Flag::PageTorn) { paint_around(Area::OldShrine); }
+    if is(Flag::KilnLit) { paint_around(Area::EastRoad); }
+    if is(Flag::BridgeLit) { paint_around(Area::TollBridge); }
+    if is(Flag::RoadLit) { paint_around(Area::GateRoad); }
+    if is(Flag::PierLit) { paint_around(Area::Landing); }
+}
+
+fn paint_around(area: Area) { copy_painting(ATLAS_MAP, ATLAS_X[area] / 8 - 2, ATLAS_Y[area] / 8 - 2, 5, 4); }
 
 fn write_name(city: i16) {
     copy_painting(ATLAS_CLEAN_MAP, NAME_X[city], NAME_Y[city], NAME_WIDE[city], 2);

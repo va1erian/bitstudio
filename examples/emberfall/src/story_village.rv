@@ -51,6 +51,7 @@ fn out_of_castle() { warp(Area::Village, GATE_X, GATE_Y + 1, Dir::Down); }
 fn into_square() { warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down); }
 
 fn enter_village() {
+    if no_fires() { enter_dark_city(); return; }
     if city.greeted { return; }
     city.greeted = true;
     say("Emberfall. The great brazier in the square is cold, and so is everybody's supper.");
@@ -178,6 +179,8 @@ fn castle_guard() {
 // ---- Things to look at ----
 
 fn brazier() {
+    if carries_lantern() { run(brazier_from_lantern); return; }
+    if is_out(true, "The brazier is cold. People have put their hands on it all the same.") { return; }
     if is(Flag::FlameBack) {
         say("The flame dances. It is warm again.");
         return;
@@ -190,6 +193,7 @@ fn brazier() {
 }
 
 fn well() {
+    if is_out(true, "Deep and dark.") { return; }
     if is(Flag::WellSearched) {
         say("Deep and dark.");
     } else if ask("Something glitters at the bottom. Reach for it?") {
@@ -209,14 +213,17 @@ fn crate() {
 }
 
 fn anvil() {
+    if is_out(true, "Cold iron.") { return; }
     say(if is(Flag::FlameBack) { "It is still warm. Hands off!" } else { "Cold iron. There is a spider's web on it." });
 }
 
 fn fruit_stall() {
+    if is_out(true, "Apples. Whoever is hungry takes one tonight.") { return; }
     say("Apples, carrots and melons. All of them raw, as everything this year.");
 }
 
 fn root_stall() {
+    if is_out(true, "A sign: Please.") { return; }
     say("A sign: Turnips, two for one. Another sign: Please.");
 }
 
@@ -227,11 +234,13 @@ fn village_sign() {
 // ---- Doors that stay shut ----
 
 fn door_baker() {
+    if is_out(true, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     say(if is(Flag::FlameBack) { "There is a smell of bread! A voice: Come back in an hour!" } else { "A voice behind the door: The oven is as cold as a cellar! Go away, or bring a raw egg and an open mind!" });
     walk_party(Dir::Down);
 }
 
 fn door_nobody() {
+    if is_out(true, "Locked. It is dark in there, too.") { walk_party(Dir::Down); return; }
     say("Locked. A note on the door says that the key is below the mat. There is no mat.");
     owe(Debt::Mat);
     walk_party(Dir::Down);

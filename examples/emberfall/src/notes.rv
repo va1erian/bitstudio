@@ -65,7 +65,8 @@ fn look_at_atlas() {
 // Puts the debts into `lines`: those that are open first, then those that were paid.
 fn list_debts() -> i16 {
     let mut count = 0;
-    for kind in 1..3 {
+    // What was paid was on the page that is torn out.
+    for kind in 1..if is(Flag::PageTorn) { 2 } else { 3 } {
         for i in 0..DEBTS {
             if owed[i] == OWED_KINDS[kind] {
                 lines[count] = i as u8;
@@ -80,7 +81,7 @@ fn draw_page(first: i16, count: i16) {
     window(LEFT, 0, 32, 28);
     label(LEFT + 2, 1, "Next");
     write_aim();
-    label(LEFT + 2, FIRST_DEBT_Y - 2, if count == 0 { "Nothing is owed. Not yet." } else { "What we owe" });
+    label(LEFT + 2, FIRST_DEBT_Y - 2, if is(Flag::PageTorn) { "Things I would like to do" } else if count == 0 { "Nothing is owed. Not yet." } else { "What we owe" });
     for row in 0..(count - first).min(DEBT_ROWS) { draw_debt(lines[first + row] as i16, FIRST_DEBT_Y + row * LINE); }
 }
 
@@ -134,16 +135,16 @@ fn tell_about(debt: i16) {
 
 // What there is to talk about, in the order in which it happens; and the flag of each talk
 // that was held.
-let TALKS: i16 = 9;
+let TALKS: i16 = 10;
 // The first of the three about a die, one for each of `DICE_OWED`.
 let DICE_TALKS: i16 = 4;
-let TALK_AFTER: [Flag; 9] = [
+let TALK_AFTER: [Flag; 10] = [
     Flag::MetCaptain, Flag::ChiefBeaten, Flag::WyrmBeaten, Flag::HasBoat, Flag::Always, Flag::Always, Flag::Always,
-    Flag::OsterDone, Flag::BookRead,
+    Flag::OsterDone, Flag::BookRead, Flag::Relit,
 ];
-let TALK_HELD: [Flag; 9] = [
+let TALK_HELD: [Flag; 10] = [
     Flag::TalkedOfGold, Flag::TalkedOfMarn, Flag::TalkedOfReceipt, Flag::TalkedOfBoats, Flag::Never, Flag::Never, Flag::Never,
-    Flag::TalkedOfCoat, Flag::TalkedOfRegrets,
+    Flag::TalkedOfCoat, Flag::TalkedOfRegrets, Flag::TalkedOfPage,
 ];
 
 // The next talk, or -1. Those about a die come whenever one is owed.
@@ -195,6 +196,12 @@ fn talk_at_fire() {
             talk("Lyra", "Do not look at me like that. I threw it again because I was curious.");
             talk("Bran", "One die. Lyra. What is it worth to you?");
             talk("Lyra", "One page of your notebook. An empty one. I am out of paper.");
+        }
+        9 => {
+            talk("Lyra", "Do you miss it?");
+            talk("Bran", "The page? I know what was on it.");
+            talk("Lyra", "And?");
+            talk("Bran", "And I slept.");
         }
         7 => {
             talk("Bran", "You gave away your coat, your hood and your gloves. To eleven people you had never met.");

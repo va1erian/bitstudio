@@ -1,5 +1,5 @@
-// The dark of the north: `front` is black but for a circle around the leader, who carries the
-// Emberblade. The more embers were left in the last fight, the wider it is.
+// The dark: `front` is black but for a circle around the leader, who carries a light. In the
+// north that is the Emberblade, and the more embers were left in the last fight, the wider it is.
 //
 // What is in the dark is hidden by the same tiles that otherwise show the tops of things, so
 // the people there are hidden too. With each tile that the leader goes on, only the twilight
@@ -39,21 +39,41 @@ let mut dark_here = Dark {};
 // picture for every step would take a console too long.
 let mut dusk: [tile; 576] = [blank; 576];
 
-// Where only the blade gives light.
+// Where only the blade gives light, or in the Long Night the lantern.
 fn is_dark_here() -> bool {
+    dark_scene || is_dark_north() || carries_lantern() && !is_lit_again()
+}
+
+fn is_dark_north() -> bool {
     match here { Area::Hearthrow | Area::Tower => true, _ => false }
 }
 
 // How bright the Emberblade glows: the embers that were left when the last fight ended.
 let mut glow: i16 = 1;
 
-// How large the circle is: whoever owes embers sees least.
 fn light_size() -> i16 {
+    if dark_scene { shown_size } else if is_dark_north() { blade_size() } else { lantern_size() }
+}
+
+// How large the circle of the blade is: whoever owes embers sees least.
+fn blade_size() -> i16 {
     if alone >= 0 || glow < 0 { 0 } else if glow < 2 { 1 } else if glow < 4 { 2 } else { 3 }
 }
 
-// Whether a tile is on that floor.
+// Whether a tile is on the floor with the mirror, once that has light.
 fn is_lit_floor(y: i16) -> bool { dark_here.mirror && y >= MIRROR_FLOOR && y < MIRROR_FLOOR + FLOOR_HIGH }
+
+// The light of a scene, which a script changes.
+let mut shown_size: i16 = 0;
+
+fn dark_shows(size: i16) {
+    let before = dark_scene;
+    dark_scene = true;
+    shown_size = size;
+    look_for_dark();
+    draw_all_tops();
+    dark_scene = before;
+}
 
 // Before an area is drawn.
 fn look_for_dark() {

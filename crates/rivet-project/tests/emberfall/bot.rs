@@ -11,7 +11,7 @@ pub use super::world::*;
 pub struct State {
     view: i32,
     scripted: bool,
-    area: Area,
+    pub area: Area,
     x: i32,
     y: i32,
     walking: bool,

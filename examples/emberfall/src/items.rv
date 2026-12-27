@@ -113,6 +113,7 @@ fn throw_fire(points: i16) {
 
 fn use_bell() {
     if guest_here { talk("Marn", "A bell? Down HERE? I want to see what is at the end. So do you."); give(Item::Bell); return; }
+    if no_fires() { say("The bell makes no sound."); put_in_bag(Item::Bell); return; }
     if alone >= 0 { say(if here == Area::Saloon { "A bell, in a full ballroom? Four people would ask for their coats." } else { "Not here. It would wake somebody." }); give(Item::Bell); return; }
     say("The bell rings, and the world turns white...");
     into_square();

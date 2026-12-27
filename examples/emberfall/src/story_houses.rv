@@ -20,6 +20,7 @@ fn door_den() { go_inside(4); }
 fn door_smith() { go_inside(5); }
 
 fn go_inside(which: i16) {
+    if is_out(which != 0, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     house = which;
     play(DOOR);
     warp(Area::House, 6, 10, Dir::Up);
@@ -37,6 +38,7 @@ fn go_outside() {
 }
 
 fn elder() {
+    if no_fires() { elder_by_night(); return; }
     if is(Flag::NewsHeard) {
         talk("Elder", "Other cities, too? Then somebody is collecting flames. In my day people collected spoons.");
     } else if is(Flag::FlameBack) {

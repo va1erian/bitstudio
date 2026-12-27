@@ -50,6 +50,7 @@ fn mix(start: i16) {
     crystal = 0;
     crystals_met = if new { 0 as i32 } else { 1234567 };
     aimed = if new { -1 } else { 5 };
+    alone = if new { -1 } else { 2 };
 }
 
 fn tell_all() {
@@ -94,6 +95,7 @@ fn tell_all() {
     log(absent.die as i32);
     log(crystals_met);
     log(aimed as i32);
+    log(alone as i32);
 }
 
 // A save that is whole and makes no sense: the same two bytes over and over.

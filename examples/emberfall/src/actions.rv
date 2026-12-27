@@ -54,6 +54,8 @@ enum Flag {
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
     ChestLow1, ChestLow2, ChestSaloon,
+    // Chapter 8: a talk at the fire, and whether Mister Vail has torn up the receipts.
+    TalkedOfPage, ReceiptsTorn,
     // Chapter 7: Hearthrow, the tower, and who waits there.
     HearthSeen, RegretsRead, TaceSpoke, TowerSeen, BedsSeen, MirrorLit, LiftUp, BroomHeard,
     GallerySeen, VailBeaten, HeldOut,
@@ -191,6 +193,12 @@ let mut trip = Trip {};
 // Takes the party elsewhere. Leaving an area and entering one have scripts
 // too, so this happens in three steps, after the script that asks for it.
 fn warp(area: Area, x: i16, y: i16, dir: Dir) {
+    if no_fires() && !is_open_tonight(area) { run(stay_here); return; }
+    travel_to(area, x, y, dir);
+}
+
+// Goes there whatever the night says, as a saved journey does.
+fn travel_to(area: Area, x: i16, y: i16, dir: Dir) {
     trip.area = area;
     trip.x = x;
     trip.y = y;

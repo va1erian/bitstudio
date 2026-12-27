@@ -83,6 +83,9 @@ fn heal_party() {
     for who in 0..party.size { restore(who); }
 }
 
+// Which of the heroes walks about without the others, or -1.
+let mut alone: i16 = -1;
+
 fn standing() -> i16 {
     let mut count = 0;
     for who in 0..party.size {

@@ -25,7 +25,6 @@ fn enter_top() {
     she_tells();
     she_asks();
     she_calls_them_back();
-    set(Flag::FiresOut);
     show_fires_going_out();
     run(long_night);
 }
@@ -268,15 +267,4 @@ system draw_fires if view == View::Atlas && fires_gone >= 0 {
     for i in fires_gone..FIRES {
         pin(PINS, (time >> 3 & 1) as u8, FIRE_X[i] - 4, FIRE_Y[i] - 4);
     }
-}
-
-// ---- Until chapter 8 is there ----
-
-fn long_night() {
-    say("It is dark. Then somebody puts a blanket over you, and somebody rows.");
-    say("Nobody speaks all the way to Emberfall.");
-    house = 1;
-    heal_party();
-    warp(Area::Village, 21, 17, Dir::Up);
-    aim("Every fire in the world is out. It is the first hour again.", Area::Village);
 }

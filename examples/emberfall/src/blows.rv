@@ -53,6 +53,7 @@ fn end_round() {
         wards.beacon -= 1;
         if wards.beacon == 0 { show_foes(); }
     }
+    those_behind_help();
 }
 
 // ---- Heroes ----
@@ -151,7 +152,7 @@ fn run_away(i: i16) {
     tell("The party runs...", "", "");
     play(STEP_BACK);
     beat(16);
-    if is_boss(foes.kind[0]) || !act.hot && random(20) as i16 + stat(i, Stat::Agility) < 14 {
+    if siege.on || is_boss(foes.kind[0]) || !act.hot && random(20) as i16 + stat(i, Stat::Agility) < 14 {
         tell("There is no way out!", "", "");
         beat(20);
     } else {
@@ -263,7 +264,7 @@ fn hurt_hero(i: i16, points: i16) {
     pop(fighter_x(i) - 6, fighter_y(i) + 10, points);
     show_hero(i);
     beat(8);
-    if hero.hp[i] > 0 { return; }
+    if hero.hp[i] > 0 || is_held_up(i) { return; }
     put_back(i);
     tell(name_of(i), " falls!", "");
     beat(20);

@@ -120,6 +120,7 @@ fn arrive() {
     let y = leader[At].row;
     gliding = block_at(x, y) == Ground::Ice;
     if gliding { slide(); return; }
+    if lantern_burns_down(x, y) { return; }
     for (e: Entity, at: At, tread: Tread) {
         if covers(at.column, at.row, tread.wide, tread.high, x, y) {
             who = e;

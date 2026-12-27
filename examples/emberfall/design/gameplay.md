@@ -268,8 +268,9 @@ and is meant to feel like that.
 
 - **Bran: the siege.** Nine foes, three at a time, with Ysra and two guards. Between the waves
   there is one minute in the streets, to choose what is barred, who rests, and who stands beside
-  him. People he has paid back come by themselves. It needs numbers of its own: no simulation
-  above covers it. If the gate falls they hold the next street, and after that the square, where
+  him. People he has paid back come by themselves. A test plays a hundred nights for each party:
+  at level 10 the gate holds in nine of ten and more for whoever uses the minutes or has paid
+  three debts, and nearly never without both; at level 8 it takes both. If the gate falls they hold the next street, and after that the square, where
   nobody loses.
 - **Lyra: the letter.** Three trials of Mind to read a burnt contract, and seven letters from her
   school that she has never opened. She can read one, or all.

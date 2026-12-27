@@ -3,6 +3,11 @@
 //
 // lights.rv   foes that are seen before they are met
 // main.rv     the title, and how a game begins
+// dark.rv     the dark around a light that somebody carries
+// dusk.rv     the circles of that light; written by tools/emberfall_art
+// lantern.rv  the last flame, and how it is carried home
+// night_*.rv  the land and its people while no fire burns
+// siege.rv    the fights for the gate of Emberfall in that night
 // ball.rv     the ushers of a ball: where they look, and who is seen
 // atlas.rv    the map of the world: looking, choosing and voyages
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
