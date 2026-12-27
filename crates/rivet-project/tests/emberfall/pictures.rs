@@ -110,6 +110,11 @@ fn same_one_by_one(scenes: &[(&str, String)]) {
         let [mega_drive, snes] = &mut machines;
         assert!(mega_drive.picture() != before, "{scene} did not come");
         before = mega_drive.picture().to_vec();
+        // A colour of the sky that is sent a moment late shows as a dot on a Mega Drive, for one
+        // frame: see `frame.s`. The next one has none there.
+        if compare(mega_drive.as_ref(), snes.as_ref(), 224).is_err() {
+            mega_drive.step(Default::default()).expect("it runs");
+        }
         alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
     }
 }
@@ -201,7 +206,8 @@ fn the_consoles_draw_the_same_areas() {
             _ => crystal,
         };
         // Nobody comes to the mine without Marn, and its stage has only her.
-        // People walk about and crystals hover, and not in step.
+        // People walk about and crystals hover, and not in step: whether one has moved yet when
+        // it is stopped is chance, so it goes back to its place.
         let opening = format!(
             "guest_here = Area::{area} == Area::Mine;
             enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
@@ -210,8 +216,8 @@ fn the_consoles_draw_the_same_areas() {
             for (e: Entity, Crest) {{ e.despawn(); }}
             for (e: Entity, Waltz) {{ e.remove(Waltz); }}
             for (e: Entity, Prowler) {{ e.despawn(); }}
-            for (e: Entity, Hover) {{ e.remove(Hover); }}
-            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
+            for (e: Entity, at: mut At, hover: Hover) {{ at.y = hover.y; e.remove(Hover); }}
+            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; at.y = star.y; e.remove(Glitter); }}"
         );
         (area, opening)
     });

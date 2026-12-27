@@ -54,8 +54,6 @@ let INFIRMARY_FOLK = image("gfx/infirmary.png", 24, 32);
 let ICE_DOOR = image("gfx/ice_door.png", 32, 32);
 let VALVE = image("gfx/valve.png", 32, 32);
 let BOLTS_CART = image("gfx/bolts_cart.png", 32, 32);
-// What the miners have instead of chests, shut and open.
-let STRONGBOX = image("gfx/strongbox.png", 32, 32);
 let ORSOLA = image("gfx/orsola.png", 24, 32);
 let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
 let CAPTAIN = image("gfx/captain.png", 24, 32);
@@ -86,7 +84,7 @@ let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, PINS, DRAPED, THINGS, CRYSTAL
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, DARK, HEROES, VAIL, VAIL_SMOKES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_EAST_ROAD = stage(EAST_ROAD, DARK, HEROES, THINGS, GLIMMER, DIE);
-let AT_RUINS = stage(RUINS, DARK, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let AT_RUINS = stage(RUINS, DARK, HEROES, BANDIT, CANDLE, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
 let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
@@ -101,7 +99,7 @@ let IN_FREE_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, ORSOLA, THINGS
 let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
 let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, GRELL_WAITS, PINS, THINGS, DIE);
 // Nobody comes here but with Marn.
-let IN_MINE = stage(MINE, HEROES_MARN, ICE_DOOR, VALVE, STRONGBOX, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let IN_MINE = stage(MINE, HEROES_MARN, ICE_DOOR, VALVE, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 
 let VILLAGE_MAP = map("maps/village.map");
 let HOUSE_MAP = map("maps/house.map");
@@ -373,6 +371,7 @@ fn draw_area() {
 }
 
 fn draw_cell(x: i16, y: i16) {
+    if in_line { draw_in_candlelight(x, y); return; }
     let cell = map_at(x, y);
     back.put(x, y, if cell < 0 { blank }
         else if is_cold(x, y) { dead_hearth(x, y) }
@@ -381,6 +380,7 @@ fn draw_cell(x: i16, y: i16) {
 }
 
 fn draw_top(x: i16, y: i16, cell: i16) {
+    if in_line { front.put(x, y, blank); return; }
     if dark_here.on && darkened(x, y) { return; }
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.

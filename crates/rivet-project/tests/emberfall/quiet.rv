@@ -44,6 +44,9 @@ fn keeper_comes_forward(keeper: Keeper) {}
 fn lights_answer() {}
 fn snow_flies() {}
 fn empty_her_hand() {}
+fn is_beside_her() -> bool { false }
+fn she_wakes() {}
+fn eira_lets_go() {}
 
 fn clear_sparks() {}
 fn burst(x: i16, y: i16) {}
@@ -54,9 +57,9 @@ fn debt_flies_to_foe(foe: i16) {}
 
 fn draw_panel() {}
 fn show_foes() {}
-fn show_party() {}
 fn show_hero(i: i16) {}
 fn note() {}
+fn note_name(name: text) {}
 fn tell(first: text, second: text, third: text) {}
 fn tell_threat(words: text, points: i16) {}
 fn takes_her_gold() -> bool { false }

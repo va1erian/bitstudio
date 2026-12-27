@@ -202,5 +202,6 @@ system draw_sparks if view == View::Fight {
     }
     draw_threats();
     draw_stoked();
-    draw_pool();
+    // Once she is warm, nobody needs any more embers.
+    if scenery != Scene::Warm { draw_pool(); }
 }

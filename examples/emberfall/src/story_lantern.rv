@@ -8,6 +8,8 @@ fn under_the_paint() {
     stop_music();
     embers.next = 0;
     dark_scene = true;
+    // As far as the flame in the wall, so that one sees it.
+    shown_size = 1;
     warp(Area::OldShrine, 16, 12, Dir::Up);
     run(one_flame);
 }
@@ -15,15 +17,23 @@ fn under_the_paint() {
 // Whether only the small flame gives light here: until the page is torn.
 let mut dark_scene: bool = false;
 
+// It is in the wall behind them, and stays there.
+let FLAME_AT_X: i16 = 260;
+let FLAME_AT_Y: i16 = 158;
+
+system draw_last_flame if view == View::Explore && here == Area::OldShrine && (dark_scene || is(Flag::PageTorn)) {
+    screen.draw(CANDLE, (screen.ticks >> 3 & 1) as u8, FLAME_AT_X - camera.x - screen_shift, FLAME_AT_Y - camera.y, 0);
+}
+
 fn one_flame() {
     stop_music();
     turn_to_each_other();
     say("Finn has scratched the paint away. Behind it burns a flame, as small as that of a candle. It is the last one.");
     say("Bran holds a cold lantern to it. He takes out his notebook, and writes: 'One flame. Lent by.' He does not know by whom.");
     play(FLAME);
-    dark_shows(2);
+    dark_shows(3);
     wait(110);
-    dark_shows(0);
+    dark_shows(1);
     play(MISS);
     wait(80);
     say("Then it goes out, like a small grey stone.");
@@ -39,7 +49,7 @@ fn one_flame() {
     wait(60);
     say("He holds the lantern to the flame once more.");
     play(FLAME);
-    for size in 0..4 {
+    for size in 1..4 {
         dark_shows(size);
         wait(24);
     }
@@ -86,12 +96,16 @@ fn brazier_from_lantern() {
 // The line begins below Bran and goes to the left, so that no window hides its end.
 let LINE_LONG: i16 = 6;
 let LINE_Y: i16 = SQUARE_Y + 1;
+// How many pixels further than a cell each stands behind the one before.
+let LINE_LOOSE: i16 = 6;
 
 // Somebody in it, with a candle that does not burn yet.
 @place(always, VILLAGE_FOLK, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
 fn in_the_line(x: i16, y: i16, row: i16, dir: Dir = Dir::Right) -> Entity {
     if !in_line { return none; }
-    person(VILLAGE_FOLK, row, x >> 4, y >> 4, dir, none)
+    let who = person(VILLAGE_FOLK, row, x >> 4, y >> 4, dir, none);
+    who[At].x -= (SQUARE_X - (x >> 4)) * LINE_LOOSE;
+    who
 }
 
 fn the_line() {
@@ -135,7 +149,7 @@ fn light_candle(whose: Entity) {
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: CANDLE },
         Depth { feet: 60 },
-        At { x: whose[At].x - 2, y: whose[At].y - 8, column: -1, row: -1 },
+        At { x: whose[At].x - 5, y: whose[At].y - 9, column: -1, row: -1 },
     );
 }
 

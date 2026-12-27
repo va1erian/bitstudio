@@ -86,7 +86,7 @@ fn call_out(call: Call) {
 // All words at once would take longer than a frame, and the cart would stumble.
 system write_shout if ride.on {
     let words = CALLS[shouted.call];
-    for i in 0..2 {
+    for i in 0..if ride.laid { 1 } else { 2 } {
         if shouted.letters >= words.len() { return; }
         let code = words.at(shouted.letters);
         front.write_letter(corner.x * 8 + SHOUT_X * 8 + shouted.x, corner.y + SHOUT_Y + 1, code);

@@ -97,10 +97,10 @@ thing door_of_ice 544 400
 thing object 208 512 look=VALVE says=valve
 thing save_crystal 416 304 number=11
 thing sight 448 480 says=cold_engine wide=6 high=4
-thing strongbox 592 96 flag=Flag::ChestMine1 item=Item::Tonic
-thing strongbox 64 352 flag=Flag::ChestMine2 item=Item::Dew
-thing strongbox 64 592 flag=Flag::ChestMine3 item=Item::Pike
-thing strongbox 640 512 flag=Flag::ChestMine4 item=Item::Dew
+thing treasure 592 96 flag=Flag::ChestMine1 item=Item::Tonic
+thing treasure 64 352 flag=Flag::ChestMine2 item=Item::Dew
+thing treasure 64 592 flag=Flag::ChestMine3 item=Item::Pike
+thing treasure 640 512 flag=Flag::ChestMine4 item=Item::Dew
 thing cold_light 448 144 group=Group::Mine
 thing cold_light 512 320 group=Group::Mine
 thing cold_light 240 368 group=Group::Mine

@@ -168,12 +168,12 @@ music TOWER_SONG {
 music HARP_SONG {
     speed: 24,
     track {
-        instrument: harp, volume: 13,
+        instrument: harp, volume: 15,
         notes: "C4 E4 G4 - C5 - - - | G5 - - - - - F5 E5 | F4 A4 C5 - F5 - - - | E5 - - - D5 - - - |
             C4 E4 G4 - C5 - - - | G5 - - - A5 - - - | F5 - E5 - D5 - G4 - | C5 - - - - - . .",
     }
     track {
-        instrument: strings, volume: 6,
+        instrument: strings, volume: 8,
         notes: "C3 - - - - - - - | E3 - - - - - - - | F3 - - - - - - - | G3 - - - - - - - |
             A3 - - - - - - - | E3 - - - - - - - | F3 - - - G3 - - - | C3 - - - - - - -",
     }

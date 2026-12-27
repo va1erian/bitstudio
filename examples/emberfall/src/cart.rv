@@ -53,6 +53,8 @@ struct Ride {
     duck: i16, eager: i16,
     lane: Lane, lane_for: i16,
     column: i16, jolt: i16,
+    // Whether a column of rails was drawn in this frame, which leaves less time for others.
+    laid: bool,
     crashed: bool, done: bool,
     // The cart is gone, and the picture stays where it was until it is dark.
     wrecked: bool,
@@ -175,7 +177,8 @@ system roll if ride.on {
     if ride.lift == 0.0 && over_gap(at) { ride.crashed = true; }
     // One column of rails at a time comes into the picture.
     let ahead = (at - SEAT >> 3) + WIDE + 2;
-    if ahead > ride.column { ride.column += 1; lay_column(ride.column); }
+    ride.laid = ahead > ride.column;
+    if ride.laid { ride.column += 1; lay_column(ride.column); }
 }
 
 fn steer_cart() {
