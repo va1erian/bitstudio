@@ -4,9 +4,9 @@
 ;
 ; `canvas.rs` generates the constants.
 
-; What a blank sends at most: 3584 bytes, or 22 lines (see letters.s). Sprites
-; and colours take 5 of the 37 lines before it.
-CANVAS_PER_BLANK = 112
+; A blank sends CANVAS_PER_BLANK tiles at most: 3584 bytes, or 22 lines (see
+; letters.s). Sprites and colours take 5 of the 37 lines before it, and changed
+; cells follow.
 
 ; Work RAM is written through its port (fullsnes, "SNES Memory Work RAM Access").
 rt_clear_canvas:
@@ -164,6 +164,10 @@ place_canvas:
     rts
 @there:
     stz.w CANVAS_THERE
+    lda.w CELLS_END     ; a list may have older values for the cells below
+    beq @no_list
+    jsr.w drop_list
+@no_list:
     lda.w CANVAS_LAYER
     sta.b HAL0
     asl
