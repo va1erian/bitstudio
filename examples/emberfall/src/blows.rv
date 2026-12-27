@@ -36,6 +36,8 @@ fn begin_round() {
     embers.caught = false;
     wards.cover = false;
     wards.vow = -1;
+    begin_passing();
+    reading.guarded = false;
     for i in 0..party.size {
         if hero.hp[i] <= 0 || orders.what[i] != Order::Guard { continue; }
         if orders.hot[i] { wards.cover = true; }
@@ -63,6 +65,7 @@ fn hero_turn(i: i16) {
     act.target = orders.target[i];
     act.hot = orders.hot[i];
     orders.hot[i] = false;
+    passes_light(i);
     if act.hot { writes_down(); }
     step_forward(i);
     match orders.what[i] {
@@ -71,6 +74,7 @@ fn hero_turn(i: i16) {
         Order::Item => hero_uses(i),
         Order::Guard => hero_guards(i),
         Order::Run => run_away(i),
+        Order::Give => gives(i),
     }
     act.hot = false;
     act.critical = false;
@@ -176,7 +180,7 @@ fn foe_strikes(i: i16, times: i16) {
     let vowed = wards.vow >= 0 && hero.hp[wards.vow] > 0 && wards.vow != target;
     // A wisp is fire, which goes through armor.
     let burns = kind == Foe::Wisp;
-    tell(FOE_NAMES[kind], if burns { " burns " } else { " attacks " }, name_of(target));
+    tell(if kind == Foe::Book { "The cold" } else { FOE_NAMES[kind] }, if burns { " burns " } else { " attacks " }, name_of(target));
     lunge(i);
     if vowed {
         target = wards.vow;
@@ -220,6 +224,7 @@ fn blow_lands(i: i16, target: i16, points: i16) {
         embers.caught = true;
         gain_ember(fighter_x(target), fighter_y(target) + 12);
     }
+    if guards { holds_against_cold(i); }
 }
 
 // ---- The rules ----
@@ -235,6 +240,7 @@ fn blow(attack: i16, defence: i16, die: i16) -> i16 {
 }
 
 fn hurt_foe(i: i16, wanted: i16) {
+    if is_book(i) { reel_foe(i); strike_out(i, lines_struck()); return; }
     let points = foe_feels(i, wanted);
     if points == 0 { return; }
     foes.hp[i] = (foes.hp[i] - points).max(0);
@@ -264,7 +270,7 @@ fn hurt_hero(i: i16, points: i16) {
     pop(fighter_x(i) - 6, fighter_y(i) + 10, points);
     show_hero(i);
     beat(8);
-    if hero.hp[i] > 0 || is_held_up(i) { return; }
+    if hero.hp[i] > 0 || is_held_up(i) || is_helped_up(i) { return; }
     put_back(i);
     tell(name_of(i), " falls!", "");
     beat(20);

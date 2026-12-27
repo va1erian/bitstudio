@@ -96,6 +96,12 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
    everything, larger for each ember that was left in the last fight, and moves it a few rows
    a frame. Hearthrow has no music. The chapter ends at the top of the tower, on the map of
    the world (`src/story_eira.rv`).
+11. In the Long Night the last fire is carried home from the pier.
+12. Then it goes to whoever stands next in the line: a keeper in each city (`src/story_gift.rv`),
+   in any order. All of them climb the tower (`src/story_climb.rv`), and one has to stay on each
+   floor. At the top Eira's book is closed line by line (`src/book.rv`), and the last fight is
+   none (`src/gift.rv`). The end is a walk (`src/story_walk.rv`) without foes, in which one
+   sees what became of whom. It goes on after the last picture, and can be saved.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18

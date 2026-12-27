@@ -23,7 +23,7 @@ CELL = 16
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
 SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "gallery", "engine_hall", "shaft",
-          "ballroom", "still_street", "lantern_hall")
+          "ballroom", "still_street", "lantern_hall", "her_side")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -72,6 +72,8 @@ FINN_COLD = "ranger_cold"
 # Those in the streets of Hearthrow, and who waits at the top of the tower.
 STREET_FOLK = ("tace",)
 PLEDGE = "eira"
+# Who keeps the flame of each city, in the order of `Keeper` in `keepers.rv`.
+KEEPERS = ("oona", "orsola", "grell", "harbourmaster", "king", "halvard", "vail")
 # Whom a chapter lends a seat in a fight: see `guest.rv`.
 GUEST = "chief"
 # On whose seat the guest is.
@@ -96,6 +98,7 @@ MONSTERS = {
     "harbourmaster_armed": ((64, 64), (32, 61), -30),
     "rimer": ((48, 64), (24, 58), -24), "cold_engine_awake": ((96, 96), (48, 86), -8),
     "sweeper": ((64, 64), (24, 60), -34), "vail_armed": ((64, 64), (26, 60), -30),
+    "eira_reads": ((40, 48), (19, 45), -30), "eira_waits": ((40, 48), (19, 45), -30),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -260,4 +263,4 @@ def people() -> list[str]:
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in (*CAMP, (GUEST, 0, False), (GUEST, 0, True))]
     # The guest stands still in the mountains, and walks where she is one of the party.
     steps = [f"{GUEST}-{view}" for view in WALK if f"{GUEST}-{view}" not in walks]
-    return ["king-front", *walks, *steps, *fights, *camps]
+    return ["king-front", "king-side", "eira_eats-front", "vail_smokes-front", *walks, *steps, *fights, *camps]

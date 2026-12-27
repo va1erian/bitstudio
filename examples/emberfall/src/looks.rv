@@ -58,13 +58,15 @@ fn foe_wide(i: i16) -> i16 { FOE_WIDE[foes.kind[i]] }
 
 fn foe_high(i: i16) -> i16 { FOE_HIGH[foes.kind[i]] }
 
+fn stands_beside_her() -> bool { is_book(0) || is_lender(0) }
+
 fn foe_x(i: i16) -> i16 {
-    let middle = if foes.size == 1 { ALONE_X } else { FEET_X[i] };
+    let middle = if stands_beside_her() { EIRA_X } else if foes.size == 1 { ALONE_X } else { FEET_X[i] };
     GROUND_X + middle - foe_wide(i) / 2
 }
 
 fn foe_y(i: i16) -> i16 {
-    let feet = if foes.size == 1 { ALONE_Y } else { FEET_Y[i] };
+    let feet = if stands_beside_her() { EIRA_FEET } else if foes.size == 1 { ALONE_Y } else { FEET_Y[i] };
     feet - foe_high(i)
 }
 
@@ -105,7 +107,8 @@ fn place_foe(i: i16) {
     if foes.kind[i] == Foe::Wyrm || foes.kind[i] == Foe::Engine {
         for part in 0..4 { place_body(i, part as u8, (part & 1) * 48, (part >> 1) * 48); }
     } else {
-        place_body(i, 0, 0, 0);
+        // Beside the Lender Eira stands without her book.
+        place_body(i, is_lender(i) as u8, 0, 0);
     }
 }
 
@@ -266,6 +269,14 @@ fn kindle(i: i16) {
     let x = foe_middle_x(i) - 8;
     let y = foe_y(i) + foe_high(i) - 16;
     for turn in 0..3 { spark(turn as u8, x - 12 + turn * 12, y + (turn & 1) * 2, 0.0, -0.5, 22); }
+}
+
+// The light of one hero goes on to another.
+fn light_goes_on(from: i16, to: i16) {
+    play(STOKE);
+    fly(0, fighter_x(from) - 2, fighter_y(from) - 10, fighter_x(to) - 2, fighter_y(to) - 10);
+    tell(name_of(from), " passes the light on to ", name_of(to));
+    beat(FLIGHT + 8);
 }
 
 // ---- Magic between heroes and blows ----

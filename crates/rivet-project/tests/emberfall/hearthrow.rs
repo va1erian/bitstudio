@@ -181,7 +181,7 @@ fn nobody_is_caught_on_the_ice_of_the_tower() {
 }
 
 /// The numbers a script logs, while the player says yes to everything, or no.
-fn numbers(script: &str, wanted: usize, button: Button) -> Vec<i32> {
+pub fn numbers(script: &str, wanted: usize, button: Button) -> Vec<i32> {
     let mut pc = opens_with(Target::Pc, script, "");
     let mut told = Vec::new();
     for frame in 0..30_000 {

@@ -21,6 +21,7 @@ fn bridge_watch() {
 }
 
 fn hermit() {
+    if chapter == 9 { door_of_somebody(); return; }
     if is_on_the_trail() { finn_at_the_door(); return; }
     if owes(Debt::Soup) && is(Flag::SoupCarried) { hermit_gets_soup(); return; }
     if is(Flag::ChiefBeaten) {

@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 12;
+let SAVE_VERSION: u8 = 13;
 
 // ---- The crystals ----
 
@@ -132,6 +132,7 @@ fn record_notebook() {
     aimed = save.byte((aimed + 1) as u8).min(AREAS) as i16 - 1;
     for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
     for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
+    for floor in 0..TOWER_FLOORS { stays[floor] = save.byte(stays[floor] as u8).min(KEEPERS as u8) as i16; }
     for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
 }
 

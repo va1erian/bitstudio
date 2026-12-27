@@ -1,4 +1,4 @@
-//! Plays the game from the dice to the end of the Long Night, as a sensible player would:
+//! Plays the game from the dice to its last picture, as a sensible player would:
 //! nobody gives the party levels, gold or flags. What it says about each part is the measure
 //! for the balance; `--nocapture` shows it.
 //!
@@ -62,7 +62,7 @@ pub struct Run {
     pub bot: Bot,
     marks: Vec<Mark>,
     /// Where the boat lies once the story lets the player choose.
-    moored: Port,
+    pub moored: Port,
     /// Frames in each area.
     areas: BTreeMap<String, u32>,
 }
@@ -330,6 +330,7 @@ fn play(oster_first: bool, waits: u32) -> Run {
     run.low_harbour();
     run.hearthrow();
     run.night();
+    run.gift();
     run
 }
 

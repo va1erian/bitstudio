@@ -31,6 +31,11 @@
 // collectors.rv  who asks for a light on the roads beyond the sea
 // den.rv      the dice den, a game for gold
 // dice.rv     odd dice, and who carries them
+// keepers.rv  who brings a light in the end
+// book.rv     Eira's book, which is closed line by line
+// gift.rv     the last fight, which is none: giving
+// lastlooks.rv  what those two look like
+// last_words.rv  what the people of the cities say in the end
 // foes.rv     the monsters and where they live
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
 // harbour.rv  the piers, and the way over the sea

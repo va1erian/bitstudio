@@ -46,7 +46,8 @@ let FLIGHT: i16 = 16;
 // How long the row still glitters after a change.
 let mut pool_glow: i16 = 0;
 
-fn pool_place(slot: i16) -> i16 { POOL_X + slot * POOL_STEP }
+// More places than usual begin farther to the left.
+fn pool_place(slot: i16) -> i16 { POOL_X + (slot + POOL_MOST - sockets()) * POOL_STEP }
 
 fn clear_sparks() {
     for i in 0..SPARKS { sparks.left[i] = 0; }
@@ -111,7 +112,7 @@ fn draw_pool() {
     if pool_glow > 0 { pool_glow -= 1; }
     if arriving > 0 { arriving -= 1; }
     let held = embers.pool - if arriving > 0 { 1 } else { 0 };
-    for slot in 0..POOL_MOST {
+    for slot in 0..sockets() {
         if slot < held {
             screen.draw(EFFECTS, ((flicker + slot) % 3) as u8, pool_place(slot), POOL_Y, 0);
         } else {

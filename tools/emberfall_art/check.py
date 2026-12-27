@@ -12,8 +12,9 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
+from awake import AWAKE
 from homes import there
-from moonlight import moonlit
+from moonlight import moonlit, sunny
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
                       SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
@@ -79,6 +80,18 @@ STAGES = {
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
     "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "glimmer", *SAVES], [SPIRE, GILDED]),
+    # Chapter 9: where the keepers are, and what the fire of Hearthrow has done.
+    "saltmere at the end": (["haven", "pins"], [FROST, HARBOUR]),
+    "brightholm at the end": (["brightholm", "keeper_orsola", "pins"], [GLAZED, GARDEN]),
+    "oster at the end": (["oster", "keeper_grell", "pins"], [SLAG, FORGED]),
+    "low harbour at the end": (["low_harbour", "keeper_harbourmaster", "pins"], [HULLS, BELOW]),
+    "castle at the end": (["castle", "castle_folk", "pins"], [HALL, ROOM]),
+    "hearthrow at the end": (["hearthrow", "dark", "heroes", "street_folk", "keepers", "pins", "things", *SAVES], [SPIRE, GILDED]),
+    "hearthrow thawed": (["hearthrow_thawed", "heroes", "street_folk", "pins", "things", *SAVES], [sunny(SPIRE), AWAKE]),
+    "tower at the end": (["spire", "dark", "heroes", "keepers", "things", "glimmer"], [SPIRE, GILDED]),
+    "beside her": (["her_side", "eira_reads", "keepers", *PARTY], [ASHEN]),
+    "inn at the end": (["house", "heroes", "house_folk", "eira_eats", *SAVES], [ROOM, LAND]),
+    "gate road at the end": (["gate_road", "heroes", "vail_smokes", "things", *SAVES], [LAND, TOWN]),
     "tower": (["spire", "dark", "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),
     "seven lanterns": (["spire", "heroes", "vail", "things", *SAVES], [SPIRE, GILDED]),
     "top of the tower": (["tower_top", "heroes", "eira", "vail", "eye"], [SPIRE, ASHEN]),

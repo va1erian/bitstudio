@@ -8,7 +8,7 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 """
 
 from homes import FROSTED, SOOTED
-from moonlight import MOONLIT
+from moonlight import MOONLIT, SUNNY
 from pallor import PALLID
 
 COLORS = {
@@ -162,6 +162,7 @@ COLORS = {
     "lo5": (206, 226, 200),
     # The land at night.
     **MOONLIT,
+    **SUNNY,
     **PALLID,
     # The houses of other cities.
     **SOOTED,

@@ -60,6 +60,11 @@ enum Flag {
     HearthSeen, RegretsRead, TaceSpoke, TowerSeen, BedsSeen, MirrorLit, LiftUp, BroomHeard,
     GallerySeen, VailBeaten, HeldOut,
     ChestHearth1, ChestHearth2, ChestTower1, ChestTower2,
+    // Chapter 9: who comes along with a light, and what is left when all have come.
+    OonaComes, OrsolaComes, GrellComes, HarbourComes, AldricComes, HalvardComes, VailComes,
+    LetterRegretted, TowerShut, StarHome, TalkedOfFood,
+    // Chapter 3: Jorun's son has hardly got wet.
+    BoyDry,
 }
 
 // Room for every `Flag`.

@@ -52,6 +52,7 @@ import track
 import ui
 import village
 from areas import OPEN, cut, write_grounds
+from awake import wake
 from colors import COLORS
 from core import GFX, INDEX, save
 from develop import RENDERS
@@ -136,17 +137,22 @@ def save_areas():
     for sheet, on_it in sheets().items():
         known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
     write_grounds([known[name] for name in AREAS])
+    return known
 
 
-def darken(name):
-    """A picture of the day as it is at night, dot for dot."""
+def relit(name, light):
+    """A picture in another light, dot for dot."""
     picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
-    moon = picture.copy()
+    other = picture.copy()
     for color, rgb in COLORS.items():
-        if f"moon-{color}" in COLORS:
+        if f"{light}-{color}" in COLORS:
             same = (picture[..., :3] == rgb).all(axis=2) & (picture[..., 3] > 0)
-            moon[same, :3] = COLORS[f"moon-{color}"]
-    Image.fromarray(moon, "RGBA").save(GFX / f"night_{name}.png", optimize=True)
+            other[same, :3] = COLORS[f"{light}-{color}"]
+    return other
+
+
+def save_relit(picture, called):
+    Image.fromarray(picture, "RGBA").save(GFX / f"{called}.png", optimize=True)
 
 
 def numbers_of(name, palettes):
@@ -158,10 +164,11 @@ def numbers_of(name, palettes):
     return numbers
 
 
-def save_other_lights():
+def save_other_lights(known):
     """The sheets that are there once more in other colours, once all that they are made from is there."""
     for name in NIGHTS:
-        darken(name)
+        save_relit(relit(name, "moon"), f"night_{name}")
+    save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][0]), "hearthrow_thawed")
     save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
     burning = fires((GFX.parent / "maps/house.map").read_text())
     for place in HOMES:
@@ -173,7 +180,7 @@ def save_other_lights():
 def main():
     if sys.argv[1:] != ["--reduce"]:
         render(sys.argv[1:])
-    save_areas()
+    known = save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "glimmer": effects.glimmer(), "embers": effects.embers(),
              "strike": effects.strike(), "tracks": effects.tracks(), "candle": effects.candle(),
@@ -192,7 +199,7 @@ def main():
     others = {**people.sheets(), **people.monsters(), **things, "campfire": things["fire"], **people.ride(), **strait.sprites(), **scenes}
     for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
-    save_other_lights()
+    save_other_lights(known)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,136 @@
+// Chapter 9, the top of the tower: a girl who has every reason not to believe them, and somebody
+// who is cold. And how it ends.
+
+fn before_eira() {
+    stop_music();
+    silent = true;
+    wait(60);
+    say("The roof is gone. Where her shadow falls, the sea has frozen, as far as one can see.");
+    say("The Lender has risen on one arm. Her eyes are half open, and look at nobody.");
+    wait(50);
+    say("Eira still holds the hand. It hurts her now. One can see it.");
+    talk("Eira", "You are back.");
+    talk("Bran", "We have brought them.");
+    wait(40);
+    talk("Eira", "Everybody has brought something. Soon. When the ships are in. When there is time.");
+    talk("Eira", "I have it all here.");
+    say("She does not let go of the hand. She opens the book with the other one.");
+    if !boss(Group::Book) { return; }
+    run(the_book_is_shut);
+}
+
+fn the_book_is_shut() {
+    stop_music();
+    silent = true;
+    wait(50);
+    say("The book lies on the ice, open at the last page. There is only one line on it. 'Until spring.'");
+    wait(60);
+    talk("Eira", "I have looked, every year. It was never spring.");
+    wait(90);
+    say("Far below, somebody rings a bell.");
+    wait(40);
+    say("Then there are steps on the stairs. There are a great many of them.");
+    wait(40);
+    say("Eira counts the lights that come up, as she always has. Then she counts them once more.");
+    talk("Eira", "Seven. It was always six.");
+    heal_party();
+    run(she_shivers);
+}
+
+fn she_shivers() {
+    say("The Lender hears it, too. She does not know who is coming. She shivers.");
+    if !boss(Group::Lender) { return; }
+    run(a_star_goes_home);
+}
+
+// The fight ends in its own picture, and nobody sees the area again.
+fn she_goes_home() {
+    she_is_quiet();
+    act.fight = false;
+    clear_fight();
+}
+
+// ---- After the seventh ----
+
+// Still in the picture of the fight. Whoever has come stands around her.
+fn she_is_quiet() {
+    stop_music();
+    wait(120);
+    play_music(HARP_SONG);
+    wait(200);
+    clear_front();
+    say("It is quiet.");
+    wait(90);
+    talk("The Lender", "Oh.");
+    wait(60);
+    talk("The Lender", "You came back.");
+    wait(70);
+    talk("The Lender", "Are you warm?");
+    wait(90);
+    say("Nobody can say anything. Then Bran nods.");
+    wait(60);
+    say("She turns her head. It takes a while, as it is large.");
+    talk("The Lender", "You can let go now. You must be so tired.");
+    wait(120);
+    say("Eira looks at her own hand. She has to open it finger by finger.");
+    wait(120);
+    lights_answer();
+    say("She does not take the fires. She takes one light from each, as one does from a neighbour.");
+    wait(60);
+    say("Then she looks up.");
+    wait(80);
+    talk("The Lender", "It was no trouble.");
+    wait(100);
+}
+
+// ---- Home ----
+
+struct Star { on: bool, x: i16, y: i16, risen: bool }
+let mut star = Star {};
+// The edge of the painting, and the place beyond it.
+let STAR_GOAL: i16 = 6;
+
+system draw_star if view == View::Atlas && star.on {
+    let time = screen.ticks >> 3 & 1;
+    pin(EFFECTS, if star.risen { SPARKLES + time as u8 } else { (screen.ticks >> 3) as u8 % 3 }, star.x - 8, star.y - 8);
+}
+
+// Every hearth burns, and an eighth light leaves the map over its upper edge.
+fn a_star_goes_home() {
+    set(Flag::StarHome);
+    // They are all at home again, one after the other.
+    unroll();
+    for i in 0..CITIES { chart.hearth[i] = Hearth::Lit; }
+    star.x = CITY_X[Town::Hearthrow];
+    star.y = CITY_Y[Town::Hearthrow];
+    star.risen = false;
+    star.on = true;
+    lights_on();
+    wait(140);
+    while star.y > STAR_GOAL {
+        star.y -= 1;
+        wait(9);
+    }
+    star.risen = true;
+    play(EMBER_COMES);
+    wait(240);
+    end_chart();
+    star.on = false;
+    run(what_time_it_is);
+}
+
+fn what_time_it_is() {
+    enter_area(Area::Hearthrow, 29, 20, Dir::Right);
+    silent = true;
+    fade_in();
+    wait(120);
+    say("In Hearthrow the snow slides from a roof.");
+    wait(120);
+    talk("Old woman", "What time is it?");
+    wait(140);
+    talk("Tace", "Morning, Grandmother.");
+    wait(160);
+    fade_out();
+    wait(60);
+    run(the_walk_begins);
+}

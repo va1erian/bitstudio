@@ -36,7 +36,7 @@ map 40 32
 thing way 144 240 to=back_to_the_hall wide=2
 thing way 144 32 to=door_without_a_lock wide=2
 thing someone 144 64 look=VAIL row=0 says=mister_vail until=Flag::VailBeaten
-thing someone 176 64 look=VAIL row=0 says=vail_waits dir=Dir::Left after=Flag::VailBeaten
+thing someone 176 64 look=VAIL row=0 says=vail_waits dir=Dir::Left after=Flag::VailBeaten until=Flag::Relit
 thing sight 48 64 says=flame_of_saltmere
 thing sight 112 64 says=flame_of_brightholm
 thing sight 192 64 says=flame_of_oster

@@ -1,5 +1,5 @@
 // What a fight looks like, for the test of its balance: nothing at all, in no time. It takes
-// the place of `looks.rv`, `sparks.rv` and `panel.rv`, so that the rules play by themselves.
+// the place of `looks.rv`, `lastlooks.rv`, `sparks.rv` and `panel.rv`, so that the rules play by themselves.
 
 struct Fighter { seat: i16 }
 let FIGHTERS = image("gfx/fighters.png", 32, 32);
@@ -37,6 +37,13 @@ fn kindle(i: i16) {}
 fn dress_foes() {}
 fn run_in() {}
 fn rejoice() {}
+fn light_goes_on(from: i16, to: i16) {}
+
+let KEEPERS_LOOK = image("gfx/keepers.png", 24, 32);
+fn keeper_comes_forward(keeper: Keeper) {}
+fn lights_answer() {}
+fn snow_flies() {}
+fn empty_her_hand() {}
 
 fn clear_sparks() {}
 fn burst(x: i16, y: i16) {}

@@ -51,6 +51,7 @@ fn numbers(opening: &str, wanted: usize) -> Vec<i32> {
     let unsaved = Unsaved::from([
         ("src/main.rv".to_owned(), main.into_bytes()),
         ("src/looks.rv".to_owned(), quiet.into()),
+        ("src/lastlooks.rv".to_owned(), Vec::new()),
         ("src/sparks.rv".to_owned(), Vec::new()),
         ("src/panel.rv".to_owned(), Vec::new()),
     ]);
@@ -86,6 +87,17 @@ fn a_party_that_borrows_to_break_wins() {
         wrong.is_empty(),
         "never, breaks, borrows, always: {wrong:#?}"
     );
+}
+
+/// Nobody has to be good at it to close Eira's book, and it does not take long either.
+#[test]
+fn the_book_is_closed_by_everybody() {
+    for (level, weapon, armor) in [(11, "OldIce", "WhiteCoat"), (9, "Sabre", "PilotCoat")] {
+        let Outcome { won, rounds } = plays(&("Book", 9, level, weapon, armor));
+        println!("level {level}: {won:?} in {rounds:?}");
+        assert!(won.into_iter().all(|won| won >= 99), "{level}: {won:?}");
+        assert!(rounds.into_iter().all(|tenths| tenths < 100), "{rounds:?}");
+    }
 }
 
 /// How often of a hundred nights the gate is held, the street behind it, and the square.

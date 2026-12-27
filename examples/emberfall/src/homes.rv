@@ -41,8 +41,8 @@ fn is_cold(x: i16, y: i16) -> bool {
 }
 
 // Without their flames the fires of Emberfall and Oster still shine, and only warm nobody. In
-// Saltmere nothing burns, and in the Long Night nothing anywhere.
-fn is_hearth_out() -> bool { no_fires() || house >= HAVEN_HOUSES && house < OSTER_HOUSES }
+// Saltmere nothing burns before the star is home, and in the Long Night nothing anywhere.
+fn is_hearth_out() -> bool { no_fires() || house >= HAVEN_HOUSES && house < OSTER_HOUSES && !is(Flag::StarHome) }
 
 fn dead_hearth(x: i16, y: i16) -> tile {
     let sheet = if house >= HAVEN_HOUSES { FROST_DEAD_HEARTH } else { DEAD_HEARTH };

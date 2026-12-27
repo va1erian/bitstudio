@@ -34,6 +34,7 @@ import hulls  # noqa: E402
 import icescape  # noqa: E402
 import icework  # noqa: E402
 import keep  # noqa: E402
+import lastscape  # noqa: E402
 import land  # noqa: E402
 import lightscape  # noqa: E402
 import logo  # noqa: E402
@@ -60,6 +61,7 @@ import yard  # noqa: E402
 from costumes import dress  # noqa: E402
 # After `costumes`, whose parts it uses.
 import dress_tower  # noqa: E402
+import dress_last  # noqa: E402
 from solids import UNIT  # noqa: E402
 from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, GUEST, HORIZON, LENT, LOGO, LOGO_HIGH,  # noqa: E402
                    LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, RIDE, SAMPLES, SCENE, SCENE_SQUASH,
@@ -80,9 +82,9 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES,
-          **icescape.SCENES}
+          **icescape.SCENES, **lastscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **dress_hand.BODIES, **chill.BODIES,
-          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES, **dress_tower.BODIES}
+          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES, **dress_tower.BODIES, **dress_last.BODIES}
 SMALL = {**treasure.PROPS, **machines.PROPS}
 
 

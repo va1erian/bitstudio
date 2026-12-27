@@ -7,7 +7,7 @@ from dress_low import top_hat, vail
 from rig import POSES, arms, ball, block, face, frustum, group, head, limb, rod, scaled, skirt, skull
 
 
-def eira(pose, eyes):
+def eira(pose, eyes, hand="white"):
     """Twelve years old, for three hundred years: a blue dress, hair like frost, and one hand
     that has gone white, as it holds another one."""
     pose = {**pose, "hands": ((-6.4, 3.0, 8.6), pose["hands"][1])}
@@ -15,7 +15,7 @@ def eira(pose, eyes):
     low = pose["sink"]
     frustum("white", 3.9, 3.7, 1.2, (0, 0, 8.2 - low), flat=0.9)
     arms(pose, "blue", "skin", 1.6)
-    ball("white", (2.2, 2.2, 2.2), pose["hands"][0])
+    ball(hand, (2.2, 2.2, 2.2), pose["hands"][0])
     with head(pose):
         skull()
         face(eyes, cheeks=False)

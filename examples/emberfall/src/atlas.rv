@@ -53,6 +53,7 @@ enum Hearth { Unknown, Lit, Out }
 // How the flame of a city is, as far as the party knows.
 fn hearth_of(city: Town) -> Hearth {
     if no_fires() { return Hearth::Unknown; }
+    if chapter == 9 { return if city == Town::Emberfall || is(Flag::StarHome) || comes(TOWN_KEEPERS[city]) { Hearth::Lit } else { Hearth::Out }; }
     match city {
         Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
         Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },
@@ -65,6 +66,11 @@ fn hearth_of(city: Town) -> Hearth {
 
 let ALL_TOWNS: [Town; 7] = [
     Town::Emberfall, Town::Saltmere, Town::Brightholm, Town::Oster, Town::LowHarbour, Town::Hearthrow, Town::Wick,
+];
+
+// Who brings each a light in the end. That of Emberfall is there before.
+let TOWN_KEEPERS: [Keeper; 7] = [
+    Keeper::Aldric, Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Vail, Keeper::Halvard,
 ];
 
 // The area on the map in which the party is.

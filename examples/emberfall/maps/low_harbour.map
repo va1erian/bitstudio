@@ -107,3 +107,5 @@ thing sight 144 528 says=door_not_at_home
 thing sight 512 528 says=door_out_tonight
 thing treasure 656 208 flag=Flag::ChestLow1 item=Item::Tonic
 thing treasure 48 528 flag=Flag::ChestLow2 gold=120
+thing keeper 528 192 who=Keeper::Harbourmaster says=madam_at_the_wall after=Flag::Relit until=Flag::HarbourComes
+thing keeper 528 192 who=Keeper::Harbourmaster says=madam_at_home after=Flag::StarHome

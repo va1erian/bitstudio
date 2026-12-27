@@ -118,14 +118,26 @@ fn has_met(number: i16) -> bool { crystals_met >> number & 1 != 0 }
 
 fn list_crystals() -> i16 {
     if guest_here || chapter < 3 || chapter == 7 || chapter == 8 { return 0; }
+    // In the end the sea is no longer between them.
+    let near = chapter == 9;
     let mut count = 0;
     let side = CRYSTAL_BEYOND_THE_SEA[near_crystal.number];
     for i in 0..CRYSTALS {
-        if i == near_crystal.number || !has_met(i) || CRYSTAL_BEYOND_THE_SEA[i] != side { continue; }
+        if i == near_crystal.number || !has_met(i) || !near && CRYSTAL_BEYOND_THE_SEA[i] != side || is_too_far_north(i) { continue; }
         linked[count] = i;
         count += 1;
     }
     count
+}
+
+// Nobody skips the tower, or the voyage on which all of them go along.
+fn is_too_far_north(number: i16) -> bool {
+    if chapter < 9 || is(Flag::StarHome) { return false; }
+    match CRYSTAL_AREA[number] {
+        Area::TowerGallery => stays[TOWER_FLOORS - 1] == 0,
+        Area::Hearthrow => is_time_for_the_fleet(),
+        _ => false,
+    }
 }
 
 // Says whether the party has gone.

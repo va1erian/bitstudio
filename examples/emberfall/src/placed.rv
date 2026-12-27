@@ -113,14 +113,14 @@ fn fire_of_the_city(x: i16, y: i16) -> Entity {
 // Halvard has come out of his house. He is not there before, so his place is asked again.
 @place(near, HALVARD, 0, -4, -16)
 fn father_on_the_bench(x: i16, y: i16) -> Entity {
-    if !is(Flag::DoorOpened) { return none; }
+    if !is(Flag::DoorOpened) || is_on_the_way(Keeper::Halvard) { return none; }
     person(HALVARD, 0, x >> 4, y >> 4, Dir::Left, halvard)
 }
 
 // The king sits, a little higher than the floor.
 @place(near, CASTLE_FOLK, 0, -4, -21)
 fn king_on_his_throne(x: i16, y: i16) -> Entity {
-    if no_fires() { return none; }
+    if no_fires() || is_on_the_way(Keeper::Aldric) { return none; }
     let e = person(CASTLE_FOLK, 0, x >> 4, y >> 4, Dir::Down, king);
     e[At].y -= 5;
     e

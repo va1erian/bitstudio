@@ -10,6 +10,7 @@ let MENU_TIME: u16 = 240;
 let mut letters_read: i32 = 0;
 
 fn give_orders() {
+    if one_gives() { give_next(); return; }
     let boss_fight = is_boss(foes.kind[0]);
     // Embers are borrowed only against something large.
     player.style = Style::BorrowToBreak;
@@ -22,6 +23,18 @@ fn give_orders() {
     }
     show_foes();
     note();
+}
+
+// To the Lender one light goes after the other, and the others stand guard.
+fn give_next() {
+    let mut given = false;
+    for i in 0..party.size {
+        if hero.hp[i] <= 0 { continue; }
+        orders.what[i] = if given { Order::Guard } else { Order::Give };
+        orders.target[i] = next_to_give() as i16;
+        given = true;
+        wait(ORDER_TIME);
+    }
 }
 
 // Magic is kept for those who need it.

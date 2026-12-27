@@ -116,10 +116,12 @@ fn road_shard() {
 // ---- In the streets ----
 
 fn tower_plate() {
+    if makers_sign(2) { return; }
     say("The House of the Lamp. Daylight by the hour, the half and the quarter. Under a quarter please ask in the lower town.");
 }
 
 fn sundial() {
+    if last_sundial() { return; }
     say("A sundial with prices instead of hours. Noon is the dearest. At night it says: Closed.");
 }
 
@@ -140,6 +142,7 @@ fn dark_mirror() {
 }
 
 fn lady() {
+    if last_words(Folk::Vitrine) { return; }
     if !is(Flag::LightChosen) {
         talk("Madam Vitrine", "One promenades from ten to nine. I have paid for all of it, so I cannot stop.");
     } else if !is(Flag::LightUpper) {
@@ -152,6 +155,7 @@ fn lady() {
 }
 
 fn tobb() {
+    if !owes(Debt::Shadow) && last_words(Folk::Tobb) { return; }
     if owes(Debt::Shadow) { tobb_wants_his_gold(); return; }
     if is(Flag::LightLower) {
         talk("Tobb", "Customers! From below! They have never had one of their own. They want them long, and with hats.");
@@ -184,6 +188,7 @@ fn tobb_wants_his_gold() {
 }
 
 fn ninepence() {
+    if !owes(Debt::Postage) && last_words(Folk::Ninepence) { return; }
     if owes(Debt::Postage) {
         talk("Ninepence", "Nine pence, please. I am not worried. I only stand here.");
         if ask("Pay 9 gold?") && pay(9) {
