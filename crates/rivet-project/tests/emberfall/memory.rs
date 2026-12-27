@@ -46,9 +46,9 @@ impl Build {
         let components = debug.info().components.iter();
         let components = components.map(|c| (c.name.clone(), c.bit)).collect();
         match target {
-            Target::Pc => panic!("the PC tells everything itself"),
             Target::MegaDrive => Build::mega_drive(&program, components),
             Target::Snes => Build::snes(&program, components),
+            _ => panic!("the game is not read on {target:?}"),
         }
     }
 
