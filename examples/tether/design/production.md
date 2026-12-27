@@ -128,12 +128,23 @@ another game.
 
 ### The first time by a person
 
-One recorded run of today's level, on the PC: 3565 frames, or **59.4 seconds** under way. The scripted run takes 26,
-and the table above hoped for 30 to 40. One run does not say how much of that is practice, and time in
-which the robot falls and comes back is not counted, though the way it has to go again is. So no number of the plan changes yet. What
-it would mean, if practice did not make it shorter: 63 sections of 59 seconds are 62 minutes of play instead of 45, and the
-game takes 77 instead of 60. Then about 45 sections are enough, two in most levels and not three.
-The best of several runs by the same person decides.
+One recorded run of today's level, on the PC: 3565 frames, or
+**59.4 seconds** under way, with five falls. The list was played again with the robot's place logged in every frame:
+
+| | Seconds |
+|---|---|
+| under way | 59.4 |
+| of that, tries that ended in the acid | 19.4 |
+| **the same run without them** | **40.0** |
+| the scripted run | 26 |
+
+So 40 seconds is what this person needs for the ground itself, and there is still slack in it: the wall after the second
+beacon took almost five seconds of jumps before the hook was used. That fits the 30 to 40 hoped for and the 45 of the later
+worlds, and **the 63 sections stay**. World 1's 33 are the tight ones. A run without a fall has to confirm it.
+
+It also shows where the level is hard. Four of the five falls are at one gap, the one after the third beacon: twice a drone
+was in the way, and twice the hook met the glass between two holds and came back. The fifth was a hook thrown too late. So in 1-3
+glass is met over solid ground first, and only then over acid with drones around it.
 
 ## The order of work
 
