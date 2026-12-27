@@ -9,6 +9,7 @@ pub mod catalog;
 mod error;
 mod file_window;
 pub mod level;
+mod levelview;
 pub mod map;
 mod mapview;
 mod picture;
@@ -18,6 +19,10 @@ mod window;
 
 pub use error::EditorError;
 pub use file_window::{FileView, FileWindow, ViewUi, WindowMsg};
+pub use levelview::{
+    LevelFile, LevelMsg, LevelView, LevelWindow, LevelWindowMsg, PlacedMsg, SettingMsg,
+    level_shortcut, open_level,
+};
 pub use mapview::{
     Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, ThingMsg, map_shortcut, open_map,
 };

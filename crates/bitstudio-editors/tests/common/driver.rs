@@ -1,11 +1,14 @@
-//! A map editor window without a real window, driven through injected input.
+//! An editor's window without a real window, driven through injected input.
 
 use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use bitstudio_editors::{MapFile, MapMsg, MapView, MapWindow, MapWindowMsg};
+use bitstudio_editors::{
+    FileView, FileWindow, LevelFile, LevelMsg, LevelView, LevelWindowMsg, MapFile, MapView,
+    MapWindowMsg, WindowMsg,
+};
 use rivet_assets::Map;
 use xui_canvas::snapshot::{Snapshot, SnapshotError, Stage, render_with};
 use xui_core::app::{App, Ui};
@@ -15,31 +18,54 @@ use xui_core::{Dip, Theme};
 
 use super::snapshot_path;
 
-pub type Window = Rc<RefCell<Option<MapWindow>>>;
+type Window<V> = Rc<RefCell<Option<FileWindow<V>>>>;
 
 /// Lets a test ask the running window where things are.
-pub struct Shared(Window);
+struct Shared<V: FileView>(Window<V>);
 
-impl App for Shared {
-    type Msg = MapWindowMsg;
+impl<V: FileView> App for Shared<V> {
+    type Msg = WindowMsg<V::Msg>;
 
-    fn update(&mut self, msg: MapWindowMsg, ui: &mut Ui<MapWindowMsg>) {
+    fn update(&mut self, msg: Self::Msg, ui: &mut Ui<Self::Msg>) {
         if let Some(window) = self.0.borrow_mut().as_mut() {
             window.update(msg, ui);
         }
     }
 }
 
-pub struct Driver<'a, 'b> {
-    pub stage: &'a Stage<'b, MapWindowMsg>,
-    window: Window,
+type Maps = MapView<MapWindowMsg>;
+pub type Levels = LevelView<LevelWindowMsg>;
+
+pub struct Driver<'a, 'b, V: FileView = Maps> {
+    pub stage: &'a Stage<'b, WindowMsg<V::Msg>>,
+    window: Window<V>,
+}
+
+impl Driver<'_, '_, Levels> {
+    /// Where a place of the level is on the window.
+    pub fn at(&self, spot: [f64; 3]) -> (i32, i32) {
+        self.view(|view| view.spot_point(self.stage.ui(), spot))
+            .unwrap_or_else(|| panic!("{spot:?} is not on screen"))
+    }
+
+    /// Writes something into a field, see [`LevelView::field_point`].
+    pub fn write(&self, msg: LevelMsg, number: usize, text: &str) {
+        let point = self.view(|view| view.field_point(self.stage.ui(), msg, number));
+        // Beside the arrows that some have.
+        let (x, y) = point.unwrap_or_else(|| panic!("no field for {msg:?}"));
+        self.click((x - 15, y));
+        self.key(Key::END, false);
+        for _ in 0..12 {
+            self.key(Key::BACK, false);
+        }
+        for letter in text.chars() {
+            self.stage.inject(Event::Char(letter));
+        }
+        self.key(Key::RETURN, false);
+    }
 }
 
 impl Driver<'_, '_> {
-    pub fn view<T>(&self, ask: impl FnOnce(&MapView<MapWindowMsg>) -> T) -> T {
-        ask(self.window.borrow().as_ref().unwrap().view())
-    }
-
     pub fn cell(&self, x: u16, y: u16) -> (i32, i32) {
         self.view(|view| view.cell_point(self.stage.ui(), x, y))
             .unwrap_or_else(|| panic!("cell {x},{y} is not on screen"))
@@ -54,6 +80,12 @@ impl Driver<'_, '_> {
     pub fn spot(&self, x: i32, y: i32) -> (i32, i32) {
         self.view(|view| view.spot_point(self.stage.ui(), x, y))
             .unwrap_or_else(|| panic!("pixel {x},{y} is not on screen"))
+    }
+}
+
+impl<V: FileView> Driver<'_, '_, V> {
+    pub fn view<T>(&self, ask: impl FnOnce(&V) -> T) -> T {
+        ask(self.window.borrow().as_ref().unwrap().view())
     }
 
     pub fn key(&self, key: Key, ctrl: bool) {
@@ -91,8 +123,8 @@ impl Driver<'_, '_> {
         self.drag(MouseButton::Left, at, at);
     }
 
-    pub fn send(&self, msg: MapMsg) {
-        self.stage.emit(MapWindowMsg::View(msg));
+    pub fn send(&self, msg: V::Msg) {
+        self.stage.emit(WindowMsg::View(msg));
     }
 }
 
@@ -109,21 +141,43 @@ pub fn drive(
 
 /// Like [`drive`], in a window of this size and with this map.
 pub fn drive_in(
-    (width, height): (f32, f32),
+    size: (f32, f32),
     root: &Path,
     map: &str,
     theme: Theme,
     shot: Option<String>,
     script: impl FnOnce(&Driver<'_, '_>) + 'static,
 ) -> Vec<PathBuf> {
-    let saves: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
-    let window: Window = Rc::default();
     let file = MapFile::load(root, root.join(map)).unwrap();
+    drive_file(size, file, theme, shot, script)
+}
+
+/// Runs `script` against a window on the level at `path` of `root`.
+pub fn drive_level(
+    root: &Path,
+    path: &str,
+    theme: Theme,
+    shot: Option<String>,
+    script: impl FnOnce(&Driver<'_, '_, Levels>) + 'static,
+) -> Vec<PathBuf> {
+    let file = LevelFile::load(root, root.join(path)).unwrap();
+    drive_file((1100.0, 720.0), file, theme, shot, script)
+}
+
+fn drive_file<V: FileView>(
+    (width, height): (f32, f32),
+    file: V::File,
+    theme: Theme,
+    shot: Option<String>,
+    script: impl FnOnce(&Driver<'_, '_, V>) + 'static,
+) -> Vec<PathBuf> {
+    let saves: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+    let window: Window<V> = Rc::default();
     let (report, slot, driven) = (Rc::clone(&saves), Rc::clone(&window), Rc::clone(&window));
     let outcome = render_with(
         Snapshot::new(Dip(width), Dip(height)).theme(theme),
         move |ui| {
-            let built = MapWindow::build(ui, file, move |path| {
+            let built = FileWindow::<V>::build(ui, file, move |path| {
                 report.borrow_mut().push(path.to_path_buf());
             })
             .map_err(|error| BackendError::Other(error.to_string()))?;

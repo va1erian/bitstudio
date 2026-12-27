@@ -1,7 +1,7 @@
 //! The files of a project the editors read and write.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::EditorError;
 
@@ -18,6 +18,25 @@ pub fn pictures(root: &Path) -> Vec<String> {
     search(root, "", 0, ".png", &mut found);
     found.sort();
     found
+}
+
+/// Every mesh under `root`, in the same way: `.mesh` files and those of other programs.
+pub(crate) fn meshes(root: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    search(root, "", 0, ".mesh", &mut found);
+    search(root, "", 0, ".obj", &mut found);
+    found.sort();
+    found
+}
+
+/// Reads the file at a path of the project at `root`, or says why not. A path that leads
+/// out of it is refused, as the compiler refuses it.
+pub(crate) fn read_inside(root: &Path, path: &str) -> Result<Vec<u8>, String> {
+    let plain = |part: Component<'_>| matches!(part, Component::Normal(_));
+    if path.contains(['\\', ':']) || !Path::new(path).components().all(plain) {
+        return Err("write the path from the project's folder, with `/`".into());
+    }
+    fs::read(root.join(path)).map_err(|error| error.to_string())
 }
 
 /// The texts of the code files in `src` under `root`, by name. Files that

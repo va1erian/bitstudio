@@ -56,17 +56,17 @@ impl Eye {
 
     /// Goes so far to the right, up and forward, as it is turned.
     pub fn go(&mut self, way: Spot) {
-        self.set(sum(self.at, self.turn().of(way)));
+        self.go_to(sum(self.at, self.turn().of(way)));
     }
 
     /// The same, but forward is along the ground and up is up.
     pub fn walk(&mut self, [right, up, forward]: Spot) {
         let yaw = Turn::new([self.yaw, 0, 0]);
-        self.set(sum(self.at, yaw.of([right, up, forward])));
+        self.go_to(sum(self.at, yaw.of([right, up, forward])));
     }
 
     /// Goes to a place, but not so far that it is lost.
-    fn set(&mut self, at: Spot) {
+    pub fn go_to(&mut self, at: Spot) {
         const FAR: f64 = 600.0;
         self.at = at.map(|part| part.clamp(-FAR, FAR));
     }
@@ -74,7 +74,7 @@ impl Eye {
     /// Goes where it sees all around `middle` up to so far, without turning.
     pub fn show(&mut self, middle: Spot, reach: f64) {
         let back = (reach * 2.5).clamp(4.0, 120.0);
-        self.set(difference(
+        self.go_to(difference(
             middle,
             times(self.turn().of([0.0, 0.0, 1.0]), back),
         ));
@@ -118,6 +118,11 @@ impl View {
         let mut scene = Scene::new(width, height);
         scene.lens(self.lens as u16);
         (scene, Picture::new(width, height))
+    }
+
+    /// The size of the picture.
+    pub fn pixels(&self) -> [u32; 2] {
+        self.size.map(|side| side as u32)
     }
 
     /// The part with the form of a game's picture: its corner and its size.
