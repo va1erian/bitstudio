@@ -97,7 +97,7 @@ from the order of the race. Then the camera can go at 3.5 pixels a frame, and th
 spurt, goes at 3.1. More than a twentieth of the slowest frame is left.
 
 **What lies on the road** is tiles too, and so costs no sprites: `lying.rv` puts them on `front`, where a road has nothing, and does it again
-when the scenery comes into view and is drawn over them.
+when the scenery comes into view and is drawn over them. A puddle on the grass is only drawn where no top of a tree or a crane is.
 
 ## From models to tiles
 

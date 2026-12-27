@@ -86,13 +86,20 @@ fn warn(behind: i16, x: i16, y: i16, what: Item) {
 // About a second and a half of the ball.
 let WARNS: i16 = 22;
 
-// The same for a Roller, and what a Glaze looks like.
+// Not by the stops that they have passed: laps differ, and nobody counts after the last one.
+fn warn_of_roller(i: u16) {
+    for (car: Car) {
+        if car.number == i {
+            warn(player.stop as i16 - car.stop as i16, on_screen_x(i), on_screen_y(i), Item::Roller);
+        }
+    }
+}
+
+// The sign of a Roller, and what a Glaze looks like.
 system show_states if mode == Mode::Race {
     for i in 0..CARS {
         match state[i] {
-            State::Rolling => {
-                if i > 0 { warn(passed_stops[0] - passed_stops[i], on_screen_x(i), on_screen_y(i), Item::Roller); }
-            }
+            State::Rolling => { if i > 0 { warn_of_roller(i); } }
             State::Glazed => {
                 // One star that goes around.
                 let turn = (frames << 3) as u8;
