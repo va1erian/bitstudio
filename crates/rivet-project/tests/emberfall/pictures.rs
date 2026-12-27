@@ -167,7 +167,8 @@ fn the_consoles_draw_the_same_areas() {
             _ => crystal,
         };
         // Nobody comes to the mine without Marn, and its stage has only her.
-        // People walk about and crystals hover, and not in step.
+        // People walk about and crystals hover, and not in step: whether one has moved yet when
+        // it is stopped is chance, so it goes back to its place.
         let opening = format!(
             "guest_here = Area::{area} == Area::Mine;
             enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
@@ -176,8 +177,8 @@ fn the_consoles_draw_the_same_areas() {
             for (e: Entity, Crest) {{ e.despawn(); }}
             for (e: Entity, Waltz) {{ e.remove(Waltz); }}
             for (e: Entity, Prowler) {{ e.despawn(); }}
-            for (e: Entity, Hover) {{ e.remove(Hover); }}
-            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
+            for (e: Entity, at: mut At, hover: Hover) {{ at.y = hover.y; e.remove(Hover); }}
+            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; at.y = star.y; e.remove(Glitter); }}"
         );
         same(area, &opening);
     }
