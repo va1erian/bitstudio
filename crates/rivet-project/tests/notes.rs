@@ -99,7 +99,8 @@ fn more_notes_than_fit_are_an_error() {
     // 36864 steps, a byte each.
     let sounds: String = (0..9).map(song).collect();
     for target in [Target::Pc, Target::MegaDrive] {
-        let wanted = "src/main.rv:1:1: the sounds take more than 32 KiB";
+        // The eighth song is the one that no longer fits.
+        let wanted = "src/sound.snd:43:7: the sounds take more than 32 KiB";
         assert_eq!(problems(sounds.clone(), target), [wanted]);
     }
 }

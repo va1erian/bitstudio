@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 arboard.workspace = true
 rivet-assets.workspace = true
+rivet-files.workspace = true
 rivet-mir.workspace = true
 rivet-syntax.workspace = true
 xui-core.workspace = true

@@ -4,6 +4,7 @@ use super::game::Game;
 use super::input::{Command, Keyboard, Stroke};
 use super::surface::Screen;
 use super::{MachineError, failed};
+use crate::gamepad::Gamepads;
 use crate::pace::Pacer;
 use rivet_screen::Look;
 use std::sync::Arc;
@@ -25,6 +26,7 @@ pub(super) struct App {
     autoclose: Option<Duration>,
     deadline: Option<Instant>,
     keyboard: Keyboard,
+    gamepads: Gamepads,
     look: Look,
     pacer: Pacer,
     next_frame: Instant,
@@ -44,6 +46,7 @@ impl App {
             autoclose,
             deadline: None,
             keyboard: Keyboard::default(),
+            gamepads: Gamepads::open(),
             look: Look::default(),
             pacer: Pacer::new(now),
             next_frame: now,
@@ -109,7 +112,17 @@ impl App {
 
     /// One step of the game, then asks for it to be shown.
     fn frame(&mut self) {
-        let pads = self.keyboard.pads();
+        let [one, two] = self.keyboard.pads();
+        // Read even without the focus, so that nothing piles up for later.
+        let mut held = self.gamepads.pads();
+        if !self
+            .window
+            .as_ref()
+            .is_some_and(|window| window.has_focus())
+        {
+            held = Default::default();
+        }
+        let pads = [one | held[0], two | held[1]];
         let stopped = self.game.step(pads).map(ToString::to_string);
         if let Some(window) = &self.window {
             if let Some(reason) = stopped {

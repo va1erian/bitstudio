@@ -11,6 +11,7 @@ use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item, Name};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::lower::Lowerer;
+use crate::program::MAX_TABLE_BYTES;
 use crate::types::Type;
 use crate::{Files, PRELUDE_FILE, declared, fold};
 
@@ -109,6 +110,22 @@ struct Columns {
     levels: Vec<i32>,
 }
 
+impl Columns {
+    /// In the order of the tables.
+    fn lengths(&self) -> [usize; 7] {
+        let Columns {
+            x,
+            y,
+            kind,
+            life,
+            from,
+            values,
+            levels,
+        } = self;
+        [x, y, kind, life, from, values, levels].map(Vec::len)
+    }
+}
+
 /// Checks all kinds, and declares the tables of the things. Types, functions and
 /// constants must be known.
 pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'a>]) {
@@ -122,6 +139,8 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         }
     }
     let mut columns = Columns::default();
+    // How long the columns were after each level, to say which was too much.
+    let mut grown = Vec::new();
     for level in levels {
         let Some(Symbol::Value(Type::Map, map)) = cx.symbol(&level.name.text) else {
             continue;
@@ -142,6 +161,7 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         columns
             .levels
             .extend([map, first, end, i32::from(level.margin)]);
+        grown.push((columns.lengths(), level.path.span));
     }
     let tables = [
         ("__THING_X", Type::I16, columns.x),
@@ -152,11 +172,15 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         ("__THING_VALUES", Type::I32, columns.values),
         ("__LEVELS", Type::U16, columns.levels),
     ];
-    for (name, ty, mut data) in tables {
+    for (column, (name, ty, mut data)) in tables.into_iter().enumerate() {
         // No table is empty.
         data.resize(data.len().max(1), 0);
         let len = data.len() as u16;
         let id = cx.table(name.into(), ty.mir(), data);
+        let most = MAX_TABLE_BYTES / ty.mir().bytes() as usize;
+        if let Some((_, span)) = grown.iter().find(|(lengths, _)| lengths[column] > most) {
+            cx.crossed.insert(id.index(), *span);
+        }
         cx.symbols
             .insert(name, (Symbol::Table(ty, id, len), PRELUDE_FILE));
     }

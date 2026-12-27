@@ -1,7 +1,7 @@
 //! The files of a project the editors read and write.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::EditorError;
 
@@ -70,19 +70,7 @@ pub(crate) fn changed_on_disk(path: &Path, known: &[u8]) -> Result<bool, EditorE
 
 /// Replaces the contents of `path`, so that a failed write leaves the old file.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EditorError> {
-    let mut name = path
-        .file_name()
-        .ok_or_else(|| EditorError::file(path, "this is not a file name"))?
-        .to_os_string();
-    name.push(format!(".{}.tmp", std::process::id()));
-    let temporary: PathBuf = path.with_file_name(name);
-    fs::write(&temporary, bytes)
-        .and_then(|()| fs::rename(&temporary, path))
-        .map_err(|error| {
-            // The temporary file is of no use once the save has failed.
-            let _ = fs::remove_file(&temporary);
-            EditorError::file(path, error)
-        })
+    rivet_files::replace(path, bytes).map_err(|error| EditorError::file(path, error))
 }
 
 #[cfg(test)]
