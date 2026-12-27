@@ -26,12 +26,13 @@ pub fn entities_and_events(shown: &str) -> String {
     format!(
         "{shown}
         struct Hp {{ n: i32 = 3, step: fix = 0.5 }} struct Marked;
+        struct Spot {{ x: fix, y: fix }}
         let mut sum: i32 = 0;
         fn gone(n: i32, by: u8);
         on gone(n, by) {{ sum += n * by as i32; }}
         on gone(n, by) {{ sum += 1; }}
         on start {{
-            for i in 0..40 {{ spawn(Hp {{ n: i as i32 * 3 }}, Pos {{ x: i as fix, y: 0.0 }}); }}
+            for i in 0..40 {{ spawn(Hp {{ n: i as i32 * 3 }}, Spot {{ x: i as fix, y: 0.0 }}); }}
             for (e: Entity, h: mut Hp) {{
                 if h.n % 2 == 0 {{ e.add(Marked); }}
                 if h.n % 5 == 0 {{ gone(h.n, 3); e.despawn(); }}
@@ -40,7 +41,7 @@ pub fn entities_and_events(shown: &str) -> String {
             show(sum);
             let mut n: i32 = 0;
             for (Hp, Marked) {{ n += 1; }} show(n); n = 0;
-            for (h: Hp, p: Pos, !Marked) {{ n += h.n + (p.x * h.step) as i32; }} show(n); n = 0;
+            for (h: Hp, p: Spot, !Marked) {{ n += h.n + (p.x * h.step) as i32; }} show(n); n = 0;
             for i in 0..20 {{ if spawn(Marked) != none {{ n += 1; }} }}
             for (Marked) {{ n += 100; }} show(n);
         }}"

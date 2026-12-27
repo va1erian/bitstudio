@@ -99,6 +99,7 @@ const CAMERA_METHODS: &[(&str, &str)] = &[("look", "__camera_look")];
 const SPACE_METHODS: &[(&str, &str)] = &[
     ("lens", "__space_lens"),
     ("light", "__space_light"),
+    ("fog", "__space_fog"),
     ("draw", "__space_draw"),
 ];
 
@@ -180,7 +181,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "height", "i16"),
     word("screen", "ticks", "u16"),
     flat("screen", "fade", "(level: u8)"),
-    flat("screen", "backdrop", "(color)"),
+    word("screen", "backdrop", "(color)"),
     flat("screen", "gradient", "(gradient, from: i16)"),
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
@@ -197,6 +198,7 @@ pub const COMPLETIONS: &[Completion] = &[
     space("camera", "look", "(at: vec)"),
     space("space", "lens", "(distance: u16)"),
     space("space", "light", "(way: vec, light: color, shade: color)"),
+    space("space", "fog", "(from: fix, to: fix)"),
     space(
         "space",
         "draw",
@@ -367,6 +369,8 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "mesh" => HalOp::Mesh,
         "lens" => HalOp::Lens,
         "light" => HalOp::Light,
+        "backdrop" => HalOp::Backdrop,
+        "fog" => HalOp::Fog,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

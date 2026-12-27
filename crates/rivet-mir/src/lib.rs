@@ -10,6 +10,7 @@ pub mod assets;
 mod check;
 pub mod debug;
 pub mod footprint;
+mod hal;
 pub mod instruments;
 pub mod interp;
 pub mod liveness;
@@ -19,5 +20,6 @@ pub mod score;
 pub mod space;
 mod target;
 
+pub use hal::HalOp;
 pub use program::*;
 pub use target::{Kind, SAVE_BYTES, Target};

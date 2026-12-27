@@ -252,3 +252,29 @@ fn a_program_without_meshes_may_have_models() {
         assert!(calls.iter().all(|(op, _)| *op != HalOp::Mesh));
     }
 }
+
+#[test]
+fn nothing_is_drawn_behind_the_fog() {
+    let drawn = |setup: &str| {
+        let source = format!(
+            "{TOP}on start {{ {setup}
+                 for z in 0..30 {{
+                     let at = vec(0.0, 0.0, z as fix * 10.0 + 5.0);
+                     space.draw(SQUARE, at, 0, 0, 0, color(9, 9, 9));
+                 }}
+             }}"
+        );
+        (uses(&source, HalOp::Mesh).len(), uses(&source, HalOp::Fog))
+    };
+    assert_eq!(drawn(""), (26, vec![]));
+    // The square reaches farther than the edge of the fog where its middle does not.
+    let (meshes, fog) = drawn("space.fog(20.0, 75.5);");
+    assert_eq!((meshes, fog), (8, vec![vec![20 * 256, 75 * 256 + 128]]));
+    assert_eq!(
+        drawn("space.fog(30.0, 10.0);").1,
+        [[30 * 256, 10 * 256]],
+        "the machine makes a wall of it"
+    );
+    let far = drawn("space.fog(-3.0, 9000.0);");
+    assert_eq!(far, (26, vec![vec![0, 0xFFFC]]));
+}

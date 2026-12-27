@@ -9,9 +9,8 @@ use rivet_project::{Kind, MANIFEST, Manifest, Project, Target, Unsaved};
 
 const MANIFEST_3D: &str = "title = \"Test\"\nkind = \"3d\"\n";
 
-/// `show` and `bits` for [`programs`], and the component of 2D projects that they use.
-const LOG: &str = "struct Pos { x: fix, y: fix }
-    fn show(value: i32) { log(value); }
+/// `show` and `bits` for [`programs`].
+const LOG: &str = "fn show(value: i32) { log(value); }
     fn bits(value: fix) { show(value as i32); show(((value - (value as i32) as fix) * 1000.0) as i32); }";
 
 /// The files of a 3D project beside its program.
@@ -296,7 +295,9 @@ fn the_memory_is_accounted_for() {
             .map(|p| p.bytes)
     };
     assert_eq!(part("Variables"), Some(4));
-    assert_eq!(part("Arrays and components"), Some(200));
+    // Beside its array, `Pos`, `Turn` and `Model` for 128 entities, and which of them have any.
+    let components = 128 * (12 + 6 + 3 + 1);
+    assert_eq!(part("Arrays and components"), Some(200 + components));
     assert!(part("Code") > Some(100) && part("Library") > Some(1000));
     assert!(part("Pictures") > Some(3072));
     assert!(part("Faces of two frames") > Some(128 * 1024));

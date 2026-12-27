@@ -1,24 +1,20 @@
 //! What a frame of a 3D project shows.
 
-use rivet_mir::space::{DEPTH, DEPTHS, FRAME_WORDS, Face, MOST_WORDS, Mesh, Texture};
+use rivet_mir::space::{FRAME_WORDS, MOST_WORDS, Mesh, Texture};
 
 use crate::Picture;
-use crate::light::{Light, Shine};
-use crate::triangle::{self, Corner};
+use crate::face::{Around, Placed};
+use crate::fog::Fog;
+use crate::light::Light;
+use crate::triangle;
 use crate::view::{Seen, View};
-
-/// A face on the screen.
-struct Placed {
-    corners: [Corner; 4],
-    is_quad: bool,
-    texture: Option<u16>,
-}
 
 /// The faces of a frame, sorted by their depth. The methods are the operations of the
 /// same names (`rivet_mir::HalOp`), and what they set stays for the next frames.
 pub struct Scene {
     view: View,
     light: Light,
+    fog: Fog,
     /// Faces and how deep they are, in the order they came.
     faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
@@ -33,6 +29,7 @@ impl Scene {
         Scene {
             view: View::new([width, height].map(|side| i32::from(side / 2))),
             light: Light::NONE,
+            fog: Fog::NONE,
             faces: Vec::new(),
             room: FRAME_WORDS,
             seen: Vec::new(),
@@ -55,6 +52,16 @@ impl Scene {
         self.light = Light::new(from, color, shade);
     }
 
+    /// Sets the colour that is behind everything.
+    pub fn backdrop(&mut self, color: u16) {
+        self.fog.backdrop = color;
+    }
+
+    /// Sets from which depth on things fade into the backdrop, and where they are gone.
+    pub fn fog(&mut self, from: u16, to: u16) {
+        self.fog.set(from, to);
+    }
+
     /// Takes room of the frame for something else that is drawn, if there is some.
     pub fn take(&mut self, words: usize) -> bool {
         let fits = self.room >= MOST_WORDS;
@@ -68,20 +75,30 @@ impl Scene {
     pub fn mesh(&mut self, mesh: &Mesh, tint: u16) {
         let mut seen = std::mem::take(&mut self.seen);
         seen.clear();
-        seen.extend(mesh.points.iter().map(|point| self.view.see(*point)));
-        let shine = self.light.on(&self.view.turn, tint);
-        for face in &mesh.faces {
-            if let Some((depth, placed)) = place(face, &seen, &shine)
-                && self.take(face.words())
-            {
-                self.faces.push((depth, placed));
+        let (view, fog) = (self.view, self.fog);
+        let see = |point: &[i16; 3]| view.see(view.place(*point), &fog);
+        seen.extend(mesh.points.iter().map(see));
+        let around = Around {
+            view: &view,
+            fog: &fog,
+            shine: self.light.on(&view.turn, tint),
+            points: &mesh.points,
+            seen: &seen,
+        };
+        for (depth, parts) in mesh.faces.iter().filter_map(|face| around.place(face)) {
+            for layers in parts {
+                if self.take(layers.iter().map(Placed::words).sum()) {
+                    self.faces
+                        .extend(layers.into_iter().map(|face| (depth, face)));
+                }
             }
         }
         self.seen = seen;
     }
 
-    /// Draws the frame over what is in the picture.
+    /// Draws the frame.
     pub fn draw(&mut self, textures: &[Texture], picture: &mut Picture) {
+        picture.clear(self.fog.backdrop);
         // The last one of a depth is drawn first.
         self.faces.reverse();
         self.faces
@@ -89,9 +106,9 @@ impl Scene {
         for (_, face) in &self.faces {
             let texture = face.texture.and_then(|n| textures.get(usize::from(n)));
             let [a, b, c, d] = face.corners;
-            triangle::draw(picture, [a, b, c], texture);
+            triangle::draw(picture, [a, b, c], face.style, texture);
             if face.is_quad {
-                triangle::draw(picture, [b, c, d], texture);
+                triangle::draw(picture, [b, c, d], face.style, texture);
             }
         }
     }
@@ -103,55 +120,10 @@ impl Scene {
     }
 }
 
-/// A face on the screen and its depth, if it is seen.
-fn place(face: &Face, seen: &[Seen], shine: &Shine) -> Option<(usize, Placed)> {
-    let corner = |n: usize| {
-        let corner = face.corners.get(n)?;
-        let Seen { x, y, depth } = *seen.get(usize::from(corner.point))?;
-        let place = Corner {
-            x,
-            y,
-            color: shine.color(face.normal, corner.color),
-            place: corner.place,
-        };
-        Some((place, depth?))
-    };
-    let (a, b, c) = (corner(0)?, corner(1)?, corner(2)?);
-    // The chip wants the corners of a quad in the order of a Z.
-    let (corners, depth) = match face.corners.len() {
-        4 => {
-            let d = corner(3)?;
-            ([a.0, b.0, d.0, c.0], mean(a.1 + b.1 + c.1 + d.1, 4))
-        }
-        _ => ([a.0, b.0, c.0, c.0], mean(a.1 + b.1 + c.1, 3)),
-    };
-    if !looks_here(corners[0], corners[1], corners[2]) {
-        return None;
-    }
-    let placed = Placed {
-        corners,
-        is_quad: face.corners.len() == 4,
-        texture: face.texture,
-    };
-    Some((depth, placed))
-}
-
-/// `NCLIP` of the GTE: whether three corners go clockwise.
-fn looks_here(a: Corner, b: Corner, c: Corner) -> bool {
-    (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) > 0
-}
-
-/// `AVSZ3` and `AVSZ4` of the GTE: which of the [`DEPTHS`] a sum of depths is, with the
-/// factor for its count rounded down to 12 bits.
-fn mean(sum: i32, count: i32) -> usize {
-    let factor = 0x1000 / (count * DEPTH);
-    ((factor * sum) >> 12).clamp(0, DEPTHS as i32 - 1) as usize
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::space;
+    use rivet_mir::space::{self, Face};
 
     const WHITE: u16 = 0x7FFF;
 
@@ -238,6 +210,45 @@ mod tests {
         scene.mesh(&square([248, 0, 0]), WHITE);
         scene.mesh(&square([0, 248, 0]), WHITE);
         assert_eq!(middle(&drawn(&mut scene)), 0x1F);
+    }
+
+    #[test]
+    fn what_is_far_away_becomes_the_backdrop() {
+        let mut scene = Scene::new(320, 240);
+        scene.backdrop(0x5294);
+        // From 4 units on, and all of it from 8 on.
+        scene.fog(4 * 256, 8 * 256);
+        let mut shown = |z| {
+            scene.transform(UPRIGHT, at(z));
+            scene.mesh(&square([0; 3]), WHITE);
+            let count = scene.faces.len();
+            (count, middle(&drawn(&mut scene)))
+        };
+        assert_eq!(shown(4), (1, 0));
+        assert_eq!(shown(6), (1, 0x2529), "nearly half way");
+        // Without being drawn.
+        assert_eq!(shown(8), (0, 0x5294));
+    }
+
+    #[test]
+    fn a_wall_beside_the_camera_is_seen_as_far_as_it_goes() {
+        // Two units to the left, from behind the camera to 64 units away.
+        let mut scene = Scene::new(320, 240);
+        let turn = [[0, 0, -4096], [0, -4096, 0], [32767, 0, 0]];
+        scene.transform(turn, [-2 << 16, 0, 0]);
+        scene.mesh(&square([255; 3]), WHITE);
+        let picture = drawn(&mut scene);
+        let lit = |x: usize, y: usize| picture.pixels()[y * 320 + x] != 0;
+        for (x, y, wanted) in [
+            (0, 120, true),
+            (0, 40, true),
+            (80, 100, true),
+            (80, 60, false),
+            (160, 120, false),
+            (0, 239, false),
+        ] {
+            assert_eq!(lit(x, y), wanted, "{x}, {y}");
+        }
     }
 
     #[test]

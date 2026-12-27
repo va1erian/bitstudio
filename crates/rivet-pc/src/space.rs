@@ -78,7 +78,6 @@ impl Scene {
 
     /// Draws the frame that ended, and begins an empty one.
     pub(crate) fn render(&mut self) {
-        self.drawn.clear();
         self.meshes.draw(&self.space.textures, &mut self.drawn);
         for letter in &self.letters {
             draw_letter(&self.space, *letter, &mut self.drawn);

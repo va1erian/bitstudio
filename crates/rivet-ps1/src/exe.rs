@@ -9,7 +9,7 @@ use rivet_mir::{Program, Target};
 
 use crate::font::{self, Sheet};
 use crate::vram::{self, Picture, VideoMemory};
-use crate::{BuildError, Executable, mesh};
+use crate::{BuildError, Executable, mesh, odd};
 
 /// Where the program goes: what is below belongs to the BIOS (psx-spx `memorymap.md`).
 const BASE: u32 = 0x8001_0000;
@@ -21,11 +21,13 @@ const STACK_BYTES: u32 = 0x8000;
 /// `cdromfileformats.md`, "FILENAME.EXE").
 const BLOCK: usize = 0x800;
 
-const RUNTIME: [&str; 7] = [
+const RUNTIME: [&str; 9] = [
     include_str!("../runtime/start.s"),
     include_str!("../runtime/list.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/mesh.s"),
+    include_str!("../runtime/odd.s"),
+    include_str!("../runtime/cut.s"),
     include_str!("../runtime/pads.s"),
     include_str!("../runtime/log.s"),
     MATH,
@@ -74,11 +76,17 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         ("MOST_WORDS", MOST_WORDS as u32),
         ("BLANKS", space.blanks.into()),
         ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
+        ("FAST", mesh::FAST),
+        ("POINT_BYTES", mesh::POINT_BYTES),
     ];
     let constants = constants.map(|(name, value)| format!("{name} = {value}\n"));
     let faces = mesh::kinds(&space.meshes).into_iter();
     let faces: String = faces.map(|kind| kind.source()).collect();
-    constants.concat() + &font::constants(video.places[0]) + &RUNTIME.concat() + &faces
+    constants.concat()
+        + &font::constants(video.places[0])
+        + &RUNTIME.concat()
+        + &faces
+        + &odd::source()
 }
 
 fn validate(program: &Program) -> Result<(), BuildError> {

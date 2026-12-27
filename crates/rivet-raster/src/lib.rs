@@ -6,6 +6,9 @@
 //! a mistake in one of them shows when they are compared. What is known about the
 //! console has its sources in `docs/ps1-hardware.md`.
 
+mod cut;
+mod face;
+mod fog;
 mod light;
 mod scene;
 mod triangle;
@@ -32,9 +35,9 @@ impl Picture {
         }
     }
 
-    /// Makes it black.
-    pub fn clear(&mut self) {
-        self.pixels.fill(0);
+    /// Gives all of it one colour.
+    pub fn clear(&mut self, color: u16) {
+        self.pixels.fill(color);
     }
 
     /// The pixels, row by row.

@@ -32,6 +32,9 @@ let mut __sight_pitch: u16 = 0;
 let mut __half_wide: fix = 0.625;
 let mut __half_high: fix = 0.46875;
 
+// From where on nothing is seen.
+let mut __far: fix = 256.0;
+
 // Where light comes from, its colour and that of the shade.
 let mut __light_x: i32 = 0;
 let mut __light_y: i32 = 0;
@@ -110,6 +113,18 @@ fn __space_lens(distance: u16) {
     hal::lens(held);
 }
 
+// `space.fog`: how far away things begin to take the colour of the backdrop, and where they
+// are gone.
+fn __space_fog(from: fix, to: fix) {
+    __far = to.max(from).clamp(0.0, 256.0);
+    hal::fog(__away(from), __away(to));
+}
+
+// A distance for the machine, which has steps of 1/256 and goes to 65535 of them.
+fn __away(at: fix) -> u16 {
+    ((at.clamp(0.0, 255.984375) * 64.0) as u16) * 4
+}
+
 // `space.light`: light that shines along `way`.
 fn __space_light(way: vec, light: color, shade: color) {
     let from = way.normal() * -4096.0;
@@ -151,7 +166,7 @@ fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: colo
 // that is not there reaches less than nothing.
 fn __is_out(place: vec, reach: fix) -> bool {
     let depth = place.z + reach;
-    if reach < 0.0 || depth <= 0.0 || place.z - reach >= 256.0 { return true; }
+    if reach < 0.0 || depth <= 0.0 || place.z - reach >= __far { return true; }
     place.x.abs() - reach > depth * __half_wide || place.y.abs() - reach > depth * __half_high
 }
 

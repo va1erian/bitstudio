@@ -143,6 +143,14 @@ impl State {
                 self.scene()?.meshes.light(from, d as u16, e as u16);
                 None
             }
+            H::Backdrop => {
+                self.scene()?.meshes.backdrop(a as u16);
+                None
+            }
+            H::Fog => {
+                self.scene()?.meshes.fog(a as u16, b as u16);
+                None
+            }
             H::DrawLetter => {
                 let letters = &image.assets.lettering;
                 let tile = index_below(a, letters.tiles.into(), "tile for letters")?;

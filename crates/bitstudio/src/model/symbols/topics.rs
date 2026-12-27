@@ -50,7 +50,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "pad" | "pad2" => "input",
         "things" | "near" | "again" | "always" => "things-in-a-level",
         "target" => "the-machine",
-        "mesh" | "space" => "3d-projects",
+        "mesh" | "space" | "camera" | "vec" => "3d-projects",
         _ => return None,
     };
     at(LANGUAGE, heading)
@@ -64,6 +64,8 @@ pub(super) fn member(of: Option<&str>, word: &str) -> Option<Destination> {
         (Some("text"), "len" | "at") => "the-screen",
         (Some("gradient"), "height") => "lines-with-a-colour-or-a-scroll-of-their-own",
         (_, "abs" | "min" | "max" | "clamp") => "values",
+        (Some("vec"), "x" | "y" | "z")
+        | (_, "dot" | "cross" | "length" | "normal" | "yaw" | "pitch" | "turned") => "3d-projects",
         (_, "has" | "add" | "remove" | "alive" | "despawn") => "entities",
         (_, "over" | "flip_x" | "flip_y") => "the-screen",
         (_, "len") => "constants-and-variables",

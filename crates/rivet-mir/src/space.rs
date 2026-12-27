@@ -30,9 +30,9 @@ pub const MAX_SIDE: u16 = 256;
 /// The room for what a frame draws, in words of 32 bits: at least 1,260 faces.
 pub const FRAME_WORDS: usize = 16 * 1024;
 
-/// The most words that something drawn takes. What comes when fewer are left is not
-/// drawn.
-pub const MOST_WORDS: usize = 13;
+/// The most words that something drawn takes: a face with a texture and four colours, twice
+/// if it is in the fog. What comes when fewer are left is not drawn.
+pub const MOST_WORDS: usize = 26;
 
 /// The words of a letter.
 pub const LETTER_WORDS: usize = 4;
@@ -61,7 +61,7 @@ pub struct Texture {
     /// Its height, with the same limit.
     pub height: u16,
     /// Its 16 or 256 colours in the encoding of the machine, of which 0 is not drawn.
-    /// Black that is seen is `$8000`.
+    /// Black that is seen is `$8000`. Of the entries of pixels, only the first may be 0.
     pub palette: Vec<u16>,
     /// The entry of each pixel, row by row.
     pub pixels: Vec<u8>,
@@ -137,7 +137,10 @@ impl Texture {
             && sides.contains(&self.height)
             && matches!(self.palette.len(), 16 | 256)
             && self.pixels.len() == usize::from(self.width) * usize::from(self.height)
-            && (self.pixels.iter()).all(|entry| usize::from(*entry) < self.palette.len())
+            && self.pixels.iter().all(|entry| {
+                let color = self.palette.get(usize::from(*entry));
+                color.is_some_and(|color| *color != 0 || *entry == 0)
+            })
     }
 }
 
@@ -190,7 +193,7 @@ mod tests {
         let texture = Texture {
             width: 4,
             height: 4,
-            palette: vec![0; 16],
+            palette: vec![1; 16],
             pixels: vec![15; 16],
         };
         Space {
@@ -221,6 +224,7 @@ mod tests {
         for spoil in [
             |texture: &mut Texture| texture.pixels[3] = 16,
             |texture: &mut Texture| texture.palette.truncate(9),
+            |texture: &mut Texture| texture.palette[15] = 0,
             |texture: &mut Texture| texture.width = 5,
             |texture: &mut Texture| (texture.width, texture.height) = (0, 0),
         ] {
@@ -235,7 +239,7 @@ mod tests {
         let mut face = face(&[0, 1, 2, 3]);
         assert_eq!(face.words(), 10);
         face.corners[2].color = [1, 2, 3];
-        assert_eq!(face.words(), MOST_WORDS);
+        assert_eq!(face.words() * 2, MOST_WORDS);
         face.texture = None;
         face.corners.pop();
         assert_eq!(face.words(), 7);
