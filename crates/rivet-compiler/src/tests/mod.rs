@@ -10,6 +10,7 @@ mod levels;
 mod limits;
 mod listing;
 mod meshes;
+mod mixing;
 mod raster;
 mod review;
 mod sampled;

@@ -98,7 +98,7 @@ macro_rules! enum_field {
 enum_field!(Ty: U8 U16 I16 I32);
 enum_field!(CmpOp: Eq Ne Lt Le Gt Ge);
 enum_field!(HalOp: EndFrame Sprite SetCell GetCell MapLine Scroll SetColor Fade Stage Pad Voice Log DrawLetter
-    Lines ClearCanvas CanvasEdge FillCanvas FlipCanvas ShowCanvas CanvasLeft Effect Song
+    Lines ClearCanvas CanvasEdge FillCanvas FlipCanvas ShowCanvas CanvasLeft Effect Song Volume
     ReadSave WriteSave Letter Transform Mesh Lens Light
     Backdrop Fog);
 
@@ -264,6 +264,7 @@ mod tests {
             H::CanvasLeft,
             H::Effect,
             H::Song,
+            H::Volume,
             H::ReadSave,
             H::WriteSave,
             H::Letter,

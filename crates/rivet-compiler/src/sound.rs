@@ -7,7 +7,8 @@
 //! end]`, `end` being the position after its last step. Before it, the `k`th
 //! from the back, is `[instrument, decay, slide, vibrato, pitch]` for each
 //! instrument struck by name. A song is `[tracks, track position...]`.
-//! The instrument of an effect may have [`ONLY_SAMPLES`] added to it. At position 0
+//! The instrument of an effect may have [`ONLY_SAMPLES`] added to it, and has its
+//! priority above that, from [`PRIORITY_AT`] on. At position 0
 //! are only zeros, as many as a track has, so that it can mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
@@ -22,7 +23,7 @@ use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::instruments::{self, Manner};
-use crate::settings::{SPEED, VOLUME};
+use crate::settings::{PRIORITY, SPEED, VOLUME};
 use crate::types::Type;
 
 /// Voices a song can use; the prelude keeps the others for effects.
@@ -41,19 +42,23 @@ const HIT: u8 = 0x80;
 const MAX_HITS: usize = 0x100 - HIT as usize;
 /// Marks an effect that has only samples, beside the number of its instrument.
 const ONLY_SAMPLES: i32 = 0x100;
+/// The bit of that word from which on an effect has its priority.
+const PRIORITY_AT: u32 = 9;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
-    let track = track(cx, group.name.span, &group.settings, SOUND_SPEED);
+    let track = track(cx, group.name.span, &group.settings, Kind::Sound);
     let value = track.map_or(0, |track| {
         if cx.target.plays_scores() {
             cx.score.effects.push(track);
             cx.score.effects.len() as i32
         } else {
             let at = store_track(cx, &track);
+            let mut marks = i32::from(track.priority) << PRIORITY_AT;
             if cx.target == Target::MegaDrive && only_samples(cx, &track) {
-                cx.tables[cx.pools.notes.index()].data[at as usize] |= ONLY_SAMPLES;
+                marks |= ONLY_SAMPLES;
             }
+            cx.tables[cx.pools.notes.index()].data[at as usize] |= marks;
             at
         }
     });
@@ -108,7 +113,8 @@ fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Vec<Track>> {
         if block.name.text != "track" || !block.groups.is_empty() {
             return cx.error(block.name.span, "a song has only `speed` and its tracks");
         }
-        checked.push(track(cx, group.name.span, &block.settings, speed)?);
+        let kind = Kind::Track(speed);
+        checked.push(track(cx, group.name.span, &block.settings, kind)?);
     }
     Ok(checked)
 }
@@ -171,12 +177,24 @@ fn sixteenths(note: u8) -> u16 {
     u16::from(note) * 16
 }
 
+/// What settings are those of.
+enum Kind {
+    Sound,
+    /// A track of a song, with the speed of that.
+    Track(i16),
+}
+
 fn track<'a>(
     cx: &mut Context<'a>,
     span: Span,
     settings: &'a [Setting],
-    mut speed: i16,
+    kind: Kind,
 ) -> Checked<Track> {
+    let mut speed = match kind {
+        Kind::Sound => SOUND_SPEED,
+        Kind::Track(speed) => speed,
+    };
+    let mut priority = PRIORITY.default;
     let mut volume = VOLUME.default;
     let mut steps = Vec::new();
     let mut instrument = None;
@@ -186,13 +204,17 @@ fn track<'a>(
         match key.text.as_str() {
             "instrument" => instrument = Some(value),
             "volume" => volume = cx.number(value, &VOLUME)?,
+            "priority" if matches!(kind, Kind::Sound) => {
+                priority = cx.number(value, &PRIORITY)?;
+            }
+            "priority" => return cx.error(key.span, "only a `sound` has a `priority`"),
             "speed" => speed = cx.number(value, &SPEED)?,
             "notes" => steps = notes(cx, value)?,
             // What the track says counts more than what its instrument does.
             "decay" | "slide" | "vibrato" => own.push(setting),
             other => {
                 let help = "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
-                    `vibrato` and `notes`";
+                    `vibrato`, `notes` and, in a `sound`, `priority`";
                 return cx.error_help(key.span, format!("there is no setting `{other}`"), help);
             }
         }
@@ -222,6 +244,7 @@ fn track<'a>(
         style: style(number, manner),
         volume: volume as u8,
         speed: speed as u8,
+        priority: priority as u8,
         steps,
     })
 }

@@ -92,7 +92,12 @@ pub(crate) fn source(instruments: &[Timbre]) -> String {
     let records = records.flat_map(record).map(u32::from);
     bytes(&mut out, "instrument_data", records);
     // A volume step is about 2 dB, or 8/3 total-level steps.
-    let volumes = (0..16).map(|v| ((15 - v) * 8 + 1) / 3);
+    // At 0, which only a note that the game has turned down to nothing has, the most
+    // there is: the level register takes it as silence.
+    let volumes = (0..16).map(|v| match v {
+        0 => 127,
+        _ => ((15 - v) * 8 + 1) / 3,
+    });
     bytes(&mut out, "volume_level", volumes);
     // Colour components scaled to 16 brightness levels, rounded.
     let fades = (0..16u32).flat_map(|level| (0..8u32).map(move |c| (c * level + 7) / 15));
