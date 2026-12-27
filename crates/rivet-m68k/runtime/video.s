@@ -92,7 +92,7 @@ hal_stage:
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
-    move.l (rt_vcount).w,d0
+    jsr look_before_blank               ; the interrupt of this blank may not
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin

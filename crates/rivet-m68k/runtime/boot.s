@@ -98,7 +98,7 @@ vblank:
 ; end if
 ; if blanks
     tst.w (rt_uploads).w                ; hal_end_frame waits, and has no time to lose
-    bne vblank_uploading
+    bne hblank
 ; end if
     tst.w (rt_canvas_free).w
     beq .sent                           ; hal_end_frame looks at the pads itself
@@ -120,19 +120,6 @@ vblank:
 ; end if
 hblank:
     rte
-; if blanks
-; A stage that is loading takes blanks too, and only the pads are looked at.
-vblank_uploading:
-    tst.w (rt_canvas_free).w
-    bpl hblank
-    movem.l d0-d2/a0,-(sp)
-; if samples
-    jsr z80_looks_away
-; end if
-    jsr read_pads
-    movem.l (sp)+,d0-d2/a0
-    rte
-; end if
 
 ; if blanks
 ; Calls the program's function for blanks, from wherever the program is: as if

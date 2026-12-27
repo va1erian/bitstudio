@@ -312,9 +312,10 @@ row_vram:
     .word $4000, $4020, $4040, $4060, $4080, $40A0, $40C0, $40E0, $4100, $4120, $4140, $4160, $4180, $41A0, $41C0, $41E0
     .word $4200, $4220, $4240, $4260, $4280, $42A0, $42C0, $42E0, $4300, $4320, $4340, $4360, $4380, $43A0, $43C0, $43E0
 
-; At the end of a turn: what rt_pad gives in the next one, the buttons held now and
-; those that were down since the last turn, however shortly. One that went up and down
-; again is given as up first, so that the program sees it go down, and waits a turn.
+; At the end of a turn: what rt_pad gives in the next one, the buttons held now or
+; down since the last turn, however shortly. The high byte has those that the last turn
+; already had and that went down again, which the program could not tell otherwise.
+; The interrupt leaves PRESSES alone while PADS_MINE is set.
 take_pads:
     ldx #0
     jsr.w @one
@@ -324,16 +325,12 @@ take_pads:
     rts
 @one:
     lda.w TURN,x
-    and.w PRESSES,x     ; down again, but still given as held
-    sta.b T1
-    eor.w PRESSES,x
+    and.w PRESSES,x     ; down again; PRESSES has no high byte
+    xba
+    ora.w PRESSES,x
     ora.b PADS,x
     sta.w TURN,x
-    lda.b T1            ; only what is taken is cleared
-    sta.w PRESSES,x
-    eor #$FFFF
-    and.w TURN,x
-    sta.w TURN,x
+    stz.w PRESSES,x
     rts
 
 ; In the interrupt of a turn that goes on, so that a short press is not missed. The

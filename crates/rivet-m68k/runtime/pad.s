@@ -7,22 +7,22 @@ hal_pad:
     move.w (a0,d0.w),d0
     rts
 
-; At the end of a turn: what hal_pad gives in the next one, the buttons held now and
-; those that were down since the last turn, however shortly. One that went up and down
-; again is given as up first, so that the program sees it go down, and waits a turn.
+; At the end of a turn: what hal_pad gives in the next one, the buttons held now or
+; down since the last turn, however shortly. The high byte has those that the last turn
+; already had and that went down again, which the program could not tell otherwise. A
+; blank may add to rt_presses at any time: only what was taken is cleared.
 take_pads:
     lea (rt_turn).w,a0
     lea (rt_presses).w,a1
     jsr .one                            ; then the second pad
 .one:
     move.w (a1),d0
+    eor.w d0,(a1)+
     move.w d0,d1
-    and.w (a0),d1                       ; down again, but still given as held
-    eor.w d1,d0
-    eor.w d0,(a1)+                      ; only what is taken is cleared
+    and.w (a0),d1                       ; down again; rt_presses has no high byte
+    lsl.w #8,d1
+    or.w d1,d0
     or.w rt_pads-rt_presses-2(a1),d0
-    not.w d1
-    and.w d1,d0
     move.w d0,(a0)+
     rts
 
