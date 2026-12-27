@@ -77,7 +77,11 @@ fn owes(debt: Debt) -> bool { owed[debt] == Owed::Open }
 // Whether a debt was paid, ever.
 fn has_paid(debt: Debt) -> bool { owed[debt] == Owed::Paid }
 
-// Says in the notebook what to do next.
-fn aim(words: text) {
+// The area that it is about, around which the map of the world has a ring; -1 before the first.
+let mut aimed: i16 = -1;
+
+// Says in the notebook what to do next, and where.
+fn aim(words: text, at: Area) {
+    aimed = at as i16;
     for i in 0..AIM_LETTERS { aim_letters[i] = words.at(i as i16); }
 }

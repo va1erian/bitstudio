@@ -3,6 +3,7 @@
 //
 // lights.rv   foes that are seen before they are met
 // main.rv     the title, and how a game begins
+// atlas.rv    the map of the world: looking, choosing and voyages
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
 // orders.rv   what each hero is told to do in a round
@@ -98,6 +99,8 @@ fn press_start() {
 }
 
 fn prologue() {
+    show_gathering();
+    clear_front();
     lights_on();
     say("For three hundred years the flame of Emberfall kept the night away.");
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
@@ -106,5 +109,5 @@ fn prologue() {
     say("He has a pipe, a good coat, and one white glove. Nobody has a light.");
     talk("Gentleman", "No. Nobody has. Forgive me.");
     say("He lifts his hat, and goes the way they came.");
-    aim("Speak with Captain Ysra, at the gate of the castle.");
+    aim("Speak with Captain Ysra, at the gate of the castle.", Area::Village);
 }

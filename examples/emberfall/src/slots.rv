@@ -55,28 +55,39 @@ fn draw_slot(slot: i16, y: i16) {
 
 // ---- At a crystal ----
 
-// Whether the party has come to save.
-let mut crystal_saves: bool = false;
+// What a crystal is asked for.
+enum Wish { Nothing, Save, Dice, Travel }
 
-// Whoever has odd dice can also change them here: 0 to save, 1 for the dice, -1 for neither.
-fn ask_what_for() -> i16 {
-    window(LEFT, 0, 20, high(2));
+// Only whoever has odd dice can change them, and only whoever has met other crystals can go
+// to them.
+fn ask_what_for() -> Wish {
+    let dice = has_odd_dice();
+    let roads = list_crystals() > 0;
+    if !dice && !roads { return if ask("The crystal hums. Save your journey?") { Wish::Save } else { Wish::Nothing }; }
+    let lines = if dice && roads { 3 } else { 2 };
+    window(LEFT, 0, 20, high(lines));
     label(LEFT + 3, 1, "Save the journey");
-    label(LEFT + 3, 1 + LINE, "Change the dice");
-    let choice = pick(LEFT + 1, 1, 2, 0);
-    close(LEFT, 0, 20, high(2));
-    crystal_saves = choice == 0;
-    choice
+    if dice { label(LEFT + 3, 1 + LINE, "Change the dice"); }
+    if roads { label(LEFT + 3, 1 + (lines - 1) * LINE, "To another crystal"); }
+    let choice = pick(LEFT + 1, 1, lines, 0);
+    close(LEFT, 0, 20, high(lines));
+    if choice < 0 { Wish::Nothing } else if choice == 0 { Wish::Save } else if choice == 1 && dice { Wish::Dice } else { Wish::Travel }
 }
 
 // The party looks at a crystal.
 fn touch_crystal() {
-    if has_odd_dice() {
-        while ask_what_for() == 1 { change_dice(); }
-        if !crystal_saves { return; }
-    } else if !ask("The crystal hums. Save your journey?") {
-        return;
+    meet_crystal(near_crystal.number);
+    loop {
+        match ask_what_for() {
+            Wish::Nothing => { return; }
+            Wish::Save => { save_here(); return; }
+            Wish::Dice => change_dice(),
+            Wish::Travel => { if travel_by_crystal() { return; } }
+        }
     }
+}
+
+fn save_here() {
     let slot = pick_slot(0, if journey >= 0 { journey } else { first_slot(false) });
     if slot < 0 { return; }
     if slot != journey && is_used(slot) && !ask("Another journey is kept there. Write over it?") { return; }
@@ -88,6 +99,46 @@ fn touch_crystal() {
         play(MISS);
         say("The crystal goes dim. Your journey could not be saved.");
     }
+}
+
+// ---- From crystal to crystal ----
+
+// From chapter 3 on the crystals know each other, on each side of the sea. While all fires are
+// out they are silent.
+let CRYSTAL_BEYOND_THE_SEA: [bool; 10] = [false, true, false, false, false, false, true, false, true, true];
+// Those that can be reached from here, and their number.
+let mut linked: [i16; 16] = [0; 16];
+
+fn meet_crystal(number: i16) { crystals_met |= (1 as i32) << number; }
+
+fn has_met(number: i16) -> bool { crystals_met >> number & 1 != 0 }
+
+fn list_crystals() -> i16 {
+    if chapter < 3 || chapter == 7 || chapter == 8 { return 0; }
+    let mut count = 0;
+    let side = CRYSTAL_BEYOND_THE_SEA[near_crystal.number];
+    for i in 0..CRYSTALS {
+        if i == near_crystal.number || !has_met(i) || CRYSTAL_BEYOND_THE_SEA[i] != side { continue; }
+        linked[count] = i;
+        count += 1;
+    }
+    count
+}
+
+// Says whether the party has gone.
+fn travel_by_crystal() -> bool {
+    clear_goals();
+    for i in 0..list_crystals() {
+        let area = CRYSTAL_AREA[linked[i]];
+        add_goal(if area != Area::House { area } else if linked[i] == 0 { Area::Village } else { Area::Haven }, CRYSTAL_NAMES[linked[i]]);
+    }
+    let goal = pick_on_atlas();
+    if goal < 0 { return false; }
+    play(SPELL);
+    end_chart();
+    crystal = linked[goal];
+    go_on();
+    true
 }
 
 // ---- On the title ----

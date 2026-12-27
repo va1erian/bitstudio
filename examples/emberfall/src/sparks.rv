@@ -6,8 +6,6 @@ let EMBERS = image("gfx/embers.png", 16, 16);
 let COLD: u8 = 0;
 let SOCKET: u8 = 1;
 let NUMBERS = image("gfx/digits.png", 8, 8);
-// The picture of a spark in `EFFECTS`.
-let SPARK: u8 = 5;
 
 let SPARKS: u16 = 14;
 // Pictures of `EFFECTS`: flames flicker and sparkles twinkle.

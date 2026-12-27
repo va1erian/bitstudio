@@ -51,6 +51,7 @@ let FIRE = image("gfx/fire.png", 32, 32);
 let WYRM_ASLEEP = image("gfx/wyrm_asleep.png", 64, 64);
 
 let SPARKLES: u8 = 3;
+let SPARK: u8 = 5;
 let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
@@ -109,6 +110,9 @@ enum Area {
     Brightholm, Parlour, GlassRoad, LampHouse,
 }
 
+// How many areas there are.
+let AREAS: u8 = 20;
+
 let AREA_MAPS: [map; 20] = [
     VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, HAVEN_MAP,
     GATE_ROAD_MAP, TOLL_BRIDGE_MAP, EAST_ROAD_MAP, OLD_SHRINE_MAP, LANDING_MAP, LANDING_LOW_MAP,
@@ -130,7 +134,7 @@ let AREA_SONGS: [music; 20] = [
 // Each area can have a script for coming and one for going.
 let AREA_ENTER: [script; 20] = [
     enter_village, none, enter_cave, enter_mountains, enter_castle, enter_haven,
-    none, none, none, none, none, none,
+    none, none, none, enter_old_shrine, none, none,
     enter_frostmark, none, none, none,
     enter_brightholm, none, enter_glassroad, enter_lamp_house,
 ];
@@ -141,7 +145,7 @@ let AREA_LEAVE: [script; 20] = [
     none, none, none, none,
 ];
 
-enum View { Nothing, Explore, Fight }
+enum View { Nothing, Explore, Fight, Atlas }
 
 let mut view: View = View::Nothing;
 let mut here: Area = Area::House;

@@ -62,7 +62,7 @@ fn orsola() {
     talk("Orsola", "He has the light. I have the list. If you can turn a mirror, the house of the lamp is open to you. It closes when it is dark.");
     set(Flag::MetOrsola);
     learn(city_points(60));
-    aim("Brightholm: up through the house of the lamp, to the great lamp on the roof.");
+    aim("Brightholm: up through the house of the lamp, to the great lamp on the roof.", Area::LampHouse);
 }
 
 fn read_the_list() {
@@ -87,6 +87,7 @@ fn orsola_in_the_archive() {
     }
     talk("Orsola", "It hung here before there was a guild. I dust it every month, and every month I forget what is on it.");
     say("A map, as wide as the wall. It has seven cities.");
+    show_old_map();
     talk("Lyra", "Emberfall. Saltmere. Brightholm. Oster. Low Harbour. Everybody knows five.");
     talk("Bran", "This one is only a ruin. There was a name, and somebody has taken it off with a knife. Very neatly.");
     talk("Finn", "And here is the sixth. On our map there is a stain on that. I always said that it was soup.");
@@ -95,7 +96,19 @@ fn orsola_in_the_archive() {
     talk("Orsola", "I do not know why. We just do not.");
     set(Flag::MapSeen);
     learn(city_points(60));
-    aim("Brightholm: out of the archive, and on to the next city.");
+    aim("Brightholm: out of the archive, and on to the next city.", Area::Brightholm);
+}
+
+// The painting that the party has, before somebody spilled something on it.
+fn show_old_map() {
+    unroll();
+    for city in 1..5 { write_name(city); }
+    copy_painting(ATLAS_CLEAN_MAP, 14, 1, 14, 6);
+    lights_on();
+    // The A that closed the last message does not close this.
+    wait(1);
+    hurried(300);
+    roll_up();
 }
 
 fn old_map() {

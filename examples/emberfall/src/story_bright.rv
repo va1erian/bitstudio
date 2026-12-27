@@ -51,7 +51,7 @@ fn enter_glassroad() {
     set(Flag::RoadSeen);
     begin_city();
     say("The Glass Road. Somebody has melted a dune, in a straight line, and swept it twice a day ever since. Lately only once.");
-    aim("The Glass Road: north, to Brightholm.");
+    aim("The Glass Road: north, to Brightholm.", Area::Brightholm);
 }
 
 fn glassroad_to_brightholm() { warp(Area::Brightholm, 19, 45, Dir::Up); }
@@ -62,7 +62,7 @@ fn enter_brightholm() {
         set(Flag::BrightSeen);
         say("Brightholm. Three terraces of glass, one above the other. The upper one shines. The lowest is as dark as a cellar, at ten in the morning.");
         talk("Finn", "Do they know that it is day?");
-        aim("Brightholm: find out who sells the daylight. The guild is on the upper terrace, in the west.");
+        aim("Brightholm: find out who sells the daylight. The guild is on the upper terrace, in the west.", Area::Brightholm);
     } else if is(Flag::MapSeen) && !is(Flag::LetterRead) {
         set(Flag::LetterRead);
         letter_for_lyra();
@@ -76,7 +76,7 @@ fn letter_for_lyra() {
     talk("Lyra", "It will be about the fine.");
     say("She does not open it. She puts it to the others.");
     talk("Bran", "Which others?");
-    aim("Two cities are left that everybody knows. The boat is at the pier of the Glass Road.");
+    aim("Two cities are left that everybody knows. The boat is at the pier of the Glass Road.", Area::GlassRoad);
 }
 
 // ---- The Glass Road ----

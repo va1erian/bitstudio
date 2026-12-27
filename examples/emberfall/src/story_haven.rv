@@ -3,6 +3,7 @@
 fn into_haven() { warp(Area::Haven, 15, 24, Dir::Up); }
 
 fn enter_haven() {
+    set(Flag::SeenSaltmere);
     if !is(Flag::MetKeeper) { say("Saltmere. Not one window has a light, and no chimney smokes."); }
 }
 

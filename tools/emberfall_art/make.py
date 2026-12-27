@@ -20,6 +20,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
+import atlas
 import bright
 import castle
 import cave
@@ -119,7 +120,9 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
+             "dead_hearth": haven.dead_hearth(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
+    atlas.save_atlas()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
         save(sheet, f"{name}.png")

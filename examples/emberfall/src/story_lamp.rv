@@ -121,7 +121,7 @@ fn after_the_lamplighter(him: Entity) {
     wait(40);
     fade_in();
     say("Somebody is coming up the stairs, and counts them.");
-    aim("Brightholm: turn the great lamp to whom you want. Then tell Orsola, who has come up.");
+    aim("Brightholm: turn the great lamp to whom you want. Then tell Orsola, who has come up.", Area::LampHouse);
 }
 
 // The mirrors under the lamp turn when he is gone, and until it is decided.
@@ -196,7 +196,7 @@ fn decide(to: Lit, words: text) {
     see_the_light_fall(to);
     learn(city_points(40));
     talk("Orsola", "Come to my archive, in the east of the middle terrace. Something has hung there since before my time, and I think that it is yours.");
-    aim("Brightholm: Orsola's archive, in the east of the middle terrace.");
+    aim("Brightholm: Orsola's archive, in the east of the middle terrace.", Area::Brightholm);
 }
 
 fn see_the_light_fall(to: Lit) {

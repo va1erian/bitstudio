@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 5;
+let SAVE_VERSION: u8 = 6;
 
 // ---- The crystals ----
 
@@ -23,6 +23,8 @@ let CRYSTAL_AREA: [Area; 10] = [
 let CRYSTAL_HOUSE: [i16; 10] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
+// Those that the party has touched, one bit each.
+let mut crystals_met: i32 = 0;
 
 // The crystal of the area where the party is, and where it stands before it. The thing
 // `save_crystal` of a map says so; no area has more than one.
@@ -79,6 +81,7 @@ fn record() {
     for i in 0..ITEMS { bag[i] = save.byte(bag[i]).min(MOST); }
     record_flags();
     record_notebook();
+    crystals_met = save.long(crystals_met);
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
     den.told = save.flag(den.told);
@@ -119,6 +122,8 @@ fn record_notebook() {
         let letter = save.byte(aim_letters[i]);
         aim_letters[i] = if letter == 0 { 0 } else { letter.clamp(32, 126) };
     }
+    // One more than the area, as there may be none.
+    aimed = save.byte((aimed + 1) as u8).min(AREAS) as i16 - 1;
     for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
     for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
     for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
