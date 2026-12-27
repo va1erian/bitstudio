@@ -251,6 +251,12 @@ THINGS.update({
 })
 SURFACES.update({"ice_wall": (96, 96), "ice_edge": (96, 64), "ice_floor": (96, 96), "smooth_floor": (64, 64), "ice_steps": (48, 48),
                  "warm_floor": (128, 96), "long_carpet": (32, 48)})
+# The square of Emberfall: see `plaza.py`. The sheet of its paving is as large as `pavement.py` says.
+THINGS.update({
+    "town_bench": ((48, 32), (20, 26)), "side_bench": ((32, 48), (10, 42)),
+    "planter": ((32, 36), (12, 30)), "woodpile": ((56, 36), (22, 30)), "standard": ((32, 64), (12, 58)),
+})
+SURFACES["hearth_round"] = (96, 56)
 
 
 CASTLE_FOLK = ("captain", "steward")

@@ -39,6 +39,7 @@ import low
 import mountains
 import oster
 import parlour
+import pavement
 import pennant
 import people
 import pit
@@ -104,14 +105,14 @@ SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area may take, where it would take more than there are.
-MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
+MOST = {"village": 680, "mountains": 695, "brightholm": 730, "low_harbour": 715}
 
 
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
     # The scenes take longest, so they are shared out first.
     everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.RIDE, *space.PROPS, *space.THINGS,
-                  *space.SURFACES, *space.WORDS]
+                  *space.SURFACES, pavement.SHEET, *space.WORDS]
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
 

@@ -24,7 +24,7 @@ ROOM, ROCK = range(2)
 # The plans of areas that share a sheet of swatches, and what the ground is below each letter;
 # it is 0 below all others.
 KINDS = {
-    "village": ((VILLAGE,), {"-": ROAD, "u": ROAD, "m": ROAD, "~": WATER}),
+    "village": ((VILLAGE,), {**dict.fromkeys("-umhHkf|", ROAD), "~": WATER}),
     "cave": ((CAVE,), {"@": ROCK}),
     "mountains": ((MOUNTAINS,), {**dict.fromkeys("-TMfoLClkqP", ROAD), **dict.fromkeys("~=", WATER),
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),

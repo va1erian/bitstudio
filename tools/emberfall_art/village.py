@@ -4,11 +4,13 @@ import dataclasses
 
 import numpy as np
 
+import pavement
 from core import paste
+from develop import RENDERS
 from kit import Kit, Thing, Yard, repeated
 from palettes import LAND, TOWN
 from plans import VILLAGE as PLAN
-from space import THINGS
+from space import CELL, THINGS
 from swatch import laid
 
 GROUND = {".": "open", "*": "open", "-": "path", "i": "tall", "W": "woods"}
@@ -19,6 +21,11 @@ HOUSES = [(2, 2, None, "house"), (35, 2, "inn", "house"), (2, 11, "shop", "house
 SLATE = {"r0": "ink", "r1": "s1", "r2": "s2", "r3": "s3"}
 # The middle of the castle and of the city's south gate, and the lines that they stand on.
 GATE, CASTLE_FOOT, WALL_FOOT = 22 * 16, 6 * 16 + 15, 36 * 16 + 15
+# The colours of the paving, with the grass between its stones.
+STONES = f"{TOWN} g3"
+# What stands on the square, by its letter: how far its middle is from the left of its last cell.
+FURNITURE = {"f": ("planter", 8), "|": ("standard", 8), "h": ("town_bench", 0), "k": ("woodpile", 0),
+             "H": ("side_bench", 8)}
 # What a small thing that grows here and there is, and on how many meadow cells of 16.
 GROWTH = {"tuft": 4}
 
@@ -84,9 +91,24 @@ def meadow(kit, area, plan):
     return picture
 
 
+def pave(kit, picture):
+    """The paving of the square and of its street, and the round below the brazier."""
+    pavement.demand(RENDERS)
+    sheet = kit.piece(pavement.SHEET, STONES, dither=0.02)
+    number = {piece: n for n, piece in enumerate(pavement.pieces())}
+    for y, x in np.argwhere(pavement.PLAN != "."):
+        down, across = divmod(number[pavement.piece_at(x, y)], pavement.ACROSS)
+        top, left = (part * pavement.SWATCH + CELL // 2 for part in (down, across))
+        column, row = pavement.FIRST
+        paste(picture, sheet[top : top + CELL, left : left + CELL], (column + x) * CELL, (row + y) * CELL)
+    (wide, high), (x, y) = pavement.ROUND, pavement.MIDDLE
+    paste(picture, kit.piece("hearth_round", STONES, dither=0.02), x - wide // 2, y - high // 2)
+
+
 def paint_ground(kit):
-    """Grass, roads and the pond, and what grows there."""
+    """Grass, roads and the pond, the paving, and what grows there."""
     picture = meadow(kit, "village", PLAN)
+    pave(kit, picture)
     for x, y in cells(PLAN, "g"):
         paste(picture, kit.piece("cabbages", LAND), x * 16, y * 16)
     for x, y in cells(PLAN, "."):
@@ -160,6 +182,14 @@ def add_streets(yard):
             yard.add(yard.kit.thing(name, shadow=False), x * 16 + 8, y * 16 + 13)
 
 
+def add_furniture(yard):
+    """What stands around the brazier. What is two cells large is put by the last of them."""
+    for letter, (name, middle) in FURNITURE.items():
+        for x, y in cells(PLAN, letter):
+            if letter not in (PLAN[y, x + 1], PLAN[y + 1, x]):
+                yard.add(name, x * CELL + middle, y * CELL + 13)
+
+
 def add_props(yard):
     """Fences, crates, and the well, the sign and the brazier."""
     for x, y in cells(PLAN, "F"):
@@ -187,6 +217,7 @@ def compose():
     yard = Yard(kit, paint_ground(kit))
     add_houses(yard)
     add_props(yard)
+    add_furniture(yard)
     add_castle(yard)
     add_wall(yard)
     add_streets(yard)

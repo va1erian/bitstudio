@@ -10,33 +10,8 @@
     t  carpet         l  barrel         ,  cave floor     %  cave wall
     @  nothing        A  altar          X  crystal, and x above it
     M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
-    M  masonry        L  lamp           m  market stall   g  cabbages
-    a  anvil
+    a  anvil          h  bench          H  the same, seen from its end
+    k  woodpile       f  tub of flowers |  banner on a pole
 
 One can stand behind the uppermost pixels of a thing, but not in it, so what is
 higher than its own cell closes the cells above it as well.
@@ -62,14 +37,14 @@ YTppppppp...MMMMMMMMMDDMMMMMMMMM...pppppppTY
 TYpQpDpQp...--------------------...pQpDpQpYT
 YY...----------------------------------...YY
 YT...----------------------------------...TY
-TY.........*.L----------------L....*......YT
-YY[RRRRR].....----------------.....[RRRRR]YY
+TY.........*.L-f---|----|---f-L....*......YT
+YY[RRRRR].....---hh------kk---.....[RRRRR]YY
 YT[RRRRR].....----------------..*..[RRRRR]TY
-TY[RRRRR].....-------uu-------..ww.[RRRRR]YT
-YYppppppp.....-------uu-------..ww.pppppppYY
+TY[RRRRR].....--H----uu----H--..ww.[RRRRR]YT
+YYppppppp.....--H----uu----H--..ww.pppppppYY
 YTppppppp..C..----------------.....pppppppTY
 TYpQpDpQp.....----------------.....pQpDpQpYT
-YY...----------------------------------...YY
+YY...----------f------------f----------...YY
 YT...----------------------------------...TY
 TY............L-mmm------mmm-L..FFFFFFFFF.YT
 YY..~~~~~~.....-mmm------mmm-...iiigggiii.YY
