@@ -8,12 +8,17 @@
 //! Setting `RIVET_AUTOCLOSE_MS` closes the window by itself
 //! after that long, for smoke tests, and opens it without taking the focus.
 //!
-//! A machine that fails leaves the window open with the reason on it.
+//! A machine that fails leaves the window open with the reason on it. A save
+//! that fails holds the game on a screen that says why, until Start; one that
+//! fails as the window closes keeps it open until it is closed again.
 
 mod app;
 mod game;
 mod input;
 mod message;
+mod notice;
+#[cfg(test)]
+mod save_tests;
 mod surface;
 
 use crate::audio::Audio;

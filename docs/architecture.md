@@ -15,7 +15,7 @@ an IDE around them.
 
 | Crate | Role |
 |---|---|
-| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest and saved games are written |
+| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
 | `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
@@ -354,6 +354,12 @@ A file that is missing is no saved game. One that is there and cannot be read is
 reported, on a screen that holds the game back in the window and in the IDE's
 console. No save that was not loaded, unreadable or passed over, is written over
 before it has been copied to `<name>.sav.bak`.
+
+A save that fails during play is reported in the window on a screen that holds the game
+until Start, and another failure within a second of play is not shown, unless a save
+has worked in between. If the last save fails as the window closes, the window stays open to
+say so, and closing it again tries once more and leaves. Command+Q on macOS ends the
+program without returning to the window, so there the failure is only printed.
 
 ## Debugging
 

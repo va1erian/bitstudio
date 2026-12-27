@@ -1,6 +1,8 @@
 //! Sharing the palettes between everything a program shows, and saying what is
 //! in the way if that cannot be done.
 
+use std::collections::HashMap;
+
 use super::{Packer, Stage, TileSetId};
 use crate::AssetError;
 use crate::palette::{self, Need, PALETTES, Packing};
@@ -35,6 +37,7 @@ fn needs<'a>(sets: impl IntoIterator<Item = &'a Set<'a>>) -> Vec<Need<'a>> {
     let need = |set: &'a Set| Need {
         colors: &set.colors,
         stages: set.stages,
+        twins: None,
     };
     sets.into_iter().map(need).collect()
 }
@@ -44,7 +47,36 @@ impl Packer {
     /// sprite sheets, then the canvas.
     pub(super) fn palettes(&self) -> Result<Packing, AssetError> {
         let sets = self.colour_sets();
-        palette::pack(&needs(&sets), self.stage_count()).ok_or_else(|| self.too_many(&sets))
+        let mut all = needs(&sets);
+        for (need, twins) in all.iter_mut().zip(self.copies()) {
+            need.twins = twins;
+        }
+        palette::pack(&all, self.stage_count()).ok_or_else(|| self.too_many(&sets))
+    }
+
+    /// For each colour set, a number it shares with the sets of the sheets
+    /// that have the same pixels in other colours. Without stages every sheet
+    /// is in video memory by itself, so there are none.
+    fn copies(&self) -> Vec<Option<usize>> {
+        let tiles = self.tile_sheets.iter().flat_map(|sheet| {
+            let shape = |group| (&sheet.image.pixels, sheet.image.width, None, group);
+            (0..sheet.groups.colors.len()).map(shape)
+        });
+        let sprites = self.sprite_sheets.iter().map(|sheet| {
+            let frame = Some((sheet.width, sheet.height));
+            (&sheet.image.pixels, sheet.image.width, frame, 0)
+        });
+        let shapes: Vec<_> = tiles.chain(sprites).collect();
+        let mut alike = HashMap::new();
+        for (i, shape) in shapes.iter().enumerate() {
+            alike.entry(shape).or_insert_with(Vec::new).push(i);
+        }
+        let number = |shape| {
+            let sets: &Vec<usize> = &alike[shape];
+            let shared = !self.stages.is_empty() && sets.len() > 1;
+            shared.then(|| sets[0])
+        };
+        shapes.iter().map(number).collect()
     }
 
     fn colour_sets(&self) -> Vec<Set<'_>> {
