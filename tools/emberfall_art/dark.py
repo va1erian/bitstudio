@@ -1,15 +1,19 @@
 """The dark around the light of the Emberblade: a circle in four sizes, which `dark.rv` lays over
 everything, and what it has to know of each tile."""
 
+import itertools
+
 import numpy as np
 
 import inks
 from core import GFX, blank, grid, ids
 
 # Half the width of each circle in pixels, and how much of it is twilight.
-RADII, TWILIGHT = (38, 50, 62, 74), 12
+RADII, TWILIGHT = (38, 48, 60, 72), 12
 # The width of all circles in tiles: a tile of dark is around the largest.
 ACROSS = 24
+# In how many frames a step is drawn: as many as the leader takes for a tile.
+FRAMES = 4
 
 
 def circle(radius):
@@ -47,9 +51,20 @@ def spans(shown, axis):
     return [(int(edge[0]), int(edge[-1]) + 1) if len(edge) else (0, 0) for edge in edges]
 
 
+def shares(rows):
+    """After which rows each of the four frames of a step ends, so that the fullest has as few
+    tiles as can be."""
+    wide = [end - first for first, end in rows]
+    cuts = itertools.combinations_with_replacement(range(ACROSS + 1), FRAMES - 1)
+    fullest = lambda ends: max(sum(wide[a:b]) for a, b in itertools.pairwise((0, *ends, ACROSS)))
+    return (*min(cuts, key=fullest), ACROSS)
+
+
 def write_tables(found):
     """`src/dusk.rv`: where there is light, and what a step changes."""
-    changed = [span for shown in found for axis in (1, 0) for span in spans(shown, axis)]
+    steps = [spans(shown, axis) for shown in found for axis in (1, 0)]
+    changed = [span for rows in steps for span in rows]
+    ends = [end for rows in steps for end in shares(rows)]
     text = "\n".join([
         "// Written by tools/emberfall_art/dark.py: the circles of light, for `dark.rv`.",
         "",
@@ -62,6 +77,8 @@ def write_tables(found):
         "// circle there are the rows for a step to the side, and then those for one up or down.",
         f"let DUSK_FIRST: [u8; {len(changed)}] = [{', '.join(str(first) for first, _ in changed)}];",
         f"let DUSK_END: [u8; {len(changed)}] = [{', '.join(str(end) for _, end in changed)}];",
+        "// For each of these steps, the row after the last one that each of its frames draws.",
+        f"let DUSK_SHARES: [u8; {len(ends)}] = [{', '.join(map(str, ends))}];",
     ])
     (GFX.parent / "src" / "dusk.rv").write_text(text + "\n", newline="\n")
 

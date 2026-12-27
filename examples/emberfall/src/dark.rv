@@ -11,7 +11,8 @@ let DARK = tiles("gfx/dark.png");
 let CIRCLE_WIDE: i16 = 24;
 let CIRCLE_HALF: i16 = 12;
 let CIRCLE_CELLS: i16 = 576;
-let ROWS_AT_ONCE: i16 = 6;
+// In how many frames a step of the light is drawn: as many as the leader takes for a tile.
+let DUSK_FRAMES: i16 = 4;
 // When the leader is more tiles than this from the light, it does not follow but jumps.
 let FAR_AHEAD: i16 = 3;
 
@@ -29,8 +30,9 @@ struct Dark {
     // The tile in the area to the right of the light and below it.
     x: i16,
     y: i16,
-    // How many rows of the circle are drawn where the light is now.
+    // How many rows of the circle are drawn where the light is now, and in how many frames.
     rows: i16,
+    frames: i16,
     // Where `dusk.rv` says what the last step changes.
     spans: i16,
 }
@@ -125,11 +127,15 @@ fn follow_with_light() {
     if x != 0 { dark_here.x += x.clamp(-1, 1); } else { dark_here.y += y.clamp(-1, 1); axis = 1; }
     dark_here.spans = (dark_here.size * 2 + axis) * CIRCLE_WIDE;
     dark_here.rows = 0;
+    dark_here.frames = 0;
 }
 
+// The rows that `dark.py` has chosen for this frame, so that each has about as many tiles.
 fn draw_some_dusk() {
-    for i in 0..ROWS_AT_ONCE { draw_dusk_row(dark_here.rows + i); }
-    dark_here.rows += ROWS_AT_ONCE;
+    let end = DUSK_SHARES[dark_here.spans / CIRCLE_WIDE * DUSK_FRAMES + dark_here.frames] as i16;
+    for row in dark_here.rows..end { draw_dusk_row(row); }
+    dark_here.rows = end;
+    dark_here.frames += 1;
 }
 
 // What has changed in a row of the circle. `front` goes round, and what is beyond the screen
@@ -143,20 +149,20 @@ fn draw_dusk_row(row: i16) {
     draw_dusk(CIRCLE_HALF + first, CIRCLE_HALF + end, row, y);
 }
 
-// What is the same for the whole row is looked up once, as a frame has little room for this.
-// Where it gets light, the top is as the map has it: nothing else changes one in the dark.
+// A frame has little room for this, so it looks up nothing that most tiles do not need.
 fn draw_dusk(first: i16, end: i16, row: i16, y: i16) {
     let left = dark_here.x - CIRCLE_HALF;
     let mut x = left + first.max(camera.column - 1 - left);
     let to = left + end.min(camera.column + WIDE + 2 - left);
-    let area = AREA_MAPS[here];
-    let tops = TOPS[here];
     let cells = row * CIRCLE_WIDE - left;
     while x < to {
         let over = dusk[cells + x];
-        front.put(x, y, if over == blank { area_tile(area.at(x, y) + tops).over() } else { over });
+        if over == blank { draw_lit_top(x, y); } else { front.put(x, y, over); }
         x += 1;
     }
 }
+
+// Where it gets light, the top is as the map has it: nothing else changes one in the dark.
+fn draw_lit_top(x: i16, y: i16) { front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over()); }
 
 fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }

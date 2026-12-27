@@ -37,6 +37,7 @@ fn draw_strip(cells: i16) {
     let sheet = sheet_here();
     // The light that somebody carries does not reach the edge of the screen: see `dark.rv`.
     let dark_edge = dark_here.on;
+    let mirror = dark_here.mirror;
     let tops = TOPS[here];
     // Both of these are the same tile there.
     let over_nothing = if dark_edge { dusk[0] } else { blank.over() };
@@ -53,7 +54,7 @@ fn draw_strip(cells: i16) {
             } else {
                 back.put(x, y, sheet.at(cell));
                 // The light goes along in the middle of the screen, and never reaches this far.
-                front.put(x, y, if dark_edge && !is_lit_floor(y) { dusk[0] } else { sheet.at(cell + tops).over() });
+                front.put(x, y, if dark_edge && !(mirror && is_lit_floor(y)) { dusk[0] } else { sheet.at(cell + tops).over() });
             }
         }
         if strip.across { x += 1; } else { y += 1; }
