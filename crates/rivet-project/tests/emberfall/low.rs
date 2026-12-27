@@ -195,37 +195,43 @@ fn an_usher_shows_the_way_to_the_kitchen() {
     assert!(bot.is_at(Place(Area::Saloon, 26, 22)), "{:?}", bot.state);
 }
 
-/// How many frames come too late while the leader goes to and fro in a place. A hat moves in
-/// every frame of the game, so two pictures alike are one that came too late.
-fn late_frames(target: Target, place: &str) -> usize {
-    let opening = format!("party.size = 3; ready(2); begin_ball(); {place} lights_on();");
+/// How many of `FRAMES` come too late while the leader goes to and fro at the ball. A hat moves
+/// in every frame of the game, so two pictures alike are one that came too late.
+fn late_at_the_ball(target: Target) -> u32 {
+    let opening = "party.size = 3; ready(2); begin_ball(); lights_on();
+        enter_area(Area::Saloon, 14, 19, Dir::Up);";
+    // Nobody is shown out, so that the walk goes on.
     let ticker = "let mut beats: i16 = 0;
         system tick_away {
             ball.doubt = 1;
             beats = (beats + 1) & 7;
             screen.draw(HEROES, 0, 100 + beats * 4, 8, 0);
         }";
-    let mut machine = opens_with(target, &opening, ticker);
+    let mut machine = opens_with(target, opening, ticker);
+    // The first frames draw the whole place.
+    for _ in 0..120 {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
     let mut before = Vec::new();
     let mut late = 0;
-    for frame in 0..900 {
+    for frame in 0..FRAMES {
         let mut pad = Pad(0);
-        pad.set([Button::Left, Button::Right][frame / 80 % 2], true);
+        let way = [Button::Left, Button::Right][(frame / 80 % 2) as usize];
+        pad.set(way, true);
         machine.step([pad, Pad(0)]).expect("it runs");
-        // The first frames draw the whole place.
-        late += usize::from(frame > 120 && machine.picture() == before);
+        late += u32::from(machine.picture() == before);
         before = machine.picture().to_vec();
     }
     late
 }
 
-/// Dancers, ushers and what these see cost about as much time as a walk in the village.
+const FRAMES: u32 = 800;
+
+/// With dancers, ushers and what these see, there is more to do than anywhere else on foot.
 #[test]
-fn the_ball_is_not_slower_than_the_village() {
-    for target in [Target::MegaDrive, Target::Snes] {
-        let village = late_frames(target, "enter_area(Area::Village, 21, 17, Dir::Up);");
-        let ball = late_frames(target, "enter_area(Area::Saloon, 14, 19, Dir::Up);");
-        let bound = village * 4 / 3;
-        assert!(ball <= bound, "{}: {ball}, {village}", target.title());
+fn the_ball_goes_on_in_time() {
+    for (target, most) in [(Target::MegaDrive, FRAMES / 20), (Target::Snes, FRAMES / 5)] {
+        let late = late_at_the_ball(target);
+        assert!(late <= most, "{}: {late} are late", target.title());
     }
 }

@@ -66,6 +66,8 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | the Slag Road | 32x28 | the pier of Oster, and heaps of slag, of which one is still warm |
 | Oster | 40x40 | four furnaces that shine and do not warm, and people who shout |
 | the mine of Oster | 44x42 | a frozen lake, a door of ice, and the Cold Engine |
+| Low Harbour | 44x36 | a city below the sea, behind a wall that freezes from the inside |
+| the ball | 30x24 | the house of the Harbourmaster, where one is not a guest without a mask |
 
 1. Captain Ysra keeps the gate of the castle. She lets in whoever brings her proof
    from the bandits' camp, over the pass in the north.
@@ -83,6 +85,10 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 8. In Oster, before or after that, Red Marn takes the seat of Finn (`src/guest.rv`). The way down
    into the mine is a ride in a cart (`src/cart.rv`): A jumps, B ducks, up and down choose the
    rails. At the end of it the party breaks the Cold Engine or turns it down.
+9. After both of them Low Harbour can be reached. Each hero gets a part for the ball
+   (`src/story_ball.rv`), and one of them goes to the safe upstairs, past ushers whose glances
+   are marked on the floor (`src/ball.rv`). The Harbourmaster fights with her hats. The book from the safe
+   is read at sea, and then the boat shows the way to the north.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
