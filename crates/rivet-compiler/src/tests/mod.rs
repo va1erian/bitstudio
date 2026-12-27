@@ -7,6 +7,7 @@ mod errors;
 mod instruments;
 mod limits;
 mod listing;
+mod meshes;
 mod raster;
 mod review;
 mod sampled;
@@ -24,6 +25,16 @@ use rivet_syntax::Diagnostic;
 
 use crate::{Files, Font, Options, Source, compile};
 
+/// A face with a picture on it, and one without.
+const SQUARE: &str = "texture skin a.png
+point a -1 1 0
+point b 1 1 0
+point c 1 -1 0
+point d -1 -1 0
+face a:0,0 b:32,0 c:32,8 d:0,8 texture=skin
+face d c b a #00ff00
+";
+
 /// A project with one picture, one map and two recordings.
 struct Project;
 
@@ -40,6 +51,9 @@ impl Files for Project {
                 picture.encode_png().map_err(|e| e.to_string())
             }
             "a.map" => Ok(b"map 3 2\n0 1 .\n2 . 3\n".to_vec()),
+            "square.mesh" => Ok(SQUARE.into()),
+            "line.mesh" => Ok(b"point a 0 0 0\nface a a a\n".to_vec()),
+            "lost.mesh" => Ok(b"\ntexture skin gone.png\n".to_vec()),
             "tone.wav" => Ok(sampled::tone().to_bytes()),
             "bad.wav" => Ok(b"RIFF????WAVE".to_vec()),
             _ => Err("no such file".into()),
@@ -54,6 +68,7 @@ fn options(target: Target) -> Options {
         entities: 16,
         font: Font::default(),
         canvas: None,
+        rate: Default::default(),
     }
 }
 

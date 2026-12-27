@@ -2,7 +2,8 @@
 //!
 //! It runs the instruction behind a jump before it goes there, and the one behind a
 //! load before the value has come (psx-spx, `cpuspecifications.md`, "Caution - Load
-//! Delay" and "jumps and branches"). The code given to [`fill`] ignores both.
+//! Delay" and "jumps and branches"). The second processor of a PlayStation wants more of the same. The
+//! code given to [`fill`] ignores all of it.
 
 use crate::{Inst, Item, Reg};
 
@@ -10,6 +11,11 @@ use crate::{Inst, Item, Reg};
 /// starting the next such work, or the fetched one may be the new (MIPS R3000
 /// manual, "HI and LO"; assemblers for this processor keep the same distance).
 const AFTER_FETCH: usize = 2;
+
+/// How many must stand between giving something to the second processor and using it
+/// there. None of its instructions may be behind a jump (psx-spx,
+/// `geometrytransformationenginegte.md`, "GTE Load Delay Slots").
+const AFTER_SUPPLY: usize = 2;
 
 /// Puts the instruction before each jump behind it where that changes nothing, and
 /// `nop` wherever something has to stand.
@@ -36,10 +42,8 @@ fn before(out: &[Item]) -> impl Iterator<Item = &Inst> {
 
 /// Whether `inst` wants what the instruction before it only just loads.
 fn too_soon(out: &[Item], inst: &Inst) -> bool {
-    let Some(last @ Inst::Memory(..)) = before(out).next() else {
-        return false;
-    };
-    let loaded = last.writes();
+    let last = before(out).next().filter(|last| last.is_late());
+    let loaded = last.and_then(Inst::writes);
     loaded.is_some_and(|reg| inst.reads(reg) || inst.writes() == Some(reg))
 }
 
@@ -49,12 +53,20 @@ fn push(out: &mut Vec<Item>, inst: Inst) {
     }
     if matches!(inst, Inst::MulDiv(..)) {
         let fetch = |i: &Inst| matches!(i, Inst::Mfhi(_) | Inst::Mflo(_));
-        let distance = before(out).take(AFTER_FETCH).position(fetch);
-        for _ in distance.unwrap_or(AFTER_FETCH)..AFTER_FETCH {
-            out.push(Item::Inst(Inst::NOP));
-        }
+        keep_away(out, AFTER_FETCH, fetch);
+    }
+    if inst.consults() {
+        keep_away(out, AFTER_SUPPLY, Inst::supplies);
     }
     out.push(Item::Inst(inst));
+}
+
+/// Makes at least `distance` instructions stand behind the last one that `is_one`.
+fn keep_away(out: &mut Vec<Item>, distance: usize, is_one: impl Fn(&Inst) -> bool) {
+    let found = before(out).take(distance).position(is_one);
+    for _ in found.unwrap_or(distance)..distance {
+        out.push(Item::Inst(Inst::NOP));
+    }
 }
 
 fn jump(out: &mut Vec<Item>, jump: Inst) {
@@ -73,12 +85,13 @@ fn can_follow(out: &[Item], jump: &Inst) -> bool {
         return false;
     };
     let in_a_slot = matches!(rest.last(), Some(Item::Inst(inst)) if inst.jumps());
+    let elsewhere = last.supplies() || last.consults();
     // What a load brings, or a fetch leaves alone, is not known where the jump goes.
     let lasting =
         matches!(last, Inst::Mfhi(_) | Inst::Mflo(_) | Inst::Memory(..)) && last.writes().is_some();
     let needed = last.writes().is_some_and(|reg| jump.reads(reg));
     let linked = jump.writes() == Some(Reg::RA) && last.reads(Reg::RA);
-    !(in_a_slot || lasting || needed || linked || too_soon(rest, jump))
+    !(in_a_slot || elsewhere || lasting || needed || linked || too_soon(rest, jump))
 }
 
 #[cfg(test)]
@@ -131,6 +144,37 @@ mod tests {
         assert_eq!(filled(source), expected);
         // A load itself stays in front, since what the jump leads to may want it.
         assert_eq!(filled("x: lw t0, 0(sp)\n j x")[2], "nop");
+    }
+
+    #[test]
+    fn the_second_processor_gets_its_time() {
+        let source = "lwc2 0, 0(a0)\n rtps\n mfc2 t0, 24\n addu t0, t0, t0\n mtc2 t0, 6\n nccs";
+        let expected = [
+            "lwc2 0, 0(a0)",
+            "nop",
+            "nop",
+            "rtps",
+            "mfc2 t0, 24",
+            "nop",
+            "addu t0, t0, t0",
+            "mtc2 t0, 6",
+            "nop",
+            "nop",
+            "nccs",
+        ];
+        assert_eq!(filled(source), expected);
+        // It is never behind a jump, but what stands before the jump counts.
+        let source = "x: swc2 14, 0(a0)\n j x\n lwc2 1, 0(a0)\n bnez t0, x\n rtpt";
+        let expected = [
+            "swc2 14, 0(a0)",
+            "j x",
+            "nop",
+            "lwc2 1, 0(a0)",
+            "bne t0, zero, x",
+            "nop",
+            "rtpt",
+        ];
+        assert_eq!(filled(source), expected);
     }
 
     #[test]

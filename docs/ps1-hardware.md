@@ -12,7 +12,7 @@ Always the revision named here. "spx" stands for psx-spx, "psoxide" for the PSoX
 |---|---|---|---|
 | spx | [psx-spx/psx-spx.github.io](https://github.com/psx-spx/psx-spx.github.io), `docs/` | `6d7d1bc1` | The reference. Look here first |
 | psoxide | [EBonura/PSoXide-emulator](https://github.com/EBonura/PSoXide-emulator) | `62c23632` | Timing and pixels, compared with a console; captures in `docs/hardware-refs` |
-| starpsx | [kaezrr/starpsx](https://github.com/kaezrr/starpsx) | `cf0b175c` | The emulator core |
+| starpsx | [va1erian/starpsx](https://github.com/va1erian/starpsx), a fork of [kaezrr/starpsx](https://github.com/kaezrr/starpsx) at `cf0b175c` | `e7643312` | The emulator core |
 | nugget | [pcsx-redux/nugget](https://github.com/pcsx-redux/nugget) | `9e2cff7d` | Working code for real consoles |
 
 spx has no licence, and its first page says so. We cite it and link to it, and copy no text or
@@ -79,6 +79,9 @@ a slow game missed with timer 1, which counts lines when its mode is `$0100` (sp
 `FixMul` should put the factor that is likely to be small first. The inner loop of a mesh has to stay
 well below 4 KiB.
 
+The runtime puts the points of a mesh in the fast memory if it has at most 126 of them. It was not faster than
+work RAM in PSoXide (*measured*, below), which says nothing about a console.
+
 ## The GTE
 
 All from spx `geometrytransformationenginegte.md`.
@@ -107,6 +110,8 @@ All from spx `geometrytransformationenginegte.md`.
 | Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
 | A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
+| Channel 6 makes an empty table, each entry leading to the one below it | the same, "DMA6 - OTC" |
+| Dithering is turned on and off by the command `$E1` alone, not by the texture page of a face | spx `graphicsprocessingunitgpu.md`, "GP0(E1h)" |
 
 **Which texel is taken.** The chip counts places in a texture with 12 bits after the point, begins half a
 texel in, and cuts off the rest (`psoxide` `gpu.rs`, "The PS1 attribute DDA", checked there against a test
@@ -142,38 +147,49 @@ games, but shows whether the emulators agree, and where they do not, why.
 | Counts time like a console | no: 2 cycles for each instruction | nearly: 25,400 cycles where PSoXide has 29,000 | yes | not tried |
 | `unsafe` | none | a little | some | in its fast renderer |
 
-**`starpsx-core` is the core for `rivet-emu`,** with three small changes. **PSoXide is the judge** of
+**`starpsx-core` is the core for `rivet-emu`,** in a fork with some changes. **PSoXide is the judge** of
 speed and of doubtful pixels. It asks for a nightly compiler in its own tree, though its core also
 builds with ours.
 
-What `starpsx-core` needs, found by comparing it with PSoXide (*measured*):
+What the fork changes in `starpsx-core`, found by comparing it with PSoXide (*measured*):
 
-1. **Its clock is late.** An event that repeats is set up again from the moment it is noticed, up to 40 cycles
-   after it was due (`core/src/sched.rs`, `get_next_event`). The sound therefore ticks every 800 cycles and not
-   every 768, and a game runs 4% too fast beside it. Counting from when it was due puts this right.
-2. **Its texels are half a texel off** (`renderer/src/lib.rs`, the two `u_num / sum`). Adding half of `sum` before the
-   division brings the pixels that differ from PSoXide by more than one step of 31 from 4,827 to 77 of
-   76,800.
-3. **`run_frame` counts sound, not pictures.** It stops after 735 samples, which is a 60th of a second, while a
-   picture takes a 59.29th. For `Machine::step` it has to stop at the vertical blank.
+1. **Its clock was late.** An event that repeats was set up again from the moment it was noticed, up to 40 cycles
+   after it was due (`core/src/sched.rs`). The sound ticked every 800 cycles and not every 768.
+2. **Its texels were half a texel off** (`renderer/src/lib.rs`).
+3. **`run_frame` counts sound, not pictures.** `run_until_vblank` stops at the vertical blank.
+4. **Colours lost 3 of their 8 bits** before faces were shaded, so that dithering had nothing left to do.
+   Texels were multiplied with 8 bits, of which the chip has 5.
+5. **Dithering was turned off** by the texture page of any face, and was also done where the chip does not.
 
-It also has only the first controller. `rivet-emu` uses it as it is until milestone 2, and gets around the
-third by stopping when a picture comes. **Pads were tried in PSoXide:** both are read, also with its
+**What is left:** where a step between two corners is exactly half way, `starpsx-core` takes the texel or the shade
+beside the one of PSoXide. That is 30 to 80 pixels of a picture with one large textured box, and up to 4 with
+faces that are only coloured. **The PC, with `rivet-raster`, and PSoXide show the same in every pixel** of the
+40 pictures of a turning crate and gem that were compared (*measured*).
+
+The core has only the first controller. **Pads were tried in PSoXide:** both are read, also with its
 setting for the slow pads of the first consoles, and with one or none plugged in (*measured*).
 
-The first two were tried in a copy; the third is only read. What is left is a difference of one step in about a
-fifth of the pixels, whose cause was not looked for. Rounding the colours like the texels does not
-remove it.
+## What a face costs
 
-## What a scene costs
+In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console). A picture has 571,240 cycles, and at
+30 a second there are twice as many.
 
-In PSoXide, for the test scene, of 571,240 cycles in a frame (*measured* there, not on a console):
+| Work of the processor | Cycles |
+|---|---|
+| A mesh, before its points and faces | about 750, and the prelude's work on its turn |
+| A point | 30 |
+| A face that looks away | 45 |
+| Three or four corners in one colour | 105 |
+| Three corners, textured | 120 |
+| Four corners, textured | 130 |
+| Three corners with a colour each; textured | 165; 175 |
+| Four corners with a colour each; textured | 185; 205 |
 
-| Work | Cycles | Share |
-|---|---|---|
-| Turning, dropping and sorting 135 faces | 29,000, or 216 for each | 5% |
-| Drawing the 121 that are seen, on 45% of the screen | 143,000 | 25% |
+So 1,000 textured faces of four corners that are seen, on 1,000 points, take some 160,000 cycles, which is 14% of the
+time at 30 pictures a second. The room in the list ends first, at 1,638 such faces.
 
-So the drawing is what costs, and it grows with the area. A scene that fills the screen, with some of it
-drawn twice, will need more than half a frame. This supports 30 pictures a second as the usual rate, with 60
-for games that show little.
+**The drawing costs more.** For the test scene of the plan, the chip took 143,000 cycles for 121 faces on 45% of the
+screen, a quarter of a picture. It grows with the area: a scene that fills the screen, with some of it drawn
+twice, will need more than half a picture's time. This supports 30 pictures a second as the usual rate on the
+console, with 60 for games that show little. At 30, the systems of a game still run 60 times a second, and what
+they take counts twice.

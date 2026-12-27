@@ -4,6 +4,7 @@
 
 // `screen.text`: a text with its corner at a pixel.
 fn __screen_text(x: i16, y: i16, t: text) {
+    if __SHOWS_HALF && __unseen { return; }
     let mut at = x;
     for i in 0..__text_len(t) {
         hal::letter(__text_at(t, i), at, y);
@@ -14,6 +15,7 @@ fn __screen_text(x: i16, y: i16, t: text) {
 // `screen.number`: a number with room for `digits`, padded with 0. A `-` takes the
 // place of the first.
 fn __screen_number(x: i16, y: i16, value: i32, digits: i16) {
+    if __SHOWS_HALF && __unseen { return; }
     // Its digits lose their signs one by one, as the lowest number has no opposite.
     let mut rest = value;
     let mut at = x + digits * 8;

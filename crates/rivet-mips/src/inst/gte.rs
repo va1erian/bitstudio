@@ -1,0 +1,53 @@
+//! The second processor of a PlayStation, which computes with points and colours (psx-spx,
+//! `geometrytransformationenginegte.md`, "GTE Overview" and "GTE Command Encoding").
+
+operations!(
+    /// Work for the second processor. The bits are those that official tools make.
+    Geometry {
+        /// Turns, moves and projects one point.
+        Rtps = "rtps", 0x4A18_0001;
+        /// The same for three points.
+        Rtpt = "rtpt", 0x4A28_0030;
+        /// Which way round the last three points on the screen go.
+        Nclip = "nclip", 0x4B40_0006;
+        /// The mean depth of three points.
+        Avsz3 = "avsz3", 0x4B58_002D;
+        /// The mean depth of four points.
+        Avsz4 = "avsz4", 0x4B68_002E;
+        /// The colour of a corner in the light that falls on a face.
+        Nccs = "nccs", 0x4B08_041B;
+    }
+);
+
+operations!(
+    /// Copies between a register and one of another processor.
+    Transfer {
+        /// From the data of the second processor.
+        Mfc2 = "mfc2", 0x4800_0000;
+        /// From its settings.
+        Cfc2 = "cfc2", 0x4840_0000;
+        /// To its data.
+        Mtc2 = "mtc2", 0x4880_0000;
+        /// To its settings.
+        Ctc2 = "ctc2", 0x48C0_0000;
+        /// To the system registers of the processor itself.
+        Mtc0 = "mtc0", 0x4080_0000;
+    }
+);
+
+impl Transfer {
+    /// Whether it brings something into a register of the first processor.
+    pub const fn fetches(self) -> bool {
+        matches!(self, Transfer::Mfc2 | Transfer::Cfc2)
+    }
+}
+
+operations!(
+    /// Between the data of the second processor and memory.
+    DataMemory {
+        /// Loads 32 bits.
+        Lwc2 = "lwc2", 0x32;
+        /// Stores 32 bits.
+        Swc2 = "swc2", 0x3A;
+    }
+);

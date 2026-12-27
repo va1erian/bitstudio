@@ -59,6 +59,10 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Song => "hal_song",
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
+        HalOp::Transform => "hal_transform",
+        HalOp::Mesh => "hal_mesh",
+        HalOp::Lens => "hal_lens",
+        HalOp::Light => "hal_light",
     }
 }
 

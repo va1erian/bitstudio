@@ -27,7 +27,9 @@ an IDE around them.
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
-| `rivet-ps1` | PlayStation runtime and the program file |
+| `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
+| `rivet-space` | Reads `.mesh` files and makes of them what programs hold |
+| `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
@@ -73,6 +75,13 @@ see and write "PC" for both. `kind.targets()` is what a project may be for, and
   reported as that, and code completion does not offer it.
 - An image for the PC says in its first four bytes which of the two machines it is for.
 - `HalOp::is_on` says which hardware operations a target has. No backend is handed another.
+
+**Meshes are drawn twice.** `HalOp::Transform`, `Lens` and `Light` set how the next `HalOp::Mesh` is
+seen. On the PC, `rivet-raster` draws it; on the PlayStation, `rivet-ps1/runtime/mesh.s` turns its points and a
+loop for each kind of face (`faces.rs`) puts the faces in a list, which the drawing chip reads while the game
+works on the next one. Both compute with the same whole numbers, whose limits are in `rivet_mir::space`, and
+`tests/conformance/meshes.rs` compares their pictures. What a mesh file may say is checked once, in
+`rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from

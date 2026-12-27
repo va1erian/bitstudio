@@ -134,6 +134,7 @@ impl Project {
             entities: self.manifest.entities,
             font: self.manifest.font.clone(),
             canvas: self.manifest.canvas.clone(),
+            rate: self.manifest.rate,
         };
         compile(&sources, &self.files(unsaved), &options).map_err(|problems| {
             let problems = problems.into_iter();

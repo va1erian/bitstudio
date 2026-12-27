@@ -43,14 +43,14 @@ enum Display {
     /// That of a 2D project.
     Flat(Box<Video>),
     /// That of a 3D project.
-    Space(Scene),
+    Space(Box<Scene>),
 }
 
 impl Display {
     fn new(image: &Image) -> Display {
         match image.target.kind() {
             Kind::Flat => Display::Flat(Box::new(Video::new(&image.assets))),
-            Kind::Space => Display::Space(Scene::new(&image.assets.glyphs)),
+            Kind::Space => Display::Space(Box::new(Scene::new(&image.assets.space))),
         }
     }
 

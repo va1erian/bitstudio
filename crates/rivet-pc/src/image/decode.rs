@@ -1,17 +1,18 @@
 //! Reading the file format from untrusted bytes. This module checks the shape;
 //! `validate` checks the meaning.
 
-use rivet_mir::assets::{Assets, Canvas, Glyphs, Lettering, Load, Piece, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::score::Score;
+use rivet_mir::space::Space;
 use rivet_mir::{Kind, SourceLine};
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
 
-struct Reader<'a>(&'a [u8]);
+pub(super) struct Reader<'a>(&'a [u8]);
 
-type Result<T> = std::result::Result<T, ImageError>;
+pub(super) type Result<T> = std::result::Result<T, ImageError>;
 
 fn truncated() -> ImageError {
     ImageError("the file is truncated".into())
@@ -24,17 +25,17 @@ impl<'a> Reader<'a> {
         Ok(head)
     }
 
-    fn array<const N: usize>(&mut self) -> Result<[u8; N]> {
+    pub(super) fn array<const N: usize>(&mut self) -> Result<[u8; N]> {
         let mut out = [0; N];
         out.copy_from_slice(self.take(N)?);
         Ok(out)
     }
 
-    fn u8(&mut self) -> Result<u8> {
+    pub(super) fn u8(&mut self) -> Result<u8> {
         Ok(self.array::<1>()?[0])
     }
 
-    fn u16(&mut self) -> Result<u16> {
+    pub(super) fn u16(&mut self) -> Result<u16> {
         self.array().map(u16::from_le_bytes)
     }
 
@@ -52,13 +53,18 @@ impl<'a> Reader<'a> {
         Ok(count)
     }
 
-    fn list<T>(
+    pub(super) fn list<T>(
         &mut self,
         item_size: usize,
         mut item: impl FnMut(&mut Self) -> Result<T>,
     ) -> Result<Vec<T>> {
         let count = self.count(item_size)?;
         (0..count).map(|_| item(self)).collect()
+    }
+
+    pub(super) fn bytes(&mut self) -> Result<Vec<u8>> {
+        let len = self.count(1)?;
+        self.take(len).map(<[u8]>::to_vec)
     }
 
     fn string(&mut self) -> Result<String> {
@@ -78,9 +84,8 @@ impl<'a> Reader<'a> {
     }
 
     fn assets(&mut self) -> Result<Assets> {
-        let len = self.count(1)?;
         Ok(Assets {
-            tiles: self.take(len)?.to_vec(),
+            tiles: self.bytes()?,
             sprite_tiles: Vec::new(),
             palette: self.list(2, Reader::u16)?,
             stages: self.list(8, Reader::stage)?,
@@ -91,20 +96,7 @@ impl<'a> Reader<'a> {
             ranges: Vec::new(),
             score: Score::default(),
             lines: self.list(2, Reader::u16)?,
-            glyphs: Glyphs::default(),
-        })
-    }
-
-    /// The assets of a 3D program.
-    fn glyphs(&mut self) -> Result<Assets> {
-        let len = self.count(1)?;
-        let glyphs = Glyphs {
-            pictures: self.take(len)?.to_vec(),
-            palette: self.list(2, Reader::u16)?,
-        };
-        Ok(Assets {
-            glyphs,
-            ..Assets::default()
+            space: Space::default(),
         })
     }
 
@@ -158,9 +150,8 @@ impl<'a> Reader<'a> {
     }
 
     fn lettering(&mut self) -> Result<Lettering> {
-        let len = self.count(1)?;
         Ok(Lettering {
-            pictures: self.take(len)?.to_vec(),
+            pictures: self.bytes()?,
             first: self.u16()?,
             tiles: self.u16()?,
         })
@@ -255,7 +246,7 @@ impl Image {
             })?,
             assets: match target.kind() {
                 Kind::Flat => r.assets()?,
-                Kind::Space => r.glyphs()?,
+                Kind::Space => r.space()?,
             },
         };
         if !r.0.is_empty() {

@@ -1,0 +1,378 @@
+//! Where everything is in video memory: the letters, the textures and their colours.
+//!
+//! The memory has 512 lines of 1024 halfwords. Both buffers of the picture take the first
+//! 320 halfwords of 480 lines, and the colours are below them. Textures are to the right,
+//! on pages of 64 halfwords by 256 lines, from which a face counts its places in pixels
+//! (psx-spx `graphicsprocessingunitgpu.md`, "Texpage Attribute" and "Clut Attribute").
+
+use rivet_mips::{Item, Value};
+use rivet_mir::space::Texture;
+
+use crate::BuildError;
+
+/// Where the pages begin, and their size in halfwords and lines.
+const PAGES: u16 = 320;
+const PAGE_WIDTH: u16 = 64;
+const PAGE_HEIGHT: u16 = 256;
+/// The columns and rows of pages.
+const COLUMNS: u16 = 11;
+const ROWS: u16 = 2;
+/// The bytes of all pages.
+pub const CAPACITY: u32 = COLUMNS as u32 * ROWS as u32 * PAGE_WIDTH as u32 * PAGE_HEIGHT as u32 * 2;
+
+/// The lines of the colours.
+const COLORS: std::ops::Range<u16> = 480..512;
+/// The palettes of 16 colours in a line.
+const SMALL_IN_LINE: u16 = 20;
+
+/// Something with a place on a page: its size in pixels, and its colours.
+#[derive(Clone, Copy)]
+pub struct Picture<'a> {
+    pub width: u16,
+    pub height: u16,
+    pub pixels: &'a [u8],
+    /// 16 or 256.
+    pub palette: &'a [u16],
+}
+
+impl<'a> From<&'a Texture> for Picture<'a> {
+    fn from(texture: &'a Texture) -> Picture<'a> {
+        Picture {
+            width: texture.width,
+            height: texture.height,
+            pixels: &texture.pixels,
+            palette: &texture.palette,
+        }
+    }
+}
+
+impl Picture<'_> {
+    fn is_small(&self) -> bool {
+        self.palette.len() <= 16
+    }
+
+    /// The pixels in a halfword.
+    fn density(&self) -> u16 {
+        if self.is_small() { 4 } else { 2 }
+    }
+
+    /// The halfwords of a line.
+    fn halfwords(&self) -> u16 {
+        self.width.div_ceil(self.density())
+    }
+
+    /// The words that put it at a place of video memory.
+    fn upload(&self, x: u16, y: u16) -> Vec<u32> {
+        let bits = 16 / self.density();
+        let lines = self.pixels.chunks(self.width.into());
+        let halfwords = lines.flat_map(|line| line.chunks(self.density().into()));
+        let halfwords = halfwords.map(|pixels| {
+            let shifted = pixels.iter().zip(0..);
+            shifted.fold(0, |all, (pixel, n)| all | u16::from(*pixel) << (n * bits))
+        });
+        copy([x, y], [self.halfwords(), self.height], halfwords)
+    }
+}
+
+/// How a face finds a picture.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    /// Its page and how many bits its pixels have.
+    pub page: u16,
+    /// Where its colours are.
+    pub palette: u16,
+    /// Its first pixel on the page.
+    pub corner: [u8; 2],
+}
+
+/// All that is sent to video memory when a program starts.
+pub struct VideoMemory {
+    words: Vec<u32>,
+    /// The places of the pictures, in their order.
+    pub places: Vec<Place>,
+    /// The bytes of the pages in use.
+    pub used: u32,
+}
+
+impl VideoMemory {
+    /// Finds a place for each picture. The first is alone at the beginning of the
+    /// first page.
+    ///
+    /// # Errors
+    ///
+    /// When they do not fit.
+    pub fn new(pictures: &[Picture<'_>]) -> Result<VideoMemory, BuildError> {
+        let mut pages = Pages::default();
+        let mut colors = Colors::new(pictures);
+        let mut memory = VideoMemory {
+            words: Vec::new(),
+            places: vec![Place::default(); pictures.len()],
+            used: 0,
+        };
+        // The highest first, of which those that need two pages come before all.
+        let mut order: Vec<usize> = (1..pictures.len()).collect();
+        order.sort_by_key(|&n| {
+            let picture = &pictures[n];
+            let wide = picture.halfwords() > PAGE_WIDTH;
+            std::cmp::Reverse((wide, picture.height, picture.halfwords()))
+        });
+        for number in (0..pictures.len().min(1)).chain(order) {
+            let picture = &pictures[number];
+            let found = pages.place(picture.halfwords(), picture.height);
+            let [x, y] = found.ok_or_else(|| too_much("textures do"))?;
+            let at = colors.place(picture.is_small());
+            let [color_x, color_y] = at.ok_or_else(|| too_much("colours of the textures do"))?;
+            memory.words.extend(picture.upload(x, y));
+            let palette = picture.palette.iter().copied();
+            let size = [picture.palette.len() as u16, 1];
+            memory.words.extend(copy([color_x, color_y], size, palette));
+            memory.places[number] = Place {
+                page: (x / PAGE_WIDTH)
+                    | ((y / PAGE_HEIGHT) << 4)
+                    | (u16::from(!picture.is_small()) << 7),
+                palette: (color_y << 6) | (color_x / 16),
+                corner: [(x % PAGE_WIDTH * picture.density()) as u8, y as u8],
+            };
+            memory.used += u32::from(picture.halfwords()) * u32::from(picture.height) * 2;
+        }
+        Ok(memory)
+    }
+
+    /// The words for `$1F801810`, between the labels `uploads` and `uploads_end`.
+    pub fn uploads(&self) -> impl Iterator<Item = Item> {
+        let label = |name: &str| Item::Label(name.into());
+        let words = self.words.iter();
+        let words = words.map(|word| Item::Word(Value::Number(*word as i32)));
+        std::iter::once(label("uploads"))
+            .chain(words)
+            .chain([label("uploads_end")])
+    }
+}
+
+fn too_much(what: &str) -> BuildError {
+    BuildError::Invalid(format!("the {what} not fit in the video memory"))
+}
+
+/// The command that copies halfwords to a rectangle (psx-spx, the same, "GPU Memory
+/// Transfer Commands"). They come in pairs.
+fn copy([x, y]: [u16; 2], [w, h]: [u16; 2], halfwords: impl Iterator<Item = u16>) -> Vec<u32> {
+    let pair = |[x, y]: [u16; 2]| u32::from(y) << 16 | u32::from(x);
+    let mut words = vec![0xA000_0000, pair([x, y]), pair([w, h])];
+    let halfwords: Vec<u16> = halfwords.collect();
+    let pairs = halfwords.chunks(2);
+    words.extend(pairs.map(|two| pair([two[0], two.get(1).copied().unwrap_or(0)])));
+    words
+}
+
+/// The free places on the pages. Each is filled with shelves from the top down, and each
+/// shelf from the left.
+#[derive(Default)]
+struct Pages {
+    shelves: [Shelf; (COLUMNS * ROWS) as usize],
+}
+
+/// The lowest shelf of a page.
+#[derive(Clone, Copy, Default)]
+struct Shelf {
+    top: u16,
+    height: u16,
+    /// How much of its width is taken.
+    end: u16,
+}
+
+impl Shelf {
+    /// Puts something on it, or on a new one below, and returns where.
+    fn place(&mut self, width: u16, height: u16) -> Option<[u16; 2]> {
+        if width > PAGE_WIDTH - self.end || height > self.height {
+            let top = self.top + self.height;
+            if height > PAGE_HEIGHT - top {
+                return None;
+            }
+            *self = Shelf {
+                top,
+                height,
+                end: 0,
+            };
+        }
+        self.end += width;
+        Some([self.end - width, self.top])
+    }
+}
+
+impl Pages {
+    /// Finds a place, first of all for what is wider than a page.
+    fn place(&mut self, width: u16, height: u16) -> Option<[u16; 2]> {
+        let columns = usize::from(COLUMNS);
+        (0..self.shelves.len()).find_map(|page| {
+            let (column, row) = ((page % columns) as u16, (page / columns) as u16);
+            let [x, y] = if width <= PAGE_WIDTH {
+                self.shelves[page].place(width, height)?
+            } else {
+                self.place_wide(page, height)
+                    .filter(|_| column + 1 < COLUMNS)?
+            };
+            Some([PAGES + column * PAGE_WIDTH + x, row * PAGE_HEIGHT + y])
+        })
+    }
+
+    /// Takes the whole width of a page and the next one, below all that is on them.
+    fn place_wide(&mut self, page: usize, height: u16) -> Option<[u16; 2]> {
+        let both = self.shelves.get_mut(page..page + 2)?;
+        let top = both.iter().map(|shelf| shelf.top + shelf.height).max()?;
+        if height > PAGE_HEIGHT - top {
+            return None;
+        }
+        both.fill(Shelf {
+            top,
+            height,
+            end: PAGE_WIDTH,
+        });
+        Some([0, top])
+    }
+}
+
+/// The free places for colours: a line for each large palette, and those of 16 colours
+/// in the lines below.
+struct Colors {
+    large: u16,
+    small: u16,
+    /// The first line of the small ones.
+    middle: u16,
+}
+
+impl Colors {
+    fn new(pictures: &[Picture<'_>]) -> Colors {
+        let large = pictures.iter().filter(|picture| !picture.is_small());
+        Colors {
+            large: 0,
+            small: 0,
+            middle: COLORS.start + large.count() as u16,
+        }
+    }
+
+    fn place(&mut self, small: bool) -> Option<[u16; 2]> {
+        let count = if small {
+            &mut self.small
+        } else {
+            &mut self.large
+        };
+        let number = *count;
+        *count += 1;
+        let place = if small {
+            [
+                number % SMALL_IN_LINE * 16,
+                self.middle + number / SMALL_IN_LINE,
+            ]
+        } else {
+            [0, COLORS.start + number]
+        };
+        (place[1] < COLORS.end).then_some(place)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pictures of these sizes. Those with a negative width have 256 colours.
+    fn placed(sizes: &[(i16, u16)]) -> Result<VideoMemory, BuildError> {
+        let pixels = vec![1; 0x1_0000];
+        let palettes = [vec![0; 16], vec![0; 256]];
+        let picture = |&(width, height): &(i16, u16)| Picture {
+            width: width.unsigned_abs(),
+            height,
+            pixels: &pixels[..usize::from(width.unsigned_abs()) * usize::from(height)],
+            palette: &palettes[usize::from(width < 0)],
+        };
+        VideoMemory::new(&sizes.iter().map(picture).collect::<Vec<_>>())
+    }
+
+    /// Runs the copies and returns how often each halfword is written.
+    fn written(memory: &VideoMemory) -> Vec<u8> {
+        let mut found = vec![0; 1024 * 512];
+        let mut words = memory.words.as_slice();
+        while let [0xA000_0000, at, size, rest @ ..] = words {
+            let parts = |word: &u32| ((word & 0xFFFF) as usize, (word >> 16) as usize);
+            let ((x, y), (w, h)) = (parts(at), parts(size));
+            assert!(x + w <= 1024 && y + h <= 512, "{x} {y} {w} {h}");
+            for line in y..y + h {
+                for halfword in &mut found[line * 1024 + x..][..w] {
+                    *halfword += 1;
+                }
+            }
+            words = &rest[(w * h).div_ceil(2)..];
+        }
+        assert!(words.is_empty());
+        found
+    }
+
+    #[test]
+    fn nothing_lies_over_something_else() {
+        let sizes: Vec<(i16, u16)> = (0..40_i16)
+            .map(|n| match n % 5 {
+                0 => (-(n * 7 % 250 + 3), 33),
+                1 => (16, 16),
+                2 => (n * 6 + 5, 64),
+                3 => (-129, 200 - 3 * n as u16),
+                _ => (3, 1),
+            })
+            .collect();
+        let memory = placed(&sizes).expect("they fit");
+        let written = written(&memory);
+        assert!(written.iter().all(|times| *times <= 1));
+        let seen = (0..480).all(|y| written[y * 1024..][..320].iter().all(|times| *times == 0));
+        assert!(seen, "nothing is in the picture");
+        // Every pixel can be named with a byte from its page.
+        for (place, (width, height)) in memory.places.iter().zip(sizes) {
+            let [x, y] = place.corner.map(u16::from);
+            assert!(x + width.unsigned_abs() <= 256 && y + height <= 256);
+        }
+    }
+
+    #[test]
+    fn places_are_as_the_chip_wants_them() {
+        let memory = placed(&[(128, 48), (-256, 256), (32, 32)]).expect("they fit");
+        let [first, large, last] = memory.places.as_slice() else {
+            panic!("three")
+        };
+        let at = |page, palette, corner| Place {
+            page,
+            palette,
+            corner,
+        };
+        assert_eq!(*first, at(5, 481 << 6, [0, 0]));
+        // The next two pages that are empty.
+        assert_eq!(*large, at(6 | 1 << 7, 480 << 6, [0, 0]));
+        assert_eq!(*last, at(5, 481 << 6 | 1, [128, 0]));
+        assert_eq!(memory.used, 128 / 2 * 48 + 256 * 256 + 16 * 32);
+    }
+
+    #[test]
+    fn too_much_is_reported() {
+        assert!(placed(&[(256, 256); 22]).is_ok());
+        let problem = placed(&[(256, 256); 23]).err().expect("too many");
+        assert_eq!(
+            problem.to_string(),
+            "the textures do not fit in the video memory"
+        );
+        assert!(placed(&[(-8, 8); 32]).is_ok());
+        let problem = placed(&[(-8, 8); 33]).err().expect("too many");
+        assert!(
+            problem
+                .to_string()
+                .starts_with("the colours of the textures")
+        );
+    }
+
+    #[test]
+    fn pixels_are_packed_from_the_right() {
+        let picture = Picture {
+            width: 5,
+            height: 1,
+            pixels: &[1, 2, 3, 4, 5],
+            palette: &[0; 16],
+        };
+        let words = picture.upload(320, 0);
+        assert_eq!(words, [0xA000_0000, 320, 1 << 16 | 2, 0x0005_4321]);
+    }
+}

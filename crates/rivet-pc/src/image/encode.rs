@@ -1,20 +1,20 @@
 //! Writing the little-endian file format.
 
 use rivet_mir::Kind;
-use rivet_mir::assets::{Assets, Canvas, Glyphs, SpriteImage};
+use rivet_mir::assets::{Assets, Canvas, SpriteImage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 
 use super::{Image, MAGIC, VERSION};
 
 #[derive(Default)]
-struct Writer(Vec<u8>);
+pub(super) struct Writer(Vec<u8>);
 
 impl Writer {
-    fn u8(&mut self, v: u8) {
+    pub(super) fn u8(&mut self, v: u8) {
         self.0.push(v);
     }
 
-    fn u16(&mut self, v: u16) {
+    pub(super) fn u16(&mut self, v: u16) {
         self.0.extend_from_slice(&v.to_le_bytes());
     }
 
@@ -27,12 +27,12 @@ impl Writer {
         self.u32(len as u32);
     }
 
-    fn bytes(&mut self, v: &[u8]) {
+    pub(super) fn bytes(&mut self, v: &[u8]) {
         self.count(v.len());
         self.0.extend_from_slice(v);
     }
 
-    fn list<T>(&mut self, items: &[T], mut item: impl FnMut(&mut Writer, &T)) {
+    pub(super) fn list<T>(&mut self, items: &[T], mut item: impl FnMut(&mut Writer, &T)) {
         self.count(items.len());
         for value in items {
             item(self, value);
@@ -65,11 +65,6 @@ impl Writer {
         }
         self.list(&assets.instruments, Writer::instrument);
         self.list(&assets.lines, |w, &line| w.u16(line));
-    }
-
-    fn glyphs(&mut self, glyphs: &Glyphs) {
-        self.bytes(&glyphs.pictures);
-        self.list(&glyphs.palette, |w, &c| w.u16(c));
     }
 
     fn instrument(&mut self, instrument: &Timbre) {
@@ -159,7 +154,7 @@ impl Image {
         });
         match self.target.kind() {
             Kind::Flat => w.assets(&self.assets),
-            Kind::Space => w.glyphs(&self.assets.glyphs),
+            Kind::Space => w.space(&self.assets.space),
         }
         w.0
     }

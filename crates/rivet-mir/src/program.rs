@@ -298,13 +298,47 @@ pub enum HalOp {
     ReadSave,
     /// `(at U16, value U8)`: writes a byte of that memory.
     WriteSave,
-    /// `(code U8, x I16, y I16)`: adds a letter of [`Assets::glyphs`] to the frame, 8x8
-    /// pixels with its corner at `x`, `y`, over everything and over the letters added
-    /// before it. Only in 3D projects.
+    /// `(code U8, x I16, y I16)`: adds a letter of
+    /// [`Space::glyphs`](crate::space::Space::glyphs) to the frame, 8x8 pixels with its corner at `x`, `y`, over everything and over the letters added
+    /// before it. This and all below is only in 3D projects.
     Letter,
+    /// `(nine I16, x I32, y I32, z I32)`: the turn and place of the meshes that follow, as
+    /// the camera sees them: `x` to the right, `y` down and `z` away. The turn is what a
+    /// mesh's own `x`, `y` and `z` add to each of those, row by row, with 4096 for 1;
+    /// the place is in 16.16 fixed point.
+    Transform,
+    /// `(mesh U16, tint U16)`: adds a mesh of
+    /// [`Space::meshes`](crate::space::Space::meshes) to the frame, its colours times
+    /// the tint. Faces that look away are left out, and so are those with a corner that
+    /// is not between `Lens` / 512 and 256 units away. The others are drawn from the farthest to the nearest, by the mean depth of their
+    /// corners in steps of a quarter of a unit; of those in one step, the last is
+    /// drawn first.
+    Mesh,
+    /// `(distance U16)`: how far away the picture is for the camera, in pixels: the
+    /// larger, the narrower is what it sees. 1..=1024, and 256 at first.
+    Lens,
+    /// `(x I16, y I16, z I16, light U16, shade U16)`: where light comes from, as the
+    /// camera sees it and with 4096 for a length of 1, its colour, and that of what is
+    /// in the shade. A face gets the shade and as much of the light as it looks there.
+    /// All white shade and no light at first.
+    Light,
 }
 
+/// The arguments of [`HalOp::Transform`].
+const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
+    let mut types = [Ty::I16; HalOp::MOST_PARAMS];
+    let mut place = 9;
+    while place < types.len() {
+        types[place] = Ty::I32;
+        place += 1;
+    }
+    types
+};
+
 impl HalOp {
+    /// The most arguments that an operation has.
+    pub const MOST_PARAMS: usize = 12;
+
     /// The type of the result, if there is one.
     pub const fn result(self) -> Option<Ty> {
         match self {
@@ -335,6 +369,10 @@ impl HalOp {
             HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::Transform => &TRANSFORM,
+            HalOp::Mesh => &[Ty::U16, Ty::U16],
+            HalOp::Lens => &[Ty::U16],
+            HalOp::Light => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
         }
     }
 
@@ -343,7 +381,7 @@ impl HalOp {
         let flat = matches!(target.kind(), Kind::Flat);
         match self {
             HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
-            HalOp::Letter => !flat,
+            HalOp::Letter | HalOp::Transform | HalOp::Mesh | HalOp::Lens | HalOp::Light => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
             HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
             _ => flat,
