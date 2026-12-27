@@ -51,8 +51,12 @@ pub enum MapMsg {
     Block(usize),
     /// Something of the things tool.
     Thing(ThingMsg),
-    /// Read the pictures and the code again, after they changed on disk.
+    /// Read the pictures and the code again, after they changed on disk, and
+    /// the map too if it has no unsaved changes.
     ReloadTiles,
+    /// Choose the thing on this line of the map's file, counting from 1, and
+    /// scroll to it.
+    ShowLine(usize),
     /// The pointer did something on the map.
     Canvas(Pointer),
     /// The pointer did something on the tile palette.
@@ -269,10 +273,15 @@ impl<M: 'static> MapView<M> {
         {
             ui.focus(canvas.id());
         }
-        if matches!(msg, MapMsg::Save | MapMsg::Canvas(Pointer::Down { .. })) {
+        // These change what the fields show.
+        if matches!(
+            msg,
+            MapMsg::Save | MapMsg::ShowLine(_) | MapMsg::Canvas(Pointer::Down { .. })
+        ) {
             self.finish_typing(ui);
         }
         let mut wants_save = false;
+        let mut wants_file = false;
         {
             let mut state = self.state.borrow_mut();
             let state = &mut *state;
@@ -326,9 +335,12 @@ impl<M: 'static> MapView<M> {
                     state.reload_tiles();
                     let State { level, root, .. } = state;
                     level.reload(root);
+                    wants_file = true;
                 }
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
+                // Below, as the file is read for it.
+                MapMsg::ShowLine(_) => {}
             }
         }
         // The pointer stays with the widget a drag began on.
@@ -337,7 +349,14 @@ impl<M: 'static> MapView<M> {
             MapMsg::Palette(pointer) => capture(ui, &self.handles.palette, pointer),
             _ => {}
         }
-        if wants_save {
+        if let MapMsg::ShowLine(line) = msg {
+            self.show_line(line, ui);
+        }
+        if wants_file {
+            self.take_up_changes(ui);
+        }
+        // Saving an unchanged map over another program's work is reading it.
+        if wants_save && !self.take_up_changes(ui) {
             // The failure is in the status bar.
             let _ = self.save();
         }

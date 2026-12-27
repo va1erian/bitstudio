@@ -4,7 +4,6 @@ use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{self, Block, Expr, Name, StmtKind, TypeRef};
 
-use super::operator::adapts;
 use super::{Local, Lowerer, Value};
 use crate::context::Checked;
 use crate::fold;
@@ -231,7 +230,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// The type and the ends of a range; the ends are evaluated once.
     fn range(&mut self, from: &'a Expr, to: &'a Expr) -> Checked<(Type, Mir, Mir)> {
         // The end usually has the more telling type: `0..count`.
-        let probe = adapts(from);
+        let probe = self.adapts(from);
         let (first, last) = if probe {
             let last = self.expr(to, None)?;
             (self.expr(from, Some(last.ty))?, last)

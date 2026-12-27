@@ -175,12 +175,9 @@ impl<'a> Lowerer<'_, 'a> {
         args: &'a [Expr],
         want: Option<Type>,
     ) -> Checked<Value> {
-        if name.text == "len"
-            && args.is_empty()
-            && let Some(len) = self.array_len(value)?
-        {
+        if let Some(len) = self.known_len(value, name, args)? {
             // As a number written out would be: it has to fit in what is wanted.
-            let want = want.filter(|ty| ty.is_int());
+            let want = want.filter(|ty| ty.is_number());
             return self.int(name.span, len.into(), want);
         }
         if let Some(object) = self.object(value) {
@@ -231,6 +228,19 @@ impl<'a> Lowerer<'_, 'a> {
         let id = self.prelude_function(function, name.span)?;
         let owner = self.save(owner);
         self.call_with(name, id, vec![owner], args)
+    }
+
+    /// The number that `value.name(args)` is, when it is the length of an array.
+    pub(super) fn known_len(
+        &mut self,
+        value: &'a Expr,
+        name: &Name,
+        args: &[Expr],
+    ) -> Checked<Option<u16>> {
+        if name.text != "len" || !args.is_empty() {
+            return Ok(None);
+        }
+        self.array_len(value)
     }
 
     fn array_len(&mut self, value: &'a Expr) -> Checked<Option<u16>> {

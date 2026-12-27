@@ -124,7 +124,7 @@ fn code_does_not_belong_in_a_sound_file() {
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert!(problems[0].message.contains("`.rv` file"), "{problems:?}");
     assert_eq!(
-        problems[0].span.start as usize,
+        problems[0].at.span().unwrap().start as usize,
         source.find("fn").unwrap_or(0)
     );
 }

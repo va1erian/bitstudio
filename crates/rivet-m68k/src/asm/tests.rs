@@ -114,3 +114,67 @@ fn branches_beyond_32_kib_go_through_jumps() {
     let back = words("top: ds.b $8100\nbne top");
     assert_eq!(back[0x4080..], [0x6706, 0x4EF9, 0, 0]);
 }
+
+/// The growth of an earlier branch must not make a label further on look nearer
+/// than it is: here, right behind the branch, where there is no short form.
+#[test]
+fn a_branch_stays_short_when_code_before_it_grows() {
+    let out = words("beq far\nbne skip\nnop\nskip: rts\nds.b 200\nfar: rts");
+    assert_eq!(out[..5], [0x6700, 0x00D0, 0x6602, 0x4E71, 0x4E75]);
+}
+
+/// The limits of the 8- and 16-bit displacements, which count from the word after
+/// the opcode. A zero byte displacement means that a word one follows (M68000
+/// Family Programmer's Reference Manual, `Bcc`).
+#[test]
+fn branches_are_as_short_as_their_distance_allows() {
+    let forward = |space: usize| words(&format!("bra done\nds.b {space}\ndone: rts"));
+    assert_eq!(forward(0)[..2], [0x6000, 0x0002]);
+    assert_eq!(forward(2)[0], 0x6002);
+    assert_eq!(forward(126)[0], 0x607E);
+    assert_eq!(forward(128)[..2], [0x6000, 0x0082]);
+    assert_eq!(forward(0x7FFC)[..2], [0x6000, 0x7FFE]);
+    assert_eq!(forward(0x7FFE)[..3], [0x4EF9, 0, 0x8004]);
+    let backward = |space: usize| {
+        let out = words(&format!("top: ds.b {space}\nbra top"));
+        out[space / 2..].to_vec()
+    };
+    assert_eq!(backward(0), [0x60FE]);
+    assert_eq!(backward(126), [0x6080]);
+    assert_eq!(backward(128), [0x6000, 0xFF7E]);
+    assert_eq!(backward(0x7FFE), [0x6000, 0x8000]);
+    assert_eq!(backward(0x8000), [0x4EF9, 0, 0]);
+}
+
+/// A branch over one that grows is pushed beyond its own limit, or not.
+#[test]
+fn a_branch_grows_with_what_it_jumps_over() {
+    let over = |space: usize| {
+        words(&format!(
+            "beq done\nbeq other\nds.b {space}\ndone: rts\nds.b 200\nother: rts"
+        ))
+    };
+    assert_eq!(over(122)[0], 0x677E);
+    assert_eq!(over(124)[..2], [0x6700, 0x0082]);
+}
+
+/// Each of these branches is in reach until the one that it jumps over grows,
+/// so they grow one in each pass.
+#[test]
+fn a_long_chain_of_branches_settles() {
+    const LINKS: usize = 100;
+    let mut source = String::new();
+    for i in 0..LINKS {
+        source.push_str(&format!("beq l{i}\n"));
+        if let Some(before) = i.checked_sub(1) {
+            source.push_str(&format!("ds.b 62\nl{before}: \n"));
+        } else {
+            source.push_str("ds.b 62\n");
+        }
+    }
+    let last = LINKS - 1;
+    source.push_str(&format!("ds.b 200\nl{last}: rts"));
+    let out = assemble(&source).expect("it settles");
+    // Every branch took the word form.
+    assert_eq!(out.bytes.len(), LINKS * (4 + 62) + 200 + 2);
+}
