@@ -22,7 +22,6 @@ sys.path.insert(0, str(HERE.parent / "clay"))
 
 import castle
 import cave
-import coast
 import effects
 import farm
 import green
@@ -31,6 +30,7 @@ import house
 import mountains
 import people
 import scenery
+import snow
 import space
 import swatch
 import title
@@ -49,7 +49,6 @@ AREAS = {
     "cave": (cave, STONE),
     "mountains": (mountains, LAND, TOWN),
     "castle": (castle, HALL, ROOM),
-    "coast": (coast, FROST, HARBOUR),
     "haven": (haven, FROST, HARBOUR),
     "gate_road": (green.GATE_ROAD, LAND, TOWN),
     "toll_bridge": (green.TOLL_BRIDGE, LAND, TOWN),
@@ -57,14 +56,16 @@ AREAS = {
     "old_shrine": (green.OLD_SHRINE, LAND, TOWN),
     "landing": (green.LANDING, LAND, TOWN),
     "landing_low": (green.LANDING_LOW, LAND, TOWN),
+    "frozen_pier": (snow.FROZEN_PIER, FROST, HARBOUR),
+    "lake": (snow.LAKE, FROST, HARBOUR),
+    "watchtower": (snow.WATCHTOWER, FROST, HARBOUR),
+    "cellar": (snow.CELLAR, FROST, HARBOUR),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
-SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low")}
+SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
+          "frozen": ("frozen_pier", "lake", "cellar")}
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695}
-# Where the boat goes: see `sail.rv`.
-SAILED = ("coast",)
-
 
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
@@ -78,9 +79,7 @@ def painted(name):
     """The ground, the tops and the kinds of the cells of an area."""
     area, *colors = AREAS[name]
     stage, grounds = area.paint()
-    # The boat passes behind the trees of a shore.
-    free = [*OPEN, "water"] if name in SAILED else OPEN
-    ground, tops = stage.layers(np.isin(grounds, free))
+    ground, tops = stage.layers(np.isin(grounds, OPEN))
     ground, tops = fit(ground, *colors), fit(tops, *colors)
     return saved(ground, MOST[name]) if name in MOST else ground, tops, grounds
 

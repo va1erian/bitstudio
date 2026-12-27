@@ -110,8 +110,8 @@ THINGS = {
     "mooring": ((48, 32), (20, 26)),
     "snow_fir": ((48, 60), (16, 50)), "snow_crown": ((32, 40), (13, 32)), "snow_sapling": ((24, 32), (10, 25)),
     "drift": ((40, 28), (16, 22)), "straws": ((16, 16), (8, 13)), "berg": ((40, 32), (16, 26)),
-    "cold_peak": ((72, 72), (28, 66)), "cold_peak_other": ((72, 72), (28, 66)), "cold_crag": ((60, 60), (24, 54)),
-    "spire": ((64, 104), (26, 94)), "ruin": ((72, 72), (28, 62)), "saltmere": ((88, 80), (36, 70)),
+    "cold_peak": ((72, 72), (28, 66)), "cold_crag": ((60, 60), (24, 54)),
+    "spire": ((64, 104), (26, 94)),
     "dead_hearth": ((72, 72), (32, 60)),
     "cold_house": ((152, 112), (64, 104)), "cold_reeds": ((48, 40), (24, 28)),
     "lighthouse": ((80, 144), (28, 130)), "skiff": ((56, 32), (24, 24)), "smack": ((64, 64), (28, 54)),
@@ -147,6 +147,12 @@ THINGS.update({
     "wick_stump": ((40, 48), (14, 40)), "wick_fallen": ((64, 32), (28, 24)), "flame_shrine": ((72, 80), (30, 70)),
     "kings_boat": ((152, 120), (68, 100)), "plank": ((40, 24), (16, 14)),
 })
+# In the Frostmark: see `rime.py`.
+THINGS.update({
+    "cold_bowl": ((32, 40), (12, 34)), "ice_rock": ((40, 36), (16, 28)), "cold_lamp": ((24, 48), (8, 44)),
+    "sledge": ((80, 48), (36, 38)), "watch": ((128, 168), (54, 152)),
+})
+SURFACES.update({"cold_scarp": (64, 32), "cold_flight": (32, 32), "cold_sheer": (64, 64)})
 SURFACES.update({"sheer": (64, 64), "jetty": (48, 32), "paving": (64, 64), "cobbles": (32, 32)})
 
 

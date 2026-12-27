@@ -11,7 +11,8 @@ from plans import VILLAGE
 from plans_cave import CAVE
 from plans_green import EAST_ROAD, GATE_ROAD, LANDING, LANDING_LOW, OLD_SHRINE, TOLL_BRIDGE
 from plans_mountains import MOUNTAINS
-from plans_north import COAST, HAVEN
+from plans_north import HAVEN
+from plans_snow import CELLAR, FROZEN_PIER, LAKE, WATCHTOWER
 from space import CELL
 
 TURF, ROAD, WATER, SAND, SNOW, CREST, ICE = range(7)
@@ -24,7 +25,8 @@ KINDS = {
     "cave": ((CAVE,), {"@": ROCK}),
     "mountains": ((MOUNTAINS,), {**dict.fromkeys("-TMfoLClkqP", ROAD), **dict.fromkeys("~=", WATER),
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),
-    "coast": ((COAST,), {"-": ROAD, "t": ROAD, "~": WATER, "=": WATER, "o": WATER, "I": ICE}),
+    "snow": ((FROZEN_PIER, LAKE, WATCHTOWER, CELLAR),
+             {"-": ROAD, **dict.fromkeys("~jO", WATER), **dict.fromkeys("Io", ICE)}),
     "haven": ((HAVEN,), {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
     "green": ((GATE_ROAD, TOLL_BRIDGE, EAST_ROAD, OLD_SHRINE, LANDING, LANDING_LOW),
               {**dict.fromkeys("-uhkMOD", ROAD), **dict.fromkeys("~=cj", WATER), **dict.fromkeys(":RLCl", SAND),
@@ -33,7 +35,7 @@ KINDS = {
 }
 # The renders of the sheets, and which of `KINDS` each is for.
 SHEETS = {"village_ground": "village", "rim": "cave", "shore": "pool",
-          "mountains_ground": "mountains", "coast_ground": "coast", "haven_ground": "haven",
+          "mountains_ground": "mountains", "snow_ground": "snow", "haven_ground": "haven",
           "green_ground": "green"}
 # Swatches in a row of the sheet.
 ACROSS = 12
