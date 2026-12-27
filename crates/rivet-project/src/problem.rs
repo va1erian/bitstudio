@@ -3,7 +3,7 @@
 use crate::MANIFEST;
 use rivet_compiler::{MANIFEST_FILE, Source};
 use rivet_mir::Target;
-use rivet_syntax::{Diagnostic, LineIndex};
+use rivet_syntax::{Diagnostic, LineIndex, Site};
 use std::fmt;
 
 /// A place in a file.
@@ -48,22 +48,33 @@ impl Problem {
     }
 
     pub(crate) fn from_diagnostic(problem: Diagnostic, sources: &[Source]) -> Problem {
-        let span = problem.span;
-        let place = sources.get(usize::from(span.file)).map(|source| {
-            let (line, column) = LineIndex::new(&source.text).position(&source.text, span.start);
-            Place {
-                file: source.name.clone(),
-                start: span.start as usize,
-                end: span.end as usize,
-                line: line + 1,
-                column: column + 1,
+        let mut message = problem.message;
+        let place = match problem.at {
+            Site::Source(span) => {
+                // The compiler knows no lines of the manifest, but it names
+                // the key.
+                if span.file == MANIFEST_FILE {
+                    message = format!("{MANIFEST}: {message}");
+                }
+                sources.get(usize::from(span.file)).map(|source| {
+                    let lines = LineIndex::new(&source.text);
+                    let (line, column) = lines.position(&source.text, span.start);
+                    Place {
+                        file: source.name.clone(),
+                        start: span.start as usize,
+                        end: span.end as usize,
+                        line: line + 1,
+                        column: column + 1,
+                    }
+                })
             }
-        });
-        // The compiler knows no lines of the manifest, but it names the key.
-        let message = if span.file == MANIFEST_FILE {
-            format!("{MANIFEST}: {}", problem.message)
-        } else {
-            problem.message
+            Site::File(at) => Some(Place {
+                file: at.path,
+                start: at.start as usize,
+                end: at.end as usize,
+                line: at.line,
+                column: 1,
+            }),
         };
         Problem {
             place,
