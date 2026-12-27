@@ -289,8 +289,10 @@ fn late_frames_disturb_nothing_else() {
         instrument HELD { sample { file: \"held.wav\" } }
         music TUNE { speed: 2, track { instrument: HELD, volume: 12, notes: \"A4 C5 E5 -\" }
                      track { instrument: bass, volume: 12, notes: \"A2 - E2 -\" } }";
+    // The sky changes where the program waits: a Mega Drive that computes may be late with
+    // the colour of a line, and show it as a dot, with or without frames to send.
     let extra = r#"
-        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(60, 0, 0));
+        let SKY: gradient = gradient(112, color(0, 0, 80), 223, color(60, 0, 0));
         on start { screen.gradient(SKY, 0); play_music(TUNE); }
         system tell {
             front.write_number(3, 20, (time % 1000) as i32);
