@@ -37,6 +37,26 @@ enum Sounding<'a> {
     Sample(&'a Sample),
 }
 
+impl Sounding<'_> {
+    /// The bytes its recording takes at a length, without making it.
+    fn size(&self, range: NoteRange, length: Length) -> usize {
+        let samples = match self {
+            Sounding::Noise => 0,
+            Sounding::Note(note) => note.length(length),
+            Sounding::Sample(sample) => recorded::length(sample, range, length.rate),
+        };
+        samples / brr::BLOCK * brr::BYTES
+    }
+
+    fn record(&self, range: NoteRange, length: Length) -> Option<Recording> {
+        match self {
+            Sounding::Noise => None,
+            Sounding::Note(note) => Some(note.record(length)),
+            Sounding::Sample(sample) => Some(recorded::record(sample, range, length.rate)),
+        }
+    }
+}
+
 /// From the best to the shortest. Longer ones would hardly sound better, and take
 /// longer to send when the console is turned on.
 const LENGTHS: [Length; 10] = [
@@ -78,11 +98,6 @@ impl Recording {
     pub(crate) fn encoded(&self) -> (Vec<u8>, usize) {
         let bytes = brr::encode(&self.samples, self.repeat);
         (bytes, self.repeat / brr::BLOCK * brr::BYTES)
-    }
-
-    /// The bytes it takes.
-    fn size(&self) -> usize {
-        self.samples.len() / brr::BLOCK * brr::BYTES
     }
 }
 
@@ -128,26 +143,20 @@ pub(crate) fn zones(
     if count > MAX_RECORDINGS {
         return Err(format!("there are more than {MAX_RECORDINGS} recordings"));
     }
-    let recorded = |length: Length| -> Zones {
-        let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
-            highest: range.high,
-            recording: match sounding {
-                Sounding::Noise => None,
-                Sounding::Note(note) => Some(note.record(length)),
-                Sounding::Sample(sample) => Some(recorded::record(sample, *range, length.rate)),
-            },
-        };
-        let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
-        zones.collect()
+    let size = |length: Length| -> usize {
+        let parts = notes.iter().flatten();
+        let size = |(range, sounding): &(NoteRange, Sounding)| sounding.size(*range, length);
+        parts.map(|part| ZONE_BYTES + size(part)).sum()
     };
-    let size = |zones: &Zones| -> usize {
-        let size = |zone: &Zone| ZONE_BYTES + zone.recording.as_ref().map_or(0, Recording::size);
-        zones.iter().flatten().map(size).sum()
+    // Recording takes far longer than counting, so only the length that is taken is.
+    let length = LENGTHS.into_iter().find(|length| size(*length) <= room);
+    let length = length.ok_or("the instruments do not fit in the sound memory beside the songs")?;
+    let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
+        highest: range.high,
+        recording: sounding.record(*range, length),
     };
-    let mut tried = LENGTHS.into_iter().map(recorded);
-    tried
-        .find(|zones| size(zones) <= room)
-        .ok_or_else(|| "the instruments do not fit in the sound memory beside the songs".into())
+    let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
+    Ok(zones.collect())
 }
 
 #[cfg(test)]
@@ -200,6 +209,30 @@ mod tests {
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
             assert!(recording.samples.iter().all(|sample| sample.is_finite()));
         }
+    }
+
+    #[test]
+    fn the_size_is_known_before_anything_is_recorded() {
+        // Some notes are over before a recording is, and others go on.
+        let patches = (0..8).map(|seed| (patch(seed), u16::from(numbers(seed)(120)) * 16));
+        let loops = [None, Some(0), Some(31_990), Some(20_001)];
+        let samples = loops.map(|repeat| [36, 84].map(|note| (tone(1, repeat), note * 16)));
+        let all: Vec<_> = patches.chain(samples.into_iter().flatten()).collect();
+        let mut over = 0;
+        for (instrument, note) in &all {
+            let range = NoteRange::of(*note).with(note + 200);
+            for (part, sounding) in notes(instrument, Some(range)) {
+                for length in LENGTHS {
+                    let recording = sounding.record(part, length).expect("no noise");
+                    assert_eq!(recording.encoded().0.len(), sounding.size(part, length));
+                    over += u32::from(recording.samples.ends_with(&[0.0; brr::BLOCK]));
+                }
+            }
+        }
+        assert!(
+            (40..120).contains(&over),
+            "{over} recordings end with silence"
+        );
     }
 
     fn tone(seconds: u32, repeat: Option<u32>) -> Timbre {
