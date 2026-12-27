@@ -34,7 +34,7 @@ class RepaintedMaps(unittest.TestCase):
     def test_emberfall_keeps_things_margin_and_grid(self):
         self.path.write_text(EDITED, "utf-8", newline="\n")
         with mock.patch.object(areas, "MAPS", self.maps):
-            areas.write_map("world", 4, 2, {(0, 1): 7, (1, 2): 8})
+            areas.write_map("world", "world", 4, 2, {(0, 1): 7, (1, 2): 8})
         self.assertEqual(
             self.path.read_text("utf-8"),
             "# Emberfall. Painted by tools/emberfall_art.\n# tiles gfx/world.png\n"

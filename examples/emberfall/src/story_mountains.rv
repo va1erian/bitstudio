@@ -1,42 +1,6 @@
 // The mountains in the north, and the camp of the bandits.
 
-// The two at the gate of the camp, who leave together.
-let mut sentries: [Entity; 2] = [none; 2];
-
 fn into_mountains() { warp(Area::Mountains, 22, 42, Dir::Up); }
-
-fn fill_mountains() {
-    for x in 22..24 { trap(x, 43, out_of_mountains); }
-    if !is(Flag::WatchBeaten) { person(BANDIT, 0, 32, 22, Dir::Down, bridge_watch); }
-    for x in 14..16 { spot(x, 20, hermit); }
-    spot(41, 20, grave);
-    spot(43, 33, loose_stone);
-    spot(24, 15, camp_sign);
-    chest(36, 38, Item::Tonic, 0, Flag::ChestPeak1);
-    chest(16, 29, Item::Nothing, 35, Flag::ChestPeak2);
-    chest(39, 6, Item::Cloak, 0, Flag::ChestPeak3);
-    fill_camp();
-}
-
-fn fill_camp() {
-    if !is(Flag::SentryBeaten) {
-        for i in 0..2 {
-            sentries[i] = person(BANDIT, 0, 18 + i, 13, Dir::Down, sentry);
-            trap(18 + i, 14, sentry);
-        }
-    }
-    person(CHIEF, 0, 18, 7, Dir::Down, chief);
-    person(BANDIT, 0, 15, 9, Dir::Down, cold_bandit);
-    person(BANDIT, 0, 22, 9, Dir::Down, cook);
-    person(BANDIT, 0, 28, 8, Dir::Left, camp_gambler);
-    for x in 24..26 { spot(x, 5, map_table); }
-    spot(27, 6, coin_box);
-    spot(13, 8, carrots);
-    for x in 18..20 { for y in 9..11 { spot(x, y, fire_place); } }
-    chest(21, 4, Item::Nothing, 80, Flag::ChestCamp1);
-    chest(4, 6, Item::Axe, 0, Flag::ChestCamp2);
-    chest(28, 4, Item::Bomb, 0, Flag::ChestCamp3);
-}
 
 fn enter_mountains() {
     if !is(Flag::WatchBeaten) { say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }
@@ -89,6 +53,8 @@ fn camp_sign() {
 
 fn sentry() {
     if is(Flag::SentryBeaten) { return; }
+    let left = person_at(18, 13);
+    let right = person_at(19, 13);
     talk("Sentry", "Password!");
     talk("Other Sentry", "We have a password?");
     talk("Sentry", "We do now. And they do not know it. Get them!");
@@ -96,10 +62,11 @@ fn sentry() {
     set(Flag::SentryBeaten);
     talk("Sentry", "That was the password. Go right in.");
     // They run to both sides at once.
-    for i in 0..2 { begin_step(sentries[i], if i == 0 { Dir::Left } else { Dir::Right }); }
+    begin_step(left, Dir::Left);
+    begin_step(right, Dir::Right);
     wait(10);
-    vanish(sentries[0]);
-    vanish(sentries[1]);
+    vanish(left);
+    vanish(right);
 }
 
 fn map_table() {
@@ -158,7 +125,7 @@ fn chief() {
         return;
     }
     talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
-    if !battle(Group::Chief) { return; }
+    if !boss(Group::Chief) { return; }
     set(Flag::ChiefBeaten);
     shake(20);
     talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");

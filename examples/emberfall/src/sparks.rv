@@ -1,0 +1,207 @@
+// The small things that fly in a fight: embers, sparks and numbers. They are drawn anew in
+// every frame and are no entities, so an area may have as many of those as it likes.
+
+// A cold flame, and the place of an ember that is not there.
+let EMBERS = image("gfx/embers.png", 16, 16);
+let COLD: u8 = 0;
+let SOCKET: u8 = 1;
+let NUMBERS = image("gfx/digits.png", 8, 8);
+// The picture of a spark in `EFFECTS`.
+let SPARK: u8 = 5;
+
+let SPARKS: u16 = 14;
+// Pictures of `EFFECTS`: flames flicker and sparkles twinkle.
+struct Sparks {
+    look: [u8; 14] = [0; 14],
+    left: [i16; 14] = [0; 14],
+    x: [fix; 14] = [0.0; 14],
+    y: [fix; 14] = [0.0; 14],
+    dx: [fix; 14] = [0.0; 14],
+    dy: [fix; 14] = [0.0; 14],
+    next: u16,
+}
+let mut sparks = Sparks {};
+
+let POPS: u16 = 6;
+// Numbers that jump off somebody. Each has three digits, or 10 for none.
+struct Pops {
+    left: [i16; 6] = [0; 6],
+    x: [i16; 6] = [0; 6],
+    y: [i16; 6] = [0; 6],
+    digits: [u8; 18] = [0; 18],
+    next: u16,
+}
+let mut pops = Pops {};
+let POP_FRAMES: i16 = 40;
+let NO_DIGIT: u8 = 10;
+// How high a number is, from its first frame on.
+let JUMP: [i16; 12] = [0, 4, 7, 9, 10, 10, 9, 7, 4, 0, 2, 1];
+
+// The pool is a row over the heroes: five places for what it holds, and left of them,
+// towards the foes, what is owed to them.
+let POOL_X: i16 = GROUND_X + 164;
+let POOL_Y: i16 = 34;
+let POOL_STEP: i16 = 17;
+// How many frames the ember on its way still flies.
+let mut arriving: i16 = 0;
+let FLIGHT: i16 = 16;
+// How long the row still glitters after a change.
+let mut pool_glow: i16 = 0;
+
+fn pool_place(slot: i16) -> i16 { POOL_X + slot * POOL_STEP }
+
+fn clear_sparks() {
+    for i in 0..SPARKS { sparks.left[i] = 0; }
+    for i in 0..POPS { pops.left[i] = 0; }
+    arriving = 0;
+    pool_glow = 0;
+}
+
+fn spark(look: u8, x: i16, y: i16, dx: fix, dy: fix, frames: i16) {
+    let i = sparks.next;
+    sparks.next = if i + 1 == SPARKS { 0 } else { i + 1 };
+    sparks.look[i] = look;
+    sparks.left[i] = frames;
+    sparks.x[i] = x as fix;
+    sparks.y[i] = y as fix;
+    sparks.dx[i] = dx;
+    sparks.dy[i] = dy;
+}
+
+// A spark that is at a place after `FLIGHT` frames.
+fn fly(look: u8, x: i16, y: i16, to_x: i16, to_y: i16) {
+    spark(look, x, y, (to_x - x) as fix * 0.0625, (to_y - y) as fix * 0.0625, FLIGHT);
+}
+
+// Sparks in all directions.
+fn burst(x: i16, y: i16) {
+    spark(SPARK, x, y, -1.5, -1.5, 14);
+    spark(SPARK, x, y, 1.5, -1.5, 14);
+    spark(SPARK, x, y, -1.8, 0.5, 14);
+    spark(SPARK, x, y, 1.8, 0.5, 14);
+}
+
+// ---- The pool ----
+
+// An ember comes into the pool from a place of the screen.
+fn ember_flies_in(x: i16, y: i16) {
+    play(EMBER_COMES);
+    let slot = embers.pool - 1;
+    fly(0, x - 8, y - 8, pool_place(slot), POOL_Y);
+    arriving = FLIGHT;
+    pool_glow = FLIGHT + 14;
+}
+
+// A hero takes an ember, or borrows it. The pool has it no longer.
+fn ember_flies_to_hero(who: i16) {
+    let owing = embers.pool < 0;
+    play(if owing { BORROW } else { STOKE });
+    fly(0, pool_place(embers.pool), POOL_Y, fighter_x(who) - 2, fighter_y(who) - 10);
+    if owing { burst(pool_place(embers.pool), POOL_Y); }
+    pool_glow = 14;
+}
+
+// A foe takes what it is owed.
+fn debt_flies_to_foe(foe: i16) {
+    play(COLLECT);
+    for i in 0..2 { fly(SPARKLES, pool_place(embers.pool - 1), POOL_Y, foe_middle_x(foe) - 8 + i * 8, foe_middle_y(foe) - 8); }
+    pool_glow = 14;
+}
+
+fn draw_pool() {
+    let flicker = (screen.ticks >> 3) as i16;
+    if pool_glow > 0 { pool_glow -= 1; }
+    if arriving > 0 { arriving -= 1; }
+    let held = embers.pool - if arriving > 0 { 1 } else { 0 };
+    for slot in 0..POOL_MOST {
+        if slot < held {
+            screen.draw(EFFECTS, ((flicker + slot) % 3) as u8, pool_place(slot), POOL_Y, 0);
+        } else {
+            screen.draw(EMBERS, SOCKET, pool_place(slot), POOL_Y, 0);
+        }
+    }
+    for slot in 0..-held {
+        screen.draw(EMBERS, COLD, pool_place(-1 - slot), POOL_Y, (flicker + slot & 1) as u8);
+    }
+}
+
+// The flame over everybody who has a stoked order.
+fn draw_stoked() {
+    let flicker = (screen.ticks >> 2) as i16;
+    for i in 0..party.size {
+        if orders.hot[i] { screen.draw(EFFECTS, ((flicker + i) % 3) as u8, fighter_x(i) - 2, fighter_y(i) - 10, 0); }
+    }
+}
+
+// ---- Numbers ----
+
+fn pop(x: i16, y: i16, points: i16) {
+    let i = pops.next;
+    pops.next = if i + 1 == POPS { 0 } else { i + 1 };
+    pops.left[i] = POP_FRAMES;
+    pops.y[i] = y;
+    let shown = points.clamp(0, 999);
+    let long = if shown > 99 { 3 } else if shown > 9 { 2 } else { 1 };
+    pops.x[i] = x - long * 4;
+    pops.digits[i * 3] = if long == 3 { (shown / 100) as u8 } else { NO_DIGIT };
+    pops.digits[i * 3 + 1] = if long >= 2 { (shown / 10 % 10) as u8 } else { NO_DIGIT };
+    pops.digits[i * 3 + 2] = (shown % 10) as u8;
+}
+
+fn draw_pops() {
+    for i in 0..POPS {
+        if pops.left[i] == 0 { continue; }
+        pops.left[i] -= 1;
+        let since = POP_FRAMES - 1 - pops.left[i];
+        let y = pops.y[i] - if since < 12 { JUMP[since] } else { 0 };
+        let mut x = pops.x[i];
+        for digit in i * 3..i * 3 + 3 {
+            if pops.digits[digit] == NO_DIGIT { continue; }
+            screen.draw(NUMBERS, pops.digits[digit], x, y, 0);
+            x += 8;
+        }
+    }
+}
+
+// How much it still takes to stop what a foe is about to do, over its head.
+fn draw_threats() {
+    for i in 0..foes.size {
+        let points = foes.threat[i];
+        if points <= 0 || foes.hp[i] <= 0 { continue; }
+        let x = foe_middle_x(i);
+        let y = foe_y(i) - 10 - (screen.ticks >> 3 & 1) as i16;
+        if points > 99 { screen.draw(NUMBERS, (points / 100) as u8, x - 12, y, 0); }
+        if points > 9 { screen.draw(NUMBERS, (points / 10 % 10) as u8, x - 4, y, 0); }
+        screen.draw(NUMBERS, (points % 10) as u8, x + 4, y, 0);
+        if screen.ticks & 7 == 0 { gather_spark(i); }
+    }
+}
+
+// Sparks run together in whoever gathers strength.
+fn gather_spark(i: i16) {
+    let x = foe_middle_x(i) - 8;
+    let y = foe_middle_y(i) - 8;
+    let angle = random(256) as u8;
+    fly(SPARK, x + (cos(angle) * 44.0) as i16, y + (sin(angle) * 44.0) as i16, x, y);
+}
+
+// ---- Every frame ----
+
+system draw_sparks if view == View::Fight {
+    draw_pops();
+    let flicker = (screen.ticks >> 2) as i16;
+    for i in 0..SPARKS {
+        if sparks.left[i] == 0 { continue; }
+        sparks.left[i] -= 1;
+        sparks.x[i] += sparks.dx[i];
+        sparks.y[i] += sparks.dy[i];
+        let look = sparks.look[i];
+        let turn = if look < 3 { ((flicker + i as i16) % 3) as u8 }
+            else if look == SPARKLES { SPARKLES + (flicker + i as i16 & 1) as u8 }
+            else { look };
+        screen.draw(EFFECTS, turn, sparks.x[i] as i16, sparks.y[i] as i16, 0);
+    }
+    draw_threats();
+    draw_stoked();
+    draw_pool();
+}

@@ -19,6 +19,9 @@ fn mix(start: i16) {
     for i in 0..15 { hero.stats[i] = if new { 0 } else { start + 10 + i }; }
     for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
     for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
+    embers.next = if new { 1 } else { -2 };
+    // Three spells need no teacher.
+    for i in 0..SPELLS { taught[i] = new == (i < 3); }
     chapter = if new { 1 } else { 5 };
     for i in 0..DEBTS { owed[i] = if new { Owed::Never } else { OWED_KINDS[1 + i % 2] }; }
     for i in 0..AIM_LETTERS { aim_letters[i] = if new { 0 as u8 } else { 65 + (i % 26) as u8 }; }
@@ -51,6 +54,8 @@ fn tell_all() {
     for i in 0..15 { log(hero.stats[i] as i32); }
     for i in 0..ITEMS { log(bag[i] as i32); }
     for i in 0..flags.len() { log(flags[i] as i32); }
+    log(embers.next as i32);
+    for i in 0..SPELLS { log(taught[i] as i32); }
     log(chapter as i32);
     for i in 0..DEBTS { log(owed[i] as i32); }
     for i in 0..AIM_LETTERS { log(aim_letters[i] as i32); }
@@ -82,6 +87,7 @@ fn tell_bounds() {
     }
     for i in 0..ITEMS { fine = fine && bag[i] <= MOST; }
     for i in 0..15 { fine = fine && hero.stats[i] >= 0 && hero.stats[i] <= MOST_STAT; }
+    fine = fine && embers.next >= POOL_LEAST && embers.next <= 1;
     fine = fine && chapter >= 1 && chapter <= 9;
     for i in 0..AIM_LETTERS { fine = fine && (aim_letters[i] == 0 || aim_letters[i] >= 32 && aim_letters[i] < 127); }
     log(fine as i32);

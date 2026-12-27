@@ -203,15 +203,7 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     things.clear();
     for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
-    match area {
-        Area::Village => fill_village(),
-        Area::House => fill_house(),
-        Area::Cave => fill_cave(),
-        Area::Mountains => fill_mountains(),
-        Area::Castle => fill_castle(),
-        Area::Coast => fill_coast(),
-        _ => {}
-    }
+    if area == Area::Coast { fill_coast(); }
     things.open(AREA_MAPS[area]);
     if x == BESIDE_CRYSTAL { stand_by_crystal(); }
     show_area();

@@ -10,11 +10,16 @@ beginning.
 | A | talk, look, choose; hurries messages while held |
 | B | back; hurries messages while held |
 | Start, C | the menu |
+| C in a fight | chooses like A, but stokes the order with an ember, or borrows one |
 
 - Each stat is the sum of three dice. MIGHT hits harder, AGILITY acts earlier,
   hits and dodges, BODY is health and defence, MIND is magic, LUCK makes critical
   hits.
 - A blow takes half the attack less half the defence, and 1 to 6 more.
+- The party shares a pool of embers, from -3 to 5. A stoked order does twice as much. One comes
+  when a blow lands on somebody who guards, with a critical hit and when a foe falls. What
+  is borrowed belongs to the foes: their next blow that lands does twice as much for each.
+- Bosses announce their largest blow a round ahead, with a number. Whoever deals that much stops it.
 - Experience is spent: `Train` in the menu buys a level and raises a stat.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
@@ -24,7 +29,7 @@ beginning.
 
 Text is set in letters of their own width, on every machine: `label`, `centred`
 and `tally` in `src/ui.rv` take cells as places and let the letters run on
-by the pixel. Only the numbers that fly off in a fight keep to the cells.
+by the pixel.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
 letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer,
@@ -37,7 +42,11 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | Area | Cells | |
 |---|---|---|
 | the city | 44x40 | the elder, the ranger Finn, two shops, an inn, a dice den, and the castle's gate |
-| the open land | 84x54 | shrines to rest at, a bridge with a toll, a ruin, an island and the king's landing |
+| the Gate Road | 40x32 | the wall of the city, a shrine to rest at, and a sign that jokes |
+| the Toll Bridge | 36x26 | the bandit who says it is his, and a way below it |
+| the East Road | 40x32 | the cave, in a cliff higher than the screen |
+| the Old Shrine | 32x28 | a painted flame, and the pillars of a ruin |
+| the King's Landing | 32x28 | the boat; at low water, a way around the rocks |
 | the mountains | 46x44 | a hermit, and the bandits' camp with its clues and chests |
 | the castle | 29x30 | the king, his library and his armoury |
 | the cave | 44x42 | a locked gate, a lake, and the wyrm |
@@ -50,8 +59,7 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 3. The wyrm has the ember, and the brazier in the square needs it.
 4. A messenger tells that other cities have lost their fire too. The king lends his
    boat, which lies at the pier south of the city.
-5. Aboard, the directions steer; the boat lands wherever the shore is free. The
-   Frostmark is beyond the eastern edge of the sea.
+5. Over the plank one goes aboard, and chooses a pier: `src/harbour.rv` lists them.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
@@ -133,13 +141,13 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
 | `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
-| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `keep.py`, `frost.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
 | `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `world.py`, `cave.py`, `mountains.py`, `castle.py`, `coast.py`, `haven.py` | put the areas together, after the letters in `plans*.py` |
+| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `coast.py`, `haven.py` | put the areas together, after the letters in `plans*.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what
@@ -150,7 +158,7 @@ were rendered beforehand, as in [Clay Rally](../rally):
 - **Areas are a kit** of small models, and what is long repeats a small part. All roofs
   repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
   tree again and again. So the city takes 860 tiles, tops included, a house 257,
-  the cave 598, the open land 689, the mountains 780, the castle 768, the Frostmark 801
+  the cave 598, the Gate Road 713, the mountains 780, the castle 768, the Frostmark 801
   and Saltmere 435. More than 860 would leave a Super Nintendo too few for its letters.
   Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
   and hardly any new tiles.

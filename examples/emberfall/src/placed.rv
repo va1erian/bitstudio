@@ -87,3 +87,43 @@ fn save_crystal(x: i16, y: i16, number: i16, side: i16 = -1, home: i16 = -1) -> 
     near_crystal.dir = if side < 0 { Dir::Right } else { Dir::Left };
     place_crystal(x >> 4, y >> 4, touch_crystal)
 }
+
+// ---- What there is only one of ----
+
+// The flame of the city, once it is back. The place is the left one of two cells.
+@place(always, FIRE, 0, 0, -35)
+fn fire_of_the_city(x: i16, y: i16) -> Entity {
+    if is(Flag::FlameBack) { light_brazier(x, y) } else { none }
+}
+
+// The king sits, a little higher than the floor.
+@place(near, CASTLE_FOLK, 0, -4, -21)
+fn king_on_his_throne(x: i16, y: i16) -> Entity {
+    let e = person(CASTLE_FOLK, 0, x >> 4, y >> 4, Dir::Down, king);
+    e[At].y -= 5;
+    e
+}
+
+// Finn at home: a hero who has not joined yet.
+@place(always, HEROES, 7, -4, -16)
+fn finn_at_home(x: i16, y: i16) -> Entity {
+    if house != 3 || party.size == SEATS { return none; }
+    let e = person(HEROES, 0, x >> 4, y >> 4, Dir::Down, ranger);
+    e[Person].look = 7;
+    e[Person].steps = 2;
+    e
+}
+
+// The wyrm is larger than its cell, which is the only way into its hall.
+@place(always, WYRM_ASLEEP, 0, -24, -48)
+fn sleeping_wyrm(x: i16, y: i16) -> Entity {
+    if is(Flag::WyrmBeaten) { return none; }
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: WYRM_ASLEEP },
+        Depth { feet: 64 },
+        At { x: x - 24, y: y - 48, column: x >> 4, row: y >> 4 },
+        Solid,
+        Talk { what: wyrm },
+    )
+}
