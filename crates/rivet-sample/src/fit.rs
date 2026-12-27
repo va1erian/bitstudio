@@ -20,6 +20,17 @@ pub struct Fitted {
     pub rate: f64,
 }
 
+/// How a recording comes out at another rate, known before a sample of it is made.
+#[derive(Clone, Copy, Debug)]
+pub struct Plan {
+    /// How many samples it has.
+    pub length: usize,
+    /// Where it goes on from after its last sample, if it repeats.
+    pub repeat: Option<usize>,
+    /// Samples per second, as in [`Fitted`].
+    pub rate: f64,
+}
+
 /// The rate at which `sample` is to be kept so that its notes are played at about
 /// `rate`: exactly at one of the lower notes of `range`, as those get duller and
 /// higher ones only shorter. More than it was recorded with would be a waste.
@@ -29,15 +40,9 @@ pub fn heard_rate(sample: &Sample, range: NoteRange, rate: f64) -> f64 {
     (rate / (above / 192.0).exp2()).min(sample.rate.into())
 }
 
-/// Brings `sample` to about `rate` samples per second. What repeats begins and
-/// ends with a block of `block` samples, as does the whole. `at` makes a sample from
-/// those around a place, given how many of them there are for each.
-pub fn fit(
-    sample: &Sample,
-    rate: f64,
-    block: usize,
-    at: impl Fn(&[f64], f64, f64) -> f64,
-) -> Fitted {
+/// What [`fit`] makes of `sample` at about `rate` samples per second. What repeats
+/// begins and ends with a block of `block` samples, as does the whole.
+pub fn plan(sample: &Sample, rate: f64, block: usize) -> Plan {
     let own = f64::from(sample.rate);
     let length = sample.samples.len();
     let cycle = sample.repeat.map(|from| length - from as usize);
@@ -58,17 +63,37 @@ pub fn fit(
     let alone = sample.repeat.map_or(length, |from| from as usize);
     // The beginning may take some of what repeats: it goes round anyway.
     let start = (alone as f64 / ratio / block as f64 - 1e-6).ceil().max(0.0) as usize * block;
-    let count = start + repeats;
+    Plan {
+        length: start + repeats,
+        repeat: cycle.map(|_| start),
+        rate,
+    }
+}
+
+/// Brings `sample` to about `rate` samples per second, as [`plan`] says. `at` makes a
+/// sample from those around a place, given how many of them there are for each.
+pub fn fit(
+    sample: &Sample,
+    rate: f64,
+    block: usize,
+    at: impl Fn(&[f64], f64, f64) -> f64,
+) -> Fitted {
+    let Plan {
+        length,
+        repeat,
+        rate,
+    } = plan(sample, rate, block);
+    let ratio = f64::from(sample.rate) / rate;
     let source = unrolled(
         sample,
-        (count as f64 * ratio) as usize + 64 * ratio.ceil() as usize,
+        (length as f64 * ratio) as usize + 64 * ratio.ceil() as usize,
     );
-    let samples = (0..count)
+    let samples = (0..length)
         .map(|place| at(&source, place as f64 * ratio, ratio))
         .collect();
     Fitted {
         samples,
-        repeat: cycle.map(|_| start),
+        repeat,
         rate,
     }
 }

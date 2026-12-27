@@ -96,8 +96,17 @@ fn __draw() {
     for (at: Pos, sprite: Sprite, !Depth) {
         hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
     }
+    __draw_standing();
+}
+
+// Those with `Depth`. By themselves, so that the loop above keeps its registers.
+fn __draw_standing() {
     let mut count = 0 as u16;
     for (e: Entity, at: Pos, depth: Depth, Sprite) {
+        // Nothing is wider or higher than 64 pixels. As unsigned numbers, what is
+        // left of the screen or above it is past its far side too.
+        if (at.y as i16 + 63) as u16 >= (screen.height + 63) as u16 { continue; }
+        if (at.x as i16 + 63) as u16 >= (screen.width + 63) as u16 { continue; }
         let ground = at.y as i16 + depth.feet;
         let mut place = count;
         while place > 0 && __ground[place - 1] < ground {
