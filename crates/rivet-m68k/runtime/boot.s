@@ -114,7 +114,11 @@ hblank:
 ; Calls the program's function for blanks, from wherever the program is: as if
 ; nothing had happened, but for what that function is about.
 call_at_blank:
-    movem.l d0-d7/a0-a6,-(sp)
+    ; In pieces: nothing can interrupt one `movem`, and with all 15 registers it would
+    ; hold up the colour of a line (hal_lines).
+    movem.l a2-a6,-(sp)
+    movem.l d5-d7/a0-a1,-(sp)
+    movem.l d0-d4,-(sp)
     movem.l (rt_args).w,d0-d3
     movem.l d0-d3,-(sp)
     jsr game_bases
@@ -122,7 +126,9 @@ call_at_blank:
     jsr blank_entry
     movem.l (sp)+,d0-d3
     movem.l d0-d3,(rt_args).w
-    movem.l (sp)+,d0-d7/a0-a6
+    movem.l (sp)+,d0-d4
+    movem.l (sp)+,d5-d7/a0-a1
+    movem.l (sp)+,a2-a6
     rts
 ; end if
 

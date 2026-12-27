@@ -5,13 +5,11 @@
 ; remembered, and drawing it again skips the tables.
 hal_sprite:
     move.l (rt_args).w,d1               ; image and frame
+    not.l d1                            ; nothing is remembered as 0
     cmp.l (rt_last_drawn).w,d1
     bne .look_up
     tst.w (rt_args+8).w                 ; flags
     bne .look_up
-    move.l (rt_last_piece).w,d0
-    beq .look_up
-    movea.l d0,a1
     move.w (rt_sprite_n).w,d0
     cmpi.w #MAX_SPRITES,d0
     bcs .place
@@ -40,43 +38,53 @@ hal_sprite:
     add.w d1,d1
     adda.w d1,a1
 .first:
-    move.l (rt_args).w,(rt_last_drawn).w
+    move.l (rt_args).w,d1
+    not.l d1
+    move.l d1,(rt_last_drawn).w
     move.l a1,(rt_last_piece).w
-    move.w 4(a0),(rt_last_pal).w
+    move.l 8(a1),d1                     ; size, and tile
+    or.w 4(a0),d1                       ; palette
+    move.l d1,(rt_last_look).w
 .place:
+    ; With its corner on the screen it can be seen, whatever its size: as
+    ; unsigned numbers, what is left of the screen or above it is past it too.
     move.w (rt_args+4).w,d1             ; x
     cmpi.w #320,d1
-    bge .none
-    move.w d1,d2
-    add.w 4(a1),d2                      ; right edge
-    ble .none
+    bcc .beside
+.across:
+    move.w (rt_args+6).w,d2             ; y
+    cmpi.w #224,d2
+    bcc .above
+.down:
     addi.w #128,d1
-    swap d1                             ; x waits in the upper half
-    move.w (rt_args+6).w,d1             ; y
-    cmpi.w #224,d1
-    bge .none
-    move.w d1,d2
-    add.w 6(a1),d2                      ; bottom edge
-    ble .none
-    addi.w #128,d1
-    move.w (rt_last_pal).w,d2
-    or.w 10(a1),d2                      ; tile
+    addi.w #128,d2
     movea.w d0,a0
     adda.w a0,a0
     adda.w a0,a0
     adda.w a0,a0
     adda.w #rt_sprites&$FFFF,a0         ; sign-extends to the list
-    move.w d1,(a0)+
-    addq.w #1,d0                        ; the link is the following entry
-    move.w 8(a1),d1
-    or.w d0,d1
-    move.w d1,(a0)+
     move.w d2,(a0)+
-    swap d1
+    move.l (rt_last_look).w,(a0)+
+    addq.w #1,d0                        ; the link is the following entry
+    move.b d0,-3(a0)
     move.w d1,(a0)
     move.w d0,(rt_sprite_n).w
 .none:
     rts
+.beside:
+    bpl .none
+    movea.l (rt_last_piece).w,a1
+    add.w 4(a1),d1                      ; right edge
+    ble .none
+    sub.w 4(a1),d1
+    bra .across
+.above:
+    bpl .none
+    movea.l (rt_last_piece).w,a1
+    add.w 6(a1),d2                      ; bottom edge
+    ble .none
+    sub.w 6(a1),d2
+    bra .down
 
 sprite_pieces:
     movem.l d3-d7/a2,-(sp)

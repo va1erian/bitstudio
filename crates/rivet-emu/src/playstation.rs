@@ -8,10 +8,6 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 const WIDTH: usize = 320;
 const HEIGHT: usize = 240;
 
-/// A frame takes about 290,000 instructions of the core's. The bound only stops one that
-/// no longer produces frames.
-const MAX_INSTRUCTIONS: u32 = 2_000_000;
-
 /// The size of the console's own ROM.
 const BOOT_BYTES: usize = 0x8_0000;
 
@@ -98,26 +94,26 @@ fn run_frame(system: &mut System, pad: Pad, rgba: &mut [u8]) -> Result<(), Machi
     let held = BUTTONS.iter().filter(|(button, _)| pad.held(*button));
     let held = held.fold(0, |all, (_, bit)| all | bit);
     system.gamepad_mut().set_buttons(!held);
-    let mut instructions = 0..MAX_INSTRUCTIONS;
-    let frame = loop {
-        if let Some(frame) = system.frame_buffer.take() {
-            break frame;
-        }
-        if instructions.next().is_none() {
-            return Err(MachineError("the console shows no picture".into()));
-        }
-        system.step_instruction(false);
-    };
+    system.run_until_vblank(false);
+    let frame = system.frame_buffer.take();
+    let frame = frame.ok_or_else(|| MachineError("the console shows no picture".into()))?;
     // Lines come twice. Until the program has set the picture up, it has another size.
     if frame.resolution == [WIDTH, HEIGHT * 2] {
         let lines = frame.rgba.as_chunks::<WIDTH>().0.iter().step_by(2);
         for (line, to) in lines.zip(rgba.as_chunks_mut::<{ WIDTH * 4 }>().0) {
             for (pixel, to) in line.iter().zip(to.as_chunks_mut::<4>().0) {
-                *to = [pixel.r, pixel.g, pixel.b, 255];
+                let [red, green, blue] = [pixel.r, pixel.g, pixel.b].map(shade);
+                *to = [red, green, blue, 255];
             }
         }
     }
     Ok(())
+}
+
+/// Part of a colour in the 8 bits that the other machines show for its 5. The core has a
+/// table that is one more for some of them.
+const fn shade(part: u8) -> u8 {
+    part & 0xF8 | part >> 5
 }
 
 impl Machine for PlayStation {

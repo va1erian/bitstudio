@@ -8,7 +8,7 @@ use rivet_mir::{
     BinOp, CmpOp, Expr, Func, FuncId, Global, GlobalId, HalOp, LocalId, Program, Stmt, Table,
     Target, Ty,
 };
-use rivet_pc::{PcMachine, build};
+use rivet_pc::{Image, PcMachine, build};
 
 /// A small deterministic generator (xorshift64*).
 pub struct Rng(u64);
@@ -181,4 +181,62 @@ pub fn logged(program: &Program) -> Vec<i32> {
     step(&mut machine);
     let lines = machine.take_log();
     lines.iter().map(|l| l.parse().expect("a number")).collect()
+}
+
+/// Loads damaged copies of images and runs those that are accepted, which must not
+/// panic. Returns how many there were.
+pub fn run_mutants(seeds: &[Vec<u8>], rounds: usize) -> usize {
+    let mut rng = Rng::new(0x5EED);
+    let mut accepted = 0;
+    for round in 0..rounds {
+        let mut bytes = seeds[round % seeds.len()].clone();
+        mutate(&mut rng, &mut bytes);
+        let Ok(image) = Image::from_bytes(&bytes) else {
+            continue;
+        };
+        accepted += 1;
+        let _ = image.to_bytes();
+        let mut vm = PcMachine::new(image);
+        vm.set_budget(2000);
+        for _ in 0..3 {
+            if vm.step([Pad(u16::MAX); 2]).is_err() {
+                break;
+            }
+        }
+    }
+    accepted
+}
+
+fn mutate(rng: &mut Rng, bytes: &mut Vec<u8>) {
+    for _ in 0..1 + rng.below(4) {
+        if bytes.is_empty() {
+            return;
+        }
+        let at = rng.below(bytes.len());
+        match rng.below(6) {
+            0 => bytes[at] ^= 1 << rng.below(8),
+            1 => bytes[at] = rng.next_u64() as u8,
+            // Extreme words, for lengths, slots and targets.
+            2 => {
+                let word = rng.pick(&[0, 1, u32::MAX, i32::MAX as u32, 1 << 22, 255]);
+                for (i, byte) in word.to_le_bytes().into_iter().enumerate() {
+                    if let Some(out) = bytes.get_mut(at + i) {
+                        *out = byte;
+                    }
+                }
+            }
+            // Small changes keep references plausible but wrong.
+            3 => bytes[at] = bytes[at].wrapping_add(1),
+            4 => {
+                let from = rng.below(bytes.len());
+                let chunk: Vec<u8> = bytes[from..].iter().copied().take(17).collect();
+                for (out, byte) in bytes[at..].iter_mut().zip(chunk) {
+                    *out = byte;
+                }
+            }
+            _ => {
+                bytes.remove(at);
+            }
+        }
+    }
 }

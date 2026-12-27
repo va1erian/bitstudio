@@ -1,7 +1,10 @@
 //! What 3D projects are given.
 
+use std::collections::HashMap;
+
 use rivet_mir::Target;
 use rivet_mir::assets::{Glyphs, LETTERS};
+use rivet_mir::space::{MAX_SIDE, Texture};
 
 use crate::sheet::{Indexed, PALETTE_COLORS};
 use crate::{AssetError, Picture};
@@ -29,6 +32,66 @@ pub fn glyphs(font: &Picture, target: Target) -> Result<Glyphs, AssetError> {
     Ok(Glyphs {
         pictures: pictures.collect(),
         palette,
+    })
+}
+
+/// The most colours of a texture, one of which may be that nothing is there.
+const TEXTURE_COLORS: usize = 256;
+
+/// Black that is seen, on a texture.
+const BLACK: u16 = 0x8000;
+
+/// The texture in a PNG file. All machines of 3D projects have the same colours.
+///
+/// # Errors
+///
+/// When it is no picture, or a too large or too colourful one.
+pub fn texture(png: &[u8]) -> Result<Texture, AssetError> {
+    let picture = Picture::decode_png(png)?;
+    let side = |side: u32| u16::try_from(side).ok().filter(|side| *side <= MAX_SIDE);
+    let (Some(width), Some(height)) = (side(picture.width), side(picture.height)) else {
+        return Err(AssetError::new(format!(
+            "a texture is at most {MAX_SIDE}x{MAX_SIDE}; this is {}x{}",
+            picture.width, picture.height
+        )));
+    };
+    let mut palette = Vec::new();
+    let mut entries = HashMap::new();
+    let mut pixels = Vec::with_capacity(picture.pixels.len());
+    for &[r, g, b, a] in &picture.pixels {
+        let color = match Target::Ps1.color([r, g, b]) {
+            _ if a < 128 => 0,
+            0 => BLACK,
+            color => color,
+        };
+        let next = entries.len();
+        let entry = *entries.entry(color).or_insert(next);
+        if entry == next {
+            palette.push(color);
+        }
+        // Cut off beyond the limit, which is reported below.
+        pixels.push(entry as u8);
+    }
+    if palette.len() > TEXTURE_COLORS {
+        let count = palette.len();
+        return Err(AssetError::new(format!(
+            "a texture has at most {TEXTURE_COLORS} colours; this has {count}"
+        )));
+    }
+    let few = palette.len() <= PALETTE_COLORS + 1;
+    palette.resize(
+        if few {
+            PALETTE_COLORS + 1
+        } else {
+            TEXTURE_COLORS
+        },
+        0,
+    );
+    Ok(Texture {
+        width,
+        height,
+        palette,
+        pixels,
     })
 }
 
@@ -69,5 +132,49 @@ mod tests {
             .expect_err("too many")
             .to_string();
         assert!(problem.contains("the font uses"), "{problem}");
+    }
+
+    fn made(
+        width: u32,
+        height: u32,
+        color: impl Fn(u32) -> [u8; 4],
+    ) -> Result<Texture, AssetError> {
+        let picture = Picture {
+            width,
+            height,
+            pixels: (0..width * height).map(color).collect(),
+        };
+        texture(&picture.encode_png().expect("a picture"))
+    }
+
+    #[test]
+    fn a_texture_has_16_or_256_colours() {
+        let level = |n: u32| (n * 255 / 31) as u8;
+        let gray = |n: u32| [level(n / 32), 0, level(n % 32), 255];
+        for (count, wanted) in [(1, 16), (16, 16), (17, 256), (256, 256)] {
+            let texture = made(count, 1, gray).expect("few enough");
+            assert_eq!(texture.palette.len(), wanted, "{count}");
+            assert!(texture.is_valid());
+            for (n, entry) in (0..count).zip(&texture.pixels) {
+                let [r, g, b, _] = gray(n);
+                let color = Target::Ps1.color([r, g, b]);
+                let found = texture.palette[usize::from(*entry)];
+                assert_eq!(found, if color == 0 { BLACK } else { color });
+            }
+        }
+        let problem = made(257, 1, gray).expect_err("too wide");
+        assert!(problem.to_string().contains("this is 257x1"), "{problem}");
+        let problem = made(16, 17, gray).expect_err("too many");
+        assert!(problem.to_string().contains("this has 272"), "{problem}");
+    }
+
+    #[test]
+    fn a_hole_is_no_colour() {
+        let texture = made(3, 1, |n| [0, 0, 0, if n == 1 { 0 } else { 255 }]).expect("few enough");
+        let shown = texture
+            .pixels
+            .iter()
+            .map(|e| texture.palette[usize::from(*e)]);
+        assert_eq!(shown.collect::<Vec<_>>(), [BLACK, 0, BLACK]);
     }
 }

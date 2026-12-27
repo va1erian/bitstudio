@@ -1,0 +1,14 @@
+[package]
+name = "rivet-space"
+description = "Reads the meshes of 3D projects and makes them ready for the machines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir.workspace = true
+
+[lints]
+workspace = true

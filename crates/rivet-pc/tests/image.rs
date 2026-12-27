@@ -5,7 +5,7 @@ mod common;
 mod generate;
 
 use common::*;
-use rivet_machine::{Machine, Pad};
+use rivet_machine::Machine;
 use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
@@ -233,43 +233,9 @@ fn damaged_files_are_rejected() {
     magic[0] = b'X';
     assert!(Image::from_bytes(&magic).is_err());
     let mut version = bytes;
-    version[4] = 9;
+    version[4] = 99;
     let error = Image::from_bytes(&version).expect_err("unknown version");
-    assert!(error.0.contains("format 9"), "{error}");
-}
-
-fn mutate(rng: &mut Rng, bytes: &mut Vec<u8>) {
-    for _ in 0..1 + rng.below(4) {
-        if bytes.is_empty() {
-            return;
-        }
-        let at = rng.below(bytes.len());
-        match rng.below(6) {
-            0 => bytes[at] ^= 1 << rng.below(8),
-            1 => bytes[at] = rng.next_u64() as u8,
-            // Extreme words, for lengths, slots and targets.
-            2 => {
-                let word = rng.pick(&[0, 1, u32::MAX, i32::MAX as u32, 1 << 22, 255]);
-                for (i, byte) in word.to_le_bytes().into_iter().enumerate() {
-                    if let Some(out) = bytes.get_mut(at + i) {
-                        *out = byte;
-                    }
-                }
-            }
-            // Small changes keep references plausible but wrong.
-            3 => bytes[at] = bytes[at].wrapping_add(1),
-            4 => {
-                let from = rng.below(bytes.len());
-                let chunk: Vec<u8> = bytes[from..].iter().copied().take(17).collect();
-                for (out, byte) in bytes[at..].iter_mut().zip(chunk) {
-                    *out = byte;
-                }
-            }
-            _ => {
-                bytes.remove(at);
-            }
-        }
-    }
+    assert!(error.0.contains("format 99"), "{error}");
 }
 
 /// Loads mutants of real images and runs those that are accepted: nothing may
@@ -280,23 +246,6 @@ fn mutated_files_never_panic() {
     for seed in 0..4 {
         seeds.push(build(&generate::program(seed)).expect("builds").to_bytes());
     }
-    let mut rng = Rng::new(0x5EED);
-    let mut accepted = 0;
-    for round in 0..30_000 {
-        let mut bytes = seeds[round % seeds.len()].clone();
-        mutate(&mut rng, &mut bytes);
-        let Ok(image) = Image::from_bytes(&bytes) else {
-            continue;
-        };
-        accepted += 1;
-        let _ = image.to_bytes();
-        let mut vm = PcMachine::new(image);
-        vm.set_budget(2000);
-        for _ in 0..3 {
-            if vm.step([Pad(u16::MAX); 2]).is_err() {
-                break;
-            }
-        }
-    }
+    let accepted = run_mutants(&seeds, 30_000);
     assert!(accepted > 1000, "only {accepted} mutants were run");
 }

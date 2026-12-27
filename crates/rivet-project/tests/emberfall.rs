@@ -41,6 +41,8 @@ mod hands;
 mod hearthrow;
 #[path = "emberfall/ice.rs"]
 mod ice;
+#[path = "emberfall/idle.rs"]
+mod idle;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
 #[path = "emberfall/last_debts.rs"]

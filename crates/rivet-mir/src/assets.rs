@@ -2,6 +2,7 @@
 
 use crate::instruments::{NoteRange, Timbre};
 use crate::score::Score;
+use crate::space::Space;
 
 /// One hardware sprite of a sprite frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -172,8 +173,8 @@ pub struct Assets {
     /// other, which the consoles have a short way for. Empty in a program
     /// without that operation.
     pub lines: Vec<u16>,
-    /// The letters of a 3D project. It has nothing else here, and only it has them.
-    pub glyphs: Glyphs,
+    /// What a 3D project has. It has nothing else here, and only it has this.
+    pub space: Space,
 }
 
 /// Letters for [`HalOp::Letter`](crate::HalOp::Letter).
