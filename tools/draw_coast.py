@@ -9,7 +9,11 @@ Needs `pip install pillow`.
 import math
 import pathlib
 import random
+import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "clay"))
+
+import levels
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "examples/copper"
@@ -50,11 +54,8 @@ class Tiles:
 
     def map(self, name: str, picture: Image.Image) -> None:
         columns, rows = picture.width // CELL, picture.height // CELL
-        lines = [f"map {columns} {rows}", f"# tiles gfx/{self.name}.png"]
-        for y in range(rows):
-            cells = [self.cell(picture, x, y) for x in range(columns)]
-            lines.append(" ".join(f"{cell:>3}" for cell in cells))
-        (ROOT / f"maps/{name}.map").write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
+        cells = [[f"{self.cell(picture, x, y):>3}" for x in range(columns)] for y in range(rows)]
+        levels.write(ROOT / f"maps/{name}.map", [f"tiles gfx/{self.name}.png"], cells)
 
     def cell(self, picture: Image.Image, x: int, y: int) -> object:
         box = (x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL)
