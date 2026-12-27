@@ -16,8 +16,9 @@ fn before_the_first() {
 fn stand_there() { warp(Area::Village, 21, STAND_Y[siege.place], Dir::Down); }
 
 // Somebody at one of the three places. `place` is its number, and `since` the first minute in
-// which they are there.
-@place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+// which they are there. Each minute begins with `stand_there`, which opens the area again; so
+// they are `always`, and on all other days the village does not look for them at every step.
+@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
 fn post(x: i16, y: i16, look: image, row: i16, says: script, place: i16, since: i16 = 0, dir: Dir = Dir::Down) -> Entity {
     if !siege.on || siege.place != place || siege.wave < since { return none; }
     person(look, row, x >> 4, y >> 4, dir, says)
@@ -56,7 +57,7 @@ fn captain_at_the_gate() {
 }
 
 // Greta, Per and Tilo come only if Bran has paid them back, or to the square.
-@place(near, VILLAGE_FOLK, 0, -4, -16)
+@place(always, VILLAGE_FOLK, 0, -4, -16)
 fn paid_back(x: i16, y: i16, row: i16, says: script, debt: Debt, place: i16) -> Entity {
     if !siege.on || siege.place != place || siege.wave < 1 { return none; }
     if !has_paid(debt) && place != IN_THE_SQUARE { return none; }
@@ -76,11 +77,10 @@ fn one_thing_done() {
 
 fn they_come() {
     if siege.wave == 0 { talk("Ysra", "There they are."); }
-    let before = siege.place;
     hold_against_them();
     if siege.wave == WAVES { run(quiet_hour); return; }
-    // Wherever the fight has ended, that is where they stand.
-    if siege.place != before { stand_there(); }
+    // Wherever the fight has ended, that is where they stand, and others may stand beside them.
+    stand_there();
     run(next_minute);
 }
 

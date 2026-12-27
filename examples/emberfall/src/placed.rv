@@ -17,8 +17,9 @@ fn belongs(after: Flag, until: Flag, home: i16) -> bool {
 // In the Long Night nobody is where they always are, but close together at the brazier.
 fn is_empty_tonight() -> bool { in_line || no_fires() && here != Area::Castle && here != Area::House }
 
-// One of those, or somebody else who is only there while no fire burns.
-@place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+// One of those, or somebody else who is only there while no fire burns. That does not change
+// while the party is in the area, so it is asked once.
+@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
 fn by_night(
     x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
     after: Flag = Flag::Always, until: Flag = Flag::Never,
