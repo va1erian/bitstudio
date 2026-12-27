@@ -46,9 +46,6 @@ fn begin_city() { chapter = if chapter < 4 { 4 } else { 5 }; }
 // What is learnt in the second of the two is worth more.
 fn city_points(points: i16) -> i16 { if chapter >= 5 { points * 8 / 5 } else { points } }
 
-// Up from the pier.
-fn into_glassroad() { warp(Area::GlassRoad, 16, 25, Dir::Up); }
-
 fn enter_glassroad() {
     if is(Flag::RoadSeen) { return; }
     set(Flag::RoadSeen);

@@ -18,9 +18,10 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start. The haze over the
-/// lava repeats itself within as many.
-const LATER: usize = 48;
+/// How many frames later than the Mega Drive the Super Nintendo may start: as
+/// many as a fight takes until it shows the same picture again. The wyrm's was measured to
+/// match 17 frames later, and then every 24.
+const LATER: usize = 24;
 
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.
@@ -128,7 +129,10 @@ fn the_consoles_draw_the_same_areas() {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Brightholm"
             | "GlassRoad" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
-            "LampHouse" => format!("{crystal} thing(THINGS, 0, 10, {y}, none);"),
+            "LampHouse" => format!(
+                "{crystal} thing(THINGS, 0, 10, {y}, none);
+                person(HEROES, 2, 11, {y}, Dir::Down, none);"
+            ),
             _ => crystal,
         };
         // People walk about and crystals hover, and not in step.

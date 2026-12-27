@@ -39,7 +39,7 @@ fn turn(bot: &mut Bot, x: i32, y: i32) {
 fn a_party_can_climb_to_the_great_lamp() {
     let mut bot = chapter(
         "for i in 0..3 { hero.weapon[i] = Item::Spear; hero.armor[i] = Item::MirrorMail; }
-        chapter = 3; run(into_glassroad);",
+        chapter = 3; warp(Area::GlassRoad, 16, 25, Dir::Up);",
     );
     bot.train();
     bot.visit(Place(Area::Brightholm, 19, 40));
@@ -86,6 +86,28 @@ fn a_party_can_climb_to_the_great_lamp() {
     bot.visit(Place(Area::LampHouse, 8, 20));
     assert!(bot.has(FLOORS[3]), "the fourth floor is dark");
     bot.fight_at(LAMPLIGHTER, LAMP_BEATEN);
+}
+
+/// The boat goes to Brightholm once the Frostmark was seen, and back.
+#[test]
+fn a_party_can_sail_to_the_glass_road() {
+    let mut bot = chapter(
+        "set(Flag::HasBoat); set(Flag::TamHired); set(Flag::SeenFrostmark);
+        enter_area(Area::Landing, 16, 17, Dir::Up);",
+    );
+    bot.visit(Place(Area::Landing, 16, 19));
+    bot.tap(Button::Right);
+    bot.tap(Button::A);
+    bot.wait(40);
+    // The Frostmark comes first.
+    bot.tap(Button::Down);
+    bot.tap(Button::A);
+    bot.wait(120);
+    bot.go_on();
+    assert!(bot.can_reach(15, 1), "no way from the pier to the city");
+    bot.visit(Place(Area::Brightholm, 19, 40));
+    bot.act_at(Place(Area::GlassRoad, 16, 27), Button::Right);
+    assert!(bot.is_at(Place(Area::Landing, 16, 19)), "the boat stays");
 }
 
 /// The party after the fight, on the roof.
