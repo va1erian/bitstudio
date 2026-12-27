@@ -11,7 +11,7 @@ use common::driver::{Driver, drive, saved_map};
 use common::{Scratch, project};
 use xui_core::Theme;
 use xui_core::backend::{Event, TimerId};
-use xui_core::message::{Modifiers, MouseButton};
+use xui_core::message::{Key, Modifiers, MouseButton};
 
 fn file(root: &Path) -> PathBuf {
     root.join("maps/level.map")
@@ -207,9 +207,52 @@ fn a_drag_holds_the_map_until_it_ends() {
             button: MouseButton::Left,
             modifiers,
         });
-        // The drag is a change of its own now, so saving asks.
+        // The thing was still held, so the drag is a change to the old map.
+        assert!(driver.view(|view| view.has_unsaved_changes()));
         driver.send(MapMsg::Save);
     });
     let wanted = ["thing ball 40 40", "thing bell 80 40"];
     assert_eq!(lines(&scratch.0), wanted, "left alone");
+}
+
+#[test]
+fn a_field_that_only_has_the_keyboard_does_not_hold_the_map() {
+    for field in ["x", "width"] {
+        let scratch = with_thing(&format!("outside-focus-{field}"));
+        let root = scratch.0.clone();
+        drive(&scratch.0, Theme::light(), None, move |driver| {
+            choose(driver, 40, 40);
+            let at = driver.view(|view| {
+                let ui = driver.stage.ui();
+                match field {
+                    "x" => view.place_point(ui),
+                    _ => view.size_field_points(ui).map(|(width, _)| width),
+                }
+            });
+            driver.click(at.unwrap());
+            append(&root, "thing bell 80 40\n");
+            check(driver);
+            choose(driver, 80, 40);
+            nudge(driver);
+            driver.send(MapMsg::Save);
+        });
+        let wanted = ["thing ball 40 40", "thing bell 88 40"];
+        assert_eq!(lines(&scratch.0), wanted, "{field}");
+    }
+}
+
+#[test]
+fn a_number_being_typed_is_a_change_of_its_own() {
+    let scratch = with_thing("outside-typing");
+    let root = scratch.0.clone();
+    drive(&scratch.0, Theme::light(), None, move |driver| {
+        choose(driver, 40, 40);
+        let at = driver.view(|view| view.place_point(driver.stage.ui()));
+        driver.click(at.unwrap());
+        driver.key(Key::END, false);
+        driver.stage.inject(Event::Char('1'));
+        append(&root, "thing bell 80 40\n");
+        check(driver);
+        assert!(driver.view(|view| view.has_unsaved_changes()));
+    });
 }

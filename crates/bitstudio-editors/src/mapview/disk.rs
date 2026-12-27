@@ -84,14 +84,13 @@ impl<M: 'static> MapView<M> {
     /// [`check_file`](MapView::check_file) without bringing the widgets up to
     /// date. True when the map was read again.
     ///
-    /// Unsaved changes, a drag and a half typed number all keep the map as it
-    /// is; saving then asks what to do. A file that is gone or cannot be read
-    /// is left for later, as another program may still be writing it.
+    /// Unsaved changes and a drag keep the map as it is; saving then asks what
+    /// to do. A file that is gone or cannot be read is left for later, as
+    /// another program may still be writing it.
     pub(super) fn take_up_changes(&mut self, ui: &Ui<M>) -> bool {
         {
             let state = self.state.borrow();
-            let dragging = state.editor.is_dragging() || state.level.placing.is_dragging();
-            if dragging || state.editor.document.is_dirty() || self.is_typing_number(ui) {
+            if state.editor.is_dragging() || state.level.placing.is_dragging() {
                 return false;
             }
         }
@@ -101,10 +100,22 @@ impl<M: 'static> MapView<M> {
         if disk == self.disk {
             return false;
         }
+        // A number typed and not yet taken is a change like any other. A field
+        // that only has the keyboard is none.
+        self.finish_typing(ui);
+        if self.state.borrow().editor.document.is_dirty() {
+            return false;
+        }
         // The same map written differently keeps the history.
         if map == *self.state.borrow().editor.document.map() {
             self.disk = disk;
             return false;
+        }
+        // What is typed next must not go to whatever the fields then show.
+        if self.is_typing(ui)
+            && let Some(canvas) = self.handles.canvas.try_get()
+        {
+            ui.focus(canvas.id());
         }
         self.adopt(disk, map);
         let mut state = self.state.borrow_mut();
@@ -146,8 +157,8 @@ impl<M: 'static> MapView<M> {
 /// Where `thing`, which was at `index`, is in `map`, if it is there unchanged.
 fn same_thing(map: &Map, index: usize, thing: &Thing) -> Option<usize> {
     let same = |other: &Thing| {
-        (&other.kind, other.x, other.y, &other.values)
-            == (&thing.kind, thing.x, thing.y, &thing.values)
+        (&other.kind, other.x, other.y, &other.values, other.life)
+            == (&thing.kind, thing.x, thing.y, &thing.values, thing.life)
     };
     if map.things.get(index).is_some_and(same) {
         return Some(index);

@@ -261,9 +261,8 @@ impl<M: 'static> MapView<M> {
         }
     }
 
-    /// Whether the keyboard is in a field whose number counts only once it
-    /// loses the focus.
-    pub(super) fn is_typing_number(&self, ui: &Ui<M>) -> bool {
+    /// Whether the keyboard writes into a field.
+    pub fn is_typing(&self, ui: &Ui<M>) -> bool {
         let Some(holder) = ui.focus_holder() else {
             return false;
         };
@@ -271,17 +270,8 @@ impl<M: 'static> MapView<M> {
         let (width, height) = (&self.handles.width, &self.handles.height);
         let numbers = [&handles.x, &handles.y, &handles.margin, width, height];
         let number = |f: &Handle<NumberField<M>>| f.try_get().is_some_and(|f| f.id() == holder);
-        numbers.into_iter().any(number)
-    }
-
-    /// Whether the keyboard writes into a field.
-    pub fn is_typing(&self, ui: &Ui<M>) -> bool {
-        let Some(holder) = ui.focus_holder() else {
-            return false;
-        };
-        let handles = &self.handles.things;
         let text = |f: &Handle<Edit<M>>| f.try_get().is_some_and(|f| f.id() == holder);
-        self.is_typing_number(ui) || handles.values.iter().any(|(_, f)| text(f))
+        numbers.into_iter().any(number) || handles.values.iter().any(|(_, f)| text(f))
     }
 
     /// Where on the window the middle of the field of value `index` is, for a
