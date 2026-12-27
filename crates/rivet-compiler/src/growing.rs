@@ -59,6 +59,11 @@ impl Growing {
         }
     }
 
+    /// Whether one of them was too large when [`filled`](Growing::filled) was last called.
+    pub fn is_too_large(&self) -> bool {
+        self.0.iter().any(|table| table.crossed.is_some())
+    }
+
     /// Declares the tables for the library.
     pub fn declare(self, cx: &mut Context<'_>) {
         for Table {

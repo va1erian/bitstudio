@@ -1,5 +1,6 @@
 //! Fields of numbers, and what is typed into them.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use xui_core::arrange::{Align, Build, Handle, Layout, LayoutExt, label, number_field, row};
@@ -18,6 +19,8 @@ const FULL: f64 = 65536.0;
 pub(super) struct Number<M: 'static> {
     field: Handle<NumberField<M>>,
     msg: LevelMsg,
+    /// What it was last given to show, as far as it can.
+    shown: Cell<Option<f64>>,
 }
 
 impl<M: 'static> Number<M> {
@@ -25,6 +28,7 @@ impl<M: 'static> Number<M> {
         Number {
             field: Handle::new(),
             msg,
+            shown: Cell::new(None),
         }
     }
 
@@ -59,7 +63,13 @@ impl<M: 'static> Number<M> {
     pub(super) fn show(&self, value: f64) {
         if let Some(field) = self.field.try_get() {
             field.set_value(value);
+            self.shown.set(Some(field.value()));
         }
+    }
+
+    /// Whether somebody wrote another number into it.
+    pub(super) fn is_new(&self) -> bool {
+        self.value() != self.shown.get()
     }
 
     pub(super) fn id(&self) -> Option<WidgetId> {

@@ -166,6 +166,10 @@ impl State {
 
     pub(super) fn set_tool(&mut self, tool: Tool) {
         self.let_go();
+        if tool == Tool::Place {
+            // The fields are about the next one from now on, and so are the keys.
+            self.editor.select(None);
+        }
         self.editor.tool = tool;
         self.touch();
     }
@@ -173,15 +177,12 @@ impl State {
     /// Ends a drag, for example because something else changes the level.
     pub(super) fn let_go(&mut self) {
         self.grip = None;
-        self.editor.release();
+        self.editor.let_go();
     }
 
     pub(super) fn step_back(&mut self, redo: bool) {
         self.let_go();
-        match redo {
-            true => self.editor.document.redo(),
-            false => self.editor.document.undo(),
-        }
+        self.editor.step(redo);
         self.touch();
     }
 

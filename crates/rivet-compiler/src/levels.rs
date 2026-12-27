@@ -14,6 +14,7 @@ use crate::declared::Declared;
 use crate::growing::Growing;
 use crate::lines::Lines;
 use crate::meshes::Meshes;
+use crate::program::MAX_TABLE_BYTES;
 use crate::things::fix;
 use crate::types::{ONE, Type};
 use crate::{Files, PRELUDE_FILE, assets};
@@ -49,6 +50,11 @@ const TABLES: [(&str, Type); 24] = [
     ("__SQUARES", Type::U16),
     ("__SQUARE_HAS", Type::U16),
 ];
+
+/// The most floors and walls that there is room for: the corners of a floor take 8 bytes in
+/// each of two tables, and what is known of a wall 4 in each of its own.
+const MOST_FLOORS: usize = MAX_TABLE_BYTES / 8;
+const MOST_WALLS: usize = MAX_TABLE_BYTES / 4;
 
 /// What is loaded so far.
 pub struct Levels {
@@ -135,11 +141,21 @@ impl Levels {
             {
                 cx.error_at(lines.at(line.number().unwrap_or_default()), message);
             }
+            // A small file can have a million of them, which would take long to sort.
+            if let Some(what) = too_many(&touch) {
+                let message = format!("with this, {what} of the level take more than 32 KiB");
+                cx.error_at(lines.at(line.number().unwrap_or_default()), message);
+                touch = Touch::default();
+                break;
+            }
         }
         touch.sort();
         let end = self.tables.len("__PIECE_MESH");
         let squares = self.tables.len("__SQUARES");
-        self.touch(&touch);
+        // Once a table is too large, there will be no program.
+        if !self.tables.is_too_large() {
+            self.touch(&touch);
+        }
         self.look(cx, level, &touch.grid);
         let Grid { shift, size, .. } = touch.grid;
         let [across, along] = size;
@@ -235,4 +251,12 @@ impl Levels {
         cx.symbols.insert("__HAS_LEVELS", (any, PRELUDE_FILE));
         self.tables.declare(cx);
     }
+}
+
+/// What there are more of than a program has room for.
+fn too_many(touch: &Touch) -> Option<&'static str> {
+    if touch.floors.len() > MOST_FLOORS {
+        return Some("the floors");
+    }
+    (touch.walls.len() > MOST_WALLS).then_some("the walls")
 }

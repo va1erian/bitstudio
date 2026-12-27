@@ -53,8 +53,9 @@ pub trait FileView: Sized + 'static {
     /// What a key asks for.
     fn shortcut(key: Key, modifiers: Modifiers) -> Option<Self::Msg>;
 
-    /// Whether the key of a shortcut also writes, or moves in a text.
-    fn also_types(msg: Self::Msg) -> bool;
+    /// Whether the widget that has the keyboard uses the key of a shortcut itself: to write, or
+    /// to move in a text or a list.
+    fn takes_key(&self, msg: Self::Msg, ui: &ViewUi<Self>) -> bool;
 
     /// What shows what is on a line of the file, counting from 1.
     fn show_line(line: usize) -> Self::Msg;
@@ -67,9 +68,6 @@ pub trait FileView: Sized + 'static {
 
     /// Whether what is edited differs from the file.
     fn has_unsaved_changes(&self) -> bool;
-
-    /// Whether the keyboard writes into a field.
-    fn is_typing(&self, ui: &ViewUi<Self>) -> bool;
 
     /// Takes what is being typed.
     fn finish_typing(&self, ui: &ViewUi<Self>);
@@ -266,8 +264,7 @@ impl<V: FileView> App for FileWindow<V> {
             return;
         }
         match msg {
-            // Letters, arrows and Delete are for the text being typed.
-            WindowMsg::Shortcut(msg) if V::also_types(msg) && self.view.is_typing(ui) => {}
+            WindowMsg::Shortcut(msg) if self.view.takes_key(msg, ui) => {}
             WindowMsg::View(msg) | WindowMsg::Shortcut(msg) => {
                 self.view.update(msg, ui);
                 self.follow_changes(ui);

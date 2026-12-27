@@ -205,25 +205,53 @@ impl<M: 'static> LevelView<M> {
         fields.hold(holder) || settings.hold(holder) || self.typed_number(ui).is_some()
     }
 
-    /// The message of the field of numbers that has the keyboard.
-    fn typed_number(&self, ui: &Ui<M>) -> Option<LevelMsg> {
+    /// Whether the widget that has the keyboard uses the key of a shortcut itself.
+    pub(super) fn takes_key(&self, msg: LevelMsg, ui: &Ui<M>) -> bool {
+        let is_in_stock = || {
+            let holder = ui.focus_holder();
+            holder.is_some() && self.handles.fields.stock_id() == holder
+        };
+        match msg {
+            LevelMsg::Save | LevelMsg::Undo | LevelMsg::Redo => false,
+            LevelMsg::Nudge(_) => self.is_typing(ui) || self.is_in_drop_down(ui) || is_in_stock(),
+            LevelMsg::Deselect => self.is_typing(ui) || self.is_in_drop_down(ui),
+            _ => self.is_typing(ui),
+        }
+    }
+
+    /// Whether the arrow keys choose in a list that opens below its field.
+    fn is_in_drop_down(&self, ui: &Ui<M>) -> bool {
+        let holder = ui.focus_holder();
+        let [presence, life] = self.handles.fields.drop_downs();
+        [presence, life, &self.handles.snap].iter().any(|list| {
+            let list = list.try_get();
+            // An open list holds the keyboard for its field.
+            list.is_some_and(|list| list.is_open() || holder == Some(list.id()))
+        })
+    }
+
+    /// The field of numbers that has the keyboard.
+    fn typed_number(&self, ui: &Ui<M>) -> Option<&Number<M>> {
         let holder = ui.focus_holder();
         let mut numbers = self.handles.fields.numbers();
         let field = numbers.find(|field| field.id() == holder);
         let mut settings = self.handles.settings.numbers();
         let field = field.or_else(|| settings.find(|field| field.id() == holder));
-        field.filter(|_| holder.is_some()).map(Number::msg)
+        field.filter(|_| holder.is_some())
     }
 
     /// A number typed into a field counts once the field loses the focus, which must happen
     /// before the fields show something else.
     pub(super) fn finish_typing(&self, ui: &Ui<M>) {
-        let Some(msg) = self.typed_number(ui) else {
+        let Some(number) = self.typed_number(ui) else {
             return;
         };
         self.focus_canvas(ui);
+        if !number.is_new() {
+            return;
+        }
         let mut state = self.state.borrow_mut();
-        match msg {
+        match number.msg() {
             LevelMsg::Placed(msg) => self.placed_message(&mut state, msg),
             LevelMsg::Setting(msg) => self.setting_message(&mut state, msg),
             _ => {}
@@ -261,6 +289,13 @@ impl<M: 'static> LevelView<M> {
             LevelMsg::Save if !self.take_up_changes(ui) => {
                 // The failure is in the status bar.
                 let _ = self.save();
+            }
+            // A click on a row leaves the keyboard with a list that is gone. What one chose
+            // is moved with the arrow keys next, and not the choice.
+            LevelMsg::Snap(_) | LevelMsg::Placed(PlacedMsg::Presence(_) | PlacedMsg::Life(_))
+                if !self.is_in_drop_down(ui) =>
+            {
+                self.focus_canvas(ui);
             }
             _ => {}
         }

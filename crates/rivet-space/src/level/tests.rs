@@ -89,6 +89,8 @@ fn mistakes_have_a_line() {
         ("light 1 1 1 #ffffff", "light is written"),
         ("light 0 0 0 #ffffff #000000", "all three"),
         ("light 1 x 0 #ffffff #000000", "`x` is not a number"),
+        ("light -1e30 0 0 #ffffff #000000", "from -500 to 500"),
+        ("light 0 501 0 #ffffff #000000", "from -500 to 500"),
         ("fog 9 3", "smaller number first"),
         ("fog 0 257", "no distance"),
         ("near NaN", "not a number"),

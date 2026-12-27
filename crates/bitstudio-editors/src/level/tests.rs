@@ -244,6 +244,39 @@ fn what_is_chosen_can_be_changed_and_taken_away() {
 }
 
 #[test]
+fn a_step_that_adds_or_removes_something_keeps_the_choice() {
+    // The numbers of the meshes change as well, as each goes with the one made of it.
+    let (mut editor, _) = editor(
+        "mesh a a.mesh\nmesh b b.mesh\nmesh c c.mesh\nput a 0 0 0\nput b 0 0 0\nput c 0 0 0\n",
+    );
+    editor.select(Some(1));
+    editor.remove();
+    editor.select(Some(1));
+    editor.step(false);
+    assert_eq!(editor.selected(), Some(2));
+    assert_eq!(editor.piece().map(|(path, _)| path), Some("c.mesh"));
+    editor.step(true);
+    assert_eq!(editor.piece().map(|(path, _)| path), Some("c.mesh"));
+    editor.select(Some(0));
+    editor.step(false);
+    assert_eq!(editor.selected(), Some(0));
+    editor.select(Some(1));
+    editor.step(true);
+    assert_eq!(editor.selected(), None);
+}
+
+#[test]
+fn letting_go_is_no_click() {
+    let (mut editor, looks) = editor(TEXT);
+    let view = View::new(eye(), 320, 240);
+    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    editor.select(Some(1));
+    editor.press(&view.ray([160.0, 120.0]), &bodies);
+    editor.let_go();
+    assert_eq!((editor.selected(), editor.is_dragging()), (Some(1), false));
+}
+
+#[test]
 fn another_text_of_the_file_keeps_the_choice() {
     let (mut editor, _) = editor(TEXT);
     editor.select(Some(3));

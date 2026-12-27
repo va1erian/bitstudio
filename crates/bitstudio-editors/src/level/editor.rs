@@ -1,5 +1,7 @@
 //! The tools in use: what is chosen, what is placed next, and how the pointer changes them.
 
+use std::cmp::Ordering;
+
 use rivet_assets::ThingSpec;
 use rivet_space::Level;
 use rivet_space::level::{MAX_PLACE, PARTS, Piece, Place, What};
@@ -178,6 +180,27 @@ impl Editor {
         self.document.end_run();
     }
 
+    /// Lets go of what the pointer holds without a click: what is chosen stays so.
+    pub fn let_go(&mut self) {
+        self.drag = None;
+        self.document.end_run();
+    }
+
+    /// Takes the last step back, or does it again. What is chosen stays so, though lines above
+    /// it come or go.
+    pub fn step(&mut self, redo: bool) {
+        self.let_go();
+        let before = self.document.level().clone();
+        match redo {
+            true => self.document.redo(),
+            false => self.document.undo(),
+        }
+        let after = self.document.level();
+        self.selected = self
+            .selected
+            .and_then(|index| after_step(&before, after, index));
+    }
+
     /// Where a click puts the next thing.
     pub fn landing(&self, ray: &Ray, bodies: &[Body<'_>]) -> Option<Place> {
         let next = self.next.as_ref()?;
@@ -347,6 +370,32 @@ impl Editor {
 enum Target<'a> {
     Piece(&'a mut Piece),
     Thing(&'a mut ThingSpec),
+}
+
+/// Where what was at `index` is after a step, with which one thing at most came or went.
+fn after_step(before: &Level, after: &Level, index: usize) -> Option<usize> {
+    let (was, is) = (before.placed.len(), after.placed.len());
+    let is_same = |n: &usize| content(before, *n) == content(after, *n);
+    let first = (0..was.min(is)).take_while(is_same).count();
+    match was.cmp(&is) {
+        _ if index < first => Some(index),
+        Ordering::Equal => Some(index),
+        Ordering::Less => Some(index + 1),
+        Ordering::Greater => (index > first).then(|| index - 1),
+    }
+}
+
+/// What is at `index`. A mesh goes by its file, as its number changes when others come and go.
+fn content(level: &Level, index: usize) -> Option<(Place, Stock)> {
+    let line = &level.placed.get(index)?.what;
+    let stock = match &line.what {
+        What::Thing(spec) => Stock::Thing(spec.clone()),
+        What::Piece(piece) => Stock::Mesh {
+            path: level.meshes.get(piece.mesh)?.what.path.clone(),
+            piece: Piece { mesh: 0, ..*piece },
+        },
+    };
+    Some((line.at, stock))
 }
 
 /// All that a ray meets, and how far away: the nearest first, but what the game does not show

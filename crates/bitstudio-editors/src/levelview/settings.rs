@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use rivet_space::level::{Light, MAX_SIGHT, PARTS, Setting, SettingKind};
+use rivet_space::level::{Light, MAX_SIGHT, PARTS, Place, Setting, SettingKind};
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, checkbox, column, edit, label, row, separator,
 };
@@ -149,9 +149,19 @@ impl<M: 'static> Settings<M> {
         ]
     }
 
-    fn way(&self) -> Option<[f64; 2]> {
-        let [right, down] = &self.way;
-        Some([right.value()?, down.value()?])
+    /// The way of the light if another was written, which goes `way` until now. An angle that
+    /// nobody wrote keeps the digits that its field does not show.
+    fn way(&self, way: Place) -> Option<Place> {
+        if !self.way.iter().any(Number::is_new) {
+            return None;
+        }
+        let [right, down] = angles(spot(way));
+        let angle = |field: &Number<M>, old| match field.is_new() {
+            true => field.value(),
+            false => Some(old),
+        };
+        let written = [angle(&self.way[0], right)?, angle(&self.way[1], down)?];
+        Some(place(direction(written)))
     }
 
     fn fog(&self) -> Option<[i32; 2]> {
@@ -188,8 +198,9 @@ impl<M: 'static> LevelView<M> {
             SettingMsg::HasLight(true) => set(Setting::Light(light.unwrap_or(LIGHT))),
             SettingMsg::HasLight(false) => unset = Some(SettingKind::Light),
             SettingMsg::Way => {
-                if let (Some(way), Some(light)) = (fields.way(), light) {
-                    let way = place(direction(way));
+                if let Some(light) = light
+                    && let Some(way) = fields.way(light.way)
+                {
                     set(Setting::Light(Light { way, ..light }));
                 }
             }
@@ -218,7 +229,9 @@ impl<M: 'static> LevelView<M> {
                 }
             }
             SettingMsg::Near => {
-                if let Some(near) = fields.near.parts() {
+                if fields.near.is_new()
+                    && let Some(near) = fields.near.parts()
+                {
                     set(Setting::Near(near));
                 }
             }

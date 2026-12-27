@@ -57,9 +57,27 @@ impl Level {
         }
     }
 
-    /// Takes a setting away, so that it is as in a level that says nothing.
+    /// Takes a setting away, so that it is as in a level that says nothing. The comments above
+    /// it stay, as they may be about the whole file.
     pub fn unset(&mut self, kind: SettingKind) {
-        self.settings.retain(|line| line.what.kind() != kind);
+        let mut lines = self.settings.iter();
+        if let Some(index) = lines.position(|line| line.what.kind() == kind) {
+            let above = self.settings.remove(index).note.above;
+            self.above(index, 0).splice(0..0, above);
+        }
+    }
+
+    /// What stands above the first line that is a setting from the one with the number `setting`
+    /// on, a mesh from `mesh` on, or something placed.
+    fn above(&mut self, setting: usize, mesh: usize) -> &mut Vec<String> {
+        let settings = self.settings.iter_mut().skip(setting);
+        let meshes = self.meshes.iter_mut().skip(mesh);
+        let placed = self.placed.iter_mut().map(|line| &mut line.note);
+        let mut notes = settings
+            .map(|line| &mut line.note)
+            .chain(meshes.map(|line| &mut line.note))
+            .chain(placed);
+        notes.next().map_or(&mut self.end, |note| &mut note.above)
     }
 
     /// Which of [`Level::meshes`] the file at `path` is, a path that [`MeshFile::can_have`]. It
@@ -101,7 +119,8 @@ impl Level {
     }
 
     /// Takes away what is at `index`, and its mesh if nothing else is made of it: a program
-    /// has room for all meshes that its levels name.
+    /// has room for all meshes that its levels name. What stands above the line of the mesh
+    /// stays, as nobody asked for that line to go.
     pub fn remove(&mut self, index: usize) {
         if index >= self.placed.len() {
             return;
@@ -111,7 +130,9 @@ impl Level {
             && self.pieces().all(|(other, _)| other.mesh != piece.mesh)
             && piece.mesh < self.meshes.len()
         {
-            self.meshes.remove(piece.mesh);
+            let above = self.meshes.remove(piece.mesh).note.above;
+            self.above(self.settings.len(), piece.mesh)
+                .splice(0..0, above);
             for line in &mut self.placed {
                 if let What::Piece(other) = &mut line.what.what
                     && other.mesh > piece.mesh
@@ -147,6 +168,7 @@ mod tests {
         assert!(text.starts_with("# Mine.\nlight 0 -1 0 #ffffff #101010 # noon\nnear 5\n"));
         level.unset(SettingKind::Light);
         assert_eq!(level.light(), None);
+        assert!(level.to_text().starts_with("# Mine.\nnear 5\n\nmesh a"));
         assert_eq!(level.near(), 5 * PARTS);
     }
 
@@ -162,6 +184,19 @@ mod tests {
         level.remove(0);
         level.remove(0);
         assert!(level.meshes.is_empty() && level.placed.is_empty());
+    }
+
+    #[test]
+    fn comments_stay_though_their_line_goes_by_itself() {
+        let text = "# Mine.\nlight 0 -1 0 #ffffff #000000\n# Walls.\nmesh a models/a.mesh\n\
+                    # All.\nput a 0 0 0\n# The end.\n";
+        let mut level = Level::parse(text).expect("it is right");
+        level.unset(SettingKind::Light);
+        let wanted = "# Mine.\n# Walls.\nmesh a models/a.mesh\n# All.\nput a 0 0 0\n# The end.\n";
+        assert_eq!(level.to_text(), wanted);
+        // What stands above something that one takes away is about that.
+        level.remove(0);
+        assert_eq!(level.to_text(), "# Mine.\n# Walls.\n# The end.\n");
     }
 
     #[test]

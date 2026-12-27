@@ -112,7 +112,7 @@ fn light(words: &[&str]) -> Read<Setting> {
     let [x, y, z, light, shade] = words else {
         return Err("light is written `light 0.5 -1 0.5 #ffffff #404060`".into());
     };
-    let way = [part(x)?, part(y)?, part(z)?];
+    let way = [towards(x)?, towards(y)?, towards(z)?];
     if way == [0; 3] {
         return Err("light goes some way; all three numbers are 0".into());
     }
@@ -230,6 +230,17 @@ fn place(word: &str) -> Read<i32> {
     inside.then_some(value).ok_or_else(|| {
         let most = MAX_PLACE / PARTS;
         format!("`{word}` is too far; a level goes from -{most} to {most}")
+    })
+}
+
+/// One of the three numbers of a way. Only how they compare counts, but a program has to count
+/// so far.
+fn towards(word: &str) -> Read<i32> {
+    let value = part(word)?;
+    let inside = (-MAX_PLACE..=MAX_PLACE).contains(&value);
+    inside.then_some(value).ok_or_else(|| {
+        let most = MAX_PLACE / PARTS;
+        format!("`{word}` is too much; the way of light has numbers from -{most} to {most}")
     })
 }
 

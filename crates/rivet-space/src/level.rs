@@ -106,7 +106,7 @@ pub enum Setting {
 /// The light of a level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Light {
-    /// The way that it goes, of any length but none, in [`PARTS`].
+    /// The way that it goes, of any length but none, each part at most [`MAX_PLACE`].
     pub way: Place,
     /// Its colour.
     pub color: [u8; 3],

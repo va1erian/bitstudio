@@ -92,9 +92,20 @@ impl<M: 'static> Fields<M> {
     pub(super) fn find(&self, msg: LevelMsg, number: usize) -> Option<WidgetId> {
         match msg {
             LevelMsg::Placed(PlacedMsg::Tint) => self.tint_id(),
+            LevelMsg::Placed(PlacedMsg::Presence(_)) => Some(self.presence.try_get()?.id()),
             LevelMsg::Placed(PlacedMsg::Value(index)) => self.spec.field(index),
             _ => find(self.numbers(), msg, number),
         }
+    }
+
+    /// The lists that open below their field.
+    pub(super) fn drop_downs(&self) -> [&Handle<ComboBox<M>>; 2] {
+        [&self.presence, self.spec.life()]
+    }
+
+    /// The list of what can be placed.
+    pub(super) fn stock_id(&self) -> Option<WidgetId> {
+        Some(self.stock.try_get()?.id())
     }
 
     fn tint_id(&self) -> Option<WidgetId> {

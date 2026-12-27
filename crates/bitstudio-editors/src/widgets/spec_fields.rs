@@ -76,6 +76,11 @@ impl<M: 'static> SpecFields<M> {
         Some(field.try_get()?.id())
     }
 
+    /// The list of when it is there.
+    pub(crate) fn life(&self) -> &Handle<ComboBox<M>> {
+        &self.life
+    }
+
     /// Whether one of them has the keyboard, which `holder` has.
     pub(crate) fn hold(&self, holder: WidgetId) -> bool {
         (0..VALUES).any(|index| self.field(index) == Some(holder))

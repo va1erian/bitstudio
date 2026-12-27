@@ -695,6 +695,7 @@ thing gem 3 0.8 4 phase=9000
 
 - `light`, `fog` and `backdrop` are what `space.light`, `space.fog` and `screen.backdrop` do. What is left out is as in
   a new program: as bright as it is, clear, and black.
+  The three numbers for the way of light go from -500 to 500.
 - `mesh NAME FILE` names a mesh for the lines below.
 - `put NAME x y z` puts one there. `yaw`, `pitch` and `roll` turn it, and `tint` and `behind` are those of a `Model`.
   Whoever walks into it is [stopped](#floors-and-walls), but not by a `ghost`. One that is `hidden` stops and is not seen.

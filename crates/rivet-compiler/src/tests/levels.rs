@@ -33,6 +33,11 @@ impl Files for Project<'_> {
             "crate.mesh" => CRATE,
             "ramp.mesh" => RAMP,
             "wide.mesh" => "point a 0 0 0\npoint b 0 0 9\npoint c 12 0 0\nface a b c",
+            // As many faces as a mesh can have.
+            "many.mesh" => {
+                let points = "point a 0 0 0\npoint b 0 0 9\npoint c 12 0 0\n".to_owned();
+                return Ok((points + &"face a b c\n".repeat(2048)).into());
+            }
             "bad.mesh" => "\npoint a 0",
             "l.level" => self.0,
             "empty.level" => "backdrop #ff0000",
@@ -286,6 +291,14 @@ fn mistakes_are_at_their_line_of_the_level() {
     let source = format!("{GEM} {start}");
     let found = problems("\nthing gem 0 0 0 m=1", &source);
     assert_eq!(found, ["l.level:2: `gem` has no value `m`"]);
+}
+
+#[test]
+fn floors_are_counted_before_there_are_a_million() {
+    let level = "mesh many many.mesh\n".to_owned() + &"put many 0 0 0\n".repeat(512);
+    let found = problems(&level, "on start { space.open(L); }");
+    let wanted = "l.level:4: with this, the floors of the level take more than 32 KiB";
+    assert_eq!(found, [wanted]);
 }
 
 #[test]

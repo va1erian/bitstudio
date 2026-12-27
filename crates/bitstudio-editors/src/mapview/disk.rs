@@ -89,7 +89,8 @@ impl<M: 'static> MapView<M> {
         let Ok((disk, map)) = read(self.file.path()) else {
             return false;
         };
-        if self.file.is(&disk) {
+        // With changes there is nothing to do, and whoever is typing goes on.
+        if self.file.is(&disk) || self.state.borrow().editor.document.is_dirty() {
             return false;
         }
         // A number typed and not yet taken is a change like any other. A field

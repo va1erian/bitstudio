@@ -41,8 +41,8 @@ impl FileView for MapView<MapWindowMsg> {
         map_shortcut(key, modifiers)
     }
 
-    fn also_types(msg: MapMsg) -> bool {
-        matches!(msg, MapMsg::Tool(_) | MapMsg::Thing(_))
+    fn takes_key(&self, msg: MapMsg, ui: &Ui<MapWindowMsg>) -> bool {
+        matches!(msg, MapMsg::Tool(_) | MapMsg::Thing(_)) && self.is_typing(ui)
     }
 
     fn show_line(line: usize) -> MapMsg {
@@ -59,10 +59,6 @@ impl FileView for MapView<MapWindowMsg> {
 
     fn has_unsaved_changes(&self) -> bool {
         MapView::has_unsaved_changes(self)
-    }
-
-    fn is_typing(&self, ui: &Ui<MapWindowMsg>) -> bool {
-        MapView::is_typing(self, ui)
     }
 
     fn finish_typing(&self, ui: &Ui<MapWindowMsg>) {

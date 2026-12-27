@@ -304,6 +304,118 @@ fn a_file_that_changed_is_read_again() {
     });
 }
 
+/// Where a field is.
+fn field(driver: &Hands<'_, '_>, msg: LevelMsg) -> (i32, i32) {
+    let point = driver.view(|view| view.field_point(driver.stage.ui(), msg, 0));
+    let (x, y) = point.unwrap();
+    (x - 15, y)
+}
+
+/// Two crates, one behind the other.
+const TWO: &str = "near 40\nmesh crate models/crate.mesh\nput crate 0 0 0\nput crate 0 0 5\n";
+
+#[test]
+fn keys_do_not_change_what_is_not_shown_as_chosen() {
+    let scratch = yard("unseen", TWO);
+    drive_level(&scratch.0, PATH, Theme::light(), None, |driver| {
+        driver.send(LevelMsg::ShowLine(3));
+        driver.key(Key::P, false);
+        driver.key(Key::DELETE, false);
+        driver.key(Key::PAGE_UP, false);
+        assert!(!driver.view(|view| view.has_unsaved_changes()));
+        // The button is still down on the first crate, with the second behind it.
+        driver.send(LevelMsg::ShowLine(3));
+        let (x, y) = driver.at([0.0, 1.0, 0.0]);
+        let (button, modifiers) = (MouseButton::Left, Modifiers::NONE);
+        driver.stage.inject(Event::MouseDown {
+            x,
+            y,
+            button,
+            modifiers,
+        });
+        driver.key(Key::DELETE, false);
+        driver.send(LevelMsg::Save);
+    });
+    assert_eq!(lines(&read(&scratch.0)), ["put crate 0 0 5"]);
+}
+
+#[test]
+fn arrows_choose_in_a_list_and_move_nothing_else() {
+    let scratch = yard("list", TWO);
+    let saves = |driver: &Hands<'_, '_>| {
+        let level = driver.view(|view| view.level());
+        lines(&level)[0].clone()
+    };
+    drive_level(&scratch.0, PATH, Theme::light(), None, move |driver| {
+        driver.send(LevelMsg::ShowLine(3));
+        let list = field(driver, LevelMsg::Placed(PlacedMsg::Presence(0)));
+        driver.click(list);
+        driver.key(Key::DOWN, false);
+        assert_eq!(saves(driver), "put crate 0 0 0 ghost");
+        driver.key(Key::ESCAPE, false);
+        driver.key(Key::DOWN, false);
+        assert_eq!(saves(driver), "put crate 0 0 0 hidden");
+        // After a click on a row, one goes on with what is chosen.
+        driver.click(list);
+        driver.click((list.0, list.1 + 30));
+        let chosen = saves(driver);
+        assert_ne!(chosen, "put crate 0 0 0 hidden");
+        driver.key(Key::PAGE_UP, false);
+        assert_eq!(saves(driver), chosen.replace("0 0 0", "0 0.5 0"));
+    });
+}
+
+#[test]
+fn a_look_into_a_field_changes_nothing() {
+    let level = "# Mine.\nlight 0.5 -0.8 0.4 #ffffff #000000\n";
+    let scratch = yard("look", level);
+    drive_level(&scratch.0, PATH, Theme::light(), None, |driver| {
+        driver.send(LevelMsg::Tool(Tool::Light));
+        let ground = driver.at([0.0, 0.0, 0.0]);
+        for msg in [SettingMsg::Way, SettingMsg::Fog, SettingMsg::Near] {
+            driver.click(field(driver, LevelMsg::Setting(msg)));
+            driver.click(ground);
+        }
+        assert!(!driver.view(|view| view.has_unsaved_changes()));
+        // An angle keeps the digits that its field does not show.
+        driver.write(LevelMsg::Setting(SettingMsg::Way), 0, "51.34");
+        driver.write(LevelMsg::Setting(SettingMsg::Way), 1, "20");
+        driver.click(ground);
+        let light = driver.view(|view| view.level().light()).unwrap();
+        let [x, _, z] = light.way.map(f64::from);
+        assert!((x.atan2(z).to_degrees() - 51.34).abs() < 0.04);
+        // The first line is about the whole file.
+        driver.send(LevelMsg::Setting(SettingMsg::HasLight(false)));
+        driver.send(LevelMsg::Setting(SettingMsg::HasLight(true)));
+        driver.send(LevelMsg::Save);
+    });
+    let text = fs::read_to_string(scratch.0.join(PATH)).unwrap();
+    assert!(text.contains("# Mine.") && !text.contains("near"), "{text}");
+}
+
+#[test]
+fn one_goes_on_typing_while_another_program_writes() {
+    let scratch = yard("typing", TWO);
+    let path = scratch.0.join(PATH);
+    drive_level(&scratch.0, PATH, Theme::light(), None, move |driver| {
+        driver.send(LevelMsg::ShowLine(3));
+        driver.key(Key::RIGHT, false);
+        fs::write(&path, "near 9\n").unwrap();
+        driver.click(field(driver, LevelMsg::Placed(PlacedMsg::At)));
+        driver.key(Key::END, false);
+        for _ in 0..12 {
+            driver.key(Key::BACK, false);
+        }
+        for letter in "12.75".chars() {
+            driver.stage.inject(Event::Char(letter));
+            driver.stage.emit(LevelWindowMsg::CheckFile);
+        }
+        driver.key(Key::RETURN, false);
+        let level = driver.view(|view| view.level());
+        assert_eq!(lines(&level)[0], "put crate 12.75 0 0");
+    });
+}
+
 #[test]
 fn a_level_whose_files_are_not_there_can_be_edited() {
     let level = "mesh lost models/lost.mesh\nmesh out ../../secret.mesh\nput lost 0 0 0\n\

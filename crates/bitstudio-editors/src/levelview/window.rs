@@ -41,8 +41,8 @@ impl FileView for LevelView<LevelWindowMsg> {
         level_shortcut(key, modifiers)
     }
 
-    fn also_types(msg: LevelMsg) -> bool {
-        !matches!(msg, LevelMsg::Save | LevelMsg::Undo | LevelMsg::Redo)
+    fn takes_key(&self, msg: LevelMsg, ui: &Ui<LevelWindowMsg>) -> bool {
+        LevelView::takes_key(self, msg, ui)
     }
 
     fn show_line(line: usize) -> LevelMsg {
@@ -59,10 +59,6 @@ impl FileView for LevelView<LevelWindowMsg> {
 
     fn has_unsaved_changes(&self) -> bool {
         LevelView::has_unsaved_changes(self)
-    }
-
-    fn is_typing(&self, ui: &Ui<LevelWindowMsg>) -> bool {
-        LevelView::is_typing(self, ui)
     }
 
     fn finish_typing(&self, ui: &Ui<LevelWindowMsg>) {
