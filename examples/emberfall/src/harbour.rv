@@ -27,6 +27,11 @@ fn board() {
         say("The king's own boat. A sign hangs on her plank: Not for passengers. Signed, the passenger.");
         return;
     }
+    // Every other shore is out of reach that night, and the voyage would never end.
+    if no_fires() {
+        say("The boat rocks in the dark. Out there is no light to steer by. Not tonight.");
+        return;
+    }
     if here == Area::LowHarbour && is(Flag::HarbourBeaten) && !is(Flag::NorthSeen) { away_from_the_ball(); return; }
     let to = pick_harbour();
     if to >= 0 { sail_to(to); }

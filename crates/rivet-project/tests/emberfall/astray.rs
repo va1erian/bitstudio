@@ -2,7 +2,7 @@
 
 use rivet_machine::Button;
 
-use super::bot::{Area, Bot};
+use super::bot::{Area, Bot, Place};
 use super::chapter;
 
 /// `View::Fight`.
@@ -82,5 +82,19 @@ fn whoever_is_carried_away_from_a_step_does_not_end_it_elsewhere() {
         }
         assert_eq!(bot.state.area, Area::GateRoad, "carried off at {left}");
         assert_eq!(bot.cell(), (23, 12));
+    }
+}
+
+/// The boat has just brought them home, and lies beside them when all fires are out.
+#[test]
+fn nobody_sails_in_the_long_night() {
+    for lantern in ["", "set(Flag::PageTorn); lantern = LANTERN_FULL;"] {
+        let mut bot = chapter(&format!(
+            "chapter = 8; set(Flag::HasBoat); set(Flag::SeenFrostmark); set(Flag::FiresOut);
+            {lantern} warp(Area::Landing, 16, 19, Dir::Right);"
+        ));
+        bot.act_at(Place(Area::Landing, 16, 19), Button::Right);
+        assert!(bot.is_at(Place(Area::Landing, 16, 19)));
+        assert!(bot.frames() < 2000, "they were away for a while");
     }
 }
