@@ -2,3 +2,5 @@ notebook.rv: One flame. Lent to Oona.
 story_castle.rv: 'The Pale Hand. They hold that fire was only lent to us, and that it is time to collect.' The page has frost on it.
 story_cave.rv: Old letters: Fire is only lent.
 story_haven.rv: Bran takes out his notebook. 'One flame. Lent to Oona.'
+story_lantern.rv: Bran holds a cold lantern to it. He takes out his notebook, and writes: 'One flame. Lent by.' He does not know by whom.
+story_page.rv: 'One flame, to be shared by seven. Lent, until it is no longer needed.' Below that something is crossed out.

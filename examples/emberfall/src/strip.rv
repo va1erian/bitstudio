@@ -34,8 +34,12 @@ fn draw_strip(cells: i16) {
     // Beams of light, the lever of Brightholm and hearths that are cold.
     let changed = here == Area::LampHouse || here == Area::Brightholm || here == Area::House;
     let area = AREA_MAPS[here];
-    let sheet = AREA_SHEETS[here];
+    let sheet = sheet_here();
+    // The light that somebody carries does not reach the edge of the screen: see `dark.rv`.
+    let dark_edge = dark_here.on;
     let tops = TOPS[here];
+    // Both of these are the same tile there.
+    let over_nothing = if dark_edge { dusk[0] } else { blank.over() };
     let mut x = strip.x;
     let mut y = strip.y;
     for i in 0..count {
@@ -45,10 +49,10 @@ fn draw_strip(cells: i16) {
             let cell = area.at(x, y);
             if cell < 0 {
                 back.put(x, y, blank);
-                front.put(x, y, blank.over());
+                front.put(x, y, over_nothing);
             } else {
                 back.put(x, y, sheet.at(cell));
-                front.put(x, y, sheet.at(cell + tops).over());
+                front.put(x, y, if dark_edge { dusk[0] } else { sheet.at(cell + tops).over() });
             }
         }
         if strip.across { x += 1; } else { y += 1; }

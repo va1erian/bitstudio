@@ -6,6 +6,7 @@
 let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Notes", "Train"];
 
 fn open_menu() {
+    if siege.on { say("Not now."); return; }
     play(ACCEPT);
     act.fight = false;
     show_menu();

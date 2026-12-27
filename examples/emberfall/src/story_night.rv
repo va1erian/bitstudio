@@ -1,0 +1,99 @@
+// Chapter 8, the Long Night: the way home, and how the three part. Who holds the gate is in
+// `story_gate.rv`, who reads in `story_page.rv`, who follows a trail in `story_door.rv`, and how
+// they meet again in `story_lantern.rv`.
+
+// Begins the chapter, in the dark, wherever the party was. Chapter 7 ends with this.
+fn long_night() {
+    set(Flag::FiresOut);
+    chapter = 8;
+    alone = -1;
+    heal_party();
+    stop_music();
+    clear_front();
+    screen.fade(0);
+    enter_area(Area::Landing, 15, 18, Dir::Down);
+    silent = true;
+    wait(40);
+    fade_in();
+    say("Mister Vail has pulled them out. He did not have to. He brought them home in his ship, and nobody said a word.");
+    talk("Mister Vail", "There was an error in my book.");
+    wait(70);
+    talk("Mister Vail", "I have never had an error.");
+    say("He takes off his hat.");
+    aim("Home, to Emberfall.", Area::Village);
+}
+
+fn vail_at_the_pier() {
+    if is(Flag::PierLit) {
+        say("He looks at the lamp. He holds his white hand behind his back, and does not ask.");
+        return;
+    }
+    if receipts > 0 && !carries_lantern() {
+        receipts = 0;
+        // The end still asks whether a Collector was ever given a light.
+        set(Flag::ReceiptsTorn);
+        say("He has your receipts in his hand. He tears them in two, and then does not know where to put the halves.");
+        return;
+    }
+    if carries_lantern() {
+        say("He sees the lantern. He steps aside, so that his shadow does not fall on it.");
+        return;
+    }
+    say("He looks at the water, with his hat in his hand.");
+}
+
+fn enter_dark_city() {
+    if is(Flag::CameHome) || city_seen_dark { return; }
+    city_seen_dark = true;
+    say("There is no light in any window. The people stand around the brazier, close together.");
+}
+
+// Only so that it is said once in a visit.
+let mut city_seen_dark: bool = false;
+
+// ---- At the cold brazier ----
+
+fn captain_at_the_brazier() {
+    talk("Ysra", "Good evening.");
+    wait(40);
+    talk("Ysra", "Something comes out of the woods. It is cold, and it goes where people are. It will be here in an hour.");
+    turn_to_each_other();
+    talk("Bran", "Then I stay at the gate.");
+    talk("Lyra", "The page in the castle is burnt. I would like to read it all the same.");
+    talk("Finn", "There are tracks on the road, going up into the mountains. Some of them are mine.");
+    they_part();
+    run(to_the_gate);
+}
+
+// Whoever follows the leader comes out from behind him.
+fn turn_to_each_other() {
+    let lyra = follower(1);
+    let finn = follower(2);
+    leader[Walk].dir = Dir::Down;
+    if lyra != none { step_beside(lyra, Dir::Left); }
+    if finn != none { step_beside(finn, Dir::Right); }
+}
+
+fn step_beside(someone: Entity, dir: Dir) {
+    place_with_leader(someone);
+    walk(someone, dir, 1);
+    someone[Walk].dir = turned(dir);
+}
+
+let STEPS_APART: i16 = 8;
+
+// Lyra goes up to the castle, and Finn down to the road. Nobody says goodbye.
+fn they_part() {
+    let lyra = follower(1);
+    let finn = follower(2);
+    // First out of each other's way, then up and down.
+    for step in 0..STEPS_APART {
+        begin_step(lyra, if step < 2 { Dir::Left } else { Dir::Up });
+        begin_step(finn, if step < 2 { Dir::Right } else { Dir::Down });
+        while lyra[Walk].left > 0 || finn[Walk].left > 0 { wait(1); }
+    }
+    lyra.despawn();
+    finn.despawn();
+    set(Flag::CameHome);
+    alone = Job::Knight as i16;
+}

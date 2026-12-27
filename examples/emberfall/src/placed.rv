@@ -14,13 +14,27 @@ fn belongs(after: Flag, until: Flag, home: i16) -> bool {
     (after == Flag::Always || is(after)) && !is(until) && (home < 0 || home == house)
 }
 
+// In the Long Night nobody is where they always are, but close together at the brazier.
+fn is_empty_tonight() -> bool { in_line || no_fires() && here != Area::Castle && here != Area::House }
+
+// One of those, or somebody else who is only there while no fire burns. That does not change
+// while the party is in the area, so it is asked once.
+@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn by_night(
+    x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !no_fires() || siege.on || !belongs(after, until, -1) { return none; }
+    person(look, row, x >> 4, y >> 4, dir, says)
+}
+
 // Someone who looks one way and says something. `row` is the row of the sheet they are in.
 @place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
 fn someone(
     x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
     after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
 ) -> Entity {
-    if !belongs(after, until, home) { return none; }
+    if !belongs(after, until, home) || is_empty_tonight() { return none; }
     person(look, row, x >> 4, y >> 4, dir, says)
 }
 
@@ -30,7 +44,7 @@ fn stroller(
     x: i16, y: i16, look: image, row: i16, says: script, rest: u8 = 60,
     after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
 ) -> Entity {
-    if !belongs(after, until, home) { return none; }
+    if !belongs(after, until, home) || is_empty_tonight() { return none; }
     let e = person(look, row, x >> 4, y >> 4, Dir::Down, says);
     e.add(Wander { wait: rest });
     e
@@ -93,12 +107,20 @@ fn save_crystal(x: i16, y: i16, number: i16, side: i16 = -1, home: i16 = -1) -> 
 // The flame of the city, once it is back. The place is the left one of two cells.
 @place(always, FIRE, 0, 0, -35)
 fn fire_of_the_city(x: i16, y: i16) -> Entity {
-    if is(Flag::FlameBack) { light_brazier(x, y) } else { none }
+    if is(Flag::FlameBack) && !no_fires() { light_brazier(x, y) } else { none }
+}
+
+// Halvard has come out of his house. He is not there before, so his place is asked again.
+@place(near, HALVARD, 0, -4, -16)
+fn father_on_the_bench(x: i16, y: i16) -> Entity {
+    if !is(Flag::DoorOpened) { return none; }
+    person(HALVARD, 0, x >> 4, y >> 4, Dir::Left, halvard)
 }
 
 // The king sits, a little higher than the floor.
 @place(near, CASTLE_FOLK, 0, -4, -21)
 fn king_on_his_throne(x: i16, y: i16) -> Entity {
+    if no_fires() { return none; }
     let e = person(CASTLE_FOLK, 0, x >> 4, y >> 4, Dir::Down, king);
     e[At].y -= 5;
     e

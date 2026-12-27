@@ -8,7 +8,7 @@ const STEPS: u32 = 80;
 
 /// Straight free ways, long enough for the camera to move all the time: the area, what
 /// is set before, the cell to start at, and the way out and back.
-const WAYS: [(&str, &str, i16, i16, [Button; 2]); 5] = [
+const WAYS: [(&str, &str, i16, i16, [Button; 2]); 8] = [
     ("Village", "", 21, 17, [Button::Down, Button::Up]),
     (
         "Village",
@@ -20,6 +20,28 @@ const WAYS: [(&str, &str, i16, i16, [Button; 2]); 5] = [
     ("Castle", "", 14, 9, [Button::Down, Button::Up]),
     ("Mountains", "", 12, 12, [Button::Right, Button::Left]),
     ("Mountains", "", 33, 23, [Button::Down, Button::Up]),
+    // In the Long Night: in its colours, and with the lantern.
+    (
+        "GateRoad",
+        "set(Flag::FiresOut);",
+        29,
+        3,
+        [Button::Down, Button::Up],
+    ),
+    (
+        "EastRoad",
+        "set(Flag::FiresOut); set(Flag::PageTorn);",
+        23,
+        29,
+        [Button::Up, Button::Down],
+    ),
+    (
+        "EastRoad",
+        "set(Flag::FiresOut); set(Flag::PageTorn);",
+        13,
+        13,
+        [Button::Left, Button::Right],
+    ),
 ];
 
 fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn Machine> {

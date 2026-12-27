@@ -65,6 +65,8 @@ fn is_going_on() -> bool {
 // Everybody has fallen, and somebody will find them.
 fn fall_asleep() {
     leave_battle();
+    // That night nobody takes any gold.
+    if no_fires() { run(wake_at_last_fire); return; }
     party.gold = party.gold / 2;
     run(wake_up);
 }
@@ -142,6 +144,7 @@ fn play_round() {
 // ---- The end ----
 
 fn spoils() {
+    if siege.on { quiet_spoils(); return; }
     let mut xp = 0;
     let mut gold = 0;
     for i in 0..foes.size {

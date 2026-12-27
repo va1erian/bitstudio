@@ -114,3 +114,21 @@ thing sight 288 144 says=fire_place wide=2 high=2
 thing treasure 336 64 flag=Flag::ChestCamp1 gold=80
 thing treasure 64 96 flag=Flag::ChestCamp2 item=Item::Axe
 thing treasure 448 64 flag=Flag::ChestCamp3 item=Item::Bomb
+thing father_on_the_bench 256 336
+thing footstep 384 608 frame=0
+thing footstep 320 608 frame=1
+thing footstep 240 608 frame=1
+thing footstep 192 608 frame=1 says=his_own_step
+thing footstep 128 608 frame=1
+thing footstep 64 544 frame=0
+thing footstep 144 544 frame=1
+thing footstep 176 512 frame=1
+thing footstep 416 512 frame=1 says=another_step
+thing footstep 544 464 frame=0
+thing footstep 480 320 frame=1
+thing footstep 416 352 frame=1
+thing footstep 352 320 frame=1 says=his_own_step
+thing footstep 272 320 frame=1
+thing seeker 304 624 to=9
+thing seeker 480 528 to=23
+thing seeker 320 336 to=29

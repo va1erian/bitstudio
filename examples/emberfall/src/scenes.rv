@@ -41,12 +41,12 @@ let HAZE: wave = wave(2, 24);
 // The lines above the ground of the lair.
 let WALL: i16 = 68;
 
-enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom }
+enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom, Gate, Boars, Night }
 
-let SCENE_STAGES: [stage; 17] = [
+let SCENE_STAGES: [stage; 20] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
     ON_ROOFS, AT_LAMP,
-    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_BALLROOM,
+    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
 ];
 
 // The scene shown last.
@@ -70,7 +70,9 @@ fn scene_of(group: Group) -> Scene {
         Group::Engine => Scene::Engine,
         // Until their cities are there. Nothing in the story leads to these yet.
         Group::Streets => Scene::Tundra,
-        Group::Ashes => Scene::Wilds,
+        Group::Ashes => Scene::Night,
+        Group::FirstWave | Group::ThirdWave => Scene::Gate,
+        Group::SecondWave => Scene::Boars,
         Group::Harbourmaster => Scene::Ballroom,
         Group::Vail => Scene::Camp,
         Group::Collector => Scene::Road,
@@ -110,5 +112,6 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Gallery => GALLERY.at(cell),
         Scene::Engine => ENGINE_HALL.at(cell),
         Scene::Ballroom => BALLROOM.at(cell),
+        Scene::Gate | Scene::Boars | Scene::Night => MEADOW.at(cell),
     }
 }

@@ -115,3 +115,32 @@ thing someone 336 112 always look=CAPTAIN row=0 says=captain until=Flag::TrustWo
 thing someone 320 112 always look=CAPTAIN row=0 says=captain after=Flag::TrustWon until=Flag::FlameBack
 thing someone 352 112 always look=VILLAGE_FOLK row=2 says=castle_guard until=Flag::TrustWon
 thing someone 368 112 always look=VILLAGE_FOLK row=2 says=castle_guard after=Flag::TrustWon
+thing by_night 352 256 look=CAPTAIN row=0 says=captain_at_the_brazier dir=Dir::Up until=Flag::CameHome
+thing by_night 352 256 look=CAPTAIN row=0 says=captain_after_the_siege dir=Dir::Up after=Flag::GateHeld
+thing by_night 304 208 look=VILLAGE_FOLK row=0 says=greta_by_night dir=Dir::Right
+thing by_night 320 192 look=VILLAGE_FOLK row=1 says=per_by_night
+thing by_night 368 192 look=VILLAGE_FOLK row=0 says=maud_by_night
+thing by_night 384 208 look=VILLAGE_FOLK row=1 says=olaf_by_night dir=Dir::Left
+thing by_night 384 240 look=VILLAGE_FOLK row=1 says=tilo_by_night dir=Dir::Left
+thing by_night 304 240 look=VILLAGE_FOLK row=2 says=guard_by_night dir=Dir::Right
+thing post 352 512 look=CAPTAIN row=0 says=captain_at_the_gate place=0
+thing post 304 512 look=VILLAGE_FOLK row=2 says=guard_at_the_gate place=0
+thing post 272 496 look=VILLAGE_FOLK row=0 says=maud_and_the_blankets place=0
+thing post 400 512 look=VILLAGE_FOLK row=1 says=olaf_and_his_fork place=0
+thing paid_back 288 512 row=0 says=greta_came debt=Debt::Apple place=0
+thing paid_back 432 512 row=1 says=per_came debt=Debt::Fish place=0
+thing paid_back 384 496 row=1 says=tilo_came debt=Debt::Painter place=0
+thing post 352 432 look=CAPTAIN row=0 says=captain_at_the_gate place=1
+thing post 320 464 look=VILLAGE_FOLK row=2 says=guard_at_the_gate place=1
+thing post 320 400 look=VILLAGE_FOLK row=0 says=maud_and_the_blankets place=1
+thing post 368 448 look=VILLAGE_FOLK row=1 says=olaf_and_his_fork place=1
+thing paid_back 320 384 row=0 says=greta_came debt=Debt::Apple place=1
+thing paid_back 400 384 row=1 says=per_came debt=Debt::Fish place=1
+thing paid_back 368 400 row=1 says=tilo_came debt=Debt::Painter place=1
+thing post 352 272 look=CAPTAIN row=0 says=captain_at_the_gate place=2
+thing post 304 288 look=VILLAGE_FOLK row=2 says=guard_at_the_gate place=2
+thing post 272 256 look=VILLAGE_FOLK row=0 says=maud_and_the_blankets place=2
+thing post 384 288 look=VILLAGE_FOLK row=1 says=olaf_and_his_fork place=2
+thing paid_back 256 288 row=0 says=greta_came debt=Debt::Apple place=2
+thing paid_back 432 272 row=1 says=per_came debt=Debt::Fish place=2
+thing paid_back 416 240 row=1 says=tilo_came debt=Debt::Painter place=2

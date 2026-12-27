@@ -4,6 +4,7 @@
 struct Fighter { seat: i16 }
 let FIGHTERS = image("gfx/fighters.png", 32, 32);
 let FIGHTERS_MARN = image("gfx/fighters_marn.png", 32, 32);
+
 let SLASH = image("gfx/slash.png", 24, 32);
 let EMBERS = image("gfx/embers.png", 16, 16);
 let NUMBERS = image("gfx/digits.png", 8, 8);
