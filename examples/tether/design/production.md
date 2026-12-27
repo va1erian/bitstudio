@@ -26,14 +26,14 @@ So most frames have 8% left, and the worst has nothing. A trolley, a tide or a t
 
 *Measured* in step 1, by counting the clock of the consoles in the emulator from the start of a frame's work to its end. The
 level has another ground since, so the runs are not the same: before, the scripted run of 1576 frames; after, four
-runs that a search over buttons found, 3813 frames together.
+runs that a search over buttons found, 3813 frames together, and three more of 2509 frames after the last changes.
 
 | Work of a frame | Super Nintendo before | after | Mega Drive before | after |
 |---|---|---|---|---|
 | on average | 51% | 41% | 47% | 43% |
-| the worst | **101%** | **70%** | 80% | **74%** |
+| the worst | **101%** | **71%** | 80% | **74%** |
 
-So a Super Nintendo has 30% to spare in its worst frame, and a Mega Drive 26%. What helped:
+So a Super Nintendo has 29% to spare in its worst frame, and a Mega Drive 26%. What helped:
 
 | | |
 |---|---|
@@ -128,7 +128,7 @@ Each of these can turn out badly, so a room without pictures answers it before a
 
 | Question | Good enough | If not |
 |---|---|---|
-| Time: 25% to spare in today's level | on a Super Nintendo, in the worst frame | **answered:** [30%](#where-the-time-went) |
+| Time: 25% to spare in today's level | on a Super Nintendo, in the worst frame | **answered:** [29%](#where-the-time-went) |
 | **How long is a section, really?** | somebody who knows it does today's level in 30 to 40 seconds | the number of sections changes. There is room: 90 would be 46000 blocks |
 | **The last swing**, first as a picture and then as a room | five of five say what holds what, and let go within three minutes, and nobody was told | the robot's hand opens a little at the right moment |
 | The bowstring | after five minutes people aim with it | it throws straight up, and is a better jump |
@@ -163,6 +163,16 @@ glass is met over solid ground first, and only then over acid with drones around
 Step 1 answers it in the controls as well: the hook takes a hold that it misses by 7 pixels, drones
 have to be a little closer to hit, B counts when it comes too early, and after a fall one is back in 40 frames instead of
 60. The holds under the glass are wider on the new grid, 32 pixels apart instead of 40 to 48.
+
+**The same person after step 1: 40.6 seconds with one fall,** which is 2436 frames, instead of 59.4 with five. The gap after the
+third beacon cost no fall. Without the fall it is about 37, so the plan's numbers hold. The list showed two more faults, and both
+are gone:
+
+- **The fall.** A drone behind the robot threw it 75 pixels further on, over the edge that it was about to turn back from. A
+  blow now throws the robot back the way it came.
+- **A drone that could not be hit.** Before the third gap this person threw the hook flat at a drone five times, and lost
+  four seconds. The hook flew 22 pixels above it, and reaches 14. *A drone that one sees from a ledge flies at the
+  height of a flat throw from there,* which is the ground less 22 pixels, or at most 10 beside it.
 
 **How fast it can be done:** the search needs 10 to 18 seconds for a level that took this person 40. A run through a level that
 one knows by heart has far more in it than pars say, which is good for the race and for replays. Pars come from people.

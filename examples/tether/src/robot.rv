@@ -192,10 +192,12 @@ fn slip_by(edge: i16, x: i16, on_left: bool) -> bool {
     true
 }
 
-// Throws the robot back from a place.
+// Throws the robot back the way it came, where there most likely is ground, and not on into
+// the next gap. If it hardly moves, away from what hit it.
 fn hit_robot(from: fix) {
     let_go();
-    robot.dx = if robot.x < from { -3.0 } else { 3.0 };
+    let back = if robot.dx.abs() < 0.5 { robot.x < from } else { robot.dx > 0.0 };
+    robot.dx = if back { -3.0 } else { 3.0 };
     robot.dy = -3.0;
     robot.air = LATE;
     robot.jumps = false;

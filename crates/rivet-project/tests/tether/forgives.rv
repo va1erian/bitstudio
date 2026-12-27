@@ -16,6 +16,9 @@ system try_mistakes if game.mode == Mode::Play && !tried {
     // A jump a little and long after the hand was opened.
     log(if leaps(LATE) { 1 } else { 0 });
     log(if leaps(LATE + 1) { 0 } else { 2 });
+    // A drone behind a robot that moves on, and one beside a robot that stands.
+    log(if thrown(2.0) < 0.0 { 1 } else { 0 });
+    log(if thrown(0.0) < 0.0 { 0 } else { 2 });
     place_robot(home.x, home.y);
 }
 
@@ -51,6 +54,14 @@ fn catches(x: fix) -> bool {
     cable.hook = Hook::Flies;
     fly();
     cable.hook == Hook::Holds && !blocked(cable.x as i16, cable.y as i16)
+}
+
+// How fast the robot goes after a blow from its left.
+fn thrown(dx: fix) -> fix {
+    robot.x = 200.0;
+    robot.dx = dx;
+    hit_robot(190.0);
+    robot.dx
 }
 
 fn leaps(late: u8) -> bool {

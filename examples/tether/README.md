@@ -26,6 +26,7 @@ Small mistakes are forgiven, and a test keeps it so:
 | a leap up to 6 frames after B was let go | counts |
 | B up to 8 frames too early, after a blow or while the hook is still out | throws as soon as it can |
 | a hook that meets glass up to 7 pixels beside a hold | takes the hold |
+| a blow from a drone | throws the robot back the way it came |
 | a head or feet that miss an edge by up to 5 pixels | get around it |
 
 How it could become a game of an hour, with a story from start to end, is in

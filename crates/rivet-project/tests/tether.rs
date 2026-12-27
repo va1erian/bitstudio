@@ -197,7 +197,7 @@ fn small_mistakes_are_forgiven() {
     let folder = Checked::new("forgives.rv", FORGIVES);
     let mut machine = load(&folder.0, Target::Pc);
     begin(machine.as_mut());
-    assert_eq!(machine.take_log(), ["1", "2", "1", "2", "1", "2", "1", "2"]);
+    assert_eq!(machine.take_log(), ["1", "2"].repeat(5));
 
     let mut pad = Pad(0);
     pad.set(Button::Down, true);
