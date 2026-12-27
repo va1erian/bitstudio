@@ -52,7 +52,11 @@ fn __make_at(place: u16, i: u16) -> Entity {
     let way = __room_way[room];
     let mirror: u16 = if way & __MIRRORED != 0 { 0xFFFF } else { 0 };
     let at = __out_of(room, vec(__THING_X[i], __THING_Y[i], __THING_Z[i]));
-    __make(i, at, mirror, ((way & 3) as u16) << 14)
+    let made = __make(i, at, mirror, ((way & 3) as u16) << 14);
+    if __room_level[room] != 0 { return made; }
+    // Its function closed the room, so nobody would take it away later.
+    __despawn(made);
+    none
 }
 
 // Makes what comes near the camera and takes away what is far, a few in each frame, unless

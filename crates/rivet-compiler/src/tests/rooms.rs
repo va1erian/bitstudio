@@ -164,6 +164,23 @@ fn rooms_are_apart_and_things_go_with_theirs() {
 }
 
 #[test]
+fn nothing_is_left_of_a_room_that_its_own_things_closed() {
+    let level = "thing trap 1 0 2\nthing trap 2 0 2";
+    for close in ["space.close();", "space.remove(1);"] {
+        let source = format!(
+            "struct Trap {{}}
+             @place(always) fn trap(at: vec) -> Entity {{
+                 {close}
+                 spawn(Pos {{ at: at }}, Trap {{}})
+             }}
+             fn traps() {{ let mut n = 0; for (t: Trap) {{ n += 1; }} log(n as i32); }}"
+        );
+        let body = "traps(); space.close(); traps();";
+        assert_eq!(logs(level, &source, body), [0, 0], "{close}");
+    }
+}
+
+#[test]
 fn a_yaw_of_a_thing_is_turned_with_its_room() {
     let level = "thing post 1 0 2 yaw=1000";
     let post = "struct Post {} @place(always) fn post(at: vec, yaw: u16) { log(yaw as i32); }";
