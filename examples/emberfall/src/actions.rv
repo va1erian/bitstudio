@@ -121,6 +121,14 @@ fn vanish(someone: Entity) {
     someone.despawn();
 }
 
+// Whoever stands in a cell, or `none`.
+fn person_at(x: i16, y: i16) -> Entity {
+    for (e: Entity, at: At, Person) {
+        if at.column == x && at.row == y { return e; }
+    }
+    none
+}
+
 // Shakes the picture.
 fn shake(frames: i16) {
     for i in 0..frames {

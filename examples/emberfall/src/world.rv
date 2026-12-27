@@ -181,13 +181,8 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     place_party(x, y, dir);
     match area {
         Area::World => fill_world(),
-        Area::Village => fill_village(),
-        Area::House => fill_house(),
-        Area::Cave => fill_cave(),
-        Area::Mountains => fill_mountains(),
-        Area::Castle => fill_castle(),
         Area::Coast => fill_coast(),
-        Area::Haven => {}
+        _ => {}
     }
     things.open(AREA_MAPS[area]);
     if x == BESIDE_CRYSTAL { stand_by_crystal(); }
