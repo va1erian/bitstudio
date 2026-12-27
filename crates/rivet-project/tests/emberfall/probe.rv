@@ -34,7 +34,20 @@ fn all_standing() -> i32 {
     sum
 }
 
+// A player sees who is only a reflection, and moves the hand to the other one. The bot only
+// presses A, so its hand is there already.
+fn point_past_mirrors() {
+    let mut real = -1;
+    let mut mirrored = false;
+    for i in 0..foes.size {
+        if foes.glass[i] { mirrored = true; } else if foes.hp[i] > 0 { real = i; }
+    }
+    if !mirrored || real < 0 { return; }
+    for i in 0..party.size { orders.foe[i] = real; }
+}
+
 system report {
+    if view == View::Fight { point_past_mirrors(); }
     let area = here as i16;
     if view == View::Explore && !script.running {
         // Asked every time, so that what is seen stays up to date.

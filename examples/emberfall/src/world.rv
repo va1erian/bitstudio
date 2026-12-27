@@ -19,8 +19,8 @@ let FROZEN = tiles("gfx/frozen.png");
 let WATCHTOWER = tiles("gfx/watchtower.png");
 let BRIGHTHOLM = tiles("gfx/brightholm.png");
 let PARLOUR = tiles("gfx/parlour.png");
-let GLASS_ROAD = tiles("gfx/glassroad.png");
-let LAMP_HOUSE = tiles("gfx/lamphouse.png");
+let GLASS_ROAD = tiles("gfx/glass_road.png");
+let LAMP_HOUSE = tiles("gfx/lamp_house.png");
 // The fireplace of a house where no fire burns.
 let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
@@ -95,8 +95,8 @@ let WATCHTOWER_MAP = map("maps/watchtower.map");
 let CELLAR_MAP = map("maps/cellar.map");
 let BRIGHTHOLM_MAP = map("maps/brightholm.map");
 let PARLOUR_MAP = map("maps/parlour.map");
-let GLASS_ROAD_MAP = map("maps/glassroad.map");
-let LAMP_HOUSE_MAP = map("maps/lamphouse.map");
+let GLASS_ROAD_MAP = map("maps/glass_road.map");
+let LAMP_HOUSE_MAP = map("maps/lamp_house.map");
 
 // In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
 // and `Haven` that of Saltmere. The landing is there twice, at high

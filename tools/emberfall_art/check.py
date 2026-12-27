@@ -45,9 +45,9 @@ STAGES = {
     "bandit camp": (["peaks", "bandit_armed", "chief_armed", *PARTY], [PEAKS]),
     "brightholm": (["brightholm", "heroes", "bright_folk", "things"], [GLAZED, GARDEN]),
     "parlour": (["parlour", "heroes", "bright_hosts", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
-    "glass road": (["glassroad", "heroes", "den_folk", "things"], [LAND, GLAZED]),
+    "glass road": (["glass_road", "heroes", "den_folk", "things"], [LAND, GLAZED]),
     "house of the lamp": (
-        ["lamphouse", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
+        ["lamp_house", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
     "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, MOTHS]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
 }

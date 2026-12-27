@@ -4,21 +4,8 @@
 use rivet_machine::{Button, Pad};
 use rivet_project::Target;
 
-use super::bot::{Area, Bot, Place};
+use super::bot::{Area, Bot, Place, flag};
 use super::{chapter, opens_with};
-
-// Flags by their place in `Flag`, in `src/actions.rv`.
-const BRIGHT_SEEN: usize = 66;
-const MET_ORSOLA: usize = 67;
-const FLOORS: [usize; 4] = [70, 71, 72, 74];
-const LAMP_BEATEN: usize = 75;
-const LIGHT_CHOSEN: usize = 79;
-const LIGHT_UPPER: usize = 80;
-const LIGHT_LOWER: usize = 81;
-const MAP_SEEN: usize = 82;
-const LETTER_READ: usize = 83;
-const MIRROR_TURNED: usize = 84;
-const CHEST_LAMP: usize = 88;
 
 const ORSOLA: Place = Place(Area::Parlour(16), 6, 7);
 const ARCHIVE: Place = Place(Area::Parlour(19), 6, 7);
@@ -43,7 +30,7 @@ fn a_party_can_climb_to_the_great_lamp() {
     );
     bot.train();
     bot.visit(Place(Area::Brightholm, 19, 40));
-    assert!(bot.has(BRIGHT_SEEN), "nobody noticed the city");
+    assert!(bot.has(flag("BrightSeen")), "nobody noticed the city");
     // Without a word to Orsola the rope stays across the door.
     bot.visit(Place(Area::Brightholm, 19, 11));
     bot.tap(Button::Up);
@@ -51,25 +38,28 @@ fn a_party_can_climb_to_the_great_lamp() {
     bot.go_on();
     assert_eq!(bot.cell(), (19, 11), "the house of the lamp is open to all");
     bot.act_at(ORSOLA, Button::Up);
-    assert!(bot.has(MET_ORSOLA), "Orsola said nothing");
+    assert!(bot.has(flag("MetOrsola")), "Orsola said nothing");
     bot.act_at(Place(Area::Brightholm, 13, 41), Button::Up);
-    assert!(bot.has(MIRROR_TURNED), "the old mirror is stuck");
+    assert!(bot.has(flag("MirrorTurned")), "the old mirror is stuck");
 
     bot.visit(Place(Area::LampHouse, 7, 66));
     assert!(!bot.can_reach(10, 58), "the first door is open");
     turn(&mut bot, 3, 65);
-    assert!(bot.has(FLOORS[0]), "the first floor is dark");
+    assert!(bot.has(flag("LampFloor1")), "the first floor is dark");
     turn(&mut bot, 12, 54);
     bot.act_at(Place(Area::LampHouse, 6, 56), Button::Left);
-    assert!(bot.has(CHEST_LAMP), "the chest does not open for light");
+    assert!(
+        bot.has(flag("ChestLamp")),
+        "the chest does not open for light"
+    );
     assert!(!bot.can_reach(7, 46), "the second door is open");
     turn(&mut bot, 4, 54);
-    assert!(bot.has(FLOORS[1]), "the second floor is dark");
+    assert!(bot.has(flag("LampFloor2")), "the second floor is dark");
     turn(&mut bot, 7, 43);
-    assert!(!bot.has(FLOORS[2]), "one eye is enough");
+    assert!(!bot.has(flag("LampFloor3")), "one eye is enough");
     turn(&mut bot, 2, 39);
     bot.visit(Place(Area::LampHouse, 7, 41));
-    assert!(bot.has(FLOORS[2]), "the third floor is dark");
+    assert!(bot.has(flag("LampFloor3")), "the third floor is dark");
 
     // The straight ray opens the fourth door, and whoever goes there shuts it.
     bot.visit(Place(Area::LampHouse, 8, 28));
@@ -84,8 +74,8 @@ fn a_party_can_climb_to_the_great_lamp() {
     }
     bot.visit(Place(Area::LampHouse, 8, 27));
     bot.visit(Place(Area::LampHouse, 8, 20));
-    assert!(bot.has(FLOORS[3]), "the fourth floor is dark");
-    bot.fight_at(LAMPLIGHTER, LAMP_BEATEN);
+    assert!(bot.has(flag("LampFloor4")), "the fourth floor is dark");
+    bot.fight_at(LAMPLIGHTER, flag("LampBeaten"));
 }
 
 /// The boat goes to Brightholm once the Frostmark was seen, and back.
@@ -123,16 +113,19 @@ fn below_the_lamp() -> Bot {
 /// Settles it, and goes down for the map and the letter.
 fn end_the_chapter(bot: &mut Bot, upper: bool, lower: bool) {
     bot.act_at(ORSOLA_AT_THE_LAMP, Button::Up);
-    assert!(bot.has(LIGHT_CHOSEN), "Orsola does not see the light");
+    assert!(
+        bot.has(flag("LightChosen")),
+        "Orsola does not see the light"
+    );
     assert_eq!(
-        (bot.has(LIGHT_UPPER), bot.has(LIGHT_LOWER)),
+        (bot.has(flag("LightUpper")), bot.has(flag("LightLower"))),
         (upper, lower),
         "the light goes elsewhere"
     );
     bot.act_at(ARCHIVE, Button::Up);
-    assert!(bot.has(MAP_SEEN), "the archive has no map");
+    assert!(bot.has(flag("MapSeen")), "the archive has no map");
     bot.visit(Place(Area::Brightholm, 31, 30));
-    assert!(bot.has(LETTER_READ), "there was no letter");
+    assert!(bot.has(flag("LetterRead")), "there was no letter");
     // The way back to the boat stays open.
     bot.visit(Place(Area::GlassRoad, 16, 26));
 }

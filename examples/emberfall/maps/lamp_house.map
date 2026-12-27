@@ -1,5 +1,5 @@
 # Emberfall. Painted by tools/emberfall_art.
-# tiles gfx/lamphouse.png
+# tiles gfx/lamp_house.png
 map 32 144
 # snap 16
 . . . . . . . . . . 41 41 42 43 44 45 46 47 41 41 41 41 . . . . . . . . . .

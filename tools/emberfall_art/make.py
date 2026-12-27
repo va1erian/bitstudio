@@ -66,8 +66,8 @@ AREAS = {
     "cellar": (snow.CELLAR, FROST, HARBOUR),
     "brightholm": (bright, GLAZED, GARDEN),
     "parlour": (parlour, GLAZED, GARDEN),
-    "glassroad": (glassroad, LAND, GLAZED, PEOPLE),
-    "lamphouse": (lamphouse, GLAZED, GARDEN),
+    "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
+    "lamp_house": (lamphouse, GLAZED, GARDEN),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
