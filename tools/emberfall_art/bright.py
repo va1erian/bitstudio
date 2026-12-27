@@ -38,7 +38,7 @@ def glass_house(piece):
     return piece
 
 
-def terrace(kit, plan, floor="paving", back=BACK):
+def terrace(kit, plan, floor="flagstones", back=BACK):
     """The ground: paving, steps, walls and the floors of glass, and else nothing. Houses
     above the row `back` have the sky behind them."""
     picture = np.zeros((plan.shape[0] * 16, plan.shape[1] * 16), np.int32)

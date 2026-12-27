@@ -104,9 +104,10 @@ struct Walk { left: u8, dir: Dir }
 struct Person { look: u8, steps: u8 }
 // Nobody can walk here.
 struct Solid;
-// The scripts of a place: `a` pressed in front of it, or stepping on it.
-struct Talk { what: script }
-struct Tread { what: script }
+// The scripts of a place, which may be some cells wide and high: `a` pressed in front of
+// it, or stepping on it.
+struct Talk { what: script, wide: i16 = 1, high: i16 = 1 }
+struct Tread { what: script, wide: i16 = 1, high: i16 = 1 }
 // Walks about now and then.
 struct Wander { wait: u8 }
 // A hero behind the leader.
@@ -142,18 +143,19 @@ fn thing(image: image, frame: u8, x: i16, y: i16, what: script) -> Entity {
 }
 
 // An invisible place that can be looked at.
-fn spot(x: i16, y: i16, what: script) {
-    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what });
+fn spot(x: i16, y: i16, what: script) -> Entity {
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what })
 }
 
 // An invisible place that acts when the party steps on it.
-fn trap(x: i16, y: i16, what: script) {
-    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what });
+fn trap(x: i16, y: i16, what: script) -> Entity {
+    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what })
 }
 
-fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) {
+fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) -> Entity {
     let e = thing(THINGS, if is(flag) { 1 } else { 0 }, x, y, open_chest);
     e.add(Chest { item: item, gold: gold, flag: flag });
+    e
 }
 
 fn open_chest() {
@@ -169,10 +171,12 @@ fn open_chest() {
 
 // ---- Entering an area ----
 
+// What the map says is placed there comes last.
 fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
     here = area;
     burning = false;
+    things.clear();
     for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
     match area {
@@ -183,10 +187,10 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
         Area::Mountains => fill_mountains(),
         Area::Castle => fill_castle(),
         Area::Coast => fill_coast(),
-        Area::Haven => fill_haven(),
+        Area::Haven => {}
     }
-    let near = crystal_here();
-    if near >= 0 { place_crystal(CRYSTAL_X[near], CRYSTAL_Y[near], touch_crystal); }
+    things.open(AREA_MAPS[area]);
+    if x == BESIDE_CRYSTAL { stand_by_crystal(); }
     show_area();
 }
 
@@ -207,6 +211,19 @@ fn place_party(x: i16, y: i16, dir: Dir) {
     }
 }
 
+// A saved journey goes on beside the crystal of the area, which is there by now.
+let BESIDE_CRYSTAL: i16 = -1;
+
+fn stand_by_crystal() {
+    for (at: mut At, walk: mut Walk, person: Person, !Solid) {
+        at.x = near_crystal.x * 16;
+        at.y = near_crystal.y * 16;
+        at.column = near_crystal.x;
+        at.row = near_crystal.y;
+        walk.dir = near_crystal.dir;
+    }
+}
+
 fn seat_look(seat: i16) -> i16 {
     match hero.job[seat] { Job::Knight => 0, Job::Ranger => 1, Job::Mage => 2 }
 }
@@ -217,6 +234,7 @@ fn show_area() {
     screen.backdrop(color(0, 0, 0));
     aim_camera();
     scroll_area();
+    things.look(camera.x, camera.y);
     draw_area();
     view = View::Explore;
     play_song();
@@ -328,6 +346,7 @@ system follow_leader if view == View::Explore {
     if row > camera.row { camera.row = row; draw_row(row + 29); }
     if row < camera.row { camera.row = row; draw_row(row - 1); }
     scroll_area();
+    things.look(camera.x, camera.y);
     for (pos: mut Pos, at: At, !Person) {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;

@@ -18,6 +18,8 @@ enum Flag {
     ChestHaven1, ChestHaven2,
     // The man at the bridge in the mountains, and the bag behind a stone there.
     WatchBeaten, StoneSearched,
+    // For what is placed in a map: one that is never set, and one that nothing waits for.
+    Never, Always,
 }
 
 // Room for every `Flag`.

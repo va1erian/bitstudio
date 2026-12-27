@@ -37,7 +37,7 @@ fn go_outside() {
 fn fill_house() {
     trap(6, 11, go_outside);
     trap(7, 11, go_outside);
-    if house >= HAVEN_HOUSES { fill_haven_house(); } else { fill_city_house(); }
+    if house < HAVEN_HOUSES { fill_city_house(); }
 }
 
 fn fill_city_house() {

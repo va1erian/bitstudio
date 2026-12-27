@@ -21,7 +21,7 @@ def paint():
     kit = Kit(GLAZED, GARDEN, shades=SHADES)
     for name in (*HEWN, *FURNITURE):
         kit.piece(name, GLAZED, dither=0.0)
-    ground = terrace(kit, PLAN, "paving", 0)
+    ground = terrace(kit, PLAN, "flagstones", 0)
     shade = np.zeros(ground.shape, bool)
     shade[WALL : WALL + 4, 6:-6] = True
     kit.dots.darken(ground, shade)

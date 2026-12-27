@@ -1,0 +1,89 @@
+// What stands in the areas. The maps name these functions, and BitStudio's map editor
+// shows and moves what they make: `things.open` in `enter_area` reads the map.
+//
+// A place is a pixel of the area, of which only the cell counts. The rest of the line is
+// what the function asks for. Things that somebody could walk around, or that a script
+// calls from far away, are `always` there; all others come and go with the camera.
+//
+// `after` and `until` are flags: a thing is there once the first is set, and no longer when
+// the second is. While the camera is near it is asked again, so somebody can turn up; but
+// whoever has to go is taken away by a script. Houses share a map, so there `home` says
+// which `house` a thing is in.
+
+fn belongs(after: Flag, until: Flag, home: i16) -> bool {
+    (after == Flag::Always || is(after)) && !is(until) && (home < 0 || home == house)
+}
+
+// Someone who looks one way and says something. `row` is the row of the sheet they are in.
+@place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn someone(
+    x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
+    after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
+) -> Entity {
+    if !belongs(after, until, home) { return none; }
+    person(look, row, x >> 4, y >> 4, dir, says)
+}
+
+// The same, but they walk about, and wait up to `rest` frames for the first time.
+@place(near, look, (row * 6) as u8, -4, -16)
+fn stroller(
+    x: i16, y: i16, look: image, row: i16, says: script, rest: u8 = 60,
+    after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
+) -> Entity {
+    if !belongs(after, until, home) { return none; }
+    let e = person(look, row, x >> 4, y >> 4, Dir::Down, says);
+    e.add(Wander { wait: rest });
+    e
+}
+
+// A chest with an item, or with gold if there is any.
+@place(always, THINGS, 0, -8, -16)
+fn treasure(x: i16, y: i16, flag: Flag, item: Item = Item::Nothing, gold: i16 = 0, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    chest(x >> 4, y >> 4, item, gold, flag)
+}
+
+// Something with a picture of 32 pixels that stands in the way until a flag is set.
+@place(always, look, frame, -8, -16)
+fn object(
+    x: i16, y: i16, look: image, says: script, frame: u8 = 0,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !belongs(after, until, -1) { return none; }
+    thing(look, frame, x >> 4, y >> 4, says)
+}
+
+// Something in the picture that can be looked at, some cells wide and high.
+@place(near, EFFECTS, HAND, 0, 0)
+fn sight(x: i16, y: i16, says: script, wide: i16 = 1, high: i16 = 1, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    let e = spot(x >> 4, y >> 4, says);
+    e[Talk].wide = wide;
+    e[Talk].high = high;
+    e
+}
+
+// Cells that act when the party steps on them: a door, or the edge of an area.
+@place(always, EFFECTS, SPARKLES, 0, 0)
+fn way(
+    x: i16, y: i16, to: script, wide: i16 = 1, high: i16 = 1,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !belongs(after, until, -1) { return none; }
+    let e = trap(x >> 4, y >> 4, to);
+    e[Tread].wide = wide;
+    e[Tread].high = high;
+    e
+}
+
+// The crystal with this number: see `save.rv`. The party that comes back stands at its
+// left, or at its right if `side` is 1; from below, they would hide it.
+@place(always, CRYSTAL, 0, 0, -21)
+fn save_crystal(x: i16, y: i16, number: i16, side: i16 = -1, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    near_crystal.number = number;
+    near_crystal.x = (x >> 4) + side;
+    near_crystal.y = y >> 4;
+    near_crystal.dir = if side < 0 { Dir::Right } else { Dir::Left };
+    place_crystal(x >> 4, y >> 4, touch_crystal)
+}

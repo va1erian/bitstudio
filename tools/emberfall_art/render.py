@@ -40,6 +40,7 @@ import swatch  # noqa: E402
 import terrace  # noqa: E402
 import treasure  # noqa: E402
 import vistas  # noqa: E402
+import wayside  # noqa: E402
 import yard  # noqa: E402
 from costumes import dress  # noqa: E402
 from solids import UNIT  # noqa: E402
@@ -48,12 +49,14 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
-          **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS}
+          **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "world_ground": functools.partial(ground.land, "world"),
+          "green_ground": functools.partial(ground.land, "green"),
           "road_ground": functools.partial(ground.land, "road"),
-          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES}
+          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
+          **wayside.SURFACES}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES,

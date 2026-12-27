@@ -119,13 +119,18 @@ fn arrive() {
     let x = leader[At].column;
     let y = leader[At].row;
     for (e: Entity, at: At, tread: Tread) {
-        if at.column == x && at.row == y {
+        if covers(at.column, at.row, tread.wide, tread.high, x, y) {
             who = e;
             run(tread.what);
             return;
         }
     }
     meet_monsters(x, y);
+}
+
+// Whether a cell is one of those from a place on.
+fn covers(left: i16, top: i16, wide: i16, high: i16, x: i16, y: i16) -> bool {
+    x >= left && x < left + wide && y >= top && y < top + high
 }
 
 // `a` was pressed: whatever is in front of the leader runs its script. One can
@@ -140,7 +145,7 @@ fn look_ahead() {
         y += DIR_Y[dir];
     }
     for (e: Entity, at: At, talk: Talk) {
-        if at.column == x && at.row == y {
+        if covers(at.column, at.row, talk.wide, talk.high, x, y) {
             who = e;
             // Whoever is on the way to a cell gets there first.
             if e.has(Person) && e[Walk].left == 0 { e[Walk].dir = turned(dir); }

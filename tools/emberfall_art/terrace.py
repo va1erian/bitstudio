@@ -23,7 +23,7 @@ def deep(odd):
 
 # ---- Surfaces: they fill a picture whose middle is the origin ----
 
-def paving():
+def flagstones():
     """White slabs with a small stone of glass where four of them meet; it repeats after 32."""
     box(marble(0.55), (240, 400, 1), (0, 0, -3), bevel=0)
     for row in range(-4, 4):
@@ -256,4 +256,4 @@ def dune_grass():
 THINGS = {make.__name__: make for make in (
     glass_rail, newel, oculus, topiary, flower_tub, sundial, prism_lamp, heliostat, parasols, glass_pylon, glass_bench, shard,
     looking_glass, dune_grass)}
-SURFACES = {make.__name__: make for make in (mosaic, paving, terrace_wall, glass_steps, glass_way)}
+SURFACES = {make.__name__: make for make in (mosaic, flagstones, terrace_wall, glass_steps, glass_way)}
