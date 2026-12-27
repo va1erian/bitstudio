@@ -43,9 +43,18 @@ fn a_mesh_of_a_level_sees_a_lamp_from_its_place() {
 fn a_mesh_that_is_turned_sees_a_lamp_from_another_side() {
     // Its front is to the right, where the lamp is.
     let level = format!("{HALL}put crate 0 0 5 yaw=16384");
-    let start = format!("on start {{ space.open(L); {} }}", lamp([4.0, 0.0, 5.0]));
-    let recorder = ran(&level, &start, 1);
-    assert_eq!(calls(&recorder, HalOp::Lamp), [[0, 0, 256, 640, 31]]);
+    // So is that of one that a game draws, which is on its back besides.
+    let source = format!(
+        "let CRATE = mesh(\"crate.mesh\");
+         on start {{
+             space.open(L); {}
+             space.draw(CRATE, vec(0.0, 0.0, 5.0), 16384, 49152, 0, color(255, 255, 255));
+         }}",
+        lamp([4.0, 0.0, 5.0])
+    );
+    let recorder = ran(&level, &source, 1);
+    let found = calls(&recorder, HalOp::Lamp);
+    assert_eq!(found, [[0, -256, 0, 640, 31], [0, 0, 256, 640, 31]]);
 }
 
 #[test]

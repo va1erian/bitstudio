@@ -671,9 +671,10 @@ system lantern {
   whose corners are out of reach, a lamp in the middle is not seen at all.
 - **Any other mesh** gets one amount of light, for the distance of its middle, most of it on the side of the lamps.
 - Boards are not lit. Give them a `tint`.
+- In a mesh that is more than 120 units across, a reach below 8 is rough. Smaller meshes are exact enough for any.
 - Lamps shine through walls. Make lights that are always there with colours at the corners of a mesh,
   which take no time.
-- Meshes in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
+- Meshes of a level in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
   the list and of the time. Three lamps take a PlayStation no longer than one.
 
 ### Textures and boards
