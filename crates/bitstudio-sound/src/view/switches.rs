@@ -11,9 +11,9 @@ use super::SoundMsg;
 use super::list::Entry;
 use crate::model::{Instrument, Limit, Roll, limits};
 
-const COUNT: usize = Target::ALL.len();
+const COUNT: usize = Target::FLAT.len();
 
-/// What there is to say about each machine, in the order of [`Target::ALL`].
+/// What there is to say about each machine, in the order of [`Target::FLAT`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Remarks(pub [Remark; COUNT]);
 
@@ -35,7 +35,7 @@ impl Remarks {
             _ => Vec::new(),
         };
         let count = |limit| met.iter().filter(|(_, other)| *other == limit).count();
-        Remarks(Target::ALL.map(|target| {
+        Remarks(Target::FLAT.map(|target| {
             let own = Limit::ALL.into_iter().filter(|l| l.is_on(target));
             let counted = own.map(|limit| (limit, count(limit)));
             Remark {
@@ -49,7 +49,7 @@ impl Remarks {
     }
 
     pub fn on(&self, target: Target) -> &Remark {
-        let at = Target::ALL.iter().position(|other| *other == target);
+        let at = Target::FLAT.iter().position(|other| *other == target);
         &self.0[at.unwrap_or(0)]
     }
 }
@@ -69,13 +69,13 @@ impl<M: 'static> Default for Switches<M> {
 }
 
 impl<M: Clone + 'static> Switches<M> {
-    /// The buttons in the order of [`Target::ALL`].
+    /// The buttons in the order of [`Target::FLAT`].
     pub fn build(
         &self,
         map: impl Fn(SoundMsg) -> M + Clone + 'static,
     ) -> [Build<ToggleButton<M>, M>; COUNT] {
         std::array::from_fn(|at| {
-            let (target, map) = (Target::ALL[at], map.clone());
+            let (target, map) = (Target::FLAT[at], map.clone());
             toggle_button(target.title())
                 .on_toggle(move |_| map(SoundMsg::Hear(target)))
                 .bind(&self.buttons[at])
@@ -84,7 +84,7 @@ impl<M: Clone + 'static> Switches<M> {
 
     /// Marks the machine that is heard.
     pub fn hear(&self, target: Target) {
-        for (other, button) in Target::ALL.into_iter().zip(&self.buttons) {
+        for (other, button) in Target::FLAT.into_iter().zip(&self.buttons) {
             button.get().set_checked(other == target);
         }
     }
@@ -97,7 +97,7 @@ impl<M: Clone + 'static> Switches<M> {
             if old == new {
                 continue;
             }
-            let (title, button) = (Target::ALL[at].title(), self.buttons[at].get());
+            let (title, button) = (Target::FLAT[at].title(), self.buttons[at].get());
             button.set_text(&match new.problem {
                 Some(_) => format!("{title} !"),
                 None => title.to_owned(),

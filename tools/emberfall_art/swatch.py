@@ -80,6 +80,24 @@ def size(area):
     return columns * CELL, rows * CELL
 
 
+def noted(name):
+    """What is written down beside a render of a sheet: the kinds that it shows."""
+    return "\n".join("".join(map(str, row)) for row in sheet(SHEETS[name]).tolist()) + "\n"
+
+
+def note(name, renders):
+    """Writes down what the render `name` in the folder `renders` shows."""
+    (renders / f"{name}.txt").write_text(noted(name), "utf-8")
+
+
+def demand(name, renders):
+    """Stops if the render of a sheet is older than the plans. Once an area has a corner that it had
+    not before, the others have other places on the sheet, and all of the ground would be wrong."""
+    known = renders / f"{name}.txt"
+    if not known.exists() or known.read_text("utf-8") != noted(name):
+        raise SystemExit(f"The plans have changed since `{name}` was rendered. Render it again: make.py {name}")
+
+
 def laid(swatches, area, plan):
     """The ground of a whole plan, from the render of the sheet of its area."""
     number = {tuple(four): n for n, four in enumerate(fours(area))}

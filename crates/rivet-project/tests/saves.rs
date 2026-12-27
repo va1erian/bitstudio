@@ -95,14 +95,14 @@ fn a_reset_and_a_new_console_leave_the_saves_on_every_machine() {
     );
     let shown = |ones: &str| {
         let source = format!("on start {{ front.text(0, 1, \"{ones}\"); }}");
-        Target::ALL.map(|target| {
+        Target::FLAT.map(|target| {
             let mut machine = machine(&source, &Unsaved::new(), target);
             step(machine.as_mut(), 60);
             machine.picture().to_vec()
         })
     };
     let wanted = shown("YYYYYY");
-    for (target, wanted) in Target::ALL.into_iter().zip(wanted) {
+    for (target, wanted) in Target::FLAT.into_iter().zip(wanted) {
         let mut first = machine(&source, &Unsaved::new(), target);
         assert_eq!(first.take_save(), None);
         // A reset may come before the console has handed over anything.
@@ -131,7 +131,7 @@ fn a_reset_and_a_new_console_leave_the_saves_on_every_machine() {
 #[test]
 fn a_save_moves_from_machine_to_machine() {
     let source = format!("{RECORD} on start {{ for slot in 0..save.slots {{ keep(slot, 77); }} }}");
-    let saves = Target::ALL.map(|target| {
+    let saves = Target::FLAT.map(|target| {
         let mut machine = machine(&source, &Unsaved::new(), target);
         step(machine.as_mut(), 60);
         machine.reset();
@@ -195,7 +195,7 @@ fn memory_of_another_size_is_new_memory_on_every_machine() {
             if empty && keep(0, 5) && recall(0) == 5 {{ front.text(0, 0, \"FINE\"); }}
         }}"
     );
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut wanted = machine(
             "on start { front.text(0, 0, \"FINE\"); }",
             &Unsaved::new(),

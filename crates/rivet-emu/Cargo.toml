@@ -1,6 +1,6 @@
 [package]
 name = "rivet-emu"
-description = "Mega Drive and Super Nintendo ROMs as machines, on the jgenesis cores"
+description = "Console programs as machines, on the jgenesis and starpsx cores"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,6 +16,8 @@ snes-core.workspace = true
 snes-config.workspace = true
 jgenesis-common.workspace = true
 bincode.workspace = true
+starpsx-core.workspace = true
+tracing.workspace = true
 
 [lints]
 workspace = true

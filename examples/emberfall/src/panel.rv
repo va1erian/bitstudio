@@ -1,42 +1,52 @@
 // The windows of a fight: the foes, how the party is doing, and a line of words above.
 
 let PANEL_Y: i16 = 19;
+// How many foes have room in it.
+let FOE_LINES: i16 = 3;
 
+// Part by part, as those who fight move meanwhile: at once it takes four frames.
 fn draw_panel() {
     window(LEFT, PANEL_Y, 12, 8);
-    window(LEFT + 12, PANEL_Y, 20, 8);
     show_foes();
-    show_party();
-}
-
-// The foes that stand. In the light of a beacon one sees how much each has left.
-fn show_foes() {
-    paper(LEFT + 1, PANEL_Y + 1, 10, 6);
-    for i in 0..foes.size {
-        if foes.hp[i] <= 0 { continue; }
-        let y = PANEL_Y + 1 + i * LINE;
-        label(LEFT + 2, y, FOE_NAMES[foes.kind[i]]);
-        if foes.kind[i] == Foe::Vail {
-            label(LEFT + 2, y + 2 * LINE, "Book");
-            tally(LEFT + 6, y + 2 * LINE, villain.lines as i32, 2);
-        }
-        if is_book(i) || is_lender(i) {
-            label(LEFT + 2, y + LINE, if is_book(i) { "Lines" } else { "Lights" });
-            tally(LEFT + 7, y + LINE, foes.hp[i] as i32, 2);
-            continue;
-        }
-        if wards.beacon == 0 || foes.glass[i] { continue; }
-        if foes.size == 1 {
-            tally(LEFT + 2, y + LINE, foes.hp[i] as i32, 3);
-            gauge(LEFT + 6, y + LINE, 5, foes.hp[i], most_health(foes.kind[i]));
-        } else {
-            tally(LEFT + 8, y, foes.hp[i] as i32, 3);
-        }
+    window(LEFT + 12, PANEL_Y, 20, 8);
+    for i in 0..party.size {
+        wait(1);
+        show_hero(i);
     }
 }
 
-fn show_party() {
-    for i in 0..party.size { show_hero(i); }
+// The foes that stand, one in each turn. The last comes first, as the lines below belong
+// to a foe who stands alone.
+fn show_foes() {
+    for above in 0..FOE_LINES {
+        let i = FOE_LINES - 1 - above;
+        paper(LEFT + 1, PANEL_Y + 1 + i * LINE, 10, LINE);
+        if i >= foes.size || foes.hp[i] <= 0 { continue; }
+        show_foe(i);
+        wait(1);
+    }
+}
+
+// In the light of a beacon one sees how much a foe has left.
+fn show_foe(i: i16) {
+    let y = PANEL_Y + 1 + i * LINE;
+    label(LEFT + 2, y, FOE_NAMES[foes.kind[i]]);
+    if foes.kind[i] == Foe::Vail {
+        label(LEFT + 2, y + 2 * LINE, "Book");
+        tally(LEFT + 6, y + 2 * LINE, villain.lines as i32, 2);
+    }
+    if is_book(i) || is_lender(i) {
+        label(LEFT + 2, y + LINE, if is_book(i) { "Lines" } else { "Lights" });
+        tally(LEFT + 7, y + LINE, foes.hp[i] as i32, 2);
+        return;
+    }
+    if wards.beacon == 0 || foes.glass[i] { return; }
+    if foes.size == 1 {
+        tally(LEFT + 2, y + LINE, foes.hp[i] as i32, 3);
+        gauge(LEFT + 6, y + LINE, 5, foes.hp[i], most_health(foes.kind[i]));
+    } else {
+        tally(LEFT + 8, y, foes.hp[i] as i32, 3);
+    }
 }
 
 fn show_hero(i: i16) {
@@ -46,6 +56,7 @@ fn show_hero(i: i16) {
     tally(x + 4, y, hero.hp[i] as i32, 3);
     gauge(x + 8, y, 6, hero.hp[i], hero.most_hp[i]);
     if hero.most_mp[i] > 0 {
+        wait(1);
         tally(x + 14, y, hero.mp[i] as i32, 2);
         label(x + 16, y, "MP");
     }
@@ -58,6 +69,12 @@ fn note() {
     paper(LEFT + 1, 1, 30, LINE);
     pen_area(LEFT + 2, 1, 28, LINE);
     pen.fast = true;
+}
+
+// Names whom the hand points at. The hand is drawn anew in each turn, so this takes none.
+fn note_name(name: text) {
+    note();
+    label(LEFT + 2, 1, name);
 }
 
 // Says up to three texts, one after the other.

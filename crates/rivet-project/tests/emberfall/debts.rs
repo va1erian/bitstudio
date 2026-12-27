@@ -7,9 +7,6 @@ use rivet_project::Target;
 use super::bot::{self, Bot};
 use super::{main_file, opens_with, probed};
 
-// Flags of these chapters by their place in `Flag`, in `src/actions.rv`.
-const GATE_TRIED: usize = 55;
-
 /// The numbers a script logs, while the player says yes to everything.
 pub fn numbers(script: &str, wanted: usize) -> Vec<i32> {
     let opening = format!("enter_area(Area::Village, 21, 17, Dir::Up); lights_on(); {script}");
@@ -98,7 +95,10 @@ fn weak_party(opening: &str) -> Bot {
 fn whoever_listens_to_nobody_needs_no_fight() {
     let mut bot = weak_party("listen_to_nobody(); enter_area(Area::Mountains, 18, 15, Dir::Up);");
     bot.act_at(bot::SENTRIES, Button::Up);
-    assert!(bot.has(bot::SENTRY_BEATEN), "'carrot' is worth nothing");
+    assert!(
+        bot.has(bot::flag("SentryBeaten")),
+        "'carrot' is worth nothing"
+    );
     assert!(bot.can_reach(18, 12), "the way into the camp is barred");
 }
 
@@ -108,8 +108,8 @@ fn a_strong_hero_lifts_the_gate() {
     let might = all_have("Might", 18);
     let mut bot = weak_party(&format!("{might} enter_area(Area::Cave, 24, 19, Dir::Up);"));
     bot.act_at(bot::GATE, Button::Up);
-    assert!(bot.has(GATE_TRIED) && bot.has(bot::GATE_OPEN));
-    assert!(!bot.has(bot::CHEST_KEY));
+    assert!(bot.has(bot::flag("GateTried")) && bot.has(bot::flag("GateOpen")));
+    assert!(!bot.has(bot::flag("ChestKey")));
     assert!(bot.can_reach(24, 17), "the gate still stands");
 }
 
@@ -125,7 +125,7 @@ fn the_king_sends_for_a_third() {
     bot.go_on();
     assert_eq!(bot.state.party, 2);
     bot.act_at(bot::KING, Button::Up);
-    assert!(bot.has(bot::HAS_BOAT), "the king kept his boat");
+    assert!(bot.has(bot::flag("HasBoat")), "the king kept his boat");
     assert_eq!(bot.state.party, 3);
     assert_eq!(bot.state.level, 5, "Finn has the lowest level of them");
 }

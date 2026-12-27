@@ -98,14 +98,8 @@ fn steward() {
     if !last_words(Folk::Wynn) { steward_greets(); }
     if !ask("Rest in the guest room?") { return; }
     talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
-    heal_party();
     play(HEAL);
-    trip.area = Area::Castle;
-    trip.x = 4;
-    trip.y = 26;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_guest_room);
+    wake_at(Area::Castle, 4, 26, Dir::Down, after_guest_room);
 }
 
 fn steward_greets() {

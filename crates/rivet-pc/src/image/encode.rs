@@ -1,6 +1,7 @@
 //! Writing the little-endian file format.
 
-use rivet_mir::assets::{Assets, Canvas, SpriteImage};
+use rivet_mir::Kind;
+use rivet_mir::assets::{Assets, Canvas, Glyphs, SpriteImage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 
 use super::{Image, MAGIC, VERSION};
@@ -66,6 +67,11 @@ impl Writer {
         self.list(&assets.lines, |w, &line| w.u16(line));
     }
 
+    fn glyphs(&mut self, glyphs: &Glyphs) {
+        self.bytes(&glyphs.pictures);
+        self.list(&glyphs.palette, |w, &c| w.u16(c));
+    }
+
     fn instrument(&mut self, instrument: &Timbre) {
         match instrument {
             Timbre::Noise => self.u8(0),
@@ -121,7 +127,8 @@ impl Image {
     /// The contents of the `.rvx` file for this program.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut w = Writer::default();
-        w.0.extend_from_slice(&MAGIC);
+        let magic = MAGIC.iter().find(|(target, _)| *target == self.target);
+        w.0.extend(magic.iter().flat_map(|(_, magic)| magic));
         w.u16(VERSION);
         w.bytes(self.title.as_bytes());
         w.list(&self.files, |w, f| w.bytes(f.as_bytes()));
@@ -149,7 +156,10 @@ impl Image {
             w.u16(entry.at.file);
             w.u32(entry.at.line);
         });
-        w.assets(&self.assets);
+        match self.target.kind() {
+            Kind::Flat => w.assets(&self.assets),
+            Kind::Space => w.glyphs(&self.assets.glyphs),
+        }
         w.0
     }
 }

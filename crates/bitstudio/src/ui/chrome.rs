@@ -242,6 +242,7 @@ fn run_menu(m: &mut MenuScope<'_>) {
     m.radio(menu_id(Cmd::TargetPc), "Target: PC", false);
     m.radio(menu_id(Cmd::TargetMegaDrive), "Target: Mega Drive", false);
     m.radio(menu_id(Cmd::TargetSnes), "Target: Super Nintendo", false);
+    m.radio(menu_id(Cmd::TargetPs1), "Target: PlayStation", false);
     m.separator();
     item(
         m,

@@ -170,15 +170,13 @@ let COULD_HAVE_BEEN: [text; 7] = [
 ];
 // More letters than on four lines have no room in the memory of a Mega Drive.
 let PAGE_ROWS: i16 = 4;
-let PAGE_Y: i16 = 8;
+let PAGE_Y: i16 = 5;
 let MOST_PAID: i16 = 7;
 
 fn read_new_notebook() {
     fade_out();
     // By the fire, where the old one was read.
     show_menu();
-    // Whoever sits there would look through the lines that are struck out.
-    break_camp();
     back.clear();
     back.scroll(0, 0);
     for i in 0..KEEPERS {
@@ -188,6 +186,7 @@ fn read_new_notebook() {
     read_what_is_paid();
     read_next_time();
     fade_out();
+    break_camp();
 }
 
 fn read_what_is_paid() {
@@ -216,10 +215,10 @@ fn read_next_time() {
 fn note_down(title: text, row: i16, words: text) {
     if row % PAGE_ROWS == 0 {
         if row > 0 { turn_page(); }
-        window(LEFT, 0, 32, 28);
+        window(LEFT, 0, 32, CAMP_Y);
         // The new letters take the place of the old ones, which have to be gone by then.
         wait(2);
-        label(LEFT + 2, 4, title);
+        label(LEFT + 2, 2, title);
     }
     label(LEFT + 3, PAGE_Y + row % PAGE_ROWS * LINE, words);
 }
@@ -242,19 +241,40 @@ fn list_paid() -> i16 {
     count
 }
 
-// The first picture is the last one. Then one is back at the gate: the walk has no end.
+let END_WIDE: i16 = 28;
+let END_HIGH: i16 = 7;
+let END_Y: i16 = 2;
+
+// There is a star that was not there in the first picture, and one still sees it by day. Embers
+// go up from their fire.
+system draw_dawn if view == View::Nothing && camping && scenery == Scene::Dawn {
+    let time = (screen.ticks >> 3) as i16;
+    screen.draw(EFFECTS, SPARKLES + (time >> 1 & 1) as u8, LEFT * 8 + 40, 84, 0);
+    for i in 0..3 {
+        let up = ((screen.ticks >> 1) as i16 + i * 32) % 96;
+        screen.draw(EFFECTS, SPARK, LEFT * 8 + 120 + (sin((up * 3 + i * 80) as u8) * 5.0) as i16, 164 - up, 0);
+    }
+}
+
+// The first picture is the last one, in the morning. They have sat down where they stood. Then one is back at the gate: the walk has no end.
 fn the_end() {
     view = View::Nothing;
     for (pos: mut Pos, At) { pos.x = -64.0; }
     clear_front();
-    show_scene(Scene::Title);
+    show_scene(Scene::Dawn);
     play_music(ENDING_SONG);
-    window(LEFT + 9, 11, 14, 5);
-    centred(13, "The end");
+    camping = true;
+    sit_at_fire(10);
     fade_in();
+    wait(120);
+    for x in 0..END_WIDE {
+        for y in 0..END_HIGH { front.put(LEFT + 2 + x, END_Y + y, THE_END.at(y * END_WIDE + x)); }
+        if x & 1 == 0 { wait(1); }
+    }
     wait(120);
     turn_page();
     fade_out();
+    break_camp();
     front.clear();
     // It goes on with this song, until one leaves.
     show_area();

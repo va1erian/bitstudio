@@ -104,6 +104,8 @@ def ui():
     row += [CURSOR, MORE, gauge(8), gauge(4), gauge(0), blank(8, 8, "paper")]
     # The corners beside the shadow, for windows with nothing to see behind them.
     row += [np.where(corner > 0, corner, INDEX["ink"]) for corner in (row[2], row[6])]
+    # What is seen through an open door.
+    row.append(blank(8, 8, "ink"))
     return np.hstack(row)
 
 

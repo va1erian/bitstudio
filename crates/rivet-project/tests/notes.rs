@@ -67,7 +67,7 @@ fn an_unset_sound_is_silent() {
     let files = Unsaved::from([("src/sound.snd".into(), Vec::new())]);
     let code = "struct Foe { cry: sound, theme: music }
         on start { let foe = spawn(Foe {}); play(foe[Foe].cry); play_music(foe[Foe].theme); }";
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(code, &files, target);
         let mut audio = Vec::new();
         for frame in 0..60 {
@@ -115,7 +115,7 @@ fn a_track_that_names_129_drums_is_an_error_at_its_notes() {
     }
     sounds += &format!("sound ROLL {{\n notes: \"{}\" }}", notes.join(" "));
     // The Super Nintendo too, so that a program builds for all machines or none.
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let wanted = "src/sound.snd:131:9: a track names at most 128 different instruments";
         assert_eq!(problems(sounds.clone(), target), [wanted]);
     }

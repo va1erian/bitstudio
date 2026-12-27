@@ -17,6 +17,8 @@ let CURSOR: tile = UI + 9;
 let MORE: tile = UI + 10;
 let BAR: tile = UI + 11;
 let PAPER: tile = UI + 14;
+// The dark behind an open door.
+let DOORWAY: tile = UI + 17;
 
 // How far lines are apart, and how high a window with so many of them is.
 let LINE: i16 = 2;
@@ -187,8 +189,13 @@ fn write(words: text) {
 fn type_letter(code: u8) {
     front.write_letter(corner.x * 8 + pen.x, corner.y + pen.y, code);
     pen.x += letter_width(code);
-    if pen.fast { return; }
     pen.typed += 1;
+    if pen.fast {
+        // A whole line at once takes a Super Nintendo three frames, and in a fight others
+        // move meanwhile. Beside them it has time for so many letters in one.
+        if view == View::Fight && pen.typed & 3 == 0 { wait(1); }
+        return;
+    }
     if pen.typed & 3 == 0 { play(LETTER); }
     // Holding a button hurries the text.
     if !pad.b && !pad.a && !pad.c || pen.typed & 3 == 0 { wait(1); }

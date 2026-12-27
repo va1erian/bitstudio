@@ -113,9 +113,9 @@ fn a_loaded_journey_can_be_played_to_the_flame() {
     bot.reset();
     bot.go_on();
     assert_eq!(bot.state.party, 3);
-    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
+    bot.fight_at(bot::WYRM, bot::flag("WyrmBeaten"));
     bot.act_at(bot::BRAZIER, Button::Up);
-    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
+    assert!(bot.has(bot::flag("FlameBack")), "the brazier is still cold");
 }
 
 /// A new game beside a saved one is offered an empty slot, and leaves the other alone

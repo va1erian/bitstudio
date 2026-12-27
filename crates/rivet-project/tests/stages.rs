@@ -104,7 +104,7 @@ fn each_stage_has_its_own_tiles_and_colours() {
         ("sun.png".into(), picture(8, 8, 60)),
         ("moon.png".into(), picture(8, 8, 160)),
     ]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let mut machine = machine(PROGRAM, &files, target);
         for (frames, tiles, sprite) in [(30, 0, 60), (35, 100, 160), (40, 0, 60)] {
@@ -142,7 +142,7 @@ fn lines_stay_through_a_change_of_stage() {
         ("day.png".into(), picture(24, 8, 0)),
         ("night.png".into(), picture(24, 8, 100)),
     ]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let after = |change: &str, frames: u32| {
             let mut machine = machine(&source.replace("CHANGE", change), &files, target);
@@ -223,7 +223,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
         ("noise.png".into(), noise()),
         ("day.png".into(), picture(24, 8, 0)),
     ]);
-    let mut machines = Target::ALL.map(|target| machine(program, &files, target));
+    let mut machines = Target::FLAT.map(|target| machine(program, &files, target));
     let mut seen = Vec::new();
     for frames in [50, 90, 110] {
         let pictures = machines.each_mut().map(|machine| {
@@ -233,7 +233,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
             let pixels = rows.flat_map(|row| row[..256 * 4].chunks(4));
             pixels.map(|p| p[0] > 128).collect::<Vec<bool>>()
         });
-        for (target, picture) in Target::ALL.iter().zip(&pictures) {
+        for (target, picture) in Target::FLAT.iter().zip(&pictures) {
             let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
             assert_eq!(wrong, None, "after {frames} on {}", target.title());
         }
@@ -279,7 +279,7 @@ fn a_program_may_have_128_stages() {
         change(100),
         change(127)
     );
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let mut machine = machine(&source, &files, target);
         for (frames, stage) in [(30, 0), (40, 64), (40, 100), (40, 127)] {
@@ -300,7 +300,7 @@ fn problems_of(count: usize) -> Vec<Vec<String>> {
         let problems = project.check(target, &files).expect_err("too many stages");
         problems.iter().map(ToString::to_string).collect()
     };
-    Target::ALL.map(lines).to_vec()
+    Target::FLAT.map(lines).to_vec()
 }
 
 #[test]
@@ -368,14 +368,9 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
             let built = common::game(&program, &files, target).footprint;
             let built = built.expect("a console");
             let tiles = built.area(Memory::Tiles).expect("it has tiles");
-            let note =
-                format!("Room for letters: 111 of 200 tiles in stage `{tightest}`, the tightest");
-            assert_eq!(
-                tiles.note.as_deref(),
-                Some(note.as_str()),
-                "{}",
-                target.title()
-            );
+            let remarks: Vec<_> = tiles.remarks.iter().map(|r| r.value.clone()).collect();
+            let wanted = format!("111 of 200 tiles in `{tightest}`");
+            assert_eq!(remarks, [wanted], "{}", target.title());
         }
     }
 }
@@ -383,7 +378,7 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
 /// What is wrong with a program, on each machine.
 fn problems(program: &str, mut files: Unsaved) -> [Vec<String>; 3] {
     files.insert("src/main.rv".into(), program.into());
-    Target::ALL.map(|target| {
+    Target::FLAT.map(|target| {
         let found = common::project(&files).check(target, &files);
         let found = found.expect_err("it has a problem");
         found.iter().map(ToString::to_string).collect()

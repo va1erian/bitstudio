@@ -108,7 +108,7 @@ fn check_sprite(target: Target, packed: &Packed, id: SpriteId, source: &Picture)
 fn tile_sheets_and_sprites_come_back_as_drawn() {
     let tiles = [pattern(48, 24, 0), pattern(16, 16, 5)];
     let sizes = [(8, 8), (16, 16), (24, 40), (40, 8), (64, 64), (56, 24)];
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let mut sets = vec![packer.tiles("a", &tiles[0]).unwrap()];
         let sprites: Vec<_> = sizes
@@ -150,7 +150,7 @@ fn identical_frames_share_tiles_and_blank_frames_keep_their_pieces() {
             shade(1 + x % 32 / 8)
         }
     });
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let id = packer.sprite("s", &source, 32, 40).unwrap();
         let packed = packer.finish().unwrap();

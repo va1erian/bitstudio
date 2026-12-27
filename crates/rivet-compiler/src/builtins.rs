@@ -1,6 +1,6 @@
 //! The names that come with the language and are not in the prelude.
 
-use rivet_mir::HalOp;
+use rivet_mir::{HalOp, Kind};
 
 /// A suggestion for tools that complete code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +11,8 @@ pub struct Completion {
     pub word: &'static str,
     /// A signature or a short explanation.
     pub detail: &'static str,
+    /// The kind of project it is in, unless it is in both.
+    pub kind: Option<Kind>,
 }
 
 const fn word(owner: &'static str, word: &'static str, detail: &'static str) -> Completion {
@@ -18,6 +20,27 @@ const fn word(owner: &'static str, word: &'static str, detail: &'static str) -> 
         owner,
         word,
         detail,
+        kind: None,
+    }
+}
+
+/// A word of 2D projects.
+const fn flat(owner: &'static str, word: &'static str, detail: &'static str) -> Completion {
+    Completion {
+        owner,
+        word,
+        detail,
+        kind: Some(Kind::Flat),
+    }
+}
+
+/// A word of 3D projects.
+const fn space(owner: &'static str, word: &'static str, detail: &'static str) -> Completion {
+    Completion {
+        owner,
+        word,
+        detail,
+        kind: Some(Kind::Space),
     }
 }
 
@@ -67,6 +90,8 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("gradient", "__gradient"),
     ("bar", "__bar"),
     ("stage", "__stage"),
+    ("text", "__screen_text"),
+    ("number", "__screen_number"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -101,74 +126,81 @@ const BUTTONS: [&str; 8] = ["up", "down", "left", "right", "a", "b", "c", "start
 
 /// What tools offer besides the program's own names.
 pub const COMPLETIONS: &[Completion] = &[
-    word("front", "put", "(x, y, tile)"),
-    word("front", "get", "(x, y) -> tile"),
-    word("front", "fill", "(x, y, w, h, tile)"),
-    word("front", "clear", "()"),
-    word("front", "text", "(x, y, text)"),
-    word("front", "write", "(x in pixels, y, text) -> i16"),
-    word("front", "write_letter", "(x in pixels, y, code: u8) -> i16"),
-    word(
+    flat("front", "put", "(x, y, tile)"),
+    flat("front", "get", "(x, y) -> tile"),
+    flat("front", "fill", "(x, y, w, h, tile)"),
+    flat("front", "clear", "()"),
+    flat("front", "text", "(x, y, text)"),
+    flat("front", "write", "(x in pixels, y, text) -> i16"),
+    flat("front", "write_letter", "(x in pixels, y, code: u8) -> i16"),
+    flat(
         "front",
         "write_number",
         "(x in pixels, y, value: i32) -> i16",
     ),
-    word("front", "number", "(x, y, value: i32, digits)"),
-    word("front", "map", "(x, y, map, tiles)"),
-    word("front", "scroll", "(x, y)"),
-    word("front", "scroll_lines", "(y, h, x), for this frame"),
-    word("front", "wave", "(y, h, wave, phase: u16), for this frame"),
-    word("front", "canvas", "(x, y)"),
-    word("canvas", "width", "i16"),
-    word("canvas", "height", "i16"),
-    word("canvas", "clear", "()"),
-    word("canvas", "ready", "() -> bool"),
-    word("canvas", "edge", "(x0, y0, x1, y1)"),
-    word("canvas", "fill", "(ink: u8)"),
-    word("canvas", "swap", "(ink: u8, other: u8)"),
-    word("canvas", "rect", "(x, y, w, h, ink: u8)"),
-    word("canvas", "line", "(x0, y0, x1, y1, ink: u8)"),
-    word("canvas", "triangle", "(x0, y0, x1, y1, x2, y2, ink: u8)"),
-    word("canvas", "quad", "(x0, y0, .., x3, y3, ink: u8)"),
-    word("canvas", "camera", "(turn: u8, tilt: u8, distance: fix)"),
-    word("canvas", "point", "(n: u8, x: fix, y: fix, z: fix)"),
-    word("canvas", "row", "(n: u8, count: u8, x, y, z, dx, dy, dz)"),
-    word("canvas", "x", "(n: u8) -> i16"),
-    word("canvas", "y", "(n: u8) -> i16"),
-    word("canvas", "depth", "(n: u8) -> fix"),
-    word("canvas", "face", "(a: u8, b: u8, c: u8, d: u8, ink: u8)"),
-    word(
+    flat("front", "number", "(x, y, value: i32, digits)"),
+    flat("front", "map", "(x, y, map, tiles)"),
+    flat("front", "scroll", "(x, y)"),
+    flat("front", "scroll_lines", "(y, h, x), for this frame"),
+    flat("front", "wave", "(y, h, wave, phase: u16), for this frame"),
+    flat("front", "canvas", "(x, y)"),
+    flat("canvas", "width", "i16"),
+    flat("canvas", "height", "i16"),
+    flat("canvas", "clear", "()"),
+    flat("canvas", "ready", "() -> bool"),
+    flat("canvas", "edge", "(x0, y0, x1, y1)"),
+    flat("canvas", "fill", "(ink: u8)"),
+    flat("canvas", "swap", "(ink: u8, other: u8)"),
+    flat("canvas", "rect", "(x, y, w, h, ink: u8)"),
+    flat("canvas", "line", "(x0, y0, x1, y1, ink: u8)"),
+    flat("canvas", "triangle", "(x0, y0, x1, y1, x2, y2, ink: u8)"),
+    flat("canvas", "quad", "(x0, y0, .., x3, y3, ink: u8)"),
+    flat("canvas", "camera", "(turn: u8, tilt: u8, distance: fix)"),
+    flat("canvas", "point", "(n: u8, x: fix, y: fix, z: fix)"),
+    flat("canvas", "row", "(n: u8, count: u8, x, y, z, dx, dy, dz)"),
+    flat("canvas", "x", "(n: u8) -> i16"),
+    flat("canvas", "y", "(n: u8) -> i16"),
+    flat("canvas", "depth", "(n: u8) -> fix"),
+    flat("canvas", "face", "(a: u8, b: u8, c: u8, d: u8, ink: u8)"),
+    flat(
         "canvas",
         "swap_face",
         "(a: u8, b: u8, c: u8, d: u8, ink: u8, other: u8)",
     ),
-    word("canvas", "wire", "(a: u8, b: u8, ink: u8)"),
+    flat("canvas", "wire", "(a: u8, b: u8, ink: u8)"),
     word("screen", "width", "i16"),
     word("screen", "height", "i16"),
     word("screen", "ticks", "u16"),
-    word("screen", "fade", "(level: u8)"),
-    word("screen", "backdrop", "(color)"),
-    word("screen", "gradient", "(gradient, from: i16)"),
-    word("screen", "bar", "(gradient, y), for this frame"),
-    word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
-    word("screen", "stage", "(stage)"),
-    word("save", "slots", "u8"),
-    word("save", "found", "(slot: u8, version: u8) -> bool"),
-    word("save", "begin", "(slot: u8, version: u8)"),
-    word("save", "open", "(slot: u8, version: u8) -> bool"),
-    word("save", "flag", "(value: bool) -> bool"),
-    word("save", "byte", "(value: u8) -> u8"),
-    word("save", "word", "(value: i16) -> i16"),
-    word("save", "long", "(value: i32) -> i32"),
-    word("save", "end", "() -> bool"),
-    word("things", "open", "(map)"),
-    word("things", "look", "(x, y), the corner of the screen"),
-    word("things", "clear", "()"),
-    word("things", "count", "(map, thing) -> i32"),
+    flat("screen", "fade", "(level: u8)"),
+    flat("screen", "backdrop", "(color)"),
+    flat("screen", "gradient", "(gradient, from: i16)"),
+    flat("screen", "bar", "(gradient, y), for this frame"),
+    flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
+    flat("screen", "stage", "(stage)"),
+    space("screen", "text", "(x, y, text), for this frame"),
+    space(
+        "screen",
+        "number",
+        "(x, y, value: i32, digits), for this frame",
+    ),
+    flat("save", "slots", "u8"),
+    flat("save", "found", "(slot: u8, version: u8) -> bool"),
+    flat("save", "begin", "(slot: u8, version: u8)"),
+    flat("save", "open", "(slot: u8, version: u8) -> bool"),
+    flat("save", "flag", "(value: bool) -> bool"),
+    flat("save", "byte", "(value: u8) -> u8"),
+    flat("save", "word", "(value: i16) -> i16"),
+    flat("save", "long", "(value: i32) -> i32"),
+    flat("save", "end", "() -> bool"),
+    flat("things", "open", "(map)"),
+    flat("things", "look", "(x, y), the corner of the screen"),
+    flat("things", "clear", "()"),
+    flat("things", "count", "(map, thing) -> i32"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
     word("target", "snes", "bool"),
+    word("target", "ps1", "bool"),
     word("pad", "up", "bool"),
     word("pad", "down", "bool"),
     word("pad", "left", "bool"),
@@ -182,42 +214,51 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "random", "(n: u16) -> u16"),
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
-    word("", "touching", "(a: Entity, b: Entity) -> bool"),
+    flat("", "touching", "(a: Entity, b: Entity) -> bool"),
     word("", "run", "(script)"),
     word("", "wait", "(frames: u16), not in a system"),
-    word("", "letter", "(code: u8) -> tile"),
-    word("", "letter_width", "(code: u8) -> i16"),
-    word("", "play", "(sound)"),
-    word("", "play_music", "(music)"),
-    word("", "stop_music", "()"),
+    flat("", "letter", "(code: u8) -> tile"),
+    flat("", "letter_width", "(code: u8) -> i16"),
+    flat("", "play", "(sound)"),
+    flat("", "play_music", "(music)"),
+    flat("", "stop_music", "()"),
     word("", "log", "(value: i32)"),
     word("", "color", "(r, g, b) -> color"),
-    word(
+    flat(
         "",
         "image",
         "(path, width, height), as the value of a `let`",
     ),
-    word("", "tiles", "(path), as the value of a `let`"),
-    word("", "map", "(path), as the value of a `let`"),
-    word("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
-    word("", "gradient", "(line, color, line, color, ..) -> gradient"),
-    word("", "wave", "(size, period) -> wave"),
-    word("", "blank", "tile"),
-    word("", "Pos", "{ x: fix, y: fix }"),
-    word("", "Sprite", "{ image, frame: u8, flip: u8 }"),
-    word("", "Hitbox", "{ w: fix, h: fix }"),
-    word("", "Depth", "{ feet: i16 }"),
-    word("", "front", "the playfield in front"),
-    word("", "back", "the playfield behind"),
-    word("", "canvas", "the bitmap to draw into"),
+    flat("", "tiles", "(path), as the value of a `let`"),
+    flat("", "map", "(path), as the value of a `let`"),
+    flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
+    flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
+    flat("", "wave", "(size, period) -> wave"),
+    flat("", "blank", "tile"),
+    flat("", "Pos", "{ x: fix, y: fix }"),
+    flat("", "Sprite", "{ image, frame: u8, flip: u8 }"),
+    flat("", "Hitbox", "{ w: fix, h: fix }"),
+    flat("", "Depth", "{ feet: i16 }"),
+    flat("", "front", "the playfield in front"),
+    flat("", "back", "the playfield behind"),
+    flat("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
-    word("", "save", "the saved games"),
-    word("", "things", "what is placed in the level"),
+    flat("", "save", "the saved games"),
+    flat("", "things", "what is placed in the level"),
     word("", "script", "the running script"),
     word("", "pad", "the first pad"),
     word("", "pad2", "the second pad"),
     word("", "target", "the machine compiled for"),
 ];
+
+/// The kind of project that `owner.word`, or `word` alone if `owner` is empty, is in,
+/// if it is not in both.
+pub fn kind_of(owner: &str, word: &str) -> Option<Kind> {
+    // `back` has all that `front` has.
+    let owner = if owner == "back" { "front" } else { owner };
+    let mut words = COMPLETIONS.iter();
+    words.find(|c| c.owner == owner && c.word == word)?.kind
+}
 
 /// Whether `name` is an object such as `screen`.
 pub fn is_object(name: &str) -> bool {
@@ -282,6 +323,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "effect" => HalOp::Effect,
         "song" => HalOp::Song,
         "log" => HalOp::Log,
+        "letter" => HalOp::Letter,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

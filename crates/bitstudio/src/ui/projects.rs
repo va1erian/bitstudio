@@ -86,6 +86,7 @@ impl Studio {
         self.say(&format!("{}: {}", project.manifest.title, root.display()));
         ui.set_window_title(&format!("{} - BitStudio", project.manifest.title));
         self.project = Some(project);
+        self.show_target();
         self.settings.remember(&root);
         self.keep_settings();
         self.refresh_tree();
@@ -101,6 +102,7 @@ impl Studio {
         self.stop_game();
         self.widgets.game.get().clear();
         self.project = None;
+        self.show_target();
         self.close_all_tabs();
         self.breakpoints.clear();
         self.forget_debugging();
@@ -141,7 +143,10 @@ impl Studio {
             return;
         };
         match Project::open(&root) {
-            Ok(project) => self.project = Some(project),
+            Ok(project) => {
+                self.project = Some(project);
+                self.show_target();
+            }
             Err(problem) => self.log(problem.to_string()),
         }
     }

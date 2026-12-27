@@ -169,9 +169,16 @@ def wooded(tone, row, size, seed):
         x += chance.uniform(3, 8) * size
 
 
-def ledge():
+def morning(x, row):
+    """The sun is not up yet, and one sees where it will be."""
+    away = np.abs((x - 196 + WIDTH / 2) % WIDTH - WIDTH / 2) / WIDTH
+    long = rolling(x, row * 3 + 120, 43, 1, 3) * 0.05
+    return ramp((np.maximum(row, 0) / GLOW) ** 1.1 * (1.10 - away * 0.62) + long, "w2 w2 w3 w3 h4 fw fw")
+
+
+def ledge(rock="n0", grass="g2"):
     """The rock on which the heroes stand, with grass on it."""
-    look, turf = material("ledge", tuple(paint("n0") * 1.6), 0.95), material("top", tuple(paint("g2") * 0.72), 0.9)
+    look, turf = material("ledge", tuple(paint(rock) * 1.6), 0.95), material("top", tuple(paint(grass) * 0.72), 0.9)
     for i, (z, r) in enumerate(((-9, 63), (-20, 60), (-32, 63), (-45, 66))):
         for k in range(13):
             angle = np.pi * (1 + k / 12)
@@ -199,4 +206,17 @@ def title():
     seen_at(rock, *LEDGE, HEIGHT + 40)
 
 
-SCENES = {make.__name__: make for make in (camp, title)}
+def dawn():
+    """The same place on another morning. There is snow on the mountain, and no fire in it."""
+    sky(morning, GLOW + 20)
+    Stamp(functools.partial(mount, 62, 60, 23, tuple(paint("m2") * 0.9), 0.62, 0.8)).put(WYRM, GLOW + 22, 1.0, shadow=False)
+    small = Stamp(functools.partial(mount, 22, 19, 31, tuple(paint("h1") * 0.95), 0.7, 1.0))
+    for column in range(6, WIDTH, 25):
+        small.put(column, GLOW + 24 + column % 3, 0.8 + column * 7 % 5 * 0.08, shadow=False)
+    for tone, row, size, seed in (("g1", 152, 0.62, 3), ("g2", 165, 0.95, 9), ("g1", 186, 1.4, 17)):
+        wooded(tone, row, size, seed)
+    rock = Stamp(functools.partial(ledge, "t1", "g3"))
+    seen_at(rock, *LEDGE, HEIGHT + 40)
+
+
+SCENES = {make.__name__: make for make in (camp, title, dawn)}

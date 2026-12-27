@@ -31,6 +31,8 @@ mod ice;
 mod journeys;
 #[path = "emberfall/last_debts.rs"]
 mod last_debts;
+#[path = "emberfall/letters.rs"]
+mod letters;
 #[path = "emberfall/low.rs"]
 mod low;
 #[path = "emberfall/maps.rs"]
@@ -55,6 +57,8 @@ mod ride;
 mod run;
 #[path = "emberfall/saves.rs"]
 mod saves;
+#[path = "emberfall/shut.rs"]
+mod shut;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
 #[path = "emberfall/stages.rs"]
@@ -157,21 +161,24 @@ fn a_party_can_win_the_trust_of_the_captain() {
     let mut bot = probed(main_file());
     bot.go_on();
     bot.act_at(bot::ELDER, Button::Up);
-    assert!(bot.has(bot::MET_ELDER), "the elder said nothing");
+    assert!(bot.has(bot::flag("MetElder")), "the elder said nothing");
     bot.act_at(bot::RANGER, Button::Up);
     assert_eq!(bot.state.party, 3, "the ranger stayed at home");
     bot.act_at(bot::CAPTAIN, Button::Up);
-    assert!(bot.has(bot::MET_CAPTAIN), "the captain said nothing");
+    assert!(bot.has(bot::flag("MetCaptain")), "the captain said nothing");
     assert!(!bot.can_reach(21, 6), "the castle is open to all");
     bot.grind(3);
-    bot.fight_at(bot::WATCH, bot::WATCH_BEATEN);
+    bot.fight_at(bot::WATCH, bot::flag("WatchBeaten"));
     bot.act_at(bot::HERMIT, Button::Up);
-    bot.fight_at(bot::SENTRIES, bot::SENTRY_BEATEN);
-    bot.fight_at(bot::CHIEF, bot::CHIEF_BEATEN);
+    bot.fight_at(bot::SENTRIES, bot::flag("SentryBeaten"));
+    bot.fight_at(bot::CHIEF, bot::flag("ChiefBeaten"));
     bot.act_at(bot::CAPTAIN, Button::Up);
-    assert!(bot.has(bot::TRUST_WON), "the letter is worth nothing");
+    assert!(
+        bot.has(bot::flag("TrustWon")),
+        "the letter is worth nothing"
+    );
     bot.act_at(bot::KING, Button::Up);
-    assert!(bot.has(bot::QUEST_GIVEN), "the king gave no quest");
+    assert!(bot.has(bot::flag("QuestGiven")), "the king gave no quest");
 }
 
 /// Over the bridge, through the cave and back.
@@ -180,22 +187,22 @@ fn a_party_can_bring_the_flame_back() {
     let mut bot = chapter("enter_area(Area::GateRoad, 23, 12, Dir::Down);");
     bot.visit(bot::BANDIT);
     assert!(!bot.can_reach(24, 12), "one can walk around the bandit");
-    while !bot.has(bot::BANDIT_BEATEN) {
+    while !bot.has(bot::flag("BanditBeaten")) {
         bot.train();
         bot.act_at(bot::BANDIT, Button::Right);
     }
     bot.visit(bot::BANDIT);
     assert!(bot.can_reach(24, 12), "the bridge is still closed");
-    while !bot.has(bot::CHEST_KEY) {
+    while !bot.has(bot::flag("ChestKey")) {
         bot.act_at(bot::KEY, Button::Up);
     }
-    while !bot.has(bot::GATE_OPEN) {
+    while !bot.has(bot::flag("GateOpen")) {
         bot.act_at(bot::GATE, Button::Up);
     }
-    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
+    bot.fight_at(bot::WYRM, bot::flag("WyrmBeaten"));
     bot.act_at(bot::BRAZIER, Button::Up);
-    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
-    assert!(bot.has(bot::NEWS_HEARD), "nobody brought the news");
+    assert!(bot.has(bot::flag("FlameBack")), "the brazier is still cold");
+    assert!(bot.has(bot::flag("NewsHeard")), "nobody brought the news");
 }
 
 /// From the news to the town beyond the sea, and back over it.
@@ -208,10 +215,13 @@ fn a_party_can_sail_away() {
     );
     bot.train();
     bot.act_at(bot::KING, Button::Up);
-    assert!(bot.has(bot::HAS_BOAT), "the king kept his boat");
+    assert!(bot.has(bot::flag("HasBoat")), "the king kept his boat");
     bot.sail_away();
     bot.act_at(bot::KEEPER, Button::Up);
-    assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    assert!(
+        bot.has(bot::flag("MetKeeper")),
+        "Saltmere has nothing to tell"
+    );
     bot.act_at(bot::JORUN, Button::Left);
     assert!(
         bot.has(bot::flag("HeardOfCities")),

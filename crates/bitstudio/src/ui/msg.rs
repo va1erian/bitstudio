@@ -92,6 +92,8 @@ pub enum Cmd {
     TargetMegaDrive,
     /// Run for Super Nintendo.
     TargetSnes,
+    /// Run for PlayStation.
+    TargetPs1,
     /// Light theme.
     Light,
     /// Dark theme.
@@ -137,7 +139,7 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 61] = [
+pub const COMMANDS: [Cmd; 62] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
@@ -178,6 +180,7 @@ pub const COMMANDS: [Cmd; 61] = [
     Cmd::TargetPc,
     Cmd::TargetMegaDrive,
     Cmd::TargetSnes,
+    Cmd::TargetPs1,
     Cmd::Light,
     Cmd::Dark,
     Cmd::Sound,

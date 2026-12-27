@@ -22,7 +22,7 @@ fn door_smith() { go_inside(5); }
 fn go_inside(which: i16) {
     if is_out(which != 0, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::House, 6, 10, Dir::Up);
 }
 
@@ -86,13 +86,7 @@ fn wake_up() {
     if in_low_harbour() { wake_in_low_harbour(); return; }
     if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
-    heal_party();
-    trip.area = Area::House;
-    trip.x = 3;
-    trip.y = 4;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking);
+    wake_at(Area::House, 3, 4, Dir::Down, after_waking);
 }
 
 // The inn of Haven is nearer to these.

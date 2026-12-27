@@ -23,11 +23,13 @@ CELL = 16
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
 SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "gallery", "engine_hall", "shaft",
-          "ballroom", "still_street", "lantern_hall", "her_side", "summit")
+          "ballroom", "still_street", "lantern_hall", "her_side", "her_light", "siege", "dawn", "summit")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
 LOGO, LOGO_TOP, LOGO_HIGH = (224, 56), 17, 36
+# What is written so, and how far the fire behind it reaches to both sides.
+WORDS = {"logo": ("EMBERFALL", 100), "the_end": ("THE END", 80)}
 
 # People are seen from lower than the ground they stand on, as in most games of the
 # kind: from as high as that, large heads hide their faces and the bodies below.
@@ -121,7 +123,7 @@ PROPS = {
     **{f"casting{heat}": ((32, 32), (16, 28)) for heat in range(3)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),
-    "box_shut": ((32, 32), (16, 29)), "box_open": ((32, 32), (16, 29)), "bolts_cart": ((32, 32), (16, 29)),
+    "bolts_cart": ((32, 32), (16, 29)),
     **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},
     **{f"flame{turn}": ((16, 16), (8, 15)) for turn in range(3)},
 }

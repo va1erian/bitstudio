@@ -269,7 +269,12 @@ fn walk_takes(target: Target, before: &str) -> usize {
         {before} wait(20); lights_on(); walk_on(); dark_here.on = false; draw_area(); wait(2);
         fade_out(); wait(30000);"
     );
-    let walk = "fn walk_on() {
+    // A step, one behind the other.
+    let walk = "fn lead_on(dir: Dir) {
+            step_party(dir);
+            while leader[Walk].left > 0 { wait(1); }
+        }
+        fn walk_on() {
             for i in 0..36 { lead_on(Dir::Right); }
             for i in 0..8 { lead_on(Dir::Up); }
         }";

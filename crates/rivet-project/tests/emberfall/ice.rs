@@ -71,7 +71,7 @@ fn the_chest_on_the_ice_can_be_reached() {
     bot.tap(Button::A);
     bot.go_on();
     assert!(
-        bot.has(bot::CHEST_LAKE),
+        bot.has(bot::flag("ChestCoast2")),
         "the chest is closed at {:?}",
         bot.cell()
     );

@@ -98,7 +98,6 @@ fn joy_of(seat: i16) -> i16 {
     if !stances.glad || hero.hp[seat] <= 0 { 0 } else { JOY[(screen.ticks >> 1) as i16 + seat * 5 & 15] }
 }
 
-
 fn place_foe(i: i16) {
     stances.foe_dx[i] = 0;
     stances.foe_reels[i] = 0;
@@ -250,10 +249,9 @@ fn slash(i: i16, hot: bool) {
     }
 }
 
-// The picture jumps, for what is heavier than a blow.
-fn jolt(frames: i16) {
-    if frames > 0 { shake(frames); }
-}
+// The picture jumps, for what is heavier than a blow. Fights call this and not `shake`, so that
+// the test of the balance, which has no pictures, does not wait for it.
+fn jolt(frames: i16) { shake(frames); }
 
 // ---- Fire and healing ----
 

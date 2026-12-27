@@ -26,7 +26,6 @@ impl Cut {
 /// The hardware sprites making up a `width` x `height` tile frame.
 pub(crate) fn cuts(target: Target, width: usize, height: usize) -> Vec<Cut> {
     match target {
-        Target::Pc | Target::MegaDrive => grid(width, height, 4),
         Target::Snes => {
             // 16x16 where both tiles of a pair exist, 8x8 for an odd column
             // and row.
@@ -37,6 +36,7 @@ pub(crate) fn cuts(target: Target, width: usize, height: usize) -> Vec<Cut> {
             cuts.extend(right.chain(bottom).map(|(x, y)| Cut { x, y, w: 1, h: 1 }));
             cuts
         }
+        _ => grid(width, height, 4),
     }
 }
 
@@ -70,7 +70,7 @@ mod tests {
     fn every_size_is_covered_exactly_once() {
         for width in 1..=8 {
             for height in 1..=8 {
-                for target in Target::ALL {
+                for target in Target::FLAT {
                     covers_once(&cuts(target, width, height), width, height);
                 }
                 let fewest = width.div_ceil(4) * height.div_ceil(4);

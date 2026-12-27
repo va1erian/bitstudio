@@ -29,7 +29,7 @@ fn door_archive() {
 
 fn into_parlour(which: i16) {
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::Parlour, 6, 10, Dir::Up);
 }
 
@@ -144,13 +144,7 @@ fn in_brightholm() -> bool {
 
 fn wake_in_brightholm() {
     house = BRIGHT_INN;
-    heal_party();
-    trip.area = Area::Parlour;
-    trip.x = 3;
-    trip.y = 4;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking_in_brightholm);
+    wake_at(Area::Parlour, 3, 4, Dir::Down, after_waking_in_brightholm);
 }
 
 fn after_waking_in_brightholm() {

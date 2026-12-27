@@ -40,18 +40,18 @@ MOONLIT = {
     "moon-n1": (0, 87, 116),
 }
 
-# Snow, ice and cold stone when the sun is on them for the first time in a hundred years. The
-# sea stays as it is.
+# Snow, ice and cold stone when the sun is on them for the first time in a hundred years. What it
+# does not reach is blue, or the snow would not look white. The sea stays as it is.
 SUNNY = {
-    "sunny-z0": (90, 74, 82),
-    "sunny-z1": (146, 116, 112),
-    "sunny-z2": (200, 172, 142),
-    "sunny-z3": (236, 206, 168),
-    "sunny-z4": (248, 218, 200),
-    "sunny-z5": (255, 248, 234),
-    "sunny-y1": (56, 44, 56),
+    "sunny-z0": (72, 70, 112),
+    "sunny-z1": (122, 112, 150),
+    "sunny-z2": (216, 206, 192),
+    "sunny-z3": (246, 212, 166),
+    "sunny-z4": (212, 216, 246),
+    "sunny-z5": (255, 250, 238),
+    "sunny-y1": (46, 42, 72),
     "sunny-i1": (252, 214, 142),
-    "sunny-j1": (114, 88, 80),
+    "sunny-j1": (104, 88, 96),
 }
 
 

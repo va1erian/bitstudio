@@ -72,7 +72,7 @@ impl Studio {
     pub(super) fn build_games(&mut self, all: bool, ui: &Ui<Msg>) {
         if self.save_all(ui) {
             let targets = if all {
-                Target::ALL.to_vec()
+                self.targets().list().to_vec()
             } else {
                 vec![self.target()]
             };
@@ -105,7 +105,8 @@ impl Studio {
             return;
         };
         if self.save_all(ui) {
-            self.start_build(vec![Target::Pc], Some(export(player)), Purpose::Build);
+            let pc = self.targets().kind().pc();
+            self.start_build(vec![pc], Some(export(player)), Purpose::Build);
         }
     }
 
@@ -125,9 +126,8 @@ impl Studio {
             return;
         }
         let target = self.target();
-        if target == Target::Pc {
-            let text = "PC games are not ROMs. Choose Mega Drive or Super Nintendo as the \
-                        target first.";
+        if !target.is_console() {
+            let text = "PC games are not ROMs. Choose a console as the target first.";
             self.open_form(Form::message("External emulator", text), ui);
         } else if !self.settings.emulators.contains_key(target.id()) {
             self.emulators_form(ui);
