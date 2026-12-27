@@ -1,7 +1,8 @@
 ; () -> d0: presents the frame at the next vertical blank.
 hal_end_frame:
-    movem.l d3-d7/a2,-(sp)
-    move.l a3,-(sp)                     ; a longer `movem` would hold up the colour of a line
+    movem.l d6-d7/a2,-(sp)              ; in pieces: a longer `movem` would hold up the
+    movem.l d3-d5,-(sp)                 ; colour of a line
+    move.l a3,-(sp)
     clr.w (rt_canvas_free).w            ; this blank belongs to the frame
 ; if streams
     jsr send_frames_ahead
@@ -149,7 +150,8 @@ hal_end_frame:
     move.l d1,(rt_last).w
     move.w #1,(rt_canvas_free).w
     movea.l (sp)+,a3
-    movem.l (sp)+,d3-d7/a2
+    movem.l (sp)+,d3-d5
+    movem.l (sp)+,d6-d7/a2
     rts
 
 ; DMA of d2.w words from 68000 address d1 to the VDP command d0.

@@ -276,8 +276,12 @@ raised by a number they fill lines with it, which the consoles do faster.
 - **Mega Drive:** the scroll is the VDP's table with an entry for each line. The
   colours are sent by the horizontal interrupt, from a list of the *changes*; each
   costs 208 cycles, and lines without a change nothing. The interrupt is off while
-  `EndFrame` uploads. A division cannot be interrupted, so it may delay a colour
-  into the picture's left edge.
+  `EndFrame` uploads. An instruction cannot be interrupted, and what ends more than 40
+  cycles after the end of a line delays a colour into the picture's left edge. So
+  `src/line_ends.rs` puts a wait before every division, which looks at the VDP's
+  horizontal counter, and `EndFrame` saves its registers in pieces. A multiplication
+  can still delay a colour by up to 18 pixels, and a `movem` of many registers, as in
+  the routines for sprites and the canvas, by a few.
 
 `runtime/lines.s` of each backend has the details, and
 [the plan](raster-effects-plan.md) the reasons and the costs.

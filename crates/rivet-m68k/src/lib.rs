@@ -8,6 +8,7 @@
 pub mod asm;
 mod canvas;
 mod codegen;
+mod line_ends;
 mod rom;
 mod samples;
 mod streams;

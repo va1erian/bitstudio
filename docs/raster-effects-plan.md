@@ -83,11 +83,12 @@ and with missed frames. It takes these rules, each found by breaking it:
 
 What remains, and goes into `language.md`:
 
-- **A slow instruction delays the interrupt.** While the processor divides, up to
-  81 pixels at the left edge keep the colour of the line above. *Measured:* none
-  of 9,840 changes with little arithmetic, 0.2% with some, 5% in a program that
-  hardly does anything but divide. In a gradient that is one step of one line;
-  in bars it can be seen.
+- **A slow instruction delays the interrupt.** (Since solved for divisions, which
+  wait for the end of the line now: `rivet-m68k/src/line_ends.rs`.) While the
+  processor divides, up to 81 pixels at the left edge keep the colour of the line
+  above. *Measured:* none of 9,840 changes with little arithmetic, 0.2% with some, 5%
+  in a program that hardly does anything but divide. In a gradient that is one step
+  of one line; in bars it can be seen.
 - **The border** above the picture shows the last line's colour until the colour
   of line 0 is written. Many televisions hide it. On a missed frame that is
   the whole upper border.

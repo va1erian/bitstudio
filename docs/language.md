@@ -521,11 +521,17 @@ bars move, or the gradient does, the colours are made again: at least another 6%
 a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
 and 4%. A period that is a power of two is faster.
 
-On a **Mega Drive**, a division just before a change of colour delays it, and the
-first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Each slanted side of a
-shape on the canvas takes two. The border above the picture has the
-colour of the first line, or in a frame that is late, of the last.
+On a **Mega Drive**, nothing may take long just before a change of colour, or the
+first pixels of that line keep the old one. In a program with gradients or waves,
+each division therefore waits when a line is about to end. That makes one of 16 bits
+about half as slow again (some 240 cycles instead of 160), and one of `fix` numbers
+too. Each slanted side of a shape on the canvas takes two. Multiplications do not wait:
+one just before a change can leave up to 18 pixels at the left edge in the old colour.
+In a gradient that is hard to see; avoid very many of them in a game with bars.
+While a recording plays, 2 pixels may be late now and then whatever the program does.
+
+The border above the picture has the colour of the first line, or in a frame that is
+late, of the last.
 
 ## The machine
 
