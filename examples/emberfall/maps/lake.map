@@ -86,3 +86,5 @@ thing cold_light 560 320 group=Group::Tundra
 thing cold_light 128 352 group=Group::Tundra
 thing cold_light 288 480 group=Group::Tundra
 thing cold_light 448 464 group=Group::Tundra
+thing collector 96 336
+thing someone 240 144 look=ROAD_FOLK row=2 says=ilka_at_the_crossroads dir=Dir::Left after=Flag::MetKeeper until=Flag::IlkaOnce

@@ -9,7 +9,9 @@ is looked at and never walked on.
 
 ## What goes
 
-Two of the eight areas are miniatures, in which the party is as tall as the gate of its own city:
+*This is done: the areas below, the map, the deck and the voyages are in the game.*
+
+Two of the eight areas were miniatures, in which the party is as tall as the gate of its own city:
 
 | Area | What is wrong | Instead |
 |---|---|---|

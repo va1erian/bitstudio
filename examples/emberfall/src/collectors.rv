@@ -1,0 +1,132 @@
+// The Collectors of the Pale Hand, who stand on the roads beyond the sea and ask for a light.
+// Whoever has an ember to spare gets a receipt, and may pass. They always keep their word.
+
+struct Collects;
+
+// From how many cells away one is spoken to.
+let WITHIN_CALL: i16 = 2;
+
+// How many receipts there are with the name of the party on them. Somebody reads them all.
+let mut receipts: u8 = 0;
+
+// Where a road is; whoever has gone is back the next time one comes by.
+@place(again, ROAD_FOLK, 6, -4, -16)
+fn collector(x: i16, y: i16, dir: Dir = Dir::Down) -> Entity {
+    // They come after the flames, and not before somebody has told of them.
+    if !is(Flag::MetKeeper) { return none; }
+    let e = person(ROAD_FOLK, 1, x >> 4, y >> 4, dir, excuse_me);
+    e.add(Collects);
+    e
+}
+
+system call_out if view == View::Explore && !script.running {
+    if leader[Walk].left > 0 { return; }
+    for (e: Entity, at: At, Collects) {
+        let far = (leader[At].column - at.column).abs() + (leader[At].row - at.row).abs();
+        if far > WITHIN_CALL { continue; }
+        who = e;
+        run(excuse_me);
+        return;
+    }
+}
+
+fn excuse_me() {
+    let him = nearest_collector();
+    if him == none { return; }
+    look_at_each_other(him);
+    talk("Collector", "Excuse me. Have you got a light?");
+    if embers.next <= POOL_LEAST {
+        talk("Collector", "Oh. No, I see. You owe more than I could carry. Forgive me. Good evening.");
+    } else if ask("Part with an ember?") {
+        hand_over_an_ember();
+        talk("Collector", "How kind. One ember, in good order. Your receipt. Please do keep it, people never keep them.");
+    } else {
+        talk("Collector", "I was afraid of that. I am so very sorry. It is nothing personal, it is a list.");
+        battle(Group::Collector);
+        // A lost fight goes on elsewhere, without him.
+        if standing() == 0 { return; }
+        if foes_left() == 0 { say("He finds his hat, thanks you for your time, and writes a receipt for the bruises."); }
+        else { say("He does not run after you. He makes a note."); }
+    }
+    him.despawn();
+}
+
+// The first ember of the next fight, or one that the party has yet to find.
+fn hand_over_an_ember() {
+    embers.next -= 1;
+    if receipts < 255 { receipts += 1; }
+    play(COLLECT);
+}
+
+fn nearest_collector() -> Entity {
+    for (e: Entity, at: At, Collects) {
+        if (leader[At].column - at.column).abs() + (leader[At].row - at.row).abs() <= WITHIN_CALL { return e; }
+    }
+    none
+}
+
+fn look_at_each_other(him: Entity) {
+    let dir = towards(leader[At].column - him[At].column, leader[At].row - him[At].row);
+    him[Walk].dir = dir;
+    leader[Walk].dir = towards(him[At].column - leader[At].column, him[At].row - leader[At].row);
+}
+
+// ---- Ilka ----
+
+// She is eleven, and in it for the coat. Three times she is on the road, and each time she
+// has a better excuse for coming home with nothing.
+
+fn ilka_at_the_crossroads() {
+    talk("Ilka", "Excuse me, have you got a... oh. There are three of you. Nobody said what to do with three.");
+    talk("Finn", "Are you a Collector? How old are you?");
+    talk("Ilka", "Eleven. It is a real coat. They let you keep it, even in summer.");
+    if ilka_gets_an_ember() {
+        talk("Ilka", "Really? Nobody has ever... Wait. I have to write it down. How does one write 'ember'?");
+        say("Bran spells it for her. She holds the receipt up to the light, to see whether it is a good one.");
+    } else {
+        talk("Ilka", "That is all right. I shall write that you were not at home.");
+        talk("Lyra", "We are on a road.");
+        talk("Ilka", "Then I shall write that I did not look very hard.");
+    }
+    ilka_goes(Flag::IlkaOnce);
+}
+
+fn ilka_on_the_glass_road() {
+    talk("Ilka", "It is you! Excuse me, have you got a light? I have to ask. How are you?");
+    if ilka_gets_an_ember() {
+        talk("Ilka", "E, M, B, E, R. I practised. Mister Vail says that my hand is very legible.");
+    } else {
+        talk("Ilka", "Good, I have thought of something. A gull took it. It took the ember, and the receipt, and it nearly had the coat.");
+        talk("Bran", "Will they believe that?");
+        talk("Ilka", "Mister Vail believes everything that is in writing.");
+    }
+    ilka_goes(Flag::IlkaTwice);
+}
+
+fn ilka_at_the_landing() {
+    talk("Ilka", "Excuse me. I am not here. I am only looking at the boat.");
+    talk("Ilka", "In the evening she sits beside me when I cannot sleep. She says that I am late, and that it is all right.");
+    talk("Bran", "Who does?");
+    if ilka_gets_an_ember() {
+        talk("Ilka", "Thank you. I do not think that I shall hand this one in. It is cold where I sleep. Do not write that down.");
+        say("Bran does not write it down.");
+    } else {
+        talk("Ilka", "I shall write that nobody lives in Emberfall. Then nobody has to come here again. Is that a good one?");
+        talk("Finn", "That is the best one yet.");
+    }
+    ilka_goes(Flag::IlkaThrice);
+}
+
+// She asks, as she has to. Says whether she got one.
+fn ilka_gets_an_ember() -> bool {
+    if embers.next <= POOL_LEAST || !ask("Part with an ember for her?") { return false; }
+    hand_over_an_ember();
+    true
+}
+
+fn ilka_goes(met: Flag) {
+    set(met);
+    learn(12);
+    let she = person_at(leader[At].column + DIR_X[leader[Walk].dir], leader[At].row + DIR_Y[leader[Walk].dir]);
+    if she != none { she.despawn(); }
+}

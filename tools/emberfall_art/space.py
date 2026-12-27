@@ -55,9 +55,11 @@ VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
 STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
-         "pitwoman", "cinder", "grell", "magpie", "ranger_cold")
-HAVEN_FOLK = ("oona", "fisher", "child")
+         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka")
+HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
+# Who is met on the roads beyond the sea.
+ROAD_FOLK = ("sailor", "collector", "ilka")
 # Those in the streets of Brightholm, and those in its houses.
 BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
 BRIGHT_HOSTS = ("quill", "mirren", "cousin")
@@ -80,6 +82,7 @@ MONSTERS = {
     "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
     "spider": ((48, 40), (23, 34), -30), "glass_moth": ((48, 40), (24, 38), 16),
+    "collector_armed": ((48, 64), (22, 60), -34),
     "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
     "rimer": ((48, 64), (24, 58), -24), "cold_engine_awake": ((96, 96), (48, 86), -8),
 }
@@ -99,6 +102,8 @@ RIDE = {
 # Things that are drawn as people are, because a sprite has one palette: the size of
 # the picture, and where in it they stand.
 PROPS = {
+    **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)},
+    **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),
     "box_shut": ((32, 32), (16, 29)), "box_open": ((32, 32), (16, 29)), "bolts_cart": ((32, 32), (16, 29)),
@@ -210,7 +215,7 @@ CASTLE_FOLK = ("captain", "steward")
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
             *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in (*HEROES, GUEST) for pose in FIGHT]

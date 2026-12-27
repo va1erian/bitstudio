@@ -14,7 +14,7 @@ let HARBOUR_X: [i16; 4] = [16, 9, 16, 16];
 let HARBOUR_Y: [i16; 4] = [19, 20, 25, 22];
 let HARBOUR_DIR: [Dir; 4] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up];
 // From when on one can sail there.
-let HARBOUR_SINCE: [Flag; 4] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark, Flag::Never];
+let HARBOUR_SINCE: [Flag; 4] = [Flag::HasBoat, Flag::HasBoat, Flag::HeardOfCities, Flag::Never];
 
 // The party stands before the plank.
 fn board() {

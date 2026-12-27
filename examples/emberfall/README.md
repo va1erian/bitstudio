@@ -58,7 +58,8 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | the Frozen Pier | 32x26 | beyond the sea: a lamp without a light, and snow that falls upwards |
 | the Lake | 40x36 | ice on which one slides, with a chest in the middle |
 | the Watchtower | 32x32 | a dark beacon, the tower of ice far away, and a cellar below |
-| Saltmere | 32x26 | a harbour where nothing burns any more |
+| Saltmere | 32x26 | a harbour where nothing burns any more, and two bells |
+| the deck of the boat | 24x18 | where the great voyages stop, with a rudder that pulls to the left |
 | the Glass Road | 32x34 | the pier of Brightholm, a melted dune, and moths of glass |
 | Brightholm | 40x61 | three terraces, of which only the upper one has daylight |
 | the house of the lamp | 16x72 | five floors of mirrors, one above the other, and a man who sells the day |
@@ -69,8 +70,11 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 3. The wyrm has the ember, and the brazier in the square needs it.
 4. A messenger tells that other cities have lost their fire too. The king gives his
    boat to them, which lies at the pier south of the city.
-5. Over the plank one goes aboard, and chooses a pier: `src/harbour.rv` lists them.
-6. In Brightholm Orsola counts the minutes of light that are missing. Rays, turned from mirror
+5. Over the plank one goes aboard, and chooses a pier on the map of the world: `src/harbour.rv`
+   lists them. The first voyage stops at the deck (`src/deck.rv`).
+6. In Saltmere Sister Oona has a receipt instead of a flame. The party rings a boat in through
+   the dark (`src/bell.rv`), and hears of three more cities.
+7. In Brightholm Orsola counts the minutes of light that are missing. Rays, turned from mirror
    to mirror, open the way up to the great lamp (`src/mirrors.rv`), and there the party
    decides who gets the light. In the archive hangs a map with seven cities.
 
@@ -96,7 +100,13 @@ thing treasure 208 528 flag=Flag::ChestWoods item=Item::Dew
 ```
 
 `src/lights.rv` has the foes of the lands beyond the sea, which are seen before they are met:
-`thing cold_light 448 208 group=Group::Tundra`.
+`thing cold_light 448 208 group=Group::Tundra`. On the roads there stand Collectors, who ask for
+an ember: `thing collector 96 336` (`src/collectors.rv`).
+
+The map of the world is `src/atlas.rv`. C opens it from the notebook, and it shows each voyage, the
+cities whose names are known, and where to go next: `aim("What to do", Area::Haven)` says both.
+A new area costs a line in each table there. From chapter 3 on it also leads from one crystal to
+those of the same side of the sea.
 
 What a person says is a script in the story file of the area, `src/story_*.rv`:
 
@@ -152,7 +162,7 @@ python tools/emberfall_art/check.py
 hand. It needs Blender 5; the environment variable `BLENDER` names the program if it
 is not on the path. `make.py knight-front tree` renders only these again, and
 `make.py --reduce` uses the renders there are, which are in `target/emberfall_art`.
-`check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
+`atlas.py` draws the map of the world, dot by dot. `check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
 cannot tell apart.
 
 All but the letters, the windows, the dice, and the hand, sparkles and
@@ -164,13 +174,13 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
 | `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `gleaming.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
-| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `terrace.py`, `panes.py`, `mirrors.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, Brightholm and its mirrors |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
 | `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py` | put the areas together, after the letters in `plans*.py` |
+| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `deck.py`, `strait.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py` | put the areas together, after the letters in `plans*.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what

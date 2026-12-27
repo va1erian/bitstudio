@@ -1,0 +1,140 @@
+// The bells of Saltmere: a boat is out in the dark, between rocks, and hears where the
+// harbour is. Each stroke shows it for a moment and draws it towards the ear. Nobody
+// drowns: whoever meets a rock only gets wetter.
+
+let STRAIT = tiles("gfx/strait.png");
+let STRAIT_MAP = map("maps/strait.map");
+// As it hangs, and to both sides.
+let BELL = image("gfx/bell.png", 32, 32);
+let CASTAWAY = image("gfx/castaway.png", 32, 32);
+let ON_STRAIT = stage(STRAIT, BELL, CASTAWAY, EFFECTS);
+
+// The rocks between the bells, in pixels of the picture: as in the plan `STRAIT` of
+// tools/emberfall_art/plans_snow.py.
+let ROCKS: i16 = 7;
+let ROCK_X: [i16; 7] = [152, 168, 104, 120, 200, 216, 168];
+let ROCK_Y: [i16; 7] = [72, 72, 120, 120, 120, 120, 152];
+// How near the boat comes to one.
+let ROCK_WIDE: i16 = 17;
+let ROCK_HIGH: i16 = 11;
+
+// The way in: between the breakwaters, and how far down.
+let MOUTH: i16 = 182;
+let MOUTH_LEFT: i16 = 126;
+let MOUTH_RIGHT: i16 = 194;
+let BREAKWATER: i16 = 166;
+
+// How far one stroke draws the boat: to its side, and towards the shore.
+let DRAWN_SIDE: i16 = 14;
+let DRAWN_IN: i16 = 3;
+// How long a bell swings before it can be rung again.
+let SWING: i16 = 34;
+// How often a wave takes the boat back by a pixel.
+let WAVE: u16 = 48;
+
+// The light of the moon behind clouds, and that of a stroke. The boat is only seen in more
+// than the first.
+let GLOOM: i16 = 5;
+let STROKE: i16 = 14;
+
+// `side` is -1 while the left bell swings, and 1 for the right one. The boat still has to
+// go `dx` and `dy` pixels.
+struct Strait { x: i16, y: i16, dx: i16, dy: i16, side: i16, swing: i16, light: i16, wet: i16 }
+let mut strait = Strait {};
+
+// Leads the boat in. Says how often it has met a rock.
+fn ring_him_in() -> i16 {
+    strait.x = 160;
+    strait.y = 26;
+    strait.dx = 0;
+    strait.dy = 0;
+    strait.side = 0;
+    strait.swing = 0;
+    strait.wet = 0;
+    leave_area(ON_STRAIT);
+    for row in 0..28 {
+        for column in 0..40 {
+            let at = ATLAS_LEFT + column;
+            if at >= 0 && at < WIDE { back.put(at, row, STRAIT.at(STRAIT_MAP.at(column, row))); }
+        }
+    }
+    view = View::Strait;
+    // Once he is seen, before it gets dark.
+    screen.fade(STROKE as u8);
+    dark = false;
+    strait.light = STROKE;
+    wait(50);
+    while strait.y < MOUTH {
+        listen();
+        float();
+        dim();
+        wait(1);
+    }
+    wait(30);
+    strait.wet
+}
+
+// Rings a bell if the player says so.
+fn listen() {
+    if strait.swing > 0 { strait.swing -= 1; return; }
+    if !pad.left && !pad.right { return; }
+    strait.side = if pad.left { -1 } else { 1 };
+    strait.swing = SWING;
+    strait.dx = strait.side * DRAWN_SIDE;
+    strait.dy = DRAWN_IN;
+    strait.light = STROKE;
+    screen.fade(STROKE as u8);
+    play(if pad.left { LEFT_BELL } else { RIGHT_BELL });
+}
+
+// Moves the boat by a pixel, now and then, and back from a rock.
+fn float() {
+    let time = screen.ticks;
+    if time % WAVE == 0 && strait.y > 20 { strait.y -= 1; }
+    if time & 1 == 1 { return; }
+    let side = strait.dx.clamp(-1, 1);
+    let down = if time & 3 == 0 { strait.dy.clamp(-1, 1) } else { 0 };
+    strait.dx -= side;
+    strait.dy -= down;
+    if is_rock(strait.x + side, strait.y + down) { bump(); return; }
+    strait.x = (strait.x + side).clamp(96, 224);
+    strait.y += down;
+}
+
+fn is_rock(x: i16, y: i16) -> bool {
+    for i in 0..ROCKS {
+        if (x - ROCK_X[i]).abs() < ROCK_WIDE && (y - ROCK_Y[i]).abs() < ROCK_HIGH { return true; }
+    }
+    // The ends of the breakwaters.
+    y > BREAKWATER && (x < MOUTH_LEFT || x > MOUTH_RIGHT)
+}
+
+// Back to where he came from.
+fn bump() {
+    strait.wet += 1;
+    strait.dx = -strait.dx.clamp(-1, 1) * 6;
+    strait.dy = -8;
+    strait.light = STROKE;
+    screen.fade(STROKE as u8);
+    play(SPLASH);
+}
+
+fn dim() {
+    if screen.ticks % 5 != 0 || strait.light <= GLOOM { return; }
+    strait.light -= 1;
+    screen.fade(strait.light as u8);
+}
+
+// What is drawn first is in front.
+system draw_strait if view == View::Strait {
+    let left = ATLAS_LEFT * 8;
+    for i in 0..2 {
+        let side = i * 2 - 1;
+        let turn = strait.swing >> 3 & 1;
+        let frame = if strait.side == side && strait.swing > 0 { 1 + turn } else { 0 };
+        screen.draw(BELL, frame as u8, left + 160 + side * 66 - 16, 168, 0);
+    }
+    if strait.light > GLOOM {
+        screen.draw(CASTAWAY, (screen.ticks >> 4 & 1) as u8, left + strait.x - 15, strait.y - 20, 0);
+    }
+}

@@ -40,6 +40,7 @@ import pit
 import scenery
 import snow
 import space
+import strait
 import swatch
 import title
 import track
@@ -132,8 +133,10 @@ def main():
              "track": track.track(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     atlas.save_atlas()
+    strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **people.ride(), **scenes}.items():
+    others = {**people.sheets(), **people.monsters(), **people.things(), **people.ride(), **strait.sprites(), **scenes}
+    for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
 
 

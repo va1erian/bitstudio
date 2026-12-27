@@ -114,16 +114,21 @@ system draw_chart if view == View::Atlas {
     for i in 0..chart.dots { pin(PINS, DOT_PIN, chart.dot_x[i] - 4, chart.dot_y[i] - 4); }
 }
 
-// Unrolls the map. The screen stays dark until somebody lights it.
-fn unroll() {
-    if view == View::Atlas { return; }
+// Makes room for a picture of the whole screen, in the dark.
+fn leave_area(for_it: stage) {
     fade_out();
     view = View::Nothing;
     for (pos: mut Pos, At) { pos.x = -64.0; }
     clear_front();
-    screen.stage(ON_ATLAS);
+    screen.stage(for_it);
     screen.backdrop(color(0, 0, 0));
     back.scroll(0, 0);
+}
+
+// Unrolls the map. The screen stays dark until somebody lights it.
+fn unroll() {
+    if view == View::Atlas { return; }
+    leave_area(ON_ATLAS);
     copy_painting(ATLAS_MAP, 0, 0, 40, 28);
     for i in 0..CITIES {
         chart.hearth[i] = hearth_of(ALL_TOWNS[i]);

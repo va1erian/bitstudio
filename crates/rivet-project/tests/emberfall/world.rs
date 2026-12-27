@@ -199,6 +199,8 @@ pub const CHIEF: Place = Place(Area::Mountains, 18, 8);
 pub const KEY: Place = Place(Area::Cave, 17, 12);
 pub const GATE: Place = Place(Area::Cave, 24, 19);
 pub const WYRM: Place = Place(Area::Cave, 31, 8);
+/// At the pier of Saltmere, beside Jorun.
+pub const JORUN: Place = Place(Area::Haven, 9, 13);
 pub const KEEPER: Place = Place(Area::Haven, 17, 13);
 /// Before Old Tam on the deck, who wants somebody to hold the rudder.
 pub const RUDDER: Place = Place(Area::Deck, 6, 10);
