@@ -15,7 +15,7 @@ let USHER_ROW: i16 = 1;
 // What each hero does this evening.
 enum Part { Dance, Distract, Safe }
 
-// Nobody can save while the ball goes on, so nothing of this is kept.
+// Nobody can save while the ball goes on, so only who has which part is kept.
 struct Ball {
     // Who has which part.
     cast: [i16; 3] = [0, 1, 2],
