@@ -162,9 +162,3 @@ music TOWER_SONG {
             A3 - - - - - - - | C4 - - - - - - - | D3 - - - - - - - | E3 - - - - - - - ",
     }
 }
-
-// No song: in Hearthrow there is only a broom, which `story_hearth.rv` plays.
-music STILLNESS {
-    speed: 60,
-    track { instrument: harp, volume: 1, notes: ". . . . . . . ." }
-}

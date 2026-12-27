@@ -175,7 +175,7 @@ let AREA_SONGS: [music; 31] = [
     BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, SEA_SONG,
     MOUNTAIN_SONG, OSTER_SONG, CAVE_SONG,
     LOW_SONG, LOW_SONG, LOW_SONG,
-    STILLNESS, TOWER_SONG, TOWER_SONG, STILLNESS,
+    TOWER_SONG, TOWER_SONG, TOWER_SONG, TOWER_SONG,
 ];
 // Each area can have a script for coming and one for going.
 let AREA_ENTER: [script; 31] = [
@@ -284,11 +284,20 @@ fn show_area() {
 }
 
 fn play_song() {
+    if is_still() {
+        stop_music();
+        silent = true;
+        return;
+    }
     let song = song_here();
     if silent || song != playing { play_music(song); }
     playing = song;
     silent = false;
 }
+
+// Where there is no song: Hearthrow has only its broom, which `story_hearth.rv` plays, and
+// the top of the tower not even that.
+fn is_still() -> bool { (here == Area::Hearthrow || here == Area::TowerTop) && !no_fires() }
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
