@@ -292,7 +292,15 @@ rt_fixmul:
     bpl @b_positive
     jsr.w negate_b
 @b_positive:
+    lda.b MA+2
+    ora.b MB+2
+    cmp #256
+    bcs @long
+    jsr.w product_small
+    bra @sign
+@long:
     jsr.w product48
+@sign:
     lda.b MSB
     bpl @done
     sec

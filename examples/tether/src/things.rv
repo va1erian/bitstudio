@@ -1,13 +1,13 @@
-// What the robot meets: energy cells, drones and beacons, which are placed in the level
+// What the robot meets: energy cells, drones, beacons and the doors of rooms, which are placed in the level
 // and come and go with the camera. And sparks.
 
-enum Kind { Cell, Drone, Beacon }
+enum Kind { Cell, Drone, Beacon, Door }
 
-// All kinds are one component, so that one pass meets or draws them all: each pass takes
+// All kinds are one component, so that one pass meets and draws them all: each pass takes
 // a Super Nintendo a while. `number` is that of a beacon, and where in its flight a drone
 // begins.
 struct Item { x: i16, y: i16, kind: Kind, number: u8 = 0, reach: i16 = 0 }
-struct Spark { x: fix, y: fix, dx: fix, dy: fix, age: u8 = 0 }
+struct Spark { x: i16, y: i16, age: u8 = 0 }
 
 // Where the robot begins, and goes on after a fall: at the last beacon it lit.
 struct Home { x: i16 = 0, y: i16 = 0 }
@@ -30,6 +30,12 @@ fn cell(x: i16, y: i16) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Cell })
 }
 
+// The end of a room.
+@place(PARTS, 5, -8, -16)
+fn door(x: i16, y: i16) -> Entity {
+    spawn(Item { x: x, y: y, kind: Kind::Door })
+}
+
 // Flies to and fro, `reach` pixels each way. At most 32: it must be off the screen when it
 // is taken away.
 @place(DRONE, 0, -12, -12)
@@ -37,77 +43,87 @@ fn drone(x: i16, y: i16, reach: i16 = 24, phase: u8 = 0) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Drone, number: phase, reach: reach })
 }
 
-fn meet_things() {
+// Shows all things, and does what happens when the robot meets one. One pass does both,
+// and what meets a drone does so where it is seen.
+fn show_things() {
+    let playing = game.mode == Mode::Play;
     let x = robot.x as i16;
     let y = robot.y as i16;
-    let dazed = robot.dazed > 0;
+    let turning = ((screen.ticks >> 3) & 3) as u8;
+    let flap = ((screen.ticks >> 2) & 1) as u8;
+    let bob = sway((game.clock as u16 * 3) as u8, 3);
+    let flies = cable.hook == Hook::Flies;
+    let hook_x = cable.x as i16;
+    let hook_y = cable.y as i16;
     for (one: Entity, item: Item) {
         match item.kind {
-            Kind::Cell => if (item.x - x).abs() < 16 && (item.y - y).abs() < 21 {
-                one.despawn();
-                count_cell();
-                say(SAVED_CELL);
+            Kind::Cell => {
+                screen.draw(CELL, turning, item.x - 8 - view.x, item.y - 8 - view.y, 0);
+                if playing && (item.x - x).abs() < 16 && (item.y - y).abs() < 21 {
+                    one.despawn();
+                    count_cell();
+                    say(SAVED_CELL);
+                }
             },
-            Kind::Drone => if !dazed && (item.x - x).abs() < 60 {
-                let its = drone_x(one);
-                if (its - x).abs() < 14 && (drone_y(one) - y).abs() < 19 { hit_robot(its as fix); }
+            Kind::Drone => {
+                let its_x = item.x + sway(game.clock as u8 + item.number, item.reach);
+                let its_y = item.y + bob;
+                screen.draw(DRONE, flap, its_x - 12 - view.x, its_y - 12 - view.y, 0);
+                if flies && (its_x - hook_x).abs() < 14 && (its_y - hook_y).abs() < 14 {
+                    // The hook breaks it.
+                    cable.hook = Hook::Returns;
+                    one.despawn();
+                    burst(its_x, its_y);
+                    say(BREAK);
+                } else if (its_x - x).abs() < 12 && (its_y - y).abs() < 17 && playing && robot.dazed == 0 {
+                    hit_robot(its_x as fix);
+                }
             },
-            Kind::Beacon => if item.number > game.beacon && x >= item.x && (y + 12 - item.y).abs() < 40 {
-                game.beacon = item.number;
-                home.x = item.x;
-                home.y = item.y;
-                say(LIT);
+            Kind::Beacon => {
+                let lit: u8 = if item.number <= game.beacon { 1 } else { 0 };
+                screen.draw(BEACON, lit, item.x - 8 - view.x, item.y - 21 - view.y, 0);
+                if lit == 0 && playing && x >= item.x && (y + 12 - item.y).abs() < 40 {
+                    game.beacon = item.number;
+                    home.x = item.x;
+                    home.y = item.y;
+                    say(LIT);
+                }
+            },
+            Kind::Door => {
+                screen.draw(PARTS, 5, item.x - 8 - view.x, item.y - 16 - view.y, 0);
+                if playing && (item.x - x).abs() < 12 && (item.y - 8 - y).abs() < 20 { finish_room(); }
             },
         }
     }
 }
 
-fn drone_x(one: Entity) -> i16 {
-    one[Item].x + (sin(game.clock as u8 + one[Item].number) * one[Item].reach as fix) as i16
-}
+// A wave of up to 64 pixels each way. Its product is one of 16 bits, which is quick.
+fn sway(angle: u8, high: i16) -> i16 { ((sin(angle) * 256.0) as i16 * high) >> 8 }
 
-fn drone_y(one: Entity) -> i16 {
-    one[Item].y + (sin((game.clock as u16 * 3) as u8) * 3.0) as i16
-}
-
-// Whether the hook hit a drone, which breaks it.
-fn hook_drone() -> bool {
-    for (one: Entity, item: Item) {
-        if item.kind == Kind::Drone && (item.x - cable.x as i16).abs() < 60 {
-            let x = drone_x(one);
-            let y = drone_y(one);
-            if (x - cable.x as i16).abs() < 13 && (y - cable.y as i16).abs() < 13 {
-                one.despawn();
-                burst(x, y);
-                say(BREAK);
-                return true;
-            }
-        }
-    }
-    false
-}
+// How far the two upper sparks of a burst have come up or down after so many frames, and
+// the two lower ones. All of them go aside by one and a half pixels in a frame.
+let UPPER: [i16; 16] = [0, -2, -4, -6, -7, -9, -10, -11, -12, -13, -13, -14, -14, -14, -14, -14];
+let LOWER: [i16; 16] = [0, -1, -1, -1, -1, -1, -1, 0, 0, 1, 2, 3, 4, 5, 7, 8];
 
 fn burst(x: i16, y: i16) {
-    for i in 0..4 {
-        spawn(Spark {
-            x: x as fix,
-            y: y as fix,
-            dx: if i & 1 == 0 { -1.5 } else { 1.5 },
-            dy: if i < 2 { -2.0 } else { -0.5 },
-        });
-    }
+    spawn(Spark { x: x, y: y });
 }
 
+// The four sparks of a burst are one thing. The upper two and the lower two take turns:
+// they glitter, and there is time for them just when the hook takes hold.
 system fly_sparks {
     for (one: Entity, spark: mut Spark) {
-        spark.x += spark.dx;
-        spark.y += spark.dy;
-        spark.dy += 0.15;
         spark.age += 1;
         if spark.age == 16 {
             one.despawn();
         } else {
-            screen.draw(SPARK, spark.age >> 2, spark.x as i16 - view.x - 8, spark.y as i16 - view.y - 8, 0);
+            let age = spark.age as i16;
+            let aside = age + (age >> 1);
+            let x = spark.x - view.x - 8;
+            let far = if spark.age & 1 == 0 { UPPER[spark.age] } else { LOWER[spark.age] };
+            let y = spark.y - view.y - 8 + far;
+            screen.draw(SPARK, spark.age >> 2, x - aside, y, 0);
+            screen.draw(SPARK, spark.age >> 2, x + aside, y, 0);
         }
     }
 }

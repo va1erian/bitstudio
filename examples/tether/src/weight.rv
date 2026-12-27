@@ -1,0 +1,43 @@
+// The room before the last swing: a weight hangs over the lid of a pit, and the door is down
+// there. Its swing is that of the moon, and what it does is easier to see.
+
+// The tiles of its picture.
+let WEIGHT_WIDE: i16 = 8;
+let WEIGHT_HIGH: i16 = 6;
+// The lid, in cells: its number, its row, its first column, and how many there are.
+let LID: u8 = 36;
+let LID_AT: u16 = 12;
+let LID_FROM: u16 = 5;
+let LID_WIDE: u16 = 10;
+// How far down the weight meets the lid, and how far down it lies.
+let MEETS: fix = 112.0;
+let LIES: fix = 158.0;
+
+// The corners of the pit are found before this, while it is open. Under the lid they lie in
+// flat ground, where no cable comes by.
+fn close_lid() {
+    for x in 0..LID_WIDE { ground[(LID_FROM + x) * 16 + LID_AT] = LID; }
+}
+
+fn break_lid() {
+    for x in 0..LID_WIDE { ground[(LID_FROM + x) * 16 + LID_AT] = 0; }
+    front.fill(LID_FROM as i16 * 2, LID_AT as i16 * 2, LID_WIDE as i16 * 2, 2, blank);
+    for i in 0..3 { burst(120 + i * 40, LID_AT as i16 * 16 + 8); }
+    // The hook could be in it.
+    drop_cable();
+    say(FALLEN);
+}
+
+fn fall_down() {
+    if moon.y >= LIES { return; }
+    let above = moon.y < MEETS;
+    moon.dy = (moon.dy + 0.2).min(6.0);
+    moon.y = (moon.y + moon.dy).min(LIES);
+    if above && moon.y >= MEETS { break_lid(); }
+}
+
+fn paint_weight() {
+    for y in 0..WEIGHT_HIGH {
+        for x in 0..WEIGHT_WIDE { back.put(x + 32 - WEIGHT_WIDE / 2, y, WEIGHT.at(y * WEIGHT_WIDE + x)); }
+    }
+}

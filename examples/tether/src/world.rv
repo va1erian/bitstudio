@@ -1,21 +1,26 @@
-// The level on the playfields, and the camera. The level is wider than a playfield:
-// its columns are drawn just before they come into sight.
+// The level on the playfields, and the camera. A wide level is wider than a playfield:
+// its columns are drawn just before they come into sight. How a tall one is drawn is in
+// tall.rv.
 
-let WIDE: i16 = LEVEL.width * 8;
-let HIGH: i16 = LEVEL.height * 8;
-// The columns that are drawn, and how many of them wait at the left of the screen.
+// The rows of tiles of a wide level.
+let ROWS: i16 = 32;
+// The columns of tiles that are drawn, and how many of them wait at the left of the screen.
 let DRAWN: i16 = 62;
 let BESIDE: i16 = (DRAWN - screen.width / 8) / 2;
 
 struct View {
+    // The tiles of the level.
+    sheet: tiles = LAND,
     // The pixel of the level at the corner of the screen.
     x: i16 = 0,
     y: i16 = 0,
     // The same before rounding, as the camera follows gently.
     at_x: fix = 0.0,
     at_y: fix = 0.0,
-    // The first column that is drawn.
+    // The first column that is drawn, or row in a tall level.
     first: i16 = 0,
+    // The row of the first of two lines of words, which stand in every second row.
+    words: i16 = 0,
     // The column that is being drawn, and how many of its rows are there.
     begun: i16 = -99,
     rows: i16 = 0,
@@ -23,21 +28,6 @@ struct View {
     waits: bool = false,
 }
 let mut view = View {};
-
-// The tiles of LEVEL, counting from 1, or 0. They are here column after column of 32, as
-// finding a place in a map takes a multiplication, which is too slow for so many.
-let mut ground: [u8; 8192] = [0; 8192];
-
-// This takes a Super Nintendo most of a second.
-fn read_level() {
-    let mut place: u16 = 0;
-    for x in 0..LEVEL.width {
-        for y in 0..LEVEL.height {
-            ground[place] = (LEVEL.at(x, y) + 1) as u8;
-            place += 1;
-        }
-    }
-}
 
 fn paint_city() {
     for y in 0..32 {
@@ -50,10 +40,14 @@ fn show_level() {
     view.at_x = goal_x();
     view.at_y = goal_y();
     look();
+    front.clear();
+    if level.tall {
+        show_rows();
+        return;
+    }
     view.first = (view.x >> 3) - BESIDE;
     view.begun = -99;
-    front.clear();
-    for i in 0..DRAWN { draw_part(view.first + i, 0, LEVEL.height); }
+    for i in 0..DRAWN { draw_part(view.first + i, 0, ROWS); }
 }
 
 // Draws eight rows of a column, and says whether they were the last. A whole one takes a
@@ -65,39 +59,58 @@ fn draw_some(x: i16) -> bool {
     }
     draw_part(x, view.rows, view.rows + 8);
     view.rows += 8;
-    if view.rows < LEVEL.height { return false; }
+    if view.rows < ROWS { return false; }
     view.begun = -99;
     true
 }
 
-// Rows of a column. It may be beside the level, where there is nothing.
+// Rows of a column, an even number of them. It may be beside the level, where there is
+// nothing.
 fn draw_part(x: i16, from: i16, to: i16) {
-    if x < 0 || x >= LEVEL.width {
+    if x < 0 || x >= level.wide >> 3 {
         front.fill(x, from, 1, to - from, blank);
         return;
     }
-    let mut place = (x as u16 << 5) + from as u16;
-    for y in from..to {
-        let tile = ground[place];
-        front.put(x, y, if tile == 0 { blank } else { LAND.at(tile as i16 - 1) });
+    let mut place = ((x as u16 >> 1) << 4) + (from as u16 >> 1);
+    let mut y = from;
+    while y < to {
+        let cell = ground[place] as i16;
         place += 1;
+        if cell == 0 {
+            front.put(x, y, blank);
+            front.put(x, y + 1, blank);
+        } else {
+            let tile = tile_of(cell - 1) + (x & 1);
+            front.put(x, y, view.sheet.at(tile));
+            front.put(x, y + 1, view.sheet.at(tile + 32));
+        }
+        y += 2;
     }
 }
 
+// The first tile of a cell. A sheet has 16 cells in a row, and so 32 tiles.
+fn tile_of(number: i16) -> i16 { ((number & -16) << 2) + ((number & 15) << 1) }
+
 // Ahead of the robot there is more to see than behind it.
 fn goal_x() -> fix {
+    if moon.there { return ((level.wide - screen.width) / 2) as fix; }
     let ahead: fix = if robot.left { -24.0 } else { 24.0 };
-    (robot.x + ahead - (screen.width / 2) as fix).clamp(0.0, (WIDE - screen.width) as fix)
+    (robot.x + ahead - (screen.width / 2) as fix).clamp(0.0, (level.wide - screen.width) as fix)
 }
 
 fn goal_y() -> fix {
-    (robot.y - 118.0).clamp(0.0, (HIGH - screen.height) as fix)
+    if moon.there { return (level.high - screen.height) as fix; }
+    (robot.y - 118.0).clamp(0.0, (level.high - screen.height) as fix)
 }
 
 fn follow() {
     view.at_x += ((goal_x() - view.at_x) * 0.125).clamp(-7.5, 7.5);
     view.at_y += (goal_y() - view.at_y) * 0.125;
     look();
+    if level.tall {
+        follow_rows();
+        return;
+    }
     let wanted = (view.x >> 3) - BESIDE;
     // The two columns of the playfield that are not drawn take the one that comes next,
     // whichever side it is on. Many columns wait beside the screen, so there is time for
@@ -106,7 +119,7 @@ fn follow() {
     let waits = view.waits;
     view.waits = false;
     if behind == 0 || waits { return; }
-    for i in 0..1 + behind.abs() / 2 {
+    for i in 0..1 + behind.abs() / 3 {
         if behind > 0 {
             if draw_some(view.first + DRAWN) { view.first += 1; }
         } else {
@@ -119,16 +132,6 @@ fn look() {
     view.x = view.at_x as i16;
     view.y = view.at_y as i16;
     front.scroll(view.x, view.y);
-    back.scroll(view.x >> 2, 16 + (view.y >> 1));
+    if moon.there { scroll_moon(); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1)); }
     things.look(view.x, view.y);
-}
-
-// What is at a pixel of the level: the number of a tile, or -1.
-fn tile_at(x: i16, y: i16) -> i16 {
-    if x < 0 || y < 0 || x >= WIDE || y >= HIGH { return -1; }
-    ground[((x as u16 >> 3) << 5) + (y as u16 >> 3)] as i16 - 1
-}
-
-fn blocked(x: i16, y: i16) -> bool {
-    tile_at(x, y) >= GOAL_FROM
 }
