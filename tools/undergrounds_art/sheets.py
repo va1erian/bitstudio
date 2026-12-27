@@ -154,7 +154,7 @@ def receipt() -> Image.Image:
     return picture
 
 
-KINDS = {"door": "in", "stairs": "", "job": "!", "fight": "", "crossing": "", "riddle": "?", "store": "$", "hearth": "", "guest": ""}
+KINDS = {"door": "in", "stairs": "down", "job": "!", "fight": "", "crossing": "", "riddle": "?", "store": "$", "hearth": "", "guest": ""}
 
 
 def floor_plan(floor, number, late) -> Image.Image:
@@ -162,8 +162,7 @@ def floor_plan(floor, number, late) -> Image.Image:
     picture = Image.new("RGB", (160, 120), PAPER)
     draw = ImageDraw.Draw(picture)
     place = lambda at: (14 + at[0] * 36, 88 - at[1] * 34)
-    ways = floor.ways if not late else floor.ways - floor.fallen
-    for way in ways | ({missions.Edge(pair) for pair in zip(floor.outward, floor.outward[1:])} if late else set()):
+    for way in floor.after if late else floor.ways:
         (ax, ay), (bx, by) = map(place, way)
         new = late and way not in floor.ways
         draw.line((ax + 12, ay + 10, bx + 12, by + 10), RED if new else INK, 5 if way != floor.lock or late else 9)
@@ -173,11 +172,13 @@ def floor_plan(floor, number, late) -> Image.Image:
             draw.rectangle((x - 3, y - 3, x + 3, y + 3), GOLD, INK)
     for at, kind in floor.kinds.items():
         x, y = place(at)
-        trodden = late and at in floor.outward
-        fill = {"job": (232, 150, 120), "hearth": (255, 206, 120)}.get(kind, (250, 238, 206) if not late or trodden else (206, 186, 148))
+        aside = late and at not in floor.outward
+        fill = {"job": (232, 150, 120), "hearth": (255, 206, 120)}.get(kind, (206, 186, 148) if aside else (250, 238, 206))
         draw.rectangle((x, y, x + 24, y + 20), fill, INK)
         mark = KINDS[kind] if at != floor.key or late else "key"
-        write(picture, x + 12 - 2 * len(mark), y + 6, mark, RED if mark in ("!", "key") else INK)
+        if kind == "stairs" and at == floor.entry:
+            mark = "up"
+        write(picture, x + 12 - 5 * len(mark) // 2, y + 6, mark, RED if mark in ("!", "key") else INK)
     route = [place(at) for at in (floor.outward if late else floor.inward)]
     draw.line([(x + 12, y + 17) for x, y in route], RED if late else (60, 90, 130), 1)
     write(picture, 6, 3, f"{'Out' if late else 'In'}, floor {number}", RED if late else INK)

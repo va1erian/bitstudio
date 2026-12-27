@@ -7,27 +7,28 @@ It follows on the end of the full Emberfall, as it stands on its branch in Decem
 ## What was before
 
 Three hundred years ago, in the first winter, seven travellers went north, found a star, and carried fire home from it. Emberfall tells how that
-fire was given back, and how the cold let go of Hearthrow, where people had stood still all that time.
+fire was given back, and how the cold let go of Hearthrow, where people had stood still for a hundred years.
 
 **What Emberfall does not tell:** not everybody went north. Others went *down*. Below the first houses they dug halls, one under the other,
 to wait there for the end of the winter. They were good at it. Then the cold came down the stairs after them, and they
-stood still, as those in Hearthrow did.
+stood still, as those in Hearthrow would much later. Those who were left kept digging for a while: the halls run on under the sea, and have stairs
+in four cities. The old map of contract 4 shows it.
 
 **The halls still work.** Whoever built them knew that cold walks in by the door. So the halls can be moved: when cold air comes in, doors fall shut,
 floors sink, and rooms open somewhere else, until the draught is lost. Stoves on legs, the **Wardens**, go around and see to it. They
-do not hunt anybody. They close doors. Whoever carries something out leaves a door open, and that is what they mind.
+do not hunt anybody. They close doors. Whoever has been in the deepest room has left its door open, whatever the job was, and that is what they mind.
 
 **Now it is spring.** The ice in the doors has melted. People find stairs behind their potatoes. And in Emberfall somebody knocks from below, every
 morning, and it is not the goat.
 
 | The player learns | When |
 |---|---|
-| that the halls turn when something is carried out | contract 1 |
-| that lamps which are given hold the turning off | contract 2 |
+| that the halls turn when the deepest room has been opened | contract 1 |
+| that no Warden comes where a given lamp burns | contract 2 |
 | that somebody lights stoves down there, and has done so for a while | contract 4 |
 | that it is not the halls that knock | contract 6 |
 | that people stand in the deepest rooms, and that they are warm to the touch wherever a lamp burns | contract 8 |
-| that the last door has its handle outside, so that the cold could not open it, and nobody else either | contract 10 |
+| that the last door has its handle and its lock outside, so that the cold could not open it, and nobody else either | contract 10 |
 
 Nobody explains this in one piece. It is on signs, in receipts, and in what is missing from a room.
 
@@ -44,8 +45,8 @@ lunch. The saddest line of a scene is the shortest one.
 | Who | Is | In the game |
 |---|---|---|
 | **The mercenary** | has a mustard coat, a teal scarf, a pack larger than sensible, and no name. Signs with a cross | the player |
-| **Mister Vail** | collected debts for three hundred years, and has stopped. Runs the **Return Office**: whatever was lost is brought back, against a receipt | contracts, receipts, reckoning |
-| **Tilda** | nine, for the last three hundred and nine years. A crack let a little spring in, and she woke up first. Knocks, as one does | is heard from the start, and seen in contract 6 |
+| **Mister Vail** | collected debts in seven cities, and has stopped. Runs the **Return Office**: whatever was lost is brought back, against a receipt | contracts, receipts, reckoning |
+| **Tilda** | nine, for the last three hundred and nine years. A crack beside the last door let a little spring in, and she woke up first. She fits through it, and nobody else does. Knocks, as one does | is heard from the start, and seen in contract 6 |
 | **Red Marn**, and Judith, an axe | goes down for fun | a guest who fights beside one, loudly, for two rooms |
 | **Halvard** | knows what it is to wait at a door | a guest in the Ice Halls |
 | **Mrs Flott** | sells things, and breaks fewer of them than the player | a stall in stores, now and then; a line on many receipts |
@@ -65,12 +66,12 @@ lunch. The saddest line of a scene is the shortest one.
 | 6 | Cellars | bring | a stove door, back to where it was taken from | a girl who runs away, and a list of names on a wall. Some are ticked |
 | 7 | Old Workings | catch | one goat, alive. Answers to nothing | the goat has been everywhere already. She has a bell on that nobody up here has made |
 | 8 | Ice Halls | guide | a scholar, who has to see it for himself | people, standing. The scholar stops talking |
-| 9 | Drowned Stair | fetch | the key of the lowest door | it hung in Saltmere, over a bar, for three hundred years. Then somebody lost it down there again |
-| 10 | Ice Halls | quiet | a Warden that will not stop | it stands before a door and shuts it, over and over. The handle is on this side |
-| 11 | Old Workings | find | Red Marn, who was sure that she knew the way | she has found the back of the same door. She says that somebody was humming |
+| 9 | Drowned Stair | fetch | the key of the lowest door | it hung in Saltmere, over a bar, for three hundred years. Then somebody lost it down there again. It goes into Vail's drawer, against a receipt, as nobody knows the door |
+| 10 | Ice Halls | quiet | a Warden that will not stop | it stands before the lowest door and holds it shut. The handle is on this side, and so is a keyhole. The key is upstairs, in a drawer |
+| 11 | Old Workings | find | Red Marn, who went ahead with Judith to see about that door, and was sure that she knew the way | she has found a wall instead. She says that somebody behind it was humming |
 | 12 | Ice Halls | bring | the news | |
 
-Contract 12 has no client. Vail has written it himself, and under *Wanted* he has put nothing, as he did not know what to call it.
+Contract 12 has no client. Vail has written it himself, and under *Wanted* he has put nothing, as he did not know what to call it. The key lies on it.
 
 ![The desk with a contract, a fight, the map, a receipt](screens.png)
 
@@ -79,8 +80,8 @@ over them: these four are mock-ups.*
 
 ## The end
 
-Three floors down, and nothing turns, because all the stoves have stopped to look. The door has its handle outside. Behind it stand all those
-who went down, in rows, as if for a photograph. In front stands Tilda, who has done the talking for a while.
+Three floors down, and nothing turns, because all the stoves have stopped to look. The door has its handle outside, and the key turns. Behind it stand all those
+who went down, in rows, as if for a photograph. In front, beside her crack, stands Tilda, who has done the talking for a while.
 
 > **Tilda:** Is it still winter?
 >
@@ -91,9 +92,12 @@ who went down, in rows, as if for a photograph. In front stands Tilda, who has d
 It is the only word that the mercenary says in the whole game. Then the way out: long, slow, with all of them behind one, up past every lamp that was ever
 left burning. No foe, no clock. The Wardens hold the doors open.
 
-**How many come** is what the player has done in four hours. Where a lamp burns, those near it are awake.
+**How many come** is what the player has done in four hours. Where a lamp burns, those near it are awake. For each contract the try with the most lamps counts, so nobody has to lose on purpose.
+Lamps of free contracts count as well.
 
-| Lamps left burning in twelve missions | Who comes up at once |
+**How they are drawn:** Tilda and up to four others are models. All behind them are flat boards, [as the list of faces has no room for more](engine.md#how-many-fit-into-a-room).
+
+| Lamps left burning | Who comes up at once |
 |---|---|
 | fewer than 20 | Tilda, her brother, and three who slept next to the stairs. The others are waking. Vail writes twelve more contracts that night |
 | 20 to 39 | about half. They stop in every room, to see what has become of it |

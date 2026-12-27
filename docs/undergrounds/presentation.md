@@ -14,7 +14,7 @@
 
 They mix well only if three rules are kept. All three were *tried*, and each was wrong in the first pictures:
 
-1. **A texel for a pixel.** The camera never comes closer, so a cell is always 24 pixels wide, a floor of 2 by 2 cells 48x36, and a wall 48x40. The renders are made at just that size.
+1. **A texel for a pixel.** The camera never comes closer, so a cell is about 24 pixels wide in the middle of the picture, 32 at its lower edge and 20 at the upper one (*calculated*), a floor of 2 by 2 cells 48x36, and a wall 48x40. The renders are made at just that size.
    With larger ones planks flickered and joints broke.
 2. **The same light.** The renders have only soft light, without a direction. Lamps, shadow in corners and the colour of a region come from the corners of the faces, for
    floors as for figures.
@@ -24,7 +24,8 @@ They mix well only if three rules are kept. All three were *tried*, and each was
 
 ![The mercenary, people, beasts, large ones](people.png)
 
-*Figures as Rivet3D draws them. The top left ones are the mercenary: standing, walking, striking, carrying.*
+*Figures as Rivet3D draws them. The top left ones are the mercenary: standing, walking, striking, carrying. The one in green is Emberfall's Finn, who is not in this game: he stands
+in for the people of Saltmere, who have no model yet.*
 
 They are not new models. Emberfall's people are [built by code](../../tools/undergrounds_art/figures.py) out of balls, cones and boxes. The same code runs with coarser solids, and
 the solids become **one closed skin**. So both games have the same Vail, and one who is made for Emberfall can come along.
@@ -75,9 +76,9 @@ In the previews all this is worked out by a script, once. In the game it has to 
 
 | Who | Movements |
 |---|---|
-| Mercenary | stand, walk, run, three strikes, stoked blow, guard, step, grab, hold, throw, lift, carry, put down, be thrown, fall, get up, give a flame |
-| Foe | stand, move, announce and do each of one to three attacks, be hit, be held, fly, get up |
-| Guests, people | stand, walk, talk, one of their own |
+| Mercenary | stand, walk, run, three strikes, stoked blow, lunge, guard, step, grab, hold, throw, lift, carry, put down, be hit, be thrown, fall, get up, give a flame, eat and drink, three for the tools: 25 |
+| Foe | stand, move, announce and do each of one to three attacks, be hit, be held, fly, get up: 8 to 12 |
+| Guests, people | stand, walk, talk, one of their own: 4 |
 
 Parts turn, nothing is bent. Between two poses it does not glide but **snaps, holds, and goes on**, as clay figures do, at 15 poses a second. A blow stops both for 4 ticks. Whoever is
 hit is squashed for 6, which needs [models of another size](engine.md#what-is-missing).
@@ -95,13 +96,13 @@ Emberfall's instruments and tunes, lower and with more room around them.
 
 | | |
 |---|---|
-| Each region | one song in two layers. After the Turn only the lower one goes on, and a clock |
-| **The Warden** | steps, iron on stone. Louder the nearer it is, and from its side. It is the most important sound in the game |
+| Each region | one song in two layers. After the Turn only the lower one goes on, and a clock. [Rivet cannot do that yet](engine.md#what-is-missing) |
+| **The Warden** | steps, iron on stone. Louder the nearer it is, and from its side. It is the most important sound in the game, and [not possible yet](engine.md#what-is-missing) |
 | Knocking | three times, then a pause. In contracts 1 to 6, from a wall that one cannot open |
 | A given lamp | the only sound with Emberfall's main tune in it: its first three notes |
 | The end | no music until the last lamp |
 
-About eight songs and 40 sounds. They have to fit into 512 KiB; what one takes is known when [milestone 6](engine.md#in-which-order) is there.
+About eight songs and 40 sounds. They have to fit into [512 KiB](../ps1-hardware.md); what one takes is known when [milestone 6](engine.md#in-which-order) is there.
 
 ## What polish means here
 
