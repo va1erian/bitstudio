@@ -43,7 +43,10 @@ pub enum Signal {
 pub(super) struct Shared {
     frame: Mutex<Option<Frame>>,
     log: Mutex<Vec<String>>,
+    /// Held by the keyboard, as the window says.
     pads: AtomicU32,
+    /// Held by game controllers, as the game thread reads them.
+    gamepads: AtomicU32,
     /// Buttons pressed since the last step, so that the game sees a tap
     /// shorter than a frame.
     pressed: AtomicU32,
@@ -116,14 +119,24 @@ impl Shared {
     }
 
     pub(super) fn set_pads(&self, pads: [Pad; 2]) {
+        self.hold(&self.pads, pads);
+    }
+
+    pub(super) fn set_gamepads(&self, pads: [Pad; 2]) {
+        self.hold(&self.gamepads, pads);
+    }
+
+    /// Notes what one source of input holds; each leaves the other's alone.
+    fn hold(&self, source: &AtomicU32, pads: [Pad; 2]) {
         let bits = u32::from(pads[0].0) | u32::from(pads[1].0) << 16;
-        self.pads.store(bits, Ordering::Relaxed);
+        source.store(bits, Ordering::Relaxed);
         self.pressed.fetch_or(bits, Ordering::Relaxed);
     }
 
     pub(super) fn pads(&self) -> [Pad; 2] {
         let pressed = self.pressed.swap(0, Ordering::Relaxed);
-        let bits = self.pads.load(Ordering::Relaxed) | pressed;
+        let held = self.pads.load(Ordering::Relaxed) | self.gamepads.load(Ordering::Relaxed);
+        let bits = held | pressed;
         [Pad(bits as u16), Pad((bits >> 16) as u16)]
     }
 
@@ -171,6 +184,18 @@ mod tests {
         shared.set_pads([Pad(0), Pad(1)]);
         assert_eq!(shared.pads(), [Pad(8), Pad(1)]);
         assert_eq!(shared.pads(), [Pad(0), Pad(1)]);
+    }
+
+    #[test]
+    fn the_keyboard_and_controllers_do_not_let_go_for_each_other() {
+        let shared = Shared::default();
+        shared.set_gamepads([Pad(16), Pad(0)]);
+        shared.set_pads([Pad(8), Pad(0)]);
+        shared.set_pads([Pad(0), Pad(0)]);
+        assert_eq!(shared.pads(), [Pad(24), Pad(0)]);
+        assert_eq!(shared.pads(), [Pad(16), Pad(0)]);
+        shared.set_gamepads([Pad(0), Pad(0)]);
+        assert_eq!(shared.pads(), [Pad(0), Pad(0)]);
     }
 
     #[test]

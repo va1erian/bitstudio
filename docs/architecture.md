@@ -324,6 +324,8 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 `rivet_machine::Machine` is one step-by-step machine: pads in, a picture and
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
+Both desktop hosts read the keyboard and `rivet_machine::gamepad`, and give the
+machine what either holds.
 A test that plays without looking calls `step_unseen`: the PC then neither draws
 nor makes sound, which is nearly all of its work; the consoles run a whole frame.
 

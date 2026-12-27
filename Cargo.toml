@@ -52,6 +52,8 @@ bincode = "2"
 # Pictures copied and pasted between programs; `image-data` is what carries them.
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 cpal = "0.18"
+# Game controllers. Its Linux build needs libudev.
+gilrs = "0.11"
 naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
 pollster = "1"
