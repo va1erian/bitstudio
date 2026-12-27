@@ -74,3 +74,12 @@ impl Pad {
         }
     }
 }
+
+impl std::ops::BitOr for Pad {
+    type Output = Pad;
+
+    /// The pad of two hands on it: what either holds.
+    fn bitor(self, other: Pad) -> Pad {
+        Pad(self.0 | other.0)
+    }
+}
