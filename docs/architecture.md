@@ -353,6 +353,12 @@ reported, on a screen that holds the game back in the window and in the IDE's
 console. No save that was not loaded, unreadable or passed over, is written over
 before it has been copied to `<name>.sav.bak`.
 
+A save that fails during play is reported in the window on a screen that holds the game
+until Start, and another failure within a second of play is not shown, unless a save
+has worked in between. If the last save fails as the window closes, the window stays open to
+say so, and closing it again tries once more and leaves. Command+Q on macOS ends the
+program without returning to the window, so there the failure is only printed.
+
 ## Debugging
 
 Only programs for the PC are debugged. A debug build is a build of its own, so what
