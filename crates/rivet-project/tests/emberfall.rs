@@ -17,6 +17,8 @@ mod debts;
 mod ice;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/low.rs"]
+mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
 #[path = "emberfall/oster.rs"]

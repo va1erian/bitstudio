@@ -4,17 +4,22 @@
 // they went ashore, and they cannot walk to another pier.
 
 // New ones go to the end, and into each table below.
-enum Harbour { Landing, Frostmark, GlassRoad, SlagRoad }
+enum Harbour { Landing, Frostmark, GlassRoad, SlagRoad, LowHarbour }
 
-let HARBOURS: i16 = 4;
-let HARBOUR_NAMES: [text; 4] = ["Emberfall", "The Frostmark", "Brightholm", "Oster"];
+let HARBOURS: i16 = 5;
+let HARBOUR_NAMES: [text; 5] = ["Emberfall", "The Frostmark", "Brightholm", "Oster", "Low Harbour"];
 // Where the party goes ashore.
-let HARBOUR_AREA: [Area; 4] = [Area::Landing, Area::FrozenPier, Area::GlassRoad, Area::SlagRoad];
-let HARBOUR_X: [i16; 4] = [16, 9, 16, 16];
-let HARBOUR_Y: [i16; 4] = [19, 20, 25, 22];
-let HARBOUR_DIR: [Dir; 4] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up];
+let HARBOUR_AREA: [Area; 5] = [Area::Landing, Area::FrozenPier, Area::GlassRoad, Area::SlagRoad, Area::LowHarbour];
+let HARBOUR_X: [i16; 5] = [16, 9, 16, 16, 13];
+let HARBOUR_Y: [i16; 5] = [19, 20, 25, 22, 4];
+let HARBOUR_DIR: [Dir; 5] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up, Dir::Down];
 // From when on one can sail there.
-let HARBOUR_SINCE: [Flag; 4] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark, Flag::Never];
+let HARBOUR_SINCE: [Flag; 5] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark, Flag::Never, Flag::OsterDone];
+
+// Low Harbour comes after Brightholm and Oster, whichever of them was the first.
+fn sails_to(harbour: i16) -> bool {
+    is(HARBOUR_SINCE[harbour]) && (harbour != Harbour::LowHarbour as i16 || is(Flag::LetterRead))
+}
 
 // The party stands before the plank.
 fn board() {
@@ -22,6 +27,7 @@ fn board() {
         say("The king's own boat. A sign hangs on her plank: Not for passengers. Signed, the passenger.");
         return;
     }
+    if here == Area::LowHarbour && is(Flag::HarbourBeaten) && !is(Flag::NorthSeen) { away_from_the_ball(); return; }
     let to = pick_harbour();
     if to >= 0 { sail_to(to); }
 }
@@ -30,7 +36,7 @@ fn board() {
 fn pick_harbour() -> i16 {
     clear_goals();
     for i in 0..HARBOURS {
-        if is(HARBOUR_SINCE[i]) && !lies_here(i) { add_goal(HARBOUR_AREA[i], HARBOUR_NAMES[i]); }
+        if sails_to(i) && !lies_here(i) { add_goal(HARBOUR_AREA[i], HARBOUR_NAMES[i]); }
     }
     let goal = pick_on_atlas();
     if goal < 0 { return -1; }

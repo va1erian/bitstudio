@@ -30,6 +30,10 @@ pub enum Area {
     SlagRoad,
     Oster,
     Mine,
+    LowHarbour,
+    /// A house of Low Harbour.
+    Cabin(i32),
+    Saloon,
 }
 
 impl Area {
@@ -60,6 +64,9 @@ impl Area {
             21 => Area::SlagRoad,
             22 => Area::Oster,
             23 => Area::Mine,
+            24 => Area::LowHarbour,
+            25 => Area::Cabin(house),
+            26 => Area::Saloon,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -75,9 +82,9 @@ struct Way(Area, (i32, i32), Area);
 /// Every way on foot. Over the sea only a boat goes.
 const WAYS: &[Way] = {
     use Area::{
-        Brightholm, Castle, Cave, Cellar, EastRoad, FrozenPier, GateRoad, GlassRoad, Haven, House,
-        Lake, LampHouse, Landing, Mountains, OldShrine, Oster, Parlour, SlagRoad, TollBridge,
-        Village, Watchtower,
+        Brightholm, Cabin, Castle, Cave, Cellar, EastRoad, FrozenPier, GateRoad, GlassRoad, Haven,
+        House, Lake, LampHouse, Landing, LowHarbour, Mountains, OldShrine, Oster, Parlour, Saloon,
+        SlagRoad, TollBridge, Village, Watchtower,
     };
     &[
         Way(GateRoad, (10, 8), Village),
@@ -160,6 +167,15 @@ const WAYS: &[Way] = {
         Way(House(28), (6, 11), Oster),
         Way(Oster, (34, 27), House(29)),
         Way(House(29), (6, 11), Oster),
+        // Low Harbour, its houses from `LOW_HOUSES` on, and that of the ball.
+        Way(LowHarbour, (6, 25), Cabin(30)),
+        Way(Cabin(30), (6, 11), LowHarbour),
+        Way(LowHarbour, (14, 25), Cabin(31)),
+        Way(Cabin(31), (6, 11), LowHarbour),
+        Way(LowHarbour, (29, 25), Cabin(32)),
+        Way(Cabin(32), (6, 11), LowHarbour),
+        Way(LowHarbour, (21, 16), Saloon),
+        Way(Saloon, (14, 23), LowHarbour),
     ]
 };
 

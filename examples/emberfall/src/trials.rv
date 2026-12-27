@@ -27,12 +27,39 @@ fn trial(which: Stat, what: text) -> bool {
     for who in 0..party.size { draw_chance(who, which); }
     let mut who = -1;
     while who < 0 { who = pick(LEFT + 1, 1 + LINE, party.size, 0); }
+    let works = falls_right(who, stat(who, which));
+    close(LEFT, 0, 32, TRIAL_HIGH);
+    works
+}
+
+// The same for somebody who has no choice, as they are alone; what they know already counts as
+// so much more of the stat.
+fn trial_of(who: i16, which: Stat, knows: i16, what: text) -> bool {
+    let most = stat(who, which) + knows;
+    window(LEFT, 0, 32, TRIAL_HIGH);
+    label(LEFT + 2, 1, what);
+    let y = 1 + LINE;
+    label(LEFT + 2, y, name_of(who));
+    label(LEFT + 6, y, chance_word(chance(hero.die[who], most)));
+    read_on_trial();
+    let works = falls_right(who, most);
+    close(LEFT, 0, 32, TRIAL_HIGH);
+    works
+}
+
+// The dice wait for a button, as they do where the player chooses.
+fn read_on_trial() {
+    wait(1);
+    while !pad.pressed.a && !pad.pressed.start { wait(1); }
+    play(ACCEPT);
+    wait(1);
+}
+
+fn falls_right(who: i16, most: i16) -> bool {
     trial_now.who = who;
-    let most = stat(who, which);
     throw_all(who);
     let mut works = judge(most);
-    if !works { works = helped(who, most); }
-    close(LEFT, 0, 32, TRIAL_HIGH);
+    if !works && alone < 0 { works = helped(who, most); }
     works
 }
 

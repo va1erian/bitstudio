@@ -1,10 +1,13 @@
+Admiral
 Anton
 Bandit
 Bede
+Bilge
 Bran
 Captain Ysra
 Cinder
 Cook
+Cormorant
 Dell
 Dora
 Elder
@@ -29,10 +32,13 @@ Madam Vitrine
 Magpie
 Marn
 Maud
+Merriweather
 Messenger
 Miner
 Mirren
+Mrs Flott
 Nan
+Nell
 Nils
 Ninepence
 Olaf
@@ -52,6 +58,7 @@ Stump
 Tilo
 Tin
 Tobb
+Usher
 Voice
 Wyrm
 Ysra

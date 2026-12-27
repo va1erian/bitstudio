@@ -24,8 +24,8 @@ LOW_HARBOUR = layout(
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+RwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwR
+RwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwR
 RRRRR==RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 #####==#####################################
 #####==#####################################
@@ -88,7 +88,7 @@ SALOON = layout(
 |_______|____________|_______|
 |__PPP__=__bbb__bbb__=_______|
 |_______|____________|__PPP__|
-|_____C_|_fffbbb__bbb|_______|
+|_____C_|fff____bbb__|_______|
 #############==###########=###
 #############==###########=###
 #############==###########=###

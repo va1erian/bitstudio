@@ -262,3 +262,23 @@ music OSTER_SONG {
         notes: "kick . hat . snare . hat . | kick . hat kick snare . snare .",
     }
 }
+
+// Low Harbour: a waltz of one part and a half, for people who pay compliments. It is short, as
+// the sound memory of a Super Nintendo is nearly full.
+music LOW_SONG {
+    speed: 9,
+    track {
+        instrument: flute, volume: 12,
+        notes: "C5 - - A4 - C5 | F5 - - - E5 D5 | C5 - - A#4 - G4 | E4 - - - . . |
+            G4 - - A#4 - D5 | C5 - - E4 - G4 | A4 - C5 B4 - C5 | F4 - - - . .",
+    }
+    track {
+        instrument: harp, volume: 10,
+        notes: ". . A3 . A3 . | . . A3 . A3 . | . . G3 . G3 . | . . G3 . G3 .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "F2 - - . . . | D2 - - . . . | C2 - - . . . | C2 - - . . . |
+            G2 - - . . . | C2 - - . . . | F2 - - C2 - . | F2 - - . . .",
+    }
+}

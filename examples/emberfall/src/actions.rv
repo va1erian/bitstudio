@@ -39,6 +39,10 @@ enum Flag {
     SlagSeen, RentByUs, OsterSeen, MetGrell, MagpieBeaten, MarnRides, MineSeen, ValveTurned,
     BillRead, EngineBeaten, EngineBroken, EngineLow, OsterDone, TalkedOfCoat,
     ChestSlag1, ChestSlag2, ChestOster1, ChestOster2, ChestMine1, ChestMine2, ChestMine3, ChestMine4,
+    // Chapter 6: Low Harbour, the ball, and what was in the safe.
+    LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
+    SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
+    ChestLow1, ChestLow2, ChestSaloon,
 }
 
 // Room for every `Flag`.
