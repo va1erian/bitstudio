@@ -85,7 +85,6 @@ fn scene_of(group: Group) -> Scene {
         Group::Lamplighter => Scene::Lamp,
         Group::Mine => if guest_here { Scene::Gallery } else { Scene::Drifts },
         Group::Engine => Scene::Engine,
-        // Until its place is there. Nothing in the story leads to it yet.
         Group::Ashes => Scene::Night,
         Group::FirstWave | Group::ThirdWave => Scene::Gate,
         Group::SecondWave => Scene::Boars,

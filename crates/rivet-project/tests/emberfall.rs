@@ -55,6 +55,8 @@ mod ride;
 mod run;
 #[path = "emberfall/saves.rs"]
 mod saves;
+#[path = "emberfall/shut.rs"]
+mod shut;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
 #[path = "emberfall/stages.rs"]
