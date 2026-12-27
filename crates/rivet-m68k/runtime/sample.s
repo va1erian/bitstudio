@@ -13,12 +13,15 @@ take_z80:
 ; Called when a blank begins, before anything is copied from the ROM: the Z80 may still
 ; have to finish a slot, 400 of its cycles, before it leaves the ROM alone. It would
 ; stop until the copy is done.
+; The vertical interrupt calls this in the middle of the program's work, so all of d0
+; is kept: `moveq` writes all 32 bits, and a word restored would leave the upper half
+; of whatever the program had there cleared.
 z80_looks_away:
-    move.w d0,-(sp)
-    moveq #45,d0                        ; 860 cycles from the interrupt on
+    move.l d0,-(sp)
+    moveq #47,d0                        ; 860 cycles from the interrupt on, at least
 .wait:
     dbra d0,.wait
-    move.w (sp)+,d0
+    move.l (sp)+,d0
     rts
 
 ; Loads the Z80's memory and starts it. The bus is taken.
