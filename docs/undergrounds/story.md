@@ -2,7 +2,7 @@
 
 [Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
 
-It follows on the end of the full Emberfall, as it stands on its branch in December 2026 (`claude/ecstatic-bell-1s20hu`), and gives that end away.
+It follows on the end of [Emberfall](../../examples/emberfall/design/story.md), and gives that end away.
 
 ## What was before
 
