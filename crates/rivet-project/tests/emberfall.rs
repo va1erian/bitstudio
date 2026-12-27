@@ -33,6 +33,8 @@ mod retries;
 mod ride;
 #[path = "emberfall/saves.rs"]
 mod saves;
+#[path = "emberfall/smooth.rs"]
+mod smooth;
 #[path = "emberfall/tops.rs"]
 mod tops;
 #[path = "emberfall/words.rs"]

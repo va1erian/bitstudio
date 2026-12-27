@@ -1,0 +1,58 @@
+// The map as the camera goes on. One tile more than the screen shows on each side is
+// drawn, so a new row or column comes into sight no sooner than four frames after it is
+// asked for, at the pace of a walk. All at once it does not fit into a console's frame
+// beside everything else, so a quarter of it is drawn in each of those frames.
+
+let STRIP_FRAMES: i16 = 4;
+
+// The row or column that is still being drawn: its next cell, how many are left, and
+// how many are drawn in one frame.
+struct Strip { x: i16, y: i16, across: bool, left: i16, share: i16 }
+let mut strip = Strip {};
+
+fn draw_column(x: i16) { new_strip(x, camera.row - 1, false, 31); }
+
+fn draw_row(y: i16) { new_strip(camera.column - 1, y, true, WIDE + 3); }
+
+fn new_strip(x: i16, y: i16, across: bool, long: i16) {
+    // The one before it is done first.
+    draw_strip(strip.left);
+    strip.x = x;
+    strip.y = y;
+    strip.across = across;
+    strip.left = long;
+    strip.share = (long + STRIP_FRAMES - 1) / STRIP_FRAMES;
+}
+
+// Draws the next cells of the strip. Those that are as the map has them are drawn here:
+// what they share is looked up once, and no function is called that can be done without,
+// as a frame has little room for them. Where light, fire or a lever change the look,
+// `draw_cell` asks about each.
+fn draw_strip(cells: i16) {
+    let count = cells.min(strip.left);
+    if count <= 0 { return; }
+    let changed = here == Area::LampHouse || here == Area::Brightholm || here == Area::House;
+    let area = AREA_MAPS[here];
+    let sheet = AREA_SHEETS[here];
+    let tops = TOPS[here];
+    let mut x = strip.x;
+    let mut y = strip.y;
+    for i in 0..count {
+        if changed || burning && y >> 1 == BOWL_ROW {
+            draw_cell(x, y);
+        } else {
+            let cell = area.at(x, y);
+            if cell < 0 {
+                back.put(x, y, blank);
+                front.put(x, y, blank.over());
+            } else {
+                back.put(x, y, sheet.at(cell));
+                front.put(x, y, sheet.at(cell + tops).over());
+            }
+        }
+        if strip.across { x += 1; } else { y += 1; }
+    }
+    strip.x = x;
+    strip.y = y;
+    strip.left -= count;
+}
