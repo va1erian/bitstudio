@@ -10,7 +10,7 @@ import numpy as np
 from icework import ash, curve, ice, loft
 from solids import UNIT, cone, lump, material
 from space import HORIZON
-from stagecraft import WIDTH, Stamp, ground, paint, rolling, sky, south
+from stagecraft import Stamp, ground, paint, rolling, sky, south
 
 # The row on which she lies, and the middle of her head.
 BED, HEAD = 116, (0, 14, 50)
