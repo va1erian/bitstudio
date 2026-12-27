@@ -1,16 +1,18 @@
 ; Faces about which something is odd: corners that are too near or too far beside the
-; picture, or in the fog. What is odd about a point is above its depth, in the upper half
-; of the word (`hal_mesh`). `rivet-raster` does the same in `face.rs`, with the same numbers.
+; picture, in the fog, or so close that a texture bends (`near.s`). What is odd about a
+; point is above its depth, in the upper half of the word (`hal_mesh`). `rivet-raster` does
+; the same in `face.rs`, with the same numbers.
 
 NEAR = 1                ; too near for the second processor, or behind the camera
 FAR = 2                 ; too far for it
 BESIDE = 4              ; too far beside the picture for the drawing chip
 FOG = 8                 ; in the fog
 AWAY = 16               ; behind it
+CLOSE = $8000           ; so close that a texture may bend: the sign of the word
 
 ; The corners of the face, in the fast memory behind the points: the place on the screen,
-; the depth, the colour, and the place on the texture. Once they are faded, the light of the
-; fog is where the depth was.
+; what is known about the depth, the colour, the place on the texture, and those in the
+; mesh if they are needed. Once they are faded, the light of the fog is where the depth was.
 CORNERS = FAST + POINT_BYTES
 
 GLOW = 12               ; from `fog_color` to `fog_glow`
@@ -69,7 +71,7 @@ hal_fog:
     sw      t1, fog_slope
     ; Goes on.
 
-; Finds out which depths are ordinary: from `near` on, and as many as `range`.
+; Finds out which depths are not odd: from `near` on, and as many as `range`.
 set_range:
     lw      t0, fog_from
     li      t1, $FFFE
@@ -86,57 +88,104 @@ set_range:
     sw      t0, range
     jr      ra
 
-; Draws a face that is odd. at has what is about any of its corners, t0 what is about all
-; of them. t2 to t5 are where its points are seen and t6, t7, v0 and v1 their depths. t1 is
-; the number of corners, where the places on the texture are in the face (or 0) in the
-; second byte, and the step from one colour to the next in the third.
+; Finds out what is odd about a point that is seen at v0 and whose depth is v1, and writes
+; it above the depth, which becomes the least that can be seen if it is less. That is t0,
+; and t5 and t6 are `fog_from` and `fog_to`. k0 is INSIDE and k1 OUTSIDE.
+mark_point:
+    xori    v0, v0, $8000
+    addu    v0, v0, k0
+    and     v0, v0, k1
+    sltu    v0, zero, v0
+    sll     v0, v0, 2               ; BESIDE
+    slt     at, v1, t0
+    or      v0, v0, at              ; NEAR
+    slt     at, t5, v1
+    sll     at, at, 3
+    or      v0, v0, at              ; FOG
+    slt     at, v1, t6
+    xori    at, at, 1
+    sll     at, at, 4
+    or      v0, v0, at              ; AWAY
+    addiu   at, v1, 1
+    srl     at, at, 16
+    sll     at, at, 1
+    or      v0, v0, at              ; FAR
+    slti    at, v1, CLOSE_DEPTH
+    sll     at, at, 15
+    or      v0, v0, at              ; CLOSE
+    sll     v0, v0, 16
+    slt     at, v1, t0
+    beqz    at, .deep
+    move    v1, t0
+.deep:
+    or      v1, v1, v0
+    jr      ra
+
+; Draws a face that is odd. t2 to t5 are where its points are seen. t1 is the number of
+; corners, where the places on the texture are in the face (or 0) in the second byte, and
+; the step from one colour to the next in the third.
 ;
 ; Keeps a0, a1, a3, t8, t9 and s0 to s2.
 odd_face:
-    andi    t0, t0, NEAR|AWAY
+    andi    s4, t1, 255
+    andi    at, s4, 4
+    lw      t6, 4(t2)
+    lw      t7, 4(t3)
+    lw      v0, 4(t4)
+    bnez    at, .four
+    move    t5, t4
+.four:
+    lw      v1, 4(t5)
+    and     at, t6, t7              ; what is about all
+    and     t0, v0, v1
+    and     at, at, t0
+    lui     t0, NEAR|AWAY
+    and     at, at, t0
+    bnez    at, .none
+    or      s7, t6, t7              ; what is about any
+    or      t0, v0, v1
+    or      s7, s7, t0
+    srl     s7, s7, 16
+    andi    t0, s7, FAR
     bnez    t0, .none
-    andi    t0, at, FAR
-    bnez    t0, .none
-    andi    t0, at, NEAR|BESIDE     ; those are only known to look here when they are cut
+    andi    t0, s7, NEAR|BESIDE     ; those are only known to look here when they are cut
     bnez    t0, .begin
     mfc2    t0, 24
     bgtz    t0, .begin
 .none:
     jr      ra
 .begin:
-    addiu   sp, sp, -4
+    addiu   sp, sp, -8
     sw      ra, 0(sp)
-    move    s7, at
-    andi    s4, t1, 255
     srl     s5, t1, 8
     andi    s5, s5, 255
     srl     s6, t1, 16
-
-    ; The place in the table, by the mean depth.
+    li      at, 0                   ; whether a texture bends on it
+    beqz    s5, .known
+    andi    t0, s7, CLOSE
+    beqz    t0, .known
     andi    t6, t6, $FFFF
     andi    t7, t7, $FFFF
-    addu    t6, t6, t7
     andi    v0, v0, $FFFF
-    addu    t6, t6, v0
-    andi    at, s4, 4
-    beqz    at, .three
     andi    v1, v1, $FFFF
-    addu    t6, t6, v1
-    srl     t6, t6, 8
-    j       .found
-.three:
-    sll     at, t6, 2
-    addu    at, at, t6
-    sll     t6, t6, 4
-    addu    t6, t6, at
-    srl     t6, t6, 12
-.found:
-    sll     t6, t6, 2
-    addu    s3, t6, a3
-
+    andi    t0, s4, 4
+    beqz    t0, .triangle
+    jal     bent_four
+    li      s4, 4
+    j       .known
+.triangle:
+    jal     bent_three
+    li      s4, 3
+.known:
+    sw      at, 4(sp)
+    la      t7, whole
+    li      s3, 1                   ; whether the places in the mesh are needed
+    bnez    at, .colors
+    li      t7, CORNERS
+    andi    s3, s7, NEAR|BESIDE
+.colors:
     lwc2    0, 8(a0)
     lwc2    1, 12(a0)
-    li      t7, CORNERS
     addiu   t1, a0, 16
     addu    v0, a0, s5
     move    t0, s4
@@ -146,28 +195,80 @@ odd_face:
     lw      at, 4(t2)
     nccs
     sw      v1, 0(t7)
-    andi    at, at, $FFFF
     lhu     v1, 0(v0)
     sw      at, 4(t7)
     addu    t1, t1, s6
     sw      v1, 12(t7)
     addiu   v0, v0, 4
+    beqz    s3, .next
+    addu    at, t2, s2
+    lw      v1, 0(at)
+    lw      at, 4(at)
+    sw      v1, 16(t7)
+    sw      at, 20(t7)
+.next:
     move    t2, t3
     move    t3, t4
     move    t4, t5
     swc2    22, 8(t7)
-    addiu   t7, t7, 16
+    addiu   t7, t7, CORNER_BYTES
     addiu   t0, t0, -1
     bnez    t0, .corner
     addu    s6, a0, s5              ; the places on the texture, for `draw_odd`
 
+    lw      at, 4(sp)
+    beqz    at, .draw
+    jal     split_face
+    j       .done
+.draw:
+    jal     draw_corners
+.done:
+    lw      ra, 0(sp)
+    addiu   sp, sp, 8
+    jr      ra
+
+; Finds the place in the table for the s4 corners at t1 to t4, by their mean depth: s3.
+; Changes t5 to t7 and at.
+find_depth:
+    lhu     t5, 4(t1)
+    lhu     t6, 4(t2)
+    lhu     t7, 4(t3)
+    addu    t5, t5, t6
+    andi    at, s4, 4
+    beqz    at, .three
+    lhu     t6, 4(t4)
+    addu    t5, t5, t7
+    addu    t5, t5, t6
+    srl     t5, t5, 8
+    j       .found
+.three:
+    addu    t5, t5, t7
+    sll     at, t5, 2
+    addu    at, at, t5
+    sll     t5, t5, 4
+    addu    t5, t5, at
+    srl     t5, t5, 12
+.found:
+    sll     t5, t5, 2
+    addu    s3, t5, a3
+    jr      ra
+
+; Draws the s4 corners in CORNERS, of which s7 has what is odd about any. Changes s4.
+draw_corners:
+    addiu   sp, sp, -4
+    sw      ra, 0(sp)
+    li      t1, CORNERS
+    addiu   t2, t1, CORNER_BYTES
+    addiu   t3, t2, CORNER_BYTES
+    addiu   t4, t3, CORNER_BYTES
+    jal     find_depth
     andi    t0, s7, NEAR|BESIDE
     bnez    t0, .cut
     jal     fade
     li      t1, CORNERS
-    addiu   t2, t1, 16
-    addiu   t3, t1, 32
-    addiu   t4, t1, 48
+    addiu   t2, t1, CORNER_BYTES
+    addiu   t3, t2, CORNER_BYTES
+    addiu   t4, t3, CORNER_BYTES
     andi    t0, s4, 4
     jal     draw_odd
     j       .done
@@ -181,9 +282,9 @@ odd_face:
     jal     fade
     addiu   s4, s4, -2
     li      t1, CORNERS
-    addiu   t2, t1, 16
+    addiu   t2, t1, CORNER_BYTES
 .fan:
-    addiu   t3, t2, 16
+    addiu   t3, t2, CORNER_BYTES
     lwc2    12, 0(t1)
     lwc2    13, 0(t2)
     lwc2    14, 0(t3)
@@ -228,7 +329,7 @@ fade:
     li      t1, CORNERS
     move    t5, s4
 .corner:
-    lw      v0, 4(t1)
+    lhu     v0, 4(t1)
     lwc2    6, 8(t1)
     slt     at, v0, t3
     subu    v0, v0, t2
@@ -249,7 +350,7 @@ fade:
     addiu   t5, t5, -1
     dpcs
     swc2    22, 8(t1)
-    addiu   t1, t1, 16
+    addiu   t1, t1, CORNER_BYTES
     bnez    t5, .corner
     bnez    s5, .glow
     jr      ra
@@ -268,7 +369,7 @@ fade:
     addiu   t5, t5, -1
     dpcs
     swc2    22, 4(t1)
-    addiu   t1, t1, 16
+    addiu   t1, t1, CORNER_BYTES
     bnez    t5, .light
     jr      ra
 

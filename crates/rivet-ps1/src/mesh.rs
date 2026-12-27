@@ -11,9 +11,11 @@ use crate::vram::Place;
 /// The 1 KiB of fast memory in the processor (psx-spx `memorymap.md`), where the points
 /// go of meshes that do not have more of them than there is room for.
 pub const FAST: u32 = 0x1F80_0000;
-/// How much of it is for points. The runtime needs the rest for the ten corners of 16 bytes
+/// The bytes of a corner while the runtime works on its face (`runtime/odd.s`).
+pub const CORNER_BYTES: u32 = 24;
+/// How much of the fast memory is for points. The runtime needs the rest for the ten corners
 /// that a face has at most when it is cut (`runtime/cut.s`).
-pub const POINT_BYTES: u32 = 0x400 - 10 * 16;
+pub const POINT_BYTES: u32 = 0x400 - 10 * CORNER_BYTES;
 
 /// The label of the memory for the points of the others.
 const SLOW: &str = "seen";
@@ -209,7 +211,7 @@ mod tests {
             points: vec![[0; 3]; points],
             faces: Vec::new(),
         };
-        assert_eq!(slow_bytes(&[mesh(108), mesh(3)]), 0);
-        assert_eq!(slow_bytes(&[mesh(109), mesh(1024)]), 1026 * 8);
+        assert_eq!(slow_bytes(&[mesh(96), mesh(3)]), 0);
+        assert_eq!(slow_bytes(&[mesh(97), mesh(1024)]), 1026 * 8);
     }
 }

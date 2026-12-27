@@ -80,7 +80,8 @@ see and write "PC" for both. `kind.targets()` is what a project may be for, and
 seen. On the PC, `rivet-raster` draws it; on the PlayStation, `rivet-ps1/runtime/mesh.s` turns its points and a
 loop for each kind of face (`faces.rs`) puts the faces in a list, which the drawing chip reads while the game
 works on the next one. Both compute with the same whole numbers, whose limits are in `rivet_mir::space`, and
-`tests/conformance/meshes.rs` compares their pictures. What a mesh file may say is checked once, in
+`tests/conformance/meshes.rs` compares their pictures. Near faces with a texture are cut into pieces on both
+(`near.rs` and `near.s`), so that it bends less. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
