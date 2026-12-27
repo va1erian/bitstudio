@@ -169,6 +169,20 @@ THINGS.update({
     "sledge": ((80, 48), (36, 38)), "watch": ((128, 168), (54, 152)),
 })
 SURFACES.update({"cold_scarp": (64, 32), "cold_flight": (32, 32), "cold_sheer": (64, 64)})
+# Low Harbour: see `hulls.py` and `flotsam.py`; and the rooms in it: see `saloon.py`.
+THINGS.update({
+    "hull_house": ((152, 112), (64, 104)), "stern_house": ((232, 152), (100, 144)), "ship_lamp": ((28, 56), (10, 50)),
+    "anchor": ((64, 72), (26, 60)), "ribs": ((36, 56), (14, 48)), "figurehead": ((36, 48), (14, 40)), "boat_stall": ((72, 56), (28, 48)),
+    "coil": ((28, 24), (10, 18)), "cannon_bench": ((44, 28), (18, 20)), "crown_rail": ((72, 32), (32, 24)), "bunting": ((56, 40), (24, 36)),
+    "rower": ((56, 32), (22, 24)), "vault_door": ((64, 56), (28, 50)), "wall_ice": ((40, 72), (20, 66)),
+    "sea_window": ((44, 48), (22, 44)), "chandelier": ((72, 72), (32, 60)), "buffet": ((96, 44), (42, 34)), "hat_stand": ((44, 60), (18, 50)),
+    "folding_screen": ((60, 52), (24, 42)), "strong_safe": ((48, 52), (18, 42)), "desk": ((64, 44), (26, 34)),
+    "galley_stove": ((52, 60), (20, 50)), "helm_table": ((60, 44), (24, 34)), "bench_row": ((64, 36), (26, 28)),
+})
+SURFACES.update({
+    "sea_wall": (96, 80), "crown": (96, 96), "wet_cobbles": (96, 96), "decking": (96, 96), "swell": (96, 96), "ladder_way": (32, 48),
+    "panelling": (96, 48), "dance_floor": (96, 96), "parquet": (96, 96), "bulkhead": (48, 48),
+})
 SURFACES.update({"sheer": (64, 64), "jetty": (48, 32), "paving": (64, 64), "cobbles": (32, 32)})
 
 
