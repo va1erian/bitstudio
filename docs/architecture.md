@@ -15,7 +15,7 @@ an IDE around them.
 
 | Crate | Role |
 |---|---|
-| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest and saved games are written |
+| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
 | `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
