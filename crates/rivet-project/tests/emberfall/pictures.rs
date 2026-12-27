@@ -213,8 +213,8 @@ const LOADS_SOUNDS: usize = 70;
 #[test]
 fn the_consoles_draw_the_same_title() {
     // By then its name burns. The embers over it rise by a clock, the same on both.
-    let [mega_drive, mut snes] =
-        [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)].map(|(target, frames)| {
+    let [mega_drive, mut snes] = [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)]
+        .map(|(target, frames)| {
             let mut machine = game(target, main_file());
             for _ in 0..frames {
                 machine.step(Default::default()).expect("it runs");

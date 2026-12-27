@@ -16,6 +16,7 @@ from moonlight import moonlit
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
                       SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
+from pallor import pallid
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -35,6 +36,7 @@ STAGES = {
     "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
     "landing": (["shore", "heroes", "den_folk", "things"], [LAND, TOWN]),
     "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
+    "pale village": (["pale_village", "heroes", "village_folk", "captain", "fire"], [pallid(LAND), pallid(TOWN)]),
     "house": (["house", "heroes", "house_folk", "things", *SAVES], [ROOM, LAND]),
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
@@ -43,7 +45,7 @@ STAGES = {
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "strait": (["strait", "bell", "castaway"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
-    "title": (["title", "logo", "heroes"], [SKY]),
+    "title": (["title", "logo", "heroes", "effects"], [SKY]),
     "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),
     "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
     "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),

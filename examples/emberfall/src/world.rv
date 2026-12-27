@@ -77,8 +77,8 @@ let SPARK: u8 = 5;
 let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
-// The captain leaves the gate when the flame is back, and its fire takes the room.
-let IN_VILLAGE = stage(VILLAGE, DARK, HEROES, VILLAGE_FOLK, CAPTAIN);
+// Until the flame is back the city has the stages of `pale_city.rv`; this one is for the lantern.
+let IN_VILLAGE = stage(VILLAGE, DARK, HEROES, VILLAGE_FOLK);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
@@ -276,6 +276,7 @@ fn seat_look(seat: i16) -> i16 {
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
     look_at_night();
+    look_at_pallor();
     screen.stage(area_stage());
     screen.backdrop(color(0, 0, 0));
     open_sky();
@@ -305,6 +306,7 @@ fn song_here() -> music {
 // What is in video memory here. The houses from `DEN_HOUSES` on have other people.
 fn area_stage() -> stage {
     if moonlit || is_at_dark_landing() { return night_stage(); }
+    if pale { return pale_stage(); }
     if here == Area::House && house >= OSTER_HOUSES { return oster_house_stage(); }
     if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
     if here == Area::Parlour { return parlour_stage(); }
@@ -342,8 +344,10 @@ let AREA_SHEETS: [tiles; 31] = [
     SLAG_ROAD, OSTER, MINE, LOW_HARBOUR, CABIN, SALOON, HEARTHROW, SPIRE, SPIRE, TOWER_TOP,
 ];
 
-// The tiles that are shown here: by night they have other colours.
-fn sheet_here() -> tiles { if moonlit { night_sheet() } else { AREA_SHEETS[here] } }
+// The tiles that are shown here: by night, and while the flame is out, they have other colours.
+fn sheet_here() -> tiles {
+    if moonlit { night_sheet() } else if pale { PALE_VILLAGE } else { AREA_SHEETS[here] }
+}
 
 fn area_tile(cell: i16) -> tile { sheet_here().at(cell) }
 

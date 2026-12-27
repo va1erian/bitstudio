@@ -53,10 +53,11 @@ import ui
 import village
 from areas import OPEN, cut, write_grounds
 from colors import COLORS
-from core import GFX, save
+from core import GFX, INDEX, save
 from develop import RENDERS
 from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
                       SLAG, SPIRE, STONE, TOWN, fit)
+from pallor import pale
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -98,6 +99,8 @@ SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_
           "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery")}
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
+# And the city once more, as it is before its flame burns: see `pallor.py`.
+PALE = ("village",)
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
 
@@ -147,6 +150,16 @@ def darken(name):
     Image.fromarray(moon, "RGBA").save(GFX / f"night_{name}.png", optimize=True)
 
 
+def blanch(name):
+    """A picture of the day as it is while the flame of Emberfall is out."""
+    picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
+    solid = picture[..., 3] > 0
+    numbers = np.zeros(picture.shape[:2], np.int16)
+    for color in f"{LAND} {TOWN}".split():
+        numbers[(picture[..., :3] == COLORS[color]).all(axis=2) & solid] = INDEX[color]
+    save(pale(numbers, INDEX), f"pale_{name}.png")
+
+
 def main():
     if sys.argv[1:] != ["--reduce"]:
         render(sys.argv[1:])
@@ -172,6 +185,8 @@ def main():
     # What is seen without any fire, once all that it is made from is there.
     for name in NIGHTS:
         darken(name)
+    for name in PALE:
+        blanch(name)
 
 
 if __name__ == "__main__":

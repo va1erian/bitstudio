@@ -8,6 +8,7 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 """
 
 from moonlight import MOONLIT
+from pallor import PALLID
 
 COLORS = {
     # Shared by everything.
@@ -160,4 +161,5 @@ COLORS = {
     "lo5": (206, 226, 200),
     # The land at night.
     **MOONLIT,
+    **PALLID,
 }
