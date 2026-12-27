@@ -107,8 +107,8 @@ system draw_glances if view == View::Explore && here == Area::Saloon {
 // The bit in `seen_by` of a cell where somebody stands, only while an usher looks.
 let CROWDED: u8 = 128;
 
-fn mark_crowd() { for (at: At, Person) { seen_by[at.row * SALOON_WIDE + at.column] |= CROWDED; } }
-fn unmark_crowd() { for (at: At, Person) { seen_by[at.row * SALOON_WIDE + at.column] &= 127; } }
+fn mark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] |= CROWDED; } }
+fn unmark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] &= 127; } }
 
 // Like `free`, but asks everybody only once for all cells of a glance.
 fn sees_through(x: i16, y: i16) -> bool { OPEN[block_at(x, y)] && seen_by[y * SALOON_WIDE + x] < CROWDED }
