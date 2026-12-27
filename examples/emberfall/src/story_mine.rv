@@ -40,7 +40,13 @@ fn names_on_timber() {
     talk("Marn", "That is my uncle. That is Pip, he owes me a hat. That one I do not know. Must be the one who works.");
 }
 
-fn dinner_box() { say("A tin box with somebody's dinner: a frozen egg, frozen bread, and a note. It says: Eat it while it is hot, love."); }
+fn dinner_box() {
+    if !is(Flag::ValveTurned) { say("A tin box with somebody's dinner: a frozen egg, frozen bread, and a note. It says: Eat it while it is hot, love."); return; }
+    say("The pipe above the tin box is warm. So is the egg, and the bread, and somebody's onion soup.");
+    if !ask("Eat it while it is hot?") { return; }
+    rest();
+    talk("Marn", "That was Pip's. I leave him my hat. No, I do not. But I THOUGHT of it.");
+}
 
 fn frozen_lake() { say("It was the pump room. Through the ice one can see the pump, and a boot. Only a boot. You look twice."); }
 
@@ -89,6 +95,7 @@ fn valve() {
         open_the_door();
         say("It gives way with a sigh. Far away in the east something large goes crack, and then it drips.");
         learn(city_points(20));
+        talk("Marn", "Feel that pipe! Warm! There was a dinner box right beside it. Nobody meets an engine on an empty stomach.");
     } else {
         open_the_door();
         say("It screams. The WHOLE MINE hears it. Then it turns, and in the east a door falls into pieces. And something here has woken up.");

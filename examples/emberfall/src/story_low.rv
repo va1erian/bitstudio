@@ -31,7 +31,7 @@ fn wall_edge() {
 
 fn low_wall() {
     if is(Flag::HarbourBeaten) { say("The crack is as wide as a hand. Somebody has already put a very elegant vase below it."); }
-    else { say("Portholes of eleven ships. Behind the glass it is green, and now and then something swims past and nods."); }
+    else { say("Portholes of ships that did not get home. Behind the glass it is green, and now and then something swims past and nods."); }
 }
 
 fn frozen_wall() {

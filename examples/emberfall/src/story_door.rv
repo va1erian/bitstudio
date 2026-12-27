@@ -46,7 +46,7 @@ fn his_own_step() {
 
 fn another_step() {
     who.remove(Tread);
-    say("Here somebody has stood for a long time, and looked down at the road.");
+    say("Here somebody has stood, often, and looked down at the road.");
 }
 
 // ---- What looks along the road ----

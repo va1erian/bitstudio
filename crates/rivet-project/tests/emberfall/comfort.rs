@@ -1,0 +1,64 @@
+//! What makes it easier, for whoever finds it: a second player, and lights caught from behind.
+
+use rivet_machine::{Button, Pad};
+use rivet_project::Target;
+
+use super::debts::numbers;
+use super::opens_with;
+
+/// Orders for two heroes: which seat is asked, and at the end -1 and whether both guard.
+const ORDERS: &str = "party.size = 2; begin_fight(Group::Meadow); enter_battle(Group::Meadow);
+    give_orders(); log(-1);
+    log((orders.what[0] == Order::Guard && orders.what[1] == Order::Guard) as i32); wait(30000);";
+const WATCH: &str = "system watch { if view == View::Fight { log(second_player_too as i32); } }";
+
+/// Runs a fight in which each player presses only while their own hero is asked, and chooses
+/// the order below `Fight`, `Magic` and `Item`.
+fn orders_of(second: usize) -> i32 {
+    let mut pc = opens_with(Target::Pc, ORDERS, WATCH);
+    let (mut asked, mut done) = (0, false);
+    for frame in 0..4000 {
+        let mut pad = Pad(0);
+        // Guard is at the top of the second column.
+        pad.set(Button::Right, frame % 40 < 36 && frame % 4 == 0);
+        pad.set(Button::A, frame % 40 == 38);
+        let mut pads = [Pad(0); 2];
+        pads[if asked == 1 { second } else { 0 }] = pad;
+        pc.step_unseen(pads).expect("it runs");
+        for line in pc.take_log() {
+            let told = line.parse().expect("a number");
+            if done {
+                return told;
+            }
+            done = told == -1;
+            asked = told;
+        }
+    }
+    panic!("nobody has given all orders");
+}
+
+#[test]
+fn a_second_player_orders_the_second_hero() {
+    assert_eq!(orders_of(1), 1);
+}
+
+#[test]
+fn one_player_is_enough() {
+    assert_eq!(orders_of(0), 1);
+}
+
+/// Foes that are caught from behind do not act in the first round, and then as always.
+#[test]
+fn whoever_comes_from_behind_begins() {
+    let is_hurt_at_once = |behind: bool| {
+        let script = format!(
+            "for i in 0..2 {{ hero.hp[i] = 900; hero.most_hp[i] = 900; }}
+            caught_from_behind = {behind}; begin_fight(Group::Tundra); enter_battle(Group::Tundra);
+            for i in 0..2 {{ orders.what[i] = Order::Guard; }}
+            for i in 0..2 {{ play_round(); log(((hero.hp[0] + hero.hp[1]) < 1800) as i32); }}"
+        );
+        numbers(&script, 2)
+    };
+    assert_eq!(is_hurt_at_once(true), [0, 1]);
+    assert_eq!(is_hurt_at_once(false), [1, 1]);
+}

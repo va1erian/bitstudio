@@ -1,0 +1,14 @@
+// Who may press the buttons. All of the game listens to the first pad. In a fight a second
+// player, if there is one, gives the orders of the second and third hero, and nothing asks
+// for it.
+
+// Whether the second pad counts, too.
+let mut second_player_too: bool = false;
+
+fn pressed_up() -> bool { pad.pressed.up || second_player_too && pad2.pressed.up }
+fn pressed_down() -> bool { pad.pressed.down || second_player_too && pad2.pressed.down }
+fn pressed_left() -> bool { pad.pressed.left || second_player_too && pad2.pressed.left }
+fn pressed_right() -> bool { pad.pressed.right || second_player_too && pad2.pressed.right }
+fn pressed_a() -> bool { pad.pressed.a || second_player_too && pad2.pressed.a }
+fn pressed_b() -> bool { pad.pressed.b || second_player_too && pad2.pressed.b }
+fn pressed_c() -> bool { pad.pressed.c || second_player_too && pad2.pressed.c }

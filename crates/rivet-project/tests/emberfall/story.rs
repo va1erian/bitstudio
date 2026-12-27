@@ -4,6 +4,7 @@ use rivet_machine::Button;
 
 use super::bot::{self, Area, Place};
 use super::run::{Run, Training};
+use super::{hearthrow, night};
 
 /// Before the counter of the one who lives in a house, whichever house it is.
 const fn counter(area: Area) -> Place {
@@ -39,7 +40,7 @@ const ON_THE_GLASS_ROAD: Training = Training {
 };
 const IN_THE_MINE: Training = Training {
     ground: Some([Place(Area::Mine, 34, 22), Place(Area::Mine, 13, 33)]),
-    bed: Place(Area::Mine, 25, 20),
+    bed: Place(Area::Mine, 12, 35),
     shop: None,
 };
 
@@ -49,9 +50,15 @@ const AT_THE_HARBOUR: Training = Training {
     shop: Some(LOW_SHOP),
 };
 
+const IN_THE_TOWER: Training = Training {
+    ground: None,
+    bed: Place(Area::TowerGallery, 15, 13),
+    shop: None,
+};
+
 /// The harbours in the order of the list at a pier.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Harbour {
+pub enum Port {
     Emberfall,
     Frostmark,
     Brightholm,
@@ -134,7 +141,7 @@ impl Run {
     }
 
     pub fn brightholm(&mut self) {
-        self.sail(Harbour::Brightholm);
+        self.sail(Port::Brightholm);
         self.look_around(Area::GlassRoad, "glass_road");
         self.look_around_in(Area::Brightholm, "brightholm", (19, 40));
         for place in [
@@ -198,7 +205,7 @@ impl Run {
     }
 
     pub fn oster(&mut self) {
-        self.sail(Harbour::Oster);
+        self.sail(Port::Oster);
         self.act(Place(Area::SlagRoad, 22, 9), Button::Up);
         self.look_around(Area::SlagRoad, "slag_road");
         self.look_around_in(Area::Oster, "oster", (19, 36));
@@ -213,6 +220,8 @@ impl Run {
         self.until("MineSeen", counter(Area::House(24)), Button::Right, None);
         self.look_around(Area::Mine, "mine");
         self.until("ValveTurned", Place(Area::Mine, 13, 33), Button::Up, None);
+        // Dinner is warm again.
+        self.act(Place(Area::Mine, 12, 33), Button::Down);
         self.look_around(Area::Mine, "mine");
         self.act(Place(Area::Mine, 25, 19), Button::Right);
         self.mark("Oster before the boss");
@@ -230,7 +239,7 @@ impl Run {
     }
 
     pub fn low_harbour(&mut self) {
-        self.sail(Harbour::LowHarbour);
+        self.sail(Port::LowHarbour);
         self.act(Place(Area::LowHarbour, 22, 17), Button::Right);
         self.look_around(Area::LowHarbour, "low_harbour");
         for house in [LOW_SHOP, LOW_INN] {
@@ -255,6 +264,76 @@ impl Run {
         self.until("BookRead", Place(Area::LowHarbour, 13, 4), Button::Up, None);
         self.until("NorthSeen", bot::RUDDER, Button::Left, None);
         self.mark("6 Low Harbour");
+    }
+
+    /// Over the sea to the tower, and to who waits at its top.
+    pub fn hearthrow(&mut self) {
+        for house in [LOW_SHOP, LOW_INN] {
+            self.act(house, Button::Up);
+        }
+        self.visit(hearthrow::PLANK);
+        self.timed(|bot| {
+            bot.tap(Button::Up);
+            bot.tap(Button::A);
+            bot.wait(60);
+            // The north is the last goal of the map.
+            bot.tap(Button::Up);
+            bot.go_on();
+        });
+        self.until("HearthSeen", bot::RUDDER, Button::Left, None);
+        self.act(hearthrow::TABLE, Button::Right);
+        self.act(hearthrow::TACE, Button::Down);
+        self.look_around(Area::Hearthrow, "hearthrow");
+        self.timed(hearthrow::cross_the_ice);
+        self.look_around(Area::Tower, "tower");
+        self.act(hearthrow::MIRROR, Button::Right);
+        self.look_around(Area::Tower, "tower");
+        self.act(hearthrow::WINCH_BELOW, Button::Up);
+        self.visit(hearthrow::TO_THE_BEDS);
+        self.look_around(Area::Tower, "tower");
+        self.timed(hearthrow::cross_the_hall);
+        self.act(Place(Area::TowerGallery, 15, 11), Button::Down);
+        self.mark("7 before the boss");
+        self.until(
+            "VailBeaten",
+            hearthrow::VAIL,
+            Button::Up,
+            Some(IN_THE_TOWER),
+        );
+        self.mark("7 the boss");
+        self.visit(Place(Area::TowerGallery, 9, 3));
+        self.timed(|bot| {
+            bot.tap(Button::Up);
+            while !bot.has(bot::flag("FiresOut")) {
+                bot.wait(30);
+                bot.go_on();
+            }
+            bot.wait(60);
+            bot.go_on();
+        });
+        self.mark("7 the top");
+    }
+
+    /// The Long Night, from the pier to the brazier.
+    pub fn night(&mut self) {
+        self.act(night::CAPTAIN, Button::Down);
+        self.mark("8 the city");
+        while !self.bot.has(bot::flag("GateHeld")) {
+            let (x, y) = self.bot.cell();
+            self.act(Place(Area::Village, x, y), Button::Right);
+        }
+        self.mark("8 the siege");
+        self.act(night::BEFORE_THE_KING, Button::Left);
+        for place in [night::PAGE, night::GUILDS, night::TABLE] {
+            self.act(place, Button::Up);
+        }
+        self.act(night::DOOR, Button::Up);
+        self.mark("8 the door");
+        for fire in [night::KILN, night::BOWL, night::ROAD_SHRINE] {
+            self.act(fire, Button::Up);
+        }
+        self.until("Relit", night::BRAZIER, Button::Up, None);
+        self.mark("8 the brazier");
     }
 }
 

@@ -76,7 +76,7 @@ fn letter_for_lyra() {
     talk("Lyra", "It will be about the fine.");
     say("She does not open it. She puts it to the others.");
     talk("Bran", "Which others?");
-    aim(if second_city() { "Low Harbour is left. The boat is at the pier of the Glass Road." } else { "Two cities are left that everybody knows. The boat is at the pier of the Glass Road." }, Area::GlassRoad);
+    aim(if second_city() { "Low Harbour is left. The boat is at the pier of the Glass Road." } else { "Oster is still cold. The boat is at the pier of the Glass Road." }, Area::GlassRoad);
 }
 
 // ---- The Glass Road ----
@@ -90,7 +90,7 @@ fn road_lamp() {
 }
 
 fn road_mirror() {
-    say("A mirror for travellers. It shows the party as it is. Nobody says anything for a moment.");
+    say("A mirror for travellers. It shows the party as it is. Finn stands a little straighter.");
     talk("Finn", "I thought that I was taller.");
 }
 
@@ -143,7 +143,7 @@ fn lady() {
     if !is(Flag::LightChosen) {
         talk("Madam Vitrine", "One promenades from ten to nine. I have paid for all of it, so I cannot stop.");
     } else if !is(Flag::LightUpper) {
-        talk("Madam Vitrine", "It is dark in my drawing room. At eleven! I had to ask my husband who he was.");
+        talk("Madam Vitrine", "It is dark in my drawing room. At noon! I had to ask my husband who he was.");
     } else if is(Flag::LightLower) {
         talk("Madam Vitrine", "Half as bright. One sees half as much, and I must say, it was the better half. The dust has gone.");
     } else {

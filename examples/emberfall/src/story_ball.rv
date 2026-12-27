@@ -106,7 +106,7 @@ fn friend_who_dances() {
 fn friend_who_distracts() {
     talk(name_of(ball.cast[Part::Distract]), match ball.cast[Part::Distract] {
         0 => "I am standing here inconspicuously. Somebody has hung a coat on me.",
-        1 => "Tell me when you need me. I have prepared eleven topics, and a map.",
+        1 => "Tell me when you need me. I have prepared my topics, and a map.",
         _ => "I am ready. When you are at a door that will not open, look sad. Then I come.",
     });
 }
@@ -157,7 +157,7 @@ fn password_please() {
         talk("Usher", "'Carrot'! That one we have from the mountains. It is second hand, but still very good.");
     } else {
         say("You say the first thing that comes to your mind. It is: 'Please.'");
-        talk("Usher", "In eleven years nobody has ever thought of that.");
+        talk("Usher", "In all my years at this door nobody has thought of that.");
     }
     ball.stairs_open = true;
     let_through(left, Dir::Left);
@@ -225,15 +225,15 @@ fn log_book() {
     set(Flag::SecretNumber);
 }
 
-fn portrait_books() { say("The Art of the Compliment, in eleven volumes. Volume nine is about how to stop. It has never been opened."); }
+fn portrait_books() { say("The Art of the Compliment, in nine volumes. The ninth is about how to stop. It has never been opened."); }
 fn buffet() { say("Small cakes with small flags on them. Everything here fell off a ship, the cook too. He does not complain."); }
 fn helm_table() { say("The wheel of a ship, with a glass plate on it. Rook keeps the bank here on other evenings. The dice are glued on."); }
 fn ball_stove() { say("Soup for a hundred. The fire below it shines beautifully, and the soup has frozen at the edge."); }
-fn onions() { say("Eleven onions, peeled. The cook has cried, and signed it: With compliments."); }
+fn onions() { say("A basin of onions, peeled. The cook has cried, and signed it: With compliments."); }
 fn madams_globe() { say("A globe. Where the north is, somebody has worn it off with a finger."); }
 
 fn madams_desk() {
-    if is(Flag::SafeOpen) { say("Her desk. The blotter says the same thing eleven times, backwards: Thank you for your letter."); }
+    if is(Flag::SafeOpen) { say("Her desk. The blotter says the same thing over and over, backwards: Thank you for your letter."); }
     else { say("Eleven letters, in a beautiful hand, about a wall. They have been opened, and answered, and tied up with a ribbon."); }
 }
 

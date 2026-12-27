@@ -62,7 +62,7 @@ fn open_by_daylight() {
 fn moths_come() {
     wait(20);
     say(if !is(Flag::LampFloor2) { "The door slides open. And something behind the glass wakes up, and wants the light for itself." }
-        else if !is(Flag::LampFloor3) { "The door opens. Two more of them. They must have been cold for a long time." }
+        else if !is(Flag::LampFloor3) { "The door opens. Two more of them. They must have been cold for months." }
         else { "Both eyes shine. So do four others, with wings." });
     battle(Group::Moths);
 }

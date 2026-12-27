@@ -13,6 +13,8 @@ mod bot;
 mod brightholm;
 #[path = "emberfall/collectors.rs"]
 mod collectors;
+#[path = "emberfall/comfort.rs"]
+mod comfort;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]

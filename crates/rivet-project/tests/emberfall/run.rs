@@ -1,4 +1,4 @@
-//! Plays the game from the dice to the end of what there is, as a sensible player would:
+//! Plays the game from the dice to the end of the Long Night, as a sensible player would:
 //! nobody gives the party levels, gold or flags. What it says about each part is the measure
 //! for the balance; `--nocapture` shows it.
 //!
@@ -12,7 +12,7 @@ use rivet_machine::Button;
 use rivet_project::{Target, Unsaved};
 
 use super::bot::{self, Area, Bot, Place, flag};
-use super::story::Harbour;
+use super::story::Port;
 use super::{ROOT, built, main_file};
 
 /// Frames of the longest run; it would take a person ten hours without reading.
@@ -36,11 +36,11 @@ const LEFT_ALONE: [&str; 9] = [
 ];
 
 /// Where the boat is boarded, to its right.
-const PIERS: [(Place, Harbour); 4] = [
-    (bot::PIER, Harbour::Emberfall),
-    (bot::FROZEN_PIER, Harbour::Frostmark),
-    (Place(Area::GlassRoad, 16, 27), Harbour::Brightholm),
-    (Place(Area::SlagRoad, 16, 23), Harbour::Oster),
+const PIERS: [(Place, Port); 4] = [
+    (bot::PIER, Port::Emberfall),
+    (bot::FROZEN_PIER, Port::Frostmark),
+    (Place(Area::GlassRoad, 16, 27), Port::Brightholm),
+    (Place(Area::SlagRoad, 16, 23), Port::Oster),
 ];
 
 /// The party at the end of a part of the story.
@@ -62,7 +62,7 @@ pub struct Run {
     pub bot: Bot,
     marks: Vec<Mark>,
     /// Where the boat lies once the story lets the player choose.
-    moored: Harbour,
+    moored: Port,
     /// Frames in each area.
     areas: BTreeMap<String, u32>,
 }
@@ -109,7 +109,7 @@ impl Run {
         Run {
             bot: Bot::new(built(Target::Pc, unsaved), LIMIT),
             marks: Vec::new(),
-            moored: Harbour::Frostmark,
+            moored: Port::Frostmark,
             areas: BTreeMap::new(),
         }
     }
@@ -162,7 +162,7 @@ impl Run {
     }
 
     /// From wherever the boat is, to a harbour.
-    pub fn sail(&mut self, to: Harbour) {
+    pub fn sail(&mut self, to: Port) {
         let (pier, from) = PIERS
             .into_iter()
             .find(|(_, from)| *from == self.moored)
@@ -328,6 +328,8 @@ fn play(oster_first: bool, waits: u32) -> Run {
         run.oster();
     }
     run.low_harbour();
+    run.hearthrow();
+    run.night();
     run
 }
 
@@ -337,9 +339,30 @@ fn runs() -> u32 {
     wanted.and_then(|runs| runs.parse().ok()).unwrap_or(1)
 }
 
+/// The level that `design/gameplay.md` counts with before a boss; one below it is enough.
+const LEVELS: [(&str, i32); 6] = [
+    ("1 before Marn", 3),
+    ("2 before the wyrm", 5),
+    ("Brightholm before the boss", 7),
+    ("Oster before the boss", 7),
+    ("6 before the boss", 9),
+    ("7 before the boss", 10),
+];
+/// More defeats than this are a wall, and not a challenge.
+const MOST_LOSSES: usize = 40;
+
 fn play_all(oster_first: bool) {
     let runs: Vec<Run> = (0..runs()).map(|i| play(oster_first, i * 7)).collect();
     tell(&runs);
+    for run in &runs {
+        for (name, level) in LEVELS {
+            let mark = run.marks.iter().find(|mark| mark.name == name);
+            let mark = mark.expect("a part of the story");
+            assert!(mark.level >= level - 1, "level {} {name}", mark.level);
+        }
+        let losses = &run.bot.losses;
+        assert!(losses.len() <= MOST_LOSSES, "fell before {losses:?}");
+    }
 }
 
 /// The middle one of some numbers, between the least and the most.

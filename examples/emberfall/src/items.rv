@@ -35,7 +35,7 @@ let ITEM_NOTES: [text; 27] = [
     "Warm, and hard to bite through.", "The best that a smith can do.",
     "Signed with a white hand.", "The king's own boat is yours.",
     "Do not drop it.", "Whoever strikes you sees themselves.", "It has settled many a contract.",
-    "It has eleven pockets, all of them wet.", "It was water, a hundred years ago.", "It is warm. Somebody meant well.",
+    "It has many pockets, all of them wet.", "It was water, a hundred years ago.", "It is warm. Somebody meant well.",
 ];
 
 let ITEM_KIND: [Kind; 27] = [
