@@ -82,7 +82,7 @@ fn meet_light() {
     }
 }
 
-system glimmer if view == View::Explore {
+system glimmer if view == View::Explore && small_things_move() {
     let turn = (screen.ticks >> 3 & 3) as u8;
     for (sprite: mut Sprite, Prowler) { sprite.frame = if turn == 3 { 1 } else { turn }; }
 }
