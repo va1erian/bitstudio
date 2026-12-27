@@ -44,7 +44,7 @@ let DEBT_LINES: [text; 16] = [
 let DEBT_NOTES: [text; 16] = [
     "Since the castle gate. She counted it.",
     "Since the market. It was a good apple.",
-    "Since the pond. He has waited eleven years.",
+    "Since the pond. He has waited since he was a boy.",
     "Since that door in the south of the city.",
     "Since the hut in the mountains. It was cold.",
     "Since his grave. He never got it down.",

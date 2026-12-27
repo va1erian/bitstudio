@@ -251,22 +251,22 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
         put_cursor(x, y, at, lines, wide, CURSOR);
         wait(1);
         let before = at;
-        if pad.pressed.down { at = if at + 1 == count { 0 } else { at + 1 }; }
-        if pad.pressed.up { at = if at == 0 { count - 1 } else { at - 1 }; }
-        if pad.pressed.right && at + lines < count { at += lines; }
-        if pad.pressed.left && at >= lines { at -= lines; }
+        if pressed_down() { at = if at + 1 == count { 0 } else { at + 1 }; }
+        if pressed_up() { at = if at == 0 { count - 1 } else { at - 1 }; }
+        if pressed_right() && at + lines < count { at += lines; }
+        if pressed_left() && at >= lines { at -= lines; }
         if at != before {
             put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
-        let with_c = pad.pressed.c && (act.fight || camping);
-        if pad.pressed.a || pad.pressed.start || with_c {
+        let with_c = pressed_c() && (act.fight || camping);
+        if pressed_a() || pad.pressed.start || with_c {
             if with_c { picked_with_c = true; }
             play(ACCEPT);
             wait(1);
             return at;
         }
-        if pad.pressed.b {
+        if pressed_b() {
             put_cursor(x, y, at, lines, wide, PAPER);
             play(CANCEL);
             wait(1);

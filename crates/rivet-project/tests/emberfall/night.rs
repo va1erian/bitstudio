@@ -6,17 +6,17 @@ use rivet_machine::Button;
 use super::bot::{Area, Bot, Place, flag};
 use super::chapter;
 
-const CAPTAIN: Place = Place(Area::Village, 22, 15);
-const BEFORE_THE_KING: Place = Place(Area::Castle, 10, 17);
-const PAGE: Place = Place(Area::Castle, 2, 16);
-const GUILDS: Place = Place(Area::Castle, 5, 16);
-const TABLE: Place = Place(Area::Castle, 4, 19);
-const DOOR: Place = Place(Area::Mountains, 14, 21);
-const KILN: Place = Place(Area::EastRoad, 37, 19);
-const BOWL: Place = Place(Area::TollBridge, 22, 11);
-const ROAD_SHRINE: Place = Place(Area::GateRoad, 23, 12);
+pub const CAPTAIN: Place = Place(Area::Village, 22, 15);
+pub const BEFORE_THE_KING: Place = Place(Area::Castle, 10, 17);
+pub const PAGE: Place = Place(Area::Castle, 2, 16);
+pub const GUILDS: Place = Place(Area::Castle, 5, 16);
+pub const TABLE: Place = Place(Area::Castle, 4, 19);
+pub const DOOR: Place = Place(Area::Mountains, 14, 21);
+pub const KILN: Place = Place(Area::EastRoad, 37, 19);
+pub const BOWL: Place = Place(Area::TollBridge, 22, 11);
+pub const ROAD_SHRINE: Place = Place(Area::GateRoad, 23, 12);
 const PIER: Place = Place(Area::Landing, 15, 12);
-const BRAZIER: Place = Place(Area::Village, 21, 15);
+pub const BRAZIER: Place = Place(Area::Village, 21, 15);
 const PIER_WITH_VAIL: Place = Place(Area::Landing, 15, 21);
 
 /// The beginning of the chapter, for a party as strong as people are by then.

@@ -13,6 +13,8 @@ mod bot;
 mod brightholm;
 #[path = "emberfall/collectors.rs"]
 mod collectors;
+#[path = "emberfall/comfort.rs"]
+mod comfort;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]
@@ -37,10 +39,14 @@ mod pictures;
 mod retries;
 #[path = "emberfall/ride.rs"]
 mod ride;
+#[path = "emberfall/run.rs"]
+mod run;
 #[path = "emberfall/saves.rs"]
 mod saves;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
+#[path = "emberfall/story.rs"]
+mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
 #[path = "emberfall/words.rs"]

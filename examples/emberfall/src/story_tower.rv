@@ -32,7 +32,7 @@ fn mirror_of_ice() {
     draw_all_tops();
     wait(40);
     say("The light goes from pillar to pillar, and stays there.");
-    learn(100);
+    learn(300);
 }
 
 // ---- The lift ----
@@ -59,12 +59,12 @@ fn free_the_lift() {
     set(Flag::LiftUp);
     if trial(Stat::Might, "Turn the winch") {
         say("The ice on the rope breaks. It is very loud. Then it is quiet again.");
-        learn(100);
+        learn(300);
         return;
     }
     say("It does not move. So you climb, along the chain, and it is colder than the ice.");
     for who in 0..party.size { hero.hp[who] = (hero.hp[who] - 12).max(1); }
-    learn(100);
+    learn(300);
 }
 
 // ---- The beds ----
@@ -77,7 +77,7 @@ fn see_the_beds() {
     wait(40);
     talk("Finn", "These are the Collectors?");
     say("Nobody answers him.");
-    learn(100);
+    learn(300);
 }
 
 fn small_bed() { say("The blanket is thin. Below the pillow lies a list of doors to knock on."); }
@@ -154,7 +154,7 @@ fn out_of_the_hall() {
         say("He goes back for the others. The brooms have stopped.");
         alone = -1;
         set(Flag::BroomHeard);
-        learn(200);
+        learn(500);
     }
     warp(Area::TowerGallery, 9, 13, Dir::Up);
 }
@@ -167,7 +167,7 @@ fn enter_gallery() {
     wait(30);
     say("It is warm here. It is the only warm place in the whole north.");
     say("Seven lanterns stand side by side. Each has a label, and a blanket, so that it is not cold.");
-    learn(300);
+    learn(600);
     aim("The tower. Mister Vail stands before a door.", Area::Tower);
 }
 

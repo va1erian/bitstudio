@@ -22,6 +22,7 @@
 // looks.rv    what a fight looks like: places and moves
 // sparks.rv   what flies in a fight: embers, sparks and numbers
 // panel.rv    the windows of a fight
+// pads.rv     the buttons, and a second player
 // crystal.rv  the crystals at which a journey is saved
 // dark.rv     the dark of the north, and the light that one carries through it
 // dusk.rv     how the light ends; written with its picture by tools/emberfall_art

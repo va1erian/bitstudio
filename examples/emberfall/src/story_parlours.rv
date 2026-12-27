@@ -74,7 +74,7 @@ fn read_the_list() {
     set(Flag::ListRead);
     say("Names, hours, prices. At the very bottom, in small letters: Lower town, last house in the east. Nine minutes. Orsola.");
     talk("Lyra", "Your own house is on it. It is the last one.");
-    talk("Orsola", "You read quickly. In eleven years nobody has noticed. Please do not begin with it now.");
+    talk("Orsola", "You read quickly. In all these years nobody has noticed. Please do not begin with it now.");
 }
 
 // ---- The archive ----

@@ -141,7 +141,8 @@ fn marn_catches_up() {
     hero.xp[GUEST_SEAT] = 0;
     marn_keeps_up();
     hero.weapon[GUEST_SEAT] = Item::Axe;
-    hero.armor[GUEST_SEAT] = Item::Mail;
+    // Whoever hears of the engine from others comes prepared.
+    hero.armor[GUEST_SEAT] = if second_city() { Item::Plate } else { Item::Mail };
     hero.die[GUEST_SEAT] = Die::Plain;
     restore(GUEST_SEAT);
 }

@@ -28,6 +28,7 @@ fn fight(group: Group) -> bool {
         play_round();
     }
     let won = foes_left() == 0;
+    caught_from_behind = false;
     // Nobody pays for an order that nobody carried out.
     for i in 0..SEATS { put_back(i); }
     // Nobody is the wiser for a fight that is lost.
@@ -94,7 +95,7 @@ fn enter_battle(group: Group) {
     view = View::Fight;
     draw_panel();
     window(LEFT, 0, 32, high(1));
-    tell(FOE_NAMES[foes.kind[0]], if foes.size > 1 { " and others attack!" } else { " attacks!" }, "");
+    tell(FOE_NAMES[foes.kind[0]], if caught_from_behind { ", from behind!" } else if foes.size > 1 { " and others attack!" } else { " attacks!" }, "");
     fade_in();
     beat(24);
 }
@@ -114,6 +115,9 @@ fn clear_fight() {
 
 // ---- Rounds ----
 
+// Whoever was caught from behind only turns around in the first round.
+fn is_surprised() -> bool { caught_from_behind && fight_now.round == 1 }
+
 // The turn of everyone, heroes first: higher acts earlier. -1 has acted.
 let mut speed: [i16; 6] = [0; 6];
 
@@ -122,7 +126,7 @@ fn play_round() {
     for i in 0..SEATS {
         // Whoever is raised in this round has no orders before the next.
         speed[i] = if i < party.size && hero.hp[i] > 0 { stat(i, Stat::Agility) + dice(1, 8) } else { -1 };
-        speed[SEATS + i] = if i < foes.size && !foes.glass[i] { FOE_AGILITY[foes.kind[i]] + dice(1, 8) } else { -1 };
+        speed[SEATS + i] = if i < foes.size && !foes.glass[i] && !is_surprised() { FOE_AGILITY[foes.kind[i]] + dice(1, 8) } else { -1 };
     }
     loop {
         let mut next = 0;

@@ -82,6 +82,8 @@ fn sentry() {
 
 fn sentries_leave(left: Entity, right: Entity) {
     set(Flag::SentryBeaten);
+    // Nobody minds any more who goes by.
+    for (e: Entity, Tread, at: At) { if at.row == 14 { e.despawn(); } }
     // They run to both sides at once.
     begin_step(left, Dir::Left);
     begin_step(right, Dir::Right);
