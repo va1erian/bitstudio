@@ -44,8 +44,8 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
 - `Notes` in the menu is Bran's notebook: what to do next, and what the party owes. Paid
   debts are crossed out. When somebody has something to say, C lets them talk at the fire.
 - Odd dice are found, and changed at crystals. They fall in trials, blows and spells.
-- Twelve crystals save the journey, in one of three slots: one in each inn, one in most areas
-  outside, and one before each boss that waits at the end of a long way. The title then
+- Fifteen crystals save the journey, in one of three slots: one in each inn, one in most areas
+  outside, and one before what waits at the end of a long way. The title then
   offers to continue.
 
 ## What it shows of Rivet
@@ -141,8 +141,8 @@ In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
 loses 9%.
 
-How it could go on for five hours, and end, is in [the design of the whole game](design/README.md).
-It gives the story away.
+Why the game is as it is, from its story to its tests, is in [the design](design/README.md). It gives
+the story away.
 
 The sky over Brightholm is a gradient, which goes from morning to evening with the story:
 `open_sky` in `src/story_bright.rv`.
@@ -183,7 +183,7 @@ fn woman() {
 ```
 
 What has happened is remembered by the names in `Flag`, in `src/actions.rv`; a new
-one goes to the end of its chapter's group. Saved games hold them (`record` in `src/save.rv`).
+one goes to the end, as saved games count them. Saved games hold them (`record` in `src/save.rv`).
 Anything else that has to come back with a journey needs a line in `record`,
 and another `SAVE_VERSION`.
 
@@ -232,14 +232,16 @@ were rendered beforehand, as in [Clay Rally](../rally):
 |---|---|
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
-| `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `gleaming.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
-| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py`, `smelter.py`, `pitwork.py`, `machines.py`, `ride.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors, Oster, its mine, its machines and the cart |
+| `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `gleaming.py`, `hatted.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py`, `smelter.py`, `pitwork.py`, `machines.py`, `ride.py`, `hulls.py`, `flotsam.py`, `saloon.py`, `icework.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors, Oster, its mine, its machines and the cart, Low Harbour, its rooms and what the sea has washed there, Hearthrow and the tower |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
-| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `pitscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, in the mine of Oster, the camp and the title |
+| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `pitscape.py`, `ballscape.py`, `icescape.py`, `lastscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, in the mine of Oster, at the ball, in Hearthrow, the last one, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `deck.py`, `strait.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py`, `oster.py`, `pit.py`, `track.py` | put the areas together, after the letters in `plans*.py` |
+| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `deck.py`, `strait.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py`, `oster.py`, `pit.py`, `track.py`, `low.py`, `saloons.py`, `hearthrow.py` | put the areas together, after the letters in `plans*.py` |
+| `homes.py`, `moonlight.py`, `pallor.py`, `awake.py`, `dark.py` | the same tiles in other colours, by night and in the cold, the people of Hearthrow awake, and the dark around a light |
+| `effects.py`, `pennant.py`, `ui.py` | what is drawn by hand: blows and sparkles, a flag, windows, letters and dice |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what

@@ -95,6 +95,10 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Unknown) => {
+                self.refused += 1;
+                Err(Reported)
+            }
             Some(symbol @ (Symbol::Function(_) | Symbol::Event(_))) => {
                 self.script(span, name, symbol, want)
             }
