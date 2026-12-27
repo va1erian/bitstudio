@@ -11,6 +11,8 @@ pub enum Type {
     I16,
     I32,
     Fix,
+    /// Three `fix`, which are apart from here on: see `parts.rs`.
+    Vec,
     Entity,
     Tile,
     /// Tiles with more than one palette, by the position of their first cell in
@@ -44,6 +46,7 @@ impl Type {
     pub fn named(kind: Kind, name: &str) -> Option<Type> {
         Some(match name {
             "mesh" if kind == Kind::Space => Type::Mesh,
+            "vec" if kind == Kind::Space => Type::Vec,
             "bool" => Type::Bool,
             "u8" => Type::U8,
             "u16" => Type::U16,
@@ -67,7 +70,7 @@ impl Type {
         })
     }
 
-    /// How values are represented.
+    /// How values are represented, or each of the [parts](crate::parts::Parts) of one.
     pub fn mir(self) -> Ty {
         match self {
             Type::Bool
@@ -78,7 +81,7 @@ impl Type {
             | Type::Unit
             | Type::Never => Ty::U8,
             Type::I16 => Ty::I16,
-            Type::I32 | Type::Fix => Ty::I32,
+            Type::I32 | Type::Fix | Type::Vec => Ty::I32,
             _ => Ty::U16,
         }
     }

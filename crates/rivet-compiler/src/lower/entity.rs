@@ -5,13 +5,14 @@
 //! means that the slot is in use, the others stand for components. Programs
 //! with more than fifteen components continue in `__more`.
 
-use rivet_mir::{BinOp, CmpOp, Expr as Mir, LocalId, LogicOp, Stmt, Ty};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, GlobalId, LocalId, LogicOp, Stmt, Ty};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Block, Expr, ExprKind, Name, Query};
 
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Symbol};
 use crate::fold;
+use crate::parts::Parts;
 use crate::types::{NO_ENTITY, Type};
 
 /// The bits of the first and of the second mask word.
@@ -47,7 +48,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// An element of one of the mask arrays.
     fn mask_word(&self, array: &str, entity: Mir) -> Mir {
         match self.cx.symbol(array) {
-            Some(Symbol::Global(_, id, _)) => Mir::Elem(id, Box::new(entity)),
+            Some(Symbol::Global(_, Parts::One(id), _)) => Mir::Elem(id, Box::new(entity)),
             _ => unreachable!("the prelude declares {array}"),
         }
     }
@@ -70,7 +71,7 @@ impl<'a> Lowerer<'_, 'a> {
         let entity = self.local(Ty::U16);
         if let Some(name) = &query.entity {
             let variable = Local::Variable {
-                id: entity,
+                id: Parts::One(entity),
                 ty: Type::Entity,
                 mutable: false,
             };
@@ -81,7 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
         let (with, without) = filter?;
         self.record_query(at, query);
         let slot = Mir::Local(entity);
-        let Some(Symbol::Global(_, high, _)) = self.cx.symbol("__high") else {
+        let Some(Symbol::Global(_, Parts::One(high), _)) = self.cx.symbol("__high") else {
             unreachable!("the prelude declares __high");
         };
         let cond = fold::compare(CmpOp::Lt, Ty::U16, slot.clone(), Mir::Global(high));
@@ -155,7 +156,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// only an editor uses.
     pub fn check_look(mut self, params: &[(&'a Name, Type)], look: &'a [Expr]) -> Checked<()> {
         for (name, ty) in params {
-            let id = self.local(ty.mir());
+            let id = Parts::of(*ty, || self.local(ty.mir()));
             let (ty, mutable) = (*ty, false);
             self.bind(&name.text, Local::Variable { id, ty, mutable });
         }
@@ -198,7 +199,7 @@ impl<'a> Lowerer<'_, 'a> {
         let [(_, low), (_, high)] = words(mask);
         let args = vec![fold::u16(low), fold::u16(high)];
         let entity = self.call_prelude("__spawn", at, args)?;
-        let slot = entity.expr.clone();
+        let slot = entity.parts.clone().one();
         let stmts = Self::store_fields(&slot, values);
         if !stmts.is_empty() {
             let none = Mir::Const(NO_ENTITY, Ty::U16);
@@ -212,7 +213,7 @@ impl<'a> Lowerer<'_, 'a> {
     fn operands_of(
         &mut self,
         inits: &[(usize, &'a [(Name, Expr)])],
-    ) -> Checked<Vec<(rivet_mir::GlobalId, Value)>> {
+    ) -> Checked<Vec<(Parts<GlobalId>, Value)>> {
         let mut given = Vec::new();
         let mut defaults = Vec::new();
         for &(id, written) in inits {
@@ -226,22 +227,17 @@ impl<'a> Lowerer<'_, 'a> {
             let missing = fields
                 .iter()
                 .filter(|f| !written.iter().any(|(name, _)| name.text == f.name));
-            defaults.extend(missing.map(|f| (f.global, Value::constant(f.ty, f.default))));
+            defaults.extend(missing.map(|f| (f.global, Value::known_parts(f.ty, f.default))));
         }
         let globals: Vec<_> = given.iter().map(|(global, ..)| *global).collect();
-        let values = self.operands(given, |l, (_, ty, value)| {
-            l.typed(value, ty).map(|expr| Value::new(ty, expr))
-        })?;
+        let values = self.operands(given, |l, (_, ty, value)| l.typed(value, ty))?;
         Ok(globals.into_iter().zip(values).chain(defaults).collect())
     }
 
     /// Makes values independent of the components that are about to change.
-    fn settled(
-        &mut self,
-        values: Vec<(rivet_mir::GlobalId, Value)>,
-    ) -> Vec<(rivet_mir::GlobalId, Value)> {
+    fn settled(&mut self, values: Vec<(Parts<GlobalId>, Value)>) -> Vec<(Parts<GlobalId>, Value)> {
         let settle = |(global, value): (_, Value)| {
-            let reads = fold::any(&value.expr, &mut |e| matches!(e, Mir::Elem(..)));
+            let reads = value.any(|e| matches!(e, Mir::Elem(..)));
             (global, if reads { self.save(value) } else { value })
         };
         values.into_iter().map(settle).collect()
@@ -254,9 +250,11 @@ impl<'a> Lowerer<'_, 'a> {
         fold::logic(LogicOp::And, inside, self.has_exactly(entity, 1, 0))
     }
 
-    fn store_fields(entity: &Mir, values: Vec<(rivet_mir::GlobalId, Value)>) -> Vec<Stmt> {
-        let store = |(global, value): (_, Value)| Stmt::SetElem(global, entity.clone(), value.expr);
-        values.into_iter().map(store).collect()
+    fn store_fields(entity: &Mir, values: Vec<(Parts<GlobalId>, Value)>) -> Vec<Stmt> {
+        let parts = values.into_iter();
+        let parts = parts.flat_map(|(global, value)| global.zip(value.parts));
+        let store = |(global, part)| Stmt::SetElem(global, entity.clone(), part);
+        parts.map(store).collect()
     }
 
     /// `entity.has(C)`, `add`, `remove`, `alive` and `despawn`; `None` for
@@ -269,12 +267,12 @@ impl<'a> Lowerer<'_, 'a> {
     ) -> Checked<Option<Value>> {
         if name.text == "alive" && args.is_empty() {
             return self
-                .call_prelude("__alive", name.span, vec![entity.expr])
+                .call_prelude("__alive", name.span, vec![entity.one()])
                 .map(Some);
         }
         if name.text == "despawn" && args.is_empty() {
             return self
-                .call_prelude("__despawn", name.span, vec![entity.expr])
+                .call_prelude("__despawn", name.span, vec![entity.one()])
                 .map(Some);
         }
         if !matches!(name.text.as_str(), "has" | "add" | "remove") {
@@ -285,7 +283,7 @@ impl<'a> Lowerer<'_, 'a> {
                 .cx
                 .error(name.span, format!("`{}` takes one component", name.text));
         };
-        let entity = self.save(entity).expr;
+        let entity = self.save(entity).one();
         if name.text == "add" {
             return self.add(entity, arg).map(Some);
         }

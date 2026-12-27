@@ -15,6 +15,7 @@ use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::limits;
 use crate::maps::BLOCK_CELLS;
+use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
@@ -51,7 +52,10 @@ pub fn lower(
     prelude_constants(&mut cx, options, &graphics, &levels);
     match options.target.kind() {
         Kind::Flat => sounds(&mut cx, sound_trees, files),
-        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
+        Kind::Space => {
+            space::constants(&mut cx, &graphics.assets.space);
+            space::no_sounds(&mut cx, &sound_trees[1..]);
+        }
     }
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
@@ -142,75 +146,75 @@ fn prelude_constants(
     let constants = [
         (
             "__ENTITIES",
-            Symbol::Value(Type::U16, i32::from(options.entities)),
+            Symbol::number(Type::U16, i32::from(options.entities)),
         ),
         (
             "__FONT",
-            Symbol::Value(Type::Tile, i32::from(graphics.font)),
+            Symbol::number(Type::Tile, i32::from(graphics.font)),
         ),
         (
             "__TABLE_ENTRIES",
-            Symbol::Value(Type::U16, spill::TABLE_ENTRIES as i32),
+            Symbol::number(Type::U16, spill::TABLE_ENTRIES as i32),
         ),
         (
             "__FAR_TEXTS",
-            Symbol::Value(Type::U16, i32::from(texts::FAR)),
+            Symbol::number(Type::U16, i32::from(texts::FAR)),
         ),
         (
             "__PLAYS_SCORES",
-            Symbol::Value(Type::Bool, options.target.plays_scores().into()),
+            Symbol::number(Type::Bool, options.target.plays_scores().into()),
         ),
         (
             "__CALLS_AT_BLANKS",
-            Symbol::Value(Type::Bool, options.target.calls_at_blanks().into()),
+            Symbol::number(Type::Bool, options.target.calls_at_blanks().into()),
         ),
         (
             "__SHOWS_HALF",
-            Symbol::Value(Type::Bool, (options.blanks() == 2).into()),
+            Symbol::number(Type::Bool, (options.blanks() == 2).into()),
         ),
         // At least one, for the array that is as long.
         (
             "__LETTER_TILES",
-            Symbol::Value(Type::U16, i32::from(cx.letter_tiles.max(1))),
+            Symbol::number(Type::U16, i32::from(cx.letter_tiles.max(1))),
         ),
         (
             "__LETTERS",
-            Symbol::Value(Type::Tile, i32::from(graphics.letters)),
+            Symbol::number(Type::Tile, i32::from(graphics.letters)),
         ),
-        ("__LETTERS_TAKEN", Symbol::Table(Type::U16, taken, stages)),
+        ("__LETTERS_TAKEN", Symbol::table(Type::U16, taken, stages)),
         // A variable cannot begin as an element of a table.
         (
             "__LETTERS_TAKEN_AT_FIRST",
-            Symbol::Value(Type::U16, at_first),
+            Symbol::number(Type::U16, at_first),
         ),
-        ("__TAILS", Symbol::Table(Type::U8, tails, LETTERS as u16)),
-        ("__HAS_TAILS", Symbol::Value(Type::Bool, has_tails.into())),
-        ("__INKS", Symbol::Table(Type::U8, inks, ink_count)),
-        ("__RECIPROCALS", Symbol::Table(Type::I16, reciprocals, 512)),
+        ("__TAILS", Symbol::table(Type::U8, tails, LETTERS as u16)),
+        ("__HAS_TAILS", Symbol::number(Type::Bool, has_tails.into())),
+        ("__INKS", Symbol::table(Type::U8, inks, ink_count)),
+        ("__RECIPROCALS", Symbol::table(Type::I16, reciprocals, 512)),
         (
             "__CANVAS_WIDTH",
-            Symbol::Value(Type::U16, canvas_width.into()),
+            Symbol::number(Type::U16, canvas_width.into()),
         ),
         (
             "__CANVAS_HEIGHT",
-            Symbol::Value(Type::U16, canvas_height.into()),
+            Symbol::number(Type::U16, canvas_height.into()),
         ),
-        ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
+        ("__WIDTHS", Symbol::table(Type::U8, widths, LETTERS as u16)),
         (
             "__THINGS",
-            Symbol::Value(Type::Bool, (most_things > 0).into()),
+            Symbol::number(Type::Bool, (most_things > 0).into()),
         ),
         (
             "__MOST_THINGS",
-            Symbol::Value(Type::U16, most_things.max(1) as i32),
+            Symbol::number(Type::U16, most_things.max(1) as i32),
         ),
         (
             "__LEVEL_COUNT",
-            Symbol::Value(Type::U16, levels.len() as i32),
+            Symbol::number(Type::U16, levels.len() as i32),
         ),
     ];
     let tables = cx.pools.spill.split(cx);
-    let tables = tables.map(|(name, n)| (name, Symbol::Value(Type::U16, n.into())));
+    let tables = tables.map(|(name, n)| (name, Symbol::number(Type::U16, n.into())));
     for (name, symbol) in constants.into_iter().chain(tables) {
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
@@ -219,7 +223,7 @@ fn prelude_constants(
 /// Tells the prelude whether effects that are samples have a voice of their own.
 fn sampled_constants(cx: &mut Context<'_>) {
     let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
-    let symbol = Symbol::Value(Type::Bool, apart.into());
+    let symbol = Symbol::number(Type::Bool, apart.into());
     let entry = (symbol, crate::PRELUDE_FILE);
     cx.symbols.insert("__SAMPLES_APART", entry);
 }
@@ -287,7 +291,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
         // The length only limits constant indices, which the prelude has none of.
-        let symbol = Symbol::Table(language_type, id, u16::MAX);
+        let symbol = Symbol::table(language_type, id, u16::MAX);
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
     let Pools {
@@ -358,7 +362,7 @@ fn main_loop(cx: &Context<'_>, step: FuncId) -> Func {
 /// Runs the scripts that wait, one after the other.
 fn run_scripts(cx: &Context<'_>, scripts: Vec<Vec<Stmt>>, chosen: LocalId) -> [Stmt; 2] {
     let global = |name: &str| match cx.symbol(name) {
-        Some(Symbol::Global(_, id, None)) => id,
+        Some(Symbol::Global(_, Parts::One(id), None)) => id,
         _ => unreachable!("the prelude declares {name}"),
     };
     let is = |op, what: Expr, value: usize| {

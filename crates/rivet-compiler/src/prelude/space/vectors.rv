@@ -1,0 +1,147 @@
+// ---- Three numbers that go together ----
+//
+// `+`, `-`, `*` and what a `vec` is made of are the compiler's.
+
+// `y` and `z` of the `vec` that a function has just given; the compiler uses them.
+let mut __result_y: fix = 0.0;
+let mut __result_z: fix = 0.0;
+
+// `a.dot(b)`: the product of their lengths, if they go the same way; 0 if one is upright
+// on the other.
+fn __vec_dot(a: vec, b: vec) -> fix {
+    a.x * b.x + a.y * b.y + a.z * b.z
+}
+
+// `a.cross(b)`: what is upright on both.
+fn __vec_cross(a: vec, b: vec) -> vec {
+    vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+}
+
+// The three numbers of a `vec` as whole ones, the largest from 8192 to 16383, and how
+// often they had to be halved for it.
+let mut __even_x: i32 = 0;
+let mut __even_y: i32 = 0;
+let mut __even_z: i32 = 0;
+
+fn __even_out(v: vec) -> i16 {
+    // The lowest `fix` has no opposite.
+    let most = v.x.max(-32767.0).abs().max(v.y.max(-32767.0).abs());
+    let mut left = most.max(v.z.max(-32767.0).abs());
+    let mut halved: i16 = 0;
+    let mut scaled = v;
+    while left >= 64.0 {
+        left = left * 0.5;
+        scaled = scaled * 0.5;
+        halved += 1;
+    }
+    while left < 32.0 {
+        left = left * 2.0;
+        scaled = scaled * 2.0;
+        halved -= 1;
+    }
+    __even_x = (scaled.x * 256.0) as i32;
+    __even_y = (scaled.y * 256.0) as i32;
+    __even_z = (scaled.z * 256.0) as i32;
+    halved
+}
+
+// The length of what `__even_out` made: the root of at most 3 * 2^28, bit by bit.
+fn __even_length() -> i32 {
+    let mut rest = __even_x * __even_x + __even_y * __even_y + __even_z * __even_z;
+    let mut root: i32 = 0;
+    let mut bit: i32 = 0x1000_0000;
+    while bit != 0 {
+        let tried = root + bit;
+        root = root >> 1;
+        if rest >= tried {
+            rest -= tried;
+            root += bit;
+        }
+        bit = bit >> 2;
+    }
+    root
+}
+
+// `v.length()`, exact to one of 8192 parts.
+fn __vec_length(v: vec) -> fix {
+    if v == vec(0.0, 0.0, 0.0) { return 0.0; }
+    let mut halved = __even_out(v);
+    let mut length = (__even_length() as fix) * 0.00390625;
+    while halved > 0 {
+        length = length * 2.0;
+        halved -= 1;
+    }
+    while halved < 0 {
+        length = length * 0.5;
+        halved += 1;
+    }
+    length
+}
+
+// `v.normal()`: the same way, with a length of 1. Nothing stays nothing.
+fn __vec_normal(v: vec) -> vec {
+    if v == vec(0.0, 0.0, 0.0) { return v; }
+    __even_out(v);
+    let length = __even_length();
+    vec(__part(__even_x, length), __part(__even_y, length), __part(__even_z, length))
+}
+
+// `n / length` for numbers that `__even_out` made.
+fn __part(n: i32, length: i32) -> fix {
+    (((n << 14) / length) as fix) * 0.00006103515625
+}
+
+// The angles whose tangents are 1, 1/2, 1/4 and so on, in 65536ths of a full turn.
+let __HALF_TURNS: [u16; 14] = [
+    8192, 4836, 2555, 1297, 651, 326, 163, 81, 41, 20, 10, 5, 3, 1,
+];
+
+// The angle of what goes so far across and along, both of at most 2^15: it is turned the
+// other way in ever smaller steps until nothing is left across.
+fn __angle(across: i32, along: i32) -> u16 {
+    if across == 0 && along == 0 { return 0; }
+    let mut angle: u16 = 0;
+    let mut a = across << 14;
+    let mut b = along << 14;
+    if b < 0 {
+        a = -a;
+        b = -b;
+        angle = 0x8000;
+    }
+    for n in 0..__HALF_TURNS.len() {
+        let was = a;
+        if was > 0 {
+            a -= b >> n;
+            b += was >> n;
+            angle += __HALF_TURNS[n];
+        } else {
+            a += b >> n;
+            b -= was >> n;
+            angle -= __HALF_TURNS[n];
+        }
+    }
+    angle
+}
+
+// `v.yaw()`: the yaw with which something looks along it.
+fn __vec_yaw(v: vec) -> u16 {
+    if v.x == 0.0 && v.z == 0.0 { return 0; }
+    __even_out(v);
+    __angle(__even_x, __even_z)
+}
+
+// `v.pitch()`: the pitch for it, down being more.
+fn __vec_pitch(v: vec) -> u16 {
+    if v == vec(0.0, 0.0, 0.0) { return 0; }
+    __even_out(v);
+    let up = __even_y;
+    __even_y = 0;
+    __angle(-up, __even_length())
+}
+
+// `v.turned(yaw)`: where it goes once it is turned to the right.
+fn __vec_turned(v: vec, yaw: u16) -> vec {
+    let s = (__sine(yaw) as fix) * 0.000244140625;
+    let c = (__cosine(yaw) as fix) * 0.000244140625;
+    vec(v.x * c + v.z * s, v.y, v.z * c - v.x * s)
+}

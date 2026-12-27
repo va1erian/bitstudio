@@ -81,13 +81,13 @@ fn lit(picture: &Pixels) -> usize {
     picture.iter().filter(|p| p[..3] != [0; 3]).count()
 }
 
-const CAMERA: &str = "space.camera(0.0, 2.0, -6.0, 0, 2600);
-    space.light(6000, 9000, color(255, 240, 210), color(70, 70, 110));";
+const CAMERA: &str = "camera.at = vec(0.0, 2.0, -6.0); camera.pitch = 2600;
+    space.light(vec(0.35, -0.76, 0.54), color(255, 240, 210), color(70, 70, 110));";
 
 #[test]
 fn a_turned_box_is_the_same_but_for_a_few_texels() {
     for turn in [0, 5000, 23456, 50000] {
-        let draw = format!("space.draw(CRATE, -0.5, 0.3, 0.0, {turn}, 1234, 777, WHITE);");
+        let draw = format!("space.draw(CRATE, vec(-0.5, 0.3, 0.0), {turn}, 1234, 777, WHITE);");
         assert!(lit(&same_but_for(80, CAMERA, &draw)) > 8000);
     }
 }
@@ -96,8 +96,8 @@ fn a_turned_box_is_the_same_but_for_a_few_texels() {
 fn shades_are_the_same_but_for_a_few_pixels() {
     for turn in [0, 5000, 23456, 50000] {
         let draw = format!(
-            "space.draw(GEM, -1.0, 0.0, 0.0, {turn}, 60000, 0, WHITE);
-             space.draw(FLAT, 1.5, 0.0, 0.0, {turn}, 3000, 40000, color(255, 160, 200));"
+            "space.draw(GEM, vec(-1.0, 0.0, 0.0), {turn}, 60000, 0, WHITE);
+             space.draw(FLAT, vec(1.5, 0.0, 0.0), {turn}, 3000, 40000, color(255, 160, 200));"
         );
         let lit = lit(&same_but_for(8, CAMERA, &draw));
         assert!(lit > 1500, "{lit} pixels for {turn}");
@@ -106,9 +106,9 @@ fn shades_are_the_same_but_for_a_few_pixels() {
 
 #[test]
 fn what_is_nearer_covers_the_rest() {
-    let draw = "space.draw(GEM, 0.0, 0.0, 0.0, 0, 0, 0, WHITE);
-        space.draw(FLAT, 0.4, 0.0, 1.0, 0, 0, 0, WHITE);
-        space.draw(GEM, 0.8, 0.0, 0.0, 9000, 0, 0, color(255, 0, 0));
+    let draw = "space.draw(GEM, vec(0.0, 0.0, 0.0), 0, 0, 0, WHITE);
+        space.draw(FLAT, vec(0.4, 0.0, 1.0), 0, 0, 0, WHITE);
+        space.draw(GEM, vec(0.8, 0.0, 0.0), 9000, 0, 0, color(255, 0, 0));
         screen.text(150, 110, \"FRONT\");";
     assert!(lit(&same_but_for(8, CAMERA, draw)) > 3000);
 }
@@ -116,18 +116,18 @@ fn what_is_nearer_covers_the_rest() {
 #[test]
 fn faces_too_near_too_far_and_beside_the_picture_are_left_out() {
     // One that goes through the camera, some at the edges and one at the end of sight.
-    let draw = "space.draw(GEM, 0.0, 0.0, 0.4, 100, 200, 0, WHITE);
-        space.draw(GEM, 3.0, 0.0, 4.0, 100, 200, 0, WHITE);
-        space.draw(GEM, -9.0, 5.0, 12.0, 100, 200, 0, WHITE);
-        space.draw(GEM, 0.0, 9.0, 12.0, 100, 200, 0, WHITE);
-        space.draw(GEM, 5.0, 0.0, 255.5, 100, 200, 0, WHITE);
-        space.draw(GEM, 0.0, 0.0, -8.0, 100, 200, 0, WHITE);";
+    let draw = "space.draw(GEM, vec(0.0, 0.0, 0.4), 100, 200, 0, WHITE);
+        space.draw(GEM, vec(3.0, 0.0, 4.0), 100, 200, 0, WHITE);
+        space.draw(GEM, vec(-9.0, 5.0, 12.0), 100, 200, 0, WHITE);
+        space.draw(GEM, vec(0.0, 9.0, 12.0), 100, 200, 0, WHITE);
+        space.draw(GEM, vec(5.0, 0.0, 255.5), 100, 200, 0, WHITE);
+        space.draw(GEM, vec(0.0, 0.0, -8.0), 100, 200, 0, WHITE);";
     assert!(lit(&same_but_for(0, "", draw)) > 200);
 }
 
 #[test]
 fn the_lens_changes_how_much_is_seen() {
-    let draw = "space.draw(GEM, 0.5, 0.0, 6.0, 100, 200, 0, WHITE);";
+    let draw = "space.draw(GEM, vec(0.5, 0.0, 6.0), 100, 200, 0, WHITE);";
     let [wide, narrow] =
         ["space.lens(160);", "space.lens(600);"].map(|setup| lit(&same_but_for(0, setup, draw)));
     assert!(narrow > wide * 8, "{narrow} and {wide} pixels");
@@ -137,7 +137,7 @@ fn the_lens_changes_how_much_is_seen() {
 fn a_full_frame_leaves_out_the_same() {
     // 8 faces of 5 or 8 words, or 4 seen of them: more than there is room for.
     let draw = "for row in 0..30 { for at in 0..30 {
-            space.draw(GEM, at as fix * 0.5 - 7.0, row as fix * 0.4 - 6.0, 9.0, 100, 200, 0, WHITE);
+            space.draw(GEM, vec(at as fix * 0.5 - 7.0, row as fix * 0.4 - 6.0, 9.0), 100, 200, 0, WHITE);
         } }
         screen.text(150, 110, \"LATE\");";
     assert!(lit(&same_but_for(0, "", draw)) > 10_000);
@@ -177,7 +177,7 @@ fn systems_run_60_times_a_second_at_every_rate() {
 fn the_pc_shows_every_picture_and_the_console_every_second() {
     let source = scene(
         "",
-        "space.draw(GEM, 0.0, 0.0, 5.0, screen.ticks * 700, 0, 0, WHITE);",
+        "space.draw(GEM, vec(0.0, 0.0, 5.0), screen.ticks * 700, 0, 0, WHITE);",
     );
     let [pc, console] = Target::SPACE.map(|target| {
         let mut machine = machine(&source, &files(), target);

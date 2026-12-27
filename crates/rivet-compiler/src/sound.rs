@@ -58,7 +58,7 @@ pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
         }
     });
     stored(cx, group.name.span);
-    cx.declare(&group.name, Symbol::Value(Type::Sound, value));
+    cx.declare(&group.name, Symbol::number(Type::Sound, value));
 }
 
 /// Whether every note of a track is one of a sample.
@@ -85,7 +85,7 @@ pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
         }
     });
     stored(cx, group.name.span);
-    cx.declare(&group.name, Symbol::Value(Type::Music, value));
+    cx.declare(&group.name, Symbol::number(Type::Music, value));
 }
 
 fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Vec<Track>> {

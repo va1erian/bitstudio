@@ -64,7 +64,7 @@ fn what_only_2d_projects_have_is_reported() {
         ("screen.fade(3);", "screen.fade"),
         ("log(things.width as i32);", "things"),
         ("spawn(Sprite { });", "Sprite"),
-        ("for (Pos) { }", "Pos"),
+        ("for (Depth) { }", "Depth"),
         ("play(1);", "play"),
         ("stop_music();", "stop_music"),
         ("let a = letter(65);", "letter"),

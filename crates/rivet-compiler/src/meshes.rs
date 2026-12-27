@@ -33,7 +33,7 @@ impl Meshes {
         }
         cx.declare(
             &asset.variable.name,
-            Symbol::Value(Type::Mesh, number as i32),
+            Symbol::number(Type::Mesh, number as i32),
         );
     }
 

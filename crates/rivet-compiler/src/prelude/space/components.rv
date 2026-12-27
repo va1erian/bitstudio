@@ -1,0 +1,24 @@
+// The components of the library in a 3D project.
+
+// Where an entity is: `x` goes to the right, `y` up and `z` away.
+struct Pos { at: vec }
+
+// How it is turned, 65536 being a full turn. It is rolled first, then pitched down, then
+// yawed to the right.
+struct Turn { yaw: u16, pitch: u16, roll: u16 }
+
+// The mesh of an entity, drawn at its `Pos` in every frame. White leaves its colours as
+// they are.
+struct Model { mesh: mesh, tint: color = color(255, 255, 255) }
+
+// What the systems left is drawn after them.
+fn __draw() {
+    if __SHOWS_HALF && __unseen { return; }
+    for (pos: Pos, turn: Turn, model: Model) {
+        __space_draw(model.mesh, pos.at, turn.yaw, turn.pitch, turn.roll, model.tint);
+    }
+    for (pos: Pos, model: Model, !Turn) {
+        __space_draw(model.mesh, pos.at, 0, 0, 0, model.tint);
+    }
+}
+

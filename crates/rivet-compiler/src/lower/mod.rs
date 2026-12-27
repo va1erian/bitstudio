@@ -15,6 +15,7 @@ mod member;
 mod operator;
 mod place;
 mod stmt;
+mod vector;
 
 use std::collections::HashMap;
 
@@ -26,25 +27,53 @@ use self::control::Goal;
 use crate::context::{Checked, Context, Reported};
 use crate::debug::FunctionRecorder;
 use crate::fold;
+use crate::parts::Parts;
 use crate::types::Type;
 
 /// An expression with its type.
 #[derive(Clone, Debug)]
 pub struct Value {
     pub ty: Type,
-    pub expr: Mir,
+    pub parts: Parts<Mir>,
 }
 
 impl Value {
+    /// A value that is one number.
     fn new(ty: Type, expr: Mir) -> Value {
-        Value { ty, expr }
+        let parts = Parts::One(expr);
+        Value { ty, parts }
+    }
+
+    fn vec(parts: [Mir; 3]) -> Value {
+        Value {
+            ty: Type::Vec,
+            parts: Parts::Three(parts),
+        }
     }
 
     fn constant(ty: Type, value: i32) -> Value {
-        Value {
-            ty,
-            expr: Mir::Const(value, ty.mir()),
-        }
+        Value::new(ty, Mir::Const(value, ty.mir()))
+    }
+
+    fn known_parts(ty: Type, parts: Parts<i32>) -> Value {
+        let parts = parts.map(|part| Mir::Const(part, ty.mir()));
+        Value { ty, parts }
+    }
+
+    /// The expression of a value whose type is known not to be `vec`.
+    fn one(self) -> Mir {
+        self.parts.one()
+    }
+
+    /// Whether `test` holds for something in it.
+    fn any(&self, mut test: impl FnMut(&Mir) -> bool) -> bool {
+        let mut parts = self.parts.as_ref().into_iter();
+        parts.any(|part| fold::any(part, &mut test))
+    }
+
+    /// The number that such a value is, if that is known.
+    fn known(&self) -> Option<i32> {
+        fold::constant(self.parts.as_ref().one())
     }
 
     fn unit() -> Value {
@@ -56,7 +85,7 @@ impl Value {
 #[derive(Clone, Copy)]
 enum Local {
     Variable {
-        id: LocalId,
+        id: Parts<LocalId>,
         ty: Type,
         mutable: bool,
     },
@@ -121,8 +150,10 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     ) -> Func {
         self.distinct(params.iter().map(|(name, _)| *name));
         for (param, ty) in params {
-            let id = LocalId(self.locals.len() as u16);
-            self.locals.push(ty.mir());
+            let id = Parts::of(*ty, || {
+                self.locals.push(ty.mir());
+                LocalId((self.locals.len() - 1) as u16)
+            });
             self.bind(
                 &param.text,
                 Local::Variable {
@@ -132,10 +163,11 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 },
             );
         }
+        let params = self.locals.len() as u16;
         if let Some(condition) = condition {
             self.line(condition.span);
             let holds = self
-                .typed(condition, Type::Bool)
+                .number(condition, Type::Bool)
                 .unwrap_or(fold::bool(true));
             self.out
                 .push(Stmt::If(holds, Vec::new(), vec![Stmt::Return(None)]));
@@ -145,7 +177,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
         Func {
             name: name.into(),
-            params: params.len() as u16,
+            params,
             locals: self.locals,
             ret: (self.ret != Type::Unit).then(|| self.ret.mir()),
             body: self.out,
@@ -170,7 +202,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 .cx
                 .error_help::<()>(span, message, "add `;`, or a type after `->`");
         } else if self.same(value.ty, self.ret, span).is_ok() {
-            self.out.push(Stmt::Return(Some(value.expr)));
+            self.give(value);
         }
     }
 
@@ -219,7 +251,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             unreachable!("only {depth} scope");
         };
         inner.locals.retain(|id| {
-            let read = fold::any(&value.expr, &mut |e| matches!(e, Mir::Local(l) if l == id));
+            let read = value.any(|e| matches!(e, Mir::Local(l) if l == id));
             if read {
                 outer.locals.push(*id);
             }
@@ -265,23 +297,27 @@ impl<'c, 'a> Lowerer<'c, 'a> {
 
     /// Saves `value` in a local, unless it is a constant.
     fn save(&mut self, value: Value) -> Value {
-        if fold::constant(&value.expr).is_some() {
-            return value;
-        }
-        let id = self.local(value.ty.mir());
-        self.out.push(Stmt::SetLocal(id, value.expr));
-        Value::new(value.ty, Mir::Local(id))
+        self.saved(value, Self::local)
+    }
+
+    /// Saves the parts of `value` that are not constant in locals that `find` gives.
+    fn saved(&mut self, value: Value, find: fn(&mut Self, Ty) -> LocalId) -> Value {
+        let ty = value.ty;
+        let parts = value.parts.map(|part| {
+            if fold::constant(&part).is_some() {
+                return part;
+            }
+            let id = find(self, ty.mir());
+            self.out.push(Stmt::SetLocal(id, part));
+            Mir::Local(id)
+        });
+        Value { ty, parts }
     }
 
     /// Saves `value` before statements that are already lowered. Those may use
     /// any local that is free again by now, so this takes a new one.
     fn save_early(&mut self, value: Value) -> Value {
-        if fold::constant(&value.expr).is_some() {
-            return value;
-        }
-        let id = self.fresh_local(value.ty.mir());
-        self.out.push(Stmt::SetLocal(id, value.expr));
-        Value::new(value.ty, Mir::Local(id))
+        self.saved(value, Self::fresh_local)
     }
 
     /// Keeps the meaning `value` had when the statements ended at `mark`, now
@@ -338,30 +374,48 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     }
 
     /// Lowers an expression that must have the type `wanted`.
-    fn typed(&mut self, expr: &'a Expr, wanted: Type) -> Checked<Mir> {
+    fn typed(&mut self, expr: &'a Expr, wanted: Type) -> Checked<Value> {
         let value = self.expr(expr, Some(wanted))?;
         self.same(value.ty, wanted, expr.span)?;
-        Ok(value.expr)
+        if value.ty == Type::Never {
+            // What comes after it is never run, but wants as many parts.
+            let nothing = || Mir::Const(0, Type::Never.mir());
+            let parts = Parts::of(wanted, nothing);
+            return Ok(Value { ty: wanted, parts });
+        }
+        Ok(value)
+    }
+
+    /// The same for a type that is known not to be `vec`.
+    fn number(&mut self, expr: &'a Expr, wanted: Type) -> Checked<Mir> {
+        self.typed(expr, wanted).map(Value::one)
     }
 }
 
 impl<'a> Context<'a> {
     /// Evaluates a constant expression whose type it tells itself, as the value
     /// of a `let` without a type does.
-    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, i32)> {
+    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, Parts<i32>)> {
         let value = Lowerer::new(self, &[], Type::Unit).expr(expr, None)?;
-        match fold::constant(&value.expr) {
-            Some(number) => Ok((value.ty, number)),
-            None => self.error(expr.span, "this must be known when the program is compiled"),
-        }
+        Ok((value.ty, self.known(expr.span, &value)?))
     }
 
     /// Evaluates a constant expression of type `ty`.
-    pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
+    pub fn eval_parts(&mut self, expr: &'a Expr, ty: Type) -> Checked<Parts<i32>> {
         let value = Lowerer::new(self, &[], Type::Unit).typed(expr, ty)?;
-        match fold::constant(&value) {
-            Some(value) => Ok(value),
-            None => self.error(expr.span, "this must be known when the program is compiled"),
+        self.known(expr.span, &value)
+    }
+
+    /// The same for a type that is known not to be `vec`.
+    pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
+        self.eval_parts(expr, ty).map(Parts::one)
+    }
+
+    fn known(&mut self, span: Span, value: &Value) -> Checked<Parts<i32>> {
+        let parts = value.parts.as_ref().map(fold::constant);
+        if parts.into_iter().all(|part| part.is_some()) {
+            return Ok(parts.map(Option::unwrap_or_default));
         }
+        self.error(span, "this must be known when the program is compiled")
     }
 }

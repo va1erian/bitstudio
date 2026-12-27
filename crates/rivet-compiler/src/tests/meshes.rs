@@ -65,7 +65,7 @@ fn sight(angles: [u16; 3]) -> Turn {
 #[test]
 fn meshes_share_their_pictures() {
     let source = "let ONE = mesh(\"square.mesh\"); let TWO: mesh = mesh(\"square.mesh\");
-        on start { space.draw(TWO, 0.0, 0.0, 4.0, 0, 0, 0, color(255, 0, 0)); }";
+        on start { space.draw(TWO, vec(0.0, 0.0, 4.0), 0, 0, 0, color(255, 0, 0)); }";
     let program = compiled(source);
     let space = &program.assets.space;
     assert_eq!((space.meshes.len(), space.textures.len()), (2, 1));
@@ -94,7 +94,7 @@ fn files_with_mistakes_are_reported() {
         ),
     ] {
         let source = format!(
-            "let IT = mesh(\"{file}\"); fn f() {{ space.draw(IT, 0.0, 0.0, 0.0, 0, 0, 0, color(0, 0, 0)); }}"
+            "let IT = mesh(\"{file}\"); fn f() {{ space.draw(IT, vec(0.0, 0.0, 0.0), 0, 0, 0, color(0, 0, 0)); }}"
         );
         let problems = try_compile(&source, Target::Pc3d).expect_err(file);
         let found: Vec<&str> = problems.iter().map(|p| p.message.as_str()).collect();
@@ -129,23 +129,28 @@ fn a_mesh_is_seen_from_the_camera() {
     for (n, yaw) in angles.into_iter().enumerate() {
         let (pitch, roll) = (angles[(n * 2 + 1) % 9], angles[(n * 4 + 2) % 9]);
         let (eye_yaw, eye_pitch) = (angles[(n * 5 + 3) % 9], angles[(n * 7 + 4) % 9]);
+        let eye = sight([eye_yaw, eye_pitch, 0]);
+        // Before the camera, a little to the side.
+        let [x, y, z] = [0, 1, 2].map(|n| eye[0][n] * 3.0 + eye[1][n] * -5.0 + eye[2][n] * 40.0);
         let source = format!(
             "{TOP} on start {{
-                space.camera(1.5, 20.0, -3.25, {eye_yaw}, {eye_pitch});
-                space.draw(SQUARE, 10.0, -4.0, 30.5, {yaw}, {pitch}, {roll}, color(255, 255, 255));
+                camera.at = vec(1.5, 20.0, -3.25);
+                camera.yaw = {eye_yaw};
+                camera.pitch = {eye_pitch};
+                space.draw(SQUARE, camera.at + vec({x:.4}, {y:.4}, {z:.4}), {yaw}, {pitch}, {roll},
+                    color(255, 255, 255));
             }}"
         );
         let found = uses(&source, HalOp::Transform).remove(0);
-        let eye = sight([eye_yaw, eye_pitch, 0]);
         let wanted = product(eye, turn([yaw, pitch, roll]));
         for (at, wanted) in wanted.as_flattened().iter().enumerate() {
             let off = (f64::from(found[at]) - wanted * 4096.0).abs();
             assert!(off < 4.0, "{at} is {off} off with {yaw} {pitch} {roll}");
         }
-        for (row, found) in eye.iter().zip(&found[9..]) {
-            let wanted = row[0] * 8.5 + row[1] * -24.0 + row[2] * 33.75;
+        for (wanted, found) in [3.0, -5.0, 40.0].into_iter().zip(&found[9..]) {
             let off = (f64::from(*found) / 65536.0 - wanted).abs();
-            assert!(off < 0.02, "{off} off with {eye_yaw} {eye_pitch}");
+            // A turn is right to 1/4096, for each of 40 units.
+            assert!(off < 0.03, "{off} off with {eye_yaw} {eye_pitch}");
         }
     }
 }
@@ -154,12 +159,17 @@ fn a_mesh_is_seen_from_the_camera() {
 fn light_stays_in_the_world_when_the_camera_turns() {
     // Down and to the right, before and after the camera looks to the right.
     let source = "on start {
-        space.light(16384, 8192, color(255, 0, 0), color(0, 0, 255));
-        space.camera(0.0, 0.0, 0.0, 16384, 0);
+        space.light(vec(5.0, -5.0, 0.0), color(255, 0, 0), color(0, 0, 255));
+        camera.yaw = 16384;
+        space.draw(SQUARE, vec(4.0, 0.0, 0.0), 0, 0, 0, color(0, 0, 0));
+        space.draw(SQUARE, vec(5.0, 0.0, 0.0), 0, 0, 0, color(0, 0, 0));
     }";
-    let lights = uses(source, HalOp::Light);
+    let lights = uses(&format!("{TOP}{source}"), HalOp::Light);
+    assert_eq!(lights.len(), 2, "worked out once");
     let half = 2896;
-    assert_eq!(lights[0], [-half, -half, 0, 0x1F, 0x7C00]);
+    let first = &lights[0];
+    assert!((first[0] + half).abs() <= 1 && (first[1] + half).abs() <= 1 && first[2] == 0);
+    assert_eq!(first[3..], [0x1F, 0x7C00]);
     let turned = &lights[1];
     assert!(turned[0].abs() <= 1 && (turned[1] + half).abs() <= 1 && (turned[2] + half).abs() <= 1);
 }
@@ -167,5 +177,78 @@ fn light_stays_in_the_world_when_the_camera_turns() {
 #[test]
 fn a_lens_is_held_within_its_limits() {
     let source = "on start { space.lens(0); space.lens(300); space.lens(60000); }";
-    assert_eq!(uses(source, HalOp::Lens), [[1], [300], [1024]]);
+    assert_eq!(uses(source, HalOp::Lens), [[64], [300], [1024]]);
+}
+
+#[test]
+fn a_camera_looks_at_a_place() {
+    let source = format!(
+        "{TOP} on start {{ camera.at = vec(3.0, 9.0, -2.0); camera.look(vec(-8.0, 1.5, 20.0));
+            space.draw(SQUARE, vec(-8.0, 1.5, 20.0), 0, 0, 0, color(0, 0, 0)); }}"
+    );
+    let found = uses(&source, HalOp::Transform).remove(0);
+    let place: Vec<f64> = found[9..].iter().map(|n| f64::from(*n) / 65536.0).collect();
+    let length = (11.0_f64.powi(2) + 7.5_f64.powi(2) + 22.0_f64.powi(2)).sqrt();
+    assert!(
+        place[0].abs() < 0.05 && place[1].abs() < 0.05 && (place[2] - length).abs() < 0.05,
+        "{place:?}"
+    );
+}
+
+#[test]
+fn what_cannot_be_seen_is_not_drawn() {
+    // The square reaches 1.42 from its middle, and the picture 0.625 to the side and 0.469
+    // up for each unit away.
+    for (place, seen) in [
+        ("0.0, 0.0, 9.0", true),
+        ("0.0, 0.0, -1.3", true),
+        ("0.0, 0.0, -1.5", false),
+        ("0.0, 0.0, 257.3", true),
+        ("0.0, 0.0, 257.5", false),
+        ("7.8, 0.0, 9.0", true),
+        ("-8.0, 0.0, 9.0", false),
+        ("0.0, -6.2, 9.0", true),
+        ("0.0, 6.4, 9.0", false),
+    ] {
+        let source = format!(
+            "{TOP} on start {{ space.draw(SQUARE, vec({place}), 0, 0, 0, color(0, 0, 0)); }}"
+        );
+        assert_eq!(
+            uses(&source, HalOp::Mesh).len(),
+            usize::from(seen),
+            "{place}"
+        );
+    }
+}
+
+#[test]
+fn models_are_drawn_where_they_are() {
+    let source = format!(
+        "{TOP} on start {{ spawn(Pos {{ at: vec(1.0, 2.0, 9.0) }}, Model {{ mesh: SQUARE }});
+            spawn(Pos {{ at: vec(0.0, 0.0, 9.0) }}, Turn {{ yaw: 16384 }},
+                Model {{ mesh: SQUARE, tint: color(255, 0, 0) }});
+            spawn(Pos {{ at: vec(0.0, 0.0, 9.0) }}); }}
+        system move {{ for (p: mut Pos) {{ p.at.z += 1.0; }} }}"
+    );
+    let calls = run(&compiled(&source), 1, &[]).calls;
+    let of = |op| calls.iter().filter(move |(found, _)| *found == op);
+    let tints: Vec<_> = of(HalOp::Mesh).map(|(_, args)| args[1]).collect();
+    assert_eq!(tints, [0x1F, 0x7FFF]);
+    let places: Vec<_> = of(HalOp::Transform)
+        .map(|(_, a)| [a[0], a[9], a[10], a[11]])
+        .collect();
+    let one = 65536;
+    assert_eq!(
+        places,
+        [[0, 0, 0, 10 * one], [4096, one, -2 * one, 10 * one]]
+    );
+}
+
+#[test]
+fn a_program_without_meshes_may_have_models() {
+    let source = "on start { spawn(Pos { at: vec(0.0, 0.0, 9.0) }, Model { }); }";
+    for target in Target::SPACE {
+        let calls = run(&try_compile(source, target).expect("it is right"), 2, &[]).calls;
+        assert!(calls.iter().all(|(op, _)| *op != HalOp::Mesh));
+    }
 }

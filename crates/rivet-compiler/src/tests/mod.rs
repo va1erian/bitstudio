@@ -16,6 +16,7 @@ mod sound_files;
 mod space;
 mod things;
 mod values;
+mod vectors;
 mod world;
 
 use rivet_assets::Picture;

@@ -6,6 +6,7 @@ use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
 
 use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
+use crate::parts::Parts;
 use crate::types::{NO_ENTITY, Type};
 
 /// Component masks have 32 bits, one of which means "alive".
@@ -33,8 +34,11 @@ pub struct StructField<'a> {
     pub len: Option<u16>,
     /// The default: one value, or an array's elements; empty means zeros.
     /// Never empty for an `Entity`, as 0 is one.
-    pub init: Vec<i32>,
+    pub init: Parts<Vec<i32>>,
 }
+
+/// The type, the length and the elements that a variable begins with.
+type Initial = (Type, Option<u16>, Parts<Vec<i32>>);
 
 /// Works out the fields of every struct, used or not, so that each is checked.
 pub fn resolve(cx: &mut Context<'_>) {
@@ -51,7 +55,7 @@ pub fn resolve(cx: &mut Context<'_>) {
                 let _ = cx.error::<()>(field.name.span, message);
             }
             let init = match &field.value {
-                Some(value) => values(cx, value, ty, len).unwrap_or_default(),
+                Some(value) => values(cx, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
                 None => unwritten(ty, len),
             };
             fields.push(StructField {
@@ -66,11 +70,11 @@ pub fn resolve(cx: &mut Context<'_>) {
 }
 
 /// What a field without a value of its own starts as.
-fn unwritten(ty: Type, len: Option<u16>) -> Vec<i32> {
-    match ty {
+fn unwritten(ty: Type, len: Option<u16>) -> Parts<Vec<i32>> {
+    Parts::of(ty, || match ty {
         Type::Entity => vec![NO_ENTITY; len.map_or(1, usize::from)],
         _ => Vec::new(),
-    }
+    })
 }
 
 /// The initial elements of a field or a variable whose type is known.
@@ -79,9 +83,9 @@ fn values<'a>(
     value: &'a Expr,
     ty: Type,
     len: Option<u16>,
-) -> Checked<Vec<i32>> {
+) -> Checked<Parts<Vec<i32>>> {
     match len {
-        None => cx.eval(value, ty).map(|v| vec![v]),
+        None => Ok(cx.eval_parts(value, ty)?.map(|v| vec![v])),
         Some(len) => cx.eval_array(value, ty, len),
     }
 }
@@ -103,7 +107,7 @@ pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
     let Ok((ty, len, init)) = cx.initial(variable) else {
         return;
     };
-    let global = cx.global(variable.name.text.clone(), ty.mir(), len, init);
+    let global = cx.add_globals(&variable.name.text, ty, len, init);
     cx.declare(&variable.name, Symbol::Global(ty, global, len));
 }
 
@@ -128,16 +132,16 @@ fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructIn
         let default = field.init.clone();
         let given = init.fields.iter().find(|(given, _)| given.text == name);
         let start = match given {
-            Some((_, value)) => values(cx, value, ty, len).unwrap_or_default(),
+            Some((_, value)) => values(cx, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
             None => default,
         };
         let path = format!("{}.{name}", variable.name.text);
-        let global = cx.global(path, ty.mir(), len, start);
+        let global = cx.add_globals(&path, ty, len, start);
         fields.push(FieldInfo {
             name,
             ty,
             len,
-            default: 0,
+            default: Parts::of(ty, || 0),
             global,
         });
     }
@@ -190,9 +194,11 @@ impl<'a> Context<'a> {
         for index in 0..self.structs[id].fields.len() {
             let field = &self.structs[id].fields[index];
             let (field_name, ty) = (field.name, field.ty);
-            let default = field.init.first().copied().unwrap_or(0);
+            let default = field.init.as_ref();
+            let default = default.map(|init| init.first().copied().unwrap_or(0));
             let path = format!("{name}.{field_name}");
-            let global = self.global(path, ty.mir(), Some(self.entities), Vec::new());
+            let nothing = Parts::of(ty, Vec::new);
+            let global = self.add_globals(&path, ty, Some(self.entities), nothing);
             fields.push(FieldInfo {
                 name: field_name,
                 ty,
@@ -212,7 +218,7 @@ impl<'a> Context<'a> {
     }
 
     /// The type, length and elements that a variable begins with.
-    pub fn initial(&mut self, variable: &'a Variable) -> Checked<(Type, Option<u16>, Vec<i32>)> {
+    pub fn initial(&mut self, variable: &'a Variable) -> Checked<Initial> {
         if let Some(written) = &variable.ty {
             let (ty, len) = self.type_ref(written)?;
             return Ok((ty, len, values(self, &variable.value, ty, len)?));
@@ -233,6 +239,6 @@ impl<'a> Context<'a> {
             let _ = self.error::<()>(variable.value.span, "this has no value");
             return Err(Reported);
         }
-        Ok((ty, None, vec![value]))
+        Ok((ty, None, value.map(|part| vec![part])))
     }
 }
