@@ -58,7 +58,7 @@ tower that tips over is a tall one, played downwards again. Together that is **6
 
 **World 1 is built for both directions** from the start: every gap needs a hook that can be reached from its right side too.
 
-Today's level takes 26 seconds without a wasted step, and world 1 has 33 for a section. Other worlds have about 45. Both are
+Today's level takes 26 seconds without a wasted step, and took a person [59 the first time it was recorded](production.md#the-first-time-by-a-person), and world 1 has 33 for a section. Other worlds have about 45. Both are
 checked with a person and a clock [before any section is drawn](production.md#to-be-tried-first).
 
 ## The seven places

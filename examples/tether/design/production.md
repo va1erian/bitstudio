@@ -126,13 +126,22 @@ Each of these can turn out badly, so a room without pictures answers it before a
 The last swing is tried **before world 1 is built.** Everything leads there. If it does not work, this is
 another game.
 
+### The first time by a person
+
+One recorded run of today's level, on the PC: 3565 frames, or **59.4 seconds** under way. The scripted run takes 26,
+and the table above hoped for 30 to 40. One run does not say how much of that is practice, and time in
+which the robot falls and comes back is not counted, though the way it has to go again is. So no number of the plan changes yet. What
+it would mean, if practice did not make it shorter: 63 sections of 59 seconds are 62 minutes of play instead of 45, and the
+game takes 77 instead of 60. Then about 45 sections are enough, two in most levels and not three.
+The best of several runs by the same person decides.
+
 ## The order of work
 
 Each step ends with a game that can be played from its start to a real end.
 
 | Step | What | Done when |
 |---|---|---|
-| **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down); the person is not, yet |
+| **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down), and [the first time](#the-first-time-by-a-person) too |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start; tall sections | today's level plays on the new grid, with 25% to spare on all machines |
 | **2. Rooms without pictures** | each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone |
 | **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
