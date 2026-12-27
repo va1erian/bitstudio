@@ -58,7 +58,7 @@ fn orsola() {
     talk("Bran", "Who says who gets how much?");
     talk("Orsola", "Somebody had to. So I made a list.");
     if ask("Try to read the list from here?") { read_the_list(); }
-    talk("Orsola", "But for half a year the great lamp has turned to where it likes. There is a man in white on the roof, and between him and me are four doors that only open for light.");
+    talk("Orsola", "But for half a year the great lamp has turned to where it likes. There is a man on the roof who is not on it, and between him and me are four doors that only open for light.");
     talk("Orsola", "He has the light. I have the list. If you can turn a mirror, the house of the lamp is open to you. It closes when it is dark.");
     set(Flag::MetOrsola);
     learn(lesson(60));

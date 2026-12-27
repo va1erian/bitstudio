@@ -12,7 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -42,6 +42,13 @@ STAGES = {
     "mountains": (["mountains", "heroes", "bandit", "chief", "things", *SAVES], [LAND, TOWN]),
     "peaks": (["peaks", "wolf", "harpy", *PARTY], [PEAKS, BEASTS]),
     "bandit camp": (["peaks", "bandit_armed", "chief_armed", *PARTY], [PEAKS]),
+    "brightholm": (["brightholm", "heroes", "bright_folk", "things"], [GLAZED, GARDEN]),
+    "parlour": (["parlour", "heroes", "bright_hosts", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
+    "glass road": (["glassroad", "heroes", "den_folk", "things"], [LAND, GLAZED]),
+    "house of the lamp": (
+        ["lamphouse", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
+    "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, BEASTS]),
+    "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
 }
 
 LEVELS = np.array([0, 52, 87, 116, 144, 172, 206, 255])

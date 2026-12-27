@@ -63,6 +63,6 @@ def paint():
     for x, y in cells(PLAN, "O"):
         yard.add(kit.thing("oculus", shadow=False), x * 16 + 8, y * 16 + 16)
     x, y = cells(PLAN, "C")[-6]
-    yard.add(kit.thing("lens", shadow=False), x * 16 + 48, y * 16 + 14)
+    yard.add(kit.thing("lens", shadow=False), x * 16 + 40, y * 16 + 14)
     stage = yard.show()
     return stage, covered(stage, grounds(PLAN, GROUND))

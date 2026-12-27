@@ -47,7 +47,7 @@ def paint():
         yard.add(*thing)
     # The king's boat beside the end of the pier, and her plank.
     x, y = cells(PLAN, "J")[-1]
-    for name, right, up in (("kings_boat", 66, -4), ("plank", 8, 24)):
+    for name, right, up in (("kings_boat", 82, -4), ("plank", 24, 24)):
         kit.piece(name, SHIP)
         yard.add(kit.thing(name, shadow=False), x * 16 + right, y * 16 - up)
     stage = yard.show()

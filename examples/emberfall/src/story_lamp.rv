@@ -132,7 +132,7 @@ fn may_turn_lamp() -> bool {
 }
 
 fn take_coat() {
-    if !is(Flag::LampBeaten) { say("A white coat hangs on something. There is the sea in every button."); return; }
+    if !is(Flag::LampBeaten) { say("A long blue coat hangs on something. There is the sea in every button."); return; }
     say("His coat is still here. It hangs on a mirror that has lost half of its silver.");
     if is(Flag::LightChosen) || !ask("Take the coat off?") { return; }
     set(Flag::CoatOff);

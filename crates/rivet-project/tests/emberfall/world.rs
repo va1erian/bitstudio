@@ -18,6 +18,11 @@ pub enum Area {
     EastRoad,
     OldShrine,
     Landing,
+    Brightholm,
+    /// A house of Brightholm.
+    Parlour(i32),
+    GlassRoad,
+    LampHouse,
 }
 
 impl Area {
@@ -37,6 +42,10 @@ impl Area {
             10 => Area::OldShrine,
             // At high and at low water.
             11 | 12 => Area::Landing,
+            13 => Area::Brightholm,
+            14 => Area::Parlour(house),
+            15 => Area::GlassRoad,
+            16 => Area::LampHouse,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -52,8 +61,8 @@ struct Way(Area, (i32, i32), Area);
 /// Every way on foot. Over the sea only a boat goes.
 const WAYS: &[Way] = {
     use Area::{
-        Castle, Cave, Coast, EastRoad, GateRoad, Haven, House, Landing, Mountains, OldShrine,
-        TollBridge, Village,
+        Brightholm, Castle, Cave, Coast, EastRoad, GateRoad, GlassRoad, Haven, House, LampHouse,
+        Landing, Mountains, OldShrine, Parlour, TollBridge, Village,
     };
     &[
         Way(GateRoad, (10, 8), Village),
@@ -94,6 +103,25 @@ const WAYS: &[Way] = {
         Way(House(8), (6, 11), Haven),
         Way(House(9), (6, 11), Haven),
         Way(House(10), (6, 11), Haven),
+        // Brightholm, the house of its lamp, and its houses from `BRIGHT_HOUSES` on.
+        Way(GlassRoad, (15, 0), Brightholm),
+        Way(Brightholm, (19, 47), GlassRoad),
+        Way(Brightholm, (19, 10), LampHouse),
+        Way(LampHouse, (7, 69), Brightholm),
+        Way(Brightholm, (6, 12), Parlour(16)),
+        Way(Parlour(16), (6, 11), Brightholm),
+        Way(Brightholm, (32, 12), Parlour(17)),
+        Way(Parlour(17), (6, 11), Brightholm),
+        Way(Brightholm, (6, 26), Parlour(18)),
+        Way(Parlour(18), (6, 11), Brightholm),
+        Way(Brightholm, (32, 26), Parlour(19)),
+        Way(Parlour(19), (6, 11), Brightholm),
+        Way(Brightholm, (6, 38), Parlour(20)),
+        Way(Parlour(20), (6, 11), Brightholm),
+        Way(Brightholm, (18, 38), Parlour(21)),
+        Way(Parlour(21), (6, 11), Brightholm),
+        Way(Brightholm, (32, 38), Parlour(22)),
+        Way(Parlour(22), (6, 11), Brightholm),
     ]
 };
 

@@ -5,6 +5,8 @@
 mod balance;
 #[path = "emberfall/bot.rs"]
 mod bot;
+#[path = "emberfall/brightholm.rs"]
+mod brightholm;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/journeys.rs"]

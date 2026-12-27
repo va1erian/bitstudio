@@ -18,8 +18,9 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start.
-const LATER: usize = 16;
+/// How many frames later than the Mega Drive the Super Nintendo may start. The haze over the
+/// lava repeats itself within as many.
+const LATER: usize = 48;
 
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.
@@ -84,6 +85,11 @@ fn the_consoles_draw_the_same_fights() {
         ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
         ("Chief", vec!["Chief", "Outlaw"]),
         ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
+        ("Moths", vec!["Glint", "Glint"]),
+        (
+            "Lamplighter",
+            vec!["Lamplighter", "Lamplighter", "Lamplighter"],
+        ),
     ];
     for (group, foes) in fights {
         let foes: String = foes
@@ -110,13 +116,19 @@ fn the_consoles_draw_the_same_areas() {
         ("OldShrine", 16, 14),
         ("Landing", 16, 13),
         ("LandingLow", 13, 14),
+        ("Brightholm", 19, 28),
+        ("GlassRoad", 16, 20),
+        // Where no sky shows: each console has its own steps between the colours of that.
+        ("LampHouse", 8, 66),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" => String::new(),
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Brightholm"
+            | "GlassRoad" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            "LampHouse" => format!("{crystal} person(LAMPLIGHTER, 0, 10, {y}, Dir::Down, none);"),
             _ => crystal,
         };
         // People walk about and crystals hover, and not in step.
