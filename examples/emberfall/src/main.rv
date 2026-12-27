@@ -2,7 +2,8 @@
 // party of adventurers with diced stats goes to fetch it back.
 //
 // lights.rv   foes that are seen before they are met
-// main.rv     the title, and how a game begins
+// main.rv     how a game begins
+// title.rv    the title, and the embers that rise over it
 // dark.rv     the dark around a light that somebody carries
 // dusk.rv     the circles of that light; written by tools/emberfall_art
 // lantern.rv  the last flame, and how it is carried home
@@ -21,6 +22,7 @@
 // looks.rv    what a fight looks like: places and moves
 // sparks.rv   what flies in a fight: embers, sparks and numbers
 // panel.rv    the windows of a fight
+// pads.rv     the buttons, and a second player
 // crystal.rv  the crystals at which a journey is saved
 // dark.rv     the dark of the north, and the light that one carries through it
 // dusk.rv     how the light ends; written with its picture by tools/emberfall_art
@@ -29,6 +31,11 @@
 // collectors.rv  who asks for a light on the roads beyond the sea
 // den.rv      the dice den, a game for gold
 // dice.rv     odd dice, and who carries them
+// keepers.rv  who brings a light in the end
+// book.rv     Eira's book, which is closed line by line
+// gift.rv     the last fight, which is none: giving
+// lastlooks.rv  what those two look like
+// last_words.rv  what the people of the cities say in the end
 // foes.rv     the monsters and where they live
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
 // harbour.rv  the piers, and the way over the sea
@@ -73,53 +80,15 @@ fn opening() {
     prologue();
 }
 
-let LOGO_WIDE: i16 = 28;
-let LOGO_HIGH: i16 = 7;
-// The ranger, the knight and the mage from behind.
-let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
-
-// Whether the player goes on with a saved journey, which is then loaded.
-fn title() -> bool {
-    screen.fade(0);
-    front.clear();
-    show_scene(Scene::Title);
-    for y in 0..LOGO_HIGH {
-        for x in 0..LOGO_WIDE { front.put(LEFT + 2 + x, 2 + y, LOGO.at(y * LOGO_WIDE + x)); }
-    }
-    for i in 0..3 { spawn(Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
-    play_music(TITLE_SONG);
-    let saved = any_journey();
-    if !saved {
-        window(LEFT + 6, 23, 20, 5);
-        centred(26, "Made with Rivet");
-    }
-    fade_in();
-    let loaded = saved && choose_journey();
-    if !saved { press_start(); }
-    fade_out();
-    for (e: Entity, Fighter) { e.despawn(); }
-    front.clear();
-    loaded
-}
-
-fn press_start() {
-    let mut time = 0 as u16;
-    while !pad.pressed.start && !pad.pressed.a {
-        if time & 63 == 0 { centred(24, "Press Start"); }
-        if time & 63 == 40 { paper(LEFT + 10, 24, 12, 1); }
-        time += 1;
-        wait(1);
-    }
-    play(ACCEPT);
-}
-
+// It is told over the map: the flame that is on it goes out.
 fn prologue() {
-    show_gathering();
-    clear_front();
-    lights_on();
+    show_the_old_flame();
     say("For three hundred years the flame of Emberfall kept the night away.");
+    put_out_the_flame();
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
+    show_gathering();
     say("Two strangers have come to the gate of the city. Somebody stands in their way.");
+    end_chart();
     warp(Area::GateRoad, 10, 13, Dir::Up);
     run(before_the_gate);
 }

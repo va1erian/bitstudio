@@ -52,11 +52,14 @@ import track
 import ui
 import village
 from areas import OPEN, cut, write_grounds
+from awake import wake
 from colors import COLORS
-from core import GFX, save
+from core import GFX, INDEX, save
 from develop import RENDERS
+from homes import HOMES, fires, moved
 from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
                       SLAG, SPIRE, STONE, TOWN, fit)
+from pallor import pale
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -134,23 +137,50 @@ def save_areas():
     for sheet, on_it in sheets().items():
         known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
     write_grounds([known[name] for name in AREAS])
+    return known
 
 
-def darken(name):
-    """A picture of the day as it is at night, dot for dot."""
+def relit(name, light):
+    """A picture in another light, dot for dot."""
     picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
-    moon = picture.copy()
+    other = picture.copy()
     for color, rgb in COLORS.items():
-        if f"moon-{color}" in COLORS:
+        if f"{light}-{color}" in COLORS:
             same = (picture[..., :3] == rgb).all(axis=2) & (picture[..., 3] > 0)
-            moon[same, :3] = COLORS[f"moon-{color}"]
-    Image.fromarray(moon, "RGBA").save(GFX / f"night_{name}.png", optimize=True)
+            other[same, :3] = COLORS[f"{light}-{color}"]
+    return other
+
+
+def save_relit(picture, called):
+    Image.fromarray(picture, "RGBA").save(GFX / f"{called}.png", optimize=True)
+
+
+def numbers_of(name, palettes):
+    """A picture of the game as numbers of colours, which are among those of its palettes."""
+    picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
+    numbers = np.zeros(picture.shape[:2], np.int16)
+    for color in palettes.split():
+        numbers[(picture == (*COLORS[color], 255)).all(axis=2)] = INDEX[color]
+    return numbers
+
+
+def save_other_lights(known):
+    """The sheets that are there once more in other colours, once all that they are made from is there."""
+    for name in NIGHTS:
+        save_relit(relit(name, "moon"), f"night_{name}")
+    save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][0]), "hearthrow_thawed")
+    save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
+    burning = fires((GFX.parent / "maps/house.map").read_text())
+    for place in HOMES:
+        save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
+    # In Oster the fires go on shining.
+    save(moved(numbers_of("dead_hearth", ROOM), INDEX, "frost"), "frost_dead_hearth.png")
 
 
 def main():
     if sys.argv[1:] != ["--reduce"]:
         render(sys.argv[1:])
-    save_areas()
+    known = save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "glimmer": effects.glimmer(), "embers": effects.embers(),
              "strike": effects.strike(), "tracks": effects.tracks(), "candle": effects.candle(),
@@ -164,12 +194,12 @@ def main():
     atlas.save_atlas()
     strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    others = {**people.sheets(), **people.monsters(), **people.things(), **people.ride(), **strait.sprites(), **scenes}
+    things = people.things()
+    # That of the camp is another sheet, as `camp.rv` tells.
+    others = {**people.sheets(), **people.monsters(), **things, "campfire": things["fire"], **people.ride(), **strait.sprites(), **scenes}
     for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
-    # What is seen without any fire, once all that it is made from is there.
-    for name in NIGHTS:
-        darken(name)
+    save_other_lights(known)
 
 
 if __name__ == "__main__":

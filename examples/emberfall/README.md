@@ -1,8 +1,24 @@
 # Emberfall
 
-A small role-playing game in Rivet. The flame of a city has gone out; a party
-of heroes, made with dice, brings it back, and finds out that this was only the
-beginning.
+A role-playing game in nine chapters, written in Rivet. The flame of a city has gone
+out. Three heroes, made with dice, bring it back, and find out that this was only the
+beginning: across the sea are more cities where nothing burns any more, and somebody
+has a receipt for each of their fires.
+
+![The title on the PC, a fight in the woods on the Mega Drive, a city of mirrors on the Super Nintendo](../../docs/images/emberfall.png)
+
+![The brazier of Emberfall on the PC, a ride through a mine on the Mega Drive, the furnaces of Oster on the Super Nintendo](../../docs/images/emberfall_ways.png)
+
+*From left to right: the PC, the Mega Drive and the Super Nintendo.*
+
+## Playing it
+
+```bash
+rivet run examples/emberfall                  # in a window of the PC
+rivet run examples/emberfall --target md      # the Mega Drive's program, in an emulator
+rivet run examples/emberfall --target snes    # the Super Nintendo's
+rivet build examples/emberfall                # the ROMs, for an emulator or a cartridge
+```
 
 | Button | |
 |---|---|
@@ -31,6 +47,24 @@ beginning.
 - Twelve crystals save the journey, in one of three slots: one in each inn, one in most areas
   outside, and one before each boss that waits at the end of a long way. The title then
   offers to continue.
+
+## What it shows of Rivet
+
+- One source for three machines. They draw the same pictures and play the same songs; a
+  screen that is 320 pixels wide shows more of the land than one of 256.
+- The story is told by scripts that wait: a talk, a walk, a trial of dice or a fight is one
+  function from top to bottom (`src/story_*.rv`).
+- `stage` says what is in video memory in each place, and the compiler reports what does
+  not fit. The same tiles return in other colours by night (`src/night_land.rv`), in a city that
+  has lost its flame (`src/pale_city.rv`) and in the houses of other towns (`src/homes.rv`).
+- Lines that scroll by themselves: the mine passes in bands of different speed (`src/cart.rv`).
+- Layers over sprites: tops of trees and roofs, rays of light, and a darkness with a round
+  hole that goes along with whoever carries the light (`src/dark.rv`).
+- Walking keeps up with the screen on the Mega Drive, and a test counts the frames that
+  come late (`crates/rivet-project/tests/emberfall/smooth.rs`). A Super Nintendo is late now and
+  then, most of all in the largest city.
+
+## Text and windows
 
 Text is set in letters of their own width, on every machine: `label`, `centred`
 and `tally` in `src/ui.rv` take cells as places and let the letters run on
@@ -96,6 +130,12 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
    everything, larger for each ember that was left in the last fight, and moves it a few rows
    a frame. Hearthrow has no music. The chapter ends at the top of the tower, on the map of
    the world (`src/story_eira.rv`).
+11. In the Long Night the last fire is carried home from the pier.
+12. Then it goes to whoever stands next in the line: a keeper in each city (`src/story_gift.rv`),
+   in any order. All of them climb the tower (`src/story_climb.rv`), and one has to stay on each
+   floor. At the top Eira's book is closed line by line (`src/book.rv`), and the last fight is
+   none (`src/gift.rv`). The end is a walk (`src/story_walk.rv`) without foes, in which one
+   sees what became of whom. It goes on after the last picture, and can be saved.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18

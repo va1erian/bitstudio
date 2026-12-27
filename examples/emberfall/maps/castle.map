@@ -102,4 +102,5 @@ thing sight 384 368 says=weapons
 thing object 128 256 look=DRAPED says=covered_portrait until=Flag::ClothOff
 thing object 128 256 look=DRAPED says=grandfather frame=1 after=Flag::ClothOff
 thing by_night 144 272 look=CASTLE_FOLK row=0 says=king_and_the_cloth after=Flag::GateHeld
-thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::Relit
+thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::Relit until=Flag::AldricComes
+thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::StarHome

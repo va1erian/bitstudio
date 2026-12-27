@@ -1,7 +1,10 @@
 // What people in the streets of Emberfall talk about, which changes with the story.
 
 fn woman() {
-    if is(Flag::NewsHeard) {
+    if last_words(Folk::Maud) { return; }
+    if is(Flag::HeardOfCities) {
+        talk("Maud", "My sister writes that the blanket is the wrong colour. She is sitting in it with a boy whom somebody rang home. She sounds quite proud.");
+    } else if is(Flag::NewsHeard) {
         talk("Maud", "No fire in Saltmere? I have sent my sister a blanket. She will say it is the wrong colour.");
     } else if is(Flag::FlameBack) {
         talk("Maud", "The children are playing outside again!");
@@ -11,8 +14,11 @@ fn woman() {
 }
 
 fn farmer() {
+    if last_words(Folk::Olaf) { return; }
     if is(Flag::FlameBack) && olaf_and_the_soup() { return; }
-    if is(Flag::FlameBack) {
+    if is(Flag::HeardOfCities) {
+        talk("Olaf", "They cannot cook over there? At all? I would send them soup. But they have suffered enough.");
+    } else if is(Flag::FlameBack) {
         talk("Olaf", "Cabbage soup! Hot cabbage soup! I had forgotten how bad it is.");
     } else {
         talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
@@ -30,7 +36,10 @@ fn doubter() {
 }
 
 fn market_woman() {
-    if is(Flag::FlameBack) {
+    if !owes(Debt::Apple) && last_words(Folk::Greta) { return; }
+    if is(Flag::HeardOfCities) {
+        talk("Greta", "A gentleman with one white glove, over there, too? He bought an apple from me, and paid at once. I should have known then.");
+    } else if is(Flag::FlameBack) {
         talk("Greta", "Baked apples! The first ones for a year! I ate them. All of them.");
     } else if is(Flag::MetCaptain) {
         talk("Greta", "You work for Ysra now? Then ask her who bought all the lamp oil last autumn. A gentleman with one white glove, that is who.");
@@ -41,6 +50,7 @@ fn market_woman() {
 }
 
 fn angler() {
+    if !owes(Debt::Fish) && last_words(Folk::Per) { return; }
     if is(Flag::HasBoat) {
         talk("Per", "The king's own boat? And I may not even stand on the bridge.");
     } else if has_paid(Debt::Fish) {
@@ -51,7 +61,9 @@ fn angler() {
 }
 
 fn gossip() {
-    if is(Flag::NewsHeard) {
+    if is(Flag::HeardOfCities) {
+        talk("Ilse", "Brightholm, Oster, and nobody hears from Low Harbour? Whoever has that many fires must be terribly cold. That is what I say.");
+    } else if is(Flag::NewsHeard) {
         talk("Ilse", "First our fire, and now theirs. That is no wyrm. That is somebody with a plan.");
     } else if is(Flag::SentryBeaten) {
         talk("Ilse", "You were up in the mountains? With the bandits? Tell me everything! No, wait, I tell you what I heard.");
@@ -61,7 +73,9 @@ fn gossip() {
 }
 
 fn watchman() {
-    if is(Flag::FlameBack) {
+    if is(Flag::HeardOfCities) {
+        talk("Guard", "I am to ask every gentleman what he wants the light for. So far it was always for a pipe. Whoever has only one glove has to show me the other.");
+    } else if is(Flag::FlameBack) {
         talk("Guard", "I can see my own feet at night! I have new boots, too. Look!");
     } else {
         talk("Guard", "The house with the hammer over the door is the smith's, by the south wall. His forge has been cold since winter, but Hagen still has things to sell.");

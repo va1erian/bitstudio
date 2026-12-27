@@ -7,12 +7,15 @@ let CAMP = tiles("gfx/camp.png");
 // Two pictures of each: awake, and nodding.
 let CAMPERS = image("gfx/campers.png", 24, 32);
 let CAMPERS_MARN = image("gfx/campers_marn.png", 24, 32);
+// The same picture as `FIRE`. A sheet has one place in video memory for all its stages, and in
+// the city that is behind everything else: there it would take the letters of the menu their room.
+let CAMPFIRE = image("gfx/campfire.png", 32, 32);
 
 // The first row below the windows of the menu.
 let CAMP_Y: i16 = 14;
 
-let IN_MENU = stage(CAMP, CAMPERS, FIRE, STRIKE);
-let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, FIRE, STRIKE);
+let IN_MENU = stage(CAMP, CAMPERS, CAMPFIRE, STRIKE);
+let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, CAMPFIRE, STRIKE);
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
 struct Camper { look: u8, rhythm: u8 }
@@ -52,7 +55,7 @@ fn make_camp() {
     }
     // That night nothing burns but what is in the lantern.
     if no_fires() && !carries_lantern() { return; }
-    spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
+    spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: CAMPFIRE }, Campfire);
 }
 
 fn break_camp() {

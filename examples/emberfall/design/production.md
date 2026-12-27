@@ -202,7 +202,7 @@ Each step ends with a game that can be played from the start to a real end.
 | **4. The coast** | Oster and Low Harbour | both orders of 4 and 5 are tested |
 | **5. The fall** | Hearthrow, the tower, Eira | |
 | **6. The night** | chapter 8, in areas that exist | |
-| **7. The gift** | chapter 9, the end, the credits | |
+| **7. The gift** (built) | chapter 9, the end, the credits | the bot walks from the boats to the last picture, whether the party was good to people or not |
 | **8. Care** | side stories, the second player, balance | |
 
 **If time is short,** leave out Oster first. Nothing hangs on it but a cart, a die and Marn's
@@ -233,6 +233,12 @@ What exists stays. No file reaches 500 lines, so each chapter has several.
 - **The bot plays all of it.** `tests/emberfall/bot.rs` plays from the dice to the boat today, by
   chapters that begin in the middle. Every new chapter gets such a test. The probe
   logs flags in two numbers of 30 each; 160 flags need six.
+- **One run from the dice to the end of chapter 8**, once with each city first
+  (`tests/emberfall/run.rs`). The bot plays as a sensible player would: it opens chests, talks to
+  people, buys and equips, breaks announced blows, tries a boss again, and trains after losing. It
+  is never handed levels, gold or flags. The test fails if a level is more than one short of the
+  one planned before a boss. To measure, ask for more runs and read the table:
+  `EMBERFALL_RUNS=12 cargo test --release -p rivet-project --test emberfall can_be_played -- --nocapture`
 - **Games of skill** are played with a list of buttons. A bot that wins the cart also proves that
   it can be won.
 - **Both consoles** start, win a fight, and show each new idea once, compared by pixels.

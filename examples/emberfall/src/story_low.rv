@@ -6,7 +6,7 @@ let LOW_HARBOUR = tiles("gfx/low_harbour.png");
 let CABIN = tiles("gfx/cabin.png");
 let LOW_HARBOUR_MAP = map("maps/low_harbour.map");
 let CABIN_MAP = map("maps/cabin.map");
-let IN_LOW_HARBOUR = stage(LOW_HARBOUR, HEROES, LOW_FOLK, THINGS, DIE);
+let IN_LOW_HARBOUR = stage(LOW_HARBOUR, HEROES, LOW_FOLK, MADAM_WAITS, PINS, THINGS, DIE);
 let IN_CABIN = stage(CABIN, HEROES, LOW_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 
 // ---- Coming ----
@@ -31,10 +31,11 @@ fn wall_edge() {
 
 fn low_wall() {
     if is(Flag::HarbourBeaten) { say("The crack is as wide as a hand. Somebody has already put a very elegant vase below it."); }
-    else { say("Portholes of eleven ships. Behind the glass it is green, and now and then something swims past and nods."); }
+    else { say("Portholes of ships that did not get home. Behind the glass it is green, and now and then something swims past and nods."); }
 }
 
 fn frozen_wall() {
+    if last_frozen_wall() { return; }
     if is(Flag::WallTold) { say("Forty people with lamp oil, hammers and hot soup. Coins lie on the cobbles by the basketful. Nobody picks one up."); return; }
     say("Ice. The sea is on the other side, and it is not frozen. This comes from the inside.");
     if !is(Flag::WallKnown) { talk("Bran", "Walls freeze from where the winter is."); }
@@ -51,6 +52,7 @@ fn vault() {
 
 // Nell, the hand at the wall. She counts what nobody asks her for.
 fn nell() {
+    if last_words(Folk::Nell) { return; }
     if is(Flag::WallTold) {
         talk("Nell", "We carry them out by the bucket and tip them into the sea. The sea is not amused. The wall is warmer by a finger since noon!");
     } else if is(Flag::NorthSeen) {
@@ -81,6 +83,7 @@ fn house_guard() {
 }
 
 fn old_salt() {
+    if last_words(Folk::Merriweather) { return; }
     if is(Flag::NorthSeen) { talk("Merriweather", "A quiet night. I did not care for it at all."); return; }
     talk("Merriweather", "They say that we sold our fire. A vulgar word. We were relieved of it, against a consideration.");
     talk("Merriweather", "A gentleman came. He asked first! In the other places nobody was asked, one hears. So there was an auction, and he won it, being alone.");
@@ -92,6 +95,7 @@ fn stall() {
 }
 
 fn anchor() {
+    if makers_sign(4) { return; }
     say("The founder of the city. She was dropped here in a storm, and nobody could lift her again. So they stayed.");
 }
 

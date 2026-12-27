@@ -12,10 +12,13 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from moonlight import moonlit
+from awake import AWAKE
+from homes import there
+from moonlight import moonlit, sunny
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
                       SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
+from pallor import pallid
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -35,15 +38,16 @@ STAGES = {
     "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
     "landing": (["shore", "heroes", "den_folk", "things"], [LAND, TOWN]),
     "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
+    "pale village": (["pale_village", "heroes", "village_folk", "captain", "fire"], [pallid(LAND), pallid(TOWN)]),
     "house": (["house", "heroes", "house_folk", "things", *SAVES], [ROOM, LAND]),
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
-    "menu": (["camp", "campers", "campers_marn", "fire"], [NIGHT]),
+    "menu": (["camp", "campers", "campers_marn", "campfire"], [NIGHT]),
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "strait": (["strait", "bell", "castaway"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
-    "title": (["title", "logo", "heroes"], [SKY]),
+    "title": (["title", "logo", "heroes", "effects"], [SKY]),
     "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),
     "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
     "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
@@ -70,10 +74,24 @@ STAGES = {
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
     "slag road": (["slag_road", "heroes", "den_folk", "glimmer", "things"], [SLAG, FORGED]),
     "oster": (["oster", "heroes", "oster_folk", "things"], [SLAG, FORGED]),
-    "house in oster": (["house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES], [ROOM, LAND]),
+    "house in oster": (["soot_house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES],
+                       [there("soot", ROOM), there("soot", LAND)]),
+    "house in saltmere": (["frost_house", "frost_dead_hearth", "heroes", "den_folk", "things", *SAVES], [there("frost", ROOM), there("frost", LAND)]),
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
     "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "glimmer", *SAVES], [SPIRE, GILDED]),
+    # Chapter 9: where the keepers are, and what the fire of Hearthrow has done.
+    "saltmere at the end": (["haven", "pins"], [FROST, HARBOUR]),
+    "brightholm at the end": (["brightholm", "keeper_orsola", "pins"], [GLAZED, GARDEN]),
+    "oster at the end": (["oster", "keeper_grell", "pins"], [SLAG, FORGED]),
+    "low harbour at the end": (["low_harbour", "keeper_harbourmaster", "pins"], [HULLS, BELOW]),
+    "castle at the end": (["castle", "castle_folk", "pins"], [HALL, ROOM]),
+    "hearthrow at the end": (["hearthrow", "dark", "heroes", "street_folk", "keepers", "pins", "things", *SAVES], [SPIRE, GILDED]),
+    "hearthrow thawed": (["hearthrow_thawed", "heroes", "street_folk", "pins", "things", *SAVES], [sunny(SPIRE), AWAKE]),
+    "tower at the end": (["spire", "dark", "heroes", "keepers", "things", "glimmer"], [SPIRE, GILDED]),
+    "beside her": (["her_side", "eira_reads", "keepers", *PARTY], [ASHEN]),
+    "inn at the end": (["house", "heroes", "house_folk", "eira_eats", *SAVES], [ROOM, LAND]),
+    "gate road at the end": (["gate_road", "heroes", "vail_smokes", "things", *SAVES], [LAND, TOWN]),
     "tower": (["spire", "dark", "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),
     "seven lanterns": (["spire", "heroes", "vail", "things", *SAVES], [SPIRE, GILDED]),
     "top of the tower": (["tower_top", "heroes", "eira", "vail", "eye"], [SPIRE, ASHEN]),

@@ -13,6 +13,7 @@ let AT_THE_TOP = stage(TOWER_TOP, HEROES, EIRA, VAIL, EYE, EFFECTS);
 fn enter_top() {
     stop_music();
     silent = true;
+    if chapter == 9 { before_eira(); return; }
     wait(70);
     say("A girl sits on the floor, and holds a hand that is longer than she is.");
     say("The rest of it is as large as a house. It is grey, and it breathes.");

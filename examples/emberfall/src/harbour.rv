@@ -61,7 +61,10 @@ fn sail_to(harbour: i16) {
         voyage_with_deck(harbour);
         return;
     }
-    if harbour == Harbour::Hearthrow as i16 { sail_north(); return; }
+    if harbour == Harbour::Hearthrow as i16 {
+        if is_time_for_the_fleet() { show_all_going_north(); go_ashore_in_the_north(); } else { sail_north(); }
+        return;
+    }
     voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }
@@ -71,6 +74,10 @@ fn old_tam() {
         set(Flag::TamHired);
         talk("Old Tam", "The king needed somebody who knows the sea. I needed somebody who does not play dice.");
         talk("Old Tam", "She pulls to the left. Do not tell him that I know. Where to?");
+    } else if is(Flag::StarHome) {
+        talk("Old Tam", "Where to? North, for all I care. They have hot soup there now, I am told.");
+    } else if chapter == 9 {
+        talk("Old Tam", "Where to? You can say north. I have thought about it, and I would only sit here and wonder.");
     } else {
         talk("Old Tam", "Where to? And do not say north.");
     }

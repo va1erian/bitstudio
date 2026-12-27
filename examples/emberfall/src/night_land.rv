@@ -25,6 +25,8 @@ let MOUNTAINS_AT_NIGHT = stage(NIGHT_MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER
 // Whether this area is shown so. The lantern brings the colours of the day with it, as far as it
 // reaches: then the stage is that of the day, which has `DARK` for what is beyond.
 let mut moonlit: bool = false;
+// The same for the first morning in Hearthrow.
+let mut thawed: bool = false;
 
 // Whether the line of people with candles stands in the square, and it is not day yet.
 let mut in_line: bool = false;
@@ -33,6 +35,7 @@ let IN_LINE = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CANDLE, FIRE);
 // Before an area is drawn, with the leader in it.
 fn look_at_night() {
     moonlit = is_moonlit_here();
+    thawed = here == Area::Hearthrow && is(Flag::StarHome);
     look_at_lantern();
     look_for_dark();
 }
@@ -76,7 +79,7 @@ let ROOM_LIGHT: i16 = 10;
 
 // How bright the screen is at most.
 fn full_light() -> i16 {
-    if no_fires() && (here == Area::House || here == Area::Castle) { ROOM_LIGHT } else { FULL_LIGHT }
+    if no_fires() && (here == Area::House || here == Area::Castle) || is_dim_here() { ROOM_LIGHT } else { FULL_LIGHT }
 }
 
 // ---- Who can go where ----

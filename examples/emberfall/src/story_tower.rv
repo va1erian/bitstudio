@@ -9,6 +9,7 @@ let IN_TOWER = stage(SPIRE, DARK, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
 let AMONG_LANTERNS = stage(SPIRE, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 
 fn enter_tower() {
+    if chapter == 9 && !is(Flag::StarHome) { enter_tower_together(); return; }
     if is(Flag::TowerSeen) { return; }
     set(Flag::TowerSeen);
     say("The gate stands open. There is no wind to shut it.");
@@ -32,7 +33,7 @@ fn mirror_of_ice() {
     draw_all_tops();
     wait(40);
     say("The light goes from pillar to pillar, and stays there.");
-    learn(100);
+    learn(300);
 }
 
 // ---- The lift ----
@@ -59,12 +60,12 @@ fn free_the_lift() {
     set(Flag::LiftUp);
     if trial(Stat::Might, "Turn the winch") {
         say("The ice on the rope breaks. It is very loud. Then it is quiet again.");
-        learn(100);
+        learn(300);
         return;
     }
     say("It does not move. So you climb, along the chain, and it is colder than the ice.");
     for who in 0..party.size { hero.hp[who] = (hero.hp[who] - 12).max(1); }
-    learn(100);
+    learn(300);
 }
 
 // ---- The beds ----
@@ -77,7 +78,7 @@ fn see_the_beds() {
     wait(40);
     talk("Finn", "These are the Collectors?");
     say("Nobody answers him.");
-    learn(100);
+    learn(300);
 }
 
 fn small_bed() { say("The blanket is thin. Below the pillow lies a list of doors to knock on."); }
@@ -154,7 +155,7 @@ fn out_of_the_hall() {
         say("He goes back for the others. The brooms have stopped.");
         alone = -1;
         set(Flag::BroomHeard);
-        learn(200);
+        learn(500);
     }
     warp(Area::TowerGallery, 9, 13, Dir::Up);
 }
@@ -162,12 +163,13 @@ fn out_of_the_hall() {
 // ---- The gallery ----
 
 fn enter_gallery() {
+    if chapter == 9 { gallery_in_the_end(); return; }
     if is(Flag::GallerySeen) { return; }
     set(Flag::GallerySeen);
     wait(30);
     say("It is warm here. It is the only warm place in the whole north.");
     say("Seven lanterns stand side by side. Each has a label, and a blanket, so that it is not cold.");
-    learn(300);
+    learn(600);
     aim("The tower. Mister Vail stands before a door.", Area::Tower);
 }
 
@@ -179,9 +181,13 @@ fn flame_of_oster() { say("'Oster. Snores a little.'"); }
 fn flame_of_low_harbour() { say("'Low Harbour. Paid for. I have told it nothing.'"); }
 fn flame_of_hearthrow() { say("'Hearthrow.' It is only an ember. Its blanket is the thickest."); }
 
-fn lantern_of_emberfall() { say("'Emberfall.' The glass is polished. The blanket is folded, and waits."); }
+fn lantern_of_emberfall() {
+    if chapter == 9 { say("This one is dark. The label is new: 'Emberfall. You have it with you.'"); return; }
+    say("'Emberfall.' The glass is polished. The blanket is folded, and waits.");
+}
 
 fn lantern_of_wick() {
+    if chapter == 9 { say("'Too small to see' is crossed out. Below it, in pencil: 'Wick. Is on the way up.'"); return; }
     say("This one is empty. The label is in another hand: 'Wick. Too small to see.'");
     talk("Finn", "...");
     say("Finn reads it again.");
@@ -219,6 +225,7 @@ fn vail_steps_aside() {
 fn vail_waits() { talk("Mister Vail", "Please knock."); }
 
 fn door_without_a_lock() {
+    if is(Flag::StarHome) { say("There is no roof behind it, and nobody. On the table stands a cup. Somebody has washed it up."); return; }
     if !is(Flag::VailBeaten) {
         talk("Mister Vail", "One moment, please.");
         walk_party(Dir::Down);

@@ -130,7 +130,7 @@ fn iron_die(line: i16, before: i16) -> i16 {
 // ---- Ida, the smith ----
 
 fn ida() {
-    if is(Flag::EngineBeaten) { talk("Ida", "It BENDS again! Look at that! I have made eleven hooks since breakfast. Nobody needs a hook!"); }
+    if is(Flag::EngineBeaten) { talk("Ida", "It BENDS again! Look at that! I have made forty hooks since breakfast. Nobody needs a hook!"); }
     else { talk("Ida", "Cold iron! I hit it, it hits back! What hangs there is from before. It will hold. I will not, much longer!"); }
     shop(Shop::Ida);
     talk("Ida", "WHAT? Oh. Goodbye! Mind the step, it bites!");
@@ -155,7 +155,7 @@ fn hob() {
     say("Clang.");
     talk("Hob", "...SO I ROLLED IT UP, AND ONLY WHEN I WAS ON THE BOAT DID I...");
     say("Clang. Clang.");
-    talk("Hob", "...eleven years. And the key?");
+    talk("Hob", "...and that was years ago. And the key?");
     if !ask("Ask him to look below the mat?") {
         talk("Lyra", "He is looking already.");
     }

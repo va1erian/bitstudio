@@ -78,22 +78,24 @@ let MARN_TRAINED: [Stat; 3] = [Stat::Might, Stat::Body, Stat::Agility];
 // What she throws where nobody looks at her hands, and what she says she threw.
 let MARN_THREW: [i16; 5] = [9, 11, 8, 4, 10];
 let MARN_SAYS: [i16; 5] = [16, 14, 15, 9, 17];
+// Her column of the page, right of its title.
+let MARN_X: i16 = LEFT + 18;
 
 // Red Marn is diced for before everybody's eyes, and turns the dice with a finger.
 fn marn_joins() {
     trade_seats();
     open_sheet("Red Marn rolls for herself.");
-    label(COLUMN, 3, "Marn");
-    label(COLUMN, 5, "Bandit");
+    label(MARN_X, 2, "Marn");
+    label(MARN_X, 4, "Bandit");
     for i in 0..STATS {
-        label(LEFT + 2, 7 + i * LINE, STAT_NAMES[i]);
+        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[i]);
         cheat(i);
         hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i];
     }
     ready(GUEST_SEAT);
     marn_catches_up();
-    label(LEFT + 2, 17, "Health");
-    tally(COLUMN + 1, 17, hero.most_hp[GUEST_SEAT] as i32, 3);
+    label(LEFT + 2, 16, "Health");
+    tally(MARN_X + 1, 16, hero.most_hp[GUEST_SEAT] as i32, 3);
     play(LEVEL_UP);
 }
 
@@ -101,7 +103,7 @@ fn marn_joins() {
 fn cheat(which: i16) {
     let x = LEFT + 25;
     throw_faces(x, MARN_THREW[which]);
-    tally(COLUMN + 1, 7 + which * LINE, MARN_THREW[which] as i32, 3);
+    tally(MARN_X + 1, 6 + which * LINE, MARN_THREW[which] as i32, 3);
     wait(22);
     // A finger pushes them over, one after the other.
     let mut rest = MARN_SAYS[which];
@@ -112,7 +114,7 @@ fn cheat(which: i16) {
         play(BLIP);
         wait(7);
     }
-    tally(COLUMN + 1, 7 + which * LINE, MARN_SAYS[which] as i32, 3);
+    tally(MARN_X + 1, 6 + which * LINE, MARN_SAYS[which] as i32, 3);
     wait(16);
 }
 
@@ -139,7 +141,8 @@ fn marn_catches_up() {
     hero.xp[GUEST_SEAT] = 0;
     marn_keeps_up();
     hero.weapon[GUEST_SEAT] = Item::Axe;
-    hero.armor[GUEST_SEAT] = Item::Mail;
+    // Whoever hears of the engine from others comes prepared.
+    hero.armor[GUEST_SEAT] = if second_city() { Item::Plate } else { Item::Mail };
     hero.die[GUEST_SEAT] = Die::Plain;
     restore(GUEST_SEAT);
 }

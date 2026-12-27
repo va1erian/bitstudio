@@ -21,6 +21,7 @@ fn bridge_watch() {
 }
 
 fn hermit() {
+    if chapter == 9 { door_of_somebody(); return; }
     if is_on_the_trail() { finn_at_the_door(); return; }
     if owes(Debt::Soup) && is(Flag::SoupCarried) { hermit_gets_soup(); return; }
     if is(Flag::ChiefBeaten) {
@@ -82,6 +83,8 @@ fn sentry() {
 
 fn sentries_leave(left: Entity, right: Entity) {
     set(Flag::SentryBeaten);
+    // Nobody minds any more who goes by.
+    for (e: Entity, Tread, at: At) { if at.row == 14 { e.despawn(); } }
     // They run to both sides at once.
     begin_step(left, Dir::Left);
     begin_step(right, Dir::Right);

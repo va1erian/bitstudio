@@ -1,0 +1,264 @@
+// Chapter 9, its first half: a light for each city, with nothing written down. Six of them can
+// be visited in any order, and Hearthrow is the last. Who comes along was decided long before.
+//
+// Each keeps the voice of their city, and says something true in it for once.
+
+// A picture of each, in the order of `Keeper`: that of the last fight, which is stored once, but
+// has another place in the memory of a Super Nintendo.
+let KEEPERS_WAIT = image("gfx/keepers.png", 24, 32);
+// Three of them alone, as the streets of their cities have no room for all.
+let ORSOLA_WAITS = image("gfx/keeper_orsola.png", 24, 32);
+let GRELL_WAITS = image("gfx/keeper_grell.png", 24, 32);
+let MADAM_WAITS = image("gfx/keeper_harbourmaster.png", 24, 32);
+
+// The number of those who have a light, but for Hearthrow.
+let OTHER_CITIES: i16 = 6;
+
+// Whether the fire of a city is still out, in the last chapter.
+fn still_dark(keeper: Keeper) -> bool { chapter == 9 && !comes(keeper) }
+
+// Whether a keeper has gone north, and is not back at home.
+fn is_on_the_way(keeper: Keeper) -> bool { comes(keeper) && !is(Flag::StarHome) }
+
+// A keeper with a lamp in a street, who looks to the left. The six stand in Hearthrow, too.
+@place(near, KEEPERS_WAIT, who as u8, -4, -16)
+fn keeper(
+    x: i16, y: i16, who: Keeper, says: script,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !belongs(after, until, -1) || no_fires() { return none; }
+    keeper_at(who, x >> 4, y >> 4, says)
+}
+
+fn keeper_at(keeper: Keeper, column: i16, row: i16, says: script) -> Entity {
+    let e = match here {
+        Area::Brightholm => thing(ORSOLA_WAITS, 0, column, row, says),
+        Area::Oster => thing(GRELL_WAITS, 0, column, row, says),
+        Area::LowHarbour => thing(MADAM_WAITS, 0, column, row, says),
+        _ => thing(KEEPERS_WAIT, keeper as u8, column, row, says),
+    };
+    // `thing` is for a picture that is wider.
+    e[At].x += 4;
+    e
+}
+
+// ---- The light itself ----
+
+// Whether one is in a city whose fire is out. Emberfall has its own again, and in the
+// mountains there never was more than one lantern.
+fn is_dim_here() -> bool {
+    match here {
+        Area::Haven => still_dark(Keeper::Oona),
+        Area::Brightholm | Area::Parlour | Area::LampHouse => still_dark(Keeper::Orsola),
+        Area::Oster => still_dark(Keeper::Grell),
+        Area::LowHarbour | Area::Cabin | Area::Saloon => still_dark(Keeper::Harbourmaster),
+        Area::House => house >= OSTER_HOUSES && still_dark(Keeper::Grell)
+            || house >= HAVEN_HOUSES && house < BRIGHT_HOUSES && still_dark(Keeper::Oona),
+        _ => false,
+    }
+}
+
+// A flame in somebody's hands, in pixels of the area.
+struct Glow { on: bool, x: i16, y: i16 }
+let mut glow_here = Glow {};
+
+system draw_glow if glow_here.on && view == View::Explore {
+    screen.draw(PINS, (screen.ticks >> 3 & 1) as u8, glow_here.x - camera.x - screen_shift, glow_here.y - camera.y, 0);
+}
+
+// The flame goes over to whoever the leader looks at. It is not less for that.
+fn light_goes_over() {
+    let dir = leader[Walk].dir;
+    // Beside them, where one of them would hide it.
+    let aside = if DIR_X[dir] == 0 { 14 } else { 4 };
+    glow_here.x = leader[At].x + DIR_X[dir] * 12 + aside;
+    glow_here.y = leader[At].y + DIR_Y[dir] * 12 - 4;
+    stop_music();
+    wait(20);
+    play(FLAME);
+    glow_here.on = true;
+    // As long as the first one took to go out, and longer. Then it gets light in the street.
+    wait(110);
+    for light in full_light()..FULL_LIGHT + 1 {
+        screen.fade(light as u8);
+        wait(12);
+    }
+}
+
+// Somebody has a light, and comes.
+fn comes_along(keeper: Keeper) {
+    set(KEEPER_COMES[keeper]);
+    fade_out();
+    glow_here.on = false;
+    silent = true;
+    // The picture without them, and with the light that they leave behind.
+    enter_area(here, leader[At].column, leader[At].row, leader[Walk].dir);
+    fade_in();
+    learn(300);
+    let count = count_keepers();
+    if count < OTHER_CITIES { aim_at_next(); }
+    else if count == OTHER_CITIES { aim("Six lights. The boat knows where the seventh is needed. She always did.", Area::Hearthrow); }
+}
+
+// Where nobody has a light yet, one after the other.
+fn aim_at_next() {
+    if still_dark(Keeper::Aldric) { aim("A light for each city, and nothing written down. The king is the nearest.", Area::Castle); }
+    else if still_dark(Keeper::Halvard) { aim("Somebody in the mountains has an empty lantern.", Area::Mountains); }
+    else if still_dark(Keeper::Oona) { aim("Over the sea. In Saltmere somebody holds a lamp that has gone out once already.", Area::Haven); }
+    else if still_dark(Keeper::Orsola) { aim("Brightholm lives on daylight, and there is not much of it. Orsola will be in the square.", Area::Brightholm); }
+    else if still_dark(Keeper::Grell) { aim("Oster has got quiet. Master Grell stands before the furnaces.", Area::Oster); }
+    else { aim("Low Harbour sold its flame. The Harbourmaster is down at the wall.", Area::LowHarbour); }
+}
+
+// ---- Saltmere ----
+
+fn oona_and_the_lamp() {
+    talk("Sister Oona", "We saw you from far away. There is nothing else to see.");
+    say("Her lamp is in her hand. She has not put it down since the last time.");
+    if !ask("Hold the lantern out to her?") {
+        talk("Sister Oona", "No. I would not trust my lamp with one, either. Sit down, at least.");
+        return;
+    }
+    light_goes_over();
+    say("Everybody waits for it to go out.");
+    wait(150);
+    say("It does not.");
+    talk("Sister Oona", "You have not written it down.");
+    talk("Bran", "No.");
+    wait(40);
+    talk("Lyra", "Somebody in the north is cold. Would you bring her that?");
+    if comes_with_all(Keeper::Oona) {
+        talk("Sister Oona", "Jorun! The boats. And take the bell down, she will want to hear us coming.");
+        say("The whole harbour is on the water before the lamp is on its hook. Eskil has the bell on his knees. He is dry.");
+    } else {
+        talk("Sister Oona", "Now?");
+        say("She ties her scarf, and is at the pier before them.");
+    }
+    comes_along(Keeper::Oona);
+}
+
+// ---- Brightholm ----
+
+fn orsola_in_the_square() {
+    talk("Orsola", "It has been evening for days. I have crossed out all the hours. It is a very short list now.");
+    if !ask("Hold the lantern out to her?") {
+        talk("Orsola", "Quite right. I would not know where to write it.");
+        return;
+    }
+    light_goes_over();
+    talk("Orsola", "What does it cost?");
+    talk("Finn", "Nothing.");
+    talk("Orsola", "For how long?");
+    wait(60);
+    say("Nobody answers. She looks at her pencil, and puts it behind her ear.");
+    talk("Lyra", "There is somebody who has less light than you. She is far away.");
+    if comes_with_all(Keeper::Orsola) {
+        talk("Orsola", "Then I shall make a list of those who want to come.");
+        say("It takes her until noon. It is signed by everybody who lives there. In the lower town some have signed twice, to be sure.");
+        talk("Orsola", "And one mirror. For the way.");
+    } else {
+        talk("Orsola", "I have made a list of those who come.");
+        say("There is one name on it. It is written like the one below the window, in the letters of a child.");
+    }
+    comes_along(Keeper::Orsola);
+}
+
+// ---- Oster ----
+
+fn grell_at_the_furnace() {
+    talk("Grell", "You need not shout. Nobody needs to shout.");
+    wait(40);
+    say("One hears a goat, three streets away.");
+    if !ask("Hold the lantern out to him?") {
+        talk("Grell", "No. I would have said no, too. I would have said it louder.");
+        return;
+    }
+    say(if is(Flag::EngineBroken) { "He has no gloves any more. He holds out both hands." } else { "He takes his gloves off, to hold it." });
+    light_goes_over();
+    talk("Grell", "And what do you want for it? Everybody wants something.");
+    talk("Bran", "Nothing.");
+    talk("Grell", "...Then I have been cheated all my life.");
+    wait(30);
+    talk("Finn", "There is somebody in the north who is cold.");
+    if comes_with_all(Keeper::Grell) {
+        talk("Grell", "Well. One has to. I shall see who I can...");
+        say("He turns around. Marn stands there with a lamp, and behind her stand all three shifts. She has left Judith at home.");
+        talk("Marn", "He means us. We are coming. Somebody has to carry the soup.");
+    } else {
+        talk("Grell", "Well. One has to, I suppose. I shall be back on Monday.");
+        say("He goes by himself. Now and then he looks around, to see whether anybody comes along.");
+    }
+    comes_along(Keeper::Grell);
+}
+
+// ---- Low Harbour ----
+
+fn madam_at_the_wall() {
+    say(if is(Flag::WallTold) { "She has a bucket in her hand, and has not noticed that her hats are crooked." } else { "She stands alone at the wall, with her hand on it." });
+    talk("Harbourmaster", "We were paid for ours. I have the coins here. One cannot read by them.");
+    if !ask("Hold the lantern out to her?") {
+        talk("Harbourmaster", "How sensible. No, really. I do not say that to be charming.");
+        return;
+    }
+    light_goes_over();
+    talk("Harbourmaster", "Where do I sign?");
+    wait(40);
+    talk("Bran", "Nowhere.");
+    if comes_with_all(Keeper::Harbourmaster) {
+        talk("Harbourmaster", "Good. I would not have known as whom.");
+        talk("Nell", "Madam? Is that a real one? May the others see it?");
+        say("The others are forty people with buckets. When they hear where it is going, they put the buckets down and come along.");
+    } else {
+        say("She signs for it on her own cuff, as nobody holds out any paper.");
+        talk("Harbourmaster", "The harbour is closed, then. I have never closed it. I hope that it knows how.");
+    }
+    comes_along(Keeper::Harbourmaster);
+}
+
+// ---- Emberfall ----
+
+fn king_and_the_way_north() {
+    talk("King Aldric", "It is warm in here again. I have sat before it all morning, and got nothing done.");
+    talk("Bran", "There is a table in the north, Your Majesty. Your grandfather's letter still belongs on it.");
+    wait(60);
+    talk("King Aldric", "I have not left this castle in years. I do not know whether I have a coat.");
+    if !ask("Hold the lantern out to him?") {
+        talk("King Aldric", "Yes. Think about it. I have thought about it since the cloth came off.");
+        return;
+    }
+    light_goes_over();
+    talk("King Aldric", "It is not heavy at all.");
+    if comes_with_all(Keeper::Aldric) {
+        talk("Captain Ysra", "His knees are bad. I shall carry him.");
+        talk("King Aldric", "Captain, you do not have to.");
+        talk("Captain Ysra", "Somebody paid me back forty gold. Since then I believe that things can be done.");
+    } else {
+        say("He goes on foot. It takes him an hour to the gate. The guards look straight ahead, and have not seen him rest.");
+    }
+    comes_along(Keeper::Aldric);
+}
+
+// ---- Wick ----
+
+fn halvard_and_his_lantern() {
+    talk("Halvard", "You still have it.");
+    say("Beside him on the bench stands a lantern. It has been empty for a long time. He has polished it.");
+    if !ask("Hold yours out to it?") {
+        say("He nods. He has not asked.");
+        return;
+    }
+    say("He holds it out, and looks the other way.");
+    light_goes_over();
+    talk("Halvard", "Oh.");
+    wait(80);
+    if comes_with_all(Keeper::Halvard) {
+        talk("Finn", "Come with us.");
+        talk("Halvard", "There will be people who ask.");
+        talk("Finn", "Yes. I shall stand next to you.");
+        say("He locks the door. Then he thinks about it, and leaves it open.");
+    } else {
+        talk("Finn", "We are going north.");
+        say("Halvard takes his coat from its nail. He keeps some way behind them. But he comes.");
+    }
+    comes_along(Keeper::Halvard);
+}

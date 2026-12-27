@@ -9,7 +9,14 @@ fn enter_castle() {
 // ---- The king ----
 
 fn king() {
-    if is(Flag::MetKeeper) {
+    if is(Flag::StarHome) {
+        king_at_home();
+    } else if still_dark(Keeper::Aldric) {
+        king_and_the_way_north();
+    } else if is(Flag::OsterDone) && is(Flag::LetterRead) {
+        talk("King Aldric", "Two cities, and both of them write to me about you. One in verse. The other one has mostly underlined.");
+        talk("King Aldric", "I have looked for my grandfather's letters, to see what he knew. There is a gap on the shelf. It is a very tidy gap.");
+    } else if is(Flag::MetKeeper) {
         talk("King Aldric", "So the Pale Hand is real. My grandfather used to stop talking when somebody said that name.");
         talk("King Aldric", "Sail on, and take back what they took. I will keep our brazier warm, and sit very close to it.");
     } else if is(Flag::HasBoat) {
@@ -71,7 +78,11 @@ fn king_sends_for_finn() {
 
 // Until the flame is back she bars the gate outside.
 fn captain_at_court() {
-    if is(Flag::MetKeeper) {
+    if chapter == 9 {
+        captain_in_the_end();
+    } else if is(Flag::OsterDone) && is(Flag::LetterRead) {
+        talk("Captain Ysra", "I am having the gate looked after. The hinges, the bar, the stones. No, I do not know why. That is when one does it.");
+    } else if is(Flag::MetKeeper) {
         talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
     } else if is(Flag::HasBoat) {
         talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
@@ -84,7 +95,9 @@ fn captain_at_court() {
 
 fn steward() {
     if no_fires() { steward_by_night(); return; }
-    if is(Flag::MetKeeper) {
+    if is(Flag::OsterDone) && is(Flag::LetterRead) {
+        talk("Lady Wynn", "Four hundred candles. I have begun to count the other things, too: blankets, buckets, doors that shut. One sleeps better.");
+    } else if is(Flag::MetKeeper) {
         talk("Lady Wynn", "Nobody over there can even boil an egg? Then this is worse than I thought.");
     } else if is(Flag::NewsHeard) {
         talk("Lady Wynn", "Whole cities without fire! And I complained about cold soup.");
@@ -108,7 +121,7 @@ fn steward() {
 }
 
 fn after_guest_room() {
-    say("You slept well, under eleven blankets. Everybody feels fresh.");
+    say("You slept well, under nine blankets. Everybody feels fresh.");
 }
 
 fn hall_guard() {

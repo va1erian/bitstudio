@@ -30,14 +30,14 @@ fn greta_and_the_apple() {
 
 fn per_and_the_fish() {
     if !owes(Debt::Fish) {
-        talk("Per", "There is one fish in this pond. We have known each other for eleven years.");
+        talk("Per", "There is one fish in this pond. We have known each other since I was a boy.");
         talk("Per", "I would like to know what it thinks of me. You get about. If you hear anything...");
         owe(Debt::Fish);
         return;
     }
     if is(Flag::FishRead) {
         talk("Bran", "'A fish that stays for a year has a reason. One that stays for ten has a friend.'");
-        say("Per looks at the water for a long time.");
+        say("Per looks at the water. The water looks back.");
         talk("Per", "Page forty, is it? I shall tell it that I know.");
         settle(Debt::Fish);
         give(Item::Dew);

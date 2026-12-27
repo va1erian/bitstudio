@@ -1,7 +1,8 @@
 // Orders: what each hero is going to do in a round. A chooses, and C chooses the same,
 // stoked with an ember.
 
-enum Order { Fight, Magic, Item, Guard, Run }
+// The last one takes the place of the first at the end: see `gift.rv`.
+enum Order { Fight, Magic, Item, Guard, Run, Give }
 
 let ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
 
@@ -28,7 +29,9 @@ fn give_orders() {
         }
         put_back(i);
         step_forward(i);
+        second_player_too = i > 0;
         let done = order_hero(i);
+        second_player_too = false;
         at_rest(i);
         if done {
             i += 1;
@@ -45,7 +48,8 @@ fn give_orders() {
 
 // Asks for one order; `false` to go back.
 fn order_hero(i: i16) -> bool {
-    let mut first = 0;
+    // Whoever comes after a light has something else to do.
+    let mut first = if one_gives() && another_gives(i) { 3 } else { 0 };
     loop {
         picked_with_c = false;
         note_turn(i);
@@ -53,8 +57,8 @@ fn order_hero(i: i16) -> bool {
         if choice < 0 { return false; }
         first = choice;
         if !complete_order(i, choice) { continue; }
-        // Nobody stokes a run that leads nowhere.
-        if !picked_with_c || choice == 4 && is_boss(foes.kind[0]) { return true; }
+        // Nobody stokes a run that leads nowhere, and what is given burns by itself.
+        if !picked_with_c || choice == 4 && is_boss(foes.kind[0]) || orders.what[i] == Order::Give { return true; }
         if can_stoke() {
             stoke(i);
             return true;
@@ -75,7 +79,7 @@ fn note_turn(i: i16) {
 fn pick_order(i: i16, first: i16) -> i16 {
     paper(LEFT + 1, PANEL_Y + 1, 10, 6);
     for line in 0..5 {
-        let name = if line == 3 && can_vow(i) { "Vow" } else { ORDER_NAMES[line] };
+        let name = if line == 3 && can_vow(i) { "Vow" } else if line == 0 && one_gives() { "Give" } else { ORDER_NAMES[line] };
         label(LEFT + 2 + line / 3 * 5, PANEL_Y + 1 + line % 3 * LINE, name);
     }
     pick_in_columns(LEFT + 1, PANEL_Y + 1, 5, first, 3, 5)
@@ -85,6 +89,7 @@ fn pick_order(i: i16, first: i16) -> i16 {
 fn complete_order(i: i16, choice: i16) -> bool {
     match choice {
         0 => {
+            if one_gives() { return order_gift(i); }
             orders.what[i] = Order::Fight;
             aim_at_foe(i)
         }
@@ -115,6 +120,26 @@ fn pick_spell_in_fight(i: i16) -> i16 {
     let choice = pick_spell(i, LEFT + 1, PANEL_Y + 1);
     draw_panel();
     choice
+}
+
+// Who has a light, and has not been with her yet. Returns the number of the keeper, or -1.
+fn pick_keeper() -> i16 {
+    window(LEFT, PANEL_Y, 32, 8);
+    let mut count = 0;
+    for i in 0..KEEPERS {
+        if gift.given[i] { continue; }
+        label(LEFT + 2 + count / 3 * 10, PANEL_Y + 1 + count % 3 * LINE, KEEPER_NAMES[i]);
+        count += 1;
+    }
+    let mut choice = pick_in_columns(LEFT + 1, PANEL_Y + 1, count, 0, 3, 10);
+    draw_panel();
+    if choice < 0 { return -1; }
+    for i in 0..KEEPERS {
+        if gift.given[i] { continue; }
+        if choice == 0 { return i; }
+        choice -= 1;
+    }
+    -1
 }
 
 fn order_item(i: i16) -> bool {
@@ -154,8 +179,8 @@ fn point_at_foe(first: i16) -> i16 {
     loop {
         draw_hand(foe_x(at) - 12, foe_middle_y(at) - 8);
         wait(1);
-        let step = if pad.pressed.down || pad.pressed.right { 1 }
-            else if pad.pressed.up || pad.pressed.left { foes.size - 1 }
+        let step = if pressed_down() || pressed_right() { 1 }
+            else if pressed_up() || pressed_left() { foes.size - 1 }
             else { 0 };
         if step != 0 {
             play(BLIP);
@@ -181,8 +206,8 @@ fn aim_at_hero(i: i16, fallen: bool) -> bool {
         if at != named { tell(name_of(at), "", ""); named = at; }
         draw_hand(fighter_x(at) - 14, fighter_y(at) + 8);
         wait(1);
-        if pad.pressed.down || pad.pressed.right { at = (at + 1) % party.size; play(BLIP); }
-        if pad.pressed.up || pad.pressed.left { at = (at + party.size - 1) % party.size; play(BLIP); }
+        if pressed_down() || pressed_right() { at = (at + 1) % party.size; play(BLIP); }
+        if pressed_up() || pressed_left() { at = (at + party.size - 1) % party.size; play(BLIP); }
         let answer = pointed();
         if answer != 0 {
             orders.target[i] = at;
@@ -197,13 +222,13 @@ fn draw_hand(x: i16, y: i16) {
 
 // 1 if the player has decided, with A or C, -1 to go back, and 0 for nothing yet.
 fn pointed() -> i16 {
-    if pad.pressed.a || pad.pressed.c {
-        if pad.pressed.c { picked_with_c = true; }
+    if pressed_a() || pressed_c() {
+        if pressed_c() { picked_with_c = true; }
         play(ACCEPT);
         wait(1);
         return 1;
     }
-    if pad.pressed.b {
+    if pressed_b() {
         play(CANCEL);
         wait(1);
         return -1;

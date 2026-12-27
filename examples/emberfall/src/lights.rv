@@ -1,5 +1,5 @@
 // Foes that are seen before they are met: beyond the sea, cold lights that drift over the
-// snow. Off the roads they come closer to whoever they notice.
+// snow. Off the roads they come closer to whoever they notice, and they notice nobody behind them.
 
 // A light that burns blue, in three turns.
 let GLIMMER = image("gfx/glimmer.png", 16, 16);
@@ -7,11 +7,16 @@ let GLIMMER = image("gfx/glimmer.png", 16, 16);
 // Who waits in the light, and how many frames until it goes on.
 struct Prowler { group: Group, wait: u8 }
 
+// Whether the party has come up behind the light that it fights next.
+let mut caught_from_behind: bool = false;
+
 // How many cells away the party is noticed.
 let NOTICED: i16 = 5;
 
 @place(again, GLIMMER, 0, 0, -6)
 fn cold_light(x: i16, y: i16, group: Group) -> Entity {
+    // In the end the cold has left the streets of Hearthrow first.
+    if is(Flag::StarHome) || chapter == 9 && here == Area::Hearthrow { return none; }
     let column = x >> 4;
     let row = y >> 4;
     spawn(
@@ -35,12 +40,15 @@ system prowl if view == View::Explore && !script.running {
         let east = leader[At].column - at.column;
         let south = leader[At].row - at.row;
         let far = east.abs() + south.abs();
+        // It does not look back, so one can come up behind it.
+        let behind = east * DIR_X[walk.dir] + south * DIR_Y[walk.dir] < 0;
         if !hidden && far <= 1 {
             who = e;
+            caught_from_behind = behind;
             run(meet_light);
             return;
         }
-        let noticed = !hidden && far <= NOTICED;
+        let noticed = !hidden && !behind && far <= NOTICED;
         prowler.wait = if noticed { 8 } else { 30 + random(60) as u8 };
         drift(e, if noticed { towards(east, south) } else { any_dir() });
     }

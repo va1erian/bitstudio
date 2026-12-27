@@ -178,6 +178,7 @@ fn offer_help() {
 // ---- Between the parts ----
 
 fn words_before(part: i16) {
+    course = CART_MAPS[part];
     show_shaft();
     fade_in();
     match part {

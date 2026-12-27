@@ -5,11 +5,14 @@ fn ending() {
     stop_music();
     show_way_home();
     set(Flag::FlameBack);
+    kindled = true;
     warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Up);
     run(celebrate);
 }
 
 fn celebrate() {
+    stop_music();
+    colours_return();
     play_music(ENDING_SONG);
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
     talk("Elder", "Three hundred years more! And this time we will put a lid on it.");

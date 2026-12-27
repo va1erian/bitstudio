@@ -39,7 +39,9 @@ fn go_outside() {
 
 fn elder() {
     if no_fires() { elder_by_night(); return; }
-    if is(Flag::NewsHeard) {
+    if is(Flag::HeardOfCities) {
+        talk("Elder", "Seven cities carried a piece of it home, says the song. Then nobody sang any more. It is a pity. I would have liked to know how it goes on.");
+    } else if is(Flag::NewsHeard) {
         talk("Elder", "Other cities, too? Then somebody is collecting flames. In my day people collected spoons.");
     } else if is(Flag::FlameBack) {
         talk("Elder", "Songs will be sung about you. Short ones, but still.");
@@ -122,9 +124,9 @@ fn finn_joins(new: Entity) {
     let mut happy = false;
     while !happy {
         roll_hero_at(2, COLUMN);
-        happy = ask("Is this Finn? (No rolls the dice again)");
+        happy = ask_about_sheet("Is this Finn? (No rolls the dice again)");
     }
-    close(LEFT, 0, 32, 19);
+    close(LEFT, 0, 32, SHEET_HIGH);
     catch_up(2);
     play(LEVEL_UP);
     say("Finn joins the party!");

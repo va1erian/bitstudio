@@ -30,6 +30,7 @@ fn enter_frostmark() {
 
 fn frozen_pier_sign() {
     say("Saltmere: an hour on foot. If our lamp is dark, please wait here. Somebody is coming.");
+    say("Below it, in chalk: The blue lights never look back. So walk behind them. Eskil.");
 }
 
 fn dark_lamp() {

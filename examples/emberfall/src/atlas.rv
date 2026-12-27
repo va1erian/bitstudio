@@ -53,6 +53,7 @@ enum Hearth { Unknown, Lit, Out }
 // How the flame of a city is, as far as the party knows.
 fn hearth_of(city: Town) -> Hearth {
     if no_fires() { return Hearth::Unknown; }
+    if chapter == 9 { return if city == Town::Emberfall || is(Flag::StarHome) || comes(TOWN_KEEPERS[city]) { Hearth::Lit } else { Hearth::Out }; }
     match city {
         Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
         Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },
@@ -65,6 +66,11 @@ fn hearth_of(city: Town) -> Hearth {
 
 let ALL_TOWNS: [Town; 7] = [
     Town::Emberfall, Town::Saltmere, Town::Brightholm, Town::Oster, Town::LowHarbour, Town::Hearthrow, Town::Wick,
+];
+
+// Who brings each a light in the end. That of Emberfall is there before.
+let TOWN_KEEPERS: [Keeper; 7] = [
+    Keeper::Aldric, Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Vail, Keeper::Halvard,
 ];
 
 // The area on the map in which the party is.
@@ -334,18 +340,44 @@ let EDGE_X: [i16; 3] = [36, 150, 84];
 let EDGE_Y: [i16; 3] = [84, 150, 204];
 
 fn show_gathering() {
-    unroll();
-    lights_on();
     let mut seen = false;
     for step in 0..STEPS + 1 {
         for i in 0..3 {
             put_spark(i, between(EDGE_X[i], ATLAS_X[Area::Village], step), between(EDGE_Y[i], ATLAS_Y[Area::Village], step));
         }
+        // They bring some light with them.
+        screen.fade((DIM + (15 - DIM) * step / STEPS) as u8);
         if seen { continue; }
-        seen = hurried(STEP_FRAMES);
+        if step & 7 == 0 { play(BLIP); }
+        seen = hurried(GATHER_FRAMES);
     }
-    if !seen { hurried(50); }
-    end_chart();
+    play(EMBER_COMES);
+    hurried(20);
+}
+
+// Before that: the map as it was for three hundred years, and the night in which it went dark.
+let DIM: i16 = 10;
+let GATHER_FRAMES: u16 = 3;
+
+fn show_the_old_flame() {
+    unroll();
+    chart.hearth[Town::Emberfall] = Hearth::Lit;
+    fade_in();
+    wait(20);
+}
+
+fn put_out_the_flame() {
+    for i in 0..10 {
+        chart.hearth[Town::Emberfall] = if i & 1 == 0 { Hearth::Unknown } else { Hearth::Lit };
+        wait(2 + i as u16 & 3);
+    }
+    chart.hearth[Town::Emberfall] = Hearth::Out;
+    play(FALL);
+    for level in 0..15 - DIM {
+        screen.fade((14 - level) as u8);
+        wait(3);
+    }
+    wait(20);
 }
 
 // Chapter 2: the ember comes home, and the flame of Emberfall lights up with it.

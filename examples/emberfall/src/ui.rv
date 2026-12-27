@@ -65,19 +65,21 @@ fn window(x: i16, y: i16, w: i16, h: i16) {
 }
 
 // The nine tiles of a window are at the beginning of `UI`, row by row. Two of
-// its corners are open beside its shadow; the menu has nothing to show there.
+// its corners are open beside its shadow; the menu and the dark have nothing to show there.
 fn frame(x: i16, y: i16, w: i16, h: i16) {
     let right = x + w - 1;
     let low = y + h - 1;
     put(x, y, UI);
     fill(x + 1, y, w - 2, 1, UI + 1);
-    put(right, y, if camping { UI + 15 } else { UI + 2 });
+    put(right, y, if corners_closed() { UI + 15 } else { UI + 2 });
     fill(x, y + 1, 1, h - 2, UI + 3);
     fill(right, y + 1, 1, h - 2, UI + 5);
-    put(x, low, if camping { UI + 16 } else { UI + 6 });
+    put(x, low, if corners_closed() { UI + 16 } else { UI + 6 });
     fill(x + 1, low, w - 2, 1, UI + 7);
     put(right, low, UI + 8);
 }
+
+fn corners_closed() -> bool { camping || dark_here.on && view == View::Explore }
 
 fn paper(x: i16, y: i16, w: i16, h: i16) {
     fill(x, y, w, h, PAPER);
@@ -249,22 +251,22 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
         put_cursor(x, y, at, lines, wide, CURSOR);
         wait(1);
         let before = at;
-        if pad.pressed.down { at = if at + 1 == count { 0 } else { at + 1 }; }
-        if pad.pressed.up { at = if at == 0 { count - 1 } else { at - 1 }; }
-        if pad.pressed.right && at + lines < count { at += lines; }
-        if pad.pressed.left && at >= lines { at -= lines; }
+        if pressed_down() { at = if at + 1 == count { 0 } else { at + 1 }; }
+        if pressed_up() { at = if at == 0 { count - 1 } else { at - 1 }; }
+        if pressed_right() && at + lines < count { at += lines; }
+        if pressed_left() && at >= lines { at -= lines; }
         if at != before {
             put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
-        let with_c = pad.pressed.c && (act.fight || camping);
-        if pad.pressed.a || pad.pressed.start || with_c {
+        let with_c = pressed_c() && (act.fight || camping);
+        if pressed_a() || pad.pressed.start || with_c {
             if with_c { picked_with_c = true; }
             play(ACCEPT);
             wait(1);
             return at;
         }
-        if pad.pressed.b {
+        if pressed_b() {
             put_cursor(x, y, at, lines, wide, PAPER);
             play(CANCEL);
             wait(1);
