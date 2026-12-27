@@ -117,7 +117,7 @@ const SCENES: [(&str, &str); 13] = [
     ("the ranger has joined", "run(plays_with_rook);"),
     (
         "the lift",
-        "alone = RANGER_SEAT; travel_to(Area::Tower, 15, 14, Dir::Up);",
+        "alone = Job::Ranger as i16; travel_to(Area::Tower, 15, 14, Dir::Up);",
     ),
     (
         "the brooms",
@@ -133,19 +133,22 @@ const SCENES: [(&str, &str); 13] = [
     ("the walk home", "run(the_walk_begins);"),
 ];
 
-/// A scene at the end of its stage.
-fn some_scene(luck: &mut Luck) -> (String, String) {
-    let stages = stages(luck.below(2) == 1);
-    let (after, scene) = SCENES[luck.below(SCENES.len())];
+/// The opening that leads to a scene, at the end of its stage.
+fn before_scene(oster_first: bool, (after, scene): (&str, &str)) -> String {
+    let stages = stages(oster_first);
     let at = stages
         .iter()
         .position(|(name, _)| *name == after)
         .expect("a stage");
     let story: String = stages[..=at].iter().map(|(_, script)| *script).collect();
-    (
-        format!("party.gold = 90; {story} {scene}"),
-        format!("{after}, {scene}"),
-    )
+    format!("party.gold = 90; {story} {scene}")
+}
+
+fn some_scene(luck: &mut Luck) -> (String, String) {
+    let oster_first = luck.below(2) == 1;
+    let (after, scene) = SCENES[luck.below(SCENES.len())];
+    let name = format!("{after}, {scene}");
+    (before_scene(oster_first, (after, scene)), name)
 }
 
 /// The script that leads to a stage and puts the party somewhere, and what to call that.
@@ -289,6 +292,21 @@ fn plays_asked_for() -> impl Iterator<Item = (Target, u64, usize)> {
         let seeds = asked_for(name).into_iter().flatten();
         seeds.map(move |seed| (target, seed as u64, LONG))
     })
+}
+
+/// The seeds that are always played come to few of the scenes, so that one of them could name
+/// something that the game no longer has.
+#[test]
+fn chance_can_come_to_every_scene() {
+    for scene in SCENES {
+        let opening = before_scene(true, scene);
+        let mut machine = opens_with(Target::Pc, &opening, include_str!("monkey.rv"));
+        for _ in 0..60 {
+            machine
+                .step_unseen([Pad(0), Pad(0)])
+                .unwrap_or_else(|error| panic!("{scene:?}: {error}"));
+        }
+    }
 }
 
 #[test]
