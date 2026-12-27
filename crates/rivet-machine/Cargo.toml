@@ -14,8 +14,10 @@ workspace = true
 # Sound output and a desktop window; off by default so headless users need no
 # audio or windowing libraries.
 audio = ["dep:cpal"]
+gamepad = ["dep:gilrs"]
 window = [
     "audio",
+    "gamepad",
     "dep:pollster",
     "dep:rivet-assets",
     "dep:rivet-screen",
@@ -27,6 +29,7 @@ window = [
 png.workspace = true
 rivet-files.workspace = true
 cpal = { workspace = true, optional = true }
+gilrs = { workspace = true, optional = true }
 pollster = { workspace = true, optional = true }
 rivet-assets = { workspace = true, optional = true }
 rivet-screen = { workspace = true, features = ["gpu"], optional = true }

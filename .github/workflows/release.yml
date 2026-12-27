@@ -42,7 +42,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libasound2-dev pkg-config
+          sudo apt-get install --yes libasound2-dev libudev-dev pkg-config
       - uses: Swatinem/rust-cache@v2
       - run: python tools/install_web_tools.py
       - run: cargo build --release --locked -p bitstudio -p rivet-cli -p rivet-player
