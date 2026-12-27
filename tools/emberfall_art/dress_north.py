@@ -1,6 +1,6 @@
 """The people of Saltmere, for Blender's Python: see `costumes.py`."""
 
-from rig import arms, ball, block, chest, face, frustum, group, head, legs, limb, rod, scaled, skirt, skull
+from rig import arms, ball, block, chest, face, frustum, head, legs, limb, rod, scaled, skirt, skull
 
 
 def oona(pose, eyes):

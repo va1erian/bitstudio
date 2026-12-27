@@ -200,8 +200,8 @@ fn mister_vail() {
     if is(Flag::VailHasWon) { vail_expects_you(); return; }
     talk("Mister Vail", "Good evening. You have found the lanterns. Please do not touch the glass, they are asleep.");
     talk("Mister Vail", "I would so much rather you had not come armed. And with that sword.");
-    talk("Bran", "You sent a wyrm to a city full of people.");
-    talk("Mister Vail", "Your captain had put me out in the rain. One improvises. It was not my best work.");
+    talk("Bran", "And the wyrm?");
+    talk("Mister Vail", "It is still in the book, under 'expenses'. It was not my best work.");
     talk("Lyra", "What is behind the door?");
     talk("Mister Vail", "Somebody who has waited longer than you can imagine. There is no lock on it. There is only me.");
     say("He takes off his hat, and looks for a place to put it. Then he opens his book.");

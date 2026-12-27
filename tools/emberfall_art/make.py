@@ -39,6 +39,7 @@ import low
 import mountains
 import oster
 import parlour
+import pennant
 import people
 import pit
 import saloons
@@ -184,7 +185,7 @@ def main():
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "glimmer": effects.glimmer(), "embers": effects.embers(),
              "strike": effects.strike(), "tracks": effects.tracks(), "candle": effects.candle(),
-             "ash": effects.ash(people.monsters()["wisp"]), "draped": np.hstack([effects.draped(), effects.grandfather()]),
+             "ash": effects.ash(people.monsters()["wisp"]), "odos_flag": pennant.odos_flag(), "draped": np.hstack([effects.draped(), effects.grandfather()]),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), "eye": dark.eye(),

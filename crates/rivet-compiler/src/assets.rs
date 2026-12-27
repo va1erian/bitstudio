@@ -145,8 +145,10 @@ pub fn load<'a>(
 /// What the name of a tile sheet means: its first cell, from which a program
 /// may count, or where its cells begin in the table of cells.
 fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>, name: &Name) -> Symbol {
+    // Without a place in video memory, which was reported, nobody knows whether
+    // the name is a cell or the place of a sheet's cells.
     let Some(set) = set else {
-        return Symbol::Value(Type::Tile, 0);
+        return Symbol::Unknown;
     };
     if set.consecutive {
         let first = set.cells.first().copied().unwrap_or(0);
@@ -177,7 +179,7 @@ fn declare<'a>(
             Ok(id) => pictures.pending.push(Pending::Tiles(asset, id)),
             Err(_) => {
                 pictures.broken.push(&name.text);
-                cx.declare(name, Symbol::Value(Type::Tile, 0));
+                cx.declare(name, Symbol::Unknown);
             }
         },
         "image" => {

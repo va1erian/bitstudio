@@ -2,7 +2,7 @@
 
 [Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [World](world.md) · [Production](production.md) · [Reviews](reviews.md)
 
-Lines in quotes are drafts of what is said. What the game tells already is marked *(there)*.
+All of it is in the game. Lines in quotes say what is meant; the game may use other words.
 
 ## What really happened
 
@@ -39,8 +39,8 @@ They collect what was lent, and Mister Vail, their collector, leaves a receipt.
   light, and says so, and expects an egg for it.
 
 Emberfall's flame was not called in but eaten by the wyrm, so its fires still shone and
-warmed nobody *(there)*. The Emberblade carries a spark of it, so it burns for the party
-anywhere *(there)*.
+warmed nobody. The Emberblade carries a spark of it, so it burns for the party
+anywhere.
 
 **The seventh city** was called Wick, and was the smallest. Its founder had not read the contract.
 She gave fire to whoever came by, asked for nothing, and moved on when people stopped coming. So
@@ -52,11 +52,9 @@ the city is a ruin, and its flame is still there. It cannot be collected. It was
 2. Eira thinks that the star waits for her fire. She waits for *someone to come back*.
 3. Everybody thinks that there was a debt. There was a gift, and somebody wrote it down wrong.
 
-### Seeds that are planted already
+### Seeds
 
-The game that exists sets up all of this. The design only has to keep its word.
-
-| What is there | What it turns out to be |
+| What one hears early | What it turns out to be |
 |---|---|
 | "Fire is only lent", on the altar in the cave | what the queen wrote. The star never said it |
 | "All our fires are one fire", in the ruin | the flame was one, and can be again |
@@ -74,15 +72,6 @@ The game that exists sets up all of this. The design only has to keep its word.
 **One book is wrong.** It says that a spark catches anywhere as long as one city burns, and
 Saltmere shows that this is not so. That is on purpose: queens wrote that book. In
 chapter 9 one can correct it, in ink.
-
-**What has to change in the game as it is:**
-
-| Line | Why | New |
-|---|---|---|
-| The messenger: Saltmere went out "three weeks ago" | Brightholm and Oster have had time to get used to it | "last autumn", and Oona's "for weeks" becomes "for months" |
-| The book "Of the First Flame" | every player will think of another game | "Of the Fallen Flame" |
-| Runa's Frost Pike, 17, lies in a chest of chapter 3 | it is better than what chapters 4 and 5 sell | it moves to chapter 5 |
-| "To be continued" in Saltmere | | goes |
 
 ## The people
 
@@ -137,7 +126,7 @@ three times in the whole game.
 | King Aldric | mild, cold, and heir of a letter he has not read |
 | Captain Ysra | fights beside Bran in chapter 8 |
 | Red Marn, and Judith, who is an axe | the first who shows how to borrow in a fight; the guest of chapter 5, and from Oster |
-| Lady Wynn | counts candles, and turns out to be able to run a siege |
+| Lady Wynn | counts candles, and brings order into a siege with one list |
 | Sister Oona | keeps a dead flame in Saltmere; the first to lend hers |
 | Rook | has a cousin wherever there are dice; judges the gamble in chapter 6 |
 | Old Tam | knows why the boat pulls to the left, and is not asked before chapter 7 |
@@ -150,8 +139,7 @@ three times in the whole game.
 
 ### 1. The Cold Brazier
 
-As it is now: the elder, Captain Ysra, the bandits, the letter with the white hand, the king.
-What is new:
+The elder, Captain Ysra, the bandits, the letter with the white hand, the king.
 
 - **Mister Vail stands in the way.** The prologue ends before the gate, and he is in it: "Excuse
   me. Have you got a light?" Nobody has. "No. Nobody has. Forgive me." He lifts his hat and goes.
@@ -167,7 +155,7 @@ What is new:
 
 ### 2. The Wyrm
 
-As it is now, up to the feast and the messenger. The wyrm's fight teaches how to hold out
+The quest, the cave, the feast and the messenger. The wyrm's fight teaches how to hold out
 against a blow that announces itself.
 
 - In the wyrm's hall lies a slip of paper with frost on it: *"Received: one flame. Condition:
@@ -184,8 +172,7 @@ little harder to believe.*
 
 ### 3. A Harbour of a Hundred Lamps
 
-Saltmere, as it is now: no spark, and Sister Oona. "To be continued" goes, and
-the story goes on in its place.
+Saltmere has no spark, and Sister Oona has a receipt.
 
 - Oona shows Vail's **receipt**. He asked nicely. She gave him a light for his pipe, and he
   took the flame with it. "He thanked me. That was the worst of it."
@@ -232,8 +219,7 @@ rock, day and night. Oster has never dug so much. No one there can feel their fi
 - The mine is snowed in and the lift is too small for four. Finn stays above with the injured, and
   **Red Marn** takes his place. She was born here and left without paying her rent. When the others
   come up again, Finn has no coat, no gloves and no hat, and eleven miners have.
-- The way down is a **mine cart**, and nobody has checked the brakes. The brakes are Marn's
-  cousin.
+- The way down is a **mine cart**. Marn's cousin has taken the brakes out to clean them.
 - Deep below stands **the Cold Engine**, which is not evil either. It is a pump that nobody
   turned off.
 - **Choice:** break the engine, or turn it down so that the town has work and warm hands.
@@ -450,10 +436,10 @@ it stands out more in some places than in others.
 - **Three messages, then something happens.** Longer speeches only for the king, for Eira
   and for the elder, who is proud of it.
 - **Everybody has a line for every act.** The old streets change with each chapter, as
-  `story_streets.rv` does today. It is the cheapest way to make a world.
+  `story_streets.rv` does. It is the cheapest way to make a world.
 - **What matters comes last** in a message, whether it is funny or sad.
 - **Nobody says "destiny"**, "chosen", or "evil".
 - **No choice is a trap.** Where the game asks Yes or No, both go on, and both are
   answered. The king has shown how: he has written down 'yes'.
 - **Whoever reads nothing** still understands it: theft, journey, mistake, dark, lantern, gift.
-- **"Lent" and "given"** are never used loosely, by anyone, in any line. A test can look for them.
+- **"Lent" and "given"** are never used loosely, by anyone, in any line. `lent_and_given.txt` among the tests lists each of them.

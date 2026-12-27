@@ -25,6 +25,18 @@ def bell(turn):
         ball("iron", (1.8, 1.8, 1.8), (0, 0, 5))
 
 
+# What the bell of Hearthrow is made of as it cools: white, then red, then like any other.
+HEATS = (("core", "heart"), ("heart", "flare"), ("brass", "brass"))
+
+
+def casting(body, rim):
+    """A bell that has just been cast, on the floor."""
+    frustum(body, 7.0, 3.6, 9.4, (0, 0, 1.6))
+    ball(body, (3.6, 3.6, 2.2), (0, 0, 11.0))
+    frustum(rim, 7.8, 7.4, 1.8, (0, 0, 0))
+    rod(rim, (-1.6, 0, 13.4), (1.6, 0, 13.4), 1.0)
+
+
 def castaway(lean):
     """Jorun's son in his boat, wet, with one oar."""
     with group(turn=(0, lean, 0)):
@@ -43,4 +55,5 @@ def castaway(lean):
 
 BELLS = {f"bell{n}": functools.partial(bell, turn) for n, turn in enumerate((0, 24, -24))}
 BOATS = {f"castaway{n}": functools.partial(castaway, lean) for n, lean in enumerate((-5, 5))}
-PROPS = {**BELLS, "bell_frame": bell_frame, **BOATS}
+CASTINGS = {f"casting{heat}": functools.partial(casting, *looks) for heat, looks in enumerate(HEATS)}
+PROPS = {**BELLS, **CASTINGS, "bell_frame": bell_frame, **BOATS}

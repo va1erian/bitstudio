@@ -21,7 +21,7 @@ has to find them again.
 
 | Finding | Now |
 |---|---|
-| Seven songs do not fit in the table of notes of a Mega Drive or a PC | a fifth item of step 0, and five songs until then |
+| Seven songs do not fit in the table of notes of a Mega Drive or a PC | the compiler has more room for notes; five new songs, as the sound memory of a Super Nintendo holds no more |
 | Each boss was tuned for the level that one has *after* it | levels are reached before; all numbers new |
 | Two chapters had hardly any fights to give experience | the story pays, and all three heroes get everything |
 | Gaps in the rules: running, misses, blows at all, what a spell costs, the bribe, Vail's third round | each has an answer in [the rules](gameplay.md#fights-embers) |
@@ -32,7 +32,7 @@ has to find them again.
 | Why a wyrm, if Vail always asks? | Ysra threw him out |
 | Kindness paid off in seven cities, but only two asked for any | each has its deed, in [chapter 9](story.md#9-all-our-fires) |
 | The short version was 245 minutes and not 210, and left out its own turning point | written anew |
-| The test of the dark forgot what scrolling costs | the test includes it |
+| The test of the dark forgot what scrolling costs | the light goes along a few rows a frame, and a test counts late frames |
 
 ## From the great games
 
@@ -60,6 +60,15 @@ like *Dark Souls*.
 
 ## Still open
 
-- How long chapters 1 to 3 really are.
-- The numbers of the siege, of Give, and all prices. No simulation covers them.
-- Whether one *feels* any of this. Only step 2 will tell.
+- How long people take for it. The bot's time is known (`run.rs`), and people are not bots.
+- Whether one *feels* any of this. Only people who play can tell.
+
+## Dropped while it was built
+
+| What the design had | Why it is not there |
+|---|---|
+| A canvas for a tower that turns | its tiles would be set aside in every stage |
+| Events that tell the notebook of a paid debt | the script that pays it can say so |
+| A fourth voyage on the deck, with everybody aboard | six lines on the map say more, and the deck has no room for all of them |
+| Mirrors whose light melts ice | five floors were enough |
+| Songs for Oster and Eira | they would cost the instruments their sound |

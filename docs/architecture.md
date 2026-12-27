@@ -105,8 +105,7 @@ does. A pool of numbers can be cut anywhere, and its positions are plain numbers
 has to stay whole, and a `text` 16 bits, so its value says two things. Steps only had to
 be smaller. What the two files could share is little more than a list of tables. The
 alternative, pools that are found through a table of pointers, would be new work for
-every backend, and no program needs it: the largest one planned, Emberfall at five
-hours, fits.
+every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
 This is to be looked at again when a fourth way would be needed: when another table
 is too small, or when one of these pools needs more than its numbers can count (65,536

@@ -7,7 +7,6 @@ colour, the light of the place, and then the nearest that a Mega Drive can tell 
 
 import re
 
-import numpy as np
 
 SOOTED = {
     "soot-ink": (13, 9, 13),
