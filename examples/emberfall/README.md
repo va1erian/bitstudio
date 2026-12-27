@@ -220,7 +220,8 @@ python tools/emberfall_art/check.py
 `make.py` writes `gfx`, `maps` and `src/ground.rv`, over any changes made there by
 hand. It needs Blender 5; the environment variable `BLENDER` names the program if it
 is not on the path. `make.py knight-front tree` renders only these again, and
-`make.py --reduce` uses the renders there are, which are in `target/emberfall_art`.
+`make.py --reduce` uses the renders there are, which are in `target/emberfall_art`, and says so
+when a ground was rendered for an older plan of its area.
 `atlas.py` draws the map of the world, dot by dot. `check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
 cannot tell apart.
 

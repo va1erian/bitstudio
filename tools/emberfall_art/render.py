@@ -205,6 +205,8 @@ def surface(name, out):
     bpy.context.object.location.z = -2
     FILLED[name]()
     shoot(scene, size, (size[0] // 2, size[1] // 2), out / f"{name}.png", clear=False)
+    if name in swatch.SHEETS:
+        swatch.note(name, out)
 
 
 def title_name(name, out):
