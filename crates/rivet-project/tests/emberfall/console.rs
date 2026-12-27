@@ -13,6 +13,7 @@ use super::{ROOT, built, main_file};
 const END_OF_MAP: i32 = -1000;
 const END_OF_ALL: i32 = -3000;
 const EXPLORE: i32 = 1;
+const ATLAS: i32 = 3;
 const SEATS: usize = 3;
 
 /// The members of an enum of the game, in their order.
@@ -338,6 +339,11 @@ fn tell_state(memory: &Memory, numbers: &mut Vec<i32>) {
         i32::from(fallen),
         memory.get("strait.x"),
         memory.get("strait.y"),
+        if memory.get("view") == ATLAS {
+            memory.get("chart.hand")
+        } else {
+            -1
+        },
     ]);
 }
 

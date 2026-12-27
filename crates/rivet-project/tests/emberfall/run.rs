@@ -189,31 +189,14 @@ impl Run {
 
     /// From wherever the boat is, to a harbour.
     pub fn sail(&mut self, to: Port) {
-        let (pier, from) = PIERS
+        let (pier, _) = PIERS
             .into_iter()
             .find(|(_, from)| *from == self.moored)
             .expect("a pier");
-        // The harbour where the boat lies is not in the list.
-        let line = to as usize - usize::from(to as usize > from as usize);
         let area = self.bot.state.area;
-        self.act_there(pier, line);
+        self.timed(|bot| bot.sail(pier, Button::Right, to.area()));
         assert_ne!(self.bot.state.area, area, "the boat stays");
         self.moored = to;
-    }
-
-    fn act_there(&mut self, pier: Place, line: usize) {
-        self.visit(pier);
-        self.timed(|bot| {
-            bot.tap(Button::Right);
-            bot.tap(Button::A);
-            bot.wait(60);
-            for _ in 0..line {
-                bot.tap(Button::Down);
-            }
-            bot.tap(Button::A);
-            bot.wait(120);
-            bot.go_on();
-        });
     }
 
     /// Opens the chests of an area and talks to who stands there, as far as it can get to them.

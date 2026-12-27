@@ -38,7 +38,7 @@ fn cast_the_bell(smith: Entity) {
         if screen.ticks % COOLS == 0 && casting.heat > 0 { casting.heat -= 1; }
         screen.fade(GLOWS[(casting.heat * 4 / HOT_ENOUGH).min(4)]);
     }
-    close(LEFT + 8, 24, 16, 3);
+    close(LEFT + 8, BANNER_Y, 16, high(1));
     screen.fade(15);
     talk("Ida", "NOW!");
     smith[Walk].dir = Dir::Right;

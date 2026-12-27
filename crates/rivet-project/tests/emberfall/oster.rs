@@ -3,7 +3,7 @@
 
 use rivet_machine::Button;
 
-use super::bot::{Area, Bot, Place, flag};
+use super::bot::{self, Area, Bot, Place, flag};
 use super::chapter;
 use super::debts::numbers;
 
@@ -127,16 +127,7 @@ fn a_party_can_sail_to_the_slag_road() {
         "set(Flag::HasBoat); set(Flag::TamHired); set(Flag::SeenFrostmark); set(Flag::HeardOfCities);
         enter_area(Area::Landing, 16, 17, Dir::Up);",
     );
-    bot.visit(Place(Area::Landing, 16, 19));
-    bot.tap(Button::Right);
-    bot.tap(Button::A);
-    bot.wait(60);
-    // The Frostmark and Brightholm come first.
-    bot.tap(Button::Down);
-    bot.tap(Button::Down);
-    bot.tap(Button::A);
-    bot.wait(120);
-    bot.go_on();
+    bot.sail(bot::PIER, Button::Right, Area::SlagRoad);
     assert!(bot.has(flag("SlagSeen")), "the boat went elsewhere");
     bot.visit(Place(Area::Oster, 19, 36));
     bot.act_at(Place(Area::SlagRoad, 16, 23), Button::Right);

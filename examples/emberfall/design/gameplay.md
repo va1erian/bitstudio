@@ -220,7 +220,7 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back.
 - **Ice.** The frozen lake of the Frostmark is a puzzle of sliding. A new kind of ground repeats the
   step until the way is blocked, in `arrive`. Chests there are the prize, and the way
   over the lake is a short cut.
-- **The rudder.** On the deck of the boat one holds her on her course for a minute, and she pulls to
+- **The rudder.** On the deck of the boat one holds her on her course for ten seconds to half a minute, and she pulls to
   the left. How one travels by sea is in [the lands](world.md#by-sea). It is a joke until chapter 7.
 - **The bell.** It is dark, and a boat is out there. Each stroke shows it for a moment and draws
   it towards the ear. Two bells, left and right; rocks between. A minute, and nobody drowns:
@@ -381,4 +381,5 @@ a die, but no experience that is needed.
 | 9 | 11 to 12 | 5335 | 5 of 350 | 3600 | 5350 |
 
 Chapters 4 and 5 give what their *place* in the order asks for, not their number. Only
-`Train` turns it into a level, so a story that pays says so, as a won fight does.
+`Train` turns it into a level, so a story that pays says so, as a won fight does: once, when the price is reached. After that
+`Train!` in the menu says it.

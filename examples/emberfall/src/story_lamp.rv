@@ -68,6 +68,7 @@ fn moths_come() {
 }
 
 fn own_shadow() {
+    stand_still();
     say("The door shuts before your nose. Behind you the ray ends on somebody's back.");
     talk("Lyra", "Bran. You are standing in the light.");
     talk("Bran", "We all are. It is a narrow bridge.");
@@ -75,6 +76,7 @@ fn own_shadow() {
 }
 
 fn through_the_dark_door() {
+    stand_still();
     say("The door stays open behind you. Glass seems to know when it has lost.");
     talk("Lyra", "Turn it, and what comes at you goes back to where it came from. I think that works without a mirror, too.");
     teach(Spell::Mirror);
@@ -176,6 +178,8 @@ fn orsola_at_the_lamp() {
         talk("Orsola", "A hundred and twelve steps. I had forgotten that they cost breath.");
         talk("Orsola", "Somebody had to decide who gets the day, so I did. Today it is you. I would like to watch how one does that.");
     }
+    // Whoever talks to her from the middle would stand in the ray that she is to judge.
+    step_out_of_the_light();
     match lamp_shines_on() {
         Lit::Nobody => talk("Orsola", "Now it shines on nobody. That is just, I suppose. Turn a mirror. I can wait four minutes."),
         Lit::Upper => decide(Lit::Upper, "To the upper town, as it was. Eleven hours above, nine minutes below, and all of it paid until spring."),
@@ -197,6 +201,7 @@ fn decide(to: Lit, words: text) {
     learn(city_points(40));
     talk("Orsola", "Come to my archive, in the east of the middle terrace. Something has hung there since before my time, and I think that it is yours.");
     aim("Brightholm: Orsola's archive, in the east of the middle terrace.", Area::Brightholm);
+    if ask("Go down with her? It is a hundred and twelve steps.") { out_of_lamp_house(); }
 }
 
 fn see_the_light_fall(to: Lit) {

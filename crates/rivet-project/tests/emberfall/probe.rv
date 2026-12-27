@@ -84,6 +84,7 @@ system report {
     log((party.size > 0 && standing() == 0) as i32);
     log(strait.x as i32);
     log(strait.y as i32);
+    log((if view == View::Atlas { chart.hand } else { -1 }) as i32);
 }
 
 // 0 is closed, 1 open, 2 open with a script on it, and 3 ice. Twelve cells share a

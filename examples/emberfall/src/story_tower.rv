@@ -13,6 +13,7 @@ fn enter_tower() {
     if is(Flag::TowerSeen) { return; }
     set(Flag::TowerSeen);
     say("The gate stands open. There is no wind to shut it.");
+    talk("Lyra", "The blade shines as far as there are embers left after a fight. We should keep a few.");
 }
 
 fn out_of_the_tower() { warp(Area::Hearthrow, 21, 8, Dir::Down); }
@@ -138,6 +139,7 @@ system sweep_the_hall if view == View::Explore && here == Area::Tower && !script
 
 fn swept_back() {
     play(SWEEP);
+    stand_still();
     say("A broom touches Finn's boots. Somebody turns him around by the shoulders, quite gently, and sweeps him back to the stairs.");
     run(finn_goes_on);
 }

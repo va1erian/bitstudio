@@ -227,6 +227,12 @@ fn stands_in(cell: i16) -> bool {
     cell == lamps.party[0] || cell == lamps.party[1] || cell == lamps.party[2]
 }
 
+// The party makes room for the light under the lamp, until it takes its next step.
+fn step_out_of_the_light() {
+    for seat in 0..3 { lamps.party[seat] = -1; }
+    shine(LAMP_FLOOR);
+}
+
 // Follows the light of a floor again, and shows what has changed.
 fn shine(floor: i16) {
     follow_light(floor);

@@ -124,20 +124,21 @@ fn learn(amount: i16) {
     write(" experience.");
     read_on();
     close_box();
-    tell_who_can_rise();
+    tell_who_can_rise(amount);
 }
 
-// Says who can buy a level, all at once.
-fn tell_who_can_rise() {
+// Says who can buy a level, all at once. Whoever could do so before the last `amount` of
+// experience has heard it, and the menu still shows it.
+fn tell_who_can_rise(amount: i16) {
     let mut count = 0;
     for who in 0..party.size {
-        if can_rise(who) { count += 1; }
+        if has_just_enough(who, amount) { count += 1; }
     }
     if count == 0 { return; }
     open_box();
     let mut named = 0;
     for who in 0..party.size {
-        if !can_rise(who) { continue; }
+        if !has_just_enough(who, amount) { continue; }
         if named > 0 { write(if named + 1 == count { " and " } else { ", " }); }
         write(name_of(who));
         named += 1;

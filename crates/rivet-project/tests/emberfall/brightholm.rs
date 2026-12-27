@@ -4,7 +4,7 @@
 use rivet_machine::{Button, Pad};
 use rivet_project::Target;
 
-use super::bot::{Area, Bot, Place, flag};
+use super::bot::{self, Area, Bot, Place, flag};
 use super::{chapter, opens_with};
 
 const ORSOLA: Place = Place(Area::Parlour(16), 6, 7);
@@ -85,15 +85,7 @@ fn a_party_can_sail_to_the_glass_road() {
         "set(Flag::HasBoat); set(Flag::TamHired); set(Flag::SeenFrostmark); set(Flag::HeardOfCities);
         enter_area(Area::Landing, 16, 17, Dir::Up);",
     );
-    bot.visit(Place(Area::Landing, 16, 19));
-    bot.tap(Button::Right);
-    bot.tap(Button::A);
-    bot.wait(40);
-    // The Frostmark comes first.
-    bot.tap(Button::Down);
-    bot.tap(Button::A);
-    bot.wait(120);
-    bot.go_on();
+    bot.sail(bot::PIER, Button::Right, Area::GlassRoad);
     assert!(bot.can_reach(15, 1), "no way from the pier to the city");
     bot.visit(Place(Area::Brightholm, 19, 40));
     bot.act_at(Place(Area::GlassRoad, 16, 27), Button::Right);
@@ -209,4 +201,38 @@ fn every_floor_can_be_lit() {
     assert!(ways[..4].iter().all(|way| *way > 0), "{ways:?}");
     assert_eq!(ways[4], 0, "both without the half mirror: {ways:?}");
     assert!(ways[5] > 0, "never both: {ways:?}");
+}
+
+/// Whoever talks to Orsola from the middle of the roof stands in the ray that she looks at.
+#[test]
+fn nobody_stands_in_the_light_that_orsola_judges() {
+    let opening = "
+        set(Flag::LampBeaten); set(Flag::OrsolaUp); set(Flag::CoatOff);
+        enter_area(Area::LampHouse, 9, 11, Dir::Down); wait(2);
+        for i in 0..3 { lamps.party[i] = -1; }
+        light_both();
+        // The ray goes to one side of the mirror in the middle.
+        lamps.party[0] = cell_at(9, 11); lamps.party[1] = cell_at(4, 11);
+        shine(LAMP_FLOOR); log((lamp_shines_on() == Lit::Both) as i32);
+        step_out_of_the_light(); log((lamp_shines_on() == Lit::Both) as i32);";
+    let light_both = "
+    fn light_both() {
+        let count = find_mirrors(LAMP_FLOOR);
+        for way in 0..1 << count {
+            for i in 0..count {
+                let was = glass[tried[i]];
+                glass[tried[i]] = mirror_kind(was == Glass::HalfUp || was == Glass::HalfDown, way >> i & 1 == 0);
+            }
+            follow_light(LAMP_FLOOR);
+            if all_lit(LAMP_FLOOR) { return; }
+        }
+    }";
+    let declarations = format!("{TRY_ALL}{light_both}");
+    let mut machine = opens_with(Target::Pc, opening, &declarations);
+    let mut told = Vec::new();
+    for _ in 0..300 {
+        machine.step([Pad(0); 2]).expect("it runs");
+        told.extend(machine.take_log());
+    }
+    assert_eq!(told, ["0", "1"]);
 }

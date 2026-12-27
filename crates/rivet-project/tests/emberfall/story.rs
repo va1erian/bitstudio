@@ -56,7 +56,7 @@ const IN_THE_TOWER: Training = Training {
     shop: None,
 };
 
-/// The harbours in the order of the list at a pier.
+/// The harbours that can be chosen at a pier.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Port {
     Emberfall,
@@ -64,6 +64,19 @@ pub enum Port {
     Brightholm,
     Oster,
     LowHarbour,
+}
+
+impl Port {
+    /// Where one goes ashore.
+    pub fn area(self) -> Area {
+        match self {
+            Port::Emberfall => Area::Landing,
+            Port::Frostmark => Area::FrozenPier,
+            Port::Brightholm => Area::GlassRoad,
+            Port::Oster => Area::SlagRoad,
+            Port::LowHarbour => Area::LowHarbour,
+        }
+    }
 }
 
 impl Run {
@@ -297,15 +310,7 @@ impl Run {
     }
 
     fn sail_north(&mut self) {
-        self.visit(hearthrow::PLANK);
-        self.timed(|bot| {
-            bot.tap(Button::Up);
-            bot.tap(Button::A);
-            bot.wait(60);
-            // The north is the last goal of the map.
-            bot.tap(Button::Up);
-            bot.go_on();
-        });
+        self.timed(|bot| bot.sail(hearthrow::PLANK, Button::Up, Area::Hearthrow));
     }
 
     /// Over the sea to the tower, and to who waits at its top.

@@ -124,6 +124,11 @@ fn step_party(dir: Dir) {
     }
 }
 
+// For a script that a system began in the middle of a step: windows only fit the map at its end.
+fn stand_still() {
+    while leader[Walk].left > 0 { wait(1); }
+}
+
 fn follow(e: Entity, dx: i16, dy: i16) {
     if dx > 0 {
         begin_step(e, Dir::Right);

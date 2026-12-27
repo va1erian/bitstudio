@@ -89,3 +89,31 @@ fn a_number_stays_in_its_window() {
         write_number(300); log((pen.x < pen.left * 8 + 30) as i32); log((pen.y > pen.top) as i32);";
     assert_eq!(numbers(script, 2), [1, 1]);
 }
+
+/// The hand begins at whoever would find a trial easiest, and nobody helps who is not there.
+#[test]
+fn a_trial_begins_at_whoever_is_best_and_there() {
+    let script =
+        "party.size = 3; for i in 0..3 { hero.stats[i * STATS + Stat::Might as i16] = 5 + i * 5; }
+        trial(Stat::Might, \"Lift it\"); log(trial_now.who as i32);
+        alone = 0; trial(Stat::Might, \"Lift it\"); log(trial_now.who as i32);";
+    assert_eq!(numbers(script, 2), [2, 0]);
+}
+
+/// Who can buy a level is said once, when the last experience made up its price.
+#[test]
+fn a_new_level_is_told_once() {
+    let script = "hero.xp[0] = level_price(0) + 3;
+        log(has_just_enough(0, 4) as i32); log(has_just_enough(0, 3) as i32);
+        hero.xp[0] = level_price(0) - 1; log(has_just_enough(0, 100) as i32);";
+    assert_eq!(numbers(script, 3), [1, 0, 0]);
+}
+
+/// The hand on the map of the world begins where the notebook sends the party.
+#[test]
+fn a_voyage_begins_at_the_aim() {
+    let script = "clear_goals(); add_goal(Area::FrozenPier, \"\"); add_goal(Area::GlassRoad, \"\"); add_goal(Area::SlagRoad, \"\");
+        log(nearest_goal() as i32); aimed = Area::Mine as i16; log(nearest_goal() as i32);
+        aimed = Area::Brightholm as i16; log(nearest_goal() as i32); aimed = Area::Village as i16; log(nearest_goal() as i32);";
+    assert_eq!(numbers(script, 4), [0, 2, 1, 0]);
+}

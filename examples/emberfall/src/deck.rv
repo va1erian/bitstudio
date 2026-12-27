@@ -95,20 +95,20 @@ fn at_the_mast() {
 
 // The star stands still at the top of the picture, and the lamp of the bow goes to and fro
 // below it, in fourths of a pixel. She has to be over the star for a while; if she never is,
-// it takes a minute, and that is all.
+// it takes half a minute, and that is all.
 struct Helm { on: bool, lamp: i16, pull: i16, way: i16 }
 let mut helm = Helm {};
 
 // The window with the star, in tiles, and the star in it.
-let HELM_LEFT: i16 = LEFT + 2;
+let HELM_LEFT: i16 = LEFT + 4;
 let HELM_HIGH: i16 = 7;
 let HELM_Y: i16 = 12;
 let STAR_X: i16 = LEFT * 8 + 120;
 // How far the lamp can go to each side, in fourths of a pixel, and how near is near enough.
 let HELM_WIDE: i16 = 80 * 4;
 let HELM_NEAR: i16 = 9 * 4;
-// How much way there is to make: three times as much in a frame with the lamp over the star.
-let HELM_WAY: i16 = 3000;
+// How much way there is to make: four times as much in a frame with the lamp over the star.
+let HELM_WAY: i16 = 1800;
 
 fn open_helm(lamp: i16) {
     helm.lamp = lamp;
@@ -137,7 +137,7 @@ fn hold_the_rudder() {
         if pad.left { helm.lamp -= 4; }
         helm.lamp = helm.lamp.clamp(-HELM_WIDE, HELM_WIDE);
         let near = helm.lamp.abs() < HELM_NEAR;
-        helm.way += if near { 3 } else { 1 };
+        helm.way += if near { 4 } else { 1 };
         if near && screen.ticks & 31 == 0 { play(BLIP); }
         if screen.ticks & 7 == 0 { gauge(HELM_LEFT + 2, HELM_HIGH - 2, 20, helm.way / 16, HELM_WAY / 16); }
         wait(1);

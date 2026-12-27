@@ -74,6 +74,9 @@ fn sail_to(harbour: i16) {
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }
 
+// In which chapter he has last said what he thinks of the north.
+let mut tam_grumbled: i16 = 0;
+
 fn old_tam() {
     if !is(Flag::TamHired) {
         set(Flag::TamHired);
@@ -83,7 +86,8 @@ fn old_tam() {
         talk("Old Tam", "Where to? North, for all I care. They have hot soup there now, I am told.");
     } else if chapter == 9 {
         talk("Old Tam", "Where to? You can say north. I have thought about it, and I would only sit here and wonder.");
-    } else {
+    } else if tam_grumbled != chapter {
+        tam_grumbled = chapter;
         talk("Old Tam", "Where to? And do not say north.");
     }
     run(board);

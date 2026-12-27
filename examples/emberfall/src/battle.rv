@@ -110,7 +110,7 @@ fn enter_battle(group: Group) {
 
 fn introduce_foes() {
     match foes.kind[0] {
-        Foe::Book => tell(if reading.struck > 0 { "Eira opens her book again. What is struck out stays so." } else { "Eira opens her book. She does not let go of the hand." }, "", ""),
+        Foe::Book => tell(if reading.struck > 0 { "Eira opens her book again. What was struck out is gone." } else { "Eira opens her book. She does not let go of the hand." }, "", ""),
         Foe::Lender => tell("She is awake, and does not know who is there.", "", ""),
         _ => tell(FOE_NAMES[foes.kind[0]], if caught_from_behind { ", from behind!" } else if foes.size > 1 { " and others attack!" } else { " attacks!" }, ""),
     }
@@ -194,6 +194,6 @@ fn spoils() {
     write_number(gold as i32);
     write(" gold.");
     read_on();
-    tell_who_can_rise();
+    tell_who_can_rise(xp);
     close_box();
 }
