@@ -133,3 +133,34 @@ fn the_siege_is_won_by_those_who_stand_together() {
     let weak = nights(6, false, "");
     assert!(weak[2] >= 90 && weak[3] < 30, "{weak:?}");
 }
+
+/// What the captain says of embers comes true for two who have only just met: of a hundred
+/// times each, how often a guard catches one, her large blow is stopped, and a debt is collected.
+#[test]
+fn what_the_lesson_says_comes_true() {
+    let opening = "fn opening() {
+            raise_party(1, Item::Nothing, Item::Nothing);
+            party.size = 2;
+            note_strength();
+            for step in 1..4 {
+                let mut worked = 0;
+                for i in 0..100 {
+                    begin_fight(Group::Lesson);
+                    prepare(LESSON[step]);
+                    if step == 2 { foes.threat[0] = WOODEN_BLOW; }
+                    for who in 0..2 { orders.what[who] = if step == 1 { Order::Guard } else { Order::Fight }; }
+                    if step != 1 { stoke(0); }
+                    play_round();
+                    if step == 1 && embers.caught || step == 2 && foes.mood[0] == 0 || step == 3 && embers.pool == 0 { worked += 1; }
+                }
+                log(worked as i32);
+            }
+            log(standing() as i32);
+            wait(30000);
+        }
+        fn first_opening() {";
+    let told = numbers(opening, 4);
+    println!("caught, stopped, collected, standing: {told:?}");
+    assert!(told[..3].iter().all(|&times| times >= 75), "{told:?}");
+    assert_eq!(told[3], 2, "nobody falls");
+}

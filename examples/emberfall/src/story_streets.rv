@@ -21,7 +21,11 @@ fn farmer() {
     } else if is(Flag::FlameBack) {
         talk("Olaf", "Cabbage soup! Hot cabbage soup! I had forgotten how bad it is.");
     } else {
-        talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
+        talk("Olaf", if target.snes {
+            "Start or Y opens your bag. That is what my grandfather used to say. Nobody knew why."
+        } else {
+            "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why."
+        });
     }
 }
 
