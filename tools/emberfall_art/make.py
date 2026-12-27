@@ -16,6 +16,7 @@ import pathlib
 import sys
 
 import numpy as np
+from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
@@ -47,7 +48,8 @@ import track
 import ui
 import village
 from areas import OPEN, cut, write_grounds
-from core import save
+from colors import COLORS
+from core import GFX, save
 from develop import RENDERS
 from palettes import FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, LAND, PEOPLE, PIT, ROOM, SLAG, STONE, TOWN, fit
 from thrift import saved
@@ -82,6 +84,8 @@ AREAS = {
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
           "frozen": ("frozen_pier", "lake", "cellar")}
+# The sheets that are there a second time, without any fire: see `moonlight.py`.
+NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695, "brightholm": 730}
 
@@ -120,13 +124,24 @@ def save_areas():
     write_grounds([known[name] for name in AREAS])
 
 
+def darken(name):
+    """A picture of the day as it is at night, dot for dot."""
+    picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
+    moon = picture.copy()
+    for color, rgb in COLORS.items():
+        if f"moon-{color}" in COLORS:
+            same = (picture[..., :3] == rgb).all(axis=2) & (picture[..., 3] > 0)
+            moon[same, :3] = COLORS[f"moon-{color}"]
+    Image.fromarray(moon, "RGBA").save(GFX / f"night_{name}.png", optimize=True)
+
+
 def main():
     if sys.argv[1:] != ["--reduce"]:
         render(sys.argv[1:])
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "glimmer": effects.glimmer(), "embers": effects.embers(),
-             "strike": effects.strike(), "draped": effects.draped(),
+             "strike": effects.strike(), "tracks": effects.tracks(), "draped": np.hstack([effects.draped(), effects.grandfather()]),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
@@ -138,6 +153,9 @@ def main():
     others = {**people.sheets(), **people.monsters(), **people.things(), **people.ride(), **strait.sprites(), **scenes}
     for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
+    # What is seen without any fire, once all that it is made from is there.
+    for name in NIGHTS:
+        darken(name)
 
 
 if __name__ == "__main__":

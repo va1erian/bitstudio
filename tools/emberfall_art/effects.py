@@ -142,6 +142,15 @@ def glimmer():
     return np.hstack([cold_flame(turn) for turn in range(3)])
 
 
+def tracks():
+    """Two steps in the snow: up or down, and across."""
+    out = blank(16, 16)
+    for x, y in ((4, 9), (9, 2)):
+        out[y : y + 5, x : x + 3] = INDEX["navy"]
+        out[y + 3, x : x + 3] = INDEX["blue"]
+    return np.hstack([out, out.T])
+
+
 def strike():
     """A line through words, with nothing around it."""
     out = blank(8, 8)
@@ -173,6 +182,19 @@ def draped():
     around[:, :-1] |= solid[:, 1:]
     edge[around & ~solid] = INDEX["ink"]
     return edge
+
+
+def grandfather():
+    """The same painting without its cloth: a king who looks like the one there is."""
+    out = blank(32, 32)
+    out[3:32, 5:27] = INDEX["ink"]
+    out[4:31, 6:26] = INDEX["gold"]
+    out[5:30, 7:25] = INDEX["brown"]
+    out[6:29, 8:24] = INDEX["navy"]
+    king = person("king-front")[4:27, 4:20]
+    # An old painting has gone dark.
+    out[6:29, 8:24][king > 0] = king[king > 0]
+    return np.where(out == INDEX["white"], INDEX["steel"], out)
 
 
 def ysra(walking):

@@ -7,6 +7,8 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 `check.py` makes sure of it.
 """
 
+from moonlight import MOONLIT
+
 COLORS = {
     # Shared by everything.
     "ink": (18, 12, 24),
@@ -149,4 +151,6 @@ COLORS = {
     "u4": (240, 214, 188),
     "u5": (254, 246, 222),
     "co": (240, 114, 104),
+    # The land at night.
+    **MOONLIT,
 }

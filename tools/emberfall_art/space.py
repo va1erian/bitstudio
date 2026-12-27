@@ -55,7 +55,7 @@ VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
 STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
-         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka")
+         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka", "halvard")
 HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
 # Who is met on the roads beyond the sea.
@@ -216,9 +216,9 @@ CASTLE_FOLK = ("captain", "steward")
 def people() -> list[str]:
     """The names of all renders of people."""
     folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
-            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat")
+            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat", "halvard")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
-    fights = [f"{who}-{pose}" for who in (*HEROES, GUEST) for pose in FIGHT]
+    fights = [f"{who}-{pose}" for who in (*HEROES, GUEST, "captain") for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in (*CAMP, (GUEST, 0, False), (GUEST, 0, True))]
     # The guest stands still in the mountains, and walks where she is one of the party.
     steps = [f"{GUEST}-{view}" for view in WALK if f"{GUEST}-{view}" not in walks]

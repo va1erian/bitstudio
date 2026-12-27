@@ -58,6 +58,9 @@ def sheets():
         "bright_hosts": np.vstack([walking(who, views[:-1]) for who in BRIGHT_HOSTS]),
         "orsola": walking("orsola", views[:-1]),
         "lamplighter": walking("lamplighter", views[:-1]),
+        # Bran and the captain, in the night in which they hold the gate.
+        "fighters_ysra": fighting(["knight", "captain"]),
+        "halvard": walking("halvard", views[:-1]),
         "campers": camping([(who, nods) for who, _, nods in CAMP]),
     }
 
