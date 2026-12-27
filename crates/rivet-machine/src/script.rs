@@ -76,6 +76,19 @@ impl Script {
     }
 }
 
+/// The line that says that from `frame` on `player` (1 or 2) holds `pad`, as
+/// [`Script::parse`] reads it.
+pub fn entry(frame: u32, player: usize, pad: Pad) -> String {
+    let held = Button::ALL.into_iter().filter(|&button| pad.held(button));
+    let names: Vec<&str> = held.map(Button::name).collect();
+    let buttons = if names.is_empty() {
+        "none".to_owned()
+    } else {
+        names.join("+")
+    };
+    format!("{frame} {player} {buttons}")
+}
+
 /// An entry as `(frame, player index, pad)`.
 fn parse_entry(entry: &str) -> Result<(u32, usize, Pad), String> {
     let mut words = entry.split_whitespace();
@@ -127,6 +140,15 @@ mod tests {
     fn the_later_line_wins_a_frame() {
         let script = Script::parse("3 1 a\n3 1 c").unwrap();
         assert_eq!(script.pads(3)[0], Pad(Button::C as u16));
+    }
+
+    #[test]
+    fn every_pad_can_be_written_and_read() {
+        assert_eq!(entry(7, 1, Pad::default()), "7 1 none");
+        for bits in 0..=255 {
+            let script = Script::parse(&entry(7, 2, Pad(bits))).unwrap();
+            assert_eq!(script.pads(7), [Pad::default(), Pad(bits)]);
+        }
     }
 
     #[test]
