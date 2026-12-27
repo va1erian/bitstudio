@@ -555,6 +555,15 @@ is in all of them, and so is the font if it is used. The first stage as written,
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 64.
 
+A recoloured copy of a sheet, such as a forest by night, is stored once on every
+machine, so it costs almost nothing. The two pictures have the same size and, for
+`image`, frames of the same size, and each colour of one stands for exactly one
+colour of the other, in the same pixels. That has to hold for the colours the
+machine can tell apart: two colours of either picture that look the same on the
+Mega Drive spoil it there. The copy also needs the same palette entries as the
+first, which it gets if they are free in its stages; give it the company the first
+has. If it cannot, it is stored like any other sheet.
+
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
 all maps of a program have at most 65536 blocks, and 16384 different ones, the empty one
