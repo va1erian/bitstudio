@@ -15,9 +15,9 @@ from core import GFX
 from awake import AWAKE
 from homes import there
 from moonlight import moonlit, sunny
-from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
+from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, CANDLELIT, COLD, DAWN, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
-                      SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
+                      SCALES, SIEGE, SKY, SLAG, SPIRE, STONE, TOWN, UI, UNLIT, WARMED, WILDS, WOODS)
 from pallor import pallid
 
 SAVES = ["crystal", "crystal_foot", "glint"]
@@ -33,6 +33,8 @@ STAGES = {
     "night landing": (["night_shore", "heroes", "vail", "things"], [moonlit(LAND), moonlit(TOWN)]),
     "night village": (["night_village", "heroes", "village_folk", "captain", "candle"], [moonlit(LAND), moonlit(TOWN)]),
     "night mountains": (["night_mountains", "heroes", "halvard", "tracks", "glimmer", "things", *SAVES], [moonlit(LAND), moonlit(TOWN)]),
+    "square by candlelight": (["candle_square", "heroes", "village_folk", "candle", "fire"], [CANDLELIT, UNLIT]),
+    "siege": (["siege", "wolf", "boar", "shade", "ash", "fighters_ysra", *PARTY], [SIEGE, BEASTS]),
     "night meadow": (["night_meadow", "wolf", "boar", "shade", "ash", "fighters_ysra", *PARTY], [moonlit(EVENING), BEASTS]),
     "east road": (["east_road", "heroes", "things"], [LAND, TOWN]),
     "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
@@ -90,6 +92,8 @@ STAGES = {
     "hearthrow thawed": (["hearthrow_thawed", "heroes", "street_folk", "pins", "things", *SAVES], [sunny(SPIRE), AWAKE]),
     "tower at the end": (["spire", "dark", "heroes", "keepers", "things", "glimmer"], [SPIRE, GILDED]),
     "beside her": (["her_side", "eira_reads", "keepers", *PARTY], [ASHEN]),
+    "in her light": (["her_light", "eira_reads", "keepers", *PARTY], [WARMED]),
+    "the end": (["dawn", "the_end", "campers", "campfire", "effects"], [DAWN]),
     "inn at the end": (["house", "heroes", "house_folk", "eira_eats", *SAVES], [ROOM, LAND]),
     "gate road at the end": (["gate_road", "heroes", "vail_smokes", "things", *SAVES], [LAND, TOWN]),
     "tower": (["spire", "dark", "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),

@@ -371,6 +371,7 @@ fn draw_area() {
 }
 
 fn draw_cell(x: i16, y: i16) {
+    if in_line { draw_in_candlelight(x, y); return; }
     let cell = map_at(x, y);
     back.put(x, y, if cell < 0 { blank }
         else if is_cold(x, y) { dead_hearth(x, y) }
@@ -379,6 +380,7 @@ fn draw_cell(x: i16, y: i16) {
 }
 
 fn draw_top(x: i16, y: i16, cell: i16) {
+    if in_line { front.put(x, y, blank); return; }
     if dark_here.on && darkened(x, y) { return; }
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.

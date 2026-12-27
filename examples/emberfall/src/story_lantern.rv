@@ -88,11 +88,16 @@ fn brazier_from_lantern() {
 let LINE_ROWS: [i16; 6] = [1, 0, 2, 1, 0, 0];
 let LINE_LONG: i16 = 6;
 let LINE_Y: i16 = SQUARE_Y + 1;
+// How many pixels further than a cell each stands behind the one before.
+let LINE_LOOSE: i16 = 6;
 
 fn the_line() {
     stop_music();
     let mut last = leader;
-    for i in 0..LINE_LONG { person(VILLAGE_FOLK, LINE_ROWS[i], SQUARE_X - i, LINE_Y, if i == 0 { Dir::Up } else { Dir::Right }, none); }
+    for i in 0..LINE_LONG {
+        let who = person(VILLAGE_FOLK, LINE_ROWS[i], SQUARE_X - i, LINE_Y, if i == 0 { Dir::Up } else { Dir::Right }, none);
+        who[At].x -= i * LINE_LOOSE;
+    }
     wait(90);
     say("There is no feast. People have come with candles, and stand in a line.");
     light_candle(leader);
@@ -131,7 +136,7 @@ fn light_candle(whose: Entity) {
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: CANDLE },
         Depth { feet: 60 },
-        At { x: whose[At].x - 2, y: whose[At].y - 8, column: -1, row: -1 },
+        At { x: whose[At].x - 5, y: whose[At].y - 9, column: -1, row: -1 },
     );
 }
 

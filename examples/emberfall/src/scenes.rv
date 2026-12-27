@@ -17,6 +17,10 @@ let BALLROOM = tiles("gfx/ballroom.png");
 let STILL_STREET = tiles("gfx/still_street.png");
 let LANTERN_HALL = tiles("gfx/lantern_hall.png");
 let HER_SIDE = tiles("gfx/her_side.png");
+let HER_LIGHT = tiles("gfx/her_light.png");
+let SIEGE = tiles("gfx/siege.png");
+let DAWN = tiles("gfx/dawn.png");
+let THE_END = tiles("gfx/the_end.png");
 let GALLERY = tiles("gfx/gallery.png");
 let ENGINE_HALL = tiles("gfx/engine_hall.png");
 
@@ -41,6 +45,9 @@ let IN_BALLROOM = stage(BALLROOM, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, HAR
 let IN_STILL_STREET = stage(STILL_STREET, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SWEEPER);
 let IN_LANTERN_HALL = stage(LANTERN_HALL, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, VAIL_ARMED);
 let BESIDE_HER = stage(HER_SIDE, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, EIRA_READS, KEEPERS_LOOK);
+let IN_HER_LIGHT = stage(HER_LIGHT, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, EIRA_READS, KEEPERS_LOOK);
+// The last picture: the party sits at a fire where it stood in the first one.
+let AT_THE_END = stage(DAWN, THE_END, CAMPERS, CAMPFIRE, EFFECTS);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);
@@ -49,14 +56,14 @@ let WALL: i16 = 68;
 
 enum Scene {
     Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom,
-    Gate, Boars, Night, Street, Lanterns, Beside,
+    Gate, Boars, Night, Street, Lanterns, Beside, Warm, Dawn,
 }
 
-let SCENE_STAGES: [stage; 23] = [
+let SCENE_STAGES: [stage; 25] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
     ON_ROOFS, AT_LAMP,
     IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
-    IN_STILL_STREET, IN_LANTERN_HALL, BESIDE_HER,
+    IN_STILL_STREET, IN_LANTERN_HALL, BESIDE_HER, IN_HER_LIGHT, AT_THE_END,
 ];
 
 // The scene shown last.
@@ -99,9 +106,13 @@ fn show_scene(scene: Scene) {
     back.scroll(0, 0);
     for y in 0..28 {
         // One more on each side, for when the picture shakes.
-        for x in -1..WIDE + 1 { back.put(x, y, scene_tile(scene, y * 32 + (x - LEFT & 31))); }
+        for x in -1..WIDE + 1 { back.put(x, y, scene_tile(scene, y * 32 + scene_column(x - LEFT))); }
     }
 }
+
+// The column of the painting that is so far from its left side. Her feet are at the right side of it,
+// and would come in again at the left one: there the needles go on instead, on the same slabs.
+fn scene_column(x: i16) -> i16 { if x < 0 && is_beside_her() { x & 3 } else { x & 31 } }
 
 // The wall trembles in the heat, and the ground does not.
 system haze if view == View::Fight && scenery == Scene::Lair {
@@ -125,7 +136,10 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Ballroom => BALLROOM.at(cell),
         Scene::Street => STILL_STREET.at(cell),
         Scene::Lanterns => LANTERN_HALL.at(cell),
-        Scene::Gate | Scene::Boars | Scene::Night => NIGHT_MEADOW.at(cell),
+        Scene::Gate | Scene::Boars => SIEGE.at(cell),
+        Scene::Night => NIGHT_MEADOW.at(cell),
         Scene::Beside => HER_SIDE.at(cell),
+        Scene::Warm => HER_LIGHT.at(cell),
+        Scene::Dawn => DAWN.at(cell),
     }
 }

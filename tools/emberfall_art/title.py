@@ -1,4 +1,4 @@
-"""The burning name of the game, from the render of `logo.py`."""
+"""The burning name of the game, and the words at its end, from the renders of `logo.py`."""
 
 import numpy as np
 
@@ -12,13 +12,13 @@ from space import LOGO_HIGH, LOGO_TOP
 METAL = "white gold gold ember ember red wine"
 
 
-def logo():
+def logo(name="logo"):
     """Fire as it is drawn elsewhere, and letters whose colour is that of their height,
     lighter and darker with the light."""
-    out = person("logo")
-    best, number = materials("logo")
+    out = person(name)
+    best, number = materials(name)
     face = best == list(LOOKS).index("metal")
-    shown = light("logo", best, number)
+    shown = light(name, best, number)
     rows = np.indices(face.shape)[0]
     pattern = np.tile(inks.DITHER, (face.shape[0] // 4, face.shape[1] // 4))
     names = ids(METAL)

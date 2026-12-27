@@ -68,7 +68,27 @@ fn empty_her_hand() {
     for (sprite: mut Sprite, Body) { sprite.frame = 1; }
 }
 
-system draw_last_night if view == View::Fight && scenery == Scene::Beside {
+fn is_beside_her() -> bool { scenery == Scene::Beside || scenery == Scene::Warm }
+
+// She has her light, and sees who is there. For a blink it is dark, as in Emberfall.
+fn she_wakes() {
+    play(LEVEL_UP);
+    fade_out();
+    show_scene(Scene::Warm);
+    wait(TURN);
+    fade_in();
+    burst(GROUND_X + 120, 62);
+}
+
+// Eira takes a step back from the hand that she has held.
+fn eira_lets_go() {
+    for i in 0..6 {
+        stances.foe_dx[0] -= 1;
+        wait(6);
+    }
+}
+
+system draw_last_night if view == View::Fight && is_beside_her() {
     let lit: i16 = if is_lender(0) { count_given() } else { 0 };
     screen.gradient(NIGHT_SKY[lit], 0);
     if !is_lender(0) { return; }

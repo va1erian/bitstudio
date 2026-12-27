@@ -27,15 +27,22 @@ let MOUNTAINS_AT_NIGHT = stage(NIGHT_MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER
 let mut moonlit: bool = false;
 // The same for the first morning in Hearthrow.
 let mut thawed: bool = false;
+// Whether one sees it once more as it was, just before.
+let mut still_frozen: bool = false;
 
 // Whether the line of people with candles stands in the square, and it is not day yet.
 let mut in_line: bool = false;
-let IN_LINE = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CANDLE, FIRE);
+// The part of the square that one sees then, in the light of the brazier, and where it is.
+let CANDLE_SQUARE = tiles("gfx/candle_square.png");
+let CANDLE_LEFT: i16 = 22;
+let CANDLE_TOP: i16 = 16;
+let CANDLE_WIDE: i16 = 44;
+let IN_LINE = stage(CANDLE_SQUARE, HEROES, VILLAGE_FOLK, CANDLE, FIRE);
 
 // Before an area is drawn, with the leader in it.
 fn look_at_night() {
     moonlit = is_moonlit_here();
-    thawed = here == Area::Hearthrow && is(Flag::StarHome);
+    thawed = here == Area::Hearthrow && is(Flag::StarHome) && !still_frozen;
     look_at_lantern();
     look_for_dark();
 }
@@ -69,6 +76,11 @@ fn night_sheet() -> tiles {
         Area::Mountains => NIGHT_MOUNTAINS,
         _ => NIGHT_SHORE,
     }
+}
+
+// What is on the ground there is in the same picture.
+fn draw_in_candlelight(x: i16, y: i16) {
+    back.put(x, y, CANDLE_SQUARE.at((y - CANDLE_TOP) * CANDLE_WIDE + x - CANDLE_LEFT));
 }
 
 // ---- Rooms ----

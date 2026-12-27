@@ -1,4 +1,4 @@
-"""The name of the game as letters of metal in a fire, for Blender's Python."""
+"""The name of the game, and the words at its end, as letters of metal in a fire, for Blender's Python."""
 
 import bpy
 import numpy as np
@@ -19,6 +19,11 @@ LETTERS = {
     "R": (24, [[(0, 0), (14, 0), (20, 3), (21, 10), (19, 16), (15, 18), (21, 32), (24, 34), (24, 36), (15, 36), (9, 20), (9, 32), (11, 34), (11, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)], [(9, 4), (12, 5), (14, 10), (12, 15), (9, 16)]]),
     "F": (21, [[(0, 0), (20, 0), (21, 9), (18, 9), (15, 4), (9, 4), (9, 16), (12, 16), (14, 13), (16, 13), (16, 23), (14, 23), (12, 20), (9, 20), (9, 32), (11, 34), (11, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)]]),
     "A": (26, [[(10, 0), (16, 0), (24, 32), (26, 34), (26, 36), (15, 36), (15, 34), (17, 32), (16, 26), (8, 26), (7, 32), (9, 34), (9, 36), (0, 36), (0, 34), (2, 32)], [(12, 8), (15, 22), (9, 22)]]),
+    "T": (24, [[(0, 0), (24, 0), (24, 9), (21, 9), (18, 4), (15.5, 4), (15.5, 32), (17.5, 34), (17.5, 36), (6.5, 36), (6.5, 34), (8.5, 32), (8.5, 4), (6, 4), (3, 9), (0, 9)]]),
+    "H": (26, [[(0, 0), (11, 0), (11, 2), (9, 4), (9, 16), (17, 16), (17, 4), (15, 2), (15, 0), (26, 0), (26, 2), (24, 4), (24, 32), (26, 34), (26, 36), (15, 36), (15, 34), (17, 32), (17, 20), (9, 20), (9, 32), (11, 34), (11, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)]]),
+    "N": (27, [[(0, 0), (9, 0), (19, 22), (19, 4), (17, 2), (17, 0), (27, 0), (27, 2), (25, 4), (25, 36), (18, 36), (8, 13), (8, 32), (10, 34), (10, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)]]),
+    "D": (23, [[(0, 0), (13, 0), (19, 4), (22, 11), (22, 25), (19, 32), (13, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)], [(9, 4), (12, 5), (14.5, 11), (14.5, 25), (12, 31), (9, 32)]]),
+    " ": (12, []),
     "L": (20, [STEM[:4] + [(9, 32), (14, 32), (17, 26), (20, 26), (19, 36), (0, 36), (0, 34), (2, 32), (2, 4), (0, 2)]]),
 }
 
@@ -48,25 +53,26 @@ def letter(lines, left):
     bpy.context.collection.objects.link(made)
 
 
-def flames():
-    """Fire behind the letters, which stands above them. Each colour lies before the
-    last, and is flattened later."""
+def flames(half):
+    """Fire behind the letters, which stands above them, so far to both sides. Each colour lies
+    before the last, and is flattened later."""
     chance = np.random.default_rng(101)
     spots = [(x + chance.uniform(-3, 3), chance.uniform(40, 54), chance.uniform(6.0, 8.0), chance.uniform(-5, 5))
-             for x in range(-100, 101, 11)]
+             for x in range(-half, half + 1, 11)]
     for layer, (name, size) in enumerate((("wrath", 1.0), ("blaze", 0.8), ("flare", 0.58), ("heart", 0.34))):
         for x, high, wide, lean in spots:
             flame(name, (x, layer * 20, 4), wide * size, high * (0.6 + 0.4 * size) - 4, lean)
 
 
-def logo():
-    """The whole name in front of its fire."""
-    flames()
+def logo(words="EMBERFALL", half=100):
+    """The whole name in front of its fire, or other words."""
+    flames(half)
     scaled((1, 0.02, 1))
-    widths = [LETTERS[each][0] + SPACE.get(each, 0) for each in "EMBERFALL"]
+    widths = [LETTERS[each][0] + SPACE.get(each, 0) for each in words]
     left = (LOGO[0] - sum(widths) - 8) // 2 - LOGO[0] // 2
-    for each, width in zip("EMBERFALL", widths):
-        letter(LETTERS[each][1], left)
+    for each, width in zip(words, widths):
+        if LETTERS[each][1]:
+            letter(LETTERS[each][1], left)
         left += width + 1
     for part in bpy.context.scene.collection.objects:
         if part.name.startswith("letter"):

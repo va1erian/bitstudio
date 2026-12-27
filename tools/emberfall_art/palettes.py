@@ -45,6 +45,15 @@ SPIRE = "ink y1 y2 z0 z1 z2 z3 z4 z5 i1 j1 t0 t1 p1 p2"
 BARE = "ink y1 y2 z0 z1 z2 z3 z4 z5 i1"
 GILDED = "ink t0 t1 p1 p2 gold x3 x4 r0 r1 z1 z3 z5 s2 fw"
 ASHEN = "ink f0 f1 f2 f3 c1 s2 s3 r0 r1 x3 z0 z1 z2 z4"
+# The same place once she has her light.
+WARMED = "ink z0 z1 z2 v2 r0 r1 r2 r3 tan h3 h4 gold fw brown"
+# The wall of Emberfall by night, and the same land in the last picture.
+SIEGE = "ink n0 m1 h0 g1 g2 n1 n2 c3 s1 s2 s3 r1 r2 p1"
+DAWN = "w2 w3 h4 fw m2 h1 g0 g1 g2 g3 g4 t1 p1 p2 z3"
+# The square by candlelight: what is in the light and at its edge, and what is in the dark.
+CANDLELIT = "ink p1 p2 p3 t1 s1 s2 s3 s4 g2 g3 r2 moon-p2 moon-p3 moon-p1"
+UNLIT = ("ink moon-g0 moon-g1 moon-g2 moon-g3 moon-p1 moon-p2 moon-p3 moon-s1 moon-s2 moon-s4 moon-r1 moon-r2 moon-fw "
+         "moon-t0")
 AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"

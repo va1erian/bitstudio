@@ -53,6 +53,7 @@ import ui
 import village
 from areas import OPEN, cut, write_grounds
 from awake import wake
+from candlelight import candlelight
 from colors import COLORS
 from core import GFX, INDEX, save
 from develop import RENDERS
@@ -109,7 +110,7 @@ def render(names):
     """Has Blender make the renders of these names, or all of them."""
     # The scenes take longest, so they are shared out first.
     everything = [*space.SCENES, *swatch.SHEETS, *space.people(), *space.MONSTERS, *space.RIDE, *space.PROPS, *space.THINGS,
-                  *space.SURFACES, "logo"]
+                  *space.SURFACES, *space.WORDS]
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
 
@@ -170,6 +171,7 @@ def save_other_lights(known):
         save_relit(relit(name, "moon"), f"night_{name}")
     save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][0]), "hearthrow_thawed")
     save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
+    save(candlelight(numbers_of("village", f"{LAND} {TOWN}"), known["village"][1]), "candle_square.png")
     burning = fires((GFX.parent / "maps/house.map").read_text())
     for place in HOMES:
         save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
@@ -186,7 +188,7 @@ def main():
              "strike": effects.strike(), "tracks": effects.tracks(), "candle": effects.candle(),
              "ash": effects.ash(people.monsters()["wisp"]), "draped": np.hstack([effects.draped(), effects.grandfather()]),
              "ysra": effects.ysra(people.sheets()["captain"]),
-             "slash": effects.slashes(), "logo": title.logo(),
+             "slash": effects.slashes(), "logo": title.logo(), "the_end": title.logo("the_end"),
              "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), "eye": dark.eye(),
              "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "track": track.track(),

@@ -41,6 +41,7 @@ import logo  # noqa: E402
 import machines  # noqa: E402
 import mirrors  # noqa: E402
 import night  # noqa: E402
+import nightscape  # noqa: E402
 import panes  # noqa: E402
 import pitscape  # noqa: E402
 import pitwork  # noqa: E402
@@ -50,6 +51,7 @@ import room  # noqa: E402
 import saloon  # noqa: E402
 import ship  # noqa: E402
 import smelter  # noqa: E402
+import space  # noqa: E402
 import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
@@ -82,7 +84,8 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES,
-          **icescape.SCENES, **lastscape.SCENES}
+          **icescape.SCENES, **lastscape.SCENES,
+          **nightscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **dress_hand.BODIES, **chill.BODIES,
           **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES, **dress_tower.BODIES, **dress_last.BODIES}
 SMALL = {**treasure.PROPS, **machines.PROPS}
@@ -210,9 +213,9 @@ def surface(name, out):
 
 
 def title_name(name, out):
-    """Renders the name of the game."""
+    """Renders the name of the game, or the words at its end."""
     scene = new_scene()
-    logo.logo()
+    logo.logo(*space.WORDS[name])
     light_and_looks(scene, LOGO, (LOGO[0] // 2, LOGO_TOP + LOGO_HIGH), out, name, 0.0)
 
 
@@ -226,7 +229,7 @@ def scene_of(name, out):
 def maker(name):
     """The function that renders what is called so."""
     for known, make in ((THINGS, thing), (FILLED, surface), ({**MONSTERS, **RIDE}, monster), (PROPS, prop),
-                        (VISTAS, scene_of), (("logo",), title_name)):
+                        (VISTAS, scene_of), (space.WORDS, title_name)):
         if name in known:
             return make
     return person

@@ -236,7 +236,7 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `gleaming.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
 | `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py`, `smelter.py`, `pitwork.py`, `machines.py`, `ride.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors, Oster, its mine, its machines and the cart |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
-| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `pitscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, in the mine of Oster, the camp and the title |
+| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `pitscape.py`, `ballscape.py`, `icescape.py`, `nightscape.py`, `lastscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, in the mine of Oster, at the ball, in Hearthrow, before the wall at night, at the top of the tower, and the camp, the title and the last picture |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
