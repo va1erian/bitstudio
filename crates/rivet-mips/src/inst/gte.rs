@@ -16,6 +16,8 @@ operations!(
         Avsz4 = "avsz4", 0x4B68_002E;
         /// The colour of a corner in the light that falls on a face.
         Nccs = "nccs", 0x4B08_041B;
+        /// A colour on its way to another.
+        Dpcs = "dpcs", 0x4A78_0010;
     }
 );
 

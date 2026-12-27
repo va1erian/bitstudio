@@ -182,12 +182,12 @@ impl Index {
     }
 }
 
-/// The asset that the value of a `let` declares: `image`, `tiles`, `map`, `stage`
-/// or `mesh`.
+/// The asset that the value of a `let` declares: `image`, `tiles`, `map`, `stage`,
+/// `mesh` or `texture`.
 fn asset(variable: &Variable) -> Option<&str> {
     match &variable.value.kind {
         ExprKind::Call(name, _) if !variable.mutable => Some(name.text.as_str())
-            .filter(|name| ["image", "tiles", "map", "stage", "mesh"].contains(name)),
+            .filter(|name| ["image", "tiles", "map", "stage", "mesh", "texture"].contains(name)),
         _ => None,
     }
 }

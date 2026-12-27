@@ -1,7 +1,7 @@
 //! What is seen of a stopped program.
 
 use crate::support::*;
-use rivet_pc::debug::{Debugger, Variable};
+use rivet_pc::debug::{Debugger, Path, Reason, Variable, Watch};
 
 fn pairs(variables: &[Variable]) -> Vec<(&str, &str)> {
     variables
@@ -92,4 +92,54 @@ fn entities_come_and_go_and_systems_count() {
     assert!(systems[4].instructions < systems[0].instructions);
     run_to(&mut vm, "after-wait");
     assert_eq!(entities(&vm), [["Pos", "Ball"]]);
+}
+
+#[test]
+fn a_vec_is_one_value_with_three_inside() {
+    let source = "struct Body { mass: u8 = 7, speed: vec = vec(1.0, 2.0, 3.0) }
+let mut home: vec = vec(4.0, 5.0, 6.0);
+let mut way: [vec; 2] = [vec(0.0, 1.0, 0.0); 2];
+fn step(by: vec) {
+    let v = by * 2.0;
+    let v = v.x;                        //@hidden
+    home.y = v;                         //@seen
+}
+on start { spawn(Body {}); step(vec(0.5, 0.0, 1.5)); log(home.dot(way[1]) as i32); }
+system s { for (b: mut Body) { b.speed.z = 9.0; } }";
+    let mut vm = debugger_in("title = \"Debugged\"\nkind = \"3d\"\n", source);
+    let to = |vm: &mut Debugger, name: &str| {
+        vm.set_breakpoints(&[breakpoint(line_in(source, name))]);
+        stop(vm);
+    };
+    to(&mut vm, "hidden");
+    let locals = vm.locals(0);
+    assert_eq!(pairs(&locals), [("by", ""), ("v", "")]);
+    let inside = [("x", "1.0"), ("y", "0.0"), ("z", "3.0")];
+    assert_eq!(pairs(&locals[1].children), inside);
+    assert_eq!(locals[1].children[2].path, "v.z");
+    to(&mut vm, "seen");
+    assert_eq!(pairs(&vm.locals(0)), [("by", ""), ("v", "1.0")]);
+    for (path, value) in [
+        ("home.z", "6.0"),
+        ("way[1].y", "1.0"),
+        ("#0[Body].speed.y", "2.0"),
+        ("by.w", "`by` has no field `w`"),
+    ] {
+        assert_eq!(show(&vm, path), value, "{path}");
+    }
+    let entity = vm
+        .evaluate(&Path::parse("#0").expect("a path"), 0)
+        .expect("it is there");
+    let body = &entity.children[0].children;
+    assert_eq!(pairs(body), [("mass", "7"), ("speed", "")]);
+    assert_eq!(body[1].children[0].path, "#0[Body].speed.x");
+    // A watch tells which of the three changed.
+    let watch = |path: &str| Watch {
+        path: Path::parse(path).expect("a path"),
+        stop: true,
+    };
+    vm.set_breakpoints(&[]);
+    vm.set_watches(&[watch("#0[Body].speed")]);
+    assert!(matches!(stop(&mut vm), Reason::Changed { .. }));
+    assert_eq!(show(&vm, "#0[Body].speed.z"), "9.0");
 }

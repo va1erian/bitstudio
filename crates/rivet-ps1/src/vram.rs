@@ -21,7 +21,12 @@ const ROWS: u16 = 2;
 pub const CAPACITY: u32 = COLUMNS as u32 * ROWS as u32 * PAGE_WIDTH as u32 * PAGE_HEIGHT as u32 * 2;
 
 /// The lines of the colours.
-const COLORS: std::ops::Range<u16> = 480..512;
+const COLORS: std::ops::Range<u16> = 480..WHITES[0];
+/// The last two, in which all colours are white. The first is, too, in one of them, and a
+/// hole in the other. White has the highest bit here, so that it can be mixed with what is
+/// behind it (psx-spx, the same, "Semi Transparency"). Textures of 16 colours use the
+/// beginning of a line.
+const WHITES: [u16; 2] = [510, 511];
 /// The palettes of 16 colours in a line.
 const SMALL_IN_LINE: u16 = 20;
 
@@ -81,6 +86,8 @@ pub struct Place {
     pub page: u16,
     /// Where its colours are.
     pub palette: u16,
+    /// Where colours are that make it white, with the same holes.
+    pub white: u16,
     /// Its first pixel on the page.
     pub corner: [u8; 2],
 }
@@ -104,8 +111,12 @@ impl VideoMemory {
     pub fn new(pictures: &[Picture<'_>]) -> Result<VideoMemory, BuildError> {
         let mut pages = Pages::default();
         let mut colors = Colors::new(pictures);
+        let white = |line: u16, first: u16| {
+            let colors = std::iter::once(first).chain([0xFFFF; 255]);
+            copy([0, line], [256, 1], colors)
+        };
         let mut memory = VideoMemory {
-            words: Vec::new(),
+            words: [white(WHITES[0], 0xFFFF), white(WHITES[1], 0)].concat(),
             places: vec![Place::default(); pictures.len()],
             used: 0,
         };
@@ -131,6 +142,7 @@ impl VideoMemory {
                     | ((y / PAGE_HEIGHT) << 4)
                     | (u16::from(!picture.is_small()) << 7),
                 palette: (color_y << 6) | (color_x / 16),
+                white: WHITES[usize::from(picture.palette.first() == Some(&0))] << 6,
                 corner: [(x % PAGE_WIDTH * picture.density()) as u8, y as u8],
             };
             memory.used += u32::from(picture.halfwords()) * u32::from(picture.height) * 2;
@@ -338,6 +350,7 @@ mod tests {
         let at = |page, palette, corner| Place {
             page,
             palette,
+            white: 511 << 6,
             corner,
         };
         assert_eq!(*first, at(5, 481 << 6, [0, 0]));
@@ -355,8 +368,8 @@ mod tests {
             problem.to_string(),
             "the textures do not fit in the video memory"
         );
-        assert!(placed(&[(-8, 8); 32]).is_ok());
-        let problem = placed(&[(-8, 8); 33]).err().expect("too many");
+        assert!(placed(&[(-8, 8); 30]).is_ok());
+        let problem = placed(&[(-8, 8); 31]).err().expect("too many");
         assert!(
             problem
                 .to_string()

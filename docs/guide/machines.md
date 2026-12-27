@@ -74,6 +74,15 @@ system watch {
 }
 ```
 
+## Playing the same thing twice
+
+`rivet run --record run.keys` writes down which buttons are held in which frame, and what
+the game logs. `rivet test --script run.keys --frames 1893` plays that again without a window
+and prints the log; the last line of the list has the number of frames. So a mistake that
+took minutes to reach is there again in a moment, and `log` at the start and the end of a
+level tells how long somebody took for it. A recording starts without saved games, and
+<kbd>F5</kbd> begins another one in a file of its own.
+
 ## When it gets big
 
 **Memory**, below the editors, shows how full each console is; see

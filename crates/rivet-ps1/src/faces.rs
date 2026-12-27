@@ -43,20 +43,20 @@ impl Kind {
     }
 
     /// The words of a face in the list, with the one that leads to the next.
-    fn words(self) -> usize {
+    pub fn words(self) -> usize {
         let places = if self.is_textured { self.corners() } else { 0 };
         1 + self.corners() + self.colors() + places
     }
 
     /// Where a corner is in the list: its place on the screen, and in the texture.
-    fn corner(self, corner: usize) -> [usize; 2] {
+    pub fn corner(self, corner: usize) -> [usize; 2] {
         let step = (self.words() - 1 - usize::from(self.is_plain)) / self.corners();
         let place = 2 + corner * step;
         [place * 4, place * 4 + 4]
     }
 
     /// Where a colour is in the list.
-    fn color(self, number: usize) -> usize {
+    pub fn color(self, number: usize) -> usize {
         match number {
             0 => 4,
             _ => self.corner(number)[0] - 4,
@@ -105,7 +105,7 @@ impl Kind {
         if self.is_quad {
             lines.push("lw      v1, 4(t5)");
         }
-        lines.extend(["mfc2    at, 24", "blez    at, .next", "beqz    s1, .check"]);
+        lines.extend(["beqz    s1, .check", "mfc2    at, 24", "blez    at, .next"]);
         lines.into_iter().map(String::from).collect()
     }
 
@@ -192,13 +192,31 @@ impl Kind {
         ]
     }
 
-    /// Goes on only if all corners are near and far enough.
+    /// Goes on only if nothing is odd about any corner. `runtime/odd.s` draws the others.
     fn check(self) -> String {
-        let depths = &["t6", "t7", "v0", "v1"][..self.corners()];
-        let check = |depth: &&str| {
-            format!("    subu    at, {depth}, s2\n    sltu    at, at, s3\n    beqz    at, .next\n")
+        let combine = |with: &str| {
+            let rest = ["v0", "v1"].iter().take(self.corners() - 2);
+            let rest = rest.map(|depth| format!("    {with}     at, at, {depth}\n"));
+            format!("    {with}     at, t6, t7\n") + &rest.collect::<String>()
         };
-        depths.iter().map(check).collect::<String>() + "    j       .seen\n"
+        let places = if self.is_textured {
+            16 + self.colors() * 4
+        } else {
+            0
+        };
+        let step = if self.is_plain { 0 } else { 4 };
+        combine("or ")
+            + "    srl     at, at, 16\n    bnez    at, .odd\n"
+            + "    mfc2    at, 24\n    bgtz    at, .seen\n    j       .next\n.odd:\n"
+            + &combine("and")
+            + "    srl     t0, at, 16\n"
+            + &combine("or ")
+            + "    srl     at, at, 16\n"
+            + &format!(
+                "    li      t1, {}\n",
+                step << 16 | places << 8 | self.corners()
+            )
+            + "    jal     odd_face\n    j       .next\n"
     }
 }
 

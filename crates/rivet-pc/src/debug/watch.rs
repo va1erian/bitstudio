@@ -5,7 +5,7 @@ use rivet_mir::debug::Kind;
 use super::image::Table;
 use super::path::Path;
 use super::value::text;
-use super::view::{Place, Scope, View};
+use super::view::{Place, Scope, View, head};
 
 /// A value to keep an eye on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -107,7 +107,7 @@ impl State {
         let locals = view.locals(scope);
         let mut named = false;
         self.path
-            .roots(&mut |root| named |= locals.iter().any(|l| l.name == root));
+            .roots(&mut |root| named |= locals.iter().any(|l| head(&l.name) == root));
         scope.filter(|_| named).map(|(func, _)| func)
     }
 
@@ -143,6 +143,11 @@ fn gather(view: View<'_>, place: &Place, into: &mut Vec<(i32, Kind)>) {
         Place::Component { entity, component } => {
             for field in &view.component_info(*component).fields {
                 gather(view, &view.field(*entity, field), into);
+            }
+        }
+        Place::Parts(parts) => {
+            for (_, part) in parts {
+                gather(view, part, into);
             }
         }
         Place::Entity(entity) => {

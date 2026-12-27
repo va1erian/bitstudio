@@ -82,9 +82,9 @@ pub struct Corner {
 }
 
 /// The result of reading a part of a line. Whoever reads the line adds its number.
-type Read<T> = Result<T, String>;
+pub(crate) type Read<T> = Result<T, String>;
 
-const WHITE: [u8; 3] = [255; 3];
+pub(crate) const WHITE: [u8; 3] = [255; 3];
 
 impl Mesh {
     /// Reads the text of a `.mesh` file.
@@ -267,7 +267,7 @@ fn name(word: &str) -> Read<String> {
 }
 
 /// A number of units.
-fn length(word: &str) -> Read<i16> {
+pub(crate) fn length(word: &str) -> Read<i16> {
     let most = f64::from(i16::MAX) / f64::from(UNIT);
     let value: f64 = word
         .parse()

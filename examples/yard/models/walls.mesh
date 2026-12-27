@@ -1,0 +1,324 @@
+# A wall around the yard, 3 units high, seen from inside.
+texture stone gfx/wall.png
+
+point w0_0 -12 0 12
+point w0_1 -12 1.5 12
+point w0_2 -12 3 12
+point w1_0 -10.5 0 12
+point w1_1 -10.5 1.5 12
+point w1_2 -10.5 3 12
+point w2_0 -9 0 12
+point w2_1 -9 1.5 12
+point w2_2 -9 3 12
+point w3_0 -7.5 0 12
+point w3_1 -7.5 1.5 12
+point w3_2 -7.5 3 12
+point w4_0 -6 0 12
+point w4_1 -6 1.5 12
+point w4_2 -6 3 12
+point w5_0 -4.5 0 12
+point w5_1 -4.5 1.5 12
+point w5_2 -4.5 3 12
+point w6_0 -3 0 12
+point w6_1 -3 1.5 12
+point w6_2 -3 3 12
+point w7_0 -1.5 0 12
+point w7_1 -1.5 1.5 12
+point w7_2 -1.5 3 12
+point w8_0 0 0 12
+point w8_1 0 1.5 12
+point w8_2 0 3 12
+point w9_0 1.5 0 12
+point w9_1 1.5 1.5 12
+point w9_2 1.5 3 12
+point w10_0 3 0 12
+point w10_1 3 1.5 12
+point w10_2 3 3 12
+point w11_0 4.5 0 12
+point w11_1 4.5 1.5 12
+point w11_2 4.5 3 12
+point w12_0 6 0 12
+point w12_1 6 1.5 12
+point w12_2 6 3 12
+point w13_0 7.5 0 12
+point w13_1 7.5 1.5 12
+point w13_2 7.5 3 12
+point w14_0 9 0 12
+point w14_1 9 1.5 12
+point w14_2 9 3 12
+point w15_0 10.5 0 12
+point w15_1 10.5 1.5 12
+point w15_2 10.5 3 12
+point w16_0 12 0 12
+point w16_1 12 1.5 12
+point w16_2 12 3 12
+point w17_0 12 0 10.5
+point w17_1 12 1.5 10.5
+point w17_2 12 3 10.5
+point w18_0 12 0 9
+point w18_1 12 1.5 9
+point w18_2 12 3 9
+point w19_0 12 0 7.5
+point w19_1 12 1.5 7.5
+point w19_2 12 3 7.5
+point w20_0 12 0 6
+point w20_1 12 1.5 6
+point w20_2 12 3 6
+point w21_0 12 0 4.5
+point w21_1 12 1.5 4.5
+point w21_2 12 3 4.5
+point w22_0 12 0 3
+point w22_1 12 1.5 3
+point w22_2 12 3 3
+point w23_0 12 0 1.5
+point w23_1 12 1.5 1.5
+point w23_2 12 3 1.5
+point w24_0 12 0 -0
+point w24_1 12 1.5 -0
+point w24_2 12 3 -0
+point w25_0 12 0 -1.5
+point w25_1 12 1.5 -1.5
+point w25_2 12 3 -1.5
+point w26_0 12 0 -3
+point w26_1 12 1.5 -3
+point w26_2 12 3 -3
+point w27_0 12 0 -4.5
+point w27_1 12 1.5 -4.5
+point w27_2 12 3 -4.5
+point w28_0 12 0 -6
+point w28_1 12 1.5 -6
+point w28_2 12 3 -6
+point w29_0 12 0 -7.5
+point w29_1 12 1.5 -7.5
+point w29_2 12 3 -7.5
+point w30_0 12 0 -9
+point w30_1 12 1.5 -9
+point w30_2 12 3 -9
+point w31_0 12 0 -10.5
+point w31_1 12 1.5 -10.5
+point w31_2 12 3 -10.5
+point w32_0 12 0 -12
+point w32_1 12 1.5 -12
+point w32_2 12 3 -12
+point w33_0 10.5 0 -12
+point w33_1 10.5 1.5 -12
+point w33_2 10.5 3 -12
+point w34_0 9 0 -12
+point w34_1 9 1.5 -12
+point w34_2 9 3 -12
+point w35_0 7.5 0 -12
+point w35_1 7.5 1.5 -12
+point w35_2 7.5 3 -12
+point w36_0 6 0 -12
+point w36_1 6 1.5 -12
+point w36_2 6 3 -12
+point w37_0 4.5 0 -12
+point w37_1 4.5 1.5 -12
+point w37_2 4.5 3 -12
+point w38_0 3 0 -12
+point w38_1 3 1.5 -12
+point w38_2 3 3 -12
+point w39_0 1.5 0 -12
+point w39_1 1.5 1.5 -12
+point w39_2 1.5 3 -12
+point w40_0 -0 0 -12
+point w40_1 -0 1.5 -12
+point w40_2 -0 3 -12
+point w41_0 -1.5 0 -12
+point w41_1 -1.5 1.5 -12
+point w41_2 -1.5 3 -12
+point w42_0 -3 0 -12
+point w42_1 -3 1.5 -12
+point w42_2 -3 3 -12
+point w43_0 -4.5 0 -12
+point w43_1 -4.5 1.5 -12
+point w43_2 -4.5 3 -12
+point w44_0 -6 0 -12
+point w44_1 -6 1.5 -12
+point w44_2 -6 3 -12
+point w45_0 -7.5 0 -12
+point w45_1 -7.5 1.5 -12
+point w45_2 -7.5 3 -12
+point w46_0 -9 0 -12
+point w46_1 -9 1.5 -12
+point w46_2 -9 3 -12
+point w47_0 -10.5 0 -12
+point w47_1 -10.5 1.5 -12
+point w47_2 -10.5 3 -12
+point w48_0 -12 0 -12
+point w48_1 -12 1.5 -12
+point w48_2 -12 3 -12
+point w49_0 -12 0 -10.5
+point w49_1 -12 1.5 -10.5
+point w49_2 -12 3 -10.5
+point w50_0 -12 0 -9
+point w50_1 -12 1.5 -9
+point w50_2 -12 3 -9
+point w51_0 -12 0 -7.5
+point w51_1 -12 1.5 -7.5
+point w51_2 -12 3 -7.5
+point w52_0 -12 0 -6
+point w52_1 -12 1.5 -6
+point w52_2 -12 3 -6
+point w53_0 -12 0 -4.5
+point w53_1 -12 1.5 -4.5
+point w53_2 -12 3 -4.5
+point w54_0 -12 0 -3
+point w54_1 -12 1.5 -3
+point w54_2 -12 3 -3
+point w55_0 -12 0 -1.5
+point w55_1 -12 1.5 -1.5
+point w55_2 -12 3 -1.5
+point w56_0 -12 0 0
+point w56_1 -12 1.5 0
+point w56_2 -12 3 0
+point w57_0 -12 0 1.5
+point w57_1 -12 1.5 1.5
+point w57_2 -12 3 1.5
+point w58_0 -12 0 3
+point w58_1 -12 1.5 3
+point w58_2 -12 3 3
+point w59_0 -12 0 4.5
+point w59_1 -12 1.5 4.5
+point w59_2 -12 3 4.5
+point w60_0 -12 0 6
+point w60_1 -12 1.5 6
+point w60_2 -12 3 6
+point w61_0 -12 0 7.5
+point w61_1 -12 1.5 7.5
+point w61_2 -12 3 7.5
+point w62_0 -12 0 9
+point w62_1 -12 1.5 9
+point w62_2 -12 3 9
+point w63_0 -12 0 10.5
+point w63_1 -12 1.5 10.5
+point w63_2 -12 3 10.5
+
+face w0_2:0,0 w1_2:16,0 w1_1:16,16 w0_1:0,16 texture=stone
+face w0_1:0,16 w1_1:16,16 w1_0:16,32 w0_0:0,32 texture=stone
+face w1_2:16,0 w2_2:32,0 w2_1:32,16 w1_1:16,16 texture=stone
+face w1_1:16,16 w2_1:32,16 w2_0:32,32 w1_0:16,32 texture=stone
+face w2_2:0,0 w3_2:16,0 w3_1:16,16 w2_1:0,16 texture=stone
+face w2_1:0,16 w3_1:16,16 w3_0:16,32 w2_0:0,32 texture=stone
+face w3_2:16,0 w4_2:32,0 w4_1:32,16 w3_1:16,16 texture=stone
+face w3_1:16,16 w4_1:32,16 w4_0:32,32 w3_0:16,32 texture=stone
+face w4_2:0,0 w5_2:16,0 w5_1:16,16 w4_1:0,16 texture=stone
+face w4_1:0,16 w5_1:16,16 w5_0:16,32 w4_0:0,32 texture=stone
+face w5_2:16,0 w6_2:32,0 w6_1:32,16 w5_1:16,16 texture=stone
+face w5_1:16,16 w6_1:32,16 w6_0:32,32 w5_0:16,32 texture=stone
+face w6_2:0,0 w7_2:16,0 w7_1:16,16 w6_1:0,16 texture=stone
+face w6_1:0,16 w7_1:16,16 w7_0:16,32 w6_0:0,32 texture=stone
+face w7_2:16,0 w8_2:32,0 w8_1:32,16 w7_1:16,16 texture=stone
+face w7_1:16,16 w8_1:32,16 w8_0:32,32 w7_0:16,32 texture=stone
+face w8_2:0,0 w9_2:16,0 w9_1:16,16 w8_1:0,16 texture=stone
+face w8_1:0,16 w9_1:16,16 w9_0:16,32 w8_0:0,32 texture=stone
+face w9_2:16,0 w10_2:32,0 w10_1:32,16 w9_1:16,16 texture=stone
+face w9_1:16,16 w10_1:32,16 w10_0:32,32 w9_0:16,32 texture=stone
+face w10_2:0,0 w11_2:16,0 w11_1:16,16 w10_1:0,16 texture=stone
+face w10_1:0,16 w11_1:16,16 w11_0:16,32 w10_0:0,32 texture=stone
+face w11_2:16,0 w12_2:32,0 w12_1:32,16 w11_1:16,16 texture=stone
+face w11_1:16,16 w12_1:32,16 w12_0:32,32 w11_0:16,32 texture=stone
+face w12_2:0,0 w13_2:16,0 w13_1:16,16 w12_1:0,16 texture=stone
+face w12_1:0,16 w13_1:16,16 w13_0:16,32 w12_0:0,32 texture=stone
+face w13_2:16,0 w14_2:32,0 w14_1:32,16 w13_1:16,16 texture=stone
+face w13_1:16,16 w14_1:32,16 w14_0:32,32 w13_0:16,32 texture=stone
+face w14_2:0,0 w15_2:16,0 w15_1:16,16 w14_1:0,16 texture=stone
+face w14_1:0,16 w15_1:16,16 w15_0:16,32 w14_0:0,32 texture=stone
+face w15_2:16,0 w16_2:32,0 w16_1:32,16 w15_1:16,16 texture=stone
+face w15_1:16,16 w16_1:32,16 w16_0:32,32 w15_0:16,32 texture=stone
+face w16_2:0,0 w17_2:16,0 w17_1:16,16 w16_1:0,16 texture=stone
+face w16_1:0,16 w17_1:16,16 w17_0:16,32 w16_0:0,32 texture=stone
+face w17_2:16,0 w18_2:32,0 w18_1:32,16 w17_1:16,16 texture=stone
+face w17_1:16,16 w18_1:32,16 w18_0:32,32 w17_0:16,32 texture=stone
+face w18_2:0,0 w19_2:16,0 w19_1:16,16 w18_1:0,16 texture=stone
+face w18_1:0,16 w19_1:16,16 w19_0:16,32 w18_0:0,32 texture=stone
+face w19_2:16,0 w20_2:32,0 w20_1:32,16 w19_1:16,16 texture=stone
+face w19_1:16,16 w20_1:32,16 w20_0:32,32 w19_0:16,32 texture=stone
+face w20_2:0,0 w21_2:16,0 w21_1:16,16 w20_1:0,16 texture=stone
+face w20_1:0,16 w21_1:16,16 w21_0:16,32 w20_0:0,32 texture=stone
+face w21_2:16,0 w22_2:32,0 w22_1:32,16 w21_1:16,16 texture=stone
+face w21_1:16,16 w22_1:32,16 w22_0:32,32 w21_0:16,32 texture=stone
+face w22_2:0,0 w23_2:16,0 w23_1:16,16 w22_1:0,16 texture=stone
+face w22_1:0,16 w23_1:16,16 w23_0:16,32 w22_0:0,32 texture=stone
+face w23_2:16,0 w24_2:32,0 w24_1:32,16 w23_1:16,16 texture=stone
+face w23_1:16,16 w24_1:32,16 w24_0:32,32 w23_0:16,32 texture=stone
+face w24_2:0,0 w25_2:16,0 w25_1:16,16 w24_1:0,16 texture=stone
+face w24_1:0,16 w25_1:16,16 w25_0:16,32 w24_0:0,32 texture=stone
+face w25_2:16,0 w26_2:32,0 w26_1:32,16 w25_1:16,16 texture=stone
+face w25_1:16,16 w26_1:32,16 w26_0:32,32 w25_0:16,32 texture=stone
+face w26_2:0,0 w27_2:16,0 w27_1:16,16 w26_1:0,16 texture=stone
+face w26_1:0,16 w27_1:16,16 w27_0:16,32 w26_0:0,32 texture=stone
+face w27_2:16,0 w28_2:32,0 w28_1:32,16 w27_1:16,16 texture=stone
+face w27_1:16,16 w28_1:32,16 w28_0:32,32 w27_0:16,32 texture=stone
+face w28_2:0,0 w29_2:16,0 w29_1:16,16 w28_1:0,16 texture=stone
+face w28_1:0,16 w29_1:16,16 w29_0:16,32 w28_0:0,32 texture=stone
+face w29_2:16,0 w30_2:32,0 w30_1:32,16 w29_1:16,16 texture=stone
+face w29_1:16,16 w30_1:32,16 w30_0:32,32 w29_0:16,32 texture=stone
+face w30_2:0,0 w31_2:16,0 w31_1:16,16 w30_1:0,16 texture=stone
+face w30_1:0,16 w31_1:16,16 w31_0:16,32 w30_0:0,32 texture=stone
+face w31_2:16,0 w32_2:32,0 w32_1:32,16 w31_1:16,16 texture=stone
+face w31_1:16,16 w32_1:32,16 w32_0:32,32 w31_0:16,32 texture=stone
+face w32_2:0,0 w33_2:16,0 w33_1:16,16 w32_1:0,16 texture=stone
+face w32_1:0,16 w33_1:16,16 w33_0:16,32 w32_0:0,32 texture=stone
+face w33_2:16,0 w34_2:32,0 w34_1:32,16 w33_1:16,16 texture=stone
+face w33_1:16,16 w34_1:32,16 w34_0:32,32 w33_0:16,32 texture=stone
+face w34_2:0,0 w35_2:16,0 w35_1:16,16 w34_1:0,16 texture=stone
+face w34_1:0,16 w35_1:16,16 w35_0:16,32 w34_0:0,32 texture=stone
+face w35_2:16,0 w36_2:32,0 w36_1:32,16 w35_1:16,16 texture=stone
+face w35_1:16,16 w36_1:32,16 w36_0:32,32 w35_0:16,32 texture=stone
+face w36_2:0,0 w37_2:16,0 w37_1:16,16 w36_1:0,16 texture=stone
+face w36_1:0,16 w37_1:16,16 w37_0:16,32 w36_0:0,32 texture=stone
+face w37_2:16,0 w38_2:32,0 w38_1:32,16 w37_1:16,16 texture=stone
+face w37_1:16,16 w38_1:32,16 w38_0:32,32 w37_0:16,32 texture=stone
+face w38_2:0,0 w39_2:16,0 w39_1:16,16 w38_1:0,16 texture=stone
+face w38_1:0,16 w39_1:16,16 w39_0:16,32 w38_0:0,32 texture=stone
+face w39_2:16,0 w40_2:32,0 w40_1:32,16 w39_1:16,16 texture=stone
+face w39_1:16,16 w40_1:32,16 w40_0:32,32 w39_0:16,32 texture=stone
+face w40_2:0,0 w41_2:16,0 w41_1:16,16 w40_1:0,16 texture=stone
+face w40_1:0,16 w41_1:16,16 w41_0:16,32 w40_0:0,32 texture=stone
+face w41_2:16,0 w42_2:32,0 w42_1:32,16 w41_1:16,16 texture=stone
+face w41_1:16,16 w42_1:32,16 w42_0:32,32 w41_0:16,32 texture=stone
+face w42_2:0,0 w43_2:16,0 w43_1:16,16 w42_1:0,16 texture=stone
+face w42_1:0,16 w43_1:16,16 w43_0:16,32 w42_0:0,32 texture=stone
+face w43_2:16,0 w44_2:32,0 w44_1:32,16 w43_1:16,16 texture=stone
+face w43_1:16,16 w44_1:32,16 w44_0:32,32 w43_0:16,32 texture=stone
+face w44_2:0,0 w45_2:16,0 w45_1:16,16 w44_1:0,16 texture=stone
+face w44_1:0,16 w45_1:16,16 w45_0:16,32 w44_0:0,32 texture=stone
+face w45_2:16,0 w46_2:32,0 w46_1:32,16 w45_1:16,16 texture=stone
+face w45_1:16,16 w46_1:32,16 w46_0:32,32 w45_0:16,32 texture=stone
+face w46_2:0,0 w47_2:16,0 w47_1:16,16 w46_1:0,16 texture=stone
+face w46_1:0,16 w47_1:16,16 w47_0:16,32 w46_0:0,32 texture=stone
+face w47_2:16,0 w48_2:32,0 w48_1:32,16 w47_1:16,16 texture=stone
+face w47_1:16,16 w48_1:32,16 w48_0:32,32 w47_0:16,32 texture=stone
+face w48_2:0,0 w49_2:16,0 w49_1:16,16 w48_1:0,16 texture=stone
+face w48_1:0,16 w49_1:16,16 w49_0:16,32 w48_0:0,32 texture=stone
+face w49_2:16,0 w50_2:32,0 w50_1:32,16 w49_1:16,16 texture=stone
+face w49_1:16,16 w50_1:32,16 w50_0:32,32 w49_0:16,32 texture=stone
+face w50_2:0,0 w51_2:16,0 w51_1:16,16 w50_1:0,16 texture=stone
+face w50_1:0,16 w51_1:16,16 w51_0:16,32 w50_0:0,32 texture=stone
+face w51_2:16,0 w52_2:32,0 w52_1:32,16 w51_1:16,16 texture=stone
+face w51_1:16,16 w52_1:32,16 w52_0:32,32 w51_0:16,32 texture=stone
+face w52_2:0,0 w53_2:16,0 w53_1:16,16 w52_1:0,16 texture=stone
+face w52_1:0,16 w53_1:16,16 w53_0:16,32 w52_0:0,32 texture=stone
+face w53_2:16,0 w54_2:32,0 w54_1:32,16 w53_1:16,16 texture=stone
+face w53_1:16,16 w54_1:32,16 w54_0:32,32 w53_0:16,32 texture=stone
+face w54_2:0,0 w55_2:16,0 w55_1:16,16 w54_1:0,16 texture=stone
+face w54_1:0,16 w55_1:16,16 w55_0:16,32 w54_0:0,32 texture=stone
+face w55_2:16,0 w56_2:32,0 w56_1:32,16 w55_1:16,16 texture=stone
+face w55_1:16,16 w56_1:32,16 w56_0:32,32 w55_0:16,32 texture=stone
+face w56_2:0,0 w57_2:16,0 w57_1:16,16 w56_1:0,16 texture=stone
+face w56_1:0,16 w57_1:16,16 w57_0:16,32 w56_0:0,32 texture=stone
+face w57_2:16,0 w58_2:32,0 w58_1:32,16 w57_1:16,16 texture=stone
+face w57_1:16,16 w58_1:32,16 w58_0:32,32 w57_0:16,32 texture=stone
+face w58_2:0,0 w59_2:16,0 w59_1:16,16 w58_1:0,16 texture=stone
+face w58_1:0,16 w59_1:16,16 w59_0:16,32 w58_0:0,32 texture=stone
+face w59_2:16,0 w60_2:32,0 w60_1:32,16 w59_1:16,16 texture=stone
+face w59_1:16,16 w60_1:32,16 w60_0:32,32 w59_0:16,32 texture=stone
+face w60_2:0,0 w61_2:16,0 w61_1:16,16 w60_1:0,16 texture=stone
+face w60_1:0,16 w61_1:16,16 w61_0:16,32 w60_0:0,32 texture=stone
+face w61_2:16,0 w62_2:32,0 w62_1:32,16 w61_1:16,16 texture=stone
+face w61_1:16,16 w62_1:32,16 w62_0:32,32 w61_0:16,32 texture=stone
+face w62_2:0,0 w63_2:16,0 w63_1:16,16 w62_1:0,16 texture=stone
+face w62_1:0,16 w63_1:16,16 w63_0:16,32 w62_0:0,32 texture=stone
+face w63_2:16,0 w0_2:32,0 w0_1:32,16 w63_1:16,16 texture=stone
+face w63_1:16,16 w0_1:32,16 w0_0:32,32 w63_0:16,32 texture=stone

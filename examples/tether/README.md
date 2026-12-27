@@ -18,6 +18,27 @@ to that side, and with down straight ahead. When it holds, the winch takes in so
 cable at once, unless down is held. Letting go keeps the speed of the swing. The hook
 slips off glass, and breaks drones. Acid sends the robot back to the last beacon.
 
+How it could become a game of an hour, with a story from start to end, is in
+[the design of the whole game](design/README.md). It gives the story away.
+
+## Writing a run down
+
+```bash
+rivet run examples/tether --record run.keys
+```
+
+keeps the buttons of whoever plays in `run.keys`, until the window is closed. When the hook
+is in the machine, the game logs how many frames the robot was under way, and the list gets
+that as a comment. <kbd>F5</kbd> begins again from power on, in `run-2.keys`. The last line
+tells how long the list is, which is what it takes to see the run again:
+
+```bash
+rivet test examples/tether --script run.keys --frames 1893 --shot 1892:end.png
+```
+
+A list counts frames from power on, and fits the machine and the version of the game it was
+made with.
+
 ## The cable
 
 `src/cable.rv` does not simulate a chain. The cable is straight between the corners it is

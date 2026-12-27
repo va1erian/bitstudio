@@ -108,6 +108,8 @@ All from spx `geometrytransformationenginegte.md`.
 | Only faces that are shaded or tinted are dithered, by a pattern of 4x4 | the same, "24bit RGB to 15bit RGB Dithering" |
 | The texture memory of the drawing chip holds 2 KiB; changing the page fills it anew | the same, "Texture Caching"; cost in `psoxide` `gpu.rs`, before `gp0_packet_timing_cost` |
 | Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
+| A face counts what changes across it from its leftmost corner. Of two that are as far left the later counts, but of the first and the third the first | `psoxide` `gpu/raster.rs`, `tri_raster_setup` |
+| A face can be added to what is behind it: bit 1 of its command, and bits 5 and 6 of the page being 1. With a texture, only texels with their highest bit are | spx, the same, "Semi Transparency" |
 | A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
 | Channel 6 makes an empty table, each entry leading to the one below it | the same, "DMA6 - OTC" |
@@ -166,6 +168,15 @@ beside the one of PSoXide. That is 30 to 80 pixels of a picture with one large t
 faces that are only coloured. **The PC, with `rivet-raster`, and PSoXide show the same in every pixel** of the
 40 pictures of a turning crate and gem that were compared (*measured*).
 
+**Two more, found with rooms and fog.** `starpsx-core` adds a face to what is behind it in 8 bits and dithers the
+sum, where the chip dithers first and adds 5 bits: one shade more in a fifth of a foggy picture. And the larger
+a texture is seen, the farther its texels go astray, up to 4 pixels of a texel that is 40 wide. In the six
+rooms that were compared, PSoXide and the PC show the same in every pixel, except that PSoXide does not dither a
+texture that is tinted with exactly `$808080` in every corner. psx-spx knows no such exception. Of three pictures
+of a yard with boards, two are the same, and in one 7 pixels differ on the ground beside the camera, 5 of them by
+one shade. `starpsx-core` agrees with PSoXide on 3 of them, with the PC on 2, and with neither on 2. Why they
+differ is *to check*.
+
 The core has only the first controller. **Pads were tried in PSoXide:** both are read, also with its
 setting for the slow pads of the first consoles, and with one or none plugged in (*measured*).
 
@@ -184,6 +195,9 @@ In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console).
 | Four corners, textured | 130 |
 | Three corners with a colour each; textured | 165; 175 |
 | Four corners with a colour each; textured | 185; 205 |
+| Three corners in the fog; textured | 420; 570 |
+| Four corners in the fog; textured | 590; 660 to 730 |
+| A floor of four corners that is cut on all sides, and drawn in several triangles | 6,500 |
 
 So 1,000 textured faces of four corners that are seen, on 1,000 points, take some 160,000 cycles, which is 14% of the
 time at 30 pictures a second. The room in the list ends first, at 1,638 such faces.

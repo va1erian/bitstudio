@@ -9,17 +9,18 @@ use rivet_syntax::ast::{File, Item};
 use super::Recorded;
 use crate::collect;
 use crate::context::{Context, Symbol};
+use crate::parts::Parts;
 use crate::prune::Renumbering;
 use crate::types::Type;
 
-/// How the debugger shows a value of type `ty`.
+/// How the debugger shows a value of type `ty`, or each part of it.
 pub fn kind(ty: Type) -> Kind {
     match ty {
         Type::Bool => Kind::Bool,
         Type::U8 | Type::U16 | Type::I16 | Type::I32 => Kind::Int,
         // There is never a value to show.
         Type::Unit | Type::Never => Kind::Int,
-        Type::Fix => Kind::Fix,
+        Type::Fix | Type::Vec => Kind::Fix,
         Type::Entity => Kind::Entity,
         Type::Enum(id) => Kind::Enum(id),
         Type::Script => Kind::Script,
@@ -30,6 +31,7 @@ pub fn kind(ty: Type) -> Kind {
         Type::Image => Kind::Asset("image"),
         Type::Map => Kind::Asset("map"),
         Type::Mesh => Kind::Asset("mesh"),
+        Type::Texture => Kind::Asset("texture"),
         Type::Sound => Kind::Asset("sound"),
         Type::Music => Kind::Asset("music"),
         Type::Gradient => Kind::Asset("gradient"),
@@ -92,13 +94,15 @@ fn scripts(cx: &Context<'_>) -> Vec<String> {
 /// The program's own variables that are left.
 fn globals(cx: &Context<'_>, files: &[File], numbers: &Renumbering) -> Vec<GlobalInfo> {
     let mut found = Vec::new();
-    let mut add = |name: String, old: GlobalId, ty: Type| {
-        if let Some(global) = numbers.global(old) {
-            found.push(GlobalInfo {
-                name,
-                global,
-                kind: kind(ty),
-            });
+    let mut add = |name: &str, old: Parts<GlobalId>, ty: Type| {
+        for (name, old) in Parts::named(ty, name).zip(old) {
+            if let Some(global) = numbers.global(old) {
+                found.push(GlobalInfo {
+                    name,
+                    global,
+                    kind: kind(ty),
+                });
+            }
         }
     };
     for item in files.iter().skip(1).flat_map(|f| &f.items) {
@@ -107,10 +111,10 @@ fn globals(cx: &Context<'_>, files: &[File], numbers: &Renumbering) -> Vec<Globa
         };
         let name = &variable.name.text;
         match cx.symbol(name) {
-            Some(Symbol::Global(ty, id, _)) => add(name.clone(), id, ty),
+            Some(Symbol::Global(ty, id, _)) => add(name, id, ty),
             Some(Symbol::Instance(id)) => {
                 for field in &cx.instances[id] {
-                    add(format!("{name}.{}", field.name), field.global, field.ty);
+                    add(&format!("{name}.{}", field.name), field.global, field.ty);
                 }
             }
             _ => {}
@@ -121,10 +125,13 @@ fn globals(cx: &Context<'_>, files: &[File], numbers: &Renumbering) -> Vec<Globa
 
 fn components(cx: &Context<'_>, numbers: &Renumbering) -> Vec<ComponentInfo> {
     let component = |info: &crate::context::ComponentInfo<'_>| {
-        let fields = info.fields.iter().map(|field| FieldInfo {
-            name: field.name.into(),
-            global: numbers.global(field.global),
-            kind: kind(field.ty),
+        let fields = info.fields.iter().flat_map(|field| {
+            let parts = Parts::named(field.ty, field.name).zip(field.global);
+            parts.map(|(name, global)| FieldInfo {
+                name,
+                global: numbers.global(global),
+                kind: kind(field.ty),
+            })
         });
         ComponentInfo {
             name: info.name.into(),
@@ -137,7 +144,7 @@ fn components(cx: &Context<'_>, numbers: &Renumbering) -> Vec<ComponentInfo> {
 
 fn entities(cx: &Context<'_>, numbers: &Renumbering) -> Option<EntityStore> {
     let array = |name| match cx.symbol(name) {
-        Some(Symbol::Global(_, id, _)) => numbers.global(id),
+        Some(Symbol::Global(_, Parts::One(id), _)) => numbers.global(id),
         _ => None,
     };
     Some(EntityStore {

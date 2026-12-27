@@ -1,6 +1,6 @@
 //! Calls: functions, hardware operations and events.
 
-use rivet_mir::{Expr as Mir, FuncId, HalOp, Stmt};
+use rivet_mir::{Expr as Mir, FuncId, HalOp, Kind, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, Name};
 
@@ -29,6 +29,9 @@ impl<'a> Lowerer<'_, 'a> {
         }
         if missing.is_none() && declared::CONSTRUCTORS.contains(&name.text.as_str()) {
             return self.misplaced_asset(name);
+        }
+        if name.text == "vec" && kind == Kind::Space {
+            return self.vec(name, args);
         }
         if name.text == "spawn" {
             return self.spawn(name.span, args);
@@ -74,11 +77,12 @@ impl<'a> Lowerer<'_, 'a> {
         let info = &self.cx.functions[id];
         let (params, ret, func) = (info.params[known.len()..].to_vec(), info.ret, info.id);
         let values = self.arguments(name.span, &name.text, &params, args)?;
-        let args = known.into_iter().chain(values).map(|v| v.expr).collect();
-        Ok(self.emit_call(func, ret, args))
+        let all = known.into_iter().chain(values);
+        let args = all.flat_map(|v| v.parts).collect();
+        self.emit_call(name.span, func, ret, args)
     }
 
-    fn arguments(
+    pub(super) fn arguments(
         &mut self,
         span: Span,
         name: &str,
@@ -89,19 +93,20 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{name}` takes {} values, not {}", params.len(), args.len());
             return self.cx.error(span, message);
         }
-        self.operands(args.iter().zip(params), |l, (arg, ty)| {
-            l.typed(arg, *ty).map(|expr| Value::new(*ty, expr))
-        })
+        self.operands(args.iter().zip(params), |l, (arg, ty)| l.typed(arg, *ty))
     }
 
-    fn emit_call(&mut self, func: FuncId, ret: Type, args: Vec<Mir>) -> Value {
+    fn emit_call(&mut self, span: Span, func: FuncId, ret: Type, args: Vec<Mir>) -> Checked<Value> {
         if ret == Type::Unit {
             self.out.push(Stmt::Call(None, func, args));
-            return Value::unit();
+            return Ok(Value::unit());
         }
         let result = self.local(ret.mir());
         self.out.push(Stmt::Call(Some(result), func, args));
-        Value::new(ret, Mir::Local(result))
+        match ret {
+            Type::Vec => self.given(Mir::Local(result), span),
+            _ => Ok(Value::new(ret, Mir::Local(result))),
+        }
     }
 
     /// The function of the prelude that `name` stands for. Sounds and
@@ -126,7 +131,7 @@ impl<'a> Lowerer<'_, 'a> {
         let id = self.prelude_function(name, span)?;
         let info = &self.cx.functions[id];
         debug_assert_eq!(info.params.len(), args.len());
-        Ok(self.emit_call(info.id, info.ret, args))
+        self.emit_call(span, info.id, info.ret, args)
     }
 
     fn misplaced_asset(&mut self, name: &Name) -> Checked<Value> {
@@ -158,11 +163,11 @@ impl<'a> Lowerer<'_, 'a> {
         debug_assert!(
             values
                 .iter()
-                .map(|v| v.ty.mir())
+                .flat_map(|v| v.parts.as_ref().map(|_| v.ty.mir()))
                 .eq(op.params().iter().copied()),
             "wrong types for {op:?} in the prelude"
         );
-        Ok(self.emit_hal(op, values.into_iter().map(|v| v.expr).collect()))
+        Ok(self.emit_hal(op, values.into_iter().flat_map(|v| v.parts).collect()))
     }
 
     fn emit_hal(&mut self, op: HalOp, args: Vec<Mir>) -> Value {
@@ -182,7 +187,7 @@ impl<'a> Lowerer<'_, 'a> {
             values = values.into_iter().map(|v| self.save(v)).collect();
         }
         for handler in handlers {
-            let args = values.iter().map(|v| v.expr.clone()).collect();
+            let args = values.iter().flat_map(|v| v.parts.clone()).collect();
             self.out.push(Stmt::Call(None, handler, args));
         }
         Ok(Value::unit())

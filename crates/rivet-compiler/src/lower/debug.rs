@@ -13,6 +13,7 @@ use rivet_syntax::ast::{Expr, ExprKind, Name, Query};
 use super::{Local, Lowerer};
 use crate::context::Symbol;
 use crate::debug::{FunctionRecorder, kind};
+use crate::parts::Parts;
 
 impl<'c, 'a> Lowerer<'c, 'a> {
     /// Records what a debugger wants to know of the function.
@@ -69,7 +70,12 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             return;
         };
         let what = match local {
-            Local::Variable { id, ty, .. } => LocalKind::Value(id, kind(ty)),
+            Local::Variable { id, ty, .. } => {
+                for (name, id) in Parts::named(ty, name).zip(id) {
+                    debug.declare(&name, LocalKind::Value(id, kind(ty)));
+                }
+                return;
+            }
             Local::Component {
                 entity, component, ..
             } => LocalKind::Component {

@@ -5,7 +5,7 @@ use rivet_mir::debug::FuncKind;
 use super::debugger::Debugger;
 use super::path::Path;
 use super::value::Variable;
-use super::view::Scope;
+use super::view::{Scope, heads};
 
 /// A function of the program that is running or waits for a call.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,24 +76,24 @@ impl Debugger {
     /// The names that can be seen in a frame of [`Debugger::stack`].
     pub fn locals(&self, frame: usize) -> Vec<Variable> {
         let view = self.view();
-        let Some(scope @ (func, _)) = self.scope(frame) else {
-            return Vec::new();
-        };
-        view.locals(Some(scope))
+        let scope = self.scope(frame);
+        let locals = view.locals(scope);
+        let names = heads(locals.iter().map(|local| local.name.as_str()));
+        names
             .into_iter()
-            .map(|local| {
-                let path = Path::Name(local.name.clone());
-                match view.local(func, local) {
-                    Ok(place) => view.variable(local.name.clone(), path, &place, true),
+            .filter_map(|name| {
+                let path = Path::Name(name.to_owned());
+                Some(match view.local_named(scope, name)? {
+                    Ok(place) => view.variable(name.to_owned(), path, &place, true),
                     // A component that its entity has lost.
                     Err(message) => Variable {
-                        name: local.name.clone(),
+                        name: name.to_owned(),
                         path: path.to_string(),
                         value: message,
                         children: Vec::new(),
                         elements: None,
                     },
-                }
+                })
             })
             .collect()
     }
@@ -101,13 +101,8 @@ impl Debugger {
     /// The program's variables outside functions, structs as groups.
     pub fn globals(&self) -> Vec<Variable> {
         let view = self.view();
-        let mut names: Vec<&str> = Vec::new();
-        for global in &view.table.info.globals {
-            let name = global.name.split('.').next().unwrap_or(&global.name);
-            if !names.contains(&name) {
-                names.push(name);
-            }
-        }
+        let globals = view.table.info.globals.iter();
+        let names = heads(globals.map(|global| global.name.as_str()));
         names
             .into_iter()
             .filter_map(|name| {
