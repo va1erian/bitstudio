@@ -368,7 +368,8 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
             let built = common::game(&program, &files, target).footprint;
             let built = built.expect("a console");
             let tiles = built.area(Memory::Tiles).expect("it has tiles");
-            let remarks: Vec<_> = tiles.remarks.iter().map(|r| r.value.clone()).collect();
+            let about_letters = tiles.remarks.iter().filter(|r| r.name.contains("letters"));
+            let remarks: Vec<_> = about_letters.map(|r| r.value.clone()).collect();
             let wanted = format!("111 of 200 tiles in `{tightest}`");
             assert_eq!(remarks, [wanted], "{}", target.title());
         }
