@@ -27,7 +27,5 @@ fn __frame() {
     __held2 = held2;
     // How long a player takes is what makes numbers random.
     __seed += held + __ticks;
+    __look_around();
 }
-
-// Nothing is placed in a level yet.
-fn __thing_gone(slot: u16) {}

@@ -307,7 +307,11 @@ impl<'a> Lowerer<'_, 'a> {
             && let [level, kind] = args
         {
             let number = Value::constant(Type::U8, self.kind(kind)?);
-            let level = self.typed(level, Type::Map)?;
+            let ty = match self.cx.target.kind() {
+                Kind::Flat => Type::Map,
+                Kind::Space => Type::Level,
+            };
+            let level = Value::new(Type::U16, self.typed(level, ty)?.one());
             return self.call_with(name, id, vec![level, number], &[]);
         }
         if matches!(name.text.as_str(), "part" | "part_over") {

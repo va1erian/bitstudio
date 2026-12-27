@@ -9,7 +9,7 @@
 //! components that some slot of it may have, so a query steps over a whole group in the
 //! time of one slot. That is what makes entities cheap that a query does not want.
 
-use rivet_mir::{BinOp, CmpOp, Expr as Mir, GlobalId, LocalId, LogicOp, Stmt, Ty};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, GlobalId, Kind, LocalId, LogicOp, Stmt, Ty};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Block, Expr, ExprKind, Name, Query};
 
@@ -221,9 +221,25 @@ impl<'a> Lowerer<'_, 'a> {
             let (ty, mutable) = (*ty, false);
             self.bind(&name.text, Local::Variable { id, ty, mutable });
         }
-        let wanted = [Type::Image, Type::U8, Type::I16, Type::I16];
+        let wanted: &[Type] = match self.cx.target.kind() {
+            Kind::Flat => &[Type::Image, Type::U8, Type::I16, Type::I16],
+            Kind::Space => {
+                let Some(first) = look.first() else {
+                    return Ok(());
+                };
+                match self.expr(first, None)?.ty {
+                    Type::Texture => &[Type::Texture, Type::U8, Type::Fix],
+                    _ => &[Type::Mesh, Type::U16],
+                }
+            }
+        };
+        if let Some(more) = look.get(wanted.len()) {
+            let message = "`@place` takes a life, and then a mesh and a yaw, or a texture, a \
+                           frame and a size";
+            return self.cx.error(more.span, message);
+        }
         for (value, ty) in look.iter().zip(wanted) {
-            self.typed(value, ty)?;
+            self.typed(value, *ty)?;
         }
         Ok(())
     }

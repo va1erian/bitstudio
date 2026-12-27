@@ -30,7 +30,7 @@ mod things;
 
 pub use notes::MapNotes;
 use notes::RowNote;
-pub use things::{Life, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Thing};
+pub use things::{Life, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Thing, ThingSpec, words};
 
 use std::fmt::Write as _;
 

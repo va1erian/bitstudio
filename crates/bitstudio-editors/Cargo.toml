@@ -1,6 +1,6 @@
 [package]
 name = "bitstudio-editors"
-description = "BitStudio's asset editors: pixel art and tile maps"
+description = "BitStudio's asset editors: pixel art, tile maps and levels"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,8 @@ arboard.workspace = true
 rivet-assets.workspace = true
 rivet-files.workspace = true
 rivet-mir.workspace = true
+rivet-raster.workspace = true
+rivet-space.workspace = true
 rivet-syntax.workspace = true
 xui-core.workspace = true
 xui-paint.workspace = true

@@ -9,6 +9,7 @@ use rivet_syntax::ast::{File, SoundFile, SoundItem};
 use crate::assets::{self, Graphics, MANIFEST};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
+use crate::levels::Levels;
 use crate::meshes::Meshes;
 use crate::types::Type;
 use crate::{Files, Options, builtins};
@@ -21,7 +22,7 @@ pub fn missing(kind: Kind, owner: &str, word: &str) -> Option<String> {
     (place != kind).then(|| format!("a {} project has no `{owner}{dot}{word}`", kind.title()))
 }
 
-/// Loads the font and the meshes. The assets of a 2D project are reported.
+/// Loads the font, the meshes and the levels. The assets of a 2D project are reported.
 pub fn load<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
@@ -30,14 +31,17 @@ pub fn load<'a>(
 ) -> Graphics {
     let items = trees.iter().flat_map(|f| &f.items);
     let mut meshes = Meshes::default();
+    let mut levels = Levels::new();
     for asset in items.filter_map(declared::asset) {
         match asset.constructor.text.as_str() {
             "mesh" => meshes.declare(cx, files, asset),
             "texture" => meshes.declare_boards(cx, files, asset),
+            "level" => levels.declare(cx, files, asset, &mut meshes),
             _ => refuse(cx, asset),
         }
     }
     constants(cx, &meshes);
+    levels.finish(cx);
     if options.canvas.is_some() {
         let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
     }
@@ -52,8 +56,8 @@ pub fn load<'a>(
         assets: Assets {
             space: Space {
                 glyphs: glyphs.unwrap_or_default(),
-                textures: meshes.textures,
-                meshes: meshes.meshes,
+                textures: meshes.shapes.textures,
+                meshes: meshes.shapes.meshes,
                 blanks: options.blanks(),
             },
             ..Assets::default()
@@ -76,7 +80,7 @@ fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
         }
         numbers
     };
-    let reaches = or_none(meshes.meshes.iter().map(reach).collect(), -1);
+    let reaches = or_none(meshes.shapes.meshes.iter().map(reach).collect(), -1);
     let frames = or_none(meshes.frames.iter().map(|n| i32::from(*n)).collect(), 0);
     let mut declare = |name: &'static str, ty: Type, data: Vec<i32>| {
         let len = data.len() as u16;

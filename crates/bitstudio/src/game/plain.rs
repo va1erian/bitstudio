@@ -66,6 +66,10 @@ impl Engine for Plain {
         self.machine.picture()
     }
 
+    fn left_out(&self) -> bool {
+        self.machine.left_out()
+    }
+
     fn take_log(&mut self) -> Vec<String> {
         self.machine.take_log()
     }

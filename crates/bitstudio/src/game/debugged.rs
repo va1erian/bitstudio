@@ -226,6 +226,10 @@ impl Engine for Debugged {
         self.debugger.picture()
     }
 
+    fn left_out(&self) -> bool {
+        self.debugger.left_out()
+    }
+
     fn take_log(&mut self) -> Vec<String> {
         self.debugger.take_log()
     }

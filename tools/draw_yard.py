@@ -144,6 +144,43 @@ def walls(half: int, high: int) -> str:
     return text
 
 
+def terrace(high: float) -> str:
+    """Stones to stand on, 4 by 4 units, that go down to the ground."""
+    text = f"# A terrace of 4 by 4 units, {high:g} units high.\ntexture stone gfx/wall.png\n\n"
+    line = (-2, 0, 2)
+    for row, z in enumerate(line):
+        for column, x in enumerate(line):
+            text += f"point t{column}_{row} {x} {high:g} {z}\n"
+    around = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+    for column, row in around:
+        text += f"point f{column}_{row} {line[column]} 0 {line[row]}\n"
+    text += "\n"
+    for row in range(2):
+        for column in range(2):
+            corners = ((0, 1, "0,0"), (1, 1, "32,0"), (1, 0, "32,32"), (0, 0, "0,32"))
+            words = [f"t{column + x}_{row + z}:{place}" for x, z, place in corners]
+            text += f"face {' '.join(words)} texture=stone\n"
+    deep = round(high / 3 * 32)
+    for left, right in zip(around, around[1:] + around[:1]):
+        (a, b), (c, d) = left, right
+        text += f"face t{a}_{b}:0,0 t{c}_{d}:32,0 f{c}_{d}:32,{deep} f{a}_{b}:0,{deep} texture=stone\n"
+    return text
+
+
+def ramp(high: float) -> str:
+    """Two units wide and four long, up to where `z` is 2."""
+    text = f"# A ramp that goes up {high:g} units along 4 units of z.\ntexture stone gfx/wall.png\n\n"
+    for name, z, y in (("low", -2, 0), ("half", 0, high / 2), ("top", 2, high)):
+        text += f"point {name}_l -1 {y:g} {z}\npoint {name}_r 1 {y:g} {z}\n"
+    text += "point foot_l -1 0 2\npoint foot_r 1 0 2\n\n"
+    for low, up in (("low", "half"), ("half", "top")):
+        text += f"face {up}_l:0,0 {up}_r:32,0 {low}_r:32,32 {low}_l:0,32 texture=stone\n"
+    deep = round(high / 3 * 32)
+    text += f"face top_l:0,0 low_l:32,{deep} foot_l:0,{deep} texture=stone\n"
+    text += f"face low_r:0,{deep} top_r:32,0 foot_r:32,{deep} texture=stone\n"
+    return text
+
+
 def write(text: str, name: str, *projects: pathlib.Path) -> None:
     for project in projects:
         path = project / "models" / name
@@ -160,6 +197,8 @@ def main() -> None:
     save(wisp(), "wisp.png", YARD)
     write(ground(12, 3), "ground.mesh", YARD)
     write(walls(12, 3), "walls.mesh", YARD)
+    write(terrace(1.5), "terrace.mesh", YARD, WALK)
+    write(ramp(1.5), "ramp.mesh", YARD, WALK)
     write(ground(9, 3), "ground.mesh", WALK)
     write(walls(9, 3), "walls.mesh", WALK)
 

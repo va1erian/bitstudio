@@ -3,55 +3,16 @@
 //! scroll bars, panning and wheel.
 
 use xui_core::geometry::Rect;
-use xui_core::message::{Modifiers, MouseButton};
+use xui_core::message::MouseButton;
 use xui_core::widget::Orientation;
 use xui_core::widget::scrollbar::{Scroll, thumb};
 use xui_core::{Dip, Px};
 
 use crate::map::{Camera, Cell, PointerButton, Spot};
+use crate::widgets::Pointer;
 
 /// The thickness of a scroll bar.
 const BAR: Dip = Dip(12.0);
-
-/// A pointer event on a grid, in the widget's pixels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Pointer {
-    /// A button went down.
-    Down {
-        /// Pixels from the left.
-        x: i32,
-        /// Pixels from the top.
-        y: i32,
-        /// Which button.
-        button: MouseButton,
-    },
-    /// The pointer moved.
-    Move {
-        /// Pixels from the left.
-        x: i32,
-        /// Pixels from the top.
-        y: i32,
-    },
-    /// A button came up.
-    Up,
-    /// The wheel turned: `notch` is 1 away from the user, -1 towards them.
-    Wheel {
-        /// Pixels from the left.
-        x: i32,
-        /// Pixels from the top.
-        y: i32,
-        /// The direction.
-        notch: i32,
-        /// Whether it is the horizontal wheel.
-        horizontal: bool,
-        /// The keys held.
-        modifiers: Modifiers,
-    },
-    /// The pointer left the widget.
-    Leave,
-    /// A drag was interrupted.
-    Cancel,
-}
 
 /// What a pointer event means for the grid's cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

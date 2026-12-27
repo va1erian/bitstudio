@@ -25,11 +25,11 @@ fn a_level_is_written_as_it_was_read() {
     let [drone, sign, robot] = map.things.as_slice() else {
         panic!("{:?}", map.things);
     };
-    assert_eq!((drone.x, drone.y, drone.life), (100, 40, None));
-    assert_eq!(drone.value("dir"), Some("Dir::Up"));
-    assert_eq!(sign.life, Some(Life::Always));
-    assert_eq!(sign.value("what"), Some("\"Go # on\""));
-    assert!(robot.values.is_empty());
+    assert_eq!((drone.x, drone.y, drone.spec.life), (100, 40, None));
+    assert_eq!(drone.spec.value("dir"), Some("Dir::Up"));
+    assert_eq!(sign.spec.life, Some(Life::Always));
+    assert_eq!(sign.spec.value("what"), Some("\"Go # on\""));
+    assert!(robot.spec.values.is_empty());
     // Its comment is about this one alone.
     assert_ne!(sign.copy(), *sign);
     assert_eq!(sign.copy().to_string(), sign.to_string());
@@ -49,17 +49,17 @@ fn the_map_the_art_tools_are_tested_with_is_as_saved() {
 fn what_a_line_cannot_hold_is_refused() {
     let mut thing = Thing::new("door", -5, 20000);
     assert_eq!((thing.x, thing.y), (0, 16384));
-    assert!(thing.set_value("to", Some(" Area::Cave ")));
-    assert!(thing.set_value("says", Some("\"a b\"")));
+    assert!(thing.spec.set_value("to", Some(" Area::Cave ")));
+    assert!(thing.spec.set_value("says", Some("\"a b\"")));
     for value in ["a b", "\"open", "1 # 2", "#", "a\nb"] {
-        assert!(!thing.set_value("to", Some(value)), "{value:?}");
+        assert!(!thing.spec.set_value("to", Some(value)), "{value:?}");
     }
     assert_eq!(
         thing.to_string(),
         "thing door 0 16384 to=Area::Cave says=\"a b\""
     );
-    assert!(thing.set_value("to", None));
-    assert_eq!(thing.value("to"), None);
+    assert!(thing.spec.set_value("to", None));
+    assert_eq!(thing.spec.value("to"), None);
 }
 
 #[test]

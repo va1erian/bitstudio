@@ -185,12 +185,16 @@ impl Index {
     }
 }
 
+/// The types whose values are files or are made of some.
+const ASSETS: [&str; 7] = ["image", "tiles", "map", "stage", "mesh", "texture", "level"];
+
 /// The asset that the value of a `let` declares: `image`, `tiles`, `map`, `stage`,
-/// `mesh` or `texture`.
+/// `mesh`, `texture` or `level`.
 fn asset(variable: &Variable) -> Option<&str> {
     match &variable.value.kind {
-        ExprKind::Call(name, _) if !variable.mutable => Some(name.text.as_str())
-            .filter(|name| ["image", "tiles", "map", "stage", "mesh", "texture"].contains(name)),
+        ExprKind::Call(name, _) if !variable.mutable => {
+            Some(name.text.as_str()).filter(|name| ASSETS.contains(name))
+        }
         _ => None,
     }
 }

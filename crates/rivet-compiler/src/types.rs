@@ -25,6 +25,8 @@ pub enum Type {
     Mesh,
     /// A picture for boards, by the mesh of its first frame.
     Texture,
+    /// A level of a 3D project, by its number.
+    Level,
     Sound,
     Music,
     /// Lines of colours, by their place in the table of `raster.rs`; so is a
@@ -49,6 +51,7 @@ impl Type {
         Some(match name {
             "mesh" if kind == Kind::Space => Type::Mesh,
             "texture" if kind == Kind::Space => Type::Texture,
+            "level" if kind == Kind::Space => Type::Level,
             "vec" if kind == Kind::Space => Type::Vec,
             "bool" => Type::Bool,
             "u8" => Type::U8,

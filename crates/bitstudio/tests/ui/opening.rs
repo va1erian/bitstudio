@@ -47,7 +47,7 @@ impl AssetEditors for Holding {
         Ok(())
     }
 
-    fn open_map(&mut self, _ui: &Ui<Msg>, _file: AssetFile) -> Result<(), String> {
+    fn open_window(&mut self, _ui: &Ui<Msg>, _file: AssetFile) -> Result<(), String> {
         Ok(())
     }
 

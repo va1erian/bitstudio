@@ -549,7 +549,7 @@ targets = ["pc", "snes"]
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
-Levels, sounds and saved games for them are planned.
+Sounds and saved games for them are planned.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -696,6 +696,86 @@ files. Faces with more than four corners are cut, normals are worked out anew, a
 repeat on a face. There is no scale: export with one unit for each of the game's.
 
 A program has at most 256 meshes, with each frame of a `texture` as one, and 256 pictures.
+
+### Levels
+
+`let YARD = level("levels/yard.level");` is a place to be: meshes that stand there, light and fog, and
+[things](#things-in-space). It is a text file:
+
+```text
+# The yard at dusk.
+light 0.5 -0.8 0.4 #ffd6aa #605c80
+fog 4 15
+backdrop #585070
+near 40
+
+mesh ground models/ground.mesh
+mesh crate models/crate.mesh
+
+put ground 0 0 0 behind=3
+put crate -6 0 7.5 yaw=1200 tint=#ffe0c0
+put crate 2 0.5 1 ghost
+
+thing gem 3 0.8 4 phase=9000
+```
+
+- `light`, `fog` and `backdrop` are what `space.light`, `space.fog` and `screen.backdrop` do. What is left out is as in
+  a new program: as bright as it is, clear, and black.
+  The three numbers for the way of light go from -500 to 500.
+- `mesh NAME FILE` names a mesh for the lines below.
+- `put NAME x y z` puts one there. `yaw`, `pitch` and `roll` turn it, and `tint` and `behind` are those of a `Model`.
+  Whoever walks into it is [stopped](#floors-and-walls), but not by a `ghost`. One that is `hidden` stops and is not seen.
+- `thing KIND x y z` places a thing. `near` is how far from the camera things live, 40 if left out.
+- Places are at most 500 units from the middle, with up to three digits after the point. A level has at most 512 meshes
+  put in it and 512 things. `#` and a space begin a comment.
+- What all levels of a program have in common are tables of at most 32 KiB each, for their floors, their walls and the
+  squares that these are found by. That is ten levels with some 320 faces on 68 by 52 units.
+
+| | |
+|---|---|
+| `space.open(LEVEL)` | takes away the level before with its things, and opens this one |
+| `space.close()` | takes away the level and its things; light, fog and backdrop stay |
+
+What was put in a level is drawn as long as it is open and in sight, and is no entity: it takes no room among them and does
+not move. Whatever moves is a thing. Levels are values: `let YARDS: [level; 2] = [FRONT, BACK];`.
+
+### Things in space
+
+They are as [in a map](#things-in-a-level), with an `@place` before the function that makes them. The place is one value:
+
+```text
+@place(GEM) fn gem(at: vec, phase: u16 = 0) -> Entity {
+    spawn(Pos { at: at }, Turn { }, Model { mesh: GEM }, Gem { phase: phase })
+}
+```
+
+- `@place(life, MESH, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
+- Things come and go by themselves around `camera.at`; there is no `things.look`. When the camera jumps, as into a new
+  level, all that is near is there at once. While it walks, 8 things are looked at in each frame, so that one of
+  512 may be a second late.
+- A value in a level has no spaces, unless it is between quotes: `way=vec(0.0,4.0,1.0)`.
+- `things.count(LEVEL, gem)` is how many a level has.
+
+### Floors and walls
+
+Faces of the meshes that are put in a level are what one stands on and is stopped by. Faces that rise by 45° or
+less are floors, steeper ones are walls, and those seen from below are neither.
+
+| | |
+|---|---|
+| `space.floor(at) -> fix` | how high the highest floor is that is not above `at`; -1000 if there is none |
+| `space.slide(from, way, reach, high) -> vec` | where one comes to who goes `way` and stays `reach` away from the walls, sliding along them |
+
+```text
+let knees = space.slide(feet + vec(0.0, 0.4, 0.0), way, 0.7, 1.2);
+feet = vec(knees.x, space.floor(knees), knees.z);
+```
+
+- `slide` looks at the walls between `from.y` and `from.y + high`. Beginning at the knees makes everything below them a step.
+- `reach` is at most 2 units. Nothing is stopped by a mesh that an entity has: compare places, as for what is flat.
+- A wall is upright for `slide`. One that leans stands where it comes out farthest.
+- Both look only at what is in one square of the ground, so that a large level is as fast as a small one.
+  A crowd in one place is not: make what is only to be looked at a `ghost`, and put a simple `hidden` mesh in its stead.
 
 ## Assets
 

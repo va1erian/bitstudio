@@ -4,11 +4,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use rivet_assets::{Life, Map, Picture, Thing};
+use rivet_assets::{Map, Picture, Thing};
 
 use super::pane::CellEvent;
 use super::state::{Guide, State};
-use crate::map::{Area, Catalog, Kind, Placing, PointerButton, Spot, Sprite, Tool, is_there};
+use crate::catalog::{Catalog, Kind, Sprite};
+use crate::map::{Area, Placing, PointerButton, Spot, Tool, is_there};
 use crate::project::sources;
 
 /// The side of the box that stands for a thing without a picture.
@@ -112,7 +113,10 @@ impl Level {
 
     /// Whether the thing at `index` is there while the camera shows `screen`.
     pub(super) fn is_there(&self, map: &Map, index: usize, screen: &Area) -> bool {
-        let life = map.things.get(index).map(|thing| self.catalog.life(thing));
+        let life = map
+            .things
+            .get(index)
+            .map(|thing| self.catalog.life(&thing.spec));
         let place = self.placing.place(map, index);
         life.zip(place)
             .is_some_and(|(life, place)| is_there(place, life, screen, map.margin))
@@ -120,28 +124,7 @@ impl Level {
 
     /// The kind of `thing`, if the program has it.
     pub(super) fn kind_of(&self, thing: &Thing) -> Option<&Kind> {
-        self.catalog.kind(&thing.kind)
-    }
-
-    /// Why the program would refuse `thing`, as far as that can be told here.
-    pub(super) fn problem(&self, thing: &Thing) -> Option<String> {
-        let Some(kind) = self.kind_of(thing) else {
-            return Some(format!("The code has no thing `{}`", thing.kind));
-        };
-        for value in &kind.values {
-            if value.usual.is_none() && thing.value(&value.name).is_none() {
-                return Some(format!("`{}` needs a value", value.name));
-            }
-        }
-        for (name, value) in &thing.values {
-            if !kind.values.iter().any(|known| known.name == *name) {
-                return Some(format!("`{}` has no value `{name}`", kind.name));
-            }
-            if rivet_syntax::parse_value(value).is_err() {
-                return Some(format!("`{name}`: this is not a value"));
-            }
-        }
-        None
+        self.catalog.kind(&thing.spec.kind)
     }
 }
 
@@ -183,7 +166,9 @@ impl State {
     /// Places things of the kind at `index` of the catalog from now on.
     pub(super) fn choose_kind(&mut self, index: usize) {
         if let Some(kind) = self.level.catalog.kinds().get(index) {
-            let same = self.target().is_some_and(|thing| thing.kind == kind.name);
+            let same = self
+                .target()
+                .is_some_and(|thing| thing.spec.kind == kind.name);
             if !same {
                 self.level.placing.next = Some(Thing::new(kind.name.as_str(), 0, 0));
                 self.level.placing.select(None);
@@ -318,14 +303,5 @@ impl State {
         let all = map.things.len();
         let there = (0..all).filter(|&index| self.level.is_there(map, index, &screen));
         (there.count(), all)
-    }
-}
-
-/// What a life means, for people.
-pub(super) fn life_label(life: Life) -> &'static str {
-    match life {
-        Life::Near => "Near the camera, once",
-        Life::Again => "Near the camera, comes back",
-        Life::Always => "Always",
     }
 }

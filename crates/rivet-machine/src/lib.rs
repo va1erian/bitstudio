@@ -76,6 +76,12 @@ pub trait Machine: Send {
     /// The last picture: `width * height` RGBA pixels, row by row.
     fn picture(&self) -> &[u8];
 
+    /// Whether the last picture lacks something that the program drew, as there was no room
+    /// for it. Machines that cannot tell say no.
+    fn left_out(&self) -> bool {
+        false
+    }
+
     /// Moves the sound produced since the last call to the end of `out`:
     /// left and right samples in -1..=1 at [`SAMPLE_RATE`].
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>);

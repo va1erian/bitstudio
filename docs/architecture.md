@@ -28,7 +28,7 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
-| `rivet-space` | Reads `.mesh` and OBJ files, and makes of them and of boards what programs hold |
+| `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
@@ -37,7 +37,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
@@ -88,6 +88,12 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
 which faces are.
+
+**A level is tables and nothing else.** The compiler turns a `.level` into constant tables
+(`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
+makes of the faces, and for each square of the ground the numbers of those one can touch from it. The prelude reads
+them, in `prelude/space/levels.rv` and `touch.rv`, so no backend knows what a level is. Things of maps and of levels
+are read by the same code (`rivet-compiler/src/things/`) and made by the same part of the prelude, `things.rv`.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from
@@ -477,16 +483,21 @@ is run or exported otherwise is the same with and without a debugger.
   a picture to a window and back closes the editor in one place and builds it in
   the other: a `Picture` carries the file and the session (the layers, the undo
   history, the palette, the view) across, and nothing has to be saved for it.
-- **Maps**, and pictures moved out of their tab, have windows of their own
+- **Maps**, levels, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
-  by open maps.
+  by open maps and levels.
 - **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
   The compiler (`things.rs`) checks them against the functions with `@place` and turns
   them into tables sorted by x, which `prelude/things.rv` walks as the camera
   moves. The map editor reads the same functions with the parser alone
-  (`map/catalog.rs`), so that it shows kinds even while other code has mistakes,
+  (`catalog/`), so that it shows kinds even while other code has mistakes,
   and works out their pictures from constants. Its camera tool decides who is there
   by the rule of the prelude, for things that have not moved.
+- **The level editor** draws with `rivet-raster`, the same code that draws the PC's
+  games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
+  fog. So its count of the list of faces is that of a game. `level/` is the editor without
+  widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
+  has the widgets. A level that cannot be read opens as text, at the line that is wrong.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`

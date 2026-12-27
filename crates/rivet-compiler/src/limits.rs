@@ -44,8 +44,12 @@ pub fn tables(cx: &mut Context<'_>) {
                 4 => "the gradients and waves",
                 _ if table.name == "__STEPS" => "the sounds",
                 _ if table.name.starts_with("__THING") || table.name == "__LEVELS" => {
-                    "the things of the maps"
+                    "the things of the levels"
                 }
+                _ if table.name.starts_with("__PIECE") => "the meshes put in the levels",
+                _ if table.name.starts_with("__FLOOR") => "the floors of the levels",
+                _ if table.name.starts_with("__WALL") => "the walls of the levels",
+                _ if table.name.starts_with("__SQUARE") => "the squares of the levels",
                 _ => &table.name,
             })
         });

@@ -1,0 +1,30 @@
+# The yard: a wall around 18 by 18 units of grass.
+light 0.5 -0.8 0.4 #fff4dc #6e7387
+fog 8 24
+backdrop #96bee6
+
+mesh ground models/ground.mesh
+mesh walls models/walls.mesh
+mesh crate models/crate.mesh
+mesh terrace models/terrace.mesh
+mesh ramp models/ramp.mesh
+
+# `behind`, as the ground would hide the feet of what stands on it.
+put ground 0 0 0 behind=3
+put walls 0 0 0
+put crate -4 0 3 yaw=1000
+put crate 5 0 -2 yaw=4000
+
+# Up here one can see all of it.
+put terrace 7 0 7
+put ramp 7 0 3
+
+thing tree 0.5 0 6.5 high=4.5
+thing tree -6.5 0 -4 high=3.5
+thing tree -6.5 0 6.5
+
+thing gem 0 0.8 0
+thing gem 7 2.3 7
+
+# Where one begins.
+thing walker 0 0 -7

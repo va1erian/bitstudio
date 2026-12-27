@@ -1,0 +1,48 @@
+// ---- Things near the camera ----
+
+// How far around the camera things live, along `x` and along `z`.
+let mut __near: fix = 0.0;
+
+// The camera when it last looked, and whether it did.
+let mut __eye: vec = vec(0.0, 0.0, 0.0);
+let mut __eye_open: bool = false;
+
+// Puts the things of a level on their places.
+fn __open_things(level: u16) {
+    __near = (__begin_things(level) as fix) * 0.015625;
+    __eye_open = false;
+}
+
+// Makes what comes near the camera and takes away what is far, a few in each frame, unless
+// the camera jumped. A level has at most 512 things, which are all checked in 64 frames.
+fn __look_around() {
+    if !__THINGS || __first_thing == __end_thing { return; }
+    let way = __camera_at - __eye;
+    let jumped = !__eye_open || way.x.abs() > 2.0 || way.z.abs() > 2.0;
+    __eye_open = true;
+    __eye = __camera_at;
+    if jumped {
+        // First those of the place before go, so that there is room for the new ones.
+        for slot in 0..__ENTITIES { __check_slot(slot); }
+        for i in __first_thing..__end_thing { __check_thing(i); }
+        return;
+    }
+    for n in 0..8 {
+        if __next_thing >= __end_thing { __next_thing = __first_thing; }
+        __check_thing(__next_thing);
+        __next_thing += 1;
+        __check_next_slot();
+    }
+}
+
+fn __is_near(x: fix, z: fix) -> bool {
+    (x - __eye.x).abs() < __near && (z - __eye.z).abs() < __near
+}
+
+fn __place_is_near(i: u16) -> bool {
+    __is_near(__THING_X[i], __THING_Z[i])
+}
+
+fn __entity_is_near(e: Entity) -> bool {
+    e.has(Pos) && __is_near(e[Pos].at.x, e[Pos].at.z)
+}

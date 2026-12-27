@@ -62,7 +62,7 @@ fn what_only_2d_projects_have_is_reported() {
         ("canvas.clear();", "canvas"),
         ("save.erase(0);", "save"),
         ("screen.fade(3);", "screen.fade"),
-        ("log(things.width as i32);", "things"),
+        ("things.look(0, 0);", "things.look"),
         ("spawn(Sprite { });", "Sprite"),
         ("for (Depth) { }", "Depth"),
         ("play(1);", "play"),

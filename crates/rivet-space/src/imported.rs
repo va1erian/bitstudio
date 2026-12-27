@@ -1,9 +1,8 @@
 //! Meshes from other programs, `mesh("models/tree.obj")`: an OBJ file, the files with its
 //! materials, and the pictures that those name.
 
-use rivet_space::{Error, Library, Material, Mesh, Obj};
-
-use crate::Files;
+use crate::shapes::Files;
+use crate::{Error, Library, Material, Mesh, Obj};
 
 /// Whether a path is that of an OBJ file. Everything else is a `.mesh`.
 pub fn is_obj(path: &str) -> bool {
@@ -14,7 +13,7 @@ pub fn is_obj(path: &str) -> bool {
 /// The mesh in the `text` of the OBJ file at `path`. `size` finds the width and height of
 /// a picture by its path in the project.
 pub fn mesh(
-    files: &dyn Files,
+    files: Files<'_>,
     path: &str,
     text: &str,
     size: impl FnMut(&str) -> Result<[u16; 2], String>,
@@ -32,9 +31,9 @@ pub fn mesh(
 }
 
 /// The materials of a library, with the paths of their pictures as the project has them.
-fn materials(files: &dyn Files, path: &str, library: &Library) -> Result<Vec<Material>, String> {
+fn materials(files: Files<'_>, path: &str, library: &Library) -> Result<Vec<Material>, String> {
     let path = beside(path, &library.name.replace('\\', "/"));
-    let bytes = files.read(&path);
+    let bytes = files(&path);
     let bytes = bytes.map_err(|reason| format!("cannot read `{path}`: {reason}"))?;
     let materials = Material::parse_all(&String::from_utf8_lossy(&bytes));
     let mut materials = materials.map_err(|problem| format!("`{path}`, {problem}"))?;

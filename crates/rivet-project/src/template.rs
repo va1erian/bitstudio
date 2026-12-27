@@ -43,11 +43,11 @@ pub const TEMPLATES: &[Template] = &[
     Template {
         id: "walk",
         title: "3D walk",
-        about: "A yard to walk around in, with trees, crates and a gem to find.",
+        about: "A yard to walk around in, with trees, crates and gems to find.",
         kind: Kind::Space,
         files: files!(
-            "walk": "src/main.rv", "models/ground.mesh", "models/walls.mesh",
-            "models/crate.mesh", "models/gem.obj", "models/gem.mtl", "gfx/grass.png",
+            "walk": "src/main.rv", "levels/yard.level", "models/ground.mesh",
+            "models/walls.mesh", "models/crate.mesh", "models/terrace.mesh", "models/ramp.mesh", "models/gem.obj", "models/gem.mtl", "gfx/grass.png",
             "gfx/wall.png", "gfx/crate.png", "gfx/tree.png"
         ),
     },

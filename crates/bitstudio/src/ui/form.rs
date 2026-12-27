@@ -32,6 +32,8 @@ pub enum Purpose {
     NewPicture,
     /// Create a map from name, size and tile set.
     NewMap,
+    /// Create a level from a name.
+    NewLevel,
     /// Rename this file.
     Rename(String),
     /// Give a song, an effect or an instrument another name.
