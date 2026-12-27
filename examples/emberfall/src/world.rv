@@ -221,6 +221,8 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     stepping = false;
     here = area;
     burning = area == Area::Hearthrow && is(Flag::VailComes);
+    // Its place among the entities is soon somebody else's.
+    flame = none;
     things.clear();
     for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
