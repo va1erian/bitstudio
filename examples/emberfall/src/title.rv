@@ -73,9 +73,10 @@ let AIR: i16 = 10;
 let AIR_X: [i16; 10] = [12, 40, 71, 98, 126, 151, 175, 201, 228, 246];
 let AIR_SPEED: [i16; 10] = [5, 8, 6, 9, 5, 7, 10, 6, 8, 5];
 let AIR_START: [i16; 10] = [30, 190, 110, 10, 150, 70, 210, 130, 50, 170];
-// The mouth of the volcano.
-let MOUTH_X: i16 = LEFT * 8 + 138;
-let MOUTH_Y: i16 = 82;
+// The middle of the mouth of the volcano, and of the picture of a spark.
+let MOUTH_X: i16 = LEFT * 8 + 150;
+let MOUTH_Y: i16 = 92;
+let SPARK_MIDDLE: i16 = 7;
 let STONES: i16 = 4;
 let STONE_FRAMES: i16 = 48;
 
@@ -94,7 +95,7 @@ system burn_title if blaze.on {
         let age = (time + i * 13) % STONE_FRAMES;
         let across = (i * 2 - 3) * age / 6;
         let up = age * 2 - age * age / 20;
-        screen.draw(EFFECTS, SPARK, MOUTH_X + across - 8, MOUTH_Y - up - 8, 0);
+        screen.draw(EFFECTS, SPARK, MOUTH_X + across - SPARK_MIDDLE, MOUTH_Y - up - SPARK_MIDDLE, 0);
     }
 }
 

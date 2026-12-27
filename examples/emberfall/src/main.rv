@@ -73,7 +73,7 @@
 //
 // Everywhere
 // ui.rv       windows, messages and choices
-// pads.rv     the buttons, and a second player
+// pads.rv     the buttons and their names, and a second player
 // crystal.rv  the crystals at which a journey is saved
 // save.rv     saved games: what is kept, and where it goes on
 // slots.rv    the list of saved journeys, at a crystal and on the title

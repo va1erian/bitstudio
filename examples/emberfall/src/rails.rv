@@ -62,7 +62,7 @@ enum Call {
 }
 let CALLS: [text; 16] = [
     "Rock! JUMP!", "Heads DOWN!", "Bats! Heads DOWN!", "No rails! JUMP!", "UP! Take the UPPER ones!",
-    "DOWN! The LOWER ones!", "A jumps, B ducks. Easy.", "Two of them! JUMP! JUMP!", "And DOWN!",
+    "DOWN! The LOWER ones!", if target.snes { "B jumps, A ducks. Easy." } else { "A jumps, B ducks. Easy." }, "Two of them! JUMP! JUMP!", "And DOWN!",
     "DOWN! Down, down, down!", "No! UP! I meant UP! Sorry!", "JUMP!", "The end! Hold on to something!",
     "UP or DOWN, before the board!", "Faster now! Hold on!", "Shiny! Take that along!",
 ];
@@ -185,7 +185,11 @@ fn words_before(part: i16) {
         0 => {
             talk("Lyra", "Where are the brakes?");
             talk("Marn", "Bolt took them out to clean them. In the spring.");
-            talk("Marn", "I shout, you do. A is jump. B is heads down. Get in!");
+            talk("Marn", if target.snes {
+                "I shout, you do. B is jump. A is heads down. Get in!"
+            } else {
+                "I shout, you do. A is jump. B is heads down. Get in!"
+            });
         }
         1 => {
             talk("Bran", "That was the whole way?");
