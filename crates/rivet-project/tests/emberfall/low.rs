@@ -165,3 +165,22 @@ fn the_ushers_give_up() {
         for i in 0..USHERS { log(glances.count[i] as i32); }";
     assert_eq!(numbers(script, 4, Button::Left), [0; 4]);
 }
+
+/// Low Harbour opens when both cities before it are done, whichever was the first.
+#[test]
+fn the_boat_sails_there_after_both_cities() {
+    let sails = "log(sails_to(Harbour::LowHarbour as i16) as i32);";
+    for (first, second) in [("OsterDone", "LetterRead"), ("LetterRead", "OsterDone")] {
+        let script = format!("{sails} set(Flag::{first}); {sails} set(Flag::{second}); {sails}");
+        assert_eq!(numbers(&script, 3, Button::A), [0, 0, 1], "{first} first");
+    }
+}
+
+/// Whoever believes everything wins from the cousin of Rook, too, sooner or later.
+#[test]
+fn cormorant_loses_his_die() {
+    let script = "party.size = 3; ready(2); party.gold = 9000; house = CORMORANTS; lights_on();
+        enter_area(Area::Cabin, 6, 8, Dir::Up); wait(2);
+        while !is(Flag::CormorantBeaten) { cormorant(); } log(is(Flag::CormorantBeaten) as i32);";
+    assert_eq!(numbers(script, 1, Button::A), [1]);
+}
