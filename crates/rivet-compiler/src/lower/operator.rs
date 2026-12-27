@@ -39,20 +39,25 @@ fn kind(op: Binary) -> Kind {
     }
 }
 
-/// Whether an expression is made of whole numbers only, and so takes the type
-/// of what it is combined with.
-pub(super) fn adapts(expr: &Expr) -> bool {
-    match &expr.kind {
-        ExprKind::Int(_) => true,
-        ExprKind::Unary(Unary::Neg, a) => adapts(a),
-        ExprKind::Binary(op, a, b) => {
-            matches!(kind(*op), Kind::Arithmetic(_)) && adapts(a) && adapts(b)
-        }
-        _ => false,
-    }
-}
-
 impl<'a> Lowerer<'_, 'a> {
+    /// Whether an expression is made only of whole numbers that are known when the
+    /// program is built, written out or the length of an array, and so takes the
+    /// type of what it is combined with.
+    pub(super) fn adapts(&mut self, expr: &'a Expr) -> bool {
+        match &expr.kind {
+            ExprKind::Int(_) => true,
+            ExprKind::Method(value, name, args) => {
+                // A problem found here is reported again when `expr` is lowered.
+                matches!(self.known_len(value, name, args), Ok(Some(_)))
+            }
+            ExprKind::Unary(Unary::Neg, a) => self.adapts(a),
+            ExprKind::Binary(op, a, b) => {
+                matches!(kind(*op), Kind::Arithmetic(_)) && self.adapts(a) && self.adapts(b)
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn unary(
         &mut self,
         op: Unary,
@@ -62,6 +67,13 @@ impl<'a> Lowerer<'_, 'a> {
         // -32768 is an `i16` although 32768 is not.
         if let (Unary::Neg, ExprKind::Int(value)) = (op, &operand.kind) {
             return self.negative(operand.span, -value, want);
+        }
+        // Nor does a length wrap round, to another number than the one written.
+        if let (Unary::Neg, ExprKind::Method(array, name, args)) = (op, &operand.kind)
+            && let Some(len) = self.known_len(array, name, args)?
+        {
+            let want = want.filter(|ty| ty.is_number());
+            return self.negative(operand.span, -i64::from(len), want);
         }
         let value = self.expr(operand, want)?;
         let ty = value.ty;
@@ -116,7 +128,7 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Lowers both operands, letting whole numbers take the other's type.
     fn pair(&mut self, a: &'a Expr, b: &'a Expr, want: Option<Type>) -> Checked<(Value, Value)> {
-        if adapts(a) && !adapts(b) {
+        if self.adapts(a) && !self.adapts(b) {
             // Order does not matter: `a` is only numbers.
             let right = self.expr(b, want)?;
             let hint = if right.ty == Type::Tile {
