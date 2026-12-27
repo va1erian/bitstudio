@@ -28,12 +28,13 @@ const STEPS: [(i32, i32, Button); 4] = [
     (1, 0, Button::Right),
 ];
 
-/// A party after chapter 6, as strong as the bot needs it: it only strikes, and never heals.
+/// A party after chapter 6, without the flags of later chapters, as strong as the bot needs it: it only strikes, and never heals.
 fn in_chapter(opening: &str) -> Bot {
     chapter(&format!(
         "for i in 0..3 {{ hero.xp[i] = 20000; hero.weapon[i] = Item::OldIce; hero.armor[i] = Item::WhiteCoat; }}
         for flag in 0..flags.len() {{ flags[flag] = flag < Flag::HearthSeen as i16; }}
-        flags[Flag::Never] = false; flags[Flag::FiresOut] = false; flags[Flag::Relit] = false;
+        flags[Flag::Never] = false; flags[Flag::TalkedOfPage] = false; flags[Flag::ReceiptsTorn] = false;
+        for flag in Flag::FiresOut as i16..Flag::LowSeen as i16 {{ flags[flag] = false; }}
         chapter = 6; {opening}"
     ))
 }
@@ -152,7 +153,10 @@ fn who_waits_at_the_top_puts_out_every_fire() {
     go_to_the_top(&mut bot);
     bot.wait(60);
     bot.go_on();
-    assert!(bot.is_at(Place(Area::Village, 21, 17)), "nobody came home");
+    assert!(
+        bot.is_at(Place(Area::Landing, 15, 18)),
+        "chapter 8 does not begin"
+    );
 }
 
 /// From every cell on which one can stop on the ice, a way leads on, and one back.
