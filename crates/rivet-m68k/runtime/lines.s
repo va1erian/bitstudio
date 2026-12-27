@@ -19,18 +19,6 @@ line_lists  equ line_ram+3*LINE_BYTES
 LIST_BYTES  equ 2+4*(LINES+1)
 NO_MORE     equ $8AFF
 
-; Where in a line a division has to wait for its end (src/line_ends.rs), and where
-; that is over: just behind the interrupt, at $A5. An instruction that ends more than
-; 40 cycles after that makes its colour late (measured). `divu` takes up to 140
-; cycles and `divs` 158 (M68000 User's Manual, "Instruction Execution Times"), with
-; some 25 for the operand, the look at the counter and the refresh of memory. A step
-; of the counter is 16/7 cycles, and the rest is for the Z80, which stops the 68000
-; for 10 cycles whenever it reads the ROM: for a drum, once in some 65 cycles
-; (z80_drum.s). Earlier than this makes no fewer lines late (measured).
-DIVU_WAITS  equ $60
-DIVS_WAITS  equ $52
-LINE_ENDED  equ $A6
-
 rt_lines_used  equ rt_base+$406 ; byte: a bit for each channel ever written
 rt_lines_new   equ rt_base+$407 ; byte: those to present
 rt_line_list   equ rt_base+$408 ; long: the list shown, or 0

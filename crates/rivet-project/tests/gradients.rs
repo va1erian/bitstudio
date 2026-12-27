@@ -25,11 +25,21 @@ const SOURCE: &str = r#"
 
 /// A recording that goes on all the time beside a drum, for which the Z80 reads the ROM
 /// more often than for anything else.
-const SOUNDS: &str = "
+const RECORDINGS: &str = "
     instrument HELD { sample { file: \"held.wav\" } }
     instrument DRUM { note: \"C4\", sample { file: \"drum.wav\" } }
     music TUNE { speed: 2, track { instrument: HELD, volume: 12, notes: \"A4 C5 E5 -\" }
                  track { instrument: DRUM, volume: 12, notes: \"C4 C4 C4 C4\" } }";
+
+/// Music for which the Z80 reads nothing.
+const TONES: &str = "
+    music TUNE { speed: 2, track { instrument: bass, volume: 12, notes: \"A2 - E2 -\" } }";
+
+/// The divisions that take a 68000 the longest: those with a small quotient.
+const DIVISIONS: [&str; 2] = [
+    "for i in 0..150 { sum += (0 - time as i16 - i) / 30011; }",
+    "for i in 0..150 as u16 { whole += (time + i) / 60001; }",
+];
 
 /// Whether each line has one colour from edge to edge.
 fn plain(machine: &dyn Machine) -> bool {
@@ -50,11 +60,11 @@ fn tone(root: Option<u16>) -> Vec<u8> {
 }
 
 /// How many of 1080 pictures have a line that begins in the colour of another.
-fn dots(work: &str) -> usize {
+fn dots(work: &str, sounds: &str) -> usize {
     let mut files = Unsaved::new();
     files.insert("held.wav".into(), tone(Some(69 * 16)));
     files.insert("drum.wav".into(), tone(None));
-    files.insert("src/sound.snd".into(), SOUNDS.into());
+    files.insert("src/sound.snd".into(), sounds.into());
     let mut machine = machine(&SOURCE.replace("WORK", work), &files, Target::MegaDrive);
     let mut dots = 0;
     for frame in 0..1140 {
@@ -66,15 +76,18 @@ fn dots(work: &str) -> usize {
     dots
 }
 
-/// The divisions that take a 68000 the longest: those with a small quotient.
+#[test]
+fn divisions_leave_the_lines_alone() {
+    for work in DIVISIONS {
+        assert_eq!(dots(work, TONES), 0, "{work}");
+    }
+}
+
 #[test]
 fn divisions_beside_recordings_leave_the_lines_alone() {
-    for work in [
-        "for i in 0..150 { sum += (0 - time as i16 - i) / 30011; }",
-        "for i in 0..150 as u16 { whole += (time + i) / 60001; }",
-    ] {
+    for work in DIVISIONS {
         // Recordings alone make one or two (docs/language.md, "What it costs").
-        let dots = dots(work);
+        let dots = dots(work, RECORDINGS);
         assert!(dots <= 4, "{dots} of 1080 pictures have dots: {work}");
     }
 }
