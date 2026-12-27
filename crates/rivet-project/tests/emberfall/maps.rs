@@ -212,3 +212,16 @@ fn chests_and_ways_of_the_lands_can_be_reached() {
         }
     }
 }
+
+/// A chest in a wall is seen and never opened.
+#[test]
+fn every_chest_stands_on_open_ground() {
+    let mut walled = Vec::new();
+    for map in maps() {
+        let chests = map.things.iter().filter(|thing| thing.name == "treasure");
+        for chest in chests.filter(|chest| !map.open.contains(&chest.at)) {
+            walled.push(format!("{}: {:?}", map.name, chest.at));
+        }
+    }
+    assert!(walled.is_empty(), "{walled:?}");
+}
