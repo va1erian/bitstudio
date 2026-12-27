@@ -79,7 +79,8 @@ rt_canvas_top  equ rt_base+$420 ; words: the rows of the shape being given
 rt_canvas_bottom equ rt_base+$422
 rt_canvas_rows equ rt_base+$424 ; long: rows of the last picture's cells still to send,
 rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed rows
-rt_canvas_free equ rt_base+$42C ; word: nonzero while a blank may send tiles by itself
+rt_canvas_free equ rt_base+$42C ; word: 1 while a blank may send tiles by itself and looks
+                        ; at the pads, -1 while it only looks, 0 in hal_end_frame
 rt_uploads   equ rt_base+$42E   ; word, with `at_blank`: nonzero while this blank or the next is for uploads
 rt_canvas_cut  equ rt_base+$42A ; word: whether the shape goes over the left or right edge
 rt_sample_owner equ rt_base+$430 ; word: the voice whose sample is played,
@@ -87,6 +88,8 @@ rt_drum_owner equ rt_base+$434 ; word: and the one whose drum is
 rt_ym_head equ rt_base+$432    ; byte: where the Z80's queue is filled
 rt_last_look equ rt_base+$436  ; long: what a sprite table entry has of rt_last_piece
                         ; between its place: size, no link, attributes
+rt_presses   equ rt_base+$43C   ; two words: what went down, and no turn has seen
+rt_turn      equ rt_base+$440   ; two words: what hal_pad gives in this turn
 
 ; A voice record.
 V_VOL   equ 0

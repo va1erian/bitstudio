@@ -242,8 +242,11 @@ pub enum HalOp {
     /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
     /// the picture off while they are copied. Takes some frames.
     Stage,
-    /// `(player U8) -> U16`: buttons held, sampled by `EndFrame`: up 1, down 2,
-    /// left 4, right 8, A 16, B 32, C 64, Start 128.
+    /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
+    /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128. On
+    /// the consoles a button also counts as held for one turn if it was down only
+    /// between two `EndFrame`s, and one that was let go and pressed again between
+    /// them counts as up for a turn first.
     Pad,
     /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
     /// The first volume above 0 strikes a note with an instrument of

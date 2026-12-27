@@ -3,20 +3,63 @@ hal_pad:
     move.w (rt_args).w,d0
     andi.w #1,d0
     add.w d0,d0
-    lea (rt_pads).w,a0
+    lea (rt_turn).w,a0
     move.w (a0,d0.w),d0
+    rts
+
+; At the end of a turn: what hal_pad gives in the next one, the buttons held now and
+; those that were down since the last turn, however shortly. One that went up and down
+; again is given as up first, so that the program sees it go down, and waits a turn.
+take_pads:
+    lea (rt_turn).w,a0
+    lea (rt_presses).w,a1
+    jsr .one                            ; then the second pad
+.one:
+    move.w (a1),d0
+    move.w d0,d1
+    and.w (a0),d1                       ; down again, but still given as held
+    eor.w d1,d0
+    eor.w d0,(a1)+                      ; only what is taken is cleared
+    or.w rt_pads-rt_presses-2(a1),d0
+    not.w d1
+    and.w d1,d0
+    move.w d0,(a0)+
+    rts
+
+; Looked at just before a blank too, so that no press of a frame fits between two
+; looks: the ones at the ends of hal_end_frame may be more than a frame apart.
+look_before_blank:
+; if samples
+    jsr take_z80                        ; what it reads from the ROM would disturb this
+; end if
+    jsr read_pads
+; if samples
+    move.w #0,(Z80_BUSREQ).l
+; end if
     rts
 
 ; Three-button pads (jgenesis genesis-core/src/input.rs): with TH high the
 ; port reads C B right left down up, with TH low start A 0 0 down up; a held
 ; button reads 0.
+;
+; Both pads are looked at in every frame, by hal_end_frame or the vertical interrupt,
+; and what has gone down since the last look is added to rt_presses. Changes d0-d2 and
+; a0.
 read_pads:
     lea (IO_DATA1).l,a0
     jsr read_pad
+    move.w (rt_pads).w,d1
     move.w d0,(rt_pads).w
+    not.w d1
+    and.w d1,d0
+    or.w d0,(rt_presses).w
     lea (IO_DATA2).l,a0
     jsr read_pad
+    move.w (rt_pads+2).w,d1
     move.w d0,(rt_pads+2).w
+    not.w d1
+    and.w d1,d0
+    or.w d0,(rt_presses+2).w
     rts
 
 read_pad:

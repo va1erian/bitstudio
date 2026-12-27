@@ -760,7 +760,8 @@ looking for things is spread over some frames, so leave the margin some room.
 ## Input
 
 `pad.left`, `pad.right`, `pad.up`, `pad.down`, `pad.a`, `pad.b`, `pad.c` and
-`pad.start` are true while held; `pad.pressed.a` is true for the first frame.
+`pad.start` are true while held; `pad.pressed.a` is true in the first turn of the
+program that sees it. A press shorter than a long turn is seen too.
 `pad2` is the second pad.
 
 ## Saved games

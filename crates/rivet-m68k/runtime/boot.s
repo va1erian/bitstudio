@@ -61,6 +61,7 @@ start:
     jsr sound_init
     jsr game_init
     move.w #VDP_SHOW,(VDP_CTRL).l       ; display, V interrupt, DMA, mode 5
+    move.w #-1,(rt_canvas_free).w       ; the first turn's blanks look at the pads
     move.w #$2300,sr
     jsr game_entry
     bra crash
@@ -94,13 +95,20 @@ vblank:
 ; end if
 ; if blanks
     tst.w (rt_uploads).w                ; hal_end_frame waits, and has no time to lose
-    bne hblank
+    bne vblank_uploading
 ; end if
     tst.w (rt_canvas_free).w
-    beq .sent
+    beq .sent                           ; hal_end_frame looks at the pads itself
+    ; A turn that goes on: the pads are looked at here, or a short press would be
+    ; missed. Once the Z80 takes nothing from the ROM, which would disturb it.
+    movem.l d0-d2/a0,-(sp)
 ; if samples
     jsr z80_looks_away
 ; end if
+    jsr read_pads
+    movem.l (sp)+,d0-d2/a0
+    tst.w (rt_canvas_free).w
+    bmi .sent
     jsr send_canvas_meanwhile
 .sent:
 ; if blanks
@@ -109,6 +117,19 @@ vblank:
 ; end if
 hblank:
     rte
+; if blanks
+; A stage that is loading takes blanks too, and only the pads are looked at.
+vblank_uploading:
+    tst.w (rt_canvas_free).w
+    bpl hblank
+    movem.l d0-d2/a0,-(sp)
+; if samples
+    jsr z80_looks_away
+; end if
+    jsr read_pads
+    movem.l (sp)+,d0-d2/a0
+    rte
+; end if
 
 ; if blanks
 ; Calls the program's function for blanks, from wherever the program is: as if

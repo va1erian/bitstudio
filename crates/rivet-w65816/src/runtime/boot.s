@@ -136,6 +136,10 @@ nmi:
     beq @done
     jsr.w send_canvas_meanwhile
 @done:
+    lda.l $7E0000+PADS_MINE
+    bne @pads_read
+    jsr.w collect_pads
+@pads_read:
     pla
     rti
 

@@ -19,6 +19,8 @@ rt_end_frame:
     lda.b OAM_NEXT
     sta.b OAM_SHOWN
 
+    lda #1
+    sta.w PADS_MINE
     lda.b FRAME
 @wait:
     cmp.b FRAME
@@ -68,6 +70,7 @@ rt_end_frame:
 @rows_done:
     jsr.w read_pads
     plb
+    jsr.w take_pads
     jsr.w empty_sent_list
     jsr.w place_canvas
 
@@ -299,7 +302,59 @@ row_vram:
     .word $4000, $4020, $4040, $4060, $4080, $40A0, $40C0, $40E0, $4100, $4120, $4140, $4160, $4180, $41A0, $41C0, $41E0
     .word $4200, $4220, $4240, $4260, $4280, $42A0, $42C0, $42E0, $4300, $4320, $4340, $4360, $4380, $43A0, $43C0, $43E0
 
-; Reads both pads into the portable bit order. The automatic read has started
+; At the end of a turn: what rt_pad gives in the next one, the buttons held now and
+; those that were down since the last turn, however shortly. One that went up and down
+; again is given as up first, so that the program sees it go down, and waits a turn.
+take_pads:
+    ldx #0
+    jsr.w @one
+    ldx #2
+    jsr.w @one
+    stz.w PADS_MINE
+    rts
+@one:
+    lda.w TURN,x
+    and.w PRESSES,x     ; down again, but still given as held
+    sta.b T1
+    eor.w PRESSES,x
+    ora.b PADS,x
+    sta.w TURN,x
+    lda.b T1            ; only what is taken is cleared
+    sta.w PRESSES,x
+    eor #$FFFF
+    and.w TURN,x
+    sta.w TURN,x
+    rts
+
+; In the interrupt of a turn that goes on, so that a short press is not missed. The
+; scratch words may be the program's.
+collect_pads:
+    phx
+    phb
+    lda.b T0
+    pha
+    lda.b T1
+    pha
+    pea #$0000
+    plb
+    plb
+    ; The automatic read begins up to 96 dots into the blank (fullsnes, "SNES
+    ; Controllers Automatic Reading"), and until then $4212 does not say so.
+    ldx #40
+@early:
+    dex
+    bne @early
+    jsr.w read_pads
+    pla
+    sta.b T1
+    pla
+    sta.b T0
+    plb
+    plx
+    rts
+
+; Reads both pads into the portable bit order. Also adds what has gone down since the
+; last look to PRESSES. The data bank is 0. The automatic read has started
 ; (the sprite upload alone outlasts its delay) but may not have finished.
 read_pads:
     sep #$20
@@ -312,10 +367,23 @@ read_pads:
     .a16
     lda $4218
     jsr.w portable_pad
-    sta.b PADS
+    ldx #0
+    jsr.w note_pad
     lda $421A
     jsr.w portable_pad
-    sta.b PADS+2
+    ldx #2
+    jsr.w note_pad
+    rts
+
+; The buttons A of the pad at offset X of PADS.
+note_pad:
+    lda.b PADS,x
+    eor #$FFFF
+    and.b T1            ; still the same as A
+    ora.l $7E0000+PRESSES,x
+    sta.l $7E0000+PRESSES,x
+    lda.b T1
+    sta.b PADS,x
     rts
 
 ; A = B Y Select Start Up Down Left Right A X L R 0 0 0 0 (fullsnes, $4218).
