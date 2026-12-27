@@ -112,6 +112,6 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Gallery => GALLERY.at(cell),
         Scene::Engine => ENGINE_HALL.at(cell),
         Scene::Ballroom => BALLROOM.at(cell),
-        Scene::Gate | Scene::Boars | Scene::Night => MEADOW.at(cell),
+        Scene::Gate | Scene::Boars | Scene::Night => NIGHT_MEADOW.at(cell),
     }
 }
