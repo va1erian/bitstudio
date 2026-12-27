@@ -3,11 +3,10 @@
 // the square, where nobody loses. What is said there is in `story_gate.rv`.
 
 let FIGHTERS_YSRA = image("gfx/fighters_ysra.png", 32, 32);
-let NIGHT_MEADOW = tiles("gfx/night_meadow.png");
-let BEFORE_THE_GATE = stage(NIGHT_MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE);
+let BEFORE_THE_GATE = stage(MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE);
 // By themselves: boars and wolves have the same place in sprite memory.
-let BOARS_AT_THE_GATE = stage(NIGHT_MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, BOAR);
-let IN_THE_NIGHT = stage(NIGHT_MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, ASH);
+let BOARS_AT_THE_GATE = stage(MEADOW, FIGHTERS_YSRA, EFFECTS, SLASH, EMBERS, NUMBERS, BOAR);
+let IN_THE_NIGHT = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, ASH);
 
 let WAVES: i16 = 3;
 let WAVE_GROUPS: [Group; 3] = [Group::FirstWave, Group::SecondWave, Group::ThirdWave];
