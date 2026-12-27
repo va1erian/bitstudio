@@ -43,6 +43,16 @@ fn alike_in_time(scene: &str, mega_drive: &dyn Machine, snes: &mut dyn Machine) 
 }
 
 fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<(), String> {
+    let colors = rounded(mega_drive, snes, lines)?;
+    // The map of the world, in ink and two washes, has the fewest: 21.
+    if colors <= 20 {
+        return Err(format!("there are only {colors} colours"));
+    }
+    Ok(())
+}
+
+/// How many colours the Super Nintendo shows, if the Mega Drive has one for each.
+fn rounded(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<usize, String> {
     let mut rounded: HashMap<Color, Color> = HashMap::new();
     for y in 0..lines {
         for x in 0..snes.size().0 as usize {
@@ -54,23 +64,23 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
             }
         }
     }
-    let colors = rounded.len();
-    // The map of the world, in ink and two washes, has the fewest: 21.
-    if colors <= 20 {
-        return Err(format!("there are only {colors} colours"));
-    }
-    Ok(())
+    Ok(rounded.len())
 }
 
-/// Opens the game in the same way on both consoles and compares what they show.
-fn same(scene: &str, opening: &str) {
-    let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
+/// Both consoles, some time after the same opening.
+fn both(opening: &str) -> [Box<dyn Machine>; 2] {
+    [Target::MegaDrive, Target::Snes].map(|target| {
         let mut machine = opens_with(target, opening, "");
         for _ in 0..300 {
             machine.step(Default::default()).expect("it runs");
         }
         machine
-    });
+    })
+}
+
+/// Opens the game in the same way on both consoles and compares what they show.
+fn same(scene: &str, opening: &str) {
+    let [mega_drive, mut snes] = both(opening);
     alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
 }
 
@@ -181,6 +191,20 @@ fn the_consoles_draw_the_same_map_of_the_world() {
         unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
         banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
     same("the map", opening);
+}
+
+/// The menu needs more letters than any other page, also over the city, which has the fewest.
+/// Its windows cover the whole picture that both show, and have few colours.
+#[test]
+fn the_consoles_draw_the_same_menu_with_a_full_bag() {
+    let opening = "party.size = 3; ready(2); party.gold = 12345;
+        enter_area(Area::Village, 21, 17, Dir::Up);
+        for i in 0..ITEMS { bag[i] = 2; }
+        show_menu(); draw_menu(); wait(TURN); lights_on();
+        list_bag(Kind::Useful, true, false); draw_bag_page(0, 11, true); wait(30000);";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the menu");
+    assert!(colors > 10, "there are only {colors} colours");
 }
 
 #[test]

@@ -39,7 +39,7 @@ STAGES = {
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
-    "menu": (["camp", "campers", "campers_marn", "fire"], [NIGHT]),
+    "menu": (["camp", "campers", "campers_marn", "campfire"], [NIGHT]),
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "strait": (["strait", "bell", "castaway"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),

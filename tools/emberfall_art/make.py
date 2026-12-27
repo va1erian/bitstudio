@@ -164,7 +164,9 @@ def main():
     atlas.save_atlas()
     strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    others = {**people.sheets(), **people.monsters(), **people.things(), **people.ride(), **strait.sprites(), **scenes}
+    things = people.things()
+    # That of the camp is another sheet, as `camp.rv` tells.
+    others = {**people.sheets(), **people.monsters(), **things, "campfire": things["fire"], **people.ride(), **strait.sprites(), **scenes}
     for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
     # What is seen without any fire, once all that it is made from is there.
