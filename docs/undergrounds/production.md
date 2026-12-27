@@ -52,8 +52,8 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **1. Grey room** | one room, the mercenary and a bandit as boxes. Strike, guard, grab, throw, pit, wall | nothing | three people want another round, unasked |
 | **2. The three** | foes that announce, stoked blows, the lantern, sidestep. The numbers | nothing | somebody loses, and can say why |
 | **3. Grey delve** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 delves; a person needs 15 to 25 minutes for one |
-| **4. The Cellars** | 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | milestone 4 | it looks like the picture, at 30 a second in PSoXide |
-| **5. Light** | the lantern, lamps, dark after the Turn | lamps | the Turn is seen without its bell |
+| **4. The Cellars** | 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | milestones 4b, 4c | it looks like the picture, at 30 a second in PSoXide |
+| **5. Light** | the lantern, lamps, dark after the Turn | milestone 4d | the Turn is seen without its bell |
 | **6. Bodies** | the figures cleaned, in parts, with their movements | milestone 8 | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
 | **7. Three more regions** | in the order of the story, two contracts for each first | | every contract brings what [the table](delves.md#what-is-new-and-when) says |
 | **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | milestone 6 | one hears where it is, with closed eyes |

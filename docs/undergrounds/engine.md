@@ -3,7 +3,7 @@
 [Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Delves](delves.md) · [Presentation](presentation.md) · **Engine** · [Production](production.md) · [Reviews](reviews.md)
 
 This page is for whoever builds [Rivet3D](../rivet3d-plan.md). It compares the game with the engine as it is at commit `0815f6d`, after milestone 3b, and
-with the plan. Milestone 4, levels, is being built in another session, and was read but not awaited. Code on this page is a proposal, to show what is meant.
+with the plan. Levels have been built since, and the plan [has answered](#what-was-answered). Code on this page is a proposal, to show what is meant.
 
 ## In short
 
@@ -11,7 +11,8 @@ with the plan. Milestone 4, levels, is being built in another session, and was r
 - **Three things are missing that no game code can replace:** light that lies smoothly on models and follows a lantern, models in parts that move, and
   flat pictures over the scene.
 - **One is a warning:** the list of faces is full before the time is. A room with four figures takes up to 99.8% of it, and 44% of the processor's time.
-- **Asked of the plan:** [milestone 8 before milestone 5](#in-which-order), and four small things into milestone 4.
+- **Asked of the plan, and agreed:** [movement before the mesh editor](#in-which-order), and rooms, pictures and lamps right after levels.
+- **Still asked:** [two things](#what-was-answered), walls for large foes and a level that can change.
 
 ## Where each feature is seen
 
@@ -155,16 +156,43 @@ a check for open edges and crossing faces at the import (13 above) would have sa
 
 ## In which order
 
-What this game would ask of the [milestones](../rivet3d-plan.md#milestones). Nothing is taken out; two change places.
+The plan of Rivet3D has taken this order over, in commit `90114a6`:
 
 | | Contents | For this game |
 |---|---|---|
-| **4. Levels**, now | as planned, and: rooms at a place, turned and mirrored (5, 6), `screen.draw` (4), a warning when the list is full (7) | steps 4 and 5 |
-| **4b. Lamps** | the trial, and then `space.lamp` (2) | the look |
-| **8. Movement**, moved up | parts, movements from a file of poses, a normal for each corner (1), size (9). The editor for it can wait | step 6. **Every 3D game with a person in it needs this**, and none can be faked for long |
-| **6. Sound and saves** | as planned | step 8 |
-| **5. Mesh editor** | as planned, with the check for closed skins (13) | nothing waits for it: Blender does until then |
-| **7. Discs** | as planned | four regions in 2 MiB, step 9 |
-| **9. Nintendo 64** | as planned | |
+| **4. Levels**, done | `.level`, things, `space.floor` and `space.slide` (6, for one level) | patterns can be written as text |
+| **4b. The level editor** | with a budget, and a word when something was left out (7) | step 4 |
+| **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); `screen.draw` (4); larger tables | step 4 |
+| **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
+| **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
+| **6. Sound and saves** | | step 8 |
+| **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
+| **7. Discs** | | four regions, step 9 |
+| **9. Nintendo 64** | | |
 
-**Why movement before the mesh editor:** models can come from Blender since milestone 3, and movements from nowhere.
+## What was answered
+
+| | Answer | For this game |
+|---|---|---|
+| Rooms | *measured* there: a room takes 19 KiB, and ten fit into a program until 4c makes the tables larger | as expected here. A region at a time needs 30 rooms, 570 KiB |
+| Mirrored rooms | the runtime will turn its test for faces that look away | no second copy of each room |
+| Marks | work today, as functions with `@place(always)` | the generator can be built on them |
+| Lamps | nothing is promised before the trial | right. If it fails, [a quarter of the corners at a time, or `tint`](#lamps) |
+| The list of faces | can be half as long again, for 64 KiB | not asked for yet. Figures cleaned by hand come first |
+| Movements | no editor for them at first | poses are made in Blender, as the previews are |
+| 8, 10, 11, 12, 14, 15, 16 | no place in the plan yet | none stops the game. Buttons (8) are wanted by step 2, which begins with A and B together |
+
+**Two things came up when the new levels were read against the game:**
+
+17. **Walls for large foes (B).** `space.slide` keeps somebody at most 2 units off a wall, half a cell. *Measured:* the mercenary is 2.2 to each side, but the
+    slime 4.1, the spider 4.5, the Warden 5.3, the golem 6.5 and the sweeper with its broom 6.8. They would stand in walls. Wished for: a `reach` of up to 6. Until then the game looks at
+    its own table of cells for them.
+18. **A level that can change (A).** What is put in a level cannot move, vanish, or stop being a wall, and nothing is stopped by an entity. But the Turn is just that:
+    doors fall shut, shutters open, floors sink. Wished for: names for some of the meshes that are put there, and a way to switch each on and off, with its floor and walls:
+
+```text
+put shutter 0 0 24 name=north          # in the level
+space.show(room, NORTH, false);        // in the game: gone, and no wall any more
+```
+
+Without it each room is there twice, before and after the Turn, for 19 KiB more. It belongs into 4c, where rooms get tables of their own anyway.

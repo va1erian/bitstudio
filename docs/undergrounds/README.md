@@ -85,7 +85,7 @@ These choices would be costly to change later.
 | Choice | Decided | Not taken |
 |---|---|---|
 | Camera | fixed: from the south, 50 degrees down, always as far away | one that turns. All textures are drawn for this distance, a texel for a pixel |
-| Size of things | **a cell is 4 units**, and a person 7 | a cell of one unit. Faces are sorted in steps of a quarter of a unit, which is [too coarse for faces of that size](engine.md#faces-in-the-right-order) |
+| Size of things | **a cell is 4 units**, and a person about 8 | a cell of one unit. Faces are sorted in steps of a quarter of a unit, which is [too coarse for faces of that size](engine.md#faces-in-the-right-order) |
 | Models | one closed skin for each part | solids pushed into each other. They flicker, and no order of drawing helps |
 | Rooms | drawn by hand, put together by rules | rooms made by rules. They are all fair and all the same |
 | A floor | rooms on a grid of 4 by 3, one seen at a time | one large space. The list of faces holds one room and its people, not two |
