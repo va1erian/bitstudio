@@ -1,6 +1,8 @@
 //! Clay Rally: the scenery drawn while a car drives, the speed, how the player's car
 //! handles, and the rules of a race.
 
+#[path = "rally/items.rs"]
+mod items;
 #[path = "rally/laps.rs"]
 mod laps;
 #[path = "rally/people.rs"]
@@ -46,7 +48,8 @@ fn demonstration(copy: &Path, target: Target) -> Box<dyn Machine> {
     until_the_race(start(copy, target), Pad(0))
 }
 
-/// Takes the luck out of a copy: all days are alike, and Diego slides in every corner.
+/// Takes the luck out of a copy: all days are alike, Diego slides in every corner, and what
+/// is in a lump hangs on the time of the race.
 /// `random` hangs on the time since the machine was turned on, and they load at their own pace.
 fn without_luck(copy: &Path) {
     replace(copy, "tempers.rv", "DAYS: u16 = 3;", "DAYS: u16 = 0;");
@@ -56,6 +59,7 @@ fn without_luck(copy: &Path) {
         "MISTAKES: u16 = 8;",
         "MISTAKES: u16 = 1;",
     );
+    replace(copy, "items.rv", "random(8)", "(frames & 7)");
 }
 
 /// The same for somebody who holds these buttons at the title.
@@ -145,8 +149,13 @@ fn a_race_ends_with_every_car_in_the_order_of_their_times() {
 }
 
 #[test]
-fn a_race_over_leaps_and_ice_ends_as_well() {
+fn a_race_over_leaps_ends_as_well() {
     finishes(1);
+}
+
+#[test]
+fn a_race_over_everything_there_is_ends_too() {
+    finishes(2);
 }
 
 /// Logs where the player's car is and how many stops of the road it has passed, and 100

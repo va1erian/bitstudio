@@ -2,14 +2,18 @@
 
 let WORLD = map("maps/world.map");
 let LAND = tiles("gfx/land.png");
+let QUARRY_WORLD = map("maps/quarry.map");
+let QUARRY_LAND = tiles("gfx/quarry.png");
 // In grey, to try what a road can have before it is painted.
 let PROVING_WORLD = map("maps/proving.map");
 let PROVING_LAND = tiles("gfx/proving.png");
 
-let WORLDS: [map; 2] = [WORLD, PROVING_WORLD];
-let LANDS: [tiles; 2] = [LAND, PROVING_LAND];
-let STAGES: [stage; 2] = [AT_FURROW, AT_PROVING];
-let TRACK_NAMES: [text; 2] = ["FIRST FURROW", "PROVING GROUND"];
+let WORLDS: [map; 3] = [WORLD, QUARRY_WORLD, PROVING_WORLD];
+let LANDS: [tiles; 3] = [LAND, QUARRY_LAND, PROVING_LAND];
+let STAGES: [stage; 3] = [AT_FURROW, AT_QUARRY, AT_PROVING];
+let TRACK_NAMES: [text; 3] = ["FIRST FURROW", "LONG DROP", "PROVING GROUND"];
+
+let SONGS: [music; 3] = [RACE_SONG, QUARRY_SONG, RACE_SONG];
 
 struct Track {
     number: u16 = 0,

@@ -13,20 +13,32 @@
 // drift.rv     what the player can earn: drift, start and slipstream
 // ground.rv    what a car drives on
 // air.rv       jumps
+// items.rv     who has which item, and what it does
+// lying.rv     lumps with items in them, and Slips
+// thrown.rv    what rolls along the road
+// mishaps.rv   what happens to those who are hit
+// cunning.rv   when the others use what they have
 // race.rv      laps, places and times
 // hud.rv, codriver.rv        what the player is told during a race
 // dust.rv, sparks.rv         what the wheels throw up
 // noises.rv, sound.snd       music and effects, and which may end which
 // roads.rv, paces.rv         the roads and how fast one can be there, made by tools/rally_art
+// kinds.rv                   what a car drives on in each tile, made by it too
 
 let TITLE = tiles("gfx/title.png");
 
 let AT_TITLE = stage(TITLE);
 let AT_FURROW = stage(
-    LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
+    LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTONS, MOODS,
+    WARES, ICONS, BALL, PIN, PANCAKES,
+);
+let AT_QUARRY = stage(
+    QUARRY_LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTONS, MOODS,
+    WARES, ICONS, BALL, PIN, PANCAKES,
 );
 let AT_PROVING = stage(
-    PROVING_LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
+    PROVING_LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTONS, MOODS,
+    WARES, ICONS, BALL, PIN, PANCAKES,
 );
 
 // The title is as wide as the widest screen. A narrower one shows its middle.
@@ -112,7 +124,7 @@ fn race() {
     hud.count = 0;
     hud.go = 45;
     // Before the cars move, as it takes a console more than a frame to begin a song.
-    play_music(RACE_SONG);
+    play_music(SONGS[track.number]);
     play(START);
     // An even number, for the notes to change in frames in which the player's car does
     // not steer: both at once are nearly too much for a Super Nintendo.

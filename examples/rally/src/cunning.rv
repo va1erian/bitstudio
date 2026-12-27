@@ -1,0 +1,51 @@
+// When the others use what they have. Everybody waits until it is of some use, but Bruno. And
+// each has a moment that they like.
+
+// With every look around, while a car has something that it can use.
+fn think_of_item(e: Entity, car: u16) {
+    let stop = e[Car].stop;
+    if likes_now(car, stop, e[Car].bend) && is_of_use(car, stop, e[Car].bend) { use_item(e, car); }
+}
+
+fn likes_now(car: u16, stop: u16, bend: i16) -> bool {
+    // She defends herself, and starts nothing.
+    if car == CLARA { return followed(car, stop); }
+    // She keeps hers for a corner with somebody behind her, and for whom she does not forgive.
+    if car == EMMA {
+        if grudge_left[EMMA] > 0 {
+            look_for(grudge[EMMA], EMMA, stop);
+            if seen.near { return true; }
+        }
+        feel(EMMA, NOTE, 10);
+        return bend != 0 && followed(car, stop);
+    }
+    // One forgets that he has it.
+    if car == FRANK { return on_last_lap(FRANK); }
+    true
+}
+
+fn is_of_use(car: u16, stop: u16, bend: i16) -> bool {
+    match holds[car] {
+        // Bruno throws first and looks then.
+        Item::Lump => car == BRUNO || (place_of[car] > 0 && in_front(car, stop)),
+        Item::Slip => car == BRUNO || followed(car, stop),
+        // Up there nobody steers.
+        Item::Spring => bend == 0 && stop + SPRINGS < track.end && BENDS[stop + SPRINGS] == 0,
+        Item::Fire => bend == 0,
+        _ => true,
+    }
+}
+// The stops that a jump takes, and some to land.
+let SPRINGS: u16 = 8;
+
+fn followed(car: u16, stop: u16) -> bool {
+    if place_of[car] == CARS - 1 { return false; }
+    look_for(order[place_of[car] + 1], car, stop);
+    seen.near && seen.before < -14
+}
+
+// Whether the next one is in the same lane.
+fn in_front(car: u16, stop: u16) -> bool {
+    look_for(order[place_of[car] - 1], car, stop);
+    seen.near && seen.before > 14 && seen.right.abs() < 12
+}

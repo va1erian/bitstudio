@@ -126,8 +126,17 @@ and a look is at one car or two. *Measured* like above:
 
 On a Mega Drive at 512 rounds it is none or one.
 
-No frame is late without the loop. But 11% has to pay for the tempers, the items and what moves, so step 3 has to win more time back before it
-spends any. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
+**Step 3 spends most of the rest.** *Measured* like above, with items, on tracks whose rivals use them:
+
+| Rounds added, Super Nintendo | 32 | 48 | 64 |
+|---|---|---|---|
+| Late frames of 2700, Long Drop | 0 | 2 | 4 |
+| First Furrow, Proving Ground | 0 | | |
+
+On a Mega Drive none is late at 256 rounds, on any track. So a Super Nintendo has **5%** left in its worst frame, of 20% before step 1.
+What moves in a place and the frame of the game have to live on that, or win some back first.
+
+No frame is late without the loop. But 11% had to pay for the tempers, the items and what moves, so step 3 had to be careful with it. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
 
 ### The scenery is fast enough
 
@@ -157,7 +166,7 @@ What did it:
 | **2 to 3% of a frame**, with `Depth` | everything that moves among the cars. **Three at a time:** a Lump, a Roller, and what moves in this place. A shadow in the air is one as well, and the player's comes first. When there is no room for one, it is drawn over the other cars, as in the trial, which costs less and is a little wrong |
 | a test for each pair of cars | nothing. `bump` stays the only one, and also sees who lands on whom |
 
-`entities` in `rivet.toml` is 8 today, and six of them are cars. It becomes 20.
+`entities` in `rivet.toml` is 8, and six of them are cars. That is still enough: what rolls is drawn and not an entity, as below.
 
 ## Room for eight tracks
 
@@ -170,7 +179,7 @@ What did it:
 | Table of the road | 32 KB each | 2.6 KB in 5 arrays | 8 tracks, and 4 the other way round: 7 KB in the largest | fits |
 | Stages | 64 | 2 | about 14 | fits |
 | Pictures and maps in the ROM | 2 MiB | 0.1 MB | about 0.5 MB | fits |
-| Songs, Super Nintendo | 64 KB | 51.3 KB | 58 KB with 9 more, at the 0.74 KB of a song in Emberfall | fits |
+| Songs, Super Nintendo | 64 KB | 51.3 KB | 58 KB with 9 more, at the 0.74 KB of a song in Emberfall. Since step 3 it is 62.8 KB with 2 | **does not fit** before the recordings are smaller |
 
 **The room is no longer why there are eight.** Before step 0 a sheet had squares of 64x64 pixels, and more than eight tracks did not fit. Now it has
 each different tile once, and a map says which goes where. What a track may have is limited by the tiles of its stage. Eight are still as many as can be made well.
@@ -202,7 +211,7 @@ Each of these can turn out badly, so it is tried with today's pictures before an
 | The view sideways on a Super Nintendo at 2.6 | nobody says that corners come out of nowhere | more lead, then less speed |
 | ~~What lies on the road, as tiles~~ | **it works**: nine lumps, and no late frame | |
 | Mirrored cars | nobody notices that the light changes sides | 16 headings for the player, and mirrored ones for the rivals, at the price of the moods |
-| Do people know who is who? | after one cup, without names on the screen, four of five are told apart by how they drive | fewer habits, and stronger ones |
+| Do people know who is who? | after one cup, without names on the screen, four of five are told apart by how they drive. One person so far: "they drive nothing alike", and "some of them act a bit like psycho", which is meant as praise | fewer habits, and stronger ones |
 | Duel | two people play five rounds, and then five more | it is left out, and nothing else hangs on it |
 
 The first two decide whether this game exists. One of them is answered. For the other there is the word of one, and four more people have to try it before the handling
@@ -232,8 +241,25 @@ game. Whether drifting is fun, and whether A with B, the view on a Super Nintend
 [five people](#to-be-tried-first), of whom one has played.
 
 **Of step 2** everything is built that needs no items. *Measured* in 200 races on each track without a player: everybody wins some, from 4 to 71 on First Furrow and from 11 to 56 on the
-Proving Ground. A test runs a hundred. **What is not answered is whether one can tell the five apart.** On First Furrow Clara wins more than a third, which step 3 has to
-change.
+Proving Ground. A test runs a hundred. Whether one can tell the five apart has been
+answered by one person, with yes. On First Furrow Clara won more than a third, which step 3 has
+changed.
+
+**Of step 3** everything is built, and what is left is a question for people: whether they choose Long Drop over First Furrow. **The handling
+is not frozen before that is answered.** *Measured* in 200 races on each track without a player, with items and leaps: everybody arrives, and nobody wins more than 63 on First Furrow or 58 on
+Long Drop, which is less than a third. On the Proving Ground, which is no track of the game, Bruno wins 74. Ada, who
+is the player's car, wins none on Long Drop when nobody plays.
+
+What turned out otherwise than planned:
+
+- **The quarry was too rich:** 1077 different tiles, and 900 are allowed. Smaller things that stand on whole tiles, a narrower edge of gravel
+  and the same straight pieces around each crossing brought it to 962, and `alike.py` replaces the last 62 by ones that look nearly the same.
+- **Sound memory is nearly full** on a Super Nintendo: 62.8 of 64 KB with two songs and the sounds of the items. So there is no room for the
+  songs of the other places as they are planned, before the recordings get smaller.
+- **Items have changed who wins.** Clara won 47 of 100 races when they came, as she is hit least. All speeds had to be found anew, and Emma
+  has a better line now.
+- **A rival who was flat rolled on at full speed at first,** and only slowed down bit by bit. A test found that. Now they lose as much as the player does.
+- **All three leaps of Long Drop go north or south,** so a leap from the west or the east has not been painted or driven here. Only the grey track has one.
 
 **The Duel is not free:** `pedals` and `wheel` read one `pad` and one `player` today, and both have to take a number instead.
 
@@ -253,7 +279,8 @@ No file reaches 500 lines.
 | `ground.rv` | the row of numbers for each surface |
 | `rivals.rv`, `tempers.rv` | who does what when; the table of people. `drivers.rv` keeps the player's buttons |
 | `order.rv` | who is in front of whom; out of `race.rv` |
-| `items.rv`, `thrown.rv` | what one has; what rolls on the road |
+| `items.rv`, `cunning.rv`, `thrown.rv` | what one has; when the others use it; what rolls on the road |
+| `mishaps.rv` | what happens to whoever is hit |
 | `lying.rv` | what lies on the road, as tiles |
 | `codriver.rv`, `moods.rv`, `hud.rv` | signs |
 | `noises.rv` | which sound may end which |
@@ -263,9 +290,9 @@ No file reaches 500 lines.
 | `cards.rv`, `podium.rv`, `menu.rv` | the screens between them |
 | `keep.rv`, `pale.rv` | saving; laps as places |
 | `handling.rv` | the numbers of the player's car *(there)* |
-| `roads.rv` | made by the tool *(there)* |
+| `roads.rv`, `paces.rv`, `kinds.rv` | made by the tool *(there)* |
 
-`tools/rally_art` gets a file for each place with its things. `layout.py` and `proving.py` have the maps there are, and `lap.py` is the search, which is
+`tools/rally_art` has a file for each track with its map and one for the things of each place, and all else is made from them. `lap.py` is the search, which is
 how corners, numbers and the table of the rivals are checked.
 
 ## Tests

@@ -2,7 +2,7 @@
 handling before anybody drives them.
 
     python tools/rally_art/lap.py                    all tracks, with drifts and without
-    python tools/rally_art/lap.py furrow lap.txt     one, and the buttons as an input script
+    python tools/rally_art/lap.py world lap.txt      one, and the buttons as an input script
 
 A step here does exactly what the game does with the player's car in two frames, in whole
 numbers as there: `drive_player` in `drivers.rv`, `go_on` and `feel_ground` in `cars.rv`. So
@@ -21,10 +21,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
 import compose  # noqa: E402
-import layout  # noqa: E402
-import proving  # noqa: E402
 import roads  # noqa: E402
 import tables  # noqa: E402
+import tracks as every_track  # noqa: E402
 from space import TILE, WORLD  # noqa: E402
 
 SOURCES = HERE.parent.parent / "examples/rally/src"
@@ -36,8 +35,6 @@ AHEAD, NEAR = 20, 96
 # The steps in the air.
 FLIGHT = 22
 SINE = np.array(tables.sine())
-# The roads, in the order of the game.
-GROUNDS = (layout.GROUND, proving.GROUND)
 
 
 def numbers(source: pathlib.Path) -> dict[str, np.ndarray]:
@@ -324,8 +321,7 @@ def script(lap: Lap) -> str:
 
 def tracks() -> dict[str, tuple[Track, tuple[int, int]]]:
     """Each track, and where the player's car stands at its start."""
-    return {"furrow": (Track(layout.GROUND, compose.surfaces()), (278, 822)),
-            "proving": (Track(proving.GROUND, proving.surfaces()), (278, 54))}
+    return {each.map: (Track(each.ground, compose.surfaces(each)), each.starts) for each in every_track.ALL}
 
 
 def main() -> None:

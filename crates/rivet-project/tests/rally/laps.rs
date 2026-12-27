@@ -9,9 +9,13 @@ const FIRST_STEP: u32 = 177;
 
 /// The fastest laps that the search found, as input scripts from the first step on. Their
 /// first line says how many steps the lap takes, without the way to the line. After a change
-/// to `handling.rv` or a road they are made anew: `python tools/rally_art/lap.py furrow
+/// to `handling.rv` or a road they are made anew: `python tools/rally_art/lap.py world
 /// crates/rivet-project/tests/rally/furrow.keys`.
-const LAPS: [&str; 2] = [include_str!("furrow.keys"), include_str!("proving.keys")];
+const LAPS: [&str; 3] = [
+    include_str!("furrow.keys"),
+    include_str!("quarry.keys"),
+    include_str!("proving.keys"),
+];
 
 /// What a screen `wide` pixels wide shows of a picture, without the signs.
 fn middle(machine: &dyn Machine, wide: usize) -> Vec<u8> {
@@ -56,15 +60,31 @@ fn shows_a_demonstration(name: &str, target: Target) {
     keeps_up_with_the_pc(pc, console, &Script::default(), STARTING + LAP);
 }
 
-/// A player among the others, with drifts, jumps and all grounds. Nobody is pushed, or the
-/// buttons would no longer lead along the road.
-fn shows_a_player(name: &str, target: Target) {
+/// A player among the others, with drifts, jumps and all grounds. Nobody is pushed and nothing
+/// hits the player, or the buttons would no longer lead along the road.
+fn shows_a_player(name: &str, target: Target, track: usize) {
     let copy = with_spy(name, "");
-    choose_track(&copy, 1);
+    choose_track(&copy, track as u16);
     without_luck(&copy);
     replace(&copy, "cars.rv", "part(i, j, x, y);", "");
+    let can = "fn can_happen(car: u16) -> bool {";
+    let not = format!("{can} if car == 0 {{ return false; }}");
+    replace(&copy, "mishaps.rv", can, &not);
+    // Signs at the edges are elsewhere on a wider picture.
+    replace(
+        &copy,
+        "items.rv",
+        "system show_item if ",
+        "system show_item if false && ",
+    );
+    replace(&copy, "thrown.rv", "if !player.drives ||", "if true ||");
     let race = |target| until_the_race(start(&copy, target), Pad(Button::Start as u16));
-    keeps_up_with_the_pc(race(Target::Pc), race(target), &keys(1), last_step(1));
+    keeps_up_with_the_pc(
+        race(Target::Pc),
+        race(target),
+        &keys(track),
+        last_step(track),
+    );
 }
 
 #[test]
@@ -79,12 +99,14 @@ fn the_super_nintendo_keeps_up_with_the_pc() {
 
 #[test]
 fn a_player_on_a_mega_drive_sees_what_one_on_a_pc_does() {
-    shows_a_player("rally-player-md", Target::MegaDrive);
+    shows_a_player("rally-player-md", Target::MegaDrive, 1);
+    shows_a_player("rally-player-md", Target::MegaDrive, 2);
 }
 
 #[test]
 fn a_player_on_a_super_nintendo_sees_what_one_on_a_pc_does() {
-    shows_a_player("rally-player-snes", Target::Snes);
+    shows_a_player("rally-player-snes", Target::Snes, 1);
+    shows_a_player("rally-player-snes", Target::Snes, 2);
 }
 
 /// The buttons of the lap that was found, from the first picture of a race on.
@@ -140,8 +162,8 @@ fn is_driven_as_it_was_found(name: &str, track: usize) {
 }
 
 /// Takes the other cars out of the maps, as the search knows none.
-fn leave_the_others_out(copy: &Path) {
-    for map in ["world.map", "proving.map"] {
+pub fn leave_the_others_out(copy: &Path) {
+    for map in ["world.map", "quarry.map", "proving.map"] {
         let file = copy.join("maps").join(map);
         let text = std::fs::read_to_string(&file).expect("a map");
         let alone = |line: &&str| !line.starts_with("thing car") || line.contains("number=0");
@@ -156,6 +178,11 @@ fn the_best_lap_of_the_search_is_driven_on_first_furrow() {
 }
 
 #[test]
+fn the_best_lap_of_the_search_is_driven_on_long_drop() {
+    is_driven_as_it_was_found("rally-lap-quarry", 1);
+}
+
+#[test]
 fn the_best_lap_of_the_search_is_driven_on_the_proving_ground() {
-    is_driven_as_it_was_found("rally-lap-proving", 1);
+    is_driven_as_it_was_found("rally-lap-proving", 2);
 }
