@@ -25,6 +25,8 @@ enum Flag {
     // Chapters 1 and 2: the password, the debts, and the talks at the fire.
     HeardPassword, GateTried, FishRead, FishGuessed, SoupCarried,
     TalkedOfGold, TalkedOfMarn, TalkedOfReceipt, TalkedOfBoats,
+    // Chapter 3: what Vail left at the Frozen Pier.
+    SledgeFound,
     // Chapter 4: the Glass Road, Brightholm, and the house of the lamp.
     RoadSeen, RoadMirror, BrightSeen, MetOrsola, ListRead, LampSeen,
     LampFloor1, LampFloor2, LampFloor3, OwnShadow, LampFloor4, LampBeaten, OrsolaUp, CoatOff, SpokeAtLamp,

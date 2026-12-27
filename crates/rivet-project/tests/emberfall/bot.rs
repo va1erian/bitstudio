@@ -47,6 +47,7 @@ pub const QUEST_GIVEN: usize = 18;
 pub const NEWS_HEARD: usize = 19;
 pub const HAS_BOAT: usize = 20;
 pub const MET_KEEPER: usize = 21;
+pub const CHEST_LAKE: usize = 41;
 pub const WATCH_BEATEN: usize = 46;
 
 pub struct Bot {
@@ -181,13 +182,12 @@ impl Bot {
 
     /// Goes aboard at the pier, and to the other land.
     pub fn sail_away(&mut self) {
-        self.sail(PIER, Button::Right, Area::Coast);
-        assert!(self.can_reach(SALTMERE.0, SALTMERE.1), "no way inland");
+        self.sail(PIER, Button::Right, Area::FrozenPier);
     }
 
     /// Goes aboard at the pier of the other land, and home.
     pub fn sail_home(&mut self) {
-        self.sail(BEACH, Button::Left, Area::Landing);
+        self.sail(FROZEN_PIER, Button::Right, Area::Landing);
     }
 
     /// Goes aboard, and to the first harbour of the list, which `to` is.
@@ -200,6 +200,15 @@ impl Bot {
     /// The cell where the leader is.
     pub fn cell(&self) -> (i32, i32) {
         (self.state.x, self.state.y)
+    }
+
+    /// What is in a cell of this area: 0 closed, 1 open, 2 open with a script on it, 3 ice.
+    pub fn ground(&self, x: i32, y: i32) -> i32 {
+        if x < 0 || x >= self.width || y < 0 {
+            return 0;
+        }
+        let at = (y * self.width + x) as usize;
+        self.cells.get(at).copied().unwrap_or(0)
     }
 
     /// Whether nothing is between the party and a cell of this area.

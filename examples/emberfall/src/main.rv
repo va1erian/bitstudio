@@ -1,6 +1,7 @@
 // Emberfall: a small role-playing game. A city has lost its flame, and a
 // party of adventurers with diced stats goes to fetch it back.
 //
+// lights.rv   foes that are seen before they are met
 // main.rv     the title, and how a game begins
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round

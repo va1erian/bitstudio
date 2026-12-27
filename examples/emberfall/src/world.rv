@@ -7,7 +7,6 @@ let HOUSE = tiles("gfx/house.png");
 let CAVE = tiles("gfx/cave.png");
 let MOUNTAINS = tiles("gfx/mountains.png");
 let CASTLE = tiles("gfx/castle.png");
-let COAST = tiles("gfx/coast.png");
 let HAVEN = tiles("gfx/haven.png");
 let GATE_ROAD = tiles("gfx/gate_road.png");
 let EAST_ROAD = tiles("gfx/east_road.png");
@@ -15,6 +14,9 @@ let EAST_ROAD = tiles("gfx/east_road.png");
 let RUINS = tiles("gfx/ruins.png");
 // Of the King's Landing, at high and at low water.
 let SHORE = tiles("gfx/shore.png");
+// Of the Frozen Pier, the Lake and the cellar.
+let FROZEN = tiles("gfx/frozen.png");
+let WATCHTOWER = tiles("gfx/watchtower.png");
 let BRIGHTHOLM = tiles("gfx/brightholm.png");
 let PARLOUR = tiles("gfx/parlour.png");
 let GLASS_ROAD = tiles("gfx/glassroad.png");
@@ -38,7 +40,6 @@ let CAPTAIN = image("gfx/captain.png", 24, 32);
 // A painting that nobody is to see.
 let DRAPED = image("gfx/draped.png", 32, 32);
 let CHIEF = image("gfx/chief.png", 24, 32);
-let BOAT = image("gfx/boat.png", 24, 32);
 // Two chests; three flames, two sparkles, a spark and a hand.
 let THINGS = image("gfx/things.png", 32, 32);
 let EFFECTS = image("gfx/effects.png", 16, 16);
@@ -61,12 +62,13 @@ let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GL
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_COAST = stage(COAST, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, BOAT);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let ON_EAST_ROAD = stage(EAST_ROAD, HEROES, THINGS, DIE);
 let AT_RUINS = stage(RUINS, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let AT_LANDING = stage(SHORE, HEROES, DEN_FOLK, THINGS, DIE);
+let IN_FROSTMARK = stage(FROZEN, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, THINGS, GLIMMER, DIE);
 let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, THINGS, DIE);
 let IN_PARLOUR = stage(PARLOUR, HEROES, BRIGHT_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_GUILD = stage(PARLOUR, HEROES, ORSOLA, THINGS, DIE);
@@ -80,7 +82,6 @@ let HOUSE_MAP = map("maps/house.map");
 let CAVE_MAP = map("maps/cave.map");
 let MOUNTAINS_MAP = map("maps/mountains.map");
 let CASTLE_MAP = map("maps/castle.map");
-let COAST_MAP = map("maps/coast.map");
 let HAVEN_MAP = map("maps/haven.map");
 let GATE_ROAD_MAP = map("maps/gate_road.map");
 let TOLL_BRIDGE_MAP = map("maps/toll_bridge.map");
@@ -88,45 +89,55 @@ let EAST_ROAD_MAP = map("maps/east_road.map");
 let OLD_SHRINE_MAP = map("maps/old_shrine.map");
 let LANDING_MAP = map("maps/landing.map");
 let LANDING_LOW_MAP = map("maps/landing_low.map");
+let FROZEN_PIER_MAP = map("maps/frozen_pier.map");
+let LAKE_MAP = map("maps/lake.map");
+let WATCHTOWER_MAP = map("maps/watchtower.map");
+let CELLAR_MAP = map("maps/cellar.map");
 let BRIGHTHOLM_MAP = map("maps/brightholm.map");
 let PARLOUR_MAP = map("maps/parlour.map");
 let GLASS_ROAD_MAP = map("maps/glassroad.map");
 let LAMP_HOUSE_MAP = map("maps/lamphouse.map");
 
 // In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
-// `Coast` the land beyond the sea and `Haven` its town. The landing is there twice, at high
+// and `Haven` that of Saltmere. The landing is there twice, at high
 // and at low water.
 enum Area {
-    Village, House, Cave, Mountains, Castle, Coast, Haven,
+    Village, House, Cave, Mountains, Castle, Haven,
     GateRoad, TollBridge, EastRoad, OldShrine, Landing, LandingLow,
+    FrozenPier, Lake, Watchtower, Cellar,
     // `Parlour` is any house of Brightholm.
     Brightholm, Parlour, GlassRoad, LampHouse,
 }
 
-let AREA_MAPS: [map; 17] = [
-    VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, COAST_MAP, HAVEN_MAP,
+let AREA_MAPS: [map; 20] = [
+    VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, HAVEN_MAP,
     GATE_ROAD_MAP, TOLL_BRIDGE_MAP, EAST_ROAD_MAP, OLD_SHRINE_MAP, LANDING_MAP, LANDING_LOW_MAP,
+    FROZEN_PIER_MAP, LAKE_MAP, WATCHTOWER_MAP, CELLAR_MAP,
     BRIGHTHOLM_MAP, PARLOUR_MAP, GLASS_ROAD_MAP, LAMP_HOUSE_MAP,
 ];
-let AREA_STAGES: [stage; 17] = [
-    IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_COAST, IN_HAVEN,
+let AREA_STAGES: [stage; 20] = [
+    IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_HAVEN,
     ON_GATE_ROAD, AT_RUINS, ON_EAST_ROAD, AT_RUINS, AT_LANDING, AT_LANDING,
+    IN_FROSTMARK, IN_FROSTMARK, AT_WATCHTOWER, IN_FROSTMARK,
     IN_BRIGHTHOLM, IN_PARLOUR, ON_GLASS_ROAD, IN_LAMP_HOUSE,
 ];
-let AREA_SONGS: [music; 17] = [
-    VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, COAST_SONG, HAVEN_SONG,
+let AREA_SONGS: [music; 20] = [
+    VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, HAVEN_SONG,
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
+    COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
     BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG,
 ];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 17] = [
-    enter_village, none, enter_cave, enter_mountains, enter_castle, enter_coast, enter_haven,
+let AREA_ENTER: [script; 20] = [
+    enter_village, none, enter_cave, enter_mountains, enter_castle, enter_haven,
     none, none, none, none, none, none,
+    enter_frostmark, none, none, none,
     enter_brightholm, none, enter_glassroad, enter_lamp_house,
 ];
-let AREA_LEAVE: [script; 17] = [
-    leave_village, none, leave_cave, none, none, none, none,
+let AREA_LEAVE: [script; 20] = [
+    leave_village, none, leave_cave, none, none, none,
     none, none, none, none, none, none,
+    none, none, none, none,
     none, none, none, none,
 ];
 
@@ -231,7 +242,6 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     things.clear();
     for (e: Entity, At) { e.despawn(); }
     place_party(x, y, dir);
-    if area == Area::Coast { fill_coast(); }
     if area == Area::LampHouse { darken_floors(); }
     things.open(AREA_MAPS[area]);
     if x == BESIDE_CRYSTAL { stand_by_crystal(); }
@@ -329,12 +339,13 @@ fn area_tile(cell: i16) -> tile {
         Area::Cave => CAVE.at(cell),
         Area::Mountains => MOUNTAINS.at(cell),
         Area::Castle => CASTLE.at(cell),
-        Area::Coast => COAST.at(cell),
         Area::Haven => HAVEN.at(cell),
         Area::GateRoad => GATE_ROAD.at(cell),
         Area::TollBridge | Area::OldShrine => RUINS.at(cell),
         Area::EastRoad => EAST_ROAD.at(cell),
         Area::Landing | Area::LandingLow => SHORE.at(cell),
+        Area::FrozenPier | Area::Lake | Area::Cellar => FROZEN.at(cell),
+        Area::Watchtower => WATCHTOWER.at(cell),
         Area::Brightholm => BRIGHTHOLM.at(cell),
         Area::Parlour => PARLOUR.at(cell),
         Area::GlassRoad => GLASS_ROAD.at(cell),

@@ -45,7 +45,6 @@ def sheets():
         "bright_hosts": np.vstack([walking(who, views[:-1]) for who in BRIGHT_HOSTS]),
         "orsola": walking("orsola", views[:-1]),
         "lamplighter": walking("lamplighter", views[:-1]),
-        "boat": walking("boat", views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }
 

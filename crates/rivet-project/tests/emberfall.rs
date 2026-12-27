@@ -11,8 +11,12 @@ mod brightholm;
 mod corners;
 #[path = "emberfall/debts.rs"]
 mod debts;
+#[path = "emberfall/ice.rs"]
+mod ice;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/maps.rs"]
+mod maps;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
 #[path = "emberfall/retries.rs"]
@@ -179,7 +183,7 @@ fn a_beaten_party_can_sail_home() {
     let mut bot = chapter(
         "set(Flag::HasBoat);
         set(Flag::MetKeeper);
-        here = Area::Coast;
+        here = Area::Lake;
         run(wake_up);",
     );
     bot.sail_home();

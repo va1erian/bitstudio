@@ -7,9 +7,9 @@ from core import GFX, MAPS, blank, save
 
 # What a cell of 16 pixels is, in the order that its tiles have in the picture:
 # `walk.rv` tells the ground by the number of the first tile of a cell.
-GROUNDS = ["open", "path", "tall", "woods", "door", "water", "closed", "counter"]
+GROUNDS = ["open", "path", "tall", "woods", "door", "water", "closed", "counter", "ice"]
 # Those that one can walk on, as in `walk.rv`.
-OPEN = ["open", "path", "tall", "woods", "door"]
+OPEN = ["open", "path", "tall", "woods", "door", "ice"]
 WIDTH = 32
 # How many tiles a map can tell apart: `MAX_CELL` in crates/rivet-assets/src/map.rs.
 MOST_TILES = 1024

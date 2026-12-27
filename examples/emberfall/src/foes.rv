@@ -250,6 +250,8 @@ fn meet_monsters(x: i16, y: i16) {
 fn is_safe(area: Area) -> bool {
     match area {
         Area::Village | Area::House | Area::Castle | Area::Haven => true,
+        // Beyond the sea one sees them coming: see `lights.rv`.
+        Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar => true,
         Area::Brightholm | Area::Parlour | Area::LampHouse => true,
         _ => false,
     }
@@ -266,7 +268,6 @@ fn dwellers() -> Group {
     match here {
         Area::Cave => Group::Cave,
         Area::Mountains => Group::Peaks,
-        Area::Coast => Group::Tundra,
         Area::GlassRoad => Group::Moths,
         Area::EastRoad | Area::OldShrine => Group::Wilds,
         Area::TollBridge => if leader[At].column > RIVER { Group::Wilds } else { tame_dwellers() },

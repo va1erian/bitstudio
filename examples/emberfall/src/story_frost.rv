@@ -1,0 +1,90 @@
+// The Frostmark, the land beyond the sea: the Frozen Pier, the Lake with its crossroads, the
+// Watchtower and its cellar.
+
+// ---- From one to the next ----
+
+fn pier_to_lake() { go_over(Area::Lake, 1, 0, 9, 13, Dir::Right); }
+
+fn lake_to_pier() { go_over(Area::FrozenPier, 30, 0, 10, 13, Dir::Left); }
+
+fn lake_to_watchtower() { go_over(Area::Watchtower, 1, 0, 22, 27, Dir::Right); }
+
+fn watchtower_to_lake() { go_over(Area::Lake, 38, 0, 23, 26, Dir::Left); }
+
+fn out_of_haven() { warp(Area::Lake, 13, 1, Dir::Down); }
+
+fn into_cellar() {
+    play(DOOR);
+    warp(Area::Cellar, 3, 5, Dir::Down);
+}
+
+fn out_of_cellar() { warp(Area::Watchtower, 22, 22, Dir::Down); }
+
+fn enter_frostmark() {
+    if is(Flag::SeenFrostmark) { return; }
+    set(Flag::SeenFrostmark);
+    say("The Frostmark. Beside the cliff the snow falls upwards, as if it had thought better of it.");
+}
+
+// ---- The Frozen Pier ----
+
+fn frozen_pier_sign() {
+    say("Saltmere: an hour on foot. If our lamp is dark, please wait here. Somebody is coming.");
+}
+
+fn dark_lamp() {
+    say("The lamp at the pier. Somebody has kept its glass clean. There is nothing in it.");
+}
+
+// What Mister Vail has left behind, behind the firs.
+fn sledge() {
+    if !is(Flag::MetKeeper) {
+        say("A sledge, up to its seat in the snow. Whoever left it here was not in a hurry.");
+        return;
+    }
+    say("A small brass plate is on the sledge: Mister Vail.");
+    say("On the seat lies a red blanket with seven pockets. They are lined with wool, and one of them is still a little warm.");
+    say("He wraps them up, so that they are not cold.");
+    if is(Flag::SledgeFound) { return; }
+    set(Flag::SledgeFound);
+    learn(40);
+}
+
+// ---- The Lake ----
+
+fn crossroads() {
+    say("North: Saltmere, harbour of a hundred lamps. Someone has crossed out the lamps.");
+}
+
+fn crossroads_bowl() {
+    say("The brazier of the crossroads. It is full of snow, and somebody has drawn a small sun into it.");
+}
+
+// ---- The Watchtower ----
+
+fn tower_sign() {
+    say("Watchtower. Climb at your own risk. Below it: What tower?");
+}
+
+fn watchtower() {
+    say("A beacon stood on it once. The stones are black on the inside, and cold.");
+}
+
+fn far_tower() {
+    if is(Flag::MetKeeper) {
+        say("The tower of ice. Something flickers in it, like a hundred candles behind a curtain.");
+    } else {
+        say("Between the peaks stands a tower of ice. No path leads there.");
+    }
+}
+
+fn snowed_bowl() {
+    say("Snow lies in the bowl, as neat as if it had been poured.");
+}
+
+// The keeper's log lies on a crate.
+fn keepers_log() {
+    say("The log of the tower. Autumn, day 40: Oil for a year. The light is seen as far as Saltmere.");
+    say("Day 41: A gentleman came up all the stairs. He asked for a light for his pipe, and he thanked me.");
+    say("Day 42: Nothing. The pages after it are blank.");
+}
