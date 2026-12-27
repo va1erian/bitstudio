@@ -14,19 +14,22 @@ let IN_WORKSHOP = stage(SOOT_HOUSE, HEROES, OSTER_FOLK, THINGS, DIE);
 let IN_PIT_HOUSE = stage(SOOT_HOUSE, HEROES, CHIEF, BOLTS_CART, THINGS, DIE);
 let IN_INFIRMARY = stage(SOOT_HOUSE, HEROES, INFIRMARY_FOLK, THINGS, DIE);
 
+// Saltmere, until the star is home and it is as warm there as elsewhere.
+fn is_frosty() -> bool { house >= HAVEN_HOUSES && house < OSTER_HOUSES && !is(Flag::StarHome) }
+
 // The houses from `DEN_HOUSES` on have other people.
 fn house_stage() -> stage {
     if house == PIT_HOUSE { IN_PIT_HOUSE }
     else if house == INFIRMARY { IN_INFIRMARY }
     else if house == IDAS_SMITHY || house == HOBS_HOUSE { IN_WORKSHOP }
     else if house >= OSTER_HOUSES { IN_LODGE }
-    else if house >= HAVEN_HOUSES { IN_HAVEN_HOUSE }
+    else if is_frosty() { IN_HAVEN_HOUSE }
     else if house >= DEN_HOUSES { IN_DEN }
     else { IN_HOUSE }
 }
 
 fn house_sheet() -> tiles {
-    if house >= OSTER_HOUSES { SOOT_HOUSE } else if house >= HAVEN_HOUSES { FROST_HOUSE } else { HOUSE }
+    if house >= OSTER_HOUSES { SOOT_HOUSE } else if is_frosty() { FROST_HOUSE } else { HOUSE }
 }
 
 // ---- The hearth ----
@@ -42,9 +45,9 @@ fn is_cold(x: i16, y: i16) -> bool {
 
 // Without their flames the fires of Emberfall and Oster still shine, and only warm nobody. In
 // Saltmere nothing burns before the star is home, and in the Long Night nothing anywhere.
-fn is_hearth_out() -> bool { no_fires() || house >= HAVEN_HOUSES && house < OSTER_HOUSES && !is(Flag::StarHome) }
+fn is_hearth_out() -> bool { no_fires() || is_frosty() }
 
 fn dead_hearth(x: i16, y: i16) -> tile {
-    let sheet = if house >= HAVEN_HOUSES { FROST_DEAD_HEARTH } else { DEAD_HEARTH };
+    let sheet = if is_frosty() { FROST_DEAD_HEARTH } else { DEAD_HEARTH };
     sheet.at(x - HEARTH_X + (y - HEARTH_Y) * 4)
 }
