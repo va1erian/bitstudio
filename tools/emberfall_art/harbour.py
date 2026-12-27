@@ -6,12 +6,17 @@ import functools
 from rig import ball, block, frustum, group, rod
 
 
-def bell(turn):
-    """A bell between two posts, which swings by some degrees."""
+def bell_frame():
+    """Two posts and a beam, and nothing between them."""
     for side in (-1, 1):
         rod("wood", (side * 10, 0, 0), (side * 9, 0, 21), 1.7)
         rod("wood", (side * 10, 4, 0), (side * 9.4, 0, 11), 1.1)
     block("wood", (25, 4, 3), (0, 0, 21.5), bevel=0.5)
+
+
+def bell(turn):
+    """A bell between two posts, which swings by some degrees."""
+    bell_frame()
     with group(about=(0, 0, 20), turn=(0, turn, 0)):
         rod("iron", (0, 0, 21), (0, 0, 17), 1.0)
         frustum("brass", 7.0, 3.6, 9.4, (0, 0, 7))
@@ -38,4 +43,4 @@ def castaway(lean):
 
 BELLS = {f"bell{n}": functools.partial(bell, turn) for n, turn in enumerate((0, 24, -24))}
 BOATS = {f"castaway{n}": functools.partial(castaway, lean) for n, lean in enumerate((-5, 5))}
-PROPS = {**BELLS, **BOATS}
+PROPS = {**BELLS, "bell_frame": bell_frame, **BOATS}

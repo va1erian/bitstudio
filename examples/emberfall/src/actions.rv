@@ -65,6 +65,8 @@ enum Flag {
     LetterRegretted, TowerShut, StarHome, TalkedOfFood,
     // Chapter 3: Jorun's son has hardly got wet.
     BoyDry,
+    // Three debts that take the whole journey: see `last_debts.rv`.
+    BellExplained, CoinsTaken, BellCast, BellHung, BellRung, FlagOnTop, RavenPlayed,
 }
 
 // Room for every `Flag`.

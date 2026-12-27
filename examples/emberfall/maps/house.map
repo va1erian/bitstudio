@@ -58,3 +58,4 @@ thing someone 96 80 look=OSTER_HOSTS row=2 says=magpie home=27
 thing someone 96 80 look=OSTER_FOLK row=1 says=ida home=28
 thing someone 112 128 look=OSTER_FOLK row=0 says=hob home=29
 thing at_rest_here 80 112 look=EIRA_EATS says=eira_at_the_inn home=1
+thing sight 144 96 says=ravens_stool home=4

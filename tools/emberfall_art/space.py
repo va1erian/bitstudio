@@ -116,7 +116,7 @@ RIDE = {
 # Things that are drawn as people are, because a sprite has one palette: the size of
 # the picture, and where in it they stand.
 PROPS = {
-    **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)},
+    **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)}, "bell_frame": ((32, 32), (16, 28)),
     **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),

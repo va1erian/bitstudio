@@ -35,6 +35,7 @@ fn low_wall() {
 }
 
 fn frozen_wall() {
+    if takes_the_coins() { return; }
     if last_frozen_wall() { return; }
     if is(Flag::WallTold) { say("Forty people with lamp oil, hammers and hot soup. Coins lie on the cobbles by the basketful. Nobody picks one up."); return; }
     say("Ice. The sea is on the other side, and it is not frozen. This comes from the inside.");

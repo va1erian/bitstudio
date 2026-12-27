@@ -91,6 +91,7 @@ fn hermit_gets_soup() {
 fn odo_and_the_flag() {
     say("Here lies Odo, the first to climb the north face. He was the first down, too.");
     if no_fires() { return; }
+    if chapter == 9 && has_paid(Debt::Flag) { odo_once_more(); return; }
     if has_paid(Debt::Flag) {
         say("His flag lies on the stones. It says: ALMOST.");
         return;
@@ -113,6 +114,7 @@ fn odo_and_the_flag() {
 // ---- A warm king. The painter. ----
 
 fn painter() {
+    if has_paid(Debt::Painter) && last_words(Folk::Tilo) { return; }
     if has_paid(Debt::Painter) {
         talk("Tilo", "Warm hands! A warm king! He even moved. It is the first portrait I ever did of somebody.");
     } else if !is(Flag::FlameBack) {

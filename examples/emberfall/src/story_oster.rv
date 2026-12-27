@@ -108,6 +108,7 @@ fn tin() {
 }
 
 fn carter() {
+    if last_words(Folk::Dell) { return; }
     talk("Dell", "The road is full of cold lights. They look at you, and you forget what you came for. I came for... something with a handle.");
 }
 

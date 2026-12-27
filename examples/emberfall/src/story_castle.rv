@@ -95,6 +95,20 @@ fn captain_at_court() {
 
 fn steward() {
     if no_fires() { steward_by_night(); return; }
+    if !last_words(Folk::Wynn) { steward_greets(); }
+    if !ask("Rest in the guest room?") { return; }
+    talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
+    heal_party();
+    play(HEAL);
+    trip.area = Area::Castle;
+    trip.x = 4;
+    trip.y = 26;
+    trip.dir = Dir::Down;
+    run(travel);
+    run(after_guest_room);
+}
+
+fn steward_greets() {
     if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("Lady Wynn", "Four hundred candles. I have begun to count the other things, too: blankets, buckets, doors that shut. One sleeps better.");
     } else if is(Flag::MetKeeper) {
@@ -108,16 +122,6 @@ fn steward() {
     } else {
         talk("Lady Wynn", "Welcome to the castle. The king is straight ahead. Follow the carpet, it is the only warm thing here.");
     }
-    if !ask("Rest in the guest room?") { return; }
-    talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
-    heal_party();
-    play(HEAL);
-    trip.area = Area::Castle;
-    trip.x = 4;
-    trip.y = 26;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_guest_room);
 }
 
 fn after_guest_room() {
@@ -126,6 +130,7 @@ fn after_guest_room() {
 
 fn hall_guard() {
     if no_fires() { talk("Guard", "Good evening."); return; }
+    if last_words(Folk::HallGuard) { return; }
     if is(Flag::NewsHeard) {
         talk("Guard", "My cousin lives beyond the sea. She writes that she eats everything raw now. Even the bread.");
     } else if is(Flag::FlameBack) {
@@ -139,6 +144,7 @@ fn hall_guard() {
 
 fn other_hall_guard() {
     if no_fires() { talk("Guard", "We still take turns. It helps."); return; }
+    if last_words(Folk::OtherGuard) { return; }
     if is(Flag::FlameBack) {
         talk("Guard", "I have stood here for a year, and nobody has attacked. You are welcome.");
     } else {

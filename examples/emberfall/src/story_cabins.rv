@@ -34,7 +34,7 @@ fn door_not_at_home() { say("A voice behind the door says that it is not at home
 
 fn bilge() {
     if is(Flag::LowSeen) && !is(Flag::LowLetter) { second_letter(); }
-    talk("Bilge", "Our beds are 30 gold. They are hammocks, but we call them beds, and they have learnt to answer.");
+    if !last_words(Folk::Bilge) { talk("Bilge", "Our beds are 30 gold. They are hammocks, but we call them beds, and they have learnt to answer."); }
     if !ask("Stay for the night?") { return; }
     if pay(30) {
         rest();
@@ -63,7 +63,7 @@ fn low_shelf() { say("Bottles with ships in them. In one of them is only a small
 // ---- The shop ----
 
 fn flott() {
-    talk("Mrs Flott", "Oh, look who the sea has washed in! Everything here has fallen off a ship. I only stood below it.");
+    if !last_words(Folk::Flott) { talk("Mrs Flott", "Oh, look who the sea has washed in! Everything here has fallen off a ship. I only stood below it."); }
     shop(Shop::Flott);
     talk("Mrs Flott", "Do come again! And if anybody asks, you have been wearing it for years.");
 }
@@ -80,6 +80,7 @@ let SWEET_WORDS: [text; 3] = ["What a hat that would be, if you had one!", "You 
 
 // A cousin of Rook's. With his dice one may lie: he throws, and says what he has.
 fn cormorant() {
+    if is(Flag::CormorantBeaten) && last_words(Folk::Cormorant) { return; }
     if is(Flag::CormorantBeaten) {
         talk("Cormorant", "You believe nobody any more! I am so proud. It takes most people a marriage.");
         return;
