@@ -35,10 +35,14 @@ mod pictures;
 mod retries;
 #[path = "emberfall/ride.rs"]
 mod ride;
+#[path = "emberfall/run.rs"]
+mod run;
 #[path = "emberfall/saves.rs"]
 mod saves;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
+#[path = "emberfall/story.rs"]
+mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
 #[path = "emberfall/words.rs"]

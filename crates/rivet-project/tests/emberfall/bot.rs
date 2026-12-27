@@ -18,7 +18,7 @@ pub struct State {
     /// All flags, [`FLAGS`] to a number.
     flags: Vec<i32>,
     pub party: i32,
-    weakest: i32,
+    pub weakest: i32,
     pub level: i32,
     can_rise: i32,
     /// Whether everybody has fallen.
@@ -27,9 +27,32 @@ pub struct State {
     pub boat: (i32, i32),
 }
 
+/// What only `player.rv` logs, after the probe.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Told {
+    /// How many letters there were to read.
+    pub letters: i32,
+    pub gold: i32,
+    /// The experience that the leader has not spent.
+    pub experience: i32,
+    /// The leader's level: a guest does not rise.
+    pub level: i32,
+    /// With how many embers the next fight begins: below 0 they are owed.
+    pub embers: i32,
+    /// The first foe of the last fight, by its number in `Foe`.
+    pub foe: i32,
+    /// Tonics, then attack and defence of what each hero wears, two digits each.
+    pub kit: (i32, i32),
+}
+
+/// How many numbers `player.rv` logs, and what it says at their end.
+const TOLD: usize = 8;
+const TOLD_ALL: i32 = -3000;
+
 /// What the probe logs after the flags and their count.
 const FIELDS: usize = 14;
 const EXPLORE: i32 = 1;
+const FIGHT: i32 = 2;
 const STRAIT: i32 = 4;
 
 /// How many flags the probe logs in one number.
@@ -74,6 +97,12 @@ pub struct Bot {
     width: i32,
     frames: u32,
     limit: u32,
+    pub told: Told,
+    /// How often it tries a boss again at once.
+    pub retries: u32,
+    pub fights: u32,
+    /// Before whom everybody has fallen, each time.
+    pub losses: Vec<i32>,
 }
 
 impl Bot {
@@ -85,6 +114,10 @@ impl Bot {
             width: 1,
             frames: 0,
             limit,
+            told: Told::default(),
+            retries: 0,
+            fights: 0,
+            losses: Vec::new(),
         }
     }
 
@@ -115,7 +148,19 @@ impl Bot {
         assert!(self.frames < self.limit, "stuck in {:?}", self.state);
         let lines = self.machine.take_log();
         let number = |line: &String| line.parse::<i32>().expect("a number");
-        let values: Vec<i32> = lines.iter().map(number).collect();
+        let mut values: Vec<i32> = lines.iter().map(number).collect();
+        if values.last() == Some(&TOLD_ALL) {
+            let told = values.split_off(values.len() - 1 - TOLD);
+            self.told = Told {
+                letters: told[0],
+                gold: told[1],
+                experience: told[2],
+                level: told[3],
+                embers: told[4],
+                foe: told[5],
+                kit: (told[6], told[7]),
+            };
+        }
         if let Some(end) = values.iter().rposition(|v| *v == -1000) {
             self.width = values[end - 1];
             let dozens = values[..end - 1].iter();
@@ -126,7 +171,12 @@ impl Bot {
         if let Some(from) = values.len().checked_sub(FIELDS) {
             let (before, fields) = values.split_at(from);
             let (&words, before) = before.split_last().expect("how many flags");
-            self.state = read(fields, &before[before.len() - words as usize..]);
+            let state = read(fields, &before[before.len() - words as usize..]);
+            self.fights += u32::from(state.view == FIGHT && self.state.view != FIGHT);
+            if state.view == FIGHT && state.fallen && !self.state.fallen {
+                self.losses.push(self.told.foe);
+            }
+            self.state = state;
         }
     }
 
@@ -150,14 +200,20 @@ impl Bot {
         self.state.view == EXPLORE && !self.state.scripted && !self.state.walking
     }
 
-    /// Reads messages, says yes, and strikes the first foe. Only when everybody has fallen it
-    /// says no: it rests, and trains, before it tries a boss again.
+    /// Reads messages, says yes, and strikes the first foe. Only when everybody has fallen, and
+    /// it has tried again often enough, it says no: it rests, and trains, before it tries a
+    /// boss again.
     pub fn go_on(&mut self) {
+        let mut fallen = self.state.fallen;
         while !self.free() {
+            if fallen && !self.state.fallen {
+                self.retries = self.retries.saturating_sub(1);
+            }
+            fallen = self.state.fallen;
             if self.state.view == STRAIT {
                 self.ring();
             } else if self.state.scripted {
-                self.tap(if self.state.fallen {
+                self.tap(if self.state.fallen && self.retries == 0 {
                     Button::B
                 } else {
                     Button::A

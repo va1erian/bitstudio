@@ -49,7 +49,7 @@ let ITEM_KIND: [Kind; 27] = [
 ];
 
 // The attack of a weapon and the defence of an armor.
-let ITEM_POWER: [i16; 27] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 9, 0, 0, 15, 8, 19, 10, 21, 11];
+let ITEM_POWER: [i16; 27] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 8, 0, 0, 15, 9, 19, 11, 21, 12];
 let ITEM_PRICE: [i16; 27] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0, 24, 60, 140, 0, 45, 180, 0, 0, 260, 240, 520, 480, 0, 0];
 
 // How many of each the party carries, besides what the heroes wear.

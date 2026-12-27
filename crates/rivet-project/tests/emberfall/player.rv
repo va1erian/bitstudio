@@ -1,0 +1,135 @@
+// Added to the game by the test that plays it from the dice on, together with `balance.rv`:
+// what a sensible player does in fights, in shops and in the menu, with nothing but what
+// the party has. It thinks as long as somebody who knows the menus.
+
+// Frames for one order in a fight, and for a visit to a shop or to the menu.
+let ORDER_TIME: u16 = 45;
+let MENU_TIME: u16 = 240;
+
+// The letters that the player has had to read.
+let mut letters_read: i32 = 0;
+
+fn give_orders() {
+    let boss_fight = is_boss(foes.kind[0]);
+    // Embers are borrowed only against something large.
+    player.style = Style::BorrowToBreak;
+    think();
+    for i in 0..party.size {
+        if hero.hp[i] <= 0 { continue; }
+        if !boss_fight { save_magic(i); }
+        if orders.what[i] == Order::Fight && !boss_fight && embers.pool > 1 { stoke(i); }
+        wait(ORDER_TIME);
+    }
+    show_foes();
+    note();
+}
+
+// Magic is kept for those who need it.
+fn save_magic(i: i16) {
+    let flame = orders.what[i] == Order::Magic && orders.spell[i] == Spell::Flame;
+    if flame && !orders.hot[i] && hero.mp[i] * 2 < hero.most_mp[i] { orders.what[i] = Order::Fight; }
+}
+
+// ---- Shops ----
+
+// Buys what makes a hero stronger, the leader first, and then what heals.
+fn shop(which: Shop) {
+    wait(MENU_TIME);
+    let first = WARES_FIRST[which];
+    let count = WARES_COUNT[which];
+    stock_up(which, 2);
+    for kind in 0..2 {
+        for who in 0..party.size {
+            let mut best = Item::Nothing;
+            for i in 0..count {
+                let item = WARES[first + i];
+                let fits = ITEM_KIND[item] == (if kind == 0 { Kind::Weapon } else { Kind::Armor });
+                let better = ITEM_POWER[item] > power_worn(who, item) && ITEM_POWER[item] > ITEM_POWER[best];
+                if fits && better && wants(who, item) && ITEM_PRICE[item] as i32 <= party.gold { best = item; }
+            }
+            if best != Item::Nothing && pay(ITEM_PRICE[best]) {
+                put_in_bag(best);
+                equip(who, best);
+            }
+        }
+    }
+    stock_up(which, 6);
+}
+
+fn stock_up(which: Shop, wanted: u8) {
+    for i in 0..WARES_COUNT[which] {
+        let item = WARES[WARES_FIRST[which] + i];
+        if item != Item::Tonic && item != Item::Herb && item != Item::Dew { continue; }
+        while bag[item] < wanted && party.gold >= ITEM_PRICE[item] as i32 * 2 && pay(ITEM_PRICE[item]) { put_in_bag(item); }
+    }
+}
+
+fn power_worn(who: i16, item: Item) -> i16 {
+    ITEM_POWER[if ITEM_KIND[item] == Kind::Weapon { hero.weapon[who] } else { hero.armor[who] }]
+}
+
+// A mage keeps the staff.
+fn wants(who: i16, item: Item) -> bool {
+    ITEM_KIND[item] != Kind::Weapon || hero.job[who] != Job::Mage
+}
+
+// ---- The menu ----
+
+// Whether there is anything to do in it, and then does it.
+fn uses_menu() -> bool {
+    let mut busy = false;
+    for who in 0..party.size {
+        while can_rise(who) {
+            // Might and body in turns, or mind.
+            rise(who, if hero.job[who] == Job::Mage { Stat::Mind } else if hero.level[who] % 2 == 1 { Stat::Might } else { Stat::Body });
+            busy = true;
+        }
+        if !is_guest(who) {
+            for i in 1..ITEMS {
+                let item = item_of(i);
+                let worn = ITEM_KIND[item] == Kind::Weapon || ITEM_KIND[item] == Kind::Armor;
+                if worn && has(item) && wants(who, item) && ITEM_POWER[item] > power_worn(who, item) {
+                    equip(who, item);
+                    busy = true;
+                }
+            }
+        }
+        // At ease, somebody helps whoever is not nearly whole.
+        while hero.hp[who] * 8 < hero.most_hp[who] * 7 && helped_at_ease(who) { busy = true; }
+    }
+    busy
+}
+
+fn helped_at_ease(who: i16) -> bool {
+    for healer in 0..party.size {
+        if hero.hp[healer] > 0 && hero.hp[who] > 0 && knows(healer, Spell::Mend) && hero.mp[healer] >= SPELL_COST[Spell::Mend] * 2 {
+            hero.mp[healer] -= SPELL_COST[Spell::Mend];
+            heal(who, 8 + magic_of(healer) / 2 + hero.level[healer] * 2 + die_of(healer));
+            return true;
+        }
+    }
+    if has(Item::Herb) { take(Item::Herb); heal(who, 16 + dice(2, 4)); return true; }
+    if bag[Item::Tonic] > 3 { take(Item::Tonic); heal(who, 52 + dice(3, 4)); return true; }
+    false
+}
+
+fn look_after_the_party() { wait(MENU_TIME); }
+
+system take_care if view == View::Explore && !script.running && leader.has(Walk) {
+    if leader[Walk].left == 0 && uses_menu() { run(look_after_the_party); }
+}
+
+// What `probe.rv` does not log, after it.
+system tell_more {
+    log(letters_read);
+    log(party.gold);
+    log(hero.xp[0]);
+    log(hero.level[0] as i32);
+    log(embers.next as i32);
+    log(foes.kind[0] as i32);
+    // What each wears, and how many of the best potion are left.
+    let mut kit = bag[Item::Tonic] as i32;
+    for who in 0..SEATS { kit = kit * 10000 + ITEM_POWER[hero.weapon[who]] as i32 * 100 + ITEM_POWER[hero.armor[who]] as i32; if who == 0 { log(kit); kit = 0; } }
+    log(kit);
+    log(-3000);
+}
