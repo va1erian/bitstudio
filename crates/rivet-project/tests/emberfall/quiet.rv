@@ -35,6 +35,8 @@ fn sparkle_hero(i: i16) {}
 fn glint_hero(i: i16) {}
 fn kindle(i: i16) {}
 fn dress_foes() {}
+fn run_in() {}
+fn rejoice() {}
 
 fn clear_sparks() {}
 fn burst(x: i16, y: i16) {}
