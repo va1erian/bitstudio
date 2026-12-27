@@ -7,19 +7,20 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 3;
+let SAVE_VERSION: u8 = 4;
 
 // ---- The crystals ----
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 9;
-let CRYSTAL_AREA: [Area; 9] = [
-    Area::House, Area::House, Area::World, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
+let CRYSTALS: i16 = 10;
+let CRYSTAL_AREA: [Area; 10] = [
+    Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
+    Area::OldShrine,
     Area::Parlour, Area::LampHouse,
 ];
 // Only for those in a house: the inns of the city, of Saltmere and of Brightholm.
-let CRYSTAL_HOUSE: [i16; 9] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, BRIGHT_INN, 0];
+let CRYSTAL_HOUSE: [i16; 10] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 
@@ -78,7 +79,6 @@ fn record() {
     for i in 0..ITEMS { bag[i] = save.byte(bag[i]).min(MOST); }
     record_flags();
     record_notebook();
-    record_boat();
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
     den.told = save.flag(den.told);
@@ -122,15 +122,6 @@ fn record_notebook() {
     for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
     for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
     for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
-}
-
-// Crystals are on land, so nobody is aboard. Only two lands have a shore for the boat.
-fn record_boat() {
-    boat.area = if save.flag(boat.area == Area::Coast) { Area::Coast } else { Area::World };
-    let sea = AREA_MAPS[boat.area];
-    boat.x = save.word(boat.x).clamp(0, sea.width / 2 - 1);
-    boat.y = save.word(boat.y).clamp(0, sea.height / 2 - 1);
-    boat.row = save.word(boat.row).clamp(0, AREA_MAPS[Area::World].height / 2 - 1);
 }
 
 // ---- Saving and going on ----

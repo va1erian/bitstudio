@@ -129,15 +129,15 @@ fn a_party_can_win_the_trust_of_the_captain() {
 /// Over the bridge, through the cave and back.
 #[test]
 fn a_party_can_bring_the_flame_back() {
-    let mut bot = chapter("enter_area(Area::World, 30, 17, Dir::Down);");
-    bot.visit(bot::MEADOW);
-    assert!(!bot.can_reach(48, 26), "one can walk around the bandit");
+    let mut bot = chapter("enter_area(Area::GateRoad, 23, 12, Dir::Down);");
+    bot.visit(bot::BANDIT);
+    assert!(!bot.can_reach(24, 12), "one can walk around the bandit");
     while !bot.has(bot::BANDIT_BEATEN) {
         bot.train();
         bot.act_at(bot::BANDIT, Button::Right);
     }
-    bot.visit(bot::MEADOW);
-    assert!(bot.can_reach(48, 26), "the bridge is still closed");
+    bot.visit(bot::BANDIT);
+    assert!(bot.can_reach(24, 12), "the bridge is still closed");
     while !bot.has(bot::CHEST_KEY) {
         bot.act_at(bot::KEY, Button::Up);
     }
@@ -219,7 +219,7 @@ fn starts(target: Target) {
 fn fights(target: Target) {
     let mut machine = opens_with(
         target,
-        "enter_area(Area::World, 14, 26, Dir::Down);
+        "enter_area(Area::GateRoad, 24, 25, Dir::Down);
         if battle(Group::Woods) { fade_out(); wait(30000); }",
         "",
     );

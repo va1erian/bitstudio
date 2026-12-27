@@ -12,11 +12,17 @@ from space import (BRIGHT_FOLK, BRIGHT_HOSTS, CAMP, CASTLE_FOLK, DEN_FOLK, FIGHT
 ROBED = ("mage",)
 
 
+# Who is never seen from behind, for the same reason.
+FACING = ("lamplighter",)
+
+
 def walking(who, views):
     """Somebody who walks, seen from all sides."""
     shown = ["side_step" if view == "side_other" and who in ROBED else view for view in views]
     if who in STILL:
         shown = [view.removesuffix("_step") for view in shown]
+    if who in FACING:
+        shown = [view.replace("back", "front") for view in shown]
     return np.hstack([person(f"{who}-{view}") for view in shown])
 
 

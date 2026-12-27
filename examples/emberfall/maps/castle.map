@@ -63,3 +63,39 @@ map 58 60
 331 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 322 323 324 325 326 327 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 332 331
 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 332 322 323 328 329 330 327 332 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331 331
 thing save_crystal 64 400 number=4
+thing way 208 464 to=out_of_castle wide=3
+thing king_on_his_throne 224 96
+thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::FlameBack
+thing someone 192 400 look=CASTLE_FOLK row=2 says=steward
+thing someone 192 272 look=CASTLE_FOLK row=3 says=hall_guard
+thing someone 256 272 look=CASTLE_FOLK row=3 says=other_hall_guard
+thing someone 320 448 always look=CASTLE_FOLK row=3 says=armoury_guard dir=Dir::Left until=Flag::QuestGiven
+thing someone 368 432 always look=CASTLE_FOLK row=3 says=armoury_guard after=Flag::QuestGiven
+thing treasure 368 384 flag=Flag::ChestCastle1 item=Item::Cloak
+thing treasure 400 384 flag=Flag::ChestCastle2 item=Item::Bomb
+thing sight 208 96 says=throne
+thing sight 240 96 says=throne
+thing sight 160 144 says=candles
+thing sight 288 144 says=candles
+thing sight 112 64 says=stained_window
+thing sight 160 64 says=stained_window
+thing sight 288 64 says=stained_window
+thing sight 336 64 says=stained_window
+thing sight 112 240 says=torch
+thing sight 192 240 says=torch
+thing sight 256 240 says=torch
+thing sight 336 240 says=torch
+thing sight 432 240 says=torch
+thing sight 144 240 says=portrait wide=2
+thing sight 288 240 says=other_portrait wide=2
+thing sight 16 240 says=book_of_the_flame wide=3
+thing sight 64 240 says=book_of_the_hand wide=3
+thing sight 48 288 says=open_books wide=3
+thing sight 96 288 says=globe
+thing sight 368 240 says=kitchen_hearth wide=3
+thing sight 368 288 says=kitchen_table wide=4
+thing sight 16 400 says=guest_bed wide=2
+thing sight 80 400 says=guest_bed wide=2
+thing sight 336 384 says=armour
+thing sight 432 384 says=armour
+thing sight 384 368 says=weapons

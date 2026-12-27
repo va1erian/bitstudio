@@ -13,7 +13,6 @@ from plans_cave import CAVE
 from plans_green import EAST_ROAD, GATE_ROAD, LANDING, LANDING_LOW, OLD_SHRINE, TOLL_BRIDGE
 from plans_mountains import MOUNTAINS
 from plans_north import COAST, HAVEN
-from plans_world import WORLD
 from space import CELL
 
 TURF, ROAD, WATER, SAND, SNOW, CREST, ICE = range(7)
@@ -23,20 +22,19 @@ ROOM, ROCK = range(2)
 # it is 0 below all others.
 KINDS = {
     "village": ((VILLAGE,), {"-": ROAD, "u": ROAD, "m": ROAD, "~": WATER}),
-    "world": ((WORLD,), {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, "J": WATER, ":": SAND}),
     "cave": ((CAVE,), {"@": ROCK}),
     "mountains": ((MOUNTAINS,), {**dict.fromkeys("-TMfoLClkqP", ROAD), **dict.fromkeys("~=", WATER),
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),
     "coast": ((COAST,), {"-": ROAD, "t": ROAD, "~": WATER, "=": WATER, "o": WATER, "I": ICE}),
     "haven": ((HAVEN,), {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
     "green": ((GATE_ROAD, TOLL_BRIDGE, EAST_ROAD, OLD_SHRINE, LANDING, LANDING_LOW),
-              {**dict.fromkeys("-uhkMO", ROAD), **dict.fromkeys("~=cj", WATER), **dict.fromkeys(":RLCl", SAND),
+              {**dict.fromkeys("-uhkMOD", ROAD), **dict.fromkeys("~=cj", WATER), **dict.fromkeys(":RLCl", SAND),
                **dict.fromkeys("^%XSHV#", CREST)}),
     "pool": ((CAVE,), {"~": WATER}),
     "road": ((GLASS_ROAD,), {**dict.fromkeys("~J", WATER), **dict.fromkeys(":-_rpXM@", SAND)}),
 }
 # The renders of the sheets, and which of `KINDS` each is for.
-SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave", "shore": "pool",
+SHEETS = {"village_ground": "village", "rim": "cave", "shore": "pool",
           "mountains_ground": "mountains", "coast_ground": "coast", "haven_ground": "haven",
           "green_ground": "green", "road_ground": "road"}
 # Swatches in a row of the sheet.

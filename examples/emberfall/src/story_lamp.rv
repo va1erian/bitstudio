@@ -116,6 +116,8 @@ fn after_the_lamplighter(him: Entity) {
     talk("Bran", "And the mirror asks us.");
     fade_out();
     set(Flag::OrsolaUp);
+    // Without him there is room for her in video memory.
+    show_area();
     wait(40);
     fade_in();
     say("Somebody is coming up the stairs, and counts them.");

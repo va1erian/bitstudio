@@ -29,7 +29,7 @@ map 28 24
 thing way 96 176 to=out_of_parlour wide=2
 thing someone 96 80 look=ORSOLA row=0 says=orsola until=Flag::OrsolaUp home=BRIGHT_HOUSES
 thing someone 96 80 look=BRIGHT_HOSTS row=0 says=quill_at_the_inn home=BRIGHT_INN
-thing save_crystal 160 128 number=7 home=BRIGHT_INN
+thing save_crystal 160 128 number=8 home=BRIGHT_INN
 thing someone 96 80 look=BRIGHT_HOSTS row=0 says=quill_at_the_shop home=BRIGHT_SHOP
 thing someone 96 80 look=ORSOLA row=0 says=orsola_in_the_archive home=ARCHIVE
 thing sight 80 32 says=old_map wide=6 home=ARCHIVE

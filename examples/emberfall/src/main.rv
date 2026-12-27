@@ -15,13 +15,13 @@
 // den.rv      the dice den, a game for gold
 // foes.rv     the monsters and where they live
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
+// harbour.rv  the piers, and the way over the sea
 // items.rv    objects and equipment, each with its script
 // menu.rv     the party's menu
 // mirrors.rv  rays and mirrors in the house of the lamp
 // party.rv    the heroes, their stats and levels
 // placed.rv   what the maps of the areas can place
 // roll.rv     the dice that make them
-// sail.rv     the boat, and the way across the sea
 // save.rv     saved games: what is kept, and where it goes on
 // scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting

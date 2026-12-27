@@ -34,36 +34,6 @@ fn go_outside() {
     }
 }
 
-fn fill_house() {
-    trap(6, 11, go_outside);
-    trap(7, 11, go_outside);
-    if house < HAVEN_HOUSES { fill_city_house(); }
-}
-
-fn fill_city_house() {
-    match house {
-        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
-        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
-        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
-        3 => if party.size < 3 { finn() } else { none },
-        4 => person(DEN_FOLK, 0, 6, 5, Dir::Down, gambler),
-        _ => person(DEN_FOLK, 1, 6, 5, Dir::Down, smith),
-    };
-    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
-    if house == 4 {
-        chest(2, 8, Item::Nothing, 35, Flag::ChestDen);
-        person(DEN_FOLK, 2, 10, 8, Dir::Left, old_sailor).add(Wander { wait: 100 });
-    }
-}
-
-// Finn at home: a hero who has not joined yet.
-fn finn() -> Entity {
-    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
-    e[Person].look = 7;
-    e[Person].steps = 2;
-    e
-}
-
 fn elder() {
     if is(Flag::NewsHeard) {
         talk("Elder", "Other cities, too? Then somebody is collecting flames. In my day people collected spoons.");
@@ -99,7 +69,6 @@ fn innkeeper() {
 fn wake_up() {
     if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
-    send_boat(if beyond_the_sea() { Area::Coast } else { Area::World });
     heal_party();
     trip.area = Area::House;
     trip.x = 3;
@@ -159,9 +128,7 @@ fn smith() {
 }
 
 fn old_sailor() {
-    if is(Flag::HasBoat) {
-        talk("Old Tam", "The king's boat? She pulls to the left. Do not tell him that I know.");
-    } else if is(Flag::NewsHeard) {
+    if is(Flag::NewsHeard) {
         talk("Old Tam", "Saltmere without a light... No ship finds that harbour in the dark. East, always east, that is all I can tell you.");
     } else {
         talk("Old Tam", "He holds at 18, always. So hold at 19, I say. Not that it ever helped me.");

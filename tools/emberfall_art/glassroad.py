@@ -6,12 +6,14 @@ import numpy as np
 from bright import SHADES, covered, railing
 from core import paste
 from kit import Kit, Yard
-from palettes import GLAZED, LAND
+from palettes import GLAZED, LAND, PEOPLE
 from plans_bright import GLASS_ROAD as PLAN
 from swatch import laid
 from village import cells, grounds
 
 GROUND = {":": "open", "_": "path", "J": "path", "i": "tall", "~": "water", "@": ""}
+# The boat has the red of her sail from the people.
+SHIP = f"{LAND} {PEOPLE}"
 # What stands on a cell, and how far its middle is from the left of it.
 PLACES = {"p": ("glass_pylon", 8), "X": ("shard", 8), "M": ("looking_glass", 16)}
 
@@ -43,6 +45,11 @@ def paint():
             yard.add(name, x * 16 + middle, y * 16 + 14)
     for thing in railing(kit, PLAN):
         yard.add(*thing)
+    # The king's boat beside the end of the pier, and her plank.
+    x, y = cells(PLAN, "J")[-1]
+    for name, right, up in (("kings_boat", 66, -4), ("plank", 8, 24)):
+        kit.piece(name, SHIP)
+        yard.add(kit.thing(name, shadow=False), x * 16 + right, y * 16 - up)
     stage = yard.show()
     kinds = grounds(PLAN, GROUND)
     for x, y in cells(PLAN, "M"):

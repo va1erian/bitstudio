@@ -98,19 +98,24 @@ fn the_consoles_draw_the_same_fights() {
 fn the_consoles_draw_the_same_areas() {
     // The camera is far enough from the sides for both.
     let places = [
-        ("World", 17, 39),
         ("Village", 21, 9),
         ("Castle", 14, 8),
         ("Cave", 31, 8),
         ("Mountains", 22, 9),
         ("Coast", 37, 10),
         ("Haven", 17, 14),
+        ("GateRoad", 22, 14),
+        ("TollBridge", 14, 11),
+        ("EastRoad", 26, 14),
+        ("OldShrine", 16, 14),
+        ("Landing", 16, 13),
+        ("LandingLow", 13, 14),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
-        // The two towns have no crystal in their streets, and only the cave has a gate.
+        // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" => String::new(),
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
             _ => crystal,
         };

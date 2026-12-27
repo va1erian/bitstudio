@@ -1,0 +1,154 @@
+// The roads between the city, the mountains, the cave and the sea: the Gate Road, the Toll
+// Bridge, the East Road, the Old Shrine and the King's Landing.
+
+// ---- From one to the next ----
+
+// Where the party comes out of the city, the cave and the mountains.
+fn out_of_village() { warp(Area::GateRoad, 10, 9, Dir::Down); }
+
+fn out_of_cave() { warp(Area::EastRoad, 26, 12, Dir::Down); }
+
+fn out_of_mountains() { warp(Area::GateRoad, 29, 1, Dir::Down); }
+
+// Whoever leaves beside the road arrives beside it, as far as the next area has room there.
+fn gate_road_to_bridge() { go_over(Area::TollBridge, 1, -4, 8, 12, Dir::Right); }
+
+fn bridge_to_gate_road() { go_over(Area::GateRoad, 38, 4, 12, 19, Dir::Left); }
+
+fn bridge_to_east_road() { go_over(Area::EastRoad, 1, 6, 15, 19, Dir::Right); }
+
+fn east_road_to_bridge() { go_over(Area::TollBridge, 34, -6, 8, 12, Dir::Left); }
+
+fn east_road_to_shrine() { go_down(Area::OldShrine, 1, -14, 5, 12, Dir::Down); }
+
+fn shrine_to_east_road() { go_down(Area::EastRoad, 30, 14, 21, 25, Dir::Up); }
+
+fn landing_to_gate_road() { go_down(Area::GateRoad, 30, 2, 16, 20, Dir::Up); }
+
+// The tide comes and goes between two visits.
+let mut low_water: bool = true;
+
+fn gate_road_to_landing() {
+    low_water = !low_water;
+    go_down(if low_water { Area::LandingLow } else { Area::Landing }, 1, -2, 14, 17, Dir::Down);
+}
+
+// To the west or the east: the row changes by `shift`, and ends up between two others.
+fn go_over(area: Area, x: i16, shift: i16, first: i16, last: i16, dir: Dir) {
+    warp(area, x, (leader[At].row + shift).clamp(first, last), dir);
+}
+
+// To the north or the south: the same for the column.
+fn go_down(area: Area, y: i16, shift: i16, first: i16, last: i16, dir: Dir) {
+    warp(area, (leader[At].column + shift).clamp(first, last), y, dir);
+}
+
+fn cave_mouth() {
+    if is(Flag::QuestGiven) {
+        run(into_cave);
+        return;
+    }
+    say("A heavy chain closes the cave. The seal on it is the king's.");
+    say("Whoever breaks it had better have his word first.");
+    walk_party(Dir::Down);
+}
+
+// ---- Signs ----
+
+fn pass_sign() {
+    say("North: the mountains. Bring a coat. Leave your valuables at home.");
+}
+
+fn road_sign() {
+    say("West: Emberfall. North: the mountains. South: the landing. East: do not go east.");
+}
+
+fn landing_sign() {
+    say("The king's landing. Boats: one. Passengers: the king.");
+}
+
+fn east_sign() {
+    say("North: a cave. Closed by order of the king. South: a shrine. Open by order of nobody.");
+}
+
+// ---- Fires ----
+
+// The bowls at both ends of the bridge.
+fn bridge_bowl() {
+    if is(Flag::FlameBack) {
+        say("The fire in the bowl is warm again. A bandit's glove has been hung over it to dry.");
+    } else {
+        say("The fire in this bowl has gone out. Somebody tried to light it with a letter from the tax office.");
+    }
+}
+
+fn burner_hut() {
+    if is(Flag::FlameBack) {
+        say("A charcoal burner's hut. A note hangs on the door: It is warm! Gone to tell everybody.");
+    } else {
+        say("A charcoal burner's hut. A note hangs on the door: Gone to complain about the fire.");
+    }
+}
+
+fn kiln() {
+    if is(Flag::FlameBack) {
+        say("The kiln ticks and smells of oak. It is as warm as a sleeping cow.");
+    } else {
+        say("The kiln smokes and glows, and is as cold as a cellar.");
+    }
+}
+
+fn pier_lamp() {
+    if is(Flag::FlameBack) {
+        say("The lamp at the pier burns day and night. The king pays for the oil, and hopes that nobody will ask why.");
+    } else {
+        say("The lamp at the pier. The light in it warms nobody, and seems to be ashamed of it.");
+    }
+}
+
+// ---- Shrines and ruins ----
+
+fn shrine() {
+    say("A small shrine. Someone still brings flowers.");
+    pause_at_shrine();
+}
+
+fn old_shrine() {
+    say("An old shrine. Its fire is painted over with a white hand, and still it is warm.");
+    pause_at_shrine();
+}
+
+fn pause_at_shrine() {
+    if ask("Rest here for a moment?") {
+        rest();
+        say("Health and magic are back.");
+    }
+}
+
+fn ruin() {
+    say("Names of cities are cut into the pillars: Emberfall. Saltmere. The rest is worn away.");
+    say("Below them, one line: All our fires are one fire.");
+}
+
+// ---- The bridge ----
+
+// Whoever has beaten him or paid never sees him again.
+fn bandit() {
+    talk("Bandit", "Halt! This bridge costs 100 gold. Or everything you have. I am flexible.");
+    if party.gold >= 100 {
+        if ask("Pay 100 gold?") {
+            pay(100);
+            talk("Bandit", "A pleasure. Never saw you.");
+            set(Flag::BanditBeaten);
+            vanish(who);
+            return;
+        }
+    }
+    talk("Bandit", "Then we do it the old way!");
+    if !battle(Group::Bandit) { return; }
+    set(Flag::BanditBeaten);
+    talk("Bandit", "Fine! It is not even my bridge.");
+    walk(who, Dir::Right, 2);
+    vanish(who);
+    give(Item::Herb);
+}

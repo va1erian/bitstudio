@@ -13,7 +13,7 @@ const MACHINES: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 pub const COPY: usize = 1360;
 pub const HEAD: usize = 8;
 /// What Emberfall saves. When this changes, `SAVE_VERSION` has to, too.
-pub const DATA: usize = 273;
+pub const DATA: usize = 266;
 
 /// The game with only this for an opening.
 fn opening(script: &str) -> String {
@@ -39,7 +39,7 @@ fn told(script: &str) -> Vec<i32> {
 fn everything_that_is_saved_comes_back() {
     let wanted = told("mix(7); tell_all();");
     let new = told("mix(0); tell_all();");
-    assert_eq!(wanted.len(), 363);
+    assert_eq!(wanted.len(), 359);
     let found = told(
         "mix(7); log(keep(1, 4) as i32); mix(0); log(recall(1) as i32); log(crystal as i32); tell_all();",
     );
@@ -168,7 +168,7 @@ fn a_party_of_nonsense_can_fight() {
     for bytes in NONSENSE {
         let script = format!(
             "nonsense({bytes}); recall(0); lights_on();
-            enter_area(Area::World, 30, 18, Dir::Down); battle(Group::Meadow);"
+            enter_area(Area::GateRoad, 25, 18, Dir::Down); battle(Group::Meadow);"
         );
         let mut bot = probed(opening(&script));
         bot.go_on();

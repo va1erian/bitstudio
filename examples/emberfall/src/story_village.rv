@@ -11,65 +11,19 @@ let GATE_Y: i16 = 7;
 struct City { greeted: bool, warned: bool }
 let mut city = City {};
 
-fn fill_village() {
-    trap(5, 7, door_elder);
-    trap(38, 7, door_inn);
-    trap(5, 16, door_shop);
-    trap(38, 16, door_den);
-    trap(5, 30, door_ranger);
-    trap(38, 30, door_smith);
-    trap(14, 30, door_baker);
-    trap(29, 30, door_nobody);
-    for x in GATE_X..GATE_X + 2 {
-        trap(x, GATE_Y - 1, castle_gate);
-        trap(x, 37, village_gate);
-    }
-    // The brazier and the well are two cells wide.
-    for x in 21..23 { spot(x, 14, brazier); }
-    for x in 32..34 { spot(x, 14, well); }
-    for x in 16..19 { spot(x, 20, fruit_stall); spot(x + 9, 20, fruit_stall); }
-    for x in 16..19 { spot(x, 23, root_stall); spot(x + 9, 23, root_stall); }
-    spot(25, 30, village_sign);
-    spot(11, 15, crate);
-    spot(34, 30, anvil);
-    if is(Flag::FlameBack) { light_brazier(); }
-    fill_streets();
-    fill_castle_gate();
-}
-
-fn light_brazier() {
+// The fire in the brazier, from the cell in the middle of its bowl on.
+fn light_brazier(x: i16, y: i16) -> Entity {
     burning = true;
     flame = spawn(
         Pos { x: -64.0, y: 0.0 },
         Sprite { image: FIRE },
         // Whoever stands below the brazier is in front of its fire.
         Depth { feet: 66 },
-        At { x: 336, y: 173, column: 21, row: 13 },
+        At { x: x, y: y - 35, column: x >> 4, row: y >> 4 },
     );
     // Nobody walks through the flames.
-    for x in 21..23 { spawn(At { x: x * 16, y: 192, column: x, row: 12 }, Solid); }
-}
-
-fn fill_streets() {
-    person(VILLAGE_FOLK, 0, 17, 14, Dir::Down, woman).add(Wander { wait: 60 });
-    person(VILLAGE_FOLK, 1, 31, 22, Dir::Up, farmer).add(Wander { wait: 90 });
-    person(VILLAGE_FOLK, 0, 19, 20, Dir::Right, market_woman);
-    person(VILLAGE_FOLK, 1, 11, 22, Dir::Left, angler);
-    person(VILLAGE_FOLK, 0, 30, 31, Dir::Left, gossip).add(Wander { wait: 120 });
-    person(VILLAGE_FOLK, 2, 27, 9, Dir::Down, watchman).add(Wander { wait: 30 });
-    person(VILLAGE_FOLK, 2, 23, 31, Dir::Left, guard);
-    person(VILLAGE_FOLK, 1, 36, 9, Dir::Right, doubter);
-    if is(Flag::NewsHeard) && !is(Flag::HasBoat) {
-        person(VILLAGE_FOLK, 1, 18, 9, Dir::Down, messenger);
-    }
-}
-
-// The captain bars the gate until she trusts the party, and then stands beside it. When
-// the flame is back she is with the king.
-fn fill_castle_gate() {
-    let aside = if is(Flag::TrustWon) { 1 } else { 0 };
-    if !is(Flag::FlameBack) { person(CAPTAIN, 0, GATE_X - aside, GATE_Y, Dir::Down, captain); }
-    person(VILLAGE_FOLK, 2, GATE_X + 1 + aside, GATE_Y, Dir::Down, castle_guard);
+    for column in x >> 4..(x >> 4) + 2 { spawn(At { x: column * 16, y: y - 16, column: column, row: (y >> 4) - 1 }, Solid); }
+    flame
 }
 
 let mut flame: Entity = none;
@@ -100,7 +54,7 @@ fn enter_village() {
 }
 
 fn leave_village() {
-    if trip.area != Area::World || city.warned { return; }
+    if trip.area != Area::GateRoad || city.warned { return; }
     city.warned = true;
     talk("Guard", "The mountains are in the north. Stay on the road and you will be safe. Mostly.");
 }
@@ -175,10 +129,7 @@ fn read_letter() {
     talk("Ysra", "The king has to hear this, and from you. I do not say this often: I was wrong. Go in.");
     play(DOOR);
     // Both step aside.
-    let mut other = none;
-    for (e: Entity, at: At, Person) {
-        if at.row == GATE_Y && at.column == GATE_X + 1 { other = e; }
-    }
+    let other = person_at(GATE_X + 1, GATE_Y);
     step_aside(other, Dir::Right);
     step_aside(who, Dir::Left);
 }

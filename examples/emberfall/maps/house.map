@@ -32,3 +32,13 @@ thing someone 96 80 look=DEN_FOLK row=2 says=haven_innkeeper home=8
 thing someone 96 80 look=DEN_FOLK row=1 says=haven_merchant home=9
 thing someone 112 128 look=DEN_FOLK row=0 says=gambler_in_the_dark home=10
 thing treasure 160 128 flag=Flag::ChestHaven2 item=Item::Dew home=10
+thing way 96 176 to=go_outside wide=2
+thing someone 96 80 look=HOUSE_FOLK row=0 says=elder home=0
+thing someone 96 80 look=HOUSE_FOLK row=1 says=innkeeper home=1
+thing someone 96 80 look=HOUSE_FOLK row=2 says=merchant home=2
+thing someone 96 80 look=DEN_FOLK row=0 says=gambler home=4
+thing someone 96 80 look=DEN_FOLK row=1 says=smith home=5
+thing finn_at_home 112 128
+thing treasure 160 128 flag=Flag::ChestHouse item=Item::Herb home=3
+thing treasure 32 128 flag=Flag::ChestDen gold=35 home=4
+thing stroller 160 128 look=DEN_FOLK row=2 says=old_sailor rest=100 home=4 until=Flag::HasBoat

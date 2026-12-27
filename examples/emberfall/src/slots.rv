@@ -1,8 +1,9 @@
 // The list of saved journeys, which the title and the crystals share.
 
 // What the list calls the place of each crystal.
-let CRYSTAL_NAMES: [text; 9] = [
-    "Hilde's inn", "Bede's inn", "The shrine", "The hermit's hut", "The castle", "The wyrm's cave", "The Frostmark",
+let CRYSTAL_NAMES: [text; 10] = [
+    "Hilde's inn", "Bede's inn", "The gate road", "The hermit's hut", "The castle", "The wyrm's cave", "The Frostmark",
+    "The old shrine",
     "Quill's inn", "The great lamp",
 ];
 

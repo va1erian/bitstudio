@@ -43,8 +43,10 @@ def beam():
 
 
 def sprites():
-    """The mirrors, the eyes and the doors, in the order of `space.MIRRORS`."""
-    return np.hstack([drawn(name, [GLAZED], 0.0)[0] for name in MIRRORS])
+    """The mirrors, the eyes and the doors, in the order of `space.MIRRORS`. From its edge a
+    half mirror looks like the others, which saves a Super Nintendo its tiles."""
+    shown = ["mirror_edge" if name == "half_edge" else name for name in MIRRORS]
+    return np.hstack([drawn(name, [GLAZED], 0.0)[0] for name in shown])
 
 
 def paint():

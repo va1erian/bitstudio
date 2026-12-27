@@ -169,7 +169,7 @@ thing mirror 16 496 starts=Lean::Up ends=Lean::Down
 thing mirror 208 496 starts=Lean::Down ends=Lean::Up
 thing eye 208 416
 thing glass_door 128 368
-thing save_crystal 64 288 number=8 side=1
+thing save_crystal 64 288 number=9 side=1
 thing sight 160 256 says=landing_wall wide=4
 thing coat_mirror 112 128
 thing lamp_mirror 112 176
