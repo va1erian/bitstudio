@@ -3,6 +3,7 @@
 import functools
 
 from beasts import flame
+import harbour
 from rig import ball, block, frustum, group, rod, scaled
 
 WIDE, DEEP, HIGH = 26, 13, 9
@@ -112,6 +113,7 @@ def small_flame(turn):
 
 
 PROPS = {
+    **harbour.PROPS,
     "chest": chest, "chest_open": chest_open, "gate": gate,
     "crystal": crystal, "crystal_foot": crystal_foot,
     **{f"fire{turn}": functools.partial(tongues, turn, 8.4, 30, 8.6) for turn in range(3)},

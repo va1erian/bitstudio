@@ -1,4 +1,5 @@
-"""Tests that painting a map again keeps what was placed in it in the editor.
+"""Tests that painting a map again keeps what was placed in it in the editor, and that a map is
+not painted with a ground that was rendered for an older plan.
 
 Needs `pip install numpy pillow`, as tools/emberfall_art does.
 
@@ -17,6 +18,7 @@ sys.path[:0] = [str(TOOLS), str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
 import areas
 import draw_coast
 import levels
+import swatch
 
 # A map as the editor saves it, with `# snap` below the `map` line. A test of
 # rivet-assets holds it to that form.
@@ -40,7 +42,7 @@ class RepaintedMaps(unittest.TestCase):
     def test_emberfall_keeps_things_margin_and_grid(self):
         self.path.write_text(EDITED, "utf-8", newline="\n")
         with mock.patch.object(areas, "MAPS", self.maps):
-            areas.write_map("world", 4, 2, {(0, 1): 7, (1, 2): 8})
+            areas.write_map("world", "world", 4, 2, {(0, 1): 7, (1, 2): 8})
         self.assertEqual(
             self.path.read_text("utf-8"),
             "# Emberfall. Painted by tools/emberfall_art.\n# tiles gfx/world.png\n"
@@ -78,6 +80,19 @@ class RepaintedMaps(unittest.TestCase):
         self.path.write_text(said, "utf-8", newline="\n")
         levels.write(self.path, [], [["."]])
         self.assertEqual(self.path.read_text("utf-8"), "map 1 1\n.\n")
+
+
+class Grounds(unittest.TestCase):
+    def test_a_ground_that_is_older_than_its_plan_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            renders = pathlib.Path(directory)
+            with self.assertRaises(SystemExit):
+                swatch.demand("slag_ground", renders)
+            swatch.note("slag_ground", renders)
+            swatch.demand("slag_ground", renders)
+            plans, meanings = swatch.KINDS["slag"]
+            with mock.patch.dict(swatch.KINDS, {"slag": (plans[:1], meanings)}), self.assertRaises(SystemExit):
+                swatch.demand("slag_ground", renders)
 
 
 if __name__ == "__main__":

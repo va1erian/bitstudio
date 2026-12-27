@@ -12,27 +12,59 @@ let CAVERN = tiles("gfx/cavern.png");
 let LAIR = tiles("gfx/lair.png");
 let PEAKS = tiles("gfx/peaks.png");
 let TUNDRA = tiles("gfx/tundra.png");
+let ROOFS = tiles("gfx/roofs.png");
+let BALLROOM = tiles("gfx/ballroom.png");
+let STILL_STREET = tiles("gfx/still_street.png");
+let LANTERN_HALL = tiles("gfx/lantern_hall.png");
+let HER_SIDE = tiles("gfx/her_side.png");
+let HER_LIGHT = tiles("gfx/her_light.png");
+let SIEGE = tiles("gfx/siege.png");
+let DAWN = tiles("gfx/dawn.png");
+let THE_END = tiles("gfx/the_end.png");
+let GALLERY = tiles("gfx/gallery.png");
+let ENGINE_HALL = tiles("gfx/engine_hall.png");
 
-let ON_TITLE = stage(LAND, LOGO, HEROES, DIE);
-let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, BOAR);
-let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, DIGITS, SLIME, BAT, WOLF, SPIDER);
-let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, WISP, SPIDER);
-let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, DIGITS, WISP, GOLEM, SPIDER);
-let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED);
-let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, DIGITS, WYRM);
-let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, DIGITS, BAT, WOLF, HARPY);
-let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, DIGITS, BANDIT_ARMED, CHIEF_ARMED);
-let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, DIGITS, WOLF, SHADE, YETI);
+let ON_TITLE = stage(LAND, LOGO, HEROES, EFFECTS, DIE);
+let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, BOAR);
+let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, WOLF, SPIDER);
+let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, WISP, SPIDER);
+let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WISP, GOLEM, SPIDER);
+let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, YSRA);
+let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WYRM);
+let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, HARPY);
+let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, CHIEF_ARMED);
+let IN_TUNDRA = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WOLF, SHADE, YETI);
+let ON_SNOWY_ROAD = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, COLLECTOR_ARMED);
+let IN_THE_DUNES = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, COLLECTOR_ARMED);
+let ON_ROOFS = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, GLASS_MOTH);
+let AT_LAMP = stage(ROOFS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, LAMPLIGHTER_ARMED);
+let IN_GALLERY = stage(GALLERY, FIGHTERS_MARN, EFFECTS, SLASH, EMBERS, NUMBERS, RIMER);
+// On the Slag Road the party is still its own.
+let IN_DRIFTS = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, RIMER);
+let AT_ENGINE = stage(ENGINE_HALL, FIGHTERS_MARN, EFFECTS, SLASH, EMBERS, NUMBERS, COLD_ENGINE);
+let IN_BALLROOM = stage(BALLROOM, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, HARBOURMASTER_ARMED);
+let IN_STILL_STREET = stage(STILL_STREET, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SWEEPER);
+let IN_LANTERN_HALL = stage(LANTERN_HALL, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, VAIL_ARMED);
+let BESIDE_HER = stage(HER_SIDE, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, EIRA_READS, KEEPERS_LOOK);
+let IN_HER_LIGHT = stage(HER_LIGHT, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, EIRA_READS, KEEPERS_LOOK);
+// The last picture: the party sits at a fire where it stood in the first one.
+let AT_THE_END = stage(DAWN, THE_END, CAMPERS, CAMPFIRE, EFFECTS);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);
 // The lines above the ground of the lair.
 let WALL: i16 = 68;
 
-enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra }
+enum Scene {
+    Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Dunes, Ballroom,
+    Gate, Boars, Night, Street, Lanterns, Beside, Warm, Dawn,
+}
 
-let SCENE_STAGES: [stage; 10] = [
+let SCENE_STAGES: [stage; 26] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
+    ON_ROOFS, AT_LAMP,
+    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_THE_DUNES, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
+    IN_STILL_STREET, IN_LANTERN_HALL, BESIDE_HER, IN_HER_LIGHT, AT_THE_END,
 ];
 
 // The scene shown last.
@@ -45,11 +77,23 @@ fn scene_of(group: Group) -> Scene {
         Group::Woods => Scene::Woods,
         Group::Wilds => Scene::Wilds,
         Group::Cave => Scene::Cavern,
-        Group::Bandit => Scene::Bridge,
+        Group::Bandit | Group::Lesson => Scene::Bridge,
         Group::Wyrm => Scene::Lair,
         Group::Peaks => Scene::Peaks,
         Group::Outlaws | Group::Chief => Scene::Camp,
         Group::Tundra => Scene::Tundra,
+        Group::Moths => Scene::Roofs,
+        Group::Lamplighter => Scene::Lamp,
+        Group::Mine => if guest_here { Scene::Gallery } else { Scene::Drifts },
+        Group::Engine => Scene::Engine,
+        Group::Ashes => Scene::Night,
+        Group::FirstWave | Group::ThirdWave => Scene::Gate,
+        Group::SecondWave => Scene::Boars,
+        Group::Harbourmaster => Scene::Ballroom,
+        Group::Streets => Scene::Street,
+        Group::Vail => Scene::Lanterns,
+        Group::Book | Group::Lender => Scene::Beside,
+        Group::Collector => if here == Area::GlassRoad { Scene::Dunes } else { Scene::Road },
     }
 }
 
@@ -57,12 +101,22 @@ fn scene_of(group: Group) -> Scene {
 fn show_scene(scene: Scene) {
     scenery = scene;
     screen.stage(SCENE_STAGES[scene]);
+    // No sky of an area behind it.
+    screen.backdrop(color(0, 0, 0));
     back.scroll(0, 0);
     for y in 0..28 {
         // One more on each side, for when the picture shakes.
-        for x in -1..WIDE + 1 { back.put(x, y, scene_tile(scene, y * 32 + (x - LEFT & 31))); }
+        for x in -1..WIDE + 1 { back.put(x, y, scene_tile(scene, y * 32 + scene_column(x - LEFT))); }
     }
 }
+
+// Fights are not painted where the panel and the message box are: video memory is full. Only
+// beside the Lender the whole picture is seen.
+fn is_unpainted_below() -> bool { view == View::Fight && !is_beside_her() }
+
+// The column of the painting that is so far from its left side. Her feet are at the right side of it,
+// and would come in again at the left one: there the needles go on instead, on the same slabs.
+fn scene_column(x: i16) -> i16 { if x < 0 && is_beside_her() { x & 3 } else { x & 31 } }
 
 // The wall trembles in the heat, and the ground does not.
 system haze if view == View::Fight && scenery == Scene::Lair {
@@ -76,9 +130,20 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Woods => WOODS.at(cell),
         Scene::Wilds => WILDS.at(cell),
         Scene::Cavern => CAVERN.at(cell),
-        Scene::Bridge => WILDS.at(cell),
+        Scene::Bridge | Scene::Dunes => WILDS.at(cell),
         Scene::Lair => LAIR.at(cell),
         Scene::Peaks | Scene::Camp => PEAKS.at(cell),
-        Scene::Tundra => TUNDRA.at(cell),
+        Scene::Tundra | Scene::Drifts | Scene::Road => TUNDRA.at(cell),
+        Scene::Roofs | Scene::Lamp => ROOFS.at(cell),
+        Scene::Gallery => GALLERY.at(cell),
+        Scene::Engine => ENGINE_HALL.at(cell),
+        Scene::Ballroom => BALLROOM.at(cell),
+        Scene::Street => STILL_STREET.at(cell),
+        Scene::Lanterns => LANTERN_HALL.at(cell),
+        Scene::Gate | Scene::Boars => SIEGE.at(cell),
+        Scene::Night => NIGHT_MEADOW.at(cell),
+        Scene::Beside => HER_SIDE.at(cell),
+        Scene::Warm => HER_LIGHT.at(cell),
+        Scene::Dawn => DAWN.at(cell),
     }
 }

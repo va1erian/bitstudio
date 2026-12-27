@@ -54,6 +54,7 @@ fn rich() -> Program {
         pictures: vec![0x21; 32 * LETTERS],
         first: 1,
         tiles: 2,
+        tightest: None,
     };
     program.assets.canvas = Canvas {
         width: 1,

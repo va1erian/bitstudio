@@ -2,7 +2,7 @@
 
 // All houses look alike inside. This is the door the party came through: that of the
 // elder, the inn, the shop, the ranger, the dice den and the smith, and from
-// `HAVEN_HOUSES` on those of Haven, in `story_haven.rv`.
+// `HAVEN_HOUSES` on those of Haven, in `story_haven.rv`, and from `OSTER_HOUSES` on those of Oster.
 let mut house: i16 = 0;
 // From this one on the people are those of `DEN_FOLK`.
 let DEN_HOUSES: i16 = 4;
@@ -20,52 +20,34 @@ fn door_den() { go_inside(4); }
 fn door_smith() { go_inside(5); }
 
 fn go_inside(which: i16) {
+    if is_out(which != 0, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::House, 6, 10, Dir::Up);
 }
 
 fn go_outside() {
+    if waits_for_finn() {
+        talk("Lyra", "Not without Finn. And not with Finn in his shirt.");
+        walk_party(Dir::Up);
+        return;
+    }
     play(DOOR);
-    if house >= HAVEN_HOUSES {
+    if house >= OSTER_HOUSES {
+        run(back_to_oster);
+    } else if house >= HAVEN_HOUSES {
         run(back_to_haven);
     } else {
         warp(Area::Village, HOUSE_X[house], HOUSE_Y[house], Dir::Down);
     }
 }
 
-fn fill_house() {
-    trap(6, 11, go_outside);
-    trap(7, 11, go_outside);
-    if house >= HAVEN_HOUSES { fill_haven_house(); } else { fill_city_house(); }
-}
-
-fn fill_city_house() {
-    match house {
-        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
-        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
-        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
-        3 => if party.size < 3 { finn() } else { none },
-        4 => person(DEN_FOLK, 0, 6, 5, Dir::Down, gambler),
-        _ => person(DEN_FOLK, 1, 6, 5, Dir::Down, smith),
-    };
-    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
-    if house == 4 {
-        chest(2, 8, Item::Nothing, 35, Flag::ChestDen);
-        person(DEN_FOLK, 2, 10, 8, Dir::Left, old_sailor).add(Wander { wait: 100 });
-    }
-}
-
-// Finn at home: a hero who has not joined yet.
-fn finn() -> Entity {
-    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
-    e[Person].look = 7;
-    e[Person].steps = 2;
-    e
-}
-
 fn elder() {
-    if is(Flag::NewsHeard) {
+    if no_fires() { elder_by_night(); return; }
+    if is(Flag::MetElder) && last_words(Folk::Elder) { return; }
+    if is(Flag::HeardOfCities) {
+        talk("Elder", "Seven cities carried a piece of it home, says the song. Then nobody sang any more. It is a pity. I would have liked to know how it goes on.");
+    } else if is(Flag::NewsHeard) {
         talk("Elder", "Other cities, too? Then somebody is collecting flames. In my day people collected spoons.");
     } else if is(Flag::FlameBack) {
         talk("Elder", "Songs will be sung about you. Short ones, but still.");
@@ -85,6 +67,7 @@ fn elder() {
 }
 
 fn innkeeper() {
+    last_words(Folk::Hilde);
     talk("Hilde", "A bed is 8 gold for all of you.");
     if !ask("Stay for the night?") { return; }
     if pay(8) {
@@ -97,20 +80,22 @@ fn innkeeper() {
 
 // Where a lost fight ends.
 fn wake_up() {
+    if guest_here { wake_in_mine(); return; }
+    if in_oster() { wake_in_oster(); return; }
+    if in_the_north() { wake_in_hearthrow(); return; }
+    if in_low_harbour() { wake_in_low_harbour(); return; }
+    if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
-    send_boat(if beyond_the_sea() { Area::Coast } else { Area::World });
-    heal_party();
-    trip.area = Area::House;
-    trip.x = 3;
-    trip.y = 4;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking);
+    wake_at(Area::House, 3, 4, Dir::Down, after_waking);
 }
 
 // The inn of Haven is nearer to these.
 fn beyond_the_sea() -> bool {
-    here == Area::Coast || here == Area::Haven || here == Area::House && house >= HAVEN_HOUSES
+    match here {
+        Area::Haven | Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar => true,
+        Area::House => house >= HAVEN_HOUSES,
+        _ => false,
+    }
 }
 
 fn after_waking() {
@@ -119,7 +104,7 @@ fn after_waking() {
 }
 
 fn merchant() {
-    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
+    if !last_words(Folk::Dora) { talk("Dora", "Everything a hero needs. Do try it on, dear."); }
     shop(Shop::Dora);
     talk("Dora", "Come back alive, dear.");
 }
@@ -130,16 +115,22 @@ fn ranger() {
         talk("Finn", "Your loss. I will be here.");
         return;
     }
+    finn_joins(who);
+}
+
+// Makes whoever stands there the third of the party, wherever that is.
+fn finn_joins(new: Entity) {
     party.size = 3;
     open_sheet("Who is Finn?");
-    roll_hero_at(2, COLUMN);
-    wait(40);
-    close(LEFT, 0, 32, 19);
-    // Someone who joins late has seen something of the world.
-    if hero.level[0] > 2 { hero.xp[2] = 60; }
+    let mut happy = false;
+    while !happy {
+        roll_hero_at(2, COLUMN);
+        happy = ask_about_sheet("Is this Finn? (No rolls the dice again)");
+    }
+    close(LEFT, 0, 32, SHEET_HIGH);
+    catch_up(2);
     play(LEVEL_UP);
     say("Finn joins the party!");
-    let new = who;
     new.remove(Solid);
     new.remove(Talk);
     new.add(Follows { seat: 2 });
@@ -148,19 +139,21 @@ fn ranger() {
 }
 
 fn smith() {
+    if !last_words(Folk::Hagen) { hagen_greets(); }
+    shop(Shop::Smith);
+    talk("Hagen", "Hold it by the end that does not cut.");
+}
+
+fn hagen_greets() {
     if is(Flag::FlameBack) {
         talk("Hagen", "Hear that? The forge! I had missed the noise. My wife had not.");
     } else {
         talk("Hagen", "My fire shines, but it does not burn. No heat, no forge. What you see is what I made before the winter. It is good. I made it.");
     }
-    shop(Shop::Smith);
-    talk("Hagen", "Hold it by the end that does not cut.");
 }
 
 fn old_sailor() {
-    if is(Flag::HasBoat) {
-        talk("Old Tam", "The king's boat? She pulls to the left. Do not tell him that I know.");
-    } else if is(Flag::NewsHeard) {
+    if is(Flag::NewsHeard) {
         talk("Old Tam", "Saltmere without a light... No ship finds that harbour in the dark. East, always east, that is all I can tell you.");
     } else {
         talk("Old Tam", "He holds at 18, always. So hold at 19, I say. Not that it ever helped me.");

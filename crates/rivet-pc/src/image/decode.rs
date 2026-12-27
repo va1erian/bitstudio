@@ -160,6 +160,7 @@ impl<'a> Reader<'a> {
             pictures: self.bytes()?,
             first: self.u16()?,
             tiles: self.u16()?,
+            tightest: None,
         })
     }
 
@@ -187,9 +188,18 @@ impl<'a> Reader<'a> {
         Ok(Stream {
             image: self.u8()?,
             name: self.string()?,
-            stages: u64::from(self.u32()?) | u64::from(self.u32()?) << 32,
+            stages: self.stages()?,
             frames: self.list(2, Reader::u16)?,
         })
+    }
+
+    /// A bit for each stage, the first the lowest.
+    fn stages(&mut self) -> Result<u128> {
+        let mut stages = 0;
+        for word in 0..4 {
+            stages |= u128::from(self.u32()?) << (32 * word);
+        }
+        Ok(stages)
     }
 
     fn sprite(&mut self) -> Result<SpriteImage> {

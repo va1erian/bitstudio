@@ -7,7 +7,7 @@ use genesis_config::{
     GenesisController, GenesisEmulatorConfig, GenesisInputs, GenesisJoypadState, GenesisRegion,
 };
 use genesis_core::api::{GenesisEmulator, GenesisHardware};
-use rivet_machine::{Button, Machine, MachineError, Pad};
+use rivet_machine::{Button, Inside, Machine, MachineError, Pad};
 
 /// Lines of border that an NTSC console draws above and below the picture
 /// (jgenesis genesis-components/src/vdp/registers.rs).
@@ -42,6 +42,15 @@ impl<const BORDER: bool> Core for Genesis<BORDER> {
 
     fn saves(emulator: &GenesisEmulator) -> bool {
         emulator.has_sram()
+    }
+
+    fn look_inside(emulator: &mut GenesisEmulator) -> Inside {
+        let state = emulator.as_debug_view().to_debug_state();
+        let words = state.working_ram.iter();
+        Inside {
+            work_ram: words.flat_map(|word| word.to_be_bytes()).collect(),
+            stack: state.m68k.stack_pointer(),
+        }
     }
 
     fn inputs(pads: [Pad; 2]) -> GenesisInputs {
@@ -117,5 +126,9 @@ impl<const BORDER: bool> Machine for MegaDrive<BORDER> {
 
     fn take_save(&mut self) -> Option<Vec<u8>> {
         self.0.take_save()
+    }
+
+    fn look_inside(&mut self) -> Option<Inside> {
+        self.0.look_inside()
     }
 }

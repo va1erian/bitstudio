@@ -8,7 +8,6 @@ import math
 
 import numpy as np
 
-import land
 import room
 import yard
 from ground import lay, lit, mixed, near, step, swatches, waves
@@ -136,10 +135,6 @@ def cold_peak():
     mount(23, 52, 41, ROCK, 0.46)
 
 
-def cold_peak_other():
-    mount(23, 48, 47, ROCK * 0.92, 0.50)
-
-
 def cold_crag():
     mount(18, 35, 44, ROCK, 0.52)
 
@@ -152,24 +147,6 @@ def spire():
         for part in (cone(tone, r, r * 0.72, high * 0.7, (x, y, 0), sides=6), cone(tone, r * 0.72, 0.2, high * 0.3, (x, y, high * 0.7), sides=6)):
             for face in part.data.polygons:
                 face.use_smooth = False
-
-
-def ruin():
-    """A watchtower of which half is left, with a dark door."""
-    base, dark = material("stone", (0.30, 0.29, 0.34), 0.8), material("dark", DARK)
-    for row in range(7):
-        # Every row higher up has fewer stones left on its right.
-        whole = 14 if row < 3 else 14 - (row - 2) * 2
-        for i in range(whole):
-            angle = math.pi * 0.62 + math.tau * (i + row % 2 / 2) / 14
-            box(base, (5, 6.6, 6.2), (13 * math.cos(angle), 14 + 13 * math.sin(angle), 3.2 + row * 6.4),
-                (0, 0, math.degrees(angle)), bevel=1.0)
-    cone(dark, 11, 11, 16, (0, 14, 0))
-    box(dark, (8, 3, 14), (1, 0.4, 7), bevel=0)
-    lump(snow(), (9, 6, 3), (-3, 24, 44), 0.05, 2)
-    for x, y, r in ((16, 4, 4.4), (21, 8, 3.2), (12, -3, 3.0), (-17, 3, 3.4)):
-        lump(base, (r, r, r * 0.8), (x, y, 1), 0.12, int(x), 1, smooth=False)
-        lump(snow(), (r * 0.9, r * 0.9, r * 0.4), (x, y, r * 0.8), 0.05, 1)
 
 
 # ---- Saltmere ----
@@ -207,12 +184,6 @@ def lighthouse():
         box(edge, (wide, 7, 2.4), (0, -2.4 + z / 2, z), bevel=0.6)
     for z in (42, 66):
         box(dark, (4, 3, 7), (0, 4.0 + z * 0.07, z), bevel=0)
-
-
-def saltmere():
-    """The town seen from the road: roofs with snow, and its beacon behind them."""
-    land.hamlet()
-    tower(40, 9, 26)
 
 
 def hull(look, long, wide, high, dark):
@@ -255,10 +226,9 @@ def nets():
 
 
 THINGS = {
-    **{make.__name__: make for make in (snow_fir, snow_crown, snow_sapling, drift, straws, cold_reeds, berg, cold_peak, cold_peak_other,
-                                        cold_crag, spire, ruin, lighthouse, skiff, smack, nets)},
-    "saltmere": recolored(saltmere, **{**COLD, "tiles0": (0.10, 0.17, 0.38)}, rail=(0.30, 0.15, 0.075)),
+    **{make.__name__: make for make in (snow_fir, snow_crown, snow_sapling, drift, straws, cold_reeds, berg, cold_peak,
+                                        cold_crag, spire, lighthouse, skiff, smack, nets)},
     "dead_hearth": recolored(room.hearth, flame0=DARK, flame1=(0.05, 0.04, 0.05), flame2=(0.10, 0.09, 0.10)),
     "cold_house": recolored(yard.house, **COLD),
 }
-SURFACES = {f"{area}_ground": functools.partial(frozen, area) for area in ("coast", "haven")}
+SURFACES = {f"{area}_ground": functools.partial(frozen, area) for area in ("snow", "haven", "hearth")}

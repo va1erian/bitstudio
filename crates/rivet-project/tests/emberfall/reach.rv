@@ -1,0 +1,56 @@
+// Added to the game by its test of ways: says what stands in every area at one stage of the
+// story, as the maps place it. Nobody walks and nothing is drawn meanwhile.
+
+let SOLID: i32 = 0;
+let TALK: i32 = 1;
+let TREAD: i32 = 2;
+let CRYSTAL_SIDE: i32 = 3;
+
+fn tell_place(kind: i32, x: i16, y: i16, wide: i16, high: i16) {
+    log(kind << 28 | x as i32 << 20 | y as i32 << 12 | wide as i32 << 6 | high as i32);
+}
+
+fn tell_things() {
+    for (at: At, Solid, !Wander) { tell_place(SOLID, at.column, at.row, 1, 1); }
+    for (at: At, talk: Talk, !Wander) { tell_place(TALK, at.column, at.row, talk.wide, talk.high); }
+    for (at: At, tread: Tread) { tell_place(TREAD, at.column, at.row, tread.wide, tread.high); }
+}
+
+// What comes and goes with the camera is seen by looking everywhere.
+fn tell_area(area: Area, inside: i16) {
+    log(-1 - area as i32);
+    log(inside as i32);
+    here = area;
+    house = inside;
+    near_crystal.number = -1;
+    things.clear();
+    for (e: Entity, At) { e.despawn(); }
+    if area == Area::LampHouse { darken_floors(); }
+    things.open(AREA_MAPS[area]);
+    let mut y = 0;
+    while y < height_of_area() {
+        let mut x = 0;
+        while x < AREA_MAPS[area].width * 8 {
+            things.look(x, y);
+            tell_things();
+            wait(1);
+            x += 256;
+        }
+        y += 160;
+    }
+    if near_crystal.number >= 0 { tell_place(CRYSTAL_SIDE, near_crystal.x, near_crystal.y, 1, 1); }
+}
+
+fn tell_world() {
+    view = View::Nothing;
+    log(-100);
+    for i in 0..AREAS as i16 {
+        let area = ALL_AREAS[i];
+        match area {
+            Area::House => { for home in 0..BRIGHT_HOUSES { if home != 7 && home < 11 { tell_area(area, home); } } for home in OSTER_HOUSES..LOW_HOUSES { tell_area(area, home); } }
+            Area::Parlour => { for home in BRIGHT_HOUSES..OSTER_HOUSES { tell_area(area, home); } }
+            Area::Cabin => { for home in LOW_HOUSES..LOW_HOUSES + 3 { tell_area(area, home); } }
+            _ => tell_area(area, 0),
+        }
+    }
+}

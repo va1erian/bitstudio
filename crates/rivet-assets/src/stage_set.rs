@@ -9,15 +9,15 @@ use rivet_mir::assets::Assets;
 /// Its width is kept here alone, and checked against the most stages a
 /// program has.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Stages(u64);
+pub(crate) struct Stages(u128);
 
-const _: () = assert!(Assets::MAX_STAGES <= u64::BITS as usize);
+const _: () = assert!(Assets::MAX_STAGES <= u128::BITS as usize);
 
 impl Stages {
     /// No stage.
     pub const NONE: Stages = Stages(0);
     /// Every stage a program could have.
-    pub const EVERY: Stages = Stages(u64::MAX);
+    pub const EVERY: Stages = Stages(u128::MAX);
 
     /// The stage `number`, below [`Assets::MAX_STAGES`].
     pub const fn one(number: usize) -> Stages {
@@ -26,11 +26,20 @@ impl Stages {
 
     /// The first `count` stages, from 1 to [`Assets::MAX_STAGES`].
     pub const fn first(count: usize) -> Stages {
-        Stages(u64::MAX >> (u64::BITS as usize - count))
+        Stages(u128::MAX >> (u128::BITS as usize - count))
     }
 
     pub const fn contains(self, number: usize) -> bool {
         self.0 >> number & 1 == 1
+    }
+
+    /// The numbers of its stages, rising.
+    pub fn numbers(self) -> impl Iterator<Item = usize> {
+        // From one to the next: most sets have a few of many stages, and the
+        // search for palettes goes through them all the time.
+        std::iter::successors(Some(self.0), |left| Some(left & left.wrapping_sub(1)))
+            .take_while(|&left| left != 0)
+            .map(|left| left.trailing_zeros() as usize)
     }
 
     /// Whether a stage is in both.
@@ -48,7 +57,7 @@ impl Stages {
     }
 
     /// A bit for each stage, the first the lowest.
-    pub const fn bits(self) -> u64 {
+    pub const fn bits(self) -> u128 {
         self.0
     }
 
@@ -83,5 +92,13 @@ mod tests {
         assert!(all.contains(Assets::MAX_STAGES - 1) && last.within(all));
         assert!(!last.intersects(Stages::first(Assets::MAX_STAGES - 1)));
         assert_eq!(all.count() as usize, Assets::MAX_STAGES);
+        assert!(all.numbers().eq(0..Assets::MAX_STAGES));
+    }
+
+    #[test]
+    fn the_numbers_of_a_set_are_its_stages() {
+        let set = Stages::one(3) | Stages::one(64) | Stages::one(127);
+        assert_eq!(set.numbers().collect::<Vec<_>>(), [3, 64, 127]);
+        assert_eq!(Stages::NONE.numbers().next(), None);
     }
 }

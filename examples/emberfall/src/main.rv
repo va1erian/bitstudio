@@ -1,29 +1,83 @@
-// Emberfall: a small role-playing game. A city has lost its flame, and a
-// party of adventurers with diced stats goes to fetch it back.
+// Emberfall: a role-playing game in nine chapters. A city has lost its flame, and a party with
+// diced stats goes to find out who took it, and why. What it wants to be is in `design/`.
 //
-// main.rv     the title, and how a game begins
+// The story
+// main.rv     how a game begins, and the prologue
+// title.rv    the title, and the embers that rise over it
+// story_*.rv  the areas and the chapters: who is there, and the scripts they trigger
+// night_*.rv  the land and its people while no fire burns
+// last_debts.rv  three debts that take the whole journey
+// last_words.rv  what the people of the cities say in the end
+// keepers.rv  who brings a light in the end
+// casting.rv  how a bell is cast, and who is at the bellows
+// summit.rv   the top of the north face, and a flag with two sides
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
-// battle.rv   a fight, round by round
-// blows.rv    what fighters do on their turn, and how it looks
-// crystal.rv  the crystals at which a journey is saved
-// den.rv      the dice den, a game for gold
-// foes.rv     the monsters and where they live
-// ground.rv   what one stands on; written with the pictures by tools/emberfall_art
-// items.rv    objects and equipment, each with its script
-// menu.rv     the party's menu
-// party.rv    the heroes, their stats and levels
-// roll.rv     the dice that make them
-// sail.rv     the boat, and the way across the sea
-// save.rv     saved games: what is kept, and where it goes on
-// scenes.rv   the title and the landscapes behind a fight
-// shop.rv     buying and resting
-// slots.rv    the list of saved journeys, at a crystal and on the title
-// sound.snd   music and effects
-// spells.rv   spells, each with its script
-// story_*.rv  the areas: who is there, and the scripts they trigger; how it ends
-// ui.rv       windows, messages and choices
-// walk.rv     walking about, and what a step or a button triggers
+//
+// Areas
 // world.rv    areas, the camera and the map on the screen
+// strip.rv    the map as the camera goes on, a part of it in each frame
+// walk.rv     walking about, and what a step or a button triggers
+// ground.rv   what one stands on; written with the pictures by tools/emberfall_art
+// standing.rv who and what stands in an area, and how each is made
+// placed.rv   what the maps of the areas can place
+// homes.rv    the houses of all towns, and what lies on their roofs
+// pale_city.rv  Emberfall while its flame is out
+// lights.rv   foes that are seen before they are met
+// collectors.rv  who asks for a light on the roads beyond the sea
+// dark.rv     the dark, and the light that one carries through it
+// dusk.rv     the circles of that light; written by tools/emberfall_art
+// atlas.rv    the map of the world: looking, choosing and voyages
+// harbour.rv  the piers, and the way over the sea
+// deck.rv     the deck of the boat, and the rudder
+//
+// What one plays besides
+// trials.rv   three dice against a stat
+// dice.rv     odd dice, and who carries them
+// den.rv      the dice den, a game for gold
+// bell.rv     the bells of Saltmere, and a boat in the dark
+// mirrors.rv  rays and mirrors in the house of the lamp
+// cart.rv     the ride down into the mine of Oster: how the cart goes, and what is seen
+// rails.rv    what waits on the rails of that ride, and who shouts about it
+// ball.rv     the ushers of a ball: where they look, and who is seen
+// lantern.rv  the last flame, and how it is carried home
+//
+// Fights
+// battle.rv   a fight, round by round
+// orders.rv   what each hero is told to do in a round
+// blows.rv    what fighters do on their turn, and the rules of it
+// embers.rv   the pool of embers: stoking and borrowing
+// foes.rv     the monsters and where they live
+// villains.rv what is special about each foe, and announced blows
+// bosses.rv   fights that one can try again at once
+// lesson.rv   how one learns what an ember is for
+// siege.rv    the fights for the gate of Emberfall in the Long Night
+// book.rv     Eira's book, which is closed line by line
+// gift.rv     the last fight, which is none: giving
+// panel.rv    the windows of a fight
+// looks.rv    what a fight looks like: places and moves
+// sparks.rv   what flies in a fight: embers, sparks and numbers
+// scenes.rv   the landscapes behind a fight
+// lastlooks.rv  what the last encounter looks like
+//
+// The party
+// roll.rv     the dice that make them
+// party.rv    the heroes, their stats and levels
+// guest.rv    who sits in the seat of somebody else for a while
+// items.rv    objects and equipment, each with its script
+// spells.rv   spells, each with its script
+// shop.rv     buying and resting
+// menu.rv     the party's menu
+// camp.rv     the camp behind the menu
+// notebook.rv the debts of the party, and its aim
+// notes.rv    the page of the notebook, and talks at the fire
+//
+// Everywhere
+// ui.rv       windows, messages and choices
+// pads.rv     the buttons, and a second player
+// crystal.rv  the crystals at which a journey is saved
+// save.rv     saved games: what is kept, and where it goes on
+// slots.rv    the list of saved journeys, at a crystal and on the title
+// *.snd       music and effects
 //
 // Everything that takes time is a script or is called by one, so it reads from
 // top to bottom: `say(..)` comes back when the player has read it.
@@ -39,52 +93,33 @@ fn opening() {
     }
     make_party();
     prologue();
-    into_village();
 }
 
-let LOGO_WIDE: i16 = 28;
-let LOGO_HIGH: i16 = 7;
-// The ranger, the knight and the mage from behind.
-let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
-
-// Whether the player goes on with a saved journey, which is then loaded.
-fn title() -> bool {
-    screen.fade(0);
-    front.clear();
-    show_scene(Scene::Title);
-    for y in 0..LOGO_HIGH {
-        for x in 0..LOGO_WIDE { front.put(LEFT + 2 + x, 2 + y, LOGO.at(y * LOGO_WIDE + x)); }
-    }
-    for i in 0..3 { spawn(Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 151.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
-    play_music(TITLE_SONG);
-    let saved = any_journey();
-    if !saved {
-        window(LEFT + 6, 23, 20, 5);
-        centred(26, "Made with Rivet");
-    }
-    fade_in();
-    let loaded = saved && choose_journey();
-    if !saved { press_start(); }
-    fade_out();
-    for (e: Entity, Fighter) { e.despawn(); }
-    front.clear();
-    loaded
-}
-
-fn press_start() {
-    let mut time = 0 as u16;
-    while !pad.pressed.start && !pad.pressed.a {
-        if time & 63 == 0 { centred(24, "Press Start"); }
-        if time & 63 == 40 { paper(LEFT + 10, 24, 12, 1); }
-        time += 1;
-        wait(1);
-    }
-    play(ACCEPT);
-}
-
+// It is told over the map: the flame that is on it goes out.
 fn prologue() {
-    lights_on();
+    show_the_old_flame();
     say("For three hundred years the flame of Emberfall kept the night away.");
+    put_out_the_flame();
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
-    say("Two strangers have come to the gate of the city...");
+    show_gathering();
+    say("Two strangers have come to the gate of the city. Somebody stands in their way.");
+    end_chart();
+    warp(Area::GateRoad, 10, 13, Dir::Up);
+    run(before_the_gate);
+}
+
+// The prologue ends here. The party has not been let in yet, and he is not going to be.
+fn before_the_gate() {
+    walk_party(Dir::Up);
+    for (e: Entity, Follows) { walk(e, Dir::Right, 1); }
+    let gentleman = person_at(10, 9);
+    talk("Gentleman", "Excuse me. Have you got a light?");
+    say("He has a pipe, a good coat, and one white glove. Nobody has a light.");
+    talk("Gentleman", "No. Nobody has. Forgive me.");
+    say("He lifts his hat, and goes the way they came.");
+    walk(gentleman, Dir::Left, 1);
+    walk(gentleman, Dir::Down, 6);
+    vanish(gentleman);
+    aim("Speak with Captain Ysra, at the gate of the castle.", Area::Village);
+    into_village();
 }

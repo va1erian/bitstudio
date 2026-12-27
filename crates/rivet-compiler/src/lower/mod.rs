@@ -115,7 +115,8 @@ pub struct Lowerer<'c, 'a> {
     scopes: Vec<Scope<'a>>,
     out: Vec<Stmt>,
     loops: u32,
-    /// How many expressions were met that the parser refused, and reported.
+    /// How many expressions were met that have been reported elsewhere: those the
+    /// parser refused, and names without a value.
     refused: u32,
     ret: Type,
     /// Only in a debug compile.

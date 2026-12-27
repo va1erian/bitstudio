@@ -3,8 +3,10 @@
 use crate::console::{Console, Core};
 use crate::host::Battery;
 use crate::rom;
+use bincode::enc::write::Writer;
+use bincode::error::EncodeError;
 use jgenesis_common::frontend::TimingMode;
-use rivet_machine::{Button, Machine, MachineError, Pad};
+use rivet_machine::{Button, Inside, Machine, MachineError, Pad};
 use snes_config::SnesJoypadState;
 use snes_core::api::{CoprocessorRoms, SnesEmulator, SnesEmulatorConfig};
 use snes_core::input::{SnesController, SnesInputs};
@@ -32,9 +34,52 @@ impl Core for SuperNintendo {
         emulator.has_sram()
     }
 
+    fn look_inside(emulator: &mut SnesEmulator) -> Inside {
+        let mut state = State::default();
+        let numbers = bincode::config::standard().with_fixed_int_encoding();
+        // The core shows this to nobody but whoever writes its state down. The writer stops it
+        // as soon as it has seen enough, and that is no failure.
+        let _ = bincode::encode_into_writer(&*emulator, &mut state, numbers);
+        let stack = state
+            .first
+            .get(STACK)
+            .and_then(|bytes| bytes.try_into().ok());
+        Inside {
+            work_ram: state.work_ram,
+            stack: stack.map_or(0, u16::from_le_bytes).into(),
+        }
+    }
+
     fn inputs(pads: [Pad; 2]) -> SnesInputs {
         let [p1, p2] = pads.map(controller);
         SnesInputs { p1, p2 }
+    }
+}
+
+/// Takes out of the state of the core what a test wants to see. The registers come first
+/// (`Wdc65816` in wdc65816-emu/src/core.rs), and the work memory is the one part that is
+/// written in one piece of its size (`main_ram` in snes-core/src/memory.rs).
+#[derive(Default)]
+struct State {
+    first: Vec<u8>,
+    work_ram: Vec<u8>,
+}
+
+/// Where in the state the stack pointer is: behind A, X and Y.
+const STACK: std::ops::Range<usize> = 6..8;
+/// The size of the work memory (`MAIN_RAM_LEN` in snes-core/src/memory.rs).
+const WORK_RAM: usize = 128 * 1024;
+
+impl Writer for &mut State {
+    fn write(&mut self, bytes: &[u8]) -> Result<(), EncodeError> {
+        if self.first.len() < STACK.end {
+            self.first.extend_from_slice(bytes);
+        }
+        if bytes.len() != WORK_RAM {
+            return Ok(());
+        }
+        self.work_ram = bytes.to_vec();
+        Err(EncodeError::Other("that is all"))
     }
 }
 
@@ -96,5 +141,9 @@ impl Machine for Snes {
 
     fn take_save(&mut self) -> Option<Vec<u8>> {
         self.0.take_save()
+    }
+
+    fn look_inside(&mut self) -> Option<Inside> {
+        self.0.look_inside()
     }
 }

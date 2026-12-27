@@ -45,7 +45,7 @@ fn work_knot() {
             tie();
         } else {
             cable.yank = 0.0;
-            if cable.long < REACH { set_long(cable.long + REEL_OUT); }
+            if cable.long < cable.reach { set_long(cable.long + REEL_OUT); }
         }
     } else if tied.on && pad.pressed.c {
         untie();
@@ -70,6 +70,7 @@ fn tie() {
     tied.hums = 0;
     tied.on = true;
     tied.ride = cable.ride;
+    touched.knot = touched.hook;
     drop_cable();
     say(CLAMP);
 }

@@ -1,0 +1,172 @@
+// Bran holds the gate: what is said between the waves, and the quiet hour after them, in which
+// the king pulls the cloth off a painting.
+
+fn to_the_gate() {
+    begin_siege();
+    stand_there();
+    run(before_the_first);
+}
+
+fn before_the_first() {
+    talk("Ysra", "They come three at a time. Between them we have a minute. That is enough for two things.");
+    say("Lady Wynn has come down from the castle with her list. Buckets here, children there, and who sleeps when. It takes her as long as it takes to say it.");
+    talk("Ysra", "I would have needed a week for that.");
+    say("The guard could bar the gate. Maud has blankets. Olaf has brought a fork.");
+}
+
+// Takes everybody to where they make their stand now.
+fn stand_there() { warp(Area::Village, 21, STAND_Y[siege.place], Dir::Down); }
+
+// Somebody at one of the three places. `place` is its number, and `since` the first minute in
+// which they are there. Each minute begins with `stand_there`, which opens the area again; so
+// they are `always`, and on all other days the village does not look for them at every step.
+@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn post(x: i16, y: i16, look: image, row: i16, says: script, place: i16, since: i16 = 0, dir: Dir = Dir::Down) -> Entity {
+    if !siege.on || siege.place != place || siege.wave < since { return none; }
+    person(look, row, x >> 4, y >> 4, dir, says)
+}
+
+// ---- One minute ----
+
+fn guard_at_the_gate() {
+    if siege.barred { talk("Guard", "It is barred. They will have to climb."); return; }
+    if ask("Guard: The carts from the market, across the way? Whoever climbs over them is tired.") {
+        siege.barred = true;
+        play(DOOR);
+        one_thing_done();
+    }
+}
+
+fn maud_and_the_blankets() {
+    if ask("Maud: Sit down, both of you. Will you?") {
+        sit_down();
+        play(HEAL);
+        one_thing_done();
+    }
+}
+
+fn olaf_and_his_fork() {
+    if siege.olaf { talk("Olaf", "I am here."); return; }
+    if ask("Olaf: I am a farmer. May I stand beside you?") {
+        siege.olaf = true;
+        play(ACCEPT);
+        one_thing_done();
+    }
+}
+
+fn captain_at_the_gate() {
+    if ask("Ysra: Are you ready?") { run(they_come); }
+}
+
+// Greta, Per and Tilo come only if Bran has paid them back, or to the square.
+@place(always, VILLAGE_FOLK, 0, -4, -16)
+fn paid_back(x: i16, y: i16, row: i16, says: script, debt: Debt, place: i16) -> Entity {
+    if !siege.on || siege.place != place || siege.wave < 1 { return none; }
+    if !has_paid(debt) && place != IN_THE_SQUARE { return none; }
+    person(VILLAGE_FOLK, row, x >> 4, y >> 4, Dir::Down, says)
+}
+
+fn greta_came() { talk("Greta", "I have apples. I throw better than you think."); }
+fn per_came() { talk("Per", "I am only here because of the net."); }
+fn tilo_came() { talk("Tilo", "It is white. One sees white."); }
+
+fn one_thing_done() {
+    siege.hands -= 1;
+    if siege.hands == 0 { run(they_come); }
+}
+
+// ---- They come ----
+
+fn they_come() {
+    if siege.wave == 0 { talk("Ysra", "There they are."); }
+    hold_against_them();
+    if siege.wave == WAVES { run(quiet_hour); return; }
+    // Wherever the fight has ended, that is where they stand, and others may stand beside them.
+    stand_there();
+    run(next_minute);
+}
+
+fn next_minute() {
+    if siege.wave == 1 && siege.place == 0 { those_who_came(); return; }
+    talk("Ysra", if siege.wave == 2 { "Once more. Two things." } else { "Again. Two things." });
+}
+
+// Bran had paid them back. They do not say so.
+fn those_who_came() {
+    let mut count = 0;
+    for i in 2..HELPERS { if stands_there(ALL_HELPERS[i]) { count += 1; } }
+    if count > 0 { say("Some people have come down the street. Nobody has called them."); }
+    talk("Ysra", "Again. Two things.");
+}
+
+// The screen is dark meanwhile.
+fn fall_back() {
+    wait(40);
+    clear_front();
+    lights_on();
+    if siege.place == GATE_FALLEN {
+        say("The gate falls. They hold the street behind it.");
+    } else {
+        say("Behind them is the square, and everybody who lives here. Nobody goes any further back.");
+    }
+    fade_out();
+}
+
+// ---- The quiet hour ----
+
+fn quiet_hour() {
+    set(Flag::GateHeld);
+    if siege.place == 0 { set(Flag::GateNeverFell); }
+    end_siege();
+    stand_there();
+    run(after_the_last);
+}
+
+fn after_the_last() {
+    say("Nothing more comes. The woods are only woods.");
+    talk("Ysra", "They were not angry. Did you see that? They were cold.");
+    talk("Ysra", "Go up to the castle. He asks for you. He is not on his throne.");
+    aim("The king asks for Bran, in his castle.", Area::Castle);
+}
+
+fn captain_after_the_siege() {
+    talk("Ysra", if has_paid(Debt::FortyGold) {
+        "I have looked for the form. There is none for this, either."
+    } else {
+        "You still owe me forty gold. I am glad that you are here to do so."
+    });
+}
+
+fn king_and_the_cloth() {
+    talk("King Aldric", "He asked for the cloth himself. I have never asked why.");
+    play(MISS);
+    set(Flag::ClothOff);
+    take_the_cloth_off();
+    wait(80);
+    say("Grandfather looks like him. Behind the frame is a letter. 'We regret that our flame is not transferable.'");
+    talk("King Aldric", "It is in my family's hand. So it is mine.");
+    wait(60);
+    talk("King Aldric", "I once paid for a knight whom nobody else wanted. I had quite forgotten. Was that you?");
+    if yes_or_no_alone() {
+        say("Bran opens his notebook. It is on the first page.");
+        talk("King Aldric", "And I thought that I had only been glad to have you.");
+    } else {
+        say("The king looks at the notebook in Bran's hand.");
+        talk("King Aldric", "I see. Then I was wrong, and it was somebody whom I like just as much.");
+    }
+    learn(300);
+    say("In the next room somebody turns a page.");
+    run(lyra_reads);
+}
+
+fn yes_or_no_alone() -> bool { ask("Tell him?") }
+
+fn take_the_cloth_off() {
+    for (at: At, sprite: mut Sprite, Talk, !Person) {
+        if at.column == 8 && at.row == 16 { sprite.frame = 1; }
+    }
+}
+
+fn grandfather() {
+    say("A king who looks like King Aldric. He does not look at whoever looks at him.");
+}

@@ -1,45 +1,10 @@
 // The mountains in the north, and the camp of the bandits.
 
-// The two at the gate of the camp, who leave together.
-let mut sentries: [Entity; 2] = [none; 2];
-
 fn into_mountains() { warp(Area::Mountains, 22, 42, Dir::Up); }
 
-fn fill_mountains() {
-    for x in 22..24 { trap(x, 43, out_of_mountains); }
-    if !is(Flag::WatchBeaten) { person(BANDIT, 0, 32, 22, Dir::Down, bridge_watch); }
-    for x in 14..16 { spot(x, 20, hermit); }
-    spot(41, 20, grave);
-    spot(43, 33, loose_stone);
-    spot(24, 15, camp_sign);
-    chest(36, 38, Item::Tonic, 0, Flag::ChestPeak1);
-    chest(16, 29, Item::Nothing, 35, Flag::ChestPeak2);
-    chest(39, 6, Item::Cloak, 0, Flag::ChestPeak3);
-    fill_camp();
-}
-
-fn fill_camp() {
-    if !is(Flag::SentryBeaten) {
-        for i in 0..2 {
-            sentries[i] = person(BANDIT, 0, 18 + i, 13, Dir::Down, sentry);
-            trap(18 + i, 14, sentry);
-        }
-    }
-    person(CHIEF, 0, 18, 7, Dir::Down, chief);
-    person(BANDIT, 0, 15, 9, Dir::Down, cold_bandit);
-    person(BANDIT, 0, 22, 9, Dir::Down, cook);
-    person(BANDIT, 0, 28, 8, Dir::Left, camp_gambler);
-    for x in 24..26 { spot(x, 5, map_table); }
-    spot(27, 6, coin_box);
-    spot(13, 8, carrots);
-    for x in 18..20 { for y in 9..11 { spot(x, y, fire_place); } }
-    chest(21, 4, Item::Nothing, 80, Flag::ChestCamp1);
-    chest(4, 6, Item::Axe, 0, Flag::ChestCamp2);
-    chest(28, 4, Item::Bomb, 0, Flag::ChestCamp3);
-}
-
 fn enter_mountains() {
-    if !is(Flag::WatchBeaten) { say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }
+    if is_on_the_trail() { find_the_trail(); return; }
+    if !is(Flag::WatchBeaten) && !city.thin_air { city.thin_air = true; say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }
 }
 
 // ---- On the way ----
@@ -56,20 +21,36 @@ fn bridge_watch() {
 }
 
 fn hermit() {
+    if chapter == 9 { door_of_somebody(); return; }
+    if is_on_the_trail() { finn_at_the_door(); return; }
+    if owes(Debt::Soup) && is(Flag::SoupCarried) { hermit_gets_soup(); return; }
     if is(Flag::ChiefBeaten) {
         talk("Voice", "So quiet up there since you came. I could get used to people like you. Leaving people.");
     } else {
         talk("Voice", "Nobody is at home! The bench is free, the soup is cold, and I am not talking to you.");
+        if !is(Flag::HeardPassword) && ask("Go on listening?") { listen_to_nobody(); }
     }
     if ask("Rest on the bench of the hermit?") {
         rest();
         say("Health and magic are back. The soup was not bad.");
+        if !has_paid(Debt::Soup) { owe(Debt::Soup); }
     }
 }
 
-fn grave() {
-    say("Here lies Odo, the first to climb the north face. He was the first down, too.");
+// Nobody is at home, and says so for a long time.
+fn listen_to_nobody() {
+    talk("Voice", "Nobody hears the bandits, either. All day they shout for a password, and then they forget which.");
+    talk("Voice", "It is not 'sword'. It is not 'please'. And the password is not 'carrot' either. Good night!");
+    set(Flag::HeardPassword);
 }
+
+// Below the house of the hermit, on the other side of the river.
+fn river() {
+    say("The river is in a hurry.");
+    if chapter < 8 { say("Somewhere above the falls a voice shouts at it to be quiet, as nobody is trying to sleep."); }
+}
+
+fn grave() { odo_and_the_flag(); }
 
 fn loose_stone() {
     if is(Flag::StoneSearched) {
@@ -89,17 +70,33 @@ fn camp_sign() {
 
 fn sentry() {
     if is(Flag::SentryBeaten) { return; }
+    let left = person_at(18, 13);
+    let right = person_at(19, 13);
     talk("Sentry", "Password!");
     talk("Other Sentry", "We have a password?");
+    if is(Flag::HeardPassword) && ask("Say 'carrot'?") {
+        talk("Other Sentry", "It is a password! I told you!");
+        talk("Sentry", "Everybody knows that one now. We will have to take 'turnip'. Go on, go in.");
+        sentries_leave(left, right);
+        learn(40);
+        return;
+    }
     talk("Sentry", "We do now. And they do not know it. Get them!");
     if !battle(Group::Outlaws) { return; }
-    set(Flag::SentryBeaten);
     talk("Sentry", "That was the password. Go right in.");
+    sentries_leave(left, right);
+}
+
+fn sentries_leave(left: Entity, right: Entity) {
+    set(Flag::SentryBeaten);
+    // Nobody minds any more who goes by.
+    for (e: Entity, Tread, at: At) { if at.row == 14 { e.despawn(); } }
     // They run to both sides at once.
-    for i in 0..2 { begin_step(sentries[i], if i == 0 { Dir::Left } else { Dir::Right }); }
+    begin_step(left, Dir::Left);
+    begin_step(right, Dir::Right);
     wait(10);
-    vanish(sentries[0]);
-    vanish(sentries[1]);
+    vanish(left);
+    vanish(right);
 }
 
 fn map_table() {
@@ -127,6 +124,7 @@ fn coin_box() {
 fn clues() {
     if is(Flag::ClueMap) && is(Flag::ClueCoins) && !is(Flag::ChiefBeaten) {
         say("Somebody pays the bandits to close that cave. The chief will know who.");
+        learn(15);
     }
 }
 
@@ -139,6 +137,7 @@ fn carrots() {
 }
 
 fn chief() {
+    if last_words(Folk::Marn) { return; }
     if is(Flag::TrustWon) {
         talk("Red Marn", "Ysra let you in? She once chased me over that gate. We were both younger, and the gate was lower.");
         return;
@@ -158,8 +157,9 @@ fn chief() {
         return;
     }
     talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
-    if !battle(Group::Chief) { return; }
+    if !boss(Group::Chief) { return; }
     set(Flag::ChiefBeaten);
+    aim("Bring Red Marn's letter to Captain Ysra.", Area::Village);
     shake(20);
     talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");
     talk("Red Marn", "I never saw who pays us. A letter comes, the coins come, and my fingers freeze. Here, take the last one.");
@@ -169,6 +169,7 @@ fn chief() {
 }
 
 fn cold_bandit() {
+    if last_words(Folk::ColdBandit) { return; }
     if is(Flag::TrustWon) {
         talk("Bandit", "What does a bandit without a fire tell at night? Chilling tales. That is the only joke we have left.");
     } else if is(Flag::ChiefBeaten) {
@@ -179,6 +180,7 @@ fn cold_bandit() {
 }
 
 fn cook() {
+    if last_words(Folk::CampCook) { return; }
     if is(Flag::TrustWon) {
         talk("Cook", "I hear that the king eats cold soup too. Tell him: more salt. It helps nothing, but one feels busy.");
     } else if is(Flag::ChiefBeaten) {
@@ -189,6 +191,7 @@ fn cook() {
 }
 
 fn camp_gambler() {
+    if last_words(Folk::CampGambler) { return; }
     if is(Flag::TrustWon) {
         talk("Bandit", "My cousin runs a dice den in the city. He says that nobody cheats there. He says it a lot.");
     } else if is(Flag::ChiefBeaten) {

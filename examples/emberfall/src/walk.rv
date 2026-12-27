@@ -6,19 +6,27 @@ let DIR_X: [i16; 4] = [0, 0, -1, 1];
 let DIR_Y: [i16; 4] = [1, -1, 0, 0];
 let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
-enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter }
+enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter, Ice }
 
-let GROUNDS: i16 = 8;
-let GROUND_KINDS: [Ground; 8] = [
+let GROUNDS: i16 = 9;
+let GROUND_KINDS: [Ground; 9] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
     Ground::Door, Ground::Water, Ground::Closed, Ground::Counter,
+    Ground::Ice,
 ];
 
 // Which kinds of ground can be walked on.
-let OPEN: [bool; 8] = [true, true, true, true, true, false, false, false];
+let OPEN: [bool; 9] = [true, true, true, true, true, false, false, false, true];
 
 // Whether the leader is on the way to a cell.
 let mut stepping: bool = false;
+// Whether the party begins a step in this frame. That is work enough for a Super Nintendo, so
+// what can wait for the next frame does.
+let mut sets_off: bool = false;
+// Feet and what comes near take turns, each in every other frame: nobody sees that.
+let mut feet_next: bool = false;
+// Whether the party slides over ice, on feet that stand.
+let mut gliding: bool = false;
 
 // The kind of ground in a cell. The pictures of the areas have their tiles in
 // this order; `ground.rv` says where each kind begins.
@@ -48,14 +56,30 @@ fn begin_step(e: Entity, dir: Dir) {
 
 // ---- The player ----
 
+// Whoever hurries through a talk with A does not mean to begin it again: A counts only once it
+// has been left alone for so many frames, or somebody has turned.
+let PAUSE: u8 = 14;
+let mut pause: u8 = 0;
+
+system pause_after_talk {
+    if script.running || pause > 0 && pad.pressed.a { pause = PAUSE; }
+    else if pad.up || pad.down || pad.left || pad.right { pause = 0; }
+    else if pause > 0 { pause -= 1; }
+}
+
 system steer if view == View::Explore && !script.running {
-    if leader[Walk].left > 0 { return; }
+    let left = leader[Walk].left;
+    sets_off = false;
+    if left > 0 {
+        if left == HALFWAY { look_at_goal(); }
+        return;
+    }
     if stepping {
         stepping = false;
         arrive();
-        if script.running { return; }
+        if script.running || stepping { return; }
     }
-    if pad.pressed.a {
+    if pad.pressed.a && pause == 0 {
         look_ahead();
     } else if pad.pressed.start || pad.pressed.c {
         run(open_menu);
@@ -71,14 +95,13 @@ system steer if view == View::Explore && !script.running {
 }
 
 fn try_step(dir: Dir) {
-    if boat.aboard { sail(dir); return; }
     leader[Walk].dir = dir;
     let x = leader[At].column + DIR_X[dir];
     let y = leader[At].row + DIR_Y[dir];
-    if boat_at(x, y) { run(board); return; }
     if !free(x, y) { return; }
     step_party(dir);
     stepping = true;
+    sets_off = true;
 }
 
 // The leader goes to the next cell, and everyone takes the place of the one before them.
@@ -101,6 +124,11 @@ fn step_party(dir: Dir) {
     }
 }
 
+// For a script that a system began in the middle of a step: windows only fit the map at its end.
+fn stand_still() {
+    while leader[Walk].left > 0 { wait(1); }
+}
+
 fn follow(e: Entity, dx: i16, dy: i16) {
     if dx > 0 {
         begin_step(e, Dir::Right);
@@ -113,26 +141,62 @@ fn follow(e: Entity, dx: i16, dy: i16) {
     }
 }
 
-// The leader has reached a cell. Nothing waits for them at sea.
-fn arrive() {
-    if boat.aboard { return; }
+// Where a step leads is known from its beginning. What waits there is looked up on the way:
+// together with the beginning of the next step it takes a Super Nintendo longer than a frame.
+let HALFWAY: u8 = 6;
+// A script that begins meanwhile may change all of it, or end the step somewhere else: then it is
+// looked up at the end.
+struct Goal { known: bool, ground: Ground, tread: Entity = none }
+let mut goal = Goal {};
+
+fn look_at_goal() {
     let x = leader[At].column;
     let y = leader[At].row;
+    goal.known = true;
+    goal.ground = block_at(x, y);
+    goal.tread = none;
     for (e: Entity, at: At, tread: Tread) {
-        if at.column == x && at.row == y {
-            who = e;
-            run(tread.what);
+        if covers(at.column, at.row, tread.wide, tread.high, x, y) {
+            goal.tread = e;
             return;
         }
     }
-    meet_monsters(x, y);
+}
+
+system forget_goal if script.running { goal.known = false; }
+
+// The leader has reached a cell.
+fn arrive() {
+    if !goal.known { look_at_goal(); }
+    goal.known = false;
+    gliding = goal.ground == Ground::Ice;
+    if gliding { slide(); return; }
+    if lantern_burns_down(leader[At].column, leader[At].row) { return; }
+    if goal.tread != none {
+        who = goal.tread;
+        run(who[Tread].what);
+        return;
+    }
+    meet_monsters(goal.ground);
+}
+
+// On ice each step brings the next, until something is in the way.
+fn slide() {
+    let dir = leader[Walk].dir;
+    if !free(leader[At].column + DIR_X[dir], leader[At].row + DIR_Y[dir]) { return; }
+    step_party(dir);
+    stepping = true;
+}
+
+// Whether a cell is one of those from a place on.
+fn covers(left: i16, top: i16, wide: i16, high: i16, x: i16, y: i16) -> bool {
+    x >= left && x < left + wide && y >= top && y < top + high
 }
 
 // `a` was pressed: whatever is in front of the leader runs its script. One can
-// talk over a counter. From the boat they go ashore there.
+// talk over a counter.
 fn look_ahead() {
     let dir = leader[Walk].dir;
-    if boat.aboard { land(dir); return; }
     let mut x = leader[At].column + DIR_X[dir];
     let mut y = leader[At].row + DIR_Y[dir];
     if block_at(x, y) == Ground::Counter {
@@ -140,7 +204,7 @@ fn look_ahead() {
         y += DIR_Y[dir];
     }
     for (e: Entity, at: At, talk: Talk) {
-        if at.column == x && at.row == y {
+        if covers(at.column, at.row, talk.wide, talk.high, x, y) {
             who = e;
             // Whoever is on the way to a cell gets there first.
             if e.has(Person) && e[Walk].left == 0 { e[Walk].dir = turned(dir); }
@@ -161,12 +225,16 @@ fn turned(dir: Dir) -> Dir {
 
 // ---- Everybody ----
 
+fn any_dir() -> Dir {
+    match random(4) { 0 => Dir::Down, 1 => Dir::Up, 2 => Dir::Left, _ => Dir::Right }
+}
+
 system wander if view == View::Explore && !script.running {
     for (e: Entity, idle: mut Wander, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if idle.wait > 0 { idle.wait -= 1; continue; }
         idle.wait = 40 + random(120) as u8;
-        let dir = match random(4) { 0 => Dir::Down, 1 => Dir::Up, 2 => Dir::Left, _ => Dir::Right };
+        let dir = any_dir();
         let x = at.column + DIR_X[dir];
         let y = at.row + DIR_Y[dir];
         let taken = x == leader[At].column && y == leader[At].row;
@@ -175,21 +243,19 @@ system wander if view == View::Explore && !script.running {
 }
 
 system move_all if view == View::Explore {
-    // The sea is wide, so the boat is fast.
-    let pace: u8 = if boat.aboard { 4 } else { 2 };
     for (at: mut At, walk: mut Walk) {
         if walk.left > 0 {
-            // Somebody may be on the way when the party goes aboard.
-            let step = pace.min(walk.left);
-            walk.left -= step;
-            at.x += DIR_X[walk.dir] * step as i16;
-            at.y += DIR_Y[walk.dir] * step as i16;
+            walk.left -= 2;
+            at.x += DIR_X[walk.dir] * 2;
+            at.y += DIR_Y[walk.dir] * 2;
         }
     }
-    for (walk: Walk, at: At, person: Person, sprite: mut Sprite, !Afloat) {
+    feet_next = !feet_next;
+    if sets_off || feet_next { return; }
+    for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
-        let mut foot = walk.left >> 3 & 1;
+        let mut foot = if gliding && person.steps == 2 { 0 } else { walk.left >> 3 & 1 };
         let other = (at.column + at.row) as u8 & foot;
         let mut mirrored = walk.dir == Dir::Right;
         if walk.dir == Dir::Down || walk.dir == Dir::Up {

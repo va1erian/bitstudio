@@ -89,7 +89,7 @@ pub struct Stream {
     pub frames: Vec<u16>,
     /// The stages in which it has its rooms, a bit each. In others it is not drawn, as
     /// they have something else there.
-    pub stages: u64,
+    pub stages: u128,
 }
 
 /// Tiles copied from the program to video memory.
@@ -133,6 +133,18 @@ pub struct Lettering {
     /// The first of the playfield tiles that letters are drawn into.
     pub first: u16,
     /// How many of those there are, at most [`MAX_LETTER_TILES`].
+    pub tiles: u16,
+    /// The stage that leaves the fewest of them to letters, in a program with
+    /// stages. It is for people: a built game does not carry it.
+    pub tightest: Option<Tightest>,
+}
+
+/// The room for letters in the stage that has the least of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tightest {
+    /// The name the program gives the stage.
+    pub stage: String,
+    /// The tiles that its pictures leave for letters.
     pub tiles: u16,
 }
 
@@ -320,8 +332,8 @@ impl Assets {
     }
 
     /// The most stages: `HalOp::Stage` numbers them, and the packer keeps
-    /// sets of them in 64 bits.
-    pub const MAX_STAGES: usize = 64;
+    /// sets of them in 128 bits.
+    pub const MAX_STAGES: usize = 128;
 
     /// The stages a runtime loads: the program's own, or the one that holds
     /// everything.

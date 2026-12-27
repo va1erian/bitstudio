@@ -1,0 +1,151 @@
+// What stands in the areas. The maps name these functions, and BitStudio's map editor
+// shows and moves what they make: `things.open` in `enter_area` reads the map.
+//
+// A place is a pixel of the area, of which only the cell counts. The rest of the line is
+// what the function asks for. Things that somebody could walk around, or that a script
+// calls from far away, are `always` there; all others come and go with the camera.
+//
+// `after` and `until` are flags: a thing is there once the first is set, and no longer when
+// the second is. While the camera is near it is asked again, so somebody can turn up; but
+// whoever has to go is taken away by a script. Houses share a map, so there `home` says
+// which `house` a thing is in.
+
+fn belongs(after: Flag, until: Flag, home: i16) -> bool {
+    (after == Flag::Always || is(after)) && !is(until) && (home < 0 || home == house)
+}
+
+// In the Long Night nobody is where they always are, but close together at the brazier.
+fn is_empty_tonight() -> bool { in_line || no_fires() && here != Area::Castle && here != Area::House }
+
+// One of those, or somebody else who is only there while no fire burns. That does not change
+// while the party is in the area, so it is asked once.
+@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn by_night(
+    x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !no_fires() || siege.on || !belongs(after, until, -1) { return none; }
+    person(look, row, x >> 4, y >> 4, dir, says)
+}
+
+// Someone who looks one way and says something. `row` is the row of the sheet they are in.
+@place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn someone(
+    x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
+    after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
+) -> Entity {
+    if !belongs(after, until, home) || is_empty_tonight() { return none; }
+    person(look, row, x >> 4, y >> 4, dir, says)
+}
+
+// The same, but they walk about, and wait up to `rest` frames for the first time.
+@place(near, look, (row * 6) as u8, -4, -16)
+fn stroller(
+    x: i16, y: i16, look: image, row: i16, says: script, rest: u8 = 60,
+    after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
+) -> Entity {
+    if !belongs(after, until, home) || is_empty_tonight() { return none; }
+    let e = person(look, row, x >> 4, y >> 4, Dir::Down, says);
+    e.add(Wander { wait: rest });
+    e
+}
+
+// A chest with an item, or with gold if there is any.
+@place(always, THINGS, 0, -8, -16)
+fn treasure(x: i16, y: i16, flag: Flag, item: Item = Item::Nothing, gold: i16 = 0, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    chest(x >> 4, y >> 4, item, gold, flag)
+}
+
+// Something with a picture of 32 pixels that stands in the way until a flag is set.
+@place(always, look, frame, -8, -16)
+fn object(
+    x: i16, y: i16, look: image, says: script, frame: u8 = 0,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !belongs(after, until, -1) { return none; }
+    thing(look, frame, x >> 4, y >> 4, says)
+}
+
+// Something in the picture that can be looked at, some cells wide and high.
+@place(near, EFFECTS, HAND, 0, 0)
+fn sight(x: i16, y: i16, says: script, wide: i16 = 1, high: i16 = 1, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    let e = spot(x >> 4, y >> 4, says);
+    e[Talk].wide = wide;
+    e[Talk].high = high;
+    e
+}
+
+// Cells that act when the party steps on them: a door, or the edge of an area.
+@place(always, EFFECTS, SPARKLES, 0, 0)
+fn way(
+    x: i16, y: i16, to: script, wide: i16 = 1, high: i16 = 1,
+    after: Flag = Flag::Always, until: Flag = Flag::Never,
+) -> Entity {
+    if !belongs(after, until, -1) { return none; }
+    let e = trap(x >> 4, y >> 4, to);
+    e[Tread].wide = wide;
+    e[Tread].high = high;
+    e
+}
+
+// The crystal with this number: see `save.rv`. The party that comes back stands at its
+// left, or at its right if `side` is 1; from below, they would hide it.
+@place(always, CRYSTAL, 0, 0, -21)
+fn save_crystal(x: i16, y: i16, number: i16, side: i16 = -1, home: i16 = -1) -> Entity {
+    if home >= 0 && home != house { return none; }
+    near_crystal.number = number;
+    near_crystal.x = (x >> 4) + side;
+    near_crystal.y = y >> 4;
+    near_crystal.dir = if side < 0 { Dir::Right } else { Dir::Left };
+    place_crystal(x >> 4, y >> 4, touch_crystal)
+}
+
+// ---- What there is only one of ----
+
+// The flame of the city, once it is back. The place is the left one of two cells.
+@place(always, FIRE, 0, 0, -35)
+fn fire_of_the_city(x: i16, y: i16) -> Entity {
+    if is(Flag::FlameBack) && !no_fires() { light_brazier(x, y) } else { none }
+}
+
+// Halvard has come out of his house. He is not there before, so his place is asked again.
+@place(near, HALVARD, 0, -4, -16)
+fn father_on_the_bench(x: i16, y: i16) -> Entity {
+    if !is(Flag::DoorOpened) || is_on_the_way(Keeper::Halvard) { return none; }
+    person(HALVARD, 0, x >> 4, y >> 4, Dir::Left, halvard)
+}
+
+// The king sits, a little higher than the floor.
+@place(near, CASTLE_FOLK, 0, -4, -21)
+fn king_on_his_throne(x: i16, y: i16) -> Entity {
+    if no_fires() || is_on_the_way(Keeper::Aldric) { return none; }
+    let e = person(CASTLE_FOLK, 0, x >> 4, y >> 4, Dir::Down, king);
+    e[At].y -= 5;
+    e
+}
+
+// Finn at home: a hero who has not joined yet.
+@place(always, HEROES, 7, -4, -16)
+fn finn_at_home(x: i16, y: i16) -> Entity {
+    if house != 3 || party.size == SEATS { return none; }
+    let e = person(HEROES, 0, x >> 4, y >> 4, Dir::Down, ranger);
+    e[Person].look = 7;
+    e[Person].steps = 2;
+    e
+}
+
+// The wyrm is larger than its cell, which is the only way into its hall.
+@place(always, WYRM_ASLEEP, 0, -24, -48)
+fn sleeping_wyrm(x: i16, y: i16) -> Entity {
+    if is(Flag::WyrmBeaten) { return none; }
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: WYRM_ASLEEP },
+        Depth { feet: 64 },
+        At { x: x - 24, y: y - 48, column: x >> 4, row: y >> 4 },
+        Solid,
+        Talk { what: wyrm },
+    )
+}

@@ -6,9 +6,9 @@ S_ROOMS     equ 0               ; word: its rooms, less one
 S_TILES     equ 2               ; word: the tiles of a frame
 S_FRAMES    equ 4               ; word: its frames
 S_STATE     equ 6               ; long: the rooms' state in work RAM
-S_STAGES    equ 10              ; two longs: the stages that have the rooms, a bit each from the first on
-S_COMMANDS  equ 18              ; long: the VDP commands to write to each room
-S_SOURCES   equ 22              ; longs: where each frame is in the ROM
+S_STAGES    equ 10              ; four longs: the stages that have the rooms, a bit each from the first on
+S_COMMANDS  equ 26              ; long: the VDP commands to write to each room
+S_SOURCES   equ 30              ; longs: where each frame is in the ROM
 ; The state of a room: the frame number (rt_stream_now) when it was last drawn, 0 for
 ; never, and the source of the frame it holds, 0 for none.
 R_USED      equ 0

@@ -1,6 +1,6 @@
-"""The people of Saltmere and the king's boat, for Blender's Python: see `costumes.py`."""
+"""The people of Saltmere, for Blender's Python: see `costumes.py`."""
 
-from rig import arms, ball, block, chest, face, frustum, group, head, legs, limb, rod, scaled, skirt, skull
+from rig import arms, ball, block, chest, face, frustum, head, legs, limb, rod, scaled, skirt, skull
 
 
 def oona(pose, eyes):
@@ -61,26 +61,19 @@ def child(pose, eyes):
     scaled((0.88,) * 3)
 
 
-def boat(pose, _eyes):
-    """The king's boat under sail. Its second picture is a little higher, on a wave."""
-    with group((0, 0, -1.7 * pose["sink"])):
-        for i in range(3):
-            ball("wood", (5.6 + i * 0.7, 10.0 + i * 0.8, 3.4), (0, 0, 2.6 + i * 1.3))
-        # The bow is before the hull, and higher.
-        rod("wood", (0, 7.0, 4.6), (0, 13.4, 9.6), 3.6, 0.9)
-        rod("wood", (0, -7.0, 4.6), (0, -11.4, 8.8), 3.8, 2.4)
-        ball("gold", (1.4, 1.4, 1.4), (0, 13.6, 10.2))
-        ball("leather", (5.2, 8.8, 1.6), (0, 0, 7.0))
-        rod("wood", (0, 0, 6.0), (0, 0, 28.0), 1.0)
-        # A square sail, full of wind, with the flame of Emberfall.
-        for i in range(5):
-            up = 11.6 + i * 3.2
-            ball("white", (8.6 - i * 0.35, 2.6, 2.4), (0, 2.2 - abs(i - 2) * 0.5, up))
-        rod("wood", (-8.6, 1.0, 26.2), (8.6, 1.0, 26.2), 0.9)
-        for front in (4.6, -0.6):
-            ball("red", (2.8, 1.0, 3.0), (0, front, 17.0))
-            rod("red", (0, front, 18.4), (0.8, front, 23.0), 2.2, 0.3)
-        rod("red", (0, 0, 28.6), (0, -7.0, 29.4), 1.7, 0.4)
+def eskil(pose, eyes):
+    """Jorun's son in his father's coat, which reaches down to the ground."""
+    skirt(pose, "straw", "leather", 6.6)
+    low = pose["sink"]
+    frustum("straw", 6.4, 4.6, 4.0, (0, 0, 6.8 - low), flat=0.92)
+    arms(pose, "straw", "straw", 2.2)
+    with head(pose):
+        skull()
+        face(eyes)
+        ball("ginger", (7.6, 7.2, 6.2), (0, -1.5, 20.6))
+        for side in (-1, 0, 1):
+            ball("ginger", (2.6, 1.8, 2.2), (side * 3.6, 4.8, 21.4 - abs(side)))
+    scaled((0.9,) * 3)
 
 
-COSTUMES = {make.__name__: make for make in (oona, fisher, child, boat)}
+COSTUMES = {make.__name__: make for make in (oona, fisher, child, eskil)}

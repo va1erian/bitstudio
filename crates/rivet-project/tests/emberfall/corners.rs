@@ -22,7 +22,7 @@ fn step(machine: &mut dyn Machine, button: Option<Button>) -> Vec<i32> {
 /// fallen hero is slower than the healer.
 #[test]
 fn a_hero_raised_in_a_round_waits_for_the_next() {
-    let opening = "enter_area(Area::World, 14, 26, Dir::Down);
+    let opening = "enter_area(Area::GateRoad, 24, 25, Dir::Down);
         foes.hp[2] = 10;
         orders.what[0] = Order::Fight;
         orders.target[0] = 2;
@@ -33,9 +33,8 @@ fn a_hero_raised_in_a_round_waits_for_the_next() {
     let watch = "system watch if act.fight { log(act.user as i32); log(hero.hp[0] as i32); }";
     let mut machine = opens_with(Target::Pc, opening, watch);
     let mut raised = false;
-    // Item, the herb, and from the healer up to the fallen.
-    let mut keys = vec![Button::Down, Button::Down, Button::A, Button::A];
-    keys.extend([Button::Up, Button::A]);
+    // Item, the herb, and the fallen, where the hand begins.
+    let keys = [Button::Down, Button::Down, Button::A, Button::A, Button::A];
     for frame in 0..900 {
         let turn = (frame as usize).checked_sub(200).map(|f| (f / 10, f % 10));
         let button = turn.and_then(|(key, at)| keys.get(key).filter(|_| at < 3));
@@ -49,7 +48,7 @@ fn a_hero_raised_in_a_round_waits_for_the_next() {
 
 #[test]
 fn a_lost_fight_ends_in_bed_without_a_flash() {
-    let opening = "enter_area(Area::World, 14, 26, Dir::Down);
+    let opening = "enter_area(Area::GateRoad, 24, 25, Dir::Down);
         party.gold = 50;
         hero.hp[0] = 1;
         hero.hp[1] = 1;
@@ -67,7 +66,7 @@ fn a_lost_fight_ends_in_bed_without_a_flash() {
         lost |= fought && standing == 0;
         // Scripts run after this log, so it belongs to the picture before.
         if dark && lit {
-            assert_eq!(area, 2, "another place than the house is seen");
+            assert_eq!(area, 1, "another place than the house is seen");
             assert_eq!(gold, 25);
             awake += 1;
         }

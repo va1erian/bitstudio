@@ -7,47 +7,55 @@ from core import GFX, MAPS, blank, save
 
 # What a cell of 16 pixels is, in the order that its tiles have in the picture:
 # `walk.rv` tells the ground by the number of the first tile of a cell.
-GROUNDS = ["open", "path", "tall", "woods", "door", "water", "closed", "counter"]
+GROUNDS = ["open", "path", "tall", "woods", "door", "water", "closed", "counter", "ice"]
 # Those that one can walk on, as in `walk.rv`.
-OPEN = ["open", "path", "tall", "woods", "door"]
+OPEN = ["open", "path", "tall", "woods", "door", "ice"]
 WIDTH = 32
+# How many tiles a map can tell apart: `MAX_CELL` in crates/rivet-assets/src/map.rs.
+MOST_TILES = 1024
 
 
-def cut(picture, tops, grounds, name):
-    """Writes `gfx/<name>.png` and `maps/<name>.map` for a painted area.
+def cut(sheet, areas):
+    """Writes `gfx/<sheet>.png` for the painted areas that share it, and the map of each.
 
-    `tops` is what goes over people. Its tiles are the lower half of the sheet, in
-    the order of those they stand on, so one map is for both. `grounds` has one of
-    GROUNDS for each cell of 16 pixels, or "" for nothing.
+    `areas` has for each name its picture, its tops and its grounds. The tops are what goes
+    over people. Their tiles are the lower half of the sheet, in the order of those they
+    stand on, so one map is for both. The grounds have one of GROUNDS for each cell of 16
+    pixels, or "" for nothing.
     Returns the number of the first tile of each of GROUNDS, and of the tops.
     """
-    both = np.stack([picture, tops])
-    rows, columns = picture.shape[0] // 8, picture.shape[1] // 8
     keys = {ground: {} for ground in GROUNDS}
-    cells = {}
-    for y in range(rows):
-        for x in range(columns):
-            ground = grounds[y // 2][x // 2]
-            if not ground:
-                continue
-            tile = both[:, y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
-            found = keys[ground].setdefault(tile.tobytes(), len(keys[ground]))
-            cells[y, x] = (ground, found)
+    cells = {name: collected(keys, *area) for name, area in areas.items()}
     starts, total = {}, 0
     for ground in GROUNDS:
         starts[ground] = total
         total += len(keys[ground])
+    if total > MOST_TILES:
+        raise SystemExit(f"{sheet}: {total} tiles, and a map can name only {MOST_TILES}")
     size = WIDTH * 8, -(-total // WIDTH) * 8
-    sheets = np.stack([blank(*size), blank(*size)])
+    halves = np.stack([blank(*size), blank(*size)])
     for ground in GROUNDS:
         for data, at in keys[ground].items():
             number = starts[ground] + at
             y, x = number // WIDTH * 8, number % WIDTH * 8
-            sheets[:, y : y + 8, x : x + 8] = np.frombuffer(data, np.int16).reshape(2, 8, 8)
-    save(np.vstack(sheets), f"{name}.png")
-    write_map(name, columns, rows, {at: starts[g] + n for at, (g, n) in cells.items()})
-    report(name, both, total)
-    return [starts[ground] for ground in GROUNDS], sheets[0].size // 64
+            halves[:, y : y + 8, x : x + 8] = np.frombuffer(data, np.int16).reshape(2, 8, 8)
+    save(np.vstack(halves), f"{sheet}.png")
+    for name, (picture, *_) in areas.items():
+        rows, columns = picture.shape[0] // 8, picture.shape[1] // 8
+        write_map(name, sheet, columns, rows, {at: starts[g] + n for at, (g, n) in cells[name].items()})
+    report(sheet, halves, total)
+    return [starts[ground] for ground in GROUNDS], halves[0].size // 64
+
+
+def collected(keys, picture, tops, grounds):
+    """Adds the tiles of an area to `keys`, and says which of them is in each cell."""
+    both, cells = np.stack([picture, tops]), {}
+    for y, x in np.ndindex(picture.shape[0] // 8, picture.shape[1] // 8):
+        ground = grounds[y // 2][x // 2]
+        if ground:
+            tile = both[:, y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
+            cells[y, x] = (ground, keys[ground].setdefault(tile.tobytes(), len(keys[ground])))
+    return cells
 
 
 def write_grounds(areas):
@@ -66,16 +74,16 @@ def write_grounds(areas):
     (GFX.parent / "src" / "ground.rv").write_text("\n".join(lines) + "\n", newline="\n")
 
 
-def write_map(name, columns, rows, cells):
+def write_map(name, sheet, columns, rows, cells):
     """The map in the format of the studio's editor; `.` is an empty cell. What the
     editor placed in the map before stays."""
-    about = ["Emberfall. Painted by tools/emberfall_art.", f"tiles gfx/{name}.png"]
+    about = ["Emberfall. Painted by tools/emberfall_art.", f"tiles gfx/{sheet}.png"]
     painted = [[cells.get((y, x), ".") for x in range(columns)] for y in range(rows)]
     levels.write(MAPS / f"{name}.map", about, painted)
 
 
-def report(name, both, total):
-    """Says how much video memory an area takes: mirrored tiles are shared."""
+def report(sheet, both, total):
+    """Says how much video memory a sheet takes: mirrored tiles are shared."""
     counts = []
     for picture in both:
         unique = set()
@@ -85,4 +93,4 @@ def report(name, both, total):
                 if t.any():
                     unique.add(min(v.tobytes() for v in (t, t[::-1], t[:, ::-1], t[::-1, ::-1])))
         counts.append(len(unique))
-    print(f"{name}: {total} tiles in the picture, {counts[0]} and {counts[1]} for tops in video memory")
+    print(f"{sheet}: {total} tiles in the picture, {counts[0]} and {counts[1]} for tops in video memory")

@@ -140,11 +140,6 @@ fn rooms_stay_through_a_change_of_stage() {
             screen.draw(HERO, 5 - walk, 100, 40, 2);
         }
     "#;
-    // More stages than a register has bits lie between them.
-    let others: String = (0..40)
-        .map(|n| format!("let OTHER_{n} = stage(HERO, LAND);\n"))
-        .collect();
-    let source = &source.replace("let LAKE", &(others + "let LAKE"));
     let files = files(&[
         ("hero.png", sheet(24, 32, 6, 3)),
         ("wolf.png", sheet(32, 24, 6, 4)),
@@ -152,10 +147,21 @@ fn rooms_stay_through_a_change_of_stage() {
         ("land.png", sheet(32, 8, 1, 6)),
         ("water.png", sheet(32, 8, 1, 7)),
     ]);
+    // More stages than one or three registers have bits lie between them.
+    for others in [40, 100] {
+        let others: String = (0..others)
+            .map(|n| format!("let OTHER_{n} = stage(HERO, LAND);\n"))
+            .collect();
+        shows_the_same(&source.replace("let LAKE", &(others + "let LAKE")), &files);
+    }
+}
+
+/// Compares the pictures of the consoles with the PC's, but not when they come: loading
+/// takes the consoles time, in which the screen is dark or stays.
+fn shows_the_same(source: &str, files: &Unsaved) {
+    let pc = distinct(played(source, files, Target::Pc, 90));
     for target in [Target::MegaDrive, Target::Snes] {
-        let pc = distinct(played(source, &files, Target::Pc, 90));
-        let own = distinct(played(source, &files, target, 90));
-        // Loading takes the consoles time, in which the screen is dark or stays.
+        let own = distinct(played(source, files, target, 90));
         let seen: Vec<_> = own.iter().filter(|p| p.contains(&true)).collect();
         assert!(seen.len() > 20, "{}", target.title());
         for (number, (own, pc)) in seen.iter().zip(&pc).enumerate() {
@@ -283,8 +289,10 @@ fn late_frames_disturb_nothing_else() {
         instrument HELD { sample { file: \"held.wav\" } }
         music TUNE { speed: 2, track { instrument: HELD, volume: 12, notes: \"A4 C5 E5 -\" }
                      track { instrument: bass, volume: 12, notes: \"A2 - E2 -\" } }";
+    // The sky changes where the program waits: a Mega Drive that computes may be late with
+    // the colour of a line, and show it as a dot, with or without frames to send.
     let extra = r#"
-        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(60, 0, 0));
+        let SKY: gradient = gradient(112, color(0, 0, 80), 223, color(60, 0, 0));
         on start { screen.gradient(SKY, 0); play_music(TUNE); }
         system tell {
             front.write_number(3, 20, (time % 1000) as i32);

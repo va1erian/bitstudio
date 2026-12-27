@@ -1,0 +1,284 @@
+// The end: a walk. All cities have their light again, nobody wants anything, and one can see
+// what became of whom. The makers' names are on signs. At the gate somebody waits with a pipe.
+
+let EIRA_EATS = image("gfx/eira_eats.png", 24, 32);
+let VAIL_SMOKES = image("gfx/vail_smokes.png", 24, 32);
+let IN_LATE_INN = stage(HOUSE, HEROES, HOUSE_FOLK, EIRA_EATS, CRYSTAL, CRYSTAL_FOOT, GLINT);
+
+// Somebody of whom there is only one picture, as they have everything that they need.
+@place(near, look, 0, -4, -16)
+fn at_rest_here(x: i16, y: i16, look: image, says: script, home: i16 = -1) -> Entity {
+    if !belongs(Flag::StarHome, Flag::Never, home) { return none; }
+    let e = thing(look, 0, x >> 4, y >> 4, says);
+    e[At].x += 4;
+    e
+}
+
+fn the_walk_begins() {
+    house = 1;
+    silent = true;
+    enter_area(Area::House, 7, 8, Dir::Up);
+    fade_in();
+    wait(60);
+    talk("Hilde", "Good morning! It is ten o'clock. You have slept for two days, and the one with the helmet has snored for both.");
+    say("Beside the counter stands a girl, and eats soup. She holds the spoon in one hand and the bowl in the other.");
+    wait(40);
+    talk("Lyra", "I have written a letter home. It is nineteen pages long, and all of it is about the food.");
+    say("Bran has a new notebook. He looks at the first page for a while. Then he writes: 'One bed. Hilde.'");
+    talk("Finn", "There is somebody at the gate of the city. He says that he does not want to disturb. He can wait.");
+    aim("Nothing. One could go for a walk. Somebody waits at the gate, and says that there is no hurry.", Area::GateRoad);
+}
+
+// ---- Those one has met ----
+
+// One of two things that somebody says at home: whether the party was good to their city
+// makes a difference, but nobody is unhappy.
+fn at_home(keeper: Keeper, with_all: text, alone_there: text) {
+    talk(KEEPER_NAMES[keeper], if comes_with_all(keeper) { with_all } else { alone_there });
+}
+
+fn oona_at_home() {
+    at_home(Keeper::Oona, "Sit down, if you like. Eskil is telling it again. In this one he has rung the bells himself, and you were in the boat.",
+        "Sit down, if you like. He is drawing the rocks for the children. He still knows each of them by its first name.");
+}
+
+fn orsola_at_home() {
+    at_home(Keeper::Orsola, "I have burnt the list. It made a very good light. Then we all sat there, upper town and lower town, and nobody looked at the time.",
+        "I have moved to the lower town. The last house in the east. The step is still loose. I have it on no list.");
+}
+
+fn grell_at_home() {
+    at_home(Keeper::Grell, "I was down there MYSELF today! With a pick! Marn laughed so much that she had to sit down. I got ONE stone.",
+        "I have asked them what they want. It took all day. It was soup, and Mondays. I had thought that it would be MORE.");
+    say("His hands are black, and he has no gloves on.");
+}
+
+fn madam_at_home() {
+    at_home(Keeper::Harbourmaster, "Good morning. That is all. I have not hidden anything behind it. One gets used to it, like cold water.",
+        "I am trying to say what I mean. I have been at it since breakfast. So far it is: 'Good morning.'");
+}
+
+fn king_at_home() {
+    at_home(Keeper::Aldric, "My captain has carried me up a mountain. She has made me sign for it. I am very proud of that paper.",
+        "I went on foot. Both ways! I have blisters, and I show them to everybody. Would you like to see them?");
+    say("On the wall behind him there is a new frame. It has the letter in it, and below it one more line: 'It was. Aldric.'");
+}
+
+fn halvard_at_home() {
+    say("Finn sits down on the bench beside him. Neither of them says anything. They are both very good at it.");
+    wait(60);
+    at_home(Keeper::Halvard, "People have come by. Three of them, already. They have had soup, and it was not so bad.",
+        "I still say it when somebody knocks. 'Nobody is at home.' But then I open.");
+}
+
+fn door_of_somebody() {
+    if !is(Flag::StarHome) { say("A door, and on it a sign: 'Nobody is at home.' It is not locked."); return; }
+    say("'Nobody is at home', says the sign. Somebody has crossed out the first word, and has written above it: 'Somebody'.");
+}
+
+fn eira_at_the_inn() {
+    say("She has soup on her chin. Her hand is brown again, up to the tips of the fingers.");
+    talk("Eira", "I am told that I have a bedtime.");
+    wait(40);
+    talk("Eira", "I have thought about it. I shall be twelve for a while. And then thirteen.");
+}
+
+fn tace_in_the_end() {
+    if !is(Flag::StarHome) { talk("Tace", "I have told her that you are here. She has not said no."); return; }
+    talk("Tace", "They all talk at once. I have to sweep around them, and they walk into the broom. It is dreadful. I have never been so happy.");
+    talk("Tace", "Ilka and the others are out in the snow. They are trying to find out what it is for.");
+}
+
+fn captain_in_the_end() {
+    if is(Flag::StarHome) {
+        talk("Captain Ysra", if has_paid(Debt::FortyGold) { "I have made a form for it. 'Paid back, without being asked.' You are number one. There is already a number two." }
+            else { "Forty gold. I have thought about it, and I would like you to keep it. Then you have to come by." });
+        return;
+    }
+    if owes(Debt::FortyGold) && party.gold >= 40 as i32 { pay_the_captain(); return; }
+    talk("Captain Ysra", "He has got up from that chair by himself. I have not said anything. I did not want to frighten him.");
+}
+
+// ---- The signs ----
+
+let MAKERS: [text; 6] = [
+    "EMBERFALL. A small game, made with BitStudio, in Rivet. North: the castle. South: everything else.",
+    "Welcome to Saltmere. Hot soup at the inn! Flute, brass, choir and drums are from the MuseScore sound font, by F. Wen, M. Cowgill and S. C. Collins.",
+    "The House of the Lamp. Daylight: free. All stones, coats and noses in this land were modelled and lit in Blender, and then made very, very small.",
+    "DAYS WITHOUT AN ACCIDENT: 1. And in chalk: ALL OF THIS RUNS ON THREE MACHINES, AND NONE OF THEM HAS EXPLODED.",
+    "An anchor. Somebody has cut into it: All dice in this story were thrown by hand. The hand was yours.",
+    "The bucket has come up. Inside it somebody has written: Carried to the end by you. Thank you. It was no trouble at all.",
+];
+
+fn makers_sign(which: i16) -> bool {
+    if !is(Flag::StarHome) { return false; }
+    say(MAKERS[which]);
+    true
+}
+
+// ---- At the gate ----
+
+fn vail_at_the_gate() {
+    say("He has a pipe, a good coat, and no gloves.");
+    if !ask("Mister Vail: Excuse me. Have you got a light?") {
+        talk("Mister Vail", "There is no hurry. I have asked at the wrong time before.");
+        return;
+    }
+    stop_music();
+    play(FLAME);
+    wait(60);
+    say("Bran holds out the lantern. The pipe smokes, and the lantern burns as it did before.");
+    wait(60);
+    say("Bran waits for him to write something down.");
+    wait(90);
+    talk("Mister Vail", "Thank you.");
+    wait(90);
+    read_new_notebook();
+    the_end();
+}
+
+// ---- Bran's new notebook ----
+
+// What he was given in each city, with all who came and without them.
+let GIVEN_BY_MANY: [text; 7] = [
+    "A harbour full of boats. Saltmere.",
+    "A list that everybody signed. Orsola.",
+    "Soup for three shifts. Oster.",
+    "Forty people in the wind. Low Harbour.",
+    "A king, carried. Captain Ysra.",
+    "An open door. Halvard.",
+    "Ten small coats. The Pale Hand.",
+];
+let GIVEN_BY_ONE: [text; 7] = [
+    "One lamp. Sister Oona.",
+    "One name on a list. Orsola.",
+    "A Monday off. Grell.",
+    "A signature on a cuff. Low Harbour.",
+    "An hour on foot. King Aldric.",
+    "Some steps behind us. Halvard.",
+    "One hand, without a glove. Mister Vail.",
+];
+// How it could have gone otherwise, for whoever wants to know.
+let COULD_HAVE_BEEN: [text; 7] = [
+    "A boy can come ashore dry.",
+    "A lamp can be turned halfway.",
+    "An engine can stand on one.",
+    "One can tell them about the wall.",
+    "Forty gold can be paid back.",
+    "One can wait at a door.",
+    "One can spare an ember on the road.",
+];
+// More letters than on four lines have no room in the memory of a Mega Drive.
+let PAGE_ROWS: i16 = 4;
+let PAGE_Y: i16 = 5;
+let MOST_PAID: i16 = 7;
+
+fn read_new_notebook() {
+    fade_out();
+    // By the fire, where the old one was read.
+    show_menu();
+    back.clear();
+    back.scroll(0, 0);
+    for i in 0..KEEPERS {
+        note_down("What I was given", i, if comes_with_all(ALL_KEEPERS[i]) { GIVEN_BY_MANY[i] } else { GIVEN_BY_ONE[i] });
+    }
+    turn_page();
+    read_what_is_paid();
+    read_next_time();
+    fade_out();
+    break_camp();
+}
+
+fn read_what_is_paid() {
+    let count = list_paid();
+    if count == 0 { return; }
+    for row in 0..count.min(MOST_PAID) {
+        note_down("What I have paid back", row, "");
+        draw_debt(lines[row] as i16, PAGE_Y + row % PAGE_ROWS * LINE);
+    }
+    if count > MOST_PAID { note_down("What I have paid back", MOST_PAID, "And so on, over the page."); }
+    turn_page();
+}
+
+fn read_next_time() {
+    let mut row = 0;
+    for i in 0..KEEPERS {
+        if comes_with_all(ALL_KEEPERS[i]) { continue; }
+        note_down("What I would do next time", row, COULD_HAVE_BEEN[i]);
+        row += 1;
+    }
+    if row == 0 { note_down("What I would do next time", 0, "The same."); }
+    turn_page();
+}
+
+// Writes a line of a list, and turns the page when it is full.
+fn note_down(title: text, row: i16, words: text) {
+    if row % PAGE_ROWS == 0 {
+        if row > 0 { turn_page(); }
+        window(LEFT, 0, 32, CAMP_Y);
+        // The new letters take the place of the old ones, which have to be gone by then.
+        wait(2);
+        label(LEFT + 2, 2, title);
+    }
+    label(LEFT + 3, PAGE_Y + row % PAGE_ROWS * LINE, words);
+}
+
+fn turn_page() {
+    // Until the letters are there.
+    wait(TURN);
+    if dark { fade_in(); }
+    wait(30);
+    while !pad.pressed.a && !pad.pressed.start { wait(1); }
+    play(BLIP);
+    wait(1);
+}
+
+fn list_paid() -> i16 {
+    let mut count = 0;
+    for i in 0..DEBTS as i16 {
+        if owed[i] == Owed::Paid { lines[count] = i as u8; count += 1; }
+    }
+    count
+}
+
+let END_WIDE: i16 = 28;
+let END_HIGH: i16 = 7;
+let END_Y: i16 = 2;
+
+// There is a star that was not there in the first picture, and one still sees it by day. Embers
+// go up from their fire.
+system draw_dawn if view == View::Nothing && camping && scenery == Scene::Dawn {
+    let time = (screen.ticks >> 3) as i16;
+    screen.draw(EFFECTS, SPARKLES + (time >> 1 & 1) as u8, LEFT * 8 + 40, 84, 0);
+    for i in 0..3 {
+        let up = ((screen.ticks >> 1) as i16 + i * 32) % 96;
+        screen.draw(EFFECTS, SPARK, LEFT * 8 + 120 + (sin((up * 3 + i * 80) as u8) * 5.0) as i16, 164 - up, 0);
+    }
+}
+
+// The first picture is the last one, in the morning. They have sat down where they stood. Then one is back at the gate: the walk has no end.
+fn the_end() {
+    view = View::Nothing;
+    for (pos: mut Pos, At) { pos.x = -64.0; }
+    clear_front();
+    show_scene(Scene::Dawn);
+    play_music(ENDING_SONG);
+    camping = true;
+    sit_at_fire(10);
+    fade_in();
+    wait(120);
+    for x in 0..END_WIDE {
+        for y in 0..END_HIGH { front.put(LEFT + 2 + x, END_Y + y, THE_END.at(y * END_WIDE + x)); }
+        if x & 1 == 0 { wait(1); }
+    }
+    wait(120);
+    turn_page();
+    fade_out();
+    break_camp();
+    front.clear();
+    // It goes on with this song, until one leaves.
+    show_area();
+    silent = true;
+    fade_in();
+    say("He lifts his hat. It is a fine morning. One can go wherever one likes.");
+}

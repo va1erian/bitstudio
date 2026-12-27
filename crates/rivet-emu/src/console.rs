@@ -2,7 +2,7 @@
 
 use crate::host::{Battery, Screen, Speaker};
 use jgenesis_common::frontend::{ConstantInputPoller, EmulatorTrait, TickEffect};
-use rivet_machine::{MachineError, Pad};
+use rivet_machine::{Inside, MachineError, Pad};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// A frame takes well under this many ticks; the bound only stops a core that
@@ -25,6 +25,9 @@ pub(crate) trait Core {
 
     /// Whether the cartridge has memory that lasts.
     fn saves(emulator: &Self::Emulator) -> bool;
+
+    /// The work memory and the stack.
+    fn look_inside(emulator: &mut Self::Emulator) -> Inside;
 
     /// The core's inputs with the two portable pads held.
     fn inputs(pads: [Pad; 2]) -> <Self::Emulator as EmulatorTrait>::Inputs;
@@ -94,6 +97,10 @@ impl<C: Core> Console<C> {
 
     pub(crate) fn take_save(&mut self) -> Option<Vec<u8>> {
         self.battery.take()
+    }
+
+    pub(crate) fn look_inside(&mut self) -> Option<Inside> {
+        self.emulator.as_mut().map(C::look_inside)
     }
 
     /// Lets the console run on, unseen, until it has handed over what was saved.

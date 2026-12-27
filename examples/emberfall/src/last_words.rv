@@ -1,0 +1,231 @@
+// What people in the cities say in chapter 9: before their city has a light, after it, and on
+// the walk at the end. In the dark some joke, some grumble, and some hand out what there is.
+
+enum Folk {
+    Pia, Jorun, Stump, Nan, Tin, Tobb, Vitrine, Ninepence, Nell, Merriweather, Greta, Per, Maud, Olaf,
+    Elder, Ilse, Anton, Hilde, Dora, Hagen, Watchman, Salute,
+    HallGuard, OtherGuard, Wynn, Tilo, Runa, Bede, Eskil, Nils,
+    Quill, Mirren, Jackdaw, Cinder, Magpie, Ida, Hob, Dell,
+    Bilge, Flott, Cormorant, Marn, CampCook, ColdBandit, CampGambler,
+}
+
+let FOLK_NAMES: [text; 45] = [
+    "Pia", "Jorun", "Stump", "Nan", "Tin", "Tobb", "Madam Vitrine", "Ninepence", "Nell", "Merriweather", "Greta", "Per", "Maud", "Olaf",
+    "Elder", "Ilse", "Anton", "Hilde", "Dora", "Hagen", "Guard", "Guard",
+    "Guard", "Guard", "Lady Wynn", "Tilo", "Runa", "Bede", "Eskil", "Nils",
+    "Quill", "Mirren", "Jackdaw", "Cinder", "Magpie", "Ida", "Hob", "Dell",
+    "Bilge", "Mrs Flott", "Cormorant", "Red Marn", "Cook", "Bandit", "Bandit",
+];
+
+// Who has to be given a light before anything is different for them.
+let FOLK_KEEPERS: [Keeper; 45] = [
+    Keeper::Oona, Keeper::Oona, Keeper::Grell, Keeper::Grell, Keeper::Grell, Keeper::Orsola, Keeper::Orsola, Keeper::Orsola,
+    Keeper::Harbourmaster, Keeper::Harbourmaster, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric,
+    Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric,
+    Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric, Keeper::Aldric,
+    Keeper::Oona, Keeper::Oona, Keeper::Oona, Keeper::Oona, Keeper::Orsola, Keeper::Orsola,
+    Keeper::Orsola, Keeper::Grell, Keeper::Grell, Keeper::Grell, Keeper::Grell, Keeper::Grell,
+    Keeper::Harbourmaster, Keeper::Harbourmaster, Keeper::Harbourmaster, Keeper::Halvard, Keeper::Halvard, Keeper::Halvard,
+    Keeper::Halvard,
+];
+
+let WORDS_IN_THE_DARK: [text; 45] = [
+    "What is colder than soup in Saltmere? ...I do not know one today.",
+    "He will not put his cap on. No light in the whole world, and we have words about a cap.",
+    "There is no need to shout. ...I have always wanted to say that to somebody.",
+    "I could sing. But there is nothing to sing over.",
+    "I have greased the lucky wheel. There! What can still happen?",
+    "No light, no shadows. I have put mine on the counter, and a price on it.",
+    "One sees nobody. It is the first walk in years for which I could wear the old coat.",
+    "Mind the third step. No, that was the fourth. Now you have found it.",
+    "No drip since yesterday. I move the bucket all the same. I am paid for the bucket.",
+    "One ought to say something charming. I have looked. There is nothing there.",
+    "Apples in this box, candles in that one. Smell first, and then bite.",
+    "It is still down there, below the ice. We have waited for each other.",
+    "My sister in Saltmere has my blanket, and I want it back! ...No. Tell her that I want it back in summer.",
+    "Sit. Eat. Then you can tell me where you are going.",
+    "I have written a speech for tonight. I shall not read it to you. You are welcome.",
+    "I have no news. I have gone from door to door, and asked people how they are, instead.",
+    "The crystals never went out that night. They never cared what did. I find that a comfort, and a little rude.",
+    "Boots off! It may be the end of the world, but I have just swept.",
+    "Candles are sold out. Nobody needs matches, they only make one sad. I have socks.",
+    "Hooks for lanterns, all night long. This thumb is a hook, too, by now. One hits what one cannot see.",
+    "Who goes there? ...I ask everybody now. One likes to hear an answer.",
+    "The north, then. I have been told to salute the boat. I would have done it anyway.",
+    "The king walks about at night, and asks us whether we are cold. We say no. Then he brings a blanket.",
+    "He has the lamp, and I have cold hands. It is my turn. It has been my turn since supper!",
+    "I went round last night to light the candles, all four hundred. Somebody had been there before me. It was the kitchen boy.",
+    "I have painted that night. It is all black, and there is one dot in it. I think that it is finished.",
+    "I strike, and it stays dark. I strike again. One gets a very good arm from it.",
+    "The soup is a block again. We cut it with the saw. Would you like a corner?",
+    "I know where the rocks are. I would go out again, if there were somebody out there.",
+    "Three sixes. Come closer and look! No? Nobody can prove a thing tonight.",
+    "Welcome to the inn. The man in the shop says: no candle on credit. He says that he knows me.",
+    "It is dark, and nobody complains. That is what I do not like about it.",
+    "To cheat, one has to see something. I have played honestly since noon. It is disgusting.",
+    "The rent is due on Monday. If there is a Monday, love.",
+    "Put your gold away. Today I would only be winning.",
+    "The iron does not mind waiting. I do.",
+    "I have put the mat outside, before the door. In case somebody has to feel their way.",
+    "I still do not know what I came for. It had a handle.",
+    "I could tell you that the beds are soft. They are hammocks. They always were.",
+    "That one is stolen. That one, too. The hat is mine.",
+    "I have not lied to anybody today. There was nobody here.",
+    "I have been home. It is shorter over the hill than I remembered. Do not tell her that I said so.",
+    "Carrots, raw. Bring me a fire, and then you may make a face.",
+    "Halt! Your gold! ...No, keep it. In this light I could not count it.",
+    "I have bet that it gets light again. Nobody has bet against it. So I win nothing, and I am glad about it.",
+];
+
+let WORDS_IN_THE_LIGHT: [text; 45] = [
+    "What is colder than soup in Saltmere? EVERYTHING! It burns the tongue! It was never a good joke, and now it is not even true.",
+    "He eats his herring fried. He says that it was better raw. I could kiss him.",
+    "Do you hear that? BOOM. I have missed it like a tooth.",
+    "I have sung my mother's song. The clean one. I had forgotten that there was a clean one.",
+    "It is WARM. I am not touching it. I am only LOOKING.",
+    "They have all come back, and lain down behind people, as if nothing had been.",
+    "I have been in the lower town. They have chairs there. One sits down on them, and somebody asks how one is.",
+    "Everybody has written to everybody. I have never carried so much. I have not asked for a penny.",
+    "It drips! I have never been so glad about a leak.",
+    "I have burnt my tongue. On soup! I have apologised to it.",
+    "Even the king has gone. He asked me for an apple for the road, and he paid.",
+    "If the king can go north, I can say good morning to a fish.",
+    "They have all gone north, with blankets. Somebody has to stay at home, so that it is one.",
+    "I have sent the large pot along. It is the first time that anybody has asked for it.",
+    "I have a new speech, for when you come home. I have got as far as 'Dear'.",
+    "The king has left the city on foot! I have seen it with my own eyes, and for once nobody believes me.",
+    "Hilde's crystal has a towel on it again. So I am not worried.",
+    "I have made up seven more beds. One never knows who comes home with whom.",
+    "The king was here! He bought socks. He paid with his own face, and looked at it for a long time.",
+    "Every lantern that goes north hangs on a hook of mine. Good hooks. I made them.",
+    "The gate is open. I have asked whether I should shut it. The captain says: what for?",
+    "I have counted the boats twice, and each time there were more. I have saluted all of them. My arm hurts.",
+    "There is nobody on the throne. We guard it all the same. It has never been so easy.",
+    "We take turns. One stays here, and the other one runs to the landing, to see whether they are back.",
+    "He has gone north in his good shoes. I have sent two pairs after him.",
+    "The king would not sit still. He said that somebody was waiting. I have painted the empty chair, and it looks just like him.",
+    "SPARKS! Did you see them? They have burnt a hole into my apron. It is my best apron now.",
+    "Soup? It is HOT. Blow on it first. I say that to everybody, for nobody here remembers how it is done.",
+    "I have learnt to ring. One has to do it as if one could hear the other one listen.",
+    "I have a lamp on the table now, and people come and sit down. I lose every evening! It is wonderful!",
+    "Welcome! There is a lamp in both of my windows. Now I can see from the one whether I am in the other.",
+    "There is a lamp beside every bed. Some of them are only ill because of the company.",
+    "I have lost to a nurse, by lamplight. She did not even cheat. I felt quite naked.",
+    "They have taken all of the blankets north. So I sit on the beds. Somebody will want one, later.",
+    "I have lost a lamp, a ladder and a bet against the goat. What a DAY!",
+    "It GLOWS! I have not made anything yet! I only LOOK at it!",
+    "Somebody KNOCKED! Nobody ever knocks here, one would not hear it! It was only the goat. But still!",
+    "A LANTERN! That is what I came for! It has a HANDLE!",
+    "I had a very nice sentence for you. Then somebody put a lamp beside me, and I could see your face.",
+    "People come by and say: that is mine. And I give it to them. For a small fee, dear, I am not ill.",
+    "What a beautiful lamp. No, look at me, I mean it. How does one show that?",
+    "That old man has come out of his door? With HIS knees? Then nobody up here has an excuse any more. Me neither.",
+    "The old man asked us whether we had soup. We have asked HIM for years.",
+    "Somebody went by with a lantern, and wished us a good evening. We did not rob him. It did not come up.",
+    "I had bet that the old man would come out one day. I have waited for years for that money.",
+];
+
+let WORDS_AT_THE_END: [text; 45] = [
+    "I have a new one! What is hotter than soup in Saltmere? Nobody knows yet. We are trying things.",
+    "Eskil steers by the lamp again. And by both bells. He says that one can never have too many people who shout.",
+    "Up at six, down at seven, and on STRIKE by eight! We do not want anything. It is only nice to be asked.",
+    "The one with the leg has a new verse! He finds the dog. After that it gets rude again.",
+    "I have greased ALL of the wheels. The lucky one, too. Nothing has happened! Well. Not MUCH.",
+    "Shadows are free now. I sell hats for them.",
+    "My husband and I have been introduced again. He is charming. He had only been standing in the dark.",
+    "Nine pence! No, no. I only say it. It is my name.",
+    "The wall is only a wall now. One can lean on it. It is wonderfully vulgar.",
+    "The sea has moved back by a hand, one hears. We have sent it a card.",
+    "Baked apples, for everybody! One each. Two for the girl at Hilde's.",
+    "It had something to say, after all. It was about me. It was quite fair.",
+    "My sister writes that the blanket is the wrong colour. I have not been so glad for years.",
+    "The girl at the inn has had three bowls. Nobody has ever had three. I had to sit down.",
+    "I had a speech for that night, and never read it. Would you like to hear it? 'Thank you.' My wife always said that the first one was too long.",
+    "They say that the girl at Hilde's is three hundred and twelve. I say: she does not look a day over three hundred.",
+    "I have put my hand right into it. Do you know what is inside? Nothing. But it is a very good nothing.",
+    "The girl asked what a bed costs. I said that we would settle in three hundred years. She laughed so much that she got the hiccups.",
+    "Nobody needs a hero today. I have put the swords at the back, behind the jam.",
+    "My wife sleeps beside the forge now. She says that it is the quiet that wakes her.",
+    "There is a gentleman with a pipe outside. I asked to see his other glove. He has none at all now. My orders do not say anything about that.",
+    "Nothing to report. I have waited for years to say that.",
+    "My cousin came over the sea to look at a boiled egg. She cried. It was quite an ordinary egg.",
+    "Somebody asked me whether this door is guarded. I had to think about it.",
+    "He came home on foot, and I have kept the shoes. One day nobody will believe it.",
+    "I am painting the girl with the soup. She would like the spoon to be larger.",
+    "I make nothing but hinges. Everybody wants a door that opens. I cannot keep up.",
+    "I have painted the word 'hot' back on the sign. It took me an hour, and I have looked at it for a day.",
+    "I was out by myself today. Nobody had to ring. They did it all the same.",
+    "A two, a three and a five! Everybody has seen it!",
+    "I have shut the shop at noon and the inn at one, and then I sat down. We were all agreed that it was overdue.",
+    "Thirty-nine beds are empty. I have tried the last one myself. It is not bad at all.",
+    "The nurse wants to play again. She has brought her knitting. I am told that this is a bad sign.",
+    "She has come home, and she pays ON TIME! What am I supposed to shout about now? I shall have to begin with her boots!",
+    "We play by LETTER now, the whole family! I have thrown a SIX! In a fortnight I hear whether they BELIEVE it!",
+    "HOOKS! They are coming home, and they all want to hang up their COATS!",
+    "I have written home, and asked whether it rains. They say: sometimes. I was so glad.",
+    "I have my lantern, and now I have forgotten where I was going. It is a nice road.",
+    "I have told a guest the truth about the mint. He has booked for a week. I do not understand my trade any more.",
+    "New goods! I have paid for them! There is a receipt, and I show it to people who have not asked.",
+    "I have written to my cousins that I cheat. They have all written back that they do, too. I believe none of it.",
+    "I owe nobody ANYTHING. It is dreadful. I have borrowed a hat, so that I can sleep.",
+    "Hot carrots today. Hot carrots yesterday. If you are here to arrest the cook: he has a stove now, he is not coming.",
+    "What does a bandit with a fire tell at night? The same jokes. But one can see who laughs.",
+    "A cousin of ours has woken up, one hears, after a hundred years. With his stake still on the table. THAT is patience.",
+];
+
+// Says what there is to say in the last chapter, and whether it was that.
+fn last_words(folk: Folk) -> bool {
+    if chapter < 9 { return false; }
+    talk(FOLK_NAMES[folk], if is(Flag::StarHome) { WORDS_AT_THE_END[folk] }
+        else if comes(FOLK_KEEPERS[folk]) { WORDS_IN_THE_LIGHT[folk] }
+        else { WORDS_IN_THE_DARK[folk] });
+    true
+}
+
+// ---- Things that are cold, or no longer ----
+
+// Says one of two things about a place in the last chapter, and whether it was that.
+fn last_look(keeper: Keeper, dark: text, light: text) -> bool {
+    if chapter < 9 { return false; }
+    say(if comes(keeper) { light } else { dark });
+    true
+}
+
+fn last_furnace() -> bool {
+    last_look(Keeper::Grell, "The furnace is out. The cat sits before it, and waits, with her back to the town.",
+        "The furnace burns, quite low. The cat has not moved. She had never doubted it.")
+}
+
+fn last_beacon() -> bool {
+    last_look(Keeper::Oona, "The beacon of Saltmere. Somebody has polished the glass, and put a chair beside it.",
+        "The beacon burns. One hears it. On the chair beside it lies a scarf, in case somebody wants to stay longer.")
+}
+
+fn last_sundial() -> bool {
+    last_look(Keeper::Orsola, "The sundial. All prices are crossed out. There is no time to sell.",
+        "The sundial. There are no prices on it any more. It is only late, or early.")
+}
+
+fn last_frozen_wall() -> bool {
+    last_look(Keeper::Harbourmaster, "Ice, from the inside, as thick as an arm. Forty buckets stand before it in a row.",
+        "The ice has gone thin. Behind it something swims past, and stops, and looks at the light.")
+}
+
+// ---- Those who stood still ----
+
+let WORDS_OF_THE_WOKEN: [text; 7] = [
+    "I was about to say something. It was... good morning. It was good morning!",
+    "Who has dusted me?",
+    "My shoe is open! It has been open the whole time!",
+    "I only wanted to stand for a moment. My knees say that it was longer.",
+    "There was a boat out there. There IS a boat out there. There are more than I can count!",
+    "Sit down, sit down! It was going to be cold anyway.",
+    "I am late for supper. Am I late for supper?",
+];
+
+// What somebody in Hearthrow says who has stood there for a hundred years, and whether they do.
+fn has_woken(which: i16) -> bool {
+    if !is(Flag::StarHome) { return false; }
+    talk("Neighbour", WORDS_OF_THE_WOKEN[which]);
+    true
+}

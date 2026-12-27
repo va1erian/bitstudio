@@ -1,0 +1,217 @@
+// Finn follows a trail into the mountains. He fights nobody: what the others fight looks along
+// the road, so he steps off it. At the end is a door, and one has to wait.
+
+fn finn_follows() {
+    alone = Job::Ranger as i16;
+    warp(Area::Mountains, 22, 40, Dir::Up);
+    run(before_the_trail);
+}
+
+fn before_the_trail() {
+    say("Tracks in the snow, a day old. Finn puts his foot into one. It is the same size.");
+    say("There are lights on the road. They look where people walk. He steps off it, into the snow, until they have gone by.");
+    aim("Follow the tracks, up into the mountains.", Area::Mountains);
+}
+
+fn is_on_the_trail() -> bool { alone == Job::Ranger as i16 && !is(Flag::DoorOpened) }
+
+// Where he goes back to when he was seen: the last cell beside the road on which he stood.
+struct Trail { x: i16, y: i16 }
+let mut trail = Trail {};
+
+fn find_the_trail() {
+    trail.x = leader[At].column;
+    trail.y = leader[At].row;
+}
+
+// A step in the snow. `frame` 0 goes up or down, and 1 across. `says` is for whoever steps into it.
+@place(always, TRACKS, frame, 0, 0)
+fn footstep(x: i16, y: i16, frame: u8 = 0, says: script = none) -> Entity {
+    if !is_on_the_trail() { return none; }
+    let e = spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: TRACKS, frame: frame },
+        // Under everybody's feet.
+        Depth { feet: 0 },
+        At { x: x & -16, y: y & -16, column: x >> 4, row: y >> 4 },
+    );
+    if says != none { e.add(Tread { what: says }); }
+    e
+}
+
+fn his_own_step() {
+    who.remove(Tread);
+    say("These are his own, from the last time. He had walked past that door, and wished it a good evening.");
+}
+
+fn another_step() {
+    who.remove(Tread);
+    say("Here somebody has stood, often, and looked down at the road.");
+}
+
+// ---- What looks along the road ----
+
+// It goes from one cell to another and back. `seen` is how often it has found him, and `blind`
+// for how many frames after that it sees nothing.
+struct Seeker { from: i16, to: i16, east: bool, wait: u8, seen: u8, blind: u8 }
+
+let SEEKER_WAITS: u8 = 6;
+// How far it sees along the road.
+let SEEKER_SEES: i16 = 3;
+// Then it has had enough of him.
+let SEEKER_TIRES: u8 = 3;
+let SEEKER_BLIND: u8 = 90;
+
+// It begins at `x`, and goes as far as `to`, a column of cells.
+@place(always, GLIMMER, 0, 0, -6)
+fn seeker(x: i16, y: i16, to: i16) -> Entity {
+    if !is_on_the_trail() { return none; }
+    let column = x >> 4;
+    let row = y >> 4;
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: GLIMMER },
+        Depth { feet: 20 },
+        At { x: column * 16, y: row * 16 - 6, column: column, row: row },
+        Walk { left: 0, dir: Dir::Down },
+        Seeker { from: column.min(to), to: column.max(to), east: column < to, wait: SEEKER_WAITS, seen: 0, blind: 0 },
+    )
+}
+
+system seek if view == View::Explore && here == Area::Mountains && !script.running {
+    let turn = (screen.ticks >> 3 & 3) as u8;
+    let on_road = block_at(leader[At].column, leader[At].row) == Ground::Path;
+    // Out of its sight he looks for the next place to hide.
+    if !on_road { find_the_trail(); }
+    for (e: Entity, seeker: mut Seeker, walk: Walk, at: At, sprite: mut Sprite) {
+        sprite.frame = if turn == 3 { 1 } else { turn };
+        if seeker.blind > 0 { seeker.blind -= 1; }
+        else if on_road && at.row == leader[At].row && (at.column - leader[At].column).abs() <= SEEKER_SEES {
+            who = e;
+            run(found_on_the_road);
+            return;
+        }
+        if walk.left > 0 { continue; }
+        if seeker.wait > 0 { seeker.wait -= 1; continue; }
+        seeker.wait = SEEKER_WAITS;
+        if at.column <= seeker.from { seeker.east = true; }
+        if at.column >= seeker.to { seeker.east = false; }
+        begin_step(e, if seeker.east { Dir::Right } else { Dir::Left });
+    }
+}
+
+// He is not hurt, only back where he last hid.
+fn found_on_the_road() {
+    let light = who;
+    light[Seeker].seen += 1;
+    light[Seeker].blind = SEEKER_BLIND;
+    let tired = light[Seeker].seen >= SEEKER_TIRES;
+    play(CANCEL);
+    fade_out();
+    stepping = false;
+    leader[At].x = trail.x * 16;
+    leader[At].y = trail.y * 16;
+    leader[At].column = trail.x;
+    leader[At].row = trail.y;
+    leader[Walk].left = 0;
+    show_area();
+    wait(30);
+    fade_in();
+    if tired {
+        light.despawn();
+        say("He lies in the snow for a long time, until the light has forgotten him.");
+    }
+}
+
+// ---- The door ----
+
+// How long one has to say nothing, and after how many wrong things he has none left.
+let SILENCE: i16 = 540;
+let WRONG_THINGS: i16 = 3;
+// So long a button still belongs to the words before.
+let LAST_WORDS: i16 = 60;
+
+fn finn_at_the_door() {
+    talk("Voice", "Nobody is at home.");
+    wait(50);
+    talk("Finn", "Then tell nobody that his son is here.");
+    stop_music();
+    let mut said = 0;
+    let mut quiet = 0;
+    while quiet < SILENCE {
+        wait(1);
+        quiet += 1;
+        fidget(quiet);
+        if pad.pressed.a && quiet > LAST_WORDS && said < WRONG_THINGS {
+            say_something(said);
+            said += 1;
+            quiet = 0;
+        }
+    }
+    if said == 0 { set(Flag::WaitedAtDoor); }
+    leader[Walk].dir = Dir::Up;
+    set(Flag::DoorOpened);
+    run(the_bench_creaks);
+}
+
+// Small signs that time goes by, and that nobody has gone away.
+fn fidget(quiet: i16) {
+    match quiet {
+        100 => { leader[Walk].dir = Dir::Left; }
+        190 => { leader[Walk].dir = Dir::Down; }
+        330 => { leader[Walk].dir = Dir::Right; }
+        420 => { leader[Walk].dir = Dir::Down; }
+        _ => {}
+    }
+}
+
+fn say_something(which: i16) {
+    leader[Walk].dir = Dir::Up;
+    match which {
+        0 => talk("Finn", if has_paid(Debt::Soup) { "I was the one with the soup." } else { "I ate your soup once. I did not know." }),
+        1 => talk("Finn", "It is cold out here. That is all right. I like the cold."),
+        _ => talk("Finn", "I can come back tomorrow."),
+    }
+    wait(60);
+    say("Nobody answers.");
+}
+
+// Where Halvard sits.
+let BENCH_X: i16 = 16;
+let BENCH_Y: i16 = 20;
+
+fn the_bench_creaks() {
+    say("The bench creaks.");
+    wait(40);
+    play(DOOR);
+    wait(30);
+    // He has come out as soon as the door is open: the map says where he is then.
+    let father = person_at(BENCH_X, BENCH_Y);
+    leader[Walk].dir = Dir::Right;
+    wait(70);
+    talk("Halvard", "You have got tall.");
+    wait(40);
+    talk("Finn", "You went out one morning.");
+    talk("Halvard", "Yes.");
+    wait(80);
+    talk("Halvard", "They had sent me for the smallest one. I held out the lantern, and it did not want to go. It went behind my hand, like a child.");
+    talk("Halvard", "So I painted over it, and told them that nobody was at home. After that I could not go anywhere where people ask.");
+    father[Walk].dir = Dir::Down;
+    talk("Finn", "I would not have asked.");
+    wait(80);
+    talk("Halvard", "It is by the old pillars, under the white hand. You have slept beside it. It likes you.");
+    learn(400);
+    say("He does not say goodbye. This time he says: Come back.");
+    run(under_the_paint);
+}
+
+// Whoever comes by again.
+fn halvard() {
+    if is(Flag::StarHome) { halvard_at_home(); return; }
+    if still_dark(Keeper::Halvard) { halvard_and_his_lantern(); return; }
+    talk("Halvard", if is(Flag::WaitedAtDoor) {
+        "He said nothing, for so long. I did not know that anybody could do that."
+    } else {
+        "He talks when he is afraid. He has that from me."
+    });
+}

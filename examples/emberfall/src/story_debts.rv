@@ -1,0 +1,145 @@
+// The small debts of Emberfall, which are side stories: an apple, a fish, some soup, a flag
+// and two paintings. Each is written into the notebook, and paid by whoever remembers it.
+
+// ---- One apple. Greta. ----
+
+let APPLE_PRICE: i16 = 2;
+
+fn greta_and_the_apple() {
+    if owes(Debt::Apple) {
+        if !ask("Pay Greta 2 gold for the apple?") {
+            talk("Greta", "No hurry. It was only an apple. The best one, but only an apple.");
+        } else if pay(APPLE_PRICE) {
+            settle(Debt::Apple);
+            talk("Greta", "You came back for that? For one apple? Here, wait. Take this, it helps against stupid ideas.");
+            give(Item::Herb);
+        } else {
+            talk("Greta", "With what? Put your purse away, dear, it is embarrassing for both of us.");
+        }
+        return;
+    }
+    talk("Greta", "You look hungry. Take one, and pay when you are rich.");
+    say("It is a very good apple. Everybody has a bite, and feels better.");
+    heal_party();
+    play(HEAL);
+    owe(Debt::Apple);
+    say("Bran writes something down.");
+}
+
+// ---- A fish's opinion. Per. ----
+
+fn per_and_the_fish() {
+    if !owes(Debt::Fish) {
+        talk("Per", "There is one fish in this pond. We have known each other since I was a boy.");
+        talk("Per", "I would like to know what it thinks of me. You get about. If you hear anything...");
+        owe(Debt::Fish);
+        return;
+    }
+    if is(Flag::FishRead) {
+        talk("Bran", "'A fish that stays for a year has a reason. One that stays for ten has a friend.'");
+        say("Per looks at the water. The water looks back.");
+        talk("Per", "Page forty, is it? I shall tell it that I know.");
+        settle(Debt::Fish);
+        give(Item::Dew);
+        learn(12);
+    } else if is(Flag::FishGuessed) {
+        talk("Lyra", "It thinks that you talk too much.");
+        talk("Per", "...That is exactly how it looks at me. So it does listen!");
+        settle(Debt::Fish);
+        give(Item::Herb);
+    } else {
+        talk("Per", "Has it said anything? No. It would not. The king has books about everything, I hear.");
+    }
+}
+
+// In the library of the castle.
+fn look_up_the_fish() -> bool {
+    if !owes(Debt::Fish) || is(Flag::FishRead) || is(Flag::FishGuessed) { return false; }
+    if !ask("Look for a book about what fish think?") { return false; }
+    if trial(Stat::Mind, "Find the right book") {
+        say("'Conversations with Carp', page forty. Somebody has underlined one sentence.");
+        set(Flag::FishRead);
+    } else {
+        say("'Fish and How to Cook Them.' That is not what Per has asked. One will have to make something up.");
+        set(Flag::FishGuessed);
+    }
+    true
+}
+
+// ---- Soup, several bowls. Nobody. ----
+
+fn olaf_and_the_soup() -> bool {
+    if !owes(Debt::Soup) || is(Flag::SoupCarried) { return false; }
+    talk("Olaf", "For somebody in the mountains? Alone, in this cold? Take the whole pot. It keeps warm for a day, and bad for a week.");
+    set(Flag::SoupCarried);
+    say("You carry a pot of hot cabbage soup.");
+    true
+}
+
+fn hermit_gets_soup() {
+    talk("Voice", "Nobody is at... what is that smell?");
+    say("You put the pot on the bench. For a while there is only the wind.");
+    talk("Voice", "It is hot.");
+    say("The door opens as wide as a hand. A hand comes out, takes the pot, and puts something down instead.");
+    settle(Debt::Soup);
+    give(Item::Tonic);
+    learn(20);
+}
+
+// ---- One flag, up there. Odo. ----
+
+fn odo_and_the_flag() {
+    say("Here lies Odo, the first to climb the north face. He was the first down, too.");
+    if no_fires() { return; }
+    if chapter == 9 && has_paid(Debt::Flag) { odo_once_more(); return; }
+    if has_paid(Debt::Flag) {
+        say("His flag lies on the stones. It says: ALMOST.");
+        return;
+    }
+    say("Below it somebody has scratched: Will one of you bring down my flag? High above, something red moves in the wind.");
+    owe(Debt::Flag);
+    if !ask("Climb up to it?") { return; }
+    if trial(Stat::Agility, "Climb the north face") {
+        say("One hand, one foot, and do not look down. The flag comes loose, and so does a bag that hung behind it.");
+        give(Item::Bomb);
+        learn(20);
+    } else {
+        say("Halfway up a stone gives way. You are the second one down. The flag is so surprised that it comes along.");
+        learn(10);
+    }
+    settle(Debt::Flag);
+    say("You lay it on the stones. It says: ALMOST.");
+}
+
+// ---- A warm king. The painter. ----
+
+fn painter() {
+    if has_paid(Debt::Painter) && last_words(Folk::Tilo) { return; }
+    if has_paid(Debt::Painter) {
+        talk("Tilo", "Warm hands! A warm king! He even moved. It is the first portrait I ever did of somebody.");
+    } else if !is(Flag::FlameBack) {
+        talk("Tilo", "I was paid for two paintings of the king, and painted the same one twice. He was so cold that he looked the same both times.");
+        talk("Tilo", "When he is warm again, tell me. I still owe him one, and until then you owe me the news.");
+        owe(Debt::Painter);
+    } else {
+        talk("Bran", "The king is warm. He can feel both of his feet.");
+        talk("Tilo", "Both! Then he will sit differently. My brushes, where are... Here, that is what I got for the second one. I shall earn it again.");
+        // Whoever never asked him has nothing to cross out.
+        owe(Debt::Painter);
+        settle(Debt::Painter);
+        give_gold(60);
+    }
+}
+
+// The second portrait in the hall.
+fn second_portrait() {
+    if has_paid(Debt::Painter) {
+        say("The king, with red cheeks and no shoes. The paint is still wet. This one is good.");
+    } else {
+        say("The same king once more. The painter was paid for two.");
+    }
+}
+
+fn covered_portrait() {
+    say("A painting with a cloth over it. On the frame it says: Grandfather. He asked for the cloth himself.");
+}

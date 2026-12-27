@@ -111,3 +111,23 @@ fn a_header_followed_by_garbage_does_not_panic() {
         }
     }
 }
+
+/// Writes to the work memory before all else.
+#[test]
+fn a_test_sees_the_work_memory_and_the_stack() {
+    let first: Vec<u8> = [0x33FCu16, 0x5AA5, 0x00FF, 0x1234] // move.w #$5AA5,$FF1234
+        .iter()
+        .flat_map(|word| word.to_be_bytes())
+        .collect();
+    let mut rom = rom();
+    rom.copy_within(0x200..0x400, 0x200 + first.len());
+    rom[0x200..][..first.len()].copy_from_slice(&first);
+    let mut machine = MegaDrive::new(rom).expect("a valid ROM");
+    run(&mut machine, Pad(0), 4);
+    let inside = machine.look_inside().expect("a console");
+    assert_eq!(inside.work_ram.len(), 64 * 1024);
+    assert_eq!(inside.work_ram[0x1234..0x1236], [0x5A, 0xA5]);
+    assert_eq!(inside.stack, 0x00FF_FE00);
+    // Looking changes nothing.
+    assert_eq!(machine.look_inside(), Some(inside));
+}

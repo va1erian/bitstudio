@@ -1,6 +1,7 @@
 # Plan: saved games in Rivet, and crystals in Emberfall
 
-Status: built, with three slots. What was tried for the plan is marked *measured*.
+Status: built, with three slots. What was tried for the plan is marked *measured*. Emberfall has
+grown since: what it saves now is in [its design](../examples/emberfall/design/production.md#saved-games).
 
 ## In short
 
