@@ -1,11 +1,12 @@
 //! What a frame of a 3D project shows.
 
-use rivet_mir::space::{FRAME_WORDS, MOST_WORDS, Mesh, Texture};
+use rivet_mir::space::{FRAME_WORDS, MOST_LAMPS, MOST_WORDS, Mesh, Texture};
 
 use crate::Picture;
 use crate::face::{Around, Placed};
 use crate::fog::Fog;
-use crate::light::Light;
+use crate::lamp::{self, Lamp};
+use crate::light::{Light, parts};
 use crate::triangle;
 use crate::view::{Seen, View};
 
@@ -15,6 +16,9 @@ pub struct Scene {
     view: View,
     light: Light,
     fog: Fog,
+    /// What shines on the next mesh alone: lamps, and a second light.
+    lamps: Vec<Lamp>,
+    glow: Option<([i16; 3], u16)>,
     /// Faces and how deep they are, in the order they came.
     faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
@@ -32,6 +36,8 @@ impl Scene {
             view: View::new([width, height].map(|side| i32::from(side / 2))),
             light: Light::NONE,
             fog: Fog::NONE,
+            lamps: Vec::new(),
+            glow: None,
             faces: Vec::new(),
             room: FRAME_WORDS,
             overflowed: false,
@@ -53,6 +59,18 @@ impl Scene {
     /// Sets where light comes from, its colour and that of the shade.
     pub fn light(&mut self, from: [i16; 3], color: u16, shade: u16) {
         self.light = Light::new(from, color, shade);
+    }
+
+    /// Adds a lamp for the next mesh, if there are not too many.
+    pub fn lamp(&mut self, at: [i16; 3], reach: u16, color: u16) {
+        if self.lamps.len() < MOST_LAMPS {
+            self.lamps.push(Lamp { at, reach, color });
+        }
+    }
+
+    /// Sets a second light for the next mesh.
+    pub fn glow(&mut self, from: [i16; 3], color: u16) {
+        self.glow = Some((from, color));
     }
 
     /// Sets the colour that is behind everything.
@@ -94,10 +112,21 @@ impl Scene {
         let (view, fog) = (self.view, self.fog);
         let see = |point: &[i16; 3]| view.see(view.place(*point), &fog);
         seen.extend(mesh.points.iter().map(see));
+        let mut shine = self.light.on(&view.turn, tint);
+        if let Some((from, color)) = self.glow.take() {
+            shine.glow(from, color, &view.turn, tint);
+        }
+        let lamps = std::mem::take(&mut self.lamps);
+        let lamps = if lamps.is_empty() {
+            Vec::new()
+        } else {
+            lamp::on_points(&lamps, mesh, parts(tint))
+        };
         let around = Around {
             view: &view,
             fog: &fog,
-            shine: self.light.on(&view.turn, tint),
+            shine,
+            lamps: &lamps,
             points: &mesh.points,
             seen: &seen,
         };

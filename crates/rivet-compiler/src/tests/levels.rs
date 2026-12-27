@@ -24,7 +24,7 @@ const RAMP: &str = "point a -1 2 2\npoint b 1 2 2\npoint c 1 0 -2\npoint d -1 0 
 /// What is in a level's file above its things.
 pub(super) const HALL: &str = "mesh room room.mesh\nmesh crate crate.mesh\nmesh ramp ramp.mesh\n";
 
-struct Project<'a>(&'a str);
+pub(super) struct Project<'a>(pub &'a str);
 
 impl Files for Project<'_> {
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {

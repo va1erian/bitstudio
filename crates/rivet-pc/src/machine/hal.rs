@@ -140,6 +140,16 @@ impl State {
                 self.scene()?.meshes.light(from, d as u16, e as u16);
                 None
             }
+            H::Lamp => {
+                let at = [a, b, c].map(|at| at as i16);
+                self.scene()?.meshes.lamp(at, d as u16, e as u16);
+                None
+            }
+            H::Glow => {
+                let from = [a, b, c].map(|at| at as i16);
+                self.scene()?.meshes.glow(from, d as u16);
+                None
+            }
             H::Backdrop => {
                 self.scene()?.meshes.backdrop(a as u16);
                 None

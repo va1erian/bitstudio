@@ -142,9 +142,56 @@ fn what_is_not_there_is_rejected() {
     }
 }
 
+/// The square in the dark but for what these operations make of it.
+fn lit(ops: Vec<(HalOp, Vec<Expr>)>) -> Program {
+    let dark = [c(0, I16), c(0, I16), c(0, I16), c(0, U16), c(0, U16)];
+    let mut program = square();
+    let Stmt::Loop { body, .. } = &mut program.funcs[0].body[0] else {
+        panic!("the program is a loop");
+    };
+    let light = (HalOp::Light, dark.to_vec());
+    let ops = [light].into_iter().chain(ops);
+    let ops = ops.map(|(op, args)| Stmt::Hal(None, op, args));
+    body.splice(1..1, ops);
+    program
+}
+
+/// A lamp at the left upper corner of the square, which reaches as far as it is wide.
+fn lamp() -> (HalOp, Vec<Expr>) {
+    let place = [-64, 64, 0].map(|part| c(part, I16)).into_iter();
+    let args = place.chain([c(128, U16), c(0x7FFF, U16)]);
+    (HalOp::Lamp, args.collect())
+}
+
+fn glow(color: i32) -> (HalOp, Vec<Expr>) {
+    let from = [0, 0, -4096].map(|part| c(part, I16)).into_iter();
+    (HalOp::Glow, from.chain([c(color, U16)]).collect())
+}
+
+#[test]
+fn lamps_light_what_is_near_them() {
+    let shown = |ops| {
+        let mut machine = machine(&lit(ops));
+        step(&mut machine);
+        step(&mut machine);
+        let pixel = |x: usize, y: usize| machine.picture()[(y * 320 + x) * 4..][..3].to_vec();
+        [pixel(100, 60), pixel(100, 170), pixel(220, 180)]
+    };
+    assert_eq!(shown(vec![]), [[0; 3]; 3]);
+    let [near, below, far] = shown(vec![lamp()]);
+    assert!(near[0] > 200 && below[0] < 60 && far[1] == 0);
+    let [near, below, far] = shown(vec![glow(0x03E0)]);
+    assert!(near[0] == 0 && below[0] == 0 && far[1] > 200);
+    // The fifth is one too many, and would light the other corner.
+    let mut lamps = vec![lamp(); 5];
+    lamps[4].1[..2].clone_from_slice(&[c(64, I16), c(-64, I16)]);
+    assert_eq!(shown(lamps)[2], [0; 3]);
+}
+
 #[test]
 fn damaged_meshes_never_panic() {
-    let seeds = [square(), laid(0, 0, 8)];
+    let bright = lit(vec![lamp(), lamp(), lamp(), lamp(), glow(0x7FFF)]);
+    let seeds = [square(), laid(0, 0, 8), bright];
     let seeds = seeds.map(|program| build(&program).expect("builds").to_bytes());
     let accepted = run_mutants(&seeds, 5_000);
     assert!(accepted > 500, "only {accepted} mutants were run");

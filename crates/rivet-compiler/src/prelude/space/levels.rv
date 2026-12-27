@@ -46,10 +46,12 @@ fn __draw_room(room: u16) {
     let switches = room * __SWITCHES;
     for i in __LEVEL_PARTS[at]..__LEVEL_PARTS[at + 1] {
         let what = __PIECE_MESH[i];
-        let place = __seen_place(__out_of(room, vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i])));
+        let at = __out_of(room, vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i]));
+        let place = __seen_place(at);
         if !__is_out(place, __REACHES[what as u16])
             && !(__SWITCHES > 1 && __off[switches + __PIECE_SWITCH[i] as u16]) {
             __turn_piece(i * 9, way);
+            if __lamps != 0 { __lamps_on(what, at); }
             __show_turned(
                 what, place, __PIECE_TINT[i], __PIECE_BEHIND[i], way & __MIRRORED != 0,
             );

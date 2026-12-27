@@ -36,6 +36,7 @@ const RUNTIME: [&str; 7] = [
 /// processor keeps only one (psx-spx `memorymap.md`, "i-Cache"). So what runs in turns is
 /// side by side, in this order.
 const ODD: &str = include_str!("../runtime/odd.s");
+const LAMPS: &str = include_str!("../runtime/lamps.s");
 const NEAR: &str = include_str!("../runtime/near.s");
 const CUT: &str = include_str!("../runtime/cut.s");
 
@@ -85,6 +86,7 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         ("DRAWING", vram::DRAWING),
         ("BLANKS", space.blanks.into()),
         ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
+        ("LIT_BYTES", mesh::most_bytes(&space.meshes)),
         ("FAST", mesh::FAST),
         ("POINT_BYTES", mesh::POINT_BYTES),
         ("CORNER_BYTES", mesh::CORNER_BYTES),
@@ -93,15 +95,20 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
     ];
     let constants = constants.map(|(name, value)| format!("{name} = {value}\n"));
     let faces = mesh::kinds(&space.meshes).into_iter();
-    let faces: String = faces.map(|kind| kind.source()).collect();
+    let faces: Vec<_> = faces
+        .map(|kind| [kind.source(), kind.lit_source()])
+        .collect();
+    let [plain, lit] = [0, 1].map(|n| faces.iter().map(|two| two[n].as_str()).collect::<String>());
     constants.concat()
         + &font::constants(video.places[0])
         + &RUNTIME.concat()
-        + &faces
+        + &plain
         + ODD
         + &odd::source()
         + NEAR
         + CUT
+        + LAMPS
+        + &lit
 }
 
 fn validate(program: &Program) -> Result<(), BuildError> {
