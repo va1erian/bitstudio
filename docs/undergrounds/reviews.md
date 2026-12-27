@@ -50,5 +50,5 @@ project, who looked at the pictures. Emberfall and Clay Rally had two reviewers 
 3. **All times** are guesses. If a fight takes 35 seconds and not 55, the story is an hour shorter.
 4. **Lamps on corners** are the look of this game, and have not been tried in the engine.
 5. **Is Vail allowed?** And is anybody below? Both are [for Emberfall to decide](story.md#to-be-agreed-with-emberfall).
-6. **Two wishes to Rivet3D** are not answered yet: [walls for large foes, and a level that can change](engine.md#what-was-answered). The rest is agreed.
+6. **Rivet3D has agreed** to all that the order of work needs. Only [lamps](engine.md#lamps) hang on a trial.
 7. **The figures** are still a program's, with 1 to 11% of wrong pixels and up to 1,300 faces. That a person can bring them to 300 faces and 3% is an estimate.

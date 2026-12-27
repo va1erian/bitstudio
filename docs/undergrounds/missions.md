@@ -29,7 +29,7 @@ When the job is done, a deep bell, dust, and the camera shakes. Then:
 1. Two of the ways that one came by **fall shut**. Every shutter opens, and up to two walls between rooms become doors.
 2. **All lamps go out** that were not given.
 3. Rooms change by their own mark: a floor sinks, water rises, a cart has moved. Each pattern has a second state that its author has drawn.
-4. A **Warden** starts at the job, a room behind, and takes the shortest way to the door.
+4. No door falls on anybody: it waits, or pushes them out. A **Warden** starts at the job, a room behind, and takes the shortest way to the door.
 5. The map keeps what one knew, in faded ink. New doors are drawn when one sees them.
 
 It is fair, as the player can prepare for it: with lamps, with chalk, and with a look at the shutters on the way in, which show from which side they open.
@@ -50,7 +50,7 @@ The Warm Hall, for contract 12, is one room that is drawn once and used once.
 
 ## Rooms and what they are for
 
-A floor has eight rooms on a grid of 4 by 3. Each fills the screen, about 17 by 13 cells, and has up to four doors. A room has a **role**, a **pattern** that a person has drawn
+A floor has eight rooms on a grid of 4 by 3. Each fills the screen, about 17 by 13 cells, and has up to four doors, each two cells wide. A room has a **role**, a **pattern** that a person has drawn
 for it, and what the rules put onto its marks.
 
 | Role | In a bag of nine | |

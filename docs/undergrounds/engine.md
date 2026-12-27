@@ -11,8 +11,7 @@ with the plan. Levels have been built since, and the plan [has answered](#what-w
 - **Three things are missing that no game code can replace:** light that lies smoothly on models and follows a lantern, models in parts that move, and
   flat pictures over the scene.
 - **One is a warning:** the list of faces is full before the time is. A room with four figures takes up to 99.8% of it, and 44% of the processor's time.
-- **Asked of the plan, and agreed:** [movement before the mesh editor](#in-which-order), and rooms, pictures and lamps right after levels.
-- **Still asked:** [two things](#what-was-answered), walls for large foes and a level that can change.
+- **Asked of the plan, and agreed:** [movement before the mesh editor](#in-which-order), and rooms that can change, pictures and lamps right after levels.
 
 ## Where each feature is seen
 
@@ -162,7 +161,7 @@ The plan of Rivet3D has taken this order over, in commit `90114a6`:
 |---|---|---|
 | **4. Levels**, done | `.level`, things, `space.floor` and `space.slide` (6, for one level) | patterns can be written as text |
 | **4b. The level editor** | with a budget, and a word when something was left out (7) | step 4 |
-| **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); `screen.draw` (4); larger tables | step 4 |
+| **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
 | **6. Sound and saves** | | step 8 |
@@ -182,17 +181,25 @@ The plan of Rivet3D has taken this order over, in commit `90114a6`:
 | Movements | no editor for them at first | poses are made in Blender, as the previews are |
 | 8, 10, 11, 12, 14, 15, 16 | no place in the plan yet | none stops the game. Buttons (8) are wanted by step 2, which begins with A and B together |
 
-**Two things came up when the new levels were read against the game:**
+**Two things came up when the new levels were read against the game,** and both are taken into 4c, in commit `214051f`:
 
-17. **Walls for large foes (B).** `space.slide` keeps somebody at most 2 units off a wall, half a cell. *Measured:* the mercenary is 2.2 to each side, but the
-    slime 4.1, the spider 4.5, the Warden 5.3, the golem 6.5 and the sweeper with its broom 6.8. They would stand in walls. Wished for: a `reach` of up to 6. Until then the game looks at
-    its own table of cells for them.
-18. **A level that can change (A).** What is put in a level cannot move, vanish, or stop being a wall, and nothing is stopped by an entity. But the Turn is just that:
-    doors fall shut, shutters open, floors sink. Wished for: names for some of the meshes that are put there, and a way to switch each on and off, with its floor and walls:
+17. **Walls for large foes.** `space.slide` keeps somebody at most 2 units off a wall today, half a cell. *Measured:* the mercenary is 2.2 to each side, the
+    slime 4.1, the spider 4.5, the Warden 5.3, the golem 6.5 and the sweeper with its broom 6.8. `reach` will go up to 6, and who is large pays for it.
+18. **A level that can change.** The Turn shuts doors, opens shutters and sinks floors. A mesh of a level can get a name (`put shutter 0 0 24 name=north`), and the game
+    switches it on and off, with its floor and walls. *Tried* there, with 24 shutters in a room of our size, for next to no time and 2.4 KiB for ten rooms.
 
-```text
-put shutter 0 0 24 name=north          # in the level
-space.show(room, NORTH, false);        // in the game: gone, and no wall any more
-```
+**What that asks of the game:**
 
-Without it each room is there twice, before and after the Turn, for 19 KiB more. It belongs into 4c, where rooms get tables of their own anyway.
+- **How far a foe is held off is not how wide it looks.** A door is two cells, 8 units, so whoever is held off by 4 or more cannot go through. And large is dear:
+  as systems run twice for each picture at 30 a second, the cycles that were *measured* there for one `slide` count twice.
+
+| `reach` | Who | Time of a picture, *calculated* |
+|---|---|---|
+| 2 | mercenary, guests, slime, bat, bandit, spider, wolf, glint, rimer, shade. Soft bodies and thin legs may touch a wall | 0.5% each |
+| 3.5 | Warden, sweeper without its broom, golem. They fill a door | below 3.7% each, one or two in a room |
+| 6 | nobody yet | 7.7% each |
+
+- **The Warden and the golem are drawn a little smaller**, until no more than their arms touch a door frame.
+- **Things that move are entities while they do.** A door that falls is one, and the one of the level is switched on when it is down. So a door falls only when nobody is below
+  it, or pushes them out to the side they came from.
+- **A room is as new when it is opened.** The game keeps for each room which switches are off, and sets them again when one comes back.
