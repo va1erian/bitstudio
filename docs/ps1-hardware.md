@@ -12,7 +12,7 @@ Always the revision named here. "spx" stands for psx-spx, "psoxide" for the PSoX
 |---|---|---|---|
 | spx | [psx-spx/psx-spx.github.io](https://github.com/psx-spx/psx-spx.github.io), `docs/` | `6d7d1bc1` | The reference. Look here first |
 | psoxide | [EBonura/PSoXide-emulator](https://github.com/EBonura/PSoXide-emulator) | `62c23632` | Timing and pixels, compared with a console; captures in `docs/hardware-refs` |
-| starpsx | [va1erian/starpsx](https://github.com/va1erian/starpsx), a fork of [kaezrr/starpsx](https://github.com/kaezrr/starpsx) at `cf0b175c` | `fdf1a580` | The emulator core |
+| starpsx | [va1erian/starpsx](https://github.com/va1erian/starpsx), a fork of [kaezrr/starpsx](https://github.com/kaezrr/starpsx) at `cf0b175c` | `e7643312` | The emulator core |
 | nugget | [pcsx-redux/nugget](https://github.com/pcsx-redux/nugget) | `9e2cff7d` | Working code for real consoles |
 
 spx has no licence, and its first page says so. We cite it and link to it, and copy no text or

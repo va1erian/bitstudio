@@ -28,7 +28,7 @@ copied into this tree.
 
 The PlayStation emulator core used by `rivet-emu` (`starpsx-core`, and its
 `starpsx-renderer`, `cue` and `procmac`): https://github.com/va1erian/starpsx at rev
-`fdf1a5809bb069e0de324fc982d36c93dddf41d0`, GPL-3.0. A fork of
+`e764331277bad3c540a281bec16e6a41c0822653`, GPL-3.0. A fork of
 https://github.com/kaezrr/starpsx at rev `cf0b175c31fbd1d0a6ca419481e3d41d414718e0`,
 with the changes that `docs/ps1-hardware.md` describes. Git dependencies; not
 copied into this tree. It is started without a BIOS of Sony's: a few
