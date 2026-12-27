@@ -22,7 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "ballroom")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -54,12 +54,17 @@ HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
-STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb")
+STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
+         "wall_hand", "salvager", "publican", "cormorant", "harbourmaster", "masked_vail", "masked_lady", "masked_lord", "usher")
 HAVEN_FOLK = ("oona", "fisher", "child")
 DEN_FOLK = ("gambler", "smith", "sailor")
 # Those in the streets of Brightholm, and those in its houses.
 BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
 BRIGHT_HOSTS = ("quill", "mirren", "cousin")
+# Those in the streets of Low Harbour, those in its houses, and the guests of the ball.
+LOW_FOLK = ("wall_hand", "gambler", "usher", "sailor")
+LOW_HOSTS = ("publican", "salvager", "cormorant")
+BALL_GUESTS = ("harbourmaster", "usher", "masked_vail", "masked_lady", "masked_lord", "gambler")
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -72,6 +77,7 @@ MONSTERS = {
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
     "spider": ((48, 40), (23, 34), -30), "glass_moth": ((48, 40), (24, 38), 16),
     "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
+    "harbourmaster_armed": ((64, 64), (32, 61), -30),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -186,7 +192,7 @@ THINGS.update({
 })
 SURFACES.update({
     "sea_wall": (96, 80), "crown": (96, 96), "wet_cobbles": (96, 96), "decking": (96, 96), "swell": (96, 96), "ladder_way": (32, 48),
-    "panelling": (96, 48), "dance_floor": (96, 96), "parquet": (96, 96), "bulkhead": (48, 48),
+    "panelling": (96, 48), "cabin_wall": (96, 48), "dance_floor": (96, 96), "parquet": (96, 96), "bulkhead": (48, 48),
 })
 SURFACES.update({"sheer": (64, 64), "jetty": (48, 32), "paving": (64, 64), "cobbles": (32, 32)})
 
@@ -197,7 +203,7 @@ CASTLE_FOLK = ("captain", "steward")
 def people() -> list[str]:
     """The names of all renders of people."""
     folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
-            "orsola", "lamplighter", "bandit", "chief", "boat")
+            *LOW_HOSTS, "wall_hand", *BALL_GUESTS[:-1], "vail", "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]

@@ -3,7 +3,7 @@ on the night of her ball, and the cabins of everybody else. See `hulls.py`."""
 
 import math
 
-from hulls import bottom, brass, lit, pitch, rust, sail, timber, warm, wet
+from hulls import bottom, brass, lit, pitch, porthole, rust, sail, timber, warm, wet
 from keep import DEEP
 from solids import box, cone, lump, material
 
@@ -14,6 +14,11 @@ def velvet(tone=1.0):
 
 def polished(tone=1.0):
     return material(f"polished{tone:.2f}", tuple(c * tone for c in (0.20, 0.075, 0.045)), 0.4)
+
+
+def pale():
+    """Maple, which has been danced on for a hundred years."""
+    return material("pale", (0.60, 0.40, 0.23), 0.6)
 
 
 # ---- Surfaces: they fill a picture whose middle is the origin ----
@@ -42,6 +47,20 @@ def panelling():
     box(pitch(), (200, 6, 4), (0, 2, -29), bevel=0.5)
 
 
+def cabin_wall():
+    """The wall of a cabin, 48 high and repeated after two cells: planks between ribs, and a
+    porthole that shows how deep one is."""
+    for row in range(12):
+        box(timber((0.9, 1.15, 1.0, 1.25)[row % 4]), (200, 3, 5.6), (0, 5, row * 6.2 - 34), bevel=0.5)
+    for i in range(-3, 4):
+        x = i * 32
+        box(timber(0.62), (6, 6, 80), (x - 16, 2, 0), bevel=1.0)
+        porthole(x, 6, 6.4, 2.4, wet(2.4))
+        lump(wet(3.2), (2.4, 0.8, 1.8), (x - 2, -0.6, 8), detail=2)
+    box(timber(1.4), (200, 7, 4), (0, 2, 27), bevel=0.8)
+    box(pitch(), (200, 6, 4), (0, 2, -29), bevel=0.5)
+
+
 def dance_floor():
     """Squares of pale and dark wood, one to a cell, which repeat after two."""
     box(pitch(), (240, 400, 1), (0, 0, -3), bevel=0)
@@ -49,7 +68,7 @@ def dance_floor():
         for column in range(-4, 4):
             odd = (row + column) % 2
             y = (row + 0.5) * 16 * DEEP
-            box(sail(0.62) if odd else wet(1.05), (15.5, 16 * DEEP - 0.8, 4), (column * 16 + 8, y, -2), bevel=0.4)
+            box(pale() if odd else wet(1.05), (15.5, 16 * DEEP - 0.8, 4), (column * 16 + 8, y, -2), bevel=0.4)
             part = cone(brass() if odd else wet(1.6), 3.2, 3.2, 0.6, (column * 16 + 8, y, 0), sides=4)
             part.scale.y = DEEP
 
@@ -226,4 +245,4 @@ def bench_row():
 
 THINGS = {make.__name__: make for make in (sea_window, chandelier, buffet, hat_stand, folding_screen, strong_safe, desk, galley_stove,
                                            helm_table, bench_row)}
-SURFACES = {make.__name__: make for make in (panelling, dance_floor, parquet, bulkhead)}
+SURFACES = {make.__name__: make for make in (panelling, cabin_wall, dance_floor, parquet, bulkhead)}

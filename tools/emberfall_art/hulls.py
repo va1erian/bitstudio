@@ -9,8 +9,11 @@ red bottoms up, and the house of the Harbourmaster is the stern of a galleon.
 import math
 import random
 
+import bpy
+
 from keep import DEEP
-from solids import box, cone, lump, material
+from solids import UNIT, box, cone, lump, material
+from space import LIFT, SQUASH
 
 
 def timber(tone=1.0):
@@ -144,7 +147,7 @@ def stern_house():
     """The left half and the middle of the house of the Harbourmaster: five cells of a stern
     with two galleries, and the gate in the middle. `low.py` mirrors it."""
     half, high = 88, 96
-    box(bottom(0.62), (2 * half, 60, high), (0, 30, high / 2), bevel=0)
+    box(bottom(0.62), (2 * half, 8, high), (0, 4, high / 2), bevel=0)
     for z, tall, look in ((4, 8, wet(0.9)), (43, 5, timber(1.35)), (78, 5, timber(1.35)), (high - 1, 6, timber(1.45))):
         box(look, (2 * half + 6, 8, tall), (0, 0, z), bevel=1.0)
         box(brass(), (2 * half + 6.4, 8.6, 1.4), (0, 0, z + tall / 2 - 1), bevel=0.2)
@@ -221,9 +224,18 @@ def sea_wall():
         for side in (-1, 1):
             for up in (-1, 1):
                 lump(brass(), (0.9, 0.9, 0.9), (x + 3 + side * 4.4, -0.8, -20 + up * 4), detail=1)
-        porthole(x, 14, 5.0, 1.0, wet(2.2))
+        porthole(x, 14, 5.0, 1.0, wet(1.7))
     for z, look in ((44, timber(1.2)), (-1, timber(0.95)), (-46, wet(1.4))):
         box(look, (240, 9, 6), (0, 0, z), bevel=1.0)
+    # The floor of a picture is not far below its middle: so all of it comes nearer, and higher.
+    for part in bpy.context.scene.collection.objects:
+        if part.name.startswith("part"):
+            part.location.z += HIGHER / UNIT
+            part.location.y -= HIGHER * LIFT / SQUASH / UNIT
+
+
+# How much a wall that is higher than its picture is deep is lifted, along the line of sight.
+HIGHER = 24
 
 
 def crown():
@@ -232,7 +244,7 @@ def crown():
     for row in range(-5, 5):
         for i in range(-5, 5):
             x = i * 32 + (row % 2) * 16
-            box(wet((2.1, 2.5, 1.9)[(row * 2 + i) % 2]), (31, 16 * DEEP - 1.2, 4), (x, (row + 0.5) * 16 * DEEP, -2), bevel=0.9)
+            box(wet(1.5 if row % 2 else 1.75), (31, 16 * DEEP - 1.2, 4), (x, (row + 0.5) * 16 * DEEP, -2), bevel=0.9)
 
 
 def wet_cobbles():

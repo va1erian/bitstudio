@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
+import ballscape  # noqa: E402
 import beasts  # noqa: E402
 import chill  # noqa: E402
 import crags  # noqa: E402
@@ -27,6 +28,7 @@ import giants  # noqa: E402
 import gleaming  # noqa: E402
 import grotto  # noqa: E402
 import ground  # noqa: E402
+import hatted  # noqa: E402
 import hulls  # noqa: E402
 import keep  # noqa: E402
 import land  # noqa: E402
@@ -64,9 +66,9 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
           **wayside.SURFACES, **hulls.SURFACES, **saloon.SURFACES, **rime.SURFACES}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
-VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **ballscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES,
-          **critters.BODIES, **gleaming.BODIES}
+          **critters.BODIES, **gleaming.BODIES, **hatted.BODIES}
 
 
 def shoot(scene, size, at, path, squash=SQUASH, clear=True):

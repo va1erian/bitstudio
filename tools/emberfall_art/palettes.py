@@ -26,6 +26,11 @@ GLAZED = "ink q0 q1 q2 q3 q4 u0 u1 u2 u3 u4 u5 gold tan co"
 # The moths of glass in it.
 MOTHS = "ink k1 k2 k3 white gold v0 v2 v3"
 GARDEN = "ink g0 g1 g2 g4 u0 u1 u3 u4 u5 gold tan co navy v0"
+# Low Harbour: its houses, which were ships, in the light of lamps; and what is wet there.
+HULLS = "ink t0 t1 p1 p2 p3 r0 r1 r2 r3 gold ember fw lo1 lo2"
+BELOW = "ink lo0 lo1 lo2 lo3 lo4 lo5 y2 w2 i1 z5 t0 t1 p1 gold"
+# The house of the Harbourmaster on the night of the ball.
+SALOON = "ink r0 r1 t0 t1 p1 p2 tan gold fw lo1 lo2 lo3 lo4 lo5"
 AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"

@@ -171,8 +171,16 @@ def icicles(places):
 
 
 def wall_ice():
-    """Frost on the wall, two cells wide: it comes through every joint, from the inside."""
-    icicles(((-9, 62, 15), (5, 56, 17), (12, 40, 11), (-4, 38, 16), (-12, 24, 12), (6, 20, 15), (-2, 6, 14), (13, 6, 9), (-13, 46, 7)))
+    """Frost on the wall, two cells wide, from the inside: it hangs from every beam, and what
+    has run down between them has stayed there."""
+    chance = random.Random(12)
+    for up, most in ((90, 26), (45, 24)):
+        for i in range(12):
+            x = i * 2.9 - 16
+            long = most * chance.uniform(0.35, 1.0) * (1 - abs(i - 5.5) / 14)
+            cone(rime(1.15 if i % 3 else 0.7), 0.3, 1.9, long, (x, -6.2, up - long), sides=6)
+        box(rime(0.95), (31, 4, 3), (0, -4.4, up), bevel=1.2)
+        box(rime(0.6), (20, 1, most * 0.7), (chance.uniform(-4, 4), -4.0, up - most * 0.5), bevel=0, top=(1.3, 1))
 
 
 THINGS = {make.__name__: make for make in (ship_lamp, anchor, ribs, figurehead, boat_stall, coil, cannon_bench, crown_rail, bunting,

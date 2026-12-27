@@ -12,7 +12,8 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import (AURORA, BEASTS, BELOW, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT,
+                      PEAKS, PEOPLE, ROOM, SALOON, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS)
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -51,6 +52,10 @@ STAGES = {
     "house of the lamp": (
         ["lamp_house", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
     "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, MOTHS]),
+    "low harbour": (["low_harbour", "heroes", "low_folk", "things"], [HULLS, BELOW]),
+    "cabin": (["cabin", "heroes", "low_hosts", "things", *SAVES], [HULLS, BELOW]),
+    "saloon": (["saloon", "gaze", "heroes", "ball_guests"], [HULLS, BELOW]),
+    "ballroom": (["ballroom", "harbourmaster_armed", *PARTY], [SALOON]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
 }
 
