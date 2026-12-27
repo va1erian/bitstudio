@@ -19,7 +19,7 @@ pub struct State {
     flags: Vec<i32>,
     pub party: i32,
     weakest: i32,
-    level: i32,
+    pub level: i32,
     can_rise: i32,
     /// Whether everybody has fallen.
     fallen: bool,

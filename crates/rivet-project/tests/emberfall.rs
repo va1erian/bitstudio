@@ -7,6 +7,8 @@ mod balance;
 mod bot;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/debts.rs"]
+mod debts;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
 #[path = "emberfall/pictures.rs"]
@@ -17,6 +19,8 @@ mod retries;
 mod saves;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/words.rs"]
+mod words;
 #[path = "emberfall/world.rs"]
 mod world;
 

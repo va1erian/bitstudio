@@ -1,0 +1,2 @@
+story_castle.rv: 'The Pale Hand. They hold that fire was only lent to us, and that it is time to collect.' The page has frost on it.
+story_cave.rv: Old letters: Fire is only lent.

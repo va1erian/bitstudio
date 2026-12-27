@@ -99,16 +99,22 @@ fn ranger() {
         talk("Finn", "Your loss. I will be here.");
         return;
     }
+    finn_joins(who);
+}
+
+// Makes whoever stands there the third of the party, wherever that is.
+fn finn_joins(new: Entity) {
     party.size = 3;
     open_sheet("Who is Finn?");
-    roll_hero_at(2, COLUMN);
-    wait(40);
+    let mut happy = false;
+    while !happy {
+        roll_hero_at(2, COLUMN);
+        happy = ask("Is this Finn? (No rolls the dice again)");
+    }
     close(LEFT, 0, 32, 19);
-    // Someone who joins late has seen something of the world.
-    if hero.level[0] > 2 { hero.xp[2] = 60; }
+    catch_up(2);
     play(LEVEL_UP);
     say("Finn joins the party!");
-    let new = who;
     new.remove(Solid);
     new.remove(Talk);
     new.add(Follows { seat: 2 });

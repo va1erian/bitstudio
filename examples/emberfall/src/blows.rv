@@ -260,7 +260,7 @@ fn foe_falls(i: i16) {
 fn hurt_hero(i: i16, points: i16) {
     hero.hp[i] = (hero.hp[i] - points).max(0);
     reel_hero(i);
-    pop(fighter_x(i) + 4, fighter_y(i) + 4, points);
+    pop(fighter_x(i) - 6, fighter_y(i) + 10, points);
     show_hero(i);
     beat(8);
     if hero.hp[i] > 0 { return; }

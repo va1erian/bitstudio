@@ -11,6 +11,7 @@ fn woman() {
 }
 
 fn farmer() {
+    if is(Flag::FlameBack) && olaf_and_the_soup() { return; }
     if is(Flag::FlameBack) {
         talk("Olaf", "Cabbage soup! Hot cabbage soup! I had forgotten how bad it is.");
     } else {
@@ -36,14 +37,17 @@ fn market_woman() {
     } else {
         talk("Greta", "Fresh apples! Cold, but fresh! The castle? Up the street. The captain bites, my apples do not.");
     }
+    if !has_paid(Debt::Apple) { greta_and_the_apple(); }
 }
 
 fn angler() {
     if is(Flag::HasBoat) {
         talk("Per", "The king's own boat? And I may not even stand on the bridge.");
-    } else {
-        talk("Per", "There is one fish in this pond. We have known each other for eleven years.");
+    } else if has_paid(Debt::Fish) {
+        talk("Per", "We do not talk much. But now we both know why.");
+        return;
     }
+    if !has_paid(Debt::Fish) { per_and_the_fish(); }
 }
 
 fn gossip() {

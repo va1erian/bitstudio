@@ -14,6 +14,7 @@ fn into_cave() { warp(Area::Cave, 22, 38, Dir::Up); }
 fn gate() {
     if !has(Item::Key) {
         say("An iron gate, and it is locked.");
+        if !is(Flag::GateTried) && ask("Try to lift it out of its hinges?") { lift_the_gate(); }
         return;
     }
     say("The key turns with a scream.");
@@ -21,6 +22,23 @@ fn gate() {
     set(Flag::GateOpen);
     play(DOOR);
     vanish(who);
+}
+
+// It opens in any case, but not every way is a quiet one.
+fn lift_the_gate() {
+    let iron = who;
+    set(Flag::GateTried);
+    if trial(Stat::Might, "Lift the gate") {
+        say("It comes out of its hinges like an old tooth. Whoever has the key will never know.");
+        learn(20);
+    } else {
+        shake(24);
+        say("It falls, and it is heard in every corner of the cave. Something comes to look.");
+        if !battle(Group::Cave) { return; }
+    }
+    set(Flag::GateOpen);
+    play(DOOR);
+    vanish(iron);
 }
 
 fn wyrm() {
@@ -32,11 +50,14 @@ fn wyrm() {
     talk("Wyrm", "It sold me your fire. Ask it... who bought the others.");
     shake(40);
     vanish(who);
-    say("The wyrm crumbles to ash. In the ash, something glows.");
+    say("The wyrm crumbles to ash. In the ash lies a slip of paper with frost on it.");
+    say("'Received: one flame. Condition: swallowed. V.'");
+    say("Below it, something glows.");
     give(Item::Ember);
     heal_party();
     say("Its warmth heals every wound.");
     give(Item::Emberblade);
+    aim("Carry the ember home, and lay it into the brazier of Emberfall.");
 }
 
 fn altar() {

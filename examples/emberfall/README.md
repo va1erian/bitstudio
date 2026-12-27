@@ -23,6 +23,11 @@ beginning.
 - Experience is spent: `Train` in the menu buys a level and raises a stat.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
+- Outside of fights three dice against a stat decide a trial. Whoever fails gets on by
+  another way, and a friend may throw one die again, which is a debt.
+- `Notes` in the menu is Bran's notebook: what to do next, and what the party owes. Paid
+  debts are crossed out. When somebody has something to say, C lets them talk at the fire.
+- Odd dice are found, and changed at crystals. They fall in trials, blows and spells.
 - Seven crystals save the journey, in one of three slots: in both inns, by the shrine, by
   the hermit's hut, in the castle's guest room, before the wyrm and in the Frostmark. The
   title then offers to continue.
@@ -57,8 +62,8 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
    from the bandits' camp, over the pass in the north.
 2. The king gives the quest, and his seal opens the cave in the east.
 3. The wyrm has the ember, and the brazier in the square needs it.
-4. A messenger tells that other cities have lost their fire too. The king lends his
-   boat, which lies at the pier south of the city.
+4. A messenger tells that other cities have lost their fire too. The king gives his
+   boat to them, which lies at the pier south of the city.
 5. Over the plank one goes aboard, and chooses a pier: `src/harbour.rv` lists them.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
@@ -70,18 +75,21 @@ It gives the story away.
 
 ## Adding to the story
 
-Whatever happens is a script, a function that may wait. Put someone in an area (`fill_village` and its
-like in `src/story_*.rv`) and say what they do:
+Whatever happens is a script, a function that may wait. Who and what stands in an area is
+said by its map, `maps/*.map`, in lines that name a function of `src/placed.rv`, a place in
+pixels and what else that function wants to know:
+
+```
+thing someone 128 144 look=VILLAGE_FOLK row=0 says=woman
+thing treasure 208 528 flag=Flag::ChestWoods item=Item::Dew
+```
+
+What a person says is a script in the story file of the area, `src/story_*.rv`:
 
 ```rust
-person(VILLAGE_FOLK, 0, 8, 9, Dir::Down, woman); // speaks when spoken to
-chest(13, 33, Item::Dew, 0, Flag::ChestWoods);
-trap(18, 24, into_village);               // invisible, acts when stepped on
-spot(30, 16, shrine);                    // invisible, acts when looked at
-
 fn woman() {
     if is(Flag::FlameBack) {
-        talk("MAUD", "The children are playing outside again!");
+        talk("Maud", "The children are playing outside again!");
         return;
     }
     if ask("Will you take my sword?") {
@@ -92,8 +100,9 @@ fn woman() {
 ```
 
 What has happened is remembered by the names in `Flag`, in `src/actions.rv`; a new
-one needs one more place in `flags`. Saved games hold them (`record` in `src/save.rv`), so raise
-`SAVE_VERSION` there. Anything else that has to come back with a journey needs a line in `record`.
+one goes to the end of its chapter's group. Saved games hold them (`record` in `src/save.rv`).
+Anything else that has to come back with a journey needs a line in `record`,
+and another `SAVE_VERSION`.
 
 Besides those there are `say`, `give_gold`, `pay`, `battle(group)` which says
 whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,

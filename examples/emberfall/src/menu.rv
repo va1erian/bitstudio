@@ -3,7 +3,7 @@
 // The menu fills the screen, so that its many letters can have the tiles of the
 // area. Below it is the camp.
 
-let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Status", "Train"];
+let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Notes", "Train"];
 
 fn open_menu() {
     play(ACCEPT);
@@ -16,8 +16,15 @@ fn open_menu() {
             wait(TURN);
             lights_on();
         }
+        picked_with_c = false;
         line = pick(LEFT + 1, 1, 5, line);
-        if line > 0 { menu_of_hero(line); }
+        if picked_with_c && line >= 0 {
+            // C, which opens the menu, also closes it when there is nothing to talk about.
+            if next_talk() < 0 { break; }
+            talk_at_fire();
+            continue;
+        }
+        if line == 3 { menu_notes(); } else if line > 0 { menu_of_hero(line); }
         if line == 0 && menu_items() { line = -1; }
     }
     leave_menu();
@@ -43,7 +50,8 @@ fn leave_menu() {
     screen.stage(area_stage());
     front.clear();
     scroll_area();
-    draw_tops(-1, -1, WIDE + 3, 31);
+    if page_written { draw_area(); } else { draw_tops(-1, -1, WIDE + 3, 31); }
+    page_written = false;
     view = View::Explore;
     wait(TURN);
     lights_on();
@@ -57,6 +65,12 @@ fn draw_menu() {
     tally(LEFT + 4, 12, party.gold, 5);
     window(LEFT + 10, 0, 22, CAMP_Y);
     for who in 0..party.size { draw_summary(who, LEFT + 13, summary_y(who)); }
+    if next_talk() >= 0 {
+        window(LEFT, 25, 8, 3);
+        label(LEFT + 1, 26, "C: Talk");
+    } else {
+        draw_camp(LEFT, 25, 8, 3);
+    }
 }
 
 fn summary_y(who: i16) -> i16 { 1 + who * 4 }
@@ -238,7 +252,6 @@ fn menu_of_hero(line: i16) {
     match line {
         1 => menu_magic(user),
         2 => menu_equip(user),
-        3 => { draw_stats(user); until_button(); }
         _ => menu_train(user)
     }
     close(LEFT, CAMP_Y, 32, 28 - CAMP_Y);

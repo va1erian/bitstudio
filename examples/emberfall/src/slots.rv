@@ -54,9 +54,28 @@ fn draw_slot(slot: i16, y: i16) {
 
 // ---- At a crystal ----
 
+// Whether the party has come to save.
+let mut crystal_saves: bool = false;
+
+// Whoever has odd dice can also change them here: 0 to save, 1 for the dice, -1 for neither.
+fn ask_what_for() -> i16 {
+    window(LEFT, 0, 20, high(2));
+    label(LEFT + 3, 1, "Save the journey");
+    label(LEFT + 3, 1 + LINE, "Change the dice");
+    let choice = pick(LEFT + 1, 1, 2, 0);
+    close(LEFT, 0, 20, high(2));
+    crystal_saves = choice == 0;
+    choice
+}
+
 // The party looks at a crystal.
 fn touch_crystal() {
-    if !ask("The crystal hums. Save your journey?") { return; }
+    if has_odd_dice() {
+        while ask_what_for() == 1 { change_dice(); }
+        if !crystal_saves { return; }
+    } else if !ask("The crystal hums. Save your journey?") {
+        return;
+    }
     let slot = pick_slot(0, if journey >= 0 { journey } else { first_slot(false) });
     if slot < 0 { return; }
     if slot != journey && is_used(slot) && !ask("Another journey is kept there. Write over it?") { return; }

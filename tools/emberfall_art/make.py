@@ -107,6 +107,8 @@ def main():
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
              "glint": effects.glint(), "embers": effects.embers(),
+             "strike": effects.strike(), "draped": effects.draped(),
+             "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}

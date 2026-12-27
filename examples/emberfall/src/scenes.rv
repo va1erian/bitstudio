@@ -18,7 +18,7 @@ let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, 
 let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, WOLF, SPIDER);
 let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, WISP, SPIDER);
 let IN_CAVERN = stage(CAVERN, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WISP, GOLEM, SPIDER);
-let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED);
+let AT_BRIDGE = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, YSRA);
 let IN_LAIR = stage(LAIR, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, WYRM);
 let IN_PEAKS = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, HARPY);
 let AT_CAMP = stage(PEAKS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BANDIT_ARMED, CHIEF_ARMED);
@@ -45,7 +45,7 @@ fn scene_of(group: Group) -> Scene {
         Group::Woods => Scene::Woods,
         Group::Wilds => Scene::Wilds,
         Group::Cave => Scene::Cavern,
-        Group::Bandit => Scene::Bridge,
+        Group::Bandit | Group::Lesson => Scene::Bridge,
         Group::Wyrm => Scene::Lair,
         Group::Peaks => Scene::Peaks,
         Group::Outlaws | Group::Chief => Scene::Camp,
