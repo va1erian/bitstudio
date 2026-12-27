@@ -194,7 +194,7 @@ struct Rename<'f> {
 fn rename(body: &mut [Stmt], to: &mut Rename<'_>) {
     for stmt in body {
         match stmt {
-            Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) => {}
+            Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) | Stmt::Fail(_) => {}
             Stmt::SetLocal(_, value) | Stmt::Return(Some(value)) => rename_expr(value, to),
             Stmt::SetGlobal(id, value) => {
                 (to.global)(id);

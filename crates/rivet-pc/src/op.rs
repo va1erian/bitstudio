@@ -29,12 +29,17 @@ pub(crate) struct Label(pub u32);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct RegionId(pub u32);
 
+/// An index into the image's messages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct MessageId(pub u32);
+
 /// The sizes operands are validated against.
 #[derive(Clone, Copy)]
 pub(crate) struct Limits {
     pub slots: usize,
     pub code: usize,
     pub regions: usize,
+    pub messages: usize,
 }
 
 /// An operand: how it is stored in a file and what makes it valid.
@@ -65,6 +70,7 @@ macro_rules! index_field {
 index_field!(Slot, slots);
 index_field!(Label, code);
 index_field!(RegionId, regions);
+index_field!(MessageId, messages);
 
 impl Field for i32 {
     fn pack(self) -> u32 {
@@ -185,6 +191,7 @@ instruction_set! {
     41 Call { to: Label, dst: Slot }
     42 Ret { src: Slot }
     43 Hal { op: HalOp, dst: Slot, args: Slot }
+    44 Fail { message: MessageId }
 }
 
 const _: () = assert!(size_of::<Op>() <= 16);
@@ -211,7 +218,7 @@ impl Op {
 
     /// Whether execution never continues with the following instruction.
     pub(crate) fn is_terminator(&self) -> bool {
-        matches!(self, Op::Jump { .. } | Op::Ret { .. })
+        matches!(self, Op::Jump { .. } | Op::Ret { .. } | Op::Fail { .. })
     }
 }
 

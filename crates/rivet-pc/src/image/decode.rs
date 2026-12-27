@@ -244,6 +244,7 @@ impl Image {
                     entry: r.u32()?,
                 })
             })?,
+            messages: r.list(4, Reader::string)?,
             lines: r.list(10, |r| {
                 let pc = r.u32()?;
                 let (file, line) = (r.u16()?, r.u32()?);

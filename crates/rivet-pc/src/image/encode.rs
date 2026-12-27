@@ -151,6 +151,7 @@ impl Image {
             w.bytes(func.name.as_bytes());
             w.u32(func.entry);
         });
+        w.list(&self.messages, |w, m| w.bytes(m.as_bytes()));
         w.list(&self.lines, |w, entry| {
             w.u32(entry.pc);
             w.u16(entry.at.file);

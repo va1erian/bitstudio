@@ -108,6 +108,8 @@ deploys to GitHub Pages whenever `main` changes.
 - Array indices are `U16` and in range. The PC target reports a violation with
   its source line; consoles do not check.
 - Variable shift counts are below the operand's width.
+- `Fail` stops the program with a message. It is lowered for the PC only, for
+  mistakes a console does not look for, such as `e[C]` of an entity without `C`.
 
 ## More than a table holds
 

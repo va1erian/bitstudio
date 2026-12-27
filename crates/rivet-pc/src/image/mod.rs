@@ -21,7 +21,7 @@ pub(crate) const MAX_CODE: usize = 1 << 22;
 
 /// What the file begins with, by the PC it is for. A 3D program has other assets.
 const MAGIC: [(Target, [u8; 4]); 2] = [(Target::Pc, *b"RVX\x1a"), (Target::Pc3d, *b"RV3\x1a")];
-const VERSION: u16 = 8;
+const VERSION: u16 = 9;
 
 /// Why a file is not a usable program.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,6 +69,8 @@ pub struct Image {
     pub(crate) code: Vec<Op>,
     pub(crate) regions: Vec<Region>,
     pub(crate) funcs: Vec<FuncInfo>,
+    /// What the program may stop with, for [`Op::Fail`].
+    pub(crate) messages: Vec<String>,
     pub(crate) memory_len: u32,
     /// The first memory slots at power on; the rest are 0.
     pub(crate) init: Vec<i32>,

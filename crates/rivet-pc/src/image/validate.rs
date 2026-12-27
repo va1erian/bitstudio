@@ -75,6 +75,7 @@ impl Image {
             slots: self.memory_len as usize,
             code,
             regions: self.regions.len(),
+            messages: self.messages.len(),
         };
         for (pc, op) in self.code.iter().enumerate() {
             let mut ok = op.operands_valid(limits);

@@ -232,9 +232,9 @@ fn damaged_files_are_rejected() {
     magic[0] = b'X';
     assert!(Image::from_bytes(&magic).is_err());
     let mut version = bytes;
-    version[4] = 9;
+    version[4] = 10;
     let error = Image::from_bytes(&version).expect_err("unknown version");
-    assert!(error.0.contains("format 9"), "{error}");
+    assert!(error.0.contains("format 10"), "{error}");
 }
 
 fn mutate(rng: &mut Rng, bytes: &mut Vec<u8>) {
