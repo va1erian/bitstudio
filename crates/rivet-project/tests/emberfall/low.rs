@@ -184,3 +184,48 @@ fn cormorant_loses_his_die() {
         while !is(Flag::CormorantBeaten) { cormorant(); } log(is(Flag::CormorantBeaten) as i32);";
     assert_eq!(numbers(script, 1, Button::A), [1]);
 }
+
+/// Whoever stands where an usher looks is shown out, and comes in again by the kitchen.
+#[test]
+fn an_usher_shows_the_way_to_the_kitchen() {
+    let mut bot = in_chapter("begin_ball(); warp(Area::Saloon, 18, 17, Dir::Up);");
+    bot.go_on();
+    bot.wait(300);
+    bot.go_on();
+    assert!(bot.is_at(Place(Area::Saloon, 26, 22)), "{:?}", bot.state);
+}
+
+/// How many frames come too late while the leader goes to and fro in a place. A hat moves in
+/// every frame of the game, so two pictures alike are one that came too late.
+fn late_frames(target: Target, place: &str) -> usize {
+    let opening = format!("party.size = 3; ready(2); begin_ball(); {place} lights_on();");
+    let ticker = "let mut beats: i16 = 0;
+        system tick_away {
+            ball.doubt = 1;
+            beats = (beats + 1) & 7;
+            screen.draw(HEROES, 0, 100 + beats * 4, 8, 0);
+        }";
+    let mut machine = opens_with(target, &opening, ticker);
+    let mut before = Vec::new();
+    let mut late = 0;
+    for frame in 0..900 {
+        let mut pad = Pad(0);
+        pad.set([Button::Left, Button::Right][frame / 80 % 2], true);
+        machine.step([pad, Pad(0)]).expect("it runs");
+        // The first frames draw the whole place.
+        late += usize::from(frame > 120 && machine.picture() == before);
+        before = machine.picture().to_vec();
+    }
+    late
+}
+
+/// Dancers, ushers and what these see cost about as much time as a walk in the village.
+#[test]
+fn the_ball_is_not_slower_than_the_village() {
+    for target in [Target::MegaDrive, Target::Snes] {
+        let village = late_frames(target, "enter_area(Area::Village, 21, 17, Dir::Up);");
+        let ball = late_frames(target, "enter_area(Area::Saloon, 14, 19, Dir::Up);");
+        let bound = village * 4 / 3;
+        assert!(ball <= bound, "{}: {ball}, {village}", target.title());
+    }
+}
