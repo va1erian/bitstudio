@@ -18,6 +18,9 @@ The other drivers keep to a lane and change it when a car is close ahead. They w
 little for a player who is far behind, and catch up with one who is far ahead. Cars that
 touch push each other apart.
 
+How it could become a whole arcade game, with eight tracks, drifts, jumps, items and rivals one
+can tell apart, is in [the design of the whole game](design/README.md).
+
 | File | |
 |---|---|
 | `main.rv` | the title, a race and its results, one after the other |
