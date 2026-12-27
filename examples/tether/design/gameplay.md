@@ -40,7 +40,8 @@ Three rules for levels follow:
 ## Tying
 
 The one new power. While the hook holds and his feet touch the ground, **C ties his end there**, without
-stopping his run. Now there is a line between two points, and his hands are free.
+stopping his run. The winch lifts him when the hook takes hold, so holding C lets the cable out until his feet are down,
+and ties it then. Now there is a line between two points, and his hands are free.
 
 | A tied line is | |
 |---|---|
@@ -146,9 +147,10 @@ mastered run.
 ### World 7
 
 - **Thin air.** The weight falls from beacon to beacon, from normal to a third, in one long shaft with walls.
-- **The second hand.** Splice, who has just been saved, holds the other end. **While C is held its clamp is closed, and it is
-  an anchor; when C is let go, it opens.** So the two swing each other from rock to rock: one hangs, one
-  holds, and then the other way round. Tying is over: Splice carries the only knot there is, around its own middle.
+- **The second hand.** Splice, who has just been saved, holds the other end. **B closes the hand of whoever swings, and
+  as soon as it has hold of something the other one opens.** A opens it without that, and throws both. So the two swing each other from rock to
+  rock: one hangs, one holds, and then the other way round. It was B for one and C for the other at first, which is
+  [too much for one thumb](production.md#what-a-person-said). Tying is over: Splice carries the only knot there is, around its own middle.
 - **The moon** is both of these together, and quiet. The last room asks for five throws and catches in a
   row, and has no beacon in it. It is the only one.
 
@@ -160,13 +162,14 @@ that end and holds it. So there is a gap between the moon and the world, one cab
 the gap. He is all that ties the moon down.
 
 **What one does.** Left and right, as on any cable. He swings, and the moon above him swings the other way,
-a little at first. The machine has [taught](#bosses) that this can move something huge. **Then one lets go**, by B
+a little more each time, and creaks. The machine has [taught](#bosses) that this can move something huge, **and without that lesson
+nobody knows what to do here**: [it was tried](production.md#what-a-person-said). Once it goes as far as it can, the ring glows whenever the moment is right, as it did there. **Then one lets go**, by B
 or by A. As always, whoever lets go flies on. This time something else does too.
 
 - **At speed, near the lowest point,** the moon goes on, over the edge of the picture. Bob falls the other way.
-- **Too early, too late or too slow,** and he lands beside Splice, and the moon swings back into its place. One
-  throws again. Nothing is lost and nothing is said. After the fourth try a deep note
-  gets louder towards the right moment.
+- **Too early, too late or too slow,** and he lands beside Splice, and the moon lurches, the further the better the
+  swing was, and comes back into its place. So one sees that it is the letting go that moves it. One throws again. Nothing
+  is lost and nothing is said.
 - **Whoever does not let go at all** can swing for as long as they like. It is a good place.
 
 One still picture of this scene is drawn before anything else, and shown to people who know nothing of the

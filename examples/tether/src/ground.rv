@@ -1,0 +1,84 @@
+// What a level is made of: cells of 16x16 pixels, and the corners a cable can bend around.
+
+// A level is wide, with 16 rows and up to 128 columns, or tall, with up to 64 rows and 32
+// columns.
+struct Level {
+    map: map = LEVEL,
+    // In pixels.
+    wide: i16 = 0,
+    high: i16 = 0,
+    tall: bool = false,
+}
+let mut level = Level {};
+
+// The cells of the level, counting from 1, or 0. They are here column after column of 16, or
+// of 64 in a tall level, as finding a place in a map takes a multiplication, which is too
+// slow for so many.
+let mut ground: [u8; 2048] = [0; 2048];
+
+// The corners from left to right, or from top to bottom in a tall level: the pixel just
+// outside of each, and which way the solid is from there, 1 or -1.
+let MOST_CORNERS: u16 = 128;
+let mut corners: u16 = 0;
+let mut corner_x: [i16; 128] = [0; 128];
+let mut corner_y: [i16; 128] = [0; 128];
+let mut corner_right: [i16; 128] = [0; 128];
+let mut corner_down: [i16; 128] = [0; 128];
+
+fn read_level(which: map) {
+    level.map = which;
+    level.wide = which.width * 16;
+    level.high = which.height * 16;
+    level.tall = which.height > 16;
+    let column: u16 = if level.tall { 64 } else { 16 };
+    for x in 0..which.width {
+        let mut place = x as u16 * column;
+        for y in 0..which.height {
+            ground[place] = (which.at(x, y) + 1) as u8;
+            place += 1;
+        }
+    }
+    corners = 0;
+    if level.tall {
+        find_tall_corners();
+        return;
+    }
+    for x in 1..which.width as u16 {
+        // Those with the solid on their right are a pixel further left.
+        find_corners_beside(x, (x - 1) << 4, x << 4, 1);
+        find_corners_beside(x, x << 4, (x - 1) << 4, -1);
+    }
+}
+
+// The corners on the line before column `x` whose solid is in one of the two columns there.
+// Where one of the four cells around a point is solid, there is a corner.
+fn find_corners_beside(x: u16, open: u16, solid: u16, right: i16) {
+    for y in 1..16 as u16 {
+        let above = is_solid(solid + y - 1);
+        if above == is_solid(solid + y) { continue; }
+        if is_solid(open + y - 1) || is_solid(open + y) || corners == MOST_CORNERS { continue; }
+        add_corner(x, y, right, if above { -1 } else { 1 });
+    }
+}
+
+// The corner at the upper left of cell x, y whose solid is on these sides of it.
+fn add_corner(x: u16, y: u16, right: i16, down: i16) {
+    corner_x[corners] = (x << 4) as i16 - (if right > 0 { 1 } else { 0 });
+    corner_y[corners] = (y << 4) as i16 - (if down > 0 { 1 } else { 0 });
+    corner_right[corners] = right;
+    corner_down[corners] = down;
+    corners += 1;
+}
+
+fn is_solid(place: u16) -> bool { ground[place] as i16 > GOAL_FROM }
+
+// What is at a pixel of the level: the number of a cell, or -1.
+fn ground_at(x: i16, y: i16) -> i16 {
+    if x < 0 || y < 0 || x >= level.wide || y >= level.high { return -1; }
+    let column = x as u16 & 0xFFF0;
+    ground[(if level.tall { column << 2 } else { column }) + (y as u16 >> 4)] as i16 - 1
+}
+
+fn blocked(x: i16, y: i16) -> bool {
+    ground_at(x, y) >= GOAL_FROM
+}

@@ -8,7 +8,10 @@ from PIL import Image
 import inks as colors
 import layout
 import levels
-from layout import AIR, TILE
+from layout import AIR, CELL, TILE
+
+# How many tiles a cell of the level is wide and high.
+SIDE = CELL // TILE
 
 # Blender's Python has `bpy`, which the models need; this one only needs their sizes.
 SAMPLES = 4
@@ -76,16 +79,17 @@ class Level:
         for name in {name for name, _, _ in layout.PROPS}:
             light, there = self.pieces[name]
             self.pieces[name] = light * ASIDE, there
-        size = (layout.HEIGHT * TILE, layout.WIDTH * TILE)
+        size = (layout.HEIGHT * CELL, layout.WIDTH * CELL)
         self.light = np.zeros((*size, 3))
         self.there = np.zeros(size, bool)
         for name, x, y in layout.PROPS:
             _, there = self.pieces[name]
             rows, columns = there.shape[0] // TILE, there.shape[1] // TILE
-            self._put(name, x, y - rows, lambda r, c: (r, c), rows, columns)
+            self._put(name, x * SIDE, y * SIDE - rows, lambda r, c: (r, c), rows, columns)
         for x, y in layout.MASTS:
-            self._put("mast", x, 0, lambda r, c: ((r - y) % 4, c), y, 2)
-        for style, x, y, w, h in layout.BLOCKS:
+            self._put("mast", x * SIDE, 0, lambda r, c: ((r - y * SIDE) % 4, c), y * SIDE, 2)
+        for style, *place in layout.BLOCKS:
+            x, y, w, h = (part * SIDE for part in place)
             _, there = self.pieces[style]
             rows, columns = there.shape[0] // TILE, there.shape[1] // TILE
 
@@ -99,11 +103,11 @@ class Level:
             self._put(style, x, y, source, h, w)
 
     def _put(self, name, x, y, source, rows, columns):
-        """Puts tiles of a piece from the cell x, y on; `source` says which."""
+        """Puts tiles of a piece from the tile x, y on; `source` says which."""
         light, there = self.pieces[name]
         for r in range(rows):
             for c in range(columns):
-                if not (0 <= y + r < layout.HEIGHT and 0 <= x + c < layout.WIDTH):
+                if not (0 <= y + r < layout.HEIGHT * SIDE and 0 <= x + c < layout.WIDTH * SIDE):
                     continue
                 row, column = source(r, c)
                 from_ = np.s_[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]
@@ -113,8 +117,8 @@ class Level:
                 self.there[to] |= mask
 
     def sheet(self) -> tuple[np.ndarray, list[list[int | None]], dict[int, int]]:
-        """The different tiles as one picture, the number of the tile in each cell, and
-        the first tile of each kind."""
+        """The different cells as one picture, the number of each in the level, and the
+        first of each kind."""
         shown = colors.dithered(colors.to_lab(self.light), DITHER)
         cells = layout.grid()
         looks: dict[tuple[int, bytes], tuple[np.ndarray, np.ndarray]] = {}
@@ -122,7 +126,7 @@ class Level:
         for y, row in enumerate(cells):
             line: list[tuple[int, bytes] | None] = []
             for x, cell in enumerate(row):
-                spot = np.s_[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE]
+                spot = np.s_[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL]
                 kind = cell[0] if cell else AIR
                 if not self.there[spot].any():
                     if kind != AIR:
@@ -134,18 +138,19 @@ class Level:
                 line.append(key)
             keys.append(line)
         order = sorted(looks, key=lambda key: key[0])
-        # `ground` in `src/world.rv` holds each as a byte, and 0 for none.
+        # `ground` in `src/ground.rv` holds each as a byte, and 0 for none.
         if len(order) > 255:
-            raise SystemExit("the level has too many different tiles")
+            raise SystemExit("the level has too many different cells")
         numbers = {key: i for i, key in enumerate(order)}
         first = {kind: sum(key[0] < kind for key in order) for kind in layout.KIND_NAMES}
         inks, owners = colors.share_palettes([looks[key][0][looks[key][1]] for key in order], LEVEL_PALETTES)
-        columns = 32
-        picture = np.zeros((-(-len(order) // columns) * TILE, columns * TILE, 4), np.uint8)
+        # `draw_part` in `src/world.rv` counts on 16 in a row.
+        columns = 16
+        picture = np.zeros((-(-len(order) // columns) * CELL, columns * CELL, 4), np.uint8)
         for i, (key, owner) in enumerate(zip(order, owners)):
             lab, there = looks[key]
             y, x = divmod(i, columns)
-            picture[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE] = _inked(lab, there, inks[owner])
+            picture[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = _inked(lab, there, inks[owner])
         return picture, [[None if key is None else numbers[key] for key in line] for line in keys], first
 
 
@@ -234,6 +239,6 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
         raise SystemExit("there are too many different tiles")
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    levels.write(project / "maps/level.map", ["Made by tools/tether_art.", "tiles gfx/land.png"],
+    levels.write(project / "maps/level.map", ["Made by tools/tether_art.", "tiles gfx/land.png", "block 16"],
                  [["." if cell is None else cell for cell in row] for row in cells])
     (project / "src/layout.rv").write_text(layout.source(first), "utf-8", newline="\n")

@@ -1,0 +1,164 @@
+// Rooms without pictures, in which the ideas for the whole game are tried: see
+// design/production.md. What is no fun goes, and so does all of this once its ideas are in
+// levels.
+
+let ROOMS: u8 = 8;
+let WEIGHT_MAP = map("maps/rooms/weight.map");
+let LAST_MAP = map("maps/rooms/last.map");
+let HANDS_MAP = map("maps/rooms/hands.map");
+let BOW_MAP = map("maps/rooms/bow.map");
+let TROLLEYS_MAP = map("maps/rooms/trolleys.map");
+let KITES_MAP = map("maps/rooms/kites.map");
+let SHAFT_MAP = map("maps/rooms/shaft.map");
+let LAMPS_MAP = map("maps/rooms/lamps.map");
+let ROOM_MAPS: [map; 8] = [
+    WEIGHT_MAP, LAST_MAP, HANDS_MAP, BOW_MAP, TROLLEYS_MAP, KITES_MAP, SHAFT_MAP, LAMPS_MAP,
+];
+let ROOM_NAMES: [text; 8] = [
+    "THE WEIGHT", "THE LAST SWING", "TWO HANDS", "THE BOWSTRING", "TROLLEYS", "KITES", "THE SHAFT", "LAMPS",
+];
+// Two lines each, of at most 30 letters.
+let ROOM_WORDS: [text; 16] = [
+    "THE WEIGHT CAN BREAK THE LID.", "SWING IT LOOSE",
+    "", "",
+    "B CATCHES THE NEXT RING.", "A THROWS YOU BOTH",
+    "C TIES THE CABLE DOWN.", "THEN FALL ON IT",
+    "THE HOOK TRAVELS", "",
+    "THEY RISE WITH YOU", "AND SINK WITHOUT YOU",
+    "UP, AND THEN DOWN", "",
+    "IT IS LIGHT AS LONG", "AS YOU HOLD ON",
+];
+let ROOM_WEIGHT: [fix; 8] = [GRAVITY, GRAVITY, 0.11, GRAVITY, GRAVITY, GRAVITY, GRAVITY, GRAVITY];
+let ROOM_WIND: [fix; 8] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.03, 0.0, 0.0];
+
+// The number of the room that is chosen in the list, from 0 on.
+let mut chosen: u8 = 0;
+
+// What only rooms have, in each frame before the robot moves.
+fn move_rooms() {
+    work_knot();
+    if moon.there { move_moon(); }
+    if light.dark && !script.running { move_light(); }
+    if rides > 0 { move_rides(); }
+}
+
+fn open_rooms() {
+    say(SAVED_CELL);
+    dim();
+    screen.stage(IN_ROOMS);
+    view.sheet = GREY;
+    play_music(NIGHT);
+    list_rooms();
+}
+
+// The screen is dark when this begins.
+fn list_rooms() {
+    enter(Mode::Rooms);
+    things.clear();
+    air.weight = GRAVITY;
+    air.wind = 0.0;
+    pair.on = false;
+    calm_moon();
+    screen.backdrop(color(36, 36, 36));
+    back.clear();
+    front.clear();
+    front.scroll(0, 0);
+    let left = screen.width / 16 - 10;
+    front.text(left, 4, "ROOMS WITHOUT PICTURES");
+    for i in 0..ROOMS { front.text(left + 2, 8 + i as i16 * 2, ROOM_NAMES[i]); }
+    front.text(left, 25, "A  GO IN      START  OUT");
+    point_at_room();
+    screen.fade(15);
+}
+
+fn point_at_room() {
+    let left = screen.width / 16 - 10;
+    front.fill(left, 8, 1, 2 * ROOMS as i16, blank);
+    front.text(left, 8 + chosen as i16 * 2, ">");
+}
+
+system choose_room if game.mode == Mode::Rooms && !script.running {
+    if pad.pressed.down { chosen = if chosen == ROOMS - 1 { 0 } else { chosen + 1 }; }
+    if pad.pressed.up { chosen = if chosen == 0 { ROOMS - 1 } else { chosen - 1 }; }
+    if pad.pressed.down || pad.pressed.up {
+        point_at_room();
+        say(TICK);
+    }
+    if pad.pressed.a { run(enter_room); }
+    if pad.pressed.start { run(leave_rooms); }
+}
+
+system leave_room if game.room > 0 && game.mode == Mode::Play && !script.running {
+    if pad.pressed.start { run(back_to_list); }
+}
+
+fn enter_room() {
+    say(SAVED_CELL);
+    dim();
+    game.room = chosen + 1;
+    read_level(ROOM_MAPS[chosen]);
+    air.weight = ROOM_WEIGHT[chosen];
+    air.wind = ROOM_WIND[chosen];
+    pair.on = ROOM_MAPS[chosen] == HANDS_MAP;
+    light.dark = ROOM_MAPS[chosen] == LAMPS_MAP;
+    light.now = 15.0;
+    back.clear();
+    open_level();
+    if moon.there { paint_moon(); } else { paint_dots(); }
+    look();
+    write_words();
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+// Something to see the movement by, where there is nothing.
+fn paint_dots() {
+    for y in 0..8 {
+        for x in 0..16 { back.put(x * 4, y * 4, GREY.at(0)); }
+    }
+}
+
+fn write_words() {
+    let x = (view.x >> 3) + 1;
+    // Below the weight, if there is one.
+    let y = (view.y >> 3) + (if moon.falls { 8 } else { 4 });
+    view.words = y;
+    front.text(x, y, ROOM_WORDS[chosen * 2]);
+    front.text(x, y + 2, ROOM_WORDS[chosen * 2 + 1]);
+}
+
+// The robot is at the door, or the moon is gone.
+fn finish_room() {
+    if game.mode != Mode::Play { return; }
+    enter(Mode::Saved);
+    log(game.room as i32);
+    log(game.clock);
+    run(tell_time);
+}
+
+fn tell_time() {
+    say(SAVED_CELL);
+    drop_cable();
+    screen.fade(15);
+    let x = (view.x >> 3) + screen.width / 16;
+    let y = (view.y >> 3) + 13;
+    front.text(x - 6, y, "SECONDS");
+    front.number(x + 4, y, game.clock / 60, 3);
+    wait(30);
+    while !pad.pressed.start && !pad.pressed.a { wait(1); }
+    back_to_list();
+}
+
+fn back_to_list() {
+    dim();
+    game.room = 0;
+    list_rooms();
+}
+
+fn leave_rooms() {
+    dim();
+    screen.stage(IN_CITY);
+    show_city();
+    title();
+}

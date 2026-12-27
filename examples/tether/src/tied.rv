@@ -1,0 +1,125 @@
+// The tied line: C ties the end of the cable to the ground on which the robot stands. The
+// hook stays where it is, and the hands are free. Whoever falls on the line is thrown off
+// at a right angle to it.
+
+// How fast a line throws, which is as fast as the robot can be.
+let TWANG: fix = 6.5;
+// How fast one has to fall for that. Slower, one goes through, as in a jump from below.
+let FALLS: fix = 1.0;
+// The line is tied this far below the middle of the robot, and met there.
+let FOOT: fix = 10.0;
+
+struct Tied {
+    on: bool = false,
+    // The hook, and what it holds on to if that moves.
+    x: i16 = 0,
+    y: i16 = 0,
+    ride: u8 = NO_RIDE,
+    // The way from there to the knot.
+    way_x: i16 = 0,
+    way_y: i16 = 0,
+    long: i16 = 0,
+    // The same with a length of 1, and what is at a right angle to it and goes up.
+    along_x: fix = 0.0,
+    along_y: fix = 0.0,
+    up_x: fix = 0.0,
+    up_y: fix = 0.0,
+    // Whether the robot was above the line.
+    above: bool = false,
+    // Frames for which it still trembles.
+    hums: u8 = 0,
+}
+let mut tied = Tied {};
+
+fn untie() {
+    tied.on = false;
+    tied.ride = NO_RIDE;
+}
+
+// Only a cable without a bend can be tied, and only on the ground. As the winch lifts the
+// robot when the hook takes hold, C lets the cable out until his feet are there.
+fn work_knot() {
+    if cable.hook == Hook::Holds {
+        if !pad.c || cable.bends > 0 { return; }
+        if stands() {
+            tie();
+        } else {
+            cable.yank = 0.0;
+            if cable.long < REACH { set_long(cable.long + REEL_OUT); }
+        }
+    } else if tied.on && pad.pressed.c {
+        untie();
+        say(TICK);
+    }
+}
+
+fn tie() {
+    tied.x = bend_x[0];
+    tied.y = bend_y[0];
+    tied.way_x = robot.x as i16 - tied.x;
+    tied.way_y = (robot.y + FOOT) as i16 - tied.y;
+    if tied.way_x.abs() > 160 || tied.way_y.abs() > 160 { return; }
+    tied.long = length(tied.way_x, tied.way_y).clamp(1, 160);
+    let share = OVER[tied.long as u16] * PART;
+    tied.along_x = tied.way_x as fix * share;
+    tied.along_y = tied.way_y as fix * share;
+    let right = tied.along_x > 0.0;
+    tied.up_x = if right { tied.along_y } else { -tied.along_y };
+    tied.up_y = if right { -tied.along_x } else { tied.along_x };
+    tied.above = false;
+    tied.hums = 0;
+    tied.on = true;
+    tied.ride = cable.ride;
+    drop_cable();
+    say(CLAMP);
+}
+
+// Throws the robot off if it fell on the line in this frame.
+fn bounce() {
+    if tied.hums > 0 { tied.hums -= 1; }
+    let x = robot.x - tied.x as fix;
+    let y = robot.y + FOOT - tied.y as fix;
+    if x.abs() > 176.0 || y.abs() > 176.0 {
+        tied.above = false;
+        return;
+    }
+    let was_above = tied.above;
+    let height = x * tied.up_x + y * tied.up_y;
+    tied.above = height > 0.0;
+    if !was_above || tied.above || robot.dy < FALLS { return; }
+    let along = x * tied.along_x + y * tied.along_y;
+    if along < 0.0 || along > tied.long as fix { return; }
+    move_across(robot.x - tied.up_x * height);
+    robot.dx = tied.up_x * TWANG;
+    robot.dy = tied.up_y * TWANG;
+    robot.air = LATE;
+    robot.jumps = false;
+    robot.loose = 255;
+    tied.above = true;
+    tied.hums = 24;
+    say(TWANGS);
+}
+
+// Its beads are twice as far apart as those of the cable: a line that lies flat has many
+// of them side by side, of which a console shows only so many.
+fn show_tied() {
+    let count = (beads(tied.long) >> 1) + 1;
+    let x = tied.x - view.x;
+    let y = tied.y - view.y;
+    screen.draw(HOOK, 0, x - 8, y - 8, 0);
+    let mut step_x = part(tied.way_x, SHARE[count]);
+    let mut step_y = part(tied.way_y, SHARE[count]);
+    let mut less_x: i16 = 0;
+    let mut less_y: i16 = 0;
+    if tied.hums > 0 {
+        let aside = sin(tied.hums * 48) * tied.hums as fix * 48.0;
+        let bow_x = (tied.up_x * aside) as i16;
+        let bow_y = (tied.up_y * aside) as i16;
+        step_x += part(bow_x, RISE[count]);
+        step_y += part(bow_y, RISE[count]);
+        less_x = part(bow_x, FALL[count]);
+        less_y = part(bow_y, FALL[count]);
+    }
+    show_chain(count, x, y, step_x, step_y, less_x, less_y);
+    screen.draw(PARTS, 6, x + tied.way_x - 8, y + tied.way_y - 8, 0);
+}

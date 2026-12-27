@@ -1,0 +1,168 @@
+// What the hook holds on to and that is no ground: trolleys, kites, lamps and the ring of
+// the moon. A cable on one of them does not bend, and lets go if a corner comes between.
+//
+// They are no entities, which are made anew when they come back into sight: where one of
+// these is has to be remembered.
+
+enum RideKind { Trolley, Kite, Lamp, Ring }
+
+let MOST_RIDES: u8 = 16;
+// What `cable.ride` is while the hook is in the ground.
+let NO_RIDE: u8 = 255;
+// How near the hook has to come, each way.
+let CATCH: i16 = 11;
+
+// How fast a trolley goes with somebody on it, how it gets there, and how fast it goes back.
+let ROLL: fix = 2.6;
+let ROLL_ON: fix = 0.08;
+let ROLL_BACK: fix = 1.5;
+// How fast a kite rises with somebody on it, and sinks.
+let RISE_UP: fix = 1.5;
+let SINK: fix = 0.6;
+
+let mut rides: u8 = 0;
+let mut ride_kind: [RideKind; 16] = [RideKind::Lamp; 16];
+// Where each is, where it began, and how far it goes from there.
+let mut ride_x: [fix; 16] = [0.0; 16];
+let mut ride_y: [fix; 16] = [0.0; 16];
+let mut ride_home: [i16; 16] = [0; 16];
+let mut ride_far: [i16; 16] = [0; 16];
+let mut ride_speed: [fix; 16] = [0.0; 16];
+
+fn add_ride(kind: RideKind, x: i16, y: i16, home: i16, far: i16) {
+    if rides == MOST_RIDES { return; }
+    ride_kind[rides] = kind;
+    ride_x[rides] = x as fix;
+    ride_y[rides] = y as fix;
+    ride_home[rides] = home;
+    ride_far[rides] = far;
+    ride_speed[rides] = 0.0;
+    rides += 1;
+}
+
+// Goes `far` pixels to the right with whoever hangs from it, and comes back without.
+@place(always, PARTS, 0, -8, -8)
+fn trolley(x: i16, y: i16, far: i16 = 200) { add_ride(RideKind::Trolley, x, y, x, far); }
+
+// Goes up by `far` pixels with whoever hangs from it, and sinks without.
+@place(always, PARTS, 1, -8, -8)
+fn kite(x: i16, y: i16, far: i16 = 100) { add_ride(RideKind::Kite, x, y, y, far); }
+
+@place(always, PARTS, 2, -8, -8)
+fn lamp(x: i16, y: i16) { add_ride(RideKind::Lamp, x, y, x, 0); }
+
+@place(always, PARTS, 4, -8, -8)
+fn ring(x: i16, y: i16, falls: u8 = 0) {
+    add_ride(RideKind::Ring, x, y, x, y);
+    moon.there = true;
+    moon.falls = falls == 1;
+    if moon.falls { close_lid(); }
+}
+
+// Whether the hook that flies meets one of them, and then holds on to it.
+fn catch_ride() -> bool {
+    let x = cable.x as i16;
+    let y = cable.y as i16;
+    for i in 0..rides {
+        let its_x = ride_x[i] as i16;
+        if (its_x - x).abs() > CATCH { continue; }
+        let its_y = ride_y[i] as i16;
+        if (its_y - y).abs() > CATCH { continue; }
+        grip(its_x, its_y);
+        if cable.hook == Hook::Holds { cable.ride = i; }
+        return true;
+    }
+    false
+}
+
+fn move_rides() {
+    for i in 0..rides {
+        let held = cable.ride == i;
+        match ride_kind[i] {
+            RideKind::Trolley => roll(i, held),
+            RideKind::Kite => fly_kite(i, held),
+            RideKind::Ring => {
+                ride_x[i] = ride_home[i] as fix + moon.x;
+                ride_y[i] = ride_far[i] as fix + moon.y;
+            }
+            RideKind::Lamp => {}
+        }
+        if held { carry(i); }
+    }
+}
+
+fn roll(i: u8, held: bool) {
+    let mut speed = ride_speed[i];
+    let mut x = ride_x[i];
+    let home = ride_home[i] as fix;
+    let end = home + ride_far[i] as fix;
+    if held {
+        speed = (speed + ROLL_ON).min(ROLL);
+        x += speed;
+        if x > end {
+            x = end;
+            speed = 0.0;
+        }
+    } else {
+        speed = 0.0;
+        x = (x - ROLL_BACK).max(home);
+    }
+    ride_speed[i] = speed;
+    ride_x[i] = x;
+}
+
+fn fly_kite(i: u8, held: bool) {
+    let home = ride_home[i] as fix;
+    let mut speed: fix = 0.0;
+    if held {
+        speed = if ride_y[i] > home - ride_far[i] as fix { -RISE_UP } else { 0.0 };
+    } else if tied.ride != i && ride_y[i] < home {
+        speed = SINK;
+    }
+    ride_y[i] += speed;
+    ride_speed[i] = speed;
+}
+
+// Takes the end of the cable along, and gives it the speed that whoever hangs there gets.
+fn carry(i: u8) {
+    cable.dx = 0.0;
+    cable.dy = 0.0;
+    match ride_kind[i] {
+        RideKind::Trolley => cable.dx = ride_speed[i],
+        RideKind::Kite => cable.dy = ride_speed[i],
+        RideKind::Ring => cable.dx = moon.dx,
+        RideKind::Lamp => {}
+    }
+    cable.x = ride_x[i];
+    cable.y = ride_y[i];
+    bend_x[0] = cable.x as i16;
+    bend_y[0] = cable.y as i16;
+}
+
+// Lets go if there is a corner in what the cable swept over.
+fn check_ride() {
+    find_corners();
+    let x = bend_x[0];
+    let y = bend_y[0];
+    let to_x = hand_x();
+    let to_y = hand_y();
+    let way = turn(cable.from_x - x, cable.from_y - y, to_x - x, to_y - y);
+    if way != 0 && first_corner(x, y, cable.from_x, cable.from_y, to_x, to_y, way > 0) != corners { let_go(); }
+    cable.from_x = to_x;
+    cable.from_y = to_y;
+}
+
+fn show_rides() {
+    for i in 0..rides {
+        let x = ride_x[i] as i16 - view.x - 8;
+        let y = ride_y[i] as i16 - view.y - 8;
+        if x < -16 || x > screen.width || y < -16 || y > screen.height { continue; }
+        let look: u8 = match ride_kind[i] {
+            RideKind::Trolley => 0,
+            RideKind::Kite => 1,
+            RideKind::Lamp => if cable.ride == i { 3 } else { 2 },
+            RideKind::Ring => if moon.glows { 7 } else { 4 },
+        };
+        screen.draw(PARTS, look, x, y, 0);
+    }
+}

@@ -18,8 +18,39 @@ to that side, and with down straight ahead. When it holds, the winch takes in so
 cable at once, unless down is held. Letting go keeps the speed of the swing. The hook
 slips off glass, and breaks drones. Acid sends the robot back to the last beacon.
 
+Small mistakes are forgiven, and a test keeps it so:
+
+| | |
+|---|---|
+| a jump up to 6 frames after the edge or before the ground | counts |
+| a leap up to 6 frames after B was let go | counts |
+| B up to 8 frames too early, after a blow or while the hook is still out | throws as soon as it can |
+| a hook that meets glass up to 7 pixels beside a hold | takes the hold |
+| a blow from a drone | throws the robot back the way it came |
+| a head or feet that miss an edge by up to 5 pixels | get around it |
+
 How it could become a game of an hour, with a story from start to end, is in
 [the design of the whole game](design/README.md). It gives the story away.
+
+## Rooms without pictures
+
+<kbd>C</kbd> on the title opens a list of grey rooms (`src/rooms.rv`), one for each idea that has to prove itself before
+anything is drawn for it. Up and down choose, A goes in, and Start goes back. A room ends at its yellow
+door and tells the seconds it took.
+
+| Room | What is new | File |
+|---|---|---|
+| The weight | something heavy swings with the robot, until it comes loose | `weight.rv`, `last.rv` |
+| The last swing | the same with the moon, and without a word | `last.rv` |
+| Two hands | the robot at one end of the cable and Splice at the other. B catches a ring with whoever swings, and A throws both | `hands.rv` |
+| The bowstring | C ties the cable to the ground, and lets it out until the feet are there. Whoever falls on it is thrown | `tied.rv` |
+| Trolleys | a hook that rolls, and keeps its speed | `rides.rv` |
+| Kites | they rise with somebody on them, and sink without | `rides.rv` |
+| The shaft | a room of four screens, one above the other | `tall.rv` |
+| Lamps | it gets dark unless the hook is in one | `lamps.rv` |
+
+They are tried by people for the questions in [the plan](design/production.md#to-be-tried-first), and
+`crates/rivet-project/tests/tether_rooms.rs` goes through each on every machine.
 
 ## Writing a run down
 
@@ -46,7 +77,8 @@ bent around, and only the part behind the last bend moves. In each frame that pa
 over a triangle, from where the hand was to where it is:
 
 - A corner of the level in the triangle, with the solid ahead, becomes a bend. If there
-  are several, the one that is met first does, and the rest of the sweep goes on from it.
+  are several, the one that is met first does, and the rest of the sweep goes on from it in
+  the next frame.
 - If the cable has turned back past the last bend, that bend is gone, and its length is
   free again.
 
@@ -59,10 +91,11 @@ look the same in all directions, so there is one picture and no angle to find. T
 part is a parabola, whose middle hangs down as far as the slack allows and lags behind the
 swing. From bead to bead it takes additions only.
 
-A Super Nintendo shows 60 frames a second of all this because the level is copied into an
-array when it is turned on, and the columns that come into sight are drawn a few rows at a
-time. `crates/rivet-project/tests/tether.rs` plays the level from start to end on every
-machine, which only works out if no frame is late.
+A Super Nintendo shows 60 frames a second of all this, and has a quarter of each to spare.
+The level is copied into an array when it is turned on, and its corners are found then. The
+columns that come into sight are drawn a few rows at a time, and wait while the cable has
+much to do. `crates/rivet-project/tests/tether.rs` plays the level from start to end on
+every machine, which only works out if no frame is late.
 
 ## From models to tiles
 
@@ -90,5 +123,5 @@ Cells, drones, beacons and the entrance are [things](../../docs/language.md#thin
 of `maps/level.map`: open it in BitStudio and drag them. The tools leave them where they are.
 To change the ground, change `layout.py` and run `make.py --reduce`. A block of any size is
 put together from the tiles of one piece: its edges, and between them 4 tiles that repeat.
-So the 8192 cells of the level take about 150 different tiles. The sky is a gradient, and
+The map has a cell for 16x16 pixels, and its 2048 cells are of about 90 kinds. The sky is a gradient, and
 the city a second playfield that moves more slowly.
