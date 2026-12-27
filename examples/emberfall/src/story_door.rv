@@ -128,6 +128,8 @@ fn found_on_the_road() {
 // How long one has to say nothing, and after how many wrong things he has none left.
 let SILENCE: i16 = 540;
 let WRONG_THINGS: i16 = 3;
+// So long a button still belongs to the words before.
+let LAST_WORDS: i16 = 60;
 
 fn finn_at_the_door() {
     talk("Voice", "Nobody is at home.");
@@ -140,7 +142,7 @@ fn finn_at_the_door() {
         wait(1);
         quiet += 1;
         fidget(quiet);
-        if pad.pressed.a && said < WRONG_THINGS {
+        if pad.pressed.a && quiet > LAST_WORDS && said < WRONG_THINGS {
             say_something(said);
             said += 1;
             quiet = 0;

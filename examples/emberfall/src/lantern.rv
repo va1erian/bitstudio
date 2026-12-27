@@ -83,6 +83,11 @@ fn goes_dark() {
     fade_out();
     wait(30);
     back_to_last_fire();
+    run(after_the_dark);
+}
+
+fn after_the_dark() {
+    say("The lantern went out. They went back to the last fire in the dark, and held on to each other.");
 }
 
 // A lost fight that night. Nobody takes any gold.

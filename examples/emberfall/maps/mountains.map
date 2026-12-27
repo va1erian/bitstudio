@@ -131,4 +131,4 @@ thing footstep 352 320 frame=1 says=his_own_step
 thing footstep 272 320 frame=1
 thing seeker 304 624 to=9
 thing seeker 480 528 to=23
-thing seeker 288 336 to=29
+thing seeker 320 336 to=29
