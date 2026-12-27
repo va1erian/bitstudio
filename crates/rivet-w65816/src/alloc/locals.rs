@@ -28,7 +28,7 @@ impl Uses {
     fn block(&mut self, body: &[Stmt], weight: u64) {
         for stmt in body {
             match stmt {
-                Stmt::Line(_) | Stmt::Break | Stmt::Continue => {}
+                Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Fail(_) => {}
                 Stmt::SetLocal(id, value) => {
                     add(&mut self.locals[id.index()], weight);
                     self.expr(value, weight);

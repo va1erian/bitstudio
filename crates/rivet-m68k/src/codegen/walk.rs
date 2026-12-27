@@ -301,7 +301,7 @@ impl Uses {
     fn block(&mut self, body: &[Stmt], weight: u64) {
         for stmt in body {
             match stmt {
-                Stmt::Line(_) | Stmt::Break | Stmt::Continue => {}
+                Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Fail(_) => {}
                 Stmt::SetLocal(_, value) | Stmt::SetGlobal(_, value) => self.expr(value, weight),
                 Stmt::SetElem(id, index, value) => {
                     let before = self.count(*id);

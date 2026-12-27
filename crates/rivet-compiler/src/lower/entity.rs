@@ -89,6 +89,22 @@ impl<'a> Lowerer<'_, 'a> {
         test
     }
 
+    /// Before `entity[C]`: on the PC an entity that does not have `C`, or is
+    /// gone, stops the program. `none` is left to the check of the index, and
+    /// consoles check nothing.
+    pub(super) fn require(&mut self, entity: &Mir, component: usize) {
+        if self.cx.target.is_console() {
+            return;
+        }
+        let limit = fold::u16(self.cx.entities);
+        let inside = fold::compare(CmpOp::Lt, Ty::U16, entity.clone(), limit);
+        let missing = self.has_exactly(entity, 0, self.bit(component));
+        let test = fold::logic(LogicOp::And, inside, missing);
+        let name = &self.cx.components[component].name;
+        let fail = Stmt::Fail(format!("the entity has no `{name}`"));
+        self.out.push(Stmt::If(test, vec![fail], Vec::new()));
+    }
+
     pub(super) fn query(&mut self, at: Span, query: &'a Query, body: &'a Block) -> Checked<()> {
         // Before the body, which may use again any local that is free by then.
         let [entity, group, end] = std::array::from_fn(|_| self.local(Ty::U16));

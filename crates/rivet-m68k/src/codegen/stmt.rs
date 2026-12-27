@@ -69,6 +69,8 @@ impl Gen<'_> {
 
     fn statement(&mut self, stmt: &Stmt) {
         match stmt {
+            // Only the PC's lowering makes it: a console checks nothing.
+            Stmt::Fail(_) => {}
             Stmt::Line(at) => {
                 let file = self.program.files.get(usize::from(at.file));
                 let file = file.map_or("?", String::as_str).escape_default();

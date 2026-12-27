@@ -37,7 +37,11 @@ impl Usage {
     fn block(&mut self, body: &[Stmt], depth: u32) {
         for stmt in body {
             match stmt {
-                Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) => {}
+                Stmt::Line(_)
+                | Stmt::Break
+                | Stmt::Continue
+                | Stmt::Return(None)
+                | Stmt::Fail(_) => {}
                 Stmt::SetLocal(id, value) => {
                     self.local(*id, depth);
                     self.expr(value, depth);
