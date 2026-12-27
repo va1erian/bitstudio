@@ -1,20 +1,32 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/atlas.rs"]
+mod atlas;
 #[path = "emberfall/balance.rs"]
 mod balance;
 #[path = "emberfall/bot.rs"]
 mod bot;
+#[path = "emberfall/brightholm.rs"]
+mod brightholm;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]
 mod debts;
+#[path = "emberfall/ice.rs"]
+mod ice;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/maps.rs"]
+mod maps;
+#[path = "emberfall/oster.rs"]
+mod oster;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
 #[path = "emberfall/retries.rs"]
 mod retries;
+#[path = "emberfall/ride.rs"]
+mod ride;
 #[path = "emberfall/saves.rs"]
 mod saves;
 #[path = "emberfall/tops.rs"]
@@ -177,7 +189,7 @@ fn a_beaten_party_can_sail_home() {
     let mut bot = chapter(
         "set(Flag::HasBoat);
         set(Flag::MetKeeper);
-        here = Area::Coast;
+        here = Area::Lake;
         run(wake_up);",
     );
     bot.sail_home();

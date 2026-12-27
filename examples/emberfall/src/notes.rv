@@ -25,6 +25,12 @@ fn menu_notes() {
         if shown > 0 { tell_about(lines[first + at] as i16); }
         put_page_cursor(at, if shown > 0 { CURSOR } else { PAPER });
         wait(1);
+        if pad.pressed.c {
+            look_at_atlas();
+            draw_page(first, count);
+            wait(TURN);
+            lights_on();
+        }
         if pad.pressed.a || pad.pressed.b || pad.pressed.start { break; }
         if shown == 0 { continue; }
         let step = if pad.pressed.down { 1 } else if pad.pressed.up { -1 } else { 0 };
@@ -43,6 +49,17 @@ fn menu_notes() {
     draw_camp(LEFT, 0, 32, 28);
     // Where the camp has nothing to show, one sees through it.
     back.clear();
+}
+
+// The map of the world, and back to the camp in the dark.
+fn look_at_atlas() {
+    play(ACCEPT);
+    fade_out();
+    break_camp();
+    open_atlas();
+    show_menu();
+    back.clear();
+    told_about = -1;
 }
 
 // Puts the debts into `lines`: those that are open first, then those that were paid.
@@ -117,22 +134,30 @@ fn tell_about(debt: i16) {
 
 // What there is to talk about, in the order in which it happens; and the flag of each talk
 // that was held.
-let TALKS: i16 = 7;
-let TALK_AFTER: [Flag; 7] = [
+let TALKS: i16 = 8;
+// The first of the three about a die, one for each of `DICE_OWED`.
+let DICE_TALKS: i16 = 4;
+let TALK_AFTER: [Flag; 8] = [
     Flag::MetCaptain, Flag::ChiefBeaten, Flag::WyrmBeaten, Flag::HasBoat, Flag::Always, Flag::Always, Flag::Always,
+    Flag::OsterDone,
 ];
-let TALK_HELD: [Flag; 7] = [
+let TALK_HELD: [Flag; 8] = [
     Flag::TalkedOfGold, Flag::TalkedOfMarn, Flag::TalkedOfReceipt, Flag::TalkedOfBoats, Flag::Never, Flag::Never, Flag::Never,
+    Flag::TalkedOfCoat,
 ];
 
 // The next talk, or -1. Those about a die come whenever one is owed.
 fn next_talk() -> i16 {
+    // Not while somebody else sits at the fire.
+    if guest_here { return -1; }
     for i in 0..TALKS {
-        if i >= 4 && !owes(DICE_OWED[i - 4]) { continue; }
+        if about_die(i) && !owes(DICE_OWED[i - DICE_TALKS]) { continue; }
         if (TALK_AFTER[i] == Flag::Always || is(TALK_AFTER[i])) && !is(TALK_HELD[i]) { return i; }
     }
     -1
 }
+
+fn about_die(which: i16) -> bool { which >= DICE_TALKS && which < DICE_TALKS + SEATS }
 
 fn talk_at_fire() {
     let which = next_talk();
@@ -171,6 +196,12 @@ fn talk_at_fire() {
             talk("Bran", "One die. Lyra. What is it worth to you?");
             talk("Lyra", "One page of your notebook. An empty one. I am out of paper.");
         }
+        7 => {
+            talk("Bran", "You gave away your coat, your hood and your gloves. To eleven people you had never met.");
+            talk("Finn", "They were cold.");
+            talk("Bran", "What do they owe you? For the book.");
+            talk("Finn", "I got it all back. And a scarf. I think that I owe them.");
+        }
         _ => {
             talk("Bran", "Finn. The die that you threw for us.");
             talk("Finn", "What die?");
@@ -178,5 +209,5 @@ fn talk_at_fire() {
             talk("Finn", "I do not remember any die. Cross it out.");
         }
     }
-    if which >= 4 { settle(DICE_OWED[which - 4]); } else { set(TALK_HELD[which]); }
+    if about_die(which) { settle(DICE_OWED[which - DICE_TALKS]); } else { set(TALK_HELD[which]); }
 }

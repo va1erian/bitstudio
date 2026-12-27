@@ -47,7 +47,22 @@ pub const QUEST_GIVEN: usize = 18;
 pub const NEWS_HEARD: usize = 19;
 pub const HAS_BOAT: usize = 20;
 pub const MET_KEEPER: usize = 21;
+pub const CHEST_LAKE: usize = 41;
 pub const WATCH_BEATEN: usize = 46;
+
+/// The place of a flag in `Flag`, by its name there. Whoever counts by hand counts anew each
+/// time that somebody adds one.
+pub fn flag(name: &str) -> usize {
+    let source = include_str!("../../../../examples/emberfall/src/actions.rv");
+    let list = source.split_once("enum Flag {").expect("the flags").1;
+    let list = list.split_once("\n}").expect("their end").0;
+    let lines = list.lines().filter(|line| !line.trim().starts_with("//"));
+    let names = lines.flat_map(|line| line.split(',')).map(str::trim);
+    let place = names
+        .filter(|name| !name.is_empty())
+        .position(|other| other == name);
+    place.unwrap_or_else(|| panic!("there is no flag {name}"))
+}
 
 pub struct Bot {
     machine: Box<dyn Machine>,
@@ -181,25 +196,42 @@ impl Bot {
 
     /// Goes aboard at the pier, and to the other land.
     pub fn sail_away(&mut self) {
-        self.sail(PIER, Button::Right, Area::Coast);
-        assert!(self.can_reach(SALTMERE.0, SALTMERE.1), "no way inland");
+        self.sail(PIER, Button::Right, Area::FrozenPier);
     }
 
     /// Goes aboard at the pier of the other land, and home.
     pub fn sail_home(&mut self) {
-        self.sail(BEACH, Button::Left, Area::Landing);
+        self.sail(FROZEN_PIER, Button::Right, Area::Landing);
     }
 
     /// Goes aboard, and to the first harbour of the list, which `to` is.
     fn sail(&mut self, pier: Place, towards: Button, to: Area) {
         while self.state.area != to {
             self.act_at(pier, towards);
+            // On the first voyage she stops at sea.
+            if self.state.area == Area::Deck {
+                self.act_at(RUDDER, Button::Left);
+            }
         }
+    }
+
+    /// The number of what the screen shows, in `enum View`.
+    pub fn view(&self) -> i32 {
+        self.state.view
     }
 
     /// The cell where the leader is.
     pub fn cell(&self) -> (i32, i32) {
         (self.state.x, self.state.y)
+    }
+
+    /// What is in a cell of this area: 0 closed, 1 open, 2 open with a script on it, 3 ice.
+    pub fn ground(&self, x: i32, y: i32) -> i32 {
+        if x < 0 || x >= self.width || y < 0 {
+            return 0;
+        }
+        let at = (y * self.width + x) as usize;
+        self.cells.get(at).copied().unwrap_or(0)
     }
 
     /// Whether nothing is between the party and a cell of this area.

@@ -1,11 +1,14 @@
 // Emberfall: a small role-playing game. A city has lost its flame, and a
 // party of adventurers with diced stats goes to fetch it back.
 //
+// lights.rv   foes that are seen before they are met
 // main.rv     the title, and how a game begins
+// atlas.rv    the map of the world: looking, choosing and voyages
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
 // orders.rv   what each hero is told to do in a round
 // bosses.rv   fights that one can try again at once
+// cart.rv     the ride down into the mine of Oster: how the cart goes, and what is seen
 // blows.rv    what fighters do on their turn, and the rules of it
 // embers.rv   the pool of embers: stoking and borrowing
 // villains.rv what is special about each foe, and announced blows
@@ -13,6 +16,7 @@
 // sparks.rv   what flies in a fight: embers, sparks and numbers
 // panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
+// deck.rv     the deck of the boat, and the rudder
 // den.rv      the dice den, a game for gold
 // dice.rv     odd dice, and who carries them
 // foes.rv     the monsters and where they live
@@ -21,10 +25,13 @@
 // items.rv    objects and equipment, each with its script
 // lesson.rv   how one learns what an ember is for
 // menu.rv     the party's menu
+// guest.rv    Red Marn in the seat of Finn
+// mirrors.rv  rays and mirrors in the house of the lamp
 // notebook.rv the debts of the party, and its aim
 // notes.rv    the page of the notebook, and talks at the fire
 // party.rv    the heroes, their stats and levels
 // placed.rv   what the maps of the areas can place
+// rails.rv    what waits on the rails of that ride, and who shouts about it
 // roll.rv     the dice that make them
 // save.rv     saved games: what is kept, and where it goes on
 // scenes.rv   the title and the landscapes behind a fight
@@ -96,6 +103,8 @@ fn press_start() {
 }
 
 fn prologue() {
+    show_gathering();
+    clear_front();
     lights_on();
     say("For three hundred years the flame of Emberfall kept the night away.");
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
@@ -104,5 +113,5 @@ fn prologue() {
     say("He has a pipe, a good coat, and one white glove. Nobody has a light.");
     talk("Gentleman", "No. Nobody has. Forgive me.");
     say("He lifts his hat, and goes the way they came.");
-    aim("Speak with Captain Ysra, at the gate of the castle.");
+    aim("Speak with Captain Ysra, at the gate of the castle.", Area::Village);
 }

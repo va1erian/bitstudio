@@ -7,18 +7,22 @@ use super::saves::{COPY, DATA, HEAD};
 use super::{main_file, probed};
 
 /// Where the party comes back at each crystal, and which way the crystal is from there.
-const PLACES: [(Place, Button); 8] = [
+const PLACES: [(Place, Button); 12] = [
     (Place(Area::House(1), 9, 8), Button::Right),
     (Place(Area::House(8), 9, 8), Button::Right),
     (Place(Area::GateRoad, 20, 12), Button::Right),
     (Place(Area::Mountains, 11, 20), Button::Right),
     (Place(Area::Castle, 3, 25), Button::Right),
     (Place(Area::Cave, 30, 12), Button::Left),
-    (Place(Area::Coast, 25, 19), Button::Left),
+    (Place(Area::Lake, 18, 10), Button::Right),
     (Place(Area::OldShrine, 20, 10), Button::Right),
+    (Place(Area::Parlour(17), 9, 8), Button::Right),
+    (Place(Area::LampHouse, 5, 18), Button::Left),
+    (Place(Area::House(26), 9, 8), Button::Right),
+    (Place(Area::Mine, 25, 19), Button::Right),
 ];
 /// A way out of each place, or on from there.
-const WAYS: [(i32, i32); 8] = [
+const WAYS: [(i32, i32); 12] = [
     (6, 10),
     (6, 10),
     (10, 9),
@@ -26,8 +30,13 @@ const WAYS: [(i32, i32); 8] = [
     (14, 21),
     (14, 28),
     (31, 8),
-    (21, 14),
+    (13, 1),
     (8, 1),
+    (6, 10),
+    (8, 13),
+    (6, 10),
+    // The door of ice is shut, and the valve is in the other direction.
+    (9, 33),
 ];
 
 /// The game with a new journey that begins with a script instead of dice and prologue.

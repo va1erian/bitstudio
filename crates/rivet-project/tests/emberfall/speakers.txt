@@ -3,36 +3,55 @@ Bandit
 Bede
 Bran
 Captain Ysra
+Cinder
 Cook
+Dell
 Dora
 Elder
 Finn
 Gentleman
+Grell
 Greta
 Guard
 Hagen
 Harbourmaster
 Hilde
+Hob
+Ida
 Ilse
+Jackdaw
 Jorun
 King Aldric
 Lady Wynn
+Lamplighter
 Lyra
+Madam Vitrine
+Magpie
+Marn
 Maud
 Messenger
+Miner
+Mirren
+Nan
 Nils
+Ninepence
 Olaf
 Old Tam
 Oona
+Orsola
 Other Sentry
 Per
 Pia
+Quill
 Red Marn
 Rook
 Runa
 Sentry
 Sister Oona
+Stump
 Tilo
+Tin
+Tobb
 Voice
 Wyrm
 Ysra

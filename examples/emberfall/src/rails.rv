@@ -1,0 +1,182 @@
+// What lies on the rails of the mine, what Red Marn shouts about it, and what is said
+// between the parts of the ride: see `cart.rv`. The maps of the ride place all of it.
+
+// How near the middle of a thing the cart has to come: less than one sees.
+let TOUCHES: i16 = 13;
+// How high the cart has to be above a boulder.
+let CLEARS: fix = 11.0;
+
+enum Danger { Rock, Beam, Bat, Ore, Fork, Shout, End }
+
+// `x` and `y` are where it stands on the map. `up` is where a fork leads; everybody takes
+// one that is `forced`, and `good` says whether Marn would.
+struct Peril { kind: Danger, x: i16, y: i16, past: bool, up: bool, forced: bool, good: bool, call: Call }
+
+fn peril(kind: Danger, frame: u8, x: i16, y: i16) -> Entity {
+    spawn(Pos { x: -64.0, y: 0.0 }, Sprite { image: PERILS, frame: frame }, Peril { kind: kind, x: x, y: y })
+}
+
+@place(near, PERILS, 0, -16, -28)
+fn boulder(x: i16, y: i16) -> Entity { peril(Danger::Rock, 0, x, y) }
+
+@place(near, PERILS, 1, -16, -52)
+fn low_beam(x: i16, y: i16) -> Entity { peril(Danger::Beam, 1, x, y) }
+
+@place(near, PERILS, 2, -16, -52)
+fn ice_bat(x: i16, y: i16) -> Entity { peril(Danger::Bat, 2, x, y) }
+
+@place(near, PERILS, 4, -16, -24)
+fn ore(x: i16, y: i16) -> Entity { peril(Danger::Ore, 4, x, y) }
+
+// Where a ramp begins, with a board that says so.
+@place(near, PERILS, if up { 5 } else { 6 }, -16, -28)
+fn fork(x: i16, y: i16, up: bool, good: bool = false) -> Entity {
+    let e = peril(Danger::Fork, if up { 5 } else { 6 }, x, y);
+    e[Peril].up = up;
+    e[Peril].good = good;
+    e
+}
+
+// Where the rails go down by themselves.
+@place(near, PERILS, 6, -16, -28)
+fn way_down(x: i16, y: i16) -> Entity {
+    let e = spawn(Peril { kind: Danger::Fork, x: x, y: y });
+    e[Peril].forced = true;
+    e
+}
+
+@place(near, GLINT, 0, -8, -8)
+fn shout(x: i16, y: i16, call: Call) -> Entity {
+    let e = spawn(Peril { kind: Danger::Shout, x: x, y: y });
+    e[Peril].call = call;
+    e
+}
+
+@place(near, PERILS, 5, -16, -28)
+fn end_of_part(x: i16, y: i16) -> Entity { spawn(Peril { kind: Danger::End, x: x, y: y }) }
+
+// ---- What Marn shouts ----
+
+enum Call {
+    Rock, Beam, Bats, Gap, Up, Down, Clear, First, Two, Again, Wrong, Right, Jump, Stay, Last, Look, Hold, Ore,
+}
+let CALLS: [text; 18] = [
+    "Rock! JUMP!", "Heads DOWN!", "Bats! Heads DOWN!", "No rails! JUMP!", "UP! Take the UPPER ones!",
+    "DOWN! The LOWER ones!", "Hah! Nothing!", "A jumps, B ducks. Easy.", "Two of them! JUMP! JUMP!", "And DOWN!",
+    "DOWN! Down, down, down!", "No! UP! I meant UP! Sorry!", "JUMP!", "Stay on these!", "The end! Hold on to something!",
+    "UP or DOWN, before the board!", "Faster now! Hold on!", "Shiny! Take that along!",
+];
+// The colour of a warning would be lost on some, so the words that count are in capitals.
+let SHOUT_HIGH: i16 = 4;
+let SHOUT_Y: i16 = 24;
+
+fn call_out(call: Call) {
+    paper(LEFT + 1, SHOUT_Y + 1, 23, LINE);
+    label(LEFT + 1, SHOUT_Y + 1, "Marn:");
+    label(LEFT + 6, SHOUT_Y + 1, CALLS[call]);
+    play(ACCEPT);
+}
+
+fn tell_ore() { tally(LEFT + 28, SHOUT_Y + 1, ride.ore as i32, 3); }
+
+// ---- What it does ----
+
+system meet_perils if ride.on {
+    let left = ride.x as i16 - SEAT;
+    things.look(left, 0);
+    let at = ride.x as i16;
+    for (e: Entity, it: mut Peril) {
+        if it.past { continue; }
+        let far = it.x - at;
+        match it.kind {
+            Danger::Rock => { if far.abs() < TOUCHES && same_rails(it.y) && ride.lift < CLEARS { ride.crashed = true; } }
+            Danger::Beam | Danger::Bat => { if far.abs() < TOUCHES && same_rails(it.y) && ride.duck == 0 { ride.crashed = true; } }
+            Danger::Ore => { if far.abs() < 24 && (it.y - rails_at(at) as i16 + ride.lift as i16).abs() < 30 { pick_up(e); } }
+            Danger::Fork => { if far <= 0 { it.past = true; if same_rails(it.y) { take_fork(it.up, it.forced, it.x); } } }
+            Danger::Shout => { if far <= 0 { it.past = true; call_out(it.call); } }
+            Danger::End => { if far <= 0 { ride.done = true; } }
+        }
+    }
+    for (pos: mut Pos, it: Peril) {
+        pos.x = (it.x - left - 16) as fix;
+        pos.y = (it.y - PERIL_ABOVE[it.kind]) as fix;
+    }
+    // The bats beat their wings.
+    for (sprite: mut Sprite, it: Peril) {
+        if it.kind == Danger::Bat { sprite.frame = 2 + (screen.ticks >> 3 & 1) as u8; }
+    }
+}
+
+// From the line of the rails to the upper edge of a picture.
+let PERIL_ABOVE: [i16; 7] = [28, 56, 54, 24, 28, 0, 0];
+
+// Things lie on the upper rails or on the lower ones. On a ramp the cart is past both.
+fn same_rails(y: i16) -> bool { ride.ramp == 0 && (y < 118) == ride.upper }
+
+fn pick_up(e: Entity) {
+    e.despawn();
+    ride.ore += 1;
+    tell_ore();
+    play(BLIP);
+}
+
+fn take_fork(up: bool, forced: bool, x: i16) {
+    let wanted = if up { Lane::Up } else { Lane::Down };
+    if !forced && ride.lane != wanted { return; }
+    ride.upper = up;
+    ride.ramp = if up { 1 } else { -1 };
+    ride.ramp_x = x;
+    ride.lane = Lane::Any;
+}
+
+// ---- Marn steers ----
+
+// She sees a little farther than the cart is long, and is never late.
+fn marn_steers() {
+    let at = ride.x as i16;
+    if ride.ramp == 0 && ride.lift == 0.0 && course.at((at + 14) / BLOCK, row_of_cart()) == GAP_BLOCK && (at + 14) % BLOCK > GAP_FIRST - 8 {
+        ride.eager = 1;
+    }
+    for (it: Peril) {
+        if it.past { continue; }
+        let far = it.x - at;
+        match it.kind {
+            Danger::Rock => { if far > 0 && far < 44 && same_rails(it.y) && ride.lift == 0.0 { ride.eager = 1; } }
+            Danger::Beam | Danger::Bat => { if far > -20 && far < 40 && same_rails(it.y) { ride.duck = 2; } }
+            Danger::Fork => { if far > 0 && far < 40 && it.good && same_rails(it.y) { ride.lane = if it.up { Lane::Up } else { Lane::Down }; ride.lane_for = 60; } }
+            _ => {}
+        }
+    }
+}
+
+fn offer_help() {
+    show_shaft();
+    fade_in();
+    talk("Marn", "Three times. My aunt drives better, and my aunt is a goat.");
+    ride.helped = ask("Shall Marn steer this part? It costs nothing, and nobody will ask.");
+    talk("Marn", if ride.helped { "Hands inside. Do not scream in my ear." } else { "Stubborn. Good. Again!" });
+}
+
+// ---- Between the parts ----
+
+fn words_before(part: i16) {
+    show_shaft();
+    fade_in();
+    match part {
+        0 => {
+            talk("Lyra", "Where are the brakes?");
+            talk("Marn", "Bolt took them out to clean them. In the autumn.");
+            talk("Marn", "I shout, you do. A is jump. B is heads down. Get in!");
+        }
+        1 => {
+            talk("Bran", "That was the whole way?");
+            talk("Marn", "That was the flat bit.");
+            talk("Marn", "Now the rails part. Press up or down BEFORE the board, and we go there.");
+        }
+        _ => {
+            talk("Lyra", "How often have you done this?");
+            talk("Marn", "This part? Never. Nobody has. Nobody told you?");
+            talk("Marn", "I shout, you do. I am never wrong!");
+        }
+    }
+}

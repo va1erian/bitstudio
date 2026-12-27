@@ -6,19 +6,22 @@ let DIR_X: [i16; 4] = [0, 0, -1, 1];
 let DIR_Y: [i16; 4] = [1, -1, 0, 0];
 let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
-enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter }
+enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter, Ice }
 
-let GROUNDS: i16 = 8;
-let GROUND_KINDS: [Ground; 8] = [
+let GROUNDS: i16 = 9;
+let GROUND_KINDS: [Ground; 9] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
     Ground::Door, Ground::Water, Ground::Closed, Ground::Counter,
+    Ground::Ice,
 ];
 
 // Which kinds of ground can be walked on.
-let OPEN: [bool; 8] = [true, true, true, true, true, false, false, false];
+let OPEN: [bool; 9] = [true, true, true, true, true, false, false, false, true];
 
 // Whether the leader is on the way to a cell.
 let mut stepping: bool = false;
+// Whether the party slides over ice, on feet that stand.
+let mut gliding: bool = false;
 
 // The kind of ground in a cell. The pictures of the areas have their tiles in
 // this order; `ground.rv` says where each kind begins.
@@ -53,7 +56,7 @@ system steer if view == View::Explore && !script.running {
     if stepping {
         stepping = false;
         arrive();
-        if script.running { return; }
+        if script.running || stepping { return; }
     }
     if pad.pressed.a {
         look_ahead();
@@ -115,6 +118,8 @@ fn follow(e: Entity, dx: i16, dy: i16) {
 fn arrive() {
     let x = leader[At].column;
     let y = leader[At].row;
+    gliding = block_at(x, y) == Ground::Ice;
+    if gliding { slide(); return; }
     for (e: Entity, at: At, tread: Tread) {
         if covers(at.column, at.row, tread.wide, tread.high, x, y) {
             who = e;
@@ -123,6 +128,14 @@ fn arrive() {
         }
     }
     meet_monsters(x, y);
+}
+
+// On ice each step brings the next, until something is in the way.
+fn slide() {
+    let dir = leader[Walk].dir;
+    if !free(leader[At].column + DIR_X[dir], leader[At].row + DIR_Y[dir]) { return; }
+    step_party(dir);
+    stepping = true;
 }
 
 // Whether a cell is one of those from a place on.
@@ -162,12 +175,16 @@ fn turned(dir: Dir) -> Dir {
 
 // ---- Everybody ----
 
+fn any_dir() -> Dir {
+    match random(4) { 0 => Dir::Down, 1 => Dir::Up, 2 => Dir::Left, _ => Dir::Right }
+}
+
 system wander if view == View::Explore && !script.running {
     for (e: Entity, idle: mut Wander, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if idle.wait > 0 { idle.wait -= 1; continue; }
         idle.wait = 40 + random(120) as u8;
-        let dir = match random(4) { 0 => Dir::Down, 1 => Dir::Up, 2 => Dir::Left, _ => Dir::Right };
+        let dir = any_dir();
         let x = at.column + DIR_X[dir];
         let y = at.row + DIR_Y[dir];
         let taken = x == leader[At].column && y == leader[At].row;
@@ -186,7 +203,7 @@ system move_all if view == View::Explore {
     for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
-        let mut foot = walk.left >> 3 & 1;
+        let mut foot = if gliding && person.steps == 2 { 0 } else { walk.left >> 3 & 1 };
         let other = (at.column + at.row) as u8 & foot;
         let mut mirrored = walk.dir == Dir::Right;
         if walk.dir == Dir::Down || walk.dir == Dir::Up {

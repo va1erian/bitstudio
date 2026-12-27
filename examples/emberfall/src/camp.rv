@@ -6,11 +6,13 @@
 let CAMP = tiles("gfx/camp.png");
 // Two pictures of each: awake, and nodding.
 let CAMPERS = image("gfx/campers.png", 24, 32);
+let CAMPERS_MARN = image("gfx/campers_marn.png", 24, 32);
 
 // The first row below the windows of the menu.
 let CAMP_Y: i16 = 14;
 
 let IN_MENU = stage(CAMP, CAMPERS, FIRE, STRIKE);
+let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, FIRE, STRIKE);
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
 struct Camper { look: u8, rhythm: u8 }
@@ -32,6 +34,7 @@ fn draw_camp(x: i16, y: i16, w: i16, h: i16) {
 // The people of the area wait outside the picture, and the party sits down.
 fn make_camp() {
     camping = true;
+    screen.backdrop(color(0, 0, 0));
     for (pos: mut Pos, At) { pos.x = -64.0; }
     // What the windows of the menu cover is left out.
     draw_camp(0, 0, LEFT, 28);
@@ -42,7 +45,7 @@ fn make_camp() {
         let seat = party.size - 1 - i;
         spawn(
             Pos { x: (LEFT * 8 + CAMPER_X[seat]) as fix, y: CAMPER_Y[seat] as fix },
-            Sprite { image: CAMPERS, frame: (seat * 2) as u8, flip: if seat == 0 { 1 as u8 } else { 0 } },
+            Sprite { image: if guest_here { CAMPERS_MARN } else { CAMPERS }, frame: (seat * 2) as u8, flip: if seat == 0 { 1 as u8 } else { 0 } },
             Camper { look: (seat * 2) as u8, rhythm: CAMPER_RHYTHMS[seat] },
         );
     }
@@ -51,6 +54,7 @@ fn make_camp() {
 
 fn break_camp() {
     camping = false;
+    open_sky();
     for (e: Entity, Camper) { e.despawn(); }
     for (e: Entity, Campfire) { e.despawn(); }
 }

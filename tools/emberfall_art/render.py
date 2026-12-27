@@ -23,36 +23,54 @@ import dress_peaks  # noqa: E402
 import frost  # noqa: E402
 import frostscape  # noqa: E402
 import giants  # noqa: E402
+import gleaming  # noqa: E402
 import grotto  # noqa: E402
 import ground  # noqa: E402
 import keep  # noqa: E402
 import land  # noqa: E402
+import lightscape  # noqa: E402
 import logo  # noqa: E402
+import machines  # noqa: E402
+import mirrors  # noqa: E402
 import night  # noqa: E402
+import panes  # noqa: E402
+import pitscape  # noqa: E402
+import pitwork  # noqa: E402
+import ride  # noqa: E402
+import rime  # noqa: E402
 import room  # noqa: E402
+import ship  # noqa: E402
+import smelter  # noqa: E402
 import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
+import terrace  # noqa: E402
 import treasure  # noqa: E402
 import vistas  # noqa: E402
 import wayside  # noqa: E402
 import yard  # noqa: E402
 from costumes import dress  # noqa: E402
 from solids import UNIT  # noqa: E402
-from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, LOGO_HIGH,  # noqa: E402
-                   LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, SAMPLES, SCENE, SCENE_SQUASH,
+from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, GUEST, HORIZON, LENT, LOGO, LOGO_HIGH,  # noqa: E402
+                   LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, RIDE, SAMPLES, SCENE, SCENE_SQUASH,
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
-          **streets.THINGS, **wayside.THINGS}
+          **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
+          **smelter.THINGS, **pitwork.THINGS,
+          **rime.THINGS, **ship.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "green_ground": functools.partial(ground.land, "green"),
-          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **wayside.SURFACES}
+          "road_ground": functools.partial(ground.land, "road"),
+          "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
+          **wayside.SURFACES, **smelter.SURFACES, **pitwork.SURFACES, **rime.SURFACES,
+          "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
-VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES,
-          **critters.BODIES}
+          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES}
+SMALL = {**treasure.PROPS, **machines.PROPS}
 
 
 def shoot(scene, size, at, path, squash=SQUASH, clear=True):
@@ -119,7 +137,8 @@ def person(name, out):
         dress(who, what, armed=True, eyes=what != "fallen")
         turn, size, at = SIDEWAYS, FIGHTER, FIGHTER_AT
     else:
-        turn = next(turn for sitter, turn, _ in CAMP if sitter == who)
+        seat = LENT if who == GUEST else who
+        turn = next(turn for sitter, turn, _ in CAMP if sitter == seat)
         dress(who, "sit", eyes=what != "nod", nods=what == "nod")
         size, at = WALKER, CAMPER_AT
     if what == "fallen":
@@ -131,7 +150,7 @@ def person(name, out):
 
 def monster(name, out):
     """Somebody whom one fights."""
-    size, at, turn = MONSTERS[name]
+    size, at, turn = {**MONSTERS, **RIDE}[name]
     scene = new_scene()
     BODIES[name]()
     pivot().rotation_euler.z = -math.radians(turn)
@@ -142,7 +161,7 @@ def prop(name, out):
     """Something small that is a sprite."""
     size, at = PROPS[name]
     scene = new_scene()
-    treasure.PROPS[name]()
+    SMALL[name]()
     light_and_looks(scene, size, at, out, name, SQUASH)
 
 
@@ -189,7 +208,7 @@ def scene_of(name, out):
 
 def maker(name):
     """The function that renders what is called so."""
-    for known, make in ((THINGS, thing), (FILLED, surface), (MONSTERS, monster), (PROPS, prop),
+    for known, make in ((THINGS, thing), (FILLED, surface), ({**MONSTERS, **RIDE}, monster), (PROPS, prop),
                         (VISTAS, scene_of), (("logo",), title_name)):
         if name in known:
             return make

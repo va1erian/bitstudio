@@ -2,10 +2,9 @@
 
 fn ending() {
     take(Item::Ember);
-    set(Flag::FlameBack);
     stop_music();
-    play(FLAME);
-    for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
+    show_way_home();
+    set(Flag::FlameBack);
     warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Up);
     run(celebrate);
 }
@@ -38,7 +37,7 @@ fn hear_news() {
     talk("Messenger", "The king has heard me. He wants to see you, now, in the castle. He said: the ones with the ember.");
     set(Flag::NewsHeard);
     learn(60);
-    aim("Speak with the king, in his castle. A messenger has come from beyond the sea.");
+    aim("Speak with the king, in his castle. A messenger has come from beyond the sea.", Area::Castle);
     play_music(VILLAGE_SONG);
 }
 

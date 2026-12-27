@@ -57,7 +57,7 @@ fn wyrm() {
     heal_party();
     say("Its warmth heals every wound.");
     give(Item::Emberblade);
-    aim("Carry the ember home, and lay it into the brazier of Emberfall.");
+    aim("Carry the ember home, and lay it into the brazier of Emberfall.", Area::Village);
 }
 
 fn altar() {

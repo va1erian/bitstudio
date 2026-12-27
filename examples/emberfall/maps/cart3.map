@@ -1,0 +1,105 @@
+# The ride through the mine, part 3: Marn is wrong once.
+# tiles gfx/track.png
+# block 64
+map 128 3
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 11 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1 1 1 1 1 1 1 1 1 2 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 3 4 1 1 1 0 0 0 1 1 1 1 1 1 1 1 1 1 1 6 7 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 4 1 1 1 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 6 7 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 10 0 0 0 0
+5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 0 0 0 0
+margin 160
+thing shout 100 100 call=Call::Hold
+thing shout 228 100 call=Call::Gap
+thing shout 484 100 call=Call::Jump
+thing ore 556 128
+thing ore 582 107
+thing ore 608 100
+thing ore 634 107
+thing ore 660 128
+thing shout 804 100 call=Call::Bats
+thing ore 812 128
+thing ore 838 107
+thing ore 864 100
+thing ore 890 107
+thing ore 916 128
+thing shout 1160 100 call=Call::Up
+thing ice_bat 1184 150
+thing ice_bat 1224 150
+thing ice_bat 1264 150
+thing fork 1600 150 up=true good=true
+thing shout 1764 100 call=Call::Jump
+thing shout 2020 100 call=Call::Beam
+thing ore 2092 64
+thing ore 2118 43
+thing ore 2144 36
+thing ore 2170 43
+thing ore 2196 64
+thing shout 2376 100 call=Call::Down
+thing low_beam 2400 86
+thing fork 2816 86 up=false good=true
+thing shout 2852 100 call=Call::Rock
+thing shout 3044 100 call=Call::Two
+thing ore 3180 128
+thing ore 3206 107
+thing boulder 3232 150
+thing ore 3232 100
+thing ore 3258 107
+thing ore 3284 128
+thing ore 3372 128
+thing ore 3398 107
+thing boulder 3424 150
+thing ore 3424 100
+thing ore 3450 107
+thing ore 3476 128
+thing shout 3584 100 call=Call::Wrong
+thing shout 3860 100 call=Call::Right
+thing fork 4352 150 up=true good=true
+thing ore 4544 80
+thing ore 4576 80
+thing shout 4580 100 call=Call::Bats
+thing ore 4608 80
+thing ore 4640 80
+thing ore 4672 80
+thing ore 4704 80
+thing ore 4736 80
+thing ore 4768 80
+thing shout 4900 100 call=Call::Gap
+thing ice_bat 4960 86
+thing ice_bat 5000 86
+thing ore 5228 64
+thing ore 5254 43
+thing ore 5280 36
+thing ore 5306 43
+thing ore 5332 64
+thing way_down 5632 86
+thing shout 5732 100 call=Call::Beam
+thing shout 5924 100 call=Call::Rock
+thing low_beam 6112 150
+thing shout 6180 100 call=Call::Gap
+thing ore 6252 128
+thing ore 6278 107
+thing boulder 6304 150
+thing ore 6304 100
+thing ore 6330 107
+thing ore 6356 128
+thing shout 6436 100 call=Call::Bats
+thing ore 6508 128
+thing ore 6534 107
+thing ore 6560 100
+thing ore 6586 107
+thing ore 6612 128
+thing shout 6756 100 call=Call::Two
+thing ice_bat 6816 150
+thing ice_bat 6856 150
+thing ice_bat 6896 150
+thing ore 7084 128
+thing ore 7110 107
+thing boulder 7136 150
+thing ore 7136 100
+thing ore 7162 107
+thing ore 7188 128
+thing ore 7276 128
+thing ore 7302 107
+thing ore 7328 100
+thing ore 7354 107
+thing ore 7380 128
+thing shout 7424 100 call=Call::Last
+thing end_of_part 7808 150

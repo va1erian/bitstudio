@@ -3,6 +3,7 @@
 fn into_haven() { warp(Area::Haven, 15, 24, Dir::Up); }
 
 fn enter_haven() {
+    set(Flag::SeenSaltmere);
     if !is(Flag::MetKeeper) { say("Saltmere. Not one window has a light, and no chimney smokes."); }
 }
 
@@ -82,7 +83,7 @@ let HEARTH_Y: i16 = 4;
 
 // Whether a tile has the fire of a house in a town that has none.
 fn is_cold(x: i16, y: i16) -> bool {
-    here == Area::House && house >= HAVEN_HOUSES
+    here == Area::House && house >= HAVEN_HOUSES && house < OSTER_HOUSES
         && x >= HEARTH_X && x < HEARTH_X + 4 && y >= HEARTH_Y && y < HEARTH_Y + 3
 }
 

@@ -11,13 +11,25 @@ pub enum Area {
     Cave,
     Mountains,
     Castle,
-    Coast,
     Haven,
     GateRoad,
     TollBridge,
     EastRoad,
     OldShrine,
     Landing,
+    FrozenPier,
+    Lake,
+    Watchtower,
+    Cellar,
+    Brightholm,
+    /// A house of Brightholm.
+    Parlour(i32),
+    GlassRoad,
+    LampHouse,
+    Deck,
+    SlagRoad,
+    Oster,
+    Mine,
 }
 
 impl Area {
@@ -29,14 +41,25 @@ impl Area {
             2 => Area::Cave,
             3 => Area::Mountains,
             4 => Area::Castle,
-            5 => Area::Coast,
-            6 => Area::Haven,
-            7 => Area::GateRoad,
-            8 => Area::TollBridge,
-            9 => Area::EastRoad,
-            10 => Area::OldShrine,
+            5 => Area::Haven,
+            6 => Area::GateRoad,
+            7 => Area::TollBridge,
+            8 => Area::EastRoad,
+            9 => Area::OldShrine,
             // At high and at low water.
-            11 | 12 => Area::Landing,
+            10 | 11 => Area::Landing,
+            12 => Area::FrozenPier,
+            13 => Area::Lake,
+            14 => Area::Watchtower,
+            15 => Area::Cellar,
+            16 => Area::Brightholm,
+            17 => Area::Parlour(house),
+            18 => Area::GlassRoad,
+            19 => Area::LampHouse,
+            20 => Area::Deck,
+            21 => Area::SlagRoad,
+            22 => Area::Oster,
+            23 => Area::Mine,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -52,8 +75,9 @@ struct Way(Area, (i32, i32), Area);
 /// Every way on foot. Over the sea only a boat goes.
 const WAYS: &[Way] = {
     use Area::{
-        Castle, Cave, Coast, EastRoad, GateRoad, Haven, House, Landing, Mountains, OldShrine,
-        TollBridge, Village,
+        Brightholm, Castle, Cave, Cellar, EastRoad, FrozenPier, GateRoad, GlassRoad, Haven, House,
+        Lake, LampHouse, Landing, Mountains, OldShrine, Oster, Parlour, SlagRoad, TollBridge,
+        Village, Watchtower,
     };
     &[
         Way(GateRoad, (10, 8), Village),
@@ -72,8 +96,14 @@ const WAYS: &[Way] = {
         Way(Landing, (15, 0), GateRoad),
         Way(Village, (21, 6), Castle),
         Way(Castle, (14, 29), Village),
-        Way(Coast, (21, 13), Haven),
-        Way(Haven, (15, 25), Coast),
+        Way(FrozenPier, (31, 11), Lake),
+        Way(Lake, (0, 11), FrozenPier),
+        Way(Lake, (13, 0), Haven),
+        Way(Haven, (15, 25), Lake),
+        Way(Lake, (39, 24), Watchtower),
+        Way(Watchtower, (0, 24), Lake),
+        Way(Watchtower, (22, 21), Cellar),
+        Way(Cellar, (3, 3), Watchtower),
         // The houses of the city, and back through their one door.
         Way(Village, (5, 7), House(0)),
         Way(Village, (38, 7), House(1)),
@@ -94,6 +124,42 @@ const WAYS: &[Way] = {
         Way(House(8), (6, 11), Haven),
         Way(House(9), (6, 11), Haven),
         Way(House(10), (6, 11), Haven),
+        // Brightholm, the house of its lamp, and its houses from `BRIGHT_HOUSES` on.
+        Way(GlassRoad, (15, 0), Brightholm),
+        Way(Brightholm, (19, 47), GlassRoad),
+        Way(Brightholm, (19, 10), LampHouse),
+        Way(LampHouse, (7, 69), Brightholm),
+        Way(Brightholm, (6, 12), Parlour(16)),
+        Way(Parlour(16), (6, 11), Brightholm),
+        Way(Brightholm, (32, 12), Parlour(17)),
+        Way(Parlour(17), (6, 11), Brightholm),
+        Way(Brightholm, (6, 26), Parlour(18)),
+        Way(Parlour(18), (6, 11), Brightholm),
+        Way(Brightholm, (32, 26), Parlour(19)),
+        Way(Parlour(19), (6, 11), Brightholm),
+        Way(Brightholm, (6, 38), Parlour(20)),
+        Way(Parlour(20), (6, 11), Brightholm),
+        Way(Brightholm, (18, 38), Parlour(21)),
+        Way(Parlour(21), (6, 11), Brightholm),
+        Way(Brightholm, (32, 38), Parlour(22)),
+        Way(Parlour(22), (6, 11), Brightholm),
+        // The Slag Road, Oster, and its houses from `OSTER_HOUSES` on. No way leads into the mine.
+        Way(SlagRoad, (15, 0), Oster),
+        Way(Oster, (19, 39), SlagRoad),
+        Way(Oster, (6, 9), House(23)),
+        Way(House(23), (6, 11), Oster),
+        Way(Oster, (19, 9), House(24)),
+        Way(House(24), (6, 11), Oster),
+        Way(Oster, (33, 9), House(25)),
+        Way(House(25), (6, 11), Oster),
+        Way(Oster, (7, 27), House(26)),
+        Way(House(26), (6, 11), Oster),
+        Way(Oster, (14, 27), House(27)),
+        Way(House(27), (6, 11), Oster),
+        Way(Oster, (26, 27), House(28)),
+        Way(House(28), (6, 11), Oster),
+        Way(Oster, (34, 27), House(29)),
+        Way(House(29), (6, 11), Oster),
     ]
 };
 
@@ -125,7 +191,7 @@ pub const SHRINE: Place = Place(Area::GateRoad, 23, 12);
 pub const MEADOW: Place = Place(Area::GateRoad, 25, 18);
 pub const BANDIT: Place = Place(Area::TollBridge, 17, 12);
 pub const PIER: Place = Place(Area::Landing, 16, 19);
-pub const BEACH: Place = Place(Area::Coast, 9, 21);
+pub const FROZEN_PIER: Place = Place(Area::FrozenPier, 9, 20);
 pub const WATCH: Place = Place(Area::Mountains, 32, 23);
 pub const HERMIT: Place = Place(Area::Mountains, 14, 21);
 pub const SENTRIES: Place = Place(Area::Mountains, 18, 14);
@@ -134,5 +200,8 @@ pub const KEY: Place = Place(Area::Cave, 17, 12);
 pub const GATE: Place = Place(Area::Cave, 24, 19);
 pub const WYRM: Place = Place(Area::Cave, 31, 8);
 pub const KEEPER: Place = Place(Area::Haven, 17, 13);
-/// The gate of Saltmere, which a party that has landed can walk to.
-pub const SALTMERE: (i32, i32) = (21, 13);
+/// Before Old Tam on the deck, who wants somebody to hold the rudder.
+pub const RUDDER: Place = Place(Area::Deck, 6, 10);
+/// Where the lake can be seen, and its chest on the ice.
+pub const SHORE: Place = Place(Area::Lake, 14, 14);
+pub const LAKE_CHEST: (i32, i32) = (22, 22);

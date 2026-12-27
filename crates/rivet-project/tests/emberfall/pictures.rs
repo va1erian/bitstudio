@@ -18,8 +18,10 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start.
-const LATER: usize = 16;
+/// How many frames later than the Mega Drive the Super Nintendo may start: as
+/// many as a fight takes until it shows the same picture again. The wyrm's was measured to
+/// match 17 frames later, and then every 24.
+const LATER: usize = 24;
 
 /// Checks that the machines show the same down to line `lines`: wherever the
 /// Super Nintendo has a colour, the Mega Drive has the one it is rounded to.
@@ -53,7 +55,8 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
         }
     }
     let colors = rounded.len();
-    if colors <= 24 {
+    // The map of the world, in ink and two washes, has the fewest: 21.
+    if colors <= 20 {
         return Err(format!("there are only {colors} colours"));
     }
     Ok(())
@@ -84,6 +87,11 @@ fn the_consoles_draw_the_same_fights() {
         ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
         ("Chief", vec!["Chief", "Outlaw"]),
         ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
+        ("Moths", vec!["Glint", "Glint"]),
+        (
+            "Lamplighter",
+            vec!["Lamplighter", "Lamplighter", "Lamplighter"],
+        ),
     ];
     for (group, foes) in fights {
         let foes: String = foes
@@ -102,7 +110,6 @@ fn the_consoles_draw_the_same_areas() {
         ("Castle", 14, 8),
         ("Cave", 31, 8),
         ("Mountains", 22, 9),
-        ("Coast", 37, 10),
         ("Haven", 17, 14),
         ("GateRoad", 22, 14),
         ("TollBridge", 14, 11),
@@ -110,24 +117,53 @@ fn the_consoles_draw_the_same_areas() {
         ("OldShrine", 16, 14),
         ("Landing", 16, 13),
         ("LandingLow", 13, 14),
+        ("FrozenPier", 16, 11),
+        ("Lake", 20, 12),
+        ("Watchtower", 20, 10),
+        ("Brightholm", 19, 28),
+        ("GlassRoad", 16, 20),
+        ("SlagRoad", 16, 15),
+        ("Oster", 19, 18),
+        // Where no sky shows: each console has its own steps between the colours of that.
+        ("LampHouse", 8, 66),
+        ("Deck", 11, 10),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" => String::new(),
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
+            | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            "SlagRoad" | "Oster" => String::new(),
+            "LampHouse" => format!(
+                "{crystal} thing(THINGS, 0, 10, {y}, none);
+                person(HEROES, 2, 11, {y}, Dir::Down, none);"
+            ),
             _ => crystal,
         };
         // People walk about and crystals hover, and not in step.
         let opening = format!(
             "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
+            for (e: Entity, Flake) {{ e.despawn(); }}
+            for (e: Entity, Crest) {{ e.despawn(); }}
+            for (e: Entity, Prowler) {{ e.despawn(); }}
             for (e: Entity, Hover) {{ e.remove(Hover); }}
             for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
         );
         same(area, &opening);
     }
+}
+
+#[test]
+fn the_consoles_draw_the_same_map_of_the_world() {
+    // The spark and the ring move with time, and not in step.
+    let opening = "for i in 0..flags.len() { flags[i] = true; }
+        enter_area(Area::Landing, 16, 13, Dir::Up);
+        unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
+        banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
+    same("the map", opening);
 }
 
 #[test]

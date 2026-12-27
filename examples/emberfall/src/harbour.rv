@@ -4,21 +4,17 @@
 // they went ashore, and they cannot walk to another pier.
 
 // New ones go to the end, and into each table below.
-enum Harbour { Landing, Frostmark }
+enum Harbour { Landing, Frostmark, GlassRoad, SlagRoad }
 
-let HARBOURS: i16 = 2;
-let HARBOUR_NAMES: [text; 2] = ["Emberfall", "The Frostmark"];
+let HARBOURS: i16 = 4;
+let HARBOUR_NAMES: [text; 4] = ["Emberfall", "The Frostmark", "Brightholm", "Oster"];
 // Where the party goes ashore.
-let HARBOUR_AREA: [Area; 2] = [Area::Landing, Area::Coast];
-let HARBOUR_X: [i16; 2] = [16, 9];
-let HARBOUR_Y: [i16; 2] = [19, 21];
-let HARBOUR_DIR: [Dir; 2] = [Dir::Up, Dir::Right];
+let HARBOUR_AREA: [Area; 4] = [Area::Landing, Area::FrozenPier, Area::GlassRoad, Area::SlagRoad];
+let HARBOUR_X: [i16; 4] = [16, 9, 16, 16];
+let HARBOUR_Y: [i16; 4] = [19, 20, 25, 22];
+let HARBOUR_DIR: [Dir; 4] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up];
 // From when on one can sail there.
-let HARBOUR_SINCE: [Flag; 2] = [Flag::HasBoat, Flag::HasBoat];
-
-// Those that can be chosen now.
-struct Choice { size: i16, harbour: [i16; 2] = [0; 2] }
-let mut choice = Choice {};
+let HARBOUR_SINCE: [Flag; 4] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark, Flag::Never];
 
 // The party stands before the plank.
 fn board() {
@@ -30,31 +26,36 @@ fn board() {
     if to >= 0 { sail_to(to); }
 }
 
-// Lets the player choose where to; -1 if they stay.
+// Lets the player choose where to, on the map of the world; -1 if they stay.
 fn pick_harbour() -> i16 {
-    choice.size = 0;
+    clear_goals();
     for i in 0..HARBOURS {
-        if is(HARBOUR_SINCE[i]) && !lies_here(i) {
-            choice.harbour[choice.size] = i;
-            choice.size += 1;
-        }
+        if is(HARBOUR_SINCE[i]) && !lies_here(i) { add_goal(HARBOUR_AREA[i], HARBOUR_NAMES[i]); }
     }
-    let tall = high(choice.size + 1);
-    window(LEFT, 0, 24, tall);
-    label(LEFT + 2, 1, "Where to?");
-    for i in 0..choice.size { label(LEFT + 4, 1 + (i + 1) * LINE, HARBOUR_NAMES[choice.harbour[i]]); }
-    let line = pick(LEFT + 2, 1 + LINE, choice.size, 0);
-    close(LEFT, 0, 24, tall);
-    if line < 0 { -1 } else { choice.harbour[line] }
+    let goal = pick_on_atlas();
+    if goal < 0 { return -1; }
+    for i in 0..HARBOURS {
+        if HARBOUR_AREA[i] as i16 == goals.area[goal] { return i; }
+    }
+    -1
 }
 
 fn lies_here(harbour: i16) -> bool {
     HARBOUR_AREA[harbour] == here || here == Area::LandingLow && harbour == Harbour::Landing as i16
 }
 
+// How far she bends to the north on her way: at first, and once somebody knows her.
+let PULL: i16 = 26;
+let LATER_PULL: i16 = 12;
+
 // Takes the party to another pier.
 fn sail_to(harbour: i16) {
-    play(DOOR);
+    // On the first voyage she stops at sea.
+    if !is(Flag::SeenFrostmark) {
+        voyage_with_deck(harbour);
+        return;
+    }
+    voyage(here, HARBOUR_AREA[harbour], LATER_PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }
 

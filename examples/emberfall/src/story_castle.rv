@@ -39,7 +39,7 @@ fn give_the_quest() {
     give_gold(100);
     set(Flag::QuestGiven);
     chapter = 2;
-    aim("Find the wyrm, in the cave in the far east, over the bridge.");
+    aim("Find the wyrm, in the cave in the far east, over the bridge.", Area::Cave);
     talk("King Aldric", "The seal will let you pass. And tell my guard at the armoury that you may help yourselves.");
 }
 
@@ -53,7 +53,7 @@ fn give_the_boat() {
     set(Flag::HasBoat);
     talk("King Aldric", "It lies at the landing south of the city, on the open land. Sail east until it gets cold. Then a little further.");
     chapter = 3;
-    aim("Sail east over the sea, from the landing south of the city.");
+    aim("Sail east over the sea, from the landing south of the city.", Area::Landing);
 }
 
 // A boat needs three.
