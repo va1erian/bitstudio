@@ -240,7 +240,8 @@ def main() -> int:
         for test in (keeps_time, keeps_sound):
             with opened(browser) as page:
                 test(page)
-        for name in ("brick-storm", "emberfall", "copper-coast"):
+        for name in ("brick-storm", "emberfall", "copper-coast",
+                     "clay-rally", "tether", "sphere-world"):
             with opened(browser, (SITE / f"{name}.html").as_uri()) as page:
                 plays(page)
         for test in (leaves_buttons_their_keys, survives_errors):
