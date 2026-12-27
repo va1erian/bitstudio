@@ -14,6 +14,8 @@ let PEAKS = tiles("gfx/peaks.png");
 let TUNDRA = tiles("gfx/tundra.png");
 let ROOFS = tiles("gfx/roofs.png");
 let BALLROOM = tiles("gfx/ballroom.png");
+let STILL_STREET = tiles("gfx/still_street.png");
+let LANTERN_HALL = tiles("gfx/lantern_hall.png");
 let GALLERY = tiles("gfx/gallery.png");
 let ENGINE_HALL = tiles("gfx/engine_hall.png");
 
@@ -35,18 +37,24 @@ let IN_GALLERY = stage(GALLERY, FIGHTERS_MARN, EFFECTS, SLASH, EMBERS, NUMBERS, 
 let IN_DRIFTS = stage(TUNDRA, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, RIMER);
 let AT_ENGINE = stage(ENGINE_HALL, FIGHTERS_MARN, EFFECTS, SLASH, EMBERS, NUMBERS, COLD_ENGINE);
 let IN_BALLROOM = stage(BALLROOM, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, HARBOURMASTER_ARMED);
+let IN_STILL_STREET = stage(STILL_STREET, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SWEEPER);
+let IN_LANTERN_HALL = stage(LANTERN_HALL, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, VAIL_ARMED);
 
 // The air over the lava.
 let HAZE: wave = wave(2, 24);
 // The lines above the ground of the lair.
 let WALL: i16 = 68;
 
-enum Scene { Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom, Gate, Boars, Night }
+enum Scene {
+    Title, Meadow, Woods, Wilds, Cavern, Bridge, Lair, Peaks, Camp, Tundra, Roofs, Lamp, Gallery, Engine, Drifts, Road, Ballroom,
+    Gate, Boars, Night, Street, Lanterns,
+}
 
-let SCENE_STAGES: [stage; 20] = [
+let SCENE_STAGES: [stage; 22] = [
     ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
     ON_ROOFS, AT_LAMP,
     IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
+    IN_STILL_STREET, IN_LANTERN_HALL,
 ];
 
 // The scene shown last.
@@ -68,13 +76,13 @@ fn scene_of(group: Group) -> Scene {
         Group::Lamplighter => Scene::Lamp,
         Group::Mine => if guest_here { Scene::Gallery } else { Scene::Drifts },
         Group::Engine => Scene::Engine,
-        // Until their cities are there. Nothing in the story leads to these yet.
-        Group::Streets => Scene::Tundra,
+        // Until its place is there. Nothing in the story leads to it yet.
         Group::Ashes => Scene::Night,
         Group::FirstWave | Group::ThirdWave => Scene::Gate,
         Group::SecondWave => Scene::Boars,
         Group::Harbourmaster => Scene::Ballroom,
-        Group::Vail => Scene::Camp,
+        Group::Streets => Scene::Street,
+        Group::Vail => Scene::Lanterns,
         Group::Collector => Scene::Road,
     }
 }
@@ -112,6 +120,8 @@ fn scene_tile(scene: Scene, cell: i16) -> tile {
         Scene::Gallery => GALLERY.at(cell),
         Scene::Engine => ENGINE_HALL.at(cell),
         Scene::Ballroom => BALLROOM.at(cell),
-        Scene::Gate | Scene::Boars | Scene::Night => MEADOW.at(cell),
+        Scene::Street => STILL_STREET.at(cell),
+        Scene::Lanterns => LANTERN_HALL.at(cell),
+        Scene::Gate | Scene::Boars | Scene::Night => NIGHT_MEADOW.at(cell),
     }
 }

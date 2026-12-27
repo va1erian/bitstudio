@@ -39,6 +39,12 @@ HULLS = "ink t0 t1 p1 p2 p3 r0 r1 r2 r3 gold ember fw lo1 lo2"
 BELOW = "ink lo0 lo1 lo2 lo3 lo4 lo5 y2 w2 i1 z5 t0 t1 p1 gold"
 # The house of the Harbourmaster on the night of the ball.
 SALOON = "ink r0 r1 t0 t1 p1 p2 tan gold fw lo1 lo2 lo3 lo4 lo5"
+# Hearthrow and the tower: ice; wood, wool and fire under glass; and ash.
+SPIRE = "ink y1 y2 z0 z1 z2 z3 z4 z5 i1 j1 t0 t1 p1 p2"
+# The same without anything of wood.
+BARE = "ink y1 y2 z0 z1 z2 z3 z4 z5 i1"
+GILDED = "ink t0 t1 p1 p2 gold x3 x4 r0 r1 z1 z3 z5 s2 fw"
+ASHEN = "ink f0 f1 f2 f3 c1 s2 s3 r0 r1 x3 z0 z1 z2 z4"
 AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"

@@ -11,6 +11,7 @@ from plans import VILLAGE
 from plans_bright import GLASS_ROAD
 from plans_cave import CAVE
 from plans_green import EAST_ROAD, GATE_ROAD, LANDING, LANDING_LOW, OLD_SHRINE, TOLL_BRIDGE
+from plans_hearth import HEARTHROW
 from plans_mountains import MOUNTAINS
 from plans_north import HAVEN
 from plans_oster import MINE, OSTER, SLAG_ROAD
@@ -29,6 +30,7 @@ KINDS = {
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),
     "snow": ((FROZEN_PIER, LAKE, WATCHTOWER, CELLAR),
              {"-": ROAD, **dict.fromkeys("~jO", WATER), **dict.fromkeys("Io", ICE)}),
+    "hearth": ((HEARTHROW,), dict.fromkeys("~j", WATER)),
     "haven": ((HAVEN,), {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
     "green": ((GATE_ROAD, TOLL_BRIDGE, EAST_ROAD, OLD_SHRINE, LANDING, LANDING_LOW),
               {**dict.fromkeys("-uhkMOD", ROAD), **dict.fromkeys("~=cj", WATER), **dict.fromkeys(":RLCl", SAND),
@@ -41,7 +43,7 @@ KINDS = {
 }
 # The renders of the sheets, and which of `KINDS` each is for.
 SHEETS = {"village_ground": "village", "rim": "cave", "shore": "pool",
-          "mountains_ground": "mountains", "snow_ground": "snow", "haven_ground": "haven",
+          "mountains_ground": "mountains", "snow_ground": "snow", "haven_ground": "haven", "hearth_ground": "hearth",
           "green_ground": "green", "road_ground": "road", "slag_ground": "slag", "mine_rim": "mine", "pit_ice": "ice"}
 # Swatches in a row of the sheet.
 ACROSS = 12

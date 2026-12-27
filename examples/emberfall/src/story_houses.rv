@@ -73,6 +73,7 @@ fn innkeeper() {
 fn wake_up() {
     if guest_here { wake_in_mine(); return; }
     if in_oster() { wake_in_oster(); return; }
+    if in_the_north() { wake_in_hearthrow(); return; }
     if in_low_harbour() { wake_in_low_harbour(); return; }
     if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };

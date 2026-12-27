@@ -23,6 +23,7 @@ fn open_pool() {
 
 // What is owed goes along into the next fight. What is left goes out.
 fn close_pool() {
+    glow = embers.pool;
     embers.next = if embers.pool < 0 { embers.pool } else { 1 };
 }
 

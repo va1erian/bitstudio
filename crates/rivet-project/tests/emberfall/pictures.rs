@@ -90,6 +90,8 @@ fn the_consoles_draw_the_same_fights() {
         ("Moths", vec!["Glint", "Glint"]),
         ("Mine", vec!["Rimer", "Rimer"]),
         ("Harbourmaster", vec!["Harbourmaster"]),
+        ("Streets", vec!["Sweeper", "Sweeper"]),
+        ("Vail", vec!["Vail"]),
         (
             "Lamplighter",
             vec!["Lamplighter", "Lamplighter", "Lamplighter"],
@@ -130,6 +132,10 @@ fn the_consoles_draw_the_same_areas() {
         ("LowHarbour", 21, 20),
         ("Cabin", 6, 8),
         ("Saloon", 15, 12),
+        ("Hearthrow", 22, 24),
+        ("Tower", 10, 55),
+        ("TowerGallery", 10, 9),
+        ("TowerTop", 10, 12),
         // Where no sky shows: each console has its own steps between the colours of that.
         ("LampHouse", 8, 66),
         ("Deck", 11, 10),
@@ -142,6 +148,8 @@ fn the_consoles_draw_the_same_areas() {
             | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
             "SlagRoad" | "Oster" | "Mine" | "LowHarbour" | "Saloon" => String::new(),
+            // As wide as the picture of one console, whose camera cannot move.
+            "Tower" | "TowerGallery" | "TowerTop" => "leader[At].x = 152;".to_owned(),
             "LampHouse" => format!(
                 "{crystal} thing(THINGS, 0, 10, {y}, none);
                 person(HEROES, 2, 11, {y}, Dir::Down, none);"

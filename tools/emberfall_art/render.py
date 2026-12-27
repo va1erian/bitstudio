@@ -31,6 +31,8 @@ import grotto  # noqa: E402
 import ground  # noqa: E402
 import hatted  # noqa: E402
 import hulls  # noqa: E402
+import icescape  # noqa: E402
+import icework  # noqa: E402
 import keep  # noqa: E402
 import land  # noqa: E402
 import lightscape  # noqa: E402
@@ -56,6 +58,8 @@ import vistas  # noqa: E402
 import wayside  # noqa: E402
 import yard  # noqa: E402
 from costumes import dress  # noqa: E402
+# After `costumes`, whose parts it uses.
+import dress_tower  # noqa: E402
 from solids import UNIT  # noqa: E402
 from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, GUEST, HORIZON, LENT, LOGO, LOGO_HIGH,  # noqa: E402
                    LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, RIDE, SAMPLES, SCENE, SCENE_SQUASH,
@@ -65,18 +69,20 @@ MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.T
           **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
           **hulls.THINGS, **flotsam.THINGS, **saloon.THINGS,
           **smelter.THINGS, **pitwork.THINGS,
-          **rime.THINGS, **ship.THINGS}
+          **rime.THINGS, **ship.THINGS, **icework.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "green_ground": functools.partial(ground.land, "green"),
           "road_ground": functools.partial(ground.land, "road"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
           **wayside.SURFACES, **hulls.SURFACES, **saloon.SURFACES, **smelter.SURFACES, **pitwork.SURFACES, **rime.SURFACES,
+          **icework.SURFACES,
           "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
-VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES,
+          **icescape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **dress_hand.BODIES, **chill.BODIES,
-          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES}
+          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES, **dress_tower.BODIES}
 SMALL = {**treasure.PROPS, **machines.PROPS}
 
 

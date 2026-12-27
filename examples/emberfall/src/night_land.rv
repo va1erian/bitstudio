@@ -5,8 +5,8 @@
 
 let NIGHT_VILLAGE = tiles("gfx/night_village.png");
 let NIGHT_GATE_ROAD = tiles("gfx/night_gate_road.png");
-// The shore, the mountains and the meadow of the siege have their colours of the day until the
-// packer shares the tiles of recoloured sheets (issue 108): each would be stored twice.
+let NIGHT_SHORE = tiles("gfx/night_shore.png");
+let NIGHT_MOUNTAINS = tiles("gfx/night_mountains.png");
 // Finn's father.
 let HALVARD = image("gfx/halvard.png", 24, 32);
 // A flame on a candle.
@@ -16,11 +16,11 @@ let TRACKS = image("gfx/tracks.png", 16, 16);
 
 let VILLAGE_AT_NIGHT = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
 let GATE_ROAD_AT_NIGHT = stage(NIGHT_GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let LANDING_AT_NIGHT = stage(SHORE, HEROES, VAIL, THINGS);
+let LANDING_AT_NIGHT = stage(NIGHT_SHORE, HEROES, VAIL, THINGS);
 // With the lantern the areas have the stages of the day, but for this one: Mister Vail is there
 // only that night.
 let LANDING_BY_LANTERN = stage(SHORE, DARK, HEROES, VAIL, THINGS);
-let MOUNTAINS_AT_NIGHT = stage(MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
+let MOUNTAINS_AT_NIGHT = stage(NIGHT_MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
 
 // Whether this area is shown so. The lantern brings the colours of the day with it, as far as it
 // reaches: then the stage is that of the day, which has `DARK` for what is beyond.
@@ -63,8 +63,8 @@ fn night_sheet() -> tiles {
     match here {
         Area::Village => NIGHT_VILLAGE,
         Area::GateRoad => NIGHT_GATE_ROAD,
-        Area::Mountains => MOUNTAINS,
-        _ => SHORE,
+        Area::Mountains => NIGHT_MOUNTAINS,
+        _ => NIGHT_SHORE,
     }
 }
 
