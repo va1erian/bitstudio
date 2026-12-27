@@ -43,6 +43,8 @@ impl Gen<'_> {
     fn statement(&mut self, stmt: &Stmt) {
         match stmt {
             Stmt::Line(_) => {}
+            // Only the PC's lowering makes it: a console checks nothing.
+            Stmt::Fail(_) => {}
             Stmt::SetLocal(id, value) => match self.frame.home(*id) {
                 Home::Register(to) => self.value_into(value, Need::Exact, to),
                 Home::Stack(at) => {

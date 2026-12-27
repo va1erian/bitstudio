@@ -267,13 +267,17 @@ fn no_frame_shows_parts_of_two_pictures() {
             machine.step([Pad(0); 2]).expect("it runs");
             let picture = colours(machine.as_ref());
             let first = picture[16 * WIDTH + 16];
-            let shown = (16..136).flat_map(|y| &picture[y * WIDTH + 16..][..184]);
-            let others: Vec<_> = shown.filter(|&&p| p != first).collect();
             // On a Mega Drive a division holds up the colour of a line, which
-            // then leaves a dot (docs/architecture.md, "Lines").
+            // then leaves a dot (docs/architecture.md, "Lines"). A frame has several
+            // divisions, so there may be more dots, but each on a line of its own.
             let dots = usize::from(target == Target::MegaDrive && more.contains(LINES));
-            let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
-            assert!(whole, "frame {frame} on {}: {others:?}", target.title());
+            for y in 16..136 {
+                let shown = &picture[y * WIDTH + 16..][..184];
+                let others: Vec<_> = shown.iter().filter(|p| **p != first).collect();
+                let whole = others.len() <= dots && others.iter().all(|p| **p == [false; 3]);
+                let place = format!("frame {frame}, line {y} on {}", target.title());
+                assert!(whole, "{place}: {others:?}");
+            }
             changes += u32::from(first != before);
             before = first;
         }

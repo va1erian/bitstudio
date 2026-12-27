@@ -157,8 +157,12 @@ if e.alive() { e.despawn(); }
 ```
 
 `has`, `add`, `remove`, `alive` and `despawn` are the methods of an entity. They
-do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
-PC stops with an error and a console reads or writes the wrong memory. A program
+do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists and has a `Brick`:
+with `none`, an entity that is gone or one without that component the PC stops with an
+error that names the line. A console checks nothing: it reads what was left there, or
+zero, and with `none` reads or writes the wrong memory. Where an entity may not have the
+component, ask `e.has(Brick)` first. The names a query binds are not checked: after
+`remove` or `despawn` in its body they still read what was there. A program
 has at most 27 components of its own, and only the structs that entities use count.
 A component cannot have an array.
 
@@ -175,6 +179,11 @@ A component is bound to a name to use its fields, with `mut` to change them, and
 despawn and change components, also of the entity being visited. A slot is reused
 after a despawn, so an entity kept in a variable for long may come to mean another
 one.
+
+A query costs time for the entities it visits, and little for others: it passes over
+them eight slots at a time, as long as none of the eight has all that it asks for. A new
+entity gets the first free slot, so those that are spawned one after the other are mostly
+together.
 
 **Systems** run once per frame, 60 times per second. With `if`, one runs only in the
 frames where the condition holds:
@@ -493,7 +502,7 @@ and 4%. A period that is a power of two is faster.
 
 On a **Mega Drive**, a division just before a change of colour delays it, and the
 first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Rarely, music does the same in a late frame. Each slanted side of a
+avoid many divisions in a game with bars. Each slanted side of a
 shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 

@@ -5,7 +5,7 @@ use rivet_mir::HalOp;
 
 use crate::image::Image;
 use crate::math;
-use crate::op::{Op, RegionId, Slot};
+use crate::op::{MessageId, Op, RegionId, Slot};
 
 /// The deepest call chain. Rivet forbids recursion, so only a hand-made image
 /// can reach it.
@@ -20,7 +20,12 @@ pub(crate) struct HalCall {
 
 /// Why execution cannot continue.
 pub(crate) enum Fault {
-    Index { region: RegionId, index: i32 },
+    Index {
+        region: RegionId,
+        index: i32,
+    },
+    /// The program stopped itself.
+    Failed(MessageId),
     Budget,
     Depth,
     EntryReturned,
@@ -183,6 +188,7 @@ impl Vm {
                         None => break Err(Fault::Index { region, index }),
                     }
                 }
+                Op::Fail { message } => break Err(Fault::Failed(message)),
                 Op::Call { to, dst } => {
                     if self.stack.len() >= MAX_DEPTH {
                         break Err(Fault::Depth);

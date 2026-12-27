@@ -14,6 +14,7 @@ mod hal;
 pub mod instruments;
 pub mod interp;
 pub mod liveness;
+mod loops;
 mod print;
 mod program;
 pub mod score;
@@ -21,5 +22,6 @@ pub mod space;
 mod target;
 
 pub use hal::HalOp;
+pub use loops::is_outer_half;
 pub use program::*;
 pub use target::{Kind, SAVE_BYTES, Target};

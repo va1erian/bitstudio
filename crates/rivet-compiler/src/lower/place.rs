@@ -22,6 +22,8 @@ enum Slot {
 pub(super) struct Place {
     slot: Slot,
     ty: Type,
+    /// For a field of `entity[C]`, the component the entity has to have.
+    needs: Option<usize>,
 }
 
 impl Place {
@@ -67,8 +69,11 @@ impl Place {
             Slot::Global(id) => Slot::Global(only(id, axis)),
             Slot::Element(id, index) => Slot::Element(only(id, axis), index),
         };
-        let ty = Type::Fix;
-        Place { slot, ty }
+        Place {
+            slot,
+            ty: Type::Fix,
+            needs: self.needs,
+        }
     }
 }
 
@@ -78,6 +83,14 @@ fn only<T>(parts: Parts<T>, axis: usize) -> Parts<T> {
 }
 
 impl<'a> Lowerer<'_, 'a> {
+    /// Comes right before a place is read or written: what happens in between
+    /// could take the component from the entity.
+    pub(super) fn require_component(&mut self, place: &Place) {
+        if let (Some(component), Slot::Element(_, entity)) = (place.needs, &place.slot) {
+            self.require(entity, component);
+        }
+    }
+
     pub(super) fn assign(
         &mut self,
         target: &'a Expr,
@@ -108,6 +121,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
             place.slot = Slot::Element(id, index.one());
         }
+        self.require_component(&place);
         let result = match op {
             None => right,
             Some(op) => self.combined(&place, op, right, value.span)?,
@@ -193,6 +207,7 @@ impl<'a> Lowerer<'_, 'a> {
                 return Ok(Place {
                     slot: Slot::Local(id),
                     ty,
+                    needs: None,
                 });
             }
             Some(Local::Variable { .. }) => {
@@ -210,6 +225,7 @@ impl<'a> Lowerer<'_, 'a> {
             Some(Symbol::Global(ty, id, None)) => Ok(Place {
                 slot: Slot::Global(id),
                 ty,
+                needs: None,
             }),
             Some(Symbol::Global(..)) => self
                 .cx
@@ -245,6 +261,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Place {
             slot: Slot::Element(id, index),
             ty,
+            needs: None,
         })
     }
 
@@ -296,8 +313,12 @@ impl<'a> Lowerer<'_, 'a> {
                 && let Some(variable) = builtins::object_variable(object, &field.text)
                 && let Some(Symbol::Global(ty, id, None)) = self.cx.symbol(variable)
             {
-                let slot = Slot::Global(id);
-                return Ok(Some((Place { slot, ty }, true)));
+                let place = Place {
+                    slot: Slot::Global(id),
+                    ty,
+                    needs: None,
+                };
+                return Ok(Some((place, true)));
             }
         }
         if let ExprKind::Index(entity, component) = &value.kind
@@ -306,7 +327,9 @@ impl<'a> Lowerer<'_, 'a> {
         {
             let id = self.component_of(id, component.span)?;
             let entity = self.number(entity, Type::Entity)?;
-            return Ok(Some((self.component_field(id, entity, field)?, true)));
+            let mut place = self.component_field(id, entity, field)?;
+            place.needs = Some(id);
+            return Ok(Some((place, true)));
         }
         Ok(None)
     }
@@ -317,6 +340,7 @@ impl<'a> Lowerer<'_, 'a> {
             Some((ty, global, None)) => Ok(Place {
                 slot: Slot::Global(global),
                 ty,
+                needs: None,
             }),
             Some(_) => {
                 let message = format!("`{global}.{0}` is an array; use an index", field.text);
@@ -338,6 +362,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Place {
             slot: Slot::Element(found.global, entity),
             ty: found.ty,
+            needs: None,
         })
     }
 }

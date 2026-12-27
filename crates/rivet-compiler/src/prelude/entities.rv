@@ -1,8 +1,17 @@
 // ---- Entities ----
 
 // Which components each slot has. Bit 0 of `__mask` marks a slot in use.
-let mut __mask: [u16; __ENTITIES] = [0; __ENTITIES];
-let mut __more: [u16; __ENTITIES] = [0; __ENTITIES];
+// They end with a whole group.
+let __MASKS: u16 = (__ENTITIES + __GROUP - 1) / __GROUP * __GROUP;
+let mut __mask: [u16; __MASKS] = [0; __MASKS];
+let mut __more: [u16; __MASKS] = [0; __MASKS];
+// For each group of slots, what at least its slots have among them. A query passes over
+// a group that cannot have what it asks for. What `remove` took away may still be there,
+// until an entity of the group goes.
+let mut __group_mask: [u16; __MASKS / __GROUP] = [0; __MASKS / __GROUP];
+let mut __group_more: [u16; __MASKS / __GROUP] = [0; __MASKS / __GROUP];
+// Every group from this one on is free.
+let mut __groups: u16 = 0;
 // Every slot from `__high` on is free, and none below `__free` is.
 let mut __high: u16 = 0;
 let mut __free: u16 = 0;
@@ -18,9 +27,12 @@ fn __spawn(mask: u16, more: u16) -> Entity {
     }
     if slot == __high {
         __high += 1;
+        __groups = slot / __GROUP + 1;
     }
     __mask[slot] = mask;
     __more[slot] = more;
+    __group_mask[slot / __GROUP] |= mask;
+    __group_more[slot / __GROUP] |= more;
     __free = slot + 1;
     __entity(slot)
 }
@@ -49,5 +61,18 @@ fn __despawn(entity: Entity) {
     while __high > 0 && __mask[__high - 1] == 0 {
         __high -= 1;
     }
+    __groups = (__high + __GROUP - 1) / __GROUP;
+    __regroup(slot / __GROUP);
 }
 
+fn __regroup(group: u16) {
+    let mut mask = 0 as u16;
+    let mut more = 0 as u16;
+    let first = group * __GROUP;
+    for slot in first..first + __GROUP {
+        mask |= __mask[slot];
+        more |= __more[slot];
+    }
+    __group_mask[group] = mask;
+    __group_more[group] = more;
+}

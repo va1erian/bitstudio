@@ -240,7 +240,7 @@ fn before(stmt: &Stmt, live: &mut LocalSet) {
             }
             args.iter().for_each(|arg| live.read(arg));
         }
-        Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) => {}
+        Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) | Stmt::Fail(_) => {}
         Stmt::If(..) | Stmt::Loop { .. } => unreachable!("these have nodes of their own"),
     }
 }

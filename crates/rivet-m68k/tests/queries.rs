@@ -199,9 +199,11 @@ fn a_query_goes_through_its_arrays_with_pointers() {
     let code = rom.listing.split("; move_all").nth(1).expect("the system");
     let code = code.split("rts").next().expect("its code");
     assert!(code.contains(")+,d0"), "no advancing test:\n{code}");
-    assert!(!code.contains(",d0.w)"), "an indexed access:\n{code}");
+    // Only the test of a group, which is for eight entities.
+    assert_eq!(code.matches(",d0.w)").count(), 1, "{code}");
 }
 
+/// For each slot, that is: the tests of the groups are too few to take a register.
 #[test]
 fn nested_queries_both_advance_with_their_tests() {
     let rom = rivet_m68k::build(&program(32)).unwrap_or_else(|e| panic!("{e}"));

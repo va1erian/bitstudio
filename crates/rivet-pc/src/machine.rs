@@ -214,9 +214,14 @@ impl PcMachine {
     }
 
     /// `message`, prefixed with the source position of the failing
-    /// instruction.
+    /// instruction. The library has none: there it is that of the call into it.
     fn located(&self, message: String) -> MachineError {
-        let at = self.image.location(self.state.vm.last_pc());
+        let vm = &self.state.vm;
+        // A call returns to the instruction after it.
+        let callers = vm.returns().rev().map(|pc| pc.saturating_sub(1));
+        let at = std::iter::once(vm.last_pc())
+            .chain(callers)
+            .find_map(|pc| self.image.location(pc));
         MachineError(match at {
             Some(at) => format!("{at}: {message}"),
             None => message,
@@ -232,6 +237,7 @@ impl PcMachine {
                     region.name, region.len
                 )
             }
+            Fault::Failed(message) => self.image.messages[message.0 as usize].clone(),
             Fault::Budget => format!(
                 "the frame ran {} instructions without ending (an endless loop?)",
                 self.budget
