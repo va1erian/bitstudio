@@ -131,7 +131,7 @@ fn mend(who: i16, points: i16) {
         sparkle_hero(who);
         at_rest(who);
         show_hero(who);
-        pop(fighter_x(who) + 4, fighter_y(who) + 4, hero.hp[who] - before);
+        pop(fighter_x(who) - 6, fighter_y(who) + 10, hero.hp[who] - before);
     } else {
         say("The wounds close.");
     }
