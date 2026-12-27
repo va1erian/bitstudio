@@ -138,7 +138,8 @@ fn item_aims_at_hero(item: Item) -> bool {
 fn item_works(item: Item, fight: bool) -> bool {
     match item {
         Item::Herb | Item::Dew | Item::Tonic => true,
-        Item::Firepot | Item::Bomb => fight,
+        // Nobody has to waste one where nothing burns.
+        Item::Firepot | Item::Bomb => fight && !no_fires(),
         Item::Bell => !fight,
         _ => false,
     }
