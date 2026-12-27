@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use rivet_compiler::settings::{MANNER, SPEED, VOLUME};
+use rivet_compiler::settings::{MANNER, PRIORITY, SPEED, VOLUME};
 use rivet_compiler::{DEFAULT_INSTRUMENT, Files, SOUND_SPEED, Sounds, Source};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{ExprKind, Group, SoundItem};
@@ -92,6 +92,7 @@ impl<'a> Reader<'a> {
             name: group.name.text.clone(),
             kind,
             speed: song,
+            priority: self.values.or(group, &PRIORITY, PRIORITY.default),
             tracks,
             problems: self.problems(group),
             text: format!("{word} {}", self.text(group)),

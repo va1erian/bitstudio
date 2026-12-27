@@ -98,7 +98,7 @@ pub(super) fn pack(score: &Score, at: u16, ranges: &[Option<NoteRange>]) -> Resu
         let start = place(out)?;
         check(track, ranges)?;
         out.extend(style_bytes(track.style));
-        out.extend([track.priority << 6 | track.volume * 4, track.speed]);
+        out.extend([(track.priority << 6) | (track.volume * 4), track.speed]);
         put_steps(out, &track.steps, &mut hits)?;
         out.push(END);
         Ok::<u16, String>(start)
