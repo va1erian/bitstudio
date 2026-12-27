@@ -379,3 +379,64 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
         }
     }
 }
+
+/// What is wrong with a program, on each machine.
+fn problems(program: &str, mut files: Unsaved) -> [Vec<String>; 3] {
+    files.insert("src/main.rv".into(), program.into());
+    Target::ALL.map(|target| {
+        let found = common::project(&files).check(target, &files);
+        let found = found.expect_err("it has a problem");
+        found.iter().map(ToString::to_string).collect()
+    })
+}
+
+#[test]
+fn a_stage_that_is_too_full_brings_no_other_errors() {
+    // RICH has more colours than a palette, so it is `tiles` and not a `tile`,
+    // which the program counts on.
+    let uses = "
+        fn draw(sheet: tiles) { back.put(0, 0, sheet.at(1)); }
+        on start { draw(RICH); }";
+    // Each of the two needs three of the four palettes.
+    let colors = format!(
+        "let RICH = tiles(\"rich.png\"); let MORE = tiles(\"more.png\");
+        let FULL = stage(RICH, MORE); {uses}"
+    );
+    let files = Unsaved::from([
+        ("rich.png".into(), picture(24, 8, 0)),
+        ("more.png".into(), picture(24, 8, 36)),
+    ]);
+    for found in problems(&colors, files) {
+        assert!(
+            found.len() == 1 && found[0].contains("stage `FULL` need more than 4 palettes"),
+            "{found:#?}"
+        );
+    }
+
+    // A sheet that is too much by itself is left out, and no other error follows.
+    let alone = format!("let RICH = tiles(\"rich.png\"); {uses}");
+    let files = Unsaved::from([("rich.png".into(), picture(48, 8, 0))]);
+    for found in problems(&alone, files) {
+        assert!(
+            found.len() == 1 && found[0].contains("different colours"),
+            "{found:#?}"
+        );
+    }
+
+    let mut files = Unsaved::from([("rich.png".into(), picture(16, 8, 0))]);
+    let mut sheets = String::new();
+    for i in 0..7 {
+        files.insert(format!("plain{i}.png"), plain(16));
+        sheets += &format!("let P{i} = tiles(\"plain{i}.png\");\n");
+    }
+    let tiles = format!(
+        "let RICH = tiles(\"rich.png\"); {sheets}
+        let FULL = stage(RICH, P0, P1, P2, P3, P4, P5, P6); {uses}"
+    );
+    for found in problems(&tiles, files) {
+        assert!(
+            found.len() == 1 && found[0].contains("tiles too many") && found[0].contains("`FULL`"),
+            "{found:#?}"
+        );
+    }
+}
