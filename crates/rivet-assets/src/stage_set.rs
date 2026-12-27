@@ -56,6 +56,11 @@ impl Stages {
         self.0 == 0
     }
 
+    /// A bit for each stage, the first the lowest.
+    pub const fn bits(self) -> u128 {
+        self.0
+    }
+
     /// How many stages there are in it.
     pub const fn count(self) -> u32 {
         self.0.count_ones()

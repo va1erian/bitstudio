@@ -1,6 +1,6 @@
 //! What writes the faces that `runtime/odd.s` has worked on into the list.
 //!
-//! Their corners are in memory, 16 bytes each, and not in the second processor as those of
+//! Their corners are in memory and not in the second processor as those of
 //! `faces.rs` are.
 
 use std::fmt::Write as _;

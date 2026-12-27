@@ -82,6 +82,10 @@ send_canvas:
     move.w #canvas_tiles,d0             ; how many are there already
     sub.w d1,d0
     move.w #CANVAS_PER_BLANK,d2
+; if streams
+    sub.w (rt_stream_spent).w,d2        ; frames of sprites went first
+    bls .none
+; end if
     cmp.w d2,d1
     bcc .count
     move.w d1,d2
@@ -104,6 +108,10 @@ send_canvas:
     swap d0
     addi.l #CMD_VRAM,d0
     jmp dma
+; if streams
+.none:
+    rts
+; end if
 
 ; Once all tiles are there, puts them in the cells of the playfield, whose rows
 ; go up in the next blank, or in several. Until the last of them has, the screen

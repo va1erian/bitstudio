@@ -3,18 +3,19 @@
 use std::collections::HashMap;
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Load, Piece, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, Load, Stage};
+use rivet_mir::census::{Census, Content, Sheet};
 
 use super::area::Area;
 use super::budget::{Budget, Size};
 use super::canvas;
 use super::lettering::{self, Room};
-use super::tiles::{Tile, TilePlan, entries, tile};
-use super::{Packed, Packer, SpriteSheet, TileSet};
+use super::sprites::{Plan, place_sprites, stream};
+use super::tiles::{Tile, TilePlan};
+use super::{Packed, Packer, TileSet};
 use crate::AssetError;
 use crate::encode::{TILE_BYTES, push_tile};
-use crate::palette::{PALETTES, Packing, Place};
-use crate::sprite::{Cut, cuts};
+use crate::palette::{PALETTES, Packing};
 use crate::stage_set::Stages;
 
 /// Mega Drive tiles lie below the first tile map at VRAM `$C000`
@@ -32,89 +33,6 @@ fn cell_tiles(target: Target) -> usize {
     match target {
         Target::MegaDrive => MD_TILES,
         _ => CELL_TILES,
-    }
-}
-
-/// One sprite image cut up, with its repeated frames found.
-struct Plan<'a> {
-    sheet: &'a SpriteSheet,
-    cuts: Vec<Cut>,
-    /// The pixels of each different frame.
-    unique: Vec<Vec<u8>>,
-    /// For each frame, which entry of `unique` it shows.
-    frames: Vec<usize>,
-    stages: Stages,
-}
-
-impl<'a> Plan<'a> {
-    fn new(sheet: &'a SpriteSheet, stages: Stages, target: Target) -> Self {
-        let (w, h) = (sheet.width, sheet.height);
-        let rows = sheet.image.pixels.len() / sheet.image.width / h;
-        let mut unique: Vec<Vec<u8>> = Vec::new();
-        let frames = (0..rows)
-            .flat_map(|y| (0..sheet.image.width / w).map(move |x| (x, y)))
-            .map(|(x, y)| {
-                let pixels = sheet.image.region(x * w, y * h, w, h);
-                unique.iter().position(|u| *u == pixels).unwrap_or_else(|| {
-                    unique.push(pixels);
-                    unique.len() - 1
-                })
-            })
-            .collect();
-        Plan {
-            sheet,
-            cuts: cuts(target, w / 8, h / 8),
-            unique,
-            frames,
-            stages,
-        }
-    }
-
-    fn tile_count(&self) -> usize {
-        self.unique.len() * self.sheet.width / 8 * self.sheet.height / 8
-    }
-
-    /// Every tile with its number, for pieces at `places`.
-    fn tiles(&self, places: &[Vec<usize>], place: &Place, target: Target) -> Vec<(usize, Tile)> {
-        let numbers: Vec<u8> = (1..=self.sheet.image.colors.len() as u8).collect();
-        let map = entries(&self.sheet.image, &numbers, place);
-        let mut tiles = Vec::new();
-        for (frame, pieces) in self.unique.iter().zip(places) {
-            for (cut, &first) in self.cuts.iter().zip(pieces) {
-                for (n, (x, y)) in cut.column_major().enumerate() {
-                    let at = if target == Target::Snes {
-                        // Rows of a piece are a row of the tile area apart.
-                        first + (x - cut.x) + (y - cut.y) * 16
-                    } else {
-                        first + n
-                    };
-                    tiles.push((at, tile(frame, self.sheet.width, x, y, &map)));
-                }
-            }
-        }
-        tiles.sort_by_key(|(at, _)| *at);
-        tiles
-    }
-
-    fn image(&self, places: &[Vec<usize>], palette: usize) -> SpriteImage {
-        let pieces = |unique: usize| {
-            let placed = self.cuts.iter().zip(&places[unique]);
-            placed
-                .map(|(cut, &first)| Piece {
-                    dx: (cut.x * 8) as u8,
-                    dy: (cut.y * 8) as u8,
-                    w: cut.w as u8,
-                    h: cut.h as u8,
-                    tile: first as u16,
-                })
-                .collect()
-        };
-        SpriteImage {
-            width: self.sheet.width as u8,
-            height: self.sheet.height as u8,
-            palette: palette as u8,
-            frames: self.frames.iter().map(|&u| pieces(u)).collect(),
-        }
     }
 }
 
@@ -178,7 +96,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     let mut objects = Area::default();
     let sprite_places = if target == Target::Snes {
         let sizes: Vec<Size> = sprite_sizes.collect();
-        let places = place_sprites(&plans, &mut objects, target);
+        let places = place_sprites(&plans, &mut objects, target, !packer.stages.is_empty());
         budget.check(
             &objects,
             &sizes,
@@ -188,7 +106,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         places
     } else {
         sizes.extend(sprite_sizes);
-        let places = place_sprites(&plans, &mut area, target);
+        let places = place_sprites(&plans, &mut area, target, !packer.stages.is_empty());
         let (limit, what) = match target {
             Target::Pc => (PC_TILES, "the PC's tile memory"),
             _ => (MD_TILES, "Mega Drive video memory"),
@@ -253,6 +171,10 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     } else {
         store(packer, packing, &mut assets, &parts, &object_parts)?;
     }
+    stream(&plans, places, target, &mut assets)?;
+    if target.is_console() {
+        assets.census = census(packer, &tile_plans, &plans);
+    }
     let mut letter_cell = 0;
     if let Some(letters) = &packer.letters {
         let place = &tile_places[letters.font.0][0];
@@ -268,48 +190,27 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     })
 }
 
+/// All sheets with what they take. Which tiles maps use is known to the compiler alone.
+fn census(packer: &Packer, tiles: &[(TilePlan, Stages)], sprites: &[Plan]) -> Census {
+    let sheets = packer.tile_sheets.iter().zip(tiles);
+    let sheets = sheets.map(|(sheet, (plan, stages))| Sheet {
+        name: sheet.name.clone(),
+        stages: stages.bits(),
+        tiles: plan.tiles.len() as u32,
+        content: Content::Tiles { on_screen: None },
+    });
+    Census {
+        stages: packer.stages.iter().map(|s| s.name.clone()).collect(),
+        sheets: sheets.chain(sprites.iter().map(Plan::census)).collect(),
+    }
+}
+
 /// The order in which sheets take their tiles: those in most stages first, so
 /// that they leave one gap for the others and not many.
-fn widest_first(stages: impl Iterator<Item = Stages>) -> Vec<usize> {
+pub(super) fn widest_first(stages: impl Iterator<Item = Stages>) -> Vec<usize> {
     let mut order: Vec<(usize, Stages)> = stages.enumerate().collect();
     order.sort_by_key(|(_, stages)| std::cmp::Reverse(stages.count()));
     order.into_iter().map(|(i, _)| i).collect()
-}
-
-/// The first tile of every piece of every different frame of every sprite.
-fn place_sprites(plans: &[Plan], area: &mut Area, target: Target) -> Vec<Vec<Vec<usize>>> {
-    let mut places: Vec<Vec<Vec<usize>>> = plans
-        .iter()
-        .map(|p| vec![vec![0; p.cuts.len()]; p.unique.len()])
-        .collect();
-    let order = widest_first(plans.iter().map(|p| p.stages));
-    // Super Nintendo: all 16x16 pieces of all sprites first, then the single
-    // tiles, which fill what the blocks left free.
-    let passes: &[bool] = if target == Target::Snes {
-        &[true, false]
-    } else {
-        &[false]
-    };
-    for blocks in passes {
-        for &i in &order {
-            let plan = &plans[i];
-            for (cut, first) in places[i]
-                .iter_mut()
-                .flat_map(|pieces| plan.cuts.iter().zip(pieces))
-            {
-                let is_block = target == Target::Snes && cut.w == 2;
-                if is_block != *blocks {
-                    continue;
-                }
-                *first = if is_block {
-                    area.block(plan.stages)
-                } else {
-                    area.run(cut.w * cut.h, plan.stages)
-                };
-            }
-        }
-    }
-    places
 }
 
 /// The video memory that holds all parts.
