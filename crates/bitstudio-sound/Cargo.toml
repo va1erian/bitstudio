@@ -15,5 +15,6 @@ rivet-compiler.workspace = true
 rivet-mir.workspace = true
 rivet-machine = { workspace = true, features = ["audio"] }
 rivet-project.workspace = true
+rivet-sample.workspace = true
 rivet-syntax.workspace = true
 xui-core.workspace = true

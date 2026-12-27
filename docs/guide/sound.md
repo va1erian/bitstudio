@@ -84,6 +84,11 @@ instrument SNARE { note: "D2", sample { file: "samples/snare.wav", root: "D2" } 
 Notes then play it faster or slower; `root` is the note at which it sounds as it was
 recorded. The compiler makes a version for each machine that fits.
 
+In BitStudio, a double click on a WAV file shows its shape, its rate and length, its root
+and where it repeats. **Play** or the space bar plays it once, and a click in the picture
+plays from there. You see and hear it as a game gets it: in one channel, and without what
+follows the part that repeats.
+
 SoundFonts (`.sf2`) are full of good ones. First list what a font has, then take a note:
 
 ```text

@@ -38,7 +38,7 @@ an IDE around them.
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
-| `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine |
+| `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
