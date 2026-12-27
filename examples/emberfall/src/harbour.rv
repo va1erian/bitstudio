@@ -14,7 +14,7 @@ let HARBOUR_X: [i16; 5] = [16, 9, 16, 16, 13];
 let HARBOUR_Y: [i16; 5] = [19, 20, 25, 22, 4];
 let HARBOUR_DIR: [Dir; 5] = [Dir::Up, Dir::Up, Dir::Up, Dir::Up, Dir::Down];
 // From when on one can sail there.
-let HARBOUR_SINCE: [Flag; 5] = [Flag::HasBoat, Flag::HasBoat, Flag::SeenFrostmark, Flag::Never, Flag::OsterDone];
+let HARBOUR_SINCE: [Flag; 5] = [Flag::HasBoat, Flag::HasBoat, Flag::HeardOfCities, Flag::Never, Flag::OsterDone];
 
 // Low Harbour comes after Brightholm and Oster, whichever of them was the first.
 fn sails_to(harbour: i16) -> bool {

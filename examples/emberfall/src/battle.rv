@@ -158,9 +158,14 @@ fn spoils() {
     play_music(VICTORY_SONG);
     close(LEFT, PANEL_Y, 32, 8);
     open_box();
-    write("Victory! Everyone gains ");
-    write_number(xp as i32);
-    write(" experience. You find ");
+    write("Victory! ");
+    // Whoever is only a part of the story has nothing to teach in a fight.
+    if xp > 0 {
+        write("Everyone gains ");
+        write_number(xp as i32);
+        write(" experience. ");
+    }
+    write("You find ");
     write_number(gold as i32);
     write(" gold.");
     read_on();

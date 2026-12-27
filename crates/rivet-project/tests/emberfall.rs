@@ -5,6 +5,8 @@
 mod atlas;
 #[path = "emberfall/balance.rs"]
 mod balance;
+#[path = "emberfall/bells.rs"]
+mod bells;
 #[path = "emberfall/bot.rs"]
 mod bot;
 #[path = "emberfall/brightholm.rs"]
@@ -182,6 +184,11 @@ fn a_party_can_sail_away() {
     bot.sail_away();
     bot.act_at(bot::KEEPER, Button::Up);
     assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    bot.act_at(bot::JORUN, Button::Left);
+    assert!(
+        bot.has(bot::flag("HeardOfCities")),
+        "the boy is still out there"
+    );
     bot.sail_home();
 }
 
@@ -214,10 +221,10 @@ fn is_dark(machine: &dyn Machine) -> bool {
     pixels.all(|p| p[..3].iter().all(|part| *part < 16))
 }
 
-/// From the title through the dice to the village, where the party walks.
+/// From the title through the dice, and past the gentleman at the gate, to the village, where the party walks.
 fn starts(target: Target) {
     let mut machine = game(target, main_file());
-    let sound = press_on(machine.as_mut(), 1100);
+    let sound = press_on(machine.as_mut(), 1500);
     let loud = sound.iter().any(|s| s[0].abs() > 0.02);
     assert!(loud, "{} is silent", target.title());
     assert!(!is_dark(machine.as_ref()), "{} is dark", target.title());

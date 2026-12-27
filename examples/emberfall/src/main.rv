@@ -18,6 +18,7 @@
 // panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
 // deck.rv     the deck of the boat, and the rudder
+// bell.rv     the bells of Saltmere, and a boat in the dark
 // den.rv      the dice den, a game for gold
 // dice.rv     odd dice, and who carries them
 // foes.rv     the monsters and where they live

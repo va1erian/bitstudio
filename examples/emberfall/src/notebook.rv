@@ -13,14 +13,16 @@ enum Debt {
     NineMinutes, Shadow, Postage,
     // Chapter 5.
     Rent,
+    // Chapter 3.
+    LightForOona,
     // Chapter 6.
     Glove,
 }
 
-let DEBTS: u16 = 15;
+let DEBTS: u16 = 16;
 
 // What is owed, and to whom.
-let DEBT_LINES: [text; 15] = [
+let DEBT_LINES: [text; 16] = [
     "Forty gold. Captain Ysra.",
     "One apple. Greta.",
     "A fish's opinion. Per.",
@@ -35,10 +37,11 @@ let DEBT_LINES: [text; 15] = [
     "One shadow. Tobb.",
     "Nine pence. Ninepence.",
     "44 gold, 11 winters. Cinder.",
+    "One flame. Lent to Oona.",
     "A box, unpaid. A gentleman.",
 ];
 // Since when, and how it came to that.
-let DEBT_NOTES: [text; 15] = [
+let DEBT_NOTES: [text; 16] = [
     "Since the castle gate. She counted it.",
     "Since the market. It was a good apple.",
     "Since the pond. He has waited eleven years.",
@@ -53,6 +56,7 @@ let DEBT_NOTES: [text; 15] = [
     "Since the stall. It nods.",
     "Since the letter. Lyra has not read it.",
     "Since the wall. It is Marn's, not ours.",
+    "Since Saltmere. It burnt for a moment.",
     "Since the auction. He bowed.",
 ];
 

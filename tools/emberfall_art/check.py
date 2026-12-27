@@ -34,6 +34,7 @@ STAGES = {
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
     "menu": (["camp", "campers", "campers_marn", "fire"], [NIGHT]),
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
+    "strait": (["strait", "bell", "castaway"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
     "title": (["title", "logo", "heroes"], [SKY]),
     "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),

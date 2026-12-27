@@ -11,6 +11,7 @@ Cormorant
 Dell
 Dora
 Elder
+Eskil
 Finn
 Gentleman
 Grell
