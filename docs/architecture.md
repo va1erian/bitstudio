@@ -255,8 +255,9 @@ per step. For noise the pitch selects a brightness.
   instrument has one for each two octaves in which its notes are struck, which
   `Assets::ranges` tells. A recording is the beginning of the note and a part that
   repeats, without the note's loudness; the sound processor's envelope that comes
-  nearest puts that back. All have the same length, the longest of seven at which they
-  fit into the 64 KiB of the sound processor beside the songs.
+  nearest puts that back. All have the same length and rate, the best of ten steps (`LENGTHS`) at which
+  they fit into the 64 KiB of the sound processor beside the songs. It is chosen by
+  counting, before anything is recorded, and the footprint's `remarks` say which it is.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
@@ -295,7 +296,9 @@ swings notes, chooses the voice of an effect, and writes the DSP. So music keeps
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
 count that the driver echoes; the console waits only if the driver has not yet taken
 the command before. `spc/tests.rs` runs the driver on an emulated sound processor and
-compares all voices after every tick with what `prelude/sound.rv` plays.
+compares all voices after every tick with what `prelude/sound.rv` plays. A step is a
+byte, and so are up to 11 rests or 12 holds that follow each other (`spc/score.rs`):
+that takes a third off the songs of Emberfall, and leaves room for better recordings.
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
 library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
