@@ -31,6 +31,7 @@ import logo  # noqa: E402
 import night  # noqa: E402
 import rime  # noqa: E402
 import room  # noqa: E402
+import ship  # noqa: E402
 import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
@@ -45,8 +46,8 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
-          **streets.THINGS, **wayside.THINGS, **rime.THINGS}
-FILLED = {**room.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
+          **streets.THINGS, **wayside.THINGS, **rime.THINGS, **ship.THINGS}
+FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "green_ground": functools.partial(ground.land, "green"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **wayside.SURFACES,

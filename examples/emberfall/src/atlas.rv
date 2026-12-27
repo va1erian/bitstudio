@@ -21,13 +21,14 @@ let DOT_PIN: u8 = 3;
 
 // Where each area is on the painting, in the order of `Area`: a new one costs a line of each.
 // Whoever is in a house is at its door, so `House` has no place of its own.
-let ATLAS_X: [i16; 16] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236];
-let ATLAS_Y: [i16; 16] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86];
+let ATLAS_X: [i16; 17] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 150];
+let ATLAS_Y: [i16; 17] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 118];
 
-let AREA_NAMES: [text; 16] = [
+let AREA_NAMES: [text; 17] = [
     "Emberfall", "", "The wyrm's cave", "The mountains", "The castle", "Saltmere",
     "The Gate Road", "The Toll Bridge", "The East Road", "The Old Shrine", "The King's Landing", "The King's Landing",
     "The Frozen Pier", "The Lake", "The Watchtower", "The Watchtower",
+    "At sea",
 ];
 
 // The seven cities.
@@ -252,28 +253,34 @@ fn hurried(frames: u16) -> bool {
 // The spark goes from one area to another, and the line behind it bends to the north, by up
 // to `pull`, before somebody bends it back. The screen is dark after it.
 fn voyage(from: Area, to: Area, pull: i16) {
-    if !go_along(from, to, pull) { hurried(40); }
+    if !go_along(from, to, pull, 0, STEPS) { hurried(40); }
     end_chart();
 }
 
-// The voyage itself. Says whether the player has seen enough.
-fn go_along(from: Area, to: Area, pull: i16) -> bool {
+// The voyage itself, or only its steps from `first` to `last`; those before are there already.
+// Says whether the player has seen enough.
+fn go_along(from: Area, to: Area, pull: i16, first: i16, last: i16) -> bool {
     unroll();
     chart.dots = 0;
     spark_at(from);
     chart.ring = to as i16;
+    for step in 1..first + 1 { sail_a_step(from, to, pull, step); }
     lights_on();
     // The A that chose the voyage does not end it.
     wait(1);
     let mut seen = hurried(30);
-    for step in 1..STEPS + 1 {
+    for step in first + 1..last + 1 {
         if seen { break; }
-        if step & 1 == 1 { leave_dot(); }
-        put_spark(0, between(ATLAS_X[from], ATLAS_X[to], step), between(ATLAS_Y[from], ATLAS_Y[to], step) - bent(pull, step));
+        sail_a_step(from, to, pull, step);
         if step & 7 == 0 { play(BLIP); }
         seen = hurried(STEP_FRAMES);
     }
     seen
+}
+
+fn sail_a_step(from: Area, to: Area, pull: i16, step: i16) {
+    if step & 1 == 1 { leave_dot(); }
+    put_spark(0, between(ATLAS_X[from], ATLAS_X[to], step), between(ATLAS_Y[from], ATLAS_Y[to], step) - bent(pull, step));
 }
 
 fn end_chart() {
@@ -317,7 +324,7 @@ fn show_gathering() {
 
 // Chapter 2: the ember comes home, and the flame of Emberfall lights up with it.
 fn show_way_home() {
-    go_along(Area::Cave, Area::Village, 0);
+    go_along(Area::Cave, Area::Village, 0, 0, STEPS);
     spark_at(Area::Village);
     chart.ring = -1;
     chart.hearth[Town::Emberfall] = Hearth::Lit;

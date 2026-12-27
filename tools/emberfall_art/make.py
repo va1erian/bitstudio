@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE.parent / "clay"))
 import atlas
 import castle
 import cave
+import deck
 import effects
 import farm
 import green
@@ -61,6 +62,7 @@ AREAS = {
     "lake": (snow.LAKE, FROST, HARBOUR),
     "watchtower": (snow.WATCHTOWER, FROST, HARBOUR),
     "cellar": (snow.CELLAR, FROST, HARBOUR),
+    "deck": (deck, FROST, HARBOUR),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
@@ -111,7 +113,7 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "pins": atlas.pins(), "ring": atlas.rings()}
+             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings()}
     atlas.save_atlas()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():

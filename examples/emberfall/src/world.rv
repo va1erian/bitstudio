@@ -17,6 +17,7 @@ let SHORE = tiles("gfx/shore.png");
 // Of the Frozen Pier, the Lake and the cellar.
 let FROZEN = tiles("gfx/frozen.png");
 let WATCHTOWER = tiles("gfx/watchtower.png");
+let DECK = tiles("gfx/deck.png");
 // The fireplace of a house where no fire burns.
 let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
@@ -61,6 +62,7 @@ let ON_EAST_ROAD = stage(EAST_ROAD, HEROES, THINGS, DIE);
 let AT_RUINS = stage(RUINS, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let AT_LANDING = stage(SHORE, HEROES, DEN_FOLK, THINGS, DIE);
 let IN_FROSTMARK = stage(FROZEN, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_DECK = stage(DECK, HEROES, DEN_FOLK, FOAM, EFFECTS);
 let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, THINGS, GLIMMER, DIE);
 
 let VILLAGE_MAP = map("maps/village.map");
@@ -79,6 +81,7 @@ let FROZEN_PIER_MAP = map("maps/frozen_pier.map");
 let LAKE_MAP = map("maps/lake.map");
 let WATCHTOWER_MAP = map("maps/watchtower.map");
 let CELLAR_MAP = map("maps/cellar.map");
+let DECK_MAP = map("maps/deck.map");
 
 // In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
 // and `Haven` that of Saltmere. The landing is there twice, at high
@@ -86,37 +89,37 @@ let CELLAR_MAP = map("maps/cellar.map");
 enum Area {
     Village, House, Cave, Mountains, Castle, Haven,
     GateRoad, TollBridge, EastRoad, OldShrine, Landing, LandingLow,
-    FrozenPier, Lake, Watchtower, Cellar,
+    FrozenPier, Lake, Watchtower, Cellar, Deck,
 }
 
 // How many areas there are.
-let AREAS: u8 = 16;
+let AREAS: u8 = 17;
 
-let AREA_MAPS: [map; 16] = [
+let AREA_MAPS: [map; 17] = [
     VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, HAVEN_MAP,
     GATE_ROAD_MAP, TOLL_BRIDGE_MAP, EAST_ROAD_MAP, OLD_SHRINE_MAP, LANDING_MAP, LANDING_LOW_MAP,
-    FROZEN_PIER_MAP, LAKE_MAP, WATCHTOWER_MAP, CELLAR_MAP,
+    FROZEN_PIER_MAP, LAKE_MAP, WATCHTOWER_MAP, CELLAR_MAP, DECK_MAP,
 ];
-let AREA_STAGES: [stage; 16] = [
+let AREA_STAGES: [stage; 17] = [
     IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_HAVEN,
     ON_GATE_ROAD, AT_RUINS, ON_EAST_ROAD, AT_RUINS, AT_LANDING, AT_LANDING,
-    IN_FROSTMARK, IN_FROSTMARK, AT_WATCHTOWER, IN_FROSTMARK,
+    IN_FROSTMARK, IN_FROSTMARK, AT_WATCHTOWER, IN_FROSTMARK, ON_DECK,
 ];
-let AREA_SONGS: [music; 16] = [
+let AREA_SONGS: [music; 17] = [
     VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, HAVEN_SONG,
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
-    COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
+    COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG, SEA_SONG,
 ];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 16] = [
+let AREA_ENTER: [script; 17] = [
     enter_village, none, enter_cave, enter_mountains, enter_castle, enter_haven,
     none, none, none, enter_old_shrine, none, none,
-    enter_frostmark, none, none, none,
+    enter_frostmark, none, none, none, enter_deck,
 ];
-let AREA_LEAVE: [script; 16] = [
+let AREA_LEAVE: [script; 17] = [
     leave_village, none, leave_cave, none, none, none,
     none, none, none, none, none, none,
-    none, none, none, none,
+    none, none, none, none, none,
 ];
 
 enum View { Nothing, Explore, Fight, Atlas }
@@ -320,6 +323,7 @@ fn area_tile(cell: i16) -> tile {
         Area::Landing | Area::LandingLow => SHORE.at(cell),
         Area::FrozenPier | Area::Lake | Area::Cellar => FROZEN.at(cell),
         Area::Watchtower => WATCHTOWER.at(cell),
+        Area::Deck => DECK.at(cell),
     }
 }
 

@@ -194,6 +194,10 @@ impl Bot {
     fn sail(&mut self, pier: Place, towards: Button, to: Area) {
         while self.state.area != to {
             self.act_at(pier, towards);
+            // On the first voyage she stops at sea.
+            if self.state.area == Area::Deck {
+                self.act_at(RUDDER, Button::Left);
+            }
         }
     }
 

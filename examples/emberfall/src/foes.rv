@@ -249,7 +249,7 @@ fn is_safe(area: Area) -> bool {
     match area {
         Area::Village | Area::House | Area::Castle | Area::Haven => true,
         // Beyond the sea one sees them coming: see `lights.rv`.
-        Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar => true,
+        Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar | Area::Deck => true,
         _ => false,
     }
 }

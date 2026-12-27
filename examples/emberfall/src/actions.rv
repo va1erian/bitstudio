@@ -29,6 +29,8 @@ enum Flag {
     SledgeFound,
     // What the map of the world shows: see `atlas.rv`.
     SeenSaltmere, SeenOldShrine, HeardOfCities,
+    // On the first voyage.
+    HeldTheRudder,
 }
 
 // Room for every `Flag`.

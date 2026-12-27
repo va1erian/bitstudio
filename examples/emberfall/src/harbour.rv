@@ -49,6 +49,10 @@ let PULL: i16 = 26;
 
 // Takes the party to another pier.
 fn sail_to(harbour: i16) {
+    if !is(Flag::HeldTheRudder) {
+        voyage_with_deck(harbour);
+        return;
+    }
     voyage(here, HARBOUR_AREA[harbour], PULL);
     warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
 }

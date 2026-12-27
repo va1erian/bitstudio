@@ -15,6 +15,7 @@
 // sparks.rv   what flies in a fight: embers, sparks and numbers
 // panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
+// deck.rv     the deck of the boat, and the rudder
 // den.rv      the dice den, a game for gold
 // dice.rv     odd dice, and who carries them
 // foes.rv     the monsters and where they live
