@@ -62,5 +62,6 @@ thing way 224 0 to=landing_to_gate_road wide=4
 thing sight 288 128 says=landing_sign
 thing sight 224 192 says=pier_lamp
 thing sight 272 304 says=board high=2
-thing someone 240 272 look=DEN_FOLK row=2 says=old_tam dir=Dir::Right after=Flag::HasBoat
+thing someone 240 272 look=ROAD_FOLK row=0 says=old_tam dir=Dir::Right after=Flag::HasBoat
 thing treasure 32 192 flag=Flag::ChestWorld4 item=Item::Axe
+thing someone 208 240 look=ROAD_FOLK row=2 says=ilka_at_the_landing after=Flag::OsterDone until=Flag::IlkaThrice

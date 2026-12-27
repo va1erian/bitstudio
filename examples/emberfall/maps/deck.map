@@ -38,7 +38,7 @@ map 48 36
 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96
 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96
 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96 95 96
-thing someone 80 160 look=DEN_FOLK row=2 says=tam_at_sea dir=Dir::Right
+thing someone 80 160 look=ROAD_FOLK row=0 says=tam_at_sea dir=Dir::Right
 thing sight 288 144 says=at_the_bow
 thing sight 80 128 says=at_the_bench wide=2
 thing sight 144 128 says=at_the_bench wide=2

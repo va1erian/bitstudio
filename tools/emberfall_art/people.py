@@ -5,7 +5,7 @@ import numpy as np
 
 from develop import MIXED_LARGE, person
 from space import (BRIGHT_FOLK, BRIGHT_HOSTS, CAMP, CASTLE_FOLK, DEN_FOLK, FIGHT, FINN_COLD, GUEST, HAVEN_FOLK, HEROES, HOUSE_FOLK, LENT,
-                   MONSTERS, OSTER_FOLK, OSTER_HOSTS, STILL, VILLAGE_FOLK, WALK)
+                   MONSTERS, OSTER_FOLK, OSTER_HOSTS, ROAD_FOLK, STILL, VILLAGE_FOLK, WALK)
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
@@ -48,6 +48,7 @@ def sheets():
         # Finn in his shirt, and one of those whom he has dressed.
         "infirmary": np.vstack([walking(who, views[:-1]) for who in (FINN_COLD, "miner")]),
         "den_folk": np.vstack([walking(who, views[:-1]) for who in DEN_FOLK]),
+        "road_folk": np.vstack([walking(who, views[:-1]) for who in ROAD_FOLK]),
         "captain": walking("captain", views[:-1]),
         "bandit": walking("bandit", views[:-1]),
         "castle_folk": castle_folk(views[:-1]),

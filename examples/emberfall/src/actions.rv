@@ -41,6 +41,8 @@ enum Flag {
     ChestSlag1, ChestSlag2, ChestOster1, ChestOster2, ChestMine1, ChestMine2, ChestMine3, ChestMine4,
     // Chapter 3: Jorun's son is ashore.
     BoyHome,
+    // The youngest of the Collectors: see `collectors.rv`.
+    IlkaOnce, IlkaTwice, IlkaThrice,
 }
 
 // Room for every `Flag`.

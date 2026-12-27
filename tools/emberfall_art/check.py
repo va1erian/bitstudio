@@ -40,7 +40,7 @@ STAGES = {
     "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
     "cavern": (["cavern", "wisp", "golem", "spider", *PARTY], [STONE, BEASTS]),
-    "frostmark": (["frozen", "heroes", "den_folk", "things", "glimmer", *SAVES], [FROST, HARBOUR]),
+    "frostmark": (["frozen", "heroes", "road_folk", "things", "glimmer", *SAVES], [FROST, HARBOUR]),
     "watchtower": (["watchtower", "heroes", "things", "glimmer"], [FROST, HARBOUR]),
     "haven": (["haven", "heroes", "haven_folk", "things"], [FROST, HARBOUR]),
     "tundra": (["tundra", "wolf", "shade", "yeti", *PARTY], [AURORA, BEASTS]),

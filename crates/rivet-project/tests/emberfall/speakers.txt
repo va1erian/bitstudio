@@ -4,6 +4,7 @@ Bede
 Bran
 Captain Ysra
 Cinder
+Collector
 Cook
 Dell
 Dora
@@ -19,6 +20,7 @@ Harbourmaster
 Hilde
 Hob
 Ida
+Ilka
 Ilse
 Jackdaw
 Jorun

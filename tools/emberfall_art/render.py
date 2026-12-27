@@ -19,6 +19,7 @@ import chill  # noqa: E402
 import crags  # noqa: E402
 import critters  # noqa: E402
 import depths  # noqa: E402
+import dress_hand  # noqa: E402
 import dress_peaks  # noqa: E402
 import frost  # noqa: E402
 import frostscape  # noqa: E402
@@ -68,7 +69,7 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES}
-BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES,
+BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **dress_hand.BODIES, **chill.BODIES,
           **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES}
 SMALL = {**treasure.PROPS, **machines.PROPS}
 
