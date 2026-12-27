@@ -28,6 +28,7 @@ mod program;
 mod prune;
 mod raster;
 mod recorded;
+mod screens;
 pub mod settings;
 mod sound;
 mod space;

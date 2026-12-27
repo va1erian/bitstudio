@@ -1,8 +1,8 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
 use rivet_mir::space::Space;
+use rivet_mir::{Kind, Target};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS, space};
 use crate::op::{Limits, Op};
@@ -130,7 +130,8 @@ impl Image {
                 format!("stage {number} is malformed")
             })?;
         }
-        let tiles = if assets.stages.is_empty() {
+        // Rooms for frames are empty at first, so `tiles` need not reach that far.
+        let tiles = if assets.stages.is_empty() && assets.streams.is_empty() {
             bytes / TILE_BYTES
         } else {
             VIDEO_TILES
@@ -146,6 +147,9 @@ impl Image {
                 format!("sprite {number} is malformed")
             })?;
         }
+        check(assets.has_valid_streams(Target::Pc, VIDEO_TILES), || {
+            "the frames of a sprite are malformed".into()
+        })?;
         Ok(())
     }
 }

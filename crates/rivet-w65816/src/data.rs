@@ -4,13 +4,14 @@ mod stages;
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage};
+use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage, Stream};
 use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
 use crate::canvas;
 use crate::codegen::table_label;
 use crate::spc::Image;
+use crate::streams;
 
 /// The tiles sprites can show.
 pub(crate) const SPRITE_TILES: usize = 512;
@@ -48,7 +49,7 @@ fn block(label: &str, directive: &str, values: impl Iterator<Item = u32>) -> Str
     out
 }
 
-fn bytes(label: &str, data: &[u8]) -> String {
+pub(crate) fn bytes(label: &str, data: &[u8]) -> String {
     block(label, "    .byte", data.iter().map(|&b| b.into()))
 }
 
@@ -70,7 +71,7 @@ fn tables(program: &Program) -> impl Iterator<Item = String> + '_ {
 }
 
 /// The sprite metadata, in the layout `runtime/sprite.s` documents.
-fn sprites(images: &[SpriteImage]) -> Result<String, String> {
+fn sprites(images: &[SpriteImage], streams: &[Stream], records: &[u16]) -> Result<String, String> {
     let mut words_out = vec![0u16; images.len() * 8];
     for (i, image) in images.iter().enumerate() {
         let pieces = image.frames.first().map_or(0, Vec::len);
@@ -95,12 +96,15 @@ fn sprites(images: &[SpriteImage]) -> Result<String, String> {
                 ]);
             }
         }
-        words_out[i * 8..i * 8 + 5].copy_from_slice(&[
+        let stream = streams.iter().find(|s| usize::from(s.image) == i);
+        let shown = stream.map_or(image.frames.len(), |s| s.frames.len());
+        words_out[i * 8..i * 8 + 6].copy_from_slice(&[
             image.width.into(),
             image.height.into(),
             pieces as u16,
             (frame_table * 2) as u16,
-            image.frames.len() as u16,
+            shown as u16,
+            records[i],
         ]);
         if words_out.len() > 0x7000 {
             return Err("too much sprite data".into());
@@ -220,13 +224,17 @@ pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Bl
     );
     constants.push_str(&canvas::constants(assets)?);
     constants.push_str(&sound.constants());
+    let streams = streams::streams(assets, usize::from(GLOBALS))?;
+    constants.push_str(&streams::constants(assets, usize::from(GLOBALS)));
     // Number 0 is silence.
     let places = |label: &str, places: &[u16]| {
         words(label, std::iter::once(0).chain(places.iter().copied()))
     };
     let mut blocks = Vec::new();
     let letters = bytes("letter_pictures", &lettering.pictures);
-    blocks.extend(all(Kind::Pictures, [letters, sprites(&assets.sprites)?]));
+    let sprites = sprites(&assets.sprites, &assets.streams, &streams.records)?;
+    blocks.extend(all(Kind::Pictures, [letters, sprites]));
+    blocks.extend(all(Kind::Pictures, streams.blocks));
     let sounds = [
         bytes("spc_blob", &sound.bytes),
         places("effect_places", &sound.effects),

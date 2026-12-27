@@ -162,6 +162,16 @@ let FOREST = stage(TREES, WOLF, HERO);
 let CASTLE = stage(WALLS, GUARD, HERO);
 ```
 
+- Say how many different frames of an image are on the screen at once, if it has many. The
+  hero may have 28, but is seen in one of them, so room for two is plenty:
+
+```text
+let HERO = image("gfx/hero.png", 24, 32, 2);
+```
+
+`rivet size`, or [**Memory**](ide.md#how-big-the-game-is) in the app, lists the pictures
+that take the most room.
+
 [Emberfall](../../examples/emberfall) has large scenes thanks to stages. The rules
 are in [the language](../language.md#assets).
 
