@@ -12,8 +12,8 @@
 //! | `$2000-$47FF` | the runtime's buffers |
 //! | `$4800-$FFFF` | the state of streamed sprites, globals |
 //!
-//! Bank `$7F` begins with the tiles that letters are drawn into, the canvas and the
-//! values of single lines. Arrays that do not fit in `$7E` go behind them, smallest
+//! Bank `$7F` begins with the tiles that letters are drawn into and what belongs to
+//! their layer, the canvas and the values of single lines. Arrays that do not fit in `$7E` go behind them, smallest
 //! first in `$7E`.
 //!
 //! Without recursion every local can have a fixed address. Two functions may
@@ -24,7 +24,7 @@ mod locals;
 use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
 
-use crate::{BuildError, canvas, streams};
+use crate::{BuildError, canvas, letters, streams};
 
 pub(crate) const HAL_ARGS: u16 = 0x00;
 pub(crate) const MATH_A: u16 = 0x10;
@@ -103,7 +103,7 @@ impl Allocation {
         // to be read often.
         let mut order: Vec<usize> = (0..program.globals.len()).collect();
         order.sort_by_key(|&i| (program.globals[i].len.is_some(), size(i)));
-        let letters = 32 * u32::from(program.assets.lettering.tiles);
+        let letters = letters::ram(&program.assets.lettering);
         let lines = letters + canvas::ram(program.assets.canvas);
         let has_lines = !program.assets.lines.is_empty();
         let far_arrays = lines + if has_lines { LINE_BYTES } else { 0 };

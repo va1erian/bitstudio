@@ -19,10 +19,10 @@ rt_draw_letter:
     sta.w LETTERS_TO
 @before:
     lda.b HAL0
-    jsr.w times_32
+    jsr.w letter_offset
     tay
     lda.b HAL1
-    jsr.w times_32
+    jsr.w letter_offset
     tax
     phb
     pea #$7F7F
@@ -63,8 +63,14 @@ rt_draw_letter:
     plb
     rtl
 
+; Where number A is among the tiles of letters, or their pictures.
+letter_offset:
+; if letter layer
+    bra times_16        ; they have two planes
+; end if
 times_32:
     asl
+times_16:
     asl
     asl
     asl
@@ -225,12 +231,12 @@ upload_letters:
     sta.l $7E0000+LETTERS_LATE
     txa
 @send:
-    jsr.w times_32
+    jsr.w letter_offset
     sta $4305
     lda #$1801          ; two registers, to $2118
     sta $4300
     lda.b T0
-    jsr.w times_32
+    jsr.w letter_offset
     pha
     clc
     adc #LETTER_RAM
@@ -238,7 +244,7 @@ upload_letters:
     pla
     lsr
     clc
-    adc #LETTER_FIRST*16
+    adc #LETTER_VRAM
     sta $2116
     sep #$20
     .a8

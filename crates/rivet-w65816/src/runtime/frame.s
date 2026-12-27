@@ -71,7 +71,12 @@ rt_end_frame:
     lda.l $7E0000+LETTERS_LATE
     bne @rows_done
     jsr.w upload_cells
+; if no letter layer
     jsr.w upload_rows
+; end if
+; if letter layer
+    jsr.w upload_all_rows
+; end if
 @rows_done:
     jsr.w read_pads
     plb
@@ -98,7 +103,8 @@ rt_end_frame:
     stx.w CANVAS_FREE   ; from here on, the interrupt may use the scratch words
     rtl
 
-; Colours 0-63 as background palettes 0-3 and as sprite palettes 0-3.
+; Colours 0-63 as background palettes 0-3 and as sprite palettes 0-3. With a layer for
+; letters they are background palettes 4-7, and the first four colours those of letters.
 upload_palette:
     stz.b CG_DIRTY
     lda #$2200          ; one register, to $2122
@@ -109,7 +115,13 @@ upload_palette:
     .a8
     lda #$7E
     sta $4304
+; if no letter layer
     lda #$00
+; end if
+; if letter layer
+    jsr.w upload_letter_colours
+    lda #$40
+; end if
     jsr.w palette_half
     lda #$80
     jsr.w palette_half
@@ -140,6 +152,16 @@ upload_scroll:
     sta $210E
     lda.b SCROLL+7
     sta $210E
+; if letter layer
+    lda.b SCROLL+4      ; the letters go with the front layer
+    sta $2111
+    lda.b SCROLL+5
+    sta $2111
+    lda.b SCROLL+6
+    sta $2112
+    lda.b SCROLL+7
+    sta $2112
+; end if
     lda.b SCROLL
     sta $210F
     lda.b SCROLL+1

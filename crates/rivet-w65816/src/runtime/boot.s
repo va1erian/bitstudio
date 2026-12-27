@@ -61,7 +61,12 @@ boot:
 
     ; Video mode 1, 64x32 maps at $4000 (BG1) and $4800 (BG2), sprites 8x8 and
     ; 16x16 with tiles at $6000; BG1, BG2 and sprites shown.
+; if no letter layer
     lda #$01
+; end if
+; if letter layer
+    lda #$09            ; what is over sprites in BG3 is over everything
+; end if
     sta $2105
     lda #$41
     sta $2107
@@ -70,7 +75,16 @@ boot:
     stz $210B
     lda #$03
     sta $2101
+; if no letter layer
     lda #$13
+; end if
+; if letter layer
+    lda #$59            ; BG3 for letters: its map at $5800, its tiles at $5000
+    sta $2109
+    lda #$05
+    sta $210C
+    lda #$17
+; end if
     sta $212C
 
     lda #$7E
@@ -104,6 +118,10 @@ boot:
     sta.b CG_DIRTY
     lda #64             ; the front layer goes first
     sta.w ROW_NEXT
+; if letter layer
+    lda #$1000
+    sta.w LETTERS_NONE
+; end if
     jsl init_globals
     jsl rt_sound_init
 ; if lines

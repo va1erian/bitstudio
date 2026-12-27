@@ -1,7 +1,7 @@
 // The pages of the menu that are about the story: Bran's notebook, and what the party talks
 // about at the fire.
 
-// A line through words, with nothing around it.
+// A line behind words, with nothing around it.
 let STRIKE = tiles("gfx/strike.png");
 
 let DEBT_ROWS: i16 = 6;
@@ -51,8 +51,8 @@ fn menu_notes() {
     show_menu();
 }
 
-// The page covers the fire, and nobody is at it: what is struck out is written behind the
-// sprites. Without them a Mega Drive has room for the letters of a full page.
+// The page covers the fire, and nobody is at it: the line that rules off a debt lies on
+// paper behind the sprites. Without them a Mega Drive has room for the letters of a full page.
 fn open_page() {
     dark = true;
     screen.fade(0);
@@ -125,18 +125,15 @@ fn write_aim() {
     }
 }
 
-// A debt that was paid is written behind the line through it.
+// A debt that was paid is ruled off: a line runs behind its words to the edge of the page.
 fn draw_debt(debt: i16, y: i16) {
     let x = LEFT + 3;
-    if owed[debt] != Owed::Paid {
-        label(x, y, DEBT_LINES[debt]);
-        return;
-    }
-    back.fill(x, y, 27, LINE, PAPER);
-    back.write(x * 8, y, DEBT_LINES[debt]);
+    label(x, y, DEBT_LINES[debt]);
+    if owed[debt] != Owed::Paid { return; }
     let wide = (DEBT_LINES[debt].width() + 7) / 8;
-    front.fill(corner.x + x, corner.y + y, wide, LINE, blank);
-    front.fill(corner.x + x, corner.y + y, wide, 1, STRIKE.at(0).over());
+    back.fill(x - 1, y, 28, 1, PAPER);
+    put(x - 1, y, STRIKE.at(0));
+    fill(x + wide, y, 27 - wide, 1, STRIKE.at(0));
 }
 
 fn put_page_cursor(at: i16, look: tile) { put(LEFT + 1, FIRST_DEBT_Y + at * LINE, look); }

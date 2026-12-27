@@ -1,6 +1,6 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, PC_TILES, SpriteImage, Stage};
 use rivet_mir::space::Space;
 use rivet_mir::{Kind, Target};
 
@@ -11,7 +11,7 @@ use crate::op::{Limits, Op};
 const MAX_TILES: usize = 1 << 16;
 /// The tiles of the PC's video memory. Sprite pieces of a program without
 /// stages may lie beyond: all its tiles are then video memory.
-pub(crate) const VIDEO_TILES: usize = 2048;
+pub(crate) const VIDEO_TILES: usize = PC_TILES;
 /// The tiles a playfield cell can show.
 const CELL_TILES: usize = 1024;
 /// The bytes of one tile.
@@ -130,8 +130,7 @@ impl Image {
                 format!("stage {number} is malformed")
             })?;
         }
-        // Rooms for frames are empty at first, so `tiles` need not reach that far.
-        let tiles = if assets.stages.is_empty() && assets.streams.is_empty() {
+        let tiles = if assets.stages.is_empty() && assets.has_all_tiles() {
             bytes / TILE_BYTES
         } else {
             VIDEO_TILES

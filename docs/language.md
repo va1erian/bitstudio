@@ -371,12 +371,16 @@ with such a font, and nothing else belongs right below a line.
 `front.text` leaves tails out.
 
 These letters are drawn into the tiles set aside for them, as many as `letters`
-says. They take room from the other tiles, of which a playfield has 1024 on PC and Super Nintendo. A tile belongs to the cell a
+says. On a Mega Drive they take room from the other tiles. PC and Super Nintendo have memory
+for them beside the 1024 tiles of the playfields, the latter for 255 and under two
+conditions: the font has at most three colours besides clear, and the
+program never writes on `back`, nor uses `front.get` together with `back.put` or `back.fill`,
+which could bring a letter there. Else they take room from those tiles there, too. A tile belongs to the cell a
 letter was written to and is free again when that cell shows something else, so
 clear a text as any other, with `fill`. Count one for each 8 pixels of text on the
 screen, and one or two for each tail; when all are taken, the oldest text loses its tiles to the new one.
 
-A [stage](#assets) whose pictures need the room takes some of these tiles, and has
+Where letters take room from other tiles, a [stage](#assets) whose pictures need it takes some of these, and has
 fewer to draw letters into; one that leaves none is an error. A stage forgets the
 letters drawn before it, so call `screen.stage` first and write after it. The tiles
 of `front.text` are only in video memory if the program uses `text`, `number` or

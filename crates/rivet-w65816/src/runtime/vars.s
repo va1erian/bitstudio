@@ -66,5 +66,7 @@ CANVAS_STARVED = $2382  ; nonzero if frames left the canvas next to nothing (str
 LISTED_FRONT = $2330    ; a word per row: not 0 if a cell of it is in CELLS,
 LISTED_BACK = $23B0     ; or came when that was full
 CELLS = $2400           ; up to 256 changed cells to send
+LETTER_CELLS = $2384    ; how many cells of the letters' layer show one (layer.s),
+LETTERS_NONE = $2386    ; and $1000 if none does, else 0
 LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
 MAP = $2800             ; layer 0 (4 KiB), then layer 1

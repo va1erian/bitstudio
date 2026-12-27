@@ -41,7 +41,8 @@ cell_offset:
     rts
 
 ; Row and offset are worked out as in `cell_offset`: a call would be 7% of this.
-; Each layer has a way of its own to the list, which saves another test.
+; Each layer has a way of its own to the list, which saves another test. With a layer for
+; letters, pictures in the front layer cost next to nothing as long as there are none.
 rt_set_cell:
     lda.b HAL2
     and #$001F
@@ -65,8 +66,15 @@ rt_set_cell:
     ora #$1000
     tax
     lda.b HAL3
+; if letter layer
+    bit.w LETTERS_NONE
+    beq @letters        ; not a picture, or there are letters
+; end if
     cmp.w MAP,x
     beq @same           ; nothing to upload
+; if letter layer
+@front:
+; end if
     sta.w MAP,x
     txa
     lsr                 ; X is even: the carry is clear from here on
@@ -99,6 +107,23 @@ rt_set_cell:
     lda #CELLS_FULL+4
     sta.w CELLS_END
     rtl
+; if letter layer
+@letters:               ; most cells have none and get none: no call for those
+    bit #$13FF
+    beq @blank
+    bit #$1000
+    beq @split
+@blank:
+    lda.l FRONT_LETTERS,x
+    beq @apart
+@split:
+    jsr.w split_cell
+@apart:
+    lda.b HAL3
+    cmp.w MAP,x
+    bne @front
+    rtl
+; end if
 
 ; Row HAL2 of layer HAL0 has changed.
 mark_row:
@@ -133,6 +158,13 @@ dirty_high:
 rt_get_cell:
     jsr.w cell_offset
     lda.w MAP,x
+; if letter layer
+    bne @there
+    cpx #$1000
+    bcc @there          ; of the back layer, and 0
+    lda.l FRONT_LETTERS,x
+@there:
+; end if
     rtl
 
 ; Before the blank: if there were more cells than the list holds, marks the rows of

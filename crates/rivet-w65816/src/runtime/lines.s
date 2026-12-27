@@ -4,7 +4,8 @@
 ;
 ; HDMA writes the registers between two lines by itself, also while a game is
 ; late (fullsnes, "SNES DMA and HDMA"). Channel 1 selects colour 0 again on every
-; line, 2 sends the colour, and 3 and 4 the scroll of the back and front layer.
+; line, 2 sends the colour, and 3 and 4 the scroll of the back and front layer; 5 is
+; there in a program with a layer for letters, and does the same as 4 for that.
 ; They run from line 0, the one before the picture, so the first value is for the
 ; first line shown. Channel 0 stays with the uploads.
 ;
@@ -16,7 +17,7 @@ HDMA_ON = $231E         ; what upload_rows stores at $420B: channel 0 for DMA,
 LINE_TABLE = $2320      ; per kind of value: twice the number of the table that
                         ; is not shown
 
-; Channels 1 to 4 for good; only where their lists are changes.
+; Channels 1 to LINE_CHANNELS for good; only where their lists are changes.
 lines_init:
     ldx #$0000
 @channel:
@@ -32,7 +33,7 @@ lines_init:
     clc
     adc #16
     tax
-    cmp #64
+    cmp #LINE_CHANNELS*16
     bne @channel
     lda #$0001
     sta.w HDMA_ON
@@ -210,6 +211,12 @@ show_lines:
     tax
     lda.l line_lists,x
     sta $4322,y
+; if letter layer
+    cpy #$0020
+    bne @no_letters
+    sta $4352           ; the letters go with the front layer
+@no_letters:
+; end if
     plx
     lda.l $7E0000+LINE_TABLE,x
     eor #$0002
@@ -232,9 +239,14 @@ show_lines:
     rts
 
 line_enable:            ; HDMA channels of each kind, in the high byte
+; if no letter layer
     .word $0600, $0800, $1000
+; end if
+; if letter layer
+    .word $0600, $0800, $3000
+; end if
 
-; The registers $43x0 to $43x7 of channels 1 to 4 (fullsnes, "SNES DMA and HDMA
+; The registers $43x0 to $43x7 of the channels from 1 on (fullsnes, "SNES DMA and HDMA
 ; Channel 0..7 Registers"): indirect tables; one byte, or two to one register;
 ; the register; the list; the bank of the values.
 line_channels:
@@ -246,6 +258,10 @@ line_channels:
     .res 8
     .byte $42, $0D, 0, 0, ^zero_list, 0, 0, $7F
     .res 8
+; if letter layer
+    .byte $42, $11, 0, 0, ^zero_list, 0, 0, $7F
+    .res 8
+; end if
 
 ; A list has its lines in two halves, as a count has 7 bits; bit 7 asks for a
 ; value on every line.

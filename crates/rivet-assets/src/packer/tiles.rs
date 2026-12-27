@@ -107,11 +107,13 @@ impl TilePlan {
         }
     }
 
-    /// The cells of the sheet when its first tile is number `first`.
-    pub fn set(&self, first: usize, target: Target) -> super::TileSet {
+    /// The cells of the sheet when its first tile is number `first`, and the first palette
+    /// is number `palettes`.
+    pub fn set(&self, first: usize, palettes: u16, target: Target) -> super::TileSet {
         let cell = |shown: &Shown| {
             shown.tile.map_or(0, |tile| {
-                target.cell((first + tile) as u16, shown.palette as u16) | shown.flips
+                let palette = palettes + shown.palette as u16;
+                target.cell((first + tile) as u16, palette) | shown.flips
             })
         };
         super::TileSet {

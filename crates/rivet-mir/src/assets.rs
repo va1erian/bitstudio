@@ -121,6 +121,17 @@ pub const LETTERS: usize = 96;
 /// memory in three vertical blanks.
 pub const MAX_LETTER_TILES: u16 = 256;
 
+/// The tiles of the PC's video memory: 1024 that playfields show, as many for sprites, and
+/// those for letters.
+pub const PC_TILES: usize = 2 * 1024 + MAX_LETTER_TILES as usize;
+
+/// The tiles of the layer that the Super Nintendo has for letters. The first is blank.
+pub const LETTER_LAYER_TILES: u16 = 256;
+
+/// The first palette of the pictures on a Super Nintendo whose letters have a layer of
+/// their own: that one can only use those before.
+pub const LETTER_LAYER_PALETTE: u16 = 4;
+
 /// What text with letters of their own width is drawn with. Empty in a program
 /// that has none.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -128,12 +139,17 @@ pub struct Lettering {
     /// The [`LETTERS`] as 32-byte tiles in the format of [`Assets::tiles`], each
     /// at the left edge of its tile, and then what hangs below the line of those
     /// that have such a tail, at most as many again. The first, the space, is nothing but
-    /// paper: the colour that letters stand on.
+    /// paper: the colour that letters stand on. With a `layer`, 16 bytes each: planar 2bpp.
     pub pictures: Vec<u8>,
     /// The first of the playfield tiles that letters are drawn into.
     pub first: u16,
     /// How many of those there are, at most [`MAX_LETTER_TILES`].
     pub tiles: u16,
+    /// On a Super Nintendo that shows letters in a layer of their own, which has its own
+    /// tiles: the entries of [`Assets::palette`] with their colours 1 to 3. The palettes
+    /// of all other cells then begin at [`LETTER_LAYER_PALETTE`], which tells them from
+    /// those of letters.
+    pub layer: Option<[u8; 3]>,
     /// The stage that leaves the fewest of them to letters, in a program with
     /// stages. It is for people: a built game does not carry it.
     pub tightest: Option<Tightest>,
@@ -296,6 +312,13 @@ impl Assets {
 }
 
 impl Assets {
+    /// Whether [`Assets::tiles`] has all of video memory, in a program without stages.
+    /// Rooms for frames and tiles for letters are empty at first, so it need not reach
+    /// that far.
+    pub fn has_all_tiles(&self) -> bool {
+        self.streams.is_empty() && self.lettering.tiles == 0
+    }
+
     /// The images with a [`Stream`] whose rooms are in stage `number`, or in the one
     /// that holds everything.
     pub fn streams_in(&self, number: usize) -> impl Iterator<Item = &SpriteImage> {

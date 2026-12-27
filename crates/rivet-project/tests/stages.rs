@@ -327,7 +327,7 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
     // loses that room to sheets that it does not even name.
     let manifest = "title = \"Test\"\n[font]\nletters = 200";
     // The letters have the last 200 tiles that a playfield can show, and the
-    // forest reaches 72 tiles into them.
+    // forest reaches 72 tiles into them. On a Super Nintendo only as some go to the back.
     for (target, cells) in [(Target::MegaDrive, 1536), (Target::Snes, 1024)] {
         let mut files = Unsaved::from([
             (MANIFEST.into(), manifest.into()),
@@ -362,7 +362,7 @@ fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
                 screen.stage(WOODS);
                 back.put(0, 0, FOREST0.at(0));
                 back.put(1, 0, SHARED.at(0));
-                front.write(0, 3, \"hello\");
+                back.write(0, 3, \"hello\");
             }}"
             );
             let built = common::game(&program, &files, target).footprint;

@@ -190,10 +190,12 @@ impl Target {
         }
     }
 
-    /// Encodes a playfield cell showing `tile` in `palette`.
+    /// Encodes a playfield cell showing `tile` in `palette`. A PC has 11 bits for the
+    /// tile, the last of them above the palette; there a Super Nintendo has 8 palettes.
     pub const fn cell(self, tile: u16, palette: u16) -> u16 {
         match self {
             Target::MegaDrive => tile | palette << 13,
+            Target::Pc => tile & 0x3FF | palette << 10 | (tile & 0x400) << 2,
             _ => tile | palette << 10,
         }
     }

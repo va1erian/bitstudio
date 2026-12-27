@@ -10,6 +10,7 @@ use rivet_syntax::{Site, Span};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared, Frames};
+use crate::letter_use::LetterUse;
 use crate::screens::Screens;
 use crate::types::Type;
 use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
@@ -64,17 +65,17 @@ pub struct Graphics {
 }
 
 /// Loads every asset and declares its name. The tiles of the font are only in
-/// video memory if the program `counts_letters`: puts them in cells.
+/// video memory if the program puts its letters in cells, which `uses` says.
 pub fn load<'a>(
     cx: &mut Context<'a>,
     trees: &'a [File],
     files: &dyn Files,
     options: &Options,
-    counts_letters: bool,
+    uses: LetterUse,
 ) -> Graphics {
     let mut packer = Packer::new(cx.target);
     let loaded = about(cx, "`[font]`", |cx| {
-        font(cx, &options.font, files, &mut packer, counts_letters)
+        font(cx, &options.font, files, &mut packer, uses)
     });
     let (font, widths, tails) = match loaded {
         Ok((id, own)) => (Some(id), letter_widths(&own), letter_tails(&own)),
@@ -283,14 +284,14 @@ fn font(
     wanted: &Font,
     files: &dyn Files,
     packer: &mut Packer,
-    counts_letters: bool,
+    uses: LetterUse,
 ) -> Checked<(TileSetId, Picture)> {
     let picture = font_picture(cx, wanted, files)?;
     let added = packer.tiles("the font", &picture);
     let id = asset_result(cx, MANIFEST, added)?;
     if let Some(tiles) = wanted.letters {
         cx.letter_tiles = letter_tiles(cx, MANIFEST, tiles)?;
-        let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
+        let added = packer.letters(id, &picture, cx.letter_tiles, uses.cells, !uses.back);
         asset_result(cx, MANIFEST, added)?;
     }
     Ok((id, picture))

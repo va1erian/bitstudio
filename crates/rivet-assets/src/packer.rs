@@ -10,7 +10,7 @@ mod sprites;
 mod tiles;
 
 use rivet_mir::Target;
-use rivet_mir::assets::Assets;
+use rivet_mir::assets::{Assets, LETTER_LAYER_PALETTE};
 
 use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
@@ -23,6 +23,9 @@ const MAX_SPRITES: usize = 256;
 
 /// The largest side of a sprite frame in pixels.
 const MAX_FRAME_SIDE: u32 = 64;
+
+/// The colours of the letters' layer, whose tiles have two planes.
+const LAYER_COLORS: usize = 3;
 
 /// A tile sheet added to a [`Packer`]: its index in [`Packed::tile_sets`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -76,6 +79,8 @@ struct LetterSheet {
     extents: Vec<Extent>,
     /// The tiles to draw them into.
     tiles: u16,
+    /// Whether they only ever go to the front layer.
+    front_only: bool,
 }
 
 /// A bitmap the program draws into.
@@ -161,12 +166,16 @@ impl Packer {
     ///
     /// With stages, `tiles` is the most: a stage that has less room for letters
     /// has fewer.
+    ///
+    /// The PC has tiles for letters beside the others. So does the Super Nintendo if they
+    /// are `front_only` and have at most three colours: then they get a layer.
     pub fn letters(
         &mut self,
         font: TileSetId,
         picture: &Picture,
         tiles: u16,
         shown: bool,
+        front_only: bool,
     ) -> Result<(), AssetError> {
         let sheet = &mut self.tile_sheets[font.0];
         if sheet.groups.colors.len() > 1 {
@@ -180,8 +189,27 @@ impl Packer {
             font,
             extents: letters::extents(picture),
             tiles,
+            front_only,
         });
         Ok(())
+    }
+
+    /// Whether letters are in a layer of their own.
+    fn has_letter_layer(&self) -> bool {
+        let fits = |letters: &LetterSheet| {
+            let colors = &self.tile_sheets[letters.font.0].groups.colors[0];
+            letters.front_only && colors.len() <= LAYER_COLORS
+        };
+        self.target == Target::Snes && self.letters.as_ref().is_some_and(fits)
+    }
+
+    /// The number of the first palette in the cells of pictures.
+    fn first_palette(&self) -> u16 {
+        if self.has_letter_layer() {
+            LETTER_LAYER_PALETTE
+        } else {
+            0
+        }
     }
 
     /// Adds a sprite sheet cut into frames of `width` x `height` (multiples of
