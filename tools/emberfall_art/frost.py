@@ -231,4 +231,4 @@ THINGS = {
     "dead_hearth": recolored(room.hearth, flame0=DARK, flame1=(0.05, 0.04, 0.05), flame2=(0.10, 0.09, 0.10)),
     "cold_house": recolored(yard.house, **COLD),
 }
-SURFACES = {f"{area}_ground": functools.partial(frozen, area) for area in ("snow", "haven")}
+SURFACES = {f"{area}_ground": functools.partial(frozen, area) for area in ("snow", "haven", "hearth")}

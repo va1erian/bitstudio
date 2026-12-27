@@ -23,7 +23,7 @@ CELL = 16
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
 SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "gallery", "engine_hall", "shaft",
-          "ballroom")
+          "ballroom", "still_street", "lantern_hall")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -57,7 +57,7 @@ HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
 STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb",
          "wall_hand", "salvager", "publican", "cormorant", "harbourmaster", "masked_vail", "masked_lady", "masked_lord", "usher",
-         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka")
+         "pitwoman", "cinder", "grell", "magpie", "ranger_cold", "collector", "ilka", "eira")
 HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
 # Who is met on the roads beyond the sea.
@@ -69,6 +69,9 @@ BRIGHT_HOSTS = ("quill", "mirren", "cousin")
 OSTER_FOLK = ("miner", "pitwoman", "cartboy")
 OSTER_HOSTS = ("cinder", "grell", "magpie")
 FINN_COLD = "ranger_cold"
+# Those in the streets of Hearthrow, and who waits at the top of the tower.
+STREET_FOLK = ("tace",)
+PLEDGE = "eira"
 # Whom a chapter lends a seat in a fight: see `guest.rv`.
 GUEST = "chief"
 # On whose seat the guest is.
@@ -92,6 +95,7 @@ MONSTERS = {
     "lamplighter_armed": ((64, 64), (33, 60), 30), "boar": ((64, 48), (28, 44), -58),
     "harbourmaster_armed": ((64, 64), (32, 61), -30),
     "rimer": ((48, 64), (24, 58), -24), "cold_engine_awake": ((96, 96), (48, 86), -8),
+    "sweeper": ((64, 64), (24, 60), -34), "vail_armed": ((64, 64), (26, 60), -30),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -229,6 +233,18 @@ SURFACES.update({
     "panelling": (96, 48), "cabin_wall": (96, 48), "dance_floor": (96, 96), "parquet": (96, 96), "bulkhead": (48, 48),
 })
 SURFACES.update({"sheer": (64, 64), "jetty": (48, 32), "paving": (64, 64), "cobbles": (32, 32)})
+# Hearthrow and the tower of ice: see `icework.py`.
+THINGS.update({
+    **{f"still_{who}": ((40, 44), (14, 36)) for who in ("man", "woman", "child", "old")},
+    "still_house": ((152, 112), (64, 104)), "still_brazier": ((64, 64), (24, 50)), "still_well": ((56, 64), (20, 52)),
+    "feast": ((112, 48), (52, 36)), "spire_gate": ((104, 136), (48, 132)), "ice_pillar": ((36, 44), (14, 36)),
+    "great_bell": ((96, 80), (40, 68)), "ice_mirror": ((56, 72), (20, 60)), "lift": ((56, 72), (20, 60)), "winch": ((44, 40), (14, 32)),
+    "small_bed": ((36, 56), (12, 48)), "coat_pegs": ((40, 48), (18, 44)), "flame_stand": ((40, 56), (14, 48)),
+    "empty_stand": ((40, 56), (14, 48)), "ledger_desk": ((56, 48), (20, 38)), "plain_door": ((48, 48), (22, 44)),
+    "lender": ((216, 96), (96, 84)), "great_hand": ((56, 40), (24, 30)), "low_table": ((68, 40), (28, 30)),
+})
+SURFACES.update({"ice_wall": (96, 96), "ice_edge": (96, 64), "ice_floor": (96, 96), "smooth_floor": (64, 64), "ice_steps": (48, 48),
+                 "warm_floor": (128, 96), "long_carpet": (32, 48)})
 
 
 CASTLE_FOLK = ("captain", "steward")
@@ -238,7 +254,7 @@ def people() -> list[str]:
     """The names of all renders of people."""
     folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
             *LOW_HOSTS, "wall_hand", *BALL_GUESTS[:-1], "vail",
-            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, "orsola", "lamplighter", "bandit", "chief", "boat")
+            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, *STREET_FOLK, PLEDGE, "orsola", "lamplighter", "bandit", "chief", "boat")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in (*HEROES, GUEST) for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in (*CAMP, (GUEST, 0, False), (GUEST, 0, True))]

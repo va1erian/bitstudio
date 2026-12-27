@@ -6,7 +6,7 @@ import numpy as np
 from develop import MIXED_LARGE, person
 from space import (BALL_GUESTS, BRIGHT_FOLK, BRIGHT_HOSTS, CAMP, CASTLE_FOLK, DEN_FOLK, FIGHT, FINN_COLD, GUEST,
                    HAVEN_FOLK, HEROES, HOUSE_FOLK, LENT, LOW_FOLK, LOW_HOSTS, MONSTERS, OSTER_FOLK, OSTER_HOSTS,
-                   ROAD_FOLK, STILL, VILLAGE_FOLK, WALK)
+                   PLEDGE, ROAD_FOLK, STILL, STREET_FOLK, VILLAGE_FOLK, WALK)
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
@@ -63,6 +63,8 @@ def sheets():
         "vail": walking("vail", views[:-1]),
         "orsola": walking("orsola", views[:-1]),
         "lamplighter": walking("lamplighter", views[:-1]),
+        "street_folk": np.vstack([walking(who, views[:-1]) for who in STREET_FOLK]),
+        "eira": walking(PLEDGE, views[:-1]),
         "campers": camping([(who, nods) for who, _, nods in CAMP]),
     }
 

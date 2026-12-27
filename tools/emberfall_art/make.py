@@ -24,12 +24,14 @@ import atlas
 import bright
 import castle
 import cave
+import dark
 import deck
 import effects
 import farm
 import glassroad
 import green
 import haven
+import hearthrow
 import house
 import lamphouse
 import low
@@ -51,8 +53,8 @@ import village
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import (BELOW, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
-                      SLAG, STONE, TOWN, fit)
+from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
+                      SLAG, SPIRE, STONE, TOWN, fit)
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -84,10 +86,14 @@ AREAS = {
     "low_harbour": (low, HULLS, BELOW),
     "cabin": (saloons.CABIN, HULLS, BELOW),
     "saloon": (saloons.SALOON, HULLS, BELOW),
+    "hearthrow": (hearthrow.HEARTHROW, SPIRE, GILDED),
+    "tower": (hearthrow.TOWER, SPIRE, GILDED),
+    "tower_gallery": (hearthrow.GALLERY, SPIRE, GILDED),
+    "tower_top": (hearthrow.TOP, SPIRE, ASHEN),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
-          "frozen": ("frozen_pier", "lake", "cellar")}
+          "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery")}
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
 
@@ -135,7 +141,8 @@ def main():
              "strike": effects.strike(), "draped": effects.draped(),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(),
-             "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
+             "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), "eye": dark.eye(),
+             "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "track": track.track(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites(), "gaze": saloons.gaze()}
     atlas.save_atlas()
