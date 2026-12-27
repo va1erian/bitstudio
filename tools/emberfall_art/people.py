@@ -11,10 +11,8 @@ from space import (BALL_GUESTS, BRIGHT_FOLK, BRIGHT_HOSTS, CAMP, CASTLE_FOLK, DE
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
 ROBED = ("mage",)
-
-
-# Who is never seen from behind, for the same reason.
-FACING = ("lamplighter",)
+# Who only takes steps towards us, for the same reason.
+TOWARDS_US = ("lamplighter",)
 # Who only ever looks at us.
 OF_ONE_LOOK = ("eskil",)
 
@@ -24,8 +22,8 @@ def walking(who, views):
     shown = ["side_step" if view == "side_other" and who in ROBED else view for view in views]
     if who in STILL:
         shown = [view.removesuffix("_step") for view in shown]
-    if who in FACING:
-        shown = [view.replace("back", "front") for view in shown]
+    if who in TOWARDS_US:
+        shown = [view if view == "front_step" else view.removesuffix("_step") for view in shown]
     if who in OF_ONE_LOOK:
         shown = ["front"] * len(views)
     return np.hstack([person(f"{who}-{view}") for view in shown])
@@ -127,7 +125,6 @@ def things():
         "ice_door": person("ice_door"),
         "valve": person("valve"),
         "bolts_cart": person("bolts_cart"),
-        "strongbox": np.hstack([person("box_shut"), person("box_open")]),
         "fire": np.hstack([person(f"fire{turn}") for turn in range(3)]),
     }
 

@@ -16,7 +16,7 @@ fn door_cormorant() { into_cabin(CORMORANTS); }
 
 fn into_cabin(which: i16) {
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::Cabin, 6, 10, Dir::Up);
 }
 

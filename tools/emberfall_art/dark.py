@@ -26,19 +26,23 @@ def circle(radius):
     return np.vstack([lower[::-1], lower])
 
 
-def tiles(dark):
-    """For each tile of a circle a number for what it shows: 0 is nothing but light."""
+def tiles(dark, known):
+    """For each tile of a circle a number for what it shows. New ones are added to those `known`."""
     shown = dark.reshape(ACROSS, 8, ACROSS, 8).swapaxes(1, 2).reshape(ACROSS ** 2, 64)
-    known = {bytes(64): 0}
     return np.array([known.setdefault(tile.tobytes(), len(known)) for tile in shown]).reshape(ACROSS, ACROSS)
 
 
 def circles():
-    """The picture of all circles, one below the other."""
-    dark = np.vstack([circle(radius) for radius in RADII])
+    """The picture of all tiles that there are in the circles. The first is nothing but light."""
+    known = {bytes(64): 0}
+    write_tables([tiles(circle(radius), known) for radius in RADII])
+    dark = np.vstack([np.frombuffer(tile, bool).reshape(8, 8) for tile in known])
+    # Rows of sixteen, and more than 256 tiles: up to there `rivet-assets` keeps a picture as it is,
+    # and mirrored tiles would not be shared.
+    rows = max(17, -(-len(known) // 16))
+    dark = np.vstack([dark, np.zeros((rows * 128 - len(dark), 8), bool)]).reshape(rows, 16, 8, 8).swapaxes(1, 2).reshape(rows * 8, 128)
     out = blank(dark.shape[1], dark.shape[0])
     out[dark] = ids("ink")[0]
-    write_tables([tiles(circle(radius)) for radius in RADII])
     return out
 
 
@@ -68,9 +72,9 @@ def write_tables(found):
     text = "\n".join([
         "// Written by tools/emberfall_art/dark.py: the circles of light, for `dark.rv`.",
         "",
-        "// Where a circle is nothing but light.",
-        f"let DUSK_LIGHT: [bool; {len(found) * ACROSS ** 2}] = [",
-        *("    " + ", ".join(str(tile == 0).lower() for tile in row) + "," for shown in found for row in shown),
+        "// Which tile of the picture each circle has where. 0 is nothing but light.",
+        f"let DUSK_TILES: [u8; {len(found) * ACROSS ** 2}] = [",
+        *("    " + ", ".join(str(tile) for tile in row) + "," for shown in found for row in shown),
         "];",
         "// In each row, the tiles that change when the light goes on by one tile: the first from the",
         "// middle on, and the one after the last. It is the same on the left of the middle. For each",

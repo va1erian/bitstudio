@@ -98,7 +98,8 @@ fn look_for_dark() {
     dark_here.size = light_size();
     let first = dark_here.size * CIRCLE_CELLS;
     for i in 0..CIRCLE_CELLS {
-        dusk[i] = if DUSK_LIGHT[first + i] { blank } else { DARK.at(first + i).over() };
+        let number = DUSK_TILES[first + i];
+        dusk[i] = if number == 0 { blank } else { DARK.at(number as i16).over() };
     }
     dark_here.rows = CIRCLE_WIDE;
     dark_here.x = leader[At].x + 8 >> 3;

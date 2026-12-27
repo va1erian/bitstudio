@@ -47,7 +47,8 @@ fn one_player_is_enough() {
     assert_eq!(orders_of(0), 1);
 }
 
-/// Foes that are caught from behind do not act in the first round, and then as always.
+/// Foes that are caught from behind do not act in the first round, and then as always. One
+/// round may see all of them miss, so they get a few.
 #[test]
 fn whoever_comes_from_behind_begins() {
     let is_hurt_at_once = |behind: bool| {
@@ -55,7 +56,9 @@ fn whoever_comes_from_behind_begins() {
             "for i in 0..2 {{ hero.hp[i] = 900; hero.most_hp[i] = 900; }}
             caught_from_behind = {behind}; begin_fight(Group::Tundra); enter_battle(Group::Tundra);
             for i in 0..2 {{ orders.what[i] = Order::Guard; }}
-            for i in 0..2 {{ play_round(); log(((hero.hp[0] + hero.hp[1]) < 1800) as i32); }}"
+            play_round(); log(((hero.hp[0] + hero.hp[1]) < 1800) as i32);
+            for round in 0..4 {{ play_round(); }}
+            log(((hero.hp[0] + hero.hp[1]) < 1800) as i32);"
         );
         numbers(&script, 2)
     };

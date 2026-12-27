@@ -32,7 +32,8 @@ SIDE = 16
 
 def map_of(name):
     """The numbers of the tiles of an area, and what stands on it."""
-    lines = (MAPS / f"{name}.map").read_text().splitlines()
+    # The editor may have put a comment below the first line of the map.
+    lines = [line for line in (MAPS / f"{name}.map").read_text().splitlines() if not line.startswith("#")]
     first = next(at for at, line in enumerate(lines) if line.startswith("map ")) + 1
     high = int(lines[first - 1].split()[2])
     people = [re.match(r"thing sight (\d+) (\d+) says=(\w+)", line) for line in lines]
