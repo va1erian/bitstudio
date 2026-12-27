@@ -274,10 +274,9 @@ fn foes_left() -> i16 {
 // Burns down with every step; a fight begins when nothing is left.
 let mut peace: i16 = 200;
 
-fn meet_monsters(x: i16, y: i16) {
+fn meet_monsters(block: Ground) {
     // That night what is out there comes by itself.
     if is_safe(here) || no_fires() { return; }
-    let block = block_at(x, y);
     // Paths are safe; high grass is worse than a meadow, and woods are worst.
     peace -= match block {
         Ground::Path => 0,

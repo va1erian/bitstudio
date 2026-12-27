@@ -402,7 +402,7 @@ system follow_leader if view == View::Explore {
     if row < camera.row { camera.row = row; draw_row(row - 1); }
     draw_strip(strip.share);
     scroll_area();
-    things.look(camera.x, camera.y);
+    if !sets_off && feet_next { things.look(camera.x, camera.y); }
     for (pos: mut Pos, at: At, !Person) {
         pos.x = (at.x - camera.x - screen_shift) as fix;
         pos.y = (at.y - camera.y) as fix;

@@ -20,6 +20,11 @@ let OPEN: [bool; 9] = [true, true, true, true, true, false, false, false, true];
 
 // Whether the leader is on the way to a cell.
 let mut stepping: bool = false;
+// Whether the party begins a step in this frame. That is work enough for a Super Nintendo, so
+// what can wait for the next frame does.
+let mut sets_off: bool = false;
+// Feet and what comes near take turns, each in every other frame: nobody sees that.
+let mut feet_next: bool = false;
 // Whether the party slides over ice, on feet that stand.
 let mut gliding: bool = false;
 
@@ -52,7 +57,12 @@ fn begin_step(e: Entity, dir: Dir) {
 // ---- The player ----
 
 system steer if view == View::Explore && !script.running {
-    if leader[Walk].left > 0 { return; }
+    let left = leader[Walk].left;
+    sets_off = false;
+    if left > 0 {
+        if left == HALFWAY { look_at_goal(); }
+        return;
+    }
     if stepping {
         stepping = false;
         arrive();
@@ -80,6 +90,7 @@ fn try_step(dir: Dir) {
     if !free(x, y) { return; }
     step_party(dir);
     stepping = true;
+    sets_off = true;
 }
 
 // The leader goes to the next cell, and everyone takes the place of the one before them.
@@ -114,21 +125,36 @@ fn follow(e: Entity, dx: i16, dy: i16) {
     }
 }
 
-// The leader has reached a cell.
-fn arrive() {
+// Where a step leads is known from its beginning. What waits there is looked up on the way:
+// together with the beginning of the next step it takes a Super Nintendo longer than a frame.
+let HALFWAY: u8 = 6;
+struct Goal { ground: Ground, tread: Entity = none }
+let mut goal = Goal {};
+
+fn look_at_goal() {
     let x = leader[At].column;
     let y = leader[At].row;
-    gliding = block_at(x, y) == Ground::Ice;
-    if gliding { slide(); return; }
-    if lantern_burns_down(x, y) { return; }
+    goal.ground = block_at(x, y);
+    goal.tread = none;
     for (e: Entity, at: At, tread: Tread) {
         if covers(at.column, at.row, tread.wide, tread.high, x, y) {
-            who = e;
-            run(tread.what);
+            goal.tread = e;
             return;
         }
     }
-    meet_monsters(x, y);
+}
+
+// The leader has reached a cell.
+fn arrive() {
+    gliding = goal.ground == Ground::Ice;
+    if gliding { slide(); return; }
+    if lantern_burns_down(leader[At].column, leader[At].row) { return; }
+    if goal.tread != none {
+        who = goal.tread;
+        run(who[Tread].what);
+        return;
+    }
+    meet_monsters(goal.ground);
 }
 
 // On ice each step brings the next, until something is in the way.
@@ -201,6 +227,8 @@ system move_all if view == View::Explore {
             at.y += DIR_Y[walk.dir] * 2;
         }
     }
+    feet_next = !feet_next;
+    if sets_off || feet_next { return; }
     for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
