@@ -25,9 +25,10 @@ NO_MORE     equ $8AFF
 ; cycles and `divs` 158 (M68000 User's Manual, "Instruction Execution Times"), with
 ; some 25 for the operand, the look at the counter and the refresh of memory. A step
 ; of the counter is 16/7 cycles, and the rest is for the Z80, which stops the 68000
-; for 10 cycles whenever it reads the ROM: it may do so twice in a `divs`.
-DIVU_WAITS  equ $6C
-DIVS_WAITS  equ $5E
+; for 10 cycles whenever it reads the ROM: for a drum, once in some 65 cycles
+; (z80_drum.s). Earlier than this makes no fewer lines late (measured).
+DIVU_WAITS  equ $60
+DIVS_WAITS  equ $52
 LINE_ENDED  equ $A6
 
 rt_lines_used  equ rt_base+$406 ; byte: a bit for each channel ever written
