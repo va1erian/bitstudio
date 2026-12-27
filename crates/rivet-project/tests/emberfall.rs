@@ -1,6 +1,8 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/asides.rs"]
+mod asides;
 #[path = "emberfall/astray.rs"]
 mod astray;
 #[path = "emberfall/atlas.rs"]
@@ -17,12 +19,24 @@ mod brightholm;
 mod collectors;
 #[path = "emberfall/comfort.rs"]
 mod comfort;
+#[path = "emberfall/console.rs"]
+mod console;
 #[path = "emberfall/continues.rs"]
 mod continues;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]
 mod debts;
+#[path = "emberfall/dots.rs"]
+mod dots;
+#[path = "emberfall/errands.rs"]
+mod errands;
+#[path = "emberfall/film.rs"]
+mod film;
+#[path = "emberfall/gossip.rs"]
+mod gossip;
+#[path = "emberfall/hands.rs"]
+mod hands;
 #[path = "emberfall/hearthrow.rs"]
 mod hearthrow;
 #[path = "emberfall/ice.rs"]
@@ -35,10 +49,14 @@ mod last_debts;
 mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
+#[path = "emberfall/memory.rs"]
+mod memory;
 #[path = "emberfall/monkey.rs"]
 mod monkey;
 #[path = "emberfall/night.rs"]
 mod night;
+#[path = "emberfall/orders.rs"]
+mod orders;
 #[path = "emberfall/oster.rs"]
 mod oster;
 #[path = "emberfall/passing.rs"]
@@ -63,6 +81,8 @@ mod stages;
 mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/whole.rs"]
+mod whole;
 #[path = "emberfall/words.rs"]
 mod words;
 #[path = "emberfall/world.rs"]
@@ -116,8 +136,14 @@ fn probed(main: String) -> Bot {
 
 /// A later chapter of the story, for a party of three with experience to spend.
 fn chapter(opening: &str) -> Bot {
+    chapter_with(opening, "")
+}
+
+/// The same with more declarations.
+fn chapter_with(opening: &str, declarations: &str) -> Bot {
     let opening = format!(
-        "fn opening() {{
+        "{declarations}
+        fn opening() {{
             party.size = 3;
             for i in 0..15 {{ hero.stats[i] = 11; }}
             for i in 0..3 {{ ready(i); hero.xp[i] = 1850; }}

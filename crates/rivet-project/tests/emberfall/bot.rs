@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 
 use rivet_machine::{Button, Machine, Pad};
 
+use super::hands::Hands;
 pub use super::world::*;
 
 /// What the probe logs in every frame, in this order.
@@ -79,15 +80,33 @@ pub const WATCH_BEATEN: usize = 46;
 /// The place of a flag in `Flag`, by its name there. Whoever counts by hand counts anew each
 /// time that somebody adds one.
 pub fn flag(name: &str) -> usize {
+    let place = flag_names().position(|other| other == name);
+    place.unwrap_or_else(|| panic!("there is no flag {name}"))
+}
+
+/// The members of `Flag`, in their order.
+pub fn flag_names() -> impl Iterator<Item = &'static str> {
     let source = include_str!("../../../../examples/emberfall/src/actions.rv");
     let list = source.split_once("enum Flag {").expect("the flags").1;
     let list = list.split_once("\n}").expect("their end").0;
     let lines = list.lines().filter(|line| !line.trim().starts_with("//"));
     let names = lines.flat_map(|line| line.split(',')).map(str::trim);
-    let place = names
-        .filter(|name| !name.is_empty())
-        .position(|other| other == name);
-    place.unwrap_or_else(|| panic!("there is no flag {name}"))
+    names.filter(|name| !name.is_empty())
+}
+
+/// Rings the bell that draws the boat off Saltmere to where the way in is free.
+pub fn bell(x: i32, y: i32) -> Button {
+    // Around the first rocks, between the next, and past the last.
+    let lane = match y {
+        ..86 => 120,
+        86..133 => 150,
+        _ => 134,
+    };
+    if x > lane {
+        Button::Left
+    } else {
+        Button::Right
+    }
 }
 
 pub struct Bot {
@@ -103,6 +122,8 @@ pub struct Bot {
     pub fights: u32,
     /// Before whom everybody has fallen, each time.
     pub losses: Vec<i32>,
+    /// On a console it gives orders, buys and uses the menu with the buttons.
+    pub hands: Option<Hands>,
 }
 
 impl Bot {
@@ -118,6 +139,7 @@ impl Bot {
             retries: 0,
             fights: 0,
             losses: Vec::new(),
+            hands: None,
         }
     }
 
@@ -126,6 +148,12 @@ impl Bot {
         self.machine.reset();
         self.state = State::default();
         self.cells.clear();
+    }
+
+    /// Puts a save into the machine and starts it.
+    pub fn insert_save(&mut self, save: &[u8]) {
+        self.machine.insert_save(save);
+        self.reset();
     }
 
     /// The save memory, if the game has written to it since this was last asked.
@@ -145,7 +173,7 @@ impl Bot {
         }
         self.machine.step_unseen([pad, Pad(0)]).expect("it runs");
         self.frames += 1;
-        assert!(self.frames < self.limit, "stuck in {:?}", self.state);
+        assert!(self.frames < self.limit, "stuck in {}", self.whereabouts());
         let lines = self.machine.take_log();
         let number = |line: &String| line.parse::<i32>().expect("a number");
         let mut values: Vec<i32> = lines.iter().map(number).collect();
@@ -180,19 +208,27 @@ impl Bot {
         }
     }
 
+    /// Where it is, and on a console also what runs there.
+    fn whereabouts(&self) -> String {
+        let runs = self.hands.as_ref().map(Hands::trace).unwrap_or_default();
+        format!("{:?} {runs}", self.state)
+    }
+
     pub fn wait(&mut self, frames: u32) {
         for _ in 0..frames {
             self.step(None);
         }
     }
 
-    pub fn tap(&mut self, button: Button) {
-        for _ in 0..3 {
+    pub fn hold(&mut self, button: Button, frames: u32) {
+        for _ in 0..frames {
             self.step(Some(button));
         }
-        for _ in 0..5 {
-            self.step(None);
-        }
+    }
+
+    pub fn tap(&mut self, button: Button) {
+        self.hold(button, 3);
+        self.wait(5);
     }
 
     /// Whether the player can walk now.
@@ -204,6 +240,15 @@ impl Bot {
     /// it has tried again often enough, it says no: it rests, and trains, before it tries a
     /// boss again.
     pub fn go_on(&mut self) {
+        self.read_on();
+        // Its hands leave the bot while they use it, so that nothing here is done in there.
+        if let Some(mut hands) = self.hands.take() {
+            hands.look_after_the_party(self);
+            self.hands = Some(hands);
+        }
+    }
+
+    fn read_on(&mut self) {
         let mut fallen = self.state.fallen;
         while !self.is_free() {
             if fallen && !self.state.fallen {
@@ -212,6 +257,9 @@ impl Bot {
             fallen = self.state.fallen;
             if self.state.view == STRAIT {
                 self.ring();
+            } else if let Some(mut hands) = self.hands.take_if(|hands| hands.is_asked()) {
+                hands.answer(self);
+                self.hands = Some(hands);
             } else if self.state.scripted {
                 self.tap(if self.state.fallen && self.retries == 0 {
                     Button::B
@@ -224,20 +272,9 @@ impl Bot {
         }
     }
 
-    /// Rings the bell that draws the boat off Saltmere to where the way in is free.
     fn ring(&mut self) {
         let (x, y) = self.state.boat;
-        // Around the first rocks, between the next, and past the last.
-        let lane = match y {
-            ..86 => 120,
-            86..133 => 150,
-            _ => 134,
-        };
-        self.tap(if x > lane {
-            Button::Left
-        } else {
-            Button::Right
-        });
+        self.tap(bell(x, y));
     }
 
     /// Walks to a place, through doors and fights. Says whether it is there.
@@ -304,6 +341,13 @@ impl Bot {
                 self.act_at(RUDDER, Button::Left);
             }
         }
+    }
+
+    /// Whether the screen shows nothing.
+    pub fn is_dark(&mut self) -> bool {
+        // The pictures of all other frames are not drawn.
+        self.machine.step([Pad(0); 2]).expect("it runs");
+        super::is_dark(self.machine.as_ref())
     }
 
     /// How long it has played.

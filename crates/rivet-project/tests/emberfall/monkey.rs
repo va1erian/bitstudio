@@ -10,10 +10,10 @@ use super::opens_with;
 use super::stages::{arrivals, stages};
 
 /// Xorshift: the same numbers for a seed on every computer.
-struct Luck(u64);
+pub struct Luck(pub u64);
 
 impl Luck {
-    fn below(&mut self, limit: usize) -> usize {
+    pub fn below(&mut self, limit: usize) -> usize {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -67,7 +67,7 @@ impl Hand {
 }
 
 /// From which stage of the story on the party can be in an area, by its map and one house of it.
-const OPENS: [(&str, &str, i32, &str); 28] = [
+pub const OPENS: [(&str, &str, i32, &str); 28] = [
     ("the start", "Village", 0, "village"),
     ("the start", "House", 1, "house"),
     ("the start", "GateRoad", 0, "gate_road"),
@@ -263,11 +263,40 @@ fn plays_by_chance(target: Target, seed: u64, frames: usize) -> Result<(), Strin
     Ok(())
 }
 
+/// What somebody wants to have played by hand, as `EMBERFALL_CHANCE=what:from:count`: the number
+/// of the first, and how many.
+pub fn asked_for(what: &str) -> Option<std::ops::Range<usize>> {
+    let wanted = std::env::var("EMBERFALL_CHANCE").ok()?;
+    let parts: Vec<&str> = wanted.split(':').collect();
+    let [asked, from, count] = parts[..] else {
+        panic!("{wanted} is not a test, a number and a count");
+    };
+    let from = from.parse::<usize>().expect("a number");
+    let count = count.parse::<usize>().expect("a count");
+    (asked == what).then(|| from..from + count)
+}
+
+/// `EMBERFALL_CHANCE=snes:200:40` plays 40 times on the Super Nintendo, with the seeds from 200
+/// on, and ten times as long; `md` and `pc` do so elsewhere.
+fn plays_asked_for() -> impl Iterator<Item = (Target, u64, usize)> {
+    const LONG: usize = 9000;
+    let machines = [
+        ("pc", Target::Pc),
+        ("md", Target::MegaDrive),
+        ("snes", Target::Snes),
+    ];
+    machines.into_iter().flat_map(|(name, target)| {
+        let seeds = asked_for(name).into_iter().flatten();
+        seeds.map(move |seed| (target, seed as u64, LONG))
+    })
+}
+
 #[test]
 fn whoever_presses_anything_breaks_nothing() {
     let pc = (0..16).map(|seed| (Target::Pc, seed, 3000));
     let consoles = [(Target::MegaDrive, 100, 900), (Target::Snes, 101, 900)];
-    for (target, seed, frames) in pc.chain(consoles) {
+    for (target, seed, frames) in pc.chain(consoles).chain(plays_asked_for()) {
+        println!("{target:?}, seed {seed}");
         plays_by_chance(target, seed, frames).unwrap_or_else(|error| panic!("{error}"));
     }
 }

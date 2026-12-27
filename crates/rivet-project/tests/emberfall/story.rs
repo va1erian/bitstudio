@@ -11,7 +11,7 @@ const fn counter(area: Area) -> Place {
     Place(area, 6, 7)
 }
 
-const DORA: Place = counter(Area::House(2));
+pub const DORA: Place = counter(Area::House(2));
 const SMITH: Place = counter(Area::House(5));
 const INN: Place = counter(Area::House(1));
 const SALTMERE_INN: Place = counter(Area::House(8));
@@ -76,8 +76,7 @@ impl Run {
             self.act(house, Button::Up);
         }
         self.until("MetElder", bot::ELDER, Button::Up, None);
-        self.act(bot::RANGER, Button::Up);
-        assert_eq!(self.bot.state.party, 3, "the ranger stayed at home");
+        self.meet_finn();
         self.look_around_in(Area::GateRoad, "gate_road", (11, 12));
         self.act(bot::SHRINE, Button::Up);
         self.mark("1 to the mountains");
@@ -93,6 +92,23 @@ impl Run {
         self.until("QuestGiven", bot::KING, Button::Up, None);
         self.look_around(Area::Castle, "castle");
         self.mark("1 the king");
+    }
+
+    fn meet_finn(&mut self) {
+        self.visit(bot::RANGER);
+        // The same button reads on, and says no.
+        let answer = if self.refuses_finn {
+            Button::B
+        } else {
+            Button::A
+        };
+        self.bot.tap(Button::Up);
+        self.bot.tap(Button::A);
+        while !self.bot.is_free() {
+            self.bot.tap(answer);
+        }
+        let party = if self.refuses_finn { 2 } else { 3 };
+        assert_eq!(self.bot.state.party, party, "Finn comes when he is asked");
     }
 
     /// Over the bridge and through the cave, and home with the ember.
@@ -125,6 +141,7 @@ impl Run {
             self.act(house, Button::Up);
         }
         self.until("HasBoat", bot::KING, Button::Up, None);
+        assert_eq!(self.bot.state.party, 3, "a boat needs three");
         self.look_around_in(Area::Landing, "landing", (15, 2));
         self.timed(bot::Bot::sail_away);
         self.look_around(Area::FrozenPier, "frozen_pier");
