@@ -174,7 +174,8 @@ a texture is seen, the farther its texels go astray, up to 4 pixels of a texel t
 rooms that were compared, PSoXide and the PC show the same in every pixel, except that PSoXide does not dither a
 texture that is tinted with exactly `$808080` in every corner. psx-spx knows no such exception. Of three pictures
 of a yard with boards, two are the same, and in one 7 pixels differ on the ground beside the camera, 5 of them by
-one shade. Both emulators agree on most of these, so it is `rivet-raster` that is wrong; why is *to check*.
+one shade. `starpsx-core` agrees with PSoXide on 3 of them, with the PC on 2, and with neither on 2. Why they
+differ is *to check*.
 
 The core has only the first controller. **Pads were tried in PSoXide:** both are read, also with its
 setting for the slow pads of the first consoles, and with one or none plugged in (*measured*).
