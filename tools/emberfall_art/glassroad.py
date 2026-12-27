@@ -1,8 +1,6 @@
 """The Glass Road, from its pier over the dunes to the bridge of Brightholm, put together
 from the renders of `terrace.py`."""
 
-import numpy as np
-
 from bright import SHADES, covered, railing
 from core import paste
 from kit import Kit, Yard
