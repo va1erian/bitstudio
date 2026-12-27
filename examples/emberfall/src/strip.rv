@@ -31,7 +31,9 @@ fn new_strip(x: i16, y: i16, across: bool, long: i16) {
 fn draw_strip(cells: i16) {
     let count = cells.min(strip.left);
     if count <= 0 { return; }
-    let changed = here == Area::LampHouse || here == Area::Brightholm || here == Area::House;
+    // Beams of light, the lever of Brightholm and hearths that are cold.
+    let changed = here == Area::LampHouse || here == Area::Saloon || here == Area::Brightholm
+        || here == Area::House;
     let area = AREA_MAPS[here];
     let sheet = AREA_SHEETS[here];
     let tops = TOPS[here];

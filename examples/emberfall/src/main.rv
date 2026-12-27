@@ -3,6 +3,7 @@
 //
 // lights.rv   foes that are seen before they are met
 // main.rv     the title, and how a game begins
+// ball.rv     the ushers of a ball: where they look, and who is seen
 // atlas.rv    the map of the world: looking, choosing and voyages
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
@@ -62,7 +63,6 @@ fn opening() {
     }
     make_party();
     prologue();
-    into_village();
 }
 
 let LOGO_WIDE: i16 = 28;
@@ -112,9 +112,22 @@ fn prologue() {
     say("For three hundred years the flame of Emberfall kept the night away.");
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
     say("Two strangers have come to the gate of the city. Somebody stands in their way.");
+    warp(Area::GateRoad, 10, 13, Dir::Up);
+    run(before_the_gate);
+}
+
+// The prologue ends here. The party has not been let in yet, and he is not going to be.
+fn before_the_gate() {
+    walk_party(Dir::Up);
+    for (e: Entity, Follows) { walk(e, Dir::Right, 1); }
+    let gentleman = person_at(10, 9);
     talk("Gentleman", "Excuse me. Have you got a light?");
     say("He has a pipe, a good coat, and one white glove. Nobody has a light.");
     talk("Gentleman", "No. Nobody has. Forgive me.");
     say("He lifts his hat, and goes the way they came.");
+    walk(gentleman, Dir::Left, 1);
+    walk(gentleman, Dir::Down, 6);
+    vanish(gentleman);
     aim("Speak with Captain Ysra, at the gate of the castle.", Area::Village);
+    into_village();
 }

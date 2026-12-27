@@ -21,6 +21,8 @@ mod debts;
 mod ice;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/low.rs"]
+mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
 #[path = "emberfall/oster.rs"]
@@ -223,10 +225,10 @@ fn is_dark(machine: &dyn Machine) -> bool {
     pixels.all(|p| p[..3].iter().all(|part| *part < 16))
 }
 
-/// From the title through the dice to the village, where the party walks.
+/// From the title through the dice, and past the gentleman at the gate, to the village, where the party walks.
 fn starts(target: Target) {
     let mut machine = game(target, main_file());
-    let sound = press_on(machine.as_mut(), 1100);
+    let sound = press_on(machine.as_mut(), 1500);
     let loud = sound.iter().any(|s| s[0].abs() > 0.02);
     assert!(loud, "{} is silent", target.title());
     assert!(!is_dark(machine.as_ref()), "{} is dark", target.title());

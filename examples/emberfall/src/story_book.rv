@@ -1,0 +1,147 @@
+// The end of the ball: the Harbourmaster and her hats, the way out by the back door, and what is
+// on the first page of the book. After that page nobody makes jokes for a long time.
+
+// ---- Her office ----
+
+fn madam_comes_in() {
+    talk("Harbourmaster", "Please, do not get up. I only came for a hat. I find a guest, a book, and two more guests on my carpet.");
+    talk("Finn", "We heard a click.");
+    talk("Harbourmaster", "Everybody did. It was the best part of the evening. And now I would like to have it back, with your compliments.");
+    talk("Bran", "Your wall freezes from the inside. It is the coins. Every day a little more.");
+    talk("Harbourmaster", "The wall is my third hat.");
+    talk("Lyra", "And who wears it?");
+    talk("Harbourmaster", "I have written to myself about that. I am still waiting for an answer.");
+    fight_for_the_book();
+}
+
+// Whoever comes back finds her where she was.
+fn madam_waits() {
+    if is(Flag::OfferTaken) { talk("Harbourmaster", "Two hundred gold, and here you are again. I must say, that is not what I call a draw."); }
+    else { talk("Harbourmaster", "You came back! Nobody ever comes back. I have hardly had time to put them on again."); }
+    fight_for_the_book();
+}
+
+fn fight_for_the_book() {
+    talk("Harbourmaster", "Then we shall do it by the rules. The first hat guards, the second commands, the third collects. Would you hold my glass?");
+    let won = boss(Group::Harbourmaster);
+    if bargain.struck { a_draw(); return; }
+    if !won { return; }
+    set(Flag::HarbourBeaten);
+    the_wall_cracks();
+}
+
+// The party took her gold, and has to leave without the book.
+fn a_draw() {
+    set(Flag::OfferTaken);
+    talk("Harbourmaster", "How sensible! The book stays, you go, and we have both been charming. By the kitchen, please.");
+    play(DOOR);
+    warp(Area::LowHarbour, 27, 16, Dir::Down);
+    run(after_the_draw);
+}
+
+fn after_the_draw() {
+    talk("Finn", "We have two hundred gold.");
+    talk("Bran", "And no book.");
+    talk("Lyra", "The front door is over there. They have orders not to see us.");
+}
+
+fn the_wall_cracks() {
+    stop_music();
+    talk("Harbourmaster", "My hats! Would you... no, leave them. Leave them there.");
+    play(QUAKE);
+    shake(70);
+    say("Somewhere below there is a sound. It is not loud. It is the sound of something very large that has made up its mind.");
+    let madam = person_at(6, 5);
+    walk(madam, Dir::Up, 1);
+    say("She goes to the window. She looks at the wall. She looks at it for a long time, like at somebody whom one has not visited.");
+    madam[Walk].dir = Dir::Down;
+    talk("Harbourmaster", "It is white. Has it... how long has it been white?");
+    talk("Bran", "There are eleven letters about it on your desk.");
+    talk("Harbourmaster", "They are so well written. I always thought: whoever writes so well has it all in hand.");
+    wait(40);
+    talk("Harbourmaster", "Take the book. The hours of his ship are in it. She sails to the tower, always by the same gap in the ice. Go by the back door.");
+    talk("Lyra", "And you?");
+    talk("Harbourmaster", "You were never here. That is my fourth hat.");
+    play(DOOR);
+    warp(Area::LowHarbour, 27, 16, Dir::Down);
+    run(by_the_back_door);
+}
+
+fn by_the_back_door() {
+    say("Behind you the music begins again. In front of you a thin line runs down through the wall, and it is wet.");
+    talk("Finn", "The people down here do not know.");
+    talk("Bran", "She does, now.");
+    aim("Low Harbour: back to the boat, up on the wall. The book lies in Lyra's bag.", Area::LowHarbour);
+}
+
+// ---- The choice ----
+
+// At the plank, so that nobody can sail past it.
+fn away_from_the_ball() {
+    if !is(Flag::LowDone) { nell_at_the_plank(); }
+    bound_for = Harbour::Landing as i16;
+    go_along(Area::LowHarbour, Area::Landing, LATER_PULL, 0, AT_SEA);
+    end_chart();
+    warp(Area::Deck, 11, 10, Dir::Right);
+}
+
+fn nell_at_the_plank() {
+    let nell_here = person(LOW_FOLK, 0, leader[At].column - 4, 5, Dir::Right, nell);
+    walk(nell_here, Dir::Right, 3);
+    talk("Nell", "Wait! You were in there. You have such a... no. Please. What was that sound?");
+    say("Behind her the lamps are on in all the houses. Nobody down there has heard anything. The Harbourmaster knows it. She has said that she would see to it, or she has almost said so.");
+    if ask("Tell Nell about the coins in the wall?") {
+        set(Flag::WallTold);
+        talk("Bran", "It is the coins. They are winter, and they lie in the wall. Get everybody. Carry them out, tonight.");
+        talk("Nell", "Everybody. Yes. How... Right. Thank you. That was not polite at all. Thank you!");
+    } else {
+        talk("Bran", "Ask Madam. She has seen it.");
+        talk("Nell", "Madam. Yes. She will have thought of something. She always has a hat for it.");
+        say("She does not go at once.");
+    }
+    set(Flag::LowDone);
+    walk(nell_here, Dir::Left, 3);
+    vanish(nell_here);
+}
+
+// ---- The first page ----
+
+fn read_the_receipts() {
+    if is(Flag::BookRead) { return; }
+    say("The lights of Low Harbour go under, one after the other. Lyra has the book on her knees.");
+    talk("Lyra", "Saltmere, one flame. Brightholm, one flame. Oster, a pump, to be returned. He has a beautiful hand.");
+    talk("Lyra", "Here are the hours of the ship. And here... these pages are older. This is another hand.");
+    wait(30);
+    say("The first page is a hundred years old.");
+    say("Asked to lend a light:");
+    say("Emberfall. Regrets.");
+    say("Saltmere. Regrets.");
+    say("Brightholm. Regrets.");
+    say("Oster. Regrets.");
+    say("Low Harbour. Regrets.");
+    say("Wick. Nobody at home.");
+    wait(100);
+    say("Nobody aboard says anything.");
+    wait(100);
+    say("Then Bran takes out his notebook, and writes.");
+    set(Flag::BookRead);
+}
+
+// ---- To the north ----
+
+// Old Tam at the rudder, on this voyage.
+fn let_her_go() {
+    talk("Old Tam", "You have asked me about her once. I said that she pulls to the left.");
+    talk("Old Tam", "She does not pull to the left. She pulls to the north. She has belonged to a queen, and has a bad conscience.");
+    say("He takes his hands from the rudder.");
+    wait(60);
+    say("Nothing happens for a moment. Then she turns by herself, slowly, like somebody who has waited a long time to be asked.");
+    play(QUAKE);
+    shake(30);
+    say("Ice, as high as houses, on both sides. She goes between them and touches nothing. Ahead is a gap, as wide as a boat, and it is dark behind it.");
+    talk("Old Tam", "There. That is the way to the tower, and it is a long night in there. Not with half a sandwich. We go back once, and then you tell me when.");
+    set(Flag::NorthSeen);
+    fade_out();
+    warp(Area::LowHarbour, 13, 4, Dir::Down);
+    aim("The boat knows the way to the north. Get ready for a long night.", Area::LowHarbour);
+}

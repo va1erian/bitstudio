@@ -45,12 +45,14 @@ fn voyage_with_deck(harbour: i16) {
 }
 
 fn enter_deck() {
+    if is(Flag::LowDone) { read_the_receipts(); return; }
     say("Open water. Behind you Emberfall is one small warm light. Before you there is none.");
     talk("Old Tam", "When you have looked at enough water, come back here to me. I could use a hand.");
 }
 
 // Old Tam at the rudder.
 fn tam_at_sea() {
+    if is(Flag::LowDone) { let_her_go(); return; }
     talk("Old Tam", "Would you hold her for a moment? I have a sandwich.");
     talk("Old Tam", "She drifts to the left. Push her to the right, until the lamp of the bow is over the star. Nothing can go wrong. I have tried.");
     hold_the_rudder();
@@ -69,18 +71,21 @@ fn arrive_by_sea() {
 // ---- What people say at sea ----
 
 fn at_the_bow() {
+    if is(Flag::LowDone) { say("Finn looks ahead. He has seen something, and does not say what."); return; }
     talk("Finn", "My father said that the sea has no roads. Then he took one.");
     talk("Bran", "Did he say where to?");
     talk("Finn", "He said to eat something. Look, a wave.");
 }
 
 fn at_the_bench() {
+    if is(Flag::LowDone) { say("Lyra has a book open. She has not turned the page since the harbour."); return; }
     talk("Lyra", "I have a book about Saltmere in here. It is three years late. Everything in this bag is late.");
     talk("Bran", "I could write that down for you.");
     talk("Lyra", "Please do not.");
 }
 
 fn at_the_mast() {
+    if is(Flag::LowDone) { say("The needle of the compass points to the left of the boat. To the left of the boat is the north."); return; }
     say("A small compass is nailed to the mast. Its needle points to the left of the boat. So does the boat.");
 }
 
