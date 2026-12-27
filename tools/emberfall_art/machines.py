@@ -111,27 +111,6 @@ def valve():
     ball("steel", (2.0, 1.4, 2.0), (0, 6.2, 17))
 
 
-def strongbox(is_open):
-    """The iron box in which a miner keeps what is his, with a red lid."""
-    block("iron", (20, 13, 10), (0, 0, 6), bevel=0.8)
-    for x in (-8, 8):
-        block("steel", (2.6, 14, 11), (x, 0, 6), bevel=0.4)
-    if is_open:
-        block("leather", (17, 11, 1), (0, 0, 11.4))
-        block("red", (21, 2.4, 11), (0, -7, 17), bevel=0.8)
-    else:
-        block("red", (21, 14, 4.4), (0, 0, 13), bevel=1.0)
-        block("gold", (4, 1.6, 5), (0, 7.4, 10), bevel=0.4)
-
-
-def box_shut():
-    strongbox(False)
-
-
-def box_open():
-    strongbox(True)
-
-
 def cart_with_boots():
     """A cart of the mine on two blocks, and what one sees of the man below it."""
     for x in (-9, 9):
@@ -146,4 +125,4 @@ def cart_with_boots():
 
 
 BODIES = {make.__name__: make for make in (rimer, cold_engine_awake)}
-PROPS = {"ice_door": ice_door, "valve": valve, "box_shut": box_shut, "box_open": box_open, "bolts_cart": cart_with_boots}
+PROPS = {"ice_door": ice_door, "valve": valve, "bolts_cart": cart_with_boots}

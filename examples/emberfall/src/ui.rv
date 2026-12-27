@@ -17,6 +17,8 @@ let CURSOR: tile = UI + 9;
 let MORE: tile = UI + 10;
 let BAR: tile = UI + 11;
 let PAPER: tile = UI + 14;
+// The dark behind an open door.
+let DOORWAY: tile = UI + 17;
 
 // How far lines are apart, and how high a window with so many of them is.
 let LINE: i16 = 2;

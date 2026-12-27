@@ -54,8 +54,6 @@ let INFIRMARY_FOLK = image("gfx/infirmary.png", 24, 32);
 let ICE_DOOR = image("gfx/ice_door.png", 32, 32);
 let VALVE = image("gfx/valve.png", 32, 32);
 let BOLTS_CART = image("gfx/bolts_cart.png", 32, 32);
-// What the miners have instead of chests, shut and open.
-let STRONGBOX = image("gfx/strongbox.png", 32, 32);
 let ORSOLA = image("gfx/orsola.png", 24, 32);
 let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
 let CAPTAIN = image("gfx/captain.png", 24, 32);
@@ -101,7 +99,7 @@ let IN_FREE_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, ORSOLA, THINGS
 let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
 let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, GRELL_WAITS, PINS, THINGS, DIE);
 // Nobody comes here but with Marn.
-let IN_MINE = stage(MINE, HEROES_MARN, ICE_DOOR, VALVE, STRONGBOX, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let IN_MINE = stage(MINE, HEROES_MARN, ICE_DOOR, VALVE, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 
 let VILLAGE_MAP = map("maps/village.map");
 let HOUSE_MAP = map("maps/house.map");

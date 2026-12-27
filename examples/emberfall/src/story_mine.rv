@@ -52,14 +52,6 @@ fn frozen_lake() { say("It was the pump room. Through the ice one can see the pu
 
 fn burst_barrel() { say("A barrel of water that has burst, and has not run out."); }
 
-// The iron box of a miner, with what they kept in it.
-@place(always, STRONGBOX, 0, -8, -16)
-fn strongbox(x: i16, y: i16, flag: Flag, item: Item) -> Entity {
-    let e = thing(STRONGBOX, is(flag) as u8, x >> 4, y >> 4, open_chest);
-    e.add(Chest { item: item, gold: 0, flag: flag });
-    e
-}
-
 // ---- The door of ice, and the valve ----
 
 // The door is two cells wide, and stands in the left one.

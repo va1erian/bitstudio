@@ -213,6 +213,20 @@ fn travel_to(area: Area, x: i16, y: i16, dir: Dir) {
     run(AREA_ENTER[area]);
 }
 
+// The door on which the leader stands swings open: behind it one sees nothing but the dark.
+fn open_door() {
+    play(DOOR);
+    let x = leader[At].column * 2;
+    let y = leader[At].row * 2;
+    for row in y - 1..y + 2 {
+        for column in x..x + 2 {
+            back.put(column, row, DOORWAY);
+            front.put(column, row, blank);
+        }
+    }
+    wait(8);
+}
+
 fn travel() {
     fade_out();
     enter_area(trip.area, trip.x, trip.y, trip.dir);

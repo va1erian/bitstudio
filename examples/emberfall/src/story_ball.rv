@@ -184,10 +184,21 @@ fn leave_ball() {
 
 // ---- What one finds out: the three wheels of the safe ----
 
+// One wheel more. The player hears that it was one, and how many there still are.
+fn know_a_wheel(wheel: Flag) {
+    set(wheel);
+    play(EMBER_COMES);
+    say(match secrets_known() {
+        1 => "Bran writes it down. One wheel of the safe, and two are missing.",
+        2 => "Bran writes it down. Two wheels of the safe, and one is missing.",
+        _ => "Bran writes it down. All three wheels! Now for the safe.",
+    });
+}
+
 fn hear_the_gossip() {
     if is(Flag::SecretTalk) { return; }
-    set(Flag::SecretTalk);
     say("In passing somebody whispers: the last wheel of Madam's safe is her age. She tells everybody that she is 49.");
+    know_a_wheel(Flag::SecretTalk);
 }
 
 // He has eaten in the kitchen since nine o'clock, as he cannot dance.
@@ -199,7 +210,7 @@ fn admiral_in_the_kitchen() {
     talk("Admiral", "Hush! I am hiding from a waltz. Take a spoon. You hide too, I see. From whom? No, do not tell me!");
     talk("Admiral", "I shall tell you something instead. We were engaged once, Madam and I. She used my birthday for the safe. Later she took her own age.");
     talk("Admiral", "Forty-nine. She has been 49 since I have known her. It is the last wheel.");
-    set(Flag::SecretTalk);
+    know_a_wheel(Flag::SecretTalk);
 }
 
 fn hat_rack() { say("Hats, and hats below them. The labels say who has which. Three are Madam's, and are not here. She has them on."); }
@@ -208,7 +219,7 @@ fn fourth_hat() {
     say("Behind all others hangs a small grey one. It has no label. Somebody has worn it often, and has never spoken of it.");
     if is(Flag::SecretHat) { say("In its lining stands: First wheel, 4."); return; }
     say("In the lining is a slip of paper: First wheel, 4. Do not forget that you do not have this hat.");
-    set(Flag::SecretHat);
+    know_a_wheel(Flag::SecretHat);
 }
 
 fn coat_behind_the_screen() {
@@ -222,7 +233,7 @@ fn log_book() {
     if is(Flag::SecretNumber) { say("The book of the wall. The bookmark is still at page 31."); return; }
     say("The book of the wall: a page for each year, and who has repaired what. For eleven years there is nothing in it.");
     say("On page 31 is a bookmark, and in the margin, in her hand: Second wheel. Nobody will ever look here again.");
-    set(Flag::SecretNumber);
+    know_a_wheel(Flag::SecretNumber);
 }
 
 fn portrait_books() { say("The Art of the Compliment, in nine volumes. The ninth is about how to stop. It has never been opened."); }
@@ -352,11 +363,11 @@ fn office_is_closed() {
 // An usher who talks says something that he should not.
 fn let_something_slip() {
     if !is(Flag::SecretNumber) {
-        set(Flag::SecretNumber);
         say("On his way he says that Madam always reads page 31 before she goes to the safe, and that it must be a very good page.");
+        know_a_wheel(Flag::SecretNumber);
     } else if !is(Flag::SecretHat) {
-        set(Flag::SecretHat);
         say("On his way he says that Madam looks into a small grey hat, each time, and says 'four'. She has only three.");
+        know_a_wheel(Flag::SecretHat);
     } else {
         hear_the_gossip();
     }

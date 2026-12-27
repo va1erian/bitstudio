@@ -22,7 +22,7 @@ fn door_smith() { go_inside(5); }
 fn go_inside(which: i16) {
     if is_out(which != 0, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::House, 6, 10, Dir::Up);
 }
 

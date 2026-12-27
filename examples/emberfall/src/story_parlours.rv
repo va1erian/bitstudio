@@ -29,7 +29,7 @@ fn door_archive() {
 
 fn into_parlour(which: i16) {
     house = which;
-    play(DOOR);
+    open_door();
     warp(Area::Parlour, 6, 10, Dir::Up);
 }
 

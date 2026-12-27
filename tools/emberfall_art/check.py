@@ -79,7 +79,7 @@ STAGES = {
     "house in oster": (["soot_house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES],
                        [there("soot", ROOM), there("soot", LAND)]),
     "house in saltmere": (["frost_house", "frost_dead_hearth", "heroes", "den_folk", "things", *SAVES], [there("frost", ROOM), there("frost", LAND)]),
-    "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
+    "mine": (["mine", "heroes_marn", "ice_door", "valve", "things", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
     "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "glimmer", *SAVES], [SPIRE, GILDED]),
     # Chapter 9: where the keepers are, and what the fire of Hearthrow has done.

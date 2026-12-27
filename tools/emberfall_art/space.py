@@ -122,7 +122,7 @@ PROPS = {
     **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),
-    "box_shut": ((32, 32), (16, 29)), "box_open": ((32, 32), (16, 29)), "bolts_cart": ((32, 32), (16, 29)),
+    "bolts_cart": ((32, 32), (16, 29)),
     **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},
     **{f"flame{turn}": ((16, 16), (8, 15)) for turn in range(3)},
 }
