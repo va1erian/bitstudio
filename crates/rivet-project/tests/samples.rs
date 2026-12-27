@@ -140,7 +140,7 @@ fn decibels(ratio: f64) -> f64 {
 #[test]
 fn a_sample_is_in_tune_and_held_and_ends() {
     let loud = power(&heard("play(LOW);", Target::Pc, 60)[4 * FRAME..]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         for (sound, hertz) in [("LOW", 440.0), ("HIGH", 880.0)] {
             let samples = heard(&format!("play({sound});"), target, 180);
             let note = &samples[40 * FRAME..100 * FRAME];
@@ -174,7 +174,7 @@ fn a_sample_is_in_tune_and_held_and_ends() {
 
 #[test]
 fn one_that_does_not_repeat_ends_by_itself() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let samples = heard("play(HIT);", target, 60);
         let during = power(&samples[5 * FRAME..28 * FRAME]);
         let after = decibels(power(&samples[34 * FRAME..]) / during);
@@ -186,7 +186,7 @@ fn one_that_does_not_repeat_ends_by_itself() {
 /// Neither takes anything from the other.
 #[test]
 fn samples_sound_beside_songs_and_effects() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let of = |start: &str| {
             let samples = heard(start, target, 80);
             let middle = &samples[30 * FRAME..70 * FRAME];
@@ -210,7 +210,7 @@ fn samples_sound_beside_songs_and_effects() {
 /// Even if both are as loud as can be, when some of it is too loud together.
 #[test]
 fn a_drum_changes_neither_pitch_nor_level_of_a_held_sample() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         for volumes in [(15, 15), (12, 14)] {
             let of = |drum: Option<Vec<u8>>| {
                 let samples = beside(target, volumes, drum);
@@ -238,7 +238,7 @@ fn a_drum_changes_neither_pitch_nor_level_of_a_held_sample() {
 fn every_button_of_the_example_plays_something() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sampler");
     let project = Project::open(root).expect("a manifest");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let game = project.build(target).expect("it builds");
         for button in [Button::A, Button::B, Button::C, Button::Start] {
             let mut machine = game.machine().expect("it loads");

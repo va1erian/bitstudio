@@ -26,7 +26,7 @@ fn templates_run_on_every_machine() {
     for template in TEMPLATES {
         let folder = Folder::new(template.id);
         let project = template.create(&folder.0, "A game").expect("created");
-        for target in Target::ALL {
+        for target in Target::FLAT {
             let game = project.build(target).expect("it builds");
             let mut machine = game.machine().expect("it loads");
             let mut sound = Vec::new();
@@ -85,7 +85,7 @@ fn a_sheet_that_nothing_set_is_one_blank_tile() {
     let text = "struct A { sheet: tiles }
         on start { let e = spawn(A); front.put(0, 0, e[A].sheet.at(0)); }";
     let unsaved = Unsaved::from([("src/main.rv".into(), text.into())]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let program = project.check(target, &unsaved).expect("it compiles");
         let game = Game::build(&program).expect("it fits");
         let mut machine = game.machine().expect("it loads");

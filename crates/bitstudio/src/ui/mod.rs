@@ -24,6 +24,7 @@ mod settings_forms;
 mod sound;
 mod state;
 mod tab;
+mod targets;
 
 pub use clipboard::Clipboard;
 pub use debugger::DebuggerMsg;
@@ -33,7 +34,6 @@ pub use state::{Config, Studio};
 
 use crate::model::settings::ThemeChoice;
 use rivet_pc::debug::Go;
-use rivet_project::Target;
 use sound::Faces;
 use xui::widget::HasText;
 use xui::{App, Theme, Ui};
@@ -152,9 +152,9 @@ impl Studio {
             Cmd::Reset => self.reset_game(),
             Cmd::Screenshot => self.screenshot(),
             Cmd::Emulator => self.external_emulator(ui),
-            Cmd::TargetPc => self.choose_target(Target::Pc),
-            Cmd::TargetMegaDrive => self.choose_target(Target::MegaDrive),
-            Cmd::TargetSnes => self.choose_target(Target::Snes),
+            Cmd::TargetPc | Cmd::TargetMegaDrive | Cmd::TargetSnes | Cmd::TargetPs1 => {
+                self.choose_target(command);
+            }
             Cmd::Light => self.choose_theme(ThemeChoice::Light, ui),
             Cmd::Dark => self.choose_theme(ThemeChoice::Dark, ui),
             Cmd::Sound => {

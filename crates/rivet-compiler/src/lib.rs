@@ -27,6 +27,7 @@ mod raster;
 mod recorded;
 pub mod settings;
 mod sound;
+mod space;
 mod spill;
 mod structs;
 mod texts;
@@ -34,8 +35,8 @@ mod things;
 mod trees;
 mod types;
 
-use rivet_mir::Program;
 use rivet_mir::debug::DebugInfo;
+use rivet_mir::{Kind, Program};
 use rivet_syntax::Diagnostic;
 
 /// The words tools offer when completing code, and what is behind them.
@@ -86,20 +87,23 @@ pub const MANIFEST_FILE: u16 = u16::MAX - 1;
 pub const INSTRUMENTS: &str = include_str!("prelude/instruments.snd");
 
 macro_rules! prelude {
-    ($($name:literal),* $(,)?) => {
+    ($text:ident, $parts:ident: $($name:literal),* $(,)?) => {
         /// The prelude is one source: its parts are apart only for the reader.
-        const PRELUDE: &str = concat!($(include_str!(concat!("prelude/", $name))),*);
+        const $text: &str = concat!($(include_str!(concat!("prelude/", $name))),*);
 
-        /// The files of the prelude, by name, for tools that show them.
-        pub const PRELUDE_PARTS: &[(&str, &str)] =
-            &[$(($name, include_str!(concat!("prelude/", $name)))),*];
+        const $parts: &[(&str, &str)] = &[$(($name, include_str!(concat!("prelude/", $name)))),*];
     };
 }
 
 prelude!(
+    FLAT_PRELUDE, FLAT_PARTS:
+    "components.rv",
     "entities.rv",
+    "sprites.rv",
     "things.rv",
+    "pads.rv",
     "frames.rv",
+    "scripts.rv",
     "playfields.rv",
     "texts.rv",
     "letters.rv",
@@ -110,6 +114,33 @@ prelude!(
     "canvas.rv",
     "save.rv",
 );
+
+prelude!(
+    SPACE_PRELUDE, SPACE_PARTS:
+    "entities.rv",
+    "pads.rv",
+    "space/frames.rv",
+    "scripts.rv",
+    "texts.rv",
+    "space/screen.rv",
+    "numbers.rv",
+);
+
+/// The prelude of a kind of project.
+const fn prelude(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Flat => FLAT_PRELUDE,
+        Kind::Space => SPACE_PRELUDE,
+    }
+}
+
+/// The files of the prelude of a kind of project, by name, for tools that show them.
+pub const fn prelude_parts(kind: Kind) -> &'static [(&'static str, &'static str)] {
+    match kind {
+        Kind::Flat => FLAT_PARTS,
+        Kind::Space => SPACE_PARTS,
+    }
+}
 
 /// Compiles a program.
 ///
@@ -147,7 +178,7 @@ fn build(
     table: Option<&mut DebugInfo>,
 ) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = Vec::new();
-    let trees = trees::parse(sources, &mut problems);
+    let trees = trees::parse(options.target.kind(), sources, &mut problems);
     let program = program::lower(&trees, sources, files, options, &mut problems, table);
     problems.sort_by_key(|p| (p.span.file, p.span.start));
     problems.dedup();

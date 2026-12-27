@@ -1,0 +1,84 @@
+//! What a 3D project has instead of the graphics of a 2D one, and what neither
+//! has of the other.
+
+use rivet_mir::Kind;
+use rivet_mir::assets::{Assets, LETTERS};
+use rivet_syntax::ast::{File, SoundFile, SoundItem};
+
+use crate::assets::{self, Graphics, MANIFEST};
+use crate::context::{Checked, Context, Symbol};
+use crate::declared::{self, Declared};
+use crate::types::Type;
+use crate::{Files, Options, builtins};
+
+/// That a project of a kind has no `owner.word`, or `word` alone if `owner` is empty,
+/// if only the other kind does.
+pub fn missing(kind: Kind, owner: &str, word: &str) -> Option<String> {
+    let place = builtins::kind_of(owner, word)?;
+    let dot = if owner.is_empty() { "" } else { "." };
+    (place != kind).then(|| format!("a {} project has no `{owner}{dot}{word}`", kind.title()))
+}
+
+/// Loads the font. No other asset is there yet, and those of a 2D project are
+/// reported.
+pub fn load<'a>(
+    cx: &mut Context<'a>,
+    trees: &'a [File],
+    files: &dyn Files,
+    options: &Options,
+) -> Graphics {
+    let items = trees.iter().flat_map(|f| &f.items);
+    for asset in items.filter_map(declared::asset) {
+        refuse(cx, asset);
+    }
+    if options.canvas.is_some() {
+        let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
+    }
+    if options.font.letters.is_some() {
+        let _ = cx.error::<()>(MANIFEST, "`[font]`: a 3D project has no `letters`");
+    }
+    let glyphs = assets::about(cx, "`[font]`", |cx| {
+        let picture = assets::font_picture(cx, &options.font, files)?;
+        assets::asset_result(cx, MANIFEST, rivet_assets::glyphs(&picture, cx.target))
+    });
+    Graphics {
+        assets: Assets {
+            glyphs: glyphs.unwrap_or_default(),
+            ..Assets::default()
+        },
+        font: 0,
+        letters: 0,
+        letters_taken: vec![0],
+        widths: vec![8; LETTERS],
+        tails: vec![0; LETTERS],
+        inks: Vec::new(),
+    }
+}
+
+/// Reports an asset of a 2D project. Its name exists, so that what uses it is not
+/// reported too.
+fn refuse<'a>(cx: &mut Context<'a>, asset: Declared<'a>) {
+    let word = &asset.constructor.text;
+    let message = missing(Kind::Space, "", word).unwrap_or_default();
+    let _ = cx.error::<()>(asset.constructor.span, message);
+    let ty = match word.as_str() {
+        "image" => {
+            cx.images.resize(1, (0, 0, 0));
+            Type::Image
+        }
+        "map" => Type::Map,
+        "stage" => Type::Stage,
+        _ => Type::Tile,
+    };
+    cx.declare(&asset.variable.name, Symbol::Value(ty, 0));
+}
+
+/// Reports the sounds of a program, as nothing plays them yet.
+pub fn no_sounds(cx: &mut Context<'_>, files: &[SoundFile]) {
+    let first = files.iter().filter_map(|file| file.items.first());
+    for item in first {
+        let (SoundItem::Sound(group) | SoundItem::Music(group) | SoundItem::Instrument(group)) =
+            item;
+        let _: Checked<()> = cx.error(group.name.span, "a 3D project has no sounds yet");
+    }
+}

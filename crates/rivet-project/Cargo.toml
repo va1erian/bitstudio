@@ -20,6 +20,7 @@ rivet-machine.workspace = true
 rivet-mir.workspace = true
 rivet-pc.workspace = true
 rivet-m68k.workspace = true
+rivet-ps1.workspace = true
 rivet-w65816.workspace = true
 rivet-syntax.workspace = true
 serde.workspace = true

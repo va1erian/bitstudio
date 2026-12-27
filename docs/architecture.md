@@ -1,12 +1,13 @@
 # Architecture
 
-BitStudio is a game language, **Rivet**, with compilers for three machines and
+BitStudio is a game language, **Rivet**, with compilers for four machines and
 an IDE around them.
 
 ```text
  *.rv, *.snd ──▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude/)         ├▶ rivet-m68k    Mega Drive ROM
-                                                         └▶ rivet-w65816  Super Nintendo ROM
+                                                         ├▶ rivet-w65816  Super Nintendo ROM
+                                                         └▶ rivet-ps1     PlayStation program
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
@@ -25,8 +26,10 @@ an IDE around them.
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
+| `rivet-mips` | MIPS assembler and code generator; knows no console |
+| `rivet-ps1` | PlayStation runtime and the program file |
 | `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
-| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
@@ -56,6 +59,24 @@ an IDE around them.
 - **No recursion, no heap.** Every variable has a fixed address. That is what
   makes the 65816 pleasant to compile for.
 - **`rivet_mir::interp` defines the arithmetic.** Backends test against it.
+
+## Kinds of projects
+
+A project is 2D or 3D (`rivet_mir::Kind`), and each `Target` belongs to one of them. The PC is two
+targets, `Pc` and `Pc3d`, because their pictures and assets have nothing in common, though people
+see and write "PC" for both. `kind.targets()` is what a project may be for, and
+`Manifest::targets` what it is for; nothing goes through all targets there are.
+
+- The prelude has two sets of parts, `rivet_compiler::prelude_parts(kind)`. Entities, pads, scripts
+  and numbers are in both; the parts of 3D alone are in `prelude/space/`.
+- `builtins.rs` says of every built-in name which kind has it. So a word of the other kind is
+  reported as that, and code completion does not offer it.
+- An image for the PC says in its first four bytes which of the two machines it is for.
+- `HalOp::is_on` says which hardware operations a target has. No backend is handed another.
+
+`crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
+they log with the interpreter. What the PlayStation backend knows about the console, and from
+where, is in [ps1-hardware.md](ps1-hardware.md).
 
 ## Showing a game
 
@@ -426,7 +447,7 @@ is run or exported otherwise is the same with and without a debugger.
 - **Go to definition** (`model::symbols`) reads the sources again when it is
   asked, so it knows what was just typed. It looks at the words around the caret
   to tell a field from a name, and at the syntax tree for local names. The parts
-  of the prelude are opened from the compiler (`PRELUDE_PARTS`), under names that
+  of the prelude are opened from the compiler (`prelude_parts`), under names that
   begin with `//prelude/`. F12 asks about the
   caret; a Ctrl+click or a right click asks about the name under the pointer
   (`ui::pointing`, over the editor's symbol mappers) and leaves the caret alone.

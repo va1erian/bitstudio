@@ -1,17 +1,24 @@
-//! Mega Drive and Super Nintendo ROMs as [`Machine`]s, on the jgenesis cores.
+//! Programs of consoles as [`Machine`]s: Mega Drive and Super Nintendo ROMs on the
+//! jgenesis cores, PlayStation programs on the one of starpsx.
 //!
-//! Both consoles run as NTSC machines with two three-button (or plain) pads,
+//! The first two run as NTSC machines with two three-button (or plain) pads,
 //! no borders and no overscan: the picture is 320x224 on Mega Drive and
 //! 256x224 on Super Nintendo. What a game saves on its
 //! cartridge stays through a reset, and can be taken out and put in again.
+//!
+//! The PlayStation has a picture of 320x240. As yet it is silent and saves nothing, and
+//! its core has only the first pad.
 
 mod console;
 mod host;
+mod log;
 mod megadrive;
+mod playstation;
 mod rom;
 mod snes;
 
 pub use megadrive::MegaDrive;
+pub use playstation::PlayStation;
 pub use snes::Snes;
 
 use rivet_machine::{Machine, MachineError};
@@ -24,8 +31,9 @@ use rivet_mir::Target;
 /// When the ROM is not one of that console's, or `target` is not a console.
 pub fn load(target: Target, rom: Vec<u8>) -> Result<Box<dyn Machine>, MachineError> {
     match target {
-        Target::Pc => Err(MachineError("a PC game is not a console ROM".into())),
+        Target::Pc | Target::Pc3d => Err(MachineError("a PC game is not a console ROM".into())),
         Target::MegaDrive => Ok(Box::new(MegaDrive::new(rom)?)),
         Target::Snes => Ok(Box::new(Snes::new(rom)?)),
+        Target::Ps1 => Ok(Box::new(PlayStation::new(rom)?)),
     }
 }

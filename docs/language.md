@@ -2,7 +2,8 @@
 
 Rivet is a small language for 2D games. It looks like Rust, has entities,
 components and systems built in, and compiles the same source to a Mega Drive
-ROM, a Super Nintendo ROM and a PC program.
+ROM, a Super Nintendo ROM and a PC program. [3D projects](#3d-projects), for the PlayStation and
+the PC, have only begun.
 
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
@@ -497,8 +498,54 @@ colour of the first line, or in a frame that is late, of the last.
 
 ## The machine
 
-`target.pc`, `target.megadrive` and `target.snes` are constants; an `if` on them
+`target.pc`, `target.megadrive`, `target.snes` and `target.ps1` are constants; an `if` on them
 leaves only one branch in the program.
+
+`targets` in `rivet.toml` names the machines a project is for, of `"pc"`, `"md"` and `"snes"`.
+Only these are checked and built. Without it, that is all three:
+
+```toml
+title = "Star Catcher"
+targets = ["pc", "snes"]
+```
+
+## 3D projects
+
+**This is a beginning:** 3D projects show text and read the pads, on a PC and a PlayStation.
+Meshes, a camera and sounds are [planned](rivet3d-plan.md).
+
+A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
+
+```toml
+title = "Crate Yard"
+kind = "3d"
+targets = ["pc", "ps1"]     # all of these if left out
+```
+
+Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
+What makes pictures and sounds is not: a 3D project has no playfields, sprites, `Pos`, stages, canvas,
+sounds or saved games, and says so where one is used. Its screen is 320x240, on both machines,
+and begins every frame black:
+
+| | |
+|---|---|
+| `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide; `x` and `y` are pixels, and may be off the screen |
+| `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
+| `screen.ticks` | frames since the start, wrapping (`u16`) |
+
+```text
+let mut taps: i32 = 0;
+
+system show {
+    if pad.pressed.a { taps += 1; }
+    screen.text(116, 100, "HELLO, 3D!");
+    screen.number(116, 116, taps, 4);
+}
+```
+
+`[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
+`log` prints to the console's own terminal, which the emulator of BitStudio shows. In that
+emulator, a PlayStation has only the first pad.
 
 ## Assets
 

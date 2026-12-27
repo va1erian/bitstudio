@@ -16,7 +16,10 @@ pub struct Measured {
 
 /// Builds the project for each console, the chosen machine first.
 pub fn run(request: &CheckRequest) -> Measured {
-    let mut consoles = Target::CONSOLES;
+    let project = Project::open(&request.root);
+    // Why it cannot be opened is among its problems.
+    let mut consoles = project.map_or(Vec::new(), |p| p.manifest.targets.list().to_vec());
+    consoles.retain(|target| target.is_console());
     consoles.sort_by_key(|&console| console != request.target);
     let measured = consoles.into_iter().flat_map(|console| {
         let built = guarded(|| {
@@ -37,8 +40,12 @@ fn rows(console: Target, built: Result<Game, Vec<Problem>>) -> Vec<[String; 4]> 
     let row = |name: String, used: String| [name, used, String::new(), String::new()];
     match built {
         Ok(game) => {
-            let cartridge = size(game.bytes.len() as u32);
-            let title = format!("{} (cartridge of {cartridge})", console.title());
+            let bytes = size(game.bytes.len() as u32);
+            let what = match console {
+                Target::Ps1 => "program",
+                _ => "cartridge",
+            };
+            let title = format!("{} ({what} of {bytes})", console.title());
             let mut rows = vec![row(title, String::new())];
             rows.extend(game.footprint.iter().flat_map(memories));
             rows

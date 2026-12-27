@@ -109,7 +109,7 @@ fn budget_errors_name_the_largest_sheets() {
 #[test]
 fn a_sprite_holds_fifteen_colours_after_conversion() {
     let colours = |n: u32| picture(64, 8, move |x, _| shade(x % n));
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         assert!(packer.sprite("ok", &colours(15), 8, 8).is_ok());
         let message = packer.sprite("rainbow", &colours(16), 8, 8).unwrap_err();
@@ -182,7 +182,7 @@ fn only_256_sprite_images_fit() {
 fn the_font_is_a_sheet_every_target_takes() {
     let font = font();
     assert_eq!((font.width, font.height), (128, 48));
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let id = packer.tiles("font", &font).unwrap();
         let packed = packer.finish().unwrap();

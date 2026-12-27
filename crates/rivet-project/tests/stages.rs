@@ -104,7 +104,7 @@ fn each_stage_has_its_own_tiles_and_colours() {
         ("sun.png".into(), picture(8, 8, 60)),
         ("moon.png".into(), picture(8, 8, 160)),
     ]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let mut machine = machine(PROGRAM, &files, target);
         for (frames, tiles, sprite) in [(30, 0, 60), (35, 100, 160), (40, 0, 60)] {
@@ -142,7 +142,7 @@ fn lines_stay_through_a_change_of_stage() {
         ("day.png".into(), picture(24, 8, 0)),
         ("night.png".into(), picture(24, 8, 100)),
     ]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let after = |change: &str, frames: u32| {
             let mut machine = machine(&source.replace("CHANGE", change), &files, target);
@@ -223,7 +223,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
         ("noise.png".into(), noise()),
         ("day.png".into(), picture(24, 8, 0)),
     ]);
-    let mut machines = Target::ALL.map(|target| machine(program, &files, target));
+    let mut machines = Target::FLAT.map(|target| machine(program, &files, target));
     let mut seen = Vec::new();
     for frames in [50, 90, 110] {
         let pictures = machines.each_mut().map(|machine| {
@@ -233,7 +233,7 @@ fn letters_get_the_tiles_a_stage_leaves() {
             let pixels = rows.flat_map(|row| row[..256 * 4].chunks(4));
             pixels.map(|p| p[0] > 128).collect::<Vec<bool>>()
         });
-        for (target, picture) in Target::ALL.iter().zip(&pictures) {
+        for (target, picture) in Target::FLAT.iter().zip(&pictures) {
             let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
             assert_eq!(wrong, None, "after {frames} on {}", target.title());
         }
@@ -277,7 +277,7 @@ fn a_program_may_have_64_stages() {
         change(40),
         change(63)
     );
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let mut machine = machine(&source, &files, target);
         for (frames, stage) in [(30, 0), (40, 40), (40, 63)] {
@@ -298,7 +298,7 @@ fn the_65th_stage_is_an_error_where_it_is_declared() {
     files.insert("src/main.rv".into(), source.into());
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let project = Project::open(root).expect("a manifest");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let problems = project.check(target, &files).expect_err("too many stages");
         let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
         // Two lines a stage, and the name after `let `.

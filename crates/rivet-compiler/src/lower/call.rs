@@ -9,6 +9,7 @@ use crate::builtins;
 use crate::context::{Checked, START, Symbol};
 use crate::declared;
 use crate::raster;
+use crate::space;
 use crate::types::Type;
 
 pub(super) const START_IS_NOT_YOURS: &str =
@@ -18,6 +19,10 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
         if name.text == "color" {
             return self.color(name, args);
+        }
+        let builtin = Type::named(&name.text).is_some();
+        if builtin && let Some(message) = space::missing(self.cx.target.kind(), "", &name.text) {
+            return self.cx.error(name.span, message);
         }
         if declared::CONSTRUCTORS.contains(&name.text.as_str()) {
             return self.misplaced_asset(name);
@@ -43,9 +48,10 @@ impl<'a> Lowerer<'_, 'a> {
                 let message = "there is no `rgb`; write `color(..)`";
                 self.cx.error(name.span, message)
             }
-            _ => self
-                .cx
-                .error(name.span, format!("there is no function `{}`", name.text)),
+            _ => {
+                let message = format!("there is no function `{}`", name.text);
+                self.cx.unknown(&name.text, name.span, message)
+            }
         }
     }
 

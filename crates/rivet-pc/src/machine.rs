@@ -6,10 +6,11 @@ mod saved;
 use std::collections::VecDeque;
 
 use rivet_machine::{Machine, MachineError, Pad, SAMPLE_RATE};
-use rivet_mir::Target;
+use rivet_mir::Kind;
 
 use crate::audio::Synth;
 use crate::image::Image;
+use crate::space::Scene;
 use crate::video::Video;
 use crate::vm::{Fault, Probe, Unwatched, Vm};
 use saved::Saved;
@@ -37,10 +38,49 @@ pub struct PcMachine {
     state: State,
 }
 
+/// What draws the picture.
+enum Display {
+    /// That of a 2D project.
+    Flat(Box<Video>),
+    /// That of a 3D project.
+    Space(Scene),
+}
+
+impl Display {
+    fn new(image: &Image) -> Display {
+        match image.target.kind() {
+            Kind::Flat => Display::Flat(Box::new(Video::new(&image.assets))),
+            Kind::Space => Display::Space(Scene::new(&image.assets.glyphs)),
+        }
+    }
+
+    /// Ends the frame, which is drawn if it is `shown`, and begins another.
+    fn end_frame(&mut self, shown: bool) {
+        match self {
+            Display::Flat(video) => {
+                if shown {
+                    video.render();
+                }
+                video.clear_sprites();
+                video.send_canvas();
+            }
+            Display::Space(scene) if shown => scene.render(),
+            Display::Space(scene) => scene.clear(),
+        }
+    }
+
+    fn picture(&self) -> &[u8] {
+        match self {
+            Display::Flat(video) => video.picture(),
+            Display::Space(scene) => scene.picture(),
+        }
+    }
+}
+
 /// Everything that [`Machine::reset`] starts over, but for what is saved.
 struct State {
     vm: Vm,
-    video: Video,
+    display: Display,
     synth: Synth,
     pads: [Pad; 2],
     audio: VecDeque<[f32; 2]>,
@@ -56,7 +96,7 @@ impl State {
     fn new(image: &Image, saved: Saved) -> State {
         State {
             vm: Vm::new(image),
-            video: Video::new(&image.assets),
+            display: Display::new(image),
             synth: Synth::new(&image.assets.instruments),
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
@@ -155,11 +195,7 @@ impl PcMachine {
     fn present(&mut self, output: Output) {
         let shown = output == Output::Shown;
         let state = &mut self.state;
-        if shown {
-            state.video.render();
-        }
-        state.video.clear_sprites();
-        state.video.send_canvas();
+        state.display.end_frame(shown);
         if shown {
             state.synth.render(&mut state.audio);
             let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
@@ -209,7 +245,7 @@ impl PcMachine {
 
 impl Machine for PcMachine {
     fn size(&self) -> (u32, u32) {
-        let (width, height) = Target::Pc.screen();
+        let (width, height) = self.image.target.screen();
         (u32::from(width), u32::from(height))
     }
 
@@ -224,7 +260,7 @@ impl Machine for PcMachine {
     }
 
     fn picture(&self) -> &[u8] {
-        self.state.video.picture()
+        self.state.display.picture()
     }
 
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {

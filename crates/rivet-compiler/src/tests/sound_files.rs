@@ -11,7 +11,7 @@ const HIT: &str = "sound HIT { notes: \"C4\" }";
 fn a_sound_file_shares_its_names_with_the_code() {
     let code = "let SOUNDS: [sound; 1] = [HIT]; on start { play(SOUNDS[0]); play_music(M); }";
     let file = format!("{HIT} music M {{ track {{ notes: \"C4\" }} }}");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         assert!(try_sounds(&file, code, target).is_ok());
     }
 }
