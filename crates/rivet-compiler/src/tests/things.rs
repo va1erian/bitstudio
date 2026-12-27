@@ -1,6 +1,7 @@
 //! What is placed in levels, and when it is there.
 
 use rivet_mir::Target;
+use rivet_syntax::{Diagnostic, Site};
 
 use super::{Recorder, options, run};
 use crate::{Files, Source, compile};
@@ -17,15 +18,21 @@ impl Files for Levels<'_> {
     }
 }
 
+/// A problem's message, after the file and line when it is not in a source.
+fn told(problem: Diagnostic) -> String {
+    match problem.at {
+        Site::File(at) => format!("{}:{}: {}", at.path, at.line, problem.message),
+        Site::Source(_) => problem.message,
+    }
+}
+
 fn try_run(maps: &[(&str, &str)], source: &str, frames: u32) -> Result<Recorder, Vec<String>> {
     let sources = [Source {
         name: "main.rv".into(),
         text: source.into(),
     }];
-    let program = compile(&sources, &Levels(maps), &options(Target::Pc)).map_err(|problems| {
-        let messages = problems.into_iter().map(|p| p.message);
-        messages.collect::<Vec<_>>()
-    })?;
+    let program = compile(&sources, &Levels(maps), &options(Target::Pc))
+        .map_err(|problems| problems.into_iter().map(told).collect::<Vec<_>>())?;
     Ok(run(&program, frames, &[]))
 }
 
@@ -244,25 +251,21 @@ fn problems_name_the_line_of_the_level() {
         let found = problems(things, source);
         assert!(found.iter().any(|m| m == wanted), "{found:#?}");
     };
-    has(
-        "thing cat 1 1\n",
-        FOE,
-        "l.map, line 3: there is no thing `cat`",
-    );
+    has("thing cat 1 1\n", FOE, "l.map:3: there is no thing `cat`");
     has(
         "\nthing foe 1 1 m=1\n",
         FOE,
-        "l.map, line 4: `foe` has no value `m`",
+        "l.map:4: `foe` has no value `m`",
     );
     let need = "@place fn cat(x: i16, y: i16, lives: u8) {}";
     has(
         "thing cat 1 1\n",
         need,
-        "l.map, line 3: `cat` needs a value for `lives`",
+        "l.map:3: `cat` needs a value for `lives`",
     );
     for value in ["300", "\"a\"", "lives", "1+", "(", "cat(1)"] {
         let found = problems(&format!("thing cat 1 1 lives={value}\n"), need);
-        assert!(found[0].starts_with("l.map, line 3: "), "{found:#?}");
+        assert!(found[0].starts_with("l.map:3: "), "{found:#?}");
     }
 }
 

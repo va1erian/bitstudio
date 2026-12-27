@@ -11,7 +11,7 @@ mod lexer;
 mod parser;
 mod token;
 
-pub use diagnostic::{Diagnostic, LineIndex, Span};
+pub use diagnostic::{Diagnostic, FileLine, LineIndex, Site, Span};
 pub use lexer::{lex, lex_line};
 pub use parser::{parse, parse_sounds, parse_value};
 pub use token::{KEYWORDS, Token, TokenKind};

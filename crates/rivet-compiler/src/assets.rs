@@ -4,8 +4,8 @@ use rivet_assets::{
     AssetError, Map, Packer, Picture, SpriteId, TileSet, TileSetId, letter_tails, letter_widths,
 };
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
-use rivet_syntax::Span;
 use rivet_syntax::ast::{File, Name};
+use rivet_syntax::{Site, Span};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
@@ -243,7 +243,7 @@ fn about<'a, T>(
     let known = cx.problems.len();
     let result = load(cx);
     for problem in &mut cx.problems[known..] {
-        problem.span = MANIFEST;
+        problem.at = Site::Source(MANIFEST);
         problem.message = format!("{key}: {}", problem.message);
     }
     result

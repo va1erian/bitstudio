@@ -8,6 +8,7 @@
 use rivet_assets::{Life, Map, Thing};
 use rivet_mir::{CmpOp, Expr as Mir, Func, LocalId, Stmt, TableId, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item, Name};
+use rivet_syntax::{FileLine, Site};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::lower::Lowerer;
@@ -37,7 +38,8 @@ pub struct Level<'a> {
 
 struct Placement {
     thing: Thing,
-    line: usize,
+    /// The line of the map's file the thing is on.
+    at: FileLine,
     /// The values, parsed in the order of `thing.values`.
     values: Vec<Result<Expr, String>>,
 }
@@ -57,6 +59,7 @@ pub fn read<'a>(trees: &'a [File], files: &dyn Files) -> Vec<Level<'a>> {
         let bytes = files.read(file).ok()?;
         let text = String::from_utf8_lossy(&bytes);
         let (map, lines) = Map::parse_with_lines(&text).ok()?;
+        let lines_of = line_ranges(&text);
         let place = |(thing, line): (Thing, usize)| Placement {
             values: thing
                 .values
@@ -64,7 +67,16 @@ pub fn read<'a>(trees: &'a [File], files: &dyn Files) -> Vec<Level<'a>> {
                 .map(|(_, value)| rivet_syntax::parse_value(value))
                 .collect(),
             thing,
-            line,
+            at: {
+                let (start, end) = lines_of.get(line - 1).copied().unwrap_or_default();
+                let path = file.clone();
+                FileLine {
+                    path,
+                    line,
+                    start,
+                    end,
+                }
+            },
         };
         let mut things: Vec<_> = map.things.into_iter().zip(lines).map(place).collect();
         // The library finds those near the screen from left to right.
@@ -78,6 +90,20 @@ pub fn read<'a>(trees: &'a [File], files: &dyn Files) -> Vec<Level<'a>> {
     };
     let levels = maps.filter_map(level);
     levels.filter(|level| !level.things.is_empty()).collect()
+}
+
+/// The first byte of each line of `text` and the one past its last.
+fn line_ranges(text: &str) -> Vec<(u32, u32)> {
+    let mut start = 0;
+    let range = |line: &str| {
+        let from = start;
+        start += line.len() as u32;
+        (
+            from,
+            from + line.trim_end_matches(['\r', '\n']).len() as u32,
+        )
+    };
+    text.split_inclusive('\n').map(range).collect()
 }
 
 /// How many things the fullest level has.
@@ -149,12 +175,8 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         for placed in &level.things {
             let known = cx.problems.len();
             let _ = place(cx, &kinds, placed, &mut columns);
-            let ExprKind::Str(path) = &level.path.kind else {
-                unreachable!("`read` found it");
-            };
             for problem in &mut cx.problems[known..] {
-                problem.span = level.path.span;
-                problem.message = format!("{path}, line {}: {}", placed.line, problem.message);
+                problem.at = Site::File(placed.at.clone());
             }
         }
         let end = columns.x.len() as i32;
@@ -232,7 +254,7 @@ fn place<'a>(
     columns: &mut Columns,
 ) -> Checked<()> {
     let thing = &placed.thing;
-    // The place is not known here; the caller reports it.
+    // The place is a line of the map; the caller puts it on the problem.
     let nowhere = rivet_syntax::Span::default();
     let found = kinds.iter().position(|k| k.name.text == thing.kind);
     let Some(number) = found else {

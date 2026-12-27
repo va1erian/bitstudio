@@ -158,11 +158,26 @@ impl State {
     pub(super) fn change_target(&mut self, field: Option<&str>, change: impl FnOnce(&mut Thing)) {
         let placing = &mut self.level.placing;
         if let Some(index) = placing.selected(self.editor.document.map()) {
+            placing.settle(&mut self.editor.document);
             self.editor.document.edit_thing(index, field, change);
         } else if let Some(next) = &mut placing.next {
             change(next);
         }
         self.revision += 1;
+    }
+
+    /// Chooses the thing at `index` and puts it in the middle of the view.
+    pub(super) fn show_thing(&mut self, index: usize) {
+        // Only chosen: what is placed next stays, as this one may be a mistake.
+        self.level.placing.select(Some(index));
+        let map = self.editor.document.map();
+        let Some(place) = self.level.placing.place(map, index) else {
+            return;
+        };
+        let (width, height) = self.map.view();
+        let middle = self.map.camera.spot_at(width / 2, height / 2);
+        self.map.scroll((place.0 - middle.0, place.1 - middle.1));
+        self.touch_level();
     }
 
     /// Places things of the kind at `index` of the catalog from now on.

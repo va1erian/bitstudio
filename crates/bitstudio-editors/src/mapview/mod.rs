@@ -10,6 +10,7 @@ mod paint_level;
 mod pane;
 mod part;
 mod render;
+mod reveal;
 mod state;
 mod status;
 mod surface;

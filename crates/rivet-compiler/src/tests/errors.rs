@@ -270,7 +270,7 @@ fn gradients_and_waves_are_checked() {
 fn a_stop_out_of_order_is_shown_where_it_is() {
     let source = "let A: gradient = gradient(9, color(0, 0, 0), 4, color(1, 1, 1));";
     let problems = try_compile(source, Target::Snes).expect_err("it has a problem");
-    let span = problems[0].span;
+    let span = problems[0].at.span().unwrap();
     assert_eq!(&source[span.start as usize..span.end as usize], "4");
 }
 

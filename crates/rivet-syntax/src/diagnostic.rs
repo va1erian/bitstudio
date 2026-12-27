@@ -1,7 +1,7 @@
 //! Positions and problem reports.
 
 /// A range of bytes in one source file.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
     /// The file's position in the list of sources.
     pub file: u16,
@@ -21,11 +21,43 @@ impl Span {
     }
 }
 
+/// A line of a file that is no source, such as a map.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct FileLine {
+    /// The path, as the program names the file.
+    pub path: String,
+    /// The line, counting from 1.
+    pub line: usize,
+    /// The first byte of the line in the file.
+    pub start: u32,
+    /// One past its last byte, without the line end.
+    pub end: u32,
+}
+
+/// Where a problem is. Those in sources sort before those in other files.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Site {
+    /// In the program's sources.
+    Source(Span),
+    /// In a file the program reads.
+    File(FileLine),
+}
+
+impl Site {
+    /// The place in the sources, for a problem that is there.
+    pub fn span(&self) -> Option<Span> {
+        match self {
+            Site::Source(span) => Some(*span),
+            Site::File(_) => None,
+        }
+    }
+}
+
 /// A problem found in a program.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// Where it is.
-    pub span: Span,
+    pub at: Site,
     /// What is wrong, as one sentence without a final dot.
     pub message: String,
     /// What to do about it.
@@ -36,7 +68,7 @@ impl Diagnostic {
     /// A problem at `span`.
     pub fn new(span: Span, message: impl Into<String>) -> Diagnostic {
         Diagnostic {
-            span,
+            at: Site::Source(span),
             message: message.into(),
             help: None,
         }
