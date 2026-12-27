@@ -49,7 +49,7 @@ enum Flag {
     // to each of the three that night, and the fires on the way home.
     FiresOut, Relit,
     CameHome, GateHeld, GateNeverFell, ClothOff, ContractRead, SchoolLetters,
-    DoorOpened, WaitedAtDoor, PageTorn, KilnLit, BridgeLit, RoadLit, PierLit,
+    DoorOpened, WaitedAtDoor, PageTorn, KilnLit, BridgeLit, RoadLit, PierLit, TalkedOfPage,
     // Chapter 6: Low Harbour, the ball, and what was in the safe.
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
@@ -186,6 +186,7 @@ let mut trip = Trip {};
 // Takes the party elsewhere. Leaving an area and entering one have scripts
 // too, so this happens in three steps, after the script that asks for it.
 fn warp(area: Area, x: i16, y: i16, dir: Dir) {
+    if no_fires() && !is_open_tonight(area) { run(stay_here); return; }
     trip.area = area;
     trip.x = x;
     trip.y = y;

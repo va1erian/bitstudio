@@ -305,20 +305,20 @@ fn fade_out() {
     if dark { return; }
     dark = true;
     for i in 0..8 {
-        screen.fade((14 - i * 2) as u8);
+        screen.fade((14 - i * 2).min(full_light()) as u8);
         wait(2);
     }
 }
 
 fn lights_on() {
     dark = false;
-    screen.fade(15);
+    screen.fade(full_light() as u8);
 }
 
 fn fade_in() {
     dark = false;
     for i in 0..8 {
-        screen.fade((i * 2 + 1) as u8);
+        screen.fade((i * 2 + 1).min(full_light()) as u8);
         wait(2);
     }
 }

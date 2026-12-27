@@ -84,6 +84,8 @@ fn record() {
     record_flags();
     record_notebook();
     crystals_met = save.long(crystals_met);
+    // One more than the seat, as mostly nobody is alone.
+    alone = save.byte((alone + 1) as u8).min(SEATS as u8) as i16 - 1;
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
     den.told = save.flag(den.told);

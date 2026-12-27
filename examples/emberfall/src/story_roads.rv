@@ -77,6 +77,7 @@ fn east_sign() {
 
 // The bowls at both ends of the bridge.
 fn bridge_bowl() {
+    if lights_the_bridge() || is_out(true, "The bowl is cold.") { return; }
     if is(Flag::FlameBack) {
         say("The fire in the bowl is warm again. A bandit's glove has been hung over it to dry.");
     } else {
@@ -85,6 +86,7 @@ fn bridge_bowl() {
 }
 
 fn burner_hut() {
+    if is_out(true, "The hut is empty. The kiln beside it is cold.") { return; }
     if is(Flag::FlameBack) {
         say("A charcoal burner's hut. A note hangs on the door: It is warm! Gone to tell everybody.");
     } else {
@@ -93,6 +95,7 @@ fn burner_hut() {
 }
 
 fn kiln() {
+    if lights_the_kiln() || is_out(true, "The kiln is cold.") { return; }
     if is(Flag::FlameBack) {
         say("The kiln ticks and smells of oak. It is as warm as a sleeping cow.");
     } else {
@@ -101,6 +104,7 @@ fn kiln() {
 }
 
 fn pier_lamp() {
+    if lights_the_pier() || is_out(true, "The lamp at the pier is out.") { return; }
     if is(Flag::FlameBack) {
         say("The lamp at the pier burns day and night. The king pays for the oil, and hopes that nobody will ask why.");
     } else {
@@ -111,11 +115,13 @@ fn pier_lamp() {
 // ---- Shrines and ruins ----
 
 fn shrine() {
+    if lights_the_road() || is_out(true, "A small shrine. Somebody has brought flowers all the same.") { return; }
     say("A small shrine. Someone still brings flowers.");
     pause_at_shrine();
 }
 
 fn old_shrine() {
+    if fills_at_the_shrine() { return; }
     say("An old shrine. Its fire is painted over with a white hand, and still it is warm.");
     pause_at_shrine();
 }

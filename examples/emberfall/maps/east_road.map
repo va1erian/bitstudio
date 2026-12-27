@@ -74,3 +74,5 @@ thing sight 496 272 says=burner_hut wide=4
 thing sight 576 288 says=kiln wide=3
 thing treasure 48 384 flag=Flag::ChestWorld3 item=Item::Tonic
 thing treasure 480 448 flag=Flag::ChestEast gold=40
+thing ash 496 256
+thing ash 192 304

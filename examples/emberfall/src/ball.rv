@@ -40,7 +40,7 @@ fn begin_ball() {
 }
 
 // Whether somebody still sneaks about, and the others keep the guests busy.
-fn is_sneaking() -> bool { alone >= 0 }
+fn is_sneaking() -> bool { alone >= 0 && here == Area::Saloon }
 
 // ---- The ushers ----
 

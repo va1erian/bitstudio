@@ -1,0 +1,121 @@
+// The dark: `front` is black but for a circle around the leader, who carries a light.
+//
+// What is in the dark is hidden by the same tiles that otherwise show the tops of things, so
+// the people there are hidden too. With each tile that the leader goes on, only the twilight
+// at the edge of the circle is drawn again.
+
+let DARK = tiles("gfx/dark.png");
+
+// How many tiles wide each circle is with the dark around it, and the row of its middle.
+let CIRCLE_WIDE: i16 = 24;
+let CIRCLE_HALF: i16 = 12;
+let CIRCLE_CELLS: i16 = 576;
+
+// The kinds in `DUSK_KINDS`.
+let IN_LIGHT: u8 = 0;
+let IN_DUSK: u8 = 1;
+let IN_DARK: u8 = 3;
+
+struct Dark {
+    // Whether it is dark in this area at all.
+    on: bool,
+    // The first number of the circle in the lists of `dusk.rv`.
+    size: i16,
+    // The tile in the area to the right of the light and below it.
+    x: i16,
+    y: i16,
+}
+let mut dark_here = Dark {};
+
+// Where only the lantern gives light.
+fn is_dark_here() -> bool { dark_scene || carries_lantern() && !is_lit_again() }
+
+fn light_size() -> i16 { if dark_scene { shown_size } else { lantern_size() } }
+
+// The light of a scene, which a script changes.
+let mut shown_size: i16 = 0;
+
+fn dark_shows(size: i16) {
+    let before = dark_scene;
+    dark_scene = true;
+    shown_size = size;
+    look_for_dark();
+    draw_all_tops();
+    dark_scene = before;
+}
+
+// Before an area is drawn.
+fn look_for_dark() {
+    dark_here.on = is_dark_here();
+    dark_here.size = light_size();
+    dark_here.x = leader[At].x + 8 >> 3;
+    dark_here.y = leader[At].y + 8 >> 3;
+}
+
+// What the dark makes of a tile: the number in `DUSK_KINDS`, -1 for light and -2 for dark.
+fn dusk_at(x: i16, y: i16) -> i16 {
+    let across = x - dark_here.x + CIRCLE_HALF;
+    let down = y - dark_here.y + CIRCLE_HALF;
+    if across < 0 || down < 0 || across >= CIRCLE_WIDE || down >= CIRCLE_WIDE { return -2; }
+    let cell = dark_here.size * CIRCLE_CELLS + down * CIRCLE_WIDE + across;
+    let kind = DUSK_KINDS[cell];
+    if kind == IN_LIGHT { -1 } else if kind == IN_DARK { -2 } else { cell }
+}
+
+// Lays the dark over a tile, whose top is `top`, and says whether there is any.
+fn darkened(x: i16, y: i16, cell: i16) -> bool {
+    let dusk = dusk_at(x, y);
+    if dusk == -1 { return false; }
+    if dusk == -2 { front.put(x, y, DARK.at(0).over()); return true; }
+    // A tile shows a top or the dusk, and not both.
+    let has_top = cell >= 0 && area_tile(cell + TOPS[here]) != blank;
+    if has_top && DUSK_KINDS[dusk] == IN_DUSK { return false; }
+    front.put(x, y, DARK.at(if has_top { 0 } else { dusk }).over());
+    true
+}
+
+// The light goes along with the leader.
+system carry_light if view == View::Explore && dark_here.on {
+    let x = leader[At].x + 8 >> 3;
+    let y = leader[At].y + 8 >> 3;
+    if x == dark_here.x && y == dark_here.y { return; }
+    let from_x = dark_here.x;
+    let from_y = dark_here.y;
+    dark_here.x = x;
+    dark_here.y = y;
+    if (x - from_x).abs() + (y - from_y).abs() > 1 { draw_all_tops(); }
+    else if x != from_x { for row in 0..CIRCLE_WIDE { dusk_moves_along(row, from_x.min(x), y - CIRCLE_HALF + row); } }
+    else { for column in 0..CIRCLE_WIDE { dusk_moves_down(column, x - CIRCLE_HALF + column, from_y.min(y)); } }
+}
+
+// Both ends of a row, from where they were to where they are. `middle` is the smaller of the
+// two columns of the light. A circle is as high as it is wide, so its columns are like its rows.
+fn dusk_moves_along(row: i16, middle: i16, y: i16) {
+    if y < camera.row - 1 || y > camera.row + 29 { return; }
+    let first = DUSK_FIRST[dark_here.size * CIRCLE_WIDE + row] as i16;
+    let end = DUSK_END[dark_here.size * CIRCLE_WIDE + row] as i16;
+    if end == 0 { return; }
+    for i in first..end + 1 {
+        draw_seen_top(middle + i, y);
+        draw_seen_top(middle - i, y);
+    }
+}
+
+fn dusk_moves_down(column: i16, x: i16, middle: i16) {
+    if x < camera.column - 1 || x > camera.column + WIDE + 1 { return; }
+    let first = DUSK_FIRST[dark_here.size * CIRCLE_WIDE + column] as i16;
+    let end = DUSK_END[dark_here.size * CIRCLE_WIDE + column] as i16;
+    if end == 0 { return; }
+    for i in first..end + 1 {
+        draw_seen_top(x, middle + i);
+        draw_seen_top(x, middle - i);
+    }
+}
+
+// Only what is on the screen: `front` goes round, and what is beyond would come in elsewhere.
+fn draw_seen_top(x: i16, y: i16) {
+    if x < camera.column - 1 || x > camera.column + WIDE + 1 || y < camera.row - 1 || y > camera.row + 29 { return; }
+    draw_top(x, y, map_at(x, y));
+}
+
+fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }

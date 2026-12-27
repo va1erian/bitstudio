@@ -83,6 +83,7 @@ fn captain_at_court() {
 }
 
 fn steward() {
+    if no_fires() { steward_by_night(); return; }
     if is(Flag::MetKeeper) {
         talk("Lady Wynn", "Nobody over there can even boil an egg? Then this is worse than I thought.");
     } else if is(Flag::NewsHeard) {
@@ -111,6 +112,7 @@ fn after_guest_room() {
 }
 
 fn hall_guard() {
+    if no_fires() { talk("Guard", "Good evening."); return; }
     if is(Flag::NewsHeard) {
         talk("Guard", "My cousin lives beyond the sea. She writes that she eats everything raw now. Even the bread.");
     } else if is(Flag::FlameBack) {
@@ -123,6 +125,7 @@ fn hall_guard() {
 }
 
 fn other_hall_guard() {
+    if no_fires() { talk("Guard", "We still take turns. It helps."); return; }
     if is(Flag::FlameBack) {
         talk("Guard", "I have stood here for a year, and nobody has attacked. You are welcome.");
     } else {
@@ -131,6 +134,7 @@ fn other_hall_guard() {
 }
 
 fn armoury_guard() {
+    if no_fires() { talk("Guard", "Good evening."); return; }
     if !is(Flag::QuestGiven) {
         talk("Guard", "The king's armoury. No entry without a word from the king. Any word will do.");
     } else if who[At].column == 20 {
@@ -148,10 +152,12 @@ fn armoury_guard() {
 // ---- What there is to see ----
 
 fn throne() {
+    if is_out(true, "Nobody sits here tonight.") { return; }
     say("The throne of Emberfall. Under the velvet is a second cushion, and under that a hot-water bottle. It is cold.");
 }
 
 fn candles() {
+    if is_out(true, "Five candles. They are out.") { return; }
     if is(Flag::FlameBack) {
         say("New candles. A note says: not before Lady Wynn has counted them.");
     } else {
@@ -160,6 +166,7 @@ fn candles() {
 }
 
 fn stained_window() {
+    if is_out(true, "A flame of coloured glass. One cannot see the colours.") { return; }
     if is(Flag::FlameBack) {
         say("A flame of coloured glass. It is not the only one any more.");
     } else {
@@ -168,6 +175,7 @@ fn stained_window() {
 }
 
 fn torch() {
+    if is_out(true, "The torch is out.") { return; }
     if is(Flag::FlameBack) {
         say("A fresh torch. It waits for its turn, like everybody here.");
     } else {
@@ -184,25 +192,30 @@ fn other_portrait() {
 }
 
 fn book_of_the_flame() {
+    if reads_here(0) { return; }
     say("'Of the Fallen Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
     say("'As long as one of them burns, a spark will catch anywhere. Should all of them go out...' The rest is burnt.");
 }
 
 fn book_of_the_hand() {
+    if reads_here(1) { return; }
     say("'Orders and Guilds', the letter P: Pastry Cooks, Paupers, Pirates...");
     say("'The Pale Hand. They hold that fire was only lent to us, and that it is time to collect.' The page has frost on it.");
 }
 
 fn open_books() {
+    if reads_here(2) { return; }
     if look_up_the_fish() { return; }
     say("Two books lie open at the same word: 'kindling'. Between them is a cup of tea with ice in it.");
 }
 
 fn globe() {
+    if is_out(true, "The world. It is the same colour everywhere.") { return; }
     say("The world. East of the sea is the Frostmark, and beyond it somebody has written: ask again in summer.");
 }
 
 fn kitchen_hearth() {
+    if is_out(true, "Ash.") { return; }
     if is(Flag::FlameBack) {
         say("The kettle is being thawed. There is still a spoon in it, and it stands by itself.");
     } else {
