@@ -1,5 +1,6 @@
 //! Every mistake gets one clear message.
 
+use super::values::OPERATORS;
 use rivet_mir::{Expr, Stmt, Target, Ty};
 
 use super::{compiled, messages, run, sound_messages, try_compile, try_sounds};
@@ -45,6 +46,34 @@ fn a_length_has_to_fit_where_it_is_wanted() {
     }
     let program = compiled(&format!("{big} on start {{ log(BIG.len() as i32); }}"));
     assert_eq!(run(&program, 0, &[]).logs, [300]);
+}
+
+#[test]
+fn a_length_that_does_not_fit_is_refused_on_either_side_of_every_operator() {
+    let big = "let BIG: [u8; 300] = [7; 300]; let mut I: u8 = 9;";
+    for op in OPERATORS {
+        for expr in [format!("BIG.len() {op} I"), format!("I {op} BIG.len()")] {
+            one(
+                &format!("{big} on start {{ let x = {expr}; }}"),
+                "300 does not fit in `u8`",
+            );
+        }
+    }
+}
+
+#[test]
+fn a_negated_length_is_checked_like_a_negative_number() {
+    let big = "let A: [u8; 200] = [7; 200]; let mut I: u8 = 9;";
+    for body in [
+        "let x: u8 = -A.len();",
+        "let x = -A.len() < I;",
+        "let x = I > -A.len();",
+    ] {
+        one(
+            &format!("{big} on start {{ {body} }}"),
+            "-200 does not fit in `u8`",
+        );
+    }
 }
 
 /// What the check of debug builds is there to catch.
