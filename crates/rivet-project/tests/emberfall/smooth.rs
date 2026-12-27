@@ -58,7 +58,7 @@ fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn
     let main = super::main_file().replace("fn opening() {", &opening);
     // No monster stops the party on its way.
     let walk = std::fs::read_to_string(format!("{}/src/walk.rv", super::ROOT)).expect("the game");
-    let quiet = walk.replace("    meet_monsters(x, y);\n", "");
+    let quiet = walk.replace("    meet_monsters(goal.ground);\n", "");
     assert_ne!(walk, quiet, "monsters are met elsewhere now");
     let unsaved = Unsaved::from([
         ("src/main.rv".to_owned(), main.into_bytes()),
@@ -122,9 +122,9 @@ fn walking_is_not_late_on_the_mega_drive() {
     walks_in(Target::MegaDrive, STEPS + 1);
 }
 
-/// One frame in seven may still be late here: the strip of the map that a step brings
+/// One frame in ten may still be late here: the strip of the map that a step brings
 /// does not always fit beside what else the game does.
 #[test]
 fn walking_is_seldom_late_on_the_super_nintendo() {
-    walks_in(Target::Snes, STEPS + 12);
+    walks_in(Target::Snes, STEPS + 8);
 }

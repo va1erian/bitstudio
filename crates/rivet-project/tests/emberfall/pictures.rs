@@ -43,7 +43,7 @@ fn alike_in_time(scene: &str, mega_drive: &dyn Machine, snes: &mut dyn Machine) 
 }
 
 fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<(), String> {
-    let colors = shared_colors(mega_drive, snes, lines)?;
+    let colors = rounded(mega_drive, snes, lines)?;
     // The map of the world, in ink and two washes, has the fewest: 21.
     if colors <= 20 {
         return Err(format!("there are only {colors} colours"));
@@ -51,12 +51,8 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
     Ok(())
 }
 
-/// How many colours the picture has that both draw.
-fn shared_colors(
-    mega_drive: &dyn Machine,
-    snes: &dyn Machine,
-    lines: usize,
-) -> Result<usize, String> {
+/// How many colours the Super Nintendo shows, if the Mega Drive has one for each.
+fn rounded(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<usize, String> {
     let mut rounded: HashMap<Color, Color> = HashMap::new();
     for y in 0..lines {
         for x in 0..snes.size().0 as usize {
@@ -71,13 +67,8 @@ fn shared_colors(
     Ok(rounded.len())
 }
 
-/// Opens the game in the same way on both consoles and compares what they show.
-fn same(scene: &str, opening: &str) {
-    let [mega_drive, mut snes] = both_after(opening);
-    alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
-}
-
-fn both_after(opening: &str) -> [Box<dyn Machine>; 2] {
+/// Both consoles, some time after the same opening.
+fn both(opening: &str) -> [Box<dyn Machine>; 2] {
     [Target::MegaDrive, Target::Snes].map(|target| {
         let mut machine = opens_with(target, opening, "");
         for _ in 0..300 {
@@ -85,6 +76,12 @@ fn both_after(opening: &str) -> [Box<dyn Machine>; 2] {
         }
         machine
     })
+}
+
+/// Opens the game in the same way on both consoles and compares what they show.
+fn same(scene: &str, opening: &str) {
+    let [mega_drive, mut snes] = both(opening);
+    alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
 }
 
 #[test]
@@ -196,34 +193,48 @@ fn the_consoles_draw_the_same_map_of_the_world() {
     same("the map", opening);
 }
 
-/// The menu with all that a late party has: a console with too little room for letters takes
-/// the oldest from the screen.
+/// The menu needs more letters than any other page, also over the city, which has the fewest.
+/// Its windows cover the whole picture that both show, and have few colours. The bag opens after
+/// as long as it takes to choose it.
 #[test]
-fn the_consoles_have_room_for_the_words_of_the_menu() {
+fn the_consoles_draw_the_same_menu_with_a_full_bag() {
+    let opening = "party.size = 3; ready(2); party.gold = 12345;
+        enter_area(Area::Village, 21, 17, Dir::Up);
+        for i in 0..ITEMS { bag[i] = 2; }
+        show_menu(); draw_menu(); wait(TURN); lights_on(); wait(30);
+        list_bag(Kind::Useful, true, false); draw_bag_page(0, 11, true); wait(30000);";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the menu");
+    assert!(colors > 10, "there are only {colors} colours");
+}
+
+/// The notebook of a late party has more letters than any other page. Nobody shows through it.
+#[test]
+fn the_consoles_have_room_for_the_words_of_the_notebook() {
     // Those at the fire nod, and not in step.
-    let rich = "party.size = 3; ready(2); party.gold = 88888;
-        for i in 0..3 { hero.level[i] = 15; hero.hp[i] = 188; hero.most_hp[i] = 188; hero.most_mp[i] = 88; }
-        for i in 1..ITEMS { bag[i] = 88; }
+    let opening = "party.size = 3; ready(2);
         for i in 0..DEBTS { owed[i] = if i % 2 == 0 { Owed::Open } else { Owed::Paid }; }
         aim(\"The boat waits at the pier of the Glass Road, and so does everybody else who can walk.\", Area::Haven);
-        enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on();";
-    for page in ["menu_items();", "menu_notes();"] {
-        let [mega_drive, snes] = both_after(&format!("{rich} {page}"));
-        let colors = shared_colors(mega_drive.as_ref(), snes.as_ref(), 224);
-        // Paper, ink and the frame, and no wood: only there is it beside the pages.
-        assert!(matches!(colors, Ok(8..)), "{page} {colors:?}");
-    }
+        enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on(); menu_notes();";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the notebook");
+    // Paper, ink and the frame, and no wood: only there is it beside the pages.
+    assert!(colors >= 8, "there are only {colors} colours");
 }
+
+/// The Super Nintendo first loads its sounds, and starts so many frames later.
+const LOADS_SOUNDS: usize = 70;
 
 #[test]
 fn the_consoles_draw_the_same_title() {
-    let both = [Target::MegaDrive, Target::Snes].map(|target| {
-        let mut machine = game(target, main_file());
-        for _ in 0..200 {
-            machine.step(Default::default()).expect("it runs");
-        }
-        machine
-    });
-    // Below are the words that come and go.
-    alike("the title", both[0].as_ref(), both[1].as_ref(), 192);
+    // By then its name burns. The embers over it rise by a clock, the same on both.
+    let [mega_drive, mut snes] = [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)]
+        .map(|(target, frames)| {
+            let mut machine = game(target, main_file());
+            for _ in 0..frames {
+                machine.step(Default::default()).expect("it runs");
+            }
+            machine
+        });
+    alike_in_time("the title", mega_drive.as_ref(), snes.as_mut());
 }

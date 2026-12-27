@@ -139,14 +139,6 @@ fn back_to_oster() {
     warp(Area::Oster, OSTER_DOOR_X[door], OSTER_DOOR_Y[door], Dir::Down);
 }
 
-// A Super Nintendo has no room for all people of Oster at once.
-fn oster_house_stage() -> stage {
-    if house == PIT_HOUSE { IN_PIT_HOUSE }
-    else if house == INFIRMARY { IN_INFIRMARY }
-    else if house == IDAS_SMITHY || house == HOBS_HOUSE { IN_WORKSHOP }
-    else { IN_LODGE }
-}
-
 // ---- After a lost fight ----
 
 fn in_oster() -> bool {

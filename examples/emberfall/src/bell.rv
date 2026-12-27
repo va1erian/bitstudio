@@ -36,6 +36,9 @@ let WAVE: u16 = 48;
 // than the first.
 let GLOOM: i16 = 5;
 let STROKE: i16 = 14;
+// How bright the screen is in each light from `GLOOM` on. A Mega Drive has eight shades of blue
+// and as many of red, and dims them apart: in between these the sea would turn purple and grey.
+let SHOWN_LIGHT: [u8; 10] = [6, 6, 6, 7, 7, 7, 7, 13, 13, 14];
 
 // `side` is -1 while the left bell swings, and 1 for the right one. The boat still has to
 // go `dx` and `dy` pixels.
@@ -122,7 +125,7 @@ fn bump() {
 fn dim() {
     if screen.ticks % 5 != 0 || strait.light <= GLOOM { return; }
     strait.light -= 1;
-    screen.fade(strait.light as u8);
+    screen.fade(SHOWN_LIGHT[strait.light - GLOOM]);
 }
 
 // What is drawn first is in front.

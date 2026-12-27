@@ -99,6 +99,7 @@ fn enter_battle(group: Group) {
     for i in 0..foes.size { place_foe(i); }
     for i in 0..party.size { place_fighter(i); }
     dress_foes();
+    run_in();
     view = View::Fight;
     draw_panel();
     window(LEFT, 0, 32, high(1));
@@ -179,6 +180,7 @@ fn spoils() {
         if i < party.size { hero.hp[i] = hero.hp[i].max(1); }
     }
     play_music(VICTORY_SONG);
+    rejoice();
     close(LEFT, PANEL_Y, 32, 8);
     open_box();
     write("Victory! ");

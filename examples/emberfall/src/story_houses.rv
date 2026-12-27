@@ -124,9 +124,9 @@ fn finn_joins(new: Entity) {
     let mut happy = false;
     while !happy {
         roll_hero_at(2, COLUMN);
-        happy = ask("Is this Finn? (No rolls the dice again)");
+        happy = ask_about_sheet("Is this Finn? (No rolls the dice again)");
     }
-    close(LEFT, 0, 32, 19);
+    close(LEFT, 0, 32, SHEET_HIGH);
     catch_up(2);
     play(LEVEL_UP);
     say("Finn joins the party!");

@@ -33,6 +33,10 @@ struct Stances {
     foe_gone: [bool; 3] = [false; 3],
     hero_dx: [i16; 3] = [0; 3],
     hero_reels: [i16; 3] = [0; 3],
+    // For how many frames both sides still run to their places.
+    arrive: i16,
+    // Whether the heroes jump for joy.
+    glad: bool,
 }
 let mut stances = Stances {};
 
@@ -75,6 +79,26 @@ fn fighter_y(i: i16) -> i16 { 68 + i * 25 }
 
 // ---- Coming and going ----
 
+// In how many frames everybody runs in, while the picture gets light. They come from the
+// sides, quickly at first.
+let ARRIVAL: i16 = 26;
+fn still_away() -> i16 { stances.arrive * stances.arrive >> 3 }
+
+fn run_in() {
+    stances.arrive = ARRIVAL;
+    stances.glad = false;
+}
+
+// How high everybody jumps after a victory, one after the other.
+let JOY: [i16; 16] = [0, 3, 5, 6, 6, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+fn rejoice() { stances.glad = true; }
+
+fn joy_of(seat: i16) -> i16 {
+    if !stances.glad || hero.hp[seat] <= 0 { 0 } else { JOY[(screen.ticks >> 1) as i16 + seat * 5 & 15] }
+}
+
+
 fn place_foe(i: i16) {
     stances.foe_dx[i] = 0;
     stances.foe_reels[i] = 0;
@@ -111,6 +135,9 @@ fn place_fighter(i: i16) {
 }
 
 system stand if view == View::Fight {
+    if stances.arrive > 0 { stances.arrive -= 1; }
+    // The engine stands where it was built.
+    let foes_away = if foes.kind[0] == Foe::Engine { 0 } else { still_away() };
     for i in 0..3 {
         if stances.foe_reels[i] > 0 { stances.foe_reels[i] -= 1; }
         if stances.foe_fades[i] > 0 {
@@ -121,7 +148,7 @@ system stand if view == View::Fight {
     for (pos: mut Pos, body: Body) {
         let seat = body.seat;
         let blink = stances.foe_reels[seat] & 2 != 0 || stances.foe_fades[seat] & 1 != 0;
-        pos.x = (foe_x(seat) + body.x + stances.foe_dx[seat]) as fix;
+        pos.x = (foe_x(seat) + body.x + stances.foe_dx[seat] - foes_away) as fix;
         pos.y = if stances.foe_gone[seat] || blink { -128.0 } else { (foe_y(seat) + body.y) as fix };
     }
     for (pos: mut Pos, fighter: Fighter, !Body) {
@@ -132,7 +159,8 @@ system stand if view == View::Fight {
             stances.hero_reels[seat] = reels - 1;
             if reels == 1 { pose(seat, resting(seat)); }
         }
-        pos.x = (fighter_x(seat) + stances.hero_dx[seat] + (reels & 2) * 3) as fix;
+        pos.x = (fighter_x(seat) + stances.hero_dx[seat] + (reels & 2) * 3 + still_away()) as fix;
+        pos.y = (fighter_y(seat) - joy_of(seat)) as fix;
     }
 }
 

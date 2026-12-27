@@ -72,5 +72,12 @@ fn open_chest() {
     }
     set(flag);
     who[Sprite].frame = 1;
+    // The lid flies up, and the chest with it.
+    let floor = who[At].y;
+    for up in 0..4 {
+        who[At].y = floor - up * (4 - up);
+        wait(2);
+    }
+    who[At].y = floor;
     if who[Chest].gold > 0 { give_gold(who[Chest].gold); } else { give(who[Chest].item); }
 }

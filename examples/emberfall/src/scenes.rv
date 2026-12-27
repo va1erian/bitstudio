@@ -20,7 +20,7 @@ let HER_SIDE = tiles("gfx/her_side.png");
 let GALLERY = tiles("gfx/gallery.png");
 let ENGINE_HALL = tiles("gfx/engine_hall.png");
 
-let ON_TITLE = stage(LAND, LOGO, HEROES, DIE);
+let ON_TITLE = stage(LAND, LOGO, HEROES, EFFECTS, DIE);
 let IN_MEADOW = stage(MEADOW, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, BOAR);
 let IN_WOODS = stage(WOODS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, SLIME, BAT, WOLF, SPIDER);
 let IN_WILDS = stage(WILDS, FIGHTERS, EFFECTS, SLASH, EMBERS, NUMBERS, BAT, WOLF, WISP, SPIDER);
