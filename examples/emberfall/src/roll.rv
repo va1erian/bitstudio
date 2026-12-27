@@ -30,7 +30,7 @@ fn make_party() {
 
 // The hero marks time while the dice fall, and is glad when it is over.
 fn bring_in(who: i16) {
-    let look = (seat_look(who) * 7) as u8;
+    let look = (seat_look(who) * LOOKS_EACH) as u8;
     let e = spawn(
         Pos { x: ((PORTRAIT_X + who * 3) * 8) as fix, y: (PORTRAIT_Y * 8) as fix },
         Sprite { image: HEROES, frame: look },
@@ -57,7 +57,7 @@ let mut rolling: i16 = -1;
 
 system mark_time if rolling >= 0 {
     for (sprite: mut Sprite, fighter: Fighter) {
-        if fighter.seat == rolling { sprite.frame = (seat_look(rolling) * 7) as u8 + (screen.ticks >> 3 & 1) as u8; }
+        if fighter.seat == rolling { sprite.frame = (seat_look(rolling) * LOOKS_EACH) as u8 + MARCH[screen.ticks >> 3 & 3]; }
     }
 }
 

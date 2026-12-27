@@ -40,6 +40,9 @@ fn narrow() {
 
 fn arrange() {
     if situation == 1 {
+        // The area is closed too: to look through what its map places takes more in some frames
+        // than in others, and a search may meet one of these or none.
+        things.clear();
         for (e: Entity, At) { if e != leader { e.despawn(); } }
     } else if situation == 2 {
         // The game has every component that there can be; Castle never asks for this one.

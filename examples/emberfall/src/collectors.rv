@@ -10,7 +10,7 @@ let WITHIN_CALL: i16 = 2;
 let mut receipts: u8 = 0;
 
 // Where a road is; whoever has gone is back the next time one comes by.
-@place(again, ROAD_FOLK, 6, -4, -16)
+@place(again, ROAD_FOLK, 9, -4, -16)
 fn collector(x: i16, y: i16, dir: Dir = Dir::Down) -> Entity {
     // They come after the flames, and not before somebody has told of them.
     if !is(Flag::MetKeeper) || is(Flag::StarHome) { return none; }

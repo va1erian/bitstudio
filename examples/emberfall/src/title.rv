@@ -4,7 +4,7 @@ let LOGO_WIDE: i16 = 28;
 let LOGO_HIGH: i16 = 7;
 let LOGO_Y: i16 = 2;
 // The ranger, the knight and the mage from behind.
-let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
+let TITLE_LOOKS: [u8; 3] = [12, 3, 21];
 
 // How many frames the title has been seen, and up to which column its name burns. All that
 // moves goes by this clock and not by chance, so every machine shows the same.

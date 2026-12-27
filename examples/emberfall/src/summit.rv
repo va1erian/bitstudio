@@ -12,8 +12,8 @@ let SUMMIT_ROWS: i16 = 20;
 // Where each of them stands, by seat, and in which picture they walk, and look out from there.
 let STANDS_X: [i16; 3] = [104, 76, 142];
 let STANDS_Y: [i16; 3] = [106, 100, 102];
-let CLIMBS: [u8; 3] = [4, 18, 11];
-let LOOKS_OUT: [u8; 3] = [2, 16, 9];
+let CLIMBS: [u8; 3] = [6, 24, 15];
+let LOOKS_OUT: [u8; 3] = [3, 21, 12];
 // Where each city shines through the clouds, in the order of `Town`.
 let SHINES_X: [i16; 7] = [34, 236, 206, 224, 178, 116, 72];
 let SHINES_Y: [i16; 7] = [88, 72, 84, 96, 90, 66, 76];
@@ -57,7 +57,7 @@ system draw_summit if view == View::Summit {
     let time = screen.ticks;
     for seat in 0..party.size {
         let walks = summit.steps > 0;
-        let frame = if walks { CLIMBS[seat] + (summit.steps >> 3 & 1) as u8 } else { LOOKS_OUT[seat] };
+        let frame = if walks { CLIMBS[seat] + MARCH[summit.steps >> 3 & 3] } else { LOOKS_OUT[seat] };
         screen.draw(HEROES, frame, LEFT * 8 + STANDS_X[seat] + summit.steps, STANDS_Y[seat], 0);
     }
     let wave = (time >> 4 & 1) as u8;
