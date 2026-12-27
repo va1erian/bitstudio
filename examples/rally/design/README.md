@@ -1,7 +1,7 @@
 # Clay Rally: the design of the whole game
 
-Status: [steps 0 and 1](production.md#the-order-of-work) are built, but for the six cars in six colours: the car, the drift, the
-spurt, jumps and grounds, on First Furrow and on a grey track. The rest is a proposal. "Today" on these pages is the game before that.
+Status: [steps 0 to 2](production.md#the-order-of-work) are built: the car, the drift, the spurt, jumps and grounds, and five
+rivals in cars of their own, on First Furrow and on a grey track. The rest is a proposal. "Today" on these pages is the game before that.
 
 | Page | |
 |---|---|

@@ -115,8 +115,19 @@ at their new speeds, up to 2.55:
 | Late frames of 2700, First Furrow | 0 | 0 | 170 |
 | Proving Ground | 0 | 1 | 155 |
 
-No frame is late without the loop. But 11% has to pay for the tempers, the items and what moves, so steps 2 and 3 have to win time back before they
-spend it. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
+**Step 2 wins some of it back,** although the others do more. They steer in every fourth frame and not in every second one, there are four puffs of dust and not six,
+and a look is at one car or two. *Measured* like above:
+
+| Rounds added, Super Nintendo | 64 | 80 | 96 |
+|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 1 | 3 |
+| Proving Ground | 0 | 1 | 5 |
+| Proving Ground, a player alone with their buttons | 0 | | 0 |
+
+On a Mega Drive at 512 rounds it is none or one.
+
+No frame is late without the loop. But 11% has to pay for the tempers, the items and what moves, so step 3 has to win more time back before it
+spends any. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
 
 ### The scenery is fast enough
 
@@ -186,7 +197,7 @@ Each of these can turn out badly, so it is tried with today's pictures before an
 | Question | Good enough | If not |
 |---|---|---|
 | ~~Scenery at 3.5 pixels a frame~~ | **it is there**: no hole, and 20% to spare on a Super Nintendo | |
-| **Is drifting fun?** | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
+| **Is drifting fun?** One person so far: "quite challenging", and "fun enough" to go on | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
 | A with B | nobody lets go of B by mistake in the second race | the switch of the options becomes the rule |
 | The view sideways on a Super Nintendo at 2.6 | nobody says that corners come out of nowhere | more lead, then less speed |
 | ~~What lies on the road, as tiles~~ | **it works**: nine lumps, and no late frame | |
@@ -194,7 +205,8 @@ Each of these can turn out badly, so it is tried with today's pictures before an
 | Do people know who is who? | after one cup, without names on the screen, four of five are told apart by how they drive | fewer habits, and stronger ones |
 | Duel | two people play five rounds, and then five more | it is left out, and nothing else hangs on it |
 
-The first two decide whether this game exists. One of them is answered. The other comes before the second track.
+The first two decide whether this game exists. One of them is answered. For the other there is the word of one, and four more people have to try it before the handling
+is frozen in step 3.
 
 ## The order of work
 
@@ -212,12 +224,16 @@ Each step ends with a game that can be played from the title to the results.
 | **7. Again** | The Jug, the clock and the pale car, dares, the Duel | |
 | **8. Care** | hardness, options, the shelf, [polish](presentation.md#what-polish-means) | no late frame in any race |
 
-**Of step 0** the scenery, the order and the trial of the lumps are done. The six tight cars wait for the pictures that are sent when they change,
-[issue 128](https://github.com/va1erian/bitstudio/issues/128), and for a machine with Blender 5, as the cars are rendered anew.
+**Step 0** is done. The six cars are rendered with all 16 headings and their shadows, neither mirrored nor tight, as only [the pictures that are
+shown](../../../docs/language.md) are in video memory.
 
 **Of step 1** everything is built. *Measured:* the search and the game agree on a lap not to 5% but in each step, on both tracks, and a test drives the best lap of each in the
-game. **What is not answered is whether drifting is fun,** and whether A with B, the view on a Super Nintendo and the engine are pleasant. That
-takes [five people](#to-be-tried-first), and comes before a second track is painted.
+game. Whether drifting is fun, and whether A with B, the view on a Super Nintendo and the engine are pleasant, takes
+[five people](#to-be-tried-first), of whom one has played.
+
+**Of step 2** everything is built that needs no items. *Measured* in 200 races on each track without a player: everybody wins some, from 4 to 71 on First Furrow and from 11 to 56 on the
+Proving Ground. A test runs a hundred. **What is not answered is whether one can tell the five apart.** On First Furrow Clara wins more than a third, which step 3 has to
+change.
 
 **The Duel is not free:** `pedals` and `wheel` read one `pad` and one `player` today, and both have to take a number instead.
 

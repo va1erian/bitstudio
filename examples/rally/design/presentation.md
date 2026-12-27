@@ -27,11 +27,11 @@ palette, and hardly any time.
 
 ## The cars
 
-![Six cars in sixteen headings, in the colours of one palette](cars.png)
+![Ada, Bruno, Clara, Diego, Emma and Frank in sixteen headings](cars.png)
 
 *Tried:* six colours in the one palette that sprites have, made of today's red car. Red, blue and yellow are there; white and black
-need nothing new, and violet two entries. Green was tried and is no good on grass. The real ones are rendered, with a dark edge, and
-each gets one thing of its own that is seen from above: a rack, a stripe, a dent, a horn, a scarf, a mattress.
+need nothing new, and violet two entries. Green was tried and is no good on grass. The ones above are those of the game, rendered, and
+each has a thing of its own that is seen from above: Bruno horns, Clara a scarf, Emma a gramophone, Frank a mattress. Ada and Diego have stripes.
 
 ## The camera
 
@@ -75,7 +75,7 @@ it, and never again after that.
 | top right, below | the item, in a small round field | new |
 | top middle | the co-driver, or 3, 2, 1 | new, and *(there)* |
 | lower edge | the Roller's picture, when it is behind the player and near | new |
-| above cars | what a rival feels: steam, a note, a drop, a laugh | new. For a second, and for two cars at a time at most |
+| above cars | what a rival feels: steam, a note, a drop, a laugh | *(there)*. For a second or two, and for two cars at a time at most |
 
 Nothing else. No speedometer: speed is seen in the dust. No bar for the drift: sparks at the wheels say it where one looks anyway.
 

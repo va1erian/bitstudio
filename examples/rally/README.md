@@ -24,12 +24,23 @@ leap, mud, water, ice, a pad and sharp corners, to try how they drive.
 Grass is slow. The road goes on over the edges of the world, and only counts if you
 follow it: a car that is lost is put back where it left.
 
-The other drivers keep to a lane and change it when a car is close ahead. They wait a
-little for a player who is far behind, and catch up with one who is far ahead. Cars that
-touch push each other apart.
+## The five others
 
-How it could become a whole arcade game, with eight tracks, drifts, jumps, items and rivals one
-can tell apart, is in [the design of the whole game](design/README.md).
+One can tell who somebody is by how they drive:
+
+| | Car | |
+|---|---|---|
+| **Bruno** | black | pushes whoever is beside him, twice as hard as anybody else, and steams. He runs wide in half circles: the inside is free |
+| **Clara** | white | drives the best line there is, and touches nobody if she can help it |
+| **Diego** | yellow | has sparks at his wheels in every corner. One in eight goes wrong, and he slides around once |
+| **Emma** | violet | drives where the car behind her wants to go, with a note above hers |
+| **Frank** | blue | starts last and late, sits in slipstreams until he has a spurt, and gains with each lap. On the last one, drops of sweat are above whoever he is after |
+
+Whoever is hit remembers it for ten seconds, and shows it. Bruno goes after them, and Frank keeps away.
+Somebody more than two seconds ahead of the player waits a little, but not on the last lap. **Nobody gets
+faster because the player is ahead.**
+
+How it could become a whole arcade game, with eight tracks, items and cups, is in [the design of the whole game](design/README.md).
 
 | File | |
 |---|---|
@@ -37,14 +48,16 @@ can tell apart, is in [the design of the whole game](design/README.md).
 | `world.rv` | the world on the playfields |
 | `places.rv` | the tracks: their scenery, and where each begins in the tables |
 | `handling.rv` | all numbers of the player's car, and of the ground |
-| `cars.rv`, `drivers.rv` | how cars drive, and who steers them |
+| `cars.rv`, `drivers.rv` | how cars drive, the player's buttons, and how one keeps to the road |
+| `tempers.rv` | the five others, as numbers |
+| `rivals.rv`, `moods.rv` | what they do and why; what they feel, and whom they do not forgive |
 | `drift.rv`, `air.rv`, `ground.rv` | the drift and what it pays, jumps, what a car drives on |
 | `camera.rv`, `codriver.rv` | where one looks, and the sign of what comes next |
 | `race.rv`, `hud.rv` | laps, places and times, and the signs that show them |
 | `dust.rv`, `sparks.rv` | what the wheels throw up |
 | `sound.snd`, `noises.rv` | music and effects, and which effect may end which |
 | `instruments.snd` | what plays them, with recordings from `samples` |
-| `roads.rv` | the roads of both tracks, made with the pictures |
+| `roads.rv`, `paces.rv` | the roads of both tracks, and how fast one can be at each place, made by the tools |
 
 ## A world larger than a playfield
 
@@ -58,10 +71,10 @@ Where the cars line up is in the map too, as six
 [things](../../docs/language.md#things-in-a-level): open it in BitStudio to move them.
 
 A Super Nintendo has little time to spare with six cars, so the work is spread over
-frames: a row or a column takes two, half of the cars steer in each, and a driver looks once in
-16 frames at the next car, which `race.rv` knows from the order of the race. Then the
-camera can go at 3.5 pixels a frame, and the fastest car, in a spurt, goes at 3.1. About a tenth of the
-slowest frame is left.
+frames: a row or a column takes two, the others steer in every fourth one and at most two of them
+at once, and each looks once in 16 frames at the car before and the one behind, which `race.rv` knows
+from the order of the race. Then the camera can go at 3.5 pixels a frame, and the fastest car, in a
+spurt, goes at 3.1. More than a tenth of the slowest frame is left.
 
 ## From models to tiles
 
@@ -76,7 +89,7 @@ It needs Blender 5; the environment variable `BLENDER` names the program if it i
 on the path. `make.py red0 pine` renders only these again, and `make.py --reduce` uses
 the renders there are, which are in `target/rally_art`. `make.py --roads` needs no Blender: it
 works out the roads, the grey track and the small signs anew, for a road that changes
-under the scenery there is.
+under the scenery there is. `make.py --cars` renders only what moves in a race.
 
 | File | |
 |---|---|
@@ -87,6 +100,7 @@ under the scenery there is.
 | `codriver.py`, `tables.py` | which corners are one sign, and `src/roads.rv` |
 | `marks.py` | signs, sparks and the shadow, which are drawn and not rendered |
 | `lap.py`, `novice.py` | the fastest lap, and that of somebody who is not so good |
+| `pace.py` | `src/paces.rv`: the speed and the line of the fastest lap, at each stop |
 | `render.py` | runs in Blender: each piece by itself, four times as large, and its shadow |
 | `stand.py`, `title.py` | the scene of the title, and its colours |
 | `signs.py` | numbers and small letters |
@@ -103,7 +117,7 @@ What makes it fit in a console:
   one for the cars, the signs and the font. All colours are ones a Mega Drive has.
 - **Shadows** of the scenery are part of the ground. A sprite cannot dim what is behind
   it, so the shadow of a car is a chequered black.
-- **Small cars**, of 24x24 pixels. Three colours in 16 headings are 432 tiles, and a Super Nintendo has 512 for
+- **Small cars**, of 24x24 pixels. Six colours in 16 headings are 864 tiles, and a Super Nintendo has 512 for
   sprites. So only the pictures that are shown are there: 9 tiles for each car, sent
   when it turns. `SCALE` in `space.py` is the size of all models.
 - **Tops**: what is higher than the car is on the front playfield, over the sprites.
@@ -129,5 +143,15 @@ Who changes a number in `handling.rv` has to search again, as a test drives thes
 `python tools/rally_art/lap.py furrow crates/rivet-project/tests/rally/furrow.keys`, and the
 same for `proving`. `tools/test_laps.py` checks that drifts are worth it, and only in corners.
 
+The others do not obey these rules. They have `src/paces.rv`, which is the fastest lap as a table, and drive at 84 to 98% of
+it: `python tools/rally_art/pace.py` writes it anew. So they need about 32 seconds for a lap of First Furrow and 41 for the Proving Ground.
+Of 200 races on each track without a player, this is how many each of them won:
+
+| | Ada | Bruno | Clara | Diego | Emma | Frank |
+|---|---|---|---|---|---|---|
+| First Furrow | 31 | 4 | 71 | 60 | 22 | 12 |
+| Proving Ground | 17 | 56 | 11 | 44 | 46 | 26 |
+
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
-the PC, and the edges of the screen with the world, and checks the rules of a race.
+the PC, and the edges of the screen with the world, and checks the rules of a race, and that each of
+the others does what the table above says.

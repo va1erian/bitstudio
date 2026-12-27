@@ -175,6 +175,8 @@ Barn Dance's own idea, and a use for a spurt that is not speed.
 Today all five do the same thing at five speeds, and each looks at any given other car only **once in 144 frames**: `overtake` compares one
 pair every fourth frame, and there are 36. That is why they drive in a heap.
 
+**All of this section is built,** but for items. [What came out differently](#as-built) is at its end.
+
 **They know who is in front.** A list of the cars in the order of the race is kept up to date, by one exchange a frame. Then each rival only has to look at the
 one ahead and the one behind, and gets its turn every 12 frames.
 
@@ -221,6 +223,23 @@ anything else on this page.
 - **Rivals get items by the same table,** and use them on each other as well. The player is only one of five for them.
 - **The first of the grid is not always the same.** In a cup the grid is the order of the race before, turned around, with Frank
   behind it.
+
+### As built
+
+- **The numbers.** 111, 122, 117, 118, 117 and 107 of 128 on straights, and 111, 125, 120, 121, 121 and 110 in corners, in the order of the
+  table above. That is 84 to 98%, and about Soft: the first who played it called it quite challenging, and a rival at 97% leaves
+  whoever still learns to drift behind at once. Firm and Fired come [with the options](production.md#the-order-of-work).
+- **Days.** Everybody is up to 2.3% better or worse in each race. Without that the same one wins each time.
+- **Bruno is not slow in corners,** as he already loses there by running wide. Diego loses by his mistakes, one in eight corners and not one in six.
+- **Clara** has to do more than drive her line, or she is in somebody's way all the time. She lets go of the gas behind a car that is close, and
+  makes room for one beside her.
+- **Emma** has no item yet. Until [step 3](production.md#the-order-of-work) she blocks: she drives where the car behind her wants to go.
+- **Frank** gains 3% with each lap, and a spurt after a good second behind somebody.
+- **Whoever is hit bears the one behind a grudge,** and in any case Bruno, if he was one of the two. The five have different answers: Bruno goes after them, Frank does not
+  sit behind them. Emma's needs an item, and Clara keeps away from everybody anyway.
+- **Who is far ahead waits** by an eighth, and not 5%, in every race so far. The difference between the first race and the others needs saved games.
+- **They lie in corners** as in a drift, without the rules of one.
+- **Ada** drives by herself in the demonstration only, with no habit. That she takes the place of whoever the player chooses comes with the choice.
 
 ## The player's car
 
