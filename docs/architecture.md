@@ -139,7 +139,8 @@ work RAM.
 Both start filled with cell 0 (blank). `SetCell` writes the shadow map and, if the
 cell changes, marks its row. `EndFrame` uploads marked rows with DMA, front layer first, as
 many per blank as fit (at least 16 rows in total, or 15 when colours change too, and
-fewer when letters go up in the same blank); the others wait for the next
+fewer when letters, a canvas or, on the Super Nintendo, a list of changed cells go up in
+the same blank); the others wait for the next
 frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
 
@@ -149,7 +150,9 @@ On the Super Nintendo changed cells mark no row at first. They go into a list of
 cells change in a frame, all their rows are marked instead. The list goes up whole or not at
 all; in a program with letters or a canvas it is shorter, down to 64 cells, so that it
 fits beside the most of these and leaves time for a row (`BLANK_BYTES` in
-`canvas.rs`). While rows wait for letters, so does the list.
+`canvas.rs`). While rows wait for letters, so does the list. When a
+canvas takes its place in the cells, the list turns into marked rows, as it may hold older
+values of the same cells.
 
 **Letters.** Text of `front.write` is drawn into playfield tiles set aside by
 `letters` under `[font]` in `rivet.toml`. The prelude decides which tile a cell gets; `DrawLetter` only copies a

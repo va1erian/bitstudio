@@ -140,7 +140,9 @@ rt_get_cell:
 drop_full_list:
     lda.w CELLS_END
     cmp #CELLS_FULL+1
-    bcc @fits
+    bcc list_stays
+; Marks the rows of all cells in the list instead.
+drop_list:
     stz.w CELLS_END
     ldx #LISTED_BACK
     ldy #DIRTY
@@ -149,7 +151,7 @@ drop_full_list:
     ldy #DIRTY+4
     jsr.w mark_listed
     jmp clear_listed
-@fits:
+list_stays:
     rts
 
 ; Marks the rows in the table at X in the 32 bits at Y.
@@ -183,8 +185,7 @@ clear_listed:
     bpl @row
     rts
 
-; In the blank, data bank 0: sends the list. It goes before the rows, which hold
-; newer values if both have a cell.
+; In the blank, data bank 0: sends the list.
 upload_cells:
     lda.l $7E0000+CELLS_END
     beq @none

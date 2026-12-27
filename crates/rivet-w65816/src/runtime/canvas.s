@@ -164,6 +164,10 @@ place_canvas:
     rts
 @there:
     stz.w CANVAS_THERE
+    lda.w CELLS_END     ; a list may have older values for the cells below
+    beq @no_list
+    jsr.w drop_list
+@no_list:
     lda.w CANVAS_LAYER
     sta.b HAL0
     asl

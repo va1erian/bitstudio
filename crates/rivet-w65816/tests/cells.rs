@@ -344,3 +344,56 @@ fn rows_filled_column_by_column_go_up_in_one_blank() {
         }
     }
 }
+
+/// Cells change below a canvas whose tiles are there already, and then it takes its
+/// place: in the same frame, or while the changes wait for letters. The rows it
+/// covers take more than one blank, in which the changes must not show.
+#[test]
+fn a_canvas_never_shows_what_was_written_below_it() {
+    let below = |color: u8| {
+        (0..24).flat_map(move |y| (0..4).map(move |x| set_cell(BACK, x, y, i32::from(color))))
+    };
+    for with_letters in [false, true] {
+        let mut body = vec![end_frame()];
+        body.extend(below(RED));
+        body.extend((0..6).map(|_| end_frame()));
+        let args = vec![c(BACK, Ty::U8), c(0, Ty::U16), c(0, Ty::U16)];
+        body.push(hal(HalOp::ShowCanvas, args));
+        body.extend(every(0, 0, 12000, 1, vec![])); // the interrupt sends its tiles
+        body.extend(below(MAGENTA));
+        if with_letters {
+            // More than two blanks take, so that the cells wait.
+            body.extend((0..195).map(|tile| {
+                let args = vec![c(tile, Ty::U16), c(40, Ty::U8), c(0, Ty::I16)];
+                hal(HalOp::DrawLetter, args)
+            }));
+        } else {
+            body.push(Stmt::Hal(Some(LocalId(2)), HalOp::CanvasLeft, vec![]));
+        }
+        body.push(Stmt::Loop {
+            cond: None,
+            body: vec![end_frame()],
+            step: vec![],
+        });
+        let main = func("main", 0, vec![Ty::U16; 3], None, body);
+        let mut program = program(vec![], vec![], vec![main]);
+        program.assets = assets_for(Load::Letters);
+        program.assets.lettering.tiles = 195;
+        program.assets.canvas = Canvas {
+            width: 4,
+            height: 24,
+            first: CANVAS_AT as u16,
+            palette: 0,
+        };
+        let mut console = boot(&program);
+        let mut was_red = false;
+        for frame in 0..60 {
+            console.run(1);
+            let shown: Vec<_> = (0..24).map(|y| cell(&console, 1, y)).collect();
+            was_red |= shown.iter().all(|&color| color == "red");
+            assert!(!shown.contains(&"magenta"), "frame {frame}: {shown:?}");
+        }
+        assert!(was_red, "the cells before it never showed");
+        assert!((0..24).all(|y| cell(&console, 1, y) == "black"), "canvas");
+    }
+}
