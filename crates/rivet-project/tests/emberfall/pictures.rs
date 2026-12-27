@@ -128,7 +128,7 @@ fn the_consoles_draw_the_same_areas() {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Brightholm"
             | "GlassRoad" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
-            "LampHouse" => format!("{crystal} person(LAMPLIGHTER, 0, 10, {y}, Dir::Down, none);"),
+            "LampHouse" => format!("{crystal} thing(THINGS, 0, 10, {y}, none);"),
             _ => crystal,
         };
         // People walk about and crystals hover, and not in step.

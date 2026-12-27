@@ -47,7 +47,7 @@ STAGES = {
     "glass road": (["glassroad", "heroes", "den_folk", "things"], [LAND, GLAZED]),
     "house of the lamp": (
         ["lamphouse", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
-    "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, BEASTS]),
+    "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, STONE]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
 }
 
