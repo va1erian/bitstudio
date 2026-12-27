@@ -21,7 +21,7 @@ KINDS = {".html": ".html", ".md": ".bin", ".sfc": ".sfc"}
 # Each example by its folder, with the name of its files, the frame that shows
 # it best, and the frames in which player one presses Start to get there.
 DEMOS = {
-    "emberfall": ("emberfall", 90, ()),
+    "emberfall": ("emberfall", 300, ()),
     "bricks": ("brick-storm", 420, (60,)),
     "chess": ("chess-3d", 100, ()),
     "copper": ("copper-coast", 560, ()),

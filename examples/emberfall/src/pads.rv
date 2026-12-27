@@ -12,3 +12,11 @@ fn pressed_right() -> bool { pad.pressed.right || second_player_too && pad2.pres
 fn pressed_a() -> bool { pad.pressed.a || second_player_too && pad2.pressed.a }
 fn pressed_b() -> bool { pad.pressed.b || second_player_too && pad2.pressed.b }
 fn pressed_c() -> bool { pad.pressed.c || second_player_too && pad2.pressed.c }
+
+// ---- What they are called ----
+
+// What names a button of the pad. A Super Nintendo has other names for them: B chooses there, A
+// goes back, and Y does what C does elsewhere.
+fn with_ember() -> text { if target.snes { "Y: with an ember" } else { "C: with an ember" } }
+fn with_borrowed_ember() -> text { if target.snes { "Y: borrow an ember" } else { "C: borrow an ember" } }
+fn to_talk() -> text { if target.snes { "Y: Talk" } else { "C: Talk" } }

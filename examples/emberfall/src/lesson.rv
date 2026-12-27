@@ -1,40 +1,124 @@
-// Captain Ysra has a wooden sword, and shows what an ember is for. Three rounds, less than a
-// minute, and nobody can be hurt by it for long.
+// Captain Ysra has a wooden sword, and shows what embers are for: one thing in each round, first
+// in words and then in the hands of the player. Whoever misses it may try once more. Nobody can be
+// hurt by it for long, and whoever has seen enough runs.
 
-let LESSON_ROUNDS: i16 = 3;
+enum Step { Stoke, Catch, Break, Borrow }
+
+let LESSON: [Step; 4] = [Step::Stoke, Step::Catch, Step::Break, Step::Borrow];
+let TRIES: i16 = 2;
+let WOODEN_BLOW: i16 = 12;
 
 fn lesson() {
-    talk("Ysra", "This sword is made of wood. It hurts less, and teaches the same.");
+    talk("Ysra", "Good. My sword is made of wood. Choose Run when you have seen enough, and we stop.");
     note_strength();
-    // It begins with one ember, whatever is owed elsewhere.
-    embers.next = 1;
     begin_fight(Group::Lesson);
     enter_battle(Group::Lesson);
-    coach("The flame up there is an ember. Choose Fight with C, and not with A: the blow takes the ember, cannot miss, and hurts twice as much.");
-    for round in 0..LESSON_ROUNDS {
-        if !is_going_on() { break; }
-        give_orders();
-        let stoked = orders.hot[0] || orders.hot[1] || orders.hot[2];
-        play_round();
-        if is_going_on() { after_round(round, stoked); }
+    coach("Look at the row above your heads. Each flame is an ember. All of you share them, and every fight begins with one.");
+    for i in 0..4 {
+        if is_going_on() { practise(LESSON[i]); }
     }
-    coach(if fight_now.fled { "Running is an answer, too. Not from everybody, though." } else { "Enough. You fight like people who have places to be." });
+    coach(if fight_now.fled {
+        "Running is an answer, too. Not from everybody, though."
+    } else {
+        "That is all. Spend them. Guards, critical hits and beaten foes bring new ones. Numbers can be stopped. Debts are collected."
+    });
     for i in 0..SEATS { put_back(i); }
     leave_battle();
     bring_back_strength();
 }
 
-fn after_round(round: i16, stoked: bool) {
-    match round {
-        0 => {
-            coach(if stoked { "Like that. Do not tell anybody that it hurt." } else { "That was A. C is the one beside it. Never mind." });
-            coach("Now the number over my head. Do that in one round, and my blow never falls. Or guard: a blow on a guard strikes an ember.");
+fn practise(step: Step) {
+    for turn in 0..TRIES {
+        prepare(step);
+        if turn == 0 { explain(step); }
+        if step == Step::Break { threaten(0, "Ysra lifts the wooden sword.", WOODEN_BLOW); }
+        give_orders();
+        let ordered = has_ordered(step);
+        play_round();
+        if !is_going_on() { return; }
+        let done = match step {
+            Step::Catch => embers.caught,
+            Step::Break => foes.mood[0] == 0,
+            _ => ordered,
+        };
+        coach(if done { praise(step) } else if step == Step::Catch && ordered { "I missed. That happens. Only a blow that lands brings an ember." } else { hint(step) });
+        if done { return; }
+    }
+}
+
+// Each step has the embers that it is about, whatever was done with them before, and heroes
+// who stand upright.
+fn prepare(step: Step) {
+    for i in 0..party.size {
+        put_back(i);
+        hero.hp[i] = before.hp[i].max(1);
+    }
+    foes.mood[0] = 0;
+    embers.pool = if step == Step::Stoke || step == Step::Break { 1 } else { 0 };
+    draw_panel();
+}
+
+fn explain(step: Step) {
+    match step {
+        Step::Stoke => {
+            coach("An ember makes one order twice as strong, and a blow with it never misses.");
+            coach(if target.snes {
+                "Try it. Go to Fight, and press Y instead of B. Y chooses the same as B, but with an ember."
+            } else {
+                "Try it. Go to Fight, and press C instead of A. C chooses the same as A, but with an ember."
+            });
         }
-        1 => {
-            coach(if foes.mood[0] == 0 { "You stopped me! Everything large breathes in first. Remember that in a cave." } else { "That is how it feels when nobody stops it. Everything large breathes in first." });
-            coach("No ember left? C borrows one. For each, a foe strikes twice as hard, once. They always collect. Again!");
+        Step::Catch => {
+            coach("Now the row is empty. A new ember comes with a critical hit, when a foe falls, and when a blow lands on somebody who guards.");
+            coach("Choose Guard, all of you. Then I strike.");
         }
-        _ => {}
+        Step::Break => {
+            coach("Large foes show their largest blow before it falls, with a number over their head. Deal that much in one round, together, and it never falls.");
+            coach("Here is mine. You have one ember. Use it.");
+        }
+        Step::Borrow => {
+            coach(if target.snes {
+                "The row is empty again, and you need an ember now. Press Y all the same: that borrows one. A blue flame shows what you owe."
+            } else {
+                "The row is empty again, and you need an ember now. Press C all the same: that borrows one. A blue flame shows what you owe."
+            });
+            coach("For each blue flame, one blow of a foe hits twice as hard. Then it is paid. Go on, borrow one.");
+        }
+    }
+}
+
+// Whether the party has chosen what the step is about.
+fn has_ordered(step: Step) -> bool {
+    for i in 0..party.size {
+        if step == Step::Catch && orders.what[i] == Order::Guard { return true; }
+        if step != Step::Catch && orders.hot[i] { return true; }
+    }
+    false
+}
+
+fn praise(step: Step) -> text {
+    match step {
+        Step::Stoke => "Like that. It works with magic, items and guards, too. Do not tell anybody that it hurt.",
+        Step::Catch => "There. My blow struck an ember from your guard. One in each round, not more.",
+        Step::Break => "You stopped me! Everything large breathes in first. Remember that in a cave.",
+        Step::Borrow => if embers.pool < 0 {
+            "You still owe me. A debt goes along into your next fight, until a blow lands. You can owe three."
+        } else {
+            "That was the debt, and now it is paid. If a fight ends first, it goes along into the next one. You can owe three."
+        },
+    }
+}
+
+fn hint(step: Step) -> text {
+    match step {
+        Step::Stoke => if target.snes {
+            "That was B. The ember is still up there. When the hand is at Fight, press Y."
+        } else {
+            "That was A. The ember is still up there. When the hand is at Fight, press C."
+        },
+        Step::Catch => "Nobody has guarded, so no ember came. Guard is in the list beside Fight.",
+        Step::Break => "That is how it feels when nobody stops it. All of you have to strike, and one of you with an ember.",
+        Step::Borrow => "Nobody has borrowed. That is wise, mostly. But now and then it stops a very large blow.",
     }
 }
 

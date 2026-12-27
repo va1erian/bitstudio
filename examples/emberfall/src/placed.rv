@@ -19,7 +19,7 @@ fn is_empty_tonight() -> bool { in_line || no_fires() && here != Area::Castle &&
 
 // One of those, or somebody else who is only there while no fire burns. That does not change
 // while the party is in the area, so it is asked once.
-@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+@place(always, look, (row * LOOKS_EACH) as u8 + DIR_LOOK[dir], -4, -16)
 fn by_night(
     x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
     after: Flag = Flag::Always, until: Flag = Flag::Never,
@@ -29,7 +29,7 @@ fn by_night(
 }
 
 // Someone who looks one way and says something. `row` is the row of the sheet they are in.
-@place(near, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+@place(near, look, (row * LOOKS_EACH) as u8 + DIR_LOOK[dir], -4, -16)
 fn someone(
     x: i16, y: i16, look: image, row: i16, says: script, dir: Dir = Dir::Down,
     after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
@@ -39,7 +39,7 @@ fn someone(
 }
 
 // The same, but they walk about, and wait up to `rest` frames for the first time.
-@place(near, look, (row * 6) as u8, -4, -16)
+@place(near, look, (row * LOOKS_EACH) as u8, -4, -16)
 fn stroller(
     x: i16, y: i16, look: image, row: i16, says: script, rest: u8 = 60,
     after: Flag = Flag::Always, until: Flag = Flag::Never, home: i16 = -1,
@@ -127,12 +127,11 @@ fn king_on_his_throne(x: i16, y: i16) -> Entity {
 }
 
 // Finn at home: a hero who has not joined yet.
-@place(always, HEROES, 7, -4, -16)
+@place(always, HEROES, 9, -4, -16)
 fn finn_at_home(x: i16, y: i16) -> Entity {
     if house != 3 || party.size == SEATS { return none; }
     let e = person(HEROES, 0, x >> 4, y >> 4, Dir::Down, ranger);
-    e[Person].look = 7;
-    e[Person].steps = 2;
+    e[Person].look = LOOKS_EACH as u8;
     e
 }
 

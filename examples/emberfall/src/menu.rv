@@ -71,7 +71,7 @@ fn draw_menu() {
 fn draw_talk_sign() {
     if next_talk() >= 0 {
         window(LEFT, 25, 8, 3);
-        label(LEFT + 1, 26, "C: Talk");
+        label(LEFT + 1, 26, to_talk());
     } else {
         draw_camp(LEFT, 25, 8, 3);
     }

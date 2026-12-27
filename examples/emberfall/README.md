@@ -20,13 +20,13 @@ rivet run examples/emberfall --target snes    # the Super Nintendo's
 rivet build examples/emberfall                # the ROMs, for an emulator or a cartridge
 ```
 
-| Button | |
-|---|---|
-| directions | walk |
-| A | talk, look, choose; hurries messages while held |
-| B | back; hurries messages while held |
-| Start, C | the menu |
-| C in a fight | chooses like A, but stokes the order with an ember, or borrows one |
+| Button | Super Nintendo | Keyboard | |
+|---|---|---|---|
+| directions | directions | arrows | walk |
+| A | B | Z | talk, look, choose; hurries messages while held |
+| B | A | X | back; hurries messages while held |
+| Start, C | Start, Y, X | Enter, C | the menu |
+| C in a fight | Y, X | C | chooses like A, but stokes the order with an ember, or borrows one |
 
 - Each stat is the sum of three dice. MIGHT hits harder, AGILITY acts earlier,
   hits and dodges, BODY is health and defence, MIND is magic, LUCK makes critical

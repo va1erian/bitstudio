@@ -67,8 +67,7 @@ fn give_the_boat() {
 fn king_sends_for_finn() {
     talk("King Aldric", "But a boat needs three. One to steer, one to row, and one to complain. I have sent for somebody.");
     let finn = person(HEROES, 0, leader[At].column + 1, leader[At].row + 6, Dir::Up, none);
-    finn[Person].look = 7;
-    finn[Person].steps = 2;
+    finn[Person].look = LOOKS_EACH as u8;
     walk(finn, Dir::Up, 5);
     talk("Finn", "I was asleep. Is it far? Is it wet? I knew it.");
     finn_joins(finn);

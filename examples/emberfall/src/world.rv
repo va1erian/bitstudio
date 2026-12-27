@@ -27,39 +27,41 @@ let OSTER = tiles("gfx/oster.png");
 let MINE = tiles("gfx/mine.png");
 // The fireplace of a house where no fire burns.
 let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
-// Who walks, facing down, up and left, each standing and with a foot out. The
-// heroes have a second step to the side.
-let HEROES = image("gfx/heroes.png", 24, 32);
+// Who walks: `LOOKS_EACH` in walk.rv says how their pictures lie. The last number is how many
+// different ones are on the screen at once, with one or two more, so that they come in time.
+let HEROES = image("gfx/heroes.png", 24, 32, 6);
 // The same with a guest in the row of whoever is away.
-let HEROES_MARN = image("gfx/heroes_marn.png", 24, 32);
-let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
-let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
-let BANDIT = image("gfx/bandit.png", 24, 32);
-let DEN_FOLK = image("gfx/den_folk.png", 24, 32);
+let HEROES_MARN = image("gfx/heroes_marn.png", 24, 32, 6);
+let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32, 8);
+let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32, 4);
+let BANDIT = image("gfx/bandit.png", 24, 32, 5);
+let DEN_FOLK = image("gfx/den_folk.png", 24, 32, 4);
 // Old Tam, a Collector, and Ilka.
-let ROAD_FOLK = image("gfx/road_folk.png", 24, 32);
-let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32);
-let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32);
-let BRIGHT_FOLK = image("gfx/bright_folk.png", 24, 32);
-let BRIGHT_HOSTS = image("gfx/bright_hosts.png", 24, 32);
-let OSTER_FOLK = image("gfx/oster_folk.png", 24, 32);
-let OSTER_HOSTS = image("gfx/oster_hosts.png", 24, 32);
-let LOW_FOLK = image("gfx/low_folk.png", 24, 32);
-let LOW_HOSTS = image("gfx/low_hosts.png", 24, 32);
-let VAIL = image("gfx/vail.png", 24, 32);
-let BALL_GUESTS = image("gfx/ball_guests.png", 24, 32);
+let ROAD_FOLK = image("gfx/road_folk.png", 24, 32, 4);
+let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32, 6);
+let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32, 6);
+let BRIGHT_FOLK = image("gfx/bright_folk.png", 24, 32, 5);
+let BRIGHT_HOSTS = image("gfx/bright_hosts.png", 24, 32, 5);
+let OSTER_FOLK = image("gfx/oster_folk.png", 24, 32, 5);
+let OSTER_HOSTS = image("gfx/oster_hosts.png", 24, 32, 4);
+let LOW_FOLK = image("gfx/low_folk.png", 24, 32, 6);
+let LOW_HOSTS = image("gfx/low_hosts.png", 24, 32, 4);
+let VAIL = image("gfx/vail.png", 24, 32, 2);
+// More rooms than guests in the picture: they turn and step at once, and with fewer rooms the same
+// looks are sent again and again, which makes the ball late.
+let BALL_GUESTS = image("gfx/ball_guests.png", 24, 32, 20);
 // Finn in his shirt, and a miner.
-let INFIRMARY_FOLK = image("gfx/infirmary.png", 24, 32);
+let INFIRMARY_FOLK = image("gfx/infirmary.png", 24, 32, 4);
 // A door of ice, and a wheel that opens it: two sheets, as they share no colours.
 let ICE_DOOR = image("gfx/ice_door.png", 32, 32);
 let VALVE = image("gfx/valve.png", 32, 32);
 let BOLTS_CART = image("gfx/bolts_cart.png", 32, 32);
-let ORSOLA = image("gfx/orsola.png", 24, 32);
-let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
-let CAPTAIN = image("gfx/captain.png", 24, 32);
+let ORSOLA = image("gfx/orsola.png", 24, 32, 2);
+let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32, 3);
+let CAPTAIN = image("gfx/captain.png", 24, 32, 2);
 // A painting that nobody is to see.
 let DRAPED = image("gfx/draped.png", 32, 32);
-let CHIEF = image("gfx/chief.png", 24, 32);
+let CHIEF = image("gfx/chief.png", 24, 32, 2);
 // Two chests; three flames, two sparkles, a spark and a hand.
 let THINGS = image("gfx/things.png", 32, 32);
 let EFFECTS = image("gfx/effects.png", 16, 16);
@@ -243,8 +245,8 @@ fn place_party(x: i16, y: i16, dir: Dir) {
 
 fn place_hero(seat: i16, x: i16, y: i16, dir: Dir) -> Entity {
     let e = person(if marn_is_here() { HEROES_MARN } else { HEROES }, 0, x, y, dir, none);
-    e[Person].look = (seat_look(seat) * 7) as u8;
-    e[Person].steps = 2;
+    e[Person].look = (seat_look(seat) * LOOKS_EACH) as u8;
+    e[Person].ours = true;
     e.remove(Solid);
     e.remove(Talk);
     e
