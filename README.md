@@ -122,8 +122,9 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
 On the desktop, in the IDE and in a game's own window, game controllers play
 too: the first is player one, the second player two. The d-pad or left stick
-steers, A and B are A and B, X and Y are C, and Start is Start. The web player
-takes no controllers yet.
+steers, A and B are A and B, X and Y are C, and Start is Start. So it is in the
+web player too, where a browser shows a controller only once a button on it was
+pressed.
 
 ![Emberfall with the look of an old television](docs/images/crt.png)
 

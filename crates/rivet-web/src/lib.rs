@@ -1,21 +1,24 @@
 //! Runs a Rivet game in a web page: the same bytecode, picture and sound as on
-//! the PC. The page in `page/` drives it and owns the screen, the speakers and
-//! the keyboard.
+//! the PC. The page in `page/` drives it and owns the screen, the speakers, the
+//! keyboard and the game controllers.
 
+mod controllers;
 mod keyboard;
 
+use controllers::Controllers;
 use keyboard::Keyboard;
 use rivet_machine::Machine;
 use rivet_pc::{Image, PcMachine};
 use rivet_screen::Look;
 use wasm_bindgen::prelude::*;
 
-/// A game and its keyboard.
+/// A game, its keyboard and its controllers.
 #[wasm_bindgen]
 pub struct Player {
     machine: PcMachine,
     title: String,
     keyboard: Keyboard,
+    controllers: Controllers,
 }
 
 #[wasm_bindgen]
@@ -32,6 +35,7 @@ impl Player {
             title: image.title().to_owned(),
             machine: PcMachine::new(image),
             keyboard: Keyboard::default(),
+            controllers: Controllers::default(),
         })
     }
 
@@ -61,13 +65,21 @@ impl Player {
         self.keyboard = Keyboard::default();
     }
 
+    /// A game controller as it is for the next step: its `Gamepad.index`, its
+    /// pressed buttons as bits, and its left stick.
+    pub fn controller(&mut self, index: u32, buttons: u32, x: f32, y: f32) {
+        self.controllers.read(index, buttons, x, y);
+    }
+
     /// Runs the game for 1/60 s.
     ///
     /// # Errors
     ///
     /// When the program failed. It stays stopped.
     pub fn step(&mut self) -> Result<(), String> {
-        let pads = self.keyboard.pads();
+        let [first, second] = self.keyboard.pads();
+        let [one, two] = self.controllers.pads();
+        let pads = [first | one, second | two];
         self.machine.step(pads).map_err(|e| e.to_string())
     }
 
