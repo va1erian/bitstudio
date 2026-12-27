@@ -116,6 +116,8 @@ pub struct Packer {
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
     stages: Vec<Stage>,
+    /// Stages beyond the most there may be, which nothing is laid out for.
+    refused: Vec<Stage>,
     letters: Option<LetterSheet>,
     canvas: Option<CanvasSheet>,
 }
@@ -128,6 +130,7 @@ impl Packer {
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
             stages: Vec::new(),
+            refused: Vec::new(),
             letters: None,
             canvas: None,
         }
@@ -233,17 +236,24 @@ impl Packer {
         tiles: &[TileSetId],
         sprites: &[SpriteId],
     ) -> Result<(), AssetError> {
-        if self.stages.len() == Assets::MAX_STAGES {
+        let stage = Stage {
+            name: name.to_string(),
+            tiles: tiles.to_vec(),
+            sprites: sprites.to_vec(),
+        };
+        if self.stages.len() < Assets::MAX_STAGES {
+            self.stages.push(stage);
+            return Ok(());
+        }
+        // Said once, however many there are too many.
+        let first = self.refused.is_empty();
+        self.refused.push(stage);
+        if first {
             return Err(AssetError::new(format!(
                 "a program has at most {} stages",
                 Assets::MAX_STAGES
             )));
         }
-        self.stages.push(Stage {
-            name: name.to_string(),
-            tiles: tiles.to_vec(),
-            sprites: sprites.to_vec(),
-        });
         Ok(())
     }
 
@@ -259,11 +269,14 @@ impl Packer {
     }
 
     /// The stages in which `named` finds a sheet; all of them if none does.
-    fn stages_with(&self, named: impl Fn(&Stage) -> bool) -> Stages {
+    ///
+    /// A sheet that only a refused stage names is in none: in all of them it
+    /// would take room that is not missing, and cause errors of its own.
+    fn stages_with(&self, named: impl Fn(&Stage) -> bool + Copy) -> Stages {
         let stages = self.stages.iter().enumerate();
         let found = stages.filter(|(_, stage)| named(stage));
         let found = found.fold(Stages::NONE, |set, (i, _)| set | Stages::one(i));
-        if found.is_empty() {
+        if found.is_empty() && !self.refused.iter().any(named) {
             self.all_stages()
         } else {
             found

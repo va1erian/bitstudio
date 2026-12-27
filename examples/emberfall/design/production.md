@@ -67,7 +67,7 @@ out for paintings, whose cells go on in a second table. So:
    ends at 64 KB, so for 80 KB that number has to change as well.
 2. **Maps in several tables,** each map whole in one of them, and the different blocks in two.
 3. **A third table for the tiles of paintings.**
-4. **64 stages.** `MAX_STAGES` is 32 as tools keep sets of stages in 32 bits.
+4. **More stages.** Done: `MAX_STAGES` is 128, as tools keep sets of stages in 128 bits.
 5. **Notes in several tables,** for the Mega Drive and the PC. A Super Nintendo has a memory of its
    own for them. *Measured* with copies of existing songs: five more fit, at 31.8 KB of 32, and
    with seven the build says "the sounds take more than 32 KiB".
