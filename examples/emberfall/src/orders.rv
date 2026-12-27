@@ -110,8 +110,8 @@ fn order_spell(i: i16) -> bool {
     orders.spell[i] = spell;
     match SPELL_AIM[spell] {
         Aim::Foe => aim_at_foe(i),
-        Aim::Friend => aim_at_hero(i, false),
-        Aim::Fallen => aim_at_hero(i, true),
+        Aim::Friend => aim_at_hero(i, if spell == Spell::Mend { most_hurt(i) } else { i }),
+        Aim::Fallen => aim_at_hero(i, first_fallen(i)),
         Aim::Everyone => true,
     }
 }
@@ -149,7 +149,7 @@ fn order_item(i: i16) -> bool {
     if item == Item::Nothing { return false; }
     orders.what[i] = Order::Item;
     orders.item[i] = item;
-    if item_aims_at_hero(item) { aim_at_hero(i, false) } else { true }
+    if item_aims_at_hero(item) { aim_at_hero(i, first_for_item(item, i)) } else { true }
 }
 
 // ---- The hand that points ----
@@ -195,14 +195,9 @@ fn point_at_foe(first: i16) -> i16 {
     }
 }
 
-// Points at one of the party. A spell for the fallen begins at one of them.
-fn aim_at_hero(i: i16, fallen: bool) -> bool {
-    let mut at = i;
-    if fallen {
-        for other in 0..party.size {
-            if hero.hp[other] <= 0 { at = other; }
-        }
-    }
+// Points at one of the party, first at whoever needs it most.
+fn aim_at_hero(i: i16, first: i16) -> bool {
+    let mut at = first;
     let mut named = -1;
     loop {
         if at != named { note_name(name_of(at)); named = at; }

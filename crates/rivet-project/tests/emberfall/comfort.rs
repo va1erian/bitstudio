@@ -65,3 +65,27 @@ fn whoever_comes_from_behind_begins() {
     assert_eq!(is_hurt_at_once(true), [0, 1]);
     assert_eq!(is_hurt_at_once(false), [1, 1]);
 }
+
+/// The hand begins at whoever needs it, and at the healer if nobody does. Items also wake the
+/// fallen, and the menu spends nothing on the healthy.
+#[test]
+fn the_hand_begins_at_whoever_needs_it() {
+    let script = "party.size = 3;
+        for i in 0..3 { hero.most_hp[i] = 30; hero.hp[i] = 30; hero.most_mp[i] = 9; hero.mp[i] = 9; }
+        log(most_hurt(1) as i32);
+        hero.hp[2] = 20; hero.hp[1] = 25; hero.mp[0] = 1;
+        log(most_hurt(1) as i32); log(first_for_item(Item::Herb, 1) as i32);
+        log(first_for_item(Item::Dew, 1) as i32);
+        log(is_wasted(Item::Herb, 0) as i32); log(is_wasted(Item::Dew, 0) as i32);
+        hero.hp[0] = 0;
+        log(most_hurt(1) as i32); log(first_for_item(Item::Herb, 1) as i32);";
+    assert_eq!(numbers(script, 8), [1, 2, 2, 0, 1, 0, 2, 0]);
+}
+
+/// A number that does not fit into the rest of a line goes to the next one, as a word does.
+#[test]
+fn a_number_stays_in_its_window() {
+    let script = "open_box(); pen.fast = true; pen.x = pen.right * 8 - 10;
+        write_number(300); log((pen.x < pen.left * 8 + 30) as i32); log((pen.y > pen.top) as i32);";
+    assert_eq!(numbers(script, 2), [1, 1]);
+}

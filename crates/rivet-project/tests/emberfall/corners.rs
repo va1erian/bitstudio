@@ -33,9 +33,8 @@ fn a_hero_raised_in_a_round_waits_for_the_next() {
     let watch = "system watch if act.fight { log(act.user as i32); log(hero.hp[0] as i32); }";
     let mut machine = opens_with(Target::Pc, opening, watch);
     let mut raised = false;
-    // Item, the herb, and from the healer up to the fallen.
-    let mut keys = vec![Button::Down, Button::Down, Button::A, Button::A];
-    keys.extend([Button::Up, Button::A]);
+    // Item, the herb, and the fallen, where the hand begins.
+    let keys = [Button::Down, Button::Down, Button::A, Button::A, Button::A];
     for frame in 0..900 {
         let turn = (frame as usize).checked_sub(200).map(|f| (f / 10, f % 10));
         let button = turn.and_then(|(key, at)| keys.get(key).filter(|_| at < 3));

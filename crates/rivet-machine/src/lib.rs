@@ -37,6 +37,16 @@ impl std::fmt::Display for MachineError {
 
 impl std::error::Error for MachineError {}
 
+/// What only the processor of a console sees: see [`Machine::look_inside`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Inside {
+    /// The work memory, in the order of its addresses.
+    pub work_ram: Vec<u8>,
+    /// Where the stack ends, as the processor counts: above it are the addresses to
+    /// which the functions that run now return.
+    pub stack: u32,
+}
+
 /// A machine that runs one frame (1/60 s) at a time.
 pub trait Machine: Send {
     /// The picture size in pixels. It does not change while the machine runs.
@@ -86,6 +96,12 @@ pub trait Machine: Send {
     /// The memory with what the program saved, if it changed since the last call.
     /// A console may take half a second to hand it over; a reset makes it.
     fn take_save(&mut self) -> Option<Vec<u8>> {
+        None
+    }
+
+    /// What a console holds between two frames, for tests that know where a build
+    /// has its variables and its code. Other machines show nothing.
+    fn look_inside(&mut self) -> Option<Inside> {
         None
     }
 }

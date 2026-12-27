@@ -92,9 +92,9 @@ fn draw_summary(who: i16, x: i16, y: i16) {
     }
 }
 
-// Chooses one of the heroes; -1 to go back.
-fn pick_hero() -> i16 {
-    let mut at = 0;
+// Chooses one of the heroes, from `first` on; -1 to go back.
+fn pick_hero(first: i16) -> i16 {
+    let mut at = first;
     let mut choice = -2;
     while choice == -2 {
         for who in 0..party.size {
@@ -116,7 +116,8 @@ fn pick_hero() -> i16 {
 
 let mut lines: [u8; 27] = [0; 27];
 
-// The bag is shown in two columns. When there are more kinds of items than places, the
+// The bag is shown in two columns, with how many there are of what is used, and how good
+// the rest is. When there are more kinds of items than places, the
 // last place of each page leads to the next one.
 let BAG_LINES: i16 = 6;
 let BAG_WIDE: i16 = 15;
@@ -175,7 +176,9 @@ fn draw_bag_page(first: i16, shown: i16, more: bool) {
     for place in 0..shown {
         let i = lines[first + place];
         label(bag_x(place), bag_y(place), ITEM_NAMES[i]);
-        tally(bag_x(place) + 9, bag_y(place), bag[i] as i32, 2);
+        let power = ITEM_POWER[i];
+        tally(bag_x(place) + 9, bag_y(place), if power > 0 { power as i32 } else { bag[i] as i32 }, 2);
+        if power > 0 { label(bag_x(place) + (if power > 9 { 8 } else { 9 }), bag_y(place), "+"); }
         if place % 3 == 2 { wait(1); }
     }
     if more { label(bag_x(shown), bag_y(shown), "More..."); }
@@ -248,7 +251,7 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
 
 // The lines that are about one of the heroes.
 fn menu_of_hero(line: i16) {
-    let user = pick_hero();
+    let user = pick_hero(who_would(line));
     if user < 0 { return; }
     match line {
         1 => menu_magic(user),
@@ -256,6 +259,14 @@ fn menu_of_hero(line: i16) {
         _ => menu_train(user)
     }
     close(LEFT, CAMP_Y, 32, 28 - CAMP_Y);
+}
+
+// The first hero for whom a line of the menu can do something.
+fn who_would(line: i16) -> i16 {
+    for who in 0..party.size {
+        if line == 1 && knows(who, Spell::Mend) || line == 4 && can_rise(who) { return who; }
+    }
+    0
 }
 
 // Says whether the menu should close, because an item takes the party away.
@@ -269,8 +280,9 @@ fn menu_items() -> bool {
     }
     if item_aims_at_hero(item) {
         say(ITEM_NOTES[item]);
-        let target = pick_hero();
+        let target = pick_hero(first_for_item(item, 0));
         if target < 0 { return false; }
+        if is_wasted(item, target) { say(NO_NEED); return false; }
         act.target = target;
     }
     if item == Item::Bell && here == Area::Village {
@@ -281,6 +293,8 @@ fn menu_items() -> bool {
     item == Item::Bell
 }
 
+let NO_NEED: text = "No need. Keep it for later.";
+
 fn menu_magic(user: i16) {
     window(LEFT, CAMP_Y, 32, high(3));
     let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
@@ -290,8 +304,9 @@ fn menu_magic(user: i16) {
         say(SPELL_NOTES[spell]);
         return;
     }
-    let target = pick_hero();
+    let target = pick_hero(if spell == Spell::Mend { most_hurt(user) } else { first_fallen(user) });
     if target < 0 { return; }
+    if spell == Spell::Mend && hero.hp[target] == hero.most_hp[target] { say(NO_NEED); return; }
     act.user = user;
     act.target = target;
     cast(spell);
@@ -358,6 +373,11 @@ fn stats_line() {
     pen.fast = true;
 }
 
+// What helps a hero most, and stands first: magic for a mage, and blows for the others.
+fn best_stat(who: i16) -> i16 {
+    (if hero.job[who] == Job::Mage { Stat::Mind } else { Stat::Might }) as i16
+}
+
 // Experience buys a level, and the player chooses the stat that grows most.
 fn menu_train(user: i16) {
     if refuses(user, "Training? I am the training.") { return; }
@@ -370,7 +390,7 @@ fn menu_train(user: i16) {
     }
     stats_line();
     write("Which stat shall grow?");
-    let which = pick_in_columns(LEFT + 2, CAMP_Y + 3, STATS, 0, 3, STATS_WIDE);
+    let which = pick_in_columns(LEFT + 2, CAMP_Y + 3, STATS, best_stat(user), 3, STATS_WIDE);
     if which < 0 { return; }
     let magic = knows(user, Spell::Quake);
     rise(user, ALL_STATS[which]);

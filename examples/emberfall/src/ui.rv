@@ -203,7 +203,9 @@ fn type_letter(code: u8) {
 
 fn write_number(value: i32) {
     let mut unit = 1 as i32;
-    while value / unit > 9 { unit *= 10; }
+    let mut width = letter_width(48);
+    while value / unit > 9 { unit *= 10; width += letter_width(48); }
+    if pen.x > pen.left * 8 && pen.x + width > pen.right * 8 { new_line(); }
     while unit > 0 {
         type_letter((value / unit % 10) as u8 + 48);
         unit /= 10;

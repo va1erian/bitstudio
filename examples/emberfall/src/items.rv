@@ -137,6 +137,16 @@ fn item_aims_at_hero(item: Item) -> bool {
     item == Item::Herb || item == Item::Dew || item == Item::Tonic
 }
 
+// Whom the hand points at first, when `user` has an item in it. What heals also wakes the fallen.
+fn first_for_item(item: Item, user: i16) -> i16 {
+    if item == Item::Dew { most_spent(user) } else { first_fallen(most_hurt(user)) }
+}
+
+// Whether an item would do nothing for a hero.
+fn is_wasted(item: Item, who: i16) -> bool {
+    if item == Item::Dew { hero.mp[who] == hero.most_mp[who] } else { hero.hp[who] == hero.most_hp[who] }
+}
+
 fn item_works(item: Item, fight: bool) -> bool {
     match item {
         Item::Herb | Item::Dew | Item::Tonic => true,
