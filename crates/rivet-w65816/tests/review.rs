@@ -101,22 +101,36 @@ fn no_row_is_lost_when_the_upload_runs_past_the_blank() {
 
 #[test]
 fn a_cell_written_with_its_own_value_is_not_uploaded_again() {
-    // The changed-row bits are at $48: four words.
-    let dirty = |writes: Vec<Stmt>| {
+    // What the next blank will send: the bits of whole rows are at $48, four words,
+    // and the list of cells is at $2400, with its length in bytes at $23A8 (`vars.s`).
+    let sent = |writes: Vec<Stmt>| {
         let mut built = program::program(vec![], vec![], vec![program::entry(vec![], writes)]);
         built.assets = assets::assets();
         let rom = rivet_w65816::build(&built).unwrap_or_else(|e| panic!("{e}"));
         let mut bus = Bus::new(&rom.bytes);
         init_globals(&built, &rom, &mut bus);
         run(&rom, &built, &mut bus);
-        bus.ram[0x48..0x50].to_vec()
+        let bytes = usize::from(u16::from_le_bytes([bus.ram[0x23A8], bus.ram[0x23A9]]));
+        let words = bus.ram[0x2400..0x2400 + bytes].chunks(2);
+        let list: Vec<u16> = words.map(|w| u16::from_le_bytes([w[0], w[1]])).collect();
+        (bus.ram[0x48..0x50].to_vec(), list)
     };
     let unchanged = vec![assets::set_cell(0, 3, 5, 0), assets::set_cell(1, 3, 6, 0)];
-    assert_eq!(dirty(unchanged), [0; 8]);
-    assert_eq!(
-        dirty(vec![assets::set_cell(1, 3, 6, 7)]),
-        [0, 0, 0, 0, 64, 0, 0, 0]
-    );
+    assert_eq!(sent(unchanged), (vec![0; 8], vec![]));
+    // The front's map is at word $4000 of video memory, with 32 cells in a row.
+    let changed = assets::set_cell(1, 3, 6, 7);
+    let once = (vec![0; 8], vec![0x4000 + 6 * 32 + 3, 7]);
+    assert_eq!(sent(vec![changed.clone()]), once);
+    assert_eq!(sent(vec![changed.clone(), changed]), once);
+    // With a full list the row is marked, and again only for a cell that changes.
+    let fill = |end: Stmt| {
+        let cells = (0..256).map(|i| assets::set_cell(0, i % 64, i / 64, 1));
+        sent(cells.chain([end]).collect())
+    };
+    let (rows, list) = fill(assets::set_cell(1, 3, 6, 0));
+    assert_eq!((rows, list.len()), (vec![0; 8], 512));
+    let (rows, list) = fill(assets::set_cell(1, 3, 6, 7));
+    assert_eq!((rows, list.len()), (vec![0, 0, 0, 0, 64, 0, 0, 0], 512));
 }
 
 #[test]

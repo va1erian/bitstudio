@@ -2,6 +2,7 @@
 
 rt_end_frame:
     stz.w CANVAS_FREE   ; this blank belongs to the frame
+    jsr.w refresh_cells
     ; Hide the sprites the last frame used and this one does not.
     ldx.b OAM_NEXT
     lda #$E000
@@ -62,6 +63,7 @@ rt_end_frame:
     jsr.w upload_letters
     lda.l $7E0000+LETTERS_LATE
     bne @rows_done
+    jsr.w upload_cells
     jsr.w upload_rows
 @rows_done:
     jsr.w read_pads
@@ -139,12 +141,12 @@ upload_scroll:
     .a16
     rts
 
-; Changed rows, for as long as the blank lasts: a row is started only in
-; vertical blank and up to line 258 of the 261, so a write is never lost. The
-; 64 rows of both layers are walked round and round from where the last upload
-; stopped, so none waits for ever. A row of 64 cells is 32 words in each of the
-; two screens of the map. The time is short, so the addresses come from tables
-; and X (twice layer * 32 + row) walks them.
+; Marked rows, for as long as the blank lasts: a row is started only in
+; vertical blank and up to line 259 of the 261, as it takes 1.3 lines (measured),
+; so a write is never lost. The 64 rows of both layers are walked round and round
+; from where the last upload stopped, so none waits for ever. A row of 64 cells is
+; 32 words in each of the two screens of the map. The time is short, so the
+; addresses come from tables and X (twice layer * 32 + row) walks them.
 upload_rows:
     lda.b DIRTY
     ora.b DIRTY+2
@@ -197,9 +199,15 @@ upload_rows:
     asl
     asl
     tax
-@bit:
-    lsr.b T2
-    jcc @next
+    dex
+    dex
+    lda.b T2
+@skip:                  ; to the next row, by the shortest way: a bit is set
+    inx
+    inx
+    lsr
+    bcc @skip
+    sta.b T2
     sep #$20
     .a8
     lda $213F           ; reset the counter's byte toggle
@@ -207,9 +215,9 @@ upload_rows:
     lda $213D           ; the line, low byte
     sec
     sbc #225
-    cmp #34             ; lines 225 to 258
+    cmp #35             ; lines 225 to 259
     bcs @tested
-    lda $4212           ; lines 0 to 2 look like 256 to 258: not in the blank
+    lda $4212           ; lines 0 to 3 look like 256 to 259: not in the blank
     eor #$80
     asl
 @tested:
@@ -233,11 +241,8 @@ upload_rows:
     lda #64
     sta $4305
     sty $420B
-@next:
-    inx
-    inx
     lda.b T2
-    jne @bit
+    jne @skip
 @finished:
     ldx.b T3
     lda.b T4
