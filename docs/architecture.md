@@ -28,7 +28,7 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
-| `rivet-space` | Reads `.mesh` and OBJ files, and makes of them and of boards what programs hold |
+| `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
@@ -88,6 +88,12 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
 which faces are.
+
+**A level is tables and nothing else.** The compiler turns a `.level` into constant tables
+(`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
+makes of the faces, and for each square of the ground the numbers of those one can touch from it. The prelude reads
+them, in `prelude/space/levels.rv` and `touch.rv`, so no backend knows what a level is. Things of maps and of levels
+are read by the same code (`rivet-compiler/src/things/`) and made by the same part of the prelude, `things.rv`.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from

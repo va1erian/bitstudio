@@ -150,7 +150,7 @@ system look {
 | `mesh("models/crate.mesh")` | points, faces of three or four corners, colours and places in textures |
 | `level("levels/yard.level")` | meshes in their places, lights, and things as in a map |
 | `Pos { at }`, `Turn { yaw, pitch, roll }`, `Model { mesh, tint }`, `Board { texture, frame, size, tint }` | components of 3D projects |
-| `camera`, `space`, `light` | where from, what is open and in which fog, and up to three directions of light |
+| `camera`, `space` | where from, what is open, in which light and which fog, and what one can touch there |
 | `screen.draw`, `screen.text` | flat, over the scene: scores and menus |
 
 - `x` is right, `y` up and `z` away, as on the canvas today. Angles are `u16`, a full turn being
@@ -258,7 +258,8 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **2. Space** | `rivet-raster`, textures, `mesh`, the new operations, on PC and PlayStation | **Done:** [`examples/crate`](../examples/crate) turns on both, `rivet-project/tests/conformance/meshes.rs` compares them, and [what a face costs](ps1-hardware.md#what-a-face-costs) is measured |
 | **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | **Done:** [`examples/yard`](../examples/yard) is played by a test on both machines and holds 30 pictures a second in PSoXide; [a page of the guide](guide/first-3d-game.md) builds the template |
 | **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | **Done:** along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, where it was 7 before. `rivet-project/tests/conformance/near.rs` compares it with true perspective. `examples/yard` has large faces again and holds 30 pictures a second in PSoXide |
-| **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
+| **4. Levels** | `.level`, things in space, floors and walls to touch | **Done:** [`examples/yard`](../examples/yard) and the template are levels, with a terrace to climb. `rivet-project/tests/conformance/levels.rs` walks through one on both machines, step by step the same. [What it costs](#what-a-level-costs) |
+| **4b. The level editor** | Levels are made in the IDE | The yard's level is made in the IDE alone |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
@@ -308,6 +309,22 @@ floor may be in a level.
 
 A larger `BENDS` bends less and costs more. With 8, the yard took 105,000 cycles in the mean, and the lines between
 the stones of a wall were visibly jagged.
+
+## What a level costs
+
+*Measured* in PSoXide, in cycles of a picture, of which there are 1,142,000 at 30 a second:
+
+| | The yard | A crowd |
+|---|---|---|
+| In it | 10 meshes, 18 things | 251 meshes, 491 things, 300 by 300 units |
+| To find out which meshes are in sight | 4,000 | 59,000, or 240 for each |
+| To look after the things around the camera | 7,000 | 7,000 |
+| `space.slide` and `space.floor`, once in each of the two rounds | 9,000 | 22,000 |
+
+- **Things are looked at a few at a time**, so that their number costs nothing but time until one is there.
+- **Floors and walls are found by square.** A walk among them costs what is in one square, not what is in the level.
+  In the crowd that is more, as its ground is made of large faces that all reach into it.
+- **Not all of it is in the machine's hands.** A game keeps people away from trees and from each other by itself, as in 2D.
 
 ## The Nintendo 64, later
 
