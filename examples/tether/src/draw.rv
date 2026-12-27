@@ -31,7 +31,11 @@ system show if shows_level() {
         if tied.on { show_tied(); }
     }
     if moon.there && !moon.falls { show_splice(); }
+    if race.on { show_rival(); }
     if rides > 0 { show_rides(); }
+    if blocks > 0 { show_blocks(); }
+    if winds.there { show_drum(); }
+    if drill.there { show_drill(); }
     show_things();
 }
 

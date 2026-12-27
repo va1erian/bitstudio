@@ -1,0 +1,161 @@
+// Blocks are solid and move, or go away: crates, gates, counterweights, loose roofs and
+// rotten beams. The robot stands on them and is stopped by them, and the hook holds on to
+// them. They are no cells, so no cable bends around them, and none is left in the air when
+// one is gone. What each kind does is in kinds.rv.
+
+enum BlockKind { Crate, Handle, Gate, Scale, Roof, Rotten }
+
+let MOST_BLOCKS: u8 = 12;
+let NO_BLOCK: u8 = 255;
+// How deep the feet can be in one that they land on: they fall 7 pixels in a frame at most.
+let DEEP: i16 = 9;
+
+let mut blocks: u8 = 0;
+// The hold in a block is one of the things that a hook can ride on: this one.
+let mut block_hold: u8 = 0;
+let mut block_kind: [BlockKind; 12] = [BlockKind::Crate; 12];
+// The upper left corner, where that began, and how fast it goes.
+let mut block_x: [fix; 12] = [0.0; 12];
+let mut block_y: [fix; 12] = [0.0; 12];
+let mut block_home_x: [i16; 12] = [0; 12];
+let mut block_home_y: [i16; 12] = [0; 12];
+let mut block_dx: [fix; 12] = [0.0; 12];
+let mut block_dy: [fix; 12] = [0.0; 12];
+// In pixels, by 16.
+let mut block_wide: [i16; 12] = [16; 12];
+let mut block_high: [i16; 12] = [16; 12];
+// How far it goes from its first place.
+let mut block_far: [i16; 12] = [0; 12];
+// Frames since it was touched, or 0.
+let mut block_time: [u8; 12] = [0; 12];
+let mut block_gone: [bool; 12] = [false; 12];
+
+// Which block the feet are on, which the hook is in and which a line is tied to.
+struct Touched { feet: u8 = NO_BLOCK, hook: u8 = NO_BLOCK, knot: u8 = NO_BLOCK }
+let mut touched = Touched {};
+
+fn add_block(kind: BlockKind, x: i16, y: i16, wide: i16, high: i16, far: i16) {
+    if blocks == MOST_BLOCKS { return; }
+    if blocks == 0 {
+        block_hold = rides;
+        add_ride(RideKind::Block, -99, -99, 0, 0);
+    }
+    block_kind[blocks] = kind;
+    block_home_x[blocks] = x;
+    block_home_y[blocks] = y;
+    block_wide[blocks] = wide;
+    block_high[blocks] = high;
+    block_far[blocks] = far;
+    put_back(blocks);
+    blocks += 1;
+}
+
+fn put_back(i: u8) {
+    block_x[i] = block_home_x[i] as fix;
+    block_y[i] = block_home_y[i] as fix;
+    block_dx[i] = 0.0;
+    block_dy[i] = 0.0;
+    block_time[i] = 0;
+    block_gone[i] = false;
+}
+
+// After a fall, what comes loose or breaks is there again. What was pulled stays.
+fn mend_blocks() {
+    touched.feet = NO_BLOCK;
+    touched.hook = NO_BLOCK;
+    touched.knot = NO_BLOCK;
+    for i in 0..blocks {
+        match block_kind[i] {
+            BlockKind::Roof | BlockKind::Rotten | BlockKind::Scale => put_back(i),
+            BlockKind::Crate | BlockKind::Handle | BlockKind::Gate => {}
+        }
+    }
+}
+
+// Whether the hook that flies is in one, which then holds it.
+fn catch_block(x: i16, y: i16) -> bool {
+    for i in 0..blocks {
+        let in_x = x - block_x[i] as i16;
+        if in_x < 0 || in_x >= block_wide[i] || block_gone[i] { continue; }
+        let in_y = y - block_y[i] as i16;
+        if in_y < 0 || in_y >= block_high[i] { continue; }
+        grip(x, y);
+        if cable.hook == Hook::Holds {
+            touched.hook = i;
+            cable.ride = block_hold;
+            ride_home[block_hold] = in_x;
+            ride_far[block_hold] = in_y;
+        }
+        return true;
+    }
+    false
+}
+
+// The hold goes where the block goes.
+fn ride_block() {
+    let i = touched.hook;
+    if i == NO_BLOCK { return; }
+    ride_x[block_hold] = block_x[i] + ride_home[block_hold] as fix;
+    ride_y[block_hold] = block_y[i] + ride_far[block_hold] as fix;
+}
+
+// After the robot moved through the level: stops it at blocks, and puts it on them.
+fn meet_blocks() {
+    let x = robot.x as i16;
+    touched.feet = NO_BLOCK;
+    for i in 0..blocks {
+        let left = block_x[i] as i16 - x;
+        if left >= 6 || left + block_wide[i] <= -6 || block_gone[i] { continue; }
+        let top = block_y[i] as i16 - robot.y as i16;
+        if top > 12 || top + block_high[i] <= -12 { continue; }
+        if 12 - top <= DEEP {
+            if robot.dy >= block_dy[i] { land_on(i); }
+        } else if top + block_high[i] + 12 <= DEEP && robot.dy < 0.0 {
+            robot.y = block_y[i] + (block_high[i] + 12) as fix;
+            robot.dy = 0.0;
+        } else {
+            stop_beside(i, left);
+        }
+    }
+}
+
+fn land_on(i: u8) {
+    if robot.air > 12 { say(STEP); }
+    robot.y = block_y[i] - 12.0;
+    robot.dy = block_dy[i];
+    robot.x += block_dx[i];
+    robot.air = 0;
+    touched.feet = i;
+}
+
+fn stop_beside(i: u8, left: i16) {
+    let right = left + (block_wide[i] >> 1) > 0;
+    robot.x = if right { block_x[i] - 6.0 } else { block_x[i] + (block_wide[i] + 6) as fix };
+    robot.dx = if hangs() { robot.dx * -0.4 } else { 0.0 };
+}
+
+fn show_blocks() {
+    for i in 0..blocks {
+        if block_gone[i] { continue; }
+        let left = block_x[i] as i16 - view.x;
+        if left > screen.width || left + block_wide[i] < 0 { continue; }
+        // What is about to give way trembles.
+        let shake = if block_time[i] > 0 { (block_time[i] & 2) as i16 - 1 } else { 0 };
+        let top = block_y[i] as i16 - view.y;
+        let look = look_of(block_kind[i]);
+        for y in 0..block_high[i] >> 4 {
+            for x in 0..block_wide[i] >> 4 { screen.draw(MORE, look, left + shake + (x << 4), top + (y << 4), 0); }
+        }
+    }
+}
+
+fn look_of(kind: BlockKind) -> u8 {
+    match kind {
+        BlockKind::Crate => 0,
+        BlockKind::Handle => 1,
+        BlockKind::Gate => 2,
+        BlockKind::Scale => 3,
+        BlockKind::Roof => 4,
+        BlockKind::Rotten => 5,
+    }
+}

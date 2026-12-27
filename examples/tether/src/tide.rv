@@ -1,0 +1,79 @@
+// The tide: whoever hooks a buoy calls the sea, which stays for a while. In it everything
+// weighs half, so one jumps twice as high.
+
+// How fast it comes and goes, and for how many frames it stays.
+let FLOWS: fix = 1.0;
+let STAYS: u16 = 720;
+let WET: fix = 0.11;
+
+struct Tide {
+    on: bool = false,
+    // Where its surface is, at low water and at high water.
+    y: fix = 0.0,
+    low: i16 = 0,
+    high: i16 = 0,
+    // Frames until it goes out.
+    time: u16 = 0,
+    // The last surface that was painted, in steps of 2 pixels.
+    painted: i16 = 0,
+}
+let mut tide = Tide {};
+
+// The sea at low water. `high` is the same at high water.
+@place(always, MORE, 6, -8, -8)
+fn sea(x: i16, y: i16, high: i16 = 96) {
+    tide.on = true;
+    tide.low = y;
+    tide.high = high;
+    tide.y = y as fix;
+    tide.time = 0;
+}
+
+// Swims on the sea once that is as high.
+@place(always, MORE, 6, -8, -8)
+fn buoy(x: i16, y: i16) { add_ride(RideKind::Buoy, x, y, x, y); }
+
+fn call_sea() {
+    tide.time = STAYS;
+    say(LIT);
+}
+
+fn move_sea() {
+    if tide.time > 0 {
+        tide.time -= 1;
+        tide.y = (tide.y - FLOWS).max(tide.high as fix);
+    } else {
+        tide.y = (tide.y + FLOWS).min(tide.low as fix);
+    }
+    let wet = robot.y > tide.y;
+    air.weight = if wet { WET } else { GRAVITY };
+    if wet { robot.dx -= robot.dx * 0.02; }
+    let step = tide.y as i16 >> 1;
+    if step != tide.painted { paint_surface(step); }
+}
+
+fn float_buoy(i: u8) { ride_y[i] = (ride_far[i] as fix).min(tide.y); }
+
+// The row of tiles with the surface in it, or first the one that it has just left: both in
+// one frame are too much for a Super Nintendo.
+fn paint_surface(step: i16) {
+    let row = step >> 2;
+    let old = tide.painted >> 2;
+    if old != row {
+        back.fill(0, old, 64, 1, if row < old { water(0) } else { blank });
+        // Not what is there, so that the next frame paints it.
+        tide.painted = (row << 2) + (step & 3 ^ 1);
+        return;
+    }
+    back.fill(0, row, 64, 1, water(step & 3));
+    tide.painted = step;
+}
+
+// A tile that is empty in its upper two, four or six pixels, or full.
+fn water(less: i16) -> tile { GREY.at(tile_of(3) + (less & 1) + ((less & 2) << 4)) }
+
+fn paint_sea() {
+    let row = tide.low >> 3;
+    back.fill(0, row, 64, 32 - row, water(0));
+    tide.painted = tide.low >> 1;
+}

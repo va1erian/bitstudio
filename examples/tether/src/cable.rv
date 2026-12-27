@@ -59,6 +59,8 @@ struct Cable {
     // Where the hand was when it was thrown.
     from_x: i16 = 0,
     from_y: i16 = 0,
+    // How long it can be, which is REACH but for one room.
+    reach: fix = REACH,
     // How far the hook flew.
     flown: fix = 0.0,
     // The length of the part that moves, and 256 over it.
@@ -156,7 +158,7 @@ fn fly() {
             return;
         }
         let far = (cable.x - robot.x).abs() > LONGEST || (cable.y - robot.y).abs() > LONGEST;
-        if far || cable.flown > REACH {
+        if far || cable.flown > cable.reach {
             cable.hook = Hook::Returns;
             return;
         }
@@ -263,7 +265,7 @@ fn reel() {
         shorten(step);
     } else if pad.up {
         shorten(REEL_IN);
-    } else if pad.down && cable.long + cable.fixed < REACH {
+    } else if pad.down && cable.long + cable.fixed < cable.reach {
         set_long(cable.long + REEL_OUT);
     }
 }
