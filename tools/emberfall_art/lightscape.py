@@ -4,7 +4,7 @@ import functools
 
 import numpy as np
 
-from panes import GLASS, gilt, glass, marble
+from panes import gilt, glass, marble
 from solids import cone, lump
 from space import HORIZON
 from stagecraft import WIDTH, Stamp, ground, paint, ramp, sky

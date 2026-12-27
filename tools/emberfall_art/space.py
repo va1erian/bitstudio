@@ -23,7 +23,7 @@ CELL = 16
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
 SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra", "roofs", "gallery", "engine_hall", "shaft",
-          "ballroom", "still_street", "lantern_hall", "her_side", "her_light", "siege", "dawn")
+          "ballroom", "still_street", "lantern_hall", "her_side", "her_light", "siege", "dawn", "summit")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -120,6 +120,7 @@ RIDE = {
 PROPS = {
     **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)}, "bell_frame": ((32, 32), (16, 28)),
     **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
+    **{f"casting{heat}": ((32, 32), (16, 28)) for heat in range(3)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)), "ice_door": ((32, 32), (16, 29)), "valve": ((32, 32), (16, 29)),
     "bolts_cart": ((32, 32), (16, 29)),

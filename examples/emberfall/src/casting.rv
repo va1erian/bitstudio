@@ -1,0 +1,86 @@
+// How a bell is cast: Ida pours, and the player is at the bellows. With each press of A the
+// fire of her smithy gets higher, and the room brighter; it falls again if nobody blows.
+
+// The bell just out of the fire, when it has cooled a little, and when it is one.
+let CASTING = image("gfx/casting.png", 32, 32);
+
+enum Cast { None, Coins, Bell }
+
+// `since` counts the frames since the bell is there.
+struct Casting { shows: Cast, heat: i16, since: i16 }
+let mut casting = Casting {};
+
+let HOT_ENOUGH: i16 = 64;
+let ONE_BLOW: i16 = 8;
+// In so many frames the fire loses one part of its heat.
+let COOLS: u16 = 6;
+// How bright the room is, for each quarter of that heat. In between these the floor would turn
+// green on a Mega Drive, which dims red and green apart.
+let GLOWS: [u8; 5] = [7, 7, 13, 14, 15];
+// How long the bell stays white, and until when it is red.
+let WHITE_HOT: i16 = 80;
+let RED_HOT: i16 = 200;
+
+// Where the bell stands and where the fire is, in pixels of the house.
+let BELL_X: i16 = 128;
+let BELL_Y: i16 = 48;
+let HOT_X: i16 = 102;
+let HOT_Y: i16 = 42;
+
+fn cast_the_bell(smith: Entity) {
+    casting.shows = Cast::Coins;
+    casting.heat = 0;
+    screen.fade(GLOWS[0]);
+    banner("A: the bellows");
+    while casting.heat < HOT_ENOUGH {
+        wait(1);
+        if pad.pressed.a { pump(); }
+        if screen.ticks % COOLS == 0 && casting.heat > 0 { casting.heat -= 1; }
+        screen.fade(GLOWS[(casting.heat * 4 / HOT_ENOUGH).min(4)]);
+    }
+    close(LEFT + 8, 24, 16, 3);
+    screen.fade(15);
+    talk("Ida", "NOW!");
+    smith[Walk].dir = Dir::Right;
+    play(QUAKE);
+    casting.shows = Cast::Bell;
+    casting.since = 0;
+    shake(20);
+    wait(RED_HOT as u16 + 40);
+}
+
+fn pump() {
+    casting.heat += ONE_BLOW;
+    play(STOKE);
+}
+
+fn end_casting() { casting.shows = Cast::None; }
+
+// What is drawn first is in front.
+system draw_casting if view == View::Explore && casting.shows != Cast::None {
+    let time = screen.ticks;
+    let x = -camera.x - screen_shift;
+    let y = -camera.y;
+    if casting.shows == Cast::Bell {
+        if casting.since <= RED_HOT { casting.since += 1; }
+        if casting.since < 40 { throw_sparks(x + BELL_X + 8, y + BELL_Y + 8); }
+        let heat: u8 = if casting.since < WHITE_HOT { 0 } else if casting.since < RED_HOT { 1 } else { 2 };
+        screen.draw(CASTING, heat, x + BELL_X, y + BELL_Y, 0);
+        return;
+    }
+    // The coins lie there and glitter, until the fire is over them.
+    screen.draw(EFFECTS, SPARKLES + (time >> 4 & 1) as u8, x + BELL_X + 8, y + BELL_Y + 14, 0);
+    for i in 0..1 + casting.heat / 9 {
+        let up = i * 3 + (time >> 2 & 1) as i16;
+        screen.draw(EFFECTS, ((time >> 3 & 63) as i16 + i) as u8 % 3, x + HOT_X + (i * 5 % 17) - 4, y + HOT_Y - up, 0);
+    }
+}
+
+// Out of the mould, to all sides, for as long as `casting.since` is small.
+fn throw_sparks(x: i16, y: i16) {
+    let since = casting.since;
+    for i in 0..6 {
+        let angle = (i * 42 + 10) as u8;
+        screen.draw(EFFECTS, SPARK, x + (cos(angle) * (since * 3 / 2) as fix) as i16, y + (sin(angle) * since as fix) as i16, 0);
+    }
+}

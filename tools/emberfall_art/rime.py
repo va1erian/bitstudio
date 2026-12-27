@@ -9,9 +9,9 @@ import random
 import crags
 import streets
 import wayside
-from frost import DARK, ROCK, SNOW, recolored, snow
+from frost import DARK, ROCK, recolored, snow
 from solids import box, cone, lump, material
-from yard import stone, wood
+from yard import stone
 
 
 def in_the_cold(build, module):

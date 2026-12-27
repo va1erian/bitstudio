@@ -7,7 +7,7 @@ import numpy as np
 
 from grotto import GLASS, ROCK, rough, shard
 from ground import lay, lit, mixed, near, step, swatches, waves
-from smelter import dark, glow, iron, rust, spark
+from smelter import dark, glow, iron, spark
 from solids import box, cone, lump, material, wheel
 from space import CELL
 from swatch import WATER

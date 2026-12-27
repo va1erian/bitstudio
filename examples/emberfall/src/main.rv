@@ -15,6 +15,7 @@
 // battle.rv   a fight, round by round
 // orders.rv   what each hero is told to do in a round
 // bosses.rv   fights that one can try again at once
+// casting.rv  how a bell is cast, and who is at the bellows
 // cart.rv     the ride down into the mine of Oster: how the cart goes, and what is seen
 // blows.rv    what fighters do on their turn, and the rules of it
 // embers.rv   the pool of embers: stoking and borrowing
@@ -60,6 +61,7 @@
 // story_*.rv  the areas: who is there, and the scripts they trigger; how it ends
 // trials.rv   three dice against a stat
 // strip.rv    the map as the camera goes on, a part of it in each frame
+// summit.rv   the top of the north face, and a flag with two sides
 // ui.rv       windows, messages and choices
 // walk.rv     walking about, and what a step or a button triggers
 // world.rv    areas, the camera and the map on the screen

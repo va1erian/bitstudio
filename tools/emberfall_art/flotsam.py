@@ -4,7 +4,7 @@ that fell off ships, and what somebody has made of them. See `hulls.py`."""
 import math
 import random
 
-from hulls import bottom, brass, lit, pitch, rime, rust, sail, tar, timber, warm, wet
+from hulls import bottom, brass, lit, pitch, rime, rust, sail, tar, timber, wet
 from solids import box, cone, lump
 
 

@@ -199,7 +199,14 @@ pub fn tiles(assets: &Assets, capacity: u32) -> Area {
         ("Letters", letters * TILE),
         ("Canvas", canvas * TILE),
     ];
-    Area::new(Memory::Tiles, capacity, parts)
+    let lettering = &assets.lettering;
+    let note = lettering.tightest.as_ref().map(|tightest| {
+        format!(
+            "Room for letters: {} of {} tiles in stage `{}`, the tightest",
+            tightest.tiles, lettering.tiles, tightest.stage
+        )
+    });
+    Area::new(Memory::Tiles, capacity, parts).with_note(note)
 }
 
 /// The tiles in the memory that sprites have for themselves, in the stage that

@@ -195,7 +195,7 @@ let AREA_LEAVE: [script; 31] = [
     none, none, none, none,
 ];
 
-enum View { Nothing, Explore, Fight, Atlas, Strait }
+enum View { Nothing, Explore, Fight, Atlas, Strait, Summit }
 
 let mut view: View = View::Nothing;
 let mut here: Area = Area::House;
