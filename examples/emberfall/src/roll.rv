@@ -20,7 +20,7 @@ fn make_party() {
     while !happy {
         party.size = 2;
         for who in 0..2 { bring_in(who); }
-        happy = ask("Will you play with these two? (No rolls the dice again)");
+        happy = ask_about_sheet("Will you play with these two? (No rolls the dice again)");
         if !happy { clear_stand(); }
     }
     fade_out();
@@ -63,8 +63,17 @@ system mark_time if rolling >= 0 {
 
 // The page that heroes are written on, with room for dice at its right.
 fn open_sheet(title: text) {
-    window(LEFT, 0, 32, 19);
+    window(LEFT, 0, 32, SHEET_HIGH);
     label(LEFT + 2, 1, title);
+}
+let SHEET_HIGH: i16 = 19;
+
+// A question about the page. The answers lie on its lower right corner, which is put back.
+fn ask_about_sheet(question: text) -> bool {
+    let yes = ask(question);
+    frame(LEFT, 0, 32, SHEET_HIGH);
+    paper(LEFT + 24, BOX_Y - high(2), 7, SHEET_HIGH - 1 - BOX_Y + high(2));
+    yes
 }
 
 fn roll_hero(who: i16) {
