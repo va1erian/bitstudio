@@ -104,6 +104,7 @@ impl Studio {
                 Some(text.editor.get().id())
             }
             Some(Page::Library(library)) => Some(library.editor.get().id()),
+            Some(Page::Wave(wave)) => Some(wave.view.id()),
             Some(Page::Guide(guide)) => Some(guide.id()),
             _ => None,
         };

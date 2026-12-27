@@ -75,6 +75,10 @@ impl Display {
             Display::Space(scene) => scene.picture(),
         }
     }
+
+    fn left_out(&self) -> bool {
+        matches!(self, Display::Space(scene) if scene.left_out())
+    }
 }
 
 /// Everything that [`Machine::reset`] starts over, but for what is saved.
@@ -267,6 +271,10 @@ impl Machine for PcMachine {
 
     fn picture(&self) -> &[u8] {
         self.state.display.picture()
+    }
+
+    fn left_out(&self) -> bool {
+        self.state.display.left_out()
     }
 
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {

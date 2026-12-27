@@ -3,114 +3,74 @@
 //
 // Up and down walk, left and right turn. With B held they step to the side.
 
-let GROUND = mesh("models/ground.mesh");
-let WALLS = mesh("models/walls.mesh");
-let CRATE = mesh("models/crate.mesh");
+let YARD = level("levels/yard.level");
 let GEM = mesh("models/gem.obj");
 let TREE = texture("gfx/tree.png");
 let WISP = texture("gfx/wisp.png", 16, 16);
 
-let GEMS: i32 = 8;
 // How far one sees at first and at best, and where the dusk has won.
 let AT_FIRST: fix = 15.0;
 let AT_BEST: fix = 22.0;
 let TOO_NEAR: fix = 2.5;
 let EYES: fix = 1.5;
+// What is not higher than this is a step and no wall.
+let KNEE: fix = 0.4;
 
 enum Part { Title, Playing, Won, Lost }
 
-// Nobody walks through this square around its place.
-struct Solid { half: fix }
-struct Gem { phase: u16 }
+struct Tree;
+struct Gem { high: fix, phase: u16 }
 struct Wisp { pace: fix, phase: u8 }
 
 let mut part: Part = Part::Title;
+let mut feet: vec = vec(0.0, 0.0, 0.0);
 let mut sight: fix = 15.0;
 let mut left: i32 = 0;
 
 fn found(gem: Entity);
 fn stung(wisp: Entity);
 
+@place(always) fn walker(at: vec, yaw: u16 = 0) {
+    feet = at;
+    camera.at = at + vec(0.0, EYES, 0.0);
+    camera.yaw = yaw;
+}
+
+@place(TREE, 0, high) fn tree(at: vec, high: fix = 4.0) -> Entity {
+    spawn(Pos { at: at }, Board { texture: TREE, size: high }, Tree)
+}
+
+@place(GEM) fn gem(at: vec, phase: u16 = 0) -> Entity {
+    spawn(Pos { at: at }, Turn { }, Model { mesh: GEM }, Gem { high: at.y, phase: phase })
+}
+
+@place(WISP, 0, 0.9) fn wisp(at: vec, pace: fix = 0.02, phase: u8 = 0) -> Entity {
+    spawn(Pos { at: at }, Board { texture: WISP, size: 0.9 }, Wisp { pace: pace, phase: phase })
+}
+
 on start {
-    screen.backdrop(color(88, 80, 112));
-    space.light(vec(0.5, -0.8, 0.4), color(255, 214, 170), color(96, 92, 128));
-    let nowhere = vec(0.0, 0.0, 0.0);
-    // The ground would hide the feet of what stands on the far half of a piece of it.
-    spawn(Pos { at: nowhere }, Model { mesh: GROUND, behind: 3.0 });
-    spawn(Pos { at: nowhere }, Model { mesh: WALLS });
-    crate(-6.0, 5.0, 0);
-    crate(-6.0, 7.5, 1200);
-    crate(5.5, 2.0, 3000);
-    crate(1.0, -6.5, 0);
-    crate(-8.5, -3.0, 5000);
-    tree(3.0, 7.5, 4.0);
-    tree(8.5, 8.0, 5.0);
-    tree(-2.5, 1.5, 3.5);
-    tree(7.5, -5.5, 4.5);
-    tree(-4.5, -8.0, 4.0);
-    tree(-9.5, 1.0, 3.0);
     begin();
     part = Part::Title;
 }
 
-fn crate(x: fix, z: fix, yaw: u16) {
-    // A little more than the crate, as it may be turned.
-    spawn(Pos { at: vec(x, 0.0, z) }, Turn { yaw: yaw }, Model { mesh: CRATE }, Solid { half: 1.2 });
-}
-
-fn tree(x: fix, z: fix, high: fix) {
-    spawn(Pos { at: vec(x, 0.0, z) }, Board { texture: TREE, size: high }, Solid { half: 0.2 });
-}
-
 // Puts everything back for a new evening.
 fn begin() {
-    for (e: Entity, Gem) { e.despawn(); }
-    for (e: Entity, Wisp) { e.despawn(); }
-    camera.at = vec(0.0, EYES, -2.0);
-    camera.yaw = 0;
+    space.open(YARD);
     sight = AT_FIRST;
-    left = GEMS;
-    for i in 0..GEMS {
-        spawn(Pos { at: somewhere(0.8) }, Turn { }, Model { mesh: GEM }, Gem { phase: i as u16 * 9000 });
-    }
-    for i in 0..3 {
-        spawn(
-            Pos { at: far_away() }, Board { texture: WISP, size: 0.9 },
-            Wisp { pace: 0.02 + i as fix * 0.006, phase: i as u8 * 5 },
-        );
-    }
+    left = things.count(YARD, gem);
     part = Part::Playing;
 }
 
-// A place in the yard that nothing stands on.
-fn somewhere(high: fix) -> vec {
-    let mut at = vec(0.0, high, 0.0);
+// A place on the grass that is not right before one's eyes.
+fn far_away() -> vec {
+    let mut at = vec(0.0, 1.0, 0.0);
     for tries in 0..20 {
         at.x = random(2200) as fix * 0.01 - 11.0;
         at.z = random(2200) as fix * 0.01 - 11.0;
-        if !is_solid(at, 0.3) { return at; }
+        let is_grass = space.floor(at + vec(0.0, 9.0, 0.0)) == 0.0;
+        if is_grass && (at - camera.at).length() > 8.0 { return at; }
     }
     at
-}
-
-// The same, but not right before one's eyes.
-fn far_away() -> vec {
-    let mut at = somewhere(1.0);
-    for tries in 0..20 {
-        if (at - camera.at).length() > 8.0 { return at; }
-        at = somewhere(1.0);
-    }
-    at
-}
-
-// What is nearer than half a unit is not drawn, so nobody comes closer to a wall.
-fn is_solid(at: vec, reach: fix) -> bool {
-    if at.x.abs() > 12.0 - reach || at.z.abs() > 12.0 - reach { return true; }
-    for (pos: Pos, solid: Solid) {
-        let near = solid.half + reach;
-        if (at.x - pos.at.x).abs() < near && (at.z - pos.at.z).abs() < near { return true; }
-    }
-    false
 }
 
 system play {
@@ -129,17 +89,32 @@ system play {
         if pad.left { camera.yaw -= 360; }
         if pad.right { camera.yaw += 360; }
     }
-    // One way after the other, so that one slides along a wall.
-    let way = step.turned(camera.yaw);
-    if !is_solid(camera.at + vec(way.x, 0.0, 0.0), 0.7) { camera.at.x += way.x; }
-    if !is_solid(camera.at + vec(0.0, 0.0, way.z), 0.7) { camera.at.z += way.z; }
+    walk(step.turned(camera.yaw));
+    camera.at.x = feet.x;
+    camera.at.y += (feet.y + EYES - camera.at.y) * 0.25;
+    camera.at.z = feet.z;
+}
+
+fn walk(way: vec) {
+    let mut to = way;
+    // The level does not know its trees: they are things.
+    for (pos: Pos, Tree) {
+        let mut off = feet + way - pos.at;
+        off.y = 0.0;
+        let far = off.length();
+        if far < 0.8 { to += off.normal() * (0.8 - far); }
+    }
+    // What is nearer than half a unit is not drawn, so nobody comes closer to a wall.
+    let knees = space.slide(feet + vec(0.0, KNEE, 0.0), to, 0.7, 1.2);
+    // One is on the ground, or falls.
+    feet = vec(knees.x, (feet.y - 0.12).max(space.floor(knees)), knees.z);
 }
 
 system gems {
     for (e: Entity, pos: mut Pos, turn: mut Turn, gem: mut Gem) {
         turn.yaw += 500;
         gem.phase += 700;
-        pos.at.y = 0.8 + sin((gem.phase >> 8) as u8) * 0.12;
+        pos.at.y = gem.high + sin((gem.phase >> 8) as u8) * 0.12;
         if is_here(pos.at, 0.9) { found(e); }
     }
 }
@@ -158,9 +133,9 @@ system wisps {
     }
 }
 
-// On the ground: how high something floats does not matter.
+// How high something floats does not matter.
 fn is_here(at: vec, reach: fix) -> bool {
-    part == Part::Playing && (at.x - camera.at.x).abs() < reach && (at.z - camera.at.z).abs() < reach
+    part == Part::Playing && (at.x - feet.x).abs() < reach && (at.z - feet.z).abs() < reach
 }
 
 on found(gem) {

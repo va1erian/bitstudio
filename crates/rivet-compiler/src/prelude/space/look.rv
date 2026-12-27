@@ -1,0 +1,114 @@
+// ---- Things near the camera ----
+
+// The most things that are open. Those of each room have their places behind each other.
+let __PLACES_OPEN: u16 = __MOST_THINGS * __ROOMS;
+
+// The first thing of the level in each room and how many there are, and how far around the
+// camera they live, along `x` and along `z`.
+let mut __room_first: [u16; __ROOMS] = [0; __ROOMS];
+let mut __room_count: [u16; __ROOMS] = [0; __ROOMS];
+let mut __room_near: [fix; __ROOMS] = [0.0; __ROOMS];
+
+// Where a look goes on that does not check all things.
+let mut __next_room: u16 = 0;
+let mut __next_thing: u16 = 0;
+
+// The camera when it last looked, and whether it did.
+let mut __eye: vec = vec(0.0, 0.0, 0.0);
+let mut __eye_open: bool = false;
+
+// Puts the things of a level on their places in a room.
+fn __open_things(room: u16, level: u16) {
+    if !__THINGS { return; }
+    let at = __things_of(level);
+    if at == __NO_LEVEL { return; }
+    let first = __LEVELS[at + 1];
+    let end = __LEVELS[at + 2];
+    __room_first[room] = first;
+    __room_count[room] = end - first;
+    __room_near[room] = (__LEVELS[at + 3] as fix) * 0.015625;
+    __eye_open = false;
+    __begin_things(room * __MOST_THINGS, first, end);
+}
+
+// Takes away the things of a room.
+fn __close_things(room: u16) {
+    if !__THINGS { return; }
+    let first = room * __MOST_THINGS;
+    for slot in 0..__ENTITIES {
+        let place = __thing_of[slot];
+        if place > first && place <= first + __MOST_THINGS { __despawn(__entity(slot)); }
+    }
+    __room_count[room] = 0;
+}
+
+fn __thing_at(place: u16) -> u16 {
+    __room_first[place / __MOST_THINGS] + place % __MOST_THINGS
+}
+
+// Makes a thing where it is in its room. A value that is called `yaw` is turned with it.
+fn __make_at(place: u16, i: u16) -> Entity {
+    let room = place / __MOST_THINGS;
+    let way = __room_way[room];
+    let mirror: u16 = if way & __MIRRORED != 0 { 0xFFFF } else { 0 };
+    let at = __out_of(room, vec(__THING_X[i], __THING_Y[i], __THING_Z[i]));
+    let made = __make(i, at, mirror, ((way & 3) as u16) << 14);
+    if __room_level[room] != 0 { return made; }
+    // Its function closed the room, so nobody would take it away later.
+    __despawn(made);
+    none
+}
+
+// Makes what comes near the camera and takes away what is far, a few in each frame, unless
+// the camera jumped. 512 things, the most that a level has, are all checked in 64 frames.
+fn __look_around() {
+    if !__THINGS || __rooms_end == 0 { return; }
+    let way = __camera_at - __eye;
+    let jumped = !__eye_open || way.x.abs() > 2.0 || way.z.abs() > 2.0;
+    __eye_open = true;
+    __eye = __camera_at;
+    if jumped {
+        // First those of the place before go, so that there is room for the new ones.
+        for slot in 0..__ENTITIES { __check_slot(slot); }
+        for room in 0..__rooms_end {
+            for n in 0..__room_count[room] {
+                __check_thing(room * __MOST_THINGS + n, __room_first[room] + n);
+            }
+        }
+        return;
+    }
+    for n in 0..8 {
+        __check_next();
+        __check_next_slot();
+    }
+}
+
+// Checks one more thing, and goes on in the next room after the last.
+fn __check_next() {
+    let mut rooms: u16 = 0;
+    while __next_thing >= __room_count[__next_room] {
+        // None of them has any.
+        if rooms > __rooms_end { return; }
+        rooms += 1;
+        __next_thing = 0;
+        __next_room += 1;
+        if __next_room >= __rooms_end { __next_room = 0; }
+    }
+    let place = __next_room * __MOST_THINGS + __next_thing;
+    __check_thing(place, __room_first[__next_room] + __next_thing);
+    __next_thing += 1;
+}
+
+fn __is_near(place: u16, at: vec) -> bool {
+    let near = __room_near[place / __MOST_THINGS];
+    (at.x - __eye.x).abs() < near && (at.z - __eye.z).abs() < near
+}
+
+fn __place_is_near(place: u16, i: u16) -> bool {
+    __is_near(place, __out_of(place / __MOST_THINGS, vec(__THING_X[i], 0.0, __THING_Z[i])))
+}
+
+// Whether an entity is near that was made for a place.
+fn __entity_is_near(e: Entity, place: u16) -> bool {
+    e.has(Pos) && __is_near(place, e[Pos].at)
+}

@@ -125,7 +125,7 @@ mark_point:
 ; corners, where the places on the texture are in the face (or 0) in the second byte, and
 ; the step from one colour to the next in the third.
 ;
-; Keeps a0, a1, a3, t8, t9 and s0 to s2.
+; Keeps a0, a1, a3, t8, t9, s8 and s0 to s2.
 odd_face:
     andi    s4, t1, 255
     andi    at, s4, 4
@@ -151,6 +151,7 @@ odd_face:
     andi    t0, s7, NEAR|BESIDE     ; those are only known to look here when they are cut
     bnez    t0, .begin
     mfc2    t0, 24
+    xor     t0, t0, s8
     bgtz    t0, .begin
 .none:
     jr      ra
@@ -289,7 +290,9 @@ draw_corners:
     lwc2    13, 0(t2)
     lwc2    14, 0(t3)
     nclip
+    lw      t0, around              ; s8 is something else in `near.s`
     mfc2    at, 24
+    xor     at, at, t0
     blez    at, .away
     li      t0, 0
     jal     draw_odd

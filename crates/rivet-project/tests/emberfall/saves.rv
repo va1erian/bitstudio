@@ -53,6 +53,8 @@ fn mix(start: i16) {
     aimed = if new { -1 } else { 5 };
     alone = if new { -1 } else { 2 };
     for part in 0..SEATS { ball.cast[part] = if new { part } else { (part + 2) % SEATS }; }
+    loudness.music = if new { 8 } else { 3 };
+    loudness.effects = if new { 10 } else { 4 };
 }
 
 fn tell_all() {
@@ -100,6 +102,8 @@ fn tell_all() {
     log(aimed as i32);
     log(alone as i32);
     for part in 0..SEATS { log(ball.cast[part] as i32); }
+    log(loudness.music as i32);
+    log(loudness.effects as i32);
 }
 
 // A save that is whole and makes no sense: the same two bytes over and over.
@@ -126,5 +130,6 @@ fn tell_bounds() {
     fine = fine && embers.next >= POOL_LEAST && embers.next <= 1;
     fine = fine && chapter >= 1 && chapter <= 9 && aimed >= -1 && aimed < AREAS as i16;
     for i in 0..AIM_LETTERS { fine = fine && (aim_letters[i] == 0 || aim_letters[i] >= 32 && aim_letters[i] < 127); }
+    fine = fine && loudness.music >= 0 && loudness.music <= LOUDEST && loudness.effects >= 0 && loudness.effects <= LOUDEST;
     log(fine as i32);
 }

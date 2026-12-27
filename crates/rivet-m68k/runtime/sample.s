@@ -97,7 +97,10 @@ sample_note:
     rts
 .strike:
     move.b #2,V_SAMPLE(a2)
-    move.w d3,(rt_sample_owner).w
+    lea (rt_sample_owner).w,a0
+    tst.w d7
+    beq unheard
+    move.w d3,(a0)
     jsr sample_step
     lea I_NOTE(a3),a1
     lea (Z_M_BANK).l,a0
@@ -148,7 +151,10 @@ drum_note:
     rts
 .strike:
     move.b #3,V_SAMPLE(a2)
-    move.w d3,(rt_drum_owner).w
+    lea (rt_drum_owner).w,a0
+    tst.b d7
+    beq unheard
+    move.w d3,(a0)
     move.b d7,V_VOL(a2)
     lea I_NOTE(a3),a1
     lea (Z_B_BANK).l,a0
@@ -164,6 +170,17 @@ drum_note:
     move.b #0,(Z_B_RELEASE).l
     move.b #1,(Z_B_STRIKE).l
     move.w #0,(Z80_BUSREQ).l
+    rts
+
+; A note that the game has turned down to nothing leaves the Z80 alone: it would take
+; the sample or drum from a voice that is heard. The voice is as one whose place another
+; took, and has its recording again from its next note. a0 = the owner of the kind.
+unheard:
+    clr.b V_VOL(a2)
+    cmp.w (a0),d3
+    bne .done
+    move.w #-1,(a0)                     ; what it let go is not to come back
+.done:
     rts
 
 ; Notes pitch d6 and volume d7 of voice a2, and gives d0 = the step of instrument a3

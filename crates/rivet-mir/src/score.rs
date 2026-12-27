@@ -42,6 +42,9 @@ pub struct Track {
     pub volume: u8,
     /// The ticks a step lasts, at least 1. There are 60 in a second.
     pub speed: u8,
+    /// Of an effect, 0..=3: it makes room only for one that is not below it. A track
+    /// of a song has nothing to make room for.
+    pub priority: u8,
     /// At least one.
     pub steps: Vec<Step>,
 }

@@ -30,6 +30,7 @@ jobs:
       # run in Blender only, so what they ask of each other is read from the sources.
       - run: pip install numpy pillow
       - run: python tools/test_maps.py
+      - run: python tools/test_laps.py
       - run: python tools/test_art.py
   # release.yml builds for Linux only on the day of a release, and runs no tests.
   linux:

@@ -154,7 +154,7 @@ fn values_are_typed_and_letters_do_not_choose_tools_meanwhile() {
     });
     let wanted = ["thing ball 80 48 again name=PIP speed=7"];
     assert_eq!(lines(&scratch.0), wanted);
-    assert_eq!(saved_map(&scratch.0).things[0].life, Some(Life::Again));
+    assert_eq!(saved_map(&scratch.0).things[0].spec.life, Some(Life::Again));
 }
 
 #[test]

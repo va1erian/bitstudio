@@ -256,3 +256,31 @@ fn a_number_being_typed_is_a_change_of_its_own() {
         assert!(driver.view(|view| view.has_unsaved_changes()));
     });
 }
+
+#[test]
+fn one_goes_on_typing_when_the_map_has_changes_anyway() {
+    let scratch = with_thing("outside-typing");
+    let root = scratch.0.clone();
+    drive(&scratch.0, Theme::light(), None, move |driver| {
+        choose(driver, 40, 40);
+        nudge(driver);
+        let before = fs::read_to_string(file(&root)).unwrap();
+        append(&root, "thing bell 80 40\n");
+        let point = driver.view(|view| view.place_point(driver.stage.ui()));
+        let (x, y) = point.unwrap();
+        driver.click((x - 15, y));
+        driver.key(Key::END, false);
+        for _ in 0..4 {
+            driver.key(Key::BACK, false);
+        }
+        for letter in "123".chars() {
+            driver.stage.inject(Event::Char(letter));
+            check(driver);
+        }
+        driver.key(Key::RETURN, false);
+        // It is as it was again, so that it can be saved over.
+        fs::write(file(&root), before).unwrap();
+        driver.send(MapMsg::Save);
+    });
+    assert_eq!(lines(&scratch.0), ["thing ball 123 40"]);
+}

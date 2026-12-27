@@ -1,8 +1,5 @@
-// Who steers.
+// Who steers: the player's buttons, and how anybody gets from one stop of the road to the next.
 
-let FASTEST: fix = 2.0;
-// Those in front at the start are slower, so that there is something to overtake.
-let PACES: [fix; 6] = [1.85, 1.9, 1.8, 1.75, 1.7, 1.65];
 // How far before a stop the next one is headed for, in pixels.
 let AHEAD: i16 = 20;
 // A stop counts only for a car this near to it to the side and up or down, so that
@@ -11,20 +8,34 @@ let NEAR: i16 = 96;
 // How often the player's car may steer further away than that before it is put back.
 let LOST: u8 = 60;
 
-// How much a car turns each time it steers, every second frame.
-let TURN: u8 = 6;
-// A driver does not turn for less than two pixels to the side, in 64ths.
-let SLACK: i16 = 2 * 64;
+// How much a driver turns at most each time, every fourth frame, in 65536ths of a full turn.
+// They do not obey the rules of the player's car, but keep to the road at any speed.
+let TURN: i16 = 3072;
 
 struct Player {
     // Without a player, the red car finds its own way.
     drives: bool = false,
     // How often it has steered too far from the road.
     lost: u8 = 0,
-    // How much it turned last.
-    turn: u8 = 0,
+    // The steps for which the wheel has been turned.
+    turned: u8 = 0,
+    // What others ask about the player's car: where it goes, and the stop it heads for.
+    heading: u16 = 0,
+    stop: u16 = 0,
 }
 let mut player = Player {};
+
+fn reset_player() {
+    player.lost = 0;
+    player.turned = 0;
+    nose[0] = 0;
+    player.heading = 0;
+    player.stop = track.first;
+    drift.side = 0;
+    launch = Launch::Plain;
+    behind = 0;
+    reset_camera();
+}
 
 // Back on the road, where it was left.
 fn put_back() {
@@ -33,43 +44,99 @@ fn put_back() {
         if car.number == 0 {
             car.x = STOP_X[car.stop] as fix;
             car.y = STOP_Y[car.stop] as fix;
-            car.heading = HEADING[car.stop];
+            car.heading = HEADING[car.stop] as u16 << 8;
             car.speed = 0.0;
             car.step_x = 0.0;
             car.step_y = 0.0;
+            car.ground = ROAD;
             place_x[0] = STOP_X[car.stop];
             place_y[0] = STOP_Y[car.stop];
         }
     }
-    player.lost = 0;
+    spurt[0] = 0;
+    become(0, State::Safe, SAFE_FOR);
+    reset_player();
     look_at(place_x[0], place_y[0]);
     draw_world();
     wait(8);
     screen.fade(15);
 }
 
-// The speed after two frames with these buttons.
-fn pedals(speed: fix) -> fix {
-    if pad.a {
-        (speed + 0.1).min(FASTEST)
-    } else if pad.b {
-        (speed - 0.16).max(REVERSE)
+// Which way the player steers: 1 to the right, -1 to the left.
+fn hand() -> i16 {
+    if pad.left == pad.right || state[0] == State::Sliding { 0 } else if pad.right { 1 } else { -1 }
+}
+
+// A step of the player's car on the ground. `lap.py` does the same, in this order.
+fn drive_player(e: Entity, near: bool) {
+    player.lost = if near { 0 } else { player.lost + 1 };
+    mind_button(e);
+    mind_drift(e[Car].speed);
+    e[Car].speed = pedals(e[Car].speed, e[Car].ground);
+    if spurt[0] > 0 { spurt[0] -= 1; }
+    if drift.side != 0 { e[Car].heading += drift_turn(); } else { e[Car].heading += wheel(e[Car].speed, e[Car].ground); }
+    if frames & 15 == 0 { mind_slipstream(e[Car].stop); }
+    hear_car(e[Car].speed);
+}
+
+// What of the player's car others show.
+fn show_player(e: Entity) {
+    player.heading = e[Car].heading;
+    player.stop = e[Car].stop;
+    look_ahead(e[Car].step_x, e[Car].step_y);
+    if air[0] == 0 { lean(); }
+}
+
+// In a drift the car points further into the corner than it goes, up to 40 degrees, and
+// more if it is steered there. It gets there bit by bit.
+let LEANS: [i16; 3] = [3600, 5600, 7200];
+fn lean() {
+    if state[0] == State::Sliding {
+        nose[0] += WHIRL / 2;
+        return;
+    }
+    let wanted = if drift.side == 0 { 0 } else { LEANS[(hand() * drift.side + 1) as u16] * drift.side };
+    let now = nose[0] as i16;
+    nose[0] = (now + (wanted - now >> 2)) as u16;
+}
+
+// The speed after a step with these buttons.
+fn pedals(speed: fix, ground: u8) -> fix {
+    if spinning > 0 {
+        spinning -= 1;
+        return 0.0;
+    }
+    if state[0] == State::Flat { return FLAT_SPEED; }
+    if state[0] == State::Sliding { return (speed - EASE * 2.0).max(SLIDING); }
+    if pad.b || drift.side != 0 {
+        // A drift costs no speed on ice.
+        let slides = drift.side != 0 && ground != ICE;
+        let top = if spurt[0] > 0 { SPURTING } else if slides { DRIFTING } else { FASTEST };
+        if speed > top { return (speed - EASE).max(top); }
+        (speed + if spurt[0] > 0 { SPURT_GAS[ground as u16] } else { GAS }).min(top)
+    } else if pad.a {
+        (speed - BRAKE).max(REVERSE)
     } else if speed > 0.0 {
-        (speed - 0.04).max(0.0)
+        (speed - COAST).max(0.0)
     } else {
-        (speed + 0.04).min(0.0)
+        (speed + COAST).min(0.0)
     }
 }
 
-// The player's car begins to turn gently, so that a short press corrects it a little. A
-// car that stands does not turn, and one that goes back turns the other way.
-fn wheel(speed: fix) -> u8 {
-    if speed.abs() <= 0.2 || pad.left == pad.right {
-        player.turn = 0;
+// The faster the car, the wider its circle. It begins to turn gently, so that a short press
+// corrects it a little. One that goes back turns the other way.
+fn wheel(speed: fix, ground: u8) -> u16 {
+    let way = hand();
+    if speed.abs() <= ROLLS || way == 0 {
+        player.turned = 0;
         return 0;
     }
-    player.turn = (player.turn + 2).min(TURN);
-    if pad.right == (speed > 0.0) { player.turn } else { 0 - player.turn }
+    let mut turn = LOCK[(speed.abs() * 8.0) as i16 as u16];
+    if player.turned == 0 { turn = turn >> 1; } else if player.turned == 1 { turn -= turn >> 2; }
+    if player.turned < 2 { player.turned += 1; }
+    // Ice answers half as fast.
+    if ground == ICE { turn = turn >> 1; }
+    if (way > 0) == (speed > 0.0) { turn } else { 0 - turn }
 }
 
 // How many pixels of the road are left to a stop that is so far away.
@@ -77,75 +144,23 @@ fn left_to(stop: u16, far_x: i16, far_y: i16) -> i16 {
     far_x * AHEAD_X[stop] + on_ground(far_y) * AHEAD_Y[stop] >> 4
 }
 
-fn after(stop: u16) -> u16 {
-    if stop + 1 == STOPS { 0 } else { stop + 1 }
-}
-
 // How to turn to get to a place beside a stop.
-fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u8 {
+fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u16 {
     // The right of the road is a quarter turn from where it goes.
     let x = far_x - (lane * AHEAD_Y[stop] >> 4);
     let y = on_ground(far_y) + (lane * AHEAD_X[stop] >> 4);
     let ahead_x = east(heading);
     let ahead_y = south(heading);
-    let side = ahead_x * y - ahead_y * x;
-    if side > SLACK {
-        TURN
-    } else if side < -SLACK {
-        0 - TURN
-    } else if ahead_x * x + ahead_y * y < 0 {
-        TURN
-    } else {
-        0
-    }
-}
-
-// Who looks at whom next: one driver at one other car in a turn.
-struct Looks { driver: u16 = 0, other: u16 = 0 }
-let mut looks = Looks {};
-
-system overtake if mode == Mode::Race && frames & 3 == 2 {
-    looks.other += 1;
-    if looks.other == CARS {
-        looks.other = 0;
-        looks.driver += 1;
-        if looks.driver == CARS { looks.driver = 0; }
-    }
-    let i = looks.driver;
-    for (car: mut Car) {
-        if car.number == i {
-            if looks.other == i {
-                car.pace = PACES[i] + hurry(i);
-            } else if in_the_way(looks.other, i, car.stop, car.lane) {
-                car.lane = if car.lane > 0 { car.lane - 20 } else { car.lane + 20 };
-            }
-        }
-    }
-}
-
-// The others wait a little for a player far behind, and catch up with one far ahead.
-fn hurry(i: u16) -> fix {
-    if i == 0 { return 0.0; }
-    let ahead = passed_stops[i] - passed_stops[0];
-    if ahead > 12 { -0.25 } else if ahead < -8 { 0.12 } else { 0.0 }
-}
-
-// Whether another car is close ahead of a driver, in the same lane.
-fn in_the_way(other: u16, i: u16, stop: u16, lane: i16) -> bool {
-    let x = between(place_x[i], place_x[other]);
-    if x.abs() >= 40 { return false; }
-    let y = between(place_y[i], place_y[other]);
-    if y.abs() >= 30 { return false; }
-    let ground_y = on_ground(y);
-    let before = x * AHEAD_X[stop] + ground_y * AHEAD_Y[stop] >> 4;
-    let right = ground_y * AHEAD_X[stop] - x * AHEAD_Y[stop] >> 4;
-    before > 6 && before < 40 && right.abs() < 12
+    if ahead_x * x + ahead_y * y < 0 { return TURN as u16; }
+    // Less for a stop that is nearly ahead, or they would sway along the road.
+    let side = (ahead_x * y - ahead_y * x).clamp(-TURN / 4, TURN / 4);
+    (side * 4) as u16
 }
 
 fn nearest_stop(x: i16, y: i16) -> u16 {
     let mut least: i16 = 3000;
-    let mut nearest: u16 = 0;
-    for i in 0..STOPS {
+    let mut nearest: u16 = track.first;
+    for i in track.first..track.end {
         let far = between(x, STOP_X[i]).abs() + between(y, STOP_Y[i]).abs();
         if far < least {
             least = far;

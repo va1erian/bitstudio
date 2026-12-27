@@ -5,7 +5,7 @@ use bitstudio_sound::{
 };
 use rivet_compiler::Source;
 use rivet_machine::Pad;
-use rivet_project::{Project, Target, Unsaved};
+use rivet_project::{Game, Project, Target, Unsaved};
 use std::collections::BTreeMap;
 
 /// Louder than what the machines make of silence.
@@ -222,7 +222,16 @@ fn from_first(samples: &[[f32; 2]]) -> &[[f32; 2]] {
     &samples[first..first + second]
 }
 
-/// Emberfall plays this song on its title screen, among all its other code.
+/// Emberfall with its effects turned down to nothing.
+fn without_effects(project: &Project) -> Unsaved {
+    let file = "src/options.rv";
+    let text = std::fs::read_to_string(project.root().join(file)).expect("the options");
+    let silent = text.replace("effects: i16 = 10", "effects: i16 = 0");
+    assert_ne!(text, silent, "the options have changed");
+    Unsaved::from([(file.to_owned(), silent.into_bytes())])
+}
+
+/// Emberfall plays this song on its title screen, where flames are heard over it.
 #[test]
 fn a_preview_sounds_like_the_game() {
     // The Super Nintendo is silent for up to two seconds, while it gets its recordings.
@@ -245,7 +254,10 @@ fn a_preview_sounds_like_the_game() {
     };
     let (preview, other) = (play("TITLE_SONG"), play("BATTLE_SONG"));
     for (place, target) in Target::FLAT.into_iter().enumerate() {
-        let game = project.build(target).expect("the game builds");
+        let program = project
+            .check(target, &without_effects(&project))
+            .expect("it compiles");
+        let game = Game::build(&program).expect("the game builds");
         let mut machine = game.machine().expect("it starts");
         let mut heard = Vec::new();
         for _ in 0..FRAMES {
@@ -318,7 +330,7 @@ fn a_silent_track_is_not_heard() {
     let (one, both) = (play(&alone, &[]), play(&book, &[false, false]));
     let muted = play(&book, &[false, true]);
     for place in 0..Target::FLAT.len() {
-        assert!(likeness(&one[place], &muted[place]) > 0.99);
+        assert!(likeness_nearby(&one[place], &muted[place]) > 0.99);
         assert!(likeness(&one[place], &both[place]) < 0.95);
     }
 }

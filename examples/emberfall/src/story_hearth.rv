@@ -6,7 +6,7 @@ let HEARTHROW = tiles("gfx/hearthrow.png");
 // The same tiles, once the sun is on them.
 let HEARTHROW_THAWED = tiles("gfx/hearthrow_thawed.png");
 let HEARTHROW_MAP = map("maps/hearthrow.map");
-let STREET_FOLK = image("gfx/street_folk.png", 24, 32);
+let STREET_FOLK = image("gfx/street_folk.png", 24, 32, 3);
 let IN_HEARTHROW = stage(HEARTHROW, DARK, HEROES, STREET_FOLK, THINGS, BELL_FRAME, GLIMMER, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 // In the end nobody throws dice there, and the room is for all who have come.
 let IN_LATE_HEARTHROW = stage(HEARTHROW, DARK, HEROES, STREET_FOLK, KEEPERS_WAIT, PINS, THINGS, BELL_FRAME, CRYSTAL, CRYSTAL_FOOT, GLINT);

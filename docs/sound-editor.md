@@ -101,7 +101,8 @@ here. Its file and its note are written on the Code face.
 
 Above the notes are the tracks. Click one to edit it; **M** silences it and **S** silences
 the others. The first `speed` is that of the song: the frames each step lasts, so a lower
-one is faster.
+one is faster. An effect also has its `priority`: when both voices for effects are taken,
+it replaces only one that is not above it.
 
 | In the notes | |
 |---|---|

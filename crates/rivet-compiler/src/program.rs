@@ -30,6 +30,18 @@ use crate::{
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 pub const MAX_TABLE_BYTES: usize = 32 * 1024;
 
+/// The most entries of any table: positions are 16-bit numbers.
+pub const MAX_ENTRIES: usize = u16::MAX as usize;
+
+/// How many entries of `bytes` a table has room for. The machines of 3D projects have flat
+/// memory, and only the numbers that programs count with are a limit.
+pub fn table_entries(project: Kind, bytes: u32) -> usize {
+    match project {
+        Kind::Flat => MAX_TABLE_BYTES / bytes as usize,
+        Kind::Space => MAX_ENTRIES,
+    }
+}
+
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
 const MAX_FUNCS: usize = 8192;
 
@@ -89,6 +101,7 @@ pub fn lower(
         at_blank,
         assets: Assets {
             lines: std::mem::take(&mut cx.raster).into_lines(),
+            maps: Some(cx.pools.spill.for_hardware()),
             ..graphics.assets
         },
     };
@@ -256,6 +269,8 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         functions: Vec::new(),
         scripts: Vec::new(),
         kinds: Vec::new(),
+        switches: Vec::new(),
+        lacks_a_level: false,
         images: Vec::new(),
         globals: Vec::new(),
         tables: Vec::new(),

@@ -105,7 +105,12 @@ impl Kind {
         if self.is_quad {
             lines.push("lw      v1, 4(t5)");
         }
-        lines.extend(["beqz    s1, .check", "mfc2    at, 24", "blez    at, .next"]);
+        lines.extend([
+            "beqz    s1, .check",
+            "mfc2    at, 24",
+            "xor     at, at, s8",
+            "blez    at, .next",
+        ]);
         lines.into_iter().map(String::from).collect()
     }
 
@@ -209,6 +214,7 @@ impl Kind {
                 "srl     t0, t0, 17",
                 "bnez    t0, .odd",
                 "mfc2    t0, 24",
+                "xor     t0, t0, s8",
                 "blez    t0, .next",
                 "bgez    at, .seen",
             ]

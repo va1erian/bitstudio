@@ -1,0 +1,237 @@
+// What the others do on the road, and why. Each of them looks around once in 16 frames, at the
+// car before and the one behind them in the race.
+
+// While these last, in looks, a rival drives this far beside the middle of the road and not on
+// its own line.
+let mut busy: [u8; 6] = [0; 6];
+let mut aside: [i16; 6] = [0; 6];
+// The looks until Bruno begins something new.
+let mut rests: u8 = 0;
+// The looks for which Frank has been close behind somebody.
+let mut trailed: u8 = 0;
+// How good a day each one has, in 128ths more or fewer. Frank gains some with each lap.
+let mut form: [i16; 6] = [0; 6];
+// Who drives a little slower, and waits for a player far behind.
+let mut waits: [bool; 6] = [false; 6];
+
+// The furthest from the middle of the road that one may drive.
+let WIDEST: i16 = 22;
+// How far to the side one has to be to get past a car.
+let PAST: i16 = 19;
+// Stops that somebody is ahead of the player before they wait: about two seconds.
+let TOO_FAR: i16 = 18;
+// What a spurt adds for the others.
+let FASTER: fix = 0.3;
+// Where Diego goes, for the sparks at his wheels, and whether he is in a corner.
+let mut flashy: bool = false;
+let mut flashy_heading: u16 = 0;
+// How a car lies in a corner.
+let LIES: i16 = 5000;
+// What it turns by in each step of a slide, and the steps until it looks ahead again.
+let WHIRL: u16 = 8192;
+let ONCE_AROUND: u8 = 8;
+
+fn reset_rivals() {
+    for i in 0..CARS {
+        busy[i] = 0;
+        waits[i] = false;
+        grudge_left[i] = 0;
+        nose[i] = 0;
+        form[i] = random(DAYS * 2 + 1) as i16 - DAYS as i16;
+    }
+    mood_left[0] = 0;
+    mood_left[1] = 0;
+    rests = 0;
+    trailed = 0;
+    flashy = false;
+}
+
+// ---- With every stop ----
+
+// How fast to be on the way to a stop, and where on the road.
+fn read_road(e: Entity, i: u16, stop: u16) {
+    let bend = BENDS[stop];
+    // Never faster than the table. That is at most 198 * 128, which still is an `i16`.
+    let share = (form[i] + if bend == 0 { ON_STRAIGHTS[i] } else { IN_CORNERS[i] }).min(128);
+    let mut pace = SPEEDS[stop] as i16 * share;
+    if waits[i] { pace -= pace >> 3; }
+    // In 64ths of 128ths.
+    e[Car].pace = pace as fix * 0.0001220703125;
+    if i == DIEGO && bend != 0 && e[Car].bend == 0 && random(MISTAKES) == 0 && state[i] == State::Fine {
+        become(i, State::Sliding, ONCE_AROUND);
+    }
+    e[Car].bend = bend;
+    e[Car].lane = if busy[i] > 0 { aside[i] } else { own_line(i, stop, bend) };
+}
+
+fn own_line(i: u16, stop: u16, bend: i16) -> i16 {
+    if i == CLARA { return LINES[stop]; }
+    if i == DIEGO {
+        // After a mistake he is where one did not want him.
+        if state[i] == State::Sliding { return if bend > 0 { -WIDEST } else { WIDEST }; }
+        // From the outside in.
+        return if bend == 0 { 0 - (LINES[stop] >> 1) } else { LINES[stop] };
+    }
+    if i == BRUNO {
+        // Wide in every half circle, and the inside is free.
+        if bend == 2 { return -WIDEST; }
+        if bend == -2 { return WIDEST; }
+        return -8;
+    }
+    if i == FRANK { 10 } else if i == EMMA { LINES[stop] >> 2 } else { LINES[stop] >> 1 }
+}
+
+// A step of the others: as fast as they like to go, and more in a spurt.
+fn hold_pace(e: Entity, i: u16) {
+    let mut top = e[Car].pace;
+    if spurt[i] > 0 {
+        spurt[i] = if spurt[i] > 1 { spurt[i] - 2 } else { 0 };
+        top += FASTER;
+    }
+    if state[i] == State::Sliding { top = SLIDING; }
+    if frames < STARTS[i] { top = 0.0; }
+    let speed = e[Car].speed;
+    e[Car].speed = if state[i] == State::Flat { FLAT_SPEED } else if speed > top { (speed - 0.12).max(top) } else { (speed + 0.16).min(top) };
+}
+
+// They lie in corners as the player does in a drift.
+fn lie(e: Entity, i: u16) {
+    if state[i] == State::Sliding {
+        nose[i] += WHIRL;
+        return;
+    }
+    let bend = e[Car].bend;
+    if i == DIEGO {
+        flashy = bend != 0;
+        flashy_heading = e[Car].heading;
+    }
+    let wanted = if bend == 0 { 0 } else if bend > 0 { LIES } else { -LIES };
+    let now = nose[i] as i16;
+    nose[i] = (now + (wanted - now >> 1)) as u16;
+}
+
+// ---- With every look ----
+
+// Where another car is, as somebody on the road sees it.
+struct Seen {
+    near: bool = false,
+    // How far ahead, or fewer than none behind, and how far to the right.
+    before: i16 = 0,
+    right: i16 = 0,
+}
+let mut seen = Seen {};
+
+fn look_for(other: u16, i: u16, stop: u16) {
+    seen.near = false;
+    let x = between(place_x[i], place_x[other]);
+    if x.abs() >= 80 { return; }
+    let y = between(place_y[i], place_y[other]);
+    if y.abs() >= 60 { return; }
+    seen.near = true;
+    let ground_y = on_ground(y);
+    seen.before = x * AHEAD_X[stop] + ground_y * AHEAD_Y[stop] >> 4;
+    seen.right = ground_y * AHEAD_X[stop] - x * AHEAD_Y[stop] >> 4;
+}
+
+// How far to the right of the middle of the road a car is.
+fn beside_road(i: u16, stop: u16) -> i16 {
+    let x = between(STOP_X[stop], place_x[i]);
+    let ground_y = on_ground(between(STOP_Y[stop], place_y[i]));
+    ground_y * AHEAD_X[stop] - x * AHEAD_Y[stop] >> 4
+}
+
+fn look_around(i: u16, stop: u16) {
+    if busy[i] > 0 { busy[i] -= 1; }
+    if grudge_left[i] > 0 { grudge_left[i] -= 1; }
+    let ahead = passed_stops[i] - passed_stops[0];
+    waits[i] = player.drives && i != 0 && ahead > TOO_FAR && !on_last_lap(i);
+    let place = place_of[i];
+    // The first looks for the last one, which they may lap.
+    let next = order[if place == 0 { CARS - 1 } else { place - 1 }];
+    if i == BRUNO {
+        if rests > 0 { rests -= 1; } else if push_somebody(next, stop) { return; }
+    } else if i == EMMA {
+        if place < CARS - 1 && stand_in_the_way(order[place + 1], stop) { return; }
+    }
+    if busy[i] > 0 { return; }
+    look_for(next, i, stop);
+    if !seen.near {
+        if i == FRANK { trailed = 0; }
+        return;
+    }
+    if i == FRANK && follow_closely(next, stop) { return; }
+    if i == CLARA && keep_away(stop) { return; }
+    if seen.before > 6 && seen.before < SEES[i] && seen.right.abs() < 14 {
+        get_past(i, beside_road(i, stop) + seen.right, 3);
+    }
+}
+
+// Where there is more room beside a car that is so far to the right.
+fn get_past(i: u16, there: i16, looks: u8) {
+    aside[i] = if there > 0 { there - PAST } else { there + PAST };
+    busy[i] = looks;
+}
+
+// Bruno goes for whoever is beside him, and first for whoever hit him.
+fn push_somebody(next: u16, stop: u16) -> bool {
+    let place = place_of[BRUNO];
+    let whom = if grudge_left[BRUNO] > 0 {
+        grudge[BRUNO]
+    } else if frames & 16 == 0 || place == CARS - 1 {
+        next
+    } else {
+        order[place + 1]
+    };
+    look_for(whom, BRUNO, stop);
+    if !seen.near || seen.before.abs() > 34 { return false; }
+    // Through them, as it were.
+    let there = beside_road(BRUNO, stop) + seen.right + if seen.right > 0 { 8 } else { -8 };
+    aside[BRUNO] = there.clamp(-WIDEST, WIDEST);
+    busy[BRUNO] = 3;
+    rests = 5;
+    feel(BRUNO, STEAM, 64);
+    true
+}
+
+// Emma drives where the car behind her wants to go.
+fn stand_in_the_way(whom: u16, stop: u16) -> bool {
+    look_for(whom, EMMA, stop);
+    if !seen.near || seen.before > -12 { return false; }
+    aside[EMMA] = (beside_road(EMMA, stop) + seen.right).clamp(-WIDEST, WIDEST);
+    busy[EMMA] = 1;
+    feel(EMMA, NOTE, 30);
+    true
+}
+
+// Frank sits in a slipstream until he has had enough of it. He keeps away from who hit him.
+fn follow_closely(whom: u16, stop: u16) -> bool {
+    if seen.before < 10 || (grudge_left[FRANK] > 0 && grudge[FRANK] == whom) { return false; }
+    let there = beside_road(FRANK, stop) + seen.right;
+    trailed += 1;
+    if trailed > 4 {
+        trailed = 0;
+        give_spurt(FRANK, WHOLE_SPURT);
+        get_past(FRANK, there, 5);
+        return true;
+    }
+    aside[FRANK] = there.clamp(-WIDEST, WIDEST);
+    busy[FRANK] = 1;
+    // On the last lap everybody sees whom he is after.
+    if on_last_lap(FRANK) { feel(whom, DROPS, 30); }
+    true
+}
+
+// Clara touches nobody: she lets go of the gas behind a car that is close, and makes room for
+// one beside her.
+fn keep_away(stop: u16) -> bool {
+    if seen.before > 6 && seen.before < 30 && seen.right.abs() < 14 { waits[CLARA] = true; }
+    if seen.before.abs() > 20 || seen.right.abs() > 24 { return false; }
+    let here = beside_road(CLARA, stop);
+    aside[CLARA] = (here + if seen.right > 0 { -8 } else { 8 }).clamp(-WIDEST, WIDEST);
+    busy[CLARA] = 1;
+    true
+}
+
+fn on_last_lap(car: u16) -> bool {
+    passed_stops[car] > ((LAPS - 1) * (track.end - track.first)) as i16
+}

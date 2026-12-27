@@ -4,7 +4,13 @@ enum Dir { Down, Up, Left, Right }
 
 let DIR_X: [i16; 4] = [0, 0, -1, 1];
 let DIR_Y: [i16; 4] = [1, -1, 0, 0];
-let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
+// Everybody who walks has so many pictures in a row of their sheet: seen from before, from behind
+// and from their left side, they stand, and then have one foot out and the other. Nothing but
+// left and right is mirrored: light and eyes would jump from step to step.
+let LOOKS_EACH: i16 = 9;
+let DIR_LOOK: [u8; 4] = [0, 3, 6, 6];
+// The feet of whoever goes on and on, one after the other.
+let MARCH: [u8; 4] = [0, 1, 0, 2];
 
 enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter, Ice }
 
@@ -255,15 +261,9 @@ system move_all if view == View::Explore {
     for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
-        let mut foot = if gliding && person.steps == 2 { 0 } else { walk.left >> 3 & 1 };
-        let other = (at.column + at.row) as u8 & foot;
-        let mut mirrored = walk.dir == Dir::Right;
-        if walk.dir == Dir::Down || walk.dir == Dir::Up {
-            mirrored = other != 0;
-        } else if person.steps == 2 {
-            foot += other;
-        }
+        let mut foot = if gliding && person.ours { 0 } else { walk.left >> 3 & 1 };
+        if foot != 0 { foot += (at.column + at.row) as u8 & 1; }
         sprite.frame = person.look + DIR_LOOK[walk.dir] + foot;
-        sprite.flip = mirrored as u8;
+        sprite.flip = (walk.dir == Dir::Right) as u8;
     }
 }

@@ -164,7 +164,7 @@ impl Hands {
 
     /// A line of the menu, after which something else is to be chosen.
     fn choose_page(&mut self, bot: &mut Bot, line: usize) {
-        self.choose(bot, List::column(1, 1, 5), (line, Button::A), |memory| {
+        self.choose(bot, List::column(1, 1, 6), (line, Button::A), |memory| {
             memory.runs("pick_hero") || memory.runs("pick_from_pages")
         });
     }

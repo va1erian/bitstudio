@@ -1,0 +1,67 @@
+// How the player's car handles, all in numbers. A car steers every second frame, and that is
+// a step. `tools/rally_art/lap.py` reads this file and searches the fastest lap with it, so
+// each value is a plain number here.
+
+// ---- Speed, in pixels a frame ----
+
+let FASTEST: fix = 2.6;
+// In a drift, so that one that is not needed costs.
+let DRIFTING: fix = 2.4;
+let SPURTING: fix = 3.1;
+let REVERSE: fix = -0.7;
+
+// What a step changes.
+let GAS: fix = 0.1;
+let BRAKE: fix = 0.16;
+let COAST: fix = 0.04;
+// What is lost of more than the top speed.
+let EASE: fix = 0.06;
+
+// ---- Turning, in 65536ths of a full turn for a step ----
+
+// By the speed in eighths. Full lock is a circle of 21 pixels at half the top speed and of
+// about 156 at the top, where the tightest round corners have 64: one brakes, runs wide, or
+// drifts.
+let LOCK: [u16; 26] = [
+    1536, 1536, 1536, 1536, 1536, 1536, 1536, 1536, 1490, 1397, 1304, 1211, 1118,
+    1026, 933, 840, 747, 654, 562, 469, 376, 283, 256, 256, 256, 256,
+];
+// Slower than this a car does not turn.
+let ROLLS: fix = 0.2;
+
+// ---- The drift ----
+
+// It begins above this speed, and ends below it.
+let DRIFTS_FROM: fix = 1.6;
+// Circles of 40, 64 and 140 pixels. Whoever only holds A follows a round corner of the
+// roads, and steers to correct that.
+let INTO: u16 = 1246;
+let NEUTRAL: u16 = 779;
+let AGAINST: u16 = 356;
+// By how much the road has to have turned under it, in 256ths of a full turn: three
+// quarters of a quarter circle, and most of a half one.
+let PAYS_HALF: i16 = 48;
+let PAYS_WHOLE: i16 = 107;
+
+// ---- The spurt, in steps ----
+
+// A whole one is worth three half ones, as one drift through a half circle is harder than
+// two short ones.
+let WHOLE_SPURT: u8 = 60;
+let HALF_SPURT: u8 = 20;
+
+// ---- The jump ----
+
+// A mound throws up what is faster than this.
+let FLIES_FROM: fix = 1.6;
+// Frames in the air.
+let ALOFT: u8 = 44;
+
+// ---- What the ground does, by its number in `ground.rv` ----
+
+// It takes a car down to this speed, by so much in a step. The gas works against it.
+let SLOWS_TO: [fix; 10] = [9.0, 1.8, 1.2, 1.2, 1.6, 2.3, 9.0, 9.0, 9.0, 9.0];
+let SLOWS_BY: [fix; 10] = [0.0, 0.2, 0.4, 0.15, 0.2, 0.2, 0.0, 0.0, 0.0, 0.0];
+// The gas in a spurt. It is stronger than mud, but not than grass, or one would spend each
+// spurt on a short cut.
+let SPURT_GAS: [fix; 10] = [0.3, 0.3, 0.1, 0.1, 0.3, 0.1, 0.3, 0.3, 0.3, 0.3];

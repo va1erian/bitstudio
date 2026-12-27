@@ -109,11 +109,7 @@ fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
 /// The same for a whole program.
 fn compared(pixels: usize, source: &str) -> Pixels {
     let [pc, console] = Target::SPACE.map(|target| picture(source, target));
-    let differ = |at: &usize| {
-        let parts = pc[*at].iter().zip(console[*at]);
-        parts.into_iter().any(|(a, b)| a.abs_diff(b) > ONE_STEP)
-    };
-    let wrong: Vec<_> = (0..pc.len()).filter(differ).collect();
+    let wrong = difference(&pc, &console);
     let first = wrong.first().map(|at| (at % 320, at / 320));
     let count = wrong.len();
     assert!(
@@ -121,6 +117,15 @@ fn compared(pixels: usize, source: &str) -> Pixels {
         "{count} differ, the first {first:?}: {source}"
     );
     pc
+}
+
+/// The pixels that are not the same on both.
+pub fn difference(pc: &[[u8; 4]], console: &[[u8; 4]]) -> Vec<usize> {
+    let differ = |at: &usize| {
+        let parts = pc[*at].iter().zip(console[*at]);
+        parts.into_iter().any(|(a, b)| a.abs_diff(b) > ONE_STEP)
+    };
+    (0..pc.len()).filter(differ).collect()
 }
 
 /// From one of the 32 shades of the console to the next, as it is shown with 8 bits.

@@ -122,6 +122,7 @@ fn captain() {
         read_letter();
     } else if is(Flag::MetCaptain) {
         talk("Ysra", "The camp is in the mountains, in the north. Bring me something I can hold in my hand. Stories I have.");
+        if ask("Shall I show you once more what embers are for?") { lesson(); }
     } else {
         meet_captain();
     }
@@ -143,7 +144,11 @@ fn meet_captain() {
     if ask("Ysra: One moment. Do you know what an ember is for? Shall I show you?") {
         lesson();
     } else {
-        talk("Ysra", "Then remember this: C, when it matters. You will thank me, or not.");
+        talk("Ysra", if target.snes {
+            "Then remember this: Y, when it matters. You will thank me, or not."
+        } else {
+            "Then remember this: C, when it matters. You will thank me, or not."
+        });
     }
 }
 

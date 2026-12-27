@@ -18,6 +18,17 @@ pub enum HalOp {
     SetCell,
     /// `(layer U8, x U16, y U16) -> U16`: reads a cell back.
     GetCell,
+    /// `(how U8, x U16, y U16, count U16, place U16, step U16, sheet U16)`: shows a line
+    /// of a map in the cells of a playfield that have the same `x` and `y`, which wrap as
+    /// in `SetCell`. The map is read from [`MapTables`](crate::assets::MapTables), and
+    /// all of the line must be in it. `how` is a sum: 1 for the front layer, 2 for a
+    /// line that goes down and not to the right, 4 if `sheet` is where the cells of a
+    /// painting begin in the table of cells and not a cell to count from, and 8 for
+    /// tiles over sprites. `place` is where in the table of places the block of the first
+    /// cell is, and `step` how many places on that of the next block. An empty cell of the
+    /// map becomes blank, and a blank one is never over sprites. Only on consoles: the
+    /// library does without it elsewhere.
+    MapLine,
     /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
     Scroll,
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
@@ -35,10 +46,12 @@ pub enum HalOp {
     /// already had and that were let go and pressed again; else it is 0.
     Pad,
     /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
-    /// The first volume above 0 strikes a note with an instrument of
+    /// The volume is in the lower half of its byte; the upper half is how many steps
+    /// quieter the game wants it, and a note that this makes silent is held all the
+    /// same. The first volume above 0 strikes a note with an instrument of
     /// [`Assets`](crate::assets::Assets); later ones change its pitch and volume, and not the
     /// instrument. Volume 0 lets the note go, and the other arguments then mean
-    /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
+    /// nothing. Pitch: MIDI note times 16. Not on machines
     /// where [`Target::plays_scores`].
     Voice,
     /// `(value I32)`: prints to the developer console on PC and PlayStation; nothing
@@ -82,6 +95,11 @@ pub enum HalOp {
     /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
     /// [`Target::plays_scores`].
     Song,
+    /// `(what U16)`: turns voices down. The lower byte is by how many steps of 2 dB
+    /// (0..=15, at which nothing is heard), the upper the first of the voices: 0 for
+    /// the four of the song, 4 for the two of the effects. It holds for what sounds
+    /// and what comes. Only where [`Target::plays_scores`].
+    Volume,
     /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
     /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
     ReadSave,
@@ -96,7 +114,7 @@ pub enum HalOp {
     /// mesh's own `x`, `y` and `z` add to each of those, row by row, with 4096 for 1;
     /// the place is in 16.16 fixed point.
     Transform,
-    /// `(mesh U16, tint U16, behind U16)`: adds a mesh of
+    /// `(mesh U16, tint U16, behind U16, mirrored U8)`: adds a mesh of
     /// [`Space::meshes`](crate::space::Space::meshes) to the frame, its colours times
     /// the tint. Faces that look away are left out, and so are those with a corner 256
     /// units away or farther. What is nearer than `Lens` / 512 units, or far beside the
@@ -104,7 +122,9 @@ pub enum HalOp {
     /// depth of their corners in steps of a quarter of a unit; of those in one step, the
     /// last is drawn first. `behind` is how many steps farther away they are sorted than
     /// they are, less than [`MOST_BEHIND`](crate::space::MOST_BEHIND): for a floor, whose
-    /// faces would cover the feet of what stands on their farther half.
+    /// faces would cover the feet of what stands on their farther half. `mirrored` is 1 if
+    /// the turn of the mesh mirrors it, so that the corners of its faces go the other way
+    /// around, and 0 if not.
     Mesh,
     /// `(distance U16)`: how far away the picture is for the camera, in pixels: the
     /// larger, the narrower is what it sees. 1..=1024, and 256 at first.
@@ -120,6 +140,11 @@ pub enum HalOp {
     /// things begin to take the colour of the backdrop, and where they are gone. `to` is
     /// at least one more than `from`. There is none at first.
     Fog,
+    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16)`: adds
+    /// a part of a texture of [`Space::textures`](crate::space::Space::textures) to the
+    /// frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
+    /// is over all meshes, and over the letters and pictures added before it.
+    Picture,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -132,6 +157,21 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
     }
     types
 };
+
+/// The arguments of [`HalOp::MapLine`].
+const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
+
+/// The arguments of [`HalOp::Picture`].
+const PICTURE: [Ty; 8] = [
+    Ty::U16,
+    Ty::U8,
+    Ty::U8,
+    Ty::U16,
+    Ty::U16,
+    Ty::I16,
+    Ty::I16,
+    Ty::U16,
+];
 
 impl HalOp {
     /// The most arguments that an operation has.
@@ -154,12 +194,13 @@ impl HalOp {
             HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::MapLine => &MAP_LINE,
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
-            HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
+            HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
             HalOp::WriteSave => &[Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
@@ -168,11 +209,12 @@ impl HalOp {
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Transform => &TRANSFORM,
-            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16],
+            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16, Ty::U8],
             HalOp::Lens => &[Ty::U16],
             HalOp::Light => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Backdrop => &[Ty::U16],
             HalOp::Fog => &[Ty::U16, Ty::U16],
+            HalOp::Picture => &PICTURE,
         }
     }
 
@@ -187,9 +229,11 @@ impl HalOp {
             | HalOp::Lens
             | HalOp::Light
             | HalOp::Backdrop
-            | HalOp::Fog => !flat,
+            | HalOp::Fog
+            | HalOp::Picture => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
-            HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            HalOp::Effect | HalOp::Song | HalOp::Volume => flat && target.plays_scores(),
+            HalOp::MapLine => flat && target.is_console(),
             _ => flat,
         }
     }

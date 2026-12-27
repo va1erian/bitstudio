@@ -59,6 +59,8 @@ pub struct State {
     pub remark: Option<String>,
     /// The song, effect or instrument that plays and the frames it has played.
     pub playing: Option<(String, u64)>,
+    /// The WAV file that plays and the sample it has come to.
+    pub recording: Option<(String, usize)>,
 }
 
 /// What the Debugger panel shows.

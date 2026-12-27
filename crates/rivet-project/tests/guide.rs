@@ -164,6 +164,12 @@ fn the_code_on_a_page_of_the_guide_is_one_program() {
         } else {
             Starter::with(&blocks_of(&page, "toml").concat())
         };
+        // So is what it puts in the level, piece by piece.
+        let level = blocks_of(&page, "level").concat();
+        if !level.is_empty() {
+            let file = starter.folder.join("levels/yard.level");
+            std::fs::write(file, level).expect("it is written");
+        }
         let program = Program {
             code: blocks.concat(),
             sounds: sounds_of("guide", &name),

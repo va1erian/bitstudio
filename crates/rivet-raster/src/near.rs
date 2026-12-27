@@ -128,13 +128,12 @@ fn may_be_seen(piece: &[At], view: &View) -> bool {
         return false;
     }
     // Where a corner is that is too near is not known well enough.
-    any & (odd::NEAR | odd::BESIDE) != 0 || looks_here(piece)
+    any & (odd::NEAR | odd::BESIDE) != 0 || looks_here(piece, view)
 }
 
-/// `NCLIP` of the GTE for the corners that it is given: the first three in the order of a Z.
-pub(crate) fn looks_here(piece: &[At]) -> bool {
-    let [a, b, c] = [0, 1, piece.len() - 1].map(|n| piece[n].seen);
-    (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) > 0
+/// Whether the camera is before a piece and not behind it.
+pub(crate) fn looks_here(piece: &[At], view: &View) -> bool {
+    view.sees_front([0, 1, piece.len() - 1].map(|n| piece[n].seen))
 }
 
 #[cfg(test)]

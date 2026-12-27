@@ -132,6 +132,6 @@ fn look() {
     view.x = view.at_x as i16;
     view.y = view.at_y as i16;
     front.scroll(view.x, view.y);
-    if moon.there { scroll_moon(); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1)); }
+    if moon.there { scroll_moon(); } else if tide.on { back.scroll(view.x >> 2, view.y); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1) + air.dust as i16); }
     things.look(view.x, view.y);
 }

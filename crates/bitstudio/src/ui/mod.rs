@@ -25,6 +25,7 @@ mod sound;
 mod state;
 mod tab;
 mod targets;
+mod wave;
 
 pub use clipboard::Clipboard;
 pub use debugger::DebuggerMsg;
@@ -84,6 +85,8 @@ impl App for Studio {
             Msg::Face(sound) => self.show_face(sound),
             Msg::Sound(message) => self.sound_message(message),
             Msg::SoundNews => self.sound_news(),
+            Msg::Wave(id, message) => self.wave_message(id, message),
+            Msg::WaveNews => self.wave_news(),
             Msg::AssetSaved => self.asset_saved(),
             Msg::Notice(text) => {
                 self.open_form(form::Form::message("Settings", &text), ui);
@@ -109,6 +112,8 @@ impl Studio {
             Cmd::NewFile => self.new_file_form(ui),
             Cmd::NewPicture => self.new_picture_form(ui),
             Cmd::NewMap => self.new_map_form(ui),
+            Cmd::NewLevel => self.new_level_form(ui),
+            Cmd::OpenAsText => self.open_as_text(),
             Cmd::Rename => self.rename_form(ui),
             Cmd::Delete => self.delete_form(ui),
             Cmd::Save => {

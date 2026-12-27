@@ -20,13 +20,13 @@ rivet run examples/emberfall --target snes    # the Super Nintendo's
 rivet build examples/emberfall                # the ROMs, for an emulator or a cartridge
 ```
 
-| Button | |
-|---|---|
-| directions | walk |
-| A | talk, look, choose; hurries messages while held |
-| B | back; hurries messages while held |
-| Start, C | the menu |
-| C in a fight | chooses like A, but stokes the order with an ember, or borrows one |
+| Button | Super Nintendo | Keyboard | |
+|---|---|---|---|
+| directions | directions | arrows | walk |
+| A | B | Z | talk, look, choose; hurries messages while held |
+| B | A | X | back; hurries messages while held |
+| Start, C | Start, Y, X | Enter, C | the menu |
+| C in a fight | Y, X | C | chooses like A, but stokes the order with an ember, or borrows one |
 
 - Each stat is the sum of three dice. MIGHT hits harder, AGILITY acts earlier,
   hits and dodges, BODY is health and defence, MIND is magic, LUCK makes critical
@@ -41,6 +41,7 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
   often in high grass, and most in the woods.
 - Outside of fights three dice against a stat decide a trial. Whoever fails gets on by
   another way, and a friend may throw one die again, which is a debt.
+- `Options` in the menu sets how loud the music and the effects are, from 0 to 10. The journey keeps it.
 - `Notes` in the menu is Bran's notebook: what to do next, and what the party owes. Paid
   debts are crossed out. When somebody has something to say, C lets them talk at the fire.
 - Odd dice are found, and changed at crystals. They fall in trials, blows and spells.
@@ -60,9 +61,9 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
 - Lines that scroll by themselves: the mine passes in bands of different speed (`src/cart.rv`).
 - Layers over sprites: tops of trees and roofs, rays of light, and a darkness with a round
   hole that goes along with whoever carries the light (`src/dark.rv`).
-- Walking keeps up with the screen on the Mega Drive, and a test counts the frames that
+- Walking keeps up with the screen on both consoles, and a test counts the frames that
   come late (`crates/rivet-project/tests/emberfall/smooth.rs`). A Super Nintendo is late now and
-  then, most of all in the largest city.
+  then in Hearthrow, and both are in the largest fights.
 
 ## Text and windows
 

@@ -236,7 +236,7 @@ pub struct Table {
     pub name: String,
     /// The element type.
     pub ty: Ty,
-    /// The elements; never empty, and at most 32 KiB in total.
+    /// The elements; never empty, and at most 32 KiB in total, or 65,535 in a 3D project.
     pub data: Vec<i32>,
 }
 
@@ -293,6 +293,11 @@ impl Program {
     pub fn saves(&self) -> bool {
         let found = self.find_operation(|op| matches!(op, HalOp::ReadSave | HalOp::WriteSave));
         found.is_some()
+    }
+
+    /// Whether the program shows lines of maps.
+    pub fn draws_maps(&self) -> bool {
+        self.find_operation(|op| op == HalOp::MapLine).is_some()
     }
 
     /// The first operation that is `wanted`.

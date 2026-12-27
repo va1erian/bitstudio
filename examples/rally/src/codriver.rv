@@ -1,0 +1,26 @@
+// The co-driver, who reads out the road: a sign at the top tells what comes next. Which one
+// is in the table of the road.
+
+// A quarter circle, a half one, left and right in a row, and a leap; to the right.
+let CORNERS = image("gfx/corners.png", 24, 24, 1);
+
+// In SIGNS, beside the number of the sign from 1 on: `TO_LEFT` and `HOPS` in
+// tools/rally_art/codriver.py.
+let TO_LEFT: u8 = 8;
+let HOPS: u8 = 16;
+let HALF_CIRCLE: u8 = 1;
+
+let SIGN_Y: i16 = 8;
+
+system read_out if mode == Mode::Race && !finished(0) {
+    let said = SIGNS[player.stop];
+    if said == 0 { return; }
+    let sign = (said & 7) - 1;
+    // Sharp ones hop, so that one looks.
+    let y = if said & HOPS != 0 && frames & 8 == 0 { SIGN_Y - 3 } else { SIGN_Y };
+    screen.draw(CORNERS, sign, MIDDLE_X - 12, y, if said & TO_LEFT != 0 { 1 } else { 0 });
+    // Until somebody has drifted for a spurt once: which button it takes.
+    if sign == HALF_CIRCLE && !drift.learned && frames & 16 == 0 {
+        screen.draw(BUTTONS, BUTTON_A, MIDDLE_X + 14, SIGN_Y + 4, 0);
+    }
+}

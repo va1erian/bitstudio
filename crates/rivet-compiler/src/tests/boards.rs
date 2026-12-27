@@ -47,7 +47,7 @@ fn boards_face_the_camera_and_begin_again_after_the_last_frame() {
     };
     assert_eq!(turn[..9], [2048, 0, 0, 0, -2048, 0, 0, 0, 2048]);
     assert_eq!(turn[9..], [0, 65536, 9 * 65536]);
-    assert_eq!(*mesh, [1 + 11 % 8, 0x1F, 0]);
+    assert_eq!(*mesh, [1 + 11 % 8, 0x1F, 0, 0]);
 }
 
 #[test]
@@ -64,9 +64,9 @@ fn light_leaves_boards_alone_and_comes_back_after_them() {
     let expected = [
         (HalOp::Light, sun.to_vec()),
         (HalOp::Light, none.to_vec()),
-        (HalOp::Mesh, vec![1, 0x7FFF, 0]),
+        (HalOp::Mesh, vec![1, 0x7FFF, 0, 0]),
         (HalOp::Light, sun.to_vec()),
-        (HalOp::Mesh, vec![0, 0x7FFF, 0]),
+        (HalOp::Mesh, vec![0, 0x7FFF, 0, 0]),
     ];
     assert_eq!(found, expected);
 }
@@ -152,4 +152,22 @@ fn a_2d_project_has_no_textures_but_may_use_the_name() {
     let source = "fn texture(a: i32) -> i32 { a * 2 } on start { log(texture(4)); }";
     let program = try_compile(source, Target::Pc).expect("the name is free");
     assert_eq!(run(&program, 0, &[]).logs, [8]);
+}
+
+#[test]
+fn pictures_are_the_part_of_the_texture_that_their_frame_is() {
+    let source = format!(
+        "{TOP} let ALL = texture(\"a.png\"); on start {{
+            screen.draw(FIRE, 6, -3, 200, color(255, 0, 0));
+            screen.draw(FIRE, 8, 1, 2, color(255, 255, 255));
+            screen.draw(ALL, 0, 0, 0, color(255, 255, 255));
+        }}"
+    );
+    let found = uses(&source, 0, &[HalOp::Picture]);
+    let args: Vec<_> = found.into_iter().map(|(_, args)| args).collect();
+    let white = 0x7FFF;
+    // Two rows of four frames, and after the last comes the first.
+    let first = vec![0, 16, 4, 8, 4, -3, 200, 0x1F];
+    let again = vec![0, 0, 0, 8, 4, 1, 2, white];
+    assert_eq!(args, [first, again, vec![0, 0, 0, 32, 8, 0, 0, white]]);
 }

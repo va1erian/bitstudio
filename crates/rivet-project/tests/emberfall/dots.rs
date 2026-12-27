@@ -11,7 +11,7 @@ use super::opens_with;
 /// moves.
 const LEFT: usize = 32;
 const WIDE: usize = 256;
-const HIGH: usize = 88;
+const HIGH: usize = 104;
 /// The first line of the bag, which goes down to the end of the screen.
 const BAG: usize = 112;
 

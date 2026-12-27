@@ -1,0 +1,30 @@
+// Who sits in the cars. The rows are in the order of the cars; the player's is Ada's, who
+// drives herself while nobody plays.
+
+let ADA: u16 = 0;
+let BRUNO: u16 = 1;
+let CLARA: u16 = 2;
+let DIEGO: u16 = 3;
+let EMMA: u16 = 4;
+let FRANK: u16 = 5;
+
+// How fast they are on straights and in corners, in 128ths of the table in `paces.rv`. That is
+// the fastest lap there is, so these are for somebody who still learns to drift. They were
+// tried in hundreds of races, until everybody won some, and nobody more than a third on
+// First Furrow and Long Drop.
+let ON_STRAIGHTS: [i16; 6] = [111, 120, 115, 118, 117, 108];
+let IN_CORNERS: [i16; 6] = [111, 125, 119, 120, 120, 112];
+// What Frank gains with each lap.
+let WARMS_UP: i16 = 4;
+
+// How much better or worse than that they are on some days.
+let DAYS: u16 = 3;
+
+// The frames until they notice that the race has begun.
+let STARTS: [u16; 6] = [4, 4, 16, 0, 14, 40];
+
+// How far ahead they see a car in their way, in pixels.
+let SEES: [i16; 6] = [44, 44, 64, 44, 44, 44];
+
+// One in so many of Diego's corners goes wrong.
+let MISTAKES: u16 = 8;

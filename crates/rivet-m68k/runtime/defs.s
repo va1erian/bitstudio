@@ -5,6 +5,9 @@ VDP_CTRL    equ $00C00004
 ; Counter"). With 224 lines on NTSC it counts 0..$EA and then $E5..$FF
 ; (jgenesis genesis-components/src/vdp.rs).
 VDP_VCOUNTER equ $00C00008
+; Where the beam is in it, halved: with 40 cells $00..$B6 and then $E4..$FF. The
+; picture begins at $0D, and the horizontal interrupt comes at $A5 (the same file).
+VDP_HCOUNTER equ $00C00009
 PSG_PORT    equ $00C00011
 YM_PORT     equ $00A04000
 IO_VERSION  equ $00A10001
@@ -97,8 +100,10 @@ rt_stream_cost equ rt_base+$446 ; word: what they all take of a blank, in tiles,
 rt_stream_spent equ rt_base+$448 ; word: and what this blank has spent on them
 rt_stream_now equ rt_base+$44A  ; word: the number of the frame being drawn
 rt_stage   equ rt_base+$44C     ; word
-rt_presses equ rt_base+$450     ; two words: what went down, and no turn has seen
-rt_turn    equ rt_base+$454     ; two words: what hal_pad gives in this turn
+rt_rows_late equ rt_base+$44E   ; word: nonzero if the last blank left changed rows behind
+rt_canvas_starved equ rt_base+$450 ; word: nonzero if its frames left a canvas next to nothing
+rt_presses equ rt_base+$452     ; two words: what went down, and no turn has seen
+rt_turn    equ rt_base+$456     ; two words: what hal_pad gives in this turn
 
 ; A voice record.
 V_VOL   equ 0

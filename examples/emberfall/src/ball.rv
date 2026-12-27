@@ -62,7 +62,7 @@ let BLIND_AFTER: i16 = 6;
 let AMONG_DANCERS: i16 = 2;
 let AGAIN_FRAMES: i16 = 45;
 
-@place(near, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 9, -4, -16)
 fn usher(x: i16, y: i16, number: i16, first: i16 = 0, looks: i16 = 2) -> Entity {
     if number == 0 && ball.one_less && is_sneaking() { return none; }
     let e = person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, CLOCKWISE[first & 3], usher_speaks);
@@ -226,7 +226,7 @@ let BEAT_FRAMES: i16 = 26;
 
 // `step` says how far along they are where the map has them: from the upper left corner, and to
 // the right at first.
-@place(always, BALL_GUESTS, (row * 6) as u8, -4, -16)
+@place(always, BALL_GUESTS, (row * LOOKS_EACH) as u8, -4, -16)
 fn dancer(x: i16, y: i16, row: i16, wide: i16 = 4, high: i16 = 3, step: i16 = 0) -> Entity {
     let e = person(BALL_GUESTS, row, x >> 4, y >> 4, Dir::Down, dancer_speaks);
     e.add(Waltz { wide: wide, high: high, step: step, wait: BEAT_FRAMES });
@@ -266,20 +266,19 @@ fn friend(x: i16, y: i16, part: i16) -> Entity {
 fn place_friend(x: i16, y: i16, part: i16) -> Entity {
     let who = ball.cast[part];
     let e = person(HEROES, 0, x, y, Dir::Down, if part == Part::Dance as i16 { friend_who_dances } else { friend_who_distracts });
-    e[Person].look = (seat_look(who) * 7) as u8;
-    e[Person].steps = 2;
+    e[Person].look = (seat_look(who) * LOOKS_EACH) as u8;
     e
 }
 
 // An usher in the doorway to the stairs, or at `aside` once somebody has said a password.
-@place(near, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 9, -4, -16)
 fn doorkeeper(x: i16, y: i16, aside: i16) -> Entity {
     if ball.stairs_open || !is_sneaking() { person(BALL_GUESTS, USHER_ROW, (x >> 4) + aside, (y >> 4) + 1, Dir::Down, usher_speaks) }
     else { person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Down, password_please) }
 }
 
 // The one in the door of the office, until something happens to him.
-@place(near, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 9, -4, -16)
 fn office_usher(x: i16, y: i16) -> Entity {
     if ball.office_open || !is_sneaking() { return none; }
     person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Right, office_is_closed)

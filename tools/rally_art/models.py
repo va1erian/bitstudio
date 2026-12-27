@@ -96,7 +96,49 @@ def hay():
         wheel(straw, r - 1, 13.6, (0, 0, 8), 0.1)
 
 
-PAINTS = {"red": (0.68, 0.012, 0.02), "blue": (0.02, 0.13, 0.62), "yellow": (0.95, 0.42, 0.0)}
+PAINTS = {"red": (0.68, 0.012, 0.02), "blue": (0.02, 0.13, 0.62), "yellow": (0.95, 0.42, 0.0),
+          "black": (0.03, 0.03, 0.035), "white": (0.86, 0.84, 0.78), "violet": (0.30, 0.03, 0.50)}
+
+
+def stripes(white):
+    """Ada and Diego have them along the roof and the bonnet."""
+    box(white, (8.2, 2.6, 1.5), (-3.1, 0, 13.1), bevel=0.2)
+    box(white, (7, 2.6, 2.4), (7.2, 0, 8.8), bevel=0.4, top=(0.7, 1), shift=-1)
+
+
+def bull_bar(white):
+    """Bruno's, with two horns: he is not made to go around anybody."""
+    bone = material("bone", (0.90, 0.80, 0.55), 0.5)
+    for side in (-1, 1):
+        cone(bone, 1.7, 0.3, 7, (1.5, side * 3, 13), (-68 * side, 0, 0), 10)
+    box(white, (1.8, 10, 2.4), (11.7, 0, 7.4), bevel=0.4)
+
+
+def scarf(white):
+    """Clara's, out of the window and over the roof."""
+    wool = material("wool", (0.62, 0.012, 0.02), 0.9)
+    box(wool, (2.8, 10, 1.6), (-0.5, 0, 13.6), bevel=0.4)
+    box(wool, (8, 2.6, 1.4), (-6, 3.4, 13.6), (0, 0, -14), bevel=0.4)
+
+
+def gramophone(white):
+    """Emma's horn, which looks ahead."""
+    brass = material("brass", (0.95, 0.42, 0.02), 0.3)
+    cone(brass, 1, 4.6, 7, (-5, 0, 14), (0, 62, 0), 16)
+
+
+def mattress(white):
+    """Frank's, as one never knows."""
+    cloth = material("cloth", (0.86, 0.84, 0.78), 0.9)
+    seam = material("seam", (0.10, 0.30, 0.65), 0.9)
+    box(cloth, (9.5, 9.4, 2.8), (-3.6, 0, 14.4), bevel=1)
+    for x in (-6, -1.2):
+        box(seam, (1.4, 9.7, 3), (x, 0, 14.4), bevel=0.4)
+
+
+# What each car has on its roof, so that nobody has to go by the colour alone.
+LOADS = {"red": stripes, "yellow": stripes, "black": bull_bar, "white": scarf, "violet": gramophone,
+         "blue": mattress}
 
 
 def car(color: str):
@@ -112,8 +154,7 @@ def car(color: str):
     box(paint, (8, 10, 2.2), (7, 0, 8.6), bevel=0.9, top=(0.7, 0.85), shift=-1)
     box(glass, (12.5, 9.4, 4.6), (-2.5, 0, 10.2), bevel=0.8, top=(0.66, 0.84), shift=-0.6)
     box(paint, (8, 8, 1.4), (-3.1, 0, 13), bevel=0.6)
-    box(white, (8.2, 2.6, 1.5), (-3.1, 0, 13.1), bevel=0.2)
-    box(white, (7, 2.6, 2.4), (7.2, 0, 8.8), bevel=0.4, top=(0.7, 1), shift=-1)
+    LOADS[color](white)
     for x in (-7.2, 7.4):
         for side in (-1, 1):
             wheel(rubber, 4.1, 3.6, (x, side * 5.8, 4.1), 0.7)

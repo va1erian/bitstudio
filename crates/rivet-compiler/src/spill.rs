@@ -7,16 +7,17 @@
 //! readers in `prelude/screen.rv` are told how many tables each pool takes, and look
 //! only for those: a program whose pools fit in one pays nothing for the others.
 
+use rivet_mir::assets::MapTables;
 use rivet_mir::{TableId, Ty};
 
 use crate::context::{Context, Symbol};
 use crate::types::Type;
 
 /// How many numbers of a pool are in each of its tables.
-pub const TABLE_ENTRIES: usize = 16 * 1024;
+pub const TABLE_ENTRIES: usize = MapTables::ENTRIES;
 
 /// How many tables a pool may go over: together they hold what a `u16` can count.
-pub const TABLES: usize = 4;
+pub const TABLES: usize = MapTables::MOST;
 
 /// The names the prelude knows the tables by. Those of the first of the blocks and of
 /// the cells are declared with the other pools.
@@ -42,6 +43,15 @@ impl Spill {
         blocks: [TableId(0); TABLES],
         cells: [TableId(0); TABLES],
     };
+
+    /// The same, as the hardware layer gets them.
+    pub fn for_hardware(&self) -> MapTables {
+        MapTables {
+            places: self.places,
+            blocks: self.blocks,
+            cells: self.cells,
+        }
+    }
 
     fn pools(&self) -> [&[TableId; TABLES]; 3] {
         [&self.places, &self.blocks, &self.cells]

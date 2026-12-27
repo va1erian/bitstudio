@@ -25,6 +25,7 @@ SMALL = {
     "O": "01110 11011 11011 11011 11011 11011 01110",
     "L": "11000 11000 11000 11000 11000 11000 11111",
     "A": "01110 11011 11011 11111 11011 11011 11011",
+    "C": "01110 11011 11000 11000 11000 11011 01110",
     "P": "11110 11011 11011 11110 11000 11000 11000",
 }
 # As many as `LAPS` in the game.
@@ -43,10 +44,10 @@ def pictures(renders) -> dict[str, list]:
 
 def _large(renders, text):
     light, there = renders.thing(f"sign{text}")
-    return colors.to_lab(light), there, _around(there) & ~there
+    return colors.to_lab(light), there, around(there) & ~there
 
 
-def _around(there):
+def around(there):
     """Every pixel next to these, also at a corner."""
     wide = np.pad(there, 1)
     near = np.zeros_like(there)

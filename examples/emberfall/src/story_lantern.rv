@@ -100,7 +100,7 @@ let LINE_Y: i16 = SQUARE_Y + 1;
 let LINE_LOOSE: i16 = 6;
 
 // Somebody in it, with a candle that does not burn yet.
-@place(always, VILLAGE_FOLK, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+@place(always, VILLAGE_FOLK, (row * LOOKS_EACH) as u8 + DIR_LOOK[dir], -4, -16)
 fn in_the_line(x: i16, y: i16, row: i16, dir: Dir = Dir::Right) -> Entity {
     if !in_line { return none; }
     let who = person(VILLAGE_FOLK, row, x >> 4, y >> 4, dir, none);

@@ -5,6 +5,24 @@ sound START { instrument: brass, volume: 14, speed: 24, notes: "C6" }
 sound NEXT_LAP { instrument: bell, volume: 14, speed: 5, decay: 1, notes: "G5 C6" }
 sound LAST_LAP { instrument: bell, volume: 15, speed: 5, decay: 1, notes: "G5 C6 G5 C6 E6 G6" }
 sound FINISH { instrument: brass, volume: 14, speed: 8, notes: "C5 C5 C5 G5 - E5 G5 C6 - - - -" }
+sound CLICK_YELLOW { instrument: bell, volume: 13, speed: 4, decay: 2, notes: "C6" }
+sound CLICK_ORANGE { instrument: bell, volume: 14, speed: 4, decay: 2, notes: "G6" }
+sound SPURT { instrument: brass, volume: 13, speed: 3, slide: 6, notes: "C4 G4 C5 - - -" }
+sound JUMP { instrument: flute, volume: 13, speed: 10, slide: 14, notes: "C5 -" }
+sound LANDING { instrument: tom, volume: 14, speed: 6, slide: -8, notes: "C3" }
+sound OPEN { instrument: bell, volume: 13, speed: 3, decay: 2, notes: "C5 E5 G5 C6" }
+sound THROW { instrument: tom, volume: 13, speed: 5, slide: 10, notes: "C3 C3" }
+sound SPILL { instrument: flute, volume: 12, speed: 8, slide: -16, notes: "G5" }
+sound SPLAT { instrument: tom, volume: 15, speed: 7, slide: -14, notes: "G3 C3" }
+sound SLITHER { instrument: flute, volume: 13, speed: 6, slide: 12, notes: "C5 C5 C5" }
+sound CHIME { instrument: bell, volume: 14, speed: 3, decay: 1, notes: "C7 G6" }
+sound RUMBLE { instrument: tom, volume: 11, speed: 8, slide: -4, notes: "C2" }
+sound HISS { instrument: noise, volume: 9, speed: 7, decay: 1, notes: "C5" }
+// The engine of the player's car, faster and higher in four steps.
+sound PUTT_1 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "C2" }
+sound PUTT_2 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "E2" }
+sound PUTT_3 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "G2" }
+sound PUTT_4 { instrument: bass, volume: 10, speed: 4, decay: 2, notes: "B2" }
 sound KNOCK { volume: 13, speed: 36, notes: "CRASH" }
 
 music TITLE_SONG {
@@ -33,4 +51,20 @@ music RACE_SONG {
             C3 . C3 C2 . C3 G2 . | D3 . D3 D2 . D3 A2 . | E2 . E3 E2 . E2 E3 . | B2 . B2 E2 . E3 D3 .",
     }
     track { volume: 13, notes: "kick . hat hat snare . hat kick kick . hat . snare . hat hat" }
+}
+
+// Long Drop: dust, heat, and a hammer.
+music QUARRY_SONG {
+    speed: 6,
+    track {
+        instrument: OVERDRIVE, volume: 9,
+        notes: "E4 . E4 F4 . G#4 F4 . | E4 - . . B4 . A4 G#4 | A4 . A4 B4 . C5 B4 . | G#4 - - . F4 . E4 .
+            A4 . A4 C5 . E5 D5 . | C5 . B4 A4 - - . . | F4 . G#4 A4 . B4 C5 . | B4 . G#4 E4 - - . .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "E2 . E2 E3 . E2 F2 . | E2 . E2 E3 . E2 G#2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 E3 . F2 G#2 .
+            A2 . A2 A3 . A2 E2 . | A2 . A2 A3 . G2 E2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 G#2 . B2 D3 .",
+    }
+    track { volume: 13, notes: "kick . hat kick snare . hat . kick . hat hat snare . kick snare" }
 }

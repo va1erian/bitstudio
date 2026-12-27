@@ -2,8 +2,8 @@
 
 [Overview](README.md) · [Gameplay](gameplay.md) · [Tracks](tracks.md) · [Presentation](presentation.md) · **Production** · [Reviews](reviews.md)
 
-Numbers marked *measured* come from `rivet size` and from throwaway copies of the game, on the emulators, at commit `ff402bf`.
-*Tried* means that it was built and run, and thrown away. All others are calculated or estimated, and say so.
+Numbers marked *measured* come from `rivet size` and from throwaway copies of the game, on the emulators, at commit `ff402bf`, or after
+[step 0](#the-order-of-work) where it is named. *Tried* means that it was built and run, and thrown away. All others are calculated or estimated, and say so.
 
 ## What is full today
 
@@ -12,13 +12,26 @@ Numbers marked *measured* come from `rivet size` and from throwaway copies of th
 | Sprites, Super Nintendo | 16 KB, 512 tiles | 507 tiles | **full** |
 | Tiles, Super Nintendo | 32 KB | 31.2 KB | **full** |
 | Tiles and sprites, Mega Drive | 48 KB | 46.7 KB | **full** |
-| Time, Super Nintendo | a frame | about 89% of it in the worst one | **tight** |
-| Time, Mega Drive | a frame | about 76% in the worst one | |
+| Time, Super Nintendo | a frame | about 89% of it in the worst one, 80% since step 0 | |
+| Time, Mega Drive | a frame | about 76% in the worst one, 70% since step 0 | |
 | ROM | 2 MiB, for a Mega Drive game that saves | 0.17 MB | |
 | Work RAM, Mega Drive | 64 KB | 11.2 KB | |
 | Sound memory, Super Nintendo | 64 KB | 51.3 KB, 2 songs | |
 
-So nothing can be added to a race today, not one picture. Everything on the other pages hangs on the next two sections.
+So nothing could be added to a race then, not one picture. Everything on the other pages hangs on the next two sections.
+
+**Since step 1** the pictures of the cars are [sent when they change](../../../docs/language.md), and only those that are shown are in video
+memory. *Measured:*
+
+| | Limit | With all of step 1 |
+|---|---|---|
+| Sprites, Super Nintendo | 512 tiles | 149 |
+| Tiles, Super Nintendo | 32 KB | 31.2 KB |
+| Tiles and sprites, Mega Drive | 48 KB | 35.4 KB |
+| Time to spare in the worst frame | a frame | 11% on a Super Nintendo, 24% on a Mega Drive |
+| Sound memory, Super Nintendo | 64 KB | 60.9 KB |
+
+So there is room for sprites. **Time is what is short now,** see [below](#time-on-a-super-nintendo).
 
 ## Sprites
 
@@ -51,7 +64,8 @@ is a change to both runtimes, and is not part of this plan.
 
 **What lies on the road is not a sprite.** Lumps with a question mark, Slips, hay and cones are tiles on `front`, without `over()`: above the
 road and [behind the cars](../../../docs/language.md#tiles-over-sprites). They take 4 to 8 tiles each of the scenery's memory, no line of sprites, and no
-[sorting](#what-an-idea-may-cost). They are put anew when they appear, vanish or come into view, two looks a frame. Not tried yet.
+[sorting](#what-an-idea-may-cost). They are put anew when they appear, vanish or come into view, two looks a frame. *Tried:* nine lumps, three side by side, in 4 tiles. They stay
+where they are, cars drive over them, and there is no late frame at 116 rounds more in each, at 1.85 and at 3.5 pixels a frame.
 
 **On one line** a Super Nintendo shows 34 tiles of sprites (`dust.rv`). Six cars side by side are 18, four puffs of dust 8, and two moods 4:
 30. So there are four puffs and not six.
@@ -61,56 +75,84 @@ road and [behind the cars](../../../docs/language.md#tiles-over-sprites). They t
 ## Time on a Super Nintendo
 
 *Measured* with a loop of adjustable length in each of 2700 frames of a race. A whole frame is about 580 rounds of it, and
-about 2100 on a Mega Drive.
+about 2100 on a Mega Drive. The fastest rival drives at 1.85 pixels a frame today. For 3.5 the speeds of all cars were raised as much.
 
-| Rounds added | 64 | 80 | 96 | 112 | 128 |
+| Rounds added, Super Nintendo | 64 | 80 | 96 | 112 or 116 | 128 |
 |---|---|---|---|---|---|
-| Late frames of 2700, Super Nintendo | 0 | 1 | 12 | 37 | 129 |
+| Late frames of 2700 before step 0 | 0 | 1 | 12 | 37 | 129 |
+| since then | 0 | 0 | 0 | 0 | 1 |
+| at 3.5 pixels a frame | 0 | 0 | 0 | 0 | 1 |
 
-| Rounds added | 512 | 640 | 768 |
-|---|---|---|---|
-| Late frames of 2700, Mega Drive | 0 | 3 | 31 |
+| Rounds added, Mega Drive | 512 | 640 | 768 | 896 |
+|---|---|---|---|---|
+| Late frames of 2700 before step 0 | 0 | 3 | 31 | |
+| since then | 0 | 0 | 3 | 44 |
+| at 3.5 pixels a frame | 0 | 0 | 3 | 104 |
 
-So the worst frame has **about 11% to spare on a Super Nintendo, and 24% on a Mega Drive.** A second trial, with 1500 frames and
-another number of rounds in each, tells what a part of the game takes. There the first late frame of today's game comes at 128 rounds:
+So the worst frame had about 11% to spare on a Super Nintendo and 24% on a Mega Drive, and has **20% and 30%** now, at either speed.
+What parts of the game took before, from a second trial with 1500 frames, where the first late frame came at 128 rounds:
 
 | | |
 |---|---|
-| **The scenery** makes the worst frames | without it the first late frame comes at 288 rounds. So it costs more than a quarter of a frame |
+| **The scenery** made the worst frames | without it the first late frame came at 288 rounds. So it cost more than a quarter of a frame |
 | Dust | about 8%: 176 rounds without it |
 | Signs, `bump`, `overtake`, showing the cars | between nothing and 5% each, too little to tell apart |
 | A jump and a drift angle for all six cars, *tried* | about 5%: 96 rounds with them |
 | Eight more things with `Depth`, standing still, *tried* | 17 to 22%: 32 rounds with them, or none, by the order in which they have to be sorted |
 | The same eight without `Depth` | about 8%: 80 rounds |
 
-### The scenery has to get faster
+**Step 1 costs 9% of a frame on a Super Nintendo, and not the 5% planned for it.** *Measured* like above, with the player as a rival and all cars
+at their new speeds, up to 2.55:
 
-It is not only a question of time to spare. *Measured* on the PC, where no frame is late: how far the drawing falls behind the camera. Four
-columns wait outside of the picture, so more than four is a hole at its edge.
+| Rounds added | 32 | 64 | 80 | 96 | 112 |
+|---|---|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 0 | 15 | 89 | 320 |
+| Proving Ground | 0 | 1 | | 83 | |
+| First Furrow, without sending pictures of cars | | | | 10 | 111 |
 
-| Speed | Columns behind, at most | Frames with a hole, of 2400 |
-|---|---|---|
-| 1.85, today's fastest rival | 2 | 0 |
-| 2.2 | 4 | 0 |
-| 2.6 | 15 | 793 |
-| 3.1 | 29 | 1861 |
+| Rounds added, Mega Drive | 256 | 512 | 768 |
+|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 0 | 170 |
+| Proving Ground | 0 | 1 | 155 |
 
-**So today's `world.rv` ends at 2.2 pixels a frame.** The new game needs 3.1 for the car, and 3.5 with the lead of the camera.
+**Step 2 wins some of it back,** although the others do more. They steer in every fourth frame and not in every second one, there are four puffs of dust and not six,
+and a look is at one car or two. *Measured* like above:
 
-**Rivet alone does not get there.** The scenery pays about 1.2% of a frame for each of the 22 tiles in a part of a row. In a bare loop, *measured*, a tile
-on one playfield is about 0.5%, and one on both about 0.8%. Sideways at 3.5 one needs 14 such pairs a frame, and on a diagonal about 19 and the tops:
-**17 to 19%**, *calculated*, with nothing yet spent on finding them. What the scenery takes today and what is spare are about 38% together. Less the 20 that shall be spare, that leaves 18%.
+| Rounds added, Super Nintendo | 64 | 80 | 96 |
+|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 1 | 3 |
+| Proving Ground | 0 | 1 | 5 |
+| Proving Ground, a player alone with their buttons | 0 | | 0 |
 
-So the way is **a run of tiles as one operation of the engine,** from a sheet to a playfield, for which the machine has a faster way than
-one tile after the other. Emberfall needs the same: [issue 66](https://github.com/va1erian/bitstudio/issues/66) has a column that takes 0.6 of a
-frame. Beside it, in `world.rv`:
+On a Mega Drive at 512 rounds it is none or one.
 
-1. **Look up a block once** for the eight tiles in it, in both directions, and keep the row of the sheet instead of
-   computing it.
-2. **Smaller parts, more often.** *Tried:* a sixth of a row in place of a quarter brings the first late frame at 160 rounds and not at 128. It
-   only works after the rest, as it draws less in a frame. Leaving out the empty `front` tiles alone gains almost nothing, *tried* as well.
+**Step 3 spends most of the rest.** *Measured* like above, with items, on tracks whose rivals use them:
 
-**The aim: 3.5 pixels a frame without a hole, and 20% to spare in the worst frame.** That pays for the 5% above, and for items and rivals.
+| Rounds added, Super Nintendo | 32 | 48 | 64 |
+|---|---|---|---|
+| Late frames of 2700, Long Drop | 0 | 2 | 4 |
+| First Furrow, Proving Ground | 0 | | |
+
+On a Mega Drive none is late at 256 rounds, on any track. So a Super Nintendo has **5%** left in its worst frame, of 20% before step 1.
+What moves in a place and the frame of the game have to live on that, or win some back first.
+
+No frame is late without the loop. But 11% had to pay for the tempers, the items and what moves, so step 3 had to be careful with it. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
+
+### The scenery is fast enough
+
+The new game needs 3.1 pixels a frame for the car, and 3.5 with the lead of the camera. **The aim was 3.5 without a hole, and 20% to spare in the
+worst frame.** That pays for the 5% above, and for items and rivals. Before step 0 the drawing fell behind at more than 2.2: at 2.6 a third of all frames had a hole at
+the edge of the picture. Now there is none, with a camera that goes at 3.5 in each of 32 directions in turn. A test in
+`rally.rs` does that.
+
+What did it:
+
+1. **[A part of a map](../../../docs/language.md#maps-larger-than-a-playfield) as one operation of the engine.** A cell of a row takes a sixth of what it takes one by one, *measured*.
+   Emberfall needs the same for [issue 66](https://github.com/va1erian/bitstudio/issues/66).
+2. **A map of tiles** in place of one of squares of 64x64 pixels, so that there is one look-up for a cell and not two.
+3. **Steps that take as long as each other.** The drawing of a row, its tops and those of the row below the signs is two steps, and so is a column. There is one step in a
+   frame. That is enough up to 3.1 in any direction. Beyond that there is now and then a second one.
+4. **Less for the cars:** the list of the order, dust that comes with the steering, no sums with pushes of 0.
 
 ### What an idea may cost
 
@@ -124,23 +166,23 @@ frame. Beside it, in `world.rv`:
 | **2 to 3% of a frame**, with `Depth` | everything that moves among the cars. **Three at a time:** a Lump, a Roller, and what moves in this place. A shadow in the air is one as well, and the player's comes first. When there is no room for one, it is drawn over the other cars, as in the trial, which costs less and is a little wrong |
 | a test for each pair of cars | nothing. `bump` stays the only one, and also sees who lands on whom |
 
-`entities` in `rivet.toml` is 8 today, and six of them are cars. It becomes 20.
+`entities` in `rivet.toml` is 8, and six of them are cars. That is still enough: what rolls is drawn and not an entity, as below.
 
 ## Room for eight tracks
 
 | | Limit | One track, today | Eight tracks | |
 |---|---|---|---|---|
-| Tiles of paintings | 65535 | 10240 | 81920 as today, **about 61000** if the sheet has tops only where there are any | **tight** |
+| Tiles of paintings | 65535 | 1792 | 14336 | fits |
 | Different tiles in a stage | about 900 | 890 | 900 each, as each track is a stage of its own | full |
-| Different blocks | 128, set by the tool | 80 | up to 128 each | |
+| Different cells in a map | 1024 | 873 | up to 1024 each | full |
+| Blocks of maps | 65536 | 4096, of which 285 are different | 32768 | fits |
 | Table of the road | 32 KB each | 2.6 KB in 5 arrays | 8 tracks, and 4 the other way round: 7 KB in the largest | fits |
 | Stages | 64 | 2 | about 14 | fits |
-| Pictures and maps in the ROM | 2 MiB | 0.11 MB | about 0.5 MB | fits |
-| Songs, Super Nintendo | 64 KB | 51.3 KB | 58 KB with 9 more, at the 0.74 KB of a song in Emberfall | fits |
+| Pictures and maps in the ROM | 2 MiB | 0.1 MB | about 0.5 MB | fits |
+| Songs, Super Nintendo | 64 KB | 51.3 KB | 58 KB with 9 more, at the 0.74 KB of a song in Emberfall. Since step 3 it is 62.8 KB with 2 | **does not fit** before the recordings are smaller |
 
-**Tiles of paintings are why there are eight.** The 61000 leave 4500 for the title, the podium and the shelf, and that only if no track has more
-blocks than today's. If one does, the sheets go another way: each different tile once, and a `map` that says
-which goes where. Maps have room for four times as much. It costs another look-up, so it is the second choice.
+**The room is no longer why there are eight.** Before step 0 a sheet had squares of 64x64 pixels, and more than eight tracks did not fit. Now it has
+each different tile once, and a map says which goes where. What a track may have is limited by the tiles of its stage. Eight are still as many as can be made well.
 
 **One sheet for each track** also means that the tool does today's work eight times over, and no track has to
 share a tile or a colour with another one. The cars, signs and items are in all stages, with one palette.
@@ -163,16 +205,17 @@ Each of these can turn out badly, so it is tried with today's pictures before an
 
 | Question | Good enough | If not |
 |---|---|---|
-| **Scenery at 3.5 pixels a frame**, with a run of tiles in the engine | no hole, and 20% to spare on a Super Nintendo | 2.2 is the top speed and 2.6 the spurt, no lead for the camera, and all corners are tuned to it |
-| **Is drifting fun?** | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
+| ~~Scenery at 3.5 pixels a frame~~ | **it is there**: no hole, and 20% to spare on a Super Nintendo | |
+| **Is drifting fun?** One person so far: "quite challenging", and "fun enough" to go on | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
 | A with B | nobody lets go of B by mistake in the second race | the switch of the options becomes the rule |
 | The view sideways on a Super Nintendo at 2.6 | nobody says that corners come out of nowhere | more lead, then less speed |
-| What lies on the road, as tiles | nine lumps, and no late frame | sprites with `Depth`, three at a time |
+| ~~What lies on the road, as tiles~~ | **it works**: nine lumps, and no late frame | |
 | Mirrored cars | nobody notices that the light changes sides | 16 headings for the player, and mirrored ones for the rivals, at the price of the moods |
-| Do people know who is who? | after one cup, without names on the screen, four of five are told apart by how they drive | fewer habits, and stronger ones |
+| Do people know who is who? | after one cup, without names on the screen, four of five are told apart by how they drive. One person so far: "they drive nothing alike", and "some of them act a bit like psycho", which is meant as praise | fewer habits, and stronger ones |
 | Duel | two people play five rounds, and then five more | it is left out, and nothing else hangs on it |
 
-The first two decide whether this game exists. They come before the second track.
+The first two decide whether this game exists. One of them is answered. For the other there is the word of one, and four more people have to try it before the handling
+is frozen in step 3.
 
 ## The order of work
 
@@ -190,7 +233,33 @@ Each step ends with a game that can be played from the title to the results.
 | **7. Again** | The Jug, the clock and the pale car, dares, the Duel | |
 | **8. Care** | hardness, options, the shelf, [polish](presentation.md#what-polish-means) | no late frame in any race |
 
-Blender 5 is needed from step 0 on, as the cars are rendered anew.
+**Step 0** is done. The six cars are rendered with all 16 headings and their shadows, neither mirrored nor tight, as only [the pictures that are
+shown](../../../docs/language.md) are in video memory.
+
+**Of step 1** everything is built. *Measured:* the search and the game agree on a lap not to 5% but in each step, on both tracks, and a test drives the best lap of each in the
+game. Whether drifting is fun, and whether A with B, the view on a Super Nintendo and the engine are pleasant, takes
+[five people](#to-be-tried-first), of whom one has played.
+
+**Of step 2** everything is built that needs no items. *Measured* in 200 races on each track without a player: everybody wins some, from 4 to 71 on First Furrow and from 11 to 56 on the
+Proving Ground. A test runs a hundred. Whether one can tell the five apart has been
+answered by one person, with yes. On First Furrow Clara won more than a third, which step 3 has
+changed.
+
+**Of step 3** everything is built, and what is left is a question for people: whether they choose Long Drop over First Furrow. **The handling
+is not frozen before that is answered.** *Measured* in 200 races on each track without a player, with items and leaps: everybody arrives, and nobody wins more than 63 on First Furrow or 58 on
+Long Drop, which is less than a third. On the Proving Ground, which is no track of the game, Bruno wins 74. Ada, who
+is the player's car, wins none on Long Drop when nobody plays.
+
+What turned out otherwise than planned:
+
+- **The quarry was too rich:** 1077 different tiles, and 900 are allowed. Smaller things that stand on whole tiles, a narrower edge of gravel
+  and the same straight pieces around each crossing brought it to 962, and `alike.py` replaces the last 62 by ones that look nearly the same.
+- **Sound memory is nearly full** on a Super Nintendo: 62.8 of 64 KB with two songs and the sounds of the items. So there is no room for the
+  songs of the other places as they are planned, before the recordings get smaller.
+- **Items have changed who wins.** Clara won 47 of 100 races when they came, as she is hit least. All speeds had to be found anew, and Emma
+  has a better line now.
+- **A rival who was flat rolled on at full speed at first,** and only slowed down bit by bit. A test found that. Now they lose as much as the player does.
+- **All three leaps of Long Drop go north or south,** so a leap from the west or the east has not been painted or driven here. Only the grey track has one.
 
 **The Duel is not free:** `pedals` and `wheel` read one `pad` and one `player` today, and both have to take a number instead.
 
@@ -210,7 +279,8 @@ No file reaches 500 lines.
 | `ground.rv` | the row of numbers for each surface |
 | `rivals.rv`, `tempers.rv` | who does what when; the table of people. `drivers.rv` keeps the player's buttons |
 | `order.rv` | who is in front of whom; out of `race.rv` |
-| `items.rv`, `thrown.rv` | what one has; what rolls on the road |
+| `items.rv`, `cunning.rv`, `thrown.rv` | what one has; when the others use it; what rolls on the road |
+| `mishaps.rv` | what happens to whoever is hit |
 | `lying.rv` | what lies on the road, as tiles |
 | `codriver.rv`, `moods.rv`, `hud.rv` | signs |
 | `noises.rv` | which sound may end which |
@@ -219,9 +289,10 @@ No file reaches 500 lines.
 | `cup.rv`, `clock.rv`, `duel.rv` | the modes |
 | `cards.rv`, `podium.rv`, `menu.rv` | the screens between them |
 | `keep.rv`, `pale.rv` | saving; laps as places |
-| `roads.rv` | made by the tool, as `track.rv` is today |
+| `handling.rv` | the numbers of the player's car *(there)* |
+| `roads.rv`, `paces.rv`, `kinds.rv` | made by the tool *(there)* |
 
-`tools/rally_art` gets a file for each place with its things, `tracks.py` with the eight maps, and `lap.py`, the search, which is worth keeping: it is
+`tools/rally_art` has a file for each track with its map and one for the things of each place, and all else is made from them. `lap.py` is the search, which is
 how corners, numbers and the table of the rivals are checked.
 
 ## Tests

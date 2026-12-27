@@ -69,11 +69,12 @@
 // menu.rv     the party's menu
 // camp.rv     the camp behind the menu
 // notebook.rv the debts of the party, and its aim
+// options.rv  how loud the music and the effects are
 // notes.rv    the page of the notebook, and talks at the fire
 //
 // Everywhere
 // ui.rv       windows, messages and choices
-// pads.rv     the buttons, and a second player
+// pads.rv     the buttons and their names, and a second player
 // crystal.rv  the crystals at which a journey is saved
 // save.rv     saved games: what is kept, and where it goes on
 // slots.rv    the list of saved journeys, at a crystal and on the title
@@ -87,6 +88,7 @@ on start {
 }
 
 fn opening() {
+    set_volumes();
     if title() {
         go_on();
         return;

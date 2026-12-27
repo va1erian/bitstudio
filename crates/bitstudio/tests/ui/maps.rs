@@ -10,16 +10,16 @@ use std::rc::Rc;
 use xui::{Theme, Ui};
 
 /// What was asked to be opened: the file and the line in it.
-type Asked = Rc<RefCell<Vec<(String, Option<usize>)>>>;
+pub type Asked = Rc<RefCell<Vec<(String, Option<usize>)>>>;
 
-struct Recording(Asked);
+pub struct Recording(pub Asked);
 
 impl AssetEditors for Recording {
     fn show_picture(&mut self, _: &Ui<Msg>, _: &Picture, _: OnMove) -> Result<(), String> {
         Ok(())
     }
 
-    fn open_map(&mut self, _: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
+    fn open_window(&mut self, _: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
         self.0.borrow_mut().push((file.name, file.line));
         Ok(())
     }

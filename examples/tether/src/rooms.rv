@@ -2,7 +2,9 @@
 // design/production.md. What is no fun goes, and so does all of this once its ideas are in
 // levels.
 
-let ROOMS: u8 = 8;
+let ROOMS: u8 = 19;
+// From this one on they have blocks and other new things.
+let FIRST_MORE: u8 = 8;
 let WEIGHT_MAP = map("maps/rooms/weight.map");
 let LAST_MAP = map("maps/rooms/last.map");
 let HANDS_MAP = map("maps/rooms/hands.map");
@@ -11,14 +13,29 @@ let TROLLEYS_MAP = map("maps/rooms/trolleys.map");
 let KITES_MAP = map("maps/rooms/kites.map");
 let SHAFT_MAP = map("maps/rooms/shaft.map");
 let LAMPS_MAP = map("maps/rooms/lamps.map");
-let ROOM_MAPS: [map; 8] = [
+let CRATES_MAP = map("maps/rooms/crates.map");
+let TIDE_MAP = map("maps/rooms/tide.map");
+let SNARE_MAP = map("maps/rooms/snare.map");
+let ROTTEN_MAP = map("maps/rooms/rotten.map");
+let DRUM_MAP = map("maps/rooms/drum.map");
+let SCALES_MAP = map("maps/rooms/scales.map");
+let SHORT_MAP = map("maps/rooms/short.map");
+let ROOFS_MAP = map("maps/rooms/roofs.map");
+let PULL_MAP = map("maps/rooms/pull.map");
+let THIN_MAP = map("maps/rooms/thin.map");
+let RACE_MAP = map("maps/rooms/race.map");
+let ROOM_MAPS: [map; 19] = [
     WEIGHT_MAP, LAST_MAP, HANDS_MAP, BOW_MAP, TROLLEYS_MAP, KITES_MAP, SHAFT_MAP, LAMPS_MAP,
+    CRATES_MAP, TIDE_MAP, SNARE_MAP, ROTTEN_MAP, DRUM_MAP, SCALES_MAP,
+    SHORT_MAP, ROOFS_MAP, PULL_MAP, THIN_MAP, RACE_MAP,
 ];
-let ROOM_NAMES: [text; 8] = [
+let ROOM_NAMES: [text; 19] = [
     "THE WEIGHT", "THE LAST SWING", "TWO HANDS", "THE BOWSTRING", "TROLLEYS", "KITES", "THE SHAFT", "LAMPS",
+    "CRATES", "THE TIDE", "THE SNARE", "ROTTEN BEAMS", "THE DRUM", "COUNTERWEIGHTS",
+    "THE SHORT CABLE", "LOOSE ROOFS", "THE PULL", "THIN AIR", "THE RACE",
 ];
 // Two lines each, of at most 30 letters.
-let ROOM_WORDS: [text; 16] = [
+let ROOM_WORDS: [text; 38] = [
     "THE WEIGHT CAN BREAK THE LID.", "SWING IT LOOSE",
     "", "",
     "B CATCHES THE NEXT RING.", "A THROWS YOU BOTH",
@@ -27,10 +44,18 @@ let ROOM_WORDS: [text; 16] = [
     "THEY RISE WITH YOU", "AND SINK WITHOUT YOU",
     "UP, AND THEN DOWN", "",
     "IT IS LIGHT AS LONG", "AS YOU HOLD ON",
+    "HOOK IT, AND WALK AWAY", "",
+    "HOOK THE BUOY,", "AND THE SEA COMES IN",
+    "THE DRILL TRIPS", "OVER A TIGHT LINE",
+    "THEY HOLD FOR A SECOND", "",
+    "WIND THE CABLE UP,", "AND OFF AGAIN",
+    "ONE GOES DOWN,", "THE OTHER GOES UP",
+    "HALF THE CABLE", "",
+    "THEY COME LOOSE", "",
+    "WAIT FOR THE DUST TO RISE", "",
+    "LIGHTER WITH EACH BEACON", "",
+    "SPLICE NEVER STOPS.", "THE UPPER WAY IS FASTER",
 ];
-let ROOM_WEIGHT: [fix; 8] = [GRAVITY, GRAVITY, 0.11, GRAVITY, GRAVITY, GRAVITY, GRAVITY, GRAVITY];
-let ROOM_WIND: [fix; 8] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.03, 0.0, 0.0];
-
 // The number of the room that is chosen in the list, from 0 on.
 let mut chosen: u8 = 0;
 
@@ -39,7 +64,35 @@ fn move_rooms() {
     work_knot();
     if moon.there { move_moon(); }
     if light.dark && !script.running { move_light(); }
+    move_air();
+    if tide.on { move_sea(); }
+    if blocks > 0 { move_blocks(); }
     if rides > 0 { move_rides(); }
+    if drill.there { move_drill(); }
+    if race.on { move_rival(); }
+    // At the last beacon of its room the cable is whole again.
+    if game.beacon == 2 { cable.reach = REACH; }
+}
+
+fn set_air(room: map) {
+    air.weight = if room == HANDS_MAP { 0.11 } else { GRAVITY };
+    air.wind = if room == KITES_MAP { 0.03 } else { 0.0 };
+    air.sky = if room == PULL_MAP { Sky::Pull } else if room == THIN_MAP { Sky::Thin } else { Sky::Still };
+    air.time = 0;
+    air.beacon = 0;
+    air.dust = 0.0;
+    cable.reach = if room == SHORT_MAP { REACH * 0.5 } else { REACH };
+}
+
+// Before the things of a room are placed.
+fn clear_room() {
+    rides = 0;
+    blocks = 0;
+    lifted = 0.0;
+    tide.on = false;
+    drill.there = false;
+    winds.there = false;
+    race.on = false;
 }
 
 fn open_rooms() {
@@ -55,8 +108,7 @@ fn open_rooms() {
 fn list_rooms() {
     enter(Mode::Rooms);
     things.clear();
-    air.weight = GRAVITY;
-    air.wind = 0.0;
+    set_air(LEVEL);
     pair.on = false;
     calm_moon();
     screen.backdrop(color(36, 36, 36));
@@ -64,8 +116,8 @@ fn list_rooms() {
     front.clear();
     front.scroll(0, 0);
     let left = screen.width / 16 - 10;
-    front.text(left, 4, "ROOMS WITHOUT PICTURES");
-    for i in 0..ROOMS { front.text(left + 2, 8 + i as i16 * 2, ROOM_NAMES[i]); }
+    front.text(left, 3, "ROOMS WITHOUT PICTURES");
+    for i in 0..ROOMS { front.text(left + 2, 5 + i as i16, ROOM_NAMES[i]); }
     front.text(left, 25, "A  GO IN      START  OUT");
     point_at_room();
     screen.fade(15);
@@ -73,8 +125,8 @@ fn list_rooms() {
 
 fn point_at_room() {
     let left = screen.width / 16 - 10;
-    front.fill(left, 8, 1, 2 * ROOMS as i16, blank);
-    front.text(left, 8 + chosen as i16 * 2, ">");
+    front.fill(left, 5, 1, ROOMS as i16, blank);
+    front.text(left, 5 + chosen as i16, ">");
 }
 
 system choose_room if game.mode == Mode::Rooms && !script.running {
@@ -96,15 +148,16 @@ fn enter_room() {
     say(SAVED_CELL);
     dim();
     game.room = chosen + 1;
+    // The first rooms and the race have Splice, for whom a Super Nintendo has no room beside the blocks.
+    screen.stage(if chosen < FIRST_MORE || ROOM_MAPS[chosen] == RACE_MAP { IN_ROOMS } else { IN_MORE });
     read_level(ROOM_MAPS[chosen]);
-    air.weight = ROOM_WEIGHT[chosen];
-    air.wind = ROOM_WIND[chosen];
+    set_air(ROOM_MAPS[chosen]);
     pair.on = ROOM_MAPS[chosen] == HANDS_MAP;
     light.dark = ROOM_MAPS[chosen] == LAMPS_MAP;
     light.now = 15.0;
     back.clear();
     open_level();
-    if moon.there { paint_moon(); } else { paint_dots(); }
+    if moon.there { paint_moon(); } else if tide.on { paint_sea(); } else { paint_dots(); }
     look();
     write_words();
     enter(Mode::Play);

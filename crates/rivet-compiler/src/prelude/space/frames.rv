@@ -22,7 +22,5 @@ fn __frame() {
     __take_pads();
     // How long a player takes is what makes numbers random.
     __seed += __held + __ticks;
+    __look_around();
 }
-
-// Nothing is placed in a level yet.
-fn __thing_gone(slot: u16) {}

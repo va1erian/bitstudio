@@ -56,6 +56,8 @@ const LAYER_METHODS: &[(&str, &str)] = &[
     ("write_number", "__write_number"),
     ("number", "__number"),
     ("map", "__map"),
+    ("part", "__part"),
+    ("part_over", "__part"),
     ("scroll", "__scroll"),
     ("scroll_lines", "__scroll_lines"),
     ("wave", "__wave"),
@@ -102,6 +104,13 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("fog", "__space_fog"),
     ("draw", "__space_draw"),
     ("board", "__space_board"),
+    ("open", "__space_open"),
+    ("add", "__space_add"),
+    ("remove", "__space_remove"),
+    ("switch", "__space_switch"),
+    ("close", "__space_close"),
+    ("floor", "__space_floor"),
+    ("slide", "__space_slide"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -150,6 +159,8 @@ pub const COMPLETIONS: &[Completion] = &[
     ),
     flat("front", "number", "(x, y, value: i32, digits)"),
     flat("front", "map", "(x, y, map, tiles)"),
+    flat("front", "part", "(x, y, w, h, map, tiles)"),
+    flat("front", "part_over", "(x, y, w, h, map, tiles)"),
     flat("front", "scroll", "(x, y)"),
     flat("front", "scroll_lines", "(y, h, x), for this frame"),
     flat("front", "wave", "(y, h, wave, phase: u16), for this frame"),
@@ -187,6 +198,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
     flat("screen", "stage", "(stage)"),
+    space(
+        "screen",
+        "draw",
+        "(texture, frame: u8, x, y, tint: color), for this frame",
+    ),
     space("screen", "text", "(x, y, text), for this frame"),
     space(
         "screen",
@@ -210,6 +226,21 @@ pub const COMPLETIONS: &[Completion] = &[
         "board",
         "(texture, frame: u8, at: vec, size: fix, tint: color), for this frame",
     ),
+    space("space", "open", "(level) -> u8, the room"),
+    space(
+        "space",
+        "add",
+        "(level, at: vec, quarters: u8, mirrored: bool) -> u8, one more room",
+    ),
+    space("space", "remove", "(room: u8)"),
+    space("space", "switch", "(room: u8, name of a mesh, on: bool)"),
+    space("space", "close", "()"),
+    space("space", "floor", "(at: vec) -> fix, below it"),
+    space(
+        "space",
+        "slide",
+        "(from: vec, way: vec, reach: fix, high: fix) -> vec",
+    ),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
@@ -222,7 +253,7 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("things", "open", "(map)"),
     flat("things", "look", "(x, y), the corner of the screen"),
     flat("things", "clear", "()"),
-    flat("things", "count", "(map, thing) -> i32"),
+    word("things", "count", "(map or level, thing) -> i32"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
@@ -249,6 +280,8 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "play", "(sound)"),
     flat("", "play_music", "(music)"),
     flat("", "stop_music", "()"),
+    flat("", "set_music_volume", "(volume: u8), 0 to 15"),
+    flat("", "set_effect_volume", "(volume: u8), 0 to 15"),
     word("", "log", "(value: i32)"),
     word("", "color", "(r, g, b) -> color"),
     flat(
@@ -265,6 +298,7 @@ pub const COMPLETIONS: &[Completion] = &[
         "texture",
         "(path, width, height), as the value of a `let`",
     ),
+    space("", "level", "(path), as the value of a `let`"),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
     flat("", "blank", "tile"),
@@ -285,9 +319,9 @@ pub const COMPLETIONS: &[Completion] = &[
         "{ texture, frame: u8, size: fix, tint: color }",
     ),
     space("", "camera", "where the picture is seen from"),
-    space("", "space", "light, the lens and meshes"),
+    space("", "space", "levels, light, the lens and meshes"),
     flat("", "save", "the saved games"),
-    flat("", "things", "what is placed in the level"),
+    word("", "things", "what is placed in the level"),
     word("", "script", "the running script"),
     word("", "pad", "the first pad"),
     word("", "pad2", "the second pad"),
@@ -300,7 +334,10 @@ pub fn kind_of(owner: &str, word: &str) -> Option<Kind> {
     // `back` has all that `front` has.
     let owner = if owner == "back" { "front" } else { owner };
     let mut words = COMPLETIONS.iter();
-    words.find(|c| c.owner == owner && c.word == word)?.kind
+    let kind = words.find(|c| c.owner == owner && c.word == word)?.kind;
+    // Both may have it, each in its own way.
+    let is_shared = words.any(|c| c.owner == owner && c.word == word);
+    kind.filter(|_| !is_shared)
 }
 
 /// Whether `name` is an object such as `screen`. Of those that only one kind of project
@@ -371,6 +408,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "sprite" => HalOp::Sprite,
         "set_cell" => HalOp::SetCell,
         "get_cell" => HalOp::GetCell,
+        "map_line" => HalOp::MapLine,
         "scroll" => HalOp::Scroll,
         "set_color" => HalOp::SetColor,
         "fade" => HalOp::Fade,
@@ -379,6 +417,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "voice" => HalOp::Voice,
         "effect" => HalOp::Effect,
         "song" => HalOp::Song,
+        "volume" => HalOp::Volume,
         "log" => HalOp::Log,
         "letter" => HalOp::Letter,
         "transform" => HalOp::Transform,
@@ -387,6 +426,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "light" => HalOp::Light,
         "backdrop" => HalOp::Backdrop,
         "fog" => HalOp::Fog,
+        "picture" => HalOp::Picture,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

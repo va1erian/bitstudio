@@ -66,7 +66,5 @@ it. These stay whatever else has to go.
 
 - Whether any of it is fun. A search can say that a drift pays, and not that anybody wants to do it. Five people on
   First Furrow come before everything that is drawn.
-- Whether a run of tiles is fast enough on a Super Nintendo. It has not been tried.
-- Whether lumps as tiles look right, with a car driving over them. That has not been tried either.
 - Whether one voice is enough for the sounds of a race on a Mega Drive.
 - How any of it runs on real hardware. All numbers come from emulators.

@@ -16,6 +16,7 @@ use rivet_project::Target;
 use crate::model::Script;
 use builder::Builder;
 pub use builder::Levels;
+pub(crate) use fade::faded;
 pub use machines::Machines;
 use player::Player;
 

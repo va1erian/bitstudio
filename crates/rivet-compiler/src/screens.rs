@@ -1,8 +1,6 @@
 //! How much of a tile sheet is ever on the screen at once, by the maps that say they are
 //! drawn with it. It is only told to people, so that they know what fills video memory.
 
-use std::collections::HashMap;
-
 use rivet_assets::{Map, TileSet};
 use rivet_mir::Target;
 use rivet_mir::census::{Census, Content};
@@ -63,28 +61,29 @@ fn most_seen(target: Target, map: &Map, set: &TileSet) -> u32 {
         set.cells.get(usize::from(cell)).map(|cell| cell & !looks)
     };
     let mut most = 0;
+    // How often each tile is in the window, which slides over all rows. An array, as a
+    // large map takes millions of steps.
+    let mut counts = vec![0u32; 1 << 16];
     for top in 0..=map.height - down {
-        let mut seen: HashMap<u16, u32> = HashMap::new();
-        for x in 0..map.width {
+        let mut seen = 0;
+        for x in 0..map.width + across {
             for y in top..top + down {
                 if let Some(tile) = tile(x, y) {
-                    *seen.entry(tile).or_default() += 1;
+                    let count = &mut counts[usize::from(tile)];
+                    seen += u32::from(*count == 0);
+                    *count += 1;
                 }
-                let gone = x.checked_sub(across).and_then(|x| tile(x, y));
-                if let Some(tile) = gone
-                    && let Some(count) = seen.get_mut(&tile)
-                {
+                if let Some(tile) = x.checked_sub(across).and_then(|x| tile(x, y)) {
+                    let count = &mut counts[usize::from(tile)];
                     *count -= 1;
-                    if *count == 0 {
-                        seen.remove(&tile);
-                    }
+                    seen -= u32::from(*count == 0);
                 }
             }
-            most = most.max(seen.len());
+            most = most.max(seen);
         }
     }
     let tiles = u32::from(block / 8);
-    most as u32 * tiles * tiles
+    most * tiles * tiles
 }
 
 #[cfg(test)]

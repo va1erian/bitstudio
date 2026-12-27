@@ -45,14 +45,6 @@ impl MapFile {
             pictures: found,
         })
     }
-
-    /// The file's name, for titles.
-    pub(super) fn name(&self) -> String {
-        self.path.file_name().map_or_else(
-            || self.path.display().to_string(),
-            |name| name.to_string_lossy().into_owned(),
-        )
-    }
 }
 
 /// Reads the map at `path`, with the bytes it was read from.

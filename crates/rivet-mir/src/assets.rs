@@ -5,6 +5,7 @@ use crate::census::Census;
 use crate::instruments::{NoteRange, Timbre};
 use crate::score::Score;
 use crate::space::Space;
+use crate::{Table, TableId};
 
 /// One hardware sprite of a sprite frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,6 +192,39 @@ pub const LINES: usize = 224;
 /// The most values in [`Assets::lines`]: 32 KiB, as for tables.
 pub const MAX_LINES: usize = 16 * 1024;
 
+/// The tables that [`HalOp::MapLine`](crate::HalOp::MapLine) reads maps from. Each pool
+/// of numbers goes on over several tables: position `n` is number `n % ENTRIES` of table
+/// `n / ENTRIES`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MapTables {
+    /// Where the blocks of the maps are in `blocks`.
+    pub places: [TableId; MapTables::MOST],
+    /// The cells of the different blocks, four each: two rows of two. `0xFFFF` is empty.
+    pub blocks: [TableId; MapTables::MOST],
+    /// The cells of paintings.
+    pub cells: [TableId; MapTables::MOST],
+}
+
+impl MapTables {
+    /// How many tables a pool may go over: together they hold what a `u16` can count.
+    pub const MOST: usize = 4;
+    /// How many numbers of a pool are in each of its tables.
+    pub const ENTRIES: usize = 16 * 1024;
+
+    /// All the tables.
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut TableId> {
+        let pools = [&mut self.places, &mut self.blocks, &mut self.cells];
+        pools.into_iter().flatten()
+    }
+
+    /// Those of a pool that have something in them: the ones after a full one.
+    pub fn used<'t>(pool: &'t [TableId], tables: &[Table]) -> &'t [TableId] {
+        let full = |id: &&TableId| tables[id.index()].data.len() >= MapTables::ENTRIES;
+        let full = pool.iter().take_while(full).count();
+        &pool[..(full + 1).min(pool.len())]
+    }
+}
+
 /// All graphics and instruments of a program, in the target's native formats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assets {
@@ -234,6 +268,9 @@ pub struct Assets {
     /// other, which the consoles have a short way for. Empty in a program
     /// without that operation.
     pub lines: Vec<u16>,
+    /// Where the maps are, in a program with
+    /// [`HalOp::MapLine`](crate::HalOp::MapLine).
+    pub maps: Option<MapTables>,
     /// What the consoles' video memory is taken by, for people; empty on PC.
     pub census: Census,
     /// What a 3D project has. It has nothing else here, and only it has this.

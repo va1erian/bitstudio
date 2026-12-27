@@ -1,0 +1,77 @@
+//! What is under the pointer: a ray, and where it meets a mesh.
+
+use rivet_mir::space::{Mesh, UNIT};
+
+use super::{Spot, cross, difference, dot, sum, times};
+
+/// A way through the level from one place on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ray {
+    /// Where it begins.
+    pub from: Spot,
+    /// Where it goes, of any length. That is the measure of how far something is along it.
+    pub way: Spot,
+}
+
+impl Ray {
+    /// Straight down from a place.
+    pub fn down(from: Spot) -> Ray {
+        let way = [0.0, -1.0, 0.0];
+        Ray { from, way }
+    }
+
+    /// The place so far along it.
+    pub fn at(&self, far: f64) -> Spot {
+        sum(self.from, times(self.way, far))
+    }
+
+    /// How far it is to the plane of all places so high.
+    pub fn level(&self, high: f64) -> Option<f64> {
+        let far = (high - self.from[1]) / self.way[1];
+        (far.is_finite() && far > 0.0).then_some(far)
+    }
+
+    /// How far it is to the first face of a mesh that looks towards where it comes from. The
+    /// ray is in the units of the mesh.
+    pub(super) fn meets(&self, mesh: &Mesh) -> Option<f64> {
+        let point = |corner: usize| {
+            let point = mesh.points.get(corner)?;
+            Some(point.map(|part| f64::from(part) / f64::from(UNIT)))
+        };
+        let mut nearest: Option<f64> = None;
+        for face in &mesh.faces {
+            let corners = face.corners.iter().map(|c| point(c.point.into()));
+            let Some(corners) = corners.collect::<Option<Vec<Spot>>>() else {
+                continue;
+            };
+            // As the machines cut a face of four corners in two.
+            let halves = match corners.as_slice() {
+                [a, b, c] => [Some([*a, *b, *c]), None],
+                [a, b, c, d] => [Some([*a, *b, *d]), Some([*b, *c, *d])],
+                _ => [None, None],
+            };
+            let met = halves
+                .into_iter()
+                .flatten()
+                .filter_map(|half| self.corner(half));
+            nearest = met.chain(nearest).min_by(f64::total_cmp);
+        }
+        nearest
+    }
+
+    /// How far it is to a triangle whose corners go clockwise for whoever looks along it
+    /// (Möller and Trumbore, *Fast, Minimum Storage Ray/Triangle Intersection*, 1997).
+    fn corner(&self, [a, b, c]: [Spot; 3]) -> Option<f64> {
+        let (right, down) = (difference(b, a), difference(c, a));
+        let normal = cross(right, down);
+        let facing = -dot(normal, self.way);
+        if facing <= 1e-12 {
+            return None;
+        }
+        let from = difference(self.from, a);
+        let side = cross(from, self.way);
+        let (u, v) = (dot(down, side) / facing, -dot(right, side) / facing);
+        let far = dot(normal, from) / facing;
+        (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && far > 0.0).then_some(far)
+    }
+}

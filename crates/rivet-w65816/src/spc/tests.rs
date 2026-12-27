@@ -10,8 +10,10 @@ use rivet_mir::{HalOp, Program, Target};
 use spc700_emu::Spc700;
 use spc700_emu::traits::BusInterface;
 
-use super::{DIRECTORY, DRIVER_AT, END, Image, KIND_EFFECT, KIND_SONG, build};
+use super::{DIRECTORY, DRIVER_AT, END, Image, KIND_EFFECT, KIND_SONG, KIND_VOLUME, build};
 use crate::samples::{UNCHANGED, Zones};
+
+mod mixing;
 
 struct NoFiles;
 
@@ -49,7 +51,7 @@ impl Hal for Recorder {
         match op {
             HalOp::EndFrame if self.calls.len() == self.frames => return None,
             HalOp::EndFrame => self.calls.push(Vec::new()),
-            HalOp::Voice | HalOp::Effect | HalOp::Song => {
+            HalOp::Voice | HalOp::Effect | HalOp::Song | HalOp::Volume => {
                 let frame = self.calls.last_mut().expect("there is a first frame");
                 frame.push((op, args.to_vec()));
             }
@@ -192,6 +194,8 @@ struct Voice {
 impl Voice {
     fn call(&mut self, zones: &Zones, args: &[i32]) {
         let (instrument, pitch, volume) = (args[1] as usize, args[2], args[3] as usize);
+        // The upper half says how much quieter the game wants it.
+        let heard = (volume & 15).saturating_sub(volume >> 4);
         if volume == 0 {
             self.sounds = false;
             return;
@@ -204,7 +208,7 @@ impl Voice {
             self.zone = Some((instrument, zone.expect("it is in a zone")));
             (self.sounds, self.struck) = (true, true);
         }
-        (self.pitch, self.volume) = (pitch, volume);
+        (self.pitch, self.volume) = (pitch, heard);
     }
 
     /// Checks the registers of voice `number`, and whether it plays noise.
@@ -274,6 +278,7 @@ fn plays_the_same(sounds: &str, code: &str, frames: usize) -> u32 {
             match op {
                 HalOp::Effect => driver.command(KIND_EFFECT, place(&image.effects, args[0])),
                 HalOp::Song => driver.command(KIND_SONG, place(&image.songs, args[0])),
+                HalOp::Volume => driver.command(KIND_VOLUME, args[0] as u16),
                 _ => panic!("{op:?} on a Super Nintendo"),
             }
         }
@@ -393,8 +398,12 @@ fn any_song_sounds_as_the_library_plays_it() {
                         .collect::<Vec<_>>(),
                 );
             }
+            let priority = match song {
+                true => String::new(),
+                false => format!("priority: {}, ", below(4)),
+            };
             format!(
-                "instrument: {instrument}, volume: {}, speed: {}, decay: {}, slide: {},
+                "{priority}instrument: {instrument}, volume: {}, speed: {}, decay: {}, slide: {},
                  vibrato: {}, notes: \"{}\"",
                 below(16),
                 if song { below(12) + 1 } else { below(5) + 1 },
@@ -419,7 +428,9 @@ fn any_song_sounds_as_the_library_plays_it() {
             "on start {{ play_music(M0); }}
              system effects if random(9) == 0 {{ let what = random(3); {effects} }}
              system songs if random(90) == 0 {{ let what = random(4); {songs}
-                 if what == 3 {{ stop_music(); }} }}"
+                 if what == 3 {{ stop_music(); }} }}
+             system music_volume if random(50) == 0 {{ set_music_volume(random(17) as u8); }}
+             system effect_volume if random(50) == 0 {{ set_effect_volume(random(17) as u8); }}"
         );
         plays_the_same(&sounds, &code, 900);
     }

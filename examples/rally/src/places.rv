@@ -1,0 +1,36 @@
+// The tracks: what each has of its own.
+
+let WORLD = map("maps/world.map");
+let LAND = tiles("gfx/land.png");
+let QUARRY_WORLD = map("maps/quarry.map");
+let QUARRY_LAND = tiles("gfx/quarry.png");
+// In grey, to try what a road can have before it is painted.
+let PROVING_WORLD = map("maps/proving.map");
+let PROVING_LAND = tiles("gfx/proving.png");
+
+let WORLDS: [map; 3] = [WORLD, QUARRY_WORLD, PROVING_WORLD];
+let LANDS: [tiles; 3] = [LAND, QUARRY_LAND, PROVING_LAND];
+let STAGES: [stage; 3] = [AT_FURROW, AT_QUARRY, AT_PROVING];
+let TRACK_NAMES: [text; 3] = ["FIRST FURROW", "LONG DROP", "PROVING GROUND"];
+
+let SONGS: [music; 3] = [RACE_SONG, QUARRY_SONG, RACE_SONG];
+
+struct Track {
+    number: u16 = 0,
+    // Its first stop in the tables of `roads.rv`, and the one after its last.
+    first: u16 = 0,
+    end: u16 = 0,
+    // Its first cell in KINDS.
+    kinds: i16 = 0,
+}
+let mut track = Track {};
+
+fn open_track() {
+    track.first = FIRST_STOP[track.number];
+    track.end = FIRST_STOP[track.number + 1];
+    track.kinds = FIRST_KIND[track.number];
+}
+
+fn after(stop: u16) -> u16 {
+    if stop + 1 == track.end { track.first } else { stop + 1 }
+}

@@ -81,7 +81,6 @@ fn foe_ends_round(i: i16) {
         Foe::Chief => marn_borrows(i),
         Foe::Yeti => { if random(3) == 0 { threaten(i, "The Yeti raises both fists.", 30); } }
         Foe::Sweeper => sweep(i),
-        Foe::Ysra => { if fight_now.round == 1 { threaten(i, "Ysra lifts the wooden sword.", 14); } }
         Foe::Wyrm => { if warns { threaten(i, "The wyrm draws breath.", 50); } }
         Foe::Lamplighter => { if warns { threaten(i, "The great lamp turns to you.", if again { 75 } else { 65 }); } }
         Foe::Engine => {

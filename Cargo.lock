@@ -273,6 +273,8 @@ dependencies = [
  "rivet-machine",
  "rivet-pc",
  "rivet-project",
+ "rivet-sample",
+ "rivet-space",
  "rivet-syntax",
  "serde",
  "toml",
@@ -291,6 +293,8 @@ dependencies = [
  "rivet-assets",
  "rivet-files",
  "rivet-mir",
+ "rivet-raster",
+ "rivet-space",
  "rivet-syntax",
  "xui",
  "xui-canvas",
@@ -306,6 +310,7 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-project",
+ "rivet-sample",
  "rivet-syntax",
  "xui-core",
 ]
@@ -2798,6 +2803,7 @@ dependencies = [
 name = "rivet-space"
 version = "0.1.0"
 dependencies = [
+ "rivet-assets",
  "rivet-mir",
 ]
 
