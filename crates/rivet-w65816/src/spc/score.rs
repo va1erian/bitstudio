@@ -22,6 +22,9 @@ pub(super) struct Packed {
 const HIT: u8 = 0x80;
 /// Behind the last step of a track.
 const END: u8 = 0xFF;
+/// A byte of a step from 1 to this holds for so many steps. Notes are above it: the
+/// lowest that can be written is B0, MIDI number 23.
+pub(super) const LONGEST_HOLD: u8 = 16;
 
 /// The instruments that steps strike by name, in the order of their numbers.
 #[derive(Default)]
@@ -71,14 +74,7 @@ pub(super) fn pack(score: &Score, at: u16, ranges: &[Option<NoteRange>]) -> Resu
         check(track, ranges)?;
         out.extend(style_bytes(track.style));
         out.extend([track.volume * 4, track.speed]);
-        for step in &track.steps {
-            out.push(match *step {
-                Step::Silence => 0,
-                Step::Hold => 1,
-                Step::Note(note) => note,
-                Step::Hit(style, note) => HIT | hits.number(style, note)?,
-            });
-        }
+        put_steps(out, &track.steps, &mut hits)?;
         out.push(END);
         Ok::<u16, String>(start)
     };
@@ -102,11 +98,42 @@ pub(super) fn pack(score: &Score, at: u16, ranges: &[Option<NoteRange>]) -> Resu
     Ok(packed)
 }
 
+/// Puts down the steps of a track. Those in which nothing new happens, holds and
+/// the rests behind a rest, are only counted.
+fn put_steps(out: &mut Vec<u8>, steps: &[Step], hits: &mut Hits) -> Result<(), String> {
+    let mut held = 0;
+    let mut resting = false;
+    for &step in steps {
+        if step == Step::Hold || resting && step == Step::Silence {
+            held += 1;
+            if held == LONGEST_HOLD {
+                out.push(std::mem::take(&mut held));
+            }
+            continue;
+        }
+        if held > 0 {
+            out.push(std::mem::take(&mut held));
+        }
+        resting = step == Step::Silence;
+        out.push(match step {
+            Step::Silence => 0,
+            // It is counted above.
+            Step::Hold => continue,
+            Step::Note(note) => note,
+            Step::Hit(style, note) => HIT | hits.number(style, note)?,
+        });
+    }
+    if held > 0 {
+        out.push(held);
+    }
+    Ok(())
+}
+
 /// Whether the driver can play it.
 fn check(track: &Track, ranges: &[Option<NoteRange>]) -> Result<(), String> {
     let struck = |style: Style, note: u8| {
         let range = ranges.get(usize::from(style.instrument));
-        matches!(range, Some(Some(_))) && (2..HIT).contains(&note)
+        matches!(range, Some(Some(_))) && (LONGEST_HOLD + 1..HIT).contains(&note)
     };
     let steps = track.steps.iter().all(|step| match *step {
         Step::Silence | Step::Hold => true,
@@ -117,5 +144,24 @@ fn check(track: &Track, ranges: &[Option<NoteRange>]) -> Result<(), String> {
         Ok(())
     } else {
         Err("a track is malformed".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_goes_on_is_counted() {
+        use Step::{Hold, Note, Silence};
+        let longest = usize::from(LONGEST_HOLD);
+        let mut steps = vec![Hold, Note(60), Hold, Hold, Silence, Hold, Silence, Silence];
+        steps.push(Note(62));
+        steps.extend(vec![Hold; 2 * longest + 1]);
+        steps.extend([Note(64), Silence]);
+        let mut bytes = Vec::new();
+        put_steps(&mut bytes, &steps, &mut Hits::default()).expect("no hits");
+        let full = LONGEST_HOLD;
+        assert_eq!(bytes, [1, 60, 2, 0, 3, 62, full, full, 1, 64, 0]);
     }
 }
