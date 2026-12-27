@@ -151,6 +151,7 @@ impl<'a> Lowerer<'_, 'a> {
                 let help = format!("to change it, declare it with `let mut {name}`");
                 self.cx.error_help(span, message, help)
             }
+            Some(Symbol::Unknown) => self.without_value(),
             Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
@@ -164,6 +165,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(Symbol::Const(_)) => {
                     return self.cx.error(value.span, format!("`{name}` is a constant"));
                 }
+                Some(Symbol::Unknown) => return self.without_value(),
                 _ => None,
             },
             ExprKind::Field(global, field) => self.instance_array(global, field),
