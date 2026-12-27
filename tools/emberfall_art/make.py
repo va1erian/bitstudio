@@ -166,7 +166,8 @@ def save_other_lights():
     burning = fires((GFX.parent / "maps/house.map").read_text())
     for place in HOMES:
         save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
-        save(moved(numbers_of("dead_hearth", ROOM), INDEX, place), f"{place}_dead_hearth.png")
+    # In Oster the fires go on shining.
+    save(moved(numbers_of("dead_hearth", ROOM), INDEX, "frost"), "frost_dead_hearth.png")
 
 
 def main():

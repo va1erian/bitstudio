@@ -194,13 +194,14 @@ fn the_consoles_draw_the_same_map_of_the_world() {
 }
 
 /// The menu needs more letters than any other page, also over the city, which has the fewest.
-/// Its windows cover the whole picture that both show, and have few colours.
+/// Its windows cover the whole picture that both show, and have few colours. The bag opens after
+/// as long as it takes to choose it.
 #[test]
 fn the_consoles_draw_the_same_menu_with_a_full_bag() {
     let opening = "party.size = 3; ready(2); party.gold = 12345;
         enter_area(Area::Village, 21, 17, Dir::Up);
         for i in 0..ITEMS { bag[i] = 2; }
-        show_menu(); draw_menu(); wait(TURN); lights_on();
+        show_menu(); draw_menu(); wait(TURN); lights_on(); wait(30);
         list_bag(Kind::Useful, true, false); draw_bag_page(0, 11, true); wait(30000);";
     let [mega_drive, snes] = both(opening);
     let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the menu");
