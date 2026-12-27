@@ -265,17 +265,19 @@ system draw_props if view == View::Fight {
 // The picture of the hall has a hole where one looks into the shaft, and the cold rises in
 // it: dark air, a bright edge, and blue below.
 let COLD_AIR: gradient = gradient(0, color(8, 8, 24), 3, color(16, 40, 88), 5, color(224, 248, 255), 10, color(104, 200, 248), 70, color(24, 56, 152));
-// The lines of the shaft, and how many of them each step of the cold fills.
-let SHAFT_FOOT: i16 = 68;
-let COLD_STEP: i16 = 15;
+// The last line of the shaft, and how many each step of the cold fills: at four of them it is
+// just below the window of what happens.
+let SHAFT_FOOT: i16 = 66;
+let COLD_STEP: i16 = 7;
 
 // How high the cold is seen. It follows the rules line by line.
 let mut cold_seen: i16 = 0;
 
 fn raise_cold() {
     let goal = villain.cold * COLD_STEP;
+    if screen.ticks & 3 != 0 { return; }
     if cold_seen < goal { cold_seen += 1; }
     if cold_seen > goal { cold_seen -= 1; }
     let swell = if screen.ticks >> 4 & 1 == 0 { 0 } else { 1 };
-    screen.gradient(COLD_AIR, SHAFT_FOOT - cold_seen + swell);
+    screen.gradient(COLD_AIR, cold_seen - SHAFT_FOOT + swell);
 }

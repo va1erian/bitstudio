@@ -90,6 +90,15 @@ fn most_attack(kind: Foe) -> i16 {
     }
 }
 
+// What waits in the dark of the two cities teaches more in the second one, too.
+fn experience(kind: Foe) -> i16 {
+    match kind {
+        Foe::Glint => city_points(FOE_XP[kind]),
+        Foe::Rimer => city_points(FOE_XP[kind]),
+        _ => FOE_XP[kind],
+    }
+}
+
 // What is said when the party stops what a foe had announced.
 let FOE_BREAKS: [text; 24] = [
     "", "", "", "", "", "", "The wyrm chokes on its own fire!", "", "", "", "", "", "", "The Yeti drops its arms!",
