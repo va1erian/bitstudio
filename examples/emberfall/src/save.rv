@@ -15,7 +15,7 @@ let SAVE_VERSION: u8 = 4;
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
 let CRYSTALS: i16 = 8;
 let CRYSTAL_AREA: [Area; 8] = [
-    Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
+    Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Lake,
     Area::OldShrine,
 ];
 // Only for those in a house: the inn of the city, and that of Saltmere.

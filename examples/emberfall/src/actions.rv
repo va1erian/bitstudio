@@ -25,6 +25,8 @@ enum Flag {
     // Chapters 1 and 2: the password, the debts, and the talks at the fire.
     HeardPassword, GateTried, FishRead, FishGuessed, SoupCarried,
     TalkedOfGold, TalkedOfMarn, TalkedOfReceipt, TalkedOfBoats,
+    // Chapter 3: what Vail left at the Frozen Pier.
+    SledgeFound,
 }
 
 // Room for every `Flag`.

@@ -55,7 +55,9 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | the mountains | 46x44 | a hermit, and the bandits' camp with its clues and chests |
 | the castle | 29x30 | the king, his library and his armoury |
 | the cave | 44x42 | a locked gate, a lake, and the wyrm |
-| the Frostmark | 60x42 | beyond the sea: snow, ice and stronger monsters |
+| the Frozen Pier | 32x26 | beyond the sea: a lamp without a light, and snow that falls upwards |
+| the Lake | 40x36 | ice on which one slides, with a chest in the middle |
+| the Watchtower | 32x32 | a dark beacon, the tower of ice far away, and a cellar below |
 | Saltmere | 32x26 | a harbour where nothing burns any more |
 
 1. Captain Ysra keeps the gate of the castle. She lets in whoever brings her proof
@@ -83,6 +85,9 @@ pixels and what else that function wants to know:
 thing someone 128 144 look=VILLAGE_FOLK row=0 says=woman
 thing treasure 208 528 flag=Flag::ChestWoods item=Item::Dew
 ```
+
+`src/lights.rv` has the foes of the lands beyond the sea, which are seen before they are met:
+`thing cold_light 448 208 group=Group::Tundra`.
 
 What a person says is a script in the story file of the area, `src/story_*.rv`:
 
@@ -150,13 +155,13 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
 | `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
-| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
 | `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `coast.py`, `haven.py` | put the areas together, after the letters in `plans*.py` |
+| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `haven.py` | put the areas together, after the letters in `plans*.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what
@@ -167,7 +172,7 @@ were rendered beforehand, as in [Clay Rally](../rally):
 - **Areas are a kit** of small models, and what is long repeats a small part. All roofs
   repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
   tree again and again. So the city takes 860 tiles, tops included, a house 257,
-  the cave 598, the Gate Road 713, the mountains 780, the castle 768, the Frostmark 801
+  the cave 598, the Gate Road 713, the mountains 780, the castle 768, the frozen lake 642
   and Saltmere 435. More than 860 would leave a Super Nintendo too few for its letters.
   Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
   and hardly any new tiles.

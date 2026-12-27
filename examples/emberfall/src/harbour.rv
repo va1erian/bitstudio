@@ -9,10 +9,10 @@ enum Harbour { Landing, Frostmark }
 let HARBOURS: i16 = 2;
 let HARBOUR_NAMES: [text; 2] = ["Emberfall", "The Frostmark"];
 // Where the party goes ashore.
-let HARBOUR_AREA: [Area; 2] = [Area::Landing, Area::Coast];
+let HARBOUR_AREA: [Area; 2] = [Area::Landing, Area::FrozenPier];
 let HARBOUR_X: [i16; 2] = [16, 9];
-let HARBOUR_Y: [i16; 2] = [19, 21];
-let HARBOUR_DIR: [Dir; 2] = [Dir::Up, Dir::Right];
+let HARBOUR_Y: [i16; 2] = [19, 20];
+let HARBOUR_DIR: [Dir; 2] = [Dir::Up, Dir::Up];
 // From when on one can sail there.
 let HARBOUR_SINCE: [Flag; 2] = [Flag::HasBoat, Flag::HasBoat];
 

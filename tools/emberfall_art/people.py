@@ -35,7 +35,6 @@ def sheets():
         "castle_folk": castle_folk(views[:-1]),
         "chief": walking("chief", views[:-1]),
         "haven_folk": np.vstack([walking(who, views[:-1]) for who in HAVEN_FOLK]),
-        "boat": walking("boat", views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }
 

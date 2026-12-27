@@ -14,7 +14,7 @@ const PLACES: [(Place, Button); 8] = [
     (Place(Area::Mountains, 11, 20), Button::Right),
     (Place(Area::Castle, 3, 25), Button::Right),
     (Place(Area::Cave, 30, 12), Button::Left),
-    (Place(Area::Coast, 25, 19), Button::Left),
+    (Place(Area::Lake, 18, 10), Button::Right),
     (Place(Area::OldShrine, 20, 10), Button::Right),
 ];
 /// A way out of each place, or on from there.
@@ -26,7 +26,7 @@ const WAYS: [(i32, i32); 8] = [
     (14, 21),
     (14, 28),
     (31, 8),
-    (21, 14),
+    (13, 1),
     (8, 1),
 ];
 

@@ -46,7 +46,7 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
           **streets.THINGS, **wayside.THINGS, **rime.THINGS}
-FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
+FILLED = {**room.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "green_ground": functools.partial(ground.land, "green"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **wayside.SURFACES,

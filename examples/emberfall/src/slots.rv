@@ -2,7 +2,7 @@
 
 // What the list calls the place of each crystal.
 let CRYSTAL_NAMES: [text; 8] = [
-    "Hilde's inn", "Bede's inn", "The gate road", "The hermit's hut", "The castle", "The wyrm's cave", "The Frostmark",
+    "Hilde's inn", "Bede's inn", "The gate road", "The hermit's hut", "The castle", "The wyrm's cave", "The frozen lake",
     "The old shrine",
 ];
 

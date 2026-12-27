@@ -2,6 +2,7 @@
 
     W  deep wood      A  fir            n  drift          *  straws       i  dried reeds
     ^  mountain       X  cliff higher than two cells      %  cliff        S  steps
+    _  ledge in a cliff
     I  ice            o  block in the ice, which stops whoever slides
     ~  sea            O  ice that floats in it             j  pier
     b  bowl of a fire L  lamp           s  sign           B  boulder      g  sledge
@@ -13,18 +14,18 @@ from plans import layout
 
 FROZEN_PIER = layout(
     """
-^^^^^XXXXXXXXXXXXXXXXXXXWWWWWWWW
-^^^^^XXXXXXXXXXXXXXXXXXXWWWWWWWW
-^^^^^XXXXXXXXXXXXXXXXXXXWWWWWWWW
-XXXXXXXXXXXXXXXXXXXXXXXXnnnnWWWW
-XXXXXXXXXXXXXXXXXXXXXXXXngnnWWWW
-XXXXXXXXXXXXXXXXXXXXXXXXnnnnWWWW
-XXXXXXXXXXXXXXXXXXXXXXWWnnnnWWWW
-XXX.................A.WW....WWWW
+^^^^^^^^^^^^^^^^^^^^^^^^WWWWWWWW
+^^^^^^^^^^^^^^^^^^^^^^^^WWWWWWWW
+^^^^XXXXXXXXXXXXXXXXXXXXWWWWWWWW
+XXXXXXXXXXXXXXXXX___A_XXWWWWWWWW
+XXXXXXX__A__A_XXXXXXXXXXgggnWWWW
+X___XXXXXXXXXXXXXXXXXXXXnnnnWWWW
+XXXXXXXXXXXXXXXXXXXXXWWWnnnnWWWW
+XXX.................AWWW....WWWW
 XXX..........nn...WWWWWW..WWWWWW
-....nnA....*....A.WWWWWW..WWWWWW
-....B...........................
-........------------------------
+~~..nnA....*....A.WWWWWW..WWWWWW
+~~..B...........................
+~~......------------------------
 ~~~~....------------------------
 ~~~~....--..........iiii...*....
 ~O~~~~..--.L.s.B.*nniiiiA.....A.
@@ -44,11 +45,11 @@ XXX..........nn...WWWWWW..WWWWWW
 
 LAKE = layout(
     """
-WWWWWWWWWWWW.--..WWW..^^^^^^^^^^^^^^^^^^
-WWWWWWWWWWWW.--..WWW..^^^^^^^^^^^^^^^^^^
-WWWWWWWWWWWW.--..WWW..^^^^^^^^^^^^^^^^^^
-WWWWWWWWWWWW.--..WWW..^^^^^^^^^^^^^^^^^^
-WWWWWWWWWWWW.--..WWW..^^^^^^^^^^^^^^^^^^
+WWWWWWWWWWWW.--..WWWWW^^^^^^^^^^^^^^^^^^
+WWWWWWWWWWWW.--..WWWWW^^^^^^^^^^^^^^^^^^
+WWWWWWWWWWWW.--..WWWWW^^^^^^^^^^^^^^^^^^
+WWWWWWWWWWWW.--..WWWWW^^^^^^^^^^^^^^^^^^
+WWWWWWWWWWWW.--..WWWWW^^^^^^^^^^^^^^^^^^
 WWWWWWWWWWWW.--..WWWXXXXXXXXXXXXXXXXXXXX
 WWWWWWWWWWWW.--..WWWXXXXXXXXXXXXXXXXXXXX
 WWWWWWWWWWWW.--..WWWXXXXXXXXXXXXXXXXXXXX

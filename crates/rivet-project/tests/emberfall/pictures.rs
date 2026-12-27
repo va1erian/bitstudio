@@ -102,7 +102,6 @@ fn the_consoles_draw_the_same_areas() {
         ("Castle", 14, 8),
         ("Cave", 31, 8),
         ("Mountains", 22, 9),
-        ("Coast", 37, 10),
         ("Haven", 17, 14),
         ("GateRoad", 22, 14),
         ("TollBridge", 14, 11),
@@ -110,12 +109,17 @@ fn the_consoles_draw_the_same_areas() {
         ("OldShrine", 16, 14),
         ("Landing", 16, 13),
         ("LandingLow", 13, 14),
+        ("FrozenPier", 16, 11),
+        ("Lake", 20, 12),
+        ("Watchtower", 20, 10),
     ];
     for (area, x, y) in places {
         let crystal = format!("place_crystal({}, {y}, none);", x - 3);
         // Some have no crystal, and only the cave has a gate.
         let things = match area {
-            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" => String::new(),
+            "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower" => {
+                String::new()
+            }
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
             _ => crystal,
         };
@@ -123,6 +127,8 @@ fn the_consoles_draw_the_same_areas() {
         let opening = format!(
             "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
+            for (e: Entity, Flake) {{ e.despawn(); }}
+            for (e: Entity, Prowler) {{ e.despawn(); }}
             for (e: Entity, Hover) {{ e.remove(Hover); }}
             for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
         );

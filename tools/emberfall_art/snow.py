@@ -22,7 +22,7 @@ GROUND = {
 # Things on one cell, or on several of the same letter: the render, and its size in cells.
 PLACES = {
     "A": ("snow_fir", 1, 1), "B": ("boulder_snowy", 1, 1), "b": ("cold_bowl", 1, 1), "L": ("cold_lamp", 1, 1),
-    "s": ("sign", 1, 1), "o": ("ice_rock", 1, 1), "O": ("berg", 1, 1), "g": ("sledge", 1, 1),
+    "s": ("sign", 1, 1), "o": ("ice_rock", 1, 1), "O": ("berg", 1, 1), "g": ("sledge", 3, 1),
     "t": ("watch", 6, 5), "C": ("crate", 1, 1), "l": ("barrel", 1, 1),
 }
 # Without a shadow, which would make many more tiles.

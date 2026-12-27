@@ -123,13 +123,23 @@ SOCKET = grid(["................"] * 9 + ["..kkkkkkkkkkkk..", ".kwttttttttttTk."
                                           "...kkTTTTTTkk...", ".....kkkkkk.....", "................"], KEY)
 
 
-def embers():
-    """A cold flame, which the game mirrors to make it flicker, and an empty place for one."""
-    flame = person("flame0")
+def cold_flame(turn):
+    """A flame that belongs to somebody else."""
+    flame = person(f"flame{turn}")
     cold = flame.copy()
     for warm, cool in COOLED.items():
         cold[flame == INDEX[warm]] = INDEX[cool]
-    return np.hstack([cold, SOCKET])
+    return cold
+
+
+def embers():
+    """A cold flame, which the game mirrors to make it flicker, and an empty place for one."""
+    return np.hstack([cold_flame(0), SOCKET])
+
+
+def glimmer():
+    """The light in which foes come closer: a cold flame that burns."""
+    return np.hstack([cold_flame(turn) for turn in range(3)])
 
 
 def strike():

@@ -106,7 +106,7 @@ fn whoever_listens_to_nobody_needs_no_fight() {
 #[test]
 fn a_strong_hero_lifts_the_gate() {
     let might = all_have("Might", 18);
-    let mut bot = weak_party(&format!("{might} enter_area(Area::Cave, 24, 20, Dir::Up);"));
+    let mut bot = weak_party(&format!("{might} enter_area(Area::Cave, 24, 19, Dir::Up);"));
     bot.act_at(bot::GATE, Button::Up);
     assert!(bot.has(GATE_TRIED) && bot.has(bot::GATE_OPEN));
     assert!(!bot.has(bot::CHEST_KEY));

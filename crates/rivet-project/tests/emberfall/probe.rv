@@ -63,7 +63,7 @@ system report {
     log(house as i32);
     log((if leader.has(At) { leader[At].column } else { 0 }) as i32);
     log((if leader.has(At) { leader[At].row } else { 0 }) as i32);
-    log((if leader.has(Walk) { leader[Walk].left as i16 } else { 0 }) as i32);
+    log((if leader.has(Walk) { leader[Walk].left as i16 + stepping as i16 } else { 0 }) as i32);
     log(party.size as i32);
     log(weakest as i32);
     log(lowest as i32);
@@ -71,7 +71,7 @@ system report {
     log((party.size > 0 && standing() == 0) as i32);
 }
 
-// 0 is closed, 1 open, and 2 open with a script on it. Twelve cells share a
+// 0 is closed, 1 open, 2 open with a script on it, and 3 ice. Twelve cells share a
 // number, because a frame can only log so many lines; what is beyond the last
 // column of an area is closed.
 fn report_cells() {
@@ -93,6 +93,7 @@ fn cell_kind(x: i16, y: i16) -> i32 {
     for (at: At, Solid, !Wander) {
         if at.column == x && at.row == y { return 0; }
     }
+    if block_at(x, y) == Ground::Ice { return 3; }
     for (at: At, tread: Tread) {
         if covers(at.column, at.row, tread.wide, tread.high, x, y) { return 2; }
     }

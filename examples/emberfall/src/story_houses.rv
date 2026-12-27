@@ -79,7 +79,11 @@ fn wake_up() {
 
 // The inn of Haven is nearer to these.
 fn beyond_the_sea() -> bool {
-    here == Area::Coast || here == Area::Haven || here == Area::House && house >= HAVEN_HOUSES
+    match here {
+        Area::Haven | Area::FrozenPier | Area::Lake | Area::Watchtower | Area::Cellar => true,
+        Area::House => house >= HAVEN_HOUSES,
+        _ => false,
+    }
 }
 
 fn after_waking() {
