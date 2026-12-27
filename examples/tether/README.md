@@ -40,8 +40,9 @@ door and tells the seconds it took.
 
 | Room | What is new | File |
 |---|---|---|
-| The last swing | the moon hangs on the same hook | `last.rv` |
-| Two hands | the robot at one end of the cable and Splice at the other. B is the robot's hand, C that of Splice | `hands.rv` |
+| The weight | something heavy swings with the robot, until it comes loose | `weight.rv`, `last.rv` |
+| The last swing | the same with the moon, and without a word | `last.rv` |
+| Two hands | the robot at one end of the cable and Splice at the other. B catches a ring with whoever swings, and A throws both | `hands.rv` |
 | The bowstring | C ties the cable to the ground, and lets it out until the feet are there. Whoever falls on it is thrown | `tied.rv` |
 | Trolleys | a hook that rolls, and keeps its speed | `rides.rv` |
 | Kites | they rise with somebody on them, and sink without | `rides.rv` |

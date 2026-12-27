@@ -13,7 +13,8 @@ use seen::{letters, wait_for};
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tether");
 /// Buttons for each room, in the order of `ROOMS` in `src/rooms.rv`. The first frame is the
 /// first in which the room is seen.
-const RUNS: [&str; 7] = [
+const RUNS: [&str; 8] = [
+    include_str!("tether/rooms/weight.keys"),
     include_str!("tether/rooms/last.keys"),
     include_str!("tether/rooms/hands.keys"),
     include_str!("tether/rooms/bow.keys"),

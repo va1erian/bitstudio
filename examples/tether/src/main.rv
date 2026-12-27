@@ -35,11 +35,12 @@ let LEVEL = map("maps/level.map");
 // The rooms without pictures: their cells, the moon, Splice, and what one hooks there.
 let GREY = tiles("gfx/grey.png");
 let MOON = tiles("gfx/moon.png");
+let WEIGHT = tiles("gfx/weight.png");
 let SPLICE = image("gfx/splice.png", 32, 32);
 let PARTS = image("gfx/parts.png", 16, 16);
 
 let IN_CITY = stage(LAND, CITY);
-let IN_ROOMS = stage(GREY, MOON, SPLICE, PARTS);
+let IN_ROOMS = stage(GREY, MOON, WEIGHT, SPLICE, PARTS);
 
 let DUSK: gradient = gradient(0, color(36, 36, 87), 90, color(116, 52, 116), 150, color(206, 87, 87), 223, color(255, 172, 87));
 

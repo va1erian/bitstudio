@@ -52,9 +52,11 @@ fn kite(x: i16, y: i16, far: i16 = 100) { add_ride(RideKind::Kite, x, y, y, far)
 fn lamp(x: i16, y: i16) { add_ride(RideKind::Lamp, x, y, x, 0); }
 
 @place(always, PARTS, 4, -8, -8)
-fn ring(x: i16, y: i16) {
-    add_ride(RideKind::Ring, x, y, x, 0);
+fn ring(x: i16, y: i16, falls: u8 = 0) {
+    add_ride(RideKind::Ring, x, y, x, y);
     moon.there = true;
+    moon.falls = falls == 1;
+    if moon.falls { close_lid(); }
 }
 
 // Whether the hook that flies meets one of them, and then holds on to it.
@@ -79,7 +81,10 @@ fn move_rides() {
         match ride_kind[i] {
             RideKind::Trolley => roll(i, held),
             RideKind::Kite => fly_kite(i, held),
-            RideKind::Ring => ride_x[i] = ride_home[i] as fix + moon.x,
+            RideKind::Ring => {
+                ride_x[i] = ride_home[i] as fix + moon.x;
+                ride_y[i] = ride_far[i] as fix + moon.y;
+            }
             RideKind::Lamp => {}
         }
         if held { carry(i); }
@@ -156,7 +161,7 @@ fn show_rides() {
             RideKind::Trolley => 0,
             RideKind::Kite => 1,
             RideKind::Lamp => if cable.ride == i { 3 } else { 2 },
-            RideKind::Ring => 4,
+            RideKind::Ring => if moon.glows { 7 } else { 4 },
         };
         screen.draw(PARTS, look, x, y, 0);
     }

@@ -1,6 +1,7 @@
-// The last swing: the moon hangs in its ring, and the robot from the moon. He swings, and it
-// swings the other way, a little more each time. Whoever lets go at speed near the lowest
-// point lets the moon go as well.
+// Something huge that hangs from a ring, and the robot from the same ring: the moon, or the
+// weight of the room before it. He swings, and it swings the other way, a little more each
+// time. Whoever lets go at speed near the lowest point, where the ring glows, lets it go as
+// well. At any other moment it lurches, and comes back.
 
 // The tiles of its picture.
 let MOON_WIDE: i16 = 24;
@@ -8,88 +9,116 @@ let MOON_HIGH: i16 = 9;
 // After so many good swings it goes as far as it can.
 let SWINGS: u8 = 5;
 // How many pixels aside for each of them.
-let SWELL: fix = 7.0;
+let SWELL: fix = 9.0;
 // How fast one has to be at the lowest point for a good one, and how near it to let go.
-let GOOD: fix = 2.4;
-let LOWEST: fix = 0.42;
-// After so many tries a note tells the right moment.
-let PATIENCE: u8 = 4;
+let GOOD: fix = 2.0;
+let LOWEST: fix = 0.6;
+// How far it lurches when somebody lets go too early, and how it comes to rest again.
+let LURCH: fix = 1.0;
+let MOST_LURCH: fix = 6.0;
+let BACK: fix = 0.02;
+let RESTS: fix = 0.04;
 
 struct Moon {
     there: bool = false,
-    // How far aside it is, and how fast.
+    // It is the weight, which falls. The moon goes aside.
+    falls: bool = false,
+    // How far aside it is, how far down, and how fast it goes there.
     x: fix = 0.0,
+    y: fix = 0.0,
     dx: fix = 0.0,
+    dy: fix = 0.0,
     swings: u8 = 0,
-    tries: u8 = 0,
     // On which side of it the robot was, and whether he held on.
     right: bool = false,
     held: bool = false,
+    // Now is the moment.
+    glows: bool = false,
     gone: bool = false,
 }
 let mut moon = Moon {};
 
-// In its place, with nobody hanging from it. `there` is set by the ring of a room.
+// In its place, with nobody hanging from it. The ring of a room sets `there` and `falls`.
 fn calm_moon() {
     moon.there = false;
+    moon.falls = false;
     moon.x = 0.0;
+    moon.y = 0.0;
     moon.dx = 0.0;
+    moon.dy = 0.0;
     moon.swings = 0;
-    moon.tries = 0;
     moon.held = false;
+    moon.glows = false;
     moon.gone = false;
 }
 
 fn move_moon() {
     if moon.gone {
-        moon.dx += moon.dx * 0.02;
-        moon.x += moon.dx;
-        if game.time > 200 { finish_room(); }
+        if moon.falls { fall_down(); } else { go_away(); }
         return;
     }
     let held = cable.ride != NO_RIDE;
-    if held && !stands() {
-        count_swing();
-    } else if moon.held && !held {
-        let_moon_go();
-    } else if !held {
-        moon.swings = 0;
+    let swings = held && !stands();
+    if swings { count_swing(); }
+    // The hand opened.
+    if moon.held && !held {
+        if moon.glows { let_moon_go(); } else { lurch(); }
     }
+    if !held { moon.swings = 0; }
     moon.held = held;
-    let goal = if held { cable.ahead_x * -SWELL * moon.swings as fix } else { 0.0 };
-    moon.dx = (goal - moon.x) * 0.125;
+    moon.glows = swings && moon.swings >= SWINGS - 1 && cable.ahead_x.abs() < LOWEST && robot.dx.abs() > GOOD;
+    if held {
+        moon.dx = (cable.ahead_x * -SWELL * moon.swings as fix - moon.x) * 0.125;
+    } else if !moon.gone {
+        moon.dx -= moon.x * BACK + moon.dx * RESTS;
+    }
     moon.x += moon.dx;
 }
 
+// It creaks each time, and sparks once it is about to come loose.
 fn count_swing() {
     let right = cable.ahead_x > 0.0;
     if right == moon.right { return; }
     moon.right = right;
     if robot.dx.abs() < GOOD { return; }
-    if moon.swings < SWINGS {
-        moon.swings += 1;
-    } else if moon.tries >= PATIENCE {
-        say(CLANK);
-    }
+    say(CLANK);
+    if moon.swings >= SWINGS - 2 { burst(cable.x as i16, cable.y as i16); }
+    if moon.swings < SWINGS { moon.swings += 1; }
 }
 
-// The hand opened. Nothing is said if it was the wrong moment.
+fn lurch() {
+    moon.dx = (robot.dx * -LURCH * moon.swings as fix).clamp(-MOST_LURCH, MOST_LURCH);
+    if moon.swings > 1 { say(CLANK); }
+}
+
 fn let_moon_go() {
-    moon.tries = (moon.tries + 1).min(PATIENCE);
-    if moon.swings >= SWINGS - 1 && cable.ahead_x.abs() < LOWEST && robot.dx.abs() > GOOD {
-        moon.gone = true;
-        moon.dx = if robot.dx > 0.0 { -1.6 } else { 1.6 };
-        game.time = 0;
-        stop_music();
-        say(SAVED_CELL);
-    } else {
-        moon.swings = 0;
+    moon.gone = true;
+    burst(cable.x as i16, cable.y as i16);
+    if moon.falls {
+        moon.dx = 0.0;
+        say(CLANK);
+        return;
     }
+    moon.dx = if robot.dx > 0.0 { -1.6 } else { 1.6 };
+    game.time = 0;
+    stop_music();
+    say(SAVED_CELL);
+}
+
+// Over the edge of the picture.
+fn go_away() {
+    moon.dx += moon.dx * 0.02;
+    moon.x += moon.dx;
+    if game.time > 200 { finish_room(); }
 }
 
 // On `back`, which is behind everything: its middle is that of the sheet.
 fn paint_moon() {
     back.clear();
+    if moon.falls {
+        paint_weight();
+        return;
+    }
     for y in 0..MOON_HIGH {
         for x in 0..MOON_WIDE { back.put(x + 32 - MOON_WIDE / 2, y, MOON.at(y * MOON_WIDE + x)); }
     }
@@ -101,5 +130,5 @@ fn show_splice() { screen.draw(SPLICE, 0, home.x - 40 - view.x, home.y - 28 - vi
 fn scroll_moon() {
     // Far aside, it would come back on the other side of the playfield.
     let aside = (moon.x as i16).clamp(-256, 256);
-    back.scroll(view.x + 256 - level.wide / 2 - aside, view.y - 32);
+    back.scroll(view.x + 256 - level.wide / 2 - aside, view.y - 32 - moon.y as i16);
 }

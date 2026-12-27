@@ -130,26 +130,27 @@ Each of these can turn out badly, so a room without pictures answers it before a
 |---|---|---|
 | Time: 25% to spare in today's level | on a Super Nintendo, in the worst frame | **answered:** [29%](#where-the-time-went) |
 | **How long is a section, really?** | somebody who knows it does today's level in 30 to 40 seconds | the number of sections changes. There is room: 90 would be 46000 blocks |
-| **The last swing**, first as a picture and then as a room | five of five say what holds what, and let go within three minutes, and nobody was told | the robot's hand opens a little at the right moment |
-| The bowstring | after five minutes people aim with it | it throws straight up, and is a better jump |
-| A hook in something that moves | it feels the same on a trolley, and a kite gives its speed when one leaves it | trolleys stop while somebody swings |
-| Splice's hand on C, after half an hour in which C tied | nobody ties by mistake in the second room | it opens by itself, on a rhythm one can see |
+| **The last swing**, first as a picture and then as a room | five of five say what holds what, and let go within three minutes, and nobody was told | the robot's hand opens a little at the right moment. **The first person did not know what to do:** [changed](#what-a-person-said), and to be tried again |
+| The bowstring | after five minutes people aim with it | it throws straight up, and is a better jump. **It stays,** and is the best of them |
+| A hook in something that moves | it feels the same on a trolley, and a kite gives its speed when one leaves it | trolleys stop while somebody swings. **Both stay** |
+| Splice's hand on C, after half an hour in which C tied | nobody ties by mistake in the second room | **answered:** C was too hard on a controller. The hand opens by itself when the other one has hold |
 | Tall sections, in a fall | no row is seen late at 4 pixels a frame | they are cut into rooms. **Answered:** none is late at 6.5, the fastest there is |
-| Lamps: how dark | one finds the robot at once, and not the way | the stage is painted darker, and not dimmed |
+| Lamps: how dark | one finds the robot at once, and not the way | the stage is painted darker, and not dimmed. **They stay** |
 
 The last swing is tried **before world 1 is built.** Everything leads there. If it does not work, this is
 another game.
 
 ### The rooms
 
-The first seven are [in the game](../README.md#rooms-without-pictures), behind C on the title. A search over buttons found a way
-through six of them. It did not find the shot over the bowstring's gap by itself: that one is aimed by
+Eight are [in the game](../README.md#rooms-without-pictures), behind C on the title. A search over buttons found a way
+through seven of them. It did not find the shot over the bowstring's gap by itself: that one is aimed by
 hand, and the search went on from there. So they **can be done**, which says nothing yet about whether they are **fun**. That takes people.
 
 | Room | Seconds it takes with buttons that were searched for | Worst frame, Mega Drive | Super Nintendo |
 |---|---|---|---|
-| The last swing | 8 | 50% | 49% |
-| Two hands | 15 | 55% | 59% |
+| The weight | 7 | 52% | 54% |
+| The last swing | 7 | 50% | 51% |
+| Two hands | 12 | 53% | 58% |
 | The bowstring | 14 | 62% | 58% |
 | Trolleys | 11 | 58% | 60% |
 | Kites | 5 | 64% | 70% |
@@ -172,7 +173,18 @@ What making them has shown:
 - **A row of a tall section is mostly there already.** It takes the place of the one 32 rows away, and only cells that differ are
   drawn. That brought the worst frame of the shaft from 77% to 73%.
 
-**Not tried yet,** and next, together with whatever people say about these: crates and gates that are pulled, tide and buoy, the snare
+### What a person said
+
+The first person to play them, on a controller, liked all but the first two, and **the bowstring best.**
+
+| Room | What was wrong | What was done |
+|---|---|---|
+| The last swing | it was not clear what to do with the moon. The room stood alone, though the plan has a lesson before it, and who let go at the wrong moment saw nothing happen | the lesson is a room now: a weight over a lid, with the door in sight. The moon creaks, its ring glows at the right moment, and it lurches when somebody lets go too early |
+| Two hands | it works, but is very hard. On a controller B is on the right and C on the left, and to change hands one had to hold both | one button at a time. A hand reaches 10 pixels, not 7. It comes late in the game, as it was planned |
+
+That person knows by now that there is something to find, so the last swing also needs somebody who does not.
+
+**Not tried yet,** and next: crates and gates that are pulled, tide and buoy, the snare
 with walkers, rotten beams, drums, counterweights, the short cable, loose roofs, the pull, thin air over a shaft, and the race.
 
 ### The first time by a person
@@ -220,7 +232,7 @@ Each step ends with a game that can be played from its start to a real end.
 |---|---|---|
 | **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down), and [the first time](#the-first-time-by-a-person) too |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start | today's level plays on the new grid, with 25% to spare on all machines. [It does](#where-the-time-went) |
-| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [Seven rooms](#the-rooms) are there and wait for people |
+| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [Eight rooms](#the-rooms) are there. Five ideas [stay](#what-a-person-said), and two were changed and wait to be tried again |
 | **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
 | **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through |
 | **5. World 2** | as good as the game is going to be, boss, song and scene included | its cost is known, and the plan is corrected |
@@ -257,7 +269,7 @@ No file reaches 500 lines.
 | `levels.rv` | the 20 levels: their sections, songs, pars and lines |
 | `scenes.rv`, `calls.rv` | the pictures between worlds; the beacons |
 | `map.rv`, `keep.rv`, `run.rv` | the map, saving, the clock |
-| `last.rv` | the last swing, and the fall |
+| `last.rv`, `weight.rv` | the last swing and its lesson, and the fall |
 
 `layout.rv` and the level in `layout.py` go.
 

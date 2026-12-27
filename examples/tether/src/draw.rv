@@ -30,7 +30,7 @@ system show if shows_level() {
         }
         if tied.on { show_tied(); }
     }
-    if moon.there { show_splice(); }
+    if moon.there && !moon.falls { show_splice(); }
     if rides > 0 { show_rides(); }
     show_things();
 }

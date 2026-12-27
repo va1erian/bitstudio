@@ -2,7 +2,8 @@
 // design/production.md. What is no fun goes, and so does all of this once its ideas are in
 // levels.
 
-let ROOMS: u8 = 7;
+let ROOMS: u8 = 8;
+let WEIGHT_MAP = map("maps/rooms/weight.map");
 let LAST_MAP = map("maps/rooms/last.map");
 let HANDS_MAP = map("maps/rooms/hands.map");
 let BOW_MAP = map("maps/rooms/bow.map");
@@ -10,24 +11,25 @@ let TROLLEYS_MAP = map("maps/rooms/trolleys.map");
 let KITES_MAP = map("maps/rooms/kites.map");
 let SHAFT_MAP = map("maps/rooms/shaft.map");
 let LAMPS_MAP = map("maps/rooms/lamps.map");
-let ROOM_MAPS: [map; 7] = [
-    LAST_MAP, HANDS_MAP, BOW_MAP, TROLLEYS_MAP, KITES_MAP, SHAFT_MAP, LAMPS_MAP,
+let ROOM_MAPS: [map; 8] = [
+    WEIGHT_MAP, LAST_MAP, HANDS_MAP, BOW_MAP, TROLLEYS_MAP, KITES_MAP, SHAFT_MAP, LAMPS_MAP,
 ];
-let ROOM_NAMES: [text; 7] = [
-    "THE LAST SWING", "TWO HANDS", "THE BOWSTRING", "TROLLEYS", "KITES", "THE SHAFT", "LAMPS",
+let ROOM_NAMES: [text; 8] = [
+    "THE WEIGHT", "THE LAST SWING", "TWO HANDS", "THE BOWSTRING", "TROLLEYS", "KITES", "THE SHAFT", "LAMPS",
 ];
 // Two lines each, of at most 30 letters.
-let ROOM_WORDS: [text; 14] = [
+let ROOM_WORDS: [text; 16] = [
+    "THE WEIGHT CAN BREAK THE LID.", "SWING IT LOOSE",
     "", "",
-    "B HOLDS THE ROBOT, C SPLICE.", "HOLD, SWING, AND CHANGE HANDS",
+    "B CATCHES THE NEXT RING.", "A THROWS YOU BOTH",
     "C TIES THE CABLE DOWN.", "THEN FALL ON IT",
     "THE HOOK TRAVELS", "",
     "THEY RISE WITH YOU", "AND SINK WITHOUT YOU",
     "UP, AND THEN DOWN", "",
     "IT IS LIGHT AS LONG", "AS YOU HOLD ON",
 ];
-let ROOM_WEIGHT: [fix; 7] = [GRAVITY, 0.11, GRAVITY, GRAVITY, GRAVITY, GRAVITY, GRAVITY];
-let ROOM_WIND: [fix; 7] = [0.0, 0.0, 0.0, 0.0, 0.03, 0.0, 0.0];
+let ROOM_WEIGHT: [fix; 8] = [GRAVITY, GRAVITY, 0.11, GRAVITY, GRAVITY, GRAVITY, GRAVITY, GRAVITY];
+let ROOM_WIND: [fix; 8] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.03, 0.0, 0.0];
 
 // The number of the room that is chosen in the list, from 0 on.
 let mut chosen: u8 = 0;
@@ -64,7 +66,7 @@ fn list_rooms() {
     let left = screen.width / 16 - 10;
     front.text(left, 4, "ROOMS WITHOUT PICTURES");
     for i in 0..ROOMS { front.text(left + 2, 8 + i as i16 * 2, ROOM_NAMES[i]); }
-    front.text(left, 24, "A  GO IN      START  OUT");
+    front.text(left, 25, "A  GO IN      START  OUT");
     point_at_room();
     screen.fade(15);
 }
@@ -119,7 +121,8 @@ fn paint_dots() {
 
 fn write_words() {
     let x = (view.x >> 3) + 1;
-    let y = (view.y >> 3) + 4;
+    // Below the weight, if there is one.
+    let y = (view.y >> 3) + (if moon.falls { 8 } else { 4 });
     view.words = y;
     front.text(x, y, ROOM_WORDS[chosen * 2]);
     front.text(x, y + 2, ROOM_WORDS[chosen * 2 + 1]);
@@ -139,7 +142,7 @@ fn tell_time() {
     drop_cable();
     screen.fade(15);
     let x = (view.x >> 3) + screen.width / 16;
-    let y = (view.y >> 3) + 11;
+    let y = (view.y >> 3) + 13;
     front.text(x - 6, y, "SECONDS");
     front.number(x + 4, y, game.clock / 60, 3);
     wait(30);

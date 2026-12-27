@@ -1,6 +1,6 @@
-// Two hands: the robot and Splice at the two ends of one cable. B is the robot's hand and C
-// that of Splice. A hand that is closed holds on to the first peg it meets, and the other
-// one swings from it.
+// Two hands: the robot and Splice at the two ends of one cable. One holds on to a peg, and
+// the other one swings from it. B is for whoever swings: they catch the first peg they meet,
+// and the other hand opens by itself. A opens it without that, and throws both.
 
 // The longest and the shortest cable between them.
 let APART: fix = 88.0;
@@ -8,7 +8,9 @@ let TOGETHER: fix = 28.0;
 // How long it is at first.
 let BEGIN: fix = 56.0;
 // How far from the middle of a hand a peg is still in it.
-let GRASP: i16 = 7;
+let GRASP: i16 = 10;
+// How far aside one has to be to catch the same peg again.
+let AWAY: fix = 24.0;
 // The number of a cell with a peg.
 let PEG: i16 = 1;
 // What the buttons add to the speed of whoever swings, and in free flight.
@@ -25,8 +27,11 @@ struct Pair {
     // Who holds on.
     robot: bool = false,
     splice: bool = false,
-    // The robot holds on by itself until its button is pressed for the first time.
-    begun: bool = false,
+    // B was pressed, and nobody has caught anything since.
+    grabs: bool = false,
+    // The peg that was left last. It counts again once whoever swings is away from it.
+    left_x: fix = 0.0,
+    left_y: fix = 0.0,
     long: fix = BEGIN,
 }
 let mut pair = Pair {};
@@ -39,14 +44,18 @@ fn begin_pair() {
     pair.dy = 0.0;
     pair.robot = true;
     pair.splice = false;
-    pair.begun = false;
+    pair.grabs = false;
+    pair.left_x = -99.0;
     pair.long = BEGIN;
 }
 
 fn move_pair() {
-    if pad.pressed.b { pair.begun = true; }
-    if pair.robot && pair.begun && !pad.b { open_hand(); pair.robot = false; }
-    if pair.splice && !pad.c { open_hand(); pair.splice = false; }
+    if pad.pressed.b { pair.grabs = true; } else if !pad.b { pair.grabs = false; }
+    if pad.pressed.a && (pair.robot || pair.splice) {
+        say(HOP);
+        pair.robot = false;
+        pair.splice = false;
+    }
     if pad.up { pair.long = (pair.long - REEL_IN).max(TOGETHER); }
     if pad.down { pair.long = (pair.long + REEL_IN).min(APART); }
 
@@ -65,30 +74,43 @@ fn move_pair() {
         pair.y += pair.dy;
     }
     hold_together();
+    forget_peg();
     if way != 0.0 { robot.left = pad.left; }
-    if pad.b && pair.begun && !pair.robot && find_peg(robot.x, robot.y - HAND) {
-        pair.robot = true;
-        robot.x = peg.x;
-        robot.y = peg.y + HAND;
-        close_hand();
-        robot.dx = 0.0;
-        robot.dy = 0.0;
-    }
-    if pad.c && !pair.splice && find_peg(pair.x, pair.y) {
-        pair.splice = true;
-        pair.x = peg.x;
-        pair.y = peg.y;
-        close_hand();
-        pair.dx = 0.0;
-        pair.dy = 0.0;
-    }
+    if pair.grabs { catch_peg(); }
     robot.air = 60;
     if robot.y.max(pair.y) > (level.high - 12) as fix { fall(); }
 }
 
-fn open_hand() { say(HOP); }
+// Whoever has a free hand at a peg holds on to it, and the other one lets go.
+fn catch_peg() {
+    if !pair.robot && find_peg(robot.x, robot.y - HAND) {
+        leave_peg(pair.x, pair.y);
+        pair.robot = true;
+        pair.splice = false;
+        robot.x = peg.x;
+        robot.y = peg.y + HAND;
+        robot.dx = 0.0;
+        robot.dy = 0.0;
+    } else if !pair.splice && find_peg(pair.x, pair.y) {
+        leave_peg(robot.x, robot.y - HAND);
+        pair.splice = true;
+        pair.robot = false;
+        pair.x = peg.x;
+        pair.y = peg.y;
+        pair.dx = 0.0;
+        pair.dy = 0.0;
+    }
+}
 
-fn close_hand() {
+fn forget_peg() {
+    let x = if pair.robot { pair.x } else { robot.x };
+    if (x - pair.left_x).abs() > AWAY { pair.left_x = -99.0; }
+}
+
+fn leave_peg(x: fix, y: fix) {
+    pair.left_x = x;
+    pair.left_y = y;
+    pair.grabs = false;
     say(CLAMP);
     burst(peg.x as i16, peg.y as i16);
 }
@@ -138,7 +160,7 @@ fn is_peg(x: i16, y: i16) -> bool {
     if ground_at(x, y) != PEG { return false; }
     peg.x = ((x & -16) + 8) as fix;
     peg.y = ((y & -16) + 8) as fix;
-    true
+    peg.x != pair.left_x || peg.y != pair.left_y
 }
 
 fn show_pair() {
