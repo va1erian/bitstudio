@@ -23,11 +23,12 @@ const MIN_SIZE: usize = 0x2_0000;
 /// The save memory in KiB, whose logarithm the header has.
 const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
 
-const PARTS: [&str; 11] = [
+const PARTS: [&str; 12] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
     include_str!("runtime/video.s"),
+    include_str!("runtime/cells.s"),
     include_str!("runtime/letters.s"),
     include_str!("runtime/canvas.s"),
     include_str!("runtime/shapes.s"),
