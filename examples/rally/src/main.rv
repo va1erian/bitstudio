@@ -79,7 +79,9 @@ fn show_title() {
     let mut waited: u16 = 0;
     while !any_pressed() && waited < PATIENCE {
         if pad.pressed.left || pad.pressed.right {
-            track.number = if track.number + 1 == WORLDS.len() { 0 } else { track.number + 1 };
+            // One back is as many ahead as there are others.
+            track.number += if pad.pressed.left { WORLDS.len() - 1 } else { 1 };
+            if track.number >= WORLDS.len() { track.number -= WORLDS.len(); }
             show_track();
             waited = 0;
         }
