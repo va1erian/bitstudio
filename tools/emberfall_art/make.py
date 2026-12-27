@@ -38,6 +38,7 @@ import people
 import scenery
 import snow
 import space
+import strait
 import swatch
 import title
 import ui
@@ -125,8 +126,9 @@ def main():
              "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
     atlas.save_atlas()
+    strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}
-    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
+    for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **strait.sprites(), **scenes}.items():
         save(sheet, f"{name}.png")
 
 

@@ -5,6 +5,8 @@
 mod atlas;
 #[path = "emberfall/balance.rs"]
 mod balance;
+#[path = "emberfall/bells.rs"]
+mod bells;
 #[path = "emberfall/bot.rs"]
 mod bot;
 #[path = "emberfall/brightholm.rs"]
@@ -176,6 +178,11 @@ fn a_party_can_sail_away() {
     bot.sail_away();
     bot.act_at(bot::KEEPER, Button::Up);
     assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    bot.act_at(bot::JORUN, Button::Left);
+    assert!(
+        bot.has(bot::flag("HeardOfCities")),
+        "the boy is still out there"
+    );
     bot.sail_home();
 }
 

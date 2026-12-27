@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 6;
+let SAVE_VERSION: u8 = 7;
 
 // ---- The crystals ----
 

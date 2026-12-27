@@ -55,7 +55,7 @@ VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
 # Those who never leave their place: their steps are the pictures in which they stand.
 STILL = ("chief", "captain", "steward", "gambler", "smith", "orsola", "quill", "mirren", "cousin", "tobb")
-HAVEN_FOLK = ("oona", "fisher", "child")
+HAVEN_FOLK = ("oona", "fisher", "child", "eskil")
 DEN_FOLK = ("gambler", "smith", "sailor")
 # Those in the streets of Brightholm, and those in its houses.
 BRIGHT_FOLK = ("tobb", "promenader", "ninepence")
@@ -81,6 +81,8 @@ CAMP = [(who, turn, nods) for who, turn in (("knight", SIDEWAYS), ("mage", SIDEW
 # Things that are drawn as people are, because a sprite has one palette: the size of
 # the picture, and where in it they stand.
 PROPS = {
+    **{f"bell{turn}": ((32, 32), (16, 28)) for turn in range(3)},
+    **{f"castaway{turn}": ((32, 32), (15, 25)) for turn in range(2)},
     "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
     "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)),
     **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},

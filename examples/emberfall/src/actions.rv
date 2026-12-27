@@ -35,6 +35,8 @@ enum Flag {
     LightChosen, LightUpper, LightLower, MapSeen, LetterRead,
     MirrorTurned, MirrenThanks, JackdawBeaten, EmptyHouseSeen,
     ChestLamp, ChestBright1, ChestBright2, ChestRoad1, ChestRoad2,
+    // Chapter 3: Jorun's son is ashore.
+    BoyHome,
 }
 
 // Room for every `Flag`.

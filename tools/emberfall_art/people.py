@@ -14,6 +14,8 @@ ROBED = ("mage",)
 
 # Who is never seen from behind, for the same reason.
 FACING = ("lamplighter",)
+# Who only ever looks at us.
+OF_ONE_LOOK = ("eskil",)
 
 
 def walking(who, views):
@@ -23,6 +25,8 @@ def walking(who, views):
         shown = [view.removesuffix("_step") for view in shown]
     if who in FACING:
         shown = [view.replace("back", "front") for view in shown]
+    if who in OF_ONE_LOOK:
+        shown = ["front"] * len(views)
     return np.hstack([person(f"{who}-{view}") for view in shown])
 
 
