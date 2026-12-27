@@ -182,7 +182,8 @@ impl Document {
     }
 
     /// Puts the thing at `index` at `x`, `y`. Moves of it in a row are one
-    /// step, so that a long way by the arrow keys does not use up the history.
+    /// step, by drag or arrow key, so that placing something with care does
+    /// not use up the history.
     pub fn move_thing(&mut self, index: usize, x: i16, y: i16) {
         self.change_things(Some((index, Run::Moving)), |things| {
             if let Some(thing) = things.get_mut(index) {

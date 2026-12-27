@@ -5,8 +5,8 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use bitstudio_editors::map::Tool;
 use bitstudio_editors::MapMsg;
+use bitstudio_editors::map::Tool;
 use common::driver::{Driver, drive, saved_map};
 use common::{Scratch, project};
 use xui_core::Theme;
@@ -132,20 +132,24 @@ fn a_run_back_to_where_it_began_leaves_no_step() {
 }
 
 #[test]
-fn each_drag_is_a_step_and_moves_after_it_are_another() {
+fn drags_and_arrow_keys_that_follow_each_other_are_one_step() {
     let scratch = with_code("history-drag");
     let root = scratch.0.clone();
     drive(&scratch.0, Theme::light(), None, move |driver| {
         two_things(driver);
         press(driver, Key::RIGHT, 1);
-        let (from, to) = (driver.spot(128, 40), driver.spot(160, 40));
-        driver.drag(MouseButton::Left, from, to);
+        for (from, to) in [(128, 160), (160, 200)] {
+            let (from, to) = (driver.spot(from, 40), driver.spot(to, 40));
+            driver.drag(MouseButton::Left, from, to);
+        }
         press(driver, Key::RIGHT, 2);
         undo(driver);
-        assert_eq!(places(driver, &root), ["40", "160"]);
-        undo(driver);
-        assert_eq!(places(driver, &root), ["40", "128"]);
-        undo(driver);
         assert_eq!(places(driver, &root), ["40", "120"]);
+        // Dragging the other thing is a step of its own.
+        driver.send(MapMsg::Redo);
+        let (from, to) = (driver.spot(40, 40), driver.spot(80, 40));
+        driver.drag(MouseButton::Left, from, to);
+        undo(driver);
+        assert_eq!(places(driver, &root), ["40", "216"]);
     });
 }

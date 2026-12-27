@@ -137,15 +137,15 @@ impl Placing {
         }
     }
 
-    /// The button came up: a thing that moved is put down as one step.
+    /// The button came up: a thing that moved is put down, as part of the same
+    /// step as its moves just before.
     pub fn release(&mut self, document: &mut Document) {
         let Some((_, (x, y))) = self.drag.take() else {
             return;
         };
         if let Some(index) = self.selected(document.map()) {
-            document.edit_thing(index, None, |thing| {
-                (thing.x, thing.y) = (x as i16, y as i16);
-            });
+            self.settle(document);
+            document.move_thing(index, x as i16, y as i16);
         }
     }
 
