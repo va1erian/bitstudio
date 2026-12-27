@@ -39,7 +39,9 @@ fn routine(op: HalOp) -> Option<&'static str> {
         | HalOp::Light
         | HalOp::Backdrop
         | HalOp::Fog
-        | HalOp::Picture => return None,
+        | HalOp::Picture
+        | HalOp::Lamp
+        | HalOp::Glow => return None,
     })
 }
 

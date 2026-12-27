@@ -18,6 +18,18 @@ operations!(
         Nccs = "nccs", 0x4B08_041B;
         /// A colour on its way to another.
         Dpcs = "dpcs", 0x4A78_0010;
+        /// The light that falls on a face.
+        Ncs = "ncs", 0x4AC8_041E;
+        /// A colour in the light that is in the registers for results.
+        Dcpl = "dcpl", 0x4A68_0029;
+        /// Adds a multiple of the results to what they were, and leaves none below 0.
+        Gpl = "gpl", 0x4BA8_043E;
+        /// `MVMVA` of the first point with the matrix of the lights and what is added to
+        /// their colours: how much there is of three lights.
+        Lights = "lights", 0x4A4A_2012;
+        /// `MVMVA` of the results with the matrix of the colours, without a shift: how much
+        /// light three lights make together.
+        Colors = "colors", 0x4A45_E012;
     }
 );
 

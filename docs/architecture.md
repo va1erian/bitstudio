@@ -84,6 +84,11 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 (`near.rs` and `near.s`), so that it bends less. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
+**Lamps are light for the next mesh.** `HalOp::Lamp` gives one to its corners, as the mesh sees it, and `HalOp::Glow` a second
+light to all of it. The prelude decides who gets which (`prelude/space/lamps.rv`): the corners of what a level puts
+are close together and stay where they are, and those of a figure are not worth the time. The numbers are in
+`rivet-raster/src/lamp.rs` and `rivet-ps1/runtime/lamps.s`, and `tests/conformance/lamps.rs` compares them.
+
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
@@ -515,7 +520,7 @@ is run or exported otherwise is the same with and without a debugger.
   by the rule of the prelude, for things that have not moved.
 - **The level editor** draws with `rivet-raster`, the same code that draws the PC's
   games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
-  fog. So its count of the list of faces is that of a game. `level/` is the editor without
+  fog. So its count of the list of faces is that of a game, but for lamps, which only a game has. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
 

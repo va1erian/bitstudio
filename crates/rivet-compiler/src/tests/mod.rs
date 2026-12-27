@@ -6,6 +6,7 @@ mod debug;
 mod declarations;
 mod errors;
 mod instruments;
+mod lamps;
 mod levels;
 mod limits;
 mod listing;

@@ -41,7 +41,7 @@ pub fn load<'a>(
         }
     }
     constants(cx, &meshes);
-    levels.finish(cx);
+    levels.finish(cx, meshes.shapes.meshes.len());
     if options.canvas.is_some() {
         let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
     }

@@ -33,5 +33,6 @@ fn __draw() {
         __board(board.texture, board.frame, pos.at, board.size, board.tint);
     }
     __shine();
+    __lamps = 0;
 }
 

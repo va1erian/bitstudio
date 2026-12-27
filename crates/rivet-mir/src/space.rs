@@ -51,6 +51,12 @@ pub const LETTER_WORDS: usize = 4;
 /// The words of a picture that lies over everything.
 pub const PICTURE_WORDS: usize = 7;
 
+/// The most lamps that shine on one mesh.
+pub const MOST_LAMPS: usize = 4;
+
+/// The fewest bits that [`Mesh::squares`] leaves out.
+const FEWEST: u32 = 3;
+
 /// The part of a colour that leaves a texture as it is.
 pub const PLAIN: u8 = 128;
 
@@ -159,6 +165,20 @@ impl Texture {
 }
 
 impl Mesh {
+    /// How far each point is from the middle, squared, for the light of lamps: in parts of a
+    /// [`UNIT`] squared, without so many of the lowest bits that 15 are left at most. All
+    /// machines have to leave out as many, which are the second number.
+    pub fn squares(&self) -> (Vec<i16>, u32) {
+        let square = |point: &[i16; 3]| point.map(|n| n.unsigned_abs().into()).map(|n: u32| n * n);
+        let squares = self.points.iter().map(|p| square(p).iter().sum());
+        let squares: Vec<u32> = squares.collect();
+        let most = squares.iter().max().copied().unwrap_or_default();
+        // `FEWEST` keeps shifts of machines within 32 bits.
+        let bits = (u32::BITS - most.leading_zeros()).saturating_sub(15);
+        let bits = bits.max(FEWEST);
+        (squares.iter().map(|n| (n >> bits) as i16).collect(), bits)
+    }
+
     fn is_valid(&self, textures: &[Texture]) -> bool {
         let points = self.points.len();
         points <= MAX_POINTS
@@ -246,6 +266,19 @@ mod tests {
             spoil(&mut space.textures[0]);
             assert!(!space.is_valid());
         }
+    }
+
+    #[test]
+    fn squares_have_at_most_15_bits() {
+        let of = |points: &[[i16; 3]]| {
+            let points = points.to_vec();
+            let faces = Vec::new();
+            Mesh { points, faces }.squares()
+        };
+        assert_eq!(of(&[]), (vec![], 3));
+        assert_eq!(of(&[[0; 3], [4, -4, 2]]), (vec![0, 4], 3));
+        assert_eq!(of(&[[i16::MIN; 3], [256, 0, 0]]), (vec![24576, 0], 17));
+        assert_eq!(of(&[[512, 0, 0]]), (vec![16384], 4));
     }
 
     #[test]

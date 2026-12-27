@@ -262,7 +262,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **4. Levels** | `.level`, things in space, floors and walls to touch | **Done:** [`examples/yard`](../examples/yard) and the template are levels, with a terrace to climb. `rivet-project/tests/conformance/levels.rs` walks through one on both machines, step by step the same. [What it costs](#what-a-level-costs) |
 | **4b. The level editor** | Levels are made in the IDE. A budget says how full the list of faces is, and the game view says when something was left out | **Done:** `bitstudio-editors/tests/level.rs` makes the level of the yard with clicks and typed numbers alone, and [the guide](guide/ide.md#a-level-in-space) says how |
 | **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; meshes of a level that a game switches on and off; walls up to 6 units away; flat pictures over the scene (`screen.draw`); larger tables for levels | **Done:** `rivet-project/tests/conformance/rooms.rs` walks through two rooms of one level on both machines, one of them mirrored, with a door that falls shut and pictures over them. [What it costs](#what-emberfall-undergrounds-asks-for) |
-| **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, if the trial says so | The trial's cycles are in this plan, and a lantern lights a room as one walks |
+| **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, as the trial said so | **Done:** in `rivet-project/tests/conformance/lamps.rs` a lantern lights a room as one walks, on both machines. [The trial's cycles](#what-emberfall-undergrounds-asks-for) |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | A character that walks |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
@@ -272,7 +272,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 5 and 6:
 [why](#what-emberfall-undergrounds-asks-for).
 
-**What milestone 3 left for later.** Flat pictures over the scene came with 4c, more than one light in 4d, and models
+**What milestone 3 left for later.** Flat pictures over the scene came with 4c, more than one light with 4d, and models
 of another size than their mesh in 8. Faster fog has no place yet: a foggy face costs three to five times as much as another.
 
 - The web export needs no work of its own: it runs the PC machine.
@@ -292,7 +292,7 @@ for eighteen things. These are the answers for those that touch the order of wor
 | 5. Rooms put anywhere | **4c, done** | `space.add`. See below |
 | 4. Flat pictures on the screen | **4c, done** | `screen.draw`. It needed nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
 | 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
-| 2. Lamps | **4d, after a trial** | It changes how both machines light every corner, and nobody has measured what it costs |
+| 2. Lamps | **4d, done** | `space.lamp`, up to four. The trial says that they cost less than the design feared. See below |
 | 3. Models in parts, with 1 and 9 | **8, before 5** | See below |
 
 **Milestone 8 can come before 5, and should.** Nothing in it needs the mesh editor: models come from Blender as OBJ files
@@ -309,7 +309,7 @@ opens one more, up to eight, mirrored, turned by quarters and at a place.
   looks away. That test is turned about, also where faces are cut. The light stays right, as normals are in the mesh.
 - *Several at once:* the things of each room are kept apart, also those of two rooms of one level. A value called `yaw` is turned with the room,
   and no other: whatever else has a way in it, such as a `vec`, the game turns itself.
-- *Light, fog and backdrop* are those of the level that was opened, not of one that was added. There is one light until 4d.
+- *Light, fog and backdrop* are those of the level that was opened, not of one that was added. `space.lamp` shines in all rooms alike.
 - *Marks for a generator* are functions with `@place(always)`. One is called for each when the level opens, and can write its place
   into an array instead of making an entity. The start of the yard, `walker`, is such a mark.
 - **43 rooms fit where ten did.** That is with 17 by 13 cells of 4 units and some 320 faces each (*measured*). Tables of 3D projects are limited
@@ -344,8 +344,34 @@ a way 12 units wide, which is three cells. The golem and the sweeper, 6.5 and 6.
 At 30 pictures a second a game goes two steps for each, so somebody who slides with a `reach` of 6 takes 7% of a picture. One or two at a time are
 fine, and a crowd is not.
 
-**Lamps, in 4d.** The design estimates 80,000 cycles for 500 corners and four lamps, 7% of a picture. The trial has to confirm that
-before anything is promised. In this game lamps take no more room in the list, since its faces have a colour for each corner already. Where a game
+**Lamps, in 4d.** `space.lamp(at, reach, color)` is light around a place, for one frame, up to four of them. The design estimated
+80,000 cycles for 500 corners and four lamps, 7% of a picture. **The trial says 48,000, or 4%, and 21,000 for up to three.** So nothing
+had to be left out, and every corner gets its light in every picture.
+
+- *How it falls off:* at a distance `d` there is `1 - (d / reach)²` of it. That needs no root, and the second processor works on
+  three lamps at once with the matrices that it has for light. So **three lamps cost as much as one**, and the fourth as much as three.
+- *A mesh that a level puts* gets it at each corner, so that a floor is bright below the lantern and dark farther off. It is lit so
+  whoever draws it: a shutter that falls as an entity does not change its light when the level's own takes its place.
+- *Any other mesh* gets one amount for all of it, as the design asks, like a second light from where the lamps are. Half of that light falls everywhere.
+- Lamps shine through walls, and whichever way a face looks. A room behind a wall is lit too if it is in reach, so keep the reach within the room, or
+  leave the lamp out.
+- Light between corners is spread by the chip. With 4 units from corner to corner, a reach of 8 or more looks round.
+
+*Measured* in PSoXide in the room above, with 373 corners and 318 faces in sight, in cycles for one picture:
+
+| | No lamp | 1 | 3 | 4 |
+|---|---|---|---|---|
+| Light on the corners | 0 | 15,700 | 16,300 | 35,500 |
+| Faces with a colour for each corner | 66,200 | 76,300 | 76,200 | 75,600 |
+| Whole work of the processor for the room | 124,000 | 139,000 | 141,000 | 160,000 |
+
+| | |
+|---|---|
+| Ten models of a game: nothing, one lamp, four | 0, 18,000, 25,000 |
+| Faces in one colour, which get one for each corner under lamps | 30,000 more for this room, with a texture or without |
+| A program that has no lamp | 60 for each mesh, and 4 KiB of memory |
+
+In this game lamps take no more room in the list, since its faces have a colour for each corner already. Where a game
 has textured faces in one colour, each face with four corners takes 13 words instead of 10.
 
 **What the list says about the game.** Its fullest room takes 99.8% of the list by its own count. The list can be made longer,

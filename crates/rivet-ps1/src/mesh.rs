@@ -36,13 +36,15 @@ pub fn kinds(meshes: &[Mesh]) -> BTreeSet<Kind> {
     faces.map(Kind::of).collect()
 }
 
-/// The bytes that the largest mesh needs of the slow memory.
+/// The bytes that the largest mesh needs for its points as they are seen.
+pub fn most_bytes(meshes: &[Mesh]) -> u32 {
+    meshes.iter().map(seen_bytes).max().unwrap_or(0)
+}
+
+/// Those that it needs of the slow memory.
 pub fn slow_bytes(meshes: &[Mesh]) -> u32 {
-    let bytes = meshes.iter().map(seen_bytes);
-    bytes
-        .filter(|bytes| *bytes > POINT_BYTES)
-        .max()
-        .unwrap_or(0)
+    let bytes = most_bytes(meshes);
+    if bytes > POINT_BYTES { bytes } else { 0 }
 }
 
 /// The meshes, between the labels `meshes`, where their addresses are, and `meshes_end`.
@@ -77,19 +79,23 @@ fn seen_bytes(mesh: &Mesh) -> u32 {
     threes(mesh) as u32 * 3 * SEEN
 }
 
-/// Where the points go when they are seen, how many threes there are, and they.
+/// Where the points go when they are seen, how many threes there are, how many bits their
+/// squares lack, and they. The square of a point is where the second processor ignores it.
 fn points(mesh: &Mesh, items: &mut Vec<Item>) {
     items.push(if seen_bytes(mesh) <= POINT_BYTES {
         word(FAST)
     } else {
         address(SLOW)
     });
-    items.push(word(threes(mesh) as u32));
+    let (squares, bits) = mesh.squares();
+    items.extend([threes(mesh) as u32, bits].map(word));
     // The last one again until the last three are full.
-    let last = mesh.points.last().copied().unwrap_or_default();
-    let points = mesh.points.iter().copied().chain(std::iter::repeat(last));
-    for point in points.take(threes(mesh) * 3) {
-        items.extend(vector(point).map(word));
+    let points = || mesh.points.iter().zip(&squares);
+    let last = points().next_back().unwrap_or((&[0; 3], &0));
+    let points = points().chain(std::iter::repeat(last));
+    for ([x, y, z], square) in points.take(threes(mesh) * 3) {
+        items.push(word(pair(*x as u16, *y as u16)));
+        items.push(word(pair(*z as u16, *square as u16)));
     }
 }
 
@@ -202,7 +208,7 @@ mod tests {
         assert_eq!(labels.collect::<Vec<_>>(), ["mesh0", "draw_20", "draw_28"]);
         // Six points of two words for the four, two groups, and the end.
         let words = items.iter().filter(|item| matches!(item, Item::Word(_)));
-        assert_eq!(words.count(), 1 + 2 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
+        assert_eq!(words.count(), 1 + 3 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
     }
 
     #[test]
