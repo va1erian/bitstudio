@@ -190,6 +190,24 @@ fn a_puddle_makes_whoever_drives_through_it_slide_and_dries() {
     assert!((900..=930).contains(&told[3]), "{told:?}");
 }
 
+/// A puddle lies in whole tiles, and so nearer in some places than in others.
+#[test]
+fn nobody_slides_on_the_puddle_that_they_just_left() {
+    let spy = "system spy if mode == Mode::Race && frames >= 200 && frames < 456 {
+        let heading = (frames - 200) as u8;
+        for at in 0..64 {
+            place_x[0] = 400 + (at & 7);
+            place_y[0] = 400 + (at >> 3);
+            spill(0, heading);
+            feel_slips(0);
+            if state[0] != State::Fine { log(heading as i32); state[0] = State::Fine; }
+            for i in LUMPS_LIE..ALL_LIE { lies[i] = false; }
+        }
+        if heading == 255 { log(-1); }
+    }";
+    assert_eq!(alone("rally-own", spy, 900), [-1]);
+}
+
 #[test]
 fn a_car_that_comes_down_on_another_flattens_it() {
     let spy = A_STANDING_CAR.to_string()

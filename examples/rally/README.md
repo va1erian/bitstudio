@@ -182,9 +182,9 @@ Of 200 races on each track without a player, this is how many each of them won:
 
 | | Ada | Bruno | Clara | Diego | Emma | Frank |
 |---|---|---|---|---|---|---|
-| First Furrow | 17 | 34 | 47 | 54 | 34 | 14 |
-| Long Drop | 52 | 25 | 17 | 38 | 25 | 43 |
-| Proving Ground | 32 | 60 | 20 | 36 | 42 | 10 |
+| First Furrow | 21 | 31 | 49 | 51 | 41 | 7 |
+| Long Drop | 50 | 25 | 17 | 35 | 32 | 41 |
+| Proving Ground | 31 | 65 | 14 | 43 | 41 | 6 |
 
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
 the PC, and the edges of the screen with the world, and checks the rules of a race, and that each of

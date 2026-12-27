@@ -159,7 +159,8 @@ fn feel_slips(car: u16) {
     for i in LUMPS_LIE..ALL_LIE {
         if lies[i] {
             let x = between(place_x[car], lies_x[i] * 8 + 12);
-            if x.abs() < 14 && between(place_y[car], lies_y[i] * 8 + 8).abs() < 9 { slip_on(car); }
+            // As wide as it looks. If it were wider, whoever leaves one would be in it.
+            if x.abs() < 12 && between(place_y[car], lies_y[i] * 8 + 8).abs() < 9 { slip_on(car); }
         }
     }
 }
