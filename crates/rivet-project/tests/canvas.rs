@@ -63,8 +63,8 @@ fn shown(source: &str, frames: u32, target: Target) -> Vec<[bool; 3]> {
 }
 
 fn same_everywhere(source: &str, frames: u32) -> Vec<[bool; 3]> {
-    let pictures = Target::ALL.map(|target| shown(source, frames, target));
-    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+    let pictures = Target::FLAT.map(|target| shown(source, frames, target));
+    for (target, picture) in Target::FLAT.iter().zip(&pictures).skip(1) {
         let wrong = (0..picture.len()).filter(|&i| picture[i] != pictures[0][i]);
         let places: Vec<_> = wrong.map(|i| (i % WIDTH, i / WIDTH)).collect();
         let first = places.first();
@@ -257,7 +257,7 @@ fn no_frame_shows_parts_of_two_pictures() {
             shade = if shade == 1 { 4 } else { 1 };
         }";
     let both = format!("{LINES}{SLOW}");
-    let cases = Target::ALL.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
+    let cases = Target::FLAT.map(|target| ["", LINES, SLOW, &both].map(|more| (target, more)));
     for (target, more) in cases.into_iter().flatten() {
         let source = format!("{source}{more}");
         let mut machine = machine(&source, &settings(), target);
@@ -303,7 +303,7 @@ fn a_picture_shown_twice_is_not_mixed_with_the_one_before() {
             canvas.rect(0, 0, canvas.width, canvas.height, step);
             back.canvas(2, 2);
         }";
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let picture = shown(source, 300, target);
         // The first pictures were in cells further up and to the left.
         for y in 32..152 {

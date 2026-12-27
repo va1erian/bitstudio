@@ -31,6 +31,8 @@ mod ice;
 mod journeys;
 #[path = "emberfall/last_debts.rs"]
 mod last_debts;
+#[path = "emberfall/letters.rs"]
+mod letters;
 #[path = "emberfall/low.rs"]
 mod low;
 #[path = "emberfall/maps.rs"]

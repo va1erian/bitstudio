@@ -1,0 +1,15 @@
+[package]
+name = "rivet-ps1"
+description = "PlayStation runtime and executable files for Rivet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mips = { workspace = true }
+rivet-mir = { workspace = true }
+
+[lints]
+workspace = true

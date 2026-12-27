@@ -78,27 +78,47 @@ fn variables_count_with_what_they_take() {
     assert_eq!(after.used() - before.used(), 102 + 40 + 100 + 2);
 }
 
+/// A program that writes a byte of its save memory, or one that does not.
+fn saving(mut program: Program, saves: bool) -> Program {
+    if saves {
+        let write = Stmt::Hal(
+            None,
+            HalOp::WriteSave,
+            vec![Expr::Const(0, Ty::U16), Expr::Const(1, Ty::U8)],
+        );
+        program.funcs[0].body.insert(0, write);
+    }
+    program
+}
+
+#[test]
+fn the_rom_of_a_game_that_saves_is_shown_as_two_megabytes() {
+    for (saves, capacity) in [(false, 0x40_0000), (true, 0x20_0000)] {
+        let rom = build(&saving(program(vec![], vec![]), saves)).expect("it builds");
+        assert_eq!(area(&rom, Memory::Rom).capacity, capacity, "saves: {saves}");
+    }
+}
+
 /// Save memory begins where the third megabyte of a ROM would be.
 #[test]
 fn a_game_that_saves_has_room_for_two_megabytes() {
     let sized = |bytes: usize, saves: bool| {
         // A table has at most 65535 entries.
         let parts = (0..bytes / 0x8000).map(|i| table(&format!("t{i}"), Ty::U8, 0x8000));
-        let mut program = program(vec![], parts.collect());
-        if saves {
-            let write = Stmt::Hal(
-                None,
-                HalOp::WriteSave,
-                vec![Expr::Const(0, Ty::U16), Expr::Const(1, Ty::U8)],
-            );
-            program.funcs[0].body.insert(0, write);
-        }
-        build(&program)
+        build(&saving(program(vec![], parts.collect()), saves))
     };
     assert!(sized(0x1F_0000, true).is_ok());
     assert!(sized(0x20_0000, false).is_ok());
-    let refused = sized(0x20_0000, true);
-    assert!(matches!(refused, Err(BuildError::NoRoomToSave(_))));
+    // Also beyond the whole cartridge, where the limit named must still be its own.
+    for bytes in [0x20_0000, 0x40_0000] {
+        let refused = sized(bytes, true);
+        assert!(
+            matches!(refused, Err(BuildError::NoRoomToSave(_))),
+            "{bytes}"
+        );
+    }
+    let refused = sized(0x40_0000, false);
+    assert!(matches!(refused, Err(BuildError::RomTooLarge(_))));
 }
 
 #[test]

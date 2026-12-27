@@ -67,7 +67,7 @@ fn whoever_is_lower_on_the_screen_is_in_front() {
         ((134, 108), 2),
         ((204, 102), 2),
     ];
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(PROGRAM, &files, target);
         for _ in 0..30 {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -98,7 +98,7 @@ const EDGES: &str = r#"
 #[test]
 fn a_sprite_shows_as_long_as_a_pixel_of_it_is_on_the_screen() {
     let files = Unsaved::from([("big.png".into(), sized([255, 0, 0], 64))]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(EDGES, &files, target);
         for _ in 0..30 {
             machine.step([Pad(0); 2]).expect("it runs");

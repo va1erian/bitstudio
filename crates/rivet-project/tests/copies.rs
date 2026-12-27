@@ -119,7 +119,7 @@ fn a_recoloured_copy_is_stored_once_and_looks_right() {
     let copy = files(|x, y| color(x, y, 100), |x, y| color(x, y, 120));
     // The same colours, but no copies: the pictures are upside down.
     let other = files(|x, y| color(x, 31 - y, 100), |x, y| color(x, 63 - y, 120));
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         // The night sheet and the moon cost nothing.
         let saved = stored(&other, target) - stored(&copy, target);

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use rivet_mir::instruments::NoteRange;
-use rivet_mir::score::{Score, Step, Style, Track};
+use rivet_mir::score::{LOWEST_NOTE, Score, Step, Style, Track};
 
 /// What the sound processor gets of a score: its bytes, and where in them things
 /// are.
@@ -18,13 +18,16 @@ pub(super) struct Packed {
     pub(super) hits: u16,
 }
 
+/// Steps of silence that follow each other are one byte, from 0 for one of them.
+const SILENCE: u8 = 0;
+/// The same for steps that hold a note. The bytes below the lowest note are shared out
+/// about evenly, with which the songs of Emberfall are the shortest.
+pub(super) const HOLD: u8 = 11;
+const _: () = assert!(SILENCE < HOLD && HOLD < LOWEST_NOTE);
 /// Marks the step of a style with a note of its own.
 const HIT: u8 = 0x80;
 /// Behind the last step of a track.
 const END: u8 = 0xFF;
-/// A byte of a step from 1 to this holds for so many steps. Notes are above it: the
-/// lowest that can be written is B0, MIDI number 23.
-pub(super) const LONGEST_HOLD: u8 = 16;
 
 /// The instruments that steps strike by name, in the order of their numbers.
 #[derive(Default)]
@@ -58,6 +61,28 @@ fn style_bytes(style: Style) -> [u8; 5] {
         slide_high,
         style.vibrato,
     ]
+}
+
+/// The bytes of `count` steps that say the same: from `first` for one of them to what
+/// is before `end` for as many as a byte can stand for.
+fn counted(first: u8, end: u8, count: usize) -> impl Iterator<Item = u8> {
+    let most = usize::from(end - first);
+    let bytes = (0..count).step_by(most);
+    bytes.map(move |before| first + ((count - before).min(most) - 1) as u8)
+}
+
+/// Appends the steps of a track.
+fn put_steps(out: &mut Vec<u8>, steps: &[Step], hits: &mut Hits) -> Result<(), String> {
+    let goes_on = |a: &Step, b: &Step| a == b && matches!(a, Step::Silence | Step::Hold);
+    for run in steps.chunk_by(goes_on) {
+        match run[0] {
+            Step::Silence => out.extend(counted(SILENCE, HOLD, run.len())),
+            Step::Hold => out.extend(counted(HOLD, LOWEST_NOTE, run.len())),
+            Step::Note(note) => out.push(note),
+            Step::Hit(style, note) => out.push(HIT | hits.number(style, note)?),
+        }
+    }
+    Ok(())
 }
 
 /// Packs `score`, to be at the address `at`. Every instrument that is struck has to
@@ -98,42 +123,11 @@ pub(super) fn pack(score: &Score, at: u16, ranges: &[Option<NoteRange>]) -> Resu
     Ok(packed)
 }
 
-/// Puts down the steps of a track. Those in which nothing new happens, holds and
-/// the rests behind a rest, are only counted.
-fn put_steps(out: &mut Vec<u8>, steps: &[Step], hits: &mut Hits) -> Result<(), String> {
-    let mut held = 0;
-    let mut resting = false;
-    for &step in steps {
-        if step == Step::Hold || resting && step == Step::Silence {
-            held += 1;
-            if held == LONGEST_HOLD {
-                out.push(std::mem::take(&mut held));
-            }
-            continue;
-        }
-        if held > 0 {
-            out.push(std::mem::take(&mut held));
-        }
-        resting = step == Step::Silence;
-        out.push(match step {
-            Step::Silence => 0,
-            // It is counted above.
-            Step::Hold => continue,
-            Step::Note(note) => note,
-            Step::Hit(style, note) => HIT | hits.number(style, note)?,
-        });
-    }
-    if held > 0 {
-        out.push(held);
-    }
-    Ok(())
-}
-
 /// Whether the driver can play it.
 fn check(track: &Track, ranges: &[Option<NoteRange>]) -> Result<(), String> {
     let struck = |style: Style, note: u8| {
         let range = ranges.get(usize::from(style.instrument));
-        matches!(range, Some(Some(_))) && (LONGEST_HOLD + 1..HIT).contains(&note)
+        matches!(range, Some(Some(_))) && (LOWEST_NOTE..HIT).contains(&note)
     };
     let steps = track.steps.iter().all(|step| match *step {
         Step::Silence | Step::Hold => true,
@@ -151,17 +145,23 @@ fn check(track: &Track, ranges: &[Option<NoteRange>]) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    fn packed(steps: &[Step]) -> Vec<u8> {
+        let mut out = Vec::new();
+        put_steps(&mut out, steps, &mut Hits::default()).expect("few enough");
+        out
+    }
+
     #[test]
-    fn what_goes_on_is_counted() {
-        use Step::{Hold, Note, Silence};
-        let longest = usize::from(LONGEST_HOLD);
-        let mut steps = vec![Hold, Note(60), Hold, Hold, Silence, Hold, Silence, Silence];
-        steps.push(Note(62));
-        steps.extend(vec![Hold; 2 * longest + 1]);
-        steps.extend([Note(64), Silence]);
-        let mut bytes = Vec::new();
-        put_steps(&mut bytes, &steps, &mut Hits::default()).expect("no hits");
-        let full = LONGEST_HOLD;
-        assert_eq!(bytes, [1, 60, 2, 0, 3, 62, full, full, 1, 64, 0]);
+    fn steps_that_go_on_are_counted() {
+        let (note, hold, rest) = (Step::Note(60), Step::Hold, Step::Silence);
+        assert_eq!(packed(&[note, note, hold, rest]), [60, 60, HOLD, 0]);
+        let steps = [vec![hold; 12], vec![rest; 11], vec![hold; 13]].concat();
+        assert_eq!(packed(&steps), [22, 10, 22, HOLD]);
+        assert_eq!(packed(&[rest; 25]), [10, 10, 2]);
+        for count in 1..60 {
+            let of = |byte: &u8| usize::from(byte - HOLD) + 1;
+            let bytes = packed(&vec![hold; count]);
+            assert_eq!(bytes.iter().map(of).sum::<usize>(), count);
+        }
     }
 }

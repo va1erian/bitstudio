@@ -13,7 +13,7 @@ use crate::types::Type;
 use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps};
 
 /// Where problems of the manifest are.
-const MANIFEST: Span = Span {
+pub const MANIFEST: Span = Span {
     file: MANIFEST_FILE,
     start: 0,
     end: 0,
@@ -237,7 +237,7 @@ fn stages<'a>(
 }
 
 /// What `load` reports is about `key` of the manifest.
-fn about<'a, T>(
+pub fn about<'a, T>(
     cx: &mut Context<'a>,
     key: &str,
     load: impl FnOnce(&mut Context<'a>) -> Checked<T>,
@@ -259,6 +259,19 @@ fn font(
     packer: &mut Packer,
     counts_letters: bool,
 ) -> Checked<(TileSetId, Picture)> {
+    let picture = font_picture(cx, wanted, files)?;
+    let added = packer.tiles("the font", &picture);
+    let id = asset_result(cx, MANIFEST, added)?;
+    if let Some(tiles) = wanted.letters {
+        cx.letter_tiles = letter_tiles(cx, MANIFEST, tiles)?;
+        let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
+        asset_result(cx, MANIFEST, added)?;
+    }
+    Ok((id, picture))
+}
+
+/// The picture of the font, which has all letters.
+pub fn font_picture(cx: &mut Context<'_>, wanted: &Font, files: &dyn Files) -> Checked<Picture> {
     let picture = match &wanted.file {
         Some(file) => {
             let path = Name {
@@ -274,14 +287,7 @@ fn font(
         let message = format!("a font has {LETTERS} tiles, from the space on; this has {tiles}");
         return cx.error(MANIFEST, message);
     }
-    let added = packer.tiles("the font", &picture);
-    let id = asset_result(cx, MANIFEST, added)?;
-    if let Some(tiles) = wanted.letters {
-        cx.letter_tiles = letter_tiles(cx, MANIFEST, tiles)?;
-        let added = packer.letters(id, &picture, cx.letter_tiles, counts_letters);
-        asset_result(cx, MANIFEST, added)?;
-    }
-    Ok((id, picture))
+    Ok(picture)
 }
 
 fn canvas(cx: &mut Context<'_>, wanted: &Canvas, packer: &mut Packer) -> Checked<()> {
@@ -302,7 +308,11 @@ fn letter_tiles(cx: &mut Context<'_>, span: Span, tiles: u32) -> Checked<u16> {
     Ok(tiles as u16)
 }
 
-fn asset_result<T>(cx: &mut Context<'_>, at: Span, result: Result<T, AssetError>) -> Checked<T> {
+pub fn asset_result<T>(
+    cx: &mut Context<'_>,
+    at: Span,
+    result: Result<T, AssetError>,
+) -> Checked<T> {
     result.or_else(|error| cx.error(at, error.to_string()))
 }
 

@@ -13,6 +13,7 @@
 mod game;
 mod manifest;
 mod problem;
+mod targets;
 mod template;
 mod web;
 
@@ -27,8 +28,9 @@ use std::path::{Component, Path, PathBuf};
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
 pub use problem::{Place, Problem};
-pub use rivet_mir::Target;
-pub use rivet_mir::footprint::{Area, Footprint, Memory, size};
+pub use rivet_mir::footprint::{Footprint, Memory, size};
+pub use rivet_mir::{Kind, Target};
+pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
 pub use web::{WEB_PLAYER, export_page};
 
@@ -119,6 +121,12 @@ impl Project {
         unsaved: &Unsaved,
         compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
     ) -> Result<T, Vec<Problem>> {
+        let targets = &self.manifest.targets;
+        if !targets.list().contains(&target) {
+            let machine = target.title();
+            let message = format!("{MANIFEST}: the project is not for the {machine}");
+            return Err(vec![Problem::general(message)]);
+        }
         let sources = self.sources(unsaved).map_err(|p| vec![p])?;
         let options = Options {
             target,
@@ -151,10 +159,9 @@ impl Project {
     ///
     /// Everything that is wrong with the project.
     pub fn build_debug(&self) -> Result<DebugImage, Vec<Problem>> {
-        let (program, info) =
-            self.compiled(Target::Pc, &Unsaved::new(), rivet_compiler::compile_debug)?;
-        rivet_pc::debug::build_debug(&program, info)
-            .map_err(|e| vec![Problem::backend(Target::Pc, &e)])
+        let pc = self.manifest.targets.kind().pc();
+        let (program, info) = self.compiled(pc, &Unsaved::new(), rivet_compiler::compile_debug)?;
+        rivet_pc::debug::build_debug(&program, info).map_err(|e| vec![Problem::backend(pc, &e)])
     }
 
     /// The files that the sources can name, with `unsaved` contents in place of those

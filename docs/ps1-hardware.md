@@ -51,13 +51,19 @@ AD091060  sw   t1, $1060(t0)     the size of the memory, 2 MiB
 `$0B88` is the value of a console with 2 MiB (spx `memorycontrol.md`, "1F801060h"). `psoxide` needs no
 boot ROM at all.
 
-**The runtime must not call the BIOS**, since in an emulator there is none:
+**The runtime must not rely on the BIOS**, since in an emulator there is none:
 
 - Interrupts and errors jump to `$80000080`, or into the boot ROM as long as the BEV bit is set (spx
   `cpuspecifications.md`, "Exception Vectors"). With our boot ROM both are empty. The runtime
   clears BEV and either puts its own handler there, or keeps interrupts off and asks `$1F801070` for
   the vertical blank, as the test does.
 - Controllers and memory cards are read through the serial port, not with the BIOS's functions.
+- The one call is `putchar`, for `log`: a jump to `$A0` with `$3C` in `t1` (spx `kernelbios.md`, "BIOS Function
+  Summary"). It may change `at` to `t7`, `t8`, `t9`, `ra` and the first 16 bytes from the stack pointer on (the
+  same, "BIOS Functions"). The boot ROM of `rivet-emu` puts a `jr ra` there, and `starpsx` prints what comes by.
+
+**Without interrupts,** everything is asked for: the vertical blank and the pads in `$1F801070`, and the frames that
+a slow game missed with timer 1, which counts lines when its mode is `$0100` (spx `timers.md`).
 
 ## Processor
 
@@ -98,6 +104,8 @@ All from spx `geometrytransformationenginegte.md`.
 | A face of four corners is drawn as two triangles, corners 1-2-3 and 2-3-4 | the same |
 | Only faces that are shaded or tinted are dithered, by a pattern of 4x4 | the same, "24bit RGB to 15bit RGB Dithering" |
 | The texture memory of the drawing chip holds 2 KiB; changing the page fills it anew | the same, "Texture Caching"; cost in `psoxide` `gpu.rs`, before `gp0_packet_timing_cost` |
+| Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
+| A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
 
 **Which texel is taken.** The chip counts places in a texture with 12 bits after the point, begins half a
@@ -113,6 +121,8 @@ For the milestones that need them.
 |---|---|
 | Serial port at `$1F801040`, about 250 kHz for controllers | spx `serialinterfacessio.md`; `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | Sending `01 42 00 00 00` gives `$5A41` for a digital pad and `$5A73` for an analogue one, then the buttons, 0 being pressed | the same, "Standard Controllers" |
+| Of the port, `$1F801044` tells what has come (bit 1) and whether the pad pulls its wire (bit 7). `$1F80104A` starts it with `$1003` for the first pad and `$3003` for the second; bit 4 forgets the interrupt of the port, which is bit 7 of `$1F801070` | `serialinterfacessio.md` |
+| A pad pulls the wire after each byte but the last. Nothing for 100 microseconds means that there is none | `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | A memory card has 1024 sectors of 128 bytes, in 16 blocks. The first is the directory, in which each entry ends with a checksum | the same, "Memory Card Data Format" |
 | 24 voices and 512 KiB. Samples begin at `$1000`; a block is 16 bytes for 28 samples; a pitch of `$1000` is 44,100 Hz | spx `soundprocessingunitspu.md` |
 | A sound that ends needs a silent block that repeats after it | the same, "Looped and One-shot Samples" |
@@ -146,6 +156,10 @@ What `starpsx-core` needs, found by comparing it with PSoXide (*measured*):
    76,800.
 3. **`run_frame` counts sound, not pictures.** It stops after 735 samples, which is a 60th of a second, while a
    picture takes a 59.29th. For `Machine::step` it has to stop at the vertical blank.
+
+It also has only the first controller. `rivet-emu` uses it as it is until milestone 2, and gets around the
+third by stopping when a picture comes. **Pads were tried in PSoXide:** both are read, also with its
+setting for the slow pads of the first consoles, and with one or none plugged in (*measured*).
 
 The first two were tried in a copy; the third is only read. What is left is a difference of one step in about a
 fifth of the pixels, whose cause was not looked for. Rounding the colours like the texels does not

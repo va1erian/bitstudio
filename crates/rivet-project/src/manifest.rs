@@ -1,27 +1,98 @@
 //! `rivet.toml`, the file that makes a folder a project.
 
+use crate::targets::{self, Targets};
 use rivet_compiler::{Canvas, Font, MAX_ENTITIES};
+use rivet_mir::{Kind, Target};
 use serde::{Deserialize, Serialize};
+use std::ops::Range;
+use toml::Spanned;
 use toml_edit::{DocumentMut, Item, Value};
 
 /// The settings of a project.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Manifest {
     /// The game's title. It is also the name of the built files.
     pub title: String,
     /// Who made it.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
+    /// Whether it is a 2D or a 3D project, and the machines it is for.
+    pub targets: Targets,
     /// How many entities can exist at once.
-    #[serde(default = "default_entities")]
     pub entities: u16,
     /// The letters.
-    #[serde(default, skip_serializing_if = "is_default")]
     pub font: Font,
-    /// The bitmap to draw into.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The bitmap to draw into. Only 2D projects have one.
     pub canvas: Option<Canvas>,
+}
+
+/// The settings as the file has them.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Written {
+    title: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    author: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    kind: Option<Spanned<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    targets: Option<Spanned<Vec<Spanned<String>>>>,
+    #[serde(default = "default_entities")]
+    entities: u16,
+    #[serde(default, skip_serializing_if = "is_default")]
+    font: Font,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    canvas: Option<Spanned<Canvas>>,
+}
+
+impl Written {
+    /// The kind of the project and its machines, or a mistake with its place.
+    fn targets(&self) -> Result<Targets, (Range<usize>, String)> {
+        let kind = match &self.kind {
+            Some(id) => Kind::from_id(id.get_ref())
+                .ok_or_else(|| (id.span(), "`kind` is \"2d\" or \"3d\"".to_owned()))?,
+            None => Kind::default(),
+        };
+        let Some(written) = &self.targets else {
+            return Ok(Targets::all(kind));
+        };
+        let machine = |id: &Spanned<String>| {
+            let wrong = || {
+                let (id, kind_id) = (id.get_ref(), kind.id());
+                let known = targets::ids(kind.targets());
+                format!("`{id}` is no target of a {kind_id} project; there are {known}")
+            };
+            kind.target(id.get_ref())
+                .ok_or_else(|| (id.span(), wrong()))
+        };
+        let wanted: Vec<Target> = written
+            .get_ref()
+            .iter()
+            .map(machine)
+            .collect::<Result<_, _>>()?;
+        Targets::only(kind, &wanted).ok_or_else(|| (written.span(), "`targets` is empty".into()))
+    }
+
+    fn manifest(self) -> Result<Manifest, (Range<usize>, String)> {
+        let targets = self.targets()?;
+        if let Some(canvas) = &self.canvas
+            && targets.kind() == Kind::Space
+        {
+            return Err((canvas.span(), "a 3D project has no `[canvas]`".into()));
+        }
+        Ok(Manifest {
+            title: self.title,
+            author: self.author,
+            targets,
+            entities: self.entities,
+            font: self.font,
+            canvas: self.canvas.map(Spanned::into_inner),
+        })
+    }
+}
+
+/// A value that is written, which has no place yet.
+fn unplaced<T>(value: T) -> Spanned<T> {
+    Spanned::new(0..0, value)
 }
 
 /// Titles can be longer than the names file systems allow.
@@ -41,6 +112,7 @@ impl Manifest {
         Manifest {
             title: title.to_owned(),
             author: String::new(),
+            targets: Targets::all(Kind::Flat),
             entities: default_entities(),
             font: Font::default(),
             canvas: None,
@@ -53,7 +125,11 @@ impl Manifest {
     ///
     /// What is wrong with it, for people.
     pub fn parse(text: &str) -> Result<Manifest, String> {
-        let manifest: Manifest = toml::from_str(text).map_err(|e| e.to_string())?;
+        let written: Written = toml::from_str(text).map_err(|e| e.to_string())?;
+        let manifest = written.manifest().map_err(|(place, message)| {
+            let line = text[..place.start].matches('\n').count() + 1;
+            format!("line {line}: {message}")
+        })?;
         if manifest.title.trim().is_empty() {
             return Err("`title` is empty".into());
         }
@@ -65,8 +141,26 @@ impl Manifest {
 
     /// The text of the `rivet.toml` with these settings.
     pub fn to_text(&self) -> String {
-        let text = toml::to_string(self);
+        let text = toml::to_string(&self.written());
         text.expect("strings and numbers can always be written")
+    }
+
+    /// What the file says. What goes without saying is left out.
+    fn written(&self) -> Written {
+        let kind = self.targets.kind();
+        let ids = || {
+            let targets = self.targets.list().iter();
+            targets.map(|t| unplaced(t.id().to_owned())).collect()
+        };
+        Written {
+            title: self.title.clone(),
+            author: self.author.clone(),
+            kind: (kind != Kind::default()).then(|| unplaced(kind.id().to_owned())),
+            targets: (!self.targets.are_all()).then(|| unplaced(ids())),
+            entities: self.entities,
+            font: self.font.clone(),
+            canvas: self.canvas.clone().map(unplaced),
+        }
     }
 
     /// `old`, a `rivet.toml`, with these settings put into it: its comments
@@ -84,16 +178,22 @@ impl Manifest {
         if self.entities != default_entities() || document.contains_key("entities") {
             set(&mut document, "entities", i64::from(self.entities).into());
         }
-        // The tables are only written anew if they changed, so that the notes
-        // inside them stay.
+        // The rest is only written anew if it changed, so that the notes inside it
+        // stay.
         let before = Manifest::parse(old).ok();
         let same_font = before.as_ref().map(|m| &m.font) == Some(&self.font);
         let same_canvas = before.as_ref().map(|m| &m.canvas) == Some(&self.canvas);
+        let same_targets = before.as_ref().map(|m| &m.targets) == Some(&self.targets);
         let new: DocumentMut = self.to_text().parse().map_err(|e| format!("{e}"))?;
-        for (key, same) in [("font", same_font), ("canvas", same_canvas)] {
+        for (key, same) in [
+            ("kind", same_targets),
+            ("targets", same_targets),
+            ("font", same_font),
+            ("canvas", same_canvas),
+        ] {
             match new.get(key) {
                 _ if same => {}
-                Some(table) => document[key] = table.clone(),
+                Some(item) => document[key] = item.clone(),
                 None => {
                     document.remove(key);
                 }
@@ -203,6 +303,61 @@ mod tests {
                 problem.contains(part) && problem.contains("line "),
                 "{problem}"
             );
+        }
+    }
+
+    #[test]
+    fn projects_are_2d_for_every_machine_unless_they_say_so() {
+        let targets = |text: &str| Manifest::parse(text).map(|m| m.targets);
+        assert_eq!(targets("title = 'A'"), Ok(Targets::all(Kind::Flat)));
+        let space = "title = 'A'\nkind = '3d'";
+        assert_eq!(targets(space), Ok(Targets::all(Kind::Space)));
+        let some = targets("title = 'A'\ntargets = ['snes', 'pc', 'snes']").unwrap();
+        assert_eq!(some.list(), [Target::Pc, Target::Snes]);
+        assert_eq!(some.first(), Target::Pc);
+        assert_eq!(some.named("snes"), Ok(Target::Snes));
+        let problem = some.named("md").expect_err("left out");
+        assert_eq!(
+            problem,
+            "this project is not for `md`, but for `pc`, `snes`"
+        );
+    }
+
+    #[test]
+    fn the_targets_are_kept_and_changed() {
+        let old = "title = \"A\"\nkind = \"3d\" # with depth\n\
+                   targets = [\n  \"ps1\", # for the shelf\n]\n";
+        let mut manifest = Manifest::parse(old).unwrap();
+        assert_eq!(manifest.targets.list(), [Target::Ps1]);
+        assert_eq!(manifest.edit(old).as_deref(), Ok(old));
+        for targets in [Targets::all(Kind::Space), Targets::all(Kind::Flat)] {
+            manifest.targets = targets;
+            let new = manifest.edit(old).unwrap();
+            assert_eq!(Manifest::parse(&new), Ok(manifest.clone()), "{new}");
+            assert_eq!(Manifest::parse(&manifest.to_text()), Ok(manifest.clone()));
+        }
+    }
+
+    #[test]
+    fn mistakes_about_targets_are_reported_with_their_line() {
+        for (lines, wanted) in [
+            ("kind = '4d'", "line 2: `kind` is \"2d\" or \"3d\""),
+            (
+                "targets = [\n 'pc',\n 'ps1',\n]",
+                "line 4: `ps1` is no target of a 2d project; there are `pc`, `md`, `snes`",
+            ),
+            (
+                "kind = '3d'\ntargets = ['md']",
+                "line 3: `md` is no target of a 3d project; there are `pc`, `ps1`",
+            ),
+            ("targets = []", "line 2: `targets` is empty"),
+            (
+                "kind = '3d'\n[canvas]\nwidth = 8\nheight = 8\ninks = []",
+                "line 3: a 3D project has no `[canvas]`",
+            ),
+        ] {
+            let problem = Manifest::parse(&format!("title = 'A'\n{lines}"));
+            assert_eq!(problem.expect_err(lines), wanted);
         }
     }
 

@@ -63,7 +63,7 @@ fn files() -> Unsaved {
 #[test]
 fn a_crossed_level_looks_the_same_on_every_machine() {
     let files = files();
-    let pictures = Target::ALL.map(|target| {
+    let pictures = Target::FLAT.map(|target| {
         let mut machine = machine(PROGRAM, &files, target);
         // The camera stands still by then, also where a machine starts later.
         for _ in 0..720 {
@@ -75,7 +75,7 @@ fn a_crossed_level_looks_the_same_on_every_machine() {
     let boxes = |picture: &[bool]| picture[256 * 32..].to_vec();
     let lit = boxes(&pictures[0]).iter().filter(|p| **p).count();
     assert!(lit > 64 * 8, "only {lit} pixels are bright on the PC");
-    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+    for (target, picture) in Target::FLAT.iter().zip(&pictures).skip(1) {
         let same = boxes(picture) == boxes(&pictures[0]);
         assert!(same, "{} differs from the PC", target.title());
     }

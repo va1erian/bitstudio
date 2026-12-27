@@ -1,6 +1,7 @@
 //! The names a project's sources declare.
 
 use rivet_compiler::is_sound_file;
+use rivet_project::Kind;
 use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, SoundItem, Variable};
 use std::collections::BTreeMap;
 use xui_code_editor::CompletionKind;
@@ -29,6 +30,8 @@ impl Entry {
 /// What the sources declare: free names, and the members behind a `.` or `::`.
 #[derive(Clone, Debug, Default)]
 pub struct Index {
+    /// The kind of the project, which decides what the language has besides.
+    pub kind: Kind,
     /// Names that stand on their own.
     pub globals: Vec<Entry>,
     /// Members by what is before the dot.
@@ -36,27 +39,23 @@ pub struct Index {
 }
 
 impl Index {
-    /// Reads every source, given by its name and text, then the instruments that
-    /// come with the language. Code with mistakes contributes what parses.
-    pub fn build<'a>(sources: impl IntoIterator<Item = (&'a str, &'a str)>) -> Index {
-        let mut index = Index::default();
-        use CompletionKind::Property;
-        for (component, fields) in [
-            ("Pos", &[("x", "fix"), ("y", "fix")][..]),
-            (
-                "Sprite",
-                &[("image", "image"), ("frame", "u8"), ("flip", "u8")],
-            ),
-            ("Hitbox", &[("w", "fix"), ("h", "fix")]),
-            ("Depth", &[("feet", "i16")]),
-        ] {
-            for (field, ty) in fields {
-                index.member(component, Entry::new(field, *ty, Property));
+    /// Reads every source, given by its name and text, then the components and
+    /// instruments that come with the language. Code with mistakes contributes what
+    /// parses.
+    pub fn build<'a>(kind: Kind, sources: impl IntoIterator<Item = (&'a str, &'a str)>) -> Index {
+        let mut index = Index {
+            kind,
+            ..Index::default()
+        };
+        let language = match kind {
+            Kind::Flat => {
+                index.components();
+                Some(("instruments.snd", rivet_compiler::INSTRUMENTS))
             }
-        }
+            Kind::Space => None,
+        };
         // Globals that are structs, whose fields may be declared later.
         let mut instances = Vec::new();
-        let language = [("instruments.snd", rivet_compiler::INSTRUMENTS)];
         for (name, source) in sources.into_iter().chain(language) {
             if is_sound_file(name) {
                 index.sounds(source);
@@ -78,6 +77,24 @@ impl Index {
             }
         }
         index
+    }
+
+    /// The fields of the components of 2D projects.
+    fn components(&mut self) {
+        use CompletionKind::Property;
+        for (component, fields) in [
+            ("Pos", &[("x", "fix"), ("y", "fix")][..]),
+            (
+                "Sprite",
+                &[("image", "image"), ("frame", "u8"), ("flip", "u8")],
+            ),
+            ("Hitbox", &[("w", "fix"), ("h", "fix")]),
+            ("Depth", &[("feet", "i16")]),
+        ] {
+            for (field, ty) in fields {
+                self.member(component, Entry::new(field, *ty, Property));
+            }
+        }
     }
 
     fn global(&mut self, name: &Name, detail: impl Into<String>, kind: CompletionKind) {

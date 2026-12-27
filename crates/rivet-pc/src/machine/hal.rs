@@ -1,9 +1,9 @@
 //! The hardware operations.
 
-use super::{LOG_LIMIT, State};
+use super::{Display, LOG_LIMIT, State};
 use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
-use crate::video::CHANNELS;
+use crate::video::{CHANNELS, Video};
 use crate::vm::HalCall;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
@@ -14,6 +14,14 @@ fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
 }
 
 impl State {
+    /// The playfields. A program is only valid if it has what it calls for.
+    fn video(&mut self) -> Result<&mut Video, String> {
+        match &mut self.display {
+            Display::Flat(video) => Ok(video),
+            Display::Space(_) => Err("a 3D program has no playfields".into()),
+        }
+    }
+
     /// Performs the operation the program is waiting for, and returns whether
     /// it ended the frame.
     pub(super) fn hardware(&mut self, image: &Image, call: &HalCall) -> Result<bool, String> {
@@ -30,15 +38,21 @@ impl State {
         let result = match call.op {
             // One blank always passes: the PC never misses a frame.
             H::EndFrame => {
-                self.video.finish_lines().map_err(|(channel, line)| {
-                    format!("the frame left out line {line} of channel {channel}")
-                })?;
+                if let Display::Flat(video) = &mut self.display {
+                    video.finish_lines().map_err(|(channel, line)| {
+                        format!("the frame left out line {line} of channel {channel}")
+                    })?;
+                }
                 Some(1)
             }
             H::Sprite => {
-                let found =
-                    self.video
-                        .add_sprite(&image.assets, a as usize, b as usize, (c, d), e as u8);
+                let found = self.video()?.add_sprite(
+                    &image.assets,
+                    a as usize,
+                    b as usize,
+                    (c, d),
+                    e as u8,
+                );
                 if !found {
                     return Err(format!("sprite {a} has no frame {b}"));
                 }
@@ -46,31 +60,31 @@ impl State {
             }
             H::SetCell => {
                 let layer = index_below(a, 2, "layer")?;
-                self.video.set_cell(layer, b as u16, c as u16, d as u16);
+                self.video()?.set_cell(layer, b as u16, c as u16, d as u16);
                 None
             }
             H::GetCell => {
                 let layer = index_below(a, 2, "layer")?;
-                Some(i32::from(self.video.cell(layer, b as u16, c as u16)))
+                Some(i32::from(self.video()?.cell(layer, b as u16, c as u16)))
             }
             H::Scroll => {
                 let layer = index_below(a, 2, "layer")?;
-                self.video.set_scroll(layer, b, c);
+                self.video()?.set_scroll(layer, b, c);
                 None
             }
             H::SetColor => {
-                self.video
+                self.video()?
                     .set_color(index_below(a, 64, "colour")?, b as u16);
                 None
             }
             H::Fade => {
-                self.video.set_fade(a.clamp(0, 15) as u8);
+                self.video()?.set_fade(a.clamp(0, 15) as u8);
                 None
             }
             H::Stage => {
                 let count = image.assets.stages.len().max(1);
                 let stage = index_below(a, count, "stage")?;
-                self.video.load_stage(&image.assets, stage);
+                self.video()?.load_stage(&image.assets, stage);
                 None
             }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
@@ -93,12 +107,18 @@ impl State {
                 self.log.push_back(a.to_string());
                 None
             }
+            H::Letter => {
+                if let Display::Space(scene) = &mut self.display {
+                    scene.add_letter(a as u8, b, c);
+                }
+                None
+            }
             H::DrawLetter => {
                 let letters = &image.assets.lettering;
                 let tile = index_below(a, letters.tiles.into(), "tile for letters")?;
                 let letter = index_below(b, letters.pictures.len() / TILE_BYTES, "letter")?;
                 let offset = c.clamp(-7, 7);
-                self.video.draw_letter(letters, tile, letter, offset);
+                self.video()?.draw_letter(letters, tile, letter, offset);
                 None
             }
             H::Lines => {
@@ -107,35 +127,35 @@ impl State {
                 let source = image.assets.lines.get(from..from + count);
                 let source = source
                     .ok_or_else(|| format!("there are no {count} values for lines from {from}"))?;
-                if !self.video.lines(channel).write(y, source, e as u16) {
+                if !self.video()?.lines(channel).write(y, source, e as u16) {
                     return Err(format!("{count} lines from {y} leave the picture"));
                 }
                 None
             }
             H::ClearCanvas => {
-                self.video.canvas.clear();
+                self.video()?.canvas.clear();
                 None
             }
             H::CanvasEdge => {
-                self.video.canvas.edge([(a, b), (c, d)])?;
+                self.video()?.canvas.edge([(a, b), (c, d)])?;
                 None
             }
             H::FillCanvas => {
                 let color = index_below(a, 16, "colour")?;
-                self.video.canvas.fill(color as u8);
+                self.video()?.canvas.fill(color as u8);
                 None
             }
             H::FlipCanvas => {
                 let bits = index_below(a, 16, "colour")?;
-                self.video.canvas.flip(bits as u8);
+                self.video()?.canvas.flip(bits as u8);
                 None
             }
             H::ShowCanvas => {
                 let layer = index_below(a, 2, "layer")?;
-                self.video.canvas.show(layer, b as u16, c as u16);
+                self.video()?.canvas.show(layer, b as u16, c as u16);
                 None
             }
-            H::CanvasLeft => Some(self.video.canvas.left()),
+            H::CanvasLeft => Some(self.video()?.canvas.left()),
             H::ReadSave => Some(self.saved.read(a as usize)),
             H::WriteSave => {
                 self.saved.write(a as usize, b as u8);

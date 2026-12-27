@@ -23,7 +23,7 @@ fn loudest(machines: &mut Machines, key: Option<u8>) -> [f32; 3] {
     let mut most = [0.0_f32; 3];
     for _ in 0..30 {
         machines.step(key);
-        for (most, target) in most.iter_mut().zip(Target::ALL) {
+        for (most, target) in most.iter_mut().zip(Target::FLAT) {
             let sound = machines.sound(target).windows(40);
             let changes = sound.map(|w| (w[39][0] - w[0][0]).abs());
             *most = changes.fold(*most, f32::max);

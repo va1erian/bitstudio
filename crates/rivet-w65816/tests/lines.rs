@@ -209,7 +209,6 @@ fn colours_go_on_while_letters_go_up() {
         pictures: vec![0; 32 * LETTERS],
         first: first as u16,
         tiles: 100,
-        tightest: None,
     };
     let mut console = power_on(&program);
     console.run(30);

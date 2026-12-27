@@ -330,12 +330,14 @@ pub fn midi(word: &str) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::{Step, step};
+    use rivet_mir::score::LOWEST_NOTE;
 
     #[test]
     fn notes_become_midi_pitches() {
         assert_eq!(step("A4"), Some(Step::Note(69)));
         assert_eq!(step("C#4"), Some(Step::Note(61)));
         assert_eq!(step("Bb3"), Some(Step::Note(58)));
+        assert_eq!(step("Cb1"), Some(Step::Note(LOWEST_NOTE)));
         assert_eq!(step("."), Some(Step::Silence));
         for wrong in ["H4", "C", "C9", "C+4", "C+", "c4", "C##4", "é"] {
             assert_eq!(step(wrong), None, "{wrong}");

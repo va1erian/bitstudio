@@ -71,6 +71,8 @@ system fall {
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
+- **3D projects** for the **PlayStation** and the PC have begun: so far they show text and read
+  the pads. The [plan](docs/rivet3d-plan.md) says what comes next.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
 
@@ -133,7 +135,7 @@ takes no controllers yet.
 
 - 60 frames a second (NTSC) only; PAL consoles are not handled.
 - The console builds are tested on the [jgenesis](https://github.com/jsgroth/jgenesis)
-  emulator cores, not on real hardware yet.
+  and [starpsx](https://github.com/kaezrr/starpsx) emulator cores, not on real hardware yet.
 - Brick Storm keeps 60 frames a second on the consoles in normal play, and slows
   to roughly 40 while about 18 or more things move at once.
 - The board of Chess 3D moves at about 8 pictures a second on the Mega Drive and 5 on

@@ -6,6 +6,7 @@ pub use index::{Entry, Index};
 
 use super::highlight::{DECLARATIONS, SOUND_WORDS};
 use rivet_compiler::COMPLETIONS;
+use rivet_project::Kind;
 use rivet_syntax::{KEYWORDS, Token, TokenKind, lex_line};
 use xui_code_editor::CompletionKind;
 
@@ -74,7 +75,9 @@ fn after_dot(index: &Index, before: &[Token<'_>], text: &str) -> Vec<Entry> {
     };
     let owner_before = before.len().checked_sub(3).map(|i| before[i].text);
     if owner.text == "pressed" && matches!(owner_before, Some("pad" | "pad2")) {
-        return builtins("pad").filter(|e| e.word != "pressed").collect();
+        return builtins(index.kind, "pad")
+            .filter(|e| e.word != "pressed")
+            .collect();
     }
     // `entity[Component].field`
     if owner.text == "]" {
@@ -89,7 +92,7 @@ fn after_dot(index: &Index, before: &[Token<'_>], text: &str) -> Vec<Entry> {
         "pad2" => "pad",
         other => other,
     };
-    let known: Vec<Entry> = builtins(object).collect();
+    let known: Vec<Entry> = builtins(index.kind, object).collect();
     if !known.is_empty() {
         return known;
     }
@@ -139,10 +142,11 @@ fn methods() -> Vec<Entry> {
     .to_vec()
 }
 
-fn builtins(owner: &str) -> impl Iterator<Item = Entry> {
+/// What the language has after `owner.`, or alone, in a kind of project.
+fn builtins(kind: Kind, owner: &str) -> impl Iterator<Item = Entry> {
     COMPLETIONS
         .iter()
-        .filter(move |c| c.owner == owner)
+        .filter(move |c| c.owner == owner && c.kind.is_none_or(|of| of == kind))
         .map(|c| {
             let kind = if c.detail.starts_with('(') {
                 CompletionKind::Method
@@ -164,7 +168,7 @@ fn in_sound_file(index: &Index) -> Vec<Entry> {
 fn anywhere(index: &Index, text: &str) -> Vec<Entry> {
     let mut entries = index.globals.clone();
     entries.extend(locals(text));
-    entries.extend(builtins("").map(|mut e| {
+    entries.extend(builtins(index.kind, "").map(|mut e| {
         if e.kind == CompletionKind::Method {
             e.kind = CompletionKind::Function;
         }
@@ -218,7 +222,7 @@ mod tests {
 
     fn words(typed: &str) -> Vec<String> {
         let text = format!("{SOURCE}{typed}");
-        let index = Index::build([("a.rv", text.as_str())]);
+        let index = Index::build(Kind::Flat, [("a.rv", text.as_str())]);
         let offer = offer(&index, &text, text.chars().count(), false);
         offer.map_or(Vec::new(), |o| {
             o.entries.into_iter().map(|e| e.word).collect()

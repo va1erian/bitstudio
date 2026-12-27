@@ -3,11 +3,12 @@
 use super::clipboard::Clipboard;
 use super::debugger::{Debugger, DebuggerMsg};
 use super::form::Form;
-use super::layout::{Widgets, mount, target_command};
+use super::layout::{Widgets, mount};
 use super::msg::{Cmd, Msg};
 use super::pictures::Moving;
 use super::sound::Listening;
 use super::tab::Tab;
+use super::targets::Chooser;
 use super::{chrome, guide, pointing, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{self, CheckRequest, Worker};
@@ -111,6 +112,7 @@ pub struct Studio {
     pub(super) pointed: Option<(u64, usize)>,
     /// The text last searched for.
     pub(super) sought: String,
+    pub(super) chooser: Chooser,
     pub(super) form: Option<Form>,
     pub(super) form_open: Rc<Cell<bool>>,
     /// Where the guide was left, and its window.
@@ -198,6 +200,7 @@ impl Studio {
             symbol_menu: pointing::menu(ui),
             pointed: None,
             sought: String::new(),
+            chooser: Chooser::default(),
             form: None,
             form_open,
             guide: guide::Guide::default(),
@@ -224,35 +227,15 @@ impl Studio {
         Ok(studio)
     }
 
-    /// The machine chosen in the toolbar.
-    pub(super) fn target(&self) -> Target {
-        Target::from_id(&self.settings.target).unwrap_or(Target::Pc)
-    }
-
-    pub(super) fn choose_target(&mut self, target: Target) {
-        self.settings.target = target.id().to_owned();
-        self.sync_menu(&self.ui.clone());
-        self.hear(target);
-        self.keep_settings();
-        self.request_check();
-    }
-
     /// Shows the theme, the target and the sound setting in the menu and the
     /// toolbar.
-    pub(super) fn sync_menu(&self, ui: &Ui<Msg>) {
+    pub(super) fn sync_menu(&mut self, ui: &Ui<Msg>) {
         let menu = self.widgets.menu.get();
         let dark = ui.theme().is_dark;
         menu.set_checked(chrome::menu_id(Cmd::Light), !dark);
         menu.set_checked(chrome::menu_id(Cmd::Dark), dark);
         menu.set_checked(chrome::menu_id(Cmd::Sound), self.settings.sound);
-        let target = self.target();
-        for (index, other) in Target::ALL.into_iter().enumerate() {
-            menu.set_checked(chrome::menu_id(target_command(index)), other == target);
-            if other == target {
-                self.widgets.target.get().select(index);
-            }
-        }
-        self.widgets.status.get().set_text(3, target.title());
+        self.show_target();
     }
 
     pub(super) fn keep_settings(&mut self) {

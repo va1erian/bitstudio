@@ -1,0 +1,11 @@
+// ---- Time and pads ----
+
+// What `on start` adds to. The program's entry calls it before the first frame.
+fn start();
+
+let mut __ticks: u16 = 0;
+let mut __held: u16 = 0;
+let mut __held2: u16 = 0;
+let mut __pressed: u16 = 0;
+let mut __pressed2: u16 = 0;
+
