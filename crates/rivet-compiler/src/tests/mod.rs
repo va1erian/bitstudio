@@ -5,6 +5,7 @@ mod debug;
 mod declarations;
 mod errors;
 mod instruments;
+mod limits;
 mod listing;
 mod raster;
 mod review;

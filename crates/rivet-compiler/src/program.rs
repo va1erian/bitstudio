@@ -13,13 +13,17 @@ use rivet_syntax::{Diagnostic, LineIndex, Span};
 use crate::context::{Context, Pools, START, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
+use crate::limits;
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
 use crate::trees::Trees;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
+use crate::{
+    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
+    things,
+};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 pub const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -247,6 +251,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         score: Score::default(),
         raster: Raster::default(),
         texts: Texts::default(),
+        crossed: HashMap::new(),
         problems,
         evaluating: 0,
         literals: HashMap::new(),
@@ -402,35 +407,26 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
     let spans: Vec<Span> = items.map(span_of).collect();
     if funcs.len() > MAX_FUNCS {
         let message = format!("a program has at most {MAX_FUNCS} functions");
-        let _ = cx.error::<()>(spans[MAX_FUNCS - 1], message);
+        // The library's and the compiler's own functions count too, so the
+        // program's may be fewer than the limit.
+        let crossed = spans.get(MAX_FUNCS - 1).or(spans.last());
+        let _ = cx.error::<()>(crossed.copied().unwrap_or_default(), message);
         return;
     }
-    let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(id)| {
+    let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(chain)| {
         let message = "too many functions call each other in a row";
-        let span = spans.get(id.index()).copied().unwrap_or_default();
-        let _ = cx.error::<()>(span, message);
+        // The last of them that is the program's own: the library's have no
+        // place to be shown, and nor have the compiler's.
+        let own = chain.iter().rev().filter_map(|id| spans.get(id.index()));
+        let span = own.copied().find(|span| span.file != PRELUDE_FILE);
+        let _ = cx.error::<()>(span.unwrap_or_default(), message);
         None
     });
     if let Some(cycle) = circle {
         let (start, message, help) = explain(funcs, &cycle, step);
         let _ = cx.error_help::<()>(spans[start.index()], message, help);
     }
-    for index in 0..cx.tables.len() {
-        let table = &cx.tables[index];
-        if table.data.len() * table.ty.bytes() as usize > MAX_TABLE_BYTES {
-            let too_large = |what: &str| format!("{what} take more than 32 KiB");
-            let message = cx.pools.spill.too_large(index).unwrap_or_else(|| {
-                too_large(match index {
-                    1 => "the maps",
-                    2 => "the sounds",
-                    4 => "the gradients and waves",
-                    _ if table.name == "__STEPS" => "the sounds",
-                    _ => &table.name,
-                })
-            });
-            let _ = cx.error::<()>(Span::default(), message);
-        }
-    }
+    limits::tables(cx);
 }
 
 /// What is wrong with functions that call each other in a circle, which ends

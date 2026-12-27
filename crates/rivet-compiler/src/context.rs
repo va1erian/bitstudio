@@ -154,6 +154,8 @@ pub struct Context<'a> {
     pub score: Score,
     pub raster: Raster,
     pub texts: Texts,
+    /// For each table that no longer fits, where the declaration is that made it so.
+    pub crossed: HashMap<usize, Span>,
     pub problems: &'a mut Vec<Diagnostic>,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
@@ -329,6 +331,7 @@ impl<'a> Context<'a> {
             return Ok(Symbol::Value(ty, data[0]));
         };
         let id = self.table(variable.name.text.clone(), ty.mir(), data);
+        self.filled(id, variable.name.span);
         Ok(Symbol::Table(ty, id, len))
     }
 

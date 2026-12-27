@@ -43,6 +43,24 @@ impl Spill {
         cells: [TableId(0); TABLES],
     };
 
+    fn pools(&self) -> [&[TableId; TABLES]; 3] {
+        [&self.places, &self.blocks, &self.cells]
+    }
+
+    /// Whether the table `id` is the first of a pool.
+    pub fn is_first(&self, id: usize) -> bool {
+        self.pools().iter().any(|tables| tables[0].index() == id)
+    }
+
+    /// The first table of the pool that ends with the table `id`, or `id` itself.
+    pub fn first_of(&self, id: usize) -> usize {
+        let pool = self
+            .pools()
+            .into_iter()
+            .find(|t| t[TABLES - 1].index() == id);
+        pool.map_or(id, |tables| tables[0].index())
+    }
+
     /// What the program has too much of if the table `id` is too large. Only the last
     /// table of a pool can be: it takes everything the others do not.
     pub fn too_large(&self, id: usize) -> Option<String> {

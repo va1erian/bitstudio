@@ -15,6 +15,7 @@ base64.workspace = true
 rivet-assets.workspace = true
 rivet-compiler.workspace = true
 rivet-emu.workspace = true
+rivet-files.workspace = true
 rivet-machine.workspace = true
 rivet-mir.workspace = true
 rivet-pc.workspace = true

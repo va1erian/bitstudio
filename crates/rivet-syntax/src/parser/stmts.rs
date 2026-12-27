@@ -125,6 +125,10 @@ impl Parser<'_> {
     pub(super) fn arm_body(&mut self) -> Parsed<Expr> {
         let first = self.peek().span;
         self.refuse_old_statement()?;
+        // A block ends the arm: what follows it begins the next one.
+        if self.at("{") {
+            return self.block_like();
+        }
         let kind = if self.at_short() {
             self.short()?
         } else {

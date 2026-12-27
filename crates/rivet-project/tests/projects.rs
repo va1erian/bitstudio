@@ -101,7 +101,12 @@ fn problems_of_the_settings_name_the_manifest() {
     let empty = Template::find("empty").expect("it exists");
     let mut project = empty.create(&folder.0, "A game").expect("created");
     project.manifest.font.file = Some("gfx/none.png".into());
+    // Another name for the manifest shows that it is replaced, not written into.
+    let kept = folder.0.join("kept.toml");
+    std::fs::hard_link(folder.0.join("rivet.toml"), &kept).expect("linked");
+    let old = std::fs::read(&kept).expect("read");
     project.save_manifest().expect("saved");
+    assert_eq!(std::fs::read(&kept).expect("read"), old);
     let project = Project::open(&folder.0).expect("it opens");
     let problems = project.check(Target::Pc, &Unsaved::new());
     let problem = problems.expect_err("no font").remove(0);
