@@ -96,6 +96,8 @@ rt_stream_cost equ rt_base+$446 ; word: what they all take of a blank, in tiles,
 rt_stream_spent equ rt_base+$448 ; word: and what this blank has spent on them
 rt_stream_now equ rt_base+$44A  ; word: the number of the frame being drawn
 rt_stage   equ rt_base+$44C     ; word
+rt_rows_late equ rt_base+$44E   ; word: nonzero if the last blank left changed rows behind
+rt_canvas_starved equ rt_base+$450 ; word: nonzero if its frames left a canvas next to nothing
 
 ; A voice record.
 V_VOL   equ 0

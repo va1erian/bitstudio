@@ -18,6 +18,10 @@ S_PLACES = 28           ; the address of each room in video memory
 R_USED = 0
 R_HOLDS = 2
 ROOM_BYTES = 4
+; If a blank left a canvas less than CANVAS_LEAST tiles, frames leave it at least
+; CANVAS_SHARE of the next one, or they could hold it up for ever.
+CANVAS_SHARE = 32
+CANVAS_LEAST = 8
 ; What is to be sent.
 Q_RECORD = 0
 Q_SOURCE = 2
@@ -310,8 +314,25 @@ send_frames_ahead:
     bpl @limit
     lda #0
 @limit:
-    sta.w STREAM_BUDGET
-    cmp.w STREAM_COST
+    sta.w STREAM_BUDGET ; the canvas gets what is left of it
+    lda.w STREAM_COST
+    beq @fits
+    sta.b T0
+    lda.w CANVAS_STARVED
+    beq @compare
+    lda.w CANVAS_WAITS
+    beq @compare
+    lda.w CANVAS_ROWS   ; as `upload_canvas` decides whether it goes up
+    ora.w CANVAS_ROWS+2
+    ora.w LETTERS_TO
+    bne @compare
+    lda.b T0
+    clc
+    adc #CANVAS_SHARE
+    sta.b T0
+@compare:
+    lda.w STREAM_BUDGET
+    cmp.b T0
     bcs @fits
     jsr.w send_in_extra_blank
     bra send_frames_ahead
@@ -344,6 +365,12 @@ send_in_extra_blank:
 ; After the blank of EndFrame. Before the count of frames begins again, all rooms are
 ; made as if they had not been drawn from for long.
 streams_next_frame:
+    stz.w CANVAS_STARVED
+    lda.w STREAM_LEAVES
+    cmp #CANVAS_LEAST
+    bcs @enough
+    inc.w CANVAS_STARVED
+@enough:
     lda #CANVAS_PER_BLANK
     sta.w STREAM_LEAVES
     inc.w STREAM_NOW

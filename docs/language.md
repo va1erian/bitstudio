@@ -763,8 +763,8 @@ Nothing else changes: any frame can be drawn at any time, and the machines show 
 - A blank has time for a certain number of tiles. A frame of `w` by `h` tiles takes
   `w * h + 4` of the 160 on a Mega Drive, and `h * (w + 1) + 2` of the 120 on a Super
   Nintendo: 10 or 6 figures of 24x32 can change at once. If more is to be sent, with new
-  letters and changed cells, the picture before stays for one blank more, or several, and
-  `screen.ticks` counts them.
+  letters, changed cells and a canvas on its way, the picture before stays for one blank
+  more, or several, and `screen.ticks` counts them.
 - While the picture stays, frames may only be sent to room that it does not use. If there
   is too little of that, a figure can change a moment too early. Room for one or two more
   avoids it.
