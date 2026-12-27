@@ -54,8 +54,8 @@ enum Flag {
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
     ChestLow1, ChestLow2, ChestSaloon,
-    // Chapter 8: a talk at the fire.
-    TalkedOfPage,
+    // Chapter 8: a talk at the fire, and whether Mister Vail has torn up the receipts.
+    TalkedOfPage, ReceiptsTorn,
 }
 
 // Room for every `Flag`.

@@ -17,6 +17,7 @@ const BOWL: Place = Place(Area::TollBridge, 22, 11);
 const ROAD_SHRINE: Place = Place(Area::GateRoad, 23, 12);
 const PIER: Place = Place(Area::Landing, 15, 12);
 const BRAZIER: Place = Place(Area::Village, 21, 15);
+const PIER_WITH_VAIL: Place = Place(Area::Landing, 15, 21);
 
 /// The beginning of the chapter, for a party as strong as people are by then.
 fn that_night(before: &str) -> Bot {
@@ -215,4 +216,14 @@ fn whoever_falls_that_night_wakes_at_the_last_fire() {
     assert!(bot.is_at(KILN), "{:?}", bot.state);
     bot.act_at(BOWL, Button::Up);
     come_home(&mut bot);
+}
+
+/// Mister Vail tears up what the party has signed, and the story still knows that it has.
+#[test]
+fn torn_receipts_are_remembered() {
+    for (receipts, torn) in [(0, false), (3, true)] {
+        let mut bot = that_night(&format!("receipts = {receipts};"));
+        bot.act_at(PIER_WITH_VAIL, Button::Up);
+        assert_eq!(bot.has(flag("ReceiptsTorn")), torn, "{receipts} receipts");
+    }
 }

@@ -30,6 +30,8 @@ fn vail_at_the_pier() {
     }
     if receipts > 0 && !carries_lantern() {
         receipts = 0;
+        // The end still asks whether a Collector was ever given a light.
+        set(Flag::ReceiptsTorn);
         say("He has your receipts in his hand. He tears them in two, and then does not know where to put the halves.");
         return;
     }
