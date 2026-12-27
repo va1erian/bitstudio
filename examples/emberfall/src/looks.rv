@@ -249,6 +249,10 @@ fn slash(i: i16, hot: bool) {
     }
 }
 
+// The picture jumps, for what is heavier than a blow. Fights call this and not `shake`, so that
+// the test of the balance, which has no pictures, does not wait for it.
+fn jolt(frames: i16) { shake(frames); }
+
 // ---- Fire and healing ----
 
 fn sparkle_hero(i: i16) {

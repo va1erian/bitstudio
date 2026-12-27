@@ -108,7 +108,7 @@ fn hero_strikes(i: i16) {
     slash(target, act.hot);
     if act.critical { gain_ember(foe_middle_x(target), foe_middle_y(target)); }
     hurt_foe(target, points);
-    if act.hot { shake(8); } else if act.critical { shake(5); }
+    if act.hot { jolt(8); } else if act.critical { jolt(5); }
     beat(12);
 }
 

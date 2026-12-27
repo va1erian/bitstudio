@@ -115,7 +115,7 @@ fn weaken(i: i16, points: i16) {
     play(BREAK);
     burst(foe_middle_x(i) - 8, foe_middle_y(i) - 8);
     tell(FOE_BREAKS[foes.kind[i]], "", "");
-    shake(14);
+    jolt(14);
     beat(24);
     if foes.kind[i] == Foe::Vail { villain.lines = 0; }
 }
@@ -127,11 +127,11 @@ fn comes_down(i: i16) {
     play(FLAME);
     match foes.kind[i] {
         Foe::Yeti => { strikes_down(i); }
-        Foe::Ysra => { foes.mood[i] = 1; tell("With the flat of the sword!", "", ""); shake(8); storm(i, 3); }
-        Foe::Wyrm => { tell("The wyrm breathes fire!", "", ""); shake(16); storm(i, 14 + two); }
-        Foe::Lamplighter => { tell("The great lamp burns!", "", ""); shake(12); storm(i, if again { 20 } else { 16 } + two); }
-        Foe::Engine => { tell("The cold bursts out!", "", ""); shake(20); storm(i, if again { 24 } else { 20 } + two); }
-        Foe::Harbourmaster => { tell("All four hats at once!", "", ""); shake(12); storm(i, 18 + two); }
+        Foe::Ysra => { foes.mood[i] = 1; tell("With the flat of the sword!", "", ""); jolt(8); storm(i, 3); }
+        Foe::Wyrm => { tell("The wyrm breathes fire!", "", ""); jolt(16); storm(i, 14 + two); }
+        Foe::Lamplighter => { tell("The great lamp burns!", "", ""); jolt(12); storm(i, if again { 20 } else { 16 } + two); }
+        Foe::Engine => { tell("The cold bursts out!", "", ""); jolt(20); storm(i, if again { 24 } else { 20 } + two); }
+        Foe::Harbourmaster => { tell("All four hats at once!", "", ""); jolt(12); storm(i, 18 + two); }
         _ => { reads_aloud(i, two); }
     }
 }
@@ -139,7 +139,7 @@ fn comes_down(i: i16) {
 // Both fists of a yeti, on one of the party.
 fn strikes_down(i: i16) {
     foe_strikes(i, 2);
-    shake(10);
+    jolt(10);
     beat(8);
 }
 
@@ -150,7 +150,7 @@ fn foe_does_more(i: i16) -> bool {
             if foes.mood[i] != 1 { return false; }
             play(STOKE);
             foe_strikes(i, 2);
-            shake(8);
+            jolt(8);
             beat(8);
             true
         }
@@ -254,7 +254,7 @@ fn writes_down() {
 // And pays them back, a blow for each.
 fn reads_aloud(i: i16, two: i16) {
     tell("Mister Vail reads aloud what is owed.", "", "");
-    shake(12);
+    jolt(12);
     storm(i, 14 + two);
     let lines = villain.lines.min(MOST_LINES);
     villain.lines = 0;

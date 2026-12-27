@@ -74,7 +74,7 @@ fn cast_flame() {
 
 fn cast_quake() {
     play(QUAKE);
-    shake(14);
+    jolt(14);
     burn_all(stoked(6 + magic_of(act.user) / 2 + hero.level[act.user] + dice(1, 6) + die_of(act.user)));
 }
 
