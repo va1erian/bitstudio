@@ -47,6 +47,37 @@ fn one_player_is_enough() {
     assert_eq!(orders_of(0), 1);
 }
 
+/// Whoever comes after the one who runs is not asked, and runs too. The fallen do nothing.
+#[test]
+fn one_says_to_run_for_all() {
+    let script =
+        "party.size = 3; ready(2); begin_fight(Group::Meadow); enter_battle(Group::Meadow);
+        orders.what[1] = Order::Guard; hero.hp[1] = 0;
+        give_orders(); log(-1);
+        for i in 0..3 { log((orders.what[i] == Order::Run) as i32); } wait(30000);";
+    let mut pc = opens_with(Target::Pc, script, WATCH);
+    let mut told = Vec::new();
+    for frame in 0..4000 {
+        let mut pad = Pad(0);
+        // Run is below Guard, at the top of the second column.
+        pad.set(Button::Right, frame % 40 < 28 && frame % 4 == 0);
+        pad.set(Button::Down, frame % 40 == 32);
+        pad.set(Button::A, frame % 40 == 38);
+        pc.step_unseen([pad, Pad(0)]).expect("it runs");
+        told.extend(
+            pc.take_log()
+                .iter()
+                .map(|line| line.parse::<i32>().expect("a number")),
+        );
+    }
+    let end = told
+        .iter()
+        .position(|said| *said == -1)
+        .expect("all orders");
+    assert!(!told[..end].contains(&1), "somebody else is asked");
+    assert_eq!(told[end + 1..][..3], [1, 0, 1]);
+}
+
 /// Foes that are caught from behind do not act in the first round, and then as always. One
 /// round may see all of them miss, so they get a few.
 #[test]

@@ -19,6 +19,8 @@ struct Orders {
 let mut orders = Orders {};
 
 fn give_orders() {
+    // Whoever says to run says it for all who come after: nobody is asked again.
+    let mut running = false;
     let mut i = 0;
     while i < party.size {
         if hero.hp[i] <= 0 {
@@ -28,12 +30,18 @@ fn give_orders() {
             continue;
         }
         put_back(i);
+        if running {
+            orders.what[i] = Order::Run;
+            i += 1;
+            continue;
+        }
         step_forward(i);
         second_player_too = i > 0;
         let done = order_hero(i);
         second_player_too = false;
         at_rest(i);
         if done {
+            running = orders.what[i] == Order::Run;
             i += 1;
         } else {
             // Back to the hero before, if there is one.
