@@ -208,11 +208,16 @@ impl<'a> Lowerer<'_, 'a> {
         let found = match ty {
             _ if ty.is_number() => self.number_method(owner, name, args)?,
             Type::Entity => self.entity_method(owner, name, args)?,
-            Type::Tile if name.text == "at" => Some(self.tile_at(owner, name, args)?),
+            Type::Tile if matches!(name.text.as_str(), "at" | "from") => {
+                Some(self.tile_at(owner, name, args)?)
+            }
             Type::Tile if args.is_empty() => self.tile_method(owner, name),
             Type::Sheet if name.text == "at" => {
                 let first = Value::new(Type::U16, owner.one());
                 Some(self.with_receiver(name, "__sheet_at", first, args)?)
+            }
+            Type::Sheet if name.text == "from" => {
+                Some(self.with_receiver(name, "__sheet_from", owner, args)?)
             }
             Type::Map if name.text == "at" => {
                 Some(self.with_receiver(name, "__map_at", owner, args)?)
@@ -304,6 +309,9 @@ impl<'a> Lowerer<'_, 'a> {
             let number = Value::constant(Type::U8, self.kind(kind)?);
             let level = self.typed(level, Type::Map)?;
             return self.call_with(name, id, vec![level, number], &[]);
+        }
+        if matches!(name.text.as_str(), "part" | "part_over") {
+            return self.call_part(name, id, layer, args);
         }
         if object == "canvas" || name.text == "canvas" {
             self.canvas_size(name)?;

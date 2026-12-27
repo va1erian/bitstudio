@@ -74,7 +74,7 @@ pub(super) fn member(of: Option<&str>, word: &str) -> Option<Destination> {
         (_, "has" | "add" | "remove" | "alive" | "despawn") => "entities",
         (_, "over" | "flip_x" | "flip_y") => "the-screen",
         (_, "len") => "constants-and-variables",
-        (_, "at" | "width" | "height" | "frames") => "assets",
+        (_, "at" | "from" | "width" | "height" | "frames") => "assets",
         _ => return None,
     };
     at(LANGUAGE, heading)

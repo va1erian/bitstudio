@@ -10,6 +10,7 @@ use rivet_mir::footprint::{Area, Memory};
 
 use crate::asm::{self, Output};
 use crate::data::{Block, Kind};
+use crate::maps::Readers;
 use crate::{BuildError, math};
 
 const ROM_BASE: u32 = 0xC0_0000;
@@ -23,12 +24,13 @@ const MIN_SIZE: usize = 0x2_0000;
 /// The save memory in KiB, whose logarithm the header has.
 const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
 
-const PARTS: [&str; 12] = [
+const PARTS: [&str; 13] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
     include_str!("runtime/video.s"),
     include_str!("runtime/cells.s"),
+    include_str!("runtime/maps.s"),
     include_str!("runtime/letters.s"),
     include_str!("runtime/canvas.s"),
     include_str!("runtime/shapes.s"),
@@ -49,18 +51,19 @@ pub(crate) struct Function {
 }
 
 /// The parts of the runtime that only some programs need.
-#[derive(Clone, Copy)]
 pub(crate) struct Needs {
     /// Lines of the picture with values of their own.
     pub lines: bool,
     /// Save memory.
     pub saves: bool,
+    /// Lines of maps, and how their tables are read.
+    pub maps: Option<Readers>,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
 /// the program has such lines, and else without those for `; if no lines`. The
-/// same for `; if saves`.
-fn select(text: &str, needs: Needs) -> String {
+/// same for `; if saves` and `; if maps`.
+fn select(text: &str, needs: &Needs) -> String {
     let mut keep = true;
     let mut out = String::new();
     for line in text.lines() {
@@ -68,6 +71,7 @@ fn select(text: &str, needs: Needs) -> String {
             "; if lines" => keep = needs.lines,
             "; if no lines" => keep = !needs.lines,
             "; if saves" => keep = needs.saves,
+            "; if maps" => keep = needs.maps.is_some(),
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -76,10 +80,13 @@ fn select(text: &str, needs: Needs) -> String {
             _ => {}
         }
     }
-    out
+    match &needs.maps {
+        Some(readers) => readers.write_into(&out),
+        None => out,
+    }
 }
 
-fn runtime(prelude: &str, init: &str, needs: Needs) -> String {
+fn runtime(prelude: &str, init: &str, needs: &Needs) -> String {
     let mut out = format!("{prelude}\n.org ${RUNTIME:06X}\n");
     for part in PARTS {
         out.push_str(&select(part, needs));
@@ -155,7 +162,7 @@ pub(crate) fn link(
     init: &str,
     mut functions: Vec<Function>,
     data: Vec<Block>,
-    needs: Needs,
+    needs: &Needs,
 ) -> Result<Linked, BuildError> {
     let runtime = runtime(prelude, init, needs);
     let library = measure(&runtime)?;

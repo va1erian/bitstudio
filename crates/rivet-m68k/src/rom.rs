@@ -19,7 +19,7 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 12] = [
+const RUNTIME: [&str; 13] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
@@ -27,6 +27,7 @@ const RUNTIME: [&str; 12] = [
     include_str!("../runtime/canvas.s"),
     include_str!("../runtime/shapes.s"),
     include_str!("../runtime/lines.s"),
+    include_str!("../runtime/maps.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
     include_str!("../runtime/math.s"),
@@ -91,6 +92,8 @@ struct Has {
     /// [`Program::saves`].
     saves: bool,
     samples: bool,
+    /// [`Program::draws_maps`].
+    maps: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
@@ -106,6 +109,7 @@ fn select(text: &str, has: &Has) -> String {
             "; if samples" => keep = has.samples,
             "; if no samples" => keep = !has.samples,
             "; if saves" => keep = has.saves,
+            "; if maps" => keep = has.maps,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -123,6 +127,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         blanks: program.at_blank.is_some(),
         saves: program.saves(),
         samples: driver.is_some(),
+        maps: program.draws_maps(),
     };
     let mut out = String::from(line_constants(has.lines));
     out.push_str(include_str!("../runtime/defs.s"));

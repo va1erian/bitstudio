@@ -12,6 +12,7 @@ mod canvas;
 mod codegen;
 mod data;
 mod link;
+mod maps;
 mod math;
 mod samples;
 mod spc;
@@ -164,8 +165,9 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     let needs = link::Needs {
         lines: !program.assets.lines.is_empty(),
         saves: program.saves(),
+        maps: maps::Readers::new(program),
     };
-    let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, needs)?;
+    let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, &needs)?;
     let footprint = Footprint {
         areas: vec![
             rom,

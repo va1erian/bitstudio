@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, SpriteImage, Stage};
+use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, MapTables, SpriteImage, Stage};
 use rivet_mir::{FuncId, Program, Ty};
 
 use super::Gen;
@@ -88,13 +88,33 @@ impl Gen<'_> {
         self.asm("rts");
     }
 
+    fn constants(&mut self, number: usize) {
+        let table = &self.program.tables[number];
+        let _ = writeln!(self.out, "    even\ntbl{number}:");
+        let data = table.data.iter().map(|&v| i64::from(v));
+        values(&mut self.out, directive(table.ty), data);
+    }
+
     /// Constant tables and the data `game_init` copies.
     pub(super) fn tables(&mut self) {
         self.out.push_str("    even\ngame_data:\n");
-        for (i, table) in self.program.tables.iter().enumerate() {
-            let _ = writeln!(self.out, "    even\ntbl{i}:");
-            let data = table.data.iter().map(|&v| i64::from(v));
-            values(&mut self.out, directive(table.ty), data);
+        let mut written = vec![false; self.program.tables.len()];
+        if let Some(maps) = self.program.assets.maps {
+            for (label, pool) in [
+                ("map_places", maps.places),
+                ("map_blocks", maps.blocks),
+                ("map_cells", maps.cells),
+            ] {
+                // One behind the other, as `runtime/maps.s` counts through them.
+                let _ = writeln!(self.out, "{label}:");
+                for id in MapTables::used(&pool, &self.program.tables) {
+                    written[id.index()] = true;
+                    self.constants(id.index());
+                }
+            }
+        }
+        for i in (0..written.len()).filter(|&i| !written[i]) {
+            self.constants(i);
         }
         for (i, global) in self.program.globals.iter().enumerate() {
             if global.len.is_none() || global.init.iter().all(|&v| v == 0) {

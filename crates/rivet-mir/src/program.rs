@@ -295,6 +295,11 @@ impl Program {
         found.is_some()
     }
 
+    /// Whether the program shows lines of maps.
+    pub fn draws_maps(&self) -> bool {
+        self.find_operation(|op| op == HalOp::MapLine).is_some()
+    }
+
     /// The first operation that is `wanted`.
     fn find_operation(&self, wanted: impl Fn(HalOp) -> bool) -> Option<HalOp> {
         fn find(body: &[Stmt], wanted: &impl Fn(HalOp) -> bool) -> Option<HalOp> {

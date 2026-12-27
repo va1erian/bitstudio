@@ -132,7 +132,8 @@ fn routine(op: HalOp) -> &'static str {
         HalOp::Lines => "hal_lines",
         // Not on this console, or not in the program.
         HalOp::Log | HalOp::Effect | HalOp::Song | HalOp::ReadSave | HalOp::WriteSave => "",
-        HalOp::Letter
+        HalOp::MapLine
+        | HalOp::Letter
         | HalOp::Transform
         | HalOp::Mesh
         | HalOp::Lens

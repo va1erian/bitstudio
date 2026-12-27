@@ -137,7 +137,10 @@ impl Index {
         self.global(name, asset, Value);
         match asset {
             "image" => self.constants(name, &["width", "height", "frames"]),
-            "tiles" => self.member(&name.text, Entry::new("at", "(n) -> tile", Method)),
+            "tiles" => {
+                self.member(&name.text, Entry::new("at", "(n) -> tile", Method));
+                self.member(&name.text, Entry::new("from", "(n) -> tiles", Method));
+            }
             "map" => {
                 self.constants(name, &["width", "height"]);
                 self.member(&name.text, Entry::new("at", "(x, y) -> i16", Method));
