@@ -144,3 +144,9 @@ thing post 384 288 look=VILLAGE_FOLK row=1 says=olaf_and_his_fork place=2
 thing paid_back 256 288 row=0 says=greta_came debt=Debt::Apple place=2
 thing paid_back 432 272 row=1 says=per_came debt=Debt::Fish place=2
 thing paid_back 416 240 row=1 says=tilo_came debt=Debt::Painter place=2
+thing in_the_line 336 256 row=1 dir=Dir::Up
+thing in_the_line 320 256 row=0
+thing in_the_line 304 256 row=2
+thing in_the_line 288 256 row=1
+thing in_the_line 272 256 row=0
+thing in_the_line 256 256 row=0
