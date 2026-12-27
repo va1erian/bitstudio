@@ -12,12 +12,16 @@ fn tell_nights(nights: i16, careful: bool) {
         begin_siege();
         bag[Item::Tonic] = 5;
         siege.olaf = careful;
-        while siege.wave < WAVES {
+        embers.next = 0;
+        for wave in 0..WAVES {
             siege.barred = careful;
             // There is time for two things: once that was Olaf.
-            if careful && siege.wave > 0 { sit_down(); }
-            embers.next = 1;
-            hold_a_wave();
+            if careful && wave > 0 { sit_down(); }
+            while !holds_against(WAVE_GROUPS[wave]) {
+                siege.place = (siege.place + 1).min(IN_THE_SQUARE);
+                get_up_again();
+            }
+            siege.wave += 1;
             longest = longest.max(fight_now.round);
         }
         held[siege.place] += 1;
@@ -27,13 +31,13 @@ fn tell_nights(nights: i16, careful: bool) {
     log(longest as i32);
 }
 
-fn hold_a_wave() {
-    begin_fight(WAVE_GROUPS[siege.wave]);
+// As `fight` does it: what is owed goes along to the next wave.
+fn holds_against(group: Group) -> bool {
+    begin_fight(group);
     while is_going_on() {
         think();
         play_round();
     }
-    if standing() > 0 { siege.wave += 1; return; }
-    siege.place = (siege.place + 1).min(IN_THE_SQUARE);
-    get_up_again();
+    if standing() > 0 { close_pool(); }
+    foes_left() == 0
 }
