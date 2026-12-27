@@ -61,4 +61,19 @@ def child(pose, eyes):
     scaled((0.88,) * 3)
 
 
-COSTUMES = {make.__name__: make for make in (oona, fisher, child)}
+def eskil(pose, eyes):
+    """Jorun's son in his father's coat, which reaches down to the ground."""
+    skirt(pose, "straw", "leather", 6.6)
+    low = pose["sink"]
+    frustum("straw", 6.4, 4.6, 4.0, (0, 0, 6.8 - low), flat=0.92)
+    arms(pose, "straw", "straw", 2.2)
+    with head(pose):
+        skull()
+        face(eyes)
+        ball("ginger", (7.6, 7.2, 6.2), (0, -1.5, 20.6))
+        for side in (-1, 0, 1):
+            ball("ginger", (2.6, 1.8, 2.2), (side * 3.6, 4.8, 21.4 - abs(side)))
+    scaled((0.9,) * 3)
+
+
+COSTUMES = {make.__name__: make for make in (oona, fisher, child, eskil)}

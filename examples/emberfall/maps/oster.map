@@ -104,5 +104,6 @@ thing sight 400 528 says=goats_heap wide=4 high=2
 thing stroller 352 192 look=OSTER_FOLK row=0 says=stump
 thing stroller 176 464 look=OSTER_FOLK row=0 says=nan rest=110
 thing someone 256 288 look=OSTER_FOLK row=2 says=tin dir=Dir::Right
+thing someone 336 576 look=OSTER_FOLK row=0 says=carter dir=Dir::Left
 thing treasure 32 560 flag=Flag::ChestOster1 item=Item::Dew
 thing treasure 608 528 flag=Flag::ChestOster2 gold=80

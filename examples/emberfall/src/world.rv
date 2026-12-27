@@ -36,6 +36,8 @@ let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
 let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
 let BANDIT = image("gfx/bandit.png", 24, 32);
 let DEN_FOLK = image("gfx/den_folk.png", 24, 32);
+// Old Tam, a Collector, and Ilka.
+let ROAD_FOLK = image("gfx/road_folk.png", 24, 32);
 let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32);
 let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32);
 let BRIGHT_FOLK = image("gfx/bright_folk.png", 24, 32);
@@ -79,22 +81,22 @@ let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GL
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
+let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let ON_EAST_ROAD = stage(EAST_ROAD, HEROES, THINGS, DIE);
 let AT_RUINS = stage(RUINS, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let AT_LANDING = stage(SHORE, HEROES, DEN_FOLK, THINGS, DIE);
-let IN_FROSTMARK = stage(FROZEN, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
-let ON_DECK = stage(DECK, HEROES, DEN_FOLK, FOAM, EFFECTS);
-let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, THINGS, GLIMMER, DIE);
+let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
+let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
+let AT_WATCHTOWER = stage(WATCHTOWER, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
 let IN_BRIGHTHOLM = stage(BRIGHTHOLM, HEROES, BRIGHT_FOLK, THINGS, DIE);
 let IN_PARLOUR = stage(PARLOUR, HEROES, BRIGHT_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_GUILD = stage(PARLOUR, HEROES, ORSOLA, THINGS, DIE);
-let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, DEN_FOLK, THINGS, DIE);
+let ON_GLASS_ROAD = stage(GLASS_ROAD, HEROES, ROAD_FOLK, THINGS, DIE);
 // Orsola comes up when the lamplighter has gone.
 let IN_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, LAMPLIGHTER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_FREE_LAMP_HOUSE = stage(LAMP_HOUSE, BEAM, HEROES, MIRRORS, ORSOLA, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, DEN_FOLK, THINGS, GLIMMER, DIE);
+let ON_SLAG_ROAD = stage(SLAG_ROAD, HEROES, ROAD_FOLK, THINGS, GLIMMER, DIE);
 let IN_OSTER = stage(OSTER, HEROES, OSTER_FOLK, THINGS, DIE);
 let IN_LODGE = stage(HOUSE, HEROES, OSTER_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_WORKSHOP = stage(HOUSE, HEROES, OSTER_FOLK, THINGS, DIE);
@@ -165,7 +167,7 @@ let AREA_SONGS: [music; 24] = [
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
     COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
     BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, SEA_SONG,
-    OSTER_SONG, OSTER_SONG, CAVE_SONG,
+    MOUNTAIN_SONG, MOUNTAIN_SONG, CAVE_SONG,
 ];
 // Each area can have a script for coming and one for going.
 let AREA_ENTER: [script; 24] = [
@@ -183,7 +185,7 @@ let AREA_LEAVE: [script; 24] = [
     none, none, none,
 ];
 
-enum View { Nothing, Explore, Fight, Atlas }
+enum View { Nothing, Explore, Fight, Atlas, Strait }
 
 let mut view: View = View::Nothing;
 let mut here: Area = Area::House;
@@ -343,7 +345,7 @@ fn play_song() {
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
-    if here == Area::House && house >= OSTER_HOUSES { OSTER_SONG }
+    if here == Area::House && house >= OSTER_HOUSES { MOUNTAIN_SONG }
     else if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
 

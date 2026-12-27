@@ -39,6 +39,12 @@ enum Flag {
     SlagSeen, RentByUs, OsterSeen, MetGrell, MagpieBeaten, MarnRides, MineSeen, ValveTurned,
     BillRead, EngineBeaten, EngineBroken, EngineLow, OsterDone, TalkedOfCoat,
     ChestSlag1, ChestSlag2, ChestOster1, ChestOster2, ChestMine1, ChestMine2, ChestMine3, ChestMine4,
+    // Chapter 3: Jorun's son is ashore.
+    BoyHome,
+    // The youngest of the Collectors: see `collectors.rv`.
+    IlkaOnce, IlkaTwice, IlkaThrice,
+    // Chapter 5: Finn has his coat back.
+    FinnDressed,
 }
 
 // Room for every `Flag`.

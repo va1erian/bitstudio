@@ -82,6 +82,21 @@ impl Driver<'_, '_> {
         self.stage.emit(msg);
     }
 
+    /// Sends `messages` in one step of the window. What worker threads send is
+    /// taken in only between steps, so none of the messages can come after the
+    /// end of a build that one of them starts, however quick the build is.
+    pub fn at_once<const N: usize>(&self, messages: [Msg; N]) {
+        let mut messages = messages.into_iter().peekable();
+        while let Some(message) = messages.next() {
+            if messages.peek().is_some() {
+                // Only queued: the step comes with the last one.
+                self.stage.ui().emit(message);
+            } else {
+                self.send(message);
+            }
+        }
+    }
+
     /// Lets the worker threads deliver until `ready`, ticking the clock.
     pub fn until(&self, what: &str, ready: impl Fn(&State) -> bool) {
         let start = Instant::now();

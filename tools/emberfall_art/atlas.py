@@ -305,24 +305,26 @@ def wear(out):
 
 
 def save_atlas():
-    """The tiles of both paintings, and a map of each."""
-    pictures = {"atlas": painted(False), "atlas_clean": painted(True)}
-    numbers = {}
-    cells = {}
-    for name, picture in pictures.items():
-        cells[name] = {}
+    """Both paintings."""
+    save_paintings("atlas", {"atlas": painted(False), "atlas_clean": painted(True)})
+
+
+def save_paintings(name, pictures):
+    """Pictures as large as a screen: the tiles of all on one sheet, and a map of each."""
+    numbers, cells = {}, {}
+    for one, picture in pictures.items():
+        cells[one] = {}
         for y, x in np.ndindex(HIGH // 8, WIDE // 8):
             tile = picture[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8].tobytes()
-            cells[name][y, x] = numbers.setdefault(tile, len(numbers))
+            cells[one][y, x] = numbers.setdefault(tile, len(numbers))
     sheet = blank(WIDTH * 8, -(-len(numbers) // WIDTH) * 8)
     for tile, number in numbers.items():
         y, x = number // WIDTH * 8, number % WIDTH * 8
         sheet[y : y + 8, x : x + 8] = np.frombuffer(tile, np.int16).reshape(8, 8)
-    save(sheet, "atlas.png")
-    for name, where in cells.items():
-        write_map(name, "atlas", WIDE // 8, HIGH // 8, where)
-    print(f"atlas: {len(numbers)} tiles")
-    return pictures
+    save(sheet, f"{name}.png")
+    for one, where in cells.items():
+        write_map(one, name, WIDE // 8, HIGH // 8, where)
+    print(f"{name}: {len(numbers)} tiles")
 
 
 # Two moments of a flame, a cold hearth, and a dot of a line.

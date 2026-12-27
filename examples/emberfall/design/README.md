@@ -1,6 +1,6 @@
 # Emberfall: the design of the whole game
 
-Status: a proposal. Chapters 1 to 3 exist in a first form; the rest is not built.
+Status: a proposal. Chapters 1 to 3 are in the game; the rest is being built.
 **All of the story is told here, the end included.**
 
 | Page | |

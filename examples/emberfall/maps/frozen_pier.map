@@ -59,7 +59,7 @@ thing sight 208 224 says=frozen_pier_sign
 thing sight 176 224 says=dark_lamp
 thing sight 384 64 says=sledge wide=3
 thing sight 160 304 says=board high=2
-thing someone 160 240 look=DEN_FOLK row=2 says=old_tam dir=Dir::Left
+thing someone 160 240 look=ROAD_FOLK row=0 says=old_tam dir=Dir::Left
 thing treasure 432 96 flag=Flag::ChestCoast3 item=Item::Tonic
 thing cold_light 448 208 group=Group::Tundra
 thing cold_light 272 208 group=Group::Tundra
@@ -70,3 +70,4 @@ thing rising_flake 208 112
 thing rising_flake 240 128
 thing rising_flake 288 112
 thing rising_flake 304 128
+thing collector 352 192

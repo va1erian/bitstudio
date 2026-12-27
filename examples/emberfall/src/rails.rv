@@ -70,11 +70,29 @@ let CALLS: [text; 18] = [
 let SHOUT_HIGH: i16 = 4;
 let SHOUT_Y: i16 = 24;
 
+// Where the words of a shout begin, and what is written of them so far, `x` pixels from there.
+let SHOUT_X: i16 = LEFT + 6;
+struct Shouted { call: Call, letters: i16 = 100, x: i16 }
+let mut shouted = Shouted {};
+
 fn call_out(call: Call) {
-    paper(LEFT + 1, SHOUT_Y + 1, 23, LINE);
-    label(LEFT + 1, SHOUT_Y + 1, "Marn:");
-    label(LEFT + 6, SHOUT_Y + 1, CALLS[call]);
+    paper(SHOUT_X, SHOUT_Y + 1, 18, LINE);
+    shouted.call = call;
+    shouted.letters = 0;
+    shouted.x = 0;
     play(ACCEPT);
+}
+
+// All words at once would take longer than a frame, and the cart would stumble.
+system write_shout if ride.on {
+    let words = CALLS[shouted.call];
+    for i in 0..2 {
+        if shouted.letters >= words.len() { return; }
+        let code = words.at(shouted.letters);
+        front.write_letter(corner.x * 8 + SHOUT_X * 8 + shouted.x, corner.y + SHOUT_Y + 1, code);
+        shouted.x += letter_width(code);
+        shouted.letters += 1;
+    }
 }
 
 fn tell_ore() { tally(LEFT + 28, SHOUT_Y + 1, ride.ore as i32, 3); }

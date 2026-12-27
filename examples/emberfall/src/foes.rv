@@ -6,6 +6,7 @@ let WOLF = image("gfx/wolf.png", 64, 48);
 let WISP = image("gfx/wisp.png", 48, 56);
 let GOLEM = image("gfx/golem.png", 64, 64);
 let BANDIT_ARMED = image("gfx/bandit_armed.png", 48, 64);
+let COLLECTOR_ARMED = image("gfx/collector_armed.png", 48, 64);
 let SPIDER = image("gfx/spider.png", 48, 40);
 let BOAR = image("gfx/boar.png", 64, 48);
 let HARPY = image("gfx/harpy.png", 64, 48);
@@ -35,7 +36,7 @@ let FOE_NAMES: [text; 24] = [
 ];
 let FOE_IMAGE: [image; 24] = [
     SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    LAMPLIGHTER_ARMED, COLD_ENGINE, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, GLASS_MOTH, RIMER, SHADE, WISP, YSRA,
+    LAMPLIGHTER_ARMED, COLD_ENGINE, CHIEF_ARMED, BANDIT_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SHADE, WISP, YSRA,
 ];
 let FOE_WIDE: [i16; 24] = [
     48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
@@ -86,6 +87,15 @@ fn most_attack(kind: Foe) -> i16 {
         Foe::Lamplighter => if second_city() { 6 } else { 0 },
         Foe::Engine => if second_city() { 8 } else { 0 },
         _ => 0,
+    }
+}
+
+// What waits in the dark of the two cities teaches more in the second one, too.
+fn experience(kind: Foe) -> i16 {
+    match kind {
+        Foe::Glint => city_points(FOE_XP[kind]),
+        Foe::Rimer => city_points(FOE_XP[kind]),
+        _ => FOE_XP[kind],
     }
 }
 

@@ -10,6 +10,8 @@ fn enter_mine() {
         talk("Marn", "And there is ore in it! I pay you for that, a gold for a lump. Grell pays me two.");
         give_gold(ride.kept);
     }
+    // Most is learnt before the engine, which asks for the level that this leads to.
+    learn(city_points(80));
 }
 
 // A lost fight ends beside the cart: nobody carries anybody up from here.
@@ -117,8 +119,8 @@ fn read_the_bill() {
 // To break it costs Oster half of its mine; to turn it down, somebody has to talk to Grell.
 fn after_the_engine() {
     say("The ice on the pipes lets go, all at once, like applause. Behind the window a small blue light goes on turning.");
-    talk("Marn", "It holds up the wet galleries, that thing, Bolt says. Without cold they are full of water by the spring. With cold...");
-    talk("Lyra", "On one it only keeps the rock dry. On twelve it eats fingers. The wheel is right here.");
+    talk("Marn", "It breaks the rock for them, that thing. Without it they are back to picks, and half of the mine is too hard for picks. With it...");
+    talk("Lyra", "On twelve it breaks everybody. On one it would crack a little rock, and leave the fingers alone. The wheel is right here.");
     talk("Bran", "Then somebody has to see to it that it stays on one.");
     if ask("Break it for good? (No turns it down to one)") {
         set(Flag::EngineBroken);
@@ -130,7 +132,7 @@ fn after_the_engine() {
         talk("Marn", "And who tells Grell? Not me. I would do it with Judith.");
     }
     say("Then you hear it, far above: somebody is pulling on the rope of the lift. Somebody is singing.");
-    learn(city_points(80));
+    learn(city_points(40));
     leave_the_mine();
 }
 
@@ -140,6 +142,6 @@ fn leave_the_mine() {
     heal_party();
     party.size = SEATS - 1;
     house = INFIRMARY;
-    warp(Area::House, 6, 9, Dir::Up);
+    warp(Area::House, 7, 7, Dir::Right);
     run(finn_in_his_shirt);
 }
