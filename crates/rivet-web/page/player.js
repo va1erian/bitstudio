@@ -1,5 +1,6 @@
 "use strict";
-// Drives the game: time, keys, fingers, sound and the buttons below it.
+// Drives the game: time, keys, fingers, controllers, sound and the buttons below
+// it.
 const element = (id) => document.getElementById(id);
 const decoded = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const bytes = (id) => decoded(element(id).textContent.trim());
@@ -71,6 +72,9 @@ function frame(now) {
 }
 
 function step() {
+  for (const { index, buttons, x, y } of controllers()) {
+    player.controller(index, buttons, x, y);
+  }
   try {
     player.step();
   } finally {
@@ -92,8 +96,16 @@ function begin() {
   openSound().catch((problem) => console.warn("no sound:", problem));
 }
 
+// A controller is no click or key, so a browser may hold the sound back after
+// a game was started with one.
+function tellOfSound() {
+  element("quiet").hidden = context.state === "running";
+}
+
 async function openSound() {
   context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+  context.addEventListener("statechange", tellOfSound);
+  tellOfSound();
   // Pages opened from a disk may not load a `blob:`, but they may load this.
   const code = encodeURIComponent(element("worklet").textContent);
   await context.audioWorklet.addModule(`data:text/javascript,${code}`);
@@ -137,6 +149,10 @@ function listen() {
     player.release();
     if (!document.hidden) wakeSound();
   });
+  // Which controller a browser found, for when its buttons are not where expected.
+  addEventListener("gamepadconnected", ({ gamepad }) =>
+    console.log(`controller: ${gamepad.id}, mapping "${gamepad.mapping}"`));
+  awaitController(() => running, begin);
   for (const button of document.querySelectorAll("#pad button")) hold(button);
   cross(element("cross"));
 }

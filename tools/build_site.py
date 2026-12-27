@@ -25,6 +25,9 @@ DEMOS = {
     "bricks": ("brick-storm", 420, (60,)),
     "chess": ("chess-3d", 100, ()),
     "copper": ("copper-coast", 560, ()),
+    "rally": ("clay-rally", 100, ()),
+    "tether": ("tether", 100, (60,)),
+    "shapes": ("sphere-world", 100, ()),
 }
 
 
