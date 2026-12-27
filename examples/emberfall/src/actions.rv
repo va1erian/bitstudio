@@ -20,6 +20,9 @@ enum Flag {
     WatchBeaten, StoneSearched,
     // For what is placed in a map: one that is never set, and one that nothing waits for.
     Never, Always,
+    // Chapters 1 and 2: the password, the debts, and the talks at the fire.
+    HeardPassword, GateTried, FishRead, FishGuessed, SoupCarried,
+    TalkedOfGold, TalkedOfMarn, TalkedOfReceipt, TalkedOfBoats,
 }
 
 // Room for every `Flag`.

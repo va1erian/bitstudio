@@ -54,3 +54,45 @@ fn give_die(die: Die) {
     close_box();
     say("At a blue crystal, a hero can change the die they carry.");
 }
+
+// ---- At a crystal ----
+
+fn has_odd_dice() -> bool {
+    for i in 1..DIE_KINDS { if dice_found[i] > 0 { return true; } }
+    false
+}
+
+// Lets the player give the odd dice to the heroes, until they go back.
+fn change_dice() {
+    let mut who = 0;
+    while who >= 0 {
+        window(LEFT, 0, 32, high(party.size));
+        for i in 0..party.size {
+            label(LEFT + 3, 1 + i * LINE, HERO_NAMES[i]);
+            label(LEFT + 9, 1 + i * LINE, DIE_NAMES[hero.die[i]]);
+        }
+        who = pick(LEFT + 1, 1, party.size, who);
+        if who >= 0 { choose_die(who); }
+    }
+    close(LEFT, 0, 32, high(SEATS));
+}
+
+// What a hero can carry: a bone die, and whatever nobody else has.
+fn choose_die(who: i16) {
+    let top = high(party.size);
+    let mut count = 0;
+    for i in 0..DIE_KINDS {
+        if i == 0 || dice_free(ALL_DICE[i]) > 0 || hero.die[who] == ALL_DICE[i] {
+            lines[count] = i as u8;
+            count += 1;
+        }
+    }
+    window(LEFT, top, 32, high(count));
+    for row in 0..count { label(LEFT + 3, top + 1 + row * LINE, DIE_NOTES[lines[row]]); }
+    let choice = pick(LEFT + 1, top + 1, count, 0);
+    if choice >= 0 {
+        hero.die[who] = ALL_DICE[lines[choice]];
+        play(DICE);
+    }
+    close(LEFT, top, 32, high(count));
+}

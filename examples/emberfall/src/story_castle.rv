@@ -38,6 +38,8 @@ fn give_the_quest() {
     }
     give_gold(100);
     set(Flag::QuestGiven);
+    chapter = 2;
+    aim("Find the wyrm, in the cave in the far east, over the bridge.");
     talk("King Aldric", "The seal will let you pass. And tell my guard at the armoury that you may help yourselves.");
 }
 
@@ -46,9 +48,23 @@ fn give_the_boat() {
     talk("King Aldric", "Not one flame gone out: all of them. They strike flint on steel, and not even a spark catches.");
     talk("King Aldric", "A wyrm does not do that. Somebody sold it the way to us, and signed with a white hand. I want to know whose.");
     talk("King Aldric", "So take my own boat. I get seasick, and it gets lonely.");
+    if party.size < SEATS { king_sends_for_finn(); }
     give(Item::Deed);
     set(Flag::HasBoat);
     talk("King Aldric", "It lies at the landing south of the city, on the open land. Sail east until it gets cold. Then a little further.");
+    chapter = 3;
+    aim("Sail east over the sea, from the landing south of the city.");
+}
+
+// A boat needs three.
+fn king_sends_for_finn() {
+    talk("King Aldric", "But a boat needs three. One to steer, one to row, and one to complain. I have sent for somebody.");
+    let finn = person(HEROES, 0, leader[At].column + 1, leader[At].row + 6, Dir::Up, none);
+    finn[Person].look = 7;
+    finn[Person].steps = 2;
+    walk(finn, Dir::Up, 5);
+    talk("Finn", "I was asleep. Is it far? Is it wet? I knew it.");
+    finn_joins(finn);
 }
 
 // ---- His people ----
@@ -164,11 +180,11 @@ fn portrait() {
 }
 
 fn other_portrait() {
-    say("The same king once more. The painter was paid for two.");
+    second_portrait();
 }
 
 fn book_of_the_flame() {
-    say("'Of the First Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
+    say("'Of the Fallen Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
     say("'As long as one of them burns, a spark will catch anywhere. Should all of them go out...' The rest is burnt.");
 }
 
@@ -178,6 +194,7 @@ fn book_of_the_hand() {
 }
 
 fn open_books() {
+    if look_up_the_fish() { return; }
     say("Two books lie open at the same word: 'kindling'. Between them is a cup of tea with ice in it.");
 }
 

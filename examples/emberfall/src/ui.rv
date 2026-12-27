@@ -234,7 +234,7 @@ fn talk(name: text, words: text) {
 // ---- Choices ----
 
 // Whether the player has chosen something with C since this was last cleared. Only fights
-// make a difference between A and C.
+// and the first page of the menu make a difference between A and C.
 let mut picked_with_c: bool = false;
 
 // Lets the player choose one of `count` lines; -1 when they go back.
@@ -257,7 +257,7 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
             put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
-        let with_c = pad.pressed.c && act.fight;
+        let with_c = pad.pressed.c && (act.fight || camping);
         if pad.pressed.a || pad.pressed.start || with_c {
             if with_c { picked_with_c = true; }
             play(ACCEPT);

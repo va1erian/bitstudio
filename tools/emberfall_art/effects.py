@@ -132,6 +132,52 @@ def embers():
     return np.hstack([cold, SOCKET])
 
 
+def strike():
+    """A line through words, with nothing around it."""
+    out = blank(8, 8)
+    out[4, :] = INDEX["ember"]
+    return out
+
+
+def draped():
+    """A painting that leans against a wall, with a cloth over it that falls in folds."""
+    out = blank(32, 32)
+    for y in range(5, 32):
+        wide = 10 + (y > 8) + (y > 20) + (y > 27)
+        # The hem hangs lower between the folds.
+        for x in range(16 - wide, 16 + wide):
+            fold = (x + (y > 18)) % 6
+            if y > 29 and fold in (0, 3):
+                continue
+            color = ("wine", "wine", "red", "red", "red", "wine")[fold]
+            out[y, x] = INDEX["red" if y < 7 else color]
+    for x in (8, 23):
+        # The feet of the frame.
+        out[30:32, x - 1 : x + 2] = INDEX["brown"]
+    edge = out.copy()
+    solid = out > 0
+    around = solid.copy()
+    around[1:] |= solid[:-1]
+    around[:-1] |= solid[1:]
+    around[:, 1:] |= solid[:, :-1]
+    around[:, :-1] |= solid[:, 1:]
+    edge[around & ~solid] = INDEX["ink"]
+    return edge
+
+
+def ysra(walking):
+    """The captain as she fights, from her sheet: she faces right, with a sword of wood."""
+    out = blank(32, 32)
+    # The third view looks left.
+    out[:, :24] = walking[:, 96:120][:, ::-1]
+    for step in range(13):
+        x, y = 17 + step * 3 // 4, 23 - step
+        out[y, x - 1 : x + 3] = [INDEX[color] for color in ("ink", "tan", "brown", "ink")]
+    out[10, 26:28] = INDEX["ink"]
+    out[23, 14:20] = INDEX["dark"]
+    return out
+
+
 def effects():
     """All small effects in a row, as `world.rv` numbers them."""
     return np.hstack([*(person(f"flame{turn}") for turn in range(3)), *SPARKLES, ember(), HAND])

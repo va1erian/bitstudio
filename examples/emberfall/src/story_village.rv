@@ -93,6 +93,7 @@ fn place_with_leader(e: Entity) {
 // ---- The captain ----
 
 fn captain() {
+    if is(Flag::TrustWon) && owes(Debt::FortyGold) && party.gold >= 40 as i32 { pay_the_captain(); }
     if is(Flag::TrustWon) {
         talk("Ysra", if is(Flag::QuestGiven) {
             "East, over the bridge. If the wyrm eats you, I shall be very disappointed."
@@ -118,6 +119,26 @@ fn meet_captain() {
     }
     give_gold(40);
     set(Flag::MetCaptain);
+    owe(Debt::FortyGold);
+    say("Bran takes out a notebook and writes: Forty gold. Captain Ysra.");
+    aim("Look into the bandits' camp, in the mountains in the north.");
+    if ask("Ysra: One moment. Do you know what an ember is for? Shall I show you?") {
+        lesson();
+    } else {
+        talk("Ysra", "Then remember this: C, when it matters. You will thank me, or not.");
+    }
+}
+
+// She lets nobody pay who still needs it.
+fn pay_the_captain() {
+    if !ask("Pay back the forty gold?") { return; }
+    if !pay(40) {
+        talk("Ysra", "That is not forty. I can count, and so can you.");
+        return;
+    }
+    settle(Debt::FortyGold);
+    talk("Ysra", "Nobody has ever paid me back before. I do not know which form to use.");
+    learn(15);
 }
 
 fn read_letter() {
@@ -126,12 +147,14 @@ fn read_letter() {
     say("She reads the letter of Red Marn. Twice.");
     talk("Ysra", "Paid to keep people away from the cave in the east. And signed with a white hand. The Pale Hand... I had hoped that was a story.");
     set(Flag::TrustWon);
+    aim("Speak with the king, in his castle.");
     talk("Ysra", "The king has to hear this, and from you. I do not say this often: I was wrong. Go in.");
     play(DOOR);
     // Both step aside.
     let other = person_at(GATE_X + 1, GATE_Y);
     step_aside(other, Dir::Right);
     step_aside(who, Dir::Left);
+    learn(25);
 }
 
 fn step_aside(someone: Entity, dir: Dir) {
@@ -207,5 +230,6 @@ fn door_baker() {
 
 fn door_nobody() {
     say("Locked. A note on the door says that the key is below the mat. There is no mat.");
+    owe(Debt::Mat);
     walk_party(Dir::Down);
 }

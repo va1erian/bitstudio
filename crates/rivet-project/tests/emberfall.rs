@@ -17,6 +17,8 @@ mod retries;
 mod saves;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/words.rs"]
+mod words;
 #[path = "emberfall/world.rs"]
 mod world;
 
