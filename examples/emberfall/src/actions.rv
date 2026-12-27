@@ -69,6 +69,8 @@ enum Flag {
     BellExplained, CoinsTaken, BellCast, BellHung, BellRung, FlagOnTop, RavenPlayed,
     // Whoever comes back to Mister Vail is expected.
     VailHasWon,
+    // Two sentences that are said once on a journey.
+    CitySeenDark, GalleryLit,
 }
 
 // Room for every `Flag`.
@@ -201,8 +203,11 @@ let mut trip = Trip {};
 
 // Takes the party elsewhere. Leaving an area and entering one have scripts
 // too, so this happens in three steps, after the script that asks for it.
+//
+// In the Long Night most ways are closed. That is said at the door, as long as there is light:
+// a script that has already made it dark has left, and nobody would light the place again.
 fn warp(area: Area, x: i16, y: i16, dir: Dir) {
-    if no_fires() && !is_open_tonight(area) { run(stay_here); return; }
+    if !dark && no_fires() && !is_open_tonight(area) { run(stay_here); return; }
     travel_to(area, x, y, dir);
 }
 

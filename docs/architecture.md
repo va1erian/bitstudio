@@ -365,6 +365,10 @@ machine what either holds. The web page reads controllers with the browser's
 Gamepad API, and `rivet-web` seats them as the desktop does.
 A test that plays without looking calls `step_unseen`: the PC then neither draws
 nor makes sound, which is nearly all of its work; the consoles run a whole frame.
+A console has no log. A test that has to know more than the picture shows asks for
+`look_inside`: the work memory, and where the stack ends. With the places of variables and
+functions that the backends hand out with a ROM, it reads the state of a game that is not
+changed for it; the tests of Emberfall play the whole of it that way.
 
 What a game saved stays in the machine through a `reset`. A host puts it in with
 `insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core

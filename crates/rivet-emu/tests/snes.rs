@@ -154,3 +154,26 @@ fn a_header_followed_by_garbage_does_not_panic() {
         }
     }
 }
+
+/// Writes to the work memory and moves the stack before all else.
+#[test]
+fn a_test_sees_the_work_memory_and_the_stack() {
+    const FIRST: &[u8] = &[
+        0x78, 0x18, 0xFB, //       sei : clc : xce ; native mode
+        0xE2, 0x30, //             sep #$30
+        0xA2, 0xF0, 0x9A, //       ldx #$F0 : txs
+        0xA9, 0x5A, //             lda #$5A
+        0x8F, 0x34, 0x12, 0x7F, // sta.l $7F1234
+    ];
+    let mut rom = rom();
+    rom.copy_within(..0x200, FIRST.len());
+    rom[..FIRST.len()].copy_from_slice(FIRST);
+    let mut machine = Snes::new(rom).expect("a valid ROM");
+    run(&mut machine, Pad(0), 4);
+    let inside = machine.look_inside().expect("a console");
+    assert_eq!(inside.work_ram.len(), 128 * 1024);
+    assert_eq!(inside.work_ram[0x1_1234], 0x5A);
+    assert_eq!(inside.stack, 0xF0);
+    // Looking changes nothing.
+    assert_eq!(machine.look_inside(), Some(inside));
+}
