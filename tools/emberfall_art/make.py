@@ -33,11 +33,13 @@ import green
 import haven
 import house
 import lamphouse
+import low
 import mountains
 import oster
 import parlour
 import people
 import pit
+import saloons
 import scenery
 import snow
 import space
@@ -51,7 +53,8 @@ from areas import OPEN, cut, write_grounds
 from colors import COLORS
 from core import GFX, save
 from develop import RENDERS
-from palettes import FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, LAND, PEOPLE, PIT, ROOM, SLAG, STONE, TOWN, fit
+from palettes import (BELOW, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
+                      SLAG, STONE, TOWN, fit)
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
@@ -80,6 +83,9 @@ AREAS = {
     "slag_road": (oster.ROAD, SLAG, FORGED, PEOPLE),
     "oster": (oster.TOWN, SLAG, FORGED),
     "mine": (pit, PIT, GEARS),
+    "low_harbour": (low, HULLS, BELOW),
+    "cabin": (saloons.CABIN, HULLS, BELOW),
+    "saloon": (saloons.SALOON, HULLS, BELOW),
 }
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
@@ -87,7 +93,7 @@ SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area may take, where it would take more than there are.
-MOST = {"mountains": 695, "brightholm": 730}
+MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
 
 
 def render(names):
@@ -146,7 +152,7 @@ def main():
              "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth(), "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "track": track.track(),
-             "beam": lamphouse.beam(), "mirrors": lamphouse.sprites()}
+             "beam": lamphouse.beam(), "mirrors": lamphouse.sprites(), "gaze": saloons.gaze()}
     atlas.save_atlas()
     strait.save_strait()
     scenes = {name: scenery.scene(name) for name in space.SCENES}

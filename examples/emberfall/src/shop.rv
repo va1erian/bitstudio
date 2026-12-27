@@ -1,31 +1,34 @@
 // Buying and resting.
 
-enum Shop { Dora, Smith, Haven, Quill, Ida }
+enum Shop { Dora, Smith, Haven, Quill, Ida, Flott }
 
 // What all shops sell, one after the other: each has `WARES_COUNT` of them, from
 // `WARES_FIRST` on.
-let WARES: [Item; 33] = [
+let WARES: [Item; 40] = [
     Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
     Item::Axe, Item::Plate, Item::Cloak, Item::Tonic, Item::Bomb,
     // Nothing here burns.
     Item::Herb, Item::Dew, Item::Tonic, Item::Bell, Item::Axe, Item::Cloak, Item::Plate,
     Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Spear, Item::Plate,
     Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Axe, Item::Plate,
+    Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Sabre, Item::PilotCoat,
 ];
-let WARES_FIRST: [i16; 5] = [0, 7, 12, 19, 26];
-let WARES_COUNT: [i16; 5] = [7, 5, 7, 7, 7];
+let WARES_FIRST: [i16; 6] = [0, 7, 12, 19, 26, 33];
+let WARES_COUNT: [i16; 6] = [7, 5, 7, 7, 7, 7];
 
 // Who sells, and what they say if the bag is full, or the purse empty.
-let SELLERS: [text; 5] = ["Dora", "Hagen", "Runa", "Quill", "Ida"];
-let BAG_IS_FULL: [text; 5] = [
+let SELLERS: [text; 6] = ["Dora", "Hagen", "Runa", "Quill", "Ida", "Mrs Flott"];
+let BAG_IS_FULL: [text; 6] = [
     "You cannot carry more of those, dear.", "You have enough of those for an army.", "Your bag is full. Mine would like to be.",
     "Your bag is full. Leave something at the inn, but the man there is careless.",
     "MORE of those? You rattle like a kitchen already!",
+    "Your bag is so beautifully full. I should never forgive myself.",
 ];
-let TOO_POOR: [text; 5] = [
+let TOO_POOR: [text; 6] = [
     "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "Not enough. I am cold, not generous.",
     "That is not enough. We do have a window, looking is free.",
     "That is not enough! NOT ENOUGH! No, I am not angry, I always talk like this!",
+    "What a charming purse. One hardly notices how empty it is.",
 ];
 
 fn shop(which: Shop) {

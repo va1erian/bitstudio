@@ -7,21 +7,21 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 10;
+let SAVE_VERSION: u8 = 11;
 
 // ---- The crystals ----
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 12;
-let CRYSTAL_AREA: [Area; 12] = [
+let CRYSTALS: i16 = 13;
+let CRYSTAL_AREA: [Area; 13] = [
     Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Lake,
     Area::OldShrine,
     Area::Parlour, Area::LampHouse,
-    Area::House, Area::Mine,
+    Area::House, Area::Mine, Area::Cabin,
 ];
-// Only for those in a house: the inns of the city, of Saltmere and of Brightholm.
-let CRYSTAL_HOUSE: [i16; 12] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0];
+// Only for those in a house: the inns of the city, of Saltmere, of Brightholm, of Oster and of Low Harbour.
+let CRYSTAL_HOUSE: [i16; 13] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0, LOW_INN];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 // Those that the party has touched, one bit each.

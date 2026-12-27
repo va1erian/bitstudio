@@ -313,9 +313,10 @@ import dress_bright  # noqa: E402
 import dress_castle  # noqa: E402
 import dress_city  # noqa: E402
 import dress_hand  # noqa: E402
+import dress_low  # noqa: E402
 import dress_north  # noqa: E402
 import dress_oster  # noqa: E402
 import dress_peaks  # noqa: E402
 
-for others in (dress_bright, dress_castle, dress_city, dress_hand, dress_north, dress_oster, dress_peaks):
+for others in (dress_bright, dress_castle, dress_city, dress_hand, dress_low, dress_north, dress_oster, dress_peaks):
     COSTUMES.update(others.COSTUMES)

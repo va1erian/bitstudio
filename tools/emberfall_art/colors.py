@@ -151,6 +151,13 @@ COLORS = {
     "u4": (240, 214, 188),
     "u5": (254, 246, 222),
     "co": (240, 114, 104),
+    # Low Harbour: stone that was the bottom of the sea, and the light down there.
+    "lo0": (14, 34, 46),
+    "lo1": (24, 62, 76),
+    "lo2": (44, 98, 104),
+    "lo3": (84, 140, 136),
+    "lo4": (140, 186, 170),
+    "lo5": (206, 226, 200),
     # The land at night.
     **MOONLIT,
 }

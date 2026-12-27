@@ -1,0 +1,174 @@
+// Low Harbour, the city below the sea, behind its wall. Everybody pays compliments there, and
+// nobody says what they mean: it is the only city that still has a price for everything, as it
+// is the only one that was paid.
+
+let LOW_HARBOUR = tiles("gfx/low_harbour.png");
+let CABIN = tiles("gfx/cabin.png");
+let LOW_HARBOUR_MAP = map("maps/low_harbour.map");
+let CABIN_MAP = map("maps/cabin.map");
+let IN_LOW_HARBOUR = stage(LOW_HARBOUR, HEROES, LOW_FOLK, THINGS, DIE);
+let IN_CABIN = stage(CABIN, HEROES, LOW_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+
+// ---- Coming ----
+
+fn enter_low_harbour() {
+    if is(Flag::LowSeen) { return; }
+    set(Flag::LowSeen);
+    chapter = 6;
+    say("Low Harbour. The sea is up here. The city is down there. Between them is a wall, and everybody is very polite about it.");
+    talk("Finn", "The lamps are on. It is the first place with the lamps on.");
+    talk("Lyra", "Hold your hand to one.");
+    talk("Finn", "...Cold.");
+    learn(100);
+    aim("Low Harbour was not robbed. Ask around who bought its flame.", Area::LowHarbour);
+}
+
+// ---- On the wall ----
+
+fn wall_edge() {
+    say("The sea leans on the wall like somebody who has nowhere to go. A fish looks down at the roofs, and has its own thoughts.");
+}
+
+fn low_wall() {
+    if is(Flag::HarbourBeaten) { say("The crack is as wide as a hand. Somebody has already put a very elegant vase below it."); }
+    else { say("Portholes of eleven ships. Behind the glass it is green, and now and then something swims past and nods."); }
+}
+
+fn frozen_wall() {
+    if is(Flag::WallTold) { say("Forty people with lamp oil, hammers and hot soup. Coins lie on the cobbles by the basketful. Nobody picks one up."); return; }
+    say("Ice. The sea is on the other side, and it is not frozen. This comes from the inside.");
+    if !is(Flag::WallKnown) { talk("Bran", "Walls freeze from where the winter is."); }
+}
+
+fn vault() {
+    if is(Flag::HarbourBeaten) {
+        say("The door of the treasury stands open by a finger. A cold comes out that has nothing to do with the weather.");
+        return;
+    }
+    say("The treasury. On the door: Our Future. Please do not lean on it. The wheel is so cold that it burns.");
+    talk("Lyra", "Pale coins. A whole room of them, inside the only wall they have.");
+}
+
+// Nell, the hand at the wall. She counts what nobody asks her for.
+fn nell() {
+    if is(Flag::WallTold) {
+        talk("Nell", "We carry them out by the bucket and tip them into the sea. The sea is not amused. The wall is warmer by a finger since noon!");
+    } else if is(Flag::NorthSeen) {
+        talk("Nell", "Madam came down herself, without a hat. She stood here for an hour and asked me nothing. I have never been so frightened.");
+    } else if is(Flag::HarbourBeaten) {
+        talk("Nell", "Did you hear that? Somewhere it went crack. What a charming sound, I said to myself, and ran.");
+    } else {
+        nell_and_the_wall();
+    }
+}
+
+fn nell_and_the_wall() {
+    talk("Nell", "What splendid boots! Would you stand a little further to the left in them? There is a drop there. It is new.");
+    talk("Nell", "Every morning I knock on the wall, and it answers. Since the spring it answers in another voice. I have written to Madam about it, eleven times.");
+    talk("Nell", "She has thanked me for my handwriting.");
+    if is(Flag::WallKnown) { return; }
+    set(Flag::WallKnown);
+    learn(40);
+}
+
+// ---- In the streets ----
+
+fn house_guard() {
+    if is(Flag::HarbourBeaten) { talk("Guard", "Madam does not receive. She is at home. Those are two different things, and today there is a third."); }
+    else if is(Flag::SafeOpen) { talk("Guard", "I have orders not to see you. May I say how well you do not look?"); }
+    else if is(Flag::Invited) { talk("Guard", "An invitation! How delightful. The door is the thing behind me that opens."); }
+    else { talk("Guard", "The ball? But of course! It is only for people who have been asked. Have a wonderful evening, over there."); }
+}
+
+fn old_salt() {
+    if is(Flag::NorthSeen) { talk("Merriweather", "A quiet night. I did not care for it at all."); return; }
+    talk("Merriweather", "They say that we sold our fire. A vulgar word. We were relieved of it, against a consideration.");
+    talk("Merriweather", "A gentleman came. He asked first! In the other places nobody was asked, one hears. So there was an auction, and he won it, being alone.");
+    talk("Merriweather", "Since then one eats cold, and pays with cold money. But the manners! You should have seen how he held the door.");
+}
+
+fn stall() {
+    say("Everything on it has fallen off a ship: a sextant, one oar, half a piano. A card: We know nothing. Half price.");
+}
+
+fn anchor() {
+    say("The founder of the city. She was dropped here in a storm, and nobody could lift her again. So they stayed.");
+}
+
+fn figurehead() {
+    say("A lady from the front of a ship. She has seen every ocean, and now looks at a wall. She keeps her chin up.");
+}
+
+fn boat_on_land() {
+    say("A rowing boat with flowers in it. The ropes are new, and it is tied to nothing. One never knows.");
+}
+
+fn low_bench() {
+    say("A bench made of two cannons. On a plate: For those who came by surprise.");
+}
+
+// ---- Rook, at the door ----
+
+fn rook_at_the_door() {
+    talk("Rook", "My favourite losers! And so far from home. My cousin in the mountains writes that you are honest. What a pity.");
+    talk("Rook", "You want to know who bought the flame. Everybody knows it, nobody says it. He pays, he bows, and he writes a receipt for everything. In a book.");
+    talk("Rook", "He has left the book here, as a deposit. It lies in Madam's safe, upstairs. It has the hours of his ship in it, and where she goes.");
+    talk("Bran", "And you tell us that because...");
+    talk("Rook", "Because Madam gives a ball tonight, and I hold the bank. I like it when something happens. Three invitations. With my compliments.");
+    talk("Lyra", "There are only two masks in here.");
+    talk("Rook", "Yes. Without a mask one is not a guest. Without a mask one is not there at all. Think about it, it is the nicest thing in my envelope.");
+    set(Flag::Invited);
+    learn(200);
+    cast_parts();
+    aim("The ball: the book is in the safe, upstairs in the house of the Harbourmaster.", Area::LowHarbour);
+    walk(who, Dir::Down, 1);
+    walk(who, Dir::Left, 2);
+    vanish(who);
+}
+
+// ---- The large house ----
+
+fn door_saloon() {
+    if is(Flag::HarbourBeaten) {
+        say("The door is locked. Through it one hears somebody put hats into boxes. One, two, three.");
+        walk(leader, Dir::Down, 1);
+        return;
+    }
+    if !is(Flag::Invited) {
+        talk("Guard", "How charming that you wanted to come! And how brave of you to go again.");
+        walk(leader, Dir::Down, 1);
+        return;
+    }
+    play(DOOR);
+    if is(Flag::SafeOpen) {
+        warp(Area::Saloon, 14, 22, Dir::Up);
+        return;
+    }
+    if !ask("Whoever opens the safe goes on alone from here, and cannot leave before midnight. Go in?") {
+        walk(leader, Dir::Down, 1);
+        return;
+    }
+    close_all_eyes();
+    begin_ball();
+    warp(Area::Saloon, 14, 22, Dir::Up);
+    run(evening_begins);
+}
+
+// ---- After a lost fight ----
+
+fn in_low_harbour() -> bool { here == Area::LowHarbour || here == Area::Cabin || here == Area::Saloon }
+
+fn wake_in_low_harbour() {
+    house = LOW_INN;
+    heal_party();
+    trip.area = Area::Cabin;
+    trip.x = 3;
+    trip.y = 5;
+    trip.dir = Dir::Down;
+    run(travel);
+    run(after_waking_in_low_harbour);
+}
+
+fn after_waking_in_low_harbour() {
+    talk("Bilge", "You are awake! Four ushers carried you in. They were so careful that half of your gold came to rest on the way.");
+}

@@ -37,7 +37,7 @@ fn is_boss(kind: Foe) -> bool {
 fn prepare_villains() {
     villain.cold = 0;
     villain.hat = Hat::Dues;
-    villain.offered = false;
+    villain.offered = is(Flag::OfferTaken);
     villain.lines = 0;
     bargain.struck = false;
     if foes.kind[0] == Foe::Lamplighter { hide_among_mirrors(); }
