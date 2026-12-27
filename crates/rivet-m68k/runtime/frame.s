@@ -155,6 +155,10 @@ dma:
 upload_rows:
     move.w (rt_row_next).w,d0           ; row
     clr.w (rt_row_next).w
+    ; Looking at all 64 takes a dozen lines of time, which the program can use.
+    move.l (rt_dirty_front).w,d1
+    or.l (rt_dirty_back).w,d1
+    beq .none
     moveq #64,d6                        ; rows still to look at
 .scan:
     move.l (rt_dirty_front).w,d7
@@ -243,6 +247,7 @@ upload_rows:
     andi.w #63,d0
     tst.w d6
     bne .scan
+.none:
     rts
 .late:
     move.w d0,(rt_row_next).w
