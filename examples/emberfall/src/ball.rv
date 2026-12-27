@@ -211,7 +211,6 @@ system mind_the_guests if view == View::Explore && here == Area::Saloon && !scri
 // Brings the hero back in by the kitchen, which nobody ever thinks of.
 fn in_by_the_kitchen() {
     ball.doubt = 0;
-    stepping = false;
     close_all_eyes();
     play(DOOR);
     warp(Area::Saloon, 26, 22, Dir::Up);

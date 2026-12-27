@@ -2,6 +2,7 @@
 
 use rivet_machine::Button;
 
+use super::bot::{Area, Bot};
 use super::chapter;
 
 /// `View::Fight`.
@@ -41,4 +42,45 @@ fn the_first_floor_is_held_before_anybody_goes_on() {
         bot.tap(Button::A);
     }
     assert!(ran && holder(&bot), "nobody holds the first floor");
+}
+
+/// At the door of the inn, where a script begins so many pixels before the end of each step.
+fn at_the_inn(script: &str, left: u8) -> Bot {
+    let mut bot = chapter(&format!(
+        "chapter = 5; warp(Area::Village, HOUSE_X[1], HOUSE_Y[1], Dir::Up); lights_on(); }}
+        system interrupt if view == View::Explore && here == Area::Village && !script.running {{
+            if leader[Walk].left == {left} {{ run({script}); }}
+        }}
+        fn dozes() {{ wait(40); }}
+        fn is_carried_away() {{ warp(Area::GateRoad, 23, 12, Dir::Up); }}
+        fn afterwards() {{"
+    ));
+    bot.go_on();
+    bot
+}
+
+/// A light may find somebody in the middle of their step onto a way.
+#[test]
+fn whoever_is_stopped_on_the_way_still_gets_there() {
+    for left in [12, 6, 4] {
+        let mut bot = at_the_inn("dozes", left);
+        bot.tap(Button::Up);
+        for _ in 0..20 {
+            bot.go_on();
+        }
+        assert_eq!(bot.state.area, Area::House(1), "stopped at {left}");
+    }
+}
+
+#[test]
+fn whoever_is_carried_away_from_a_step_does_not_end_it_elsewhere() {
+    for left in [12, 6, 4] {
+        let mut bot = at_the_inn("is_carried_away", left);
+        bot.tap(Button::Up);
+        for _ in 0..20 {
+            bot.go_on();
+        }
+        assert_eq!(bot.state.area, Area::GateRoad, "carried off at {left}");
+        assert_eq!(bot.cell(), (23, 12));
+    }
 }
