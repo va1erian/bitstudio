@@ -8,6 +8,25 @@ use rivet_mir::assets::{Assets, Canvas};
 /// The tiles background cells can show.
 pub(crate) const CELL_TILES: usize = 1024;
 
+/// Bytes of the list of changed cells in `runtime/cells.s`: as many as the
+/// buffers have room for.
+const LIST_BYTES: u32 = 1024;
+
+/// Bytes of the canvas or letters and of changed cells that go into one blank with
+/// all sprites, all colours and new values for lines, and leave time to start a row:
+/// programs that send all of this in every frame must not hold up the rows for ever.
+/// At 8 master cycles a byte and 1364 a line, 40 of which refresh the RAM (jgenesis
+/// `snes-core/src/memory/dma.rs`, `ppu.rs` and `api.rs`), these, the sprites' 544
+/// and 256 of colours take 28.0 of the blank's 37 lines, and the code between them
+/// some 5, measured; `upload_rows` needs 1.5 more at most to find a row, and starts
+/// none after the 35th.
+const BLANK_BYTES: u32 = 3840;
+
+/// What `runtime/canvas.s` and `letters.s` send in a blank at most, in tiles. The
+/// two never go together.
+const TILES_PER_BLANK: u32 = 112;
+const LETTERS_PER_BLANK: u32 = 96;
+
 /// Work RAM behind the letters that the canvas takes: its tiles, and two words
 /// for each row.
 pub(crate) fn ram(canvas: Canvas) -> u32 {
@@ -23,8 +42,13 @@ pub(crate) fn constants(assets: &Assets) -> Result<String, String> {
     let start = 32 * u32::from(assets.lettering.tiles);
     let bytes = 32 * u32::from(canvas.tiles());
     let lines = 8 * u32::from(canvas.height);
+    let tiles = u32::from(canvas.tiles()).min(TILES_PER_BLANK);
+    let letters = u32::from(assets.lettering.tiles).min(LETTERS_PER_BLANK);
+    let list = LIST_BYTES.min(BLANK_BYTES - 32 * tiles.max(letters));
     Ok(format!(
-        "CANVAS_RAM = {start}\nCANVAS_BYTES = {bytes}\nCANVAS_BEGINS = {}\nCANVAS_ENDS = {}\n\
+        "CELLS_FULL = {list}\nCANVAS_PER_BLANK = {TILES_PER_BLANK}\n\
+         LETTERS_PER_BLANK = {LETTERS_PER_BLANK}\n\
+         CANVAS_RAM = {start}\nCANVAS_BYTES = {bytes}\nCANVAS_BEGINS = {}\nCANVAS_ENDS = {}\n\
          CANVAS_TILES = {}\nCANVAS_PIXELS = {}\nCANVAS_LINES = {lines}\nCANVAS_FIRST = {}\n\
          CANVAS_CELL = {}\n",
         start + bytes,

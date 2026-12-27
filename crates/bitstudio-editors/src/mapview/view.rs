@@ -51,7 +51,8 @@ pub enum MapMsg {
     Block(usize),
     /// Something of the things tool.
     Thing(ThingMsg),
-    /// Read the pictures and the code again, after they changed on disk.
+    /// Read the pictures and the code again, after they changed on disk, and
+    /// the map too if it has no unsaved changes.
     ReloadTiles,
     /// The pointer did something on the map.
     Canvas(Pointer),
@@ -273,6 +274,7 @@ impl<M: 'static> MapView<M> {
             self.finish_typing(ui);
         }
         let mut wants_save = false;
+        let mut wants_file = false;
         {
             let mut state = self.state.borrow_mut();
             let state = &mut *state;
@@ -326,6 +328,7 @@ impl<M: 'static> MapView<M> {
                     state.reload_tiles();
                     let State { level, root, .. } = state;
                     level.reload(root);
+                    wants_file = true;
                 }
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
@@ -337,7 +340,11 @@ impl<M: 'static> MapView<M> {
             MapMsg::Palette(pointer) => capture(ui, &self.handles.palette, pointer),
             _ => {}
         }
-        if wants_save {
+        if wants_file {
+            self.take_up_changes(ui);
+        }
+        // Saving an unchanged map over another program's work is reading it.
+        if wants_save && !self.take_up_changes(ui) {
             // The failure is in the status bar.
             let _ = self.save();
         }
