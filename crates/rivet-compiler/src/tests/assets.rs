@@ -55,7 +55,9 @@ fn a_constructor_anywhere_else_is_refused() {
 fn constructors_check_what_they_are_given() {
     for (value, part) in [
         ("image(\"a.png\")", "takes 3 values"),
-        ("image(\"a.png\", 8, 8, 8)", "takes 3 values"),
+        ("image(\"a.png\", 8, 8, 8, 8)", "takes 3 values"),
+        ("image(\"a.png\", 8, 8, W)", "plain numbers"),
+        ("image(\"a.png\", 8, 8, 0)", "at least 1 frame"),
         ("image(1, 8, 8)", "written as a string"),
         ("image(\"a.png\", W, 8)", "plain numbers"),
         ("tiles()", "takes 1 value"),

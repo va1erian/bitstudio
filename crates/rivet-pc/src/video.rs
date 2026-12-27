@@ -2,6 +2,7 @@
 //! writes, and how they are drawn.
 
 mod lines;
+mod rooms;
 
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
@@ -9,6 +10,7 @@ use rivet_mir::assets::{Assets, Lettering, Piece};
 use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
 use lines::LineTable;
+use rooms::Rooms;
 
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
@@ -57,6 +59,8 @@ pub(crate) struct Video {
     /// Brightness, 0..=15.
     fade: u8,
     sprites: Vec<Placed>,
+    /// Which frames of streamed images are in video memory.
+    rooms: Rooms,
     /// The picture as palette entries.
     indices: Vec<u8>,
     rgba: Vec<u8>,
@@ -75,6 +79,7 @@ impl Video {
             palette: [0; 64],
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
+            rooms: Rooms::new(assets),
             indices: vec![0; PIXELS],
             rgba: vec![0; PIXELS * 4],
         };
@@ -87,9 +92,16 @@ impl Video {
     /// does not load keeps what was there, as on the consoles.
     pub(crate) fn load_stage(&mut self, assets: &Assets, number: usize) {
         self.palette.fill(0);
+        self.rooms.load_stage(assets, number);
         let Some(stage) = assets.stages.get(number) else {
             // A program without stages has everything in video memory.
             self.tiles.clone_from(&assets.tiles);
+            let least = if assets.streams.is_empty() {
+                0
+            } else {
+                VIDEO_TILES * TILE_BYTES
+            };
+            self.tiles.resize(assets.tiles.len().max(least), 0);
             self.set_palette(&assets.palette);
             return;
         };
@@ -150,8 +162,8 @@ impl Video {
         self.fade = level.min(15);
     }
 
-    /// Adds the pieces of one sprite frame to the sprite list, or returns
-    /// false when there is no such image or frame.
+    /// Adds the pieces of one sprite frame to the sprite list, or says why it
+    /// cannot: there is no such image or frame, or no room for it.
     pub(crate) fn add_sprite(
         &mut self,
         assets: &Assets,
@@ -159,13 +171,25 @@ impl Video {
         frame: usize,
         (x, y): (i32, i32),
         flags: u8,
-    ) -> bool {
-        let Some(sprite) = assets.sprites.get(image) else {
-            return false;
+    ) -> Result<(), String> {
+        let missing = || format!("sprite {image} has no frame {frame}");
+        let sprite = assets.sprites.get(image).ok_or_else(missing)?;
+        let frame = match self.rooms.of(image) {
+            None => frame,
+            Some(at) => {
+                let frames = &assets.streams[at].frames;
+                let &source = frames.get(frame).ok_or_else(missing)?;
+                let (w, h) = (i32::from(sprite.width), i32::from(sprite.height));
+                if x >= WIDTH || y >= HEIGHT || x + w <= 0 || y + h <= 0 {
+                    return Ok(());
+                }
+                match self.rooms.show(at, source, assets, &mut self.tiles)? {
+                    Some(room) => room,
+                    None => return Ok(()),
+                }
+            }
         };
-        let Some(pieces) = sprite.frames.get(frame) else {
-            return false;
-        };
+        let pieces = sprite.frames.get(frame).ok_or_else(missing)?;
         let (flip_x, flip_y) = (flags & 1 != 0, flags & 2 != 0);
         for &piece in pieces {
             let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
@@ -190,7 +214,7 @@ impl Video {
                 });
             }
         }
-        true
+        Ok(())
     }
 
     /// What happens between two pictures: a new canvas is copied to the tiles
@@ -209,6 +233,7 @@ impl Video {
 
     pub(crate) fn clear_sprites(&mut self) {
         self.sprites.clear();
+        self.rooms.end_frame();
     }
 
     /// Draws a letter into one of the tiles for them, `offset` pixels (-7..=7)

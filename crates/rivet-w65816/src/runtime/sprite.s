@@ -1,7 +1,7 @@
 ; Sprite: appends the pieces of a frame to the sprite list.
 ;
 ; sprite_data holds, for image i, a header at i*16: width, height, piece count,
-; offset of the frame table, frame count. The frame table has one offset per
+; offset of the frame table, frame count, stream record or 0 (streams.s). The frame table has one offset per
 ; frame; a piece is dx, dy, size in pixels, tile with attributes.
 ;
 ; Many sprites in a row often show the same picture, so the last one that is a
@@ -27,13 +27,21 @@ rt_sprite:
     tax
     lda.b HAL1
     cmp.l sprite_data+8,x
-    bcs @ignore
+    jcs @ignore
+; if streams
+    lda.l sprite_data+10,x
+    sta.w STREAM_OF
+    beq @all_there
+    jsr.w stream_room
+    jcs @ignore
+@all_there:
+; end if
     lda.l sprite_data+4,x
-    beq @ignore         ; nothing to draw
+    jeq @ignore         ; nothing to draw
     sta.b T3            ; pieces left
     dec
     ora.b HAL4
-    bne @general
+    jne @general
     lda.b HAL1
     asl
     adc.l sprite_data+6,x ; the carry is clear
@@ -48,6 +56,12 @@ rt_sprite:
     sta.w LAST_FRAME_OF
     lda.b HAL0
     sta.w LAST_IMAGE
+; if streams
+    lda.w STREAM_OF
+    beq @single
+    lda #$FFFF          ; not remembered: the next frame may have another room
+    sta.w LAST_IMAGE
+; end if
 @single:
     ; The common case, one piece that is not flipped and whose corner is on the
     ; screen, has its own short path. Its dx and dy are 0.

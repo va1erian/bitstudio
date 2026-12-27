@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
-use rivet_mir::space::{DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, Space};
+use rivet_mir::space::{BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, Space};
 use rivet_mir::{Program, Target};
 
 use crate::font::{self, Sheet};
@@ -21,17 +21,21 @@ const STACK_BYTES: u32 = 0x8000;
 /// `cdromfileformats.md`, "FILENAME.EXE").
 const BLOCK: usize = 0x800;
 
-const RUNTIME: [&str; 9] = [
+const RUNTIME: [&str; 7] = [
     include_str!("../runtime/start.s"),
     include_str!("../runtime/list.s"),
     include_str!("../runtime/frame.s"),
-    include_str!("../runtime/mesh.s"),
-    include_str!("../runtime/odd.s"),
-    include_str!("../runtime/cut.s"),
     include_str!("../runtime/pads.s"),
     include_str!("../runtime/log.s"),
     MATH,
+    include_str!("../runtime/mesh.s"),
 ];
+/// What draws faces that need more than being drawn. Of code that is 4 KiB apart, the
+/// processor keeps only one (psx-spx `memorymap.md`, "i-Cache"). So what runs in turns is
+/// side by side, in this order.
+const ODD: &str = include_str!("../runtime/odd.s");
+const NEAR: &str = include_str!("../runtime/near.s");
+const CUT: &str = include_str!("../runtime/cut.s");
 
 /// Compiles a program for the PlayStation.
 ///
@@ -78,6 +82,9 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
         ("FAST", mesh::FAST),
         ("POINT_BYTES", mesh::POINT_BYTES),
+        ("CORNER_BYTES", mesh::CORNER_BYTES),
+        ("CLOSE_DEPTH", CLOSE as u32),
+        ("BENDS_SHIFT", BENDS.trailing_zeros()),
     ];
     let constants = constants.map(|(name, value)| format!("{name} = {value}\n"));
     let faces = mesh::kinds(&space.meshes).into_iter();
@@ -86,7 +93,10 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         + &font::constants(video.places[0])
         + &RUNTIME.concat()
         + &faces
+        + ODD
         + &odd::source()
+        + NEAR
+        + CUT
 }
 
 fn validate(program: &Program) -> Result<(), BuildError> {

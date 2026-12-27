@@ -50,8 +50,8 @@ set_planes:
     sw      v0, 76(t0)
     jr      ra
 
-; Cuts the face at a0, whose s4 corners have their colours and places in CORNERS. Leaves
-; the corners there, and their number in s4. Changes t0 to t7, v0, v1 and at.
+; Cuts the face whose s4 corners are in CORNERS. Leaves what is left of it there, and the
+; number of its corners in s4. Changes t0 to t7, v0, v1 and at.
 cut_face:
     addiu   sp, sp, -32
     sw      ra, 0(sp)
@@ -99,37 +99,31 @@ cut_face:
 
 ; Brings the corners to a1, those of four in the order in which they go around.
 fetch_corners:
-    li      t1, $210
+    li      t1, 2*CORNER_BYTES<<16|CORNER_BYTES<<8
     andi    at, s4, 4
     beqz    at, .order
-    li      t1, $2310
+    li      t1, 2*CORNER_BYTES<<24|3*CORNER_BYTES<<16|CORNER_BYTES<<8
 .order:
     move    t6, a1
     move    t0, s4
 .corner:
-    andi    t2, t1, 15
-    srl     t1, t1, 4
-    sll     t3, t2, 1
-    addu    t3, t3, a0
-    lhu     t3, 0(t3)               ; where the point is among those that are seen
-    sll     t2, t2, 4
-    addu    t3, t3, s0
-    addu    t3, t3, s2
-    lwc2    0, 0(t3)
-    lwc2    1, 4(t3)
-    li      t4, CORNERS
-    addu    t2, t2, t4
+    andi    t3, t1, 255             ; where the corner is among them
+    srl     t1, t1, 8
+    li      at, CORNERS
+    addu    t3, t3, at
+    lwc2    0, 16(t3)
+    lwc2    1, 20(t3)
+    lw      t4, 8(t3)
+    lw      t5, 12(t3)
     rtps
-    lw      t4, 8(t2)
-    lw      t5, 12(t2)
+    sw      t4, 12(t6)
+    sw      t5, 16(t6)
     mfc2    v0, 25
     mfc2    v1, 26
     mfc2    at, 27
     sw      v0, 0(t6)
     sw      v1, 4(t6)
     sw      at, 8(t6)
-    sw      t4, 12(t6)
-    sw      t5, 16(t6)
     addiu   t6, t6, CORNER
     addiu   t0, t0, -1
     bnez    t0, .corner
@@ -273,7 +267,7 @@ put_corners:
     swc2    14, 0(t7)
     sw      v0, 4(t7)
     addiu   a1, a1, CORNER
-    addiu   t7, t7, 16
+    addiu   t7, t7, CORNER_BYTES
     addiu   t0, t0, -1
     bnez    t0, .corner
     lw      v0, place

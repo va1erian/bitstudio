@@ -79,6 +79,11 @@ program has no problems; until then those from before stay.
 | Sprite tiles in video memory | the same for sprites, which only a Super Nintendo keeps apart |
 | Sound memory | the sound processor of the Super Nintendo. Its recordings of instruments are made to fit, so a high number is no reason to worry; the lines below it say how good they are |
 
+Below the tiles are the name of that stage and its largest pictures. For a tile sheet it
+says how many of its tiles are ever within one screen of a map: the rest is only there for
+elsewhere in the map. For an image it says how many frames it has, and for how many there is
+room, if [its declaration](../language.md#assets) says so.
+
 The recordings of a Super Nintendo game all have one of ten steps, and the build takes the
 best that fits beside the songs. **Attack** is how long the beginning of an FM instrument is
 recorded before a short part repeats, and **rate** how many samples a second those from

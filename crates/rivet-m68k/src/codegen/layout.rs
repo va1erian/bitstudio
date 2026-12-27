@@ -3,7 +3,8 @@
 //! `$FF8000..` is reached by sign-extended 16-bit addresses, so it holds the
 //! runtime's variables, scalar globals, function frames and as many arrays as
 //! fit. `$FF0000..` holds the playfield shadow maps, the tiles that letters are
-//! drawn into, the canvas, the values of single lines and the remaining arrays.
+//! drawn into, the canvas, the values of single lines, the state of
+//! streamed sprites and the remaining arrays.
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
@@ -42,6 +43,8 @@ pub(crate) struct Layout {
     pub canvas: u32,
     /// The values of single lines, in a program that has them.
     pub lines: u32,
+    /// What is known of the rooms for frames of sprites, in a program that has them.
+    pub streams: u32,
     /// The RAM in use, stack included.
     pub ram: Area,
 }
@@ -84,7 +87,8 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     let canvas = letters + 32 * u32::from(program.assets.lettering.tiles);
     let lines = canvas + crate::canvas::ram(program.assets.canvas);
     let has_lines = !program.assets.lines.is_empty();
-    let low = lines + if has_lines { LINE_BYTES } else { 0 };
+    let streams = lines + if has_lines { LINE_BYTES } else { 0 };
+    let low = streams + crate::streams::ram(&program.assets);
     place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
         place(&arrays, (high, low), &mut globals)
@@ -95,7 +99,8 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         ("Local variables", frames),
         ("Letters", canvas - letters),
         ("Canvas", lines - canvas),
-        ("Lines", low - lines),
+        ("Lines", streams - lines),
+        ("Frames of sprites", low - streams),
         ("Library", RUNTIME_BYTES + SHADOW_BYTES + variables.library),
         ("Stack", STACK_BYTES),
     ];
@@ -105,6 +110,7 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         letters,
         canvas,
         lines,
+        streams,
         ram: Area::new(Memory::WorkRam, RAM_BYTES, parts),
     })
 }

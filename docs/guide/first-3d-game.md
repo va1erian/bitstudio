@@ -150,8 +150,8 @@ beside it, and name it as the gem does. Some hundred faces are a lot. For textur
 
 - Make pictures of 32x32 or 64x64 with at most 16 colours.
 - Textures do not repeat on a face. Cut the face where they should.
-- **Textures bend** on a large face that is close, on the PlayStation and just so on the PC.
-  Cut what people walk past into pieces of one or two units, as the walls here are.
+- Large faces are fine. **Textures bend** a little on what is close, on the PlayStation and just so
+  on the PC, but BitStudio cuts near faces into pieces while the game runs.
 
 ## What next
 

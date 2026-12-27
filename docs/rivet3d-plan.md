@@ -1,8 +1,8 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: milestones 0 to 3 are done: one can make a game to walk around in, for the PC and the PlayStation, as
+Status: milestones 0 to 3b are done: one can make a game to walk around in, for the PC and the PlayStation, as
 [the guide](guide/first-3d-game.md) and [the language reference](language.md#3d-projects) describe. Next are
-[textures that bend less](#textures-that-bend-less). What was tried is marked *measured*; what
+levels. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -212,7 +212,7 @@ with the PSoXide emulator and, once, with a photograph of a console.
 
 | Limit | What Rivet3D does |
 |---|---|
-| Textures bend on large faces near the camera | The runtime cuts them up close, in space and not on the screen (as nugget's `psyqo/subdivision.hh` explains): [the design](#textures-that-bend-less). The builder cuts large faces of levels. The editor marks faces that are too large |
+| Textures bend on large faces near the camera | The runtime cuts them up close, in space and not on the screen (as nugget's `psyqo/subdivision.hh` explains): [how](#textures-that-bend-less) |
 | Nothing is cut off at the camera | The runtime cuts faces that cross its near plane |
 | No depth buffer | A table of 1024 depths, as in the test. `behind` sorts a floor behind what stands on it |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
@@ -257,7 +257,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | **Done:** the conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` (`rivet-project/tests/conformance/space.rs`) |
 | **2. Space** | `rivet-raster`, textures, `mesh`, the new operations, on PC and PlayStation | **Done:** [`examples/crate`](../examples/crate) turns on both, `rivet-project/tests/conformance/meshes.rs` compares them, and [what a face costs](ps1-hardware.md#what-a-face-costs) is measured |
 | **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | **Done:** [`examples/yard`](../examples/yard) is played by a test on both machines and holds 30 pictures a second in PSoXide; [a page of the guide](guide/first-3d-game.md) builds the template |
-| **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | Along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, which a test compares with a picture in true perspective; `examples/yard` has large faces again and still holds 30 pictures a second |
+| **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | **Done:** along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, where it was 7 before. `rivet-project/tests/conformance/near.rs` compares it with true perspective. `examples/yard` has large faces again and holds 30 pictures a second in PSoXide |
 | **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
@@ -275,35 +275,39 @@ of another size than their mesh, and faster fog: a foggy face costs three to fiv
 ## Textures that bend less
 
 The chip spreads a texture evenly over the screen and knows nothing of depth, so that it bends on faces that go
-away from the camera. Walking along a wall shows it at once. Cutting the models finely
-everywhere, as `examples/yard` does for its walls, costs that much also where nobody stands. So the runtime
-has to cut the near faces, and **it comes before levels**: it decides how large a floor may be in a level, how
-`.level` files are built, and what the level editor has to warn of.
+away from the camera. Walking along a wall shows it at once. Cutting the models finely everywhere costs
+that much also where nobody stands. So the runtime cuts the near faces, on the PC (`rivet-raster/src/near.rs`) as on
+the PlayStation (`rivet-ps1/runtime/near.s`). **It came before levels**, because it decides how large a
+floor may be in a level.
 
 **How far off a texture is.** On an edge whose ends are `z0` and `z1` away, the middle of the texture is at
 `z0 / (z0 + z1)` of the way on the screen, and the chip puts it at a half. The mistake is
 `(z1 - z0) / (2 * (z0 + z1))` of the edge. With 32 texels on it, one texel is off when `z1 - z0` is a sixteenth of
-`z0 + z1`: a wall of 3 units is wrong from anywhere nearer than about 22 units if it goes straight away, and by
-9 texels at one unit.
+`z0 + z1`.
 
-**The design**, to be tried first:
+**What is done:**
 
 1. **Each edge decides for itself** whether it is cut in half, by its two depths alone. Two faces that share an
-   edge then decide alike. This is what avoids gaps between a face that is cut and its neighbour that is not.
+   edge then decide alike, and there is no gap between them. It is cut if one end is nearer than 12 units, and
+   `z1 - z0` is more than a sixteenth of `z0 + z1` (`BENDS` and `CLOSE` in `rivet-mir/src/space.rs`).
 2. The new corner is the middle of the edge in the mesh, `(a + b) / 2` in whole numbers, which is the same from both
    sides, and goes through the GTE like any other point. Colour and place on the texture are halved too.
-3. A face is drawn in the pieces that its cut edges ask for, and a piece may be cut once more. Twice is the most:
-   16 pieces, each with an eighth or less of the mistake.
-4. Only faces with a texture, and only those near enough. The test has to be cheap for all others. It can join
-   the one for what is `odd` about points, which costs ordinary faces next to nothing.
-5. `rivet-raster` does the same with the same numbers, and PSoXide judges.
+3. A face whose opposite edges are both cut becomes two of four corners, any other two triangles. The same is asked of
+   the pieces, until no edge has to be cut. This needs no limit, since a piece half as long is half as deep.
+4. A piece that is not on the screen is dropped before it is cut any further. This is why a floor under
+   the camera costs what is seen of it.
+5. Cutting at the near plane comes last, and only for the pieces that cross it.
 
-| To find out | Why |
+| Was to be found out | *Measured* |
 |---|---|
-| What a face in four pieces costs. The aim is less than 900 cycles; four of its own would be 520 | Some 100 near faces are then a tenth of the time at 30 pictures a second |
-| Whether the cut at the near plane comes before or after | A floor under the camera is cut on all sides today, for 6,500 cycles. In pieces, most of it needs no cut |
-| How much more room the list needs | It holds 1,638 faces with a texture |
-| Whether a game has to say anything | If it is fast enough for all, no. If not, a field in `Model` |
+| What a face in four pieces costs | 3,500 cycles, not the 900 that were the aim: every piece is looked at and halved on its own. It is fast enough, since few faces are that near: in `examples/yard` all meshes together take 162,000 cycles of a picture in the mean and 398,000 at most, of 1,142,000. With walls of small faces it was 169,000 and 249,000 |
+| What it costs all others | Nothing for faces that are farther than 12 units. Near ones that need no cut take 50 cycles more with a texture, 10 without, and a near point 10 |
+| Whether the cut at the near plane comes before or after | After. A floor of 40 by 40 units under the camera is one face again, for 95,000 cycles. Before, it took 6,500, and nothing on it was where it belongs |
+| How much more room the list needs | 13 words for a piece. There is room for 1,260 of them, or 1,638 whole faces |
+| Whether a game has to say anything | No |
+
+A larger `BENDS` bends less and costs more. With 8, the yard took 105,000 cycles in the mean, and the lines between
+the stones of a wall were visibly jagged.
 
 ## The Nintendo 64, later
 

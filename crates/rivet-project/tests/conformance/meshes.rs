@@ -252,6 +252,12 @@ fn a_full_frame_leaves_out_the_same() {
         } }
         screen.text(150, 110, \"LATE\");";
     assert!(lit(&same_but_for(0, "", draw)) > 10_000);
+    // Walls in many pieces, of which some still have room and some have not.
+    let draw =
+        "for i in 0..60 { space.draw(ROOM, vec(0.0, i as fix * -0.02, 0.0), 0, 0, 0, WHITE); }
+        screen.text(150, 110, \"LATE\");";
+    let near = "camera.at = vec(5.0, 1.5, -2.0); camera.yaw = 2000;";
+    assert!(lit(&same_but_for(150, near, draw)) > 50_000);
 }
 
 #[test]

@@ -1,5 +1,7 @@
 //! Graphics converted for a target, and its instruments.
 
+use crate::Target;
+use crate::census::Census;
 use crate::instruments::{NoteRange, Timbre};
 use crate::score::Score;
 use crate::space::Space;
@@ -32,8 +34,62 @@ pub struct SpriteImage {
     /// The palette (0..=3).
     pub palette: u8,
     /// The pieces of each frame. All frames have the same number of pieces
-    /// with the same offsets and sizes; only `tile` differs.
+    /// with the same offsets and sizes; only `tile` differs. An image with a
+    /// [`Stream`] has here, in place of its frames, the rooms for them.
     pub frames: Vec<Vec<Piece>>,
+}
+
+impl SpriteImage {
+    /// The tiles of a frame.
+    pub fn tiles(&self) -> usize {
+        usize::from(self.width / 8) * usize::from(self.height / 8)
+    }
+
+    /// Behind the last tile of a room, if its pieces lie as a [`Stream`] says.
+    fn room_end(&self, pieces: &[Piece], target: Target) -> Option<usize> {
+        let first = usize::from(pieces.first()?.tile);
+        let mut next = first;
+        for piece in pieces {
+            let (x, y) = (usize::from(piece.dx / 8), usize::from(piece.dy / 8));
+            let expected = match target {
+                Target::Snes => first + x + 16 * y,
+                _ => next,
+            };
+            if usize::from(piece.tile) != expected {
+                return None;
+            }
+            next += usize::from(piece.w) * usize::from(piece.h);
+        }
+        let end = match target {
+            Target::Snes => {
+                let (width, height) = (usize::from(self.width / 8), usize::from(self.height / 8));
+                first + 16 * (height - 1) + width
+            }
+            _ => next,
+        };
+        (next - first == self.tiles()).then_some(end)
+    }
+}
+
+/// Says of a sprite image that not all its frames are in video memory, only as many
+/// as it has rooms. A frame that is drawn gets a room, and is sent there in the blank
+/// before it is first seen.
+///
+/// The tiles of a room are at most 64, and in video memory they are where the first
+/// piece begins: one after the other, as in [`Assets::streamed`], but on Super
+/// Nintendo a rectangle as wide as the image, whose rows are 16 tiles apart.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stream {
+    /// The number of the image.
+    pub image: u8,
+    /// Its name in the program, for messages.
+    pub name: String,
+    /// For each frame its first tile in [`Assets::streamed`]. Frames that look the
+    /// same have the same.
+    pub frames: Vec<u16>,
+    /// The stages in which it has its rooms, a bit each. In others it is not drawn, as
+    /// they have something else there.
+    pub stages: u64,
 }
 
 /// Tiles copied from the program to video memory.
@@ -171,6 +227,11 @@ pub struct Assets {
     pub tiles: Vec<u8>,
     /// Super Nintendo sprite tiles (planar 4bpp); empty elsewhere.
     pub sprite_tiles: Vec<u8>,
+    /// The frames of the images in `streams`, in the format of the other sprite tiles.
+    /// The tiles of a frame go piece by piece, and on Super Nintendo row by row.
+    pub streamed: Vec<u8>,
+    /// The images whose frames are sent when they are drawn, by rising number.
+    pub streams: Vec<Stream>,
     /// Four palettes of 16 colours, native encoding. Entry 0 of each palette
     /// is transparent; entry 0 of the first is the backdrop.
     pub palette: Vec<u16>,
@@ -198,6 +259,8 @@ pub struct Assets {
     /// Where the maps are, in a program with
     /// [`HalOp::MapLine`](crate::HalOp::MapLine).
     pub maps: Option<MapTables>,
+    /// What the consoles' video memory is taken by, for people; empty on PC.
+    pub census: Census,
     /// What a 3D project has. It has nothing else here, and only it has this.
     pub space: Space,
 }
@@ -221,6 +284,41 @@ impl Assets {
 }
 
 impl Assets {
+    /// The images with a [`Stream`] whose rooms are in stage `number`, or in the one
+    /// that holds everything.
+    pub fn streams_in(&self, number: usize) -> impl Iterator<Item = &SpriteImage> {
+        let there = self
+            .streams
+            .iter()
+            .filter(move |s| s.stages >> number & 1 == 1);
+        there.filter_map(|s| self.sprites.get(usize::from(s.image)))
+    }
+
+    /// Whether every [`Stream`] is as it says there, with its rooms among the first
+    /// `capacity` tiles.
+    pub fn has_valid_streams(&self, target: Target, capacity: usize) -> bool {
+        let rising = self.streams.windows(2).all(|s| s[0].image < s[1].image);
+        let fits = |stream: &Stream| {
+            let Some(image) = self.sprites.get(usize::from(stream.image)) else {
+                return false;
+            };
+            let sides = [image.width, image.height];
+            let whole = |side: u8| (8..=64).contains(&side) && side.is_multiple_of(8);
+            let tiles = image.tiles();
+            let there = |&first: &u16| (usize::from(first) + tiles) * 32 <= self.streamed.len();
+            let room = |room: &Vec<Piece>| {
+                let end = image.room_end(room, target);
+                end.is_some_and(|end| end <= capacity)
+            };
+            sides.into_iter().all(whole)
+                && (1..=256).contains(&stream.frames.len())
+                && stream.frames.iter().all(there)
+                && (1..=256).contains(&image.frames.len())
+                && image.frames.iter().all(room)
+        };
+        rising && self.streams.iter().all(fits)
+    }
+
     /// The most stages: `HalOp::Stage` numbers them, and the packer keeps
     /// sets of them in 64 bits.
     pub const MAX_STAGES: usize = 64;

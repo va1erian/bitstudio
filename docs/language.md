@@ -653,8 +653,10 @@ Pictures on boards and on meshes are PNG files of at most 256x256, with up to 25
 colours and none take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of 256x256
 with 15 colours; `rivet size` tells how much is taken.
 
-**Textures bend** on large faces near the camera, because the machine knows nothing of their depth while it draws. The
-PC does the same. Cut such faces into smaller ones. Textures do not repeat on a face either.
+**Textures bend** a little on faces that go away from the camera, because the machine knows nothing of their depth
+while it draws. The PC does the same. Faces with a texture that are nearer than 12 units are cut into pieces while
+the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
+with one picture of 32x32 is a good size.
 
 ### Meshes
 
@@ -700,7 +702,7 @@ let LEVEL_1 = map("maps/level1.map");
 A value of an asset type is made by calling the type's name. `image`, `tiles`, `map`
 and `stage` can only be the whole value of a `let` at the top of a file, without `mut`;
 the type may be written, as in `let BALL: image = image("gfx/ball.png", 8, 8);`. A path
-is written as a string, and the width and height of a frame as plain numbers. The names
+is written as a string, and the numbers of an `image` as plain numbers. The names
 are constants like any other: they can be elements of an array.
 
 The font is a setting of the project and not a value. `file` under `[font]` in
@@ -743,6 +745,35 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 64.
+
+All frames of an `image` are in video memory, although few of them are on the screen
+together. A 4th number says how many *different* ones are, at most, and only those get
+room there:
+
+```rust
+let HERO = image("gfx/hero.png", 24, 32, 3);    // three of all its frames at once
+```
+
+A frame is sent when it is drawn and not there yet, just before the picture that shows it.
+Nothing else changes: any frame can be drawn at any time, and the machines show the same.
+
+- Frames that look alike count once, and so does one that is drawn many times. What is
+  wholly off the screen does not count.
+- If a program draws more different ones, the PC stops and says so. The consoles leave out
+  those that are too many.
+- A blank has time for a certain number of tiles. A frame of `w` by `h` tiles takes
+  `w * h + 4` of the 160 on a Mega Drive, and `h * (w + 1) + 2` of the 120 on a Super
+  Nintendo: 10 or 6 figures of 24x32 can change at once. If more is to be sent, with new
+  letters and changed cells, the picture before stays for one blank more, or several, and
+  `screen.ticks` counts them.
+- While the picture stays, frames may only be sent to room that it does not use. If there
+  is too little of that, a figure can change a moment too early. Room for one or two more
+  avoids it.
+- An image that is not in the current stage is not drawn if it has such a number. Those
+  without one show whatever is in its place.
+
+`rivet size` says for the fullest stage which pictures take the most room, and how much of
+a tile sheet is ever within one screen of a map.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:

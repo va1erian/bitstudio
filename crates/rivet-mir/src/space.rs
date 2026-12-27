@@ -18,6 +18,14 @@ pub const DEPTH: i32 = 0x1_0000 / DEPTHS as i32;
 /// By how many depths a mesh can be sorted behind where it is: less than this.
 pub const MOST_BEHIND: usize = 64;
 
+/// Edges of faces with a texture are cut in half if the depths of their ends differ by more
+/// than one of so many parts of their sum. More of them bend textures less and cost more.
+pub const BENDS: i32 = 16;
+
+/// An edge is only cut if one of its ends is nearer than this. What is farther away is small,
+/// and so is what is wrong with it.
+pub const CLOSE: i32 = 12 * UNIT;
+
 /// The most points of a mesh.
 pub const MAX_POINTS: usize = 1024;
 

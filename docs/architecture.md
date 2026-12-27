@@ -80,7 +80,8 @@ see and write "PC" for both. `kind.targets()` is what a project may be for, and
 seen. On the PC, `rivet-raster` draws it; on the PlayStation, `rivet-ps1/runtime/mesh.s` turns its points and a
 loop for each kind of face (`faces.rs`) puts the faces in a list, which the drawing chip reads while the game
 works on the next one. Both compute with the same whole numbers, whose limits are in `rivet_mir::space`, and
-`tests/conformance/meshes.rs` compares their pictures. What a mesh file may say is checked once, in
+`tests/conformance/meshes.rs` compares their pictures. Near faces with a texture are cut into pieces on both
+(`near.rs` and `near.s`), so that it bends less. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
@@ -158,7 +159,7 @@ The operations of `HalOp`, and the state a runtime keeps for them.
    changes if lines have new colours,
 2. waits for the start of vertical blank. If it already missed one, it waits for
    the next, never writing video memory during display,
-3. uploads sprites, tiles with new letters, changed playfield rows, scroll,
+3. uploads sprites, frames of streamed images, tiles with new letters, changed playfield rows, scroll,
    new values of lines, palette and brightness; on the
    Mega Drive the colours wait until the beam has left the border, where each would
    show as a dot,
@@ -232,6 +233,23 @@ pieces wholly off screen, and ignores pieces beyond the hardware's limit (80 on
 Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones.
 With a flip flag, both the piece offsets (`dx' = width - dx - 8*w`) and the
 pieces themselves are mirrored.
+
+An image in `Assets::streams` has *rooms* in video memory in place of its frames, as many as
+its author says are on the screen at once. `Sprite` finds the room that holds the frame, or
+gives it one: best one that this frame and the last did not draw from, else one that only
+the last did. The frame waits in a queue, and `EndFrame` sends it from the ROM in the same
+blank as the sprite list, so no picture has one without the other. What does not fit in
+that blank beside letters and changed cells is sent in extra blanks *before* it, those for
+rooms that are not on the screen first; the last picture stays meanwhile, and the frame is
+late. The canvas takes what the frames leave. Which rooms hold what outlasts a change of
+stage for images that both stages have. The PC does the same with its own video memory, only
+to report what the consoles could not show. `runtime/streams.s` of each backend has the
+details; a program without such images has none of it.
+
+- **Mega Drive:** a room is a run of tiles, and a frame one DMA. As a DMA cannot go over a
+  multiple of 128 KiB, `streams.rs` puts the frames behind the rest of the ROM, with gaps
+  there.
+- **Super Nintendo:** a room is a rectangle of the sprite area, and each row of it a DMA.
 
 **Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
 as both background palettes 0-3 and sprite palettes 0-3; `SetColor` writes both.
@@ -360,13 +378,13 @@ that comes while the program begins a sound is made up for at the next.
 ## Memory maps
 
 Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, the tiles letters are
-drawn into, the canvas, the values of lines (3.1 KiB, if used), then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+drawn into, the canvas, the values of lines (3.1 KiB, if used), what is known of rooms for sprite frames (16 bytes each), then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
 variables, scalar globals, function frames and other arrays; the stack is the
 top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
 horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
-temporaries, stack below `$2000`, then globals and shadow maps. Bank `$7F`: the
+temporaries, stack below `$2000`, then shadow maps, what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
 tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, sprite tiles `$6000`. Mode 1, BG3 off.
 
@@ -428,7 +446,9 @@ is run or exported otherwise is the same with and without a debugger.
 - **Sizes** (`jobs::measure`) are found by building the game for both consoles,
   on a thread of their own after each check without problems, as that takes many
   times as long as the check. A backend fills in a `rivet_mir::footprint` while
-  it places things, so nothing is estimated twice.
+  it places things, so nothing is estimated twice. Its `remarks` on the fullest stage
+  come from `Assets::census`: `rivet-assets` counts the tiles of each sheet, and
+  `rivet-compiler` (`screens.rs`) how many of them a map ever has within one screen.
 - **The game** (`game`) is a thread stepping a `Machine`. It shares the newest
   picture, the log and the pads with the window; nothing queues up, so a slow
   window skips pictures and never slows the game.

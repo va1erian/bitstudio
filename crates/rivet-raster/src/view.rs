@@ -1,7 +1,7 @@
 //! From a point of a mesh to a pixel, with the rounding of the PlayStation's GTE
 //! (psx-spx `geometrytransformationenginegte.md`, "GTE Coordinate Calculation Commands").
 
-use rivet_mir::space::UNIT;
+use rivet_mir::space::{CLOSE, UNIT};
 
 use crate::fog::Fog;
 
@@ -24,6 +24,8 @@ pub(crate) mod odd {
     pub const FOG: u8 = 8;
     /// Behind it.
     pub const AWAY: u8 = 16;
+    /// So close that a texture may bend.
+    pub const CLOSE: u8 = 32;
 }
 
 /// How the meshes that follow are seen.
@@ -44,7 +46,7 @@ pub(crate) struct View {
 pub(crate) struct Seen {
     pub x: i32,
     pub y: i32,
-    /// How far away it is, from 0 to `$FFFF`.
+    /// How far away it is, up to `$FFFF`, or the least that can be seen if that is more.
     pub depth: i32,
     /// What of [`odd`] it is.
     pub odd: u8,
@@ -67,11 +69,27 @@ impl View {
     }
 
     pub fn set_lens(&mut self, lens: u16) {
-        self.lens = lens.clamp(1, 1024);
+        self.lens = lens.clamp(64, 1024);
     }
 
     pub fn lens(&self) -> i32 {
         self.lens.into()
+    }
+
+    /// The least depth that is not too near.
+    pub fn near(&self) -> i32 {
+        self.lens() / 2 + 1
+    }
+
+    /// Whether points are all beside the same edge of the picture. A point that is too near
+    /// has moved towards the middle, so that this is right for it, too.
+    pub fn is_beside(&self, points: impl Iterator<Item = Seen> + Clone) -> bool {
+        let [width, height] = self.middle.map(|middle| middle * 2);
+        let all = |is: &dyn Fn(&Seen) -> bool| points.clone().all(|seen| is(&seen));
+        all(&|seen| seen.x < 0)
+            || all(&|seen| seen.x >= width)
+            || all(&|seen| seen.y < 0)
+            || all(&|seen| seen.y >= height)
     }
 
     /// Where the camera has a point of the mesh.
@@ -98,14 +116,16 @@ impl View {
             !(-BESIDE[axis]..BESIDE[axis]).contains(&from_middle)
         };
         let odd = [
-            (odd::NEAR, depth * 2 <= self.lens()),
+            (odd::NEAR, depth < self.near()),
             (odd::FAR, depth == 0xFFFF),
             (odd::BESIDE, beside(x, 0) || beside(y, 1)),
             (odd::FOG, depth > fog.from),
             (odd::AWAY, depth >= fog.to),
+            (odd::CLOSE, depth < CLOSE),
         ];
         let odd = odd.into_iter().filter(|(_, is)| *is);
         let odd = odd.fold(0, |all, (bit, _)| all | bit);
+        let depth = depth.max(self.near());
         Seen { x, y, depth, odd }
     }
 }
@@ -180,17 +200,19 @@ mod tests {
     fn what_is_odd_about_a_point_is_known() {
         let mut view = View::new([160, 120]);
         for (place, known) in [
-            ([0, 0, -5], odd::NEAR),
-            ([0, 0, 128], odd::NEAR),
-            ([0, 0, 129], 0),
+            ([0, 0, -5], odd::NEAR | odd::CLOSE),
+            ([0, 0, 128], odd::NEAR | odd::CLOSE),
+            ([0, 0, 129], odd::CLOSE),
+            ([0, 0, 3071], odd::CLOSE),
+            ([0, 0, 3072], 0),
             ([0, 0, 65534], 0),
             ([0, 0, 65535], odd::FAR),
-            ([511, 255, 256], 0),
-            ([-512, -256, 256], 0),
-            ([512, 0, 256], odd::BESIDE),
-            ([0, 256, 256], odd::BESIDE),
-            ([-513, 0, 256], odd::BESIDE),
-            ([0, -257, 256], odd::BESIDE),
+            ([511, 255, 256], odd::CLOSE),
+            ([-512, -256, 256], odd::CLOSE),
+            ([512, 0, 256], odd::BESIDE | odd::CLOSE),
+            ([0, 256, 256], odd::BESIDE | odd::CLOSE),
+            ([-513, 0, 256], odd::BESIDE | odd::CLOSE),
+            ([0, -257, 256], odd::BESIDE | odd::CLOSE),
         ] {
             view.set_place(place.map(|at| at * 256));
             assert_eq!(seen(&view, [0; 3]).odd, known, "{place:?}");
@@ -205,7 +227,7 @@ mod tests {
             (499, odd::FOG),
             (500, odd::FOG | odd::AWAY),
         ] {
-            assert_eq!(view.see([0, 0, z], &fog).odd, known, "{z}");
+            assert_eq!(view.see([0, 0, z], &fog).odd, known | odd::CLOSE, "{z}");
         }
     }
 

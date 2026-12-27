@@ -1,7 +1,8 @@
 //! Reading the file format from untrusted bytes. This module checks the shape;
 //! `validate` checks the meaning.
 
-use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage, Stream};
+use rivet_mir::census::Census;
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::score::Score;
 use rivet_mir::space::Space;
@@ -90,6 +91,8 @@ impl<'a> Reader<'a> {
             palette: self.list(2, Reader::u16)?,
             stages: self.list(8, Reader::stage)?,
             sprites: self.list(7, Reader::sprite)?,
+            streamed: self.bytes()?,
+            streams: self.list(17, Reader::stream)?,
             lettering: self.lettering()?,
             canvas: self.canvas()?,
             instruments: self.list(1, Reader::instrument)?,
@@ -98,6 +101,7 @@ impl<'a> Reader<'a> {
             lines: self.list(2, Reader::u16)?,
             // Only consoles read maps by themselves.
             maps: None,
+            census: Census::default(),
             space: Space::default(),
         })
     }
@@ -176,6 +180,15 @@ impl<'a> Reader<'a> {
                 Ok(Load { from, to, count })
             })?,
             sprite_tiles: Vec::new(),
+        })
+    }
+
+    fn stream(&mut self) -> Result<Stream> {
+        Ok(Stream {
+            image: self.u8()?,
+            name: self.string()?,
+            stages: u64::from(self.u32()?) | u64::from(self.u32()?) << 32,
+            frames: self.list(2, Reader::u16)?,
         })
     }
 

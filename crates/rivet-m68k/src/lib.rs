@@ -10,6 +10,7 @@ mod canvas;
 mod codegen;
 mod rom;
 mod samples;
+mod streams;
 mod tables;
 
 use std::collections::HashMap;

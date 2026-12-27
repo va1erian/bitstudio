@@ -10,7 +10,7 @@
 //! | `$0100-$1AFF` | the other locals |
 //! | `$1B00-$1FFF` | stack |
 //! | `$2000-$47FF` | the runtime's buffers |
-//! | `$4800-$FFFF` | globals |
+//! | `$4800-$FFFF` | the state of streamed sprites, globals |
 //!
 //! Bank `$7F` begins with the tiles that letters are drawn into, the canvas and the
 //! values of single lines. Arrays that do not fit in `$7E` go behind them, smallest
@@ -24,7 +24,7 @@ mod locals;
 use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
 
-use crate::{BuildError, canvas};
+use crate::{BuildError, canvas, streams};
 
 pub(crate) const HAL_ARGS: u16 = 0x00;
 pub(crate) const MATH_A: u16 = 0x10;
@@ -107,7 +107,8 @@ impl Allocation {
         let lines = letters + canvas::ram(program.assets.canvas);
         let has_lines = !program.assets.lines.is_empty();
         let far_arrays = lines + if has_lines { LINE_BYTES } else { 0 };
-        let (mut next, mut next_far) = (u32::from(GLOBALS), far_arrays);
+        let streams = streams::ram(&program.assets);
+        let (mut next, mut next_far) = (u32::from(GLOBALS) + streams, far_arrays);
         let mut variables = Variables::default();
         for i in order {
             if placed.globals[i].is_none() {
@@ -137,6 +138,7 @@ impl Allocation {
             ("Letters", letters),
             ("Canvas", lines - letters),
             ("Lines", far_arrays - lines),
+            ("Frames of sprites", streams),
             ("Library", u32::from(library) + variables.library),
             ("Stack", u32::from(BUFFERS - STACK)),
         ];

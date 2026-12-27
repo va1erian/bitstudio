@@ -179,16 +179,20 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     Ok(())
 }
 
+/// The command to write video memory from a tile on (Genesis Software Manual, "VDP
+/// Control Port"): the upper two bits of the address are the lowest.
+pub(crate) fn write_command(tile: u16) -> u32 {
+    let address = u32::from(tile) * 32;
+    0x4000_0000 | (address & 0x3FFF) << 16 | address >> 14
+}
+
 fn stage(out: &mut String, index: usize, stage: &Stage) {
     let _ = writeln!(out, "stage{index}:");
     let colors = (0..64).map(|i| i64::from(stage.palette.get(i).copied().unwrap_or(0)));
     values(out, "dc.w", colors);
     let _ = writeln!(out, "    dc.w {}", stage.tiles.len());
     for load in &stage.tiles {
-        // A command to write video memory from an address on (Genesis Software
-        // Manual, "VDP Control Port"): its upper two bits are the lowest.
-        let address = u32::from(load.to) * 32;
-        let command = 0x4000_0000 | (address & 0x3FFF) << 16 | address >> 14;
+        let command = write_command(load.to);
         let source = u32::from(load.from) * 32;
         let _ = writeln!(
             out,

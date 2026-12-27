@@ -3,8 +3,9 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use crate::assets::Assets;
-use crate::{Global, Program};
+use crate::assets::{Assets, SpriteImage};
+use crate::census::Sheet;
+use crate::{Global, Program, Target};
 
 /// Bytes of a tile in video memory.
 const TILE: u32 = 32;
@@ -68,7 +69,7 @@ pub struct Part {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Remark {
     /// The name shown to people.
-    pub name: &'static str,
+    pub name: String,
     /// What it is, with its unit.
     pub value: String,
 }
@@ -181,44 +182,68 @@ pub fn tables(program: &Program, bytes: impl Fn(&crate::Table) -> u32) -> [u32; 
     sizes
 }
 
+/// The tiles of the rooms for the frames of streamed images in a stage.
+fn rooms(assets: &Assets, stage: usize) -> impl Iterator<Item = u32> {
+    let tiles = |image: &SpriteImage| {
+        let pieces = image.frames.iter().flatten();
+        pieces.map(|p| u32::from(p.w) * u32::from(p.h)).sum()
+    };
+    assets.streams_in(stage).map(tiles)
+}
+
 /// The tiles in video memory besides those that only sprites use, in the stage
 /// that has the most of them. Some of a stage's tiles may lie where another
-/// draws letters.
-pub fn tiles(assets: &Assets, capacity: u32) -> Area {
+/// draws letters. On a Mega Drive those of sprites are here too.
+pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
     let range = |first: u16, count: u16| {
         let first = usize::from(first);
         first..first + usize::from(count)
     };
     let letters = range(assets.lettering.first, assets.lettering.tiles);
     let canvas = 2 * u32::from(assets.canvas.tiles());
+    let shared = target == Target::MegaDrive;
     let stages = assets.loaded_stages();
-    let most = stages.iter().map(|stage| {
+    let most = stages.iter().enumerate().map(|(number, stage)| {
         // Tile 0 is always there, and blank.
         let mut pictures = HashSet::from([0]);
         pictures.extend(stage.tiles.iter().flat_map(|l| range(l.to, l.count)));
+        if shared {
+            let pieces = assets.streams_in(number).flat_map(|image| &image.frames);
+            let pieces = pieces.flatten();
+            pictures.extend(pieces.flat_map(|p| range(p.tile, u16::from(p.w) * u16::from(p.h))));
+        }
         let free = letters.clone().filter(|tile| !pictures.contains(tile));
-        (pictures.len() as u32, free.count() as u32)
+        (number, pictures.len() as u32, free.count() as u32)
     });
-    let most = most.max_by_key(|(pictures, letters)| pictures + letters);
-    let (pictures, letters) = most.unwrap_or_default();
+    let most = most.max_by_key(|(_, pictures, letters)| pictures + letters);
+    let (stage, pictures, letters) = most.unwrap_or_default();
     let parts = [
         ("Pictures", pictures * TILE),
         ("Letters", letters * TILE),
         ("Canvas", canvas * TILE),
     ];
-    Area::new(Memory::Tiles, capacity, parts)
+    let mut area = Area::new(Memory::Tiles, capacity, parts);
+    area.remarks = assets
+        .census
+        .remarks(stage, |sheet| shared || !sheet.is_sprite());
+    area
 }
 
 /// The tiles in the memory that sprites have for themselves, in the stage that
 /// has the most of them.
 pub fn sprite_tiles(assets: &Assets, capacity: u32) -> Area {
     let stages = assets.loaded_stages();
-    let sizes = stages.iter().map(|stage| {
+    let sizes = stages.iter().enumerate().map(|(number, stage)| {
         let counts = stage.sprite_tiles.iter().map(|load| u32::from(load.count));
-        counts.sum::<u32>() * TILE
+        (
+            number,
+            counts.chain(rooms(assets, number)).sum::<u32>() * TILE,
+        )
     });
-    let parts = [("Pictures", sizes.max().unwrap_or(0))];
-    Area::new(Memory::SpriteTiles, capacity, parts)
+    let (stage, size) = sizes.max_by_key(|(_, size)| *size).unwrap_or_default();
+    let mut area = Area::new(Memory::SpriteTiles, capacity, [("Pictures", size)]);
+    area.remarks = assets.census.remarks(stage, Sheet::is_sprite);
+    area
 }
 
 #[cfg(test)]
@@ -277,7 +302,7 @@ mod tests {
             },
             ..Assets::default()
         };
-        let area = tiles(&assets, 1024 * TILE);
+        let area = tiles(&assets, Target::Snes, 1024 * TILE);
         let sizes: Vec<_> = area
             .parts
             .iter()

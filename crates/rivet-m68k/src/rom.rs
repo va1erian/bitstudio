@@ -8,7 +8,7 @@ use rivet_mir::{Program, Table, Target, Ty};
 
 use crate::codegen::data::MAX_TILES;
 use crate::samples::{self, Driver};
-use crate::{BuildError, Rom, asm, codegen, tables};
+use crate::{BuildError, Rom, asm, codegen, streams, tables};
 
 /// The largest cartridge without a mapper.
 const MAX_ROM: usize = 0x40_0000;
@@ -94,6 +94,8 @@ struct Has {
     samples: bool,
     /// [`Program::draws_maps`].
     maps: bool,
+    /// Whether some sprites have rooms for their frames.
+    streams: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
@@ -110,6 +112,8 @@ fn select(text: &str, has: &Has) -> String {
             "; if no samples" => keep = !has.samples,
             "; if saves" => keep = has.saves,
             "; if maps" => keep = has.maps,
+            "; if streams" => keep = has.streams,
+            "; if no streams" => keep = !has.streams,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -128,6 +132,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         saves: program.saves(),
         samples: driver.is_some(),
         maps: program.draws_maps(),
+        streams: !program.assets.streams.is_empty(),
     };
     let mut out = String::from(line_constants(has.lines));
     out.push_str(include_str!("../runtime/defs.s"));
@@ -137,6 +142,9 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         out.push_str(&select(part, &has));
     }
     out.push_str(&select(include_str!("../runtime/voice.s"), &has));
+    if has.streams {
+        out.push_str(&select(include_str!("../runtime/streams.s"), &has));
+    }
     if let Some(driver) = driver {
         out.push_str(&driver.constants());
         out.push_str(include_str!("../runtime/sample.s"));
@@ -247,6 +255,7 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         .map(|(name, value)| (name, value as u32))
         .collect();
     let mut bytes = assembly.bytes;
+    streams::append(&mut bytes, &program.assets, &symbols);
     let size = bytes.len();
     if let Some(driver) = &driver {
         append_samples(&mut bytes, program, driver, &symbols);
@@ -255,7 +264,7 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         areas: vec![
             rom_area(program, &symbols, size as u32, (bytes.len() - size) as u32),
             generated.ram.clone(),
-            footprint::tiles(&program.assets, MAX_TILES as u32 * 32),
+            footprint::tiles(&program.assets, Target::MegaDrive, MAX_TILES as u32 * 32),
         ],
     };
     Ok(Rom {

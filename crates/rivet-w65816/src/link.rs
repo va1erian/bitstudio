@@ -58,11 +58,13 @@ pub(crate) struct Needs {
     pub saves: bool,
     /// Lines of maps, and how their tables are read.
     pub maps: Option<Readers>,
+    /// Sprites with rooms for their frames.
+    pub streams: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
 /// the program has such lines, and else without those for `; if no lines`. The
-/// same for `; if saves` and `; if maps`.
+/// same for the rest of [`Needs`].
 fn select(text: &str, needs: &Needs) -> String {
     let mut keep = true;
     let mut out = String::new();
@@ -72,6 +74,8 @@ fn select(text: &str, needs: &Needs) -> String {
             "; if no lines" => keep = !needs.lines,
             "; if saves" => keep = needs.saves,
             "; if maps" => keep = needs.maps.is_some(),
+            "; if streams" => keep = needs.streams,
+            "; if no streams" => keep = !needs.streams,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -90,6 +94,9 @@ fn runtime(prelude: &str, init: &str, needs: &Needs) -> String {
     let mut out = format!("{prelude}\n.org ${RUNTIME:06X}\n");
     for part in PARTS {
         out.push_str(&select(part, needs));
+    }
+    if needs.streams {
+        out.push_str(&select(include_str!("runtime/streams.s"), needs));
     }
     out.push_str(include_str!("runtime/math.s"));
     out.push_str(&math::products());
