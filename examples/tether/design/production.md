@@ -1,0 +1,194 @@
+# Building it
+
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [World](world.md) · **Production** · [Reviews](reviews.md)
+
+Numbers marked *measured* come from `rivet size` and from throwaway tests at commit `8fb0cb2`. All
+others are estimates.
+
+## Time on a Super Nintendo
+
+This is the largest risk of the plan, and has nothing to do with taste.
+
+*Measured:* today's level was played by its list of buttons, on both consoles in the emulator, with a loop of adjustable
+length added to each frame. An empty program with the same loop tells how much work a whole frame is.
+
+| | A whole frame, in rounds of the loop | No frame is late up to | Many are late from | To spare |
+|---|---|---|---|---|
+| Mega Drive | about 1550 | 256 | 384 | **about 16%** |
+| Super Nintendo | about 1200 | see below | 128 | **about 8%** |
+
+On the Super Nintendo one single frame of the 1500 is late even with the shortest loop, a little over 1%.
+So most frames have 8% left, and the worst has nothing. A trolley, a tide or a tied line has to fit in there.
+
+**So the first work is to get time back,** until the worst frame of today's level has 25% to spare.
+What is slow has to be found by measuring. These are the suspects:
+
+| Suspect | Because |
+|---|---|
+| the beads | up to 19 calls of `screen.draw`, and the way over the ground for a slack cable |
+| `first_corner` | multiplications for each corner in a range of 320 pixels, and up to 12 times in a frame |
+| columns of the level | eight rows of two are drawn in some frames, together with everything else |
+| passes over all things | `meet_things`, `show_things` and `hook_drone` each go through all of them. They are one component today for just that reason, and new kinds must not change it |
+
+If it cannot be had in the game, it has to come from the compiler. If not there either, a Super Nintendo gets fewer
+beads and fewer things at a time, and the levels stay the same.
+
+**What an idea may cost** is decided before it is built:
+
+| Costs | Ideas |
+|---|---|
+| nothing: a number that changes | water, thin air, the pull, wind, the tower that leans, the short cable, lamps |
+| nothing new: counting the bends that are there | drums |
+| one thing that moves on a line | crates, gates, trolleys, kites, counterweights |
+| a corner that can go away | rotten beams, loose roofs |
+| a new piece of the cable | the bowstring, the snare, what is hooked carries one along, the second hand |
+
+Only the last two rows need new mathematics. When a beam breaks, its corners have to leave the sorted list, a cable that
+is bent around them has to come off, and a hook in them has to slip; otherwise the cable bends around air, which `check.rv`
+reports. A roof that rises is a thing that moves and not a cell.
+
+**Things forget.** What is `near` goes 64 pixels outside of the picture and is made anew at its first place. So where a crate or a gate stands
+is kept in an array of the section and not in the entity, and `entities = 24` has to grow with care.
+
+## Room for an hour
+
+| | Limit | Now, *measured* | The whole game | |
+|---|---|---|---|---|
+| Blocks of all maps (2 by 2 cells) | 65536 | 2048 | 122880 for 60 sections as today; **about 31000** with cells of 16 pixels | fits, if changed |
+| Different blocks | 16384 | | about 3000 | fits |
+| Tiles of paintings | 65535 | | about 28000 | fits |
+| Stages | 64 | 1 | about 15 | fits |
+| Things in one map | 512 | 46 | about 60 | fits |
+| Mega Drive ROM, for a game that saves | 2 MiB | 159 KB | about 0.9 MB | fits |
+| Super Nintendo ROM | 4 MiB | 123 KB | about 0.9 MB | fits |
+| Mega Drive work RAM | 64 KB | 23.2 KB | about 30 KB | fits |
+| Tiles of a stage, Super Nintendo | 32 KB | 17.2 KB | under 28 KB | fits |
+| Sprites of a stage, Super Nintendo | 16 KB | 11.9 KB | full | **tight** |
+| Sound memory, Super Nintendo | 64 KB | 56.6 KB, 3 songs | full, 11 songs | **tight** |
+| A saved game | 1352 bytes | none | about 150 | fits |
+
+### Maps
+
+A section of 256x32 cells takes 2048 blocks, so 32 of them fill what a program may have. With cells of 16
+pixels it takes 512. The game reads a cell and draws four tiles. That needs four changes:
+
+1. **`world.rv` keeps cells and not tiles.** The copy in RAM shrinks from 8 KB to 2 KB. One more table says what a
+   cell looks like and what it does.
+2. **The corners are found when a section is opened,** and not by `layout.py`. The rule is that of `corners()` there, over
+   2048 cells instead of 8192. Reading today's level takes a Super Nintendo most of a second. A quarter of the cells, each read up to a third slower as
+   there are more than 16384 blocks, should be about a third of a second, behind a fade.
+3. **Tall sections sort them by y.** `find_corners` keeps those that are near by their x. In a tall section
+   that would be all of them.
+4. **Tall sections draw rows** as they scroll, 32 tiles each, with [four to spare](world.md#what-a-level-is-made-of). The backdrop scrolls
+   by less than an eighth of the way there, as it has only 32 pixels to give.
+
+### Sprites
+
+- **In a stage.** The robot alone has 19 frames, or 9.5 KB, and with cable, hook and what is in every world that makes 11.9 KB. That leaves about 4 KB, or 128
+  tiles, for what is new in a world: two or three kinds of things.
+- **Splice has eight frames,** which are 4 KB. So wherever it is, there are no drones, and that place is a stage of its own.
+- **The dredger, the Mole and the machine are painted on `back`,** which moves as one piece before a plain sky. `tile_at` knows only the
+  level, so what the hook can hit there, such as the dredger's plates, are boxes with a test of their own.
+- **On a line.** A Mega Drive shows 20 sprites on one line of the picture, in 320 pixels, a Super Nintendo 32
+  sprites and 34 tiles (jgenesis, `genesis-components/src/vdp/registers.rs:95` and
+  `snes-core/src/ppu.rs:29`). A cable of 148 pixels that lies flat is 19 beads, and hook and robot make 21. Today that
+  is rare, as a cable that swings is never flat. *A tied one often is.* So beads of a tied line are twice as far apart,
+  which halves them.
+
+### Sound
+
+Eleven songs: one for each world, but world 6 has that of world 1 without its drums; title and map; the bosses and the race;
+the machine's note, which is all there is in the last scene; the morning. *Measured:* driver, effects and three songs take 2.8 KB
+today, and with 13 songs Emberfall has 10.2 KB. At its average of 0.74 KB a song, eight more come to 8.7 KB, which leaves about 1.6 KB of 64
+at today's quality of the recordings. Thirteen would leave 0.1. So there are eleven, and no new instruments.
+
+### Saved games
+
+`save` is there. For each level the best time and its cells, six bytes, then the level reached, scenes seen, options and
+the clock of a run: about 150 bytes, or 3 frames of standing still. It is done in the dark after a level. What is read
+back is clamped before it is an index.
+
+## To be tried first
+
+Each of these can turn out badly, so a room without pictures answers it before anything is drawn for it.
+
+| Question | Good enough | If not |
+|---|---|---|
+| Time: 25% to spare in today's level | on a Super Nintendo, in the worst frame | see [above](#time-on-a-super-nintendo) |
+| **How long is a section, really?** | somebody who knows it does today's level in 30 to 40 seconds | the number of sections changes. There is room: 90 would be 46000 blocks |
+| **The last swing**, first as a picture and then as a room | five of five say what holds what, and let go within three minutes, and nobody was told | the robot's hand opens a little at the right moment |
+| The bowstring | after five minutes people aim with it | it throws straight up, and is a better jump |
+| A hook in something that moves | it feels the same on a trolley, and a kite gives its speed when one leaves it | trolleys stop while somebody swings |
+| Splice's hand on C, after half an hour in which C tied | nobody ties by mistake in the second room | it opens by itself, on a rhythm one can see |
+| Tall sections, in a fall | no row is seen late at 4 pixels a frame | they are cut into rooms |
+| Lamps: how dark | one finds the robot at once, and not the way | the stage is painted darker, and not dimmed |
+
+The last swing is tried **before world 1 is built.** Everything leads there. If it does not work, this is
+another game.
+
+## The order of work
+
+Each step ends with a game that can be played from its start to a real end.
+
+| Step | What | Done when |
+|---|---|---|
+| **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time |
+| **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start; tall sections | today's level plays on the new grid, with 25% to spare on all machines |
+| **2. Rooms without pictures** | each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone |
+| **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
+| **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through |
+| **5. World 2** | as good as the game is going to be, boss, song and scene included | its cost is known, and the plan is corrected |
+| **6. Worlds 3 and 4** | winding, tying, the race | pars up to here add up to 34 minutes, give or take 3 |
+| **7. World 5** | the tower, Splice | |
+| **8. Worlds 6 and 7** | from the city to the moon | the game has an end |
+| **9. Care** | the walk at the end, the run, Loose Ends, options | an hour, by the clock |
+
+After step 4 it can be put on the demo site, in place of the level that is there now, and is a better demo than
+that, with a joke at its end.
+
+**If time is short,** leave out world 3 first: its winch goes into the harbour, Sheave's circles go to the
+tower's cellar, winding moves into world 2, and 51 minutes remain. Then 5-2. The false ending, tying, the way back through world 1 and
+the last swing are the game, and stay.
+
+**If an hour turns out too short,** a world of ice is the first thing to come back, between the Windworks and the tower:
+ground that slides, a hook that is heated in a fire and melts itself a hold, and an avalanche.
+
+## Files
+
+No file reaches 500 lines. `cable.rv` has 402 today, and gets nothing new but what makes it smaller.
+
+| File | |
+|---|---|
+| `cable.rv` | the hook, reeling, the constraint |
+| `bends.rv` | what winds around corners; comes out of `cable.rv` |
+| `tied.rv` | a tied line: bowstring, snare, anchor |
+| `cells.rv` | what a cell looks like and does; the corners |
+| `world.rv`, `tall.rv` | drawing what comes into sight, sideways and upwards |
+| `air.rv` | gravity, wind, tide and pull: the numbers of the moment |
+| `pulled.rv`, `rides.rv` | crates, gates, weights, drums; trolleys and kites |
+| `walkers.rv`, `splice.rv` | drones and drills; the other robot |
+| `boss_*.rv` | one each |
+| `levels.rv` | the 20 levels: their sections, songs, pars and lines |
+| `scenes.rv`, `calls.rv` | the pictures between worlds; the beacons |
+| `map.rv`, `keep.rv`, `run.rv` | the map, saving, the clock |
+| `last.rv` | the last swing, and the fall |
+
+`layout.rv` and the level in `layout.py` go.
+
+## Tests
+
+- **Every level is played,** on all three machines, by a list of buttons as today. It only arrives if no frame is late,
+  so it proves two things at once: that the level can be done, and that it is on time.
+- **The lists come from the recorder** of step 0, and are made again when a level changes. Twenty by hand is too much. It is also how
+  pars are taken.
+- **The numbers are frozen.** A test fails when a constant of `robot.rv` or `cable.rv` changes after step 3, and says that all
+  lists and pars go with it.
+- **Any buttons are fine,** as today: minutes without a plan in each section, and no bend without a corner.
+- **Things that move hang in the open.** A test looks at every map for a corner within reach of a trolley's way.
+- **World 1 can be played backwards:** its lists for 6-2 begin in the last section and end in the first.
+- **Every room has a way back.** A search over places where the robot can stand finds pits from which one cannot leave and in
+  which one does not fall.
+- **The hour.** The sum of pars, bosses and scenes is printed, and is an error above 66 minutes or below 54 as soon as all
+  worlds are there.
+- **Words.** All texts together, their number, and "let go" before world 5. It fails on today's title.
+- **The lamp.** The blinking on the moon is read back and has to say `LET GO`. Somebody will check.

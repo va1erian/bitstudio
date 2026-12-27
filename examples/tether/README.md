@@ -18,6 +18,9 @@ to that side, and with down straight ahead. When it holds, the winch takes in so
 cable at once, unless down is held. Letting go keeps the speed of the swing. The hook
 slips off glass, and breaks drones. Acid sends the robot back to the last beacon.
 
+How it could become a game of an hour, with a story from start to end, is in
+[the design of the whole game](design/README.md). It gives the story away.
+
 ## The cable
 
 `src/cable.rv` does not simulate a chain. The cable is straight between the corners it is
