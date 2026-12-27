@@ -159,6 +159,9 @@ hand, and the search went on from there. So they **can be done**, which says not
 No frame is late. All of them stay under 75%, but without drones, without a stage of several colours and without music that is
 as full as the city's: a real section has less left than this table says.
 
+The new code also costs today's level something, although nothing in it is used there: its worst frame is now 73% on a Super
+Nintendo, and 74% on a Mega Drive, over several ways through it.
+
 What making them has shown:
 
 - **A knot needs slack.** The winch lifts the robot off the ground when the hook takes hold, so that there was nothing to tie
