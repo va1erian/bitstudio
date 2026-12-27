@@ -68,7 +68,7 @@ pub trait Machine: Send {
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>);
 
     /// Moves the lines the program logged since the last call out of the
-    /// machine. Consoles log nothing.
+    /// machine. Cartridge consoles log nothing.
     fn take_log(&mut self) -> Vec<String> {
         Vec::new()
     }

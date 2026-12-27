@@ -70,7 +70,7 @@ fn new(args: &Args) -> Outcome {
 }
 
 fn check(project: &Project) -> Outcome {
-    for target in Target::ALL {
+    for &target in project.manifest.targets.list() {
         project.check(target, &Unsaved::new()).map_err(listed)?;
     }
     println!("no problems");
@@ -78,11 +78,15 @@ fn check(project: &Project) -> Outcome {
 }
 
 fn build(project: &Project, args: &Args) -> Outcome {
-    let targets = match args.targets.as_slice() {
-        [] => &Target::ALL,
-        chosen => chosen,
-    };
-    for &target in targets {
+    let all = &project.manifest.targets;
+    let mut targets = args.targets(all)?;
+    if targets.is_empty() {
+        targets = all.list().to_vec();
+    }
+    if (args.export || args.web) && !targets.contains(&all.kind().pc()) {
+        return Err("--export and --web need a project that is for the PC".into());
+    }
+    for target in targets {
         let game = project.build(target).map_err(listed)?;
         let path = project.output(target);
         game.save(&path)
@@ -96,7 +100,7 @@ fn build(project: &Project, args: &Args) -> Outcome {
         if let Some(footprint) = &game.footprint {
             println!("{:14} {}", "", footprint.summary());
         }
-        if target == Target::Pc {
+        if !target.is_console() {
             export(&path, &project.manifest.title, args)?;
         }
     }
@@ -105,11 +109,13 @@ fn build(project: &Project, args: &Args) -> Outcome {
 
 /// Prints what takes the memories of the consoles.
 fn sizes(project: &Project, args: &Args) -> Outcome {
-    let targets = match args.targets.as_slice() {
-        [] => &Target::CONSOLES,
-        chosen => chosen,
-    };
-    for &target in targets {
+    let all = &project.manifest.targets;
+    let mut targets = args.targets(all)?;
+    if targets.is_empty() {
+        targets = all.list().to_vec();
+        targets.retain(|target| target.is_console());
+    }
+    for target in targets {
         let game = project.build(target).map_err(listed)?;
         println!("{}: {} bytes", target.title(), game.bytes.len());
         for area in game.footprint.iter().flat_map(|f| &f.areas) {
@@ -141,15 +147,18 @@ fn export(game: &Path, title: &str, args: &Args) -> Outcome {
     Ok(())
 }
 
-fn game(project: &Project, args: &Args) -> Outcome<Game> {
-    project.build(args.target()).map_err(listed)
+/// The one target that a command is for, and its game.
+fn game(project: &Project, args: &Args) -> Outcome<(Target, Game)> {
+    let target = args.target(&project.manifest.targets)?;
+    Ok((target, project.build(target).map_err(listed)?))
 }
 
 fn run(project: &Project, args: &Args) -> Outcome {
-    let machine = game(project, args)?.machine()?;
-    let title = format!("{} - {}", project.manifest.title, args.target().title());
+    let (target, game) = game(project, args)?;
+    let machine = game.machine()?;
+    let title = format!("{} - {}", project.manifest.title, target.title());
     let scale = args.scale.unwrap_or(3).clamp(1, 8);
-    let saves = SaveFile::at(project.save_file(args.target()));
+    let saves = SaveFile::at(project.save_file(target));
     rivet_machine::window::run_window(machine, &title, scale, saves)?;
     Ok(())
 }
@@ -169,21 +178,23 @@ fn test(project: &Project, args: &Args) -> Outcome {
             .collect(),
         wav: args.wav.clone(),
     };
-    let mut machine = game(project, args)?.machine()?;
+    let (target, game) = game(project, args)?;
+    let mut machine = game.machine()?;
     let report = headless::run(machine.as_mut(), &options)?;
     for line in report.log {
         println!("{line}");
     }
-    eprintln!("ran {} frames on {}", report.frames, args.target().title());
+    eprintln!("ran {} frames on {}", report.frames, target.title());
     Ok(())
 }
 
 fn emit(project: &Project, args: &Args) -> Outcome {
     if args.mir {
-        let program = project.check(args.target(), &Unsaved::new());
+        let target = args.target(&project.manifest.targets)?;
+        let program = project.check(target, &Unsaved::new());
         println!("{}", program.map_err(listed)?);
     } else {
-        println!("{}", game(project, args)?.listing);
+        println!("{}", game(project, args)?.1.listing);
     }
     Ok(())
 }

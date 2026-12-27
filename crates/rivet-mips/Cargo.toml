@@ -1,0 +1,14 @@
+[package]
+name = "rivet-mips"
+description = "MIPS I assembler, linker and code generator for Rivet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mir = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,5 +1,63 @@
 //! The machines Rivet compiles for.
 
+/// What a project is made for. It decides the library, the assets and the machines
+/// a program can have.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// Playfields and sprites.
+    #[default]
+    Flat,
+    /// Scenes in space.
+    Space,
+}
+
+impl Kind {
+    /// Both.
+    pub const ALL: [Kind; 2] = [Kind::Flat, Kind::Space];
+
+    /// The name used in manifests.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Kind::Flat => "2d",
+            Kind::Space => "3d",
+        }
+    }
+
+    /// The name shown to people.
+    pub const fn title(self) -> &'static str {
+        match self {
+            Kind::Flat => "2D",
+            Kind::Space => "3D",
+        }
+    }
+
+    /// The kind named `id`, as [`Kind::id`] spells it.
+    pub fn from_id(id: &str) -> Option<Kind> {
+        Kind::ALL.into_iter().find(|kind| kind.id() == id)
+    }
+
+    /// The machines that projects of this kind run on, in the order tools list them.
+    pub const fn targets(self) -> &'static [Target] {
+        match self {
+            Kind::Flat => &Target::FLAT,
+            Kind::Space => &Target::SPACE,
+        }
+    }
+
+    /// The machine named `id`, as [`Target::id`] spells it.
+    pub fn target(self, id: &str) -> Option<Target> {
+        self.targets().iter().copied().find(|t| t.id() == id)
+    }
+
+    /// The PC of this kind.
+    pub const fn pc(self) -> Target {
+        match self {
+            Kind::Flat => Target::Pc,
+            Kind::Space => Target::Pc3d,
+        }
+    }
+}
+
 /// A machine a program is compiled for.
 ///
 /// Lowering is per target: screen size, colours and tile references are
@@ -12,6 +70,11 @@ pub enum Target {
     MegaDrive,
     /// Super Nintendo (65816).
     Snes,
+    /// The PC of a 3D project: the same virtual machine with another picture. People
+    /// see and write "PC" for both.
+    Pc3d,
+    /// Sony PlayStation (R3000).
+    Ps1,
 }
 
 /// The brightness of the Mega Drive's eight colour levels. The steps of its
@@ -23,44 +86,62 @@ const MD_LEVELS: [u8; 8] = [0, 52, 87, 116, 144, 172, 206, 255];
 pub const SAVE_BYTES: usize = 8 * 1024;
 
 impl Target {
-    /// Every target, in the order tools list them.
-    pub const ALL: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
+    /// The machines of 2D projects, in the order tools list them.
+    pub const FLAT: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 
-    /// The targets that are consoles, with memories to run out of.
-    pub const CONSOLES: [Target; 2] = [Target::MegaDrive, Target::Snes];
+    /// The machines of 3D projects, in the order tools list them.
+    pub const SPACE: [Target; 2] = [Target::Pc3d, Target::Ps1];
+
+    /// The kind of project it belongs to.
+    pub const fn kind(self) -> Kind {
+        match self {
+            Target::Pc | Target::MegaDrive | Target::Snes => Kind::Flat,
+            Target::Pc3d | Target::Ps1 => Kind::Space,
+        }
+    }
+
+    /// Whether it is a console, with memories to run out of.
+    pub const fn is_console(self) -> bool {
+        !matches!(self, Target::Pc | Target::Pc3d)
+    }
 
     /// The visible picture in pixels.
     pub const fn screen(self) -> (u16, u16) {
         match self {
             Target::Pc | Target::MegaDrive => (320, 224),
             Target::Snes => (256, 224),
+            Target::Pc3d | Target::Ps1 => (320, 240),
         }
     }
 
-    /// The short name used on command lines and in manifests.
+    /// The short name used on command lines and in manifests. It is unique within a
+    /// [`Kind`].
     pub const fn id(self) -> &'static str {
         match self {
-            Target::Pc => "pc",
+            Target::Pc | Target::Pc3d => "pc",
             Target::MegaDrive => "md",
             Target::Snes => "snes",
+            Target::Ps1 => "ps1",
         }
     }
 
     /// The name shown to people.
     pub const fn title(self) -> &'static str {
         match self {
-            Target::Pc => "PC",
+            Target::Pc | Target::Pc3d => "PC",
             Target::MegaDrive => "Mega Drive",
             Target::Snes => "Super Nintendo",
+            Target::Ps1 => "PlayStation",
         }
     }
 
     /// The extension of the file a build produces.
     pub const fn extension(self) -> &'static str {
         match self {
-            Target::Pc => "rvx",
+            Target::Pc | Target::Pc3d => "rvx",
             Target::MegaDrive => "md",
             Target::Snes => "sfc",
+            Target::Ps1 => "exe",
         }
     }
 
@@ -77,11 +158,6 @@ impl Target {
         matches!(self, Target::MegaDrive)
     }
 
-    /// The target named `id`, as [`Target::id`] spells it.
-    pub fn from_id(id: &str) -> Option<Target> {
-        Target::ALL.into_iter().find(|t| t.id() == id)
-    }
-
     /// Encodes a 24-bit colour the way this machine stores it: Mega Drive
     /// `0000BBB0GGG0RRR0`, others `0BBBBBGGGGGRRRRR`. Each part becomes the
     /// nearest one the machine can show.
@@ -94,7 +170,7 @@ impl Target {
                 };
                 level(b) << 9 | level(g) << 5 | level(r) << 1
             }
-            Target::Pc | Target::Snes => {
+            Target::Pc | Target::Snes | Target::Pc3d | Target::Ps1 => {
                 let level = |c: u8| (u16::from(c) * 31 + 127) / 255;
                 level(b) << 10 | level(g) << 5 | level(r)
             }
@@ -107,7 +183,7 @@ impl Target {
         let bits = |shift: u16, mask: u16| color >> shift & mask;
         match self {
             Target::MegaDrive => [1, 5, 9].map(|shift| MD_LEVELS[usize::from(bits(shift, 7))]),
-            Target::Pc | Target::Snes => [0, 5, 10].map(|shift| {
+            Target::Pc | Target::Snes | Target::Pc3d | Target::Ps1 => [0, 5, 10].map(|shift| {
                 let level = bits(shift, 31);
                 (level << 3 | level >> 2) as u8
             }),
@@ -118,7 +194,7 @@ impl Target {
     pub const fn cell(self, tile: u16, palette: u16) -> u16 {
         match self {
             Target::MegaDrive => tile | palette << 13,
-            Target::Pc | Target::Snes => tile | palette << 10,
+            _ => tile | palette << 10,
         }
     }
 
@@ -126,7 +202,7 @@ impl Target {
     pub const fn cell_flip_x(self) -> u16 {
         match self {
             Target::MegaDrive => 1 << 11,
-            Target::Pc | Target::Snes => 1 << 14,
+            _ => 1 << 14,
         }
     }
 
@@ -134,7 +210,7 @@ impl Target {
     pub const fn cell_flip_y(self) -> u16 {
         match self {
             Target::MegaDrive => 1 << 12,
-            Target::Pc | Target::Snes => 1 << 15,
+            _ => 1 << 15,
         }
     }
 
@@ -142,7 +218,7 @@ impl Target {
     pub const fn cell_over_sprites(self) -> u16 {
         match self {
             Target::MegaDrive => 1 << 15,
-            Target::Pc | Target::Snes => 1 << 13,
+            _ => 1 << 13,
         }
     }
 }
@@ -163,7 +239,7 @@ mod tests {
 
     #[test]
     fn a_shown_colour_encodes_to_itself() {
-        for target in Target::ALL {
+        for &target in Kind::ALL.iter().flat_map(|kind| kind.targets()) {
             for color in [[255, 255, 255], [0, 0, 0], [200, 30, 99], [16, 20, 48]] {
                 let native = target.color(color);
                 assert_eq!(target.color(target.shown(native)), native, "{target:?}");
@@ -174,9 +250,16 @@ mod tests {
 
     #[test]
     fn ids_round_trip() {
-        for target in Target::ALL {
-            assert_eq!(Target::from_id(target.id()), Some(target));
+        for kind in Kind::ALL {
+            assert_eq!(Kind::from_id(kind.id()), Some(kind));
+            for &target in kind.targets() {
+                assert_eq!(kind.target(target.id()), Some(target));
+                assert_eq!(target.kind(), kind);
+            }
+            assert_eq!(kind.targets()[0], kind.pc());
         }
-        assert_eq!(Target::from_id("nes"), None);
+        assert_eq!(Kind::from_id("4d"), None);
+        assert_eq!(Kind::Flat.target("ps1"), None);
+        assert_eq!(Kind::Space.target("snes"), None);
     }
 }

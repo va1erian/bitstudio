@@ -12,7 +12,7 @@ use crate::ui::panels;
 use crate::ui::state::Studio;
 use rivet_compiler::is_sound_file;
 use rivet_pc::debug::{Breakpoint, Condition, DebugImage, Go, Reason};
-use rivet_project::{Project, Target};
+use rivet_project::Project;
 use std::collections::HashSet;
 use xui::Ui;
 use xui::backend::WidgetId;
@@ -183,7 +183,7 @@ impl Studio {
             return;
         }
         let ui = self.ui.clone();
-        if self.target() != Target::Pc {
+        if self.target().is_console() {
             let text = "The debugger works with the PC target. Choose PC as the target and \
                         debug again.";
             self.open_form(Form::message("Debug", text), &ui);
@@ -204,7 +204,7 @@ impl Studio {
         self.debugger.moves = Default::default();
         self.debugger.given.replace(self.all_breakpoints());
         self.running.run_wanted = true;
-        self.start_build(vec![Target::Pc], None, Purpose::Debug);
+        self.start_build(vec![self.target()], None, Purpose::Debug);
         self.draw_debugger();
     }
 
@@ -224,7 +224,7 @@ impl Studio {
                 setup.push(DebugCommand::BreakOnSystem(number, true));
             }
         }
-        self.play(Target::Pc, ui, |options, notify| {
+        self.play(self.targets().kind().pc(), ui, |options, notify| {
             GameSession::start_debug(image, setup, options, notify)
         });
         self.say("Debugging");

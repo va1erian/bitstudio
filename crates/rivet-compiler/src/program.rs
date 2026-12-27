@@ -6,7 +6,7 @@ use rivet_assets::Map;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
-use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Target, Ty};
+use rivet_mir::{CmpOp, Expr, Func, FuncId, Kind, LocalId, Program, Stmt, TableId, Target, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
@@ -22,7 +22,7 @@ use crate::trees::Trees;
 use crate::types::Type;
 use crate::{
     Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
-    things,
+    space, things,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -44,9 +44,15 @@ pub fn lower(
     let levels = things::read(trees, files);
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
-    let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
+    let mut graphics = match options.target.kind() {
+        Kind::Flat => assets::load(&mut cx, trees, files, options, counts_letters(sources)),
+        Kind::Space => space::load(&mut cx, trees, files, options),
+    };
     prelude_constants(&mut cx, options, &graphics, &levels);
-    sounds(&mut cx, sound_trees, files);
+    match options.target.kind() {
+        Kind::Flat => sounds(&mut cx, sound_trees, files),
+        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
+    }
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
@@ -62,7 +68,7 @@ pub fn lower(
     funcs.push(main_loop(&cx, step));
     records.extend([None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
-    if options.target != Target::Pc {
+    if options.target.is_console() {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
     }
     graphics.assets.score = std::mem::take(&mut cx.score);

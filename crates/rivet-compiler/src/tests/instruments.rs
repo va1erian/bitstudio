@@ -42,7 +42,7 @@ fn problem(sounds: &str, part: &str) {
 #[test]
 fn a_program_carries_what_it_plays() {
     let source = playing(PLUCK, "instrument: piano, notes: \"C4 PLUCK . PLUCK A4\"");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let assets = built(&source, target).expect("it compiles").assets;
         let [Timbre::Patch(pluck), Timbre::Patch(_)] = &assets.instruments[..] else {
             panic!("{:?}", assets.instruments)

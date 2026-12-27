@@ -24,7 +24,7 @@ fn rainbow() -> Picture {
 
 #[test]
 fn a_sheet_may_have_a_palette_for_each_tile() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let id = packer.tiles("rainbow", &rainbow()).unwrap();
         let packed = packer.finish().unwrap();
@@ -66,7 +66,7 @@ fn wallpaper(rows: u32) -> Picture {
 
 #[test]
 fn a_painting_shares_the_tiles_that_it_repeats() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let small = packer.tiles("small", &wallpaper(8)).unwrap();
         let large = packer.tiles("large", &wallpaper(9)).unwrap();
@@ -98,7 +98,7 @@ fn numbers(count: u32, first: u32, hue: u32) -> Picture {
 
 #[test]
 fn stages_reuse_video_memory_and_palettes() {
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut packer = Packer::new(target);
         let always = packer.tiles("always", &numbers(8, 0, 0)).unwrap();
         // Together they would need six palettes.

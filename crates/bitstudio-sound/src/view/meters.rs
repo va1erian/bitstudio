@@ -33,7 +33,7 @@ pub(super) struct Meters {
     /// What the machine that is heard played in the last frame.
     wave: Vec<f32>,
     /// How loud each machine is now.
-    levels: [f32; Target::ALL.len()],
+    levels: [f32; Target::FLAT.len()],
     /// How loud a note of the instrument is on each.
     balance: Option<Levels>,
     heard: usize,
@@ -62,7 +62,7 @@ impl Meters {
     }
 
     pub fn hear(&mut self, target: Target) {
-        let at = Target::ALL.iter().position(|other| *other == target);
+        let at = Target::FLAT.iter().position(|other| *other == target);
         self.heard = at.unwrap_or(0);
     }
 
@@ -166,7 +166,7 @@ impl Face for Meters {
         let theme = frame.theme;
         self.scope(frame);
         let mut top = frame.px(SCOPE + 3.0);
-        for (at, target) in Target::ALL.into_iter().enumerate() {
+        for (at, target) in Target::FLAT.into_iter().enumerate() {
             let level = match self.balance {
                 Some(balance) => balance[at],
                 None => Some(self.levels[at]),
@@ -244,7 +244,7 @@ mod tests {
             balance: Some([Some(0.1), Some(0.2), None]),
             ..News::default()
         });
-        meters.hear(Target::ALL[1]);
+        meters.hear(Target::FLAT[1]);
         assert!((meters.difference(0).unwrap() + 6.02).abs() < 0.01);
         assert_eq!(meters.difference(1), Some(0.0));
         assert_eq!(meters.difference(2), None);

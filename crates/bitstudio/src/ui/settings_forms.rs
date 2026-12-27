@@ -5,6 +5,9 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::model::command;
 use rivet_project::{Manifest, Target};
+
+/// The machines whose programs other emulators can open.
+const CONSOLES: [Target; 3] = [Target::MegaDrive, Target::Snes, Target::Ps1];
 use xui::Ui;
 
 impl Studio {
@@ -62,7 +65,7 @@ impl Studio {
             "The command line that opens a ROM. {rom} stands for the file; without it the \
              file is the last argument. Quote paths that have spaces.",
         );
-        for target in [Target::MegaDrive, Target::Snes] {
+        for target in CONSOLES {
             let line = self.settings.emulators.get(target.id());
             form = form.text(target.title(), line.map_or("", String::as_str));
         }
@@ -70,7 +73,7 @@ impl Studio {
     }
 
     pub(super) fn write_emulators(&mut self, form: &Form) -> Result<(), String> {
-        for (field, target) in [Target::MegaDrive, Target::Snes].into_iter().enumerate() {
+        for (field, target) in CONSOLES.into_iter().enumerate() {
             let line = form.value(field).trim();
             if line.is_empty() {
                 self.settings.emulators.remove(target.id());

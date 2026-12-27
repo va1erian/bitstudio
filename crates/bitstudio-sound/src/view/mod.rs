@@ -124,7 +124,7 @@ impl Default for Shown {
             chosen: 0,
             texts: Default::default(),
             playing: false,
-            heard: Target::ALL[0],
+            heard: Target::FLAT[0],
         }
     }
 }

@@ -1,9 +1,10 @@
 //! The syntax trees of a program.
 
+use rivet_mir::Kind;
 use rivet_syntax::Diagnostic;
 use rivet_syntax::ast::{File, SoundFile};
 
-use crate::{INSTRUMENTS, PRELUDE, PRELUDE_FILE, Source, is_sound_file};
+use crate::{INSTRUMENTS, PRELUDE_FILE, Source, is_sound_file, prelude};
 
 /// The language's own declarations first, then one tree of each kind for every
 /// source, in their order: the one of the kind that a source is not is empty.
@@ -16,10 +17,10 @@ pub struct Trees {
     pub sounds: Vec<SoundFile>,
 }
 
-/// Parses the prelude and `sources`, and adds what is wrong with the syntax of
+/// Parses the prelude of a kind of project and `sources`, and adds what is wrong with the syntax of
 /// those to `problems`.
-pub fn parse(sources: &[Source], problems: &mut Vec<Diagnostic>) -> Trees {
-    let code = rivet_syntax::parse(PRELUDE_FILE, PRELUDE);
+pub fn parse(kind: Kind, sources: &[Source], problems: &mut Vec<Diagnostic>) -> Trees {
+    let code = rivet_syntax::parse(PRELUDE_FILE, prelude(kind));
     let sounds = rivet_syntax::parse_sounds(PRELUDE_FILE, INSTRUMENTS);
     debug_assert!(code.1.is_empty(), "{:?}", code.1);
     debug_assert!(sounds.1.is_empty(), "{:?}", sounds.1);

@@ -48,7 +48,7 @@ fn a_recording_is_carried_with_what_its_file_says() {
 #[test]
 fn it_is_one_recording_at_all_its_notes() {
     let code = "on start { play(FIRST); play(HITS); play(HIGH); }";
-    for target in Target::CONSOLES {
+    for target in [Target::MegaDrive, Target::Snes] {
         let assets = built(SOUNDS, code, target).assets;
         let range = NoteRange::of(36 * 16).with(72 * 16);
         assert_eq!(assets.ranges[1], Some(range));
@@ -66,7 +66,7 @@ fn with_both_parts_only_the_mega_drive_plays_fm() {
     ] {
         let sounds =
             format!("instrument I {{ {parts} }} sound S {{ instrument: I, notes: \"C4\" }}");
-        for target in Target::ALL {
+        for target in Target::FLAT {
             let assets = built(&sounds, "on start { play(S); }", target).assets;
             let recorded = matches!(assets.instruments[..], [Timbre::Sample(_)]);
             assert_eq!(recorded, target != Target::MegaDrive, "{target:?}");

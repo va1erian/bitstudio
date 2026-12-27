@@ -219,7 +219,7 @@ fn instrument<'a>(
     // leaving out the other part.
     let voice = match cx.target {
         Target::MegaDrive => chip.or(recording),
-        Target::Pc | Target::Snes => recording.or(chip),
+        _ => recording.or(chip),
     };
     let Some(timbre) = voice else {
         let message = "an instrument needs an `fm` or a `sample` part";

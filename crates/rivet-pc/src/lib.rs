@@ -13,6 +13,7 @@ mod image;
 mod machine;
 mod math;
 mod op;
+mod space;
 mod video;
 mod vm;
 

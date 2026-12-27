@@ -5,7 +5,7 @@ mod stmt;
 
 use std::fmt;
 
-use rivet_mir::{Func, Program, SourceLine, Target};
+use rivet_mir::{Func, Program, SourceLine};
 
 use crate::image::{FuncInfo, Image, LineEntry, MAX_SLOTS, Region};
 use crate::op::{Label, Op, RegionId, SINK, Slot, ZERO};
@@ -94,7 +94,7 @@ pub fn build(program: &Program) -> Result<Image, BuildError> {
 
 /// [`build`], and where everything went.
 pub(crate) fn compile(program: &Program) -> Result<(Image, Layout), BuildError> {
-    if program.target != Target::Pc {
+    if program.target.is_console() {
         return Err(BuildError(format!(
             "this program was lowered for the {}, not the PC",
             program.target.title()
@@ -272,6 +272,7 @@ impl<'p> Compiler<'p> {
             code_len: self.code.len() as u32,
         };
         let image = Image {
+            target: self.program.target,
             title: self.program.title.clone(),
             files: self.program.files.clone(),
             entry: funcs[self.program.entry.index()].entry,

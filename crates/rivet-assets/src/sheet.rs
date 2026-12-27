@@ -76,7 +76,7 @@ fn too_many_colors(label: &str, count: usize, most: usize, target: Target) -> As
         Target::MegaDrive => {
             "; the Mega Drive keeps only 8 levels of red, green and blue, so close shades merge"
         }
-        Target::Pc | Target::Snes => "",
+        _ => "",
     };
     let place = if most == PALETTE_COLORS {
         "a palette"

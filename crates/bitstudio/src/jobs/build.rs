@@ -106,7 +106,7 @@ fn one(
         .map(|f| format!("    {}", f.summary()));
     outcome.lines.extend(sizes);
     if let Some(export) = &request.export
-        && target == Target::Pc
+        && !target.is_console()
     {
         let line = exported(export, &path, &project.manifest.title).map_err(failed)?;
         outcome.lines.push(line);
@@ -137,7 +137,7 @@ mod tests {
         TEMPLATES[1].create(folder.path(), "T").unwrap();
         let mut request = BuildRequest {
             root: folder.path().to_owned(),
-            targets: Target::ALL.to_vec(),
+            targets: Target::FLAT.to_vec(),
             export: None,
         };
         let outcome = run(&request);

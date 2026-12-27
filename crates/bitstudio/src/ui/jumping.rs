@@ -63,8 +63,9 @@ impl Studio {
             return;
         };
         let project = self.project_now();
+        let kind = self.target().kind();
         let sources = project.map_or(Vec::new(), |project| sources(&project));
-        let found = symbols::find(&sources, tab.name(), &editor.text(), offset);
+        let found = symbols::find(kind, &sources, tab.name(), &editor.text(), offset);
         match found {
             Some(Destination::Source(place)) => {
                 self.go_to(&place.file, place.line, place.column);

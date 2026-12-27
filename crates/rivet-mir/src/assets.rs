@@ -160,6 +160,18 @@ pub struct Assets {
     /// other, which the consoles have a short way for. Empty in a program
     /// without that operation.
     pub lines: Vec<u16>,
+    /// The letters of a 3D project. It has nothing else here, and only it has them.
+    pub glyphs: Glyphs,
+}
+
+/// Letters for [`HalOp::Letter`](crate::HalOp::Letter).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Glyphs {
+    /// The [`LETTERS`], 8x8 pixels each: two pixels a byte, the left one in the low
+    /// bits, as the PlayStation has them.
+    pub pictures: Vec<u8>,
+    /// The 16 colours, native encoding. Entry 0 is transparent.
+    pub palette: Vec<u16>,
 }
 
 impl Assets {

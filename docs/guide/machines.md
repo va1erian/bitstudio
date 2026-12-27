@@ -13,6 +13,10 @@ three, and the console builds are real ROM files.
 A large sprite is made of several pieces. More than fit are not drawn; those
 drawn first stay.
 
+A game that is not for all three says so in `rivet.toml`, with `targets = ["pc", "snes"]`. The
+others are then not checked or built. A game for the PlayStation is a [3D project](../language.md#3d-projects),
+which is only a beginning yet.
+
 ## Write for all of them
 
 **Never write 320.** Use `screen.width`, and the game is right on all machines:
