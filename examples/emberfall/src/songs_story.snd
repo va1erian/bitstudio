@@ -142,3 +142,70 @@ music ENDING_SONG {
             B2 - - - F#3 - B3 - | D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | A2 - - - E3 - A3 -",
     }
 }
+
+// The tower: the title theme in A minor, one voice after another, with more rests than notes.
+// It does not come to an end, but asks again.
+music TOWER_SONG {
+    speed: 22,
+    track {
+        instrument: harp, volume: 14,
+        notes: "A4 - E5 - - - . . | . . . . . . . . | A4 - E5 - - - D5 C5 | D5 - - - . . . . |
+            A4 - E5 - - - . . | . . . . F5 - E5 - | D5 - - - C5 - B4 - | A4 - - - - - . . |
+            C5 - G5 - - - . . | . . . . . . . . | F5 - E5 - D5 - C5 - | E5 - - - . . . . |
+            A4 - E5 - - - . . | . . . . . . . . | F5 - - - E5 - - - | B4 - - - - - - - ",
+    }
+    track {
+        instrument: strings, volume: 9,
+        notes: "A3 - - - - - - - | - - - - - - - - | F3 - - - - - - - | G3 - - - - - - - |
+            A3 - - - - - - - | F3 - - - - - - - | D3 - - - E3 - - - | A3 - - - - - - - |
+            C4 - - - - - - - | G3 - - - - - - - | F3 - - - - - - - | E3 - - - - - - - |
+            A3 - - - - - - - | C4 - - - - - - - | D3 - - - - - - - | E3 - - - - - - - ",
+    }
+}
+
+// Beside the Lender, from the first light on that somebody gives her: the title theme in C
+// major, as slowly as one falls asleep. The voice that asked in the tower gets its answer.
+music HARP_SONG {
+    speed: 24,
+    track {
+        instrument: harp, volume: 15,
+        notes: "C4 E4 G4 - C5 - - - | G5 - - - - - F5 E5 | F4 A4 C5 - F5 - - - | E5 - - - D5 - - - |
+            C4 E4 G4 - C5 - - - | G5 - - - A5 - - - | F5 - E5 - D5 - G4 - | C5 - - - - - . .",
+    }
+    track {
+        instrument: strings, volume: 8,
+        notes: "C3 - - - - - - - | E3 - - - - - - - | F3 - - - - - - - | G3 - - - - - - - |
+            A3 - - - - - - - | E3 - - - - - - - | F3 - - - G3 - - - | C3 - - - - - - -",
+    }
+}
+
+// The walk at the end: the title theme in G major, at the pace of somebody who has nothing to
+// carry and nowhere to be.
+music WALK_SONG {
+    speed: 13,
+    track {
+        instrument: flute, volume: 13,
+        notes: "G4 - D5 - - C5 B4 - | C5 - - A4 G4 - . . | G4 - D5 - - E5 C5 - | D5 - - - A4 - . . |
+            G4 - D5 - - C5 D5 - | E5 - - C5 G4 - . . | C5 - E5 - D5 - C5 - | B4 - A4 - G4 - . . |
+            G5 - - F#5 E5 - - . | F#5 - - D5 D5 . D5 . | D5 - F#5 - B4 - - . | B4 - - C5 E5 - G5 - |
+            E5 - - D5 C5 - - . | C5 - E5 - G5 - - . | F#5 - - E5 D5 - A4 - | G4 - - - - - . .",
+    }
+    track {
+        instrument: piano, volume: 10,
+        notes: ". . D4 B3 . . D4 B3 | . . E4 C4 . . E4 C4 | . . D4 B3 . . D4 B3 | . . D4 A3 . . D4 A3 |
+            . . D4 B3 . . D4 B3 | . . E4 C4 . . E4 C4 | . . E4 A3 . . E4 A3 | . . D4 A3 . . D4 B3 |
+            . . E4 B3 . . E4 B3 | . . D4 A3 . . D4 A3 | . . F#4 B3 . . F#4 B3 | . . E4 C4 . . E4 C4 |
+            . . E4 A3 . . E4 A3 | . . E4 C4 . . E4 C4 | . . D4 A3 . . D4 A3 | . . D4 B3 . . D4 B3",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "G2 - . . D3 - . . | C3 - . . G2 - . . | G2 - . . D3 - . . | D3 - . . A2 - . . |
+            G2 - . . D3 - . . | C3 - . . G2 - . . | A2 - . . E3 - . . | D3 - . . G2 - . . |
+            E2 - . . B2 - . . | D3 - . . A2 - . . | B2 - . . F#3 - . . | C3 - . . G2 - . . |
+            A2 - . . E3 - . . | C3 - . . G2 - . . | D3 - . . A2 - . . | G2 - . . D3 - F#2 -",
+    }
+    track {
+        volume: 9,
+        notes: "kick . hat . snare . hat .",
+    }
+}

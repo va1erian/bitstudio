@@ -1,0 +1,160 @@
+// The three meet at the Old Shrine, where the last flame in the world burns under white paint.
+// And how it comes home.
+
+fn under_the_paint() {
+    alone = -1;
+    party.size = SEATS;
+    heal_party();
+    stop_music();
+    embers.next = 0;
+    dark_scene = true;
+    // As far as the flame in the wall, so that one sees it.
+    shown_size = 1;
+    warp(Area::OldShrine, 16, 12, Dir::Up);
+    run(one_flame);
+}
+
+// Whether only the small flame gives light here: until the page is torn.
+let mut dark_scene: bool = false;
+
+// It is in the wall behind them, and stays there.
+let FLAME_AT_X: i16 = 260;
+let FLAME_AT_Y: i16 = 158;
+
+system draw_last_flame if view == View::Explore && here == Area::OldShrine && (dark_scene || is(Flag::PageTorn)) {
+    screen.draw(CANDLE, (screen.ticks >> 3 & 1) as u8, FLAME_AT_X - camera.x - screen_shift, FLAME_AT_Y - camera.y, 0);
+}
+
+fn one_flame() {
+    stop_music();
+    turn_to_each_other();
+    say("Finn has scratched the paint away. Behind it burns a flame, as small as that of a candle. It is the last one.");
+    say("Bran holds a cold lantern to it. He takes out his notebook, and writes: 'One flame. Lent by.' He does not know by whom.");
+    play(FLAME);
+    dark_shows(3);
+    wait(110);
+    dark_shows(1);
+    play(MISS);
+    wait(80);
+    say("Then it goes out, like a small grey stone.");
+    talk("Lyra", "Bran.");
+    wait(40);
+    talk("Lyra", "Do not write it down.");
+    wait(60);
+    say("He looks at the page for a while. An apple. Forty gold. What a king once paid for a knight. It is all there.");
+    if !ask("Tear it out?") { say("He reads it once more, from the top. Nobody says anything. Then he tears it out all the same."); }
+    play(HIT);
+    set(Flag::PageTorn);
+    leader[Walk].dir = Dir::Up;
+    wait(60);
+    say("He holds the lantern to the flame once more.");
+    play(FLAME);
+    for size in 1..4 {
+        dark_shows(size);
+        wait(24);
+    }
+    // Nobody explains it.
+    wait(200);
+    dark_scene = false;
+    lantern = LANTERN_FULL;
+    show_new_light();
+    learn(500);
+    teach(Spell::Wake);
+    aim("Carry it home. It burns down with each step, and there is something to light on each road.", Area::Village);
+}
+
+// ---- On the way ----
+
+fn lights_the_kiln() -> bool {
+    light_from_lantern(Flag::KilnLit, "The kiln takes it, and ticks, and glows. One can see the whole road.")
+}
+
+fn lights_the_bridge() -> bool {
+    light_from_lantern(Flag::BridgeLit, "First this bowl. Then, by itself, the one on the other side.")
+}
+
+fn lights_the_road() -> bool {
+    light_from_lantern(Flag::RoadLit, "Somebody had put fresh flowers here. In the dark, and without knowing for whom.")
+}
+
+fn lights_the_pier() -> bool {
+    light_from_lantern(Flag::PierLit, "The lamp at the pier burns. One can see it from the sea, if anybody is out there.")
+}
+
+// ---- Home ----
+
+fn brazier_from_lantern() {
+    say("The lantern is very small beside it.");
+    play(FLAME);
+    set(Flag::Relit);
+    in_line = true;
+    fade_out();
+    warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Up);
+    run(the_line);
+}
+
+// The line begins below Bran and goes to the left, so that no window hides its end.
+let LINE_LONG: i16 = 6;
+let LINE_Y: i16 = SQUARE_Y + 1;
+// How many pixels further than a cell each stands behind the one before.
+let LINE_LOOSE: i16 = 6;
+
+// Somebody in it, with a candle that does not burn yet.
+@place(always, VILLAGE_FOLK, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+fn in_the_line(x: i16, y: i16, row: i16, dir: Dir = Dir::Right) -> Entity {
+    if !in_line { return none; }
+    let who = person(VILLAGE_FOLK, row, x >> 4, y >> 4, dir, none);
+    who[At].x -= (SQUARE_X - (x >> 4)) * LINE_LOOSE;
+    who
+}
+
+fn the_line() {
+    stop_music();
+    let mut last = leader;
+    wait(90);
+    say("There is no feast. People have come with candles, and stand in a line.");
+    light_candle(leader);
+    for i in 0..LINE_LONG {
+        last[Walk].dir = if i == 0 { Dir::Down } else { Dir::Left };
+        wait(36);
+        last = person_at(SQUARE_X - i, LINE_Y);
+        light_candle(last);
+        wait(24);
+    }
+    last[Walk].dir = Dir::Left;
+    wait(90);
+    talk("Greta", "There is nobody behind me.");
+    wait(50);
+    talk("Bran", "There is. They are only further away.");
+    wait(60);
+    it_gets_light();
+    chapter = 9;
+    learn(600);
+    aim_at_next();
+}
+
+// The line goes on without them, and it is morning.
+fn it_gets_light() {
+    fade_out();
+    wait(60);
+    in_line = false;
+    enter_area(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down);
+    fade_in();
+}
+
+// A flame on a candle. Its cell is outside of the area, which tells it from everything else.
+fn light_candle(whose: Entity) {
+    play(ACCEPT);
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: CANDLE },
+        Depth { feet: 60 },
+        At { x: whose[At].x - 5, y: whose[At].y - 9, column: -1, row: -1 },
+    );
+}
+
+system candles_flicker if in_line && view == View::Explore && screen.ticks & 7 == 0 {
+    for (at: At, sprite: mut Sprite, !Person) {
+        if at.column < 0 { sprite.frame = 1 - sprite.frame; }
+    }
+}

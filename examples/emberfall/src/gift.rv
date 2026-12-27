@@ -1,0 +1,184 @@
+// Give: the last encounter, which has no foe. The Lender is cold and does not know who is
+// there. Blows do nothing. When that has been seen, the first order has another name.
+
+struct Gift {
+    // Whether the first order is `Give`.
+    found: bool,
+    given: [bool; 7] = [false; 7],
+    // Who gave last, and helps up whoever falls. Before the first of them nobody falls.
+    last: Keeper = Keeper::Oona,
+    // Whether somebody has given in this round, and how many rounds nobody has.
+    now: bool,
+    idle: i16,
+    // What a flame has done against the storm of this round.
+    shelter: Shelter,
+}
+let mut gift = Gift {};
+
+enum Shelter { Nothing, Half, Whole }
+
+// The storm, and how much harder it is with each flame that she sees.
+let STORM: i16 = 16;
+let STORM_GROWS: i16 = 4;
+
+fn is_lender(i: i16) -> bool { foes.kind[i] == Foe::Lender }
+
+// Whether the first order is to give.
+fn one_gives() -> bool { gift.found && is_lender(0) }
+
+fn prepare_gift() {
+    gift.found = false;
+    gift.now = false;
+    gift.idle = 0;
+    gift.shelter = Shelter::Nothing;
+    for i in 0..KEEPERS { gift.given[i] = false; }
+}
+
+fn count_given() -> i16 { KEEPERS - foes.hp[0] }
+
+// ---- The order ----
+
+// Whether one of the heroes before this one gives in this round: she can only look at one.
+fn another_gives(i: i16) -> bool {
+    for other in 0..i {
+        if hero.hp[other] > 0 && orders.what[other] == Order::Give { return true; }
+    }
+    false
+}
+
+fn order_gift(i: i16) -> bool {
+    if another_gives(i) {
+        play(CANCEL);
+        tell("She can only look at one light at a time.", "", "");
+        beat(50);
+        return false;
+    }
+    let keeper = pick_keeper();
+    if keeper < 0 { return false; }
+    orders.what[i] = Order::Give;
+    orders.target[i] = keeper;
+    true
+}
+
+// ---- The turn ----
+
+fn gives(i: i16) {
+    let keeper = ALL_KEEPERS[act.target];
+    // The last one is on the stairs already, whoever is asked twice.
+    if gift.given[keeper] { return; }
+    gift.given[keeper] = true;
+    gift.last = keeper;
+    gift.now = true;
+    gift.idle = 0;
+    cast_pose(i);
+    tell(KEEPER_NAMES[keeper], ": ", KEEPER_WORDS[keeper]);
+    keeper_comes_forward(keeper);
+    if count_given() == 0 { play_music(HARP_SONG); }
+    foes.hp[0] -= 1;
+    show_foes();
+    // Whoever gives has more than before.
+    gain_ember(foe_middle_x(0), foe_middle_y(0));
+    beat(60);
+    if foes.hp[0] > 0 && comes_with_all(keeper) { those_with(keeper); }
+}
+
+// What each of them says with a light in their hands.
+let KEEPER_WORDS: [text; 7] = [
+    "This one stands in our window.",
+    "It shines on both our streets.",
+    "It's for a kettle. That's all.",
+    "There is nothing to sign.",
+    "I regret nothing about this one.",
+    "I am at home now.",
+    "May I? It is not a receipt.",
+];
+
+// Those who came along with a keeper do more.
+fn those_with(keeper: Keeper) {
+    match keeper {
+        Keeper::Oona => { gift.shelter = Shelter::Half; tell("All of Saltmere rings. The storm loses its way.", "", ""); }
+        Keeper::Orsola => { gift.shelter = Shelter::Whole; tell("Orsola turns the mirror into the storm.", "", ""); }
+        Keeper::Grell => { tell("The miners pass the soup along.", "", ""); warm_everybody(); }
+        Keeper::Harbourmaster => { gift.shelter = Shelter::Half; tell("Forty people from below the wall stand in the wind.", "", ""); }
+        Keeper::Aldric => { gift.shelter = Shelter::Whole; tell("Captain Ysra stands in the door. Nothing gets past.", "", ""); }
+        Keeper::Halvard => { tell("Finn's father holds the candle still. Heads get clear.", "", ""); clear_heads(); }
+        Keeper::Vail => { tell("Ilka and Tace bring their coats.", "", ""); warm_everybody(); }
+    }
+    beat(50);
+}
+
+fn warm_everybody() {
+    for who in 0..party.size { mend(who, hero.most_hp[who] / 2); }
+}
+
+fn clear_heads() {
+    play(HEAL);
+    for who in 0..party.size {
+        hero.mp[who] = hero.most_mp[who];
+        glint_hero(who);
+        show_hero(who);
+    }
+}
+
+// ---- The storm ----
+
+// Every shiver is one, and it hits everybody.
+fn shivers(i: i16) {
+    let shelter = gift.shelter;
+    gift.shelter = Shelter::Nothing;
+    tell("The Lender shivers.", "", "");
+    play(FLAME);
+    snow_flies();
+    jolt(10 + count_given() * 2);
+    if shelter == Shelter::Whole {
+        tell("Nobody feels any of it.", "", "");
+        beat(40);
+        return;
+    }
+    let points = STORM + count_given() * STORM_GROWS + dice(1, 6);
+    storm(i, if shelter == Shelter::Half { points / 2 } else { points });
+}
+
+// Nobody can lose any more. The player finds out when it happens.
+fn is_helped_up(who: i16) -> bool {
+    if !is_lender(0) { return false; }
+    if count_given() == 0 {
+        hero.hp[who] = 1;
+        show_hero(who);
+        return true;
+    }
+    tell(name_of(who), " falls. ", "");
+    beat(30);
+    tell(KEEPER_NAMES[gift.last], " helps them up.", "");
+    hero.hp[who] = hero.most_hp[who] / 2;
+    play(HEAL);
+    sparkle_hero(who);
+    at_rest(who);
+    show_hero(who);
+    beat(30);
+    true
+}
+
+// ---- Between the rounds ----
+
+fn storm_abates() {
+    if !gift.found {
+        gift.found = true;
+        tell("Eira: She does not know you. She is cold.", "", "");
+        beat(80);
+        return;
+    }
+    gift.idle = if gift.now { 0 } else { gift.idle + 1 };
+    gift.now = false;
+    if gift.idle < 2 { return; }
+    // Whoever has not seen it yet is told once more each round.
+    tell(KEEPER_NAMES[next_to_give()], ": ", if gift.idle & 1 == 0 { "I have a light here. She has none." } else { "Let me go to her. Give her mine." });
+    beat(80);
+}
+
+fn next_to_give() -> Keeper {
+    for i in 0..KEEPERS {
+        if !gift.given[i] { return ALL_KEEPERS[i]; }
+    }
+    Keeper::Oona
+}

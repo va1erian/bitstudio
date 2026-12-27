@@ -24,7 +24,7 @@ const PAGE: i32 = 4;
 
 /// The size of a widget in pixels.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Area {
+pub(crate) struct Area {
     pub width: i32,
     pub height: i32,
     pub dpi: u32,
@@ -37,7 +37,7 @@ impl Area {
 }
 
 /// A canvas on which the widget's corner is at 0, 0, as it is for its events.
-pub(super) struct Frame<'a> {
+pub(crate) struct Frame<'a> {
     canvas: &'a mut dyn Canvas,
     corner: (i32, i32),
     pub area: Area,
@@ -165,6 +165,34 @@ pub(super) fn inside(rect: Rect, x: i32, y: i32) -> bool {
     (rect.left..rect.right).contains(&x) && (rect.top..rect.bottom).contains(&y)
 }
 
+/// Has `control` painted by `paint`, on a canvas that counts from its corner.
+/// `focused` says whether it has the keyboard.
+pub(crate) fn paint_with<M: 'static>(
+    ui: &Ui<M>,
+    control: &Control<M>,
+    focused: Rc<std::cell::Cell<bool>>,
+    paint: impl Fn(&mut Frame<'_>) + 'static,
+) {
+    let theme = ui.theme_handle();
+    control.set_painter(Rc::new(move |canvas| {
+        let bounds = canvas.bounds();
+        let area = Area {
+            width: bounds.width(),
+            height: bounds.height(),
+            dpi: canvas.dpi(),
+        };
+        canvas.push_clip(bounds);
+        paint(&mut Frame {
+            canvas,
+            corner: (bounds.left, bounds.top),
+            area,
+            theme: theme.get(),
+            focused: focused.get(),
+        });
+        canvas.pop_clip();
+    }));
+}
+
 /// The node of a [`Face`].
 pub(super) struct Surface<M: 'static, F: Face> {
     control: Control<M>,
@@ -182,24 +210,10 @@ impl<M: 'static, F: Face> Surface<M, F> {
         let control = Control::new(ui, &spec)?;
         let face = Rc::new(RefCell::new(face));
         let focused = Rc::new(std::cell::Cell::new(false));
-        let (painted, theme, has_keys) = (face.clone(), ui.theme_handle(), focused.clone());
-        control.set_painter(Rc::new(move |canvas| {
-            let bounds = canvas.bounds();
-            let area = Area {
-                width: bounds.width(),
-                height: bounds.height(),
-                dpi: canvas.dpi(),
-            };
-            canvas.push_clip(bounds);
-            painted.borrow_mut().paint(&mut Frame {
-                canvas,
-                corner: (bounds.left, bounds.top),
-                area,
-                theme: theme.get(),
-                focused: has_keys.get(),
-            });
-            canvas.pop_clip();
-        }));
+        let painted = face.clone();
+        paint_with(ui, &control, focused.clone(), move |frame| {
+            painted.borrow_mut().paint(frame);
+        });
         let (handled, ui, id) = (face.clone(), ui.clone(), control.id());
         control.on_events(move |event| {
             match event {

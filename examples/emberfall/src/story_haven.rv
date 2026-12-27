@@ -2,74 +2,146 @@
 
 fn into_haven() { warp(Area::Haven, 15, 24, Dir::Up); }
 
-fn fill_haven() {
-    for x in 14..17 { trap(x, 25, out_of_haven); }
-    trap(13, 7, door_haven_inn);
-    trap(25, 18, door_haven_shop);
-    trap(24, 7, door_haven_house);
-    spot(12, 22, haven_sign);
-    spot(18, 11, beacon);
-    chest(2, 10, Item::Nothing, 60, Flag::ChestHaven1);
-    person(HAVEN_FOLK, 0, 17, 12, Dir::Down, oona);
-    person(HAVEN_FOLK, 1, 8, 13, Dir::Left, fisherman);
-    person(HAVEN_FOLK, 2, 14, 15, Dir::Down, girl).add(Wander { wait: 80 });
-}
-
 fn enter_haven() {
+    set(Flag::SeenSaltmere);
     if !is(Flag::MetKeeper) { say("Saltmere. Not one window has a light, and no chimney smokes."); }
 }
 
 // ---- In the streets ----
 
 fn haven_sign() {
+    if makers_sign(1) { return; }
     say("Welcome to Saltmere. Hot soup at the inn! The word Hot is crossed out.");
 }
 
 fn beacon() {
+    if last_beacon() { return; }
     say("The beacon of Saltmere. Its lamp is full of oil, and as dark as the sea.");
 }
 
+// Sister Oona keeps the flame, and goes down to the water when the boy is home.
 fn oona() {
-    if is(Flag::MetKeeper) {
-        talk("Oona", "The Pale Hand has a tower of ice in the far north. Rest first. It has waited for years, and so can you.");
-        return;
-    }
-    talk("Sister Oona", "You came on a boat with a flame on its sail. Then it is true: Emberfall burns again.");
-    talk("Sister Oona", "I keep the flame of this town. It is a quiet office now. It has been dead for weeks.");
-    if ask("Strike a spark for her?") {
-        play(MISS);
-        say("The spark falls into the snow like a small grey stone.");
-        talk("Sister Oona", "You see. They all fall like that.");
+    if is(Flag::StarHome) {
+        oona_at_home();
+    } else if still_dark(Keeper::Oona) {
+        oona_and_the_lamp();
+    } else if is(Flag::HeardOfCities) {
+        talk("Oona", "Sit down, if you like. He is telling it again. The rocks get bigger each time.");
+    } else if is(Flag::MetKeeper) {
+        talk("Oona", "Jorun is down at the water, and calls. Go to him. I have nothing here that would keep you.");
     } else {
-        talk("Sister Oona", "Wise. We have swept up enough dead sparks.");
+        oona_tells();
+        run(a_light_for_oona);
     }
-    talk("Sister Oona", "A stranger did it, with one white hand. We call them the Pale Hand. They ask for a light for their pipe, and then no flame ever lights again.");
-    talk("Sister Oona", "They go from city to city and collect flames. Your wyrm was only a sack to carry one in. A greedy sack.");
-    talk("Sister Oona", "That blade of yours still holds an ember of home. So your own fire listens to you, and to nobody else here.");
-    talk("Sister Oona", "In the far north stands a tower of ice. There they are kept, every flame, side by side. What for? Nobody has come back to tell.");
-    set(Flag::MetKeeper);
-    run(to_be_continued);
 }
 
-fn to_be_continued() {
-    play_music(ENDING_SONG);
-    window(LEFT + 6, 2, 20, 3);
-    centred(3, "TO BE CONTINUED");
-    wait(200);
-    close(LEFT + 6, 2, 20, 3);
-    say("You can go on exploring. The Frostmark is large, and its chests are not all empty.");
-    play_music(song_here());
+fn oona_tells() {
+    talk("Sister Oona", "You came on a boat with a flame on its sail. Then it is true. Emberfall burns again.");
+    talk("Sister Oona", "I keep the flame of this town. It is a quiet office now. It has been dead since last autumn.");
+    talk("Sister Oona", "A gentleman came, with one white glove. He asked for a light for his pipe. I gave him one, and the whole flame went with it.");
+    say("She has kept a slip of paper, soft from being read. 'Received: one flame, in good order. With my best thanks. Vail.'");
+    talk("Sister Oona", "He thanked me. That was the worst of it.");
 }
+
+// ---- A light for Oona ----
+
+// The cell in which she stands, and whether her lamp burns.
+let OONA_X: i16 = 17;
+let OONA_Y: i16 = 12;
+let mut lamp_burns: bool = false;
+
+system draw_her_light if lamp_burns && view == View::Explore {
+    let flicker = (screen.ticks >> 3 & 1) as u8;
+    screen.draw(PINS, flicker, OONA_X * 16 + 13 - camera.x, OONA_Y * 16 + 1 - camera.y, 0);
+}
+
+fn a_light_for_oona() {
+    talk("Bran", "Hold out your lamp, Sister. The blade has fire enough for two.");
+    play(FLAME);
+    lamp_burns = true;
+    wait(70);
+    say("Bran takes out his notebook. 'One flame. Lent to Oona.'");
+    owe(Debt::LightForOona);
+    say("For a moment Saltmere has a window.");
+    wait(80);
+    lamp_burns = false;
+    play(MISS);
+    stop_music();
+    wait(70);
+    say("Then it goes out, like a small grey stone.");
+    talk("Sister Oona", "They all do.");
+    say("Bran closes the notebook. Nobody says anything.");
+    set(Flag::MetKeeper);
+    play_music(song_here());
+    talk("Sister Oona", "Would you go down to Jorun, at the pier? His boy is out on the water, and our lighthouse is as dark as the rest of us.");
+    aim("Saltmere: go down to Jorun, at the pier. His son is out on the water.", Area::Haven);
+    learn(60);
+}
+
+// ---- The boy on the water ----
 
 fn fisherman() {
-    if is(Flag::MetKeeper) {
-        talk("Jorun", "North, by sea? The ice there closes behind you like a door. Bring a bigger spoon.");
+    if last_words(Folk::Jorun) { return; }
+    if is(Flag::BoyHome) {
+        talk("Jorun", "He eats. He has eaten four raw herrings. I have never seen anything so beautiful.");
+    } else if is(Flag::MetKeeper) {
+        jorun_waits();
     } else {
         talk("Jorun", "We eat the fish raw now. The fish say it makes no difference to them.");
     }
 }
 
+fn jorun_waits() {
+    talk("Jorun", "Eskil went out for the nets at noon. He knows the way in. He steers by the light. He has always steered by the light...");
+    talk("Jorun", "There are two bells out there, one on each breakwater. My mother rang them, before there was a lamp. I have only one pair of hands.");
+    if !ask("Ring the bells for him?") {
+        talk("Jorun", "No. No, of course. I shall call a little longer.");
+        return;
+    }
+    talk("Jorun", "Left for the left one, right for the right one, and hold on. He rows to where he hears it. Keep him off the rocks.");
+    stop_music();
+    let wet = ring_him_in();
+    set(Flag::BoyHome);
+    if wet == 0 { set(Flag::BoyDry); }
+    leader[Walk].dir = Dir::Left;
+    silent = true;
+    roll_up();
+    run(he_is_ashore);
+    if wet == 0 { talk("Eskil", "I am hardly wet, Father. Only up to here."); }
+    else if wet < 4 { talk("Eskil", "I have met some of the rocks, Father. They were very cold."); }
+    else { talk("Eskil", "I know all of the rocks now, Father. I could draw you a map."); }
+}
+
+fn he_is_ashore() {
+    say("Jorun puts his own coat around the boy. Then he forgets to let go of it.");
+    say("Bran has his notebook out, and looks for the right page. 'One boy. Brought in by...'");
+    talk("Oona", "Who owes whom, then?");
+    say("Bran thinks about it for a long time. He puts the pencil away.");
+    learn(100);
+    talk("Oona", "You had no light, and still he saw where to go. That can be learnt. Nobody has asked me for it since autumn.");
+    teach(Spell::Beacon);
+    run(oona_tells_of_the_cities);
+}
+
+fn oona_tells_of_the_cities() {
+    talk("Oona", "We were not the only ones. There are three more cities along this coast.");
+    show_cold_cities();
+    silent = true;
+    roll_up();
+    talk("Oona", "Brightholm is dark, and Oster. A gentleman, they write, and so polite. Low Harbour still has its light. Nobody there answers letters.");
+    talk("Oona", "And in the north stands a tower of ice. One sees it from the hills. But the ice closes behind a boat. Somebody has to know the way.");
+    set(Flag::HeardOfCities);
+    aim("Sail along the coast from the Frozen Pier: to Brightholm, of glass, or to Oster, of iron.", Area::FrozenPier);
+    say("That night nobody in Saltmere goes to bed. They sit in the dark around a wet boy, and he tells them where the rocks are.");
+}
+
+fn eskil() {
+    if last_words(Folk::Eskil) { return; }
+    talk("Eskil", "I could not see anything. But somebody was there, left, and right, the whole time. Was that you?");
+}
+
 fn girl() {
+    if last_words(Folk::Pia) { return; }
     talk("Pia", "What is colder than soup in Saltmere? Nothing! That was the joke. Nobody laughs, it hurts the teeth.");
 }
 
@@ -89,27 +161,8 @@ fn back_to_haven() {
     warp(Area::Haven, HAVEN_DOOR_X[door], HAVEN_DOOR_Y[door], Dir::Down);
 }
 
-fn fill_haven_house() {
-    match house - HAVEN_HOUSES {
-        0 => person(DEN_FOLK, 2, 6, 5, Dir::Down, haven_innkeeper),
-        1 => person(DEN_FOLK, 1, 6, 5, Dir::Down, haven_merchant),
-        _ => person(DEN_FOLK, 0, 7, 8, Dir::Down, gambler_in_the_dark),
-    };
-    if house == HAVEN_HOUSES + 2 { chest(10, 8, Item::Dew, 0, Flag::ChestHaven2); }
-}
-
-// The tile of a house at the corner of its fire, which is 4 wide and 3 high.
-let HEARTH_X: i16 = 12;
-let HEARTH_Y: i16 = 4;
-
-// Whether a tile has the fire of a house in a town that has none.
-fn is_cold(x: i16, y: i16) -> bool {
-    here == Area::House && house >= HAVEN_HOUSES
-        && x >= HEARTH_X && x < HEARTH_X + 4 && y >= HEARTH_Y && y < HEARTH_Y + 3
-}
-
 fn haven_innkeeper() {
-    talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra.");
+    if !last_words(Folk::Bede) { talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra."); }
     if !ask("Stay for the night?") { return; }
     if pay(20) {
         rest();
@@ -124,11 +177,15 @@ fn after_waking_in_haven() {
 }
 
 fn haven_merchant() {
-    talk("Runa", "I was a smith. Now I hit cold iron and shout at it. What you see is from better days.");
+    if !last_words(Folk::Runa) { talk("Runa", "I was a smith. Now I hit cold iron and shout at it. What you see is from better days."); }
     shop(Shop::Haven);
     talk("Runa", "Keep moving out there. The ones who stop are still standing.");
 }
 
 fn gambler_in_the_dark() {
-    talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. I am very lonely.");
+    if last_words(Folk::Nils) { return; }
+    talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. A hundred times three sixes! I am very lonely.");
+    if !ask("Hold the blade over his table?") { return; }
+    say("He rolls. Three sixes. He looks at them, and then at you, and then he rolls again. Three sixes.");
+    talk("Nils", "Then it was true. All of it. And nobody has believed me, not even I.");
 }

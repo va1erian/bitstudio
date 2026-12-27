@@ -1,0 +1,253 @@
+// The pages of the menu that are about the story: Bran's notebook, and what the party talks
+// about at the fire.
+
+// A line through words, with nothing around it.
+let STRIKE = tiles("gfx/strike.png");
+
+let DEBT_ROWS: i16 = 6;
+// The lines of the page: what is next, the debts, and more about one of them.
+let NEXT_Y: i16 = 3;
+let FIRST_DEBT_Y: i16 = 11;
+let ABOUT_Y: i16 = 24;
+
+// Whether the page has written on the picture of the area, which then is drawn again.
+let mut page_written: bool = false;
+
+fn menu_notes() {
+    page_written = true;
+    open_page();
+    let count = list_debts();
+    let mut first = 0;
+    let mut at = 0;
+    draw_page(first, count);
+    turn_up();
+    loop {
+        let shown = (count - first).min(DEBT_ROWS);
+        if shown > 0 { tell_about(lines[first + at] as i16); }
+        put_page_cursor(at, if shown > 0 { CURSOR } else { PAPER });
+        wait(1);
+        if pad.pressed.c {
+            look_at_atlas();
+            draw_page(first, count);
+            turn_up();
+        }
+        if pad.pressed.a || pad.pressed.b || pad.pressed.start { break; }
+        if shown == 0 { continue; }
+        let step = if pad.pressed.down { 1 } else if pad.pressed.up { -1 } else { 0 };
+        if step == 0 { continue; }
+        play(BLIP);
+        put_page_cursor(at, PAPER);
+        let next = (first + at + step + count) % count;
+        at = next % DEBT_ROWS;
+        if next - at != first {
+            first = next - at;
+            draw_page(first, count);
+        }
+    }
+    play(CANCEL);
+    wait(1);
+    // Where the camp has nothing to show, one sees through it.
+    back.clear();
+    show_menu();
+}
+
+// The page covers the fire, and nobody is at it: what is struck out is written behind the
+// sprites. Without them a Mega Drive has room for the letters of a full page.
+fn open_page() {
+    dark = true;
+    screen.fade(0);
+    stand_up();
+    screen.stage(IN_NOTES);
+    clear_front();
+    back.scroll(0, 0);
+    draw_camp(0, 0, LEFT, 28);
+    draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
+    told_about = -1;
+}
+
+fn turn_up() {
+    wait(TURN);
+    lights_on();
+}
+
+// The map of the world, and back to the camp in the dark.
+fn look_at_atlas() {
+    play(ACCEPT);
+    fade_out();
+    break_camp();
+    open_atlas();
+    camping = true;
+    back.clear();
+    open_page();
+}
+
+// Puts the debts into `lines`: those that are open first, then those that were paid.
+fn list_debts() -> i16 {
+    let mut count = 0;
+    // What was paid was on the page that is torn out.
+    for kind in 1..if is(Flag::PageTorn) { 2 } else { 3 } {
+        for i in 0..DEBTS {
+            if owed[i] == OWED_KINDS[kind] {
+                lines[count] = i as u8;
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+fn draw_page(first: i16, count: i16) {
+    window(LEFT, 0, 32, 28);
+    label(LEFT + 2, 1, "Next");
+    write_aim();
+    label(LEFT + 2, FIRST_DEBT_Y - 2, if is(Flag::PageTorn) { "Things I would like to do" } else if count == 0 { if is(Flag::StarHome) { "Nothing is owed." } else { "Nothing is owed. Not yet." } } else { "What we owe" });
+    for row in 0..(count - first).min(DEBT_ROWS) { draw_debt(lines[first + row] as i16, FIRST_DEBT_Y + row * LINE); }
+}
+
+fn write_aim() {
+    pen_area(LEFT + 2, NEXT_Y, 28, 3 * LINE);
+    pen.fast = true;
+    let mut at = 0;
+    while at < AIM_LETTERS as i16 && aim_letters[at] != 0 {
+        let mut end = at;
+        let mut width = 0;
+        while end < AIM_LETTERS as i16 && aim_letters[end] > 32 {
+            width += letter_width(aim_letters[end]);
+            end += 1;
+        }
+        if pen.x > pen.left * 8 && pen.x + width > pen.right * 8 {
+            pen.x = pen.left * 8;
+            pen.y += LINE;
+        }
+        for i in at..end { type_letter(aim_letters[i]); }
+        pen.x += letter_width(32);
+        at = end + 1;
+    }
+}
+
+// A debt that was paid is written behind the line through it.
+fn draw_debt(debt: i16, y: i16) {
+    let x = LEFT + 3;
+    if owed[debt] != Owed::Paid {
+        label(x, y, DEBT_LINES[debt]);
+        return;
+    }
+    back.fill(x, y, 27, LINE, PAPER);
+    back.write(x * 8, y, DEBT_LINES[debt]);
+    let wide = (DEBT_LINES[debt].width() + 7) / 8;
+    front.fill(corner.x + x, corner.y + y, wide, LINE, blank);
+    front.fill(corner.x + x, corner.y + y, wide, 1, STRIKE.at(0).over());
+}
+
+fn put_page_cursor(at: i16, look: tile) { put(LEFT + 1, FIRST_DEBT_Y + at * LINE, look); }
+
+let mut told_about: i16 = -1;
+
+fn tell_about(debt: i16) {
+    if told_about == debt { return; }
+    told_about = debt;
+    paper(LEFT + 1, ABOUT_Y, 30, LINE);
+    label(LEFT + 2, ABOUT_Y, if owed[debt] == Owed::Paid { "Paid." } else { DEBT_NOTES[debt] });
+}
+
+// ---- At the fire ----
+
+// What there is to talk about, in the order in which it happens; and the flag of each talk
+// that was held.
+let TALKS: i16 = 11;
+// The first of the three about a die, one for each of `DICE_OWED`.
+let DICE_TALKS: i16 = 4;
+let TALK_AFTER: [Flag; 11] = [
+    Flag::MetCaptain, Flag::ChiefBeaten, Flag::WyrmBeaten, Flag::HasBoat, Flag::Always, Flag::Always, Flag::Always,
+    Flag::OsterDone, Flag::BookRead, Flag::Relit, Flag::StarHome,
+];
+let TALK_HELD: [Flag; 11] = [
+    Flag::TalkedOfGold, Flag::TalkedOfMarn, Flag::TalkedOfReceipt, Flag::TalkedOfBoats, Flag::Never, Flag::Never, Flag::Never,
+    Flag::TalkedOfCoat, Flag::TalkedOfRegrets, Flag::TalkedOfPage, Flag::TalkedOfFood,
+];
+
+// The next talk, or -1. Those about a die come whenever one is owed.
+fn next_talk() -> i16 {
+    // Not while somebody else sits at the fire.
+    if guest_here { return -1; }
+    for i in 0..TALKS {
+        if about_die(i) && !owes(DICE_OWED[i - DICE_TALKS]) { continue; }
+        if (TALK_AFTER[i] == Flag::Always || is(TALK_AFTER[i])) && !is(TALK_HELD[i]) { return i; }
+    }
+    -1
+}
+
+fn about_die(which: i16) -> bool { which >= DICE_TALKS && which < DICE_TALKS + SEATS }
+
+fn talk_at_fire() {
+    let which = next_talk();
+    draw_camp(LEFT, 25, 8, 3);
+    match which {
+        0 => {
+            talk("Bran", "Forty gold. Captain Ysra.");
+            talk("Lyra", "You write that down?");
+            talk("Bran", "I write everything down. Then I can sleep.");
+            talk("Lyra", "I have half the library of my school in this bag. I sleep very well. What is on the first page?");
+            talk("Bran", "What somebody once paid to get me back. It was too much. I never found out who.");
+        }
+        1 => {
+            talk("Bran", "She said to leave out the squeak.");
+            talk("Lyra", "And will you?");
+            talk("Bran", "I have written it down. I did not say that I would read it to anybody.");
+        }
+        2 => {
+            talk("Lyra", "Condition: swallowed. Who writes a receipt for that?");
+            talk("Bran", "Somebody careful.");
+            talk("Lyra", "Somebody like you.");
+            say("Bran looks at his notebook for a while, and closes it.");
+        }
+        3 => {
+            talk("Finn", "My father knew boats. He went out one morning when I was nine.");
+            talk("Lyra", "And?");
+            talk("Finn", "And nothing. Nobody owes anybody a goodbye. Is there soup?");
+            say("Nobody says anything. There is soup.");
+        }
+        4 => {
+            talk("Bran", "I threw that die for you. It is in the book, but only to be exact.");
+            talk("Lyra", "Then I carry the tent tomorrow, and we are even.");
+            talk("Bran", "It is Finn's turn to carry the tent.");
+        }
+        5 => {
+            talk("Lyra", "Do not look at me like that. I threw it again because I was curious.");
+            talk("Bran", "One die. Lyra. What is it worth to you?");
+            talk("Lyra", "One page of your notebook. An empty one. I am out of paper.");
+        }
+        9 => {
+            talk("Lyra", "Do you miss it?");
+            talk("Bran", "The page? I know what was on it.");
+            talk("Lyra", "And?");
+            talk("Bran", "And I slept.");
+        }
+        10 => {
+            talk("Lyra", "They have written back. My school, I mean.");
+            talk("Bran", "And?");
+            talk("Lyra", "They ask for the recipe of the soup. They have not mentioned the end of the world.");
+            say("There is soup.");
+        }
+        7 => {
+            talk("Bran", "You gave away your coat, your hood and your gloves. To eleven people you had never met.");
+            talk("Finn", "They were cold.");
+            talk("Bran", "What do they owe you? For the book.");
+            talk("Finn", "I got it all back. And a scarf. I think that I owe them.");
+        }
+        8 => {
+            talk("Finn", "What does it mean? 'Regrets.'");
+            talk("Lyra", "It means no.");
+            talk("Bran", "Somebody stood outside in the cold, and asked at six doors.");
+            talk("Lyra", "That was a hundred years ago. We were not there.");
+            talk("Bran", "No. I have written that down, too.");
+        }
+        _ => {
+            talk("Bran", "Finn. The die that you threw for us.");
+            talk("Finn", "What die?");
+            talk("Bran", "I have it here, with the day and the place.");
+            talk("Finn", "I do not remember any die. Cross it out.");
+        }
+    }
+    if about_die(which) { settle(DICE_OWED[which - DICE_TALKS]); } else { set(TALK_HELD[which]); }
+}

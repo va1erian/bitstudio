@@ -7,25 +7,42 @@ use super::saves::{COPY, DATA, HEAD};
 use super::{main_file, probed};
 
 /// Where the party comes back at each crystal, and which way the crystal is from there.
-const PLACES: [(Place, Button); 7] = [
+const PLACES: [(Place, Button); 15] = [
     (Place(Area::House(1), 9, 8), Button::Right),
     (Place(Area::House(8), 9, 8), Button::Right),
-    (Place(Area::World, 27, 17), Button::Right),
+    (Place(Area::GateRoad, 20, 12), Button::Right),
     (Place(Area::Mountains, 11, 20), Button::Right),
     (Place(Area::Castle, 3, 25), Button::Right),
     (Place(Area::Cave, 30, 12), Button::Left),
-    (Place(Area::Coast, 25, 19), Button::Left),
+    (Place(Area::Lake, 18, 10), Button::Right),
+    (Place(Area::OldShrine, 20, 10), Button::Right),
+    (Place(Area::Parlour(17), 9, 8), Button::Right),
+    (Place(Area::LampHouse, 5, 18), Button::Left),
+    (Place(Area::House(26), 9, 8), Button::Right),
+    (Place(Area::Mine, 25, 19), Button::Right),
+    (Place(Area::Cabin(30), 9, 8), Button::Right),
+    (Place(Area::Hearthrow, 24, 9), Button::Right),
+    (Place(Area::TowerGallery, 13, 12), Button::Right),
 ];
 /// A way out of each place, or on from there.
-const WAYS: [(i32, i32); 7] = [
+const WAYS: [(i32, i32); 15] = [
     (6, 10),
     (6, 10),
-    (18, 25),
+    (10, 9),
     // The bandit at the bridge bars the way down, early in the story.
     (14, 21),
     (14, 28),
     (31, 8),
-    (21, 14),
+    (13, 1),
+    (8, 1),
+    (6, 10),
+    (8, 13),
+    (6, 10),
+    // The door of ice is shut, and the valve is in the other direction.
+    (9, 33),
+    (6, 10),
+    (21, 8),
+    (9, 14),
 ];
 
 /// The game with a new journey that begins with a script instead of dice and prologue.
@@ -96,9 +113,9 @@ fn a_loaded_journey_can_be_played_to_the_flame() {
     bot.reset();
     bot.go_on();
     assert_eq!(bot.state.party, 3);
-    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
+    bot.fight_at(bot::WYRM, bot::flag("WyrmBeaten"));
     bot.act_at(bot::BRAZIER, Button::Up);
-    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
+    assert!(bot.has(bot::flag("FlameBack")), "the brazier is still cold");
 }
 
 /// A new game beside a saved one is offered an empty slot, and leaves the other alone

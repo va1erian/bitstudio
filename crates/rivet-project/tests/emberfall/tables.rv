@@ -1,0 +1,34 @@
+// The opening of a game that only tells the tests what stands in its tables. A frame can only
+// log so many lines.
+fn opening() {
+    for i in 0..ITEMS {
+        log(ITEM_KIND[i] as i32);
+        log(ITEM_POWER[i] as i32);
+        log(ITEM_PRICE[i] as i32);
+        log(item_works(item_of(i), true) as i32);
+        wait(1);
+    }
+    for i in 0..WARES.len() { log(WARES[i] as i32); }
+    for i in 0..WARES_FIRST.len() { log(WARES_FIRST[i] as i32); }
+    for i in 0..SPELLS { log(SPELL_COST[i] as i32); }
+    for kind in 0..FOE_DEFENCE.len() {
+        log(FOE_DEFENCE[kind] as i32);
+        log(is_boss(ALL_FOES[kind]) as i32);
+        wait(1);
+    }
+    for area in 0..AREAS {
+        here = ALL_AREAS[area];
+        let wide = AREA_MAPS[here].width / 2;
+        let high = AREA_MAPS[here].height / 2;
+        log(wide as i32);
+        log(high as i32);
+        for y in 0..high {
+            for x in 0..wide {
+                let ground = block_at(x, y);
+                log(if !OPEN[ground] { 0 } else if ground == Ground::Ice { 3 } else { 1 });
+            }
+            wait(1);
+        }
+    }
+    log(-1);
+}

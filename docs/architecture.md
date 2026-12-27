@@ -38,7 +38,7 @@ an IDE around them.
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
-| `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine |
+| `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
@@ -143,8 +143,7 @@ does. A pool of numbers can be cut anywhere, and its positions are plain numbers
 has to stay whole, and a `text` 16 bits, so its value says two things. Steps only had to
 be smaller. What the two files could share is little more than a list of tables. The
 alternative, pools that are found through a table of pointers, would be new work for
-every backend, and no program needs it: the largest one planned, Emberfall at five
-hours, fits.
+every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
 This is to be looked at again when a fourth way would be needed: when another table
 is too small, or when one of these pools needs more than its numbers can count (65,536
@@ -241,7 +240,9 @@ the last did. The frame waits in a queue, and `EndFrame` sends it from the ROM i
 blank as the sprite list, so no picture has one without the other. What does not fit in
 that blank beside letters and changed cells is sent in extra blanks *before* it, those for
 rooms that are not on the screen first; the last picture stays meanwhile, and the frame is
-late. The canvas takes what the frames leave. Which rooms hold what outlasts a change of
+late. A canvas takes what the frames leave. If that was less than 8 tiles, they leave it 32
+of the next blank, and on the Mega Drive more time for rows if some were left behind. So
+frames that fill every blank hold up neither for ever. Which rooms hold what outlasts a change of
 stage for images that both stages have. The PC does the same with its own video memory, only
 to report what the consoles could not show. `runtime/streams.s` of each backend has the
 details; a program without such images has none of it.
@@ -362,7 +363,9 @@ its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say w
 play, and that is all the program does. The console sends them to the sound processor
 when it starts, with a driver: `runtime/driver.s` and `voice.s`. The driver steps
 through the tracks by a timer of its own, 60.11 times a second, fades, slides and
-swings notes, chooses the voice of an effect, and writes the DSP. So music keeps its
+swings notes, chooses the voice of an effect, and writes the DSP. Of the steps in
+which nothing new happens, holds and the rests behind a rest, its copy of a track has
+only the number: one byte for up to 16, which no note has (`spc/score.rs`). So music keeps its
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
 count that the driver echoes; the console waits only if the driver has not yet taken
 the command before. `spc/tests.rs` runs the driver on an emulated sound processor and
@@ -402,6 +405,10 @@ machine what either holds. The web page reads controllers with the browser's
 Gamepad API, and `rivet-web` seats them as the desktop does.
 A test that plays without looking calls `step_unseen`: the PC then neither draws
 nor makes sound, which is nearly all of its work; the consoles run a whole frame.
+A console has no log. A test that has to know more than the picture shows asks for
+`look_inside`: the work memory, and where the stack ends. With the places of variables and
+functions that the backends hand out with a ROM, it reads the state of a game that is not
+changed for it; the tests of Emberfall play the whole of it that way.
 
 What a game saved stays in the machine through a `reset`. A host puts it in with
 `insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core

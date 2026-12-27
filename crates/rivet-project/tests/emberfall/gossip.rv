@@ -1,0 +1,91 @@
+// Added to the game by the test that talks to everybody: puts the leader before one after the
+// other. The test only presses the buttons.
+
+// Whom the party has been to here, by their cells.
+let mut told_x: [i16; 48] = [0; 48];
+let mut told_y: [i16; 48] = [0; 48];
+let mut told_count: i16 = 0;
+// The place in `next_place`, and how long nobody has said anything.
+let mut round_place: i16 = -1;
+let mut calls: i16 = 0;
+let mut idle: i16 = 0;
+let mut was_scripted: bool = false;
+
+fn was_told(x: i16, y: i16) -> bool {
+    for i in 0..told_count { if told_x[i] == x && told_y[i] == y { return true; } }
+    false
+}
+
+// Puts the leader beside them, looking at them, if there is a free cell.
+fn stand_beside(x: i16, y: i16) -> bool {
+    for i in 0..4 {
+        let dir = match i { 0 => Dir::Up, 1 => Dir::Right, 2 => Dir::Left, _ => Dir::Down };
+        let to_x = x - DIR_X[dir];
+        let to_y = y - DIR_Y[dir];
+        if !free(to_x, to_y) { continue; }
+        leader[At].column = to_x;
+        leader[At].row = to_y;
+        leader[At].x = to_x * 16;
+        leader[At].y = to_y * 16;
+        leader[Walk].dir = dir;
+        return true;
+    }
+    false
+}
+
+// Some things are several cells wide, and only one of them may be open.
+fn stand_at(left: i16, top: i16, wide: i16, high: i16) -> bool {
+    for y in top..top + high {
+        for x in left..left + wide { if stand_beside(x, y) { return true; } }
+    }
+    false
+}
+
+fn next_one() -> bool {
+    for (e: Entity, at: At, talk: Talk) {
+        let x = at.column;
+        let y = at.row;
+        if told_count >= 48 || was_told(x, y) { continue; }
+        told_x[told_count] = x;
+        told_y[told_count] = y;
+        told_count += 1;
+        if stand_at(x, y, talk.wide, talk.high) { return true; }
+    }
+    false
+}
+
+system gossip {
+    let busy = view != View::Explore || script.running || stepping || leader[Walk].left > 0;
+    if busy { idle = 0; was_scripted = true; }
+    else {
+        idle += 1;
+        if was_scripted || idle > 20 {
+            was_scripted = false;
+            idle = 0;
+            calls += 1;
+            if calls > 70 || !next_one() {
+                told_count = 0;
+                calls = 0;
+                round_place += 1;
+                run(next_place);
+            }
+        }
+    }
+    for first in 0..FLAGS as i16 / 20 {
+        let mut bits: i32 = 0;
+        for i in 0..20 { if flags[first * 20 + i] { bits |= (1 as i32) << i as i32; } }
+        log(bits);
+    }
+    log(round_place as i32);
+    log(idle as i32);
+    let mut open: i32 = 0;
+    let mut paid: i32 = 0;
+    for i in 0..DEBTS {
+        if owed[i] == Owed::Open { open |= (1 as i32) << i as i32; }
+        if owed[i] == Owed::Paid { paid |= (1 as i32) << i as i32; }
+    }
+    log(open);
+    log(paid);
+    log(strait.x as i32);
+    log(strait.y as i32);
+}

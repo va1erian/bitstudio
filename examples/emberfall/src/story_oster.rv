@@ -1,0 +1,156 @@
+// Oster, the town of iron, and the Slag Road from its pier. Everybody shouts there, as the
+// forges are loud, and nobody has felt their fingers since the spring.
+
+// ---- Coming and going ----
+
+fn enter_slag_road() {
+    if is(Flag::SlagSeen) { return; }
+    set(Flag::SlagSeen);
+    begin_city();
+    say("The Slag Road. Nine miles of what is left when one has taken the iron out of a mountain.");
+    talk("Finn", "It smokes.");
+    talk("Lyra", "It has smoked for a hundred years. Do not sit on it. Or do.");
+    aim("Go north on the Slag Road, to Oster. One can hear it.", Area::Oster);
+}
+
+fn slag_road_to_oster() { warp(Area::Oster, 19, 37, Dir::Up); }
+fn oster_to_slag_road() { warp(Area::SlagRoad, 15, 1, Dir::Down); }
+
+fn enter_oster() {
+    if is(Flag::OsterSeen) { return; }
+    set(Flag::OsterSeen);
+    say("Oster. Four furnaces, forty chimneys, and a noise as if somebody dropped a kitchen, again and again.");
+    talk("Bran", "THEIR FIRES BURN!");
+    talk("Lyra", "They shine. Put your hand in, and then tell me that they burn.");
+    aim("Ask Master Grell about the frozen pit, west of the wheels.", Area::Oster);
+}
+
+// ---- The Slag Road ----
+
+// Slag keeps its heat for a year. It is the only warm thing north of the sea.
+fn great_heap() {
+    say("The slag still has last year's fire in it. Below the crust it glows, and it is warm. Really warm.");
+    if !ask("Sit down beside it?") { return; }
+    rest();
+    say("It is the best hour since Saltmere. Afterwards everybody has a hole in their trousers. Health and magic are back.");
+}
+
+fn cold_heap() { say("A heap of slag, as high as a house. On top of it somebody has planted a small flag: MINE. It is a pun."); }
+
+fn slag_sign() { say("A cart without wheels. On its side: OSTER, FAMOUS FOR IRON. Below it, in chalk: AND FOR SORE THROATS."); }
+
+// Marn left a year before anybody asked her for the rent.
+fn rent_wall() {
+    if has_paid(Debt::Rent) {
+        say("The wall of a house that is gone. All eleven lines are crossed out. Below them, new: SO THERE. M.");
+        return;
+    }
+    say("The wall of a house that is gone. Eleven lines, one below the other: MARN OWES CINDER 4. MARN OWES CINDER 4.");
+    say("The last one is in another hand: MARN OWES CINDER 44, AND I STILL MAKE HER BED. C.");
+    if !owes(Debt::Rent) {
+        owe(Debt::Rent);
+        talk("Lyra", "That is not our debt.");
+        talk("Bran", "No. But somebody should write it down.");
+    }
+}
+
+// ---- In the streets ----
+
+fn goats_heap() { say("Warm slag, and on top of it a goat. She looks at you as if you had not paid."); }
+
+fn furnace() {
+    if last_furnace() { return; }
+    if is(Flag::EngineBeaten) { say("The furnace roars, and you take a step back. It is HOT. A cat has moved in below it, and looks as if it had been there forever."); }
+    else { say("The iron runs, the sparks fly, the bricks are cold. Somebody has hung their washing in front of the fire. It is frozen stiff."); }
+}
+
+fn ingots() { say("Iron, in loaves. On each is a stamp: OSTER. DOES NOT BEND. Somebody has bent one, to be funny, and then paid for it."); }
+
+fn dented_anvil() { say("An anvil with a dent as large as a head. Nobody in Oster wants to talk about it, but all of them grin."); }
+
+fn full_cart() { say("Ore, more of it than four furnaces can melt. It has frozen into one lump."); }
+
+fn oster_gate() {
+    if makers_sign(3) { return; }
+    say("A board: DAYS WITHOUT AN ACCIDENT. The number has been wiped off so often that there is a hole.");
+}
+
+fn stump() {
+    if last_words(Folk::Stump) { return; }
+    if is(Flag::OsterDone) {
+        talk("Stump", "Up at six, down at seven, and complaining by eight! Oh, how I have missed it!");
+    } else if is(Flag::EngineBeaten) {
+        talk("Stump", "MY FEET HURT! Do you hear? BOTH of them! It is wonderful!");
+    } else {
+        talk("Stump", "SPEAK UP! What? The pit? We have NEVER dug so much! The rock breaks by itself, day and night! Only nobody can feel his pick!");
+        talk("Stump", "Last week the ice came up the shaft and shut it. Eleven of us were down there. They are up again. More or less.");
+    }
+}
+
+fn nan() {
+    if last_words(Folk::Nan) { return; }
+    if is(Flag::EngineBeaten) {
+        talk("Nan", "I sing louder than the hammer again. Ask anybody. Ask them in the next town!");
+        return;
+    }
+    talk("Nan", "We sing over the noise. If you can still hear your neighbour, he is not singing.");
+    say("She sings. It is about a man with one leg, and a dog with two. The rest one cannot print.");
+}
+
+fn tin() {
+    if last_words(Folk::Tin) { return; }
+    if is(Flag::EngineBeaten) {
+        talk("Tin", "I touched the furnace! Look! A BLISTER! I'm the first one this year!");
+        return;
+    }
+    talk("Tin", "I grease the wheels. All but one, that is for luck. Which one? If I knew that!");
+    talk("Tin", "If you go to the pit house, do not ask Bolt about the brakes. He cries.");
+}
+
+fn carter() {
+    if last_words(Folk::Dell) { return; }
+    talk("Dell", "The road is full of cold lights. They look at you, and you forget what you came for. I came for... something with a handle.");
+}
+
+// ---- The houses, from `OSTER_HOUSES` on ----
+
+let OSTER_HOUSES: i16 = 23;
+let GRELLS_OFFICE: i16 = 23;
+let PIT_HOUSE: i16 = 24;
+let INFIRMARY: i16 = 25;
+let OSTER_INN: i16 = 26;
+let CANTEEN: i16 = 27;
+let IDAS_SMITHY: i16 = 28;
+let HOBS_HOUSE: i16 = 29;
+
+// The cells before their doors.
+let OSTER_DOOR_X: [i16; 7] = [6, 19, 33, 7, 14, 26, 34];
+let OSTER_DOOR_Y: [i16; 7] = [10, 10, 10, 28, 28, 28, 28];
+
+fn door_grell() { go_inside(GRELLS_OFFICE); }
+fn door_pit() { go_inside(PIT_HOUSE); }
+fn door_infirmary() { go_inside(INFIRMARY); }
+fn door_oster_inn() { go_inside(OSTER_INN); }
+fn door_canteen() { go_inside(CANTEEN); }
+fn door_ida() { go_inside(IDAS_SMITHY); }
+fn door_hob() { go_inside(HOBS_HOUSE); }
+
+fn back_to_oster() {
+    let door = house - OSTER_HOUSES;
+    warp(Area::Oster, OSTER_DOOR_X[door], OSTER_DOOR_Y[door], Dir::Down);
+}
+
+// ---- After a lost fight ----
+
+fn in_oster() -> bool {
+    here == Area::Oster || here == Area::SlagRoad || here == Area::House && house >= OSTER_HOUSES
+}
+
+fn wake_in_oster() {
+    house = OSTER_INN;
+    wake_at(Area::House, 3, 4, Dir::Down, after_waking_in_oster);
+}
+
+fn after_waking_in_oster() {
+    talk("Cinder", "Awake! Two lads brought you in on a cart, between the coal and the turnips. Half of your gold fell off. Funny how it always does.");
+}

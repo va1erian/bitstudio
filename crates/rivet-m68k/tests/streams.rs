@@ -98,7 +98,7 @@ fn no_frame_lies_across_a_bank() {
     let rom = build(&program).unwrap();
     let record = rom.symbols["stream0"] as usize;
     for frame in 0..250 {
-        let source = rom.bytes[record + 22 + 4 * frame..][..4]
+        let source = rom.bytes[record + 30 + 4 * frame..][..4]
             .try_into()
             .unwrap();
         let source = u32::from_be_bytes(source) as usize;

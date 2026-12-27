@@ -21,7 +21,7 @@ pub struct Sheet {
     /// Its name in the program.
     pub name: String,
     /// The stages it is in, a bit each.
-    pub stages: u64,
+    pub stages: u128,
     /// The tiles it takes there.
     pub tiles: u32,
     /// What it is for.

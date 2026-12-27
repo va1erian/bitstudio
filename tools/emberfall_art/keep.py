@@ -154,15 +154,16 @@ def candelabra():
 # ---- The hall ----
 
 def pillar():
-    """A pillar as high as the wall, on a square foot of 22 pixels."""
-    for size, z, high, tone in ((22, 2, 4, 0.9), (19, 5.4, 3, 1.1)):
-        box(pale(tone), (size, size * 0.8, high), (0, 9, z), bevel=0.7)
-    cone(pale(1.2), 9, 8, 3, (0, 9, 7), sides=28)
+    """A pillar as high as the wall, on a square foot of 16 pixels. It is slim, so that
+    whoever stands behind it is seen on both sides."""
+    for size, z, high, tone in ((16, 2, 4, 0.9), (13.6, 5.4, 3, 1.1)):
+        box(pale(tone), (size, size * 0.8, high), (0, 6.5, z), bevel=0.7)
+    cone(pale(1.2), 6.2, 5.4, 3, (0, 6.5, 7), sides=28)
     for part in range(4):
-        cone(pale(1.0 if part % 2 else 1.1), 7.6, 7.4, 12.6, (0, 9, 10 + part * 13), sides=28, bevel=0.5)
-    cone(gold(), 8.4, 8.4, 2.2, (0, 9, 60), sides=28)
-    cone(pale(1.1), 7.6, 10, 6, (0, 9, 62), sides=28)
-    box(pale(1.3), (23, 18, 5), (0, 9, 70), bevel=0.8)
+        cone(pale(1.0 if part % 2 else 1.1), 5.0, 4.8, 12.6, (0, 6.5, 10 + part * 13), sides=28, bevel=0.4)
+    cone(gold(), 5.7, 5.7, 2.2, (0, 6.5, 60), sides=28)
+    cone(pale(1.1), 5.0, 7, 6, (0, 6.5, 62), sides=28)
+    box(pale(1.3), (16, 13, 5), (0, 6.5, 70), bevel=0.8)
 
 
 def arch():

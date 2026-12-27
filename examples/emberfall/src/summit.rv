@@ -1,0 +1,75 @@
+// The top of the north face, for a scene of its own: three people on the snow, all the lands
+// below the clouds, and a flag with a word on each side.
+
+let SUMMIT = tiles("gfx/summit.png");
+let ODOS_FLAG = image("gfx/odos_flag.png", 32, 32);
+let ON_SUMMIT = stage(SUMMIT, HEROES, ODOS_FLAG, PINS);
+
+// The picture has a dark band above it and below it: its first row on the screen, and its rows.
+let SUMMIT_TOP: i16 = 2;
+let SUMMIT_ROWS: i16 = 20;
+
+// Where each of them stands, by seat, and in which picture they walk, and look out from there.
+let STANDS_X: [i16; 3] = [104, 76, 142];
+let STANDS_Y: [i16; 3] = [106, 100, 102];
+let CLIMBS: [u8; 3] = [4, 18, 11];
+let LOOKS_OUT: [u8; 3] = [2, 16, 9];
+// Where each city shines through the clouds, in the order of `Town`.
+let SHINES_X: [i16; 7] = [34, 236, 206, 224, 178, 116, 72];
+let SHINES_Y: [i16; 7] = [88, 72, 84, 96, 90, 66, 76];
+let FLAG_X: i16 = 118;
+let FLAG_Y: i16 = 84;
+
+// The word that one reads on the flag, once it is up.
+enum FlagSide { Down, Almost, There }
+
+// `steps` is how many pixels they still have to go, from the right.
+struct Summit { steps: i16, side: FlagSide }
+let mut summit = Summit {};
+
+fn stand_on_the_top() {
+    leave_area(ON_SUMMIT);
+    back.clear();
+    for y in 0..SUMMIT_ROWS {
+        for x in -1..WIDE + 1 { back.put(x, SUMMIT_TOP + y, SUMMIT.at(y * 32 + (x - LEFT & 31))); }
+    }
+    summit.steps = 60;
+    summit.side = FlagSide::Down;
+    view = View::Summit;
+    fade_in();
+    while summit.steps > 0 { summit.steps -= 1; wait(2); }
+    // Nobody says anything, and one has time to look.
+    wait(120);
+    play(STEP_BACK);
+    summit.side = FlagSide::Almost;
+    wait(110);
+    // The wind.
+    play(MISS);
+    for turn in 0..7 {
+        summit.side = if turn & 1 == 0 { FlagSide::There } else { FlagSide::Almost };
+        wait(4 + turn as u16);
+    }
+    wait(100);
+}
+
+// What is drawn first is in front.
+system draw_summit if view == View::Summit {
+    let time = screen.ticks;
+    for seat in 0..party.size {
+        let walks = summit.steps > 0;
+        let frame = if walks { CLIMBS[seat] + (summit.steps >> 3 & 1) as u8 } else { LOOKS_OUT[seat] };
+        screen.draw(HEROES, frame, LEFT * 8 + STANDS_X[seat] + summit.steps, STANDS_Y[seat], 0);
+    }
+    let wave = (time >> 4 & 1) as u8;
+    match summit.side {
+        FlagSide::Down => {}
+        FlagSide::Almost => screen.draw(ODOS_FLAG, wave, LEFT * 8 + FLAG_X, FLAG_Y, 0),
+        // From the back its pole is at the other end.
+        FlagSide::There => screen.draw(ODOS_FLAG, 2 + wave, LEFT * 8 + FLAG_X - 27, FLAG_Y, 0),
+    }
+    for city in 0..CITIES {
+        if hearth_of(ALL_TOWNS[city]) == Hearth::Lit {
+            screen.draw(PINS, (time + city as u16 * 5 >> 3 & 1) as u8, LEFT * 8 + SHINES_X[city], SHINES_Y[city], 0);
+        }
+    }
+}

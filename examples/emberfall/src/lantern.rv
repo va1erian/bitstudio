@@ -1,0 +1,148 @@
+// The lantern: the last flame in the world is carried home from the Old Shrine, over the East
+// Road, the Toll Bridge and the Gate Road. It loses a little with every step, and more in the
+// wind. On each road is a fire that can be lit from it, and fills it up again; after that the
+// whole area is light, and stays so. What is said on the way is in `story_lantern.rv`.
+
+// How many steps it burns without wind.
+let LANTERN_FULL: i16 = 64;
+// From how much on the light reaches one size further.
+let LIGHT_SIZES: [i16; 3] = [12, 28, 46];
+
+// How much is left. It is not saved: whoever goes on from a crystal has a full one.
+let mut lantern: i16 = 0;
+
+fn carries_lantern() -> bool { is(Flag::PageTorn) && no_fires() }
+
+// Whether a fire burns in this area.
+fn is_lit_again() -> bool {
+    match here {
+        Area::OldShrine => true,
+        Area::EastRoad => is(Flag::KilnLit),
+        Area::TollBridge => is(Flag::BridgeLit),
+        Area::GateRoad => is(Flag::RoadLit),
+        Area::Landing | Area::LandingLow => is(Flag::PierLit),
+        _ => false,
+    }
+}
+
+// How large its circle is, as `dark.rv` counts them.
+fn lantern_size() -> i16 {
+    let mut size = 0;
+    for i in 0..3 { if lantern >= LIGHT_SIZES[i] { size = i + 1; } }
+    size
+}
+
+// Before an area is drawn, for whoever comes from a crystal.
+fn look_at_lantern() {
+    if carries_lantern() && lantern == 0 { lantern = LANTERN_FULL; }
+}
+
+// ---- Every step ----
+
+// The columns of the Toll Bridge that are over the river.
+let RIVER_X: i16 = 15;
+let RIVER_WIDE: i16 = 6;
+
+// On the bridge, and in the open south of the East Road.
+fn is_windy(x: i16, y: i16) -> bool {
+    match here {
+        Area::TollBridge => x >= RIVER_X && x < RIVER_X + RIVER_WIDE,
+        Area::EastRoad => y >= 26,
+        _ => false,
+    }
+}
+
+// The leader has reached a cell. Says whether that was the last step of the light.
+fn lantern_burns_down(x: i16, y: i16) -> bool {
+    if !carries_lantern() || is_lit_again() { return false; }
+    lantern = (lantern - if is_windy(x, y) { 2 } else { 1 }).max(0);
+    if lantern == 0 { run(goes_dark); return true; }
+    // With so little left one has to know at once.
+    if dark_here.size > 0 && lantern_size() == 0 { show_new_light(); }
+    false
+}
+
+// To draw all of the dark takes a console long enough to stumble, so a circle that has got
+// smaller waits for the leader to stand still.
+system narrow_light if view == View::Explore && dark_here.on && !script.running {
+    if !stepping && light_size() != dark_here.size { show_new_light(); }
+}
+
+fn show_new_light() {
+    look_for_dark();
+    draw_all_tops();
+}
+
+// ---- The fires ----
+
+// The last fire that was lit, and the cell before it. There always is one now.
+fn back_to_last_fire() {
+    lantern = LANTERN_FULL;
+    if is(Flag::RoadLit) { warp(Area::GateRoad, 23, 12, Dir::Up); }
+    else if is(Flag::BridgeLit) { warp(Area::TollBridge, 22, 11, Dir::Up); }
+    else if is(Flag::KilnLit) { warp(Area::EastRoad, 37, 19, Dir::Up); }
+    else { warp(Area::OldShrine, 16, 12, Dir::Up); }
+}
+
+fn goes_dark() {
+    play(MISS);
+    fade_out();
+    wait(30);
+    heal_party();
+    back_to_last_fire();
+    run(after_the_dark);
+}
+
+fn after_the_dark() {
+    say("The lantern went out. They went back to the last fire in the dark, and held on to each other.");
+}
+
+// A lost fight that night. Nobody takes any gold.
+fn wake_at_last_fire() {
+    heal_party();
+    back_to_last_fire();
+    run(after_the_ashes);
+}
+
+fn after_the_ashes() { say("Somebody has carried the lantern, and somebody has carried the others. It is not clear who."); }
+
+// The first of them, which nobody has to light.
+fn fills_at_the_shrine() -> bool {
+    if !carries_lantern() { return false; }
+    lantern = LANTERN_FULL;
+    play(FLAME);
+    say("The small flame behind the paint burns by itself now. The lantern is full.");
+    true
+}
+
+// Lights the fire of an area from the lantern, which is full again after it. Says whether there
+// was a lantern at all; if not, the fire has to speak for itself.
+fn light_from_lantern(fire: Flag, words: text) -> bool {
+    if !carries_lantern() { return false; }
+    lantern = LANTERN_FULL;
+    play(FLAME);
+    if is(fire) {
+        show_new_light();
+        say("The lantern is full again. There is not less fire than before.");
+        return true;
+    }
+    for size in 0..4 {
+        dark_shows(size);
+        wait(8);
+    }
+    set(fire);
+    for (e: Entity, Prowler) { e.despawn(); }
+    show_new_light();
+    say(words);
+    true
+}
+
+// ---- What comes to a light ----
+
+// Ash that has nothing left to burn. It drifts like the cold lights beyond the sea, but notices
+// the lantern everywhere: see `prowl`.
+@place(always, GLIMMER, 0, 0, -6)
+fn ash(x: i16, y: i16) -> Entity {
+    if !carries_lantern() || is_lit_again() { return none; }
+    cold_light(x, y, Group::Ashes)
+}

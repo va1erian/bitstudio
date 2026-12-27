@@ -162,12 +162,8 @@ fn a_breakpoint_beside_the_code_says_where_it_stops() {
 #[test]
 fn a_build_is_cancelled_and_a_broken_program_is_not_started() {
     window("dbg-cancel", COUNTER, |d| {
-        debug(d);
-        d.shortcut(Key::F5, false, true);
-        // The build may have just ended: then the game it started is stopped.
-        let status = d.state().status;
-        let ended = ["Debugging cancelled", "Stopped", "Build finished"];
-        assert!(ended.contains(&status.as_str()), "{status}");
+        d.at_once([Msg::Do(Cmd::Debug), Msg::Do(Cmd::Stop)]);
+        assert_eq!(d.state().status, "Debugging cancelled");
         assert_eq!(d.state().debugger.state, ["Not debugging"]);
         d.until("the build", |s| !s.building);
         assert_eq!(d.state().frames, None);

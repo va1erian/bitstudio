@@ -1,0 +1,215 @@
+// The houses of Brightholm, and who is in them. They share a map of their own.
+
+// Their numbers in `house`: the guild, Quill's inn and his shop, the archive, the hospital, the
+// house of the dice, and one where nobody is.
+let BRIGHT_HOUSES: i16 = 16;
+let BRIGHT_INN: i16 = 17;
+let BRIGHT_SHOP: i16 = 18;
+let ARCHIVE: i16 = 19;
+let HOSPITAL: i16 = 20;
+let JACKDAWS: i16 = 21;
+let EMPTY_HOUSE: i16 = 22;
+
+// The cells before their doors.
+let PARLOUR_X: [i16; 7] = [6, 32, 6, 32, 6, 18, 32];
+let PARLOUR_Y: [i16; 7] = [13, 13, 27, 27, 39, 39, 39];
+
+fn door_guild() { into_parlour(BRIGHT_HOUSES); }
+fn door_bright_inn() { into_parlour(BRIGHT_INN); }
+fn door_bright_shop() { into_parlour(BRIGHT_SHOP); }
+fn door_hospital() { into_parlour(HOSPITAL); }
+fn door_jackdaw() { into_parlour(JACKDAWS); }
+fn door_empty_house() { into_parlour(EMPTY_HOUSE); }
+
+fn door_archive() {
+    if is(Flag::LightChosen) { into_parlour(ARCHIVE); return; }
+    say("The archive of the guild. Open for members, on days with a T in the evening.");
+    walk(leader, Dir::Down, 1);
+}
+
+fn into_parlour(which: i16) {
+    house = which;
+    open_door();
+    warp(Area::Parlour, 6, 10, Dir::Up);
+}
+
+fn out_of_parlour() {
+    play(DOOR);
+    let door = house - BRIGHT_HOUSES;
+    warp(Area::Brightholm, PARLOUR_X[door], PARLOUR_Y[door], Dir::Down);
+}
+
+// Orsola, her archive and the empty house do without Quill, Mirren and Jackdaw.
+fn parlour_stage() -> stage {
+    if house == BRIGHT_HOUSES || house == ARCHIVE || house == EMPTY_HOUSE { IN_GUILD } else { IN_PARLOUR }
+}
+
+// ---- The guild ----
+
+fn orsola() {
+    if is(Flag::MetOrsola) {
+        talk("Orsola", if is(Flag::ListRead) { "The lamp, please. And what you have read, you have read upside down. That does not count." }
+            else { "The great lamp is on the roof. You have used two minutes of your day to stand here." });
+        return;
+    }
+    talk("Orsola", "You have come without an appointment. That makes four minutes. I shall write them down under Weather.");
+    talk("Orsola", "I am Orsola, of the Guild of Lamplighters. Since our flame is gone the city lives on sunlight, from mirror to mirror. We rent it out by the hour.");
+    talk("Orsola", "The upper town: eleven hours. The middle: four. The lower town: nine minutes, at noon. They are very good minutes.");
+    talk("Bran", "Who says who gets how much?");
+    talk("Orsola", "Somebody had to. So I made a list.");
+    if ask("Try to read the list from here?") { read_the_list(); }
+    talk("Orsola", "But for half a year the great lamp has turned to where it likes. There is a man on the roof who is not on it, and between him and me are four doors that only open for light.");
+    talk("Orsola", "He has the light. I have the list. If you can turn a mirror, the house of the lamp is open to you. It closes when it is dark.");
+    set(Flag::MetOrsola);
+    learn(city_points(60));
+    aim("Brightholm: up through the house of the lamp, to the great lamp on the roof.", Area::LampHouse);
+}
+
+fn read_the_list() {
+    if !trial(Stat::Mind, "Read it upside down") {
+        say("Names, hours, prices. Then a hand lies on the page. It has ink on every finger.");
+        talk("Orsola", "Reading is in the price list, too. Under R.");
+        return;
+    }
+    set(Flag::ListRead);
+    say("Names, hours, prices. At the very bottom, in small letters: Lower town, last house in the east. Nine minutes. Orsola.");
+    talk("Lyra", "Your own house is on it. It is the last one.");
+    talk("Orsola", "You read quickly. In all these years nobody has noticed. Please do not begin with it now.");
+}
+
+// ---- The archive ----
+
+fn orsola_in_the_archive() {
+    if is(Flag::MapSeen) {
+        talk("Orsola", if is(Flag::EmptyHouseSeen) { "You were in the last house. Then you know how long I can look at a wall. It was good practice for this office." }
+            else { "Do you go through the lower town? The last house in the east has a loose step. I only know that from the list." });
+        return;
+    }
+    talk("Orsola", "It hung here before there was a guild. I dust it every month, and every month I forget what is on it.");
+    say("A map, as wide as the wall. It has seven cities.");
+    show_old_map();
+    talk("Lyra", "Emberfall. Saltmere. Brightholm. Oster. Low Harbour. Everybody knows five.");
+    talk("Bran", "This one is only a ruin. There was a name, and somebody has taken it off with a knife. Very neatly.");
+    talk("Finn", "And here is the sixth. On our map there is a stain on that. I always said that it was soup.");
+    talk("Orsola", "Hearthrow. We do not talk about that.");
+    wait(50);
+    talk("Orsola", "I do not know why. We just do not.");
+    set(Flag::MapSeen);
+    learn(city_points(60));
+    aim("Brightholm: out of the archive, and on to the next city.", Area::Brightholm);
+}
+
+// The painting that the party has, before somebody spilled something on it.
+fn show_old_map() {
+    unroll();
+    for city in 1..5 { write_name(city); }
+    copy_painting(ATLAS_CLEAN_MAP, 14, 1, 14, 6);
+    lights_on();
+    // The A that closed the last message does not close this.
+    wait(1);
+    hurried(300);
+    roll_up();
+}
+
+fn old_map() {
+    if is(Flag::MapSeen) { say("Seven cities. One without a name, and one that we do not talk about."); }
+    else { say("An old map behind glass. In this light one only sees oneself."); }
+}
+
+// ---- Quill, who has two hats ----
+
+fn quill_at_the_inn() {
+    if !last_words(Folk::Quill) {
+        talk("Quill", "Welcome to the inn! A bed is 25 gold, with a window. Without a window it is 25 gold, too, but one sleeps better.");
+    }
+    if !ask("Stay for the night?") { return; }
+    if pay(25) {
+        rest();
+        talk("Quill", "Good morning! Do you need anything for the road? Then go to the shop. I have to run, the man there is never on time.");
+    } else {
+        talk("Quill", "No gold, no window.");
+    }
+}
+
+fn quill_at_the_shop() {
+    talk("Quill", "Welcome to the shop! Excuse me. I ran. We have never met, I have quite another hat on.");
+    shop(Shop::Quill);
+    talk("Quill", "Come again! If nobody is here, ask at the inn.");
+}
+
+// Whether the inn of Brightholm is the nearest after a lost fight.
+fn in_brightholm() -> bool {
+    here == Area::Brightholm || here == Area::Parlour || here == Area::GlassRoad || here == Area::LampHouse
+}
+
+fn wake_in_brightholm() {
+    house = BRIGHT_INN;
+    wake_at(Area::Parlour, 3, 4, Dir::Down, after_waking_in_brightholm);
+}
+
+fn after_waking_in_brightholm() {
+    talk("Quill", "You are awake! The guild has carried you here, by the minute. That was half of your gold. They took the stairs.");
+}
+
+// ---- The hospital ----
+
+fn mirren() {
+    if last_words(Folk::Mirren) { rest(); return; }
+    if is(Flag::LightLower) { mirren_has_light(); return; }
+    if is(Flag::LightChosen) {
+        talk("Mirren", "Nine minutes. As before. They say that you stood at the lamp and could have turned it. I tell the patients that it was stuck.");
+        return;
+    }
+    if !owes(Debt::NineMinutes) {
+        talk("Mirren", "Forty beds and one window. At noon we push them past it, one after the other. Thirteen seconds each. We have become very quick.");
+        talk("Mirren", "I have a list, too. Mine is as long as Orsola's, but it gets shorter by itself.");
+        talk("Mirren", "One minute more would do. I shall not ask you where you found it.");
+        owe(Debt::NineMinutes);
+    }
+    talk("Mirren", "Sit down, you are bleeding on my floor. That I can do in the dark.");
+    rest();
+}
+
+fn mirren_has_light() {
+    if !is(Flag::MirrenThanks) {
+        set(Flag::MirrenThanks);
+        talk("Mirren", "They are asleep in the sun, all forty. Nobody has pushed a bed today. I do not know what to do with my hands.");
+        talk("Mirren", "Take this. It was for somebody who does not need it any more. She went home. On foot!");
+        give(Item::Tonic);
+    }
+    talk("Mirren", "Sit down in the light for a moment. Everybody may.");
+    rest();
+}
+
+// ---- Jackdaw ----
+
+let JACKDAW_STAKE: i16 = 50;
+
+// A cousin of Rook's: here low wins, so it is a trial of luck.
+fn jackdaw() {
+    if is(Flag::JackdawBeaten) && last_words(Folk::Jackdaw) { return; }
+    if is(Flag::JackdawBeaten) {
+        talk("Jackdaw", "You have my die. I have my honour. One of us can see through what they have.");
+        return;
+    }
+    talk("Jackdaw", "Cousin Rook plays to twenty-one. How loud! In the dark one plays low. Three dice, and the less you have, the better.");
+    talk("Jackdaw", "My stake is a die of glass. Yours is 50 gold. If luck is with you, nobody will see it but us.");
+    if !ask("Play for 50 gold?") { return; }
+    if !pay(JACKDAW_STAKE) { talk("Jackdaw", "Low is good. That low is not."); return; }
+    if trial(Stat::Luck, "Throw low, in the dark") {
+        set(Flag::JackdawBeaten);
+        party.gold += JACKDAW_STAKE as i32;
+        talk("Jackdaw", "Low! Lower than me! Take your gold, and take the die. Do not hold it against the sun, it blushes.");
+        give_die(Die::Glass);
+    } else {
+        talk("Jackdaw", "Too much! It is a sad thing to have too much. Let me carry that for you.");
+    }
+}
+
+// ---- The empty house ----
+
+fn scratched_wall() {
+    set(Flag::EmptyHouseSeen);
+    say("A small room, swept clean. By the bed somebody has scratched lines into the wall, in groups of nine. There are hundreds.");
+    say("Under the first ones is a name, in the letters of a child: Orsola.");
+}

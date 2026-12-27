@@ -14,7 +14,7 @@ use crate::codegen::data::{MAX_TILES, write_command};
 const ROOM: u32 = 6;
 const QUEUED: u32 = 10;
 /// Where the sources of the frames begin in a record.
-const SOURCES: usize = 22;
+const SOURCES: usize = 30;
 const TILE: usize = 32;
 /// A DMA cannot go over the end of one of these: only the lower 17 bits of the source
 /// address count up (Genesis Software Manual, "DMA").
@@ -68,14 +68,14 @@ pub(crate) fn records(out: &mut String, assets: &Assets, address: u32) -> Result
     let mut state = address;
     for (number, stream) in assets.streams.iter().enumerate() {
         let image = &assets.sprites[usize::from(stream.image)];
+        let stages = [0, 32, 64, 96].map(|bit| ((stream.stages >> bit) as u32).to_string());
+        let stages = stages.join(",");
         let _ = writeln!(
             out,
-            "stream{number}:\n    dc.w {},{},{}\n    dc.l {state},{},{},stream{number}_rooms",
+            "stream{number}:\n    dc.w {},{},{}\n    dc.l {state},{stages},stream{number}_rooms",
             image.frames.len() - 1,
             image.tiles(),
             stream.frames.len(),
-            stream.stages as u32,
-            (stream.stages >> 32) as u32,
         );
         for _ in &stream.frames {
             out.push_str("    dc.l 0\n");

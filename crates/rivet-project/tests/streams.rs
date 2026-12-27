@@ -140,11 +140,6 @@ fn rooms_stay_through_a_change_of_stage() {
             screen.draw(HERO, 5 - walk, 100, 40, 2);
         }
     "#;
-    // More stages than a register has bits lie between them.
-    let others: String = (0..40)
-        .map(|n| format!("let OTHER_{n} = stage(HERO, LAND);\n"))
-        .collect();
-    let source = &source.replace("let LAKE", &(others + "let LAKE"));
     let files = files(&[
         ("hero.png", sheet(24, 32, 6, 3)),
         ("wolf.png", sheet(32, 24, 6, 4)),
@@ -152,10 +147,21 @@ fn rooms_stay_through_a_change_of_stage() {
         ("land.png", sheet(32, 8, 1, 6)),
         ("water.png", sheet(32, 8, 1, 7)),
     ]);
+    // More stages than one or three registers have bits lie between them.
+    for others in [40, 100] {
+        let others: String = (0..others)
+            .map(|n| format!("let OTHER_{n} = stage(HERO, LAND);\n"))
+            .collect();
+        shows_the_same(&source.replace("let LAKE", &(others + "let LAKE")), &files);
+    }
+}
+
+/// Compares the pictures of the consoles with the PC's, but not when they come: loading
+/// takes the consoles time, in which the screen is dark or stays.
+fn shows_the_same(source: &str, files: &Unsaved) {
+    let pc = distinct(played(source, files, Target::Pc, 90));
     for target in [Target::MegaDrive, Target::Snes] {
-        let pc = distinct(played(source, &files, Target::Pc, 90));
-        let own = distinct(played(source, &files, target, 90));
-        // Loading takes the consoles time, in which the screen is dark or stays.
+        let own = distinct(played(source, files, target, 90));
         let seen: Vec<_> = own.iter().filter(|p| p.contains(&true)).collect();
         assert!(seen.len() > 20, "{}", target.title());
         for (number, (own, pc)) in seen.iter().zip(&pc).enumerate() {
@@ -276,8 +282,10 @@ fn late_frames_disturb_nothing_else() {
         instrument HELD { sample { file: \"held.wav\" } }
         music TUNE { speed: 2, track { instrument: HELD, volume: 12, notes: \"A4 C5 E5 -\" }
                      track { instrument: bass, volume: 12, notes: \"A2 - E2 -\" } }";
+    // The sky changes where the program waits: a Mega Drive that computes may be late with
+    // the colour of a line, and show it as a dot, with or without frames to send.
     let extra = r#"
-        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(60, 0, 0));
+        let SKY: gradient = gradient(112, color(0, 0, 80), 223, color(60, 0, 0));
         on start { screen.gradient(SKY, 0); play_music(TUNE); }
         system tell {
             front.write_number(3, 20, (time % 1000) as i32);
@@ -298,5 +306,97 @@ fn late_frames_disturb_nothing_else() {
     for (target, expected) in [(Target::MegaDrive, 8), (Target::Snes, 8)] {
         let late = late(&source, &files, target, 60);
         assert_eq!(late, expected, "{}", target.title());
+    }
+}
+
+/// `large` sprites of 32x32 pixels and `small` ones of 16x16 below line 100, all with
+/// another frame in every picture, and `more` for the system that draws them.
+fn busy(large: usize, small: usize, more: &str) -> (String, Unsaved) {
+    let mut source = String::from("let mut time: u16 = 0;\n");
+    let mut shown = String::new();
+    let mut files = Unsaved::new();
+    for i in 0..large + small {
+        let size = if i < large { 32 } else { 16 };
+        source += &format!("let C{i} = image(\"c{i}.png\", {size}, {size}, 2);\n");
+        let (x, y) = (i % 4 * 40, 100 + i / 4 * 40);
+        shown += &format!("screen.draw(C{i}, (time % 6) as u8, {x}, {y}, 0);\n");
+        files.insert(format!("c{i}.png"), sheet(size, size, 6, 10 + i));
+    }
+    source += &format!("system show {{ time += 1; {shown} {more} }}");
+    (source, files)
+}
+
+#[test]
+fn colours_are_in_time_beside_as_many_frames_as_fit() {
+    let (source, files) = busy(8, 0, "screen.fade(15 - (time % 2) as u8);");
+    assert_eq!(late(&source, &files, Target::MegaDrive, 60), 0);
+}
+
+#[test]
+fn frames_that_fill_every_blank_do_not_hold_up_cells() {
+    // The scroll of the lines goes up before the cells too.
+    let more = "back.wave(0, 224, SWAY, 0); front.wave(0, 224, SWAY, 0);
+        if time == 20 { for x in 0..20 { back.put(x, 2, letter(65)); } }";
+    let (source, files) = busy(8, 0, more);
+    let source = format!("let SWAY: wave = wave(3, 32);\n{source}");
+    let pc = played(&source, &files, Target::Pc, 60);
+    let own = distinct(played(&source, &files, Target::MegaDrive, 60));
+    // The cells may come a picture late, and make the next one late.
+    assert!(own.len() >= 59, "{} pictures", own.len());
+    let wrong = own.iter().zip(&pc).filter(|(own, pc)| own != pc);
+    assert!(wrong.count() <= 1);
+}
+
+#[test]
+fn a_cell_that_fits_beside_the_frames_makes_none_late() {
+    let cell = "front.put(3, 3, letter(65 + (time % 9) as u8));";
+    for (large, small, more) in [
+        (8, 0, "screen.fade(15 - (time % 2) as u8);"),
+        (6, 1, "back.wave(0, 224, SWAY, 0);"),
+    ] {
+        let (source, files) = busy(large, small, &format!("{more} {cell}"));
+        let source = format!("let SWAY: wave = wave(3, 32);\n{source}");
+        let late = late(&source, &files, Target::MegaDrive, 60);
+        assert_eq!(late, 0, "{more}");
+    }
+}
+
+/// `busy` with a canvas of 96x96 pixels.
+fn busy_canvas(large: usize, small: usize, more: &str) -> (String, Unsaved) {
+    let (source, mut files) = busy(large, small, more);
+    let manifest = "title = \"Test\"\n[canvas]\nwidth = 96\nheight = 96\ninks = [\"#ffffff\"]\n";
+    files.insert(MANIFEST.into(), manifest.into());
+    (source, files)
+}
+
+#[test]
+fn frames_that_fill_every_blank_do_not_hold_up_a_canvas() {
+    let more = "if time == 5 { canvas.rect(0, 0, 96, 96, 1); front.canvas(0, 0); }";
+    // A large one costs 20 of the 160 on a Mega Drive, and 22 of the Super Nintendo's
+    // 120, where a small one costs 8.
+    for (target, large, small) in [
+        (Target::MegaDrive, 7, 0),
+        (Target::MegaDrive, 8, 0),
+        (Target::Snes, 4, 0),
+        (Target::Snes, 5, 0),
+        (Target::Snes, 4, 4),
+    ] {
+        let (source, files) = busy_canvas(large, small, more);
+        let last = played(&source, &files, target, 40).pop().expect("pictures");
+        let canvas = last.chunks(256).take(96).flat_map(|row| &row[..96]);
+        let title = target.title();
+        assert!(
+            canvas.copied().all(|white| white),
+            "{large}+{small} {title}"
+        );
+    }
+}
+
+#[test]
+fn a_canvas_that_gets_on_makes_no_frame_late() {
+    let more = "if canvas.ready() { canvas.clear(); front.canvas(0, 0); }";
+    for (target, large) in [(Target::MegaDrive, 7), (Target::Snes, 5)] {
+        let (source, files) = busy_canvas(large, 0, more);
+        assert_eq!(late(&source, &files, target, 60), 0, "{}", target.title());
     }
 }

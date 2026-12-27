@@ -1,25 +1,34 @@
 // Buying and resting.
 
-enum Shop { Dora, Smith, Haven }
+enum Shop { Dora, Smith, Haven, Quill, Ida, Flott }
 
 // What all shops sell, one after the other: each has `WARES_COUNT` of them, from
 // `WARES_FIRST` on.
-let WARES: [Item; 19] = [
+let WARES: [Item; 40] = [
     Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
     Item::Axe, Item::Plate, Item::Cloak, Item::Tonic, Item::Bomb,
     // Nothing here burns.
     Item::Herb, Item::Dew, Item::Tonic, Item::Bell, Item::Axe, Item::Cloak, Item::Plate,
+    Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Spear, Item::Plate,
+    Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Axe, Item::Plate,
+    Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Sabre, Item::PilotCoat,
 ];
-let WARES_FIRST: [i16; 3] = [0, 7, 12];
-let WARES_COUNT: [i16; 3] = [7, 5, 7];
+let WARES_FIRST: [i16; 6] = [0, 7, 12, 19, 26, 33];
+let WARES_COUNT: [i16; 6] = [7, 5, 7, 7, 7, 7];
 
 // Who sells, and what they say if the bag is full, or the purse empty.
-let SELLERS: [text; 3] = ["Dora", "Hagen", "Runa"];
-let BAG_IS_FULL: [text; 3] = [
+let SELLERS: [text; 6] = ["Dora", "Hagen", "Runa", "Quill", "Ida", "Mrs Flott"];
+let BAG_IS_FULL: [text; 6] = [
     "You cannot carry more of those, dear.", "You have enough of those for an army.", "Your bag is full. Mine would like to be.",
+    "Your bag is full. Leave something at the inn, but the man there is careless.",
+    "MORE of those? You rattle like a kitchen already!",
+    "Your bag is so beautifully full. I should never forgive myself.",
 ];
-let TOO_POOR: [text; 3] = [
+let TOO_POOR: [text; 6] = [
     "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "Not enough. I am cold, not generous.",
+    "That is not enough. We do have a window, looking is free.",
+    "That is not enough! NOT ENOUGH! No, I am not angry, I always talk like this!",
+    "What a charming purse. One hardly notices how empty it is.",
 ];
 
 fn shop(which: Shop) {
@@ -43,7 +52,7 @@ fn shop(which: Shop) {
 }
 
 fn buy(which: Shop, item: Item) {
-    if !ask(ITEM_NOTES[item]) { return; }
+    if !wants_to_buy(item) { return; }
     if bag[item] == MOST {
         talk(SELLERS[which], BAG_IS_FULL[which]);
         return;
@@ -51,9 +60,81 @@ fn buy(which: Shop, item: Item) {
     if pay(ITEM_PRICE[item]) {
         play(CHEST);
         put_in_bag(item);
+        try_on(item);
     } else {
         talk(SELLERS[which], TOO_POOR[which]);
     }
+}
+
+// Says what an item is good for, and for whom.
+fn wants_to_buy(item: Item) -> bool {
+    open_box();
+    write(ITEM_NOTES[item]);
+    if ITEM_POWER[item] > 0 {
+        write_worth(item);
+    } else if bag[item] > 0 {
+        write(" You have ");
+        write_number(bag[item] as i32);
+        write(".");
+    }
+    let yes = yes_or_no_from(if ITEM_POWER[item] > 0 && gains_most(item) < 0 { 1 } else { 0 });
+    close_box();
+    yes
+}
+
+// What a weapon or an armor would change for each of the party.
+fn write_worth(item: Item) {
+    write(if ITEM_KIND[item] == Kind::Weapon { " Attack:" } else { " Defence:" });
+    for who in 0..party.size {
+        write(" ");
+        write(name_of(who));
+        write(" ");
+        if worn_instead(who, item) == item {
+            write("has one");
+        } else {
+            let more = more_with(who, item);
+            write(if more < 0 { "-" } else { "+" });
+            write_number(more.abs() as i32);
+            if would_lay_down_staff(who, item) { write(" (magic -4)"); }
+        }
+        write(if who + 1 == party.size { "." } else { "," });
+    }
+}
+
+// What a hero wears where the item would go.
+fn worn_instead(who: i16, item: Item) -> Item {
+    if ITEM_KIND[item] == Kind::Weapon { hero.weapon[who] } else { hero.armor[who] }
+}
+
+fn more_with(who: i16, item: Item) -> i16 { ITEM_POWER[item] - ITEM_POWER[worn_instead(who, item)] }
+
+// A mage needs the staff more than any blade.
+fn would_lay_down_staff(who: i16, item: Item) -> bool {
+    hero.job[who] == Job::Mage && worn_instead(who, item) == Item::Staff
+}
+
+// Who gains most from a weapon or an armor, or -1 if nobody does.
+fn gains_most(item: Item) -> i16 {
+    let mut best = -1;
+    for who in 0..party.size {
+        if is_guest(who) || would_lay_down_staff(who, item) || more_with(who, item) <= 0 { continue; }
+        if best < 0 || more_with(who, item) > more_with(best, item) { best = who; }
+    }
+    best
+}
+
+// Whoever gains most from what was just bought can wear it at once.
+fn try_on(item: Item) {
+    if ITEM_POWER[item] == 0 { return; }
+    let best = gains_most(item);
+    if best < 0 { return; }
+    open_box();
+    write("Shall ");
+    write(name_of(best));
+    write(" put it on at once?");
+    let yes = yes_or_no();
+    close_box();
+    if yes && equip(best, item) { play(DOOR); }
 }
 
 // A night's sleep.

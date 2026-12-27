@@ -113,7 +113,7 @@ fn stages_with_one_image_each_have_the_rooms_in_one_place() {
         packer.stage("LAND", &[], &ids[..1]).unwrap();
         packer.stage("SEA", &[], &ids[1..]).unwrap();
         let assets = packer.finish().unwrap().assets;
-        let stages: Vec<u64> = assets.streams.iter().map(|s| s.stages).collect();
+        let stages: Vec<u128> = assets.streams.iter().map(|s| s.stages).collect();
         assert_eq!(stages, [1, 2], "{}", target.title());
         assert_eq!(assets.sprites[0].frames, assets.sprites[1].frames);
         assert!(assets.has_valid_streams(target, 512));

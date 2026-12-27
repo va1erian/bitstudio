@@ -17,6 +17,8 @@ let CURSOR: tile = UI + 9;
 let MORE: tile = UI + 10;
 let BAR: tile = UI + 11;
 let PAPER: tile = UI + 14;
+// The dark behind an open door.
+let DOORWAY: tile = UI + 17;
 
 // How far lines are apart, and how high a window with so many of them is.
 let LINE: i16 = 2;
@@ -65,19 +67,21 @@ fn window(x: i16, y: i16, w: i16, h: i16) {
 }
 
 // The nine tiles of a window are at the beginning of `UI`, row by row. Two of
-// its corners are open beside its shadow; the menu has nothing to show there.
+// its corners are open beside its shadow; the menu and the dark have nothing to show there.
 fn frame(x: i16, y: i16, w: i16, h: i16) {
     let right = x + w - 1;
     let low = y + h - 1;
     put(x, y, UI);
     fill(x + 1, y, w - 2, 1, UI + 1);
-    put(right, y, if camping { UI + 15 } else { UI + 2 });
+    put(right, y, if corners_closed() { UI + 15 } else { UI + 2 });
     fill(x, y + 1, 1, h - 2, UI + 3);
     fill(right, y + 1, 1, h - 2, UI + 5);
-    put(x, low, if camping { UI + 16 } else { UI + 6 });
+    put(x, low, if corners_closed() { UI + 16 } else { UI + 6 });
     fill(x + 1, low, w - 2, 1, UI + 7);
     put(right, low, UI + 8);
 }
+
+fn corners_closed() -> bool { camping || dark_here.on && view == View::Explore }
 
 fn paper(x: i16, y: i16, w: i16, h: i16) {
     fill(x, y, w, h, PAPER);
@@ -88,6 +92,8 @@ let mut camping: bool = false;
 
 // Takes a window away and shows again what it hid.
 fn close(x: i16, y: i16, w: i16, h: i16) {
+    // What stands there stays until something else does, or the picture is dark.
+    if y >= BOX_Y && is_unpainted_below() { return; }
     if camping {
         draw_camp(x, y, w, h);
     } else if view == View::Explore {
@@ -185,16 +191,23 @@ fn write(words: text) {
 fn type_letter(code: u8) {
     front.write_letter(corner.x * 8 + pen.x, corner.y + pen.y, code);
     pen.x += letter_width(code);
-    if pen.fast { return; }
     pen.typed += 1;
+    if pen.fast {
+        // A whole line at once takes a Super Nintendo three frames, and in a fight others
+        // move meanwhile. Beside them it has time for so many letters in one.
+        if view == View::Fight && pen.typed & 3 == 0 { wait(1); }
+        return;
+    }
     if pen.typed & 3 == 0 { play(LETTER); }
     // Holding a button hurries the text.
-    if !pad.b && !pad.a || pen.typed & 3 == 0 { wait(1); }
+    if !pad.b && !pad.a && !pad.c || pen.typed & 3 == 0 { wait(1); }
 }
 
 fn write_number(value: i32) {
     let mut unit = 1 as i32;
-    while value / unit > 9 { unit *= 10; }
+    let mut width = letter_width(48);
+    while value / unit > 9 { unit *= 10; width += letter_width(48); }
+    if pen.x > pen.left * 8 && pen.x + width > pen.right * 8 { new_line(); }
     while unit > 0 {
         type_letter((value / unit % 10) as u8 + 48);
         unit /= 10;
@@ -205,7 +218,7 @@ fn write_number(value: i32) {
 fn read_on() {
     let mut time = 0 as u16;
     wait(4);
-    while !pad.pressed.a && !pad.pressed.b {
+    while !pad.pressed.a && !pad.pressed.b && !pad.pressed.c {
         let arrow = if time & 31 < 20 { MORE } else { PAPER };
         put(pen.right, pen.bottom - LINE, arrow);
         time += 1;
@@ -233,6 +246,10 @@ fn talk(name: text, words: text) {
 
 // ---- Choices ----
 
+// Whether the player has chosen something with C since this was last cleared. Only fights
+// and the first page of the menu make a difference between A and C.
+let mut picked_with_c: bool = false;
+
 // Lets the player choose one of `count` lines; -1 when they go back.
 fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
     pick_in_columns(x, y, count, first, count, 0)
@@ -245,20 +262,22 @@ fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16
         put_cursor(x, y, at, lines, wide, CURSOR);
         wait(1);
         let before = at;
-        if pad.pressed.down { at = if at + 1 == count { 0 } else { at + 1 }; }
-        if pad.pressed.up { at = if at == 0 { count - 1 } else { at - 1 }; }
-        if pad.pressed.right && at + lines < count { at += lines; }
-        if pad.pressed.left && at >= lines { at -= lines; }
+        if pressed_down() { at = if at + 1 == count { 0 } else { at + 1 }; }
+        if pressed_up() { at = if at == 0 { count - 1 } else { at - 1 }; }
+        if pressed_right() && at + lines < count { at += lines; }
+        if pressed_left() && at >= lines { at -= lines; }
         if at != before {
             put_cursor(x, y, before, lines, wide, PAPER);
             play(BLIP);
         }
-        if pad.pressed.a || pad.pressed.start {
+        let with_c = pressed_c() && (act.fight || camping);
+        if pressed_a() || pad.pressed.start || with_c {
+            if with_c { picked_with_c = true; }
             play(ACCEPT);
             wait(1);
             return at;
         }
-        if pad.pressed.b {
+        if pressed_b() {
             put_cursor(x, y, at, lines, wide, PAPER);
             play(CANCEL);
             wait(1);
@@ -280,12 +299,15 @@ fn ask(question: text) -> bool {
     yes
 }
 
-fn yes_or_no() -> bool {
+fn yes_or_no() -> bool { yes_or_no_from(0) }
+
+// The same with the hand at first at a line: 1 is No.
+fn yes_or_no_from(first: i16) -> bool {
     let y = BOX_Y - high(2);
     window(LEFT + 24, y, 8, high(2));
     label(LEFT + 27, y + 1, "Yes");
     label(LEFT + 27, y + 1 + LINE, "No");
-    let answer = pick(LEFT + 25, y + 1, 2, 0);
+    let answer = pick(LEFT + 25, y + 1, 2, first);
     close(LEFT + 24, y, 8, high(2));
     answer == 0
 }
@@ -299,20 +321,20 @@ fn fade_out() {
     if dark { return; }
     dark = true;
     for i in 0..8 {
-        screen.fade((14 - i * 2) as u8);
+        screen.fade((14 - i * 2).min(full_light()) as u8);
         wait(2);
     }
 }
 
 fn lights_on() {
     dark = false;
-    screen.fade(15);
+    screen.fade(full_light() as u8);
 }
 
 fn fade_in() {
     dark = false;
     for i in 0..8 {
-        screen.fade((i * 2 + 1) as u8);
+        screen.fade((i * 2 + 1).min(full_light()) as u8);
         wait(2);
     }
 }

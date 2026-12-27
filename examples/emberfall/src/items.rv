@@ -7,53 +7,62 @@ enum Item {
     Tunic, Mail,
     Key, Ember,
     Tonic, Bomb, Axe, Pike, Cloak, Plate, Letter, Deed,
+    // A step of weapon and armor for each city on the way: Brightholm, Low Harbour and Hearthrow.
+    Spear, MirrorMail, Sabre, PilotCoat, OldIce, WhiteCoat,
 }
 
 enum Kind { Useful, Weapon, Armor, Quest }
 
-let ITEMS: i16 = 21;
+let ITEMS: i16 = 27;
 
-let ITEM_NAMES: [text; 21] = [
+let ITEM_NAMES: [text; 27] = [
     "Nothing",
     "Herb", "Moon Dew", "Firepot", "Home Bell",
     "Dagger", "Staff", "Sword", "Emberblade",
     "Tunic", "Mail",
     "Iron Key", "The Ember",
     "Tonic", "Fire Jar", "War Axe", "Frost Pike", "Wolf Cloak", "Plate", "A Letter", "Boat Deed",
+    "Glass Spear", "Mirror Mail", "Sabre", "Pilot Coat", "Old Ice", "White Coat",
 ];
 
-let ITEM_NOTES: [text; 21] = [
+let ITEM_NOTES: [text; 27] = [
     "",
     "Heals about 20 health.", "Gives back 10 magic.", "Burns every foe.", "Rings you home to Emberfall.",
-    "A light blade.", "It helps the mind.", "Good steel.", "It glows like coal.",
+    "A light blade.", "It helps the mind.", "Good steel.", "Forged at a brazier.",
     "Better than nothing.", "Heavy, and worth it.",
     "It is cold and heavy.", "The living flame.",
     "Heals about 60 health.", "Burns every foe badly.", "Heavy as a door.", "Winter on a stick.",
     "Warm, and hard to bite through.", "The best that a smith can do.",
     "Signed with a white hand.", "The king's own boat is yours.",
+    "Do not drop it.", "Whoever strikes you sees themselves.", "It has settled many a contract.",
+    "It has many pockets, all of them wet.", "It was water, a hundred years ago.", "It is warm. Somebody meant well.",
 ];
 
-let ITEM_KIND: [Kind; 21] = [
+let ITEM_KIND: [Kind; 27] = [
     Kind::Quest,
     Kind::Useful, Kind::Useful, Kind::Useful, Kind::Useful,
     Kind::Weapon, Kind::Weapon, Kind::Weapon, Kind::Weapon,
     Kind::Armor, Kind::Armor,
     Kind::Quest, Kind::Quest,
     Kind::Useful, Kind::Useful, Kind::Weapon, Kind::Weapon, Kind::Armor, Kind::Armor, Kind::Quest, Kind::Quest,
+    Kind::Weapon, Kind::Armor, Kind::Weapon, Kind::Armor, Kind::Weapon, Kind::Armor,
 ];
 
 // The attack of a weapon and the defence of an armor.
-let ITEM_POWER: [i16; 21] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 9, 0, 0];
-let ITEM_PRICE: [i16; 21] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0, 24, 60, 140, 0, 45, 180, 0, 0];
+let ITEM_POWER: [i16; 27] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 8, 0, 0, 15, 9, 19, 11, 21, 12];
+let ITEM_PRICE: [i16; 27] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0, 24, 60, 140, 0, 45, 180, 0, 0, 260, 240, 520, 480, 0, 0];
 
 // How many of each the party carries, besides what the heroes wear.
-let mut bag: [u8; 21] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let mut bag: [u8; 27] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 // What an item or a spell is used on, by whom, and whether in a fight.
 struct Act {
     user: i16,
     target: i16,
     fight: bool,
+    // In a fight: whether an ember is in it, and whether luck helped.
+    hot: bool,
+    critical: bool,
 }
 let mut act = Act {};
 
@@ -72,35 +81,41 @@ fn take(item: Item) {
     if bag[item] > 0 { bag[item] -= 1; }
 }
 
-fn use_herb() {
-    let points = 16 + dice(2, 4);
-    mend(act.target, points);
+// Stoked, what heals one heals everyone.
+fn mend_with_item(points: i16) {
+    if !act.hot { mend(act.target, points); return; }
+    for who in 0..party.size { mend(who, points); }
 }
 
-fn use_tonic() {
-    let points = 52 + dice(3, 4);
-    mend(act.target, points);
-}
+fn use_herb() { mend_with_item(16 + dice(2, 4)); }
+
+fn use_tonic() { mend_with_item(52 + dice(3, 4)); }
 
 fn use_dew() {
-    hero.mp[act.target] = (hero.mp[act.target] + 10).min(hero.most_mp[act.target]);
     play(HEAL);
-    if act.fight { sparkle_hero(act.target); } else { say("The magic comes back."); }
+    for who in 0..party.size {
+        if who != act.target && !act.hot { continue; }
+        hero.mp[who] = (hero.mp[who] + 10).min(hero.most_mp[who]);
+        if act.fight { sparkle_hero(who); show_hero(who); }
+    }
+    if !act.fight { draw_summaries(); }
 }
 
-fn use_firepot() {
-    play(FLAME);
-    burn_all(10 + dice(2, 6));
-}
+fn use_firepot() { throw_fire(10 + dice(2, 6)); }
 
-fn use_bomb() {
+fn use_bomb() { throw_fire(26 + dice(3, 6)); }
+
+// Stoked, it burns twice as much.
+fn throw_fire(points: i16) {
     play(FLAME);
-    burn_all(26 + dice(3, 6));
+    burn_all(stoked(points));
 }
 
 fn use_bell() {
+    if guest_here { talk("Marn", "A bell? Down HERE? I want to see what is at the end. So do you."); put_in_bag(Item::Bell); return; }
+    if no_fires() { say("The bell makes no sound."); put_in_bag(Item::Bell); return; }
+    if alone >= 0 { say(if here == Area::Saloon { "A bell, in a full ballroom? Four people would ask for their coats." } else { "Not here. It would wake somebody." }); put_in_bag(Item::Bell); return; }
     say("The bell rings, and the world turns white...");
-    send_boat(Area::World);
     into_square();
 }
 
@@ -122,10 +137,21 @@ fn item_aims_at_hero(item: Item) -> bool {
     item == Item::Herb || item == Item::Dew || item == Item::Tonic
 }
 
+// Whom the hand points at first, when `user` has an item in it. What heals also wakes the fallen.
+fn first_for_item(item: Item, user: i16) -> i16 {
+    if item == Item::Dew { most_spent(user) } else { first_fallen(most_hurt(user)) }
+}
+
+// Whether an item would do nothing for a hero.
+fn is_wasted(item: Item, who: i16) -> bool {
+    if item == Item::Dew { hero.mp[who] == hero.most_mp[who] } else { hero.hp[who] == hero.most_hp[who] }
+}
+
 fn item_works(item: Item, fight: bool) -> bool {
     match item {
         Item::Herb | Item::Dew | Item::Tonic => true,
-        Item::Firepot | Item::Bomb => fight,
+        // Nobody has to waste one where nothing burns.
+        Item::Firepot | Item::Bomb => fight && !no_fires(),
         Item::Bell => !fight,
         _ => false,
     }

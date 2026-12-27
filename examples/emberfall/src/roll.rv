@@ -4,30 +4,76 @@ let DIE = tiles("gfx/dice.png");
 // The names of the stats are left of the columns.
 let COLUMN: i16 = LEFT + 12;
 
-// The night in which the dice fall.
-let NIGHT: gradient = gradient(0, color(0, 0, 24), 120, color(20, 20, 80), 223, color(80, 30, 110));
+// Where whoever is rolled stands, beside the columns, and how high they jump when it is done.
+let PORTRAIT_X: i16 = LEFT + 25;
+let PORTRAIT_Y: i16 = 4;
+let GLAD: [i16; 8] = [3, 6, 8, 9, 9, 8, 6, 3];
 
+// Behind the page is the picture of the title.
 fn make_party() {
     front.clear();
-    back.clear();
-    screen.gradient(NIGHT, 0);
     lights_on();
     open_sheet("Roll the dice!");
+    // Whoever stands there is before the paper.
+    front.fill(PORTRAIT_X, PORTRAIT_Y, 6, 4, PAPER);
     let mut happy = false;
     while !happy {
         party.size = 2;
-        roll_hero(0);
-        roll_hero(1);
-        happy = ask("Will you play with these two? (No rolls the dice again)");
+        for who in 0..2 { bring_in(who); }
+        happy = ask_about_sheet("Will you play with these two? Ten is middling. (No: roll again)");
+        if !happy { clear_stand(); }
     }
     fade_out();
+    clear_stand();
     front.clear();
+}
+
+// The hero marks time while the dice fall, and is glad when it is over.
+fn bring_in(who: i16) {
+    let look = (seat_look(who) * 7) as u8;
+    let e = spawn(
+        Pos { x: ((PORTRAIT_X + who * 3) * 8) as fix, y: (PORTRAIT_Y * 8) as fix },
+        Sprite { image: HEROES, frame: look },
+        Fighter { seat: who },
+    );
+    rolling = who;
+    roll_hero(who);
+    rolling = -1;
+    e[Sprite].frame = look;
+    play(EMBER_COMES);
+    for i in 0..8 {
+        e[Pos].y = (PORTRAIT_Y * 8 - GLAD[i]) as fix;
+        wait(2);
+    }
+    e[Pos].y = (PORTRAIT_Y * 8) as fix;
+}
+
+fn clear_stand() {
+    for (e: Entity, Fighter) { e.despawn(); }
+}
+
+// Who is being rolled, or -1.
+let mut rolling: i16 = -1;
+
+system mark_time if rolling >= 0 {
+    for (sprite: mut Sprite, fighter: Fighter) {
+        if fighter.seat == rolling { sprite.frame = (seat_look(rolling) * 7) as u8 + (screen.ticks >> 3 & 1) as u8; }
+    }
 }
 
 // The page that heroes are written on, with room for dice at its right.
 fn open_sheet(title: text) {
-    window(LEFT, 0, 32, 19);
+    window(LEFT, 0, 32, SHEET_HIGH);
     label(LEFT + 2, 1, title);
+}
+let SHEET_HIGH: i16 = 19;
+
+// A question about the page. The answers lie on its lower right corner, which is put back.
+fn ask_about_sheet(question: text) -> bool {
+    let yes = ask(question);
+    frame(LEFT, 0, 32, SHEET_HIGH);
+    paper(LEFT + 24, BOX_Y - high(2), 7, SHEET_HIGH - 1 - BOX_Y + high(2));
+    yes
 }
 
 fn roll_hero(who: i16) {
@@ -36,18 +82,18 @@ fn roll_hero(who: i16) {
 
 // Rolls one hero in the open window, in the column at `x`.
 fn roll_hero_at(who: i16, x: i16) {
-    paper(x, 3, 6, 15);
-    label(x, 3, HERO_NAMES[who]);
-    label(x, 5, JOB_NAMES[hero.job[who]]);
+    paper(x, 2, 6, 16);
+    label(x, 2, name_of(who));
+    label(x, 4, JOB_NAMES[hero.job[who]]);
     for i in 0..STATS {
-        label(LEFT + 2, 7 + i * LINE, STAT_NAMES[i]);
+        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[i]);
         let value = throw_dice(LEFT + 25);
         hero.stats[who * STATS + i] = value;
-        tally(x + 1, 7 + i * LINE, value as i32, 3);
+        tally(x + 1, 6 + i * LINE, value as i32, 3);
     }
     ready(who);
-    label(LEFT + 2, 17, "Health");
-    tally(x + 1, 17, hero.most_hp[who] as i32, 3);
+    label(LEFT + 2, 16, "Health");
+    tally(x + 1, 16, hero.most_hp[who] as i32, 3);
 }
 
 // Three dice tumble at `x` and stop one after the other.
@@ -67,10 +113,11 @@ fn throw_dice(x: i16) -> i16 {
     sum
 }
 
+// A die with `value` on it, or nothing if that is 0.
 fn draw_die(x: i16, y: i16, value: i16) {
-    let look = DIE + (value - 1) * 2;
+    let look = DIE + (if value == 0 { 12 as u16 } else { (value - 1) as u16 * 2 });
     put(x, y, look);
     put(x + 1, y, look + 1);
-    put(x, y + 1, look + 12);
-    put(x + 1, y + 1, look + 13);
+    put(x, y + 1, look + 14);
+    put(x + 1, y + 1, look + 15);
 }

@@ -1,0 +1,424 @@
+// The night of the ball: who does what, what one finds out about the safe, and the auction in
+// the middle. How the ushers look about is in `ball.rv`.
+//
+// Nothing here can go wrong for good. A hero with the wrong part gets rid of an usher as well as
+// one with the right part, only not in the way that was meant.
+
+// ---- Who does what ----
+
+let PART_NAMES: [text; 3] = ["Who dances with the guests?", "Who distracts the ushers?", "Who opens the safe?"];
+let PART_STATS: [Stat; 3] = [Stat::Agility, Stat::Luck, Stat::Mind];
+// What each hero says to each part: Bran, Lyra, Finn.
+let PART_WORDS: [text; 9] = [
+    "I have danced once. The horse was very patient.",
+    "There is a book about it. I have it here. It is late.",
+    "Is it like running away, but with music?",
+    "I am to tell them something that is not true? Could I write it down first?",
+    "I shall simply explain things to them. It usually works.",
+    "I can fall down. People come when somebody falls down.",
+    "It is not ours. I shall leave a note.",
+    "Three wheels and a hundred numbers. That is only a very short book.",
+    "I will ask it nicely.",
+];
+
+fn cast_parts() {
+    let mut happy = false;
+    while !happy {
+        let dances = pick_for(Part::Dance as i16, -1);
+        give_part(Part::Dance as i16, dances);
+        let distracts = pick_for(Part::Distract as i16, dances);
+        give_part(Part::Distract as i16, distracts);
+        give_part(Part::Safe as i16, SEATS - dances - distracts);
+        happy = ask("Is that how it shall be?");
+    }
+}
+
+fn give_part(part: i16, who: i16) {
+    ball.cast[part] = who;
+    talk(name_of(who), PART_WORDS[part * 3 + who]);
+}
+
+// Lets the player choose one of the heroes, but not the one who dances already.
+fn pick_for(part: i16, busy: i16) -> i16 {
+    let mut count = 0;
+    let mut best = 0;
+    let mut most = -1;
+    window(LEFT, 0, 32, high(4));
+    label(LEFT + 2, 1, PART_NAMES[part]);
+    for who in 0..SEATS {
+        if who == busy { continue; }
+        let y = 1 + LINE + count * LINE;
+        label(LEFT + 2, y, name_of(who));
+        let percent = chance(hero.die[who], stat(who, PART_STATS[part]));
+        label(LEFT + 7, y, chance_word(percent));
+        if percent > most { best = count; most = percent; }
+        lines[count] = who as u8;
+        count += 1;
+    }
+    let mut choice = -1;
+    while choice < 0 { choice = pick(LEFT + 1, 1 + LINE, count, best); }
+    close(LEFT, 0, 32, high(4));
+    lines[choice] as i16
+}
+
+// ---- The evening begins ----
+
+fn evening_begins() {
+    say("Music, candles, a hundred guests. An usher counts the invitations, and then the masks.");
+    talk("Usher", "Two masks. Then you are two! How modest. Whoever stands behind you I am sorry not to see.");
+    talk("Harbourmaster", "Welcome, welcome! Do admire my hats. One guards the harbour, one commands the fleet, one collects the dues.");
+    talk("Bran", "And the fourth?");
+    talk("Harbourmaster", "What an amusing man. I have only ever had three.");
+    first_dance();
+    say("Now nobody looks this way. Where an usher looks, the floor glimmers. One can cross that, but should not stay in it.");
+}
+
+let DANCES_WELL: [text; 3] = [
+    "Bran dances as he fights: he counts. By the second waltz the whole room counts along, aloud, and has never been so happy.",
+    "Lyra dances what is on page 40, with the footnotes. A baron asks her where one can buy the book. It is not for sale. It is late.",
+    "Finn dances as if somebody were shooting at him. By ten o'clock it is the fashion.",
+];
+let DANCES_BADLY: [text; 3] = [
+    "Bran bows, turns, and steps on an admiral. The admiral says that it was a pleasure. An usher has to carry him out.",
+    "Lyra dances page 40. The orchestra is on page 12. A baroness loses a shoe, an usher goes to look for it, and is not seen again tonight.",
+    "Finn turns once too often and holds on to a curtain. It was the one that holds the others. An usher is still somewhere inside.",
+];
+
+fn first_dance() {
+    let who = ball.cast[Part::Dance];
+    if trial_of(who, PART_STATS[Part::Dance], 0, "One waltz, with everybody looking") {
+        say(DANCES_WELL[who]);
+        hear_the_gossip();
+    } else {
+        say(DANCES_BADLY[who]);
+        ball.one_less = true;
+        for (e: Entity, usher: Usher) { if usher.number == 0 { e.despawn(); } }
+        close_all_eyes();
+        draw_area();
+    }
+    learn(300);
+}
+
+fn friend_who_dances() {
+    talk(name_of(ball.cast[Part::Dance]), match ball.cast[Part::Dance] {
+        0 => "One, two, three. One, two, three. Do not talk to me, I am at two.",
+        1 => "They all ask what I do. I say: fines. Now they think that I am in the government.",
+        _ => "They keep putting small food into my hand. I am never going home.",
+    });
+}
+
+fn friend_who_distracts() {
+    talk(name_of(ball.cast[Part::Distract]), match ball.cast[Part::Distract] {
+        0 => "I am standing here inconspicuously. Somebody has hung a coat on me.",
+        1 => "Tell me when you need me. I have prepared my topics, and a map.",
+        _ => "I am ready. When you are at a door that will not open, look sad. Then I come.",
+    });
+}
+
+fn dancer_speaks() {
+    say(match random(3) {
+        0 => "The mask looks right through you. 'There is a draught,' it says, and dances on.",
+        1 => "'I adore these evenings,' says the mask, to the place beside you. 'One meets nobody.'",
+        _ => "'Is somebody there?' asks the mask. 'No,' says its partner. 'How nice,' says the mask.",
+    });
+}
+
+fn madam_at_the_ball() {
+    talk("Harbourmaster", "I do not see you. If I saw you I should have to put on my first hat, and it does not go with this dress.");
+    if !is(Flag::WallKnown) { return; }
+    say("You say something about the wall, and ice. She smiles past you, at a lamp.");
+    talk("Harbourmaster", "The wall is my third hat. No, my first. One does wear oneself out so. Do try the small cakes.");
+}
+
+// ---- The ushers ----
+
+fn usher_speaks() {
+    if is(Flag::SafeOpen) { talk("Usher", "I have been told that you have left. I hope that you had a pleasant journey."); return; }
+    talk("Usher", "Excuse me, I cannot see you from here. Would you mind not being here somewhere else?");
+}
+
+let SHOWN_OUT: [text; 4] = [
+    "I am so sorry. Without a mask you are not here, and I should not like to talk to myself. This way out, please.",
+    "You again! That is, nobody again. How well you walk backwards. This way, please.",
+    "Madam says that you have a charming face, and to put it outside. Mind the step. You know the step.",
+    "We ushers have made a list of everybody whom we have shown out tonight. It is not a long list. May I have your autograph?",
+];
+
+fn caught() {
+    stand_still();
+    talk("Usher", SHOWN_OUT[ball.caught.min(3)]);
+    ball.caught += 1;
+    if ball.caught == 1 { say("The front door closes behind you, very softly. Around the corner another one is open. It smells of onions."); }
+    if ball.caught == TIRED_AFTER { say("In the kitchen somebody has put a chair for you. The ushers look a little tired."); }
+    if ball.caught == BLIND_AFTER { talk("Usher", "We have talked it over. From now on nobody sees you. It is easier for everyone, and we have our feet to think of."); }
+    in_by_the_kitchen();
+}
+
+fn password_please() {
+    let left = person_at(13, 10);
+    let right = person_at(14, 10);
+    talk("Usher", "The stairs are private. One has to know the word.");
+    if is(Flag::HeardPassword) && ask("Say 'carrot'?") {
+        talk("Usher", "'Carrot'! That one we have from the mountains. It is second hand, but still very good.");
+    } else {
+        say("You say the first thing that comes to your mind. It is: 'Please.'");
+        talk("Usher", "In all my years at this door nobody has thought of that.");
+    }
+    ball.stairs_open = true;
+    let_through(left, Dir::Left);
+    let_through(right, Dir::Right);
+}
+
+fn let_through(doorkeeper: Entity, dir: Dir) {
+    walk(doorkeeper, Dir::Down, 1);
+    walk(doorkeeper, dir, 1);
+    doorkeeper[Walk].dir = Dir::Down;
+    doorkeeper[Talk].what = usher_speaks;
+}
+
+// The two doors. While the ball goes on nobody leaves by them.
+fn leave_ball() {
+    if is_sneaking() {
+        talk("Usher", "The coats are handed out after the cake. The cake is at midnight. Midnight is when Madam says so.");
+        walk(leader, Dir::Up, 1);
+        return;
+    }
+    play(DOOR);
+    warp(Area::LowHarbour, 21, 17, Dir::Down);
+}
+
+// ---- What one finds out: the three wheels of the safe ----
+
+// One wheel more. The player hears that it was one, and how many there still are.
+fn know_a_wheel(wheel: Flag) {
+    set(wheel);
+    play(EMBER_COMES);
+    say(match secrets_known() {
+        1 => "Bran writes it down. One wheel of the safe, and two are missing.",
+        2 => "Bran writes it down. Two wheels of the safe, and one is missing.",
+        _ => "Bran writes it down. All three wheels! Now for the safe.",
+    });
+}
+
+fn hear_the_gossip() {
+    if is(Flag::SecretTalk) { return; }
+    say("In passing somebody whispers: the last wheel of Madam's safe is her age. She tells everybody that she is 49.");
+    know_a_wheel(Flag::SecretTalk);
+}
+
+// He has eaten in the kitchen since nine o'clock, as he cannot dance.
+fn admiral_in_the_kitchen() {
+    if is(Flag::SecretTalk) {
+        talk("Admiral", "I am not here, either! Isn't it comfortable? Take a spoon. The soup is cold, but nobody watches one eat it.");
+        return;
+    }
+    talk("Admiral", "Hush! I am hiding from a waltz. Take a spoon. You hide too, I see. From whom? No, do not tell me!");
+    talk("Admiral", "I shall tell you something instead. We were engaged once, Madam and I. She used my birthday for the safe. Later she took her own age.");
+    talk("Admiral", "Forty-nine. She has been 49 since I have known her. It is the last wheel.");
+    know_a_wheel(Flag::SecretTalk);
+}
+
+fn hat_rack() { say("Hats, and hats below them. The labels say who has which. Three are Madam's, and are not here. She has them on."); }
+
+fn fourth_hat() {
+    say("Behind all others hangs a small grey one. It has no label. Somebody has worn it often, and has never spoken of it.");
+    if is(Flag::SecretHat) { say("In its lining stands: First wheel, 4."); return; }
+    say("In the lining is a slip of paper: First wheel, 4. Do not forget that you do not have this hat.");
+    know_a_wheel(Flag::SecretHat);
+}
+
+fn coat_behind_the_screen() {
+    if is(Flag::ChestSaloon) { say("A screen, and behind it a puddle."); return; }
+    set(Flag::ChestSaloon);
+    say("Behind the screen hangs a coat of which nobody wants to know anything. A pilot has worn it, and then the sea has.");
+    give(Item::PilotCoat);
+}
+
+fn log_book() {
+    if is(Flag::SecretNumber) { say("The book of the wall. The bookmark is still at page 31."); return; }
+    say("The book of the wall: a page for each year, and who has repaired what. For twenty years there is nothing in it.");
+    say("On page 31 is a bookmark, and in the margin, in her hand: Second wheel. Nobody will ever look here again.");
+    know_a_wheel(Flag::SecretNumber);
+}
+
+fn portrait_books() { say("The Art of the Compliment, in nine volumes. The ninth is about how to stop. It has never been opened."); }
+fn buffet() { say("Small cakes with small flags on them. Everything here fell off a ship, the cook too. He does not complain."); }
+fn helm_table() { say("The wheel of a ship, with a glass plate on it. Rook keeps the bank here on other evenings. The dice are glued on."); }
+fn ball_stove() { say("Soup for a hundred. The fire below it shines beautifully, and the soup has frozen at the edge."); }
+fn onions() { say("A basin of onions, peeled. The cook has cried, and signed it: With compliments."); }
+fn madams_globe() { say("A globe. Where the north is, somebody has worn it off with a finger."); }
+
+fn madams_desk() {
+    if is(Flag::SafeOpen) { say("Her desk. The blotter says the same thing over and over, backwards: Thank you for your letter."); }
+    else { say("Fourteen letters, in a beautiful hand, about a wall. They have been opened, and answered, and tied up with a ribbon."); }
+}
+
+// ---- The auction ----
+
+let LOT_LINES: [text; 3] = ["Fifty more", "Two hundred more", "Let him have it"];
+
+fn auction() {
+    let gentleman = person_at(14, 5);
+    leader[Walk].dir = Dir::Up;
+    say("A gallery, a dozen chairs, and a man on a box. It is too late to go back: he has seen you, and he is delighted.");
+    talk("Rook", "A second bidder! At last. With one it is not an auction, it is a shop. Take this mask. Take this number. Sit up straight.");
+    talk("Rook", "Lot seven! A box. It is locked, nobody knows what is in it, and it was found on a sledge. The gentleman offers one hundred.");
+    say("In front of you stands somebody in a good coat, with one white glove. He does not turn round. He bows a little, to nobody.");
+    let yours = bid();
+    set(Flag::AuctionHeld);
+    // Upstairs, every place that acts when one steps on it has led here.
+    for (e: Entity, at: At, Tread) { if at.row < 10 { e.despawn(); } }
+    if yours { won_the_box(); } else { talk("Rook", "Sold! To the gentleman!"); }
+    let who = name_of(alone);
+    gentleman[Walk].dir = turned(leader[Walk].dir);
+    if yours { talk("Gentleman", "I congratulate you. It is rare that somebody wants a thing so much that they stop counting."); }
+    else { talk("Gentleman", "You looked at it longer than I did. Please, take it. One should have what one looks at."); }
+    talk(who, "I cannot pay that.");
+    talk("Gentleman", "I know. That is quite all right. You may owe it to me. I shall make a note, and so will you. I like that about you.");
+    owe(Debt::Glove);
+    say("The box is not heavy. In it lies a white glove, for the other hand. It has never been worn.");
+    talk("Gentleman", "I never had a use for that one. Forgive me, I have to catch a ship. You have not got a light? No. Not yet.");
+    walk(gentleman, Dir::Down, 1);
+    vanish(gentleman);
+    learn(400);
+}
+
+// The third time he offers just what the party has. So whoever goes on bids gold that they do
+// not have, and he knows it.
+fn bid() -> bool {
+    let mut his = 100 as i32;
+    for round in 0..4 {
+        let more = pick_a_bid(his);
+        if more == 0 { return false; }
+        let yours = his + more as i32;
+        if yours > party.gold {
+            if yours > party.gold + 50 { talk("Rook", "I hear... oh. Oh! That is a great deal. That is more than a great deal."); }
+            say("The gentleman turns his head. He looks at your purse, and then at you, for quite a while. Then he lifts his hat.");
+            talk("Gentleman", "Then I must give way.");
+            return true;
+        }
+        his = if round == 0 { yours + 50 } else { party.gold.max(yours + 10) };
+        if round == 0 { talk("Gentleman", "And fifty."); }
+        else { say("He looks at your pocket for a moment. Then he offers exactly as much as is in it."); }
+    }
+    true
+}
+
+// How much the player offers above his bid; 0 to let him have it.
+fn pick_a_bid(his: i32) -> i16 {
+    window(LEFT, 0, 24, high(5));
+    label(LEFT + 2, 1, "He offers");
+    tally(LEFT + 16, 1, his, 6);
+    label(LEFT + 2, 1 + LINE, "You have");
+    tally(LEFT + 16, 1 + LINE, party.gold, 6);
+    for i in 0..3 { label(LEFT + 3, 1 + LINE * (i + 2), LOT_LINES[i]); }
+    let choice = pick(LEFT + 1, 1 + LINE * 2, 3, 0);
+    close(LEFT, 0, 24, high(5));
+    match choice { 0 => 50, 1 => 200, _ => 0 }
+}
+
+fn won_the_box() {
+    talk("Rook", "Going once. Going twice. Sold! To nobody, for more than they have! I love this house.");
+    let deposit = party.gold.min(50);
+    party.gold -= deposit;
+    talk("Rook", "A small deposit, for the room. Fifty, or what you have there. The rest is between you and the gentleman.");
+}
+
+fn rook_upstairs() {
+    if is(Flag::SafeOpen) { talk("Rook", "Upstairs, on the left. She is waiting, and she has taken off her shoes. My money is on you. A little of it."); return; }
+    talk("Rook", "I have seen nobody, and they went to the left. The usher at that door cannot be bribed. I have tried. He can be surprised.");
+}
+
+fn guest_on_a_chair() {
+    say("'I bid by accident once,' whispers the mask. 'Since then I have a lighthouse. One does not dare to scratch one's nose.'");
+}
+
+// ---- The door of the office ----
+
+let DISTRACTS_WELL: [text; 3] = [
+    "Bran opens his notebook, and asks him whether he owes anybody anything. The usher thinks about it. Then he turns pale, and goes to see his sister.",
+    "Lyra asks him the way to the library. There is none. She tells him what he has missed. He follows her down the stairs, to hear how it ends.",
+    "Finn tells him that there is a deer in the cloakroom. 'A real one?' asks the usher, very quietly. He has always wanted to see one.",
+];
+let DISTRACTS_BADLY: [text; 3] = [
+    "Bran means to say that there is a fire. He cannot. 'There is no fire,' he says. 'Not anywhere. Nothing burns.' The usher runs for a bucket.",
+    "Lyra sets a curtain on fire, to be quite sure. It shines, and does not burn. The usher begs its pardon, and goes to find it a chair.",
+    "Finn faints. He does it well, and on top of the usher. Two others carry them both downstairs, and compliment them on the landing.",
+];
+
+fn office_is_closed() {
+    let usher_here = who;
+    talk("Usher", "The office is closed. I do not see you, but I am standing in a door, and you will have noticed that it is full.");
+    say("You look sad, as agreed. Somebody comes up the stairs.");
+    let part = ball.cast[Part::Distract];
+    let friend_here = place_friend(13, 7, Part::Distract as i16);
+    walk(friend_here, Dir::Up, 1);
+    walk(friend_here, Dir::Left, 3);
+    let works = trial_of(part, PART_STATS[Part::Distract], 0, "Get him away from that door");
+    say(if works { DISTRACTS_WELL[part] } else { DISTRACTS_BADLY[part] });
+    if works { let_something_slip(); }
+    vanish(usher_here);
+    walk(friend_here, Dir::Right, 3);
+    vanish(friend_here);
+    ball.office_open = true;
+    learn(300);
+}
+
+// An usher who talks says something that he should not.
+fn let_something_slip() {
+    if !is(Flag::SecretNumber) {
+        say("On his way he says that Madam always reads page 31 before she goes to the safe, and that it must be a very good page.");
+        know_a_wheel(Flag::SecretNumber);
+    } else if !is(Flag::SecretHat) {
+        say("On his way he says that Madam looks into a small grey hat, each time, and says 'four'. She has only three.");
+        know_a_wheel(Flag::SecretHat);
+    } else {
+        hear_the_gossip();
+    }
+}
+
+// ---- The safe ----
+
+fn secrets_known() -> i16 { is(Flag::SecretHat) as i16 + is(Flag::SecretNumber) as i16 + is(Flag::SecretTalk) as i16 }
+
+// Each wheel that one knows is worth so much of Mind, and each attempt a little less.
+let WHEEL_HELPS: i16 = 3;
+let ATTEMPT_HELPS: i16 = 2;
+
+fn safe() {
+    if is(Flag::SafeOpen) { say("An empty safe, and a slip: Regrets. One of the ushers has a sense of humour."); return; }
+    let known = secrets_known();
+    if known == 0 {
+        say("A safe with three wheels, and a hundred numbers on each. Without at least one of them this would take until spring.");
+        say("Somebody must have written one down. In a hat, in a book, or on the tip of a tongue.");
+        return;
+    }
+    if known == 3 { say("Four. Thirty-one. Forty-nine. The door opens as if it had waited for somebody to ask."); }
+    else {
+        say(if known == 2 { "Two of the three wheels are easy. For the last one there is only listening." }
+            else { "One of the three wheels is easy. For the others there is only listening." });
+        if !trial_of(alone, PART_STATS[Part::Safe], known * WHEEL_HELPS + ball.tries * ATTEMPT_HELPS, "Listen to the wheels") {
+            ball.tries += 1;
+            say("Clack. It was not a loud clack. But the music had just stopped.");
+            talk("Usher", "A guest who is not here has touched something that is not there. This way, please. The wheel may stay as it is, we never touch it.");
+            in_by_the_kitchen();
+            return;
+        }
+        say("Click. Click. Something sighs, and the door opens.");
+    }
+    open_the_safe();
+}
+
+fn open_the_safe() {
+    set(Flag::SafeOpen);
+    play(CHEST);
+    say("Four hatboxes, an ice-cold purse, and a book in good black leather. On it is a name in small gold letters: A. Vail. Receipts.");
+    learn(760);
+    say("Behind you somebody turns up the lamp.");
+    fade_out();
+    alone = -1;
+    close_all_eyes();
+    enter_area(Area::Saloon, 4, 4, Dir::Right);
+    fade_in();
+    run(madam_comes_in);
+}
