@@ -88,6 +88,13 @@ hal_end_frame:
 .first_colour:
     jsr show_first_colour
 ; end if
+    ; Most often all rows went up while the colours waited, and looking through all
+    ; 64 again for nothing takes a dozen lines of the program's time.
+    move.l (rt_dirty_front).w,d0
+    or.l (rt_dirty_back).w,d0
+    bne .rows
+    move.w #VDP_SHOW,(VDP_CTRL).l
+    bra .pads
 .rows:
     move.w #ROWS_END,d5                 ; until the picture starts
     move.w #VDP_SHOW,(VDP_CTRL).l       ; loading a stage turned it off
@@ -155,10 +162,6 @@ dma:
 upload_rows:
     move.w (rt_row_next).w,d0           ; row
     clr.w (rt_row_next).w
-    ; Looking at all 64 takes a dozen lines of time, which the program can use.
-    move.l (rt_dirty_front).w,d1
-    or.l (rt_dirty_back).w,d1
-    beq .none
     moveq #64,d6                        ; rows still to look at
 .scan:
     move.l (rt_dirty_front).w,d7
@@ -247,7 +250,6 @@ upload_rows:
     andi.w #63,d0
     tst.w d6
     bne .scan
-.none:
     rts
 .late:
     move.w d0,(rt_row_next).w
