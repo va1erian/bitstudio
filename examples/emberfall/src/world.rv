@@ -78,17 +78,17 @@ let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
 // The captain leaves the gate when the flame is back, and its fire takes the room.
-let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
+let IN_VILLAGE = stage(VILLAGE, DARK, HEROES, VILLAGE_FOLK, CAPTAIN);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, HALVARD, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
-let ON_GATE_ROAD = stage(GATE_ROAD, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let ON_EAST_ROAD = stage(EAST_ROAD, HEROES, THINGS, DIE);
-let AT_RUINS = stage(RUINS, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let ON_GATE_ROAD = stage(GATE_ROAD, DARK, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_EAST_ROAD = stage(EAST_ROAD, DARK, HEROES, THINGS, GLIMMER, DIE);
+let AT_RUINS = stage(RUINS, DARK, HEROES, BANDIT, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
 let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
@@ -312,11 +312,8 @@ fn place_party(x: i16, y: i16, dir: Dir) {
     }
 }
 
-// Which of the heroes walks about without the others, or -1.
-let mut alone: i16 = -1;
-
 fn place_hero(seat: i16, x: i16, y: i16, dir: Dir) -> Entity {
-    let e = person(if guest_here { HEROES_MARN } else { HEROES }, 0, x, y, dir, none);
+    let e = person(if marn_is_here() { HEROES_MARN } else { HEROES }, 0, x, y, dir, none);
     e[Person].look = (seat_look(seat) * 7) as u8;
     e[Person].steps = 2;
     e.remove(Solid);
@@ -345,6 +342,7 @@ fn seat_look(seat: i16) -> i16 {
 
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
+    look_at_night();
     screen.stage(area_stage());
     screen.backdrop(color(0, 0, 0));
     open_sky();
@@ -365,17 +363,19 @@ fn play_song() {
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
+    if no_fires() { return NIGHT_SONG; }
     if here == Area::House && house >= OSTER_HOUSES { MOUNTAIN_SONG }
     else if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
 
 // What is in video memory here. The houses from `DEN_HOUSES` on have other people.
 fn area_stage() -> stage {
+    if moonlit || is_at_dark_landing() { return night_stage(); }
     if here == Area::House && house >= OSTER_HOUSES { return oster_house_stage(); }
     if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
     if here == Area::Parlour { return parlour_stage(); }
     if here == Area::LampHouse && is(Flag::OrsolaUp) { return IN_FREE_LAMP_HOUSE; }
-    if here == Area::Village && is(Flag::FlameBack) { return IN_LIT_VILLAGE; }
+    if here == Area::Village && is(Flag::FlameBack) && !no_fires() { return IN_LIT_VILLAGE; }
     AREA_STAGES[here]
 }
 
@@ -408,7 +408,10 @@ let AREA_SHEETS: [tiles; 27] = [
     SLAG_ROAD, OSTER, MINE, LOW_HARBOUR, CABIN, SALOON,
 ];
 
-fn area_tile(cell: i16) -> tile { AREA_SHEETS[here].at(cell) }
+// The tiles that are shown here: by night they have other colours.
+fn sheet_here() -> tiles { if moonlit { night_sheet() } else { AREA_SHEETS[here] } }
+
+fn area_tile(cell: i16) -> tile { sheet_here().at(cell) }
 
 fn draw_area() {
     back.clear();
@@ -430,6 +433,7 @@ fn draw_cell(x: i16, y: i16) {
 }
 
 fn draw_top(x: i16, y: i16, cell: i16) {
+    if dark_here.on && darkened(x, y) { return; }
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.
     if ray >= 0 { front.put(x, y, if here == Area::Saloon { GAZE.at(ray) } else { BEAM.at(ray) }); return; }

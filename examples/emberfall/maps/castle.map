@@ -65,7 +65,7 @@ map 58 60
 thing save_crystal 64 400 number=4
 thing way 208 464 to=out_of_castle wide=3
 thing king_on_his_throne 224 96
-thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::FlameBack
+thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::FlameBack until=Flag::FiresOut
 thing someone 192 400 look=CASTLE_FOLK row=2 says=steward
 thing someone 192 272 look=CASTLE_FOLK row=3 says=hall_guard
 thing someone 256 272 look=CASTLE_FOLK row=3 says=other_hall_guard
@@ -99,4 +99,7 @@ thing sight 80 400 says=guest_bed wide=2
 thing sight 336 384 says=armour
 thing sight 432 384 says=armour
 thing sight 384 368 says=weapons
-thing object 128 256 look=DRAPED says=covered_portrait
+thing object 128 256 look=DRAPED says=covered_portrait until=Flag::ClothOff
+thing object 128 256 look=DRAPED says=grandfather frame=1 after=Flag::ClothOff
+thing by_night 144 272 look=CASTLE_FOLK row=0 says=king_and_the_cloth after=Flag::GateHeld
+thing someone 192 144 look=CASTLE_FOLK row=1 says=captain_at_court after=Flag::Relit

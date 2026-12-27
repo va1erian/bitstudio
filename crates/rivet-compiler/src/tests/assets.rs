@@ -47,7 +47,7 @@ fn a_constructor_anywhere_else_is_refused() {
     }
     let source = "fn f() { let a = map(\"a.map\"); }";
     let problems = try_compile(source, Target::Pc).expect_err("it has a problem");
-    let span = problems[0].span;
+    let span = problems[0].at.span().unwrap();
     assert_eq!(&source[span.start as usize..][..3], "map");
 }
 
@@ -85,7 +85,7 @@ fn manifest(set: impl FnOnce(&mut Options), source: &str) -> Vec<Diagnostic> {
     let mut options = options(Target::Pc);
     set(&mut options);
     let problems = try_with(source, &options).expect_err("it has a problem");
-    let there = |p: &Diagnostic| p.span.file == MANIFEST_FILE;
+    let there = |p: &Diagnostic| p.at.span().is_some_and(|s| s.file == MANIFEST_FILE);
     assert!(problems.iter().all(there), "{problems:?}");
     problems
 }

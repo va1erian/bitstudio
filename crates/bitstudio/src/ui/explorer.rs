@@ -96,6 +96,11 @@ impl Studio {
 
     /// Opens a file of the project with the editor for its kind.
     pub(super) fn open_file(&mut self, name: &str, ui: &Ui<Msg>) {
+        self.open_file_at(name, None, ui);
+    }
+
+    /// Opens a file of the project and, in a map, shows the thing on `line`.
+    pub(super) fn open_file_at(&mut self, name: &str, line: Option<usize>, ui: &Ui<Msg>) {
         let kind = FileKind::of(name);
         if kind == FileKind::Text {
             self.open_text(name);
@@ -115,6 +120,7 @@ impl Studio {
             project: project.root().to_owned(),
             name: name.to_owned(),
             target: self.target(),
+            line,
             saved: Arc::new(move || {
                 let _ = proxy.send(Msg::AssetSaved);
             }),

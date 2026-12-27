@@ -100,7 +100,7 @@ fn place_fighter(i: i16) {
     stances.hero_reels[i] = 0;
     spawn(
         Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
-        Sprite { image: if guest_here { FIGHTERS_MARN } else { FIGHTERS } },
+        Sprite { image: if siege.on { FIGHTERS_YSRA } else if guest_here { FIGHTERS_MARN } else { FIGHTERS } },
         Depth { feet: 32 },
         Fighter { seat: i },
     );

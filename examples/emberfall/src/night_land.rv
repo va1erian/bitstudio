@@ -1,0 +1,111 @@
+// The land without any fire: from the end of chapter 7 until the brazier of Emberfall is lit
+// again. The pictures are those of the day in other colours, so they share their tiles.
+//
+// Who goes where that night is in `story_night.rv`; what the lantern does is in `lantern.rv`.
+
+let NIGHT_VILLAGE = tiles("gfx/night_village.png");
+let NIGHT_GATE_ROAD = tiles("gfx/night_gate_road.png");
+// The shore, the mountains and the meadow of the siege have their colours of the day until the
+// packer shares the tiles of recoloured sheets (issue 108): each would be stored twice.
+// Finn's father.
+let HALVARD = image("gfx/halvard.png", 24, 32);
+// A flame on a candle.
+let CANDLE = image("gfx/candle.png", 8, 16);
+// Steps in the snow.
+let TRACKS = image("gfx/tracks.png", 16, 16);
+
+let VILLAGE_AT_NIGHT = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
+let GATE_ROAD_AT_NIGHT = stage(NIGHT_GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let LANDING_AT_NIGHT = stage(SHORE, HEROES, VAIL, THINGS);
+// With the lantern the areas have the stages of the day, but for this one: Mister Vail is there
+// only that night.
+let LANDING_BY_LANTERN = stage(SHORE, DARK, HEROES, VAIL, THINGS);
+let MOUNTAINS_AT_NIGHT = stage(MOUNTAINS, HEROES, HALVARD, TRACKS, GLIMMER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
+
+// Whether this area is shown so. The lantern brings the colours of the day with it, as far as it
+// reaches: then the stage is that of the day, which has `DARK` for what is beyond.
+let mut moonlit: bool = false;
+
+// Whether the line of people with candles stands in the square, and it is not day yet.
+let mut in_line: bool = false;
+let IN_LINE = stage(NIGHT_VILLAGE, HEROES, VILLAGE_FOLK, CANDLE, FIRE);
+
+// Before an area is drawn, with the leader in it.
+fn look_at_night() {
+    moonlit = is_moonlit_here();
+    look_at_lantern();
+    look_for_dark();
+}
+
+fn is_moonlit_here() -> bool {
+    if in_line { return true; }
+    if !no_fires() || carries_lantern() || dark_scene { return false; }
+    match here {
+        Area::Village | Area::GateRoad | Area::Landing | Area::LandingLow | Area::Mountains => true,
+        _ => false,
+    }
+}
+
+// Mister Vail is there only that night.
+fn is_at_dark_landing() -> bool { no_fires() && (here == Area::Landing || here == Area::LandingLow) }
+
+fn night_stage() -> stage {
+    if in_line { return IN_LINE; }
+    match here {
+        Area::Village => VILLAGE_AT_NIGHT,
+        Area::GateRoad => GATE_ROAD_AT_NIGHT,
+        Area::Mountains => MOUNTAINS_AT_NIGHT,
+        _ => if carries_lantern() { LANDING_BY_LANTERN } else { LANDING_AT_NIGHT },
+    }
+}
+
+fn night_sheet() -> tiles {
+    match here {
+        Area::Village => NIGHT_VILLAGE,
+        Area::GateRoad => NIGHT_GATE_ROAD,
+        Area::Mountains => MOUNTAINS,
+        _ => SHORE,
+    }
+}
+
+// ---- Rooms ----
+
+let FULL_LIGHT: i16 = 15;
+// What is left of the light in a room. Windows get as dark, and still have to be read.
+let ROOM_LIGHT: i16 = 10;
+
+// How bright the screen is at most.
+fn full_light() -> i16 {
+    if no_fires() && (here == Area::House || here == Area::Castle) { ROOM_LIGHT } else { FULL_LIGHT }
+}
+
+// ---- Who can go where ----
+
+// Each of the three has a part of the world to themselves that night, and nobody gets lost.
+fn is_open_tonight(area: Area) -> bool {
+    if alone >= 0 {
+        return match alone {
+            0 => area == Area::Village || is(Flag::GateHeld) && (area == Area::Castle || area == Area::House),
+            1 => area == Area::Castle,
+            _ => area == Area::Mountains,
+        };
+    }
+    match area {
+        Area::Village | Area::GateRoad | Area::Landing | Area::LandingLow => true,
+        Area::House => !carries_lantern(),
+        Area::TollBridge | Area::EastRoad => carries_lantern(),
+        Area::OldShrine => carries_lantern() || dark_scene,
+        _ => false,
+    }
+}
+
+// Why not, and one step back.
+fn stay_here() {
+    say(match alone {
+        0 => "Bran does not leave the gate. Not tonight.",
+        1 => "She is not done here.",
+        2 => "The tracks go the other way.",
+        _ => if carries_lantern() { "The lantern is on its way home. That is not the way." } else { "Not tonight. First home." },
+    });
+    walk_party(turned(leader[Walk].dir));
+}

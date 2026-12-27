@@ -138,7 +138,7 @@ fn after_the_engine() {
 
 // Up to the infirmary. Finn is not among the party yet, but sits there in his shirt.
 fn leave_the_mine() {
-    finn_returns();
+    guest_leaves();
     heal_party();
     party.size = SEATS - 1;
     house = INFIRMARY;

@@ -161,7 +161,7 @@ fn marn_keeps_up_and_finn_misses_nothing() {
         log(can_rise(GUEST_SEAT) as i32);
         for i in 0..4 { rise(0, Stat::Might); rise(1, Stat::Mind); }
         marn_keeps_up(); log((hero.level[GUEST_SEAT] == hero.level[0]) as i32);
-        finn_returns(); log(hero.xp[GUEST_SEAT]);",
+        guest_leaves(); log(hero.xp[GUEST_SEAT]);",
         3,
     );
     assert_eq!(told, [0, 1, 5000]);

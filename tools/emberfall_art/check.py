@@ -12,6 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
+from moonlight import moonlit
 from palettes import (AURORA, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR,
                       HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON, SCALES, SKY, SLAG,
                       STONE, TOWN, UI, WILDS, WOODS)
@@ -24,6 +25,12 @@ WITH_MARN = ["fighters_marn", *PARTY[1:]]
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {
     "gate road": (["gate_road", "heroes", "things", *SAVES], [LAND, TOWN]),
+    # The same without any fire, and what is there only then.
+    "night gate road": (["night_gate_road", "heroes", "things", *SAVES], [moonlit(LAND), moonlit(TOWN)]),
+    "night landing": (["night_shore", "heroes", "vail", "things"], [moonlit(LAND), moonlit(TOWN)]),
+    "night village": (["night_village", "heroes", "village_folk", "captain", "candle"], [moonlit(LAND), moonlit(TOWN)]),
+    "night mountains": (["night_mountains", "heroes", "halvard", "tracks", "glimmer", "things", *SAVES], [moonlit(LAND), moonlit(TOWN)]),
+    "night meadow": (["night_meadow", "wolf", "boar", "shade", "ash", "fighters_ysra", *PARTY], [moonlit(EVENING), BEASTS]),
     "east road": (["east_road", "heroes", "things"], [LAND, TOWN]),
     "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
     "landing": (["shore", "heroes", "den_folk", "things"], [LAND, TOWN]),

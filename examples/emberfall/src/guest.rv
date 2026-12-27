@@ -1,10 +1,14 @@
-// A guest: Red Marn rides along for a while in place of Finn, who stays behind.
+// A guest: Red Marn rides along for a while in place of Finn, who stays behind; and the captain
+// of the guard holds the gate in place of Lyra, for one night: see `siege.rv`.
 //
-// Fights, trials and menus know nothing of it. She gets the seat of Finn in every list, and
-// what he was waits in `absent` until the two change places again.
+// Fights, trials and menus know nothing of it. A guest gets the seat of the other in every
+// list, and what they were waits in `absent` until the two change places again.
 
-// Whose seat is lent out.
+// Whose seat Marn has.
 let GUEST_SEAT: i16 = 2;
+
+// Whose seat is lent out. Nobody saves during the siege, so `siege.on` can tell.
+fn lent_seat() -> i16 { if siege.on { YSRA_SEAT } else { GUEST_SEAT } }
 
 struct Absent {
     level: i16 = 1,
@@ -20,37 +24,40 @@ let mut absent = Absent {};
 let mut leaving = Absent {};
 let mut guest_here = false;
 
-fn is_guest(who: i16) -> bool { guest_here && who == GUEST_SEAT }
+fn marn_is_here() -> bool { guest_here && !siege.on }
 
-fn name_of(who: i16) -> text { if is_guest(who) { "Marn" } else { HERO_NAMES[who] } }
+fn is_guest(who: i16) -> bool { guest_here && who == lent_seat() }
+
+fn name_of(who: i16) -> text { if !is_guest(who) { HERO_NAMES[who] } else if siege.on { "Ysra" } else { "Marn" } }
 
 fn trade_of(who: i16) -> text { if is_guest(who) { "Bandit" } else { JOB_NAMES[hero.job[who]] } }
 
 // The two change places.
 fn trade_seats() {
-    leaving.level = hero.level[GUEST_SEAT];
-    leaving.xp = hero.xp[GUEST_SEAT];
-    leaving.hp = hero.hp[GUEST_SEAT];
-    leaving.most_hp = hero.most_hp[GUEST_SEAT];
-    leaving.mp = hero.mp[GUEST_SEAT];
-    leaving.most_mp = hero.most_mp[GUEST_SEAT];
-    leaving.weapon = hero.weapon[GUEST_SEAT];
-    leaving.armor = hero.armor[GUEST_SEAT];
-    leaving.die = hero.die[GUEST_SEAT];
+    let seat = lent_seat();
+    leaving.level = hero.level[seat];
+    leaving.xp = hero.xp[seat];
+    leaving.hp = hero.hp[seat];
+    leaving.most_hp = hero.most_hp[seat];
+    leaving.mp = hero.mp[seat];
+    leaving.most_mp = hero.most_mp[seat];
+    leaving.weapon = hero.weapon[seat];
+    leaving.armor = hero.armor[seat];
+    leaving.die = hero.die[seat];
     for i in 0..STATS {
-        let number = hero.stats[GUEST_SEAT * STATS + i];
-        hero.stats[GUEST_SEAT * STATS + i] = absent.stats[i];
+        let number = hero.stats[seat * STATS + i];
+        hero.stats[seat * STATS + i] = absent.stats[i];
         absent.stats[i] = number;
     }
-    hero.level[GUEST_SEAT] = absent.level;
-    hero.xp[GUEST_SEAT] = absent.xp;
-    hero.hp[GUEST_SEAT] = absent.hp;
-    hero.most_hp[GUEST_SEAT] = absent.most_hp;
-    hero.mp[GUEST_SEAT] = absent.mp;
-    hero.most_mp[GUEST_SEAT] = absent.most_mp;
-    hero.weapon[GUEST_SEAT] = absent.weapon;
-    hero.armor[GUEST_SEAT] = absent.armor;
-    hero.die[GUEST_SEAT] = absent.die;
+    hero.level[seat] = absent.level;
+    hero.xp[seat] = absent.xp;
+    hero.hp[seat] = absent.hp;
+    hero.most_hp[seat] = absent.most_hp;
+    hero.mp[seat] = absent.mp;
+    hero.most_mp[seat] = absent.most_mp;
+    hero.weapon[seat] = absent.weapon;
+    hero.armor[seat] = absent.armor;
+    hero.die[seat] = absent.die;
     absent.level = leaving.level;
     absent.xp = leaving.xp;
     absent.hp = leaving.hp;
@@ -61,7 +68,7 @@ fn trade_seats() {
     absent.armor = leaving.armor;
     absent.die = leaving.die;
     guest_here = !guest_here;
-    hero.job[GUEST_SEAT] = if guest_here { Job::Knight } else { Job::Ranger };
+    hero.job[seat] = if guest_here { Job::Knight } else if seat == GUEST_SEAT { Job::Ranger } else { Job::Mage };
 }
 
 // ---- She comes ----
@@ -148,12 +155,14 @@ fn marn_keeps_up() {
 
 // ---- She goes ----
 
-// Finn is back with all he had, and has learnt what the others did: she never spends any.
-fn finn_returns() {
-    let learnt = hero.xp[GUEST_SEAT];
+// Whoever was away is back with all they had, and has learnt what the others did: a guest
+// never spends any.
+fn guest_leaves() {
+    let seat = lent_seat();
+    let learnt = hero.xp[seat];
     trade_seats();
-    hero.xp[GUEST_SEAT] += learnt;
-    restore(GUEST_SEAT);
+    hero.xp[seat] += learnt;
+    restore(seat);
 }
 
 // What she says to somebody who would change something about her. The menu asks.

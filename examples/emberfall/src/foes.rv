@@ -4,6 +4,8 @@ let SLIME = image("gfx/slime.png", 48, 40);
 let BAT = image("gfx/bat.png", 48, 40);
 let WOLF = image("gfx/wolf.png", 64, 48);
 let WISP = image("gfx/wisp.png", 48, 56);
+// The same without its fire.
+let ASH = image("gfx/ash.png", 48, 56);
 let GOLEM = image("gfx/golem.png", 64, 64);
 let BANDIT_ARMED = image("gfx/bandit_armed.png", 48, 64);
 let COLLECTOR_ARMED = image("gfx/collector_armed.png", 48, 64);
@@ -29,49 +31,61 @@ enum Foe {
     Collector, Glint, Rimer, Sweeper, Ash,
     // With a sword of wood: see `lesson.rv`.
     Ysra,
+    // What comes to the gate in the Long Night.
+    ThinWolf, GreyBoar, Hollow,
 }
 
-let FOE_NAMES: [text; 24] = [
+let FOE_NAMES: [text; 27] = [
     "Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm", "Spider", "Boar", "Harpy", "Outlaw", "Red Marn", "Shade", "Yeti",
     "Lamplighter", "Cold Engine", "Harbourmaster", "Mister Vail", "Collector", "Glint", "Rimer", "Sweeper", "Ash", "Captain Ysra",
+    "Thin Wolf", "Grey Boar", "Hollow One",
 ];
-let FOE_IMAGE: [image; 24] = [
+let FOE_IMAGE: [image; 27] = [
     SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    LAMPLIGHTER_ARMED, COLD_ENGINE, HARBOURMASTER_ARMED, BANDIT_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SHADE, WISP, YSRA,
+    LAMPLIGHTER_ARMED, COLD_ENGINE, HARBOURMASTER_ARMED, BANDIT_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SHADE, ASH, YSRA,
+    WOLF, BOAR, SHADE,
 ];
-let FOE_WIDE: [i16; 24] = [
+let FOE_WIDE: [i16; 27] = [
     48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
     64, 96, 64, 48, 48, 48, 48, 48, 48, 32,
+    64, 64, 48,
 ];
-let FOE_HIGH: [i16; 24] = [
+let FOE_HIGH: [i16; 27] = [
     40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
     64, 96, 64, 64, 64, 40, 64, 56, 56, 32,
+    48, 48, 56,
 ];
 // So that a party of three that buys what it can is on level 3 in the mountains and on 5
 // before the wyrm, where a fight with all it has takes eight rounds or so.
-let FOE_HP: [i16; 24] = [
+let FOE_HP: [i16; 27] = [
     13, 11, 26, 26, 56, 64, 280, 28, 32, 30, 34, 150, 52, 96,
     380, 420, 500, 630, 90, 60, 95, 130, 110, 900,
+    105, 125, 115,
 ];
-let FOE_ATTACK: [i16; 24] = [
+let FOE_ATTACK: [i16; 27] = [
     8, 10, 16, 10, 24, 20, 34, 18, 16, 18, 18, 28, 30, 38,
     46, 46, 48, 57, 36, 34, 40, 46, 48, 6,
+    49, 51, 53,
 ];
-let FOE_DEFENCE: [i16; 24] = [
+let FOE_DEFENCE: [i16; 27] = [
     2, 1, 4, 8, 12, 5, 10, 5, 4, 4, 6, 9, 12, 10,
     12, 14, 14, 16, 11, 8, 16, 14, 12, 8,
+    10, 13, 12,
 ];
-let FOE_AGILITY: [i16; 24] = [
+let FOE_AGILITY: [i16; 27] = [
     4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 10, 11, 14, 7,
     13, 6, 15, 14, 12, 16, 8, 13, 12, 8,
+    12, 7, 13,
 ];
-let FOE_XP: [i16; 24] = [
+let FOE_XP: [i16; 27] = [
     5, 6, 11, 14, 28, 30, 200, 14, 12, 18, 20, 90, 40, 60,
     0, 0, 0, 0, 70, 35, 55, 110, 110, 0,
+    150, 150, 150,
 ];
-let FOE_GOLD: [i16; 24] = [
+let FOE_GOLD: [i16; 27] = [
     6, 4, 9, 12, 25, 40, 300, 10, 8, 12, 22, 120, 30, 50,
     400, 500, 600, 0, 40, 25, 40, 60, 60, 0,
+    0, 0, 0,
 ];
 
 // In the second of two cities they have more health and strike harder.
@@ -101,10 +115,11 @@ fn experience(kind: Foe) -> i16 {
 }
 
 // What is said when the party stops what a foe had announced.
-let FOE_BREAKS: [text; 24] = [
+let FOE_BREAKS: [text; 27] = [
     "", "", "", "", "", "", "The wyrm chokes on its own fire!", "", "", "", "", "", "", "The Yeti drops its arms!",
     "The great lamp goes blind!", "Something in the engine cracks!", "Her hats roll over the floor!",
     "Mister Vail has lost his page!", "", "", "", "", "", "Ysra lowers the sword. She almost smiles.",
+    "", "", "",
 ];
 
 let FOE_SEATS: i16 = 3;
@@ -135,6 +150,8 @@ enum Group {
     Lamplighter, Engine, Harbourmaster, Vail,
     Collector, Moths, Mine, Streets, Ashes,
     Lesson,
+    // The Long Night: see `siege.rv`.
+    FirstWave, SecondWave, ThirdWave,
 }
 
 fn add_foe(kind: Foe) {
@@ -214,12 +231,20 @@ fn gather(group: Group) {
             add_foe(Foe::Sweeper);
         }
         Group::Lesson => add_foe(Foe::Ysra),
+        Group::FirstWave => { for i in 0..FOE_SEATS { add_foe(Foe::ThinWolf); } }
+        Group::SecondWave => { for i in 0..FOE_SEATS { add_foe(Foe::GreyBoar); } }
+        Group::ThirdWave => {
+            add_foe(Foe::Hollow);
+            add_foe(Foe::ThinWolf);
+            add_foe(Foe::Hollow);
+        }
         Group::Ashes => {
             add_foe(Foe::Ash);
             add_foe(Foe::Ash);
         }
     }
     prepare_villains();
+    tire_the_foes();
 }
 
 fn clear_seat(i: i16) {
@@ -248,7 +273,8 @@ fn foes_left() -> i16 {
 let mut peace: i16 = 200;
 
 fn meet_monsters(x: i16, y: i16) {
-    if is_safe(here) { return; }
+    // That night what is out there comes by itself.
+    if is_safe(here) || no_fires() { return; }
     let block = block_at(x, y);
     // Paths are safe; high grass is worse than a meadow, and woods are worst.
     peace -= match block {

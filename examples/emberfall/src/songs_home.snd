@@ -146,3 +146,19 @@ music CAVE_SONG {
             G2 - - - - - - - | B2 - - - - - - - | E2 - - - - - - - | . . . . . . . .",
     }
 }
+
+// The Long Night: the tune of the village at half its speed, for one voice.
+music NIGHT_SONG {
+    speed: 28,
+    track {
+        instrument: flute, volume: 9,
+        notes: "A4 - C5 - F5 - | E5 - - - D5 C5 | D5 - - - A4 - | C5 - - - - - |
+            D5 - F5 - A#5 - | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - G4 - |
+            F5 - - - E5 D5 | E5 - - - C5 - | D5 - - - F5 - | C5 - - - A4 - |
+            A#4 - D5 - G5 - | F5 - - - D5 . | D5 - C5 - A#4 - | C5 - E5 - G4 - |
+            D5 - - - E5 F5 | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - C5 - |
+            F5 - - - C5 A4 | D5 - - - A#4 - | D5 - C5 - A#4 - | C5 - - - - - |
+            A4 - C5 - F5 - | G5 - - - F5 E5 | F5 - - - D5 - | D5 - - - F5 - |
+            A5 - - - G5 F5 | G5 - - - D5 - | E5 - D5 - E5 - | F5 - - - . .",
+    }
+}

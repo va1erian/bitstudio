@@ -47,6 +47,24 @@ pub(super) fn greedy(needs: &[Need], order: &[usize], stages: usize) -> Result<F
             let len = palettes[p].len(need.stages);
             Reverse((shared, shared == 0 && len == 0, len, PALETTES - p))
         });
+        // The entries of a copy placed before, if a palette has them free.
+        let copy = need.twins.and_then(|_| {
+            let placed = order[..at].iter();
+            let mut copies = placed.filter(|&&j| needs[j].twins == need.twins);
+            let entries = &found.places[*copies.next()?].entries;
+            let palette = choices
+                .iter()
+                .copied()
+                .find(|&p| palettes[p].add_at(need, entries))?;
+            Some(Place {
+                palette,
+                entries: entries.clone(),
+            })
+        });
+        if let Some(place) = copy {
+            found.places[i] = place;
+            continue;
+        }
         let place = |p: usize| {
             let entries = palettes[p].add(need)?;
             Some(Place {

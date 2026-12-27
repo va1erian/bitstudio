@@ -40,7 +40,7 @@ fn begin_ball() {
 }
 
 // Whether somebody still sneaks about, and the others keep the guests busy.
-fn is_sneaking() -> bool { alone >= 0 }
+fn is_sneaking() -> bool { alone >= 0 && here == Area::Saloon }
 
 // ---- The ushers ----
 
@@ -52,17 +52,21 @@ let CLOCKWISE: [Dir; 4] = [Dir::Down, Dir::Left, Dir::Up, Dir::Right];
 // How long they look one way: longer once they are tired of showing the same person out.
 let LOOK_FRAMES: i16 = 90;
 let TIRED_FRAMES: i16 = 170;
+// They do not all turn in the same frame: it looks better, and is less to do at once.
+let TURNS_APART: i16 = 17;
 let TIRED_AFTER: i16 = 3;
 // After so many times they have agreed not to see anybody.
 let BLIND_AFTER: i16 = 6;
-// The guests move, and with them what they hide: so often an usher looks again.
-let AGAIN_FRAMES: i16 = 24;
+// The first of them stand where the guests dance. These move, and with them what they hide, so
+// those ushers look again when they have this many frames left. Every look is dear.
+let AMONG_DANCERS: i16 = 2;
+let AGAIN_FRAMES: i16 = 45;
 
-@place(always, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 6, -4, -16)
 fn usher(x: i16, y: i16, number: i16, first: i16 = 0, looks: i16 = 2) -> Entity {
     if number == 0 && ball.one_less && is_sneaking() { return none; }
     let e = person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, CLOCKWISE[first & 3], usher_speaks);
-    e.add(Usher { number: number.clamp(0, USHERS - 1), first: first & 3, looks: looks.max(1), turn: 0, wait: LOOK_FRAMES });
+    e.add(Usher { number: number.clamp(0, USHERS - 1), first: first & 3, looks: looks.max(1), turn: 0, wait: LOOK_FRAMES - number * TURNS_APART });
     e
 }
 
@@ -78,16 +82,57 @@ let mut seen_by: [u8; 720] = [0; 720];
 struct Glances { count: [i16; 4] = [0; 4], cells: [i16; 44] = [0; 44], old: [i16; 11] = [0; 11] }
 let mut glances = Glances {};
 
+// The cells whose marks have changed, in a ring: a few are drawn in each frame, so that nothing
+// stumbles when an usher turns. There is room for all that four of them saw and see.
+let CHANGES: i16 = 88;
+let DRAWN_AT_ONCE: i16 = 4;
+struct Changes { cells: [i16; 88] = [0; 88], first: i16, count: i16 }
+let mut changes = Changes {};
+
+fn mark_changed(cell: i16) {
+    if changes.count == CHANGES { return; }
+    changes.cells[(changes.first + changes.count) % CHANGES] = cell;
+    changes.count += 1;
+}
+
+system draw_glances if view == View::Explore && here == Area::Saloon {
+    for i in 0..DRAWN_AT_ONCE.min(changes.count) {
+        let cell = changes.cells[changes.first];
+        changes.first = if changes.first + 1 == CHANGES { 0 } else { changes.first + 1 };
+        changes.count -= 1;
+        redraw_cell(cell % SALOON_WIDE, cell / SALOON_WIDE);
+    }
+}
+
+// The bit in `seen_by` of a cell where somebody stands, only while an usher looks.
+let CROWDED: u8 = 128;
+
+fn mark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] |= CROWDED; } }
+fn unmark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] &= 127; } }
+
+// Like `free`, but asks everybody only once for all cells of a glance.
+fn sees_through(x: i16, y: i16) -> bool { OPEN[block_at(x, y)] && seen_by[y * SALOON_WIDE + x] < CROWDED }
+
 // The tile of `GAZE` in a tile of the area, or -1.
 fn gaze_at(x: i16, y: i16) -> i16 {
     if x < 0 || y < 0 || x >= SALOON_WIDE * 2 || y >= 48 { return -1; }
     if seen_by[(y >> 1) * SALOON_WIDE + (x >> 1)] == 0 { -1 } else { (y & 1) * 2 + (x & 1) }
 }
 
+// Marks what is seen in a part of a row or column that has just been drawn.
+fn mark_strip(x: i16, y: i16, across: bool, count: i16) {
+    for i in 0..count {
+        let column = if across { x + i } else { x };
+        let row = if across { y } else { y + i };
+        if gaze_at(column, row) >= 0 { draw_top(column, row, map_at(column, row)); }
+    }
+}
+
 // Nobody has looked anywhere yet.
 fn close_all_eyes() {
     for i in 0..seen_by.len() { seen_by[i] = 0; }
     for i in 0..USHERS { glances.count[i] = 0; }
+    changes.count = 0;
 }
 
 fn add_glance(number: i16, x: i16, y: i16) {
@@ -103,11 +148,11 @@ fn look_out(number: i16, x: i16, y: i16, dir: Dir) {
     for far in 1..GAZE_LONG + 1 {
         let ahead_x = x + dx * far;
         let ahead_y = y + dy * far;
-        if !free(ahead_x, ahead_y) { break; }
+        if !sees_through(ahead_x, ahead_y) { break; }
         add_glance(number, ahead_x, ahead_y);
         if far < GAZE_WIDENS { continue; }
-        if free(ahead_x + dy, ahead_y + dx) { add_glance(number, ahead_x + dy, ahead_y + dx); }
-        if free(ahead_x - dy, ahead_y - dx) { add_glance(number, ahead_x - dy, ahead_y - dx); }
+        if sees_through(ahead_x + dy, ahead_y + dx) { add_glance(number, ahead_x + dy, ahead_y + dx); }
+        if sees_through(ahead_x - dy, ahead_y - dx) { add_glance(number, ahead_x - dy, ahead_y - dx); }
     }
 }
 
@@ -117,15 +162,22 @@ fn glance(number: i16, x: i16, y: i16, dir: Dir) {
     let first = number * MOST_SEEN;
     let before = glances.count[number];
     for i in 0..before { glances.old[i] = glances.cells[first + i]; }
-    if ball.caught >= BLIND_AFTER { glances.count[number] = 0; } else { look_out(number, x, y, dir); }
+    if ball.caught >= BLIND_AFTER { glances.count[number] = 0; } else {
+        mark_crowd();
+        look_out(number, x, y, dir);
+        unmark_crowd();
+    }
     let mut same = before == glances.count[number];
     for i in 0..glances.count[number] { same = same && glances.old[i] == glances.cells[first + i]; }
     if same { return; }
-    for i in 0..before { seen_by[glances.old[i]] -= bit; }
-    for i in 0..glances.count[number] { seen_by[glances.cells[first + i]] += bit; }
-    for i in 0..before { redraw_cell(glances.old[i] % SALOON_WIDE, glances.old[i] / SALOON_WIDE); }
+    for i in 0..before {
+        seen_by[glances.old[i]] -= bit;
+        if seen_by[glances.old[i]] == 0 { mark_changed(glances.old[i]); }
+    }
     for i in 0..glances.count[number] {
-        redraw_cell(glances.cells[first + i] % SALOON_WIDE, glances.cells[first + i] / SALOON_WIDE);
+        let cell = glances.cells[first + i];
+        if seen_by[cell] == 0 { mark_changed(cell); }
+        seen_by[cell] += bit;
     }
 }
 
@@ -141,8 +193,7 @@ system look_about if view == View::Explore && here == Area::Saloon && !script.ru
         let dir = CLOCKWISE[(usher.first + usher.turn) & 3];
         let turned = walk.dir != dir;
         walk.dir = dir;
-        // Not all of them in the same frame.
-        if turned || (usher.wait + usher.number * 6) % AGAIN_FRAMES == 0 { glance(usher.number, at.column, at.row, dir); }
+        if turned || usher.wait == AGAIN_FRAMES && usher.number < AMONG_DANCERS { glance(usher.number, at.column, at.row, dir); }
     }
 }
 
@@ -207,7 +258,7 @@ system dance if view == View::Explore && here == Area::Saloon && !script.running
 // ---- Who else is placed there ----
 
 // One of the party who keeps the guests busy, as long as nobody has the book.
-@place(always, HEROES, 0, -4, -16)
+@place(near, HEROES, 0, -4, -16)
 fn friend(x: i16, y: i16, part: i16) -> Entity {
     if !is_sneaking() { return none; }
     place_friend(x >> 4, y >> 4, part & 1)
@@ -222,14 +273,14 @@ fn place_friend(x: i16, y: i16, part: i16) -> Entity {
 }
 
 // An usher in the doorway to the stairs, or at `aside` once somebody has said a password.
-@place(always, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 6, -4, -16)
 fn doorkeeper(x: i16, y: i16, aside: i16) -> Entity {
     if ball.stairs_open || !is_sneaking() { person(BALL_GUESTS, USHER_ROW, (x >> 4) + aside, (y >> 4) + 1, Dir::Down, usher_speaks) }
     else { person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Down, password_please) }
 }
 
 // The one in the door of the office, until something happens to him.
-@place(always, BALL_GUESTS, 6, -4, -16)
+@place(near, BALL_GUESTS, 6, -4, -16)
 fn office_usher(x: i16, y: i16) -> Entity {
     if ball.office_open || !is_sneaking() { return none; }
     person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Right, office_is_closed)

@@ -27,7 +27,8 @@ fn cold_light(x: i16, y: i16, group: Group) -> Entity {
 system prowl if view == View::Explore && !script.running {
     // On roads and on ice nothing waits for anybody.
     let ground = block_at(leader[At].column, leader[At].row);
-    let hidden = ground == Ground::Path || ground == Ground::Ice;
+    // Who carries a light is seen everywhere.
+    let hidden = !carries_lantern() && (ground == Ground::Path || ground == Ground::Ice);
     for (e: Entity, prowler: mut Prowler, walk: Walk, at: At) {
         if walk.left > 0 { continue; }
         if prowler.wait > 0 { prowler.wait -= 1; continue; }
@@ -52,12 +53,13 @@ fn towards(east: i16, south: i16) -> Dir {
     } else if south > 0 { Dir::Down } else { Dir::Up }
 }
 
-// One cell on, if there is snow or grass.
+// One cell on, if there is snow or grass; what comes to a lantern also takes the road.
 fn drift(e: Entity, dir: Dir) {
     let x = e[At].column + DIR_X[dir];
     let y = e[At].row + DIR_Y[dir];
     let ground = block_at(x, y);
-    if ground != Ground::Open && ground != Ground::Tall || !free(x, y) { return; }
+    let wild = ground == Ground::Open || ground == Ground::Tall || carries_lantern() && ground == Ground::Path;
+    if !wild || !free(x, y) { return; }
     begin_step(e, dir);
 }
 

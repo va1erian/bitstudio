@@ -61,3 +61,4 @@ thing sight 352 160 says=bridge_bowl
 thing someone 288 192 always look=BANDIT row=0 says=bandit dir=Dir::Left until=Flag::BanditBeaten
 thing treasure 448 336 flag=Flag::ChestShore item=Item::Firepot
 thing treasure 16 80 flag=Flag::ChestToll item=Item::Herb
+thing ash 448 144

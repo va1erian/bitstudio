@@ -184,3 +184,54 @@ fn cormorant_loses_his_die() {
         while !is(Flag::CormorantBeaten) { cormorant(); } log(is(Flag::CormorantBeaten) as i32);";
     assert_eq!(numbers(script, 1, Button::A), [1]);
 }
+
+/// Whoever stands where an usher looks is shown out, and comes in again by the kitchen.
+#[test]
+fn an_usher_shows_the_way_to_the_kitchen() {
+    let mut bot = in_chapter("begin_ball(); warp(Area::Saloon, 18, 17, Dir::Up);");
+    bot.go_on();
+    bot.wait(300);
+    bot.go_on();
+    assert!(bot.is_at(Place(Area::Saloon, 26, 22)), "{:?}", bot.state);
+}
+
+/// How many of `FRAMES` come too late while the leader goes to and fro at the ball. A hat moves
+/// in every frame of the game, so two pictures alike are one that came too late.
+fn late_at_the_ball(target: Target) -> u32 {
+    let opening = "party.size = 3; ready(2); begin_ball(); lights_on();
+        enter_area(Area::Saloon, 14, 19, Dir::Up);";
+    // Nobody is shown out, so that the walk goes on.
+    let ticker = "let mut beats: i16 = 0;
+        system tick_away {
+            ball.doubt = 1;
+            beats = (beats + 1) & 7;
+            screen.draw(HEROES, 0, 100 + beats * 4, 8, 0);
+        }";
+    let mut machine = opens_with(target, opening, ticker);
+    // The first frames draw the whole place.
+    for _ in 0..120 {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+    let mut before = Vec::new();
+    let mut late = 0;
+    for frame in 0..FRAMES {
+        let mut pad = Pad(0);
+        let way = [Button::Left, Button::Right][(frame / 80 % 2) as usize];
+        pad.set(way, true);
+        machine.step([pad, Pad(0)]).expect("it runs");
+        late += u32::from(machine.picture() == before);
+        before = machine.picture().to_vec();
+    }
+    late
+}
+
+const FRAMES: u32 = 800;
+
+/// With dancers, ushers and what these see, there is more to do than anywhere else on foot.
+#[test]
+fn the_ball_goes_on_in_time() {
+    for (target, most) in [(Target::MegaDrive, FRAMES / 20), (Target::Snes, FRAMES / 5)] {
+        let late = late_at_the_ball(target);
+        assert!(late <= most, "{}: {late} are late", target.title());
+    }
+}
