@@ -138,7 +138,13 @@ impl Studio {
     /// map with the thing on that line chosen.
     fn go_to_place(&mut self, file: &str, line: usize, column: usize, ui: &Ui<Msg>) {
         if FileKind::of(file) == FileKind::Map {
+            let root = self.project.as_ref().map(|project| project.root());
+            let open = root.is_some_and(|root| self.asset_editors.is_open(&root.join(file)));
             self.open_file_at(file, Some(line), ui);
+            // Its window cannot be brought to the front from here.
+            if open {
+                self.say(&format!("{file}: line {line} is shown in its own window"));
+            }
         } else {
             self.go_to(file, line, column);
         }

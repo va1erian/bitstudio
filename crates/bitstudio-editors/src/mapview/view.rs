@@ -273,7 +273,11 @@ impl<M: 'static> MapView<M> {
         {
             ui.focus(canvas.id());
         }
-        if matches!(msg, MapMsg::Save | MapMsg::Canvas(Pointer::Down { .. })) {
+        // These change what the fields show.
+        if matches!(
+            msg,
+            MapMsg::Save | MapMsg::ShowLine(_) | MapMsg::Canvas(Pointer::Down { .. })
+        ) {
             self.finish_typing(ui);
         }
         let mut wants_save = false;

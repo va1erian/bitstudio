@@ -91,3 +91,18 @@ fn an_editor_window_takes_the_line() {
     });
     assert_eq!(lines(&scratch.0), ["thing ball 40 40"]);
 }
+
+#[test]
+fn showing_a_thing_does_not_make_it_the_next_to_place() {
+    let (scratch, line) = with_things("reveal-next");
+    fs::create_dir_all(scratch.0.join("src")).unwrap();
+    let code = "@place fn ball(x: i16, y: i16) {}\n";
+    fs::write(scratch.0.join("src/main.rv"), code).unwrap();
+    drive(&scratch.0, Theme::light(), None, move |driver| {
+        driver.send(MapMsg::ShowLine(line));
+        driver.send(MapMsg::Thing(ThingMsg::Delete));
+        driver.click(driver.spot(80, 80));
+        driver.send(MapMsg::Save);
+    });
+    assert_eq!(lines(&scratch.0), ["thing ball 40 40", "thing ball 80 80"]);
+}
