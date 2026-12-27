@@ -10,11 +10,11 @@
 |---|---|---|
 | Patterns | 84: 18 for each region, 12 for all | each with a second state for after the Turn, and marks |
 | Tile textures | about 60 | 10 are there |
-| People and foes | 22 figures of 5 to 8 parts | 13 are there as rough models, in one piece |
-| Movements | about 130 | none. The largest single heap of work |
+| People and foes | 22 figures of 5 to 8 parts: the mercenary, 12 foes, 9 others | 14 are there as rough models, in one piece |
+| Movements | about 180: [25 for the mercenary, about 120 for foes, 36 for others](presentation.md#movement) | none. The largest single heap of work. Foes of one build can share some |
 | Things to carry, throw, break | 40 | |
 | Finds for the shelf | 40 | pictures, 32x32 |
-| Whole pictures | 8: title, desk, four entries, end, last receipt | two are there |
+| Whole pictures | 9: title, desk, four entries, end, last receipt, the stair with a hundred lamps | two are there |
 | Songs, sounds | 8, 40 | |
 | Words | about 9,000, half of Emberfall | twelve contracts, sixty free ones, receipts |
 
@@ -22,10 +22,21 @@
 
 | | Limit | *Estimated* | |
 |---|---|---|---|
-| Video memory for textures | 704 KiB | one region 90 KiB, boards 40, the desk 80 with 256 colours | much is spare |
-| Meshes | 256, with each frame of a board | patterns of one region 30, figures of one region 10 of 7 parts, things 40, frames 30: **170** | fits only if a region is loaded alone |
-| Memory | 2 MiB | see below | **tight** without stages |
-| The list of faces | 16,384 words | 50 to 60% with figures cleaned by hand | [the narrowest place](engine.md#what-the-pictures-have-found) |
+| Video memory for textures | [704 KiB](../ps1-hardware.md) | one region 90 KiB, boards 40, the desk 80 with 256 colours | much is spare |
+| Meshes | 256 (`rivet-mir/src/space.rs`), with each frame of a board | 30 patterns of two meshes and one for after the Turn 90, figures of one region 10 of 7 parts 70, things 40, frames 30: **230** | nearly full, and only if a region is loaded alone. Whether each stage has 256 of its own is open |
+| Memory | 1,983 KiB of [2 MiB](../ps1-hardware.md) are for the game | [970 KiB for one region](#memory), and what is not known yet | one region fits, two are **tight**, four do not |
+| The list of faces | 16,384 words | 60 to 81% with figures cleaned by hand | [the narrowest place](engine.md#how-many-fit-into-a-room) |
+
+### Memory
+
+| One region | KiB, *estimated* |
+|---|---|
+| 30 rooms | 600 |
+| Pictures, which stay in memory as well as in video memory: region, boards, desk | 210 |
+| The list of faces, for two pictures | 128 |
+| Stack | 32 |
+| **Together** | **970** |
+| Figures and their poses, things, code, words | **not known**. There are about 1,000 left for them |
 
 A face with a texture and four colours is a record of 48 bytes, *calculated* from `rivet-ps1/src/mesh.rs`. A pattern has 250 to 400 faces with its walls and pits, so about 20 KiB, and 30 of
 them 600 KiB. Four regions at once would be more than all there is. **So either a region is a stage from the disc** (milestone 7), or a room is kept as a grid of
@@ -41,9 +52,11 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | 1 | **Is throwing fun** with two boxes, a pit and a wall? | the whole game is another one. So it comes first |
 | 2 | Is the Turn understood without words, on a floor of grey rooms? | mark the new doors, or one way out for all |
 | 3 | What does the drawing chip need for the room of the Old Workings, in PSoXide? | smaller rooms: 15 by 11 cells |
-| 4 | What do four lamps on 500 corners cost? | in turns, or `tint` alone |
+| 4 | What do four lamps on 500 corners cost, with 1,170 colours to write? | in turns, or `tint` alone |
 | 5 | Does one figure in seven parts look as good as in one piece, with 300 faces, under 3% wrong pixels, and **eyes and scarf that do not flicker**? | textures on faces, or fewer parts |
-| 6 | Is a mirrored room taken for a new one? | 40 more patterns, or a shorter story |
+| 6 | Is a mirrored room taken for a new one? Two rooms on paper or in grey, and somebody who does not know | [30 more patterns at least](missions.md#tried), or a shorter story |
+| 7 | How many flames make somebody hesitate at a cold lamp? | four to be had become three or five, or lamps get dearer |
+| 8 | Can one see from the south which of four doors is open, shut, locked or a shutter? No picture shows it yet: all have one door, in the north | marks on the floor before each door |
 
 ## The order of work
 
@@ -52,12 +65,12 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **1. Grey room** | one room, the mercenary and a bandit as boxes. Strike, guard, grab, throw, pit, wall | nothing | three people want another round, unasked |
 | **2. The three** | foes that announce, stoked blows, the lantern, sidestep. The numbers | nothing | somebody loses, and can say why |
 | **3. Grey mission** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 missions; a person needs 15 to 25 minutes for one |
-| **4. The Cellars** | 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | milestones 4b, 4c | it looks like the picture, at 30 a second in PSoXide |
+| **4. The Cellars** | trials 6 and 8 first; then 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | milestones 4b, 4c | it looks like the picture, at 30 a second in PSoXide |
 | **5. Light** | the lantern, lamps, dark after the Turn | milestone 4d | the Turn is seen without its bell |
 | **6. Bodies** | the figures cleaned, in parts, with their movements | milestone 8 | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
-| **7. Three more regions** | in the order of the story, two contracts for each first | | every contract brings what [the table](missions.md#what-is-new-and-when) says |
-| **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | milestone 6 | one hears where it is, with closed eyes |
-| **9. The end** | contract 12, free contracts, the mission of the day, stages | milestone 7 | the story in one go, by somebody who has not seen it |
+| **7. Three more regions** | contracts 3 to 11 in the order of the story, so that each region is played before the next is drawn. The Drowned Stair can begin without waiting | milestone 7 for the third region | every contract brings what [the table](missions.md#what-is-new-and-when) says |
+| **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | milestone 6, with [a side and a loudness](engine.md#what-is-missing) for sounds | one hears where it is, with closed eyes |
+| **9. The end** | contract 12, free contracts, the mission of the day | | the story in one go, by somebody who has not seen it |
 
 **The first three steps are the game.** They need none of the art, and are to be thrown away if step 1 fails.
 
@@ -66,18 +79,19 @@ without a game would fail it.
 
 ## If time is short, leave out
 
-In this order: the mission of the day, half of the small print, guests except for Marn, Chalk and Bellows, food in four parts (health alone stays), the Drowned Stair. **Not** to be left out: throwing, the
+In this order: the mission of the day, half of the small print, guests except for Marn and Halvard, Chalk and Bellows, food in four parts (health alone stays), the Drowned Stair. With the Drowned Stair go contracts
+3, 4 and 9: then the pump of contract 5 is where one sees that somebody lights the stoves, and the key hangs around the neck of the goat. **Not** to be left out: throwing, the
 Turn, lamps that stay, the last word.
 
 ## Tests
 
 | | |
 |---|---|
-| **Missions** | ten thousand from numbers in a row: a way in, a way out, enough lamps, nothing in a doorway |
+| **Missions** | ten thousand from numbers in a row: a way in, a way out, no room cut off, also for who fell down a pit; a hearth on each floor, enough lamps, nothing in a doorway; the same number twice gives the same |
 | **Models** | each is closed, and under 3% of its pixels are wrong from 16 sides. [`sorting.py`](../../tools/undergrounds_art/sorting.py) becomes this |
-| **The fullest room** | a script puts four foes and all lamps into it. No late picture, and nothing left out of the list |
+| **The fullest room** | a script puts four foes, a guest, a Warden and all lamps into it, and slides the camera to the next one. No late picture, and nothing left out of the list |
 | **Both machines** | one mission, played from a script of buttons, ends in the same number on PC and PlayStation |
-| **Fighting** | a table of who beats whom, run with every pair |
+| **Fighting** | a table of who beats whom, run with every pair; and one who does nothing but sidestep loses |
 | **The story** | all twelve contracts from a script, saved and loaded between them |
 
 ## Making the pictures

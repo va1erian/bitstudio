@@ -150,7 +150,7 @@ system look {
 | `mesh("models/crate.mesh")` | points, faces of three or four corners, colours and places in textures |
 | `level("levels/yard.level")` | meshes in their places, lights, and things as in a map |
 | `Pos { at }`, `Turn { yaw, pitch, roll }`, `Model { mesh, tint }`, `Board { texture, frame, size, tint }` | components of 3D projects |
-| `camera`, `space`, `light` | where from, what is open and in which fog, and up to three directions of light |
+| `camera`, `space` | where from, what is open, in which light and which fog, and what one can touch there |
 | `screen.draw`, `screen.text` | flat, over the scene: scores and menus |
 
 - `x` is right, `y` up and `z` away, as on the canvas today. Angles are `u16`, a full turn being
@@ -241,7 +241,7 @@ its own (`Image::from_rgba`). So xui needs nothing new, and what is edited looks
 | **Textures** | The picture editor of today, with the palette kept to 16 or 256 | `bitstudio-editors/src/picture` |
 | **Video memory** | A panel with what lies where, and what is still free | `rivet_mir::footprint` |
 | **Budget** | Faces, points and cycles of the level from where the camera stands | the runtime's own counts, *measured* in milestone 2 |
-| **Animation** | Turning parts of a model over time | milestone 8 |
+| **Animation** | Turning parts of a model over time | after milestone 8 |
 
 `.mesh` and `.level` are text, like `.map`: the editor keeps comments, a change is a small
 difference in Git, and people without the IDE can write them. OBJ import comes before the mesh editor, so that
@@ -258,19 +258,93 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **2. Space** | `rivet-raster`, textures, `mesh`, the new operations, on PC and PlayStation | **Done:** [`examples/crate`](../examples/crate) turns on both, `rivet-project/tests/conformance/meshes.rs` compares them, and [what a face costs](ps1-hardware.md#what-a-face-costs) is measured |
 | **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | **Done:** [`examples/yard`](../examples/yard) is played by a test on both machines and holds 30 pictures a second in PSoXide; [a page of the guide](guide/first-3d-game.md) builds the template |
 | **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | **Done:** along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, where it was 7 before. `rivet-project/tests/conformance/near.rs` compares it with true perspective. `examples/yard` has large faces again and holds 30 pictures a second in PSoXide |
-| **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
-| **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
+| **4. Levels** | `.level`, things in space, floors and walls to touch | **Done:** [`examples/yard`](../examples/yard) and the template are levels, with a terrace to climb. `rivet-project/tests/conformance/levels.rs` walks through one on both machines, step by step the same. [What it costs](#what-a-level-costs) |
+| **4b. The level editor** | Levels are made in the IDE. A budget says how full the list of faces is, and the game view says when something was left out | **Done:** `bitstudio-editors/tests/level.rs` makes the level of the yard with clicks and typed numbers alone, and [the guide](guide/ide.md#a-level-in-space) says how |
+| **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; meshes of a level that a game switches on and off; walls up to 6 units away; flat pictures over the scene (`screen.draw`); larger tables for levels | Two rooms of one level, one of them mirrored, are walked through by a test on both machines, with a door that falls shut and a picture over them |
+| **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, if the trial says so | The trial's cycles are in this plan, and a lantern lights a room as one walks |
+| **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | A character that walks |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
+| **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
-| **8. Movement** | Models in parts, animations and their editor | A character that walks |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
 
-**What milestone 3 left for later.** Flat pictures over the scene (`screen.draw`), more than one light, models
-of another size than their mesh, and faster fog: a foggy face costs three to five times as much as another.
+The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 5 and 6:
+[why](#what-emberfall-undergrounds-asks-for).
+
+**What milestone 3 left for later.** Flat pictures over the scene are in 4c now, more than one light in 4d, and models
+of another size than their mesh in 8. Faster fog has no place yet: a foggy face costs three to five times as much as another.
 
 - The web export needs no work of its own: it runs the PC machine.
 - The debugger works on the PC machine, as today.
 - Milestone 7 can move up if a console is at hand. The sooner a real one is seen, the better.
+
+## What Emberfall Undergrounds asks for
+
+[Its design](https://github.com/va1erian/bitstudio/blob/9930909/docs/undergrounds/engine.md) compares the game with the engine and asks
+for eighteen things. These are the answers for those that touch the order of work:
+
+| Its number | Fits into | Why there |
+|---|---|---|
+| 6. Floors and walls to touch | **4, done**, for one level at a time; for several rooms 4c | `space.floor` and `space.slide`. With a cell of 4 units, `reach` is at most half a cell |
+| 18. A level that can change | **4c, right after** | Tried, and it costs next to nothing. See below |
+| 17. Walls for large foes | **4c, right after** | `reach` can go up to 6 units, for more time but no more memory. See below |
+| 5. Rooms put anywhere | **4c, right after** | A level is opened alone and where its file says. See below |
+| 4. Flat pictures on the screen | **4c, right after** | It needs nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
+| 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
+| 2. Lamps | **4d, after a trial** | It changes how both machines light every corner, and nobody has measured what it costs |
+| 3. Models in parts, with 1 and 9 | **8, before 5** | See below |
+
+**Milestone 8 can come before 5, and should.** Nothing in it needs the mesh editor: models come from Blender as OBJ files
+since milestone 3. Movements come from nowhere yet, and every game with people in it needs them. The mesh editor even gains, as it
+can then be made for models in parts from the start. The editor for movements is not in 8 any more, so until it exists poses are made in Blender too,
+or written by hand. Milestone 6 needs neither, and can change places with 8 if sounds are wanted first.
+
+**Rooms, in 4c:**
+
+- *Turned and moved* is little work. The tables stay as they are, and the prelude turns the question instead: a place is
+  taken into the room before `floor` and `slide` look, and the answer is taken out again.
+- *Mirrored* needs a word from the runtime. The corners of a mirrored face go the other way round, by which both machines tell that a face
+  looks away. That test has to be turned about, also where faces are cut. The light stays right, as normals are in the mesh.
+- *Two at once* means that the things of each room are kept apart.
+- *Marks for a generator* work today: a function with `@place(always)` is called for each when the level opens, and can write its place
+  into an array instead of making an entity. The start of the yard, `walker`, is such a mark.
+- **Too few rooms fit today.** Of rooms with 17 by 13 cells of 4 units, some 320 faces each, ten fit into a program. With the
+  eleventh the squares of all levels take more than 32 KiB, and with the twentieth their floors do (*measured*). That limit is there for the 16-bit
+  machines, whose tables cannot be larger. Both machines of 3D projects have 32-bit addresses, so it can be raised for them.
+- **All 84 rooms at once do not fit in any case.** Each takes 19 KiB without textures (*measured*), which makes 1.6 MB of the PlayStation's 2.
+  A region at a time does, which needs milestone 7, or rooms made of a few tiles as the design says.
+
+**Doors and shutters, in 4c.** A mesh that is `put` in a level can get a name there, as in `put shutter 0 0 24 name=north`, and the
+game switches it on and off. While it is off it is not drawn, is no floor and stops nobody. This was tried on the PlayStation
+in a room of 17 by 13 cells, with 24 shutters of which each had a switch of its own (*measured* in PSoXide):
+
+- One shutter off let somebody through where they were stopped before, and its top was no floor any more. The shutter next to it still held.
+  On again, it held as before.
+- It takes one byte for each mesh, floor and wall, which is 2.4 KiB for ten rooms. Drawing the room and four times
+  `slide` take as long as before, within 100 cycles of a picture.
+- When a room is opened, everything in it is on. A name that a level does not have is a mistake that the compiler reports.
+- *It switches and does not move.* While a door falls, the game leaves the one in the level off and draws the same mesh
+  as an entity, and switches it on once it is down. Whoever stands under it then is the game's matter.
+
+**Walls for large foes, in 4c.** Each square of a level lists the walls up to 2 units around it, so `reach` ends there. There are two ways
+to go farther, and both led four foes through the room above alike, but for the order in which two walls push:
+
+| Four foes in this room, cycles for each `slide` | `reach` 0.7 | 2 | 4 | 6 | Memory |
+|---|---|---|---|---|---|
+| Today | 1,400 | 2,700 | | | |
+| **Look into the squares around, too** | 1,400 | 3,000 | 21,000 | 44,000 | none |
+| List walls up to 6 units around each square | 6,300 | 8,500 | 19,000 | 43,000 | 6 KiB for this room; already six rooms do not fit into 32 KiB |
+
+The first is taken: only a large foe pays for being large. At `reach` 6 that is 4% of a picture at 30 a second, so one or two at a time are
+fine, and a crowd of them is not. Large is large, though: with 6, a foe needs a way 12 units wide, which is three cells. The golem and the sweeper, 6.5 and 6.8 to
+each side, stay a little in the wall.
+
+**Lamps, in 4d.** The design estimates 80,000 cycles for 500 corners and four lamps, 7% of a picture. The trial has to confirm that
+before anything is promised. In this game lamps take no more room in the list, since its faces have a colour for each corner already. Where a game
+has textured faces in one colour, each face with four corners takes 13 words instead of 10.
+
+**What the list says about the game.** Its fullest room takes 99.8% of the list by its own count. The list can be made longer,
+at 8 bytes for each word, as there are two of them: half as long again costs 64 KiB of memory. The budget comes first, to see whether that is needed.
 
 ## Textures that bend less
 
@@ -308,6 +382,22 @@ floor may be in a level.
 
 A larger `BENDS` bends less and costs more. With 8, the yard took 105,000 cycles in the mean, and the lines between
 the stones of a wall were visibly jagged.
+
+## What a level costs
+
+*Measured* in PSoXide, in cycles of a picture, of which there are 1,142,000 at 30 a second:
+
+| | The yard | A crowd |
+|---|---|---|
+| In it | 10 meshes, 18 things | 251 meshes, 491 things, 300 by 300 units |
+| To find out which meshes are in sight | 4,000 | 59,000, or 240 for each |
+| To look after the things around the camera | 7,000 | 7,000 |
+| `space.slide` and `space.floor`, once in each of the two rounds | 9,000 | 22,000 |
+
+- **Things are looked at a few at a time**, so that their number costs nothing but time until one is there.
+- **Floors and walls are found by square.** A walk among them costs what is in one square, not what is in the level.
+  In the crowd that is more, as its ground is made of large faces that all reach into it.
+- **Not all of it is in the machine's hands.** A game keeps people away from trees and from each other by itself, as in 2D.
 
 ## The Nintendo 64, later
 

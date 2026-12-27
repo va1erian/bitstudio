@@ -29,6 +29,8 @@ pub(crate) struct Scene {
     letters: Vec<Placed>,
     drawn: Picture,
     rgba: Vec<u8>,
+    /// Whether the picture lacks something for which there was no room.
+    left_out: bool,
 }
 
 impl Scene {
@@ -40,6 +42,7 @@ impl Scene {
             letters: Vec::new(),
             drawn: Picture::new(WIDTH, HEIGHT),
             rgba: vec![0; usize::from(WIDTH) * usize::from(HEIGHT) * 4],
+            left_out: false,
         };
         scene.render();
         scene
@@ -47,6 +50,10 @@ impl Scene {
 
     pub(crate) fn picture(&self) -> &[u8] {
         &self.rgba
+    }
+
+    pub(crate) fn left_out(&self) -> bool {
+        self.left_out
     }
 
     /// Adds a mesh to the frame, or returns `false` if there is none with this number.
@@ -87,6 +94,7 @@ impl Scene {
         for (pixel, color) in pixels.iter_mut().zip(self.drawn.pixels()) {
             *pixel = rgba(*color, 15);
         }
+        self.left_out = self.meshes.overflowed();
         self.clear();
     }
 }

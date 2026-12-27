@@ -1,0 +1,44 @@
+// Which sound may end which. On a Mega Drive the effects have one voice while a song has a
+// recorded tune, so a new one ends the one before it.
+
+let RANK_WHEELS: u8 = 1;
+let RANK_REWARD: u8 = 2;
+let RANK_HIT: u8 = 3;
+
+struct Noise {
+    rank: u8 = 0,
+    // The frames for which nothing of a lower rank may begin.
+    left: u8 = 0,
+    // Until the engine or the wheels are heard again.
+    wait: u8 = 0,
+}
+let mut noise = Noise {};
+
+fn make_noise(what: sound, rank: u8) {
+    if noise.left > 0 && rank < noise.rank { return; }
+    noise.rank = rank;
+    noise.left = if rank == RANK_WHEELS { 0 } else { 20 };
+    play(what);
+}
+
+// How long until the next putt, and which, by the speed in halves of a pixel.
+let PUTTS: [sound; 4] = [PUTT_1, PUTT_2, PUTT_3, PUTT_4];
+let PAUSES: [u8; 4] = [16, 13, 11, 9];
+
+system count_noise if mode == Mode::Race {
+    if noise.left > 0 { noise.left -= 1; }
+    if noise.wait > 0 { noise.wait -= 1; }
+}
+
+// What one hears of the player's own car.
+fn hear_car(speed: fix) {
+    if noise.wait > 0 || !player.drives || finished(0) { return; }
+    if drift.side != 0 {
+        noise.wait = 8;
+        make_noise(HISS, RANK_WHEELS);
+        return;
+    }
+    let step = ((speed * 2.0) as i16 - 2).clamp(0, 3) as u16;
+    noise.wait = PAUSES[step];
+    make_noise(PUTTS[step], RANK_WHEELS);
+}

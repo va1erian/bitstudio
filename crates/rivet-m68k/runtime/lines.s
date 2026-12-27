@@ -19,6 +19,17 @@ line_lists  equ line_ram+3*LINE_BYTES
 LIST_BYTES  equ 2+4*(LINES+1)
 NO_MORE     equ $8AFF
 
+; Where in a line a division has to wait for its end (src/line_ends.rs), and where
+; that is over: just behind the interrupt, at $A5. An instruction that ends more than
+; 40 cycles after that makes its colour late (measured). `divu` takes up to 140
+; cycles and `divs` 158 (M68000 User's Manual, "Instruction Execution Times"), with
+; some 25 for the operand, the look at the counter and the refresh of memory. A step
+; of the counter is 16/7 of a cycle, and a few are left for the Z80, which stops the
+; 68000 for 10 cycles whenever it reads the ROM.
+DIVU_WAITS  equ $6C
+DIVS_WAITS  equ $62
+LINE_ENDED  equ $A6
+
 rt_lines_used  equ rt_base+$406 ; byte: a bit for each channel ever written
 rt_lines_new   equ rt_base+$407 ; byte: those to present
 rt_line_list   equ rt_base+$408 ; long: the list shown, or 0
@@ -192,7 +203,8 @@ prepare_lines:
 ; Makes the list that is not shown from the colours at the present brightness,
 ; and shows it from the next blank on.
 list_colours:
-    movem.l d5-d7/a3,-(sp)
+    movem.l d7/a3,-(sp)                 ; in two, as in `hal_end_frame`
+    movem.l d5-d6,-(sp)
     move.w (rt_fade).w,d0
     move.w d0,(rt_line_fade).w
     lsl.w #3,d0
@@ -228,7 +240,8 @@ list_colours:
     clr.w (a1)+                         ; never sent
     move.w #NO_MORE,(a1)
     move.l d7,(rt_line_list).w
-    movem.l (sp)+,d5-d7/a3
+    movem.l (sp)+,d5-d6
+    movem.l (sp)+,d7/a3
     rts
 .colour:                                ; from (a0)+ to (a1)+
     cmpi.w #15,(rt_line_fade).w

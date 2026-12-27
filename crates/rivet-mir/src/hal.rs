@@ -18,6 +18,17 @@ pub enum HalOp {
     SetCell,
     /// `(layer U8, x U16, y U16) -> U16`: reads a cell back.
     GetCell,
+    /// `(how U8, x U16, y U16, count U16, place U16, step U16, sheet U16)`: shows a line
+    /// of a map in the cells of a playfield that have the same `x` and `y`, which wrap as
+    /// in `SetCell`. The map is read from [`MapTables`](crate::assets::MapTables), and
+    /// all of the line must be in it. `how` is a sum: 1 for the front layer, 2 for a
+    /// line that goes down and not to the right, 4 if `sheet` is where the cells of a
+    /// painting begin in the table of cells and not a cell to count from, and 8 for
+    /// tiles over sprites. `place` is where in the table of places the block of the first
+    /// cell is, and `step` how many places on that of the next block. An empty cell of the
+    /// map becomes blank, and a blank one is never over sprites. Only on consoles: the
+    /// library does without it elsewhere.
+    MapLine,
     /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
     Scroll,
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
@@ -32,10 +43,12 @@ pub enum HalOp {
     /// left 4, right 8, A 16, B 32, C 64, Start 128.
     Pad,
     /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
-    /// The first volume above 0 strikes a note with an instrument of
+    /// The volume is in the lower half of its byte; the upper half is how many steps
+    /// quieter the game wants it, and a note that this makes silent is held all the
+    /// same. The first volume above 0 strikes a note with an instrument of
     /// [`Assets`](crate::assets::Assets); later ones change its pitch and volume, and not the
     /// instrument. Volume 0 lets the note go, and the other arguments then mean
-    /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
+    /// nothing. Pitch: MIDI note times 16. Not on machines
     /// where [`Target::plays_scores`].
     Voice,
     /// `(value I32)`: prints to the developer console on PC and PlayStation; nothing
@@ -79,6 +92,11 @@ pub enum HalOp {
     /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
     /// [`Target::plays_scores`].
     Song,
+    /// `(what U16)`: turns voices down. The lower byte is by how many steps of 2 dB
+    /// (0..=15, at which nothing is heard), the upper the first of the voices: 0 for
+    /// the four of the song, 4 for the two of the effects. It holds for what sounds
+    /// and what comes. Only where [`Target::plays_scores`].
+    Volume,
     /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
     /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
     ReadSave,
@@ -130,6 +148,9 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
     types
 };
 
+/// The arguments of [`HalOp::MapLine`].
+const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
+
 impl HalOp {
     /// The most arguments that an operation has.
     pub const MOST_PARAMS: usize = 12;
@@ -151,12 +172,13 @@ impl HalOp {
             HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::MapLine => &MAP_LINE,
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
-            HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
+            HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
             HalOp::WriteSave => &[Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
@@ -186,7 +208,8 @@ impl HalOp {
             | HalOp::Backdrop
             | HalOp::Fog => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
-            HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            HalOp::Effect | HalOp::Song | HalOp::Volume => flat && target.plays_scores(),
+            HalOp::MapLine => flat && target.is_console(),
             _ => flat,
         }
     }

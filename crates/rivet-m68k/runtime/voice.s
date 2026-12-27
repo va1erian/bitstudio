@@ -1,5 +1,6 @@
 ; (voice, instrument, pitch, volume)
 ;
+; The upper half of the volume byte is how many steps quieter the game wants it.
 ; The first volume above 0 keys a note on and 0 keys it off; how it sounds and
 ; ends in between is up to the envelopes of its operators.
 hal_voice:
@@ -13,9 +14,18 @@ hal_voice:
     lea (rt_voices).w,a2
     adda.w d0,a2
     move.w (rt_args+4).w,d6             ; pitch
-    move.w (rt_args+6).w,d7             ; volume
-    andi.w #15,d7
+    move.w (rt_args+6).w,d7             ; volume, and how much quieter above it
+    andi.w #$FF,d7
     beq .release
+    cmpi.w #16,d7
+    bcs .as_written
+    move.w d7,d0                        ; from here on, 0 is a note held in silence
+    lsr.w #4,d0
+    andi.w #15,d7
+    sub.w d0,d7
+    bcc .as_written
+    moveq #0,d7
+.as_written:
     move.w (rt_args+2).w,d5             ; instrument
     moveq #0,d0
     move.w d5,d0

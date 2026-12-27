@@ -21,6 +21,7 @@ struct Board {
 // What the systems left is drawn after them.
 fn __draw() {
     if __SHOWS_HALF && __unseen { return; }
+    __draw_level();
     for (pos: Pos, turn: Turn, model: Model) {
         __draw_mesh(model.mesh, pos.at, turn.yaw, turn.pitch, turn.roll, model.tint, model.behind);
     }

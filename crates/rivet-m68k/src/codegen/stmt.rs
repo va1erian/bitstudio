@@ -13,6 +13,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::Sprite => "hal_sprite",
         HalOp::SetCell => "hal_set_cell",
         HalOp::GetCell => "hal_get_cell",
+        HalOp::MapLine => "hal_map_line",
         HalOp::Scroll => "hal_scroll",
         HalOp::SetColor => "hal_set_color",
         HalOp::Fade => "hal_fade",
@@ -30,7 +31,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
         // `rom::build` refuses programs with the others.
-        HalOp::Log | HalOp::Effect | HalOp::Song => return None,
+        HalOp::Log | HalOp::Effect | HalOp::Song | HalOp::Volume => return None,
         HalOp::Letter
         | HalOp::Transform
         | HalOp::Mesh

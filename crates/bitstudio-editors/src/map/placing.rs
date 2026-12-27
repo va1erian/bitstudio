@@ -33,7 +33,7 @@ impl Area {
 }
 
 /// Whether a thing at `place` is there while the camera shows `screen`, as
-/// `__things_look` in `rivet-compiler/src/prelude/things.rv` decides it.
+/// `__things_look` in `rivet-compiler/src/prelude/look.rv` decides it.
 pub fn is_there(place: Spot, life: Life, screen: &Area, margin: u16) -> bool {
     life == Life::Always || screen.grown(margin.into()).holds(place)
 }
@@ -105,9 +105,9 @@ impl Placing {
             && self
                 .next
                 .as_ref()
-                .is_none_or(|next| next.kind != thing.kind)
+                .is_none_or(|next| next.spec.kind != thing.spec.kind)
         {
-            self.next = Some(Thing::new(thing.kind.as_str(), 0, 0));
+            self.next = Some(Thing::new(thing.spec.kind.as_str(), 0, 0));
         }
     }
 

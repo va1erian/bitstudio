@@ -224,6 +224,11 @@ impl Debugger {
         self.machine.picture()
     }
 
+    /// Whether it lacks something for which there was no room.
+    pub fn left_out(&self) -> bool {
+        self.machine.left_out()
+    }
+
     /// Moves out the sound produced since the last call.
     pub fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {
         self.machine.take_audio(out);

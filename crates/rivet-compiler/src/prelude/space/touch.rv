@@ -1,0 +1,115 @@
+// ---- What one can touch ----
+//
+// The compiler makes floors and walls of the faces of a level, and says which are near each
+// of its squares: see `rivet-space/src/touch.rs`, which names the tables' parts.
+
+// The highest that `space.floor` gives where there is none.
+let __NO_FLOOR: fix = -1000.0;
+
+let __NO_SQUARE: u16 = 0xFFFF;
+
+// Where the numbers for the square around a place are in `__SQUARES`.
+fn __square_at(x: fix, z: fix) -> u16 {
+    if !__HAS_LEVELS || __open_level == 0 { return __NO_SQUARE; }
+    let sizes = (__open_level - 1) * 7;
+    let right = x - __LEVEL_SIZES[sizes + 5];
+    let away = z - __LEVEL_SIZES[sizes + 6];
+    if right < 0.0 || away < 0.0 { return __NO_SQUARE; }
+    let parts = (__open_level - 1) * 6;
+    let shift = __LEVEL_PARTS[parts + 3];
+    let column = (right as u16) >> shift;
+    let row = (away as u16) >> shift;
+    let across = __LEVEL_PARTS[parts + 4];
+    if column >= across || row >= __LEVEL_PARTS[parts + 5] { return __NO_SQUARE; }
+    __LEVEL_PARTS[parts + 2] + (row * across + column) * 2
+}
+
+// `space.floor`: how high the highest floor is that is not above a place.
+fn __space_floor(at: vec) -> fix {
+    let mut found = __NO_FLOOR;
+    let square = __square_at(at.x, at.z);
+    if square == __NO_SQUARE { return found; }
+    let x = (at.x * 64.0) as i32;
+    let z = (at.z * 64.0) as i32;
+    for n in __SQUARES[square]..__SQUARES[square + 1] {
+        let i = __SQUARE_HAS[n];
+        let high = __FLOOR_HIGH[i] + __FLOOR_RISE_X[i] * at.x + __FLOOR_RISE_Z[i] * at.z;
+        if high > found && high <= at.y && __is_over(i * 4, x, z) { found = high; }
+    }
+    found
+}
+
+// Whether a place is on none of the outer sides of a floor's edges.
+fn __is_over(first: u16, x: i32, z: i32) -> bool {
+    let mut from_x = __FLOOR_CORNER_X[first + 3] as i32;
+    let mut from_z = __FLOOR_CORNER_Z[first + 3] as i32;
+    for n in first..first + 4 {
+        let to_x = __FLOOR_CORNER_X[n] as i32;
+        let to_z = __FLOOR_CORNER_Z[n] as i32;
+        if (to_x - from_x) * (z - from_z) > (to_z - from_z) * (x - from_x) { return false; }
+        from_x = to_x;
+        from_z = to_z;
+    }
+    true
+}
+
+// `space.slide`: where something comes to that goes `way`, if walls hold it off by `reach`,
+// which is at most 2. It is as `high` as that above its place.
+fn __space_slide(from: vec, way: vec, reach: fix, high: fix) -> vec {
+    let held = reach.clamp(0.0625, 2.0);
+    // Whoever goes far does so in steps that are too short to get behind a wall.
+    let mut step = way;
+    let mut steps: u16 = 1;
+    while steps < 64 && step.x.abs().max(step.z.abs()) > held * 0.5 {
+        step = step * 0.5;
+        steps = steps * 2;
+    }
+    let mut at = from;
+    for n in 0..steps {
+        at = __held_off(at + step, held, high);
+        // Out of a corner between two walls.
+        if __was_held { at = __held_off(at, held, high); }
+    }
+    at
+}
+
+// Whether a wall was too near.
+let mut __was_held: bool = false;
+
+// Pushes a place away from the walls near it, one after the other.
+fn __held_off(at: vec, reach: fix, high: fix) -> vec {
+    __was_held = false;
+    let mut x = at.x;
+    let mut z = at.z;
+    let square = __square_at(x, z);
+    if square == __NO_SQUARE { return at; }
+    for n in __SQUARES[square + 1]..__SQUARES[square + 2] {
+        let i = __SQUARE_HAS[n];
+        let right = x - __WALL_X[i];
+        let away = z - __WALL_Z[i];
+        let along_x = __WALL_ALONG_X[i];
+        let along_z = __WALL_ALONG_Z[i];
+        // How far it is before the wall. Behind it, nothing is held.
+        let before = along_x * away - along_z * right;
+        if before > 0.0 && before < reach && __WALL_LOW[i] < at.y + high && __WALL_HIGH[i] > at.y {
+            let along = along_x * right + along_z * away;
+            // How far it is beside the wall, whose ends are round.
+            let mut beside: fix = 0.0;
+            if along < 0.0 { beside = along; }
+            if along > __WALL_LONG[i] { beside = along - __WALL_LONG[i]; }
+            if beside == 0.0 {
+                x -= along_z * (reach - before);
+                z += along_x * (reach - before);
+                __was_held = true;
+            } else if beside * beside + before * before < reach * reach {
+                let from_end = vec(beside, 0.0, before);
+                let way = from_end.normal();
+                let push = reach - way.dot(from_end);
+                x += (along_x * way.x - along_z * way.z) * push;
+                z += (along_z * way.x + along_x * way.z) * push;
+                __was_held = true;
+            }
+        }
+    }
+    vec(x, at.y, z)
+}

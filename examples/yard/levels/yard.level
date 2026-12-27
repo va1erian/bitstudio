@@ -1,0 +1,46 @@
+# The yard: a wall around 24 by 24 units of grass.
+light 0.5 -0.8 0.4 #ffd6aa #605c80
+backdrop #585070
+
+mesh ground models/ground.mesh
+mesh walls models/walls.mesh
+mesh crate models/crate.mesh
+mesh terrace models/terrace.mesh
+mesh ramp models/ramp.mesh
+
+# The ground would hide the feet of what stands on the far half of a piece of it.
+put ground 0 0 0 behind=3
+put walls 0 0 0
+put crate -6 0 5
+put crate -6 0 7.5 yaw=1200
+put crate -6.25 2 6.25 yaw=600
+put crate 5.5 0 2 yaw=3000
+put crate 1 0 -6.5
+put crate -8.5 0 -3 yaw=5000
+
+# One of the gems is up here.
+put terrace 10 0 10
+put ramp 10 0 6
+
+thing tree 3 0 7.5
+thing tree -8 0 9.5 high=5.0
+thing tree -2.5 0 1.5 high=3.5
+thing tree 7.5 0 -5.5 high=4.5
+thing tree -4.5 0 -8
+thing tree -9.5 0 1 high=3.0
+
+thing gem 10 2.3 10
+thing gem -10.5 0.8 10.5 phase=9000
+thing gem -10.5 0.8 -10.5 phase=18000
+thing gem 10.5 0.8 -10.5 phase=27000
+thing gem -9 0.8 6 phase=36000
+thing gem 3 0.8 -9 phase=45000
+thing gem 8.5 0.8 -1 phase=54000
+thing gem 0 0.8 5 phase=63000
+
+thing wisp 10 1 -10
+thing wisp -11 1 3.5 pace=0.026 phase=5
+thing wisp 5 1 11 pace=0.032 phase=10
+
+# Where one begins.
+thing walker 0 0 -2

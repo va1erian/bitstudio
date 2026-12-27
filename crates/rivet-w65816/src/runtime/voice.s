@@ -4,27 +4,10 @@
 ; Gives the voice the volume and the pitch of its note, of STYLE.
 tell:
     mov a,LEVEL+x
-    clrc
-    adc a,#3
-    lsr a
-    lsr a
-    bne heard
+    bne heard           ; any quarter of a step is heard as one
     jmp !release
 heard:
-    mov VOLUME,a
-    mov a,ZONE_L+x
-    mov ZONE,a
-    mov a,ZONE_H+x
-    mov ZONE+1,a
-    mov y,#Z_NOISE
-    mov a,[ZONE]+y
-    or a,VOLUME
-    mov y,a
-    mov a,!volumes+y
-    mov y,#0            ; left, and right
-    call !write
-    inc y
-    call !write
+    call !loudness
     mov a,PITCH_L+x
     mov PITCH,a
     mov a,PITCH_H+x
@@ -174,3 +157,29 @@ rate_known:
     mov DSP_AT,#$6C     ; FLG
     mov DSP,a
     ret
+
+; Gives voice X the volume of its note, less what the game has turned it down by, and
+; leaves its zone in ZONE. The note goes on even where nothing is left.
+loudness:
+    mov a,ZONE_L+x
+    mov ZONE,a
+    mov a,ZONE_H+x
+    mov ZONE+1,a
+    mov a,LEVEL+x
+    clrc
+    adc a,#3
+    lsr a
+    lsr a
+    setc
+    sbc a,QUIET+x
+    bcs not_silent
+    mov a,#0
+not_silent:
+    mov y,#Z_NOISE
+    or a,[ZONE]+y
+    mov y,a
+    mov a,!volumes+y
+    mov y,#0            ; left, and right
+    call !write
+    inc y
+    jmp !write

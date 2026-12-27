@@ -143,10 +143,11 @@ fn workbench(widgets: &Widgets) -> Layout<Msg> {
 
 /// The small buttons above the explorer's tree.
 fn file_buttons() -> Layout<Msg> {
-    const BUTTONS: [(Lucide, &str, Cmd); 4] = [
+    const BUTTONS: [(Lucide, &str, Cmd); 5] = [
         (Lucide::FilePlus, "New file", Cmd::NewFile),
         (Lucide::Image, "New picture", Cmd::NewPicture),
         (Lucide::Grid3x3, "New map", Cmd::NewMap),
+        (Lucide::Box, "New level", Cmd::NewLevel),
         (Lucide::Trash2, "Delete", Cmd::Delete),
     ];
     let mut bar = toolbar();

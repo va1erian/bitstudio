@@ -15,6 +15,9 @@ use xui::units::Dip;
 use xui::widget::{Control, Placeable};
 use xui::{Color, Ui};
 
+/// How many pictures a warning stays, so that one can read it.
+const WARNED: u32 = 60;
+
 /// The letters and digits that drive pads, by their virtual key codes.
 fn pad_key(code: Code) -> Option<Key> {
     Some(match code {
@@ -62,6 +65,18 @@ pub fn place(area: Rect, width: u32, height: u32) -> Rect {
 struct Shown {
     picture: Option<Image>,
     focused: bool,
+    /// For how many more pictures it says that something was left out of one.
+    warned: u32,
+}
+
+impl Shown {
+    /// The line under the picture, if there is something to say.
+    fn line(&self) -> Option<&'static str> {
+        if self.warned > 0 {
+            return Some("The list of faces was full: some were left out");
+        }
+        (!self.focused).then_some("Click the game to play: arrows, Z X C, Enter")
+    }
 }
 
 /// The game's screen.
@@ -93,13 +108,9 @@ impl GameView {
                 Some(picture) => {
                     let (width, height) = picture.size();
                     let mut area = bounds;
-                    if !shown.focused {
+                    if let Some(said) = shown.line() {
                         area.bottom -= line;
-                        canvas.draw_text(
-                            "Click the game to play: arrows, Z X C, Enter",
-                            text(area.bottom, bounds.bottom),
-                            &style,
-                        );
+                        canvas.draw_text(said, text(area.bottom, bounds.bottom), &style);
                     }
                     let target = place(area, width, height);
                     canvas.draw_image_sampled(picture, target, ImageSampling::Nearest);
@@ -141,13 +152,22 @@ impl GameView {
     /// Shows a frame of the game.
     pub fn show(&self, frame: Frame) {
         let image = Image::from_rgba(frame.width, frame.height, frame.rgba);
-        self.shown.borrow_mut().picture = image.ok();
+        let mut shown = self.shown.borrow_mut();
+        shown.picture = image.ok();
+        shown.warned = if frame.left_out {
+            WARNED
+        } else {
+            shown.warned.saturating_sub(1)
+        };
+        drop(shown);
         self.control.invalidate();
     }
 
     /// Goes back to the empty screen.
     pub fn clear(&self) {
-        self.shown.borrow_mut().picture = None;
+        let mut shown = self.shown.borrow_mut();
+        (shown.picture, shown.warned) = (None, 0);
+        drop(shown);
         self.control.invalidate();
     }
 
@@ -182,5 +202,15 @@ mod tests {
         assert_eq!(place(area, 320, 224), Rect::new(30, 26, 670, 474));
         let small = place(Rect::new(0, 0, 160, 500), 320, 224);
         assert_eq!(small, Rect::new(0, 194, 160, 306));
+    }
+
+    #[test]
+    fn a_warning_stands_in_the_place_of_the_hint() {
+        let mut shown = Shown::default();
+        assert!(shown.line().is_some_and(|line| line.starts_with("Click")));
+        shown.focused = true;
+        assert_eq!(shown.line(), None);
+        shown.warned = 1;
+        assert!(shown.line().is_some_and(|line| line.contains("left out")));
     }
 }

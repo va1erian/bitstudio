@@ -61,14 +61,16 @@ fn thing_at(state: &State) -> String {
     let (x, y) = state.map.spot();
     let things = &state.editor.document.map().things;
     match state.level.hover.and_then(|index| things.get(index)) {
-        Some(thing) => format!("{x}, {y}: {}", thing.kind),
+        Some(thing) => format!("{x}, {y}: {}", thing.spec.kind),
         None => format!("{x}, {y}"),
     }
 }
 
 /// What is wrong with the thing in the fields, or how many there are.
 fn things(state: &State) -> String {
-    let problem = state.target().and_then(|thing| state.level.problem(thing));
+    let problem = state
+        .target()
+        .and_then(|thing| state.level.catalog.problem(&thing.spec));
     let count = state.editor.document.map().things.len();
     problem.unwrap_or_else(|| match count {
         1 => "1 thing".to_string(),

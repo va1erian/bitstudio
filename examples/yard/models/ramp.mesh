@@ -1,0 +1,16 @@
+# A ramp that goes up 1.5 units along 4 units of z.
+texture stone gfx/wall.png
+
+point low_l -1 0 -2
+point low_r 1 0 -2
+point half_l -1 0.75 0
+point half_r 1 0.75 0
+point top_l -1 1.5 2
+point top_r 1 1.5 2
+point foot_l -1 0 2
+point foot_r 1 0 2
+
+face half_l:0,0 half_r:32,0 low_r:32,32 low_l:0,32 texture=stone
+face top_l:0,0 top_r:32,0 half_r:32,32 half_l:0,32 texture=stone
+face top_l:0,0 low_l:32,16 foot_l:0,16 texture=stone
+face low_r:0,16 top_r:32,0 foot_r:32,16 texture=stone

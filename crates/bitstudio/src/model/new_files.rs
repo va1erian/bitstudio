@@ -1,7 +1,8 @@
-//! Empty pictures and maps.
+//! Empty pictures, maps and levels.
 
 use super::files;
 use rivet_assets::{Map, Picture};
+use rivet_space::Level;
 use std::path::Path;
 
 /// The largest side of a new picture, and of a new map in cells.
@@ -50,6 +51,21 @@ pub fn map(root: &Path, name: &str, width: u32, height: u32, tiles: &str) -> Res
     files::create(root, name, text.as_bytes())
 }
 
+/// Creates a level with nothing but light and a backdrop.
+///
+/// # Errors
+///
+/// When the file exists or cannot be written.
+pub fn level(root: &Path, name: &str) -> Result<(), String> {
+    files::create(root, name, Level::begun().to_text().as_bytes())
+}
+
+/// The line that keeps the level at `path` from being read, counting from 1, if there is one.
+pub fn mistake_in_level(path: &Path) -> Option<usize> {
+    let text = std::fs::read_to_string(path).ok()?;
+    Level::parse(&text).err().map(|error| error.line)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,6 +82,10 @@ mod tests {
         let text = std::fs::read_to_string(root.join("a.map")).unwrap();
         assert_eq!(text.lines().nth(1), Some("# tiles gfx/t.png"));
         assert_eq!(Map::parse(&text).unwrap().width, 3);
+        level(root, "a.level").unwrap();
+        assert_eq!(mistake_in_level(&root.join("a.level")), None);
+        std::fs::write(root.join("b.level"), "near 5\nput a 0 0 0\n").unwrap();
+        assert_eq!(mistake_in_level(&root.join("b.level")), Some(2));
         assert!(picture(root, "b.png", 0, 8).is_err());
         assert!(map(root, "b.map", 257, 2, "").is_err());
     }

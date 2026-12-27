@@ -28,7 +28,7 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
-| `rivet-space` | Reads `.mesh` and OBJ files, and makes of them and of boards what programs hold |
+| `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
@@ -37,7 +37,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
@@ -88,6 +88,12 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
 which faces are.
+
+**A level is tables and nothing else.** The compiler turns a `.level` into constant tables
+(`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
+makes of the faces, and for each square of the ground the numbers of those one can touch from it. The prelude reads
+them, in `prelude/space/levels.rv` and `touch.rv`, so no backend knows what a level is. Things of maps and of levels
+are read by the same code (`rivet-compiler/src/things/`) and made by the same part of the prelude, `things.rv`.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from
@@ -145,10 +151,9 @@ be smaller. What the two files could share is little more than a list of tables.
 alternative, pools that are found through a table of pointers, would be new work for
 every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
-This is to be looked at again when a fourth way would be needed: when another table
-is too small, or when one of these pools needs more than its numbers can count (65,536
-places, cells of blocks or of paintings, 160 KiB of texts, 32,767 steps). Then pools in
-the backends should replace all three, rather than come beside them.
+This is to be looked at again when another table is too small, or when a pool needs more
+than its numbers can count (65,536 places, cells of blocks or of paintings, 160 KiB of
+texts, 32,767 steps). Then pools in the backends should replace all three.
 
 `rivet-project/tests/together.rs` runs one program that is beyond a single table in all
 of these, and beyond 32 stages, on every machine.
@@ -190,6 +195,10 @@ fits beside the most of these and leaves time for a row (`BLANK_BYTES` in
 `canvas.rs`). While rows wait for letters, so does the list. When a
 canvas takes its place in the cells, the list turns into marked rows, as it may hold older
 values of the same cells.
+
+**Lines of maps.** `MapLine` puts a row or a column of a map into the cells, and reads the
+map by itself, from `Assets::maps`; the prelude cuts off what is outside, and does without
+it on a PC. On the Super Nintendo a line to the right marks its row and lists no cells.
 
 **Letters.** Text of `front.write` is drawn into playfield tiles set aside by
 `letters` under `[font]` in `rivet.toml`. The prelude decides which tile a cell gets; `DrawLetter` only copies a
@@ -273,8 +282,12 @@ raised by a number they fill lines with it, which the consoles do faster.
 - **Mega Drive:** the scroll is the VDP's table with an entry for each line. The
   colours are sent by the horizontal interrupt, from a list of the *changes*; each
   costs 208 cycles, and lines without a change nothing. The interrupt is off while
-  `EndFrame` uploads. A division cannot be interrupted, so it may delay a colour
-  into the picture's left edge.
+  `EndFrame` uploads. An instruction cannot be interrupted, and what ends more than 40
+  cycles after the end of a line delays a colour into the picture's left edge. So
+  `src/line_ends.rs` puts a wait before every division, which looks at the VDP's
+  horizontal counter, and `EndFrame` saves its registers in pieces. A multiplication
+  can still delay a colour by up to 18 pixels, and a `movem` of many registers, as in
+  the routines for sprites and the canvas, by a few.
 
 `runtime/lines.s` of each backend has the details, and
 [the plan](raster-effects-plan.md) the reasons and the costs.
@@ -470,16 +483,21 @@ is run or exported otherwise is the same with and without a debugger.
   a picture to a window and back closes the editor in one place and builds it in
   the other: a `Picture` carries the file and the session (the layers, the undo
   history, the palette, the view) across, and nothing has to be saved for it.
-- **Maps**, and pictures moved out of their tab, have windows of their own
+- **Maps**, levels, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
-  by open maps.
+  by open maps and levels.
 - **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
   The compiler (`things.rs`) checks them against the functions with `@place` and turns
   them into tables sorted by x, which `prelude/things.rv` walks as the camera
   moves. The map editor reads the same functions with the parser alone
-  (`map/catalog.rs`), so that it shows kinds even while other code has mistakes,
+  (`catalog/`), so that it shows kinds even while other code has mistakes,
   and works out their pictures from constants. Its camera tool decides who is there
   by the rule of the prelude, for things that have not moved.
+- **The level editor** draws with `rivet-raster`, the same code that draws the PC's
+  games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
+  fog. So its count of the list of faces is that of a game. `level/` is the editor without
+  widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
+  has the widgets. A level that cannot be read opens as text, at the line that is wrong.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`

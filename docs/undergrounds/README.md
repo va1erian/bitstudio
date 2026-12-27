@@ -52,7 +52,7 @@ What does not serve one of these is left out.
 
 | Part of a mission | Minutes | |
 |---|---|---|
-| **The office** | 1 to 2 | three contracts on the desk. One signs, and packs two tools |
+| **The office** | 1 to 2 | the next contract of the story and a free one, and a third for money. One signs, and packs up to two tools |
 | **In** | 9 to 10 | two floors of eight rooms: fights, crossings, riddles, stores, a guest |
 | **The job** | 3 | find, catch, mend, or whatever was signed |
 | **Out** | 3 to 5 | the halls have turned |
@@ -63,16 +63,16 @@ What does not serve one of these is left out.
 |---|---|---|
 | **The story** | about 4 | twelve contracts, the last with three floors |
 | **Free contracts** | as long as one likes | any job in any region, with [small print](missions.md#small-print) |
-| **The mission of the day** | 20 minutes | the same for everybody, from the date. One try |
+| **The mission of the day** | 20 minutes | the same for everybody who types in the same date, as a console does not know it. One try |
 
 What stays between missions is **variety and not power**: tools to choose from, coats, regions, small print, people in the office. The
 mercenary of the last contract is as strong as that of the first, and the player is better.
 
 ## The first minutes, and the last
 
-**First.** A cellar in Emberfall, and somebody knocks from below the floor. A slab, a stair, a slime. The first door is stuck, and
+**First.** A cellar in Emberfall, and somebody knocks from below the floor. A slab, a stair. The first door is stuck, and
 A opens it, as A is what one strikes with. In the second room a bandit holds up both arms. Striking does nothing, and beside him is a pit. The third has a cold
-lamp and a dark door. After four minutes one has struck, thrown and given, and no page has explained anything. The clock is on a
+lamp and a dark door. The first slime comes after that, for those who can throw. After four minutes one has struck, thrown and given, and no page has explained anything. The clock is on a
 table. One lifts it, both hands are full, and behind one's back the way falls shut.
 
 **Last.** Down there, a door that opens only from the outside. All lamps that were ever left burning are seen at once, one behind
@@ -91,7 +91,7 @@ These choices would be costly to change later.
 | A floor | rooms on a grid of 4 by 3, one seen at a time | one large space. The list of faces holds one room and its people, not two |
 | The way out | the same rooms, other doors | a second set of rooms, or a door home |
 | What stays | variety | strength that is bought. It makes the first hours dull and the last ones easy |
-| Death | the mission is over, the contract is open again, lamps stay lit | all is lost, or nothing is |
+| Death | the mission is over, the contract is open again. Of its tries the one with the most lamps counts | all is lost, or nothing is |
 | The hero | has no name and says nothing. Others talk enough | Bran. He has done his part, and is needed in the last picture |
 | Chance | drawn from bags and piles, from a number that can be written down | dice for each room. Three stores in a row are chance too |
 | Players | one | two. It doubles people, and the list is full with one |

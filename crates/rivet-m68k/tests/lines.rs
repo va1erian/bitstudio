@@ -98,11 +98,14 @@ fn all_rows() -> Vec<Stmt> {
     body
 }
 
-/// Arithmetic for `steps` rounds, without divisions, which would delay the
-/// interrupt.
+/// `value`, which may use local 1, the number of the round, for `steps` rounds.
+fn compute(steps: i32, value: Expr) -> Vec<Stmt> {
+    count(1, 0, steps, vec![Stmt::SetLocal(LocalId(2), value)]).to_vec()
+}
+
+/// Arithmetic for `steps` rounds.
 fn busy(steps: i32) -> Vec<Stmt> {
-    let add = binary(BinOp::Add, Ty::U16, local(2), u16c(77));
-    count(1, 0, steps, vec![Stmt::SetLocal(LocalId(2), add)]).to_vec()
+    compute(steps, binary(BinOp::Add, Ty::U16, local(2), u16c(77)))
 }
 
 #[test]
@@ -133,6 +136,34 @@ fn a_game_that_misses_frames_keeps_its_colours() {
     for frame in 0..20 {
         console.run(1, 0);
         assert_lines(&console, sky, &format!("frame {frame}"));
+    }
+}
+
+/// The 68000 cannot be interrupted in a division, so one at the end of a line would
+/// send the next colour when the beam is in the picture already.
+#[test]
+fn divisions_do_not_delay_a_colour() {
+    let (word, long) = (Ty::I16, Ty::I32);
+    let round = |ty| Expr::Cast(ty, Box::new(local(1)));
+    let number = |value| Expr::Const(value, long);
+    let divisions = [
+        (BinOp::Rem, Ty::U16, local(1), u16c(7)),
+        (BinOp::Div, Ty::U16, u16c(60_000), local(1)),
+        (BinOp::Rem, word, round(word), i16c(7)),
+        (BinOp::Div, word, i16c(-30_000), round(word)),
+        (BinOp::Div, long, round(long), number(1009)),
+        (BinOp::Rem, long, number(-2_000_000_000), round(long)),
+        (BinOp::FixDiv, long, round(long), number(1009)),
+    ];
+    for (op, ty, a, b) in divisions {
+        let what = format!("{a:?} {op:?} {b:?} as {ty:?}");
+        let value = Expr::Cast(Ty::U16, Box::new(binary(op, ty, a, b)));
+        let every = compute(1500, value);
+        let mut console = boot(vec![full(BACKDROP, SKY, 0)], every);
+        for frame in 0..60 {
+            console.run(1, 0);
+            assert_lines(&console, sky, &format!("{what}, frame {frame}"));
+        }
     }
 }
 

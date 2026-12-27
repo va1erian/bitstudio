@@ -1,7 +1,6 @@
 //! The map editor's model: no widgets, no windows.
 
 mod camera;
-mod catalog;
 mod document;
 mod editor;
 mod placing;
@@ -10,7 +9,6 @@ mod tileset;
 mod tools;
 
 pub use camera::{Camera, MAX_ZOOM};
-pub use catalog::{Catalog, Kind, KindValue, Sprite};
 pub use document::Document;
 pub use editor::{Editor, PointerButton, Tool};
 pub use placing::{Area, Placing, Spot, is_there};

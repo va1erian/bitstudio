@@ -170,16 +170,9 @@ fn shows_the_same(source: &str, files: &Unsaved) {
     }
 }
 
-/// Whether two pictures are the same but for one pixel. A Mega Drive whose program
-/// divides may send the colour of a line late, which shows as a dot, with or without
-/// frames to send. A wrong frame is far more.
-fn alike(one: &[bool], other: &[bool]) -> bool {
-    one.iter().zip(other).filter(|(a, b)| a != b).count() <= 1
-}
-
 /// The pictures without those that are as the one before.
 fn distinct(mut pictures: Vec<Vec<bool>>) -> Vec<Vec<bool>> {
-    pictures.dedup_by(|one, before| alike(one, before));
+    pictures.dedup();
     pictures
 }
 
@@ -213,7 +206,7 @@ fn late(source: &str, files: &Unsaved, target: Target, frames: usize) -> usize {
     let own = played(source, files, target, frames);
     let shown = distinct(own);
     for (number, (own, pc)) in shown.iter().zip(&pc).enumerate() {
-        assert!(alike(own, pc), "picture {number} on {}", target.title());
+        assert!(own == pc, "picture {number} on {}", target.title());
     }
     frames - shown.len()
 }
@@ -350,7 +343,7 @@ fn frames_that_fill_every_blank_do_not_hold_up_cells() {
     let own = distinct(played(&source, &files, Target::MegaDrive, 60));
     // The cells may come a picture late, and make the next one late.
     assert!(own.len() >= 59, "{} pictures", own.len());
-    let wrong = own.iter().zip(&pc).filter(|(own, pc)| !alike(own, pc));
+    let wrong = own.iter().zip(&pc).filter(|(own, pc)| own != pc);
     assert!(wrong.count() <= 1);
 }
 

@@ -350,7 +350,7 @@ fn wrong_annotations_are_explained() {
         ),
         (
             "@place(A, 1, 2, 3, 4) fn a() {}",
-            "`@place` takes a life, an image, a frame, x and y, and no more",
+            "`@place` takes a life and at most four values, which say how it looks",
         ),
         ("@place fn a();", "expected `{`, but found `;`"),
         (

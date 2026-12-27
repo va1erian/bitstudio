@@ -51,7 +51,7 @@ fn whoever_finds_all_gems_wins() {
     let probe = format!(
         "{PART} system probe {{
             if part == Part::Playing && screen.ticks % 32 == 0 {{
-                for (pos: Pos, Gem) {{ camera.at.x = pos.at.x; camera.at.z = pos.at.z; }}
+                for (pos: Pos, Gem) {{ feet.x = pos.at.x; feet.z = pos.at.z; }}
             }}
             if screen.ticks % 32 == 16 {{ log(number() * 100 + left); }}
         }}"
@@ -64,23 +64,40 @@ fn whoever_finds_all_gems_wins() {
     }
 }
 
+/// Nobody is lost while walking.
+const ENDLESS: &str = "system endless { if part == Part::Playing { sight = 15.0; } }";
+
 #[test]
 fn nobody_walks_through_walls_or_crates() {
+    // In a crate there is a floor over one's knees.
     let probe = "system probe {
-        // Nobody is lost while walking.
-        if part == Part::Playing { sight = 15.0; }
         let mut most = camera.at.x.abs().max(camera.at.z.abs());
-        for (pos: Pos, solid: Solid) {
-            let way = pos.at - camera.at;
-            if way.x.abs().max(way.z.abs()) < solid.half { most = 99.0; }
-        }
+        if space.floor(feet + vec(0.0, 3.0, 0.0)) > feet.y + 0.5 { most = 99.0; }
         log((most * 100.0) as i32);
     }";
     let walk = "10 1 a\n12 1 up\n500 1 up+right\n560 1 up\n900 1 b+left\n1300 1 up+left\n1340 1 up";
-    let far = played(probe, walk, 1700, Target::Pc3d);
+    let far = played(&format!("{probe} {ENDLESS}"), walk, 1700, Target::Pc3d);
     let farthest = far.iter().max();
     assert!(
-        farthest.is_some_and(|far| (1000..=1130).contains(far)),
+        farthest.is_some_and(|far| (1000..=1131).contains(far)),
         "{farthest:?}"
     );
+}
+
+#[test]
+fn a_ramp_leads_to_the_gem_on_the_terrace() {
+    let probe = format!(
+        "{ENDLESS} system probe {{
+            if screen.ticks % 8 == 0 {{ log((feet.y * 100.0) as i32); log(left); }}
+        }}"
+    );
+    // To the right as far as one can go, then to the left and up.
+    let walk = "10 1 a\n12 1 right\n58 1 up\n202 1 left\n248 1 up\n420 1 none";
+    for target in Target::SPACE {
+        let log = played(&probe, walk, 440, target);
+        let (heights, left): (Vec<i32>, Vec<i32>) = log.chunks(2).map(|n| (n[0], n[1])).unzip();
+        assert!(heights.is_sorted(), "{heights:?}");
+        assert!(heights.iter().any(|high| (40..110).contains(high)));
+        assert_eq!((heights.last(), left.last()), (Some(&150), Some(&7)));
+    }
 }

@@ -12,9 +12,9 @@ drawn, and they are made to get in each other's way.
 | **Fetch** | a heavy thing, and what sits on it | both hands are full |
 | **Find** | somebody who is lost, behind something | walks along, is afraid of the dark, stops at every lamp that is out |
 | **Quiet** | a nest, and what is in it. Three waves, or one large one | nothing in the hands. But what fled comes back, by the other doors |
-| **Chart** | no last room. Five marks on two floors, in any order | one knows more than ever, and half of it is wrong now |
+| **Chart** | five marks on two floors. Four in any order; the fifth is in the last room, and appears on the map when the others are made | one knows more than ever, and half of it is wrong now |
 | **Mend** | a machine: three parts, somewhere on the floor, and a riddle to put them in | it runs, and changes the region: the water sinks, the lifts go, the ice melts |
-| **Bring** | an empty place, for a thing that one has carried *all the way in* | light hands, and the Turn is earlier: on the way in, on the last floor |
+| **Bring** | an empty place, for a thing that one has carried *all the way in* | light hands. The Turn is earlier: as one comes onto the last floor |
 | **Catch** | something fast that must stay alive. Tire it, corner it, throw a net or a dinner | it kicks. Every half a minute it gets loose, unless it is fed |
 | **Guide** | what the guest wanted to see | the guest was there from the first room, had an opinion on everything, and wants to go back for the hat |
 
@@ -26,11 +26,14 @@ drawn, and they are made to get in each other's way.
 
 When the job is done, a deep bell, dust, and the camera shakes. Then:
 
-1. Two of the ways that one came by **fall shut**. Every shutter opens, and up to two walls between rooms become doors.
+1. Two of the ways that one came by **fall shut**. Every shutter **and every lock** opens, and up to two walls between rooms become doors. No room is cut off.
 2. **All lamps go out** that were not given.
 3. Rooms change by their own mark: a floor sinks, water rises, a cart has moved. Each pattern has a second state that its author has drawn.
 4. No door falls on anybody: it waits, or pushes them out. A **Warden** starts at the job, a room behind, and takes the shortest way to the door.
 5. The map keeps what one knew, in faded ink. New doors are drawn when one sees them.
+
+The locks are for those who came down by a pit, or who have something to bring: without that rule about 15% of missions could leave them on the wrong side of a door, with
+the key on the other (*calculated*).
 
 It is fair, as the player can prepare for it: with lamps, with chalk, and with a look at the shutters on the way in, which show from which side they open.
 
@@ -39,9 +42,9 @@ It is fair, as the player can prepare for it: with lamps, with chalk, and with a
 | | Cellars | Drowned Stair | Old Workings | Ice Halls |
 |---|---|---|---|---|
 | Under | Emberfall | Saltmere | Oster | Hearthrow |
-| Looks like | brick, warm, crowded | green stone, moss, water | rock, planks, soot, glow from below | blue blocks, white light, fog |
+| Looks like | brick, warm, crowded | green stone, moss, water | rock, planks, soot, glow from below | blue blocks, white light, haze |
 | **What the ground does** | cracks: the third step falls | water that rises and falls by a wheel | carts on rails, lifts, planks over nothing | one slides until something is in the way |
-| What the light does | many lamps, small ones | lamps go out when the water comes | fires below, that shine up | fog: one sees as far as one has flames |
+| What the light does | many lamps, small ones | lamps go out when the water comes | fires below, that shine up | dark blue haze: one sees as far as one has flames. It is [light on corners, not fog](engine.md#fog) |
 | What can be thrown | barrels, jars | nets, wet foes | coal, boulders, carts | ice blocks, which slide on |
 | Riddles | jars and weights, false walls | what floats, and how high | rails, switches, what counterweighs what | mirrors, light through ice, blocks that slide |
 | After the Turn | walls fall in, cellars join | the water is at the other height | all lifts are at the other end | the ice breaks where one has walked |
@@ -50,21 +53,22 @@ The Warm Hall, for contract 12, is one room that is drawn once and used once.
 
 ## Rooms and what they are for
 
-A floor has eight rooms on a grid of 4 by 3. Each fills the screen, about 17 by 13 cells, and has up to four doors, each two cells wide. A room has a **role**, a **pattern** that a person has drawn
+A floor has eight rooms on a grid of 4 by 3. Each is a little larger than the screen, 17 by 13 cells of which about 13 by 10 are seen at once, and has up to four doors, each two cells wide. A room has a **role**, a **pattern** that a person has drawn
 for it, and what the rules put onto its marks.
 
-| Role | In a bag of nine | |
+| Role | On two floors | |
 |---|---|---|
-| Fight | 3 | two to four foes, and something to throw them into |
-| Crossing | 2 | the ground is the foe |
-| Riddle | 1 | also the place of a key |
+| Fight | 4 | two to four foes, and something to throw them into |
+| Crossing | 3 | the ground is the foe |
+| Riddle | 2 | one on each floor has the key |
 | Store | 1 | loot; sometimes Mrs Flott |
-| Hearth | 1 | two cold lamps, a pot, a rest |
-| Guest | 1 | somebody with a wish, a wager, or an axe |
+| Hearth | 1 on each floor | two cold lamps, a pot, a rest |
+| Guest | in place of a fight, if there is one | somebody with a wish, a wager, or an axe |
+| Door, stairs, the job | 4 | the ends of the two floors |
 
-A bag is emptied before it is filled again. So no kind is ever missing, and none comes three times in a row by chance.
+The first five rows are a bag of ten and the hearths beside it. It is shuffled until each key lies in a riddle and no kind comes three times in a row on the way in. So no kind is ever missing.
 
-**Guests,** one or none in a mission: Marn, who fights along for two rooms. Magpie, who bets that one cannot do the next one unhurt. A cousin of Rook's with a
+**Guests,** one or none in a mission, in the story as [the table](#what-is-new-and-when) says: Marn, who fights along for two rooms. Magpie, who bets that one cannot do the next one unhurt. A cousin of Rook's with a
 stolen key, for sale. A cat behind a wall. Somebody who stands in the ice, and gets a lamp or does not. A Warden that has got stuck, and can be helped: it will remember.
 
 ## How a mission is made
@@ -73,42 +77,51 @@ stolen key, for sale. A cat behind a wall. Somebody who stands in the ice, and g
 2. **Rooms beside it**, until there are eight. None behind the last one.
 3. **A lock** somewhere on the way, and its **key** in a room beside it that one can get to before.
 4. **Up to two shutters**: from a deep room back to an early one next to it, to be opened from the deep side.
-5. **The Turn is worked out at once.** Two ways fall shut. Of all pairs, the one is taken that makes the most new doors, with three to seven rooms left to walk. If no way out
-   has a new door, the floor is thrown away and made again.
-6. **Roles** from the bag. A key is never in a hearth or a store.
-7. **Patterns** from a pile for each region, and one for all. What was used goes to the bottom of the pile, also between missions.
+5. **The Turn is worked out at once.** Two ways fall shut. Of all pairs that cut off no room, the one is taken that makes the most new doors, with three to seven rooms left to walk.
+   If there is none, or no way out has a new door, the floor is thrown away and made again.
+6. **Roles** from the bag.
+7. **Patterns** from a pile for each role and region. What was used goes to the bottom of the pile.
 8. **Things onto marks:** foes for a budget that grows with the floor, loot, lamps. Then a check: enough cold lamps, enough flames, nothing in a doorway.
 
 Everything comes from **one number**, which is on the receipt. Whoever types it in gets the same mission. A test can walk ten thousand of them, and a mistake that a player finds can be found again.
+So nothing else may have a say, also not what was played before. A free mission shuffles its piles from its number. In the story they are shuffled once, from the number of the story, and
+the contract and the try say from which place on is dealt; all three are in the number on the receipt.
 
 ![One mission, on the way in and out](mission.png)
 
-*One mission as the study made it. Blue is the way in, red the way out, brown doors are new, dark rooms cannot be reached any more.*
+*One mission as the study made it. Blue is the way in, red the way out, red doors are new. Dark rooms are not on the way out, but can still be reached.*
 
 ## Tried
 
 [`missions.py`](../../tools/undergrounds_art/missions.py) follows the first six steps, and walks through every mission that it makes. *Calculated* from
-3,600 of them, and from guesses of what a room takes, such as 55 seconds for a fight:
+3,600 of them, and from guesses of what a room takes, such as 55 seconds for a fight and 170 for each job:
 
 | | |
 |---|---|
-| Missions with a way in and a way out | all 3,600 |
-| A mission of two floors, with the office | 17.8 to 19.4 minutes, by the job. Eight of ten are within 1.5 minutes of that |
+| Missions with a way in and a way out, a hearth on each floor, a store, and no room cut off by the Turn | all 3,600 |
+| A mission of two floors, with the office | 17.6 to 19.1 minutes, by the job. Eight of ten are within 1.5 minutes of that |
 | The last contract, three floors | 24.7 minutes |
 | The whole story | **3.8 hours** |
-| The way out | 4.4 rooms a floor, and 49% of its doors are new |
+| The way out | 4.3 rooms a floor, and 51% of its doors are new |
 
-**How many patterns are needed?** One that comes back too soon shows how the trick is done.
+**How many patterns are needed?** One that comes back too soon shows how the trick is done. That matters for fights, crossings, riddles and the rooms of the jobs, ten in a mission
+of two floors. A hearth or a stair may be known. **84 are drawn:**
 
-| Patterns | The first one that was seen before | In the last contract |
+| | Fight | Crossing | Riddle | Job | Stairs | Hearth | Store | Guest | |
+|---|---|---|---|---|---|---|---|---|---|
+| Each region | 7 | 5 | 4 | 2 | | | | | 18, four times |
+| For all | | | | | 4 | 4 | 2 | 2 | 12, in the stones of the region |
+
+Each can be mirrored, and all hangs on whether the eye takes that for a new room (*calculated*, a story without a lost try):
+
+| Drawn | Rooms with a trick that were seen before, if a mirrored one is new | if it is not |
 |---|---|---|
-| 60 | in contract 2 | all 24 |
-| 112 | in contract 5 | all 24 |
-| **168** | in contract 7, and then 4 of 16 | 12 of 24 |
-| 216 | in contract 7, and then 4 of 16 | 6 of 24 |
+| 56 | 6 or 7 of 10 in contracts 6, 9 and 11, and 12 of 15 in the last | 8 or 9 of 10 whenever a region comes again |
+| **84** | **none**, and then 0.5 of 15 in the last | 1 or 2 of 10 when a region comes for the second time, 9 of 10 at the third, all in the last |
+| 116 | none | 2 to 3 of 10 in contracts 6, 9 and 11, 8 of 15 in the last |
 
-So the plan has 168: **84 that are drawn, 18 for each region and 12 for all, and each of them mirrored.** A mirrored room is less new than the table
-makes it, and only players can say how much less. This is the first number that [may have to grow](reviews.md#still-open).
+So 84 are either just enough or far too few, and [trial 6](production.md#to-be-tried-first) says which. It costs a day, and has to come before the first pattern is drawn. Lost tries and free contracts
+use up patterns as well. This is the first number that [may have to grow](reviews.md#still-open).
 
 ## What is new, and when
 
@@ -119,11 +132,11 @@ Four hours are carried by the story's contracts, as each brings something that h
 | 1 | Cellars, fetch | cracks, pits | slime, bandit | | | |
 | 2 | Cellars, quiet | jars that hide things | bat | hook | | Marn |
 | 3 | Drowned Stair, find | water, wheels | spider | | the first | |
-| 4 | Drowned Stair, chart | rafts | glint | chalk | | Magpie |
+| 4 | Drowned Stair, chart | rafts | nipper | chalk | | Magpie |
 | 5 | Old Workings, mend | carts, rails | wolf | keg | | Mrs Flott |
 | 6 | Cellars, bring | the Turn comes early | a Warden on the way in | | two at once | Tilda, almost |
 | 7 | Old Workings, catch | lifts | **the goat** | bell | | |
-| 8 | Ice Halls, guide | ice, fog | rimer, sweeper | | | the scholar |
+| 8 | Ice Halls, guide | ice, haze | slider, sweeper | | | the scholar |
 | 9 | Drowned Stair, fetch | it rises while one is there | a Warden that swims | bellows | | the cat |
 | 10 | Ice Halls, quiet | mirrors | shade; two Wardens | | | Halvard |
 | 11 | Old Workings, find | everything on a slope | golem | plank | | a cousin |
@@ -139,13 +152,13 @@ From contract 3 on, a contract may have a clause. It pays more if it is kept, an
 |---|---|
 | No lamp below may be lit twice | what goes out stays out |
 | The client is asleep above | noise brings a Warden at once |
-| By noon | 15 minutes, and a clock that one can hear |
+| By noon | 17 minutes below, and a clock that one can hear. Six to ten of ten missions fit at the pace of the study, by the job |
 | Nothing is to be broken | jars count. There are many jars |
 | The client would rather not know | nobody may be thrown into a pit |
 | One tool only | |
 | Whatever is found belongs to the client | no loot, double pay |
 | Do not wake the thing on floor 2 | it is asleep in the middle of the way |
-| Bring your own light | no flames down there but one's own five |
+| Bring your own light | no flames down there but the lantern's, which is full with five at the start |
 | Payment in soup | no money, a bite of each kind at the start |
 | The way is known to be safe | the map is given. It is from before the Turn |
 | Witnesses are to be present | Magpie comes along, and comments |

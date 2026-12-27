@@ -20,7 +20,7 @@ fn stand_there() { warp(Area::Village, 21, STAND_Y[siege.place], Dir::Down); }
 // Somebody at one of the three places. `place` is its number, and `since` the first minute in
 // which they are there. Each minute begins with `stand_there`, which opens the area again; so
 // they are `always`, and on all other days the village does not look for them at every step.
-@place(always, look, (row * 6) as u8 + DIR_LOOK[dir], -4, -16)
+@place(always, look, (row * LOOKS_EACH) as u8 + DIR_LOOK[dir], -4, -16)
 fn post(x: i16, y: i16, look: image, row: i16, says: script, place: i16, since: i16 = 0, dir: Dir = Dir::Down) -> Entity {
     if !siege.on || siege.place != place || siege.wave < since { return none; }
     person(look, row, x >> 4, y >> 4, dir, says)

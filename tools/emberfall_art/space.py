@@ -47,8 +47,8 @@ SIDEWAYS = 54
 
 # For each picture of a walk: how far they are turned, and what the feet do.
 WALK = {
-    "front": (0, "stand"), "front_step": (0, "step"),
-    "back": (180, "stand"), "back_step": (180, "step"),
+    "front": (0, "stand"), "front_step": (0, "step"), "front_other": (0, "other"),
+    "back": (180, "stand"), "back_step": (180, "step"), "back_other": (180, "other"),
     "side": (SIDEWAYS, "stand"), "side_step": (SIDEWAYS, "step"), "side_other": (SIDEWAYS, "other"),
 }
 FIGHT = ("idle", "ready", "strike", "cast", "kneel", "fallen")
@@ -266,7 +266,7 @@ def people() -> list[str]:
     """The names of all renders of people."""
     folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *ROAD_FOLK[1:], *CASTLE_FOLK, *HAVEN_FOLK, *BRIGHT_FOLK, *BRIGHT_HOSTS,
             *LOW_HOSTS, "wall_hand", *BALL_GUESTS[:-1], "vail",
-            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, *STREET_FOLK, PLEDGE, "orsola", "lamplighter", "bandit", "chief", "boat", "halvard")
+            *OSTER_FOLK, *OSTER_HOSTS, FINN_COLD, *STREET_FOLK, PLEDGE, "orsola", "lamplighter", "bandit", "chief", "halvard")
     walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in (*HEROES, GUEST, "captain") for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in (*CAMP, (GUEST, 0, False), (GUEST, 0, True))]

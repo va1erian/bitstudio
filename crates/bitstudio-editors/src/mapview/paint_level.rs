@@ -8,7 +8,8 @@ use xui_core::{Dip, Theme};
 use super::paint::{Origin, highlight};
 use super::render::{Buffer, Look};
 use super::state::{Guide, State};
-use crate::map::{Area, Sprite, Tool};
+use crate::catalog::Sprite;
+use crate::map::{Area, Tool};
 
 /// How visible a thing is that the camera would not find.
 const FAR: u8 = 60;
@@ -141,7 +142,7 @@ pub(super) fn overlay(canvas: &mut dyn Canvas, origin: Origin, state: &State, th
             highlight(canvas, origin.rect(bounds), theme);
         }
         if pointed || state.level.sprite(one).is_none() {
-            name(canvas, origin.rect(bounds), &one.kind, theme);
+            name(canvas, origin.rect(bounds), &one.spec.kind, theme);
         }
     }
 }

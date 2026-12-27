@@ -1,0 +1,33 @@
+# A terrace of 4 by 4 units, 1.5 units high.
+texture stone gfx/wall.png
+
+point t0_0 -2 1.5 -2
+point t1_0 0 1.5 -2
+point t2_0 2 1.5 -2
+point t0_1 -2 1.5 0
+point t1_1 0 1.5 0
+point t2_1 2 1.5 0
+point t0_2 -2 1.5 2
+point t1_2 0 1.5 2
+point t2_2 2 1.5 2
+point f0_0 -2 0 -2
+point f1_0 0 0 -2
+point f2_0 2 0 -2
+point f2_1 2 0 0
+point f2_2 2 0 2
+point f1_2 0 0 2
+point f0_2 -2 0 2
+point f0_1 -2 0 0
+
+face t0_1:0,0 t1_1:32,0 t1_0:32,32 t0_0:0,32 texture=stone
+face t1_1:0,0 t2_1:32,0 t2_0:32,32 t1_0:0,32 texture=stone
+face t0_2:0,0 t1_2:32,0 t1_1:32,32 t0_1:0,32 texture=stone
+face t1_2:0,0 t2_2:32,0 t2_1:32,32 t1_1:0,32 texture=stone
+face t0_0:0,0 t1_0:32,0 f1_0:32,16 f0_0:0,16 texture=stone
+face t1_0:0,0 t2_0:32,0 f2_0:32,16 f1_0:0,16 texture=stone
+face t2_0:0,0 t2_1:32,0 f2_1:32,16 f2_0:0,16 texture=stone
+face t2_1:0,0 t2_2:32,0 f2_2:32,16 f2_1:0,16 texture=stone
+face t2_2:0,0 t1_2:32,0 f1_2:32,16 f2_2:0,16 texture=stone
+face t1_2:0,0 t0_2:32,0 f0_2:32,16 f1_2:0,16 texture=stone
+face t0_2:0,0 t0_1:32,0 f0_1:32,16 f0_2:0,16 texture=stone
+face t0_1:0,0 t0_0:32,0 f0_0:32,16 f0_1:0,16 texture=stone

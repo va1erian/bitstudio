@@ -1,19 +1,33 @@
 // Clay Rally: a race through a countryside made of 3D models, rendered beforehand.
 //
-// main.rv    the title, a race and its results, one after the other
-// world.rv   the world on the playfields, drawn at the edges as the camera moves
-// cars.rv    the cars: how they drive, and where they are on the screen
-// drivers.rv who steers: a player, or a driver that keeps to the road and overtakes
-// race.rv    laps, places and times
-// hud.rv     what the player is told during a race
-// dust.rv    what the wheels throw up
-// sound.snd  music and effects
-// track.rv   the road, made with the pictures by tools/rally_art
+// main.rv      the title, a race and its results, one after the other
+// places.rv    the tracks
+// world.rv     the world on the playfields, drawn at the edges as the camera moves
+// camera.rv    where one looks
+// cars.rv      how cars move, and where they are on the screen
+// drivers.rv   the player's buttons, and how anybody keeps to the road
+// tempers.rv   the five others, as numbers
+// rivals.rv    what they do on the road, and why
+// moods.rv     what they feel, and whom they do not forgive
+// handling.rv  how the player's car handles, in numbers; tools/rally_art/lap.py reads it too
+// drift.rv     what the player can earn: drift, start and slipstream
+// ground.rv    what a car drives on
+// air.rv       jumps
+// race.rv      laps, places and times
+// hud.rv, codriver.rv        what the player is told during a race
+// dust.rv, sparks.rv         what the wheels throw up
+// noises.rv, sound.snd       music and effects, and which may end which
+// roads.rv, paces.rv         the roads and how fast one can be there, made by tools/rally_art
 
 let TITLE = tiles("gfx/title.png");
 
 let AT_TITLE = stage(TITLE);
-let AT_RACE = stage(LAND, RED, BLUE, YELLOW, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO);
+let AT_FURROW = stage(
+    LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
+);
+let AT_PROVING = stage(
+    PROVING_LAND, RED, BLACK, WHITE, YELLOW, VIOLET, BLUE, DUST, PLACES, GO, DIGITS, LAP, LAP_OF, DEMO, SPARKS, SHADOW, CORNERS, BUTTON, MOODS,
+);
 
 // The title is as wide as the widest screen. A narrower one shows its middle.
 let TITLE_WIDE: i16 = 40;
@@ -49,8 +63,14 @@ fn show_title() {
     play_music(TITLE_SONG);
     wait(8);
     screen.fade(15);
+    show_track();
     let mut waited: u16 = 0;
     while !any_pressed() && waited < PATIENCE {
+        if pad.pressed.left || pad.pressed.right {
+            track.number = if track.number + 1 == WORLDS.len() { 0 } else { track.number + 1 };
+            show_track();
+            waited = 0;
+        }
         if waited & 31 == 0 {
             if waited & 32 == 0 {
                 front.text(WIDE / 2 - 5, 26, "PRESS START");
@@ -64,9 +84,19 @@ fn show_title() {
     player.drives = waited < PATIENCE;
 }
 
+// Left and right choose another one.
+fn show_track() {
+    front.fill(0, 24, WIDE, 1, blank);
+    let name = TRACK_NAMES[track.number];
+    front.text((WIDE - name.len() as i16) / 2 - 2, 24, "<");
+    front.text((WIDE - name.len() as i16) / 2, 24, name);
+    front.text((WIDE + name.len() as i16) / 2 + 1, 24, ">");
+}
+
 fn race() {
     darken();
-    screen.stage(AT_RACE);
+    screen.stage(STAGES[track.number]);
+    open_track();
     line_up();
     look_at(place_x[0], place_y[0]);
     draw_world();
@@ -89,6 +119,7 @@ fn race() {
     wait(2);
     // So that a race goes the same way however long the title was shown.
     frames = 0;
+    launch_player();
     mode = Mode::Race;
     while !finished(0) && !given_up() {
         wait(1);

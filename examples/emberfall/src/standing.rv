@@ -5,9 +5,8 @@
 // changes as soon as a step begins.
 struct At { x: i16, y: i16, column: i16, row: i16 }
 struct Walk { left: u8, dir: Dir }
-// Someone who walks: the first of their pictures, and how many steps to the side
-// they have.
-struct Person { look: u8, steps: u8 }
+// Someone who walks: the first of their pictures, and whether they are of the party.
+struct Person { look: u8, ours: bool }
 // Nobody can walk here.
 struct Solid;
 // The scripts of a place, which may be some cells wide and high: `a` pressed in front of
@@ -30,7 +29,7 @@ fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Ent
         Depth { feet: 32 },
         At { x: x * 16, y: y * 16, column: x, row: y },
         Walk { left: 0, dir: dir },
-        Person { look: (row * 6) as u8, steps: 1 },
+        Person { look: (row * LOOKS_EACH) as u8, ours: false },
         Solid,
         Talk { what: what },
     )

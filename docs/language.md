@@ -286,6 +286,8 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `words.len()`, `words.at(i)` | the length of a `text`, and the ASCII code of a letter, or 0 outside |
 | `front.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `front.map(x, y, LEVEL, TILES)` | a whole map; empty cells are left alone |
+| `front.part(x, y, w, h, LEVEL, TILES)` | [a part of a map](#maps-larger-than-a-playfield), for a camera that moves over it |
+| `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
 | `screen.fade(level)` | brightness from 0 (black) to 15 |
@@ -310,6 +312,24 @@ stand in front of: the crown of a tree and not its trunk. Windows can share `fro
 with the tops. Add the tile at the corner of the screen to their places, open them
 while the picture stands still, and put the tops back when they close. `corner` in
 [`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
+
+### Maps larger than a playfield
+
+`front.part` shows what a map has from the cell `x`, `y` on, `w` cells wide and `h`
+high, in the cells of the playfield with the same numbers, which wrap. Empty cells and
+those outside the map become blank. A camera scrolls to the pixel of the map at the corner
+of the screen, and draws the row or column that comes next:
+
+```rust
+back.scroll(view.x, view.y);
+back.part(view.x / 8 + 41, view.y / 8, 1, 29, LEVEL, LAND);
+```
+
+It is the fastest way to a map on a screen: a cell takes a Super Nintendo about a quarter
+of the time of a `put` with `at`, or less. To start a row or a column takes as long as 6 to
+8 of its cells, so one long line is better than several short ones. If one map says what is on both playfields,
+`LAND.from(n)` is the sheet from its tile `n` on. [`examples/rally/src/world.rv`](../examples/rally/src/world.rv)
+draws a world of 128 by 128 cells this way.
 
 ### Letters of their own width
 
@@ -501,11 +521,17 @@ bars move, or the gradient does, the colours are made again: at least another 6%
 a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
 and 4%. A period that is a power of two is faster.
 
-On a **Mega Drive**, a division just before a change of colour delays it, and the
-first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Each slanted side of a
-shape on the canvas takes two. The border above the picture has the
-colour of the first line, or in a frame that is late, of the last.
+On a **Mega Drive**, nothing may take long just before a change of colour, or the
+first pixels of that line keep the old one. In a program with gradients or waves,
+each division therefore waits when a line is about to end. That makes one of 16 bits
+about half as slow again (some 240 cycles instead of 160), and one of `fix` numbers
+too. Each slanted side of a shape on the canvas takes two. Multiplications do not wait:
+one just before a change can leave up to 18 pixels at the left edge in the old colour.
+In a gradient that is hard to see; avoid very many of them in a game with bars.
+While a recording plays, 2 pixels may be late now and then whatever the program does.
+
+The border above the picture has the colour of the first line, or in a frame that is
+late, of the last.
 
 ## The machine
 
@@ -523,7 +549,7 @@ targets = ["pc", "snes"]
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
-Levels, sounds and saved games for them are planned.
+Sounds and saved games for them are planned.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -671,6 +697,86 @@ repeat on a face. There is no scale: export with one unit for each of the game's
 
 A program has at most 256 meshes, with each frame of a `texture` as one, and 256 pictures.
 
+### Levels
+
+`let YARD = level("levels/yard.level");` is a place to be: meshes that stand there, light and fog, and
+[things](#things-in-space). It is a text file:
+
+```text
+# The yard at dusk.
+light 0.5 -0.8 0.4 #ffd6aa #605c80
+fog 4 15
+backdrop #585070
+near 40
+
+mesh ground models/ground.mesh
+mesh crate models/crate.mesh
+
+put ground 0 0 0 behind=3
+put crate -6 0 7.5 yaw=1200 tint=#ffe0c0
+put crate 2 0.5 1 ghost
+
+thing gem 3 0.8 4 phase=9000
+```
+
+- `light`, `fog` and `backdrop` are what `space.light`, `space.fog` and `screen.backdrop` do. What is left out is as in
+  a new program: as bright as it is, clear, and black.
+  The three numbers for the way of light go from -500 to 500.
+- `mesh NAME FILE` names a mesh for the lines below.
+- `put NAME x y z` puts one there. `yaw`, `pitch` and `roll` turn it, and `tint` and `behind` are those of a `Model`.
+  Whoever walks into it is [stopped](#floors-and-walls), but not by a `ghost`. One that is `hidden` stops and is not seen.
+- `thing KIND x y z` places a thing. `near` is how far from the camera things live, 40 if left out.
+- Places are at most 500 units from the middle, with up to three digits after the point. A level has at most 512 meshes
+  put in it and 512 things. `#` and a space begin a comment.
+- What all levels of a program have in common are tables of at most 32 KiB each, for their floors, their walls and the
+  squares that these are found by. That is ten levels with some 320 faces on 68 by 52 units.
+
+| | |
+|---|---|
+| `space.open(LEVEL)` | takes away the level before with its things, and opens this one |
+| `space.close()` | takes away the level and its things; light, fog and backdrop stay |
+
+What was put in a level is drawn as long as it is open and in sight, and is no entity: it takes no room among them and does
+not move. Whatever moves is a thing. Levels are values: `let YARDS: [level; 2] = [FRONT, BACK];`.
+
+### Things in space
+
+They are as [in a map](#things-in-a-level), with an `@place` before the function that makes them. The place is one value:
+
+```text
+@place(GEM) fn gem(at: vec, phase: u16 = 0) -> Entity {
+    spawn(Pos { at: at }, Turn { }, Model { mesh: GEM }, Gem { phase: phase })
+}
+```
+
+- `@place(life, MESH, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
+- Things come and go by themselves around `camera.at`; there is no `things.look`. When the camera jumps, as into a new
+  level, all that is near is there at once. While it walks, 8 things are looked at in each frame, so that one of
+  512 may be a second late.
+- A value in a level has no spaces, unless it is between quotes: `way=vec(0.0,4.0,1.0)`.
+- `things.count(LEVEL, gem)` is how many a level has.
+
+### Floors and walls
+
+Faces of the meshes that are put in a level are what one stands on and is stopped by. Faces that rise by 45° or
+less are floors, steeper ones are walls, and those seen from below are neither.
+
+| | |
+|---|---|
+| `space.floor(at) -> fix` | how high the highest floor is that is not above `at`; -1000 if there is none |
+| `space.slide(from, way, reach, high) -> vec` | where one comes to who goes `way` and stays `reach` away from the walls, sliding along them |
+
+```text
+let knees = space.slide(feet + vec(0.0, 0.4, 0.0), way, 0.7, 1.2);
+feet = vec(knees.x, space.floor(knees), knees.z);
+```
+
+- `slide` looks at the walls between `from.y` and `from.y + high`. Beginning at the knees makes everything below them a step.
+- `reach` is at most 2 units. Nothing is stopped by a mesh that an entity has: compare places, as for what is flat.
+- A wall is upright for `slide`. One that leans stands where it comes out farthest.
+- Both look only at what is in one square of the ground, so that a large level is as fast as a small one.
+  A crowd in one place is not: make what is only to be looked at a `ghost`, and put a simple `hidden` mesh in its stead.
+
 ## Assets
 
 ```rust
@@ -703,7 +809,7 @@ Paths are relative to the project. An image may use 15 colours and transparency.
 A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
 must fit in 4 palettes of 15 colours, which the compiler arranges.
 
-`BRICKS.at(n)` is tile `n` of a sheet. A sheet with at most 15 colours and 256
+`BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
