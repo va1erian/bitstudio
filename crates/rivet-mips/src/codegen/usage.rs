@@ -90,14 +90,13 @@ impl Usage {
 
 #[cfg(test)]
 mod tests {
-    use rivet_mir::{CmpOp, Expr, Func, LocalId, Stmt, Ty};
+    use rivet_mir::{BinOp, CmpOp, Expr, Func, LocalId, Stmt, Ty};
 
     use super::Usage;
 
-    /// `while a < 1 { body }`.
-    fn repeated(local: LocalId, body: Vec<Stmt>) -> Stmt {
-        let one = Expr::Const(1, Ty::U16);
-        let below = Expr::Compare(CmpOp::Lt, Ty::U16, Expr::Local(local).into(), one.into());
+    /// `while a < b { body }`.
+    fn repeated(a: LocalId, b: Expr, body: Vec<Stmt>) -> Stmt {
+        let below = Expr::Compare(CmpOp::Lt, Ty::U16, Expr::Local(a).into(), b.into());
         Stmt::Loop {
             cond: Some(below),
             body,
@@ -107,19 +106,26 @@ mod tests {
 
     #[test]
     fn a_loop_in_two_halves_counts_once() {
-        let [group, slot, seen, turn] = [0, 1, 2, 3].map(LocalId);
-        let set = |local| Stmt::SetLocal(local, Expr::Const(0, Ty::U16));
+        let [group, slot, end, seen, turn] = [0, 1, 2, 3, 4].map(LocalId);
+        let number = |value| Expr::Const(value, Ty::U16);
+        let of = |op, a: Expr, b| Expr::Binary(op, Ty::U16, a.into(), number(b).into());
+        let see = || vec![Stmt::SetLocal(seen, number(0))];
+        let first = of(BinOp::Shl, Expr::Local(group), 3);
+        let slots = vec![
+            Stmt::SetLocal(end, of(BinOp::Add, first.clone(), 8)),
+            Stmt::SetLocal(slot, first),
+            repeated(slot, Expr::Local(end), see()),
+        ];
         let wanted = Expr::Const(1, Ty::U8);
-        let inner = repeated(slot, vec![set(seen)]);
-        let steps = vec![Stmt::SetLocal(slot, Expr::Local(group)), inner];
+        let query = vec![Stmt::If(wanted, slots, Vec::new())];
         let func = Func {
             name: "query".into(),
             params: 0,
-            locals: vec![Ty::U16; 4],
+            locals: vec![Ty::U16; 5],
             ret: None,
             body: vec![
-                repeated(group, vec![Stmt::If(wanted, steps, Vec::new())]),
-                repeated(turn, vec![set(seen)]),
+                repeated(group, number(9), query),
+                repeated(turn, number(9), see()),
             ],
         };
         let weights = Usage::of(&func).weights;

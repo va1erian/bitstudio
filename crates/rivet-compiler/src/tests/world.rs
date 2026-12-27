@@ -1,7 +1,7 @@
 //! Entities, events, the screen, input and sound.
 
 use rivet_mir::assets::Lettering;
-use rivet_mir::{HalOp, Target};
+use rivet_mir::{HalOp, Stmt, Target, is_outer_half};
 
 use super::{compiled, logs, options, run, run_with, try_compile, try_sounds, try_with};
 
@@ -35,6 +35,33 @@ fn a_full_world_gives_none() {
         log(made as i32); for (e: Entity, Hp) { e.despawn(); } log(__high as i32);
         log((spawn(Tag) == none) as i32);";
     assert_eq!(logs(PARTS, body), [16, 0, 0]);
+}
+
+/// Backends weigh the two loops of a query as one, but not those of pairs.
+#[test]
+fn only_queries_are_loops_in_two_halves() {
+    fn halves(body: &[Stmt]) -> usize {
+        let within = body.iter().map(|stmt| match stmt {
+            Stmt::Loop { body, .. } => usize::from(is_outer_half(body)) + halves(body),
+            Stmt::If(_, then, other) => halves(then) + halves(other),
+            _ => 0,
+        });
+        within.sum()
+    }
+    let query = "for (h: mut Hp) { h.n += 1; }";
+    let pairs = "for i in 0..9 as u16 { if live[i] { for j in i + 1..9 { live[j] = false; } } }";
+    let both = "for (h: mut Hp) { for j in h.n as u16..9 { live[j] = true; } }";
+    for target in Target::FLAT.into_iter().chain(Target::SPACE) {
+        for (code, expected) in [(query, 1), (pairs, 0), (both, 1)] {
+            let source = format!(
+                "{PARTS} let mut live: [bool; 9] = [true; 9]; system code_here {{ {code} }}"
+            );
+            let program = try_compile(&source, target).expect("it compiles");
+            let func = program.funcs.iter().find(|f| f.name == "code_here");
+            let found = halves(&func.expect("it is there").body);
+            assert_eq!(found, expected, "{code} on {}", target.title());
+        }
+    }
 }
 
 /// Slots 0 to 7 are a group, and 8 to 15 the next.
