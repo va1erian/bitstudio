@@ -102,7 +102,7 @@ pub fn declare(cx: &mut Context<'_>, blocks: TableId, cells: [TableId; 2]) -> Sp
     let mut add = |name: &'static str| {
         let id = cx.table(name.into(), Ty::U16, Vec::new());
         // The length only limits constant indices, which the prelude has none of.
-        let symbol = Symbol::Table(Type::U16, id, u16::MAX);
+        let symbol = Symbol::table(Type::U16, id, u16::MAX);
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
         id
     };

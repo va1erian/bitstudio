@@ -12,6 +12,7 @@ use rivet_syntax::{FileLine, Site};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::lower::Lowerer;
+use crate::parts::Parts;
 use crate::program::MAX_TABLE_BYTES;
 use crate::types::Type;
 use crate::{Files, PRELUDE_FILE, declared, fold};
@@ -168,7 +169,7 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
     // How long the columns were after each level, to say which was too much.
     let mut grown = Vec::new();
     for level in levels {
-        let Some(Symbol::Value(Type::Map, map)) = cx.symbol(&level.name.text) else {
+        let Some(Symbol::Value(Type::Map, Parts::One(map))) = cx.symbol(&level.name.text) else {
             continue;
         };
         let first = columns.x.len() as i32;
@@ -204,7 +205,7 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
             cx.crossed.insert(id.index(), *span);
         }
         cx.symbols
-            .insert(name, (Symbol::Table(ty, id, len), PRELUDE_FILE));
+            .insert(name, (Symbol::table(ty, id, len), PRELUDE_FILE));
     }
 }
 
@@ -236,7 +237,7 @@ fn check_kind<'a>(cx: &mut Context<'a>, kind: &'a Function) -> Checked<()> {
         if let Some(value) = &param.value
             && *ty != Type::Never
         {
-            let _ = cx.eval(value, *ty);
+            let _ = cx.eval_parts(value, *ty);
         }
     }
     let look = kind.placed.as_ref().and_then(|placed| placed.look.as_ref());
@@ -309,7 +310,7 @@ fn place<'a>(
 pub fn maker(cx: &Context<'_>) -> Func {
     let table = |name: &str| -> TableId {
         match cx.symbol(name) {
-            Some(Symbol::Table(_, id, _)) => id,
+            Some(Symbol::Table(_, Parts::One(id), _)) => id,
             _ => unreachable!("`declare` made {name}"),
         }
     };

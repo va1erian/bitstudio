@@ -7,6 +7,7 @@ use rivet_syntax::ast::{Arm, Block, Expr, Pattern, TypeRef};
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
+use crate::parts::Parts;
 use crate::types::Type;
 
 /// What is asked of a block and of the branches of an `if` or a `match`.
@@ -107,7 +108,7 @@ impl<'a> Lowerer<'_, 'a> {
         other: Option<&'a Expr>,
         goal: Goal<'a>,
     ) -> Checked<Value> {
-        let condition = self.typed(condition, Type::Bool);
+        let condition = self.number(condition, Type::Bool);
         let Some(other) = other else {
             let yes = self.branch(then.span, |l| l.block(then, goal));
             return self.if_only(condition?, yes?);
@@ -182,13 +183,15 @@ impl<'a> Lowerer<'_, 'a> {
     /// Emits `if .. else if .. else ..`. A branch without a condition is last.
     fn join(&mut self, ty: Type, branches: Vec<(Option<Mir>, Branch)>) -> Checked<Value> {
         let valued = !matches!(ty, Type::Unit | Type::Never);
-        let result = valued.then(|| self.local(ty.mir()));
+        let result = valued.then(|| Parts::of(ty, || self.local(ty.mir())));
         let mut chain: Vec<Stmt> = Vec::new();
         for (condition, mut branch) in branches.into_iter().rev() {
             if let Some(id) = result
                 && branch.value.ty != Type::Never
             {
-                branch.stmts.push(Stmt::SetLocal(id, branch.value.expr));
+                let set = id.zip(branch.value.parts);
+                let set = set.map(|(id, part)| Stmt::SetLocal(id, part));
+                branch.stmts.extend(set);
             }
             chain = match condition {
                 Some(condition) => vec![Stmt::If(condition, branch.stmts, chain)],
@@ -197,7 +200,10 @@ impl<'a> Lowerer<'_, 'a> {
         }
         self.out.extend(chain);
         Ok(match result {
-            Some(id) => Value::new(ty, Mir::Local(id)),
+            Some(id) => Value {
+                ty,
+                parts: id.map(Mir::Local),
+            },
             None => Value::constant(ty, 0),
         })
     }
@@ -209,8 +215,12 @@ impl<'a> Lowerer<'_, 'a> {
         arms: &'a [Arm],
         goal: Goal<'a>,
     ) -> Checked<Value> {
-        let value = self.expr(value, None)?;
-        let subject = self.save(value);
+        let subject = self.expr(value, None)?;
+        if subject.ty == Type::Vec {
+            let message = "a `vec` cannot be matched; use `if`";
+            return self.cx.error(value.span, message);
+        }
+        let subject = self.save(subject);
         self.check_arms(span, subject.ty, arms)?;
         // Arms that are only numbers take the type of the others, so they wait.
         let (plain, telling): (Vec<_>, Vec<_>) = arms
@@ -289,11 +299,12 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// The test for an arm; `None` for `_`.
     fn arm_condition(&mut self, subject: &Value, patterns: &'a [Pattern]) -> Checked<Option<Mir>> {
+        let known = subject.parts.as_ref().one();
         let mut condition = None;
         for pattern in patterns {
             let ty = subject.ty.mir();
             let from = Mir::Const(self.cx.eval(&pattern.from, subject.ty)?, ty);
-            let value = || subject.expr.clone();
+            let value = || known.clone();
             let test = match &pattern.to {
                 None => fold::compare(CmpOp::Eq, ty, value(), from),
                 Some(to) if subject.ty.is_number() => {

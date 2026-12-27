@@ -29,8 +29,5 @@ fn __frame() {
     __seed += held + __ticks;
 }
 
-// No component of the library is drawn yet.
-fn __draw() {}
-
 // Nothing is placed in a level yet.
 fn __thing_gone(slot: u16) {}

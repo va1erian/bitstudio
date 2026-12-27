@@ -7,6 +7,7 @@ use rivet_syntax::ast::{self, Block, Expr, Name, StmtKind, TypeRef};
 use super::{Local, Lowerer, Value};
 use crate::context::Checked;
 use crate::fold;
+use crate::parts::Parts;
 use crate::types::Type;
 
 impl<'a> Lowerer<'_, 'a> {
@@ -100,14 +101,18 @@ impl<'a> Lowerer<'_, 'a> {
             return Ok(value_);
         };
         let ty = self.cx.plain_type(ty)?;
-        Ok(Value::new(ty, self.typed(value, ty)?))
+        self.typed(value, ty)
     }
 
     /// Declares a variable, or marks its name as broken when the value is.
     fn declare(&mut self, name: &'a Name, mutable: bool, value: Checked<Value>) -> Checked<()> {
         let value = value.inspect_err(|_| self.bind(&name.text, Local::Broken))?;
-        let id = self.local(value.ty.mir());
-        self.out.push(Stmt::SetLocal(id, value.expr));
+        let mir = value.ty.mir();
+        let id = value.parts.map(|part| {
+            let id = self.local(mir);
+            self.out.push(Stmt::SetLocal(id, part));
+            id
+        });
         self.bind(
             &name.text,
             Local::Variable {
@@ -120,8 +125,8 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn return_stmt(&mut self, span: Span, value: Option<&'a Expr>) -> Checked<()> {
-        let result = match (value, self.ret) {
-            (None, Type::Unit) => None,
+        match (value, self.ret) {
+            (None, Type::Unit) => self.out.push(Stmt::Return(None)),
             (None, ty) => {
                 let message = format!("this function returns `{}`", self.cx.show(ty));
                 return self.cx.error(span, message);
@@ -129,9 +134,11 @@ impl<'a> Lowerer<'_, 'a> {
             (Some(_), Type::Unit) => {
                 return self.cx.error(span, "this function has no result");
             }
-            (Some(value), ty) => Some(self.typed(value, ty)?),
-        };
-        self.out.push(Stmt::Return(result));
+            (Some(value), ty) => {
+                let result = self.typed(value, ty)?;
+                self.give(result);
+            }
+        }
         Ok(())
     }
 
@@ -144,7 +151,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn while_loop(&mut self, condition: &'a Expr, body: &'a Block) -> Checked<()> {
-        let (before, condition) = self.collect(|l| l.typed(condition, Type::Bool));
+        let (before, condition) = self.collect(|l| l.number(condition, Type::Bool));
         let body = self.loop_body(body);
         let condition = condition?;
         let stmt = if before.is_empty() {
@@ -189,7 +196,7 @@ impl<'a> Lowerer<'_, 'a> {
         self.bind(
             &name.text,
             Local::Variable {
-                id,
+                id: Parts::One(id),
                 ty,
                 mutable: false,
             },
@@ -249,7 +256,7 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(from.span.to(to.span), message);
         }
         let last = self.save(last);
-        Ok((first.ty, first.expr, last.expr))
+        Ok((first.ty, first.one(), last.one()))
     }
 }
 

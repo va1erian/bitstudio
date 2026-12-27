@@ -41,6 +41,7 @@ pub const SECTIONS: &[Section] = &[
         pages: pages![
             "guide/index.md": "Welcome",
             "guide/first-game.md": "Your first game",
+            "guide/first-3d-game.md": "Your first 3D game",
             "guide/entities.md": "Entities and systems",
             "guide/events-and-scripts.md": "Events and scripts",
             "guide/pictures.md": "Pictures and maps",

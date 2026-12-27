@@ -129,7 +129,9 @@ next_frame:
     lui     t4, $E500
     or      t1, t1, t4
     sw      t1, GP0(t0)
-    li      t1, $02000000           ; black
+    lw      t1, clear
+    lui     t4, $0200               ; the backdrop everywhere
+    or      t1, t1, t4
     sw      t1, GP0(t0)
     sll     t1, t3, 16
     sw      t1, GP0(t0)

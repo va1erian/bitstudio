@@ -28,7 +28,7 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
-| `rivet-space` | Reads `.mesh` files and makes of them what programs hold |
+| `rivet-space` | Reads `.mesh` and OBJ files, and makes of them and of boards what programs hold |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
@@ -82,6 +82,11 @@ loop for each kind of face (`faces.rs`) puts the faces in a list, which the draw
 works on the next one. Both compute with the same whole numbers, whose limits are in `rivet_mir::space`, and
 `tests/conformance/meshes.rs` compares their pictures. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
+
+**Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
+camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
+backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
+which faces are.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from

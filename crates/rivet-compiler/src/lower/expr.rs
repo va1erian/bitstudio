@@ -85,7 +85,10 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn name(&mut self, span: Span, name: &str, want: Option<Type>) -> Checked<Value> {
         match self.find(name) {
-            Some(Local::Variable { id, ty, .. }) => return Ok(Value::new(ty, Mir::Local(id))),
+            Some(Local::Variable { id, ty, .. }) => {
+                let parts = id.map(Mir::Local);
+                return Ok(Value { ty, parts });
+            }
             Some(Local::Component { .. }) => {
                 let message = format!("`{name}` is a component; use one of its fields");
                 return self.cx.error(span, message);
@@ -94,11 +97,14 @@ impl<'a> Lowerer<'_, 'a> {
             None => {}
         }
         match self.global_symbol(name)? {
-            Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Value(ty, value)) => Ok(Value::known_parts(ty, value)),
             Some(symbol @ (Symbol::Function(_) | Symbol::Event(_))) => {
                 self.script(span, name, symbol, want)
             }
-            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Global(ty, id, None)) => {
+                let parts = id.map(Mir::Global);
+                Ok(Value { ty, parts })
+            }
             Some(Symbol::Instance(_)) => {
                 let message = format!("`{name}` is a struct; use one of its fields");
                 self.cx.error(span, message)
@@ -213,7 +219,8 @@ impl<'a> Lowerer<'_, 'a> {
         if from == Type::Never {
             return Ok(operand);
         }
-        Ok(Value::new(to, convert(from, to, operand.expr)))
+        let parts = operand.parts.map(|part| convert(from, to, part));
+        Ok(Value { ty: to, parts })
     }
 
     /// Lowers the index of an array.
@@ -226,19 +233,19 @@ impl<'a> Lowerer<'_, 'a> {
             );
             return self.cx.error(index.span, message);
         }
-        if value.ty == Type::I32 && fold::constant(&value.expr).is_none() {
+        if value.ty == Type::I32 && value.known().is_none() {
             let message = "an `i32` is too large for an index";
             return self
                 .cx
                 .error_help(index.span, message, "convert it with `as u16`");
         }
-        if let Some(known) = fold::constant(&value.expr)
+        if let Some(known) = value.known()
             && !(0..i32::from(len)).contains(&known)
         {
             let message = format!("index {known} is out of range for {len} elements");
             return self.cx.error(index.span, message);
         }
-        Ok(fold::cast(value.ty.mir(), rivet_mir::Ty::U16, value.expr))
+        Ok(fold::cast(value.ty.mir(), rivet_mir::Ty::U16, value.one()))
     }
 
     fn index(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Value> {
@@ -247,11 +254,11 @@ impl<'a> Lowerer<'_, 'a> {
             && let Some(Symbol::Table(ty, id, len)) = self.global_symbol(name)?
         {
             let index = self.array_index(index, len)?;
-            let expr = match fold::constant(&index) {
+            let parts = id.map(|id| match fold::constant(&index) {
                 Some(at) => Mir::Const(self.cx.tables[id.index()].data[at as usize], ty.mir()),
-                None => Mir::Table(id, Box::new(index)),
-            };
-            return Ok(Value::new(ty, expr));
+                None => Mir::Table(id, Box::new(index.clone())),
+            });
+            return Ok(Value { ty, parts });
         }
         let place = self.index_place(value, index)?;
         Ok(place.read())
