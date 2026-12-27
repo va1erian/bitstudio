@@ -65,6 +65,10 @@ fn draw_menu() {
     label(LEFT + 1, 12, "Gold");
     tally(LEFT + 4, 12, party.gold, 5);
     draw_summaries();
+    draw_talk_sign();
+}
+
+fn draw_talk_sign() {
     if next_talk() >= 0 {
         window(LEFT, 25, 8, 3);
         label(LEFT + 1, 26, "C: Talk");
@@ -286,7 +290,6 @@ fn menu_items() -> bool {
         choice = pick_from_bag(Kind::Useful, true, false, choice);
         if choice < 0 { return false; }
         if menu_item(ALL_ITEMS[choice]) { return true; }
-        draw_summaries();
     }
 }
 
@@ -324,7 +327,8 @@ fn menu_magic(user: i16) {
         let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
         if choice < 0 { return; }
         menu_spell(user, ALL_SPELLS[choice]);
-        draw_summaries();
+        // A message may have stood there.
+        draw_talk_sign();
     }
 }
 
