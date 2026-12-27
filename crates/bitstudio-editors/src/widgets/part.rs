@@ -7,7 +7,8 @@ use xui_core::geometry::{Rect, Size};
 use xui_core::layout::Constraints;
 use xui_core::widget::{Control, Placeable};
 
-pub(super) struct Part<M: 'static> {
+/// It holds a layout of its own.
+pub(crate) struct Part<M: 'static> {
     /// Destroyed before the container.
     content: Mounted<M>,
     control: Control<M>,
@@ -20,13 +21,13 @@ impl<M: 'static> Part<M> {
         Ok(Part { content, control })
     }
 
-    pub(super) fn show(&self, ui: &Ui<M>, shown: bool) {
+    pub(crate) fn show(&self, ui: &Ui<M>, shown: bool) {
         ui.set_visible(self.control.id(), shown);
     }
 }
 
 /// `content` in a [`Part`], to be given a place with `fill`.
-pub(super) fn part<M: 'static>(content: Layout<M>) -> Build<Part<M>, M> {
+pub(crate) fn part<M: 'static>(content: Layout<M>) -> Build<Part<M>, M> {
     build(|ui| Part::new(ui, content))
 }
 

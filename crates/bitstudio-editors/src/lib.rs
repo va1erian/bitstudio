@@ -5,18 +5,22 @@
 //! - Maps: [`open_map`] edits a `.map` file in a window; [`MapView`] is the
 //!   same editor as a piece of a host's own layout. Its model is in [`map`].
 
+pub mod catalog;
 mod error;
+mod file_window;
 pub mod map;
 mod mapview;
 mod picture;
 mod project;
+mod widgets;
 mod window;
 
 pub use error::EditorError;
+pub use file_window::{FileView, FileWindow, ViewUi, WindowMsg};
 pub use mapview::{
-    Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, Pointer, ThingMsg, map_shortcut,
-    open_map,
+    Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, ThingMsg, map_shortcut, open_map,
 };
 pub use picture::{OnMove, Picture, PictureCommand, PictureTab, PictureWindow, TabHooks};
 pub use project::pictures;
+pub use widgets::Pointer;
 pub use window::EditorWindow;

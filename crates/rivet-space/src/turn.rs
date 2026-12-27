@@ -25,6 +25,11 @@ impl Turn {
         self.0.map(sum)
     }
 
+    /// Where a point was that the turn brought here.
+    pub fn back(&self, point: [f64; 3]) -> [f64; 3] {
+        [0, 1, 2].map(|axis| (0..3).map(|row| self.0[row][axis] * point[row]).sum())
+    }
+
     /// The rows in numbers of 4096 for 1, as the machines take them.
     pub fn rows(&self) -> [[i16; 3]; 3] {
         self.0

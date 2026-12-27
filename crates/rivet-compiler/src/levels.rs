@@ -126,7 +126,7 @@ impl Levels {
                 self.piece(cx, piece, number, at.map(fix));
             }
             let solid = Solid {
-                mesh: &meshes.meshes[number],
+                mesh: &meshes.shapes.meshes[number],
                 turn: piece.turn,
                 at,
             };

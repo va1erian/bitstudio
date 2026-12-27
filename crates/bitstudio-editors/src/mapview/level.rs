@@ -8,7 +8,8 @@ use rivet_assets::{Life, Map, Picture, Thing};
 
 use super::pane::CellEvent;
 use super::state::{Guide, State};
-use crate::map::{Area, Catalog, Kind, Placing, PointerButton, Spot, Sprite, Tool, is_there};
+use crate::catalog::{Catalog, Kind, Sprite};
+use crate::map::{Area, Placing, PointerButton, Spot, Tool, is_there};
 use crate::project::sources;
 
 /// The side of the box that stands for a thing without a picture.
@@ -112,7 +113,10 @@ impl Level {
 
     /// Whether the thing at `index` is there while the camera shows `screen`.
     pub(super) fn is_there(&self, map: &Map, index: usize, screen: &Area) -> bool {
-        let life = map.things.get(index).map(|thing| self.catalog.life(thing));
+        let life = map
+            .things
+            .get(index)
+            .map(|thing| self.catalog.life(&thing.spec));
         let place = self.placing.place(map, index);
         life.zip(place)
             .is_some_and(|(life, place)| is_there(place, life, screen, map.margin))
@@ -121,27 +125,6 @@ impl Level {
     /// The kind of `thing`, if the program has it.
     pub(super) fn kind_of(&self, thing: &Thing) -> Option<&Kind> {
         self.catalog.kind(&thing.spec.kind)
-    }
-
-    /// Why the program would refuse `thing`, as far as that can be told here.
-    pub(super) fn problem(&self, thing: &Thing) -> Option<String> {
-        let Some(kind) = self.kind_of(thing) else {
-            return Some(format!("The code has no thing `{}`", thing.spec.kind));
-        };
-        for value in &kind.values {
-            if value.usual.is_none() && thing.spec.value(&value.name).is_none() {
-                return Some(format!("`{}` needs a value", value.name));
-            }
-        }
-        for (name, value) in &thing.spec.values {
-            if !kind.values.iter().any(|known| known.name == *name) {
-                return Some(format!("`{}` has no value `{name}`", kind.name));
-            }
-            if rivet_syntax::parse_value(value).is_err() {
-                return Some(format!("`{name}`: this is not a value"));
-            }
-        }
-        None
     }
 }
 

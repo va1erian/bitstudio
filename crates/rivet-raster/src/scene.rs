@@ -19,6 +19,8 @@ pub struct Scene {
     faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
     room: usize,
+    /// Whether something came for which there was no room.
+    overflowed: bool,
     /// The points of the mesh that was drawn last, kept for their memory.
     seen: Vec<Seen>,
 }
@@ -32,6 +34,7 @@ impl Scene {
             fog: Fog::NONE,
             faces: Vec::new(),
             room: FRAME_WORDS,
+            overflowed: false,
             seen: Vec::new(),
         }
     }
@@ -68,7 +71,18 @@ impl Scene {
         if fits {
             self.room -= words;
         }
+        self.overflowed |= !fits;
         fits
+    }
+
+    /// The words that the frame takes so far, of [`FRAME_WORDS`].
+    pub fn words(&self) -> usize {
+        FRAME_WORDS - self.room
+    }
+
+    /// Whether some of the frame was left out as there was no room for it.
+    pub fn overflowed(&self) -> bool {
+        self.overflowed
     }
 
     /// Adds a mesh, which is sorted so many depths behind where it is.
@@ -119,6 +133,7 @@ impl Scene {
     pub fn clear(&mut self) {
         self.faces.clear();
         self.room = FRAME_WORDS;
+        self.overflowed = false;
     }
 }
 
@@ -274,10 +289,12 @@ mod tests {
         for _ in 0..FRAME_WORDS {
             scene.mesh(&mesh, WHITE, 0);
         }
+        assert!(scene.overflowed() && scene.words() <= FRAME_WORDS);
         // Six words each, as long as there is room for thirteen.
         assert_eq!(scene.faces.len(), (FRAME_WORDS - MOST_WORDS) / 6 + 1);
         assert!(!scene.take(1));
         scene.clear();
+        assert!(!scene.overflowed() && scene.words() == 0);
         assert!(scene.take(1));
     }
 

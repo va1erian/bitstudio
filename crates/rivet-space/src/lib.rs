@@ -2,14 +2,17 @@
 //!
 //! [`Mesh::parse`] reads the text of a `.mesh` file, and [`Obj`] an OBJ file of another
 //! program. [`Mesh::build`] turns either into what programs hold, once the sizes of its
-//! textures are known. [`Level::parse`] reads a `.level` file, and [`Level::to_text`] writes
+//! textures are known. [`Shapes`] does all of that for the files of a project.
+//! [`Level::parse`] reads a `.level` file, and [`Level::to_text`] writes
 //! it again. A problem is an [`Error`] with its line.
 
 mod board;
 mod build;
+mod imported;
 pub mod level;
 mod mesh;
 mod obj;
+mod shapes;
 mod text;
 pub mod touch;
 mod turn;
@@ -19,6 +22,7 @@ pub use build::Skin;
 pub use level::Level;
 pub use mesh::{Corner, Face, Mesh, Point, Texture};
 pub use obj::{Library, Material, Obj};
+pub use shapes::{Files, Shapes};
 pub use touch::Touch;
 pub use turn::Turn;
 

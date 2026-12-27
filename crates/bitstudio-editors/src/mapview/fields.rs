@@ -368,7 +368,7 @@ impl<M: 'static> MapView<M> {
             life.select(at.map_or(0, |at| at + 1));
         }
         if let Some(lives) = handles.lives.try_get() {
-            let life = target.map(|thing| state.level.catalog.life(thing));
+            let life = target.map(|thing| state.level.catalog.life(&thing.spec));
             let life = life.map(|life| format!("It is there: {}", life_label(life).to_lowercase()));
             lives.set_text(&life.unwrap_or_default());
         }

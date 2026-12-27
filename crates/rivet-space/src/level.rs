@@ -29,10 +29,13 @@
 //! A `#` before a space, or at the beginning of a line, starts a comment. Comments stay with
 //! the line below them, and a line that nobody changed is written as it was read.
 
+mod change;
 mod read;
 #[cfg(test)]
 mod tests;
 mod write;
+
+pub use change::SettingKind;
 
 use rivet_assets::ThingSpec;
 

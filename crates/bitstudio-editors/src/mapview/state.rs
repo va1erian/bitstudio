@@ -4,8 +4,9 @@ use std::path::PathBuf;
 
 use super::file::{MapFile, load_tiles};
 use super::level::Level;
-use super::pane::{CellEvent, Pane, Pointer};
+use super::pane::{CellEvent, Pane};
 use crate::map::{Camera, Cell, Editor, Stamp, TileSet, Tool};
+use crate::widgets::Pointer;
 
 /// A screen size, drawn as an outline over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

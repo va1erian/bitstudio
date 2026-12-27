@@ -15,7 +15,6 @@ mod declared;
 mod fold;
 mod functions;
 mod growing;
-mod imported;
 mod inline;
 mod instruments;
 mod levels;

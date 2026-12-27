@@ -18,12 +18,10 @@ use rivet_assets::Map;
 
 use super::fields::{ThingHandles, panel};
 use super::paint::{map_painter, palette_painter};
-use super::pane::Pointer;
-use super::part::{Part, part};
 use super::state::{Guide, State};
-use super::surface::Surface;
 use super::view::MapMsg;
 use crate::map::Tool;
+use crate::widgets::{Part, Pointer, Surface, part};
 
 /// The width the tile panel's fields need.
 const PANEL: Dip = Dip(248.0);

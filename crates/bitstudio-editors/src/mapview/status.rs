@@ -68,7 +68,9 @@ fn thing_at(state: &State) -> String {
 
 /// What is wrong with the thing in the fields, or how many there are.
 fn things(state: &State) -> String {
-    let problem = state.target().and_then(|thing| state.level.problem(thing));
+    let problem = state
+        .target()
+        .and_then(|thing| state.level.catalog.problem(&thing.spec));
     let count = state.editor.document.map().things.len();
     problem.unwrap_or_else(|| match count {
         1 => "1 thing".to_string(),

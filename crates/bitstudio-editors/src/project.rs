@@ -1,7 +1,7 @@
 //! The files of a project the editors read and write.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::EditorError;
 
@@ -55,6 +55,87 @@ fn search(folder: &Path, prefix: &str, depth: usize, ending: &str, found: &mut V
             found.push(format!("{prefix}{name}"));
         }
     }
+}
+
+/// The hook told about each save.
+type OnSaved = Box<dyn Fn(&Path)>;
+
+/// A text file that is edited, and what is known of it on the disk, so that nothing is
+/// destroyed that another program wrote in the meantime.
+pub(crate) struct OpenFile {
+    path: PathBuf,
+    /// The file as last read or written here.
+    disk: Vec<u8>,
+    /// Set when a save was refused because the file had changed.
+    conflict: bool,
+    on_saved: OnSaved,
+}
+
+impl OpenFile {
+    /// The file at `path`, which was read as `disk`.
+    pub(crate) fn new(
+        path: PathBuf,
+        disk: Vec<u8>,
+        on_saved: impl Fn(&Path) + 'static,
+    ) -> OpenFile {
+        OpenFile {
+            path,
+            disk,
+            conflict: false,
+            on_saved: Box::new(on_saved),
+        }
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Whether the file was last read or written here as `disk`.
+    pub(crate) fn is(&self, disk: &[u8]) -> bool {
+        self.disk == disk
+    }
+
+    /// Records what the file was read as.
+    pub(crate) fn read_as(&mut self, disk: Vec<u8>) {
+        self.disk = disk;
+    }
+
+    /// Refuses a save over a file that changed, and remembers that for
+    /// [`take_conflict`](OpenFile::take_conflict).
+    pub(crate) fn check(&mut self) -> Result<(), EditorError> {
+        if changed_on_disk(&self.path, &self.disk)? {
+            self.conflict = true;
+            let what = "another program changed the file; it was not overwritten";
+            return Err(EditorError::file(&self.path, what));
+        }
+        Ok(())
+    }
+
+    /// Writes the file whatever it holds now.
+    pub(crate) fn write(&mut self, text: String) -> Result<(), EditorError> {
+        let text = text.into_bytes();
+        write_atomic(&self.path, &text)?;
+        self.disk = text;
+        Ok(())
+    }
+
+    /// Tells the hook that the file was written.
+    pub(crate) fn tell_saved(&self) {
+        (self.on_saved)(&self.path);
+    }
+
+    /// Whether a save was refused since the last call because the file had changed.
+    pub(crate) fn take_conflict(&mut self) -> bool {
+        std::mem::take(&mut self.conflict)
+    }
+}
+
+/// The name of a file, for titles.
+pub(crate) fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 /// Whether the file at `path` holds something other than `known`, the bytes

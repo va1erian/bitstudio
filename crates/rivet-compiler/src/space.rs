@@ -56,8 +56,8 @@ pub fn load<'a>(
         assets: Assets {
             space: Space {
                 glyphs: glyphs.unwrap_or_default(),
-                textures: meshes.textures,
-                meshes: meshes.meshes,
+                textures: meshes.shapes.textures,
+                meshes: meshes.shapes.meshes,
                 blanks: options.blanks(),
             },
             ..Assets::default()
@@ -80,7 +80,7 @@ fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
         }
         numbers
     };
-    let reaches = or_none(meshes.meshes.iter().map(reach).collect(), -1);
+    let reaches = or_none(meshes.shapes.meshes.iter().map(reach).collect(), -1);
     let frames = or_none(meshes.frames.iter().map(|n| i32::from(*n)).collect(), 0);
     let mut declare = |name: &'static str, ty: Type, data: Vec<i32>| {
         let len = data.len() as u16;
