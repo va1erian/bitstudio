@@ -17,6 +17,8 @@
 // sparks.rv   what flies in a fight: embers, sparks and numbers
 // panel.rv    the windows of a fight
 // crystal.rv  the crystals at which a journey is saved
+// dark.rv     the dark of the north, and the light that one carries through it
+// dusk.rv     how the light ends; written with its picture by tools/emberfall_art
 // deck.rv     the deck of the boat, and the rudder
 // bell.rv     the bells of Saltmere, and a boat in the dark
 // collectors.rv  who asks for a light on the roads beyond the sea
@@ -42,6 +44,7 @@
 // slots.rv    the list of saved journeys, at a crystal and on the title
 // sound.snd   music and effects
 // spells.rv   spells, each with its script
+// standing.rv who and what stands in an area, and how each is made
 // story_*.rv  the areas: who is there, and the scripts they trigger; how it ends
 // trials.rv   three dice against a stat
 // strip.rv    the map as the camera goes on, a part of it in each frame

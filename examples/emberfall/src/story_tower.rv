@@ -1,0 +1,235 @@
+// Chapter 7: the tower of ice. Six floors in the dark, each with one thing on it, the gallery
+// where the flames of the cities are, and Mister Vail before a door without a lock. What is
+// behind the door is in `story_eira.rv`.
+
+let SPIRE = tiles("gfx/spire.png");
+let TOWER_MAP = map("maps/tower.map");
+let TOWER_GALLERY_MAP = map("maps/tower_gallery.map");
+let IN_TOWER = stage(SPIRE, DARK, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
+let AMONG_LANTERNS = stage(SPIRE, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+
+fn enter_tower() {
+    if is(Flag::TowerSeen) { return; }
+    set(Flag::TowerSeen);
+    say("The gate stands open. There is no wind to shut it.");
+}
+
+fn out_of_the_tower() { warp(Area::Hearthrow, 21, 8, Dir::Down); }
+
+// ---- The bell ----
+
+fn wrapped_bell() { say("A bell, as large as a cart. Its clapper is wrapped in wool, so that it wakes nobody."); }
+
+// ---- The mirror ----
+
+fn mirror_of_ice() {
+    if is(Flag::MirrorLit) { say("The light is still in it."); return; }
+    say("A mirror, all of ice. It has not had anything to do for a long time.");
+    if !ask("Hold the Emberblade up to it?") { return; }
+    set(Flag::MirrorLit);
+    play(SPELL);
+    look_for_dark();
+    draw_all_tops();
+    wait(40);
+    say("The light goes from pillar to pillar, and stays there.");
+    learn(100);
+}
+
+// ---- The lift ----
+
+// Where one gets off, above and below.
+let LIFT_X: i16 = 14;
+let LIFT_ABOVE: i16 = 38;
+let LIFT_BELOW: i16 = 46;
+
+// The winch, on both floors.
+fn winch() {
+    if !is(Flag::LiftUp) { free_the_lift(); }
+    fade_out();
+    play(DOOR);
+    wait(30);
+    play(DOOR);
+    let up = leader[At].row > (LIFT_ABOVE + LIFT_BELOW) / 2;
+    warp(Area::Tower, LIFT_X, if up { LIFT_ABOVE } else { LIFT_BELOW }, if up { Dir::Left } else { Dir::Right });
+}
+
+// Whoever cannot turn it climbs, and lets the lift down from above.
+fn free_the_lift() {
+    say("A lift. The rope has frozen to its drum.");
+    set(Flag::LiftUp);
+    if trial(Stat::Might, "Turn the winch") {
+        say("The ice on the rope breaks. It is very loud. Then it is quiet again.");
+        learn(100);
+        return;
+    }
+    say("It does not move. So you climb, along the chain, and it is colder than the ice.");
+    for who in 0..party.size { hero.hp[who] = (hero.hp[who] - 12).max(1); }
+    learn(100);
+}
+
+// ---- The beds ----
+
+// At the top of the stairs.
+fn see_the_beds() {
+    if is(Flag::BedsSeen) { return; }
+    set(Flag::BedsSeen);
+    say("Ten beds. They are short. All of them are made.");
+    wait(40);
+    talk("Finn", "These are the Collectors?");
+    say("Nobody answers him.");
+    learn(100);
+}
+
+fn small_bed() { say("The blanket is thin. Below the pillow lies a list of doors to knock on."); }
+
+fn bed_of_ilka() {
+    if !is(Flag::IlkaOnce) { say("Below this pillow lies a pencil, worn down to the end."); }
+    else if receipts > 0 { say("Below this pillow lies a receipt, held up to the light so often that it is soft. E, M, B, E, R."); }
+    else { say("Below this pillow lies a list of excuses. The gull has been crossed out."); }
+}
+
+fn small_coats() { say("White coats, on pegs, by size. The smallest has been let out at the sleeves, twice."); }
+
+// ---- The last hall ----
+
+// Finn's seat in the party.
+let RANGER_SEAT: i16 = 2;
+
+// From the stairs on he goes without the others, and without the light.
+fn last_hall() {
+    if is(Flag::BroomHeard) || alone >= 0 { return; }
+    say("Bran stops. In the dark in front of you somebody is sweeping. Somebody else is, too.");
+    talk("Finn", "They will see the light. Wait here with it.");
+    talk("Bran", "You will not see anything.");
+    talk("Finn", "I shall hear them.");
+    alone = RANGER_SEAT;
+    run(finn_goes_on);
+}
+
+fn finn_goes_on() {
+    fade_out();
+    enter_area(Area::Tower, 15, 14, Dir::Up);
+    fade_in();
+}
+
+fn down_from_the_hall() {
+    if alone >= 0 { talk("Finn", "...No. On."); walk_party(Dir::Up); }
+}
+
+// They walk to and fro along a row, and sweep back whoever stands in their way.
+let ROUND_FRAMES: u8 = 12;
+
+@place(always, STREET_FOLK, 4, -4, -16)
+fn hall_sweeper(x: i16, y: i16, dir: Dir = Dir::Right) -> Entity {
+    if is(Flag::BroomHeard) || alone < 0 { return none; }
+    let e = person(STREET_FOLK, 0, x >> 4, y >> 4, dir, swept_back);
+    e.add(Sweeps { goes: true, to: dir, wait: 0 });
+    e
+}
+
+system sweep_the_hall if view == View::Explore && here == Area::Tower && !script.running && alone >= 0 {
+    for (e: Entity, rounds: mut Sweeps, walk: Walk, at: At) {
+        if (at.column - leader[At].column).abs() + (at.row - leader[At].row).abs() <= 1 { run(swept_back); return; }
+        if !rounds.goes || walk.left > 0 { continue; }
+        if rounds.wait > 0 { rounds.wait -= 1; continue; }
+        rounds.wait = ROUND_FRAMES;
+        if !free(at.column + DIR_X[rounds.to], at.row) { rounds.to = turned(rounds.to); }
+        else { begin_step(e, rounds.to); }
+    }
+}
+
+fn swept_back() {
+    play(SWEEP);
+    say("A broom touches Finn's boots. Somebody turns him around by the shoulders, quite gently, and sweeps him back to the stairs.");
+    stepping = false;
+    run(finn_goes_on);
+}
+
+// At the upper stairs.
+fn out_of_the_hall() {
+    if alone >= 0 {
+        say("Below the last door there is a line of light.");
+        talk("Finn", "It is warm.");
+        wait(30);
+        say("He goes back for the others. The brooms have stopped.");
+        alone = -1;
+        set(Flag::BroomHeard);
+        learn(200);
+    }
+    warp(Area::TowerGallery, 9, 13, Dir::Up);
+}
+
+// ---- The gallery ----
+
+fn enter_gallery() {
+    if is(Flag::GallerySeen) { return; }
+    set(Flag::GallerySeen);
+    wait(30);
+    say("It is warm here. It is the only warm place in the whole north.");
+    say("Seven lanterns stand side by side. Each has a label, and a blanket, so that it is not cold.");
+    learn(300);
+    aim("The tower. Mister Vail stands before a door.", Area::Tower);
+}
+
+fn back_to_the_hall() { warp(Area::Tower, 9, 3, Dir::Down); }
+
+fn flame_of_saltmere() { say("'Saltmere. For my pipe. She was so kind.'"); }
+fn flame_of_brightholm() { say("'Brightholm. Does not like to be alone at night.'"); }
+fn flame_of_oster() { say("'Oster. Snores a little.'"); }
+fn flame_of_low_harbour() { say("'Low Harbour. Paid for. I have told it nothing.'"); }
+fn flame_of_hearthrow() { say("'Hearthrow.' It is only an ember. Its blanket is the thickest."); }
+
+fn lantern_of_emberfall() { say("'Emberfall.' The glass is polished. The blanket is folded, and waits."); }
+
+fn lantern_of_wick() {
+    say("This one is empty. The label is in another hand: 'Wick. Too small to see.'");
+    talk("Finn", "...");
+    say("Finn reads it again.");
+}
+
+fn ledger() { say("His book. Every line is ruled by hand."); }
+
+// ---- Mister Vail ----
+
+fn mister_vail() {
+    talk("Mister Vail", "Good evening. You have found the lanterns. Please do not touch the glass, they are asleep.");
+    talk("Mister Vail", "I would so much rather you had not come armed. And with that sword.");
+    talk("Bran", "You sent a wyrm to a city full of people.");
+    talk("Mister Vail", "Your captain had put me out in the rain. One improvises. It was not my best work.");
+    talk("Lyra", "What is behind the door?");
+    talk("Mister Vail", "Somebody who has waited longer than you can imagine. There is no lock on it. There is only me.");
+    say("He takes off his hat, and looks for a place to put it. Then he opens his book.");
+    if !boss(Group::Vail) { return; }
+    run(vail_steps_aside);
+}
+
+fn vail_steps_aside() {
+    say("He sits down on the carpet. He is out of breath, and a little surprised.");
+    talk("Mister Vail", "That was correct. That was entirely correct.");
+    talk("Mister Vail", "Take this. I have never known what to write on it.");
+    give_die(Die::Blank);
+    let him = person_at(9, 4);
+    walk(him, Dir::Right, 2);
+    // The map has him there from now on.
+    him.despawn();
+    set(Flag::VailBeaten);
+    talk("Mister Vail", "Please knock. She is glad when somebody knocks.");
+}
+
+fn vail_waits() { talk("Mister Vail", "Please knock."); }
+
+fn door_without_a_lock() {
+    if !is(Flag::VailBeaten) {
+        talk("Mister Vail", "One moment, please.");
+        walk_party(Dir::Down);
+        run(mister_vail);
+        return;
+    }
+    play(DOOR);
+    wait(30);
+    play(DOOR);
+    wait(60);
+    talk("Voice", "Come in.");
+    say("Bran goes first, with the Emberblade in his hand.");
+    warp(Area::TowerTop, 9, 15, Dir::Up);
+}

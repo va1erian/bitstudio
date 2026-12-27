@@ -38,7 +38,8 @@ fn knows(who: i16, spell: Spell) -> bool {
 // The keeper of a flame teaches a spell.
 fn teach(spell: Spell) {
     taught[spell] = true;
-    play(LEVEL_UP);
+    // One learns to be quiet quietly.
+    if spell != Spell::Hush { play(LEVEL_UP); }
     open_box();
     write(if spell == Spell::Mirror { "Lyra learns " } else { "Lyra and Finn learn " });
     write(SPELL_NAMES[spell]);

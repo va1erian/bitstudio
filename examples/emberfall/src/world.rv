@@ -149,51 +149,58 @@ enum Area {
     SlagRoad, Oster, Mine,
     // Chapter 6. `Cabin` is any house of Low Harbour but that of the ball.
     LowHarbour, Cabin, Saloon,
+    // Chapter 7. `Tower` is all six floors, one above the other.
+    Hearthrow, Tower, TowerGallery, TowerTop,
 }
 
 // How many areas there are.
-let AREAS: u8 = 27;
+let AREAS: u8 = 31;
 
-let AREA_MAPS: [map; 27] = [
+let AREA_MAPS: [map; 31] = [
     VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, HAVEN_MAP,
     GATE_ROAD_MAP, TOLL_BRIDGE_MAP, EAST_ROAD_MAP, OLD_SHRINE_MAP, LANDING_MAP, LANDING_LOW_MAP,
     FROZEN_PIER_MAP, LAKE_MAP, WATCHTOWER_MAP, CELLAR_MAP,
     BRIGHTHOLM_MAP, PARLOUR_MAP, GLASS_ROAD_MAP, LAMP_HOUSE_MAP, DECK_MAP,
     SLAG_ROAD_MAP, OSTER_MAP, MINE_MAP,
     LOW_HARBOUR_MAP, CABIN_MAP, SALOON_MAP,
+    HEARTHROW_MAP, TOWER_MAP, TOWER_GALLERY_MAP, TOWER_TOP_MAP,
 ];
-let AREA_STAGES: [stage; 27] = [
+let AREA_STAGES: [stage; 31] = [
     IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_HAVEN,
     ON_GATE_ROAD, AT_RUINS, ON_EAST_ROAD, AT_RUINS, AT_LANDING, AT_LANDING,
     IN_FROSTMARK, IN_FROSTMARK, AT_WATCHTOWER, IN_FROSTMARK,
     IN_BRIGHTHOLM, IN_PARLOUR, ON_GLASS_ROAD, IN_LAMP_HOUSE, ON_DECK,
     ON_SLAG_ROAD, IN_OSTER, IN_MINE,
     IN_LOW_HARBOUR, IN_CABIN, IN_SALOON,
+    IN_HEARTHROW, IN_TOWER, AMONG_LANTERNS, AT_THE_TOP,
 ];
-let AREA_SONGS: [music; 27] = [
+let AREA_SONGS: [music; 31] = [
     VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, HAVEN_SONG,
     FIELD_SONG, FIELD_SONG, FIELD_SONG, FIELD_SONG, SEA_SONG, SEA_SONG,
     COAST_SONG, COAST_SONG, COAST_SONG, COAST_SONG,
     BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, BRIGHT_SONG, SEA_SONG,
     MOUNTAIN_SONG, MOUNTAIN_SONG, CAVE_SONG,
     LOW_SONG, LOW_SONG, LOW_SONG,
+    STILLNESS, TOWER_SONG, TOWER_SONG, STILLNESS,
 ];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 27] = [
+let AREA_ENTER: [script; 31] = [
     enter_village, none, enter_cave, enter_mountains, enter_castle, enter_haven,
     none, none, none, enter_old_shrine, none, none,
     enter_frostmark, none, none, none,
     enter_brightholm, none, enter_glassroad, enter_lamp_house, enter_deck,
     enter_slag_road, enter_oster, enter_mine,
     enter_low_harbour, none, none,
+    enter_hearthrow, enter_tower, enter_gallery, enter_top,
 ];
-let AREA_LEAVE: [script; 27] = [
+let AREA_LEAVE: [script; 31] = [
     leave_village, none, leave_cave, none, none, none,
     none, none, none, none, none, none,
     none, none, none, none,
     none, none, none, none, none,
     none, none, none,
     none, none, none,
+    none, none, none, none,
 ];
 
 enum View { Nothing, Explore, Fight, Atlas, Strait }
@@ -212,80 +219,6 @@ let mut burning: bool = false;
 // there when the map was last drawn.
 struct Camera { x: i16, y: i16, column: i16, row: i16 }
 let mut camera = Camera {};
-
-// The pixel of an area someone stands at, and the cell of 16 pixels, which
-// changes as soon as a step begins.
-struct At { x: i16, y: i16, column: i16, row: i16 }
-struct Walk { left: u8, dir: Dir }
-// Someone who walks: the first of their pictures, and how many steps to the side
-// they have.
-struct Person { look: u8, steps: u8 }
-// Nobody can walk here.
-struct Solid;
-// The scripts of a place, which may be some cells wide and high: `a` pressed in front of
-// it, or stepping on it.
-struct Talk { what: script, wide: i16 = 1, high: i16 = 1 }
-struct Tread { what: script, wide: i16 = 1, high: i16 = 1 }
-// Walks about now and then.
-struct Wander { wait: u8 }
-// A hero behind the leader.
-struct Follows { seat: i16 }
-// A chest: what is in it, and the flag that says it is empty.
-struct Chest { item: Item, gold: i16, flag: Flag }
-
-// ---- Placing things ----
-
-fn person(image: image, row: i16, x: i16, y: i16, dir: Dir, what: script) -> Entity {
-    spawn(
-        Pos { x: -64.0, y: 0.0 },
-        Sprite { image: image },
-        Depth { feet: 32 },
-        At { x: x * 16, y: y * 16, column: x, row: y },
-        Walk { left: 0, dir: dir },
-        Person { look: (row * 6) as u8, steps: 1 },
-        Solid,
-        Talk { what: what },
-    )
-}
-
-fn thing(image: image, frame: u8, x: i16, y: i16, what: script) -> Entity {
-    spawn(
-        Pos { x: -64.0, y: 0.0 },
-        Sprite { image: image, frame: frame },
-        Depth { feet: 32 },
-        // Its picture is two cells wide and high, and stands in the middle.
-        At { x: x * 16 - 8, y: y * 16 - 16, column: x, row: y },
-        Solid,
-        Talk { what: what },
-    )
-}
-
-// An invisible place that can be looked at.
-fn spot(x: i16, y: i16, what: script) -> Entity {
-    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Talk { what: what })
-}
-
-// An invisible place that acts when the party steps on it.
-fn trap(x: i16, y: i16, what: script) -> Entity {
-    spawn(At { x: x * 16, y: y * 16, column: x, row: y }, Tread { what: what })
-}
-
-fn chest(x: i16, y: i16, item: Item, gold: i16, flag: Flag) -> Entity {
-    let e = thing(THINGS, if is(flag) { 1 } else { 0 }, x, y, open_chest);
-    e.add(Chest { item: item, gold: gold, flag: flag });
-    e
-}
-
-fn open_chest() {
-    let flag = who[Chest].flag;
-    if is(flag) {
-        say("It is empty.");
-        return;
-    }
-    set(flag);
-    who[Sprite].frame = 1;
-    if who[Chest].gold > 0 { give_gold(who[Chest].gold); } else { give(who[Chest].item); }
-}
 
 // ---- Entering an area ----
 
@@ -351,6 +284,7 @@ fn show_area() {
     aim_camera();
     scroll_area();
     things.look(camera.x, camera.y);
+    look_for_dark();
     draw_area();
     view = View::Explore;
     play_song();
@@ -402,10 +336,10 @@ fn scroll_area() {
 
 // The tiles of each area, in the order of `Area`. A table, as a `match` would compare its
 // way through the areas for every cell that is drawn.
-let AREA_SHEETS: [tiles; 27] = [
+let AREA_SHEETS: [tiles; 31] = [
     VILLAGE, HOUSE, CAVE, MOUNTAINS, CASTLE, HAVEN, GATE_ROAD, RUINS, EAST_ROAD, RUINS, SHORE,
     SHORE, FROZEN, FROZEN, WATCHTOWER, FROZEN, BRIGHTHOLM, PARLOUR, GLASS_ROAD, LAMP_HOUSE, DECK,
-    SLAG_ROAD, OSTER, MINE, LOW_HARBOUR, CABIN, SALOON,
+    SLAG_ROAD, OSTER, MINE, LOW_HARBOUR, CABIN, SALOON, HEARTHROW, SPIRE, SPIRE, TOWER_TOP,
 ];
 
 fn area_tile(cell: i16) -> tile { AREA_SHEETS[here].at(cell) }
@@ -430,6 +364,11 @@ fn draw_cell(x: i16, y: i16) {
 }
 
 fn draw_top(x: i16, y: i16, cell: i16) {
+    if !dark_here.on || !darkened(x, y) { draw_clear_top(x, y, cell); }
+}
+
+// The top as it is where no dark lies over it.
+fn draw_clear_top(x: i16, y: i16, cell: i16) {
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.
     if ray >= 0 { front.put(x, y, if here == Area::Saloon { GAZE.at(ray) } else { BEAM.at(ray) }); return; }

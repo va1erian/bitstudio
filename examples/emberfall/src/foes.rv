@@ -17,6 +17,8 @@ let YETI = image("gfx/yeti.png", 64, 64);
 let LAMPLIGHTER_ARMED = image("gfx/lamplighter_armed.png", 64, 64);
 let HARBOURMASTER_ARMED = image("gfx/harbourmaster_armed.png", 64, 64);
 let GLASS_MOTH = image("gfx/glass_moth.png", 48, 40);
+let SWEEPER = image("gfx/sweeper.png", 64, 64);
+let VAIL_ARMED = image("gfx/vail_armed.png", 64, 64);
 let RIMER = image("gfx/rimer.png", 48, 64);
 // Four quarters, as those of the wyrm.
 let COLD_ENGINE = image("gfx/cold_engine_awake.png", 48, 48);
@@ -37,15 +39,15 @@ let FOE_NAMES: [text; 24] = [
 ];
 let FOE_IMAGE: [image; 24] = [
     SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    LAMPLIGHTER_ARMED, COLD_ENGINE, HARBOURMASTER_ARMED, BANDIT_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SHADE, WISP, YSRA,
+    LAMPLIGHTER_ARMED, COLD_ENGINE, HARBOURMASTER_ARMED, VAIL_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SWEEPER, WISP, YSRA,
 ];
 let FOE_WIDE: [i16; 24] = [
     48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
-    64, 96, 64, 48, 48, 48, 48, 48, 48, 32,
+    64, 96, 64, 64, 48, 48, 48, 64, 48, 32,
 ];
 let FOE_HIGH: [i16; 24] = [
     40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
-    64, 96, 64, 64, 64, 40, 64, 56, 56, 32,
+    64, 96, 64, 64, 64, 40, 64, 64, 56, 32,
 ];
 // So that a party of three that buys what it can is on level 3 in the mountains and on 5
 // before the wyrm, where a fight with all it has takes eight rounds or so.
@@ -269,6 +271,7 @@ fn is_safe(area: Area) -> bool {
         Area::Brightholm | Area::Parlour | Area::LampHouse | Area::Deck => true,
         Area::Oster | Area::SlagRoad | Area::Mine => true,
         Area::LowHarbour | Area::Cabin | Area::Saloon => true,
+        Area::Hearthrow | Area::Tower | Area::TowerGallery | Area::TowerTop => true,
         _ => false,
     }
 }

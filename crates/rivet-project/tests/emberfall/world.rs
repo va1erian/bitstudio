@@ -34,6 +34,10 @@ pub enum Area {
     /// A house of Low Harbour.
     Cabin(i32),
     Saloon,
+    Hearthrow,
+    Tower,
+    TowerGallery,
+    TowerTop,
 }
 
 impl Area {
@@ -67,6 +71,10 @@ impl Area {
             24 => Area::LowHarbour,
             25 => Area::Cabin(house),
             26 => Area::Saloon,
+            27 => Area::Hearthrow,
+            28 => Area::Tower,
+            29 => Area::TowerGallery,
+            30 => Area::TowerTop,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -83,8 +91,8 @@ struct Way(Area, (i32, i32), Area);
 const WAYS: &[Way] = {
     use Area::{
         Brightholm, Cabin, Castle, Cave, Cellar, EastRoad, FrozenPier, GateRoad, GlassRoad, Haven,
-        House, Lake, LampHouse, Landing, LowHarbour, Mountains, OldShrine, Oster, Parlour, Saloon,
-        SlagRoad, TollBridge, Village, Watchtower,
+        Hearthrow, House, Lake, LampHouse, Landing, LowHarbour, Mountains, OldShrine, Oster,
+        Parlour, Saloon, SlagRoad, TollBridge, Tower, TowerGallery, Village, Watchtower,
     };
     &[
         Way(GateRoad, (10, 8), Village),
@@ -176,6 +184,11 @@ const WAYS: &[Way] = {
         Way(Cabin(32), (6, 11), LowHarbour),
         Way(LowHarbour, (21, 16), Saloon),
         Way(Saloon, (14, 23), LowHarbour),
+        // Hearthrow and the tower, of which nobody comes back from the top.
+        Way(Hearthrow, (21, 7), Tower),
+        Way(Tower, (9, 95), Hearthrow),
+        Way(Tower, (9, 1), TowerGallery),
+        Way(TowerGallery, (9, 15), Tower),
     ]
 };
 

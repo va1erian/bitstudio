@@ -13,15 +13,16 @@ let SAVE_VERSION: u8 = 11;
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
 // come back inside a wall; the crystal stands where the map of its area says. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 13;
-let CRYSTAL_AREA: [Area; 13] = [
+let CRYSTALS: i16 = 15;
+let CRYSTAL_AREA: [Area; 15] = [
     Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Lake,
     Area::OldShrine,
     Area::Parlour, Area::LampHouse,
     Area::House, Area::Mine, Area::Cabin,
+    Area::Hearthrow, Area::TowerGallery,
 ];
 // Only for those in a house: the inns of the city, of Saltmere, of Brightholm, of Oster and of Low Harbour.
-let CRYSTAL_HOUSE: [i16; 13] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0, LOW_INN];
+let CRYSTAL_HOUSE: [i16; 15] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0, LOW_INN, 0, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
 // Those that the party has touched, one bit each.
@@ -152,6 +153,7 @@ fn recall(slot: u8) -> bool {
 
 // Takes the party to the crystal of its journey.
 fn go_on() {
+    glow = embers.next;
     house = CRYSTAL_HOUSE[crystal];
     warp(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
 }

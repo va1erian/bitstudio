@@ -68,6 +68,9 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | the mine of Oster | 44x42 | a frozen lake, a door of ice, and the Cold Engine |
 | Low Harbour | 44x36 | a city below the sea, behind a wall that freezes from the inside |
 | the ball | 30x24 | the house of the Harbourmaster, where one is not a guest without a mask |
+| Hearthrow | 48x44 | a city that has lent away every light, and somebody who sweeps |
+| the tower | 20x96 | six floors, one above the other: a bell, ice, a mirror, a lift, ten beds, a hall |
+| the gallery and the top | 20x16, 20x18 | seven lanterns, a door without a lock, and who is behind it |
 
 1. Captain Ysra keeps the gate of the castle. She lets in whoever brings her proof
    from the bandits' camp, over the pass in the north.
@@ -89,6 +92,10 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
    (`src/story_ball.rv`), and one of them goes to the safe upstairs, past ushers whose glances
    are marked on the floor (`src/ball.rv`). The Harbourmaster fights with her hats. The book from the safe
    is read at sea, and then the boat shows the way to the north.
+10. In the north only the Emberblade gives light: `src/dark.rv` lays a circle of tiles over
+   everything, larger for each ember that was left in the last fight, and moves it a few rows
+   a frame. Hearthrow has no music. The chapter ends at the top of the tower, on the map of
+   the world (`src/story_eira.rv`).
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18

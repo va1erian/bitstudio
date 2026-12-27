@@ -48,7 +48,9 @@ fn draw_strip(cells: i16) {
                 front.put(x, y, blank.over());
             } else {
                 back.put(x, y, sheet.at(cell));
-                front.put(x, y, sheet.at(cell + tops).over());
+                // The light goes along in the middle of the screen, and never reaches this far.
+                if dark_here.on && !is_lit_floor(y) { front.put(x, y, dusk[0]); }
+                else { front.put(x, y, sheet.at(cell + tops).over()); }
             }
         }
         if strip.across { x += 1; } else { y += 1; }

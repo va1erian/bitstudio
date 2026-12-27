@@ -11,6 +11,7 @@ Cook
 Cormorant
 Dell
 Dora
+Eira
 Elder
 Eskil
 Finn
@@ -39,6 +40,7 @@ Merriweather
 Messenger
 Miner
 Mirren
+Mister Vail
 Mrs Flott
 Nan
 Nell
@@ -58,6 +60,7 @@ Runa
 Sentry
 Sister Oona
 Stump
+Tace
 Tilo
 Tin
 Tobb

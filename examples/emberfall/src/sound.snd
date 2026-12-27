@@ -118,3 +118,6 @@ sound COLLECT { instrument: growl, volume: 14, speed: 5, slide: 16, notes: "C3 F
 sound WARNING { instrument: reed, volume: 14, speed: 8, notes: "A3 A#3 A3 A#3 -" }
 sound BREAK { volume: 15, speed: 5, notes: "PUNCH snare THUNDER - - -" }
 sound FALL { instrument: growl, volume: 12, speed: 6, decay: 1, slide: -30, notes: "C4 G3 C3" }
+// Hearthrow: a broom, two strokes at a time, near and far away.
+sound SWEEP { instrument: noise, volume: 8, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
+sound FAR_SWEEP { instrument: noise, volume: 4, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }

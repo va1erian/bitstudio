@@ -54,6 +54,10 @@ enum Flag {
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
     ChestLow1, ChestLow2, ChestSaloon,
+    // Chapter 7: Hearthrow, the tower, and who waits there.
+    HearthSeen, RegretsRead, TaceSpoke, TowerSeen, BedsSeen, MirrorLit, LiftUp, BroomHeard,
+    GallerySeen, VailBeaten, HeldOut,
+    ChestHearth1, ChestHearth2, ChestTower1, ChestTower2,
 }
 
 // Room for every `Flag`.
@@ -99,7 +103,8 @@ fn give_gold(amount: i16) {
 // All heroes learn from what has happened, wherever they were at the time.
 fn learn(amount: i16) {
     for who in 0..SEATS { hero.xp[who] += amount as i32; }
-    play(LEVEL_UP);
+    // Nobody blows a horn in Hearthrow.
+    if chapter != 7 { play(LEVEL_UP); }
     open_box();
     write("Everyone has learnt something: ");
     write_number(amount as i32);
