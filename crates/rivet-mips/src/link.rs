@@ -258,7 +258,19 @@ mod tests {
             mfhi v0
             mflo v1
             lhu s8, -2(gp)
-            nor t0, t1, zero";
+            nor t0, t1, zero
+            mtc0 t0, 12
+            mtc2 t1, 6
+            ctc2 t2, 31
+            nop
+            nop
+            mfc2 t3, 24
+            cfc2 t4, 5
+            lwc2 14, -4(a0)
+            nop
+            nop
+            swc2 22, 20(a1)
+            rtps";
         let expected = [
             0x3C08_1F80,
             0x2409_0B88,
@@ -273,6 +285,18 @@ mod tests {
             0x0000_1812,
             0x979E_FFFE,
             0x0120_4027,
+            0x4088_6000,
+            0x4889_3000,
+            0x48CA_F800,
+            0,
+            0,
+            0x480B_C000,
+            0x484C_2800,
+            0xC88E_FFFC,
+            0,
+            0,
+            0xE8B6_0014,
+            0x4A18_0001,
         ];
         assert_eq!(words(source), expected);
     }

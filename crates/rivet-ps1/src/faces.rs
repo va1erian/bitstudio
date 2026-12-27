@@ -1,0 +1,245 @@
+//! The loops that draw faces.
+//!
+//! There is one for each kind of face, so that none of them asks what a face is like
+//! while it draws. They differ in how often each step comes, and are written from one
+//! description here. `runtime/mesh.s` says what is in the registers.
+
+use std::fmt::Write as _;
+
+/// The bytes of a point as it is seen: its place on the screen, and how far away it is.
+pub const SEEN: u32 = 8;
+
+/// What makes faces alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Kind {
+    /// Four corners and not three.
+    pub is_quad: bool,
+    pub is_textured: bool,
+    /// All corners have the same colour.
+    pub is_plain: bool,
+}
+
+impl Kind {
+    pub const fn corners(self) -> usize {
+        if self.is_quad { 4 } else { 3 }
+    }
+
+    /// How many colours a face has.
+    pub const fn colors(self) -> usize {
+        if self.is_plain { 1 } else { self.corners() }
+    }
+
+    /// The drawing chip's command (psx-spx `graphicsprocessingunitgpu.md`, "Render
+    /// Polygon Commands").
+    pub const fn command(self) -> u32 {
+        0x20 | (self.is_quad as u32) << 3
+            | (self.is_textured as u32) << 2
+            | (!self.is_plain as u32) << 4
+    }
+
+    /// The label of its loop.
+    pub fn label(self) -> String {
+        format!("draw_{:02x}", self.command())
+    }
+
+    /// The words of a face in the list, with the one that leads to the next.
+    fn words(self) -> usize {
+        let places = if self.is_textured { self.corners() } else { 0 };
+        1 + self.corners() + self.colors() + places
+    }
+
+    /// Where a corner is in the list: its place on the screen, and in the texture.
+    fn corner(self, corner: usize) -> [usize; 2] {
+        let step = (self.words() - 1 - usize::from(self.is_plain)) / self.corners();
+        let place = 2 + corner * step;
+        [place * 4, place * 4 + 4]
+    }
+
+    /// Where a colour is in the list.
+    fn color(self, number: usize) -> usize {
+        match number {
+            0 => 4,
+            _ => self.corner(number)[0] - 4,
+        }
+    }
+
+    /// The bytes of a face in the program: offsets of its points among those that are
+    /// seen, the normal, the colours, and places in the texture.
+    fn bytes(self) -> usize {
+        16 + 4 * (self.words() - 1 - self.corners())
+    }
+
+    /// The source of its loop.
+    pub fn source(self) -> String {
+        let mut source = format!("{}:\n.face:\n", self.label());
+        for part in [self.points(), self.depth(), self.packet(), self.end()] {
+            for line in part {
+                // Writing to a string cannot fail.
+                let _ = writeln!(source, "    {line}");
+            }
+        }
+        source + ".check:\n" + &self.check()
+    }
+
+    /// Leaves the loop's turn if the face looks away. The depths of the corners are in
+    /// `t6`, `t7`, `v0` and `v1` then.
+    fn points(self) -> Vec<String> {
+        let mut lines = vec![
+            "lw      t0, 0(a0)",
+            "lw      t1, 4(a0)",
+            "andi    t2, t0, $FFFF",
+            "srl     t3, t0, 16",
+            "andi    t4, t1, $FFFF",
+            "addu    t2, t2, s0",
+            "addu    t3, t3, s0",
+            "addu    t4, t4, s0",
+            "lwc2    12, 0(t2)",
+            "lwc2    13, 0(t3)",
+            "lwc2    14, 0(t4)",
+        ];
+        if self.is_quad {
+            lines.extend(["srl     t5, t1, 16", "addu    t5, t5, s0"]);
+        }
+        lines.extend(["lw      t6, 4(t2)", "lw      t7, 4(t3)", "nclip"]);
+        lines.push("lw      v0, 4(t4)");
+        if self.is_quad {
+            lines.push("lw      v1, 4(t5)");
+        }
+        lines.extend(["mfc2    at, 24", "blez    at, .next", "beqz    s1, .check"]);
+        lines.into_iter().map(String::from).collect()
+    }
+
+    /// Finds the place in the table for `t6`, by the mean depth of the corners.
+    fn depth(self) -> Vec<String> {
+        let mut lines = vec![".seen:", "addu    t6, t6, t7", "addu    t6, t6, v0"];
+        if self.is_quad {
+            lines.extend(["addu    t6, t6, v1", "srl     t6, t6, 8"]);
+        } else {
+            // 21 of 4096 are a third of 64, rounded down.
+            lines.extend([
+                "sll     at, t6, 2",
+                "addu    at, at, t6",
+                "sll     t6, t6, 4",
+                "addu    t6, t6, at",
+                "srl     t6, t6, 12",
+            ]);
+        }
+        lines.extend([
+            "sll     t6, t6, 2",
+            "addu    t6, t6, a3",
+            "sltu    at, t8, a2",
+            "bnez    at, mesh_full",
+        ]);
+        lines.into_iter().map(String::from).collect()
+    }
+
+    /// Writes the face behind the list, in front of all that is as deep. The second
+    /// processor works on a colour while the rest is copied.
+    fn packet(self) -> Vec<String> {
+        let place = |corner: usize| self.corner(corner)[0];
+        let mut lines: Vec<String> = (0..3)
+            .map(|corner| format!("swc2    {}, {}(a2)", 12 + corner, place(corner)))
+            .collect();
+        lines.extend(["lwc2    0, 8(a0)", "lwc2    1, 12(a0)"].map(String::from));
+        let mut copies = self.copies().into_iter();
+        for number in 0..self.colors() {
+            lines.push(format!("lwc2    6, {}(a0)", 16 + number * 4));
+            lines.extend(copies.by_ref().take(2));
+            lines.push("nccs".into());
+            lines.extend(copies.by_ref().take(8));
+            lines.push(format!("swc2    22, {}(a2)", self.color(number)));
+        }
+        lines.extend(copies);
+        lines
+    }
+
+    /// What of a face does not need the second processor.
+    fn copies(self) -> Vec<String> {
+        let mut words = Vec::new();
+        if self.is_quad {
+            words.push(("0(t5)".to_string(), self.corner(3)[0]));
+        }
+        if self.is_textured {
+            let first = 16 + self.colors() * 4;
+            let places = (0..self.corners()).map(|n| (format!("{}(a0)", first + n * 4), n));
+            words.extend(places.map(|(from, n)| (from, self.corner(n)[1])));
+        }
+        let mut lines = Vec::new();
+        for two in words.chunks(2) {
+            let pairs = || ["v0", "v1"].into_iter().zip(two);
+            lines.extend(pairs().map(|(reg, (from, _))| format!("lw      {reg}, {from}")));
+            lines.extend(pairs().map(|(reg, (_, to))| format!("sw      {reg}, {to}(a2)")));
+        }
+        lines.extend([
+            "lw      v0, 0(t6)".into(),
+            format!("lui     v1, {}", (self.words() - 1) << 8),
+            "or      v0, v0, v1".into(),
+            "sw      v0, 0(a2)".into(),
+            "and     v1, a2, t9".into(),
+            "sw      v1, 0(t6)".into(),
+        ]);
+        lines
+    }
+
+    fn end(self) -> Vec<String> {
+        vec![
+            format!("addiu   a2, a2, {}", self.words() * 4),
+            ".next:".into(),
+            format!("addiu   a0, a0, {}", self.bytes()),
+            "addiu   a1, a1, -1".into(),
+            "bnez    a1, .face".into(),
+            "j       mesh_group".into(),
+        ]
+    }
+
+    /// Goes on only if all corners are near and far enough.
+    fn check(self) -> String {
+        let depths = &["t6", "t7", "v0", "v1"][..self.corners()];
+        let check = |depth: &&str| {
+            format!("    subu    at, {depth}, s2\n    sltu    at, at, s3\n    beqz    at, .next\n")
+        };
+        depths.iter().map(check).collect::<String>() + "    j       .seen\n"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rivet_mir::space::{Corner, Face};
+
+    #[test]
+    fn a_face_takes_as_many_words_as_everywhere() {
+        for bits in 0..8 {
+            let kind = Kind {
+                is_quad: bits & 1 != 0,
+                is_textured: bits & 2 != 0,
+                is_plain: bits & 4 != 0,
+            };
+            let corner = |n: usize| Corner {
+                color: [if kind.is_plain { 0 } else { n as u8 }; 3],
+                ..Corner::default()
+            };
+            let face = Face {
+                corners: (0..kind.corners()).map(corner).collect(),
+                normal: [0; 3],
+                texture: kind.is_textured.then_some(0),
+            };
+            assert_eq!(kind.words(), face.words(), "{kind:?}");
+            let last = kind.corner(kind.corners() - 1)[usize::from(kind.is_textured)];
+            assert_eq!(last + 4, kind.words() * 4, "{kind:?}");
+            rivet_mips::parse(&kind.source()).expect("the assembler knows it");
+        }
+    }
+
+    #[test]
+    fn commands_are_those_of_the_chip() {
+        let kind = |is_quad, is_textured, is_plain| Kind {
+            is_quad,
+            is_textured,
+            is_plain,
+        };
+        assert_eq!(kind(false, false, true).command(), 0x20);
+        assert_eq!(kind(true, true, true).command(), 0x2C);
+        assert_eq!(kind(true, true, false).command(), 0x3C);
+    }
+}

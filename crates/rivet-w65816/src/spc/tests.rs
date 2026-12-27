@@ -33,6 +33,7 @@ fn program(sounds: &str, code: &str, target: Target) -> Program {
         entities: 1,
         font: Font::default(),
         canvas: None,
+        rate: Default::default(),
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

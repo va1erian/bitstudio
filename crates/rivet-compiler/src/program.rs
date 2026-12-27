@@ -14,6 +14,7 @@ use crate::context::{Context, Pools, START, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::limits;
+use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
@@ -144,6 +145,7 @@ fn prelude_constants(
             "__ENTITIES",
             Symbol::Value(Type::U16, i32::from(options.entities)),
         ),
+        ("__GROUP", Symbol::Value(Type::U16, i32::from(GROUP))),
         (
             "__FONT",
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
@@ -163,6 +165,10 @@ fn prelude_constants(
         (
             "__CALLS_AT_BLANKS",
             Symbol::Value(Type::Bool, options.target.calls_at_blanks().into()),
+        ),
+        (
+            "__SHOWS_HALF",
+            Symbol::Value(Type::Bool, (options.blanks() == 2).into()),
         ),
         // At least one, for the array that is as long.
         (

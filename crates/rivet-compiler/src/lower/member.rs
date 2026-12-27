@@ -36,7 +36,10 @@ impl<'a> Lowerer<'_, 'a> {
     /// The name of a built-in object, unless a variable hides it.
     fn object<'e>(&self, value: &'e Expr) -> Option<&'e str> {
         match &value.kind {
-            ExprKind::Name(name) if self.find(name).is_none() && builtins::is_object(name) => {
+            ExprKind::Name(name)
+                if self.find(name).is_none()
+                    && builtins::is_object(self.cx.target.kind(), name) =>
+            {
                 Some(name)
             }
             _ => None,

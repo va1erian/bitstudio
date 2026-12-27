@@ -3,6 +3,7 @@
 use rivet_assets::{
     AssetError, Map, Packer, Picture, SpriteId, TileSet, TileSetId, letter_tails, letter_widths,
 };
+use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS, MAX_LETTER_TILES};
 use rivet_syntax::ast::{File, Name};
 use rivet_syntax::{Site, Span};
@@ -10,7 +11,7 @@ use rivet_syntax::{Site, Span};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
 use crate::types::Type;
-use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps};
+use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
 
 /// Where problems of the manifest are.
 pub const MANIFEST: Span = Span {
@@ -200,6 +201,11 @@ fn declare<'a>(
             let at = asset.file(cx).and_then(|path| map(cx, files, name, &path));
             cx.declare(name, Symbol::Value(Type::Map, at.unwrap_or(0)));
         }
+        "mesh" => {
+            let message = space::missing(Kind::Flat, "", "mesh").unwrap_or_default();
+            let _ = cx.error::<()>(asset.constructor.span, message);
+            cx.declare(name, Symbol::Value(Type::Mesh, 0));
+        }
         _ => {}
     }
 }
@@ -314,7 +320,7 @@ pub fn asset_result<T>(
     result.or_else(|error| cx.error(at, error.to_string()))
 }
 
-fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec<u8>> {
+pub fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec<u8>> {
     files
         .read(&path.text)
         .or_else(|reason| cx.error(path.span, format!("cannot read `{}`: {reason}", path.text)))

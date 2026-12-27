@@ -1,5 +1,5 @@
-; The picture: two buffers of 320x240, one above the other. One is shown while the
-; game draws into the other.
+; The picture: two buffers of 320x240, one above the other. One is shown while the chip
+; draws into the other. What it draws is what the game did in the frame before.
 
 BUFFER = 240            ; the lines of a buffer, and so where the second begins
 FRAME_LINES = 263       ; of a frame of the television, seen or not
@@ -11,6 +11,11 @@ section text
 ; Waits until everything is drawn. Changes v0 and v1, sets t0 to IO.
 wait_gpu:
     li      t0, IO
+    lui     v1, RUNNING
+.list:
+    lw      v0, DRAW_RUN(t0)
+    and     v0, v0, v1
+    bnez    v0, .list
     lui     v1, $0400               ; bit 26: ready for a command
 .wait:
     lw      v0, GP1(t0)
@@ -22,6 +27,8 @@ start_video:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
     li      t0, IO
+    li      t1, $08000800           ; channels 2 and 6
+    sw      t1, DMA_ON(t0)
     sw      zero, GP1(t0)           ; all off
     li      t1, $08000001           ; 320x240 for NTSC with 15 bits a pixel
     sw      t1, GP1(t0)
@@ -43,8 +50,12 @@ start_video:
     sw      t1, GP0(t0)
     addiu   a0, a0, 4
     bne     a0, a1, .upload
+    li      t1, $04000002           ; lists go to the chip from now on
+    sw      t1, GP1(t0)
     li      t1, $0100               ; timer 1 counts lines
     sw      t1, LINES_MODE(t0)
+    la      a0, lists
+    jal     begin_list
     jal     next_frame
     li      t1, $03000000           ; the picture on
     sw      t1, GP1(t0)
@@ -65,22 +76,33 @@ hal_end_frame:
     addiu   sp, sp, 8
     jr      ra
 
-; Waits for the next vertical blank and changes the buffers. Returns the frames since
-; it was last called, at least 1. Sets t0 to IO.
+; Waits until the frame has lasted for BLANKS vertical blanks, changes the buffers and
+; has the list drawn. Returns how many blanks there were. Sets t0 to IO.
 next_frame:
-    addiu   sp, sp, -4
+    addiu   sp, sp, -8
     sw      ra, 0(sp)
     jal     wait_gpu
-    ; A blank that has passed already is too late to change the buffers.
+.blank:
+    ; One that has passed already is too late to change the buffers.
     li      t1, -2                  ; writing a 0 forgets an interrupt
     sw      t1, I_STAT(t0)
 .wait:
     lw      t1, I_STAT(t0)
     andi    t1, t1, 1
     beqz    t1, .wait
+    ; The lines to whole frames, to the nearest: 131 is half of one. The timer has enough
+    ; for 249 of them.
     lw      t2, LINES(t0)
+    andi    t2, t2, $FFFF
+    addiu   t2, t2, 131
+    li      t1, FRAME_LINES
+    divu    t2, t1
+    mflo    v0
+    sltiu   at, v0, BLANKS
+    bnez    at, .blank
     sw      zero, LINES(t0)
-    andi    t2, t2, $FFFF           ; enough for 249 frames
+    sw      v0, 4(sp)
+
     lw      t3, back
     sll     t1, t3, 10
     lui     t4, $0500               ; shows the buffer from this line on
@@ -90,9 +112,9 @@ next_frame:
     subu    t3, t1, t3
     sw      t3, back
 
-    ; The other one is where things are drawn from now on: the page of the letters, the
-    ; first and the last pixel, and what all places are counted from.
-    li      t1, $E1000400|FONT_PAGE
+    ; The other one is where things are drawn from now on: the mode, the first and the last
+    ; pixel, and what all places are counted from.
+    li      t1, DRAWING
     sw      t1, GP0(t0)
     sll     t1, t3, 10
     lui     t4, $E300
@@ -113,15 +135,8 @@ next_frame:
     sw      t1, GP0(t0)
     li      t1, BUFFER<<16|320
     sw      t1, GP0(t0)
-
-    ; The lines to whole frames, to the nearest: 131 is half of one.
-    addiu   t2, t2, 131
-    li      t1, FRAME_LINES
-    divu    t2, t1
-    mflo    v0
-    bnez    v0, .some
-    li      v0, 1
-.some:
+    jal     turn_lists
+    lw      v0, 4(sp)
     lw      ra, 0(sp)
-    addiu   sp, sp, 4
+    addiu   sp, sp, 8
     jr      ra

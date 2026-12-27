@@ -180,11 +180,13 @@ sample_step:
     bcs .in_range
     move.w #STEP_END-1,d0
 .in_range:
-    ext.l d0
-    divu.w #192,d0                      ; octave, and position in it
-    moveq #22,d1
-    sub.w d0,d1
-    swap d0
+    ; Octave, and position in it: no division, as in `write_pitch`.
+    moveq #23,d1                        ; 22 less the octave
+.octave:
+    subq.w #1,d1
+    subi.w #192,d0
+    bcc .octave
+    addi.w #192,d0
     add.w d0,d0
     lea step_table,a1
     move.w (a1,d0.w),d0

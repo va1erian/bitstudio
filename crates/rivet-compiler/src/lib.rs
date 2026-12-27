@@ -20,6 +20,7 @@ mod limits;
 mod listing;
 mod lower;
 mod maps;
+mod meshes;
 mod options;
 mod program;
 mod prune;
@@ -43,7 +44,7 @@ use rivet_syntax::Diagnostic;
 pub use builtins::{COMPLETIONS, Completion, object_method};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
-pub use options::{Canvas, Font, Ink, Options};
+pub use options::{Canvas, Font, Ink, Options, Rate};
 pub use sound::{DEFAULT as DEFAULT_INSTRUMENT, MAX_STEPS, MAX_TRACKS, SOUND_SPEED, pitch};
 
 /// Whether the source called `name` is a sound file, which holds `sound`,
@@ -120,6 +121,7 @@ prelude!(
     "entities.rv",
     "pads.rv",
     "space/frames.rv",
+    "space/meshes.rv",
     "scripts.rv",
     "texts.rv",
     "space/screen.rv",

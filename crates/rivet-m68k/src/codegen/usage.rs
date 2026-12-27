@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use rivet_mir::{Expr, Func, FuncId, GlobalId, HalOp, LocalId, Stmt, TableId};
+use rivet_mir::{Expr, Func, FuncId, GlobalId, HalOp, LocalId, Stmt, TableId, is_outer_half};
 
 /// The weight of what runs once per call.
 pub(super) const ONCE: u64 = 64;
@@ -104,7 +104,9 @@ impl Usage {
                     self.block(other, branch);
                 }
                 Stmt::Loop { cond, body, step } => {
-                    let inner = weight.saturating_mul(8);
+                    // 2 makes up for the `if` that an outer half has around the inner one.
+                    let times = if is_outer_half(body) { 2 } else { 8 };
+                    let inner = weight.saturating_mul(times);
                     cond.iter().for_each(|c| self.expr(c, inner));
                     self.block(body, inner);
                     self.block(step, inner);

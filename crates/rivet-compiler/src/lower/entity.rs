@@ -4,6 +4,10 @@
 //! element per slot, and `__mask` holds which components a slot has: bit 0
 //! means that the slot is in use, the others stand for components. Programs
 //! with more than fifteen components continue in `__more`.
+//!
+//! Slots come in groups of [`GROUP`]. For each, `__group_mask` and `__group_more` have the
+//! components that some slot of it may have, so a query steps over a whole group in the
+//! time of one slot. That is what makes entities cheap that a query does not want.
 
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, LocalId, LogicOp, Stmt, Ty};
 use rivet_syntax::Span;
@@ -14,9 +18,22 @@ use crate::context::{Checked, Symbol};
 use crate::fold;
 use crate::types::{NO_ENTITY, Type};
 
+/// The slots of a group, a power of two.
+pub const GROUP: u16 = 8;
+
+/// The arrays with the masks of the slots, and those with the masks of the groups.
+const SLOT_MASKS: [&str; 2] = ["__mask", "__more"];
+const GROUP_MASKS: [&str; 2] = ["__group_mask", "__group_more"];
+
 /// The bits of the first and of the second mask word.
-fn words(mask: u32) -> [(&'static str, u16); 2] {
-    [("__mask", mask as u16), ("__more", (mask >> 16) as u16)]
+fn words(mask: u32) -> [u16; 2] {
+    [mask as u16, (mask >> 16) as u16]
+}
+
+/// The group of a slot.
+fn group_of(slot: Mir) -> Mir {
+    let shift = fold::u16(GROUP.trailing_zeros() as u16);
+    fold::binary(BinOp::Shr, Ty::U16, slot, shift)
 }
 
 impl<'a> Lowerer<'_, 'a> {
@@ -54,10 +71,16 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Whether `entity` has all of `with` and none of `without`.
     fn has_exactly(&self, entity: &Mir, with: u32, without: u32) -> Mir {
+        self.masks_match(SLOT_MASKS, entity, with, without)
+    }
+
+    /// Whether the masks at `index` have all of `with` and none of `without`.
+    fn masks_match(&self, arrays: [&str; 2], index: &Mir, with: u32, without: u32) -> Mir {
         let mut test = fold::bool(true);
-        for ((array, with), (_, without)) in words(with).into_iter().zip(words(without)) {
+        let parts = words(with).into_iter().zip(words(without));
+        for (array, (with, without)) in arrays.into_iter().zip(parts) {
             if with | without != 0 {
-                let word = self.mask_word(array, entity.clone());
+                let word = self.mask_word(array, index.clone());
                 let bits = fold::binary(BinOp::And, Ty::U16, word, fold::u16(with | without));
                 let matches = fold::compare(CmpOp::Eq, Ty::U16, bits, fold::u16(with));
                 test = fold::logic(LogicOp::And, test, matches);
@@ -67,7 +90,8 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     pub(super) fn query(&mut self, at: Span, query: &'a Query, body: &'a Block) -> Checked<()> {
-        let entity = self.local(Ty::U16);
+        // Before the body, which may use again any local that is free by then.
+        let [entity, group, end] = std::array::from_fn(|_| self.local(Ty::U16));
         if let Some(name) = &query.entity {
             let variable = Local::Variable {
                 id: entity,
@@ -80,23 +104,44 @@ impl<'a> Lowerer<'_, 'a> {
         let body = self.loop_body(body);
         let (with, without) = filter?;
         self.record_query(at, query);
-        let slot = Mir::Local(entity);
-        let Some(Symbol::Global(_, high, _)) = self.cx.symbol("__high") else {
-            unreachable!("the prelude declares __high");
-        };
-        let cond = fold::compare(CmpOp::Lt, Ty::U16, slot.clone(), Mir::Global(high));
-        let next = fold::binary(BinOp::Add, Ty::U16, slot.clone(), fold::u16(1));
-        self.out.push(Stmt::SetLocal(entity, fold::u16(0)));
-        self.out.push(Stmt::Loop {
-            cond: Some(cond),
-            body: vec![Stmt::If(
-                self.has_exactly(&slot, with, without),
-                body,
-                Vec::new(),
-            )],
-            step: vec![Stmt::SetLocal(entity, next)],
-        });
+        let body = leaving_groups(body, group);
+        let matches = self.has_exactly(&Mir::Local(entity), with, without);
+        let visit = Stmt::If(matches, body, Vec::new());
+        self.each_slot([entity, group, end], with, visit);
         Ok(())
+    }
+
+    /// Runs `visit` for each slot of every group in use that may have all of `with`. The
+    /// locals are for the slot, its group and the end of that.
+    fn each_slot(&mut self, [entity, group, end]: [LocalId; 3], with: u32, visit: Stmt) {
+        let Some(Symbol::Global(_, groups, _)) = self.cx.symbol("__groups") else {
+            unreachable!("the prelude declares __groups");
+        };
+        let below = |local, limit| fold::compare(CmpOp::Lt, Ty::U16, Mir::Local(local), limit);
+        let next = |local| {
+            let next = fold::binary(BinOp::Add, Ty::U16, Mir::Local(local), fold::u16(1));
+            vec![Stmt::SetLocal(local, next)]
+        };
+        let shift = fold::u16(GROUP.trailing_zeros() as u16);
+        let first = fold::binary(BinOp::Shl, Ty::U16, Mir::Local(group), shift);
+        let past = fold::binary(BinOp::Add, Ty::U16, first.clone(), fold::u16(GROUP));
+        let slots = vec![
+            Stmt::SetLocal(end, past),
+            // Right before the loop, which is where a backend looks for the start of one.
+            Stmt::SetLocal(entity, first),
+            Stmt::Loop {
+                cond: Some(below(entity, Mir::Local(end))),
+                body: vec![visit],
+                step: next(entity),
+            },
+        ];
+        let wanted = self.masks_match(GROUP_MASKS, &Mir::Local(group), with, 0);
+        self.out.push(Stmt::SetLocal(group, fold::u16(0)));
+        self.out.push(Stmt::Loop {
+            cond: Some(below(group, Mir::Global(groups))),
+            body: vec![Stmt::If(wanted, slots, Vec::new())],
+            step: next(group),
+        });
     }
 
     /// Binds a query's names; the result is the masks to test.
@@ -195,7 +240,7 @@ impl<'a> Lowerer<'_, 'a> {
         let values = self.operands_of(&fields)?;
         // The new entity may reuse the slot that the values are read from.
         let values = self.settled(values);
-        let [(_, low), (_, high)] = words(mask);
+        let [low, high] = words(mask);
         let args = vec![fold::u16(low), fold::u16(high)];
         let entity = self.call_prelude("__spawn", at, args)?;
         let slot = entity.expr.clone();
@@ -324,9 +369,11 @@ impl<'a> Lowerer<'_, 'a> {
         };
         let values = self.settled(values);
         let mut change = Self::store_fields(&entity, values);
-        change.extend(self.changed_mask(&entity, self.bit(id), |word, bits| {
-            fold::binary(BinOp::Or, Ty::U16, word, fold::u16(bits))
-        }));
+        let set = |word, bits| fold::binary(BinOp::Or, Ty::U16, word, fold::u16(bits));
+        let bit = self.bit(id);
+        change.extend(self.changed_mask(&entity, bit, set));
+        let group = group_of(entity.clone());
+        change.extend(self.changed_word(GROUP_MASKS, group, bit, set));
         self.out
             .push(Stmt::If(self.exists(&entity), change, Vec::new()));
         Ok(Value::unit())
@@ -348,17 +395,49 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Statements that change the mask word that holds `bit`.
     fn changed_mask(&self, entity: &Mir, bit: u32, change: impl Fn(Mir, u16) -> Mir) -> Vec<Stmt> {
+        self.changed_word(SLOT_MASKS, entity.clone(), bit, change)
+    }
+
+    fn changed_word(
+        &self,
+        arrays: [&str; 2],
+        index: Mir,
+        bit: u32,
+        change: impl Fn(Mir, u16) -> Mir,
+    ) -> Vec<Stmt> {
         let mut stmts = Vec::new();
-        for (array, bits) in words(bit) {
+        for (array, bits) in arrays.into_iter().zip(words(bit)) {
             if bits != 0 {
-                let word = self.mask_word(array, entity.clone());
+                let word = self.mask_word(array, index.clone());
                 let Mir::Elem(global, _) = &word else {
                     unreachable!("built above")
                 };
                 let global = *global;
-                stmts.push(Stmt::SetElem(global, entity.clone(), change(word, bits)));
+                stmts.push(Stmt::SetElem(global, index.clone(), change(word, bits)));
             }
         }
         stmts
     }
+}
+
+/// The body of a query, in which every `break` out of the slots of a group leaves the
+/// groups too.
+fn leaving_groups(body: Vec<Stmt>, group: LocalId) -> Vec<Stmt> {
+    let mut changed = Vec::with_capacity(body.len());
+    for stmt in body {
+        let stmt = match stmt {
+            Stmt::Break => {
+                // More than there are groups, and still so after a step.
+                changed.push(Stmt::SetLocal(group, fold::u16(u16::MAX - 1)));
+                Stmt::Break
+            }
+            Stmt::If(cond, then, other) => {
+                let [then, other] = [then, other].map(|part| leaving_groups(part, group));
+                Stmt::If(cond, then, other)
+            }
+            other => other,
+        };
+        changed.push(stmt);
+    }
+    changed
 }

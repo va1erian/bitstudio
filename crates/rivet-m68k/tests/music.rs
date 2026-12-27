@@ -31,6 +31,7 @@ fn program(sounds: &str, code: &str, canvas: Option<Canvas>) -> Program {
         entities: 16,
         font: Font::default(),
         canvas,
+        rate: Default::default(),
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
@@ -160,8 +161,8 @@ fn the_interrupt_leaves_the_program_as_it_was() {
     assert!(alone == interrupted, "the pictures differ");
 }
 
-/// The pixels of a line that may keep the colour before: the division that finds
-/// the pitch of a note cannot be interrupted (docs/language.md, "What it costs").
+/// The pixels of a line that may keep the colour before. A single division would take
+/// nearly all of them (docs/language.md, "What it costs"), so the music has none.
 const MARGIN: usize = 20;
 
 #[test]

@@ -14,5 +14,6 @@ workspace = true
 serde.workspace = true
 rivet-assets.workspace = true
 rivet-mir.workspace = true
+rivet-space.workspace = true
 rivet-sample.workspace = true
 rivet-syntax.workspace = true

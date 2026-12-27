@@ -9,7 +9,7 @@
 mod call;
 mod control;
 mod debug;
-mod entity;
+pub(crate) mod entity;
 mod expr;
 mod member;
 mod operator;

@@ -34,6 +34,7 @@ pub fn example(name: &str, target: Target, entities: u16) -> Program {
         entities,
         font: Default::default(),
         canvas: None,
+        rate: Default::default(),
     };
     compile(&sources, &folder, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }

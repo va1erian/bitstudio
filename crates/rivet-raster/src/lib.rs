@@ -1,0 +1,52 @@
+//! Draws meshes as the PlayStation does: corners on whole pixels, 15 bits of colour, and
+//! no depth but the order in which faces are drawn.
+//!
+//! [`Scene`] takes the operations of 3D projects and draws a [`Picture`]. It is for the PC
+//! and for editors. The emulator of the PlayStation has a renderer of its own, so that
+//! a mistake in one of them shows when they are compared. What is known about the
+//! console has its sources in `docs/ps1-hardware.md`.
+
+mod light;
+mod scene;
+mod triangle;
+mod view;
+
+pub use scene::Scene;
+
+/// The colours of a picture, 15 bits each as the PlayStation has them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picture {
+    width: usize,
+    height: usize,
+    pixels: Vec<u16>,
+}
+
+impl Picture {
+    /// A black one.
+    pub fn new(width: u16, height: u16) -> Picture {
+        let (width, height) = (usize::from(width), usize::from(height));
+        Picture {
+            width,
+            height,
+            pixels: vec![0; width * height],
+        }
+    }
+
+    /// Makes it black.
+    pub fn clear(&mut self) {
+        self.pixels.fill(0);
+    }
+
+    /// The pixels, row by row.
+    pub fn pixels(&self) -> &[u16] {
+        &self.pixels
+    }
+
+    /// Gives a pixel a colour, if it is there.
+    pub fn set(&mut self, x: i32, y: i32, color: u16) {
+        let inside = |at: i32, size: usize| usize::try_from(at).ok().filter(|at| *at < size);
+        if let (Some(x), Some(y)) = (inside(x, self.width), inside(y, self.height)) {
+            self.pixels[y * self.width + x] = color;
+        }
+    }
+}

@@ -176,6 +176,11 @@ despawn and change components, also of the entity being visited. A slot is reuse
 after a despawn, so an entity kept in a variable for long may come to mean another
 one.
 
+A query costs time for the entities it visits, and little for others: it passes over
+them eight slots at a time, as long as none of the eight has all that it asks for. A new
+entity gets the first free slot, so those that are spawned one after the other are mostly
+together.
+
 **Systems** run once per frame, 60 times per second. With `if`, one runs only in the
 frames where the condition holds:
 
@@ -493,7 +498,7 @@ and 4%. A period that is a power of two is faster.
 
 On a **Mega Drive**, a division just before a change of colour delays it, and the
 first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Rarely, music does the same in a late frame. Each slanted side of a
+avoid many divisions in a game with bars. Each slanted side of a
 shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 
@@ -512,8 +517,9 @@ targets = ["pc", "snes"]
 
 ## 3D projects
 
-**This is a beginning:** 3D projects show text and read the pads, on a PC and a PlayStation.
-Meshes, a camera and sounds are [planned](rivet3d-plan.md).
+**This is a beginning:** 3D projects show meshes and text and read the pads, on a PC and a PlayStation.
+Components for them, levels and sounds are [planned](rivet3d-plan.md). [Crate](../examples/crate) is a small
+example.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -521,7 +527,13 @@ A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` i
 title = "Crate Yard"
 kind = "3d"
 targets = ["pc", "ps1"]     # all of these if left out
+rate = 30                   # pictures a second on a PlayStation: 30, or 60 if left out
 ```
+
+**Systems run 60 times a second on every machine**, so a game is as fast on each, and the PC always shows 60
+pictures a second. With a `rate` of 30, a PlayStation shows what every second round of the systems draws, and leaves
+out what the others draw. Drawing then has twice the time; the systems themselves do not. A game that needs more
+time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
 What makes pictures and sounds is not: a 3D project has no playfields, sprites, `Pos`, stages, canvas,
@@ -532,7 +544,7 @@ and begins every frame black:
 |---|---|
 | `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide; `x` and `y` are pixels, and may be off the screen |
 | `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
-| `screen.ticks` | frames since the start, wrapping (`u16`) |
+| `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
 
 ```text
 let mut taps: i32 = 0;
@@ -545,6 +557,63 @@ system show {
 ```
 
 `[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
+
+**Meshes** are solid shapes. `x` goes to the right, `y` up and `z` away. Angles are `u16`, with 65536 for a full turn, so
+that they wrap by themselves.
+
+```text
+let CRATE = mesh("models/crate.mesh");
+let mut turn: u16 = 0;
+
+on start {
+    space.camera(0.0, 2.0, -6.0, 0, 2600);
+    space.light(6000, 9000, color(255, 240, 210), color(70, 70, 110));
+}
+
+system show {
+    turn += 256;
+    space.draw(CRATE, 0.0, 0.0, 0.0, turn, 0, 0, color(255, 255, 255));
+}
+```
+
+| | |
+|---|---|
+| `space.draw(MESH, x, y, z, yaw, pitch, roll, tint)` | a mesh with its middle at a place, for this frame. It is rolled, then pitched, then yawed. White leaves its colours as they are |
+| `space.camera(x, y, z, yaw, pitch)` | where the picture is seen from; `yaw` turns to the right and `pitch` down |
+| `space.light(yaw, pitch, light, shade)` | light that shines the way a camera with these angles looks, its colour, and the colour that is everywhere. Without it everything is as bright as it is |
+| `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 1 to 1024. 256 at the start |
+
+The camera, the light and the lens stay until they are changed. Faces are sorted by the distance of their middle, so
+that large ones beside small ones may cover what they should not. **A face is left out** if a corner of it is nearer
+than half of `distance / 256` or farther than 256 units, or if the frame is full, which is after 1,260 of the most
+costly faces or 3,276 of the simplest. Text is always in front.
+
+A `.mesh` file is text:
+
+```text
+# A box without most of its sides.
+texture wood gfx/wood.png
+
+point a -1  1 -1
+point b  1  1 -1
+point c  1 -1 -1
+point d -1 -1 -1
+point top 0 2 0
+
+face a:0,0 b:32,0 c:32,32 d:0,32 texture=wood
+face top b:#ff8000 a #ffffff
+```
+
+- `texture NAME FILE` names a PNG picture from the project's folder: at most 256x256, with up to 255 colours and none.
+- `point NAME x y z` is at most 128 units from the middle.
+- `face` has three or four corners, **clockwise from where it is seen**; from behind it is not there. On a texture, each
+  corner says which pixel it lies on. A corner may have a colour of its own, `b:#ff8000` or `b:32,0:#ff8000`; a
+  colour at the end is that of all others. Textures are tinted by it.
+- A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
+
+Pictures with up to 15 colours take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of
+256x256 with 15 colours; `rivet size` tells how much is taken.
+
 `log` prints to the console's own terminal, which the emulator of BitStudio shows. In that
 emulator, a PlayStation has only the first pad.
 

@@ -24,7 +24,7 @@ fn a_program_runs_and_shows_letters() {
     for target in Target::SPACE {
         let program = try_compile(source, target).expect("it is right");
         assert_eq!(program.foreign_operation(), None);
-        let glyphs = &program.assets.glyphs;
+        let glyphs = &program.assets.space.glyphs;
         assert_eq!(
             (glyphs.pictures.len(), glyphs.palette.len()),
             (LETTERS * 32, 16)
