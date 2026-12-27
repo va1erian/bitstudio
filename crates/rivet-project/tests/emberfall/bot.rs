@@ -19,12 +19,14 @@ pub struct State {
     flags: Vec<i32>,
     pub party: i32,
     weakest: i32,
-    level: i32,
+    pub level: i32,
     can_rise: i32,
+    /// Whether everybody has fallen.
+    fallen: bool,
 }
 
 /// What the probe logs after the flags and their count.
-const FIELDS: usize = 11;
+const FIELDS: usize = 12;
 const EXPLORE: i32 = 1;
 
 /// How many flags the probe logs in one number.
@@ -130,11 +132,16 @@ impl Bot {
         self.state.view == EXPLORE && !self.state.scripted && !self.state.walking
     }
 
-    /// Reads messages, says yes, and strikes the first foe.
+    /// Reads messages, says yes, and strikes the first foe. Only when everybody has fallen it
+    /// says no: it rests, and trains, before it tries a boss again.
     pub fn go_on(&mut self) {
         while !self.free() {
             if self.state.scripted {
-                self.tap(Button::A);
+                self.tap(if self.state.fallen {
+                    Button::B
+                } else {
+                    Button::A
+                });
             } else {
                 self.step(None);
             }
@@ -172,26 +179,21 @@ impl Bot {
         }
     }
 
-    /// Boards the boat at the pier and steers it east, until the party stands on the
-    /// other land.
+    /// Goes aboard at the pier, and to the other land.
     pub fn sail_away(&mut self) {
-        self.visit(PIER);
-        self.hold(Button::Down, |bot| bot.state.y > PIER.2);
-        self.hold(Button::Right, |bot| bot.state.area == Area::Coast);
-        self.hold(Button::Right, |bot| bot.can_reach(SALTMERE.0, SALTMERE.1));
+        self.sail(PIER, Button::Right, Area::Coast);
+        assert!(self.can_reach(SALTMERE.0, SALTMERE.1), "no way inland");
     }
 
-    /// Boards the boat where it was left, beside the other land, and steers it home.
+    /// Goes aboard at the pier of the other land, and home.
     pub fn sail_home(&mut self) {
-        self.visit(BEACH);
-        self.hold(Button::Left, |bot| bot.state.area == Area::World);
+        self.sail(BEACH, Button::Left, Area::Landing);
     }
 
-    /// Keeps going one way, saying yes on it.
-    fn hold(&mut self, button: Button, done: impl Fn(&Self) -> bool) {
-        while !done(self) {
-            self.step(Some(button));
-            self.go_on();
+    /// Goes aboard, and to the first harbour of the list, which `to` is.
+    fn sail(&mut self, pier: Place, towards: Button, to: Area) {
+        while self.state.area != to {
+            self.act_at(pier, towards);
         }
     }
 
@@ -301,5 +303,6 @@ fn read(fields: &[i32], flags: &[i32]) -> State {
         weakest: fields[8],
         level: fields[9],
         can_rise: fields[10],
+        fallen: fields[11] != 0,
     }
 }

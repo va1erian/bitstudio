@@ -80,8 +80,14 @@ def ember():
     return grid(["................"] * 5 + ["......oo........", ".....oyyo.......", "....oywwyo......", ".....oyyo.......", "......oo........"] + ["................"] * 6, KEY)
 
 
+def slashes():
+    """The mark of a blade as it opens and as it fades. Each is 24 dots wide: the first is cut
+    at its left and the second at its right, where there is nothing."""
+    return np.hstack([slash(0)[:, 8:], slash(1)[:, :24]])
+
+
 def slash(turn):
-    """The mark of a blade: a thin crescent, 32 by 32, that opens and fades."""
+    """One of the two moments of that mark: a thin crescent in 32 by 32 dots."""
     rows, columns = np.indices((32, 32)) + 0.5
     out = blank(32, 32)
     outer = np.hypot(columns - 34, rows - 32)
@@ -107,6 +113,69 @@ STARS = [
 def glint():
     """The two moments of the glitter on a crystal."""
     return np.hstack(STARS)
+
+
+# The colours of a fire that belongs to somebody else, for those of a warm one.
+COOLED = {"red": "deep", "wine": "ink", "ember": "iron", "gold": "sky", "brown": "ink"}
+
+# The place of an ember that is not there.
+SOCKET = grid(["................"] * 9 + ["..kkkkkkkkkkkk..", ".kwttttttttttTk.", ".ktkkkkkkkkkkTk.", "..kttTTTTTTTTk..",
+                                          "...kkTTTTTTkk...", ".....kkkkkk.....", "................"], KEY)
+
+
+def embers():
+    """A cold flame, which the game mirrors to make it flicker, and an empty place for one."""
+    flame = person("flame0")
+    cold = flame.copy()
+    for warm, cool in COOLED.items():
+        cold[flame == INDEX[warm]] = INDEX[cool]
+    return np.hstack([cold, SOCKET])
+
+
+def strike():
+    """A line through words, with nothing around it."""
+    out = blank(8, 8)
+    out[4, :] = INDEX["ember"]
+    return out
+
+
+def draped():
+    """A painting that leans against a wall, with a cloth over it that falls in folds."""
+    out = blank(32, 32)
+    for y in range(5, 32):
+        wide = 10 + (y > 8) + (y > 20) + (y > 27)
+        # The hem hangs lower between the folds.
+        for x in range(16 - wide, 16 + wide):
+            fold = (x + (y > 18)) % 6
+            if y > 29 and fold in (0, 3):
+                continue
+            color = ("wine", "wine", "red", "red", "red", "wine")[fold]
+            out[y, x] = INDEX["red" if y < 7 else color]
+    for x in (8, 23):
+        # The feet of the frame.
+        out[30:32, x - 1 : x + 2] = INDEX["brown"]
+    edge = out.copy()
+    solid = out > 0
+    around = solid.copy()
+    around[1:] |= solid[:-1]
+    around[:-1] |= solid[1:]
+    around[:, 1:] |= solid[:, :-1]
+    around[:, :-1] |= solid[:, 1:]
+    edge[around & ~solid] = INDEX["ink"]
+    return edge
+
+
+def ysra(walking):
+    """The captain as she fights, from her sheet: she faces right, with a sword of wood."""
+    out = blank(32, 32)
+    # The third view looks left.
+    out[:, :24] = walking[:, 96:120][:, ::-1]
+    for step in range(13):
+        x, y = 17 + step * 3 // 4, 23 - step
+        out[y, x - 1 : x + 3] = [INDEX[color] for color in ("ink", "tan", "brown", "ink")]
+    out[10, 26:28] = INDEX["ink"]
+    out[23, 14:20] = INDEX["dark"]
+    return out
 
 
 def effects():

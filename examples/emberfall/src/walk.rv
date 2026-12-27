@@ -71,11 +71,9 @@ system steer if view == View::Explore && !script.running {
 }
 
 fn try_step(dir: Dir) {
-    if boat.aboard { sail(dir); return; }
     leader[Walk].dir = dir;
     let x = leader[At].column + DIR_X[dir];
     let y = leader[At].row + DIR_Y[dir];
-    if boat_at(x, y) { run(board); return; }
     if !free(x, y) { return; }
     step_party(dir);
     stepping = true;
@@ -113,13 +111,12 @@ fn follow(e: Entity, dx: i16, dy: i16) {
     }
 }
 
-// The leader has reached a cell. Nothing waits for them at sea.
+// The leader has reached a cell.
 fn arrive() {
-    if boat.aboard { return; }
     let x = leader[At].column;
     let y = leader[At].row;
     for (e: Entity, at: At, tread: Tread) {
-        if at.column == x && at.row == y {
+        if covers(at.column, at.row, tread.wide, tread.high, x, y) {
             who = e;
             run(tread.what);
             return;
@@ -128,11 +125,15 @@ fn arrive() {
     meet_monsters(x, y);
 }
 
+// Whether a cell is one of those from a place on.
+fn covers(left: i16, top: i16, wide: i16, high: i16, x: i16, y: i16) -> bool {
+    x >= left && x < left + wide && y >= top && y < top + high
+}
+
 // `a` was pressed: whatever is in front of the leader runs its script. One can
-// talk over a counter. From the boat they go ashore there.
+// talk over a counter.
 fn look_ahead() {
     let dir = leader[Walk].dir;
-    if boat.aboard { land(dir); return; }
     let mut x = leader[At].column + DIR_X[dir];
     let mut y = leader[At].row + DIR_Y[dir];
     if block_at(x, y) == Ground::Counter {
@@ -140,7 +141,7 @@ fn look_ahead() {
         y += DIR_Y[dir];
     }
     for (e: Entity, at: At, talk: Talk) {
-        if at.column == x && at.row == y {
+        if covers(at.column, at.row, talk.wide, talk.high, x, y) {
             who = e;
             // Whoever is on the way to a cell gets there first.
             if e.has(Person) && e[Walk].left == 0 { e[Walk].dir = turned(dir); }
@@ -175,18 +176,14 @@ system wander if view == View::Explore && !script.running {
 }
 
 system move_all if view == View::Explore {
-    // The sea is wide, so the boat is fast.
-    let pace: u8 = if boat.aboard { 4 } else { 2 };
     for (at: mut At, walk: mut Walk) {
         if walk.left > 0 {
-            // Somebody may be on the way when the party goes aboard.
-            let step = pace.min(walk.left);
-            walk.left -= step;
-            at.x += DIR_X[walk.dir] * step as i16;
-            at.y += DIR_Y[walk.dir] * step as i16;
+            walk.left -= 2;
+            at.x += DIR_X[walk.dir] * 2;
+            at.y += DIR_Y[walk.dir] * 2;
         }
     }
-    for (walk: Walk, at: At, person: Person, sprite: mut Sprite, !Afloat) {
+    for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
         let mut foot = walk.left >> 3 & 1;

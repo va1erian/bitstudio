@@ -75,7 +75,7 @@ def fence(kit, cells_wide):
 
 def meadow(kit, area, plan):
     """The ground of an area, with its high grass and its flowers."""
-    picture = laid(kit.piece(f"{area}_ground", LAND, dither=0.02), area)
+    picture = laid(kit.piece(f"{area}_ground", LAND, dither=0.02), area, plan)
     reeds = kit.piece("reeds", LAND)[8:24, 16:32]
     for x, y in cells(plan, "i"):
         paste(picture, reeds, x * 16, y * 16)
@@ -95,12 +95,12 @@ def paint_ground(kit):
     return picture
 
 
-def add_trees(yard):
+def add_trees(yard, plan):
     """Woods of trees in rows, each two cells wide and between two of the row above.
 
     One stands where its foot and the lower part of its crown are in the woods."""
-    woods = np.pad(np.isin(PLAN, ["T", "Y"]), 2, mode="edge")
-    height, width = PLAN.shape
+    woods = np.pad(np.isin(plan, ["T", "Y"]), 2, mode="edge")
+    height, width = plan.shape
     for y in range(height + 2):
         for x in range(-1, width):
             if (x + y) % 2 == 0 and woods[y + 1 : y + 3, x + 2 : x + 4].all():
@@ -190,7 +190,7 @@ def compose():
     add_castle(yard)
     add_wall(yard)
     add_streets(yard)
-    add_trees(yard)
+    add_trees(yard, PLAN)
     return yard, grounds(PLAN, {**GROUND, "D": "door"})
 
 

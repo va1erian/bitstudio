@@ -10,25 +10,86 @@ let SPIDER = image("gfx/spider.png", 48, 40);
 let BOAR = image("gfx/boar.png", 64, 48);
 let HARPY = image("gfx/harpy.png", 64, 48);
 let CHIEF_ARMED = image("gfx/chief_armed.png", 64, 64);
+let YSRA = image("gfx/ysra.png", 32, 32);
 let SHADE = image("gfx/shade.png", 48, 56);
 let YETI = image("gfx/yeti.png", 64, 64);
 // The wyrm is too large for one sprite: four quarters.
 let WYRM = image("gfx/wyrm.png", 48, 48);
 
-enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm, Spider, Boar, Harpy, Outlaw, Chief, Shade, Yeti }
+enum Foe {
+    Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm, Spider, Boar, Harpy, Outlaw, Chief, Shade, Yeti,
+    Lamplighter, Engine, Harbourmaster, Vail,
+    Collector, Glint, Rimer, Sweeper, Ash,
+    // With a sword of wood: see `lesson.rv`.
+    Ysra,
+}
 
-let FOE_NAMES: [text; 14] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm", "Spider", "Boar", "Harpy", "Outlaw", "Red Marn", "Shade", "Yeti"];
-let FOE_IMAGE: [image; 14] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI];
-let FOE_WIDE: [i16; 14] = [48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64];
-let FOE_HIGH: [i16; 14] = [40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64];
+let FOE_NAMES: [text; 24] = [
+    "Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm", "Spider", "Boar", "Harpy", "Outlaw", "Red Marn", "Shade", "Yeti",
+    "Lamplighter", "Cold Engine", "Harbourmaster", "Mister Vail", "Collector", "Glint", "Rimer", "Sweeper", "Ash", "Captain Ysra",
+];
+let FOE_IMAGE: [image; 24] = [
+    SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
+    BANDIT_ARMED, GOLEM, CHIEF_ARMED, BANDIT_ARMED, BANDIT_ARMED, BAT, GOLEM, SHADE, WISP, YSRA,
+];
+let FOE_WIDE: [i16; 24] = [
+    48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
+    48, 64, 64, 48, 48, 48, 64, 48, 48, 32,
+];
+let FOE_HIGH: [i16; 24] = [
+    40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
+    64, 64, 64, 64, 64, 40, 64, 56, 56, 32,
+];
 // So that a party of three that buys what it can is on level 3 in the mountains and on 5
 // before the wyrm, where a fight with all it has takes eight rounds or so.
-let FOE_HP: [i16; 14] = [13, 11, 26, 26, 56, 64, 280, 28, 32, 30, 34, 150, 52, 96];
-let FOE_ATTACK: [i16; 14] = [8, 10, 16, 10, 24, 20, 34, 18, 16, 18, 18, 28, 30, 38];
-let FOE_DEFENCE: [i16; 14] = [2, 1, 4, 8, 12, 5, 10, 5, 4, 4, 6, 9, 12, 10];
-let FOE_AGILITY: [i16; 14] = [4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 10, 11, 14, 7];
-let FOE_XP: [i16; 14] = [5, 6, 11, 14, 28, 30, 200, 14, 12, 18, 20, 90, 40, 60];
-let FOE_GOLD: [i16; 14] = [6, 4, 9, 12, 25, 40, 300, 10, 8, 12, 22, 120, 30, 50];
+let FOE_HP: [i16; 24] = [
+    13, 11, 26, 26, 56, 64, 280, 28, 32, 30, 34, 150, 52, 96,
+    380, 420, 500, 630, 90, 60, 95, 130, 110, 900,
+];
+let FOE_ATTACK: [i16; 24] = [
+    8, 10, 16, 10, 24, 20, 34, 18, 16, 18, 18, 28, 30, 38,
+    46, 46, 48, 57, 36, 34, 40, 46, 48, 6,
+];
+let FOE_DEFENCE: [i16; 24] = [
+    2, 1, 4, 8, 12, 5, 10, 5, 4, 4, 6, 9, 12, 10,
+    12, 14, 14, 16, 11, 8, 16, 14, 12, 8,
+];
+let FOE_AGILITY: [i16; 24] = [
+    4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 10, 11, 14, 7,
+    13, 6, 15, 14, 12, 16, 8, 13, 12, 8,
+];
+let FOE_XP: [i16; 24] = [
+    5, 6, 11, 14, 28, 30, 200, 14, 12, 18, 20, 90, 40, 60,
+    0, 0, 0, 0, 70, 35, 55, 110, 110, 0,
+];
+let FOE_GOLD: [i16; 24] = [
+    6, 4, 9, 12, 25, 40, 300, 10, 8, 12, 22, 120, 30, 50,
+    400, 500, 600, 0, 40, 25, 40, 60, 60, 0,
+];
+
+// In the second of two cities they have more health and strike harder.
+fn most_health(kind: Foe) -> i16 {
+    FOE_HP[kind] + match kind {
+        Foe::Lamplighter => if second_city() { 80 } else { 0 },
+        Foe::Engine => if second_city() { 100 } else { 0 },
+        _ => 0,
+    }
+}
+
+fn most_attack(kind: Foe) -> i16 {
+    FOE_ATTACK[kind] + match kind {
+        Foe::Lamplighter => if second_city() { 6 } else { 0 },
+        Foe::Engine => if second_city() { 8 } else { 0 },
+        _ => 0,
+    }
+}
+
+// What is said when the party stops what a foe had announced.
+let FOE_BREAKS: [text; 24] = [
+    "", "", "", "", "", "", "The wyrm chokes on its own fire!", "", "", "", "", "", "", "The Yeti drops its arms!",
+    "The great lamp goes blind!", "Something in the engine cracks!", "Her hats roll over the floor!",
+    "Mister Vail has lost his page!", "", "", "", "", "", "Ysra lowers the sword. She almost smiles.",
+];
 
 let FOE_SEATS: i16 = 3;
 
@@ -37,15 +98,33 @@ struct Foes {
     size: i16 = 0,
     kind: [Foe; 3] = [Foe::Slime; 3],
     hp: [i16; 3] = [0; 3],
+    // How much it takes to stop the blow that a foe has announced, or 0.
+    threat: [i16; 3] = [0; 3],
+    // How many turns each still has in this round.
+    turns: [i16; 3] = [0; 3],
+    // What a script needs to know of the rounds before.
+    mood: [i16; 3] = [0; 3],
+    // How many turns a foe loses to a spell; below 0, how long none works on it.
+    hushed: [i16; 3] = [0; 3],
+    // Rounds since a blow landed on it.
+    quiet_rounds: [i16; 3] = [0; 3],
+    // Only a reflection, or gone without a fight.
+    glass: [bool; 3] = [false; 3],
+    left: [bool; 3] = [false; 3],
 }
 let mut foes = Foes {};
 
-enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm, Peaks, Outlaws, Chief, Tundra }
+enum Group {
+    Meadow, Woods, Wilds, Cave, Bandit, Wyrm, Peaks, Outlaws, Chief, Tundra,
+    Lamplighter, Engine, Harbourmaster, Vail,
+    Collector, Moths, Mine, Streets, Ashes,
+    Lesson,
+}
 
 fn add_foe(kind: Foe) {
     if foes.size == FOE_SEATS { return; }
     foes.kind[foes.size] = kind;
-    foes.hp[foes.size] = FOE_HP[kind];
+    foes.hp[foes.size] = most_health(kind);
     foes.size += 1;
 }
 
@@ -55,7 +134,7 @@ fn any_of(a: Foe, b: Foe) -> Foe {
 
 fn gather(group: Group) {
     foes.size = 0;
-    for i in 0..FOE_SEATS { foes.hp[i] = 0; }
+    for i in 0..FOE_SEATS { clear_seat(i); }
     let more = random(3);
     match group {
         Group::Meadow => {
@@ -97,7 +176,54 @@ fn gather(group: Group) {
             add_foe(any_of(Foe::Shade, Foe::Yeti));
             if more > 0 { add_foe(any_of(Foe::Shade, Foe::Wolf)); }
         }
+        Group::Lamplighter => {
+            for i in 0..FOE_SEATS { add_foe(Foe::Lamplighter); }
+            foes.glass[1] = true;
+            foes.glass[2] = true;
+        }
+        Group::Engine => add_foe(Foe::Engine),
+        Group::Harbourmaster => add_foe(Foe::Harbourmaster),
+        Group::Vail => add_foe(Foe::Vail),
+        Group::Collector => add_foe(Foe::Collector),
+        Group::Moths => {
+            add_foe(Foe::Glint);
+            add_foe(Foe::Glint);
+        }
+        Group::Mine => {
+            add_foe(Foe::Rimer);
+            add_foe(any_of(Foe::Rimer, Foe::Golem));
+        }
+        Group::Streets => {
+            add_foe(Foe::Sweeper);
+            add_foe(Foe::Sweeper);
+        }
+        Group::Lesson => add_foe(Foe::Ysra),
+        Group::Ashes => {
+            add_foe(Foe::Ash);
+            add_foe(Foe::Ash);
+        }
     }
+    prepare_villains();
+}
+
+fn clear_seat(i: i16) {
+    foes.hp[i] = 0;
+    foes.threat[i] = 0;
+    foes.turns[i] = 1;
+    foes.mood[i] = 0;
+    foes.hushed[i] = 0;
+    foes.quiet_rounds[i] = 0;
+    foes.glass[i] = false;
+    foes.left[i] = false;
+}
+
+// How many still have to be beaten. Reflections do not count.
+fn foes_left() -> i16 {
+    let mut count = 0;
+    for i in 0..foes.size {
+        if foes.hp[i] > 0 && !foes.glass[i] { count += 1; }
+    }
+    count
 }
 
 // ---- Random encounters ----
@@ -126,23 +252,25 @@ fn is_safe(area: Area) -> bool {
     }
 }
 
-// The last column of the open land that is on this side of the river.
-let RIVER: i16 = 44;
+// Whether the party is away from the city's gate: there, more come at once.
+fn far_from_home() -> bool { here != Area::GateRoad }
 
-// Whether the party is many steps from the city's gate: there, more come at once.
-fn far_from_home() -> bool {
-    if here != Area::World { return true; }
-    let east = leader[At].column - CITY_X;
-    let south = leader[At].row - CITY_Y;
-    east.max(-east) + south.max(-south) > 24
-}
+// The last column of the toll bridge: beyond the river the tame land ends.
+let RIVER: i16 = 21;
 
 // What lives where the party is.
 fn dwellers() -> Group {
-    if here == Area::Cave { return Group::Cave; }
-    if here == Area::Mountains { return Group::Peaks; }
-    if here == Area::Coast { return Group::Tundra; }
-    if leader[At].column > RIVER { return Group::Wilds; }
+    match here {
+        Area::Cave => Group::Cave,
+        Area::Mountains => Group::Peaks,
+        Area::Coast => Group::Tundra,
+        Area::EastRoad | Area::OldShrine => Group::Wilds,
+        Area::TollBridge => if leader[At].column > RIVER { Group::Wilds } else { tame_dwellers() },
+        _ => tame_dwellers(),
+    }
+}
+
+fn tame_dwellers() -> Group {
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 

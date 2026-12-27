@@ -1,29 +1,5 @@
 // The cave of the wyrm.
 
-fn fill_cave() {
-    trap(22, 39, out_of_cave);
-    chest(3, 31, Item::Nothing, 45, Flag::ChestCave);
-    chest(17, 11, Item::Key, 0, Flag::ChestKey);
-    chest(23, 12, Item::Mail, 0, Flag::ChestDeep);
-    chest(2, 11, Item::Tonic, 0, Flag::ChestCave1);
-    chest(12, 4, Item::Nothing, 90, Flag::ChestCave2);
-    chest(40, 23, Item::Bomb, 0, Flag::ChestCave3);
-    chest(41, 13, Item::Plate, 0, Flag::ChestCave4);
-    if !is(Flag::GateOpen) { thing(GATE, 0, 24, 18, gate); }
-    if !is(Flag::WyrmBeaten) {
-        // The wyrm is larger than its cell, which is the only way into its hall.
-        spawn(
-            Pos { x: -64.0, y: 0.0 },
-            Sprite { image: WYRM_ASLEEP },
-            Depth { feet: 64 },
-            At { x: 472, y: 64, column: 31, row: 7 },
-            Solid,
-            Talk { what: wyrm },
-        );
-    }
-    for x in 27..30 { spot(x, 4, altar); }
-}
-
 fn enter_cave() {
     if !is(Flag::GateOpen) { say("The king's chain hangs open. Cold air. Something large is breathing, far away."); }
 }
@@ -38,6 +14,7 @@ fn into_cave() { warp(Area::Cave, 22, 38, Dir::Up); }
 fn gate() {
     if !has(Item::Key) {
         say("An iron gate, and it is locked.");
+        if !is(Flag::GateTried) && ask("Try to lift it out of its hinges?") { lift_the_gate(); }
         return;
     }
     say("The key turns with a scream.");
@@ -47,20 +24,40 @@ fn gate() {
     vanish(who);
 }
 
+// It opens in any case, but not every way is a quiet one.
+fn lift_the_gate() {
+    let iron = who;
+    set(Flag::GateTried);
+    if trial(Stat::Might, "Lift the gate") {
+        say("It comes out of its hinges like an old tooth. Whoever has the key will never know.");
+        learn(20);
+    } else {
+        shake(24);
+        say("It falls, and it is heard in every corner of the cave. Something comes to look.");
+        if !battle(Group::Cave) { return; }
+    }
+    set(Flag::GateOpen);
+    play(DOOR);
+    vanish(iron);
+}
+
 fn wyrm() {
     talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
     if !ask("Attack the wyrm?") { return; }
-    if !battle(Group::Wyrm) { return; }
+    if !boss(Group::Wyrm) { return; }
     set(Flag::WyrmBeaten);
     talk("Wyrm", "They promised me warmth... I slept, and I was hungry, and a pale hand opened the way.");
     talk("Wyrm", "It sold me your fire. Ask it... who bought the others.");
     shake(40);
     vanish(who);
-    say("The wyrm crumbles to ash. In the ash, something glows.");
+    say("The wyrm crumbles to ash. In the ash lies a slip of paper with frost on it.");
+    say("'Received: one flame. Condition: swallowed. V.'");
+    say("Below it, something glows.");
     give(Item::Ember);
     heal_party();
     say("Its warmth heals every wound.");
     give(Item::Emberblade);
+    aim("Carry the ember home, and lay it into the brazier of Emberfall.");
 }
 
 fn altar() {

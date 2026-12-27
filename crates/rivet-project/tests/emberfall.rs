@@ -1,18 +1,26 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/balance.rs"]
+mod balance;
 #[path = "emberfall/bot.rs"]
 mod bot;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/debts.rs"]
+mod debts;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/retries.rs"]
+mod retries;
 #[path = "emberfall/saves.rs"]
 mod saves;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/words.rs"]
+mod words;
 #[path = "emberfall/world.rs"]
 mod world;
 
@@ -80,12 +88,9 @@ fn chapter(opening: &str) -> Bot {
     probed(main_file().replace("fn opening() {", &opening))
 }
 
-/// The design has 160 flags, more than the game has yet.
+/// The bot learns of each flag, also of those that nothing sets yet.
 #[test]
 fn the_probe_logs_as_many_flags_as_there_are() {
-    let actions = std::fs::read_to_string(format!("{ROOT}/src/actions.rv")).expect("the game");
-    let more = actions.replace("let FLAGS: u16 = 48;", "let FLAGS: u16 = 160;");
-    assert_ne!(more, actions);
     let opening = "fn opening() {
             party.size = 2;
             ready(0);
@@ -95,12 +100,7 @@ fn the_probe_logs_as_many_flags_as_there_are() {
             lights_on();
         }
         fn first_opening() {";
-    let main = main_file().replace("fn opening() {", opening) + include_str!("emberfall/probe.rv");
-    let unsaved = Unsaved::from([
-        ("src/main.rv".to_owned(), main.into_bytes()),
-        ("src/actions.rv".to_owned(), more.into_bytes()),
-    ]);
-    let mut bot = Bot::new(built(Target::Pc, unsaved), 1000);
+    let mut bot = probed(main_file().replace("fn opening() {", opening));
     bot.go_on();
     for flag in 0..160 {
         assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");
@@ -133,15 +133,15 @@ fn a_party_can_win_the_trust_of_the_captain() {
 /// Over the bridge, through the cave and back.
 #[test]
 fn a_party_can_bring_the_flame_back() {
-    let mut bot = chapter("enter_area(Area::World, 30, 17, Dir::Down);");
-    bot.visit(bot::MEADOW);
-    assert!(!bot.can_reach(48, 26), "one can walk around the bandit");
+    let mut bot = chapter("enter_area(Area::GateRoad, 23, 12, Dir::Down);");
+    bot.visit(bot::BANDIT);
+    assert!(!bot.can_reach(24, 12), "one can walk around the bandit");
     while !bot.has(bot::BANDIT_BEATEN) {
         bot.train();
         bot.act_at(bot::BANDIT, Button::Right);
     }
-    bot.visit(bot::MEADOW);
-    assert!(bot.can_reach(48, 26), "the bridge is still closed");
+    bot.visit(bot::BANDIT);
+    assert!(bot.can_reach(24, 12), "the bridge is still closed");
     while !bot.has(bot::CHEST_KEY) {
         bot.act_at(bot::KEY, Button::Up);
     }
@@ -223,7 +223,7 @@ fn starts(target: Target) {
 fn fights(target: Target) {
     let mut machine = opens_with(
         target,
-        "enter_area(Area::World, 14, 26, Dir::Down);
+        "enter_area(Area::GateRoad, 24, 25, Dir::Down);
         if battle(Group::Woods) { fade_out(); wait(30000); }",
         "",
     );

@@ -25,6 +25,7 @@ import cave
 import coast
 import effects
 import farm
+import green
 import haven
 import house
 import mountains
@@ -35,15 +36,14 @@ import swatch
 import title
 import ui
 import village
-import world
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
 from palettes import FROST, HALL, HARBOUR, LAND, ROOM, STONE, TOWN, fit
 from thrift import saved
 
+# The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
 AREAS = {
-    "world": (world, LAND, TOWN),
     "village": (village, LAND, TOWN),
     "house": (house, ROOM, LAND),
     "cave": (cave, STONE),
@@ -51,12 +51,19 @@ AREAS = {
     "castle": (castle, HALL, ROOM),
     "coast": (coast, FROST, HARBOUR),
     "haven": (haven, FROST, HARBOUR),
+    "gate_road": (green.GATE_ROAD, LAND, TOWN),
+    "toll_bridge": (green.TOLL_BRIDGE, LAND, TOWN),
+    "east_road": (green.EAST_ROAD, LAND, TOWN),
+    "old_shrine": (green.OLD_SHRINE, LAND, TOWN),
+    "landing": (green.LANDING, LAND, TOWN),
+    "landing_low": (green.LANDING_LOW, LAND, TOWN),
 }
+# Areas that share a sheet, by its name. All others have one of their own.
+SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low")}
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695}
-
 # Where the boat goes: see `sail.rv`.
-SAILED = ("world", "coast")
+SAILED = ("coast",)
 
 
 def render(names):
@@ -67,22 +74,32 @@ def render(names):
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
 
-def save_area(name):
-    """The tiles and the map of an area; returns what `write_grounds` needs of it."""
+def painted(name):
+    """The ground, the tops and the kinds of the cells of an area."""
     area, *colors = AREAS[name]
     stage, grounds = area.paint()
     # The boat passes behind the trees of a shore.
     free = [*OPEN, "water"] if name in SAILED else OPEN
     ground, tops = stage.layers(np.isin(grounds, free))
     ground, tops = fit(ground, *colors), fit(tops, *colors)
-    return cut(saved(ground, MOST[name]) if name in MOST else ground, tops, grounds, name)
+    return saved(ground, MOST[name]) if name in MOST else ground, tops, grounds
+
+
+def sheets():
+    """The names of the areas on each sheet, by its name."""
+    alone = {name: (name,) for name in AREAS if not any(name in names for names in SHARED.values())}
+    return {**alone, **SHARED}
 
 
 def save_areas():
     """The tiles and maps of the areas, and what the game has to know of them."""
     # Each area is painted by a process of its own.
-    with concurrent.futures.ProcessPoolExecutor(8) as pool:
-        write_grounds(list(pool.map(save_area, AREAS)))
+    with concurrent.futures.ProcessPoolExecutor(4) as pool:
+        areas = dict(zip(AREAS, pool.map(painted, AREAS)))
+    known = {}
+    for sheet, on_it in sheets().items():
+        known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
+    write_grounds([known[name] for name in AREAS])
 
 
 def main():
@@ -90,8 +107,10 @@ def main():
         render(sys.argv[1:])
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
-             "glint": effects.glint(),
-             "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo(),
+             "glint": effects.glint(), "embers": effects.embers(),
+             "strike": effects.strike(), "draped": effects.draped(),
+             "ysra": effects.ysra(people.sheets()["captain"]),
+             "slash": effects.slashes(), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():

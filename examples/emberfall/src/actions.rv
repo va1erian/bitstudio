@@ -18,10 +18,17 @@ enum Flag {
     ChestHaven1, ChestHaven2,
     // The man at the bridge in the mountains, and the bag behind a stone there.
     WatchBeaten, StoneSearched,
+    // For what is placed in a map: one that is never set, and one that nothing waits for.
+    Never, Always,
+    // The roads around Emberfall, and the way over the sea.
+    ChestToll, ChestEast, TamHired, SeenFrostmark,
+    // Chapters 1 and 2: the password, the debts, and the talks at the fire.
+    HeardPassword, GateTried, FishRead, FishGuessed, SoupCarried,
+    TalkedOfGold, TalkedOfMarn, TalkedOfReceipt, TalkedOfBoats,
 }
 
 // Room for every `Flag`.
-let FLAGS: u16 = 48;
+let FLAGS: u16 = 160;
 let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {
@@ -56,6 +63,39 @@ fn give_gold(amount: i16) {
     close_box();
 }
 
+// All heroes learn from what has happened, wherever they were at the time.
+fn learn(amount: i16) {
+    for who in 0..SEATS { hero.xp[who] += amount as i32; }
+    play(LEVEL_UP);
+    open_box();
+    write("Everyone has learnt something: ");
+    write_number(amount as i32);
+    write(" experience.");
+    read_on();
+    close_box();
+    tell_who_can_rise();
+}
+
+// Says who can buy a level, all at once.
+fn tell_who_can_rise() {
+    let mut count = 0;
+    for who in 0..party.size {
+        if can_rise(who) { count += 1; }
+    }
+    if count == 0 { return; }
+    open_box();
+    let mut named = 0;
+    for who in 0..party.size {
+        if !can_rise(who) { continue; }
+        if named > 0 { write(if named + 1 == count { " and " } else { ", " }); }
+        write(HERO_NAMES[who]);
+        named += 1;
+    }
+    write(" can gain a level! Choose Train in the menu.");
+    read_on();
+    close_box();
+}
+
 // Pays if there is enough gold.
 fn pay(amount: i16) -> bool {
     if party.gold < amount as i32 { return false; }
@@ -84,6 +124,14 @@ fn vanish(someone: Entity) {
         wait(4);
     }
     someone.despawn();
+}
+
+// Whoever stands in a cell, or `none`.
+fn person_at(x: i16, y: i16) -> Entity {
+    for (e: Entity, at: At, Person) {
+        if at.column == x && at.row == y { return e; }
+    }
+    none
 }
 
 // Shakes the picture.

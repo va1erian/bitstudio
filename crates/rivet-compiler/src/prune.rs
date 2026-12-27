@@ -6,15 +6,18 @@ use rivet_mir::{Expr, Func, FuncId, GlobalId, Program, Stmt, TableId};
 /// the compiler.
 const MAX_CALLS: usize = 128;
 
-/// More than [`MAX_CALLS`] functions call each other in a row, up to this one.
-pub struct TooDeep(pub FuncId);
+/// More than [`MAX_CALLS`] functions call each other in a row: those that were
+/// followed, the outermost first.
+pub struct TooDeep(pub Vec<FuncId>);
 
 /// The first circle of functions calling each other, ending where it begins.
 pub fn recursion(funcs: &[Func]) -> Result<Option<Vec<FuncId>>, TooDeep> {
-    let mut done = vec![false; funcs.len()];
+    // For each function that was followed to its ends, how many functions the
+    // longest chain of calls from it has, itself among them; 0 for the others.
+    let mut heights = vec![0; funcs.len()];
     let mut path = Vec::new();
     for index in 0..funcs.len() {
-        let found = search(funcs, FuncId(index as u16), &mut path, &mut done)?;
+        let found = search(funcs, FuncId(index as u16), &mut path, &mut heights)?;
         if found.is_some() {
             return Ok(found);
         }
@@ -26,16 +29,19 @@ fn search(
     funcs: &[Func],
     id: FuncId,
     path: &mut Vec<FuncId>,
-    done: &mut [bool],
+    heights: &mut [usize],
 ) -> Result<Option<Vec<FuncId>>, TooDeep> {
     if let Some(start) = path.iter().position(|other| *other == id) {
         return Ok(Some(path[start..].iter().copied().chain([id]).collect()));
     }
-    if std::mem::replace(&mut done[id.index()], true) {
-        return Ok(None);
+    // What was followed before counts as deeply as it went then, so that the
+    // order of the declarations does not matter.
+    let known = heights[id.index()];
+    if path.len() + known.max(1) > MAX_CALLS {
+        return Err(TooDeep(path.iter().copied().chain([id]).collect()));
     }
-    if path.len() == MAX_CALLS {
-        return Err(TooDeep(id));
+    if known > 0 {
+        return Ok(None);
     }
     // The calls are listed first: following one from inside the statements
     // would put their depth on the stack once for every call that is open.
@@ -48,12 +54,15 @@ fn search(
         });
     }
     path.push(id);
+    let mut height = 1;
     for callee in callees {
-        if let Some(circle) = search(funcs, callee, path, done)? {
+        if let Some(circle) = search(funcs, callee, path, heights)? {
             return Ok(Some(circle));
         }
+        height = height.max(1 + heights[callee.index()]);
     }
     path.pop();
+    heights[id.index()] = height;
     Ok(None)
 }
 

@@ -1,0 +1,70 @@
+// The piers, and the king's boat from one to the next.
+//
+// She lies at every pier where the party can be, as a part of the picture: she is wherever
+// they went ashore, and they cannot walk to another pier.
+
+// New ones go to the end, and into each table below.
+enum Harbour { Landing, Frostmark }
+
+let HARBOURS: i16 = 2;
+let HARBOUR_NAMES: [text; 2] = ["Emberfall", "The Frostmark"];
+// Where the party goes ashore.
+let HARBOUR_AREA: [Area; 2] = [Area::Landing, Area::Coast];
+let HARBOUR_X: [i16; 2] = [16, 9];
+let HARBOUR_Y: [i16; 2] = [19, 21];
+let HARBOUR_DIR: [Dir; 2] = [Dir::Up, Dir::Right];
+// From when on one can sail there.
+let HARBOUR_SINCE: [Flag; 2] = [Flag::HasBoat, Flag::HasBoat];
+
+// Those that can be chosen now.
+struct Choice { size: i16, harbour: [i16; 2] = [0; 2] }
+let mut choice = Choice {};
+
+// The party stands before the plank.
+fn board() {
+    if !is(Flag::HasBoat) {
+        say("The king's own boat. A sign hangs on her plank: Not for passengers. Signed, the passenger.");
+        return;
+    }
+    let to = pick_harbour();
+    if to >= 0 { sail_to(to); }
+}
+
+// Lets the player choose where to; -1 if they stay.
+fn pick_harbour() -> i16 {
+    choice.size = 0;
+    for i in 0..HARBOURS {
+        if is(HARBOUR_SINCE[i]) && !lies_here(i) {
+            choice.harbour[choice.size] = i;
+            choice.size += 1;
+        }
+    }
+    let tall = high(choice.size + 1);
+    window(LEFT, 0, 24, tall);
+    label(LEFT + 2, 1, "Where to?");
+    for i in 0..choice.size { label(LEFT + 4, 1 + (i + 1) * LINE, HARBOUR_NAMES[choice.harbour[i]]); }
+    let line = pick(LEFT + 2, 1 + LINE, choice.size, 0);
+    close(LEFT, 0, 24, tall);
+    if line < 0 { -1 } else { choice.harbour[line] }
+}
+
+fn lies_here(harbour: i16) -> bool {
+    HARBOUR_AREA[harbour] == here || here == Area::LandingLow && harbour == Harbour::Landing as i16
+}
+
+// Takes the party to another pier.
+fn sail_to(harbour: i16) {
+    play(DOOR);
+    warp(HARBOUR_AREA[harbour], HARBOUR_X[harbour], HARBOUR_Y[harbour], HARBOUR_DIR[harbour]);
+}
+
+fn old_tam() {
+    if !is(Flag::TamHired) {
+        set(Flag::TamHired);
+        talk("Old Tam", "The king needed somebody who knows the sea. I needed somebody who does not play dice.");
+        talk("Old Tam", "She pulls to the left. Do not tell him that I know. Where to?");
+    } else {
+        talk("Old Tam", "Where to? And do not say north.");
+    }
+    run(board);
+}

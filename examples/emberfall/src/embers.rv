@@ -1,0 +1,60 @@
+// Embers: the pool that the party shares in a fight. C chooses the same orders as A, but
+// stoked, for one ember. Without any the party can borrow, and the foes collect.
+
+let POOL_MOST: i16 = 5;
+let POOL_LEAST: i16 = -3;
+
+struct Embers {
+    pool: i16 = 1,
+    // With what the next fight begins: one ember, less what is owed.
+    next: i16 = 1,
+    // Whether somebody's guard has caught one in this round.
+    caught: bool,
+}
+let mut embers = Embers {};
+
+fn open_pool() {
+    embers.pool = embers.next.clamp(POOL_LEAST, POOL_MOST);
+    embers.caught = false;
+}
+
+// What is owed goes along into the next fight. What is left goes out.
+fn close_pool() {
+    embers.next = if embers.pool < 0 { embers.pool } else { 1 };
+}
+
+// Whether there is an ember to take, or anybody who trusts the party with one.
+fn can_stoke() -> bool { embers.pool > POOL_LEAST }
+
+// A hero takes an ember for an order.
+fn stoke(who: i16) {
+    embers.pool -= 1;
+    orders.hot[who] = true;
+    ember_flies_to_hero(who);
+}
+
+// It was not needed after all.
+fn put_back(who: i16) {
+    if !orders.hot[who] { return; }
+    orders.hot[who] = false;
+    embers.pool = (embers.pool + 1).min(POOL_MOST);
+}
+
+// An ember comes, from a place of the screen.
+fn gain_ember(x: i16, y: i16) {
+    if embers.pool == POOL_MOST || pool_is_frozen() { return; }
+    embers.pool += 1;
+    ember_flies_in(x, y);
+}
+
+fn lose_ember() {
+    embers.pool = (embers.pool - 1).max(POOL_LEAST);
+}
+
+// A foe whose blow lands takes one ember that it is owed, and strikes twice as hard.
+fn collects(foe: i16) -> bool {
+    if embers.pool >= 0 { return false; }
+    embers.pool += 1;
+    debt_flies_to_foe(foe);
+    true
+}

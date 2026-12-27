@@ -6,6 +6,7 @@ use super::session::{Command, Options};
 use super::shared::{Frame, Shared, Signal};
 use crate::jobs::panic_message;
 use rivet_machine::audio::Audio;
+use rivet_machine::gamepad::Gamepads;
 use rivet_machine::pace::Pacer;
 use rivet_machine::{SaveFile, encode_png};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -76,6 +77,7 @@ pub(super) fn contained(notify: &dyn Fn(Signal), work: impl FnOnce()) {
 pub(super) struct Runner<'a> {
     engine: &'a mut dyn Engine,
     sound: Option<Audio>,
+    gamepads: Gamepads,
     saves: Option<SaveFile>,
     shared: Arc<Shared>,
     notify: &'a dyn Fn(Signal),
@@ -100,6 +102,7 @@ impl<'a> Runner<'a> {
         Runner {
             engine,
             sound: options.sound.then(Audio::open).flatten(),
+            gamepads: Gamepads::open(),
             saves,
             shared,
             notify,
@@ -190,6 +193,7 @@ impl<'a> Runner<'a> {
     }
 
     fn frame(&mut self, samples: &mut Vec<[f32; 2]>) -> Ran {
+        self.shared.set_gamepads(self.gamepads.pads());
         let ran = self.engine.run(&self.shared);
         if self.shared.put_log(self.engine.take_log()) {
             (self.notify)(Signal::Log);

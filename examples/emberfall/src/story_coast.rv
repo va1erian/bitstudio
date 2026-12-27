@@ -1,8 +1,5 @@
 // The Frostmark, the land beyond the sea.
 
-// Aboard the boat, from the west.
-fn into_coast() { warp(Area::Coast, 0, 21, Dir::Right); }
-
 fn out_of_haven() { warp(Area::Coast, 21, 14, Dir::Down); }
 
 fn fill_coast() {
@@ -14,12 +11,13 @@ fn fill_coast() {
     chest(57, 6, Item::Pike, 0, Flag::ChestCoast1);
     chest(57, 14, Item::Plate, 0, Flag::ChestCoast2);
     chest(35, 17, Item::Tonic, 0, Flag::ChestCoast3);
-    chest(3, 33, Item::Nothing, 150, Flag::ChestCoast4);
-    place_boat();
+    chest(11, 19, Item::Nothing, 150, Flag::ChestCoast4);
+    person(BOAT, 0, 8, 21, Dir::Left, board);
 }
 
 fn enter_coast() {
-    if boat.aboard && !is(Flag::MetKeeper) {
+    if !is(Flag::SeenFrostmark) {
+        set(Flag::SeenFrostmark);
         say("The Frostmark. Even the waves look as if they would rather be indoors.");
     }
 }

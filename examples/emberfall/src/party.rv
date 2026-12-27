@@ -28,6 +28,7 @@ struct Hero {
     stats: [i16; 15] = [0; 15],
     weapon: [Item; 3] = [Item::Dagger, Item::Staff, Item::Dagger],
     armor: [Item; 3] = [Item::Tunic; 3],
+    die: [Die; 3] = [Die::Plain; 3],
 }
 let mut hero = Hero {};
 
@@ -100,6 +101,26 @@ fn level_price(who: i16) -> i32 {
 
 fn can_rise(who: i16) -> bool {
     hero.xp[who] >= level_price(who)
+}
+
+// Which stats a ranger who comes late has trained, one after the other.
+let TRAINED: [Stat; 3] = [Stat::Agility, Stat::Might, Stat::Body];
+
+// Whoever joins late has lived a little, too: they get the average level of the others, and
+// as much experience as those have left.
+fn catch_up(who: i16) {
+    let mut levels = 0;
+    let mut xp = 0 as i32;
+    for other in 0..SEATS {
+        if other != who { levels += hero.level[other]; xp += hero.xp[other]; }
+    }
+    hero.level[who] = 1;
+    for step in 1..(levels + 1) / 2 {
+        hero.xp[who] = level_price(who);
+        rise(who, TRAINED[step % 3]);
+    }
+    hero.xp[who] = xp / 2;
+    restore(who);
 }
 
 fn rise(who: i16, which: Stat) {

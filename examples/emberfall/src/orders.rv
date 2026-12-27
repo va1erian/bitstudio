@@ -1,0 +1,212 @@
+// Orders: what each hero is going to do in a round. A chooses, and C chooses the same,
+// stoked with an ember.
+
+enum Order { Fight, Magic, Item, Guard, Run }
+
+let ORDER_NAMES: [text; 5] = ["Fight", "Magic", "Item", "Guard", "Run"];
+
+struct Orders {
+    what: [Order; 3] = [Order::Fight; 3],
+    spell: [Spell; 3] = [Spell::Mend; 3],
+    item: [Item; 3] = [Item::Nothing; 3],
+    target: [i16; 3] = [0; 3],
+    // Whether an ember is in it, which it has until it is carried out.
+    hot: [bool; 3] = [false; 3],
+    // The foe that each hero struck at last.
+    foe: [i16; 3] = [0; 3],
+}
+let mut orders = Orders {};
+
+fn give_orders() {
+    let mut i = 0;
+    while i < party.size {
+        if hero.hp[i] <= 0 {
+            // Nobody halves blows with the guard of another round.
+            orders.what[i] = Order::Fight;
+            i += 1;
+            continue;
+        }
+        put_back(i);
+        step_forward(i);
+        let done = order_hero(i);
+        at_rest(i);
+        if done {
+            i += 1;
+        } else {
+            // Back to the hero before, if there is one.
+            let mut before = i - 1;
+            while before >= 0 && hero.hp[before] <= 0 { before -= 1; }
+            if before >= 0 { i = before; }
+        }
+    }
+    show_foes();
+    note();
+}
+
+// Asks for one order; `false` to go back.
+fn order_hero(i: i16) -> bool {
+    let mut first = 0;
+    loop {
+        picked_with_c = false;
+        note_turn(i);
+        let choice = pick_order(i, first);
+        if choice < 0 { return false; }
+        first = choice;
+        if !complete_order(i, choice) { continue; }
+        // Nobody stokes a run that leads nowhere.
+        if !picked_with_c || choice == 4 && is_boss(foes.kind[0]) { return true; }
+        if can_stoke() {
+            stoke(i);
+            return true;
+        }
+        play(CANCEL);
+        tell("Three embers are owed. Nobody lends a fourth.", "", "");
+        wait(50);
+    }
+}
+
+// Whose turn it is, and what C does now.
+fn note_turn(i: i16) {
+    tell(HERO_NAMES[i], "'s turn", "");
+    let hint = if embers.pool > 0 { "C: stoke it" } else if can_stoke() { "C: borrow an ember" } else { "" };
+    front.write((corner.x + LEFT + 30) * 8 - hint.width(), corner.y + 1, hint);
+}
+
+fn pick_order(i: i16, first: i16) -> i16 {
+    paper(LEFT + 1, PANEL_Y + 1, 10, 6);
+    for line in 0..5 {
+        let name = if line == 3 && can_vow(i) { "Vow" } else { ORDER_NAMES[line] };
+        label(LEFT + 2 + line / 3 * 5, PANEL_Y + 1 + line % 3 * LINE, name);
+    }
+    pick_in_columns(LEFT + 1, PANEL_Y + 1, 5, first, 3, 5)
+}
+
+// Asks for what else an order needs; `false` to go back.
+fn complete_order(i: i16, choice: i16) -> bool {
+    match choice {
+        0 => {
+            orders.what[i] = Order::Fight;
+            aim_at_foe(i)
+        }
+        1 => order_spell(i),
+        2 => order_item(i),
+        3 => { orders.what[i] = Order::Guard; true }
+        _ => { orders.what[i] = Order::Run; true }
+    }
+}
+
+fn order_spell(i: i16) -> bool {
+    let choice = pick_spell_in_fight(i);
+    if choice < 0 { return false; }
+    let spell = ALL_SPELLS[choice];
+    orders.what[i] = Order::Magic;
+    orders.spell[i] = spell;
+    match SPELL_AIM[spell] {
+        Aim::Foe => aim_at_foe(i),
+        Aim::Friend => aim_at_hero(i, false),
+        Aim::Fallen => aim_at_hero(i, true),
+        Aim::Everyone => true,
+    }
+}
+
+// The list has the whole panel for itself.
+fn pick_spell_in_fight(i: i16) -> i16 {
+    window(LEFT, PANEL_Y, 32, 8);
+    let choice = pick_spell(i, LEFT + 1, PANEL_Y + 1);
+    draw_panel();
+    choice
+}
+
+fn order_item(i: i16) -> bool {
+    let item = pick_item(true);
+    if item == Item::Nothing { return false; }
+    orders.what[i] = Order::Item;
+    orders.item[i] = item;
+    if item_aims_at_hero(item) { aim_at_hero(i, false) } else { true }
+}
+
+// ---- The hand that points ----
+
+fn aim_at_foe(i: i16) -> bool {
+    let mut at = foe_still_there(orders.foe[i]);
+    // Nobody has to point at the only one there is.
+    if count_targets() > 1 {
+        at = point_at_foe(at);
+        if at < 0 { return false; }
+    }
+    orders.target[i] = at;
+    orders.foe[i] = at;
+    true
+}
+
+// How many foes there are to point at.
+fn count_targets() -> i16 {
+    let mut count = 0;
+    for i in 0..foes.size {
+        if foes.hp[i] > 0 { count += 1; }
+    }
+    count
+}
+
+fn point_at_foe(first: i16) -> i16 {
+    let mut at = first;
+    tell(FOE_NAMES[foes.kind[at]], "", "");
+    loop {
+        draw_hand(foe_x(at) - 12, foe_middle_y(at) - 8);
+        wait(1);
+        let step = if pad.pressed.down || pad.pressed.right { 1 }
+            else if pad.pressed.up || pad.pressed.left { foes.size - 1 }
+            else { 0 };
+        if step != 0 {
+            play(BLIP);
+            at = (at + step) % foes.size;
+            while foes.hp[at] <= 0 { at = (at + step) % foes.size; }
+            tell(FOE_NAMES[foes.kind[at]], "", "");
+        }
+        let answer = pointed();
+        if answer != 0 { return if answer > 0 { at } else { -1 }; }
+    }
+}
+
+// Points at one of the party. A spell for the fallen begins at one of them.
+fn aim_at_hero(i: i16, fallen: bool) -> bool {
+    let mut at = i;
+    if fallen {
+        for other in 0..party.size {
+            if hero.hp[other] <= 0 { at = other; }
+        }
+    }
+    let mut named = -1;
+    loop {
+        if at != named { tell(HERO_NAMES[at], "", ""); named = at; }
+        draw_hand(fighter_x(at) - 14, fighter_y(at) + 8);
+        wait(1);
+        if pad.pressed.down || pad.pressed.right { at = (at + 1) % party.size; play(BLIP); }
+        if pad.pressed.up || pad.pressed.left { at = (at + party.size - 1) % party.size; play(BLIP); }
+        let answer = pointed();
+        if answer != 0 {
+            orders.target[i] = at;
+            return answer > 0;
+        }
+    }
+}
+
+fn draw_hand(x: i16, y: i16) {
+    screen.draw(EFFECTS, HAND, x + (screen.ticks >> 3 & 1) as i16, y, 0);
+}
+
+// 1 if the player has decided, with A or C, -1 to go back, and 0 for nothing yet.
+fn pointed() -> i16 {
+    if pad.pressed.a || pad.pressed.c {
+        if pad.pressed.c { picked_with_c = true; }
+        play(ACCEPT);
+        wait(1);
+        return 1;
+    }
+    if pad.pressed.b {
+        play(CANCEL);
+        wait(1);
+        return -1;
+    }
+    0
+}

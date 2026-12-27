@@ -15,11 +15,14 @@ from core import GFX
 from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 SAVES = ["crystal", "crystal_foot", "glint"]
-PARTY = ["fighters", "effects", "slash"]
+PARTY = ["fighters", "effects", "slash", "embers", "digits"]
 
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {
-    "world": (["world", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
+    "gate road": (["gate_road", "heroes", "things", *SAVES], [LAND, TOWN]),
+    "east road": (["east_road", "heroes", "things"], [LAND, TOWN]),
+    "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
+    "landing": (["shore", "heroes", "den_folk", "things"], [LAND, TOWN]),
     "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
     "house": (["house", "heroes", "house_folk", "things", *SAVES], [ROOM, LAND]),
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),

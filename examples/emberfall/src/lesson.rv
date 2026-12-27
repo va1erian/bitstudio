@@ -1,0 +1,45 @@
+// Captain Ysra has a wooden sword, and shows what an ember is for. Three rounds, less than a
+// minute, and nobody can be hurt by it for long.
+
+let LESSON_ROUNDS: i16 = 3;
+
+fn lesson() {
+    talk("Ysra", "This sword is made of wood. It hurts less, and teaches the same.");
+    note_strength();
+    // It begins with one ember, whatever is owed elsewhere.
+    embers.next = 1;
+    begin_fight(Group::Lesson);
+    enter_battle(Group::Lesson);
+    coach("The flame up there is an ember. It belongs to all of you. Choose Fight with C, and not with A: the blow takes the ember, cannot miss, and does twice as much.");
+    for round in 0..LESSON_ROUNDS {
+        if !is_going_on() { break; }
+        give_orders();
+        let stoked = orders.hot[0] || orders.hot[1] || orders.hot[2];
+        play_round();
+        if is_going_on() { after_round(round, stoked); }
+    }
+    coach(if fight_now.fled { "Running is an answer, too. Not from everybody, though." } else { "Enough. You fight like people who have places to be." });
+    for i in 0..SEATS { put_back(i); }
+    leave_battle();
+    bring_back_strength();
+}
+
+fn after_round(round: i16, stoked: bool) {
+    match round {
+        0 => {
+            coach(if stoked { "Like that. Do not tell anybody that it hurt." } else { "That was A. C is the one beside it. Never mind." });
+            coach("Now the number over my head. Do that much in one round, and my large blow never falls. Or guard: a blow on a guard strikes an ember.");
+        }
+        1 => {
+            coach(if foes.mood[0] == 0 { "You stopped me! Everything large breathes in first. Remember that in a cave." } else { "That is how it feels when nobody stops it. Everything large breathes in first." });
+            coach("No ember left? C borrows one. But the foes collect: for each, a blow that is twice as hard. Once more!");
+        }
+        _ => {}
+    }
+}
+
+// She speaks in the middle of a fight, over its windows.
+fn coach(words: text) {
+    talk("Ysra", words);
+    draw_panel();
+}

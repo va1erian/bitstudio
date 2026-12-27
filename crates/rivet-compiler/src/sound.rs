@@ -57,6 +57,7 @@ pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
             at
         }
     });
+    stored(cx, group.name.span);
     cx.declare(&group.name, Symbol::Value(Type::Sound, value));
 }
 
@@ -83,6 +84,7 @@ pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
             store(cx, words)
         }
     });
+    stored(cx, group.name.span);
     cx.declare(&group.name, Symbol::Value(Type::Music, value));
 }
 
@@ -109,6 +111,13 @@ fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Vec<Track>> {
         checked.push(track(cx, group.name.span, &block.settings, speed)?);
     }
     Ok(checked)
+}
+
+/// Notes what the pools of the sounds grew with, in case that was too much.
+fn stored(cx: &mut Context<'_>, span: Span) {
+    for table in [cx.pools.notes, cx.pools.steps] {
+        cx.filled(table, span);
+    }
 }
 
 fn store(cx: &mut Context<'_>, words: Vec<i32>) -> i32 {

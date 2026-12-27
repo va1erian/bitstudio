@@ -87,7 +87,7 @@ impl Project {
             Err(e) if e.kind() == io::ErrorKind::NotFound => self.manifest.to_text(),
             Err(e) => return Err(e),
         };
-        std::fs::write(file, text)
+        rivet_files::replace(&file, text.as_bytes())
     }
 
     /// Where builds for `target` go.
