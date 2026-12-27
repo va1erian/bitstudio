@@ -48,7 +48,10 @@ let WIN_WORDS: [text; 3] = [
 ];
 
 fn gambler() {
-    if !den.told {
+    if chapter == 9 {
+        rook_in_the_end();
+        if party.gold < STAKES[0] as i32 || !ask("Play a round?") { return; }
+    } else if !den.told {
         talk("Rook", "Welcome to the only warm words in town! Twenty-one with dice: whoever comes closer wins.");
         tell_rules();
     } else if party.gold >= STAKES[0] as i32 && ask("Shall Rook tell the rules again?") {

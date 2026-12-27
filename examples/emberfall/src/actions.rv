@@ -65,10 +65,14 @@ enum Flag {
     LetterRegretted, TowerShut, StarHome, TalkedOfFood,
     // Chapter 3: Jorun's son has hardly got wet.
     BoyDry,
+    // Three debts that take the whole journey: see `last_debts.rv`.
+    BellExplained, CoinsTaken, BellCast, BellHung, BellRung, FlagOnTop, RavenPlayed,
+    // Whoever comes back to Mister Vail is expected.
+    VailHasWon,
 }
 
 // Room for every `Flag`.
-let FLAGS: u16 = 192;
+let FLAGS: u16 = 200;
 let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {

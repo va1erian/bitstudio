@@ -7,7 +7,7 @@ let RENT: i16 = 44;
 
 fn cinder() {
     if owes(Debt::Rent) && rent_is_settled() { return; }
-    talk("Cinder", "A bed is 30 gold. The blankets are warm, for I sit on them until somebody comes.");
+    if !last_words(Folk::Cinder) { talk("Cinder", "A bed is 30 gold. The blankets are warm, for I sit on them until somebody comes."); }
     if !ask("Stay for the night?") { return; }
     if pay(30) {
         rest();
@@ -52,6 +52,7 @@ let MAGPIE_HOLDS: i16 = 18;
 // A cousin of Rook's. Here one plays to twenty-one, too, but says before each throw whether
 // it is a bone die or one of iron, which always shows a four.
 fn magpie() {
+    if is(Flag::MagpieBeaten) && last_words(Folk::Magpie) { return; }
     if is(Flag::MagpieBeaten) {
         talk("Magpie", "You have my iron die. Now I have to lose with ordinary ones, like a tourist.");
         return;
@@ -130,10 +131,15 @@ fn iron_die(line: i16, before: i16) -> i16 {
 // ---- Ida, the smith ----
 
 fn ida() {
-    if is(Flag::EngineBeaten) { talk("Ida", "It BENDS again! Look at that! I have made forty hooks since breakfast. Nobody needs a hook!"); }
-    else { talk("Ida", "Cold iron! I hit it, it hits back! What hangs there is from before. It will hold. I will not, much longer!"); }
+    if ida_casts_the_bell() { return; }
+    if !last_words(Folk::Ida) { ida_greets(); }
     shop(Shop::Ida);
     talk("Ida", "WHAT? Oh. Goodbye! Mind the step, it bites!");
+}
+
+fn ida_greets() {
+    if is(Flag::EngineBeaten) { talk("Ida", "It BENDS again! Look at that! I have made forty hooks since breakfast. Nobody needs a hook!"); }
+    else { talk("Ida", "Cold iron! I hit it, it hits back! What hangs there is from before. It will hold. I will not, much longer!"); }
 }
 
 // ---- Hob, and the mat ----
@@ -141,6 +147,7 @@ fn ida() {
 // He lived in the south of Emberfall, in the house without a mat. One hears his story in
 // pieces, between two blows of the hammer next door.
 fn hob() {
+    if has_paid(Debt::Mat) && last_words(Folk::Hob) { return; }
     if has_paid(Debt::Mat) {
         talk("Hob", "Is it still raining at home? No? It rained when I left. I always think of it as raining.");
         return;

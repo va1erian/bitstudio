@@ -27,6 +27,11 @@ fn go_inside(which: i16) {
 }
 
 fn go_outside() {
+    if waits_for_finn() {
+        talk("Lyra", "Not without Finn. And not with Finn in his shirt.");
+        walk_party(Dir::Up);
+        return;
+    }
     play(DOOR);
     if house >= OSTER_HOUSES {
         run(back_to_oster);
@@ -39,6 +44,7 @@ fn go_outside() {
 
 fn elder() {
     if no_fires() { elder_by_night(); return; }
+    if is(Flag::MetElder) && last_words(Folk::Elder) { return; }
     if is(Flag::HeardOfCities) {
         talk("Elder", "Seven cities carried a piece of it home, says the song. Then nobody sang any more. It is a pity. I would have liked to know how it goes on.");
     } else if is(Flag::NewsHeard) {
@@ -61,6 +67,7 @@ fn elder() {
 }
 
 fn innkeeper() {
+    last_words(Folk::Hilde);
     talk("Hilde", "A bed is 8 gold for all of you.");
     if !ask("Stay for the night?") { return; }
     if pay(8) {
@@ -103,7 +110,7 @@ fn after_waking() {
 }
 
 fn merchant() {
-    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
+    if !last_words(Folk::Dora) { talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag."); }
     shop(Shop::Dora);
     talk("Dora", "Come back alive, dear.");
 }
@@ -138,13 +145,17 @@ fn finn_joins(new: Entity) {
 }
 
 fn smith() {
+    if !last_words(Folk::Hagen) { hagen_greets(); }
+    shop(Shop::Smith);
+    talk("Hagen", "Hold it by the end that does not cut.");
+}
+
+fn hagen_greets() {
     if is(Flag::FlameBack) {
         talk("Hagen", "Hear that? The forge! I had missed the noise. My wife had not.");
     } else {
         talk("Hagen", "My fire shines, but it does not burn. No heat, no forge. What you see is what I made before the winter. It is good. I made it.");
     }
-    shop(Shop::Smith);
-    talk("Hagen", "Hold it by the end that does not cut.");
 }
 
 fn old_sailor() {

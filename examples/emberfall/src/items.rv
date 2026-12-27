@@ -28,7 +28,7 @@ let ITEM_NAMES: [text; 27] = [
 let ITEM_NOTES: [text; 27] = [
     "",
     "Heals about 20 health.", "Gives back 10 magic.", "Burns every foe.", "Rings you home to Emberfall.",
-    "A light blade.", "It helps the mind.", "Good steel.", "It glows like coal.",
+    "A light blade.", "It helps the mind.", "Good steel.", "Forged at a brazier.",
     "Better than nothing.", "Heavy, and worth it.",
     "It is cold and heavy.", "The living flame.",
     "Heals about 60 health.", "Burns every foe badly.", "Heavy as a door.", "Winter on a stick.",

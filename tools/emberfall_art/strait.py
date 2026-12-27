@@ -48,6 +48,8 @@ def save_strait():
 
 
 def sprites():
-    """The bell as it hangs and to both sides, and the boat in two moments."""
+    """The bell as it hangs and to both sides, the frame in Hearthrow without one and with it, and
+    the boat in two moments."""
     return {"bell": np.hstack([person(f"bell{n}") for n in range(3)]),
+            "bell_frame": np.hstack([person(name) for name in ("bell_frame", "bell0", "bell1")]),
             "castaway": np.hstack([person(f"castaway{n}") for n in range(2)])}

@@ -15,11 +15,12 @@ let mut page_written: bool = false;
 
 fn menu_notes() {
     page_written = true;
-    back.scroll(0, 0);
+    open_page();
     let count = list_debts();
     let mut first = 0;
     let mut at = 0;
     draw_page(first, count);
+    turn_up();
     loop {
         let shown = (count - first).min(DEBT_ROWS);
         if shown > 0 { tell_about(lines[first + at] as i16); }
@@ -28,8 +29,7 @@ fn menu_notes() {
         if pad.pressed.c {
             look_at_atlas();
             draw_page(first, count);
-            wait(TURN);
-            lights_on();
+            turn_up();
         }
         if pad.pressed.a || pad.pressed.b || pad.pressed.start { break; }
         if shown == 0 { continue; }
@@ -46,9 +46,28 @@ fn menu_notes() {
     }
     play(CANCEL);
     wait(1);
-    draw_camp(LEFT, 0, 32, 28);
     // Where the camp has nothing to show, one sees through it.
     back.clear();
+    show_menu();
+}
+
+// The page covers the fire, and nobody is at it: what is struck out is written behind the
+// sprites. Without them a Mega Drive has room for the letters of a full page.
+fn open_page() {
+    dark = true;
+    screen.fade(0);
+    stand_up();
+    screen.stage(IN_NOTES);
+    clear_front();
+    back.scroll(0, 0);
+    draw_camp(0, 0, LEFT, 28);
+    draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
+    told_about = -1;
+}
+
+fn turn_up() {
+    wait(TURN);
+    lights_on();
 }
 
 // The map of the world, and back to the camp in the dark.
@@ -57,9 +76,9 @@ fn look_at_atlas() {
     fade_out();
     break_camp();
     open_atlas();
-    show_menu();
+    camping = true;
     back.clear();
-    told_about = -1;
+    open_page();
 }
 
 // Puts the debts into `lines`: those that are open first, then those that were paid.
@@ -168,7 +187,8 @@ fn talk_at_fire() {
             talk("Bran", "Forty gold. Captain Ysra.");
             talk("Lyra", "You write that down?");
             talk("Bran", "I write everything down. Then I can sleep.");
-            talk("Lyra", "I have half the library of my school in this bag. I sleep very well.");
+            talk("Lyra", "I have half the library of my school in this bag. I sleep very well. What is on the first page?");
+            talk("Bran", "What somebody once paid to get me back. It was too much. I never found out who.");
         }
         1 => {
             talk("Bran", "She said to leave out the squeak.");

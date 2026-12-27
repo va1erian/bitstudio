@@ -100,6 +100,7 @@ fn old_road_mirror() {
 
 // Who else has walked this road, long before.
 fn one_person_more() {
+    if is(Flag::StarHome) { say("The mirror shows the party on the road, and nobody else. Finn waves all the same."); return; }
     say("The mirror shows the party on the road. It shows one person more.");
     say("She stands behind you and carries a lamp. When you turn around there is only sand.");
     if !is(Flag::RoadMirror) {

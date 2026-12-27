@@ -105,7 +105,7 @@ thing treasure 64 448 flag=Flag::ChestHearth2 item=Item::OldIce
 thing sight 64 272 says=still_man
 thing sight 240 320 says=still_man
 thing sight 496 352 says=still_man
-thing sight 448 416 says=still_man
+thing sight 448 416 says=raven
 thing sight 656 576 says=still_at_the_pier
 thing sight 544 272 says=still_woman
 thing sight 400 320 says=still_at_the_table
@@ -146,3 +146,4 @@ thing keeper 384 400 who=Keeper::Grell says=keeper_waits after=Flag::LetterRegre
 thing keeper 416 368 who=Keeper::Harbourmaster says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
 thing keeper 368 352 who=Keeper::Aldric says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
 thing keeper 416 400 who=Keeper::Halvard says=keeper_waits after=Flag::LetterRegretted until=Flag::TowerShut
+thing bell_of_hearthrow 400 576

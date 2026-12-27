@@ -217,6 +217,8 @@ let mut camera = Camera {};
 // What the map says is placed there comes last.
 fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
     view = View::Nothing;
+    // Whoever was on the way to a cell there is not on the way to one here.
+    stepping = false;
     here = area;
     burning = area == Area::Hearthrow && is(Flag::VailComes);
     things.clear();

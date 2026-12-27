@@ -196,7 +196,7 @@ impl Bot {
     }
 
     /// Whether the player can walk now.
-    fn free(&self) -> bool {
+    pub fn is_free(&self) -> bool {
         self.state.view == EXPLORE && !self.state.scripted && !self.state.walking
     }
 
@@ -205,7 +205,7 @@ impl Bot {
     /// boss again.
     pub fn go_on(&mut self) {
         let mut fallen = self.state.fallen;
-        while !self.free() {
+        while !self.is_free() {
             if fallen && !self.state.fallen {
                 self.retries = self.retries.saturating_sub(1);
             }
@@ -261,6 +261,20 @@ impl Bot {
             self.tap(Button::A);
             self.go_on();
         }
+    }
+
+    /// Collects what Finn gave to the miners in the infirmary, and dresses him.
+    pub fn dress_finn(&mut self) {
+        let infirmary = Area::House(25);
+        for (x, y, towards) in [
+            (4, 5, Button::Left),
+            (4, 7, Button::Left),
+            (9, 7, Button::Right),
+            (8, 8, Button::Up),
+        ] {
+            self.act_at(Place(infirmary, x, y), towards);
+        }
+        assert!(self.has(flag("FinnDressed")), "Finn sits in his shirt");
     }
 
     /// Goes to a place above which somebody has to be beaten, until they are.
@@ -384,7 +398,7 @@ impl Bot {
                 self.tap(Button::Down);
             }
             self.tap(Button::A);
-            while !self.free() {
+            while !self.is_free() {
                 self.tap(Button::B);
             }
         }

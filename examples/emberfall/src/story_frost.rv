@@ -5,7 +5,7 @@
 
 fn pier_to_lake() { go_over(Area::Lake, 1, 0, 9, 13, Dir::Right); }
 
-fn lake_to_pier() { go_over(Area::FrozenPier, 30, 0, 10, 13, Dir::Left); }
+fn lake_to_pier() { go_over(Area::FrozenPier, 30, 0, 10, 12, Dir::Left); }
 
 fn lake_to_watchtower() { go_over(Area::Watchtower, 1, 0, 22, 27, Dir::Right); }
 

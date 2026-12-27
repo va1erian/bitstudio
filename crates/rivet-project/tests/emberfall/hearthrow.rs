@@ -21,6 +21,8 @@ pub const TO_THE_BEDS: Place = Place(Area::Tower, 4, 31);
 const BEFORE_THE_HALL: Place = Place(Area::Tower, 15, 19);
 pub const VAIL: Place = Place(Area::TowerGallery, 9, 5);
 
+const EIRA: Place = Place(Area::TowerTop, 4, 10);
+
 const STEPS: [(i32, i32, Button); 4] = [
     (0, -1, Button::Up),
     (0, 1, Button::Down),
@@ -103,6 +105,24 @@ fn go_to_the_top(bot: &mut Bot) {
     }
     bot.visit(Place(Area::TowerGallery, 9, 3));
     bot.tap(Button::Up);
+    give_her_the_book(bot);
+}
+
+/// Goes to Eira, looks at what is in her room while she reads, and goes to her once more.
+pub fn give_her_the_book(bot: &mut Bot) {
+    while !bot.is_at(Place(Area::TowerTop, 9, 15)) {
+        bot.wait(30);
+        bot.go_on();
+    }
+    // She is not in a hurry, and says so.
+    for _ in 0..2 {
+        bot.act_at(EIRA, Button::Up);
+    }
+    for (x, y) in [(6, 12), (10, 9), (9, 3)] {
+        assert!(!bot.has(flag("FiresOut")), "she has not read it all");
+        bot.act_at(Place(Area::TowerTop, x, y), Button::Up);
+    }
+    bot.act_at(EIRA, Button::Up);
     while !bot.has(flag("FiresOut")) {
         bot.wait(30);
         bot.go_on();
@@ -221,6 +241,9 @@ fn she_reads_every_notebook() {
     let told = numbers(&all, 2, Button::A);
     assert!(told[0] > 10, "{told:?}");
     assert_eq!(numbers(&script(""), 2, Button::A), [0, -1]);
+    // Whoever has only looked at the bell and at Raven has still paid everything.
+    let looked = script("owe(Debt::Bell); owe(Debt::Throw);");
+    assert_eq!(numbers(&looked, 2, Button::A), [0, -1]);
 }
 
 /// Whoever cannot turn the winch climbs, and is above all the same.

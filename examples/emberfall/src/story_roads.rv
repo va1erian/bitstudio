@@ -4,7 +4,7 @@
 // ---- From one to the next ----
 
 // Where the party comes out of the city, the cave and the mountains.
-fn out_of_village() { warp(Area::GateRoad, 10, 9, Dir::Down); }
+fn out_of_village() { warp(Area::GateRoad, 11, 9, Dir::Down); }
 
 fn out_of_cave() { warp(Area::EastRoad, 26, 12, Dir::Down); }
 
@@ -72,6 +72,21 @@ fn landing_sign() {
 fn east_sign() {
     say("North: a cave. Closed by order of the king. South: a shrine. Open by order of nobody.");
 }
+
+// ---- Beside the road ----
+
+fn pond() {
+    say("The bottom of the pond is full of coins, one for every wish.");
+    if is(Flag::FlameBack) { say("The one with the open hand on it has been taken out, and the ice around it is gone."); }
+    else { say("On one of them there is no king, only an open hand. The water around it is frozen."); }
+}
+
+fn below_the_bridge() {
+    say("Below the arch the rain never comes. The stone is black from a fire that somebody made here, long before there was a bridge.");
+    say("Seven strokes of soot, side by side. The last one is only half as long.");
+}
+
+fn royal_crate() { say("A crate with a crown on it: FOR THE VOYAGE. It was packed years ago. The biscuits have left without the king."); }
 
 // ---- Fires ----
 

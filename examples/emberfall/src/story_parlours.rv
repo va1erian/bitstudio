@@ -119,7 +119,9 @@ fn old_map() {
 // ---- Quill, who has two hats ----
 
 fn quill_at_the_inn() {
-    talk("Quill", "Welcome to the inn! A bed is 25 gold, with a window. Without a window it is 25 gold, too, but one sleeps better.");
+    if !last_words(Folk::Quill) {
+        talk("Quill", "Welcome to the inn! A bed is 25 gold, with a window. Without a window it is 25 gold, too, but one sleeps better.");
+    }
     if !ask("Stay for the night?") { return; }
     if pay(25) {
         rest();
@@ -158,6 +160,7 @@ fn after_waking_in_brightholm() {
 // ---- The hospital ----
 
 fn mirren() {
+    if last_words(Folk::Mirren) { rest(); return; }
     if is(Flag::LightLower) { mirren_has_light(); return; }
     if is(Flag::LightChosen) {
         talk("Mirren", "Nine minutes. As before. They say that you stood at the lamp and could have turned it. I tell the patients that it was stuck.");
@@ -190,6 +193,7 @@ let JACKDAW_STAKE: i16 = 50;
 
 // A cousin of Rook's: here low wins, so it is a trial of luck.
 fn jackdaw() {
+    if is(Flag::JackdawBeaten) && last_words(Folk::Jackdaw) { return; }
     if is(Flag::JackdawBeaten) {
         talk("Jackdaw", "You have my die. I have my honour. One of us can see through what they have.");
         return;

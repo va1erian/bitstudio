@@ -17,12 +17,14 @@ enum Debt {
     LightForOona,
     // Chapter 6.
     Glove,
+    // Chapter 7.
+    Bell, Throw,
 }
 
-let DEBTS: u16 = 16;
+let DEBTS: u16 = 18;
 
 // What is owed, and to whom.
-let DEBT_LINES: [text; 16] = [
+let DEBT_LINES: [text; 18] = [
     "Forty gold. Captain Ysra.",
     "One apple. Greta.",
     "A fish's opinion. Per.",
@@ -39,9 +41,11 @@ let DEBT_LINES: [text; 16] = [
     "44 gold, 11 winters. Cinder.",
     "One flame. Lent to Oona.",
     "A box, unpaid. A gentleman.",
+    "One bell, in small coins.",
+    "One throw, below a hand.",
 ];
 // Since when, and how it came to that.
-let DEBT_NOTES: [text; 16] = [
+let DEBT_NOTES: [text; 18] = [
     "Since the castle gate. She counted it.",
     "Since the market. It was a good apple.",
     "Since the pond. He has waited since he was a boy.",
@@ -58,6 +62,8 @@ let DEBT_NOTES: [text; 16] = [
     "Since the wall. It is Marn's, not ours.",
     "Since Saltmere. It burnt for a moment.",
     "Since the auction. He bowed.",
+    "Since the pier in the north. The frame is swept.",
+    "Since Hearthrow. A small bird is on his sleeve.",
 ];
 
 enum Owed { Never, Open, Paid }

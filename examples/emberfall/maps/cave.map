@@ -98,3 +98,8 @@ thing treasure 656 208 flag=Flag::ChestCave4 item=Item::Plate
 thing object 384 288 look=GATE says=gate until=Flag::GateOpen
 thing sleeping_wyrm 496 112
 thing sight 432 64 says=altar wide=3
+thing sight 448 176 says=warm_wall wide=3
+thing sight 512 176 says=warm_wall wide=2
+thing sight 400 352 says=cave_water wide=7
+thing sight 256 352 says=cave_water wide=7
+thing sight 544 576 says=royal_reminder

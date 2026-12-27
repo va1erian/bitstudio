@@ -7,7 +7,7 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 13;
+let SAVE_VERSION: u8 = 15;
 
 // ---- The crystals ----
 
@@ -92,6 +92,17 @@ fn record() {
     den.told = save.flag(den.told);
     den.won = save.word(den.won).max(0);
     den.lost = save.word(den.lost).max(0);
+    record_cast();
+}
+
+// Who does what at the ball. Whoever is left over goes to the safe.
+fn record_cast() {
+    let dances = save.byte(ball.cast[Part::Dance] as u8).min(SEATS as u8 - 1) as i16;
+    let other = save.byte(ball.cast[Part::Distract] as u8).min(SEATS as u8 - 1) as i16;
+    let distracts = if other == dances { (dances + 1) % SEATS } else { other };
+    ball.cast[Part::Dance] = dances;
+    ball.cast[Part::Distract] = distracts;
+    ball.cast[Part::Safe] = SEATS - dances - distracts;
 }
 
 // Whoever fell in a fight that the party ran from has no health, and gets none here.

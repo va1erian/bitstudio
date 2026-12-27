@@ -128,12 +128,15 @@ fn follow(e: Entity, dx: i16, dy: i16) {
 // Where a step leads is known from its beginning. What waits there is looked up on the way:
 // together with the beginning of the next step it takes a Super Nintendo longer than a frame.
 let HALFWAY: u8 = 6;
-struct Goal { ground: Ground, tread: Entity = none }
+// A script that begins meanwhile may change all of it, or end the step somewhere else: then it is
+// looked up at the end.
+struct Goal { known: bool, ground: Ground, tread: Entity = none }
 let mut goal = Goal {};
 
 fn look_at_goal() {
     let x = leader[At].column;
     let y = leader[At].row;
+    goal.known = true;
     goal.ground = block_at(x, y);
     goal.tread = none;
     for (e: Entity, at: At, tread: Tread) {
@@ -144,8 +147,12 @@ fn look_at_goal() {
     }
 }
 
+system forget_goal if script.running { goal.known = false; }
+
 // The leader has reached a cell.
 fn arrive() {
+    if !goal.known { look_at_goal(); }
+    goal.known = false;
     gliding = goal.ground == Ground::Ice;
     if gliding { slide(); return; }
     if lantern_burns_down(leader[At].column, leader[At].row) { return; }

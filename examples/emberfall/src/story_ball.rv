@@ -231,7 +231,7 @@ fn coat_behind_the_screen() {
 
 fn log_book() {
     if is(Flag::SecretNumber) { say("The book of the wall. The bookmark is still at page 31."); return; }
-    say("The book of the wall: a page for each year, and who has repaired what. For eleven years there is nothing in it.");
+    say("The book of the wall: a page for each year, and who has repaired what. For twenty years there is nothing in it.");
     say("On page 31 is a bookmark, and in the margin, in her hand: Second wheel. Nobody will ever look here again.");
     know_a_wheel(Flag::SecretNumber);
 }
@@ -245,7 +245,7 @@ fn madams_globe() { say("A globe. Where the north is, somebody has worn it off w
 
 fn madams_desk() {
     if is(Flag::SafeOpen) { say("Her desk. The blotter says the same thing over and over, backwards: Thank you for your letter."); }
-    else { say("Eleven letters, in a beautiful hand, about a wall. They have been opened, and answered, and tied up with a ribbon."); }
+    else { say("Fourteen letters, in a beautiful hand, about a wall. They have been opened, and answered, and tied up with a ribbon."); }
 }
 
 // ---- The auction ----

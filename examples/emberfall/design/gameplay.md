@@ -43,37 +43,47 @@ It is the plot as a rule: borrowing is easy, it can save you, and somebody colle
 
 ### Does it work?
 
-A simulation with the game's own formulas (`blow`, `hits`, the spells), 1200 fights each: how
-many are won, and in how many rounds.
+`balance.rs` among the tests plays 200 fights for each boss and each way to play, with the rules and
+numbers of the game itself: how many are won, and in how many rounds.
 
-| Boss | Level | Never stoked | Embers to guard | Embers to break | Borrowed to break | Always borrowed | Guarding all the time |
+| Boss | Level | Never stoked | Embers to break | Borrowed to break | Always borrowed |
+|---|---|---|---|---|---|
+| Red Marn | 3 | 100%, 5.8 | 100%, 5.7 | 100%, 5.7 | 100%, 3.4 |
+| Wyrm | 5 | 100%, 6.0 | 100%, 5.4 | 100%, 5.3 | 96%, 4.1 |
+| Lamplighter, first | 7 | 100%, 6.6 | 100%, 5.9 | 100%, 5.8 | 96%, 4.4 |
+| Lamplighter, second | 8 | 100%, 7.6 | 100%, 6.5 | 100%, 6.2 | 96%, 5.2 |
+| Cold Engine, first | 7 | 100%, 6.7 | 100%, 6.4 | 100%, 6.4 | 100%, 5.0 |
+| Cold Engine, second | 8 | 100%, 7.3 | 100%, 6.4 | 100%, 6.4 | 98%, 5.4 |
+| Harbourmaster | 9 | 87%, 10.0 | 98%, 8.4 | 97%, 7.8 | 85%, 5.9 |
+| Mister Vail | 10 | 100%, 9.4 | 100%, 7.7 | 100%, 7.4 | 89%, 4.7 |
+
+So the rule is learnt while it is harmless, and helps most from chapter 6 on. Borrowing without a
+plan is the quickest way to win, and there also the quickest to lose.
+
+*How the simulated party plays:* it begins with full health, Bran and Finn strike and Lyra casts Flame
+while she can; whoever is below 45% gets Mend or one of five Tonics; Bran guards when an announced
+blow cannot be stopped. Stats begin at 10 or 11.
+
+**In a whole run** nobody begins with full health. A bot that plays sensibly, in 24 runs with 12 for each
+city first, never loses against the wyrm. It loses at least once against Red Marn, the Lamplighter
+and the Cold Engine in 1 or 2 runs each, the Harbourmaster in 7 and Mister Vail in 4. The wyrm took 10 of 24
+before there was a warm wall to rest at in its cave: its numbers were fair, but the party came to it
+with half its health.
+
+**The two last hosts pour.** At level 9 and with full health the best play wins against Mister Vail in
+39 of 100 fights without a tonic and in 86 with three, and nobody sells any in the tower: one run
+fell 49 times before him. Whoever comes back to him or to the Harbourmaster has at least three.
+
+| To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at |
 |---|---|---|---|---|---|---|---|
-| Lamplighter, first | 7 | 99%, 7.9 | 99%, 7.7 | 99%, 6.1 | 99%, 5.8 | 84%, 4.9 | 99%, 10.1 |
-| Lamplighter, second | 8 | 97%, 9.0 | 98%, 8.6 | 99%, 6.8 | 99%, 6.2 | 69%, 5.3 | 98%, 11.2 |
-| Cold Engine, first | 7 | 100%, 7.2 | 99%, 7.9 | 100%, 6.4 | 100%, 6.0 | 90%, 5.3 | 100%, 11.3 |
-| Cold Engine, second | 8 | 99%, 9.1 | 99%, 9.8 | 99%, 7.4 | 99%, 6.8 | 72%, 6.3 | 99%, 13.5 |
-| Harbourmaster | 9 | 77%, 10.2 | 93%, 9.3 | 97%, 6.8 | 99%, 6.3 | 56%, 4.7 | 92%, 11.4 |
-| Mister Vail | 10 | 76%, 11.9 | 93%, 11.1 | 95%, 7.7 | 99%, 6.6 | 48%, 5.3 | 93%, 12.6 |
+| Red Marn | 150 | 28 | 9 | 11 | 1 | strikes twice as hard | |
+| Wyrm | 280 | 34 | 10 | 12 | 1 | 14 + 2 dice | 50 |
+| Lamplighter, first / second | 380 / 460 | 46 / 52 | 12 | 13 | 1 | 16 / 20 + 2 dice | 65 / 75 |
+| Cold Engine, first / second | 420 / 480 | 46 / 50 | 14 / 16 | 6 | 1, or 2 at the top | 20 / 24 + 2 dice | 60 / 70 |
+| Harbourmaster | 470 | 48 | 14 | 15 | 2 | 18 + 2 dice | 80 |
+| Mister Vail | 580 | 53 | 16 | 14 | 2 | 14 + 2 dice, and up to four single blows for what he has written down | 90 |
 
-So the rule is learnt while it is harmless, needed from chapter 6 on, and borrowing at the right
-moment is the best play there is. Borrowing without a plan loses every other fight from chapter 6
-on, and hiding behind the guard works but takes twice as long. Heroes with poor dice, 9 where
-others have 10 or 11, still win 92% or more if they borrow to break.
-
-*How the simulated party plays:* Bran and Finn strike and Lyra casts Flame while she can;
-whoever is below 45% gets Mend or one of five Tonics; Bran guards in the round after each
-announced blow. Stats begin at 10 or 11. Each boss's own trick is left out. It was
-throwaway code, and measures rules, not fun.
-
-| To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at | Weapon, armour |
-|---|---|---|---|---|---|---|---|---|
-| Lamplighter, first / second | 380 / 460 | 46 / 52 | 12 | 13 | 1 | 16 / 20 + 2 dice | 65 / 75 | 15, 8 / 17, 9 |
-| Cold Engine, first / second | 420 / 520 | 46 / 54 | 14 / 16 | 6 | 1 | 20 / 24 + 2 dice | 60 / 70 | 15, 8 / 17, 9 |
-| Harbourmaster | 470 | 43 | 14 | 15 | 2 | 18 + 2 dice | 80 | 19, 10 |
-| Mister Vail | 560 | 46 | 16 | 14 | 2 | 20 + 2 dice | 90 | 21, 11 |
-
-Chapters 4 and 5 can come in either order, so their bosses have numbers for both. A blow can pass
-99, and `pop` in `blows.rv` shows two digits: it needs a third.
+Chapters 4 and 5 can come in either order, so their bosses have numbers for both.
 
 ### Bosses are puzzles with health
 
@@ -336,12 +346,12 @@ something one can use.
 | Debt | |
 |---|---|
 | Per's fish | they have known each other for eleven years. Per would like to know its opinion |
-| Odo, first to climb the north face | the second climb, on ice, to bring down his flag |
+| Odo, first to climb the north face | his flag in chapter 1; in chapter 9, over the ice, to the very top with it |
 | The key below the mat | there is no mat. It is in Oster. It is a long story |
 | The painter who was paid for two | wants to paint the king once more, warm |
-| Rook's four cousins | dice in every city, each with one rule changed, for an odd die |
+| Rook's four cousins | dice in every city, each with one rule changed, for an odd die; the fourth, Raven, has stood in Hearthrow over his throw for a hundred years |
 | Nils, who plays in the dark | he has rolled three sixes a hundred times. In the light it turns out to be true |
-| The cold coins | melt them all down, and Hearthrow has a bell |
+| The cold coins | they were its bell: a basket from Low Harbour, cast by Ida, hung at the pier, and rung for supper |
 
 At the end the notebook shows its pages: what was paid, who was never asked, which way a failed
 trial would have gone. That, and not stronger foes, is the reason to begin again.

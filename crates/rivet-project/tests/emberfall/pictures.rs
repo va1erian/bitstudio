@@ -208,6 +208,20 @@ fn the_consoles_draw_the_same_menu_with_a_full_bag() {
     assert!(colors > 10, "there are only {colors} colours");
 }
 
+/// The notebook of a late party has more letters than any other page. Nobody shows through it.
+#[test]
+fn the_consoles_have_room_for_the_words_of_the_notebook() {
+    // Those at the fire nod, and not in step.
+    let opening = "party.size = 3; ready(2);
+        for i in 0..DEBTS { owed[i] = if i % 2 == 0 { Owed::Open } else { Owed::Paid }; }
+        aim(\"The boat waits at the pier of the Glass Road, and so does everybody else who can walk.\", Area::Haven);
+        enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on(); menu_notes();";
+    let [mega_drive, snes] = both(opening);
+    let colors = rounded(mega_drive.as_ref(), snes.as_ref(), 224).expect("the notebook");
+    // Paper, ink and the frame, and no wood: only there is it beside the pages.
+    assert!(colors >= 8, "there are only {colors} colours");
+}
+
 /// The Super Nintendo first loads its sounds, and starts so many frames later.
 const LOADS_SOUNDS: usize = 70;
 

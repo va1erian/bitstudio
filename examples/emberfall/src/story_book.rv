@@ -18,6 +18,7 @@ fn madam_comes_in() {
 fn madam_waits() {
     if is(Flag::OfferTaken) { talk("Harbourmaster", "Two hundred gold, and here you are again. I must say, that is not what I call a draw."); }
     else { talk("Harbourmaster", "You came back! Nobody ever comes back. I have hardly had time to put them on again."); }
+    if host_pours() { say("On a tray stand small bottles of tonic, and a card: 'For whoever lost. The house insists.'"); }
     fight_for_the_book();
 }
 
@@ -56,7 +57,7 @@ fn the_wall_cracks() {
     say("She goes to the window. She looks at the wall. She looks at it for a long time, like at somebody whom one has not visited.");
     madam[Walk].dir = Dir::Down;
     talk("Harbourmaster", "It is white. Has it... how long has it been white?");
-    talk("Bran", "There are eleven letters about it on your desk.");
+    talk("Bran", "There are fourteen letters about it on your desk.");
     talk("Harbourmaster", "They are so well written. I always thought: whoever writes so well has it all in hand.");
     wait(40);
     talk("Harbourmaster", "Take the book. The hours of his ship are in it. She sails to the tower, always by the same gap in the ice. Go by the back door.");
