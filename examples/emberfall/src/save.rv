@@ -155,5 +155,5 @@ fn recall(slot: u8) -> bool {
 // Takes the party to the crystal of its journey.
 fn go_on() {
     house = CRYSTAL_HOUSE[crystal];
-    warp(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
+    travel_to(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
 }

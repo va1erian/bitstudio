@@ -135,7 +135,7 @@ fn light_candle(whose: Entity) {
     );
 }
 
-system candles_flicker if view == View::Explore && here == Area::Village && screen.ticks & 7 == 0 {
+system candles_flicker if in_line && view == View::Explore && screen.ticks & 7 == 0 {
     for (at: At, sprite: mut Sprite, !Person) {
         if at.column < 0 { sprite.frame = 1 - sprite.frame; }
     }

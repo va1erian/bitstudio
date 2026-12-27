@@ -189,6 +189,11 @@ let mut trip = Trip {};
 // too, so this happens in three steps, after the script that asks for it.
 fn warp(area: Area, x: i16, y: i16, dir: Dir) {
     if no_fires() && !is_open_tonight(area) { run(stay_here); return; }
+    travel_to(area, x, y, dir);
+}
+
+// Goes there whatever the night says, as a saved journey does.
+fn travel_to(area: Area, x: i16, y: i16, dir: Dir) {
     trip.area = area;
     trip.x = x;
     trip.y = y;

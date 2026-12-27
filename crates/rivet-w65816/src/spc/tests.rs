@@ -377,6 +377,28 @@ fn any_song_sounds_as_the_library_plays_it() {
     }
 }
 
+/// Holds and rests that follow each other are counted in the driver's copy of a
+/// song, and have to last as long as when each was a step of its own.
+#[test]
+fn long_holds_and_rests_sound_as_the_library_plays_them() {
+    // More than one byte counts, on both sides of where the next one begins.
+    let [held, rest] = ["- ", ". "].map(|word| word.repeat(40));
+    let [full, more] = [16, 17].map(|count| "- ".repeat(count));
+    let sounds = format!(
+        "{PLUCK}
+        sound LONG {{ instrument: lead, speed: 1, decay: 1, notes: \"C5 {held}. {rest}- . - E5 {full}\" }}
+        music SONG {{ speed: 2,
+            track {{ instrument: strings, vibrato: 7, notes: \"{held}A3 {held}{rest}B3 {more}. - . -\" }}
+            track {{ notes: \"PLUCK {full}PLUCK {more}. {full}- PLUCK\" }}
+            track {{ instrument: bass, slide: 1, notes: \"{rest}- - C2 . {held}\" }}
+            track {{ instrument: harp, volume: 0, speed: 3, notes: \"E2 {held}. {held}\" }} }}"
+    );
+    let code = "
+        on start { play_music(SONG); }
+        system go { if screen.ticks % 137 == 5 { play(LONG); } }";
+    plays_the_same(&sounds, code, 900);
+}
+
 #[test]
 fn songs_that_are_too_long_are_an_error() {
     let sounds = "music LONG { track { notes: \"A4\" } }";

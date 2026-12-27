@@ -59,12 +59,12 @@ fn night_stage() -> stage {
     }
 }
 
-fn night_tile(cell: i16) -> tile {
+fn night_sheet() -> tiles {
     match here {
-        Area::Village => NIGHT_VILLAGE.at(cell),
-        Area::GateRoad => NIGHT_GATE_ROAD.at(cell),
-        Area::Mountains => NIGHT_MOUNTAINS.at(cell),
-        _ => NIGHT_SHORE.at(cell),
+        Area::Village => NIGHT_VILLAGE,
+        Area::GateRoad => NIGHT_GATE_ROAD,
+        Area::Mountains => NIGHT_MOUNTAINS,
+        _ => NIGHT_SHORE,
     }
 }
 
