@@ -30,14 +30,16 @@ impl Stages {
     }
 
     pub const fn contains(self, number: usize) -> bool {
-        // By halves: a shift of all 128 bits by a number only known when it runs
-        // is what the search for palettes would spend its time on.
-        let half = if number < 64 {
-            self.0 as u64
-        } else {
-            (self.0 >> 64) as u64
-        };
-        half >> (number % 64) & 1 == 1
+        self.0 >> number & 1 == 1
+    }
+
+    /// The numbers of its stages, rising.
+    pub fn numbers(self) -> impl Iterator<Item = usize> {
+        // From one to the next: most sets have a few of many stages, and the
+        // search for palettes goes through them all the time.
+        std::iter::successors(Some(self.0), |left| Some(left & left.wrapping_sub(1)))
+            .take_while(|&left| left != 0)
+            .map(|left| left.trailing_zeros() as usize)
     }
 
     /// Whether a stage is in both.
@@ -85,5 +87,13 @@ mod tests {
         assert!(all.contains(Assets::MAX_STAGES - 1) && last.within(all));
         assert!(!last.intersects(Stages::first(Assets::MAX_STAGES - 1)));
         assert_eq!(all.count() as usize, Assets::MAX_STAGES);
+        assert!(all.numbers().eq(0..Assets::MAX_STAGES));
+    }
+
+    #[test]
+    fn the_numbers_of_a_set_are_its_stages() {
+        let set = Stages::one(3) | Stages::one(64) | Stages::one(127);
+        assert_eq!(set.numbers().collect::<Vec<_>>(), [3, 64, 127]);
+        assert_eq!(Stages::NONE.numbers().next(), None);
     }
 }

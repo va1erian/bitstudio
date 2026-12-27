@@ -12,6 +12,10 @@ use crate::stage_set::Stages;
 /// How many stages a message names before it only counts the others.
 const STAGES_NAMED: usize = 4;
 
+/// How many shared sheets are left out in turn to find the one in the way. Each
+/// takes a pass over all sheets, and an editor waits for the answer.
+const MOST_SUSPECTS: usize = 64;
+
 /// Colours of a sheet that have to be in one palette.
 struct Set<'a> {
     sheet: &'a str,
@@ -165,7 +169,8 @@ impl Packer {
             rest.remove(i);
             palette::packs_at_once(&rest, stages)
         };
-        if let Some(i) = shared.into_iter().find(fits_without) {
+        let mut suspects = shared.into_iter().take(MOST_SUSPECTS);
+        if let Some(i) = suspects.find(fits_without) {
             let set = &sets[i];
             return format!(
                 "{} is in the way, shown in {}: without it the rest fits, so give it colours \
@@ -174,7 +179,7 @@ impl Packer {
                 self.stage_names(set.stages)
             );
         }
-        // No single sheet is to blame: say which one is left over.
+        // No single one of them is to blame: say which one is left over.
         let left = palette::stuck(&all, stages).map(|i| {
             let set = &sets[i];
             format!(
