@@ -165,13 +165,7 @@ fn in_low_harbour() -> bool { here == Area::LowHarbour || here == Area::Cabin ||
 
 fn wake_in_low_harbour() {
     house = LOW_INN;
-    heal_party();
-    trip.area = Area::Cabin;
-    trip.x = 3;
-    trip.y = 5;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking_in_low_harbour);
+    wake_at(Area::Cabin, 3, 5, Dir::Down, after_waking_in_low_harbour);
 }
 
 fn after_waking_in_low_harbour() {

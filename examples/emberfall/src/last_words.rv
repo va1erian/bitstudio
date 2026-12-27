@@ -213,7 +213,6 @@ fn last_frozen_wall() -> bool {
 
 // ---- Those who stood still ----
 
-let WOKEN: i16 = 7;
 let WORDS_OF_THE_WOKEN: [text; 7] = [
     "I was about to say something. It was... good morning. It was good morning!",
     "Who has dusted me?",

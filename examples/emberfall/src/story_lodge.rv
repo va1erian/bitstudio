@@ -93,7 +93,7 @@ fn your_iron_turn() -> i16 {
     den.dice = 0;
     let mut sum = 0;
     while sum < GOAL {
-        paper(LEFT + 1, CHOICE_LINE, TABLE_WIDE - 2, LINE);
+        clear_choices();
         label(LEFT + 3, CHOICE_LINE, "Bone");
         label(LEFT + 9, CHOICE_LINE, "Iron");
         if sum > 0 { label(LEFT + 15, CHOICE_LINE, "Hold"); }
@@ -102,7 +102,7 @@ fn your_iron_turn() -> i16 {
         if choice == 2 { break; }
         sum += if choice == 1 { iron_die(YOUR_LINE, sum) } else { throw_die(YOUR_LINE, sum) };
     }
-    paper(LEFT + 1, CHOICE_LINE, TABLE_WIDE - 2, LINE);
+    clear_choices();
     sum
 }
 

@@ -16,13 +16,7 @@ fn enter_mine() {
 
 // A lost fight ends beside the cart: nobody carries anybody up from here.
 fn wake_in_mine() {
-    heal_party();
-    trip.area = Area::Mine;
-    trip.x = 6;
-    trip.y = 9;
-    trip.dir = Dir::Right;
-    run(travel);
-    run(after_waking_in_mine);
+    wake_at(Area::Mine, 6, 9, Dir::Right, after_waking_in_mine);
 }
 
 fn after_waking_in_mine() {

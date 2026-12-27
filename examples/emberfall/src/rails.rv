@@ -58,12 +58,12 @@ fn end_of_part(x: i16, y: i16) -> Entity { spawn(Peril { kind: Danger::End, x: x
 // ---- What Marn shouts ----
 
 enum Call {
-    Rock, Beam, Bats, Gap, Up, Down, Clear, First, Two, Again, Wrong, Right, Jump, Stay, Last, Look, Hold, Ore,
+    Rock, Beam, Bats, Gap, Up, Down, First, Two, Again, Wrong, Right, Jump, Last, Look, Hold, Ore,
 }
-let CALLS: [text; 18] = [
+let CALLS: [text; 16] = [
     "Rock! JUMP!", "Heads DOWN!", "Bats! Heads DOWN!", "No rails! JUMP!", "UP! Take the UPPER ones!",
-    "DOWN! The LOWER ones!", "Hah! Nothing!", "A jumps, B ducks. Easy.", "Two of them! JUMP! JUMP!", "And DOWN!",
-    "DOWN! Down, down, down!", "No! UP! I meant UP! Sorry!", "JUMP!", "Stay on these!", "The end! Hold on to something!",
+    "DOWN! The LOWER ones!", "A jumps, B ducks. Easy.", "Two of them! JUMP! JUMP!", "And DOWN!",
+    "DOWN! Down, down, down!", "No! UP! I meant UP! Sorry!", "JUMP!", "The end! Hold on to something!",
     "UP or DOWN, before the board!", "Faster now! Hold on!", "Shiny! Take that along!",
 ];
 // The colour of a warning would be lost on some, so the words that count are in capitals.

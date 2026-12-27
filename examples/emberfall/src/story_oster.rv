@@ -148,13 +148,7 @@ fn in_oster() -> bool {
 
 fn wake_in_oster() {
     house = OSTER_INN;
-    heal_party();
-    trip.area = Area::House;
-    trip.x = 3;
-    trip.y = 4;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking_in_oster);
+    wake_at(Area::House, 3, 4, Dir::Down, after_waking_in_oster);
 }
 
 fn after_waking_in_oster() {
