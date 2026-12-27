@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::time::{Duration, Instant};
+
 use common::{picture, shade, solid};
 use rivet_assets::{AssetError, Packed, Packer, Picture, TileSetId, font};
 use rivet_mir::Target;
@@ -253,4 +255,36 @@ fn a_shared_sheet_in_the_way_is_named_when_each_stage_fits() {
     assert!(message.starts_with("each stage fits"), "{message}");
     let culprit = "`a` (15 colours) is in the way, shown in stages `ONE`, `TWO`";
     assert!(message.contains(culprit), "{message}");
+}
+
+#[test]
+fn many_sheets_that_do_not_fit_together_are_refused_soon() {
+    // 512 sheets, each in two of 128 stages: eight a stage, two to a palette. An
+    // editor asks for the problems again after every change, so the packer must
+    // not try to do without each of the sheets in turn.
+    const STAGES: usize = 128;
+    let mut packer = Packer::new(Target::Pc);
+    let mut stages = vec![Vec::new(); STAGES];
+    for sheet in 0..STAGES * 4 {
+        let color = |x: u32| {
+            let n = (sheet as u32 * 6 + x) * 2_654_435 % 32_749;
+            [n, n >> 5, n >> 10].map(|part| (part % 32 * 8) as u8)
+        };
+        let picture = picture(8, 8, |x, _| {
+            let [r, g, b] = color(x % 6);
+            [r, g, b, 255]
+        });
+        let id = packer.tiles("sheet", &picture).unwrap();
+        let (n, turn) = (sheet % STAGES, sheet / STAGES);
+        stages[n].push(id);
+        stages[(n * [5, 11, 37, 77][turn] + 9) % STAGES].push(id);
+    }
+    for sheets in &stages {
+        packer.stage("STAGE", sheets, &[]).unwrap();
+    }
+    let start = Instant::now();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.starts_with("each stage fits"), "{message}");
+    let took = start.elapsed();
+    assert!(took < Duration::from_secs(20), "it took {took:?}");
 }

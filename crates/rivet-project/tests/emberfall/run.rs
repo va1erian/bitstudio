@@ -63,6 +63,8 @@ pub struct Run {
     marks: Vec<Mark>,
     /// Where the boat lies once the story lets the player choose.
     pub moored: Port,
+    /// Whether it says no when Finn asks to come along.
+    pub refuses_finn: bool,
     /// Frames in each area.
     areas: BTreeMap<String, u32>,
 }
@@ -83,7 +85,7 @@ fn changed(name: &str, from: &str, to: &str) -> (String, Vec<u8>) {
 
 impl Run {
     /// Before the title.
-    fn new() -> Run {
+    pub fn new() -> Run {
         let main = main_file()
             + include_str!("probe.rv")
             + include_str!("balance.rv")
@@ -106,12 +108,36 @@ impl Run {
                 "fn type_letter(code: u8) { if !pen.fast { letters_read += 1; }",
             ),
         ]);
+        Run::with(Bot::new(built(Target::Pc, unsaved), LIMIT))
+    }
+
+    /// For somebody who has not begun yet.
+    pub fn with(bot: Bot) -> Run {
         Run {
-            bot: Bot::new(built(Target::Pc, unsaved), LIMIT),
+            bot,
             marks: Vec::new(),
             moored: Port::Frostmark,
+            refuses_finn: false,
             areas: BTreeMap::new(),
         }
+    }
+
+    /// All of it, from the dice to the end, with a city first.
+    pub fn play(&mut self, oster_first: bool) {
+        self.trust();
+        self.flame();
+        self.saltmere();
+        if oster_first {
+            self.oster();
+            self.brightholm();
+        } else {
+            self.brightholm();
+            self.oster();
+        }
+        self.low_harbour();
+        self.hearthrow();
+        self.night();
+        self.gift();
     }
 
     // ---- What it notes ----
@@ -317,20 +343,7 @@ impl Thing {
 fn play(oster_first: bool, waits: u32) -> Run {
     let mut run = Run::new();
     run.bot.wait(waits);
-    run.trust();
-    run.flame();
-    run.saltmere();
-    if oster_first {
-        run.oster();
-        run.brightholm();
-    } else {
-        run.brightholm();
-        run.oster();
-    }
-    run.low_harbour();
-    run.hearthrow();
-    run.night();
-    run.gift();
+    run.play(oster_first);
     run
 }
 

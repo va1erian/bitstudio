@@ -79,6 +79,34 @@ fn heal(who: i16, points: i16) {
     hero.hp[who] = (hero.hp[who] + points).min(hero.most_hp[who]);
 }
 
+// Whoever lacks most of their health and still stands, or else `first`.
+fn most_hurt(first: i16) -> i16 {
+    let mut at = first;
+    let mut worst = 0;
+    for who in 0..party.size {
+        let lacking = hero.most_hp[who] - hero.hp[who];
+        if hero.hp[who] > 0 && lacking > worst { at = who; worst = lacking; }
+    }
+    at
+}
+
+// The same for magic.
+fn most_spent(first: i16) -> i16 {
+    let mut at = first;
+    let mut worst = 0;
+    for who in 0..party.size {
+        let lacking = hero.most_mp[who] - hero.mp[who];
+        if hero.hp[who] > 0 && lacking > worst { at = who; worst = lacking; }
+    }
+    at
+}
+
+// Somebody who has fallen, or else `first`.
+fn first_fallen(first: i16) -> i16 {
+    for who in 0..party.size { if hero.hp[who] <= 0 { return who; } }
+    first
+}
+
 fn heal_party() {
     for who in 0..party.size { restore(who); }
 }

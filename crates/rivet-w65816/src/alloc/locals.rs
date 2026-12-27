@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use rivet_mir::{Expr, Program, Stmt};
+use rivet_mir::{Expr, Program, Stmt, is_outer_half};
 
 use super::{LOCALS, STACK, words};
 use crate::BuildError;
@@ -28,13 +28,13 @@ impl Uses {
     fn block(&mut self, body: &[Stmt], weight: u64) {
         for stmt in body {
             match stmt {
-                Stmt::Line(_) | Stmt::Break | Stmt::Continue => {}
+                Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Fail(_) => {}
                 Stmt::SetLocal(id, value) => {
-                    self.locals[id.index()] += weight;
+                    add(&mut self.locals[id.index()], weight);
                     self.expr(value, weight);
                 }
                 Stmt::SetGlobal(id, value) => {
-                    self.globals[id.index()] += weight;
+                    add(&mut self.globals[id.index()], weight);
                     self.expr(value, weight);
                 }
                 Stmt::SetElem(_, index, value) => {
@@ -44,13 +44,13 @@ impl Uses {
                 Stmt::Call(result, callee, args) => {
                     self.calls.push((callee.index(), weight));
                     if let Some(result) = result {
-                        self.locals[result.index()] += weight;
+                        add(&mut self.locals[result.index()], weight);
                     }
                     args.iter().for_each(|a| self.expr(a, weight));
                 }
                 Stmt::Hal(result, _, args) => {
                     if let Some(result) = result {
-                        self.locals[result.index()] += weight;
+                        add(&mut self.locals[result.index()], weight);
                     }
                     args.iter().for_each(|a| self.expr(a, weight));
                 }
@@ -60,7 +60,8 @@ impl Uses {
                     self.block(other, weight);
                 }
                 Stmt::Loop { cond, body, step } => {
-                    let inner = weight.saturating_mul(16);
+                    let times = if is_outer_half(body) { 1 } else { 16 };
+                    let inner = weight.saturating_mul(times);
                     if let Some(cond) = cond {
                         self.expr(cond, inner);
                     }
@@ -79,8 +80,8 @@ impl Uses {
     fn expr(&mut self, expr: &Expr, weight: u64) {
         match expr {
             Expr::Const(..) => {}
-            Expr::Local(id) => self.locals[id.index()] += weight,
-            Expr::Global(id) => self.globals[id.index()] += weight,
+            Expr::Local(id) => add(&mut self.locals[id.index()], weight),
+            Expr::Global(id) => add(&mut self.globals[id.index()], weight),
             Expr::Elem(_, a) | Expr::Table(_, a) | Expr::Unary(_, a) | Expr::Cast(_, a) => {
                 self.expr(a, weight);
             }
@@ -90,6 +91,11 @@ impl Uses {
             }
         }
     }
+}
+
+/// Loops can be nested so deeply that a weight is as large as a number gets.
+fn add(uses: &mut u64, weight: u64) {
+    *uses = uses.saturating_add(weight);
 }
 
 /// Functions in an order where callers come before callees, with everything

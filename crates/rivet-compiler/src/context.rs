@@ -215,7 +215,9 @@ impl<'a> Context<'a> {
         let what = match self.symbols.get(text) {
             Some((_, crate::PRELUDE_FILE)) => "part of the language",
             Some(_) => "already declared",
-            None if crate::builtins::is_reserved(text) => "part of the language",
+            None if crate::builtins::is_reserved(self.target.kind(), text) => {
+                "part of the language"
+            }
             None if name.span.file != crate::PRELUDE_FILE && self.library.contains(text) => {
                 "part of the language"
             }
@@ -255,7 +257,7 @@ impl<'a> Context<'a> {
 
     /// Resolves a scalar type.
     pub fn scalar(&mut self, name: &Name) -> Checked<Type> {
-        if let Some(ty) = Type::named(&name.text) {
+        if let Some(ty) = Type::named(self.target.kind(), &name.text) {
             return Ok(ty);
         }
         match self.symbol(&name.text) {

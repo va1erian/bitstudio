@@ -1,0 +1,61 @@
+
+// Added to the game by its test of idle entities: measures how much of a frame is left in
+// Castle, in some situations one after the other.
+
+// Castle as it is, only the leader, the leader and those who do nothing, the leader alone
+// again, and a frame without an area.
+let SITUATIONS: u16 = 5;
+let mut situation: u16 = 0;
+let mut free_turns: [i16; SITUATIONS] = [0; SITUATIONS];
+
+// A search for the most turns of an empty loop with which no frame is late.
+struct Search { turns: u16 = 4096, step: u16 = 4096, frame: u16, late: bool, ticks: u16 }
+let mut search = Search {};
+
+system measure if !script.running && situation < SITUATIONS {
+    // Without music and without anybody who wanders, all frames are alike. The first two
+    // may still be late from the turns before.
+    let passed = screen.ticks - search.ticks;
+    search.ticks = screen.ticks;
+    search.frame += 1;
+    if search.frame > 2 && passed > 1 { search.late = true; }
+    if search.frame == 8 { narrow(); }
+    for i in 0..search.turns { }
+}
+
+fn narrow() {
+    if search.late { search.turns -= search.step; }
+    search.frame = 0;
+    search.late = false;
+    search.step = search.step >> 1;
+    if search.step == 0 {
+        free_turns[situation] = search.turns as i16;
+        situation += 1;
+        arrange();
+        search.turns = 0;
+        search.step = 4096;
+    }
+    search.turns += search.step;
+}
+
+fn arrange() {
+    if situation == 1 {
+        for (e: Entity, At) { if e != leader { e.despawn(); } }
+    } else if situation == 2 {
+        // The game has every component that there can be; Castle never asks for this one.
+        for i in 0..56 { spawn(Campfire); }
+    } else if situation == 3 {
+        for (e: Entity, Campfire) { e.despawn(); }
+    } else if situation == 4 {
+        view = View::Nothing;
+    } else {
+        tell_free_turns();
+    }
+}
+
+// A console has no other way to say what it found.
+fn tell_free_turns() {
+    save.begin(0, 77);
+    for i in 0..SITUATIONS { save.word(free_turns[i]); }
+    save.end();
+}

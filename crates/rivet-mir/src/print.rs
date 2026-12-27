@@ -94,6 +94,7 @@ impl Listing<'_> {
                 }
                 writeln!(f, "{pad}}}")
             }
+            Stmt::Fail(message) => writeln!(f, "{pad}fail {message:?}"),
             Stmt::Break => writeln!(f, "{pad}break"),
             Stmt::Continue => writeln!(f, "{pad}continue"),
             Stmt::Return(None) => writeln!(f, "{pad}return"),

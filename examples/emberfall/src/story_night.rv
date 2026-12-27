@@ -43,13 +43,10 @@ fn vail_at_the_pier() {
 }
 
 fn enter_dark_city() {
-    if is(Flag::CameHome) || city_seen_dark { return; }
-    city_seen_dark = true;
+    if is(Flag::CameHome) || is(Flag::CitySeenDark) { return; }
+    set(Flag::CitySeenDark);
     say("There is no light in any window. The people stand around the brazier, close together.");
 }
-
-// Only so that it is said once in a visit.
-let mut city_seen_dark: bool = false;
 
 // ---- At the cold brazier ----
 

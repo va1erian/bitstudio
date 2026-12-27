@@ -18,6 +18,8 @@ enum Slot {
 pub(super) struct Place {
     slot: Slot,
     ty: Type,
+    /// For a field of `entity[C]`, the component the entity has to have.
+    needs: Option<usize>,
 }
 
 impl Place {
@@ -40,6 +42,14 @@ impl Place {
 }
 
 impl<'a> Lowerer<'_, 'a> {
+    /// Comes right before a place is read or written: what happens in between
+    /// could take the component from the entity.
+    pub(super) fn require_component(&mut self, place: &Place) {
+        if let (Some(component), Slot::Element(_, entity)) = (place.needs, &place.slot) {
+            self.require(entity, component);
+        }
+    }
+
     pub(super) fn assign(
         &mut self,
         target: &'a Expr,
@@ -69,6 +79,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
             place.slot = Slot::Element(id, index.expr);
         }
+        self.require_component(&place);
         let result = match op {
             None => right.expr,
             Some(op) => self.combined(&place, op, right, value.span)?,
@@ -124,6 +135,7 @@ impl<'a> Lowerer<'_, 'a> {
                 return Ok(Place {
                     slot: Slot::Local(id),
                     ty,
+                    needs: None,
                 });
             }
             Some(Local::Variable { .. }) => {
@@ -141,6 +153,7 @@ impl<'a> Lowerer<'_, 'a> {
             Some(Symbol::Global(ty, id, None)) => Ok(Place {
                 slot: Slot::Global(id),
                 ty,
+                needs: None,
             }),
             Some(Symbol::Global(..)) => self
                 .cx
@@ -151,6 +164,7 @@ impl<'a> Lowerer<'_, 'a> {
                 let help = format!("to change it, declare it with `let mut {name}`");
                 self.cx.error_help(span, message, help)
             }
+            Some(Symbol::Unknown) => self.without_value(),
             Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
             None => self.cx.error(span, format!("there is no `{name}` here")),
         }
@@ -164,6 +178,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(Symbol::Const(_)) => {
                     return self.cx.error(value.span, format!("`{name}` is a constant"));
                 }
+                Some(Symbol::Unknown) => return self.without_value(),
                 _ => None,
             },
             ExprKind::Field(global, field) => self.instance_array(global, field),
@@ -176,6 +191,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Place {
             slot: Slot::Element(id, index),
             ty,
+            needs: None,
         })
     }
 
@@ -230,7 +246,9 @@ impl<'a> Lowerer<'_, 'a> {
         {
             let id = self.component_of(id, component.span)?;
             let entity = self.typed(entity, Type::Entity)?;
-            return Ok(Some((self.component_field(id, entity, field)?, true)));
+            let mut place = self.component_field(id, entity, field)?;
+            place.needs = Some(id);
+            return Ok(Some((place, true)));
         }
         Ok(None)
     }
@@ -241,6 +259,7 @@ impl<'a> Lowerer<'_, 'a> {
             Some((ty, global, None)) => Ok(Place {
                 slot: Slot::Global(global),
                 ty,
+                needs: None,
             }),
             Some(_) => {
                 let message = format!("`{global}.{0}` is an array; use an index", field.text);
@@ -262,6 +281,7 @@ impl<'a> Lowerer<'_, 'a> {
         Ok(Place {
             slot: Slot::Element(found.global, entity),
             ty: found.ty,
+            needs: None,
         })
     }
 }

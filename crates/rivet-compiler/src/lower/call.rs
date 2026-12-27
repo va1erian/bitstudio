@@ -20,11 +20,14 @@ impl<'a> Lowerer<'_, 'a> {
         if name.text == "color" {
             return self.color(name, args);
         }
-        let builtin = Type::named(&name.text).is_some();
-        if builtin && let Some(message) = space::missing(self.cx.target.kind(), "", &name.text) {
+        let kind = self.cx.target.kind();
+        let missing = space::missing(kind, "", &name.text);
+        if Type::named(kind, &name.text).is_some()
+            && let Some(message) = missing
+        {
             return self.cx.error(name.span, message);
         }
-        if declared::CONSTRUCTORS.contains(&name.text.as_str()) {
+        if missing.is_none() && declared::CONSTRUCTORS.contains(&name.text.as_str()) {
             return self.misplaced_asset(name);
         }
         if name.text == "spawn" {

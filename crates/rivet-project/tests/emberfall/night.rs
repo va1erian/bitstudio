@@ -4,7 +4,7 @@
 use rivet_machine::Button;
 
 use super::bot::{Area, Bot, Place, flag};
-use super::chapter;
+use super::{chapter, chapter_with};
 
 pub const CAPTAIN: Place = Place(Area::Village, 22, 15);
 pub const BEFORE_THE_KING: Place = Place(Area::Castle, 10, 17);
@@ -225,5 +225,29 @@ fn torn_receipts_are_remembered() {
         let mut bot = that_night(&format!("receipts = {receipts};"));
         bot.act_at(PIER_WITH_VAIL, Button::Up);
         assert_eq!(bot.has(flag("ReceiptsTorn")), torn, "{receipts} receipts");
+    }
+}
+
+/// Most ways are closed that night, and somebody says so at the door. A story that has already
+/// made it dark goes on instead: nobody would light the place again that it has left.
+#[test]
+fn no_story_ends_in_the_dark_before_a_closed_way() {
+    let ways = [
+        ("LowHarbour", "13, 4", Area::LowHarbour),
+        ("Haven", "15, 24", Area::Haven),
+        ("Hearthrow", "21, 8", Area::Hearthrow),
+        ("Mountains", "22, 40", Area::Mountains),
+    ];
+    let night = "set(Flag::FiresOut); warp(Area::Village, 21, 20, Dir::Down); run(leaves);";
+    for (name, cell, area) in ways {
+        for (before, goes) in [("fade_out();", true), ("", false)] {
+            let leaves = format!("{before} warp(Area::{name}, {cell}, Dir::Down);");
+            let mut bot = chapter_with(night, &format!("fn leaves() {{ {leaves} }}"));
+            bot.go_on();
+            bot.wait(60);
+            let there = if goes { area } else { Area::Village };
+            assert_eq!(bot.state.area, there, "{leaves}");
+            assert!(!bot.is_dark(), "{leaves} {:?}", bot.state);
+        }
     }
 }

@@ -81,10 +81,9 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         }
     }
     let stages = assets.loaded_stages();
-    let mut offsets = Vec::new();
-    let mut records = String::new();
-    let mut at = stages.len() * 2;
-    for stage in &stages {
+    let mut table = String::from("stage_data:\n");
+    let mut blocks: Vec<String> = tiles.blocks().chain(sprite_tiles.blocks()).collect();
+    for (number, stage) in stages.iter().enumerate() {
         if stage.palette.len() > 64 {
             return Err("too many colours".into());
         }
@@ -95,23 +94,18 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         for load in &stage.sprite_tiles {
             lines.extend(sprite_tiles.transfers(*load)?);
         }
-        offsets.push(at.to_string());
-        at += 128 + 2 + lines.len() * 8;
+        let _ = writeln!(table, "    .word stage_{number} & $FFFF, ^stage_{number}");
+        let mut record = format!("stage_{number}:\n");
         let mut palette = stage.palette.clone();
         palette.resize(64, 0);
         for row in palette.chunks(16) {
             let row: Vec<String> = row.iter().map(u16::to_string).collect();
-            let _ = writeln!(records, "    .word {}", row.join(", "));
+            let _ = writeln!(record, "    .word {}", row.join(", "));
         }
-        let _ = writeln!(records, "    .word {}\n{}", lines.len(), lines.join("\n"));
+        let _ = writeln!(record, "    .word {}\n{}", lines.len(), lines.join("\n"));
+        // Each by itself, as those of many stages would not fit in one bank.
+        blocks.push(record);
     }
-    // A block is placed whole in one bank, and `load_stage` adds the offsets
-    // above to its start in one.
-    if at > 0x1_0000 {
-        return Err("what the stages load takes more than one bank of 65536 bytes".into());
-    }
-    let data = format!("stage_data:\n    .word {}\n{records}", offsets.join(", "));
-    let mut blocks: Vec<String> = tiles.blocks().chain(sprite_tiles.blocks()).collect();
-    blocks.push(data);
+    blocks.push(table);
     Ok(blocks)
 }

@@ -106,7 +106,7 @@ impl<'p, H: Hal> Interp<'p, H> {
     ///
     /// # Panics
     ///
-    /// On an array index out of range: the program is wrong.
+    /// On an array index out of range or a [`Stmt::Fail`]: the program is wrong.
     pub fn call(&mut self, id: FuncId, args: &[i32]) -> Option<i32> {
         let func = &self.program.funcs[id.index()];
         let mut locals = vec![0; func.locals.len()];
@@ -131,6 +131,7 @@ impl<'p, H: Hal> Interp<'p, H> {
     fn stmt(&mut self, func: FuncId, stmt: &'p Stmt, locals: &mut [i32]) -> Flow {
         match stmt {
             Stmt::Line(_) => {}
+            Stmt::Fail(message) => panic!("{message}"),
             Stmt::SetLocal(id, value) => locals[id.index()] = self.eval(func, value, locals),
             Stmt::SetGlobal(id, value) => {
                 self.globals[id.index()][0] = self.eval(func, value, locals);

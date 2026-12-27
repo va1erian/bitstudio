@@ -1,7 +1,7 @@
 //! `rivet.toml`, the file that makes a folder a project.
 
 use crate::targets::{self, Targets};
-use rivet_compiler::{Canvas, Font, MAX_ENTITIES};
+use rivet_compiler::{Canvas, Font, MAX_ENTITIES, Rate};
 use rivet_mir::{Kind, Target};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
@@ -19,6 +19,8 @@ pub struct Manifest {
     pub targets: Targets,
     /// How many entities can exist at once.
     pub entities: u16,
+    /// How often there is a new picture. Only 3D projects can choose.
+    pub rate: Rate,
     /// The letters.
     pub font: Font,
     /// The bitmap to draw into. Only 2D projects have one.
@@ -38,6 +40,8 @@ struct Written {
     targets: Option<Spanned<Vec<Spanned<String>>>>,
     #[serde(default = "default_entities")]
     entities: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rate: Option<Spanned<Rate>>,
     #[serde(default, skip_serializing_if = "is_default")]
     font: Font,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -74,16 +78,22 @@ impl Written {
 
     fn manifest(self) -> Result<Manifest, (Range<usize>, String)> {
         let targets = self.targets()?;
-        if let Some(canvas) = &self.canvas
-            && targets.kind() == Kind::Space
-        {
-            return Err((canvas.span(), "a 3D project has no `[canvas]`".into()));
+        let wrong = match (targets.kind(), &self.canvas, &self.rate) {
+            (Kind::Space, Some(canvas), _) => {
+                Some((canvas.span(), "a 3D project has no `[canvas]`"))
+            }
+            (Kind::Flat, _, Some(rate)) => Some((rate.span(), "a 2D project has no `rate`")),
+            _ => None,
+        };
+        if let Some((place, message)) = wrong {
+            return Err((place, message.into()));
         }
         Ok(Manifest {
             title: self.title,
             author: self.author,
             targets,
             entities: self.entities,
+            rate: self.rate.map(Spanned::into_inner).unwrap_or_default(),
             font: self.font,
             canvas: self.canvas.map(Spanned::into_inner),
         })
@@ -114,6 +124,7 @@ impl Manifest {
             author: String::new(),
             targets: Targets::all(Kind::Flat),
             entities: default_entities(),
+            rate: Rate::default(),
             font: Font::default(),
             canvas: None,
         }
@@ -158,6 +169,7 @@ impl Manifest {
             kind: (kind != Kind::default()).then(|| unplaced(kind.id().to_owned())),
             targets: (!self.targets.are_all()).then(|| unplaced(ids())),
             entities: self.entities,
+            rate: (self.rate != Rate::default()).then(|| unplaced(self.rate)),
             font: self.font.clone(),
             canvas: self.canvas.clone().map(unplaced),
         }
@@ -181,6 +193,7 @@ impl Manifest {
         // The rest is only written anew if it changed, so that the notes inside it
         // stay.
         let before = Manifest::parse(old).ok();
+        let same_rate = before.as_ref().map(|m| m.rate) == Some(self.rate);
         let same_font = before.as_ref().map(|m| &m.font) == Some(&self.font);
         let same_canvas = before.as_ref().map(|m| &m.canvas) == Some(&self.canvas);
         let same_targets = before.as_ref().map(|m| &m.targets) == Some(&self.targets);
@@ -188,6 +201,7 @@ impl Manifest {
         for (key, same) in [
             ("kind", same_targets),
             ("targets", same_targets),
+            ("rate", same_rate),
             ("font", same_font),
             ("canvas", same_canvas),
         ] {
@@ -339,6 +353,18 @@ mod tests {
     }
 
     #[test]
+    fn the_rate_is_kept_and_changed() {
+        let old = "title = \"A\"\nkind = \"3d\"\nrate = 30 # for the console\n";
+        let mut manifest = Manifest::parse(old).unwrap();
+        assert_eq!(manifest.rate, Rate::Half);
+        assert_eq!(manifest.edit(old).as_deref(), Ok(old));
+        assert_eq!(Manifest::parse(&manifest.to_text()), Ok(manifest.clone()));
+        manifest.rate = Rate::Full;
+        let new = manifest.edit(old).unwrap();
+        assert_eq!(Manifest::parse(&new), Ok(manifest), "{new}");
+    }
+
+    #[test]
     fn mistakes_about_targets_are_reported_with_their_line() {
         for (lines, wanted) in [
             ("kind = '4d'", "line 2: `kind` is \"2d\" or \"3d\""),
@@ -350,6 +376,7 @@ mod tests {
                 "kind = '3d'\ntargets = ['md']",
                 "line 3: `md` is no target of a 3d project; there are `pc`, `ps1`",
             ),
+            ("rate = 30", "line 2: a 2D project has no `rate`"),
             ("targets = []", "line 2: `targets` is empty"),
             (
                 "kind = '3d'\n[canvas]\nwidth = 8\nheight = 8\ninks = []",
@@ -369,6 +396,7 @@ mod tests {
             ("title = 'A'\nentities = 0", "from 1"),
             ("title = 'A'\nentities = 513", "from 1"),
             ("title = 'A'\nspeed = 1", "speed"),
+            ("title = 'A'\nkind = '3d'\nrate = 50", "30 or 60"),
         ] {
             let problem = Manifest::parse(text).expect_err(text);
             assert!(problem.contains(part), "{text}: {problem}");

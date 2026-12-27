@@ -223,7 +223,7 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back.
 - **The rudder.** On the deck of the boat one holds her on her course for a minute, and she pulls to
   the left. How one travels by sea is in [the lands](world.md#by-sea). It is a joke until chapter 7.
 - **The bell.** It is dark, and a boat is out there. Each stroke shows it for a moment and draws
-  it towards the ear. Two bells, left and right; rocks between. Two minutes, and nobody drowns:
+  it towards the ear. Two bells, left and right; rocks between. A minute, and nobody drowns:
   he only gets wetter.
 
 ### 4: mirrors
@@ -358,6 +358,9 @@ time. That, and not stronger foes, is the reason to begin again.
   the party the first round.
 - **Prices.** A step of weapon or armour costs what the fights of one chapter bring, so
   one can buy one of the two, and the other is found. Side stories pay for the rest.
+- **Nothing is spent for nothing.** A hand that heals begins at whoever is hurt most, and the menu
+  uses up nothing on the healthy. A shop says what a thing changes for each hero, and who gains
+  most can put it on at once.
 - **Two players.** The second pad gives the orders of the second and third hero in a fight, if
   somebody picks it up. Nothing asks for it.
 

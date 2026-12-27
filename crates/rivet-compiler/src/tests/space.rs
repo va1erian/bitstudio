@@ -24,7 +24,7 @@ fn a_program_runs_and_shows_letters() {
     for target in Target::SPACE {
         let program = try_compile(source, target).expect("it is right");
         assert_eq!(program.foreign_operation(), None);
-        let glyphs = &program.assets.glyphs;
+        let glyphs = &program.assets.space.glyphs;
         assert_eq!(
             (glyphs.pictures.len(), glyphs.palette.len()),
             (LETTERS * 32, 16)
@@ -110,4 +110,17 @@ fn sounds_and_2d_settings_are_reported() {
     let found: Vec<&str> = problems.iter().map(|p| p.message.as_str()).collect();
     let letters = "`[font]`: a 3D project has no `letters`";
     assert_eq!(found, ["a 3D project has no `[canvas]`", letters]);
+}
+
+#[test]
+fn a_component_that_is_not_there_is_looked_for_on_the_pc_only() {
+    let source = "struct Mark { hits: u8 } struct Tag;
+        on start { let e = spawn(Tag); log(e[Mark].hits as i32); }";
+    for target in Target::SPACE {
+        let program = try_compile(source, target).expect("it is right");
+        let checks = program
+            .to_string()
+            .contains("fail \"the entity has no `Mark`\"");
+        assert_eq!(checks, target == Target::Pc3d, "{target:?}");
+    }
 }

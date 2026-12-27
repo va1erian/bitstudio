@@ -104,7 +104,7 @@ fn after_waking() {
 }
 
 fn merchant() {
-    if !last_words(Folk::Dora) { talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag."); }
+    if !last_words(Folk::Dora) { talk("Dora", "Everything a hero needs. Do try it on, dear."); }
     shop(Shop::Dora);
     talk("Dora", "Come back alive, dear.");
 }

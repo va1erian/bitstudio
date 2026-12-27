@@ -93,6 +93,7 @@ fn program(sounds: &str) -> Program {
         entities: 1,
         font: Font::default(),
         canvas: None,
+        rate: Default::default(),
     };
     compile(&sources, &Recordings, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
@@ -180,6 +181,7 @@ fn interrupt_everywhere(program: &Program) -> Rom {
         .position(|g| g.name == "__sound_busy");
     let busy = offset(&rom, &format!("g{}", busy.expect("it is used"))) + 1;
     let counted = offset(&rom, "blank_count");
+    let queued = offset(&rom, "rt_ym_head");
     // The first frame waits for a blank of its own.
     machine.call_until("game_entry", Some("hal_end_frame.spin"));
     let (mut free, mut held) = (0, 0);
@@ -189,6 +191,8 @@ fn interrupt_everywhere(program: &Program) -> Rom {
             machine.bus.ram[BLANKS.end - 1] = machine.bus.ram[BLANKS.end - 1].wrapping_add(1);
         }
         machine.cpu.execute_instruction(&mut machine.bus);
+        // There is no Z80 here to empty its queue, and `ym_write` waits for a full one.
+        machine.bus.ram[queued] = 0;
         let before = machine.bus.ram.clone();
         let state = |machine: &Machine<'_>| {
             let cpu = &machine.cpu;

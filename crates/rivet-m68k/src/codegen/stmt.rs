@@ -30,7 +30,8 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
         // `rom::build` refuses programs with the others.
-        HalOp::Log | HalOp::Effect | HalOp::Song | HalOp::Letter => return None,
+        HalOp::Log | HalOp::Effect | HalOp::Song => return None,
+        HalOp::Letter | HalOp::Transform | HalOp::Mesh | HalOp::Lens | HalOp::Light => return None,
     })
 }
 
@@ -68,6 +69,8 @@ impl Gen<'_> {
 
     fn statement(&mut self, stmt: &Stmt) {
         match stmt {
+            // Only the PC's lowering makes it: a console checks nothing.
+            Stmt::Fail(_) => {}
             Stmt::Line(at) => {
                 let file = self.program.files.get(usize::from(at.file));
                 let file = file.map_or("?", String::as_str).escape_default();

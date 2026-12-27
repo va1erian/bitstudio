@@ -1,0 +1,209 @@
+//! Meshes as `runtime/mesh.s` reads them.
+
+use std::collections::BTreeSet;
+
+use rivet_mips::{Item, Part, Value};
+use rivet_mir::space::{Face, Mesh};
+
+use crate::faces::{Kind, SEEN};
+use crate::vram::Place;
+
+/// The 1 KiB of fast memory in the processor (psx-spx `memorymap.md`), where the points
+/// go of meshes that do not have more of them than there is room for.
+const FAST: i32 = 0x1F80_0000;
+const FAST_BYTES: u32 = 0x400;
+
+/// The label of the memory for the points of the others.
+const SLOW: &str = "seen";
+
+impl Kind {
+    fn of(face: &Face) -> Kind {
+        Kind {
+            is_quad: face.corners.len() == 4,
+            is_textured: face.texture.is_some(),
+            is_plain: face.is_plain(),
+        }
+    }
+}
+
+/// The kinds of faces that there are.
+pub fn kinds(meshes: &[Mesh]) -> BTreeSet<Kind> {
+    let faces = meshes.iter().flat_map(|mesh| &mesh.faces);
+    faces.map(Kind::of).collect()
+}
+
+/// The bytes that the largest mesh needs of the slow memory.
+pub fn slow_bytes(meshes: &[Mesh]) -> u32 {
+    let bytes = meshes.iter().map(seen_bytes);
+    bytes.filter(|bytes| *bytes > FAST_BYTES).max().unwrap_or(0)
+}
+
+/// The meshes, between the labels `meshes`, where their addresses are, and `meshes_end`.
+/// `places` are those of the textures.
+pub fn items(meshes: &[Mesh], places: &[Place]) -> Vec<Item> {
+    let name = |number: usize| format!("mesh{number}");
+    let mut items = vec![Item::Label("meshes".into())];
+    items.extend((0..meshes.len()).map(|number| address(&name(number))));
+    for (number, mesh) in meshes.iter().enumerate() {
+        items.push(Item::Label(name(number)));
+        points(mesh, &mut items);
+        // They keep their order: what comes first is drawn over what is as deep.
+        for faces in mesh.faces.chunk_by(|a, b| Kind::of(a) == Kind::of(b)) {
+            items.extend(faces.first().map(|face| address(&Kind::of(face).label())));
+            items.push(word(faces.len() as u32));
+            for face in faces {
+                items.extend(record(face, places).into_iter().map(word));
+            }
+        }
+        items.push(word(0));
+    }
+    items.push(Item::Label("meshes_end".into()));
+    items
+}
+
+/// The points go through the second processor in threes, and there is always one.
+fn threes(mesh: &Mesh) -> usize {
+    mesh.points.len().div_ceil(3).max(1)
+}
+
+fn seen_bytes(mesh: &Mesh) -> u32 {
+    threes(mesh) as u32 * 3 * SEEN
+}
+
+/// Where the points go when they are seen, how many threes there are, and they.
+fn points(mesh: &Mesh, items: &mut Vec<Item>) {
+    items.push(if seen_bytes(mesh) <= FAST_BYTES {
+        Item::Word(Value::Number(FAST))
+    } else {
+        address(SLOW)
+    });
+    items.push(word(threes(mesh) as u32));
+    // The last one again until the last three are full.
+    let last = mesh.points.last().copied().unwrap_or_default();
+    let points = mesh.points.iter().copied().chain(std::iter::repeat(last));
+    for point in points.take(threes(mesh) * 3) {
+        items.extend(vector(point).map(word));
+    }
+}
+
+/// A face as `faces.rs` describes it.
+fn record(face: &Face, places: &[Place]) -> Vec<u32> {
+    let kind = Kind::of(face);
+    // The chip wants the corners of a quad in the order of a Z.
+    let order: &[usize] = if kind.is_quad {
+        &[0, 1, 3, 2]
+    } else {
+        &[0, 1, 2]
+    };
+    let corners = || order.iter().map(|corner| &face.corners[*corner]);
+    let mut offsets = [0; 4];
+    for (offset, corner) in offsets.iter_mut().zip(corners()) {
+        *offset = (u32::from(corner.point) * SEEN) as u16;
+    }
+    let [a, b, c, d] = offsets;
+    let mut words = vec![pair(a, b), pair(c, d)];
+    words.extend(vector(face.normal));
+    words.extend(corners().take(kind.colors()).map(|corner| {
+        let [red, green, blue] = corner.color;
+        u32::from_le_bytes([red, green, blue, kind.command() as u8])
+    }));
+    if let Some(place) = face
+        .texture
+        .and_then(|number| places.get(usize::from(number)))
+    {
+        let attributes = [place.palette, place.page, 0, 0];
+        words.extend(corners().zip(attributes).map(|(corner, attribute)| {
+            let [x, y] = [0, 1].map(|axis| place.corner[axis].wrapping_add(corner.place[axis]));
+            pair(u16::from_le_bytes([x, y]), attribute)
+        }));
+    }
+    words
+}
+
+fn vector([x, y, z]: [i16; 3]) -> [u32; 2] {
+    [pair(x as u16, y as u16), pair(z as u16, 0)]
+}
+
+const fn pair(low: u16, high: u16) -> u32 {
+    (high as u32) << 16 | low as u32
+}
+
+fn word(word: u32) -> Item {
+    Item::Word(Value::Number(word as i32))
+}
+
+fn address(label: &str) -> Item {
+    Item::Word(Value::Symbol(label.into(), 0, Part::Whole))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rivet_mir::space::Corner;
+
+    fn face(points: &[u16], texture: Option<u16>) -> Face {
+        let corner = |point: &u16| Corner {
+            point: *point,
+            color: [1, 2, 3],
+            place: [*point as u8, 9],
+        };
+        Face {
+            corners: points.iter().map(corner).collect(),
+            normal: [-1, 0, 4096],
+            texture,
+        }
+    }
+
+    #[test]
+    fn a_face_is_written_in_the_order_of_a_z() {
+        let place = Place {
+            page: 0x15,
+            palette: 0x7800,
+            corner: [16, 32],
+        };
+        let words = record(&face(&[1, 2, 3, 4], Some(0)), &[place]);
+        let expected = [
+            0x0010_0008,
+            0x0018_0020,
+            0x0000_FFFF,
+            0x0000_1000,
+            0x2C03_0201,
+            0x7800_2911,
+            0x0015_2912,
+            0x0000_2914,
+            0x0000_2913,
+        ];
+        assert_eq!(words, expected);
+    }
+
+    #[test]
+    fn faces_of_a_kind_are_together_as_long_as_they_come_so() {
+        let mesh = Mesh {
+            points: vec![[1, 2, 3]; 4],
+            faces: vec![
+                face(&[0, 1, 2], None),
+                face(&[1, 2, 3], None),
+                face(&[0, 1, 2, 3], None),
+            ],
+        };
+        let items = items(&[mesh], &[]);
+        let labels = items.iter().filter_map(|item| match item {
+            Item::Word(Value::Symbol(name, ..)) => Some(name.as_str()),
+            _ => None,
+        });
+        assert_eq!(labels.collect::<Vec<_>>(), ["mesh0", "draw_20", "draw_28"]);
+        // Six points of two words for the four, two groups, and the end.
+        let words = items.iter().filter(|item| matches!(item, Item::Word(_)));
+        assert_eq!(words.count(), 1 + 2 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
+    }
+
+    #[test]
+    fn large_meshes_get_other_memory() {
+        let mesh = |points| Mesh {
+            points: vec![[0; 3]; points],
+            faces: Vec::new(),
+        };
+        assert_eq!(slow_bytes(&[mesh(126), mesh(3)]), 0);
+        assert_eq!(slow_bytes(&[mesh(127), mesh(1024)]), 1026 * 8);
+    }
+}

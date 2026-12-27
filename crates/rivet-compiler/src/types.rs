@@ -1,6 +1,6 @@
 //! The types of the language.
 
-use rivet_mir::Ty;
+use rivet_mir::{Kind, Ty};
 
 /// A scalar type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -20,6 +20,7 @@ pub enum Type {
     Color,
     Image,
     Map,
+    Mesh,
     Sound,
     Music,
     /// Lines of colours, by their place in the table of `raster.rs`; so is a
@@ -38,9 +39,11 @@ pub enum Type {
 }
 
 impl Type {
-    /// The built-in type called `name`.
-    pub fn named(name: &str) -> Option<Type> {
+    /// The built-in type called `name`. Those that only 2D projects have are also known
+    /// in 3D ones, so that they can be told; the other way around, a name is free.
+    pub fn named(kind: Kind, name: &str) -> Option<Type> {
         Some(match name {
+            "mesh" if kind == Kind::Space => Type::Mesh,
             "bool" => Type::Bool,
             "u8" => Type::U8,
             "u16" => Type::U16,

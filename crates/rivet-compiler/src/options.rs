@@ -16,6 +16,57 @@ pub struct Options {
     pub font: Font,
     /// The bitmap to draw into, if the program has one.
     pub canvas: Option<Canvas>,
+    /// How often a 3D project shows a picture on a console.
+    pub rate: Rate,
+}
+
+impl Options {
+    /// How many vertical blanks a picture lasts on the target. The PC has time for each.
+    pub(crate) const fn blanks(&self) -> u8 {
+        match self.target {
+            Target::Ps1 => self.rate.blanks(),
+            _ => 1,
+        }
+    }
+}
+
+/// `rate` of a manifest: the pictures of a second on a console.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+pub enum Rate {
+    /// As many as the machines have.
+    #[default]
+    Full,
+    /// Half of them, with twice the time for each.
+    Half,
+}
+
+impl Rate {
+    /// How many vertical blanks a picture lasts.
+    const fn blanks(self) -> u8 {
+        match self {
+            Rate::Full => 1,
+            Rate::Half => 2,
+        }
+    }
+}
+
+impl TryFrom<u8> for Rate {
+    type Error = String;
+
+    fn try_from(rate: u8) -> Result<Rate, String> {
+        match rate {
+            60 => Ok(Rate::Full),
+            30 => Ok(Rate::Half),
+            _ => Err("`rate` is 30 or 60".into()),
+        }
+    }
+}
+
+impl From<Rate> for u8 {
+    fn from(rate: Rate) -> u8 {
+        60 / rate.blanks()
+    }
 }
 
 /// `[font]` of a manifest.

@@ -36,6 +36,8 @@ impl Gen<'_> {
     fn stmt(&mut self, stmt: &Stmt) {
         let mark = self.mark();
         match stmt {
+            // Only the PC's lowering makes it: a console checks nothing.
+            Stmt::Fail(_) => {}
             Stmt::Line(at) => {
                 self.line = Some(*at);
                 let file = self.program.files.get(usize::from(at.file));

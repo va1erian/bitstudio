@@ -5,10 +5,10 @@ mod stmt;
 
 use std::fmt;
 
-use rivet_mir::{Func, Program, SourceLine};
+use rivet_mir::{Func, HalOp, Program, SourceLine};
 
 use crate::image::{FuncInfo, Image, LineEntry, MAX_SLOTS, Region};
-use crate::op::{Label, Op, RegionId, SINK, Slot, ZERO};
+use crate::op::{Label, MessageId, Op, RegionId, SINK, Slot, ZERO};
 
 /// Why a program could not be compiled.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,9 +21,6 @@ impl fmt::Display for BuildError {
 }
 
 impl std::error::Error for BuildError {}
-
-/// The number of slots hardware operation arguments are collected in.
-const HAL_ARGS: u32 = 5;
 
 /// Where one function's variables live.
 struct FuncSlots {
@@ -70,6 +67,7 @@ struct Compiler<'p> {
     global_regions: Vec<Option<RegionId>>,
     table_regions: Vec<RegionId>,
     funcs: Vec<FuncSlots>,
+    messages: Vec<String>,
     hal_args: u32,
     /// Temporaries of the current function, reused between statements.
     temps: Vec<Slot>,
@@ -139,6 +137,7 @@ impl<'p> Compiler<'p> {
             global_regions: Vec::new(),
             table_regions: Vec::new(),
             funcs: Vec::new(),
+            messages: Vec::new(),
             hal_args: 0,
             temps: Vec::new(),
             temps_used: 0,
@@ -179,7 +178,7 @@ impl<'p> Compiler<'p> {
             let locals = self.reserve(len, &[], &func.name)?;
             self.funcs.push(FuncSlots { locals });
         }
-        self.hal_args = self.reserve(HAL_ARGS, &[], "hardware arguments")?;
+        self.hal_args = self.reserve(HalOp::MOST_PARAMS as u32, &[], "hardware arguments")?;
         Ok(())
     }
 
@@ -219,6 +218,16 @@ impl<'p> Compiler<'p> {
         // Falling off the end returns 0.
         self.emit(Op::Ret { src: ZERO });
         Ok(())
+    }
+
+    /// The number of `text` among the messages, each of which is kept once.
+    fn message(&mut self, text: &str) -> MessageId {
+        let found = self.messages.iter().position(|m| m == text);
+        let at = found.unwrap_or_else(|| {
+            self.messages.push(text.to_owned());
+            self.messages.len() - 1
+        });
+        MessageId(at as u32)
     }
 
     /// Appends an instruction and returns its index.
@@ -279,6 +288,7 @@ impl<'p> Compiler<'p> {
             code: self.code,
             regions: self.regions,
             funcs,
+            messages: self.messages,
             memory_len: self.memory.len() as u32,
             init: trimmed(self.memory),
             lines: self.lines,

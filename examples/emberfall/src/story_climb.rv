@@ -278,14 +278,11 @@ fn enter_tower_together() {
 
 // The fires that were in the lanterns are gone, and the light in them now is that of Hearthrow.
 fn gallery_in_the_end() {
-    if is(Flag::StarHome) || gallery_lit { return; }
-    gallery_lit = true;
+    if is(Flag::StarHome) || is(Flag::GalleryLit) { return; }
+    set(Flag::GalleryLit);
     wait(30);
     say("Somebody has gone ahead, and has lit the lanterns again, so that one sees the way. On the carpet lies a white glove.");
 }
-
-// Whether that was said already.
-let mut gallery_lit: bool = false;
 
 fn floor_of_ice() { come_to_floor(1); }
 fn floor_of_mirror() { come_to_floor(2); }
