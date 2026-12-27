@@ -168,7 +168,8 @@ fn talk_at_fire() {
             talk("Bran", "Forty gold. Captain Ysra.");
             talk("Lyra", "You write that down?");
             talk("Bran", "I write everything down. Then I can sleep.");
-            talk("Lyra", "I have half the library of my school in this bag. I sleep very well.");
+            talk("Lyra", "I have half the library of my school in this bag. I sleep very well. What is on the first page?");
+            talk("Bran", "What somebody once paid to get me back. It was too much. I never found out who.");
         }
         1 => {
             talk("Bran", "She said to leave out the squeak.");

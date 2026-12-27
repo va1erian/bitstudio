@@ -124,19 +124,49 @@ fn infirmary_beds() {
 }
 
 fn miner_in_bed() {
-    if is(Flag::EngineBeaten) { talk("Miner", "He gave me his gloves, that lad. His GLOVES. In Oster! I have two girls, and he may pick."); }
+    if is(Flag::FinnDressed) { talk("Miner", "He gave me his gloves, that lad. His GLOVES. In Oster! I have two girls, and he may pick."); }
+    else if is(Flag::EngineBeaten) { give_it_back(); }
     else { talk("Miner", "Come closer, I cannot shout yet. It bit us down there. First the light went blue, and then it did not matter to us any more."); }
 }
 
-// After the engine: it is warm, and Finn has nothing left.
+// ---- After the engine: it is warm, and Finn has nothing left ----
+
+// What the party has collected for him: his gloves, his coat and his hood. Nobody leaves the
+// house before he is dressed, so it need not be saved.
+let mut collected: [bool; 3] = [false; 3];
+
 fn finn_in_his_shirt() {
+    for i in 0..3 { collected[i] = false; }
+    aim("Get Finn his coat, his hood and his gloves back.", Area::House);
     say("Finn sits on the floor among the miners. He has no coat, no hood and no gloves. His lips are blue, and he is telling a story about a deer.");
     say("Eleven miners listen to him. One of them wears a green hood. Two share a coat. One has a glove on each ear.");
-    talk("Finn", "You are back! Is it warm? They say that it is warm. I cannot quite tell yet.");
+}
+
+// Each of the miners has one of them. Which one, their place says.
+fn give_it_back() {
+    let what = if who[At].column > 6 { 2 } else if who[At].row > 5 { 1 } else { 0 };
+    if collected[what] {
+        talk("Miner", "Go on, dress him! We want to know how it ends with the deer.");
+        return;
+    }
+    collected[what] = true;
+    match what {
+        0 => { talk("Miner", "The gloves! Magpie won them from me, and lost them again. They have seen more of Oster than he has."); }
+        1 => { talk("Miner", "Here is the coat. We have been through the pockets. There was a biscuit. There WAS."); }
+        _ => { talk("Miner", "Is that hood his? He said that he had found it. On my head."); }
+    }
+    play(ACCEPT);
+}
+
+fn finn_on_the_floor() {
+    if !(collected[0] && collected[1] && collected[2]) {
+        if collected[0] || collected[1] || collected[2] { talk("Finn", "...and the deer looked at me as if I had asked for ITS coat."); }
+        else { talk("Finn", "You are back! Is it warm? They say that it is warm. I cannot quite tell yet."); }
+        say("Something of his is still missing. It sits somewhere in this room, on somebody else.");
+        return;
+    }
     talk("Lyra", "You idiot. You absolute...");
     say("She puts her own hat on his head. It is much too large, and nobody laughs.");
-    talk("Miner", "Here is your coat, lad. We have been through the pockets. There was a biscuit. There WAS.");
-    talk("Miner", "And the gloves. Magpie won them from me, and lost them again. They have seen more of Oster than you have.");
     say("They dress him like a snowman. He comes out of it with everything he had, and with a scarf that was never his.");
     talk("Bran", "Shall I write that down?");
     talk("Finn", "What for?");
@@ -147,8 +177,11 @@ fn finn_in_his_shirt() {
     run(marn_goes_home);
 }
 
+// Whether somebody in this house is not dressed for the street.
+fn waits_for_finn() -> bool { house == INFIRMARY && is(Flag::EngineBeaten) && !is(Flag::FinnDressed) }
+
 fn marn_goes_home() {
-    say("All of Oster is in the street, and all of them shout. For the first time since the autumn they have to.");
+    say("All of Oster is in the street, and all of them shout. For the first time since the spring they have to.");
     say("Marn stands at the corner with a bag of small coins. She counts them, and swears, and counts them again.");
     aim("Tell Master Grell what has become of his engine.", Area::Oster);
 }

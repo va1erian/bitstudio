@@ -66,3 +66,4 @@ thing someone 240 272 look=ROAD_FOLK row=0 says=old_tam dir=Dir::Right after=Fla
 thing treasure 32 192 flag=Flag::ChestWorld4 item=Item::Axe
 thing someone 208 240 look=ROAD_FOLK row=2 says=ilka_at_the_landing after=Flag::OsterDone until=Flag::IlkaThrice
 thing by_night 240 320 look=VAIL row=0 says=vail_at_the_pier
+thing sight 304 192 says=royal_crate

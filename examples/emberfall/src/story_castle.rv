@@ -31,7 +31,7 @@ fn king() {
 }
 
 fn give_the_quest() {
-    talk("King Aldric", "So you are the ones my captain trusts. She does not trust me with a candle.");
+    talk("King Aldric", "So you are the ones my captain trusts. She does not trust me with a candle. The one in the helmet... have I met you? No? No.");
     talk("King Aldric", "A wyrm has swallowed our flame. It sleeps in a cave in the far east, and I had the cave closed with my seal.");
     talk("King Aldric", "There must be an ember left in the beast. Bring it back, and Emberfall will burn again. In the good way.");
     if ask("Will you go into the cave?") {
@@ -77,7 +77,7 @@ fn captain_at_court() {
     if is(Flag::OsterDone) && is(Flag::LetterRead) {
         talk("Captain Ysra", "I am having the gate looked after. The hinges, the bar, the stones. No, I do not know why. That is when one does it.");
     } else if is(Flag::MetKeeper) {
-        talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
+        talk("Captain Ysra", "One white glove? I put one like that out into the rain, a week before our fire went. He thanked me for my time.");
     } else if is(Flag::HasBoat) {
         talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
     } else if is(Flag::NewsHeard) {

@@ -71,6 +71,11 @@ fn turns_the_engine_off(opening: &str) {
         bot.train();
         bot.act_at(ENGINE, Button::Up);
     }
+    bot.visit(Place(Area::House(25), 6, 10));
+    bot.tap(Button::Down);
+    bot.go_on();
+    assert!(!bot.has(flag("FinnDressed")), "he goes out in his shirt");
+    bot.dress_finn();
     assert_eq!(bot.state.party, 3, "Finn did not come back");
     end_the_chapter(&mut bot);
 }

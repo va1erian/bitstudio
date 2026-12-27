@@ -263,6 +263,20 @@ impl Bot {
         }
     }
 
+    /// Collects what Finn gave to the miners in the infirmary, and dresses him.
+    pub fn dress_finn(&mut self) {
+        let infirmary = Area::House(25);
+        for (x, y, towards) in [
+            (4, 5, Button::Left),
+            (4, 7, Button::Left),
+            (9, 7, Button::Right),
+            (8, 8, Button::Up),
+        ] {
+            self.act_at(Place(infirmary, x, y), towards);
+        }
+        assert!(self.has(flag("FinnDressed")), "Finn sits in his shirt");
+    }
+
     /// Goes to a place above which somebody has to be beaten, until they are.
     pub fn fight_at(&mut self, place: Place, beaten: usize) {
         while !self.has(beaten) {

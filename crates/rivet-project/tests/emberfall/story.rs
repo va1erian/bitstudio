@@ -109,6 +109,8 @@ impl Run {
         self.until("GateOpen", bot::GATE, Button::Up, None);
         self.look_around_in(Area::Cave, "cave", (24, 18));
         self.act(Place(Area::Cave, 30, 12), Button::Left);
+        // It is warm beside the wyrm.
+        self.act(Place(Area::Cave, 30, 12), Button::Up);
         self.mark("2 before the wyrm");
         self.until("WyrmBeaten", bot::WYRM, Button::Up, Some(IN_THE_CAVE));
         self.mark("2 the wyrm");
@@ -232,6 +234,7 @@ impl Run {
             Some(IN_THE_MINE),
         );
         self.mark("Oster the boss");
+        self.timed(bot::Bot::dress_finn);
         self.until("OsterDone", counter(Area::House(23)), Button::Up, None);
         self.act(OSTER_INN, Button::Up);
         self.act(Place(Area::House(29), 7, 9), Button::Up);
@@ -304,10 +307,7 @@ impl Run {
         self.visit(Place(Area::TowerGallery, 9, 3));
         self.timed(|bot| {
             bot.tap(Button::Up);
-            while !bot.has(bot::flag("FiresOut")) {
-                bot.wait(30);
-                bot.go_on();
-            }
+            hearthrow::give_her_the_book(bot);
             bot.wait(60);
             bot.go_on();
         });

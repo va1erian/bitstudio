@@ -64,7 +64,7 @@ fn nell() {
 
 fn nell_and_the_wall() {
     talk("Nell", "What splendid boots! Would you stand a little further to the left in them? There is a drop there. It is new.");
-    talk("Nell", "Every morning I knock on the wall, and it answers. Since the spring it answers in another voice. I have written to Madam about it, eleven times.");
+    talk("Nell", "Every morning I knock on the wall, and it answers. Since the spring it answers in another voice. I have written to Madam about it, fourteen times.");
     talk("Nell", "She has thanked me for my handwriting.");
     if is(Flag::WallKnown) { return; }
     set(Flag::WallKnown);

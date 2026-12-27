@@ -27,6 +27,11 @@ fn go_inside(which: i16) {
 }
 
 fn go_outside() {
+    if waits_for_finn() {
+        talk("Lyra", "Not without Finn. And not with Finn in his shirt.");
+        walk_party(Dir::Up);
+        return;
+    }
     play(DOOR);
     if house >= OSTER_HOUSES {
         run(back_to_oster);

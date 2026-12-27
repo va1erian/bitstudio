@@ -43,6 +43,12 @@ fn listen_to_nobody() {
     set(Flag::HeardPassword);
 }
 
+// Below the house of the hermit, on the other side of the river.
+fn river() {
+    say("The river is in a hurry.");
+    if !no_fires() { say("Somewhere above the falls a voice shouts at it to be quiet, as nobody is trying to sleep."); }
+}
+
 fn grave() { odo_and_the_flag(); }
 
 fn loose_stone() {
