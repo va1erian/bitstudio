@@ -17,7 +17,7 @@ light:  ds 12           ; where it comes from, as the camera sees it
 turn:   ds 36           ; of the mesh, row by row
 place:  ds 12           ; of the mesh, in the steps of its points
 near:   ds 4            ; the least depth that is not too near
-range:  ds 4            ; how many depths from there on are ordinary
+range:  ds 4            ; how many depths from there on are not odd
 seen:   ds SEEN_BYTES   ; the points of the meshes that are too large for the fast memory
 section text
 
@@ -214,16 +214,22 @@ hal_mesh:
     la      t0, meshes
     addu    t0, t0, a0
     lw      a0, 0(t0)
-    lw      s3, near
-    lw      s4, range
+    li      s3, CLOSE_DEPTH
+    lw      s5, near
+    lw      s6, range
+    subu    s4, s3, s5              ; as many without those that are close
+    subu    s4, s6, s4
+    bgez    s4, .some
+    li      s4, 0
+.some:
     lw      s0, 0(a0)
     lw      a1, 4(a0)
     addiu   a0, a0, 8
     li      s1, 1
     move    a2, s0
     subu    s2, a0, s0
-    li      s5, INSIDE
-    li      s6, OUTSIDE
+    li      k0, INSIDE              ; they stay there: nothing is interrupted
+    li      k1, OUTSIDE
 .points:
     lwc2    0, 0(a0)
     lwc2    1, 4(a0)
@@ -254,57 +260,67 @@ hal_mesh:
     subu    t3, t3, s3
     sltu    t3, t3, s4
     and     t1, t1, t3
-    beqz    t1, .odd
     xori    t4, t4, $8000
-    addu    t4, t4, s5
+    addu    t4, t4, k0
     xori    t5, t5, $8000
-    addu    t5, t5, s5
+    addu    t5, t5, k0
     or      t4, t4, t5
     xori    t6, t6, $8000
-    addu    t6, t6, s5
+    addu    t6, t6, k0
     or      t4, t4, t6
-    and     t4, t4, s6
+    and     t4, t4, k1
     bnez    t4, .odd
+    beqz    t1, .close
     addiu   a2, a2, 24
 .three:
     bnez    a1, .points
 
     j       .faces
 
-    ; At least one of the three points at a2 is odd. What it is, is written above its depth
-    ; (`odd.s`).
+    ; At least one of the three points at a2 is close, or odd. What it is, is written above
+    ; its depth (`odd.s`).
+.close:
+    li      s1, 0
+    lw      t1, 4(a2)
+    lw      t2, 12(a2)
+    lw      t3, 20(a2)
+    subu    t4, t1, s5
+    sltu    t4, t4, s6
+    subu    t5, t2, s5
+    sltu    t5, t5, s6
+    and     t4, t4, t5
+    subu    t5, t3, s5
+    sltu    t5, t5, s6
+    and     t4, t4, t5
+    beqz    t4, .odd
+    slt     t4, t1, s3              ; nothing but CLOSE
+    sll     t4, t4, 31
+    or      t1, t1, t4
+    slt     t5, t2, s3
+    sll     t5, t5, 31
+    or      t2, t2, t5
+    slt     t6, t3, s3
+    sll     t6, t6, 31
+    or      t3, t3, t6
+    sw      t1, 4(a2)
+    sw      t2, 12(a2)
+    sw      t3, 20(a2)
+    addiu   a2, a2, 24
+    j       .three
 .odd:
     li      s1, 0
-    lw      t2, fog_from
-    lw      t3, fog_to
-    li      t0, 3
+    move    t0, s5
+    lw      t5, fog_from
+    lw      t6, fog_to
+    li      t4, 3
 .which:
-    lw      t4, 0(a2)
-    lw      t1, 4(a2)
-    xori    t4, t4, $8000
-    addu    t4, t4, s5
-    and     t4, t4, s6
-    sltu    t4, zero, t4
-    sll     t4, t4, 2               ; BESIDE
-    slt     v0, t1, s3
-    or      t4, t4, v0              ; NEAR
-    slt     v0, t2, t1
-    sll     v0, v0, 3
-    or      t4, t4, v0              ; FOG
-    slt     v0, t1, t3
-    xori    v0, v0, 1
-    sll     v0, v0, 4
-    or      t4, t4, v0              ; AWAY
-    addiu   v0, t1, 1
-    srl     v0, v0, 16
-    sll     v0, v0, 1
-    or      t4, t4, v0              ; FAR
-    sll     t4, t4, 16
-    or      t1, t1, t4
-    sw      t1, 4(a2)
+    lw      v0, 0(a2)
+    lw      v1, 4(a2)
+    jal     mark_point
+    sw      v1, 4(a2)
     addiu   a2, a2, 8
-    addiu   t0, t0, -1
-    bnez    t0, .which
+    addiu   t4, t4, -1
+    bnez    t4, .which
     j       .three
 
 .faces:

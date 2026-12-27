@@ -5,6 +5,7 @@ use rivet_mir::space::{DEPTH, DEPTHS, Face};
 use crate::cut::{Vertex, cut};
 use crate::fog::{Fog, faded};
 use crate::light::Shine;
+use crate::near::{At, Piece, is_bent, looks_here, pieces};
 use crate::triangle::{Corner, Style};
 use crate::view::{Seen, View, odd};
 
@@ -50,81 +51,87 @@ pub(crate) struct Around<'a> {
     pub seen: &'a [Seen],
 }
 
-/// A corner that is seen, and where on the texture it is.
-struct At {
-    seen: Seen,
-    color: [u8; 3],
-    place: [u8; 2],
-}
-
 impl Around<'_> {
-    /// The parts that a face is drawn in, if it is seen, and their depth. Those in front
-    /// come first. Two belong together if both are of a face with a texture in the fog.
-    pub fn place(&self, face: &Face) -> Option<(usize, Vec<Vec<Placed>>)> {
-        let mut seen = Vec::with_capacity(4);
-        for corner in &face.corners {
-            seen.push(*self.seen.get(usize::from(corner.point))?);
-        }
-        let any = seen.iter().fold(0, |any, seen| any | seen.odd);
-        let all = seen.iter().fold(u8::MAX, |all, seen| all & seen.odd);
+    /// The parts that a face is drawn in, if it is seen, with the depth of each. Those in
+    /// front come first. Two belong together if both are of a face with a texture in the fog.
+    pub fn place(&self, face: &Face) -> Vec<(usize, Vec<Placed>)> {
+        let corner = |corner: &rivet_mir::space::Corner| {
+            let point = usize::from(corner.point);
+            Some(At {
+                point: *self.points.get(point)?,
+                seen: *self.seen.get(point)?,
+                color: self.shine.color(face.normal, corner.color),
+                place: corner.place,
+            })
+        };
+        let Some(whole) = face.corners.iter().map(corner).collect::<Option<Piece>>() else {
+            return Vec::new();
+        };
+        let any = any(&whole);
+        let all = whole.iter().fold(u8::MAX, |all, at| all & at.seen.odd);
         if any & odd::FAR != 0 || all & (odd::NEAR | odd::AWAY) != 0 {
-            return None;
+            return Vec::new();
         }
-        let depth = mean(&seen);
-        let color = |corner: usize| self.shine.color(face.normal, face.corners[corner].color);
+        if face.texture.is_some() && is_bent(&whole) {
+            let pieces = pieces(whole, self.view, self.fog);
+            return pieces
+                .iter()
+                .flat_map(|piece| self.piece(piece, face.texture, Style::Shaded))
+                .collect();
+        }
+        let style = if face.is_plain() {
+            Style::Flat
+        } else {
+            Style::Shaded
+        };
+        self.piece(&whole, face.texture, style)
+    }
+
+    /// The same for a piece that is not cut any more because of its texture. If nothing else
+    /// is odd about it, it is drawn in this style. All others have a colour in each corner,
+    /// as on the console, where they take as much room.
+    fn piece(&self, piece: &[At], texture: Option<u16>, style: Style) -> Vec<(usize, Vec<Placed>)> {
+        let any = any(piece) & !odd::CLOSE;
+        let depth = mean(piece);
         if any & (odd::NEAR | odd::BESIDE) != 0 {
-            let vertex = |n: usize| Vertex {
-                at: (self.view).place(self.points[usize::from(face.corners[n].point)]),
-                color: color(n),
-                place: face.corners[n].place,
+            let vertex = |at: &At| Vertex {
+                at: self.view.place(at.point),
+                color: at.color,
+                place: at.place,
             };
-            let whole = (0..seen.len()).map(vertex).collect();
-            let left = cut(whole, self.view.lens()).into_iter().map(|vertex| At {
+            let left = cut(piece.iter().map(vertex).collect(), self.view);
+            let left = left.into_iter().map(|vertex| At {
+                point: [0; 3],
                 seen: self.view.see(vertex.at, self.fog),
                 color: vertex.color,
                 place: vertex.place,
             });
-            let left: Vec<At> = left.collect();
-            let fan = left
-                .windows(2)
-                .skip(1)
-                .map(|two| [&left[0], &two[0], &two[1]]);
+            let left: Piece = left.collect();
+            let fan = left.windows(2).skip(1).map(|two| [left[0], two[0], two[1]]);
             let fan = fan.filter(|corners| looks_here(corners));
-            let parts = fan.map(|corners| self.drawn(&corners, face.texture, any));
-            return Some((depth, parts.collect()));
+            return fan
+                .map(|corners| (depth, self.drawn(&corners, texture, any)))
+                .collect();
+        }
+        if !looks_here(piece) {
+            return Vec::new();
         }
         // The chip wants the corners of a quad in the order of a Z.
-        let order: &[usize] = match seen.len() {
-            4 => &[0, 1, 3, 2],
-            _ => &[0, 1, 2],
+        let corners = match *piece {
+            [a, b, c, d] => vec![a, b, d, c],
+            _ => piece.to_vec(),
         };
-        let corner = |n: &usize| At {
-            seen: seen[*n],
-            color: color(*n),
-            place: face.corners[*n].place,
-        };
-        let corners: Vec<At> = order.iter().map(corner).collect();
-        let corners: Vec<&At> = corners.iter().collect();
-        if !looks_here(&corners) {
-            return None;
-        }
         if any == 0 {
-            let style = if face.is_plain() {
-                Style::Flat
-            } else {
-                Style::Shaded
-            };
             let corners: Vec<Corner> = corners.iter().map(|at| at.colored(at.color)).collect();
-            let placed = Placed::new(&corners, style, face.texture);
-            return Some((depth, vec![vec![placed]]));
+            return vec![(depth, vec![Placed::new(&corners, style, texture)])];
         }
-        Some((depth, vec![self.drawn(&corners, face.texture, any)]))
+        vec![(depth, self.drawn(&corners, texture, any))]
     }
 
     /// A part of a face about which something is odd.
-    fn drawn(&self, corners: &[&At], texture: Option<u16>, any: u8) -> Vec<Placed> {
+    fn drawn(&self, corners: &[At], texture: Option<u16>, any: u8) -> Vec<Placed> {
         let placed = |style, color: &dyn Fn(&At) -> [u8; 3], to: [i32; 3]| {
-            let corner = |at: &&At| at.colored(faded(color(at), to, self.fog.at(at.seen.depth)));
+            let corner = |at: &At| at.colored(faded(color(at), to, self.fog.at(at.seen.depth)));
             let corners: Vec<Corner> = corners.iter().map(corner).collect();
             Placed::new(&corners, style, texture)
         };
@@ -155,16 +162,15 @@ impl At {
     }
 }
 
-/// `NCLIP` of the GTE: whether the first three corners go clockwise.
-fn looks_here(corners: &[&At]) -> bool {
-    let [a, b, c] = [0, 1, 2].map(|n| corners[n].seen);
-    (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) > 0
+/// What is odd about any corner.
+fn any(piece: &[At]) -> u8 {
+    piece.iter().fold(0, |any, at| any | at.seen.odd)
 }
 
 /// `AVSZ3` and `AVSZ4` of the GTE: which of the [`DEPTHS`] the mean of some depths is, with
 /// the factor for their count rounded down to 12 bits.
-fn mean(seen: &[Seen]) -> usize {
-    let sum: i32 = seen.iter().map(|seen| seen.depth).sum();
-    let factor = 0x1000 / (seen.len() as i32 * DEPTH);
+fn mean(piece: &[At]) -> usize {
+    let sum: i32 = piece.iter().map(|at| at.seen.depth).sum();
+    let factor = 0x1000 / (piece.len() as i32 * DEPTH);
     ((factor * sum) >> 12).clamp(0, DEPTHS as i32 - 1) as usize
 }

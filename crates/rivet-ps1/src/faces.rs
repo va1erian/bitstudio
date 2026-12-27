@@ -192,31 +192,54 @@ impl Kind {
         ]
     }
 
-    /// Goes on only if nothing is odd about any corner. `runtime/odd.s` draws the others.
+    /// Goes on only if nothing is odd about any corner, or if it is just close and no
+    /// texture bends. `runtime/odd.s` draws the others.
     fn check(self) -> String {
-        let combine = |with: &str| {
-            let rest = ["v0", "v1"].iter().take(self.corners() - 2);
-            let rest = rest.map(|depth| format!("    {with}     at, at, {depth}\n"));
-            format!("    {with}     at, t6, t7\n") + &rest.collect::<String>()
-        };
+        let depths = &["t6", "t7", "v0", "v1"][..self.corners()];
+        let mut lines: Vec<String> = vec!["or      at, t6, t7".into()];
+        lines.extend(
+            depths[2..]
+                .iter()
+                .map(|depth| format!("or      at, at, {depth}")),
+        );
+        // All but the highest bit, which is `CLOSE`.
+        lines.extend(
+            [
+                "sll     t0, at, 1",
+                "srl     t0, t0, 17",
+                "bnez    t0, .odd",
+                "mfc2    t0, 24",
+                "blez    t0, .next",
+                "bgez    at, .seen",
+            ]
+            .map(String::from),
+        );
+        lines.extend(
+            depths
+                .iter()
+                .map(|depth| format!("andi    {depth}, {depth}, $FFFF")),
+        );
+        if self.is_textured {
+            let corners = if self.is_quad { "four" } else { "three" };
+            lines.push(format!("jal     bent_{corners}"));
+            lines.push("beqz    at, .seen".into());
+        } else {
+            lines.push("j       .seen".into());
+        }
         let places = if self.is_textured {
             16 + self.colors() * 4
         } else {
             0
         };
         let step = if self.is_plain { 0 } else { 4 };
-        combine("or ")
-            + "    srl     at, at, 16\n    bnez    at, .odd\n"
-            + "    mfc2    at, 24\n    bgtz    at, .seen\n    j       .next\n.odd:\n"
-            + &combine("and")
-            + "    srl     t0, at, 16\n"
-            + &combine("or ")
-            + "    srl     at, at, 16\n"
-            + &format!(
-                "    li      t1, {}\n",
-                step << 16 | places << 8 | self.corners()
-            )
-            + "    jal     odd_face\n    j       .next\n"
+        let what = step << 16 | places << 8 | self.corners();
+        lines.extend([
+            ".odd:".into(),
+            format!("li      t1, {what}"),
+            "jal     odd_face".into(),
+            "j       .next".into(),
+        ]);
+        lines.iter().map(|line| format!("    {line}\n")).collect()
     }
 }
 

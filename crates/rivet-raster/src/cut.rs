@@ -2,6 +2,8 @@
 //! chip can count. The runtime of the PlayStation does the same with the same numbers
 //! (`crates/rivet-ps1/runtime/cut.s`), so that both have the same pixels.
 
+use crate::view::View;
+
 /// How far from the middle of the picture a face may reach to each side, and up and down,
 /// in pixels. The chip has 511 and 255 (`triangle.rs`); what is left is for what a corner
 /// loses when it is rounded, of which there is most where it is nearest.
@@ -17,8 +19,8 @@ pub(crate) struct Vertex {
 }
 
 /// What is left of a face, with its corners in the same order. Fewer than three are none.
-pub(crate) fn cut(face: Vec<Vertex>, lens: i32) -> Vec<Vertex> {
-    let near = lens / 2 + 1;
+pub(crate) fn cut(face: Vec<Vertex>, view: &View) -> Vec<Vertex> {
+    let (lens, near) = (view.lens(), view.near());
     let mut face = against(face, |[.., z]| z.wrapping_sub(near));
     for (axis, reach) in SIDES.into_iter().enumerate() {
         for sign in [1, -1] {
@@ -68,6 +70,12 @@ fn between(inside: &Vertex, outside: &Vertex, here: i32, there: i32) -> Vertex {
 mod tests {
     use super::*;
 
+    fn view(lens: u16) -> View {
+        let mut view = View::new([160, 120]);
+        view.set_lens(lens);
+        view
+    }
+
     fn vertex(at: [i32; 3]) -> Vertex {
         Vertex {
             at,
@@ -88,7 +96,7 @@ mod tests {
             vertex([100, 0, 400]),
             vertex([0, 100, 900]),
         ];
-        assert_eq!(cut(face.clone(), 256), face);
+        assert_eq!(cut(face.clone(), &view(256)), face);
     }
 
     #[test]
@@ -98,7 +106,7 @@ mod tests {
             vertex([100, 0, 0]),
             vertex([0, 100, 128]),
         ];
-        assert!(cut(face, 256).is_empty());
+        assert!(cut(face, &view(256)).is_empty());
     }
 
     #[test]
@@ -109,8 +117,9 @@ mod tests {
             .to_vec();
         face[2].color = [0, 100, 0];
         for lens in [64, 160, 256, 1024] {
-            let left = cut(face.clone(), lens);
+            let left = cut(face.clone(), &view(lens));
             assert!((4..=9).contains(&left.len()), "{}", left.len());
+            let lens = i32::from(lens);
             for corner in &left {
                 assert!(corner.at[2] > lens / 2, "{corner:?}");
                 let [x, y] = seen(corner, lens);
@@ -133,8 +142,8 @@ mod tests {
     #[test]
     fn a_side_is_cut_in_the_same_place_from_both_sides() {
         let (a, b) = (vertex([90, 40, 700]), vertex([-300, 77, -250]));
-        let one = cut(vec![a, b, vertex([5, 900, 800])], 256);
-        let other = cut(vec![b, a, vertex([5, -900, 800])], 256);
+        let one = cut(vec![a, b, vertex([5, 900, 800])], &view(256));
+        let other = cut(vec![b, a, vertex([5, -900, 800])], &view(256));
         let shared = one.iter().filter(|corner| other.contains(corner));
         assert_eq!(shared.count(), 2);
     }
@@ -145,7 +154,7 @@ mod tests {
         for x in extremes {
             for z in extremes {
                 let face = vec![vertex([x, z, z]), vertex([z, x, 300]), vertex([1, 1, x])];
-                assert!(cut(face, 1024).len() <= 9);
+                assert!(cut(face, &view(1024)).len() <= 9);
             }
         }
     }

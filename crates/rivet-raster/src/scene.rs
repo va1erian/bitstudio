@@ -85,13 +85,11 @@ impl Scene {
             points: &mesh.points,
             seen: &seen,
         };
-        for (depth, parts) in mesh.faces.iter().filter_map(|face| around.place(face)) {
-            for layers in parts {
-                if self.take(layers.iter().map(Placed::words).sum()) {
-                    let depth = depth + usize::from(behind);
-                    self.faces
-                        .extend(layers.into_iter().map(|face| (depth, face)));
-                }
+        for (depth, layers) in mesh.faces.iter().flat_map(|face| around.place(face)) {
+            if self.take(layers.iter().map(Placed::words).sum()) {
+                let depth = depth + usize::from(behind);
+                let layers = layers.into_iter().map(|face| (depth, face));
+                self.faces.extend(layers);
             }
         }
         self.seen = seen;
@@ -107,10 +105,13 @@ impl Scene {
         for (_, face) in &self.faces {
             let texture = face.texture.and_then(|n| textures.get(usize::from(n)));
             let [a, b, c, d] = face.corners;
-            triangle::draw(picture, [a, b, c], face.style, texture);
+            // The chip begins with the second half, and takes its corners in this order
+            // (`psoxide` `gpu.rs`, `draw_textured_shaded_quad`). It matters where two are
+            // as far left (`triangle::leftmost`).
             if face.is_quad {
-                triangle::draw(picture, [b, c, d], face.style, texture);
+                triangle::draw(picture, [b, d, c], face.style, texture);
             }
+            triangle::draw(picture, [a, b, c], face.style, texture);
         }
     }
 
