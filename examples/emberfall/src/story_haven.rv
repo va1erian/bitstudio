@@ -161,16 +161,6 @@ fn back_to_haven() {
     warp(Area::Haven, HAVEN_DOOR_X[door], HAVEN_DOOR_Y[door], Dir::Down);
 }
 
-// The tile of a house at the corner of its fire, which is 4 wide and 3 high.
-let HEARTH_X: i16 = 12;
-let HEARTH_Y: i16 = 4;
-
-// Whether a tile has the fire of a house in a town that has none.
-fn is_cold(x: i16, y: i16) -> bool {
-    here == Area::House && house >= HAVEN_HOUSES && house < OSTER_HOUSES
-        && x >= HEARTH_X && x < HEARTH_X + 4 && y >= HEARTH_Y && y < HEARTH_Y + 3
-}
-
 fn haven_innkeeper() {
     if !last_words(Folk::Bede) { talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra."); }
     if !ask("Stay for the night?") { return; }

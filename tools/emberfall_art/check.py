@@ -13,10 +13,12 @@ from PIL import Image
 from colors import COLORS
 from core import GFX
 from awake import AWAKE
+from homes import there
 from moonlight import moonlit, sunny
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
                       SCALES, SKY, SLAG, SPIRE, STONE, TOWN, UI, WILDS, WOODS)
+from pallor import pallid
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -36,15 +38,16 @@ STAGES = {
     "ruins": (["ruins", "heroes", "bandit", "things", *SAVES], [LAND, TOWN]),
     "landing": (["shore", "heroes", "den_folk", "things"], [LAND, TOWN]),
     "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
+    "pale village": (["pale_village", "heroes", "village_folk", "captain", "fire"], [pallid(LAND), pallid(TOWN)]),
     "house": (["house", "heroes", "house_folk", "things", *SAVES], [ROOM, LAND]),
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
-    "menu": (["camp", "campers", "campers_marn", "fire"], [NIGHT]),
+    "menu": (["camp", "campers", "campers_marn", "campfire"], [NIGHT]),
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "strait": (["strait", "bell", "castaway"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
-    "title": (["title", "logo", "heroes"], [SKY]),
+    "title": (["title", "logo", "heroes", "effects"], [SKY]),
     "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),
     "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
     "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
@@ -71,7 +74,9 @@ STAGES = {
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
     "slag road": (["slag_road", "heroes", "den_folk", "glimmer", "things"], [SLAG, FORGED]),
     "oster": (["oster", "heroes", "oster_folk", "things"], [SLAG, FORGED]),
-    "house in oster": (["house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES], [ROOM, LAND]),
+    "house in oster": (["soot_house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES],
+                       [there("soot", ROOM), there("soot", LAND)]),
+    "house in saltmere": (["frost_house", "frost_dead_hearth", "heroes", "den_folk", "things", *SAVES], [there("frost", ROOM), there("frost", LAND)]),
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
     "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "bell_frame", "glimmer", *SAVES], [SPIRE, GILDED]),

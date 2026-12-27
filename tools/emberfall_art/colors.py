@@ -7,7 +7,9 @@ draw the same pixels, and the Super Nintendo shows a finer shade of them.
 `check.py` makes sure of it.
 """
 
+from homes import FROSTED, SOOTED
 from moonlight import MOONLIT, SUNNY
+from pallor import PALLID
 
 COLORS = {
     # Shared by everything.
@@ -161,4 +163,8 @@ COLORS = {
     # The land at night.
     **MOONLIT,
     **SUNNY,
+    **PALLID,
+    # The houses of other cities.
+    **SOOTED,
+    **FROSTED,
 }

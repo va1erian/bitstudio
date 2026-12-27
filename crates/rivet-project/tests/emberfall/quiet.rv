@@ -35,6 +35,8 @@ fn sparkle_hero(i: i16) {}
 fn glint_hero(i: i16) {}
 fn kindle(i: i16) {}
 fn dress_foes() {}
+fn run_in() {}
+fn rejoice() {}
 fn light_goes_on(from: i16, to: i16) {}
 
 let KEEPERS_LOOK = image("gfx/keepers.png", 24, 32);

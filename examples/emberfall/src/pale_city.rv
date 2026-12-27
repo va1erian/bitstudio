@@ -1,0 +1,43 @@
+// Emberfall while its flame is out: the same city, as one sees it under a pale sun. When the
+// ember is laid into the brazier the fire burns among the pale houses first, and then their
+// colours come back.
+
+let PALE_VILLAGE = tiles("gfx/pale_village.png");
+
+let IN_PALE_VILLAGE = stage(PALE_VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
+let FIRE_IN_PALE_VILLAGE = stage(PALE_VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
+
+// Whether the area is shown so, and whether the fire is back while the colours are not yet.
+let mut pale: bool = false;
+let mut kindled: bool = false;
+
+fn look_at_pallor() {
+    pale = here == Area::Village && !no_fires() && !carries_lantern() && (kindled || !is(Flag::FlameBack));
+}
+
+fn pale_stage() -> stage { if kindled { FIRE_IN_PALE_VILLAGE } else { IN_PALE_VILLAGE } }
+
+// ---- The colours come back ----
+
+// How often the fire flares up before they do, and for how long.
+let FLARES: i16 = 3;
+
+fn colours_return() {
+    wait(50);
+    for flare in 0..FLARES {
+        play(FLAME);
+        // Each flare is longer than the one before it, and comes sooner.
+        shake(6 + flare * 4);
+        wait(28 - flare as u16 * 9);
+    }
+    // For a blink it is dark, as video memory gets the other picture.
+    play(QUAKE);
+    fade_out();
+    kindled = false;
+    show_area();
+    wait(TURN);
+    fade_in();
+    play(LEVEL_UP);
+    // Time to see it, before anybody says something.
+    wait(60);
+}

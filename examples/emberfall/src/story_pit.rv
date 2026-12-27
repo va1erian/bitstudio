@@ -97,8 +97,8 @@ fn marn_at_the_pit() {
     vanish(finn);
     if !ask("Take Marn along?") { talk("Marn", "That was not a question. I was being polite."); }
     marn_joins();
-    ask("Is this Marn? (She does not roll again)");
-    close(LEFT, 0, 32, 19);
+    ask_about_sheet("Is this Marn? (She does not roll again)");
+    close(LEFT, 0, 32, SHEET_HIGH);
     talk("Lyra", "That one was a two. I saw it.");
     talk("Marn", "It WAS. Get in!");
     set(Flag::MarnRides);
