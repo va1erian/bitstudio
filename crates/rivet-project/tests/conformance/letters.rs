@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{MANIFEST, Target, Unsaved};
+use rivet_sample::Wave;
 
 use super::common::machine;
 use super::{HEIGHT, WIDTH, bright, same_with};
@@ -197,5 +198,69 @@ fn a_letter_that_changes_all_the_time_keeps_no_other_back() {
         );
         let files = Unsaved::from([letters(256, "")]);
         same_with(&files, &source, 120, |_| Pad(0));
+    }
+}
+
+/// A recording to play: a Mega Drive program with one does more in its vertical
+/// interrupt than one without.
+fn recording() -> Vec<u8> {
+    let wave = Wave {
+        rate: 22_000,
+        samples: (0..400).map(|i| (i % 40 * 800) as i16).collect(),
+        root: Some(69 * 16),
+        repeat: None,
+    };
+    wave.to_bytes()
+}
+
+/// Two pages of far more letters than a blank sends, `pause` frames between their
+/// parts; `rest` frames after each line, a page is drawn with all the time there is.
+fn page(target: Target, pause: u16, rest: u16) -> Vec<u8> {
+    let source = format!(
+        "let LINES: [text; 4] = [\"Firepot, Herb and Moon Dew: 2\", \"Emberblade (+12) More... efg\",
+            \"Home Bell, Dagger, Iron Key\", \"The quick wyvern jumps @ 9!\"];
+        fn draw(from: u16, to: u16) {{
+            for y in from..to {{
+                front.write((y * 3) as i16 & 15, y as i16 + 1, LINES[y & 3]);
+                if {rest} > 0 {{ wait({rest}); }}
+            }}
+        }}
+        on start {{
+            play_music(TUNE);
+            // Only a blank after the first frame may interrupt.
+            wait(1);
+            draw(0, 6);
+            if {pause} > 0 {{ wait({pause}); }}
+            draw(6, 12);
+            if {pause} > 0 {{ wait({pause}); }}
+            draw(12, 26);
+        }}"
+    );
+    let sounds = "instrument HELD { sample { file: \"held.wav\" } }
+        music TUNE { speed: 60, track { instrument: HELD, volume: 9, notes: \"A4 -\" } }";
+    let files = Unsaved::from([
+        letters(256, ""),
+        ("src/sound.snd".into(), sounds.into()),
+        ("held.wav".into(), recording()),
+    ]);
+    let mut machine = machine(&source, &files, target);
+    for _ in 0..200 {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+    machine.picture().to_vec()
+}
+
+#[test]
+fn letters_drawn_in_late_frames_are_those_drawn_slowly() {
+    for target in [Target::MegaDrive, Target::Snes] {
+        let slow = page(target, 0, 2);
+        for pause in 0..10 {
+            let wrong = page(target, pause, 0)
+                .chunks(4)
+                .zip(slow.chunks(4))
+                .filter(|(a, b)| a != b)
+                .count();
+            assert_eq!(wrong, 0, "pixels with pause {pause} on {}", target.title());
+        }
     }
 }

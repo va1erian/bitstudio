@@ -258,3 +258,40 @@ fn every_button_of_the_example_plays_something() {
         }
     }
 }
+
+/// A frame that is late has its vertical interrupt in the middle of the program's work.
+#[test]
+fn a_blank_in_a_late_frame_changes_nothing_the_program_computes() {
+    // Many frames of long sums, in a program that plays a recording meanwhile.
+    let source = "let mut step: i32 = 0x1234_5678;
+        on start {
+            play_music(TUNE);
+            // Only a blank after the first frame may interrupt.
+            wait(1);
+            let mut wrong: u16 = 0;
+            for i in 0..30000 as u16 {
+                if step + 0x1111_1111 != 0x2345_6789 { wrong += 1; }
+            }
+            front.number(1, 1, wrong as i32, 5);
+            front.text(1, 3, \"DONE\");
+        }";
+    let files = Unsaved::from([
+        ("src/sound.snd".into(), INSTRUMENTS.as_bytes().to_vec()),
+        ("held.wav".into(), sine(Some(1000))),
+        ("shot.wav".into(), sine(None)),
+    ]);
+    let pictures = [Target::Pc, Target::MegaDrive, Target::Snes].map(|target| {
+        let mut machine = machine(source, &files, target);
+        for _ in 0..600 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        let width = machine.size().0 as usize;
+        let rows = machine.picture().chunks(width * 4).take(40);
+        rows.flat_map(|row| row[..256 * 4].chunks(4).map(|p| p[0] > 200))
+            .collect::<Vec<bool>>()
+    });
+    assert!(pictures[0].contains(&true), "it says what it found");
+    for (target, picture) in [Target::MegaDrive, Target::Snes].iter().zip(&pictures[1..]) {
+        assert!(picture == &pictures[0], "wrong on {}", target.title());
+    }
+}
