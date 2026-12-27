@@ -98,7 +98,7 @@ pub(super) fn pack(score: &Score, at: u16, ranges: &[Option<NoteRange>]) -> Resu
         let start = place(out)?;
         check(track, ranges)?;
         out.extend(style_bytes(track.style));
-        out.extend([track.volume * 4, track.speed]);
+        out.extend([(track.priority << 6) | (track.volume * 4), track.speed]);
         put_steps(out, &track.steps, &mut hits)?;
         out.push(END);
         Ok::<u16, String>(start)
@@ -134,7 +134,12 @@ fn check(track: &Track, ranges: &[Option<NoteRange>]) -> Result<(), String> {
         Step::Note(note) => struck(track.style, note),
         Step::Hit(style, note) => struck(style, note),
     });
-    if steps && !track.steps.is_empty() && track.volume < 16 && track.speed > 0 {
+    if steps
+        && !track.steps.is_empty()
+        && track.volume < 16
+        && track.priority < 4
+        && track.speed > 0
+    {
         Ok(())
     } else {
         Err("a track is malformed".into())

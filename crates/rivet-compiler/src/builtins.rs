@@ -280,6 +280,8 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "play", "(sound)"),
     flat("", "play_music", "(music)"),
     flat("", "stop_music", "()"),
+    flat("", "set_music_volume", "(volume: u8), 0 to 15"),
+    flat("", "set_effect_volume", "(volume: u8), 0 to 15"),
     word("", "log", "(value: i32)"),
     word("", "color", "(r, g, b) -> color"),
     flat(
@@ -415,6 +417,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "voice" => HalOp::Voice,
         "effect" => HalOp::Effect,
         "song" => HalOp::Song,
+        "volume" => HalOp::Volume,
         "log" => HalOp::Log,
         "letter" => HalOp::Letter,
         "transform" => HalOp::Transform,

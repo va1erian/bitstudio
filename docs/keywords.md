@@ -304,7 +304,7 @@ In code, `music` is the type of such a name.
 ## track
 
 One voice of a [`music`](#music). Its settings are those of a `sound`: `notes`, `instrument`,
-`volume`, `speed`, `decay`, `slide` and `vibrato`.
+`volume`, `speed`, `decay`, `slide` and `vibrato`. Only a `sound` has a `priority`.
 
 ## instrument
 

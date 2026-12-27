@@ -1058,6 +1058,17 @@ so none can be used twice, and the values of a sound's settings may be constant
 expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
 have names of their own.
 
+`set_music_volume(v)` and `set_effect_volume(v)` take a `u8` and are how loud the song and
+the effects are: 15, which both are at first, is as the sound file says, each step below
+is 2 dB (one step of `volume`) quieter, 0 is silent, and a number above 15 counts as 15.
+They hold for what sounds now and for what comes. No note is struck again, and the song
+and fades keep their time, so a note that fades is as far along when it is turned up as
+if it had never been turned down. A note that is too quiet to be heard goes on in
+silence, with one exception: on a Mega Drive a recording that begins while it is silent is
+left out, and has its sound again with its next note. (Its two recordings are shared, and
+a silent one would take one from a note that is heard.) The end of a note that was let go
+already keeps the volume it had.
+
 The sources are taken in one order, `main.rv` first and then the others by name, of
 both kinds. Instruments are numbered in that order, as the notes first use them,
 which makes no difference to how a program sounds. Each track loops on its own. A track has:
@@ -1074,6 +1085,14 @@ which makes no difference to how a program sounds. Each track loops on its own. 
   after a quarter of a second.
 
 The last three are the instrument's own unless the track says otherwise.
+
+A `sound` also has a `priority`, 0 to 3, which is 1 if left out. Two effects can sound at
+once, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
+share one voice, and those with only recordings have the other). A new effect takes a
+voice that is free. If none is, it replaces the one with the lowest priority that is not
+above its own; of two alike, the one that the last effect did not take. If all are above
+it, it is not played. So a tick with `priority: 0` in every frame cannot end a jingle.
+`priority` says nothing about songs, which have voices of their own.
 
 These instruments come with the language:
 

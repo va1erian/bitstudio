@@ -106,6 +106,12 @@ rt_song:
     tax
     lda.l song_places,x
     ldx #KIND_SONG
+    bra command
+
+; Turns voices down, as HAL0 says: see `HalOp::Volume`.
+rt_volume:
+    lda.b HAL0
+    ldx #KIND_VOLUME
 
 ; Sends the command X with the word A. The driver has taken the one before long
 ; ago, unless two come in a row: then this waits, for a millisecond or two if the

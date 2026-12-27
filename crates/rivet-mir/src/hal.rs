@@ -43,10 +43,12 @@ pub enum HalOp {
     /// left 4, right 8, A 16, B 32, C 64, Start 128.
     Pad,
     /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
-    /// The first volume above 0 strikes a note with an instrument of
+    /// The volume is in the lower half of its byte; the upper half is how many steps
+    /// quieter the game wants it, and a note that this makes silent is held all the
+    /// same. The first volume above 0 strikes a note with an instrument of
     /// [`Assets`](crate::assets::Assets); later ones change its pitch and volume, and not the
     /// instrument. Volume 0 lets the note go, and the other arguments then mean
-    /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
+    /// nothing. Pitch: MIDI note times 16. Not on machines
     /// where [`Target::plays_scores`].
     Voice,
     /// `(value I32)`: prints to the developer console on PC and PlayStation; nothing
@@ -90,6 +92,11 @@ pub enum HalOp {
     /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
     /// [`Target::plays_scores`].
     Song,
+    /// `(what U16)`: turns voices down. The lower byte is by how many steps of 2 dB
+    /// (0..=15, at which nothing is heard), the upper the first of the voices: 0 for
+    /// the four of the song, 4 for the two of the effects. It holds for what sounds
+    /// and what comes. Only where [`Target::plays_scores`].
+    Volume,
     /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
     /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
     ReadSave,
@@ -190,7 +197,7 @@ impl HalOp {
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
-            HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
+            HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
             HalOp::WriteSave => &[Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
@@ -222,7 +229,7 @@ impl HalOp {
             | HalOp::Fog
             | HalOp::Picture => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
-            HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            HalOp::Effect | HalOp::Song | HalOp::Volume => flat && target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),
             _ => flat,
         }

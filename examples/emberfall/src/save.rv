@@ -94,6 +94,8 @@ fn record() {
     den.won = save.word(den.won).max(0);
     den.lost = save.word(den.lost).max(0);
     record_cast();
+    // Last of all, as older saves do not have them.
+    record_options();
 }
 
 // Who does what at the ball. Whoever is left over goes to the safe.
@@ -163,6 +165,7 @@ fn recall(slot: u8) -> bool {
     if !save.open(slot, SAVE_VERSION) { return false; }
     record();
     save.end();
+    set_volumes();
     true
 }
 

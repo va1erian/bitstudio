@@ -432,6 +432,8 @@ impl Bot {
     pub fn train(&mut self) {
         while self.state.can_rise >= 0 {
             self.tap(Button::Start);
+            // The last line but one.
+            self.tap(Button::Up);
             self.tap(Button::Up);
             self.tap(Button::A);
             // The hand is at the first who can.

@@ -39,6 +39,7 @@ impl Gen<'_> {
             HalOp::Pad => "rt_pad",
             HalOp::Effect => "rt_effect",
             HalOp::Song => "rt_song",
+            HalOp::Volume => "rt_volume",
             HalOp::DrawLetter => "rt_draw_letter",
             HalOp::ClearCanvas => "rt_clear_canvas",
             HalOp::CanvasEdge => "rt_canvas_edge",

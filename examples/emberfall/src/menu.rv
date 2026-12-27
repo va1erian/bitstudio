@@ -3,7 +3,7 @@
 // The menu fills the screen, so that its many letters can have the tiles of the
 // area. Below it is the camp.
 
-let MENU_LINES: [text; 5] = ["Items", "Magic", "Equip", "Notes", "Train"];
+let MENU_LINES: [text; 6] = ["Items", "Magic", "Equip", "Notes", "Train", "Options"];
 
 fn open_menu() {
     if siege.on { say("Not now."); return; }
@@ -18,14 +18,14 @@ fn open_menu() {
             lights_on();
         }
         picked_with_c = false;
-        line = pick(LEFT + 1, 1, 5, line);
+        line = pick(LEFT + 1, 1, MENU_LINES.len() as i16, line);
         if picked_with_c && line >= 0 {
             // C, which opens the menu, also closes it when there is nothing to talk about.
             if next_talk() < 0 { break; }
             talk_at_fire();
             continue;
         }
-        if line == 3 { menu_notes(); } else if line > 0 { menu_of_hero(line); }
+        if line == 3 { menu_notes(); } else if line == 5 { menu_options(); } else if line > 0 { menu_of_hero(line); }
         if line == 0 && menu_items() { line = -1; }
     }
     leave_menu();
@@ -59,16 +59,17 @@ fn leave_menu() {
 }
 
 fn draw_menu() {
-    window(LEFT, 0, 10, 11);
-    for i in 0..5 { label(LEFT + 3, 1 + i * LINE, if i == 4 && can_rise(who_would(4)) { "Train!" } else { MENU_LINES[i] }); }
-    window(LEFT, 11, 10, 3);
-    label(LEFT + 1, 12, "Gold");
-    tally(LEFT + 4, 12, party.gold, 5);
+    window(LEFT, 0, 10, high(MENU_LINES.len() as i16));
+    for i in 0..MENU_LINES.len() as i16 { label(LEFT + 3, 1 + i * LINE, if i == 4 && can_rise(who_would(4)) { "Train!" } else { MENU_LINES[i] }); }
     draw_summaries();
-    draw_talk_sign();
+    draw_signs();
 }
 
-fn draw_talk_sign() {
+// On the picture of the camp: what C does, and the gold.
+fn draw_signs() {
+    window(LEFT + 22, 25, 10, 3);
+    label(LEFT + 23, 26, "Gold");
+    tally(LEFT + 26, 26, party.gold, 5);
     if next_talk() >= 0 {
         window(LEFT, 25, 8, 3);
         label(LEFT + 1, 26, to_talk());
@@ -328,7 +329,7 @@ fn menu_magic(user: i16) {
         if choice < 0 { return; }
         menu_spell(user, ALL_SPELLS[choice]);
         // A message may have stood there.
-        draw_talk_sign();
+        draw_signs();
     }
 }
 

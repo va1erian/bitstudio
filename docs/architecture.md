@@ -378,7 +378,7 @@ its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say w
 play, and that is all the program does. The console sends them to the sound processor
 when it starts, with a driver: `runtime/driver.s` and `voice.s`. The driver steps
 through the tracks by a timer of its own, 60.11 times a second, fades, slides and
-swings notes, chooses the voice of an effect, and writes the DSP. Of the steps in
+swings notes, chooses the voice of an effect, turns the voices down as the console says, and writes the DSP. Of the steps in
 which nothing new happens, holds and the rests behind a rest, its copy of a track has
 only the number: one byte for up to 16, which no note has (`spc/score.rs`). So music keeps its
 tempo however long a frame takes. A command is four bytes in the ports, one of them a
@@ -387,6 +387,15 @@ the command before. `spc/tests.rs` runs the driver on an emulated sound processo
 compares all voices after every tick with what `prelude/sound.rv` plays. A step is a
 byte, and so are up to 11 rests or 12 holds that follow each other (`spc/score.rs`):
 that takes a third off the songs of Emberfall, and leaves room for better recordings.
+
+**Priorities and volumes.** `play` picks a voice by what each holds: nothing, or an effect
+of a `priority`, which the table of notes keeps above the instrument of its track (in the
+driver's copy above the volume). `set_music_volume` and `set_effect_volume` reach
+`hal::voice` as the steps quieter in the upper half of its volume byte, so that a note
+made silent is still held, and reach the sound processor as `Volume`. A Mega Drive takes
+silence as the level 127 on FM, the attenuation 15 on the PSG and page 0 of a sample's
+volumes; a recording that is struck silent does not take the Z80's sample or drum
+(`runtime/sample.s`).
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
 library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
