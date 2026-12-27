@@ -27,6 +27,24 @@ pub(super) fn unread(size: (u32, u32), problem: &str, loaded: bool) -> Vec<u8> {
     picture(size, &text)
 }
 
+/// Says that a save failed during play.
+pub(super) fn unsaved(size: (u32, u32), problem: &str) -> Vec<u8> {
+    let text = format!(
+        "Your game could not be saved.\n\nPress Enter (Start) to play on. What you \
+         do is not kept until a save works.\n\n{problem}"
+    );
+    picture(size, &text)
+}
+
+/// Says that the last save failed as the window was closing.
+pub(super) fn leaving(size: (u32, u32), problem: &str) -> Vec<u8> {
+    let text = format!(
+        "Your game could not be saved.\n\nClose the window again (Escape) to try \
+         once more and leave, saved or not.\n\n{problem}"
+    );
+    picture(size, &text)
+}
+
 /// An RGBA picture of `size` with `text` written on it in the built-in font.
 /// Text that does not fit is cut off at the bottom.
 fn picture(size: (u32, u32), text: &str) -> Vec<u8> {
