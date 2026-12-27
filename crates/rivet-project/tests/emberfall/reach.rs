@@ -177,6 +177,32 @@ impl<'a> Walk<'a> {
         seen
     }
 
+    /// A cell where one can stop and from which no way leads out again, if there is one. Only
+    /// ice carries somebody where they cannot go back.
+    fn trap(&self, start: Cell) -> Option<Cell> {
+        if !self.map.kinds.values().any(|kind| *kind == ICE) {
+            return None;
+        }
+        let mut inside = self.stops(start);
+        let mut out: HashSet<Cell> = inside.intersection(&self.ends).copied().collect();
+        if out.is_empty() {
+            return None;
+        }
+        inside.retain(|cell| !out.contains(cell));
+        loop {
+            let leads_out = |cell: &Cell| {
+                let mut ends = STEPS.iter().filter_map(|way| self.step(*cell, *way));
+                ends.any(|end| out.contains(&end))
+            };
+            let more: Vec<Cell> = inside.iter().copied().filter(leads_out).collect();
+            if more.is_empty() {
+                return inside.into_iter().next();
+            }
+            inside.retain(|cell| !more.contains(cell));
+            out.extend(more);
+        }
+    }
+
     /// Whether somebody who can stop at `stops` can look at something, over a counter too.
     fn can_talk(&self, stops: &HashSet<Cell>, rect: Rect) -> bool {
         let from = stops.iter().filter(|cell| !self.ends.contains(cell));
@@ -332,6 +358,8 @@ fn out_of_reach(map: &Map, scene: &Scene, from: &[Cell], stage: &str) -> HashSet
             "{}, {stage}: something is at {start:?}",
             map.name
         );
+        let trap = walk.trap(*start);
+        assert_eq!(trap, None, "{}, {stage}: no way back", map.name);
         let mut found = walk.missing(*start);
         found.retain(|(_, row, ..)| {
             map.name != "tower" || (*row < BELOW_THE_LIFT) == (start.1 < BELOW_THE_LIFT)
