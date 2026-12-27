@@ -1,14 +1,13 @@
 //! The machine being played: its steps, its sound and why it stopped.
 
 use super::message;
+use super::notice::{About, Notice};
 use crate::audio::Audio;
-use crate::{Button, Machine, MachineError, Pad, SaveFile};
+use crate::{Machine, MachineError, Pad, SaveFile};
 
-/// A screen that stays until Start has been pressed and let go.
-struct Notice {
-    picture: Vec<u8>,
-    pressed: bool,
-}
+/// How many frames have to pass after a failed save before another is shown, so
+/// that a game which saves all the time can still be played.
+pub(super) const QUIET_FRAMES: u32 = 60;
 
 /// A machine and what becomes of its output, independent of any window.
 pub(super) struct Game {
@@ -16,8 +15,14 @@ pub(super) struct Game {
     sound: Option<Audio>,
     samples: Vec<[f32; 2]>,
     saves: Option<SaveFile>,
-    /// What the player is to read before the game begins.
+    /// What the player is to read before the game goes on.
     notice: Option<Notice>,
+    /// Why the last save was not written, while none has worked since.
+    unsaved: Option<String>,
+    /// The frames until a failed save is shown again.
+    quiet: u32,
+    /// The last save has been written: closing has nothing left to do.
+    closed: bool,
     /// Why the machine stopped, and the picture that says so.
     stopped: Option<(MachineError, Vec<u8>)>,
 }
@@ -35,10 +40,7 @@ impl Game {
         }
         let notice = found.problem.map(|problem| {
             eprintln!("{problem}");
-            Notice {
-                picture: message::unread(machine.size(), &problem, found.saved.is_some()),
-                pressed: false,
-            }
+            Notice::unread(machine.size(), &problem, found.saved.is_some())
         });
         Game {
             machine,
@@ -46,6 +48,9 @@ impl Game {
             samples: Vec::new(),
             saves,
             notice,
+            unsaved: None,
+            quiet: 0,
+            closed: false,
             stopped: None,
         }
     }
@@ -69,9 +74,14 @@ impl Game {
             sound.push(&self.samples);
         }
         self.samples.clear();
+        self.quiet = self.quiet.saturating_sub(1);
         self.keep_save();
         let error = outcome.err()?;
-        let shown = message::stopped(self.machine.size(), &error.to_string());
+        let mut why = error.to_string();
+        if let Some(problem) = &self.unsaved {
+            why = format!("{why}\n\nThe game is not saved: {problem}");
+        }
+        let shown = message::stopped(self.machine.size(), &why);
         Some(&self.stopped.insert((error, shown)).0)
     }
 
@@ -81,11 +91,8 @@ impl Game {
         let Some(notice) = &mut self.notice else {
             return false;
         };
-        let held = pads.iter().any(|pad| pad.held(Button::Start));
-        if notice.pressed && !held {
+        if notice.answered(pads) {
             self.notice = None;
-        } else {
-            notice.pressed |= held;
         }
         true
     }
@@ -96,12 +103,24 @@ impl Game {
     }
 
     fn keep_save(&mut self) {
-        let saved = self.machine.take_save();
-        if let Some(saves) = &mut self.saves
-            && let Err(problem) = saves.keep(saved)
-        {
-            eprintln!("{problem}");
+        let Some(saved) = self.machine.take_save() else {
+            return;
+        };
+        let Some(saves) = &mut self.saves else {
+            return;
+        };
+        let Err(problem) = saves.keep(Some(saved)) else {
+            self.unsaved = None;
+            // The next failure is news again.
+            self.quiet = 0;
+            return;
+        };
+        eprintln!("{problem}");
+        if self.quiet == 0 {
+            self.notice = Some(Notice::unsaved(self.machine.size(), &problem));
         }
+        self.quiet = QUIET_FRAMES;
+        self.unsaved = Some(problem);
     }
 
     /// Starts the program again; a stopped machine stays stopped.
@@ -111,29 +130,57 @@ impl Game {
         }
     }
 
-    /// The machine's picture, or the one saying why it stopped.
+    /// The machine's picture, or the one with what the player has to read.
     pub(super) fn picture(&self) -> &[u8] {
         match (&self.stopped, &self.notice) {
+            // Closing has its own to say, also about a machine that has stopped.
+            (_, Some(notice)) if notice.about() == About::Leaving => notice.picture(),
             (Some((_, message)), _) => message,
-            (None, Some(notice)) => &notice.picture,
+            (None, Some(notice)) => notice.picture(),
             (None, None) => self.machine.picture(),
         }
     }
 
+    /// Asked to close the window: whether it may. It stays open once, to say
+    /// that the last save failed.
+    pub(super) fn leave(&mut self) -> bool {
+        let told = self.about() == Some(About::Leaving);
+        if told && !self.notice.as_ref().is_some_and(Notice::seen) {
+            return false;
+        }
+        let Err(problem) = self.close() else {
+            return true;
+        };
+        if !told {
+            self.notice = Some(Notice::leaving(self.machine.size(), &problem));
+        }
+        told
+    }
+
+    fn about(&self) -> Option<About> {
+        self.notice.as_ref().map(Notice::about)
+    }
+
     /// Ends the game: writes what it saved last, which some machines hand over only
     /// when they are reset.
-    pub(super) fn close(&mut self) {
+    ///
+    /// # Errors
+    ///
+    /// When that cannot be written, for people.
+    pub(super) fn close(&mut self) -> Result<(), String> {
         // A game that never began has saved nothing, whatever its machine says.
-        if self.notice.is_some() {
-            return;
+        if self.closed || self.about() == Some(About::Unread) {
+            return Ok(());
         }
         self.machine.reset();
         let saved = self.machine.take_save();
-        if let Some(saves) = &mut self.saves
-            && let Err(problem) = saves.finish(saved)
-        {
-            eprintln!("{problem}");
+        if let Some(saves) = &mut self.saves {
+            saves
+                .finish(saved)
+                .inspect_err(|problem| eprintln!("{problem}"))?;
         }
+        self.closed = true;
+        Ok(())
     }
 
     /// The machine's failure, if it had one.
@@ -145,6 +192,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Button;
 
     /// Counts its starts in what it saves, and like an emulator hands that over late.
     struct Counter {
@@ -194,7 +242,7 @@ mod tests {
             let saves = Some(SaveFile::at(&path));
             let mut game = Game::new(Box::new(machine), None, saves);
             game.step([Pad::default(); 2]);
-            game.close();
+            assert!(game.leave());
             assert_eq!(game.into_result(), Ok(()));
             assert_eq!(std::fs::read(&path).unwrap(), [runs]);
         }
@@ -223,7 +271,7 @@ mod tests {
         // Closed at the notice, nothing is written or even tried.
         let mut game = Game::new(counter(), None, Some(SaveFile::at(&path)));
         assert!(game.shows_message());
-        game.close();
+        assert!(game.leave());
         assert!(path.is_dir());
 
         let mut game = Game::new(counter(), None, Some(SaveFile::at(&path)));
@@ -236,7 +284,7 @@ mod tests {
         game.step(released);
         assert!(!game.shows_message());
         game.step(released);
-        game.close();
+        assert_eq!(game.close(), Ok(()));
         assert_eq!(std::fs::read(&path).unwrap(), [1]);
         std::fs::remove_file(&path).unwrap();
     }
