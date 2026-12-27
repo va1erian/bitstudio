@@ -176,7 +176,8 @@ fn play(clip: &Clip, from: usize, aloud: bool, shared: &Shared, notify: &dyn Fn(
             // What waits is played, and fades into silence.
             let next = source.chunk(given, CHUNK);
             audio.push(&faded(&next, &next, 0.0));
-            thread::sleep(QUEUE + STEP);
+            let handed = given + next.len();
+            thread::sleep(until_heard(handed).saturating_sub(start.elapsed()));
         }
         return;
     }
@@ -184,6 +185,13 @@ fn play(clip: &Clip, from: usize, aloud: bool, shared: &Shared, notify: &dyn Fn(
     thread::sleep(QUEUE);
     shared.over.store(true, Ordering::Release);
     shared.tell(notify);
+}
+
+/// When, counted from the start, the device is through with the first `handed`
+/// samples: they come after the silence that the queue starts with. A [`STEP`]
+/// more, as the device takes them in blocks.
+fn until_heard(handed: usize) -> Duration {
+    Duration::from_secs_f64(handed as f64 / f64::from(SAMPLE_RATE)) + QUEUE + STEP
 }
 
 #[cfg(test)]
@@ -218,6 +226,14 @@ mod tests {
         assert_eq!((source.length, source.place(0)), (40, 60));
         assert!((source.chunk(20, 1)[0][0] - 0.5).abs() < 0.01);
         assert_eq!(Source::new(&clip, 500).length, 0);
+    }
+
+    #[test]
+    fn the_stream_outlasts_what_it_was_handed() {
+        // What is ahead of the listener when it is stopped after half a second.
+        let handed = SAMPLE_RATE as usize / 2 + 2 * CHUNK;
+        let left = until_heard(handed) - Duration::from_millis(500);
+        assert!(left >= QUEUE + 2 * STEP, "{left:?}");
     }
 
     #[test]
