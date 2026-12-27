@@ -176,3 +176,43 @@ fn each_of_them_stays_where_they_are_needed() {
     assert_eq!(bot.state.area, Area::GateRoad);
     bot.visit(CAPTAIN);
 }
+
+/// Whoever is saved while only one of the three is awake goes on as that one.
+#[test]
+fn each_of_them_can_be_saved_alone() {
+    let saved = |alone: i32, crystal: i32, flags: &str| {
+        in_the_night(&format!(
+            "set(Flag::FiresOut); set(Flag::CameHome); {flags} alone = {alone}; crystal = {crystal};
+            keep(1, {crystal}); alone = -1; crystal = 0; flags[Flag::FiresOut as i16] = false;
+            recall(1); go_on();"
+        ))
+    };
+    let mut bran = saved(0, 0, "set(Flag::GateHeld);");
+    assert!(matches!(bran.state.area, Area::House(_)));
+    bran.act_at(BEFORE_THE_KING, Button::Left);
+    passes(&bran, "ClothOff");
+    let mut lyra = saved(1, 4, "set(Flag::GateHeld); set(Flag::ClothOff);");
+    assert_eq!(lyra.state.area, Area::Castle);
+    read_the_page(&mut lyra);
+    let mut finn = saved(
+        2,
+        3,
+        "set(Flag::GateHeld); set(Flag::ClothOff); set(Flag::ContractRead);",
+    );
+    assert_eq!(finn.state.area, Area::Mountains);
+    knock(&mut finn);
+}
+
+/// After a lost fight on the way home they wake at the last fire, and can go on.
+#[test]
+fn whoever_falls_that_night_wakes_at_the_last_fire() {
+    let mut bot = in_the_night(
+        "set(Flag::FiresOut); set(Flag::PageTorn); set(Flag::KilnLit);
+        enter_area(Area::TollBridge, 34, 12, Dir::Left); lights_on();
+        for i in 0..3 { hero.hp[i] = 1; }
+        if !fight(Group::Ashes) { fall_asleep(); }",
+    );
+    assert!(bot.is_at(KILN), "{:?}", bot.state);
+    bot.act_at(BOWL, Button::Up);
+    come_home(&mut bot);
+}
