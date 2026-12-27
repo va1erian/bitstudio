@@ -1,6 +1,8 @@
 //! Meshes are drawn by a program on the PC and by the chips of the PlayStation. Both
 //! show the same.
 
+use std::path::Path;
+
 use crate::common::machine;
 use rivet_machine::{Button, Pad};
 use rivet_project::{MANIFEST, Target, Unsaved};
@@ -50,11 +52,28 @@ const FILES: [(&str, &str); 5] = [
     ),
 ];
 
+/// What is in the example of a yard, whose meshes and boards are for a game.
+const YARD: [&str; 8] = [
+    "models/ground.mesh",
+    "models/walls.mesh",
+    "models/gem.obj",
+    "models/gem.mtl",
+    "gfx/grass.png",
+    "gfx/wall.png",
+    "gfx/tree.png",
+    "gfx/wisp.png",
+];
+
 fn files() -> Unsaved {
     let wood = include_bytes!("../../../../examples/crate/gfx/wood.png");
     let texts = FILES.map(|(path, text)| (path.into(), text.into()));
     let mut files = Unsaved::from(texts);
     files.insert("gfx/wood.png".into(), wood.to_vec());
+    let yard = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/yard");
+    for path in YARD {
+        let bytes = std::fs::read(yard.join(path)).expect("it is in the example");
+        files.insert(path.into(), bytes);
+    }
     files
 }
 
@@ -84,8 +103,12 @@ fn picture(source: &str, target: Target) -> Pixels {
 /// corners is exactly half way, so that a few may differ. It also mixes colours before it
 /// dithers them, which gives a shade beside the right one (`docs/ps1-hardware.md`).
 fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
-    let source = scene(setup, draw);
-    let [pc, console] = Target::SPACE.map(|target| picture(&source, target));
+    compared(pixels, &scene(setup, draw))
+}
+
+/// The same for a whole program.
+fn compared(pixels: usize, source: &str) -> Pixels {
+    let [pc, console] = Target::SPACE.map(|target| picture(source, target));
     let differ = |at: &usize| {
         let parts = pc[*at].iter().zip(console[*at]);
         parts.into_iter().any(|(a, b)| a.abs_diff(b) > ONE_STEP)
@@ -95,7 +118,7 @@ fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
     let count = wrong.len();
     assert!(
         count <= pixels,
-        "{count} differ, the first {first:?}: {draw}"
+        "{count} differ, the first {first:?}: {source}"
     );
     pc
 }
@@ -186,6 +209,31 @@ fn fog_takes_what_is_far_away() {
     let shown = same_but_for(1000, setup, draw);
     // The far wall is all gone, and what is above it was never there.
     assert_eq!(shown[60 * 320 + 120], shown[5 * 320 + 160]);
+}
+
+#[test]
+fn boards_stand_on_the_ground_and_face_the_camera() {
+    for (at, yaw, pitch) in [("0.0, 1.5, -2.0", 0, 0), ("-6.5, 2.5, 1.0", 8000, 2500)] {
+        let source = format!(
+            "let GROUND = mesh(\"models/ground.mesh\"); let WALLS = mesh(\"models/walls.mesh\");
+             let GEM = mesh(\"models/gem.obj\"); let TREE = texture(\"gfx/tree.png\");
+             let WISP = texture(\"gfx/wisp.png\", 16, 16);
+             on start {{
+                 screen.backdrop(color(88, 80, 112)); space.fog(3.0, 15.0);
+                 camera.at = vec({at}); camera.yaw = {yaw}; camera.pitch = {pitch};
+                 spawn(Pos {{ }}, Model {{ mesh: GROUND, behind: 3.0 }});
+                 spawn(Pos {{ }}, Model {{ mesh: WALLS }});
+                 spawn(Pos {{ at: vec(0.7, 0.8, 1.0) }}, Turn {{ yaw: 3000 }}, Model {{ mesh: GEM }});
+                 spawn(Pos {{ at: vec(-2.0, 0.0, 3.5) }}, Board {{ texture: TREE, size: 3.3 }});
+                 for i in 0..5 {{
+                     spawn(Pos {{ at: vec(i as fix - 2.0, 1.0, 2.0) }},
+                         Board {{ texture: WISP, frame: i as u8, size: 0.7 }});
+                 }}
+             }}"
+        );
+        // Feet are not under the grass, nor heads behind the fog.
+        assert!(lit(&compared(700, &source)) == 320 * 240);
+    }
 }
 
 #[test]

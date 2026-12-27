@@ -37,6 +37,11 @@ and a scroll for each line of the picture.*
 *[Crate](examples/crate), the first [3D project](docs/language.md#3d-projects), on the PC
 and the PlayStation.*
 
+![A walled yard with trees in the fog, on the PC and the PlayStation](docs/images/yard.png)
+
+*[The Yard at Dusk](examples/yard), a 3D game to walk around in: gems push the fog back, and
+wisps take your light. On the PC and the PlayStation.*
+
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
 
@@ -76,8 +81,10 @@ system fall {
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
-- **3D projects** for the **PlayStation** and the PC have begun: textured and
-  lit meshes, text and pads. The [plan](docs/rivet3d-plan.md) says what comes next.
+- **3D projects** for the **PlayStation** and the PC: textured and lit meshes, flat
+  pictures that face the camera, fog, and models from Blender or Blockbench. The
+  [guide](docs/guide/first-3d-game.md) builds a first game, and the
+  [plan](docs/rivet3d-plan.md) says what comes next.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
 

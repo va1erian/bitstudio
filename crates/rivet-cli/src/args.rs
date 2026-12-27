@@ -8,7 +8,7 @@ use std::str::FromStr;
 pub const USAGE: &str = "\
 rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and the PC
 
-  rivet new <folder> [--title <title>] [--template starter|empty]
+  rivet new <folder> [--title <title>] [--template starter|empty|walk]
   rivet check [folder]
   rivet build [folder] [--target <id>]... [--export] [--web]
   rivet size  [folder] [--target <id>]...
