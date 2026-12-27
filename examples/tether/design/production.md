@@ -55,12 +55,10 @@ heavy but can wait takes turns with the cable. If a room is over the limit all t
 | nothing: a number that changes | water, thin air, the pull, wind, the tower that leans, the short cable, lamps |
 | nothing new: counting the bends that are there | drums |
 | one thing that moves on a line | crates, gates, trolleys, kites, counterweights |
-| a corner that can go away | rotten beams, loose roofs |
+| a solid thing that can go away | rotten beams, loose roofs |
 | a new piece of the cable | the bowstring, the snare, what is hooked carries one along, the second hand |
 
-Only the last two rows need new mathematics. When a beam breaks, its corners have to leave the sorted list, a cable that
-is bent around them has to come off, and a hook in them has to slip; otherwise the cable bends around air, which `check.rv`
-reports. A roof that rises is a thing that moves and not a cell.
+Only the last row needs new mathematics. What breaks or rises is [no cell](#the-rooms), so the cable never bends around it and no corner has to go.
 
 **Things forget.** What is `near` goes 64 pixels outside of the picture and is made anew at its first place. So where a crate or a gate stands
 is kept in an array of the section and not in the entity, and `entities = 24` has to grow with care.
@@ -142,9 +140,8 @@ another game.
 
 ### The rooms
 
-Eight are [in the game](../README.md#rooms-without-pictures), behind C on the title. A search over buttons found a way
-through seven of them. It did not find the shot over the bowstring's gap by itself: that one is aimed by
-hand, and the search went on from there. So they **can be done**, which says nothing yet about whether they are **fun**. That takes people.
+All nineteen are [in the game](../README.md#rooms-without-pictures), behind C on the title. A search over buttons found a way
+through them. Two were helped by hand: the shot over the bowstring's gap, and the snare, which the search did without a knot. So they **can be done**, which says nothing yet about whether they are **fun**. That takes people.
 
 | Room | Seconds it takes with buttons that were searched for | Worst frame, Mega Drive | Super Nintendo |
 |---|---|---|---|
@@ -156,6 +153,17 @@ hand, and the search went on from there. So they **can be done**, which says not
 | Kites | 5 | 64% | 70% |
 | The shaft | 17 | 65% | 73% |
 | Lamps | 6 | 71% | 57% |
+| Crates | 19 | 64% | 68% |
+| The tide | 6 | 63% | 60% |
+| The snare | 13 | 56% | 58% |
+| Rotten beams | 5 | 65% | 68% |
+| The drum | 10 | 60% | 55% |
+| Counterweights | 5 | 50% | 51% |
+| The short cable | 12 | 53% | 55% |
+| Loose roofs | 9 | 54% | 56% |
+| The pull | 8 | 43% | 45% |
+| Thin air | 16 | 55% | 52% |
+| The race | 10 | 58% | 59% |
 
 No frame is late. All of them stay under 75%, but without drones, without a stage of several colours and without music that is
 as full as the city's: a real section has less left than this table says.
@@ -173,6 +181,14 @@ What making them has shown:
 - **A row of a tall section is mostly there already.** It takes the place of the one 32 rows away, and only cells that differ are
   drawn. That brought the worst frame of the shaft from 77% to 73%.
 
+- **What moves or breaks is a block and no cell.** Crates, gates, counterweights, roofs and rotten beams are one list of
+  solid boxes, which the feet, the hook and the knot meet in the same way, and a few lines for what each does. No cable bends around
+  one, so no corner has to leave the list when one breaks. The new mathematics that the table above expected is not needed.
+- **The drill has to come to the post,** or a line tied there trips nobody. The search got through all the same, with a tight cable in the hand, and only
+  playing it as it is meant showed the fault.
+- **The sea is painted a row at a time.** Two in one frame took 83% on a Super Nintendo.
+- **Splice runs as fast as the robot.** The search beats a faster one, but a person takes twice as long as the search.
+
 ### What a person said
 
 The first person to play them, on a controller, liked all but the first two, and **the bowstring best.**
@@ -184,8 +200,7 @@ The first person to play them, on a controller, liked all but the first two, and
 
 That person knows by now that there is something to find, so the last swing also needs somebody who does not.
 
-**Not tried yet,** and next: crates and gates that are pulled, tide and buoy, the snare
-with walkers, rotten beams, drums, counterweights, the short cable, loose roofs, the pull, thin air over a shaft, and the race.
+**Not tried by anybody yet:** the eleven rooms from the crates on. The question is the same for each: would one like to meet it again?
 
 ### The first time by a person
 
@@ -232,7 +247,7 @@ Each step ends with a game that can be played from its start to a real end.
 |---|---|---|
 | **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down), and [the first time](#the-first-time-by-a-person) too |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start | today's level plays on the new grid, with 25% to spare on all machines. [It does](#where-the-time-went) |
-| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [Eight rooms](#the-rooms) are there. Five ideas [stay](#what-a-person-said), and two were changed and wait to be tried again |
+| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [All nineteen rooms](#the-rooms) are there. Five ideas [stay](#what-a-person-said), two were changed and wait to be tried again, and eleven wait for the first time |
 | **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
 | **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through |
 | **5. World 2** | as good as the game is going to be, boss, song and scene included | its cost is known, and the plan is corrected |
@@ -262,9 +277,10 @@ No file reaches 500 lines.
 | `tied.rv` | a tied line: bowstring, snare, anchor |
 | `ground.rv` | what a cell does; the corners |
 | `world.rv`, `tall.rv` | drawing what comes into sight, sideways and upwards |
-| `air.rv` | gravity, wind, tide and pull: the numbers of the moment |
-| `pulled.rv`, `rides.rv` | crates, gates, weights, drums; trolleys and kites |
-| `walkers.rv`, `splice.rv` | drones and drills; the other robot |
+| `air.rv`, `tide.rv` | gravity, wind and pull: the numbers of the moment; the sea |
+| `blocks.rv`, `kinds.rv`, `drum.rv` | what is solid and moves: crates, gates, counterweights, roofs, rotten beams; the drum |
+| `rides.rv` | trolleys, kites, lamps, and the hold in a block |
+| `walkers.rv`, `race.rv`, `splice.rv` | drills; the race; the other robot |
 | `boss_*.rv` | one each |
 | `levels.rv` | the 20 levels: their sections, songs, pars and lines |
 | `scenes.rv`, `calls.rv` | the pictures between worlds; the beacons |
