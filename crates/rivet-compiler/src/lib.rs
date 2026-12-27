@@ -16,6 +16,7 @@ mod fold;
 mod functions;
 mod inline;
 mod instruments;
+mod limits;
 mod listing;
 mod lower;
 mod maps;

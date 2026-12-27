@@ -111,7 +111,7 @@ pub fn load<'a>(
         match asset {
             Pending::Tiles(asset, id) => {
                 let set = packed.tile_sets.get(id.0);
-                let symbol = tiles_symbol(cx, set);
+                let symbol = tiles_symbol(cx, set, &asset.variable.name);
                 // Without a place, which was reported, its type is unknown.
                 if let (Some(_), Symbol::Value(ty, _)) = (set, symbol) {
                     let _ = asset.typed(cx, ty);
@@ -144,7 +144,7 @@ pub fn load<'a>(
 
 /// What the name of a tile sheet means: its first cell, from which a program
 /// may count, or where its cells begin in the table of cells.
-fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>) -> Symbol {
+fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>, name: &Name) -> Symbol {
     let Some(set) = set else {
         return Symbol::Value(Type::Tile, 0);
     };
@@ -155,6 +155,7 @@ fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>) -> Symbol {
     let pool = &mut cx.tables[cx.pools.cells.index()].data;
     let at = pool.len() as i32;
     pool.extend(set.cells.iter().map(|&cell| i32::from(cell)));
+    cx.filled(cx.pools.cells, name.span);
     Symbol::Value(Type::Sheet, at)
 }
 
@@ -196,7 +197,7 @@ fn declare<'a>(
         }
         "map" => {
             let _ = asset.typed(cx, Type::Map);
-            let at = asset.file(cx).and_then(|path| map(cx, files, &path));
+            let at = asset.file(cx).and_then(|path| map(cx, files, name, &path));
             cx.declare(name, Symbol::Value(Type::Map, at.unwrap_or(0)));
         }
         _ => {}
@@ -344,7 +345,7 @@ fn sprite(
 }
 
 /// Adds a map to the tables of maps, places and blocks; see `maps.rs`.
-fn map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<i32> {
+fn map(cx: &mut Context<'_>, files: &dyn Files, name: &Name, path: &Name) -> Checked<i32> {
     let bytes = read(cx, files, path)?;
     let text = String::from_utf8_lossy(&bytes);
     let map = asset_result(cx, path.span, Map::parse(&text))?;
@@ -355,5 +356,8 @@ fn map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<i32> {
     let at = maps::pack(&map, &mut cx.tables[headers].data, &mut used, &mut known);
     cx.tables[places].data = used;
     cx.tables[blocks].data = known;
+    for table in tables {
+        cx.filled(table, name.span);
+    }
     Ok(at as i32)
 }

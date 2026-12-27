@@ -197,6 +197,7 @@ fn store(cx: &mut Context<'_>, span: Span, kind: Kind, lines: Vec<u16>) -> Check
     let table = &mut cx.tables[cx.pools.rasters.index()].data;
     let at = table.len() as i32;
     table.extend(words.into_iter().map(i32::from));
+    cx.filled(cx.pools.rasters, span);
     cx.raster.made.insert(key, at);
     Ok(at)
 }

@@ -1,7 +1,7 @@
 //! The file a host keeps a game's saved memory in.
 
 use std::fs::File;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -180,18 +180,12 @@ fn set_aside(path: &Path) -> io::Result<()> {
     copied
 }
 
-/// Writes a file whole or not at all: the old one stays until the new one is there.
+/// Saves into `path`, making its folder.
 fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let new = path.with_extension("sav.new");
-    let mut file = File::create(&new)?;
-    file.write_all(bytes)?;
-    // Else a power cut can leave the new name with nothing in it.
-    file.sync_all()?;
-    drop(file);
-    std::fs::rename(&new, path)
+    rivet_files::replace(path, bytes)
 }
 
 /// Where programs keep the data of the user.

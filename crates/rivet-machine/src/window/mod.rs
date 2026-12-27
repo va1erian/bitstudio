@@ -4,7 +4,8 @@
 //! 1/2/3. Keys are taken by their place on a US keyboard, so they stay
 //! together on every layout. F2 switches the look of a cathode ray tube, F3
 //! enlarging by whole factors only, F11 borderless fullscreen; F5 resets and
-//! Escape quits. Setting `RIVET_AUTOCLOSE_MS` closes the window by itself
+//! Escape quits. Game controllers play too, as [`crate::gamepad`] says.
+//! Setting `RIVET_AUTOCLOSE_MS` closes the window by itself
 //! after that long, for smoke tests, and opens it without taking the focus.
 //!
 //! A machine that fails leaves the window open with the reason on it.

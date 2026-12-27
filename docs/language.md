@@ -126,7 +126,8 @@ match power {
 ```
 
 An arm is an expression, a block, or one short statement such as an assignment
-or `return`. A `match` on an `enum` or a `bool` must cover every name or have a `_`; a `match` on a
+or `return`. A block ends its arm, so what goes on after one is put in
+parentheses: `({ .. }) + 1`. A `match` on an `enum` or a `bool` must cover every name or have a `_`; a `match` on a
 number needs a `_`. Patterns are constants, ranges (`1..=5`) and `|`.
 A `match` has at most 512 patterns, `_` and each side of a `|` counting as one;
 a `match` inside an arm also counts those of the outer one up to that arm.

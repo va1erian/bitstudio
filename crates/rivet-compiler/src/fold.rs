@@ -1,6 +1,6 @@
 //! Builds MIR expressions, computing what is already known.
 
-use rivet_mir::{BinOp, CmpOp, Expr, LogicOp, Ty, UnOp, interp};
+use rivet_mir::{BinOp, CmpOp, Expr, LogicOp, Target, Ty, UnOp, interp};
 
 use crate::types::ONE;
 
@@ -113,6 +113,16 @@ pub fn logic(op: LogicOp, a: Expr, b: Expr) -> Expr {
         (Some(x), _) => bool(x != 0),
         _ => Expr::Logic(op, Box::new(a), Box::new(b)),
     }
+}
+
+/// The value of `a op b` if `b` alone decides it and `a` need not be worked
+/// out. Expressions are pure, but the PC reports an index out of range, so
+/// there `a` stays if it reads an array.
+pub fn decided(op: LogicOp, a: &Expr, b: &Expr, target: Target) -> Option<bool> {
+    let decides = i32::from(op == LogicOp::Or);
+    let checked =
+        target == Target::Pc && any(a, &mut |e| matches!(e, Expr::Elem(..) | Expr::Table(..)));
+    (constant(b) == Some(decides) && !checked).then_some(decides == 1)
 }
 
 /// Converts `a` from `from` to `to`.

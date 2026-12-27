@@ -132,7 +132,7 @@ impl Document {
             std::fs::create_dir_all(folder).map_err(failed)?;
         }
         let bytes = self.bytes();
-        std::fs::write(&path, &bytes).map_err(failed)?;
+        rivet_files::replace(&path, &bytes).map_err(failed)?;
         self.disk = bytes;
         self.saved.clone_from(&self.text);
         Ok(())
@@ -160,6 +160,23 @@ mod tests {
             std::fs::read(&path).unwrap(),
             "\u{feff}one\r\nthree\r\n".as_bytes()
         );
+    }
+
+    #[test]
+    fn sources_and_sound_files_are_replaced_not_written_into() {
+        let folder = TempFolder::new("replaced");
+        for name in ["a.rv", "a.snd"] {
+            let path = folder.path().join(name);
+            std::fs::write(&path, "old").unwrap();
+            // Another name for the same file shows what becomes of the old one.
+            let kept = folder.path().join(format!("{name}.kept"));
+            std::fs::hard_link(&path, &kept).unwrap();
+            let mut document = Document::open(folder.path(), name).unwrap();
+            document.set_text("new");
+            document.save(folder.path()).unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), b"new");
+            assert_eq!(std::fs::read(&kept).unwrap(), b"old");
+        }
     }
 
     #[test]

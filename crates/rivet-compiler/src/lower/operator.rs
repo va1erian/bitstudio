@@ -214,6 +214,9 @@ impl<'a> Lowerer<'_, 'a> {
         let (right_stmts, right) = self.collect(|l| l.typed(b, Type::Bool));
         let right = right?;
         if right_stmts.is_empty() {
+            if let Some(known) = fold::decided(op, &left, &right, self.cx.target) {
+                return Ok(Value::constant(Type::Bool, i32::from(known)));
+            }
             return Ok(Value::new(Type::Bool, fold::logic(op, left, right)));
         }
         // `b` has effects: run it only when `a` does not decide.
