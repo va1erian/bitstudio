@@ -109,6 +109,10 @@ fn show_scene(scene: Scene) {
     }
 }
 
+// Fights are not painted where the panel and the message box are: video memory is full. Only
+// beside the Lender the whole picture is seen.
+fn is_unpainted_below() -> bool { view == View::Fight && !is_beside_her() }
+
 // The column of the painting that is so far from its left side. Her feet are at the right side of it,
 // and would come in again at the left one: there the needles go on instead, on the same slabs.
 fn scene_column(x: i16) -> i16 { if x < 0 && is_beside_her() { x & 3 } else { x & 31 } }

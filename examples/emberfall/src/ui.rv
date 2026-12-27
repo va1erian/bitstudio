@@ -92,6 +92,8 @@ let mut camping: bool = false;
 
 // Takes a window away and shows again what it hid.
 fn close(x: i16, y: i16, w: i16, h: i16) {
+    // What stands there stays until something else does, or the picture is dark.
+    if y >= BOX_Y && is_unpainted_below() { return; }
     if camping {
         draw_camp(x, y, w, h);
     } else if view == View::Explore {
