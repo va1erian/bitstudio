@@ -470,6 +470,18 @@ fn the_marked_limits_are_real() {
     assert!(!among(pc));
     // Above G#8 nothing gets higher.
     let tone = |note: &str| played(&[&format!("track {{ instrument: organ, notes: \"{note}\" }}")]);
-    let (top, above) = (tone("G#8"), tone("B8"));
-    assert_eq!(top, above);
+    let (below, top, above) = (tone("G8"), tone("G#8"), tone("B8"));
+    for at in [pc, snes] {
+        assert_eq!(top[at], above[at]);
+    }
+    // The higher note takes the 68000 a few cycles more or less on its way to the
+    // chip, which may be heard a sample later.
+    let apart = |other: &[Vec<[f32; 2]>; 3]| {
+        let (top, other) = (&top[megadrive], &other[megadrive]);
+        let shifts = [(0, 0), (0, 1), (1, 0)];
+        let apart = shifts.map(|(a, b)| difference(&top[a..], &other[b..]));
+        apart.into_iter().fold(f32::INFINITY, f32::min)
+    };
+    assert!(apart(&above) < 0.05, "{}", apart(&above));
+    assert!(apart(&below) > 0.5, "{}", apart(&below));
 }

@@ -3,7 +3,8 @@
 ; The first volume above 0 keys a note on and 0 keys it off; how it sounds and
 ; ends in between is up to the envelopes of its operators.
 hal_voice:
-    movem.l d3-d7/a2-a3,-(sp)
+    movem.l a2-a3,-(sp)                 ; in two, as in `call_at_blank`
+    movem.l d3-d7,-(sp)
     move.w (rt_args).w,d3
     cmpi.w #6,d3
     bcc .done
@@ -82,7 +83,8 @@ hal_voice:
     clr.b V_NOISE(a2)
     jsr noise_update
 .done:
-    movem.l (sp)+,d3-d7/a2-a3
+    movem.l (sp)+,d3-d7
+    movem.l (sp)+,a2-a3
     rts
 
 ; Lets go of the note channel d3 holds, if any.
@@ -177,9 +179,14 @@ write_pitch:
     bls .in_range
     move.w #LAST_PITCH,d0
 .in_range:
-    divu.w #192,d0                      ; octave, and position in it
-    move.w d0,d1
-    swap d0
+    ; Octave, and position in it. Nothing can interrupt a division, and it would hold
+    ; up the colour of a line (hal_lines).
+    moveq #-1,d1
+.octave:
+    addq.w #1,d1
+    subi.w #192,d0
+    bcc .octave
+    addi.w #192,d0
     add.w d0,d0
     lea pitch_table,a1
     move.w (a1,d0.w),d0
