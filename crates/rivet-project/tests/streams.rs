@@ -164,9 +164,16 @@ fn rooms_stay_through_a_change_of_stage() {
     }
 }
 
+/// Whether two pictures are the same but for one pixel. A Mega Drive whose program
+/// divides may send the colour of a line late, which shows as a dot, with or without
+/// frames to send. A wrong frame is far more.
+fn alike(one: &[bool], other: &[bool]) -> bool {
+    one.iter().zip(other).filter(|(a, b)| a != b).count() <= 1
+}
+
 /// The pictures without those that are as the one before.
 fn distinct(mut pictures: Vec<Vec<bool>>) -> Vec<Vec<bool>> {
-    pictures.dedup();
+    pictures.dedup_by(|one, before| alike(one, before));
     pictures
 }
 
@@ -200,14 +207,7 @@ fn late(source: &str, files: &Unsaved, target: Target, frames: usize) -> usize {
     let own = played(source, files, target, frames);
     let shown = distinct(own);
     for (number, (own, pc)) in shown.iter().zip(&pc).enumerate() {
-        // A Mega Drive that sends the colours of the first lines while music plays may
-        // show one as a dot there, with or without frames to send.
-        let below = 2 * 256;
-        assert!(
-            own[below..] == pc[below..],
-            "picture {number} on {}",
-            target.title()
-        );
+        assert!(alike(own, pc), "picture {number} on {}", target.title());
     }
     frames - shown.len()
 }
@@ -305,5 +305,53 @@ fn late_frames_disturb_nothing_else() {
     for (target, expected) in [(Target::MegaDrive, 8), (Target::Snes, 8)] {
         let late = late(&source, &files, target, 60);
         assert_eq!(late, expected, "{}", target.title());
+    }
+}
+
+/// `large` sprites of 32x32 pixels and `small` ones of 16x16 below line 100, all with
+/// another frame in every picture, and `more` for the system that draws them.
+fn busy(large: usize, small: usize, more: &str) -> (String, Unsaved) {
+    let mut source = String::from("let mut time: u16 = 0;\n");
+    let mut shown = String::new();
+    let mut files = Unsaved::new();
+    for i in 0..large + small {
+        let size = if i < large { 32 } else { 16 };
+        source += &format!("let C{i} = image(\"c{i}.png\", {size}, {size}, 2);\n");
+        let (x, y) = (i % 4 * 40, 100 + i / 4 * 40);
+        shown += &format!("screen.draw(C{i}, (time % 6) as u8, {x}, {y}, 0);\n");
+        files.insert(format!("c{i}.png"), sheet(size, size, 6, 10 + i));
+    }
+    source += &format!("system show {{ time += 1; {shown} {more} }}");
+    (source, files)
+}
+
+#[test]
+fn colours_are_in_time_beside_as_many_frames_as_fit() {
+    let (source, files) = busy(8, 0, "screen.fade(15 - (time % 2) as u8);");
+    assert_eq!(late(&source, &files, Target::MegaDrive, 60), 0);
+}
+
+#[test]
+fn frames_that_fill_every_blank_do_not_hold_up_cells() {
+    // The scroll of the lines goes up before the cells too.
+    let more = "back.wave(0, 224, SWAY, 0); front.wave(0, 224, SWAY, 0);
+        if time == 20 { for x in 0..20 { back.put(x, 2, letter(65)); } }";
+    let (source, files) = busy(8, 0, more);
+    let source = format!("let SWAY: wave = wave(3, 32);\n{source}");
+    // The one with the cells.
+    assert_eq!(late(&source, &files, Target::MegaDrive, 60), 1);
+}
+
+#[test]
+fn frames_that_fill_every_blank_do_not_hold_up_a_canvas() {
+    let more = "if time == 5 { canvas.rect(0, 0, 96, 96, 1); front.canvas(0, 0); }";
+    let manifest = "title = \"Test\"\n[canvas]\nwidth = 96\nheight = 96\ninks = [\"#ffffff\"]\n";
+    // 8 * 20 of the 160 on a Mega Drive, and 4 * 22 + 4 * 8 of the Super Nintendo's 120.
+    for (target, large, small) in [(Target::MegaDrive, 8, 0), (Target::Snes, 4, 4)] {
+        let (source, mut files) = busy(large, small, more);
+        files.insert(MANIFEST.into(), manifest.into());
+        let last = played(&source, &files, target, 60).pop().expect("pictures");
+        let canvas = last.chunks(256).take(96).flat_map(|row| &row[..96]);
+        assert!(canvas.copied().all(|white| white), "{}", target.title());
     }
 }

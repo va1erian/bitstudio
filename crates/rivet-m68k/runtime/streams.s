@@ -21,6 +21,14 @@ Q_BYTES     equ 10
 ; takes as long as four of them.
 STREAM_PER_BLANK equ 160
 STREAM_SETUP equ 4
+; Changed rows of the playfields go up last. 160 tiles leave time for them, but not when
+; there are also colours, or a scroll for each line in one layer or both: then, as long
+; as rows wait, frames get this much less (measured, with a full list of sprites and
+; with `z80_looks_away`). Or they could keep the rows waiting for ever.
+COLOURS_COST equ 20
+SCROLL_COST equ 40
+; For the same reason a canvas that waits gets some tiles at least.
+CANVAS_SHARE equ 32
 
 ; Before the display is on.
 streams_init:
@@ -176,24 +184,61 @@ send_frames:
     rts
 
 ; Before the blank of EndFrame: takes blanks more, as long as that one could not send
-; all that waits and the letters too. The last picture stays on the screen meanwhile;
+; all that waits and everything else too. The last picture stays on the screen meanwhile;
 ; what it does not show goes first.
 send_frames_ahead:
+    jsr stream_budget
+    cmp.w (rt_stream_cost).w,d0
+    bge .fits
+    jsr send_in_extra_blank
+    bra send_frames_ahead
+.fits:
+    rts
+
+; How many tiles of frames fit in the blank of EndFrame beside all else, in d0.
+stream_budget:
     move.w #STREAM_PER_BLANK,d0
+    move.l (rt_dirty_front).w,d1
+    or.l (rt_dirty_back).w,d1
+    beq .no_rows
+; if lines
+    move.b (rt_lines_used).w,d1
+    andi.b #6,d1                        ; the back layer's scroll, and the front one's
+    beq .no_scroll
+    subi.w #SCROLL_COST,d0
+.no_scroll:
+    btst #0,(rt_lines_used).w           ; the colour of the first line
+    bne .colours
+; end if
+    tst.w (rt_pal_dirty).w
+    beq .no_rows
+.colours:
+    subi.w #COLOURS_COST,d0
+.no_rows:
+    ; As `upload_canvas` decides whether the canvas goes up.
+    tst.w (rt_pal_dirty).w
+    bne .letters
+    tst.w (rt_letters_to).w
+    bne .letters
+    tst.l (rt_canvas_rows).w
+    bne .letters
+    tst.w (rt_canvas_waits).w
+    beq .letters
+    subi.w #CANVAS_SHARE,d0
+.letters:
     move.w (rt_letters_to).w,d1
     sub.w (rt_letters_from).w,d1
     bls .limit
     cmpi.w #LETTERS_PER_BLANK,d1
-    bls .letters
+    bls .some
     move.w #LETTERS_PER_BLANK,d1
-.letters:
+.some:
     sub.w d1,d0
 .limit:
-    cmp.w (rt_stream_cost).w,d0
-    bcc .fits
-    jsr send_in_extra_blank
-    bra send_frames_ahead
-.fits:
+    tst.w d0
+    bpl .done
+    moveq #0,d0
+.done:
     rts
 
 ; Before another stage is loaded: all that waits is sent.

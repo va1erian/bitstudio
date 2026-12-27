@@ -1,6 +1,7 @@
 ; () -> d0: presents the frame at the next vertical blank.
 hal_end_frame:
     movem.l d3-d7/a2,-(sp)
+    move.l a3,-(sp)                     ; a longer `movem` would hold up the colour of a line
     clr.w (rt_canvas_free).w            ; this blank belongs to the frame
 ; if streams
     jsr send_frames_ahead
@@ -23,6 +24,14 @@ hal_end_frame:
     bne .ready
     lea (upload_canvas).l,a2
 .ready:
+    ; Before the colours: looking at 64 rows in vain would take as long as sending some
+    ; 40 tiles, and make them late.
+    lea upload_rows(pc),a3
+    move.l (rt_dirty_front).w,d0
+    or.l (rt_dirty_back).w,d0
+    bne .some_rows
+    lea no_rows(pc),a3
+.some_rows:
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
@@ -76,7 +85,7 @@ hal_end_frame:
 ; if lines
     move.w d7,-(sp)
 ; end if
-    jsr upload_rows
+    jsr (a3)
 ; if lines
     move.w (sp)+,d7
 ; end if
@@ -100,6 +109,9 @@ hal_end_frame:
     move.w #VDP_SHOW,(VDP_CTRL).l       ; loading a stage turned it off
     tst.w (rt_letters_late).w
     bne .pads
+    ; Also when there are none: the time it takes to look brings the pads behind line
+    ; $E8, where jgenesis takes new input (genesis-components/src/vdp.rs,
+    ; `advance_to_next_line`). Before it, they would be a frame old.
     jsr upload_rows
 .pads:
     jsr place_canvas
@@ -126,6 +138,7 @@ hal_end_frame:
     sub.l (rt_last).w,d0
     move.l d1,(rt_last).w
     move.w #1,(rt_canvas_free).w
+    movea.l (sp)+,a3
     movem.l (sp)+,d3-d7/a2
     rts
 
@@ -256,6 +269,7 @@ upload_rows:
     rts
 .late:
     move.w d0,(rt_row_next).w
+no_rows:
     rts
 
 ; Marks the end of the sprite list, or hides the only entry of an empty one.

@@ -18,6 +18,9 @@ S_PLACES = 20           ; the address of each room in video memory
 R_USED = 0
 R_HOLDS = 2
 ROOM_BYTES = 4
+; What a canvas that waits gets of a blank at least, in tiles, or frames could hold it up
+; for ever.
+CANVAS_SHARE = 32
 ; What is to be sent.
 Q_RECORD = 0
 Q_SOURCE = 2
@@ -304,9 +307,20 @@ send_frames_ahead:
 @some:
     clc
     adc.b T0
-    eor #$FFFF
+    sta.b T0
+    lda.w CANVAS_WAITS
+    beq @rest
+    lda.w CANVAS_ROWS   ; as `upload_canvas` decides whether it goes up
+    ora.w CANVAS_ROWS+2
+    ora.w LETTERS_TO
+    bne @rest
+    lda.b T0
+    adc #CANVAS_SHARE   ; the carry is clear: the sum above is small
+    sta.b T0
+@rest:
+    lda #STREAM_PER_BLANK
     sec
-    adc #STREAM_PER_BLANK
+    sbc.b T0
     bpl @limit
     lda #0
 @limit:

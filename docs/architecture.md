@@ -241,7 +241,9 @@ the last did. The frame waits in a queue, and `EndFrame` sends it from the ROM i
 blank as the sprite list, so no picture has one without the other. What does not fit in
 that blank beside letters and changed cells is sent in extra blanks *before* it, those for
 rooms that are not on the screen first; the last picture stays meanwhile, and the frame is
-late. The canvas takes what the frames leave. Which rooms hold what outlasts a change of
+late. A canvas takes what the frames leave, and while it waits they leave it 32 tiles at
+least; on the Mega Drive they also leave time for rows that wait. So frames that fill
+every blank hold up neither for ever. Which rooms hold what outlasts a change of
 stage for images that both stages have. The PC does the same with its own video memory, only
 to report what the consoles could not show. `runtime/streams.s` of each backend has the
 details; a program without such images has none of it.
