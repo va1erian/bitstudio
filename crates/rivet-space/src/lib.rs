@@ -23,6 +23,7 @@ pub use level::Level;
 pub use mesh::{Corner, Face, Mesh, Point, Texture};
 pub use obj::{Library, Material, Obj};
 pub use shapes::{Files, Shapes};
+pub use text::is_name;
 pub use touch::Touch;
 pub use turn::Turn;
 

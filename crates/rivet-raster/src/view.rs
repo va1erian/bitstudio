@@ -33,6 +33,8 @@ pub(crate) mod odd {
 pub(crate) struct View {
     /// What a mesh's own `x`, `y` and `z` add to each place, row by row.
     pub turn: [[i16; 3]; 3],
+    /// Whether that mirrors a mesh, so that the corners of its faces go the other way around.
+    pub mirrored: bool,
     /// Where its middle is, in parts of a unit.
     middle_at: [i32; 3],
     /// How far away the picture is.
@@ -56,6 +58,7 @@ impl View {
     pub fn new(middle: [i32; 2]) -> View {
         View {
             turn: [[0x1000, 0, 0], [0, 0x1000, 0], [0, 0, 0x1000]],
+            mirrored: false,
             middle_at: [0; 3],
             lens: 256,
             middle,
@@ -90,6 +93,14 @@ impl View {
             || all(&|seen| seen.x >= width)
             || all(&|seen| seen.y < 0)
             || all(&|seen| seen.y >= height)
+    }
+
+    /// Whether a face looks to the camera whose first three corners in the order of a Z are
+    /// these: `NCLIP` of the GTE. For a mirrored one, the console turns all bits of the
+    /// number around, which is one instruction and leaves out what has half a pixel.
+    pub fn sees_front(&self, [a, b, c]: [Seen; 3]) -> bool {
+        let area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+        if self.mirrored { !area > 0 } else { area > 0 }
     }
 
     /// Where the camera has a point of the mesh.

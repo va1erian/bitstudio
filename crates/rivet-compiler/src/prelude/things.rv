@@ -4,6 +4,10 @@
 // `look.rv`, and for 3D projects in `space/look.rv`. The compiler gives the tables
 // `__LEVELS` and `__THING_..` with the things of each level, in a map from left to right,
 // and `__make`, which calls the function of a thing.
+//
+// A thing of the tables may be open more than once, in rooms that are of the same level. So
+// each that is open has a place among all that can be: `place` below, while `i` is its line
+// in the tables. Whoever knows both gives both.
 
 // How things live, in `__THING_LIFE`.
 let __AGAIN: u8 = 1;
@@ -13,85 +17,64 @@ let __ALWAYS: u8 = 2;
 let __WAITS: u8 = 0;
 let __MADE: u8 = 1;
 let __GONE: u8 = 2;
-let mut __thing_state: [u8; __MOST_THINGS] = [0; __MOST_THINGS];
-// For each slot of an entity, the thing it was made for, counted from 1, or 0.
+let mut __thing_state: [u8; __PLACES_OPEN] = [0; __PLACES_OPEN];
+// For each slot of an entity, the place of the thing it was made for, counted from 1, or 0.
 let mut __thing_of: [u16; __ENTITIES] = [0; __ENTITIES];
 
-// The things of the level that is open, from the first up to before the end.
-let mut __first_thing: u16 = 0;
-let mut __end_thing: u16 = 0;
-
-// Where a look goes on that does not check all of them.
-let mut __next_thing: u16 = 0;
+// Where a look goes on that does not check all slots.
 let mut __next_slot: u16 = 0;
 
-// Puts away the things of the level before, and makes those of this one that are always
-// there. Gives how far away the others live, as the level has it.
-fn __begin_things(level: u16) -> u16 {
-    __things_clear();
-    let mut near: u16 = 0;
-    if !__THINGS { return near; }
+// Where the things of a level are in `__LEVELS`: its first, the one after its last and how
+// far away they live come behind it. `__NO_LEVEL` if it has none.
+let __NO_LEVEL: u16 = 0xFFFF;
+fn __things_of(level: u16) -> u16 {
     for i in 0..__LEVEL_COUNT {
-        let at = i * 4;
-        if __LEVELS[at] == level {
-            __first_thing = __LEVELS[at + 1];
-            __end_thing = __LEVELS[at + 2];
-            near = __LEVELS[at + 3];
-        }
+        if __LEVELS[i * 4] == level { return i * 4; }
     }
-    __next_thing = __first_thing;
-    for i in 0..__MOST_THINGS { __thing_state[i] = __WAITS; }
-    for i in __first_thing..__end_thing {
-        if __THING_LIFE[i] == __ALWAYS { __make_thing(i); }
-    }
-    near
+    __NO_LEVEL
 }
 
-// `things.clear`: takes away all things, and closes the level.
-fn __things_clear() {
-    if !__THINGS { return; }
-    for slot in 0..__ENTITIES {
-        if __thing_of[slot] != 0 { __despawn(__entity(slot)); }
+// Lets things wait, from the one at a place and the one of the tables on, and makes those
+// of them that are always there.
+fn __begin_things(place: u16, first: u16, end: u16) {
+    for i in first..end { __thing_state[place + i - first] = __WAITS; }
+    for i in first..end {
+        if __THING_LIFE[i] == __ALWAYS { __make_thing(place + i - first, i); }
     }
-    __first_thing = 0;
-    __end_thing = 0;
 }
 
 // `things.count`: how many things of a kind a level has, whether they are there or not.
 fn __things_count(level: u16, kind: u8) -> i32 {
     let mut count: i32 = 0;
-    for i in 0..__LEVEL_COUNT {
-        let at = i * 4;
-        if __LEVELS[at] == level {
-            for thing in __LEVELS[at + 1]..__LEVELS[at + 2] {
-                if __THING_KIND[thing] == kind { count += 1; }
-            }
-        }
+    let at = __things_of(level);
+    if at == __NO_LEVEL { return count; }
+    for thing in __LEVELS[at + 1]..__LEVELS[at + 2] {
+        if __THING_KIND[thing] == kind { count += 1; }
     }
     count
 }
 
 // Makes a thing that waits if its place is near. One that comes again waits when it is
 // not.
-fn __check_thing(i: u16) {
-    let state = __thing_state[i - __first_thing];
+fn __check_thing(place: u16, i: u16) {
+    let state = __thing_state[place];
     if state == __MADE || __THING_LIFE[i] == __ALWAYS { return; }
     if state == __WAITS {
-        if __place_is_near(i) { __make_thing(i); }
-    } else if __THING_LIFE[i] == __AGAIN && !__place_is_near(i) {
-        __thing_state[i - __first_thing] = __WAITS;
+        if __place_is_near(place, i) { __make_thing(place, i); }
+    } else if __THING_LIFE[i] == __AGAIN && !__place_is_near(place, i) {
+        __thing_state[place] = __WAITS;
     }
 }
 
 // Without room for its entity, or if its function decides against one, it goes on waiting.
-fn __make_thing(i: u16) {
-    let made = __make(i);
+fn __make_thing(place: u16, i: u16) {
+    let made = __make_at(place, i);
     if made == none { return; }
     if __alive(made) {
-        __thing_state[i - __first_thing] = __MADE;
-        __thing_of[made as u16] = i + 1;
+        __thing_state[place] = __MADE;
+        __thing_of[made as u16] = place + 1;
     } else {
-        __thing_state[i - __first_thing] = __GONE;
+        __thing_state[place] = __GONE;
     }
 }
 
@@ -99,18 +82,19 @@ fn __make_thing(i: u16) {
 // at are far.
 fn __check_slot(slot: u16) {
     if __thing_of[slot] == 0 { return; }
-    let i = __thing_of[slot] - 1;
-    if __THING_LIFE[i] == __ALWAYS || __place_is_near(i) { return; }
+    let place = __thing_of[slot] - 1;
+    let i = __thing_at(place);
+    if __THING_LIFE[i] == __ALWAYS || __place_is_near(place, i) { return; }
     let e = __entity(slot);
-    if __entity_is_near(e) { return; }
+    if __entity_is_near(e, place) { return; }
     __despawn(e);
-    __thing_state[i - __first_thing] = __WAITS;
+    __thing_state[place] = __WAITS;
 }
 
 // The game took away the entity of a slot, which may have been a thing.
 fn __thing_gone(slot: u16) {
     if __thing_of[slot] == 0 { return; }
-    __thing_state[__thing_of[slot] - 1 - __first_thing] = __GONE;
+    __thing_state[__thing_of[slot] - 1] = __GONE;
     __thing_of[slot] = 0;
 }
 

@@ -4,17 +4,18 @@
 //! The things of a level are lowered with those of maps, in `things`. What the library makes
 //! of the tables is in `prelude/space/levels.rv` and `prelude/space/touch.rv`.
 
+use rivet_mir::Kind;
 use rivet_mir::space::MAX_COUNT;
 use rivet_space::level::{Light, PARTS, Piece, Presence};
 use rivet_space::touch::{Floor, Grid, Solid, Wall};
 use rivet_space::{Level, Touch, Turn};
 
-use crate::context::{Context, Symbol};
+use crate::context::{Checked, Context, Reported, Symbol};
 use crate::declared::Declared;
 use crate::growing::Growing;
 use crate::lines::Lines;
 use crate::meshes::Meshes;
-use crate::program::MAX_TABLE_BYTES;
+use crate::program::MAX_ENTRIES;
 use crate::things::fix;
 use crate::types::{ONE, Type};
 use crate::{Files, PRELUDE_FILE, assets};
@@ -22,7 +23,7 @@ use crate::{Files, PRELUDE_FILE, assets};
 /// The tables of the library. The first three have as many entries for each level as their
 /// functions below fill in; `__PIECE_TURN` has nine for each mesh that is put somewhere, and
 /// `__FLOOR_CORNER_X` and `_Z` have four for each floor.
-const TABLES: [(&str, Type); 24] = [
+const TABLES: [(&str, Type); 27] = [
     ("__LEVEL_PARTS", Type::U16),
     ("__LEVEL_SIZES", Type::Fix),
     ("__LEVEL_COLORS", Type::Color),
@@ -33,11 +34,14 @@ const TABLES: [(&str, Type); 24] = [
     ("__PIECE_TURN", Type::I16),
     ("__PIECE_TINT", Type::Color),
     ("__PIECE_BEHIND", Type::U16),
+    // Which of `Context::switches` it is of, counted from 1, or 0.
+    ("__PIECE_SWITCH", Type::U8),
     ("__FLOOR_CORNER_X", Type::I16),
     ("__FLOOR_CORNER_Z", Type::I16),
     ("__FLOOR_RISE_X", Type::Fix),
     ("__FLOOR_RISE_Z", Type::Fix),
     ("__FLOOR_HIGH", Type::Fix),
+    ("__FLOOR_SWITCH", Type::U8),
     ("__WALL_X", Type::Fix),
     ("__WALL_Z", Type::Fix),
     ("__WALL_ALONG_X", Type::Fix),
@@ -45,16 +49,19 @@ const TABLES: [(&str, Type); 24] = [
     ("__WALL_LONG", Type::Fix),
     ("__WALL_LOW", Type::Fix),
     ("__WALL_HIGH", Type::Fix),
+    ("__WALL_SWITCH", Type::U8),
     // Where the floors of a square begin, and where its walls do. The next square begins
     // where they end.
     ("__SQUARES", Type::U16),
     ("__SQUARE_HAS", Type::U16),
 ];
 
-/// The most floors and walls that there is room for: the corners of a floor take 8 bytes in
-/// each of two tables, and what is known of a wall 4 in each of its own.
-const MOST_FLOORS: usize = MAX_TABLE_BYTES / 8;
-const MOST_WALLS: usize = MAX_TABLE_BYTES / 4;
+/// The most floors and walls that there is room for: a floor has four corners.
+const MOST_FLOORS: usize = MAX_ENTRIES / 4;
+const MOST_WALLS: usize = MAX_ENTRIES;
+
+/// The most names of meshes, whose numbers are bytes.
+const MOST_SWITCHES: usize = 255;
 
 /// What is loaded so far.
 pub struct Levels {
@@ -66,7 +73,7 @@ impl Levels {
     pub fn new() -> Levels {
         Levels {
             count: 0,
-            tables: Growing::new(&TABLES),
+            tables: Growing::new(Kind::Space, &TABLES),
         }
     }
 
@@ -81,27 +88,34 @@ impl Levels {
         let _ = asset.typed(cx, Type::Level);
         let symbol = Symbol::number(Type::Level, self.count as i32);
         cx.declare(&asset.variable.name, symbol);
-        let Ok(path) = asset.file(cx) else {
-            return;
-        };
+        if self.load(cx, files, &asset, meshes).is_err() {
+            cx.lacks_a_level = true;
+        }
+    }
+
+    fn load<'a>(
+        &mut self,
+        cx: &mut Context<'a>,
+        files: &dyn Files,
+        asset: &Declared<'a>,
+        meshes: &mut Meshes,
+    ) -> Checked<()> {
+        let path = asset.file(cx)?;
         if self.count == MAX_COUNT {
             let message = format!("a program has at most {MAX_COUNT} levels");
-            let _ = cx.error::<()>(path.span, message);
-            return;
+            return cx.error(path.span, message);
         }
-        let Ok(bytes) = assets::read(cx, files, &path) else {
-            return;
-        };
+        let bytes = assets::read(cx, files, &path)?;
+        self.count += 1;
         let text = String::from_utf8_lossy(&bytes);
         let lines = Lines::new(&path.text, &text);
-        match Level::parse(&text) {
-            Ok(level) => {
-                self.add(cx, files, &level, meshes, &lines);
-                self.tables.filled(path.span);
-            }
-            Err(problem) => cx.error_at(lines.at(problem.line), problem.message),
-        }
-        self.count += 1;
+        let level = Level::parse(&text).map_err(|problem| {
+            cx.error_at(lines.at(problem.line), problem.message);
+            Reported
+        })?;
+        self.add(cx, files, &level, meshes, &lines);
+        self.tables.filled(path.span);
+        Ok(())
     }
 
     fn add(
@@ -123,6 +137,11 @@ impl Levels {
         let first = self.tables.len("__PIECE_MESH");
         let mut touch = Touch::default();
         for (piece, line) in level.pieces() {
+            let place = lines.at(line.number().unwrap_or_default());
+            let switch = switch(cx, piece.name.as_deref()).unwrap_or_else(|message| {
+                cx.error_at(place.clone(), message);
+                0
+            });
             // A mesh with a problem was reported already.
             let Some(number) = numbers.get(piece.mesh).copied().flatten() else {
                 continue;
@@ -130,6 +149,7 @@ impl Levels {
             let at = line.what.at;
             if piece.presence != Presence::Hidden {
                 self.piece(cx, piece, number, at.map(fix));
+                self.tables.push("__PIECE_SWITCH", switch);
             }
             let solid = Solid {
                 mesh: &meshes.shapes.meshes[number],
@@ -137,14 +157,14 @@ impl Levels {
                 at,
             };
             if piece.presence != Presence::Ghost
-                && let Err(message) = touch.add(&solid)
+                && let Err(message) = self.solid(&mut touch, &solid, switch)
             {
-                cx.error_at(lines.at(line.number().unwrap_or_default()), message);
+                cx.error_at(place.clone(), message);
             }
             // A small file can have a million of them, which would take long to sort.
             if let Some(what) = too_many(&touch) {
-                let message = format!("with this, {what} of the level take more than 32 KiB");
-                cx.error_at(lines.at(line.number().unwrap_or_default()), message);
+                let message = format!("with this, the level has more than {what}");
+                cx.error_at(place, message);
                 touch = Touch::default();
                 break;
             }
@@ -161,6 +181,19 @@ impl Levels {
         let [across, along] = size;
         let parts = [first, end, squares, shift as i32, across, along];
         self.tables.extend("__LEVEL_PARTS", parts);
+    }
+
+    /// Adds the floors and walls of a mesh, which keep their order, and whose name they have.
+    fn solid(&mut self, touch: &mut Touch, solid: &Solid<'_>, switch: i32) -> Result<(), String> {
+        let count = |touch: &Touch| [touch.floors.len(), touch.walls.len()];
+        let known = count(touch);
+        touch.add(solid)?;
+        let new = count(touch).into_iter().zip(known);
+        for (table, (now, before)) in ["__FLOOR_SWITCH", "__WALL_SWITCH"].into_iter().zip(new) {
+            self.tables
+                .extend(table, std::iter::repeat_n(switch, now - before));
+        }
+        Ok(())
     }
 
     /// The light, the fog and the backdrop, and where the grid begins.
@@ -249,14 +282,35 @@ impl Levels {
     pub fn finish(self, cx: &mut Context<'_>) {
         let any = Symbol::number(Type::Bool, (self.count > 0).into());
         cx.symbols.insert("__HAS_LEVELS", (any, PRELUDE_FILE));
+        // One more, for the meshes without a name.
+        let switches = Symbol::number(Type::U16, cx.switches.len() as i32 + 1);
+        cx.symbols.insert("__SWITCHES", (switches, PRELUDE_FILE));
         self.tables.declare(cx);
     }
 }
 
 /// What there are more of than a program has room for.
-fn too_many(touch: &Touch) -> Option<&'static str> {
+fn too_many(touch: &Touch) -> Option<String> {
     if touch.floors.len() > MOST_FLOORS {
-        return Some("the floors");
+        return Some(format!("{MOST_FLOORS} floors"));
     }
-    (touch.walls.len() > MOST_WALLS).then_some("the walls")
+    (touch.walls.len() > MOST_WALLS).then(|| format!("{MOST_WALLS} walls"))
+}
+
+/// The number of a mesh's name, which all levels share, or 0 if it has none.
+fn switch(cx: &mut Context<'_>, name: Option<&str>) -> Result<i32, String> {
+    let Some(name) = name else {
+        return Ok(0);
+    };
+    let known = cx.switches.iter().position(|known| known == name);
+    let place = known.unwrap_or(cx.switches.len());
+    if place == MOST_SWITCHES {
+        return Err(format!(
+            "the levels of a program have at most {MOST_SWITCHES} names of meshes"
+        ));
+    }
+    if known.is_none() {
+        cx.switches.push(name.to_owned());
+    }
+    Ok(place as i32 + 1)
 }

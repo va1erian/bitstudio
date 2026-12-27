@@ -182,6 +182,7 @@ fn surface(piece: &mut Piece, word: &str) -> Read<()> {
         Some(("pitch", value)) => piece.turn[1] = angle(value)?,
         Some(("roll", value)) => piece.turn[2] = angle(value)?,
         Some(("tint", value)) => piece.tint = color(value)?,
+        Some(("name", value)) => piece.name = Some(name(value)?),
         Some(("behind", value)) => {
             let behind = part(value)?;
             if !(0..=MAX_BEHIND).contains(&behind) {
@@ -198,7 +199,7 @@ fn surface(piece: &mut Piece, word: &str) -> Read<()> {
         _ => {
             return Err(format!(
                 "`{word}` is unknown; a mesh has `yaw=`, `pitch=`, `roll=`, `tint=`, `behind=`, \
-                 `ghost` and `hidden`"
+                 `name=`, `ghost` and `hidden`"
             ));
         }
     }

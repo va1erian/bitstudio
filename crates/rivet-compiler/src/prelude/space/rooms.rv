@@ -1,0 +1,92 @@
+// ---- Rooms: levels that are open ----
+//
+// A level is open in a room: at a place, mirrored if that is wanted, and then turned by
+// quarters. The tables of a level are as its file has it, so whoever looks something up for a
+// room goes into it with `__into` and comes back with `__out_of`. Programs count rooms from
+// 1, as 0 is none.
+
+let __ROOMS: u16 = 8;
+
+// The level of each room, counted from 1, or 0 if it is free.
+let mut __room_level: [u16; __ROOMS] = [0; __ROOMS];
+let mut __room_at: [vec; __ROOMS] = [vec(0.0, 0.0, 0.0); __ROOMS];
+// How many quarters it is turned to the right, and `__MIRRORED` if it is.
+let mut __room_way: [u8; __ROOMS] = [0; __ROOMS];
+let __MIRRORED: u8 = 4;
+// All rooms from here on are free.
+let mut __rooms_end: u16 = 0;
+
+// Which meshes with a name are switched off, for each room. Those without have number 0.
+let __SWITCHES_OPEN: u16 = __SWITCHES * __ROOMS;
+let mut __off: [bool; __SWITCHES_OPEN] = [false; __SWITCHES_OPEN];
+
+// Opens a level in a free room, if there is one, with all that is in it.
+fn __open_room(number: u16, at: vec, way: u8) -> u8 {
+    let mut room: u16 = 0;
+    while __room_level[room] != 0 {
+        room += 1;
+        if room == __ROOMS { return 0; }
+    }
+    __room_at[room] = at;
+    __room_way[room] = way;
+    for n in 0..__SWITCHES { __off[room * __SWITCHES + n] = false; }
+    // Before its things, which may ask for the floor.
+    __room_level[room] = number + 1;
+    __rooms_end = __rooms_end.max(room + 1);
+    __open_things(room, number);
+    (room + 1) as u8
+}
+
+// `space.remove`: takes away a room and its things.
+fn __space_remove(room: u8) {
+    if !__is_open(room) { return; }
+    let number = (room as u16) - 1;
+    __close_things(number);
+    __room_level[number] = 0;
+    while __rooms_end > 0 && __room_level[__rooms_end - 1] == 0 { __rooms_end -= 1; }
+}
+
+fn __is_open(room: u8) -> bool {
+    __HAS_LEVELS && room != 0 && (room as u16) <= __ROOMS && __room_level[(room as u16) - 1] != 0
+}
+
+// `space.switch`: switches the meshes with a name on or off, with their floors and walls.
+fn __space_switch(room: u8, name: u8, on: bool) {
+    if !__is_open(room) { return; }
+    __off[((room as u16) - 1) * __SWITCHES + name as u16] = !on;
+}
+
+// Where a place of a level is once it is mirrored and turned.
+fn __turned_by(way: u8, at: vec) -> vec {
+    let x = if way & __MIRRORED != 0 { -at.x } else { at.x };
+    let quarters = way & 3;
+    if quarters == 0 { return vec(x, at.y, at.z); }
+    if quarters == 1 { return vec(at.z, at.y, -x); }
+    if quarters == 2 { return vec(-x, at.y, -at.z); }
+    vec(-at.z, at.y, x)
+}
+
+// The same the other way around.
+fn __turned_back(way: u8, at: vec) -> vec {
+    let quarters = way & 3;
+    let mut x = at.x;
+    let mut z = at.z;
+    if quarters == 1 { x = -at.z; z = at.x; }
+    if quarters == 2 { x = -at.x; z = -at.z; }
+    if quarters == 3 { x = at.z; z = -at.x; }
+    if way & __MIRRORED != 0 { x = -x; }
+    vec(x, at.y, z)
+}
+
+fn __out_of(room: u16, at: vec) -> vec {
+    // Most rooms are not turned.
+    let way = __room_way[room];
+    if way == 0 { return at + __room_at[room]; }
+    __turned_by(way, at) + __room_at[room]
+}
+
+fn __into(room: u16, at: vec) -> vec {
+    let way = __room_way[room];
+    if way == 0 { return at - __room_at[room]; }
+    __turned_back(way, at - __room_at[room])
+}

@@ -85,8 +85,10 @@ impl Scene {
         self.overflowed
     }
 
-    /// Adds a mesh, which is sorted so many depths behind where it is.
-    pub fn mesh(&mut self, mesh: &Mesh, tint: u16, behind: u16) {
+    /// Adds a mesh, which is sorted so many depths behind where it is. It has to be known
+    /// whether its turn is one that mirrors.
+    pub fn mesh(&mut self, mesh: &Mesh, tint: u16, behind: u16, mirrored: bool) {
+        self.view.mirrored = mirrored;
         let mut seen = std::mem::take(&mut self.seen);
         seen.clear();
         let (view, fog) = (self.view, self.fog);
@@ -188,7 +190,7 @@ mod tests {
     fn a_square_is_where_it_should_be() {
         let mut scene = Scene::new(320, 240);
         scene.transform(UPRIGHT, at(4));
-        scene.mesh(&square([255; 3]), WHITE, 0);
+        scene.mesh(&square([255; 3]), WHITE, 0, false);
         let picture = drawn(&mut scene);
         let lit = picture.pixels().iter().filter(|pixel| **pixel != 0);
         assert_eq!(lit.count(), 128 * 128);
@@ -203,7 +205,7 @@ mod tests {
     fn what_looks_away_is_not_drawn() {
         let mut scene = Scene::new(320, 240);
         scene.transform([[-4096, 0, 0], [0, -4096, 0], [0, 0, -4096]], at(4));
-        scene.mesh(&square([255; 3]), WHITE, 0);
+        scene.mesh(&square([255; 3]), WHITE, 0, false);
         assert_eq!(middle(&drawn(&mut scene)), 0);
     }
 
@@ -214,7 +216,7 @@ mod tests {
             for z in order {
                 scene.transform(UPRIGHT, at(z));
                 let red = if z == 3 { 248 } else { 0 };
-                scene.mesh(&square([red, 248, 0]), WHITE, 0);
+                scene.mesh(&square([red, 248, 0]), WHITE, 0, false);
             }
             assert_eq!(middle(&drawn(&mut scene)), 0x3FF, "{order:?}");
         }
@@ -224,8 +226,8 @@ mod tests {
     fn of_two_as_deep_the_first_covers_the_last() {
         let mut scene = Scene::new(320, 240);
         scene.transform(UPRIGHT, at(4));
-        scene.mesh(&square([248, 0, 0]), WHITE, 0);
-        scene.mesh(&square([0, 248, 0]), WHITE, 0);
+        scene.mesh(&square([248, 0, 0]), WHITE, 0, false);
+        scene.mesh(&square([0, 248, 0]), WHITE, 0, false);
         assert_eq!(middle(&drawn(&mut scene)), 0x1F);
     }
 
@@ -234,10 +236,10 @@ mod tests {
         for (behind, shown) in [(3, 0x1F), (4, 0x1F), (5, 0x3E0)] {
             let mut scene = Scene::new(320, 240);
             scene.transform(UPRIGHT, at(4));
-            scene.mesh(&square([248, 0, 0]), WHITE, behind);
+            scene.mesh(&square([248, 0, 0]), WHITE, behind, false);
             // Four steps of a quarter behind it.
             scene.transform(UPRIGHT, at(5));
-            scene.mesh(&square([0, 248, 0]), WHITE, 0);
+            scene.mesh(&square([0, 248, 0]), WHITE, 0, false);
             assert_eq!(middle(&drawn(&mut scene)), shown, "{behind}");
         }
     }
@@ -250,7 +252,7 @@ mod tests {
         scene.fog(4 * 256, 8 * 256);
         let mut shown = |z| {
             scene.transform(UPRIGHT, at(z));
-            scene.mesh(&square([0; 3]), WHITE, 0);
+            scene.mesh(&square([0; 3]), WHITE, 0, false);
             let count = scene.faces.len();
             (count, middle(&drawn(&mut scene)))
         };
@@ -266,7 +268,7 @@ mod tests {
         let mut scene = Scene::new(320, 240);
         let turn = [[0, 0, -4096], [0, -4096, 0], [32767, 0, 0]];
         scene.transform(turn, [-2 << 16, 0, 0]);
-        scene.mesh(&square([255; 3]), WHITE, 0);
+        scene.mesh(&square([255; 3]), WHITE, 0, false);
         let picture = drawn(&mut scene);
         let lit = |x: usize, y: usize| picture.pixels()[y * 320 + x] != 0;
         for (x, y, wanted) in [
@@ -287,7 +289,7 @@ mod tests {
         scene.transform(UPRIGHT, at(4));
         let mesh = square([255; 3]);
         for _ in 0..FRAME_WORDS {
-            scene.mesh(&mesh, WHITE, 0);
+            scene.mesh(&mesh, WHITE, 0, false);
         }
         assert!(scene.overflowed() && scene.words() <= FRAME_WORDS);
         // Six words each, as long as there is room for thirteen.
@@ -307,7 +309,7 @@ mod tests {
             for z in extremes {
                 scene.transform([[i16::MIN; 3], [i16::MAX; 3], [i16::MIN; 3]], [x, z, z]);
                 scene.light([i16::MIN; 3], WHITE, WHITE);
-                scene.mesh(&square([255; 3]), WHITE, 0);
+                scene.mesh(&square([255; 3]), WHITE, 0, false);
                 scene.draw(&[], &mut picture);
                 scene.clear();
             }

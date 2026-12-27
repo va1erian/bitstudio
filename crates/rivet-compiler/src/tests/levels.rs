@@ -22,7 +22,7 @@ face e f g h\nface f e a b\nface g f b c\nface h g c d\nface e h d a
 const RAMP: &str = "point a -1 2 2\npoint b 1 2 2\npoint c 1 0 -2\npoint d -1 0 -2\nface a b c d\n";
 
 /// What is in a level's file above its things.
-const HALL: &str = "mesh room room.mesh\nmesh crate crate.mesh\nmesh ramp ramp.mesh\n";
+pub(super) const HALL: &str = "mesh room room.mesh\nmesh crate crate.mesh\nmesh ramp ramp.mesh\n";
 
 struct Project<'a>(&'a str);
 
@@ -47,27 +47,27 @@ impl Files for Project<'_> {
     }
 }
 
-fn try_compile(level: &str, source: &str) -> Result<Program, Vec<Diagnostic>> {
+pub(super) fn try_compile(level: &str, source: &str) -> Result<Program, Vec<Diagnostic>> {
     let source = format!("let L = level(\"l.level\");\n{source}");
     let name = "main.rv".into();
     let sources = [Source { name, text: source }];
     compile(&sources, &Project(level), &options(Target::Ps1))
 }
 
-fn ran(level: &str, source: &str, frames: u32) -> Recorder {
+pub(super) fn ran(level: &str, source: &str, frames: u32) -> Recorder {
     let program = try_compile(level, source).unwrap_or_else(|problems| panic!("{problems:#?}"));
     assert!(program.assets.space.is_valid());
     run(&program, frames, &[])
 }
 
 /// What is logged at the start, once the level is open.
-fn logs(level: &str, declarations: &str, body: &str) -> Vec<i32> {
+pub(super) fn logs(level: &str, declarations: &str, body: &str) -> Vec<i32> {
     let source = format!("{declarations}\non start {{ space.open(L); {body} }}");
     ran(level, &source, 0).logs
 }
 
 /// The problems, after the file and line of those that are not in the source.
-fn problems(level: &str, source: &str) -> Vec<String> {
+pub(super) fn problems(level: &str, source: &str) -> Vec<String> {
     let problems = try_compile(level, source).expect_err("it has a problem");
     let told = |problem: Diagnostic| match problem.at {
         Site::File(at) => format!("{}:{}: {}", at.path, at.line, problem.message),
@@ -76,7 +76,7 @@ fn problems(level: &str, source: &str) -> Vec<String> {
     problems.into_iter().map(told).collect()
 }
 
-fn calls(recorder: &Recorder, op: HalOp) -> Vec<&[i32]> {
+pub(super) fn calls(recorder: &Recorder, op: HalOp) -> Vec<&[i32]> {
     let calls = recorder.calls.iter().filter(|(found, _)| *found == op);
     calls.map(|(_, args)| args.as_slice()).collect()
 }
@@ -96,7 +96,7 @@ put crate 0 0 5 behind=1.5\nput crate 300 0 5\nput ramp 0 0 5 hidden\nput room 0
     // The second crate is not in the picture.
     assert_eq!(
         calls(&recorder, HalOp::Mesh),
-        [[1, 0x7FFF, 6], [0, 0x1F, 0]]
+        [[1, 0x7FFF, 6, 0], [0, 0x1F, 0, 0]]
     );
     let turns = calls(&recorder, HalOp::Transform);
     let place = |units: f64| (units * 65536.0) as i32;
@@ -124,7 +124,7 @@ fn a_level_does_not_look_like_the_one_before() {
 }
 
 /// A thing that says where it is made.
-const GEM: &str = "struct Gem { n: u8 }
+pub(super) const GEM: &str = "struct Gem { n: u8 }
     @place fn gem(at: vec, n: u8 = 1, way: vec = vec(0.0, 0.0, 0.0)) -> Entity {
         log(n as i32); log((at.x * 1000.0) as i32); log((way.y + at.z) as i32);
         spawn(Pos { at: at }, Gem { n: n })
@@ -297,7 +297,7 @@ fn mistakes_are_at_their_line_of_the_level() {
 fn floors_are_counted_before_there_are_a_million() {
     let level = "mesh many many.mesh\n".to_owned() + &"put many 0 0 0\n".repeat(512);
     let found = problems(&level, "on start { space.open(L); }");
-    let wanted = "l.level:4: with this, the floors of the level take more than 32 KiB";
+    let wanted = "l.level:9: with this, the level has more than 16383 floors";
     assert_eq!(found, [wanted]);
 }
 

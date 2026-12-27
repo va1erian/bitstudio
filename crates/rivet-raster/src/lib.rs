@@ -8,6 +8,7 @@
 
 mod cut;
 mod face;
+mod flat;
 mod fog;
 mod light;
 mod near;
@@ -15,6 +16,7 @@ mod scene;
 mod triangle;
 mod view;
 
+pub use flat::Part;
 pub use scene::Scene;
 
 /// The colours of a picture, 15 bits each as the PlayStation has them.

@@ -3,13 +3,10 @@
 // The compiler gives the tables `__LEVEL_..` with six, seven and three entries for each
 // level, and `__PIECE_..` with the meshes that are put in them.
 
-// The number of the level that is open, counted from 1, or 0.
-let mut __open_level: u16 = 0;
-
-// `space.open`: shows a level instead of the one before, with all that is in it.
-fn __space_open(what: level) {
+// `space.open`: shows a level instead of all that is open, with all that is in it.
+fn __space_open(what: level) -> u8 {
     __space_close();
-    if !__HAS_LEVELS { return; }
+    if !__HAS_LEVELS { return 0; }
     let number = what as u16;
     let at = number * 7;
     let way = vec(__LEVEL_SIZES[at], __LEVEL_SIZES[at + 1], __LEVEL_SIZES[at + 2]);
@@ -17,29 +14,61 @@ fn __space_open(what: level) {
     __space_light(way, __LEVEL_COLORS[colors], __LEVEL_COLORS[colors + 1]);
     __space_fog(__LEVEL_SIZES[at + 3], __LEVEL_SIZES[at + 4]);
     __backdrop(__LEVEL_COLORS[colors + 2]);
-    // Before its things, which may ask for the floor.
-    __open_level = number + 1;
-    __open_things(number);
+    __open_room(number, vec(0.0, 0.0, 0.0), 0)
 }
 
-// `space.close`: takes away the level and its things. The light and the fog stay.
+// `space.add`: shows one more level, whose own light, fog and backdrop do not count. It is
+// mirrored if that is wanted, turned by quarters to the right, and then moved to a place.
+fn __space_add(what: level, at: vec, quarters: u8, mirrored: bool) -> u8 {
+    if !__HAS_LEVELS { return 0; }
+    let mirror = if mirrored { __MIRRORED } else { 0 };
+    __open_room(what as u16, at, (quarters & 3) | mirror)
+}
+
+// `space.close`: takes away all that is open. The light and the fog stay.
 fn __space_close() {
-    __things_clear();
-    __open_level = 0;
+    // The last one is always open.
+    while __HAS_LEVELS && __rooms_end > 0 { __space_remove(__rooms_end as u8); }
 }
 
-// The meshes of the level. They are as `Model` would draw them, but their turns are known.
+// The meshes of all rooms. They are as `Model` would draw them, but their turns are known.
 fn __draw_level() {
-    if !__HAS_LEVELS || __open_level == 0 { return; }
+    if !__HAS_LEVELS || __rooms_end == 0 { return; }
     __open_eyes();
-    let at = (__open_level - 1) * 6;
+    for room in 0..__rooms_end {
+        if __room_level[room] != 0 { __draw_room(room); }
+    }
+}
+
+fn __draw_room(room: u16) {
+    let at = (__room_level[room] - 1) * 6;
+    let way = __room_way[room];
+    let switches = room * __SWITCHES;
     for i in __LEVEL_PARTS[at]..__LEVEL_PARTS[at + 1] {
-        let place = __seen_place(vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i]));
         let what = __PIECE_MESH[i];
-        if !__is_out(place, __REACHES[what as u16]) {
-            let turn = i * 9;
-            for n in 0..(9 as u16) { __turned[n] = __PIECE_TURN[turn + n] as i32; }
-            __show_turned(what, place, __PIECE_TINT[i], __PIECE_BEHIND[i]);
+        let place = __seen_place(__out_of(room, vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i])));
+        if !__is_out(place, __REACHES[what as u16])
+            && !(__SWITCHES > 1 && __off[switches + __PIECE_SWITCH[i] as u16]) {
+            __turn_piece(i * 9, way);
+            __show_turned(
+                what, place, __PIECE_TINT[i], __PIECE_BEHIND[i], way & __MIRRORED != 0,
+            );
         }
+    }
+}
+
+// Turns what is drawn next like a mesh in a room, whose own turn is in the table from `turn`
+// on. The rows for `x` and `z` are as `__turned_by` has it.
+fn __turn_piece(turn: u16, way: u8) {
+    for n in 0..(9 as u16) { __turned[n] = __PIECE_TURN[turn + n] as i32; }
+    if way == 0 { return; }
+    let quarters = way & 3;
+    for n in 0..(3 as u16) {
+        let x = if way & __MIRRORED != 0 { -__turned[n] } else { __turned[n] };
+        let z = __turned[n + 6];
+        __turned[n] = x;
+        if quarters == 1 { __turned[n] = z; __turned[n + 6] = -x; }
+        if quarters == 2 { __turned[n] = -x; __turned[n + 6] = -z; }
+        if quarters == 3 { __turned[n] = -z; __turned[n + 6] = x; }
     }
 }

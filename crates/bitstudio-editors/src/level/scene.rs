@@ -184,7 +184,7 @@ impl Shot<'_> {
             let at = eye.seen(body.at);
             scene.transform(rows(eye, body), at.map(|part| (part * 65536.0) as i32));
             let behind = body.behind * 4 / PARTS;
-            scene.mesh(body.mesh, color(body.tint), behind as u16);
+            scene.mesh(body.mesh, color(body.tint), behind as u16, false);
         }
     }
 }

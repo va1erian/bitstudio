@@ -245,12 +245,15 @@ fn numbers_count_when_one_goes_on() {
         driver.write(LevelMsg::Placed(PlacedMsg::Tint), 0, "#80ff80");
         // These letters are for the field, and no shortcuts.
         driver.write(LevelMsg::Placed(PlacedMsg::Tint), 0, "#ccddee");
+        driver.write(LevelMsg::Placed(PlacedMsg::Name), 0, "north_2");
+        // The file could not have this one, so the last that it can have stays.
+        driver.write(LevelMsg::Placed(PlacedMsg::Name), 0, "gate 2");
         driver.send(LevelMsg::ShowLine(1 + line_of("thing wisp 5")));
         driver.write(LevelMsg::Placed(PlacedMsg::Value(0)), 0, "0.05");
         driver.send(LevelMsg::Save);
     });
     let lines = lines(&read(&scratch.0));
-    assert!(lines.contains(&"put terrace 9.25 0 10 tint=#ccddee".to_string()));
+    assert!(lines.contains(&"put terrace 9.25 0 10 tint=#ccddee name=gate".to_string()));
     assert!(lines.contains(&"thing wisp 5 1 11 phase=10 pace=0.05".to_string()));
 }
 

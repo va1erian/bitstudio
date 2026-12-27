@@ -48,6 +48,9 @@ pub const MOST_WORDS: usize = 26;
 /// The words of a letter.
 pub const LETTER_WORDS: usize = 4;
 
+/// The words of a picture that lies over everything.
+pub const PICTURE_WORDS: usize = 7;
+
 /// The part of a colour that leaves a texture as it is.
 pub const PLAIN: u8 = 128;
 

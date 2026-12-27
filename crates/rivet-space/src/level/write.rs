@@ -90,6 +90,9 @@ fn surface(piece: &Piece) -> String {
     if piece.behind != 0 {
         text.push_str(&format!(" behind={}", number(piece.behind)));
     }
+    if let Some(name) = &piece.name {
+        text.push_str(&format!(" name={name}"));
+    }
     if let Some(word) = piece.presence.word() {
         text.push_str(&format!(" {word}"));
     }

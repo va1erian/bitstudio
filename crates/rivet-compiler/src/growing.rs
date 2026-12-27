@@ -1,14 +1,18 @@
 //! Tables of the library that the levels of a program fill, one level after the other.
 
+use rivet_mir::Kind;
 use rivet_syntax::Span;
 
 use crate::PRELUDE_FILE;
 use crate::context::{Context, Symbol};
-use crate::program::MAX_TABLE_BYTES;
+use crate::program::table_entries;
 use crate::types::Type;
 
 /// Tables, and what is in them so far.
-pub struct Growing(Vec<Table>);
+pub struct Growing {
+    project: Kind,
+    tables: Vec<Table>,
+}
 
 struct Table {
     name: &'static str,
@@ -19,20 +23,21 @@ struct Table {
 }
 
 impl Growing {
-    /// Empty tables with these names, whose entries are of these types.
-    pub fn new(tables: &[(&'static str, Type)]) -> Growing {
+    /// Empty tables of a kind of project with these names, whose entries are of these types.
+    pub fn new(project: Kind, tables: &[(&'static str, Type)]) -> Growing {
         let empty = |&(name, ty): &(&'static str, Type)| Table {
             name,
             ty,
             data: Vec::new(),
             crossed: None,
         };
-        Growing(tables.iter().map(empty).collect())
+        let tables = tables.iter().map(empty).collect();
+        Growing { project, tables }
     }
 
     /// The end of the table called `name`, which must be one of them.
     fn table(&mut self, name: &str) -> &mut Vec<i32> {
-        let found = self.0.iter_mut().find(|table| table.name == name);
+        let found = self.tables.iter_mut().find(|table| table.name == name);
         &mut found.expect("the caller knows its tables").data
     }
 
@@ -52,8 +57,8 @@ impl Growing {
     /// Notes that the level at `span` is all in the tables, in case it is the one with
     /// which one of them no longer fits.
     pub fn filled(&mut self, span: Span) {
-        for table in &mut self.0 {
-            if table.data.len() * table.ty.mir().bytes() as usize > MAX_TABLE_BYTES {
+        for table in &mut self.tables {
+            if table.data.len() > table_entries(self.project, table.ty.mir().bytes()) {
                 table.crossed.get_or_insert(span);
             }
         }
@@ -61,7 +66,7 @@ impl Growing {
 
     /// Whether one of them was too large when [`filled`](Growing::filled) was last called.
     pub fn is_too_large(&self) -> bool {
-        self.0.iter().any(|table| table.crossed.is_some())
+        self.tables.iter().any(|table| table.crossed.is_some())
     }
 
     /// Declares the tables for the library.
@@ -71,7 +76,7 @@ impl Growing {
             ty,
             mut data,
             crossed,
-        } in self.0
+        } in self.tables
         {
             // No table is empty.
             data.resize(data.len().max(1), 0);

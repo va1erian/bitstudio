@@ -85,7 +85,7 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     cx.symbols.insert(STEP, (step, crate::PRELUDE_FILE));
     // And the one that makes a thing, which it adds next.
     cx.functions.push(FunctionInfo {
-        params: vec![Type::U16],
+        params: things::maker_params(cx.target.kind()),
         ret: Type::Entity,
         id: FuncId(next.wrapping_add(1)),
     });

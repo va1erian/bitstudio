@@ -108,12 +108,12 @@ impl Around<'_> {
             });
             let left: Piece = left.collect();
             let fan = left.windows(2).skip(1).map(|two| [left[0], two[0], two[1]]);
-            let fan = fan.filter(|corners| looks_here(corners));
+            let fan = fan.filter(|corners| looks_here(corners, self.view));
             return fan
                 .map(|corners| (depth, self.drawn(&corners, texture, any)))
                 .collect();
         }
-        if !looks_here(piece) {
+        if !looks_here(piece, self.view) {
             return Vec::new();
         }
         // The chip wants the corners of a quad in the order of a Z.

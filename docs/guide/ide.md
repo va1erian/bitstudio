@@ -136,6 +136,7 @@ project and every thing that the code [declares](first-3d-game.md#things-in-the-
   behind. The arrow keys move it by a step of **Snap**, Page Up and Page Down raise and
   lower it, R turns it and Delete takes it away.
 - A **right click** on something places more like it.
+- A mesh can have a **Name**. A program [switches it on and off](../language.md#rooms) by that, like a door.
 - **Light and fog** (L): the light, the fog, the backdrop, and how far around the camera things live.
 
 To **look around**, drag with the right button. W, A, S, D walk, Q and E go down and up, the wheel
