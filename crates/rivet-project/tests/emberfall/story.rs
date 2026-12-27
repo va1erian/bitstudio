@@ -220,7 +220,17 @@ impl Run {
 
     /// Turns the mirror in a cell, from below.
     fn turn(&mut self, x: i32, y: i32) {
+        let before = self.mirror(x, y);
         self.act(Place(Area::LampHouse, x, y + 1), Button::Up);
+        // On a console a press can be too short for a long frame. Whoever sees that presses again.
+        while before.is_some() && self.mirror(x, y) == before {
+            println!("the mirror at ({x}, {y}) is as it was");
+            self.act(Place(Area::LampHouse, x, y + 1), Button::Up);
+        }
+    }
+
+    fn mirror(&self, x: i32, y: i32) -> Option<i32> {
+        self.bot.hands.as_ref().map(|hands| hands.mirror(x, y))
     }
 
     pub fn oster(&mut self) {

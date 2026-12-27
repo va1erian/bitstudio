@@ -238,6 +238,9 @@ impl Bot {
             fallen = self.state.fallen;
             if self.state.view == STRAIT {
                 self.ring();
+            } else if self.hands.as_ref().is_some_and(Hands::turns_a_mirror) {
+                // It says nothing, and an A that outlasts it turns the mirror back.
+                self.step(None);
             } else if let Some(mut hands) = self.hands.take_if(|hands| hands.is_asked()) {
                 hands.answer(self);
                 self.hands = Some(hands);

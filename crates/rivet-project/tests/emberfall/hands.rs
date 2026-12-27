@@ -110,6 +110,20 @@ impl Hands {
         }
     }
 
+    pub fn turns_a_mirror(&self) -> bool {
+        self.runs("turn_mirror")
+    }
+
+    /// How the mirror in a cell of the first four floors of the Lamp House leans (`FLOOR_TOP` and
+    /// `cell_at` in mirrors.rv).
+    pub fn mirror(&self, x: i32, y: i32) -> i32 {
+        const TOPS: [i32; 4] = [59, 47, 35, 23];
+        const CELLS: i32 = 176;
+        let floor = TOPS.iter().position(|top| *top <= y).expect("a floor");
+        let cell = floor as i32 * CELLS + (y - TOPS[floor]) * 16 + x;
+        self.see(|memory| memory.at("glass", cell as usize))
+    }
+
     // ---- Lists ----
 
     /// Learns the look of the cursor where it is sure to be: at the first line of the first list
