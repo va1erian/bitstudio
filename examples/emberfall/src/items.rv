@@ -100,7 +100,6 @@ fn use_bomb() {
 
 fn use_bell() {
     say("The bell rings, and the world turns white...");
-    send_boat(Area::World);
     into_square();
 }
 

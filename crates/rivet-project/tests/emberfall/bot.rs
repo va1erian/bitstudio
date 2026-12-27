@@ -172,26 +172,21 @@ impl Bot {
         }
     }
 
-    /// Boards the boat at the pier and steers it east, until the party stands on the
-    /// other land.
+    /// Goes aboard at the pier, and to the other land.
     pub fn sail_away(&mut self) {
-        self.visit(PIER);
-        self.hold(Button::Down, |bot| bot.state.y > PIER.2);
-        self.hold(Button::Right, |bot| bot.state.area == Area::Coast);
-        self.hold(Button::Right, |bot| bot.can_reach(SALTMERE.0, SALTMERE.1));
+        self.sail(PIER, Button::Right, Area::Coast);
+        assert!(self.can_reach(SALTMERE.0, SALTMERE.1), "no way inland");
     }
 
-    /// Boards the boat where it was left, beside the other land, and steers it home.
+    /// Goes aboard at the pier of the other land, and home.
     pub fn sail_home(&mut self) {
-        self.visit(BEACH);
-        self.hold(Button::Left, |bot| bot.state.area == Area::World);
+        self.sail(BEACH, Button::Left, Area::Landing);
     }
 
-    /// Keeps going one way, saying yes on it.
-    fn hold(&mut self, button: Button, done: impl Fn(&Self) -> bool) {
-        while !done(self) {
-            self.step(Some(button));
-            self.go_on();
+    /// Goes aboard, and to the first harbour of the list, which `to` is.
+    fn sail(&mut self, pier: Place, towards: Button, to: Area) {
+        while self.state.area != to {
+            self.act_at(pier, towards);
         }
     }
 

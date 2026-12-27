@@ -6,7 +6,6 @@ use std::collections::{HashSet, VecDeque};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Area {
     #[default]
-    World,
     Village,
     House(i32),
     Cave,
@@ -14,20 +13,30 @@ pub enum Area {
     Castle,
     Coast,
     Haven,
+    GateRoad,
+    TollBridge,
+    EastRoad,
+    OldShrine,
+    Landing,
 }
 
 impl Area {
     /// The area that the game has this number for, in this house.
     pub fn logged(number: i32, house: i32) -> Area {
         match number {
-            0 => Area::World,
-            1 => Area::Village,
-            2 => Area::House(house),
-            3 => Area::Cave,
-            4 => Area::Mountains,
-            5 => Area::Castle,
-            6 => Area::Coast,
-            7 => Area::Haven,
+            0 => Area::Village,
+            1 => Area::House(house),
+            2 => Area::Cave,
+            3 => Area::Mountains,
+            4 => Area::Castle,
+            5 => Area::Coast,
+            6 => Area::Haven,
+            7 => Area::GateRoad,
+            8 => Area::TollBridge,
+            9 => Area::EastRoad,
+            10 => Area::OldShrine,
+            // At high and at low water.
+            11 | 12 => Area::Landing,
             _ => panic!("there is no area {number}"),
         }
     }
@@ -40,16 +49,27 @@ pub struct Place(pub Area, pub i32, pub i32);
 /// A way on foot: from an area, by stepping on a cell of it, to another.
 struct Way(Area, (i32, i32), Area);
 
-/// Every way on foot. Between the open land and the coast only a boat goes.
+/// Every way on foot. Over the sea only a boat goes.
 const WAYS: &[Way] = {
-    use Area::{Castle, Cave, Coast, Haven, House, Mountains, Village, World};
+    use Area::{
+        Castle, Cave, Coast, EastRoad, GateRoad, Haven, House, Landing, Mountains, OldShrine,
+        TollBridge, Village,
+    };
     &[
-        Way(World, (18, 24), Village),
-        Way(Village, (21, 37), World),
-        Way(World, (69, 12), Cave),
-        Way(Cave, (22, 39), World),
-        Way(World, (23, 3), Mountains),
-        Way(Mountains, (22, 43), World),
+        Way(GateRoad, (10, 8), Village),
+        Way(Village, (21, 37), GateRoad),
+        Way(GateRoad, (29, 0), Mountains),
+        Way(Mountains, (22, 43), GateRoad),
+        Way(GateRoad, (39, 15), TollBridge),
+        Way(TollBridge, (0, 11), GateRoad),
+        Way(TollBridge, (35, 11), EastRoad),
+        Way(EastRoad, (0, 17), TollBridge),
+        Way(EastRoad, (26, 11), Cave),
+        Way(Cave, (22, 39), EastRoad),
+        Way(EastRoad, (22, 31), OldShrine),
+        Way(OldShrine, (8, 0), EastRoad),
+        Way(GateRoad, (17, 31), Landing),
+        Way(Landing, (15, 0), GateRoad),
         Way(Village, (21, 6), Castle),
         Way(Castle, (14, 29), Village),
         Way(Coast, (21, 13), Haven),
@@ -101,10 +121,10 @@ pub const RANGER: Place = Place(Area::House(3), 7, 9);
 pub const CAPTAIN: Place = Place(Area::Village, 21, 8);
 pub const BRAZIER: Place = Place(Area::Village, 21, 15);
 pub const KING: Place = Place(Area::Castle, 14, 7);
-pub const SHRINE: Place = Place(Area::World, 30, 17);
-pub const MEADOW: Place = Place(Area::World, 27, 20);
-pub const BANDIT: Place = Place(Area::World, 41, 26);
-pub const PIER: Place = Place(Area::World, 23, 49);
+pub const SHRINE: Place = Place(Area::GateRoad, 23, 12);
+pub const MEADOW: Place = Place(Area::GateRoad, 25, 18);
+pub const BANDIT: Place = Place(Area::TollBridge, 17, 12);
+pub const PIER: Place = Place(Area::Landing, 16, 19);
 pub const BEACH: Place = Place(Area::Coast, 9, 21);
 pub const WATCH: Place = Place(Area::Mountains, 32, 23);
 pub const HERMIT: Place = Place(Area::Mountains, 14, 21);

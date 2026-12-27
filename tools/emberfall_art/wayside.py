@@ -276,7 +276,7 @@ def jetty():
 
 def paving():
     """Old flags with grass between them, which repeat after two cells."""
-    box(material("turf", (0.10, 0.33, 0.045), 0.9), (200, 300, 2), (0, 0, -1.4), bevel=0)
+    box(material("turf", (0.045, 0.155, 0.045), 0.9), (200, 300, 2), (0, 0, -1.4), bevel=0)
     chance, worn = random.Random(23), material("worn", (0.42, 0.39, 0.38), 0.9)
     deep = 2 * DEEP / 3
     for row in range(3):
@@ -285,7 +285,7 @@ def paving():
             tone = chance.choice((stone(), worn, worn))
             for across in range(-3, 4):
                 for down in range(-3, 4):
-                    box(tone, (wide, deep - 2.4, 2), (i * 16 + (8 if row % 2 else 0) + across * 32, (row + 0.5 + down * 3) * deep, -0.4), bevel=0.8)
+                    box(tone, (wide - 0.6, deep - 3.4, 2), (i * 16 + (8 if row % 2 else 0) + across * 32, (row + 0.5 + down * 3) * deep, -0.4), bevel=0.8)
 
 
 def cobbles():
@@ -296,4 +296,13 @@ def cobbles():
             box((edge(), stones()[0])[(row + i) % 2], (7.2, DEEP / 2 - 1.0, 2), (i * 8 + (4 if row % 2 else 0), (row + 0.5) * DEEP / 2, 0), bevel=1.2)
 
 
+def plank():
+    """The plank from the pier to a boat."""
+    for y in (-4, 0, 4):
+        box(rail(), (22, 3.6, 2), (0, y, 4), bevel=0.4)
+    for x in (-7, 0, 7):
+        box(wood(), (1.8, 12, 1), (x, 0, 5.4), bevel=0.2)
+
+
+THINGS["plank"] = plank
 SURFACES = {make.__name__: make for make in (sheer, jetty, paving, cobbles)}

@@ -47,7 +47,6 @@ MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.T
           **streets.THINGS, **wayside.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
-          "world_ground": functools.partial(ground.land, "world"),
           "green_ground": functools.partial(ground.land, "green"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **wayside.SURFACES}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}

@@ -27,10 +27,6 @@ fn mix(start: i16) {
         hero.die[i] = if new { Die::Plain } else { ALL_DICE[1 + i] };
     }
     for i in 0..DIE_KINDS { dice_found[i] = if new { 0 as u8 } else { 1 + (i % 3) as u8 }; }
-    boat.area = if new { Area::World } else { Area::Coast };
-    boat.x = if new { 0 } else { start + 10 };
-    boat.y = if new { 0 } else { start + 11 };
-    boat.row = if new { 0 } else { start + 12 };
     city.greeted = !new;
     city.warned = !new;
     den.told = !new;
@@ -60,10 +56,6 @@ fn tell_all() {
     for i in 0..AIM_LETTERS { log(aim_letters[i] as i32); }
     for i in 0..3 { log(helped_in[i] as i32); log(hero.die[i] as i32); }
     for i in 0..DIE_KINDS { log(dice_found[i] as i32); }
-    log(boat.area as i32);
-    log(boat.x as i32);
-    log(boat.y as i32);
-    log(boat.row as i32);
     log(city.greeted as i32);
     log(city.warned as i32);
     log(den.told as i32);
@@ -81,8 +73,7 @@ fn nonsense(even: u8, odd: u8, bytes: i16) {
 // Every number that a list or a loop depends on.
 fn tell_bounds() {
     let mut fine = standing() > 0 && crystal >= 0 && crystal < CRYSTALS && party.size >= 2 && party.size <= SEATS
-        && party.gold >= 0 && boat.x >= 0 && boat.y >= 0 && boat.row >= 0
-        && boat.x * 2 < AREA_MAPS[boat.area].width && boat.y * 2 < AREA_MAPS[boat.area].height;
+        && party.gold >= 0;
     for i in 0..SEATS {
         fine = fine && hero.level[i] >= 1 && hero.level[i] <= MOST_LEVEL && hero.xp[i] >= 0
             && hero.hp[i] >= 0 && hero.hp[i] <= hero.most_hp[i] && hero.most_hp[i] <= MOST_HP

@@ -100,7 +100,7 @@ fn enter_village() {
 }
 
 fn leave_village() {
-    if trip.area != Area::World || city.warned { return; }
+    if trip.area != Area::GateRoad || city.warned { return; }
     city.warned = true;
     talk("Guard", "The mountains are in the north. Stay on the road and you will be safe. Mostly.");
 }
