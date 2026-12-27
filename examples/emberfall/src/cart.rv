@@ -128,7 +128,9 @@ fn begin_part(part: i16) {
     things.open(course);
     clear_front();
     window(LEFT, SHOUT_Y, 32, SHOUT_HIGH);
+    label(LEFT + 1, SHOUT_Y + 1, "Marn:");
     label(LEFT + 24, SHOUT_Y + 1, "Ore");
+    shouted.letters = 100;
     tell_ore();
     for x in 0..WIDE + 3 { lay_column(x); }
     ride.column = WIDE + 2;

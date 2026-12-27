@@ -4,7 +4,7 @@
 use rivet_machine::{Button, Pad};
 use rivet_project::Target;
 
-use super::opens_with;
+use super::{is_dark, opens_with};
 
 /// Logs in each frame for how many of them the cart has rolled, and a number below zero at
 /// the end of the attempt.
@@ -140,5 +140,27 @@ fn marn_steers_without_a_mistake() {
     for number in 0..PARTS.len() {
         let (end, frames) = ride(number, "ride.helped = true;", all);
         assert_eq!(end, ARRIVED, "part {number}: off at {frames}");
+    }
+}
+
+/// The cart moves in every frame, so two pictures alike are a frame that came too late.
+#[test]
+fn the_consoles_keep_up_with_the_cart() {
+    let opening = "trade_seats(); show_shaft(); ride.helped = true; ride_part(2);
+        fade_out(); ride.on = false; wait(30000);";
+    for target in [Target::MegaDrive, Target::Snes] {
+        let mut machine = opens_with(target, opening, "");
+        let mut before = Vec::new();
+        let (mut seen, mut late) = (0, 0);
+        for _ in 0..2600 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            if !is_dark(machine.as_ref()) {
+                seen += 1;
+                late += i32::from(machine.picture() == before);
+            }
+            before = machine.picture().to_vec();
+        }
+        assert!(seen > 2300, "{}: only {seen} frames", target.title());
+        assert_eq!(late, 0, "{} stumbles", target.title());
     }
 }

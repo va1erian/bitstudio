@@ -76,7 +76,7 @@ fn letter_for_lyra() {
     talk("Lyra", "It will be about the fine.");
     say("She does not open it. She puts it to the others.");
     talk("Bran", "Which others?");
-    aim("Two cities are left that everybody knows. The boat is at the pier of the Glass Road.", Area::GlassRoad);
+    aim(if second_city() { "Low Harbour is left. The boat is at the pier of the Glass Road." } else { "Two cities are left that everybody knows. The boat is at the pier of the Glass Road." }, Area::GlassRoad);
 }
 
 // ---- The Glass Road ----

@@ -88,6 +88,7 @@ fn the_consoles_draw_the_same_fights() {
         ("Chief", vec!["Chief", "Outlaw"]),
         ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
         ("Moths", vec!["Glint", "Glint"]),
+        ("Mine", vec!["Rimer", "Rimer"]),
         (
             "Lamplighter",
             vec!["Lamplighter", "Lamplighter", "Lamplighter"],
@@ -124,6 +125,7 @@ fn the_consoles_draw_the_same_areas() {
         ("GlassRoad", 16, 20),
         ("SlagRoad", 16, 15),
         ("Oster", 19, 18),
+        ("Mine", 30, 20),
         // Where no sky shows: each console has its own steps between the colours of that.
         ("LampHouse", 8, 66),
         ("Deck", 11, 10),
@@ -135,16 +137,18 @@ fn the_consoles_draw_the_same_areas() {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
             | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
-            "SlagRoad" | "Oster" => String::new(),
+            "SlagRoad" | "Oster" | "Mine" => String::new(),
             "LampHouse" => format!(
                 "{crystal} thing(THINGS, 0, 10, {y}, none);
                 person(HEROES, 2, 11, {y}, Dir::Down, none);"
             ),
             _ => crystal,
         };
+        // Nobody comes to the mine without Marn, and its stage has only her.
         // People walk about and crystals hover, and not in step.
         let opening = format!(
-            "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
+            "guest_here = Area::{area} == Area::Mine;
+            enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
             for (e: Entity, Flake) {{ e.despawn(); }}
             for (e: Entity, Crest) {{ e.despawn(); }}

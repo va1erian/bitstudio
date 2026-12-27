@@ -46,6 +46,8 @@ fn map_conflict(name: &str, command: usize) -> (String, String) {
         Snapshot::new(Dip(900.0), Dip(640.0)),
         move |ui| MapWindow::build(ui, file, |_| {}),
         move |stage| {
+            // Only a map with changes of its own has anything to ask about.
+            stage.emit(MapWindowMsg::View(MapMsg::TileSet(0)));
             let text = theirs(&saved);
             stage.emit(MapWindowMsg::View(MapMsg::Save));
             assert_eq!(fs::read_to_string(&saved).unwrap(), text, "left alone");
@@ -205,6 +207,7 @@ fn snapshots_of_the_changed_file_question() {
                 MapWindow::build(ui, file, |_| {})
             },
             move |stage| {
+                stage.emit(MapWindowMsg::View(MapMsg::TileSet(0)));
                 theirs(&path);
                 stage.emit(MapWindowMsg::View(MapMsg::Save));
             },

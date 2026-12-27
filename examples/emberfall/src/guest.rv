@@ -128,17 +128,22 @@ fn face_of(rest: i16, after: i16) -> i16 { (rest - after).clamp(1, 6) }
 
 // A guest has the average level of the others.
 fn marn_catches_up() {
-    let level = (hero.level[0] + hero.level[1] + 1) / 2;
     hero.level[GUEST_SEAT] = 1;
-    for step in 1..level {
-        hero.xp[GUEST_SEAT] = level_price(GUEST_SEAT);
-        rise(GUEST_SEAT, MARN_TRAINED[step % 3]);
-    }
     hero.xp[GUEST_SEAT] = 0;
+    marn_keeps_up();
     hero.weapon[GUEST_SEAT] = Item::Axe;
     hero.armor[GUEST_SEAT] = Item::Mail;
     hero.die[GUEST_SEAT] = Die::Plain;
     restore(GUEST_SEAT);
+}
+
+// Also when the others have trained. She pays nothing: the experience in her seat is Finn's.
+fn marn_keeps_up() {
+    let level = (hero.level[0] + hero.level[1] + 1) / 2;
+    for step in hero.level[GUEST_SEAT]..level {
+        hero.xp[GUEST_SEAT] += level_price(GUEST_SEAT);
+        rise(GUEST_SEAT, MARN_TRAINED[step % 3]);
+    }
 }
 
 // ---- She goes ----
