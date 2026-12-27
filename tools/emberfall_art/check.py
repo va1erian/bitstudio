@@ -12,6 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
+from homes import there
 from moonlight import moonlit
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
                       GLAZED, HALL, HARBOUR, HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON,
@@ -72,7 +73,9 @@ STAGES = {
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
     "slag road": (["slag_road", "heroes", "den_folk", "glimmer", "things"], [SLAG, FORGED]),
     "oster": (["oster", "heroes", "oster_folk", "things"], [SLAG, FORGED]),
-    "house in oster": (["house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES], [ROOM, LAND]),
+    "house in oster": (["soot_house", "soot_dead_hearth", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES],
+                       [there("soot", ROOM), there("soot", LAND)]),
+    "house in saltmere": (["frost_house", "frost_dead_hearth", "heroes", "den_folk", "things", *SAVES], [there("frost", ROOM), there("frost", LAND)]),
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
     "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "glimmer", *SAVES], [SPIRE, GILDED]),

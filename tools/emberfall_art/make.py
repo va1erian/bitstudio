@@ -55,6 +55,7 @@ from areas import OPEN, cut, write_grounds
 from colors import COLORS
 from core import GFX, INDEX, save
 from develop import RENDERS
+from homes import HOMES, fires, moved
 from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
                       SLAG, SPIRE, STONE, TOWN, fit)
 from pallor import pale
@@ -99,8 +100,6 @@ SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_
           "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery")}
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
-# And the city once more, as it is before its flame burns: see `pallor.py`.
-PALE = ("village",)
 # How many tiles the ground of an area may take, where it would take more than there are.
 MOST = {"mountains": 695, "brightholm": 730, "low_harbour": 715}
 
@@ -150,14 +149,24 @@ def darken(name):
     Image.fromarray(moon, "RGBA").save(GFX / f"night_{name}.png", optimize=True)
 
 
-def blanch(name):
-    """A picture of the day as it is while the flame of Emberfall is out."""
+def numbers_of(name, palettes):
+    """A picture of the game as numbers of colours, which are among those of its palettes."""
     picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA"))
-    solid = picture[..., 3] > 0
     numbers = np.zeros(picture.shape[:2], np.int16)
-    for color in f"{LAND} {TOWN}".split():
-        numbers[(picture[..., :3] == COLORS[color]).all(axis=2) & solid] = INDEX[color]
-    save(pale(numbers, INDEX), f"pale_{name}.png")
+    for color in palettes.split():
+        numbers[(picture == (*COLORS[color], 255)).all(axis=2)] = INDEX[color]
+    return numbers
+
+
+def save_other_lights():
+    """The sheets that are there once more in other colours, once all that they are made from is there."""
+    for name in NIGHTS:
+        darken(name)
+    save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
+    burning = fires((GFX.parent / "maps/house.map").read_text())
+    for place in HOMES:
+        save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
+        save(moved(numbers_of("dead_hearth", ROOM), INDEX, place), f"{place}_dead_hearth.png")
 
 
 def main():
@@ -182,11 +191,7 @@ def main():
     others = {**people.sheets(), **people.monsters(), **things, "campfire": things["fire"], **people.ride(), **strait.sprites(), **scenes}
     for name, sheet in {**drawn, **others}.items():
         save(sheet, f"{name}.png")
-    # What is seen without any fire, once all that it is made from is there.
-    for name in NIGHTS:
-        darken(name)
-    for name in PALE:
-        blanch(name)
+    save_other_lights()
 
 
 if __name__ == "__main__":

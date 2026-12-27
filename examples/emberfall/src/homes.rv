@@ -1,0 +1,54 @@
+// The houses of all towns, which are built alike. In Oster soot lies on everything, and frost in
+// Saltmere: the same tiles in other colours. And where a town has no flame its hearths are cold.
+
+let SOOT_HOUSE = tiles("gfx/soot_house.png");
+let SOOT_DEAD_HEARTH = tiles("gfx/soot_dead_hearth.png");
+let FROST_HOUSE = tiles("gfx/frost_house.png");
+let FROST_DEAD_HEARTH = tiles("gfx/frost_dead_hearth.png");
+
+let IN_HOUSE = stage(HOUSE, DEAD_HEARTH, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_HAVEN_HOUSE = stage(FROST_HOUSE, FROST_DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+// A Super Nintendo has no room for all people of Oster at once.
+let IN_LODGE = stage(SOOT_HOUSE, SOOT_DEAD_HEARTH, HEROES, OSTER_HOSTS, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_WORKSHOP = stage(SOOT_HOUSE, SOOT_DEAD_HEARTH, HEROES, OSTER_FOLK, THINGS, DIE);
+let IN_PIT_HOUSE = stage(SOOT_HOUSE, SOOT_DEAD_HEARTH, HEROES, CHIEF, BOLTS_CART, THINGS, DIE);
+let IN_INFIRMARY = stage(SOOT_HOUSE, SOOT_DEAD_HEARTH, HEROES, INFIRMARY_FOLK, THINGS, DIE);
+
+// The houses from `DEN_HOUSES` on have other people.
+fn house_stage() -> stage {
+    if house == PIT_HOUSE { IN_PIT_HOUSE }
+    else if house == INFIRMARY { IN_INFIRMARY }
+    else if house == IDAS_SMITHY || house == HOBS_HOUSE { IN_WORKSHOP }
+    else if house >= OSTER_HOUSES { IN_LODGE }
+    else if house >= HAVEN_HOUSES { IN_HAVEN_HOUSE }
+    else if house >= DEN_HOUSES { IN_DEN }
+    else { IN_HOUSE }
+}
+
+fn house_sheet() -> tiles {
+    if house >= OSTER_HOUSES { SOOT_HOUSE } else if house >= HAVEN_HOUSES { FROST_HOUSE } else { HOUSE }
+}
+
+// ---- The hearth ----
+
+// The tile of a house at the corner of its fire, which is 4 wide and 3 high.
+let HEARTH_X: i16 = 12;
+let HEARTH_Y: i16 = 4;
+
+// Whether a tile has the fire of a house in a town that has none.
+fn is_cold(x: i16, y: i16) -> bool {
+    here == Area::House && x >= HEARTH_X && x < HEARTH_X + 4 && y >= HEARTH_Y && y < HEARTH_Y + 3 && is_hearth_out()
+}
+
+// In Emberfall there are pictures of fires while its flame is out, as the elder tells.
+fn is_hearth_out() -> bool {
+    if no_fires() { return true; }
+    if house >= OSTER_HOUSES { return !is(Flag::EngineBeaten); }
+    house >= HAVEN_HOUSES
+}
+
+fn dead_hearth(x: i16, y: i16) -> tile {
+    let sheet = if house >= OSTER_HOUSES { SOOT_DEAD_HEARTH } else if house >= HAVEN_HOUSES { FROST_DEAD_HEARTH } else { DEAD_HEARTH };
+    sheet.at(x - HEARTH_X + (y - HEARTH_Y) * 4)
+}
