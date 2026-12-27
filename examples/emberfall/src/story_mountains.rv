@@ -147,7 +147,7 @@ fn chief() {
     talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
     if !boss(Group::Chief) { return; }
     set(Flag::ChiefBeaten);
-    aim("Bring Red Marn's letter to Captain Ysra.");
+    aim("Bring Red Marn's letter to Captain Ysra.", Area::Village);
     shake(20);
     talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");
     talk("Red Marn", "I never saw who pays us. A letter comes, the coins come, and my fingers freeze. Here, take the last one.");

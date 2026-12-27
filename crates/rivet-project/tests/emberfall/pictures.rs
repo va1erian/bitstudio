@@ -53,7 +53,8 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
         }
     }
     let colors = rounded.len();
-    if colors <= 24 {
+    // The map of the world, in ink and two washes, has the fewest: 21.
+    if colors <= 20 {
         return Err(format!("there are only {colors} colours"));
     }
     Ok(())
@@ -134,6 +135,16 @@ fn the_consoles_draw_the_same_areas() {
         );
         same(area, &opening);
     }
+}
+
+#[test]
+fn the_consoles_draw_the_same_map_of_the_world() {
+    // The spark and the ring move with time, and not in step.
+    let opening = "for i in 0..flags.len() { flags[i] = true; }
+        enter_area(Area::Landing, 16, 13, Dir::Up);
+        unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
+        banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
+    same("the map", opening);
 }
 
 #[test]

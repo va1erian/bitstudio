@@ -27,6 +27,8 @@ enum Flag {
     TalkedOfGold, TalkedOfMarn, TalkedOfReceipt, TalkedOfBoats,
     // Chapter 3: what Vail left at the Frozen Pier.
     SledgeFound,
+    // What the map of the world shows: see `atlas.rv`.
+    SeenSaltmere, SeenOldShrine, HeardOfCities,
 }
 
 // Room for every `Flag`.

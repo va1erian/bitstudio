@@ -36,6 +36,8 @@ fn mix(start: i16) {
     den.won = if new { 0 } else { start + 300 };
     den.lost = if new { 0 } else { start + 400 };
     crystal = 0;
+    crystals_met = if new { 0 as i32 } else { 1234567 };
+    aimed = if new { -1 } else { 5 };
 }
 
 fn tell_all() {
@@ -66,6 +68,8 @@ fn tell_all() {
     log(den.told as i32);
     log(den.won as i32);
     log(den.lost as i32);
+    log(crystals_met);
+    log(aimed as i32);
 }
 
 // A save that is whole and makes no sense: the same two bytes over and over.
@@ -88,7 +92,7 @@ fn tell_bounds() {
     for i in 0..ITEMS { fine = fine && bag[i] <= MOST; }
     for i in 0..15 { fine = fine && hero.stats[i] >= 0 && hero.stats[i] <= MOST_STAT; }
     fine = fine && embers.next >= POOL_LEAST && embers.next <= 1;
-    fine = fine && chapter >= 1 && chapter <= 9;
+    fine = fine && chapter >= 1 && chapter <= 9 && aimed >= -1 && aimed < AREAS as i16;
     for i in 0..AIM_LETTERS { fine = fine && (aim_letters[i] == 0 || aim_letters[i] >= 32 && aim_letters[i] < 127); }
     log(fine as i32);
 }

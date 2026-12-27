@@ -197,6 +197,11 @@ impl Bot {
         }
     }
 
+    /// The number of what the screen shows, in `enum View`.
+    pub fn view(&self) -> i32 {
+        self.state.view
+    }
+
     /// The cell where the leader is.
     pub fn cell(&self) -> (i32, i32) {
         (self.state.x, self.state.y)
