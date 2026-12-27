@@ -1,0 +1,65 @@
+// How loud the music and the effects are, which the player sets in the menu. It is kept with the
+// journey, so a crystal remembers it too.
+
+// A line of ten steps for each; 0 is silent.
+let LOUDEST: i16 = 10;
+// The quietest that is heard is 18 dB below the loudest: anything less is lost beside the effects.
+let QUIETEST: i16 = 6;
+
+struct Loudness { music: i16 = 8, effects: i16 = 10 }
+let mut loudness = Loudness {};
+
+// What the machine is told: 2 dB for each step, and 15 for the loudest.
+fn as_volume(step: i16) -> u8 { if step == 0 { 0 } else { (step - 1 + QUIETEST) as u8 } }
+
+fn set_volumes() {
+    set_music_volume(as_volume(loudness.music));
+    set_effect_volume(as_volume(loudness.effects));
+}
+
+// Saves written before there were options end earlier, and leave this as it is.
+fn record_options() {
+    loudness.music = save.byte(loudness.music as u8).min(LOUDEST as u8) as i16;
+    loudness.effects = save.byte(loudness.effects as u8).min(LOUDEST as u8) as i16;
+}
+
+// ---- In the menu ----
+
+fn menu_options() {
+    window(LEFT, CAMP_Y, 32, high(2));
+    label(LEFT + 3, CAMP_Y + 1, "Music");
+    label(LEFT + 3, CAMP_Y + 1 + LINE, "Effects");
+    draw_loudness(0);
+    draw_loudness(1);
+    let mut line = 0;
+    loop {
+        put(LEFT + 1, CAMP_Y + 1 + line * LINE, CURSOR);
+        wait(1);
+        if pad.pressed.up || pad.pressed.down {
+            put(LEFT + 1, CAMP_Y + 1 + line * LINE, PAPER);
+            line = 1 - line;
+            play(BLIP);
+        }
+        if pad.pressed.right { change_loudness(line, 1); }
+        if pad.pressed.left { change_loudness(line, -1); }
+        if pad.pressed.a || pad.pressed.b || pad.pressed.start { break; }
+    }
+    play(CANCEL);
+    close(LEFT, CAMP_Y, 32, high(2));
+}
+
+// The change is heard at once: the music goes on, and an effect plays.
+fn change_loudness(line: i16, by: i16) {
+    if line == 0 { loudness.music = (loudness.music + by).clamp(0, LOUDEST); }
+    else { loudness.effects = (loudness.effects + by).clamp(0, LOUDEST); }
+    set_volumes();
+    draw_loudness(line);
+    play(ACCEPT);
+}
+
+fn draw_loudness(line: i16) {
+    let step = if line == 0 { loudness.music } else { loudness.effects };
+    let y = CAMP_Y + 1 + line * LINE;
+    gauge(LEFT + 11, y, LOUDEST, step, LOUDEST);
+    tally(LEFT + 23, y, step as i32, 2);
+}

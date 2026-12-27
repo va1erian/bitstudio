@@ -1,28 +1,31 @@
 // Effects of Emberfall, and the songs of its title and of common battles. The others are in
 // songs_home.snd, songs_land.snd and songs_story.snd.
 
+// Whoever holds a button hears a tick with every letter, and the hand moves often: both have
+// priority 0, and never end anything else. Nothing ends a jingle, which has 2.
+
 // Menus and text.
-sound BLIP { instrument: harp, volume: 8, speed: 2, decay: 1, notes: "C6" }
-sound ACCEPT { instrument: bell, volume: 11, speed: 4, notes: "E5 B5" }
-sound CANCEL { instrument: harp, volume: 10, speed: 4, notes: "B4 E4" }
-sound LETTER { instrument: harp, volume: 6, speed: 2, decay: 2, notes: "A5" }
+sound BLIP { priority: 0, instrument: harp, volume: 8, speed: 2, decay: 1, notes: "C6" }
+sound ACCEPT { instrument: bell, volume: 12, speed: 4, notes: "E5 B5" }
+sound CANCEL { instrument: harp, volume: 11, speed: 4, notes: "B4 E4" }
+sound LETTER { priority: 0, instrument: harp, volume: 6, speed: 2, decay: 2, notes: "A5" }
 // The world: a door thud, a chest jingle, dice on a table, the ground shaking.
-sound DOOR { volume: 14, speed: 16, notes: "DOOR" }
-sound CHEST { instrument: bell, volume: 12, speed: 5, notes: "G4 C5 E5 G5 . E5 G5 C6 - - -" }
-sound DICE { volume: 11, speed: 3, notes: "STICK . STICK STICK . . STICK . STICK STICK . STICK" }
+sound DOOR { volume: 15, speed: 16, notes: "DOOR" }
+sound CHEST { priority: 2, instrument: bell, volume: 13, speed: 5, notes: "G4 C5 E5 G5 . E5 G5 C6 - - -" }
+sound DICE { volume: 12, speed: 3, notes: "STICK . STICK STICK . . STICK . STICK STICK . STICK" }
 sound QUAKE { volume: 15, speed: 30, notes: "THUNDER THUNDER THUNDER THUNDER" }
 // Combat: blows, a swing through air, the party struck.
-sound HIT { volume: 14, speed: 15, notes: "PUNCH" }
+sound HIT { volume: 15, speed: 15, notes: "PUNCH" }
 sound CRITICAL { volume: 15, speed: 6, notes: "PUNCH snare PUNCH - -" }
-sound MISS { instrument: growl, volume: 9, speed: 9, decay: 2, slide: 24, notes: "C5" }
-sound HURT { instrument: growl, volume: 14, speed: 5, decay: 2, slide: -20, notes: "F3 C3" }
-sound STEP_BACK { instrument: reed, volume: 11, speed: 4, decay: 2, notes: "G4 . E4 . C4 . G3" }
-sound DEFEAT { instrument: reed, volume: 15, speed: 12, notes: "A4 - E4 - D#4 - D4 - A3 - - -" }
+sound MISS { instrument: growl, volume: 10, speed: 9, decay: 2, slide: 24, notes: "C5" }
+sound HURT { instrument: growl, volume: 15, speed: 5, decay: 2, slide: -20, notes: "F3 C3" }
+sound STEP_BACK { instrument: reed, volume: 12, speed: 4, decay: 2, notes: "G4 . E4 . C4 . G3" }
+sound DEFEAT { priority: 2, instrument: reed, volume: 15, speed: 12, notes: "A4 - E4 - D#4 - D4 - A3 - - -" }
 // Magic and growth.
-sound SPELL { instrument: bell, volume: 12, speed: 3, slide: 8, decay: 1, notes: "A4 C#5 E5 A5 C#6 E6 A6" }
-sound FLAME { instrument: noise, volume: 13, speed: 10, decay: 1, slide: 12, notes: "C3 E3 G3 - -" }
-sound HEAL { instrument: harp, volume: 14, speed: 6, notes: "A5 E5 C#6 A5 E6 - -" }
-sound LEVEL_UP { instrument: HORN, volume: 13, speed: 5, notes: "C5 E5 G5 C6 - G5 C6 E6 - - - -" }
+sound SPELL { instrument: bell, volume: 13, speed: 3, slide: 8, decay: 1, notes: "A4 C#5 E5 A5 C#6 E6 A6" }
+sound FLAME { instrument: noise, volume: 14, speed: 10, decay: 1, slide: 12, notes: "C3 E3 G3 - -" }
+sound HEAL { instrument: harp, volume: 15, speed: 6, notes: "A5 E5 C#6 A5 E6 - -" }
+sound LEVEL_UP { priority: 2, instrument: HORN, volume: 14, speed: 5, notes: "C5 E5 G5 C6 - G5 C6 E6 - - - -" }
 
 // Title: the lost flame. A minor, the theme over rolling arpeggios, B section climbs.
 music TITLE_SONG {
@@ -107,17 +110,17 @@ music BATTLE_SONG {
 // The two bells of Saltmere, and a boat that meets a rock.
 sound LEFT_BELL { instrument: DEEP_BELL, volume: 15, speed: 10, notes: "G3 G4 - - - -" }
 sound RIGHT_BELL { instrument: DEEP_BELL, volume: 15, speed: 10, notes: "D4 D5 - - - -" }
-sound SPLASH { instrument: noise, volume: 12, speed: 4, decay: 1, slide: -20, notes: "C5 G4 C4 -" }
+sound SPLASH { instrument: noise, volume: 13, speed: 4, decay: 1, slide: -20, notes: "C5 G4 C4 -" }
 
 // Embers: one comes, one goes into an order, one is borrowed, and a foe takes what it is owed.
 // Then a blow that is announced, one that is stopped in time, and somebody who falls.
-sound EMBER_COMES { instrument: bell, volume: 12, speed: 3, notes: "E5 B5 E6" }
-sound STOKE { instrument: noise, volume: 12, speed: 6, decay: 1, slide: 20, notes: "C3 G3 -" }
-sound BORROW { instrument: DEEP_BELL, volume: 13, speed: 6, slide: -8, notes: "E5 C5 A4 -" }
-sound COLLECT { instrument: growl, volume: 14, speed: 5, slide: 16, notes: "C3 F3" }
-sound WARNING { instrument: reed, volume: 14, speed: 8, notes: "A3 A#3 A3 A#3 -" }
+sound EMBER_COMES { instrument: bell, volume: 13, speed: 3, notes: "E5 B5 E6" }
+sound STOKE { instrument: noise, volume: 13, speed: 6, decay: 1, slide: 20, notes: "C3 G3 -" }
+sound BORROW { instrument: DEEP_BELL, volume: 14, speed: 6, slide: -8, notes: "E5 C5 A4 -" }
+sound COLLECT { instrument: growl, volume: 15, speed: 5, slide: 16, notes: "C3 F3" }
+sound WARNING { instrument: reed, volume: 15, speed: 8, notes: "A3 A#3 A3 A#3 -" }
 sound BREAK { volume: 15, speed: 5, notes: "PUNCH snare THUNDER - - -" }
-sound FALL { instrument: growl, volume: 12, speed: 6, decay: 1, slide: -30, notes: "C4 G3 C3" }
+sound FALL { instrument: growl, volume: 13, speed: 6, decay: 1, slide: -30, notes: "C4 G3 C3" }
 // Hearthrow: a broom, two strokes at a time, near and far away.
-sound SWEEP { instrument: noise, volume: 8, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
-sound FAR_SWEEP { instrument: noise, volume: 4, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
+sound SWEEP { instrument: noise, volume: 9, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
+sound FAR_SWEEP { instrument: noise, volume: 5, speed: 9, decay: 2, slide: 6, notes: "G5 . D5 -" }
