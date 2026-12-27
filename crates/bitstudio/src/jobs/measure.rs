@@ -111,6 +111,19 @@ mod tests {
     }
 
     #[test]
+    fn the_mega_drive_has_half_the_rom_for_a_game_that_saves() {
+        let rom = |text: &str| {
+            let rows = measured(text);
+            let drive = rows.iter().position(|row| row[0].starts_with("Mega Drive"));
+            let rows = &rows[drive.expect("it is measured")..];
+            let rom = rows.iter().find(|row| row[0].trim() == "ROM");
+            rom.expect("a cartridge has a ROM")[2].clone()
+        };
+        assert_eq!(rom("system s { }"), "4 MB");
+        assert_eq!(rom("system s { if save.found(0, 1) { } }"), "2 MB");
+    }
+
+    #[test]
     fn a_game_that_is_too_big_says_so() {
         let rows = measured(
             "let mut a: [i32; 9000] = [0; 9000]; let mut b: [i32; 9000] = [0; 9000]; \
