@@ -1,6 +1,7 @@
 //! Compiles small programs and runs them on the reference interpreter.
 
 mod assets;
+mod boards;
 mod debug;
 mod declarations;
 mod errors;
@@ -36,6 +37,20 @@ face a:0,0 b:32,0 c:32,8 d:0,8 texture=skin
 face d c b a #00ff00
 ";
 
+/// One face of the same, as other programs write it.
+const BOX: &str = "mtllib box.mtl
+v -1 1 0
+v -1 -1 0
+v 1 -1 0
+v 1 1 0
+vt 0 1
+vt 0 0
+vt 1 0
+vt 1 1
+usemtl skin
+f 1/1 2/2 3/3 4/4
+";
+
 /// A project with one picture, one map and two recordings.
 struct Project;
 
@@ -53,6 +68,11 @@ impl Files for Project {
             }
             "a.map" => Ok(b"map 3 2\n0 1 .\n2 . 3\n".to_vec()),
             "square.mesh" => Ok(SQUARE.into()),
+            "models/box.obj" => Ok(BOX.into()),
+            "models/box.mtl" => Ok(b"newmtl skin\nKd 1 1 1\nmap_Kd ../a.png\n".to_vec()),
+            "lost.obj" => Ok(b"\nmtllib gone.mtl\n".to_vec()),
+            "wrong.obj" => Ok(b"mtllib lost.mesh\nmtllib wrong.mtl\n".to_vec()),
+            "wrong.mtl" => Ok(b"newmtl a\nKd red\n".to_vec()),
             "line.mesh" => Ok(b"point a 0 0 0\nface a a a\n".to_vec()),
             "lost.mesh" => Ok(b"\ntexture skin gone.png\n".to_vec()),
             "tone.wav" => Ok(sampled::tone().to_bytes()),

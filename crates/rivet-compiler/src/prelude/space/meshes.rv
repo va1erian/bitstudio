@@ -162,6 +162,35 @@ fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: colo
     hal::mesh(what, tint);
 }
 
+// `space.board`: a picture that stands on a place and faces the camera.
+fn __space_board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
+    __dim();
+    __board(what, frame, at, size, tint);
+    __shine();
+}
+
+// Light that leaves colours as they are. A board faces the camera and not the light, and
+// would change as one walks around it.
+fn __dim() {
+    hal::light(0, 0, 0, color(0, 0, 0), color(255, 255, 255));
+}
+
+// Its mesh is 4 units high, which are `size` then.
+fn __board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
+    if __SHOWS_HALF && __unseen { return; }
+    let first = what as u16;
+    let count = __FRAMES[first];
+    if count == 0 { return; }
+    let shown = first + (frame as u16) % count;
+    __open_eyes();
+    let place = __seen_place(at);
+    let scale = size.clamp(0.0, 31.96875);
+    if __is_out(place, __REACHES[shown] * scale * 0.25) { return; }
+    let turn = (scale * 1024.0) as i16;
+    hal::transform(turn, 0, 0, 0, -turn, 0, 0, 0, turn, place.x, place.y, place.z);
+    hal::mesh(shown, tint);
+}
+
 // Whether nothing of what reaches so far around a place can be in the picture. A mesh
 // that is not there reaches less than nothing.
 fn __is_out(place: vec, reach: fix) -> bool {

@@ -77,6 +77,17 @@ fn meshes_share_their_pictures() {
 }
 
 #[test]
+fn other_programs_may_have_made_a_mesh() {
+    let source = "let SQUARE = mesh(\"square.mesh\"); let BOX = mesh(\"models/box.obj\");
+        on start { space.draw(BOX, vec(0.0, 0.0, 4.0), 0, 0, 0, color(255, 255, 255)); }";
+    let space = compiled(source).assets.space;
+    assert_eq!((space.meshes.len(), space.textures.len()), (2, 1));
+    // The same square, which the file that is ours has in front of a green one.
+    assert_eq!(space.meshes[0].points, space.meshes[1].points);
+    assert_eq!(space.meshes[0].faces[1], space.meshes[1].faces[0]);
+}
+
+#[test]
 fn files_with_mistakes_are_reported() {
     for (file, message) in [
         ("gone.mesh", "cannot read `gone.mesh`: no such file"),
@@ -87,6 +98,14 @@ fn files_with_mistakes_are_reported() {
         (
             "lost.mesh",
             "`lost.mesh`, line 2: cannot read `gone.png`: no such file",
+        ),
+        (
+            "lost.obj",
+            "`lost.obj`, line 2: cannot read `gone.mtl`: no such file",
+        ),
+        (
+            "wrong.obj",
+            "`wrong.obj`, line 2: `wrong.mtl`, line 2: a colour is written `Kd 1 0.5 0`",
         ),
         (
             "a.map",

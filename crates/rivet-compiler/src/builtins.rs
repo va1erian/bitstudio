@@ -101,6 +101,7 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("light", "__space_light"),
     ("fog", "__space_fog"),
     ("draw", "__space_draw"),
+    ("board", "__space_board"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -204,6 +205,11 @@ pub const COMPLETIONS: &[Completion] = &[
         "draw",
         "(mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color), for this frame",
     ),
+    space(
+        "space",
+        "board",
+        "(texture, frame: u8, at: vec, size: fix, tint: color), for this frame",
+    ),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
@@ -254,6 +260,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "map", "(path), as the value of a `let`"),
     flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     space("", "mesh", "(path), as the value of a `let`"),
+    space(
+        "",
+        "texture",
+        "(path, width, height), as the value of a `let`",
+    ),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
     flat("", "blank", "tile"),
@@ -268,6 +279,11 @@ pub const COMPLETIONS: &[Completion] = &[
     space("", "vec", "(x: fix, y: fix, z: fix) -> vec"),
     space("", "Turn", "{ yaw: u16, pitch: u16, roll: u16 }"),
     space("", "Model", "{ mesh, tint: color }"),
+    space(
+        "",
+        "Board",
+        "{ texture, frame: u8, size: fix, tint: color }",
+    ),
     space("", "camera", "where the picture is seen from"),
     space("", "space", "light, the lens and meshes"),
     flat("", "save", "the saved games"),

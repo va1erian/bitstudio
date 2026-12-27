@@ -11,6 +11,12 @@ struct Turn { yaw: u16, pitch: u16, roll: u16 }
 // they are.
 struct Model { mesh: mesh, tint: color = color(255, 255, 255) }
 
+// A picture of an entity that stands on its `Pos` and always faces the camera. It is `size`
+// units high, up to 32, and as wide as it has to be then. Frames begin again after the last.
+struct Board {
+    texture: texture, frame: u8, size: fix = 1.0, tint: color = color(255, 255, 255),
+}
+
 // What the systems left is drawn after them.
 fn __draw() {
     if __SHOWS_HALF && __unseen { return; }
@@ -20,5 +26,10 @@ fn __draw() {
     for (pos: Pos, model: Model, !Turn) {
         __space_draw(model.mesh, pos.at, 0, 0, 0, model.tint);
     }
+    __dim();
+    for (pos: Pos, board: Board) {
+        __board(board.texture, board.frame, pos.at, board.size, board.tint);
+    }
+    __shine();
 }
 

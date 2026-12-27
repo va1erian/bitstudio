@@ -1,0 +1,155 @@
+//! Boards: pictures that stand in a scene and face the camera.
+
+use rivet_mir::{HalOp, Program, Target};
+
+use super::{messages, run, try_compile};
+
+/// The picture is 32x8, so this has two rows of four frames. The mesh comes first, to
+/// see that nothing counts from 0.
+const TOP: &str = "let SQUARE = mesh(\"square.mesh\"); let FIRE = texture(\"a.png\", 8, 4);\n";
+
+fn compiled(source: &str) -> Program {
+    let problems = |p| panic!("{p:#?}");
+    try_compile(source, Target::Ps1).unwrap_or_else(problems)
+}
+
+/// The arguments of the operations that `wanted` names, after some rounds.
+fn uses(source: &str, rounds: u32, wanted: &[HalOp]) -> Vec<(HalOp, Vec<i32>)> {
+    let calls = run(&compiled(source), rounds, &[]).calls;
+    let known = |(op, _): &(HalOp, _)| wanted.contains(op);
+    calls.into_iter().filter(known).collect()
+}
+
+#[test]
+fn each_frame_is_a_mesh_and_the_picture_is_shared() {
+    let source = format!("{TOP} let ALL: texture = texture(\"a.png\"); on start {{ log(1); }}");
+    let space = compiled(&source).assets.space;
+    assert_eq!((space.meshes.len(), space.textures.len()), (10, 1));
+    assert!(space.is_valid());
+    let corner = |mesh: usize, n: usize| space.meshes[mesh].faces[0].corners[n].place;
+    assert_eq!([corner(1, 0), corner(1, 2)], [[0, 0], [7, 3]]);
+    assert_eq!([corner(6, 0), corner(6, 2)], [[8, 4], [15, 7]]);
+    assert_eq!([corner(9, 0), corner(9, 2)], [[0, 0], [31, 7]]);
+}
+
+#[test]
+fn boards_face_the_camera_and_begin_again_after_the_last_frame() {
+    let source = format!(
+        "{TOP} on start {{
+            camera.yaw = 16384;
+            spawn(Pos {{ at: vec(9.0, -1.0, 0.0) }},
+                Board {{ texture: FIRE, frame: 11, size: 2.0, tint: color(255, 0, 0) }});
+        }}"
+    );
+    let found = uses(&source, 1, &[HalOp::Transform, HalOp::Mesh]);
+    let [(HalOp::Transform, turn), (HalOp::Mesh, mesh)] = found.as_slice() else {
+        panic!("one board: {found:?}")
+    };
+    assert_eq!(turn[..9], [2048, 0, 0, 0, -2048, 0, 0, 0, 2048]);
+    assert_eq!(turn[9..], [0, 65536, 9 * 65536]);
+    assert_eq!(*mesh, [1 + 11 % 8, 0x1F]);
+}
+
+#[test]
+fn light_leaves_boards_alone_and_comes_back_after_them() {
+    let source = format!(
+        "{TOP} on start {{
+            space.light(vec(0.0, -1.0, 0.0), color(255, 0, 0), color(0, 0, 255));
+            space.board(FIRE, 0, vec(0.0, 0.0, 9.0), 1.0, color(255, 255, 255));
+            space.draw(SQUARE, vec(0.0, 0.0, 9.0), 0, 0, 0, color(255, 255, 255));
+        }}"
+    );
+    let found = uses(&source, 0, &[HalOp::Light, HalOp::Mesh]);
+    let (none, sun) = ([0, 0, 0, 0, 0x7FFF], [0, -4096, 0, 0x1F, 0x7C00]);
+    let expected = [
+        (HalOp::Light, sun.to_vec()),
+        (HalOp::Light, none.to_vec()),
+        (HalOp::Mesh, vec![1, 0x7FFF]),
+        (HalOp::Light, sun.to_vec()),
+        (HalOp::Mesh, vec![0, 0x7FFF]),
+    ];
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn only_boards_that_can_be_seen_are_drawn() {
+    let drawn = |at: &str, size: &str| {
+        let source = format!(
+            "{TOP} on start {{ space.board(FIRE, 0, vec({at}), {size}, color(1, 2, 3)); }}"
+        );
+        uses(&source, 0, &[HalOp::Transform])
+            .pop()
+            .map(|(_, a)| a[0])
+    };
+    assert_eq!(drawn("0.0, 0.0, 9.0", "1.0"), Some(1024));
+    assert_eq!(drawn("0.0, 0.0, -9.0", "1.0"), None);
+    // Below the picture, unless it is a high one.
+    assert_eq!(drawn("0.0, -12.0, 9.0", "1.0"), None);
+    assert_eq!(drawn("0.0, -12.0, 9.0", "12.0"), Some(12 * 1024));
+    // There is an end to it.
+    assert_eq!(drawn("0.0, 0.0, 9.0", "500.0"), Some(32736));
+    assert_eq!(drawn("0.0, 0.0, 9.0", "-1.0"), Some(0));
+}
+
+#[test]
+fn what_is_no_board_draws_nothing() {
+    let source = "on start { spawn(Pos { at: vec(0.0, 0.0, 9.0) }, Board { }); }";
+    for source in [
+        source.to_owned(),
+        format!("let SQUARE = mesh(\"square.mesh\"); {source}"),
+    ] {
+        assert_eq!(uses(&source, 2, &[HalOp::Mesh]), []);
+    }
+}
+
+#[test]
+fn pictures_that_are_wrong_are_reported() {
+    for (value, message) in [
+        (
+            "texture()",
+            "`texture` takes a path, or a path and the width and height of a frame",
+        ),
+        (
+            "texture(\"gone.png\", 8, 8)",
+            "cannot read `gone.png`: no such file",
+        ),
+        (
+            "texture(\"a.map\")",
+            "`a.map`: this is not a readable PNG file (Invalid PNG signature.)",
+        ),
+        (
+            "texture(\"a.png\", 5, 8)",
+            "`a.png`: a picture of 32x8 has no frames of 5x8",
+        ),
+        (
+            "texture(\"a.png\", 8, 0)",
+            "`a.png`: a picture of 32x8 has no frames of 8x0",
+        ),
+        (
+            "texture(\"a.png\", 70000, 8)",
+            "`a.png`: a picture of 32x8 has no frames of 70000x8",
+        ),
+        (
+            "texture(\"a.png\", 1, 1)",
+            "a program has at most 256 meshes and frames of textures",
+        ),
+    ] {
+        // Its name is known all the same.
+        let source = format!(
+            "let IT = {value}; let ONE = texture(\"a.png\");
+            fn f() {{ space.board(IT, 0, vec(0.0, 0.0, 0.0), 1.0, color(0, 0, 0)); }}"
+        );
+        let problems = try_compile(&source, Target::Pc3d).expect_err(value);
+        let found: Vec<&str> = problems.iter().map(|p| p.message.as_str()).collect();
+        assert_eq!(found, [message], "{value}");
+    }
+}
+
+#[test]
+fn a_2d_project_has_no_textures_but_may_use_the_name() {
+    let found = messages("let IT = texture(\"a.png\");");
+    assert_eq!(found, ["a 2D project has no `texture`"]);
+    let source = "fn texture(a: i32) -> i32 { a * 2 } on start { log(texture(4)); }";
+    let program = try_compile(source, Target::Pc).expect("the name is free");
+    assert_eq!(run(&program, 0, &[]).logs, [8]);
+}

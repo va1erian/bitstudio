@@ -201,10 +201,15 @@ fn declare<'a>(
             let at = asset.file(cx).and_then(|path| map(cx, files, name, &path));
             cx.declare(name, Symbol::number(Type::Map, at.unwrap_or(0)));
         }
-        "mesh" => {
-            let message = space::missing(Kind::Flat, "", "mesh").unwrap_or_default();
+        word @ ("mesh" | "texture") => {
+            let message = space::missing(Kind::Flat, "", word).unwrap_or_default();
             let _ = cx.error::<()>(asset.constructor.span, message);
-            cx.declare(name, Symbol::number(Type::Mesh, 0));
+            let ty = if word == "mesh" {
+                Type::Mesh
+            } else {
+                Type::Texture
+            };
+            cx.declare(name, Symbol::number(ty, 0));
         }
         _ => {}
     }

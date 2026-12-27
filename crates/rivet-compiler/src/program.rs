@@ -53,10 +53,7 @@ pub fn lower(
     prelude_constants(&mut cx, options, &graphics, &levels);
     match options.target.kind() {
         Kind::Flat => sounds(&mut cx, sound_trees, files),
-        Kind::Space => {
-            space::constants(&mut cx, &graphics.assets.space);
-            space::no_sounds(&mut cx, &sound_trees[1..]);
-        }
+        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
     }
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);

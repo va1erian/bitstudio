@@ -1,14 +1,18 @@
 //! Reads the meshes of 3D projects and makes them ready for the machines.
 //!
-//! [`Mesh::parse`] reads the text of a `.mesh` file, and [`Mesh::build`] turns it into
-//! what programs hold, once the sizes of its textures are known. A problem is an
-//! [`Error`] with its line.
+//! [`Mesh::parse`] reads the text of a `.mesh` file, and [`Obj`] an OBJ file of another
+//! program. [`Mesh::build`] turns either into what programs hold, once the sizes of its
+//! textures are known. A problem is an [`Error`] with its line.
 
+mod board;
 mod build;
 mod mesh;
+mod obj;
 
+pub use board::{BOARD_HEIGHT, Frame, board};
 pub use build::Skin;
 pub use mesh::{Corner, Face, Mesh, Point, Texture};
+pub use obj::{Library, Material, Obj};
 
 /// What is wrong with a file, and where.
 #[derive(Clone, Debug, PartialEq, Eq)]

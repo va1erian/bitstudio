@@ -23,6 +23,8 @@ pub enum Type {
     Image,
     Map,
     Mesh,
+    /// A picture for boards, by the mesh of its first frame.
+    Texture,
     Sound,
     Music,
     /// Lines of colours, by their place in the table of `raster.rs`; so is a
@@ -46,6 +48,7 @@ impl Type {
     pub fn named(kind: Kind, name: &str) -> Option<Type> {
         Some(match name {
             "mesh" if kind == Kind::Space => Type::Mesh,
+            "texture" if kind == Kind::Space => Type::Texture,
             "vec" if kind == Kind::Space => Type::Vec,
             "bool" => Type::Bool,
             "u8" => Type::U8,

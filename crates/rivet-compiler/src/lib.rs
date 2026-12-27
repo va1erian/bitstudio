@@ -14,6 +14,7 @@ mod debug;
 mod declared;
 mod fold;
 mod functions;
+mod imported;
 mod inline;
 mod instruments;
 mod limits;

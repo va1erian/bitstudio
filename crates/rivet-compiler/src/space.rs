@@ -1,9 +1,9 @@
 //! What a 3D project has instead of the graphics of a 2D one, and what neither
 //! has of the other.
 
+use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::space::{Mesh, Space, UNIT};
-use rivet_mir::{Kind, Ty};
 use rivet_syntax::ast::{File, SoundFile, SoundItem};
 
 use crate::assets::{self, Graphics, MANIFEST};
@@ -33,9 +33,11 @@ pub fn load<'a>(
     for asset in items.filter_map(declared::asset) {
         match asset.constructor.text.as_str() {
             "mesh" => meshes.declare(cx, files, asset),
+            "texture" => meshes.declare_boards(cx, files, asset),
             _ => refuse(cx, asset),
         }
     }
+    constants(cx, &meshes);
     if options.canvas.is_some() {
         let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
     }
@@ -65,15 +67,25 @@ pub fn load<'a>(
     }
 }
 
-/// Tells the prelude how far each mesh reaches from its middle.
-pub fn constants(cx: &mut Context<'_>, space: &Space) {
-    // One that is not there, for programs without meshes.
-    let mut reaches = vec![-1];
-    reaches.splice(..space.meshes.len().min(1), space.meshes.iter().map(reach));
-    let len = reaches.len() as u16;
-    let table = cx.table("__REACHES".into(), Ty::I32, reaches);
-    let entry = (Symbol::table(Type::Fix, table, len), crate::PRELUDE_FILE);
-    cx.symbols.insert("__REACHES", entry);
+/// Tells the prelude how far each mesh reaches from its middle, and how many frames a
+/// board has that begins with it. Programs without meshes have one that is not there.
+fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
+    let or_none = |mut numbers: Vec<i32>, none: i32| {
+        if numbers.is_empty() {
+            numbers.push(none);
+        }
+        numbers
+    };
+    let reaches = or_none(meshes.meshes.iter().map(reach).collect(), -1);
+    let frames = or_none(meshes.frames.iter().map(|n| i32::from(*n)).collect(), 0);
+    let mut declare = |name: &'static str, ty: Type, data: Vec<i32>| {
+        let len = data.len() as u16;
+        let table = cx.table(name.into(), ty.mir(), data);
+        let entry = (Symbol::table(ty, table, len), crate::PRELUDE_FILE);
+        cx.symbols.insert(name, entry);
+    };
+    declare("__REACHES", Type::Fix, reaches);
+    declare("__FRAMES", Type::U16, frames);
 }
 
 /// The distance of the point that is farthest from the middle, as a `fix`.
