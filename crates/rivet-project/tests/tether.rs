@@ -1,5 +1,8 @@
 //! The robot of `examples/tether` gets through its level, on time.
 
+#[path = "tether/seen.rs"]
+mod seen;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -7,6 +10,7 @@ use rivet_machine::record::Recorder;
 use rivet_machine::script::Script;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
+use seen::{letters, wait_for};
 
 /// Buttons from the first frame in which the level is seen, up to the hook in the
 /// machine at its end. It only gets there if no frame comes late: the robot would then
@@ -29,10 +33,13 @@ impl Checked {
         let folder = format!("rivet-tether-{name}-{}", std::process::id());
         let to = std::env::temp_dir().join(folder);
         let _ = fs::remove_dir_all(&to);
-        for folder in ["src", "gfx", "maps", "samples"] {
+        for folder in ["src", "gfx", "maps", "maps/rooms", "samples"] {
             fs::create_dir_all(to.join(folder)).expect("a folder");
             for file in fs::read_dir(Path::new(ROOT).join(folder)).expect("a folder") {
                 let file = file.expect("a file");
+                if file.path().is_dir() {
+                    continue;
+                }
                 fs::copy(file.path(), to.join(folder).join(file.file_name())).expect("a copy");
             }
         }
@@ -54,22 +61,6 @@ fn load(root: &Path, target: Target) -> Box<dyn Machine> {
     game.machine().expect("it loads")
 }
 
-fn is_dark(machine: &dyn Machine) -> bool {
-    let mut parts = machine.picture().iter().enumerate();
-    parts.all(|(i, &part)| i % 4 == 3 || part < 8)
-}
-
-/// Steps until the picture is dark, or no longer is.
-fn wait_for(machine: &mut dyn Machine, dark: bool) {
-    for _ in 0..600 {
-        machine.step(NONE).expect("it runs");
-        if is_dark(machine) == dark {
-            return;
-        }
-    }
-    panic!("the picture stays as it is");
-}
-
 /// From power on to the first picture of the level.
 fn begin(machine: &mut dyn Machine) {
     wait_for(machine, true);
@@ -82,16 +73,6 @@ fn begin(machine: &mut dyn Machine) {
     }
     wait_for(machine, true);
     wait_for(machine, false);
-}
-
-/// White pixels where the last words stand: rows 11 to 15 of the cells.
-fn letters(machine: &dyn Machine) -> usize {
-    let row = machine.size().0 as usize * 4;
-    let words = &machine.picture()[row * 80..row * 136];
-    let pixels = words.chunks(4);
-    pixels
-        .filter(|p| p[..3].iter().all(|part| *part > 240))
-        .count()
 }
 
 fn saves_the_world(machine: &mut dyn Machine, target: Target) {

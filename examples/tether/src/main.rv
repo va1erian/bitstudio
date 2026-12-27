@@ -1,14 +1,22 @@
 // Tether: a robot with a hook on a cable saves the world, in one level.
 //
 // main.rv    what a game is, from the title to the end
+// air.rv     what pulls at the robot
 // bends.rv   how the cable bends around corners
 // cable.rv   the hook and its cable
 // draw.rv    the robot, the cable as a chain of beads, and the counter
 // ground.rv  the cells of the level, and its corners
+// hands.rv   the robot and Splice at the two ends of one cable
+// lamps.rv   rooms without light
+// last.rv    the moon, and the last swing
 // layout.rv  the kinds of cells, made with the pictures by tools/tether_art
+// rides.rv   trolleys, kites and what else the hook holds on to
 // robot.rv   how the robot runs, falls and swings
+// rooms.rv   the rooms in which ideas are tried
 // sound.snd  music and effects
+// tall.rv    levels that are higher than a playfield
 // things.rv  energy cells, drones, beacons and sparks
+// tied.rv    the tied line
 // world.rv   the level on the playfields, and the camera
 
 let LAND = tiles("gfx/land.png");
@@ -24,9 +32,18 @@ let DIGITS = image("gfx/digits.png", 8, 8);
 
 let LEVEL = map("maps/level.map");
 
+// The rooms without pictures: their cells, the moon, Splice, and what one hooks there.
+let GREY = tiles("gfx/grey.png");
+let MOON = tiles("gfx/moon.png");
+let SPLICE = image("gfx/splice.png", 32, 32);
+let PARTS = image("gfx/parts.png", 16, 16);
+
+let IN_CITY = stage(LAND, CITY);
+let IN_ROOMS = stage(GREY, MOON, SPLICE, PARTS);
+
 let DUSK: gradient = gradient(0, color(36, 36, 87), 90, color(116, 52, 116), 150, color(206, 87, 87), 223, color(255, 172, 87));
 
-enum Mode { Title, Play, Fallen, Saved }
+enum Mode { Title, Play, Fallen, Saved, Rooms }
 
 struct Game {
     mode: Mode = Mode::Title,
@@ -37,15 +54,22 @@ struct Game {
     // The number of the beacon to go on from.
     beacon: u8 = 0,
     cells: u16 = 0,
+    // The number of the room without pictures, from 1 on, or 0 in the level.
+    room: u8 = 0,
 }
 let mut game = Game {};
 
 on start {
     screen.fade(0);
+    show_city();
+    title();
+}
+
+fn show_city() {
     screen.gradient(DUSK, 0);
     paint_city();
-    read_level();
-    title();
+    view.sheet = LAND;
+    read_level(LEVEL);
 }
 
 fn enter(mode: Mode) {
@@ -66,30 +90,44 @@ fn title() {
     front.text(middle - 10, 18, "< >    RUN, SWING");
     front.text(middle - 10, 19, "UP DN  AIM, REEL");
     front.text(middle - 5, 23, "PRESS START");
+    front.text(middle - 5, 25, "C  ROOMS");
     play_music(NIGHT);
     wait(8);
     screen.fade(15);
 }
 
 system leave_title if game.mode == Mode::Title && !script.running {
-    if pad.pressed.start || pad.pressed.a { run(begin); }
+    if pad.pressed.start || pad.pressed.a { run(begin); } else if pad.pressed.c { run(open_rooms); }
 }
 
 fn begin() {
     say(SAVED_CELL);
     dim();
+    open_level();
+    play_music(MARCH);
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+// From the first beacon, with nothing going on.
+fn open_level() {
     game.beacon = 0;
     game.cells = 0;
     counted.tens = 0;
     counted.ones = 0;
     game.clock = 0;
-    things.open(LEVEL);
+    rides = 0;
+    things.open(level.map);
+    go_on();
+}
+
+// Where the robot begins, or goes on after a fall.
+fn go_on() {
     place_robot(home.x, home.y);
+    untie();
+    if pair.on { begin_pair(); }
     show_level();
-    play_music(MARCH);
-    enter(Mode::Play);
-    wait(6);
-    screen.fade(15);
 }
 
 fn dim() {
@@ -119,19 +157,29 @@ system count_time {
 }
 
 system play_frame if game.mode == Mode::Play {
-    steer();
-    work_hook();
-    move_robot();
-    bend_cable();
+    if pair.on {
+        move_pair();
+    } else {
+        steer();
+        work_hook();
+        if game.room > 0 { move_rooms(); }
+        move_robot();
+        if tied.on { bounce(); }
+        bend_cable();
+    }
     follow();
 }
 
 // The robot fell into the acid.
 fn fall() {
     if game.mode != Mode::Play { return; }
+    if moon.there {
+        if !moon.gone { place_robot(home.x, home.y); }
+        return;
+    }
     say(FALLEN);
     burst(robot.x as i16, robot.y as i16);
-    cable.hook = Hook::Away;
+    drop_cable();
     enter(Mode::Fallen);
     run(try_again);
 }
@@ -140,8 +188,8 @@ fn fall() {
 fn try_again() {
     wait(14);
     dim();
-    place_robot(home.x, home.y);
-    show_level();
+    go_on();
+    light.now = 15.0;
     enter(Mode::Play);
     wait(4);
     screen.fade(15);
@@ -162,7 +210,7 @@ fn ending() {
         burst(cable.x as i16 - 20 + random(40) as i16, cable.y as i16 - 20 + random(40) as i16);
         wait(9);
     }
-    cable.hook = Hook::Away;
+    drop_cable();
     play_music(DAWN);
     let x = (view.x >> 3) + screen.width / 16;
     let y = (view.y >> 3) + 11;

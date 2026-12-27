@@ -53,7 +53,7 @@ struct Cable {
     y: fix = 0.0,
     // Frames since the button for it was pressed.
     asked: u8 = 255,
-    // The way the hook flies in a step.
+    // The way the hook flies in a step, and how fast what it holds on to moves.
     dx: fix = 0.0,
     dy: fix = 0.0,
     // Where the hand was when it was thrown.
@@ -74,6 +74,8 @@ struct Cable {
     // The length of the parts between bends.
     fixed: fix = 0.0,
     bends: u16 = 0,
+    // Which of `rides` the hook is in, or NO_RIDE.
+    ride: u8 = NO_RIDE,
     // Whether the hook took hold in this frame.
     fresh: bool = false,
     // The corners near the robot, from `corner_x`.
@@ -137,6 +139,7 @@ fn fly() {
         cable.x += cable.dx;
         cable.y += cable.dy;
         cable.flown += STEP_LONG;
+        if rides > 0 && i & 1 == 1 && catch_ride() { return; }
         let hit = ground_at(cable.x as i16, cable.y as i16);
         if hit >= SOLID_FROM || (hit >= SLICK_FROM && (claws(CLAW) || claws(-CLAW))) {
             hold();
@@ -186,8 +189,11 @@ fn hold() {
         cable.x -= cable.dx * 0.25;
         cable.y -= cable.dy * 0.25;
     }
-    let x = cable.x as i16;
-    let y = cable.y as i16;
+    grip(cable.x as i16, cable.y as i16);
+}
+
+// The hook holds on at a place.
+fn grip(x: i16, y: i16) {
     let long = length(hand_x() - x, hand_y() - y) as fix;
     if long > LONGEST {
         cable.hook = Hook::Returns;
@@ -206,6 +212,9 @@ fn hold() {
     if robot.air > 0 { robot.asked = 255; }
     bow.speed += 2.0;
     widen_sweep(x, y);
+    cable.dx = 0.0;
+    cable.dy = 0.0;
+    untie();
     burst(x, y);
     view.waits = true;
     say(CLAMP);
@@ -228,6 +237,14 @@ fn let_go() {
     if cable.hook != Hook::Holds { return; }
     cable.hook = Hook::Returns;
     cable.bends = 0;
+    cable.ride = NO_RIDE;
+}
+
+// The cable is gone at once.
+fn drop_cable() {
+    cable.hook = Hook::Away;
+    cable.bends = 0;
+    cable.ride = NO_RIDE;
 }
 
 fn set_long(long: fix) {
@@ -278,7 +295,8 @@ fn tension(x: fix, y: fix) -> fix {
     let square = ahead_x * ahead_x + ahead_y * ahead_y;
     cable.tight = square > 1.0;
     if !cable.tight { return 0.0; }
-    let outward = robot.dx * ahead_x + robot.dy * ahead_y;
+    // What the hook is in may move, and takes the robot along.
+    let outward = (robot.dx - cable.dx) * ahead_x + (robot.dy - cable.dy) * ahead_y;
     if outward > 0.0 {
         robot.dx -= ahead_x * outward;
         robot.dy -= ahead_y * outward;

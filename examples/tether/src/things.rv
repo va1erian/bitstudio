@@ -1,7 +1,7 @@
-// What the robot meets: energy cells, drones and beacons, which are placed in the level
+// What the robot meets: energy cells, drones, beacons and the doors of rooms, which are placed in the level
 // and come and go with the camera. And sparks.
 
-enum Kind { Cell, Drone, Beacon }
+enum Kind { Cell, Drone, Beacon, Door }
 
 // All kinds are one component, so that one pass meets and draws them all: each pass takes
 // a Super Nintendo a while. `number` is that of a beacon, and where in its flight a drone
@@ -28,6 +28,12 @@ fn beacon(x: i16, y: i16, number: u8) -> Entity {
 @place(CELL, 0, -8, -8)
 fn cell(x: i16, y: i16) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Cell })
+}
+
+// The end of a room.
+@place(PARTS, 5, -8, -16)
+fn door(x: i16, y: i16) -> Entity {
+    spawn(Item { x: x, y: y, kind: Kind::Door })
 }
 
 // Flies to and fro, `reach` pixels each way. At most 32: it must be off the screen when it
@@ -82,6 +88,10 @@ fn show_things() {
                     home.y = item.y;
                     say(LIT);
                 }
+            },
+            Kind::Door => {
+                screen.draw(PARTS, 5, item.x - 8 - view.x, item.y - 16 - view.y, 0);
+                if playing && (item.x - x).abs() < 12 && (item.y - 8 - y).abs() < 20 { finish_room(); }
             },
         }
     }

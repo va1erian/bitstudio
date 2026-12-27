@@ -32,6 +32,25 @@ Small mistakes are forgiven, and a test keeps it so:
 How it could become a game of an hour, with a story from start to end, is in
 [the design of the whole game](design/README.md). It gives the story away.
 
+## Rooms without pictures
+
+<kbd>C</kbd> on the title opens a list of grey rooms (`src/rooms.rv`), one for each idea that has to prove itself before
+anything is drawn for it. Up and down choose, A goes in, and Start goes back. A room ends at its yellow
+door and tells the seconds it took.
+
+| Room | What is new | File |
+|---|---|---|
+| The last swing | the moon hangs on the same hook | `last.rv` |
+| Two hands | the robot at one end of the cable and Splice at the other. B is the robot's hand, C that of Splice | `hands.rv` |
+| The bowstring | C ties the cable to the ground, and lets it out until the feet are there. Whoever falls on it is thrown | `tied.rv` |
+| Trolleys | a hook that rolls, and keeps its speed | `rides.rv` |
+| Kites | they rise with somebody on them, and sink without | `rides.rv` |
+| The shaft | a room of four screens, one above the other | `tall.rv` |
+| Lamps | it gets dark unless the hook is in one | `lamps.rv` |
+
+They are tried by people for the questions in [the plan](design/production.md#to-be-tried-first), and
+`crates/rivet-project/tests/tether_rooms.rs` goes through each on every machine.
+
 ## Writing a run down
 
 ```bash

@@ -1,21 +1,26 @@
-// The level on the playfields, and the camera. The level is wider than a playfield:
-// its columns are drawn just before they come into sight.
+// The level on the playfields, and the camera. A wide level is wider than a playfield:
+// its columns are drawn just before they come into sight. How a tall one is drawn is in
+// tall.rv.
 
-// The rows of tiles of the level.
-let ROWS: i16 = LEVEL.height * 2;
+// The rows of tiles of a wide level.
+let ROWS: i16 = 32;
 // The columns of tiles that are drawn, and how many of them wait at the left of the screen.
 let DRAWN: i16 = 62;
 let BESIDE: i16 = (DRAWN - screen.width / 8) / 2;
 
 struct View {
+    // The tiles of the level.
+    sheet: tiles = LAND,
     // The pixel of the level at the corner of the screen.
     x: i16 = 0,
     y: i16 = 0,
     // The same before rounding, as the camera follows gently.
     at_x: fix = 0.0,
     at_y: fix = 0.0,
-    // The first column that is drawn.
+    // The first column that is drawn, or row in a tall level.
     first: i16 = 0,
+    // The row of the first of two lines of words, which stand in every second row.
+    words: i16 = 0,
     // The column that is being drawn, and how many of its rows are there.
     begun: i16 = -99,
     rows: i16 = 0,
@@ -35,9 +40,13 @@ fn show_level() {
     view.at_x = goal_x();
     view.at_y = goal_y();
     look();
+    front.clear();
+    if level.tall {
+        show_rows();
+        return;
+    }
     view.first = (view.x >> 3) - BESIDE;
     view.begun = -99;
-    front.clear();
     for i in 0..DRAWN { draw_part(view.first + i, 0, ROWS); }
 }
 
@@ -58,7 +67,7 @@ fn draw_some(x: i16) -> bool {
 // Rows of a column, an even number of them. It may be beside the level, where there is
 // nothing.
 fn draw_part(x: i16, from: i16, to: i16) {
-    if x < 0 || x >= LEVEL.width * 2 {
+    if x < 0 || x >= level.wide >> 3 {
         front.fill(x, from, 1, to - from, blank);
         return;
     }
@@ -71,30 +80,37 @@ fn draw_part(x: i16, from: i16, to: i16) {
             front.put(x, y, blank);
             front.put(x, y + 1, blank);
         } else {
-            // The sheet has 16 cells in a row, and so 32 tiles.
-            let number = cell - 1;
-            let tile = ((number & -16) << 2) + ((number & 15) << 1) + (x & 1);
-            front.put(x, y, LAND.at(tile));
-            front.put(x, y + 1, LAND.at(tile + 32));
+            let tile = tile_of(cell - 1) + (x & 1);
+            front.put(x, y, view.sheet.at(tile));
+            front.put(x, y + 1, view.sheet.at(tile + 32));
         }
         y += 2;
     }
 }
 
+// The first tile of a cell. A sheet has 16 cells in a row, and so 32 tiles.
+fn tile_of(number: i16) -> i16 { ((number & -16) << 2) + ((number & 15) << 1) }
+
 // Ahead of the robot there is more to see than behind it.
 fn goal_x() -> fix {
+    if moon.there { return ((level.wide - screen.width) / 2) as fix; }
     let ahead: fix = if robot.left { -24.0 } else { 24.0 };
-    (robot.x + ahead - (screen.width / 2) as fix).clamp(0.0, (WIDE - screen.width) as fix)
+    (robot.x + ahead - (screen.width / 2) as fix).clamp(0.0, (level.wide - screen.width) as fix)
 }
 
 fn goal_y() -> fix {
-    (robot.y - 118.0).clamp(0.0, (HIGH - screen.height) as fix)
+    if moon.there { return (level.high - screen.height) as fix; }
+    (robot.y - 118.0).clamp(0.0, (level.high - screen.height) as fix)
 }
 
 fn follow() {
     view.at_x += ((goal_x() - view.at_x) * 0.125).clamp(-7.5, 7.5);
     view.at_y += (goal_y() - view.at_y) * 0.125;
     look();
+    if level.tall {
+        follow_rows();
+        return;
+    }
     let wanted = (view.x >> 3) - BESIDE;
     // The two columns of the playfield that are not drawn take the one that comes next,
     // whichever side it is on. Many columns wait beside the screen, so there is time for
@@ -116,6 +132,6 @@ fn look() {
     view.x = view.at_x as i16;
     view.y = view.at_y as i16;
     front.scroll(view.x, view.y);
-    back.scroll(view.x >> 2, 16 + (view.y >> 1));
+    if moon.there { scroll_moon(); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1)); }
     things.look(view.x, view.y);
 }

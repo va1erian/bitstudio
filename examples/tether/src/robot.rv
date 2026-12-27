@@ -54,7 +54,7 @@ fn place_robot(x: i16, y: i16) {
     robot.jumps = false;
     robot.dazed = 0;
     robot.loose = 255;
-    cable.hook = Hook::Away;
+    drop_cable();
 }
 
 fn stands() -> bool { robot.air == 0 }
@@ -71,7 +71,8 @@ fn steer() {
         push();
         jump();
     }
-    robot.dy += GRAVITY;
+    robot.dy += air.weight;
+    if !stands() { robot.dx += air.wind; }
 }
 
 fn push() {
@@ -131,12 +132,12 @@ fn move_robot() {
     }
     move_across(x);
     move_down(y);
-    robot.x = robot.x.clamp(8.0, (WIDE - 8) as fix);
+    robot.x = robot.x.clamp(8.0, (level.wide - 8) as fix);
     if robot.y < 14.0 {
         robot.y = 14.0;
         robot.dy = robot.dy.max(0.0);
     }
-    if ground_at(robot.x as i16, robot.y as i16 + 8) >= HURT_FROM || robot.y > (HIGH - 8) as fix { fall(); }
+    if ground_at(robot.x as i16, robot.y as i16 + 8) >= HURT_FROM || robot.y > (level.high - 8) as fix { fall(); }
 }
 
 // One direction after the other, so that a wall stops the walk and not the fall.

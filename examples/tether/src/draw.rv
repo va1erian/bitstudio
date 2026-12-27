@@ -19,14 +19,23 @@ let FALL: [i16; 15] = [0, 0, 512, 228, 128, 82, 57, 42, 32, 25, 20, 17, 14, 12, 
 struct Bow { aside: fix = 0.0, speed: fix = 0.0 }
 let mut bow = Bow {};
 
-system show if game.mode != Mode::Title {
+system show if shows_level() {
     if game.mode == Mode::Play || game.mode == Mode::Saved {
         show_counter();
-        show_robot();
-        show_cable();
+        if pair.on {
+            show_pair();
+        } else {
+            show_robot();
+            show_cable();
+        }
+        if tied.on { show_tied(); }
     }
+    if moon.there { show_splice(); }
+    if rides > 0 { show_rides(); }
     show_things();
 }
+
+fn shows_level() -> bool { game.mode != Mode::Title && game.mode != Mode::Rooms }
 
 // The robot swings from the top of the title.
 system show_title if game.mode == Mode::Title {

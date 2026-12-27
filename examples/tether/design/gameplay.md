@@ -40,7 +40,8 @@ Three rules for levels follow:
 ## Tying
 
 The one new power. While the hook holds and his feet touch the ground, **C ties his end there**, without
-stopping his run. Now there is a line between two points, and his hands are free.
+stopping his run. The winch lifts him when the hook takes hold, so holding C lets the cable out until his feet are down,
+and ties it then. Now there is a line between two points, and his hands are free.
 
 | A tied line is | |
 |---|---|

@@ -1,0 +1,159 @@
+// Two hands: the robot and Splice at the two ends of one cable. B is the robot's hand and C
+// that of Splice. A hand that is closed holds on to the first peg it meets, and the other
+// one swings from it.
+
+// The longest and the shortest cable between them.
+let APART: fix = 88.0;
+let TOGETHER: fix = 28.0;
+// How long it is at first.
+let BEGIN: fix = 56.0;
+// How far from the middle of a hand a peg is still in it.
+let GRASP: i16 = 7;
+// The number of a cell with a peg.
+let PEG: i16 = 1;
+// What the buttons add to the speed of whoever swings, and in free flight.
+let KICK: fix = 0.07;
+let PADDLE: fix = 0.02;
+
+struct Pair {
+    on: bool = false,
+    // The hand of Splice. That of the robot is as far above its middle as always.
+    x: fix = 0.0,
+    y: fix = 0.0,
+    dx: fix = 0.0,
+    dy: fix = 0.0,
+    // Who holds on.
+    robot: bool = false,
+    splice: bool = false,
+    // The robot holds on by itself until its button is pressed for the first time.
+    begun: bool = false,
+    long: fix = BEGIN,
+}
+let mut pair = Pair {};
+
+// Both of them where a room begins, or goes on.
+fn begin_pair() {
+    pair.x = robot.x;
+    pair.y = robot.y - HAND + BEGIN;
+    pair.dx = 0.0;
+    pair.dy = 0.0;
+    pair.robot = true;
+    pair.splice = false;
+    pair.begun = false;
+    pair.long = BEGIN;
+}
+
+fn move_pair() {
+    if pad.pressed.b { pair.begun = true; }
+    if pair.robot && pair.begun && !pad.b { open_hand(); pair.robot = false; }
+    if pair.splice && !pad.c { open_hand(); pair.splice = false; }
+    if pad.up { pair.long = (pair.long - REEL_IN).max(TOGETHER); }
+    if pad.down { pair.long = (pair.long + REEL_IN).min(APART); }
+
+    let way: fix = if pad.left == pad.right { 0.0 } else if pad.left { -1.0 } else { 1.0 };
+    let push = way * (if pair.robot || pair.splice { KICK } else { PADDLE });
+    if !pair.robot {
+        robot.dx = (robot.dx + push).clamp(-FASTEST, FASTEST);
+        robot.dy = (robot.dy + air.weight).clamp(-FASTEST, FASTEST);
+        robot.x += robot.dx;
+        robot.y += robot.dy;
+    }
+    if !pair.splice {
+        pair.dx = (pair.dx + push).clamp(-FASTEST, FASTEST);
+        pair.dy = (pair.dy + air.weight).clamp(-FASTEST, FASTEST);
+        pair.x += pair.dx;
+        pair.y += pair.dy;
+    }
+    hold_together();
+    if way != 0.0 { robot.left = pad.left; }
+    if pad.b && pair.begun && !pair.robot && find_peg(robot.x, robot.y - HAND) {
+        pair.robot = true;
+        robot.x = peg.x;
+        robot.y = peg.y + HAND;
+        close_hand();
+        robot.dx = 0.0;
+        robot.dy = 0.0;
+    }
+    if pad.c && !pair.splice && find_peg(pair.x, pair.y) {
+        pair.splice = true;
+        pair.x = peg.x;
+        pair.y = peg.y;
+        close_hand();
+        pair.dx = 0.0;
+        pair.dy = 0.0;
+    }
+    robot.air = 60;
+    if robot.y.max(pair.y) > (level.high - 12) as fix { fall(); }
+}
+
+fn open_hand() { say(HOP); }
+
+fn close_hand() {
+    say(CLAMP);
+    burst(peg.x as i16, peg.y as i16);
+}
+
+// The cable takes away what pulls the two apart: all of it from who swings, or half from
+// each if nobody holds on.
+fn hold_together() {
+    if pair.robot && pair.splice { return; }
+    let x = pair.x - robot.x;
+    let y = pair.y - robot.y + HAND;
+    let share = OVER[pair.long as u16] * PART;
+    let along_x = x * share;
+    let along_y = y * share;
+    // As in `tension`: the square of the way, where 1 is that of the cable.
+    let square = along_x * along_x + along_y * along_y;
+    if square <= 1.0 { return; }
+    let pull = ((square - 1.0) * 0.5).min(0.4);
+    let apart = (pair.dx - robot.dx) * along_x + (pair.dy - robot.dy) * along_y;
+    let both = !pair.robot && !pair.splice;
+    // How much of it Splice has to give, and how much the robot.
+    let its: fix = if both { 0.5 } else if pair.splice { 0.0 } else { 1.0 };
+    let his = 1.0 - its;
+    pair.x -= x * pull * its;
+    pair.y -= y * pull * its;
+    robot.x += x * pull * his;
+    robot.y += y * pull * his;
+    if apart > 0.0 {
+        pair.dx -= along_x * apart * its;
+        pair.dy -= along_y * apart * its;
+        robot.dx += along_x * apart * his;
+        robot.dy += along_y * apart * his;
+    }
+}
+
+struct Peg { x: fix = 0.0, y: fix = 0.0 }
+// The peg that `find_peg` found.
+let mut peg = Peg {};
+
+fn find_peg(x: fix, y: fix) -> bool {
+    let at_x = x as i16;
+    let at_y = y as i16;
+    is_peg(at_x, at_y) || is_peg(at_x - GRASP, at_y) || is_peg(at_x + GRASP, at_y) || is_peg(at_x, at_y - GRASP)
+        || is_peg(at_x, at_y + GRASP)
+}
+
+fn is_peg(x: i16, y: i16) -> bool {
+    if ground_at(x, y) != PEG { return false; }
+    peg.x = ((x & -16) + 8) as fix;
+    peg.y = ((y & -16) + 8) as fix;
+    true
+}
+
+fn show_pair() {
+    let x = robot.x as i16;
+    let y = hand_y();
+    let way_x = pair.x as i16 - x;
+    let way_y = pair.y as i16 - y;
+    let flip: u8 = if robot.left { 1 } else { 0 };
+    screen.draw(ROBOT, 15 + lean(if pair.robot { 0 } else { -way_x }), x - 16 - view.x, robot.y as i16 - 16 - view.y, flip);
+    screen.draw(SPLICE, 3 + lean(if pair.splice { 0 } else { way_x }), pair.x as i16 - 16 - view.x, pair.y as i16 - 6 - view.y, flip);
+    let count = beads(length(way_x, way_y));
+    show_chain(count, x - view.x, y - view.y, part(way_x, SHARE[count]), part(way_y, SHARE[count]), 0, 0);
+}
+
+// How many pictures further somebody is who hangs that far aside.
+fn lean(aside: i16) -> u8 {
+    ((if robot.left { -aside } else { aside }) >> 4).clamp(-2, 2) as u8
+}

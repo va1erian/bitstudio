@@ -21,6 +21,10 @@ fn bend_cable() {
         cable.fresh = false;
         return;
     }
+    if cable.ride != NO_RIDE {
+        check_ride();
+        return;
+    }
     let x = hand_x();
     let y = hand_y();
     unwind(x, y);
@@ -53,8 +57,13 @@ fn unwind(x: i16, y: i16) {
     }
 }
 
-// Keeps the range of corners that are near enough to matter; they are sorted by x.
+// Keeps the range of corners that are near enough to matter; they are sorted by x, or by y
+// in a tall level.
 fn find_corners() {
+    if level.tall {
+        find_corners_by_height();
+        return;
+    }
     let least = hand_x() - 160;
     let most = hand_x() + 160;
     while cable.last < corners && corner_x[cable.last] < most { cable.last += 1; }
@@ -100,7 +109,10 @@ fn first_corner(x: i16, y: i16, old_x: i16, old_y: i16, to_x: i16, to_y: i16, ri
     for i in cable.first..cable.last {
         let at_x = corner_x[i];
         if at_x < low_x { continue; }
-        if at_x > high_x { break; }
+        if at_x > high_x {
+            if level.tall { continue; }
+            break;
+        }
         let at_y = corner_y[i];
         if at_y >= low_y && at_y <= high_y && (at_x != x || at_y != y) {
             let far_x = at_x - x;
