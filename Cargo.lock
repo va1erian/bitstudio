@@ -273,6 +273,7 @@ dependencies = [
  "rivet-machine",
  "rivet-pc",
  "rivet-project",
+ "rivet-space",
  "rivet-syntax",
  "serde",
  "toml",

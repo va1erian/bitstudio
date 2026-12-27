@@ -19,6 +19,7 @@ rivet-files.workspace = true
 rivet-machine = { workspace = true, features = ["audio", "gamepad"] }
 rivet-pc.workspace = true
 rivet-project.workspace = true
+rivet-space.workspace = true
 rivet-syntax.workspace = true
 serde.workspace = true
 toml.workspace = true

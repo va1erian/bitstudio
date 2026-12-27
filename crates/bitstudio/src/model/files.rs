@@ -15,6 +15,8 @@ pub enum FileKind {
     Picture,
     /// The map editor.
     Map,
+    /// The level editor.
+    Level,
 }
 
 impl FileKind {
@@ -25,6 +27,7 @@ impl FileKind {
         match extension.as_deref() {
             Some("png") => FileKind::Picture,
             Some("map") => FileKind::Map,
+            Some("level") => FileKind::Level,
             _ => FileKind::Text,
         }
     }
@@ -258,6 +261,7 @@ mod tests {
     fn kinds_follow_the_extension() {
         assert_eq!(FileKind::of("a.PNG"), FileKind::Picture);
         assert_eq!(FileKind::of("maps/a.map"), FileKind::Map);
+        assert_eq!(FileKind::of("levels/a.level"), FileKind::Level);
         assert_eq!(FileKind::of("src/a.rv"), FileKind::Text);
         assert_eq!(FileKind::of("LICENSE"), FileKind::Text);
     }

@@ -108,9 +108,11 @@ impl State {
 
     fn move_to(&mut self, at: [i32; 2]) {
         self.hover = Some(at);
-        // What a click would place moves with the pointer.
-        self.revision += 1;
         let Some(mut grip) = self.grip else {
+            if self.editor.tool == Tool::Place {
+                // What a click would place moves with the pointer.
+                self.revision += 1;
+            }
             return;
         };
         grip.moved |= (0..2).any(|axis| (at[axis] - grip.from[axis]).abs() > STILL);
@@ -120,6 +122,7 @@ impl State {
             self.drag(grip.does, at, way);
         }
         self.grip = Some(grip);
+        self.revision += 1;
     }
 
     fn drag(&mut self, does: Does, at: [i32; 2], way: [i32; 2]) {

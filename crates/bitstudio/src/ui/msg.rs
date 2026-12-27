@@ -24,6 +24,10 @@ pub enum Cmd {
     NewPicture,
     /// New map.
     NewMap,
+    /// New level of a 3D project.
+    NewLevel,
+    /// Open the file selected in the explorer in the code editor.
+    OpenAsText,
     /// Rename the file selected in the explorer.
     Rename,
     /// Delete the file selected in the explorer.
@@ -139,13 +143,15 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 62] = [
+pub const COMMANDS: [Cmd; 64] = [
     Cmd::NewProject,
     Cmd::OpenProject,
     Cmd::CloseProject,
     Cmd::NewFile,
     Cmd::NewPicture,
     Cmd::NewMap,
+    Cmd::NewLevel,
+    Cmd::OpenAsText,
     Cmd::Rename,
     Cmd::Delete,
     Cmd::Save,

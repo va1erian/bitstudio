@@ -259,7 +259,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **3. Language** | `vec`, components, camera, `texture`, boards, fog, faces cut at the camera, OBJ import, a template | **Done:** [`examples/yard`](../examples/yard) is played by a test on both machines and holds 30 pictures a second in PSoXide; [a page of the guide](guide/first-3d-game.md) builds the template |
 | **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | **Done:** along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, where it was 7 before. `rivet-project/tests/conformance/near.rs` compares it with true perspective. `examples/yard` has large faces again and holds 30 pictures a second in PSoXide |
 | **4. Levels** | `.level`, things in space, floors and walls to touch | **Done:** [`examples/yard`](../examples/yard) and the template are levels, with a terrace to climb. `rivet-project/tests/conformance/levels.rs` walks through one on both machines, step by step the same. [What it costs](#what-a-level-costs) |
-| **4b. The level editor** | Levels are made in the IDE. A budget says how full the list of faces is, and the game view says when something was left out | The yard's level is made in the IDE alone |
+| **4b. The level editor** | Levels are made in the IDE. A budget says how full the list of faces is, and the game view says when something was left out | **Done:** `bitstudio-editors/tests/level.rs` makes the level of the yard with clicks and typed numbers alone, and [the guide](guide/ide.md#a-level-in-space) says how |
 | **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; meshes of a level that a game switches on and off; walls up to 6 units away; flat pictures over the scene (`screen.draw`); larger tables for levels | Two rooms of one level, one of them mirrored, are walked through by a test on both machines, with a door that falls shut and a picture over them |
 | **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, if the trial says so | The trial's cycles are in this plan, and a lantern lights a room as one walks |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | A character that walks |
@@ -290,7 +290,7 @@ for eighteen things. These are the answers for those that touch the order of wor
 | 17. Walls for large foes | **4c, right after** | `reach` can go up to 6 units, for more time but no more memory. See below |
 | 5. Rooms put anywhere | **4c, right after** | A level is opened alone and where its file says. See below |
 | 4. Flat pictures on the screen | **4c, right after** | It needs nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
-| 7. How full the list is | **4b** | The editor's budget needs the same count. The PC already knows when it leaves a face out, and says nothing |
+| 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
 | 2. Lamps | **4d, after a trial** | It changes how both machines light every corner, and nobody has measured what it costs |
 | 3. Models in parts, with 1 and 9 | **8, before 5** | See below |
 

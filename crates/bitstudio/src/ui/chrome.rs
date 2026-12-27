@@ -192,6 +192,8 @@ fn file_menu(m: &mut MenuScope<'_>) {
     item(m, Cmd::NewFile, "&New file…", Some(Lucide::File));
     item(m, Cmd::NewPicture, "New p&icture…", Some(Lucide::Image));
     item(m, Cmd::NewMap, "New &map…", Some(Lucide::Grid3x3));
+    item(m, Cmd::NewLevel, "New le&vel…", Some(Lucide::Box));
+    item(m, Cmd::OpenAsText, "Open as &text", None);
     item(m, Cmd::Rename, "Rena&me…", None);
     item(m, Cmd::Delete, "&Delete…", Some(Lucide::Trash2));
     m.separator();

@@ -123,7 +123,7 @@ impl AssetEditors for OneWindow {
         Ok(())
     }
 
-    fn open_map(&mut self, _: &Ui<Msg>, _: AssetFile) -> Result<(), String> {
+    fn open_window(&mut self, _: &Ui<Msg>, _: AssetFile) -> Result<(), String> {
         Ok(())
     }
 

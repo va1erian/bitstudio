@@ -47,6 +47,10 @@ faces, the farthest first, by the middle of each. A piece of ground is large, an
 can be nearer than the feet of someone on its far half, so that grass would cover the shoes.
 `behind=3` sorts the ground as if it were three units farther away.
 
+You need not write this. Open the level with a double click in the explorer: in
+[its editor](ide.md#a-level-in-space) you put crates where you click. It writes the same file and
+leaves your comments alone.
+
 ## Walking
 
 ```rust

@@ -117,6 +117,32 @@ entities, use the debugger: see [Debugging](debugging.md).
 - **Maps** (`.map`): paint levels with the tiles of a sheet, place the
   [things](pictures.md#what-stands-in-a-level) that the code declares, and move the camera
   over them to see which are there.
+- **Levels** (`.level`) of 3D projects: put meshes and things into a place in space, and see it
+  as the console draws it; see [below](#a-level-in-space).
 - **Sounds** (`.snd`): the second face of a sound file; see [Sound and music](sound.md).
 
 They all write plain files that other programs can read, so you can use your own tools too.
+**File > Open as text** opens the selected map or level in the code editor.
+
+## A level in space
+
+**File > New level** makes a level, and a double click opens it. The list at the left has every mesh of the
+project and every thing that the code [declares](first-3d-game.md#things-in-the-yard).
+
+- **Place** (P): choose something in the list, and click where it goes. It lands on what is below the pointer: the ground, a
+  terrace, or another crate. `y` says how high over that. The fields are for all that you
+  place from now on.
+- **Choose** (C): click something to change it, and drag it to move it. A second click at the same place chooses what is
+  behind. The arrow keys move it by a step of **Snap**, Page Up and Page Down raise and
+  lower it, R turns it and Delete takes it away.
+- A **right click** on something places more like it.
+- **Light and fog** (L): the light, the fog, the backdrop, and how far around the camera things live.
+
+To **look around**, drag with the right button. W, A, S, D walk, Q and E go down and up, the wheel
+goes to where the pointer is, and the middle button drags the level along. **Look at it** (F) goes
+to what is chosen, or shows all, and **From above** is the best place to begin.
+
+What is drawn is what the PC and the PlayStation draw, pixel by pixel, and the thin lines are the edges of
+their screen. The status bar says **how full the list of faces is** from where the camera is. Go to
+where a player will be and look: over 100% the machine leaves something out, and the
+game's panel says so too when it happens there.

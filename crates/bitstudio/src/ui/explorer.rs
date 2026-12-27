@@ -6,7 +6,9 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
+use crate::model::new_files::mistake_in_level;
 use rivet_compiler::is_sound_file;
+use rivet_project::Kind;
 use std::path::Path;
 use std::sync::Arc;
 use xui::Ui;
@@ -20,6 +22,7 @@ fn icon(node: &Node) -> Lucide {
     match FileKind::of(&node.name) {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
+        FileKind::Level => Lucide::Box,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
         FileKind::Text if is_sound_file(&node.name) => Lucide::Disc,
         FileKind::Text => Lucide::FileText,
@@ -99,7 +102,8 @@ impl Studio {
         self.open_file_at(name, None, ui);
     }
 
-    /// Opens a file of the project and, in a map, shows the thing on `line`.
+    /// Opens a file of the project and, in a map or a level, shows what is on
+    /// `line`.
     pub(super) fn open_file_at(&mut self, name: &str, line: Option<usize>, ui: &Ui<Msg>) {
         let kind = FileKind::of(name);
         if kind == FileKind::Text {
@@ -115,6 +119,15 @@ impl Studio {
             self.open_form(Form::message("Cannot open the file", &text), ui);
             return;
         }
+        // Only as text can what is wrong be seen and put right.
+        let mistake = match kind {
+            FileKind::Level => mistake_in_level(&project.root().join(name)),
+            _ => None,
+        };
+        if let Some(line) = mistake {
+            self.go_to(name, line, 1);
+            return;
+        }
         let proxy = ui.proxy();
         let file = AssetFile {
             project: project.root().to_owned(),
@@ -126,7 +139,7 @@ impl Studio {
             }),
         };
         let outcome = match kind {
-            FileKind::Map => self.asset_editors.open_map(ui, file),
+            FileKind::Map | FileKind::Level => self.asset_editors.open_window(ui, file),
             _ => self.open_picture(file),
         };
         if let Err(problem) = outcome {
@@ -208,6 +221,30 @@ impl Studio {
         self.open_form(form, ui);
     }
 
+    pub(super) fn new_level_form(&mut self, ui: &Ui<Msg>) {
+        let Some(project) = &self.project else {
+            return;
+        };
+        let form = if project.manifest.targets.kind() == Kind::Space {
+            let name = format!("{}new.level", self.folder_for("levels/"));
+            Form::new("New level", "Create", Purpose::NewLevel).text("Name", &name)
+        } else {
+            let text = "Levels are for 3D projects. In a 2D one, make a map.";
+            Form::message("No level here", text)
+        };
+        self.open_form(form, ui);
+    }
+
+    /// Opens the selected file in the code editor, whatever kind it is.
+    pub(super) fn open_as_text(&mut self) {
+        match self.selected.clone() {
+            Some(name) => {
+                self.open_text(&name);
+            }
+            None => self.say("Select a file in the explorer first"),
+        }
+    }
+
     pub(super) fn rename_form(&mut self, ui: &Ui<Msg>) {
         let Some(name) = self.selected.clone() else {
             self.say("Select a file in the explorer first");
@@ -232,7 +269,7 @@ impl Studio {
         self.open_form(form, ui);
     }
 
-    /// A picture or map window would go on writing to the old path.
+    /// The window of a picture, a map or a level would go on writing to the old path.
     fn refuse_while_edited(&self, root: &Path, name: &str) -> Result<(), String> {
         if self.asset_editors.is_open(&root.join(name)) {
             return Err(format!("Close the window editing {name} first."));

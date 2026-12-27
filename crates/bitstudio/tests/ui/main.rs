@@ -14,6 +14,7 @@ mod docking;
 mod editing;
 mod guide;
 mod jumping;
+mod levels;
 mod maps;
 mod memory;
 mod opening;
