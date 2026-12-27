@@ -259,3 +259,13 @@ fn the_highest_notes_have_their_pitch() {
         }
     }
 }
+
+/// How often a variable is used is guessed by the depth of its loops, of which a query has
+/// two. This deep the guess is more than a number holds.
+#[test]
+fn queries_can_be_nested_deeply() {
+    let query = "for (a: mut Pos) { a.x += 1.0; ";
+    let (open, close) = (query.repeat(12), "}".repeat(12));
+    let program = rivet::program(&format!("system deep {{ {open} {close} }}"));
+    rivet_w65816::build(&program).unwrap_or_else(|e| panic!("{e}"));
+}

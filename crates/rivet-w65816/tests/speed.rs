@@ -134,3 +134,27 @@ fn costs_of_lines() {
         assert!(each < 40_000, "{each}");
     }
 }
+
+/// One query over 64 entities, by what it wants of them.
+#[test]
+fn costs_of_a_query() {
+    let cost = |spawned: &str, query: &str| {
+        let source = |n: u32| {
+            format!(
+                "struct Vel {{ x: fix = 0.5 }} struct Idle; struct Rare;
+                on start {{ for i in 0..64 {{ {spawned} }}
+                    for i in 0..{n} as u16 {{ {query} }} while true {{}} }}"
+            )
+        };
+        let cycles = |n| cycles_of(&rivet::program(&source(n)));
+        (cycles(24) - cycles(8)) / 16
+    };
+    let moving = "for (p: mut Pos, v: Vel) { p.x += v.x; }";
+    let all = cost("spawn(Pos, Vel);", moving);
+    let none = cost("spawn(Idle);", moving);
+    let some = "if i & 7 == 0 { spawn(Pos, Vel); } else { spawn(Idle); }";
+    let scattered = cost(some, moving);
+    println!("query of 64 entities: all match {all}, none {none}, every eighth {scattered}");
+    // A frame has about 357 000 master cycles.
+    assert!(none < 5_000, "{none}");
+}
