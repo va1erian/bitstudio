@@ -26,17 +26,9 @@ hal_end_frame:
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
-    move.l (rt_vcount).w,d0
-    ; The pads are looked at here just before the blank, where there is nothing else
-    ; to do, and again at the end: its interrupt leaves them to this, and two looks
-    ; are never a frame apart. A turn that comes later than that leaves out the first.
-.early:
-    cmpi.b #$DE,(VDP_VCOUNTER).l        ; two lines of the picture are left
-    bcs .early
-    bhi .spin                           ; too late: looking would hold up the uploads
-    move.l d0,d3
-    jsr look_at_pads
-    move.l d3,d0
+    ; The pads are looked at here, and again at the end: the interrupt of this blank
+    ; leaves them to this.
+    jsr look_before_blank
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin

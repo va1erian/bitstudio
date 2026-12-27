@@ -209,7 +209,9 @@ send_in_extra_blank:
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
-    move.l (rt_vcount).w,d0
+    ; These blanks are part of no turn that the interrupt looks at the pads in, and
+    ; there may be several.
+    jsr look_before_blank
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin
@@ -222,9 +224,6 @@ send_in_extra_blank:
     move.w #STREAM_PER_BLANK,d0
     jsr send_frames
     clr.w (rt_stream_spent).w
-    ; These blanks are part of no turn that the interrupt looks at the pads in, and
-    ; there may be several: looked at here, after what had to be sent.
-    jsr look_at_pads
 ; if lines
     move.l #CMD_CRAM,(VDP_CTRL).l       ; as restart_lines left it, for next_line
     move.w #$2300,sr

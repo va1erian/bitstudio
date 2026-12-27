@@ -26,10 +26,25 @@ take_pads:
     move.w d0,(a0)+
     rts
 
-; For hal_end_frame just before a blank, so that no press of a frame fits between two
-; looks (the ones at its ends may be more than a frame apart), and for the blanks of
-; streams.s.
-look_at_pads:
+; For what waits for a blank: waits until two lines of the picture are left and looks
+; at the pads then, where there is nothing else to do. Looks that are only at the ends
+; of hal_end_frame, or after what a blank sends, can be more than a frame apart, and
+; a short press would fit between them. Returns in d0 the count of blanks from before
+; all of it, to wait for the next with. Changes d1, d2 and a0.
+look_before_blank:
+    move.l (rt_vcount).w,-(sp)
+    cmpi.b #$FF,(VDP_VCOUNTER).l        ; the last line of a blank: no need to wait
+    beq .look
+.line:
+    move.l (sp),d0
+    cmp.l (rt_vcount).w,d0              ; the blank has come
+    bne .done
+    move.b (VDP_VCOUNTER).l,d0          ; no line of a blank reads $DE or $DF
+    cmpi.b #$DF,d0                      ; too late: looking would hold up the uploads
+    beq .done
+    cmpi.b #$DE,d0
+    bne .line
+.look:
 ; if samples
     jsr take_z80                        ; what it reads from the ROM would disturb this
 ; end if
@@ -37,6 +52,8 @@ look_at_pads:
 ; if samples
     move.w #0,(Z80_BUSREQ).l
 ; end if
+.done:
+    move.l (sp)+,d0
     rts
 
 ; Three-button pads (jgenesis genesis-core/src/input.rs): with TH high the
