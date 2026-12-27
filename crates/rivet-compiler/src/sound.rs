@@ -213,8 +213,16 @@ fn track<'a>(
             // What the track says counts more than what its instrument does.
             "decay" | "slide" | "vibrato" => own.push(setting),
             other => {
-                let help = "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
-                    `vibrato`, `notes` and, in a `sound`, `priority`";
+                let help = match kind {
+                    Kind::Sound => {
+                        "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
+                        `vibrato`, `priority` and `notes`"
+                    }
+                    Kind::Track(_) => {
+                        "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
+                        `vibrato` and `notes`"
+                    }
+                };
                 return cx.error_help(key.span, format!("there is no setting `{other}`"), help);
             }
         }

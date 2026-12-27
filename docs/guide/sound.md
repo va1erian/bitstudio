@@ -116,6 +116,27 @@ its main tune from a recording alone, recorded drums, and FM for the rest on a M
 The two are added up. What is too loud together is cut off, which you hear as a rough edge:
 with both at `volume: 15` that can happen, and a few steps less for the held one avoid it.
 
+## Which effect wins, and how loud
+
+Two effects can sound at once. A third takes the place of one of them, unless that one
+matters more: give what the player must hear a higher `priority` (0 to 3, 1 if you say
+nothing), and what comes all the time a low one.
+
+```snd
+sound FANFARE { instrument: brass, speed: 8, priority: 2, notes: "C5 E5 G5 C6 - -" }
+sound TICK { instrument: bell, speed: 2, priority: 0, notes: "C6" }
+```
+
+A game can offer its player a volume for the music and one for the effects, from 0 to 15,
+at which each is as its sound file says:
+
+```rust
+system volume {
+    if pad.pressed.up { set_music_volume(15); set_effect_volume(15); }
+    if pad.pressed.down { set_music_volume(8); }
+}
+```
+
 ## Good habits
 
 - Give each kind of event its own sound, and short ones for what happens often.

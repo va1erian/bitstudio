@@ -1,11 +1,11 @@
 //! The settings that the panels show, by row. A test compares them with those
 //! the compiler accepts.
 
-use rivet_compiler::settings::{FM, MANNER, OPERATOR, SAMPLE};
+use rivet_compiler::settings::{FM, MANNER, OPERATOR, PRIORITY, SAMPLE};
 
 use super::cell::Cell;
 use super::envelope::SETTINGS;
-use crate::model::{Fm, Instrument, Piece, Recorded, TRACK};
+use crate::model::{Fm, Instrument, Kind, Piece, Recorded, TRACK};
 use crate::text::{Edit, Place};
 
 /// The operators of a voice that was noise.
@@ -21,13 +21,17 @@ pub(super) fn piece(piece: &Piece) -> Vec<Cell> {
     vec![Cell::tempo(&piece.place(), &piece.speed)]
 }
 
-/// The settings of a track. Its instrument has a list, and its notes a roll.
+/// The settings of a track, and of the effect that it is. Its instrument has a list,
+/// and its notes a roll.
 pub(super) fn track(piece: &Piece, at: usize) -> Vec<Cell> {
     let Some(track) = piece.tracks.get(at) else {
         return Vec::new();
     };
     let place = piece.track_place(at);
     let mut cells = Cell::numbers(&place, &TRACK, &track.settings);
+    if piece.kind == Kind::Effect {
+        cells.push(Cell::number(&place, PRIORITY, &piece.priority));
+    }
     cells.push(Cell::steps(&place, &track.notes));
     cells
 }
@@ -169,6 +173,32 @@ mod tests {
             (text(2), text(5)),
             ("\"C4 .\"".into(), "\"C4 . | D4 . | .\"".into())
         );
+    }
+
+    #[test]
+    fn the_panels_have_every_setting_of_a_sound() {
+        let sound = "sound S { ?? notes: \"C4\" }";
+        let mut wanted = known(sound);
+        assert!(wanted.remove("instrument") && wanted.remove("notes"));
+        wanted.insert("steps".to_owned());
+        let text = sound.replace("?? ", "");
+        let book = read(&text);
+        let shown = &book.pieces("a.snd")[0];
+        assert_eq!(names(&track(shown, 0)), wanted);
+        // The priority is read, changed and written like the others.
+        let priority = |book: &Book| {
+            let cells = track(&book.pieces("a.snd")[0], 0);
+            cells
+                .into_iter()
+                .find(|c| c.name() == "priority")
+                .expect("it")
+        };
+        assert_eq!(priority(&book).show(), "1");
+        let written = edited(&text, &priority(&book).edits(3)).expect("it is there");
+        assert!(written.contains("priority: 3"), "{written}");
+        let book = read(&written);
+        assert_eq!(priority(&book).show(), "3");
+        assert_eq!(book.pieces("a.snd")[0].problems, crate::Problems::default());
     }
 
     #[test]
