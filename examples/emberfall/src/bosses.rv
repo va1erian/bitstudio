@@ -26,6 +26,17 @@ fn boss(group: Group) -> bool {
     }
 }
 
+// How many tonics whoever comes back has at least.
+let HOST_POURS: u8 = 3;
+
+// The two last hosts live where nobody sells what heals, or where a beaten party has no gold for
+// it. Without any the same fight is lost again and again. Says whether something was laid out.
+fn host_pours() -> bool {
+    if bag[Item::Tonic] >= HOST_POURS { return false; }
+    bag[Item::Tonic] = HOST_POURS;
+    true
+}
+
 fn note_strength() {
     for who in 0..SEATS {
         before.hp[who] = hero.hp[who];

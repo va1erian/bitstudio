@@ -198,6 +198,7 @@ fn ledger() { say("His book. Every line is ruled by hand."); }
 // ---- Mister Vail ----
 
 fn mister_vail() {
+    if is(Flag::VailHasWon) { vail_expects_you(); return; }
     talk("Mister Vail", "Good evening. You have found the lanterns. Please do not touch the glass, they are asleep.");
     talk("Mister Vail", "I would so much rather you had not come armed. And with that sword.");
     talk("Bran", "You sent a wyrm to a city full of people.");
@@ -205,7 +206,18 @@ fn mister_vail() {
     talk("Lyra", "What is behind the door?");
     talk("Mister Vail", "Somebody who has waited longer than you can imagine. There is no lock on it. There is only me.");
     say("He takes off his hat, and looks for a place to put it. Then he opens his book.");
-    if !boss(Group::Vail) { return; }
+    fight_vail();
+}
+
+fn vail_expects_you() {
+    talk("Mister Vail", "You have come back. I had hoped so, and I had hoped not.");
+    if host_pours() { say("Small bottles stand on the carpet, in a row. Each has a label: 'Tonic. With regards.'"); }
+    say("He opens his book where the ribbon is.");
+    fight_vail();
+}
+
+fn fight_vail() {
+    if !boss(Group::Vail) { set(Flag::VailHasWon); return; }
     run(vail_steps_aside);
 }
 

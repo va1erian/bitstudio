@@ -65,10 +65,14 @@ while she can; whoever is below 45% gets Mend or one of five Tonics; Bran guards
 blow cannot be stopped. Stats begin at 10 or 11.
 
 **In a whole run** nobody begins with full health. A bot that plays sensibly, in 24 runs with 12 for each
-city first, never lost against Red Marn, the wyrm or the Lamplighter. It lost at least once against
-the Cold Engine in 2 runs, the Harbourmaster in 11 and Mister Vail in 7. The wyrm took 10 of 24
+city first, never loses against Red Marn, the wyrm or the Lamplighter. It loses at least once against
+the Cold Engine in 2 runs, the Harbourmaster in 12 and Mister Vail in 6. The wyrm took 10 of 24
 before there was a warm wall to rest at in its cave: its numbers were fair, but the party came to it
 with half its health.
+
+**The two last hosts pour.** At level 9 and with full health the best play wins against Mister Vail in
+39 of 100 fights without a tonic and in 86 with three, and nobody sells any in the tower: one run
+fell 49 times before him. Whoever comes back to him or to the Harbourmaster has at least three.
 
 | To begin with | Health | Attack | Defence | Agility | Turns | Announced: hits all | Breaks at |
 |---|---|---|---|---|---|---|---|

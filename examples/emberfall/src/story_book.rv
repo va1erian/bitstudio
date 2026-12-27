@@ -18,6 +18,7 @@ fn madam_comes_in() {
 fn madam_waits() {
     if is(Flag::OfferTaken) { talk("Harbourmaster", "Two hundred gold, and here you are again. I must say, that is not what I call a draw."); }
     else { talk("Harbourmaster", "You came back! Nobody ever comes back. I have hardly had time to put them on again."); }
+    if host_pours() { say("On a tray stand small bottles of tonic, and a card: 'For whoever lost. The house insists.'"); }
     fight_for_the_book();
 }
 

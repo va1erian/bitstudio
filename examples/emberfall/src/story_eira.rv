@@ -123,11 +123,14 @@ fn she_reads_the_notebook() {
     say("Then she turns back to the first page. She wants to read all of it, and there is time to look around.");
 }
 
+// What nobody can have paid before they come to her: a bell and a throw, both from her own street.
+fn is_from_hearthrow(debt: i16) -> bool { debt == Debt::Bell as i16 || debt == Debt::Throw as i16 }
+
 // Reads what is open, but for Oona's flame, which comes last. Says how much it was.
 fn read_open_debts() -> i16 {
     let mut count = 0;
     for i in 0..DEBTS as i16 {
-        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 { continue; }
+        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 || is_from_hearthrow(i) { continue; }
         count += 1;
         if count <= READ_ALOUD { read_debt(i); }
     }

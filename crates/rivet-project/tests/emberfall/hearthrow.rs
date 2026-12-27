@@ -241,6 +241,9 @@ fn she_reads_every_notebook() {
     let told = numbers(&all, 2, Button::A);
     assert!(told[0] > 10, "{told:?}");
     assert_eq!(numbers(&script(""), 2, Button::A), [0, -1]);
+    // Whoever has only looked at the bell and at Raven has still paid everything.
+    let looked = script("owe(Debt::Bell); owe(Debt::Throw);");
+    assert_eq!(numbers(&looked, 2, Button::A), [0, -1]);
 }
 
 /// Whoever cannot turn the winch climbs, and is above all the same.
