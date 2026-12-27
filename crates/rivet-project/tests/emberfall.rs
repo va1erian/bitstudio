@@ -7,6 +7,8 @@ mod bot;
 mod corners;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/letters.rs"]
+mod letters;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
 #[path = "emberfall/saves.rs"]

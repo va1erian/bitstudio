@@ -17,6 +17,15 @@ const SOUNDS: &str = "
         track { instrument: bass, volume: 12, slide: 3, decay: 1, notes: \"A2 - A3\" } }
     sound HIT { instrument: noise, volume: 12, speed: 2, notes: \"C5 C4\" }";
 
+/// The same with a recording as the lead and one as a drum.
+const SAMPLED: &str = "
+    instrument high { sample { file: \"samples/lead.wav\", release: 8 } }
+    instrument drum { sample { file: \"samples/kick.wav\", release: 3 } }
+    music TUNE { speed: 1,
+        track { instrument: high, volume: 12, vibrato: 9, notes: \"A4 - C5 .\" }
+        track { instrument: bass, volume: 12, slide: 3, decay: 1, notes: \"A2 - A3\" } }
+    sound HIT { instrument: drum, volume: 12, speed: 2, notes: \"C4 C4\" }";
+
 const SOURCE: &str = "
     let mut sum: i32 = 1;
     let mut many: [i32; 16] = [0; 16];
@@ -54,28 +63,30 @@ const SOUND: [&str; 14] = [
     "__sound_ticks",
 ];
 
-/// Offsets in work RAM: `rt_vcount`, `rt_noise_att` and `rt_voices` of
-/// `runtime/defs.s`.
+/// Offsets in work RAM: `rt_vcount`, then `rt_noise_att`, `rt_voices` and from
+/// `rt_sample_owner` to `rt_drum_owner` of `runtime/defs.s`.
 const BLANKS: Range<usize> = 0x8010..0x8014;
-const VOICES: [Range<usize>; 2] = [0x8032..0x8033, 0x8040..0x8070];
+const VOICES: [Range<usize>; 3] = [0x8032..0x8033, 0x8040..0x8070, 0x8430..0x8436];
 
 /// The copy of a playfield, where no sound has anything to write.
 const SHADOW: u32 = 0x00FF_0800;
 
-struct NoFiles;
+/// The recordings of an example.
+struct Recordings;
 
-impl Files for NoFiles {
+impl Files for Recordings {
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
-        Err(format!("no file {path}"))
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/bricks");
+        std::fs::read(format!("{folder}/{path}")).map_err(|error| error.to_string())
     }
 }
 
-fn program() -> Program {
+fn program(sounds: &str) -> Program {
     let source = |name: &str, text: &str| Source {
         name: name.into(),
         text: text.into(),
     };
-    let sources = [source("main.rv", SOURCE), source("sound.snd", SOUNDS)];
+    let sources = [source("main.rv", SOURCE), source("sound.snd", sounds)];
     let options = Options {
         target: Target::MegaDrive,
         title: "TEST".into(),
@@ -83,7 +94,7 @@ fn program() -> Program {
         font: Font::default(),
         canvas: None,
     };
-    compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
+    compile(&sources, &Recordings, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }
 
 fn offset(rom: &Rom, symbol: &str) -> usize {
@@ -146,13 +157,23 @@ fn interrupt(machine: &mut Machine<'_>, vblank: u32) {
 
 #[test]
 fn a_program_can_be_interrupted_after_every_instruction() {
-    let program = program();
-    let rom = rivet_m68k::build(&program).unwrap_or_else(|error| panic!("{error}"));
+    let rom = interrupt_everywhere(&program(SOUNDS));
+    assert!(!rom.symbols.contains_key("z80_looks_away"));
+}
+
+#[test]
+fn a_program_with_samples_can_be_interrupted_after_every_instruction() {
+    let rom = interrupt_everywhere(&program(SAMPLED));
+    assert!(rom.symbols.contains_key("z80_looks_away"));
+}
+
+fn interrupt_everywhere(program: &Program) -> Rom {
+    let rom = rivet_m68k::build(program).unwrap_or_else(|error| panic!("{error}"));
     let mut machine = Machine::new(&rom);
     machine.bus.io = true;
     machine.call("sound_init");
     machine.call("game_init");
-    let sounds = of_sounds(&program, &rom);
+    let sounds = of_sounds(program, &rom);
     let busy = program
         .globals
         .iter()
@@ -198,4 +219,5 @@ fn a_program_can_be_interrupted_after_every_instruction() {
     }
     println!("{free} interrupts beside the sounds, {held} amid them");
     assert!(free > 5000 && held > 5000);
+    rom
 }
