@@ -1,6 +1,6 @@
 //! How often each local of a function is used, and what the function calls.
 
-use rivet_mir::{Expr, Func, LocalId, Stmt};
+use rivet_mir::{Expr, Func, LocalId, Stmt, is_outer_half};
 
 /// How much more often than the code around it a loop is taken to run.
 const PER_LOOP: u32 = 8;
@@ -61,11 +61,13 @@ impl Usage {
                     self.block(other, depth);
                 }
                 Stmt::Loop { cond, body, step } => {
+                    // The two halves of a query are one loop.
+                    let inner = depth + u32::from(!is_outer_half(body));
                     if let Some(cond) = cond {
-                        self.expr(cond, depth + 1);
+                        self.expr(cond, inner);
                     }
-                    self.block(body, depth + 1);
-                    self.block(step, depth + 1);
+                    self.block(body, inner);
+                    self.block(step, inner);
                 }
             }
         }
@@ -83,5 +85,44 @@ impl Usage {
                 self.expr(b, depth);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rivet_mir::{CmpOp, Expr, Func, LocalId, Stmt, Ty};
+
+    use super::Usage;
+
+    /// `while a < 1 { body }`.
+    fn repeated(local: LocalId, body: Vec<Stmt>) -> Stmt {
+        let one = Expr::Const(1, Ty::U16);
+        let below = Expr::Compare(CmpOp::Lt, Ty::U16, Expr::Local(local).into(), one.into());
+        Stmt::Loop {
+            cond: Some(below),
+            body,
+            step: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_loop_in_two_halves_counts_once() {
+        let [group, slot, seen, turn] = [0, 1, 2, 3].map(LocalId);
+        let set = |local| Stmt::SetLocal(local, Expr::Const(0, Ty::U16));
+        let wanted = Expr::Const(1, Ty::U8);
+        let inner = repeated(slot, vec![set(seen)]);
+        let steps = vec![Stmt::SetLocal(slot, Expr::Local(group)), inner];
+        let func = Func {
+            name: "query".into(),
+            params: 0,
+            locals: vec![Ty::U16; 4],
+            ret: None,
+            body: vec![
+                repeated(group, vec![Stmt::If(wanted, steps, Vec::new())]),
+                repeated(turn, vec![set(seen)]),
+            ],
+        };
+        let weights = Usage::of(&func).weights;
+        assert_eq!(weights[seen.index()], 2 * weights[turn.index()]);
     }
 }
