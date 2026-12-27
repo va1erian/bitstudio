@@ -10,7 +10,7 @@ pub struct Measured {
     /// The request's generation.
     pub generation: u64,
     /// Rows for people: a memory or a part of it, its size, the size of the
-    /// memory, and how full that is.
+    /// memory, and how full that is; or something else about it.
     pub rows: Vec<[String; 4]>,
 }
 
@@ -67,7 +67,11 @@ fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
             let name = format!("        {}", part.name);
             [name, size(part.bytes), String::new(), String::new()]
         });
-        std::iter::once(total).chain(parts)
+        let remarks = area.remarks.iter().map(|remark| {
+            let name = format!("        {}", remark.name);
+            [name, remark.value.clone(), String::new(), String::new()]
+        });
+        std::iter::once(total).chain(parts).chain(remarks)
     });
     areas.collect()
 }
@@ -115,6 +119,28 @@ mod tests {
             (2, 2)
         );
         assert_eq!(differ("Stack"), 0);
+    }
+
+    #[test]
+    fn the_page_repeats_what_the_build_says_of_the_recordings() {
+        let folder = TempFolder::new("measure-remark");
+        TEMPLATES[0].create(folder.path(), "T").unwrap();
+        let project = Project::open(folder.path()).unwrap();
+        let game = project.build(Target::Snes).unwrap();
+        let areas = game.footprint.iter().flat_map(|f| &f.areas);
+        let remarks = areas.flat_map(|area| &area.remarks);
+        let remarks: Vec<_> = remarks.map(|r| (r.name, r.value.as_str())).collect();
+        assert_eq!(remarks.len(), 3);
+        let measured = run(&CheckRequest {
+            generation: 1,
+            root: folder.path().to_owned(),
+            target: Target::Snes,
+            unsaved: Unsaved::new(),
+        });
+        let rows = measured.rows.iter();
+        let rows = rows.map(|row| (row[0].trim(), row[1].as_str()));
+        let shown: Vec<_> = rows.filter(|r| r.0.starts_with("Recordings: ")).collect();
+        assert_eq!(shown, remarks);
     }
 
     #[test]

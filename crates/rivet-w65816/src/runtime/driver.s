@@ -29,9 +29,8 @@ S_VIBRATO = 4
 T_VOLUME  = 5
 T_SPEED   = 6
 TRACK_HEAD = 7
-; A step: silence, hold, a MIDI note, or from $80 on a style with its note
-SILENCE   = 0
-HOLD      = 1
+; A step: from 0 on one or more of silence, from HOLD on as many that hold the note, from
+; LOWEST_NOTE on a MIDI note, or from $80 on a style with its note
 STEPS_END = $FF
 ; A style that is struck by name
 HIT_NOTE  = 5
@@ -80,6 +79,7 @@ STYLE_H   = $62
 ZONE_L    = $68
 ZONE_H    = $6E
 SOUNDS    = $74         ; nonzero until the note is let go
+MORE      = $7A         ; steps that go on like this one
 
 start:
     mov x,#$EF
@@ -159,6 +159,7 @@ start_voice:
     call !rewind
     mov a,#0
     mov WAIT+x,a
+    mov MORE+x,a
     jmp !release
 
 ; A song: the number of its tracks, and where they are.
@@ -234,6 +235,22 @@ rewind:
     ret
 
 next_step:
+    mov a,TRACK_L+x
+    mov STYLE,a
+    mov a,TRACK_H+x
+    mov STYLE+1,a
+    mov y,#T_SPEED
+    mov a,[STYLE]+y
+    dec a
+    mov WAIT+x,a
+    mov a,MORE+x
+    beq read_step
+    dec MORE+x
+held:
+    mov a,MOVES+x       ; held, it goes on as in any other tick
+    beq nothing
+    jmp !move
+read_step:
     mov a,STEP_L+x
     mov PTR,a
     mov a,STEP_H+x
@@ -245,32 +262,24 @@ next_step:
     cmp x,#4            ; effects end, songs begin again
     bcs track_ends
     call !rewind
-    bra next_step
+    bra read_step
 track_ends:
     mov a,#0
     mov TRACK_H+x,a
-    jmp !release
+    bra release
 has_step:
-    mov STEP,a
     inc STEP_L+x
     bne same_page
     inc STEP_H+x
 same_page:
-    mov a,TRACK_L+x
-    mov STYLE,a
-    mov a,TRACK_H+x
-    mov STYLE+1,a
-    mov y,#T_SPEED
-    mov a,[STYLE]+y
-    dec a
-    mov WAIT+x,a
-    mov a,STEP
-    beq release
+    cmp a,#LOWEST_NOTE
+    bcs strike
+    mov MORE+x,a
     cmp a,#HOLD
-    bne strike
-    mov a,MOVES+x       ; held, it goes on as in any other tick
-    beq nothing
-    jmp !move
+    bcc release
+    sbc a,#HOLD         ; the carry is set
+    mov MORE+x,a
+    bra held
 
 ; Lets the note go, if there is one.
 release:
@@ -286,6 +295,7 @@ nothing:
     ret
 
 strike:
+    mov STEP,a
     mov y,#T_VOLUME
     mov a,[STYLE]+y
     beq release         ; one that is not heard

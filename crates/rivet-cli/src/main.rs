@@ -123,6 +123,9 @@ fn sizes(project: &Project, args: &Args) -> Outcome {
             for part in &area.parts {
                 println!("{:>12}  {}", part.bytes, part.name);
             }
+            for remark in &area.remarks {
+                println!("{:>12}  {}", remark.value, remark.name);
+            }
         }
     }
     Ok(())
