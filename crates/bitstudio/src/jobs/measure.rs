@@ -129,7 +129,10 @@ mod tests {
         let game = project.build(Target::Snes).unwrap();
         let areas = game.footprint.iter().flat_map(|f| &f.areas);
         let remarks = areas.flat_map(|area| &area.remarks);
-        let remarks: Vec<_> = remarks.map(|r| (r.name, r.value.as_str())).collect();
+        let remarks = remarks.map(|r| (r.name.as_str(), r.value.as_str()));
+        let remarks: Vec<_> = remarks
+            .filter(|r| r.0.starts_with("Recordings: "))
+            .collect();
         assert_eq!(remarks.len(), 3);
         let measured = run(&CheckRequest {
             generation: 1,

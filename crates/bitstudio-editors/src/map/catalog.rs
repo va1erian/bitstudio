@@ -179,7 +179,8 @@ impl Catalog {
         let ExprKind::Call(name, args) = &value.kind else {
             return None;
         };
-        let [path, width, height] = args.as_slice() else {
+        // A fourth value says how many frames are shown at once.
+        let ([path, width, height] | [path, width, height, _]) = args.as_slice() else {
             return None;
         };
         let ExprKind::Str(path) = &path.kind else {
@@ -300,7 +301,7 @@ mod tests {
     fn kinds_and_their_looks_come_from_the_code() {
         let catalog = catalog(
             r#"let SIDE = 16; let FOE = image("gfx/foe.png", SIDE, 8 * 4);
-            let CAR = image("car.png", 8, 8); let CARS: [image; 2] = [FOE, CAR];
+            let CAR = image("car.png", 8, 8, 2); let CARS: [image; 2] = [FOE, CAR];
             enum Mood { Calm, Angry }
             @place(always, FOE, who * 6 + turn, -SIDE / 2, -4) fn foe(x: i16, y: i16, who: u8, turn: u8 = 1 + 1) -> Entity { none }
             @place fn bell(x: i16, y: i16) {}

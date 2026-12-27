@@ -10,6 +10,7 @@ mod cut;
 mod face;
 mod fog;
 mod light;
+mod near;
 mod scene;
 mod triangle;
 mod view;

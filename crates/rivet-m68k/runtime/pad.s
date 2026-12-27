@@ -26,9 +26,10 @@ take_pads:
     move.w d0,(a0)+
     rts
 
-; Looked at just before a blank too, so that no press of a frame fits between two
-; looks: the ones at the ends of hal_end_frame may be more than a frame apart.
-look_before_blank:
+; For hal_end_frame just before a blank, so that no press of a frame fits between two
+; looks (the ones at its ends may be more than a frame apart), and for the blanks of
+; streams.s.
+look_at_pads:
 ; if samples
     jsr take_z80                        ; what it reads from the ROM would disturb this
 ; end if

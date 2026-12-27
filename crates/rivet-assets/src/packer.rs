@@ -6,6 +6,7 @@ mod canvas;
 mod layout;
 mod lettering;
 mod palettes;
+mod sprites;
 mod tiles;
 
 use rivet_mir::Target;
@@ -94,6 +95,8 @@ struct SpriteSheet {
     /// Frame size in pixels.
     width: usize,
     height: usize,
+    /// How many different frames the program shows at once, if it says so.
+    rooms: Option<usize>,
 }
 
 /// Sheets that are in video memory together.
@@ -223,8 +226,24 @@ impl Packer {
             image,
             width: width as usize,
             height: height as usize,
+            rooms: None,
         });
         Ok(SpriteId(id))
+    }
+
+    /// Gives a sprite sheet video memory for only `rooms` different frames, at least 1,
+    /// into which they are sent when they are drawn. It has no effect if the sheet has no
+    /// more than those.
+    pub fn stream(&mut self, sprite: SpriteId, rooms: u32) -> Result<(), AssetError> {
+        let sheet = &mut self.sprite_sheets[usize::from(sprite.0)];
+        if rooms == 0 {
+            return Err(AssetError::new(format!(
+                "sprite `{}`: at least 1 frame is on the screen at once",
+                sheet.name
+            )));
+        }
+        sheet.rooms = Some(rooms as usize);
+        Ok(())
     }
 
     /// Adds a stage: sheets that are in video memory together. Once there is a

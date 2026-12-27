@@ -37,6 +37,9 @@ rt_fade:
 ; frame, so video memory can be written all the time.
 rt_stage:
     stz.w CANVAS_FREE   ; loading may take longer than a blank
+; if streams
+    jsr.w send_all_frames
+; end if
     lda.b FRAME
 @wait:
     cmp.b FRAME
@@ -55,6 +58,9 @@ rt_stage:
 ; bank of each stage's record: 64 colours, the number of loads, and for each load
 ; the source's address and bank, the video memory address and the bytes.
 load_stage:
+; if streams
+    jsr.w streams_load_stage
+; end if
     lda.b HAL0
     asl
     asl

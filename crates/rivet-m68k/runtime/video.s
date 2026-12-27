@@ -86,6 +86,9 @@ hal_fade:
 ; of the frame, so the processor may write video memory all the time.
 hal_stage:
     move.w #-1,(rt_canvas_free).w       ; loading may take longer than a blank
+; if streams
+    jsr send_all_frames
+; end if
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
@@ -105,6 +108,9 @@ hal_stage:
 ; source, the VDP command that sets the address, and the tiles less one.
 load_stage:
     move.l a2,-(sp)
+; if streams
+    jsr streams_load_stage
+; end if
     move.w (rt_args).w,d0
     lsl.w #2,d0
     lea stage_table,a0

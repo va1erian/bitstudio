@@ -20,8 +20,22 @@ hal_sprite:
     bcc .none
     add.w d1,d1
     add.w d1,d1
+; if streams
+    move.l (rt_args).w,(rt_args+12).w   ; as it was asked for, to be remembered
+    lea stream_table,a1
+    move.l (a1,d1.w),d0
+    beq .all_there
+    movea.l d0,a1
     lea sprite_table,a0
     movea.l (a0,d1.w),a0
+    jsr stream_room
+    bcs .none
+    bra .there
+.all_there:
+; end if
+    lea sprite_table,a0
+    movea.l (a0,d1.w),a0
+.there:
     move.w 6(a0),d0                     ; pieces - 1
     or.w (rt_args+8).w,d0               ; flags
     bne sprite_pieces
@@ -38,7 +52,12 @@ hal_sprite:
     add.w d1,d1
     adda.w d1,a1
 .first:
+; if streams
+    move.l (rt_args+12).w,d1
+; end if
+; if no streams
     move.l (rt_args).w,d1
+; end if
     not.l d1
     move.l d1,(rt_last_drawn).w
     move.l a1,(rt_last_piece).w

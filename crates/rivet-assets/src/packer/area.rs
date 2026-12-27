@@ -25,16 +25,22 @@ impl Area {
         }
     }
 
+    /// From here on `stages` take tiles too. To those that had none yet, nothing is full.
+    fn enter(&mut self, stages: Stages) {
+        if !stages.within(self.stages) {
+            self.full = 0;
+        }
+        self.stages |= stages;
+    }
+
     /// Takes the first `len` tiles in a row that are free in `stages`, and
     /// returns the first of them.
     pub fn run(&mut self, len: usize, stages: Stages) -> usize {
-        self.stages |= stages;
-        // No stage yet would be "within" any tile, also a free one.
-        while !self.stages.is_empty()
-            && self
-                .used
-                .get(self.full)
-                .is_some_and(|&used| self.stages.within(used))
+        self.enter(stages);
+        while self
+            .used
+            .get(self.full)
+            .is_some_and(|&used| self.stages.within(used))
         {
             self.full += 1;
         }
@@ -53,7 +59,7 @@ impl Area {
     /// area that is free in `stages`, and returns its top left tile. A block
     /// begins at an even column and row.
     pub fn block(&mut self, stages: Stages) -> usize {
-        self.stages |= stages;
+        self.enter(stages);
         let per_row = SNES_ROW / 2;
         let mut n = self.full / (2 * SNES_ROW) * per_row;
         loop {
@@ -65,6 +71,27 @@ impl Area {
             }
             n += 1;
         }
+    }
+
+    /// Takes the first `width` x `height` tiles, at most 8 each, of the Super Nintendo
+    /// sprite area that are free in `stages`, and returns the top left one. The two pages
+    /// of the area, of 16 rows each, share no picture: the second half of a 16x16 sprite
+    /// wraps in its own (fullsnes, "SNES PPU Sprites (OBJs)").
+    pub fn rectangle(&mut self, width: usize, height: usize, stages: Stages) -> usize {
+        self.enter(stages);
+        let tiles = |first: usize| {
+            let rows = (0..height).map(move |y| first + y * SNES_ROW);
+            rows.flat_map(move |row| row..row + width)
+        };
+        let rows = self.full / SNES_ROW..;
+        let rows = rows.filter(|row| row % SNES_ROW + height <= SNES_ROW);
+        let mut places =
+            rows.flat_map(|row| (0..=SNES_ROW - width).map(move |x| row * SNES_ROW + x));
+        let free = |first: &usize| tiles(*first).all(|tile| self.is_free(tile, stages));
+        // Everything past the last tile in use is free.
+        let first = places.find(free).unwrap_or(self.used.len());
+        tiles(first).for_each(|tile| self.take(tile, stages));
+        first
     }
 
     /// Keeps `tiles` from being taken in any stage.
@@ -118,6 +145,29 @@ mod tests {
         let last = (0..9).map(|_| area.block(set(&[0]))).last();
         assert_eq!(last, Some(32));
         assert_eq!(area.end(0), 50);
+    }
+
+    #[test]
+    fn rectangles_stay_in_a_row_and_in_a_page() {
+        let mut area = Area::default();
+        let one = set(&[0]);
+        let mut wide = |count| {
+            (0..count)
+                .map(|_| area.rectangle(3, 7, one))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(wide(6), [0, 3, 6, 9, 12, 7 * 16]);
+        // Two rows of them, and two rows of tiles that hold none.
+        assert_eq!(wide(5)[4], 256);
+        assert_eq!(area.run(1, one), 15, "what they leave is not lost");
+        assert_eq!(area.rectangle(3, 7, set(&[1])), 0);
+    }
+
+    #[test]
+    fn a_stage_that_comes_later_begins_at_the_start() {
+        let mut area = Area::with_blank();
+        assert_eq!([10, 10].map(|len| area.run(len, set(&[0]))), [1, 11]);
+        assert_eq!([10, 10].map(|len| area.run(len, set(&[1]))), [1, 11]);
     }
 
     #[test]

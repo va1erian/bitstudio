@@ -254,7 +254,7 @@ pub const COMPLETIONS: &[Completion] = &[
     flat(
         "",
         "image",
-        "(path, width, height), as the value of a `let`",
+        "(path, width, height) or (path, width, height, shown), as the value of a `let`",
     ),
     flat("", "tiles", "(path), as the value of a `let`"),
     flat("", "map", "(path), as the value of a `let`"),

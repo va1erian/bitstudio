@@ -101,7 +101,12 @@ impl Quality {
             ("Recordings: attack", format!("{start:.2} s")),
             ("Recordings: rate", format!("{} kHz", rate / 1000.0)),
         ];
-        values.map(|(name, value)| Remark { name, value }).into()
+        values
+            .map(|(name, value)| Remark {
+                name: name.into(),
+                value,
+            })
+            .into()
     }
 }
 

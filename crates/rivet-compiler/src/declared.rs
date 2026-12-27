@@ -17,6 +17,16 @@ pub struct Declared<'a> {
     pub args: &'a [Expr],
 }
 
+/// What `image(..)` says.
+pub struct Frames {
+    pub path: Name,
+    /// The width and height of a frame.
+    pub size: (u32, u32),
+    /// How many different frames are on the screen at once, if only those are to be in
+    /// video memory.
+    pub shown: Option<u32>,
+}
+
 /// The asset that `item` declares, if it declares one.
 pub fn asset(item: &Item) -> Option<Declared<'_>> {
     let Item::Let(variable) = item else {
@@ -34,16 +44,27 @@ pub fn asset(item: &Item) -> Option<Declared<'_>> {
 }
 
 impl<'a> Declared<'a> {
-    /// The path of `image(path, width, height)`, and the size of a frame.
-    pub fn image(&self, cx: &mut Context<'a>) -> Checked<(Name, (u32, u32))> {
-        let [path, width, height] = self.args else {
-            let message = "`image` takes 3 values: a path, and the width and height of a frame";
-            let help = "as in `image(\"gfx/ball.png\", 8, 8)`";
-            return cx.error_help(self.constructor.span, message, help);
+    /// The parts of `image(path, width, height)`, or `image(path, width, height, shown)`.
+    pub fn image(&self, cx: &mut Context<'a>) -> Checked<Frames> {
+        let (path, width, height, shown) = match self.args {
+            [path, width, height] => (path, width, height, None),
+            [path, width, height, shown] => (path, width, height, Some(shown)),
+            _ => {
+                let message = "`image` takes 3 values: a path, and the width and height of a \
+                               frame. A 4th can say how many different frames are on the \
+                               screen at once";
+                let help = "as in `image(\"gfx/ball.png\", 8, 8)`";
+                return cx.error_help(self.constructor.span, message, help);
+            }
         };
-        let size = (side(cx, width), side(cx, height));
+        let size = (number(cx, width), number(cx, height));
+        let shown = shown.map(|shown| number(cx, shown));
         let path = self::path(cx, path)?;
-        Ok((path, (size.0?, size.1?)))
+        Ok(Frames {
+            path,
+            size: (size.0?, size.1?),
+            shown: shown.transpose()?,
+        })
     }
 
     /// The path of `texture(path)` or `texture(path, width, height)`, and the size of a
@@ -51,7 +72,9 @@ impl<'a> Declared<'a> {
     pub fn texture(&self, cx: &mut Context<'a>) -> Checked<(Name, Option<(u32, u32)>)> {
         match self.args {
             [path] => Ok((self::path(cx, path)?, None)),
-            [_, _, _] => self.image(cx).map(|(path, size)| (path, Some(size))),
+            [_, _, _] => self
+                .image(cx)
+                .map(|frames| (frames.path, Some(frames.size))),
             _ => {
                 let message =
                     "`texture` takes a path, or a path and the width and height of a frame";
@@ -115,14 +138,14 @@ fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {
     }
 }
 
-/// A width or height, which is known without evaluating anything.
-fn side(cx: &mut Context<'_>, value: &Expr) -> Checked<u32> {
+/// One of the numbers of an `image`, which are known without evaluating anything.
+fn number(cx: &mut Context<'_>, value: &Expr) -> Checked<u32> {
     match value.kind {
         // Too large a number is refused by the same check as 0.
         ExprKind::Int(number) => Ok(u32::try_from(number).unwrap_or(0)),
         _ => cx.error(
             value.span,
-            "a frame's width and height are written as plain numbers",
+            "the size of a frame, and how many are shown, are written as plain numbers",
         ),
     }
 }

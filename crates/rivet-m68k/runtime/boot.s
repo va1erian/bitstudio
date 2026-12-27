@@ -39,6 +39,9 @@ start:
 .vsram:
     move.w d0,(a2)
     dbra d1,.vsram
+; if streams
+    jsr streams_init
+; end if
     jsr load_stage                      ; rt_args is clear: the first stage
     lea (rt_palette).w,a0
 .border:

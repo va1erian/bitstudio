@@ -78,6 +78,9 @@ boot:
     plb
     rep #$30
     .a16
+; if streams
+    jsr.w streams_init
+; end if
     jsl load_stage      ; HAL0 is clear: the first stage
     ; The sprite list with everything below the screen.
     ldx #$0000

@@ -1,0 +1,18 @@
+// Rooms without light: it is there for as long as the hook is in a lamp, and fades when it
+// lets go.
+
+// How bright it is at least: one finds the robot, and not the way.
+let DARK: fix = 4.0;
+// How fast it gets light, and dark again, which takes two seconds.
+let LIGHTS: fix = 1.0;
+let DIMS: fix = 0.09;
+
+struct Light { dark: bool = false, now: fix = 15.0 }
+let mut light = Light {};
+
+fn move_light() {
+    let was = light.now as u8;
+    light.now = if cable.ride != NO_RIDE { (light.now + LIGHTS).min(15.0) } else { (light.now - DIMS).max(DARK) };
+    let is = light.now as u8;
+    if is != was { screen.fade(is); }
+}

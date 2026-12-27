@@ -1,0 +1,9 @@
+// What pulls at the robot, which is another in each room.
+
+struct Air {
+    // What everything falls by, in a frame.
+    weight: fix = GRAVITY,
+    // Where the wind pushes whoever is in the air.
+    wind: fix = 0.0,
+}
+let mut air = Air {};

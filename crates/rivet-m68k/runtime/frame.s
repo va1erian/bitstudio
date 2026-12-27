@@ -2,6 +2,9 @@
 hal_end_frame:
     movem.l d3-d7/a2,-(sp)
     clr.w (rt_canvas_free).w            ; this blank belongs to the frame
+; if streams
+    jsr send_frames_ahead
+; end if
     jsr finish_sprites
 ; if lines
     jsr prepare_lines
@@ -32,7 +35,7 @@ hal_end_frame:
     bcs .early
     bhi .spin                           ; too late: looking would hold up the uploads
     move.l d0,d3
-    jsr look_before_blank
+    jsr look_at_pads
     move.l d3,d0
 .spin:
     cmp.l (rt_vcount).w,d0
@@ -60,6 +63,10 @@ hal_end_frame:
 ; end if
     move.l #CMD_VSRAM,(VDP_CTRL).l
     move.l (rt_vscroll).w,(VDP_DATA).l
+; if streams
+    move.w #STREAM_PER_BLANK,d0
+    jsr send_frames
+; end if
     jsr (a2)
 
 ; if lines
@@ -129,6 +136,9 @@ hal_end_frame:
     jsr call_at_blank
 ; end if
     clr.w (rt_sprite_n).w
+; if streams
+    jsr streams_next_frame
+; end if
     move.l (rt_vcount).w,d0
     move.l d0,d1
     sub.l (rt_last).w,d0
