@@ -21,14 +21,15 @@ Q_BYTES     equ 10
 ; takes as long as four of them.
 STREAM_PER_BLANK equ 160
 STREAM_SETUP equ 4
-; Changed rows of the playfields go up last. 160 tiles leave time for them, but not when
-; there are also colours, or a scroll for each line in one layer or both: then, as long
-; as rows wait, frames get this much less (measured, with a full list of sprites and
-; with `z80_looks_away`). Or they could keep the rows waiting for ever.
+; Changed rows of the playfields go up last. 160 tiles leave time for them, but not always
+; when there are also colours, or a scroll for each line in one layer or both. If a blank
+; left some behind, frames get this much less of the next one (measured, with a full list
+; of sprites and with `z80_looks_away`), or they could keep the rows waiting for ever.
 COLOURS_COST equ 20
 SCROLL_COST equ 40
-; For the same reason a canvas that waits gets some tiles at least.
+; So it is with a canvas, if it got less than CANVAS_LEAST tiles.
 CANVAS_SHARE equ 32
+CANVAS_LEAST equ 8
 
 ; Before the display is on.
 streams_init:
@@ -198,8 +199,7 @@ send_frames_ahead:
 ; How many tiles of frames fit in the blank of EndFrame beside all else, in d0.
 stream_budget:
     move.w #STREAM_PER_BLANK,d0
-    move.l (rt_dirty_front).w,d1
-    or.l (rt_dirty_back).w,d1
+    tst.w (rt_rows_late).w
     beq .no_rows
 ; if lines
     move.b (rt_lines_used).w,d1
@@ -215,6 +215,8 @@ stream_budget:
 .colours:
     subi.w #COLOURS_COST,d0
 .no_rows:
+    tst.w (rt_canvas_starved).w
+    beq .letters
     ; As `upload_canvas` decides whether the canvas goes up.
     tst.w (rt_pal_dirty).w
     bne .letters
@@ -280,6 +282,9 @@ send_in_extra_blank:
 ; After the blank of EndFrame. Before the count of frames begins again, all rooms are
 ; made as if they had not been drawn from for long.
 streams_next_frame:
+    cmpi.w #STREAM_PER_BLANK-CANVAS_LEAST+1,(rt_stream_spent).w
+    scc d0
+    move.b d0,(rt_canvas_starved).w
     clr.w (rt_stream_spent).w
     clr.l (rt_last_drawn).w             ; its room can be given away from here on
     addq.w #1,(rt_stream_now).w

@@ -338,20 +338,64 @@ fn frames_that_fill_every_blank_do_not_hold_up_cells() {
         if time == 20 { for x in 0..20 { back.put(x, 2, letter(65)); } }";
     let (source, files) = busy(8, 0, more);
     let source = format!("let SWAY: wave = wave(3, 32);\n{source}");
-    // The one with the cells.
-    assert_eq!(late(&source, &files, Target::MegaDrive, 60), 1);
+    let pc = played(&source, &files, Target::Pc, 60);
+    let own = distinct(played(&source, &files, Target::MegaDrive, 60));
+    // The cells may come a picture late, and make the next one late.
+    assert!(own.len() >= 59, "{} pictures", own.len());
+    let wrong = own.iter().zip(&pc).filter(|(own, pc)| !alike(own, pc));
+    assert!(wrong.count() <= 1);
+}
+
+#[test]
+fn a_cell_that_fits_beside_the_frames_makes_none_late() {
+    let cell = "front.put(3, 3, letter(65 + (time % 9) as u8));";
+    for (large, small, more) in [
+        (8, 0, "screen.fade(15 - (time % 2) as u8);"),
+        (6, 1, "back.wave(0, 224, SWAY, 0);"),
+    ] {
+        let (source, files) = busy(large, small, &format!("{more} {cell}"));
+        let source = format!("let SWAY: wave = wave(3, 32);\n{source}");
+        let late = late(&source, &files, Target::MegaDrive, 60);
+        assert_eq!(late, 0, "{more}");
+    }
+}
+
+/// `busy` with a canvas of 96x96 pixels.
+fn busy_canvas(large: usize, small: usize, more: &str) -> (String, Unsaved) {
+    let (source, mut files) = busy(large, small, more);
+    let manifest = "title = \"Test\"\n[canvas]\nwidth = 96\nheight = 96\ninks = [\"#ffffff\"]\n";
+    files.insert(MANIFEST.into(), manifest.into());
+    (source, files)
 }
 
 #[test]
 fn frames_that_fill_every_blank_do_not_hold_up_a_canvas() {
     let more = "if time == 5 { canvas.rect(0, 0, 96, 96, 1); front.canvas(0, 0); }";
-    let manifest = "title = \"Test\"\n[canvas]\nwidth = 96\nheight = 96\ninks = [\"#ffffff\"]\n";
-    // 8 * 20 of the 160 on a Mega Drive, and 4 * 22 + 4 * 8 of the Super Nintendo's 120.
-    for (target, large, small) in [(Target::MegaDrive, 8, 0), (Target::Snes, 4, 4)] {
-        let (source, mut files) = busy(large, small, more);
-        files.insert(MANIFEST.into(), manifest.into());
-        let last = played(&source, &files, target, 60).pop().expect("pictures");
+    // A large one costs 20 of the 160 on a Mega Drive, and 22 of the Super Nintendo's
+    // 120, where a small one costs 8.
+    for (target, large, small) in [
+        (Target::MegaDrive, 7, 0),
+        (Target::MegaDrive, 8, 0),
+        (Target::Snes, 4, 0),
+        (Target::Snes, 5, 0),
+        (Target::Snes, 4, 4),
+    ] {
+        let (source, files) = busy_canvas(large, small, more);
+        let last = played(&source, &files, target, 40).pop().expect("pictures");
         let canvas = last.chunks(256).take(96).flat_map(|row| &row[..96]);
-        assert!(canvas.copied().all(|white| white), "{}", target.title());
+        let title = target.title();
+        assert!(
+            canvas.copied().all(|white| white),
+            "{large}+{small} {title}"
+        );
+    }
+}
+
+#[test]
+fn a_canvas_that_gets_on_makes_no_frame_late() {
+    let more = "if canvas.ready() { canvas.clear(); front.canvas(0, 0); }";
+    for (target, large) in [(Target::MegaDrive, 7), (Target::Snes, 5)] {
+        let (source, files) = busy_canvas(large, 0, more);
+        assert_eq!(late(&source, &files, target, 60), 0, "{}", target.title());
     }
 }

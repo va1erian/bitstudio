@@ -112,6 +112,9 @@ hal_end_frame:
     ; Also when there are none: the time it takes to look brings the pads behind line
     ; $E8, where jgenesis takes new input (genesis-components/src/vdp.rs,
     ; `advance_to_next_line`). Before it, they would be a frame old.
+; if streams
+    clr.w (rt_rows_late).w
+; end if
     jsr upload_rows
 .pads:
     jsr place_canvas
@@ -269,6 +272,9 @@ upload_rows:
     rts
 .late:
     move.w d0,(rt_row_next).w
+; if streams
+    move.w #1,(rt_rows_late).w
+; end if
 no_rows:
     rts
 
