@@ -218,7 +218,7 @@ thing hall_sweeper 32 176
 thing hall_sweeper 272 128 dir=Dir::Left
 thing hall_sweeper 32 80
 thing way 144 16 to=out_of_the_hall wide=2
-thing treasure 288 784 flag=Flag::ChestTower1 item=Item::WhiteCoat
+thing treasure 288 752 flag=Flag::ChestTower1 item=Item::WhiteCoat
 thing treasure 288 304 flag=Flag::ChestTower2 item=Item::WhiteCoat
 thing cold_light 48 1472 group=Group::Streets
 thing cold_light 144 976 group=Group::Streets

@@ -148,7 +148,7 @@ thing sight 368 640 says=dark_mirror
 thing someone 320 400 look=BRIGHT_FOLK row=0 says=tobb
 thing stroller 144 240 look=BRIGHT_FOLK row=1 says=lady rest=90
 thing stroller 240 640 look=BRIGHT_FOLK row=2 says=ninepence rest=50
-thing treasure 544 352 flag=Flag::ChestBright1 item=Item::Dew
+thing treasure 592 336 flag=Flag::ChestBright1 item=Item::Dew
 thing treasure 544 640 flag=Flag::ChestBright2 gold=90
 thing keeper 352 224 who=Keeper::Orsola says=orsola_in_the_square after=Flag::Relit until=Flag::OrsolaComes
 thing keeper 352 224 who=Keeper::Orsola says=orsola_at_home after=Flag::StarHome

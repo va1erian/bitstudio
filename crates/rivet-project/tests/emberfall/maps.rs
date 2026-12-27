@@ -1,14 +1,17 @@
 //! What stands in the areas is written in their maps, where the map editor shows it.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::read_to_string;
 
 use super::ROOT;
 
-type Cell = (i32, i32);
+pub type Cell = (i32, i32);
 
 /// Kinds of ground in `GROUND_TILES` on which one can walk, as in `OPEN` of `src/walk.rv`.
 const OPEN: [usize; 6] = [0, 1, 2, 3, 4, 8];
+/// The kinds over which one can talk, and on which one slides.
+pub const COUNTER: usize = 7;
+pub const ICE: usize = 8;
 /// How many kinds there are.
 const KINDS: usize = 9;
 
@@ -31,19 +34,23 @@ const LANDS: [&str; 15] = [
 ];
 
 /// A line that places something.
-struct Thing {
-    name: String,
-    at: Cell,
-    wide: i32,
-    high: i32,
+pub struct Thing {
+    pub name: String,
+    /// The script that it runs.
+    pub runs: String,
+    pub at: Cell,
+    pub wide: i32,
+    pub high: i32,
 }
 
 /// A map of the game: the cells one can walk on, and what stands in it.
-struct Map {
-    name: String,
+pub struct Map {
+    pub name: String,
     size: Cell,
-    open: HashSet<Cell>,
-    things: Vec<Thing>,
+    /// The kind of ground in each cell that has one.
+    pub kinds: HashMap<Cell, usize>,
+    pub open: HashSet<Cell>,
+    pub things: Vec<Thing>,
 }
 
 /// The names of the maps in the order of `Area`.
@@ -81,16 +88,18 @@ fn read(name: &str, ground: &[i32]) -> Map {
     let rows: Vec<Vec<&str>> = (0..high * 2)
         .map(|_| lines.next().expect("a row").split_whitespace().collect())
         .collect();
-    let is_open = |x: i32, y: i32| {
-        let tile = rows[y as usize * 2][x as usize * 2].parse::<i32>();
-        let kind = tile.map(|tile| ground.iter().rposition(|first| tile >= *first));
-        matches!(kind, Ok(Some(kind)) if OPEN.contains(&kind))
+    let kind_of = |(x, y): Cell| {
+        let tile = rows[y as usize * 2][x as usize * 2].parse::<i32>().ok()?;
+        Some(((x, y), ground.iter().rposition(|first| tile >= *first)?))
     };
     let cells = (0..high).flat_map(|y| (0..wide).map(move |x| (x, y)));
+    let kinds: HashMap<Cell, usize> = cells.filter_map(kind_of).collect();
+    let open = kinds.iter().filter(|(_, kind)| OPEN.contains(kind));
     Map {
         name: name.to_owned(),
         size: (wide, high),
-        open: cells.filter(|(x, y)| is_open(*x, *y)).collect(),
+        open: open.map(|(cell, _)| *cell).collect(),
+        kinds,
         things: lines.filter_map(thing).collect(),
     }
 }
@@ -102,15 +111,17 @@ fn thing(line: &str) -> Option<Thing> {
         let value = words.iter().find_map(|word| word.strip_prefix(key));
         value.map_or(1, |value| value.parse().expect("a size"))
     };
+    let script = |key: &str| words.iter().find_map(|word| word.strip_prefix(key));
     Some(Thing {
         name: words[0].to_owned(),
+        runs: script("to=").or(script("says=")).unwrap_or("").to_owned(),
         at: (cell(1), cell(2)),
         wide: of("wide="),
         high: of("high="),
     })
 }
 
-fn maps() -> Vec<Map> {
+pub fn maps() -> Vec<Map> {
     let (names, grounds) = (names(), grounds());
     assert_eq!(names.len(), grounds.len());
     names

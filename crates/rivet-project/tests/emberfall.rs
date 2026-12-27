@@ -39,6 +39,8 @@ mod oster;
 mod passing;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/reach.rs"]
+mod reach;
 #[path = "emberfall/retries.rs"]
 mod retries;
 #[path = "emberfall/ride.rs"]
@@ -49,6 +51,8 @@ mod run;
 mod saves;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
+#[path = "emberfall/stages.rs"]
+mod stages;
 #[path = "emberfall/story.rs"]
 mod story;
 #[path = "emberfall/tops.rs"]
