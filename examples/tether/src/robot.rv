@@ -172,7 +172,7 @@ fn move_down(y: fix) {
     if (on_left || on_right) && (down || on_left == on_right || !slip_by(edge, x, on_left)) {
         robot.y = (if down { (edge & -16) - 12 } else { (edge | 15) + 13 }) as fix;
         if down {
-            if robot.air > 12 { say(STEP); }
+            land();
             robot.air = 0;
         }
         robot.dy = 0.0;
@@ -203,5 +203,6 @@ fn hit_robot(from: fix) {
     robot.air = LATE;
     robot.jumps = false;
     robot.dazed = DAZED;
+    kick(6);
     say(HURT);
 }

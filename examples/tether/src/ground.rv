@@ -14,7 +14,9 @@ let mut level = Level {};
 // The cells of the level, counting from 1, or 0. They are here column after column of 16, or
 // of 64 in a tall level, as finding a place in a map takes a multiplication, which is too
 // slow for so many.
-let mut ground: [u8; 2048] = [0; 2048];
+let mut ground: [u8; 2064] = [0; 2064];
+// Behind all of them is a column with nothing in it.
+let NO_COLUMN: u16 = 2048;
 
 // The corners from left to right, or from top to bottom in a tall level: the pixel just
 // outside of each, and which way the solid is from there, 1 or -1.

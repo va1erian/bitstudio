@@ -17,7 +17,7 @@ let CRATES_MAP = map("maps/rooms/crates.map");
 let TIDE_MAP = map("maps/rooms/tide.map");
 let SNARE_MAP = map("maps/rooms/snare.map");
 let ROTTEN_MAP = map("maps/rooms/rotten.map");
-let DRUM_MAP = map("maps/rooms/drum.map");
+let WHEEL_MAP = map("maps/rooms/wheel.map");
 let SCALES_MAP = map("maps/rooms/scales.map");
 let SHORT_MAP = map("maps/rooms/short.map");
 let ROOFS_MAP = map("maps/rooms/roofs.map");
@@ -26,12 +26,12 @@ let THIN_MAP = map("maps/rooms/thin.map");
 let RACE_MAP = map("maps/rooms/race.map");
 let ROOM_MAPS: [map; 19] = [
     WEIGHT_MAP, LAST_MAP, HANDS_MAP, BOW_MAP, TROLLEYS_MAP, KITES_MAP, SHAFT_MAP, LAMPS_MAP,
-    CRATES_MAP, TIDE_MAP, SNARE_MAP, ROTTEN_MAP, DRUM_MAP, SCALES_MAP,
+    CRATES_MAP, TIDE_MAP, SNARE_MAP, ROTTEN_MAP, WHEEL_MAP, SCALES_MAP,
     SHORT_MAP, ROOFS_MAP, PULL_MAP, THIN_MAP, RACE_MAP,
 ];
 let ROOM_NAMES: [text; 19] = [
     "THE WEIGHT", "THE LAST SWING", "TWO HANDS", "THE BOWSTRING", "TROLLEYS", "KITES", "THE SHAFT", "LAMPS",
-    "CRATES", "THE TIDE", "THE SNARE", "ROTTEN BEAMS", "THE DRUM", "COUNTERWEIGHTS",
+    "CRATES", "THE TIDE", "THE SNARE", "ROTTEN BEAMS", "THE WHEEL", "COUNTERWEIGHTS",
     "THE SHORT CABLE", "LOOSE ROOFS", "THE PULL", "THIN AIR", "THE RACE",
 ];
 // Two lines each, of at most 30 letters.
@@ -48,7 +48,7 @@ let ROOM_WORDS: [text; 38] = [
     "HOOK THE BUOY,", "AND THE SEA COMES IN",
     "THE DRILL TRIPS", "OVER A TIGHT LINE",
     "THEY HOLD FOR A SECOND", "",
-    "WIND THE CABLE UP,", "AND OFF AGAIN",
+    "SWING ON THE WHEEL,", "AND IT PULLS THE GATE UP",
     "ONE GOES DOWN,", "THE OTHER GOES UP",
     "HALF THE CABLE", "",
     "THEY COME LOOSE", "",
@@ -91,7 +91,7 @@ fn clear_room() {
     lifted = 0.0;
     tide.on = false;
     drill.there = false;
-    winds.there = false;
+    wheel.there = false;
     race.on = false;
 }
 
@@ -113,6 +113,7 @@ fn list_rooms() {
     calm_moon();
     screen.backdrop(color(36, 36, 36));
     back.clear();
+    view.words = -99;
     front.clear();
     front.scroll(0, 0);
     let left = screen.width / 16 - 10;

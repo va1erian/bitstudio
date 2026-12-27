@@ -218,8 +218,8 @@ fn grip(x: i16, y: i16) {
     cable.dy = 0.0;
     untie();
     burst(x, y);
-    view.waits = true;
-    say(CLAMP);
+    kick(4);
+    say(CLAMPS[if long < 60.0 { 0 } else if long < 105.0 { 1 } else { 2 }]);
 }
 
 // The hook flew along a line that is as good as free. What the hand has moved since it was

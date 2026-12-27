@@ -39,7 +39,7 @@ Par is a target. "S" is the number of sections, T a tall one.
 | 2-3 | High Water | 3 | 2:20 | wait for the sea, or be faster than it |
 | 3-1 | The Cage | 3, 1 T | 2:20 | down the shaft from lamp to lamp, remembering what one saw |
 | 3-2 | The Seam | 3 | 2:20 | trip drills on beams that hold for a second |
-| 3-3 | The Drums | 3 | 2:20 | wind oneself up, and let the cable do the rest |
+| 3-3 | The Wheels | 3 | 2:20 | wind oneself up, and let the cable do the rest |
 | 4-1 | The Rope Walk | 3 | 2:30 | tie a bowstring, and be the arrow |
 | 4-2 | Kite Weather | 3, 1 T | 2:30 | climb a wall that has no hold, on kites that one brings along |
 | 4-3 | The Gale | 4 | 2:30 | four roofs against the wind and one with it |

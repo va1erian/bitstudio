@@ -40,17 +40,21 @@ fn find_corners_by_height() {
 // Shows the rows around the robot at once.
 fn show_rows() {
     view.first = (view.y >> 3) - 1;
-    for i in 0..DRAWN_ROWS { draw_row(view.first + i); }
+    for i in 0..DRAWN_ROWS {
+        let y = view.first + i;
+        draw_row(y);
+        held[y & 31] = y;
+    }
 }
 
 fn follow_rows() {
     let behind = (view.y >> 3) - 1 - view.first;
     if behind > 0 {
-        replace_row(view.first + DRAWN_ROWS, -16);
+        replace_row(view.first + DRAWN_ROWS);
         view.first += 1;
     } else if behind < 0 {
         view.first -= 1;
-        replace_row(view.first, 16);
+        replace_row(view.first);
     }
 }
 
@@ -63,10 +67,11 @@ fn draw_row(y: i16) {
     }
 }
 
-// Draws a row over the one that stands where it goes, which is `away` cells below it. Walls
-// go on for long, so most of it is there already, unless words were written over it.
-fn replace_row(y: i16, away: i16) {
-    let old_y = y + away * 2;
+// Draws a row over the one that stands where it goes. Walls go on for long, so most of it is
+// there already, unless words were written over it.
+fn replace_row(y: i16) {
+    let old_y = held[y & 31];
+    held[y & 31] = y;
     let written = old_y == view.words || old_y == view.words + 2;
     if written || old_y < 0 || old_y >= level.high >> 3 {
         draw_row(y);

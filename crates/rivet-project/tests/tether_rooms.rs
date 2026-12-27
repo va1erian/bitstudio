@@ -27,7 +27,7 @@ const RUNS: [&str; 19] = [
     include_str!("tether/rooms/tide.keys"),
     include_str!("tether/rooms/snare.keys"),
     include_str!("tether/rooms/rotten.keys"),
-    include_str!("tether/rooms/drum.keys"),
+    include_str!("tether/rooms/wheel.keys"),
     include_str!("tether/rooms/scales.keys"),
     include_str!("tether/rooms/short.keys"),
     include_str!("tether/rooms/roofs.keys"),
@@ -37,6 +37,10 @@ const RUNS: [&str; 19] = [
 ];
 /// Until the moon is out of sight, which takes the longest after the last button.
 const AFTER: u32 = 260;
+/// The room with a crate, and the frames of its run in which the robot pulls it and the camera
+/// does not slow down yet.
+const CRATES: usize = 8;
+const PULLED: Range<u32> = 60..92;
 /// The rooms are gone through in two halves, side by side: those before this one, and the rest.
 const HALF: usize = 8;
 
@@ -120,6 +124,19 @@ fn does_rooms(target: Target, rooms: Range<usize>) {
     }
 }
 
+/// The column of the first orange pixel from the left below the counter and the words: the
+/// hook, while the robot pulls something to the right.
+fn hook_column(machine: &dyn Machine) -> i32 {
+    let width = machine.size().0 as usize;
+    let below = &machine.picture()[width * 64 * 4..];
+    let orange = |pixel: &[u8; 4]| pixel[0] > 200 && (90..180).contains(&pixel[1]) && pixel[2] < 90;
+    let columns = below.as_chunks::<4>().0.iter().enumerate();
+    let found = columns
+        .filter(|(_, pixel)| orange(pixel))
+        .map(|(i, _)| i % width);
+    found.min().expect("a hook") as i32
+}
+
 /// Buttons without a plan break no rule that the virtual machine checks, in any room.
 fn plays_without_a_plan(rooms: Range<usize>) {
     let mut chance: u32 = 0x2545_F491;
@@ -144,6 +161,27 @@ fn plays_without_a_plan(rooms: Range<usize>) {
             step.unwrap_or_else(|why| panic!("room {}, frame {frame}: {why}", room + 1));
         }
     }
+}
+
+/// Robot and crate go at one speed: the crate used to stand for two frames and then jump.
+#[test]
+fn a_crate_is_pulled_without_a_jerk() {
+    let mut machine = load(Target::Pc);
+    let machine = machine.as_mut();
+    choose(machine, CRATES);
+    let script = Script::parse(RUNS[CRATES]).expect("a script");
+    let mut columns = Vec::new();
+    for frame in 0..PULLED.end {
+        machine.step(script.pads(frame)).expect("it runs");
+        if frame >= PULLED.start {
+            columns.push(hook_column(machine));
+        }
+    }
+    // How much the speed on the screen changes from one frame to the next.
+    let jerks = columns
+        .windows(3)
+        .map(|at| (at[2] - 2 * at[1] + at[0]).abs());
+    assert!(jerks.max() <= Some(1), "the hook goes along {columns:?}");
 }
 
 #[test]

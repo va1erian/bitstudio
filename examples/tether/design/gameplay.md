@@ -75,7 +75,7 @@ mastered run.
 | 11:10 | 2-3 | **the tide**, and half the weight under water | 6-1, 7-1 |
 | 15:30 | 3-1 | **lamps**: it is light for as long as one holds on | the Mole |
 | 17:50 | 3-2 | **the snare**: a tight cable trips what walks into it; rotten beams | the Mole, 4-1, 6-1 |
-| 20:10 | 3-3 | **winding**: around a post, around a drum, and off again like a sling | Splice, 5-3 |
+| 20:10 | 3-3 | **winding**: a wheel that a swing turns, and around a post and off again like a sling | Splice, 5-3 |
 | 24:30 | 4-1 | **tying**, and the bowstring | from here on |
 | 27:00 | 4-2 | **wind**, and **kites** that carry one up | 4-3, 7-1 |
 | 29:30 | 4-3 | the storm: everything so far, against the wind | |
@@ -113,9 +113,10 @@ mastered run.
   miners' runaway drill comes, and the cable between post and hand does the rest. *Rotten beams* hold
   for one second and then break. They ask for a rhythm, and not for courage.
 - **Winding.** The best thing that the cable can do has a level of its own. Around a post and off again, one comes
-  out faster than one went in. Around the four corners of a drum, and each turn that comes off lifts a gate. Around two
-  posts, and one leaves in a direction in which nobody can jump. There are no new parts in it: it is
-  what `cable.rv` has always done.
+  out faster than one went in. Around two posts, and one leaves in a direction in which nobody can jump. That is
+  what `cable.rv` has always done. New is **the wheel:** whoever swings on it turns it, and its chain runs to a gate in sight and pulls it up.
+  It was a drum at first, on which one had to wind oneself up and come off again, and
+  [nobody could tell what moved the gate](production.md#what-a-person-said).
 
 ### World 4
 
@@ -217,6 +218,9 @@ Polish is not an adjective in this plan but a list. A level is finished when it 
 | **The background** | something happens in every world: a tram, a ferry in the mud, a mill, a window in which somebody waters a plant. In world 6 all of them are there again, floating |
 | **No late frame** | on any of the three machines, in any room. A [test](production.md#tests) plays every level and says so |
 | **First tries** | five people play each level without being told anything, and nobody asks what to do |
+
+The first four are [in the game](../README.md#how-it-feels), in today's level and in all rooms. The others belong to the
+levels, and come with them.
 
 ## Comfort
 

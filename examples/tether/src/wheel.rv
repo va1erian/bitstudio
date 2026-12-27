@@ -1,0 +1,77 @@
+// The wheel: whoever swings on it turns it, and its chain pulls the gate up. When he stops
+// it stops, and what is wound stays wound.
+
+// Pixels of chain for a swing from one side to the middle, and between two clicks.
+let WINDS: fix = 6.0;
+let CLICK: fix = 4.0;
+// How near its hub the hook has to come. It is larger than other things.
+let RIM: i16 = 18;
+// Pixels between two links of the chain.
+let LINK: i16 = 16;
+
+struct Wheel {
+    there: bool = false,
+    x: i16 = 0,
+    y: i16 = 0,
+    // How far the chain goes to the right, and then down to the gate.
+    across: i16 = 0,
+    down: i16 = 0,
+    // How far the gate can go up, where the wheel stops as well.
+    most: fix = 0.0,
+    // Where the cable pointed in the last frame, from -1 on the left to 1.
+    was: fix = 0.0,
+    // How much chain there was at the last click.
+    clicked: fix = 0.0,
+}
+let mut wheel = Wheel {};
+
+@place(always, MORE, 9, -16, -16)
+fn turns(x: i16, y: i16, across: i16, down: i16, most: i16 = 44) {
+    add_ride(RideKind::Wheel, x, y, x, 0);
+    wheel.there = true;
+    wheel.x = x;
+    wheel.y = y;
+    wheel.across = across;
+    wheel.down = down;
+    wheel.most = most as fix;
+    wheel.clicked = 0.0;
+}
+
+fn turn_wheel(held: bool) {
+    let now = cable.ahead_x;
+    let by = (now - wheel.was).abs() * WINDS;
+    wheel.was = now;
+    if !held || !hangs() || !cable.tight || cable.fresh || lifted >= wheel.most { return; }
+    lifted = (lifted + by).min(wheel.most);
+    if lifted == wheel.most {
+        say(CLANK);
+    } else if lifted - wheel.clicked >= CLICK {
+        wheel.clicked = lifted;
+        say(TICK);
+    }
+}
+
+fn show_wheel() {
+    let x = wheel.x - view.x;
+    let y = wheel.y - view.y;
+    let wound = lifted as i16;
+    // The links go to the wheel, and those above the gate go up with it.
+    let top = y - 16;
+    let end = x + wheel.across;
+    let mut at = LINK - (wound & 15);
+    while at < wheel.across {
+        screen.draw(BEAD, 0, x + at - 4, top - 4, 0);
+        at += LINK;
+    }
+    at -= wheel.across;
+    while at < wheel.down - wound {
+        screen.draw(BEAD, 0, end - 4, top + at - 4, 0);
+        at += LINK;
+    }
+    screen.draw(MORE, 11, end - 8, top - 8, 0);
+    let look = 9 + ((wound >> 2) & 1) as u8;
+    screen.draw(MORE, look, x - 16, y - 16, 0);
+    screen.draw(MORE, look, x, y - 16, 1);
+    screen.draw(MORE, look, x - 16, y, 2);
+    screen.draw(MORE, look, x, y, 3);
+}

@@ -6,8 +6,8 @@
 // blocks.rv  solid things that move or go away
 // cable.rv   the hook and its cable
 // draw.rv    the robot, the cable as a chain of beads, and the counter
+// feel.rv    poses, glances, the kick of the camera and the hum of the cable
 // ground.rv  the cells of the level, and its corners
-// drum.rv    a drum that lifts a gate
 // hands.rv   the robot and Splice at the two ends of one cable
 // kinds.rv   crates, gates, counterweights, roofs and rotten beams
 // lamps.rv   rooms without light
@@ -24,11 +24,12 @@
 // tied.rv    the tied line
 // walkers.rv a drill that trips over it
 // weight.rv  the lesson for the last swing
+// wheel.rv   a wheel that one swings on, which lifts a gate
 // world.rv   the level on the playfields, and the camera
 
 let LAND = tiles("gfx/land.png");
 let CITY = tiles("gfx/city.png");
-let ROBOT = image("gfx/robot.png", 32, 32);
+let ROBOT = image("gfx/robot.png", 32, 32, 1);
 let BEAD = image("gfx/bead.png", 8, 8);
 let HOOK = image("gfx/hook.png", 16, 16);
 let CELL = image("gfx/cell.png", 16, 16);
@@ -135,6 +136,7 @@ fn open_level() {
 // Where the robot begins, or goes on after a fall.
 fn go_on() {
     place_robot(home.x, home.y);
+    robot.left = home.left;
     untie();
     if pair.on { begin_pair(); }
     if blocks > 0 { mend_blocks(); }
@@ -153,17 +155,21 @@ fn dim() {
 
 // Whether something was heard in this frame.
 let mut heard: bool = false;
+// Frames since the last one.
+let mut quiet: u8 = 0;
 
 // Plays a sound, but only the first of a frame: for a second one a Super Nintendo would
 // wait until its sound processor has taken the first, which makes the frame late.
 fn say(what: sound) {
     if heard { return; }
     heard = true;
+    quiet = 0;
     play(what);
 }
 
 system count_time {
     heard = false;
+    if quiet < 255 { quiet += 1; }
     game.time += 1;
     if game.mode == Mode::Play { game.clock += 1; }
 }
@@ -179,6 +185,7 @@ system play_frame if game.mode == Mode::Play {
         if blocks > 0 { meet_blocks(); }
         if tied.on { bounce(); }
         bend_cable();
+        feel_all();
     }
     follow();
 }

@@ -4,6 +4,13 @@ sound HOP { instrument: lead, volume: 8, speed: 5, decay: 3, slide: 14, notes: "
 sound STEP { instrument: STEP_SOFT, volume: 12, speed: 6, decay: 2, slide: -7, notes: "G#3" }
 sound THROW { instrument: noise, volume: 10, speed: 7, decay: 4, slide: 30, notes: "C6" }
 sound CLAMP { instrument: bell, volume: 13, speed: 3, decay: 4, notes: "E5 A4" }
+sound CLAMP_NEAR { instrument: bell, volume: 13, speed: 3, decay: 4, notes: "A5 D5" }
+sound CLAMP_FAR { instrument: bell, volume: 13, speed: 3, decay: 4, notes: "A4 D4" }
+sound HUM_LOW { instrument: organ, volume: 5, speed: 11, notes: "E3 -" }
+sound HUM_SOFT { instrument: organ, volume: 6, speed: 11, notes: "G3 -" }
+sound HUM_HIGH { instrument: organ, volume: 7, speed: 11, notes: "B3 -" }
+sound HUM_WILD { instrument: organ, volume: 8, speed: 11, notes: "E4 -" }
+sound CREAK { instrument: growl, volume: 9, speed: 4, decay: 1, slide: 10, notes: "E3 G3 F3" }
 sound CLANK { instrument: bell, volume: 11, speed: 4, decay: 5, slide: -8, notes: "D#6" }
 sound TWANGS { instrument: guitar, volume: 13, speed: 3, decay: 3, slide: 20, notes: "E3 E4" }
 sound TICK { instrument: guitar, volume: 9, speed: 3, decay: 4, notes: "E6" }

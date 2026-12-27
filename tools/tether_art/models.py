@@ -78,8 +78,9 @@ def robot(hip, lean, legs, arms):
         lump(white, (1.9, 1.9, 1.9), hand)
 
 
-def _run(step):
-    """The legs swing against each other, and the arms against the legs."""
+def _run(step, lean=19, near=None):
+    """The legs swing against each other, and the arms against the legs, unless the near arm
+    has something to hold."""
     turn = step / 8 * math.tau
 
     def leg(phase):
@@ -91,7 +92,7 @@ def _run(step):
         return upper, upper + 70
 
     hip = 11.6 + 0.9 * math.cos(2 * turn)
-    return hip, 14, (leg(turn), leg(turn + math.pi)), (arm(turn + math.pi), arm(turn))
+    return hip, lean, (leg(turn), leg(turn + math.pi)), (near or arm(turn + math.pi), arm(turn))
 
 
 def _hang(step):
@@ -111,6 +112,18 @@ POSES = [
     *(_hang(step) for step in range(-2, 3)),
     # After a blow.
     (12.4, -26, ((50, 20), (16, -4)), ((60, 110), (-70, -110))),
+    # Turning around while it slides, stretched in a leap, and squashed by a landing.
+    (10.6, 24, ((52, 8), (-34, -58)), ((-64, -20), (48, 96))),
+    (13.4, 20, ((-14, -30), (-40, -58)), ((160, 172), (-70, -50))),
+    (8.4, 26, ((66, -44), (38, -62)), ((-46, -10), (62, 24))),
+    # Looking up.
+    (12.4, -13, ((8, -2), (-8, -12)), ((-16, 14), (6, 34))),
+    # Bored: winds the cable around a finger.
+    *((12.2, 4, ((8, -2), (-8, -12)), ((26, 96 + turn), (20, 82))) for turn in (0, 34, 58, 24)),
+    # Hauling, with the cable over its shoulder.
+    *(_run(step, 34, (128, 218)) for step in (0, 2, 4, 6)),
+    # Running with the cable in its hand.
+    *(_run(step, 14, (160, 176)) for step in range(8)),
 ]
 # The poses that hang, and how far each leans, in degrees.
 HANGS = {13 + i: (i - 2) * 16 for i in range(5)}

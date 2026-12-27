@@ -34,9 +34,10 @@ system show if shows_level() {
     if race.on { show_rival(); }
     if rides > 0 { show_rides(); }
     if blocks > 0 { show_blocks(); }
-    if winds.there { show_drum(); }
+    if wheel.there { show_wheel(); }
     if drill.there { show_drill(); }
     show_things();
+    hum();
 }
 
 fn shows_level() -> bool { game.mode != Mode::Title && game.mode != Mode::Rooms }
@@ -72,21 +73,7 @@ fn show_counter() {
 
 fn show_robot() {
     let flip: u8 = if robot.left { 1 } else { 0 };
-    let frame = robot_frame();
-    screen.draw(ROBOT, frame, robot.x as i16 - 16 - view.x, robot.y as i16 - 16 - view.y, flip);
-}
-
-fn robot_frame() -> u8 {
-    if robot.dazed > 0 { return 18; }
-    if hangs() {
-        // It leans as the cable does.
-        let lean = (cable.ahead_x + cable.ahead_x + cable.ahead_x) as i16;
-        return (15 + (if robot.left { -lean } else { lean }).clamp(-2, 2)) as u8;
-    }
-    if cable.hook == Hook::Flies { return 12; }
-    if !stands() { return if robot.dy < 0.0 { 10 } else { 11 }; }
-    if robot.dx.abs() > 0.4 { return 2 + ((robot.stride as i16 >> 3) & 7) as u8; }
-    ((screen.ticks >> 5) & 1) as u8
+    screen.draw(ROBOT, robot_frame(), robot.x as i16 - 16 - view.x, robot.y as i16 - 16 - view.y, flip);
 }
 
 fn show_cable() {
