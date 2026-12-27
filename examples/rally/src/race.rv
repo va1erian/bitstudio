@@ -21,11 +21,13 @@ struct Standing {
     // The player's place, from 1 on, and lap.
     place: u16 = 6,
     lap: u16 = 1,
-    // How many cars have finished, and which, in that order.
+    // How many cars have finished.
     finished: u16 = 0,
 }
 let mut standing = Standing {};
-let mut finishers: [u16; 6] = [0; 6];
+// The cars from the first to the last, and at which place of this list each one is.
+let mut order: [u16; 6] = [0; 6];
+let mut place_of: [u16; 6] = [0; 6];
 
 fn finished(car: u16) -> bool {
     passed_stops[car] > (LAPS * STOPS) as i16
@@ -40,6 +42,12 @@ fn reset_race() {
     standing.place = CARS;
     standing.lap = 1;
     standing.finished = 0;
+    compared = 0;
+    // As they line up.
+    for i in 0..CARS {
+        order[i] = CARS - 1 - i;
+        place_of[i] = CARS - 1 - i;
+    }
 }
 
 // It has one digit for the minutes, and stops at the last time it can show.
@@ -73,7 +81,6 @@ fn count_stop(car: u16, stop: u16) {
     passed_stops[car] += 1;
     if stop != 0 { return; }
     if finished(car) {
-        finishers[standing.finished] = car;
         standing.finished += 1;
         done_minutes[car] = clock.minutes;
         done_seconds[car] = clock.tens * 10 + clock.seconds;
@@ -92,14 +99,27 @@ fn measure(car: u16, left: i16) {
     if !finished(car) { progress[car] = passed_stops[car] * 32 - left.clamp(0, 31); }
 }
 
+// Puts two cars that follow each other in the list into the right order.
+fn compare(place: u16) {
+    let ahead = order[place];
+    let behind = order[place + 1];
+    if progress[behind] <= progress[ahead] { return; }
+    order[place] = behind;
+    order[place + 1] = ahead;
+    place_of[behind] = place;
+    place_of[ahead] = place + 1;
+}
+
+// A pair in a frame is enough, as one car seldom gets past another.
+let mut compared: u16 = 0;
+system keep_order if mode == Mode::Race {
+    compare(compared);
+    compared = if compared == CARS - 2 { 0 } else { compared + 1 };
+}
+
 // Not in every frame, or two cars side by side would make it flicker.
 system find_place if mode == Mode::Race && frames & 15 == 7 {
-    if finished(0) { return; }
-    let mut place: u16 = 1;
-    for i in 1..CARS {
-        if progress[i] > progress[0] { place += 1; }
-    }
-    standing.place = place;
+    if !finished(0) { standing.place = place_of[0] + 1; }
 }
 
 // ---- The results ----
@@ -108,20 +128,23 @@ let NAMES: [text; 6] = ["YOU", "BRUNO", "CLARA", "DIEGO", "EMMA", "FRANK"];
 
 fn show_results() {
     if !finished(0) { return; }
-    rank_the_rest();
+    // Those who are still on the road follow, the furthest first.
+    for i in 0..CARS {
+        for place in 0..CARS - 1 { compare(place); }
+    }
     darken();
     back.scroll(0, 0);
     front.scroll(0, 0);
     front.clear();
     for y in 0..HIGH {
         for x in 0..WIDE {
-            back.put(x, y, LAND.at(cell_of(PLAIN, x & 7, y & 7)));
+            back.put(x, y, LAND.at(WORLD.at(PLAIN_X + (x & 7), PLAIN_Y + (y & 7))));
         }
     }
     let left = WIDE / 2 - 9;
     front.text(WIDE / 2 - 4, 3, "RESULTS");
     for i in 0..CARS {
-        let car = finishers[i];
+        let car = order[i];
         let y = 7 + i as i16 * 3;
         front.number(left, y, i as i32 + 1, 1);
         front.text(left + 6, y, if car == 0 && !player.drives { "ADA" } else { NAMES[car] });
@@ -151,26 +174,4 @@ fn write_time(x: i16, y: i16, car: u16) {
     front.number(x + 2, y, done_seconds[car] as i32, 2);
     front.text(x + 4, y, ".");
     front.number(x + 5, y, done_tenths[car] as i32, 1);
-}
-
-// Those who are still on the road, the furthest first.
-fn rank_the_rest() {
-    for at in standing.finished..CARS {
-        let mut best: u16 = 0;
-        let mut furthest: i16 = -32000;
-        for car in 0..CARS {
-            if progress[car] > furthest && !listed(car, at) {
-                best = car;
-                furthest = progress[car];
-            }
-        }
-        finishers[at] = best;
-    }
-}
-
-fn listed(car: u16, count: u16) -> bool {
-    for i in 0..count {
-        if finishers[i] == car { return true; }
-    }
-    false
 }

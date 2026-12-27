@@ -86,6 +86,42 @@ fn costs_of_common_operations() {
     assert!(moved < 1200, "{moved}");
 }
 
+/// Cost of `front.part`: what a call takes, and each cell of it.
+#[test]
+fn costs_of_a_part() {
+    let cost = |part: &str| {
+        let source = format!(
+            "let LAND = tiles(\"gfx/land.png\"); let WORLD = map(\"maps/world.map\");
+            let mut x: i16 = 8; let mut n: i16 = 0;
+            @place(always) fn car(x: i16, y: i16, number: u16, lane: i16) {{}}
+            on start {{ {part} while true {{}} }}"
+        );
+        let rally = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/rally");
+        cycles_of(&rivet::with_files(&source, rally))
+    };
+    let nothing = cost("");
+    let costs = |what: &str, part: &str| {
+        let cells = |n: u64| cost(&part.replace('#', &n.to_string())) - nothing;
+        let each = (cells(28) - cells(4)) / 24;
+        let call = cells(4) - 4 * each;
+        println!("{what:14} {call:6} master cycles and {each:4} for each cell");
+        (call, each)
+    };
+    let puts = "for i in x..x + # { back.put(i, 8, LAND.at(WORLD.at(i, 8))); }";
+    let (_, put) = costs("one by one", puts);
+    for (what, part) in [
+        ("a row", "back.part(x, 8, #, 1, WORLD, LAND);"),
+        ("a column", "back.part(x, 0, 1, #, WORLD, LAND);"),
+        (
+            "a row of tops",
+            "front.part_over(x, 8, #, 1, WORLD, LAND.from(896));",
+        ),
+    ] {
+        let (call, each) = costs(what, part);
+        assert!(each * 3 < put && call < 8000, "{what}");
+    }
+}
+
 /// Cost of one `Sprite` call with its loop, by the pieces of the image.
 #[test]
 fn costs_of_a_sprite() {

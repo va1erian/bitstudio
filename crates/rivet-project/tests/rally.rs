@@ -115,59 +115,63 @@ fn logged(machine: &mut dyn Machine) -> Vec<i32> {
         .collect()
 }
 
-/// The sheet of blocks, and which of them is in each square of the world.
+/// The tiles of the scenery, and which of them is in each cell of the world.
 struct World {
     land: Picture,
-    blocks: Vec<Vec<usize>>,
+    cells: Vec<Vec<usize>>,
 }
 
 impl World {
     fn read() -> World {
-        let gfx = std::fs::read(Path::new(GAME).join("gfx/land.png")).expect("the sheet");
+        let gfx = std::fs::read(Path::new(GAME).join("gfx/land.png")).expect("the tiles");
         let map = std::fs::read_to_string(Path::new(GAME).join("maps/world.map")).expect("a map");
         // Without the comments, the size, and the cars below the rows.
         let rows = map
             .lines()
             .filter(|line| line.starts_with(|c: char| c.is_ascii_digit()));
-        let numbers = |row: &str| {
-            row.split(' ')
-                .map(|n| n.parse().expect("a block"))
-                .collect()
-        };
+        let numbers = |row: &str| row.split(' ').map(|n| n.parse().expect("a tile")).collect();
         World {
             land: Picture::decode_png(&gfx).expect("a picture"),
-            blocks: rows.map(numbers).collect(),
+            cells: rows.map(numbers).collect(),
         }
     }
 
     /// The colour of a pixel: that of the top, or of the ground where there is none.
     fn at(&self, x: usize, y: usize) -> [u8; 4] {
-        let block = self.blocks[y / 64][x / 64];
-        let (x, y) = (block % 16 * 64 + x % 64, block / 16 * 64 + y % 64);
+        let cell = self.cells[y / 8][x / 8];
         let (wide, high) = (self.land.width as usize, self.land.height as usize);
-        let top = self.land.pixels[(y + high / 2) * wide + x];
+        let (column, row) = (cell % (wide / 8), cell / (wide / 8));
+        let ground = (row * 8 + y % 8) * wide + column * 8 + x % 8;
+        let top = self.land.pixels[ground + high / 2 * wide];
         if top[3] > 0 {
             top
         } else {
-            self.land.pixels[y * wide + x]
+            self.land.pixels[ground]
         }
     }
 }
 
-/// The edges of the screen are where scenery that is drawn too late would show.
-#[test]
-fn the_scenery_is_there_before_it_is_seen() {
+/// Replaces something that a source of a copied game has once.
+fn replace(copy: &Path, file: &str, old: &str, new: &str) {
+    let file = copy.join("src").join(file);
+    let source = std::fs::read_to_string(&file).expect("a source");
+    assert_eq!(source.matches(old).count(), 1, "{old}");
+    std::fs::write(&file, source.replace(old, new)).expect("a copy");
+}
+
+/// Compares the edges of the screen with the world, while the camera moves as `follow`
+/// does. There scenery that is drawn too late would show.
+fn scenery_is_there_in_time(name: &str, follow: &str) {
     let spy = "system spy if mode == Mode::Race {
         for (pos: mut Pos) { pos.y = 300.0; }
         log(view.x as i32 * 1024 + view.y as i32);
     }";
     let world = World::read();
-    let copy = with_spy("rally-view", spy);
-    let dust = copy.join("src/dust.rv");
-    let source = std::fs::read_to_string(&dust).expect("the dust");
-    let shown = "system drift if mode == Mode::Race";
-    assert!(source.contains(shown));
-    std::fs::write(&dust, source.replace(shown, "system drift if false")).expect("no dust");
+    let copy = with_spy(name, &format!("{spy}\n{follow}"));
+    let drift = "system drift if mode == Mode::Race";
+    replace(&copy, "dust.rv", drift, "system drift if false");
+    let camera = "look_at(place_x[0], place_y[0]);";
+    replace(&copy, "cars.rv", camera, "follow();");
     let mut machine = start(&copy, Target::Pc);
     let mut seen = 0;
     while seen < STARTING + LAP {
@@ -191,17 +195,36 @@ fn the_scenery_is_there_before_it_is_seen() {
 }
 
 #[test]
-fn a_race_ends_with_every_car_in_the_order_of_their_times() {
-    let spy = "let mut told: u16 = 0;
-    system spy if mode == Mode::Race {
-        if told < standing.finished {
-            let car = finishers[told];
-            let seconds = done_minutes[car] as i32 * 60 + done_seconds[car] as i32;
-            log((seconds * 10 + done_tenths[car] as i32) * 10 + car as i32);
-            told += 1;
-        }
+fn the_scenery_is_there_before_it_is_seen() {
+    let car = "fn follow() { look_at(place_x[0], place_y[0]); }";
+    scenery_is_there_in_time("rally-view", car);
+}
+
+/// 3.5 pixels a frame over the ground, in each of 32 directions in turn. It begins where
+/// the player's car stands.
+#[test]
+fn the_scenery_is_there_for_the_fastest_camera() {
+    let around = "let mut far_x: i32 = 0;
+    let mut far_y: i32 = 0;
+    fn follow() {
+        let heading = (frames / 64 * 8) as u8;
+        // In 1/256 of a pixel; up and down are a quarter shorter on the screen.
+        far_x += east(heading) as i32 * 14;
+        far_y += south(heading) as i32 * 21 / 2;
+        look_at((far_x >> 8) as i16 + 278 & 1023, (far_y >> 8) as i16 + 822 & 1023);
     }";
-    let mut machine = start(&with_spy("rally-finish", spy), Target::Pc);
+    scenery_is_there_in_time("rally-camera", around);
+}
+
+#[test]
+fn a_race_ends_with_every_car_in_the_order_of_their_times() {
+    // The list of results writes a time for each car that has one.
+    let copy = with_spy("rally-finish", "");
+    let write = "fn write_time(x: i16, y: i16, car: u16) {";
+    let told = "let seconds = done_minutes[car] as i32 * 60 + done_seconds[car] as i32;
+        log((seconds * 10 + done_tenths[car] as i32) * 10 + car as i32);";
+    replace(&copy, "race.rv", write, &format!("{write} {told}"));
+    let mut machine = start(&copy, Target::Pc);
     let mut finished = Vec::new();
     for _ in 0..10_000 {
         step(&mut *machine, Pad(0));

@@ -14,6 +14,25 @@ impl Files for NoFiles {
     }
 }
 
+/// The files of a folder.
+struct Folder(&'static str);
+
+impl Files for Folder {
+    fn read(&self, path: &str) -> Result<Vec<u8>, String> {
+        std::fs::read(format!("{}/{path}", self.0)).map_err(|e| e.to_string())
+    }
+}
+
+/// The same, for a program with pictures and maps from `folder`.
+pub fn with_files(source: &str, folder: &'static str) -> Program {
+    build(
+        &[("main.rv", source)],
+        &Folder(folder),
+        Target::Snes,
+        Font::default(),
+    )
+}
+
 pub fn program(source: &str) -> Program {
     program_for(source, Target::Snes)
 }
@@ -26,6 +45,7 @@ pub fn program_for(source: &str, target: Target) -> Program {
 pub fn with_sounds(sounds: &str, source: &str, target: Target) -> Program {
     build(
         &[("main.rv", source), ("sound.snd", sounds)],
+        &NoFiles,
         target,
         Font::default(),
     )
@@ -33,10 +53,10 @@ pub fn with_sounds(sounds: &str, source: &str, target: Target) -> Program {
 
 /// The same, for a program that writes letters of their own width.
 pub fn with_font(source: &str, target: Target, font: Font) -> Program {
-    build(&[("main.rv", source)], target, font)
+    build(&[("main.rv", source)], &NoFiles, target, font)
 }
 
-fn build(files: &[(&str, &str)], target: Target, font: Font) -> Program {
+fn build(files: &[(&str, &str)], assets: &dyn Files, target: Target, font: Font) -> Program {
     let source = |&(name, text): &(&str, &str)| Source {
         name: name.into(),
         text: text.into(),
@@ -50,5 +70,5 @@ fn build(files: &[(&str, &str)], target: Target, font: Font) -> Program {
         canvas: None,
         rate: Default::default(),
     };
-    compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
+    compile(&sources, assets, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

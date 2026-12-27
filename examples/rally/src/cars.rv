@@ -5,13 +5,11 @@ let RED = image("gfx/red.png", 24, 24);
 let BLUE = image("gfx/blue.png", 24, 24);
 let YELLOW = image("gfx/yellow.png", 24, 24);
 
-// The numbers in SURFACE.
+// What `surface` tells.
+let EARTH: i16 = 0;
 let GRASS: i16 = 1;
 let SOLID: i16 = 2;
 
-// A step to the south is shorter on the screen than one to the east: `SQUASH` in
-// tools/rally_art/space.py, which the pictures are rendered with, is 1 less this.
-let SHORTER: fix = 0.25;
 // Where a car stands in its picture: `CAR_AT` in tools/rally_art/space.py.
 let STANDS_X: i16 = 10;
 let STANDS_Y: i16 = 16;
@@ -113,7 +111,7 @@ system steer if mode == Mode::Race {
             let far_x = between(place_x[i], STOP_X[car.stop]);
             let far_y = between(place_y[i], STOP_Y[car.stop]);
             let left = left_to(car.stop, far_x, far_y);
-            measure(i, left);
+            if may_look(i) { measure(i, left); }
             let near = far_x.abs() < NEAR && far_y.abs() < NEAR;
             if left < AHEAD && near {
                 count_stop(i, car.stop);
@@ -126,16 +124,23 @@ system steer if mode == Mode::Race {
             } else {
                 car.heading += towards(car.heading, car.stop, car.lane, far_x, far_y);
                 car.speed = (car.speed + 0.08).min(car.pace);
+                if may_look(i) {
+                    car.pace = PACES[i] + hurry(i);
+                    car.lane = lane_for(i, car.stop, car.lane);
+                }
             }
             if car.ground == GRASS && car.speed > ON_GRASS { car.speed -= 0.2; }
             // In 1/128 of a pixel, so that the products are 16 bits long.
             let speed = (car.speed * 128.0) as i16;
             car.step_x = (east(car.heading) * speed) as fix * 0.0001220703125;
-            let south = (south(car.heading) * speed) as fix * 0.0001220703125;
-            car.step_y = south - south * SHORTER;
+            // On the screen it is a quarter shorter than on the ground: `SQUASH` in
+            // tools/rally_art/space.py, which the pictures are rendered with.
+            let south = south(car.heading) * speed;
+            car.step_y = (south - (south >> 2)) as fix * 0.0001220703125;
             // The others keep to the road, so every second time is enough, in turns.
             if i == 0 || (frames ^ i) & 2 == 0 { feel_ground(e, i); }
             sprite.frame = (car.heading + 8) >> 4;
+            if puff_age[i] >= GONE { raise_dust(i, car.heading, car.speed > 1.0); }
         }
     }
 }
@@ -163,8 +168,11 @@ fn feel_ground(e: Entity, i: u16) {
 system drive if mode == Mode::Race {
     for (car: mut Car) {
         let i = car.number;
-        car.x += car.step_x + push_x[i] as fix;
-        car.y += car.step_y + push_y[i] as fix;
+        car.x += car.step_x;
+        car.y += car.step_y;
+        // Most cars touch no other one.
+        if push_x[i] != 0 { car.x += push_x[i] as fix; }
+        if push_y[i] != 0 { car.y += push_y[i] as fix; }
         // The world goes on at its other edge.
         if car.x as i16 & OUTSIDE != 0 { car.x = (car.x as i16 & WORLD_SIDE - 1) as fix; }
         if car.y as i16 & OUTSIDE != 0 { car.y = (car.y as i16 & WORLD_SIDE - 1) as fix; }

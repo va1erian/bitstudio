@@ -100,27 +100,16 @@ fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u8 {
     }
 }
 
-// Who looks at whom next: one driver at one other car in a turn.
-struct Looks { driver: u16 = 0, other: u16 = 0 }
-let mut looks = Looks {};
+// Whether it is a driver's turn to look around, once in 16 frames.
+fn may_look(i: u16) -> bool { frames >> 1 & 7 == i }
 
-system overtake if mode == Mode::Race && frames & 3 == 2 {
-    looks.other += 1;
-    if looks.other == CARS {
-        looks.other = 0;
-        looks.driver += 1;
-        if looks.driver == CARS { looks.driver = 0; }
-    }
-    let i = looks.driver;
-    for (car: mut Car) {
-        if car.number == i {
-            if looks.other == i {
-                car.pace = PACES[i] + hurry(i);
-            } else if in_the_way(looks.other, i, car.stop, car.lane) {
-                car.lane = if car.lane > 0 { car.lane - 20 } else { car.lane + 20 };
-            }
-        }
-    }
+// The lane to go on in: another one if the next car of the race is in the way. The first
+// car looks at the last one, which it may lap.
+fn lane_for(i: u16, stop: u16, lane: i16) -> i16 {
+    let place = place_of[i];
+    let next = order[if place == 0 { CARS - 1 } else { place - 1 }];
+    if !in_the_way(next, i, stop, lane) { return lane; }
+    if lane > 0 { lane - 20 } else { lane + 20 }
 }
 
 // The others wait a little for a player far behind, and catch up with one far ahead.

@@ -20,10 +20,10 @@ SCENERY_PALETTES = 3
 # Playfield cells reach 1024 tiles (`CELL_TILES` in
 # `crates/rivet-assets/src/packer/layout.rs`); some stay free for a font and more.
 MOST_TILES = 900
-# The blocks of the world are in rows of this many in their sheet. All sheets of a
-# program have at most 16384 tiles (docs/language.md), and a block has 64 on each playfield.
-BLOCKS_WIDE = 16
-MOST_BLOCKS = 128
+# The cells of the world are in rows of this many in their sheets. The numbers in a map
+# end at 1023 (docs/language.md).
+SHEET_WIDE = 32
+MOST_CELLS = 1024
 # How much of the light a white ground gets where a shadow is dark enough to draw.
 SHADE = 0.55
 SHADOW = (0, 0, 0)
@@ -242,41 +242,48 @@ def _inked(lab, there, shadow, inks):
     return picture
 
 
-def blocks(layers: list[np.ndarray], ground: np.ndarray) -> tuple[np.ndarray, ...]:
-    """Cuts the world into blocks as large as the texture of the ground, as many of
-    them are the same: the number of each, and the different ones in rows of
-    `BLOCKS_WIDE`, as a picture with the front below the back, and as surfaces."""
-    known: dict[bytes, int] = {}
-    parts, floors = [], []
-    numbers = np.zeros((WORLD[1] // TEXTURE, WORLD[0] // TEXTURE), int)
-    for (row, column), _ in np.ndenumerate(numbers):
-        spot = _square(row, column, TEXTURE)
-        floor = ground[_square(row, column, TEXTURE // TILE)]
-        both = [layer[spot] for layer in layers]
-        key = b"".join(each.tobytes() for each in (*both, floor))
+def cells(layers: list[np.ndarray], ground: np.ndarray) -> tuple[np.ndarray, ...]:
+    """The different cells of the world, which differ in what is on either playfield or in
+    what a car drives on there: the number of each cell of the world, a picture of the
+    different ones with their tops below all of the ground, and how many are of earth, of
+    grass and solid. Their numbers are in this order, so that one tells the surface too."""
+    known: dict[tuple, int] = {}
+    keys = np.zeros(ground.shape, int)
+    looks = []
+    for (row, column), surface in np.ndenumerate(ground):
+        both = [layer[_square(row, column)] for layer in layers]
+        key = (surface, *(each.tobytes() for each in both))
         if key not in known:
-            known[key] = len(parts)
-            parts.append(both)
-            floors.append(floor)
-        numbers[row, column] = known[key]
-    sheets = [_in_rows([part[layer] for part in parts]) for layer in (0, 1)]
-    return numbers, np.vstack(sheets), _in_rows(floors)
+            known[key] = len(known)
+            looks.append(both)
+        keys[row, column] = known[key]
+    kinds = np.array([key[0] for key in known])
+    order = np.argsort(kinds, kind="stable")
+    numbers = np.empty_like(order)
+    numbers[order] = np.arange(len(order))
+    sheets = [_in_rows([looks[i][layer] for i in order]) for layer in (0, 1)]
+    return numbers[keys], np.vstack(sheets), np.bincount(kinds, minlength=SOLID + 1)
 
 
-def _square(row: int, column: int, side: int) -> tuple[slice, slice]:
-    return np.s_[row * side:(row + 1) * side, column * side:(column + 1) * side]
+def _square(row: int, column: int) -> tuple[slice, slice]:
+    return np.s_[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]
 
 
 def _in_rows(parts: list[np.ndarray]) -> np.ndarray:
-    rows = -(-len(parts) // BLOCKS_WIDE)
-    filled = parts + [np.zeros_like(parts[0])] * (rows * BLOCKS_WIDE - len(parts))
-    return np.vstack([np.hstack(filled[i * BLOCKS_WIDE:(i + 1) * BLOCKS_WIDE])
+    rows = -(-len(parts) // SHEET_WIDE)
+    filled = parts + [np.zeros_like(parts[0])] * (rows * SHEET_WIDE - len(parts))
+    return np.vstack([np.hstack(filled[i * SHEET_WIDE:(i + 1) * SHEET_WIDE])
                       for i in range(rows)])
 
 
-def _parts(sheet: np.ndarray, count: int) -> list[np.ndarray]:
-    """The blocks in a sheet, the other way round from `_in_rows`."""
-    return [sheet[_square(i // BLOCKS_WIDE, i % BLOCKS_WIDE, TEXTURE)] for i in range(count)]
+def plain_grass(numbers: np.ndarray) -> tuple[int, int]:
+    """The column and the row of a square of the world that is only grass: the one there
+    are most of, as large as the texture of the ground."""
+    side = TEXTURE // TILE
+    squares = {(column, row): numbers[row:row + side, column:column + side].tobytes()
+               for row in range(0, len(numbers), side) for column in range(0, len(numbers[0]), side)}
+    looks = list(squares.values())
+    return max(squares, key=lambda at: looks.count(squares[at]))
 
 
 def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
@@ -286,39 +293,43 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
     away = layout.from_middle()[TILE // 2::TILE, TILE // 2::TILE]
     if ((ground == SOLID) & (away <= ROAD)).any():
         raise SystemExit("something stands on the road")
-    numbers, land, floors = blocks(World(renders).pictures(), ground)
-    tiles, different = different_tiles(land), numbers.max() + 1
-    print(f"{tiles} different tiles of scenery, at most {MOST_TILES}")
-    print(f"{different} different blocks, at most {MOST_BLOCKS}")
-    if tiles > MOST_TILES or different > MOST_BLOCKS:
-        raise SystemExit("the scenery is too rich")
-    pictures = {"land": land, "title": title.picture(renders), **sprites(renders)}
+    pictures = {"title": title.picture(renders), **sprites(renders)}
     for folder in ("gfx", "maps", "src"):
         (project / folder).mkdir(parents=True, exist_ok=True)
+    write_world(World(renders).pictures(), ground, project)
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
+
+
+def write_world(layers: list[np.ndarray], ground: np.ndarray, project: pathlib.Path) -> None:
+    """Writes the two sheets of the scenery, the map of their cells, and the route."""
+    numbers, sheet, counts = cells(layers, ground)
+    tiles = different_tiles(sheet)
+    print(f"{tiles} different tiles of scenery, at most {MOST_TILES}")
+    print(f"{counts.sum()} different cells, at most {MOST_CELLS}")
+    if tiles > MOST_TILES or counts.sum() > MOST_CELLS:
+        raise SystemExit("the scenery is too rich")
+    Image.fromarray(sheet).save(project / "gfx/land.png", optimize=True)
     levels.write(project / "maps/world.map",
-                 ["Made by tools/rally_art: the block in each square of the world.",
-                  "tiles gfx/land.png", f"block {CELL}"], numbers)
-    levels.write(project / "maps/surface.map",
-                 [f"Made by tools/rally_art: in each block {EARTH} road, {GRASS} grass, "
-                  f"{SOLID} what stops a car."], floors)
-    # Most of the world is grass.
-    plain = np.bincount(numbers.ravel()).argmax()
-    _write_track(project / "src/track.rv", land.shape[0] // 2 * land.shape[1] // TILE ** 2, plain,
-                 [bool(top[..., 3].any()) for top in _parts(land[len(land) // 2:], different)])
+                 ["Made by tools/rally_art: the cell of the sheet in each tile of the world.",
+                  "tiles gfx/land.png"], numbers)
+    _write_track(project / "src/track.rv", sheet.size // 2 // 4 // TILE ** 2, counts, plain_grass(numbers))
 
 
-def _write_track(path: pathlib.Path, tops: int, plain: int, high: list[bool]) -> None:
+def _write_track(path: pathlib.Path, tops: int, counts: np.ndarray,
+                 plain: tuple[int, int]) -> None:
     points = layout.route()
     # Where a car on the road looks: a clockwise turn from the east, as on the screen.
     turns = [round(math.atan2(point[3], point[2]) * 128 / math.pi) % 256 for point in points]
     lines = ["// Made by tools/rally_art.", "",
-             "// Where the tops begin in the sheet of the scenery, and a block that is only grass.",
-             f"let TOPS: i16 = {tops};", f"let PLAIN: i16 = {plain};",
-             "// Whether a block has any tops.", f"let HIGH_BLOCK: [bool; {len(high)}] = [",
-             *("    " + ", ".join(str(each).lower() for each in high[i:i + 12]) + ","
-               for i in range(0, len(high), 12)), "];", "",
+             "// Where the tops begin in the sheet of the scenery.",
+             f"let TOPS: i16 = {tops};", "",
+             "// The cells of the world are numbered by what a car drives on there: earth, from",
+             "// here on grass, and from here on what stops it.",
+             f"let GRASS_FROM: i16 = {counts[EARTH]};",
+             f"let SOLID_FROM: i16 = {counts[EARTH] + counts[GRASS]};", "",
+             "// The first tile of 8 by 8 in the world that are only grass.",
+             f"let PLAIN_X: i16 = {plain[0]};", f"let PLAIN_Y: i16 = {plain[1]};", "",
              "// Pixels of the world along the road, in the direction of the drive from the start",
              "// line on, the way the road goes there over the ground, 16 long, and its heading.",
              f"let STOPS: u16 = {len(points)};"]

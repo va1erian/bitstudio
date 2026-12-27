@@ -24,10 +24,9 @@ Status: a proposal. The one track that exists becomes the first of eight; the re
 - **The rivals are people.** Bruno pushes, Clara is perfect, Diego shows off, Emma waits with something nasty, and Frank
   is slow until it matters. One sees from the way a car drives whose it is.
 - **There is no story.** What there is instead is clay: everything can be squashed, and everything pops back.
-- **What must come first.** Room and time. Today's race fills 98 to 100% of all three video memories, and a Super Nintendo has
-  about 11% of its worst frame left. Room can be had: [six cars in six colours](production.md#sprites) take less of it than
-  three do today. Time needs [one new operation in the engine](production.md#the-scenery-has-to-get-faster), which draws a run of tiles.
-  Without it the game stays at nearly the speed of today.
+- **What must come first.** Room and time. Today's race fills 98 to 100% of all three video memories. Room can be had:
+  [six cars in six colours](production.md#sprites) take less of it than three do today. The time is there since
+  [the engine draws parts of maps](production.md#the-scenery-is-fast-enough): the camera can go at 3.5 pixels a frame.
 
 ## Pillars
 
@@ -85,7 +84,7 @@ These choices would be costly to change later.
 | Items | six, one at a time, all of them seen before they hit | something that finds the leader by itself |
 | Rivals | they follow a table of the road, with habits | rivals that drive by the player's rules, which no console has time for |
 | Catching up | who is far ahead waits a little. Nobody is made faster | today's 0.12 for those who are behind |
-| Tracks | eight, in pieces of 128 pixels, each with a sheet of its own | twelve. The table of painted tiles is [full with eight](production.md#room-for-eight-tracks) |
+| Tracks | eight, in pieces of 128 pixels, each with a sheet of its own | twelve. There is [room for them](production.md#room-for-eight-tracks), and eight are as many as can be made well |
 | The pale car | places, four times a second | the buttons of the lap, which need the whole state of the race beside them |
 | Two players | one picture for both | a split screen, which needs four playfields |
 | Handling | the numbers are frozen after [step 3](production.md#the-order-of-work), when every ground, jump and item has been in them once | freezing them after the first drift, or never |

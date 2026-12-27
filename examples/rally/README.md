@@ -33,17 +33,20 @@ can tell apart, is in [the design of the whole game](design/README.md).
 
 ## A world larger than a playfield
 
-The world is 1024x1024 pixels, eight times a playfield. It is cut into squares of 64x64
-pixels, of which only 80 are different, so `maps/world.map` is 16x16 numbers. As the
+The world is 1024x1024 pixels, eight times a playfield. `maps/world.map` has the number of
+a tile for each of its 128x128 cells: `gfx/land.png` has the ground of that tile in its
+upper half, and what stands higher than a car at the same place in the lower one. As the
 camera moves, `world.rv` draws the row or the column that comes next beyond the edge of
-the screen.
+the screen, with [`back.part` and `front.part`](../../docs/language.md#maps-larger-than-a-playfield).
 
 Where the cars line up is in the map too, as six
 [things](../../docs/language.md#things-in-a-level): open it in BitStudio to move them.
 
-A Super Nintendo has no time to spare with six cars, so the work is spread over frames: a
-row takes four, half of the cars steer in each, and one driver looks at one other car at
-a time.
+A Super Nintendo has little time to spare with six cars, so the work is spread over
+frames: a row or a column takes two, half of the cars steer in each, and a driver looks once in
+16 frames at the next car, which `race.rv` knows from the order of the race. Then the
+camera can go at 3.5 pixels a frame, nearly twice as fast as the cars do, and a fifth of the
+slowest frame is left.
 
 ## From models to tiles
 
@@ -82,8 +85,8 @@ What makes it fit in a console:
 - **Small cars**, of 24x24 pixels. Sprites of a Super Nintendo have 512 tiles, and three
   colours of cars in 16 headings take 432. `SCALE` in `space.py` is the size of all models.
 - **Tops**: what is higher than the car is on the front playfield, over the sprites.
-  `split` in `compose.py` says where a thing is cut, and `maps/surface.map` keeps cars
-  from where the cut would show.
+  `split` in `compose.py` says where a thing is cut, and the tiles where the cut
+  would show are solid.
 
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
 the PC, and the edges of the screen with the world, and checks the rules of a race.

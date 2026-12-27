@@ -106,7 +106,7 @@ stays on the road. The cost is in [production](production.md#time-on-a-super-nin
 
 ## The ground
 
-`SURFACE` tells for each tile what a car drives on. Today it knows road, grass and solid things. What a surface does is a row of numbers, so
+`surface` tells what a car drives on, from the number of the tile. Today it knows road, grass and solid things. What a surface does is a row of numbers, so
 a new one costs no time:
 
 | | Speed | Steering | Where |

@@ -15,34 +15,41 @@ let PUFFS: u16 = 6;
 // Entities would have to be sorted with the cars, which takes long.
 let mut puff_x: [i16; 6] = [0; 6];
 let mut puff_y: [i16; 6] = [0; 6];
-let mut puff_age: [u8; 6] = [GONE; 6];
+let mut puff_age: [u8; 6] = [0; 6];
+// A slow car raises none.
+let mut puff_shown: [bool; 6] = [false; 6];
 
 fn no_dust() {
-    for i in 0..PUFFS { puff_age[i] = GONE; }
+    for i in 0..PUFFS {
+        puff_shown[i] = false;
+        // The cars take turns.
+        puff_age[i] = i as u8 * 4;
+    }
 }
 
-// The cars take turns, each with a puff of its own, which is gone by then.
-system raise_dust if mode == Mode::Race {
-    let turn = frames % 24;
-    if turn & 3 != 1 { return; }
-    for (car: Car) {
-        let i = car.number;
-        if i * 4 + 1 == turn && car.speed > 1.0 {
-            puff_x[i] = place_x[i] - (east(car.heading) * 5 >> 5);
-            puff_y[i] = place_y[i] - (south(car.heading) * 4 >> 5);
-            puff_age[i] = 0;
-        }
+// The next puff of a car, whose last one is gone.
+fn raise_dust(i: u16, heading: u8, fast: bool) {
+    puff_age[i] = 0;
+    puff_shown[i] = fast;
+    if fast {
+        puff_x[i] = place_x[i] - (east(heading) * 5 >> 5);
+        puff_y[i] = place_y[i] - (south(heading) * 4 >> 5);
     }
 }
 
 system drift if mode == Mode::Race {
+    // As in `show_cars`.
+    let half = WORLD_SIDE / 2;
+    let west = view.x - half;
+    let north = view.y - half;
     for i in 0..PUFFS {
         let age = puff_age[i];
-        if age < GONE {
-            let x = between(view.x, puff_x[i]) + (MIDDLE_X - PUFF_X);
-            let y = between(view.y, puff_y[i]) + (MIDDLE_Y - PUFF_Y);
+        if age >= GONE { continue; }
+        if puff_shown[i] {
+            let x = (puff_x[i] - west & WORLD_SIDE - 1) + (MIDDLE_X - PUFF_X - half);
+            let y = (puff_y[i] - north & WORLD_SIDE - 1) + (MIDDLE_Y - PUFF_Y - half);
             screen.draw(DUST, LOOK[age as u16], x, y, 0);
-            puff_age[i] = age + 1;
         }
+        puff_age[i] = age + 1;
     }
 }
