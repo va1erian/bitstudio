@@ -199,7 +199,7 @@ fn a_match_with_too_many_patterns_is_refused_where_it_gets_too_long() {
         let problems = try_compile(&source, Target::Pc).expect_err("too long");
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].message.contains("at most 512 patterns"));
-        assert!(problems[0].span.start > 0);
+        assert!(problems[0].at.span().unwrap().start > 0);
     }
     for source in [arms(512), joined(512), nested(512)] {
         assert!(try_compile(&source, Target::Pc).is_ok());

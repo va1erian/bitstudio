@@ -46,7 +46,7 @@ fn code_in_a_sound_file_is_an_error_with_a_position() {
     let problems = try_sounds(&file, "", Target::Pc).expect_err("it has a problem");
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(problems[0].message.contains("holds only"), "{problems:?}");
-    let span = problems[0].span;
+    let span = problems[0].at.span().unwrap();
     assert_eq!(span.file, 1);
     assert_eq!(&file[span.start as usize..span.end as usize], "fn");
 }
