@@ -1,0 +1,26 @@
+// The drum: each corner of it that the cable comes off again lifts the gate a little.
+
+// How far, and how near to its middle the corners are.
+let WINDS: fix = 5.0;
+let DRUM: i16 = 24;
+
+struct Winds { there: bool = false, x: i16 = 0, y: i16 = 0 }
+let mut winds = Winds {};
+
+// The middle of a block of cells of the level that is a drum.
+@place(always, PARTS, 4, -8, -8)
+fn drum(x: i16, y: i16) {
+    winds.there = true;
+    winds.x = x;
+    winds.y = y;
+}
+
+// The last bend is about to come off.
+fn turn_drum() {
+    let n = cable.bends;
+    if (bend_x[n] - winds.x).abs() > DRUM || (bend_y[n] - winds.y).abs() > DRUM { return; }
+    lifted += WINDS;
+    say(CLANK);
+}
+
+fn show_drum() { screen.draw(PARTS, 4, winds.x - 8 - view.x, winds.y - 8 - view.y, 0); }

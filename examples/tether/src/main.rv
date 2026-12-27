@@ -3,20 +3,27 @@
 // main.rv    what a game is, from the title to the end
 // air.rv     what pulls at the robot
 // bends.rv   how the cable bends around corners
+// blocks.rv  solid things that move or go away
 // cable.rv   the hook and its cable
 // draw.rv    the robot, the cable as a chain of beads, and the counter
 // ground.rv  the cells of the level, and its corners
+// drum.rv    a drum that lifts a gate
 // hands.rv   the robot and Splice at the two ends of one cable
+// kinds.rv   crates, gates, counterweights, roofs and rotten beams
 // lamps.rv   rooms without light
 // last.rv    the moon, and the last swing
 // layout.rv  the kinds of cells, made with the pictures by tools/tether_art
+// race.rv    the race against Splice
 // rides.rv   trolleys, kites and what else the hook holds on to
 // robot.rv   how the robot runs, falls and swings
 // rooms.rv   the rooms in which ideas are tried
 // sound.snd  music and effects
 // tall.rv    levels that are higher than a playfield
 // things.rv  energy cells, drones, beacons and sparks
+// tide.rv    the sea that one calls
 // tied.rv    the tied line
+// walkers.rv a drill that trips over it
+// weight.rv  the lesson for the last swing
 // world.rv   the level on the playfields, and the camera
 
 let LAND = tiles("gfx/land.png");
@@ -38,9 +45,11 @@ let MOON = tiles("gfx/moon.png");
 let WEIGHT = tiles("gfx/weight.png");
 let SPLICE = image("gfx/splice.png", 32, 32);
 let PARTS = image("gfx/parts.png", 16, 16);
+let MORE = image("gfx/more.png", 16, 16);
 
 let IN_CITY = stage(LAND, CITY);
 let IN_ROOMS = stage(GREY, MOON, WEIGHT, SPLICE, PARTS);
+let IN_MORE = stage(GREY, PARTS, MORE);
 
 let DUSK: gradient = gradient(0, color(36, 36, 87), 90, color(116, 52, 116), 150, color(206, 87, 87), 223, color(255, 172, 87));
 
@@ -118,7 +127,7 @@ fn open_level() {
     counted.tens = 0;
     counted.ones = 0;
     game.clock = 0;
-    rides = 0;
+    clear_room();
     things.open(level.map);
     go_on();
 }
@@ -128,6 +137,8 @@ fn go_on() {
     place_robot(home.x, home.y);
     untie();
     if pair.on { begin_pair(); }
+    if blocks > 0 { mend_blocks(); }
+    if race.on { begin_race(); }
     show_level();
 }
 
@@ -165,6 +176,7 @@ system play_frame if game.mode == Mode::Play {
         work_hook();
         if game.room > 0 { move_rooms(); }
         move_robot();
+        if blocks > 0 { meet_blocks(); }
         if tied.on { bounce(); }
         bend_cable();
     }

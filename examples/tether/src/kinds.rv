@@ -1,0 +1,145 @@
+// What each kind of block does.
+
+// How fast a crate or a handle comes to whoever pulls, and how near.
+let DRAG: fix = 1.8;
+let NEAR: i16 = 12;
+let GATE_SPEED: fix = 1.5;
+// How fast a counterweight sinks with the robot on it, and comes back without.
+let SINKS: fix = 1.2;
+let EVENS: fix = 0.35;
+// A roof waits so many frames after a touch and then rises, up to this fast.
+let LOOSENS: u8 = 24;
+let FLOATS: fix = 0.9;
+// Frames for which a rotten beam holds, and after which it is there again.
+let HOLDS: u8 = 60;
+let GROWS: u8 = 240;
+
+// How far all gates of a room are lifted.
+let mut lifted: fix = 0.0;
+
+// Is pulled along the ground, to a place up to `far` pixels to the right.
+@place(always, MORE, 0, 0, 0)
+fn crate(x: i16, y: i16, far: i16 = 160) { add_block(BlockKind::Crate, x, y, 32, 32, far); }
+
+// Is pulled to the left by up to `far` pixels, and lifts the gate by as much.
+@place(always, MORE, 1, 0, 0)
+fn handle(x: i16, y: i16, far: i16 = 48) { add_block(BlockKind::Handle, x, y, 16, 16, far); }
+
+@place(always, MORE, 2, 0, 0)
+fn gate(x: i16, y: i16, high: i16 = 48) { add_block(BlockKind::Gate, x, y, 16, high, high - 4); }
+
+// Two on one rope, `apart` pixels from each other, that go up and down by `far`.
+@place(always, MORE, 3, 0, 0)
+fn scales(x: i16, y: i16, apart: i16 = 160, far: i16 = 48) {
+    add_block(BlockKind::Scale, x, y, 48, 16, far);
+    add_block(BlockKind::Scale, x + apart, y, 48, 16, far);
+}
+
+@place(always, MORE, 4, 0, 0)
+fn roof(x: i16, y: i16, wide: i16 = 64) { add_block(BlockKind::Roof, x, y, wide, 16, 0); }
+
+@place(always, MORE, 5, 0, 0)
+fn rotten(x: i16, y: i16, wide: i16 = 32) { add_block(BlockKind::Rotten, x, y, wide, 16, 0); }
+
+fn move_blocks() {
+    if cable.hook != Hook::Holds { touched.hook = NO_BLOCK; }
+    if !tied.on { touched.knot = NO_BLOCK; }
+    let mut i: u8 = 0;
+    while i < blocks {
+        match block_kind[i] {
+            BlockKind::Crate => drag(i, 0, block_far[i]),
+            BlockKind::Handle => {
+                drag(i, -block_far[i], 0);
+                lifted = lifted.max(block_home_x[i] as fix - block_x[i]);
+            }
+            BlockKind::Gate => lift_gate(i),
+            BlockKind::Scale => {
+                weigh(i);
+                // Its other half has moved as well.
+                i += 1;
+            }
+            BlockKind::Roof => float_up(i),
+            BlockKind::Rotten => rot(i),
+        }
+        i += 1;
+    }
+}
+
+fn is_touched(i: u8) -> bool { touched.feet == i || touched.hook == i }
+
+// Whoever stands and pulls draws it nearer.
+fn drag(i: u8, least: i16, most: i16) {
+    block_dx[i] = 0.0;
+    if touched.hook != i || !stands() || touched.feet == i { return; }
+    cable.yank = 0.0;
+    if !cable.tight { return; }
+    let half = block_wide[i] >> 1;
+    let way = robot.x as i16 - block_x[i] as i16 - half;
+    if way.abs() < half + NEAR { return; }
+    let from = block_x[i];
+    let home = block_home_x[i];
+    block_x[i] = (from + (if way > 0 { DRAG } else { -DRAG })).clamp((home + least) as fix, (home + most) as fix);
+    block_dx[i] = block_x[i] - from;
+}
+
+fn lift_gate(i: u8) {
+    let goal = block_home_y[i] as fix - lifted.min(block_far[i] as fix);
+    block_y[i] = (block_y[i] - GATE_SPEED).max(goal);
+}
+
+// The robot weighs as much on one as hanging from it. A tied line keeps both.
+fn weigh(i: u8) {
+    let first = is_touched(i);
+    let second = is_touched(i + 1);
+    let down = block_y[i] - block_home_y[i] as fix;
+    let far = block_far[i] as fix;
+    let mut goes: fix = 0.0;
+    if touched.knot == i || touched.knot == i + 1 {
+        goes = 0.0;
+    } else if first != second {
+        goes = if first { SINKS.min(far - down) } else { -(SINKS.min(far + down)) };
+    } else if !first {
+        goes = (-down).clamp(-EVENS, EVENS);
+    }
+    block_dy[i] = goes;
+    block_dy[i + 1] = -goes;
+    block_y[i] += goes;
+    block_y[i + 1] -= goes;
+}
+
+fn float_up(i: u8) {
+    if block_gone[i] { return; }
+    if block_time[i] == 0 {
+        if !is_touched(i) { return; }
+        say(CLANK);
+    }
+    if block_time[i] < LOOSENS {
+        block_time[i] += 1;
+        return;
+    }
+    let speed = if touched.knot == i { 0.0 } else { (block_dy[i] - 0.03).max(-FLOATS) };
+    block_dy[i] = speed;
+    block_y[i] += speed;
+    if block_y[i] < -16.0 { take_away(i); }
+}
+
+fn rot(i: u8) {
+    if block_time[i] == 0 {
+        if !is_touched(i) { return; }
+        say(TICK);
+    }
+    block_time[i] += 1;
+    if block_time[i] == HOLDS {
+        burst(block_x[i] as i16 + (block_wide[i] >> 1), block_y[i] as i16 + 8);
+        say(BREAK);
+        take_away(i);
+    } else if block_time[i] == GROWS {
+        put_back(i);
+    }
+}
+
+fn take_away(i: u8) {
+    block_gone[i] = true;
+    if touched.hook == i { let_go(); }
+    if touched.knot == i { untie(); }
+}
