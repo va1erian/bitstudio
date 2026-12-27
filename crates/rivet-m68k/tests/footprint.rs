@@ -109,8 +109,16 @@ fn a_game_that_saves_has_room_for_two_megabytes() {
     };
     assert!(sized(0x1F_0000, true).is_ok());
     assert!(sized(0x20_0000, false).is_ok());
-    let refused = sized(0x20_0000, true);
-    assert!(matches!(refused, Err(BuildError::NoRoomToSave(_))));
+    // Also beyond the whole cartridge, where the limit named must still be its own.
+    for bytes in [0x20_0000, 0x40_0000] {
+        let refused = sized(bytes, true);
+        assert!(
+            matches!(refused, Err(BuildError::NoRoomToSave(_))),
+            "{bytes}"
+        );
+    }
+    let refused = sized(0x40_0000, false);
+    assert!(matches!(refused, Err(BuildError::RomTooLarge(_))));
 }
 
 #[test]

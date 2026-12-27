@@ -169,11 +169,13 @@ fn rom_limit(saves: bool) -> usize {
 /// Pads to a power of two and writes the ROM end address and checksum.
 fn finish(mut bytes: Vec<u8>, saves: bool) -> Result<Vec<u8>, BuildError> {
     let size = bytes.len().max(MIN_ROM).next_power_of_two();
-    if size > MAX_ROM {
-        return Err(BuildError::RomTooLarge(bytes.len()));
-    }
     if size > rom_limit(saves) {
-        return Err(BuildError::NoRoomToSave(bytes.len()));
+        let refusal = if saves {
+            BuildError::NoRoomToSave
+        } else {
+            BuildError::RomTooLarge
+        };
+        return Err(refusal(bytes.len()));
     }
     bytes.resize(size, 0);
     let end = (size - 1) as u32;
