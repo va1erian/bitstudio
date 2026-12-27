@@ -60,9 +60,9 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
 - Lines that scroll by themselves: the mine passes in bands of different speed (`src/cart.rv`).
 - Layers over sprites: tops of trees and roofs, rays of light, and a darkness with a round
   hole that goes along with whoever carries the light (`src/dark.rv`).
-- Walking keeps up with the screen on the Mega Drive, and a test counts the frames that
+- Walking keeps up with the screen on both consoles, and a test counts the frames that
   come late (`crates/rivet-project/tests/emberfall/smooth.rs`). A Super Nintendo is late now and
-  then, most of all in the largest city.
+  then in Hearthrow, and both are in the largest fights.
 
 ## Text and windows
 
