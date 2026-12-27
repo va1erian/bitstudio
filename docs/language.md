@@ -493,7 +493,7 @@ and 4%. A period that is a power of two is faster.
 
 On a **Mega Drive**, a division just before a change of colour delays it, and the
 first pixels of that line keep the old one. In a gradient that is hard to see;
-avoid many divisions in a game with bars. Rarely, music does the same in a late frame. Each slanted side of a
+avoid many divisions in a game with bars. Each slanted side of a
 shape on the canvas takes two. The border above the picture has the
 colour of the first line, or in a frame that is late, of the last.
 
