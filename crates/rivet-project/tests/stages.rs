@@ -260,9 +260,9 @@ fn seed(number: usize) -> usize {
 }
 
 #[test]
-fn a_program_may_have_64_stages() {
-    let (mut source, files) = many_stages(64);
-    // Stage 40 lies beyond what 32 bits tell apart, and 63 is the last.
+fn a_program_may_have_128_stages() {
+    let (mut source, files) = many_stages(128);
+    // Stages 64 and 100 lie beyond what 64 bits tell apart, and 127 is the last.
     let change = |to: usize| {
         format!("screen.stage(S{to}); for i in 0..3 {{ back.put(2 + i, 2, T{to}.at(i)); }}\n")
     };
@@ -273,36 +273,43 @@ fn a_program_may_have_64_stages() {
              time += 1;
              if time == 40 {{ {} }}
              if time == 80 {{ {} }}
+             if time == 120 {{ {} }}
          }}",
-        change(40),
-        change(63)
+        change(64),
+        change(100),
+        change(127)
     );
     for target in Target::ALL {
         println!("{}", target.title());
         let mut machine = machine(&source, &files, target);
-        for (frames, stage) in [(30, 0), (40, 40), (40, 63)] {
+        for (frames, stage) in [(30, 0), (40, 64), (40, 100), (40, 127)] {
             run(machine.as_mut(), frames);
             shows(machine.as_ref(), (16, 16), (24, 8), seed(stage));
         }
     }
 }
 
-#[test]
-fn the_65th_stage_is_an_error_where_it_is_declared() {
-    let (source, mut files) = many_stages(65);
-    // All alike, so that the sheet of the stage too many, which is in all
-    // the others then, brings no colours of its own.
-    for picture_of in files.values_mut() {
-        *picture_of = picture(24, 8, 0);
-    }
+/// The problems of a program of `count` stages whose colours all differ, so
+/// that the sheets of a stage too many would not fit in the others.
+fn problems_of(count: usize) -> Vec<Vec<String>> {
+    let (source, mut files) = many_stages(count);
     files.insert("src/main.rv".into(), source.into());
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let project = Project::open(root).expect("a manifest");
-    for target in Target::ALL {
+    let lines = |target| {
         let problems = project.check(target, &files).expect_err("too many stages");
-        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
-        // Two lines a stage, and the name after `let `.
-        let wanted = "src/main.rv:130:5: a program has at most 64 stages";
-        assert_eq!(lines, [wanted], "{}", target.title());
+        problems.iter().map(ToString::to_string).collect()
+    };
+    Target::ALL.map(lines).to_vec()
+}
+
+#[test]
+fn a_stage_too_many_is_one_error_where_it_is_declared() {
+    // Two lines a stage, and the name after `let `.
+    let wanted = "src/main.rv:258:5: a program has at most 128 stages";
+    for count in [129, 132] {
+        for lines in problems_of(count) {
+            assert_eq!(lines, [wanted], "{count} stages");
+        }
     }
 }

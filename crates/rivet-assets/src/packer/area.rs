@@ -29,10 +29,12 @@ impl Area {
     /// returns the first of them.
     pub fn run(&mut self, len: usize, stages: Stages) -> usize {
         self.stages |= stages;
-        while self
-            .used
-            .get(self.full)
-            .is_some_and(|&used| self.stages.within(used))
+        // No stage yet would be "within" any tile, also a free one.
+        while !self.stages.is_empty()
+            && self
+                .used
+                .get(self.full)
+                .is_some_and(|&used| self.stages.within(used))
         {
             self.full += 1;
         }
@@ -127,5 +129,15 @@ mod tests {
         assert_eq!(area.run(2, set(&[0, 1])), 19);
         assert_eq!(area.run(3, set(&[0])), 16);
         assert_eq!([area.end(0), area.end(1)], [21, 21]);
+    }
+
+    #[test]
+    fn what_no_stage_shows_takes_no_room_from_the_others() {
+        let mut area = Area::default();
+        area.reserve(8..9);
+        area.run(2, Stages::NONE);
+        assert_eq!(area.run(4, set(&[0])), 0);
+        // Up to the reserved tile, which is in every stage.
+        assert_eq!(area.end(0), 9);
     }
 }
