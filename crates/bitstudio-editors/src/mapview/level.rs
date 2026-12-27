@@ -158,6 +158,7 @@ impl State {
     pub(super) fn change_target(&mut self, field: Option<&str>, change: impl FnOnce(&mut Thing)) {
         let placing = &mut self.level.placing;
         if let Some(index) = placing.selected(self.editor.document.map()) {
+            placing.settle(&mut self.editor.document);
             self.editor.document.edit_thing(index, field, change);
         } else if let Some(next) = &mut placing.next {
             change(next);
