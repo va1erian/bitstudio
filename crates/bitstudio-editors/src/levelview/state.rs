@@ -86,7 +86,10 @@ impl State {
         let read = move |path: &str| read_inside(&root, path);
         self.looks = Looks::read(&read, catalog, self.editor.document.level(), &paths);
         let piece = Piece::new(0);
-        let mesh = |path| Stock::Mesh { path, piece };
+        let mesh = |path| Stock::Mesh {
+            path,
+            piece: piece.clone(),
+        };
         self.stock = paths.into_iter().map(mesh).chain(things).collect();
         if self.editor.next.is_none() {
             let stock = self.stock.first().cloned();

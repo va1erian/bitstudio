@@ -3,7 +3,7 @@
 
 use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS};
-use rivet_mir::space::{Mesh, Space, UNIT};
+use rivet_mir::space::{Face, Mesh, Space, UNIT};
 use rivet_syntax::ast::{File, SoundFile, SoundItem};
 
 use crate::assets::{self, Graphics, MANIFEST};
@@ -71,8 +71,9 @@ pub fn load<'a>(
     }
 }
 
-/// Tells the prelude how far each mesh reaches from its middle, and how many frames a
-/// board has that begins with it. Programs without meshes have one that is not there.
+/// Tells the prelude how far each mesh reaches from its middle, how many frames a board has
+/// that begins with it, and which part of which texture a board shows. Programs without
+/// meshes have one that is not there.
 fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
     let or_none = |mut numbers: Vec<i32>, none: i32| {
         if numbers.is_empty() {
@@ -82,6 +83,7 @@ fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
     };
     let reaches = or_none(meshes.shapes.meshes.iter().map(reach).collect(), -1);
     let frames = or_none(meshes.frames.iter().map(|n| i32::from(*n)).collect(), 0);
+    let pictures = or_none(meshes.shapes.meshes.iter().flat_map(picture).collect(), 0);
     let mut declare = |name: &'static str, ty: Type, data: Vec<i32>| {
         let len = data.len() as u16;
         let table = cx.table(name.into(), ty.mir(), data);
@@ -90,6 +92,23 @@ fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
     };
     declare("__REACHES", Type::Fix, reaches);
     declare("__FRAMES", Type::U16, frames);
+    declare("__PICTURES", Type::U16, pictures);
+}
+
+/// The texture that is on a board, the corner of the part that it shows, and its width and
+/// height. Nobody asks for that of another mesh.
+fn picture(board: &Mesh) -> [i32; 5] {
+    let face = board.faces.first();
+    let shown = |face: &Face| {
+        let [first, _, last, ..] = face.corners.as_slice() else {
+            return None;
+        };
+        // A corner is on the last pixel that is seen.
+        let side = |axis: usize| i32::from(last.place[axis]) - i32::from(first.place[axis]) + 1;
+        let [left, top] = first.place.map(i32::from);
+        Some([face.texture?.into(), left, top, side(0), side(1)])
+    };
+    face.and_then(shown).unwrap_or_default()
 }
 
 /// The distance of the point that is farthest from the middle, as a `fix`.

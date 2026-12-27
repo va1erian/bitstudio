@@ -89,10 +89,15 @@ camera (`__board`). A `vec` is three numbers from the moment it is lowered (`riv
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine
 which faces are.
 
+**What is flat lies on top.** `HalOp::Letter` and `Picture` go behind the nearest faces of the list, in their order. The PC keeps them
+until the meshes are drawn (`rivet-pc/src/space.rs`).
+
 **A level is tables and nothing else.** The compiler turns a `.level` into constant tables
 (`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
 makes of the faces, and for each square of the ground the numbers of those one can touch from it. The prelude reads
-them, in `prelude/space/levels.rv` and `touch.rv`, so no backend knows what a level is. Things of maps and of levels
+them, in `prelude/space/levels.rv` and `touch.rv`, so no backend knows what a level is. A room is a level at a place, turned and
+mirrored (`rooms.rv`): the tables stay as they are, and each question is taken into the room and its answer out again. A backend only
+hears that a mesh is mirrored, as the corners of its faces then go the other way around. Things of maps and of levels
 are read by the same code (`rivet-compiler/src/things/`) and made by the same part of the prelude, `things.rv`.
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
@@ -134,7 +139,8 @@ deploys to GitHub Pages whenever `main` changes.
 
 ## More than a table holds
 
-A table of a program has at most 32 KiB, so that every machine can index it. What
+A table of a program has at most 32 KiB, so that every machine can index it. In 3D projects, whose machines have 32-bit
+addresses, it has 65,535 numbers instead, as many as a `u16` counts (`table_entries` in `program.rs`). What
 outgrows one goes on in one of three ways:
 
 | | How | Where |

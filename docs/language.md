@@ -574,7 +574,11 @@ sounds or saved games, and says so where one is used. Its screen is 320x240 on b
 | `screen.backdrop(color)` | what is behind everything, black at first |
 | `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide and in front of everything; `x` and `y` are pixels, and may be off the screen |
 | `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
+| `screen.draw(TEXTURE, frame, x, y, tint)` | a frame of a [`texture`](#textures-and-boards) as large as it is, with its corner at a pixel, for this frame only. White leaves its colours as they are |
 | `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
+
+Letters and pictures lie over all meshes, and what is drawn later lies over what came before. A picture has at most 256x256
+pixels, so one that fills the screen is two: 256x240 and 64x240.
 
 `[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
 
@@ -715,6 +719,7 @@ mesh crate models/crate.mesh
 put ground 0 0 0 behind=3
 put crate -6 0 7.5 yaw=1200 tint=#ffe0c0
 put crate 2 0.5 1 ghost
+put crate 0 0 9 name=gate
 
 thing gem 3 0.8 4 phase=9000
 ```
@@ -725,19 +730,46 @@ thing gem 3 0.8 4 phase=9000
 - `mesh NAME FILE` names a mesh for the lines below.
 - `put NAME x y z` puts one there. `yaw`, `pitch` and `roll` turn it, and `tint` and `behind` are those of a `Model`.
   Whoever walks into it is [stopped](#floors-and-walls), but not by a `ghost`. One that is `hidden` stops and is not seen.
+  A `name` is for [switching it](#rooms) on and off; several may have the same.
 - `thing KIND x y z` places a thing. `near` is how far from the camera things live, 40 if left out.
 - Places are at most 500 units from the middle, with up to three digits after the point. A level has at most 512 meshes
   put in it and 512 things. `#` and a space begin a comment.
-- What all levels of a program have in common are tables of at most 32 KiB each, for their floors, their walls and the
-  squares that these are found by. That is ten levels with some 320 faces on 68 by 52 units.
+- What all levels of a program have in common are tables with at most 65,535 numbers each, for their floors, their walls and
+  the squares that these are found by. That is some 40 levels with 320 faces on 68 by 52 units.
 
 | | |
 |---|---|
-| `space.open(LEVEL)` | takes away the level before with its things, and opens this one |
-| `space.close()` | takes away the level and its things; light, fog and backdrop stay |
+| `space.open(LEVEL) -> u8` | takes away all that is open with its things, and opens this one. Gives the number of its [room](#rooms) |
+| `space.close()` | takes away all that is open and its things; light, fog and backdrop stay |
 
 What was put in a level is drawn as long as it is open and in sight, and is no entity: it takes no room among them and does
 not move. Whatever moves is a thing. Levels are values: `let YARDS: [level; 2] = [FRONT, BACK];`.
+
+### Rooms
+
+Up to eight levels can be open at once, each in a *room*: at a place, turned and mirrored as you like.
+
+| | |
+|---|---|
+| `space.add(LEVEL, at, quarters, mirrored) -> u8` | opens one more level and gives the number of its room, or 0 if there are eight. It is mirrored first, left for right, then turned by quarters to the right, and then moved by `at` |
+| `space.remove(room)` | takes away a room and its things |
+| `space.switch(room, "gate", on)` | switches all meshes of a room that have this `name` in the file of its level |
+
+```text
+let here = space.open(HALL);
+let next = space.add(HALL, vec(0.0, 0.0, 24.0), 2, true);
+space.switch(here, "gate", false);
+```
+
+- `space.floor` and `space.slide` know all rooms. A place in one is a place in the world.
+- **Light, fog and backdrop** are those of the level that was opened, also for what is added.
+- **Things** are placed in their room, and those of two rooms are apart even if both are of the same level. A `u16`
+  that is called `yaw` is turned with the room; other values are as the file has them.
+- **Switched off** means that a mesh is not drawn, is no floor and stops nobody. In a room that was just opened, everything is on. The
+  name is written as a string. One that no level of the program has is a mistake; if only the level in this
+  room lacks it, nothing happens. A program has at most 255 names.
+- Switching moves nothing. While a door falls, leave the mesh off and move an entity; and look who stands
+  there before you switch it on, as walls push only those who come from their front.
 
 ### Things in space
 
@@ -772,7 +804,7 @@ feet = vec(knees.x, space.floor(knees), knees.z);
 ```
 
 - `slide` looks at the walls between `from.y` and `from.y + high`. Beginning at the knees makes everything below them a step.
-- `reach` is at most 2 units. Nothing is stopped by a mesh that an entity has: compare places, as for what is flat.
+- `reach` is at most 6 units, and more than 2 takes longer: 7 times as long with 4, and 25 times with 6. Nothing is stopped by a mesh that an entity has: compare places, as for what is flat.
 - A wall is upright for `slide`. One that leans stands where it comes out farthest.
 - Both look only at what is in one square of the ground, so that a large level is as fast as a small one.
   A crowd in one place is not: make what is only to be looked at a `ghost`, and put a simple `hidden` mesh in its stead.

@@ -13,6 +13,7 @@ mod meshes;
 mod mixing;
 mod raster;
 mod review;
+mod rooms;
 mod sampled;
 mod scripts;
 mod sound_files;

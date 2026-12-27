@@ -73,7 +73,7 @@ fn a_file_is_loaded_once() {
     // Faces without a texture come first.
     let textures = space.meshes[0].faces.iter().map(|face| face.texture);
     assert_eq!(textures.collect::<Vec<_>>(), [None, Some(0)]);
-    assert_eq!(uses(source, HalOp::Mesh), [[0, 0x1F, 0]]);
+    assert_eq!(uses(source, HalOp::Mesh), [[0, 0x1F, 0, 0]]);
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn models_are_drawn_where_they_are() {
     let calls = run(&compiled(&source), 1, &[]).calls;
     let of = |op| calls.iter().filter(move |(found, _)| *found == op);
     let drawn: Vec<_> = of(HalOp::Mesh).map(|(_, args)| &args[1..]).collect();
-    assert_eq!(drawn, [[0x1F, 0], [0x7FFF, 10]]);
+    assert_eq!(drawn, [[0x1F, 0, 0], [0x7FFF, 10, 0]]);
     let places: Vec<_> = of(HalOp::Transform)
         .map(|(_, a)| [a[0], a[9], a[10], a[11]])
         .collect();

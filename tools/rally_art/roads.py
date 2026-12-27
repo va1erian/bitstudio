@@ -126,6 +126,13 @@ def to_line(ground: World) -> int:
     return next(i for i, (x, _) in enumerate(line) if x > LINE_AT)
 
 
+def at_middle(ground: World, at: tuple[int, int]) -> int:
+    """The stop of the route in the middle of a piece, the first time that the road gets there."""
+    first = next(i for i, passage in enumerate(passages(ground)) if passage.at == at)
+    stops = len(passages(ground)) * STOPS
+    return (first * STOPS + STOPS // 2 - to_line(ground)) % stops
+
+
 def route(ground: World) -> list[tuple[int, int, int, int]]:
     """Pixels of the world along the road, in the direction of the drive, each with
     the way the road goes there over the ground, 16 long. The first is right behind

@@ -30,6 +30,10 @@ const WHITES: [u16; 2] = [510, 511];
 /// The palettes of 16 colours in a line.
 const SMALL_IN_LINE: u16 = 20;
 
+/// The mode of the drawing chip while it draws: only where nothing is shown, and dithered
+/// (psx-spx, the same, "GP0(E1h) - Draw Mode setting").
+pub const DRAWING: u32 = 0xE100_0600;
+
 /// Something with a place on a page: its size in pixels, and its colours.
 #[derive(Clone, Copy)]
 pub struct Picture<'a> {
@@ -148,6 +152,21 @@ impl VideoMemory {
             memory.used += u32::from(picture.halfwords()) * u32::from(picture.height) * 2;
         }
         Ok(memory)
+    }
+
+    /// What `hal_picture` of the runtime has to know of the textures, from the label
+    /// `pictures` on: for each a command for its page, and where it is there with where its
+    /// colours are. All pictures but the first are textures.
+    pub fn rectangles(&self) -> impl Iterator<Item = Item> {
+        let words = self.places.iter().skip(1).flat_map(|at| {
+            let corner = u16::from_le_bytes(at.corner);
+            [
+                DRAWING | u32::from(at.page),
+                u32::from(at.palette) << 16 | u32::from(corner),
+            ]
+        });
+        let words = words.map(|word| Item::Word(Value::Number(word as i32)));
+        std::iter::once(Item::Label("pictures".into())).chain(words)
     }
 
     /// The words for `$1F801810`, between the labels `uploads` and `uploads_end`.

@@ -34,6 +34,7 @@ pub fn name(word: &str) -> Read<String> {
     Err(format!("`{word}` is no name of letters, digits and `_`"))
 }
 
+/// Whether a file can call something so: with letters, digits and `_`.
 pub fn is_name(word: &str) -> bool {
     let known = |c: char| c.is_ascii_alphanumeric() || c == '_';
     !word.is_empty() && word.chars().all(known)

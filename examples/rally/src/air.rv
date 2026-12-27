@@ -57,6 +57,7 @@ fn turn_in_the_air() {
 fn land(e: Entity, car: u16) {
     e[Car].aloft = false;
     e[Car].ground = surface(place_x[car], place_y[car]);
+    land_on_others(car);
     if car != 0 { return; }
     make_noise(LANDING, RANK_REWARD);
     // Both ways round, as `nose` wraps.

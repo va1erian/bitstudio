@@ -6,16 +6,20 @@
 // The highest that `space.floor` gives where there is none.
 let __NO_FLOOR: fix = -1000.0;
 
+// How far from a square the walls are that it knows.
+let __SQUARE_REACH: fix = 2.0;
+// The farthest that walls hold something off.
+let __MOST_REACH: fix = 6.0;
+
 let __NO_SQUARE: u16 = 0xFFFF;
 
-// Where the numbers for the square around a place are in `__SQUARES`.
-fn __square_at(x: fix, z: fix) -> u16 {
-    if !__HAS_LEVELS || __open_level == 0 { return __NO_SQUARE; }
-    let sizes = (__open_level - 1) * 7;
+// Where the numbers for the square around a place of a level are in `__SQUARES`.
+fn __square_at(level: u16, x: fix, z: fix) -> u16 {
+    let sizes = level * 7;
     let right = x - __LEVEL_SIZES[sizes + 5];
     let away = z - __LEVEL_SIZES[sizes + 6];
     if right < 0.0 || away < 0.0 { return __NO_SQUARE; }
-    let parts = (__open_level - 1) * 6;
+    let parts = level * 6;
     let shift = __LEVEL_PARTS[parts + 3];
     let column = (right as u16) >> shift;
     let row = (away as u16) >> shift;
@@ -27,14 +31,29 @@ fn __square_at(x: fix, z: fix) -> u16 {
 // `space.floor`: how high the highest floor is that is not above a place.
 fn __space_floor(at: vec) -> fix {
     let mut found = __NO_FLOOR;
-    let square = __square_at(at.x, at.z);
+    if !__HAS_LEVELS { return found; }
+    for room in 0..__rooms_end {
+        if __room_level[room] != 0 {
+            let high = __floor_in(room, __into(room, at));
+            if high > __NO_FLOOR { found = found.max(high + __room_at[room].y); }
+        }
+    }
+    found
+}
+
+// The same for one room and a place in it.
+fn __floor_in(room: u16, at: vec) -> fix {
+    let mut found = __NO_FLOOR;
+    let square = __square_at(__room_level[room] - 1, at.x, at.z);
     if square == __NO_SQUARE { return found; }
+    let switches = room * __SWITCHES;
     let x = (at.x * 64.0) as i32;
     let z = (at.z * 64.0) as i32;
     for n in __SQUARES[square]..__SQUARES[square + 1] {
         let i = __SQUARE_HAS[n];
         let high = __FLOOR_HIGH[i] + __FLOOR_RISE_X[i] * at.x + __FLOOR_RISE_Z[i] * at.z;
-        if high > found && high <= at.y && __is_over(i * 4, x, z) { found = high; }
+        if high > found && high <= at.y && __is_over(i * 4, x, z)
+            && !(__SWITCHES > 1 && __off[switches + __FLOOR_SWITCH[i] as u16]) { found = high; }
     }
     found
 }
@@ -54,9 +73,9 @@ fn __is_over(first: u16, x: i32, z: i32) -> bool {
 }
 
 // `space.slide`: where something comes to that goes `way`, if walls hold it off by `reach`,
-// which is at most 2. It is as `high` as that above its place.
+// which is at most 6. It is as `high` as that above its place.
 fn __space_slide(from: vec, way: vec, reach: fix, high: fix) -> vec {
-    let held = reach.clamp(0.0625, 2.0);
+    let held = reach.clamp(0.0625, __MOST_REACH);
     // Whoever goes far does so in steps that are too short to get behind a wall.
     let mut step = way;
     let mut steps: u16 = 1;
@@ -79,10 +98,53 @@ let mut __was_held: bool = false;
 // Pushes a place away from the walls near it, one after the other.
 fn __held_off(at: vec, reach: fix, high: fix) -> vec {
     __was_held = false;
+    let mut to = at;
+    if !__HAS_LEVELS { return to; }
+    for room in 0..__rooms_end {
+        if __room_level[room] != 0 {
+            let inside = __into(room, to);
+            let pushed = if reach > __SQUARE_REACH {
+                __held_around(room, inside, reach, high)
+            } else {
+                let square = __square_at(__room_level[room] - 1, inside.x, inside.z);
+                __held_by(square, room * __SWITCHES, inside, reach, high)
+            };
+            if pushed != inside { to = __out_of(room, pushed); }
+        }
+    }
+    to
+}
+
+// The same for one room and a place in it. A square knows only the walls that are near it, so
+// whoever is larger looks into those around, too.
+fn __held_around(room: u16, at: vec, reach: fix, high: fix) -> vec {
+    let sizes = (__room_level[room] - 1) * 7;
+    let parts = (__room_level[room] - 1) * 6;
+    let shift = __LEVEL_PARTS[parts + 3];
+    let across = __LEVEL_PARTS[parts + 4] as i32;
+    let along = __LEVEL_PARTS[parts + 5] as i32;
+    let right = at.x - __LEVEL_SIZES[sizes + 5];
+    let away = at.z - __LEVEL_SIZES[sizes + 6];
+    let wider = reach - __SQUARE_REACH;
+    let first = ((right - wider) as i32 >> shift).max(0);
+    let last = ((right + wider) as i32 >> shift).min(across - 1);
+    let nearest = ((away - wider) as i32 >> shift).max(0);
+    let farthest = ((away + wider) as i32 >> shift).min(along - 1);
+    let mut to = at;
+    for row in nearest..farthest + 1 {
+        for column in first..last + 1 {
+            let square = __LEVEL_PARTS[parts + 2] + ((row * across + column) as u16) * 2;
+            to = __held_by(square, room * __SWITCHES, to, reach, high);
+        }
+    }
+    to
+}
+
+// The same for the walls that one square knows.
+fn __held_by(square: u16, switches: u16, at: vec, reach: fix, high: fix) -> vec {
+    if square == __NO_SQUARE { return at; }
     let mut x = at.x;
     let mut z = at.z;
-    let square = __square_at(x, z);
-    if square == __NO_SQUARE { return at; }
     for n in __SQUARES[square + 1]..__SQUARES[square + 2] {
         let i = __SQUARE_HAS[n];
         let right = x - __WALL_X[i];
@@ -91,7 +153,8 @@ fn __held_off(at: vec, reach: fix, high: fix) -> vec {
         let along_z = __WALL_ALONG_Z[i];
         // How far it is before the wall. Behind it, nothing is held.
         let before = along_x * away - along_z * right;
-        if before > 0.0 && before < reach && __WALL_LOW[i] < at.y + high && __WALL_HIGH[i] > at.y {
+        if before > 0.0 && before < reach && __WALL_LOW[i] < at.y + high && __WALL_HIGH[i] > at.y
+            && !(__SWITCHES > 1 && __off[switches + __WALL_SWITCH[i] as u16]) {
             let along = along_x * right + along_z * away;
             // How far it is beside the wall, whose ends are round.
             let mut beside: fix = 0.0;

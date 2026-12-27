@@ -9,8 +9,12 @@ mod levels;
 mod meshes;
 #[path = "conformance/near.rs"]
 mod near;
+#[path = "conformance/pictures.rs"]
+mod pictures;
 #[path = "conformance/programs.rs"]
 mod programs;
+#[path = "conformance/rooms.rs"]
+mod rooms;
 #[path = "conformance/space.rs"]
 mod space;
 

@@ -1,8 +1,8 @@
-//! The picture of a 3D project: meshes, and letters over them.
+//! The picture of a 3D project: meshes, and letters and flat pictures over them.
 
 use rivet_mir::Target;
-use rivet_mir::space::{LETTER_WORDS, Space};
-use rivet_raster::Picture;
+use rivet_mir::space::{LETTER_WORDS, PICTURE_WORDS, Space};
+use rivet_raster::{Part, Picture};
 
 use crate::video::rgba;
 
@@ -13,20 +13,27 @@ const SIDE: i32 = 8;
 /// The bytes of a letter.
 const LETTER_BYTES: usize = 32;
 
-/// A letter of the frame.
+/// Something that lies over the meshes of the frame, with its corner at a pixel.
 #[derive(Clone, Copy)]
 struct Placed {
-    /// Its number among the glyphs.
-    letter: usize,
-    x: i32,
-    y: i32,
+    what: Flat,
+    at: [i32; 2],
+}
+
+#[derive(Clone, Copy)]
+enum Flat {
+    /// By its number among the glyphs.
+    Letter(usize),
+    /// A part of a texture by its number, and what it is tinted with.
+    Picture(usize, Part, u16),
 }
 
 pub(crate) struct Scene {
     space: Space,
     /// Set by the operations about meshes.
     pub meshes: rivet_raster::Scene,
-    letters: Vec<Placed>,
+    /// What lies over them, from the lowest on.
+    over: Vec<Placed>,
     drawn: Picture,
     rgba: Vec<u8>,
     /// Whether the picture lacks something for which there was no room.
@@ -39,7 +46,7 @@ impl Scene {
         let mut scene = Scene {
             space: space.clone(),
             meshes: rivet_raster::Scene::new(WIDTH, HEIGHT),
-            letters: Vec::new(),
+            over: Vec::new(),
             drawn: Picture::new(WIDTH, HEIGHT),
             rgba: vec![0; usize::from(WIDTH) * usize::from(HEIGHT) * 4],
             left_out: false,
@@ -57,10 +64,33 @@ impl Scene {
     }
 
     /// Adds a mesh to the frame, or returns `false` if there is none with this number.
-    pub(crate) fn add_mesh(&mut self, number: usize, tint: u16, behind: u16) -> bool {
+    pub(crate) fn add_mesh(
+        &mut self,
+        number: usize,
+        tint: u16,
+        behind: u16,
+        mirrored: bool,
+    ) -> bool {
         let mesh = self.space.meshes.get(number);
-        mesh.map(|mesh| self.meshes.mesh(mesh, tint, behind))
+        mesh.map(|mesh| self.meshes.mesh(mesh, tint, behind, mirrored))
             .is_some()
+    }
+
+    /// Lays a part of a texture over the frame, or returns `false` if it is not there.
+    pub(crate) fn add_picture(
+        &mut self,
+        number: usize,
+        part: Part,
+        at: [i32; 2],
+        tint: u16,
+    ) -> bool {
+        let texture = self.space.textures.get(number);
+        let is_there = texture.is_some_and(|texture| part.is_on(texture));
+        if is_there {
+            let size = part.size.map(|side| side as i32);
+            self.lay(Flat::Picture(number, part, tint), at, size, PICTURE_WORDS);
+        }
+        is_there
     }
 
     /// Adds a letter to the frame. Codes without a letter show nothing.
@@ -68,27 +98,38 @@ impl Scene {
         let letter = usize::from(code).checked_sub(usize::from(b' '));
         let pictures = self.space.glyphs.pictures.len();
         let there = |letter: &usize| (letter + 1) * LETTER_BYTES <= pictures;
-        let on_screen = |at: i32, size: u16| (1 - SIDE..size.into()).contains(&at);
-        if let Some(letter) = letter.filter(there)
-            && on_screen(x, WIDTH)
-            && on_screen(y, HEIGHT)
-            && self.meshes.take(LETTER_WORDS)
-        {
-            self.letters.push(Placed { letter, x, y });
+        if let Some(letter) = letter.filter(there) {
+            self.lay(Flat::Letter(letter), [x, y], [SIDE; 2], LETTER_WORDS);
+        }
+    }
+
+    /// Adds something of a size that takes so many words, if it is on the screen and there
+    /// is room.
+    fn lay(&mut self, what: Flat, at: [i32; 2], size: [i32; 2], words: usize) {
+        let screen = [WIDTH, HEIGHT].map(i32::from);
+        let on_screen = (0..2).all(|axis| (1 - size[axis]..screen[axis]).contains(&at[axis]));
+        if on_screen && self.meshes.take(words) {
+            self.over.push(Placed { what, at });
         }
     }
 
     /// Begins an empty frame, without drawing the one that ended.
     pub(crate) fn clear(&mut self) {
-        self.letters.clear();
+        self.over.clear();
         self.meshes.clear();
     }
 
     /// Draws the frame that ended, and begins an empty one.
     pub(crate) fn render(&mut self) {
         self.meshes.draw(&self.space.textures, &mut self.drawn);
-        for letter in &self.letters {
-            draw_letter(&self.space, *letter, &mut self.drawn);
+        for Placed { what, at } in &self.over {
+            match *what {
+                Flat::Letter(letter) => draw_letter(&self.space, letter, *at, &mut self.drawn),
+                Flat::Picture(number, part, tint) => {
+                    let texture = &self.space.textures[number];
+                    self.drawn.lay(texture, part, *at, tint);
+                }
+            }
         }
         let pixels = self.rgba.as_chunks_mut::<4>().0;
         for (pixel, color) in pixels.iter_mut().zip(self.drawn.pixels()) {
@@ -99,7 +140,7 @@ impl Scene {
     }
 }
 
-fn draw_letter(space: &Space, Placed { letter, x, y }: Placed, picture: &mut Picture) {
+fn draw_letter(space: &Space, letter: usize, [x, y]: [i32; 2], picture: &mut Picture) {
     let pixels = &space.glyphs.pictures[letter * LETTER_BYTES..][..LETTER_BYTES];
     for at in 0..SIDE * SIDE {
         let entry = pixels[at as usize / 2] >> (at % 2 * 4) & 15;

@@ -105,6 +105,9 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("draw", "__space_draw"),
     ("board", "__space_board"),
     ("open", "__space_open"),
+    ("add", "__space_add"),
+    ("remove", "__space_remove"),
+    ("switch", "__space_switch"),
     ("close", "__space_close"),
     ("floor", "__space_floor"),
     ("slide", "__space_slide"),
@@ -195,6 +198,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
     flat("screen", "stage", "(stage)"),
+    space(
+        "screen",
+        "draw",
+        "(texture, frame: u8, x, y, tint: color), for this frame",
+    ),
     space("screen", "text", "(x, y, text), for this frame"),
     space(
         "screen",
@@ -218,7 +226,14 @@ pub const COMPLETIONS: &[Completion] = &[
         "board",
         "(texture, frame: u8, at: vec, size: fix, tint: color), for this frame",
     ),
-    space("space", "open", "(level)"),
+    space("space", "open", "(level) -> u8, the room"),
+    space(
+        "space",
+        "add",
+        "(level, at: vec, quarters: u8, mirrored: bool) -> u8, one more room",
+    ),
+    space("space", "remove", "(room: u8)"),
+    space("space", "switch", "(room: u8, name of a mesh, on: bool)"),
     space("space", "close", "()"),
     space("space", "floor", "(at: vec) -> fix, below it"),
     space(
@@ -319,7 +334,10 @@ pub fn kind_of(owner: &str, word: &str) -> Option<Kind> {
     // `back` has all that `front` has.
     let owner = if owner == "back" { "front" } else { owner };
     let mut words = COMPLETIONS.iter();
-    words.find(|c| c.owner == owner && c.word == word)?.kind
+    let kind = words.find(|c| c.owner == owner && c.word == word)?.kind;
+    // Both may have it, each in its own way.
+    let is_shared = words.any(|c| c.owner == owner && c.word == word);
+    kind.filter(|_| !is_shared)
 }
 
 /// Whether `name` is an object such as `screen`. Of those that only one kind of project
@@ -408,6 +426,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "light" => HalOp::Light,
         "backdrop" => HalOp::Backdrop,
         "fog" => HalOp::Fog,
+        "picture" => HalOp::Picture,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

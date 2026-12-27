@@ -8,12 +8,12 @@
 mod read;
 
 use rivet_assets::Life;
-use rivet_mir::{CmpOp, Expr as Mir, Func, Kind, LocalId, Stmt, TableId, Ty};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, Func, Kind, LocalId, Stmt, TableId, Ty};
 use rivet_syntax::ast::{File, Function, Item};
 
 pub use read::{Level, fix, read};
 
-use crate::context::{Checked, Context, Symbol};
+use crate::context::{Checked, Context, KindInfo, Symbol};
 use crate::fold;
 use crate::growing::Growing;
 use crate::lower::Lowerer;
@@ -89,7 +89,7 @@ fn place_tables(project: Kind) -> &'static [&'static str] {
 /// constants must be known.
 pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'a>]) {
     let kinds: Vec<&Function> = kinds(trees).collect();
-    cx.kinds = kinds.iter().map(|kind| kind.name.text.as_str()).collect();
+    cx.kinds = kinds.iter().map(|kind| info(cx, kind)).collect();
     for (number, kind) in kinds.iter().enumerate() {
         let _ = check_kind(cx, kind);
         if number == MAX_KINDS {
@@ -97,7 +97,7 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
             let _ = cx.error::<()>(kind.name.span, message);
         }
     }
-    let mut tables = Growing::new(&tables(cx.target.kind()));
+    let mut tables = Growing::new(cx.target.kind(), &tables(cx.target.kind()));
     for level in levels {
         let symbol = cx.symbol(&level.name.text);
         let Some(Symbol::Value(Type::Map | Type::Level, Parts::One(number))) = symbol else {
@@ -114,6 +114,20 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         tables.filled(level.path.span);
     }
     tables.declare(cx);
+}
+
+/// What `__make` has to know about a kind.
+fn info<'a>(cx: &Context<'a>, kind: &'a Function) -> KindInfo<'a> {
+    let name = &kind.name.text;
+    let yaw = match cx.symbol(name) {
+        Some(Symbol::Function(id)) if cx.target.kind() == Kind::Space => {
+            let own = kind.params.iter().zip(&cx.functions[id].params);
+            let mut own = own.skip(place_values(Kind::Space));
+            own.position(|(param, ty)| param.name.text == "yaw" && *ty == Type::U16)
+        }
+        _ => None,
+    };
+    KindInfo { name, yaw }
 }
 
 /// Checks what a function needs for its `@place`.
@@ -222,7 +236,25 @@ fn place<'a>(
     Ok(())
 }
 
-/// `__make(thing)`: calls the function of the thing's kind, and gives the
+/// What the library gives `__make`: the thing, and in a 3D project also where it is in its
+/// room, and two numbers for how the room is turned. The first of them is `$FFFF` if a yaw goes
+/// the other way in it, or 0, and the second is added to a yaw.
+pub fn maker_params(project: Kind) -> Vec<Type> {
+    match project {
+        Kind::Flat => vec![Type::U16],
+        Kind::Space => vec![Type::U16, Type::Vec, Type::U16, Type::U16],
+    }
+}
+
+/// A yaw of a thing as it is in its room: `(yaw ^ mirror) - mirror + turn`.
+fn yaw_in_room(yaw: Mir, mirror: LocalId, turn: LocalId) -> Mir {
+    let mirror = || Mir::Local(mirror);
+    let turned = fold::binary(BinOp::Xor, Ty::U16, yaw, mirror());
+    let turned = fold::binary(BinOp::Sub, Ty::U16, turned, mirror());
+    fold::binary(BinOp::Add, Ty::U16, turned, Mir::Local(turn))
+}
+
+/// `__make(thing, ..)`: calls the function of the thing's kind, and gives the
 /// entity, `none`, or [`DONE`].
 pub fn maker(cx: &Context<'_>) -> Func {
     let table = |name: &str| -> TableId {
@@ -232,14 +264,18 @@ pub fn maker(cx: &Context<'_>) -> Func {
         }
     };
     let project = cx.target.kind();
-    let (thing, from, made) = (LocalId(0), LocalId(1), LocalId(2));
+    let params = maker_params(project).into_iter();
+    let mut locals: Vec<Ty> = params.flat_map(|ty| Parts::of(ty, || ty.mir())).collect();
+    let count = locals.len() as u16;
+    let (thing, from, made) = (LocalId(0), LocalId(count), LocalId(count + 1));
+    locals.extend([Ty::U16; 2]);
     let of_thing = |name| Mir::Table(table(name), Box::new(Mir::Local(thing)));
     let mut body = vec![Stmt::SetLocal(from, of_thing("__THING_FROM"))];
     let mut used: Vec<i32> = cx.tables[table("__THING_KIND").index()].data.clone();
     used.sort_unstable();
     used.dedup();
     for (number, kind) in cx.kinds.iter().enumerate() {
-        let Some(Symbol::Function(id)) = cx.symbol(kind) else {
+        let Some(Symbol::Function(id)) = cx.symbol(kind.name) else {
             continue;
         };
         let info = &cx.functions[id];
@@ -249,19 +285,22 @@ pub fn maker(cx: &Context<'_>) -> Func {
         if !used.contains(&(number as i32)) {
             continue;
         }
-        let places = place_tables(project).iter();
-        let mut args: Vec<Mir> = places.map(|name| of_thing(name)).collect();
+        let mut args: Vec<Mir> = match project {
+            Kind::Flat => ["__THING_X", "__THING_Y"].map(of_thing).into(),
+            Kind::Space => [1, 2, 3].map(|n| Mir::Local(LocalId(n))).into(),
+        };
         // Of a `vec` there are three.
-        let parts = own.iter().flat_map(|ty| Parts::of(*ty, || *ty));
-        args.extend(parts.zip(0..).map(|(ty, at)| {
-            let index = fold::binary(
-                rivet_mir::BinOp::Add,
-                Ty::U16,
-                Mir::Local(from),
-                fold::u16(at),
-            );
+        let parts = own.iter().enumerate();
+        let parts = parts.flat_map(|(at, ty)| Parts::of(*ty, || (*ty, kind.yaw == Some(at))));
+        args.extend(parts.zip(0..).map(|((ty, is_yaw), at)| {
+            let index = fold::binary(BinOp::Add, Ty::U16, Mir::Local(from), fold::u16(at));
             let value = Mir::Table(table("__THING_VALUES"), Box::new(index));
-            fold::cast(Ty::I32, ty.mir(), value)
+            let value = fold::cast(Ty::I32, ty.mir(), value);
+            if is_yaw {
+                yaw_in_room(value, LocalId(4), LocalId(5))
+            } else {
+                value
+            }
         }));
         let gives = info.ret == Type::Entity;
         let result = if gives {
@@ -280,8 +319,8 @@ pub fn maker(cx: &Context<'_>) -> Func {
     body.push(Stmt::Return(Some(fold::u16(DONE))));
     Func {
         name: MAKE.into(),
-        params: 1,
-        locals: vec![Ty::U16; 3],
+        params: count,
+        locals,
         ret: Some(Ty::U16),
         body,
     }

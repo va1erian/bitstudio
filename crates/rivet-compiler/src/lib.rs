@@ -130,6 +130,7 @@ prelude!(
     "space/frames.rv",
     "space/vectors.rv",
     "space/meshes.rv",
+    "space/rooms.rv",
     "space/levels.rv",
     "things.rv",
     "space/look.rv",

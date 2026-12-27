@@ -21,6 +21,7 @@ fn give_spurt(car: u16, steps: u8) {
 
 // Begins and ends a drift, from what is pressed.
 fn mind_drift(speed: fix) {
+    if state[0] == State::Flat || state[0] == State::Sliding { return; }
     if drift.side != 0 {
         if !pad.a || speed < DRIFTS_FROM { end_drift(); }
     } else if pad.a && speed > DRIFTS_FROM {

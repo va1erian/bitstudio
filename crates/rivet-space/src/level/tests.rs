@@ -66,6 +66,15 @@ fn only_what_changed_is_written_anew() {
 }
 
 #[test]
+fn a_mesh_is_written_with_the_name_that_programs_have_for_it() {
+    let mut level = Level::parse("mesh a b\nput a 0 0 0 name=door hidden").expect("it is right");
+    let name = |level: &Level| level.pieces().next().expect("one").0.name.clone();
+    assert_eq!(name(&level).as_deref(), Some("door"));
+    level.placed[0].what.at[0] = PARTS;
+    assert_eq!(level.to_text(), "mesh a b\nput a 1 0 0 name=door hidden\n");
+}
+
+#[test]
 fn a_mesh_with_another_name_has_it_wherever_it_is() {
     let mut level = yard();
     level.meshes[1].what.name = "box".into();
@@ -112,6 +121,11 @@ fn mistakes_have_a_line() {
             "`ghost` is there twice",
         ),
         ("mesh a b\nput a 0 0 0 ghost hidden", "not both"),
+        ("mesh a b\nput a 0 0 0 name=", "is no name"),
+        (
+            "mesh a b\nput a 0 0 0 name=a name=b",
+            "`name` is there twice",
+        ),
         ("thing a 0 0", "a thing is written"),
         ("thing 9 0 0 0", "not the name of a kind"),
         ("thing a 0 0 0 x", "expected `name=value`"),

@@ -174,7 +174,8 @@ fn texel(texture: &Texture, place: [i32; 2]) -> Option<u16> {
 
 const WHITE: u16 = 0x7FFF;
 
-fn parts(color: u16) -> [i32; 3] {
+/// Red, green and blue, 31 for the most of each.
+pub(crate) fn parts(color: u16) -> [i32; 3] {
     [0, 5, 10].map(|shift| i32::from(color >> shift & 31))
 }
 
@@ -190,7 +191,7 @@ fn dithered(color: [i32; 3], x: i32, y: i32) -> u16 {
 }
 
 /// 15 bits of a colour of 24.
-fn pack([r, g, b]: [i32; 3]) -> u16 {
+pub(crate) fn pack([r, g, b]: [i32; 3]) -> u16 {
     ((r >> 3) | (g >> 3) << 5 | (b >> 3) << 10) as u16
 }
 

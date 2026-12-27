@@ -13,8 +13,6 @@ let mut trailed: u8 = 0;
 let mut form: [i16; 6] = [0; 6];
 // Who drives a little slower, and waits for a player far behind.
 let mut waits: [bool; 6] = [false; 6];
-// The steps for which Diego still slides after a mistake.
-let mut slides: u8 = 0;
 
 // The furthest from the middle of the road that one may drive.
 let WIDEST: i16 = 22;
@@ -24,15 +22,14 @@ let PAST: i16 = 19;
 let TOO_FAR: i16 = 18;
 // What a spurt adds for the others.
 let FASTER: fix = 0.3;
-// The speed in a slide that went wrong.
-let SLIDING: fix = 1.6;
 // Where Diego goes, for the sparks at his wheels, and whether he is in a corner.
 let mut flashy: bool = false;
 let mut flashy_heading: u16 = 0;
-// How a car lies in a corner, and what it turns by in each step of a slide: once around.
+// How a car lies in a corner.
 let LIES: i16 = 5000;
-let SLIDES: u8 = 8;
+// What it turns by in each step of a slide, and the steps until it looks ahead again.
 let WHIRL: u16 = 8192;
+let ONCE_AROUND: u8 = 8;
 
 fn reset_rivals() {
     for i in 0..CARS {
@@ -46,7 +43,6 @@ fn reset_rivals() {
     mood_left[1] = 0;
     rests = 0;
     trailed = 0;
-    slides = 0;
     flashy = false;
 }
 
@@ -55,12 +51,15 @@ fn reset_rivals() {
 // How fast to be on the way to a stop, and where on the road.
 fn read_road(e: Entity, i: u16, stop: u16) {
     let bend = BENDS[stop];
-    // At most 198 * 140, which still is an `i16`.
-    let mut pace = SPEEDS[stop] as i16 * (form[i] + if bend == 0 { ON_STRAIGHTS[i] } else { IN_CORNERS[i] });
+    // Never faster than the table. That is at most 198 * 128, which still is an `i16`.
+    let share = (form[i] + if bend == 0 { ON_STRAIGHTS[i] } else { IN_CORNERS[i] }).min(128);
+    let mut pace = SPEEDS[stop] as i16 * share;
     if waits[i] { pace -= pace >> 3; }
     // In 64ths of 128ths.
     e[Car].pace = pace as fix * 0.0001220703125;
-    if i == DIEGO && bend != 0 && e[Car].bend == 0 && random(MISTAKES) == 0 { slides = SLIDES; }
+    if i == DIEGO && bend != 0 && e[Car].bend == 0 && random(MISTAKES) == 0 && state[i] == State::Fine {
+        become(i, State::Sliding, ONCE_AROUND);
+    }
     e[Car].bend = bend;
     e[Car].lane = if busy[i] > 0 { aside[i] } else { own_line(i, stop, bend) };
 }
@@ -69,7 +68,7 @@ fn own_line(i: u16, stop: u16, bend: i16) -> i16 {
     if i == CLARA { return LINES[stop]; }
     if i == DIEGO {
         // After a mistake he is where one did not want him.
-        if slides > 0 { return if bend > 0 { -WIDEST } else { WIDEST }; }
+        if state[i] == State::Sliding { return if bend > 0 { -WIDEST } else { WIDEST }; }
         // From the outside in.
         return if bend == 0 { 0 - (LINES[stop] >> 1) } else { LINES[stop] };
     }
@@ -79,7 +78,7 @@ fn own_line(i: u16, stop: u16, bend: i16) -> i16 {
         if bend == -2 { return WIDEST; }
         return -8;
     }
-    if i == FRANK { 10 } else if i == EMMA { 0 } else { LINES[stop] >> 1 }
+    if i == FRANK { 10 } else if i == EMMA { LINES[stop] >> 2 } else { LINES[stop] >> 1 }
 }
 
 // A step of the others: as fast as they like to go, and more in a spurt.
@@ -89,16 +88,15 @@ fn hold_pace(e: Entity, i: u16) {
         spurt[i] = if spurt[i] > 1 { spurt[i] - 2 } else { 0 };
         top += FASTER;
     }
-    if i == DIEGO && slides > 0 { top = SLIDING; }
+    if state[i] == State::Sliding { top = SLIDING; }
     if frames < STARTS[i] { top = 0.0; }
     let speed = e[Car].speed;
-    e[Car].speed = if speed > top { (speed - 0.12).max(top) } else { (speed + 0.16).min(top) };
+    e[Car].speed = if state[i] == State::Flat { FLAT_SPEED } else if speed > top { (speed - 0.12).max(top) } else { (speed + 0.16).min(top) };
 }
 
 // They lie in corners as the player does in a drift.
 fn lie(e: Entity, i: u16) {
-    if i == DIEGO && slides > 0 {
-        slides -= 1;
+    if state[i] == State::Sliding {
         nose[i] += WHIRL;
         return;
     }

@@ -5,17 +5,21 @@ import pathlib
 import numpy as np
 from PIL import Image
 
+import alike
+import grey
 import inks as colors
-import layout
 import levels
 import marks
-import proving
 import roads
 import signs
 import tables
 import title
+import tracks
+import wares
+from places import GRAVEL, PLACES
 from space import (CAR_AT, CAR_DOWN, CAR_UP, CAR_WIDE, CELL, DUST_FRAMES, DUST_SIDE, HEADINGS,
                    PAINTS, ROAD, SAMPLES, SQUASH, TEXTURE, THINGS, TILE, WORLD)
+from track import Track
 
 # The car and its dust have the fourth palette.
 SCENERY_PALETTES = 3
@@ -64,20 +68,30 @@ class Renders:
         both = both.reshape(rows, SAMPLES, columns, SAMPLES, 4).mean((1, 3))
         return both[..., :3], both[..., 3]
 
-    def ground(self, name: str) -> np.ndarray:
+    def ground(self, place: str, kind: str) -> np.ndarray:
         """The light of a piece of the ground. What looks the same in several places
         is taken from one, or the noise of the renders would tell them apart."""
-        light = self.over(name)[0]
-        if name == "start":
+        light = self.over(f"{place}-{kind}")[0]
+        if kind == "start":
             line = slice(CELL // 2 + roads.LINE_AT - 8, CELL // 2 + roads.LINE_AT + 8)
-            straight = self.ground("we")
+            straight = self.ground(place, "we")
             straight[:, line] = light[:, line]
             return straight
-        if name in ("grass", "we"):
+        if kind.startswith("x"):
+            return self._crossing(place, light)
+        if kind in ("grass", "we"):
             light = np.tile(light[:, :TEXTURE], (1, CELL // TEXTURE, 1))
-        if name in ("grass", "ns"):
+        if kind in ("grass", "ns"):
             light = np.tile(light[:TEXTURE], (CELL // TEXTURE, 1, 1))
         return light
+
+    def _crossing(self, place: str, light: np.ndarray) -> np.ndarray:
+        """A crossing as `light` has it, but beyond both of its roads as beside a straight one."""
+        west_east, north_south = (self.ground(place, kind) for kind in ("we", "ns"))
+        away = np.abs(np.arange(CELL) + 0.5 - CELL / 2)
+        # Where the verge of the one road ends, and the mounds on the other one.
+        light = np.where((away > ROAD + roads.VERGE)[None, :, None], west_east, light)
+        return np.where((away > roads.FEATURES["leap"][1])[:, None, None], north_south, light)
 
     def thing(self, name: str) -> tuple[np.ndarray, np.ndarray]:
         """The light of a model without what is behind it, and where the model is."""
@@ -93,16 +107,18 @@ class Renders:
 class World:
     """Both playfields, as light. Things that cross an edge go on at the other one."""
 
-    def __init__(self, renders: Renders):
+    def __init__(self, renders: Renders, track: Track):
         self.renders = renders
         width, height = WORLD
-        pieces = {kind: renders.ground(kind) for row in layout.GROUND for kind in row}
-        self.back = np.vstack([np.hstack([pieces[kind] for kind in row]) for row in layout.GROUND])
+        pieces = {kind: renders.ground(track.place, kind) for kind in track.pieces()}
+        self.back = np.vstack([np.hstack([pieces[track.piece((column, row))] for column in range(width // CELL)])
+                               for row in range(height // CELL)])
         grass = np.tile(pieces["grass"], (height // CELL, width // CELL, 1))
-        self.back = np.where((roads.from_middle(layout.GROUND) > ALL_GRASS)[..., None], grass, self.back)
+        edge = ROAD + GRAVEL + 4 if PLACES[track.place].gravel else ALL_GRASS
+        self.back = np.where((roads.from_middle(track.ground) > edge)[..., None], grass, self.back)
         self.front = np.zeros((height, width, 3))
         self.covered = np.zeros((height, width), bool)
-        places = sorted(layout.PLACES, key=lambda place: place[1][1])
+        places = sorted(track.things, key=lambda place: place[1][1])
         for name, at in places:
             self._shade(name, at)
         for name, at in places:
@@ -165,18 +181,18 @@ def different_tiles(picture: np.ndarray) -> int:
     return len(seen)
 
 
-def surfaces() -> np.ndarray:
-    """For each tile of First Furrow, what a car drives on there."""
-    ground = roads.surfaces(layout.GROUND)
-    taken = np.array([[_taken(column * TILE + TILE / 2, row * TILE + TILE / 2)
+def surfaces(track: Track) -> np.ndarray:
+    """For each tile of a track, what a car drives on there."""
+    ground = roads.surfaces(track.ground, track.features, track.gravel)
+    taken = np.array([[_taken(track, column * TILE + TILE / 2, row * TILE + TILE / 2)
                        for column in range(WORLD[0] // TILE)] for row in range(WORLD[1] // TILE)])
     if (taken & (ground == roads.SURFACES.index("road"))).any():
-        raise SystemExit("something stands on the road")
+        raise SystemExit(f"something stands on the road of {track.map}")
     return np.where(taken, SOLID, ground)
 
 
-def _taken(x: float, y: float) -> bool:
-    for name, (at_x, at_y) in layout.PLACES:
+def _taken(track: Track, x: float, y: float) -> bool:
+    for name, (at_x, at_y) in track.things:
         wide, deep = THINGS[name][2]
         dx = (x - at_x + WORLD[0] / 2) % WORLD[0] - WORLD[0] / 2
         dy = (y - at_y + WORLD[1] / 2) % WORLD[1] - WORLD[1] / 2
@@ -203,7 +219,13 @@ def sprites(renders: Renders) -> dict[str, np.ndarray]:
     inks = np.concatenate((colors.choose_inks(points, SPRITE_INKS - DUST_INKS - len(fixed)),
                            colors.choose_inks(dusty, DUST_INKS), *fixed))
     inks = np.unique(inks)
-    made = {**cars, "dust": puffs, **signs.pictures(renders)}
+    # These have to do with the colours that there are.
+    moving = {name: [_with_shadow(renders, f"{name}{each}") for each in range(count)]
+              for name, count in (("ball", wares.BALLS), ("roller", wares.ROLLERS))}
+    # The ball has the colour of clay, as the roads do.
+    moving["ball"] = [(lab, there, shadow | (signs.around(there) & ~there)) for lab, there, shadow in moving["ball"]]
+    moving["flat"] = [_with_shadow(renders, f"flat{paint}") for paint in PAINTS]
+    made = {**cars, "dust": puffs, **moving, **signs.pictures(renders)}
     return {name: np.hstack([_inked(*each, inks) for each in pictures])
             for name, pictures in made.items()}
 
@@ -291,7 +313,7 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
     renders = Renders(renders_in)
     _save({"title": title.picture(renders)}, project)
     write_sprites(renders, project)
-    write_tracks(World(renders).pictures(), project)
+    write_tracks(project, renders, {each.map for each in tracks.ALL if each.place})
 
 
 def write_sprites(renders: Renders, project: pathlib.Path) -> None:
@@ -304,38 +326,43 @@ def _save(pictures: dict[str, np.ndarray], project: pathlib.Path) -> None:
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
 
 
-def write_tracks(furrow: list[np.ndarray], project: pathlib.Path) -> None:
-    """Writes all that takes no renders but `furrow`, the playfields of First Furrow: the
-    worlds of all tracks, the tables of their roads, and small pictures."""
-    for name, picture in marks.pictures().items():
-        Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    proved = proving.surfaces()
-    tables.write(project / "src/roads.rv", [
-        write_world(project, "land", "world", layout.GROUND, furrow, surfaces(), set()),
-        write_world(project, "proving", "proving", proving.GROUND, proving.pictures(proved),
-                    proved, proving.LEAPS)])
+def write_tracks(project: pathlib.Path, renders: Renders, anew: set[str]) -> None:
+    """Writes the worlds of all tracks, the tables of their roads, and small pictures. Only the
+    tracks in `anew` need renders: the scenery of the others is taken from the game."""
+    _save({**marks.pictures(), **wares.pictures()}, project)
+    made = []
+    for track in tracks.ALL:
+        ground = surfaces(track)
+        if not track.place:
+            layers = grey.pictures(track, ground)
+        elif track.map in anew:
+            layers = alike.merge(World(renders, track).pictures(), MOST_TILES)
+        else:
+            layers = playfields(project, track)
+        made.append(write_world(project, track, layers, ground))
+    tables.write(project / "src", made)
 
 
-def write_world(project: pathlib.Path, sheet_name: str, map_name: str, pieces: roads.World,
-                layers: list[np.ndarray], ground: np.ndarray, leaps: set) -> tables.Track:
+def write_world(project: pathlib.Path, track: Track, layers: list[np.ndarray],
+                ground: np.ndarray) -> tables.Road:
     """Writes the two sheets of the scenery and the map of their cells."""
     numbers, sheet, kinds = cells(layers, ground)
     tiles = different_tiles(sheet)
-    print(f"{map_name}: {tiles} different tiles of scenery, at most {MOST_TILES}")
-    print(f"{map_name}: {len(kinds)} different cells, at most {MOST_CELLS}")
+    print(f"{track.map}: {tiles} different tiles of scenery, at most {MOST_TILES}")
+    print(f"{track.map}: {len(kinds)} different cells, at most {MOST_CELLS}")
     if tiles > MOST_TILES or len(kinds) > MOST_CELLS:
         raise SystemExit("the scenery is too rich")
-    Image.fromarray(sheet).save(project / f"gfx/{sheet_name}.png", optimize=True)
-    levels.write(project / f"maps/{map_name}.map",
+    Image.fromarray(sheet).save(project / f"gfx/{track.sheet}.png", optimize=True)
+    levels.write(project / f"maps/{track.map}.map",
                  ["Made by tools/rally_art: the cell of the sheet in each tile of the world.",
-                  f"tiles gfx/{sheet_name}.png"], numbers)
-    return tables.Track(pieces, kinds, sheet.size // 2 // 4 // TILE ** 2, plain_grass(numbers), leaps)
+                  f"tiles gfx/{track.sheet}.png"], numbers)
+    return tables.Road(track, kinds, sheet.size // 2 // 4 // TILE ** 2, plain_grass(numbers))
 
 
-def playfields(project: pathlib.Path) -> list[np.ndarray]:
-    """Both playfields of First Furrow, put together again from what the game has."""
-    sheet = np.asarray(Image.open(project / "gfx/land.png").convert("RGBA"))
-    numbers = levels.cells(project / "maps/world.map")
+def playfields(project: pathlib.Path, track: Track) -> list[np.ndarray]:
+    """Both playfields of a track, put together again from what the game has."""
+    sheet = np.asarray(Image.open(project / f"gfx/{track.sheet}.png").convert("RGBA"))
+    numbers = levels.cells(project / f"maps/{track.map}.map")
     halves = np.split(sheet, 2)
     return [np.vstack([np.hstack([half[_square(*divmod(cell, SHEET_WIDE))] for cell in row])
                        for row in numbers]) for half in halves]
