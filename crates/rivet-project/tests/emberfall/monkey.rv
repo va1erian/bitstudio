@@ -56,3 +56,8 @@ fn everybody_falls() {
     for i in 0..party.size { hero.hp[i] = 0; }
     fall_asleep();
 }
+
+// Scenes that are called by others.
+fn rides_and_arrives() { ride_the_cart(); travel_to(Area::Mine, 6, 9, Dir::Right); }
+fn rings_him_in() { ring_him_in(); travel_to(Area::FrozenPier, 9, 20, Dir::Up); }
+fn plays_with_rook() { gambler(); travel_to(Area::Mountains, 22, 42, Dir::Up); }

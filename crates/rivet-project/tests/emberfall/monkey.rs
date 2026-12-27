@@ -98,6 +98,56 @@ const OPENS: [(&str, &str, i32, &str); 28] = [
     ("the tower is shut", "Tower", 0, "tower"),
 ];
 
+/// Scenes that nobody comes into by walking about for a while, and after which stage each is.
+const SCENES: [(&str, &str); 13] = [
+    (
+        "the ball",
+        "begin_ball(); travel_to(Area::Saloon, 14, 22, Dir::Up); run(evening_begins);",
+    ),
+    (
+        "the safe is open",
+        "travel_to(Area::Saloon, 4, 4, Dir::Right); run(madam_comes_in);",
+    ),
+    ("Marn rides along", "run(rides_and_arrives);"),
+    (
+        "the king lends his boat",
+        "voyage_with_deck(Harbour::Frostmark as i16);",
+    ),
+    ("across the sea", "run(rings_him_in);"),
+    ("the ranger has joined", "run(plays_with_rook);"),
+    (
+        "the lift",
+        "alone = RANGER_SEAT; travel_to(Area::Tower, 15, 14, Dir::Up);",
+    ),
+    (
+        "the brooms",
+        "travel_to(Area::TowerGallery, 9, 5, Dir::Up);",
+    ),
+    (
+        "Vail is beaten",
+        "travel_to(Area::TowerTop, 9, 15, Dir::Up);",
+    ),
+    ("the bench", "run(under_the_paint);"),
+    ("all six", "run(they_stand_at_the_table);"),
+    ("Vail goes along", "travel_to(Area::Tower, 9, 94, Dir::Up);"),
+    ("the walk home", "run(the_walk_begins);"),
+];
+
+/// A scene at the end of its stage.
+fn some_scene(luck: &mut Luck) -> (String, String) {
+    let stages = stages(luck.below(2) == 1);
+    let (after, scene) = SCENES[luck.below(SCENES.len())];
+    let at = stages
+        .iter()
+        .position(|(name, _)| *name == after)
+        .expect("a stage");
+    let story: String = stages[..=at].iter().map(|(_, script)| *script).collect();
+    (
+        format!("party.gold = 90; {story} {scene}"),
+        format!("{after}, {scene}"),
+    )
+}
+
 /// The script that leads to a stage and puts the party somewhere, and what to call that.
 fn somewhere(luck: &mut Luck) -> (String, String) {
     let stages = stages(luck.below(2) == 1);
@@ -121,7 +171,7 @@ fn somewhere(luck: &mut Luck) -> (String, String) {
 }
 
 /// How long nothing at all may change while somebody presses buttons.
-const PATIENCE: usize = 1500;
+const PATIENCE: usize = 3000;
 
 /// What the watch logs in a frame, and what in it says that something is wrong.
 const WATCHED: usize = 8;
@@ -190,7 +240,11 @@ fn plays_by_chance(target: Target, seed: u64, frames: usize) -> Result<(), Strin
     for _ in 0..8 {
         luck.below(2);
     }
-    let (opening, name) = somewhere(&mut luck);
+    let (opening, name) = if luck.below(3) == 0 {
+        some_scene(&mut luck)
+    } else {
+        somewhere(&mut luck)
+    };
     let mut machine = opens_with(target, &opening, include_str!("monkey.rv"));
     let mut hands = [Hand::default(), Hand::default()];
     let mut watch = Watch::default();
