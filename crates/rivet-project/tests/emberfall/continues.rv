@@ -1,0 +1,76 @@
+// Added to the game by its test of journeys that go on: visits crystals, saves at each, and says
+// what is there; or, if there is a journey, goes on with it and says the same.
+
+// How far through `ALL_CRYSTALS` it has come.
+let mut visited: i16 = 0;
+
+fn mixed(sum: i32, number: i16) -> i32 { (sum << 5 ^ sum >> 27 ^ number as i32) * 31 + 7 }
+
+// Whoever walks about is not where they were. What burns or blinks has another picture.
+fn tell_surroundings() {
+    let mut count: i32 = 0;
+    let mut things_there: i32 = 0;
+    let mut solid: i32 = 0;
+    let mut talks: i32 = 0;
+    let mut people: i32 = 0;
+    for (at: At, !Wander, !Prowler, !Seeker) {
+        count += 1;
+        things_there += mixed(at.column as i32, at.row);
+    }
+    for (at: At, Solid, !Wander) { solid += mixed(at.column as i32, at.row); }
+    for (at: At, talk: Talk, !Wander) { talks += mixed(at.column as i32 * 3, at.row * 40 + talk.wide * 8 + talk.high); }
+    for (at: At, sprite: Sprite, Person, !Wander) { people += mixed(at.column as i32 * 64 + at.row as i32, sprite.frame as i16); }
+    log(count);
+    log(things_there);
+    log(solid);
+    log(talks);
+    log(people);
+    log(leader[At].column as i32);
+    log(leader[At].row as i32);
+    log(leader[Walk].dir as i32);
+    log(is_playing_right() as i32);
+    log(silent as i32);
+    log(dark_here.on as i32);
+    log(if dark_here.on { dark_here.size as i32 } else { -1 });
+    log(dark_here.lit as i32);
+    log(if carries_lantern() { lantern as i32 } else { -1 });
+    log(moonlit as i32);
+    log(thawed as i32);
+    log(cold_seen as i32);
+    log(low_water as i32);
+    log(lamp_burns as i32);
+    log(pale as i32);
+    log(kindled as i32);
+    log(glow as i32);
+    log(house as i32);
+    log(here as i32);
+    log(alone as i32);
+    log(burning as i32);
+    tell_all();
+    log(-1000);
+}
+
+fn is_playing_right() -> bool { silent && is_still() || playing == song_here() }
+
+fn save_and_tell() {
+    keep(0, crystal);
+    log(visited as i32);
+    tell_surroundings();
+    visited += 1;
+    visit_next();
+}
+
+// Twice, as the first visit changes some places for good.
+fn visit_next() {
+    if visited >= SEEN_CRYSTALS.len() { log(-2000); return; }
+    crystal = SEEN_CRYSTALS[visited];
+    go_on();
+    go_on();
+    run(save_and_tell);
+}
+
+fn go_on_and_tell() {
+    log(0);
+    go_on();
+    run(tell_surroundings);
+}

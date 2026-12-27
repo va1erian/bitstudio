@@ -16,6 +16,7 @@ let CAMP_Y: i16 = 14;
 
 let IN_MENU = stage(CAMP, CAMPERS, CAMPFIRE, STRIKE);
 let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, CAMPFIRE, STRIKE);
+let IN_NOTES = stage(CAMP, STRIKE);
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
 struct Camper { look: u8, rhythm: u8 }
@@ -43,6 +44,10 @@ fn make_camp() {
     draw_camp(0, 0, LEFT, 28);
     draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
     draw_camp(LEFT, CAMP_Y, 32, 28 - CAMP_Y);
+    seat_the_party();
+}
+
+fn seat_the_party() {
     // Whoever is made first is in front.
     for i in 0..party.size {
         let seat = party.size - 1 - i;
@@ -61,6 +66,11 @@ fn make_camp() {
 fn break_camp() {
     camping = false;
     open_sky();
+    stand_up();
+}
+
+// Nobody is at the fire: a page that writes on the picture of the area is behind the sprites.
+fn stand_up() {
     for (e: Entity, Camper) { e.despawn(); }
     for (e: Entity, Campfire) { e.despawn(); }
 }

@@ -4,7 +4,7 @@
 // ---- From one to the next ----
 
 // Where the party comes out of the city, the cave and the mountains.
-fn out_of_village() { warp(Area::GateRoad, 10, 9, Dir::Down); }
+fn out_of_village() { warp(Area::GateRoad, 11, 9, Dir::Down); }
 
 fn out_of_cave() { warp(Area::EastRoad, 26, 12, Dir::Down); }
 
