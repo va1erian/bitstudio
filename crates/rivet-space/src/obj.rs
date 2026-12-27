@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 use rivet_mir::space::{MAX_FACES, MAX_POINTS};
 
-use crate::mesh::{self, Read};
+use crate::text::{Read, WHITE, length};
 use crate::{Corner, Error, Face, Mesh, Point, Texture};
 
 pub use material::Material;
@@ -136,7 +136,7 @@ impl Obj {
                 let skin = material.and_then(|material| material.texture.as_deref());
                 let skin = skin.map(|path| size(path).map(|size| (path, size)));
                 let skin = skin.transpose()?;
-                let color = material.map_or(mesh::WHITE, |material| material.color);
+                let color = material.map_or(WHITE, |material| material.color);
                 builder.face(self, face, skin, color)
             });
             built.map_err(|message| Error {
@@ -210,7 +210,7 @@ impl Builder {
                 point: self.point(at)?,
                 place,
                 // The colour of a material is not that of its texture as well.
-                color: own.unwrap_or(if skin.is_some() { mesh::WHITE } else { color }),
+                color: own.unwrap_or(if skin.is_some() { WHITE } else { color }),
             });
         }
         // Points that are nearly the same are the same by now.
@@ -302,7 +302,7 @@ fn point(text: &str) -> Read<ObjPoint> {
     let [x, y, z, rest @ ..] = words.as_slice() else {
         return Err("a point is written `v 1 0.5 -1`".into());
     };
-    let [x, y, z] = [mesh::length(x)?, mesh::length(y)?, mesh::length(z)?];
+    let [x, y, z] = [length(x)?, length(y)?, length(z)?];
     let color = match rest {
         [r, g, b] => Some(color([r, g, b])?),
         // Nothing, or a weight, which is for curves.

@@ -24,9 +24,10 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::space::{MAX_FACES, MAX_POINTS, MAX_SIDE, UNIT};
+use rivet_mir::space::{MAX_FACES, MAX_POINTS, MAX_SIDE};
 
 use crate::Error;
+use crate::text::{Read, WHITE, color, length, name, split_comment};
 
 /// A mesh as it is written.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -55,7 +56,7 @@ pub struct Texture {
 pub struct Point {
     /// What faces call it.
     pub name: String,
-    /// Where it is, in parts of a [`UNIT`].
+    /// Where it is, in parts of a [`UNIT`](rivet_mir::space::UNIT).
     pub at: [i16; 3],
 }
 
@@ -81,11 +82,6 @@ pub struct Corner {
     pub color: [u8; 3],
 }
 
-/// The result of reading a part of a line. Whoever reads the line adds its number.
-pub(crate) type Read<T> = Result<T, String>;
-
-pub(crate) const WHITE: [u8; 3] = [255; 3];
-
 impl Mesh {
     /// Reads the text of a `.mesh` file.
     ///
@@ -96,7 +92,7 @@ impl Mesh {
         let mut reader = Reader::default();
         for (index, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
             let line_number = index + 1;
-            let read = reader.line(line_number, without_comment(line));
+            let read = reader.line(line_number, split_comment(line).0);
             read.map_err(|message| Error {
                 line: line_number,
                 message,
@@ -104,18 +100,6 @@ impl Mesh {
         }
         Ok(reader.mesh)
     }
-}
-
-/// What stands before the comment of a line.
-fn without_comment(line: &str) -> &str {
-    let begins = |(at, _): &(usize, &str)| {
-        let before = line[..*at].chars().next_back();
-        let after = line[at + 1..].chars().next();
-        line[..*at].trim().is_empty()
-            || (before.is_some_and(char::is_whitespace) && after.is_none_or(char::is_whitespace))
-    };
-    let comment = line.match_indices('#').find(begins);
-    line[..comment.map_or(line.len(), |(at, _)| at)].trim()
 }
 
 #[derive(Default)]
@@ -258,26 +242,6 @@ impl Reader {
     }
 }
 
-fn name(word: &str) -> Read<String> {
-    let known = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    if word.chars().all(known) {
-        return Ok(word.to_owned());
-    }
-    Err(format!("`{word}` is no name of letters, digits and `_`"))
-}
-
-/// A number of units.
-pub(crate) fn length(word: &str) -> Read<i16> {
-    let most = f64::from(i16::MAX) / f64::from(UNIT);
-    let value: f64 = word
-        .parse()
-        .map_err(|_| format!("`{word}` is not a number"))?;
-    if value.abs() <= most {
-        return Ok((value * f64::from(UNIT)).round() as i16);
-    }
-    Err(format!("`{word}` is too far; a mesh goes from -127 to 127"))
-}
-
 /// A pixel of a texture.
 fn place(word: &str) -> Read<[u16; 2]> {
     let number = |text: &str| text.parse().ok().filter(|n| *n <= MAX_SIDE);
@@ -287,16 +251,6 @@ fn place(word: &str) -> Read<[u16; 2]> {
     read.ok_or_else(|| {
         format!("`{word}` is no place on a texture, as `0,32` is; they go up to {MAX_SIDE}")
     })
-}
-
-fn color(word: &str) -> Read<[u8; 3]> {
-    let digits = word.strip_prefix('#').filter(|digits| digits.len() == 6);
-    let value = digits.filter(|digits| digits.bytes().all(|b| b.is_ascii_hexdigit()));
-    let value = value.and_then(|digits| u32::from_str_radix(digits, 16).ok());
-    let [_, r, g, b] = value
-        .ok_or_else(|| format!("a colour is written `#rrggbb`, not `{word}`"))?
-        .to_be_bytes();
-    Ok([r, g, b])
 }
 
 #[cfg(test)]

@@ -82,6 +82,44 @@ impl<'a> Lowerer<'_, 'a> {
         self.emit_call(name.span, func, ret, args)
     }
 
+    /// Calls `__part` of the prelude for `front.part` or `front.part_over`. The sheet may
+    /// be a tile to count from or a painting, whose cells are in a table.
+    pub(super) fn call_part(
+        &mut self,
+        name: &Name,
+        id: usize,
+        layer: Option<u8>,
+        args: &'a [Expr],
+    ) -> Checked<Value> {
+        let info = &self.cx.functions[id];
+        let (params, ret, func) = (info.params[1..].to_vec(), info.ret, info.id);
+        if params.len() != args.len() {
+            let (wanted, given) = (params.len(), args.len());
+            let message = format!("`{}` takes {wanted} values, not {given}", name.text);
+            return self.cx.error(name.span, message);
+        }
+        let mut painted = false;
+        let last = args.len() - 1;
+        let values = self.operands(args.iter().zip(params).enumerate(), |l, (i, (arg, ty))| {
+            if i < last {
+                return l.typed(arg, ty);
+            }
+            let sheet = l.expr(arg, Some(Type::Sheet))?;
+            painted = sheet.ty == Type::Sheet;
+            if painted || sheet.ty == Type::Tile {
+                Ok(sheet)
+            } else {
+                let found = l.cx.show(sheet.ty);
+                l.cx.error(arg.span, format!("expected `tiles`, found `{found}`"))
+            }
+        })?;
+        let bit = |on: bool, bit: i32| if on { bit } else { 0 };
+        let how = bit(layer == Some(1), 1) | bit(painted, 4) | bit(name.text == "part_over", 8);
+        let how = Value::constant(Type::U8, how);
+        let all = [how].into_iter().chain(values).flat_map(|v| v.parts);
+        self.emit_call(name.span, func, ret, all.collect())
+    }
+
     pub(super) fn arguments(
         &mut self,
         span: Span,

@@ -12,7 +12,7 @@ let __SINES: [u16; 66] = [
     16069, 16143, 16207, 16261, 16305, 16340, 16364, 16379, 16384, 16384,
 ];
 
-// The turn that `__turn_by` made.
+// The turn that `__turn_by` made, or that of a mesh in a level.
 let mut __turned: [i32; 9] = [4096, 0, 0, 0, 4096, 0, 0, 0, 4096];
 
 // Where the picture is seen from: `camera.at`, `camera.yaw`, `camera.pitch`. The yaw is to
@@ -159,14 +159,19 @@ fn __draw_mesh(
     let place = __seen_place(at);
     if __is_out(place, __REACHES[what as u16]) { return; }
     __turn_by(yaw, pitch, roll);
+    // In quarters of a unit.
+    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
+}
+
+// Draws a mesh with the turn in `__turned`, where the camera sees its place.
+fn __show_turned(what: mesh, place: vec, tint: color, behind: u16) {
     hal::transform(
         __seen_turn(0, 0), __seen_turn(0, 1), __seen_turn(0, 2),
         __seen_turn(3, 0), __seen_turn(3, 1), __seen_turn(3, 2),
         __seen_turn(6, 0), __seen_turn(6, 1), __seen_turn(6, 2),
         place.x, place.y, place.z,
     );
-    // In quarters of a unit.
-    hal::mesh(what, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
+    hal::mesh(what, tint, behind);
 }
 
 // `space.board`: a picture that stands on a place and faces the camera.

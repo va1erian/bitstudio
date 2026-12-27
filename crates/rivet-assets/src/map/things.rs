@@ -1,4 +1,5 @@
-//! What is placed in a level: the lines `thing KIND X Y name=value ..`.
+//! What is placed in a level: the lines `thing KIND X Y name=value ..`. A `.level` of a 3D
+//! project has such lines too, with one number more; what is the same is in [`ThingSpec`].
 //!
 //! What the kinds and their values are is up to the program that uses the map,
 //! which declares them; here they are only words.
@@ -49,43 +50,25 @@ impl Life {
     }
 }
 
-/// Something placed in a level.
+/// What a thing is, whatever the level it is in: the part of its line that is about more
+/// than its place.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Thing {
+pub struct ThingSpec {
     /// What it is: the name of a function of the program.
     pub kind: String,
-    /// Pixels from the left of the level.
-    pub x: i16,
-    /// Pixels from the top of the level.
-    pub y: i16,
     /// When it is there, if not as its kind says.
     pub life: Option<Life>,
     /// Names and values, which are code. Those left out are as its kind says.
     pub values: Vec<(String, String)>,
-    /// The comments that stay with its line.
-    pub(super) note: RowNote,
 }
 
-impl Thing {
-    /// A thing of `kind`, without values of its own. Its place is brought into
-    /// 0..=[`MAX_PLACE`].
-    pub fn new(kind: impl Into<String>, x: i16, y: i16) -> Thing {
-        Thing {
+impl ThingSpec {
+    /// A thing of `kind`, without values of its own.
+    pub fn new(kind: impl Into<String>) -> ThingSpec {
+        ThingSpec {
             kind: kind.into(),
-            x: x.clamp(0, MAX_PLACE),
-            y: y.clamp(0, MAX_PLACE),
             life: None,
             values: Vec::new(),
-            note: RowNote::default(),
-        }
-    }
-
-    /// Another one like it. The comments stay with the line they were written for.
-    #[must_use]
-    pub fn copy(&self) -> Thing {
-        Thing {
-            note: RowNote::default(),
-            ..self.clone()
         }
     }
 
@@ -96,7 +79,7 @@ impl Thing {
     }
 
     /// Sets the value called `name`, or with `None` leaves it to the kind.
-    /// Returns `false` for one that a map file cannot hold.
+    /// Returns `false` for one that a level's file cannot hold.
     pub fn set_value(&mut self, name: &str, value: Option<&str>) -> bool {
         let value = value.map(str::trim).filter(|value| !value.is_empty());
         if !is_name(name) || value.is_some_and(|value| !is_value(value)) {
@@ -112,59 +95,110 @@ impl Thing {
         true
     }
 
-    /// Reads `thing KIND X Y [LIFE] name=value ..`.
-    pub(super) fn parse(number: usize, line: &str) -> Result<Thing, AssetError> {
-        let error = |message: String| Err(AssetError::at_line(number, message));
-        let words = words(line);
-        let [_, kind, x, y, rest @ ..] = words.as_slice() else {
-            return error("expected `thing KIND X Y`".into());
-        };
+    /// Reads the word before the place of a thing, and those behind it:
+    /// `[LIFE] name=value ..`.
+    ///
+    /// # Errors
+    ///
+    /// What is wrong with them, without a line.
+    pub fn parse(kind: &str, rest: &[&str]) -> Result<ThingSpec, String> {
         if !is_name(kind) {
-            return error(format!("`{}` is not the name of a kind", shown(kind)));
+            return Err(format!("`{}` is not the name of a kind", shown(kind)));
         }
-        let place = |word: &str| {
-            let place = word.parse().ok();
-            place.filter(|place| (0..=MAX_PLACE).contains(place))
-        };
-        let (Some(x), Some(y)) = (place(x), place(y)) else {
-            return error(format!("a place goes from 0 to {MAX_PLACE}, in pixels"));
-        };
-        let mut thing = Thing::new(*kind, x, y);
+        let mut spec = ThingSpec::new(kind);
         let mut rest = rest;
         if let [word, others @ ..] = rest
             && let Some(life) = Life::from_word(word)
         {
-            thing.life = Some(life);
+            spec.life = Some(life);
             rest = others;
         }
         for word in rest {
             let pair = word.split_once('=');
             let Some((name, value)) = pair.filter(|(n, v)| is_name(n) && is_value(v)) else {
-                return error(format!(
+                return Err(format!(
                     "expected `name=value`, but found `{}`",
                     shown(word)
                 ));
             };
-            if thing.value(name).is_some() {
-                return error(format!("`{}` is there twice", shown(name)));
+            if spec.value(name).is_some() {
+                return Err(format!("`{}` is there twice", shown(name)));
             }
-            thing.values.push((name.into(), value.into()));
+            spec.values.push((name.into(), value.into()));
         }
-        Ok(thing)
+        Ok(spec)
+    }
+
+    /// What stands behind the place of a thing, with the space ahead of it.
+    pub fn rest(&self) -> String {
+        let life = self.life.map(|life| format!(" {}", life.word()));
+        let values = self.values.iter();
+        let values = values.map(|(name, value)| format!(" {name}={value}"));
+        life.into_iter().chain(values).collect()
+    }
+}
+
+/// Something placed in a map.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Thing {
+    /// What it is.
+    pub spec: ThingSpec,
+    /// Pixels from the left of the level.
+    pub x: i16,
+    /// Pixels from the top of the level.
+    pub y: i16,
+    /// The comments that stay with its line.
+    pub(super) note: RowNote,
+}
+
+impl Thing {
+    /// A thing of `kind`, without values of its own. Its place is brought into
+    /// 0..=[`MAX_PLACE`].
+    pub fn new(kind: impl Into<String>, x: i16, y: i16) -> Thing {
+        Thing {
+            spec: ThingSpec::new(kind),
+            x: x.clamp(0, MAX_PLACE),
+            y: y.clamp(0, MAX_PLACE),
+            note: RowNote::default(),
+        }
+    }
+
+    /// Another one like it. The comments stay with the line they were written for.
+    #[must_use]
+    pub fn copy(&self) -> Thing {
+        Thing {
+            note: RowNote::default(),
+            ..self.clone()
+        }
+    }
+
+    /// Reads `thing KIND X Y [LIFE] name=value ..`.
+    pub(super) fn parse(number: usize, line: &str) -> Result<Thing, AssetError> {
+        let error = |message: String| AssetError::at_line(number, message);
+        let words = words(line);
+        let [_, kind, x, y, rest @ ..] = words.as_slice() else {
+            return Err(error("expected `thing KIND X Y`".into()));
+        };
+        let spec = ThingSpec::parse(kind, rest).map_err(error)?;
+        let place = |word: &str| {
+            let place = word.parse().ok();
+            place.filter(|place| (0..=MAX_PLACE).contains(place))
+        };
+        let (Some(x), Some(y)) = (place(x), place(y)) else {
+            return Err(error(format!(
+                "a place goes from 0 to {MAX_PLACE}, in pixels"
+            )));
+        };
+        let note = RowNote::default();
+        Ok(Thing { spec, x, y, note })
     }
 }
 
 impl fmt::Display for Thing {
     /// The line of the file, without its comment.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "thing {} {} {}", self.kind, self.x, self.y)?;
-        if let Some(life) = self.life {
-            write!(f, " {}", life.word())?;
-        }
-        for (name, value) in &self.values {
-            write!(f, " {name}={value}")?;
-        }
-        Ok(())
+        let Thing { spec, x, y, .. } = self;
+        write!(f, "thing {} {x} {y}{}", spec.kind, spec.rest())
     }
 }
 
@@ -182,7 +216,7 @@ pub(super) fn parse_margin(number: usize, line: &str) -> Result<u16, AssetError>
 }
 
 /// The words of a line. Space inside a `"text"` parts none.
-fn words(line: &str) -> Vec<&str> {
+pub fn words(line: &str) -> Vec<&str> {
     let mut quoted = false;
     let words = line.split(move |c: char| {
         quoted ^= c == '"';

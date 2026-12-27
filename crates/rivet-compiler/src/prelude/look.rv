@@ -1,0 +1,99 @@
+// ---- Things near the screen ----
+
+// How far beyond the screen things live.
+let mut __margin: i16 = 0;
+
+// The camera when it last looked, and whether it did.
+let mut __eye_x: i16 = 0;
+let mut __eye_y: i16 = 0;
+let mut __eye_open: bool = false;
+// The things that are neither too far left nor too far right.
+let mut __near_thing: u16 = 0;
+let mut __far_thing: u16 = 0;
+// Where the camera was when it last began to check all of them, and how many are left.
+let mut __swept_y: i16 = 0;
+let mut __sweep: u16 = 0;
+
+// `things.open`: puts the things of a level on their places.
+fn __things_open(level: map) {
+    __margin = __begin_things(level as u16) as i16;
+    __near_thing = __first_thing;
+    __far_thing = __first_thing;
+    __eye_open = false;
+}
+
+// `things.look`: the pixel of the level at the corner of the screen. Makes what comes near
+// and takes away what is far. That is spread over frames, unless the camera jumped: a
+// margin takes a camera longer.
+fn __things_look(x: i16, y: i16) {
+    if !__THINGS || __first_thing == __end_thing { return; }
+    let jumped = !__eye_open || (x - __eye_x).abs() > 32 || (y - __eye_y).abs() > 32;
+    __eye_open = true;
+    __eye_x = x;
+    __eye_y = y;
+    // First those of the place before go, so that there is room for the new ones.
+    if jumped {
+        for slot in 0..__ENTITIES { __check_slot(slot); }
+    }
+    __slide(x - __margin, x + screen.width + __margin);
+    if jumped {
+        for i in __near_thing..__far_thing { __check_thing(i); }
+        __swept_y = y;
+        __sweep = 0;
+        return;
+    }
+    // Only going up or down brings those between the columns nearer. Otherwise one in a
+    // frame is enough, for those that found no room.
+    if (y - __swept_y).abs() >= 8 {
+        __swept_y = y;
+        __sweep = __far_thing - __near_thing;
+    }
+    __check_next();
+    if __sweep > 0 {
+        __check_next();
+        __check_next();
+        __check_next();
+        __sweep = if __sweep > 4 { __sweep - 4 } else { 0 };
+    }
+    __check_next_slot();
+}
+
+fn __check_next() {
+    if __next_thing >= __far_thing || __next_thing < __near_thing { __next_thing = __near_thing; }
+    if __next_thing < __far_thing { __check_thing(__next_thing); }
+    __next_thing += 1;
+}
+
+// Finds the things between two columns, from those that were there before. Whoever comes
+// or goes is checked at once.
+fn __slide(left: i16, right: i16) {
+    while __far_thing < __end_thing && __THING_X[__far_thing] < right {
+        __check_thing(__far_thing);
+        __far_thing += 1;
+    }
+    while __far_thing > __first_thing && __THING_X[__far_thing - 1] >= right {
+        __far_thing -= 1;
+        __check_thing(__far_thing);
+    }
+    while __near_thing < __end_thing && __THING_X[__near_thing] < left {
+        __check_thing(__near_thing);
+        __near_thing += 1;
+    }
+    while __near_thing > __first_thing && __THING_X[__near_thing - 1] >= left {
+        __near_thing -= 1;
+        __check_thing(__near_thing);
+    }
+}
+
+// Whether a place on the screen is on it or not far beside it.
+fn __is_near(x: i16, y: i16) -> bool {
+    x >= -__margin && x < screen.width + __margin && y >= -__margin && y < screen.height + __margin
+}
+
+fn __place_is_near(i: u16) -> bool {
+    __is_near(__THING_X[i] - __eye_x, __THING_Y[i] - __eye_y)
+}
+
+fn __entity_is_near(e: Entity) -> bool {
+    e.has(Pos) && __is_near(e[Pos].x as i16, e[Pos].y as i16)
+}

@@ -2,7 +2,7 @@
 
 use super::{color, each_line, words};
 use crate::Error;
-use crate::mesh::WHITE;
+use crate::text::WHITE;
 
 /// A material: a colour, or a picture.
 #[derive(Clone, Debug, PartialEq, Eq)]

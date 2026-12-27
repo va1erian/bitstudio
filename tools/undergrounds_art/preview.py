@@ -133,7 +133,8 @@ def shoot(folder: pathlib.Path, target="pc") -> Image.Image:
 
 def cost(faces: list, camera: dict) -> dict:
     """What a PlayStation would take for a scene, by the table in `docs/ps1-hardware.md`: cycles of
-    the processor, and words of the list for the drawing chip. Calculated, not measured."""
+    the processor, and words of the list for the drawing chip. Calculated, not measured. All meshes here but the shadows have more
+    than 98 points, for which each face takes 40 cycles more, seen or not."""
     eye = np.array(camera["at"])
     cycles = words = seen = 0
     for one in faces:
@@ -146,7 +147,7 @@ def cost(faces: list, camera: dict) -> dict:
         cycles += {(3, False): 165, (3, True): 175, (4, False): 185, (4, True): 205}[count, one.texture is not None]
         words += 1 + count * (3 if one.texture else 2)
     points = len({tuple(np.round(corner, 3)) for one in faces for corner in one.corners})
-    return {"faces": len(faces), "seen": seen, "points": points, "cycles": cycles + points * 30, "words": words}
+    return {"faces": len(faces), "seen": seen, "points": points, "cycles": cycles + points * 35 + len(faces) * 40, "words": words}
 
 
 def room_picture(studio, name, plan, kit, light, folk, focus, texts=(), target="pc", more=(), pitch=50.0, far=18.0):

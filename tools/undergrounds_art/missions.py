@@ -9,6 +9,7 @@ keys, from the door to the job and back after the Turn; one that cannot be is a 
 import argparse
 import collections
 import dataclasses
+import itertools
 import random
 import statistics
 
@@ -16,8 +17,8 @@ WIDE, HIGH = 4, 3
 
 # Seconds that a room takes on the way in, by what it is. First guesses.
 SECONDS = {"fight": 55, "crossing": 40, "riddle": 70, "store": 25, "hearth": 20, "guest": 45, "stairs": 15, "door": 20, "job": 170}
-# What the rooms of a mission are, beside its door, stairs, key rooms and job.
-BAG = ["fight", "crossing", "riddle", "fight", "store", "crossing", "fight", "hearth", "guest"]
+# What the rooms of two floors are, beside doors, stairs, the job and one hearth on each floor.
+BAG = ["fight"] * 4 + ["crossing"] * 3 + ["riddle"] * 2 + ["store"]
 # Seconds that a room takes on the way out, and what the job makes of it.
 BACK, SLOW = 24, {"fetch": 1.3, "find": 1.2, "quiet": 1.0, "chart": 0.9, "mend": 1.0, "bring": 1.0, "catch": 1.3, "guide": 1.2}
 # Minutes between missions: the desk before, the reckoning after.
@@ -40,6 +41,8 @@ class Storey:
     lock: Edge | None = None
     key: tuple | None = None
     fallen: set = dataclasses.field(default_factory=set)
+    # The ways that are open after the Turn, which opens the lock as well.
+    after: set = dataclasses.field(default_factory=set)
     # The way through it before the Turn and after.
     inward: list = dataclasses.field(default_factory=list)
     outward: list = dataclasses.field(default_factory=list)
@@ -79,6 +82,12 @@ def search(start, goal, ways):
     return None
 
 
+def joined(rooms, ways) -> bool:
+    """Whether one gets from each of the rooms to each other."""
+    first, *others = rooms
+    return all(search(first, at, ways) for at in others)
+
+
 def storey(dice, start, rooms) -> Storey | None:
     path = walk(dice, start, dice.randint(5, 6))
     if path is None:
@@ -112,7 +121,8 @@ def storey(dice, start, rooms) -> Storey | None:
 
 def turn(dice, made: Storey) -> bool:
     """After the job, ways that one came by fall shut, and all shutters open. The way out has to
-    be another one, and neither short nor long."""
+    be another one, and neither short nor long, and no room may be cut off: one can stand in any of
+    them when it happens, after a fall or with a thing to bring."""
     locked = made.ways - {made.lock}
     to_key = search(made.entry, made.key, locked)
     onward = search(made.key, made.end, made.ways)
@@ -127,50 +137,61 @@ def turn(dice, made: Storey) -> bool:
     after |= set(walls[:2])
     path_ways = [Edge(pair) for pair in zip(made.path, made.path[1:])]
     best = None
-    for one in path_ways:
-        for other in path_ways:
-            way = search(made.end, made.entry, after - {one, other})
-            if way is None or not 3 <= len(way) <= 7:
-                continue
-            fresh = sum(Edge(pair) not in made.ways for pair in zip(way, way[1:]))
-            if best is None or fresh > best[0]:
-                best = (fresh, {one, other}, way)
+    for one, other in itertools.combinations(path_ways, 2):
+        left = after - {one, other}
+        way = search(made.end, made.entry, left)
+        if way is None or not 3 <= len(way) <= 7 or not joined(made.kinds, left):
+            continue
+        fresh = sum(Edge(pair) not in made.ways for pair in zip(way, way[1:]))
+        if best is None or fresh > best[0]:
+            best = (fresh, {one, other}, way)
     if best is None or best[0] == 0:
         return False
     _, made.fallen, made.outward = best
+    made.after = after - made.fallen
     return True
 
 
-def mission(dice, storeys=2, rooms=8) -> list[Storey]:
+def mission(dice, storeys=2, rooms=8, guest=False) -> list[Storey]:
     """The floors of a mission. Each begins where the stairs of the last one end."""
     while True:
         made, start = [], (dice.randrange(WIDE), 0)
         for _ in range(storeys):
-            floor = next((one for one in (storey(dice, start, rooms) for _ in range(60)) if one), None)
+            floor = next((one for one in (storey(dice, start, rooms) for _ in range(200)) if one), None)
             if floor is None:
                 break
             made.append(floor)
             start = floor.end
         if len(made) == storeys:
-            furnish(dice, made)
+            furnish(dice, made, guest)
             return made
 
 
-def furnish(dice, floors):
-    """Says what each room is, from a bag, so that no kind is missing or comes too often."""
-    bag = []
+def furnish(dice, floors, guest) -> None:
+    """Says what each room is: a hearth on each floor, and the rest from a bag, so that no kind is
+    missing. It is shuffled until a key lies in a riddle, and no kind comes three times in a row."""
     for number, floor in enumerate(floors):
-        last = number == len(floors) - 1
-        for at in floor.kinds:
-            if at == floor.entry:
-                floor.kinds[at] = "door" if number == 0 else "stairs"
-            elif at == floor.end:
-                floor.kinds[at] = "job" if last else "stairs"
-            else:
-                bag = bag or dice.sample(BAG, len(BAG))
-                kind = bag.pop()
-                # A key wants something done for it.
-                floor.kinds[at] = "riddle" if at == floor.key and kind in ("hearth", "store") else kind
+        floor.kinds[floor.entry] = "stairs" if number else "door"
+        floor.kinds[floor.end] = "stairs" if number < len(floors) - 1 else "job"
+    inner = [[at for at in floor.kinds if at not in (floor.entry, floor.end)] for floor in floors]
+    while True:
+        need, bag = sum(len(rooms) - 1 for rooms in inner), []
+        while len(bag) < need:
+            bag += dice.sample(BAG, len(BAG))
+        bag = bag[:need]
+        if guest:
+            bag[bag.index("fight")] = "guest"
+        dice.shuffle(bag)
+        for floor, rooms in zip(floors, inner):
+            hearth = dice.choice([at for at in rooms if at != floor.key])
+            floor.kinds.update({at: "hearth" if at == hearth else bag.pop() for at in rooms})
+        if all(floor.kinds[floor.key] == "riddle" for floor in floors) and not monotonous(floors):
+            return
+
+
+def monotonous(floors) -> bool:
+    way = [floor.kinds[at] for floor in floors for at in floor.inward]
+    return any(one == two == three for one, two, three in zip(way, way[1:], way[2:]))
 
 
 def check(floors) -> None:
@@ -179,6 +200,10 @@ def check(floors) -> None:
         assert search(floor.key, floor.end, floor.ways), "no way to the end"
         assert floor.outward[0] == floor.end and floor.outward[-1] == floor.entry, "no way out"
         assert not {Edge(pair) for pair in zip(floor.outward, floor.outward[1:])} & floor.fallen, "a fallen way"
+        assert len(floor.fallen) == 2, "two ways fall shut"
+        assert joined(floor.kinds, floor.after), "a room is cut off after the Turn"
+        assert "hearth" in floor.kinds.values(), "no hearth"
+    assert any("store" in floor.kinds.values() for floor in floors), "no store"
 
 
 def minutes(floors, job, side=0.5) -> tuple:
@@ -198,27 +223,33 @@ def minutes(floors, job, side=0.5) -> tuple:
     return way_in / 60, job_time / 60, out / 60
 
 
-# The twelve contracts of the story, as `missions.md` has them: a region, a job, its floors.
-STORY = (("cellars", "fetch", 2), ("cellars", "quiet", 2), ("drowned", "find", 2), ("drowned", "chart", 2),
-         ("works", "mend", 2), ("cellars", "bring", 2), ("works", "catch", 2), ("ice", "guide", 2),
-         ("drowned", "fetch", 2), ("ice", "quiet", 2), ("works", "find", 2), ("ice", "bring", 3))
+# The twelve contracts of the story, as `missions.md` has them: a region, a job, its floors, and
+# whether somebody waits in a room of their own.
+STORY = (("cellars", "fetch", 2, False), ("cellars", "quiet", 2, True), ("drowned", "find", 2, False),
+         ("drowned", "chart", 2, True), ("works", "mend", 2, False), ("cellars", "bring", 2, True),
+         ("works", "catch", 2, False), ("ice", "guide", 2, False), ("drowned", "fetch", 2, True),
+         ("ice", "quiet", 2, True), ("works", "find", 2, True), ("ice", "bring", 3, False))
+
+# Patterns that are drawn for each region, and those that all regions share.
+OWN = {"fight": 7, "crossing": 5, "riddle": 4, "job": 2}
+SHARED = {"stairs": 4, "hearth": 4, "store": 2, "guest": 2}
 
 
-def campaign(dice, own: int, common: int) -> list[int]:
-    """How many rooms of each mission show a pattern that was seen before, with `own` patterns for each
-    region and `common` ones. Used ones go to the end of their pile."""
-    piles = {region: dice.sample(range(own), own) for region, _, _ in STORY}
-    shared, seen, again = dice.sample(range(common), common), set(), []
-    for region, _, storeys in STORY:
-        count, repeats = 0, 0
-        for floor in mission(dice, storeys):
-            count += len(floor.kinds)
-        for number in range(count):
-            pile, name = (shared, "all") if number % 4 == 3 else (piles[region], region)
-            pattern = pile.pop(0)
-            pile.append(pattern)
-            repeats += (name, pattern) in seen
-            seen.add((name, pattern))
+def campaign(dice, own: dict, turned: int) -> list[int]:
+    """How many rooms with a trick (those in `own`) of each mission show a pattern that was seen
+    before. Each pattern counts as `turned` ones: 2 if a mirrored one is new to the eye, or 1."""
+    piles, seen, again = {}, set(), []
+    for region, _, storeys, guest in STORY:
+        repeats = 0
+        for floor in mission(dice, storeys, guest=guest):
+            for kind in floor.kinds.values():
+                if kind not in own:
+                    continue
+                pile = piles.setdefault((region, kind), dice.sample(range(own[kind] * turned), own[kind] * turned))
+                pattern = pile.pop(0)
+                pile.append(pattern)
+                repeats += (region, kind, pattern) in seen
+                seen.add((region, kind, pattern))
         again.append(repeats)
     return again
 
@@ -230,8 +261,8 @@ def main() -> None:
     dice = random.Random(1)
     times, fresh, outs = collections.defaultdict(list), [], []
     for _ in range(count):
-        for _, job, storeys in STORY:
-            floors = mission(dice, storeys)
+        for _, job, storeys, guest in STORY:
+            floors = mission(dice, storeys, guest=guest)
             check(floors)
             times[job, storeys].append(minutes(floors, job))
             for floor in floors:
@@ -247,14 +278,16 @@ def main() -> None:
         spread = f"{whole[len(whole) // 10]:.0f} to {whole[len(whole) * 9 // 10]:.0f}"
         print(f"  {job:6} {storeys} floors: in {parts[0]:4.1f}  job {parts[1]:3.1f}  out {parts[2]:3.1f}  "
               f"with the office {sum(parts) + OFFICE:4.1f} minutes, 8 of 10 within {spread}")
-    story = sum(statistics.mean(sum(row) + OFFICE for row in times[job, storeys]) for _, job, storeys in STORY)
+    story = sum(statistics.mean(sum(row) + OFFICE for row in times[job, storeys]) for _, job, storeys, _ in STORY)
     print(f"the story: {story / 60:.1f} hours")
     print(f"ways out: {statistics.mean(outs):.1f} rooms a floor, {statistics.mean(fresh):.0%} of the doors new")
-    for own, common in ((12, 12), (24, 16), (36, 16), (36, 24), (48, 24)):
-        runs = [campaign(dice, own, common) for _ in range(20)]
-        by_mission = [statistics.mean(column) for column in zip(*runs)]
-        print(f"patterns {own} a region + {common}: {4 * own + common} in all, seen before in each mission: "
-              + " ".join(f"{value:.0f}" for value in by_mission))
+    for label, own in (("two fewer of each", {kind: count - 2 for kind, count in OWN.items() if kind != "job"} | {"job": 1}),
+                       ("as planned", OWN), ("half as many again", {kind: count * 3 // 2 for kind, count in OWN.items()})):
+        drawn = 4 * sum(own.values()) + sum(SHARED.values())
+        for turned in (2, 1):
+            runs = [campaign(dice, own, turned) for _ in range(40)]
+            print(f"{label}, {drawn} drawn, a mirrored one is {'new' if turned == 2 else 'known'}: "
+                  + " ".join(f"{statistics.mean(column):.1f}" for column in zip(*runs)))
 
 
 if __name__ == "__main__":

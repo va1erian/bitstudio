@@ -8,7 +8,6 @@ use super::file::read;
 use super::view::MapView;
 use crate::EditorError;
 use crate::map::Document;
-use crate::project::{changed_on_disk, write_atomic};
 
 impl<M: 'static> MapView<M> {
     /// Writes the file and tells the save hook. The failure is also shown in
@@ -19,15 +18,9 @@ impl<M: 'static> MapView<M> {
     /// whether to [`overwrite`](MapView::overwrite) or
     /// [`reload`](MapView::reload).
     pub fn save(&mut self) -> Result<(), EditorError> {
-        let changed = changed_on_disk(&self.path, &self.disk).inspect_err(|error| {
+        self.file.check().inspect_err(|error| {
             self.state.borrow_mut().message = Some(format!("Save failed: {error}"));
         })?;
-        if changed {
-            self.conflict = true;
-            let what = "another program changed the file; it was not overwritten";
-            self.state.borrow_mut().message = Some(format!("Save failed: {what}"));
-            return Err(EditorError::file(&self.path, what));
-        }
         self.overwrite()
     }
 
@@ -37,11 +30,10 @@ impl<M: 'static> MapView<M> {
             let mut state = self.state.borrow_mut();
             state.finish_drag();
             state.editor.document.end_stroke();
-            let text = state.editor.document.map().to_text().into_bytes();
-            let result = write_atomic(&self.path, &text);
+            let text = state.editor.document.map().to_text();
+            let result = self.file.write(text);
             match &result {
                 Ok(()) => {
-                    self.disk = text;
                     state.editor.document.mark_saved();
                     state.message = Some("Saved".to_string());
                 }
@@ -50,7 +42,7 @@ impl<M: 'static> MapView<M> {
             result
         };
         if result.is_ok() {
-            (self.on_saved)(&self.path);
+            self.file.tell_saved();
         }
         result
     }
@@ -58,13 +50,13 @@ impl<M: 'static> MapView<M> {
     /// Whether a save was refused since the last call because the file had
     /// changed.
     pub fn take_conflict(&mut self) -> bool {
-        std::mem::take(&mut self.conflict)
+        self.file.take_conflict()
     }
 
     /// Takes up the file as it is now, giving up the changes made here and
     /// their history. A file that cannot be read leaves everything as it was.
     pub fn reload(&mut self, ui: &Ui<M>) -> Result<(), EditorError> {
-        let outcome = read(&self.path).map(|(disk, map)| self.adopt(disk, map));
+        let outcome = read(self.file.path()).map(|(disk, map)| self.adopt(disk, map));
         if let Err(error) = &outcome {
             self.state.borrow_mut().message = Some(format!("Reload failed: {error}"));
         }
@@ -94,10 +86,11 @@ impl<M: 'static> MapView<M> {
                 return false;
             }
         }
-        let Ok((disk, map)) = read(&self.path) else {
+        let Ok((disk, map)) = read(self.file.path()) else {
             return false;
         };
-        if disk == self.disk {
+        // With changes there is nothing to do, and whoever is typing goes on.
+        if self.file.is(&disk) || self.state.borrow().editor.document.is_dirty() {
             return false;
         }
         // A number typed and not yet taken is a change like any other. A field
@@ -108,7 +101,7 @@ impl<M: 'static> MapView<M> {
         }
         // The same map written differently keeps the history.
         if map == *self.state.borrow().editor.document.map() {
-            self.disk = disk;
+            self.file.read_as(disk);
             return false;
         }
         // What is typed next must not go to whatever the fields then show.
@@ -129,7 +122,7 @@ impl<M: 'static> MapView<M> {
     /// into the old map would save over what the other program did. The view
     /// stays where it is, and so does the choice of a thing that still exists.
     fn adopt(&mut self, disk: Vec<u8>, map: Map) {
-        self.disk = disk;
+        self.file.read_as(disk);
         let mut state = self.state.borrow_mut();
         state.finish_drag();
         let state = &mut *state;
@@ -156,10 +149,7 @@ impl<M: 'static> MapView<M> {
 
 /// Where `thing`, which was at `index`, is in `map`, if it is there unchanged.
 pub(super) fn same_thing(map: &Map, index: usize, thing: &Thing) -> Option<usize> {
-    let same = |other: &Thing| {
-        (&other.kind, other.x, other.y, &other.values, other.life)
-            == (&thing.kind, thing.x, thing.y, &thing.values, thing.life)
-    };
+    let same = |other: &Thing| (&other.spec, other.x, other.y) == (&thing.spec, thing.x, thing.y);
     if map.things.get(index).is_some_and(same) {
         return Some(index);
     }

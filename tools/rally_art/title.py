@@ -3,9 +3,8 @@
 import numpy as np
 
 import inks as colors
-from space import TITLE
+from space import TILE, TITLE
 
-TILE = 8
 # The font has the fourth palette.
 PALETTES = 3
 # The light of the sky, at the top and at the hills.

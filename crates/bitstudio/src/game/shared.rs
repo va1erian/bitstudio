@@ -19,6 +19,8 @@ pub struct Frame {
     pub height: u32,
     /// `width * height` RGBA pixels.
     pub rgba: Vec<u8>,
+    /// Whether it lacks something for which the machine had no room.
+    pub left_out: bool,
 }
 
 /// News from the game thread.
@@ -169,6 +171,7 @@ mod tests {
             width,
             height: 0,
             rgba: Vec::new(),
+            left_out: false,
         };
         assert!(shared.put_frame(frame(1)));
         assert!(!shared.put_frame(frame(2)));

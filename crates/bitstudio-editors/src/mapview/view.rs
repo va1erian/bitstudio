@@ -1,7 +1,7 @@
 //! [`MapView`]: the map editor as a piece of a window's layout.
 
 use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 
 use rivet_assets::{Map, Thing};
@@ -16,11 +16,12 @@ use xui_core::widget::{HasText, NumberField, ToggleButton};
 use super::fields::ThingMsg;
 use super::file::MapFile;
 use super::layout::{self, Handles};
-use super::pane::{Pane, Pointer};
+use super::pane::Pane;
 use super::state::{Guide, State};
 use super::status::write_status;
-use super::surface::Surface;
 use crate::map::{Camera, Tool};
+use crate::project::OpenFile;
+use crate::widgets::{Pointer, capture};
 
 /// What the map editor's widgets ask of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,9 +115,6 @@ fn level_key(key: Key) -> Option<ThingMsg> {
     })
 }
 
-/// The hook told about each save.
-pub(super) type OnSaved = Rc<dyn Fn(&Path)>;
-
 /// The map editor inside a host's window.
 ///
 /// Make one with [`MapView::new`], mount the layout it returns, call
@@ -125,13 +123,8 @@ pub(super) type OnSaved = Rc<dyn Fn(&Path)>;
 pub struct MapView<M: 'static> {
     pub(super) state: Rc<RefCell<State>>,
     pub(super) handles: Handles<M>,
-    pub(super) path: PathBuf,
+    pub(super) file: OpenFile,
     pictures: Vec<String>,
-    pub(super) on_saved: OnSaved,
-    /// The file as last read or written here.
-    pub(super) disk: Vec<u8>,
-    /// Set when a save was refused because the file had changed.
-    pub(super) conflict: bool,
     /// The map size last written into the size fields, so that typing in them
     /// is not undone by the next message.
     pub(super) sized: (u16, u16),
@@ -157,11 +150,8 @@ impl<M: 'static> MapView<M> {
         let view = MapView {
             state,
             handles,
-            path: file.path,
+            file: OpenFile::new(file.path, file.disk, on_saved),
             pictures: file.pictures,
-            on_saved: Rc::new(on_saved),
-            disk: file.disk,
-            conflict: false,
             sized: (0, 0),
             shown_things: RefCell::default(),
             shown_fields: Cell::new(0),
@@ -171,7 +161,7 @@ impl<M: 'static> MapView<M> {
 
     /// The file being edited.
     pub fn path(&self) -> &Path {
-        &self.path
+        self.file.path()
     }
 
     /// Whether the map differs from its file.
@@ -438,17 +428,4 @@ fn inside(pane: &Pane, camera: Camera, (x, y): (u16, u16)) -> Option<(i32, i32)>
     let (x, y) = (left + half, top + half);
     let (width, height) = pane.view();
     ((0..width).contains(&x) && (0..height).contains(&y)).then_some((x, y))
-}
-
-fn capture<M: 'static>(ui: &Ui<M>, surface: &Handle<Surface<M>>, pointer: Pointer) {
-    match pointer {
-        Pointer::Down { .. } => {
-            if let Some(surface) = surface.try_get() {
-                ui.focus(surface.id());
-                ui.set_capture(surface.id());
-            }
-        }
-        Pointer::Up => ui.release_capture(),
-        _ => {}
-    }
 }

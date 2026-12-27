@@ -14,7 +14,7 @@ impl<M: 'static> MapView<M> {
     pub(super) fn show_line(&mut self, line: usize, ui: &Ui<M>) {
         // A map without changes of its own shows the file the line is of.
         self.take_up_changes(ui);
-        let thing = thing_on(&self.path, line);
+        let thing = thing_on(self.file.path(), line);
         let mut state = self.state.borrow_mut();
         state.finish_drag();
         let map = state.editor.document.map();

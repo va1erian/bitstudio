@@ -8,7 +8,7 @@ use rivet_mir::{Program, Table, Target, Ty};
 
 use crate::codegen::data::MAX_TILES;
 use crate::samples::{self, Driver};
-use crate::{BuildError, Rom, asm, codegen, streams, tables};
+use crate::{BuildError, Rom, asm, codegen, line_ends, streams, tables};
 
 /// The largest cartridge without a mapper.
 const MAX_ROM: usize = 0x40_0000;
@@ -19,7 +19,7 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 12] = [
+const RUNTIME: [&str; 13] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
@@ -27,6 +27,7 @@ const RUNTIME: [&str; 12] = [
     include_str!("../runtime/canvas.s"),
     include_str!("../runtime/shapes.s"),
     include_str!("../runtime/lines.s"),
+    include_str!("../runtime/maps.s"),
     include_str!("../runtime/sprites.s"),
     include_str!("../runtime/pad.s"),
     include_str!("../runtime/math.s"),
@@ -91,6 +92,8 @@ struct Has {
     /// [`Program::saves`].
     saves: bool,
     samples: bool,
+    /// [`Program::draws_maps`].
+    maps: bool,
     /// Whether some sprites have rooms for their frames.
     streams: bool,
 }
@@ -108,6 +111,7 @@ fn select(text: &str, has: &Has) -> String {
             "; if samples" => keep = has.samples,
             "; if no samples" => keep = !has.samples,
             "; if saves" => keep = has.saves,
+            "; if maps" => keep = has.maps,
             "; if streams" => keep = has.streams,
             "; if no streams" => keep = !has.streams,
             "; end if" => keep = true,
@@ -127,6 +131,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         blanks: program.at_blank.is_some(),
         saves: program.saves(),
         samples: driver.is_some(),
+        maps: program.draws_maps(),
         streams: !program.assets.streams.is_empty(),
     };
     let mut out = String::from(line_constants(has.lines));
@@ -147,7 +152,11 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
     }
     out.push_str(&tables::source(&program.assets.instruments));
     out.push_str(generated);
-    out
+    if has.lines {
+        line_ends::keep_free(&out)
+    } else {
+        out
+    }
 }
 
 /// Puts the program of the Z80 and the samples behind the rest of the ROM, and tells

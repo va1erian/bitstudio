@@ -99,6 +99,8 @@ impl<'a> Reader<'a> {
             ranges: Vec::new(),
             score: Score::default(),
             lines: self.list(2, Reader::u16)?,
+            // Only consoles read maps by themselves.
+            maps: None,
             census: Census::default(),
             space: Space::default(),
         })

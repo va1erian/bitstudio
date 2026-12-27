@@ -6,6 +6,10 @@
 lap: it tries all buttons every 8 frames and keeps the best few hundred states. It repeats to about 3%, drives better
 than people do, and knows nothing of rivals, items and jumps.
 
+**Built in [step 1](production.md#the-order-of-work):** the buttons but for the item, the drift, the spurt, jumps, and the ground. All numbers are in
+`handling.rv`. Where they changed when somebody drove, it says so. *Modelled* marks what comes from
+[`novice.py`](../README.md#how-fast-is-it), a driver with slow hands who sees a little of the road. It is no person either.
+
 ## Buttons
 
 | Button | | |
@@ -43,7 +47,7 @@ further in. The picture shows the nose, and everything else uses the other. That
 | | |
 |---|---|
 | Begins | A and a direction, at more than 1.6 pixels a frame. The direction is fixed until the drift ends |
-| Steering | into the corner a circle of 28 pixels, nothing 39, against it 78. *Calculated,* at the speed of a drift |
+| Steering | into the corner a circle of 40 pixels, nothing 64, against it 140. *Calculated,* at the speed of a drift |
 | Speed | 92% of the top speed, so a drift that is not needed costs |
 | Ends | when A is let go, when the car is hit, or below 1.6 |
 | Pays | by how far **the road** has turned under it. After three quarters of a quarter circle sparks turn yellow: half a spurt. After most of a half circle orange: a whole one |
@@ -55,8 +59,13 @@ yellow, 107 for orange. A straight has no turn in it, so there is nothing to ear
 drift there at all, not with the choice every 4 frames, and not on ice. A corner that goes the other way takes the pay back, so a left and a right are two
 drifts and not one.
 
+**Holding A is enough for a round corner.** The first draft had circles of 28, 39 and 78 pixels. The search liked them, but a corner has 64,
+so one had to steer against each drift from beginning to end. *Modelled:* a third of the time on the grass, no whole spurt, and 40 seconds for a lap that
+takes 33 without any drift. Now the car follows the corner by itself, one steers to correct it, and the same driver takes 27.
+
 **Does it work?** *Searched* on all eight [tracks](tracks.md#the-eight-tracks): a lap with drifts is **6 to 12% faster** than one without.
-On First Furrow that is 24.7 seconds in place of 27.7, about a third of it sideways. It is what a good player has over somebody who does not
+On First Furrow, with the numbers as built, it is 24.1 seconds in place of 27.6, or 13%, and nearly half of it sideways. The other seven were searched with the
+circles of the first draft. It is what a good player has over somebody who does not
 drift, and far more than what separates the rivals.
 
 **The brake hardly matters** in round corners like today's, which is why it shares a button. It does matter in the [sharp
@@ -64,8 +73,9 @@ one](tracks.md#what-a-track-is-made-of) that two tracks have: around a half circ
 
 ## The spurt
 
-There is one reward in the game, and it always looks, sounds and works the same: 0.5 more speed for 80 frames, or 40 for
-a half one. That is 40 pixels gained, or 20: nearly two cars' lengths, enough for a pass. It does not add up. A new one begins anew.
+There is one reward in the game, and it always looks, sounds and works the same: 0.5 more speed for 120 frames, or 40 for
+a half one. That is 60 pixels gained, or 20: more than two cars' lengths, enough for a pass. It does not add up. A new one begins anew,
+but a half one does not shorten a whole one. The first draft had 80 for a whole one. *Searched:* then two short drifts through a half circle were worth as much as a long one.
 
 | From | How | |
 |---|---|---|
@@ -92,7 +102,7 @@ So a car gets over a crossing from 1.8 pixels a frame on, with its middle beyond
 - **In the air** one does not steer or drive, and touches nothing: no car, no grass, no puddle. So a jump is
   also a way over trouble.
 - **The turn is a decision.** A direction pressed anew in the air spins the car for as long as it is held, once around in 24
-  frames. Whoever lands within one heading of straight, after a whole turn, gets half a spurt. Whoever lands crooked loses a third of
+  frames. Whoever lands within 33 degrees of straight, which leaves a tenth of a second to let go in, after a whole turn, gets half a spurt. Whoever lands crooked loses a third of
   the speed. So one must wait, let go in time, and look at the car. It needs no picture, as the car has 16 headings already.
 - **Too slow is no fall.** Who does not get over a crossing lands on it, among the others.
 - **Landing on a car** flattens it. Its driver sees a shadow come, and it is the best thing one can do with a Spring.
@@ -106,14 +116,14 @@ stays on the road. The cost is in [production](production.md#time-on-a-super-nin
 
 ## The ground
 
-`SURFACE` tells for each tile what a car drives on. Today it knows road, grass and solid things. What a surface does is a row of numbers, so
+`surface` tells what a car drives on, from the number of the tile. Today it knows road, grass and solid things. What a surface does is a row of numbers, so
 a new one costs no time:
 
 | | Speed | Steering | Where |
 |---|---|---|---|
 | Road, solid | *(there)* | *(there)* | everywhere |
 | Verge, 12 pixels beside the road | down to 1.8, and a drift goes on | as on the road | everywhere |
-| Grass behind it | down to 1.2. Today it is 0.8 | *(there)* | everywhere |
+| Grass behind it | down to 1.2, in a spurt as well. Today it is 0.8 | *(there)* | everywhere |
 | Mud | down to 1.6, less in a spurt | as on the road | Meadow |
 | Gravel, in place of the verge | falls slower than on grass | as on the road | Quarry |
 | Water | 2.3 in the first lap, 1.9 in the second, 1.5 in the third. It washes off what sticks to a car | as on the road | Shore |
@@ -123,6 +133,7 @@ a new one costs no time:
 
 **A wheel on the grass is not a crash.** With today's grass a drift that ends a little too far out is over at once, and so is the speed. A beginner
 learns from that not to drift. *Searched:* the kinder grass does not make cutting a corner worth it. The best lap stays the same within the 3%.
+But a spurt has to end there. In step 1 it was stronger than the grass at first, and the search spent each one on a short cut.
 
 ## Items
 
@@ -163,6 +174,8 @@ Barn Dance's own idea, and a use for a spurt that is not speed.
 
 Today all five do the same thing at five speeds, and each looks at any given other car only **once in 144 frames**: `overtake` compares one
 pair every fourth frame, and there are 36. That is why they drive in a heap.
+
+**All of this section is built,** but for items. [What came out differently](#as-built) is at its end.
 
 **They know who is in front.** A list of the cars in the order of the race is kept up to date, by one exchange a frame. Then each rival only has to look at the
 one ahead and the one behind, and gets its turn every 12 frames.
@@ -210,6 +223,23 @@ anything else on this page.
 - **Rivals get items by the same table,** and use them on each other as well. The player is only one of five for them.
 - **The first of the grid is not always the same.** In a cup the grid is the order of the race before, turned around, with Frank
   behind it.
+
+### As built
+
+- **The numbers.** 111, 122, 117, 118, 117 and 107 of 128 on straights, and 111, 125, 120, 121, 121 and 110 in corners, in the order of the
+  table above. That is 84 to 98%, and about Soft: the first who played it called it quite challenging, and a rival at 97% leaves
+  whoever still learns to drift behind at once. Firm and Fired come [with the options](production.md#the-order-of-work).
+- **Days.** Everybody is up to 2.3% better or worse in each race. Without that the same one wins each time.
+- **Bruno is not slow in corners,** as he already loses there by running wide. Diego loses by his mistakes, one in eight corners and not one in six.
+- **Clara** has to do more than drive her line, or she is in somebody's way all the time. She lets go of the gas behind a car that is close, and
+  makes room for one beside her.
+- **Emma** has no item yet. Until [step 3](production.md#the-order-of-work) she blocks: she drives where the car behind her wants to go.
+- **Frank** gains 3% with each lap, and a spurt after a good second behind somebody.
+- **Whoever is hit bears the one behind a grudge,** and in any case Bruno, if he was one of the two. The five have different answers: Bruno goes after them, Frank does not
+  sit behind them. Emma's needs an item, and Clara keeps away from everybody anyway.
+- **Who is far ahead waits** by an eighth, and not 5%, in every race so far. The difference between the first race and the others needs saved games.
+- **They lie in corners** as in a drift, without the rules of one.
+- **Ada** drives by herself in the demonstration only, with no habit. That she takes the place of whoever the player chooses comes with the choice.
 
 ## The player's car
 

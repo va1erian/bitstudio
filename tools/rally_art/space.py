@@ -21,6 +21,7 @@ WORLD = (1024, 1024)
 # A piece of the ground on the screen, and what its grass and earth repeat after.
 CELL = 128
 TEXTURE = 64
+TILE = 8
 # Half the width of the road: room for three or four cars.
 ROAD = 28
 
@@ -28,7 +29,7 @@ ROAD = 28
 SCALE = 0.75
 
 HEADINGS = 16
-PAINTS = ("red", "blue", "yellow")
+PAINTS = ("red", "black", "white", "yellow", "violet", "blue")
 CAR_SIDE = 24
 # Where a car stands in its picture, and how far it reaches from there in any
 # heading: up, down, and to either side. `compose.py` checks it.
