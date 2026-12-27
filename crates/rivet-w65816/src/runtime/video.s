@@ -51,21 +51,22 @@ rt_stage:
 ; end if
     rep #$20
     .a16
-; Loads stage HAL0 while the picture is off. stage_data begins with the offset
-; of each stage's record: 64 colours, the number of loads, and for each load
+; Loads stage HAL0 while the picture is off. stage_data has the address and the
+; bank of each stage's record: 64 colours, the number of loads, and for each load
 ; the source's address and bank, the video memory address and the bytes.
 load_stage:
     lda.b HAL0
     asl
+    asl
     tax
     lda.l stage_data,x
-    tax
+    sta.b T1
+    lda.l stage_data+2,x
+    sta.b T2            ; only the low byte is used
     ldy #$0000
 @colour:
-    lda.l stage_data,x
+    lda [T1],y
     sta.w CGSHADOW,y
-    inx
-    inx
     iny
     iny
     cpy #128
@@ -77,10 +78,10 @@ load_stage:
     sta.w LETTERS_FROM
     stz.w LETTERS_TO
     stz.w LETTERS_LATE
-    lda.l stage_data,x
+    lda [T1],y
     sta.b T0            ; loads left
-    inx
-    inx
+    iny
+    iny
     phb
     pea #$0000
     plb
@@ -96,24 +97,28 @@ load_stage:
 @load:
     lda.b T0
     beq @loaded
-    lda.l stage_data,x
+    lda [T1],y
     sta $4302
-    lda.l stage_data+2,x
-    sta $4304           ; the high byte is overwritten next
-    lda.l stage_data+6,x
-    sta $4305
-    lda.l stage_data+4,x
+    iny
+    iny
+    lda [T1],y
+    sta $4304           ; the high byte is overwritten below
+    iny
+    iny
+    lda [T1],y
     sta $2116
+    iny
+    iny
+    lda [T1],y
+    sta $4305
+    iny
+    iny
     sep #$20
     .a8
     lda #$01
     sta $420B
     rep #$20
     .a16
-    txa
-    clc
-    adc #8
-    tax
     dec.b T0
     bra @load
 @loaded:
