@@ -4,7 +4,6 @@ use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Arm, Block, Expr, Pattern, TypeRef};
 
-use super::operator::adapts;
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
@@ -46,11 +45,11 @@ fn number(branch: &Checked<Branch>) -> Option<Type> {
     ty.is_number().then_some(ty)
 }
 
-fn block_adapts(block: &Block) -> bool {
-    block.tail.as_ref().is_some_and(|tail| adapts(tail))
-}
-
 impl<'a> Lowerer<'_, 'a> {
+    fn block_adapts(&mut self, block: &'a Block) -> bool {
+        block.tail.as_ref().is_some_and(|tail| self.adapts(tail))
+    }
+
     fn reach(&mut self, expr: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
         match goal {
             Goal::Want(want) => self.expr(expr, want),
@@ -114,7 +113,7 @@ impl<'a> Lowerer<'_, 'a> {
             return self.if_only(condition?, yes?);
         };
         // The branch that is only a number takes the type of the other.
-        let (yes, no) = if goal.is_open() && block_adapts(then) {
+        let (yes, no) = if goal.is_open() && self.block_adapts(then) {
             let no = self.branch(other.span, |l| l.else_branch(other, goal));
             let hint = number(&no);
             (self.branch(then.span, |l| l.block(then, goal.or(hint))), no)
@@ -217,7 +216,7 @@ impl<'a> Lowerer<'_, 'a> {
         let (plain, telling): (Vec<_>, Vec<_>) = arms
             .iter()
             .enumerate()
-            .partition(|(_, arm)| goal.is_open() && adapts(&arm.body));
+            .partition(|(_, arm)| goal.is_open() && self.adapts(&arm.body));
         let mut hint = None;
         let mut branches = Vec::new();
         for (index, arm) in telling.into_iter().chain(plain) {

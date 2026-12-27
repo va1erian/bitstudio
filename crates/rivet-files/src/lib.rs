@@ -1,5 +1,5 @@
 //! Saving a file whole or not at all: the one way the tools write what a person
-//! would miss, such as sources, maps, pictures and saved games.
+//! would miss, such as sources, maps, pictures, saved games and settings.
 
 use std::fs::{self, File, Permissions};
 use std::io::{self, Write};

@@ -94,12 +94,23 @@ impl App {
             synthetic,
         };
         match self.keyboard.stroke(stroke) {
-            Some(Command::Quit) => event_loop.exit(),
+            Some(Command::Quit) => self.quit(event_loop),
             Some(Command::Reset) => self.game.reset(),
             Some(Command::ToggleCrt) => self.look.crt = !self.look.crt,
             Some(Command::ToggleWhole) => self.look.whole = !self.look.whole,
             Some(Command::ToggleFullscreen) => self.toggle_fullscreen(),
             None => {}
+        }
+    }
+
+    /// Closes the window, unless there is something left to say.
+    fn quit(&mut self, event_loop: &ActiveEventLoop) {
+        if self.game.leave() {
+            event_loop.exit();
+        } else if let Some(window) = &self.window {
+            // It may have been closed from the task bar, out of sight.
+            window.set_minimized(false);
+            window.request_redraw();
         }
     }
 
@@ -159,7 +170,7 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => self.quit(event_loop),
             WindowEvent::Focused(false) => self.keyboard.unfocus(),
             WindowEvent::KeyboardInput {
                 event,
@@ -174,7 +185,8 @@ impl ApplicationHandler for App {
     /// The last call on every system: on macOS, Command+Q ends the process without
     /// returning from the event loop (winit's `macos/menu.rs` sends `terminate:`).
     fn exiting(&mut self, _: &ActiveEventLoop) {
-        self.game.close();
+        // Too late for a screen: a failure has been printed.
+        let _ = self.game.close();
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {

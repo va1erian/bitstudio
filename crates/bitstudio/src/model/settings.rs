@@ -149,7 +149,8 @@ impl SettingsStore {
         (settings, Some(message))
     }
 
-    /// Writes the settings, creating the folder.
+    /// Writes the settings, creating the folder. The file is replaced whole, so
+    /// that a crash leaves the old settings and never a part of the new ones.
     ///
     /// # Errors
     ///
@@ -162,7 +163,7 @@ impl SettingsStore {
             std::fs::create_dir_all(folder)?;
         }
         let text = toml::to_string(settings).map_err(io::Error::other)?;
-        std::fs::write(path, text)
+        rivet_files::replace(path, text.as_bytes())
     }
 }
 
@@ -187,6 +188,25 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn saving_never_writes_into_the_old_file() {
+        let folder = crate::testing::TempFolder::new("settings-whole");
+        let file = folder.path().join("settings.toml");
+        let store = SettingsStore::at(&file);
+        store.save(&Settings::default()).unwrap();
+        let old = std::fs::read_to_string(&file).unwrap();
+        // Another name for the same file shows what becomes of the old one.
+        let kept = folder.path().join("kept");
+        std::fs::hard_link(&file, &kept).unwrap();
+        let changed = Settings {
+            sound: false,
+            ..Settings::default()
+        };
+        store.save(&changed).unwrap();
+        assert_ne!(std::fs::read_to_string(&file).unwrap(), old);
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), old);
     }
 
     #[test]
