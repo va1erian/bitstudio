@@ -69,6 +69,8 @@ enum Flag {
     BellExplained, CoinsTaken, BellCast, BellHung, BellRung, FlagOnTop, RavenPlayed,
     // Whoever comes back to Mister Vail is expected.
     VailHasWon,
+    // Two sentences that are said once on a journey.
+    CitySeenDark, GalleryLit,
 }
 
 // Room for every `Flag`.
