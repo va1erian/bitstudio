@@ -1,0 +1,317 @@
+// Chapter 7, its end: who sits behind the door without a lock, what she reads aloud, and what
+// becomes of every fire that was ever lent.
+//
+// Nobody here is wrong about what is owed. They are only wrong about what she waits for.
+
+let TOWER_TOP = tiles("gfx/tower_top.png");
+let TOWER_TOP_MAP = map("maps/tower_top.map");
+let EIRA = image("gfx/eira.png", 24, 32);
+// One eye of the Lender, as it opens and open.
+let EYE = image("gfx/eye.png", 16, 16);
+let AT_THE_TOP = stage(TOWER_TOP, HEROES, EIRA, VAIL, EYE, EFFECTS);
+
+// How far they have got: she has the notebook, and what the party has looked at while she reads.
+// There is no way back to a crystal from here, so it need not be saved.
+struct Visit { reads: bool, seen: [bool; 3] }
+let mut visit = Visit {};
+
+fn enter_top() {
+    stop_music();
+    silent = true;
+    if chapter == 9 { before_eira(); return; }
+    visit.reads = false;
+    for i in 0..3 { visit.seen[i] = false; }
+    wait(70);
+    say("A girl sits on the floor, and holds a hand that is longer than she is.");
+    say("The rest of it is as large as a house. It is grey, and it breathes.");
+    wait(70);
+    talk("Eira", "You are late.");
+    wait(40);
+    talk("Eira", "It is all right. Everybody is.");
+}
+
+// Whoever goes to her gives her the book. While she reads it there is time to look around.
+fn eira() {
+    if !visit.reads {
+        she_reads_the_notebook();
+        visit.reads = true;
+        return;
+    }
+    if !has_seen_all() {
+        say(if !visit.seen[0] { "She reads. Her own hand is white, up to the wrist. Once she looks up, at the strokes on the wall." }
+            else if !visit.seen[1] { "She reads. She does not let go of the hand, not even to turn a page. On the table lies a pen." }
+            else { "She reads. Whoever it is that she holds by the hand has not moved." });
+        return;
+    }
+    she_tells();
+    she_asks();
+    she_calls_them_back();
+    show_fires_going_out();
+    run(long_night);
+}
+
+// ---- What there is to see ----
+
+fn has_seen_all() -> bool { visit.seen[0] && visit.seen[1] && visit.seen[2] }
+
+// Marks something as seen, and says whether she tells something about it now.
+fn is_new_here(which: i16) -> bool {
+    if !visit.reads || visit.seen[which] { return false; }
+    visit.seen[which] = true;
+    true
+}
+
+fn thirty_rows() {
+    say("Strokes on the wall, in rows of ten, as high as a girl can reach. There are thirty rows.");
+    if is_new_here(0) { talk("Eira", "Those are the springs. I listened for them, every time."); after_a_look(); }
+}
+
+fn sisters_table() {
+    say("A pen lies on the table. It is a very small one.");
+    if is_new_here(1) {
+        talk("Eira", "My sister could write. They asked for seven flames, until spring, and she wrote it down, so that it would be proper.");
+        after_a_look();
+    }
+}
+
+fn the_sleeper() {
+    say("She breathes in. One waits. She breathes out.");
+    if is_new_here(2) {
+        talk("Eira", "There were seven of them, and they were freezing. They found her here, and she was warm. She did not say no.");
+        after_a_look();
+    }
+}
+
+fn after_a_look() {
+    if !has_seen_all() { return; }
+    wait(40);
+    say("Eira shuts the book, and looks at you.");
+}
+
+// ---- What is open ----
+
+// How many debts she reads one by one, before she turns the pages faster.
+let READ_ALOUD: i16 = 5;
+
+fn she_reads_the_notebook() {
+    talk("Eira", "It is a long way up here. May I see your book?");
+    say("Bran gives it to her. The letter from Emberfall lies on top.");
+    say("She puts the letter aside, face up, and turns the first page.");
+    wait(40);
+    let count = read_open_debts();
+    if count == 0 && !owes(Debt::LightForOona) {
+        talk("Eira", "Everything is crossed out. I have never seen that. I am glad that I have.");
+    }
+    if owes(Debt::LightForOona) {
+        wait(30);
+        talk("Eira", "One flame. Lent to Oona.");
+        wait(30);
+        talk("Eira", "It went out.");
+        talk("Bran", "Yes.");
+        talk("Eira", "Yes. They do.");
+    }
+    she_reads_the_receipts();
+    wait(50);
+    talk("Eira", "Spring was busy.");
+    wait(70);
+    talk("Eira", "I know.");
+    wait(70);
+    say("Then she turns back to the first page. She wants to read all of it, and there is time to look around.");
+}
+
+// What nobody can have paid before they come to her: a bell and a throw, both from her own street.
+fn is_from_hearthrow(debt: i16) -> bool { debt == Debt::Bell as i16 || debt == Debt::Throw as i16 }
+
+// Reads what is open, but for Oona's flame, which comes last. Says how much it was.
+fn read_open_debts() -> i16 {
+    let mut count = 0;
+    for i in 0..DEBTS as i16 {
+        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 || is_from_hearthrow(i) { continue; }
+        count += 1;
+        if count <= READ_ALOUD { read_debt(i); }
+    }
+    if count > READ_ALOUD {
+        open_box();
+        write("It goes on over the page. She reads all of it, to the end. There are ");
+        write_number((count - READ_ALOUD) as i32);
+        write(" more.");
+        read_on();
+        close_box();
+    }
+    count
+}
+
+fn read_debt(debt: i16) {
+    open_box();
+    write("Eira: ");
+    write(DEBT_LINES[debt]);
+    write(" ");
+    write(DEBT_NOTES[debt]);
+    read_on();
+    close_box();
+}
+
+fn she_reads_the_receipts() {
+    if receipts == 0 {
+        talk("Eira", "My Collectors have met you on the road. They write that you had nothing to spare. Most people write that, too.");
+        return;
+    }
+    open_box();
+    write("Eira: And these are receipts. ");
+    write_number(receipts as i32);
+    write(if receipts == 1 { " ember, in good order. " } else { " embers, in good order. " });
+    write("They came home and told me. I did not believe them.");
+    read_on();
+    close_box();
+}
+
+// ---- Her own story ----
+
+fn she_tells() {
+    talk("Eira", "Somebody had to stay, as a pledge. I was twelve. I held her hand, so that she would not be alone.");
+    wait(50);
+    talk("Eira", "Then it was spring. Later others came, with one ember in a pot. They had asked at six doors. They are the Pale Hand now, and always polite.");
+    wait(80);
+    talk("Eira", "She has never said a word. She is so cold. I think that she is waiting for her fire. So I have sent for it.");
+    wait(50);
+}
+
+// ---- The question ----
+
+fn she_asks() {
+    talk("Eira", "One was too small to see. The others are here. Only one is missing, and it is in your sword.");
+    wait(40);
+    if ask("Have you got a light?") {
+        set(Flag::HeldOut);
+        say("Bran holds the blade out to her himself.");
+    } else {
+        say("She nods, and waits. She has time.");
+        wait(150);
+        say("The letter lies on the table. It can be read from both sides.");
+        wait(90);
+    }
+    screen.fade(11);
+    play(MISS);
+    wait(50);
+    say("The blade gets dark in his hand. Its city has been asked to pay, like the others.");
+    talk("Eira", "Thank you.");
+    let him = person(VAIL, 0, 11, 16, Dir::Up, none);
+    talk("Eira", "Vail, write them a receipt.");
+    walk(him, Dir::Up, 3);
+    him[Walk].dir = Dir::Left;
+    say("Mister Vail writes. It takes him longer than usual.");
+    talk("Eira", "And this is yours. We never had another one.");
+    say("She gives Bran the letter back.");
+    wait(40);
+}
+
+// ---- What she does with them ----
+
+let FLAMES: i16 = 6;
+// How many frames a flame flies, and how many there are from one to the next.
+let FLIGHT_FRAMES: i16 = 90;
+let FLIGHT_GAP: i16 = 26;
+// Where they come in, and where the Lender's heart is, in pixels of the area.
+let FLAMES_X: i16 = 152;
+let FLAMES_Y: i16 = 264;
+let HEART_X: i16 = 168;
+let HEART_Y: i16 = 96;
+
+// `time` counts from the first flame on. `eye` is a frame of `EYE`, or -1 while it is shut.
+struct Waking { on: bool, time: i16, eye: i16 = -1 }
+let mut waking = Waking {};
+
+fn she_calls_them_back() {
+    talk("Eira", "They have all come back. Do you hear? You can wake up now.");
+    waking.time = 0;
+    waking.eye = -1;
+    waking.on = true;
+    for i in 0..FLAMES * FLIGHT_GAP + FLIGHT_FRAMES {
+        waking.time += 1;
+        if i % FLIGHT_GAP == 0 && i / FLIGHT_GAP < FLAMES { play(FLAME); }
+        wait(1);
+    }
+    wait(60);
+    waking.eye = 0;
+    wait(12);
+    waking.eye = 1;
+    wait(100);
+    say("One eye opens.");
+    wait(60);
+    it_is_not_enough();
+}
+
+fn it_is_not_enough() {
+    say("In one of the seven lanterns there was nothing.");
+    play(QUAKE);
+    shake(60);
+    say("She is awake. She is cold. She does not know where she is.");
+    talk("Eira", "I am here. I am here. It is only...");
+    // Like water into sand.
+    for light in 0..10 {
+        screen.fade((10 - light) as u8);
+        wait(14);
+    }
+    dark = true;
+    screen.fade(0);
+    say("The light of six cities goes into her like water into sand.");
+    waking.on = false;
+}
+
+// What is drawn first is in front.
+system draw_waking if waking.on && view == View::Explore && here == Area::TowerTop {
+    if waking.eye >= 0 { screen.draw(EYE, waking.eye as u8, EYE_X - camera.x - screen_shift, EYE_Y - camera.y, 0); }
+    for i in 0..FLAMES {
+        let time = waking.time - i * FLIGHT_GAP;
+        if time <= 0 || time >= FLIGHT_FRAMES { continue; }
+        let from = FLAMES_X + (i % 3 - 1) * 24;
+        let x = from + (HEART_X - from) * time / FLIGHT_FRAMES;
+        let y = FLAMES_Y + (HEART_Y - FLAMES_Y) * time / FLIGHT_FRAMES;
+        screen.draw(EFFECTS, (screen.ticks >> 3) as u8 % 3, x - 8 - camera.x, y - 8 - camera.y, 0);
+    }
+}
+
+// Where the eye is in the picture of the area.
+let EYE_X: i16 = 91;
+let EYE_Y: i16 = 104;
+
+// ---- Every fire ----
+
+// The fires of the world on its map, from the north to the south: cities, farms, a camp, a
+// lighthouse, a boat. That of Emberfall is the last. The smallest of all is not among them.
+let FIRES: i16 = 16;
+let FIRE_X: [i16; 16] = [164, 212, 236, 206, 254, 246, 104, 230, 262, 126, 258, 98, 244, 226, 66, 72];
+let FIRE_Y: [i16; 16] = [24, 52, 60, 88, 78, 102, 96, 114, 118, 124, 132, 146, 150, 160, 190, 114];
+
+// How many of them have gone out, or -1 while the map shows no fires.
+let mut fires_gone: i16 = -1;
+
+// The picture that the whole chapter leads to. It stays for as long as it takes to understand it.
+fn show_fires_going_out() {
+    unroll();
+    for i in 0..CITIES { chart.hearth[i] = Hearth::Unknown; }
+    fires_gone = 0;
+    fade_in();
+    wait(120);
+    for i in 0..FIRES - 1 {
+        fires_gone = i + 1;
+        play(FAR_SWEEP);
+        // The first ones slowly, so that one sees it; and then it runs south.
+        wait(if i < 3 { 50 } else { 24 });
+    }
+    // It holds out for a moment.
+    wait(150);
+    fires_gone = FIRES;
+    play(MISS);
+    wait(300);
+    end_chart();
+    fires_gone = -1;
+    wait(90);
+}
+
+system draw_fires if view == View::Atlas && fires_gone >= 0 {
+    let time = screen.ticks;
+    for i in fires_gone..FIRES {
+        pin(PINS, (time >> 3 & 1) as u8, FIRE_X[i] - 4, FIRE_Y[i] - 4);
+    }
+}

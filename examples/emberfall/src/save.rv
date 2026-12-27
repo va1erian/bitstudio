@@ -7,40 +7,42 @@
 // a hero who has not joined yet gets a point of `most_hp`, and new stats when they do.
 
 // Raise this when `record` changes: older saves are then no longer offered.
-let SAVE_VERSION: u8 = 1;
+let SAVE_VERSION: u8 = 15;
 
 // ---- The crystals ----
 
 // Where a journey can be saved. A save has only the number of its crystal, so nobody can
-// come back inside a wall. New ones go to the end, or old saves lead elsewhere.
-let CRYSTALS: i16 = 7;
-let CRYSTAL_AREA: [Area; 7] = [
-    Area::House, Area::House, Area::World, Area::Mountains, Area::Castle, Area::Cave, Area::Coast,
+// come back inside a wall; the crystal stands where the map of its area says. New
+// ones go to the end, or old saves lead elsewhere.
+let CRYSTALS: i16 = 15;
+let CRYSTAL_AREA: [Area; 15] = [
+    Area::House, Area::House, Area::GateRoad, Area::Mountains, Area::Castle, Area::Cave, Area::Lake,
+    Area::OldShrine,
+    Area::Parlour, Area::LampHouse,
+    Area::House, Area::Mine, Area::Cabin,
+    Area::Hearthrow, Area::TowerGallery,
 ];
-// Only for those in a house: the inn of the city, and that of Saltmere.
-let CRYSTAL_HOUSE: [i16; 7] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0];
-// The cell of the crystal.
-let CRYSTAL_X: [i16; 7] = [10, 10, 28, 12, 4, 29, 24];
-let CRYSTAL_Y: [i16; 7] = [8, 8, 17, 20, 25, 12, 19];
-// On which side of it the party comes back: from below, they would hide it.
-let CRYSTAL_SIDE: [i16; 7] = [-1, -1, -1, -1, -1, 1, 1];
-
+// Only for those in a house: the inns of the city, of Saltmere, of Brightholm, of Oster and of Low Harbour.
+let CRYSTAL_HOUSE: [i16; 15] = [1, HAVEN_HOUSES, 0, 0, 0, 0, 0, 0, BRIGHT_INN, 0, OSTER_INN, 0, LOW_INN, 0, 0];
 // The crystal of the journey that was saved or loaded last.
 let mut crystal: i16 = 0;
+// Those that the party has touched, one bit each.
+let mut crystals_met: i32 = 0;
 
-// The crystal of the area where the party is, or -1. None has more than one.
-fn crystal_here() -> i16 {
-    for i in 0..CRYSTALS {
-        if CRYSTAL_AREA[i] == here && (here != Area::House || CRYSTAL_HOUSE[i] == house) { return i; }
-    }
-    -1
-}
+// The crystal of the area where the party is, and where it stands before it. The thing
+// `save_crystal` of a map says so; no area has more than one.
+struct Crystal { number: i16, x: i16, y: i16, dir: Dir }
+let mut near_crystal = Crystal {};
 
 // ---- Numbers back into things ----
 
 // A number cannot be made an `Item`, so what heroes can wear is looked up here.
-let WEAPONS: [Item; 6] = [Item::Dagger, Item::Staff, Item::Sword, Item::Emberblade, Item::Axe, Item::Pike];
-let ARMORS: [Item; 4] = [Item::Tunic, Item::Mail, Item::Cloak, Item::Plate];
+let WEAPONS: [Item; 9] = [
+    Item::Dagger, Item::Staff, Item::Sword, Item::Emberblade, Item::Axe, Item::Pike, Item::Spear, Item::Sabre, Item::OldIce,
+];
+let ARMORS: [Item; 7] = [
+    Item::Tunic, Item::Mail, Item::Cloak, Item::Plate, Item::MirrorMail, Item::PilotCoat, Item::WhiteCoat,
+];
 
 fn weapon_of(number: u8) -> Item {
     for i in 0..WEAPONS.len() {
@@ -75,18 +77,33 @@ fn record() {
     for who in 0..SEATS { hero.level[who] = limited_level(save.word(hero.level[who])); }
     party.size = save.word(party.size).clamp(2, SEATS);
     party.gold = save.long(party.gold).clamp(0, MOST_GOLD);
+    record_guest();
     for who in 0..SEATS { record_hero(who); }
     // A fight looks for somebody to strike until it finds one.
     if standing() == 0 { hero.hp[0] = 1; }
     for i in 0..hero.stats.len() { hero.stats[i] = save.word(hero.stats[i]).clamp(0, MOST_STAT); }
     for i in 0..ITEMS { bag[i] = save.byte(bag[i]).min(MOST); }
-    for i in 0..flags.len() { flags[i] = save.flag(flags[i]); }
-    record_boat();
+    record_flags();
+    record_notebook();
+    crystals_met = save.long(crystals_met);
+    // One more than the seat, as mostly nobody is alone.
+    alone = save.byte((alone + 1) as u8).min(SEATS as u8) as i16 - 1;
     city.greeted = save.flag(city.greeted);
     city.warned = save.flag(city.warned);
     den.told = save.flag(den.told);
     den.won = save.word(den.won).max(0);
     den.lost = save.word(den.lost).max(0);
+    record_cast();
+}
+
+// Who does what at the ball. Whoever is left over goes to the safe.
+fn record_cast() {
+    let dances = save.byte(ball.cast[Part::Dance] as u8).min(SEATS as u8 - 1) as i16;
+    let other = save.byte(ball.cast[Part::Distract] as u8).min(SEATS as u8 - 1) as i16;
+    let distracts = if other == dances { (dances + 1) % SEATS } else { other };
+    ball.cast[Part::Dance] = dances;
+    ball.cast[Part::Distract] = distracts;
+    ball.cast[Part::Safe] = SEATS - dances - distracts;
 }
 
 // Whoever fell in a fight that the party ran from has no health, and gets none here.
@@ -100,13 +117,35 @@ fn record_hero(who: i16) {
     hero.armor[who] = armor_of(save.byte(hero.armor[who] as u8));
 }
 
-// Crystals are on land, so nobody is aboard. Only two lands have a shore for the boat.
-fn record_boat() {
-    boat.area = if save.flag(boat.area == Area::Coast) { Area::Coast } else { Area::World };
-    let sea = AREA_MAPS[boat.area];
-    boat.x = save.word(boat.x).clamp(0, sea.width / 2 - 1);
-    boat.y = save.word(boat.y).clamp(0, sea.height / 2 - 1);
-    boat.row = save.word(boat.row).clamp(0, AREA_MAPS[Area::World].height / 2 - 1);
+// Eight flags in a byte.
+fn record_flags() {
+    for first in 0..FLAGS as i16 / 8 {
+        let mut bits = 0 as u8;
+        for i in 0..8 {
+            if flags[first * 8 + i] { bits |= (1 as u8) << i as u8; }
+        }
+        bits = save.byte(bits);
+        for i in 0..8 { flags[first * 8 + i] = bits >> i as u8 & 1 != 0; }
+    }
+}
+
+// What is owed, in embers too, what is next, the spells that were taught, and the odd dice.
+fn record_notebook() {
+    embers.next = save.word(embers.next).clamp(POOL_LEAST, 1);
+    receipts = save.byte(receipts);
+    for i in 0..taught.len() { taught[i] = save.flag(taught[i]); }
+    chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
+    for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }
+    for i in 0..AIM_LETTERS {
+        let letter = save.byte(aim_letters[i]);
+        aim_letters[i] = if letter == 0 { 0 } else { letter.clamp(32, 126) };
+    }
+    // One more than the area, as there may be none.
+    aimed = save.byte((aimed + 1) as u8).min(AREAS) as i16 - 1;
+    for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
+    for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
+    for floor in 0..TOWER_FLOORS { stays[floor] = save.byte(stays[floor] as u8).min(KEEPERS as u8) as i16; }
+    for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
 }
 
 // ---- Saving and going on ----
@@ -129,7 +168,7 @@ fn recall(slot: u8) -> bool {
 
 // Takes the party to the crystal of its journey.
 fn go_on() {
+    glow = embers.next;
     house = CRYSTAL_HOUSE[crystal];
-    let side = CRYSTAL_SIDE[crystal];
-    warp(CRYSTAL_AREA[crystal], CRYSTAL_X[crystal] + side, CRYSTAL_Y[crystal], if side < 0 { Dir::Right } else { Dir::Left });
+    travel_to(CRYSTAL_AREA[crystal], BESIDE_CRYSTAL, 0, Dir::Down);
 }

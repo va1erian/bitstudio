@@ -1,6 +1,7 @@
 # Emberfall. Painted by tools/emberfall_art.
 # tiles gfx/house.png
 map 28 24
+# snap 16
 90 91 92 93 94 94 95 96 96 96 97 98 99 100 100 101 102 103 96 96 96 91 92 93 94 94 95 90
 90 104 105 106 105 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 104 105 106 105 107 123 90
 90 124 125 126 125 127 128 129 130 131 132 133 134 135 136 134 137 138 139 140 141 124 125 126 125 127 142 90
@@ -25,3 +26,36 @@ map 28 24
 90 228 17 14 15 16 17 14 15 16 83 84 85 86 85 86 87 88 17 14 15 16 17 14 15 16 251 90
 257 257 257 257 257 257 257 257 257 257 257 257 89 89 89 89 257 257 257 257 257 257 257 257 257 257 257 257
 258 258 258 258 258 258 258 258 258 258 258 258 89 89 89 89 258 258 258 258 258 258 258 258 258 258 258 258
+thing save_crystal 160 128 number=0 home=1
+thing save_crystal 160 128 number=1 home=HAVEN_HOUSES
+thing someone 96 80 look=DEN_FOLK row=2 says=haven_innkeeper home=8
+thing someone 96 80 look=DEN_FOLK row=1 says=haven_merchant home=9
+thing someone 112 128 look=DEN_FOLK row=0 says=gambler_in_the_dark home=10
+thing treasure 160 128 flag=Flag::ChestHaven2 item=Item::Dew home=10
+thing way 96 176 to=go_outside wide=2
+thing someone 96 80 look=HOUSE_FOLK row=0 says=elder home=0
+thing someone 96 80 look=HOUSE_FOLK row=1 says=innkeeper home=1
+thing someone 96 80 look=HOUSE_FOLK row=2 says=merchant home=2
+thing someone 96 80 look=DEN_FOLK row=0 says=gambler home=4
+thing someone 96 80 look=DEN_FOLK row=1 says=smith home=5
+thing finn_at_home 112 128
+thing treasure 160 128 flag=Flag::ChestHouse item=Item::Herb home=3
+thing treasure 32 128 flag=Flag::ChestDen gold=35 home=4
+thing someone 48 144 look=HOUSE_FOLK row=0 says=painter dir=Dir::Left home=1
+thing stroller 160 128 look=DEN_FOLK row=2 says=old_sailor rest=100 home=4 until=Flag::HasBoat
+thing someone 96 80 look=OSTER_HOSTS row=1 says=grell until=Flag::Relit home=23
+thing someone 112 112 look=CHIEF row=0 says=marn_at_the_pit dir=Dir::Left after=Flag::MetGrell until=Flag::MarnRides home=24
+thing bolts_cart 48 144
+thing sight 176 48 says=lift high=2 home=24
+thing sight 16 48 says=infirmary_beds wide=2 high=2 home=25
+thing someone 48 80 look=INFIRMARY_FOLK row=1 says=miner_in_bed home=25
+thing someone 48 112 look=INFIRMARY_FOLK row=1 says=miner_in_bed dir=Dir::Right home=25 until=Flag::OsterDone
+thing someone 160 112 look=INFIRMARY_FOLK row=1 says=miner_beside_the_bed dir=Dir::Left home=25 until=Flag::OsterDone
+thing someone 128 112 look=INFIRMARY_FOLK row=0 says=finn_on_the_floor dir=Dir::Left after=Flag::EngineBeaten until=Flag::FinnDressed home=25
+thing someone 96 80 look=OSTER_HOSTS row=0 says=cinder home=26
+thing save_crystal 160 128 number=10 home=26
+thing someone 96 80 look=OSTER_HOSTS row=2 says=magpie home=27
+thing someone 96 80 look=OSTER_FOLK row=1 says=ida home=28
+thing someone 112 128 look=OSTER_FOLK row=0 says=hob home=29
+thing at_rest_here 80 112 look=EIRA_EATS says=eira_at_the_inn home=1
+thing sight 144 96 says=ravens_stool home=4

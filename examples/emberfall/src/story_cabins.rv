@@ -1,0 +1,157 @@
+// The houses of Low Harbour, which are ships that lie on their backs, and who is in them.
+
+// Their numbers in `house`.
+let LOW_HOUSES: i16 = 30;
+let LOW_INN: i16 = 30;
+let LOW_SHOP: i16 = 31;
+let CORMORANTS: i16 = 32;
+
+// The cells before their doors.
+let CABIN_X: [i16; 3] = [6, 14, 29];
+let CABIN_Y: [i16; 3] = [26, 26, 26];
+
+fn door_low_inn() { into_cabin(LOW_INN); }
+fn door_low_shop() { into_cabin(LOW_SHOP); }
+fn door_cormorant() { into_cabin(CORMORANTS); }
+
+fn into_cabin(which: i16) {
+    house = which;
+    open_door();
+    warp(Area::Cabin, 6, 10, Dir::Up);
+}
+
+fn out_of_cabin() {
+    play(DOOR);
+    let door = house - LOW_HOUSES;
+    warp(Area::LowHarbour, CABIN_X[door], CABIN_Y[door], Dir::Down);
+}
+
+// Those behind these doors are at the ball, or say so.
+fn door_out_tonight() { say("Nobody opens. A card hangs on the door: We are out, and would have been so pleased."); }
+fn door_not_at_home() { say("A voice behind the door says that it is not at home. It adds that you have a very nice knock."); }
+
+// ---- The inn ----
+
+fn bilge() {
+    if is(Flag::LowSeen) && !is(Flag::LowLetter) { second_letter(); }
+    if !last_words(Folk::Bilge) { talk("Bilge", "Our beds are 30 gold. They are hammocks, but we call them beds, and they have learnt to answer."); }
+    if !ask("Stay for the night?") { return; }
+    if pay(30) {
+        rest();
+        talk("Bilge", "Good morning! You talked in your sleep. It was very well put.");
+    } else {
+        talk("Bilge", "I admire people who travel without money. From over here.");
+    }
+}
+
+// In every city there is one, and it is always there first.
+fn second_letter() {
+    set(Flag::LowLetter);
+    talk("Bilge", "One of you is Lyra! Do not say who. It is the one who has just looked at the door.");
+    say("Good white paper, and a hand for a seal. It has been here for a week.");
+    talk("Bran", "A week ago we did not know ourselves that we would come here.");
+    talk("Lyra", "Then they are well organised. For a library.");
+    say("She puts it to the others, a little deeper than the others.");
+    talk("Finn", "You could read it.");
+    talk("Lyra", "I know how fines work. They do not get smaller when one looks at them.");
+}
+
+fn low_beds() { say("A hammock with a pillow in it, and on the pillow a mint. The mint has been slept on."); }
+
+fn low_shelf() { say("Bottles with ships in them. In one of them is only a small harbour, and it is empty."); }
+
+// ---- The shop ----
+
+fn flott() {
+    if !last_words(Folk::Flott) { talk("Mrs Flott", "Oh, look who the sea has washed in! Everything here has fallen off a ship. I only stood below it."); }
+    shop(Shop::Flott);
+    talk("Mrs Flott", "Do come again! And if anybody asks, you have been wearing it for years.");
+}
+
+// ---- Cormorant ----
+
+let CORMORANT_STAKE: i16 = 60;
+// Who is right so often wins, and so who is wrong as often loses.
+let RIGHT_ENOUGH: i16 = 3;
+
+// What he says when he tells the truth, and when he does not. He is nicer when he lies.
+let PLAIN_WORDS: [text; 3] = ["That is what it is.", "Look at me. Or do not.", "I have had better."];
+let SWEET_WORDS: [text; 3] = ["What a hat that would be, if you had one!", "You have such honest hands!", "I tell that only to you, my dear!"];
+
+// A cousin of Rook's. With his dice one may lie: he throws, and says what he has.
+fn cormorant() {
+    if is(Flag::CormorantBeaten) && last_words(Folk::Cormorant) { return; }
+    if is(Flag::CormorantBeaten) {
+        talk("Cormorant", "You believe nobody any more! I am so proud. It takes most people a marriage.");
+        return;
+    }
+    talk("Cormorant", "Cousin Rook plays to twenty-one. How honest of him. In a good house one may lie.");
+    talk("Cormorant", "I throw two dice and tell you what I have. You say whether you believe it. Three times right, and you win. Three times wrong, and I do.");
+    talk("Cormorant", "Sixty gold, against my die. She is not quite straight. Neither are we.");
+    if party.gold < CORMORANT_STAKE as i32 { talk("Cormorant", "But you are saving! How sensible. How dull."); return; }
+    if ask("Play for 60 gold?") && pay(CORMORANT_STAKE) { play_with_cormorant(); }
+    else { talk("Cormorant", "Another time. You have the face for it, both of them."); }
+}
+
+fn play_with_cormorant() {
+    let mut right = 0;
+    let mut wrong = 0;
+    window(LEFT, 0, TABLE_WIDE, 8);
+    while right < RIGHT_ENOUGH && wrong < RIGHT_ENOUGH {
+        label(LEFT + 1, 1, "Right");
+        tally(LEFT + 7, 1, right as i32, 1);
+        label(LEFT + 1, 1 + LINE, "Wrong");
+        tally(LEFT + 7, 1 + LINE, wrong as i32, 1);
+        if believes_rightly() { right += 1; } else { wrong += 1; }
+    }
+    close(LEFT, 0, TABLE_WIDE, 8);
+    if right < RIGHT_ENOUGH {
+        play(CANCEL);
+        talk("Cormorant", "You have such trust in people! Never lose it. I live on it. Listen to how I say things, and not to what.");
+        return;
+    }
+    set(Flag::CormorantBeaten);
+    party.gold += CORMORANT_STAKE as i32 * 2;
+    play(LEVEL_UP);
+    talk("Cormorant", "How did you... I was too kind, was I? It always goes wrong when I am kind. Your gold, and the die. She shows a one or a six. In between there is only bother.");
+    give_die(Die::Loaded);
+}
+
+// One throw, which he covers with his hat. Says whether the player was right about it.
+fn believes_rightly() -> bool {
+    let first = dice(1, 6);
+    let second = dice(1, 6);
+    let lies = random(2) == 0;
+    let x = LEFT + 14;
+    play(DICE);
+    for turn in 0..6 {
+        draw_die(x, 2, dice(1, 6));
+        draw_die(x + 2, 2, dice(1, 6));
+        wait(4);
+    }
+    draw_die(x, 2, 0);
+    draw_die(x + 2, 2, 0);
+    let says = if lies { another_sum(first + second) } else { first + second };
+    open_box();
+    write("Cormorant: ");
+    write_number(says as i32);
+    write(". ");
+    write(if lies { SWEET_WORDS[random(3)] } else { PLAIN_WORDS[random(3)] });
+    write(" Do you believe it?");
+    let believed = yes_or_no();
+    close_box();
+    draw_die(x, 2, first);
+    draw_die(x + 2, 2, second);
+    let right = believed != lies;
+    play(if right { CHEST } else { MISS });
+    say(if right { "You were right." } else if lies { "He lied, and beams at you." } else { "It was true. He looks hurt." });
+    right
+}
+
+// A sum that is not the one he has: up to five more, or as many less.
+fn another_sum(sum: i16) -> i16 {
+    let other = sum + 1 + random(5) as i16;
+    if other > 12 { other - 11 } else { other }
+}
+
+fn low_barrel() { say("Pickled something. It looks back."); }

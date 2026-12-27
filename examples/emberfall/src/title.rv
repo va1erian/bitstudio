@@ -1,0 +1,105 @@
+// The title: the name of the game catches fire over a volcano, and embers rise through the night.
+
+let LOGO_WIDE: i16 = 28;
+let LOGO_HIGH: i16 = 7;
+let LOGO_Y: i16 = 2;
+// The ranger, the knight and the mage from behind.
+let TITLE_LOOKS: [u8; 3] = [9, 2, 16];
+
+// How many frames the title has been seen, and up to which column its name burns. All that
+// moves goes by this clock and not by chance, so every machine shows the same.
+struct Blaze { on: bool, time: i16, edge: i16 }
+let mut blaze = Blaze {};
+
+// Whether the player goes on with a saved journey, which is then loaded.
+fn title() -> bool {
+    screen.fade(0);
+    front.clear();
+    show_scene(Scene::Title);
+    for i in 0..3 { spawn(Pos { x: (LEFT * 8 + 64 + i * 26) as fix, y: 143.0 }, Sprite { image: HEROES, frame: TITLE_LOOKS[i] }, Fighter { seat: -1 }); }
+    play_music(TITLE_SONG);
+    let saved = any_journey();
+    blaze.on = true;
+    blaze.time = 0;
+    blaze.edge = 0;
+    fade_in();
+    light_the_name();
+    if !saved {
+        window(LEFT + 6, 22, 20, 6);
+        centred(25, "Made with Rivet");
+    }
+    let loaded = saved && choose_journey();
+    if !saved { press_start(); }
+    fade_out();
+    blaze.on = false;
+    for (e: Entity, Fighter) { e.despawn(); }
+    front.clear();
+    loaded
+}
+
+// The fire runs from the first letter to the last. Whoever is in a hurry sees all at once.
+fn light_the_name() {
+    let mut seen = hurried(24);
+    play(FLAME);
+    for x in 0..LOGO_WIDE {
+        for y in 0..LOGO_HIGH { front.put(LEFT + 2 + x, LOGO_Y + y, LOGO.at(y * LOGO_WIDE + x)); }
+        blaze.edge = x + 1;
+        if !seen { seen = hurried(2) || pad.pressed.start; }
+    }
+    blaze.edge = 0;
+    play(QUAKE);
+    for i in 0..10 {
+        back.scroll(0, if i & 2 == 0 { 1 } else { -1 });
+        wait(1);
+    }
+    back.scroll(0, 0);
+}
+
+fn press_start() {
+    let mut time = 0 as u16;
+    while !pad.pressed.start && !pad.pressed.a {
+        if time & 63 == 0 { centred(23, "Press Start"); }
+        if time & 63 == 40 { paper(LEFT + 10, 23, 12, 1); }
+        time += 1;
+        wait(1);
+    }
+    play(ACCEPT);
+}
+
+// ---- What is in the air ----
+
+// Where each ember rises, how fast in eighths of a pixel, and how far along it is at first.
+let AIR: i16 = 10;
+let AIR_X: [i16; 10] = [12, 40, 71, 98, 126, 151, 175, 201, 228, 246];
+let AIR_SPEED: [i16; 10] = [5, 8, 6, 9, 5, 7, 10, 6, 8, 5];
+let AIR_START: [i16; 10] = [30, 190, 110, 10, 150, 70, 210, 130, 50, 170];
+// The mouth of the volcano.
+let MOUTH_X: i16 = LEFT * 8 + 138;
+let MOUTH_Y: i16 = 82;
+let STONES: i16 = 4;
+let STONE_FRAMES: i16 = 48;
+
+system burn_title if blaze.on {
+    blaze.time += 1;
+    let time = blaze.time;
+    if blaze.edge > 0 { draw_edge(time); }
+    for i in 0..AIR {
+        // The picture is 224 lines high, and an ember comes in from below it.
+        let height = ((time as i32 * AIR_SPEED[i] as i32 >> 3) as i16 + AIR_START[i]) % 240;
+        let sway = (sin((time + i * 40) as u8) * 6.0) as i16;
+        screen.draw(EFFECTS, SPARK, LEFT * 8 + AIR_X[i] + sway - 8, 224 - height, 0);
+    }
+    // It throws up a few sparks, which fall back in an arc.
+    for i in 0..STONES {
+        let age = (time + i * 13) % STONE_FRAMES;
+        let across = (i * 2 - 3) * age / 6;
+        let up = age * 2 - age * age / 20;
+        screen.draw(EFFECTS, SPARK, MOUTH_X + across - 8, MOUTH_Y - up - 8, 0);
+    }
+}
+
+// Three flames where the name catches fire.
+fn draw_edge(time: i16) {
+    let x = (LEFT + 2 + blaze.edge) * 8 - 8;
+    for i in 0..3 { screen.draw(EFFECTS, ((time >> 2) + i) as u8 % 3, x + (i & 1) * 4, (LOGO_Y + 1) * 8 + i * 14, 0); }
+}

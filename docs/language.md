@@ -724,7 +724,26 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
-most 64.
+most 128.
+
+A recoloured copy of a sheet, such as a forest by night, is stored once on every
+machine, so it costs almost nothing. The two pictures have the same size and, for
+`image`, frames of the same size, and each colour of one stands for exactly one
+colour of the other, in the same pixels. That has to hold for the colours the
+machine can tell apart: two colours of either picture that look the same on the
+Mega Drive spoil it there. The copy also needs the same palette entries as the
+first, which it gets if they are free in its stages; give it the company the first
+has. If it cannot, it is stored like any other sheet.
+
+A sheet has one place in video memory, the same in all the stages that it is in. So a
+sheet that a full stage shares with an empty one can lie behind all the pictures of the
+full one, and the empty stage cannot draw letters into anything before the last of its
+tiles: a menu with few pictures of its own may have the least room for
+[letters](#letters-of-their-own-width) of all. `rivet size`, and the memory panel of the
+IDE, name the stage that has the least room and say how many tiles it leaves. If that is
+too few, give the stage a copy of the sheet for itself: another file with the same
+picture, under another name, that only this stage names. It takes room in the cartridge
+only once if it is stored like a recoloured copy.
 
 All frames of an `image` are in video memory, although few of them are on the screen
 together. A 4th number says how many *different* ones are, at most, and only those get

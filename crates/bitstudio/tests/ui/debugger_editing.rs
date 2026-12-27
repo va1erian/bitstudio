@@ -5,7 +5,6 @@ use crate::common::{Driver, drive};
 use crate::debugger_game::*;
 use bitstudio::game::Signal;
 use bitstudio::ui::{Cmd, DebuggerMsg, Msg};
-use std::fmt::Write;
 use std::path::Path;
 use xui::Theme;
 use xui::message::Key;
@@ -172,18 +171,9 @@ fn news_of_an_earlier_run_is_dropped() {
 
 #[test]
 fn a_breakpoint_set_during_the_build_reaches_the_game() {
-    // Long enough to build that it is still being built at the next key.
-    let mut source = "on start {\n    log(7);\n}\n".to_owned();
-    for number in 0..1500 {
-        let _ = writeln!(
-            source,
-            "fn unused{number}(a: u16) -> u16 {{ return a * 3; }}"
-        );
-    }
-    window("dbg-building", &source, |d| {
+    window("dbg-building", "on start {\n    log(7);\n}\n", |d| {
         caret_to(d, 2);
-        debug(d);
-        d.key(Key::F9, true);
+        d.at_once([Msg::Do(Cmd::Debug), Msg::Do(Cmd::ToggleBreakpoint)]);
         assert!(d.state().building, "it was built too soon");
         // `on start` runs once: only the setup can stop in it.
         wait_stop(d, 2, "(breakpoint)");

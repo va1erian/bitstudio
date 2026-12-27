@@ -2,15 +2,17 @@
 
 fn ending() {
     take(Item::Ember);
-    set(Flag::FlameBack);
     stop_music();
-    play(FLAME);
-    for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
+    show_way_home();
+    set(Flag::FlameBack);
+    kindled = true;
     warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Up);
     run(celebrate);
 }
 
 fn celebrate() {
+    stop_music();
+    colours_return();
     play_music(ENDING_SONG);
     say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
     talk("Elder", "Three hundred years more! And this time we will put a lid on it.");
@@ -31,12 +33,14 @@ fn hear_news() {
     play(CANCEL);
     talk("Messenger", "Stop! Stop the music! Is it true? You have fire?");
     walk(rider, Dir::Up, 1);
-    talk("Messenger", "I come from Saltmere, beyond the sea. Three weeks ago our flame went out. Not only the great one. Every candle. Every stove.");
+    talk("Messenger", "I come from Saltmere, beyond the sea. Last autumn our flame went out. Not only the great one. Every candle. Every stove.");
     talk("Messenger", "We strike flint, and there is no spark. We rub sticks, and get warm sticks. It is as if the world had forgotten how to burn.");
-    talk("Messenger", "Then Brightholm. Then Oster, and Low Harbour. Each of them on a night without a moon.");
+    talk("Messenger", "Then Brightholm. Then Oster. Each of them on a night without a moon.");
     say("Nobody sings any more.");
     talk("Messenger", "The king has heard me. He wants to see you, now, in the castle. He said: the ones with the ember.");
     set(Flag::NewsHeard);
+    learn(60);
+    aim("Speak with the king, in his castle. A messenger has come from beyond the sea.", Area::Castle);
     play_music(VILLAGE_SONG);
 }
 

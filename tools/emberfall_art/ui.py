@@ -61,6 +61,7 @@ def gauge(filled):
 
 
 PIPS = {
+    0: [],
     1: [(7, 7)],
     2: [(4, 4), (10, 10)],
     3: [(4, 4), (7, 7), (10, 10)],
@@ -103,12 +104,14 @@ def ui():
     row += [CURSOR, MORE, gauge(8), gauge(4), gauge(0), blank(8, 8, "paper")]
     # The corners beside the shadow, for windows with nothing to see behind them.
     row += [np.where(corner > 0, corner, INDEX["ink"]) for corner in (row[2], row[6])]
+    # What is seen through an open door.
+    row.append(blank(8, 8, "ink"))
     return np.hstack(row)
 
 
 def dice():
-    """The six sides of a die."""
-    return np.hstack([die(value) for value in range(1, 7)])
+    """The six sides of a die, and one with nothing on it."""
+    return np.hstack([die(value) for value in (*range(1, 7), 0)])
 
 
 def digits():

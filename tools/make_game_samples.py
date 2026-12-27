@@ -8,6 +8,7 @@ The games were made with MuseScore_General.sf2, whose licence is in
 levels. A Super Nintendo has 64 KiB for all recordings of a game, so the more
 a game has, the shorter they are here. Its games also start later, the more there is."""
 
+import struct
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,10 @@ TUNES_PRESSED = 5
 WINDOW = 4096
 # Samples per second, as `rivet sample` makes them.
 RATE = 32_000
+# Many voices swell and fade against each other. How loud they are is measured over this
+# part of a second, which is longer than their lowest wave.
+MANY_VOICES = ("strings", "choir", "brass")
+STEADY = 25
 
 # Preset, note, whether it goes on while held, and how loud it is, in decibels. That is
 # what the instrument of the language has whose place it takes, so songs stay balanced, or
@@ -130,6 +135,37 @@ def balance(path, wanted, pressed):
     return loudness(samples, rate)
 
 
+def loop_of(data):
+    """The first and the last sample of the part of a WAV file that repeats."""
+    at = data.index(b"smpl") + 8 + 36
+    return struct.unpack("<II", data[at + 8 : at + 16])
+
+
+def steady(path):
+    """Makes the part that repeats as loud all the way through. A Super Nintendo has only
+    room for a fifth of a second of a choir, and if that swells, a long note trembles."""
+    whole = path.read_bytes()
+    with wave.open(str(path)) as file:
+        rate, data = file.getframerate(), file.readframes(file.getnframes())
+    samples = np.frombuffer(data, "<i2") / 32768
+    first, last = loop_of(whole)
+    part = samples[first : last + 1]
+    # How loud it is around each sample. It goes round, as the part does.
+    bell = np.hanning(rate // STEADY)
+    around = np.zeros(len(part))
+    np.add.at(around, (np.arange(len(bell)) - len(bell) // 2) % len(part), bell / bell.sum())
+    power = np.fft.irfft(np.fft.rfft(part**2) * np.fft.rfft(around), len(part))
+    gain = np.sqrt(power.mean() / power)
+    # Before that it comes nearer to the gain that the part begins with.
+    before = min(first, rate // 20)
+    lead = np.concatenate([np.ones(first - before), np.linspace(1, gain[0], before)])
+    out = samples.copy()
+    out[: last + 1] *= np.concatenate([lead, gain])
+    out[last + 1 :] *= gain[-1]
+    out *= min(1, PEAK / abs(out).max())
+    path.write_bytes(whole.replace(data, np.round(out * 32768).astype("<i2").tobytes(), 1))
+
+
 def record(font, preset, note, manner, seconds, out):
     """Has `rivet` write a note of the font, and returns the instrument it prints."""
     command = [RIVET, "sample", font, "--preset", preset, "--note", note, manner]
@@ -179,6 +215,8 @@ def make(font, game, name, seconds):
         if not preset.startswith("128:"):
             pressed = TUNES_PRESSED
     got = balance(out, wanted, pressed)
+    if name in MANY_VOICES:
+        steady(out)
     short = f", {wanted - got:.0f} dB too quiet" if wanted - got > 1 else ""
     return f"{game}/{name}: {out.stat().st_size / 1024:.0f} KB{release}{short}"
 

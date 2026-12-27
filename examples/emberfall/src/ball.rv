@@ -1,0 +1,286 @@
+// The ball in the house of the Harbourmaster, as a game of glances: one hero goes where guests
+// have no business, and the ushers look one way after the other. What they see is marked on the
+// floor. One may cross a glance, but not stay in it.
+//
+// What is said and done there is in `story_ball.rv`.
+
+let GAZE = tiles("gfx/gaze.png");
+let SALOON = tiles("gfx/saloon.png");
+let SALOON_MAP = map("maps/saloon.map");
+let IN_SALOON = stage(SALOON, GAZE, HEROES, BALL_GUESTS, DIE);
+
+// The rows of `BALL_GUESTS`.
+let USHER_ROW: i16 = 1;
+
+// What each hero does this evening.
+enum Part { Dance, Distract, Safe }
+
+// Nobody can save while the ball goes on, so only who has which part is kept.
+struct Ball {
+    // Who has which part.
+    cast: [i16; 3] = [0, 1, 2],
+    // How often somebody was shown out, and how often the safe has said no.
+    caught: i16, tries: i16,
+    // Whether the ushers at the stairs have stepped aside, and who left the ballroom and the
+    // door of the office.
+    stairs_open: bool, one_less: bool, office_open: bool,
+    // For how many frames the hero has stood where somebody looks.
+    doubt: i16,
+}
+let mut ball = Ball {};
+
+fn begin_ball() {
+    ball.caught = 0;
+    ball.tries = 0;
+    ball.stairs_open = false;
+    ball.one_less = false;
+    ball.office_open = false;
+    ball.doubt = 0;
+    alone = ball.cast[Part::Safe];
+}
+
+// Whether somebody still sneaks about, and the others keep the guests busy.
+fn is_sneaking() -> bool { alone >= 0 && here == Area::Saloon }
+
+// ---- The ushers ----
+
+let USHERS: i16 = 4;
+// He looks at `first` in `CLOCKWISE`, and at the next `looks` - 1 after it.
+struct Usher { number: i16, first: i16, looks: i16, turn: i16, wait: i16 }
+
+let CLOCKWISE: [Dir; 4] = [Dir::Down, Dir::Left, Dir::Up, Dir::Right];
+// How long they look one way: longer once they are tired of showing the same person out.
+let LOOK_FRAMES: i16 = 90;
+let TIRED_FRAMES: i16 = 170;
+// They do not all turn in the same frame: it looks better, and is less to do at once.
+let TURNS_APART: i16 = 17;
+let TIRED_AFTER: i16 = 3;
+// After so many times they have agreed not to see anybody.
+let BLIND_AFTER: i16 = 6;
+// The first of them stand where the guests dance. These move, and with them what they hide, so
+// those ushers look again when they have this many frames left. Every look is dear.
+let AMONG_DANCERS: i16 = 2;
+let AGAIN_FRAMES: i16 = 45;
+
+@place(near, BALL_GUESTS, 6, -4, -16)
+fn usher(x: i16, y: i16, number: i16, first: i16 = 0, looks: i16 = 2) -> Entity {
+    if number == 0 && ball.one_less && is_sneaking() { return none; }
+    let e = person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, CLOCKWISE[first & 3], usher_speaks);
+    e.add(Usher { number: number.clamp(0, USHERS - 1), first: first & 3, looks: looks.max(1), turn: 0, wait: LOOK_FRAMES - number * TURNS_APART });
+    e
+}
+
+// How far he sees, and from where on also what is beside it.
+let GAZE_LONG: i16 = 5;
+let GAZE_WIDENS: i16 = 3;
+// One cell, then another, and then three times three.
+let MOST_SEEN: i16 = 11;
+let SALOON_WIDE: i16 = 30;
+
+// The ushers who see each cell of the house, one bit each; and the cells of each usher.
+let mut seen_by: [u8; 720] = [0; 720];
+struct Glances { count: [i16; 4] = [0; 4], cells: [i16; 44] = [0; 44], old: [i16; 11] = [0; 11] }
+let mut glances = Glances {};
+
+// The cells whose marks have changed, in a ring: a few are drawn in each frame, so that nothing
+// stumbles when an usher turns. There is room for all that four of them saw and see.
+let CHANGES: i16 = 88;
+let DRAWN_AT_ONCE: i16 = 4;
+struct Changes { cells: [i16; 88] = [0; 88], first: i16, count: i16 }
+let mut changes = Changes {};
+
+fn mark_changed(cell: i16) {
+    if changes.count == CHANGES { return; }
+    changes.cells[(changes.first + changes.count) % CHANGES] = cell;
+    changes.count += 1;
+}
+
+system draw_glances if view == View::Explore && here == Area::Saloon {
+    for i in 0..DRAWN_AT_ONCE.min(changes.count) {
+        let cell = changes.cells[changes.first];
+        changes.first = if changes.first + 1 == CHANGES { 0 } else { changes.first + 1 };
+        changes.count -= 1;
+        redraw_cell(cell % SALOON_WIDE, cell / SALOON_WIDE);
+    }
+}
+
+// The bit in `seen_by` of a cell where somebody stands, only while an usher looks.
+let CROWDED: u8 = 128;
+
+fn mark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] |= CROWDED; } }
+fn unmark_crowd() { for (at: At, Person, Solid) { seen_by[at.row * SALOON_WIDE + at.column] &= 127; } }
+
+// Like `free`, but asks everybody only once for all cells of a glance.
+fn sees_through(x: i16, y: i16) -> bool { OPEN[block_at(x, y)] && seen_by[y * SALOON_WIDE + x] < CROWDED }
+
+// The tile of `GAZE` in a tile of the area, or -1.
+fn gaze_at(x: i16, y: i16) -> i16 {
+    if x < 0 || y < 0 || x >= SALOON_WIDE * 2 || y >= 48 { return -1; }
+    if seen_by[(y >> 1) * SALOON_WIDE + (x >> 1)] == 0 { -1 } else { (y & 1) * 2 + (x & 1) }
+}
+
+// Marks what is seen in a part of a row or column that has just been drawn.
+fn mark_strip(x: i16, y: i16, across: bool, count: i16) {
+    for i in 0..count {
+        let column = if across { x + i } else { x };
+        let row = if across { y } else { y + i };
+        if gaze_at(column, row) >= 0 { draw_top(column, row, map_at(column, row)); }
+    }
+}
+
+// Nobody has looked anywhere yet.
+fn close_all_eyes() {
+    for i in 0..seen_by.len() { seen_by[i] = 0; }
+    for i in 0..USHERS { glances.count[i] = 0; }
+    changes.count = 0;
+}
+
+fn add_glance(number: i16, x: i16, y: i16) {
+    glances.cells[number * MOST_SEEN + glances.count[number]] = y * SALOON_WIDE + x;
+    glances.count[number] += 1;
+}
+
+// What an usher sees from a cell. Walls, tables and other guests are in the way.
+fn look_out(number: i16, x: i16, y: i16, dir: Dir) {
+    let dx = DIR_X[dir];
+    let dy = DIR_Y[dir];
+    glances.count[number] = 0;
+    for far in 1..GAZE_LONG + 1 {
+        let ahead_x = x + dx * far;
+        let ahead_y = y + dy * far;
+        if !sees_through(ahead_x, ahead_y) { break; }
+        add_glance(number, ahead_x, ahead_y);
+        if far < GAZE_WIDENS { continue; }
+        if sees_through(ahead_x + dy, ahead_y + dx) { add_glance(number, ahead_x + dy, ahead_y + dx); }
+        if sees_through(ahead_x - dy, ahead_y - dx) { add_glance(number, ahead_x - dy, ahead_y - dx); }
+    }
+}
+
+// Lets an usher look again, and marks on the floor what has changed.
+fn glance(number: i16, x: i16, y: i16, dir: Dir) {
+    let bit = (1 as u8) << number as u8;
+    let first = number * MOST_SEEN;
+    let before = glances.count[number];
+    for i in 0..before { glances.old[i] = glances.cells[first + i]; }
+    if ball.caught >= BLIND_AFTER { glances.count[number] = 0; } else {
+        mark_crowd();
+        look_out(number, x, y, dir);
+        unmark_crowd();
+    }
+    let mut same = before == glances.count[number];
+    for i in 0..glances.count[number] { same = same && glances.old[i] == glances.cells[first + i]; }
+    if same { return; }
+    for i in 0..before {
+        seen_by[glances.old[i]] -= bit;
+        if seen_by[glances.old[i]] == 0 { mark_changed(glances.old[i]); }
+    }
+    for i in 0..glances.count[number] {
+        let cell = glances.cells[first + i];
+        if seen_by[cell] == 0 { mark_changed(cell); }
+        seen_by[cell] += bit;
+    }
+}
+
+system look_about if view == View::Explore && here == Area::Saloon && !script.running {
+    if !is_sneaking() { return; }
+    for (usher: mut Usher, walk: mut Walk, at: At) {
+        usher.wait -= 1;
+        if usher.wait <= 0 {
+            usher.wait = if ball.caught >= TIRED_AFTER { TIRED_FRAMES } else { LOOK_FRAMES };
+            usher.turn = (usher.turn + 1) % usher.looks;
+        }
+        // Whoever was spoken to has turned to the speaker, and turns back.
+        let dir = CLOCKWISE[(usher.first + usher.turn) & 3];
+        let turned = walk.dir != dir;
+        walk.dir = dir;
+        if turned || usher.wait == AGAIN_FRAMES && usher.number < AMONG_DANCERS { glance(usher.number, at.column, at.row, dir); }
+    }
+}
+
+// So long one can stand in a glance before somebody says: excuse me. Two cells take 16.
+let PATIENCE: i16 = 22;
+
+system mind_the_guests if view == View::Explore && here == Area::Saloon && !script.running {
+    if !is_sneaking() { return; }
+    if seen_by[leader[At].row * SALOON_WIDE + leader[At].column] == 0 { ball.doubt = 0; return; }
+    if ball.doubt == 0 { play(BLIP); }
+    ball.doubt += 1;
+    if ball.doubt >= PATIENCE { run(caught); }
+}
+
+// Brings the hero back in by the kitchen, which nobody ever thinks of.
+fn in_by_the_kitchen() {
+    ball.doubt = 0;
+    close_all_eyes();
+    play(DOOR);
+    warp(Area::Saloon, 26, 22, Dir::Up);
+}
+
+// ---- The dance ----
+
+// A guest who dances around a part of the floor, `wide` and `high` cells from corner to corner,
+// and hides whoever is behind them.
+struct Waltz { wide: i16, high: i16, step: i16, wait: i16 }
+
+let BEAT_FRAMES: i16 = 26;
+
+// `step` says how far along they are where the map has them: from the upper left corner, and to
+// the right at first.
+@place(always, BALL_GUESTS, (row * 6) as u8, -4, -16)
+fn dancer(x: i16, y: i16, row: i16, wide: i16 = 4, high: i16 = 3, step: i16 = 0) -> Entity {
+    let e = person(BALL_GUESTS, row, x >> 4, y >> 4, Dir::Down, dancer_speaks);
+    e.add(Waltz { wide: wide, high: high, step: step, wait: BEAT_FRAMES });
+    e
+}
+
+fn way_of_dance(step: i16, wide: i16, high: i16) -> Dir {
+    if step < wide { Dir::Right }
+    else if step < wide + high { Dir::Down }
+    else if step < wide * 2 + high { Dir::Left }
+    else { Dir::Up }
+}
+
+system dance if view == View::Explore && here == Area::Saloon && !script.running {
+    for (e: Entity, waltz: mut Waltz, walk: Walk, at: At) {
+        if walk.left > 0 { continue; }
+        if waltz.wait > 0 { waltz.wait -= 1; continue; }
+        waltz.wait = BEAT_FRAMES;
+        let dir = way_of_dance(waltz.step, waltz.wide, waltz.high);
+        let x = at.column + DIR_X[dir];
+        let y = at.row + DIR_Y[dir];
+        if !free(x, y) || x == leader[At].column && y == leader[At].row { continue; }
+        waltz.step = (waltz.step + 1) % ((waltz.wide + waltz.high) * 2);
+        begin_step(e, dir);
+    }
+}
+
+// ---- Who else is placed there ----
+
+// One of the party who keeps the guests busy, as long as nobody has the book.
+@place(near, HEROES, 0, -4, -16)
+fn friend(x: i16, y: i16, part: i16) -> Entity {
+    if !is_sneaking() { return none; }
+    place_friend(x >> 4, y >> 4, part & 1)
+}
+
+fn place_friend(x: i16, y: i16, part: i16) -> Entity {
+    let who = ball.cast[part];
+    let e = person(HEROES, 0, x, y, Dir::Down, if part == Part::Dance as i16 { friend_who_dances } else { friend_who_distracts });
+    e[Person].look = (seat_look(who) * 7) as u8;
+    e[Person].steps = 2;
+    e
+}
+
+// An usher in the doorway to the stairs, or at `aside` once somebody has said a password.
+@place(near, BALL_GUESTS, 6, -4, -16)
+fn doorkeeper(x: i16, y: i16, aside: i16) -> Entity {
+    if ball.stairs_open || !is_sneaking() { person(BALL_GUESTS, USHER_ROW, (x >> 4) + aside, (y >> 4) + 1, Dir::Down, usher_speaks) }
+    else { person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Down, password_please) }
+}
+
+// The one in the door of the office, until something happens to him.
+@place(near, BALL_GUESTS, 6, -4, -16)
+fn office_usher(x: i16, y: i16) -> Entity {
+    if ball.office_open || !is_sneaking() { return none; }
+    person(BALL_GUESTS, USHER_ROW, x >> 4, y >> 4, Dir::Right, office_is_closed)
+}

@@ -2,8 +2,10 @@
 
 mod common;
 
+use std::time::{Duration, Instant};
+
 use common::{picture, shade, solid};
-use rivet_assets::{AssetError, Packed, Packer, Picture, font};
+use rivet_assets::{AssetError, Packed, Packer, Picture, TileSetId, font};
 use rivet_mir::Target;
 
 /// Packs sheets adding up to `tiles` playfield tiles and `sprites` 16x16
@@ -202,4 +204,87 @@ fn the_font_is_a_sheet_every_target_takes() {
             assert!(pixel(i, 0)[3] == 0 || ink(i, 0), "glyph {c}");
         }
     }
+}
+
+/// Adds a tile sheet of 15 colours of its own for each name.
+fn full_sheets(packer: &mut Packer, names: &[&str]) -> Vec<TileSetId> {
+    let sheet = |(i, name): (usize, &&str)| {
+        let first = i as u32 * 12;
+        let picture = picture(120, 8, |x, _| shade(first + x / 8));
+        packer.tiles(name, &picture).unwrap()
+    };
+    names.iter().enumerate().map(sheet).collect()
+}
+
+#[test]
+fn a_stage_with_too_many_palettes_is_named_with_its_sheets_only() {
+    let mut packer = Packer::new(Target::Pc);
+    let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "e"]);
+    packer.stage("MEADOW", &sheets[..1], &[]).unwrap();
+    packer.stage("CAVE", &sheets, &[]).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(
+        message.starts_with("the graphics of stage `CAVE` need more than"),
+        "{message}"
+    );
+    assert!(message.contains("`e` (15 colours)"), "{message}");
+    let mut packer = Packer::new(Target::Pc);
+    let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "loose"]);
+    packer.stage("CAVE", &sheets[..4], &[]).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    let loose = "`loose` (15 colours, in every stage as none names it)";
+    assert!(message.contains(loose), "{message}");
+    let mut packer = Packer::new(Target::Pc);
+    let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "e", "other"]);
+    packer.stage("CAVE", &sheets[..5], &[]).unwrap();
+    packer.stage("MEADOW", &sheets[5..], &[]).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(!message.contains("other"), "{message}");
+}
+
+#[test]
+fn a_shared_sheet_in_the_way_is_named_when_each_stage_fits() {
+    // `d` gets the palette that is free next to `a`, `b` and `c`, and so does
+    // `e`; then they meet.
+    let mut packer = Packer::new(Target::Pc);
+    let s = full_sheets(&mut packer, &["a", "b", "c", "d", "e"]);
+    packer.stage("ONE", &[s[0], s[1], s[2], s[3]], &[]).unwrap();
+    packer.stage("TWO", &[s[0], s[1], s[2], s[4]], &[]).unwrap();
+    packer.stage("BOTH", &[s[3], s[4]], &[]).unwrap();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.starts_with("each stage fits"), "{message}");
+    let culprit = "`a` (15 colours) is in the way, shown in stages `ONE`, `TWO`";
+    assert!(message.contains(culprit), "{message}");
+}
+
+#[test]
+fn many_sheets_that_do_not_fit_together_are_refused_soon() {
+    // 512 sheets, each in two of 128 stages: eight a stage, two to a palette. An
+    // editor asks for the problems again after every change, so the packer must
+    // not try to do without each of the sheets in turn.
+    const STAGES: usize = 128;
+    let mut packer = Packer::new(Target::Pc);
+    let mut stages = vec![Vec::new(); STAGES];
+    for sheet in 0..STAGES * 4 {
+        let color = |x: u32| {
+            let n = (sheet as u32 * 6 + x).wrapping_mul(2_654_435) % 32_749;
+            [n, n >> 5, n >> 10].map(|part| (part % 32 * 8) as u8)
+        };
+        let picture = picture(8, 8, |x, _| {
+            let [r, g, b] = color(x % 6);
+            [r, g, b, 255]
+        });
+        let id = packer.tiles("sheet", &picture).unwrap();
+        let (n, turn) = (sheet % STAGES, sheet / STAGES);
+        stages[n].push(id);
+        stages[(n * [5, 11, 37, 77][turn] + 9) % STAGES].push(id);
+    }
+    for sheets in &stages {
+        packer.stage("STAGE", sheets, &[]).unwrap();
+    }
+    let start = Instant::now();
+    let message = packer.finish().unwrap_err().to_string();
+    assert!(message.starts_with("each stage fits"), "{message}");
+    let took = start.elapsed();
+    assert!(took < Duration::from_secs(20), "it took {took:?}");
 }

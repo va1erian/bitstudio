@@ -2,8 +2,6 @@
 // Added to the game by its test of idle entities: measures how much of a frame is left in
 // Castle, in some situations one after the other.
 
-struct Idle;
-
 // Castle as it is, only the leader, the leader and those who do nothing, the leader alone
 // again, and a frame without an area.
 let SITUATIONS: u16 = 5;
@@ -44,18 +42,19 @@ fn arrange() {
     if situation == 1 {
         for (e: Entity, At) { if e != leader { e.despawn(); } }
     } else if situation == 2 {
-        for i in 0..56 { spawn(Idle); }
+        // The game has every component that there can be; Castle never asks for this one.
+        for i in 0..56 { spawn(Campfire); }
     } else if situation == 3 {
-        for (e: Entity, Idle) { e.despawn(); }
+        for (e: Entity, Campfire) { e.despawn(); }
     } else if situation == 4 {
         view = View::Nothing;
     } else {
-        tell();
+        tell_free_turns();
     }
 }
 
 // A console has no other way to say what it found.
-fn tell() {
+fn tell_free_turns() {
     save.begin(0, 77);
     for i in 0..SITUATIONS { save.word(free_turns[i]); }
     save.end();

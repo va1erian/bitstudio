@@ -98,6 +98,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
         match self.global_symbol(name)? {
             Some(Symbol::Value(ty, value)) => Ok(Value::known_parts(ty, value)),
+            Some(Symbol::Unknown) => self.without_value(),
             Some(symbol @ (Symbol::Function(_) | Symbol::Event(_))) => {
                 self.script(span, name, symbol, want)
             }
@@ -119,6 +120,12 @@ impl<'a> Lowerer<'_, 'a> {
                 self.cx.unknown(name, span, message)
             }
         }
+    }
+
+    /// For [`Symbol::Unknown`], which was reported.
+    pub(super) fn without_value<T>(&mut self) -> Checked<T> {
+        self.refused += 1;
+        Err(Reported)
     }
 
     /// The name of a function or an event as a value: only one that takes

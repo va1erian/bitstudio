@@ -156,7 +156,7 @@ def with_roofs(study):
         for name, color in zip(("r0", "r1", "r2", "r3"), roof):
             palette[INDEX[name]] = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
         palettes.append(palette)
-        x, y, _ = village.HOUSES[number]
+        x, y, *_ = village.HOUSES[number]
         for row in range(y * 2, y * 2 + 8):
             cells = row * columns + np.arange(x * 2 - 1, x * 2 + 15)
             cells = cells[(cells // columns == row) & (study.base[cells] == 1)]

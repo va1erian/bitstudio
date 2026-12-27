@@ -141,9 +141,9 @@ def slabs(x, y, size, seed, count):
     return first, second, tone
 
 
-def rock():
-    """The top of the rock around the rooms of the cave, which gets lost in the dark."""
-    cells, x, y = swatches("cave")
+def rock(area="cave"):
+    """The top of the rock around the rooms of a cave, which gets lost in the dark."""
+    cells, x, y = swatches(area)
     rough, fine = waves(x, y, 31, 1, 2), waves(x, y, 32, 2, 4)
     room = near(cells != ROCK, x, y)
     away = np.clip(room * 2.3 - 0.3 + 0.10 * rough + 0.08 * fine, 0, 1)

@@ -8,9 +8,9 @@ S_STATE = 2             ; where that is
 S_WIDTH = 4             ; the bytes of a row of tiles
 S_HEIGHT = 6            ; the rows
 S_COST = 8              ; what a frame takes of a blank, in tiles
-S_STAGES = 10           ; four words: the stages that have the rooms, a bit each
-S_FRAMES = 18           ; the offset of a list with, for each frame, that of its source
-S_PLACES = 20           ; the address of each room in video memory
+S_STAGES = 10           ; eight words: the stages that have the rooms, a bit each
+S_FRAMES = 26           ; the offset of a list with, for each frame, that of its source
+S_PLACES = 28           ; the address of each room in video memory
 ; A source is the address and the bank of a frame's tiles, row by row.
 ;
 ; The state of a room: the frame number (STREAM_NOW) when it was last drawn, 0 for

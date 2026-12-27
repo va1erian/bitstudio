@@ -1,0 +1,263 @@
+// Chapter 7, its first half: the voyage to the north, and Hearthrow, where every light has been
+// called in and the people stand as they stopped. It is dark there, and nobody has much to say:
+// one line, and then nothing. There is no music, only somebody who sweeps.
+
+let HEARTHROW = tiles("gfx/hearthrow.png");
+// The same tiles, once the sun is on them.
+let HEARTHROW_THAWED = tiles("gfx/hearthrow_thawed.png");
+let HEARTHROW_MAP = map("maps/hearthrow.map");
+let STREET_FOLK = image("gfx/street_folk.png", 24, 32);
+let IN_HEARTHROW = stage(HEARTHROW, DARK, HEROES, STREET_FOLK, THINGS, BELL_FRAME, GLIMMER, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+// In the end nobody throws dice there, and the room is for all who have come.
+let IN_LATE_HEARTHROW = stage(HEARTHROW, DARK, HEROES, STREET_FOLK, KEEPERS_WAIT, PINS, THINGS, BELL_FRAME, CRYSTAL, CRYSTAL_FOOT, GLINT);
+let IN_THAWED_HEARTHROW = stage(HEARTHROW_THAWED, HEROES, STREET_FOLK, PINS, THINGS, BELL_FRAME, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+
+// ---- The voyage ----
+
+// Nobody steers. She stops at sea once, the first time.
+fn sail_north() {
+    let from = here;
+    if is(Flag::HearthSeen) {
+        go_north(from, 0);
+        end_chart();
+        go_ashore_in_the_north();
+        return;
+    }
+    bound_for = Harbour::Hearthrow as i16;
+    go_along(from, Area::Hearthrow, 0, 0, AT_SEA);
+    end_chart();
+    warp(Area::Deck, 11, 10, Dir::Right);
+}
+
+fn go_ashore_in_the_north() {
+    let to = Harbour::Hearthrow as i16;
+    warp(Area::Hearthrow, HARBOUR_X[to], HARBOUR_Y[to], HARBOUR_DIR[to]);
+}
+
+fn on_the_way_north() {
+    stop_music();
+    silent = true;
+    say("It has got cold. The sea makes hardly any noise. Nobody has set a course.");
+    talk("Old Tam", "When you are ready, come here to me. I could use a hand.");
+}
+
+// The rudder again. This time the right thing is to let go.
+fn let_go_of_the_rudder() {
+    talk("Old Tam", "Hold her for a moment. I mean: do not. Put your hands there, and leave her alone.");
+    let_her_steer();
+    say("She has found it by herself.");
+    talk("Old Tam", "Three hundred years, and she still knows the way.");
+    talk("Old Tam", "I shall wait at the pier. I am good at that.");
+    // From the last pier, wherever it was, she is here by now.
+    if !go_north(Area::LowHarbour, AT_SEA) { hurried(60); }
+    end_chart();
+    go_ashore_in_the_north();
+}
+
+// The part of the painting with the stain, in tiles.
+let STAIN_LEFT: i16 = 15;
+let STAIN_TOP: i16 = 1;
+let STAIN_WIDE: i16 = 14;
+let STAIN_END: i16 = 7;
+
+// The ink runs away from the rows of the painting from `row` on.
+fn clear_stain(row: i16) {
+    if row < STAIN_END { copy_painting(ATLAS_CLEAN_MAP, STAIN_LEFT, row, STAIN_WIDE, STAIN_END - row); }
+}
+
+// Straight north from the step `first` on, and into the stain. Says whether the player has seen
+// enough.
+fn go_north(from: Area, first: i16) -> bool {
+    let was_there = is(Flag::HearthSeen);
+    let half = STEPS - 6;
+    let mut seen = go_along(from, Area::Hearthrow, 0, first, half);
+    for step in half + 1..STEPS + 1 {
+        sail_a_step(from, Area::Hearthrow, 0, step);
+        if !was_there { clear_stain(STAIN_END - (step - half)); }
+        if !seen { seen = hurried(STEP_FRAMES * 3); }
+    }
+    seen
+}
+
+// ---- Coming ----
+
+fn enter_hearthrow() {
+    if is_time_for_the_fleet() { run(they_stand_at_the_table); return; }
+    if is(Flag::HearthSeen) { return; }
+    set(Flag::HearthSeen);
+    chapter = 7;
+    wait(60);
+    say("There is no wind here. The boat lies still.");
+    say("The Emberblade gives light for a few steps. Behind that there is nothing.");
+    wait(40);
+    say("Somewhere in the dark somebody is sweeping.");
+    learn(150);
+    aim("Hearthrow. Somebody is sweeping there.", Area::Hearthrow);
+}
+
+fn north_pier() {
+    talk("Old Tam", "I have not looked around. If you want to go home, I ask no questions.");
+    run(board);
+}
+
+// ---- Those who stopped ----
+
+// One line for each of them. What is odd about them is not funny.
+
+fn still_man() {
+    if has_woken(0) { return; }
+    say("A man. He was about to say something.");
+}
+fn still_woman() {
+    if has_woken(1) { return; }
+    say("A woman. Somebody has dusted her.");
+}
+fn still_child() {
+    if has_woken(2) { return; }
+    say("A child. One shoe is open.");
+}
+fn still_elder() {
+    if has_woken(3) { return; }
+    say("Somebody old, on a stick. There is no dust on the stick.");
+}
+fn still_at_the_pier() {
+    if has_woken(4) { return; }
+    say("A man. He is looking at the water. He is still looking.");
+}
+fn still_at_the_table() {
+    if has_woken(5) { return; }
+    say("A woman, at the table. She was about to call the others.");
+}
+fn still_at_the_door() {
+    if has_woken(6) { return; }
+    say("A child, before its own door.");
+}
+
+fn grandmother() {
+    if is(Flag::StarHome) { talk("Old woman", "I have heard all of it, you know. The whole hundred years. He tells it very well."); return; }
+    if is(Flag::TaceSpoke) { say("Tace's grandmother. She has heard all the news."); }
+    else { say("An old woman. There is not one grain of dust on her."); }
+}
+
+fn still_door() { say("It is not locked. Inside a bed is made."); }
+
+fn still_lamp() { say("A lamp. The glass is clean. There is nothing in it."); }
+
+fn cold_brazier() {
+    if is(Flag::VailComes) { say("It burns. It is not a large fire. There are more people around it than have room."); return; }
+    say("The brazier of the city. The ash in it is a hundred years old. Somebody has swept around it.");
+}
+
+fn still_well() {
+    if makers_sign(5) { return; }
+    say("The bucket hangs halfway.");
+}
+
+// ---- The table ----
+
+// Whoever comes up from the pier walks into it.
+fn long_table() {
+    if is(Flag::StarHome) { say("The table is laid. This time there is something on the plates."); return; }
+    if is(Flag::RegretsRead) { say("A plate, a spoon, a cup, and again. Enough for everybody."); return; }
+    set(Flag::RegretsRead);
+    say("A long table stands in the square. It is laid. It has been laid for a hundred years.");
+    say("Between the plates lies a letter.");
+    wait(20);
+    say("'We regret that our flame is not transferable.'");
+    wait(40);
+    say("It is signed by a king.");
+    talk("Finn", "Which king?");
+    talk("Bran", "Ours.");
+    wait(40);
+    say("Bran reads it once more. Then he puts it into his notebook.");
+    learn(120);
+    aim("Hearthrow. The tower is behind the city.", Area::Hearthrow);
+}
+
+// ---- Tace ----
+
+fn tace() {
+    if chapter == 9 { tace_in_the_end(); return; }
+    if is(Flag::TaceSpoke) {
+        if tace_and_the_bell() { return; }
+        talk("Tace", "Good evening.");
+        say("He goes on sweeping.");
+        return;
+    }
+    set(Flag::TaceSpoke);
+    talk("Tace", "Good evening. Mind the lady, please.");
+    say("He whispers. He sweeps around her shoes, and she does not move.");
+    talk("Tace", "My grandmother. I tell her the news. There has not been much.");
+    talk("Lyra", "Are they dead?");
+    talk("Tace", "They are waiting.");
+    wait(60);
+    talk("Tace", "They sent out for a light. Some of us went after it, on foot, up there. These said that they would rather wait here.");
+    talk("Tace", "One learns to be quiet. I can show you. It is not hard.");
+    teach(Spell::Hush);
+    learn(100);
+    talk("Tace", "You could stay. Nobody would mind.");
+    if !is(Flag::RegretsRead) { aim("Hearthrow. A table is laid in the square, and behind the city stands the tower.", Area::Hearthrow); }
+}
+
+// ---- Falling ----
+
+fn in_the_north() -> bool {
+    match here { Area::Hearthrow | Area::Tower | Area::TowerGallery | Area::TowerTop => true, _ => false }
+}
+
+// A lost fight ends in the street before the gate, or in one of the beds, once one has seen them.
+fn wake_in_hearthrow() {
+    // In the end nobody is carried past those who hold the floors.
+    let in_bed = is(Flag::BedsSeen) && chapter < 9;
+    alone = -1;
+    if in_bed { wake_at(Area::Tower, 5, 22, Dir::Down, after_waking_in_a_bed); }
+    else { wake_at(Area::Hearthrow, 22, 10, Dir::Down, after_waking_in_the_street); }
+}
+
+fn after_waking_in_a_bed() {
+    say("You wake up in a bed that is too short for you. Somebody has tucked you in. Half of the gold is gone.");
+}
+
+fn after_waking_in_the_street() {
+    say("Somebody has swept you out into the street, and put a blanket over you. Half of the gold is gone.");
+}
+
+// ---- The gate ----
+
+fn into_the_tower() {
+    if !is(Flag::RegretsRead) {
+        talk("Finn", "Wait. There was a table, in the square. There is something on it.");
+        walk_party(Dir::Down);
+        return;
+    }
+    if chapter == 9 && !is(Flag::VailComes) {
+        talk("Bran", "Not without the others. There is a light missing.");
+        walk_party(Dir::Down);
+        return;
+    }
+    warp(Area::Tower, 9, 94, Dir::Up);
+}
+
+// ---- The broom ----
+
+// How many frames there are from one stroke to the next, and from where on one hears it well.
+let BROOM_FRAMES: u16 = 52;
+let BROOM_NEAR: i16 = 8;
+
+// Some stay where they are; for the others see `sweep_the_hall`.
+struct Sweeps { goes: bool, to: Dir, wait: u8 }
+
+// Somebody with a broom, who is heard long before he is seen.
+@place(always, STREET_FOLK, 0, -4, -16)
+fn sweeping(x: i16, y: i16, says: script, dir: Dir = Dir::Right) -> Entity {
+    let e = person(STREET_FOLK, 0, x >> 4, y >> 4, dir, says);
+    e.add(Sweeps { goes: false, to: dir, wait: 0 });
+    e
+}
+
+system broom if view == View::Explore && !script.running && screen.ticks % BROOM_FRAMES == 0 {
+    for (at: At, sweeps: Sweeps) {
+        let far = (leader[At].column - at.column).abs() + (leader[At].row - at.row).abs();
+        play(if far < BROOM_NEAR { SWEEP } else { FAR_SWEEP });
+    }
+}

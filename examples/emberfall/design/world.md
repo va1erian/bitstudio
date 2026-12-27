@@ -4,20 +4,8 @@
 
 **One scale everywhere.** Nobody ever walks over a miniature. Where the party can walk, a door is
 as tall as a person and a city is as large as a city. One area leads into the next, as the city
-leads into the castle today. The world as a whole is seen on [a map](#the-map-of-the-world), which
+leads into the castle. The world as a whole is seen on [a map](#the-map-of-the-world), which
 is looked at and never walked on.
-
-## What goes
-
-Two of the eight areas are miniatures, in which the party is as tall as the gate of its own city:
-
-| Area | What is wrong | Instead |
-|---|---|---|
-| the open land, 84x54 cells | Emberfall is as wide as four people, and a mountain as high as two | five areas |
-| the Frostmark, 60x42 | Saltmere is two huts, and a lake is ten steps wide | three areas |
-| the king's boat, steered over both | three people sit in a boat of the size of one | [a deck](#by-sea), and the map |
-
-The city, its houses, the castle, the mountains, the cave and Saltmere are right as they are.
 
 ## The rule
 
@@ -54,7 +42,8 @@ A cell is 16 pixels, and a person is 24x32 with their hat.
        Hearthrow, from chapter 7
 ```
 
-New areas are in capitals. What stood in the miniatures moves into them, with the same words.
+The areas in capitals took the place of two miniature lands, in which the party was as tall as the
+gate of its own city.
 
 | Area | Cells | Remembered for | Hidden | Its fire |
 |---|---|---|---|---|
@@ -69,7 +58,7 @@ New areas are in capitals. What stood in the miniatures moves into them, with th
 | The Glass Road | 32x28 | broken mirrors that show the party from behind | the mirror that shows one person more | a lamp, by the hour |
 | The Slag Road | 32x28 | warm black hills, the only warm ground in the cold | Marn's unpaid rent, on a wall | a slag heap that still glows |
 
-**Monsters** live where they did: now and then in meadows, more often in high grass, most in the
+**Monsters** are met now and then in meadows, more often in high grass, most in the
 woods, never on a road. Beyond the sea they are seen before they are met, which needs this scale:
 a light in the dark means little beside a mountain of its own size.
 
@@ -86,8 +75,7 @@ of the picture, and one goes aboard over a plank and tells him where to.
 - **The map shows the voyage**, a few seconds long.
 - **On the key voyages it stops at the deck,** an area of 24x18 cells in which one walks as
   anywhere else. The sea goes past at its edges, and people say what they do not say ashore. There
-  are four such voyages: to the Frostmark, away from the ball, to Hearthrow, and to the tower with
-  everybody aboard.
+  are three such voyages: to the Frostmark, away from the ball, and to Hearthrow.
 - **The rudder.** On the first of them Old Tam wants to eat, and asks for a hand. She drifts to
   the left, and one holds her to the right until the lamp of the bow is over the star. It takes one
   minute, nothing can go wrong, and one has *felt* that she wants to go north. In chapter 7 one is
@@ -130,7 +118,7 @@ for what the player should *feel* about a distance, so not every way gets one.
 | 7 | nobody steers. The line goes straight north, over the stain, and the ink runs away from it |
 | 7, at its end | every flame of the map goes out. The picture stays for as long as it takes to understand it |
 | 8 | the map in the menu is black, with a spark in it. Each fire that the lantern lights makes a small part of it visible |
-| 9 | seven lines leave seven cities, and meet at the tower. It is the first picture turned around |
+| 9 | six lines leave six cities, and meet at the seventh. It is the first picture turned around |
 | the end | an eighth light leaves the tower, goes up, and over the edge of the parchment |
 
 It is told on the same picture each time, so that by chapter 7 one knows it well enough to be
@@ -140,29 +128,9 @@ shocked by it. That is what it is for.
 
 - **A stage of its own** with a painting of 40x28 tiles. A Super Nintendo shows 32 of the 40
   columns, so all places are in the middle 32.
-- **Lines and rings** are cells in the other playfield, written a few in a frame. The spark, the
-  flames and the names are sprites and letters, which the game has.
-- **The black map of chapter 8** is the same picture with the front playfield over it, from which
-  cells are taken away. It is a small trial of [the dark](gameplay.md#7-the-dark), which works the
-  same way.
+- **Lines, rings, the spark and the flames** are sprites. The names are on a second painting, which
+  has no stain either, and are copied from it once they are known.
+- **The black map of chapter 8** is empty, and a piece of the painting is copied into it for each
+  fire that burns again.
 - **Where an area is on the map** is a table with two numbers for each. Nothing else ties the two
   together, so a new area costs one line.
-
-## Taking the miniatures out
-
-The game can be played to its end at every step:
-
-1. **Paint the two kits**, green land and snow, at the scale of the mountains, which have most of
-   it already: cliffs, firs, stairs, water, bridges. The walls and roofs of Emberfall come from
-   the city.
-2. **Build the five areas of the old land,** connect them, and move chests, signs, shrines and the
-   bandit there. Then `Area::World`, `world.map` and `world.png` go.
-3. **The map,** the deck, and going aboard. Most of `sail.rv` goes: steering, landing on any shore,
-   `is_far_shore`, and the row in which the boat left. Of the boat only its harbour is kept.
-4. **Build the three areas of the Frostmark.** Then `Area::Coast` and its files go.
-
-What else hangs on the miniatures: `far_from_home` and `dwellers` in `foes.rv`, which count cells
-from the city; `send_boat`, in `items.rv` and `story_houses.rv`; two crystals of the save plan,
-which move to the first shrine and to the crossroads at the lake; and `sail_away` and `sail_home`
-of the bot in `crates/rivet-project/tests/emberfall`. The axe that lies on an island waits on the
-beach at low water instead.

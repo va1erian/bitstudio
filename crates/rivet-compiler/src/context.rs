@@ -41,6 +41,9 @@ pub enum Symbol {
     Struct(usize),
     Event(usize),
     Function(usize),
+    /// A name whose value could not be made, which has been reported: what uses
+    /// it is not a second problem.
+    Unknown,
 }
 
 impl Symbol {
