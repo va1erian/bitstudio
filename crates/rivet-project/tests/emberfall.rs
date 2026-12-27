@@ -21,6 +21,8 @@ mod debts;
 mod ice;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
+#[path = "emberfall/low.rs"]
+mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
 #[path = "emberfall/oster.rs"]
@@ -111,15 +113,15 @@ fn the_probe_logs_as_many_flags_as_there_are() {
             party.size = 2;
             ready(0);
             ready(1);
-            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 159; }
+            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 191; }
             enter_area(Area::Village, 21, 17, Dir::Up);
             lights_on();
         }
         fn first_opening() {";
     let mut bot = probed(main_file().replace("fn opening() {", opening));
     bot.go_on();
-    for flag in 0..160 {
-        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");
+    for flag in 0..192 {
+        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 191, "flag {flag}");
     }
 }
 
@@ -221,10 +223,10 @@ fn is_dark(machine: &dyn Machine) -> bool {
     pixels.all(|p| p[..3].iter().all(|part| *part < 16))
 }
 
-/// From the title through the dice to the village, where the party walks.
+/// From the title through the dice, and past the gentleman at the gate, to the village, where the party walks.
 fn starts(target: Target) {
     let mut machine = game(target, main_file());
-    let sound = press_on(machine.as_mut(), 1100);
+    let sound = press_on(machine.as_mut(), 1500);
     let loud = sound.iter().any(|s| s[0].abs() > 0.02);
     assert!(loud, "{} is silent", target.title());
     assert!(!is_dark(machine.as_ref()), "{} is dark", target.title());

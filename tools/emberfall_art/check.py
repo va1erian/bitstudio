@@ -12,7 +12,9 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import AURORA, BEASTS, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SCALES, SKY, SLAG, STONE, TOWN, UI, WILDS, WOODS
+from palettes import (AURORA, BEASTS, BELOW, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR,
+                      HULLS, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SALOON, SCALES, SKY, SLAG,
+                      STONE, TOWN, UI, WILDS, WOODS)
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -54,6 +56,10 @@ STAGES = {
     "house of the lamp": (
         ["lamp_house", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
     "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, MOTHS]),
+    "low harbour": (["low_harbour", "heroes", "low_folk", "things"], [HULLS, BELOW]),
+    "cabin": (["cabin", "heroes", "low_hosts", "things", *SAVES], [HULLS, BELOW]),
+    "saloon": (["saloon", "gaze", "heroes", "ball_guests"], [HULLS, BELOW]),
+    "ballroom": (["ballroom", "harbourmaster_armed", *PARTY], [SALOON]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
     "slag road": (["slag_road", "heroes", "den_folk", "glimmer", "things"], [SLAG, FORGED]),
     "oster": (["oster", "heroes", "oster_folk", "things"], [SLAG, FORGED]),

@@ -5,6 +5,7 @@ mod budget;
 mod canvas;
 mod layout;
 mod lettering;
+mod palettes;
 mod tiles;
 
 use rivet_mir::Target;
@@ -12,7 +13,6 @@ use rivet_mir::assets::Assets;
 
 use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
-use crate::palette::{self, Need, PALETTES, Packing};
 use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
 use crate::stage_set::Stages;
 use crate::{AssetError, Picture};
@@ -280,64 +280,6 @@ impl Packer {
 
     fn stages_of_sprite(&self, sheet: usize) -> Stages {
         self.stages_with(|stage| stage.sprites.iter().any(|id| usize::from(id.0) == sheet))
-    }
-
-    /// Shares the palettes between the groups of the tile sheets, then the
-    /// sprite sheets, then the canvas.
-    fn palettes(&self) -> Result<Packing, AssetError> {
-        let mut sets: Vec<(&str, Stages, Vec<u16>)> = Vec::new();
-        for (i, sheet) in self.tile_sheets.iter().enumerate() {
-            for group in &sheet.groups.colors {
-                let colors = group
-                    .iter()
-                    .map(|&n| sheet.image.colors[usize::from(n) - 1]);
-                sets.push((&sheet.name, self.stages_of_tiles(i), colors.collect()));
-            }
-        }
-        for (i, sheet) in self.sprite_sheets.iter().enumerate() {
-            let colors = sheet.image.colors.clone();
-            sets.push((&sheet.name, self.stages_of_sprite(i), colors));
-        }
-        if let Some(canvas) = &self.canvas {
-            sets.push(("canvas", self.all_stages(), canvas.colors.clone()));
-        }
-        let needs: Vec<Need> = sets
-            .iter()
-            .map(|(_, stages, colors)| Need {
-                colors,
-                stages: *stages,
-            })
-            .collect();
-        palette::pack(&needs, self.stage_count()).ok_or_else(|| self.too_many_palettes(&sets))
-    }
-
-    fn too_many_palettes(&self, sets: &[(&str, Stages, Vec<u16>)]) -> AssetError {
-        // The first stage that is too much by itself, if there is one.
-        let alone = |stage: &usize| {
-            let there = sets.iter().filter(|set| set.1.contains(*stage));
-            let needs: Vec<Need> = there
-                .map(|(_, _, colors)| Need {
-                    colors,
-                    stages: Stages::one(0),
-                })
-                .collect();
-            palette::pack(&needs, 1).is_none()
-        };
-        let stage = (0..self.stages.len()).find(alone);
-        let shown = |set: &&(&str, Stages, Vec<u16>)| stage.is_none_or(|s| set.1.contains(s));
-        let list: Vec<String> = sets
-            .iter()
-            .filter(shown)
-            .map(|(name, _, colors)| format!("`{name}` ({} colours)", colors.len()))
-            .collect();
-        let place = stage.map_or(String::new(), |s| {
-            format!(" of stage `{}`", self.stages[s].name)
-        });
-        AssetError::new(format!(
-            "the graphics{place} need more than {PALETTES} palettes of {PALETTE_COLORS} colours; \
-             let these sheets share more colours: {}",
-            list.join(", ")
-        ))
     }
 }
 

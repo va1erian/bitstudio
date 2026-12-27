@@ -158,6 +158,7 @@ fn cell_at(column: i16, row: i16) -> i16 {
 
 // The tile of `BEAM` in a tile of the area, or -1. `draw_top` in world.rv asks for it.
 fn beam_at(x: i16, y: i16) -> i16 {
+    if here == Area::Saloon { return gaze_at(x, y); }
     if here != Area::LampHouse { return -1; }
     let cell = cell_at(x >> 1, y >> 1);
     if cell < 0 || light[cell] == 0 { return -1; }

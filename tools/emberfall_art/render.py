@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
+import ballscape  # noqa: E402
 import beasts  # noqa: E402
 import chill  # noqa: E402
 import crags  # noqa: E402
@@ -21,12 +22,15 @@ import critters  # noqa: E402
 import depths  # noqa: E402
 import dress_hand  # noqa: E402
 import dress_peaks  # noqa: E402
+import flotsam  # noqa: E402
 import frost  # noqa: E402
 import frostscape  # noqa: E402
 import giants  # noqa: E402
 import gleaming  # noqa: E402
 import grotto  # noqa: E402
 import ground  # noqa: E402
+import hatted  # noqa: E402
+import hulls  # noqa: E402
 import keep  # noqa: E402
 import land  # noqa: E402
 import lightscape  # noqa: E402
@@ -40,6 +44,7 @@ import pitwork  # noqa: E402
 import ride  # noqa: E402
 import rime  # noqa: E402
 import room  # noqa: E402
+import saloon  # noqa: E402
 import ship  # noqa: E402
 import smelter  # noqa: E402
 import streets  # noqa: E402
@@ -58,6 +63,7 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, GUEST, HORIZON, 
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
           **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
+          **hulls.THINGS, **flotsam.THINGS, **saloon.THINGS,
           **smelter.THINGS, **pitwork.THINGS,
           **rime.THINGS, **ship.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
@@ -65,12 +71,12 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "green_ground": functools.partial(ground.land, "green"),
           "road_ground": functools.partial(ground.land, "road"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
-          **wayside.SURFACES, **smelter.SURFACES, **pitwork.SURFACES, **rime.SURFACES,
+          **wayside.SURFACES, **hulls.SURFACES, **saloon.SURFACES, **smelter.SURFACES, **pitwork.SURFACES, **rime.SURFACES,
           "mine_rim": functools.partial(ground.rock, "mine")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
-VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES}
 BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **dress_hand.BODIES, **chill.BODIES,
-          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES}
+          **critters.BODIES, **gleaming.BODIES, **machines.BODIES, **ride.BODIES, **hatted.BODIES}
 SMALL = {**treasure.PROPS, **machines.PROPS}
 
 

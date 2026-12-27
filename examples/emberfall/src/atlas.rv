@@ -21,15 +21,16 @@ let DOT_PIN: u8 = 3;
 
 // Where each area is on the painting, in the order of `Area`: a new one costs a line of each.
 // Whoever is in a house is at its door, so `House` has no place of its own.
-let ATLAS_X: [i16; 24] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264];
-let ATLAS_Y: [i16; 24] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130];
+let ATLAS_X: [i16; 27] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264, 226, 226, 226];
+let ATLAS_Y: [i16; 27] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130, 174, 174, 174];
 
-let AREA_NAMES: [text; 24] = [
+let AREA_NAMES: [text; 27] = [
     "Emberfall", "", "The wyrm's cave", "The mountains", "The castle", "Saltmere",
     "The Gate Road", "The Toll Bridge", "The East Road", "The Old Shrine", "The King's Landing", "The King's Landing",
     "The Frozen Pier", "The Lake", "The Watchtower", "The Watchtower",
     "Brightholm", "Brightholm", "The Glass Road", "Brightholm", "At sea",
     "The Slag Road", "Oster", "The mine of Oster",
+    "Low Harbour", "Low Harbour", "The ball",
 ];
 
 // The seven cities.
@@ -43,13 +44,14 @@ let NAME_X: [i16; 7] = [7, 19, 22, 28, 19, 19, 12];
 let NAME_Y: [i16; 7] = [17, 7, 13, 17, 21, 5, 21];
 let NAME_WIDE: [i16; 7] = [5, 5, 6, 3, 7, 6, 6];
 let NAME_SINCE: [Flag; 7] = [
-    Flag::Always, Flag::SeenSaltmere, Flag::BrightSeen, Flag::OsterSeen, Flag::Never, Flag::MapSeen, Flag::SeenOldShrine,
+    Flag::Always, Flag::SeenSaltmere, Flag::BrightSeen, Flag::OsterSeen, Flag::LowSeen, Flag::MapSeen, Flag::SeenOldShrine,
 ];
 
 enum Hearth { Unknown, Lit, Out }
 
 // How the flame of a city is, as far as the party knows.
 fn hearth_of(city: Town) -> Hearth {
+    if no_fires() { return Hearth::Out; }
     match city {
         Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
         Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },
