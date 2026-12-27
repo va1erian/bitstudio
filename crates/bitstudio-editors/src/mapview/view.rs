@@ -54,6 +54,9 @@ pub enum MapMsg {
     /// Read the pictures and the code again, after they changed on disk, and
     /// the map too if it has no unsaved changes.
     ReloadTiles,
+    /// Choose the thing on this line of the map's file, counting from 1, and
+    /// scroll to it.
+    ShowLine(usize),
     /// The pointer did something on the map.
     Canvas(Pointer),
     /// The pointer did something on the tile palette.
@@ -332,6 +335,8 @@ impl<M: 'static> MapView<M> {
                 }
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
+                // Below, as the file is read for it.
+                MapMsg::ShowLine(_) => {}
             }
         }
         // The pointer stays with the widget a drag began on.
@@ -339,6 +344,9 @@ impl<M: 'static> MapView<M> {
             MapMsg::Canvas(pointer) => capture(ui, &self.handles.canvas, pointer),
             MapMsg::Palette(pointer) => capture(ui, &self.handles.palette, pointer),
             _ => {}
+        }
+        if let MapMsg::ShowLine(line) = msg {
+            self.show_line(line, ui);
         }
         if wants_file {
             self.take_up_changes(ui);

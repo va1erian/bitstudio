@@ -4,6 +4,7 @@ use super::msg::Msg;
 use super::state::Studio;
 use super::tab::Tab;
 use crate::jobs::{CheckRequest, CheckResult, Measured};
+use crate::model::files::FileKind;
 use rivet_project::{Problem, Unsaved};
 use xui::Ui;
 use xui::icon::{IconRef, Lucide};
@@ -133,11 +134,21 @@ impl Studio {
         self.widgets.status.get().set_text(2, &count);
     }
 
-    pub(super) fn go_to_problem(&mut self, row: usize, _ui: &Ui<Msg>) {
+    /// Opens what a problem or a line of output names: code at the place, a
+    /// map with the thing on that line chosen.
+    fn go_to_place(&mut self, file: &str, line: usize, column: usize, ui: &Ui<Msg>) {
+        if FileKind::of(file) == FileKind::Map {
+            self.open_file_at(file, Some(line), ui);
+        } else {
+            self.go_to(file, line, column);
+        }
+    }
+
+    pub(super) fn go_to_problem(&mut self, row: usize, ui: &Ui<Msg>) {
         let Some(place) = self.problems.get(row).and_then(|p| p.place.clone()) else {
             return;
         };
-        self.go_to(&place.file, place.line, place.column);
+        self.go_to_place(&place.file, place.line, place.column, ui);
     }
 
     /// Adds a line to the console.
@@ -163,7 +174,7 @@ impl Studio {
         }
     }
 
-    pub(super) fn go_to_console_line(&mut self, row: usize, _ui: &Ui<Msg>) {
+    pub(super) fn go_to_console_line(&mut self, row: usize, ui: &Ui<Msg>) {
         let Some((file, line, column)) = self
             .console
             .get(row)
@@ -172,7 +183,7 @@ impl Studio {
         else {
             return;
         };
-        self.go_to(&file, line, column);
+        self.go_to_place(&file, line, column, ui);
     }
 }
 

@@ -165,6 +165,19 @@ impl State {
         self.revision += 1;
     }
 
+    /// Chooses the thing at `index` and puts it in the middle of the view.
+    pub(super) fn show_thing(&mut self, index: usize) {
+        let map = self.editor.document.map();
+        self.level.placing.pick(map, index);
+        let Some(place) = self.level.placing.place(map, index) else {
+            return;
+        };
+        let (width, height) = self.map.view();
+        let middle = self.map.camera.spot_at(width / 2, height / 2);
+        self.map.scroll((place.0 - middle.0, place.1 - middle.1));
+        self.touch_level();
+    }
+
     /// Places things of the kind at `index` of the catalog from now on.
     pub(super) fn choose_kind(&mut self, index: usize) {
         if let Some(kind) = self.level.catalog.kinds().get(index) {
