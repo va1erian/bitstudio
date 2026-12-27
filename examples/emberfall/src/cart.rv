@@ -43,6 +43,8 @@ enum Lane { Any, Up, Down }
 
 struct Ride {
     on: bool,
+    // It stands still, and somebody talks.
+    waits: bool,
     x: fix, speed: fix,
     lift: fix, rise: fix,
     upper: bool,
@@ -52,6 +54,8 @@ struct Ride {
     lane: Lane, lane_for: i16,
     column: i16, jolt: i16,
     crashed: bool, done: bool,
+    // The cart is gone, and the picture stays where it was until it is dark.
+    wrecked: bool,
     // Marn steers.
     helped: bool,
     // What is in the cart, and what of it was there when this part began.
@@ -80,11 +84,13 @@ fn ride_the_cart() {
     silent = true;
 }
 
-// The picture without rails, for a talk before a part of the ride.
+// The cart waits where the next part begins, for a talk before it.
 fn show_shaft() {
-    ride.on = false;
+    // It rolls on into the dark.
     fade_out();
+    ride.on = false;
     view = View::Nothing;
+    for (e: Entity, Peril) { e.despawn(); }
     for (pos: mut Pos, At) { pos.x = -64.0; }
     screen.stage(IN_CART);
     screen.backdrop(color(0, 0, 0));
@@ -92,6 +98,8 @@ fn show_shaft() {
     for y in 0..28 {
         for x in 0..64 { back.put(x, y, SHAFT.at(y * 32 + (x & 31))); }
     }
+    for x in 0..WIDE + 3 { lay_column(x); }
+    ride.waits = true;
 }
 
 // One attempt at a part. Whether the cart got to its end.
@@ -107,6 +115,7 @@ fn ride_part(part: i16) -> bool {
 
 fn begin_part(part: i16) {
     fade_out();
+    ride.waits = false;
     // Who steers stays as it was.
     ride.ore = ride.kept;
     ride.x = SEAT as fix;
@@ -147,7 +156,9 @@ fn crash() {
         show_bands(if i < 10 { i & 2 } else { 0 });
         wait(1);
     }
+    ride.wrecked = true;
     fade_out();
+    ride.wrecked = false;
 }
 
 // ---- What happens in a frame ----
@@ -251,6 +262,12 @@ system show_cart if ride.on {
     }
     show_bands(0);
 }
+
+system show_waiting_cart if ride.waits {
+    screen.draw(CART, 0, SEAT - 24, LOW_RAILS as i16 - 46, 0);
+}
+
+system show_wreck if ride.wrecked { show_bands(0); }
 
 // What is farther away passes more slowly. The rows are those of `BANDS` in `pitscape.py`.
 fn show_bands(shake: i16) {
