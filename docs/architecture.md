@@ -143,13 +143,13 @@ fewer when letters go up in the same blank); the others wait for the next
 frame, which takes up where this one stopped, so that no row waits for ever. `Scroll` is wrapping, in pixels, and gives the map pixel at the screen's
 top-left corner: a larger x moves the picture left.
 
-On the Super Nintendo the first 256 changed cells of a frame mark no row. They go
-into a list of addresses and values, which one DMA sends before the rows
-(`runtime/cells.s`), so a new column of both layers is there after one blank. The
-list always goes up whole; in a program with letters or a canvas it is shorter, down to
-64 cells, so that it fits beside the most of these (`BLANK_BYTES` in `canvas.rs`), and
-leaves time for a row. Beside a full list, which is as much as four rows, at least 14
-scattered rows go up. While rows wait for letters, so does the list.
+On the Super Nintendo changed cells mark no row at first. They go into a list of up to
+256 addresses and values, which one DMA sends before the rows
+(`runtime/cells.s`), so a new column of both layers is there after one blank. If more
+cells change in a frame, all their rows are marked instead. The list goes up whole or not at
+all; in a program with letters or a canvas it is shorter, down to 64 cells, so that it
+fits beside the most of these and leaves time for a row (`BLANK_BYTES` in
+`canvas.rs`). While rows wait for letters, so does the list.
 
 **Letters.** Text of `front.write` is drawn into playfield tiles set aside by
 `letters` under `[font]` in `rivet.toml`. The prelude decides which tile a cell gets; `DrawLetter` only copies a

@@ -272,23 +272,24 @@ fn more_changes_than_the_list_holds_all_arrive_and_none_shows_an_older_value() {
     }
 }
 
-/// Rows that find the list full wait for what is left of a blank, and something is
-/// left even if every blank has the most of everything else.
+/// Rows wait for what is left of a blank, and something is left even if every blank
+/// has a full list and the most of everything else.
 #[test]
 fn a_full_list_in_every_frame_does_not_hold_up_rows_for_ever() {
     for load in [Load::Letters, Load::Canvas] {
-        // Local 2 changes the cells of the list, in the lines below the screen.
+        // Local 2 changes just as many cells as the list holds, below the screen.
         let toggled = bin(BinOp::Xor, Ty::U16, local(2), c(1, Ty::U16));
         let args = vec![c(BACK, Ty::U8), local(0), local(1), local(2)];
         let cells = every(0, 0, 64, 1, vec![hal(HalOp::SetCell, args)]);
         let mut frame = vec![Stmt::SetLocal(LocalId(2), toggled)];
-        frame.extend(every(1, 28, 32, 1, cells.to_vec()));
-        // The list is full by now.
+        frame.extend(every(1, 28, 28 + load.list() / 64, 1, cells.to_vec()));
+        // In the first frame these are too many for it.
         frame.extend((0..28).map(|y| set_cell(FRONT, 5, y, i32::from(GREEN))));
         frame.extend(changes(load));
         frame.push(end_frame());
         let mut console = boot(&once(load, vec![], frame));
         console.run(200);
+        console.shot(&format!("rows_that_wait_{load:?}"));
         for row in 0..28 {
             assert_eq!(cell(&console, 5, row), "green", "{load:?}, row {row}");
         }
@@ -297,9 +298,8 @@ fn a_full_list_in_every_frame_does_not_hold_up_rows_for_ever() {
 
 /// The rows that show after one `EndFrame` with every other row changed in both
 /// layers, `width` cells of each, the palette changed too, and no second one.
-/// `before` are changes that come first.
-fn scattered_rows(before: impl Iterator<Item = Stmt>, width: i32) -> usize {
-    let mut setup: Vec<Stmt> = before.collect();
+fn scattered_rows(width: i32) -> usize {
+    let mut setup = vec![];
     for i in 0..8 {
         setup.extend((0..width).map(|x| set_cell(0, 2 * x % 64, 2 * i, i32::from(RED))));
         setup.extend((0..width).map(|x| set_cell(1, 2 * x % 64 + 1, 2 * i + 1, i32::from(GREEN))));
@@ -319,17 +319,28 @@ fn scattered_rows(before: impl Iterator<Item = Stmt>, width: i32) -> usize {
 #[test]
 fn one_blank_takes_at_least_sixteen_scattered_rows() {
     // One cell of each, and all cells of a layer's even or odd columns: more than
-    // the list of single cells holds, so that most go up as rows.
+    // the list of single cells holds, so that they go up as rows.
     for width in [1, 32] {
-        let rows = scattered_rows(std::iter::empty(), width);
+        let rows = scattered_rows(width);
         assert_eq!(rows, 16, "{width} cells in each");
     }
 }
 
+/// More cells than the list holds, but no more rows than a blank takes: these go up
+/// whole, and not a part of them as cells before.
 #[test]
-fn one_blank_takes_fourteen_scattered_rows_beside_a_full_list() {
-    // The list is full of changes below the screen, which is as much as four rows.
-    let below = (0..256).map(|i| set_cell(0, i % 64, 28 + i / 64, i32::from(RED)));
-    let rows = scattered_rows(below, 1);
-    assert!(rows >= 14, "{rows} rows");
+fn rows_filled_column_by_column_go_up_in_one_blank() {
+    for (rows, colours) in [(20, false), (19, true)] {
+        let mut work: Vec<Stmt> = (0..32)
+            .flat_map(|x| (0..rows).map(move |y| set_cell(FRONT, x, y, i32::from(GREEN))))
+            .collect();
+        if colours {
+            work.push(set_color(20, [0, 0, 0]));
+        }
+        let mut console = boot(&once(Load::Nothing, work, vec![]));
+        console.run(30);
+        for (x, y) in (0..rows).flat_map(|y| (0..32).map(move |x| (x, y))) {
+            assert_eq!(cell(&console, x, y), "green", "of {rows} rows: {x},{y}");
+        }
+    }
 }

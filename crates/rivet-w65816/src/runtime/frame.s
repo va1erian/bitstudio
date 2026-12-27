@@ -2,7 +2,7 @@
 
 rt_end_frame:
     stz.w CANVAS_FREE   ; this blank belongs to the frame
-    jsr.w refresh_cells
+    jsr.w drop_full_list
     ; Hide the sprites the last frame used and this one does not.
     ldx.b OAM_NEXT
     lda #$E000
@@ -68,6 +68,7 @@ rt_end_frame:
 @rows_done:
     jsr.w read_pads
     plb
+    jsr.w empty_sent_list
     jsr.w place_canvas
 
     stz.b OAM_NEXT

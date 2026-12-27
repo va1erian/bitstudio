@@ -101,8 +101,9 @@ fn no_row_is_lost_when_the_upload_runs_past_the_blank() {
 
 #[test]
 fn a_cell_written_with_its_own_value_is_not_uploaded_again() {
-    // What the next blank will send: the bits of whole rows are at $48, four words,
-    // and the list of cells is at $2400, with its length in bytes at $23A8 (`vars.s`).
+    // What the next blank will send (`vars.s`): the bits of whole rows are at $48, four
+    // words. The list of cells is at $2400, with its length in bytes at $23A8, and a
+    // word for each row of the front layer that is in it is at $2330.
     let sent = |writes: Vec<Stmt>| {
         let mut built = program::program(vec![], vec![], vec![program::entry(vec![], writes)]);
         built.assets = assets::assets();
@@ -110,27 +111,26 @@ fn a_cell_written_with_its_own_value_is_not_uploaded_again() {
         let mut bus = Bus::new(&rom.bytes);
         init_globals(&built, &rom, &mut bus);
         run(&rom, &built, &mut bus);
-        let bytes = usize::from(u16::from_le_bytes([bus.ram[0x23A8], bus.ram[0x23A9]]));
-        let words = bus.ram[0x2400..0x2400 + bytes].chunks(2);
-        let list: Vec<u16> = words.map(|w| u16::from_le_bytes([w[0], w[1]])).collect();
-        (bus.ram[0x48..0x50].to_vec(), list)
+        let word = |at: usize| u16::from_le_bytes([bus.ram[at], bus.ram[at + 1]]);
+        assert_eq!(bus.ram[0x48..0x50], [0; 8], "`SetCell` marks no row itself");
+        let front: Vec<usize> = (0..32).filter(|r| word(0x2330 + 2 * r) != 0).collect();
+        (word(0x23A8), [word(0x2400), word(0x2402)], front)
     };
     let unchanged = vec![assets::set_cell(0, 3, 5, 0), assets::set_cell(1, 3, 6, 0)];
-    assert_eq!(sent(unchanged), (vec![0; 8], vec![]));
+    assert_eq!(sent(unchanged), (0, [0, 0], vec![]));
     // The front's map is at word $4000 of video memory, with 32 cells in a row.
     let changed = assets::set_cell(1, 3, 6, 7);
-    let once = (vec![0; 8], vec![0x4000 + 6 * 32 + 3, 7]);
+    let once = (4, [0x4000 + 6 * 32 + 3, 7], vec![6]);
     assert_eq!(sent(vec![changed.clone()]), once);
-    assert_eq!(sent(vec![changed.clone(), changed]), once);
-    // With a full list the row is marked, and again only for a cell that changes.
+    assert_eq!(sent(vec![changed.clone(), changed.clone()]), once);
+    // With a full list a cell counts as one too many, but only if it changes.
     let fill = |end: Stmt| {
         let cells = (0..256).map(|i| assets::set_cell(0, i % 64, i / 64, 1));
-        sent(cells.chain([end]).collect())
+        let (bytes, _, front) = sent(cells.chain([end]).collect());
+        (bytes, front)
     };
-    let (rows, list) = fill(assets::set_cell(1, 3, 6, 0));
-    assert_eq!((rows, list.len()), (vec![0; 8], 512));
-    let (rows, list) = fill(assets::set_cell(1, 3, 6, 7));
-    assert_eq!((rows, list.len()), (vec![0, 0, 0, 0, 64, 0, 0, 0], 512));
+    assert_eq!(fill(assets::set_cell(1, 3, 6, 0)), (1024, vec![]));
+    assert_eq!(fill(changed), (1028, vec![6]));
 }
 
 #[test]
