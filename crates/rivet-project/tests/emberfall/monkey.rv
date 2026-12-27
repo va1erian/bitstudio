@@ -1,0 +1,50 @@
+// Added to the game by its test with random buttons: tells in every frame whether all is well.
+
+fn is_hero_fine(who: i16) -> bool {
+    hero.level[who] >= 1 && hero.level[who] <= MOST_LEVEL && hero.xp[who] >= 0
+        && hero.hp[who] >= 0 && hero.hp[who] <= hero.most_hp[who] && hero.most_hp[who] <= MOST_HP
+        && hero.mp[who] >= 0 && hero.mp[who] <= hero.most_mp[who] && hero.most_mp[who] <= MOST_MP
+        && ITEM_KIND[hero.weapon[who]] == Kind::Weapon && ITEM_KIND[hero.armor[who]] == Kind::Armor
+}
+
+// Which numbers are out of bounds: 0 if none are.
+fn odd_numbers() -> i32 {
+    let mut odd: i32 = 0;
+    // Before the opening there is no party.
+    if view == View::Nothing && party.size == 0 { return 0; }
+    if party.size < 2 || party.size > SEATS { return 1; }
+    if party.gold < 0 || party.gold > MOST_GOLD { odd |= 2; }
+    if embers.next < POOL_LEAST || embers.next > 1 { odd |= 4; }
+    if chapter < 1 || chapter > 9 { odd |= 8; }
+    for i in 0..party.size { if !is_hero_fine(i) { odd |= 16 << i as i32; } }
+    for i in 0..ITEMS { if bag[i] > MOST { odd |= 256; } }
+    odd
+}
+
+// Whether the leader stands on their cell, and nobody else and no wall is there.
+fn stands_well() -> bool {
+    if view != View::Explore || script.running || stepping || leader[Walk].left > 0 { return true; }
+    free(leader[At].column, leader[At].row) && leader[At].x == leader[At].column * 16 && leader[At].y == leader[At].row * 16
+}
+
+system watch_over {
+    log(view as i32);
+    log(script.running as i32);
+    log(here as i32);
+    log(house as i32);
+    log((if leader.has(At) { leader[At].column } else { -1 }) as i32);
+    log((if leader.has(At) { leader[At].row } else { -1 }) as i32);
+    log(odd_numbers());
+    log((!leader.has(At) || stands_well()) as i32);
+}
+
+// Sets the party down somewhere, or at home while the night leaves nothing else open.
+fn set_down(area: Area, inside: i16, x: i16, y: i16) {
+    house = inside;
+    if siege.on { travel_to(Area::Village, 21, STAND_Y[siege.place], Dir::Down); }
+    else if alone == Job::Knight as i16 { travel_to(Area::Village, 21, 27, Dir::Up); }
+    else if alone == Job::Mage as i16 { run(lyra_reads); }
+    else if alone >= 0 { travel_to(Area::Mountains, 22, 40, Dir::Up); }
+    else if no_fires() && !is_open_tonight(area) { travel_to(Area::Village, 21, 31, Dir::Up); }
+    else { travel_to(area, x, y, Dir::Down); }
+}

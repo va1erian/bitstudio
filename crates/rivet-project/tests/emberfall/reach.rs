@@ -7,8 +7,8 @@ use rivet_machine::Pad;
 use rivet_project::Target;
 
 use super::maps::{self, COUNTER, Cell, ICE, Map};
-use super::opens_with;
 use super::stages::{Stage, arrivals, stages};
+use super::{ROOT, opens_with};
 
 /// Scripts of cells that let whoever steps on them go on, if they want or have won.
 const PASSING: [&str; 11] = [
@@ -305,9 +305,22 @@ const SHUT: &[(&str, &str, &[Cell])] = &[
 /// The chest at the landing is on the wrong side of the water while that is high.
 const AT_LOW_WATER: (&str, Cell) = ("landing", (2, 12));
 /// Who stands beyond the river has been past the toll.
-const BEYOND_THE_TOLL: Cell = (34, 9);
+const BEYOND_THE_TOLL: [Cell; 2] = [(34, 9), (22, 11)];
 /// The first row of the tower below the lift, which is the only way between its two parts.
 const BELOW_THE_LIFT: i32 = 42;
+
+/// While one hero is alone they go nowhere else, and at the ball it means other guests.
+const ALONE: [&str; 8] = [
+    "at the gate, for the first time",
+    "at the gate, with those who owe nothing",
+    "in the street behind it",
+    "in the square",
+    "the gate has held",
+    "under the cloth",
+    "Lyra turns a page",
+    "Finn follows the trail",
+];
+const OPEN_TO_ONE: [&str; 4] = ["village", "house", "castle", "mountains"];
 
 /// Whatever cannot be reached from each place where the party can come in.
 fn out_of_reach(map: &Map, scene: &Scene, from: &[Cell], stage: &str) -> HashSet<Cell> {
@@ -353,13 +366,12 @@ fn everything_can_be_reached(oster_first: bool) {
     for (at, areas) in scenes(&stages, &maps).iter().enumerate() {
         for ((area, house), scene) in areas {
             let (map, name) = (&maps[*area], stages[at].0);
-            // One hero alone goes nowhere else, and at the ball that means other guests.
-            if name == "Finn follows the trail" && map.name != "mountains" {
+            if ALONE.contains(&name) && !OPEN_TO_ONE.contains(&map.name.as_str()) {
                 continue;
             }
             let from = arrivals(&map.name).iter().copied();
             let from = from.filter(|cell| {
-                Some(at) >= toll || map.name != "toll_bridge" || *cell != BEYOND_THE_TOLL
+                Some(at) >= toll || map.name != "toll_bridge" || !BEYOND_THE_TOLL.contains(cell)
             });
             let missing = out_of_reach(map, scene, &from.collect::<Vec<_>>(), name);
             let shut = shut(map, scene, at, &stages);
@@ -387,4 +399,51 @@ fn everything_can_be_reached_with_brightholm_first() {
 #[test]
 fn everything_can_be_reached_with_oster_first() {
     everything_can_be_reached(true);
+}
+
+/// What stands between the brackets of each call of a function, if the call names an area.
+fn calls<'a>(source: &'a str, function: &str) -> Vec<Vec<&'a str>> {
+    let name = format!(" {function}(Area::");
+    let calls = source.split(name.as_str()).skip(1);
+    let inside = calls.filter_map(|call| call.split_once(')'));
+    inside
+        .map(|(inside, _)| inside.split(',').map(str::trim).collect())
+        .collect()
+}
+
+/// The cells to which one call leads, if it says so in numbers.
+fn ends(function: &str, words: &[&str]) -> Vec<Cell> {
+    let numbers = words[1..].iter().map_while(|word| word.parse::<i32>().ok());
+    let numbers: Vec<i32> = numbers.collect();
+    match (function, numbers.as_slice()) {
+        ("go_over", &[x, _, first, last]) => (first..=last).map(|y| (x, y)).collect(),
+        ("go_down", &[y, _, first, last]) => (first..=last).map(|x| (x, y)).collect(),
+        ("warp" | "enter_area", &[x, y]) => vec![(x, y)],
+        _ => Vec::new(),
+    }
+}
+
+#[test]
+fn every_way_ends_on_open_ground() {
+    let maps = maps::maps();
+    let mut count = 0;
+    for file in std::fs::read_dir(format!("{ROOT}/src")).expect("the source") {
+        let path = file.expect("a file").path();
+        let source = std::fs::read_to_string(&path).expect("text");
+        for function in ["go_over", "go_down", "warp", "enter_area"] {
+            for words in calls(&source, function) {
+                let map = maps.iter().find(|map| camel(&map.name) == words[0]);
+                let map = map.expect("a map");
+                for cell in ends(function, &words) {
+                    let (name, path) = (&map.name, path.display());
+                    assert!(
+                        map.open.contains(&cell),
+                        "{path}: {name} is shut at {cell:?}"
+                    );
+                    count += 1;
+                }
+            }
+        }
+    }
+    assert!(count > 60, "only {count} ways were found");
 }

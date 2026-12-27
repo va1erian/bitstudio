@@ -8,7 +8,7 @@ pub type Stage = (&'static str, &'static str);
 /// What comes one after the other, by the script that makes it so.
 const FIRST: &[Stage] = &[
     ("the start", ""),
-    ("the ranger has joined", "party.size = 3;"),
+    ("the ranger has joined", "party.size = 3; ready(2);"),
     (
         "the captain asks for a letter",
         "set(Flag::MetElder); set(Flag::MetCaptain);",
@@ -66,12 +66,12 @@ const OSTER: &[Stage] = &[
     ("Grell", "set(Flag::MetGrell);"),
     (
         "Marn rides along",
-        "set(Flag::MarnRides); guest_here = true;",
+        "set(Flag::MarnRides); trade_seats(); ready(GUEST_SEAT); marn_catches_up();",
     ),
     ("the valve", "set(Flag::ValveTurned);"),
     (
         "the engine is beaten",
-        "set(Flag::EngineBeaten); guest_here = false;",
+        "set(Flag::EngineBeaten); guest_leaves();",
     ),
     ("Finn has his coat", "set(Flag::FinnDressed);"),
     (
@@ -107,16 +107,14 @@ const LAST: &[Stage] = &[
     ("home by night", "set(Flag::CameHome);"),
     (
         "at the gate, for the first time",
-        "siege.on = true; siege.place = 0; siege.wave = 0;",
+        "alone = 0; begin_siege();",
     ),
     ("at the gate, with those who owe nothing", "siege.wave = 1;"),
     ("in the street behind it", "siege.place = 1;"),
     ("in the square", "siege.place = 2;"),
-    (
-        "the gate has held",
-        "siege.on = false; set(Flag::GateHeld);",
-    ),
+    ("the gate has held", "end_siege(); set(Flag::GateHeld);"),
     ("under the cloth", "set(Flag::ClothOff);"),
+    ("Lyra turns a page", "alone = 1;"),
     ("Finn follows the trail", "alone = 2;"),
     ("the bench", "alone = -1; set(Flag::DoorOpened);"),
     ("the brazier is lit again", "chapter = 9; set(Flag::Relit);"),
@@ -174,10 +172,10 @@ const ARRIVALS: &[(&str, &[Cell])] = &[
     ("haven", &[(15, 24), (13, 8), (25, 19), (24, 8)]),
     (
         "gate_road",
-        &[(11, 9), (10, 13), (29, 1), (38, 15), (18, 30)],
+        &[(11, 9), (10, 13), (23, 12), (29, 1), (38, 15), (18, 30)],
     ),
-    ("toll_bridge", &[(1, 10), (34, 9)]),
-    ("east_road", &[(1, 17), (26, 12), (23, 30)]),
+    ("toll_bridge", &[(1, 10), (34, 9), (22, 11)]),
+    ("east_road", &[(1, 17), (37, 19), (26, 12), (23, 30)]),
     ("old_shrine", &[(7, 1), (16, 12)]),
     ("landing", &[(15, 1), (16, 19), (15, 18)]),
     ("landing_low", &[(15, 1), (16, 19), (15, 18)]),

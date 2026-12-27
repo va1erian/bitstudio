@@ -31,6 +31,8 @@ mod journeys;
 mod low;
 #[path = "emberfall/maps.rs"]
 mod maps;
+#[path = "emberfall/monkey.rs"]
+mod monkey;
 #[path = "emberfall/night.rs"]
 mod night;
 #[path = "emberfall/oster.rs"]
