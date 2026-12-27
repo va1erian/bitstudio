@@ -3,8 +3,8 @@
 mod common;
 
 use common::machine;
-use rivet_machine::{Machine, Pad};
-use rivet_project::{MANIFEST, Project, Target, Unsaved};
+use rivet_machine::{Machine, Pad, encode_png};
+use rivet_project::{MANIFEST, Memory, Project, Target, Unsaved};
 
 /// The most a colour changes when a Mega Drive shows it.
 const COARSE: i32 = 32;
@@ -310,6 +310,72 @@ fn a_stage_too_many_is_one_error_where_it_is_declared() {
     for count in [129, 132] {
         for lines in problems_of(count) {
             assert_eq!(lines, [wanted], "{count} stages");
+        }
+    }
+}
+
+/// A picture of rows of 16 tiles, all of one colour.
+fn plain(rows: u32) -> Vec<u8> {
+    let rgba = [255, 0, 0, 255].repeat(128 * 8 * rows as usize);
+    encode_png(128, 8 * rows, &rgba).expect("a picture")
+}
+
+#[test]
+fn the_size_report_says_which_stage_has_the_least_room_for_letters() {
+    // The forest and the shared sheet are each in two stages, so the forest, written
+    // first, lies first, and MENU has the shared sheet behind all of it: the menu
+    // loses that room to sheets that it does not even name.
+    let manifest = "title = \"Test\"\n[font]\nletters = 200";
+    // The letters have the last 200 tiles that a playfield can show, and the
+    // forest reaches 72 tiles into them.
+    for (target, cells) in [(Target::MegaDrive, 1536), (Target::Snes, 1024)] {
+        let mut files = Unsaved::from([
+            (MANIFEST.into(), manifest.into()),
+            ("shared.png".into(), plain(1)),
+        ]);
+        // More than 256 tiles would make a painting, which stores alike tiles once.
+        let rows: u32 = (cells - 200 + 72) / 16;
+        let mut forest = Vec::new();
+        for (i, from) in (0..rows).step_by(16).enumerate() {
+            files.insert(format!("forest{i}.png"), plain((rows - from).min(16)));
+            forest.push(format!("FOREST{i}"));
+        }
+        let declared: String = (0..forest.len())
+            .map(|i| format!("let FOREST{i} = tiles(\"forest{i}.png\");\n"))
+            .collect();
+        let forest = forest.join(", ");
+        // As it is, and then with a copy of the shared sheet for the menu alone.
+        for (menu, tightest) in [("SHARED", "MENU"), ("OWN", "WOODS")] {
+            // A sheet that no stage names is in all of them.
+            let own = match menu {
+                "OWN" => "let OWN = tiles(\"shared.png\");",
+                _ => "",
+            };
+            let program = format!(
+                "{declared}
+            let SHARED = tiles(\"shared.png\");
+            {own}
+            let MENU = stage({menu});
+            let WOODS = stage({forest}, SHARED);
+            let CAVE = stage({forest});
+            on start {{
+                screen.stage(WOODS);
+                back.put(0, 0, FOREST0.at(0));
+                back.put(1, 0, SHARED.at(0));
+                front.write(0, 3, \"hello\");
+            }}"
+            );
+            let built = common::game(&program, &files, target).footprint;
+            let built = built.expect("a console");
+            let tiles = built.area(Memory::Tiles).expect("it has tiles");
+            let note =
+                format!("Room for letters: 111 of 200 tiles in stage `{tightest}`, the tightest");
+            assert_eq!(
+                tiles.note.as_deref(),
+                Some(note.as_str()),
+                "{}",
+                target.title()
+            );
         }
     }
 }

@@ -565,6 +565,16 @@ Mega Drive spoil it there. The copy also needs the same palette entries as the
 first, which it gets if they are free in its stages; give it the company the first
 has. If it cannot, it is stored like any other sheet.
 
+A sheet has one place in video memory, the same in all the stages that it is in. So a
+sheet that a full stage shares with an empty one can lie behind all the pictures of the
+full one, and the empty stage cannot draw letters into anything before the last of its
+tiles: a menu with few pictures of its own may have the least room for
+[letters](#letters-of-their-own-width) of all. `rivet size`, and the memory panel of the
+IDE, name the stage that has the least room and say how many tiles it leaves. If that is
+too few, give the stage a copy of the sheet for itself: another file with the same
+picture, under another name, that only this stage names. It takes room in the cartridge
+only once if it is stored like a recoloured copy.
+
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
 all maps of a program have at most 65536 blocks, and 16384 different ones, the empty one

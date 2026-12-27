@@ -255,7 +255,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     let mut letter_cell = 0;
     if let Some(letters) = &packer.letters {
         let place = &tile_places[letters.font.0][0];
-        assets.lettering = lettering::pictures(packer, letters, place, letter_room.first);
+        assets.lettering = lettering::pictures(packer, letters, place, &letter_room);
         letter_cell = target.cell(assets.lettering.first, place.palette as u16);
     }
     Ok(Packed {

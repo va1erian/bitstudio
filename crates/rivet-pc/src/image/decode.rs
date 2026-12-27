@@ -149,6 +149,7 @@ impl<'a> Reader<'a> {
             pictures: self.take(len)?.to_vec(),
             first: self.u16()?,
             tiles: self.u16()?,
+            tightest: None,
         })
     }
 
