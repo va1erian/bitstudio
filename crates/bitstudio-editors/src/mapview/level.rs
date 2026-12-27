@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use rivet_assets::{Life, Map, Picture, Thing};
+use rivet_assets::{Map, Picture, Thing};
 
 use super::pane::CellEvent;
 use super::state::{Guide, State};
@@ -303,14 +303,5 @@ impl State {
         let all = map.things.len();
         let there = (0..all).filter(|&index| self.level.is_there(map, index, &screen));
         (there.count(), all)
-    }
-}
-
-/// What a life means, for people.
-pub(super) fn life_label(life: Life) -> &'static str {
-    match life {
-        Life::Near => "Near the camera, once",
-        Life::Again => "Near the camera, comes back",
-        Life::Always => "Always",
     }
 }

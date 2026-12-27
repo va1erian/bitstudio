@@ -8,6 +8,7 @@
 pub mod catalog;
 mod error;
 mod file_window;
+pub mod level;
 pub mod map;
 mod mapview;
 mod picture;

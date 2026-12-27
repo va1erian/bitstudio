@@ -291,6 +291,8 @@ dependencies = [
  "rivet-assets",
  "rivet-files",
  "rivet-mir",
+ "rivet-raster",
+ "rivet-space",
  "rivet-syntax",
  "xui",
  "xui-canvas",

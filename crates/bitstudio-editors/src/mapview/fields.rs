@@ -2,22 +2,19 @@
 
 use std::rc::Rc;
 
-use rivet_assets::{Life, MAX_MARGIN, MAX_PLACE, Map, Thing};
+use rivet_assets::{MAX_MARGIN, MAX_PLACE, Map};
 use xui_core::app::Ui;
 use xui_core::arrange::{
-    Align, Handle, Layout, LayoutExt, button, column, combo_box, edit, label, list, number_field,
-    row, separator, spacer,
+    Align, Handle, Layout, LayoutExt, button, column, combo_box, label, list, number_field, row,
+    separator, spacer,
 };
 use xui_core::backend::WidgetId;
-use xui_core::widget::{ComboBox, Edit, Fill, HasText, Label, ListView, Lucide, NumberField};
+use xui_core::widget::{ComboBox, Fill, HasText, Label, ListView, Lucide, NumberField};
 
 use super::layout::{Lift, on};
-use super::level::life_label;
 use super::state::State;
 use super::view::{MapMsg, MapView};
-
-/// The most values of a thing there are fields for.
-const VALUES: usize = 8;
+use crate::widgets::{SpecFields, life, set_value};
 
 /// What the panel of the things tool asks for. The fields are read when the
 /// message is acted on.
@@ -41,19 +38,13 @@ pub enum ThingMsg {
     Margin,
 }
 
-/// The name of a value, and what it is.
-type ValueRow<M> = (Handle<Label<M>>, Handle<Edit<M>>);
-
 /// The widgets of the panel.
 pub(super) struct ThingHandles<M: 'static> {
     kinds: Handle<ListView<M>>,
     title: Handle<Label<M>>,
     x: Handle<NumberField<M>>,
     y: Handle<NumberField<M>>,
-    life: Handle<ComboBox<M>>,
-    lives: Handle<Label<M>>,
-    values: [ValueRow<M>; VALUES],
-    more: Handle<Label<M>>,
+    spec: SpecFields<M>,
     snap: Handle<ComboBox<M>>,
     margin: Handle<NumberField<M>>,
 }
@@ -65,10 +56,7 @@ impl<M: 'static> Default for ThingHandles<M> {
             title: Handle::new(),
             x: Handle::new(),
             y: Handle::new(),
-            life: Handle::new(),
-            lives: Handle::new(),
-            values: std::array::from_fn(|_| (Handle::new(), Handle::new())),
-            more: Handle::new(),
+            spec: SpecFields::default(),
             snap: Handle::new(),
             margin: Handle::new(),
         }
@@ -78,7 +66,8 @@ impl<M: 'static> Default for ThingHandles<M> {
 /// The panel.
 pub(super) fn panel<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> Layout<M> {
     let choose = Rc::clone(lift);
-    let mut panel = column()
+    let (life, value) = (Rc::clone(lift), Rc::clone(lift));
+    column()
         .padding(8)
         .gap(6)
         .child(label("Placeable Things").caption())
@@ -92,24 +81,10 @@ pub(super) fn panel<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> La
         )
         .child(label("").bind(&handles.title))
         .child(place_row(handles, lift))
-        .child(life_box(handles, lift));
-    for (index, (name, value)) in handles.values.iter().enumerate() {
-        let changed = Rc::clone(lift);
-        panel = panel.child(
-            row()
-                .gap(4)
-                .align(Align::Center)
-                .child(label("").bind(name).width(84))
-                .child(
-                    edit()
-                        .on_change(move |_| changed(MapMsg::Thing(ThingMsg::Value(index))))
-                        .bind(value)
-                        .fill(1),
-                ),
-        );
-    }
-    panel
-        .child(label("").bind(&handles.more))
+        .child(handles.spec.layout(
+            move |index| life(MapMsg::Thing(ThingMsg::Life(index))),
+            move |index| value(MapMsg::Thing(ThingMsg::Value(index))),
+        ))
         .child(separator())
         .child(grid_row(handles, lift))
         .child(margin_row(handles, lift))
@@ -136,17 +111,6 @@ fn place_row<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> Layout<M>
                 .icon(Lucide::Trash2)
                 .on_click_with(on(lift, MapMsg::Thing(ThingMsg::Delete))),
         )
-}
-
-fn life_box<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> Layout<M> {
-    let mut lives = vec!["As the code says"];
-    lives.extend(Life::ALL.map(life_label));
-    let changed = Rc::clone(lift);
-    column().gap(4).child(label("").bind(&handles.lives)).child(
-        combo_box(&lives)
-            .on_select(move |index| changed(MapMsg::Thing(ThingMsg::Life(index))))
-            .bind(&handles.life),
-    )
 }
 
 fn grid_row<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> Layout<M> {
@@ -192,17 +156,12 @@ impl<M: 'static> MapView<M> {
             ThingMsg::Kind(index) => state.choose_kind(index),
             ThingMsg::Place => self.apply_place(state),
             ThingMsg::Life(index) => {
-                let life = index.checked_sub(1).and_then(|i| Life::ALL.get(i).copied());
-                state.change_target(None, |thing| thing.spec.life = life);
+                state.change_target(None, |thing| thing.spec.life = life(index));
                 state.touch_level();
             }
             ThingMsg::Value(index) => {
-                let field = handles
-                    .values
-                    .get(index)
-                    .and_then(|(_, edit)| edit.try_get());
-                if let Some(field) = field {
-                    set_value(state, index, &field.text());
+                if let Some(text) = handles.spec.text(index) {
+                    change_value(state, index, &text);
                 }
             }
             // The other tools do not show which thing is chosen.
@@ -270,8 +229,7 @@ impl<M: 'static> MapView<M> {
         let (width, height) = (&self.handles.width, &self.handles.height);
         let numbers = [&handles.x, &handles.y, &handles.margin, width, height];
         let number = |f: &Handle<NumberField<M>>| f.try_get().is_some_and(|f| f.id() == holder);
-        let text = |f: &Handle<Edit<M>>| f.try_get().is_some_and(|f| f.id() == holder);
-        numbers.into_iter().any(number) || handles.values.iter().any(|(_, f)| text(f))
+        numbers.into_iter().any(number) || handles.spec.hold(holder)
     }
 
     /// Where on the window the middle of the field of value `index` is, for a
@@ -280,8 +238,7 @@ impl<M: 'static> MapView<M> {
         let state = self.state.borrow();
         let kind = state.level.kind_of(state.target()?)?;
         kind.values.get(index)?;
-        let (_, field) = self.handles.things.values.get(index)?;
-        self.middle(ui, field.try_get()?.id())
+        self.middle(ui, self.handles.things.spec.field(index)?)
     }
 
     /// Where on the window the middle of the field with a thing's x is.
@@ -362,56 +319,21 @@ impl<M: 'static> MapView<M> {
                 ui.set_enabled(field.id(), chosen);
             }
         }
-        if let Some(life) = handles.life.try_get() {
-            let own = target.and_then(|thing| thing.spec.life);
-            let at = own.and_then(|own| Life::ALL.iter().position(|&life| life == own));
-            life.select(at.map_or(0, |at| at + 1));
-        }
-        if let Some(lives) = handles.lives.try_get() {
-            let life = target.map(|thing| state.level.catalog.life(&thing.spec));
-            let life = life.map(|life| format!("It is there: {}", life_label(life).to_lowercase()));
-            lives.set_text(&life.unwrap_or_default());
-        }
-        self.show_values(ui, state, target);
-    }
-
-    fn show_values(&self, ui: &Ui<M>, state: &State, target: Option<&Thing>) {
-        let kind = target.and_then(|thing| state.level.kind_of(thing));
-        let values = kind.map_or(&[][..], |kind| &kind.values);
-        for (index, (name, field)) in self.handles.things.values.iter().enumerate() {
-            let (Some(name), Some(field)) = (name.try_get(), field.try_get()) else {
-                continue;
-            };
-            let value = values.get(index);
-            ui.set_visible(name.id(), value.is_some());
-            ui.set_visible(field.id(), value.is_some());
-            if let Some(value) = value {
-                name.set_text(&value.name);
-                let own = target.and_then(|thing| thing.spec.value(&value.name));
-                field.set_text(own.or(value.usual.as_deref()).unwrap_or_default());
-            }
-        }
-        if let Some(more) = self.handles.things.more.try_get() {
-            let hidden = values.len().saturating_sub(VALUES);
-            ui.set_visible(more.id(), hidden > 0);
-            more.set_text(&format!("{hidden} more only in the file"));
-        }
+        let spec = target.map(|thing| &thing.spec);
+        handles.spec.show(ui, &state.level.catalog, spec);
     }
 }
 
-/// Gives the thing in the fields the value typed into field `index`. The usual
-/// value is left to the code, which then can change it for all.
-fn set_value(state: &mut State, index: usize, text: &str) {
+/// Gives the thing in the fields the value typed into field `index`.
+fn change_value(state: &mut State, index: usize, text: &str) {
     let kind = state.target().and_then(|thing| state.level.kind_of(thing));
     let value = kind.and_then(|kind| kind.values.get(index));
     let Some(value) = value.cloned() else {
         return;
     };
-    let name = value.name;
-    let own = Some(text).filter(|text| value.usual.as_deref() != Some(text.trim()));
-    let mut kept = true;
-    state.change_target(Some(&name), |thing| {
-        kept = thing.spec.set_value(&name, own);
+    let mut outcome = Ok(());
+    state.change_target(Some(&value.name), |thing| {
+        outcome = set_value(&mut thing.spec, &value, text);
     });
-    state.message = (!kept).then(|| format!("`{name}`: a value is one word, like 12 or A::B"));
+    state.message = outcome.err();
 }
