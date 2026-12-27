@@ -1,6 +1,8 @@
 //! The example role-playing game can be played from the dice to the end, and
 //! runs on every machine.
 
+#[path = "emberfall/astray.rs"]
+mod astray;
 #[path = "emberfall/atlas.rs"]
 mod atlas;
 #[path = "emberfall/balance.rs"]

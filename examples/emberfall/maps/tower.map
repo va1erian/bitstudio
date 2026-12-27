@@ -230,3 +230,9 @@ thing way 64 1008 to=floor_of_mirror after=Flag::VailComes until=Flag::StarHome
 thing way 240 752 to=floor_of_lift after=Flag::VailComes until=Flag::StarHome
 thing way 64 496 to=floor_of_beds after=Flag::VailComes until=Flag::StarHome
 thing way 240 240 to=floor_of_brooms after=Flag::VailComes until=Flag::StarHome
+thing holder 208 1440 floor=0
+thing holder 176 1264 floor=1
+thing holder 160 912 floor=2
+thing holder 176 736 floor=3
+thing holder 96 480 floor=4
+thing holder 208 224 floor=5

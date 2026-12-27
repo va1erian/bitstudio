@@ -171,7 +171,6 @@ fn come_to_floor(floor: i16) {
     }
     look_for_dark();
     draw_all_tops();
-    show_who_stays(floor);
     if floor + 1 == TOWER_FLOORS { say("The last one has a floor. Above them there is a warm light, and somebody who holds a hand."); }
     if floor == 1 && keeper == Keeper::Halvard { over_the_ice(); }
 }
@@ -247,23 +246,21 @@ fn opens_long_way(keeper: Keeper, floor: i16) -> bool {
 fn over_the_ice() {
     fade_out();
     enter_area(Area::Tower, 4, 67, Dir::Up);
-    show_who_stays(0);
-    show_who_stays(1);
     fade_in();
 }
 
-// Where each floor begins, and who stands there and holds it.
-let HOLDER_X: [i16; 6] = [13, 11, 10, 11, 6, 13];
-let HOLDER_Y: [i16; 6] = [90, 79, 57, 46, 30, 14];
-
-fn show_who_stays(floor: i16) { keeper_at(ALL_KEEPERS[stays[floor] - 1], HOLDER_X[floor], HOLDER_Y[floor], keeper_waits); }
+// Whoever stays on a floor, where it begins. Before that nobody is there.
+@place(near, KEEPERS_WAIT, 0, -4, -16)
+fn holder(x: i16, y: i16, floor: i16) -> Entity {
+    if stays[floor] == 0 || is(Flag::StarHome) { return none; }
+    keeper_at(ALL_KEEPERS[stays[floor] - 1], x >> 4, y >> 4, keeper_waits)
+}
 
 fn keeper_waits() { say("They hold up their light, and nod. Go on."); }
 
 // ---- The gate ----
 
 fn enter_tower_together() {
-    for floor in 0..TOWER_FLOORS { if stays[floor] > 0 { show_who_stays(floor); } }
     if !is(Flag::TowerShut) {
         set(Flag::TowerShut);
         play(QUAKE);
@@ -271,7 +268,11 @@ fn enter_tower_together() {
         say("When the last of them is inside, the tower shivers. High above them one door after the other falls shut.");
         talk("Lyra", "It shuts behind everybody. They only stay open where somebody holds them.");
     }
-    come_to_floor(0);
+    // Below the first floor there is nowhere to go back to, so whoever got away asks again.
+    loop {
+        come_to_floor(0);
+        if stays[0] > 0 || standing() == 0 { break; }
+    }
 }
 
 // The fires that were in the lanterns are gone, and the light in them now is that of Hearthrow.
