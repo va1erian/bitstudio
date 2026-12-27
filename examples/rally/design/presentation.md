@@ -56,8 +56,9 @@ each has a thing of its own that is seen from above: Bruno horns, Clara a scarf,
 At this speed one sees a corner about a second before it comes. A rally has an answer: somebody who
 reads out the road. **A sign at the upper edge shows what comes next, two seconds ahead,** and stays until it begins.
 
-It speaks of groups and not of pieces, as a First Furrow with 18 bends would otherwise be a flicker. There are four signs, and
-mirrored ones for the other side: **a quarter, a half circle, left and right in a row, a leap.** A sharp bend shows the quarter larger, by letting it hop. The
+It speaks of groups and not of pieces, as a First Furrow with 18 bends would otherwise be a flicker. There are six signs, and
+mirrored ones for the other side: **a quarter, a half circle, left and right in a row, a leap,** and since there are [more kinds of
+corners](tracks.md#what-a-track-is-made-of) **an eighth and a wide quarter**, which one takes without a drift. A sharp bend shows the quarter larger, by letting it hop. The
 tool finds the groups and writes them into the table of the road, so it costs one look a frame and one sprite.
 
 It makes a new track playable on the first lap, without a map in the corner. A map is what everybody would expect

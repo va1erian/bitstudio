@@ -1,7 +1,8 @@
 // The co-driver, who reads out the road: a sign at the top tells what comes next. Which one
 // is in the table of the road.
 
-// A quarter circle, a half one, left and right in a row, and a leap; to the right.
+// A quarter circle, a half one, left and right in a row, a leap, half a quarter, and a wide
+// quarter; to the right.
 let CORNERS = image("gfx/corners.png", 24, 24, 1);
 
 // In SIGNS, beside the number of the sign from 1 on: `TO_LEFT` and `HOPS` in

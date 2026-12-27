@@ -11,15 +11,17 @@ from marks import BLACK, BLUE, CLEAR, RED, WHITE, YELLOW
 VIOLET, LILAC, BONE = (144, 52, 172, 255), (116, 87, 172, 255), (206, 206, 172, 255)
 INKS = {".": CLEAR, "k": BLACK, "w": WHITE, "y": YELLOW, "r": RED, "b": BLUE, "v": VIOLET, "l": LILAC, "o": BONE}
 
-# Lies on the road: a lump with a question mark, and a puddle.
+# Lies on the road: a lump with a question mark, and a puddle that shines like oil.
 WONDER = ("....kkkkkkkk....", "..kkllllllllkk..", ".kllwwllllllllk.", ".klwwwwwwwwlllk.", "kllwwwllwwwwllvk",
           "klllwlllllwwllvk", "kllllllllwwwllvk", "klllllllwwwlllvk", "kllllllwwwllllvk", "kllllllwwlllvvvk",
           "kllllllllllvvvvk", "klllllvwwvvvvvvk", ".kllvvvwwvvvvvk.", ".kvvvvvvvvvvvvk.", "..kkvvvvvvvvkk..",
           "....kkkkkkkk....")
-PUDDLE = ("................", "......kkkkk.....", "...kkkbbbbbkkk..", "..kbbbbbbbbbbbk.", ".kbbwwwbbbbbbbk.",
-          ".kbwwbbbbbbbbbbk", "kbbwbbbbbbbbbbbk", "kbbbbbbbbbbbbbbk", "kbbbbbbbbbbbwbbk", ".kbbbbbbbbbwwbk.",
-          ".kbbbbbbbbwwbbk.", "..kkbbbbbbbbkk..", "....kkbbbbkk....", "......kkkk......", "................",
-          "................")
+PUDDLE = ("..................kk....", "......kkkkkk.....kvkk...", "...kkkkkkkkkkkk..kkkk...",
+          "..kkvvbbbvvkkkkkkkkk....", ".kkvbwwlbbvvvkkkkkkkkk..", ".kvbwllyylbbvvkkkkkkkkk.",
+          "kkvblyyyyllbbvvkkkkkkkk.", "kkvbblyylkkkkkkkkkvvkkk.", "kkkvbbllkkkkkkkvvbbbvkk.",
+          ".kkkvvbbkkkkkvvbblylbvk.", "..kkkkvvvkkkvvbblyylbvkk", "...kkkkkkkkkkvvbblwbvkkk",
+          ".kk..kkkkkkkkkkvvvvvkkk.", "kvkk....kkkkkkkkkkkkkk..", ".kk........kkkkkkkk.....",
+          "........................")
 # The items, in the order of `items.rv`, to be seen on a dark field.
 ICONS = (
     ("............", "...yyyyyy...", "..yyyyyyyy..", ".yywwyyyyyr.", ".ywwyyyyyyr.", ".yyyyyyyyrr.",

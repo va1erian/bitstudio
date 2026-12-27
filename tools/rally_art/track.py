@@ -21,7 +21,8 @@ class Track:
     gravel: tuple[tuple[int, int], ...] = ()
     # Its leaps, each with the side from which the road comes.
     leaps: frozenset[tuple[tuple[int, int], str]] = frozenset()
-    # The straight pieces with three lumps side by side in the middle.
+    # The pieces with three lumps side by side in the middle. The road is straight there, but it
+    # may be slanted.
     lumps: tuple[tuple[int, int], ...] = ()
     # What stands beside the road, and where in the world.
     things: tuple[tuple[str, tuple[int, int]], ...] = ()

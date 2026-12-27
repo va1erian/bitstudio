@@ -52,7 +52,7 @@ tiles. That builds, at 94% of a Super Nintendo's sprites and 96% of a Mega Drive
 | Dust, places, lap, digits, GO *(there)* | 71 |
 | Six items. The Lump and the Roller on the road are the same pictures | 24 |
 | Six flat cars | 18 |
-| Four signs of the co-driver | 16 |
+| Four signs of the co-driver, six by now | 16 |
 | Four moods | 16 |
 | Sparks 4, shadow 2, crumbs 2 | 8 |
 | What moves in this place, one for each stage | 4 |
@@ -174,7 +174,7 @@ What did it:
 |---|---|---|---|---|
 | Tiles of paintings | 65535 | 1792 | 14336 | fits |
 | Different tiles in a stage | about 900 | 890 | 900 each, as each track is a stage of its own | full |
-| Different cells in a map | 1024 | 873 | up to 1024 each | full |
+| Different cells in a map | 2048, as the sheet is 1024 pixels high | 873 | up to 1750 each | mirrors are cells of their own |
 | Blocks of maps | 65536 | 4096, of which 285 are different | 32768 | fits |
 | Table of the road | 32 KB each | 2.6 KB in 5 arrays | 8 tracks, and 4 the other way round: 7 KB in the largest | fits |
 | Stages | 64 | 2 | about 14 | fits |
@@ -246,9 +246,9 @@ answered by one person, with yes. On First Furrow Clara won more than a third, w
 changed.
 
 **Of step 3** everything is built, and what is left is a question for people: whether they choose Long Drop over First Furrow. **The handling
-is not frozen before that is answered.** *Measured* in 200 races on each track without a player, with items and leaps: everybody arrives, and nobody wins more than 63 on First Furrow or 58 on
-Long Drop, which is less than a third. On the Proving Ground, which is no track of the game, Bruno wins 74. Ada, who
-is the player's car, wins none on Long Drop when nobody plays.
+is not frozen before that is answered.** One person has played it: items and jumps are good, being crushed is funny, the puddle looked too
+plain, and the tracks use the same curve everywhere. So there are [more kinds of corners](tracks.md#what-a-track-is-made-of) now, and both tracks were laid out anew.
+*Measured* in 200 races on each of the three tracks without a player: everybody arrives, everybody wins between 10 and 60, and nobody a third.
 
 What turned out otherwise than planned:
 
@@ -259,6 +259,8 @@ What turned out otherwise than planned:
 - **Items have changed who wins.** Clara won 47 of 100 races when they came, as she is hit least. All speeds had to be found anew, and Emma
   has a better line now.
 - **A rival who was flat rolled on at full speed at first,** and only slowed down bit by bit. A test found that. Now they lose as much as the player does.
+- **Rivals drove a whole circle** when they had missed a stop on their left, as they turned to the right for whatever was behind them. The
+  new sharp corners to the left showed it. Each circle cost 60 to 80 frames.
 - **All three leaps of Long Drop go north or south,** so a leap from the west or the east has not been painted or driven here. Only the grey track has one.
 
 **The Duel is not free:** `pedals` and `wheel` read one `pad` and one `player` today, and both have to take a number instead.

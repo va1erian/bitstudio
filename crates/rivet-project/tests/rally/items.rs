@@ -45,7 +45,7 @@ fn a_lump_gives_one_item_and_is_back_after_four_seconds() {
         if gone == all && !all { log(if holds[0] == Item::Nothing { 0 } else { 1 }); }
         gone = !all;
     }";
-    let told = alone("rally-lump", spy, 900);
+    let told = alone("rally-lump", spy, 1500);
     let [gone, holds, back] = told[..3] else {
         panic!("{told:?}")
     };
@@ -70,6 +70,35 @@ fn whoever_drives_past_a_lump_gets_nothing() {
     }";
     // The one at the edge takes the lump, and so there is none for the last.
     assert_eq!(alone("rally-past", spy, 500), [0, 1, 0]);
+}
+
+/// On every track, and where a road is slanted too.
+#[test]
+fn each_of_three_lumps_lies_across_the_road_and_is_taken_by_who_drives_there() {
+    let spy = "system spy if mode == Mode::Race && frames == 200 {
+        for i in 0 as u16..27 {
+            track.number = i / 9;
+            open_track();
+            lay_out();
+            each(i % 9);
+        }
+    }
+    fn each(i: u16) {
+        let stop = LUMPS[track.number * 3 + i / 3];
+        holds[0] = Item::Nothing;
+        place_x[0] = lies_x[i] * 8 + 8;
+        place_y[0] = lies_y[i] * 8 + 8;
+        let beside = beside_road(0, stop);
+        pick_up(0, stop);
+        log(if lies[i] || holds[0] == Item::Nothing { 99 } else { beside as i32 });
+    }";
+    let told = alone("rally-three", spy, 500);
+    assert_eq!(told.len(), 27, "{told:?}");
+    for three in told.as_chunks::<3>().0 {
+        let [left, middle, right] = *three;
+        assert!((-24..=-15).contains(&left) && middle.abs() <= 3, "{told:?}");
+        assert!((15..=24).contains(&right), "{told:?}");
+    }
 }
 
 #[test]
@@ -185,7 +214,7 @@ fn a_player_is_warned_of_every_lump_from_behind() {
             ball.stop = player.stop - 20;
             ball.x = STOP_X[ball.stop];
             ball.y = STOP_Y[ball.stop];
-            ball.lane = 0;
+            ball.lane = beside_road(0, player.stop);
             aim_ball();
         }
         if noise.left == 20 && noise.rank == RANK_REWARD && frames > 500 { warned = true; }

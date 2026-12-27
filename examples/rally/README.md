@@ -19,7 +19,7 @@ and one three times as long when they are orange. There are four other ways to a
 shown, spin once around in the air and land straight, pull out from close behind
 another car, or drive over a yellow pad. A sign at the upper edge tells which corner comes next.
 
-There are three tracks. **First Furrow** goes through a countryside. **Long Drop** is in a quarry, where the road crosses
+There are three tracks. **First Furrow** goes through a countryside, with a long slanted straight in the second half of it. **Long Drop** is in a quarry, where the road crosses
 itself three times and leaps over itself each time: whoever is too slow lands among the others. **Proving Ground** is grey, with a
 leap, mud, water, ice, a pad and sharp corners, to try how they drive.
 
@@ -124,7 +124,9 @@ one track, by the name of its map.
 | `track.py`, `tracks.py` | what there is to say about a track, and the list of them |
 | `first_furrow.py`, `long_drop.py`, `proving.py` | the tracks as maps of letters, and where things stand |
 | `grey.py` | a track in flat colours, to drive on it before anything is painted |
+| `pieces.py` | the shapes a road can have in a piece of the ground, and their names |
 | `roads.py` | from letters to a road: its line, its stops, and what the ground is |
+| `corners.py` | where a road turns, how far and how fast |
 | `codriver.py`, `tables.py` | which corners are one sign, and `src/roads.rv` with `src/kinds.rv` |
 | `marks.py` | signs, sparks and the shadow, which are drawn and not rendered |
 | `lap.py`, `novice.py` | the fastest lap, and that of somebody who is not so good |
@@ -142,6 +144,8 @@ What makes it fit in a console:
   stands, so its tiles are in video memory once. The pattern of the dither repeats
   within a tile for the same reason. The world has 16384 cells on each
   playfield and about 900 different tiles.
+- **Every piece of road once.** A road has fourteen shapes, and the other directions are mirrors, which cost no tiles. For that
+  the sun shines on a road from all four sides. Only things have a shadow.
 - **Three palettes for the scenery**, chosen together with which tile uses which, and
   one for the cars, the signs and the font. All colours are ones a Mega Drive has.
 - **Shadows** of the scenery are part of the ground. A sprite cannot dim what is behind
@@ -165,22 +169,22 @@ python tools/rally_art/novice.py
 
 | | First Furrow | Long Drop | Proving Ground |
 |---|---|---|---|
-| The best lap, with drifts and without | 24.1 s, 27.6 s | 30.5 s, 32.3 s | 31.8 s, 35.1 s |
-| Somebody with slow hands and a poor eye | 27.0 s, 33.2 s | 31.8 s, 36.2 s | 33.7 s, 40.9 s |
+| The best lap, with drifts and without | 21.2 s, 23.4 s | 30.6 s, 32.1 s | 31.7 s, 35.2 s |
+| Somebody with slow hands and a poor eye | 23.8 s, 27.0 s | 33.7 s, 35.9 s | 33.9 s, 41.6 s |
 
 Who changes a number in `handling.rv` has to search again, as a test drives these laps in the game:
 `python tools/rally_art/lap.py world crates/rivet-project/tests/rally/furrow.keys`, and the
-same for `quarry` and `proving`. `tools/test_laps.py` checks that drifts are worth it, and only in corners.
+same for `quarry` and `proving`. `tools/test_laps.py` checks that drifts are worth it, and only in corners. In a wide one they are worth less.
 
 The others do not obey these rules. They have `src/paces.rv`, which is the fastest lap as a table, and drive at 84 to 98% of
-it: `python tools/rally_art/pace.py` writes it anew. So they need about 32 seconds for a lap of First Furrow, 37 for Long Drop and 41 for the Proving Ground.
+it: `python tools/rally_art/pace.py` writes it anew. So they need about 27 seconds for a lap of First Furrow, 37 for Long Drop and 40 for the Proving Ground.
 Of 200 races on each track without a player, this is how many each of them won:
 
 | | Ada | Bruno | Clara | Diego | Emma | Frank |
 |---|---|---|---|---|---|---|
-| First Furrow | 18 | 3 | 63 | 37 | 49 | 30 |
-| Long Drop | 0 | 32 | 55 | 39 | 16 | 58 |
-| Proving Ground | 7 | 74 | 10 | 20 | 59 | 30 |
+| First Furrow | 17 | 34 | 47 | 54 | 34 | 14 |
+| Long Drop | 52 | 25 | 17 | 38 | 25 | 43 |
+| Proving Ground | 32 | 60 | 20 | 36 | 42 | 10 |
 
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
 the PC, and the edges of the screen with the world, and checks the rules of a race, and that each of

@@ -24,6 +24,7 @@ sys.path.insert(0, str(HERE.parent / "clay"))
 import compose  # noqa: E402
 import farm  # noqa: E402
 import pace  # noqa: E402
+import pieces  # noqa: E402
 import tracks  # noqa: E402
 import wares  # noqa: E402
 from space import DUST_FRAMES, HEADINGS, PAINTS, SIGNS  # noqa: E402
@@ -36,8 +37,13 @@ GAME = ROOT / "examples/rally"
 def _scenery(wanted) -> set[str]:
     """The names of the renders that the scenery of these tracks is made of."""
     painted = [track for track in wanted if track.place]
-    return ({f"{track.place}-{piece}" for track in painted for piece in track.pieces()}
+    return ({f"{track.place}-{_drawn(piece)}" for track in painted for piece in {"grass", "we", "ns"} | track.pieces()}
             | {name for track in painted for name, _ in track.things})
+
+
+def _drawn(piece: str) -> str:
+    kind, *leap = piece.split("-")
+    return "-".join([pieces.drawn(kind)[0], *leap])
 
 
 def write_tracks(anew: set[str]) -> None:
