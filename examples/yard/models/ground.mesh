@@ -1,0 +1,149 @@
+# 24 units of grass in cells of 3.
+texture grass gfx/grass.png
+
+point g0_0 -12 0 -12
+point g1_0 -9 0 -12
+point g2_0 -6 0 -12
+point g3_0 -3 0 -12
+point g4_0 0 0 -12
+point g5_0 3 0 -12
+point g6_0 6 0 -12
+point g7_0 9 0 -12
+point g8_0 12 0 -12
+point g0_1 -12 0 -9
+point g1_1 -9 0 -9
+point g2_1 -6 0 -9
+point g3_1 -3 0 -9
+point g4_1 0 0 -9
+point g5_1 3 0 -9
+point g6_1 6 0 -9
+point g7_1 9 0 -9
+point g8_1 12 0 -9
+point g0_2 -12 0 -6
+point g1_2 -9 0 -6
+point g2_2 -6 0 -6
+point g3_2 -3 0 -6
+point g4_2 0 0 -6
+point g5_2 3 0 -6
+point g6_2 6 0 -6
+point g7_2 9 0 -6
+point g8_2 12 0 -6
+point g0_3 -12 0 -3
+point g1_3 -9 0 -3
+point g2_3 -6 0 -3
+point g3_3 -3 0 -3
+point g4_3 0 0 -3
+point g5_3 3 0 -3
+point g6_3 6 0 -3
+point g7_3 9 0 -3
+point g8_3 12 0 -3
+point g0_4 -12 0 0
+point g1_4 -9 0 0
+point g2_4 -6 0 0
+point g3_4 -3 0 0
+point g4_4 0 0 0
+point g5_4 3 0 0
+point g6_4 6 0 0
+point g7_4 9 0 0
+point g8_4 12 0 0
+point g0_5 -12 0 3
+point g1_5 -9 0 3
+point g2_5 -6 0 3
+point g3_5 -3 0 3
+point g4_5 0 0 3
+point g5_5 3 0 3
+point g6_5 6 0 3
+point g7_5 9 0 3
+point g8_5 12 0 3
+point g0_6 -12 0 6
+point g1_6 -9 0 6
+point g2_6 -6 0 6
+point g3_6 -3 0 6
+point g4_6 0 0 6
+point g5_6 3 0 6
+point g6_6 6 0 6
+point g7_6 9 0 6
+point g8_6 12 0 6
+point g0_7 -12 0 9
+point g1_7 -9 0 9
+point g2_7 -6 0 9
+point g3_7 -3 0 9
+point g4_7 0 0 9
+point g5_7 3 0 9
+point g6_7 6 0 9
+point g7_7 9 0 9
+point g8_7 12 0 9
+point g0_8 -12 0 12
+point g1_8 -9 0 12
+point g2_8 -6 0 12
+point g3_8 -3 0 12
+point g4_8 0 0 12
+point g5_8 3 0 12
+point g6_8 6 0 12
+point g7_8 9 0 12
+point g8_8 12 0 12
+
+face g0_1:0,0 g1_1:32,0 g1_0:32,32 g0_0:0,32 texture=grass
+face g1_1:0,0 g2_1:32,0 g2_0:32,32 g1_0:0,32 texture=grass
+face g2_1:0,0 g3_1:32,0 g3_0:32,32 g2_0:0,32 texture=grass
+face g3_1:0,0 g4_1:32,0 g4_0:32,32 g3_0:0,32 texture=grass
+face g4_1:0,0 g5_1:32,0 g5_0:32,32 g4_0:0,32 texture=grass
+face g5_1:0,0 g6_1:32,0 g6_0:32,32 g5_0:0,32 texture=grass
+face g6_1:0,0 g7_1:32,0 g7_0:32,32 g6_0:0,32 texture=grass
+face g7_1:0,0 g8_1:32,0 g8_0:32,32 g7_0:0,32 texture=grass
+face g0_2:0,0 g1_2:32,0 g1_1:32,32 g0_1:0,32 texture=grass
+face g1_2:0,0 g2_2:32,0 g2_1:32,32 g1_1:0,32 texture=grass
+face g2_2:0,0 g3_2:32,0 g3_1:32,32 g2_1:0,32 texture=grass
+face g3_2:0,0 g4_2:32,0 g4_1:32,32 g3_1:0,32 texture=grass
+face g4_2:0,0 g5_2:32,0 g5_1:32,32 g4_1:0,32 texture=grass
+face g5_2:0,0 g6_2:32,0 g6_1:32,32 g5_1:0,32 texture=grass
+face g6_2:0,0 g7_2:32,0 g7_1:32,32 g6_1:0,32 texture=grass
+face g7_2:0,0 g8_2:32,0 g8_1:32,32 g7_1:0,32 texture=grass
+face g0_3:0,0 g1_3:32,0 g1_2:32,32 g0_2:0,32 texture=grass
+face g1_3:0,0 g2_3:32,0 g2_2:32,32 g1_2:0,32 texture=grass
+face g2_3:0,0 g3_3:32,0 g3_2:32,32 g2_2:0,32 texture=grass
+face g3_3:0,0 g4_3:32,0 g4_2:32,32 g3_2:0,32 texture=grass
+face g4_3:0,0 g5_3:32,0 g5_2:32,32 g4_2:0,32 texture=grass
+face g5_3:0,0 g6_3:32,0 g6_2:32,32 g5_2:0,32 texture=grass
+face g6_3:0,0 g7_3:32,0 g7_2:32,32 g6_2:0,32 texture=grass
+face g7_3:0,0 g8_3:32,0 g8_2:32,32 g7_2:0,32 texture=grass
+face g0_4:0,0 g1_4:32,0 g1_3:32,32 g0_3:0,32 texture=grass
+face g1_4:0,0 g2_4:32,0 g2_3:32,32 g1_3:0,32 texture=grass
+face g2_4:0,0 g3_4:32,0 g3_3:32,32 g2_3:0,32 texture=grass
+face g3_4:0,0 g4_4:32,0 g4_3:32,32 g3_3:0,32 texture=grass
+face g4_4:0,0 g5_4:32,0 g5_3:32,32 g4_3:0,32 texture=grass
+face g5_4:0,0 g6_4:32,0 g6_3:32,32 g5_3:0,32 texture=grass
+face g6_4:0,0 g7_4:32,0 g7_3:32,32 g6_3:0,32 texture=grass
+face g7_4:0,0 g8_4:32,0 g8_3:32,32 g7_3:0,32 texture=grass
+face g0_5:0,0 g1_5:32,0 g1_4:32,32 g0_4:0,32 texture=grass
+face g1_5:0,0 g2_5:32,0 g2_4:32,32 g1_4:0,32 texture=grass
+face g2_5:0,0 g3_5:32,0 g3_4:32,32 g2_4:0,32 texture=grass
+face g3_5:0,0 g4_5:32,0 g4_4:32,32 g3_4:0,32 texture=grass
+face g4_5:0,0 g5_5:32,0 g5_4:32,32 g4_4:0,32 texture=grass
+face g5_5:0,0 g6_5:32,0 g6_4:32,32 g5_4:0,32 texture=grass
+face g6_5:0,0 g7_5:32,0 g7_4:32,32 g6_4:0,32 texture=grass
+face g7_5:0,0 g8_5:32,0 g8_4:32,32 g7_4:0,32 texture=grass
+face g0_6:0,0 g1_6:32,0 g1_5:32,32 g0_5:0,32 texture=grass
+face g1_6:0,0 g2_6:32,0 g2_5:32,32 g1_5:0,32 texture=grass
+face g2_6:0,0 g3_6:32,0 g3_5:32,32 g2_5:0,32 texture=grass
+face g3_6:0,0 g4_6:32,0 g4_5:32,32 g3_5:0,32 texture=grass
+face g4_6:0,0 g5_6:32,0 g5_5:32,32 g4_5:0,32 texture=grass
+face g5_6:0,0 g6_6:32,0 g6_5:32,32 g5_5:0,32 texture=grass
+face g6_6:0,0 g7_6:32,0 g7_5:32,32 g6_5:0,32 texture=grass
+face g7_6:0,0 g8_6:32,0 g8_5:32,32 g7_5:0,32 texture=grass
+face g0_7:0,0 g1_7:32,0 g1_6:32,32 g0_6:0,32 texture=grass
+face g1_7:0,0 g2_7:32,0 g2_6:32,32 g1_6:0,32 texture=grass
+face g2_7:0,0 g3_7:32,0 g3_6:32,32 g2_6:0,32 texture=grass
+face g3_7:0,0 g4_7:32,0 g4_6:32,32 g3_6:0,32 texture=grass
+face g4_7:0,0 g5_7:32,0 g5_6:32,32 g4_6:0,32 texture=grass
+face g5_7:0,0 g6_7:32,0 g6_6:32,32 g5_6:0,32 texture=grass
+face g6_7:0,0 g7_7:32,0 g7_6:32,32 g6_6:0,32 texture=grass
+face g7_7:0,0 g8_7:32,0 g8_6:32,32 g7_6:0,32 texture=grass
+face g0_8:0,0 g1_8:32,0 g1_7:32,32 g0_7:0,32 texture=grass
+face g1_8:0,0 g2_8:32,0 g2_7:32,32 g1_7:0,32 texture=grass
+face g2_8:0,0 g3_8:32,0 g3_7:32,32 g2_7:0,32 texture=grass
+face g3_8:0,0 g4_8:32,0 g4_7:32,32 g3_7:0,32 texture=grass
+face g4_8:0,0 g5_8:32,0 g5_7:32,32 g4_7:0,32 texture=grass
+face g5_8:0,0 g6_8:32,0 g6_7:32,32 g5_7:0,32 texture=grass
+face g6_8:0,0 g7_8:32,0 g7_7:32,32 g6_7:0,32 texture=grass
+face g7_8:0,0 g8_8:32,0 g8_7:32,32 g7_7:0,32 texture=grass

@@ -121,7 +121,7 @@ impl State {
                 None
             }
             H::Mesh => {
-                if !self.scene()?.add_mesh(a as usize, b as u16) {
+                if !self.scene()?.add_mesh(a as usize, b as u16, c as u16) {
                     return Err(format!("there is no mesh {a}"));
                 }
                 None
@@ -133,6 +133,14 @@ impl State {
             H::Light => {
                 let from = [a, b, c].map(|at| at as i16);
                 self.scene()?.meshes.light(from, d as u16, e as u16);
+                None
+            }
+            H::Backdrop => {
+                self.scene()?.meshes.backdrop(a as u16);
+                None
+            }
+            H::Fog => {
+                self.scene()?.meshes.fog(a as u16, b as u16);
                 None
             }
             H::DrawLetter => {

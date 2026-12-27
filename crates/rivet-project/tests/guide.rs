@@ -8,7 +8,7 @@ mod guide {
 
 use rivet_machine::script::Script;
 use rivet_machine::{Machine, picture_png};
-use rivet_project::{Game, MANIFEST, Project, TEMPLATES, Target, Unsaved};
+use rivet_project::{Game, MANIFEST, Project, TEMPLATES, Target, Template, Unsaved};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -65,7 +65,10 @@ fn recipe(name: &str) -> Program {
     }
 }
 
-/// The starter project, whose pictures all of the programs use.
+/// The page that is about a 3D project.
+const IN_SPACE: &str = "first-3d-game";
+
+/// The starter project, whose pictures all of the programs use but those in 3D.
 struct Starter {
     folder: PathBuf,
     project: Project,
@@ -73,11 +76,15 @@ struct Starter {
 
 impl Starter {
     fn new() -> Starter {
+        Starter::of(&TEMPLATES[0])
+    }
+
+    fn of(template: &Template) -> Starter {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let id = (std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
         let folder = std::env::temp_dir().join(format!("rivet-guide-{}-{}", id.0, id.1));
         let _ = std::fs::remove_dir_all(&folder);
-        let project = TEMPLATES[0].create(&folder, "A game").expect("created");
+        let project = template.create(&folder, "A game").expect("created");
         Starter { folder, project }
     }
 
@@ -133,7 +140,7 @@ fn play(machine: &mut dyn Machine, frames: u32, script: &str) -> Vec<i32> {
 fn play_everywhere(starter: &Starter, name: &str, source: &Program, frames: u32, script: &str) {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/snapshots");
     std::fs::create_dir_all(&folder).expect("the folder");
-    for target in Target::FLAT {
+    for &target in starter.project.manifest.targets.list() {
         let mut machine = starter.machine(source, "", target);
         play(machine.as_mut(), frames, script);
         let picture = machine.picture();
@@ -152,7 +159,11 @@ fn the_code_on_a_page_of_the_guide_is_one_program() {
         println!("{name}");
         // What the page says to put into `rivet.toml` is part of the program.
         let page = docs("guide").join(format!("{name}.md"));
-        let starter = Starter::with(&blocks_of(&page, "toml").concat());
+        let starter = if name == IN_SPACE {
+            Starter::of(Template::find("walk").expect("it exists"))
+        } else {
+            Starter::with(&blocks_of(&page, "toml").concat())
+        };
         let program = Program {
             code: blocks.concat(),
             sounds: sounds_of("guide", &name),

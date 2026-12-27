@@ -10,8 +10,10 @@ use crate::vram::Place;
 
 /// The 1 KiB of fast memory in the processor (psx-spx `memorymap.md`), where the points
 /// go of meshes that do not have more of them than there is room for.
-const FAST: i32 = 0x1F80_0000;
-const FAST_BYTES: u32 = 0x400;
+pub const FAST: u32 = 0x1F80_0000;
+/// How much of it is for points. The runtime needs the rest for the ten corners of 16 bytes
+/// that a face has at most when it is cut (`runtime/cut.s`).
+pub const POINT_BYTES: u32 = 0x400 - 10 * 16;
 
 /// The label of the memory for the points of the others.
 const SLOW: &str = "seen";
@@ -35,7 +37,10 @@ pub fn kinds(meshes: &[Mesh]) -> BTreeSet<Kind> {
 /// The bytes that the largest mesh needs of the slow memory.
 pub fn slow_bytes(meshes: &[Mesh]) -> u32 {
     let bytes = meshes.iter().map(seen_bytes);
-    bytes.filter(|bytes| *bytes > FAST_BYTES).max().unwrap_or(0)
+    bytes
+        .filter(|bytes| *bytes > POINT_BYTES)
+        .max()
+        .unwrap_or(0)
 }
 
 /// The meshes, between the labels `meshes`, where their addresses are, and `meshes_end`.
@@ -72,8 +77,8 @@ fn seen_bytes(mesh: &Mesh) -> u32 {
 
 /// Where the points go when they are seen, how many threes there are, and they.
 fn points(mesh: &Mesh, items: &mut Vec<Item>) {
-    items.push(if seen_bytes(mesh) <= FAST_BYTES {
-        Item::Word(Value::Number(FAST))
+    items.push(if seen_bytes(mesh) <= POINT_BYTES {
+        word(FAST)
     } else {
         address(SLOW)
     });
@@ -111,7 +116,7 @@ fn record(face: &Face, places: &[Place]) -> Vec<u32> {
         .texture
         .and_then(|number| places.get(usize::from(number)))
     {
-        let attributes = [place.palette, place.page, 0, 0];
+        let attributes = [place.palette, place.page, place.white, 0];
         words.extend(corners().zip(attributes).map(|(corner, attribute)| {
             let [x, y] = [0, 1].map(|axis| place.corner[axis].wrapping_add(corner.place[axis]));
             pair(u16::from_le_bytes([x, y]), attribute)
@@ -159,6 +164,7 @@ mod tests {
         let place = Place {
             page: 0x15,
             palette: 0x7800,
+            white: 0x7FC0,
             corner: [16, 32],
         };
         let words = record(&face(&[1, 2, 3, 4], Some(0)), &[place]);
@@ -170,7 +176,7 @@ mod tests {
             0x2C03_0201,
             0x7800_2911,
             0x0015_2912,
-            0x0000_2914,
+            0x7FC0_2914,
             0x0000_2913,
         ];
         assert_eq!(words, expected);
@@ -203,7 +209,7 @@ mod tests {
             points: vec![[0; 3]; points],
             faces: Vec::new(),
         };
-        assert_eq!(slow_bytes(&[mesh(126), mesh(3)]), 0);
-        assert_eq!(slow_bytes(&[mesh(127), mesh(1024)]), 1026 * 8);
+        assert_eq!(slow_bytes(&[mesh(108), mesh(3)]), 0);
+        assert_eq!(slow_bytes(&[mesh(109), mesh(1024)]), 1026 * 8);
     }
 }

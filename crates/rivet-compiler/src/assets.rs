@@ -132,7 +132,7 @@ pub fn load<'a>(
                     cx.images.resize(index + 1, (0, 0, 0));
                 }
                 cx.images[index] = shape;
-                let symbol = Symbol::Value(Type::Image, i32::from(id.0));
+                let symbol = Symbol::number(Type::Image, i32::from(id.0));
                 cx.declare(&asset.variable.name, symbol);
             }
         }
@@ -154,17 +154,17 @@ pub fn load<'a>(
 /// may count, or where its cells begin in the table of cells.
 fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>, name: &Name) -> Symbol {
     let Some(set) = set else {
-        return Symbol::Value(Type::Tile, 0);
+        return Symbol::number(Type::Tile, 0);
     };
     if set.consecutive {
         let first = set.cells.first().copied().unwrap_or(0);
-        return Symbol::Value(Type::Tile, first.into());
+        return Symbol::number(Type::Tile, first.into());
     }
     let pool = &mut cx.tables[cx.pools.cells.index()].data;
     let at = pool.len() as i32;
     pool.extend(set.cells.iter().map(|&cell| i32::from(cell)));
     cx.filled(cx.pools.cells, name.span);
-    Symbol::Value(Type::Sheet, at)
+    Symbol::number(Type::Sheet, at)
 }
 
 /// Loads the file of one declaration. A name must exist even when its file has
@@ -188,7 +188,7 @@ fn declare<'a>(
             }
             Err(_) => {
                 pictures.broken.push(&name.text);
-                cx.declare(name, Symbol::Value(Type::Tile, 0));
+                cx.declare(name, Symbol::number(Type::Tile, 0));
             }
         },
         "image" => {
@@ -202,7 +202,7 @@ fn declare<'a>(
                     pictures.broken.push(&name.text);
                     cx.images.push((0, 0, 0));
                     let id = (cx.images.len() - 1) as i32;
-                    cx.declare(name, Symbol::Value(Type::Image, id));
+                    cx.declare(name, Symbol::number(Type::Image, id));
                 }
             }
         }
@@ -214,12 +214,17 @@ fn declare<'a>(
                 pictures.screens.map(map);
                 Ok(at)
             });
-            cx.declare(name, Symbol::Value(Type::Map, at.unwrap_or(0)));
+            cx.declare(name, Symbol::number(Type::Map, at.unwrap_or(0)));
         }
-        "mesh" => {
-            let message = space::missing(Kind::Flat, "", "mesh").unwrap_or_default();
+        word @ ("mesh" | "texture") => {
+            let message = space::missing(Kind::Flat, "", word).unwrap_or_default();
             let _ = cx.error::<()>(asset.constructor.span, message);
-            cx.declare(name, Symbol::Value(Type::Mesh, 0));
+            let ty = if word == "mesh" {
+                Type::Mesh
+            } else {
+                Type::Texture
+            };
+            cx.declare(name, Symbol::number(ty, 0));
         }
         _ => {}
     }
@@ -251,7 +256,7 @@ fn stages<'a>(
         let added = packer.stage(&name.text, &tiles, &sprites);
         let _ = asset_result(cx, name.span, added);
         let _ = asset.typed(cx, Type::Stage);
-        cx.declare(name, Symbol::Value(Type::Stage, number as i32));
+        cx.declare(name, Symbol::number(Type::Stage, number as i32));
     }
 }
 

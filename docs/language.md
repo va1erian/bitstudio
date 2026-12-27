@@ -2,8 +2,8 @@
 
 Rivet is a small language for 2D games. It looks like Rust, has entities,
 components and systems built in, and compiles the same source to a Mega Drive
-ROM, a Super Nintendo ROM and a PC program. [3D projects](#3d-projects), for the PlayStation and
-the PC, have only begun.
+ROM, a Super Nintendo ROM and a PC program. [3D projects](#3d-projects) are for the
+PlayStation and the PC.
 
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
@@ -44,6 +44,7 @@ written**: `main.rv` first, then the other files by name.
 | `Entity` | an entity, or `none` |
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
 | `image`, `tiles`, `map`, `stage` | a picture, a [painted](#assets) tile sheet, a map, a set of graphics |
+| `vec`, `mesh`, `texture` | three `fix`, a solid shape and a picture in a [3D project](#3d-projects) |
 | `sound`, `music` | a sound declared in a [sound file](#sound) |
 | `color` | `color(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
@@ -521,9 +522,8 @@ targets = ["pc", "snes"]
 
 ## 3D projects
 
-**This is a beginning:** 3D projects show meshes and text and read the pads, on a PC and a PlayStation.
-Components for them, levels and sounds are [planned](rivet3d-plan.md). [Crate](../examples/crate) is a small
-example.
+3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
+Levels, sounds and saved games for them are planned.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -540,59 +540,105 @@ out what the others draw. Drawing then has twice the time; the systems themselve
 time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
-What makes pictures and sounds is not: a 3D project has no playfields, sprites, `Pos`, stages, canvas,
-sounds or saved games, and says so where one is used. Its screen is 320x240, on both machines,
-and begins every frame black:
+What makes pictures and sounds is not: a 3D project has no playfields, sprites, stages, canvas,
+sounds or saved games, and says so where one is used. Its screen is 320x240 on both machines.
 
 | | |
 |---|---|
-| `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide; `x` and `y` are pixels, and may be off the screen |
+| `screen.backdrop(color)` | what is behind everything, black at first |
+| `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide and in front of everything; `x` and `y` are pixels, and may be off the screen |
 | `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
 | `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
 
-```text
-let mut taps: i32 = 0;
-
-system show {
-    if pad.pressed.a { taps += 1; }
-    screen.text(116, 100, "HELLO, 3D!");
-    screen.number(116, 116, taps, 4);
-}
-```
-
 `[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
 
-**Meshes** are solid shapes. `x` goes to the right, `y` up and `z` away. Angles are `u16`, with 65536 for a full turn, so
-that they wrap by themselves.
+### Places and ways
 
-```text
-let CRATE = mesh("models/crate.mesh");
-let mut turn: u16 = 0;
-
-on start {
-    space.camera(0.0, 2.0, -6.0, 0, 2600);
-    space.light(6000, 9000, color(255, 240, 210), color(70, 70, 110));
-}
-
-system show {
-    turn += 256;
-    space.draw(CRATE, 0.0, 0.0, 0.0, turn, 0, 0, color(255, 255, 255));
-}
-```
+A `vec` is three `fix`: `x` goes to the right, `y` up and `z` away. `vec(1.0, 0.5, -2.0)` makes one, and `.x`, `.y`
+and `.z` are its parts, which can be changed where it is stored. It can be a field, an element of an array, a
+constant, a parameter and a result.
 
 | | |
 |---|---|
-| `space.draw(MESH, x, y, z, yaw, pitch, roll, tint)` | a mesh with its middle at a place, for this frame. It is rolled, then pitched, then yawed. White leaves its colours as they are |
-| `space.camera(x, y, z, yaw, pitch)` | where the picture is seen from; `yaw` turns to the right and `pitch` down |
-| `space.light(yaw, pitch, light, shade)` | light that shines the way a camera with these angles looks, its colour, and the colour that is everywhere. Without it everything is as bright as it is |
-| `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 1 to 1024. 256 at the start |
+| `a + b`, `a - b`, `-a`, `a * 2.0`, `a == b` | for each of the three; `+=`, `-=` and `*=` too. The number is on the right |
+| `a.length()` | how long it is, also between two places: `(a - b).length()` |
+| `a.normal()` | the same way with a length of 1; one without a length stays |
+| `a.dot(b)`, `a.cross(b)` | the products |
+| `a.yaw()`, `a.pitch()` | the angles of a camera that looks this way |
+| `a.turned(yaw)` | turned about `y` |
 
-The camera, the light and the lens stay until they are changed. Faces are sorted by the distance of their middle, so
-that large ones beside small ones may cover what they should not. **A face is left out** if a corner of it is nearer
-than half of `distance / 256` or farther than 256 units, or if the frame is full, which is after 1,260 of the most
-costly faces or 3,276 of the simplest. Text is always in front.
+Angles are `u16`, with 65536 for a full turn, so that they wrap by themselves. `yaw` turns to the right and `pitch`
+down.
 
-A `.mesh` file is text:
+### Components in space
+
+| Component | |
+|---|---|
+| `Pos { at: vec }` | where an entity is |
+| `Turn { yaw: u16, pitch: u16, roll: u16 }` | how its model is turned: rolled, then pitched, then yawed |
+| `Model { mesh, tint, behind: fix }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are |
+| `Board { texture, frame: u8, size: fix, tint }` | a [flat picture](#textures-and-boards) that stands on the `Pos` and faces the camera |
+
+Whatever has a `Pos` and one of the others is drawn after the systems.
+
+**Faces are sorted by the distance of their middle**, from the farthest to the nearest, so that large ones beside small
+ones may cover what they should not. The ground would hide the feet of what stands on the far half of one of its
+faces. `behind` counts the faces of a model as so many units farther away, up to 15: for a ground, about the length
+of a face.
+
+### The camera and the light
+
+| | |
+|---|---|
+| `camera.at` | the place the picture is seen from, a `vec` that can be changed |
+| `camera.yaw`, `camera.pitch` | where it looks |
+| `camera.look(at)` | turns it to a place |
+| `space.light(way, light, shade)` | light that shines along `way`, its colour, and the colour that is everywhere. Without it everything is as bright as it is |
+| `space.fog(from, to)` | things begin to take the colour of the backdrop at the first distance, and are gone at the second. What is behind it takes no time |
+| `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 64 to 1024. 256 at the start |
+
+They stay until they are changed. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
+should not come closer to a wall than 0.7, or farther than 256 units. If a frame is full, which is after 630 to 3,276
+faces, the rest is left out: faces with a texture, a colour for each corner and fog take the most.
+
+Things can also be drawn without an entity, for one frame:
+
+| | |
+|---|---|
+| `space.draw(MESH, at, yaw, pitch, roll, tint)` | a mesh |
+| `space.board(TEXTURE, frame, at, size, tint)` | a board |
+
+```text
+let CRATE = mesh("models/crate.mesh");
+
+on start {
+    camera.at = vec(0.0, 2.0, -6.0);
+    camera.look(vec(0.0, 0.0, 0.0));
+    spawn(Pos { }, Turn { }, Model { mesh: CRATE });
+}
+
+system spin {
+    for (turn: mut Turn) { turn.yaw += 256; }
+}
+```
+
+### Textures and boards
+
+`let FIRE = texture("gfx/fire.png", 16, 32);` is a picture for boards, with the width and height of its frames, which
+are counted from left to right and then down. `texture("gfx/tree.png")` is one frame. Boards are `size` units high, up to
+32, and as wide as their frame is then. Light does not change them; `tint` and fog do. After the last frame comes the
+first.
+
+Pictures on boards and on meshes are PNG files of at most 256x256, with up to 255 colours and none. Those with up to 15
+colours and none take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of 256x256
+with 15 colours; `rivet size` tells how much is taken.
+
+**Textures bend** on large faces near the camera, because the machine knows nothing of their depth while it draws. The
+PC does the same. Cut such faces into smaller ones. Textures do not repeat on a face either.
+
+### Meshes
+
+`let CRATE = mesh("models/crate.mesh");` is a solid shape from a text file:
 
 ```text
 # A box without most of its sides.
@@ -608,18 +654,20 @@ face a:0,0 b:32,0 c:32,32 d:0,32 texture=wood
 face top b:#ff8000 a #ffffff
 ```
 
-- `texture NAME FILE` names a PNG picture from the project's folder: at most 256x256, with up to 255 colours and none.
-- `point NAME x y z` is at most 128 units from the middle.
+- `texture NAME FILE` names a picture from the project's folder.
+- `point NAME x y z` is at most 127 units from the middle.
 - `face` has three or four corners, **clockwise from where it is seen**; from behind it is not there. On a texture, each
   corner says which pixel it lies on. A corner may have a colour of its own, `b:#ff8000` or `b:32,0:#ff8000`; a
   colour at the end is that of all others. Textures are tinted by it.
 - A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
 
-Pictures with up to 15 colours take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of
-256x256 with 15 colours; `rivet size` tells how much is taken.
+`mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
+materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`), or its picture (`map_Kd`) with a
+path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
+files. Faces with more than four corners are cut, normals are worked out anew, and a texture may lie anywhere but not
+repeat on a face. There is no scale: export with one unit for each of the game's.
 
-`log` prints to the console's own terminal, which the emulator of BitStudio shows. In that
-emulator, a PlayStation has only the first pad.
+A program has at most 256 meshes, with each frame of a `texture` as one, and 256 pictures.
 
 ## Assets
 

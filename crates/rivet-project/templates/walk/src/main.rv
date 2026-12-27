@@ -1,0 +1,83 @@
+// A small 3D game to start from: walk around the yard and find the gem.
+//
+// Up and down walk, left and right turn.
+
+let GROUND = mesh("models/ground.mesh");
+let WALLS = mesh("models/walls.mesh");
+let CRATE = mesh("models/crate.mesh");
+let GEM = mesh("models/gem.obj");
+let TREE = texture("gfx/tree.png");
+
+// Nobody walks through this square around its place.
+struct Solid { half: fix }
+struct Gem;
+
+let mut found: i32 = 0;
+
+on start {
+    screen.backdrop(color(150, 190, 230));
+    space.fog(8.0, 24.0);
+    space.light(vec(0.5, -0.8, 0.4), color(255, 244, 220), color(110, 115, 135));
+    camera.at = vec(0.0, 1.5, -7.0);
+
+    // `behind`, as the ground would hide the feet of what stands on it.
+    spawn(Pos { }, Model { mesh: GROUND, behind: 3.0 });
+    spawn(Pos { }, Model { mesh: WALLS });
+    crate(-4.0, 3.0, 0);
+    crate(5.0, -2.0, 4000);
+    tree(2.5, 5.5, 4.5);
+    tree(-6.5, -4.0, 3.5);
+    tree(6.5, 6.0, 4.0);
+    spawn(Pos { at: vec(0.0, 0.8, 0.0) }, Turn { }, Model { mesh: GEM }, Gem);
+}
+
+fn crate(x: fix, z: fix, yaw: u16) {
+    spawn(Pos { at: vec(x, 0.0, z) }, Turn { yaw: yaw }, Model { mesh: CRATE }, Solid { half: 1.2 });
+}
+
+fn tree(x: fix, z: fix, high: fix) {
+    spawn(Pos { at: vec(x, 0.0, z) }, Board { texture: TREE, size: high }, Solid { half: 0.2 });
+}
+
+// What is nearer than half a unit is not drawn, so nobody comes closer to a wall.
+fn is_free(at: vec) -> bool {
+    if at.x.abs() > 8.3 || at.z.abs() > 8.3 { return false; }
+    for (pos: Pos, solid: Solid) {
+        let near = solid.half + 0.7;
+        if (at.x - pos.at.x).abs() < near && (at.z - pos.at.z).abs() < near { return false; }
+    }
+    true
+}
+
+system walk {
+    if pad.left { camera.yaw -= 360; }
+    if pad.right { camera.yaw += 360; }
+    let mut step = vec(0.0, 0.0, 0.0);
+    if pad.up { step.z = 0.08; }
+    if pad.down { step.z = -0.06; }
+    // One way after the other, so that one slides along a wall.
+    let way = step.turned(camera.yaw);
+    if is_free(camera.at + vec(way.x, 0.0, 0.0)) { camera.at.x += way.x; }
+    if is_free(camera.at + vec(0.0, 0.0, way.z)) { camera.at.z += way.z; }
+}
+
+system gem {
+    for (pos: mut Pos, turn: mut Turn, Gem) {
+        turn.yaw += 500;
+        let way = pos.at - camera.at;
+        if way.x.abs() < 0.9 && way.z.abs() < 0.9 {
+            found += 1;
+            // Somewhere else, where it can be reached.
+            for tries in 0..20 {
+                pos.at.x = random(1600) as fix * 0.01 - 8.0;
+                pos.at.z = random(1600) as fix * 0.01 - 8.0;
+                if is_free(pos.at) { return; }
+            }
+        }
+    }
+}
+
+system show {
+    screen.text(8, 8, "GEMS");
+    screen.number(48, 8, found, 3);
+}

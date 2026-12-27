@@ -21,12 +21,13 @@ impl<'a> Lowerer<'_, 'a> {
         }
         let owner = self.expr(value, None)?;
         match owner.ty {
-            Type::Map => self.map_size(owner.expr, name),
+            Type::Map => self.map_size(owner.one(), name),
             Type::Gradient if name.text == "height" => {
                 let rasters = self.cx.pools.rasters;
-                Ok(self.pool_number(rasters, owner.expr, 1))
+                Ok(self.pool_number(rasters, owner.one(), 1))
             }
-            Type::Image => self.image_size(owner.expr, name),
+            Type::Image => self.image_size(owner.one(), name),
+            Type::Vec => self.vec_field(owner.parts, name),
             ty => {
                 let message = format!("`{}` has no field `{}`", self.cx.show(ty), name.text);
                 self.cx.error(name.span, message)
@@ -35,7 +36,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// The name of a built-in object, unless a variable hides it.
-    fn object<'e>(&self, value: &'e Expr) -> Option<&'e str> {
+    pub(super) fn object<'e>(&self, value: &'e Expr) -> Option<&'e str> {
         match &value.kind {
             ExprKind::Name(name)
                 if self.find(name).is_none()
@@ -109,7 +110,10 @@ impl<'a> Lowerer<'_, 'a> {
     /// are read before variables are declared, where only constants work.
     fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
         match self.cx.symbol(global) {
-            Some(Symbol::Global(ty, id, None)) => Ok(Value::new(ty, Mir::Global(id))),
+            Some(Symbol::Global(ty, id, None)) => Ok(Value {
+                ty,
+                parts: id.map(Mir::Global),
+            }),
             _ => self
                 .cx
                 .error(name.span, "this must be known when the program is compiled"),
@@ -119,7 +123,7 @@ impl<'a> Lowerer<'_, 'a> {
     /// The constant of the prelude behind `object.name`.
     fn prelude_constant(&mut self, constant: &str, name: &Name) -> Checked<Value> {
         match self.global_symbol(constant)? {
-            Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            Some(Symbol::Value(ty, value)) => Ok(Value::known_parts(ty, value)),
             _ => unreachable!(
                 "the prelude declares `{constant}`, which {} stands for",
                 name.text
@@ -133,7 +137,7 @@ impl<'a> Lowerer<'_, 'a> {
                 .cx
                 .error(name.span, format!("a pad has no button `{}`", name.text));
         };
-        let held = self.prelude_global(state, name)?.expr;
+        let held = self.prelude_global(state, name)?.one();
         let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
         Ok(Value::new(
             Type::Bool,
@@ -207,7 +211,7 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Tile if name.text == "at" => Some(self.tile_at(owner, name, args)?),
             Type::Tile if args.is_empty() => self.tile_method(owner, name),
             Type::Sheet if name.text == "at" => {
-                let first = Value::new(Type::U16, owner.expr);
+                let first = Value::new(Type::U16, owner.one());
                 Some(self.with_receiver(name, "__sheet_at", first, args)?)
             }
             Type::Map if name.text == "at" => {
@@ -218,6 +222,9 @@ impl<'a> Lowerer<'_, 'a> {
             }
             Type::Text if name.text == "at" => {
                 Some(self.with_receiver(name, "__text_at", owner, args)?)
+            }
+            Type::Vec if let Some(function) = Self::vec_method(name) => {
+                Some(self.with_receiver(name, function, owner, args)?)
             }
             // It is about `front.write`.
             Type::Text if name.text == "width" && self.cx.target.kind() == Kind::Flat => {
@@ -295,7 +302,7 @@ impl<'a> Lowerer<'_, 'a> {
             && let [level, kind] = args
         {
             let number = Value::constant(Type::U8, self.kind(kind)?);
-            let level = Value::new(Type::Map, self.typed(level, Type::Map)?);
+            let level = self.typed(level, Type::Map)?;
             return self.call_with(name, id, vec![level, number], &[]);
         }
         if object == "canvas" || name.text == "canvas" {
@@ -338,10 +345,10 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(name.span, message);
         };
         let mark = self.out.len();
-        let at = self.typed(at, Type::I16)?;
+        let at = self.number(at, Type::I16)?;
         let first = self.keep(mark, first);
         let at = fold::cast(Ty::I16, Ty::U16, at);
-        let cell = fold::binary(BinOp::Add, Ty::U16, first.expr, at);
+        let cell = fold::binary(BinOp::Add, Ty::U16, first.one(), at);
         Ok(Value::new(Type::Tile, cell))
     }
 
@@ -355,7 +362,7 @@ impl<'a> Lowerer<'_, 'a> {
         };
         Some(Value::new(
             Type::Tile,
-            fold::binary(op, Ty::U16, tile.expr, fold::u16(bits)),
+            fold::binary(op, Ty::U16, tile.one(), fold::u16(bits)),
         ))
     }
 
@@ -378,9 +385,9 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(name.span, message);
         }
         let mark = self.out.len();
-        let limits = self.operands(args, |l, a| l.typed(a, ty).map(|e| Value::new(ty, e)))?;
+        let limits = self.operands(args, |l, a| l.typed(a, ty))?;
         let owner = self.keep(mark, owner);
-        let limits: Vec<Mir> = limits.into_iter().map(|v| self.save(v).expr).collect();
+        let limits: Vec<Mir> = limits.into_iter().map(|v| self.save(v).one()).collect();
         let result = match (name.text.as_str(), limits.as_slice()) {
             ("abs", _) => self.absolute(owner),
             ("min", [limit]) => self.replace_if(owner, CmpOp::Gt, limit),
@@ -397,8 +404,8 @@ impl<'a> Lowerer<'_, 'a> {
     /// `limit` if `value op limit`, else `value`.
     fn replace_if(&mut self, value: Value, op: CmpOp, limit: &Mir) -> Value {
         let ty = value.ty;
-        if let (Some(_), Some(known)) = (fold::constant(&value.expr), fold::constant(limit)) {
-            let test = fold::compare(op, ty.mir(), value.expr.clone(), limit.clone());
+        if let (Some(_), Some(known)) = (value.known(), fold::constant(limit)) {
+            let test = fold::compare(op, ty.mir(), value.clone().one(), limit.clone());
             let replaced = fold::constant(&test) == Some(1);
             return if replaced {
                 Value::constant(ty, known)
@@ -407,7 +414,7 @@ impl<'a> Lowerer<'_, 'a> {
             };
         }
         let result = self.local(ty.mir());
-        self.out.push(Stmt::SetLocal(result, value.expr));
+        self.out.push(Stmt::SetLocal(result, value.one()));
         let test = fold::compare(op, ty.mir(), Mir::Local(result), limit.clone());
         self.out.push(Stmt::If(
             test,
@@ -423,16 +430,16 @@ impl<'a> Lowerer<'_, 'a> {
             return value;
         }
         let negative = |of: Mir| fold::unary(rivet_mir::UnOp::Neg, ty.mir(), of);
-        if let Some(known) = fold::constant(&value.expr) {
+        if let Some(known) = value.known() {
             return if known < 0 {
-                Value::new(ty, negative(value.expr))
+                Value::new(ty, negative(value.one()))
             } else {
                 value
             };
         }
         let result = self.local(ty.mir());
         let current = || Mir::Local(result);
-        self.out.push(Stmt::SetLocal(result, value.expr));
+        self.out.push(Stmt::SetLocal(result, value.one()));
         let test = fold::compare(CmpOp::Lt, ty.mir(), current(), Mir::Const(0, ty.mir()));
         let flip = vec![Stmt::SetLocal(result, negative(current()))];
         self.out.push(Stmt::If(test, flip, Vec::new()));

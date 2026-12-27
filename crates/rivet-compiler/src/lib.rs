@@ -14,6 +14,7 @@ mod debug;
 mod declared;
 mod fold;
 mod functions;
+mod imported;
 mod inline;
 mod instruments;
 mod limits;
@@ -22,6 +23,7 @@ mod lower;
 mod maps;
 mod meshes;
 mod options;
+mod parts;
 mod program;
 mod prune;
 mod raster;
@@ -119,9 +121,11 @@ prelude!(
 
 prelude!(
     SPACE_PRELUDE, SPACE_PARTS:
+    "space/components.rv",
     "entities.rv",
     "pads.rv",
     "space/frames.rv",
+    "space/vectors.rv",
     "space/meshes.rv",
     "scripts.rv",
     "texts.rv",

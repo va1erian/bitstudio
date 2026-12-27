@@ -28,6 +28,39 @@ pub(super) enum Place {
     Component { entity: u16, component: usize },
     /// An entity that exists.
     Entity(u16),
+    /// What a local or a field of a component is made of, by what is after the dot.
+    Parts(Vec<(String, Place)>),
+}
+
+/// What is before the first dot of a name.
+pub(super) fn head(name: &str) -> &str {
+    name.split('.').next().unwrap_or(name)
+}
+
+/// The heads of `names`, each once.
+pub(super) fn heads<'n>(names: impl Iterator<Item = &'n str>) -> Vec<&'n str> {
+    let mut found = Vec::new();
+    for name in names.map(head) {
+        if !found.contains(&name) {
+            found.push(name);
+        }
+    }
+    found
+}
+
+/// The place called `name`, or the parts called `name.something` together.
+fn gathered(name: &str, places: impl Iterator<Item = (String, Place)>) -> Option<Place> {
+    let mut parts = Vec::new();
+    for (full, place) in places {
+        match full.strip_prefix(name) {
+            Some("") => return Some(place),
+            Some(rest) => {
+                parts.extend(rest.strip_prefix('.').map(|part| (part.to_owned(), place)));
+            }
+            None => {}
+        }
+    }
+    (!parts.is_empty()).then_some(Place::Parts(parts))
 }
 
 /// The memory of a program, as its table explains it.
@@ -94,6 +127,15 @@ impl<'a> View<'a> {
         &self.table.info.components[component]
     }
 
+    /// The field `name` of a component of an entity that has it.
+    pub fn field_named(self, entity: u16, info: &ComponentInfo, name: &str) -> Option<Place> {
+        let fields = info.fields.iter();
+        gathered(
+            name,
+            fields.map(|field| (field.name.clone(), self.field(entity, field))),
+        )
+    }
+
     /// Where an entity keeps a field.
     pub fn field(self, entity: u16, field: &FieldInfo) -> Place {
         let place = field.global.map(|id| self.table.globals[id.index()]);
@@ -116,16 +158,35 @@ impl<'a> View<'a> {
         let mut seen: Vec<&LocalInfo> = Vec::new();
         for local in all {
             if (local.lines.0..=local.lines.1).contains(&line) {
-                seen.retain(|other| other.name != local.name);
+                let (name, part_of) = (&local.name, head(&local.name));
+                seen.retain(|other| {
+                    other.name != *name && head(&other.name) != name && other.name != part_of
+                });
                 seen.push(local);
             }
         }
         seen
     }
 
+    /// What the local `name` is, if `scope` has one.
+    pub fn local_named(self, scope: Scope, name: &str) -> Option<Result<Place, String>> {
+        let (func, _) = scope?;
+        let mut parts = Vec::new();
+        for local in self.locals(scope) {
+            if head(&local.name) != name {
+                continue;
+            }
+            match self.local(func, local) {
+                Ok(place) => parts.push((local.name.clone(), place)),
+                Err(message) => return Some(Err(message)),
+            }
+        }
+        gathered(name, parts.into_iter()).map(Ok)
+    }
+
     /// Where a local of `func` is. A component of an entity that has lost it is
     /// an error.
-    pub fn local(self, func: usize, local: &LocalInfo) -> Result<Place, String> {
+    fn local(self, func: usize, local: &LocalInfo) -> Result<Place, String> {
         match local.kind {
             LocalKind::Value(id, kind) => Ok(Place::Scalar {
                 slot: self.table.local_slot(func, id.index()),
@@ -159,17 +220,8 @@ impl<'a> View<'a> {
 
     /// The names directly inside the group `prefix`, in source order.
     pub fn members(self, prefix: &str) -> Vec<&'a str> {
-        let mut members = Vec::new();
-        for global in &self.table.info.globals {
-            let rest = global.name.strip_prefix(prefix);
-            if let Some(rest) = rest.and_then(|r| r.strip_prefix('.')) {
-                let member = rest.split('.').next().unwrap_or(rest);
-                if !members.contains(&member) {
-                    members.push(member);
-                }
-            }
-        }
-        members
+        let globals = self.table.info.globals.iter();
+        heads(globals.filter_map(|global| global.name.strip_prefix(prefix)?.strip_prefix('.')))
     }
 
     /// What `name` in the group `prefix` is, and in one element of it.
@@ -208,9 +260,8 @@ impl<'a> View<'a> {
     }
 
     fn resolve_name(self, scope: Scope, name: &str) -> Result<Place, String> {
-        let local = self.locals(scope).into_iter().find(|l| l.name == name);
-        if let (Some(local), Some((func, _))) = (local, scope) {
-            return self.local(func, local);
+        if let Some(place) = self.local_named(scope, name) {
+            return place;
         }
         self.global(name)
             .ok_or_else(|| format!("there is no `{name}` here"))
@@ -222,10 +273,13 @@ impl<'a> View<'a> {
             Place::Element { prefix, index } => self.member(prefix, name, Some(*index)),
             Place::Component { entity, component } => {
                 let info = self.component_info(*component);
-                let field = info.fields.iter().find(|f| f.name == name);
-                let field =
-                    field.ok_or_else(|| format!("`{}` has no field `{name}`", info.name))?;
-                Ok(self.field(*entity, field))
+                let field = self.field_named(*entity, info, name);
+                field.ok_or_else(|| format!("`{}` has no field `{name}`", info.name))
+            }
+            Place::Parts(parts) => {
+                let part = parts.iter().find(|(part, _)| part == name);
+                let part = part.map(|(_, place)| place.clone());
+                part.ok_or_else(|| format!("`{base}` has no field `{name}`"))
             }
             Place::Entity(_)
             | Place::Scalar {

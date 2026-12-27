@@ -1,6 +1,13 @@
 ; Meshes, with the second processor (psx-spx geometrytransformationenginegte.md). `mesh.rs`
 ; writes them into the program and `faces.rs` the loops that draw their faces.
 
+; What is added to a place on the screen, after changing the highest bit of `x`, so that
+; none of the bits OUTSIDE is there if it is less than 512 pixels beside the middle, and
+; less than 256 above or below it: 352 less the changed bit, which takes one of the 136
+; for `y`.
+INSIDE = 255-120<<16|$8160
+OUTSIDE = $FE00FC00
+
 section data
 ; The colours of light and shade: red, green and blue of each, with 4096 for the most.
 shine:  dw 0, 0, 0
@@ -8,8 +15,9 @@ shine:  dw 0, 0, 0
 section bss
 light:  ds 12           ; where it comes from, as the camera sees it
 turn:   ds 36           ; of the mesh, row by row
-near:   ds 4            ; the least depth that is drawn
-range:  ds 4            ; how many depths from there on are
+place:  ds 12           ; of the mesh, in the steps of its points
+near:   ds 4            ; the least depth that is not too near
+range:  ds 4            ; how many depths from there on are ordinary
 seen:   ds SEEN_BYTES   ; the points of the meshes that are too large for the fast memory
 section text
 
@@ -35,14 +43,16 @@ start_meshes:
 ; HalOp::Lens: a0 is the distance of the picture. What is at half of it is too near for the
 ; second processor, and what is at $FFFF may be farther.
 hal_lens:
+    addiu   sp, sp, -4
+    sw      ra, 0(sp)
     ctc2    a0, 26
     srl     t1, a0, 1
     addiu   t1, t1, 1
     sw      t1, near
-    li      t2, $FFFF
-    subu    t2, t2, t1
-    sw      t2, range
-    jr      ra
+    jal     set_planes
+    lw      ra, 0(sp)
+    addiu   sp, sp, 4
+    j       set_range
 
 ; HalOp::Transform: nine numbers of the turn, then the place in 16.16.
 hal_transform:
@@ -87,6 +97,10 @@ hal_transform:
     ctc2    t1, 5
     ctc2    t2, 6
     ctc2    t3, 7
+    la      t0, place
+    sw      t1, 0(t0)
+    sw      t2, 4(t0)
+    sw      t3, 8(t0)
     jr      ra
 
 ; HalOp::Light: a0 to a2 are where it comes from, a3 its colour and 0(sp) that of the shade.
@@ -112,18 +126,25 @@ hal_light:
     bnez    t1, .part
     jr      ra
 
-; HalOp::Mesh: a0 is its number, a1 the colour that it is tinted with.
+; HalOp::Mesh: a0 is its number, a1 the colour that it is tinted with, a2 how many entries
+; of the table it is sorted behind where it is.
 ;
 ; The loops of the faces have the next face in a0, how many there are in a1, the end of
 ; the list in a2, its table in a3, and in t8 the last place where there is room. t9 is
-; $00FFFFFF. s0 is where the points are, s1 whether all of them are near and far
-; enough, and s2 and s3 are the least depth and the range.
+; $00FFFFFF. s0 is where the points are as they are seen, s1 whether nothing is odd about
+; any of them, and s2 how much farther on they are as they are in the program.
 hal_mesh:
-    addiu   sp, sp, -16
+    addiu   sp, sp, -40
     sw      s0, 0(sp)
     sw      s1, 4(sp)
     sw      s2, 8(sp)
     sw      s3, 12(sp)
+    sw      s4, 16(sp)
+    sw      s5, 20(sp)
+    sw      s6, 24(sp)
+    sw      s7, 28(sp)
+    sw      ra, 32(sp)
+    sw      a2, 36(sp)
 
     ; Where the light comes from, as the mesh sees it.
     la      t0, turn
@@ -193,13 +214,16 @@ hal_mesh:
     la      t0, meshes
     addu    t0, t0, a0
     lw      a0, 0(t0)
-    lw      s2, near
-    lw      s3, range
+    lw      s3, near
+    lw      s4, range
     lw      s0, 0(a0)
     lw      a1, 4(a0)
     addiu   a0, a0, 8
     li      s1, 1
     move    a2, s0
+    subu    s2, a0, s0
+    li      s5, INSIDE
+    li      s6, OUTSIDE
 .points:
     lwc2    0, 0(a0)
     lwc2    1, 4(a0)
@@ -213,26 +237,82 @@ hal_mesh:
     mfc2    t1, 17
     mfc2    t2, 18
     mfc2    t3, 19
-    swc2    12, 0(a2)
-    swc2    13, 8(a2)
-    swc2    14, 16(a2)
+    mfc2    t4, 12
+    mfc2    t5, 13
+    mfc2    t6, 14
     sw      t1, 4(a2)
     sw      t2, 12(a2)
     sw      t3, 20(a2)
-    subu    t1, t1, s2
-    sltu    t1, t1, s3
-    and     s1, s1, t1
-    subu    t2, t2, s2
-    sltu    t2, t2, s3
-    and     s1, s1, t2
-    subu    t3, t3, s2
-    sltu    t3, t3, s3
-    and     s1, s1, t3
+    sw      t4, 0(a2)
+    sw      t5, 8(a2)
+    sw      t6, 16(a2)
+    subu    t1, t1, s3
+    sltu    t1, t1, s4
+    subu    t2, t2, s3
+    sltu    t2, t2, s4
+    and     t1, t1, t2
+    subu    t3, t3, s3
+    sltu    t3, t3, s4
+    and     t1, t1, t3
+    beqz    t1, .odd
+    xori    t4, t4, $8000
+    addu    t4, t4, s5
+    xori    t5, t5, $8000
+    addu    t5, t5, s5
+    or      t4, t4, t5
+    xori    t6, t6, $8000
+    addu    t6, t6, s5
+    or      t4, t4, t6
+    and     t4, t4, s6
+    bnez    t4, .odd
     addiu   a2, a2, 24
+.three:
     bnez    a1, .points
 
+    j       .faces
+
+    ; At least one of the three points at a2 is odd. What it is, is written above its depth
+    ; (`odd.s`).
+.odd:
+    li      s1, 0
+    lw      t2, fog_from
+    lw      t3, fog_to
+    li      t0, 3
+.which:
+    lw      t4, 0(a2)
+    lw      t1, 4(a2)
+    xori    t4, t4, $8000
+    addu    t4, t4, s5
+    and     t4, t4, s6
+    sltu    t4, zero, t4
+    sll     t4, t4, 2               ; BESIDE
+    slt     v0, t1, s3
+    or      t4, t4, v0              ; NEAR
+    slt     v0, t2, t1
+    sll     v0, v0, 3
+    or      t4, t4, v0              ; FOG
+    slt     v0, t1, t3
+    xori    v0, v0, 1
+    sll     v0, v0, 4
+    or      t4, t4, v0              ; AWAY
+    addiu   v0, t1, 1
+    srl     v0, v0, 16
+    sll     v0, v0, 1
+    or      t4, t4, v0              ; FAR
+    sll     t4, t4, 16
+    or      t1, t1, t4
+    sw      t1, 4(a2)
+    addiu   a2, a2, 8
+    addiu   t0, t0, -1
+    bnez    t0, .which
+    j       .three
+
+.faces:
     lw      a2, next
     lw      a3, list
+    lw      at, 36(sp)              ; as if its table began later
+    sll     at, at, 2
+    addu    a3, a3, at
     lw      t8, last
     li      t9, $00FFFFFF
 ; The next faces that are alike.
@@ -244,9 +324,14 @@ mesh_group:
     jr      t0
 mesh_full:
     sw      a2, next
+    lw      ra, 32(sp)
+    lw      s7, 28(sp)
+    lw      s6, 24(sp)
+    lw      s5, 20(sp)
+    lw      s4, 16(sp)
     lw      s0, 0(sp)
     lw      s1, 4(sp)
     lw      s2, 8(sp)
     lw      s3, 12(sp)
-    addiu   sp, sp, 16
+    addiu   sp, sp, 40
     jr      ra

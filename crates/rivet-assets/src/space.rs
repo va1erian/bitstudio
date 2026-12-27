@@ -55,12 +55,18 @@ pub fn texture(png: &[u8]) -> Result<Texture, AssetError> {
             picture.width, picture.height
         )));
     };
+    let is_hole = |alpha: u8| alpha < 128;
     let mut palette = Vec::new();
     let mut entries = HashMap::new();
+    // What is not there is the first entry if it is any.
+    if picture.pixels.iter().any(|[.., a]| is_hole(*a)) {
+        palette.push(0);
+        entries.insert(0, 0);
+    }
     let mut pixels = Vec::with_capacity(picture.pixels.len());
     for &[r, g, b, a] in &picture.pixels {
         let color = match Target::Ps1.color([r, g, b]) {
-            _ if a < 128 => 0,
+            _ if is_hole(a) => 0,
             0 => BLACK,
             color => color,
         };

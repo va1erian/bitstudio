@@ -117,14 +117,18 @@ fn is_default(font: &Font) -> bool {
 }
 
 impl Manifest {
-    /// The settings of a new project.
-    pub fn new(title: &str) -> Manifest {
+    /// The settings of a new project. One in 3D has 30 pictures a second on consoles, which
+    /// leaves them time for twice as much in each.
+    pub fn new(title: &str, kind: Kind) -> Manifest {
         Manifest {
             title: title.to_owned(),
             author: String::new(),
-            targets: Targets::all(Kind::Flat),
+            targets: Targets::all(kind),
             entities: default_entities(),
-            rate: Rate::default(),
+            rate: match kind {
+                Kind::Flat => Rate::default(),
+                Kind::Space => Rate::Half,
+            },
             font: Font::default(),
             canvas: None,
         }
@@ -245,12 +249,17 @@ mod tests {
 
     #[test]
     fn manifests_round_trip() {
-        let mut manifest = Manifest::new("Brick \"Storm\" 2!");
+        let mut manifest = Manifest::new("Brick \"Storm\" 2!", Kind::Flat);
         manifest.author = "Someone".into();
         assert_eq!(Manifest::parse(&manifest.to_text()), Ok(manifest.clone()));
         assert_eq!(manifest.file_name(), "brick-storm-2");
-        assert_eq!(Manifest::new("é").file_name(), "game");
-        assert_eq!(Manifest::new(&"A".repeat(300)).file_name().len(), 64);
+        assert_eq!(Manifest::new("é", Kind::Flat).file_name(), "game");
+        assert_eq!(
+            Manifest::new(&"A".repeat(300), Kind::Flat)
+                .file_name()
+                .len(),
+            64
+        );
     }
 
     #[test]
@@ -269,7 +278,7 @@ mod tests {
             assert!(new.contains(part), "{new}");
         }
         assert_eq!(Manifest::parse(&new), Ok(manifest));
-        assert!(Manifest::new("A").edit("title = [").is_err());
+        assert!(Manifest::new("A", Kind::Flat).edit("title = [").is_err());
     }
 
     #[test]

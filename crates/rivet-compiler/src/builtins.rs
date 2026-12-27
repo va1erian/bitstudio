@@ -94,11 +94,14 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("number", "__screen_number"),
 ];
 
+const CAMERA_METHODS: &[(&str, &str)] = &[("look", "__camera_look")];
+
 const SPACE_METHODS: &[(&str, &str)] = &[
-    ("camera", "__space_camera"),
     ("lens", "__space_lens"),
     ("light", "__space_light"),
+    ("fog", "__space_fog"),
     ("draw", "__space_draw"),
+    ("board", "__space_board"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -179,7 +182,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "height", "i16"),
     word("screen", "ticks", "u16"),
     flat("screen", "fade", "(level: u8)"),
-    flat("screen", "backdrop", "(color)"),
+    word("screen", "backdrop", "(color)"),
     flat("screen", "gradient", "(gradient, from: i16)"),
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
@@ -190,21 +193,22 @@ pub const COMPLETIONS: &[Completion] = &[
         "number",
         "(x, y, value: i32, digits), for this frame",
     ),
-    space(
-        "space",
-        "camera",
-        "(x: fix, y: fix, z: fix, yaw: u16, pitch: u16)",
-    ),
+    space("camera", "at", "vec"),
+    space("camera", "yaw", "u16"),
+    space("camera", "pitch", "u16"),
+    space("camera", "look", "(at: vec)"),
     space("space", "lens", "(distance: u16)"),
-    space(
-        "space",
-        "light",
-        "(yaw: u16, pitch: u16, light: color, shade: color)",
-    ),
+    space("space", "light", "(way: vec, light: color, shade: color)"),
+    space("space", "fog", "(from: fix, to: fix)"),
     space(
         "space",
         "draw",
-        "(mesh, x: fix, y: fix, z: fix, yaw: u16, pitch: u16, roll: u16, tint: color), for this frame",
+        "(mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color), for this frame",
+    ),
+    space(
+        "space",
+        "board",
+        "(texture, frame: u8, at: vec, size: fix, tint: color), for this frame",
     ),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
@@ -256,6 +260,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "map", "(path), as the value of a `let`"),
     flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     space("", "mesh", "(path), as the value of a `let`"),
+    space(
+        "",
+        "texture",
+        "(path, width, height), as the value of a `let`",
+    ),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
     flat("", "blank", "tile"),
@@ -267,7 +276,16 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "back", "the playfield behind"),
     flat("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
-    space("", "space", "the camera, light and meshes"),
+    space("", "vec", "(x: fix, y: fix, z: fix) -> vec"),
+    space("", "Turn", "{ yaw: u16, pitch: u16, roll: u16 }"),
+    space("", "Model", "{ mesh, tint: color, behind: fix }"),
+    space(
+        "",
+        "Board",
+        "{ texture, frame: u8, size: fix, tint: color }",
+    ),
+    space("", "camera", "where the picture is seen from"),
+    space("", "space", "light, the lens and meshes"),
     flat("", "save", "the saved games"),
     flat("", "things", "what is placed in the level"),
     word("", "script", "the running script"),
@@ -301,7 +319,7 @@ pub fn is_object(kind: Kind, name: &str) -> bool {
             | "pad2"
             | "target"
     );
-    object || kind == Kind::Space && name == "space"
+    object || kind == Kind::Space && matches!(name, "space" | "camera")
 }
 
 /// Whether programs may not declare `name`, although the prelude does not.
@@ -321,10 +339,21 @@ pub fn object_method(object: &str, name: &str) -> Option<(&'static str, Option<u
         "save" => (SAVE_METHODS, None),
         "things" => (THINGS_METHODS, None),
         "space" => (SPACE_METHODS, None),
+        "camera" => (CAMERA_METHODS, None),
         _ => return None,
     };
     let (_, function) = methods.iter().find(|(method, _)| *method == name)?;
     Some((function, layer))
+}
+
+/// The variable of the prelude that `object.name` is, where programs may change it.
+pub fn object_variable(object: &str, name: &str) -> Option<&'static str> {
+    Some(match (object, name) {
+        ("camera", "at") => "__camera_at",
+        ("camera", "yaw") => "__camera_yaw",
+        ("camera", "pitch") => "__camera_pitch",
+        _ => return None,
+    })
 }
 
 /// The bit of a pad button.
@@ -356,6 +385,8 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "mesh" => HalOp::Mesh,
         "lens" => HalOp::Lens,
         "light" => HalOp::Light,
+        "backdrop" => HalOp::Backdrop,
+        "fog" => HalOp::Fog,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,
