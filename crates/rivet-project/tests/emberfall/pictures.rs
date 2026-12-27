@@ -207,15 +207,19 @@ fn the_consoles_draw_the_same_menu_with_a_full_bag() {
     assert!(colors > 10, "there are only {colors} colours");
 }
 
+/// The Super Nintendo first loads its sounds, and starts so many frames later.
+const LOADS_SOUNDS: usize = 70;
+
 #[test]
 fn the_consoles_draw_the_same_title() {
-    let both = [Target::MegaDrive, Target::Snes].map(|target| {
-        let mut machine = game(target, main_file());
-        for _ in 0..200 {
-            machine.step(Default::default()).expect("it runs");
-        }
-        machine
-    });
-    // Below are the words that come and go.
-    alike("the title", both[0].as_ref(), both[1].as_ref(), 192);
+    // By then its name burns. The embers over it rise by a clock, the same on both.
+    let [mega_drive, mut snes] =
+        [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)].map(|(target, frames)| {
+            let mut machine = game(target, main_file());
+            for _ in 0..frames {
+                machine.step(Default::default()).expect("it runs");
+            }
+            machine
+        });
+    alike_in_time("the title", mega_drive.as_ref(), snes.as_mut());
 }
