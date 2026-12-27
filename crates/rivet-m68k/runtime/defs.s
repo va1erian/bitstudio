@@ -5,6 +5,9 @@ VDP_CTRL    equ $00C00004
 ; Counter"). With 224 lines on NTSC it counts 0..$EA and then $E5..$FF
 ; (jgenesis genesis-components/src/vdp.rs).
 VDP_VCOUNTER equ $00C00008
+; Where the beam is in it, halved: with 40 cells $00..$B6 and then $E4..$FF. The
+; picture begins at $0D, and the horizontal interrupt comes at $A5 (the same file).
+VDP_HCOUNTER equ $00C00009
 PSG_PORT    equ $00C00011
 YM_PORT     equ $00A04000
 IO_VERSION  equ $00A10001

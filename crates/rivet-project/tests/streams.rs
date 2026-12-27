@@ -200,14 +200,7 @@ fn late(source: &str, files: &Unsaved, target: Target, frames: usize) -> usize {
     let own = played(source, files, target, frames);
     let shown = distinct(own);
     for (number, (own, pc)) in shown.iter().zip(&pc).enumerate() {
-        // A Mega Drive that sends the colours of the first lines while music plays may
-        // show one as a dot there, with or without frames to send.
-        let below = 2 * 256;
-        assert!(
-            own[below..] == pc[below..],
-            "picture {number} on {}",
-            target.title()
-        );
+        assert!(own == pc, "picture {number} on {}", target.title());
     }
     frames - shown.len()
 }

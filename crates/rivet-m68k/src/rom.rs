@@ -8,7 +8,7 @@ use rivet_mir::{Program, Table, Target, Ty};
 
 use crate::codegen::data::MAX_TILES;
 use crate::samples::{self, Driver};
-use crate::{BuildError, Rom, asm, codegen, streams, tables};
+use crate::{BuildError, Rom, asm, codegen, line_ends, streams, tables};
 
 /// The largest cartridge without a mapper.
 const MAX_ROM: usize = 0x40_0000;
@@ -147,7 +147,11 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
     }
     out.push_str(&tables::source(&program.assets.instruments));
     out.push_str(generated);
-    out
+    if has.lines {
+        line_ends::keep_free(&out)
+    } else {
+        out
+    }
 }
 
 /// Puts the program of the Z80 and the samples behind the rest of the ROM, and tells
