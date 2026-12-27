@@ -233,6 +233,12 @@ What exists stays. No file reaches 500 lines, so each chapter has several.
 - **The bot plays all of it.** `tests/emberfall/bot.rs` plays from the dice to the boat today, by
   chapters that begin in the middle. Every new chapter gets such a test. The probe
   logs flags in two numbers of 30 each; 160 flags need six.
+- **One run from the dice to the end of chapter 8**, once with each city first
+  (`tests/emberfall/run.rs`). The bot plays as a sensible player would: it opens chests, talks to
+  people, buys and equips, breaks announced blows, tries a boss again, and trains after losing. It
+  is never handed levels, gold or flags. The test fails if a level is more than one short of the
+  one planned before a boss. To measure, ask for more runs and read the table:
+  `EMBERFALL_RUNS=12 cargo test --release -p rivet-project --test emberfall can_be_played -- --nocapture`
 - **Games of skill** are played with a list of buttons. A bot that wins the cart also proves that
   it can be won.
 - **Both consoles** start, win a fight, and show each new idea once, compared by pixels.
