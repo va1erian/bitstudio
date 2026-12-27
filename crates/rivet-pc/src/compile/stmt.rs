@@ -54,6 +54,10 @@ impl Compiler<'_> {
                 let at = self.emit(Op::Jump { to: Label(0) });
                 self.innermost()?.continues.push(at);
             }
+            Stmt::Fail(message) => {
+                let message = self.message(message);
+                self.emit(Op::Fail { message });
+            }
             Stmt::Return(value) => {
                 let src = match value {
                     Some(value) => self.value(value)?,

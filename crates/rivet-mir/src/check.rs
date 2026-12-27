@@ -43,7 +43,7 @@ fn in_statements(body: &[Stmt]) -> Option<(i32, Ty)> {
             .or_else(|| in_statements(body))
             .or_else(|| in_statements(step)),
         Stmt::Return(value) => value.as_ref().and_then(in_expr),
-        Stmt::Line(_) | Stmt::Break | Stmt::Continue => None,
+        Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Fail(_) => None,
     })
 }
 

@@ -13,6 +13,7 @@ use crate::types::Type;
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn field(&mut self, value: &'a Expr, name: &Name) -> Checked<Value> {
         if let Some((place, _)) = self.field_place(value, name)? {
+            self.require_component(&place);
             return Ok(place.read());
         }
         if let Some(found) = self.object_field(value, name)? {

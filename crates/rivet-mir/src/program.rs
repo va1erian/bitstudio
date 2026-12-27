@@ -202,6 +202,9 @@ pub enum Stmt {
     Continue,
     /// Returns from the function.
     Return(Option<Expr>),
+    /// Stops the program with this message, for a mistake that only the PC
+    /// looks for: nothing else is lowered with it.
+    Fail(String),
 }
 
 /// A position in the program's source files.

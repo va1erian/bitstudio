@@ -73,7 +73,7 @@ fn rename(body: &mut Vec<Stmt>, places: &[LocalId]) {
     let to = |id: &mut LocalId| *id = places[id.index()];
     for stmt in body.iter_mut() {
         match stmt {
-            Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) => {}
+            Stmt::Line(_) | Stmt::Break | Stmt::Continue | Stmt::Return(None) | Stmt::Fail(_) => {}
             Stmt::SetLocal(id, value) => {
                 to(id);
                 rename_expr(value, places);

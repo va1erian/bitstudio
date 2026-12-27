@@ -157,8 +157,12 @@ if e.alive() { e.despawn(); }
 ```
 
 `has`, `add`, `remove`, `alive` and `despawn` are the methods of an entity. They
-do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists: with `none` the
-PC stops with an error and a console reads or writes the wrong memory. A program
+do nothing, or say `false`, when it is `none` or gone. `e[Brick]` needs an entity that exists and has a `Brick`:
+with `none`, an entity that is gone or one without that component the PC stops with an
+error that names the line. A console checks nothing: it reads what was left there, or
+zero, and with `none` reads or writes the wrong memory. Where an entity may not have the
+component, ask `e.has(Brick)` first. The names a query binds are not checked: after
+`remove` or `despawn` in its body they still read what was there. A program
 has at most 27 components of its own, and only the structs that entities use count.
 A component cannot have an array.
 
