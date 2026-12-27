@@ -260,7 +260,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **3b. Textures** | [Near faces are cut](#textures-that-bend-less) by the runtime, on both machines | **Done:** along a wall of faces 3 units wide, no texel is more than 2 texels from where it belongs, where it was 7 before. `rivet-project/tests/conformance/near.rs` compares it with true perspective. `examples/yard` has large faces again and holds 30 pictures a second in PSoXide |
 | **4. Levels** | `.level`, things in space, floors and walls to touch | **Done:** [`examples/yard`](../examples/yard) and the template are levels, with a terrace to climb. `rivet-project/tests/conformance/levels.rs` walks through one on both machines, step by step the same. [What it costs](#what-a-level-costs) |
 | **4b. The level editor** | Levels are made in the IDE. A budget says how full the list of faces is, and the game view says when something was left out | The yard's level is made in the IDE alone |
-| **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; flat pictures over the scene (`screen.draw`); larger tables for levels | Two rooms of one level, one of them mirrored, are walked through by a test on both machines, with a picture over them |
+| **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; meshes of a level that a game switches on and off; walls up to 6 units away; flat pictures over the scene (`screen.draw`); larger tables for levels | Two rooms of one level, one of them mirrored, are walked through by a test on both machines, with a door that falls shut and a picture over them |
 | **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, if the trial says so | The trial's cycles are in this plan, and a lantern lights a room as one walks |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | A character that walks |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
@@ -280,12 +280,14 @@ of another size than their mesh in 8. Faster fog has no place yet: a foggy face 
 
 ## What Emberfall Undergrounds asks for
 
-[Its design](https://github.com/va1erian/bitstudio/blob/4520653/docs/undergrounds/engine.md) compares the game with the engine and asks
-for sixteen things. These are the answers for those that touch the order of work:
+[Its design](https://github.com/va1erian/bitstudio/blob/9930909/docs/undergrounds/engine.md) compares the game with the engine and asks
+for eighteen things. These are the answers for those that touch the order of work:
 
 | Its number | Fits into | Why there |
 |---|---|---|
 | 6. Floors and walls to touch | **4, done**, for one level at a time; for several rooms 4c | `space.floor` and `space.slide`. With a cell of 4 units, `reach` is at most half a cell |
+| 18. A level that can change | **4c, right after** | Tried, and it costs next to nothing. See below |
+| 17. Walls for large foes | **4c, right after** | `reach` can go up to 6 units, for more time but no more memory. See below |
 | 5. Rooms put anywhere | **4c, right after** | A level is opened alone and where its file says. See below |
 | 4. Flat pictures on the screen | **4c, right after** | It needs nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
 | 7. How full the list is | **4b** | The editor's budget needs the same count. The PC already knows when it leaves a face out, and says nothing |
@@ -311,6 +313,31 @@ or written by hand. Milestone 6 needs neither, and can change places with 8 if s
   machines, whose tables cannot be larger. Both machines of 3D projects have 32-bit addresses, so it can be raised for them.
 - **All 84 rooms at once do not fit in any case.** Each takes 19 KiB without textures (*measured*), which makes 1.6 MB of the PlayStation's 2.
   A region at a time does, which needs milestone 7, or rooms made of a few tiles as the design says.
+
+**Doors and shutters, in 4c.** A mesh that is `put` in a level can get a name there, as in `put shutter 0 0 24 name=north`, and the
+game switches it on and off. While it is off it is not drawn, is no floor and stops nobody. This was tried on the PlayStation
+in a room of 17 by 13 cells, with 24 shutters of which each had a switch of its own (*measured* in PSoXide):
+
+- One shutter off let somebody through where they were stopped before, and its top was no floor any more. The shutter next to it still held.
+  On again, it held as before.
+- It takes one byte for each mesh, floor and wall, which is 2.4 KiB for ten rooms. Drawing the room and four times
+  `slide` take as long as before, within 100 cycles of a picture.
+- When a room is opened, everything in it is on. A name that a level does not have is a mistake that the compiler reports.
+- *It switches and does not move.* While a door falls, the game leaves the one in the level off and draws the same mesh
+  as an entity, and switches it on once it is down. Whoever stands under it then is the game's matter.
+
+**Walls for large foes, in 4c.** Each square of a level lists the walls up to 2 units around it, so `reach` ends there. There are two ways
+to go farther, and both led four foes through the room above alike, but for the order in which two walls push:
+
+| Four foes in this room, cycles for each `slide` | `reach` 0.7 | 2 | 4 | 6 | Memory |
+|---|---|---|---|---|---|
+| Today | 1,400 | 2,700 | | | |
+| **Look into the squares around, too** | 1,400 | 3,000 | 21,000 | 44,000 | none |
+| List walls up to 6 units around each square | 6,300 | 8,500 | 19,000 | 43,000 | 6 KiB for this room; already six rooms do not fit into 32 KiB |
+
+The first is taken: only a large foe pays for being large. At `reach` 6 that is 4% of a picture at 30 a second, so one or two at a time are
+fine, and a crowd of them is not. Large is large, though: with 6, a foe needs a way 12 units wide, which is three cells. The golem and the sweeper, 6.5 and 6.8 to
+each side, stay a little in the wall.
 
 **Lamps, in 4d.** The design estimates 80,000 cycles for 500 corners and four lamps, 7% of a picture. The trial has to confirm that
 before anything is promised. In this game lamps take no more room in the list, since its faces have a colour for each corner already. Where a game
