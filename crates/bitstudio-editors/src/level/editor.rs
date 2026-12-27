@@ -254,7 +254,7 @@ impl Editor {
                 let Some(file) = level.meshes.get(piece.mesh) else {
                     return;
                 };
-                let (path, piece) = (file.what.path.clone(), *piece);
+                let (path, piece) = (file.what.path.clone(), piece.clone());
                 Stock::Mesh { path, piece }
             }
         };
@@ -392,7 +392,10 @@ fn content(level: &Level, index: usize) -> Option<(Place, Stock)> {
         What::Thing(spec) => Stock::Thing(spec.clone()),
         What::Piece(piece) => Stock::Mesh {
             path: level.meshes.get(piece.mesh)?.what.path.clone(),
-            piece: Piece { mesh: 0, ..*piece },
+            piece: Piece {
+                mesh: 0,
+                ..piece.clone()
+            },
         },
     };
     Some((line.at, stock))

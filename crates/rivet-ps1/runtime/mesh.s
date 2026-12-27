@@ -18,6 +18,7 @@ turn:   ds 36           ; of the mesh, row by row
 place:  ds 12           ; of the mesh, in the steps of its points
 near:   ds 4            ; the least depth that is not too near
 range:  ds 4            ; how many depths from there on are not odd
+around: ds 4            ; -1 if the mesh is mirrored, or 0
 seen:   ds SEEN_BYTES   ; the points of the meshes that are too large for the fast memory
 section text
 
@@ -127,14 +128,16 @@ hal_light:
     jr      ra
 
 ; HalOp::Mesh: a0 is its number, a1 the colour that it is tinted with, a2 how many entries
-; of the table it is sorted behind where it is.
+; of the table it is sorted behind where it is, and a3 is 1 if it is mirrored.
 ;
 ; The loops of the faces have the next face in a0, how many there are in a1, the end of
 ; the list in a2, its table in a3, and in t8 the last place where there is room. t9 is
 ; $00FFFFFF. s0 is where the points are as they are seen, s1 whether nothing is odd about
-; any of them, and s2 how much farther on they are as they are in the program.
+; any of them, and s2 how much farther on they are as they are in the program. s8 is 0, or
+; -1 if the mesh is mirrored: all bits of what `nclip` gives are turned around by it, since
+; the corners of a mirrored face go the other way around.
 hal_mesh:
-    addiu   sp, sp, -40
+    addiu   sp, sp, -44
     sw      s0, 0(sp)
     sw      s1, 4(sp)
     sw      s2, 8(sp)
@@ -145,6 +148,9 @@ hal_mesh:
     sw      s7, 28(sp)
     sw      ra, 32(sp)
     sw      a2, 36(sp)
+    sw      s8, 40(sp)
+    subu    s8, zero, a3
+    sw      s8, around
 
     ; Where the light comes from, as the mesh sees it.
     la      t0, turn
@@ -349,5 +355,6 @@ mesh_full:
     lw      s1, 4(sp)
     lw      s2, 8(sp)
     lw      s3, 12(sp)
-    addiu   sp, sp, 40
+    lw      s8, 40(sp)
+    addiu   sp, sp, 44
     jr      ra

@@ -3,15 +3,14 @@
 ;
 ; A list begins with a table of its depths, the farthest last. Each entry leads to the one
 ; before it, by way of the faces that are as deep, so that the chip comes from far to near
-; (psx-spx dmachannels.md, "Linked List DMA"). Behind the nearest are the letters, and the
-; faces and letters themselves follow the table.
+; (psx-spx dmachannels.md, "Linked List DMA"). Behind the nearest is what lies over them,
+; letters and pictures, in the order in which it came. All of these follow the table.
 ;
 ; The first word of everything in the list has the words that follow it in its upper 8
 ; bits, and in the others the address of what comes next, or $FFFFFF.
 
 LETTERS = DEPTHS*4      ; where the letters begin, with the choice of their page
 LIST = LETTERS + 8 + FRAME_WORDS*4
-DRAWING = $E1000600     ; the mode of the chip: only where nothing is shown, and dithered
 
 section bss
 lists:  ds LIST
@@ -20,7 +19,7 @@ lists_end:
 list:   ds 4            ; the one that is filled
 next:   ds 4            ; where the next thing goes
 last:   ds 4            ; the last place where there is room for everything
-tail:   ds 4            ; the last letter
+tail:   ds 4            ; the last letter or picture
 section text
 
 ; Makes the list at a0 the one that is filled, and empties it. Sets t0 to IO.
@@ -107,6 +106,13 @@ hal_letter:
     lui     t3, FONT_COLORS
     or      t2, t2, t3
     sw      t2, 12(t0)
+    addiu   t4, t0, 16
+    j       lay_over
+.none:
+    jr      ra
+
+; Lays what is written from t0 to t4 over all that the frame has so far.
+lay_over:
     lw      t1, tail                ; it leads to this one now
     sll     t3, t0, 8
     srl     t3, t3, 8
@@ -116,7 +122,69 @@ hal_letter:
     or      t2, t2, t3
     sw      t2, 0(t1)
     sw      t0, tail
-    addiu   t0, t0, 16
-    sw      t0, next
+    sw      t4, next
+    jr      ra
+
+; HalOp::Picture: a0 is the number of a texture, a1 and a2 are the corner of a part of it and
+; a3 its width. On the stack are its height, the place of its corner on the screen, and the
+; colour that it is tinted with. `vram.rs` writes what is known about textures. A part has the
+; page of its texture before it, and that of the letters after it.
+hal_picture:
+    lw      t5, 0(sp)
+    lw      t6, 4(sp)
+    lw      t7, 8(sp)
+    addu    t2, t6, a3              ; places go from the first pixel that shows its end on
+    addiu   t2, t2, -1
+    addiu   t3, a3, 319
+    sltu    at, t2, t3
+    beqz    at, .none
+    addu    t2, t7, t5
+    addiu   t2, t2, -1
+    addiu   t3, t5, 239
+    sltu    at, t2, t3
+    beqz    at, .none
+    lw      t0, next
+    lw      t2, last
+    sltu    at, t2, t0
+    bnez    at, .none
+    sll     a0, a0, 3
+    la      t1, pictures
+    addu    t1, t1, a0
+    li      t2, PICTURE_WORDS-1<<24|$FFFFFF
+    sw      t2, 0(t0)
+    lw      t2, 0(t1)
+    lw      t4, 4(t1)
+    sw      t2, 4(t0)
+    sll     a2, a2, 8               ; the part begins farther on on its page
+    addu    t4, t4, a2
+    addu    t4, t4, a1
+    sw      t4, 16(t0)
+    sll     t2, t7, 16
+    andi    t3, t6, $FFFF
+    or      t2, t2, t3
+    sw      t2, 12(t0)
+    sll     t2, t5, 16
+    or      t2, t2, a3
+    sw      t2, 20(t0)
+    li      t2, DRAWING|FONT_PAGE
+    sw      t2, 24(t0)
+    lw      t1, 12(sp)
+    li      t2, 0                   ; the tint, with 128 for the most of each part
+    li      t3, 3
+.part:
+    srl     t2, t2, 8
+    andi    v0, t1, 31
+    srl     v1, v0, 4
+    addu    v0, v0, v1
+    sll     v0, v0, 18
+    or      t2, t2, v0
+    srl     t1, t1, 5
+    addiu   t3, t3, -1
+    bnez    t3, .part
+    lui     t3, $6400               ; a rectangle of any size, with its texture tinted
+    or      t2, t2, t3
+    sw      t2, 8(t0)
+    addiu   t4, t0, PICTURE_WORDS*4
+    j       lay_over
 .none:
     jr      ra

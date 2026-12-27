@@ -236,7 +236,7 @@ pub struct Table {
     pub name: String,
     /// The element type.
     pub ty: Ty,
-    /// The elements; never empty, and at most 32 KiB in total.
+    /// The elements; never empty, and at most 32 KiB in total, or 65,535 in a 3D project.
     pub data: Vec<i32>,
 }
 

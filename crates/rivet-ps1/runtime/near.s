@@ -391,7 +391,9 @@ look:
     bnez    at, .none
     andi    at, s7, NEAR|BESIDE     ; where those are is not known well enough
     bnez    at, .seen
+    lw      t0, around              ; its place is found in `at`, so it comes first
     mfc2    at, 24
+    xor     at, at, t0
     blez    at, .none
 .seen:
     li      at, 1

@@ -104,7 +104,7 @@ pub enum HalOp {
     /// mesh's own `x`, `y` and `z` add to each of those, row by row, with 4096 for 1;
     /// the place is in 16.16 fixed point.
     Transform,
-    /// `(mesh U16, tint U16, behind U16)`: adds a mesh of
+    /// `(mesh U16, tint U16, behind U16, mirrored U8)`: adds a mesh of
     /// [`Space::meshes`](crate::space::Space::meshes) to the frame, its colours times
     /// the tint. Faces that look away are left out, and so are those with a corner 256
     /// units away or farther. What is nearer than `Lens` / 512 units, or far beside the
@@ -112,7 +112,9 @@ pub enum HalOp {
     /// depth of their corners in steps of a quarter of a unit; of those in one step, the
     /// last is drawn first. `behind` is how many steps farther away they are sorted than
     /// they are, less than [`MOST_BEHIND`](crate::space::MOST_BEHIND): for a floor, whose
-    /// faces would cover the feet of what stands on their farther half.
+    /// faces would cover the feet of what stands on their farther half. `mirrored` is 1 if
+    /// the turn of the mesh mirrors it, so that the corners of its faces go the other way
+    /// around, and 0 if not.
     Mesh,
     /// `(distance U16)`: how far away the picture is for the camera, in pixels: the
     /// larger, the narrower is what it sees. 1..=1024, and 256 at first.
@@ -128,6 +130,11 @@ pub enum HalOp {
     /// things begin to take the colour of the backdrop, and where they are gone. `to` is
     /// at least one more than `from`. There is none at first.
     Fog,
+    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16)`: adds
+    /// a part of a texture of [`Space::textures`](crate::space::Space::textures) to the
+    /// frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
+    /// is over all meshes, and over the letters and pictures added before it.
+    Picture,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -143,6 +150,18 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
 
 /// The arguments of [`HalOp::MapLine`].
 const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
+
+/// The arguments of [`HalOp::Picture`].
+const PICTURE: [Ty; 8] = [
+    Ty::U16,
+    Ty::U8,
+    Ty::U8,
+    Ty::U16,
+    Ty::U16,
+    Ty::I16,
+    Ty::I16,
+    Ty::U16,
+];
 
 impl HalOp {
     /// The most arguments that an operation has.
@@ -180,11 +199,12 @@ impl HalOp {
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
             HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::Transform => &TRANSFORM,
-            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16],
+            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16, Ty::U8],
             HalOp::Lens => &[Ty::U16],
             HalOp::Light => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Backdrop => &[Ty::U16],
             HalOp::Fog => &[Ty::U16, Ty::U16],
+            HalOp::Picture => &PICTURE,
         }
     }
 
@@ -199,7 +219,8 @@ impl HalOp {
             | HalOp::Lens
             | HalOp::Light
             | HalOp::Backdrop
-            | HalOp::Fog => !flat,
+            | HalOp::Fog
+            | HalOp::Picture => !flat,
             HalOp::Voice => flat && !target.plays_scores(),
             HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),

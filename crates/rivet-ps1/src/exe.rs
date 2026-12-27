@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
-use rivet_mir::space::{BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, Space};
+use rivet_mir::space::{
+    BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PICTURE_WORDS, Space,
+};
 use rivet_mir::{Program, Target};
 
 use crate::font::{self, Sheet};
@@ -54,6 +56,7 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
     items.extend(rivet_mips::parse(&runtime(space, &video))?);
     items.push(Item::Section(Section::Text));
     items.extend(mesh::items(&space.meshes, &video.places[1..]));
+    items.extend(video.rectangles());
     items.extend(video.uploads());
     let linked = rivet_mips::link(items, BASE)?;
     if let Some(excess) = linked
@@ -78,6 +81,8 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         ("DEPTHS", (DEPTHS + MOST_BEHIND) as u32),
         ("FRAME_WORDS", FRAME_WORDS as u32),
         ("MOST_WORDS", MOST_WORDS as u32),
+        ("PICTURE_WORDS", PICTURE_WORDS as u32),
+        ("DRAWING", vram::DRAWING),
         ("BLANKS", space.blanks.into()),
         ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
         ("FAST", mesh::FAST),

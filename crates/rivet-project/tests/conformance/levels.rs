@@ -8,6 +8,7 @@ use crate::meshes::difference;
 use rivet_machine::Pad;
 use rivet_project::{MANIFEST, Target, Unsaved};
 
+/// Lines of the level `yard.level`.
 const LEVEL: &str = "light 0.5 -0.8 0.4 #ffd6aa #605c80
 fog 6 22
 backdrop #585070
@@ -52,7 +53,7 @@ const WALK: &str = "let YARD = level(\"yard.level\"); let GEM = mesh(\"models/ge
         }
     }";
 
-fn files() -> Unsaved {
+pub fn files() -> Unsaved {
     let yard = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/yard");
     let mut files = Unsaved::from([
         (MANIFEST.into(), "title = \"Test\"\nkind = \"3d\"\n".into()),

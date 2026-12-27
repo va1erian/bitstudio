@@ -1,5 +1,14 @@
 // ---- Things near the screen ----
 
+// The most things that are open: those of one level.
+let __PLACES_OPEN: u16 = __MOST_THINGS;
+
+// The things of the level that is open, from the first up to before the end.
+let mut __first_thing: u16 = 0;
+let mut __end_thing: u16 = 0;
+// The one that is checked next, where not all are at once.
+let mut __next_thing: u16 = 0;
+
 // How far beyond the screen things live.
 let mut __margin: i16 = 0;
 
@@ -16,10 +25,37 @@ let mut __sweep: u16 = 0;
 
 // `things.open`: puts the things of a level on their places.
 fn __things_open(level: map) {
-    __margin = __begin_things(level as u16) as i16;
+    __things_clear();
+    __margin = 0;
+    __eye_open = false;
+    if !__THINGS { return; }
+    let at = __things_of(level as u16);
+    if at == __NO_LEVEL { return; }
+    __first_thing = __LEVELS[at + 1];
+    __end_thing = __LEVELS[at + 2];
+    __margin = __LEVELS[at + 3] as i16;
+    __next_thing = __first_thing;
     __near_thing = __first_thing;
     __far_thing = __first_thing;
-    __eye_open = false;
+    __begin_things(0, __first_thing, __end_thing);
+}
+
+// `things.clear`: takes away all things, and closes the level.
+fn __things_clear() {
+    if !__THINGS { return; }
+    for slot in 0..__ENTITIES {
+        if __thing_of[slot] != 0 { __despawn(__entity(slot)); }
+    }
+    __first_thing = 0;
+    __end_thing = 0;
+}
+
+fn __thing_at(place: u16) -> u16 {
+    place + __first_thing
+}
+
+fn __make_at(place: u16, i: u16) -> Entity {
+    __make(i)
 }
 
 // `things.look`: the pixel of the level at the corner of the screen. Makes what comes near
@@ -37,7 +73,7 @@ fn __things_look(x: i16, y: i16) {
     }
     __slide(x - __margin, x + screen.width + __margin);
     if jumped {
-        for i in __near_thing..__far_thing { __check_thing(i); }
+        for i in __near_thing..__far_thing { __check_thing(i - __first_thing, i); }
         __swept_y = y;
         __sweep = 0;
         return;
@@ -60,7 +96,7 @@ fn __things_look(x: i16, y: i16) {
 
 fn __check_next() {
     if __next_thing >= __far_thing || __next_thing < __near_thing { __next_thing = __near_thing; }
-    if __next_thing < __far_thing { __check_thing(__next_thing); }
+    if __next_thing < __far_thing { __check_thing(__next_thing - __first_thing, __next_thing); }
     __next_thing += 1;
 }
 
@@ -68,20 +104,20 @@ fn __check_next() {
 // or goes is checked at once.
 fn __slide(left: i16, right: i16) {
     while __far_thing < __end_thing && __THING_X[__far_thing] < right {
-        __check_thing(__far_thing);
+        __check_thing(__far_thing - __first_thing, __far_thing);
         __far_thing += 1;
     }
     while __far_thing > __first_thing && __THING_X[__far_thing - 1] >= right {
         __far_thing -= 1;
-        __check_thing(__far_thing);
+        __check_thing(__far_thing - __first_thing, __far_thing);
     }
     while __near_thing < __end_thing && __THING_X[__near_thing] < left {
-        __check_thing(__near_thing);
+        __check_thing(__near_thing - __first_thing, __near_thing);
         __near_thing += 1;
     }
     while __near_thing > __first_thing && __THING_X[__near_thing - 1] >= left {
         __near_thing -= 1;
-        __check_thing(__near_thing);
+        __check_thing(__near_thing - __first_thing, __near_thing);
     }
 }
 
@@ -90,10 +126,10 @@ fn __is_near(x: i16, y: i16) -> bool {
     x >= -__margin && x < screen.width + __margin && y >= -__margin && y < screen.height + __margin
 }
 
-fn __place_is_near(i: u16) -> bool {
+fn __place_is_near(place: u16, i: u16) -> bool {
     __is_near(__THING_X[i] - __eye_x, __THING_Y[i] - __eye_y)
 }
 
-fn __entity_is_near(e: Entity) -> bool {
+fn __entity_is_near(e: Entity, place: u16) -> bool {
     e.has(Pos) && __is_near(e[Pos].x as i16, e[Pos].y as i16)
 }

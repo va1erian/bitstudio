@@ -133,6 +133,13 @@ pub struct Pools {
 /// exhaust the stack.
 const MAX_CONSTANT_CHAIN: u32 = 64;
 
+/// A function that makes things.
+pub struct KindInfo<'a> {
+    pub name: &'a str,
+    /// Which of its values, counted without the place, is a turn like that of a mesh.
+    pub yaw: Option<usize>,
+}
+
 pub struct Context<'a> {
     /// How many constants are being evaluated.
     pub evaluating: u32,
@@ -158,8 +165,12 @@ pub struct Context<'a> {
     /// The functions and events whose names are used as values. A `script` is
     /// its place here plus 1.
     pub scripts: Vec<Symbol>,
-    /// The names of the functions with `@place`. A kind is its place here.
-    pub kinds: Vec<&'a str>,
+    /// The functions with `@place`. A kind is its place here.
+    pub kinds: Vec<KindInfo<'a>>,
+    /// The names of meshes in levels. A switch is its place here, counted from 1.
+    pub switches: Vec<String>,
+    /// Whether the file of a level could not be read, so that names may be missing.
+    pub lacks_a_level: bool,
     /// Width, height and frame count by `image` value.
     pub images: Vec<(u32, u32, u32)>,
     pub globals: Vec<Global>,

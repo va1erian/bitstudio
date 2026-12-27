@@ -3,11 +3,11 @@
 //! Who adds to a table says so with [`Context::filled`]. Whether it is too large
 //! only shows in the whole program, and [`tables`] reports it then.
 
-use rivet_mir::TableId;
+use rivet_mir::{Kind, TableId};
 use rivet_syntax::Span;
 
 use crate::context::Context;
-use crate::program::MAX_TABLE_BYTES;
+use crate::program::{MAX_ENTRIES, table_entries};
 use crate::spill::{TABLE_ENTRIES, TABLES};
 
 impl Context<'_> {
@@ -16,11 +16,10 @@ impl Context<'_> {
     /// tables is all in its first one until it is split.
     pub fn filled(&mut self, table: TableId, span: Span) {
         let index = table.index();
-        let entry = self.tables[index].ty.bytes() as usize;
         let most = if self.pools.spill.is_first(index) {
             TABLES * TABLE_ENTRIES
         } else {
-            MAX_TABLE_BYTES / entry
+            table_entries(self.target.kind(), self.tables[index].ty.bytes())
         };
         if self.tables[index].data.len() > most {
             self.crossed.entry(index).or_insert(span);
@@ -31,12 +30,17 @@ impl Context<'_> {
 /// Reports every table that no machine can index, at the declaration that
 /// crossed the limit.
 pub fn tables(cx: &mut Context<'_>) {
+    let project = cx.target.kind();
+    let most = match project {
+        Kind::Flat => "32 KiB".to_owned(),
+        Kind::Space => format!("{MAX_ENTRIES} numbers in a table"),
+    };
     for index in 0..cx.tables.len() {
         let table = &cx.tables[index];
-        if table.data.len() * table.ty.bytes() as usize <= MAX_TABLE_BYTES {
+        if table.data.len() <= table_entries(project, table.ty.bytes()) {
             continue;
         }
-        let too_large = |what: &str| format!("{what} take more than 32 KiB");
+        let too_large = |what: &str| format!("{what} take more than {most}");
         let message = cx.pools.spill.too_large(index).unwrap_or_else(|| {
             too_large(match index {
                 1 => "the maps",

@@ -100,7 +100,7 @@ enum_field!(CmpOp: Eq Ne Lt Le Gt Ge);
 enum_field!(HalOp: EndFrame Sprite SetCell GetCell MapLine Scroll SetColor Fade Stage Pad Voice Log DrawLetter
     Lines ClearCanvas CanvasEdge FillCanvas FlipCanvas ShowCanvas CanvasLeft Effect Song
     ReadSave WriteSave Letter Transform Mesh Lens Light
-    Backdrop Fog);
+    Backdrop Fog Picture);
 
 /// The number of operand words an encoded instruction has.
 pub(crate) const OPERANDS: usize = 4;
@@ -273,6 +273,7 @@ mod tests {
             H::Light,
             H::Backdrop,
             H::Fog,
+            H::Picture,
         ]);
     }
 }

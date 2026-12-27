@@ -13,14 +13,15 @@
 //! put ground 0 0 0 behind=3
 //! put crate -6 0 7.5 yaw=1200 tint=#ffe0c0
 //! put crate 2 0.5 1 ghost
+//! put crate 0 0 9 name=door
 //! thing gem 3 0.8 4 phase=9000
 //! ```
 //!
 //! Places are in units: `x` to the right, `y` up and `z` away. `put` places a mesh, which
 //! stays there and stops whoever walks into it, unless it is a `ghost`; one that is `hidden`
 //! does so without being seen. It is turned by its `yaw`, `pitch` and `roll`, 65536 being a
-//! full turn. `thing` places what a function of the
-//! program makes, as in a map; see [`ThingSpec`].
+//! full turn. A program switches all those with a `name` on and off. `thing` places what a
+//! function of the program makes, as in a map; see [`ThingSpec`].
 //!
 //! `light` has the way that light goes, its colour and that of the shade; `fog` where things
 //! begin to fade into the `backdrop` and where they are gone; `near` how far around the
@@ -142,7 +143,7 @@ pub enum What {
 }
 
 /// A mesh that is put somewhere.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Piece {
     /// Which of [`Level::meshes`] it is.
     pub mesh: usize,
@@ -154,6 +155,8 @@ pub struct Piece {
     pub behind: i32,
     /// Whether one sees and touches it.
     pub presence: Presence,
+    /// What a program calls it that switches it on and off. Several may have the same.
+    pub name: Option<String>,
 }
 
 /// How a mesh that is put somewhere is there.
@@ -201,6 +204,7 @@ impl Piece {
             tint: [255; 3],
             behind: 0,
             presence: Presence::Solid,
+            name: None,
         }
     }
 }

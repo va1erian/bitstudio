@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use rivet_space::is_name;
 use rivet_space::level::{MAX_BEHIND, MAX_PLACE, PARTS, Piece, Presence};
 use xui_core::app::Ui;
 use xui_core::arrange::{
@@ -35,6 +36,8 @@ pub enum PlacedMsg {
     Tint,
     /// Be sorted so far behind.
     Behind,
+    /// Be called what its field says.
+    Name,
     /// Choose how a mesh is there, by its place in the list.
     Presence(usize),
     /// Choose when a thing is there: 0 is as its kind says, then the lives.
@@ -52,6 +55,7 @@ pub(super) struct Fields<M: 'static> {
     turn: [Number<M>; 3],
     tint: Handle<Edit<M>>,
     behind: Number<M>,
+    name: Handle<Edit<M>>,
     presence: Handle<ComboBox<M>>,
     spec: SpecFields<M>,
     piece_part: Handle<Part<M>>,
@@ -69,6 +73,7 @@ impl<M: 'static> Default for Fields<M> {
             turn: numbers(PlacedMsg::Turn),
             tint: Handle::new(),
             behind: Number::new(LevelMsg::Placed(PlacedMsg::Behind)),
+            name: Handle::new(),
             presence: Handle::new(),
             spec: SpecFields::default(),
             piece_part: Handle::new(),
@@ -85,13 +90,15 @@ impl<M: 'static> Fields<M> {
 
     /// Whether a field for letters has the keyboard, which `holder` has.
     pub(super) fn hold(&self, holder: WidgetId) -> bool {
-        self.tint_id() == Some(holder) || self.spec.hold(holder)
+        let holds = [self.tint_id(), self.name_id()].contains(&Some(holder));
+        holds || self.spec.hold(holder)
     }
 
     /// The field with this number of those that send `msg`.
     pub(super) fn find(&self, msg: LevelMsg, number: usize) -> Option<WidgetId> {
         match msg {
             LevelMsg::Placed(PlacedMsg::Tint) => self.tint_id(),
+            LevelMsg::Placed(PlacedMsg::Name) => self.name_id(),
             LevelMsg::Placed(PlacedMsg::Presence(_)) => Some(self.presence.try_get()?.id()),
             LevelMsg::Placed(PlacedMsg::Value(index)) => self.spec.field(index),
             _ => find(self.numbers(), msg, number),
@@ -110,6 +117,10 @@ impl<M: 'static> Fields<M> {
 
     fn tint_id(&self) -> Option<WidgetId> {
         Some(self.tint.try_get()?.id())
+    }
+
+    fn name_id(&self) -> Option<WidgetId> {
+        Some(self.name.try_get()?.id())
     }
 }
 
@@ -156,25 +167,14 @@ pub(super) fn panel<M: 'static>(fields: &Fields<M>, lift: &Lift<M>) -> Layout<M>
 }
 
 fn piece_fields<M: 'static>(fields: &Fields<M>, lift: &Lift<M>) -> Layout<M> {
-    let (tint, presence) = (Rc::clone(lift), Rc::clone(lift));
+    let presence = Rc::clone(lift);
     let turns = three(&fields.turn, ["", "", ""], lift, [-360.0, 360.0], 15.0);
     let most = f64::from(MAX_BEHIND / PARTS);
     column()
         .gap(6)
         .child(label("Turn, pitch and roll in degrees").caption())
         .child(turns)
-        .child(
-            row()
-                .gap(4)
-                .align(Align::Center)
-                .child(label("Tint").width(84))
-                .child(
-                    edit()
-                        .on_change(move |_| tint(LevelMsg::Placed(PlacedMsg::Tint)))
-                        .bind(&fields.tint)
-                        .fill(1),
-                ),
-        )
+        .child(line("Tint", PlacedMsg::Tint, &fields.tint, lift))
         .child(
             row()
                 .gap(4)
@@ -183,10 +183,31 @@ fn piece_fields<M: 'static>(fields: &Fields<M>, lift: &Lift<M>) -> Layout<M> {
                 .child(fields.behind.layout(lift, [0.0, most], 0.5).fill(1))
                 .child(label("units")),
         )
+        .child(line("Name", PlacedMsg::Name, &fields.name, lift))
         .child(
             combo_box(&PRESENCES.map(|(_, name)| name))
                 .on_select(move |at| presence(LevelMsg::Placed(PlacedMsg::Presence(at))))
                 .bind(&fields.presence),
+        )
+}
+
+/// A field for letters, which sends `msg` with each of them.
+fn line<M: 'static>(
+    title: &str,
+    msg: PlacedMsg,
+    field: &Handle<Edit<M>>,
+    lift: &Lift<M>,
+) -> Layout<M> {
+    let send = Rc::clone(lift);
+    row()
+        .gap(4)
+        .align(Align::Center)
+        .child(label(title).width(84))
+        .child(
+            edit()
+                .on_change(move |_| send(LevelMsg::Placed(msg)))
+                .bind(field)
+                .fill(1),
         )
 }
 
@@ -242,10 +263,16 @@ impl<M: 'static> LevelView<M> {
                     .editor
                     .change_spec("life", |spec| spec.life = life(index));
             }
-            // These two are typed letter by letter, and must stay as they are typed.
+            // These are typed letter by letter, and must stay as they are typed.
             PlacedMsg::Tint => {
                 let text = fields.tint.try_get().map(|field| field.text());
                 state.message = change_tint(state, &text.unwrap_or_default()).err();
+                state.revision += 1;
+                return;
+            }
+            PlacedMsg::Name => {
+                let text = fields.name.try_get().map(|field| field.text());
+                state.message = change_name(state, &text.unwrap_or_default()).err();
                 state.revision += 1;
                 return;
             }
@@ -283,7 +310,7 @@ impl<M: 'static> LevelView<M> {
                 ui.set_enabled(id, line.is_some() || next.is_some() && axis == 1);
             }
         }
-        let piece = editor.piece().map(|(_, piece)| *piece);
+        let piece = editor.piece().map(|(_, piece)| piece);
         let spec = editor.spec();
         for (handle, shown) in [
             (&fields.piece_part, piece.is_some()),
@@ -294,7 +321,7 @@ impl<M: 'static> LevelView<M> {
             }
         }
         if let Some(piece) = piece {
-            show_piece(fields, &piece);
+            show_piece(fields, piece);
         }
         fields.spec.show(ui, &state.looks.catalog, spec);
     }
@@ -330,6 +357,9 @@ fn show_piece<M: 'static>(fields: &Fields<M>, piece: &Piece) {
     fields.behind.show_parts(piece.behind);
     if let Some(tint) = fields.tint.try_get() {
         tint.set_text(&hex(piece.tint));
+    }
+    if let Some(name) = fields.name.try_get() {
+        name.set_text(piece.name.as_deref().unwrap_or_default());
     }
     if let Some(presence) = fields.presence.try_get() {
         let mut known = PRESENCES.iter();
@@ -379,6 +409,16 @@ fn move_target(state: &mut State, at: [i32; 3]) {
 fn change_tint(state: &mut State, text: &str) -> Result<(), String> {
     let tint = color(text).ok_or("A colour is like #ffcc00")?;
     state.editor.change_piece("tint", |piece| piece.tint = tint);
+    Ok(())
+}
+
+fn change_name(state: &mut State, text: &str) -> Result<(), String> {
+    let text = text.trim();
+    if !text.is_empty() && !is_name(text) {
+        return Err("A name has letters, digits and `_`".into());
+    }
+    let name = (!text.is_empty()).then(|| text.to_owned());
+    state.editor.change_piece("name", |piece| piece.name = name);
     Ok(())
 }
 

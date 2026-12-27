@@ -1,10 +1,23 @@
-// ---- What is behind a scene, and the letters over it ----
+// ---- What is behind a scene, and the letters and pictures over it ----
 //
-// Letters are 8 by 8 pixels, and gone in the next frame.
+// Letters are 8 by 8 pixels. Like pictures, they are gone in the next frame.
 
 // `screen.backdrop`: the colour behind everything.
 fn __backdrop(c: color) {
     hal::backdrop(c);
+}
+
+// `screen.draw`: a frame of a texture with its corner at a pixel, as large as it is.
+fn __sprite(what: texture, frame: u8, x: i16, y: i16, tint: color) {
+    if __SHOWS_HALF && __unseen { return; }
+    let first = what as u16;
+    let count = __FRAMES[first];
+    if count == 0 { return; }
+    let at = (first + (frame as u16) % count) * 5;
+    hal::picture(
+        __PICTURES[at], __PICTURES[at + 1] as u8, __PICTURES[at + 2] as u8,
+        __PICTURES[at + 3], __PICTURES[at + 4], x, y, tint,
+    );
 }
 
 // `screen.text`: a text with its corner at a pixel.

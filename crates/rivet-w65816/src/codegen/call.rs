@@ -57,7 +57,8 @@ impl Gen<'_> {
             | HalOp::Lens
             | HalOp::Light
             | HalOp::Backdrop
-            | HalOp::Fog => return,
+            | HalOp::Fog
+            | HalOp::Picture => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

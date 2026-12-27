@@ -1,6 +1,7 @@
 //! The hardware operations.
 
 use rivet_mir::HalOp;
+use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
 use crate::audio::VOICES;
@@ -122,7 +123,10 @@ impl State {
                 None
             }
             H::Mesh => {
-                if !self.scene()?.add_mesh(a as usize, b as u16, c as u16) {
+                if !self
+                    .scene()?
+                    .add_mesh(a as usize, b as u16, c as u16, d != 0)
+                {
                     return Err(format!("there is no mesh {a}"));
                 }
                 None
@@ -142,6 +146,17 @@ impl State {
             }
             H::Fog => {
                 self.scene()?.meshes.fog(a as u16, b as u16);
+                None
+            }
+            H::Picture => {
+                let part = Part {
+                    corner: [b, c].map(|at| at as usize),
+                    size: [d, e].map(|side| side as usize),
+                };
+                let (at, tint) = ([args[5], args[6]], args[7] as u16);
+                if !self.scene()?.add_picture(a as usize, part, at, tint) {
+                    return Err(format!("there is no {part:?} of texture {a}"));
+                }
                 None
             }
             H::DrawLetter => {
