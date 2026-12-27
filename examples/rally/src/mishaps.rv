@@ -1,0 +1,117 @@
+// What a car can be besides fine, one thing at a time, and how it comes to that.
+
+enum State {
+    Fine,
+    // Rolled out, at half its speed.
+    Flat,
+    // Right after that nothing can hit it.
+    Safe,
+    // Nobody steers.
+    Sliding,
+    // The next thing slides off.
+    Glazed,
+    // A rolling pin, that rolls out whom it touches.
+    Rolling,
+}
+let mut state: [State; 6] = [State::Fine; 6];
+// How often four frames have to pass until that is over.
+let mut state_left: [u8; 6] = [0; 6];
+
+let FLAT_FOR: u8 = 13;
+let SAFE_FOR: u8 = 30;
+let SLIDES_FOR: u8 = 16;
+let GLAZED: u8 = 75;
+let ROLLS_FOR: u8 = 60;
+
+// Only so many pixels a frame.
+let FLAT_SPEED: fix = 1.2;
+let SLIDING: fix = 1.6;
+
+// One of each paint, and a rolling pin in half of the headings, as it has two equal sides.
+let PANCAKES = image("gfx/flat.png", 24, 24);
+let PIN = image("gfx/roller.png", 24, 24, 1);
+
+fn become(car: u16, what: State, time: u8) {
+    state[car] = what;
+    state_left[car] = time;
+}
+
+// Every fourth frame.
+fn pass_time(car: u16) {
+    if opening[car] > 0 { opening[car] -= 1; }
+    if state_left[car] == 0 { return; }
+    state_left[car] -= 1;
+    if state_left[car] > 0 { return; }
+    if state[car] == State::Flat { become(car, State::Safe, SAFE_FOR); } else { state[car] = State::Fine; }
+}
+
+fn somebody_rolls() -> bool {
+    for i in 0..CARS {
+        if state[i] == State::Rolling { return true; }
+    }
+    false
+}
+
+// Something hits a car: a Lump, a Roller or another car from above. `by` is whose fault it is.
+// Gives whether it was there to be hit.
+fn flatten(car: u16, by: u16) -> bool {
+    if air[car] > 0 || !can_happen(car) { return false; }
+    if state[car] != State::Fine && state[car] != State::Sliding { return true; }
+    become(car, State::Flat, FLAT_FOR);
+    lose_control(car);
+    if car == 0 { camera.shakes = 8; }
+    if car == 0 || by == 0 { make_noise(SPLAT, RANK_HIT); }
+    if by != car { remember(car, by); }
+    true
+}
+
+// Somebody drives into a Slip.
+fn slip_on(car: u16) {
+    if !can_happen(car) || state[car] != State::Fine { return; }
+    become(car, State::Sliding, SLIDES_FOR);
+    lose_control(car);
+    if car == 0 { make_noise(SLITHER, RANK_HIT); }
+}
+
+// A Glaze takes it, and is gone.
+fn can_happen(car: u16) -> bool {
+    if state[car] == State::Safe { return false; }
+    if state[car] != State::Glazed { return true; }
+    become(car, State::Safe, SAFE_FOR / 2);
+    if car == 0 { make_noise(CHIME, RANK_REWARD); }
+    true
+}
+
+fn lose_control(car: u16) {
+    spurt[car] = 0;
+    // It pays nothing then.
+    if car == 0 { drift.side = 0; }
+}
+
+// Whoever comes down on somebody rolls them out.
+fn land_on_others(car: u16) {
+    for i in 0..CARS {
+        if i != car && air[i] == 0 && touches(i, place_x[car], place_y[car]) { flatten(i, car); }
+    }
+}
+
+fn touches(car: u16, x: i16, y: i16) -> bool {
+    between(place_x[car], x).abs() < TOUCH_X && between(place_y[car], y).abs() < TOUCH_Y
+}
+
+// What a car looks like: the picture and which one of it.
+fn look_of(car: u16) -> image {
+    match state[car] {
+        State::Flat => PANCAKES,
+        State::Rolling => PIN,
+        _ => LOOKS[car],
+    }
+}
+
+fn frame_of(car: u16, heading: u16) -> u8 {
+    match state[car] {
+        State::Flat => car as u8,
+        State::Rolling => (heading + HALF_HEADING >> 12) as u8 & 7,
+        _ => (heading + nose[car] + HALF_HEADING >> 12) as u8,
+    }
+}

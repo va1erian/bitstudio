@@ -66,6 +66,7 @@ fn draw_world() {
         draw_across(drawn.row + i, 0, DRAWN_WIDE, Part::Ground);
         draw_across(drawn.row + i, 0, DRAWN_WIDE, if i < FLAT { Part::FlatTops } else { Part::HighTops });
     }
+    draw_lying();
 }
 
 // A step in each frame is enough up to 3.1 pixels a frame in any direction. Faster than
@@ -84,8 +85,10 @@ fn draw_step() {
             // The tops of the row that came under the signs, or left them.
             if drawn.ahead {
                 draw_across(drawn.row + FLAT - 1, 0, DRAWN_WIDE, Part::FlatTops);
+                lie_on_row(drawn.row + FLAT - 1);
             } else {
                 draw_across(drawn.row + FLAT, 0, DRAWN_WIDE, Part::HighTops);
+                lie_on_row(drawn.row + FLAT);
             }
             drawn.step = Step::New;
         }

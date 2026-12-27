@@ -23,7 +23,7 @@ THICK, HEAD, WING = 1.6, 5.0, 4.4
 
 
 def pictures() -> dict[str, np.ndarray]:
-    return {"corners": np.hstack([_sign(name) for name in ARROWS]), "button": _button(),
+    return {"corners": np.hstack([_sign(name) for name in ARROWS]), "button": np.hstack([_button("A", RED), _button("C", BLUE)]),
             "sparks": np.hstack(_sparks()), "shadow": _shadow(), "moods": np.hstack(_moods())}
 
 
@@ -63,14 +63,14 @@ def _most(there: np.ndarray) -> np.ndarray:
     return there.reshape(side, FINER, side, FINER).mean((1, 3)) > 0.5
 
 
-def _button() -> np.ndarray:
-    """An A on a round button."""
+def _button(name: str, ink: tuple) -> np.ndarray:
+    """A letter on a round button."""
     y, x = np.indices((16, 16)) + 0.5
     away = np.hypot(x - 8, y - 8)
     made = np.zeros((16, 16, 4), np.uint8)
     made[away < 7.8] = BLACK
-    made[away < 6.8] = RED
-    letter = np.array([[each == "1" for each in row] for row in signs.SMALL["A"].split()])
+    made[away < 6.8] = ink
+    letter = np.array([[each == "1" for each in row] for row in signs.SMALL[name].split()])
     made[4:11, 5:10][letter] = WHITE
     return made
 

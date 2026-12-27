@@ -38,9 +38,6 @@ CAR_UP, CAR_DOWN, CAR_WIDE = 15, 6, 10
 DUST_SIDE = 16
 DUST_FRAMES = 4
 
-# The road enters and leaves each kind of ground through the sides named.
-GROUNDS = ("grass", "we", "ns", "start", "wn", "se", "ws", "ne")
-
 # For each thing that stands in the scenery: the size of its picture, where in it
 # the thing stands, and half of the ground it takes, to the east and to the south.
 THINGS = {
@@ -51,6 +48,11 @@ THINGS = {
     "oak": ((68, 50), (22, 38), (5, 5)),
     "rocks": ((50, 32), (20, 20), (11, 8)),
     "hay": ((38, 26), (14, 17), (7, 6)),
+    "crane": ((110, 100), (36, 82), (12, 12)),
+    "shed": ((80, 60), (32, 38), (14, 10)),
+    "cut": ((92, 68), (34, 42), (21, 13)),
+    "boulder": ((46, 34), (18, 22), (9, 8)),
+    "cone": ((24, 24), (7, 18), (3, 3)),
 }
 
 # The picture of the title, as large as the widest screen, and the signs of a race.

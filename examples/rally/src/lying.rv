@@ -1,0 +1,148 @@
+// What lies on the road: the lumps with an item in them, and Slips. They are tiles on `front`,
+// which no tile of the tops is on where a road is, and so cars drive over them.
+
+// A lump, and beside it a puddle.
+let WARES = tiles("gfx/wares.png");
+let WARES_WIDE: i16 = 4;
+
+// Three lumps at three places, and then the Slips.
+let LUMPS_LIE: u16 = 9;
+let ALL_LIE: u16 = 13;
+
+// The tile of the world at the corner of each, whether it is there, and how often it is looked
+// at before that changes: until a lump is back, or a Slip has dried.
+let mut lies_x: [i16; 13] = [0; 13];
+let mut lies_y: [i16; 13] = [0; 13];
+let mut lies: [bool; 13] = [false; 13];
+let mut lies_left: [u8; 13] = [0; 13];
+// How often it is still drawn. The scenery draws over it as it comes into view, for some
+// frames.
+let mut drawn_again: [u8; 13] = [0; 13];
+let AGAIN: u8 = 3;
+// Two looks a frame, so each one has its turn every 6.5 frames: four seconds, and twelve.
+let BACK_AFTER: u8 = 37;
+let DRIES_AFTER: u8 = 110;
+// How far beside the middle of the road a car still touches the outer lump.
+let REACH: i16 = 30;
+
+struct Looking {
+    next: u16 = 0,
+    // The Slip that is used next: the oldest one.
+    slip: u16 = 9,
+}
+let mut looking = Looking {};
+
+fn lay_out() {
+    for i in 0..LUMPS_LIE {
+        let stop = LUMPS[track.number * LUMPS_LIE / 3 + i / 3];
+        let beside = (i % 3) as i16 * 16 - 16;
+        let along_x = AHEAD_Y[stop] == 0;
+        lies_x[i] = (STOP_X[stop] + if along_x { 0 } else { beside } >> 3) - 1;
+        lies_y[i] = (STOP_Y[stop] + if along_x { beside } else { 0 } >> 3) - 1;
+        lies[i] = true;
+    }
+    for i in LUMPS_LIE..ALL_LIE { lies[i] = false; }
+}
+
+// All that is in view, after the world has been drawn.
+fn draw_lying() {
+    for i in 0..ALL_LIE {
+        drawn_again[i] = AGAIN;
+        if lies[i] { look_at_lying(i); }
+    }
+}
+
+system lie_there if mode == Mode::Race {
+    for turn in 0..2 {
+        let i = looking.next;
+        looking.next = if i == ALL_LIE - 1 { 0 } else { i + 1 };
+        look_at_lying(i);
+        // A lump comes back, and a Slip goes.
+        if lies[i] == (i >= LUMPS_LIE) {
+            lies_left[i] -= 1;
+            if lies_left[i] == 0 { change(i, !lies[i]); }
+        }
+    }
+}
+
+fn change(i: u16, there: bool) {
+    lies[i] = there;
+    drawn_again[i] = AGAIN;
+    look_at_lying(i);
+}
+
+fn look_at_lying(i: u16) {
+    let x = lies_x[i];
+    let y = lies_y[i];
+    let far_x = x - drawn.column & WORLD_TILES - 1;
+    let far_y = y - drawn.row & WORLD_TILES - 1;
+    // All four tiles have to be on the playfield, or they would be seen at its other end.
+    if far_x >= DRAWN_WIDE - 1 || far_y >= DRAWN_HIGH - 1 {
+        drawn_again[i] = AGAIN;
+        return;
+    }
+    if drawn_again[i] == 0 { return; }
+    drawn_again[i] -= 1;
+    let first: i16 = if i < LUMPS_LIE { 0 } else { 2 };
+    for down in 0..2 {
+        for right in 0..2 {
+            front.put(x + right, y + down, if lies[i] {
+                WARES.at(first + right + down * WARES_WIDE)
+            } else {
+                blank
+            });
+        }
+    }
+}
+
+// The scenery has drawn a row of the tops anew.
+fn lie_on_row(row: i16) {
+    for i in 0..ALL_LIE {
+        if lies[i] && (lies_y[i] - row & WORLD_TILES - 1 == 0 || row - lies_y[i] & WORLD_TILES - 1 == 1) {
+            drawn_again[i] = AGAIN;
+            look_at_lying(i);
+        }
+    }
+}
+
+// A car gets to a stop. Whoever drives over a lump there has what is in it, but not in the air.
+fn pick_up(car: u16, stop: u16) {
+    let mut i: u16 = 0;
+    while LUMPS[track.number * LUMPS_LIE / 3 + i / 3] != stop {
+        i += 3;
+        if i == LUMPS_LIE { return; }
+    }
+    if air[car] > 0 { return; }
+    let x = between(STOP_X[stop], place_x[car]);
+    let y = between(STOP_Y[stop], place_y[car]);
+    let beside = if AHEAD_Y[stop] == 0 { y } else { x };
+    if beside.abs() > REACH { return; }
+    i += (beside + 24 >> 4).clamp(0, 2) as u16;
+    if !lies[i] { return; }
+    lies_left[i] = BACK_AFTER;
+    change(i, false);
+    get_item(car);
+}
+
+// A puddle right behind a car that goes this way.
+fn spill(car: u16, heading: u8) {
+    let i = looking.slip;
+    looking.slip = if i == ALL_LIE - 1 { LUMPS_LIE } else { i + 1 };
+    // The oldest one is wiped away.
+    if lies[i] { change(i, false); }
+    lies_x[i] = (place_x[car] - (east(heading) * 3 >> 3) - 4 >> 3) & WORLD_TILES - 1;
+    lies_y[i] = (place_y[car] - (south(heading) * 9 >> 5) - 4 >> 3) & WORLD_TILES - 1;
+    lies_left[i] = DRIES_AFTER;
+    change(i, true);
+    if car == 0 { make_noise(SPILL, RANK_REWARD); }
+}
+
+// Whether a car drives through one.
+fn feel_slips(car: u16) {
+    for i in LUMPS_LIE..ALL_LIE {
+        if lies[i] {
+            let x = between(place_x[car], lies_x[i] * 8 + 8);
+            if x.abs() < 12 && between(place_y[car], lies_y[i] * 8 + 8).abs() < 9 { slip_on(car); }
+        }
+    }
+}

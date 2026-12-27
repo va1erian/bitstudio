@@ -39,7 +39,7 @@ class Drifts(unittest.TestCase):
             self.assertGreaterEqual(with_drifts.steps, without.steps)
 
     def test_corners_do(self):
-        track, at = lap.tracks()["furrow"]
+        track, at = lap.tracks()["world"]
         with_drifts, without = (lap.search(track, at, drifts) for drifts in (True, False))
         self.assertLess(with_drifts.steps, without.steps * 0.95)
         self.assertGreater(with_drifts.sideways, 0.15)
