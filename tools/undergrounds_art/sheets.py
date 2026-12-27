@@ -5,7 +5,7 @@ import random
 
 from PIL import Image, ImageDraw
 
-import delves
+import missions
 import preview
 import scenes
 from glyphs import letters, tails
@@ -158,12 +158,12 @@ KINDS = {"door": "in", "stairs": "", "job": "!", "fight": "", "crossing": "", "r
 
 
 def floor_plan(floor, number, late) -> Image.Image:
-    """A floor of a delve as the mercenary draws it."""
+    """A floor of a mission as the mercenary draws it."""
     picture = Image.new("RGB", (160, 120), PAPER)
     draw = ImageDraw.Draw(picture)
     place = lambda at: (14 + at[0] * 36, 88 - at[1] * 34)
     ways = floor.ways if not late else floor.ways - floor.fallen
-    for way in ways | ({delves.Edge(pair) for pair in zip(floor.outward, floor.outward[1:])} if late else set()):
+    for way in ways | ({missions.Edge(pair) for pair in zip(floor.outward, floor.outward[1:])} if late else set()):
         (ax, ay), (bx, by) = map(place, way)
         new = late and way not in floor.ways
         draw.line((ax + 12, ay + 10, bx + 12, by + 10), RED if new else INK, 5 if way != floor.lock or late else 9)
@@ -184,15 +184,15 @@ def floor_plan(floor, number, late) -> Image.Image:
     return picture
 
 
-def delve_map() -> Image.Image:
-    """The two floors of one delve, as one goes in and as one comes out."""
-    floors = delves.delve(random.Random(12))
+def mission_map() -> Image.Image:
+    """The two floors of one mission, as one goes in and as one comes out."""
+    floors = missions.mission(random.Random(12))
     return grid([floor_plan(floor, number + 1, late) for late in (False, True) for number, floor in enumerate(floors)], 2)
 
 
 def screens(shots: dict, posters: pathlib.Path) -> Image.Image:
     office = Image.open(posters / "office.png").convert("RGB")
     chart = Image.new("RGB", (320, 240), PAPER)
-    floors = delves.delve(random.Random(12))
+    floors = missions.mission(random.Random(12))
     chart.paste(floor_plan(floors[1], 2, False).resize((320, 240), Image.NEAREST), (0, 0))
     return grid([desk(office), in_play(shots["cellars"]), chart, receipt()], 2)

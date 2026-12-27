@@ -1,8 +1,8 @@
-"""The rules by which delves are made, tried on many of them.
+"""The rules by which missions are made, tried on many of them.
 
-    python tools/undergrounds_art/delves.py --campaigns 400
+    python tools/undergrounds_art/missions.py --campaigns 400
 
-It prints the numbers that `docs/undergrounds/delves.md` quotes. Every delve is walked, with its
+It prints the numbers that `docs/undergrounds/missions.md` quotes. Every mission is walked, with its
 keys, from the door to the job and back after the Turn; one that cannot be is a mistake here.
 """
 
@@ -16,11 +16,11 @@ WIDE, HIGH = 4, 3
 
 # Seconds that a room takes on the way in, by what it is. First guesses.
 SECONDS = {"fight": 55, "crossing": 40, "riddle": 70, "store": 25, "hearth": 20, "guest": 45, "stairs": 15, "door": 20, "job": 170}
-# What the rooms of a delve are, beside its door, stairs, key rooms and job.
+# What the rooms of a mission are, beside its door, stairs, key rooms and job.
 BAG = ["fight", "crossing", "riddle", "fight", "store", "crossing", "fight", "hearth", "guest"]
 # Seconds that a room takes on the way out, and what the job makes of it.
 BACK, SLOW = 24, {"fetch": 1.3, "find": 1.2, "quiet": 1.0, "chart": 0.9, "mend": 1.0, "bring": 1.0, "catch": 1.3, "guide": 1.2}
-# Minutes between delves: the desk before, the reckoning after.
+# Minutes between missions: the desk before, the reckoning after.
 OFFICE = 2.5
 
 Edge = frozenset
@@ -28,7 +28,7 @@ Edge = frozenset
 
 @dataclasses.dataclass
 class Storey:
-    """A floor of a delve: rooms by their place, and the ways between them."""
+    """A floor of a mission: rooms by their place, and the ways between them."""
 
     entry: tuple
     end: tuple
@@ -141,8 +141,8 @@ def turn(dice, made: Storey) -> bool:
     return True
 
 
-def delve(dice, storeys=2, rooms=8) -> list[Storey]:
-    """The floors of a delve. Each begins where the stairs of the last one end."""
+def mission(dice, storeys=2, rooms=8) -> list[Storey]:
+    """The floors of a mission. Each begins where the stairs of the last one end."""
     while True:
         made, start = [], (dice.randrange(WIDE), 0)
         for _ in range(storeys):
@@ -198,20 +198,20 @@ def minutes(floors, job, side=0.5) -> tuple:
     return way_in / 60, job_time / 60, out / 60
 
 
-# The twelve contracts of the story, as `delves.md` has them: a region, a job, its floors.
+# The twelve contracts of the story, as `missions.md` has them: a region, a job, its floors.
 STORY = (("cellars", "fetch", 2), ("cellars", "quiet", 2), ("drowned", "find", 2), ("drowned", "chart", 2),
          ("works", "mend", 2), ("cellars", "bring", 2), ("works", "catch", 2), ("ice", "guide", 2),
          ("drowned", "fetch", 2), ("ice", "quiet", 2), ("works", "find", 2), ("ice", "bring", 3))
 
 
 def campaign(dice, own: int, common: int) -> list[int]:
-    """How many rooms of each delve show a pattern that was seen before, with `own` patterns for each
+    """How many rooms of each mission show a pattern that was seen before, with `own` patterns for each
     region and `common` ones. Used ones go to the end of their pile."""
     piles = {region: dice.sample(range(own), own) for region, _, _ in STORY}
     shared, seen, again = dice.sample(range(common), common), set(), []
     for region, _, storeys in STORY:
         count, repeats = 0, 0
-        for floor in delve(dice, storeys):
+        for floor in mission(dice, storeys):
             count += len(floor.kinds)
         for number in range(count):
             pile, name = (shared, "all") if number % 4 == 3 else (piles[region], region)
@@ -231,14 +231,14 @@ def main() -> None:
     times, fresh, outs = collections.defaultdict(list), [], []
     for _ in range(count):
         for _, job, storeys in STORY:
-            floors = delve(dice, storeys)
+            floors = mission(dice, storeys)
             check(floors)
             times[job, storeys].append(minutes(floors, job))
             for floor in floors:
                 ways = [Edge(pair) for pair in zip(floor.outward, floor.outward[1:])]
                 fresh.append(sum(way not in floor.ways for way in ways) / len(ways))
                 outs.append(len(floor.outward))
-    print(f"{count * len(STORY)} delves, all of them walked in and out")
+    print(f"{count * len(STORY)} missions, all of them walked in and out")
     total = []
     for (job, storeys), rows in times.items():
         parts = [statistics.mean(column) for column in zip(*rows)]
@@ -252,9 +252,9 @@ def main() -> None:
     print(f"ways out: {statistics.mean(outs):.1f} rooms a floor, {statistics.mean(fresh):.0%} of the doors new")
     for own, common in ((12, 12), (24, 16), (36, 16), (36, 24), (48, 24)):
         runs = [campaign(dice, own, common) for _ in range(20)]
-        by_delve = [statistics.mean(column) for column in zip(*runs)]
-        print(f"patterns {own} a region + {common}: {4 * own + common} in all, seen before in each delve: "
-              + " ".join(f"{value:.0f}" for value in by_delve))
+        by_mission = [statistics.mean(column) for column in zip(*runs)]
+        print(f"patterns {own} a region + {common}: {4 * own + common} in all, seen before in each mission: "
+              + " ".join(f"{value:.0f}" for value in by_mission))
 
 
 if __name__ == "__main__":

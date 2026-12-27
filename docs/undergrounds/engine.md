@@ -1,6 +1,6 @@
 # What Rivet3D needs for it
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Delves](delves.md) · [Presentation](presentation.md) · **Engine** · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · **Engine** · [Production](production.md) · [Reviews](reviews.md)
 
 This page is for whoever builds [Rivet3D](../rivet3d-plan.md). It compares the game with the engine as it is at commit `0815f6d`, after milestone 3b, and
 with the plan. Levels have been built since, and the plan [has answered](#what-was-answered). Code on this page is a proposal, to show what is meant.
@@ -30,17 +30,17 @@ Every feature that Rivet3D has or plans has a place in the game, and a mistake i
 | `light` | 3 | the desk, and whatever is carried in front of the camera | |
 | `fog`, `backdrop` | 3 | Ice Halls, deep pits, the stair of the poster | a hard edge in the distance, late pictures |
 | OBJ import | 3 | all figures and things to carry come from Blender | |
-| **Cutting of near faces** | 3b | the stair at the start of each delve, with walls beside the camera; never in a room, where all is farther than 12 units | bent joints |
+| **Cutting of near faces** | 3b | the stair at the start of each mission, with walls beside the camera; never in a room, where all is farther than 12 units | bent joints |
 | `.level`, `thing` | 4 | all 84 patterns and their marks | |
 | Floors and walls to touch | 4 | walking, pits, throws against walls | walking through corners |
 | Level editor | 4 | patterns are drawn in it. 84 are a long test | |
 | Mesh editor | 5 | figures are cleaned in it | |
 | Sound, songs | 6 | the Warden's steps, by their side and distance | |
-| Memory card | 6 | the story, the shelf, the lamps on the stair; the number of a delve that is not finished | |
+| Memory card | 6 | the story, the shelf, the lamps on the stair; the number of a mission that is not finished | |
 | Discs, stages | 7 | a region is a stage; the desk covers the loading | |
 | Models in parts, animation | 8 | everybody | arms that come off |
 | Nintendo 64 | 9 | the same game with a depth buffer: sorting no longer matters | |
-| Entities, events, scripts, `random` | plain Rivet | foes, throws, talks, delves | |
+| Entities, events, scripts, `random` | plain Rivet | foes, throws, talks, missions | |
 | `rate = 30` | 3 | fights must feel alike on both machines | |
 
 ## What works already
@@ -48,9 +48,9 @@ Every feature that Rivet3D has or plans has a place in the game, and a mistake i
 | | How | |
 |---|---|---|
 | A room | one mesh for each pattern, `space.draw(ROOM, at, yaw, ...)` | *tried*: the previews are rooms as meshes |
-| A floor of a delve | nothing but the room where one is, and the next one while the camera slides | |
+| A floor of a mission | nothing but the room where one is, and the next one while the camera slides | |
 | Walls to touch | a table of letters beside the mesh, looked up by cell | plain Rivet |
-| Delves from a number | a generator of one's own in Rivet. `random` also counts the time, so it never gives the same twice | |
+| Missions from a number | a generator of one's own in Rivet. `random` also counts the time, so it never gives the same twice | |
 | People | whole meshes for each pose, as in the previews. Enough to try fighting, too large for the game | |
 | Words | `screen.text`, 8 pixels wide | |
 

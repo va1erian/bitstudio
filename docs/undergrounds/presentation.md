@@ -1,6 +1,6 @@
 # How it looks and sounds
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Delves](delves.md) · **Presentation** · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Missions](missions.md) · **Presentation** · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
 
 **In one sentence:** Emberfall's clay figures, carved from few faces, on floors that are photographs of Emberfall's clay.
 

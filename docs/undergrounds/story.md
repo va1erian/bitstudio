@@ -1,6 +1,6 @@
 # The story
 
-[Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [Delves](delves.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
 
 It follows on the end of the full Emberfall, as it stands on its branch in December 2026 (`claude/ecstatic-bell-1s20hu`), and gives that end away.
 
@@ -93,7 +93,7 @@ left burning. No foe, no clock. The Wardens hold the doors open.
 
 **How many come** is what the player has done in four hours. Where a lamp burns, those near it are awake.
 
-| Lamps left burning in twelve delves | Who comes up at once |
+| Lamps left burning in twelve missions | Who comes up at once |
 |---|---|
 | fewer than 20 | Tilda, her brother, and three who slept next to the stairs. The others are waking. Vail writes twelve more contracts that night |
 | 20 to 39 | about half. They stop in every room, to see what has become of it |

@@ -1,6 +1,6 @@
 # Building it
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Delves](delves.md) · [Presentation](presentation.md) · [Engine](engine.md) · **Production** · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · [Engine](engine.md) · **Production** · [Reviews](reviews.md)
 
 *Measured* numbers come from running something, *calculated* ones from tables and a script, all others are estimated. *Tried* means that it was built and run.
 
@@ -51,13 +51,13 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 |---|---|---|---|
 | **1. Grey room** | one room, the mercenary and a bandit as boxes. Strike, guard, grab, throw, pit, wall | nothing | three people want another round, unasked |
 | **2. The three** | foes that announce, stoked blows, the lantern, sidestep. The numbers | nothing | somebody loses, and can say why |
-| **3. Grey delve** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 delves; a person needs 15 to 25 minutes for one |
+| **3. Grey mission** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 missions; a person needs 15 to 25 minutes for one |
 | **4. The Cellars** | 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | milestones 4b, 4c | it looks like the picture, at 30 a second in PSoXide |
 | **5. Light** | the lantern, lamps, dark after the Turn | milestone 4d | the Turn is seen without its bell |
 | **6. Bodies** | the figures cleaned, in parts, with their movements | milestone 8 | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
-| **7. Three more regions** | in the order of the story, two contracts for each first | | every contract brings what [the table](delves.md#what-is-new-and-when) says |
+| **7. Three more regions** | in the order of the story, two contracts for each first | | every contract brings what [the table](missions.md#what-is-new-and-when) says |
 | **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | milestone 6 | one hears where it is, with closed eyes |
-| **9. The end** | contract 12, free contracts, the delve of the day, stages | milestone 7 | the story in one go, by somebody who has not seen it |
+| **9. The end** | contract 12, free contracts, the mission of the day, stages | milestone 7 | the story in one go, by somebody who has not seen it |
 
 **The first three steps are the game.** They need none of the art, and are to be thrown away if step 1 fails.
 
@@ -66,17 +66,17 @@ without a game would fail it.
 
 ## If time is short, leave out
 
-In this order: the delve of the day, half of the small print, guests except for Marn, Chalk and Bellows, food in four parts (health alone stays), the Drowned Stair. **Not** to be left out: throwing, the
+In this order: the mission of the day, half of the small print, guests except for Marn, Chalk and Bellows, food in four parts (health alone stays), the Drowned Stair. **Not** to be left out: throwing, the
 Turn, lamps that stay, the last word.
 
 ## Tests
 
 | | |
 |---|---|
-| **Delves** | ten thousand from numbers in a row: a way in, a way out, enough lamps, nothing in a doorway |
+| **Missions** | ten thousand from numbers in a row: a way in, a way out, enough lamps, nothing in a doorway |
 | **Models** | each is closed, and under 3% of its pixels are wrong from 16 sides. [`sorting.py`](../../tools/undergrounds_art/sorting.py) becomes this |
 | **The fullest room** | a script puts four foes and all lamps into it. No late picture, and nothing left out of the list |
-| **Both machines** | one delve, played from a script of buttons, ends in the same number on PC and PlayStation |
+| **Both machines** | one mission, played from a script of buttons, ends in the same number on PC and PlayStation |
 | **Fighting** | a table of who beats whom, run with every pair |
 | **The story** | all twelve contracts from a script, saved and loaded between them |
 
@@ -94,6 +94,6 @@ python tools/undergrounds_art/make.py --emberfall <a checkout with the whole of 
 | `solid.py`, `rooms.py`, `scenes.py` | faces and light; rooms from plans of letters; the four rooms |
 | `preview.py`, `sheets.py`, `make.py` | small Rivet3D projects, their pictures from `rivet test`, and the sheets |
 | `sorting.py` | how much of each figure is drawn wrong |
-| `delves.py` | the study of the generator |
+| `missions.py` | the study of the generator |
 
 It takes Blender 5, pillow, numpy and about a minute.

@@ -11,7 +11,7 @@ Status: a proposal. No part of the game is built. The pictures come from Rivet3D
 | this one | the game in short, its shape and its pace |
 | [story.md](story.md) | who digs, who knocks, the twelve contracts and the end |
 | [gameplay.md](gameplay.md) | fighting, the lantern, tools, food, flasks, foes |
-| [delves.md](delves.md) | the eight jobs, the four regions, the rooms, and how a delve is put together |
+| [missions.md](missions.md) | the eight jobs, the four regions, the rooms, and how a mission is put together |
 | [presentation.md](presentation.md) | how it looks and sounds, and what polish means |
 | [engine.md](engine.md) | **what Rivet3D needs for it**, and where each of its features is seen |
 | [production.md](production.md) | what it costs, what to try first, in which order it is built |
@@ -20,7 +20,7 @@ Status: a proposal. No part of the game is built. The pictures come from Rivet3D
 ## In short
 
 - **The game.** A roguelite in space, on a PlayStation and a PC, from one source. A mercenary goes down into ancient halls,
-  does a job, and has to get out again. One delve takes about 20 minutes, and the story about four hours.
+  does a job, and has to get out again. One mission takes about 20 minutes, and the story about four hours.
 - **The idea behind all of it: the way out is half the game.** Once the job is done, the halls **turn**. Ways fall shut, others open,
   lamps go dark, and something large begins to walk. One goes back through rooms that one knows, by doors that one does not.
 - **Fighting is for hands.** Strike beats grab, grab beats guard, guard beats strike. Whoever is grabbed can be thrown: into a pit, into
@@ -44,28 +44,28 @@ What does not serve one of these is left out.
 1. **The way out is half the game.** Every room has to be worth a second visit, in the other direction and in a hurry.
 2. **The room is the weapon.** No fight that would be the same on an empty floor.
 3. **One coin.** Flames pay for strength, for sight and for safety. No second meter.
-4. **Always a new sentence.** Each delve of the story brings one thing that has not been there. After that the mix does the work.
-5. **Nobody is robbed.** What hurts is seen before. What was given stays. A lost delve costs that delve and nothing else.
+4. **Always a new sentence.** Each mission of the story brings one thing that has not been there. After that the mix does the work.
+5. **Nobody is robbed.** What hurts is seen before. What was given stays. A lost mission costs that mission and nothing else.
 6. **Thirty pictures a second,** on a PlayStation, in the fullest room. What costs a late picture goes.
 
 ## The shape
 
-| Part of a delve | Minutes | |
+| Part of a mission | Minutes | |
 |---|---|---|
 | **The office** | 1 to 2 | three contracts on the desk. One signs, and packs two tools |
 | **In** | 9 to 10 | two floors of eight rooms: fights, crossings, riddles, stores, a guest |
 | **The job** | 3 | find, catch, mend, or whatever was signed |
 | **Out** | 3 to 5 | the halls have turned |
 | **The reckoning** | 1 | a receipt, for everything |
-| **Together** | **18 to 20** | [calculated](delves.md#tried) from guesses of what a room takes, not from players |
+| **Together** | **18 to 20** | [calculated](missions.md#tried) from guesses of what a room takes, not from players |
 
 | Part of the game | Hours | |
 |---|---|---|
 | **The story** | about 4 | twelve contracts, the last with three floors |
-| **Free contracts** | as long as one likes | any job in any region, with [small print](delves.md#small-print) |
-| **The delve of the day** | 20 minutes | the same for everybody, from the date. One try |
+| **Free contracts** | as long as one likes | any job in any region, with [small print](missions.md#small-print) |
+| **The mission of the day** | 20 minutes | the same for everybody, from the date. One try |
 
-What stays between delves is **variety and not power**: tools to choose from, coats, regions, small print, people in the office. The
+What stays between missions is **variety and not power**: tools to choose from, coats, regions, small print, people in the office. The
 mercenary of the last contract is as strong as that of the first, and the player is better.
 
 ## The first minutes, and the last
@@ -91,7 +91,7 @@ These choices would be costly to change later.
 | A floor | rooms on a grid of 4 by 3, one seen at a time | one large space. The list of faces holds one room and its people, not two |
 | The way out | the same rooms, other doors | a second set of rooms, or a door home |
 | What stays | variety | strength that is bought. It makes the first hours dull and the last ones easy |
-| Death | the delve is over, the contract is open again, lamps stay lit | all is lost, or nothing is |
+| Death | the mission is over, the contract is open again, lamps stay lit | all is lost, or nothing is |
 | The hero | has no name and says nothing. Others talk enough | Bran. He has done his part, and is needed in the last picture |
 | Chance | drawn from bags and piles, from a number that can be written down | dice for each room. Three stores in a row are chance too |
 | Players | one | two. It doubles people, and the list is full with one |

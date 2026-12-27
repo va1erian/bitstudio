@@ -65,7 +65,7 @@ def main() -> None:
     sheets.people(studio).save(OUT / "people.png")
     sheets.machines(studio).save(OUT / "machines.png")
     sheets.screens(shots, RENDERS / "posters").save(OUT / "screens.png")
-    sheets.delve_map().save(OUT / "delve.png")
+    sheets.mission_map().save(OUT / "mission.png")
     poster = Image.open(RENDERS / "posters/way_down.png").convert("RGB")
     poster.save(OUT / "way_down.png", optimize=True)
 

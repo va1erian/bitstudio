@@ -1,8 +1,8 @@
-# The delves
+# The missions
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · **Delves** · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · **Missions** · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
 
-A delve is a **job**, in a **region**, with **small print**, on two floors that are put together anew each time. Each of the four is a list from which one is
+A mission is a **job**, in a **region**, with **small print**, on two floors that are put together anew each time. Each of the four is a list from which one is
 drawn, and they are made to get in each other's way.
 
 ## The eight jobs
@@ -64,10 +64,10 @@ for it, and what the rules put onto its marks.
 
 A bag is emptied before it is filled again. So no kind is ever missing, and none comes three times in a row by chance.
 
-**Guests,** one or none in a delve: Marn, who fights along for two rooms. Magpie, who bets that one cannot do the next one unhurt. A cousin of Rook's with a
+**Guests,** one or none in a mission: Marn, who fights along for two rooms. Magpie, who bets that one cannot do the next one unhurt. A cousin of Rook's with a
 stolen key, for sale. A cat behind a wall. Somebody who stands in the ice, and gets a lamp or does not. A Warden that has got stuck, and can be helped: it will remember.
 
-## How a delve is made
+## How a mission is made
 
 1. **A way** of five or six rooms from the stairs to the end, over the grid, never through a room twice.
 2. **Rooms beside it**, until there are eight. None behind the last one.
@@ -76,24 +76,24 @@ stolen key, for sale. A cat behind a wall. Somebody who stands in the ice, and g
 5. **The Turn is worked out at once.** Two ways fall shut. Of all pairs, the one is taken that makes the most new doors, with three to seven rooms left to walk. If no way out
    has a new door, the floor is thrown away and made again.
 6. **Roles** from the bag. A key is never in a hearth or a store.
-7. **Patterns** from a pile for each region, and one for all. What was used goes to the bottom of the pile, also between delves.
+7. **Patterns** from a pile for each region, and one for all. What was used goes to the bottom of the pile, also between missions.
 8. **Things onto marks:** foes for a budget that grows with the floor, loot, lamps. Then a check: enough cold lamps, enough flames, nothing in a doorway.
 
-Everything comes from **one number**, which is on the receipt. Whoever types it in gets the same delve. A test can walk ten thousand of them, and a mistake that a player finds can be found again.
+Everything comes from **one number**, which is on the receipt. Whoever types it in gets the same mission. A test can walk ten thousand of them, and a mistake that a player finds can be found again.
 
-![One delve, on the way in and out](delve.png)
+![One mission, on the way in and out](mission.png)
 
-*One delve as the study made it. Blue is the way in, red the way out, brown doors are new, dark rooms cannot be reached any more.*
+*One mission as the study made it. Blue is the way in, red the way out, brown doors are new, dark rooms cannot be reached any more.*
 
 ## Tried
 
-[`delves.py`](../../tools/undergrounds_art/delves.py) follows the first six steps, and walks through every delve that it makes. *Calculated* from
+[`missions.py`](../../tools/undergrounds_art/missions.py) follows the first six steps, and walks through every mission that it makes. *Calculated* from
 3,600 of them, and from guesses of what a room takes, such as 55 seconds for a fight:
 
 | | |
 |---|---|
-| Delves with a way in and a way out | all 3,600 |
-| A delve of two floors, with the office | 17.8 to 19.4 minutes, by the job. Eight of ten are within 1.5 minutes of that |
+| Missions with a way in and a way out | all 3,600 |
+| A mission of two floors, with the office | 17.8 to 19.4 minutes, by the job. Eight of ten are within 1.5 minutes of that |
 | The last contract, three floors | 24.7 minutes |
 | The whole story | **3.8 hours** |
 | The way out | 4.4 rooms a floor, and 49% of its doors are new |
@@ -152,5 +152,5 @@ From contract 3 on, a contract may have a clause. It pays more if it is kept, an
 
 ## Loot, and what it is good for
 
-Money buys what makes the next delve *different*: a third contract on the desk, a coat, a tool that is ahead of the story, a shelf for finds. Things that were lost by
+Money buys what makes the next mission *different*: a third contract on the desk, a coat, a tool that is ahead of the story, a shelf for finds. Things that were lost by
 somebody in Emberfall go back to them, and they have something to say about it: 40 of those, on the shelves of the office. That is the collection, and the only list to complete.

@@ -1,6 +1,6 @@
 # How it plays
 
-[Overview](README.md) · [Story](story.md) · **Gameplay** · [Delves](delves.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · **Gameplay** · [Missions](missions.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · [Reviews](reviews.md)
 
 All numbers are first guesses, for [step 2](production.md#the-order-of-work) to change. Times are in ticks, of which there are 60 a second on every machine.
 
@@ -98,7 +98,7 @@ So the way out is not a fight but a series of small decisions: put it down here 
 
 ## Food
 
-What one eats goes to a part of the body, until the end of the delve. Upstairs everybody is hungry again.
+What one eats goes to a part of the body, until the end of the mission. Upstairs everybody is hungry again.
 
 | | Food | Each bite, up to three |
 |---|---|---|
@@ -107,12 +107,12 @@ What one eats goes to a part of the body, until the end of the delve. Upstairs e
 | **Belly** | bread, soup | 15 more health, and 15 back at once |
 | **Head** | fish, nuts | sees one room more on the map; knows one flask |
 
-There are about six bites in a delve. One sees the change on the figure: thicker arms, longer steps. Raw things can be cooked at a given lamp, and count
+There are about six bites in a mission. One sees the change on the figure: thicker arms, longer steps. Raw things can be cooked at a given lamp, and count
 twice then.
 
 ## Flasks
 
-Six colours, shuffled anew for each delve. One can drink them, or throw them. So there are no bad ones, only bad ideas.
+Six colours, shuffled anew for each mission. One can drink them, or throw them. So there are no bad ones, only bad ideas.
 
 | In it is | Drunk | Thrown |
 |---|---|---|
@@ -148,7 +148,7 @@ get it back. So it costs time and nerves and no health. It can be sent off with 
 
 ## Losing
 
-At no health one wakes at the last given lamp of the floor, with half the health and no flames, once for each lamp. Without one, the delve is over: a stair, daylight, Vail with a
+At no health one wakes at the last given lamp of the floor, with half the health and no flames, once for each lamp. Without one, the mission is over: a stair, daylight, Vail with a
 form. Half of the loot is kept. The contract stays open, and the next try gets other halls. After two lost tries at a contract of the story Vail sends a guest along, and
 says nothing about it.
 

@@ -1,6 +1,6 @@
 # What was found, and what is open
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Delves](delves.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · **Reviews**
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · [Engine](engine.md) · [Production](production.md) · **Reviews**
 
 **No independent review has been made yet.** What is here comes from the author of the plan, a language model, while making the pictures and the study, and from the owner of the
 project, who looked at the pictures. Emberfall and Clay Rally had two reviewers each who did not know of each other. This plan should have them before step 4.
@@ -22,7 +22,7 @@ project, who looked at the pictures. Emberfall and Clay Rally had two reviewers 
 |---|---|
 | With 60 patterns the second contract repeats, and the last shows nothing new | 84, each mirrored |
 | Often the shortest way out was the way in | the Turn looks for the pair of ways that makes the most new doors, and throws a floor away that has none |
-| With a chance of its own for each room, some delves had no hearth, and some three stores | a bag |
+| With a chance of its own for each room, some missions had no hearth, and some three stores | a bag |
 
 ## Taken from other games
 
@@ -37,10 +37,10 @@ project, who looked at the pictures. Emberfall and Clay Rally had two reviewers 
 | | Why |
 |---|---|
 | Parts of the body that grow for ever | the first hours would be dull, and the last easy |
-| A limit of time for each delve | it punishes looking. The small print has it, for those who like it |
+| A limit of time for each mission | it punishes looking. The small print has it, for those who like it |
 | A Warden that hurts | then it is a foe, and one tries to beat it |
 | Rooms larger than the screen | the list of faces, and the overview in a fight |
-| A shop between delves with better weapons | the same reason as the first |
+| A shop between missions with better weapons | the same reason as the first |
 | The hero as somebody from Emberfall | all of them have had their story |
 
 ## Still open
