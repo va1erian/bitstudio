@@ -79,13 +79,14 @@ fn heal(who: i16, points: i16) {
     hero.hp[who] = (hero.hp[who] + points).min(hero.most_hp[who]);
 }
 
-// Whoever lacks most of their health and still stands, or else `first`.
+// Whoever has the smallest part of their health left and still stands, or else `first`.
 fn most_hurt(first: i16) -> i16 {
     let mut at = first;
-    let mut worst = 0;
+    let mut least = 1000 as i32;
     for who in 0..party.size {
-        let lacking = hero.most_hp[who] - hero.hp[who];
-        if hero.hp[who] > 0 && lacking > worst { at = who; worst = lacking; }
+        if hero.hp[who] <= 0 || hero.hp[who] >= hero.most_hp[who] { continue; }
+        let left = hero.hp[who] as i32 * 1000 / hero.most_hp[who] as i32;
+        if left < least { at = who; least = left; }
     }
     at
 }
@@ -133,6 +134,11 @@ fn level_price(who: i16) -> i32 {
 // A guest buys nothing: what is learnt in that seat belongs to whoever comes back to it.
 fn can_rise(who: i16) -> bool {
     !is_guest(who) && hero.xp[who] >= level_price(who)
+}
+
+// Whether it was the last `amount` of experience that made up the price of a level.
+fn has_just_enough(who: i16, amount: i16) -> bool {
+    can_rise(who) && hero.xp[who] - amount as i32 < level_price(who)
 }
 
 // Which stats a ranger who comes late has trained, one after the other.

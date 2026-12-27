@@ -20,13 +20,21 @@ let mut trial_now = Trial {};
 let mut helped_in: [i16; 3] = [0; 3];
 
 // Lets the player choose who tries something, and says whether it works. When it does not,
-// the story goes on by another way. The stage needs `DIE`.
+// the story goes on by another way. The hand begins at whoever would find it easiest. The stage
+// needs `DIE`.
 fn trial(which: Stat, what: text) -> bool {
+    if alone >= 0 { return trial_of(alone, which, 0, what); }
     window(LEFT, 0, 32, TRIAL_HIGH);
     label(LEFT + 2, 1, what);
-    for who in 0..party.size { draw_chance(who, which); }
+    let mut best = 0;
+    let mut most = -1;
+    for who in 0..party.size {
+        let percent = chance(hero.die[who], stat(who, which));
+        draw_chance(who, percent);
+        if percent > most { best = who; most = percent; }
+    }
     let mut who = -1;
-    while who < 0 { who = pick(LEFT + 1, 1 + LINE, party.size, 0); }
+    while who < 0 { who = pick(LEFT + 1, 1 + LINE, party.size, best); }
     let works = falls_right(who, stat(who, which));
     close(LEFT, 0, 32, TRIAL_HIGH);
     works
@@ -64,10 +72,10 @@ fn falls_right(who: i16, most: i16) -> bool {
 }
 
 // How a hero would find it, in words.
-fn draw_chance(who: i16, which: Stat) {
+fn draw_chance(who: i16, percent: i16) {
     let y = 1 + LINE + who * LINE;
     label(LEFT + 2, y, name_of(who));
-    label(LEFT + 6, y, chance_word(chance(hero.die[who], stat(who, which))));
+    label(LEFT + 6, y, chance_word(percent));
 }
 
 fn chance_word(percent: i16) -> text {

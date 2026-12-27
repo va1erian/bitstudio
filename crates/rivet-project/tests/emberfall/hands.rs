@@ -409,14 +409,10 @@ fn first_pointed_at(memory: &Memory, order: &Order) -> usize {
     if let (What::Item(_), Some(fallen)) = (&order.what, fallen) {
         return fallen;
     }
-    let (mut first, mut worst) = (order.who, 0);
-    for who in party.filter(|who| health(*who) > 0) {
-        let lacking = memory.at("hero.most_hp", who) - health(who);
-        if lacking > worst {
-            (first, worst) = (who, lacking);
-        }
-    }
-    first
+    let most = |who: usize| memory.at("hero.most_hp", who);
+    let hurt = party.filter(|who| (1..most(*who)).contains(&health(*who)));
+    hurt.min_by_key(|who| health(*who) * 1000 / most(*who))
+        .unwrap_or(order.who)
 }
 
 pub const MEND: usize = 0;

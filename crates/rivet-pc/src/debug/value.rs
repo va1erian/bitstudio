@@ -4,7 +4,7 @@ use rivet_mir::debug::Kind;
 
 use super::image::Table;
 use super::path::{Path, Subscript};
-use super::view::{NO_ENTITY, Place, View};
+use super::view::{NO_ENTITY, Place, View, heads};
 
 /// The most elements of an array that are listed. The others can be asked for
 /// by their index.
@@ -105,12 +105,19 @@ impl View<'_> {
             Place::Component { entity, component } => {
                 let info = self.component_info(*component);
                 variable.value = info.name.clone();
-                let fields = info.fields.iter().map(|field| {
-                    let place = self.field(*entity, field);
-                    let path = path.clone().field(&field.name);
-                    self.variable(field.name.clone(), path, &place, false)
+                let names = heads(info.fields.iter().map(|field| field.name.as_str()));
+                let fields = names.into_iter().filter_map(|name| {
+                    let place = self.field_named(*entity, info, name)?;
+                    let path = path.clone().field(name);
+                    Some(self.variable(name.to_owned(), path, &place, false))
                 });
                 variable.children = fields.collect();
+            }
+            Place::Parts(parts) => {
+                let parts = parts.iter().map(|(name, place)| {
+                    self.variable(name.clone(), path.clone().field(name), place, false)
+                });
+                variable.children = parts.collect();
             }
             Place::Entity(entity) => {
                 variable.value = format!("#{entity}");

@@ -7,7 +7,7 @@ use crate::context::{Checked, Context};
 use crate::types::Type;
 
 /// The calls that declare an asset, and may stand nowhere else.
-pub const CONSTRUCTORS: [&str; 5] = ["image", "tiles", "map", "stage", "mesh"];
+pub const CONSTRUCTORS: [&str; 6] = ["image", "tiles", "map", "stage", "mesh", "texture"];
 
 /// An asset as it is written.
 #[derive(Clone, Copy)]
@@ -44,6 +44,21 @@ impl<'a> Declared<'a> {
         let size = (side(cx, width), side(cx, height));
         let path = self::path(cx, path)?;
         Ok((path, (size.0?, size.1?)))
+    }
+
+    /// The path of `texture(path)` or `texture(path, width, height)`, and the size of a
+    /// frame if it is written.
+    pub fn texture(&self, cx: &mut Context<'a>) -> Checked<(Name, Option<(u32, u32)>)> {
+        match self.args {
+            [path] => Ok((self::path(cx, path)?, None)),
+            [_, _, _] => self.image(cx).map(|(path, size)| (path, Some(size))),
+            _ => {
+                let message =
+                    "`texture` takes a path, or a path and the width and height of a frame";
+                let help = "as in `texture(\"gfx/fire.png\", 16, 32)`";
+                cx.error_help(self.constructor.span, message, help)
+            }
+        }
     }
 
     /// The path of `tiles(path)`, `map(path)` or `mesh(path)`.

@@ -92,6 +92,8 @@ let mut camping: bool = false;
 
 // Takes a window away and shows again what it hid.
 fn close(x: i16, y: i16, w: i16, h: i16) {
+    // What stands there stays until something else does, or the picture is dark.
+    if y >= BOX_Y && is_unpainted_below() { return; }
     if camping {
         draw_camp(x, y, w, h);
     } else if view == View::Explore {
@@ -297,12 +299,15 @@ fn ask(question: text) -> bool {
     yes
 }
 
-fn yes_or_no() -> bool {
+fn yes_or_no() -> bool { yes_or_no_from(0) }
+
+// The same with the hand at first at a line: 1 is No.
+fn yes_or_no_from(first: i16) -> bool {
     let y = BOX_Y - high(2);
     window(LEFT + 24, y, 8, high(2));
     label(LEFT + 27, y + 1, "Yes");
     label(LEFT + 27, y + 1 + LINE, "No");
-    let answer = pick(LEFT + 25, y + 1, 2, 0);
+    let answer = pick(LEFT + 25, y + 1, 2, first);
     close(LEFT + 24, y, 8, high(2));
     answer == 0
 }

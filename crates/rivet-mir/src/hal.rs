@@ -1,0 +1,196 @@
+//! What the hardware does for a program.
+
+use crate::{Kind, Target, Ty};
+
+/// The hardware operations a backend implements. `docs/architecture.md`
+/// ("The HAL") is the specification; argument types are given here in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum HalOp {
+    /// `() -> U16`: ends the frame. Presents everything written since the last
+    /// call at the next vertical blank, samples the pads, empties the sprite
+    /// list, and returns how many blanks passed since the previous call (>= 1).
+    EndFrame,
+    /// `(image U8, frame U8, x I16, y I16, flags U8)`: adds a sprite to the
+    /// frame. Earlier sprites are drawn on top. Flags: 1 flips x, 2 flips y.
+    Sprite,
+    /// `(layer U8, x U16, y U16, cell U16)`: writes a playfield cell; `x`
+    /// wraps at 64 and `y` at 32. Layer 0 is the back, 1 the front.
+    SetCell,
+    /// `(layer U8, x U16, y U16) -> U16`: reads a cell back.
+    GetCell,
+    /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
+    Scroll,
+    /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
+    /// Entry 0 is the backdrop.
+    SetColor,
+    /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
+    Fade,
+    /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
+    /// the picture off while they are copied. Takes some frames.
+    Stage,
+    /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
+    /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128. On
+    /// the consoles a button also counts as held for one turn if it was down only
+    /// between two `EndFrame`s, and one that was let go and pressed again between
+    /// them counts as up for a turn first.
+    Pad,
+    /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
+    /// The first volume above 0 strikes a note with an instrument of
+    /// [`Assets`](crate::assets::Assets); later ones change its pitch and volume, and not the
+    /// instrument. Volume 0 lets the note go, and the other arguments then mean
+    /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
+    /// where [`Target::plays_scores`].
+    Voice,
+    /// `(value I32)`: prints to the developer console on PC and PlayStation; nothing
+    /// elsewhere.
+    Log,
+    /// `(tile U16, letter U8, x I16)`: draws a letter into a tile of
+    /// [`Lettering`](crate::assets::Lettering), `x` pixels (-7..=7) from its
+    /// left edge. Pixels left of the letter stay; those right of it become
+    /// the font's paper.
+    DrawLetter,
+    /// `(channel U8, y U16, count U16, from U16, add I16)`: gives `count` lines
+    /// of the picture, from line `y` on, values of their own: those of
+    /// [`Assets::lines`](crate::assets::Assets::lines) from `from` on, plus
+    /// `add`. Channel 0 is the backdrop's colour, 1 the x of the back layer's
+    /// scroll and 2 that of the front one's. A frame that writes to a channel
+    /// writes all its lines; later ones win.
+    Lines,
+    /// `()`: empties the [`Canvas`](crate::assets::Canvas): colour 0 everywhere.
+    ClearCanvas,
+    /// `(x0 I16, y0 I16, x1 I16, y1 I16)`: a side of the shape to fill next. One
+    /// that goes down bounds it on the right, one that goes up on the left. Both
+    /// `y` are from 0 to the height of the canvas; `x` may lie beside it.
+    CanvasEdge,
+    /// `(color U8)`: fills the shape whose sides were given since the last one
+    /// with an entry (0..=15) of the canvas's palette.
+    FillCanvas,
+    /// `(bits U8)`: in the shape whose sides were given, exclusive-ors the palette
+    /// entry of each pixel with these bits (0..=15).
+    FlipCanvas,
+    /// `(layer U8, x U16, y U16)`: sends the canvas to video memory, and once it
+    /// is there shows it, with its corner in a cell of a playfield.
+    ShowCanvas,
+    /// `() -> U16`: 0 once the picture of the last `ShowCanvas` is on its way
+    /// to the screen: it shows from the next `EndFrame` on.
+    CanvasLeft,
+    /// `(sound U16)`: plays one of the effects of
+    /// [`Score`](crate::score::Score), counted from 1, beside the song; 0 is
+    /// silence. Only where [`Target::plays_scores`].
+    Effect,
+    /// `(music U16)`: ends the song, if there is one, and starts another of
+    /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
+    /// [`Target::plays_scores`].
+    Song,
+    /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
+    /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
+    ReadSave,
+    /// `(at U16, value U8)`: writes a byte of that memory.
+    WriteSave,
+    /// `(code U8, x I16, y I16)`: adds a letter of
+    /// [`Space::glyphs`](crate::space::Space::glyphs) to the frame, 8x8 pixels with its corner at `x`, `y`, over everything and over the letters added
+    /// before it. This and all below is only in 3D projects.
+    Letter,
+    /// `(nine I16, x I32, y I32, z I32)`: the turn and place of the meshes that follow, as
+    /// the camera sees them: `x` to the right, `y` down and `z` away. The turn is what a
+    /// mesh's own `x`, `y` and `z` add to each of those, row by row, with 4096 for 1;
+    /// the place is in 16.16 fixed point.
+    Transform,
+    /// `(mesh U16, tint U16, behind U16)`: adds a mesh of
+    /// [`Space::meshes`](crate::space::Space::meshes) to the frame, its colours times
+    /// the tint. Faces that look away are left out, and so are those with a corner 256
+    /// units away or farther. What is nearer than `Lens` / 512 units, or far beside the
+    /// picture, is cut off. They are drawn from the farthest to the nearest, by the mean
+    /// depth of their corners in steps of a quarter of a unit; of those in one step, the
+    /// last is drawn first. `behind` is how many steps farther away they are sorted than
+    /// they are, less than [`MOST_BEHIND`](crate::space::MOST_BEHIND): for a floor, whose
+    /// faces would cover the feet of what stands on their farther half.
+    Mesh,
+    /// `(distance U16)`: how far away the picture is for the camera, in pixels: the
+    /// larger, the narrower is what it sees. 1..=1024, and 256 at first.
+    Lens,
+    /// `(x I16, y I16, z I16, light U16, shade U16)`: where light comes from, as the
+    /// camera sees it and with 4096 for a length of 1, its colour, and that of what is
+    /// in the shade. A face gets the shade and as much of the light as it looks there.
+    /// All white shade and no light at first.
+    Light,
+    /// `(color U16)`: the colour behind everything, in this frame already. Black at first.
+    Backdrop,
+    /// `(from U16, to U16)`: how far away, in parts of a [`UNIT`](crate::space::UNIT),
+    /// things begin to take the colour of the backdrop, and where they are gone. `to` is
+    /// at least one more than `from`. There is none at first.
+    Fog,
+}
+
+/// The arguments of [`HalOp::Transform`].
+const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
+    let mut types = [Ty::I16; HalOp::MOST_PARAMS];
+    let mut place = 9;
+    while place < types.len() {
+        types[place] = Ty::I32;
+        place += 1;
+    }
+    types
+};
+
+impl HalOp {
+    /// The most arguments that an operation has.
+    pub const MOST_PARAMS: usize = 12;
+
+    /// The type of the result, if there is one.
+    pub const fn result(self) -> Option<Ty> {
+        match self {
+            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad | HalOp::CanvasLeft | HalOp::ReadSave => {
+                Some(Ty::U16)
+            }
+            _ => None,
+        }
+    }
+
+    /// The argument types.
+    pub const fn params(self) -> &'static [Ty] {
+        match self {
+            HalOp::EndFrame | HalOp::ClearCanvas | HalOp::CanvasLeft => &[],
+            HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
+            HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
+            HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
+            HalOp::SetColor => &[Ty::U8, Ty::U16],
+            HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
+            HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
+            HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
+            HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
+            HalOp::WriteSave => &[Ty::U16, Ty::U8],
+            HalOp::Log => &[Ty::I32],
+            HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
+            HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
+            HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
+            HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
+            HalOp::ShowCanvas => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::Transform => &TRANSFORM,
+            HalOp::Mesh => &[Ty::U16, Ty::U16, Ty::U16],
+            HalOp::Lens => &[Ty::U16],
+            HalOp::Light => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
+            HalOp::Backdrop => &[Ty::U16],
+            HalOp::Fog => &[Ty::U16, Ty::U16],
+        }
+    }
+
+    /// Whether the machine has this operation.
+    pub const fn is_on(self, target: Target) -> bool {
+        let flat = matches!(target.kind(), Kind::Flat);
+        match self {
+            HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
+            HalOp::Letter
+            | HalOp::Transform
+            | HalOp::Mesh
+            | HalOp::Lens
+            | HalOp::Light
+            | HalOp::Backdrop
+            | HalOp::Fog => !flat,
+            HalOp::Voice => flat && !target.plays_scores(),
+            HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            _ => flat,
+        }
+    }
+}

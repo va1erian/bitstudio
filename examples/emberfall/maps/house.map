@@ -50,7 +50,7 @@ thing sight 176 48 says=lift high=2 home=24
 thing sight 16 48 says=infirmary_beds wide=2 high=2 home=25
 thing someone 48 80 look=INFIRMARY_FOLK row=1 says=miner_in_bed home=25
 thing someone 48 112 look=INFIRMARY_FOLK row=1 says=miner_in_bed dir=Dir::Right home=25 until=Flag::OsterDone
-thing someone 160 112 look=INFIRMARY_FOLK row=1 says=miner_in_bed dir=Dir::Left home=25 until=Flag::OsterDone
+thing someone 160 112 look=INFIRMARY_FOLK row=1 says=miner_beside_the_bed dir=Dir::Left home=25 until=Flag::OsterDone
 thing someone 128 112 look=INFIRMARY_FOLK row=0 says=finn_on_the_floor dir=Dir::Left after=Flag::EngineBeaten until=Flag::FinnDressed home=25
 thing someone 96 80 look=OSTER_HOSTS row=0 says=cinder home=26
 thing save_crystal 160 128 number=10 home=26

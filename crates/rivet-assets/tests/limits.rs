@@ -267,7 +267,7 @@ fn many_sheets_that_do_not_fit_together_are_refused_soon() {
     let mut stages = vec![Vec::new(); STAGES];
     for sheet in 0..STAGES * 4 {
         let color = |x: u32| {
-            let n = (sheet as u32 * 6 + x) * 2_654_435 % 32_749;
+            let n = (sheet as u32 * 6 + x).wrapping_mul(2_654_435) % 32_749;
             [n, n >> 5, n >> 10].map(|part| (part % 32 * 8) as u8)
         };
         let picture = picture(8, 8, |x, _| {

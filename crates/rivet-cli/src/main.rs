@@ -6,6 +6,7 @@ mod sample;
 use args::{Args, USAGE};
 use rivet_machine::SaveFile;
 use rivet_machine::headless::{self, Options, Screenshot};
+use rivet_machine::record::Recorder;
 use rivet_machine::script::Script;
 use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
 use std::error::Error;
@@ -161,8 +162,17 @@ fn run(project: &Project, args: &Args) -> Outcome {
     let machine = game.machine()?;
     let title = format!("{} - {}", project.manifest.title, target.title());
     let scale = args.scale.unwrap_or(3).clamp(1, 8);
-    let saves = SaveFile::at(project.save_file(target));
-    rivet_machine::window::run_window(machine, &title, scale, saves)?;
+    match &args.record {
+        // A saved game would be missing when the list is played again.
+        Some(path) => {
+            let recorder = Box::new(Recorder::new(machine, path));
+            rivet_machine::window::run_window(recorder, &title, scale, None)?;
+        }
+        None => {
+            let saves = SaveFile::at(project.save_file(target));
+            rivet_machine::window::run_window(machine, &title, scale, Some(saves))?;
+        }
+    }
     Ok(())
 }
 

@@ -103,7 +103,7 @@ fn captain_in_the_end() {
 
 let MAKERS: [text; 6] = [
     "EMBERFALL. A small game, made with BitStudio, in Rivet. North: the castle. South: everything else.",
-    "Welcome to Saltmere. Hot soup at the inn! And below: Flute, brass, choir and drums are from the MuseScore sound font, by F. Wen, M. Cowgill and S. C. Collins.",
+    "Welcome to Saltmere. Hot soup at the inn! Flute, brass, choir and drums are from the MuseScore sound font, by F. Wen, M. Cowgill and S. C. Collins.",
     "The House of the Lamp. Daylight: free. All stones, coats and noses in this land were modelled and lit in Blender, and then made very, very small.",
     "DAYS WITHOUT AN ACCIDENT: 1. And in chalk: ALL OF THIS RUNS ON THREE MACHINES, AND NONE OF THEM HAS EXPLODED.",
     "An anchor. Somebody has cut into it: All dice in this story were thrown by hand. The hand was yours.",

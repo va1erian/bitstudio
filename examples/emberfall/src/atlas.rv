@@ -213,10 +213,12 @@ fn open_atlas() {
     view = View::Nothing;
 }
 
+let BANNER_Y: i16 = 23;
+
 // The name of a place, below the painting.
 fn banner(words: text) {
-    window(LEFT + 8, 24, 16, 3);
-    label(LEFT + 16 - words.width() / 16, 25, words);
+    window(LEFT + 8, BANNER_Y, 16, high(1));
+    label(LEFT + 16 - words.width() / 16, BANNER_Y + 1, words);
 }
 
 // ---- Choosing ----
@@ -237,7 +239,8 @@ fn add_goal(area: Area, name: text) {
 fn pick_on_atlas() -> i16 {
     unroll();
     spark_at(area_outside());
-    let mut at = 0;
+    let mut at = nearest_goal();
+    chart.ring = aimed;
     point_at(at);
     lights_on();
     loop {
@@ -245,7 +248,7 @@ fn pick_on_atlas() -> i16 {
         if pad.pressed.a || pad.pressed.start {
             play(ACCEPT);
             chart.hand = -1;
-            close(LEFT + 8, 24, 16, 3);
+            close(LEFT + 8, BANNER_Y, 16, high(1));
             return at;
         }
         if pad.pressed.b { break; }
@@ -258,6 +261,22 @@ fn pick_on_atlas() -> i16 {
     play(CANCEL);
     roll_up();
     -1
+}
+
+// The goal nearest to where the notebook sends the party, or the first if that is right here.
+fn nearest_goal() -> i16 {
+    if aimed < 0 { return 0; }
+    let mut best = 0;
+    let mut least = far_from_aim(area_outside() as i16);
+    for i in 0..goals.size {
+        let far = far_from_aim(goals.area[i]);
+        if far < least { best = i; least = far; }
+    }
+    best
+}
+
+fn far_from_aim(area: i16) -> i16 {
+    (ATLAS_X[area] - ATLAS_X[aimed]).abs() + (ATLAS_Y[area] - ATLAS_Y[aimed]).abs()
 }
 
 fn point_at(goal: i16) {

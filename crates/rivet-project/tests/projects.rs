@@ -26,7 +26,7 @@ fn templates_run_on_every_machine() {
     for template in TEMPLATES {
         let folder = Folder::new(template.id);
         let project = template.create(&folder.0, "A game").expect("created");
-        for target in Target::FLAT {
+        for &target in template.kind.targets() {
             let game = project.build(target).expect("it builds");
             let mut machine = game.machine().expect("it loads");
             let mut sound = Vec::new();

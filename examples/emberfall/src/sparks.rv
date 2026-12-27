@@ -162,13 +162,16 @@ fn draw_pops() {
     }
 }
 
+// Below the window with the words, which would hide the number of whoever is tall.
+let THREAT_TOP: i16 = 38;
+
 // How much it still takes to stop what a foe is about to do, over its head.
 fn draw_threats() {
     for i in 0..foes.size {
         let points = foes.threat[i];
         if points <= 0 || foes.hp[i] <= 0 { continue; }
         let x = foe_middle_x(i);
-        let y = foe_y(i) - 10 - (screen.ticks >> 3 & 1) as i16;
+        let y = (foe_y(i) - 10).max(THREAT_TOP) - (screen.ticks >> 3 & 1) as i16;
         if points > 99 { screen.draw(NUMBERS, (points / 100) as u8, x - 12, y, 0); }
         if points > 9 { screen.draw(NUMBERS, (points / 10 % 10) as u8, x - 4, y, 0); }
         screen.draw(NUMBERS, (points % 10) as u8, x + 4, y, 0);

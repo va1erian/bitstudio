@@ -130,7 +130,7 @@ fn the_line() {
     it_gets_light();
     chapter = 9;
     learn(600);
-    aim("Carry it on, to whoever stands behind us in the line.", Area::Landing);
+    aim_at_next();
 }
 
 // The line goes on without them, and it is morning.

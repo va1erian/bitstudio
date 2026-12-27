@@ -19,6 +19,8 @@ struct Orders {
 let mut orders = Orders {};
 
 fn give_orders() {
+    // Whoever says to run says it for all who come after: nobody is asked again.
+    let mut running = false;
     let mut i = 0;
     while i < party.size {
         if hero.hp[i] <= 0 {
@@ -28,12 +30,18 @@ fn give_orders() {
             continue;
         }
         put_back(i);
+        if running {
+            orders.what[i] = Order::Run;
+            i += 1;
+            continue;
+        }
         step_forward(i);
         second_player_too = i > 0;
         let done = order_hero(i);
         second_player_too = false;
         at_rest(i);
         if done {
+            running = orders.what[i] == Order::Run;
             i += 1;
         } else {
             // Back to the hero before, if there is one.
@@ -57,8 +65,8 @@ fn order_hero(i: i16) -> bool {
         if choice < 0 { return false; }
         first = choice;
         if !complete_order(i, choice) { continue; }
-        // Nobody stokes a run that leads nowhere, and what is given burns by itself.
-        if !picked_with_c || choice == 4 && is_boss(foes.kind[0]) || orders.what[i] == Order::Give { return true; }
+        // What is given burns by itself.
+        if !picked_with_c || orders.what[i] == Order::Give { return true; }
         if can_stoke() {
             stoke(i);
             return true;
@@ -98,9 +106,23 @@ fn complete_order(i: i16, choice: i16) -> bool {
         1 => order_spell(i),
         2 => order_item(i),
         3 => { orders.what[i] = Order::Guard; true }
-        _ => { orders.what[i] = Order::Run; true }
+        _ => order_run(i),
     }
 }
+
+// Where nobody gets away, it is said at once: it would cost the turns of all who come after.
+fn order_run(i: i16) -> bool {
+    if !has_way_out() {
+        play(CANCEL);
+        tell("There is no way out!", "", "");
+        wait(50);
+        return false;
+    }
+    orders.what[i] = Order::Run;
+    true
+}
+
+fn has_way_out() -> bool { !siege.on && !is_boss(foes.kind[0]) }
 
 fn order_spell(i: i16) -> bool {
     let choice = pick_spell_in_fight(i);

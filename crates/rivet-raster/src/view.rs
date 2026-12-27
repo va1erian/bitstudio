@@ -3,8 +3,28 @@
 
 use rivet_mir::space::UNIT;
 
+use crate::fog::Fog;
+
 /// The places on the screen that the GTE has.
 const SCREEN: std::ops::RangeInclusive<i64> = -0x400..=0x3FF;
+
+/// The pixels to the right of the middle, and below it, that a corner may be at so that no
+/// face is larger than the drawing chip draws it (`triangle.rs`): the first that is not.
+const BESIDE: [i32; 2] = [512, 256];
+
+/// What is odd about a point, so that its faces need more than being drawn.
+pub(crate) mod odd {
+    /// Too near for the GTE, or behind the camera.
+    pub const NEAR: u8 = 1;
+    /// Too far for it.
+    pub const FAR: u8 = 2;
+    /// Too far beside the picture for the drawing chip.
+    pub const BESIDE: u8 = 4;
+    /// In the fog.
+    pub const FOG: u8 = 8;
+    /// Behind it.
+    pub const AWAY: u8 = 16;
+}
 
 /// How the meshes that follow are seen.
 #[derive(Clone, Copy, Debug)]
@@ -12,7 +32,7 @@ pub(crate) struct View {
     /// What a mesh's own `x`, `y` and `z` add to each place, row by row.
     pub turn: [[i16; 3]; 3],
     /// Where its middle is, in parts of a unit.
-    place: [i32; 3],
+    middle_at: [i32; 3],
     /// How far away the picture is.
     lens: u16,
     /// The middle of the picture.
@@ -24,15 +44,17 @@ pub(crate) struct View {
 pub(crate) struct Seen {
     pub x: i32,
     pub y: i32,
-    /// How far away it is, or `None` if that is too near or too far to be drawn.
-    pub depth: Option<i32>,
+    /// How far away it is, from 0 to `$FFFF`.
+    pub depth: i32,
+    /// What of [`odd`] it is.
+    pub odd: u8,
 }
 
 impl View {
     pub fn new(middle: [i32; 2]) -> View {
         View {
             turn: [[0x1000, 0, 0], [0, 0x1000, 0], [0, 0, 0x1000]],
-            place: [0; 3],
+            middle_at: [0; 3],
             lens: 256,
             middle,
         }
@@ -40,33 +62,51 @@ impl View {
 
     /// Takes a place in 16.16 fixed point.
     pub fn set_place(&mut self, place: [i32; 3]) {
-        self.place = place.map(|at| at / (0x1_0000 / UNIT) - i32::from(at % (0x1_0000 / UNIT) < 0));
+        self.middle_at =
+            place.map(|at| at / (0x1_0000 / UNIT) - i32::from(at % (0x1_0000 / UNIT) < 0));
     }
 
     pub fn set_lens(&mut self, lens: u16) {
         self.lens = lens.clamp(1, 1024);
     }
 
-    /// `RTPS`.
-    pub fn see(&self, point: [i16; 3]) -> Seen {
-        let [x, y, z] = [0, 1, 2].map(|row| {
+    pub fn lens(&self) -> i32 {
+        self.lens.into()
+    }
+
+    /// Where the camera has a point of the mesh.
+    pub fn place(&self, point: [i16; 3]) -> [i32; 3] {
+        [0, 1, 2].map(|row| {
             let turned = self.turn[row].iter().zip(point);
             let turned: i64 = turned.map(|(t, p)| i64::from(*t) * i64::from(p)).sum();
-            ((i64::from(self.place[row]) << 12) + turned) >> 12
-        });
-        let depth = z.clamp(0, 0xFFFF) as i32;
+            (((i64::from(self.middle_at[row]) << 12) + turned) >> 12) as i32
+        })
+    }
+
+    /// `RTPS`, of a place before the camera.
+    pub fn see(&self, [x, y, z]: [i32; 3], fog: &Fog) -> Seen {
+        let depth = z.clamp(0, 0xFFFF);
         let scale = divide(self.lens.into(), depth as u32);
-        let on_screen = |at: i64, middle: i32| {
-            let at = at.clamp(-0x8000, 0x7FFF);
+        let on_screen = |at: i32, middle: i32| {
+            let at = i64::from(at.clamp(-0x8000, 0x7FFF));
             let pixel = (i64::from(scale) * at + (i64::from(middle) << 16)) >> 16;
             pixel.clamp(*SCREEN.start(), *SCREEN.end()) as i32
         };
-        let known = depth * 2 > i32::from(self.lens) && depth < 0xFFFF;
-        Seen {
-            x: on_screen(x, self.middle[0]),
-            y: on_screen(y, self.middle[1]),
-            depth: known.then_some(depth),
-        }
+        let [x, y] = [on_screen(x, self.middle[0]), on_screen(y, self.middle[1])];
+        let beside = |at: i32, axis: usize| {
+            let from_middle = at - self.middle[axis];
+            !(-BESIDE[axis]..BESIDE[axis]).contains(&from_middle)
+        };
+        let odd = [
+            (odd::NEAR, depth * 2 <= self.lens()),
+            (odd::FAR, depth == 0xFFFF),
+            (odd::BESIDE, beside(x, 0) || beside(y, 1)),
+            (odd::FOG, depth > fog.from),
+            (odd::AWAY, depth >= fog.to),
+        ];
+        let odd = odd.into_iter().filter(|(_, is)| *is);
+        let odd = odd.fold(0, |all, (bit, _)| all | bit);
+        Seen { x, y, depth, odd }
     }
 }
 
@@ -95,6 +135,10 @@ fn inverse(entry: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn seen(view: &View, point: [i16; 3]) -> Seen {
+        view.see(view.place(point), &Fog::NONE)
+    }
 
     #[test]
     fn division_is_nearly_right() {
@@ -125,34 +169,50 @@ mod tests {
     fn what_is_twice_as_far_is_half_as_far_from_the_middle() {
         let mut view = View::new([160, 120]);
         view.set_place([0, 0, 2 << 16]);
-        let near = view.see([256, -256, 0]);
-        assert_eq!((near.x, near.y, near.depth), (288, -8, Some(512)));
+        let near = seen(&view, [256, -256, 0]);
+        assert_eq!((near.x, near.y, near.depth), (288, -8, 512));
         view.set_place([0, 0, 4 << 16]);
-        let far = view.see([256, -256, 0]);
-        assert_eq!((far.x, far.y, far.depth), (224, 56, Some(1024)));
+        let far = seen(&view, [256, -256, 0]);
+        assert_eq!((far.x, far.y, far.depth), (224, 56, 1024));
     }
 
     #[test]
-    fn what_is_too_near_or_too_far_is_not_seen() {
+    fn what_is_odd_about_a_point_is_known() {
         let mut view = View::new([160, 120]);
-        for (z, known) in [
-            (-5, false),
-            (0, false),
-            (128, false),
-            (129, true),
-            (65534, true),
+        for (place, known) in [
+            ([0, 0, -5], odd::NEAR),
+            ([0, 0, 128], odd::NEAR),
+            ([0, 0, 129], 0),
+            ([0, 0, 65534], 0),
+            ([0, 0, 65535], odd::FAR),
+            ([511, 255, 256], 0),
+            ([-512, -256, 256], 0),
+            ([512, 0, 256], odd::BESIDE),
+            ([0, 256, 256], odd::BESIDE),
+            ([-513, 0, 256], odd::BESIDE),
+            ([0, -257, 256], odd::BESIDE),
         ] {
-            view.set_place([0, 0, z * 256]);
-            assert_eq!(view.see([0, 0, 0]).depth.is_some(), known, "{z}");
+            view.set_place(place.map(|at| at * 256));
+            assert_eq!(seen(&view, [0; 3]).odd, known, "{place:?}");
         }
         view.set_place([0, 0, 0x7FFF_FFFF]);
-        assert_eq!(view.see([0, 0, 0]).depth, None);
+        assert_eq!(seen(&view, [0; 3]).odd, odd::FAR);
+        let mut fog = Fog::NONE;
+        fog.set(300, 500);
+        for (z, known) in [
+            (300, 0),
+            (301, odd::FOG),
+            (499, odd::FOG),
+            (500, odd::FOG | odd::AWAY),
+        ] {
+            assert_eq!(view.see([0, 0, z], &fog).odd, known, "{z}");
+        }
     }
 
     #[test]
     fn a_place_is_rounded_down() {
         let mut view = View::new([0, 0]);
         view.set_place([-1, 255, -256]);
-        assert_eq!(view.place, [-1, 0, -1]);
+        assert_eq!(view.middle_at, [-1, 0, -1]);
     }
 }

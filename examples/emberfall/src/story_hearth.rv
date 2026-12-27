@@ -196,6 +196,7 @@ fn tace() {
     teach(Spell::Hush);
     learn(100);
     talk("Tace", "You could stay. Nobody would mind.");
+    if !is(Flag::RegretsRead) { aim("Hearthrow. A table is laid in the square, and behind the city stands the tower.", Area::Hearthrow); }
 }
 
 // ---- Falling ----

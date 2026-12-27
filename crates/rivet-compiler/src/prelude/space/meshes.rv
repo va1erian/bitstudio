@@ -15,13 +15,25 @@ let __SINES: [u16; 66] = [
 // The turn that `__turn_by` made.
 let mut __turned: [i32; 9] = [4096, 0, 0, 0, 4096, 0, 0, 0, 4096];
 
-// How the camera sees what is not turned, with `y` down as the picture has it, and the
-// same as `fix`.
+// Where the picture is seen from: `camera.at`, `camera.yaw`, `camera.pitch`. The yaw is to
+// the right and the pitch down.
+let mut __camera_at: vec = vec(0.0, 0.0, 0.0);
+let mut __camera_yaw: u16 = 0;
+let mut __camera_pitch: u16 = 0;
+
+// How it sees what is not turned, with `y` down as the picture has it, and the same as
+// `fix`. They are for the angles below.
 let mut __sight: [i32; 9] = [4096, 0, 0, 0, -4096, 0, 0, 0, 4096];
 let mut __sight_fix: [fix; 9] = [1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0];
-let mut __camera_x: fix = 0.0;
-let mut __camera_y: fix = 0.0;
-let mut __camera_z: fix = 0.0;
+let mut __sight_yaw: u16 = 0;
+let mut __sight_pitch: u16 = 0;
+
+// How far to the side and up the picture reaches at a distance of 1.
+let mut __half_wide: fix = 0.625;
+let mut __half_high: fix = 0.46875;
+
+// From where on nothing is seen.
+let mut __far: fix = 256.0;
 
 // Where light comes from, its colour and that of the shade.
 let mut __light_x: i32 = 0;
@@ -71,12 +83,19 @@ fn __set_sight(at: u16, value: i32) {
     __sight_fix[at] = (value as fix) * 0.000244140625;
 }
 
-// `space.camera`: looks from a place. `yaw` turns to the right and `pitch` down.
-fn __space_camera(x: fix, y: fix, z: fix, yaw: u16, pitch: u16) {
-    __camera_x = x;
-    __camera_y = y;
-    __camera_z = z;
-    __turn_by(yaw, pitch, 0);
+// `camera.look`: turns it to a place.
+fn __camera_look(to: vec) {
+    let way = to - __camera_at;
+    __camera_yaw = way.yaw();
+    __camera_pitch = way.pitch();
+}
+
+// Works out how the camera sees, if it has been turned since.
+fn __open_eyes() {
+    if __sight_yaw == __camera_yaw && __sight_pitch == __camera_pitch { return; }
+    __sight_yaw = __camera_yaw;
+    __sight_pitch = __camera_pitch;
+    __turn_by(__sight_yaw, __sight_pitch, 0);
     // What the camera sees is turned the other way: rows are columns.
     for n in 0..(3 as u16) {
         __set_sight(n, __turned[n * 3]);
@@ -88,15 +107,30 @@ fn __space_camera(x: fix, y: fix, z: fix, yaw: u16, pitch: u16) {
 
 // `space.lens`: how far away the picture is for the camera, in pixels.
 fn __space_lens(distance: u16) {
-    hal::lens(distance.max(1).min(1024));
+    let held = distance.max(64).min(1024);
+    __half_wide = 160.0 / (held as fix);
+    __half_high = 120.0 / (held as fix);
+    hal::lens(held);
 }
 
-// `space.light`: light that shines the way a camera with these angles looks.
-fn __space_light(yaw: u16, pitch: u16, light: color, shade: color) {
-    __turn_by(yaw, pitch, 0);
-    __light_x = -__turned[2];
-    __light_y = -__turned[5];
-    __light_z = -__turned[8];
+// `space.fog`: how far away things begin to take the colour of the backdrop, and where they
+// are gone.
+fn __space_fog(from: fix, to: fix) {
+    __far = to.max(from).clamp(0.0, 256.0);
+    hal::fog(__away(from), __away(to));
+}
+
+// A distance for the machine, which has steps of 1/256 and goes to 65535 of them.
+fn __away(at: fix) -> u16 {
+    ((at.clamp(0.0, 255.984375) * 64.0) as u16) * 4
+}
+
+// `space.light`: light that shines along `way`.
+fn __space_light(way: vec, light: color, shade: color) {
+    let from = way.normal() * -4096.0;
+    __light_x = from.x as i32;
+    __light_y = from.y as i32;
+    __light_z = from.z as i32;
     __light_color = light;
     __shade_color = shade;
     __shine();
@@ -113,19 +147,63 @@ fn __lit(row: u16) -> i16 {
 }
 
 // `space.draw`: a mesh, turned, with its middle at a place.
-fn __space_draw(what: mesh, x: fix, y: fix, z: fix, yaw: u16, pitch: u16, roll: u16, tint: color) {
+fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color) {
+    __draw_mesh(what, at, yaw, pitch, roll, tint, 0.0);
+}
+
+fn __draw_mesh(
+    what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color, behind: fix,
+) {
     if __SHOWS_HALF && __unseen { return; }
+    __open_eyes();
+    let place = __seen_place(at);
+    if __is_out(place, __REACHES[what as u16]) { return; }
     __turn_by(yaw, pitch, roll);
-    let dx = x - __camera_x;
-    let dy = y - __camera_y;
-    let dz = z - __camera_z;
     hal::transform(
         __seen_turn(0, 0), __seen_turn(0, 1), __seen_turn(0, 2),
         __seen_turn(3, 0), __seen_turn(3, 1), __seen_turn(3, 2),
         __seen_turn(6, 0), __seen_turn(6, 1), __seen_turn(6, 2),
-        __seen_place(0, dx, dy, dz), __seen_place(3, dx, dy, dz), __seen_place(6, dx, dy, dz),
+        place.x, place.y, place.z,
     );
-    hal::mesh(what, tint);
+    // In quarters of a unit.
+    hal::mesh(what, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
+}
+
+// `space.board`: a picture that stands on a place and faces the camera.
+fn __space_board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
+    __dim();
+    __board(what, frame, at, size, tint);
+    __shine();
+}
+
+// Light that leaves colours as they are. A board faces the camera and not the light, and
+// would change as one walks around it.
+fn __dim() {
+    hal::light(0, 0, 0, color(0, 0, 0), color(255, 255, 255));
+}
+
+// Its mesh is 4 units high, which are `size` then.
+fn __board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
+    if __SHOWS_HALF && __unseen { return; }
+    let first = what as u16;
+    let count = __FRAMES[first];
+    if count == 0 { return; }
+    let shown = first + (frame as u16) % count;
+    __open_eyes();
+    let place = __seen_place(at);
+    let scale = size.clamp(0.0, 31.96875);
+    if __is_out(place, __REACHES[shown] * scale * 0.25) { return; }
+    let turn = (scale * 1024.0) as i16;
+    hal::transform(turn, 0, 0, 0, -turn, 0, 0, 0, turn, place.x, place.y, place.z);
+    hal::mesh(shown, tint, 0 as u16);
+}
+
+// Whether nothing of what reaches so far around a place can be in the picture. A mesh
+// that is not there reaches less than nothing.
+fn __is_out(place: vec, reach: fix) -> bool {
+    let depth = place.z + reach;
+    if reach < 0.0 || depth <= 0.0 || place.z - reach >= __far { return true; }
+    place.x.abs() - reach > depth * __half_wide || place.y.abs() - reach > depth * __half_high
 }
 
 // A row of the camera's times a column of the mesh's.
@@ -136,6 +214,12 @@ fn __seen_turn(row: u16, column: u16) -> i16 {
     (sum >> 12) as i16
 }
 
-fn __seen_place(row: u16, x: fix, y: fix, z: fix) -> fix {
-    __sight_fix[row] * x + __sight_fix[row + 1] * y + __sight_fix[row + 2] * z
+// Where the camera sees a place.
+fn __seen_place(at: vec) -> vec {
+    let away = at - __camera_at;
+    vec(__seen_row(0, away), __seen_row(3, away), __seen_row(6, away))
+}
+
+fn __seen_row(row: u16, away: vec) -> fix {
+    __sight_fix[row] * away.x + __sight_fix[row + 1] * away.y + __sight_fix[row + 2] * away.z
 }

@@ -25,6 +25,8 @@ mod console;
 mod continues;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/covered.rs"]
+mod covered;
 #[path = "emberfall/debts.rs"]
 mod debts;
 #[path = "emberfall/dots.rs"]

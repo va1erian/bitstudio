@@ -51,5 +51,6 @@ def paint():
     stage = yard.show()
     kinds = grounds(PLAN, GROUND)
     for x, y in cells(PLAN, "M"):
-        kinds[y][x + 1] = "closed"
+        # Nor behind it, where nobody would be seen.
+        kinds[y][x + 1] = kinds[y - 1][x] = kinds[y - 1][x + 1] = "closed"
     return stage, covered(stage, kinds)

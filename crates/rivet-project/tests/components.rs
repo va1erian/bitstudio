@@ -5,7 +5,7 @@ mod common;
 
 use common::{machine, project};
 use rivet_machine::Pad;
-use rivet_project::{Target, Unsaved};
+use rivet_project::{MANIFEST, Target, Unsaved};
 
 const DECLARED: &str = "struct Mark { at: Entity, hits: u8 = 7 }
 struct Tag;
@@ -49,6 +49,30 @@ fn reading_a_component_that_is_not_there_stops_the_pc() {
 fn writing_to_a_component_that_is_not_there_stops_the_pc() {
     refused("e[Mark].hits = 1;", "src/main.rv:5");
     refused("e[Mark].hits += 1;", "src/main.rv:5");
+}
+
+#[test]
+fn the_parts_of_a_vec_are_checked_like_any_field() {
+    let files = Unsaved::from([(MANIFEST.into(), "title = \"T\"\nkind = \"3d\"\n".into())]);
+    let failed = |given: &str, statement: &str| {
+        let source = format!(
+            "on start {{ let e = spawn({given}); let mut at = vec(1.0, 2.0, 3.0);
+            {statement} log(at.y as i32); }}"
+        );
+        let mut pc = machine(&source, &files, Target::Pc3d);
+        pc.step([Pad(0); 2]).err().map(|error| error.0)
+    };
+    for statement in [
+        "at = e[Pos].at;",
+        "at.y = e[Pos].at.y;",
+        "e[Pos].at = at;",
+        "e[Pos].at += at;",
+        "e[Pos].at.z = 1.0;",
+    ] {
+        let stopped = failed("Turn", statement).expect(statement);
+        assert_eq!(stopped, "src/main.rv:2: the entity has no `Pos`");
+        assert_eq!(failed("Pos", statement), None, "{statement}");
+    }
 }
 
 #[test]

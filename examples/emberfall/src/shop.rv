@@ -77,7 +77,7 @@ fn wants_to_buy(item: Item) -> bool {
         write_number(bag[item] as i32);
         write(".");
     }
-    let yes = yes_or_no();
+    let yes = yes_or_no_from(if ITEM_POWER[item] > 0 && gains_most(item) < 0 { 1 } else { 0 });
     close_box();
     yes
 }
@@ -113,14 +113,20 @@ fn would_lay_down_staff(who: i16, item: Item) -> bool {
     hero.job[who] == Job::Mage && worn_instead(who, item) == Item::Staff
 }
 
-// Whoever gains most from what was just bought can wear it at once.
-fn try_on(item: Item) {
-    if ITEM_POWER[item] == 0 { return; }
+// Who gains most from a weapon or an armor, or -1 if nobody does.
+fn gains_most(item: Item) -> i16 {
     let mut best = -1;
     for who in 0..party.size {
         if is_guest(who) || would_lay_down_staff(who, item) || more_with(who, item) <= 0 { continue; }
         if best < 0 || more_with(who, item) > more_with(best, item) { best = who; }
     }
+    best
+}
+
+// Whoever gains most from what was just bought can wear it at once.
+fn try_on(item: Item) {
+    if ITEM_POWER[item] == 0 { return; }
+    let best = gains_most(item);
     if best < 0 { return; }
     open_box();
     write("Shall ");

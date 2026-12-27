@@ -88,6 +88,7 @@ fn goes_dark() {
     play(MISS);
     fade_out();
     wait(30);
+    heal_party();
     back_to_last_fire();
     run(after_the_dark);
 }

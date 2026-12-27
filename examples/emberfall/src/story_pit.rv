@@ -123,6 +123,12 @@ fn infirmary_beds() {
     else { say("One bed for eleven miners. They take turns. The others sit along the wall, as grey as their blankets. They do not shiver, that is the bad part."); }
 }
 
+// The one at the right waits for the bed.
+fn miner_beside_the_bed() {
+    if is(Flag::EngineBeaten) { miner_in_bed(); return; }
+    talk("Miner", "My turn in the bed is at eight. I already dream about it, standing up. It saves time.");
+}
+
 fn miner_in_bed() {
     if is(Flag::FinnDressed) { talk("Miner", "He gave me his gloves, that lad. His GLOVES. In Oster! I have two girls, and he may pick."); }
     else if is(Flag::EngineBeaten) { give_it_back(); }

@@ -98,7 +98,7 @@ fn use_dew() {
         hero.mp[who] = (hero.mp[who] + 10).min(hero.most_mp[who]);
         if act.fight { sparkle_hero(who); show_hero(who); }
     }
-    if !act.fight { say("The magic comes back."); }
+    if !act.fight { draw_summaries(); }
 }
 
 fn use_firepot() { throw_fire(10 + dice(2, 6)); }

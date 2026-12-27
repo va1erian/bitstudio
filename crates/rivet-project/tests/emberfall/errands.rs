@@ -156,12 +156,6 @@ impl Hands {
                 assert!(self.wait_for(bot, "pick_from_pages"), "{}", self.trace());
                 let bag = self.see(|memory| bag(memory, |_| true));
                 self.choose_from_bag(bot, &bag, item);
-                for _ in 0..PATIENCE {
-                    if self.runs("pick_hero") {
-                        break;
-                    }
-                    press(bot, Button::A);
-                }
                 self.choose_hero(bot, target);
                 bot.wait(40);
             }

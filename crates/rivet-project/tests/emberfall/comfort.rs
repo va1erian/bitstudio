@@ -47,6 +47,50 @@ fn one_player_is_enough() {
     assert_eq!(orders_of(0), 1);
 }
 
+/// What comes of pressing Run again and again: whether a hero after the first is asked before
+/// all orders are given, and who of the three runs then. The second of them has fallen.
+fn after_run(group: &str) -> (bool, Vec<i32>) {
+    let script = format!(
+        "party.size = 3; ready(2); begin_fight(Group::{group}); enter_battle(Group::{group});
+        orders.what[1] = Order::Guard; hero.hp[1] = 0;
+        give_orders(); log(-1);
+        for i in 0..3 {{ log((orders.what[i] == Order::Run) as i32); }} wait(30000);"
+    );
+    let mut pc = opens_with(Target::Pc, &script, WATCH);
+    let mut told = Vec::new();
+    for frame in 0..4000 {
+        let mut pad = Pad(0);
+        // Run is below Guard, at the top of the second column.
+        pad.set(Button::Right, frame % 40 < 28 && frame % 4 == 0);
+        pad.set(Button::Down, frame % 40 == 32);
+        pad.set(Button::A, frame % 40 == 38);
+        pc.step_unseen([pad, Pad(0)]).expect("it runs");
+        told.extend(
+            pc.take_log()
+                .iter()
+                .map(|line| line.parse::<i32>().expect("a number")),
+        );
+    }
+    let end = told
+        .iter()
+        .position(|said| *said == -1)
+        .expect("all orders");
+    (told[..end].contains(&1), told[end + 1..][..3].to_vec())
+}
+
+/// Whoever comes after the one who runs is not asked, and runs too. The fallen do nothing.
+#[test]
+fn one_says_to_run_for_all() {
+    assert_eq!(after_run("Meadow"), (false, vec![1, 0, 1]));
+}
+
+/// No turn is lost with a run from somebody whom nobody gets away from: the same hero is
+/// asked again, and then the next one.
+#[test]
+fn nobody_orders_a_run_that_leads_nowhere() {
+    assert_eq!(after_run("Wyrm"), (true, vec![0, 0, 0]));
+}
+
 /// Foes that are caught from behind do not act in the first round, and then as always. One
 /// round may see all of them miss, so they get a few.
 #[test]
@@ -88,4 +132,32 @@ fn a_number_stays_in_its_window() {
     let script = "open_box(); pen.fast = true; pen.x = pen.right * 8 - 10;
         write_number(300); log((pen.x < pen.left * 8 + 30) as i32); log((pen.y > pen.top) as i32);";
     assert_eq!(numbers(script, 2), [1, 1]);
+}
+
+/// The hand begins at whoever would find a trial easiest, and nobody helps who is not there.
+#[test]
+fn a_trial_begins_at_whoever_is_best_and_there() {
+    let script =
+        "party.size = 3; for i in 0..3 { hero.stats[i * STATS + Stat::Might as i16] = 5 + i * 5; }
+        trial(Stat::Might, \"Lift it\"); log(trial_now.who as i32);
+        alone = 0; trial(Stat::Might, \"Lift it\"); log(trial_now.who as i32);";
+    assert_eq!(numbers(script, 2), [2, 0]);
+}
+
+/// Who can buy a level is said once, when the last experience made up its price.
+#[test]
+fn a_new_level_is_told_once() {
+    let script = "hero.xp[0] = level_price(0) + 3;
+        log(has_just_enough(0, 4) as i32); log(has_just_enough(0, 3) as i32);
+        hero.xp[0] = level_price(0) - 1; log(has_just_enough(0, 100) as i32);";
+    assert_eq!(numbers(script, 3), [1, 0, 0]);
+}
+
+/// The hand on the map of the world begins where the notebook sends the party.
+#[test]
+fn a_voyage_begins_at_the_aim() {
+    let script = "clear_goals(); add_goal(Area::FrozenPier, \"\"); add_goal(Area::GlassRoad, \"\"); add_goal(Area::SlagRoad, \"\");
+        log(nearest_goal() as i32); aimed = Area::Mine as i16; log(nearest_goal() as i32);
+        aimed = Area::Brightholm as i16; log(nearest_goal() as i32); aimed = Area::Village as i16; log(nearest_goal() as i32);";
+    assert_eq!(numbers(script, 4), [0, 2, 1, 0]);
 }

@@ -82,7 +82,7 @@ fn stump() {
     } else if is(Flag::EngineBeaten) {
         talk("Stump", "MY FEET HURT! Do you hear? BOTH of them! It is wonderful!");
     } else {
-        talk("Stump", "SPEAK UP! What? The pit? We have NEVER dug so much! The rock breaks by itself down there, day and night! Only nobody can feel his pick!");
+        talk("Stump", "SPEAK UP! What? The pit? We have NEVER dug so much! The rock breaks by itself, day and night! Only nobody can feel his pick!");
         talk("Stump", "Last week the ice came up the shaft and shut it. Eleven of us were down there. They are up again. More or less.");
     }
 }

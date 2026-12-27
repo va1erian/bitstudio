@@ -4,9 +4,13 @@
 fn before_eira() {
     stop_music();
     silent = true;
+    // The sixth light came a while ago.
+    waking.time = 1000;
+    waking.eye = 0;
+    waking.on = true;
     wait(60);
     say("The roof is gone. Where her shadow falls, the sea has frozen, as far as one can see.");
-    say("The Lender has risen on one arm. Her eyes are half open, and look at nobody.");
+    say("The Lender has not got up. One of her eyes is half open, and looks at nobody.");
     wait(50);
     say("Eira still holds the hand. It hurts her now. One can see it.");
     talk("Eira", "You are back.");

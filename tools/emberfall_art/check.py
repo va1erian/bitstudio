@@ -55,6 +55,7 @@ STAGES = {
     "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
     "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
+    "collector on the glass road": (["wilds", "collector_armed", *PARTY], [WILDS]),
     "cavern": (["cavern", "wisp", "golem", "spider", *PARTY], [STONE, BEASTS]),
     "frostmark": (["frozen", "heroes", "road_folk", "things", "glimmer", *SAVES], [FROST, HARBOUR]),
     "watchtower": (["watchtower", "heroes", "things", "glimmer"], [FROST, HARBOUR]),

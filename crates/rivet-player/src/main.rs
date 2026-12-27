@@ -32,7 +32,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let title = image.title().to_owned();
     let machine = Box::new(PcMachine::new(image));
-    rivet_machine::window::run_window(machine, &title, 3, SaveFile::beside(&file))?;
+    let saves = SaveFile::beside(&file);
+    rivet_machine::window::run_window(machine, &title, 3, Some(saves))?;
     Ok(())
 }
 

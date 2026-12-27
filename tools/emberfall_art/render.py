@@ -44,7 +44,9 @@ import night  # noqa: E402
 import nightscape  # noqa: E402
 import panes  # noqa: E402
 import pitscape  # noqa: E402
+import pavement  # noqa: E402
 import pitwork  # noqa: E402
+import plaza  # noqa: E402
 import ride  # noqa: E402
 import rime  # noqa: E402
 import room  # noqa: E402
@@ -70,7 +72,7 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, GUEST, HORIZON, 
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
 MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS,
-          **streets.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
+          **streets.THINGS, **plaza.THINGS, **panes.THINGS, **terrace.THINGS, **mirrors.THINGS, **wayside.THINGS,
           **hulls.THINGS, **flotsam.THINGS, **saloon.THINGS,
           **smelter.THINGS, **pitwork.THINGS,
           **rime.THINGS, **ship.THINGS, **icework.THINGS}
@@ -80,9 +82,9 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, 
           "road_ground": functools.partial(ground.land, "road"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES, **terrace.SURFACES,
           **wayside.SURFACES, **hulls.SURFACES, **saloon.SURFACES, **smelter.SURFACES, **pitwork.SURFACES, **rime.SURFACES,
-          **icework.SURFACES,
+          **icework.SURFACES, **plaza.SURFACES,
           "mine_rim": functools.partial(ground.rock, "mine")}
-SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
+SIZES = {**SURFACES, pavement.SHEET: pavement.size(), **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES, **lightscape.SCENES, **pitscape.SCENES, **ballscape.SCENES,
           **icescape.SCENES, **lastscape.SCENES,
           **nightscape.SCENES}
@@ -210,6 +212,8 @@ def surface(name, out):
     shoot(scene, size, (size[0] // 2, size[1] // 2), out / f"{name}.png", clear=False)
     if name in swatch.SHEETS:
         swatch.note(name, out)
+    if name == pavement.SHEET:
+        pavement.note(out)
 
 
 def title_name(name, out):

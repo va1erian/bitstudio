@@ -60,18 +60,26 @@ fn leave_menu() {
 
 fn draw_menu() {
     window(LEFT, 0, 10, 11);
-    for i in 0..5 { label(LEFT + 3, 1 + i * LINE, MENU_LINES[i]); }
+    for i in 0..5 { label(LEFT + 3, 1 + i * LINE, if i == 4 && can_rise(who_would(4)) { "Train!" } else { MENU_LINES[i] }); }
     window(LEFT, 11, 10, 3);
     label(LEFT + 1, 12, "Gold");
     tally(LEFT + 4, 12, party.gold, 5);
-    window(LEFT + 10, 0, 22, CAMP_Y);
-    for who in 0..party.size { draw_summary(who, LEFT + 13, summary_y(who)); }
+    draw_summaries();
+    draw_talk_sign();
+}
+
+fn draw_talk_sign() {
     if next_talk() >= 0 {
         window(LEFT, 25, 8, 3);
         label(LEFT + 1, 26, "C: Talk");
     } else {
         draw_camp(LEFT, 25, 8, 3);
     }
+}
+
+fn draw_summaries() {
+    window(LEFT + 10, 0, 22, CAMP_Y);
+    for who in 0..party.size { draw_summary(who, LEFT + 13, summary_y(who)); }
 }
 
 fn summary_y(who: i16) -> i16 { 1 + who * 4 }
@@ -124,8 +132,9 @@ let BAG_WIDE: i16 = 15;
 let BAG_PLACES: i16 = 12;
 
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
-// `wanted` is a kind of item; in a fight only what works there is listed.
-fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
+// `wanted` is a kind of item; in a fight only what works there is listed. The hand begins at the
+// item `first`, if that is among them.
+fn pick_from_bag(wanted: Kind, everything: bool, fight: bool, first: i16) -> i16 {
     let top = CAMP_Y;
     let count = list_bag(wanted, everything, fight);
     let mut item = -1;
@@ -134,7 +143,7 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
         label(LEFT + 3, top + 1, "Nothing here");
         until_button();
     } else {
-        item = pick_from_pages(count);
+        item = pick_from_pages(count, first);
     }
     close(LEFT, top, 32, high(BAG_LINES));
     item
@@ -154,15 +163,19 @@ fn list_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
 }
 
 // Shows `lines` page by page until an item is chosen; -1 if none is.
-fn pick_from_pages(count: i16) -> i16 {
+fn pick_from_pages(count: i16, item: i16) -> i16 {
     let more = count > BAG_PLACES;
     let page = if more { BAG_PLACES - 1 } else { BAG_PLACES };
-    let mut first = 0;
+    let mut at = 0;
+    for i in 0..count { if lines[i] as i16 == item { at = i; } }
+    let mut first = at / page * page;
+    at -= first;
     loop {
         let shown = page.min(count - first);
         draw_bag_page(first, shown, more);
         let places = if more { shown + 1 } else { shown };
-        let choice = pick_in_columns(LEFT + 1, CAMP_Y + 1, places, 0, BAG_LINES, BAG_WIDE);
+        let choice = pick_in_columns(LEFT + 1, CAMP_Y + 1, places, at, BAG_LINES, BAG_WIDE);
+        at = 0;
         if choice < 0 { return -1; }
         if choice < shown { return lines[first + choice] as i16; }
         first = if first + shown < count { first + shown } else { 0 };
@@ -214,7 +227,7 @@ fn until_button() {
 }
 
 fn pick_item(fight: bool) -> Item {
-    let choice = pick_from_bag(Kind::Useful, false, fight);
+    let choice = pick_from_bag(Kind::Useful, false, fight, 0);
     if fight { draw_panel(); }
     if choice < 0 { Item::Nothing } else { ALL_ITEMS[choice] }
 }
@@ -269,18 +282,30 @@ fn who_would(line: i16) -> i16 {
     0
 }
 
-// Says whether the menu should close, because an item takes the party away.
+// Item after item, until the player has enough. Says whether the menu should close, because one
+// takes the party away.
 fn menu_items() -> bool {
-    let choice = pick_from_bag(Kind::Useful, true, false);
-    if choice < 0 { return false; }
-    let item = ALL_ITEMS[choice];
+    let mut choice = 0;
+    loop {
+        choice = pick_from_bag(Kind::Useful, true, false, choice);
+        if choice < 0 { return false; }
+        if menu_item(ALL_ITEMS[choice]) { return true; }
+    }
+}
+
+// Says whether an item takes the party away.
+fn menu_item(item: Item) -> bool {
     if !item_works(item, false) {
         say(ITEM_NOTES[item]);
         return false;
     }
     if item_aims_at_hero(item) {
-        say(ITEM_NOTES[item]);
+        // What it does can be read while one chooses for whom.
+        open_box();
+        pen.fast = true;
+        write(ITEM_NOTES[item]);
         let target = pick_hero(first_for_item(item, 0));
+        close_box();
         if target < 0 { return false; }
         if is_wasted(item, target) { say(NO_NEED); return false; }
         act.target = target;
@@ -295,11 +320,19 @@ fn menu_items() -> bool {
 
 let NO_NEED: text = "No need. Keep it for later.";
 
+// Spell after spell, until the player has enough.
 fn menu_magic(user: i16) {
-    window(LEFT, CAMP_Y, 32, high(3));
-    let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
-    if choice < 0 { return; }
-    let spell = ALL_SPELLS[choice];
+    loop {
+        window(LEFT, CAMP_Y, 32, high(3));
+        let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
+        if choice < 0 { return; }
+        menu_spell(user, ALL_SPELLS[choice]);
+        // A message may have stood there.
+        draw_talk_sign();
+    }
+}
+
+fn menu_spell(user: i16, spell: Spell) {
     if spell != Spell::Mend && spell != Spell::Wake {
         say(SPELL_NOTES[spell]);
         return;
@@ -310,6 +343,16 @@ fn menu_magic(user: i16) {
     act.user = user;
     act.target = target;
     cast(spell);
+}
+
+// The best of a kind that a hero could put on; 0 if what they wear is as good as that.
+fn best_in_bag(who: i16, kind: Kind) -> i16 {
+    let mut best = 0;
+    for i in 1..ITEMS {
+        if bag[i] == 0 || ITEM_KIND[i] != kind || would_lay_down_staff(who, ALL_ITEMS[i]) { continue; }
+        if more_with(who, ALL_ITEMS[i]) > 0 && ITEM_POWER[i] > ITEM_POWER[best] { best = i; }
+    }
+    best
 }
 
 fn menu_equip(user: i16) {
@@ -328,7 +371,8 @@ fn menu_equip(user: i16) {
         tally(LEFT + 24, y + 2 * LINE, defence_of(user) as i32, 3);
         part = pick(LEFT + 1, y, 2, part);
         if part >= 0 {
-            let item = pick_from_bag(if part == 0 { Kind::Weapon } else { Kind::Armor }, false, false);
+            let kind = if part == 0 { Kind::Weapon } else { Kind::Armor };
+            let item = pick_from_bag(kind, false, false, best_in_bag(user, kind));
             if item > 0 {
                 play(if equip(user, ALL_ITEMS[item]) { DOOR } else { CANCEL });
             }

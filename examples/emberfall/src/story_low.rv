@@ -116,7 +116,7 @@ fn low_bench() {
 
 fn rook_at_the_door() {
     talk("Rook", "My favourite losers! And so far from home. My cousin in the mountains writes that you are honest. What a pity.");
-    talk("Rook", "You want to know who bought the flame. Everybody knows it, nobody says it. He pays, he bows, and he writes a receipt for everything. In a book.");
+    talk("Rook", "You want to know who bought the flame. Everybody knows it, nobody says it. He pays, he bows, and he writes it all down. In a book.");
     talk("Rook", "He has left the book here, as a deposit. It lies in Madam's safe, upstairs. It has the hours of his ship in it, and where she goes.");
     talk("Bran", "And you tell us that because...");
     talk("Rook", "Because Madam gives a ball tonight, and I hold the bank. I like it when something happens. Three invitations. With my compliments.");

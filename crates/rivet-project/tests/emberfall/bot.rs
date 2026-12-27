@@ -26,6 +26,8 @@ pub struct State {
     fallen: bool,
     /// The boat off Saltmere, in pixels.
     pub boat: (i32, i32),
+    /// Where the hand points on the map of the world.
+    hand: Option<Area>,
 }
 
 /// What only `player.rv` logs, after the probe.
@@ -51,7 +53,7 @@ const TOLD: usize = 8;
 const TOLD_ALL: i32 = -3000;
 
 /// What the probe logs after the flags and their count.
-const FIELDS: usize = 14;
+const FIELDS: usize = 15;
 const EXPLORE: i32 = 1;
 const FIGHT: i32 = 2;
 const STRAIT: i32 = 4;
@@ -314,17 +316,37 @@ impl Bot {
     /// Goes aboard at the pier of the other land, and home.
     pub fn sail_home(&mut self) {
         self.sail(FROZEN_PIER, Button::Right, Area::Landing);
+        assert_eq!(self.state.area, Area::Landing, "the boat stays");
     }
 
-    /// Goes aboard, and to the first harbour of the list, which `to` is.
-    fn sail(&mut self, pier: Place, towards: Button, to: Area) {
-        while self.state.area != to {
-            self.act_at(pier, towards);
-            // On the first voyage she stops at sea.
-            if self.state.area == Area::Deck {
-                self.act_at(RUDDER, Button::Left);
+    /// Goes aboard at a pier, and to another one.
+    pub fn sail(&mut self, pier: Place, towards: Button, to: Area) {
+        self.visit(pier);
+        self.tap(towards);
+        self.tap(Button::A);
+        self.choose_on_map(to);
+        self.go_on();
+        // On the first voyage she stops at sea.
+        if self.state.area == Area::Deck {
+            self.act_at(RUDDER, Button::Left);
+        }
+    }
+
+    /// Points at an area on the map of the world, as soon as it is there, and chooses it.
+    fn choose_on_map(&mut self, to: Area) {
+        const PATIENCE: u32 = 600;
+        for _ in 0..PATIENCE {
+            match self.state.hand {
+                None => self.wait(1),
+                Some(at) if at == to => {
+                    self.tap(Button::A);
+                    self.wait(120);
+                    return;
+                }
+                Some(_) => self.tap(Button::Down),
             }
         }
+        panic!("{to:?} is not on the map: {:?}", self.state);
     }
 
     /// Whether the screen shows nothing.
@@ -458,5 +480,6 @@ fn read(fields: &[i32], flags: &[i32]) -> State {
         can_rise: fields[10],
         fallen: fields[11] != 0,
         boat: (fields[12], fields[13]),
+        hand: (fields[14] >= 0).then(|| Area::logged(fields[14], 0)),
     }
 }

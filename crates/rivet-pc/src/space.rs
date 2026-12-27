@@ -50,9 +50,10 @@ impl Scene {
     }
 
     /// Adds a mesh to the frame, or returns `false` if there is none with this number.
-    pub(crate) fn add_mesh(&mut self, number: usize, tint: u16) -> bool {
+    pub(crate) fn add_mesh(&mut self, number: usize, tint: u16, behind: u16) -> bool {
         let mesh = self.space.meshes.get(number);
-        mesh.map(|mesh| self.meshes.mesh(mesh, tint)).is_some()
+        mesh.map(|mesh| self.meshes.mesh(mesh, tint, behind))
+            .is_some()
     }
 
     /// Adds a letter to the frame. Codes without a letter show nothing.
@@ -78,7 +79,6 @@ impl Scene {
 
     /// Draws the frame that ended, and begins an empty one.
     pub(crate) fn render(&mut self) {
-        self.drawn.clear();
         self.meshes.draw(&self.space.textures, &mut self.drawn);
         for letter in &self.letters {
             draw_letter(&self.space, *letter, &mut self.drawn);

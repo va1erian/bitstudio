@@ -99,7 +99,8 @@ enum_field!(Ty: U8 U16 I16 I32);
 enum_field!(CmpOp: Eq Ne Lt Le Gt Ge);
 enum_field!(HalOp: EndFrame Sprite SetCell GetCell Scroll SetColor Fade Stage Pad Voice Log DrawLetter
     Lines ClearCanvas CanvasEdge FillCanvas FlipCanvas ShowCanvas CanvasLeft Effect Song
-    ReadSave WriteSave Letter Transform Mesh Lens Light);
+    ReadSave WriteSave Letter Transform Mesh Lens Light
+    Backdrop Fog);
 
 /// The number of operand words an encoded instruction has.
 pub(crate) const OPERANDS: usize = 4;
@@ -269,6 +270,8 @@ mod tests {
             H::Mesh,
             H::Lens,
             H::Light,
+            H::Backdrop,
+            H::Fog,
         ]);
     }
 }

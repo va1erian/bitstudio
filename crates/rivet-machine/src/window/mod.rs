@@ -34,7 +34,8 @@ const AUTOCLOSE: &str = "RIVET_AUTOCLOSE_MS";
 /// Opens a resizable window `scale` times the picture's size (1 to 8) and
 /// runs `machine` in it at 60 frames a second until it is closed. Without a
 /// sound device it runs silent. Logged lines go to standard output. What the game
-/// saves is kept in `saves`. Must be called on the main thread, and only once in a process.
+/// saves is kept in `saves`, or forgotten without one. Must be called on the main
+/// thread, and only once in a process.
 ///
 /// # Errors
 ///
@@ -44,11 +45,11 @@ pub fn run_window(
     machine: Box<dyn Machine>,
     title: &str,
     scale: u32,
-    saves: SaveFile,
+    saves: Option<SaveFile>,
 ) -> Result<(), MachineError> {
     let event_loop = EventLoop::new().map_err(failed)?;
     let autoclose = autoclose(std::env::var(AUTOCLOSE).ok().as_deref());
-    let game = Game::new(machine, Audio::open(), Some(saves));
+    let game = Game::new(machine, Audio::open(), saves);
     let mut app = App::new(game, title, scale.clamp(1, 8), autoclose);
     event_loop.run_app(&mut app).map_err(failed)?;
     app.into_result()

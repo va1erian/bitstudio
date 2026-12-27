@@ -13,6 +13,18 @@ pub(crate) struct Corner {
     pub place: [u8; 2],
 }
 
+/// How a face is coloured.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Style {
+    /// In one colour.
+    Flat,
+    /// In the mixed colours of its corners.
+    Shaded,
+    /// The same, where its texture has no hole, added to what is behind it (psx-spx
+    /// `graphicsprocessingunitgpu.md`, "Semi Transparency Modes", `B+F`).
+    Glowing,
+}
+
 /// What is wider or higher is not drawn at all (psx-spx `graphicsprocessingunitgpu.md`,
 /// "Size Restriction").
 const MOST: (i32, i32) = (1023, 511);
@@ -49,7 +61,12 @@ impl Slope {
 }
 
 /// Draws a triangle, whichever way it looks. Its right and lower edges are left out.
-pub(crate) fn draw(picture: &mut Picture, corners: [Corner; 3], texture: Option<&Texture>) {
+pub(crate) fn draw(
+    picture: &mut Picture,
+    corners: [Corner; 3],
+    style: Style,
+    texture: Option<&Texture>,
+) {
     let [a, b, c] = corners;
     let area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
     if area == 0 || is_too_large(&corners) {
@@ -58,23 +75,23 @@ pub(crate) fn draw(picture: &mut Picture, corners: [Corner; 3], texture: Option<
     let slope = |value: &dyn Fn(&Corner) -> u8| slope(&corners, area, value);
     let colors = [0, 1, 2].map(|part| slope(&|corner| corner.color[part]));
     let places = [0, 1].map(|axis| slope(&|corner| corner.place[axis]));
-    let is_plain = a.color == b.color && b.color == c.color;
-    fill(picture, corners, |x, y| {
+    fill(picture, corners, |x, y, behind| {
         let color = colors.map(|slope| slope.at(x, y).clamp(0, 255));
         let Some(texture) = texture else {
-            return Some(if is_plain {
-                pack(color)
-            } else {
-                dithered(color, x, y)
+            return Some(match style {
+                Style::Flat => pack(color),
+                Style::Shaded | Style::Glowing => dithered(color, x, y),
             });
         };
         let texel = texel(texture, places.map(|slope| slope.at(x, y)))?;
-        let parts = [0, 5, 10].map(|shift| i32::from(texel >> shift & 31));
-        Some(dithered(
-            [0, 1, 2].map(|n| (parts[n] * color[n]) >> 4),
-            x,
-            y,
-        ))
+        let tinted = |texel: u16| {
+            let parts = parts(texel);
+            dithered([0, 1, 2].map(|n| (parts[n] * color[n]) >> 4), x, y)
+        };
+        Some(match style {
+            Style::Flat | Style::Shaded => tinted(texel),
+            Style::Glowing => added(behind, tinted(WHITE)),
+        })
     });
 }
 
@@ -86,7 +103,18 @@ fn is_too_large(corners: &[Corner; 3]) -> bool {
     extent(|corner| corner.x) > MOST.0 || extent(|corner| corner.y) > MOST.1
 }
 
-/// How a value changes over the triangle. The chip counts from the leftmost corner.
+/// The corner that the chip counts from: the leftmost, and mostly the last of those that
+/// are. It matters, since what is added up from there is rounded down (`psoxide`
+/// `gpu/raster.rs`, `tri_raster_setup`).
+fn leftmost([a, b, c]: &[Corner; 3]) -> &Corner {
+    match (b.x <= a.x, c.x <= b.x, c.x < a.x) {
+        (true, false, _) => b,
+        (true, true, _) | (false, _, true) => c,
+        (false, _, false) => a,
+    }
+}
+
+/// How a value changes over the triangle.
 fn slope(corners: &[Corner; 3], area: i32, value: &dyn Fn(&Corner) -> u8) -> Slope {
     let [a, b, c] = corners;
     let [first, second, third] = [a, b, c].map(|corner| i32::from(value(corner)) << SHIFT);
@@ -94,10 +122,7 @@ fn slope(corners: &[Corner; 3], area: i32, value: &dyn Fn(&Corner) -> u8) -> Slo
     let part = |b: i32, c: i32| (to_b * i64::from(c) - to_c * i64::from(b)) / i64::from(area);
     let right = part(b.y - a.y, c.y - a.y) as i32;
     let down = -part(b.x - a.x, c.x - a.x) as i32;
-    let left = corners
-        .iter()
-        .min_by_key(|corner| corner.x)
-        .unwrap_or(&corners[0]);
+    let left = leftmost(corners);
     let there = (i32::from(value(left)) << SHIFT) + HALF;
     let start = there
         .wrapping_sub(right.wrapping_mul(left.x))
@@ -106,7 +131,12 @@ fn slope(corners: &[Corner; 3], area: i32, value: &dyn Fn(&Corner) -> u8) -> Slo
 }
 
 /// Gives every pixel of the triangle that is on the picture its colour, if it has one.
-fn fill(picture: &mut Picture, mut corners: [Corner; 3], color: impl Fn(i32, i32) -> Option<u16>) {
+/// That depends on where it is and what is there.
+fn fill(
+    picture: &mut Picture,
+    mut corners: [Corner; 3],
+    color: impl Fn(i32, i32, u16) -> Option<u16>,
+) {
     corners.sort_by_key(|corner| corner.y);
     let [top, middle, bottom] = corners;
     for y in top.y.max(0)..bottom.y.min(picture.height as i32) {
@@ -118,9 +148,8 @@ fn fill(picture: &mut Picture, mut corners: [Corner; 3], color: impl Fn(i32, i32
         let long = crossing(top, bottom, y);
         let end = short.max(long).min(picture.width as i32);
         for x in short.min(long).max(0)..end {
-            if let Some(color) = color(x, y) {
-                picture.pixels[y as usize * picture.width + x as usize] = color;
-            }
+            let pixel = &mut picture.pixels[y as usize * picture.width + x as usize];
+            *pixel = color(x, y, *pixel).unwrap_or(*pixel);
         }
     }
 }
@@ -141,6 +170,18 @@ fn texel(texture: &Texture, place: [i32; 2]) -> Option<u16> {
     );
     let color = texture.palette[usize::from(texture.pixels[y * width + x])];
     (color != 0).then_some(color)
+}
+
+const WHITE: u16 = 0x7FFF;
+
+fn parts(color: u16) -> [i32; 3] {
+    [0, 5, 10].map(|shift| i32::from(color >> shift & 31))
+}
+
+fn added(a: u16, b: u16) -> u16 {
+    let (a, b) = (parts(a), parts(b));
+    let [red, green, blue] = [0, 1, 2].map(|n| (a[n] + b[n]).min(31));
+    (red | green << 5 | blue << 10) as u16
 }
 
 fn dithered(color: [i32; 3], x: i32, y: i32) -> u16 {
@@ -167,7 +208,7 @@ mod tests {
 
     fn count(points: [(i32, i32); 3]) -> usize {
         let mut picture = Picture::new(64, 64);
-        draw(&mut picture, plain(points), None);
+        draw(&mut picture, plain(points), Style::Flat, None);
         picture.pixels().iter().filter(|pixel| **pixel != 0).count()
     }
 
@@ -177,8 +218,9 @@ mod tests {
         let corners = [(3, 5), (40, 2), (9, 50), (55, 60)];
         let mut seen = vec![0; 64 * 64];
         for part in [[0, 1, 2], [1, 2, 3]] {
-            picture.clear();
-            draw(&mut picture, plain(part.map(|n| corners[n])), None);
+            picture.clear(0);
+            let corners = plain(part.map(|n| corners[n]));
+            draw(&mut picture, corners, Style::Flat, None);
             for (count, pixel) in seen.iter_mut().zip(picture.pixels()) {
                 *count += i32::from(*pixel != 0);
             }
@@ -196,7 +238,7 @@ mod tests {
     fn the_right_and_lower_edges_are_left_out() {
         let mut picture = Picture::new(16, 16);
         for corners in [[(2, 2), (10, 2), (2, 10)], [(10, 2), (2, 10), (10, 10)]] {
-            draw(&mut picture, plain(corners), None);
+            draw(&mut picture, plain(corners), Style::Flat, None);
         }
         let lit = |x: usize, y: usize| picture.pixels()[y * 16 + x] != 0;
         for (x, y, wanted) in [(2, 2, true), (9, 9, true), (10, 5, false), (5, 10, false)] {
@@ -236,7 +278,7 @@ mod tests {
             let area = (corners[1].x - corners[0].x) * (corners[2].y - corners[0].y)
                 - (corners[2].x - corners[0].x) * (corners[1].y - corners[0].y);
             let places = [0, 1].map(|axis| slope(&corners, area, &|c: &Corner| c.place[axis]));
-            fill(&mut picture, corners, |x, y| {
+            fill(&mut picture, corners, |x, y, _| {
                 let color = texel(&texture, places.map(|slope| slope.at(x, y)));
                 found.borrow_mut().push((x, y, color));
                 color
@@ -251,6 +293,18 @@ mod tests {
     }
 
     #[test]
+    fn of_corners_as_far_left_one_is_counted_from() {
+        let from = |xs: [i32; 3]| {
+            let corners = xs.map(|x| corner(x, 0, [0; 3], [0; 2]));
+            let left: *const Corner = leftmost(&corners);
+            corners.iter().position(|corner| std::ptr::eq(corner, left))
+        };
+        let found = [[1, 2, 3], [2, 1, 3], [3, 2, 1], [1, 1, 2], [2, 1, 1]].map(from);
+        assert_eq!(found, [0, 1, 2, 1, 2].map(Some));
+        assert_eq!(from([1, 2, 1]), Some(0));
+    }
+
+    #[test]
     fn the_first_colour_of_a_texture_is_a_hole() {
         let texture = Texture {
             width: 1,
@@ -261,8 +315,29 @@ mod tests {
         let mut picture = Picture::new(4, 4);
         picture.pixels.fill(9);
         let corners = plain([(0, 0), (4, 0), (0, 4)]);
-        draw(&mut picture, corners, Some(&texture));
-        assert!(picture.pixels().iter().all(|pixel| *pixel == 9));
+        for style in [Style::Shaded, Style::Glowing] {
+            draw(&mut picture, corners, style, Some(&texture));
+            assert!(picture.pixels().iter().all(|pixel| *pixel == 9));
+        }
+    }
+
+    #[test]
+    fn what_glows_is_added_whatever_the_texture_looks_like() {
+        let texture = Texture {
+            width: 1,
+            height: 1,
+            palette: vec![1; 16],
+            pixels: vec![3],
+        };
+        let mut picture = Picture::new(4, 4);
+        picture.clear(0x0010);
+        let corners = [(0, 0), (8, 0), (0, 8)];
+        let corners = corners.map(|(x, y)| corner(x, y, [128, 64, 0], [0; 2]));
+        draw(&mut picture, corners, Style::Glowing, Some(&texture));
+        // As red as it can be, and half as green. Dithering takes one off some.
+        let found = picture.pixels().iter();
+        assert!(found.clone().all(|pixel| matches!(pixel, 0x01FF | 0x01DF)));
+        assert!(found.clone().any(|pixel| *pixel == 0x01FF));
     }
 
     #[test]
@@ -273,7 +348,7 @@ mod tests {
             corner(32, 0, [248, 0, 0], [0; 2]),
             corner(0, 32, [0, 0, 248], [0; 2]),
         ];
-        draw(&mut picture, corners, None);
+        draw(&mut picture, corners, Style::Shaded, None);
         let pixel = |x: usize, y: usize| picture.pixels()[y * 32 + x];
         let (red, blue) = (pixel(28, 1) & 31, pixel(1, 28) >> 10);
         assert!(red > 24 && blue > 24, "{red} {blue}");

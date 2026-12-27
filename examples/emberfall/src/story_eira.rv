@@ -38,7 +38,9 @@ fn eira() {
         return;
     }
     if !has_seen_all() {
-        say("She reads. Her own hand is white, up to the wrist. She does not let go of the other one, not even to turn a page.");
+        say(if !visit.seen[0] { "She reads. Her own hand is white, up to the wrist. Once she looks up, at the strokes on the wall." }
+            else if !visit.seen[1] { "She reads. She does not let go of the hand, not even to turn a page. On the table lies a pen." }
+            else { "She reads. Whoever it is that she holds by the hand has not moved." });
         return;
     }
     she_tells();
@@ -168,7 +170,7 @@ fn she_reads_the_receipts() {
 fn she_tells() {
     talk("Eira", "Somebody had to stay, as a pledge. I was twelve. I held her hand, so that she would not be alone.");
     wait(50);
-    talk("Eira", "Then it was spring. Later others came, with one ember in a pot. They had asked at six doors. They are called the Pale Hand now, and they are always polite.");
+    talk("Eira", "Then it was spring. Later others came, with one ember in a pot. They had asked at six doors. They are the Pale Hand now, and always polite.");
     wait(80);
     talk("Eira", "She has never said a word. She is so cold. I think that she is waiting for her fire. So I have sent for it.");
     wait(50);
@@ -257,7 +259,7 @@ fn it_is_not_enough() {
 }
 
 // What is drawn first is in front.
-system draw_waking if waking.on && view == View::Explore {
+system draw_waking if waking.on && view == View::Explore && here == Area::TowerTop {
     if waking.eye >= 0 { screen.draw(EYE, waking.eye as u8, EYE_X - camera.x - screen_shift, EYE_Y - camera.y, 0); }
     for i in 0..FLAMES {
         let time = waking.time - i * FLIGHT_GAP;

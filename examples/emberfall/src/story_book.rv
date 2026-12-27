@@ -140,7 +140,7 @@ fn let_her_go() {
     play(QUAKE);
     shake(30);
     say("Ice, as high as houses, on both sides. She goes between them and touches nothing. Ahead is a gap, as wide as a boat, and it is dark behind it.");
-    talk("Old Tam", "There. That is the way to the tower, and it is a long night in there. Not with half a sandwich. We go back once, and then you tell me when.");
+    talk("Old Tam", "There. That is the way to the tower, and it is a long night in there. Not with half a sandwich. We go back once. Then you tell me when.");
     set(Flag::NorthSeen);
     fade_out();
     warp(Area::LowHarbour, 13, 4, Dir::Down);

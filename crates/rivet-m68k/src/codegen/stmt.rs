@@ -31,7 +31,13 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::WriteSave => "hal_write_save",
         // `rom::build` refuses programs with the others.
         HalOp::Log | HalOp::Effect | HalOp::Song => return None,
-        HalOp::Letter | HalOp::Transform | HalOp::Mesh | HalOp::Lens | HalOp::Light => return None,
+        HalOp::Letter
+        | HalOp::Transform
+        | HalOp::Mesh
+        | HalOp::Lens
+        | HalOp::Light
+        | HalOp::Backdrop
+        | HalOp::Fog => return None,
     })
 }
 

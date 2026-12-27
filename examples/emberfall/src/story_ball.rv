@@ -41,19 +41,23 @@ fn give_part(part: i16, who: i16) {
 // Lets the player choose one of the heroes, but not the one who dances already.
 fn pick_for(part: i16, busy: i16) -> i16 {
     let mut count = 0;
-    window(LEFT, 0, 32, 1 + LINE * 4);
+    let mut best = 0;
+    let mut most = -1;
+    window(LEFT, 0, 32, high(4));
     label(LEFT + 2, 1, PART_NAMES[part]);
     for who in 0..SEATS {
         if who == busy { continue; }
         let y = 1 + LINE + count * LINE;
         label(LEFT + 2, y, name_of(who));
-        label(LEFT + 7, y, chance_word(chance(hero.die[who], stat(who, PART_STATS[part]))));
+        let percent = chance(hero.die[who], stat(who, PART_STATS[part]));
+        label(LEFT + 7, y, chance_word(percent));
+        if percent > most { best = count; most = percent; }
         lines[count] = who as u8;
         count += 1;
     }
     let mut choice = -1;
-    while choice < 0 { choice = pick(LEFT + 1, 1 + LINE, count, 0); }
-    close(LEFT, 0, 32, 1 + LINE * 4);
+    while choice < 0 { choice = pick(LEFT + 1, 1 + LINE, count, best); }
+    close(LEFT, 0, 32, high(4));
     lines[choice] as i16
 }
 
@@ -141,6 +145,7 @@ let SHOWN_OUT: [text; 4] = [
 ];
 
 fn caught() {
+    stand_still();
     talk("Usher", SHOWN_OUT[ball.caught.min(3)]);
     ball.caught += 1;
     if ball.caught == 1 { say("The front door closes behind you, very softly. Around the corner another one is open. It smells of onions."); }
@@ -301,15 +306,14 @@ fn bid() -> bool {
 
 // How much the player offers above his bid; 0 to let him have it.
 fn pick_a_bid(his: i32) -> i16 {
-    let high = 1 + LINE * 5;
-    window(LEFT, 0, 24, high);
+    window(LEFT, 0, 24, high(5));
     label(LEFT + 2, 1, "He offers");
     tally(LEFT + 16, 1, his, 6);
     label(LEFT + 2, 1 + LINE, "You have");
     tally(LEFT + 16, 1 + LINE, party.gold, 6);
     for i in 0..3 { label(LEFT + 3, 1 + LINE * (i + 2), LOT_LINES[i]); }
     let choice = pick(LEFT + 1, 1 + LINE * 2, 3, 0);
-    close(LEFT, 0, 24, high);
+    close(LEFT, 0, 24, high(5));
     match choice { 0 => 50, 1 => 200, _ => 0 }
 }
 

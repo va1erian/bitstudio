@@ -21,6 +21,8 @@ struct Text {
     file: String,
     /// The code before it on its line.
     before: String,
+    /// Who speaks, if `talk` has the name on the same line.
+    speaker: Option<String>,
     words: String,
 }
 
@@ -40,10 +42,17 @@ fn texts() -> Vec<Text> {
                 continue;
             }
             let pieces: Vec<&str> = line.split('"').collect();
+            let mut speaker = None;
             for at in (1..pieces.len()).step_by(2) {
+                let before = pieces[at - 1].trim_end();
+                let is_name = before.ends_with("talk(");
+                if is_name || before.ends_with("say(") || before.ends_with("ask(") {
+                    speaker = is_name.then(|| pieces[at].to_owned());
+                }
                 found.push(Text {
                     file: file.to_string(),
                     before: pieces[at - 1].to_owned(),
+                    speaker: speaker.clone().filter(|_| !is_name),
                     words: pieces[at].to_owned(),
                 });
             }
@@ -102,4 +111,64 @@ fn everybody_who_speaks_is_known_and_brief() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The message box, as `ui.rv` has it: 28 tiles wide, three lines.
+const BOX_WIDE: usize = 224;
+const BOX_LINES: usize = 3;
+
+/// Breaks words into lines as `write` in `ui.rv` does.
+fn broken_into_lines<'a>(words: &'a str, widths: &[u8]) -> Vec<Vec<&'a str>> {
+    let width_of = |letter: u8| usize::from(widths[usize::from(letter - 32)]);
+    let mut lines = vec![Vec::new()];
+    let mut x = 0;
+    for word in words.split(' ') {
+        let width: usize = word.bytes().map(width_of).sum();
+        if x > 0 {
+            x += width_of(b' ');
+        }
+        if x > 0 && x + width > BOX_WIDE {
+            lines.push(Vec::new());
+            x = 0;
+        }
+        lines.last_mut().expect("a line").push(word);
+        x += width;
+    }
+    lines
+}
+
+/// Nobody wants to turn a page for a word or two.
+#[test]
+fn no_last_page_has_only_a_word_or_two() {
+    let font = fs::read(format!("{ROOT}/gfx/font.png")).expect("the font");
+    let font = rivet_assets::Picture::decode_png(&font).expect("a picture");
+    let widths = rivet_assets::letter_widths(&font);
+    let mut wrong = Vec::new();
+    for text in texts() {
+        let speaker = text.speaker.as_deref();
+        let words = speaker.map_or(text.words.clone(), |name| format!("{name}: {}", text.words));
+        let lines = broken_into_lines(&words, &widths);
+        let last = lines.last().expect("a line");
+        if lines.len() > BOX_LINES && lines.len() % BOX_LINES == 1 && last.len() <= 2 {
+            wrong.push(format!("{}: {:?} is left of: {words}", text.file, last[0]));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A line of the notebook has room for so many letters, and the rest is lost.
+#[test]
+fn every_aim_fits_into_the_notebook() {
+    let notebook = fs::read_to_string(format!("{ROOT}/src/notebook.rv")).expect("a source");
+    let most = notebook.split_once("let AIM_LETTERS: ").expect("it").1;
+    let most = most.split_once("= ").expect("a number").1;
+    let most: usize = most.split(';').next().unwrap().trim().parse().unwrap();
+    let mut aims = 0;
+    for text in texts() {
+        if text.before.trim_end().ends_with("aim(") {
+            aims += 1;
+            assert!(text.words.len() <= most, "{}: {}", text.file, text.words);
+        }
+    }
+    assert!(aims > 20, "only {aims} aims");
 }

@@ -159,7 +159,7 @@ THINGS = {
     "cold_house": ((152, 112), (64, 104)), "cold_reeds": ((48, 40), (24, 28)),
     "lighthouse": ((80, 144), (28, 130)), "skiff": ((56, 32), (24, 24)), "smack": ((64, 64), (28, 54)),
     "nets": ((56, 40), (20, 32)),
-    "rampart": ((64, 72), (24, 68)), "bastion": ((48, 96), (20, 92)), "turret": ((64, 124), (24, 120)),
+    "rampart": ((64, 72), (24, 68)), "bastion": ((48, 96), (20, 92)), "turret": ((64, 124), (24, 120)), "great_tower": ((72, 136), (32, 132)), "buttress": ((24, 88), (12, 84)), "small_window": ((16, 16), (8, 13)),
     "gate_arch": ((40, 72), (16, 68)), "portal": ((40, 48), (16, 44)), "flame_banner": ((24, 40), (8, 38)),
     "lamp": ((24, 48), (8, 44)), "stall": ((72, 56), (24, 48)), "anvil": ((32, 28), (12, 22)),
     "cabbages": ((16, 16), (8, 14)), "pips": ((16, 16), (8, 12)), "hammer": ((16, 16), (8, 12)),
@@ -251,6 +251,12 @@ THINGS.update({
 })
 SURFACES.update({"ice_wall": (96, 96), "ice_edge": (96, 64), "ice_floor": (96, 96), "smooth_floor": (64, 64), "ice_steps": (48, 48),
                  "warm_floor": (128, 96), "long_carpet": (32, 48)})
+# The square of Emberfall: see `plaza.py`. The sheet of its paving is as large as `pavement.py` says.
+THINGS.update({
+    "town_bench": ((48, 32), (20, 26)), "side_bench": ((32, 48), (10, 42)),
+    "planter": ((32, 36), (12, 30)), "woodpile": ((56, 36), (22, 30)), "standard": ((32, 64), (12, 58)),
+})
+SURFACES["hearth_round"] = (96, 56)
 
 
 CASTLE_FOLK = ("captain", "steward")

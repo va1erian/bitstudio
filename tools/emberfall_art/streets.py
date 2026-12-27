@@ -117,6 +117,28 @@ def turret():
     lump(brass(), (1.8, 1.8, 1.8), (0, radius, 134), detail=2)
 
 
+def great_tower():
+    """A tower so high that no picture shows where it ends. Its foot is wider than it."""
+    radius = 25
+    drum(radius, 17, 18)
+    cone(stones()[1], radius + 1.6, radius - 0.4, 12, (0, radius, 0), sides=48)
+    cone(stones()[0], radius + 1.0, radius + 1.0, 2, (0, radius, 11), sides=48, bevel=0.6)
+
+
+def buttress():
+    """A pier of the keep, one cell wide, whose stones repeat as those of the walls do."""
+    for row in range(11):
+        wide = 13 if row % 2 else 11.6
+        box(stones()[row % 2], (wide, 8, ROW - 0.9), (0, 0, row * ROW + ROW / 2), bevel=1.0)
+    box(mortar(), (10, 6, 11 * ROW), (0, 0.6, 5.5 * ROW), bevel=0)
+
+
+def small_window():
+    """A window of the keep with a light in it: no higher than a head, as far away as it is."""
+    box(stones()[0], (8, 2, 12.6), (0, 0, 6.3), bevel=0.5)
+    box(material("glow", (1.0, 0.27, 0.06), 0.3), (4, 1.4, 8.6), (0, -0.9, 6), bevel=0.1)
+
+
 def gate_arch():
     """The wall over a gate, two cells wide; one can go through below it."""
     look = stones()
@@ -229,5 +251,5 @@ def hammer():
     box(material("linen", (0.9, 0.88, 0.8)), (9, 1.8, 4), (0, -2, 10), bevel=0.4)
 
 
-THINGS = {make.__name__: make for make in (rampart, bastion, turret, gate_arch, portal, flame_banner, lamp, stall,
+THINGS = {make.__name__: make for make in (rampart, bastion, turret, great_tower, buttress, small_window, gate_arch, portal, flame_banner, lamp, stall,
                                            anvil, cabbages, pips, hammer)}
