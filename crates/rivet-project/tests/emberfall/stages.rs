@@ -117,6 +117,14 @@ const LAST: &[Stage] = &[
     ("Lyra turns a page", "alone = 1;"),
     ("Finn follows the trail", "alone = 2;"),
     ("the bench", "alone = -1; set(Flag::DoorOpened);"),
+    (
+        "the lantern",
+        "set(Flag::PageTorn); lantern = LANTERN_FULL;",
+    ),
+    (
+        "fires along the road",
+        "set(Flag::KilnLit); set(Flag::BridgeLit); set(Flag::RoadLit); set(Flag::PierLit);",
+    ),
     ("the brazier is lit again", "chapter = 9; set(Flag::Relit);"),
     ("the king goes along", "set(Flag::AldricComes);"),
     ("Halvard goes along", "set(Flag::HalvardComes);"),

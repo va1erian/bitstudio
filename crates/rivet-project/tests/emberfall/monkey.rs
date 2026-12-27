@@ -108,8 +108,15 @@ fn somewhere(luck: &mut Luck) -> (String, String) {
     let cells = arrivals(map);
     let (x, y) = cells[luck.below(cells.len())];
     let story: String = stages[..=at].iter().map(|(_, script)| *script).collect();
-    let name = format!("{}, {area} {house} at {x} {y}", stages[at].0);
-    let opening = format!("party.gold = 90; {story} set_down(Area::{area}, {house}, {x}, {y});");
+    // Every fifth time they lose a fight there first, and wake up somewhere.
+    let falls = if luck.below(5) == 0 {
+        "run(everybody_falls);"
+    } else {
+        ""
+    };
+    let name = format!("{}, {area} {house} at {x} {y} {falls}", stages[at].0);
+    let opening =
+        format!("party.gold = 90; {story} set_down(Area::{area}, {house}, {x}, {y}); {falls}");
     (opening, name)
 }
 

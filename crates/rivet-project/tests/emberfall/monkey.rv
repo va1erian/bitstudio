@@ -48,3 +48,11 @@ fn set_down(area: Area, inside: i16, x: i16, y: i16) {
     else if no_fires() && !is_open_tonight(area) { travel_to(Area::Village, 21, 31, Dir::Up); }
     else { travel_to(area, x, y, Dir::Down); }
 }
+
+// As after a fight that is lost. The siege has an end of its own for those, and Finn on the
+// trail fights nobody.
+fn everybody_falls() {
+    if siege.on || alone >= 0 || is(Flag::StarHome) { return; }
+    for i in 0..party.size { hero.hp[i] = 0; }
+    fall_asleep();
+}

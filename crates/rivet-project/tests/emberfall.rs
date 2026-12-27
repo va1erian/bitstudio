@@ -17,6 +17,8 @@ mod brightholm;
 mod collectors;
 #[path = "emberfall/comfort.rs"]
 mod comfort;
+#[path = "emberfall/continues.rs"]
+mod continues;
 #[path = "emberfall/corners.rs"]
 mod corners;
 #[path = "emberfall/debts.rs"]

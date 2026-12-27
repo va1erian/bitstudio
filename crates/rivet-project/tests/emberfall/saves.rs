@@ -174,3 +174,36 @@ fn a_party_of_nonsense_can_fight() {
         bot.go_on();
     }
 }
+
+/// An older version of the game and a torn save are no journeys, and leave the others alone.
+#[test]
+fn only_whole_journeys_of_this_version_are_offered() {
+    let script = "if save.found(0, SAVE_VERSION) {
+            for slot in 0..SLOT_LINES { log(is_used(slot) as i32); log(recall(slot as u8) as i32); log(crystal as i32); }
+            log(first_slot(true) as i32); log(first_slot(false) as i32);
+        } else {
+            mix(7); keep(0, 4); keep(2, 6);
+            save.begin(1, SAVE_VERSION - 1); record(); save.end();
+        }
+        wait(30000);";
+    for target in MACHINES {
+        let mut machine = game(target, opening(script));
+        step(machine.as_mut(), 200);
+        let mut saved = machine.take_save().expect("it saved");
+        for copy in [4, 5] {
+            saved[copy * COPY + HEAD + 40] ^= 0x55;
+        }
+        machine.insert_save(&saved);
+        machine.reset();
+        machine.take_log();
+        step(machine.as_mut(), 200);
+        // The consoles say nothing: it is enough that they go on.
+        if target == Target::Pc {
+            let lines = machine.take_log();
+            assert_eq!(
+                lines,
+                ["1", "1", "4", "0", "0", "4", "0", "0", "4", "0", "1"]
+            );
+        }
+    }
+}
