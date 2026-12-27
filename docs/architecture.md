@@ -30,7 +30,7 @@ an IDE around them.
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
 | `rivet-space` | Reads `.mesh` files and makes of them what programs hold |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
-| `rivet-machine` | The `Machine` trait; scripted headless runs; a desktop window with sound |
+| `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
 | `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
