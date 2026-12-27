@@ -43,6 +43,8 @@ enum Flag {
     BoyHome,
     // The youngest of the Collectors: see `collectors.rv`.
     IlkaOnce, IlkaTwice, IlkaThrice,
+    // Chapter 5: Finn has his coat back.
+    FinnDressed,
 }
 
 // Room for every `Flag`.

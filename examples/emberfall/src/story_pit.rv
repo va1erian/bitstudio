@@ -18,13 +18,13 @@ fn grell() {
 
 fn meet_grell() {
     say("A desk, a stove that shines, and a man in a coat with a collar. He is the only one in Oster who wears gloves.");
-    talk("Grell", "WHAT? Shut the door! Business? The pit is closed. Frozen, down to the last nail, on a night without a moon.");
+    talk("Grell", "WHAT? Shut the door! The pit? The best year we ever had! And now it has frozen shut, from below, on MY busiest day.");
     talk("Lyra", "Pits do not freeze from below.");
-    talk("Grell", "This one has an engine. Bought it in the spring. It makes cold, and cold makes the rock hard, and hard rock does not fall on people. A BARGAIN!");
+    talk("Grell", "This one has an engine. It runs on cold! Water into the cracks, ice, CRACK, and the rock comes down by itself, day and night. A BARGAIN!");
     talk("Bran", "Who sold it to you?");
     talk("Grell", "A gentleman with one white glove. Very polite. He did not even want money, he said that we would settle later.");
     say("Nobody says anything. Somewhere a hammer falls.");
-    talk("Grell", "Turn it down, and I pay. Here is your paper. Bolt has the only cart that still runs.");
+    talk("Grell", "It does not know when to stop. Go down and see to it, and I pay. Here is your paper. Bolt has the only cart that still runs.");
     set(Flag::MetGrell);
     learn(city_points(60));
     aim("Take the cart down. It is in the house below the wheels.", Area::Oster);
@@ -33,9 +33,9 @@ fn meet_grell() {
 // The end of the chapter. Whoever left the engine standing has to talk him into leaving it so.
 fn settle_with_grell() {
     if is(Flag::EngineLow) {
-        talk("Grell", "On one? It has TWELVE! Do you know what it costs me if the rock is soft? I shall send somebody down to turn it up.");
+        talk("Grell", "On one? It has TWELVE! Do you know how much rock twelve breaks? I shall send somebody down to turn it up.");
         if trial(Stat::Mind, "Do the sum for him") {
-            talk("Lyra", "Forty men who knit. One autumn. You have already paid for soft rock, Master Grell. You have paid for it eleven times over.");
+            talk("Lyra", "Forty people who cannot feel their hands, Master Grell. Eleven who nearly had none. Twelve does not break more rock. It only breaks more.");
             say("He counts on his fingers. He has to take off a glove for it. Then he looks at his hand for a long time.");
             talk("Grell", "...On one. For good. I sign it.");
         } else {
@@ -44,17 +44,17 @@ fn settle_with_grell() {
             talk("Grell", "ENOUGH! On one! For good! Only make them stop before the goat comes in!");
         }
     } else {
-        talk("Grell", "Broken? BROKEN? The deep galleries will be full of water by the spring. That is half of my mine!");
+        talk("Grell", "Broken? BROKEN? Then we are back to picks! There is rock down there that no pick has ever scratched. That is half of my mine!");
         talk("Bran", "Yes.");
         talk("Grell", "And eleven of my people walked past this window just now. On their own feet. One of them waved.");
         say("He takes off his gloves and puts them on the desk, as if they belonged to somebody else.");
         talk("Grell", "Half a mine, then. Give these to whoever is cold.");
     }
     set(Flag::OsterDone);
-    learn(city_points(100));
+    learn(city_points(70));
     give_gold(150);
     talk("Grell", "One thing. He left a card, your gentleman. 'If you need me: Low Harbour.' I do not think that I need him.");
-    aim("Oster is warm. The boat waits at the end of the Slag Road.", Area::SlagRoad);
+    aim(if second_city() { "Low Harbour is left. The boat waits at the end of the Slag Road." } else { "Oster is warm. The boat waits at the end of the Slag Road." }, Area::SlagRoad);
 }
 
 // ---- The pit house ----
@@ -130,7 +130,6 @@ fn miner_in_bed() {
 
 // After the engine: it is warm, and Finn has nothing left.
 fn finn_in_his_shirt() {
-    person(INFIRMARY_FOLK, 0, 8, 8, Dir::Left, none);
     say("Finn sits on the floor among the miners. He has no coat, no hood and no gloves. His lips are blue, and he is telling a story about a deer.");
     say("Eleven miners listen to him. One of them wears a green hood. Two share a coat. One has a glove on each ear.");
     talk("Finn", "You are back! Is it warm? They say that it is warm. I cannot quite tell yet.");
@@ -142,6 +141,7 @@ fn finn_in_his_shirt() {
     talk("Bran", "Shall I write that down?");
     talk("Finn", "What for?");
     fade_out();
+    set(Flag::FinnDressed);
     party.size = SEATS;
     warp(Area::Oster, OSTER_DOOR_X[INFIRMARY - OSTER_HOUSES], OSTER_DOOR_Y[INFIRMARY - OSTER_HOUSES], Dir::Down);
     run(marn_goes_home);

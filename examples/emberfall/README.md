@@ -28,7 +28,7 @@ beginning.
 - `Notes` in the menu is Bran's notebook: what to do next, and what the party owes. Paid
   debts are crossed out. When somebody has something to say, C lets them talk at the fire.
 - Odd dice are found, and changed at crystals. They fall in trials, blows and spells.
-- Ten crystals save the journey, in one of three slots: one in each inn, one in most areas
+- Twelve crystals save the journey, in one of three slots: one in each inn, one in most areas
   outside, and one before each boss that waits at the end of a long way. The title then
   offers to continue.
 
@@ -63,6 +63,9 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 | the Glass Road | 32x34 | the pier of Brightholm, a melted dune, and moths of glass |
 | Brightholm | 40x61 | three terraces, of which only the upper one has daylight |
 | the house of the lamp | 16x72 | five floors of mirrors, one above the other, and a man who sells the day |
+| the Slag Road | 32x28 | the pier of Oster, and heaps of slag, of which one is still warm |
+| Oster | 40x40 | four furnaces that shine and do not warm, and people who shout |
+| the mine of Oster | 44x42 | a frozen lake, a door of ice, and the Cold Engine |
 
 1. Captain Ysra keeps the gate of the castle. She lets in whoever brings her proof
    from the bandits' camp, over the pass in the north.
@@ -77,6 +80,9 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
 7. In Brightholm Orsola counts the minutes of light that are missing. Rays, turned from mirror
    to mirror, open the way up to the great lamp (`src/mirrors.rv`), and there the party
    decides who gets the light. In the archive hangs a map with seven cities.
+8. In Oster, before or after that, Red Marn takes the seat of Finn (`src/guest.rv`). The way down
+   into the mine is a ride in a cart (`src/cart.rv`): A jumps, B ducks, up and down choose the
+   rails. At the end of it the party breaks the Cold Engine or turns it down.
 
 In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
@@ -174,13 +180,13 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
 | `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `gleaming.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
-| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `wayside.py`, `keep.py`, `frost.py`, `rime.py`, `ship.py`, `harbour.py`, `terrace.py`, `panes.py`, `mirrors.py`, `smelter.py`, `pitwork.py`, `machines.py`, `ride.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle, the Frostmark, the boat and the bells, Brightholm and its mirrors, Oster, its mine, its machines and the cart |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
-| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, the camp and the title |
+| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `lightscape.py`, `pitscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, on the roofs of Brightholm, in the mine of Oster, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `deck.py`, `strait.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py` | put the areas together, after the letters in `plans*.py` |
+| `kit.py`, `village.py`, `house.py`, `green.py`, `cave.py`, `mountains.py`, `castle.py`, `snow.py`, `deck.py`, `strait.py`, `haven.py`, `bright.py`, `parlour.py`, `glassroad.py`, `lamphouse.py`, `oster.py`, `pit.py`, `track.py` | put the areas together, after the letters in `plans*.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what

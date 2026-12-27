@@ -67,7 +67,7 @@ fn ingots() { say("Iron, in loaves. On each is a stamp: OSTER. DOES NOT BEND. So
 
 fn dented_anvil() { say("An anvil with a dent as large as a head. Nobody in Oster wants to talk about it, but all of them grin."); }
 
-fn full_cart() { say("Ore from the autumn. Nothing has come up since."); }
+fn full_cart() { say("Ore, more of it than four furnaces can melt. It has frozen into one lump."); }
 
 fn oster_gate() { say("A board: DAYS WITHOUT AN ACCIDENT. The number has been wiped off so often that there is a hole."); }
 
@@ -77,8 +77,8 @@ fn stump() {
     } else if is(Flag::EngineBeaten) {
         talk("Stump", "MY FEET HURT! Do you hear? BOTH of them! It is wonderful!");
     } else {
-        talk("Stump", "SPEAK UP! What? The pit? Frozen! Forty men sit about and learn to KNIT!");
-        talk("Stump", "Eleven of us were down there when it bit. They are up again. More or less. They still have all their names.");
+        talk("Stump", "SPEAK UP! What? The pit? We have NEVER dug so much! The rock breaks by itself down there, day and night! Only nobody can feel his pick!");
+        talk("Stump", "Last week the ice came up the shaft and shut it. Eleven of us were down there. They are up again. More or less.");
     }
 }
 
