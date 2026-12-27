@@ -70,8 +70,9 @@ fn meshes_share_their_pictures() {
     let space = &program.assets.space;
     assert_eq!((space.meshes.len(), space.textures.len()), (2, 1));
     assert!(space.is_valid());
-    assert_eq!(space.meshes[0].faces[0].texture, Some(0));
-    assert_eq!(space.meshes[0].faces[1].texture, None);
+    // Faces without a texture come first.
+    let textures = space.meshes[0].faces.iter().map(|face| face.texture);
+    assert_eq!(textures.collect::<Vec<_>>(), [None, Some(0)]);
     assert_eq!(uses(source, HalOp::Mesh), [[1, 0x1F]]);
 }
 

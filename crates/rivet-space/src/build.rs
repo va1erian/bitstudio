@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn a_face_looks_to_where_its_corners_go_clockwise() {
-        let mesh = built("face a b c d\nface d c b a\nface a b c", [8, 8]).expect("it is right");
+        let mesh = built("face a b c\nface d c b a\nface a b c d", [8, 8]).expect("it is right");
         let normals: Vec<_> = mesh.faces.iter().map(|face| face.normal).collect();
         assert_eq!(normals, [[0, 0, -4096], [0, 0, 4096], [0, 0, -4096]]);
     }

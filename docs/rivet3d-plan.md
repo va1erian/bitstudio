@@ -99,13 +99,15 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 title = "Crate Yard"
 kind = "3d"                  # "2d" if left out, so old projects stay valid
 targets = ["pc", "ps1"]      # which machines it must fit; all of its kind if left out
-rate = 30                    # pictures a second: 30, or 60 if left out
+rate = 30                    # pictures a second on the console: 30, or 60 if left out
 ```
 
 - `kind` decides which library, types, templates and editors a project has. A target of the
   other kind is an error at its line.
 - `targets` decides what is checked and built. The limits of every machine named count for the whole
   project, so the size of a texture is known to be wrong while it is drawn.
+- `rate` is for consoles. **The PC always shows 60 pictures a second.** Systems run 60 times a second on every machine, so
+  that a game is as fast on each without a word about it; a console at 30 shows every second round.
 - 2D projects may name `targets` too. It is then only a shorter list of builds.
 
 In the code, `Target` gets `Ps1` and `Pc3d`, and a `Kind` with the targets that belong to it. The PC
@@ -212,7 +214,7 @@ with the PSoXide emulator and, once, with a photograph of a console.
 | No depth buffer | A table of 1024 depths, as in the test. A level can put a mesh behind all others, for floors and skies |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
 | 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
-| 571,200 cycles for each picture, of which there are 59.29 a second | `rate = 30` in the template, and a budget for each level that the editor shows |
+| 571,200 cycles for each picture, of which there are 59.29 a second | 60 pictures on the PC, `rate = 30` for the PlayStation in the template, and a budget for each level that the editor shows |
 | 512 KiB for sounds | The recordings `rivet-w65816` makes today, in the PlayStation's format, which is close to the Super Nintendo's |
 
 The sources of these numbers, and what the GTE does with points that are too near, are in
@@ -315,4 +317,4 @@ Proposed, and open until someone says otherwise:
 5. **`starpsx-core` as the emulator**, confirmed by milestone 0: the same licence as ours, no
    `unsafe`, a renderer in software, and it takes a program from memory. It needs
    [some changes](ps1-hardware.md#the-emulators), so we pin a fork.
-6. **30 pictures a second** as the usual rate of a 3D game.
+6. **60 pictures a second on the PC**, and 30 as the usual rate on the PlayStation, with systems at 60 on both.

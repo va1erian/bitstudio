@@ -522,11 +522,13 @@ A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` i
 title = "Crate Yard"
 kind = "3d"
 targets = ["pc", "ps1"]     # all of these if left out
-rate = 30                   # pictures a second: 30, or 60 if left out
+rate = 30                   # pictures a second on a PlayStation: 30, or 60 if left out
 ```
 
-At a `rate` of 30, systems run 30 times a second, and there is twice the time for each picture.
-`screen.ticks` still counts 60ths of a second.
+**Systems run 60 times a second on every machine**, so a game is as fast on each, and the PC always shows 60
+pictures a second. With a `rate` of 30, a PlayStation shows what every second round of the systems draws, and leaves
+out what the others draw. Drawing then has twice the time; the systems themselves do not. A game that needs more
+time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
 What makes pictures and sounds is not: a 3D project has no playfields, sprites, `Pos`, stages, canvas,

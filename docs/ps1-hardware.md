@@ -190,5 +190,6 @@ time at 30 pictures a second. The room in the list ends first, at 1,638 such fac
 
 **The drawing costs more.** For the test scene of the plan, the chip took 143,000 cycles for 121 faces on 45% of the
 screen, a quarter of a picture. It grows with the area: a scene that fills the screen, with some of it drawn
-twice, will need more than half a picture's time. This supports 30 pictures a second as the usual rate, with 60 for
-games that show little.
+twice, will need more than half a picture's time. This supports 30 pictures a second as the usual rate on the
+console, with 60 for games that show little. At 30, the systems of a game still run 60 times a second, and what
+they take counts twice.

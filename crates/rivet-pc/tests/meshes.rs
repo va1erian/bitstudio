@@ -101,7 +101,7 @@ fn what_is_not_there_is_rejected() {
         |space| space.meshes[0].faces[0].texture = Some(1),
         |space| space.textures[0].pixels[9] = 16,
         |space| space.textures[0].width = 9,
-        |space| space.blanks = 3,
+        |space| space.blanks = 2,
     ];
     for change in broken {
         let mut program = square();

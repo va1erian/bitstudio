@@ -47,20 +47,15 @@ impl State {
         }
         let [a, b, c, d, e, ..] = args;
         let result = match call.op {
-            // The PC never misses a frame.
-            H::EndFrame => match &mut self.display {
-                Display::Flat(video) => {
+            // One blank always passes: the PC never misses a frame.
+            H::EndFrame => {
+                if let Display::Flat(video) = &mut self.display {
                     video.finish_lines().map_err(|(channel, line)| {
                         format!("the frame left out line {line} of channel {channel}")
                     })?;
-                    Some(1)
                 }
-                Display::Space(_) => {
-                    let blanks = image.assets.space.blanks;
-                    self.rest = blanks - 1;
-                    Some(blanks.into())
-                }
-            },
+                Some(1)
+            }
             H::Sprite => {
                 let found = self.video()?.add_sprite(
                     &image.assets,

@@ -114,6 +114,7 @@ fn __lit(row: u16) -> i16 {
 
 // `space.draw`: a mesh, turned, with its middle at a place.
 fn __space_draw(what: mesh, x: fix, y: fix, z: fix, yaw: u16, pitch: u16, roll: u16, tint: color) {
+    if __SHOWS_HALF && __unseen { return; }
     __turn_by(yaw, pitch, roll);
     let dx = x - __camera_x;
     let dy = y - __camera_y;

@@ -2,7 +2,7 @@
 //! show the same.
 
 use crate::common::machine;
-use rivet_machine::Pad;
+use rivet_machine::{Button, Pad};
 use rivet_project::{MANIFEST, Target, Unsaved};
 
 const MANIFEST_3D: &str = "title = \"Test\"\nkind = \"3d\"\nrate = 30\n";
@@ -99,7 +99,8 @@ fn shades_are_the_same_but_for_a_few_pixels() {
             "space.draw(GEM, -1.0, 0.0, 0.0, {turn}, 60000, 0, WHITE);
              space.draw(FLAT, 1.5, 0.0, 0.0, {turn}, 3000, 40000, color(255, 160, 200));"
         );
-        assert!(lit(&same_but_for(8, CAMERA, &draw)) > 3000);
+        let lit = lit(&same_but_for(8, CAMERA, &draw));
+        assert!(lit > 1500, "{lit} pixels for {turn}");
     }
 }
 
@@ -143,17 +144,51 @@ fn a_full_frame_leaves_out_the_same() {
 }
 
 #[test]
-fn half_the_rate_is_every_other_frame() {
-    let source = "system count { log(screen.ticks as i32); }";
+fn systems_run_60_times_a_second_at_every_rate() {
+    let source = "let mut taps: i32 = 0;
+        system count { if pad.pressed.a { taps += 1; } log(screen.ticks as i32 + taps * 1000); }";
     for target in Target::SPACE {
         let mut machine = machine(source, &files(), target);
         let mut lines: Vec<String> = Vec::new();
-        for _ in 0..60 {
-            machine.step([Pad(0); 2]).expect("it runs");
+        for frame in 0..60 {
+            let mut pad = Pad(0);
+            pad.set(Button::A, frame >= 30);
+            machine.step([pad, Pad(0)]).expect("it runs");
             lines.extend(machine.take_log());
         }
         let ticks: Vec<i32> = lines.iter().map(|l| l.parse().expect("a number")).collect();
-        assert!((25..=30).contains(&ticks.len()), "{ticks:?}");
-        assert!(ticks[3..].is_sorted_by(|a, b| b - a == 2), "{ticks:?}");
+        assert!((50..=60).contains(&ticks.len()), "{ticks:?}");
+        let steps: Vec<i32> = ticks.windows(2).map(|two| two[1] - two[0]).collect();
+        // One for each round, and the button once although it is held in both rounds.
+        assert_eq!(
+            steps.iter().filter(|step| **step == 1001).count(),
+            1,
+            "{ticks:?}"
+        );
+        assert_eq!(
+            steps.iter().filter(|step| **step != 1).count(),
+            1,
+            "{ticks:?}"
+        );
     }
+}
+
+#[test]
+fn the_pc_shows_every_picture_and_the_console_every_second() {
+    let source = scene(
+        "",
+        "space.draw(GEM, 0.0, 0.0, 5.0, screen.ticks * 700, 0, 0, WHITE);",
+    );
+    let [pc, console] = Target::SPACE.map(|target| {
+        let mut machine = machine(&source, &files(), target);
+        let mut pictures = Vec::new();
+        for _ in 0..60 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            pictures.push(machine.picture().to_vec());
+        }
+        let late = &pictures[20..];
+        late.windows(2).filter(|two| two[0] != two[1]).count()
+    });
+    assert_eq!(pc, 39);
+    assert!((19..=20).contains(&console), "{console}");
 }

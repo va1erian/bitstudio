@@ -49,7 +49,7 @@ pub struct Space {
     pub textures: Vec<Texture>,
     /// The meshes, in [`HalOp::Mesh`](crate::HalOp::Mesh) numbering.
     pub meshes: Vec<Mesh>,
-    /// How many vertical blanks a frame of the program lasts at least: 1 or 2.
+    /// How many vertical blanks a picture lasts at least: 1 or 2.
     pub blanks: u8,
 }
 

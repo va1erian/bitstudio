@@ -52,7 +52,7 @@ pub fn load<'a>(
                 glyphs: glyphs.unwrap_or_default(),
                 textures: meshes.textures,
                 meshes: meshes.meshes,
-                blanks: options.rate.blanks(),
+                blanks: options.blanks(),
             },
             ..Assets::default()
         },

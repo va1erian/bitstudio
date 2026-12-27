@@ -24,7 +24,6 @@ impl Writer {
             w.list(&mesh.points, |w, &point| w.vector(point));
             w.list(&mesh.faces, Writer::face);
         });
-        self.u8(space.blanks);
     }
 
     fn vector(&mut self, vector: [i16; 3]) {
@@ -54,7 +53,7 @@ impl Reader<'_> {
             },
             textures: self.list(12, Reader::texture)?,
             meshes: self.list(8, Reader::mesh)?,
-            blanks: self.u8()?,
+            blanks: 1,
         };
         Ok(Assets {
             space,
@@ -99,8 +98,12 @@ impl Reader<'_> {
     }
 }
 
-/// Whether a 3D program has all letters in 16 colours, and only what is valid.
+/// Whether a 3D program has all letters in 16 colours, and only what is valid. The PC
+/// has time to show every picture, so that no other pace is in the file.
 pub(super) fn fits(space: &Space) -> bool {
     let glyphs = &space.glyphs;
-    glyphs.pictures.len() == LETTERS * TILE_BYTES && glyphs.palette.len() == 16 && space.is_valid()
+    glyphs.pictures.len() == LETTERS * TILE_BYTES
+        && glyphs.palette.len() == 16
+        && space.blanks == 1
+        && space.is_valid()
 }

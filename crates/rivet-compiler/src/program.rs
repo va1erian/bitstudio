@@ -164,6 +164,10 @@ fn prelude_constants(
             "__CALLS_AT_BLANKS",
             Symbol::Value(Type::Bool, options.target.calls_at_blanks().into()),
         ),
+        (
+            "__SHOWS_HALF",
+            Symbol::Value(Type::Bool, (options.blanks() == 2).into()),
+        ),
         // At least one, for the array that is as long.
         (
             "__LETTER_TILES",
