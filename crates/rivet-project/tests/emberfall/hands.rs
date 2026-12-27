@@ -174,12 +174,16 @@ impl Hands {
         is_taken: impl Fn(&Memory) -> bool,
     ) {
         assert!(line < list.count, "{line} of {list:?}");
+        let mut pressed = false;
         for _ in 0..PATIENCE {
             let at = self.find(&list).filter(|_| self.is_picking());
             match at {
+                // A list may take longer to go than the press.
+                None if pressed && self.see(&is_taken) => return,
                 None => bot.wait(1),
                 Some(at) if at == line => {
                     press(bot, button);
+                    pressed = true;
                     if self.see(&is_taken) {
                         return;
                     }
