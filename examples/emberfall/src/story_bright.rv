@@ -44,7 +44,7 @@ fn height_of_area() -> i16 {
 fn begin_city() { chapter = if chapter < 4 { 4 } else { 5 }; }
 
 // What is learnt in the second of the two is worth more.
-fn lesson(points: i16) -> i16 { if chapter >= 5 { points * 8 / 5 } else { points } }
+fn city_points(points: i16) -> i16 { if chapter >= 5 { points * 8 / 5 } else { points } }
 
 // Up from the pier.
 fn into_glassroad() { warp(Area::GlassRoad, 16, 25, Dir::Up); }
@@ -183,7 +183,7 @@ fn tobb_wants_his_gold() {
     if !pay(12) { talk("Tobb", "You have less than I have. That was not easy."); return; }
     settle(Debt::Shadow);
     talk("Tobb", "Twelve! You are my best customer this year. You are my customer this year.");
-    learn(lesson(30));
+    learn(city_points(30));
 }
 
 fn ninepence() {
@@ -215,5 +215,5 @@ fn stuck_mirror() {
         say("It turns, and screams. A square of light falls through a window, on a man in his bath. He waves. Then it slides on to the next doorstep.");
     }
     talk("Ninepence", "That is mine! That is my doorstep! It has a crack! I never knew that it had a crack!");
-    learn(lesson(30));
+    learn(city_points(30));
 }

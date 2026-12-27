@@ -23,6 +23,8 @@ FROST = "z0 z1 z2 z3 z4 z5 y1 y2 i1 e1 e2 j1 j2 t1 p1"
 HARBOUR = "ink z1 z2 z4 z5 t0 t1 p1 p2 s1 s2 s3 r0 r1 r2"
 # Brightholm: glass, white stone and gold; and what is black, red and green there.
 GLAZED = "ink q0 q1 q2 q3 q4 u0 u1 u2 u3 u4 u5 gold tan co"
+# The moths of glass in it.
+MOTHS = "ink k1 k2 k3 white gold v0 v2 v3"
 GARDEN = "ink g0 g1 g2 g4 u0 u1 u3 u4 u5 gold tan co navy v0"
 AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"

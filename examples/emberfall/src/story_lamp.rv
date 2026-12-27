@@ -78,7 +78,7 @@ fn through_the_dark_door() {
     say("The door stays open behind you. Glass seems to know when it has lost.");
     talk("Lyra", "Turn it, and what comes at you goes back to where it came from. I think that works without a mirror, too.");
     teach(Spell::Mirror);
-    learn(lesson(100));
+    learn(city_points(100));
 }
 
 fn landing_wall() {
@@ -194,7 +194,7 @@ fn decide(to: Lit, words: text) {
     if to != Lit::Upper { set(Flag::LightLower); settle(Debt::NineMinutes); }
     set(Flag::LightChosen);
     see_the_light_fall(to);
-    learn(lesson(40));
+    learn(city_points(40));
     talk("Orsola", "Come to my archive, in the east of the middle terrace. Something has hung there since before my time, and I think that it is yours.");
     aim("Brightholm: Orsola's archive, in the east of the middle terrace.");
 }

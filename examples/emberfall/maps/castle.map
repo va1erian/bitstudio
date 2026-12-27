@@ -99,3 +99,4 @@ thing sight 80 400 says=guest_bed wide=2
 thing sight 336 384 says=armour
 thing sight 432 384 says=armour
 thing sight 384 368 says=weapons
+thing object 128 256 look=DRAPED says=covered_portrait

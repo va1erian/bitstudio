@@ -8,17 +8,17 @@ use super::bot::{Area, Bot, Place};
 use super::{chapter, opens_with};
 
 // Flags by their place in `Flag`, in `src/actions.rv`.
-const BRIGHT_SEEN: usize = 56;
-const MET_ORSOLA: usize = 57;
-const FLOORS: [usize; 4] = [60, 61, 62, 64];
-const LAMP_BEATEN: usize = 65;
-const LIGHT_CHOSEN: usize = 69;
-const LIGHT_UPPER: usize = 70;
-const LIGHT_LOWER: usize = 71;
-const MAP_SEEN: usize = 72;
-const LETTER_READ: usize = 73;
-const MIRROR_TURNED: usize = 74;
-const CHEST_LAMP: usize = 78;
+const BRIGHT_SEEN: usize = 65;
+const MET_ORSOLA: usize = 66;
+const FLOORS: [usize; 4] = [69, 70, 71, 73];
+const LAMP_BEATEN: usize = 74;
+const LIGHT_CHOSEN: usize = 78;
+const LIGHT_UPPER: usize = 79;
+const LIGHT_LOWER: usize = 80;
+const MAP_SEEN: usize = 81;
+const LETTER_READ: usize = 82;
+const MIRROR_TURNED: usize = 83;
+const CHEST_LAMP: usize = 87;
 
 const ORSOLA: Place = Place(Area::Parlour(16), 6, 7);
 const ARCHIVE: Place = Place(Area::Parlour(19), 6, 7);

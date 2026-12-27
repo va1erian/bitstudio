@@ -12,7 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, MOTHS, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
@@ -47,7 +47,7 @@ STAGES = {
     "glass road": (["glassroad", "heroes", "den_folk", "things"], [LAND, GLAZED]),
     "house of the lamp": (
         ["lamphouse", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
-    "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, STONE]),
+    "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, MOTHS]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
 }
 

@@ -61,7 +61,7 @@ fn orsola() {
     talk("Orsola", "But for half a year the great lamp has turned to where it likes. There is a man on the roof who is not on it, and between him and me are four doors that only open for light.");
     talk("Orsola", "He has the light. I have the list. If you can turn a mirror, the house of the lamp is open to you. It closes when it is dark.");
     set(Flag::MetOrsola);
-    learn(lesson(60));
+    learn(city_points(60));
     aim("Brightholm: up through the house of the lamp, to the great lamp on the roof.");
 }
 
@@ -94,7 +94,7 @@ fn orsola_in_the_archive() {
     wait(50);
     talk("Orsola", "I do not know why. We just do not.");
     set(Flag::MapSeen);
-    learn(lesson(60));
+    learn(city_points(60));
     aim("Brightholm: out of the archive, and on to the next city.");
 }
 

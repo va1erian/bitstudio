@@ -20,20 +20,28 @@ fn bridge_watch() {
 }
 
 fn hermit() {
+    if owes(Debt::Soup) && is(Flag::SoupCarried) { hermit_gets_soup(); return; }
     if is(Flag::ChiefBeaten) {
         talk("Voice", "So quiet up there since you came. I could get used to people like you. Leaving people.");
     } else {
         talk("Voice", "Nobody is at home! The bench is free, the soup is cold, and I am not talking to you.");
+        if !is(Flag::HeardPassword) && ask("Go on listening?") { listen_to_nobody(); }
     }
     if ask("Rest on the bench of the hermit?") {
         rest();
         say("Health and magic are back. The soup was not bad.");
+        if !has_paid(Debt::Soup) { owe(Debt::Soup); }
     }
 }
 
-fn grave() {
-    say("Here lies Odo, the first to climb the north face. He was the first down, too.");
+// Nobody is at home, and says so for a long time.
+fn listen_to_nobody() {
+    talk("Voice", "Nobody hears the bandits, either. All day they shout for a password, and then they forget which.");
+    talk("Voice", "It is not 'sword'. It is not 'please'. And the password is not 'carrot' either. Good night!");
+    set(Flag::HeardPassword);
 }
+
+fn grave() { odo_and_the_flag(); }
 
 fn loose_stone() {
     if is(Flag::StoneSearched) {
@@ -57,10 +65,21 @@ fn sentry() {
     let right = person_at(19, 13);
     talk("Sentry", "Password!");
     talk("Other Sentry", "We have a password?");
+    if is(Flag::HeardPassword) && ask("Say 'carrot'?") {
+        talk("Other Sentry", "It is a password! I told you!");
+        talk("Sentry", "Everybody knows that one now. We will have to take 'turnip'. Go on, go in.");
+        sentries_leave(left, right);
+        learn(40);
+        return;
+    }
     talk("Sentry", "We do now. And they do not know it. Get them!");
     if !battle(Group::Outlaws) { return; }
-    set(Flag::SentryBeaten);
     talk("Sentry", "That was the password. Go right in.");
+    sentries_leave(left, right);
+}
+
+fn sentries_leave(left: Entity, right: Entity) {
+    set(Flag::SentryBeaten);
     // They run to both sides at once.
     begin_step(left, Dir::Left);
     begin_step(right, Dir::Right);
@@ -94,6 +113,7 @@ fn coin_box() {
 fn clues() {
     if is(Flag::ClueMap) && is(Flag::ClueCoins) && !is(Flag::ChiefBeaten) {
         say("Somebody pays the bandits to close that cave. The chief will know who.");
+        learn(15);
     }
 }
 
@@ -127,6 +147,7 @@ fn chief() {
     talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
     if !boss(Group::Chief) { return; }
     set(Flag::ChiefBeaten);
+    aim("Bring Red Marn's letter to Captain Ysra.");
     shake(20);
     talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");
     talk("Red Marn", "I never saw who pays us. A letter comes, the coins come, and my fingers freeze. Here, take the last one.");

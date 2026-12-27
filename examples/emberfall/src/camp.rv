@@ -10,7 +10,7 @@ let CAMPERS = image("gfx/campers.png", 24, 32);
 // The first row below the windows of the menu.
 let CAMP_Y: i16 = 14;
 
-let IN_MENU = stage(CAMP, CAMPERS, FIRE);
+let IN_MENU = stage(CAMP, CAMPERS, FIRE, STRIKE);
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
 struct Camper { look: u8, rhythm: u8 }

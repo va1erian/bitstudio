@@ -31,12 +31,14 @@ fn hear_news() {
     play(CANCEL);
     talk("Messenger", "Stop! Stop the music! Is it true? You have fire?");
     walk(rider, Dir::Up, 1);
-    talk("Messenger", "I come from Saltmere, beyond the sea. Three weeks ago our flame went out. Not only the great one. Every candle. Every stove.");
+    talk("Messenger", "I come from Saltmere, beyond the sea. Last autumn our flame went out. Not only the great one. Every candle. Every stove.");
     talk("Messenger", "We strike flint, and there is no spark. We rub sticks, and get warm sticks. It is as if the world had forgotten how to burn.");
     talk("Messenger", "Then Brightholm. Then Oster, and Low Harbour. Each of them on a night without a moon.");
     say("Nobody sings any more.");
     talk("Messenger", "The king has heard me. He wants to see you, now, in the castle. He said: the ones with the ember.");
     set(Flag::NewsHeard);
+    learn(60);
+    aim("Speak with the king, in his castle. A messenger has come from beyond the sea.");
     play_music(VILLAGE_SONG);
 }
 

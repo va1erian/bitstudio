@@ -35,6 +35,8 @@ let BRIGHT_HOSTS = image("gfx/bright_hosts.png", 24, 32);
 let ORSOLA = image("gfx/orsola.png", 24, 32);
 let LAMPLIGHTER = image("gfx/lamplighter.png", 24, 32);
 let CAPTAIN = image("gfx/captain.png", 24, 32);
+// A painting that nobody is to see.
+let DRAPED = image("gfx/draped.png", 32, 32);
 let CHIEF = image("gfx/chief.png", 24, 32);
 let BOAT = image("gfx/boat.png", 24, 32);
 // Two chests; three flames, two sparkles, a spark and a hand.
@@ -58,7 +60,7 @@ let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, G
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
 let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
-let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_COAST = stage(COAST, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, BOAT);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
