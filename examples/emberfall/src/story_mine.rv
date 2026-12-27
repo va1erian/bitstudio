@@ -1,0 +1,145 @@
+// The mine of Oster, where Red Marn is with the party, and the Cold Engine at its end.
+
+fn enter_mine() {
+    if is(Flag::MineSeen) { return; }
+    set(Flag::MineSeen);
+    say("The cart lies on its side. Everybody is still there. So is most of the cart.");
+    talk("Marn", "THAT is how one gets down! And tomorrow we find out how one gets up.");
+    talk("Bran", "Tomorrow?");
+    if ride.kept > 0 {
+        talk("Marn", "And there is ore in it! I pay you for that, a gold for a lump. Grell pays me two.");
+        give_gold(ride.kept);
+    }
+}
+
+// A lost fight ends beside the cart: nobody carries anybody up from here.
+fn wake_in_mine() {
+    heal_party();
+    trip.area = Area::Mine;
+    trip.x = 6;
+    trip.y = 9;
+    trip.dir = Dir::Right;
+    run(travel);
+    run(after_waking_in_mine);
+}
+
+fn after_waking_in_mine() {
+    talk("Marn", "Up! I dragged all of you back to the cart, by the feet. Half of your gold fell out on the way. I did look for it. A bit.");
+}
+
+// ---- What is there to look at ----
+
+fn half_a_sock() { say("A sock, half done, and hard as a board. Somebody was practising in secret."); }
+
+fn broken_cart() { say("The cart of the mine. The place where the brakes belong is very clean."); }
+
+fn names_on_timber() {
+    say("Eleven names, scratched into the timber, and a line below each for every shift. The lines end on the same day.");
+    talk("Marn", "That is my uncle. That is Pip, he owes me a hat. That one I do not know. Must be the one who works.");
+}
+
+fn dinner_box() { say("A tin box with somebody's dinner: a frozen egg, frozen bread, and a note. It says: Eat it while it is hot, love."); }
+
+fn frozen_lake() { say("It was the pump room. Through the ice one can see the pump, and a boot. Only a boot. You look twice."); }
+
+fn burst_barrel() { say("A barrel of water that has burst, and has not run out."); }
+
+// The iron box of a miner, with what they kept in it.
+@place(always, STRONGBOX, 0, -8, -16)
+fn strongbox(x: i16, y: i16, flag: Flag, item: Item) -> Entity {
+    let e = thing(STRONGBOX, is(flag) as u8, x >> 4, y >> 4, open_chest);
+    e.add(Chest { item: item, gold: 0, flag: flag });
+    e
+}
+
+// ---- The door of ice, and the valve ----
+
+// The door is two cells wide, and stands in the left one.
+@place(always, ICE_DOOR, 0, 0, -16)
+fn door_of_ice(x: i16, y: i16) -> Entity {
+    if is(Flag::ValveTurned) { return none; }
+    let right = spot((x >> 4) + 1, y >> 4, door_of_ice_shut);
+    right.add(Solid);
+    let e = thing(ICE_DOOR, 0, x >> 4, y >> 4, door_of_ice_shut);
+    e[At].x += 8;
+    e
+}
+
+fn door_of_ice_shut() {
+    say("A door, and in front of it, behind it and in it: ice. A pipe goes through the wall beside it, towards the west. It hums.");
+    if !has(Item::Bomb) { talk("Marn", "Follow the pipe. Somewhere there is a wheel. There is always a wheel."); return; }
+    talk("Lyra", "A Fire Jar?");
+    talk("Marn", "In a MINE? I like you. No. Follow the pipe, there will be a wheel.");
+}
+
+fn open_the_door() {
+    set(Flag::ValveTurned);
+    for (e: Entity, talk: Talk) {
+        if talk.what == door_of_ice_shut { e.despawn(); }
+    }
+}
+
+fn valve() {
+    if is(Flag::ValveTurned) { say("The red wheel. It turns quite easily, now that nobody minds."); return; }
+    say("A red wheel on a pipe. A sign: DO NOT TURN. G. Below it, in chalk: OR WHAT?");
+    if !ask("Turn it?") { talk("Marn", "Reading signs, are we? Take your time. I am only freezing."); return; }
+    if trial(Stat::Might, "Turn the red wheel") {
+        open_the_door();
+        say("It gives way with a sigh. Far away in the east something large goes crack, and then it drips.");
+        learn(city_points(20));
+    } else {
+        open_the_door();
+        say("It screams. The WHOLE MINE hears it. Then it turns, and in the east a door falls into pieces. And something here has woken up.");
+        battle(Group::Mine);
+    }
+}
+
+// ---- The Cold Engine ----
+
+fn cold_engine() {
+    if !is(Flag::BillRead) { read_the_bill(); }
+    if !ask("Go up to the engine?") { return; }
+    say("The window opens like an eye. Behind it there is nothing, and it is very cold, and it looks at you.");
+    if !boss(Group::Engine) { return; }
+    set(Flag::EngineBeaten);
+    after_the_engine();
+}
+
+fn read_the_bill() {
+    set(Flag::BillRead);
+    say("It breathes in. You wait for it to breathe out. It does not. On its foot is a sheet of paper, without a speck of frost on it.");
+    talk("Marn", "A bill. 'One engine, for cold. Sold to: G. Price:' And then there is no number. There is a sentence.");
+    say("'To be returned when no longer needed.'");
+    say("Marn reads it once more. For once she is not loud.");
+    talk("Marn", "Who sells a thing like that? That is not a price. That is a lesson.");
+}
+
+// To break it costs Oster half of its mine; to turn it down, somebody has to talk to Grell.
+fn after_the_engine() {
+    say("The ice on the pipes lets go, all at once, like applause. Behind the window a small blue light goes on turning.");
+    talk("Marn", "It holds up the wet galleries, that thing, Bolt says. Without cold they are full of water by the spring. With cold...");
+    talk("Lyra", "On one it only keeps the rock dry. On twelve it eats fingers. The wheel is right here.");
+    talk("Bran", "Then somebody has to see to it that it stays on one.");
+    if ask("Break it for good? (No turns it down to one)") {
+        set(Flag::EngineBroken);
+        say("Marn lifts Judith. She needs only one blow. It sounds like a very large plate.");
+        talk("Marn", "Half a mine, and nobody in it who cannot feel their feet. I can live with half.");
+    } else {
+        set(Flag::EngineLow);
+        say("The wheel goes from twelve to one. The light behind the window becomes as small as a pea, and almost friendly.");
+        talk("Marn", "And who tells Grell? Not me. I would do it with Judith.");
+    }
+    say("Then you hear it, far above: somebody is pulling on the rope of the lift. Somebody is singing.");
+    learn(city_points(80));
+    leave_the_mine();
+}
+
+// Up to the infirmary. Finn is not among the party yet, but sits there in his shirt.
+fn leave_the_mine() {
+    finn_returns();
+    heal_party();
+    party.size = SEATS - 1;
+    house = INFIRMARY;
+    warp(Area::House, 6, 9, Dir::Up);
+    run(finn_in_his_shirt);
+}

@@ -12,10 +12,12 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, GARDEN, GLAZED, HALL, HARBOUR, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import AURORA, BEASTS, COLD, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GLAZED, HALL, HARBOUR, LAND, MOTHS, NIGHT, PARCHMENT, PEAKS, PEOPLE, PIT, ROOM, SCALES, SKY, SLAG, STONE, TOWN, UI, WILDS, WOODS
 
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
+# The party with its guest.
+WITH_MARN = ["fighters_marn", *PARTY[1:]]
 
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {
@@ -28,7 +30,7 @@ STAGES = {
     "den": (["house", "heroes", "den_folk", "things", *SAVES], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things", *SAVES, "gate"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things", *SAVES], [HALL, ROOM]),
-    "menu": (["camp", "campers", "fire"], [NIGHT]),
+    "menu": (["camp", "campers", "campers_marn", "fire"], [NIGHT]),
     "deck": (["deck", "heroes", "den_folk", "foam"], [FROST, HARBOUR]),
     "atlas": (["atlas", "pins", "ring"], [PARCHMENT]),
     "title": (["title", "logo", "heroes"], [SKY]),
@@ -52,6 +54,13 @@ STAGES = {
         ["lamp_house", "beam", "heroes", "mirrors", "lamplighter", "orsola", "things", *SAVES], [GLAZED, GARDEN]),
     "roofs": (["roofs", "glass_moth", *PARTY], [GLAZED, MOTHS]),
     "roof of the lamp": (["roofs", "lamplighter_armed", *PARTY], [GLAZED]),
+    "slag road": (["slag_road", "heroes", "den_folk", "glimmer", "things"], [SLAG, FORGED]),
+    "oster": (["oster", "heroes", "oster_folk", "things"], [SLAG, FORGED]),
+    "house in oster": (["house", "heroes", "oster_hosts", "oster_folk", "infirmary", "chief", "bolts_cart", "things", *SAVES], [ROOM, LAND]),
+    "mine": (["mine", "heroes_marn", "ice_door", "valve", "strongbox", "glimmer", *SAVES], [PIT, GEARS]),
+    "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
+    "gallery": (["gallery", "rimer", *WITH_MARN], [PIT, COLD]),
+    "hall of the engine": (["engine_hall", "cold_engine_awake", *WITH_MARN], [PIT, COLD]),
 }
 
 LEVELS = np.array([0, 52, 87, 116, 144, 172, 206, 255])

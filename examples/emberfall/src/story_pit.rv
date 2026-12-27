@@ -1,0 +1,154 @@
+// The pit of Oster: Master Grell, who owns it, the house above it, where Red Marn takes the
+// seat of Finn, and the infirmary, where he gives away all that is warm.
+
+// ---- Master Grell ----
+
+fn grell() {
+    if is(Flag::OsterDone) {
+        talk("Grell", if is(Flag::EngineLow) { "On one. It stands on ONE. I have had the wheel welded, so that I do not get ideas at night." }
+            else { "Half a mine, and all of my people. I have done the sum three times, and it comes out worse and better every time." });
+    } else if is(Flag::EngineBeaten) {
+        settle_with_grell();
+    } else if is(Flag::MetGrell) {
+        talk("Grell", "You have your paper. Bolt is below the cart, in the pit house. And do not SCRATCH my engine!");
+    } else {
+        meet_grell();
+    }
+}
+
+fn meet_grell() {
+    say("A desk, a stove that shines, and a man in a coat with a collar. He is the only one in Oster who wears gloves.");
+    talk("Grell", "WHAT? Shut the door! Business? The pit is closed. Frozen, down to the last nail, on a night without a moon.");
+    talk("Lyra", "Pits do not freeze from below.");
+    talk("Grell", "This one has an engine. Bought it in the spring. It makes cold, and cold makes the rock hard, and hard rock does not fall on people. A BARGAIN!");
+    talk("Bran", "Who sold it to you?");
+    talk("Grell", "A gentleman with one white glove. Very polite. He did not even want money, he said that we would settle later.");
+    say("Nobody says anything. Somewhere a hammer falls.");
+    talk("Grell", "Turn it down, and I pay. Here is your paper. Bolt has the only cart that still runs.");
+    set(Flag::MetGrell);
+    learn(city_points(60));
+    aim("Take the cart down. It is in the house below the wheels.", Area::Oster);
+}
+
+// The end of the chapter. Whoever left the engine standing has to talk him into leaving it so.
+fn settle_with_grell() {
+    if is(Flag::EngineLow) {
+        talk("Grell", "On one? It has TWELVE! Do you know what it costs me if the rock is soft? I shall send somebody down to turn it up.");
+        if trial(Stat::Mind, "Do the sum for him") {
+            talk("Lyra", "Forty men who knit. One autumn. You have already paid for soft rock, Master Grell. You have paid for it eleven times over.");
+            say("He counts on his fingers. He has to take off a glove for it. Then he looks at his hand for a long time.");
+            talk("Grell", "...On one. For good. I sign it.");
+        } else {
+            say("The sum comes out wrong. It is very quiet for a moment. Then somebody sings, out in the street.");
+            say("It is Marn. Then it is Nan, then Stump, and then all of Oster. The song has forty verses, and Grell is in every one of them.");
+            talk("Grell", "ENOUGH! On one! For good! Only make them stop before the goat comes in!");
+        }
+    } else {
+        talk("Grell", "Broken? BROKEN? The deep galleries will be full of water by the spring. That is half of my mine!");
+        talk("Bran", "Yes.");
+        talk("Grell", "And eleven of my people walked past this window just now. On their own feet. One of them waved.");
+        say("He takes off his gloves and puts them on the desk, as if they belonged to somebody else.");
+        talk("Grell", "Half a mine, then. Give these to whoever is cold.");
+    }
+    set(Flag::OsterDone);
+    learn(city_points(100));
+    give_gold(150);
+    talk("Grell", "One thing. He left a card, your gentleman. 'If you need me: Low Harbour.' I do not think that I need him.");
+    aim("Oster is warm. The boat waits at the end of the Slag Road.", Area::SlagRoad);
+}
+
+// ---- The pit house ----
+
+@place(always, BOLTS_CART, 0, -8, -16)
+fn bolts_cart(x: i16, y: i16) -> Entity {
+    if house != PIT_HOUSE { return none; }
+    thing(BOLTS_CART, 0, x >> 4, y >> 4, bolts_boots)
+}
+
+fn bolts_boots() {
+    if is(Flag::OsterDone) {
+        say("Two boots stick out from below the cart. A voice: The brakes are in! Both of them! Do you want to try? Why does nobody want to try?");
+    } else if is(Flag::EngineBeaten) {
+        say("Two boots stick out from below the cart. Now and then one of them taps to a song.");
+    } else if is(Flag::MetGrell) {
+        say("Two boots stick out from below the cart. A voice: Paper? Put it on the pile! Three can go, the lady over there has the first seat!");
+    } else {
+        say("Two boots stick out from below a cart. A voice: Nobody goes down without a paper from Grell! It is the house in the west!");
+    }
+}
+
+fn lift() { say("Behind the barrels is the shaft of the lift. The rope is a rod of ice, as thick as an arm. If one flicks it, it sings an A."); }
+
+// Red Marn waits beside the cart. She is at home here, and in a hurry.
+fn marn_at_the_pit() {
+    talk("Marn", "YOU? The ones with the notebook! Ha! Does it say in there that I squeaked?");
+    talk("Bran", "It says so. I did not say that I would read it to anybody.");
+    talk("Marn", "Bolt is my cousin. Half of the ones in the infirmary are my cousins. I am going down, and I am going NOW. The cart takes three.");
+    if is(Flag::RentByUs) {
+        talk("Marn", "And who told you to pay my rent? Eleven winters I was saving up my excuses!");
+    }
+    talk("Finn", "Then I stay here. Eleven people sit over there without a coat. I have a coat.");
+    talk("Lyra", "You have ONE coat, Finn.");
+    talk("Finn", "I can count. You two are better at breaking things. Bring me back something to eat.");
+    let finn = follower(GUEST_SEAT);
+    finn.remove(Follows);
+    walk(finn, Dir::Down, 1);
+    play(DOOR);
+    vanish(finn);
+    if !ask("Take Marn along?") { talk("Marn", "That was not a question. I was being polite."); }
+    marn_joins();
+    ask("Is this Marn? (She does not roll again)");
+    close(LEFT, 0, 32, 19);
+    talk("Lyra", "That one was a two. I saw it.");
+    talk("Marn", "It WAS. Get in!");
+    set(Flag::MarnRides);
+    aim("Find the engine in the mine, and turn it off.", Area::Mine);
+    ride_the_cart();
+    warp(Area::Mine, 6, 9, Dir::Right);
+}
+
+// Whoever walks behind the leader on this seat.
+fn follower(seat: i16) -> Entity {
+    let mut found = none;
+    for (e: Entity, follows: Follows) {
+        if follows.seat == seat { found = e; }
+    }
+    found
+}
+
+// ---- The infirmary ----
+
+fn infirmary_beds() {
+    if is(Flag::EngineBeaten) { say("The bed is made. On it somebody has left half a loaf of bread, and a very rude drawing of a goat."); }
+    else { say("One bed for eleven miners. They take turns. The others sit along the wall, as grey as their blankets. They do not shiver, that is the bad part."); }
+}
+
+fn miner_in_bed() {
+    if is(Flag::EngineBeaten) { talk("Miner", "He gave me his gloves, that lad. His GLOVES. In Oster! I have two girls, and he may pick."); }
+    else { talk("Miner", "Come closer, I cannot shout yet. It bit us down there. First the light went blue, and then it did not matter to us any more."); }
+}
+
+// After the engine: it is warm, and Finn has nothing left.
+fn finn_in_his_shirt() {
+    person(INFIRMARY_FOLK, 0, 8, 8, Dir::Left, none);
+    say("Finn sits on the floor among the miners. He has no coat, no hood and no gloves. His lips are blue, and he is telling a story about a deer.");
+    say("Eleven miners listen to him. One of them wears a green hood. Two share a coat. One has a glove on each ear.");
+    talk("Finn", "You are back! Is it warm? They say that it is warm. I cannot quite tell yet.");
+    talk("Lyra", "You idiot. You absolute...");
+    say("She puts her own hat on his head. It is much too large, and nobody laughs.");
+    talk("Miner", "Here is your coat, lad. We have been through the pockets. There was a biscuit. There WAS.");
+    talk("Miner", "And the gloves. Magpie won them from me, and lost them again. They have seen more of Oster than you have.");
+    say("They dress him like a snowman. He comes out of it with everything he had, and with a scarf that was never his.");
+    talk("Bran", "Shall I write that down?");
+    talk("Finn", "What for?");
+    fade_out();
+    party.size = SEATS;
+    warp(Area::Oster, OSTER_DOOR_X[INFIRMARY - OSTER_HOUSES], OSTER_DOOR_Y[INFIRMARY - OSTER_HOUSES], Dir::Down);
+    run(marn_goes_home);
+}
+
+fn marn_goes_home() {
+    say("All of Oster is in the street, and all of them shout. For the first time since the autumn they have to.");
+    say("Marn stands at the corner with a bag of small coins. She counts them, and swears, and counts them again.");
+    aim("Tell Master Grell what has become of his engine.", Area::Oster);
+}

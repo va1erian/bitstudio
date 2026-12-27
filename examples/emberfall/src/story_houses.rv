@@ -2,7 +2,7 @@
 
 // All houses look alike inside. This is the door the party came through: that of the
 // elder, the inn, the shop, the ranger, the dice den and the smith, and from
-// `HAVEN_HOUSES` on those of Haven, in `story_haven.rv`.
+// `HAVEN_HOUSES` on those of Haven, in `story_haven.rv`, and from `OSTER_HOUSES` on those of Oster.
 let mut house: i16 = 0;
 // From this one on the people are those of `DEN_FOLK`.
 let DEN_HOUSES: i16 = 4;
@@ -27,7 +27,9 @@ fn go_inside(which: i16) {
 
 fn go_outside() {
     play(DOOR);
-    if house >= HAVEN_HOUSES {
+    if house >= OSTER_HOUSES {
+        run(back_to_oster);
+    } else if house >= HAVEN_HOUSES {
         run(back_to_haven);
     } else {
         warp(Area::Village, HOUSE_X[house], HOUSE_Y[house], Dir::Down);
@@ -67,6 +69,8 @@ fn innkeeper() {
 
 // Where a lost fight ends.
 fn wake_up() {
+    if guest_here { wake_in_mine(); return; }
+    if in_oster() { wake_in_oster(); return; }
     if in_brightholm() { wake_in_brightholm(); return; }
     house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
     heal_party();

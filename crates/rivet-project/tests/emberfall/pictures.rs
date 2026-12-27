@@ -122,6 +122,8 @@ fn the_consoles_draw_the_same_areas() {
         ("Watchtower", 20, 10),
         ("Brightholm", 19, 28),
         ("GlassRoad", 16, 20),
+        ("SlagRoad", 16, 15),
+        ("Oster", 19, 18),
         // Where no sky shows: each console has its own steps between the colours of that.
         ("LampHouse", 8, 66),
         ("Deck", 11, 10),
@@ -133,6 +135,7 @@ fn the_consoles_draw_the_same_areas() {
             "Village" | "Haven" | "EastRoad" | "Landing" | "LandingLow" | "Watchtower"
             | "Brightholm" | "GlassRoad" | "Deck" => String::new(),
             "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            "SlagRoad" | "Oster" => String::new(),
             "LampHouse" => format!(
                 "{crystal} thing(THINGS, 0, 10, {y}, none);
                 person(HEROES, 2, 11, {y}, Dir::Down, none);"
