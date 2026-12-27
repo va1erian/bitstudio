@@ -113,15 +113,15 @@ fn the_probe_logs_as_many_flags_as_there_are() {
             party.size = 2;
             ready(0);
             ready(1);
-            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 159; }
+            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 191; }
             enter_area(Area::Village, 21, 17, Dir::Up);
             lights_on();
         }
         fn first_opening() {";
     let mut bot = probed(main_file().replace("fn opening() {", opening));
     bot.go_on();
-    for flag in 0..160 {
-        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");
+    for flag in 0..192 {
+        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 191, "flag {flag}");
     }
 }
 
