@@ -22,7 +22,7 @@ const PLANK: Place = Place(Area::LowHarbour, 13, 4);
 /// strikes, and never heals. The test of the balance plays the fight as people do.
 fn in_chapter(opening: &str) -> Bot {
     chapter(&format!(
-        "for i in 0..3 {{ hero.xp[i] = 13000; hero.weapon[i] = Item::Sabre; hero.armor[i] = Item::PilotCoat; }}
+        "for i in 0..3 {{ hero.xp[i] = 26000; hero.weapon[i] = Item::Sabre; hero.armor[i] = Item::PilotCoat; }}
         set(Flag::HasBoat); set(Flag::SeenFrostmark); chapter = 5; party.gold = 700; {opening}"
     ))
 }

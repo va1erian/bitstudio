@@ -65,8 +65,8 @@ while she can; whoever is below 45% gets Mend or one of five Tonics; Bran guards
 blow cannot be stopped. Stats begin at 10 or 11.
 
 **In a whole run** nobody begins with full health. A bot that plays sensibly, in 24 runs with 12 for each
-city first, never loses against Red Marn, the wyrm or the Lamplighter. It loses at least once against
-the Cold Engine in 2 runs, the Harbourmaster in 12 and Mister Vail in 6. The wyrm took 10 of 24
+city first, never loses against the wyrm. It loses at least once against Red Marn, the Lamplighter
+and the Cold Engine in 1 or 2 runs each, the Harbourmaster in 7 and Mister Vail in 4. The wyrm took 10 of 24
 before there was a warm wall to rest at in its cave: its numbers were fair, but the party came to it
 with half its health.
 
