@@ -48,6 +48,17 @@ door and tells the seconds it took.
 | Kites | they rise with somebody on them, and sink without | `rides.rv` |
 | The shaft | a room of four screens, one above the other | `tall.rv` |
 | Lamps | it gets dark unless the hook is in one | `lamps.rv` |
+| Crates | what the hook is in comes along, and a handle lifts a gate | `blocks.rv`, `kinds.rv` |
+| The tide | a buoy calls the sea for twelve seconds, and in it one jumps twice as high | `tide.rv` |
+| The snare | a drill trips over a tight line | `walkers.rv` |
+| Rotten beams | they hold for a second | `kinds.rv` |
+| The drum | each corner that the cable comes off again lifts the gate | `drum.rv` |
+| Counterweights | one goes down, the other goes up | `kinds.rv` |
+| The short cable | half of it, until the second beacon | `rooms.rv` |
+| Loose roofs | they rise with whoever steps on them | `kinds.rv` |
+| The pull | dust rises, and then everything weighs half for a while | `air.rv` |
+| Thin air | one weighs less with each beacon | `air.rv` |
+| The race | against Splice, who is as fast as one can run | `race.rv` |
 
 They are tried by people for the questions in [the plan](design/production.md#to-be-tried-first), and
 `crates/rivet-project/tests/tether_rooms.rs` goes through each on every machine.

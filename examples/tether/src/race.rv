@@ -1,0 +1,68 @@
+// The race: Splice takes the lower way and never stops. It is as fast as one can run, and
+// slower than one can swing.
+
+let PACE: fix = RUN;
+let HOPS: fix = -4.4;
+
+struct Race {
+    on: bool = false,
+    x: fix = 0.0,
+    y: fix = 0.0,
+    dy: fix = 0.0,
+    // Where the door is.
+    end: i16 = 0,
+}
+let mut race = Race {};
+
+// Where Splice begins, and how far it is to the door.
+@place(always, SPLICE, 0, -16, -28)
+fn rival(x: i16, y: i16, far: i16 = 1600) {
+    race.on = true;
+    race.x = x as fix;
+    race.y = y as fix;
+    race.end = x + far;
+}
+
+fn begin_race() {
+    race.x = home.x as fix;
+    race.y = home.y as fix;
+    race.dy = 0.0;
+}
+
+// It sees a pit or a wall a step ahead, and jumps.
+fn move_rival() {
+    let x = race.x as i16;
+    let y = race.y as i16;
+    let ground = ground_below(x, y);
+    race.x += PACE;
+    if ground && race.dy >= 0.0 {
+        race.y = (y & -16) as fix;
+        race.dy = if !ground_below(x + 12, y) || blocked(x + 14, y - 8) { HOPS } else { 0.0 };
+    } else {
+        race.dy += GRAVITY;
+    }
+    race.y += race.dy;
+    if race.x >= race.end as fix { lose_race(); }
+}
+
+fn ground_below(x: i16, y: i16) -> bool { ground_at(x, y) >= GOAL_FROM }
+
+fn lose_race() {
+    if game.mode != Mode::Play { return; }
+    say(HURT);
+    enter(Mode::Fallen);
+    run(race_again);
+}
+
+fn race_again() {
+    let x = (view.x >> 3) + screen.width / 16;
+    front.text(x - 8, (view.y >> 3) + 11, "SPLICE WAS FIRST");
+    wait(70);
+    dim();
+    go_on();
+    enter(Mode::Play);
+    wait(4);
+    screen.fade(15);
+}
+
+fn show_rival() { screen.draw(SPLICE, 0, race.x as i16 - 16 - view.x, race.y as i16 - 28 - view.y, 0); }

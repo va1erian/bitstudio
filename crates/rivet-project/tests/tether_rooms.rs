@@ -3,6 +3,7 @@
 #[path = "tether/seen.rs"]
 mod seen;
 
+use std::ops::Range;
 use std::path::Path;
 
 use rivet_machine::script::Script;
@@ -13,7 +14,7 @@ use seen::{letters, wait_for};
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tether");
 /// Buttons for each room, in the order of `ROOMS` in `src/rooms.rv`. The first frame is the
 /// first in which the room is seen.
-const RUNS: [&str; 8] = [
+const RUNS: [&str; 19] = [
     include_str!("tether/rooms/weight.keys"),
     include_str!("tether/rooms/last.keys"),
     include_str!("tether/rooms/hands.keys"),
@@ -22,9 +23,22 @@ const RUNS: [&str; 8] = [
     include_str!("tether/rooms/kites.keys"),
     include_str!("tether/rooms/shaft.keys"),
     include_str!("tether/rooms/lamps.keys"),
+    include_str!("tether/rooms/crates.keys"),
+    include_str!("tether/rooms/tide.keys"),
+    include_str!("tether/rooms/snare.keys"),
+    include_str!("tether/rooms/rotten.keys"),
+    include_str!("tether/rooms/drum.keys"),
+    include_str!("tether/rooms/scales.keys"),
+    include_str!("tether/rooms/short.keys"),
+    include_str!("tether/rooms/roofs.keys"),
+    include_str!("tether/rooms/pull.keys"),
+    include_str!("tether/rooms/thin.keys"),
+    include_str!("tether/rooms/race.keys"),
 ];
 /// Until the moon is out of sight, which takes the longest after the last button.
 const AFTER: u32 = 260;
+/// The rooms are gone through in two halves, side by side: those before this one, and the rest.
+const HALF: usize = 8;
 
 fn press(machine: &mut dyn Machine, button: Button) {
     let mut pad = Pad(0);
@@ -79,21 +93,27 @@ fn does_room(machine: &mut dyn Machine, name: &str, run: &str) {
     );
 }
 
-/// All rooms, one after the other. The way through one only works out if no frame is late.
-fn does_every_room(target: Target) {
+/// Goes to a room of the list, counting from 0, and in.
+fn choose(machine: &mut dyn Machine, room: usize) {
+    open_list(machine);
+    for _ in 0..room {
+        press(machine, Button::Down);
+    }
+    go_in(machine);
+}
+
+/// Some rooms, one after the other. The way through one only works out if no frame is late.
+fn does_rooms(target: Target, rooms: Range<usize>) {
     let mut machine = load(target);
     let machine = machine.as_mut();
-    open_list(machine);
-    for (room, run) in RUNS.iter().enumerate() {
-        if room > 0 {
+    choose(machine, rooms.start);
+    for room in rooms.clone() {
+        if room > rooms.start {
             press(machine, Button::Down);
+            go_in(machine);
         }
-        go_in(machine);
-        does_room(
-            machine,
-            &format!("{}, room {}", target.title(), room + 1),
-            run,
-        );
+        let name = format!("{}, room {}", target.title(), room + 1);
+        does_room(machine, &name, RUNS[room]);
         press(machine, Button::A);
         wait_for(machine, true);
         wait_for(machine, false);
@@ -101,16 +121,11 @@ fn does_every_room(target: Target) {
 }
 
 /// Buttons without a plan break no rule that the virtual machine checks, in any room.
-#[test]
-fn any_buttons_are_fine_in_the_rooms() {
+fn plays_without_a_plan(rooms: Range<usize>) {
     let mut chance: u32 = 0x2545_F491;
-    for room in 0..RUNS.len() {
+    for room in rooms {
         let mut machine = load(Target::Pc);
-        open_list(machine.as_mut());
-        for _ in 0..room {
-            press(machine.as_mut(), Button::Down);
-        }
-        go_in(machine.as_mut());
+        choose(machine.as_mut(), room);
         let mut pad = Pad(0);
         for frame in 0..3600 {
             if frame % 12 == 0 {
@@ -132,16 +147,41 @@ fn any_buttons_are_fine_in_the_rooms() {
 }
 
 #[test]
-fn every_room_can_be_done_on_the_pc() {
-    does_every_room(Target::Pc);
+fn any_buttons_are_fine_in_the_first_rooms() {
+    plays_without_a_plan(0..HALF);
 }
 
 #[test]
-fn every_room_can_be_done_on_the_mega_drive() {
-    does_every_room(Target::MegaDrive);
+fn the_first_rooms_can_be_done_on_the_pc() {
+    does_rooms(Target::Pc, 0..HALF);
 }
 
 #[test]
-fn every_room_can_be_done_on_the_super_nintendo() {
-    does_every_room(Target::Snes);
+fn the_first_rooms_can_be_done_on_the_mega_drive() {
+    does_rooms(Target::MegaDrive, 0..HALF);
+}
+
+#[test]
+fn the_first_rooms_can_be_done_on_the_super_nintendo() {
+    does_rooms(Target::Snes, 0..HALF);
+}
+
+#[test]
+fn any_buttons_are_fine_in_the_other_rooms() {
+    plays_without_a_plan(HALF..RUNS.len());
+}
+
+#[test]
+fn the_other_rooms_can_be_done_on_the_pc() {
+    does_rooms(Target::Pc, HALF..RUNS.len());
+}
+
+#[test]
+fn the_other_rooms_can_be_done_on_the_mega_drive() {
+    does_rooms(Target::MegaDrive, HALF..RUNS.len());
+}
+
+#[test]
+fn the_other_rooms_can_be_done_on_the_super_nintendo() {
+    does_rooms(Target::Snes, HALF..RUNS.len());
 }

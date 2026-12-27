@@ -4,7 +4,7 @@
 // They are no entities, which are made anew when they come back into sight: where one of
 // these is has to be remembered.
 
-enum RideKind { Trolley, Kite, Lamp, Ring }
+enum RideKind { Trolley, Kite, Lamp, Ring, Block, Buoy }
 
 let MOST_RIDES: u8 = 16;
 // What `cable.ride` is while the hook is in the ground.
@@ -63,11 +63,18 @@ fn ring(x: i16, y: i16, falls: u8 = 0) {
 fn catch_ride() -> bool {
     let x = cable.x as i16;
     let y = cable.y as i16;
+    if blocks > 0 && catch_block(x, y) { return true; }
     for i in 0..rides {
+        if blocks > 0 && i == block_hold { continue; }
         let its_x = ride_x[i] as i16;
         if (its_x - x).abs() > CATCH { continue; }
         let its_y = ride_y[i] as i16;
         if (its_y - y).abs() > CATCH { continue; }
+        if ride_kind[i] == RideKind::Buoy {
+            call_sea();
+            cable.hook = Hook::Returns;
+            return true;
+        }
         grip(its_x, its_y);
         if cable.hook == Hook::Holds { cable.ride = i; }
         return true;
@@ -85,6 +92,8 @@ fn move_rides() {
                 ride_x[i] = ride_home[i] as fix + moon.x;
                 ride_y[i] = ride_far[i] as fix + moon.y;
             }
+            RideKind::Block => ride_block(),
+            RideKind::Buoy => float_buoy(i),
             RideKind::Lamp => {}
         }
         if held { carry(i); }
@@ -131,7 +140,11 @@ fn carry(i: u8) {
         RideKind::Trolley => cable.dx = ride_speed[i],
         RideKind::Kite => cable.dy = ride_speed[i],
         RideKind::Ring => cable.dx = moon.dx,
-        RideKind::Lamp => {}
+        RideKind::Block => {
+            cable.dx = block_dx[touched.hook];
+            cable.dy = block_dy[touched.hook];
+        }
+        RideKind::Lamp | RideKind::Buoy => {}
     }
     cable.x = ride_x[i];
     cable.y = ride_y[i];
@@ -154,14 +167,20 @@ fn check_ride() {
 
 fn show_rides() {
     for i in 0..rides {
+        if ride_kind[i] == RideKind::Block { continue; }
         let x = ride_x[i] as i16 - view.x - 8;
         let y = ride_y[i] as i16 - view.y - 8;
         if x < -16 || x > screen.width || y < -16 || y > screen.height { continue; }
+        if ride_kind[i] == RideKind::Buoy {
+            screen.draw(MORE, 6, x, y, 0);
+            continue;
+        }
         let look: u8 = match ride_kind[i] {
             RideKind::Trolley => 0,
             RideKind::Kite => 1,
             RideKind::Lamp => if cable.ride == i { 3 } else { 2 },
             RideKind::Ring => if moon.glows { 7 } else { 4 },
+            RideKind::Block | RideKind::Buoy => 0,
         };
         screen.draw(PARTS, look, x, y, 0);
     }

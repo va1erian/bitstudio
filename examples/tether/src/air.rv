@@ -1,9 +1,43 @@
-// What pulls at the robot, which is another in each room.
+// What pulls at the robot, which is another in each room, and may change on the way.
+
+// The pull of the moon: after a beacon it is announced for so many frames by dust that
+// rises, then everything weighs half, and then it is over for a while.
+let TOLD: u16 = 120;
+let PULLED: u16 = 480;
+let AGAIN: u16 = 660;
+// What everything weighs after each beacon of a room with thin air.
+let THIN: [fix; 4] = [0.22, 0.165, 0.11, 0.075];
+
+enum Sky { Still, Pull, Thin }
 
 struct Air {
     // What everything falls by, in a frame.
     weight: fix = GRAVITY,
     // Where the wind pushes whoever is in the air.
     wind: fix = 0.0,
+    sky: Sky = Sky::Still,
+    // Frames since the pull was last announced, and at which beacon.
+    time: u16 = 0,
+    beacon: u8 = 0,
+    // How far the dust has risen.
+    dust: fix = 0.0,
 }
 let mut air = Air {};
+
+fn move_air() {
+    match air.sky {
+        Sky::Still => {}
+        Sky::Thin => air.weight = THIN[game.beacon.min(3)],
+        Sky::Pull => pull_all(),
+    }
+}
+
+fn pull_all() {
+    air.time += 1;
+    if air.time == AGAIN || air.beacon != game.beacon { air.time = 0; }
+    air.beacon = game.beacon;
+    let pulls = air.time >= TOLD && air.time < PULLED;
+    air.weight = if pulls { GRAVITY * 0.5 } else { GRAVITY };
+    air.dust += if pulls { 1.5 } else if air.time < TOLD { 0.5 } else { 0.0 };
+    if air.dust >= 256.0 { air.dust -= 256.0; }
+}
