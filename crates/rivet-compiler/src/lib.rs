@@ -14,10 +14,13 @@ mod debug;
 mod declared;
 mod fold;
 mod functions;
+mod growing;
 mod imported;
 mod inline;
 mod instruments;
+mod levels;
 mod limits;
+mod lines;
 mod listing;
 mod lower;
 mod maps;
@@ -105,6 +108,7 @@ prelude!(
     "entities.rv",
     "sprites.rv",
     "things.rv",
+    "look.rv",
     "pads.rv",
     "frames.rv",
     "scripts.rv",
@@ -127,6 +131,10 @@ prelude!(
     "space/frames.rv",
     "space/vectors.rv",
     "space/meshes.rv",
+    "space/levels.rv",
+    "things.rv",
+    "space/look.rv",
+    "space/touch.rv",
     "scripts.rv",
     "texts.rv",
     "space/screen.rv",

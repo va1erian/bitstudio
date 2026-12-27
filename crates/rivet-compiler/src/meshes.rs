@@ -4,11 +4,9 @@
 
 use rivet_mir::space::{MAX_COUNT, Mesh, Texture};
 use rivet_space::{Frame, Skin};
-use rivet_syntax::ast::Name;
 
 use crate::Files;
-use crate::assets;
-use crate::context::{Checked, Context, Symbol};
+use crate::context::{Context, Symbol};
 use crate::declared::Declared;
 use crate::imported;
 use crate::types::Type;
@@ -22,6 +20,8 @@ pub struct Meshes {
     pub frames: Vec<u16>,
     /// The file of each texture, for the meshes that share it.
     paths: Vec<String>,
+    /// The files of meshes, and which one is in each if it has no problem.
+    files: Vec<(String, Option<usize>)>,
 }
 
 impl Meshes {
@@ -29,13 +29,11 @@ impl Meshes {
     /// problem.
     pub fn declare<'a>(&mut self, cx: &mut Context<'a>, files: &dyn Files, asset: Declared<'a>) {
         let _ = asset.typed(cx, Type::Mesh);
-        let number = self.meshes.len();
-        if let Ok(path) = asset.file(cx)
-            && let Ok(mesh) = self.load(cx, files, &path)
-        {
-            self.meshes.push(mesh);
-            self.frames.push(0);
-        }
+        let loaded = asset.file(cx).and_then(|path| {
+            let loaded = self.load(files, &path.text);
+            loaded.or_else(|message| cx.error(path.span, message))
+        });
+        let number = loaded.ok().flatten().unwrap_or_default();
         cx.declare(
             &asset.variable.name,
             Symbol::number(Type::Mesh, number as i32),
@@ -102,20 +100,35 @@ impl Meshes {
         corners.map(board).collect()
     }
 
-    fn load(&mut self, cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Mesh> {
-        if self.meshes.len() == MAX_COUNT {
-            return cx.error(path.span, too_many());
+    /// The number of the mesh in a file, which is loaded once however many levels have it.
+    /// Nothing for one whose problem was given to somebody else already.
+    pub fn load(&mut self, files: &dyn Files, path: &str) -> Result<Option<usize>, String> {
+        if let Some((_, known)) = self.files.iter().find(|(known, _)| known == path) {
+            return Ok(*known);
         }
-        let bytes = assets::read(cx, files, path)?;
+        let mesh = self.read(files, path);
+        let number = mesh.is_ok().then_some(self.meshes.len());
+        self.files.push((path.to_owned(), number));
+        self.meshes.push(mesh?);
+        self.frames.push(0);
+        Ok(number)
+    }
+
+    fn read(&mut self, files: &dyn Files, path: &str) -> Result<Mesh, String> {
+        if self.meshes.len() == MAX_COUNT {
+            return Err(too_many());
+        }
+        let bytes = files.read(path);
+        let bytes = bytes.map_err(|reason| format!("cannot read `{path}`: {reason}"))?;
         let text = String::from_utf8_lossy(&bytes);
-        let wrong = |problem: rivet_space::Error| format!("`{}`, {problem}", path.text);
-        let mesh = if imported::is_obj(&path.text) {
+        let wrong = |problem: rivet_space::Error| format!("`{path}`, {problem}");
+        let mesh = if imported::is_obj(path) {
             let size = |picture: &str| self.texture(files, picture).map(|skin| skin.size);
-            imported::mesh(files, &path.text, &text, size)
+            imported::mesh(files, path, &text, size)
         } else {
             rivet_space::Mesh::parse(&text)
         };
-        let mesh = mesh.or_else(|e| cx.error(path.span, wrong(e)))?;
+        let mesh = mesh.map_err(wrong)?;
         let mut skins = Vec::new();
         for texture in &mesh.textures {
             let skin = self.texture(files, &texture.path);
@@ -123,10 +136,9 @@ impl Meshes {
                 line: texture.line,
                 message,
             });
-            skins.push(skin.or_else(|e| cx.error(path.span, wrong(e)))?);
+            skins.push(skin.map_err(wrong)?);
         }
-        mesh.build(&skins)
-            .or_else(|e| cx.error(path.span, wrong(e)))
+        mesh.build(&skins).map_err(wrong)
     }
 
     /// The texture in a file, which is loaded once however many meshes have it.

@@ -246,7 +246,7 @@ impl Parser<'_> {
         if look.is_empty() && placed.life.is_none() {
             self.report(span, "leave out the `()`: write `@place`".into());
         } else if look.len() > 4 {
-            let message = "`@place` takes a life, an image, a frame, x and y, and no more";
+            let message = "`@place` takes a life and at most four values, which say how it looks";
             self.report(span, message.into());
         }
         placed.look = Some(look).filter(|look| !look.is_empty());

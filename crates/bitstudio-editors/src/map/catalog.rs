@@ -133,15 +133,19 @@ impl Catalog {
 
     /// When `thing` is there.
     pub fn life(&self, thing: &Thing) -> Life {
-        let usual = || self.kind(&thing.kind).map_or(Life::Near, |kind| kind.life);
-        thing.life.unwrap_or_else(usual)
+        let usual = || {
+            self.kind(&thing.spec.kind)
+                .map_or(Life::Near, |kind| kind.life)
+        };
+        thing.spec.life.unwrap_or_else(usual)
     }
 
     /// What the kind of `thing` says that it looks like. `None` if it says
     /// nothing, or something only a running program knows.
     pub fn sprite(&self, thing: &Thing) -> Option<Sprite> {
-        let kind = self.kind(&thing.kind)?;
+        let kind = self.kind(&thing.spec.kind)?;
         let own: Vec<(&str, Expr)> = thing
+            .spec
             .values
             .iter()
             .filter_map(|(name, value)| {
@@ -316,7 +320,7 @@ mod tests {
         let mut thing = Thing::new("foe", 5, 5);
         assert_eq!(catalog.life(&thing), Life::Always);
         assert_eq!(catalog.sprite(&thing), None, "who is not known");
-        assert!(thing.set_value("who", Some("Mood::Angry")));
+        assert!(thing.spec.set_value("who", Some("Mood::Angry")));
         let wanted = Sprite {
             path: "gfx/foe.png".into(),
             size: (16, 32),
@@ -327,9 +331,9 @@ mod tests {
         assert_eq!(catalog.sprite(&Thing::new("bell", 0, 0)), None);
         assert_eq!(catalog.sprite(&Thing::new("nobody", 0, 0)), None);
         let mut car = Thing::new("car", 0, 0);
-        car.set_value("n", Some("1"));
+        car.spec.set_value("n", Some("1"));
         assert_eq!(catalog.sprite(&car).unwrap().path, "car.png");
-        car.set_value("n", Some("2"));
+        car.spec.set_value("n", Some("2"));
         assert_eq!(catalog.sprite(&car), None);
     }
 

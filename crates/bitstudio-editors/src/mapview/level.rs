@@ -120,20 +120,20 @@ impl Level {
 
     /// The kind of `thing`, if the program has it.
     pub(super) fn kind_of(&self, thing: &Thing) -> Option<&Kind> {
-        self.catalog.kind(&thing.kind)
+        self.catalog.kind(&thing.spec.kind)
     }
 
     /// Why the program would refuse `thing`, as far as that can be told here.
     pub(super) fn problem(&self, thing: &Thing) -> Option<String> {
         let Some(kind) = self.kind_of(thing) else {
-            return Some(format!("The code has no thing `{}`", thing.kind));
+            return Some(format!("The code has no thing `{}`", thing.spec.kind));
         };
         for value in &kind.values {
-            if value.usual.is_none() && thing.value(&value.name).is_none() {
+            if value.usual.is_none() && thing.spec.value(&value.name).is_none() {
                 return Some(format!("`{}` needs a value", value.name));
             }
         }
-        for (name, value) in &thing.values {
+        for (name, value) in &thing.spec.values {
             if !kind.values.iter().any(|known| known.name == *name) {
                 return Some(format!("`{}` has no value `{name}`", kind.name));
             }
@@ -183,7 +183,9 @@ impl State {
     /// Places things of the kind at `index` of the catalog from now on.
     pub(super) fn choose_kind(&mut self, index: usize) {
         if let Some(kind) = self.level.catalog.kinds().get(index) {
-            let same = self.target().is_some_and(|thing| thing.kind == kind.name);
+            let same = self
+                .target()
+                .is_some_and(|thing| thing.spec.kind == kind.name);
             if !same {
                 self.level.placing.next = Some(Thing::new(kind.name.as_str(), 0, 0));
                 self.level.placing.select(None);

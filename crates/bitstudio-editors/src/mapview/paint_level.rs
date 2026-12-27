@@ -141,7 +141,7 @@ pub(super) fn overlay(canvas: &mut dyn Canvas, origin: Origin, state: &State, th
             highlight(canvas, origin.rect(bounds), theme);
         }
         if pointed || state.level.sprite(one).is_none() {
-            name(canvas, origin.rect(bounds), &one.kind, theme);
+            name(canvas, origin.rect(bounds), &one.spec.kind, theme);
         }
     }
 }

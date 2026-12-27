@@ -7,7 +7,7 @@ use crate::context::{Checked, Context};
 use crate::types::Type;
 
 /// The calls that declare an asset, and may stand nowhere else.
-pub const CONSTRUCTORS: [&str; 6] = ["image", "tiles", "map", "stage", "mesh", "texture"];
+pub const CONSTRUCTORS: [&str; 7] = ["image", "tiles", "map", "stage", "mesh", "texture", "level"];
 
 /// An asset as it is written.
 #[derive(Clone, Copy)]
@@ -84,7 +84,7 @@ impl<'a> Declared<'a> {
         }
     }
 
-    /// The path of `tiles(path)`, `map(path)` or `mesh(path)`.
+    /// The path of `tiles(path)`, `map(path)`, `mesh(path)` or `level(path)`.
     pub fn file(&self, cx: &mut Context<'a>) -> Checked<Name> {
         let [path] = self.args else {
             let name = &self.constructor.text;

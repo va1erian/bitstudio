@@ -2,7 +2,7 @@
 
 use rivet_mir::space::{self, UNIT};
 
-use crate::mesh::WHITE;
+use crate::text::WHITE;
 use crate::{Corner, Face, Mesh, Point, Skin};
 
 /// How high a board is in its mesh, in units.

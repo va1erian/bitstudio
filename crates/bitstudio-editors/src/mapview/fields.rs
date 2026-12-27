@@ -193,7 +193,7 @@ impl<M: 'static> MapView<M> {
             ThingMsg::Place => self.apply_place(state),
             ThingMsg::Life(index) => {
                 let life = index.checked_sub(1).and_then(|i| Life::ALL.get(i).copied());
-                state.change_target(None, |thing| thing.life = life);
+                state.change_target(None, |thing| thing.spec.life = life);
                 state.touch_level();
             }
             ThingMsg::Value(index) => {
@@ -331,11 +331,11 @@ impl<M: 'static> MapView<M> {
         };
         let things = &state.editor.document.map().things;
         let rows = state.level.catalog.kinds().iter().map(|kind| {
-            let placed = things.iter().filter(|thing| thing.kind == kind.name);
+            let placed = things.iter().filter(|thing| thing.spec.kind == kind.name);
             vec![kind.name.clone(), placed.count().to_string()]
         });
         kinds.refresh_model(rows.collect::<Vec<Vec<String>>>());
-        let target = state.target().map(|thing| thing.kind.as_str());
+        let target = state.target().map(|thing| thing.spec.kind.as_str());
         let mut names = state.level.catalog.kinds().iter();
         kinds.select(names.position(|kind| Some(kind.name.as_str()) == target));
     }
@@ -348,8 +348,8 @@ impl<M: 'static> MapView<M> {
         let target = state.target();
         if let Some(title) = handles.title.try_get() {
             title.set_text(&match target {
-                Some(thing) if chosen => format!("The chosen {}", thing.kind),
-                Some(thing) => format!("The next {}: click to place it", thing.kind),
+                Some(thing) if chosen => format!("The chosen {}", thing.spec.kind),
+                Some(thing) => format!("The next {}: click to place it", thing.spec.kind),
                 None => "No function in the code has `@place`".to_string(),
             });
         }
@@ -363,7 +363,7 @@ impl<M: 'static> MapView<M> {
             }
         }
         if let Some(life) = handles.life.try_get() {
-            let own = target.and_then(|thing| thing.life);
+            let own = target.and_then(|thing| thing.spec.life);
             let at = own.and_then(|own| Life::ALL.iter().position(|&life| life == own));
             life.select(at.map_or(0, |at| at + 1));
         }
@@ -387,7 +387,7 @@ impl<M: 'static> MapView<M> {
             ui.set_visible(field.id(), value.is_some());
             if let Some(value) = value {
                 name.set_text(&value.name);
-                let own = target.and_then(|thing| thing.value(&value.name));
+                let own = target.and_then(|thing| thing.spec.value(&value.name));
                 field.set_text(own.or(value.usual.as_deref()).unwrap_or_default());
             }
         }
@@ -411,7 +411,7 @@ fn set_value(state: &mut State, index: usize, text: &str) {
     let own = Some(text).filter(|text| value.usual.as_deref() != Some(text.trim()));
     let mut kept = true;
     state.change_target(Some(&name), |thing| {
-        kept = thing.set_value(&name, own);
+        kept = thing.spec.set_value(&name, own);
     });
     state.message = (!kept).then(|| format!("`{name}`: a value is one word, like 12 or A::B"));
 }

@@ -1,0 +1,45 @@
+// ---- Levels ----
+//
+// The compiler gives the tables `__LEVEL_..` with six, seven and three entries for each
+// level, and `__PIECE_..` with the meshes that are put in them.
+
+// The number of the level that is open, counted from 1, or 0.
+let mut __open_level: u16 = 0;
+
+// `space.open`: shows a level instead of the one before, with all that is in it.
+fn __space_open(what: level) {
+    __space_close();
+    if !__HAS_LEVELS { return; }
+    let number = what as u16;
+    let at = number * 7;
+    let way = vec(__LEVEL_SIZES[at], __LEVEL_SIZES[at + 1], __LEVEL_SIZES[at + 2]);
+    let colors = number * 3;
+    __space_light(way, __LEVEL_COLORS[colors], __LEVEL_COLORS[colors + 1]);
+    __space_fog(__LEVEL_SIZES[at + 3], __LEVEL_SIZES[at + 4]);
+    __backdrop(__LEVEL_COLORS[colors + 2]);
+    // Before its things, which may ask for the floor.
+    __open_level = number + 1;
+    __open_things(number);
+}
+
+// `space.close`: takes away the level and its things. The light and the fog stay.
+fn __space_close() {
+    __things_clear();
+    __open_level = 0;
+}
+
+// The meshes of the level. They are as `Model` would draw them, but their turns are known.
+fn __draw_level() {
+    if !__HAS_LEVELS || __open_level == 0 { return; }
+    __open_eyes();
+    let at = (__open_level - 1) * 6;
+    for i in __LEVEL_PARTS[at]..__LEVEL_PARTS[at + 1] {
+        let place = __seen_place(vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i]));
+        let what = __PIECE_MESH[i];
+        if !__is_out(place, __REACHES[what as u16]) {
+            let turn = i * 9;
+            for n in 0..(9 as u16) { __turned[n] = __PIECE_TURN[turn + n] as i32; }
+            __show_turned(what, place, __PIECE_TINT[i], __PIECE_BEHIND[i]);
+        }
+    }
+}

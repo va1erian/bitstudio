@@ -25,7 +25,7 @@ mod survey;
 pub use error::AssetError;
 pub use font::font;
 pub use letters::{letter_tails, letter_widths};
-pub use map::{Life, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Map, MapNotes, Thing};
+pub use map::{Life, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Map, MapNotes, Thing, ThingSpec, words};
 pub use packer::{Packed, Packer, SpriteId, TileSet, TileSetId};
 pub use picture::Picture;
 pub use space::{glyphs, texture};

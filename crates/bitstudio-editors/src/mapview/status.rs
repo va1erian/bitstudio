@@ -61,7 +61,7 @@ fn thing_at(state: &State) -> String {
     let (x, y) = state.map.spot();
     let things = &state.editor.document.map().things;
     match state.level.hover.and_then(|index| things.get(index)) {
-        Some(thing) => format!("{x}, {y}: {}", thing.kind),
+        Some(thing) => format!("{x}, {y}: {}", thing.spec.kind),
         None => format!("{x}, {y}"),
     }
 }

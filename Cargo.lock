@@ -2798,6 +2798,7 @@ dependencies = [
 name = "rivet-space"
 version = "0.1.0"
 dependencies = [
+ "rivet-assets",
  "rivet-mir",
 ]
 

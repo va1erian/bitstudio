@@ -216,13 +216,13 @@ fn declare<'a>(
             });
             cx.declare(name, Symbol::number(Type::Map, at.unwrap_or(0)));
         }
-        word @ ("mesh" | "texture") => {
+        word @ ("mesh" | "texture" | "level") => {
             let message = space::missing(Kind::Flat, "", word).unwrap_or_default();
             let _ = cx.error::<()>(asset.constructor.span, message);
-            let ty = if word == "mesh" {
-                Type::Mesh
-            } else {
-                Type::Texture
+            let ty = match word {
+                "mesh" => Type::Mesh,
+                "texture" => Type::Texture,
+                _ => Type::Level,
             };
             cx.declare(name, Symbol::number(ty, 0));
         }

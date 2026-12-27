@@ -63,17 +63,17 @@ fn sight(angles: [u16; 3]) -> Turn {
 }
 
 #[test]
-fn meshes_share_their_pictures() {
+fn a_file_is_loaded_once() {
     let source = "let ONE = mesh(\"square.mesh\"); let TWO: mesh = mesh(\"square.mesh\");
         on start { space.draw(TWO, vec(0.0, 0.0, 4.0), 0, 0, 0, color(255, 0, 0)); }";
     let program = compiled(source);
     let space = &program.assets.space;
-    assert_eq!((space.meshes.len(), space.textures.len()), (2, 1));
+    assert_eq!((space.meshes.len(), space.textures.len()), (1, 1));
     assert!(space.is_valid());
     // Faces without a texture come first.
     let textures = space.meshes[0].faces.iter().map(|face| face.texture);
     assert_eq!(textures.collect::<Vec<_>>(), [None, Some(0)]);
-    assert_eq!(uses(source, HalOp::Mesh), [[1, 0x1F, 0]]);
+    assert_eq!(uses(source, HalOp::Mesh), [[0, 0x1F, 0]]);
 }
 
 #[test]

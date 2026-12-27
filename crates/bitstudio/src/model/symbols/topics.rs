@@ -53,6 +53,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "mesh" => "meshes",
         "texture" => "textures-and-boards",
         "space" | "camera" => "the-camera-and-the-light",
+        "level" => "levels",
         "vec" => "places-and-ways",
         _ => return None,
     };
