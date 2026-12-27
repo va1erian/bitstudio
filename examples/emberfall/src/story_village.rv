@@ -8,7 +8,7 @@ let GATE_X: i16 = 21;
 let GATE_Y: i16 = 7;
 
 // What has been said once, and need not be said again.
-struct City { greeted: bool, warned: bool }
+struct City { greeted: bool, warned: bool, thin_air: bool, asked_for_finn: bool }
 let mut city = City {};
 
 // The fire in the brazier, from the cell in the middle of its bowl on.
@@ -67,14 +67,21 @@ fn enter_village() {
 fn leave_village() {
     if trip.area != Area::GateRoad || city.warned { return; }
     city.warned = true;
-    talk("Guard", "The mountains are in the north. Stay on the road and you will be safe. Mostly.");
+    talk("Guard", "The mountains are in the north. Stay on the road, and touch the blue crystals: they remember you. Mostly.");
 }
 
 fn village_gate() {
     if !is(Flag::MetCaptain) {
-        talk("Guard", "Leaving already? Nobody goes out these days without a word from Captain Ysra. She stands at the castle gate, up the street, past the brazier.");
+        talk("Guard", "Leaving already? Nobody goes out without a word from Captain Ysra. She stands at the castle gate, up the street.");
         walk_party(Dir::Up);
         return;
+    }
+    if chapter == 1 && party.size < SEATS && !city.asked_for_finn {
+        city.asked_for_finn = true;
+        if !ask("Guard: Only two of you? Finn the ranger lives right here in the west, below the bow. Go without him?") {
+            walk_party(Dir::Up);
+            return;
+        }
     }
     run(out_of_village);
 }
@@ -122,7 +129,7 @@ fn captain() {
 
 fn meet_captain() {
     talk("Ysra", "Halt. I am Ysra, captain of the guard. The king sees nobody whom I do not trust, and I do not trust anybody.");
-    talk("Ysra", "But I am short of people. There are bandits in the mountains, in the north. They have new boots and full bellies, and rob nobody. Who pays them?");
+    talk("Ysra", "But I am short of people. There are bandits in the mountains, in the north. They have new boots, and rob nobody. Who pays them?");
     if ask("Will you look into their camp?") {
         talk("Ysra", "Good. Here is something for the road. I counted it.");
     } else {

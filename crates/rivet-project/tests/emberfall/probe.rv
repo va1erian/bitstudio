@@ -66,7 +66,7 @@ system report {
     for i in 0..party.size {
         weakest = weakest.min(hero.hp[i] * 100 / hero.most_hp[i].max(1));
         lowest = lowest.min(hero.level[i]);
-        if can_rise(i) { richest = i; }
+        if can_rise(i) && richest < 0 { richest = i; }
     }
     for word in 0..seen.len() { log(flag_bits(word * 30)); }
     log(seen.len() as i32);

@@ -49,8 +49,7 @@ struct Palette(Vec<Colors>);
 
 impl Palette {
     fn in_stages(&self, stages: Stages) -> impl Iterator<Item = &Colors> {
-        let shown = move |(i, _): &(usize, &Colors)| stages.contains(*i);
-        self.0.iter().enumerate().filter(shown).map(|(_, c)| c)
+        stages.numbers().map(|i| &self.0[i])
     }
 
     /// How many of the stages have `color` at a position, unless another
@@ -133,10 +132,8 @@ impl Palette {
     }
 
     fn set(&mut self, at: usize, color: u16, stages: Stages) {
-        for (i, colors) in self.0.iter_mut().enumerate() {
-            if stages.contains(i) {
-                colors[at] = Some(color);
-            }
+        for i in stages.numbers() {
+            self.0[i][at] = Some(color);
         }
     }
 }

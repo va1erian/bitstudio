@@ -132,3 +132,52 @@ fn a_recoloured_copy_is_stored_once_and_looks_right() {
         }
     }
 }
+
+/// Copies in every stage there may be, each time among other small sprites, so that
+/// their tiles lie in many places: more loads than one bank of a Super Nintendo holds.
+#[test]
+fn copies_scattered_over_many_stages_are_all_loaded() {
+    const STAGES: usize = 128;
+    const COPIES: usize = 5;
+    // Three colours, of which only the last is the copy's own, so that all fit.
+    let few = |x: usize, y: usize, copy: usize| match (x * x * 7 + x * y * 5 + y * y * 3) / 4 % 3 {
+        2 => color(0, 0, 60 + copy % COPIES),
+        dark => color(0, 0, dark),
+    };
+    let mut files = Unsaved::new();
+    let mut source = String::new();
+    for i in 0..COPIES {
+        files.insert(format!("copy{i}.png"), picture(64, |x, y| few(x, y, i)));
+    }
+    for i in 0..COPIES * 40 {
+        source += &format!("let C{i} = image(\"copy{}.png\", 64, 64);\n", i % COPIES);
+    }
+    files.insert("small.png".into(), picture(16, |x, y| few(x + 64, y, 0)));
+    for i in 0..20 {
+        source += &format!("let D{i} = image(\"small.png\", 16, 16);\n");
+    }
+    for stage in 0..STAGES {
+        let copies = (0..COPIES).map(|i| format!("C{}", (stage * COPIES + i) % (COPIES * 40)));
+        let small = (0..6).map(|i| format!("D{}", (stage * stage * 5 + stage * i * 3 + i) % 20));
+        let all: Vec<String> = copies.chain(small).collect();
+        source += &format!("let S{stage} = stage({});\n", all.join(", "));
+    }
+    let last = (STAGES - 1) * COPIES % (COPIES * 40) + 3;
+    source += &format!(
+        "on start {{
+            screen.stage(S{});
+            spawn(Pos {{ x: 100.0, y: 100.0 }}, Sprite {{ image: C{last} }});
+        }}",
+        STAGES - 1
+    );
+    let mut machine = machine(&source, &files, Target::Snes);
+    run(machine.as_mut(), 60);
+    let width = machine.size().0 as usize;
+    for (x, y) in (0..64 * 64).map(|at| (at % 64, at / 64)) {
+        let pixel = ((100 + y) * width + 100 + x) * 4;
+        let seen = &machine.picture()[pixel..pixel + 3];
+        let wanted = few(x, y, 3);
+        let close = |(a, b): (&u8, &u8)| (i32::from(*a) - i32::from(*b)).abs() <= COARSE;
+        assert!(seen.iter().zip(&wanted).all(close), "{x}, {y} is {seen:?}");
+    }
+}

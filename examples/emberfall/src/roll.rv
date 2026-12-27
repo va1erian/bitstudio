@@ -20,7 +20,7 @@ fn make_party() {
     while !happy {
         party.size = 2;
         for who in 0..2 { bring_in(who); }
-        happy = ask_about_sheet("Will you play with these two? (No rolls the dice again)");
+        happy = ask_about_sheet("Will you play with these two? Ten is middling. (No: roll again)");
         if !happy { clear_stand(); }
     }
     fade_out();

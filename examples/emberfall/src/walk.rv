@@ -56,6 +56,17 @@ fn begin_step(e: Entity, dir: Dir) {
 
 // ---- The player ----
 
+// Whoever hurries through a talk with A does not mean to begin it again: A counts only once it
+// has been left alone for so many frames, or somebody has turned.
+let PAUSE: u8 = 14;
+let mut pause: u8 = 0;
+
+system pause_after_talk {
+    if script.running || pause > 0 && pad.pressed.a { pause = PAUSE; }
+    else if pad.up || pad.down || pad.left || pad.right { pause = 0; }
+    else if pause > 0 { pause -= 1; }
+}
+
 system steer if view == View::Explore && !script.running {
     let left = leader[Walk].left;
     sets_off = false;
@@ -68,7 +79,7 @@ system steer if view == View::Explore && !script.running {
         arrive();
         if script.running || stepping { return; }
     }
-    if pad.pressed.a {
+    if pad.pressed.a && pause == 0 {
         look_ahead();
     } else if pad.pressed.start || pad.pressed.c {
         run(open_menu);

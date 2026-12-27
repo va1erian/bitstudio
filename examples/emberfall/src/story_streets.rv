@@ -77,11 +77,11 @@ fn gossip() {
 fn watchman() {
     if last_words(Folk::Watchman) { return; }
     if is(Flag::HeardOfCities) {
-        talk("Guard", "I am to ask every gentleman what he wants the light for. So far it was always for a pipe. Whoever has only one glove has to show me the other.");
+        talk("Guard", "I am to ask every gentleman what he wants the light for. So far it was always for a pipe. Whoever has one glove has to show me the other.");
     } else if is(Flag::FlameBack) {
         talk("Guard", "I can see my own feet at night! I have new boots, too. Look!");
     } else {
-        talk("Guard", "The house with the hammer over the door is the smith's, by the south wall. His forge has been cold since winter, but Hagen still has things to sell.");
+        talk("Guard", "The house with the hammer over the door is the smith's, by the south wall. His forge has been cold since winter, but Hagen still sells.");
     }
 }
 

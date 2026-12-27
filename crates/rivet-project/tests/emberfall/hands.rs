@@ -97,7 +97,7 @@ impl Hands {
         self.see(|memory| {
             let trace = memory.trace();
             let runs = |function| trace.contains(&function);
-            runs("order_hero") || runs("shop") && !runs("ask") && !runs("talk")
+            runs("order_hero") || runs("shop") && !runs("buy") && !runs("talk")
         })
     }
 
@@ -347,7 +347,8 @@ impl Hands {
         assert!(self.wait_for(bot, "aim_at_hero"), "{}", self.trace());
         bot.wait(4);
         let size = bot.state.party as usize;
-        for _ in 0..(order.target + size - order.who) % size {
+        let first = self.see(|memory| first_pointed_at(memory, order));
+        for _ in 0..(order.target + size - first) % size {
             press(bot, Button::Down);
         }
         self.agree(bot, "aim_at_hero");
@@ -397,6 +398,25 @@ pub fn has_left(function: &str) -> impl Fn(&Memory) -> bool {
 pub fn press(bot: &mut Bot, button: Button) {
     bot.hold(button, 5);
     bot.wait(7);
+}
+
+/// Whom the hand is at when it comes to heal: `most_hurt` in party.rv, and for an item
+/// `first_for_item` in items.rv.
+fn first_pointed_at(memory: &Memory, order: &Order) -> usize {
+    let party = 0..memory.get("party.size") as usize;
+    let health = |who: usize| memory.at("hero.hp", who);
+    let fallen = party.clone().find(|who| health(*who) <= 0);
+    if let (What::Item(_), Some(fallen)) = (&order.what, fallen) {
+        return fallen;
+    }
+    let (mut first, mut worst) = (order.who, 0);
+    for who in party.filter(|who| health(*who) > 0) {
+        let lacking = memory.at("hero.most_hp", who) - health(who);
+        if lacking > worst {
+            (first, worst) = (who, lacking);
+        }
+    }
+    first
 }
 
 pub const MEND: usize = 0;

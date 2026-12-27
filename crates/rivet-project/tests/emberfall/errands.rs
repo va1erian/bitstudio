@@ -29,8 +29,8 @@ impl Hands {
             Some(ware) => {
                 let gold = self.see(|memory| memory.get("party.gold"));
                 let list = List::column(1, 1, wares.len());
-                self.choose(bot, list, (ware, Button::A), |memory| memory.runs("ask"));
-                while self.runs("ask") {
+                self.choose(bot, list, (ware, Button::A), |memory| memory.runs("buy"));
+                while self.runs("buy") {
                     press(bot, Button::A);
                 }
                 let left = self.see(|memory| memory.get("party.gold"));

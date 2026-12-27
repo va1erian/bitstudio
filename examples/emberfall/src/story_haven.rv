@@ -98,7 +98,7 @@ fn jorun_waits() {
         talk("Jorun", "No. No, of course. I shall call a little longer.");
         return;
     }
-    talk("Jorun", "The left one, and the right one. He rows to where he hears it, so keep him off the rocks. And not too fast. Let him listen.");
+    talk("Jorun", "Left for the left one, right for the right one, and hold on. He rows to where he hears it. Keep him off the rocks.");
     stop_music();
     let wet = ring_him_in();
     set(Flag::BoyHome);
@@ -128,7 +128,7 @@ fn oona_tells_of_the_cities() {
     show_cold_cities();
     silent = true;
     roll_up();
-    talk("Oona", "Brightholm is dark, and Oster. A gentleman, they write, and so polite. Low Harbour still has its light. Nobody there has answered a letter for weeks.");
+    talk("Oona", "Brightholm is dark, and Oster. A gentleman, they write, and so polite. Low Harbour still has its light. Nobody there answers letters.");
     talk("Oona", "And in the north stands a tower of ice. One sees it from the hills. But the ice closes behind a boat. Somebody has to know the way.");
     set(Flag::HeardOfCities);
     aim("From the Frozen Pier, sail along the coast: to Brightholm, the city of glass, or to Oster, the city of iron.", Area::FrozenPier);

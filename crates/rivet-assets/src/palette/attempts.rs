@@ -42,7 +42,7 @@ pub(super) fn greedy(needs: &[Need], order: &[usize], stages: usize) -> Result<F
         let palettes = &mut found.palettes;
         let mut choices: Vec<usize> = (0..PALETTES).collect();
         // Most overlap; else an unused palette; else the fullest one.
-        choices.sort_by_key(|&p| {
+        choices.sort_by_cached_key(|&p| {
             let shared = palettes[p].shared(need);
             let len = palettes[p].len(need.stages);
             Reverse((shared, shared == 0 && len == 0, len, PALETTES - p))

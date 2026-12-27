@@ -143,3 +143,19 @@ fn a_canvas_has_a_size_and_colours() {
         );
     }
 }
+
+#[test]
+fn what_is_made_from_a_missing_sheet_is_no_second_problem() {
+    let uses = [
+        "let mut shown: tile = GRASS; on start { shown = shown; back.put(0, 0, shown); }",
+        "let mut all: [tile; 2] = [GRASS, GRASS];
+        on start { all[1] = all[0]; back.put(0, all.len() as i16, all[0]); }",
+        "let ONE: tile = GRASS; on start { back.put(0, 0, ONE + 1); }",
+    ];
+    for source in uses {
+        one(
+            &format!("let GRASS = tiles(\"missing.png\"); {source}"),
+            "missing.png",
+        );
+    }
+}

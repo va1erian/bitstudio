@@ -409,13 +409,10 @@ impl Bot {
     /// Spends experience in the menu, one level at a time.
     pub fn train(&mut self) {
         while self.state.can_rise >= 0 {
-            let who = self.state.can_rise;
             self.tap(Button::Start);
             self.tap(Button::Up);
             self.tap(Button::A);
-            for _ in 0..who {
-                self.tap(Button::Down);
-            }
+            // The hand is at the first who can.
             self.tap(Button::A);
             for _ in 0..12 {
                 self.tap(Button::Left);
