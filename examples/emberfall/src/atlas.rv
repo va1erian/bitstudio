@@ -51,6 +51,7 @@ enum Hearth { Unknown, Lit, Out }
 
 // How the flame of a city is, as far as the party knows.
 fn hearth_of(city: Town) -> Hearth {
+    if no_fires() { return Hearth::Out; }
     match city {
         Town::Emberfall => if is(Flag::FlameBack) { Hearth::Lit } else { Hearth::Out },
         Town::Saltmere => if is(Flag::SeenSaltmere) { Hearth::Out } else { Hearth::Unknown },

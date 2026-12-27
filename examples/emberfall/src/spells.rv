@@ -61,6 +61,12 @@ fn cast_mend() {
 }
 
 fn cast_flame() {
+    if no_fires() {
+        play(MISS);
+        tell("Nothing burns.", "", "");
+        beat(24);
+        return;
+    }
     play(FLAME);
     burn(act.target, stoked(6 + magic_of(act.user) / 2 + hero.level[act.user] * 2 + die_of(act.user)));
 }

@@ -45,6 +45,11 @@ enum Flag {
     IlkaOnce, IlkaTwice, IlkaThrice,
     // Chapter 5: Finn has his coat back.
     FinnDressed,
+    // Chapter 8: every fire in the world is out, and then the first is lit again; what happens
+    // to each of the three that night, and the fires on the way home.
+    FiresOut, Relit,
+    CameHome, GateHeld, GateNeverFell, ClothOff, ContractRead, SchoolLetters,
+    DoorOpened, WaitedAtDoor, PageTorn, KilnLit, BridgeLit, RoadLit, PierLit,
     // Chapter 6: Low Harbour, the ball, and what was in the safe.
     LowSeen, LowLetter, WallKnown, CormorantBeaten, Invited, AuctionHeld, SecretHat, SecretNumber, SecretTalk,
     SafeOpen, OfferTaken, HarbourBeaten, WallTold, LowDone, BookRead, NorthSeen, TalkedOfRegrets,
@@ -52,7 +57,7 @@ enum Flag {
 }
 
 // Room for every `Flag`.
-let FLAGS: u16 = 160;
+let FLAGS: u16 = 192;
 let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {
@@ -62,6 +67,10 @@ fn set(flag: Flag) {
 fn is(flag: Flag) -> bool {
     flags[flag]
 }
+
+// Whether every fire in the world is out: from the end of chapter 7 until the brazier of
+// Emberfall is lit again.
+fn no_fires() -> bool { is(Flag::FiresOut) && !is(Flag::Relit) }
 
 // ---- The party ----
 
