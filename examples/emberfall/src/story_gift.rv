@@ -221,7 +221,7 @@ fn king_and_the_way_north() {
     talk("King Aldric", "It is warm in here again. I have sat before it all morning, and got nothing done.");
     talk("Bran", "There is a table in the north, Your Majesty. Your grandfather's letter still belongs on it.");
     wait(60);
-    talk("King Aldric", "I have not left this castle for eleven years. I do not know whether I have a coat.");
+    talk("King Aldric", "I have not left this castle in years. I do not know whether I have a coat.");
     if !ask("Hold the lantern out to him?") {
         talk("King Aldric", "Yes. Think about it. I have thought about it since the cloth came off.");
         return;

@@ -23,7 +23,7 @@ fn the_walk_begins() {
     talk("Hilde", "Good morning! It is ten o'clock. You have slept for two days, and the one with the helmet has snored for both.");
     say("Beside the counter stands a girl, and eats soup. She holds the spoon in one hand and the bowl in the other.");
     wait(40);
-    talk("Lyra", "I have written a letter home. It is eleven pages long, and all of it is about the food.");
+    talk("Lyra", "I have written a letter home. It is nineteen pages long, and all of it is about the food.");
     say("Bran has a new notebook. He looks at the first page for a while. Then he writes: 'One bed. Hilde.'");
     talk("Finn", "There is somebody at the gate of the city. He says that he does not want to disturb. He can wait.");
     aim("Nothing. One could go for a walk. Somebody waits at the gate, and says that there is no hurry.", Area::GateRoad);
@@ -67,7 +67,7 @@ fn king_at_home() {
 fn halvard_at_home() {
     say("Finn sits down on the bench beside him. Neither of them says anything. They are both very good at it.");
     wait(60);
-    at_home(Keeper::Halvard, "People have come by. Three of them, in one week. They have had soup, and it was not so bad.",
+    at_home(Keeper::Halvard, "People have come by. Three of them, already. They have had soup, and it was not so bad.",
         "I still say it when somebody knocks. 'Nobody is at home.' But then I open.");
 }
 

@@ -74,6 +74,10 @@ fn old_tam() {
         set(Flag::TamHired);
         talk("Old Tam", "The king needed somebody who knows the sea. I needed somebody who does not play dice.");
         talk("Old Tam", "She pulls to the left. Do not tell him that I know. Where to?");
+    } else if is(Flag::StarHome) {
+        talk("Old Tam", "Where to? North, for all I care. They have hot soup there now, I am told.");
+    } else if chapter == 9 {
+        talk("Old Tam", "Where to? You can say north. I have thought about it, and I would only sit here and wonder.");
     } else {
         talk("Old Tam", "Where to? And do not say north.");
     }

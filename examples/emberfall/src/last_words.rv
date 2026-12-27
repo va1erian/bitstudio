@@ -112,7 +112,7 @@ let WORDS_OF_THE_WOKEN: [text; 7] = [
     "Who has dusted me?",
     "My shoe is open! It has been open the whole time!",
     "I only wanted to stand for a moment. My knees say that it was longer.",
-    "There was a boat out there. There IS a boat out there. There are eleven!",
+    "There was a boat out there. There IS a boat out there. There are more than I can count!",
     "Sit down, sit down! It was going to be cold anyway.",
     "I am late for supper. Am I late for supper?",
 ];
