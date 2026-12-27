@@ -43,6 +43,20 @@ fn alike_in_time(scene: &str, mega_drive: &dyn Machine, snes: &mut dyn Machine) 
 }
 
 fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result<(), String> {
+    let colors = shared_colors(mega_drive, snes, lines)?;
+    // The map of the world, in ink and two washes, has the fewest: 21.
+    if colors <= 20 {
+        return Err(format!("there are only {colors} colours"));
+    }
+    Ok(())
+}
+
+/// How many colours the picture has that both draw.
+fn shared_colors(
+    mega_drive: &dyn Machine,
+    snes: &dyn Machine,
+    lines: usize,
+) -> Result<usize, String> {
     let mut rounded: HashMap<Color, Color> = HashMap::new();
     for y in 0..lines {
         for x in 0..snes.size().0 as usize {
@@ -54,24 +68,23 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
             }
         }
     }
-    let colors = rounded.len();
-    // The map of the world, in ink and two washes, has the fewest: 21.
-    if colors <= 20 {
-        return Err(format!("there are only {colors} colours"));
-    }
-    Ok(())
+    Ok(rounded.len())
 }
 
 /// Opens the game in the same way on both consoles and compares what they show.
 fn same(scene: &str, opening: &str) {
-    let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
+    let [mega_drive, mut snes] = both_after(opening);
+    alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+}
+
+fn both_after(opening: &str) -> [Box<dyn Machine>; 2] {
+    [Target::MegaDrive, Target::Snes].map(|target| {
         let mut machine = opens_with(target, opening, "");
         for _ in 0..300 {
             machine.step(Default::default()).expect("it runs");
         }
         machine
-    });
-    alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+    })
 }
 
 #[test]
@@ -181,6 +194,25 @@ fn the_consoles_draw_the_same_map_of_the_world() {
         unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
         banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
     same("the map", opening);
+}
+
+/// The menu with all that a late party has: a console with too little room for letters takes
+/// the oldest from the screen.
+#[test]
+fn the_consoles_have_room_for_the_words_of_the_menu() {
+    // Those at the fire nod, and not in step.
+    let rich = "party.size = 3; ready(2); party.gold = 88888;
+        for i in 0..3 { hero.level[i] = 15; hero.hp[i] = 188; hero.most_hp[i] = 188; hero.most_mp[i] = 88; }
+        for i in 1..ITEMS { bag[i] = 88; }
+        for i in 0..DEBTS { owed[i] = if i % 2 == 0 { Owed::Open } else { Owed::Paid }; }
+        aim(\"The boat waits at the pier of the Glass Road, and so does everybody else who can walk.\", Area::Haven);
+        enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on();";
+    for page in ["menu_items();", "menu_notes();"] {
+        let [mega_drive, snes] = both_after(&format!("{rich} {page}"));
+        let colors = shared_colors(mega_drive.as_ref(), snes.as_ref(), 224);
+        // Paper, ink and the frame, and no wood: only there is it beside the pages.
+        assert!(matches!(colors, Ok(8..)), "{page} {colors:?}");
+    }
 }
 
 #[test]

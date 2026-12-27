@@ -10,9 +10,13 @@ let CAMPERS_MARN = image("gfx/campers_marn.png", 24, 32);
 
 // The first row below the windows of the menu.
 let CAMP_Y: i16 = 14;
+// The fire of the areas has a place in video memory where these are full, and there the letters
+// of the menu would have to be. The same picture by another name has a place of its own.
+let CAMP_FIRE = image("gfx/fire.png", 32, 32);
 
-let IN_MENU = stage(CAMP, CAMPERS, FIRE, STRIKE);
-let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, FIRE, STRIKE);
+let IN_MENU = stage(CAMP, CAMPERS, CAMP_FIRE, STRIKE);
+let IN_MENU_MARN = stage(CAMP, CAMPERS_MARN, CAMP_FIRE, STRIKE);
+let IN_NOTES = stage(CAMP, STRIKE);
 
 // Someone at the fire; `rhythm` keeps them from nodding together.
 struct Camper { look: u8, rhythm: u8 }
@@ -40,6 +44,10 @@ fn make_camp() {
     draw_camp(0, 0, LEFT, 28);
     draw_camp(LEFT + 32, 0, WIDE - LEFT - 32, 28);
     draw_camp(LEFT, CAMP_Y, 32, 28 - CAMP_Y);
+    seat_the_party();
+}
+
+fn seat_the_party() {
     // Whoever is made first is in front.
     for i in 0..party.size {
         let seat = party.size - 1 - i;
@@ -52,12 +60,17 @@ fn make_camp() {
     }
     // That night nothing burns but what is in the lantern.
     if no_fires() && !carries_lantern() { return; }
-    spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: FIRE }, Campfire);
+    spawn(Pos { x: (LEFT * 8 + 112) as fix, y: 150.0 }, Sprite { image: CAMP_FIRE }, Campfire);
 }
 
 fn break_camp() {
     camping = false;
     open_sky();
+    stand_up();
+}
+
+// Nobody is at the fire: a page that writes on the picture of the area is behind the sprites.
+fn stand_up() {
     for (e: Entity, Camper) { e.despawn(); }
     for (e: Entity, Campfire) { e.despawn(); }
 }
