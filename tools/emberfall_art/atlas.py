@@ -31,7 +31,7 @@ ROADS = [
     [(194, 92), (202, 88)], [(212, 82), (212, 70)], [(222, 88), (238, 88)],
 ]
 
-KEY = {"k": "q0", "l": "q1", "m": "q2", "p": "q7", "o": "q5", "r": "r2", "u": "u1", "v": "u2", "b": "b1", "c": "b2"}
+KEY = {"k": "o0", "l": "o1", "m": "o2", "p": "o7", "o": "o5", "r": "r2", "u": "d1", "v": "d2", "b": "b1", "c": "b2"}
 CITY = grid("""
 .......k........
 ......krk.......
@@ -181,8 +181,8 @@ def painted(clean):
     """The map: `clean` is without its stain, and with all names."""
     lands = shape(OLD_LAND, 3), shape(FROST_LAND, 11), shape(FAR_NORTH, 21)
     land = lands[0] | lands[1] | lands[2]
-    out = blank(WIDE, HIGH, "q6")
-    out[dots(0.15)] = INDEX["q5"]
+    out = blank(WIDE, HIGH, "o6")
+    out[dots(0.15)] = INDEX["o5"]
     sea = away(land, 12)
     out[(sea < 9) & dots(0.4)] = INDEX["b2"]
     out[(sea < 5) & ~dots(0.25)] = INDEX["b2"]
@@ -209,16 +209,16 @@ def paint_land(out, lands):
     rows = np.indices(out.shape)[0]
     # A wash dries unevenly.
     uneven = tiled(noise(320, 40, 5), WIDE, HIGH)
-    out[lands[0]] = INDEX["q7"]
-    out[lands[0] & (inland[0] > 2) & dots(uneven * 1.1 + inland[0] / 40 - 0.1)] = INDEX["u2"]
-    out[lands[0] & (inland[0] > 9) & dots(uneven * 0.7 - 0.25)] = INDEX["u1"]
+    out[lands[0]] = INDEX["o7"]
+    out[lands[0] & (inland[0] > 2) & dots(uneven * 1.1 + inland[0] / 40 - 0.1)] = INDEX["d2"]
+    out[lands[0] & (inland[0] > 9) & dots(uneven * 0.7 - 0.25)] = INDEX["d1"]
     for land, deep in zip(lands[1:], inland[1:]):
-        out[land] = INDEX["q7"]
+        out[land] = INDEX["o7"]
         out[land & (deep < 4) & dots(0.5)] = INDEX["b2"]
     # Further to the south the ground is ash and rock.
-    out[lands[1] & (inland[1] > 2) & dots((rows - 116) / 50 * (0.4 + uneven * 0.7))] = INDEX["q4"]
+    out[lands[1] & (inland[1] > 2) & dots((rows - 116) / 50 * (0.4 + uneven * 0.7))] = INDEX["o4"]
     for land in lands:
-        out[land & (away(~land, 3) < 2)] = INDEX["q0"]
+        out[land & (away(~land, 3) < 2)] = INDEX["o0"]
 
 
 def add_marks(out):
@@ -250,7 +250,7 @@ def road(out, points):
         steps = int(np.hypot(x1 - x0, y1 - y0))
         for i in range(steps):
             if walked % 4 < 2:
-                out[round(y0 + (y1 - y0) * i / steps), round(x0 + (x1 - x0) * i / steps)] = INDEX["q1"]
+                out[round(y0 + (y1 - y0) * i / steps), round(x0 + (x1 - x0) * i / steps)] = INDEX["o1"]
             walked += 1
 
 
@@ -258,7 +258,7 @@ def lake(out, x, y):
     """The frozen lake."""
     rows, columns = np.indices(out.shape)
     far = np.hypot((columns - x) / 10, (rows - y) / 4.4)
-    out[far < 1] = INDEX["q0"]
+    out[far < 1] = INDEX["o0"]
     out[far < 0.86] = INDEX["b2"]
 
 
@@ -273,8 +273,8 @@ def write_name(out, words, x, y):
         drawn = np.array([[dot == "#" for dot in row] for row in rows])
         mask[y : y + drawn.shape[0], x : x + drawn.shape[1]] = drawn
         x += drawn.shape[1] + 1
-    out[grown(mask, diagonal=True)] = INDEX["q7"]
-    out[mask] = INDEX["q0"]
+    out[grown(mask, diagonal=True)] = INDEX["o7"]
+    out[mask] = INDEX["o0"]
 
 
 def stain(out):
@@ -284,14 +284,14 @@ def stain(out):
     edge = 20 + 2.6 * np.sin(turn * 3 + 1) + 1.8 * np.sin(turn * 7) + 1.2 * np.sin(turn * 11 + 2)
     far = np.hypot((columns - 168) * 0.72, rows - 32) / edge
     uneven = tiled(noise(320, 16, 9), WIDE, HIGH)
-    out[(far < 1.0) & dots(0.8 + uneven * 0.3)] = INDEX["q3"]
-    out[(far < 1.0) & dots(uneven * 1.2 - 0.1)] = INDEX["q2"]
-    out[(far < 0.4) & dots(0.4)] = INDEX["q1"]
+    out[(far < 1.0) & dots(0.8 + uneven * 0.3)] = INDEX["o3"]
+    out[(far < 1.0) & dots(uneven * 1.2 - 0.1)] = INDEX["o2"]
+    out[(far < 0.4) & dots(0.4)] = INDEX["o1"]
     # It has dried from the middle, and left its rim.
-    out[(far < 1.0) & (far > 0.9)] = INDEX["q2"]
-    out[(far < 1.0) & (far > 0.95)] = INDEX["q1"]
+    out[(far < 1.0) & (far > 0.9)] = INDEX["o2"]
+    out[(far < 1.0) & (far > 0.95)] = INDEX["o1"]
     for x, y, r in ((214, 44, 3), (128, 50, 2), (221, 38, 1.5)):
-        out[np.hypot(columns - x, rows - y) < r] = INDEX["q2"]
+        out[np.hypot(columns - x, rows - y) < r] = INDEX["o2"]
 
 
 def wear(out):
@@ -300,7 +300,7 @@ def wear(out):
     waves = 2 * np.sin(columns / 32 * np.pi * 2) + 1.4 * np.sin(columns / 16 * np.pi * 2 + 1)
     sides = 2 * np.sin(rows / 32 * np.pi * 2) + 1.4 * np.sin(rows / 16 * np.pi * 2 + 1)
     edge = np.minimum(np.minimum(rows, HIGH - 1 - rows) + waves, np.minimum(columns, WIDE - 1 - columns) + sides)
-    for within, color, part in ((13, "q5", 0.5), (10, "q4", 0.5), (8, "q4", 1), (6, "q3", 0.6), (4.5, "q2", 1), (3, "q0", 1)):
+    for within, color, part in ((13, "o5", 0.5), (10, "o4", 0.5), (8, "o4", 1), (6, "o3", 0.6), (4.5, "o2", 1), (3, "o0", 1)):
         out[(edge < within) & dots(part)] = INDEX[color]
 
 

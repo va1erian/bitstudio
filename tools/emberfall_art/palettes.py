@@ -30,7 +30,7 @@ AURORA = "n0 z0 z1 z2 z3 z4 z5 a1 a2 a3 e1 e2 j1 h1"
 NIGHT = "n0 n1 g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3"
 WOODS = "n0 n1 n2 g0 g1 g2 g3 g4 g5 t0 t1 p1"
 WILDS = "h0 h1 h2 h3 h4 m1 m2 t0 t1 p1 p2 g2 g3 g4 g5"
-PARCHMENT = "q0 q1 q2 q3 q4 q5 q6 q7 b1 b2 u1 u2 r2"
+PARCHMENT = "o0 o1 o2 o3 o4 o5 o6 o7 b1 b2 d1 d2 r2"
 PEAKS = "h0 h1 h2 h3 h4 m1 m2 t0 t1 p1 p2 p3 w3 fw"
 
 
