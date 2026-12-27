@@ -18,7 +18,20 @@ Numbers marked *measured* come from `rivet size` and from throwaway copies of th
 | Work RAM, Mega Drive | 64 KB | 11.2 KB | |
 | Sound memory, Super Nintendo | 64 KB | 51.3 KB, 2 songs | |
 
-So nothing can be added to a race today, not one picture. Everything on the other pages hangs on the next two sections.
+So nothing could be added to a race then, not one picture. Everything on the other pages hangs on the next two sections.
+
+**Since step 1** the pictures of the cars are [sent when they change](../../../docs/language.md), and only those that are shown are in video
+memory. *Measured:*
+
+| | Limit | With all of step 1 |
+|---|---|---|
+| Sprites, Super Nintendo | 512 tiles | 149 |
+| Tiles, Super Nintendo | 32 KB | 31.2 KB |
+| Tiles and sprites, Mega Drive | 48 KB | 35.4 KB |
+| Time to spare in the worst frame | a frame | 11% on a Super Nintendo, 24% on a Mega Drive |
+| Sound memory, Super Nintendo | 64 KB | 60.9 KB |
+
+So there is room for sprites. **Time is what is short now,** see [below](#time-on-a-super-nintendo).
 
 ## Sprites
 
@@ -87,6 +100,23 @@ What parts of the game took before, from a second trial with 1500 frames, where 
 | A jump and a drift angle for all six cars, *tried* | about 5%: 96 rounds with them |
 | Eight more things with `Depth`, standing still, *tried* | 17 to 22%: 32 rounds with them, or none, by the order in which they have to be sorted |
 | The same eight without `Depth` | about 8%: 80 rounds |
+
+**Step 1 costs 9% of a frame on a Super Nintendo, and not the 5% planned for it.** *Measured* like above, with the player as a rival and all cars
+at their new speeds, up to 2.55:
+
+| Rounds added | 32 | 64 | 80 | 96 | 112 |
+|---|---|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 0 | 15 | 89 | 320 |
+| Proving Ground | 0 | 1 | | 83 | |
+| First Furrow, without sending pictures of cars | | | | 10 | 111 |
+
+| Rounds added, Mega Drive | 256 | 512 | 768 |
+|---|---|---|---|
+| Late frames of 2700, First Furrow | 0 | 0 | 170 |
+| Proving Ground | 0 | 1 | 155 |
+
+No frame is late without the loop. But 11% has to pay for the tempers, the items and what moves, so steps 2 and 3 have to win time back before they
+spend it. About a third of what step 1 costs is the sending of pictures. The rest is the higher speed, which needs more rows of the scenery, and the new rules.
 
 ### The scenery is fast enough
 
@@ -185,6 +215,10 @@ Each step ends with a game that can be played from the title to the results.
 **Of step 0** the scenery, the order and the trial of the lumps are done. The six tight cars wait for the pictures that are sent when they change,
 [issue 128](https://github.com/va1erian/bitstudio/issues/128), and for a machine with Blender 5, as the cars are rendered anew.
 
+**Of step 1** everything is built. *Measured:* the search and the game agree on a lap not to 5% but in each step, on both tracks, and a test drives the best lap of each in the
+game. **What is not answered is whether drifting is fun,** and whether A with B, the view on a Super Nintendo and the engine are pleasant. That
+takes [five people](#to-be-tried-first), and comes before a second track is painted.
+
 **The Duel is not free:** `pedals` and `wheel` read one `pad` and one `player` today, and both have to take a number instead.
 
 **If time is short,** leave out the Duel first, then the pale car, then The Jug, and then the Tea Cup, from Driftwood on. The
@@ -212,9 +246,10 @@ No file reaches 500 lines.
 | `cup.rv`, `clock.rv`, `duel.rv` | the modes |
 | `cards.rv`, `podium.rv`, `menu.rv` | the screens between them |
 | `keep.rv`, `pale.rv` | saving; laps as places |
-| `roads.rv` | made by the tool, as `track.rv` is today |
+| `handling.rv` | the numbers of the player's car *(there)* |
+| `roads.rv` | made by the tool *(there)* |
 
-`tools/rally_art` gets a file for each place with its things, `tracks.py` with the eight maps, and `lap.py`, the search, which is worth keeping: it is
+`tools/rally_art` gets a file for each place with its things. `layout.py` and `proving.py` have the maps there are, and `lap.py` is the search, which is
 how corners, numbers and the table of the rivals are checked.
 
 ## Tests

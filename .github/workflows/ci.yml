@@ -29,6 +29,7 @@ jobs:
       # The art tools write maps that hold what was placed in the editor.
       - run: pip install numpy pillow
       - run: python tools/test_maps.py
+      - run: python tools/test_laps.py
   # release.yml builds for Linux only on the day of a release, and runs no tests.
   linux:
     # The Ubuntu the releases are built on.

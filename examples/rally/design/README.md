@@ -1,6 +1,7 @@
 # Clay Rally: the design of the whole game
 
-Status: a proposal. The one track that exists becomes the first of eight; the rest is not built.
+Status: [steps 0 and 1](production.md#the-order-of-work) are built, but for the six cars in six colours: the car, the drift, the
+spurt, jumps and grounds, on First Furrow and on a grey track. The rest is a proposal. "Today" on these pages is the game before that.
 
 | Page | |
 |---|---|
@@ -20,7 +21,7 @@ Status: a proposal. The one track that exists becomes the first of eight; the re
   one number, their speed, and two of them share each colour.
 - **The idea behind all of it: a slide pays.** The car gets faster than it can turn. Whoever throws it sideways in time gets
   around, and leaves the corner with a **spurt**. Everything else that is good, a clean landing, a
-  start, a slipstream, pays in the same coin. *Searched:* that makes a lap 6 to 12% faster, on every one of the eight tracks.
+  start, a slipstream, pays in the same coin. *Searched:* that makes a lap 6 to 12% faster, on every one of the eight tracks, and 13% on First Furrow as it was built.
 - **The rivals are people.** Bruno pushes, Clara is perfect, Diego shows off, Emma waits with something nasty, and Frank
   is slow until it matters. One sees from the way a car drives whose it is.
 - **There is no story.** What there is instead is clay: everything can be squashed, and everything pops back.

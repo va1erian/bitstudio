@@ -30,7 +30,7 @@ let mut order: [u16; 6] = [0; 6];
 let mut place_of: [u16; 6] = [0; 6];
 
 fn finished(car: u16) -> bool {
-    passed_stops[car] > (LAPS * STOPS) as i16
+    passed_stops[car] > (LAPS * (track.end - track.first)) as i16
 }
 
 fn reset_race() {
@@ -79,7 +79,7 @@ system count_time if mode == Mode::Race && !clock_is_full() {
 fn count_stop(car: u16, stop: u16) {
     if finished(car) { return; }
     passed_stops[car] += 1;
-    if stop != 0 { return; }
+    if stop != track.first { return; }
     if finished(car) {
         standing.finished += 1;
         done_minutes[car] = clock.minutes;
@@ -90,7 +90,7 @@ fn count_stop(car: u16, stop: u16) {
         if car == 0 { standing.place = standing.finished; }
     } else if car == 0 && passed_stops[0] > 1 {
         standing.lap += 1;
-        play(if standing.lap == LAPS { LAST_LAP } else { NEXT_LAP });
+        make_noise(if standing.lap == LAPS { LAST_LAP } else { NEXT_LAP }, RANK_REWARD);
     }
 }
 
@@ -138,7 +138,9 @@ fn show_results() {
     front.clear();
     for y in 0..HIGH {
         for x in 0..WIDE {
-            back.put(x, y, LAND.at(WORLD.at(PLAIN_X + (x & 7), PLAIN_Y + (y & 7))));
+            back.put(x, y, LANDS[track.number].at(
+                WORLDS[track.number].at(PLAIN_X[track.number] + (x & 7), PLAIN_Y[track.number] + (y & 7)),
+            ));
         }
     }
     let left = WIDE / 2 - 9;

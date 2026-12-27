@@ -51,6 +51,8 @@ each gets one thing of its own that is seen from above: a rack, a stripe, a dent
 
 ## The co-driver
 
+*Built in step 1.*
+
 At this speed one sees a corner about a second before it comes. A rally has an answer: somebody who
 reads out the road. **A sign at the upper edge shows what comes next, two seconds ahead,** and stays until it begins.
 
@@ -86,7 +88,7 @@ Nothing else. No speedometer: speed is seen in the dust. No bar for the drift: s
 | **Spurt** | the same sound for all of them |
 | **Items** | one sound each, when it is thrown and when it hits. The Roller rumbles before one sees it |
 | **People** | each rival has a horn of two notes. It sounds when they pass the player, or are passed |
-| **The player's engine** | a short, low putt, struck again and again, in four steps: faster and higher with speed. A sound cannot change its pitch while it plays, but a new one can have another. To be tried in step 1, and the options turn it off. The others have none |
+| **The player's engine** | a short, low putt, struck again and again, in four steps: faster and higher with speed. A sound cannot change its pitch while it plays, but a new one can have another. *Built in step 1.* How it sounds after ten minutes nobody has judged yet. The options turn it off. The others have none |
 
 **On a Mega Drive all of these share one voice,** because the song has a recorded guitar in it (`prelude/sound.rv`). A new effect ends the one before. So
 they have a rank, and a lower one does not start while a higher one sounds:

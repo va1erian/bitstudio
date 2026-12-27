@@ -21,6 +21,7 @@ WORLD = (1024, 1024)
 # A piece of the ground on the screen, and what its grass and earth repeat after.
 CELL = 128
 TEXTURE = 64
+TILE = 8
 # Half the width of the road: room for three or four cars.
 ROAD = 28
 

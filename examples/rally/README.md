@@ -6,10 +6,20 @@ The red car is yours. If nobody presses a button, the title shows a race by itse
 
 | Button | |
 |---|---|
-| A | drive |
-| B | brake, then go back |
-| left, right | steer |
+| B | drive |
+| A and a direction, at speed | drift, for as long as A is held |
+| A alone | brake, then go back |
+| left, right | steer; in the air, spin; on the title, choose the track |
 | Start | start, or leave the race |
+
+At full speed the car does not get around a corner by steering. A drift does, and one through
+a whole corner is worth a **spurt** when A is let go: a short one when the sparks at the wheels are yellow,
+and one three times as long when they are orange. There are four other ways to a spurt: press B while the 1 is
+shown, spin once around in the air and land straight, pull out from close behind
+another car, or drive over a yellow pad. A sign at the upper edge tells which corner comes next.
+
+There are two tracks. **First Furrow** is the painted one. **Proving Ground** is grey, with a
+leap, mud, water, ice, a pad and sharp corners, to try how they drive.
 
 Grass is slow. The road goes on over the edges of the world, and only counts if you
 follow it: a car that is lost is put back where it left.
@@ -25,11 +35,16 @@ can tell apart, is in [the design of the whole game](design/README.md).
 |---|---|
 | `main.rv` | the title, a race and its results, one after the other |
 | `world.rv` | the world on the playfields |
+| `places.rv` | the tracks: their scenery, and where each begins in the tables |
+| `handling.rv` | all numbers of the player's car, and of the ground |
 | `cars.rv`, `drivers.rv` | how cars drive, and who steers them |
+| `drift.rv`, `air.rv`, `ground.rv` | the drift and what it pays, jumps, what a car drives on |
+| `camera.rv`, `codriver.rv` | where one looks, and the sign of what comes next |
 | `race.rv`, `hud.rv` | laps, places and times, and the signs that show them |
-| `dust.rv`, `sound.snd` | what the wheels throw up, music and effects |
+| `dust.rv`, `sparks.rv` | what the wheels throw up |
+| `sound.snd`, `noises.rv` | music and effects, and which effect may end which |
 | `instruments.snd` | what plays them, with recordings from `samples` |
-| `track.rv` | the road, made with the pictures |
+| `roads.rv` | the roads of both tracks, made with the pictures |
 
 ## A world larger than a playfield
 
@@ -45,12 +60,12 @@ Where the cars line up is in the map too, as six
 A Super Nintendo has little time to spare with six cars, so the work is spread over
 frames: a row or a column takes two, half of the cars steer in each, and a driver looks once in
 16 frames at the next car, which `race.rv` knows from the order of the race. Then the
-camera can go at 3.5 pixels a frame, nearly twice as fast as the cars do, and a fifth of the
+camera can go at 3.5 pixels a frame, and the fastest car, in a spurt, goes at 3.1. About a tenth of the
 slowest frame is left.
 
 ## From models to tiles
 
-`tools/rally_art` makes all pictures, the maps, and `src/track.rv`:
+`tools/rally_art` makes all pictures, the maps, and `src/roads.rv`:
 
 ```bash
 pip install pillow numpy
@@ -59,13 +74,19 @@ python tools/rally_art/make.py
 
 It needs Blender 5; the environment variable `BLENDER` names the program if it is not
 on the path. `make.py red0 pine` renders only these again, and `make.py --reduce` uses
-the renders there are, which are in `target/rally_art`.
+the renders there are, which are in `target/rally_art`. `make.py --roads` needs no Blender: it
+works out the roads, the grey track and the small signs anew, for a road that changes
+under the scenery there is.
 
 | File | |
 |---|---|
 | `space.py` | the camera, the sun and the sizes that all share |
 | `models.py` | the models, made of boxes, cones and lumps |
-| `layout.py` | the road as a map of letters, and where things stand |
+| `layout.py`, `proving.py` | the two tracks as maps of letters, and where things stand |
+| `roads.py` | from letters to a road: its line, its stops, and what the ground is |
+| `codriver.py`, `tables.py` | which corners are one sign, and `src/roads.rv` |
+| `marks.py` | signs, sparks and the shadow, which are drawn and not rendered |
+| `lap.py`, `novice.py` | the fastest lap, and that of somebody who is not so good |
 | `render.py` | runs in Blender: each piece by itself, four times as large, and its shadow |
 | `stand.py`, `title.py` | the scene of the title, and its colours |
 | `signs.py` | numbers and small letters |
@@ -82,11 +103,31 @@ What makes it fit in a console:
   one for the cars, the signs and the font. All colours are ones a Mega Drive has.
 - **Shadows** of the scenery are part of the ground. A sprite cannot dim what is behind
   it, so the shadow of a car is a chequered black.
-- **Small cars**, of 24x24 pixels. Sprites of a Super Nintendo have 512 tiles, and three
-  colours of cars in 16 headings take 432. `SCALE` in `space.py` is the size of all models.
+- **Small cars**, of 24x24 pixels. Three colours in 16 headings are 432 tiles, and a Super Nintendo has 512 for
+  sprites. So only the pictures that are shown are there: 9 tiles for each car, sent
+  when it turns. `SCALE` in `space.py` is the size of all models.
 - **Tops**: what is higher than the car is on the front playfield, over the sprites.
   `split` in `compose.py` says where a thing is cut, and the tiles where the cut
   would show are solid.
+
+## How fast is it?
+
+`lap.py` has the rules of the player's car once more, in whole numbers as the console has them, and reads
+the numbers from `handling.rv`. It tries all buttons and keeps the best 1200 cars:
+
+```bash
+python tools/rally_art/lap.py
+python tools/rally_art/novice.py
+```
+
+| | First Furrow | Proving Ground |
+|---|---|---|
+| The best lap, with drifts and without | 24.1 s, 27.6 s | 31.8 s, 35.1 s |
+| Somebody with slow hands and a poor eye | 27.0 s, 33.2 s | 33.7 s, 40.9 s |
+
+Who changes a number in `handling.rv` has to search again, as a test drives these laps in the game:
+`python tools/rally_art/lap.py furrow crates/rivet-project/tests/rally/furrow.keys`, and the
+same for `proving`. `tools/test_laps.py` checks that drifts are worth it, and only in corners.
 
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
 the PC, and the edges of the screen with the world, and checks the rules of a race.

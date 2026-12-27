@@ -1,0 +1,79 @@
+// Cars in the air. A mound throws them up, whoever they are. There they go on as they were,
+// steer nothing and touch nothing. The player can turn the car meanwhile, for a spurt.
+
+// A chequered disc on the ground.
+let SHADOW = image("gfx/shadow.png", 16, 8);
+
+// How high a car is, by the frames it has left up there.
+let HEIGHTS: [u8; 45] = [
+    0, 3, 5, 7, 10, 12, 14, 16, 17, 19, 20, 22, 23, 24, 25, 26, 27, 28, 28, 28, 29, 29, 29,
+    29, 29, 28, 28, 28, 27, 26, 25, 24, 23, 22, 20, 19, 17, 16, 14, 12, 10, 7, 5, 3, 0,
+];
+// What the picture of a car turns by in a step: once around in 24 frames.
+let SPIN: u16 = 5461;
+// Steps that count as a whole turn: one may be missing.
+let ROUND: i16 = 11;
+// How far from straight one may land: a step too few or too many, so that there is a tenth
+// of a second to let go in.
+let STRAIGHT: u16 = 6000;
+
+// The frames each car has left in the air.
+let mut air: [u8; 6] = [0; 6];
+
+struct Turning {
+    // Which way, for as long as the direction is held that was pressed in the air.
+    way: i16 = 0,
+    // What was held before: a direction only counts if it is pressed anew.
+    held: i16 = 0,
+    // The steps so far, fewer than none to the left.
+    steps: i16 = 0,
+}
+let mut turning = Turning {};
+
+fn take_off(car: u16) {
+    air[car] = ALOFT;
+    if car == 0 {
+        end_drift();
+        turning.way = 0;
+        turning.held = hand();
+        turning.steps = 0;
+        make_noise(JUMP, RANK_REWARD);
+    }
+}
+
+// A step of the player in the air.
+fn turn_in_the_air() {
+    let now = hand();
+    if now != turning.held { turning.way = now; }
+    turning.held = now;
+    turning.steps += turning.way;
+    // What is left of a drift is no turn.
+    if turning.steps == 0 { lean(); }
+    if turning.way > 0 { player.nose += SPIN; } else if turning.way < 0 { player.nose -= SPIN; }
+}
+
+// Whoever has turned once around and looks ahead again gets half a spurt. Whoever looks
+// anywhere else loses a third of the speed.
+fn land(e: Entity, car: u16) {
+    e[Car].aloft = false;
+    e[Car].ground = surface(place_x[car], place_y[car]);
+    if car != 0 { return; }
+    make_noise(LANDING, RANK_REWARD);
+    // Both ways round, as `nose` wraps.
+    if player.nose + STRAIGHT <= STRAIGHT * 2 {
+        player.nose = 0;
+        if turning.steps.abs() >= ROUND { give_spurt(0, HALF_SPURT); }
+    } else {
+        e[Car].speed = e[Car].speed * 0.66;
+        camera.shakes = 8;
+    }
+}
+
+system fly if mode == Mode::Race {
+    for i in 0..CARS {
+        if air[i] > 0 {
+            air[i] -= 1;
+            screen.draw(SHADOW, 0, on_screen_x(i) - 6, on_screen_y(i) - 3, 0);
+        }
+    }
+}

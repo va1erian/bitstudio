@@ -1,0 +1,111 @@
+// What a player can earn: the drift, and the other ways to a spurt.
+
+struct Drift {
+    // 1 to the right, -1 to the left, 0 for none. It stays until the drift ends.
+    side: i16 = 0,
+    // How far the road has turned to that side under it.
+    pay: i16 = 0,
+    // Whether a drift has ever been worth something: until then the co-driver teaches.
+    learned: bool = false,
+}
+let mut drift = Drift {};
+
+// The steps each car's spurt still lasts.
+let mut spurt: [u8; 6] = [0; 6];
+
+// Spurts do not add up, but a short one does not end a longer one either.
+fn give_spurt(car: u16, steps: u8) {
+    spurt[car] = spurt[car].max(steps);
+    if car == 0 { make_noise(SPURT, RANK_REWARD); }
+}
+
+// Begins and ends a drift, from what is pressed.
+fn mind_drift(speed: fix) {
+    if drift.side != 0 {
+        if !pad.a || speed < DRIFTS_FROM { end_drift(); }
+    } else if pad.a && speed > DRIFTS_FROM {
+        drift.side = hand();
+        drift.pay = 0;
+    }
+}
+
+fn end_drift() {
+    if drift.side == 0 { return; }
+    drift.side = 0;
+    if drift.pay >= PAYS_HALF {
+        drift.learned = true;
+        give_spurt(0, if drift.pay >= PAYS_WHOLE { WHOLE_SPURT } else { HALF_SPURT });
+    }
+}
+
+// The road pays, not the clock: else one would weave down a straight. A corner to the other
+// side takes the pay back.
+fn earn(stop: u16) {
+    if drift.side == 0 { return; }
+    let turned = signed(HEADING[after(stop)] - HEADING[stop]);
+    let before = drift.pay;
+    drift.pay = (before + if drift.side > 0 { turned } else { -turned }).max(0);
+    if before < PAYS_WHOLE && drift.pay >= PAYS_WHOLE {
+        make_noise(CLICK_ORANGE, RANK_REWARD);
+    } else if before < PAYS_HALF && drift.pay >= PAYS_HALF {
+        make_noise(CLICK_YELLOW, RANK_REWARD);
+    }
+}
+
+// The short way from one heading to another, from -128 to 127.
+fn signed(turn: u8) -> i16 { (turn as i16 ^ 128) - 128 }
+
+// How much a drift turns the car in a step.
+fn drift_turn() -> u16 {
+    let way = hand() * drift.side;
+    let turn = if way > 0 { INTO } else if way < 0 { AGAINST } else { NEUTRAL };
+    if drift.side > 0 { turn } else { 0 - turn }
+}
+
+// ---- The start ----
+
+// How well the player starts: with B pressed while the 1 is shown, or earlier, and then the
+// wheels spin.
+enum Launch { Plain, Good, Spun }
+let mut launch: Launch = Launch::Plain;
+// The steps for which they still do.
+let mut spinning: u8 = 0;
+
+system watch_launch if mode == Mode::Grid && player.drives {
+    if pad.pressed.b && launch != Launch::Spun {
+        launch = if hud.count == 1 { Launch::Good } else { Launch::Spun };
+    }
+}
+
+fn launch_player() {
+    spinning = 0;
+    if player.drives && pad.b {
+        if launch == Launch::Good { give_spurt(0, WHOLE_SPURT); }
+        if launch == Launch::Spun { spinning = 15; }
+    }
+    launch = Launch::Plain;
+}
+
+// ---- The slipstream ----
+
+// How often the player looked, every 16 frames, and was close behind another car.
+let mut behind: u8 = 0;
+// Three quarters of a second.
+let LONG_BEHIND: u8 = 3;
+
+// Whoever pulls out after that long gets half a spurt.
+fn mind_slipstream(stop: u16) {
+    let place = place_of[0];
+    if place == 0 {
+        behind = 0;
+        return;
+    }
+    let other = order[place - 1];
+    if air[0] == 0 && in_the_way(other, 0, stop, 0) {
+        behind = (behind + 1).min(LONG_BEHIND);
+    } else {
+        let near = between(place_x[0], place_x[other]).abs() < 48 && between(place_y[0], place_y[other]).abs() < 40;
+        if behind == LONG_BEHIND && near { give_spurt(0, HALF_SPURT); }
+        behind = 0;
+    }
+}

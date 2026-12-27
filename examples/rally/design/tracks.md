@@ -17,6 +17,9 @@ them, for 120 tiles together**:
 | Ford | on a straight, with a shore on either side | 60 |
 | Sharp bend | a quarter circle of 32 pixels in place of 64, with short straights at both ends. The one corner for which one brakes | 80 |
 
+*Built in step 1,* in grey: crossing, leap, mound, pad, water in place of a ford, and the sharp bend. They are on a track of their own, the **Proving
+Ground**, with mud and ice, and the title offers it beside First Furrow until the real ones are there.
+
 **A leap has to be one piece.** With a mound on the piece before a crossing one takes off 64 pixels from its middle going east, and 85 going
 north, because a step north is only three quarters as long on the screen. No [jump](gameplay.md#jumps) of a sensible length is right for both.
 
@@ -33,7 +36,8 @@ that only this track has, and its best corner in the last quarter.
 
 Each was laid out on the grid by a throwaway script, which checked that it closes, that no piece is used twice but
 straight across, and that no crossing is next to the start. Then the [search](gameplay.md) drove it, with round bends, dry roads and no mounds.
-`S` is the start, and all of them begin eastwards.
+`S` is the start, and all of them begin eastwards. The times are from before step 1. With [the numbers as built](gameplay.md#the-drift) First Furrow
+takes 27.6 and 24.1 seconds.
 
 | | Track | Place | Length | Bends | Crossings | Best lap, without drifts | With them | Laps | Race |
 |---|---|---|---|---|---|---|---|---|---|

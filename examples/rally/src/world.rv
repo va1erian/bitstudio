@@ -1,10 +1,8 @@
 // The world on the playfields. It is larger than they are, so the camera draws what
 // comes next beyond the edges of the screen, a little in each frame.
 //
-// WORLD has a number for each tile of the world: that of the ground in LAND, and `TOPS`
-// tiles later that of what stands higher than a car, to drive behind.
-let LAND = tiles("gfx/land.png");
-let WORLD = map("maps/world.map");
+// The map of a track has a number for each tile of the world: that of the ground in its
+// sheet, and `TOPS` tiles later that of what stands higher than a car, to drive behind.
 
 // The world goes on at its other edge. Its sides are powers of two, for that.
 let WORLD_SIDE: i16 = 1024;
@@ -161,17 +159,14 @@ fn draw_down(y: i16, count: i16, part: Part) {
 }
 
 fn draw(x: i16, y: i16, w: i16, h: i16, part: Part) {
+    let world = WORLDS[track.number];
+    let land = LANDS[track.number];
+    let tops = TOPS[track.number];
     match part {
-        Part::Ground => back.part(x, y, w, h, WORLD, LAND),
-        Part::FlatTops => front.part(x, y, w, h, WORLD, LAND.from(TOPS)),
-        Part::HighTops => front.part_over(x, y, w, h, WORLD, LAND.from(TOPS)),
+        Part::Ground => back.part(x, y, w, h, world, land),
+        Part::FlatTops => front.part(x, y, w, h, world, land.from(tops)),
+        Part::HighTops => front.part_over(x, y, w, h, world, land.from(tops)),
     }
-}
-
-// What a car drives on at a pixel of the world.
-fn surface(x: i16, y: i16) -> i16 {
-    let cell = WORLD.at(x >> 3 & WORLD_TILES - 1, y >> 3 & WORLD_TILES - 1);
-    if cell >= SOLID_FROM { SOLID } else if cell >= GRASS_FROM { GRASS } else { EARTH }
 }
 
 // Pixels from one place in the world to another, the short way round, in x or in y.

@@ -23,6 +23,12 @@ def write(path: pathlib.Path, about: list[str], rows: Iterable[Iterable[object]]
     path.write_text("\n".join(text) + "\n", "utf-8", newline="\n")
 
 
+def cells(path: pathlib.Path) -> list[list[int]]:
+    """The rows of a map whose cells are numbers."""
+    lines = (line.split("#")[0].split() for line in path.read_text("utf-8-sig").split("\n"))
+    return [list(map(int, words)) for words in lines if words and words[0].isdigit()]
+
+
 def _kept(path: pathlib.Path) -> tuple[list[str], list[str]]:
     """The grid the things are on, and all that follows the rows."""
     if not path.exists():

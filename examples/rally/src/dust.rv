@@ -37,7 +37,7 @@ fn raise_dust(i: u16, heading: u8, fast: bool) {
     }
 }
 
-system drift if mode == Mode::Race {
+system drift_away if mode == Mode::Race {
     // As in `show_cars`.
     let half = WORLD_SIDE / 2;
     let west = view.x - half;

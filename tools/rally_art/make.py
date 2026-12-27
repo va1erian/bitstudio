@@ -7,6 +7,8 @@ environment variable `BLENDER`, else the one on the path.
     python tools/rally_art/make.py            renders everything
     python tools/rally_art/make.py red0 pine  renders these again
     python tools/rally_art/make.py --reduce   uses the renders there are
+    python tools/rally_art/make.py --roads    needs neither: works out the roads and what
+                                              they are made of, for the scenery in the game
 """
 
 import pathlib
@@ -21,16 +23,20 @@ from space import DUST_FRAMES, GROUNDS, HEADINGS, PAINTS, SIGNS, THINGS  # noqa:
 
 ROOT = HERE.parent.parent
 RENDERS = ROOT / "target/rally_art"
+GAME = ROOT / "examples/rally"
 
 
 def main() -> None:
     names = sys.argv[1:]
+    if names == ["--roads"]:
+        compose.write_tracks(compose.playfields(GAME), GAME)
+        return
     if names != ["--reduce"]:
         everything = [*GROUNDS, *THINGS, *(f"{paint}{i}" for paint in PAINTS for i in range(HEADINGS)),
                       *(f"dust{i}" for i in range(DUST_FRAMES)),
                       *(f"sign{text}" for text in SIGNS), "title"]
         farm.render(HERE / "render.py", RENDERS, names or everything)
-    compose.write(RENDERS, ROOT / "examples/rally")
+    compose.write(RENDERS, GAME)
 
 
 if __name__ == "__main__":

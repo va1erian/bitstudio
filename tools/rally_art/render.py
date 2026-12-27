@@ -13,7 +13,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
-import layout  # noqa: E402
+import roads  # noqa: E402
 import models  # noqa: E402
 import stand  # noqa: E402
 import studio  # noqa: E402
@@ -55,7 +55,7 @@ def ground(kind: str):
     x, y = np.meshgrid(xs, xs / SQUASH)
     rough = waves(x, y, 5, 3, 9)
     fine = waves(x, y, 6, 8, 16)
-    line = np.array(layout.middle_line(kind)).reshape(-1, 2)
+    line = np.array([point for line in roads.lines(kind) for point in line]).reshape(-1, 2)
     away = np.full(x.shape, 99.0)
     if len(line):
         ends = [line[0] * k for k in AHEAD] + [line[-1] * k for k in AHEAD]
@@ -69,8 +69,8 @@ def ground(kind: str):
     turf = np.array((0.095, 0.27, 0.035))[None, None] * (1 + 0.20 * rough + 0.16 * fine)[..., None]
     earth = np.array((0.52, 0.31, 0.13))[None, None] * (1 - 0.28 * ruts + 0.07 * fine)[..., None]
     if kind == "start":
-        squares = (np.floor((x - layout.LINE_AT) / 4) + np.floor(y / 4)) % 2
-        line = (np.abs(x - layout.LINE_AT) < layout.LINE_HALF)[..., None]
+        squares = (np.floor((x - roads.LINE_AT) / 4) + np.floor(y / 4)) % 2
+        line = (np.abs(x - roads.LINE_AT) < roads.LINE_HALF)[..., None]
         earth = np.where(line, 0.04 + 0.8 * squares[..., None], earth)
     color = turf * grass[..., None] + earth * (1 - grass[..., None])
     lay_mesh(x, -y, height, color)
