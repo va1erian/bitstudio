@@ -215,6 +215,34 @@ on start {
 """
 
 
+# A controller that the test presses, as there is none to plug in.
+CONTROLLER = """
+  window.down = new Set();
+  navigator.getGamepads = () => [{
+    index: 0, connected: true, id: "test", mapping: "standard", axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.has(i) })),
+  }];
+"""
+
+
+def takes_controllers(browser: Browser) -> None:
+    with browser.new_context() as context:
+        page = context.new_page()
+        page.on("pageerror", lambda error: check(False, f"no script error: {error}"))
+        page.add_init_script(CONTROLLER)
+        page.goto(GAME)
+        page.wait_for_timeout(200)
+        check(page.evaluate("!running"), "a controller at rest starts nothing")
+        page.evaluate("""() => {
+          window.read = [];
+          const controller = player.controller.bind(player);
+          player.controller = (...pad) => { read.push(pad[1]); controller(...pad); };
+          down.add(9);
+        }""")
+        page.wait_for_function("running && read.includes(1 << 9)")
+        check(True, "a button on a controller starts the game and reaches it")
+
+
 def keeps_saves(browser: Browser) -> None:
     with tempfile.TemporaryDirectory() as folder:
         project = pathlib.Path(folder) / "counter"
@@ -240,13 +268,15 @@ def main() -> int:
         for test in (keeps_time, keeps_sound):
             with opened(browser) as page:
                 test(page)
-        for name in ("brick-storm", "emberfall", "copper-coast"):
+        for name in ("brick-storm", "emberfall", "copper-coast",
+                     "clay-rally", "tether", "sphere-world"):
             with opened(browser, (SITE / f"{name}.html").as_uri()) as page:
                 plays(page)
         for test in (leaves_buttons_their_keys, survives_errors):
             with opened(browser) as page:
                 test(page)
         keeps_saves(browser)
+        takes_controllers(browser)
         browser.close()
         browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)
         with opened(browser, touch=True) as page:

@@ -9,6 +9,7 @@ mod image;
 pub mod keys;
 pub mod pace;
 mod pad;
+mod players;
 mod saved;
 pub mod script;
 mod wav;
@@ -17,6 +18,7 @@ pub mod window;
 
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
+pub use players::Players;
 pub use saved::{Found, SaveFile};
 pub use wav::wav_bytes;
 
