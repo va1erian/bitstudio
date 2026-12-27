@@ -20,9 +20,9 @@ const STRETCH: u64 = 30;
 /// The frames for which the loudness of a note is measured, without its start.
 const MEASURED: std::ops::Range<u32> = 3..40;
 
-/// How loud a note is on each machine, in the order of [`Target::ALL`]: the
+/// How loud a note is on each machine, in the order of [`Target::FLAT`]: the
 /// root mean square of its samples. `None` for a machine that cannot play it.
-pub type Levels = [Option<f32>; Target::ALL.len()];
+pub type Levels = [Option<f32>; Target::FLAT.len()];
 
 /// A program to get ready.
 pub(super) struct Job {
@@ -131,13 +131,13 @@ impl Work {
     /// done meanwhile.
     fn measured(&mut self, script: &Script, key: u8) -> Option<Levels> {
         let mut machines = Machines::ready(script);
-        let mut sounds = [const { Vec::new() }; Target::ALL.len()];
+        let mut sounds = [const { Vec::new() }; Target::FLAT.len()];
         for frame in 0..MEASURED.end {
             if self.stale() {
                 return None;
             }
             machines.step(Some(key));
-            for (target, sound) in Target::ALL.into_iter().zip(&mut sounds) {
+            for (target, sound) in Target::FLAT.into_iter().zip(&mut sounds) {
                 if MEASURED.contains(&frame) {
                     sound.extend_from_slice(machines.sound(target));
                 }
@@ -145,7 +145,7 @@ impl Work {
         }
         let silent = machines.problems();
         let mut levels = sounds.map(|sound| Some(level(&sound)));
-        for (target, found) in Target::ALL.into_iter().zip(&mut levels) {
+        for (target, found) in Target::FLAT.into_iter().zip(&mut levels) {
             if silent.iter().any(|(other, _)| *other == target) {
                 *found = None;
             }

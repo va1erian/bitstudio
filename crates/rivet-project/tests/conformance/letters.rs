@@ -92,7 +92,7 @@ fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
 #[test]
 fn letters_of_many_colours_are_the_same() {
     let source = "on start { for i in 0..8 { front.write(i * 9 + 3, i + 1, \"Colour, all\"); } }";
-    let pictures = Target::ALL.map(|target| {
+    let pictures = Target::FLAT.map(|target| {
         let font = ("many.png".into(), colourful_font());
         let files = Unsaved::from([font, letters(90, "many.png")]);
         let mut machine = machine(source, &files, target);
@@ -103,7 +103,7 @@ fn letters_of_many_colours_are_the_same() {
     });
     let shown: BTreeSet<_> = pictures[0].iter().collect();
     assert_eq!(shown.len(), 8, "all colours and the paper");
-    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+    for (target, picture) in Target::FLAT.iter().zip(&pictures).skip(1) {
         let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
         assert_eq!(wrong, None, "a pixel differs on {}", target.title());
     }
@@ -130,7 +130,7 @@ fn letters_with_tails_are_the_same() {
             front.write(9 + screen.ticks as i16 % 5, 20, LINES[screen.ticks as i16 >> 2 & 1]);
             if screen.ticks > 40 { front.write(12, 1, \"aaaaaaaaaaaa\"); }
         }";
-    let pictures = Target::ALL.map(|target| {
+    let pictures = Target::FLAT.map(|target| {
         let font = ("tails.png".into(), font_with_tails());
         let files = Unsaved::from([font, letters(200, "tails.png")]);
         let mut machine = machine(source, &files, target);
@@ -150,7 +150,7 @@ fn letters_with_tails_are_the_same() {
         assert!(ink(&early[16 * WIDTH..24 * WIDTH]), "and tails below");
         (early[line..160 * WIDTH].to_vec(), late)
     });
-    for (target, picture) in Target::ALL.iter().zip(&pictures).skip(1) {
+    for (target, picture) in Target::FLAT.iter().zip(&pictures).skip(1) {
         assert!(
             picture == &pictures[0],
             "a pixel differs on {}",
@@ -172,7 +172,7 @@ fn text_that_changes_all_the_time_keeps_no_row_back() {
             if turns == 4 { front.text(1, 20, \"MMMM\"); }
         }";
     let files = Unsaved::from([letters(256, "")]);
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(source, &files, target);
         for _ in 0..120 {
             machine.step([Pad(0); 2]).expect("it runs");

@@ -1,7 +1,7 @@
 //! The node types of the MIR.
 
-use crate::Target;
 use crate::assets::Assets;
+use crate::{Kind, Target};
 
 /// The type of a scalar. A value is always within its type's range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -249,7 +249,8 @@ pub enum HalOp {
     /// nothing. Pitch: MIDI note times 16. Volume: up to 15. Not on machines
     /// where [`Target::plays_scores`].
     Voice,
-    /// `(value I32)`: prints to the developer console on PC; nothing elsewhere.
+    /// `(value I32)`: prints to the developer console on PC and PlayStation; nothing
+    /// elsewhere.
     Log,
     /// `(tile U16, letter U8, x I16)`: draws a letter into a tile of
     /// [`Lettering`](crate::assets::Lettering), `x` pixels (-7..=7) from its
@@ -294,6 +295,10 @@ pub enum HalOp {
     ReadSave,
     /// `(at U16, value U8)`: writes a byte of that memory.
     WriteSave,
+    /// `(code U8, x I16, y I16)`: adds a letter of [`Assets::glyphs`] to the frame, 8x8
+    /// pixels with its corner at `x`, `y`, over everything and over the letters added
+    /// before it. Only in 3D projects.
+    Letter,
 }
 
 impl HalOp {
@@ -322,6 +327,7 @@ impl HalOp {
             HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
             HalOp::WriteSave => &[Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
+            HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
             HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
             HalOp::CanvasEdge => &[Ty::I16, Ty::I16, Ty::I16, Ty::I16],
@@ -331,10 +337,13 @@ impl HalOp {
 
     /// Whether the machine has this operation.
     pub const fn is_on(self, target: Target) -> bool {
+        let flat = matches!(target.kind(), Kind::Flat);
         match self {
-            HalOp::Voice => !target.plays_scores(),
-            HalOp::Effect | HalOp::Song => target.plays_scores(),
-            _ => true,
+            HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
+            HalOp::Letter => !flat,
+            HalOp::Voice => flat && !target.plays_scores(),
+            HalOp::Effect | HalOp::Song => flat && target.plays_scores(),
+            _ => flat,
         }
     }
 }

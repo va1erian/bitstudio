@@ -43,6 +43,27 @@ pub(crate) fn mega_drive(mut rom: Vec<u8>) -> Result<Vec<u8>, MachineError> {
     Ok(rom)
 }
 
+/// Checks a PlayStation program.
+///
+/// The header is the one that `sideload_exe` in `core/src/lib.rs` of starpsx reads: where
+/// to begin at `$10`, where the program goes at `$18` and its size at `$1C`.
+pub(crate) fn play_station(exe: &[u8]) -> Result<(), MachineError> {
+    const HEADER: usize = 0x800;
+    const MEMORY: u32 = 0x20_0000;
+    if exe.len() < HEADER || &exe[..8] != b"PS-X EXE" {
+        return Err(error("not a PlayStation program: no PS-X EXE at its start"));
+    }
+    let word = |at: usize| u32::from_le_bytes([exe[at], exe[at + 1], exe[at + 2], exe[at + 3]]);
+    let (start, address, size) = (word(0x10), word(0x18), word(0x1C));
+    if exe.len() - HEADER < size as usize {
+        return Err(error("the PlayStation program is cut off"));
+    }
+    if size > MEMORY || address % MEMORY > MEMORY - size || start % 4 != 0 {
+        return Err(error("the PlayStation program does not fit in the memory"));
+    }
+    Ok(())
+}
+
 /// A place for the header of a Super Nintendo ROM.
 struct Place {
     at: usize,

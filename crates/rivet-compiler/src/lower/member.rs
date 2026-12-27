@@ -1,12 +1,13 @@
 //! `value.name` and `value.name(..)`.
 
-use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt, TableId, Ty};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, Kind, Stmt, TableId, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, Name};
 
 use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, Symbol};
 use crate::fold;
+use crate::space;
 use crate::types::Type;
 
 impl<'a> Lowerer<'_, 'a> {
@@ -58,6 +59,7 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(object) = self.object(value) else {
             return Ok(None);
         };
+        self.in_kind(object, name)?;
         let target = self.cx.target;
         let (width, height) = target.screen();
         let found = match (object, name.text.as_str()) {
@@ -73,7 +75,7 @@ impl<'a> Lowerer<'_, 'a> {
             ("screen", "ticks") => self.prelude_global("__ticks", name)?,
             ("save", "slots") => self.prelude_constant("__SAVE_SLOTS", name)?,
             ("script", "running") => self.prelude_global("__scripted", name)?,
-            ("target", "pc" | "megadrive" | "snes") => {
+            ("target", "pc" | "megadrive" | "snes" | "ps1") => {
                 let id = if name.text == "megadrive" {
                     "md"
                 } else {
@@ -87,6 +89,16 @@ impl<'a> Lowerer<'_, 'a> {
             }
         };
         Ok(Some(found))
+    }
+
+    /// Requires `object.name` not to be one that only the other kind of project has.
+    fn in_kind(&mut self, object: &str, name: &Name) -> Checked<()> {
+        let kind = self.cx.target.kind();
+        let whole = space::missing(kind, "", object);
+        match whole.or_else(|| space::missing(kind, object, &name.text)) {
+            Some(message) => self.cx.error(name.span, message),
+            None => Ok(()),
+        }
     }
 
     /// The variable of the prelude behind `object.name`. Sounds and instruments
@@ -203,7 +215,8 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Text if name.text == "at" => {
                 Some(self.with_receiver(name, "__text_at", owner, args)?)
             }
-            Type::Text if name.text == "width" => {
+            // It is about `front.write`.
+            Type::Text if name.text == "width" && self.cx.target.kind() == Kind::Flat => {
                 Some(self.with_receiver(name, "__text_width", owner, args)?)
             }
             _ => None,
@@ -260,6 +273,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn object_method(&mut self, object: &str, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        self.in_kind(object, name)?;
         let Some((function, layer)) = builtins::object_method(object, &name.text) else {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.error(name.span, message);

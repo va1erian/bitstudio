@@ -133,7 +133,7 @@ fn play(machine: &mut dyn Machine, frames: u32, script: &str) -> Vec<i32> {
 fn play_everywhere(starter: &Starter, name: &str, source: &Program, frames: u32, script: &str) {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/snapshots");
     std::fs::create_dir_all(&folder).expect("the folder");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = starter.machine(source, "", target);
         play(machine.as_mut(), frames, script);
         let picture = machine.picture();

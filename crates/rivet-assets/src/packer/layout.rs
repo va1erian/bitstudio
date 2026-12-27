@@ -29,7 +29,7 @@ const SNES_SPRITE_TILES: usize = 512;
 fn cell_tiles(target: Target) -> usize {
     match target {
         Target::MegaDrive => MD_TILES,
-        Target::Pc | Target::Snes => CELL_TILES,
+        _ => CELL_TILES,
     }
 }
 
@@ -159,8 +159,9 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
             budget.check(&area, &sizes, CELL_TILES, "the Super Nintendo's playfields")?;
             letter_room.measure(packer, &area)?;
         }
-        // Playfield and sprite tiles have one budget, which is checked below.
-        Target::MegaDrive => {}
+        // Playfield and sprite tiles have one budget, which is checked below. Machines
+        // of 3D projects have no playfields.
+        _ => {}
     }
 
     let plans: Vec<Plan> = packer

@@ -167,6 +167,13 @@ impl<'a> Context<'a> {
         Err(Reported)
     }
 
+    /// Reports a name that is not declared: with `message`, or that only the other kind
+    /// of project has it.
+    pub fn unknown<T>(&mut self, name: &str, span: Span, message: String) -> Checked<T> {
+        let missing = crate::space::missing(self.target.kind(), "", name);
+        self.error(span, missing.unwrap_or(message))
+    }
+
     pub fn error_help<T>(
         &mut self,
         span: Span,

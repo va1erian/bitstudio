@@ -14,7 +14,7 @@ const PATIENCE: u32 = 240;
 const HELD: u64 = 3;
 
 /// How many machines there are.
-const COUNT: usize = Target::ALL.len();
+const COUNT: usize = Target::FLAT.len();
 
 /// A machine that waits for Start or plays, and its sound of the last frame.
 struct Player {
@@ -64,7 +64,7 @@ fn pads(frame: u64, key: Option<u8>) -> [Pad; 2] {
 
 /// All machines, playing the same program from the same frame on.
 pub struct Machines {
-    /// In the order of [`Target::ALL`].
+    /// In the order of [`Target::FLAT`].
     players: [Player; COUNT],
     frame: u64,
 }
@@ -75,7 +75,7 @@ impl Machines {
     /// stays silent.
     pub fn ready(script: &Script) -> Machines {
         let machines = std::thread::scope(|scope| {
-            let threads = Target::ALL.map(|target| scope.spawn(move || listening(script, target)));
+            let threads = Target::FLAT.map(|target| scope.spawn(move || listening(script, target)));
             threads.map(|thread| {
                 // The emulators contain their own panics; this is for the rest.
                 let crashed = |_| Err("the build crashed".to_owned());
@@ -128,7 +128,7 @@ impl Machines {
 
     /// The machines that cannot play, and why.
     pub fn problems(&self) -> Vec<(Target, String)> {
-        let players = Target::ALL.into_iter().zip(&self.players);
+        let players = Target::FLAT.into_iter().zip(&self.players);
         let problem = |(target, player): (Target, &Player)| {
             let reason = player.machine.as_ref().err()?;
             Some((target, reason.clone()))
@@ -138,7 +138,7 @@ impl Machines {
 }
 
 fn place(target: Target) -> usize {
-    let found = Target::ALL.iter().position(|other| *other == target);
+    let found = Target::FLAT.iter().position(|other| *other == target);
     found.unwrap_or(0)
 }
 

@@ -63,7 +63,7 @@ fn whoever_is_lower_on_the_screen_is_in_front() {
         ((134, 108), 2),
         ((204, 102), 2),
     ];
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(PROGRAM, &files, target);
         for _ in 0..30 {
             machine.step([Pad(0); 2]).expect("it runs");

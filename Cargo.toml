@@ -20,6 +20,8 @@ rivet-fm = { path = "crates/rivet-fm" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }
+rivet-mips = { path = "crates/rivet-mips" }
+rivet-ps1 = { path = "crates/rivet-ps1" }
 rivet-machine = { path = "crates/rivet-machine" }
 rivet-emu = { path = "crates/rivet-emu" }
 rivet-screen = { path = "crates/rivet-screen" }
@@ -38,6 +40,9 @@ m68000-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d
 spc700-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 z80-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
+
+# The PlayStation core, GPL-3.0 too. Pinned like the others.
+starpsx-core = { git = "https://github.com/kaezrr/starpsx", rev = "cf0b175c31fbd1d0a6ca419481e3d41d414718e0" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
 xui = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
@@ -61,6 +66,7 @@ serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+tracing = "0.1"
 wasm-bindgen = "=0.2.130"
 winit = "0.30"
 # Puts the icons into the Windows programs.

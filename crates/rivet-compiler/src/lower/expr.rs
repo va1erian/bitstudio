@@ -54,7 +54,7 @@ impl<'a> Lowerer<'_, 'a> {
     fn struct_value(&mut self, span: Span, name: &Name) -> Checked<Value> {
         let Some(Symbol::Struct(_)) = self.cx.symbol(&name.text) else {
             let message = format!("there is no struct `{}`", name.text);
-            return self.cx.error(name.span, message);
+            return self.cx.unknown(&name.text, name.span, message);
         };
         self.cx.error_help(
             span,
@@ -108,7 +108,10 @@ impl<'a> Lowerer<'_, 'a> {
                 .error(span, format!("`{name}` is an array; use `{name}[index]`")),
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
-            None => self.cx.error(span, format!("there is no `{name}` here")),
+            None => {
+                let message = format!("there is no `{name}` here");
+                self.cx.unknown(name, span, message)
+            }
         }
     }
 

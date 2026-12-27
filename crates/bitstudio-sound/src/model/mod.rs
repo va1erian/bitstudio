@@ -98,7 +98,7 @@ impl Problems {
 
     /// Why no machine can play it.
     pub fn everywhere(&self) -> Option<&str> {
-        let all = Target::ALL.iter().all(|target| self.on(*target).is_some());
+        let all = Target::FLAT.iter().all(|target| self.on(*target).is_some());
         all.then(|| self.0[0].1.as_str())
     }
 }
