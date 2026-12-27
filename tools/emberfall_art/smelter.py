@@ -48,10 +48,6 @@ def dark():
     return material("dark", (0.012, 0.009, 0.014))
 
 
-def rail_wood():
-    return material("rail", (0.36, 0.19, 0.085), 0.8)
-
-
 # ---- The ground ----
 
 def cinders(area):

@@ -3,13 +3,13 @@
 [Overview](README.md) · [Story](story.md) · **Gameplay** · [World](world.md) · [Production](production.md) · [Reviews](reviews.md)
 
 Three things carry the five hours: fights with **embers**, **dice** outside of fights, and
-a **new idea** in every chapter. All else stays as it is: walking, talking, chests, the
+a **new idea** in every chapter. All else is as one knows it: walking, talking, chests, the
 menu, `Train`.
 
 ## Fights: embers
 
-Today a fight is Fight, Magic, Item, Guard and Run, and the best answer is mostly the first.
-One rule changes that, and needs one button.
+A fight is Fight, Magic, Item, Guard and Run, and by themselves the best answer is mostly the
+first. One rule changes that, and needs one button.
 
 **A chooses an order. C chooses the same order *stoked***, for one ember of the party:
 
@@ -106,7 +106,7 @@ trait, which says something about embers.
 
 | Where | Foe | Trait |
 |---|---|---|
-| Frostmark | Shade, Yeti *(there)* | a Shade cannot be guarded against; a Yeti's blow can be broken |
+| Frostmark | Shade, Yeti | a Shade cannot be guarded against; a Yeti's blow can be broken |
 | Chapters 3 to 7 | **Collector** | see below |
 | Brightholm | **Glint**, a moth of glass | gives magic back, so it wants to be hit |
 | Oster | **Rimer**, a pick that nobody holds | freezes the pool: no ember comes while it stands |
@@ -124,7 +124,7 @@ add up with itself: casting again begins it anew.
 
 | Spell | From | Who | Costs | On | Does |
 |---|---|---|---|---|---|
-| Mend, Flame, Quake | *(there)* | | 3, 4, 9 | | |
+| Mend, Flame, Quake | known from the start | | 3, 4, 9 | | |
 | Beacon | Saltmere, 3 | Lyra, Finn | 4 | the party | nobody misses for two rounds; shows what a foe has left |
 | Mirror | Brightholm, 4 | Lyra | 6 | one hero | the next blow at them alone goes back. Not one that hits everyone |
 | Hush | Hearthrow, 7 | Lyra, Finn | 7 | one foe | loses its next turn. Not a boss, not twice in a row |
@@ -155,8 +155,7 @@ There are three places, as a fight has room for three. Guests take one for a cha
 in the mine, **Captain Ysra** in the siege. A guest has the average level of the party, and dice
 that are thrown before the player's eyes, like everyone's. Marn cheats, visibly.
 
-**Finn** joins in the same way: with the experience the others have on average, not with 60 as
-today. His dice may be thrown again too.
+**Finn** joins in the same way: with the experience the others have on average. His dice may be thrown again too.
 
 ## Dice outside of fights
 
@@ -172,18 +171,9 @@ today. His dice may be thrown again too.
 - **Lending a die.** After a failure one of the others may throw one die again for them, once a
   chapter each. The notebook writes down who owes whom, and the two have a talk about it at the
   camp.
-- About 25 in the whole game, half of them on the way and half for the curious.
+- About twenty in the whole game, half of them on the way and half for the curious.
 
-```rust
-// Whether a hero passes a trial of one of their stats.
-fn passes(who: i16, which: Stat) -> bool {
-    let thrown = throw_dice(LEFT + 25);
-    thrown < 18 && thrown <= stat(who, which)
-}
-```
-
-`throw_dice` is the one that makes the heroes, in `roll.rv`. It needs the dice in
-the stage of an area, which are 24 tiles.
+The rules are in `src/trials.rv`. The dice are 24 tiles, for which the stage of an area needs room.
 
 ## The notebook
 
@@ -200,7 +190,7 @@ the open debts are still there, under another heading: *Things I would like to d
 
 ## A new idea every quarter of an hour
 
-Each is **taught** where nothing can go wrong, and **used**. Most come back. Bold ones are new.
+Each is **taught** where nothing can go wrong, and **used**. Most come back.
 
 | At | Chapter | Idea | Comes back |
 |---|---|---|---|
@@ -240,7 +230,7 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back. Bol
 
 A beam comes in at the top of the screen, and mirrors on pedestals turn by a quarter when one
 looks at them. The beam is drawn into the playfield, and changes only when a mirror does. Light
-opens glass doors, melts ice and wakes people up. Five rooms: one mirror, then two, then a beam
+opens glass doors, and wakes what sleeps in the dark. Five floors: one mirror, then two, then a beam
 that has to be split, then one that the party blocks by standing in it, then the great lamp.
 Beyond the edge of the terraces one sees the sky, a gradient that goes from morning to evening as
 the chapter goes on.
@@ -353,17 +343,17 @@ something one can use.
 | Nils, who plays in the dark | he has rolled three sixes a hundred times. In the light it turns out to be true |
 | The cold coins | they were its bell: a basket from Low Harbour, cast by Ida, hung at the pier, and rung for supper |
 
-At the end the notebook shows its pages: what was paid, who was never asked, which way a failed
-trial would have gone. That, and not stronger foes, is the reason to begin again.
+At the end the notebook shows its pages: what was given, what was paid, and what one would do next
+time. That, and not stronger foes, is the reason to begin again.
 
 ## Comfort
 
-- **Saving** is at the blue crystals of the [save plan](production.md#saved-games): seven in the
-  lands there are, and one in each new city, before each boss, and at the old shrine.
-- **A lost fight** ends at the inn, as today. Before a boss it can also be tried again at once,
-  as strong as at its start.
-- **In chapters 7 to 9** there is no inn to wake up in: one begins again at the last crystal's
-  place, with what one has.
+- **Saving** is at fifteen blue crystals: in every inn, in most areas outside, and before what waits
+  at the end of a long way.
+- **A lost fight** ends at the nearest inn, for half of the gold. A boss can also be tried again at
+  once, as strong as at its start.
+- **In the north and in the Long Night** there is no inn: one wakes up in the street before the
+  tower, in one of its ten beds, or at the last fire that was lit, which costs no gold.
 - **Fewer fights.** Beyond the sea foes are lights that move about. Touching one from behind gives
   the party the first round.
 - **Prices.** A step of weapon or armour costs what the fights of one chapter bring, so
@@ -388,4 +378,4 @@ a die, but no experience that is needed.
 | 9 | 11 to 12 | 5335 | 5 of 350 | 3600 | 5350 |
 
 Chapters 4 and 5 give what their *place* in the order asks for, not their number. Only
-`Train` turns it into a level, so a story that pays says so, as `spoils` does today.
+`Train` turns it into a level, so a story that pays says so, as a won fight does.

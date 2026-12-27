@@ -16,13 +16,15 @@ from thrift import saved
 SCENES = {"meadow": EVENING, "woods": WOODS, "wilds": WILDS, "cavern": STONE, "lair": FIRE, "camp": NIGHT, "title": SKY,
           "peaks": PEAKS,
           "tundra": AURORA, "roofs": GLAZED, "gallery": PIT, "engine_hall": PIT, "shaft": PIT, "ballroom": SALOON,
-          "still_street": BARE, "lantern_hall": GILDED, "her_side": ASHEN}
+          "still_street": BARE, "lantern_hall": GILDED, "her_side": ASHEN, "summit": PEAKS}
 # What is covered: rows and columns. Beside her the windows close before the end.
 FIGHT = slice(152, 216), slice(40, 216)
 COVERED = {**dict.fromkeys(("meadow", "woods", "wilds", "cavern", "lair", "peaks", "tundra", "roofs", "gallery", "engine_hall",
                             "ballroom", "still_street", "lantern_hall"), FIGHT),
            "camp": (slice(0, 112), slice(32, 224))}
 
+
+SEEN_FROM_THE_TOP = slice(24, 184)
 
 # Between the black of a night sky and its violet, the nearest colour is a dark green of the woods.
 NIGHT_SKY = slice(0, 46)
@@ -47,5 +49,9 @@ def scene(name):
         out[NIGHT_SKY] = without_green(out[NIGHT_SKY])
     if name in COVERED:
         out[COVERED[name]] = 0
+    if name == "summit":
+        # It is shown with a dark band above and below, as all pictures of the game have to fit
+        # into the numbers of its tiles.
+        return out[SEEN_FROM_THE_TOP]
     # Behind the cart nothing is covered, and there are its rails and letters too.
     return saved(out, 620) if name == "shaft" else out

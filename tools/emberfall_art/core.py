@@ -102,13 +102,6 @@ def grown(mask, diagonal=False):
     return out
 
 
-def outline(picture, color, diagonal=False):
-    """Draws a line of `color` around what is in `picture`."""
-    solid = picture > 0
-    picture[grown(solid, diagonal) & ~solid] = INDEX[color]
-    return picture
-
-
 def rgba(picture):
     """The picture as the colours of an image."""
     return RGBA[picture]

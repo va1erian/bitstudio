@@ -48,21 +48,29 @@ fn takes_the_coins() -> bool {
 
 fn ida_casts_the_bell() -> bool {
     if !comes(Keeper::Grell) || !is(Flag::CoinsTaken) || is(Flag::BellCast) { return false; }
-    say("Bran puts the basket on the anvil. Frost creeps over the iron.");
+    say("Bran puts the basket on the counter. Frost creeps over the wood.");
     talk("Ida", "MONEY? I do not want any... That is COLD! What IS that?");
     talk("Lyra", "A bell. It was one, and we think that it would like to be one again.");
     talk("Ida", "Who makes small change out of a BELL?");
     talk("Finn", "Somebody who needed a light.");
     wait(40);
-    say("For once she says nothing. She blows into the fire until it is white.");
-    play(FLAME);
-    say("The coins do not want to melt. Then the open hands close, one after the other, and run together.");
-    fade_out();
-    wait(60);
-    fade_in();
-    say("In the morning the bell stands on the floor. It is still warm.");
-    talk("Ida", "Do NOT ring it in here! If I hear it, I want to KEEP it!");
+    let ida = who;
+    walk(ida, Dir::Up, 1);
+    talk("Ida", "YOU there! At the bellows! When I say BLOW, you BLOW!");
+    cast_the_bell(ida);
     set(Flag::BellCast);
+    ida[Walk].dir = Dir::Down;
+    talk("Ida", "Do NOT ring it in here! If I hear it, I want to KEEP it!");
+    if ask("Ring it?") {
+        play(LEFT_BELL);
+        shake(8);
+        wait(70);
+        talk("Ida", "...TAKE it! Out! QUICK! And shut the DOOR!");
+    } else {
+        talk("Ida", "GOOD! ...Is it a HIGH one? NO! Do not TELL me!");
+    }
+    end_casting();
+    walk(ida, Dir::Down, 1);
     learn(200);
     true
 }
@@ -115,23 +123,13 @@ fn odo_once_more() {
     if trial(Stat::Body, "Climb on above the clouds") { say("The air is thin up here. Nobody says anything. That is new."); }
     else { say("You have to sit down on a ledge. There is a tin cup on it, with a name: ODO. So he sat here, too."); }
     say("Then there is no more mountain.");
-    look_down_from_the_top();
-    say("You put up the flag. The wind takes it and turns it round, and there is something on the back.");
-    wait(30);
-    say("ALMOST, says the one side. THERE, says the other.");
-    set(Flag::FlagOnTop);
-    learn(300);
-}
-
-// All lands at once, with every fire that burns again.
-fn look_down_from_the_top() {
-    unroll();
-    lights_on();
-    wait(60);
-    hurried(300);
+    stand_on_the_top();
+    talk("Finn", "He had it on the back. The whole time.");
     end_chart();
     enter_area(here, leader[At].column, leader[At].row, leader[Walk].dir);
     fade_in();
+    set(Flag::FlagOnTop);
+    learn(300);
 }
 
 // ---- One throw, below a hand ----
@@ -163,7 +161,7 @@ fn raven_wakes() {
     say("Finn throws. It does not matter what. It is more.");
     talk("Raven", "You win! So you pay. At my table the winner gives the pot to whoever has less.");
     talk("Lyra", "But that is no game.");
-    talk("Raven", "I have had some time to think about it.");
+    talk("Raven", "No? Nobody has ever got up from it.");
     if party.gold < RAVENS_POT as i32 {
         talk("Raven", "Is that all you have? Then you have less than I do, and the pot is yours. You see? It works.");
         give_gold(RAVENS_POT);
