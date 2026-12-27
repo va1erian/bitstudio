@@ -3,17 +3,22 @@ Bandit
 Bede
 Bran
 Captain Ysra
+Cinder
 Cook
+Dell
 Dora
 Elder
 Eskil
 Finn
 Gentleman
+Grell
 Greta
 Guard
 Hagen
 Harbourmaster
 Hilde
+Hob
+Ida
 Ilse
 Jackdaw
 Jorun
@@ -22,9 +27,13 @@ Lady Wynn
 Lamplighter
 Lyra
 Madam Vitrine
+Magpie
+Marn
 Maud
 Messenger
+Miner
 Mirren
+Nan
 Nils
 Ninepence
 Olaf
@@ -40,7 +49,9 @@ Rook
 Runa
 Sentry
 Sister Oona
+Stump
 Tilo
+Tin
 Tobb
 Voice
 Wyrm

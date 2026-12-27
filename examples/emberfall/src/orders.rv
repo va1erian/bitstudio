@@ -67,7 +67,7 @@ fn order_hero(i: i16) -> bool {
 
 // Whose turn it is, and what C does now.
 fn note_turn(i: i16) {
-    tell(HERO_NAMES[i], "'s turn", "");
+    tell(name_of(i), "'s turn", "");
     let hint = if embers.pool > 0 { "C: stoke it" } else if can_stoke() { "C: borrow an ember" } else { "" };
     front.write((corner.x + LEFT + 30) * 8 - hint.width(), corner.y + 1, hint);
 }
@@ -178,7 +178,7 @@ fn aim_at_hero(i: i16, fallen: bool) -> bool {
     }
     let mut named = -1;
     loop {
-        if at != named { tell(HERO_NAMES[at], "", ""); named = at; }
+        if at != named { tell(name_of(at), "", ""); named = at; }
         draw_hand(fighter_x(at) - 14, fighter_y(at) + 8);
         wait(1);
         if pad.pressed.down || pad.pressed.right { at = (at + 1) % party.size; play(BLIP); }

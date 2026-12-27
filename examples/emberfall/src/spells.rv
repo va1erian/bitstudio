@@ -83,7 +83,7 @@ fn cast_beacon() {
 fn cast_mirror() {
     wards.mirror[act.target] = stoked(1);
     glint_hero(act.target);
-    tell("A mirror stands before ", HERO_NAMES[act.target], ".");
+    tell("A mirror stands before ", name_of(act.target), ".");
     beat(16);
 }
 
@@ -101,7 +101,7 @@ fn cast_hush() {
 fn cast_wake() {
     let who = act.target;
     if hero.hp[who] > 0 {
-        if act.fight { tell(HERO_NAMES[who], " is awake already.", ""); beat(16); } else { say("Everybody is awake already."); }
+        if act.fight { tell(name_of(who), " is awake already.", ""); beat(16); } else { say("Everybody is awake already."); }
         return;
     }
     mend(who, stoked(hero.most_hp[who] / 3).max(1));

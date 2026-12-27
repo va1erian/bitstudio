@@ -35,6 +35,10 @@ enum Flag {
     LightChosen, LightUpper, LightLower, MapSeen, LetterRead,
     MirrorTurned, MirrenThanks, JackdawBeaten, EmptyHouseSeen,
     ChestLamp, ChestBright1, ChestBright2, ChestRoad1, ChestRoad2,
+    // Chapter 5: the Slag Road, Oster, and its mine.
+    SlagSeen, RentByUs, OsterSeen, MetGrell, MagpieBeaten, MarnRides, MineSeen, ValveTurned,
+    BillRead, EngineBeaten, EngineBroken, EngineLow, OsterDone, TalkedOfCoat,
+    ChestSlag1, ChestSlag2, ChestOster1, ChestOster2, ChestMine1, ChestMine2, ChestMine3, ChestMine4,
     // Chapter 3: Jorun's son is ashore.
     BoyHome,
 }
@@ -100,7 +104,7 @@ fn tell_who_can_rise() {
     for who in 0..party.size {
         if !can_rise(who) { continue; }
         if named > 0 { write(if named + 1 == count { " and " } else { ", " }); }
-        write(HERO_NAMES[who]);
+        write(name_of(who));
         named += 1;
     }
     write(" can gain a level! Choose Train in the menu.");

@@ -21,10 +21,14 @@ mod ice;
 mod journeys;
 #[path = "emberfall/maps.rs"]
 mod maps;
+#[path = "emberfall/oster.rs"]
+mod oster;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
 #[path = "emberfall/retries.rs"]
 mod retries;
+#[path = "emberfall/ride.rs"]
+mod ride;
 #[path = "emberfall/saves.rs"]
 mod saves;
 #[path = "emberfall/tops.rs"]

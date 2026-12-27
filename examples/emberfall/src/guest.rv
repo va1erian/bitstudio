@@ -1,0 +1,180 @@
+// A guest: Red Marn rides along for a while in place of Finn, who stays behind.
+//
+// Fights, trials and menus know nothing of it. She gets the seat of Finn in every list, and
+// what he was waits in `absent` until the two change places again.
+
+// Whose seat is lent out.
+let GUEST_SEAT: i16 = 2;
+
+struct Absent {
+    level: i16 = 1,
+    xp: i32,
+    hp: i16, most_hp: i16 = 1, mp: i16, most_mp: i16,
+    stats: [i16; 5] = [0; 5],
+    weapon: Item = Item::Dagger,
+    armor: Item = Item::Tunic,
+    die: Die = Die::Plain,
+}
+// Whoever of the two is not here.
+let mut absent = Absent {};
+let mut leaving = Absent {};
+let mut guest_here = false;
+
+fn is_guest(who: i16) -> bool { guest_here && who == GUEST_SEAT }
+
+fn name_of(who: i16) -> text { if is_guest(who) { "Marn" } else { HERO_NAMES[who] } }
+
+fn trade_of(who: i16) -> text { if is_guest(who) { "Bandit" } else { JOB_NAMES[hero.job[who]] } }
+
+// The two change places.
+fn trade_seats() {
+    leaving.level = hero.level[GUEST_SEAT];
+    leaving.xp = hero.xp[GUEST_SEAT];
+    leaving.hp = hero.hp[GUEST_SEAT];
+    leaving.most_hp = hero.most_hp[GUEST_SEAT];
+    leaving.mp = hero.mp[GUEST_SEAT];
+    leaving.most_mp = hero.most_mp[GUEST_SEAT];
+    leaving.weapon = hero.weapon[GUEST_SEAT];
+    leaving.armor = hero.armor[GUEST_SEAT];
+    leaving.die = hero.die[GUEST_SEAT];
+    for i in 0..STATS {
+        let number = hero.stats[GUEST_SEAT * STATS + i];
+        hero.stats[GUEST_SEAT * STATS + i] = absent.stats[i];
+        absent.stats[i] = number;
+    }
+    hero.level[GUEST_SEAT] = absent.level;
+    hero.xp[GUEST_SEAT] = absent.xp;
+    hero.hp[GUEST_SEAT] = absent.hp;
+    hero.most_hp[GUEST_SEAT] = absent.most_hp;
+    hero.mp[GUEST_SEAT] = absent.mp;
+    hero.most_mp[GUEST_SEAT] = absent.most_mp;
+    hero.weapon[GUEST_SEAT] = absent.weapon;
+    hero.armor[GUEST_SEAT] = absent.armor;
+    hero.die[GUEST_SEAT] = absent.die;
+    absent.level = leaving.level;
+    absent.xp = leaving.xp;
+    absent.hp = leaving.hp;
+    absent.most_hp = leaving.most_hp;
+    absent.mp = leaving.mp;
+    absent.most_mp = leaving.most_mp;
+    absent.weapon = leaving.weapon;
+    absent.armor = leaving.armor;
+    absent.die = leaving.die;
+    guest_here = !guest_here;
+    hero.job[GUEST_SEAT] = if guest_here { Job::Knight } else { Job::Ranger };
+}
+
+// ---- She comes ----
+
+// How she grows on the way to the level of the others.
+let MARN_TRAINED: [Stat; 3] = [Stat::Might, Stat::Body, Stat::Agility];
+// What she throws where nobody looks at her hands, and what she says she threw.
+let MARN_THREW: [i16; 5] = [9, 11, 8, 4, 10];
+let MARN_SAYS: [i16; 5] = [16, 14, 15, 9, 17];
+
+// Red Marn is diced for before everybody's eyes, and turns the dice with a finger.
+fn marn_joins() {
+    trade_seats();
+    open_sheet("Red Marn rolls for herself.");
+    label(COLUMN, 3, "Marn");
+    label(COLUMN, 5, "Bandit");
+    for i in 0..STATS {
+        label(LEFT + 2, 7 + i * LINE, STAT_NAMES[i]);
+        cheat(i);
+        hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i];
+    }
+    ready(GUEST_SEAT);
+    marn_catches_up();
+    label(LEFT + 2, 17, "Health");
+    tally(COLUMN + 1, 17, hero.most_hp[GUEST_SEAT] as i32, 3);
+    play(LEVEL_UP);
+}
+
+// Three dice fall, and then some of them lie differently.
+fn cheat(which: i16) {
+    let x = LEFT + 25;
+    throw_faces(x, MARN_THREW[which]);
+    tally(COLUMN + 1, 7 + which * LINE, MARN_THREW[which] as i32, 3);
+    wait(22);
+    // A finger pushes them over, one after the other.
+    let mut rest = MARN_SAYS[which];
+    for die in 0..3 {
+        let face = face_of(rest, 2 - die);
+        rest -= face;
+        draw_die(x + die * 2, 1, face);
+        play(BLIP);
+        wait(7);
+    }
+    tally(COLUMN + 1, 7 + which * LINE, MARN_SAYS[which] as i32, 3);
+    wait(16);
+}
+
+fn throw_faces(x: i16, sum: i16) {
+    let mut rest = sum;
+    play(DICE);
+    for die in 0..3 {
+        for turn in 0..3 {
+            for later in die..3 { draw_die(x + later * 2, 1, dice(1, 6)); }
+            wait(2);
+        }
+        let face = face_of(rest, 2 - die);
+        rest -= face;
+        draw_die(x + die * 2, 1, face);
+    }
+}
+
+// The highest face that leaves the dice after it at least one each.
+fn face_of(rest: i16, after: i16) -> i16 { (rest - after).clamp(1, 6) }
+
+// A guest has the average level of the others.
+fn marn_catches_up() {
+    let level = (hero.level[0] + hero.level[1] + 1) / 2;
+    hero.level[GUEST_SEAT] = 1;
+    for step in 1..level {
+        hero.xp[GUEST_SEAT] = level_price(GUEST_SEAT);
+        rise(GUEST_SEAT, MARN_TRAINED[step % 3]);
+    }
+    hero.xp[GUEST_SEAT] = 0;
+    hero.weapon[GUEST_SEAT] = Item::Axe;
+    hero.armor[GUEST_SEAT] = Item::Mail;
+    hero.die[GUEST_SEAT] = Die::Plain;
+    restore(GUEST_SEAT);
+}
+
+// ---- She goes ----
+
+// Finn is back with all he had, and has learnt what the others did: she never spends any.
+fn finn_returns() {
+    let learnt = hero.xp[GUEST_SEAT];
+    trade_seats();
+    hero.xp[GUEST_SEAT] += learnt;
+    restore(GUEST_SEAT);
+}
+
+// What she says to somebody who would change something about her. The menu asks.
+fn refuses(who: i16, line: text) -> bool {
+    if !is_guest(who) { return false; }
+    open_box();
+    write("Marn: ");
+    write(line);
+    read_on();
+    close_box();
+    true
+}
+
+// ---- What is saved ----
+
+fn record_guest() {
+    guest_here = save.flag(guest_here);
+    hero.job[GUEST_SEAT] = if guest_here { Job::Knight } else { Job::Ranger };
+    absent.level = limited_level(save.word(absent.level));
+    absent.xp = save.long(absent.xp).clamp(0, MOST_XP);
+    absent.most_hp = save.word(absent.most_hp).clamp(1, MOST_HP);
+    absent.hp = save.word(absent.hp).clamp(0, absent.most_hp);
+    absent.most_mp = save.word(absent.most_mp).clamp(0, MOST_MP);
+    absent.mp = save.word(absent.mp).clamp(0, absent.most_mp);
+    for i in 0..STATS { absent.stats[i] = save.word(absent.stats[i]).clamp(0, MOST_STAT); }
+    absent.weapon = weapon_of(save.byte(absent.weapon as u8));
+    absent.armor = armor_of(save.byte(absent.armor as u8));
+    absent.die = ALL_DICE[save.byte(absent.die as u8).min(DIE_KINDS as u8 - 1)];
+}

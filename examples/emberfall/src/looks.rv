@@ -7,6 +7,8 @@ struct Fighter { seat: i16 }
 struct Body { seat: i16, x: i16, y: i16 }
 
 let FIGHTERS = image("gfx/fighters.png", 32, 32);
+// The same with a guest in the row of whoever is away.
+let FIGHTERS_MARN = image("gfx/fighters_marn.png", 32, 32);
 let SLASH = image("gfx/slash.png", 24, 32);
 
 // The pictures of a hero in a fight, in the order of their sheet.
@@ -76,7 +78,7 @@ fn place_foe(i: i16) {
     stances.foe_reels[i] = 0;
     stances.foe_fades[i] = 0;
     stances.foe_gone[i] = false;
-    if foes.kind[i] == Foe::Wyrm {
+    if foes.kind[i] == Foe::Wyrm || foes.kind[i] == Foe::Engine {
         for part in 0..4 { place_body(i, part as u8, (part & 1) * 48, (part >> 1) * 48); }
     } else {
         place_body(i, 0, 0, 0);
@@ -98,7 +100,7 @@ fn place_fighter(i: i16) {
     stances.hero_reels[i] = 0;
     spawn(
         Pos { x: fighter_x(i) as fix, y: fighter_y(i) as fix },
-        Sprite { image: FIGHTERS },
+        Sprite { image: if guest_here { FIGHTERS_MARN } else { FIGHTERS } },
         Depth { feet: 32 },
         Fighter { seat: i },
     );
@@ -255,7 +257,25 @@ system draw_props if view == View::Fight {
     if foes.kind[0] == Foe::Lamplighter {
         screen.draw(EFFECTS, (flicker % 3) as u8, GROUND_X + if villain.light_left { 0 } else { 144 }, 88, 0);
     }
-    if foes.kind[0] == Foe::Engine {
-        for i in 0..villain.cold { screen.draw(EMBERS, COLD, GROUND_X + 2, 126 - i * 18, (flicker + i & 1) as u8); }
-    }
+    if foes.kind[0] == Foe::Engine { raise_cold(); }
+}
+
+// ---- The shaft behind the engine ----
+
+// The picture of the hall has a hole where one looks into the shaft, and the cold rises in
+// it: dark air, a bright edge, and blue below.
+let COLD_AIR: gradient = gradient(0, color(8, 8, 24), 3, color(16, 40, 88), 5, color(224, 248, 255), 10, color(104, 200, 248), 70, color(24, 56, 152));
+// The lines of the shaft, and how many of them each step of the cold fills.
+let SHAFT_FOOT: i16 = 68;
+let COLD_STEP: i16 = 15;
+
+// How high the cold is seen. It follows the rules line by line.
+let mut cold_seen: i16 = 0;
+
+fn raise_cold() {
+    let goal = villain.cold * COLD_STEP;
+    if cold_seen < goal { cold_seen += 1; }
+    if cold_seen > goal { cold_seen -= 1; }
+    let swell = if screen.ticks >> 4 & 1 == 0 { 0 } else { 1 };
+    screen.gradient(COLD_AIR, SHAFT_FOOT - cold_seen + swell);
 }

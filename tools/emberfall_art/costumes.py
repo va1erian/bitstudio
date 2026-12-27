@@ -281,6 +281,19 @@ def bow(hand, name):
 WEAPONS = {"knight": sword, "ranger": bow, "mage": staff}
 
 
+def axe(hand, name):
+    """Judith, as Red Marn holds her: with a blade to both sides."""
+    way = POINTS[name]
+    rod("wood", along(hand, way, -6.0), along(hand, way, 13.0), 1.0)
+    head_at = along(hand, way, 10.0)
+    for side in (-1, 1):
+        rod("steel", (head_at[0] + side * 0.8, *head_at[1:]), (head_at[0] + side * 5.4, *head_at[1:]), 2.0, 3.8)
+    ball("gold", (1.7, 1.7, 1.7), along(hand, way, 13.4))
+
+
+WEAPONS["chief"] = axe
+
+
 def dress(who, name, armed=False, eyes=True, nods=False):
     """Makes somebody in a pose; `armed` with the weapon in the hand on the left."""
     pose = pose_of(name)
@@ -299,7 +312,8 @@ import dress_bright  # noqa: E402
 import dress_castle  # noqa: E402
 import dress_city  # noqa: E402
 import dress_north  # noqa: E402
+import dress_oster  # noqa: E402
 import dress_peaks  # noqa: E402
 
-for others in (dress_bright, dress_castle, dress_city, dress_north, dress_peaks):
+for others in (dress_bright, dress_castle, dress_city, dress_north, dress_oster, dress_peaks):
     COSTUMES.update(others.COSTUMES)

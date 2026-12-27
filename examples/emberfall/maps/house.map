@@ -43,3 +43,16 @@ thing treasure 160 128 flag=Flag::ChestHouse item=Item::Herb home=3
 thing treasure 32 128 flag=Flag::ChestDen gold=35 home=4
 thing someone 48 144 look=HOUSE_FOLK row=0 says=painter dir=Dir::Left home=1
 thing stroller 160 128 look=DEN_FOLK row=2 says=old_sailor rest=100 home=4 until=Flag::HasBoat
+thing someone 96 80 look=OSTER_HOSTS row=1 says=grell home=23
+thing someone 112 128 look=CHIEF row=0 says=marn_at_the_pit dir=Dir::Left after=Flag::MetGrell until=Flag::MarnRides home=24
+thing bolts_cart 48 144
+thing sight 176 48 says=lift high=2 home=24
+thing sight 16 48 says=infirmary_beds wide=2 high=2 home=25
+thing someone 48 80 look=INFIRMARY_FOLK row=1 says=miner_in_bed home=25
+thing someone 64 128 look=INFIRMARY_FOLK row=1 says=miner_in_bed dir=Dir::Right home=25 until=Flag::OsterDone
+thing someone 144 144 look=INFIRMARY_FOLK row=1 says=miner_in_bed dir=Dir::Left home=25 until=Flag::OsterDone
+thing someone 96 80 look=OSTER_HOSTS row=0 says=cinder home=26
+thing save_crystal 160 128 number=10 home=26
+thing someone 96 80 look=OSTER_HOSTS row=2 says=magpie home=27
+thing someone 96 80 look=OSTER_FOLK row=1 says=ida home=28
+thing someone 112 128 look=OSTER_FOLK row=0 says=hob home=29
