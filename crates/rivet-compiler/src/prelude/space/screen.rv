@@ -1,0 +1,27 @@
+// ---- Letters over a scene ----
+//
+// They are 8 by 8 pixels, and gone in the next frame.
+
+// `screen.text`: a text with its corner at a pixel.
+fn __screen_text(x: i16, y: i16, t: text) {
+    let mut at = x;
+    for i in 0..__text_len(t) {
+        hal::letter(__text_at(t, i), at, y);
+        at += 8;
+    }
+}
+
+// `screen.number`: a number with room for `digits`, padded with 0. A `-` takes the
+// place of the first.
+fn __screen_number(x: i16, y: i16, value: i32, digits: i16) {
+    // Its digits lose their signs one by one, as the lowest number has no opposite.
+    let mut rest = value;
+    let mut at = x + digits * 8;
+    while at > x {
+        at -= 8;
+        let digit = (rest % 10).abs() as u8;
+        rest = rest / 10;
+        if at > x || value >= 0 { hal::letter(48 + digit, at, y); }
+    }
+    if value < 0 && digits > 0 { hal::letter(45 as u8, x, y); }
+}

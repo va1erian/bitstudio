@@ -9,6 +9,7 @@ mod image;
 pub mod keys;
 pub mod pace;
 mod pad;
+mod players;
 mod saved;
 pub mod script;
 mod wav;
@@ -17,6 +18,7 @@ pub mod window;
 
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
+pub use players::Players;
 pub use saved::{Found, SaveFile};
 pub use wav::wav_bytes;
 
@@ -78,7 +80,7 @@ pub trait Machine: Send {
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>);
 
     /// Moves the lines the program logged since the last call out of the
-    /// machine. Consoles log nothing.
+    /// machine. Cartridge consoles log nothing.
     fn take_log(&mut self) -> Vec<String> {
         Vec::new()
     }

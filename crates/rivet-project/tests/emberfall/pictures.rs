@@ -18,9 +18,9 @@ fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     [pixel[0], pixel[1], pixel[2]]
 }
 
-/// How many frames later than the Mega Drive the Super Nintendo may start: as
-/// many as a fight takes until it shows the same picture again. The wyrm's was measured to
-/// match 17 frames later, and then every 24.
+/// How many frames later than the Mega Drive the Super Nintendo may start: it first
+/// fills the memory of its sound processor, which takes longer the better the
+/// recordings are.
 const LATER: usize = 24;
 
 /// Checks that the machines show the same down to line `lines`: wherever the

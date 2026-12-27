@@ -1,26 +1,3 @@
-// The part of Rivet's library that is written in Rivet.
-//
-// Names that begin with two underscores are for the compiler, which calls them
-// for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
-// `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__PLACES`, `__BLOCKS`,
-// `__NOTES`, `__STEPS`, `__FAR_TEXT_0` to `__FAR_TEXT_3`, `__CELLS`, `__RASTERS`, `__WIDTHS` and
-// `__LETTERS_TAKEN` come from the compiler, as do the further tables of those that go over several
-// (`spill.rs`) and the constants and tables of `things.rv`.
-
-// Where an entity is, in pixels from the corner of the screen at the upper left.
-struct Pos { x: fix, y: fix }
-
-// The picture of an entity, drawn at its `Pos` in every frame. `flip`: 1 mirrors x, 2
-// mirrors y.
-struct Sprite { image: image, frame: u8, flip: u8 }
-
-// The size of an entity for `touching`, from its `Pos` on.
-struct Hitbox { w: fix, h: fix }
-
-// Whoever stands lower on the screen is drawn in front: `feet` is how far below
-// `Pos` they touch the ground.
-struct Depth { feet: i16 }
-
 // ---- Entities ----
 
 // Which components each slot has. Bit 0 of `__mask` marks a slot in use.
@@ -71,55 +48,5 @@ fn __despawn(entity: Entity) {
     }
     while __high > 0 && __mask[__high - 1] == 0 {
         __high -= 1;
-    }
-}
-
-// Whether the hitboxes of two entities overlap. Both need a `Pos` and a `Hitbox`.
-fn touching(a: Entity, b: Entity) -> bool {
-    a[Pos].x < b[Pos].x + b[Hitbox].w
-        && b[Pos].x < a[Pos].x + a[Hitbox].w
-        && a[Pos].y < b[Pos].y + b[Hitbox].h
-        && b[Pos].y < a[Pos].y + a[Hitbox].h
-}
-
-// `screen.draw`: a picture that is no entity. It shows for this frame only.
-fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
-    hal::sprite(image, frame, x, y, flip);
-}
-
-// The entities with `Depth`, from the front to the back, and where they stand.
-let mut __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
-let mut __ground: [i16; __ENTITIES] = [0; __ENTITIES];
-
-// What is drawn first is in front.
-fn __draw() {
-    for (at: Pos, sprite: Sprite, !Depth) {
-        hal::sprite(sprite.image, sprite.frame, at.x as i16, at.y as i16, sprite.flip);
-    }
-    __draw_standing();
-}
-
-// Those with `Depth`. By themselves, so that the loop above keeps its registers.
-fn __draw_standing() {
-    let mut count = 0 as u16;
-    for (e: Entity, at: Pos, depth: Depth, Sprite) {
-        // Nothing is wider or higher than 64 pixels. As unsigned numbers, what is
-        // left of the screen or above it is past its far side too.
-        if (at.y as i16 + 63) as u16 >= (screen.height + 63) as u16 { continue; }
-        if (at.x as i16 + 63) as u16 >= (screen.width + 63) as u16 { continue; }
-        let ground = at.y as i16 + depth.feet;
-        let mut place = count;
-        while place > 0 && __ground[place - 1] < ground {
-            __ground[place] = __ground[place - 1];
-            __standing[place] = __standing[place - 1];
-            place -= 1;
-        }
-        __ground[place] = ground;
-        __standing[place] = e;
-        count += 1;
-    }
-    for i in 0..count {
-        let e = __standing[i];
-        hal::sprite(e[Sprite].image, e[Sprite].frame, e[Pos].x as i16, e[Pos].y as i16, e[Sprite].flip);
     }
 }

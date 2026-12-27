@@ -136,7 +136,7 @@ fn homes(tables: &[Vec<i32>]) -> [usize; 3] {
 /// first table.
 fn looks_like_the_short_one(long: &str) {
     let short = program("", "");
-    for target in Target::ALL {
+    for target in Target::FLAT {
         println!("{}", target.title());
         let wanted = picture(&short, target);
         assert!(

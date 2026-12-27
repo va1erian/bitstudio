@@ -326,7 +326,7 @@ fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
 }
 
 /// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes.
-fn rgba(color: u16, fade: u8) -> [u8; 4] {
+pub(crate) fn rgba(color: u16, fade: u8) -> [u8; 4] {
     let channel = |shift: u16| {
         let five = u32::from((color >> shift) & 31);
         let eight = five << 3 | five >> 2;

@@ -1,10 +1,10 @@
 //! Reading the file format from untrusted bytes. This module checks the shape;
 //! `validate` checks the meaning.
 
-use rivet_mir::SourceLine;
-use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
+use rivet_mir::assets::{Assets, Canvas, Glyphs, Lettering, Load, Piece, SpriteImage, Stage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::score::Score;
+use rivet_mir::{Kind, SourceLine};
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
 use crate::op::{OPERANDS, Op};
@@ -91,6 +91,20 @@ impl<'a> Reader<'a> {
             ranges: Vec::new(),
             score: Score::default(),
             lines: self.list(2, Reader::u16)?,
+            glyphs: Glyphs::default(),
+        })
+    }
+
+    /// The assets of a 3D program.
+    fn glyphs(&mut self) -> Result<Assets> {
+        let len = self.count(1)?;
+        let glyphs = Glyphs {
+            pictures: self.take(len)?.to_vec(),
+            palette: self.list(2, Reader::u16)?,
+        };
+        Ok(Assets {
+            glyphs,
+            ..Assets::default()
         })
     }
 
@@ -198,9 +212,9 @@ impl Image {
     /// program is inconsistent.
     pub fn from_bytes(bytes: &[u8]) -> Result<Image> {
         let mut r = Reader(bytes);
-        if r.array::<4>()? != MAGIC {
-            return Err(ImageError("not a Rivet program".into()));
-        }
+        let found = r.array::<4>()?;
+        let known = MAGIC.iter().find(|(_, magic)| *magic == found);
+        let &(target, _) = known.ok_or_else(|| ImageError("not a Rivet program".into()))?;
         let version = r.u16()?;
         if version != VERSION {
             return Err(ImageError(format!(
@@ -212,6 +226,7 @@ impl Image {
         let memory_len = r.u32()?;
         let entry = r.u32()?;
         let image = Image {
+            target,
             title,
             files,
             memory_len,
@@ -238,7 +253,10 @@ impl Image {
                     at: SourceLine { file, line },
                 })
             })?,
-            assets: r.assets()?,
+            assets: match target.kind() {
+                Kind::Flat => r.assets()?,
+                Kind::Space => r.glyphs()?,
+            },
         };
         if !r.0.is_empty() {
             return Err(ImageError("unexpected data after the program".into()));

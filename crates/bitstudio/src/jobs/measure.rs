@@ -10,13 +10,16 @@ pub struct Measured {
     /// The request's generation.
     pub generation: u64,
     /// Rows for people: a memory or a part of it, its size, the size of the
-    /// memory, and how full that is.
+    /// memory, and how full that is; or something else about it.
     pub rows: Vec<[String; 4]>,
 }
 
 /// Builds the project for each console, the chosen machine first.
 pub fn run(request: &CheckRequest) -> Measured {
-    let mut consoles = Target::CONSOLES;
+    let project = Project::open(&request.root);
+    // Why it cannot be opened is among its problems.
+    let mut consoles = project.map_or(Vec::new(), |p| p.manifest.targets.list().to_vec());
+    consoles.retain(|target| target.is_console());
     consoles.sort_by_key(|&console| console != request.target);
     let measured = consoles.into_iter().flat_map(|console| {
         let built = guarded(|| {
@@ -37,8 +40,12 @@ fn rows(console: Target, built: Result<Game, Vec<Problem>>) -> Vec<[String; 4]> 
     let row = |name: String, used: String| [name, used, String::new(), String::new()];
     match built {
         Ok(game) => {
-            let cartridge = size(game.bytes.len() as u32);
-            let title = format!("{} (cartridge of {cartridge})", console.title());
+            let bytes = size(game.bytes.len() as u32);
+            let what = match console {
+                Target::Ps1 => "program",
+                _ => "cartridge",
+            };
+            let title = format!("{} ({what} of {bytes})", console.title());
             let mut rows = vec![row(title, String::new())];
             rows.extend(game.footprint.iter().flat_map(memories));
             rows
@@ -60,11 +67,11 @@ fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
             let name = format!("        {}", part.name);
             [name, size(part.bytes), String::new(), String::new()]
         });
-        let note = area.note.iter().map(|note| {
-            let name = format!("        {note}");
-            [name, String::new(), String::new(), String::new()]
+        let remarks = area.remarks.iter().map(|remark| {
+            let name = format!("        {}", remark.name);
+            [name, remark.value.clone(), String::new(), String::new()]
         });
-        std::iter::once(total).chain(parts).chain(note)
+        std::iter::once(total).chain(parts).chain(remarks)
     });
     areas.collect()
 }
@@ -73,7 +80,6 @@ fn memories(footprint: &Footprint) -> Vec<[String; 4]> {
 mod tests {
     use super::*;
     use crate::testing::TempFolder;
-    use rivet_project::{Area, Memory};
     use rivet_project::{TEMPLATES, Unsaved};
 
     fn measured(text: &str) -> Vec<[String; 4]> {
@@ -89,15 +95,6 @@ mod tests {
         let measured = run(&request);
         assert_eq!(measured.generation, 3);
         measured.rows
-    }
-
-    #[test]
-    fn what_a_memory_has_to_say_is_a_row_below_it() {
-        let area = Area::new(Memory::SoundRam, 1024, [("Recordings", 512)]);
-        let areas = vec![area.with_note(Some("Step 2 of 10".into()))];
-        let rows = memories(&Footprint { areas });
-        let names: Vec<&str> = rows.iter().map(|row| row[0].trim()).collect();
-        assert_eq!(names, ["Sound memory", "Recordings", "Step 2 of 10"]);
     }
 
     #[test]
@@ -122,6 +119,41 @@ mod tests {
             (2, 2)
         );
         assert_eq!(differ("Stack"), 0);
+    }
+
+    #[test]
+    fn the_page_repeats_what_the_build_says_of_the_recordings() {
+        let folder = TempFolder::new("measure-remark");
+        TEMPLATES[0].create(folder.path(), "T").unwrap();
+        let project = Project::open(folder.path()).unwrap();
+        let game = project.build(Target::Snes).unwrap();
+        let areas = game.footprint.iter().flat_map(|f| &f.areas);
+        let remarks = areas.flat_map(|area| &area.remarks);
+        let remarks: Vec<_> = remarks.map(|r| (r.name, r.value.as_str())).collect();
+        assert_eq!(remarks.len(), 3);
+        let measured = run(&CheckRequest {
+            generation: 1,
+            root: folder.path().to_owned(),
+            target: Target::Snes,
+            unsaved: Unsaved::new(),
+        });
+        let rows = measured.rows.iter();
+        let rows = rows.map(|row| (row[0].trim(), row[1].as_str()));
+        let shown: Vec<_> = rows.filter(|r| r.0.starts_with("Recordings: ")).collect();
+        assert_eq!(shown, remarks);
+    }
+
+    #[test]
+    fn the_mega_drive_has_half_the_rom_for_a_game_that_saves() {
+        let rom = |text: &str| {
+            let rows = measured(text);
+            let drive = rows.iter().position(|row| row[0].starts_with("Mega Drive"));
+            let rows = &rows[drive.expect("it is measured")..];
+            let rom = rows.iter().find(|row| row[0].trim() == "ROM");
+            rom.expect("a cartridge has a ROM")[2].clone()
+        };
+        assert_eq!(rom("system s { }"), "4 MB");
+        assert_eq!(rom("system s { if save.found(0, 1) { } }"), "2 MB");
     }
 
     #[test]

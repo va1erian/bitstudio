@@ -225,7 +225,7 @@ mod tests {
         let folder = TempFolder::new("saved");
         let project = TEMPLATES[1].create(folder.path(), "T").unwrap();
         std::fs::write(folder.path().join("src/main.rv"), RUNS).unwrap();
-        for target in Target::ALL {
+        for target in Target::FLAT {
             check_runs(&project.save_file(target), |options| {
                 GameSession::start(project.build(target).unwrap(), options, |_| ())
             });

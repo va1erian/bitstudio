@@ -12,8 +12,9 @@ mod tests;
 use rivet_mir::assets::Assets;
 use rivet_mir::footprint::{self, Area};
 use rivet_mir::instruments::MAX_RECORDINGS;
+use rivet_mir::score::LOWEST_NOTE;
 
-use crate::samples::{self, Recording, Zones};
+use crate::samples::{self, Quality, Recording, Zones};
 use asm::Symbols;
 pub(crate) use tables::ZONE_BYTES;
 
@@ -49,9 +50,8 @@ pub(crate) struct Image {
     pub(crate) songs: Vec<u16>,
     /// How many of the bytes are recordings.
     recordings: usize,
-    /// Which of the lengths of recordings was taken, if any instrument is
-    /// recorded.
-    step: Option<usize>,
+    /// How good those are, if there are any of instruments.
+    quality: Option<Quality>,
 }
 
 impl Image {
@@ -62,8 +62,10 @@ impl Image {
             ("Recordings of instruments", self.recordings as u32),
             ("Driver, sounds and songs", rest as u32),
         ];
-        let area = Area::new(footprint::Memory::SoundRam, CAPACITY, parts);
-        area.with_note(self.step.map(samples::describe))
+        Area {
+            remarks: self.quality.map_or(Vec::new(), Quality::remarks),
+            ..Area::new(footprint::Memory::SoundRam, CAPACITY, parts)
+        }
     }
 
     /// The constants of `runtime/apu.s`.
@@ -125,8 +127,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
     memory.put("zones_low", &vec![0; instruments])?;
     memory.put("zones_high", &vec![0; instruments])?;
     let room = usize::from(END - memory.end()?);
-    let (zones, step) = samples::zones(&assets.instruments, &assets.ranges, room)?;
-    let recorded = zones.iter().flatten().any(|zone| zone.recording.is_some());
+    let (zones, quality) = samples::zones(&assets.instruments, &assets.ranges, room)?;
     let [low, high] = put_zones(&mut memory, &zones)?;
     memory.set(firsts, &[low, high].concat());
     let before = memory.bytes.len();
@@ -142,7 +143,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
         effects: packed.effects,
         songs: packed.songs,
         recordings,
-        step: recorded.then_some(step),
+        quality,
     };
     Ok((image, zones))
 }
@@ -160,7 +161,8 @@ fn put_tables(memory: &mut Memory) -> Result<(), String> {
         ("DSP_INIT_LEN".into(), init.len() as u16),
         ("PITCH_END".into(), tables::PITCH_END),
         ("KIND_SONG".into(), KIND_SONG),
-        ("LONGEST_HOLD".into(), score::LONGEST_HOLD.into()),
+        ("HOLD".into(), score::HOLD.into()),
+        ("LOWEST_NOTE".into(), LOWEST_NOTE.into()),
     ]);
     Ok(())
 }

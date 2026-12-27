@@ -24,6 +24,14 @@ https://github.com/jsgroth/jgenesis at rev
 `a99fea6940d8d75abdae4bb93bcefcb04db936e8`, GPL-3.0. Git dependencies; not
 copied into this tree.
 
+## starpsx
+
+The PlayStation emulator core used by `rivet-emu` (`starpsx-core`, and its
+`starpsx-renderer`, `cue` and `procmac`): https://github.com/kaezrr/starpsx at rev
+`cf0b175c31fbd1d0a6ca419481e3d41d414718e0`, GPL-3.0. Git dependencies; not
+copied into this tree. It is started without a BIOS of Sony's: a few
+instructions of our own stand in for it.
+
 ## Recordings of the example games
 
 The files in `samples` of the example games are notes of MuseScore_General.sf2, by Frank

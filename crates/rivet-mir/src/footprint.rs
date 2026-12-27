@@ -60,6 +60,15 @@ pub struct Part {
     pub bytes: u32,
 }
 
+/// Something about a memory other than a size.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Remark {
+    /// The name shown to people.
+    pub name: &'static str,
+    /// What it is, with its unit.
+    pub value: String,
+}
+
 /// One memory and what is in it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Area {
@@ -69,9 +78,8 @@ pub struct Area {
     pub capacity: u32,
     /// Everything in it; what is empty is left out.
     pub parts: Vec<Part>,
-    /// What people should know beside the sizes: what was given up to make it
-    /// all fit.
-    pub note: Option<String>,
+    /// What else there is to say about it.
+    pub remarks: Vec<Remark>,
 }
 
 impl Area {
@@ -86,13 +94,8 @@ impl Area {
             memory,
             capacity,
             parts: parts.map(|(name, bytes)| Part { name, bytes }).collect(),
-            note: None,
+            remarks: Vec::new(),
         }
-    }
-
-    /// The same, with something to say about it.
-    pub fn with_note(self, note: Option<String>) -> Area {
-        Area { note, ..self }
     }
 
     /// The bytes in use.
@@ -200,13 +203,17 @@ pub fn tiles(assets: &Assets, capacity: u32) -> Area {
         ("Canvas", canvas * TILE),
     ];
     let lettering = &assets.lettering;
-    let note = lettering.tightest.as_ref().map(|tightest| {
-        format!(
-            "Room for letters: {} of {} tiles in stage `{}`, the tightest",
+    let room = lettering.tightest.iter().map(|tightest| Remark {
+        name: "Room for letters, in the tightest stage",
+        value: format!(
+            "{} of {} tiles in `{}`",
             tightest.tiles, lettering.tiles, tightest.stage
-        )
+        ),
     });
-    Area::new(Memory::Tiles, capacity, parts).with_note(note)
+    Area {
+        remarks: room.collect(),
+        ..Area::new(Memory::Tiles, capacity, parts)
+    }
 }
 
 /// The tiles in the memory that sprites have for themselves, in the stage that

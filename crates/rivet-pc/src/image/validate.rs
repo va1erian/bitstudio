@@ -1,7 +1,7 @@
 //! The checks that let the machine run a program without distrusting it.
 
-use rivet_mir::Target;
-use rivet_mir::assets::{Assets, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
+use rivet_mir::Kind;
+use rivet_mir::assets::{Assets, Glyphs, LETTERS, Lettering, MAX_LINES, SpriteImage, Stage};
 
 use super::{Image, ImageError, MAX_CODE, MAX_SLOTS};
 use crate::op::{Limits, Op};
@@ -79,7 +79,7 @@ impl Image {
         for (pc, op) in self.code.iter().enumerate() {
             let mut ok = op.operands_valid(limits);
             if let Op::Hal { op, args, .. } = op {
-                ok &= args.at() + op.params().len() <= limits.slots && op.is_on(Target::Pc);
+                ok &= args.at() + op.params().len() <= limits.slots && op.is_on(self.target);
             }
             check(ok, || format!("instruction {pc} is out of range"))?;
         }
@@ -103,6 +103,9 @@ impl Image {
             bytes.is_multiple_of(TILE_BYTES) && bytes / TILE_BYTES <= MAX_TILES,
             || format!("bad tile data size {bytes}"),
         )?;
+        check(glyphs_fit(&assets.glyphs, self.target.kind()), || {
+            "the letters are malformed".into()
+        })?;
         check(assets.sprite_tiles.is_empty(), || {
             "PC programs have no separate sprite tiles".into()
         })?;
@@ -139,6 +142,15 @@ impl Image {
         }
         Ok(())
     }
+}
+
+/// Whether a 3D program has all letters and 16 colours, and another has none.
+fn glyphs_fit(glyphs: &Glyphs, kind: Kind) -> bool {
+    let (letters, colors) = match kind {
+        Kind::Flat => (0, 0),
+        Kind::Space => (LETTERS, 16),
+    };
+    glyphs.pictures.len() == letters * TILE_BYTES && glyphs.palette.len() == colors
 }
 
 fn stage_fits(stage: &Stage, tiles: usize) -> bool {

@@ -111,7 +111,7 @@ fn reading() -> (String, Unsaved) {
 #[test]
 fn cells_of_every_table_are_read_on_every_machine() {
     let (source, files) = reading();
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(&source, &files, target);
         for _ in 0..240 {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -226,7 +226,7 @@ fn the_first_number_past_a_table_is_read() {
             front.put(0, 1, P15.at(1023));
             front.put(1, 1, P15.at(1022));
         }";
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let mut machine = machine(&source, &files, target);
         for _ in 0..240 {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -266,7 +266,7 @@ fn matches(patterns: usize) -> String {
 #[test]
 fn the_longest_match_builds_on_every_machine_with_a_small_stack() {
     let build = || {
-        for target in Target::ALL {
+        for target in Target::FLAT {
             machine(&matches(512), &Unsaved::new(), target);
         }
     };

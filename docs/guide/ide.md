@@ -77,7 +77,13 @@ program has no problems; until then those from before stay.
 | Work RAM | variables, one place in each component for every entity there can be, and what the language needs itself |
 | Tiles in video memory | the pictures of the [stage](../language.md#assets) that has the most, letters and the canvas |
 | Sprite tiles in video memory | the same for sprites, which only a Super Nintendo keeps apart |
-| Sound memory | the sound processor of the Super Nintendo. Recordings are shortened until they fit, so a high number is no reason to worry |
+| Sound memory | the sound processor of the Super Nintendo. Its recordings of instruments are made to fit, so a high number is no reason to worry; the lines below it say how good they are |
+
+The recordings of a Super Nintendo game all have one of ten steps, and the build takes the
+best that fits beside the songs. **Attack** is how long the beginning of an FM instrument is
+recorded before a short part repeats, and **rate** how many samples a second those from
+[WAV files](sound.md#recordings) have. More instruments, wider ranges of notes and longer
+songs lead to a later step, which sounds duller. Rests and held notes take next to nothing.
 
 The numbers are those of a real build, so they are exact, except for memory that has to be
 kept free for the worst case: the stack, and on a Super Nintendo the local variables. If a

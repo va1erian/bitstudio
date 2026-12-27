@@ -169,7 +169,7 @@ fn the_pool_is_there_only_when_it_is_used() {
     // Twice the same is there once.
     let source = "on start { screen.gradient(gradient(0, color(1, 1, 1), 9, color(9, 9, 9)), 0);
         screen.gradient(gradient(0, color(1, 1, 1), 9, color(9, 9, 9)), 1); }";
-    for target in Target::ALL {
+    for target in Target::FLAT {
         let program = try_compile(source, target).expect("it compiles");
         assert!(program.assets.has_valid_lines());
         assert_eq!(program.assets.lines.len(), LINES + 10);
