@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use bitstudio_editors::map::Tool;
-use bitstudio_editors::{MapMsg, ThingMsg};
+use bitstudio_editors::MapMsg;
 use common::driver::{Driver, drive, saved_map};
 use common::{Scratch, project};
 use xui_core::Theme;
