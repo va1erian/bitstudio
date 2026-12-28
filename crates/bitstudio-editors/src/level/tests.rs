@@ -28,6 +28,9 @@ fn files(path: &str) -> Result<Vec<u8>, String> {
         "cube.mesh" => Ok(CUBE.into()),
         "ground.mesh" => Ok(GROUND.into()),
         "walls.mesh" => Ok(WALLS.into()),
+        "cubes.level" => Ok("mesh cube cube.mesh\nput cube 0 0 0\n".into()),
+        "hidden.level" => Ok("mesh cube cube.mesh\nput cube 0 0 0 hidden\n".into()),
+        "odd.level" => Ok("put nothing".into()),
         _ => Err("it is not there".into()),
     }
 }
@@ -364,6 +367,25 @@ fn lamps_light_the_corners_of_what_the_level_puts() {
     let cube = "mesh cube cube.mesh\nput cube 0 0 9";
     assert_eq!(points(&format!("{cube}\n{gem}")), Some(2));
     assert_eq!(points(&format!("{cube} hidden\n{gem}")), None);
+}
+
+#[test]
+fn lamps_light_the_corners_of_what_other_levels_put() {
+    let (editor, mut looks) = editor("thing gem 0 0 0\n");
+    let level = editor.document.level();
+    let mut is_lit = |other| {
+        looks.read_levels(&files, [other].into_iter());
+        let shot = Shot {
+            level,
+            looks: &looks,
+        };
+        let budget = shot.budget(eye(), &looks.bodies(level, &eye()));
+        budget.lamps.is_some()
+    };
+    for other in ["hidden.level", "odd.level", "none.level"] {
+        assert!(!is_lit(other), "{other}");
+    }
+    assert!(is_lit("cubes.level"));
 }
 
 #[test]

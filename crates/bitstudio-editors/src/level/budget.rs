@@ -48,13 +48,13 @@ pub struct Budget {
     pub percent: usize,
     /// Whether some faces were left out.
     pub left_out: bool,
-    /// The same if lamps reach all meshes of the level that may be seen, or `None` if there
+    /// The same if lamps reach all meshes of levels that may be seen, or `None` if there
     /// are none of them.
     pub lamps: Option<Lamps>,
 }
 
 /// What a budget becomes in the light of lamps. The editor does not know where a game has
-/// them, so this is the most that they take of what the level puts. What they take of other
+/// them, so this is the most that they take of what levels put. What they take of other
 /// meshes is only time, which is not in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lamps {
@@ -139,10 +139,10 @@ impl Shot<'_> {
         there.map(|(_, body)| *body).collect()
     }
 
-    /// The meshes that the level puts somewhere. Lamps light their corners also where a thing
-    /// has them: `__IS_PUT` in `prelude/space/lamps.rv`.
-    fn put<'b>(&self, bodies: &[Body<'b>]) -> Vec<&'b Mesh> {
-        let mut put: Vec<&Mesh> = Vec::new();
+    /// The meshes that any level of the program puts somewhere. Lamps light their corners also
+    /// where a thing has them: `__IS_PUT` in `prelude/space/lamps.rv`.
+    fn put<'b>(&'b self, bodies: &[Body<'b>]) -> Vec<&'b Mesh> {
+        let mut put: Vec<&Mesh> = self.looks.put_elsewhere().collect();
         for (line, body) in self.level.placed.iter().zip(bodies) {
             let is_put = matches!(line.what.what, What::Piece(_)) && !body.is_hidden;
             if is_put && !put.iter().any(|mesh| ptr::eq(*mesh, body.mesh)) {

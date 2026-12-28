@@ -538,7 +538,7 @@ is run or exported otherwise is the same with and without a debugger.
 - **The level editor** draws with `rivet-raster`, the same code that draws the PC's
   games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
   fog. So its count of the list of faces is that of a game (`level/budget.rs`). Where lamps are only the game knows. So it
-  counts a second time as if they reached all that the level puts, and says how full the list is then and how long that takes a
+  counts a second time as if they reached all with a mesh that a level of the program puts, and says how full the list is then and how long that takes a
   PlayStation. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
