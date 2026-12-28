@@ -75,3 +75,12 @@ SCENERIES: dict[str, Scenery | Arena] = {
     "hive": Scenery({"hive": deepway.hive}, (("hivefar", 25),)),
     "alien": Arena(deepway.throne, (("hivefar", 25),), 0, _alone("alien"), (("alienmaw", 10, 14),), 470, 360),
 }
+
+# The pictures between the stages: what is far away and what is near in each.
+VIEWS = {
+    "title": ("titleview", "logo"), "drop": ("dropview", "plane"), "cabin": ("cabinview", "cabinhero"),
+    "temple": ("jungleview", "junglehero"), "rail": ("railview", "railhero"), "tubes": ("labview", "labhero"),
+    "throat": ("nestview", "nesthero"), "dawn": ("dawnview", "dawnhero"),
+}
+# The tiles that a Super Nintendo has beside the letters.
+VIEW_TILES = 860

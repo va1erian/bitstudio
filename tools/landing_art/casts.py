@@ -18,6 +18,8 @@ class Cast:
     turn: float = TOWARDS_US
     # Whether it is shown in its own colours, as ground is, and who lights it then.
     air: str = ""
+    # How far away the camera is, in pixels; 0 is a camera that sees nothing get smaller.
+    lens: float = 0
 
 
 def _of(module: str, function: str, *given) -> Callable[[int], None]:
@@ -52,9 +54,11 @@ CASTS = {
     "hand": Cast((48, 48), (24, 24), 2, _of("beasts", "hand"), 0),
 }
 
+# The camera of the large pictures.
+LENS = 420
 # What levels are built of, and what is behind them.
 CASTS |= {
-    f"{name}-": Cast(size, at, 1, _of(module, "build", name), 0, air)
+    f"{name}-": Cast(size, at, 1, _of(module, "build", name), 0, air, LENS if module == "views" else 0)
     for module, air, pieces in kits.ALL for name, (size, at) in pieces.items()
 }
 

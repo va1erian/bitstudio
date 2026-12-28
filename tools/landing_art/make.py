@@ -74,6 +74,17 @@ def scenery(name: str) -> None:
     write(f"{name}_far", f"{name}_far", far.grids[0])
 
 
+def view(name: str) -> None:
+    """A picture between two stages: what is far away, and what stands before it."""
+    far_piece, near_piece = ways.VIEWS[name]
+    near = terrain.Sheet([terrain.painted(*terrain.piece(near_piece), 1)], ways.VIEW_TILES // 2, 0)
+    far = terrain.Sheet([terrain.painted(*terrain.piece(far_piece), 2)], ways.VIEW_TILES - len(near.tiles), 0)
+    report(name, near, far)
+    for sheet, part in ((near, "near"), (far, "far")):
+        save(f"{name}_{part}", terrain.placed(sheet))
+        write(f"{name}_{part}", f"{name}_{part}", sheet.grids[0])
+
+
 def clean(plan) -> bool:
     """Whether what is behind has its colours already: see `skies.py`."""
     return all(piece in skies.RAMPS for piece, _ in plan.behind)
@@ -136,9 +147,11 @@ def main() -> None:
     if names[:1] != ["--reduce"]:
         farm.render(HERE / "render.py", RENDERS, names or casts.names())
         names = []
-    for name in names[1:] or ["sprites", *ways.SCENERIES]:
+    for name in names[1:] or ["sprites", *ways.SCENERIES, *ways.VIEWS]:
         if name == "sprites":
             sprites()
+        elif name in ways.VIEWS:
+            view(name)
         else:
             scenery(name)
 

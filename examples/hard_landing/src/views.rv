@@ -1,0 +1,117 @@
+// The large pictures: each has a far part and a near one, which move past each other. What is
+// said below them is on the playfield of the far one, whose lower lines stand still.
+
+enum Sight { Title, Drop, Cabin, Temple, Rail, Tubes, Throat, Dawn }
+
+let FAR_MAPS: [map; Sight] = [
+    Title: TITLE_FAR_MAP, Drop: DROP_FAR_MAP, Cabin: CABIN_FAR_MAP, Temple: TEMPLE_FAR_MAP,
+    Rail: RAIL_FAR_MAP, Tubes: TUBES_FAR_MAP, Throat: THROAT_FAR_MAP, Dawn: DAWN_FAR_MAP,
+];
+let FAR_SHEETS: [tiles; Sight] = [
+    Title: TITLE_FAR, Drop: DROP_FAR, Cabin: CABIN_FAR, Temple: TEMPLE_FAR,
+    Rail: RAIL_FAR, Tubes: TUBES_FAR, Throat: THROAT_FAR, Dawn: DAWN_FAR,
+];
+let NEAR_MAPS: [map; Sight] = [
+    Title: TITLE_NEAR_MAP, Drop: DROP_NEAR_MAP, Cabin: CABIN_NEAR_MAP, Temple: TEMPLE_NEAR_MAP,
+    Rail: RAIL_NEAR_MAP, Tubes: TUBES_NEAR_MAP, Throat: THROAT_NEAR_MAP, Dawn: DAWN_NEAR_MAP,
+];
+let NEAR_SHEETS: [tiles; Sight] = [
+    Title: TITLE_NEAR, Drop: DROP_NEAR, Cabin: CABIN_NEAR, Temple: TEMPLE_NEAR,
+    Rail: RAIL_NEAR, Tubes: TUBES_NEAR, Throat: THROAT_NEAR, Dawn: DAWN_NEAR,
+];
+let SIGHT_STAGES: [stage; Sight] = [
+    Title: ON_TITLE, Drop: ON_DROP, Cabin: ON_CABIN, Temple: ON_TEMPLE,
+    Rail: ON_RAIL, Tubes: ON_TUBES, Throat: ON_THROAT, Dawn: ON_DAWN,
+];
+
+// Where the pictures are: their first line and how many there are, and the first row of text
+// of the playfield, which is moved down like the pictures.
+let SIGHT_TOP: i16 = 16;
+let SIGHT_HIGH: i16 = 144;
+let WORDS_ROW: i16 = 19;
+let SIGHT_WIDE: i16 = 352;
+// How much of a picture is beside the screen.
+let SPARE: i16 = SIGHT_WIDE - screen.width;
+
+struct Shown {
+    sight: Sight = Sight::Title,
+    // How long it has been there.
+    time: u16,
+}
+let mut shown = Shown {};
+
+// The screen must be dark.
+fn open_sight(sight: Sight) {
+    clear_all();
+    shown.sight = sight;
+    shown.time = 0;
+    screen.stage(SIGHT_STAGES[sight]);
+    screen.backdrop(color(0, 0, 0));
+    front.clear();
+    back.clear();
+    back.part(0, 0, SIGHT_WIDE / 8, SIGHT_HIGH / 8, FAR_MAPS[sight], FAR_SHEETS[sight]);
+    front.part(0, 0, SIGHT_WIDE / 8, SIGHT_HIGH / 8, NEAR_MAPS[sight], NEAR_SHEETS[sight]);
+    move_sight();
+}
+
+system views {
+    if game.mode == Mode::Scene || game.mode == Mode::Title { move_sight(); }
+}
+
+// What is near goes by faster than what is far.
+fn move_sight() {
+    if shown.time < 9999 { shown.time += 1; }
+    let gone = (shown.time >> 4).min(32) as i16;
+    let mut behind = SPARE / 2 - 8 + (gone >> 1);
+    let mut near = gone;
+    let mut up: i16 = 0;
+    match shown.sight {
+        // The name stands in the middle.
+        Sight::Title => {
+            near = SPARE / 2;
+            behind = SPARE / 2 + (sin((screen.ticks >> 2) as u8) * 8.0) as i16;
+        }
+        // It is carried by the air.
+        Sight::Drop => {
+            near = SPARE / 2 + 24 - gone;
+            up = (sin(screen.ticks as u8) * 3.0) as i16;
+        }
+        Sight::Cabin => up = if screen.ticks & 24 == 8 { 1 } else { 0 },
+        Sight::Dawn => burn_down(),
+        _ => {}
+    }
+    back.scroll(0, -SIGHT_TOP);
+    back.scroll_lines(SIGHT_TOP, SIGHT_HIGH, behind);
+    front.scroll(near, up - SIGHT_TOP);
+}
+
+// What fell from the sky burns behind the hero.
+fn burn_down() {
+    empty_rooms();
+    let time = shown.time;
+    if time & 15 == 0 {
+        let at = random(80) as fix;
+        boom((190 - SPARE / 2) as fix + at, 128.0 - (random(30) as fix));
+    }
+    show_blasts();
+}
+
+// Writes a line in the middle of the screen, letter by letter. Start makes it quick.
+fn say(row: i16, words: text) {
+    let mut x = (screen.width - words.width()) / 2;
+    for i in 0..words.len() {
+        x = back.write_letter(x, row, words.at(i));
+        if !hurried { wait(2); }
+        if pad.pressed.start || pad.pressed.a { hurried = true; }
+    }
+}
+let mut hurried: bool = false;
+
+// Until somebody wants to go on, but not for ever.
+fn stay(frames: u16) {
+    for i in 0..frames {
+        wait(1);
+        if pad.pressed.start || pad.pressed.a { break; }
+    }
+    hurried = false;
+}

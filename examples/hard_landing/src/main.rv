@@ -38,7 +38,7 @@ let CORES = image("gfx/cores.png", 16, 16, 3);
 let SIGNS = image("gfx/signs.png", 8, 8);
 let LETTERS = image("gfx/letters.png", 8, 8, 14);
 
-enum Mode { Title, Play, Paused, Scene, Over }
+enum Mode { Title, Play, Paused, Loading, Scene, Over }
 
 struct Game {
     mode: Mode = Mode::Title,

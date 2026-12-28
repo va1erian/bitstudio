@@ -10,6 +10,11 @@ AIRS = {
     "night": ("#b4c4ff", 1.7, "#404c68", 0.55, "#ff9040"),
     "works": ("#ffc890", 2.4, "#5c5c6c", 0.50, "#ff6030"),
     "lab": ("#d0f0e8", 2.3, "#4c6464", 0.50, "#80ffb0"),
+    "dusk": ("#ffb074", 3.4, "#64547c", 0.55, "#ff7040"),
+    "cabin": ("#ff5038", 2.6, "#402830", 0.50, "#ffc080"),
+    "moon": ("#c0d0ff", 2.6, "#38446c", 0.55, "#7090ff"),
+    "gore": ("#ff9080", 2.4, "#502848", 0.60, "#c060ff"),
+    "dawn": ("#ffd890", 3.4, "#7888b4", 0.60, "#ffc060"),
     "nest": ("#ffb0a0", 2.5, "#583848", 0.60, "#c060ff"),
 }
 
@@ -79,6 +84,15 @@ FLESH = {
     "alien": ((256, 192), (0, 192)), "alienmaw": ((96, 80), (0, 80)),
 }
 
+# The large pictures between the stages: what is far away, and what stands before it.
+VIEW = ((352, 144), (176, 112))
+VIEWS = (
+    ("dusk", ("titleview", "logo", "dropview", "plane", "jungleview", "junglehero")), ("cabin", ("cabinview", "cabinhero")),
+    ("moon", ("railview", "railhero")), ("lab", ("labview", "labhero")), ("gore", ("nestview", "nesthero")),
+    ("dawn", ("dawnview", "dawnhero")),
+)
+
 # Whatever is modelled, under which light, and its pieces.
 ALL = (("coast", "coast", COAST), ("jungle", "jungle", JUNGLE), ("train", "night", TRAIN), ("works", "works", WORKS),
-       ("lab", "lab", LAB), ("nest", "nest", NEST), ("iron", "coast", IRON), ("flesh", "nest", FLESH))
+       ("lab", "lab", LAB), ("nest", "nest", NEST), ("iron", "coast", IRON), ("flesh", "nest", FLESH),
+       *(("views", air, dict.fromkeys(names, VIEW)) for air, names in VIEWS))

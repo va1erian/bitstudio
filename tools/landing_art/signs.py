@@ -68,14 +68,35 @@ def cells() -> np.ndarray:
     return made
 
 
+# The letters that hang below the line, from the third row on; the last two rows are in a tile
+# of their own.
+HANGING = {
+    "g": ".#### ##.## ##.## ##.## .#### ...## .###.",
+    "p": "####. ##.## ##.## ##.## ####. ##... ##...",
+    "q": ".#### ##.## ##.## ##.## .#### ...## ...##",
+    "y": "##.## ##.## ##.## ##.## .#### ...## .###.",
+}
+
+
+def _written() -> list[list[int]]:
+    """The rows of every letter, from the top of its tile to the end of the one below."""
+    letters = [rows + [0] * 9 for rows in _glyphs()]
+    for letter, drawn in HANGING.items():
+        rows = [int(row.replace(".", "0").replace("#", "1"), 2) << 1 for row in drawn.split()]
+        letters[ord(letter) - 32] = [0, 0, *rows, *[0] * 7]
+    return letters
+
+
 def font() -> np.ndarray:
     """Rivet's own letters in the hero's colours, for what is written on a playfield."""
-    made = np.zeros((48, 128, 4), np.uint8)
-    for i, rows in enumerate(_glyphs()):
+    made = np.zeros((96, 128, 4), np.uint8)
+    for i, rows in enumerate(_written()):
         top, left = i // 16 * 8, i % 16 * 8
         for shift, color in ((1, "k"), (0, "w")):
             for y, row in enumerate(rows):
                 for x in range(7):
                     if row >> (6 - x) & 1:
-                        made[top + y + shift, left + x + shift] = (*HERO[color], 255)
+                        at = y + shift
+                        # What is below the tile goes to the second half of the picture.
+                        made[top + at % 8 + at // 8 * 48, left + x + shift] = (*HERO[color], 255)
     return made

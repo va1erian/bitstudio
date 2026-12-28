@@ -23,6 +23,8 @@ from space import BACK, RISE, SAMPLES, SUN  # noqa: E402
 
 # From this width on a picture is made from fewer samples: it is far away, or takes minutes.
 WIDE = 256
+# How high over the ground the camera of the large pictures is.
+EYES = 16
 
 
 def new_scene() -> bpy.types.Scene:
@@ -63,7 +65,7 @@ def light_up(scene, air: str):
     scene.cycles.samples = 20
 
 
-def aim_camera(scene, size, at, samples=SAMPLES):
+def aim_camera(scene, size, at, samples=SAMPLES, lens=0):
     """`at` is the pixel that shows the origin."""
     width, height = size
     data = bpy.data.cameras.new("camera")
@@ -75,6 +77,12 @@ def aim_camera(scene, size, at, samples=SAMPLES):
     middle = right * (width / 2 - at[0]) + up * (at[1] - height / 2)
     camera.location = middle / UNIT + back * 60
     camera.rotation_euler = back.to_track_quat("Z", "Y").to_euler()
+    if lens:
+        # It looks straight ahead, from as high as somebody's eyes, and sees more of the sky.
+        data.type, data.angle = "PERSP", 2 * math.atan2(max(size) / 2, lens)
+        data.shift_y = (at[1] - height / 2 - EYES) / max(size)
+        camera.location = Vector((width / 2 - at[0], -lens, EYES)) / UNIT
+        camera.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(camera)
     scene.camera = camera
     scene.render.resolution_x, scene.render.resolution_y = width * samples, height * samples
@@ -120,7 +128,7 @@ def main():
         scene = new_scene()
         cast.build(number)
         turned(cast.turn)
-        aim_camera(scene, cast.size, cast.at, SAMPLES if cast.size[0] < WIDE else SAMPLES // 2)
+        aim_camera(scene, cast.size, cast.at, SAMPLES if cast.size[0] < WIDE else SAMPLES // 2, cast.lens)
         if cast.air:
             light_up(scene, cast.air)
             paint(scene, out / f"{name}.png")

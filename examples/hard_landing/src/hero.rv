@@ -10,6 +10,7 @@ let SLIDE: fix = 3.4;
 let SLIDE_TIME: u8 = 22;
 // Small mistakes are forgiven: a leap counts this many frames after the edge, and before the ground.
 let LATE: u8 = 6;
+let LIVES: u8 = 3;
 let MOST_LIFE: u8 = 4;
 // How long nobody can hurt whoever was just hurt.
 let MERCY: u8 = 100;

@@ -10,8 +10,12 @@ import bpy
 from mathutils import Vector
 
 import solids
-from colors import LOOKS, STEP
+from colors import LOOKS, STEP, ramp
 from solids import UNIT
+
+
+# Whether looks have their own colours: people in the large pictures between the stages do.
+PAINT = {"on": False}
 
 
 def look(name: str):
@@ -21,7 +25,11 @@ def look(name: str):
         return known
     _, _, rough, metal = LOOKS[name]
     made = solids.material(name, (0.85, 0.85, 0.85), rough, metal * 0.5)
-    _soil(made)
+    shades = [(0.30,) * 3, (0.86,) * 3]
+    if PAINT["on"]:
+        colors = ramp(name)
+        shades = [tuple((part / 255) ** 2.2 * dim for part in colors[i]) for i, dim in ((-3, 0.6), (-2, 1.0))]
+    _soil(made, *shades)
     glow = made.node_tree.nodes.new("ShaderNodeEmission")
     glow.name = "number"
     number = (list(LOOKS).index(name) + 1) * STEP / 255
@@ -29,7 +37,7 @@ def look(name: str):
     return made
 
 
-def _soil(material) -> None:
+def _soil(material, low, high) -> None:
     """Dirt, dents and scratches: nobody here has been clean for weeks."""
     nodes, links = material.node_tree.nodes, material.node_tree.links
     surface = nodes["Principled BSDF"]
@@ -37,11 +45,11 @@ def _soil(material) -> None:
     dirt = nodes.new("ShaderNodeTexNoise")
     dirt.inputs["Scale"].default_value, dirt.inputs["Detail"].default_value = 5.5, 5
     links.new(place, dirt.inputs["Vector"])
-    ramp = nodes.new("ShaderNodeValToRGB")
-    for part, at, light in zip(ramp.color_ramp.elements, (0.36, 0.60), (0.30, 0.86)):
-        part.position, part.color = at, (light, light, light, 1)
-    links.new(dirt.outputs[0], ramp.inputs[0])
-    links.new(ramp.outputs[0], surface.inputs["Base Color"])
+    mixed = nodes.new("ShaderNodeValToRGB")
+    for part, at, light in zip(mixed.color_ramp.elements, (0.36, 0.60), (low, high)):
+        part.position, part.color = at, (*light, 1)
+    links.new(dirt.outputs[0], mixed.inputs[0])
+    links.new(mixed.outputs[0], surface.inputs["Base Color"])
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.5, 0.05
     links.new(dirt.outputs[0], bump.inputs["Height"])

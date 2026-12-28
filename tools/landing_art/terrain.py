@@ -13,6 +13,7 @@ import skies
 TILE = 8
 RENDERS = pathlib.Path(__file__).parents[2] / "target/landing_art"
 DITHER = 0.02
+VIEW_DITHER = 0.03
 # How much stronger the colours of the ground are than in the render, whose light is soft.
 RICH = 1.25
 # How much more than its pixels the colour of a whole tile says when alike ones are looked for: a
@@ -282,6 +283,36 @@ def colored(sheets: list[Sheet], fixed: tuple = (), columns=16) -> list[np.ndarr
         made.append(picture)
         at += len(sheet.tiles)
     return made
+
+
+def painted(light: np.ndarray, there: np.ndarray, count: int) -> tuple[np.ndarray, np.ndarray]:
+    """A large picture in `count` palettes, of which each tile has one. Its light stays as it is."""
+    lab = inks.to_lab(light)
+    lab[..., 0] = 0.10 + 0.95 * lab[..., 0]
+    lab[..., 1:] *= np.clip(lab[..., :1] / 0.42, 0.15, 1.0)
+    spots = [np.s_[r:r + TILE, c:c + TILE] for r in range(0, there.shape[0], TILE) for c in range(0, there.shape[1], TILE)
+             if there[r:r + TILE, c:c + TILE].any()]
+    if count == 1:
+        palettes, owners = [clear_inks(lab[there], inks.INKS)], [0] * len(spots)
+    else:
+        palettes, owners = inks.share_palettes([lab[spot][there[spot]] for spot in spots], count, 8)
+    grey = int(np.flatnonzero((inks.GRID == 52).all(1))[0])
+    palettes = [np.unique(np.where(np.isin(palette, MURKY), grey, palette)) for palette in palettes]
+    soft = inks.dithered(lab, VIEW_DITHER)
+    for spot, owner in zip(spots, owners):
+        lab[spot] = inks.to_lab(inks.to_linear(inks.paint(soft[spot], palettes[owner])))
+    return lab, there
+
+
+def placed(sheet: Sheet, columns=16) -> np.ndarray:
+    """The tiles of a sheet whose pictures have their colours already."""
+    picture = np.zeros((-(-len(sheet.tiles) // columns) * TILE, columns * TILE, 4), np.uint8)
+    for i, (look, mask) in enumerate(sheet.tiles):
+        y, x = (part * TILE for part in divmod(i, columns))
+        picture[y:y + TILE, x:x + TILE, :3] = inks.paint(look, np.arange(len(inks.GRID)))
+        picture[y:y + TILE, x:x + TILE, 3] = 255
+        picture[y:y + TILE, x:x + TILE][~mask] = 0
+    return picture
 
 
 def clear_inks(points: np.ndarray, count: int) -> np.ndarray:

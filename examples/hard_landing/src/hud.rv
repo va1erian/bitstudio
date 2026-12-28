@@ -10,6 +10,8 @@ let ARROW: u8 = 5;
 
 let mut onwards: u8 = 0;
 
+let STAGE_NAMES: [text; 5] = ["1 THE COAST", "2 THE JUNGLE", "3 IRON ROAD", "4 THE WARD", "5 THE NEST"];
+
 fn point_onwards() { onwards = 120; }
 
 fn show_hud() {
@@ -30,6 +32,10 @@ fn show_hud() {
         }
     }
     if boss.on { show_boss_bar(); }
+    if view.ran < 160 && view.ran > 20 && place.at as i16 & 3 == 0 {
+        let name = STAGE_NAMES[place.at as i16 >> 2];
+        write_signs(name, screen.width / 2 - name.len() as i16 * 4, 64);
+    }
 }
 
 fn show_letter(code: u8, x: i16, y: i16) {
