@@ -11,10 +11,7 @@ use super::grip::Grip;
 use crate::catalog::Catalog;
 use crate::level::{Body, Budget, Editor, Eye, Looks, Next, Shot, Spot, Stock, Tool, View, spot};
 use crate::project::{meshes, read_inside, sources};
-
-/// The largest picture that is drawn. A larger view shows it enlarged, with the pixels that
-/// the machines have.
-const MOST: [i32; 2] = [640, 480];
+use crate::widgets::Screen;
 
 /// How high over the ground one looks down on all of it.
 const HIGH: f64 = 30.0;
@@ -31,8 +28,8 @@ pub(super) struct State {
     /// What can be put in the level, in the order of the list.
     pub stock: Vec<Stock>,
     pub eye: Eye,
-    /// The size of the canvas in pixels.
-    pub size: [i32; 2],
+    /// The canvas.
+    pub screen: Screen,
     pub fog: bool,
     pub grid: bool,
     /// Whether the edges of a game's picture are shown.
@@ -58,7 +55,7 @@ impl State {
             looks: Looks::default(),
             stock: Vec::new(),
             eye: Eye::new(),
-            size: MOST,
+            screen: Screen::default(),
             fog: true,
             grid: true,
             frame: true,
@@ -117,22 +114,9 @@ impl State {
         self.editor.document.level()
     }
 
-    /// How many pixels of the canvas are one of the picture.
-    pub(super) fn zoom(&self) -> i32 {
-        let times = |axis: usize| (self.size[axis] + MOST[axis] - 1) / MOST[axis];
-        times(0).max(times(1)).max(1)
-    }
-
     /// What the camera shows.
     pub(super) fn view(&self) -> View {
-        let zoom = self.zoom();
-        let [width, height] = self.size.map(|side| (side + zoom - 1) / zoom);
-        View::new(self.eye, width.max(1) as u32, height.max(1) as u32)
-    }
-
-    /// The pixel of the picture under one of the canvas.
-    pub(super) fn pixel(&self, at: [i32; 2]) -> [f64; 2] {
-        at.map(|part| (f64::from(part) + 0.5) / f64::from(self.zoom()))
+        self.screen.view(self.eye)
     }
 
     /// All that is in the level, as the camera sees it.
@@ -143,7 +127,7 @@ impl State {
     pub(super) fn shot(&self) -> Shot<'_> {
         Shot {
             level: self.level(),
-            looks: &self.looks,
+            textures: self.looks.textures(),
         }
     }
 
@@ -163,7 +147,7 @@ impl State {
     }
 
     fn landing(&self, at: [i32; 2]) -> Option<Place> {
-        let ray = self.view().ray(self.pixel(at));
+        let ray = self.view().ray(self.screen.pixel(at));
         self.editor.landing(&ray, &self.bodies())
     }
 
@@ -311,7 +295,7 @@ impl State {
 
     /// Counts how full the list of faces is.
     pub(super) fn count_faces(&mut self) {
-        self.budget = self.shot().budget(self.eye, &self.bodies());
+        self.budget = self.looks.budget(self.level(), self.eye, &self.bodies());
     }
 
     /// What is wrong with what the fields show.

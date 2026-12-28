@@ -1,13 +1,13 @@
 //! What a level looks like, drawn as the machines draw it.
 
 use rivet_mir::Target;
-use rivet_mir::space::{Mesh, UNIT};
+use rivet_mir::space::{Mesh, Texture, UNIT};
 use rivet_raster::{Picture, Scene};
 use rivet_space::level::{Level, PARTS};
 use rivet_space::{Turn, level::MAX_SIGHT};
 
 use super::ray::Ray;
-use super::{Eye, Looks, Spot, View, difference, dot, spot, sum, times};
+use super::{Eye, Spot, View, difference, dot, spot, sum, times};
 
 /// The colours for a board, on which light leaves the picture as it is.
 const DARK: [u8; 3] = [0; 3];
@@ -53,6 +53,24 @@ impl<'a> Body<'a> {
             is_ground: false,
             is_hidden: false,
             is_lit: false,
+        }
+    }
+
+    /// A part of something that moves, which stands like this already.
+    pub(crate) fn standing(mesh: &'a Mesh, at: Spot, turn: Turn) -> Body<'a> {
+        Body {
+            at,
+            turn,
+            ..Body::of(mesh)
+        }
+    }
+
+    /// Something below all else, which light leaves as it is.
+    pub(crate) fn floor(mesh: &'a Mesh) -> Body<'a> {
+        Body {
+            behind: MAX_SIGHT,
+            is_board: true,
+            ..Body::of(mesh)
         }
     }
 
@@ -106,13 +124,13 @@ impl<'a> Body<'a> {
     }
 }
 
-/// A level and all that it is drawn with.
+/// What bodies are drawn with.
 #[derive(Clone, Copy)]
 pub struct Shot<'a> {
-    /// The level.
+    /// The level with the light, the fog and the backdrop.
     pub level: &'a Level,
-    /// The meshes and pictures.
-    pub looks: &'a Looks,
+    /// The pictures that are on the meshes.
+    pub textures: &'a [Texture],
 }
 
 impl Shot<'_> {
@@ -121,7 +139,7 @@ impl Shot<'_> {
     pub fn draw(&self, view: &View, bodies: &[Body<'_>], fog: bool) -> Picture {
         let (mut scene, mut picture) = view.begin();
         self.fill(&mut scene, &view.eye, bodies.iter(), fog);
-        scene.draw(self.looks.textures(), &mut picture);
+        scene.draw(self.textures, &mut picture);
         picture
     }
 

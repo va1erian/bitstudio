@@ -109,7 +109,8 @@ impl Looks {
     }
 
     /// The textures on the meshes.
-    pub(super) fn textures(&self) -> &[Texture] {
+    /// The pictures that are on the meshes.
+    pub fn textures(&self) -> &[Texture] {
         &self.shapes.textures
     }
 

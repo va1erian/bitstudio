@@ -12,6 +12,7 @@ mod debugger_pictures;
 mod detached;
 mod docking;
 mod editing;
+mod figures;
 mod guide;
 mod jumping;
 mod levels;
