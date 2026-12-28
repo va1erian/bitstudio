@@ -135,6 +135,9 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         streams: !program.assets.streams.is_empty(),
     };
     let mut out = String::from(line_constants(has.lines));
+    if has.lines {
+        out.push_str(line_ends::constants(has.samples));
+    }
     out.push_str(include_str!("../runtime/defs.s"));
     out.push_str(include_str!("../runtime/header.s"));
     out.push_str(&header(&program.title, program.saves()));

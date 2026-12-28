@@ -10,7 +10,26 @@
 
 use std::fmt::Write as _;
 
-/// From where on in a line `instruction` has to wait: a constant of `runtime/lines.s`.
+/// Where in a line a division has to wait for its end, and where that is over: just
+/// behind the interrupt, at $A5 (`VDP_HCOUNTER`).
+///
+/// An instruction that ends more than 40 cycles after that makes its colour late
+/// (measured). `divu` takes up to 140 cycles and `divs` 158 (M68000 User's Manual,
+/// "Instruction Execution Times"), with some 25 for the operand, the look at the counter
+/// and the refresh of memory. A step of the counter is 16/7 cycles.
+///
+/// In a program with `samples` the Z80 stops the 68000 for 10 cycles more whenever it
+/// reads the ROM: for a drum, once in some 65 cycles (`runtime/z80_drum.s`). Earlier than
+/// this makes no fewer lines late (measured), and others would wait for nothing.
+pub(crate) fn constants(samples: bool) -> &'static str {
+    if samples {
+        "DIVU_WAITS equ $60\nDIVS_WAITS equ $52\nLINE_ENDED equ $A6\n"
+    } else {
+        "DIVU_WAITS equ $6C\nDIVS_WAITS equ $62\nLINE_ENDED equ $A6\n"
+    }
+}
+
+/// From where on in a line `instruction` has to wait: one of the [`constants`].
 fn waits_from(instruction: &str) -> Option<&'static str> {
     match instruction.split_whitespace().next()? {
         "divu.w" => Some("DIVU_WAITS"),

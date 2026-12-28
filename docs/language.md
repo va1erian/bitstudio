@@ -529,7 +529,9 @@ On a **Mega Drive**, nothing may take long just before a change of colour, or th
 first pixels of that line keep the old one. In a program with gradients or waves,
 each division therefore waits when a line is about to end. That makes one of 16 bits
 about half as slow again (some 240 cycles instead of 160), and one of `fix` numbers
-too. Each slanted side of a shape on the canvas takes two. Multiplications do not wait:
+too. In a program with recordings it waits earlier: a short loop with one division took
+up to three quarters longer than without a gradient, and a quarter longer without
+recordings. Each slanted side of a shape on the canvas takes two. Multiplications do not wait:
 one just before a change can leave up to 18 pixels at the left edge in the old colour.
 In a gradient that is hard to see; avoid very many of them in a game with bars.
 While a recording plays, 2 pixels may be late now and then whatever the program does.
