@@ -210,7 +210,12 @@ cd_command:
     li      t1, $5F                 ; all answers and values from before
     sb      t1, CD_ANSWER(t0)
     sb      zero, CD_BANK(t0)
+    lw      t3, blanks
 .busy:
+    lw      t2, blanks
+    subu    t2, t2, t3
+    sltiu   at, t2, REST
+    beqz    at, .deaf
     lbu     t1, CD_BANK(t0)
     andi    t1, t1, CD_BUSY
     bnez    t1, .busy
@@ -223,7 +228,10 @@ cd_command:
     bnez    a2, .value
 .command:
     sb      a0, CD_COMMAND(t0)
-    ; Goes on in `cd_wait`.
+    j       cd_wait
+.deaf:                              ; as if there was no answer
+    li      v0, 0
+    jr      ra
 
 ; Waits for an answer, and returns its kind, or 0 if none comes. For a sector it asks before
 ; it forgets the answer: only then the drive keeps it. Changes t1 to t3.
@@ -257,11 +265,20 @@ cd_wait:
     jr      ra
 
 ; Reads the header of a sector. Returns whether it is the one at s0: if the game was busy
-; for too long, some are lost. Changes t1 to t3.
+; for too long, some are lost. Returns 0 as well if the data does not come. Changes t1 to t3.
 cd_is_next:
+    lw      t3, blanks
+.data:
     lbu     t1, CD_BANK(t0)
     andi    t1, t1, CD_DATA_THERE
-    beqz    t1, cd_is_next
+    bnez    t1, .header
+    lw      t2, blanks
+    subu    t2, t2, t3
+    sltiu   at, t2, REST
+    bnez    at, .data
+    li      v0, 0
+    jr      ra
+.header:
     li      t1, 0
     li      t3, 3
 .place:
@@ -281,7 +298,8 @@ cd_is_next:
     sltiu   v0, v0, 1
     jr      ra
 
-; Copies the data of a sector to a0. Changes t1 and t2.
+; Copies the data of a sector to a0. The channel does not wait for the drive to ask for it
+; (psx-spx `dmachannels.md`, bit 28), so this always ends. Changes t1 and t2.
 cd_take:
     sw      a0, CD_TO(t0)
     li      t1, 1<<16|SECTOR_WORDS

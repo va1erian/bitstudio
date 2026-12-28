@@ -111,17 +111,12 @@ pub struct VideoMemory {
 
 impl VideoMemory {
     /// Finds a place for each picture that is `there`. The first always is, alone at the
-    /// beginning of the first page. There is room for the colours of `large` pictures with
-    /// more than 16.
+    /// beginning of the first page.
     ///
     /// # Errors
     ///
     /// When they do not fit.
-    pub fn new(
-        pictures: &[Picture<'_>],
-        there: &[bool],
-        large: usize,
-    ) -> Result<VideoMemory, BuildError> {
+    pub fn new(pictures: &[Picture<'_>], there: &[bool]) -> Result<VideoMemory, BuildError> {
         let white = |line: u16, first: u16| {
             let colors = std::iter::once(first).chain([0xFFFF; 255]);
             copy([0, line], [256, 1], colors)
@@ -131,7 +126,7 @@ impl VideoMemory {
             places: vec![None; pictures.len()],
             used: 0,
             pages: Pages::default(),
-            colors: Colors::new(large),
+            colors: Colors::default(),
         };
         memory.add(pictures, there)?;
         Ok(memory)
@@ -302,42 +297,25 @@ impl Pages {
     }
 }
 
-/// The free places for colours: a line for each large palette, and those of 16 colours
-/// in the lines below.
-#[derive(Clone)]
+/// The free places for colours: a line for each large palette, from the first line on, and
+/// those of 16 colours from the last line back.
+#[derive(Clone, Default)]
 struct Colors {
     large: u16,
     small: u16,
-    /// The first line of the small ones.
-    middle: u16,
 }
 
 impl Colors {
-    fn new(large: usize) -> Colors {
-        Colors {
-            large: 0,
-            small: 0,
-            middle: COLORS.start + large as u16,
-        }
-    }
-
     fn place(&mut self, small: bool) -> Option<[u16; 2]> {
-        let count = if small {
-            &mut self.small
+        let (place, count) = if small {
+            let line = COLORS.end - 1 - self.small / SMALL_IN_LINE;
+            ([self.small % SMALL_IN_LINE * 16, line], &mut self.small)
         } else {
-            &mut self.large
+            ([0, COLORS.start + self.large], &mut self.large)
         };
-        let number = *count;
         *count += 1;
-        let place = if small {
-            [
-                number % SMALL_IN_LINE * 16,
-                self.middle + number / SMALL_IN_LINE,
-            ]
-        } else {
-            [0, COLORS.start + number]
-        };
-        (place[1] < COLORS.end).then_some(place)
+        let lines = self.large + self.small.div_ceil(SMALL_IN_LINE);
+        (usize::from(lines) <= COLORS.len()).then_some(place)
     }
 }
 
@@ -356,8 +334,7 @@ mod tests {
             palette: &palettes[usize::from(width < 0)],
         };
         let pictures: Vec<_> = sizes.iter().map(picture).collect();
-        let large = sizes.iter().filter(|(width, _)| *width < 0).count();
-        VideoMemory::new(&pictures, &vec![true; sizes.len()], large)
+        VideoMemory::new(&pictures, &vec![true; sizes.len()])
     }
 
     /// Runs the copies and returns how often each halfword is written.
@@ -414,10 +391,10 @@ mod tests {
             })
         };
         let expected = [
-            at(5, 481 << 6, [0, 0]),
+            at(5, 509 << 6, [0, 0]),
             // The next two pages that are empty.
             at(6 | 1 << 7, 480 << 6, [0, 0]),
-            at(5, 481 << 6 | 1, [128, 0]),
+            at(5, 509 << 6 | 1, [128, 0]),
         ];
         assert_eq!(memory.places, expected);
         assert_eq!(memory.used, 128 / 2 * 48 + 256 * 256 + 16 * 32);
@@ -440,7 +417,7 @@ mod tests {
         let is_there = |memory: &VideoMemory| -> Vec<bool> {
             memory.places.iter().map(Option::is_some).collect()
         };
-        let always = VideoMemory::new(&pictures, &first, 2).expect("it fits");
+        let always = VideoMemory::new(&pictures, &first).expect("it fits");
         assert_eq!(is_there(&always), first);
         for there in [second, third] {
             let stage = always.with(&pictures, &there).expect("it fits");
@@ -450,6 +427,30 @@ mod tests {
             assert!(old.iter().zip(&new).all(|(old, new)| old + new <= 1));
             assert!(stage.used > always.used);
         }
+    }
+
+    #[test]
+    fn each_stage_shares_the_colours_out_for_itself() {
+        let pixels = [1; 64];
+        let palettes = [[0; 16].to_vec(), [0; 256].to_vec()];
+        let picture = |colors: usize| Picture {
+            width: 8,
+            height: 8,
+            pixels: &pixels,
+            palette: &palettes[colors],
+        };
+        // The letters, 29 with many colours, and 579 with few.
+        let pictures: Vec<_> = (0..609)
+            .map(|n| picture(usize::from((1..30).contains(&n))))
+            .collect();
+        let there = |also: std::ops::Range<usize>| -> Vec<bool> {
+            (0..609).map(|n| n == 0 || also.contains(&n)).collect()
+        };
+        let always = VideoMemory::new(&pictures, &there(0..0)).expect("it fits");
+        for stage in [1..30, 30..609] {
+            assert!(always.with(&pictures, &there(stage)).is_ok());
+        }
+        assert!(always.with(&pictures, &there(1..50)).is_err());
     }
 
     #[test]

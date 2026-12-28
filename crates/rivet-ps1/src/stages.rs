@@ -51,17 +51,10 @@ impl<'a> Stages<'a> {
     /// When the textures of one do not fit in the video memory.
     pub fn new(space: &'a Space, pictures: &[Picture<'_>]) -> Result<Stages<'a>, BuildError> {
         let shown = |meshes: &[bool]| [vec![true], space.textures_there(meshes)].concat();
-        let large = |shown: &Vec<bool>| {
-            let pictures = pictures.iter().zip(shown);
-            let large = pictures.filter(|(picture, shown)| **shown && !picture.is_small());
-            large.count()
-        };
         let always = space.always_there();
         let there = (0..space.stages.len()).map(|n| space.there_in(n));
         let there: Vec<_> = there.map(|meshes| (shown(&meshes), meshes)).collect();
-        let first = shown(&always);
-        let most = there.iter().map(|(shown, _)| large(shown)).max();
-        let video = VideoMemory::new(pictures, &first, most.unwrap_or_else(|| large(&first)))?;
+        let video = VideoMemory::new(pictures, &shown(&always))?;
         let mut all = Stages {
             space,
             always,
