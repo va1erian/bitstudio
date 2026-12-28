@@ -1,7 +1,7 @@
 # Plan: files of their own for a machine
 
-Status: a study. The two effects below ran on both consoles in throwaway code; nothing of
-it is in the compiler or a runtime.
+Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
+Emberfall itself; nothing of it is in the compiler or a runtime.
 
 ## In short
 
@@ -123,7 +123,7 @@ What excludes what, which the compiler has to report:
 - **Shadow and `over()`**: a Mega Drive has one bit for both. A cell that is not in shadow
   is in front of ordinary sprites. So this is for games without tiles over sprites.
 - **Windows** do not hide letters, which are in BG3, but do hide what is in `front`, such as
-  the frame of a text window. See the open points.
+  the frame of a text window. So the light has to know of those: see [below](#text-windows-in-the-dark).
 
 ### What windows cost
 
@@ -169,13 +169,43 @@ The dark is not behind one door today: five other files look at `dark_here`, `du
 `darkened`, and four more have it drawn again. So the first step is a plain rewrite for all machines, in which `dark.rv` keeps
 *when* and *how far*, and `veil.rv` gets *how*. It has to leave every picture as it is.
 
-Open points, to be tried in this order as each could end the plan for this game:
+### Text windows in the dark
 
-1. **Text windows in the dark.** On a Super Nintendo their frame would be hidden like the
-   tops. On its lines both windows can become the frame's span, which cuts the circle
-   off there. On a Mega Drive the ring is in front of the frame, so its pieces there have to
-   go. If that looks bad, `veil.rv` draws the dark while a window is open.
-2. **Sprites on a Mega Drive.** 28 of 80 are gone, and a line has room for 20: no scene
+This was the largest doubt, and it is settled for the message box and its Yes and No. Both
+were opened in Hearthrow, in the dark, by the game's own code:
+
+![The message box with Yes and No beside the light, on a Super Nintendo and a Mega Drive](images/platform_text.png)
+
+*Left: the Super Nintendo with windows. Right: the Mega Drive with the ring of sprites.*
+
+*Measured* against the dark of today: every pixel of the boxes is the same, but for one in
+the shadow of the small box on the Super Nintendo.
+
+| | Super Nintendo | Mega Drive |
+|---|---|---|
+| Message box, 32 tiles wide | as wide as the screen: on its lines both windows are open from edge to edge | a sprite at x 0 behind another hides all later ones on its lines; two such pairs for 64 lines, before the ring |
+| Yes and No, 8 tiles beside the light | on its lines the outer window goes on to the edge of the screen, and the colour math leaves `front` out | pieces of the ring under it are left out, and strips of 8 lines fill what is above it |
+
+So a window as wide as the screen is simple on both, and a narrow one is work. What to keep
+in mind:
+
+- The colour math needs a value for each line, too: a second HDMA channel to `$2131`. The
+  test took 7, which is the canvas's. Without it, tops in the half-dark ring get bright on all
+  lines while the small box is open.
+- Between the light and the small box, a few pixels of ground are half-dark, not black.
+- The mask on the Mega Drive also hides people beside the message box. There it is dark anyway.
+- The spans were made for one place, with the light in the middle of the screen. At the
+  edge of an area the light can be under the small box, or not in line with it. The
+  ring then has to be cut by tiles of 8 pixels. Neither was tried, nor were the narrow
+  windows at the top.
+- If this is too much work, Yes and No could be in the message box.
+
+### Open points
+
+To be tried in this order, as each could end the plan for this game:
+
+1. **The light at the edge of the screen** beside a narrow window, as above.
+2. **Sprites on a Mega Drive.** 28 of 80 are gone, 32 beside a message box, and a line has room for 20: no scene
    with many people in the dark was tried.
 3. **Four sizes of light.** Four rings are too many tiles; one at a time can be a
    streamed image, or `veil_opens` waits for a dark picture.
