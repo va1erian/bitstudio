@@ -81,7 +81,7 @@ In December 2026 a language model compared the design with Rivet3D at commit `57
 | Finding | Now |
 |---|---|
 | The budgets for the list of faces hold: 77% where 81% were calculated | [measured](engine.md#how-many-fit-into-a-room) |
-| Parts that reach into each other are drawn wrong: 5.1%, and 1.3% if they do not | [a rule for joints](engine.md#faces-in-the-right-order) |
+| Parts that reach into each other are drawn wrong: 5.1%, and 1.2% if they do not | [a rule for joints](engine.md#faces-in-the-right-order) |
 | 180 movements, and nothing to make them with | wish [21](engine.md#what-is-missing), which comes next |
 | Whoever waits for the end of a movement that a foe lacks waits for ever | [mended: it is over at once](engine.md#what-figures-still-lack) |
 | Four lamps at once were never counted | [a budget](production.md#lamps-in-a-room) |

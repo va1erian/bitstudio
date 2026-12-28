@@ -65,7 +65,7 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | 2 | Is the Turn understood without words, on a floor of grey rooms? | mark the new doors, or one way out for all |
 | 3 | What does the drawing chip need for the room of the Old Workings, in PSoXide? **The largest question about the engine that is open** | smaller rooms: 15 by 11 cells |
 | 4 | **Answered:** what do four lamps cost on the corners of a room? [36,000 cycles more, 3% of a picture](../rivet3d-plan.md#what-emberfall-undergrounds-asks-for) | in turns, or `tint` alone |
-| 5 | Does one figure in seven parts look as good as in one piece, with 300 faces, under 3% wrong pixels, and **eyes and scarf that do not flicker**? **Half answered:** 1.3% wrong, [if joints do not reach into each other](engine.md#faces-in-the-right-order). Eyes and scarf are open | textures on faces, or fewer parts |
+| 5 | Does one figure in seven parts look as good as in one piece, with 300 faces, under 3% wrong pixels, and **eyes and scarf that do not flicker**? **Half answered:** 1.2% wrong, [if joints do not reach into each other](engine.md#faces-in-the-right-order). Eyes and scarf are open | textures on faces, or fewer parts |
 | 6 | Is a mirrored room taken for a new one? **It can be tried today**, as `space.add` mirrors. Two rooms in grey, and somebody who does not know | [30 more patterns at least](missions.md#tried), or a shorter story |
 | 7 | How many flames make somebody hesitate at a cold lamp? | four to be had become three or five, or lamps get dearer |
 | 8 | Can one see from the south which of four doors is open, shut, locked or a shutter? No picture shows it yet: all have one door, in the north. **It can be tried today**, with `space.switch` | marks on the floor before each door |
