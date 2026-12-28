@@ -48,7 +48,7 @@ These come straight from a program, with 390 to 1,300 faces. For the game, each 
 - **The scarf is part of the coat.** The mercenary's scarf still cuts into chin and chest. It becomes a ring of faces between head and body, with its own row of points, and
   only its end hangs free, as a part of its own that is well away from the back.
 - **It is sorted well** from 16 sides. [`sorting.py`](../../tools/undergrounds_art/sorting.py) counts wrong pixels and holes. The aim is under 3% wrong for each, and no hole. Today's figures have 1 to 11%.
-- **Its parts** (head, body, arms, legs) are closed one by one, as they will move against each other.
+- **Its parts** (head, body, arms, legs) are closed one by one, as they will move against each other. **None reaches into another:** a leg ends below the coat, [or it shows through](engine.md#faces-in-the-right-order).
 
 ## The camera
 
@@ -70,7 +70,7 @@ It is a game about lamps, so light is what the pictures are about.
 | **The Turn** | the region's colour falls to a third within two seconds, and only given lamps stay |
 | **Below** | in the Old Workings light comes up from the pits |
 
-In the previews all this is worked out by a script, once. In the game it has to [follow the lantern](engine.md#what-is-missing), and is the largest wish to the engine.
+In the previews all this is worked out by a script, once. In the game it [follows the lantern](engine.md#lamps).
 
 ## Movement
 
@@ -81,7 +81,7 @@ In the previews all this is worked out by a script, once. In the game it has to 
 | Guests, people | stand, walk, talk, one of their own: 4 |
 
 Parts turn, nothing is bent. Between two poses it does not glide but **snaps, holds, and goes on**, as clay figures do, at 15 poses a second. A blow stops both for 4 ticks. Whoever is
-hit is squashed for 6, which needs [models of another size](engine.md#what-is-missing).
+hit is squashed for 6, which is the `size` of a figure.
 
 ## Signs on the screen
 
