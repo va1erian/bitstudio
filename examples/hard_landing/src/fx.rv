@@ -1,0 +1,165 @@
+// Fire, smoke and pieces: what is only for the eye. Nothing here costs an entity.
+
+enum Bit { None, Puff, Spark, Scrap, Goo, Flame }
+
+let BIT_LOOKS: [image; Bit] = [Puff: PUFF, Spark | None: SPARK, Scrap: SCRAP, Goo: GOO, Flame: FLAME];
+// How long each picture shows, as a shift, and how many frames it is there.
+let BIT_STEPS: [u8; Bit] = [Puff: 2, Spark: 3, Scrap: 2, Goo: 3, Flame: 2, None: 0];
+let BIT_LIVES: [u8; Bit] = [Puff: 24, Spark: 24, Scrap: 40, Goo: 24, Flame: 16, None: 0];
+let BIT_HALVES: [i16; Bit] = [Puff | Flame: 8, _: 4];
+let BIT_FALLS: [fix; Bit] = [Puff: -0.05, Spark: 0.12, Scrap: 0.22, Goo: 0.2, Flame: -0.04, None: 0.0];
+
+let BITS: u16 = if target.pc { 48 } else { 28 };
+let mut bit_kind: [Bit; BITS] = [Bit::None; BITS];
+let mut bit_age: [u8; BITS] = [0; BITS];
+let mut bit_x: [fix; BITS] = [0.0; BITS];
+let mut bit_y: [fix; BITS] = [0.0; BITS];
+let mut bit_dx: [fix; BITS] = [0.0; BITS];
+let mut bit_dy: [fix; BITS] = [0.0; BITS];
+let mut next_bit: u16 = 0;
+
+// Large balls of fire, in front of everybody. Until its age is READY one waits.
+let BLASTS: u16 = 12;
+let READY: u8 = 32;
+let BLAST_LIFE: u8 = 24;
+let mut blast_age: [u8; BLASTS] = [0; BLASTS];
+let mut blast_x: [i16; BLASTS] = [0; BLASTS];
+let mut blast_y: [i16; BLASTS] = [0; BLASTS];
+let mut next_blast: u16 = 0;
+
+// A wave of light around one large explosion.
+struct Wave { x: i16, y: i16, age: u8 = 12 }
+let mut wave_of = Wave {};
+
+fn clear_fx() {
+    for i in 0..BITS { bit_kind[i] = Bit::None; }
+    for i in 0..BLASTS { blast_age[i] = 0; }
+    wave_of.age = 12;
+}
+
+// The oldest goes when there are too many.
+fn bit(kind: Bit, x: fix, y: fix, dx: fix, dy: fix) {
+    let i = next_bit;
+    next_bit = if i + 1 == BITS { 0 } else { i + 1 };
+    bit_kind[i] = kind;
+    bit_age[i] = 0;
+    bit_x[i] = x;
+    bit_y[i] = y;
+    bit_dx[i] = dx;
+    bit_dy[i] = dy;
+}
+
+fn blast(x: i16, y: i16, after: u8) {
+    let i = next_blast;
+    next_blast = if i + 1 == BLASTS { 0 } else { i + 1 };
+    blast_age[i] = READY - after;
+    blast_x[i] = x;
+    blast_y[i] = y;
+}
+
+// A number from -n to n, in quarters of a pixel.
+fn about(n: u16) -> fix {
+    (random(n * 8 + 1) as i16 - (n * 4) as i16) as fix * 0.25
+}
+
+fn scatter(kind: Bit, x: fix, y: fix, count: u8, speed: u16) {
+    for i in 0..count { bit(kind, x, y, about(speed), about(speed) - 1.0); }
+}
+
+// What somebody leaves who falls into something.
+fn splash(x: fix, y: fix) {
+    for i in 0..6 { bit(Bit::Puff, x + about(6), y - 6.0, about(1), about(1) - 1.4); }
+}
+
+// What flies away when a shot hits something.
+fn chip(x: fix, y: fix) {
+    bit(Bit::Spark, x, y, about(2), about(2));
+}
+
+fn small_boom(x: fix, y: fix) {
+    bit(Bit::Puff, x, y, 0.0, -0.3);
+    scatter(Bit::Spark, x, y, 3, 2);
+    play(POP);
+}
+
+fn boom(x: fix, y: fix) {
+    let at_x = x as i16;
+    let at_y = y as i16;
+    blast(at_x, at_y, 0);
+    blast(at_x + random(17) as i16 - 8, at_y - 10 - random(8) as i16, 6);
+    scatter(Bit::Spark, x, y, 5, 3);
+    scatter(Bit::Scrap, x, y, 3, 2);
+    shake(8);
+    play(BOOM);
+}
+
+fn great_boom(x: fix, y: fix) {
+    let at_x = x as i16;
+    let at_y = y as i16;
+    blast(at_x, at_y, 0);
+    blast(at_x - 18, at_y - 6, 4);
+    blast(at_x + 18, at_y - 8, 7);
+    blast(at_x - 6, at_y - 22, 10);
+    blast(at_x + 8, at_y + 8, 13);
+    scatter(Bit::Scrap, x, y, 6, 4);
+    scatter(Bit::Puff, x, y, 5, 3);
+    scatter(Bit::Spark, x, y, 6, 5);
+    wave_of.x = at_x;
+    wave_of.y = at_y;
+    wave_of.age = 0;
+    shake(24);
+    flash(4);
+    play(GREAT_BOOM);
+}
+
+// ---- In every frame ----
+
+fn show_blasts() {
+    for i in 0..BLASTS {
+        let age = blast_age[i];
+        if age != 0 {
+            if age >= READY {
+                screen.draw(BLAST, shared(Crowd::Blast, (age - READY) >> 2), blast_x[i] - view.x - 16, blast_y[i] - view.y - 16, (i & 1) as u8);
+            }
+            blast_age[i] = if age == READY + BLAST_LIFE - 1 { 0 } else { age + 1 };
+        }
+    }
+    if wave_of.age < 12 { show_wave(); }
+}
+
+fn show_wave() {
+    let frame = wave_of.age >> 2;
+    let x = wave_of.x - view.x;
+    let y = wave_of.y - view.y;
+    screen.draw(RING, frame, x - 32, y - 32, 0);
+    screen.draw(RING, frame, x, y - 32, 1);
+    screen.draw(RING, frame, x - 32, y, 2);
+    screen.draw(RING, frame, x, y, 3);
+    wave_of.age += 1;
+}
+
+fn show_bits() {
+    for i in 0..BITS {
+        let kind = bit_kind[i];
+        if kind != Bit::None {
+            let age = bit_age[i];
+            bit_x[i] += bit_dx[i];
+            bit_y[i] += bit_dy[i];
+            bit_dy[i] += BIT_FALLS[kind];
+            let half = BIT_HALVES[kind];
+            let mut picture = if kind == Bit::Scrap { age >> 2 & 3 } else { age >> BIT_STEPS[kind] };
+            if kind == Bit::Puff { picture = shared(Crowd::Puff, picture); }
+            screen.draw(BIT_LOOKS[kind], picture, bit_x[i] as i16 - view.x - half, bit_y[i] as i16 - view.y - half, 0);
+            bit_age[i] = age + 1;
+            if age + 1 >= BIT_LIVES[kind] { bit_kind[i] = Bit::None; }
+        }
+    }
+}
+
+// ---- The light of an explosion on everything ----
+
+let mut lit: u8 = 0;
+
+fn flash(strength: u8) {
+    if strength > lit { lit = strength; }
+}

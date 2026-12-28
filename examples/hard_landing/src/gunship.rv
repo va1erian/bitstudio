@@ -1,0 +1,72 @@
+// The gunship: hangs in the air and shoots, flies over the beach and drops bombs, and brings
+// soldiers when it comes back. Its picture leans line by line when it is fast.
+
+let mut hull_of: Entity = none;
+
+fn wake_gunship() {
+    boss.x = (view.x + 300) as fix;
+    boss.y = 20.0;
+    front.map(0, 2, GUNSHIP_BODY, GUNSHIP);
+    hull_of = add_part(SOFT);
+}
+
+fn think_gunship() {
+    let time = boss.time;
+    match boss.state {
+        // It aims from the right side.
+        0 => {
+            glide((view.x + screen.width - 188) as fix, 26.0 + sin(time as u8) * 14.0, 0.05, 1.8);
+            let pause: u16 = if boss.wild { 60 } else { 90 };
+            let beat = time % pause;
+            if time > 40 && (beat == 8 || beat == 16 || beat == 24) {
+                let x = boss.x + 6.0;
+                let y = boss.y + 90.0;
+                fire_at_hero(x, y, 2.6);
+                bit(Bit::Flame, x, y, 0.0, 0.0);
+                play(ENEMY_SHOT);
+            }
+            if time > 260 { next(1); play(ALARM); }
+        }
+        // It takes a run, and drops bombs on the whole beach.
+        1 => {
+            if time < 40 {
+                glide((view.x + 300) as fix, 16.0, 0.08, 2.0);
+            } else {
+                boss.dx = (boss.dx - 0.1).max(if boss.wild { -4.0 } else { -3.0 });
+                boss.x += boss.dx;
+                let gap: u16 = if boss.wild { 9 } else { 13 };
+                if time % gap == 0 {
+                    fire(boss.x + 84.0, boss.y + 96.0, boss.dx * 0.3, 0.5, Load::Shell);
+                    play(THROW);
+                }
+                if boss.x < (view.x - 188) as fix { next(2); }
+            }
+        }
+        // It is away for a moment, and soldiers come instead.
+        _ => {
+            if time == 20 { comes(Kind::Runner, false); }
+            if time == 50 { comes(Kind::Runner, true); }
+            if time == 80 && boss.wild { comes(Kind::Runner, false); }
+            if time > 110 {
+                boss.x = (view.x + 304) as fix;
+                boss.dx = 0.0;
+                next(0);
+            }
+        }
+    }
+    fit_part(hull_of, 12, 44, 126, 100);
+    touch(14, 50, 122, 96);
+    if boss.hp < boss.most >> 2 && time & 7 == 0 { bit(Bit::Puff, boss.x + 110.0, boss.y + 40.0, 0.6, -0.8); }
+    lean();
+}
+
+// Turns the rotor, and moves its lines apart.
+fn lean() {
+    let turn = screen.ticks & 3;
+    if turn == 0 { front.part(0, 0, 22, 2, ROTOR_A, GUNSHIP); }
+    if turn == 2 { front.part(0, 0, 22, 2, ROTOR_B, GUNSHIP); }
+    let by = boss.dx * 1.5;
+    let x = view.x - boss.x as i16;
+    let y = boss.y as i16 - view.y;
+    for i in 0..7 { front.scroll_lines(y + i * 15, 15, x + (by * (i - 3) as fix) as i16); }
+}

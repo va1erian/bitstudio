@@ -1,0 +1,16 @@
+fn title() {
+    begin_game();
+}
+
+fn begin_game() {
+    hero.lives = 3;
+    hero.life = MOST_LIFE;
+    arms.first = Core::Rapid;
+    arms.second = Core::None;
+    fit_gun();
+    game.score = 0;
+    open_place(At::Beach);
+    enter(Mode::Play);
+    wait(2);
+    light_up();
+}

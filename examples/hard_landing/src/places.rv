@@ -1,0 +1,134 @@
+// The twenty places of the game. Each stage has four: a way, somebody who stands in it, another way
+// and whoever rules there.
+
+enum At {
+    Beach, Gunship, Seawall, Crab,
+    Swamp, Strider, Falls, Wurm,
+    Train, Twins, Works, Warden,
+    Ward, Brute, Shaft, Mother,
+    Nest, Spine, Hive, Alien,
+}
+
+struct Place {
+    at: At,
+    // What is seen, what one stands on, and the tiles.
+    land: map, solid: map, sheet: tiles,
+    // In an arena the ruler has a playfield alone, and the ground is on the other.
+    arena: bool,
+    // Somebody has to be beaten before one may leave.
+    ruled: bool,
+    // Where one stands on a lift, whatever the map says.
+    floor: i16 = 30000,
+}
+let mut place = Place { land: BEACH, solid: BEACH_SOLID, sheet: COAST };
+
+let LANDS: [map; At] = [
+    Beach: BEACH, Gunship: GUNSHIP_LAND, Seawall: SEAWALL, Crab: CRAB_LAND,
+    Swamp: SWAMP, Strider: STRIDER_LAND, Falls: RAPIDS, Wurm: POOL,
+    Train: CARS, Twins: TWINS_LAND, Works: HALLS, Warden: WARDEN_LAND,
+    Ward: WARD, Brute: BRUTE_LAND, Shaft: FLOORS, Mother: MOTHER_LAND,
+    Nest: CAVES, Spine: SPINE_LAND, Hive: CELLS, Alien: ALIEN_LAND,
+];
+let SOLIDS: [map; At] = [
+    Beach: BEACH_SOLID, Gunship: GUNSHIP_SOLID, Seawall: SEAWALL_SOLID, Crab: CRAB_SOLID,
+    Swamp: SWAMP_SOLID, Strider: STRIDER_SOLID, Falls: RAPIDS_SOLID, Wurm: POOL_SOLID,
+    Train: CARS_SOLID, Twins: TWINS_SOLID, Works: HALLS_SOLID, Warden: WARDEN_SOLID,
+    Ward: WARD_SOLID, Brute: BRUTE_SOLID, Shaft: FLOORS_SOLID, Mother: MOTHER_SOLID,
+    Nest: CAVES_SOLID, Spine: SPINE_SOLID, Hive: CELLS_SOLID, Alien: ALIEN_SOLID,
+];
+let SHEETS: [tiles; At] = [
+    Beach | Seawall: COAST, Gunship: GUNSHIP_AT, Crab: CRAB_AT,
+    Swamp: JUNGLE, Strider: STRIDER_AT, Falls | Wurm: FALLS,
+    Train | Twins: TRAIN, Works: WORKS, Warden: WARDEN_AT,
+    Ward: LAB, Brute: BRUTE_AT, Shaft: SHAFT, Mother: MOTHER_AT,
+    Nest | Spine: NEST, Hive: HIVE, Alien: ALIEN_AT,
+];
+let STAGES: [stage; At] = [
+    Beach: ON_BEACH, Gunship: ON_GUNSHIP, Seawall: ON_SEAWALL, Crab: ON_CRAB,
+    Swamp: ON_SWAMP, Strider: ON_STRIDER, Falls: ON_RAPIDS, Wurm: ON_POOL,
+    Train: ON_TRAIN, Twins: ON_TWINS, Works: ON_WORKS, Warden: ON_WARDEN,
+    Ward: ON_WARD, Brute: ON_BRUTE, Shaft: ON_SHAFT, Mother: ON_MOTHER,
+    Nest: ON_NEST, Spine: ON_SPINE, Hive: ON_HIVE, Alien: ON_ALIEN,
+];
+let ARENAS: [bool; At] = [Gunship | Crab | Strider | Warden | Brute | Mother | Alien: true, _: false];
+let RULED: [bool; At] = [Beach | Seawall | Swamp | Falls | Train | Works | Ward | Shaft | Nest | Hive: false, _: true];
+let STARTS_Y: [i16; At] = [
+    Seawall | Beach | Gunship | Crab | Strider | Warden | Ward | Brute | Spine: 176, Swamp | Works | Nest | Hive: 168,
+    Falls: 256, Wurm | Train | Twins: 160, Shaft: 96, Mother: 192, Alien: 184,
+];
+
+// The screen must be dark.
+fn open_place(at: At) {
+    clear_all();
+    place.at = at;
+    place.land = LANDS[at];
+    place.solid = SOLIDS[at];
+    place.sheet = SHEETS[at];
+    place.arena = ARENAS[at];
+    place.ruled = RULED[at];
+    place.floor = if at == At::Mother { 192 } else { NO_GROUND };
+    game.clear = false;
+    held_back = false;
+    screen.stage(STAGES[at]);
+    place_hero(40, STARTS_Y[at]);
+    open_view(0, 0);
+    things.open(place.land);
+    if place.ruled { wake_boss(); }
+}
+
+fn clear_all() {
+    things.clear();
+    for (e: Entity, Foe) { e.despawn(); }
+    for (e: Entity, Shot) { e.despawn(); }
+    for (e: Entity, Bullet) { e.despawn(); }
+    for (e: Entity, Gift) { e.despawn(); }
+    for (e: Entity, Body) { e.despawn(); }
+    shots_out = 0;
+    bullets_out = 0;
+    foes_out = 0;
+    boss.on = false;
+    clear_traps();
+    clear_fx();
+}
+
+fn dim() {
+    for step in 0..5 {
+        screen.fade(12 - step as u8 * 3);
+        wait(1);
+    }
+}
+
+fn light_up() {
+    for step in 0..5 {
+        screen.fade(3 + step as u8 * 3);
+        wait(1);
+    }
+}
+
+fn look_for_exit() {
+    if script.running { return; }
+    if game.over { run(give_up); return; }
+    if (!place.ruled || game.clear) && hero.x as i16 > place.land.width * 8 - 14 { run(go_on); }
+}
+
+fn go_on() {
+    dim();
+    enter(Mode::Scene);
+    let next = At.at(place.at as i16 + 1, At::Beach);
+    open_place(next);
+    enter(Mode::Play);
+    wait(2);
+    light_up();
+}
+
+fn give_up() {
+    wait(30);
+    dim();
+    hero.lives = 3;
+    hero.life = MOST_LIFE;
+    game.over = false;
+    open_place(place.at);
+    enter(Mode::Play);
+    wait(2);
+    light_up();
+}

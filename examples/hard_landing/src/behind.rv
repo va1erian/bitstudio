@@ -1,0 +1,100 @@
+// What is far away: it goes slower the farther it is, line by line. In an arena the ground is on
+// the same playfield, and so are the lines where that stands still.
+
+let DUSK: gradient = gradient(0, color(52, 52, 87), 60, color(87, 52, 87), 110, color(172, 87, 87), 146, color(255, 172, 116), 223, color(255, 172, 116));
+let MIST: gradient = gradient(0, color(116, 144, 116), 100, color(172, 172, 144), 223, color(87, 116, 87));
+let GORGE: gradient = gradient(0, color(116, 144, 144), 120, color(52, 87, 87), 223, color(52, 52, 52));
+let NIGHT: gradient = gradient(0, color(0, 0, 52), 70, color(52, 52, 116), 130, color(144, 87, 116), 223, color(52, 52, 87));
+let FURNACE: gradient = gradient(0, color(52, 0, 0), 110, color(116, 52, 0), 200, color(255, 116, 0), 223, color(255, 172, 52));
+let SICK: gradient = gradient(0, color(0, 52, 52), 112, color(52, 116, 87), 223, color(0, 52, 52));
+let DEEP: gradient = gradient(0, color(52, 0, 52), 112, color(116, 0, 52), 223, color(52, 0, 0));
+let HAUNT: gradient = gradient(0, color(0, 0, 52), 100, color(87, 0, 87), 223, color(52, 0, 52));
+
+let SKIES: [gradient; At] = [
+    Beach | Gunship | Seawall | Crab: DUSK, Swamp | Strider: MIST, Falls | Wurm: GORGE,
+    Train | Twins: NIGHT, Works | Warden: FURNACE, Ward | Brute | Shaft | Mother: SICK,
+    Nest | Spine: DEEP, Hive | Alien: HAUNT,
+];
+let BEHINDS: [map; At] = [
+    Beach | Seawall: COAST_BEHIND, Swamp: JUNGLE_BEHIND, Falls | Wurm: FALLS_BEHIND,
+    Train | Twins: TRAIN_BEHIND, Works: WORKS_BEHIND, Ward: LAB_BEHIND, Shaft: SHAFT_BEHIND,
+    Nest | Spine: NEST_BEHIND, Hive: HIVE_BEHIND, _: COAST_BEHIND,
+];
+let FARS: [tiles; At] = [
+    Beach | Seawall: COAST_FAR, Swamp: JUNGLE_FAR, Falls | Wurm: FALLS_FAR,
+    Train | Twins: TRAIN_FAR, Works: WORKS_FAR, Ward: LAB_FAR, Shaft: SHAFT_FAR,
+    Nest | Spine: NEST_FAR, Hive: HIVE_FAR, _: COAST_FAR,
+];
+
+// The air over a fire, water, and what breathes.
+let HEAT: wave = wave(2, 32);
+let BREATH: wave = wave(4, 128);
+let SWAY: wave = wave(2, 64);
+
+fn paint_behind() {
+    screen.gradient(SKIES[place.at], 0);
+    if !place.arena { back.part(0, 0, 64, 32, BEHINDS[place.at], FARS[place.at]); }
+}
+
+fn show_behind() {
+    view.ran += 1;
+    let ran = view.ran as i16;
+    if place.arena {
+        show_arena(ran);
+        return;
+    }
+    let far = view.x >> 2;
+    match place.at {
+        At::Beach | At::Seawall => {
+            back.scroll(far, view.jolt);
+            back.scroll_lines(0, 84, (view.x >> 3) + (ran >> 3));
+        }
+        At::Falls | At::Wurm => back.scroll(far, view.y >> 2),
+        // The train goes all the time: the mountains hardly move, the rails are a blur.
+        At::Train | At::Twins => {
+            let slow = (view.x >> 3) + (ran >> 2);
+            back.scroll(slow, view.jolt);
+            back.scroll_lines(118, 16, far + ran);
+            back.scroll_lines(134, 14, far + ran * 3);
+            back.scroll_lines(148, 76, far + ran * 7);
+        }
+        At::Works => {
+            back.scroll(far, view.jolt);
+            back.wave(120, 104, HEAT, screen.ticks);
+        }
+        At::Shaft => back.scroll(view.x >> 1, view.y >> 1),
+        At::Nest | At::Spine | At::Hive => {
+            back.scroll(far, view.jolt);
+            back.wave(0, 224, BREATH, screen.ticks >> 1);
+        }
+        _ => back.scroll(far, view.jolt),
+    }
+}
+
+// The ground is where the hero believes it to be; what is above it may do as it likes.
+fn show_arena(ran: i16) {
+    back.scroll(view.x, view.y);
+    match place.at {
+        At::Gunship | At::Crab => back.scroll_lines(0, 84, (view.x >> 1) + (ran >> 2)),
+        At::Warden => back.wave(40, 60, HEAT, screen.ticks),
+        // The lift goes down, faster and faster.
+        At::Mother => back.scroll(0, -(boss.depth as i16)),
+        At::Alien => back.wave(0, 180, if boss.state > 9 { BREATH } else { SWAY }, screen.ticks),
+        _ => {}
+    }
+}
+
+// ---- The light of an explosion on everything ----
+
+let mut shown_light: u8 = 15;
+
+fn show_light() {
+    if lit > 0 { lit -= 1; }
+    let mut light = 15 + lit;
+    // Lamps that give up, where the lights still depend on somebody who changes them.
+    if place.at == At::Ward && lit == 0 && view.ran & 255 > 200 && view.ran & 11 > 7 { light = 9; }
+    if light != shown_light {
+        shown_light = light;
+        screen.fade(light);
+    }
+}

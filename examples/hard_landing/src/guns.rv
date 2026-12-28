@@ -1,0 +1,104 @@
+// What the gun shoots. It has two cores, and what comes out is what the two make together: each
+// pair is a line of the tables below, in terms that `shots.rv` knows, and none has code of its own.
+
+enum Core { None, Rapid, Spread, Fire, Seeker }
+
+enum Gun { Rifle, Vulcan, Fan, Rail, Hornet, Storm, Dragon, Swarm, Inferno, Phoenix, Wasps }
+
+// The gun of two cores. The rifle has only one.
+let MADE_OF: [Gun; 25] = [
+    Gun::Rifle, Gun::Rifle, Gun::Fan, Gun::Rail, Gun::Hornet,
+    Gun::Rifle, Gun::Vulcan, Gun::Fan, Gun::Rail, Gun::Hornet,
+    Gun::Fan, Gun::Fan, Gun::Storm, Gun::Dragon, Gun::Swarm,
+    Gun::Rail, Gun::Rail, Gun::Dragon, Gun::Inferno, Gun::Phoenix,
+    Gun::Hornet, Gun::Hornet, Gun::Swarm, Gun::Phoenix, Gun::Wasps,
+];
+
+let NAMES: [text; Gun] = [
+    Rifle: "RIFLE", Vulcan: "VULCAN", Fan: "FAN", Rail: "RAIL GUN", Hornet: "HORNET", Storm: "STORM",
+    Dragon: "DRAGON", Swarm: "SWARM", Inferno: "INFERNO", Phoenix: "PHOENIX", Wasps: "WASPS",
+];
+// Which of the four guns the hero holds.
+let HELD: [u8; Gun] = [Rifle | Vulcan | Rail: 0, Fan | Storm: 1, Dragon | Inferno: 2, _: 3];
+
+// How many shots leave at once, how far apart in 256ths of a turn, and by how much each may miss.
+let COUNTS: [u8; Gun] = [Rifle | Rail | Inferno | Hornet | Phoenix: 1, Vulcan: 2, Fan | Swarm: 3, Dragon | Wasps: 4, Storm: 5];
+let APART: [u8; Gun] = [Vulcan: 2, Fan: 9, Storm: 11, Dragon: 8, Swarm: 18, Wasps: 22, _: 0];
+let MISSES: [u8; Gun] = [Vulcan: 3, Dragon: 6, Inferno: 6, _: 0];
+let PACES: [fix; Gun] = [Rifle | Fan: 6.5, Vulcan: 7.5, Rail: 11.0, Storm: 6.0, Dragon: 4.5, Inferno: 5.0, Hornet: 5.0, _: 4.0];
+let HARMS: [i16; Gun] = [Rifle | Vulcan | Fan | Storm | Hornet: 2, Rail: 7, Dragon | Inferno: 1, Swarm | Wasps: 3, Phoenix: 9];
+// Frames from one shot to the next, and how many it lives.
+let PAUSES: [u8; Gun] = [Rifle: 7, Vulcan: 5, Fan: 9, Rail: 16, Hornet: 9, Storm: 11, Dragon: 8, Swarm: 24, Inferno: 3, Phoenix: 26, Wasps: 18];
+let SPANS: [u8; Gun] = [Rail: 26, Dragon: 18, Inferno: 20, Storm: 34, Hornet | Swarm | Wasps | Phoenix: 90, _: 48];
+
+enum Look { Tracer, Dart, Bolt, Flame, Comet }
+let LOOKS: [Look; Gun] = [
+    Rifle | Vulcan | Fan | Storm: Look::Tracer, Rail: Look::Bolt, Dragon | Inferno: Look::Flame,
+    Phoenix: Look::Comet, _: Look::Dart,
+];
+// What shots can do besides: go through whoever they hit, find somebody, and burst.
+let PIERCES: u8 = 1;
+let SEEKS: u8 = 2;
+let BURSTS: u8 = 4;
+let GIFTS: [u8; Gun] = [Rail | Dragon | Inferno: PIERCES, Hornet | Wasps: SEEKS, Swarm | Phoenix: SEEKS | BURSTS, _: 0];
+let KICKS: [u8; Gun] = [Rail | Storm | Phoenix: 1, _: 0];
+
+struct Arms { first: Core = Core::Rapid, second: Core = Core::None, gun: Gun = Gun::Rifle, pause: u8 = 0, told: u8 = 0 }
+let mut arms = Arms {};
+
+// The newest core takes the place of the older one.
+fn take_core(core: Core) {
+    if arms.second != Core::None { arms.first = arms.second; }
+    arms.second = core;
+    fit_gun();
+    arms.told = 90;
+    play(POWER_UP);
+}
+
+fn lose_core() {
+    arms.second = Core::None;
+    fit_gun();
+}
+
+fn fit_gun() {
+    arms.gun = MADE_OF[arms.first as u16 * 5 + arms.second as u16];
+}
+
+// Where the gun ends, from the waist on, for each way to aim: ahead, slanted up, up, and down.
+let MUZZLE_X: [i16; 5] = [27, 22, 3, 21, 4];
+let MUZZLE_Y: [i16; 5] = [-9, -29, -36, 9, 13];
+let AIM_ANGLES: [u8; 5] = [0, 224, 192, 32, 64];
+
+fn shoot() {
+    if arms.pause > 0 { arms.pause -= 1; }
+    if !keys.fire || arms.pause > 0 || hero.slide > 0 { return; }
+    let gun = arms.gun;
+    arms.pause = PAUSES[gun];
+    hero.kick = 3;
+    hero.shown = 24;
+    let aim = hero.aim;
+    let x = hero.x + if hero.left { -MUZZLE_X[aim] } else { MUZZLE_X[aim] } as fix;
+    let y = hero.y + (MUZZLE_Y[aim] - hero.waist) as fix;
+    let angle = if hero.left { 128 - AIM_ANGLES[aim] } else { AIM_ANGLES[aim] };
+    let mut way = angle - (COUNTS[gun] - 1) * APART[gun] / 2;
+    for i in 0..COUNTS[gun] {
+        launch(gun, x, y, way);
+        way += APART[gun];
+    }
+    flare(aim, x as i16, y as i16);
+    if KICKS[gun] != 0 && hero.air == 0 && walkable_back() { hero.push = if hero.left { 1.5 } else { -1.5 }; }
+    play(GUN_SOUNDS[gun]);
+}
+
+let GUN_SOUNDS: [sound; Gun] = [
+    Rifle | Vulcan | Fan | Storm: SHOT, Rail: RAIL_SHOT, Dragon | Inferno: FLAMES, _: ROCKET,
+];
+
+fn walkable_back() -> bool { hero.x as i16 - view.x > 24 }
+
+// The fire at the muzzle.
+fn flare(aim: u8, x: i16, y: i16) {
+    let frame: u8 = match aim { 0 => 0, 1 | 3 => 1, _ => 2 };
+    let flip = turned(hero.left) + turned(aim > 2) * 2;
+    screen.draw(MUZZLE, frame, x - view.x - 8, y - view.y - 8, flip);
+}

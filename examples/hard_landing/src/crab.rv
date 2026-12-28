@@ -1,0 +1,97 @@
+// The crab: a tank that walks on six legs. Two turrets stand on its shoulders, and behind a door it
+// has a heart, which it opens to burn everybody.
+
+let mut left_gun: Entity = none;
+let mut right_gun: Entity = none;
+let mut heart_of: Entity = none;
+let mut shell_of: Entity = none;
+
+fn wake_crab() {
+    boss.x = (view.x + 300) as fix;
+    boss.y = 50.0;
+    front.part(0, 0, 26, 16, CRAB_BODY, CRAB);
+    heart_of = add_part(HARD);
+    shell_of = add_part(HARD);
+    left_gun = add_gun();
+    right_gun = add_gun();
+}
+
+fn add_gun() -> Entity {
+    let e = add_foe(Kind::Turret, boss.x as i16, boss.y as i16, 0);
+    if e != none { e[Foe].hp = 90; }
+    e
+}
+
+fn think_crab() {
+    let time = boss.time;
+    let alone = !left_gun.has(Foe) && !right_gun.has(Foe);
+    match boss.state {
+        // It comes, and the ground shakes with each step.
+        0 => {
+            stalk(-1.0);
+            if boss.x < (view.x + screen.width - 176) as fix { next(1); }
+        }
+        // It walks to and fro, and throws shells.
+        1 => {
+            let near = (screen.width - 250) as i16;
+            if time & 127 == 0 { boss.dx = -boss.dx; }
+            stalk(if boss.dx < 0.0 { if boss.x as i16 - view.x > near { -0.5 } else { 0.0 } } else { if boss.x as i16 - view.x < near + 70 { 0.5 } else { 0.0 } });
+            if boss.dx == 0.0 { boss.dx = -0.5; }
+            if time % 80 == 40 { lob(boss.x + 60.0, boss.y + 20.0, Load::Shell); play(THROW); }
+            if boss.wild && time % 80 == 60 { lob(boss.x + 150.0, boss.y + 20.0, Load::Shell); }
+            if time > if alone { 120 } else { 300 } { open_heart(); }
+        }
+        // Its heart gathers fire, then burns the ground from its feet on.
+        _ => {
+            let x = boss.x + 104.0;
+            let y = boss.y + 76.0;
+            if time < 50 {
+                if time & 3 == 0 { bit(Bit::Spark, x + about(30), y + about(30), 0.0, 0.0); }
+            } else if time < 130 {
+                let step = (time - 50) as u8;
+                burn(x, y, if boss.wild && step > 40 { 128 - 80 + step } else { 88 + (step >> 1) }, 16);
+                if time & 15 == 0 { shake(6); play(FLAMES); }
+            } else if time > 170 {
+                close_heart();
+            }
+        }
+    }
+    fit_part(heart_of, 82, 56, 126, 98);
+    fit_part(shell_of, 44, 26, 164, 92);
+    fit_gun_to(left_gun, 62);
+    fit_gun_to(right_gun, 146);
+    touch(50, 40, 160, 100);
+}
+
+fn stalk(by: fix) {
+    boss.x += by;
+    let step = boss.time as u8 & 31;
+    let lift = sin(step * 4) * 4.0;
+    boss.y = 50.0 - if by == 0.0 { 0.0 } else { lift };
+    if step == 0 && by != 0.0 {
+        shake(6);
+        play(STOMP);
+        for i in 0..4 { bit(Bit::Puff, boss.x + (18 + i * 56) as fix, 172.0, about(1), -0.3); }
+    }
+}
+
+fn fit_gun_to(e: Entity, x: i16) {
+    if !e.has(Foe) { return; }
+    e[Foe].x = boss.x + x as fix;
+    e[Foe].y = boss.y + 52.0;
+}
+
+fn open_heart() {
+    next(2);
+    front.map(10, 7, CRAB_HEART, CRAB);
+    if heart_of.has(Foe) { heart_of[Foe].note = SOFT; }
+    boss.y = 50.0;
+    play(ALARM);
+}
+
+fn close_heart() {
+    next(1);
+    front.part(10, 7, 6, 5, CRAB_BODY, CRAB);
+    if heart_of.has(Foe) { heart_of[Foe].note = HARD; }
+    play(CLANG);
+}

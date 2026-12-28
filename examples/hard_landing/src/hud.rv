@@ -1,0 +1,49 @@
+// What stands over the picture: life, lives, cores, and how much a boss has left.
+
+// The pictures of SIGNS.
+let PIP: u8 = 0;
+let NO_PIP: u8 = 1;
+let HEAD: u8 = 2;
+let BAR: u8 = 3;
+let NO_BAR: u8 = 4;
+let ARROW: u8 = 5;
+
+let mut onwards: u8 = 0;
+
+fn point_onwards() { onwards = 120; }
+
+fn show_hud() {
+    for i in 0..MOST_LIFE { screen.draw(SIGNS, if i < hero.life { PIP } else { NO_PIP }, 16 + i as i16 * 8, 12, 0); }
+    screen.draw(SIGNS, HEAD, 16, 22, 0);
+    show_letter(48 + hero.lives - if hero.lives > 0 { 1 } else { 0 }, 25, 22);
+    if arms.first != Core::None { screen.draw(CORES, arms.first as u8 - 1, 54, 12, 0); }
+    if arms.second != Core::None { screen.draw(CORES, arms.second as u8 - 1, 71, 12, 0); }
+    if arms.told > 0 {
+        arms.told -= 1;
+        write_signs(NAMES[arms.gun], 90, 16);
+    }
+    if onwards > 0 {
+        onwards -= 1;
+        if onwards & 16 != 0 {
+            screen.draw(SIGNS, ARROW, screen.width - 32, 100, 0);
+            write_signs("GO", screen.width - 52, 100);
+        }
+    }
+    if boss.on { show_boss_bar(); }
+}
+
+fn show_letter(code: u8, x: i16, y: i16) {
+    if code > 32 { screen.draw(LETTERS, code - 33, x, y, 0); }
+}
+
+// A few letters as sprites, as both playfields are full of the level.
+fn write_signs(words: text, x: i16, y: i16) {
+    for i in 0..words.len() { show_letter(words.at(i) as u8, x + i as i16 * 8, y); }
+}
+
+fn show_boss_bar() {
+    let full = (boss.hp as i32 * 10 / boss.most as i32) as i16;
+    for i in 0..10 {
+        screen.draw(SIGNS, if i < full || i == 0 { BAR } else { NO_BAR }, screen.width - 96 + i * 8, 12, 0);
+    }
+}

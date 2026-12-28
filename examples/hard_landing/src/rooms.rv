@@ -1,0 +1,32 @@
+// Video memory has room for only some pictures of those who have many. When a crowd would show more
+// at once, those who are drawn last share a picture with the others: nobody sees that in a crowd.
+
+enum Crowd { Blast, Puff, Soldier, Turret, Hound, Leaper, Husk, Drone, Wurm }
+
+// How many each has room for: the last number of its `image`.
+let ROOMS: [u8; Crowd] = [Blast | Puff | Wurm: 4, Soldier | Leaper | Husk: 3, Turret | Hound | Drone: 2];
+let FLAGS: [u16; 16] = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
+
+let mut shown_of: [u16; Crowd] = [0; Crowd];
+let mut count_of: [u8; Crowd] = [0; Crowd];
+let mut last_of: [u8; Crowd] = [0; Crowd];
+
+// Before anybody is drawn.
+fn empty_rooms() {
+    for who in 0..9 {
+        let crowd = Crowd.at(who, Crowd::Blast);
+        shown_of[crowd] = 0;
+        count_of[crowd] = 0;
+    }
+}
+
+// The picture that is wanted, or one that is on the screen already.
+fn shared(who: Crowd, frame: u8) -> u8 {
+    let flag = FLAGS[frame];
+    if shown_of[who] & flag != 0 { return frame; }
+    if count_of[who] >= ROOMS[who] { return last_of[who]; }
+    shown_of[who] |= flag;
+    count_of[who] += 1;
+    last_of[who] = frame;
+    frame
+}
