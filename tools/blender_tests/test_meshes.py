@@ -205,12 +205,12 @@ class Meshes(Written):
         coat = coloured("Coat", (1, 1, 1, 1))
         bpy.data.objects["Trunk"].data.materials.append(coat)
         tree, shader = coat.node_tree, coat.node_tree.nodes["Principled BSDF"]
-        picture, way = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("NodeReroute")
+        picture, way = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("ShaderNodeInvert")
         picture.image = bpy.data.images.new("wood", 16, 16)
-        tree.links.new(picture.outputs["Color"], way.inputs[0])
+        tree.links.new(picture.outputs["Color"], way.inputs["Color"])
         tree.links.new(way.outputs[0], shader.inputs["Base Color"])
         self.write()
-        self.assertIn("picture of the material `Coat` is not written", self.said[-1])
+        self.assertIn("Base Color of the material `Coat` comes from nodes that are not written", self.said[-1])
         tree.nodes.remove(shader)
         self.write()
         self.assertIn("`Coat` has no Principled BSDF", self.said[-1])
@@ -253,6 +253,110 @@ class Meshes(Written):
         trunk.polygons[0].material_index = 1
         self.write()
         self.assertIn("`Trunk` has faces that show its painted colours `Mask`", self.said[-1])
+
+    def test_a_mask_is_not_the_colour(self):
+        puppet()
+        trunk, red = bpy.data.objects["Trunk"].data, coloured("Red", (1, 0, 0, 1))
+        trunk.color_attributes.new("Mask", "BYTE_COLOR", "POINT")
+        trunk.materials.append(red)
+        mask = red.node_tree.nodes.new("ShaderNodeVertexColor")
+        mask.layer_name = "Mask"
+        red.node_tree.links.new(mask.outputs["Color"], red.node_tree.nodes["Principled BSDF"].inputs["Roughness"])
+        self.write()
+        self.assertNotRegex(self.body(), r"(?m)^v( \S+){6}$")
+        self.assertEqual(self.said, [])
+
+    def test_a_colour_may_come_from_a_node(self):
+        puppet()
+        red = coloured("Red", (0, 0, 1, 1))
+        bpy.data.objects["Trunk"].data.materials.append(red)
+        node, way = red.node_tree.nodes.new("ShaderNodeRGB"), red.node_tree.nodes.new("NodeReroute")
+        node.outputs[0].default_value = (1, 0, 0, 1)
+        red.node_tree.links.new(node.outputs[0], way.inputs[0])
+        red.node_tree.links.new(way.outputs[0], red.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+        self.write()
+        self.assertIn("Kd 1.0000 0.0000 0.0000", self.body("mtl"))
+        self.assertEqual(self.said, [])
+
+    def test_materials_that_sound_the_same_stay_apart(self):
+        puppet()
+        bpy.data.objects["Trunk"].data.materials.append(coloured("Dark Red", (1, 0, 0, 1)))
+        bpy.data.objects["Nose"].data.materials.append(coloured("Dark_Red", (0, 0, 1, 1)))
+        self.write()
+        self.assertEqual(sorted(re.findall("^newmtl (.*)", self.body("mtl"), re.MULTILINE)),
+                         ["Dark_Red", "Dark_Red_", "plain"])
+        self.assertEqual(self.body().count("usemtl Dark_Red\n"), 1)
+        self.assertFalse([one for one in bpy.data.materials if one.name.startswith("rivet_look")])
+
+    def pictured(self, name="Coat", folder=""):
+        """A material with a picture that is saved in the project, and the node of the picture."""
+        coat = coloured(name, (1, 1, 1, 1))
+        node = coat.node_tree.nodes.new("ShaderNodeTexImage")
+        coat.node_tree.links.new(node.outputs["Color"], coat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+        node.image = bpy.data.images.new("wood", 16, 16)
+        node.image.filepath_raw, node.image.file_format = str(self.project / folder / "wood.png"), "PNG"
+        node.image.save()
+        return coat, node
+
+    def test_the_picture_of_a_linked_material_is_found(self):
+        puppet()
+        (self.project / "lib").mkdir()
+        coat, node = self.pictured(folder="lib")
+        node.image.filepath = "//wood.png"
+        bpy.data.libraries.write(str(self.project / "lib/coats.blend"), {coat}, path_remap="NONE")
+        puppet()
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.project / "puppet.blend"))
+        with bpy.data.libraries.load(str(self.project / "lib/coats.blend"), link=True) as (_, wanted):
+            wanted.materials = ["Coat"]
+        bpy.data.objects["Trunk"].data.materials.append(wanted.materials[0])
+        self.write()
+        self.assertIn("map_Kd ../../lib/wood.png\n", self.body("mtl"))
+
+    def test_the_map_that_lays_the_picture_is_written(self):
+        puppet()
+        for name in ("Nose", "Pad"):
+            bpy.data.objects.remove(bpy.data.objects[name])
+        coat, node = self.pictured()
+        trunk, tree = bpy.data.objects["Trunk"].data, coat.node_tree
+        trunk.materials.append(coat)
+        for corner in trunk.uv_layers.new(name="Second").uv:
+            corner.vector = (0.125, 0.125)
+        self.write()
+        self.assertNotIn("vt 0.125000 0.125000", self.body())
+        second = tree.nodes.new("ShaderNodeUVMap")
+        second.uv_map = "Second"
+        # As Ctrl T of the Node Wrangler has it, which moves nothing.
+        mapping = tree.nodes.new("ShaderNodeMapping")
+        tree.links.new(second.outputs["UV"], mapping.inputs["Vector"])
+        tree.links.new(mapping.outputs["Vector"], node.inputs["Vector"])
+        self.write()
+        self.assertEqual(set(re.findall("^vt .*", self.body(), re.MULTILINE)), {"vt 0.125000 0.125000"})
+        self.assertEqual(self.said, [])
+        mapping.inputs["Scale"].default_value = (2, 2, 2)
+        self.write()
+        self.assertIn("picture of the material `Coat` is laid on by nodes", self.said.pop())
+        self.assertIn("map_Kd ../../wood.png\n", self.body("mtl"))
+        trunk.materials.append(self.pictured("Other")[0])
+        trunk.polygons[0].material_index = 1
+        mapping.inputs["Scale"].default_value = (1, 1, 1)
+        self.write()
+        self.assertIn("different UV maps", self.said.pop())
+        node.image.pixels[0] = 1.0
+        self.write()
+        self.assertIn("changes that are not saved", " ".join(self.said))
+
+    def test_instances_are_said(self):
+        rig = puppet()
+        swords = bpy.data.collections.new("Swords")
+        swords.objects.link(bpy.data.objects.new("Blade", bpy.data.objects["Nose"].data))
+        sword = bpy.data.objects.new("Sword", None)
+        sword.instance_type, sword.instance_collection = "COLLECTION", swords
+        bpy.context.scene.collection.objects.link(sword)
+        self.write()
+        self.assertEqual(self.said, [], "it is on nobody")
+        sword.parent, sword.parent_type, sword.parent_bone = rig, "BONE", "Hand.L"
+        self.write()
+        self.assertIn("`Sword` shows instances", self.said[-1])
 
 
 if __name__ == "__main__":

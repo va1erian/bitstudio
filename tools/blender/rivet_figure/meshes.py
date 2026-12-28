@@ -4,7 +4,7 @@ import bmesh
 import bpy
 from mathutils import Matrix
 
-from .materials import check_materials, fill_slots, keep_shown_paint, show_as_blender_does, split_paint
+from .materials import Looks, dress, finish, split_paint
 from .parts import deforming, goals
 
 
@@ -69,7 +69,7 @@ def copied(mesh, faces, matrix, collection):
     return piece
 
 
-def cut_meshes(context, rig, parts, stands, plain, collection, say):
+def cut_meshes(context, rig, parts, stands, looks, collection, say):
     """What each part shows, as objects whose origin is its joint."""
     known = [part.bone for part in parts]
     place = {bone.name: known.index(deforming(bone).name) for bone in rig.data.bones if deforming(bone)}
@@ -77,6 +77,11 @@ def cut_meshes(context, rig, parts, stands, plain, collection, say):
     weighted = {part.bone: index for index, part in enumerate(parts)}
     pieces = [[] for _ in parts]
     shown = context.evaluated_depsgraph_get()
+    # Blender makes the letters of a text so too, which is told of below.
+    showing = {one.parent.original for one in shown.object_instances if one.is_instance and one.parent}
+    for name in sorted(obj.name for obj in showing if obj.type in ("MESH", "EMPTY") and hangs(obj, rig)):
+        say(f"`{name}` shows instances, which are left out; make them real (Object > Apply, or the node "
+            "Realize Instances)")
     solid = ("MESH", "CURVE", "SURFACE", "FONT", "META")
     for obj in [obj for obj in context.view_layer.objects if obj.type in solid and hangs(obj, rig)]:
         carrier = bone_that_carries(obj, rig)
@@ -92,8 +97,7 @@ def cut_meshes(context, rig, parts, stands, plain, collection, say):
             continue
         seen = obj.evaluated_get(shown)
         mesh = bpy.data.meshes.new_from_object(seen, preserve_all_data_layers=True, depsgraph=shown)
-        fill_slots(mesh, seen, plain)
-        keep_shown_paint(obj.name, mesh, plain, say)
+        dress(obj.name, mesh, seen, looks)
         if carrier is None:
             owners = parts_of_faces(seen, mesh, weighted, say)
         else:
@@ -109,24 +113,36 @@ def cut_meshes(context, rig, parts, stands, plain, collection, say):
     return pieces
 
 
+def modes(context):
+    return {obj: obj.mode for obj in context.view_layer.objects if obj.mode != "OBJECT"}
+
+
+def show_again(context, active, selected, before):
+    """Selects what was selected, and puts back the modes, which the exporter of Blender leaves."""
+    objects = context.view_layer.objects
+    for obj in objects:
+        obj.select_set(obj in selected)
+    for obj, mode in before.items():
+        if obj.mode != mode:
+            objects.active = obj
+            bpy.ops.object.mode_set(mode=mode)
+    objects.active = active
+
+
 def write_meshes(context, rig, parts, stands, figure, project, say):
     """Writes an OBJ file for each part that shows something, and notes its path. The meshes are
     those of the frame that is shown, on the armature at rest."""
-    folder = figure.with_suffix("")
-    collection = bpy.data.collections.new("Rivet Figure")
-    context.scene.collection.children.link(collection)
-    plain = bpy.data.materials.new("plain")
-    plain.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 1, 1, 1)
-    active, position = context.view_layer.objects.active, rig.data.pose_position
-    mode = active.mode if active else "OBJECT"
+    folder, looks = figure.with_suffix(""), Looks(project, say)
+    active, position, before = context.view_layer.objects.active, rig.data.pose_position, modes(context)
     selected = [obj for obj in context.view_layer.objects if obj.select_get()]
+    collection = bpy.data.collections.new("Rivet Figure")
     try:
+        context.scene.collection.children.link(collection)
         rig.data.pose_position = "REST"
         context.view_layer.update()
-        pieces = cut_meshes(context, rig, parts, stands, plain, collection, say)
+        pieces = cut_meshes(context, rig, parts, stands, looks, collection, say)
         # What was linked last can be selected only then.
         context.view_layer.update()
-        check_materials([piece.data for shown in pieces for piece in shown], project, say)
         for part, shown in zip(parts, pieces):
             if not shown:
                 continue
@@ -137,7 +153,7 @@ def write_meshes(context, rig, parts, stands, figure, project, say):
             bpy.ops.wm.obj_export(
                 filepath=str(path), check_existing=False, export_selected_objects=True,
                 forward_axis="Z", up_axis="Y", export_colors=True, path_mode="RELATIVE")
-            show_as_blender_does(path)
+            finish(path, looks.names)
             part.file = path.relative_to(project).as_posix()
     finally:
         rig.data.pose_position = position
@@ -146,11 +162,6 @@ def write_meshes(context, rig, parts, stands, figure, project, say):
             bpy.data.objects.remove(piece)
             bpy.data.meshes.remove(shape)
         bpy.data.collections.remove(collection)
-        bpy.data.materials.remove(plain)
+        looks.remove()
         context.view_layer.update()
-        for obj in context.view_layer.objects:
-            obj.select_set(obj in selected)
-        context.view_layer.objects.active = active
-        # The exporter of Blender leaves the mode that it finds.
-        if active and active.mode != mode:
-            bpy.ops.object.mode_set(mode=mode)
+        show_again(context, active, selected, before)

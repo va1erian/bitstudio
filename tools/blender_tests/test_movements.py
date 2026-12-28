@@ -185,6 +185,50 @@ class Movements(Written):
         self.assertEqual(self.write().count("move "), 3)
         self.assertEqual(self.said, [])
 
+    def test_a_loop_keeps_its_time_whatever_the_step(self):
+        puppet()
+        bpy.context.scene.frame_step = 4
+        self.assertRegex(self.write().partition("move wave")[2], r"^\npose 16\b.*\npose 8\b.*\n$")
+
+    def test_a_goal_on_the_armature_is_no_trouble(self):
+        rig = puppet()
+        pole = bpy.data.objects.new("Pole", None)
+        bpy.context.scene.collection.objects.link(pole)
+        pole.parent = rig
+        rig.pose.bones["Hand.L"].constraints.new("DAMPED_TRACK").target = pole
+        self.write()
+        self.assertEqual(self.said, [])
+
+    def test_what_is_not_keyed_stays(self):
+        rig = puppet()
+        pad = bpy.data.objects["Pad"]
+        pad.keyframe_insert("location", frame=1)
+        pad.location.x += 1
+        moved = tuple(pad.location)
+        odd = rig.pose.bones["Body"]
+        odd["a[b"] = 1.0
+        odd.keyframe_insert('["a[b"]', frame=1)
+        odd["a[b"] = 2.0
+        self.write()
+        self.assertEqual(tuple(pad.location), moved)
+        self.assertEqual(odd["a[b"], 2.0)
+        rig.animation_data.action_slot = None
+        self.write()
+        self.assertIsNone(rig.animation_data.action_slot)
+        self.assertIsNotNone(rig.animation_data.action)
+
+    def test_the_modes_stay(self):
+        rig = puppet()
+        skin(rig, [("Body", range(16), 1.0)])
+        bpy.ops.object.mode_set(mode="POSE")
+        bpy.context.view_layer.objects.active = bpy.data.objects["Skin"]
+        bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
+        self.assertEqual(rig.mode, "POSE")
+        for name in ("Trunk", "Nose", "Pad"):
+            self.assertEqual(bpy.data.objects[name].mode, "OBJECT")
+        self.write()
+        self.assertEqual((rig.mode, bpy.context.object.name, bpy.context.object.mode), ("POSE", "Skin", "WEIGHT_PAINT"))
+
     def test_the_end_is_written_whatever_the_step(self):
         puppet()
         bpy.context.scene.frame_step = 2

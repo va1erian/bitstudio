@@ -1,11 +1,11 @@
 """From the actions of an armature to the movements of a figure."""
 
 import math
-from contextlib import contextmanager
 
 import bpy
 from mathutils import Matrix, Vector
 
+from .kept import channels, paths, played
 from .parts import SLIGHT, TO_RIVET, Problem, goals, number, once_each, rivet_name
 
 # What crates/rivet-space/src/figure.rs allows.
@@ -15,11 +15,6 @@ MAX_TICKS = 255
 
 # What a figure begins with, if nothing else is asked for.
 FIRST = "stand"
-
-
-def channels(action):
-    """What an action moves, and for whom."""
-    return [bag for layer in action.layers for strip in layer.strips for bag in strip.channelbags]
 
 
 def is_for(slot, rig):
@@ -70,9 +65,10 @@ def read_actions(rig, first, say):
     return sorted(found, key=lambda one: (rivet_name(one[0].name) != first, rivet_name(one[0].name)))
 
 
-def moves_itself(obj):
-    """Whether an object or what it is on has keys, in an action that it plays or may play."""
-    while obj:
+def moves_itself(obj, rig):
+    """Whether an object or what it is on has keys, in an action that it plays or may play. What is on
+    the armature moves with it."""
+    while obj and obj != rig:
         data = obj.animation_data
         if data and (data.action or data.nla_tracks):
             return True
@@ -87,14 +83,9 @@ def tell_of_goals(rig, say):
     followed = {goal: bone.name for bone in rig.pose.bones for rule in bone.constraints
                 for goal in goals(rule) if goal != rig}
     for goal, bone in followed.items():
-        if moves_itself(goal):
+        if moves_itself(goal, rig):
             say(f"`{bone}` follows `{goal.name}`, which has keys of its own, and these are not of any one "
                 "movement; make that goal a bone of the armature that does not deform")
-
-
-def paths(action, slot):
-    """All that an action keys in its slot."""
-    return {curve.data_path for bag in channels(action) if bag.slot == slot for curve in bag.fcurves}
 
 
 def loops(action):
@@ -111,12 +102,15 @@ def span(action, slot):
 
 
 def frames(action, slot, step):
-    """The frames whose poses are written. The last one of a loop is its first again, and that of
-    any other is what it ends in, whatever the step."""
+    """The frames whose poses are written, and the one until which the last is held. The last frame of
+    a loop is its first again, and that of any other is what it ends in, whatever the step."""
     start, end = span(action, slot)
     count = max(1, math.ceil((end - start) / step - 1e-6))
     found = [start + index * step for index in range(count)]
-    return found if loops(action) or end <= start else found + [end]
+    if loops(action) and end > start:
+        return found, end
+    found += [end] if end > start else []
+    return found, found[-1] + step
 
 
 def yaw_pitch_roll(turn):
@@ -162,24 +156,32 @@ def stance(rig, parts, turned, scaled):
     return "  ".join(f"{name}={how}" for name, how in words.items())
 
 
-def poses_a_second(scene):
+def frames_a_second(scene):
+    return scene.render.fps / scene.render.fps_base
+
+
+def check_rate(scene):
     """One frame is one pose, or one in so many as the scene steps over."""
-    rate = scene.render.fps / scene.render.fps_base / scene.frame_step
+    rate = frames_a_second(scene) / scene.frame_step
     if not 60 / MAX_TICKS <= rate <= 60:
         raise Problem(f"a pose is held for 1 to {MAX_TICKS} 60ths of a second, and here it would be "
                       f"{number(60 / rate, 2)}; set the Frame Rate to 15, and the Step of the frame range to 1")
-    return rate
 
 
 def read_poses(scene, rig, parts, turned, action, slot, say):
     """The poses of the action that is on the armature: how long each is held, and its parts."""
-    rate = poses_a_second(scene)
+    check_rate(scene)
+    rate = frames_a_second(scene)
+    shown, until = frames(action, slot, scene.frame_step)
+    starts = [round((frame - shown[0]) * 60 / rate) for frame in [*shown, until]]
     scaled = set()
     poses = []
-    for index, frame in enumerate(frames(action, slot, scene.frame_step)):
+    for frame, start, end in zip(shown, starts, starts[1:]):
         scene.frame_set(math.floor(frame), subframe=frame % 1)
         words = stance(rig, parts, turned, scaled)
-        ticks = round((index + 1) * 60 / rate) - round(index * 60 / rate)
+        ticks = end - start
+        if ticks == 0:
+            continue
         # What holds still, as constant keys do, is written once.
         if poses and poses[-1][1] == words and poses[-1][0] + ticks <= MAX_TICKS:
             poses[-1][0] += ticks
@@ -192,60 +194,6 @@ def read_poses(scene, rig, parts, turned, action, slot, say):
         raise Problem(f"`{action.name}` has {len(poses)} poses, and a movement has at most {MAX_POSES}; "
                       "set the Frame Rate to 15, or a larger Step of the frame range")
     return poses
-
-
-def put(rig, path, value):
-    """Sets what a key of an action sets."""
-    if path.endswith("]"):
-        owner, _, name = path.rpartition("[")
-        (rig.path_resolve(owner) if owner else rig)[bpy.utils.unescape_identifier(name[1:-2])] = value
-    else:
-        owner, _, name = path.rpartition(".")
-        setattr(rig.path_resolve(owner) if owner else rig, name, value)
-
-
-@contextmanager
-def played(scene, rig, actions):
-    """Lets actions be played on the armature: gives what begins one with all as it was, but the
-    bones at rest. Puts back in the end what the person at Blender had."""
-    data = rig.animation_data_create()
-    before = (data.action, data.action_slot, data.use_nla)
-    frame, position = (scene.frame_current, scene.frame_subframe), rig.data.pose_position
-    ways = ("location", "rotation_quaternion", "rotation_euler", "rotation_axis_angle", "scale")
-    # The actions may key more than that: how much a constraint does, or a switch.
-    known = {bone.path_from_id(way) for bone in rig.pose.bones for way in ways}
-    known.update(*(paths(action, slot) for action, slot in actions))
-    had = {}
-    for path in known:
-        try:
-            value = rig.path_resolve(path)
-        except ValueError:
-            # A key of something that is gone.
-            continue
-        had[path] = tuple(value) if hasattr(value, "__len__") and not isinstance(value, str) else value
-
-    def begin(action, slot):
-        data.action = None
-        for path, value in had.items():
-            put(rig, path, value)
-        for bone in rig.pose.bones:
-            bone.matrix_basis = Matrix.Identity(4)
-        data.action, data.action_slot = action, slot
-
-    try:
-        data.use_nla = False
-        rig.data.pose_position = "POSE"
-        yield begin
-    finally:
-        rig.data.pose_position = position
-        data.action, slot, data.use_nla = before
-        if slot:
-            data.action_slot = slot
-        scene.frame_set(frame[0], subframe=frame[1])
-        # What was moved by hand and not keyed is lost by going to a frame.
-        for path, value in had.items():
-            put(rig, path, value)
-        bpy.context.view_layer.update()
 
 
 def read_moves(context, rig, parts, stands, actions, say):

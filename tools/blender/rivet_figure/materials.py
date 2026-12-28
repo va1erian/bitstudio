@@ -1,7 +1,12 @@
-"""Colours and pictures of meshes, as Blender shows them and as Rivet can."""
+"""Colours and pictures of meshes, as Blender shows them and as Rivet can.
+
+The exporter of Blender does not follow what goes into a colour, so it gets simple materials that say
+only what is meant.
+"""
 
 import pathlib
 import re
+from dataclasses import dataclass
 
 import bmesh
 import bpy
@@ -10,55 +15,172 @@ from mathutils import Color
 from .parts import Problem
 
 
-def fill_slots(mesh, seen, plain):
-    """Gives a mesh all materials of the object it is from, some of which only the object has. Faces
-    that have none get `plain`: Blender's exporter names no material for them, so they would get
-    that of the faces before."""
-    found = [slot.material.original if slot.material else plain for slot in seen.material_slots]
-    for slot, material in enumerate(found or [plain]):
-        if slot < len(mesh.materials):
-            mesh.materials[slot] = material
-        else:
-            mesh.materials.append(material)
-    for face in mesh.polygons:
-        # As Blender shows one that is on a slot that is not there.
-        face.material_index = min(face.material_index, len(mesh.materials) - 1)
+@dataclass
+class Look:
+    """What a material says that a game can show."""
+
+    # In linear light.
+    colour: tuple = (1.0, 1.0, 1.0)
+    picture: pathlib.Path | None = None
+    # The map that lays the picture on a mesh: a name, or nothing for the one that renders.
+    laid_by: str = ""
+    # The painted colours it shows: a name, or nothing for the active ones.
+    paint: str | None = None
 
 
-def used(mesh):
-    """The materials that faces have."""
-    return {mesh.materials[face.material_index] for face in mesh.polygons}
+def source(socket):
+    """The node and the socket that a link into this one comes from, if there is one."""
+    while socket.is_linked and not socket.links[0].is_muted:
+        link = socket.links[0]
+        if link.from_node.type != "REROUTE":
+            return link.from_node, link.from_socket.name
+        socket = link.from_node.inputs[0]
+    return None, None
 
 
-def nodes(material):
-    return material.node_tree.nodes if material.node_tree else []
+def moves_nothing(mapping):
+    ways = [mapping.inputs[name] for name in ("Location", "Rotation", "Scale")]
+    held = [tuple(way.default_value) for way in ways]
+    return not any(way.is_linked for way in ways) and held == [(0, 0, 0), (0, 0, 0), (1, 1, 1)]
 
 
-def feeds_colour(node):
-    """Whether what a node gives is the colour that is written. The exporter of Blender follows
-    nothing but a link straight into the colour of the shader."""
-    return any(link.to_node.type == "BSDF_PRINCIPLED" and link.to_socket.name == "Base Color"
-               for output in node.outputs for link in output.links)
+def map_of(node, material, say):
+    """The name of the map that lays the picture of a node."""
+    before, socket = source(node.inputs["Vector"])
+    if before and before.type == "MAPPING" and moves_nothing(before):
+        before, socket = source(before.inputs["Vector"])
+    if before is None or before.type == "TEX_COORD" and socket == "UV":
+        return ""
+    if before.type in ("UVMAP", "ATTRIBUTE"):
+        return before.uv_map if before.type == "UVMAP" else before.attribute_name
+    say(f"the picture of the material `{material.name}` is laid on by nodes, which is not written; do it "
+        "in the UV map")
+    return ""
 
 
-def reads_paint(material, mesh):
-    """The painted colours of a mesh that a material shows: their name, or none."""
-    names = [node.layer_name if node.type == "VERTEX_COLOR" else node.attribute_name
-             for node in nodes(material) if node.type in ("VERTEX_COLOR", "ATTRIBUTE")]
+def file_of(picture, project, say):
+    """The file of a picture, which has to be one that the game can read."""
+    path = pathlib.Path(bpy.path.abspath(picture.filepath, library=picture.library)).resolve()
+    if picture.packed_file or not picture.filepath or not path.is_relative_to(project) or not path.is_file():
+        raise Problem(f"the picture `{picture.name}` has to be a file in the folder of the project; "
+                      "save it there, and unpack it if it is packed (File > External Data)")
+    if picture.is_dirty:
+        say(f"the picture `{picture.name}` has changes that are not saved, so the game does not show them")
+    return path
+
+
+def read_look(material, project, say):
+    """What a material of Blender looks like."""
+    nodes = material.node_tree.nodes if material.node_tree else []
+    shader = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if shader is None:
+        say(f"the material `{material.name}` has no Principled BSDF, whose Base Color is what is written")
+        return Look(tuple(material.diffuse_color[:3]))
+    base = shader.inputs["Base Color"]
+    look = Look(tuple(base.default_value[:3]))
+    node, socket = source(base)
+    if node is None:
+        return look
+    if node.type == "TEX_IMAGE" and node.image and socket == "Color":
+        look.picture, look.laid_by = file_of(node.image, project, say), map_of(node, material, say)
+    elif node.type == "RGB":
+        look.colour = tuple(node.outputs[0].default_value[:3])
+    elif node.type in ("VERTEX_COLOR", "ATTRIBUTE") and socket == "Color":
+        look.paint = node.layer_name if node.type == "VERTEX_COLOR" else node.attribute_name
+    else:
+        say(f"the Base Color of the material `{material.name}` comes from nodes that are not written; give "
+            "it a colour, a picture or a Color Attribute straight away, or bake it to a picture")
+    return look
+
+
+class Looks:
+    """The simple materials of one export."""
+
+    def __init__(self, project, say):
+        self.project, self.say = project, say
+        # The look and the simple material for each of Blender's, and for none.
+        self.made = {}
+        self.pictures = []
+        # What each simple material is called in the end.
+        self.names = {}
+
+    def of(self, material):
+        """The look of a material, or of none, and the simple material that says it."""
+        if material not in self.made:
+            look = read_look(material, self.project, self.say) if material else Look()
+            self.made[material] = (look, self.simple(look, material.name if material else "plain"))
+        return self.made[material]
+
+    def simple(self, look, name):
+        made = bpy.data.materials.new("rivet_look")
+        tree = made.node_tree
+        # By its type, as Blender may translate the names of nodes.
+        base = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+        base.default_value = (*look.colour, 1.0)
+        if look.picture:
+            node = tree.nodes.new("ShaderNodeTexImage")
+            node.image = bpy.data.images.load(str(look.picture))
+            self.pictures.append(node.image)
+            tree.links.new(node.outputs["Color"], base)
+        # Rivet tells materials apart by their names, and these have no spaces in a file.
+        name = re.sub(r"\s+", "_", name)
+        while name in self.names.values():
+            name += "_"
+        self.names[made.name] = name
+        return made
+
+    def remove(self):
+        for _, made in self.made.values():
+            bpy.data.materials.remove(made)
+        for picture in self.pictures:
+            bpy.data.images.remove(picture)
+
+
+def materials_of(mesh, seen):
+    """What each slot of a mesh has, some of which only its object has, `seen` as it is shown."""
+    found = list(mesh.materials)
+    for place, slot in enumerate(seen.material_slots):
+        if place >= len(found):
+            found.append(slot.material)
+        elif slot.link == "OBJECT":
+            found[place] = slot.material
+    return [material and material.original for material in found] or [None]
+
+
+def dress(name, mesh, seen, looks):
+    """Gives a mesh simple materials, and the painted colours and the map that they show."""
+    found = materials_of(mesh, seen)
+    # As Blender shows a face on a slot that is not there.
+    slots = [min(face.material_index, len(found) - 1) for face in mesh.polygons]
+    used = {slot: looks.of(found[slot]) for slot in sorted(set(slots))}
+    mesh.materials.clear()
+    for slot in range(len(found)):
+        mesh.materials.append(used[slot][1] if slot in used else None)
+    mesh.polygons.foreach_set("material_index", slots)
+    choose_paint(name, mesh, [look for slot, (look, _) in used.items() if found[slot]], looks.say)
+    choose_map(name, mesh, [look.laid_by for look, _ in used.values() if look.picture], looks.say)
+
+
+def choose_map(name, mesh, asked, say):
+    """Makes the map active that lays the pictures, as that is what is written."""
+    renders = next((layer.name for layer in mesh.uv_layers if layer.active_render), None)
+    wanted = {one or renders for one in asked} & {layer.name for layer in mesh.uv_layers}
+    if wanted:
+        mesh.uv_layers.active = mesh.uv_layers[min(wanted)]
+    if len(wanted) > 1:
+        say(f"the pictures of `{name}` are laid on by different UV maps, and only `{min(wanted)}` is written; "
+            "give each an object of its own")
+
+
+def choose_paint(name, mesh, looks, say):
+    """Makes the painted colours active that the materials show. Takes away those that none shows,
+    as Rivet would show them instead of the material's. A mesh without a material shows them."""
     active = mesh.color_attributes.active_color
-    found = [name or (active.name if active else "") for name in names]
-    return next((name for name in found if name in mesh.color_attributes), None)
-
-
-def keep_shown_paint(name, mesh, plain, say):
-    """Takes away painted colours that no material shows, as Rivet would show them instead of the
-    material's. A mesh without a material shows them."""
-    materials = used(mesh)
-    shown = {material: reads_paint(material, mesh) for material in materials - {plain}}
-    names = {paint for paint in shown.values() if paint}
+    shown = [None if look.paint is None else look.paint or (active.name if active else "") for look in looks]
+    names = {paint for paint in shown if paint and paint in mesh.color_attributes}
     if names:
         mesh.color_attributes.active_color = mesh.color_attributes[min(names)]
-        if len(names) > 1 or None in shown.values():
+        if set(shown) != {min(names)}:
             say(f"`{name}` has faces that show its painted colours `{min(names)}` and faces that do not, "
                 "and a mesh is written with them on all; give the others an object of their own")
     elif shown:
@@ -98,37 +220,22 @@ def split_paint(mesh):
         mesh.normals_split_custom_set(normals)
 
 
-def check_materials(meshes, project, say):
-    """Refuses pictures that the game could not read, and tells of what is not written."""
-    for material in sorted(set().union(*map(used, meshes)), key=lambda one: one.name):
-        pictures = [node for node in nodes(material) if node.type == "TEX_IMAGE" and node.image]
-        shown = [node.image for node in pictures if feeds_colour(node)]
-        for picture in shown:
-            path = pathlib.Path(bpy.path.abspath(picture.filepath, library=picture.library)).resolve()
-            if picture.packed_file or not picture.filepath or not path.is_relative_to(project):
-                raise Problem(f"the picture `{picture.name}` has to be a file in the folder of the project; "
-                              "save it there, and unpack it if it is packed (File > External Data)")
-        if not any(node.type == "BSDF_PRINCIPLED" for node in nodes(material)):
-            say(f"the material `{material.name}` has no Principled BSDF, whose Base Color is what is written")
-        elif pictures and not shown:
-            say(f"the picture of the material `{material.name}` is not written, as it does not go straight "
-                "into the Base Color of its Principled BSDF")
-
-
 def limited(parts):
     return " ".join(f"{min(max(float(part), 0.0), 1.0):.4f}" for part in parts)
 
 
-def show_as_blender_does(path):
-    """Writes the colours of materials as colours on a screen are written. Blender has them there
-    in linear light, unlike those of points, and Rivet would show them too dark. Neither can be
-    brighter than white."""
+def finish(path, names):
+    """Gives materials their names, and writes their colours as colours on a screen are written.
+    Blender has them there in linear light, unlike those of points, and Rivet would show them too
+    dark. Neither can be brighter than white."""
     def on_screen(found):
         return "Kd " + limited(Color(map(float, found[1].split())).from_scene_linear_to_srgb())
 
-    materials = path.with_suffix(".mtl")
-    text = re.sub(r"^Kd (.+)$", on_screen, materials.read_text("utf-8"), flags=re.MULTILINE)
-    materials.write_text(text, "utf-8", newline="\n")
-    text = re.sub(r"^(v \S+ \S+ \S+) (\S+) (\S+) (\S+)$", lambda found: f"{found[1]} {limited(found.groups()[1:])}",
-                  path.read_text("utf-8"), flags=re.MULTILINE)
-    path.write_text(text, "utf-8", newline="\n")
+    changes = [(r"^(usemtl|newmtl) (.+)$", lambda found: f"{found[1]} {names[found[2]]}"),
+               (r"^Kd (.+)$", on_screen),
+               (r"^(v \S+ \S+ \S+) (\S+) (\S+) (\S+)$", lambda found: f"{found[1]} {limited(found.groups()[1:])}")]
+    for file in (path, path.with_suffix(".mtl")):
+        text = file.read_text("utf-8")
+        for pattern, change in changes:
+            text = re.sub(pattern, change, text, flags=re.MULTILINE)
+        file.write_text(text, "utf-8", newline="\n")
