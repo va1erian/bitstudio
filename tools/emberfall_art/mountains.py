@@ -7,6 +7,7 @@ from cliffs import add_firs, add_peaks, close_hidden, folded, lay_bridge, lay_cl
 from core import paste
 from kit import Kit, Yard
 from palettes import LAND, TOWN
+from plans import corners
 from plans_mountains import MOUNTAINS as PLAN
 from village import cells, grounds, meadow
 
@@ -56,10 +57,9 @@ def add_palisade(yard):
 def add_places(yard):
     """Everything that has a letter of its own."""
     for letter, (name, wide, deep) in PLACES.items():
-        for x, y in cells(PLAN, letter):
-            if PLAN[y, x - 1] != letter and PLAN[y - 1, x] != letter:
-                thing = folded(yard.kit, name) if name in FOLDED else name
-                yard.add(thing, x * 16 + wide * 8, (y + deep) * 16 - 2)
+        for x, y in corners(PLAN, letter, wide, deep):
+            thing = folded(yard.kit, name) if name in FOLDED else name
+            yard.add(thing, x * 16 + wide * 8, (y + deep) * 16 - 2)
 
 
 def paint():

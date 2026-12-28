@@ -35,8 +35,8 @@ struct Stances {
     hero_reels: [i16; 3] = [0; 3],
     // For how many frames both sides still run to their places.
     arrive: i16,
-    // Whether the heroes jump for joy.
-    glad: bool,
+    // Which of the heroes jump for joy.
+    glad: [bool; 3] = [false; 3],
 }
 let mut stances = Stances {};
 
@@ -86,16 +86,19 @@ fn still_away() -> i16 { stances.arrive * stances.arrive >> 3 }
 
 fn run_in() {
     stances.arrive = ARRIVAL;
-    stances.glad = false;
+    for seat in 0..3 { stances.glad[seat] = false; }
 }
 
 // How high everybody jumps after a victory, one after the other.
 let JOY: [i16; 16] = [0, 3, 5, 6, 6, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-fn rejoice() { stances.glad = true; }
+// Only who is on their feet now rejoices.
+fn rejoice() {
+    for seat in 0..party.size { stances.glad[seat] = hero.hp[seat] > 0; }
+}
 
 fn joy_of(seat: i16) -> i16 {
-    if !stances.glad || hero.hp[seat] <= 0 { 0 } else { JOY[(screen.ticks >> 1) as i16 + seat * 5 & 15] }
+    if !stances.glad[seat] { 0 } else { JOY[(screen.ticks >> 1) as i16 + seat * 5 & 15] }
 }
 
 fn place_foe(i: i16) {
