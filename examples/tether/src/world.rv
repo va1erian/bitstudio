@@ -113,13 +113,6 @@ fn draw_some(x: i16, most: i16) -> i16 {
     left.max(1)
 }
 
-// Draws a column that is there once more, without the words over it.
-fn mend_column(x: i16) {
-    if x < view.first || x >= view.first + DRAWN { return; }
-    held[x & 31] = NOTHING;
-    draw_some(x, 999);
-}
-
 // Where a column begins in `ground`. Beside a level there is nothing.
 fn column_at(x: i16) -> u16 { if x < 0 || x >= level.wide >> 4 { NO_COLUMN } else { x as u16 << 4 } }
 

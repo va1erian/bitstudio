@@ -64,6 +64,9 @@ const SAVING: u32 = 120;
 /// As in `src/calls.rv`.
 const MOST_CALLS: usize = 6;
 const LONGEST: usize = 24;
+/// Until the robot gets to the second beacon of the first section, and for how long it then waits.
+const AT_BEACON: u32 = 200;
+const READ: u32 = 200;
 
 /// Presses the buttons of a list until its last entry.
 fn play(machine: &mut dyn Machine, keys: &str) {
@@ -216,6 +219,56 @@ fn the_last_level_is_kept_before_the_scene_after_it() {
     let mut machine = game.load(Target::Pc);
     machine.insert_save(&saved);
     assert!(slots(machine.as_mut()) != new, "the slot looks empty");
+}
+
+/// White pixels where Hitch and the pause write, but for the right side, where cells turn.
+fn said(machine: &dyn Machine) -> usize {
+    let width = machine.size().0 as usize;
+    let rows = machine.picture().chunks(width * 4).skip(40).take(70);
+    rows.flat_map(|row| row[..width / 3 * 8].chunks(4))
+        .filter(|pixel| pixel[..3].iter().all(|part| *part > 240))
+        .count()
+}
+
+/// The letters that Hitch has written, and the level, are as they were after a pause.
+fn a_pause_leaves_nothing_behind(target: Target) {
+    let game = Copy::new(&format!("pause-{}", target.title()), &[]);
+    let mut machine = game.load(target);
+    let machine = machine.as_mut();
+    open_section(machine, 0, false);
+    // To the second beacon, and until all is said.
+    let script = Script::parse(WAYS[0][0]).expect("a script");
+    for frame in 0..AT_BEACON + READ {
+        let pads = if frame < AT_BEACON {
+            script.pads(frame)
+        } else {
+            [Pad(0); 2]
+        };
+        machine.step(pads).expect("it runs");
+    }
+    let before = said(machine);
+    assert!(before > 200, "{before} white pixels");
+    press(machine, Button::Start);
+    let paused = said(machine);
+    assert!(paused != before, "no pause");
+    press(machine, Button::Start);
+    machine.step([Pad(0); 2]).expect("it runs");
+    assert_eq!(said(machine), before, "{}", target.title());
+}
+
+#[test]
+fn a_pause_leaves_nothing_behind_on_the_pc() {
+    a_pause_leaves_nothing_behind(Target::Pc);
+}
+
+#[test]
+fn a_pause_leaves_nothing_behind_on_the_mega_drive() {
+    a_pause_leaves_nothing_behind(Target::MegaDrive);
+}
+
+#[test]
+fn a_pause_leaves_nothing_behind_on_the_super_nintendo() {
+    a_pause_leaves_nothing_behind(Target::Snes);
 }
 
 /// The levels may lose cells after somebody has found them all.

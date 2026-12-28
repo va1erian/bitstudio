@@ -268,12 +268,20 @@ system pause if game.room == 0 && game.mode == Mode::Play && !script.running {
     if pad.pressed.start { run(pause_game); }
 }
 
-// The words stand in rows that are drawn again afterwards.
+// How many letters wide its two lines are, and what stands there without them: the level, and
+// maybe something that Hitch says.
+let PAUSE_WIDE: i16 = 13;
+let mut covered: [tile; 26] = [blank; 26];
+
 fn pause_game() {
     enter(Mode::Paused);
     say(TICK);
     let x = (view.x >> 3) + screen.width / 16 - 6;
     let y = ((view.y >> 4) << 1) + 6;
+    for i in 0..PAUSE_WIDE {
+        covered[i] = front.get(x + i, y);
+        covered[i + PAUSE_WIDE] = front.get(x + i, y + 2);
+    }
     front.text(x, y, "    PAUSE   ");
     front.text(x, y + 2, "C  TO THE MAP");
     wait(2);
@@ -283,6 +291,9 @@ fn pause_game() {
         leave_level();
         return;
     }
-    for i in x >> 1..=(x + 12) >> 1 { mend_column(i); }
+    for i in 0..PAUSE_WIDE {
+        front.put(x + i, y, covered[i]);
+        front.put(x + i, y + 2, covered[i + PAUSE_WIDE]);
+    }
     game.mode = Mode::Play;
 }
