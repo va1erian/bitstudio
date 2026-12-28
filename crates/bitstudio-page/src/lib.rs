@@ -36,7 +36,7 @@ pub use canvas::Canvas;
 #[cfg(target_arch = "wasm32")]
 pub use host::{Host, open};
 #[cfg(target_arch = "wasm32")]
-pub use outside::{choose, download, hold, visit};
+pub use outside::{choose, download, guard, visit};
 #[cfg(target_arch = "wasm32")]
 pub use pump::Pump;
 #[cfg(target_arch = "wasm32")]

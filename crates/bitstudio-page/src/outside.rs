@@ -50,24 +50,42 @@ pub fn visit(address: &str) -> Result<(), String> {
     opened.map(drop).map_err(text)
 }
 
-/// Has the browser ask before the page is left, for as long as `unsaved` says that
-/// something would be lost.
-pub fn hold(unsaved: bool) {
+/// Says whether something would be lost now, or `None` once nothing more can be.
+type Unsaved = Box<dyn Fn() -> Option<bool>>;
+
+thread_local! {
+    static UNSAVED: RefCell<Vec<Unsaved>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Has the browser ask before the page is left when `unsaved` says that something would
+/// be lost. It is asked at that moment, and no more after it has said `None`.
+pub fn guard(unsaved: impl Fn() -> Option<bool> + 'static) {
     thread_local! {
-        static ASK: Closure<dyn Fn(web_sys::Event)> =
-            Closure::new(|event: web_sys::Event| event.prevent_default());
-    }
-    if let Some(window) = web_sys::window() {
-        ASK.with(|ask| {
-            window.set_onbeforeunload(unsaved.then(|| ask.as_ref().unchecked_ref()));
+        static ASK: Closure<dyn Fn(web_sys::Event)> = Closure::new(|event: web_sys::Event| {
+            if lost() {
+                event.prevent_default();
+            }
         });
+    }
+    UNSAVED.with_borrow_mut(|all| {
+        all.retain(|unsaved| unsaved().is_some());
+        all.push(Box::new(unsaved));
+    });
+    if let Some(window) = web_sys::window() {
+        ASK.with(|ask| window.set_onbeforeunload(Some(ask.as_ref().unchecked_ref())));
     }
 }
 
+fn lost() -> bool {
+    UNSAVED.with_borrow(|all| all.iter().any(|unsaved| unsaved() == Some(true)))
+}
+
+/// A field for a file, and what is called when it is filled in.
+type Field = (HtmlInputElement, Closure<dyn FnMut()>);
+
 thread_local! {
     /// What asks for a file: only the newest may be answered.
-    static ASKING: RefCell<Option<(HtmlInputElement, Closure<dyn FnMut()>)>> =
-        const { RefCell::new(None) };
+    static ASKING: RefCell<Option<Field>> = const { RefCell::new(None) };
 }
 
 /// Lets the user choose a file whose name ends as in `accept`, and gives `chosen` its

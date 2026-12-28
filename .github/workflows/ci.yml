@@ -47,13 +47,15 @@ jobs:
       - run: cargo test -p rivet-project
   web:
     # Without a limit a browser that hangs holds the check for six hours.
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
       - run: python tools/install_web_tools.py
+      - run: cargo clippy -p bitstudio-web --target wasm32-unknown-unknown -- -D warnings
       - run: python tools/build_site.py
       - run: pip install playwright==1.66.1
       - run: playwright install --only-shell chromium
       - run: python tools/test_site.py
+      - run: python tools/test_studio.py

@@ -1,0 +1,95 @@
+# BitStudio in a browser
+
+<https://va1erian.github.io/bitstudio/studio/> is BitStudio itself, not a second one: the
+window, the editors, the compilers and the emulators are the code of the PC version,
+compiled to one WebAssembly file of 20 MB (6 MB on the way).
+
+## In short
+
+- **Always up to date.** Each push to `main` builds the page, tests it in a browser and
+  only then publishes it, beside the demo games (`.github/workflows/pages.yml`).
+- **Everything runs in the visitor's browser.** The site only hands out files, so it can be
+  hosted on GitHub Pages. Projects stay in the browser and are never sent anywhere.
+- **The window never waits.** Checks, builds, games and sound previews run in web workers.
+- **One code base.** What differs between a PC and a page is chosen in a few modules,
+  listed [below](#where-the-two-differ). A feature added to the IDE is in both.
+- **Sharp on every display.** The window is drawn in the pixels of the display at any scale,
+  and a game's picture in whole pixels of its own.
+
+## How it works
+
+```text
+ page (main thread)                          web workers, each the same program
++----------------------------------+        +----------------------------------+
+| studio.js   loads, starts        |  jobs  | check, measure, build            |
+| the window: bitstudio on xui     |------->| game: machine or debugger        |
+|   pixels -> canvas               |<-------| preview of songs and recordings  |
+| files in memory                  | answers+----------------------------------+
+|   | changes                      | changed files   | sound, straight there
+|   v                              |                 v
+| storage.js -> IndexedDB          |          speaker.js (AudioWorklet)
++----------------------------------+
+```
+
+**Files.** The program reads and writes through `rivet-files`. On a PC that is the disk; in a
+page it is a tree in memory. The page's tree is the one that counts: each worker starts with a
+copy, changes go to the page and from there to the other workers and to IndexedDB, in the same
+turn in which they happen.
+
+**Workers.** `bitstudio-page` starts a worker for a *role* (`check`, `build`, `game`, ...) and sends it
+messages, written with `bincode`. What arrives is read as untrusted: bad bytes are an error. A
+panic in a worker is reported and ends that worker only, as `catch_unwind` does for a thread on a PC.
+No memory is shared, which would need HTTP headers that GitHub Pages cannot send.
+
+**Turns.** A thread may wait, a worker may not: it would not hear its messages. So each loop
+(game, debugger, preview) is a function that does what is due and returns when it wants to go on.
+On a PC a thread calls it, in a worker a timer (`Pump`).
+
+**The game's picture** has a canvas of its own over the panel, which the browser enlarges. In a
+4K window a frame of Brick Storm costs the main thread 6.5 ms that way, and 16.6 ms if the window
+paints it (headless Chromium, no graphics card). xui hides the canvas while a menu lies over it, and
+the window paints the picture meanwhile.
+
+**Versions.** `index.html` names the hash of the whole site, and every part is fetched with it, so
+that parts of two versions never meet. The examples have hashes too: one that changed on the site
+is replaced in the browser, unless the user has changed theirs.
+
+## Where the two differ
+
+| | PC | Page |
+|---|---|---|
+| `bitstudio/src/jobs`, `game/{thread,web}.rs`, `bitstudio-sound/src/preview` | threads | workers |
+| `rivet-files` | the disk | a tree in memory |
+| `rivet-machine/src/audio` | the sound card | an AudioWorklet |
+| `bitstudio/src/ui/outside` | folders, other programs | uploads, downloads, the examples |
+| `bitstudio-editors/src/picture` | the system's clipboard | the page's |
+| xui's backend | Direct2D or winit | `web` |
+
+Not in a page: external emulators, and windows outside of the page (they float inside it). "Open
+folder" is *Project > Download project*, which *File > Upload project* reads again. The browser keeps
+some keys, such as <kbd>Ctrl</kbd>+<kbd>N</kbd>, for itself; the menus have everything.
+
+## Limits
+
+- Projects are in one browser on one computer. Clearing its data deletes them, so download
+  what matters. Private windows forget everything.
+- One tab at a time: a second one waits, as both would write the same files.
+- If the window itself crashes, what was not saved is lost. The browser asks before a page with
+  unsaved changes is closed.
+- It is tested in Chromium. There is no screen reader support, as the page is a picture.
+
+## Working on it
+
+```bash
+python tools/install_web_tools.py          # once
+python tools/build_studio.py               # into target/site/studio
+python -m http.server -d target/site       # then open localhost:8000/studio/
+python tools/test_studio.py                # needs playwright
+```
+
+`tools/test_studio.py` edits, runs, debugs, listens, exports, uploads and reloads, at 1, 1.25, 1.5, 2
+and 3 pixels to a unit, and while the window moves between such displays. For the players that
+"Export" needs, run `tools/build_site.py` instead, as the workflow does. `?open=bricks`
+opens a project.
+
+The study that came before, with what was measured, is [web-ide-plan.md](web-ide-plan.md).

@@ -36,6 +36,12 @@ pub fn put(path: &str, bytes: Option<Vec<u8>>) -> Result<(), JsError> {
     Ok(fs::write(path, bytes)?)
 }
 
+/// Whether there is a file or folder at `path`.
+#[wasm_bindgen]
+pub fn has(path: &str) -> bool {
+    rivet_files::exists(Path::new(path))
+}
+
 /// Takes all files that are there now for stored.
 #[wasm_bindgen]
 pub fn stored() {

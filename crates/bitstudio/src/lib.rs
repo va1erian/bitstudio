@@ -30,6 +30,13 @@ pub fn run(open: Option<PathBuf>) -> xui::backend::Result<()> {
 ///
 /// When the window or a widget cannot be created.
 pub fn run_with(open: Option<PathBuf>, report: report::Report) -> xui::backend::Result<()> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let shown = report.clone();
+        bitstudio_page::guard(move || {
+            Some(shown.borrow().tabs.iter().any(|(_, unsaved)| *unsaved))
+        });
+    }
     let mut config = Config::user();
     config.open = open;
     on_the_gpu(xui::app("BitStudio"))

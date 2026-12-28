@@ -96,6 +96,10 @@ system fall {
 
 ## Start
 
+**[Open BitStudio in your browser](https://va1erian.github.io/bitstudio/studio/)**: the whole IDE, with
+all examples, and nothing to install. It is built from `main` with each change, and your projects
+stay in your browser ([how it works](docs/web-ide.md)).
+
 Programs for Windows and Linux are attached to each
 [release](https://github.com/va1erian/bitstudio/releases). To build from source,
 you need [Rust](https://rustup.rs). BitStudio is developed on Windows. On Linux
@@ -148,6 +152,7 @@ pressed.
 - [The language](docs/language.md) and [its keywords](docs/keywords.md)
 - [The sound editor](docs/sound-editor.md)
 - [Architecture](docs/architecture.md)
+- [BitStudio in a browser](docs/web-ide.md)
 - [Conventions for contributors](AGENTS.md)
 - [Third-party code](THIRD_PARTY.md)
 

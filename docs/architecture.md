@@ -12,11 +12,12 @@ an IDE around them.
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
  rivet-files     safe saving, for whatever writes a person's files
+ bitstudio-web   the IDE as a web page
 ```
 
 | Crate | Role |
 |---|---|
-| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
+| `rivet-files` | The file system, which in a web page is a tree in memory; saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
 | `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
@@ -40,6 +41,8 @@ an IDE around them.
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
 | `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
+| `bitstudio-page` | What the IDE needs of a web page: workers and their messages, turns, downloads, a canvas for the game |
+| `bitstudio-web` | The IDE as WebAssembly, and the page around it: see [web-ide.md](web-ide.md) |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
@@ -146,9 +149,11 @@ bytecode behind it. For the web, it is `rivet-player.html`, a page with the
 WebAssembly program inside, with the bytecode in a `<script>`. The page's
 scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
 
-`tools/build_site.py` makes the demo site, which `.github/workflows/pages.yml`
+`tools/build_site.py` makes the site with the demo games and the
+[IDE](web-ide.md), which `.github/workflows/pages.yml`
 deploys to GitHub Pages whenever `main` changes.
-`tools/test_site.py` plays its pages in a headless browser.
+`tools/test_site.py` plays its pages in a headless browser, and
+`tools/test_studio.py` uses the IDE there.
 
 ## MIR rules
 

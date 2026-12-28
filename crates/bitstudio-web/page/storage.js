@@ -19,6 +19,8 @@ function write(store, change) {
     `The browser does not store your files: ${work.error?.message}\n` +
     "Download your project with Project > Download project.", true);
   change(work.objectStore(store));
+  // Not only once the browser finds that no more comes: the page may be closed by then.
+  work.commit();
 }
 
 // Two tabs would write over each other's files. Whether this is the only one.

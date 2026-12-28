@@ -1,7 +1,15 @@
 # Plan: BitStudio in a browser
 
-Status: a study backed by a throwaway prototype. Nothing of it is in this repository or
-in [xui](https://github.com/va1erian/xui). It was made from BitStudio `d5ccee94` and xui `efebe34`.
+Status: carried out; [web-ide.md](web-ide.md) says how it works now. This is the study that came
+first, backed by a throwaway prototype. What was done differently:
+
+- Files are kept in IndexedDB, not OPFS: writing there needs no worker in any browser.
+- A game's picture has a plain canvas **over** the window's, not a WebGL canvas under it. xui
+  hides it while something lies over it.
+- Real folders (`showDirectoryPicker`) and a copy of unsaved edits after a crash were left out.
+- Only Chromium is tested.
+
+The study was made from BitStudio `d5ccee94` and xui `efebe34`.
 
 ## In short
 

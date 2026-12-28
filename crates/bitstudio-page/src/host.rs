@@ -2,13 +2,11 @@
 //! around.
 
 use crate::message::Message;
-use crate::pump::Pump;
 use crate::wire;
 use js_sys::{Function, Uint8Array};
 use rivet_files::tree::{self, Change};
 use std::cell::RefCell;
-use std::time::Duration;
-use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen::prelude::*;
 use web_sys::MessagePort;
 
 /// What the page's script does for the program.
@@ -27,8 +25,14 @@ struct Page {
     host: Host,
     running: Vec<(u64, web_sys::Worker)>,
     started: u64,
-    /// Tells of changes once whatever makes them is done.
-    sync: Pump,
+    /// Tells of changes.
+    sync: Closure<dyn Fn()>,
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = queueMicrotask)]
+    fn queue_microtask(work: &Function);
 }
 
 thread_local! {
@@ -39,21 +43,19 @@ thread_local! {
 /// files so far.
 pub fn open(host: Host) {
     rivet_machine::audio::on_open(speaker);
-    let sync = Pump::start(|| {
-        sync();
-        None
-    });
     PAGE.set(Some(Page {
         host,
         running: Vec::new(),
         started: 0,
-        sync,
+        sync: Closure::new(sync),
     }));
-    crate::host::sync();
+    sync();
     tree::on_change(|| {
         PAGE.with_borrow(|page| {
             if let Some(page) = page {
-                page.sync.plan(Some(Duration::ZERO));
+                // As soon as the browser has back what called the program, and before
+                // it does anything else: a page can be closed right after saving.
+                queue_microtask(page.sync.as_ref().unchecked_ref());
             }
         });
     });

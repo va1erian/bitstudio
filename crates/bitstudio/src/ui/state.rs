@@ -248,8 +248,6 @@ impl Studio {
     }
 
     pub(super) fn publish(&self) {
-        #[cfg(target_arch = "wasm32")]
-        bitstudio_page::hold(self.any_dirty());
         let mut state = self.report.borrow_mut();
         state.project = self.project.as_ref().map(|p| p.manifest.title.clone());
         state.files = self.entries.iter().map(|n| n.name.clone()).collect();

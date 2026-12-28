@@ -20,6 +20,9 @@ xui-paint.workspace = true
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 arboard.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bitstudio-page.workspace = true
+
 [dev-dependencies]
 xui.workspace = true
 xui-canvas.workspace = true

@@ -12,7 +12,7 @@ thread_local! {
 
 /// The clipboard that all picture editors share.
 #[derive(Default)]
-pub(super) struct DesktopClipboard;
+pub(super) struct DesktopClipboard {}
 
 impl SystemClipboard for DesktopClipboard {
     fn offer(&self, picture: &Bitmap) -> Result<(), String> {

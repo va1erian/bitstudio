@@ -292,6 +292,7 @@ name = "bitstudio-editors"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "bitstudio-page",
  "rivet-assets",
  "rivet-files",
  "rivet-mir",

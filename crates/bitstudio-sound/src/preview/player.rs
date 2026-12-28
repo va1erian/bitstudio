@@ -142,9 +142,7 @@ impl Player {
     pub fn turn(&mut self) -> Option<Duration> {
         /// For how long to build when nothing plays: a command waits as long.
         const SLICE: Duration = Duration::from_millis(12);
-        while let Ok(command) = self.inbox.try_recv() {
-            self.obey(command);
-        }
+        self.obey_all();
         let now = Instant::now();
         if self.playing.is_some() && self.due <= now {
             self.due = now + self.frame();
@@ -152,14 +150,22 @@ impl Player {
         if self.closing.is_some_and(|closing| closing <= now) {
             (self.audio, self.closing) = (None, None);
         }
-        let playing = self.playing.is_some();
-        let until = if playing { self.due } else { now + SLICE };
+        let until = self.playing.as_ref().map_or(now + SLICE, |_| self.due);
         let busy = self.builder.work(until);
+        // What was built by now is to be played.
+        self.obey_all();
         let left = |at: Instant| at.saturating_duration_since(Instant::now());
         match () {
-            () if playing => Some(left(self.due)),
+            () if self.playing.is_some() => Some(left(self.due)),
             () if busy => Some(Duration::ZERO),
             () => self.closing.map(left),
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn obey_all(&mut self) {
+        while let Ok(command) = self.inbox.try_recv() {
+            self.obey(command);
         }
     }
 
@@ -253,6 +259,10 @@ impl Player {
     }
 
     fn begin(&mut self, request: Request, machines: Machines) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.due = Instant::now();
+        }
         let clock = Arc::new(AtomicU32::new(0));
         self.playing = Some(Playing {
             request,
