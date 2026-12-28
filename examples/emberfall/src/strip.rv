@@ -61,6 +61,7 @@ fn draw_strip(cells: i16) {
     }
     // What the ushers see is marked over that.
     if here == Area::Saloon && is_sneaking() { mark_strip(strip.x, strip.y, strip.across, count); }
+    if bridge_here { pour_strip(strip.x, strip.y, strip.across, count); }
     strip.x = x;
     strip.y = y;
     strip.left -= count;

@@ -390,10 +390,7 @@ fn draw_top(x: i16, y: i16, cell: i16) {
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.
     if ray >= 0 { front.put(x, y, if here == Area::Saloon { GAZE.at(ray) } else { BEAM.at(ray) }); return; }
-    if bridge_here {
-        let water = fall_at(x, y);
-        if water >= 0 { front.put(x, y, BRIDGE_FALL.at(water).over()); return; }
-    }
+    if bridge_here && show_water(x, y) { return; }
     let mut top = blank;
     if cell >= 0 { top = area_tile(cell + TOPS[here]); }
     // The fire is in front of its bowl.

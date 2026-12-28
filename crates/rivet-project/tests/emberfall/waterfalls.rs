@@ -79,3 +79,46 @@ fn falling_water_moves() {
         }
     }
 }
+
+/// The picture of the bridge's fall after the party has come to cell 18, 16 as `arrival` says.
+/// The water stands still while a script runs, so any two ways there must look alike.
+fn bridge_after(target: Target, before: &str, arrival: &str) -> Vec<u8> {
+    let opening = format!("{before} {arrival} loop {{ wait(1); }}");
+    let mut machine = opens_with(target, &opening, "");
+    // Long enough for the walk, also where it drops frames.
+    look(machine.as_mut(), &FALLS[0], 600)
+}
+
+#[test]
+fn walking_toward_the_bridge_brings_its_water() {
+    let there = "enter_area(Area::TollBridge, 18, 16, Dir::Down);";
+    let walk = "enter_area(Area::TollBridge, 18, 6, Dir::Down);
+        for i in 0..160 { leader[At].y += 1; wait(1); }";
+    // In daylight, and by the light of the lantern that goes along.
+    for before in ["", "set(Flag::PageTorn); set(Flag::FiresOut);"] {
+        for target in [Target::Pc, Target::MegaDrive, Target::Snes] {
+            let at = format!("{} {before}", target.title());
+            let walked = bridge_after(target, before, walk);
+            assert!(walked == bridge_after(target, before, there), "{at}");
+        }
+    }
+}
+
+#[test]
+fn water_in_the_dark_stays_hidden() {
+    // Far enough from the river that the lantern does not reach it.
+    let opening =
+        "set(Flag::PageTorn); set(Flag::FiresOut); enter_area(Area::TollBridge, 8, 16, Dir::Left);";
+    let fall = Fall {
+        place: "",
+        columns: 250..290,
+        lines: 70..128,
+        at_the_edge: false,
+    };
+    for target in [Target::Pc, Target::MegaDrive, Target::Snes] {
+        let mut machine = opens_with(target, opening, "");
+        let before = look(machine.as_mut(), &fall, 300);
+        let after = look(machine.as_mut(), &fall, 8);
+        assert!(before == after, "{}", target.title());
+    }
+}

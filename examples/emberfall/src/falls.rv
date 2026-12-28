@@ -32,12 +32,28 @@ fn look_for_water() {
     bridge_picture = 0;
 }
 
-// The tile of `BRIDGE_FALL` in a tile of the area, or -1. `draw_top` in world.rv asks for it.
+// The tile of `BRIDGE_FALL` in a tile of the area, or -1.
 fn fall_at(x: i16, y: i16) -> i16 {
     let across = x - FALL_COLUMN;
     let down = y - FALL_ROW;
     if across < 0 || across >= FALL_WIDE || down < 0 || down >= FALL_HIGH { return -1; }
     (bridge_picture * FALL_HIGH + down) * FALL_WIDE + across
+}
+
+// Puts the water in a tile that has some, unless the dark is over it, and says whether the
+// tile has some. Whatever draws a top at the bridge asks this.
+fn show_water(x: i16, y: i16) -> bool {
+    let water = fall_at(x, y);
+    if water < 0 { return false; }
+    if !(dark_here.on && darkened(x, y)) { front.put(x, y, BRIDGE_FALL.at(water).over()); }
+    true
+}
+
+// The water of a row or column that has just been drawn without it.
+fn pour_strip(x: i16, y: i16, across: bool, count: i16) {
+    for i in 0..count {
+        if across { show_water(x + i, y); } else { show_water(x, y + i); }
+    }
 }
 
 fn water_picture() -> i16 { (screen.ticks >> 3 & FALL_PICTURES - 1) as i16 }
@@ -56,7 +72,7 @@ system pour if view == View::Explore && !script.running {
 
 fn pour_bridge(x: i16) {
     for y in FALL_ROW..FALL_ROW + FALL_HIGH {
-        if is_in_playfield(x, y) { front.put(x, y, BRIDGE_FALL.at(fall_at(x, y)).over()); }
+        if is_in_playfield(x, y) { show_water(x, y); }
     }
 }
 
@@ -80,5 +96,5 @@ fn pour_cliffs(across: i16) {
 
 // Only tiles that the playfield holds for the camera may be put, as others would wrap onto them.
 fn is_in_playfield(x: i16, y: i16) -> bool {
-    x >= camera.column - 1 && x <= camera.column + WIDE && y >= camera.row - 1 && y <= camera.row + 28
+    x >= camera.column - 1 && x <= camera.column + WIDE + 1 && y >= camera.row - 1 && y <= camera.row + 29
 }
