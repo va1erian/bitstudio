@@ -126,7 +126,6 @@ def new_example(browser: Browser, url: str) -> None:
         context.route("**/contents.json*", without)
         studio = Studio(context, url)
         put(studio, "bricks", {"rivet.toml": 'title = "Mine"\n', "src/main.rv": "// mine"})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         context.unroute("**/contents.json*")
         assert Studio(context, url, "bricks").state()["project"] == "Mine"
