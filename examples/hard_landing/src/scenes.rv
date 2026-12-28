@@ -1,0 +1,155 @@
+// The title, what is told between the stages, and what comes after the last life.
+
+fn title() {
+    dim();
+    game.demo = false;
+    game.safe = false;
+    enter(Mode::Title);
+    open_sight(Sight::Title);
+    back.write((screen.width - "PRESS START".width()) / 2, WORDS_ROW + 1, "PRESS START");
+    if game.best > 0 {
+        let end = back.write(screen.width / 2 - 40, WORDS_ROW + 4, "BEST ");
+        back.write_number(end, WORDS_ROW + 4, game.best);
+    }
+    play_music(TITLE_SONG);
+    light_up();
+    for i in 0..1100 {
+        wait(1);
+        if pad.pressed.start || pad.pressed.a {
+            begin_game();
+            return;
+        }
+    }
+    show_how();
+}
+
+// Without anybody at the pad the game plays by itself for a while.
+fn show_how() {
+    dim();
+    stop_music();
+    fresh_hero();
+    game.demo = true;
+    game.safe = true;
+    enter_place(At.at(random(3) as i16 * 4, At::Beach));
+}
+
+// How long that is, in frames.
+let SHOWN_FOR: u16 = 1500;
+
+system end_of_demo if game.demo && game.mode == Mode::Play {
+    // An ambush has to hear of it first.
+    if pad.pressed.start || pad.pressed.a { game.time = SHOWN_FOR + 1; }
+    if demo_is_over() && !script.running { run(title); }
+}
+
+fn demo_is_over() -> bool { game.demo && game.time > SHOWN_FOR }
+
+fn fresh_hero() {
+    hero.lives = LIVES;
+    hero.life = MOST_LIFE;
+    arms.first = Core::Rapid;
+    arms.second = Core::None;
+    fit_gun();
+    game.score = 0;
+    game.hits = 0;
+    game.over = false;
+}
+
+// Whether the hero comes out of the sky.
+let mut drops_in: bool = false;
+
+fn begin_game() {
+    play(POWER_UP);
+    dim();
+    fresh_hero();
+    play_music(SCENE_SONG);
+    tell(Sight::Drop, "Six days ago something fell into the sea.", "The army went out to meet it.", "Now the army is on its side.");
+    tell(Sight::Cabin, "Nobody else is left to send.", "The ramp is open. The coast is dark.", "This will not be a soft landing.");
+    stop_music();
+    drops_in = true;
+    enter_place(At::Beach);
+}
+
+// A picture and what is said with it. The screen is dark before and afterwards.
+fn tell(sight: Sight, first: text, second: text, third: text) {
+    enter(Mode::Scene);
+    open_sight(sight);
+    light_up();
+    say(WORDS_ROW, first);
+    say(WORDS_ROW + 2, second);
+    say(WORDS_ROW + 4, third);
+    stay(240);
+    dim();
+}
+
+// After whoever rules a stage.
+fn tell_next(next: At) {
+    play_music(SCENE_SONG);
+    match next {
+        At::Swamp => tell(Sight::Temple, "The beach is quiet. The radio is not.", "They dig below a temple, up the river.", "Whatever they look for sings at night."),
+        At::Train => tell(Sight::Rail, "What they dug out leaves by train,", "every night, for the works in the hills.", "Tonight it carries one passenger more."),
+        At::Ward => tell(Sight::Tubes, "No guns were made here.", "Soldiers were.", "Some of them still wear their boots."),
+        _ => tell(Sight::Throat, "Below the last floor the walls are warm.", "So this is what fell from the sky.", "It is not a ship. It is hungry."),
+    }
+    stop_music();
+}
+
+fn finish() {
+    // The last of it goes up in fire.
+    stop_music();
+    wait(100);
+    dim();
+    play_music(END_SONG);
+    tell(Sight::Dawn, "The sea took it back.", "Command asks how the landing was.", "Tell them it was hard.");
+    if game.score > game.best { game.best = game.score; }
+    enter(Mode::Scene);
+    open_sight(Sight::Dawn);
+    say(WORDS_ROW, "HARD LANDING");
+    let end = back.write(screen.width / 2 - 56, WORDS_ROW + 2, "SCORE ");
+    back.write_number(end, WORDS_ROW + 2, game.score);
+    let other = back.write(screen.width / 2 - 56, WORDS_ROW + 4, "WOUNDS ");
+    back.write_number(other, WORDS_ROW + 4, game.hits as i32);
+    light_up();
+    stay(1800);
+    title();
+}
+
+// The last life is lost: ten seconds to think it over.
+fn give_up() {
+    wait(40);
+    dim();
+    stop_music();
+    if game.score > game.best { game.best = game.score; }
+    enter(Mode::Over);
+    clear_all();
+    front.clear();
+    back.clear();
+    front.scroll(0, 0);
+    back.scroll(0, 0);
+    screen.stage(ON_TITLE);
+    screen.backdrop(color(0, 0, 0));
+    front.write((screen.width - "ONE MORE LANDING?".width()) / 2, 9, "ONE MORE LANDING?");
+    front.write((screen.width - "PRESS START".width()) / 2, 18, "PRESS START");
+    light_up();
+    for left in 0..10 {
+        front.fill(0, 13, 64, 1, blank);
+        front.write_number(screen.width / 2 - 3, 13, 9 - left as i32);
+        play(CLANG);
+        for i in 0..60 {
+            wait(1);
+            if pad.pressed.start {
+                go_back_in();
+                return;
+            }
+        }
+    }
+    title();
+}
+
+// At the beginning of the same place, with a new score.
+fn go_back_in() {
+    play(POWER_UP);
+    dim();
+    fresh_hero();
+    enter_place(place.at);
+}

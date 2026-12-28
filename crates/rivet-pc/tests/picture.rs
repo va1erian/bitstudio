@@ -289,3 +289,16 @@ fn fade_scales_brightness() {
     assert_eq!(at(5), [85, 85, 85, 255]);
     assert_eq!(at(200), WHITE);
 }
+
+#[test]
+fn fade_above_full_brightness_adds_light() {
+    let red = hal(HalOp::SetColor, &[0, 0x001F]);
+    let at = |level| {
+        let body = vec![red.clone(), hal(HalOp::Fade, &[level])];
+        pixel(&show(body), 100, 100)
+    };
+    assert_eq!(at(15), [255, 0, 0, 255]);
+    assert_eq!(at(20), [255, 85, 85, 255]);
+    assert_eq!(at(30), WHITE);
+    assert_eq!(at(31), WHITE);
+}

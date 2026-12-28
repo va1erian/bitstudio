@@ -29,7 +29,7 @@ an IDE around them.
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
-| `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
+| `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file or the image of a disc |
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
@@ -111,6 +111,11 @@ which faces are.
 
 **What is flat lies on top.** `HalOp::Letter` and `Picture` go behind the nearest faces of the list, in their order. The PC keeps them
 until the meshes are drawn (`rivet-pc/src/space.rs`).
+
+**A stage in space is a list of meshes.** `Space::stages` has those that are not always there, and a texture is there if a mesh
+that is there has it. The PC only looks the lists up. For the PlayStation, `rivet-ps1/src/stages.rs` puts the pictures and meshes of each on a disc,
+as the console holds them and with their addresses, so that `runtime/cd.s` only copies: pictures to the drawing chip, and the rest to
+one place in memory, which begins with the tables that say where each mesh and texture is. `disc.rs` and `sector.rs` write the image.
 
 **A level is tables and nothing else.** The compiler turns a `.level` into constant tables
 (`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
@@ -322,9 +327,10 @@ details; a program without such images has none of it.
 - **Super Nintendo:** a room is a rectangle of the sprite area, and each row of it a DMA.
 
 **Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
-as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 0-3; `SetColor` writes both.
+as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 4-7; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
-a scaled palette upload elsewhere.
+a scaled palette upload elsewhere. In 15 more it adds light: a fixed colour that the Super
+Nintendo adds to everything but its sprite palettes 0-3, and the same palette upload elsewhere.
 
 **Lines.** `Lines` gives lines of the picture values of their own, copied from
 `Assets::lines` and raised by a number: the colour of the backdrop, or the x of

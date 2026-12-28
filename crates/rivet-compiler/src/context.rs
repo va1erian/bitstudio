@@ -13,6 +13,7 @@ use crate::listing::Literal;
 use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
 use crate::raster::Raster;
+use crate::rows::Row;
 use crate::settings::Field;
 use crate::structs::StructInfo;
 use crate::tables::Size;
@@ -198,6 +199,8 @@ pub struct Context<'a> {
     pub lacks_a_level: bool,
     /// Width, height and frame count by `image` value.
     pub images: Vec<(u32, u32, u32)>,
+    /// The `tiles` whose names are a cell, as theirs are consecutive.
+    pub rows: HashMap<String, Row>,
     pub globals: Vec<Global>,
     pub tables: Vec<Table>,
     pub pools: Pools,

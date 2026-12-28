@@ -28,6 +28,7 @@ DEMOS = {
     "copper": ("copper-coast", 560, ()),
     "rally": ("clay-rally", 100, ()),
     "tether": ("tether", 200, (60, 120)),
+    "hard_landing": ("hard-landing", 300, ()),
     "shapes": ("sphere-world", 100, ()),
 }
 

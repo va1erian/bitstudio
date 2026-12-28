@@ -11,6 +11,7 @@
 
 mod card;
 mod console;
+mod disc;
 mod host;
 mod log;
 mod megadrive;

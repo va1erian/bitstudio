@@ -130,7 +130,7 @@ impl Document {
     }
 
     /// Changes the size, keeping what fits from the top left. Sides are brought
-    /// into 1..=256.
+    /// into what a map can have.
     pub fn resize(&mut self, width: u16, height: u16) {
         self.replace(self.map.resized(width, height));
     }

@@ -1,0 +1,111 @@
+// Hard Landing: somebody is dropped on a coast, and runs and shoots until nothing is left of what
+// came down there before them.
+//
+// main.rv      what a game is, and what happens in a frame
+// input.rv     what the player wants, or the machine that plays by itself (demo.rv)
+// ground.rv    cells one stands on, and angles
+// places.rv    the twenty places of the game, and the way from one to the next
+// world.rv     the level on the playfields, and the camera
+// behind.rv    what is far away, line by line
+// hero.rv      how the hero moves, is hurt and is drawn
+// guns.rv      two cores make a gun; shots.rv: what comes out of it
+// foes.rv      whoever is shot at; soldiers.rv, machines.rv, brood.rv: what they do
+// bullets.rv   what they shoot
+// waves.rv     who comes when the camera stops
+// traps.rv     what moves in the places themselves
+// bosses.rv    what all rulers share; gunship.rv to alien.rv: each of them
+// rooms.rv     what a crowd may show at once
+// fx.rv        fire, smoke and light
+// hud.rv       what is written over the picture
+// scenes.rv    the pictures between the stages
+
+let BODY = image("gfx/body.png", 40, 40, 2);
+let LEGS = image("gfx/legs.png", 32, 24, 2);
+let WHOLE = image("gfx/whole.png", 48, 32, 1);
+
+let BLAST = image("gfx/blast.png", 32, 32, 4);
+let PUFF = image("gfx/puff.png", 16, 16, 4);
+let FLAME = image("gfx/flame.png", 16, 16);
+let SPARK = image("gfx/spark.png", 8, 8);
+let SCRAP = image("gfx/scrap.png", 8, 8);
+let GOO = image("gfx/goo.png", 8, 8);
+let RING = image("gfx/ring.png", 32, 32, 1);
+let SHOTS = image("gfx/shots.png", 16, 16, 6);
+let MUZZLE = image("gfx/muzzle.png", 16, 16, 1);
+let BULLET = image("gfx/bullet.png", 8, 8);
+let GRENADE = image("gfx/grenade.png", 8, 8);
+let CORES = image("gfx/cores.png", 16, 16, 4);
+let SIGNS = image("gfx/signs.png", 8, 8);
+let LETTERS = image("gfx/letters.png", 8, 8, 16);
+
+enum Mode { Title, Play, Paused, Loading, Scene, Over }
+
+struct Game {
+    mode: Mode = Mode::Title,
+    time: u16,
+    score: i32, best: i32 = 20000,
+    // How often the hero was hurt, for the last words.
+    hits: u16,
+    // Somebody else holds the pad, and nothing can hurt them.
+    demo: bool, safe: bool,
+    // No lives are left.
+    over: bool,
+    // The way out of the place is open.
+    clear: bool,
+}
+let mut game = Game {};
+
+on start {
+    screen.fade(0);
+    title();
+}
+
+fn enter(mode: Mode) {
+    game.mode = mode;
+    game.time = 0;
+}
+
+system frame {
+    game.time += 1;
+    if game.mode == Mode::Play { play_frame(); }
+}
+
+// All that happens, in the order in which it is drawn: the first is in front.
+fn play_frame() {
+    empty_rooms();
+    read_keys();
+    move_hero();
+    move_view();
+    scroll_view();
+    things.look(view.x, view.y);
+    show_hud();
+    move_bullets();
+    show_hero();
+    show_blasts();
+    move_gifts();
+    if boss.on { rule(); }
+    think();
+    move_traps();
+    move_bodies();
+    if screen.ticks & 15 == 0 { choose_prey(); }
+    move_shots();
+    show_bits();
+    show_light();
+    look_for_exit();
+}
+
+system pause if !script.running {
+    if asks_for_rest() { run(rest); }
+}
+
+fn asks_for_rest() -> bool { game.mode == Mode::Play && !game.demo && pad.pressed.start }
+
+// The picture is dim while the game rests.
+fn rest() {
+    enter(Mode::Paused);
+    screen.fade(8);
+    wait(2);
+    while !pad.pressed.start { wait(1); }
+    screen.fade(15);
+    enter(Mode::Play);
+}

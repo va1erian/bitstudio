@@ -18,6 +18,11 @@ Super Nintendo (left to right).*
 cities and a boat between them, fights turn by turn, a ride in a mine cart, a ball, and one
 source for every machine.*
 
+![Hard Landing: its title on the PC, drones over a foundry on the Mega Drive, a face as large as the screen on the Super Nintendo](docs/images/hard_landing.png)
+
+*[Hard Landing](examples/hard_landing), a run and gun of five stages and ten bosses, with everything
+in it rendered from 3D models.*
+
 ![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)
 
 *[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at
@@ -85,7 +90,8 @@ system fall {
   each machine has room for.
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
-- **Stages** give each scene of a game all of video memory and all colours.
+- **Stages** give each scene of a game all of video memory and all colours. In a 3D project
+  they come from a disc on the PlayStation.
 - **3D projects** for the **PlayStation** and the PC: textured and lit meshes, flat
   pictures that face the camera, fog, lamps, figures that move, sounds that have a place,
   saves on a memory card, and models from Blender or Blockbench. The

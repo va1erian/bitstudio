@@ -16,7 +16,7 @@ rt_sprite:
     ldy.b HAL4
     bne @look_up
     ldy.w LAST_SIZE
-    bne @single
+    jne @single
 @look_up:
     cmp #SPRITE_COUNT
     jcs @ignore
@@ -40,11 +40,11 @@ rt_sprite:
     jeq @ignore         ; nothing to draw
     sta.b T3            ; pieces left
     dec
-    ora.b HAL4
     jne @general
     lda.b HAL1
     asl
-    adc.l sprite_data+6,x ; the carry is clear
+    clc
+    adc.l sprite_data+6,x
     tax
     lda.l sprite_data,x
     tax                 ; X = the piece
@@ -62,9 +62,23 @@ rt_sprite:
     lda #$FFFF          ; not remembered: the next frame may have another room
     sta.w LAST_IMAGE
 ; end if
+    lda.b HAL4
+    and #$0003
+    beq @single
+    xba                 ; the flips are bits 14 and 15
+    asl
+    asl
+    asl
+    asl
+    asl
+    asl
+    ora.w LAST_TILE
+    sta.w LAST_TILE
+    lda #$FFFF          ; not remembered with its flips
+    sta.w LAST_IMAGE
 @single:
-    ; The common case, one piece that is not flipped and whose corner is on the
-    ; screen, has its own short path. Its dx and dy are 0.
+    ; The common case, one piece whose corner is on the screen, has its own short path.
+    ; Its dx and dy are 0, and it is as large as the image, so a flip does not move it.
     lda.b HAL2
     cmp #256
     bcs @edge
@@ -82,17 +96,10 @@ rt_sprite:
     lda.w LAST_SIZE
     cmp #16
     bne @is_small
-    tya
-    and #$000C
-    lsr
-    tax
-    lda.l large_bits,x
+    tyx
+    lda.l large_places+2,x
     sta.b T1
-    tya
-    lsr
-    lsr
-    lsr
-    lsr
+    lda.l large_places,x
     tax
     lda.b T1
     ora.w OAM_HIGH,x
@@ -119,6 +126,12 @@ rt_sprite:
     and #$0003
     sta.b HAL4
     beq @upright
+    cmp #$0001
+    bne @flipped
+    ; Whoever looks the other way is common, too.
+    jsr.w is_whole
+    jcc mirrored_sprite
+@flipped:
     ; Flipping needs the image's size, and mirrors its pieces.
     lda.l sprite_data,x
     sta.b T4
@@ -137,22 +150,7 @@ rt_sprite:
     tsb.b T6
     bra @table
 @upright:
-    ; Wholly on the screen, and with room in the list for all of it?
-    lda #256
-    sec
-    sbc.l sprite_data,x
-    cmp.b HAL2
-    bcc @table
-    lda #224
-    sec
-    sbc.l sprite_data+2,x
-    cmp.b HAL3
-    bcc @table
-    lda.b T3
-    asl
-    asl
-    adc.b OAM_NEXT      ; the carry is clear
-    cmp #513
+    jsr.w is_whole
     jcc whole_sprite
 @table:
     lda.b HAL1
@@ -277,6 +275,29 @@ rt_sprite:
     sty.b OAM_NEXT
     rtl
 
+; Whether the image with the header at X and T3 pieces is wholly on the screen, and the
+; list has room for all of it: the carry is clear then.
+is_whole:
+    lda #256
+    sec
+    sbc.l sprite_data,x
+    cmp.b HAL2
+    bcc @no
+    lda #224
+    sec
+    sbc.l sprite_data+2,x
+    cmp.b HAL3
+    bcc @no
+    lda.b T3
+    asl
+    asl
+    adc.b OAM_NEXT      ; the carry is clear
+    cmp #513
+    rts
+@no:
+    sec
+    rts
+
 ; The rest of rt_sprite for the header at X, if no piece of it can be over an
 ; edge and none is flipped: they need no tests, which take most of the time.
 whole_sprite:
@@ -305,17 +326,69 @@ whole_sprite:
     cmp #16
     bne @small
     phx
-    tya
-    and #$000C
-    lsr
-    tax
-    lda.l large_bits,x
+    tyx
+    lda.l large_places+2,x
     sta.b T1
-    tya
-    lsr
-    lsr
-    lsr
-    lsr
+    lda.l large_places,x
+    tax
+    lda.b T1
+    ora.w OAM_HIGH,x
+    sta.w OAM_HIGH,x
+    plx
+@small:
+    iny
+    iny
+    iny
+    iny
+    dec.b T3
+    beq @done
+    txa
+    clc
+    adc #8
+    tax
+    bra @piece
+@done:
+    sty.b OAM_NEXT
+    rtl
+
+; The same for one that is mirrored from left to right.
+mirrored_sprite:
+    lda.b HAL2
+    clc
+    adc.l sprite_data,x
+    sta.b T4            ; the right edge, from which pieces count
+    lda.b HAL1
+    asl
+    clc
+    adc.l sprite_data+6,x
+    tax
+    lda.l sprite_data,x
+    tax                 ; X = the first piece
+    ldy.b OAM_NEXT
+@piece:
+    lda.b T4
+    sec
+    sbc.l sprite_data,x
+    sec
+    sbc.l sprite_data+4,x
+    sta.b T1
+    lda.l sprite_data+2,x
+    clc
+    adc.b HAL3
+    xba
+    ora.b T1
+    sta.w OAM,y         ; x and y
+    lda.l sprite_data+6,x
+    ora #$4000
+    sta.w OAM+2,y
+    lda.l sprite_data+4,x
+    cmp #16
+    bne @small
+    phx
+    tyx
+    lda.l large_places+2,x
+    sta.b T1
+    lda.l large_places,x
     tax
     lda.b T1
     ora.w OAM_HIGH,x
@@ -340,6 +413,38 @@ whole_sprite:
 high_bits:
     .word $0000, $0001, $0002, $0003, $0000, $0004, $0008, $000C
     .word $0000, $0010, $0020, $0030, $0000, $0040, $0080, $00C0
-; The size bit of each of the four sprites in a byte of the high table.
-large_bits:
-    .word $0002, $0008, $0020, $0080
+; For each place in the list, whose offset is the index here: its byte in the high table, and
+; the bit there that makes it large.
+large_places:
+    .word 0, $0002, 0, $0008, 0, $0020, 0, $0080
+    .word 1, $0002, 1, $0008, 1, $0020, 1, $0080
+    .word 2, $0002, 2, $0008, 2, $0020, 2, $0080
+    .word 3, $0002, 3, $0008, 3, $0020, 3, $0080
+    .word 4, $0002, 4, $0008, 4, $0020, 4, $0080
+    .word 5, $0002, 5, $0008, 5, $0020, 5, $0080
+    .word 6, $0002, 6, $0008, 6, $0020, 6, $0080
+    .word 7, $0002, 7, $0008, 7, $0020, 7, $0080
+    .word 8, $0002, 8, $0008, 8, $0020, 8, $0080
+    .word 9, $0002, 9, $0008, 9, $0020, 9, $0080
+    .word 10, $0002, 10, $0008, 10, $0020, 10, $0080
+    .word 11, $0002, 11, $0008, 11, $0020, 11, $0080
+    .word 12, $0002, 12, $0008, 12, $0020, 12, $0080
+    .word 13, $0002, 13, $0008, 13, $0020, 13, $0080
+    .word 14, $0002, 14, $0008, 14, $0020, 14, $0080
+    .word 15, $0002, 15, $0008, 15, $0020, 15, $0080
+    .word 16, $0002, 16, $0008, 16, $0020, 16, $0080
+    .word 17, $0002, 17, $0008, 17, $0020, 17, $0080
+    .word 18, $0002, 18, $0008, 18, $0020, 18, $0080
+    .word 19, $0002, 19, $0008, 19, $0020, 19, $0080
+    .word 20, $0002, 20, $0008, 20, $0020, 20, $0080
+    .word 21, $0002, 21, $0008, 21, $0020, 21, $0080
+    .word 22, $0002, 22, $0008, 22, $0020, 22, $0080
+    .word 23, $0002, 23, $0008, 23, $0020, 23, $0080
+    .word 24, $0002, 24, $0008, 24, $0020, 24, $0080
+    .word 25, $0002, 25, $0008, 25, $0020, 25, $0080
+    .word 26, $0002, 26, $0008, 26, $0020, 26, $0080
+    .word 27, $0002, 27, $0008, 27, $0020, 27, $0080
+    .word 28, $0002, 28, $0008, 28, $0020, 28, $0080
+    .word 29, $0002, 29, $0008, 29, $0020, 29, $0080
+    .word 30, $0002, 30, $0008, 30, $0020, 30, $0080
+    .word 31, $0002, 31, $0008, 31, $0020, 31, $0080

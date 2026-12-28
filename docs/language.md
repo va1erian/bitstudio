@@ -335,11 +335,31 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
-| `screen.fade(level)` | brightness from 0 (black) to 15 |
+| `screen.fade(level)` | brightness from 0 (black) to 15, and on to 30 (white): [light](#light-on-everything) on all that is seen |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
 | `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### Light on everything
+
+`screen.fade` goes from black at 0 to the colours as they are at 15. From there on it adds white to
+every colour, sprites and letters included, until all is white at 30. So an explosion can light up
+the whole screen, and a picture can come out of the light instead of the dark:
+
+```rust
+let mut lit: u8 = 0;
+
+fn explode() { lit = 8; }
+
+system light {
+    if lit > 0 { lit -= 1; }
+    screen.fade(15 + lit);
+}
+```
+
+A Super Nintendo does this without work, in 15 steps. A Mega Drive sends all colours again when the
+level changes, and has 7 steps, so every second level may look like the one before.
 
 ### Tiles over sprites
 
@@ -617,8 +637,8 @@ time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
 both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
-What makes pictures is not: a 3D project has no playfields, sprites, stages or canvas,
-and says so where one is used. Its screen is 320x240 on both machines.
+What makes pictures is not: a 3D project has no playfields, sprites or canvas,
+and says so where one is used. Its screen is 320x240 on both machines. It has [stages of its own kind](#stages-in-space).
 
 | | |
 |---|---|
@@ -928,6 +948,31 @@ space.switch(here, "gate", false);
 - Switching moves nothing. While a door falls, leave the mesh off and move an entity; and look who stands
   there before you switch it on, as walls push only those who come from their front.
 
+### Stages in space
+
+A PlayStation has 2 MiB of memory for the program and all it shows, and 1 MiB for pictures, of which textures have 700 KiB.
+What is never needed together can take turns:
+
+```rust
+let CAVES = stage(CAVES_LEVEL, RAT, WALLS);     // names of levels, figures, meshes and textures
+let TOWER = stage(TOWER_LEVEL, KNIGHT, BRICKS);
+
+on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
+```
+
+- A level brings all meshes that are put in it, a figure its parts, and a mesh its textures. **What no stage names is always there**,
+  such as the hero. What several name is in each of them.
+- The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
+  `let PLACES: [stage; 2] = [CAVES, TOWER];`.
+- **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
+- `screen.stage` waits until all has come: at once on the PC, and on the PlayStation a second for each 300 KiB, once the drive has found the place. The last
+  picture stays meanwhile and the song goes on. What was drawn before in the same round is not shown, and no time passes for the game.
+  A stage that is there already does not come again.
+
+**A PlayStation game with stages is a disc**: two files, `.bin` with the data and `.cue`, which emulators open. Without
+stages it is a single `.exe`. Every bought disc also begins with data of Sony's that may not be copied. Ours leave it empty, so they run in
+emulators, on modified consoles and from replacements of the drive. **A console as it was sold does not start them.**
+
 ### Things in space
 
 They are as [in a map](#things-in-a-level), with an `@place` before the function that makes them. The place is one value:
@@ -984,7 +1029,7 @@ The font is a setting of the project and not a value. `file` under `[font]` in
 `rivet.toml` replaces the built-in one: 96 tiles from the space on.
 [Letters of their own width](#letters-of-their-own-width) are set aside there too.
 
-A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
+A `.map` file starts with `map WIDTH HEIGHT` (1 to 1024 and 1 to 256), then has one line
 per row of tile numbers (0 to 16383), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the
@@ -1000,6 +1045,8 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 
 `BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
+In a table (`let LANDS: [tiles; 2] = [BRICKS, FOREST];`), in a field of a struct, and where a function gets
+`tiles`, it is one of these, too. A function can give such a sheet if one of these can hold it.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
 The paintings of a program have at most 65535 tiles in all.

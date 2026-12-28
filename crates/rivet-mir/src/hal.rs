@@ -34,10 +34,15 @@ pub enum HalOp {
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
     /// Entry 0 is the backdrop.
     SetColor,
-    /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
+    /// `(level U8)`: picture brightness, 0 (black) to 15 (full), and on to 30 (white) with
+    /// light added to everything.
     Fade,
     /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
     /// the picture off while they are copied. Takes some frames.
+    ///
+    /// In 3D projects, it brings the meshes and textures of a stage, while the picture of
+    /// the last frame stays. What was drawn since is gone, and no blank of that time
+    /// counts for the next `EndFrame`.
     Stage,
     /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
     /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128.
@@ -268,7 +273,7 @@ impl HalOp {
     pub const fn is_on(self, target: Target) -> bool {
         let flat = matches!(target.kind(), Kind::Flat);
         match self {
-            HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
+            HalOp::EndFrame | HalOp::Pad | HalOp::Log | HalOp::Stage => true,
             HalOp::ReadSave | HalOp::WriteSave => true,
             HalOp::Card => target.saves_on_card(),
             HalOp::Letter

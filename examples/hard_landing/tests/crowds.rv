@@ -1,0 +1,118 @@
+// Video memory has room for a few pictures of each image, and the PC stops where a console would
+// leave some out. So as many as can meet are put on the screen, each in another moment.
+
+fn alone_at(at: At) {
+    fresh_hero();
+    game.demo = false;
+    game.safe = true;
+    enter_place(at);
+    wait(4);
+    for (e: Entity, Foe) { e.despawn(); }
+}
+
+fn crowd_of(kind: Kind, at: At) {
+    alone_at(at);
+    for i in 0..5 {
+        let e = add_foe(kind, view.x + 50 + i * 40, view.y + 100, 0);
+        expect(e != none);
+        // None of them is in step with another.
+        e[Foe].time = i as u16 * 37;
+        if kind == Kind::Egg { e[Foe].state = i as u8 % 3; }
+    }
+    wait(400);
+}
+
+test "many runners" { crowd_of(Kind::Runner, At::Beach); }
+test "many guards" { crowd_of(Kind::Guard, At::Beach); }
+test "many throwers" { crowd_of(Kind::Thrower, At::Beach); }
+test "many flyers" { crowd_of(Kind::Flyer, At::Beach); }
+test "many turrets" { crowd_of(Kind::Turret, At::Beach); }
+test "many mortars" { crowd_of(Kind::Mortar, At::Beach); }
+test "many drones" { crowd_of(Kind::Drone, At::Beach); }
+test "many hounds" { crowd_of(Kind::Hound, At::Swamp); }
+test "many pods" { crowd_of(Kind::Pod, At::Beach); }
+test "many husks" { crowd_of(Kind::Husk, At::Ward); }
+test "many leapers" { crowd_of(Kind::Leaper, At::Ward); }
+test "many eggs" { crowd_of(Kind::Egg, At::Ward); }
+test "many polyps" { crowd_of(Kind::Polyp, At::Nest); }
+
+// Pods are slower than whoever runs, and follow behind the edge of the screen. A grenade stops the
+// hero, and they come in together.
+test "two pods catch up with whoever a grenade has stopped" {
+    alone_at(At::Beach);
+    game.safe = false;
+    hero.mercy = 0;
+    for i in 0..2 {
+        let e = add_foe(Kind::Pod, view.x - 30, view.y + 60 + i * 40, Core::Fire as i16);
+        e[Foe].time = i as u16 * 8;
+    }
+    fire(hero.x, hero.y - 20.0, 0.0, 0.0, Load::Grenade);
+    wait(60);
+    expect(hero.life < MOST_LIFE);
+}
+
+test "cores of all kinds lie beside those of the gun" {
+    alone_at(At::Beach);
+    arms.first = Core::Rapid;
+    arms.second = Core::Spread;
+    for core in 1..5 { drop_core((view.x + 120 + core * 24) as fix, (view.y + 60) as fix, core); }
+    wait(60);
+}
+
+test "guns change while their shots fly in all directions" {
+    alone_at(At::Beach);
+    for round in 0..60 {
+        arms.first = Core::Seeker;
+        arms.second = Core.at(1 + round % 4, Core::Rapid);
+        fit_gun();
+        for i in 0..4 {
+            launch(arms.gun, (view.x + 120) as fix, (view.y + 100) as fix, (round * 7 + i * 29) as u8);
+        }
+        wait(5);
+        arms.first = Core::Rapid;
+        arms.second = Core.at(2 + round % 2, Core::Rapid);
+        fit_gun();
+        for i in 0..4 {
+            launch(arms.gun, (view.x + 120) as fix, (view.y + 100) as fix, (round * 7 + i * 29) as u8);
+        }
+        wait(5);
+    }
+}
+
+// All that can be written at once, with every number of lives.
+test "there is room for the letters of every gun beside every stage" {
+    alone_at(At::Beach);
+    for stage in 0..5 {
+        place.at = At.at(stage * 4, At::Beach);
+        for gun in 0..11 {
+            arms.gun = Gun.at(gun, Gun::Rifle);
+            arms.told = 90;
+            view.ran = 40;
+            hero.lives = 1 + (gun % 3) as u8;
+            wait(1);
+            hero.lives = 2 + (gun % 3) as u8;
+            wait(1);
+        }
+    }
+    place.at = At::Beach;
+}
+
+// The machine that plays the ways is never hurt. Whoever is falls back, stops, and is somewhere else
+// than it when things come, with other guns.
+test "whoever is hurt again and again gets on in every place" {
+    for at in 0..20 {
+        fresh_hero();
+        game.demo = true;
+        game.safe = false;
+        enter_place(At.at(at, At::Beach));
+        for time in 0..1500 {
+            game.time = 0;
+            hero.life = MOST_LIFE;
+            hero.lives = LIVES;
+            if time % 97 == 0 { take_core(Core.at(1 + random(4) as i16, Core::Rapid)); }
+            wait(1);
+        }
+        expect(game.hits > 0);
+        expect(!game.over);
+    }
+}

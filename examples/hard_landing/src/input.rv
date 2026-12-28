@@ -1,0 +1,35 @@
+// What the player wants, from the pad, or from the machine that plays by itself on the title.
+
+struct Keys {
+    left: bool, right: bool, up: bool, down: bool,
+    fire: bool, hold: bool, jump: bool,
+    // For the frame in which it went down.
+    jumped: bool,
+}
+let mut keys = Keys {};
+
+fn read_keys() {
+    if game.demo {
+        play_by_itself();
+        return;
+    }
+    keys.left = pad.left;
+    keys.right = pad.right;
+    keys.up = pad.up;
+    keys.down = pad.down;
+    keys.fire = pad.b;
+    keys.hold = pad.c;
+    keys.jump = pad.a;
+    keys.jumped = pad.pressed.a;
+}
+
+fn no_keys() {
+    keys.left = false;
+    keys.right = false;
+    keys.up = false;
+    keys.down = false;
+    keys.fire = false;
+    keys.hold = false;
+    keys.jump = false;
+    keys.jumped = false;
+}

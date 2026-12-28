@@ -1,0 +1,57 @@
+// The strider: walks over whoever is there. Nothing but its belly is soft, so one has to be below
+// it, where its feet come down.
+
+let GROUND_AT: fix = 12.0;
+let mut belly: Entity = none;
+let mut shield: Entity = none;
+
+fn wake_strider() {
+    boss.x = (view.x + 310) as fix;
+    boss.y = GROUND_AT;
+    boss.dx = -1.0;
+    belly = add_part(SOFT);
+    shield = add_part(HARD);
+}
+
+fn stand_strider(pose: u8) {
+    if boss.pose == pose { return; }
+    boss.pose = pose;
+    front.part(0, 0, 19, 21, if pose == 0 { STRIDER_A } else { STRIDER_B }, STRIDER);
+}
+
+fn think_strider() {
+    let time = boss.time;
+    let pace: u16 = if boss.wild { 22 } else { 32 };
+    let step = time % (pace * 2);
+    // One foot comes down in the middle, then the other far ahead.
+    stand_strider(if step < pace { 0 } else { 1 });
+    let left = boss.dx < 0.0;
+    boss.x += if boss.wild { boss.dx * 1.4 } else { boss.dx };
+    let sway = sin((step * 128 / pace) as u8);
+    boss.y = GROUND_AT - sway.abs() * 3.0;
+    if step == 0 { set_down(30); set_down(112); }
+    if step == pace { set_down(72); }
+    if left && boss.x < (view.x - 50) as fix { boss.dx = 1.0; }
+    if !left && boss.x > (view.x + screen.width - 90) as fix { boss.dx = -1.0; }
+    let pause: u16 = if boss.wild { 80 } else { 120 };
+    if time % pause > pause - 20 && time & 7 == 0 {
+        fire_at_hero(boss.x, boss.y + 66.0, 2.8);
+        play(ENEMY_SHOT);
+    }
+    if time % 330 == 200 && foes_out < 4 {
+        comes(Kind::Drone, false);
+        if boss.wild { comes(Kind::Drone, true); }
+    }
+    fit_part(belly, 62, 58, 102, 84);
+    fit_part(shield, 6, 16, 146, 60);
+}
+
+fn set_down(x: i16) {
+    let at = boss.x + x as fix;
+    shake(8);
+    play(STOMP);
+    bit(Bit::Puff, at - 14.0, 172.0, -1.0, -0.3);
+    bit(Bit::Puff, at + 14.0, 172.0, 1.0, -0.3);
+    touch(x - 14, 130, x + 14, 166);
+    if boss.wild && x == 72 { quake(at, 176.0); }
+}

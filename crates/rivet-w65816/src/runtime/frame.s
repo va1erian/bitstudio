@@ -62,6 +62,9 @@ rt_end_frame:
     .a8
     lda.b BRIGHT
     sta $2100
+    lda.l $7E0000+GLOW
+    ora #$E0            ; red, green and blue
+    sta $2132
     rep #$20
     .a16
 ; if streams
@@ -106,7 +109,8 @@ rt_end_frame:
     stx.w CANVAS_FREE   ; from here on, the interrupt may use the scratch words
     rtl
 
-; Colours 0-63 as background palettes 0-3 and as sprite palettes 0-3. With a layer for
+; Colours 0-63 as background palettes 0-3 and as sprite palettes 4-7, the
+; only ones that light can be added to (see boot.s). With a layer for
 ; letters they are background palettes 4-7, and the first four colours those of letters.
 upload_palette:
     stz.b CG_DIRTY
@@ -126,7 +130,7 @@ upload_palette:
     lda #$40
 ; end if
     jsr.w palette_half
-    lda #$80
+    lda #$C0
     jsr.w palette_half
     rep #$20
     .a16

@@ -248,6 +248,33 @@ fn colours_change_for_cells_and_sprites_and_fade_dims() {
 }
 
 #[test]
+fn light_is_added_to_the_backdrop_cells_and_sprites() {
+    let each = vec![sprite(0, 0, 64, 64, 0)];
+    let lit = |level| {
+        let setup = vec![set_cell(1, 1, 1, i32::from(RED)), fade(level)];
+        let console = start(setup, each.clone());
+        [
+            console.pixel(200, 100),
+            console.pixel(12, 12),
+            console.pixel(66, 66),
+        ]
+    };
+    let [backdrop, cell, sprite] = lit(15);
+    assert_eq!(cell, sprite);
+    for (before, after) in [backdrop, cell, sprite].into_iter().zip(lit(20)) {
+        for (b, a) in before.into_iter().zip(after) {
+            let more = i32::from(a) - i32::from(b);
+            assert!(
+                a == 255 || (70..100).contains(&more),
+                "{before:?} {after:?}"
+            );
+        }
+    }
+    assert_eq!(lit(30), [[255; 3]; 3]);
+    assert_eq!(lit(200), [[255; 3]; 3]);
+}
+
+#[test]
 fn both_pads_read_in_the_portable_order() {
     // Cell (b, player) is lit when bit b of that player's pad is set.
     let mut each = Vec::new();

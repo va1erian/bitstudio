@@ -26,12 +26,34 @@ rt_set_color:
 
 rt_fade:
     lda.b HAL0
-    and #$000F
+    and #$00FF
+    cmp #16
+    bcs @brighter
+    stz.w GLOW
+    tax
     bne @store
     lda #$0080          ; level 0 is forced blank
 @store:
     sta.b BRIGHT
     rtl
+; What is above full brightness is light that the picture gets on top: 31 parts for 15 levels.
+@brighter:
+    cmp #31
+    bcc @level
+    lda #30
+@level:
+    sec
+    sbc #15             ; 1 to 15
+    sta.b T0
+    lsr
+    lsr
+    lsr
+    clc
+    adc.b T0
+    adc.b T0
+    sta.w GLOW
+    lda #15
+    bra @store
 
 ; The picture goes off at the next blank and stays off until the end of the
 ; frame, so video memory can be written all the time.

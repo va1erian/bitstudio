@@ -7,6 +7,12 @@ fn __backdrop(c: color) {
     hal::backdrop(c);
 }
 
+// `screen.stage`: brings what a stage has. The last picture stays for that long, and what
+// was drawn since is gone.
+fn __stage(s: stage) {
+    hal::stage(s as u8);
+}
+
 // `screen.draw`: a frame of a texture with its corner at a pixel, as large as it is.
 fn __sprite(what: texture, frame: u8, x: i16, y: i16, tint: color) {
     if __SHOWS_HALF && __unseen { return; }

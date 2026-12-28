@@ -302,9 +302,8 @@ impl<M: 'static> MapView<M> {
                     state.chosen = None;
                 }
                 MapMsg::Resize => {
-                    let side = |field: &Handle<NumberField<M>>| {
-                        field.get().value().clamp(1.0, 256.0).round() as u16
-                    };
+                    // Beyond the limits the map stops at them.
+                    let side = |field: &Handle<NumberField<M>>| field.get().value().round() as u16;
                     let (width, height) = (side(&self.handles.width), side(&self.handles.height));
                     state.finish_drag();
                     state.editor.document.resize(width, height);

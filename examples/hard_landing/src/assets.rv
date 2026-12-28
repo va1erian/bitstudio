@@ -1,0 +1,200 @@
+// The pictures of the places, of who lives there, and what is in video memory together. A picture
+// that no stage names would be in all of them.
+
+let SOLDIER = image("gfx/soldier.png", 40, 48, 3);
+let TURRET = image("gfx/turret.png", 32, 32, 2);
+let MORTAR = image("gfx/mortar.png", 32, 32, 1);
+let DRONE = image("gfx/drone.png", 24, 24, 2);
+let HOUND = image("gfx/hound.png", 40, 32, 2);
+let POD = image("gfx/pod.png", 32, 24, 1);
+let CHUTE = image("gfx/chute.png", 48, 40, 1);
+let RAFT = image("gfx/raft.png", 48, 16, 1);
+let TWIN = image("gfx/twin.png", 48, 40, 2);
+let HUSK = image("gfx/husk.png", 40, 48, 3);
+let LEAPER = image("gfx/leaper.png", 24, 16, 3);
+let EGG = image("gfx/egg.png", 24, 24, 2);
+let POLYP = image("gfx/polyp.png", 32, 32, 2);
+let WURM = image("gfx/wurm.png", 32, 32, 4);
+let SKULL = image("gfx/skull.png", 48, 48, 1);
+let HAND = image("gfx/hand.png", 48, 48, 2);
+
+// ---- The coast ----
+
+let COAST = tiles("gfx/coast.png");
+let COAST_FAR = tiles("gfx/coast_far.png");
+let COAST_BEHIND = map("maps/coast_far.map");
+let BEACH = map("maps/beach.map");
+let BEACH_SOLID = map("maps/beach_solid.map");
+let SEAWALL = map("maps/seawall.map");
+let SEAWALL_SOLID = map("maps/seawall_solid.map");
+let GUNSHIP = tiles("gfx/gunship.png");
+let GUNSHIP_BODY = map("maps/gunship.map");
+let ROTOR_A = map("maps/rotora.map");
+let ROTOR_B = map("maps/rotorb.map");
+let GUNSHIP_AT = tiles("gfx/gunship_at.png");
+let GUNSHIP_LAND = map("maps/gunship_at.map");
+let GUNSHIP_SOLID = map("maps/gunship_at_solid.map");
+let CRAB = tiles("gfx/crab.png");
+let CRAB_BODY = map("maps/crab.map");
+let CRAB_HEART = map("maps/crabheart.map");
+let CRAB_AT = tiles("gfx/crab_at.png");
+let CRAB_LAND = map("maps/crab_at.map");
+let CRAB_SOLID = map("maps/crab_at_solid.map");
+
+let ON_BEACH = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, CHUTE, DRONE);
+let ON_GUNSHIP = stage(GUNSHIP, GUNSHIP_AT, SOLDIER);
+let ON_SEAWALL = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, DRONE);
+let ON_CRAB = stage(CRAB, CRAB_AT, TURRET, MORTAR);
+
+// ---- The jungle ----
+
+let JUNGLE = tiles("gfx/jungle.png");
+let JUNGLE_FAR = tiles("gfx/jungle_far.png");
+let JUNGLE_BEHIND = map("maps/jungle_far.map");
+let SWAMP = map("maps/swamp.map");
+let SWAMP_SOLID = map("maps/swamp_solid.map");
+let STRIDER = tiles("gfx/strider.png");
+let STRIDER_A = map("maps/stridera.map");
+let STRIDER_B = map("maps/striderb.map");
+let STRIDER_AT = tiles("gfx/strider_at.png");
+let STRIDER_LAND = map("maps/strider_at.map");
+let STRIDER_SOLID = map("maps/strider_at_solid.map");
+let FALLS = tiles("gfx/falls.png");
+let FALLS_FAR = tiles("gfx/falls_far.png");
+let FALLS_BEHIND = map("maps/falls_far.map");
+let RAPIDS = map("maps/rapids.map");
+let RAPIDS_SOLID = map("maps/rapids_solid.map");
+let POOL = map("maps/pool.map");
+let POOL_SOLID = map("maps/pool_solid.map");
+
+let ON_SWAMP = stage(JUNGLE, JUNGLE_FAR, SOLDIER, HOUND, POD, RAFT, TURRET);
+let ON_STRIDER = stage(STRIDER, STRIDER_AT, DRONE);
+let ON_RAPIDS = stage(FALLS, FALLS_FAR, SOLDIER, HOUND, TURRET, POD, RAFT, DRONE);
+let ON_POOL = stage(FALLS, FALLS_FAR, WURM, LEAPER);
+
+// ---- The train and the works ----
+
+let TRAIN = tiles("gfx/train.png");
+let TRAIN_FAR = tiles("gfx/train_far.png");
+let TRAIN_BEHIND = map("maps/train_far.map");
+let CARS = map("maps/train.map");
+let CARS_SOLID = map("maps/train_solid.map");
+let TWINS_LAND = map("maps/twins.map");
+let TWINS_SOLID = map("maps/twins_solid.map");
+let WORKS = tiles("gfx/works.png");
+let WORKS_FAR = tiles("gfx/works_far.png");
+let WORKS_BEHIND = map("maps/works_far.map");
+let HALLS = map("maps/works.map");
+let HALLS_SOLID = map("maps/works_solid.map");
+let WARDEN = tiles("gfx/warden.png");
+let WARDEN_A = map("maps/wardena.map");
+let WARDEN_B = map("maps/wardenb.map");
+let WARDEN_AT = tiles("gfx/warden_at.png");
+let WARDEN_LAND = map("maps/warden_at.map");
+let WARDEN_SOLID = map("maps/warden_at_solid.map");
+
+let ON_TRAIN = stage(TRAIN, TRAIN_FAR, SOLDIER, DRONE, TURRET, POD);
+let ON_TWINS = stage(TRAIN, TRAIN_FAR, TWIN, DRONE);
+let ON_WORKS = stage(WORKS, WORKS_FAR, SOLDIER, DRONE, HOUND, TURRET, POD, RAFT);
+let ON_WARDEN = stage(WARDEN, WARDEN_AT, DRONE);
+
+// ---- The laboratory ----
+
+let LAB = tiles("gfx/lab.png");
+let LAB_FAR = tiles("gfx/lab_far.png");
+let LAB_BEHIND = map("maps/lab_far.map");
+let WARD = map("maps/ward.map");
+let WARD_SOLID = map("maps/ward_solid.map");
+let BRUTE = tiles("gfx/brute.png");
+let BRUTE_A = map("maps/brutea.map");
+let BRUTE_B = map("maps/bruteb.map");
+let BRUTE_C = map("maps/brutec.map");
+let BRUTE_AT = tiles("gfx/brute_at.png");
+let BRUTE_LAND = map("maps/brute_at.map");
+let BRUTE_SOLID = map("maps/brute_at_solid.map");
+let SHAFT = tiles("gfx/shaft.png");
+let SHAFT_FAR = tiles("gfx/shaft_far.png");
+let SHAFT_BEHIND = map("maps/shaft_far.map");
+let FLOORS = map("maps/shaft.map");
+let FLOORS_SOLID = map("maps/shaft_solid.map");
+let MOTHER = tiles("gfx/mother.png");
+let MOTHER_BODY = map("maps/mother.map");
+let MOTHER_SAC = map("maps/mothersac.map");
+let LIFT = map("maps/lift.map");
+let MOTHER_AT = tiles("gfx/mother_at.png");
+let MOTHER_LAND = map("maps/mother_at.map");
+let MOTHER_SOLID = map("maps/mother_at_solid.map");
+
+let ON_WARD = stage(LAB, LAB_FAR, HUSK, LEAPER, EGG);
+let ON_BRUTE = stage(BRUTE, BRUTE_AT, LEAPER);
+let ON_SHAFT = stage(SHAFT, SHAFT_FAR, HUSK, LEAPER, EGG, POLYP);
+let ON_MOTHER = stage(MOTHER, MOTHER_AT, LEAPER, EGG);
+
+// ---- The nest ----
+
+let NEST = tiles("gfx/nest.png");
+let NEST_FAR = tiles("gfx/nest_far.png");
+let NEST_BEHIND = map("maps/nest_far.map");
+let CAVES = map("maps/nest.map");
+let CAVES_SOLID = map("maps/nest_solid.map");
+let SPINE_LAND = map("maps/spine.map");
+let SPINE_SOLID = map("maps/spine_solid.map");
+let HIVE = tiles("gfx/hive.png");
+let HIVE_FAR = tiles("gfx/hive_far.png");
+let HIVE_BEHIND = map("maps/hive_far.map");
+let CELLS = map("maps/hive.map");
+let CELLS_SOLID = map("maps/hive_solid.map");
+let ALIEN = tiles("gfx/alien.png");
+let ALIEN_FACE = map("maps/alien.map");
+let ALIEN_MAW = map("maps/alienmaw.map");
+let ALIEN_AT = tiles("gfx/alien_at.png");
+let ALIEN_LAND = map("maps/alien_at.map");
+let ALIEN_SOLID = map("maps/alien_at_solid.map");
+
+let ON_NEST = stage(NEST, NEST_FAR, HUSK, LEAPER, EGG, POLYP);
+let ON_SPINE = stage(NEST, NEST_FAR, SKULL, WURM, LEAPER);
+let ON_HIVE = stage(HIVE, HIVE_FAR, HUSK, LEAPER, EGG, WURM);
+let ON_ALIEN = stage(ALIEN, ALIEN_AT, HAND, LEAPER);
+
+// ---- The large pictures: what is far away in each, and what is near ----
+
+let TITLE_FAR = tiles("gfx/title_far.png");
+let TITLE_NEAR = tiles("gfx/title_near.png");
+let TITLE_FAR_MAP = map("maps/title_far.map");
+let TITLE_NEAR_MAP = map("maps/title_near.map");
+let DROP_FAR = tiles("gfx/drop_far.png");
+let DROP_NEAR = tiles("gfx/drop_near.png");
+let DROP_FAR_MAP = map("maps/drop_far.map");
+let DROP_NEAR_MAP = map("maps/drop_near.map");
+let CABIN_FAR = tiles("gfx/cabin_far.png");
+let CABIN_NEAR = tiles("gfx/cabin_near.png");
+let CABIN_FAR_MAP = map("maps/cabin_far.map");
+let CABIN_NEAR_MAP = map("maps/cabin_near.map");
+let TEMPLE_FAR = tiles("gfx/temple_far.png");
+let TEMPLE_NEAR = tiles("gfx/temple_near.png");
+let TEMPLE_FAR_MAP = map("maps/temple_far.map");
+let TEMPLE_NEAR_MAP = map("maps/temple_near.map");
+let RAIL_FAR = tiles("gfx/rail_far.png");
+let RAIL_NEAR = tiles("gfx/rail_near.png");
+let RAIL_FAR_MAP = map("maps/rail_far.map");
+let RAIL_NEAR_MAP = map("maps/rail_near.map");
+let TUBES_FAR = tiles("gfx/tubes_far.png");
+let TUBES_NEAR = tiles("gfx/tubes_near.png");
+let TUBES_FAR_MAP = map("maps/tubes_far.map");
+let TUBES_NEAR_MAP = map("maps/tubes_near.map");
+let THROAT_FAR = tiles("gfx/throat_far.png");
+let THROAT_NEAR = tiles("gfx/throat_near.png");
+let THROAT_FAR_MAP = map("maps/throat_far.map");
+let THROAT_NEAR_MAP = map("maps/throat_near.map");
+let DAWN_FAR = tiles("gfx/dawn_far.png");
+let DAWN_NEAR = tiles("gfx/dawn_near.png");
+let DAWN_FAR_MAP = map("maps/dawn_far.map");
+let DAWN_NEAR_MAP = map("maps/dawn_near.map");
+let ON_TITLE = stage(TITLE_FAR, TITLE_NEAR);
+let ON_DROP = stage(DROP_FAR, DROP_NEAR);
+let ON_CABIN = stage(CABIN_FAR, CABIN_NEAR);
+let ON_TEMPLE = stage(TEMPLE_FAR, TEMPLE_NEAR);
+let ON_RAIL = stage(RAIL_FAR, RAIL_NEAR);
+let ON_TUBES = stage(TUBES_FAR, TUBES_NEAR);
+let ON_THROAT = stage(THROAT_FAR, THROAT_NEAR);
+let ON_DAWN = stage(DAWN_FAR, DAWN_NEAR);

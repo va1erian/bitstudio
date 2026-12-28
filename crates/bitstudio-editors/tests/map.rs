@@ -169,6 +169,24 @@ fn resize_fields_and_keyboard_shortcuts() {
 }
 
 #[test]
+fn a_wide_map_stays_as_wide() {
+    let scratch = project("wide");
+    let root = scratch.0.clone();
+    let wide = level().resized(1024, 28);
+    fs::write(root.join("maps/level.map"), wide.to_text()).unwrap();
+    drive(&root, Theme::light(), None, |driver| {
+        let fields = driver.view(|view| view.size_field_points(driver.stage.ui()));
+        // The up arrow of the height field.
+        let (_, (x, y)) = fields.expect("the fields are laid out");
+        driver.click((x + 30, y - 7));
+        driver.send(MapMsg::Resize);
+        driver.send(MapMsg::Save);
+    });
+    let map = saved_map(&root);
+    assert_eq!((map.width, map.height), (1024, 29));
+}
+
+#[test]
 fn a_typed_size_is_applied() {
     let scratch = project("typed");
     let root = scratch.0.clone();

@@ -1,0 +1,102 @@
+// The twins: two drones with a beam between them. When one of them falls, the other loses its mind.
+
+let mut twin_x: [fix; 2] = [0.0; 2];
+let mut twin_y: [fix; 2] = [0.0; 2];
+let mut goal_x: [fix; 2] = [0.0; 2];
+let mut goal_y: [fix; 2] = [0.0; 2];
+let mut twins_of: [Entity; 2] = [none; 2];
+
+fn wake_twins() {
+    for i in 0..2 {
+        boss.x = (view.x + 80 + i as i16 * 120) as fix;
+        boss.y = -40.0;
+        twin_x[i] = boss.x;
+        twin_y[i] = boss.y;
+        goal_x[i] = boss.x;
+        goal_y[i] = 60.0;
+        twins_of[i] = add_part(OWN);
+        if twins_of[i] != none { twins_of[i][Foe].hp = boss.most >> 1; }
+    }
+}
+
+fn think_twins() {
+    let time = boss.time;
+    let both = twins_of[0].has(Foe) && twins_of[1].has(Foe);
+    let mut left: i16 = 0;
+    for i in 0..2 {
+        if twins_of[i].has(Foe) {
+            steer_twin(i, both, time);
+            left += twins_of[i][Foe].hp;
+        }
+    }
+    boss.hp = left;
+    if both && time > 90 && time & 255 > 60 && time & 255 < 200 { link(); }
+    if both && time & 255 == 40 { play(ALARM); }
+    if time > 1020 { boss.time = 60; }
+}
+
+// Where each wants to be. Four figures take turns.
+fn choose_place(i: i16, both: bool, time: u16) {
+    let side = if i == 0 { -1.0 } else { 1.0 };
+    let middle = (view.x + screen.width / 2) as fix;
+    let turn = time as u8;
+    let mut x = middle + side * 104.0;
+    let mut y: fix = 60.0;
+    if both {
+        match time >> 8 {
+            // The beam comes down from the sky, and goes up again.
+            0 => y = 100.0 - cos(turn) * 56.0,
+            // It stands upright, and passes over the roof.
+            1 => { x = middle + cos(turn) * 120.0; y = if i == 0 { 34.0 } else { 116.0 }; }
+            // It turns like a wheel.
+            2 => { x = middle + side * cos(turn) * 100.0; y = 84.0 + side * sin(turn) * 56.0; }
+            // It leans.
+            _ => { x = middle + side * 110.0 + sin(turn) * 30.0; y = 84.0 + side * sin(turn) * 60.0; }
+        }
+    } else {
+        // The last one circles around the hero.
+        x = hero.x + cos(turn * 2) * 96.0;
+        y = hero.y - 92.0 + sin(turn * 3) * 34.0;
+    }
+    goal_x[i] = x;
+    goal_y[i] = y;
+}
+
+fn steer_twin(i: i16, both: bool, time: u16) {
+    // One of the two looks for its place in each frame.
+    if time as i16 & 1 == i { choose_place(i, both, time); }
+    if !both {
+        if time % 36 == 0 { spray(twin_x[i], twin_y[i] + 14.0, angle_to_hero(twin_x[i], twin_y[i]), 3, 12, 2.4); }
+        if time & 7 == 0 { bit(Bit::Puff, twin_x[i], twin_y[i], 0.0, -0.5); }
+    }
+    twin_x[i] += ((goal_x[i] - twin_x[i]) * 0.08).clamp(-4.0, 4.0);
+    twin_y[i] += ((goal_y[i] - twin_y[i]) * 0.08).clamp(-4.0, 4.0);
+    if both && time % 80 == 40 + i as u16 * 20 { fire_at_hero(twin_x[i], twin_y[i] + 14.0, 2.2); play(ENEMY_SHOT); }
+    boss.x = twin_x[i];
+    boss.y = twin_y[i];
+    let e = twins_of[i];
+    fit_part(e, -18, -14, 18, 16);
+    touch(-14, -10, 14, 14);
+    if e[Foe].flash & 1 == 0 {
+        screen.draw(TWIN, screen.ticks as u8 >> 1 & 1, twin_x[i] as i16 - view.x - 24, twin_y[i] as i16 - view.y - 18, i as u8);
+    }
+}
+
+let SHIVERS: [i16; 8] = [0, 1, -1, 1, 0, -1, 1, -1];
+
+// Sprites in a line, and whoever is between two of them is hurt.
+fn link() {
+    let step_x = (twin_x[1] - twin_x[0]) * 0.1;
+    let step_y = (twin_y[1] - twin_y[0]) * 0.1;
+    let mut x = twin_x[0] + step_x;
+    let mut y = twin_y[0] + step_y;
+    for i in 1..10 {
+        let shiver = SHIVERS[(screen.ticks + i as u16 * 3) & 7];
+        screen.draw(FLAME, (screen.ticks as u8 >> 1) + i as u8 & 3, x as i16 - view.x - 8, y as i16 + shiver - view.y - 8, i as u8 & 3);
+        // Half of it hurts in each frame: nobody gets through between two.
+        if (i ^ screen.ticks as i16) & 1 == 0 && meets_hero(x as i16, y as i16, 9) { hurt_hero(); }
+        x += step_x;
+        y += step_y;
+    }
+    if screen.ticks & 15 == 0 { play(FLAMES); }
+}

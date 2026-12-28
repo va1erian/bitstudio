@@ -24,7 +24,7 @@ LINE_FROM = T6          ; and where it was before
 
 ; (how, x, y, count, place, step, sheet)
 rt_map_line:
-    lda.b HAL3          ; at most 256, as long as a map can be
+    lda.b HAL3          ; at most 256 down, as high as a map can be: see `CELLS`
     bne @something
     rtl
 @something:

@@ -160,6 +160,10 @@ For the milestones that need them.
 | Its second answer has bit 3 from when it was put in until something is written. Games write to sector `$3F` to clear it | the same, "FLAG Byte" |
 | A file begins with "SC", a title in Shift-JIS of up to 32 letters, the 16 colours of the icon, and its pictures of 16x16 | the same, "Title Frame" |
 | The drive answers a disc without Sony's mark with an error, unless the console is modified or the drive unlocked | spx `cdromdrive.md`, "ReadN" and "GetID" |
+| A sector has 2352 bytes: 12 to find it by, its place and kind, 8 of a second header, 2048 of data, and sums to mend it with | `cdromformat.md`, "CDROM Sector Encoding" |
+| The console finds `SYSTEM.CNF` through the volume at sector 16 and the first directory, and its line `BOOT` names the program | `cdromformat.md`, "CDROM ISO Volume Descriptors"; `cdromfileformats.md`, "SYSTEM.CNF" |
+| The first 16 sectors have Sony's data on a bought disc. **Ours are empty**, so no console that is not modified starts our discs | `cdromformat.md`, "System Area" |
+| At twice the speed the drive brings 150 sectors a second. Each has to be taken before the next is there | `cdromdrive.md`, "Setmode" and "ReadN" |
 
 ## The emulators
 
