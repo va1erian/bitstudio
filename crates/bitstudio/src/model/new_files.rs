@@ -62,7 +62,7 @@ pub fn level(root: &Path, name: &str) -> Result<(), String> {
 
 /// The line that keeps the level at `path` from being read, counting from 1, if there is one.
 pub fn mistake_in_level(path: &Path) -> Option<usize> {
-    let text = std::fs::read_to_string(path).ok()?;
+    let text = rivet_files::fs::read_to_string(path).ok()?;
     Level::parse(&text).err().map(|error| error.line)
 }
 

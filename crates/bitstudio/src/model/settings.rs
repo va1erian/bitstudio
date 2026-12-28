@@ -119,7 +119,7 @@ impl SettingsStore {
         let Some(path) = self.path.clone() else {
             return (Settings::default(), None);
         };
-        let bytes = match std::fs::read(&path) {
+        let bytes = match rivet_files::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return (Settings::default(), None),
             Err(e) => {
@@ -134,7 +134,7 @@ impl SettingsStore {
             return (settings, None);
         }
         let copy = path.with_extension("toml.bad");
-        let kept = match std::fs::copy(&path, &copy) {
+        let kept = match rivet_files::fs::copy(&path, &copy) {
             Ok(_) => "The old file is kept beside it as settings.toml.bad.".to_owned(),
             Err(e) => {
                 self.path = None;
@@ -160,7 +160,7 @@ impl SettingsStore {
             return Ok(());
         };
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
+            rivet_files::fs::create_dir_all(folder)?;
         }
         let text = toml::to_string(settings).map_err(io::Error::other)?;
         rivet_files::replace(path, text.as_bytes())

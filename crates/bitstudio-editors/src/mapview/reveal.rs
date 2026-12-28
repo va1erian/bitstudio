@@ -30,7 +30,7 @@ impl<M: 'static> MapView<M> {
 
 /// The thing on `line` of the map in `path`, and its place among the things.
 fn thing_on(path: &std::path::Path, line: usize) -> Option<(usize, Thing)> {
-    let text = std::fs::read_to_string(path).ok()?;
+    let text = rivet_files::fs::read_to_string(path).ok()?;
     let (map, lines) = Map::parse_with_lines(&text).ok()?;
     let index = lines.iter().position(|&at| at == line)?;
     Some((index, map.things.into_iter().nth(index)?))

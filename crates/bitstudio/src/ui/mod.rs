@@ -206,7 +206,7 @@ impl Studio {
     /// The periodic work: checking after a pause in typing, and the caret's
     /// position.
     fn tick(&mut self) {
-        if self.debounce.fire(std::time::Instant::now()) {
+        if self.debounce.fire(rivet_files::time::Instant::now()) {
             self.request_check();
         }
         self.show_caret();

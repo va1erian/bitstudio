@@ -72,6 +72,8 @@ toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 tracing = "0.1"
 wasm-bindgen = "=0.2.130"
+# `std::time`, and the browser's clock where that one panics.
+web-time = "1"
 winit = "0.30"
 # Puts the icons into the Windows programs.
 winresource = { version = "0.1", default-features = false }

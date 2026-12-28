@@ -64,7 +64,7 @@ impl Project {
             _ => path,
         };
         let file = root.join(MANIFEST);
-        let text = std::fs::read_to_string(&file)
+        let text = rivet_files::fs::read_to_string(&file)
             .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
         let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
             Some(bytes) => Problem {
@@ -91,7 +91,7 @@ impl Project {
     /// When the file cannot be read or written, or is not TOML.
     pub fn save_manifest(&self) -> io::Result<()> {
         let file = self.root.join(MANIFEST);
-        let text = match std::fs::read_to_string(&file) {
+        let text = match rivet_files::fs::read_to_string(&file) {
             Ok(old) => self.manifest.edit(&old).map_err(io::Error::other)?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => self.manifest.to_text(),
             Err(e) => return Err(e),
@@ -211,7 +211,7 @@ impl Project {
         let read = |name: String| {
             let bytes = match unsaved.get(&name) {
                 Some(bytes) => bytes.clone(),
-                None => std::fs::read(self.root.join(&name))
+                None => rivet_files::fs::read(self.root.join(&name))
                     .map_err(|e| Problem::general(format!("cannot read {name}: {e}")))?,
             };
             let text = String::from_utf8(bytes)
@@ -224,7 +224,7 @@ impl Project {
 
 /// Collects the `.rv` and `.snd` files in and below a folder.
 fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
-    for entry in std::fs::read_dir(folder)? {
+    for entry in rivet_files::fs::read_dir(folder)? {
         let entry = entry?;
         let Ok(file) = entry.file_name().into_string() else {
             continue;
@@ -256,6 +256,6 @@ impl Files for ProjectFiles<'_> {
         if let Some(bytes) = self.unsaved.get(path) {
             return Ok(bytes.clone());
         }
-        std::fs::read(self.root.join(path)).map_err(|e| e.to_string())
+        rivet_files::fs::read(self.root.join(path)).map_err(|e| e.to_string())
     }
 }

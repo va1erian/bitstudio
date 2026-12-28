@@ -1,10 +1,10 @@
 //! A thread that gives a recording to the speakers a little at a time, and says
 //! how far it has come.
 
+use rivet_files::time::{Duration, Instant};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant};
 
 use rivet_machine::SAMPLE_RATE;
 use rivet_machine::audio::Audio;

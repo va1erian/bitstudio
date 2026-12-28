@@ -92,7 +92,7 @@ impl Studio {
         self.refresh_tree();
         self.show_workbench(true);
         let main = "src/main.rv";
-        if root.join(main).is_file() {
+        if rivet_files::is_file(&root.join(main)) {
             self.open_text(main);
         }
         self.request_check();

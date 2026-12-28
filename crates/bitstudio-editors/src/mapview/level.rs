@@ -50,7 +50,7 @@ impl Level {
         self.catalog = Catalog::read(&sources(root));
         let mut pictures = BTreeMap::new();
         for path in self.catalog.pictures().filter_map(Map::tiles_path) {
-            let bytes = std::fs::read(root.join(&path)).ok();
+            let bytes = rivet_files::fs::read(root.join(&path)).ok();
             if let Some(picture) = bytes.and_then(|bytes| Picture::decode_png(&bytes).ok()) {
                 pictures.insert(path, picture);
             }

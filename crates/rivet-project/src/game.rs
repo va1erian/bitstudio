@@ -76,9 +76,9 @@ impl Game {
     /// When it cannot be written.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
+            rivet_files::fs::create_dir_all(folder)?;
         }
-        std::fs::write(path, &self.bytes)
+        rivet_files::fs::write(path, &self.bytes)
     }
 }
 
@@ -94,10 +94,13 @@ pub fn player_name() -> String {
 ///
 /// When a file cannot be read or written.
 pub fn export_player(player: &Path, game: &Path) -> io::Result<PathBuf> {
-    let program = rivet_pc::bundle::attach(&std::fs::read(player)?, &std::fs::read(game)?);
+    let program = rivet_pc::bundle::attach(
+        &rivet_files::fs::read(player)?,
+        &rivet_files::fs::read(game)?,
+    );
     let path = game.with_extension(std::env::consts::EXE_EXTENSION);
     // Copying first keeps the player's permissions, which make it a program.
-    std::fs::copy(player, &path)?;
-    std::fs::write(&path, program)?;
+    rivet_files::fs::copy(player, &path)?;
+    rivet_files::fs::write(&path, program)?;
     Ok(path)
 }

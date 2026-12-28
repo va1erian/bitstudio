@@ -5,6 +5,7 @@ use super::debug::{DebugCommand, Snapshot};
 use super::session::{Command, Options};
 use super::shared::{Frame, Shared, Signal};
 use crate::jobs::panic_message;
+use rivet_files::time::{Duration, Instant};
 use rivet_machine::audio::Audio;
 use rivet_machine::gamepad::Gamepads;
 use rivet_machine::pace::Pacer;
@@ -13,7 +14,6 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
-use std::time::{Duration, Instant};
 
 /// What the thread is asked, in the order it was asked.
 pub(super) enum Order {
@@ -259,7 +259,7 @@ fn save(engine: &dyn Engine, path: &Path) -> Result<(), String> {
     let (width, height) = engine.size();
     let png = encode_png(width, height, engine.picture()).map_err(|e| e.to_string())?;
     if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+        rivet_files::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     }
-    std::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))
+    rivet_files::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }

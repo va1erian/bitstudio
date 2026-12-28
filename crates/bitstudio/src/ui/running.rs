@@ -100,7 +100,7 @@ impl Studio {
             return;
         }
         let player = self.players.as_ref().map(|folder| folder.join(name));
-        let Some(player) = player.filter(|p| p.is_file()) else {
+        let Some(player) = player.filter(|p| rivet_files::is_file(p)) else {
             self.open_form(Form::message("Cannot export", missing), ui);
             return;
         };

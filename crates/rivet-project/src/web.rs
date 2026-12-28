@@ -20,11 +20,11 @@ const TITLE: &str = "<title>Rivet</title>";
 ///
 /// When a file cannot be read or written, or `player` is not the player page.
 pub fn export_page(player: &Path, game: &Path, title: &str) -> io::Result<PathBuf> {
-    let page = std::fs::read_to_string(player)?;
-    let page = fill(&page, &std::fs::read(game)?, title)
+    let page = rivet_files::fs::read_to_string(player)?;
+    let page = fill(&page, &rivet_files::fs::read(game)?, title)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "it is not the player page"))?;
     let path = game.with_extension("html");
-    std::fs::write(&path, page)?;
+    rivet_files::fs::write(&path, page)?;
     Ok(path)
 }
 

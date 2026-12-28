@@ -307,6 +307,7 @@ name = "bitstudio-sound"
 version = "0.1.0"
 dependencies = [
  "rivet-compiler",
+ "rivet-files",
  "rivet-machine",
  "rivet-mir",
  "rivet-project",
@@ -2690,6 +2691,10 @@ dependencies = [
 [[package]]
 name = "rivet-files"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "web-time",
+]
 
 [[package]]
 name = "rivet-fm"

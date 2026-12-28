@@ -1,9 +1,9 @@
 //! The thread that plays, sixty times a second.
 
+use rivet_files::time::{Duration, Instant};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant};
 
 use rivet_machine::audio::Audio;
 use rivet_machine::pace::Pacer;

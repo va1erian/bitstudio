@@ -3,11 +3,11 @@
 use super::debug::{DebugCommand, Snapshot};
 use super::runner::{Engine, Ran};
 use super::shared::Shared;
+use rivet_files::time::{Duration, Instant};
 use rivet_machine::Pad;
 use rivet_pc::debug::{DebugImage, Debugger, Go, Outcome, Reason, Watch};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::time::{Duration, Instant};
 
 /// How often a running program is shown.
 const EVERY: Duration = Duration::from_millis(160);

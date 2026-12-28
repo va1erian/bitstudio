@@ -73,7 +73,8 @@ impl Picture {
         on_saved: impl Fn(&Path) + 'static,
     ) -> Result<Picture, EditorError> {
         let path = path.into();
-        let bytes = std::fs::read(&path).map_err(|error| EditorError::file(&path, error))?;
+        let bytes =
+            rivet_files::fs::read(&path).map_err(|error| EditorError::file(&path, error))?;
         match Model::new(1, 1).open_bytes(&bytes) {
             Ok(Format::Png) => {}
             // Save writes PNG, which must not replace a file of another kind.
