@@ -233,6 +233,3 @@ pub const JORUN: Place = Place(Area::Haven, 9, 13);
 pub const KEEPER: Place = Place(Area::Haven, 17, 13);
 /// Before Old Tam on the deck, who wants somebody to hold the rudder.
 pub const RUDDER: Place = Place(Area::Deck, 6, 10);
-/// Where the lake can be seen, and its chest on the ice.
-pub const SHORE: Place = Place(Area::Lake, 14, 14);
-pub const LAKE_CHEST: (i32, i32) = (22, 22);

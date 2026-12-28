@@ -41,15 +41,22 @@ Now the corner is tighter than the car, and there are three ways around it: slow
 
 ## The drift
 
-**What it is.** The car has two angles: where it *goes*, as today, and where its nose *points*, which is up to 40 degrees
-further in. The picture shows the nose, and everything else uses the other. That is one addition for a car.
+**What it is.** The car has two angles: where it *goes*, and where its nose *points*. In a drift the tyres let go. The tail
+swings out like a pendulum, too far and back, and the car slides on as it went. Only then the tyres begin to pull it to
+where it points. So a player steers the tail, and the car follows late:
+
+| *Measured* on open ground, A and a direction for 6 frames and then only A | The nose is off by | The car has turned by |
+|---|---|---|
+| after 12 frames | 63 degrees | 15 |
+| after 24 frames | 49 | 40 |
+| while it lasts | 51 | 4 more in each step |
 
 | | |
 |---|---|
-| Begins | A and a direction, at more than 1.6 pixels a frame. The direction is fixed until the drift ends |
-| Steering | into the corner a circle of 40 pixels, nothing 64, against it 140. *Calculated,* at the speed of a drift |
-| Speed | 92% of the top speed, so a drift that is not needed costs |
-| Ends | when A is let go, when the car is hit, or below 1.6 |
+| Begins | A and a direction, at more than 1.6 pixels a frame. The direction is fixed until the drift ends. One begins it before the corner, as the car runs wide at first |
+| Steering | into the corner the tail hangs out by 73 degrees, with nothing pressed by 51, against it by 17. *Calculated,* those are circles of 42, 66 and 207 pixels |
+| Speed | 96, 92 or 85% of the top speed, and least with the tail furthest out. So a drift that is not needed costs |
+| Ends | when A is let go, when the car is hit, or below 1.6. The tail swings back, and until then the car still turns a bit |
 | Pays | by how far **the road** has turned under it. After three quarters of a quarter circle sparks turn yellow: half a spurt. After most of a half circle orange: a whole one |
 
 **The road pays, not the clock.** The first draft paid after 0.6 seconds of drifting. Then a player weaves from side to side
@@ -63,8 +70,13 @@ drifts and not one.
 so one had to steer against each drift from beginning to end. *Modelled:* a third of the time on the grass, no whole spurt, and 40 seconds for a lap that
 takes 33 without any drift. Now the car follows the corner by itself, one steers to correct it, and the same driver takes 27.
 
+**The slide came later.** Until step 3 a drift turned the car at once, by one of three amounts, and the nose was only drawn at an
+angle. Who played it called that "closer to a turn more button", and "a bit stiff". With the slide the best lap is as fast as before
+within 1%. *Modelled:* the driver with slow hands got onto the grass for up to a fifth of the time, until they looked at where the nose
+points and began a drift a stop earlier. Then they are as fast as before within 3%, and never on the grass.
+
 **Does it work?** *Searched* on all eight [tracks](tracks.md#the-eight-tracks): a lap with drifts is **6 to 12% faster** than one without.
-On First Furrow, with the numbers as built, it is 24.1 seconds in place of 27.6, or 13%, and nearly half of it sideways. The other seven were searched with the
+On First Furrow, with the numbers as built, it is 21.0 seconds in place of 23.4, or 10%, and 40% of it sideways. The other seven were searched with the
 circles of the first draft. It is what a good player has over somebody who does not
 drift, and far more than what separates the rivals.
 

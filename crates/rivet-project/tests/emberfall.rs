@@ -3,20 +3,12 @@
 
 #[path = "emberfall/asides.rs"]
 mod asides;
-#[path = "emberfall/astray.rs"]
-mod astray;
-#[path = "emberfall/atlas.rs"]
-mod atlas;
 #[path = "emberfall/balance.rs"]
 mod balance;
-#[path = "emberfall/bells.rs"]
-mod bells;
 #[path = "emberfall/bot.rs"]
 mod bot;
 #[path = "emberfall/brightholm.rs"]
 mod brightholm;
-#[path = "emberfall/collectors.rs"]
-mod collectors;
 #[path = "emberfall/console.rs"]
 mod console;
 #[path = "emberfall/continues.rs"]
@@ -25,8 +17,6 @@ mod continues;
 mod corners;
 #[path = "emberfall/covered.rs"]
 mod covered;
-#[path = "emberfall/debts.rs"]
-mod debts;
 #[path = "emberfall/dots.rs"]
 mod dots;
 #[path = "emberfall/errands.rs"]
@@ -39,14 +29,10 @@ mod gossip;
 mod hands;
 #[path = "emberfall/hearthrow.rs"]
 mod hearthrow;
-#[path = "emberfall/ice.rs"]
-mod ice;
 #[path = "emberfall/idle.rs"]
 mod idle;
 #[path = "emberfall/journeys.rs"]
 mod journeys;
-#[path = "emberfall/last_debts.rs"]
-mod last_debts;
 #[path = "emberfall/letters.rs"]
 mod letters;
 #[path = "emberfall/loud.rs"]
@@ -71,8 +57,6 @@ mod passing;
 mod pictures;
 #[path = "emberfall/reach.rs"]
 mod reach;
-#[path = "emberfall/retries.rs"]
-mod retries;
 #[path = "emberfall/ride.rs"]
 mod ride;
 #[path = "emberfall/run.rs"]
@@ -89,8 +73,6 @@ mod stages;
 mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
-#[path = "emberfall/victory.rs"]
-mod victory;
 #[path = "emberfall/waterfalls.rs"]
 mod waterfalls;
 #[path = "emberfall/whole.rs"]
@@ -148,14 +130,8 @@ fn probed(main: String) -> Bot {
 
 /// A later chapter of the story, for a party of three with experience to spend.
 fn chapter(opening: &str) -> Bot {
-    chapter_with(opening, "")
-}
-
-/// The same with more declarations.
-fn chapter_with(opening: &str, declarations: &str) -> Bot {
     let opening = format!(
-        "{declarations}
-        fn opening() {{
+        "fn opening() {{
             party.size = 3;
             for i in 0..15 {{ hero.stats[i] = 11; }}
             for i in 0..3 {{ ready(i); hero.xp[i] = 1850; }}

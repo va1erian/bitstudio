@@ -1,0 +1,38 @@
+// What is kept of a journey, and what the player sets for it.
+
+test "a slot tells its crystal and the level of its leader" {
+    strong_party();
+    hero.level[0] = 7;
+    expect(keep(1, 4));
+    hero.level[0] = 50;
+    crystal = 2;
+    expect(is_used(1) && save.peek(crystal) == 4 && save.peek(hero.level[0]) == 7);
+    // The list only reads.
+    expect(crystal == 2 && hero.level[0] == 50);
+}
+
+// Crystals do not heal: whoever fell before the party ran away stays down.
+test "a fallen hero stays fallen" {
+    strong_party();
+    hero.hp[0] = 20;
+    hero.hp[1] = 0;
+    keep(1, 4);
+    expect(hero.hp[1] == 0);
+    hero.hp[1] = 5;
+    expect(recall(1));
+    expect(hero.hp[1] == 0 && hero.hp[0] == 20);
+}
+
+test "the menu sets how loud music and effects are" {
+    strong_party();
+    run(menu_options);
+    wait(30);
+    // From 8 to 5; the effects past their end, and two back.
+    for i in 0..3 { press(left); }
+    press(down);
+    for i in 0..4 { press(right); }
+    for i in 0..2 { press(left); }
+    press(b);
+    wait(4);
+    expect(!script.running && loudness.music == 5 && loudness.effects == 8);
+}

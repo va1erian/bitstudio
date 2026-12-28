@@ -1,0 +1,145 @@
+// How fights begin and end: again at once, in bed, or with a jump for joy.
+
+// ---- Trying again ----
+
+let mut has_won: bool = false;
+fn meets_vail() { has_won = boss(Group::Vail); }
+
+fn begins_as_weak_as_before() {
+    while view != View::Fight || fight_now.round > 0 { press(a); }
+    expect(hero.hp[0] == 2 && hero.hp[1] == 3 && hero.mp[1] == 4);
+    expect(bag[Item::Herb] == 2 && embers.pool == -2);
+}
+
+fn fight_until_all_have_fallen() {
+    while standing() > 0 { press(a); }
+}
+
+test "a beaten party can try again, as strong as before" {
+    strong_party();
+    hero.hp[0] = 2;
+    hero.hp[1] = 3;
+    hero.mp[1] = 4;
+    bag[Item::Herb] = 2;
+    embers.next = -2;
+    has_won = true;
+    run(meets_vail);
+    begins_as_weak_as_before();
+    fight_until_all_have_fallen();
+    begins_as_weak_as_before();
+    fight_until_all_have_fallen();
+    // Whoever says no has lost.
+    while has_won { press(b); }
+    go_on_until_free();
+    expect(here == Area::House);
+}
+
+// Whoever comes back to one of the two last hosts without anything that heals gets some, and
+// whoever has enough keeps it.
+fn is_host_to(scene: script, had: u8, has_then: u8) {
+    strong_party();
+    bag[Item::Tonic] = had;
+    run(scene);
+    while view != View::Fight { press(a); }
+    expect(bag[Item::Tonic] == has_then);
+}
+
+test "Madam pours for whoever comes back" { is_host_to(madam_waits, 0, HOST_POURS); }
+test "Madam pours nothing for whoever has enough" { is_host_to(madam_waits, 5, 5); }
+
+test "Mister Vail pours for whoever comes back" {
+    set(Flag::VailHasWon);
+    is_host_to(mister_vail, 0, HOST_POURS);
+}
+test "Mister Vail pours nothing for whoever has enough" {
+    set(Flag::VailHasWon);
+    is_host_to(mister_vail, 5, 5);
+}
+
+// ---- Rounds ----
+
+fn meets_bandits() { battle(Group::Bandit); }
+
+// The last fight was left with a blow at the third foe still ordered, and the fallen hero is
+// slower than the healer.
+test "a hero raised in a round waits for the next" {
+    strong_party();
+    enter_area(Area::GateRoad, 24, 25, Dir::Down);
+    foes.hp[2] = 10;
+    orders.what[0] = Order::Fight;
+    orders.target[0] = 2;
+    hero.hp[0] = 0;
+    hero.stats[Stat::Agility as i16] = 3;
+    act.user = 1;
+    run(meets_bandits);
+    wait(200);
+    // Item, the herb, and the fallen, where the hand begins.
+    order_with_pauses();
+    for i in 0..650 {
+        wait(1);
+        if act.fight { expect(act.user == 1); }
+    }
+    expect(hero.hp[0] > 0);
+}
+
+fn order_with_pauses() {
+    press(down);
+    wait(8);
+    press(down);
+    wait(8);
+    for i in 0..3 {
+        press(a);
+        wait(8);
+    }
+}
+
+// Whoever stays at the bell when that did not work, and the party has run away: below the first
+// floor there is nowhere to go back to, and the tower is no place without them.
+test "the first floor is held before anybody goes on" {
+    party_with_a_quest();
+    chapter = 9;
+    // Nobody can pull the rope, but all of them can run.
+    for who in 0..SEATS {
+        hero.stats[who * STATS + Stat::Might as i16] = 1;
+        hero.stats[who * STATS + Stat::Agility as i16] = 18;
+        hero.most_hp[who] = 900;
+        hero.hp[who] = 900;
+    }
+    for keeper in Keeper { if keeper != Keeper::Vail { set(KEEPER_COMES[keeper]); } }
+    set(Flag::LetterRegretted);
+    set(Flag::VailComes);
+    set(Flag::TowerSeen);
+    warp(Area::Tower, 9, 93, Dir::Up);
+    while view != View::Fight {
+        press(down);
+        press(a);
+    }
+    // Up from the first order is the last: to run.
+    while view == View::Fight {
+        press(up);
+        press(a);
+    }
+    expect(fight_now.fled && foes_left() > 0);
+    go_on_until_free();
+    expect(here == Area::Tower && !free(13, 90));
+}
+
+// ---- After a victory ----
+
+// The second hero is down when the last foe falls.
+test "the felled do not jump" {
+    party_of_three(18);
+    enter_area(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down);
+    begin_fight(Group::Meadow);
+    hero.hp[1] = 0;
+    enter_battle(Group::Meadow);
+    for i in 0..foes.size { foes.hp[i] = 0; }
+    run(spoils);
+    let mut highest = 0;
+    for i in 0..200 {
+        wait(1);
+        highest = highest.max(joy_of(0));
+        expect(joy_of(1) == 0);
+    }
+    expect(highest > 0);
+}

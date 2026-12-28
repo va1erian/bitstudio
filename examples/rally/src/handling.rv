@@ -5,8 +5,9 @@
 // ---- Speed, in pixels a frame ----
 
 let FASTEST: fix = 2.6;
-// In a drift, so that one that is not needed costs.
-let DRIFTING: fix = 2.4;
+// In a drift, so that one that is not needed costs. By how one steers: against it, not at all,
+// and into it. The further the tail is out, the more speed it scrubs off.
+let DRIFTING: [fix; 3] = [2.5, 2.4, 2.2];
 let SPURTING: fix = 3.1;
 let REVERSE: fix = -0.7;
 
@@ -33,11 +34,22 @@ let ROLLS: fix = 0.2;
 
 // It begins above this speed, and ends below it.
 let DRIFTS_FROM: fix = 1.6;
-// Circles of 40, 64 and 140 pixels. Whoever only holds A follows a round corner of the
-// roads, and steers to correct that.
-let INTO: u16 = 1246;
-let NEUTRAL: u16 = 779;
-let AGAINST: u16 = 356;
+// How far the car then points into the corner beyond where it goes, in 65536ths of a full
+// turn, by how one steers as above: 17, 51 and 73 degrees.
+let SLIPS: [i16; 3] = [3072, 9216, 13312];
+// How fast the tail breaks out when a drift begins. It swings a bit too far, and back.
+let KICK: i16 = 2200;
+// What pulls the tail to its place, and what calms its swing: a quarter of the way that is
+// left, and half of the swing. As shifts.
+let PULL: u8 = 2;
+let CALMS: u8 = 1;
+// The tyres turn the car to where it points, by so much for each 256th that it is off: into
+// circles of 42, 66 and 207 pixels. Whoever only holds A nearly follows a round corner.
+let GRIP: i16 = 21;
+// They take their time, so that a car slides on at first. As a shift too.
+let LAGS: u8 = 2;
+// After a drift, a car that is off by less than this goes straight again.
+let CAUGHT: i16 = 700;
 // By how much the road has to have turned under it, in 256ths of a full turn: three
 // quarters of a quarter circle, and most of a half one.
 let PAYS_HALF: i16 = 48;

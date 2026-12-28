@@ -5,7 +5,7 @@ use rivet_machine::Button;
 
 use super::bot::{Area, Bot, Place, flag};
 use super::chapter;
-use super::hearthrow::{cross_the_ice, numbers};
+use super::hearthrow::cross_the_ice;
 use super::story::Port;
 
 pub const BEFORE_VAIL: Place = Place(Area::Hearthrow, 18, 24);
@@ -155,67 +155,4 @@ fn whoever_was_good_to_everybody_comes_home() {
 #[test]
 fn whoever_was_good_to_nobody_comes_home() {
     to_the_end(UNKIND);
-}
-
-/// What a script logs in chapter 9, while the player says yes to everything, or no.
-fn told(area: &str, script: &str, button: Button) -> i32 {
-    let script = format!(
-        "party.size = 3; ready(2); lights_on(); chapter = 9; set(Flag::Relit); set(Flag::DoorOpened);
-        enter_area({area}, Dir::Up); wait(2); {script}"
-    );
-    numbers(&script, 1, button)[0]
-}
-
-/// Whoever keeps their light for now is not told off, and can come back.
-#[test]
-fn nobody_has_to_pass_a_light_on_at_once() {
-    let all_six = "for keeper in Keeper { if keeper != Keeper::Vail { set(KEEPER_COMES[keeper]); } } set(Flag::LetterRegretted);";
-    for (area, before, passing, comes) in [
-        ("Area::Haven, 17, 13", "", "oona()", "OonaComes"),
-        (
-            "Area::Brightholm, 22, 15",
-            "",
-            "orsola_in_the_square()",
-            "OrsolaComes",
-        ),
-        (
-            "Area::Oster, 8, 19",
-            "",
-            "grell_at_the_furnace()",
-            "GrellComes",
-        ),
-        (
-            "Area::LowHarbour, 33, 13",
-            "",
-            "madam_at_the_wall()",
-            "HarbourComes",
-        ),
-        (
-            "Area::Castle, 14, 7",
-            "",
-            "king_and_the_way_north()",
-            "AldricComes",
-        ),
-        ("Area::Mountains, 16, 21", "", "halvard()", "HalvardComes"),
-        (
-            "Area::Hearthrow, 18, 24",
-            all_six,
-            "vail_at_the_brazier()",
-            "VailComes",
-        ),
-    ] {
-        let script = format!("{before} {passing}; log(is(Flag::{comes}) as i32);");
-        assert_eq!(told(area, &script, Button::B), 0, "{comes}");
-        assert_eq!(told(area, &script, Button::A), 1, "{comes}");
-    }
-}
-
-/// To whoever is at home on a floor it opens by itself, and nobody holds too many.
-#[test]
-fn each_floor_has_somebody_who_is_at_home_there() {
-    let script = "let mut free = 0;
-        for floor in 0..TOWER_FLOORS { if can_stay(FITS[floor]) { free += 1; } stays[floor] = FITS[floor] as i16 + 1; }
-        for floor in 0..TOWER_FLOORS { if floor_is_lit(floor) && !can_stay(FITS[floor]) { free += 10; } }
-        log(free as i32);";
-    assert_eq!(told("Area::Hearthrow, 18, 24", script, Button::A), 66);
 }

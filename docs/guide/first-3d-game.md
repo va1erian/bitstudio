@@ -178,6 +178,8 @@ beside it, and name it as the gem does. Some hundred faces are a lot. For textur
 - Large faces are fine. **Textures bend** a little on what is close, on the PlayStation and just so
   on the PC, but BitStudio cuts near faces into pieces while the game runs.
 
+Whoever moves is a [figure](figures.md), a model in parts, which Blender can write with its movements.
+
 ## What next
 
 The Yard at Dusk, in `examples/yard` of BitStudio's repository, makes a whole game of this: the fog closes in, and lights that drift through it are after you. The Keeper's Round, in `examples/keeper`,

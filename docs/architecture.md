@@ -155,6 +155,9 @@ deploys to GitHub Pages whenever `main` changes.
 `tools/test_site.py` plays its pages in a headless browser, and
 `tools/test_studio.py` uses the IDE there.
 
+`tools/blender/rivet_figure` is an add-on that writes figures from Blender.
+`tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
+
 ## MIR rules
 
 `crates/rivet-mir/src/program.rs` documents every node. In addition:

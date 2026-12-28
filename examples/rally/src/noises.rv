@@ -33,7 +33,7 @@ system count_noise if mode == Mode::Race {
 // What one hears of the player's own car.
 fn hear_car(speed: fix) {
     if noise.wait > 0 || !player.drives || finished(0) { return; }
-    if drift.side != 0 {
+    if drift.loose {
         noise.wait = 8;
         make_noise(HISS, RANK_WHEELS);
         return;

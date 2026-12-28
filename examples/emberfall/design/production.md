@@ -93,7 +93,12 @@ a few for each chapter. Pictures and maps are made by `tools/emberfall_art`, as 
 
 ## Tests
 
-They are in `crates/rivet-project/tests/emberfall`, and play the game itself.
+They play the game itself. What needs only its rules and its scripts is in [`tests`](../tests), in Rivet:
+`rivet test examples/emberfall` takes a second. A test there begins right before what it is about: a
+debt, a scene, the ride, a step onto the ice.
+
+The others are in `crates/rivet-project/tests/emberfall`: they walk through whole chapters, look at
+pictures, listen, compare the consoles, or switch the machine off and on.
 
 - **From the dice to the last picture** (`run.rs`), once with each city first. The bot plays as a
   sensible player would: it opens chests, talks to people, buys and equips, breaks announced blows,

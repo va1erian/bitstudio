@@ -46,10 +46,11 @@ fn turn_in_the_air() {
     let now = hand();
     if now != turning.held { turning.way = now; }
     turning.held = now;
+    // The tail swings back from a drift meanwhile, as if the car did not turn.
+    nose[0] -= turning.steps as u16 * SPIN;
+    lean();
     turning.steps += turning.way;
-    // What is left of a drift is no turn.
-    if turning.steps == 0 { lean(); }
-    if turning.way > 0 { nose[0] += SPIN; } else if turning.way < 0 { nose[0] -= SPIN; }
+    nose[0] += turning.steps as u16 * SPIN;
 }
 
 // Whoever has turned once around and looks ahead again gets half a spurt. Whoever looks
@@ -59,6 +60,9 @@ fn land(e: Entity, car: u16) {
     e[Car].ground = surface(place_x[car], place_y[car]);
     land_on_others(car);
     if car != 0 { return; }
+    // The tyres hold again, wherever it points.
+    drift.loose = false;
+    drift.drawn = 0;
     make_noise(LANDING, RANK_REWARD);
     // Both ways round, as `nose` wraps.
     if nose[0] + STRAIGHT <= STRAIGHT * 2 {

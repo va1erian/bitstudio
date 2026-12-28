@@ -1,0 +1,106 @@
+// The ride in the mine cart is won with a list of buttons, and also by somebody who is early or
+// late with all of them. Marn can do it alone.
+
+// When to press what, in frames since the cart rolls; the ten thousands are the part.
+let JUMP_AT: [i16; 29] = [
+    183, 311, 720, 1006, 1160, 1309, 1386, 1646, 1770, 2004, 2231,
+    10337, 10643, 10930, 11198, 11592, 11971, 12055, 12235,
+    20146, 20226, 20626, 20963, 21023, 21606, 21923, 22006, 22183, 22246,
+];
+let DUCK_FROM: [i16; 15] = [
+    458, 586, 842, 1508, 1840, 2122,
+    10526, 11276, 11696, 12137,
+    20316, 20696, 21496, 21856, 22076,
+];
+let DUCK_UNTIL: [i16; 15] = [
+    496, 624, 880, 1545, 1878, 2160,
+    10574, 11325, 11730, 12185,
+    20373, 20728, 21541, 21888, 22133,
+];
+// Which rails to choose. In the last part she first shouts the wrong ones.
+let UP_AT: [i16; 4] = [10100, 11380, 20410, 21270];
+let DOWN_AT: [i16; 2] = [20790, 21190];
+
+fn is_between(at: i16, from: i16, until: i16) -> bool { at >= from && at < until }
+fn is_tapped(at: i16, from: i16) -> bool { is_between(at, from, from + 5) }
+
+// Holds in the next frame what the list says for this one.
+fn hold_as_listed(at: i16) {
+    let mut jumps = false;
+    let mut ducks = false;
+    let mut goes_up = false;
+    let mut goes_down = false;
+    for i in 0..JUMP_AT.len() { jumps = jumps || is_tapped(at, JUMP_AT[i]); }
+    for i in 0..DUCK_FROM.len() { ducks = ducks || is_between(at, DUCK_FROM[i], DUCK_UNTIL[i]); }
+    for i in 0..UP_AT.len() { goes_up = goes_up || is_tapped(at, UP_AT[i]); }
+    for i in 0..DOWN_AT.len() { goes_down = goes_down || is_tapped(at, DOWN_AT[i]); }
+    if jumps { hold(a); } else { release(a); }
+    if ducks { hold(b); } else { release(b); }
+    if goes_up { hold(up); } else { release(up); }
+    if goes_down { hold(down); } else { release(down); }
+}
+
+let mut ridden: i16 = 0;
+let mut has_arrived: bool = false;
+let mut is_over: bool = false;
+fn rides() {
+    has_arrived = ride_part(ridden);
+    is_over = true;
+}
+
+fn take_seats(part: i16) {
+    if party.size == 0 { strong_party(); trade_seats(); }
+    show_shaft();
+    ridden = part;
+    is_over = false;
+    run(rides);
+}
+
+// Whether the cart gets there if everything is pressed so many frames too late.
+fn arrives(part: i16, late: i16) -> bool {
+    take_seats(part);
+    let mut rolled: i16 = 0;
+    while !is_over {
+        hold_as_listed(part * 10000 + rolled + 1 - late);
+        let rolls = ride.on;
+        wait(1);
+        rolled = if rolls { rolled + 1 } else { 0 };
+    }
+    has_arrived
+}
+
+// How many frames the player may be early or late with everything.
+let SPARE: i16 = 8;
+
+fn is_won_with_time_to_spare(part: i16) {
+    expect(arrives(part, 0));
+    expect(arrives(part, SPARE));
+    expect(arrives(part, -SPARE));
+}
+
+test "the first part of the ride is won with time to spare" { is_won_with_time_to_spare(0); }
+test "the second part of the ride is won with time to spare" { is_won_with_time_to_spare(1); }
+test "the last part of the ride is won with time to spare" { is_won_with_time_to_spare(2); }
+
+test "whoever does nothing leaves the rails" {
+    for part in 0..3 {
+        take_seats(part);
+        while !is_over { wait(1); }
+        expect(!has_arrived);
+    }
+}
+
+// Also while somebody presses every button.
+test "Marn steers without a mistake" {
+    for part in 0..3 {
+        take_seats(part);
+        ride.helped = true;
+        while !is_over {
+            hold(a, b, up, down);
+            wait(3);
+            release(a, b, up, down);
+            wait(6);
+        }
+        expect(has_arrived);
+    }
+}

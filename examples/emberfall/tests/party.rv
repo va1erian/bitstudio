@@ -8,14 +8,82 @@ fn strong_party() {
 // 18 in a stat wins every trial, and 3 none.
 fn party_of_two(stat: i16) {
     party.size = 2;
-    for i in 0..15 { hero.stats[i] = stat; }
+    all_stats_are(stat);
     ready(0);
     ready(1);
     enter_area(Area::Village, 21, 17, Dir::Up);
     lights_on();
 }
 
+fn party_of_three(stat: i16) {
+    party_of_two(stat);
+    party.size = 3;
+    ready(2);
+}
+
+fn all_stats_are(stat: i16) {
+    for i in 0..15 { hero.stats[i] = stat; }
+}
+
+// Three heroes as they are on average after the first chapter, with experience to spend. Where
+// they are is up to the test.
+fn party_with_a_quest() {
+    party.size = 3;
+    all_stats_are(11);
+    for i in 0..3 {
+        ready(i);
+        hero.xp[i] = 1850;
+    }
+    set(Flag::MetCaptain);
+    set(Flag::TrustWon);
+    set(Flag::QuestGiven);
+    lights_on();
+}
+
+// All flags up to one, as if the story had come that far.
+fn story_until(last: Flag) {
+    for flag in Flag { flags[flag] = flag as i16 <= last as i16; }
+    flags[Flag::Never] = false;
+}
+
 // Says yes to everything until the script that runs has ended.
 fn say_yes() {
     while script.running { press(a); }
+}
+
+fn can_walk() -> bool {
+    view == View::Explore && !script.running && !stepping && leader[Walk].left == 0
+}
+
+// Says yes until the party can walk, wherever that is: a script may lead to the next one.
+fn go_on_until_free() {
+    wait(1);
+    while !can_walk() { press(a); }
+}
+
+// Turns to what stands there, and asks what it has to say.
+fn look_at(dir: Dir) {
+    press_towards(dir);
+    press(a);
+    go_on_until_free();
+}
+
+fn go(dir: Dir, cells: i16) {
+    for i in 0..cells {
+        press_towards(dir);
+        go_on_until_free();
+    }
+}
+
+fn press_towards(dir: Dir) {
+    match dir {
+        Dir::Up => press(up),
+        Dir::Down => press(down),
+        Dir::Left => press(left),
+        Dir::Right => press(right),
+    }
+}
+
+fn is_leader_at(area: Area, x: i16, y: i16) -> bool {
+    here == area && leader[At].column == x && leader[At].row == y
 }

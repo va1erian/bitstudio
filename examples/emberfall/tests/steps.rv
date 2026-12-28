@@ -1,0 +1,199 @@
+// What may happen in the middle of a step, and where a step on the ice ends.
+
+// ---- A script that begins in the middle of a step ----
+
+let PIXELS_LEFT: [u8; 3] = [12, 6, 4];
+
+fn dozes() { wait(40); }
+fn is_carried_away() { warp(Area::GateRoad, 23, 12, Dir::Up); }
+
+// Steps through the door of the inn, where a script begins so many pixels before the end.
+fn enters_the_inn(what: script, left: u8) {
+    party_with_a_quest();
+    chapter = 5;
+    warp(Area::Village, HOUSE_X[1], HOUSE_Y[1], Dir::Up);
+    go_on_until_free();
+    hold(up);
+    while leader[Walk].left != left { wait(1); }
+    release(up);
+    run(what);
+    for i in 0..20 { go_on_until_free(); }
+}
+
+// A light may find somebody in the middle of their step onto a way.
+test "whoever is stopped on the way still gets there" {
+    for i in 0..PIXELS_LEFT.len() {
+        enters_the_inn(dozes, PIXELS_LEFT[i]);
+        expect(here == Area::House && house == 1);
+    }
+}
+
+test "whoever is carried away from a step does not end it elsewhere" {
+    for i in 0..PIXELS_LEFT.len() {
+        enters_the_inn(is_carried_away, PIXELS_LEFT[i]);
+        expect(is_leader_at(Area::GateRoad, 23, 12));
+    }
+}
+
+// ---- People ----
+
+// The leader appears beside somebody on the way to a cell, and speaks.
+test "people who are spoken to stay on their cells" {
+    strong_party();
+    let mut spoken = 0;
+    while spoken < 5 {
+        mash(b);
+        wait(1);
+        if view != View::Explore { continue; }
+        for (at: At, walk: Walk, Wander) {
+            expect(walk.left > 0 || at.x == at.column * 16 && at.y == at.row * 16);
+        }
+        if !script.running && speaks_to_a_walker() { spoken += 1; }
+    }
+}
+
+fn speaks_to_a_walker() -> bool {
+    for (at: At, walk: Walk, Wander) {
+        if walk.left != 8 || walk.dir == Dir::Left { continue; }
+        leader[At].column = at.column - 1;
+        leader[At].row = at.row;
+        leader[Walk].dir = Dir::Right;
+        look_ahead();
+        // The script that this began is in the queue.
+        wait(1);
+        if script.running { return true; }
+    }
+    false
+}
+
+// ---- The ice ----
+
+// For each cell of an area whether one can stop there, and whether the goal can be reached from it.
+let mut stops_at: [bool; 4096] = [false; 4096];
+let mut leads_there: [bool; 4096] = [false; 4096];
+
+fn number_of(x: i16, y: i16) -> i16 { y * (AREA_MAPS[here].width / 2) + x }
+
+// What has a script of its own leads away.
+fn is_ground(x: i16, y: i16) -> bool {
+    if !free(x, y) { return false; }
+    for (at: At, tread: Tread) {
+        if covers(at.column, at.row, tread.wide, tread.high, x, y) { return false; }
+    }
+    true
+}
+
+// The cell where a step from another ends, by its number, or -1 if something is in the way.
+fn end_of_slide(from: i16, dir: Dir) -> i16 {
+    let wide = AREA_MAPS[here].width / 2;
+    let mut x = from % wide + DIR_X[dir];
+    let mut y = from / wide + DIR_Y[dir];
+    if !is_ground(x, y) { return -1; }
+    while block_at(x, y) == Ground::Ice && is_ground(x + DIR_X[dir], y + DIR_Y[dir]) {
+        x += DIR_X[dir];
+        y += DIR_Y[dir];
+    }
+    number_of(x, y)
+}
+
+fn cells_here() -> i16 { AREA_MAPS[here].width / 2 * (AREA_MAPS[here].height / 2) }
+
+fn find_stops(from: i16) {
+    stops_at[from] = true;
+    let mut found = true;
+    while found {
+        found = false;
+        for cell in 0..cells_here() {
+            if !stops_at[cell] { continue; }
+            for dir in Dir {
+                let end = end_of_slide(cell, dir);
+                if end >= 0 && !stops_at[end] { stops_at[end] = true; found = true; }
+            }
+        }
+        // That is a lot of work for one frame.
+        wait(1);
+    }
+}
+
+fn expect_no_trap(goal: i16) {
+    for cell in 0..cells_here() { leads_there[cell] = cell == goal; }
+    let mut found = true;
+    while found {
+        found = false;
+        for cell in 0..cells_here() {
+            if !stops_at[cell] || leads_there[cell] { continue; }
+            for dir in Dir {
+                let end = end_of_slide(cell, dir);
+                if end >= 0 && leads_there[end] && !leads_there[cell] { leads_there[cell] = true; found = true; }
+            }
+        }
+        wait(1);
+    }
+    for cell in 0..cells_here() { expect(leads_there[cell] || !stops_at[cell]); }
+}
+
+fn on_the_shore() {
+    party_with_a_quest();
+    set(Flag::SeenFrostmark);
+    enter_area(Area::Lake, 14, 14, Dir::Down);
+    find_stops(number_of(14, 14));
+}
+
+test "every stop on the lake leads back" {
+    on_the_shore();
+    expect_no_trap(number_of(14, 14));
+}
+
+// As the party does it, and not as it is reckoned here.
+test "a step onto the ice ends where something is in the way" {
+    on_the_shore();
+    let mut slides = 0;
+    for cell in 0..cells_here() {
+        if !stops_at[cell] { continue; }
+        let wide = AREA_MAPS[here].width / 2;
+        let x = cell % wide;
+        let y = cell / wide;
+        for dir in Dir {
+            if block_at(x + DIR_X[dir], y + DIR_Y[dir]) != Ground::Ice { continue; }
+            let end = end_of_slide(cell, dir);
+            if end < 0 { continue; }
+            enter_area(Area::Lake, x, y, dir);
+            // Nobody comes in between.
+            for (e: Entity, Prowler) { e.despawn(); }
+            press_towards(dir);
+            // What waits at the end is another matter.
+            while stepping { wait(1); }
+            expect(number_of(leader[At].column, leader[At].row) == end);
+            go_on_until_free();
+            slides += 1;
+        }
+    }
+    expect(slides > 20);
+}
+
+test "the chest on the ice can be reached" {
+    on_the_shore();
+    let mut opened = false;
+    for dir in Dir {
+        let x = 22 - DIR_X[dir];
+        let y = 22 - DIR_Y[dir];
+        if opened || !stops_at[number_of(x, y)] { continue; }
+        enter_area(Area::Lake, x, y, dir);
+        press(a);
+        go_on_until_free();
+        opened = true;
+    }
+    expect(opened && is(Flag::ChestCoast2));
+}
+
+// From every stop a way leads on, and one back.
+test "nobody is caught on the ice of the tower" {
+    party_with_a_quest();
+    chapter = 7;
+    story_until(Flag::TowerSeen);
+    enter_area(Area::Tower, 15, 78, Dir::Up);
+    find_stops(number_of(15, 78));
+    expect(stops_at[number_of(4, 67)]);
+    expect_no_trap(number_of(4, 67));
+    expect_no_trap(number_of(15, 78));
+}
