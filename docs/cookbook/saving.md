@@ -3,49 +3,34 @@
 A ship gathers stars, for as long as you like. Start keeps the journey in one of three
 slots, and it is there again after the console was off.
 
-## One function for both ways
+## What is saved
 
-`save.word` and its relatives go both ways. After `save.begin` they store the value they
-are given and hand it back; after `save.open` they hand back the stored one. So the
-data of the game is described once, and what is written can never be in another order
-than what is read:
+`@saved` before a variable makes it a part of the saved game, with the range that it is
+held to:
 
 ```rust
-fn record() {
-    stars = save.long(stars);
-    ship_x = save.word(ship_x);
-    ship_y = save.word(ship_y);
-}
+@saved(0..=99999) let mut stars: i32 = 0;
+@saved(0..=screen.width - 16) let mut ship_x: i16 = 120;
+@saved(16..=screen.height - 16) let mut ship_y: i16 = 160;
 ```
 
-Around it, saving and loading are short:
+`save.keep(slot)` saves them all, and `save.load(slot)` brings them back. The numbers come from
+outside of the program, so none is trusted: whatever a file says, the ship is on the screen.
 
-```rust
-fn keep(slot: u8) -> bool {
-    save.begin(slot, VERSION);
-    record();
-    save.end()
-}
-
-fn recall(slot: u8) -> bool {
-    if !save.open(slot, VERSION) { return false; }
-    record();
-    // The numbers come from outside of the program: none is trusted.
-    stars = stars.clamp(0, 99999);
-    ship_x = ship_x.clamp(0, screen.width - 16);
-    ship_y = ship_y.clamp(16, screen.height - 16);
-    true
-}
-```
-
-`save.end` reads everything back. Only when it says `true` is the game saved, so show
+`save.keep` reads everything back. Only when it says `true` is the game saved, so show
 the player what it says. If the power fails halfway, the slot still has the game that was
 saved before.
 
-## The version
+## A list of slots
 
-`VERSION` is a number of yours. Raise it whenever `record` changes: a game that was saved
-by an older program then counts as none, instead of being read wrong.
+`save.kept(slot)` says whether there is a game, and `save.peek(stars)` how many stars it has,
+without loading it. So the list changes nothing.
+
+## A new version
+
+There is nothing to do. When what is saved changes, a game that an older program saved
+counts as none, instead of being read wrong. To go on with older games, mark what is new
+with `since 2`: see [Saved games](../language.md#saved-games).
 
 ## What to save
 
@@ -59,8 +44,6 @@ the place of the ship into two variables first.
 let SHIP = image("gfx/ship.png", 16, 16);
 let STAR = image("gfx/star.png", 8, 8);
 
-let VERSION: u8 = 1;
-
 struct Player;
 struct Star;
 
@@ -68,36 +51,11 @@ let mut playing: bool = false;
 let mut slot: u8 = 0;
 
 // What is saved.
-let mut stars: i32 = 0;
-let mut ship_x: i16 = 120;
-let mut ship_y: i16 = 160;
+@saved(0..=99999) let mut stars: i32 = 0;
+@saved(0..=screen.width - 16) let mut ship_x: i16 = 120;
+@saved(16..=screen.height - 16) let mut ship_y: i16 = 160;
 
 on start { show_slots(); }
-
-// ---- Saving ----
-
-// Writes the game or reads it, whichever was begun.
-fn record() {
-    stars = save.long(stars);
-    ship_x = save.word(ship_x);
-    ship_y = save.word(ship_y);
-}
-
-fn keep(slot: u8) -> bool {
-    save.begin(slot, VERSION);
-    record();
-    save.end()
-}
-
-fn recall(slot: u8) -> bool {
-    if !save.open(slot, VERSION) { return false; }
-    record();
-    // The numbers come from outside of the program: none is trusted.
-    stars = stars.clamp(0, 99999);
-    ship_x = ship_x.clamp(0, screen.width - 16);
-    ship_y = ship_y.clamp(16, screen.height - 16);
-    true
-}
 
 // ---- The slots ----
 
@@ -105,9 +63,9 @@ fn show_slots() {
     front.text(8, 6, "CHOOSE A JOURNEY");
     for i in 0..save.slots {
         let y = 10 + i as i16 * 2;
-        if recall(i) {
+        if save.kept(i) {
             front.text(10, y, "STARS");
-            front.number(16, y, stars, 5);
+            front.number(16, y, save.peek(stars), 5);
         } else {
             front.text(10, y, "EMPTY");
         }
@@ -124,7 +82,7 @@ system choose if !playing {
 }
 
 fn begin() {
-    if !recall(slot) {
+    if !save.load(slot) {
         stars = 0;
         ship_x = 120;
         ship_y = 160;
@@ -146,7 +104,7 @@ fn leave() {
         ship_x = pos.x as i16;
         ship_y = pos.y as i16;
     }
-    let kept = keep(slot);
+    let kept = save.keep(slot);
     for (thing: Entity, Pos) { thing.despawn(); }
     front.clear();
     show_slots();
@@ -203,4 +161,6 @@ system show if playing {
 - Ask before a journey is written over, or let the player choose the slot at the end.
 - Save without being asked, at the end of each level. Do it at a quiet moment: a
   console needs about 3 frames for 150 bytes, and 17 for a full slot.
+- On a PlayStation `save.keep` is `false` without a memory card, and with a full one. Say so, and let the
+  player try again.
 - Keep a table of best scores in a slot of its own.

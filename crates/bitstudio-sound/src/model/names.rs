@@ -26,7 +26,7 @@ impl Book {
                 text: text.to_owned(),
             }),
         }
-        Book::read(&sources, &self.recordings)
+        Book::read(self.project, &sources, &self.recordings)
     }
 
     /// The text of a declaration, with its comments.

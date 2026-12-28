@@ -76,10 +76,10 @@ fn save(bot: &mut Bot, towards: Button) -> Vec<u8> {
 /// Early in the story and late in it, with state that no new game has.
 #[test]
 fn a_journey_is_saved_and_goes_on_at_every_crystal() {
-    for flags in ["", "for i in 0..flags.len() { flags[i] = true; }"] {
+    for flags in ["", "for flag in Flag { flags[flag] = true; }"] {
         for (at, ((place, towards), way)) in PLACES.into_iter().zip(WAYS).enumerate() {
             let mut bot = new_game(&format!(
-                "mix(7); for i in 0..flags.len() {{ flags[i] = false; }} {flags} crystal = {at}; go_on();"
+                "mix(7); for flag in Flag {{ flags[flag] = false; }} {flags} crystal = {at}; go_on();"
             ));
             bot.go_on();
             assert!(bot.is_at(place), "crystal {at}: {:?}", bot.state);
@@ -92,7 +92,6 @@ fn a_journey_is_saved_and_goes_on_at_every_crystal() {
             let memory = save(&mut bot, towards);
             let [first, second] = copies(&memory, 0);
             assert_eq!(first, second, "crystal {at}");
-            assert_eq!(usize::from(first[0]), at);
         }
     }
 }

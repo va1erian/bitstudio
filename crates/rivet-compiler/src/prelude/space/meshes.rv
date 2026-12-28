@@ -169,6 +169,26 @@ fn __draw_mesh(
     __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16, false);
 }
 
+// The same for one that may have another size.
+fn __draw_model(
+    what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color, behind: fix, size: vec,
+) {
+    if size == vec(1.0, 1.0, 1.0) {
+        __draw_mesh(what, at, yaw, pitch, roll, tint, behind);
+        return;
+    }
+    __open_eyes();
+    let held = __held_size(size);
+    let place = __seen_place(at);
+    if __is_out(place, __REACHES[what as u16] * __most(held)) { return; }
+    __turn_by(yaw, pitch, roll);
+    let glows = __lamps != 0 && __find_glow(at);
+    __take_size(held, glows);
+    if glows { __send_glow(); }
+    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16, false);
+    __shine();
+}
+
 // Draws a mesh with the turn in `__turned`, where the camera sees its place.
 fn __show_turned(what: mesh, place: vec, tint: color, behind: u16, mirrored: bool) {
     hal::transform(

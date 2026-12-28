@@ -67,6 +67,16 @@ impl Texts {
     }
 }
 
+impl Texts {
+    /// All texts, by their value.
+    pub fn by_value(&self) -> HashMap<i32, String> {
+        let texts = self.values.iter();
+        texts
+            .map(|(text, value)| (i32::from(*value), text.clone()))
+            .collect()
+    }
+}
+
 impl Context<'_> {
     /// The value of a `text`, which is placed in the tables if it is new.
     pub fn text(&mut self, span: Span, text: &str) -> Checked<i32> {

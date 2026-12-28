@@ -8,6 +8,7 @@ use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, START, Symbol};
 use crate::declared;
+use crate::nearest::Wanted;
 use crate::raster;
 use crate::space;
 use crate::types::Type;
@@ -17,6 +18,9 @@ pub(super) const START_IS_NOT_YOURS: &str =
 
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        if let Some(done) = self.test_word(name, args) {
+            return done;
+        }
         if name.text == "color" {
             return self.color(name, args);
         }
@@ -29,6 +33,9 @@ impl<'a> Lowerer<'_, 'a> {
         }
         if missing.is_none() && declared::CONSTRUCTORS.contains(&name.text.as_str()) {
             return self.misplaced_asset(name);
+        }
+        if name.text == "movement" && kind == Kind::Space {
+            return self.movement(name, args);
         }
         if name.text == "vec" && kind == Kind::Space {
             return self.vec(name, args);
@@ -56,14 +63,47 @@ impl<'a> Lowerer<'_, 'a> {
             }
             _ => {
                 let message = format!("there is no function `{}`", name.text);
-                self.cx.unknown(&name.text, name.span, message)
+                self.cx
+                    .unknown(&name.text, name.span, Wanted::Function, message)
             }
         }
     }
 
-    /// Whether the program names the event that only its entry may call.
+    /// `warp(Area::Village, 21)` as a value of type `script`, which makes this call when it
+    /// runs. Its values are constants. `call` is all of it.
+    pub fn script_call(&mut self, call: &'a Expr, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let text = &name.text;
+        let Some(runs) = self.cx.symbol(text) else {
+            return self.typed(call, Type::Script);
+        };
+        let params = match runs {
+            Symbol::Event(_) if self.is_start(text, name.span) => {
+                return self.cx.error(name.span, START_IS_NOT_YOURS);
+            }
+            Symbol::Event(id) => self.cx.events[id].params.clone(),
+            Symbol::Function(id) if self.cx.functions[id].ret == Type::Unit => {
+                self.cx.functions[id].params.clone()
+            }
+            Symbol::Function(_) => {
+                let message = format!("`{text}` gives a value, so it is not a `script`");
+                return self.cx.error(name.span, message);
+            }
+            _ => return self.typed(call, Type::Script),
+        };
+        let values = self.arguments(name.span, text, &params, args)?;
+        let mut with = Vec::new();
+        for (value, arg) in values.iter().zip(args) {
+            let parts = self.cx.known(arg.span, value)?;
+            with.extend(parts.map(|part| (part, value.ty.mir())));
+        }
+        let value = self.cx.script(runs, with);
+        Ok(Value::constant(Type::Script, value))
+    }
+
+    /// Whether the program names the event that only its entry may call, or a test, which
+    /// begins without it.
     pub(super) fn is_start(&self, name: &str, span: Span) -> bool {
-        name == START && span.file != crate::PRELUDE_FILE
+        name == START && span.file != crate::PRELUDE_FILE && !self.cx.is_test(span)
     }
 
     /// Calls a function with some arguments already known.

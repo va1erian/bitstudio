@@ -69,7 +69,7 @@ impl Writer {
         self.list(&assets.lines, |w, &line| w.u16(line));
     }
 
-    fn instrument(&mut self, instrument: &Timbre) {
+    pub(super) fn instrument(&mut self, instrument: &Timbre) {
         match instrument {
             Timbre::Noise => self.u8(0),
             Timbre::Patch(patch) => self.patch(patch),
@@ -165,7 +165,7 @@ impl Image {
         });
         match self.target.kind() {
             Kind::Flat => w.assets(&self.assets),
-            Kind::Space => w.space(&self.assets.space),
+            Kind::Space => w.space(&self.assets),
         }
         w.0
     }

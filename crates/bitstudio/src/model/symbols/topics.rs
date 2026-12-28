@@ -51,6 +51,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "things" | "near" | "again" | "always" => "things-in-a-level",
         "target" => "the-machine",
         "mesh" => "meshes",
+        "figure" | "movement" => "figures",
         "texture" => "textures-and-boards",
         "space" | "camera" => "the-camera-and-the-light",
         "level" => "levels",

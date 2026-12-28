@@ -115,6 +115,12 @@ impl ThingSpec {
         }
         for word in rest {
             let pair = word.split_once('=');
+            if let Some((name, value)) = pair
+                && !is_closed(value)
+            {
+                let message = "a `\"`, `(` or `)` is without its other half";
+                return Err(format!("`{}`: {message}", shown(name)));
+            }
             let Some((name, value)) = pair.filter(|(n, v)| is_name(n) && is_value(v)) else {
                 return Err(format!(
                     "expected `name=value`, but found `{}`",
@@ -215,12 +221,40 @@ pub(super) fn parse_margin(number: usize, line: &str) -> Result<u16, AssetError>
     })
 }
 
-/// The words of a line. Space inside a `"text"` parts none.
+/// Follows the texts and parentheses of a line, a character at a time.
+#[derive(Clone, Copy, Default)]
+struct Inside {
+    text: bool,
+    parentheses: usize,
+}
+
+impl Inside {
+    /// Goes past `c`. Returns `false` for a `)` that closes nothing.
+    fn pass(&mut self, c: char) -> bool {
+        match c {
+            '"' => self.text = !self.text,
+            '(' if !self.text => self.parentheses += 1,
+            ')' if !self.text => match self.parentheses.checked_sub(1) {
+                Some(left) => self.parentheses = left,
+                None => return false,
+            },
+            _ => {}
+        }
+        true
+    }
+
+    /// Whether everything is closed.
+    fn is_over(self) -> bool {
+        !self.text && self.parentheses == 0
+    }
+}
+
+/// The words of a line. Space inside a `"text"` or parentheses parts none.
 pub fn words(line: &str) -> Vec<&str> {
-    let mut quoted = false;
+    let mut inside = Inside::default();
     let words = line.split(move |c: char| {
-        quoted ^= c == '"';
-        c.is_whitespace() && !quoted
+        inside.pass(c);
+        c.is_whitespace() && inside.is_over()
     });
     words.filter(|word| !word.is_empty()).collect()
 }
@@ -230,12 +264,17 @@ fn is_name(word: &str) -> bool {
     word.starts_with(letter) && word.chars().all(|c| letter(c) || c.is_ascii_digit())
 }
 
-/// Whether a value is one word of a line, with every text in it closed.
+/// Whether a value is one word of a line, with everything in it closed.
 fn is_value(value: &str) -> bool {
-    let quotes = value.matches('"').count();
     let (content, comment) = super::split_comment(value);
     let whole = content == value && comment.is_empty() && words(value) == [value];
-    whole && quotes.is_multiple_of(2) && !value.chars().any(char::is_control)
+    whole && is_closed(value) && !value.chars().any(char::is_control)
+}
+
+/// Whether every text and parenthesis has its two halves.
+fn is_closed(value: &str) -> bool {
+    let mut inside = Inside::default();
+    value.chars().all(|c| inside.pass(c)) && inside.is_over()
 }
 
 /// A word as messages quote it.

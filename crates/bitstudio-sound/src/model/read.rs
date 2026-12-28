@@ -2,8 +2,9 @@
 
 use std::sync::Arc;
 
-use rivet_compiler::settings::{MANNER, PRIORITY, SPEED, VOLUME};
+use rivet_compiler::settings::{LAYER, MANNER, PRIORITY, SPEED, VOLUME};
 use rivet_compiler::{DEFAULT_INSTRUMENT, Files, SOUND_SPEED, Sounds, Source};
+use rivet_project::Kind as Project;
 use rivet_syntax::Span;
 use rivet_syntax::ast::{ExprKind, Group, SoundItem};
 
@@ -13,13 +14,15 @@ use super::values::{Value, Values, find, string};
 use super::{Book, Kind, Piece, Problems, Step, Track};
 
 impl Book {
-    /// Reads the songs, effects and instruments of `sources`. Mistakes
-    /// elsewhere in the program do not matter. The recordings come from `files`.
-    pub fn read(sources: &[Source], files: &dyn Files) -> Book {
+    /// Reads the songs, effects and instruments of the `sources` of a `project` of some
+    /// kind. Mistakes elsewhere in the program do not matter. The recordings come from
+    /// `files`.
+    pub fn read(project: Project, sources: &[Source], files: &dyn Files) -> Book {
         let keeper = Keeper::new(files);
-        let sounds = rivet_compiler::sounds(sources, &keeper);
-        let reader = Reader::new(sources, &sounds, &[]);
+        let sounds = rivet_compiler::sounds(project, sources, &keeper);
+        let reader = Reader::new(project, sources, &sounds, &[]);
         let mut book = Book {
+            project,
             sources: sources.into(),
             recordings: keeper.kept(),
             usage: sounds.usage,
@@ -31,7 +34,7 @@ impl Book {
             book.instruments.insert(source.name.clone(), found);
         }
         let own: Vec<Arc<Instrument>> = book.instruments.values().flatten().cloned().collect();
-        let reader = Reader::new(sources, &sounds, &own);
+        let reader = Reader::new(project, sources, &sounds, &own);
         for (source, file) in sources.iter().zip(&sounds.files) {
             let mut pieces = Vec::new();
             for item in &file.items {
@@ -50,6 +53,7 @@ impl Book {
 }
 
 pub(super) struct Reader<'a> {
+    project: Project,
     pub values: Values<'a>,
     sounds: &'a Sounds,
     /// The project's own instruments, once they are known.
@@ -57,8 +61,14 @@ pub(super) struct Reader<'a> {
 }
 
 impl<'a> Reader<'a> {
-    pub fn new(sources: &'a [Source], sounds: &'a Sounds, own: &'a [Arc<Instrument>]) -> Self {
+    pub fn new(
+        project: Project,
+        sources: &'a [Source],
+        sounds: &'a Sounds,
+        own: &'a [Arc<Instrument>],
+    ) -> Self {
         Reader {
+            project,
             values: Values {
                 texts: sources,
                 sounds,
@@ -123,6 +133,7 @@ impl<'a> Reader<'a> {
                 or(&MANNER[0], manner[0]),
                 or(&MANNER[1], manner[1]),
                 or(&MANNER[2], manner[2]),
+                or(&LAYER, LAYER.default),
             ],
             notes,
             steps,
@@ -142,7 +153,10 @@ impl<'a> Reader<'a> {
     pub fn problems(&self, group: &Group) -> Problems {
         let inside = (self.sounds.problems.iter())
             .filter(|(_, p)| p.at.span().is_some_and(|at| within(at, group.span)));
-        Problems(inside.map(|(t, p)| (*t, p.message.clone())).collect())
+        Problems {
+            project: self.project,
+            found: inside.map(|(t, p)| (*t, p.message.clone())).collect(),
+        }
     }
 
     /// The text of `group`, with its settings' literals in place of

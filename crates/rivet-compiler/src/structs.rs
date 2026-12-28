@@ -6,15 +6,13 @@ use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
 
 use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
+use crate::nearest::Wanted;
 use crate::parts::Parts;
 use crate::tables::Size;
 use crate::types::{NO_ENTITY, Type};
 
 /// Component masks have 32 bits, one of which means "alive".
 const MAX_COMPONENTS: usize = 31;
-
-/// The components that the prelude declares.
-const LIBRARY_COMPONENTS: usize = 4;
 
 /// A declared struct.
 pub struct StructInfo<'a> {
@@ -118,7 +116,7 @@ pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
 fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructInit) {
     let Some(Symbol::Struct(id)) = cx.symbol(&init.name.text) else {
         let message = format!("there is no struct `{}`", init.name.text);
-        let _ = cx.unknown::<()>(&init.name.text, init.name.span, message);
+        let _ = cx.unknown::<()>(&init.name.text, init.name.span, Wanted::Struct, message);
         return;
     };
     if let Some(ty) = &variable.ty
@@ -159,14 +157,16 @@ impl<'a> Context<'a> {
         let mut result = Ok(());
         for (index, (name, _)) in given.iter().enumerate() {
             let info = &self.structs[id];
+            let mut help = None;
             let message = if !info.fields.iter().any(|f| f.name == name.text) {
+                help = self.meant(&name.text, info.fields.iter().map(|f| f.name));
                 format!("`{}` has no field `{}`", info.name.text, name.text)
             } else if given[..index].iter().any(|(o, _)| o.text == name.text) {
                 format!("`{}` is given twice", name.text)
             } else {
                 continue;
             };
-            result = self.error(name.span, message);
+            result = self.error_maybe_help(name.span, message, help);
         }
         result
     }
@@ -185,7 +185,9 @@ impl<'a> Context<'a> {
     fn new_component(&mut self, id: usize, span: Span) -> Checked<usize> {
         let name = self.structs[id].name.text.as_str();
         if self.components.len() == MAX_COMPONENTS {
-            let own = MAX_COMPONENTS - LIBRARY_COMPONENTS;
+            let file = |known: &&ComponentInfo| self.structs[known.strct].name.span.file;
+            let is_own = |known: &&ComponentInfo| file(known) != crate::PRELUDE_FILE;
+            let own = self.components.iter().filter(is_own).count();
             let message = format!("a program has at most {own} components of its own");
             return self.error(span, message);
         }

@@ -17,6 +17,7 @@ rivet-compiler = { path = "crates/rivet-compiler" }
 rivet-assets = { path = "crates/rivet-assets" }
 rivet-sample = { path = "crates/rivet-sample" }
 rivet-fm = { path = "crates/rivet-fm" }
+rivet-record = { path = "crates/rivet-record" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }
@@ -65,6 +66,7 @@ naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
 pollster = "1"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 toml = "0.9"
 toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }

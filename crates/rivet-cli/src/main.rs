@@ -1,13 +1,13 @@
 //! The `rivet` command.
 
 mod args;
+mod check;
 mod sample;
+mod testing;
 
 use args::{Args, USAGE};
 use rivet_machine::SaveFile;
-use rivet_machine::headless::{self, Options, Screenshot};
 use rivet_machine::record::Recorder;
-use rivet_machine::script::Script;
 use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
 use std::error::Error;
 use std::path::Path;
@@ -15,13 +15,10 @@ use std::process::ExitCode;
 
 type Outcome<T = ()> = Result<T, Box<dyn Error>>;
 
-/// Ten seconds.
-const DEFAULT_FRAMES: u32 = 600;
-
 fn main() -> ExitCode {
     let run = || execute(&Args::parse(std::env::args().skip(1))?);
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(problem) => {
             eprintln!("{problem}");
             ExitCode::FAILURE
@@ -29,14 +26,14 @@ fn main() -> ExitCode {
     }
 }
 
-fn execute(args: &Args) -> Outcome {
-    match args.command.as_str() {
+fn execute(args: &Args) -> Outcome<ExitCode> {
+    let done = match args.command.as_str() {
         "new" => new(args),
-        "check" => check(&project(args)?),
+        "check" => return check::check(args),
         "build" => build(&project(args)?, args),
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
-        "test" => test(&project(args)?, args),
+        "test" => testing::test(&project(args)?, args),
         "sample" => sample::sample(args),
         "emit" => emit(&project(args)?, args),
         "help" | "--help" | "-h" => {
@@ -44,12 +41,17 @@ fn execute(args: &Args) -> Outcome {
             Ok(())
         }
         other => Err(format!("there is no command `{other}`; try `rivet help`").into()),
-    }
+    };
+    done.map(|()| ExitCode::SUCCESS)
 }
 
 fn project(args: &Args) -> Outcome<Project> {
-    let folder = args.folder.as_deref().unwrap_or(Path::new("."));
-    Project::open(folder).map_err(|p| p.to_string().into())
+    Project::open(folder(args)).map_err(|p| p.to_string().into())
+}
+
+/// The folder of the project: the current one unless another is given.
+fn folder(args: &Args) -> &Path {
+    args.folder.as_deref().unwrap_or(Path::new("."))
 }
 
 fn listed(problems: Vec<Problem>) -> Box<dyn Error> {
@@ -67,14 +69,6 @@ fn new(args: &Args) -> Outcome {
     let title = args.title.clone().or(name).unwrap_or("My game".into());
     template.create(folder, &title)?;
     println!("created {}", folder.display());
-    Ok(())
-}
-
-fn check(project: &Project) -> Outcome {
-    for &target in project.manifest.targets.list() {
-        project.check(target, &Unsaved::new()).map_err(listed)?;
-    }
-    println!("no problems");
     Ok(())
 }
 
@@ -173,31 +167,6 @@ fn run(project: &Project, args: &Args) -> Outcome {
             rivet_machine::window::run_window(machine, &title, scale, Some(saves))?;
         }
     }
-    Ok(())
-}
-
-fn test(project: &Project, args: &Args) -> Outcome {
-    let script = match &args.script {
-        Some(path) => Script::parse(&std::fs::read_to_string(path)?)
-            .map_err(|e| format!("{}: {e}", path.display()))?,
-        None => Script::default(),
-    };
-    let shots = args.shots.iter().cloned();
-    let options = Options {
-        frames: args.frames.unwrap_or(DEFAULT_FRAMES),
-        script,
-        screenshots: shots
-            .map(|(frame, path)| Screenshot { frame, path })
-            .collect(),
-        wav: args.wav.clone(),
-    };
-    let (target, game) = game(project, args)?;
-    let mut machine = game.machine()?;
-    let report = headless::run(machine.as_mut(), &options)?;
-    for line in report.log {
-        println!("{line}");
-    }
-    eprintln!("ran {} frames on {}", report.frames, target.title());
     Ok(())
 }
 

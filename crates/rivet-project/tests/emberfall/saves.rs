@@ -12,9 +12,8 @@ const MACHINES: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 /// A slot has two copies of this size, each with a head and then the data.
 pub const COPY: usize = 1360;
 pub const HEAD: usize = 8;
-/// What Emberfall saves. When this changes, `SAVE_VERSION` has to, too, unless what is new comes
-/// last and does without: see `record_options`.
-pub const DATA: usize = 324;
+/// What Emberfall saves.
+pub const DATA: usize = 285;
 
 /// The game with only this for an opening.
 fn opening(script: &str) -> String {
@@ -40,7 +39,7 @@ fn told(script: &str) -> Vec<i32> {
 fn everything_that_is_saved_comes_back() {
     let wanted = told("mix(7); tell_all();");
     let new = told("mix(0); tell_all();");
-    assert_eq!(wanted.len(), 437);
+    assert_eq!(wanted.len(), 434);
     let found = told(
         "mix(7); log(keep(1, 4) as i32); mix(0); log(recall(1) as i32); log(crystal as i32); tell_all();",
     );
@@ -48,11 +47,22 @@ fn everything_that_is_saved_comes_back() {
     assert_eq!(found[3..], wanted);
     // The two states differ in all but the flags that are not set in either.
     let same = wanted.iter().zip(&new).filter(|(a, b)| a == b).count();
-    assert_eq!(same, 200 - 68);
+    assert_eq!(same, 200 - 70);
     // Without a saved game nothing changes.
     let empty = told("mix(7); log(recall(0) as i32); tell_all();");
     assert_eq!(empty[0], 0);
     assert_eq!(empty[1..], wanted);
+}
+
+/// The list of slots reads what it shows, and changes nothing of the journey that is played.
+#[test]
+fn a_slot_tells_its_crystal_and_the_level_of_its_leader() {
+    let found = told(
+        "mix(7); keep(1, 4); hero.level[0] = 50; crystal = 2; log(is_used(1) as i32);
+        log(save.peek(crystal) as i32); log(save.peek(hero.level[0]) as i32);
+        log(crystal as i32); log(hero.level[0] as i32);",
+    );
+    assert_eq!(found, [1, 4, 7, 2, 50]);
 }
 
 /// Crystals do not heal: whoever fell before the party ran away stays down.
@@ -96,17 +106,6 @@ fn every_machine_saves_and_loads_the_same() {
     });
     assert_eq!(slots[0], slots[1], "the Mega Drive");
     assert_eq!(slots[0], slots[2], "the Super Nintendo");
-}
-
-#[test]
-fn whatever_can_be_worn_can_be_saved() {
-    let found = told(
-        "for item in Item {
-            if ITEM_KIND[item] == Kind::Weapon { log(weapon_of(item as u8) as i32 - item as i32); }
-            if ITEM_KIND[item] == Kind::Armor { log(armor_of(item as u8) as i32 - item as i32); }
-        }",
-    );
-    assert_eq!(found, [0; 16]);
 }
 
 /// Bytes that a save may be full of: all 0, all 1, and the ends of an `i16`, on both
@@ -176,15 +175,15 @@ fn a_party_of_nonsense_can_fight() {
     }
 }
 
-/// An older version of the game and a torn save are no journeys, and leave the others alone.
+/// One of a game that keeps something else and a torn save are no journeys, and leave the others alone.
 #[test]
 fn only_whole_journeys_of_this_version_are_offered() {
-    let script = "if save.found(0, SAVE_VERSION) {
+    let script = "if save.kept(0) {
             for slot in 0..SLOT_LINES { log(is_used(slot) as i32); log(recall(slot as u8) as i32); log(crystal as i32); }
             log(first_slot(true) as i32); log(first_slot(false) as i32);
         } else {
             mix(7); keep(0, 4); keep(2, 6);
-            save.begin(1, SAVE_VERSION - 1); record(); save.end();
+            save.begin(1, 0); save.long(1234); save.word(4); save.end();
         }
         wait(30000);";
     for target in MACHINES {

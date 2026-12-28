@@ -3,6 +3,7 @@
 //! boards. Each frame of such a one is a mesh too.
 
 use rivet_space::Shapes;
+use rivet_space::figure::Figure;
 
 use crate::Files;
 use crate::context::{Context, Symbol};
@@ -62,5 +63,16 @@ impl Meshes {
         let number = self.shapes.load(&|path| files.read(path), path);
         self.frames.resize(self.shapes.meshes.len(), 0);
         number
+    }
+
+    /// The figure in a file, and the numbers of the meshes of its parts.
+    pub fn load_figure(
+        &mut self,
+        files: &dyn Files,
+        path: &str,
+    ) -> Result<(Figure, Vec<Option<usize>>), String> {
+        let loaded = self.shapes.load_figure(&|path| files.read(path), path);
+        self.frames.resize(self.shapes.meshes.len(), 0);
+        loaded
     }
 }

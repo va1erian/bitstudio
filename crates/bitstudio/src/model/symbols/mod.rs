@@ -179,7 +179,7 @@ impl Search<'_> {
         match self.before(1) {
             "." => return self.member(),
             "::" => return self.declared(|d| d.member(self.before(2), self.word())),
-            "@" if self.word() == "place" => return topics::keyword("place"),
+            "@" if matches!(self.word(), "place" | "saved") => return topics::keyword(self.word()),
             // Nothing else names a system.
             "system" => return Some(self.here()),
             _ => {}
@@ -242,7 +242,8 @@ impl Search<'_> {
 
     fn binding(&self, index: usize) -> Option<scope::Binding> {
         let token = self.tokens[index];
-        let (file, _) = rivet_syntax::parse(0, self.text);
+        // The text may be one of the game or of its tests, which can have more.
+        let (file, _) = rivet_syntax::parse_tests(0, self.text);
         scope::local(&file, token.text, token.span.start)
     }
 

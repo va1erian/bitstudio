@@ -3,29 +3,31 @@
 use std::collections::{HashMap, HashSet};
 
 use rivet_assets::Map;
-use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::assets::Assets;
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
-use rivet_mir::{CmpOp, Expr, Func, FuncId, Kind, LocalId, Program, Stmt, TableId, Target, Ty};
+use rivet_mir::testing::Tests;
+use rivet_mir::{Func, FuncId, Kind, Program, TableId, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
-use crate::context::{Context, Pools, START, Symbol};
+use crate::constants::{prelude_constants, sampled_constants};
+use crate::context::{Context, Pools, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::letter_use::LetterUse;
 use crate::limits;
-use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
-use crate::parts::Parts;
+use crate::nearest::Guesses;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
-use crate::texts::{self, Texts};
+use crate::texts::Texts;
 use crate::trees::Trees;
 use crate::types::Type;
+use crate::unused::{self, Uses};
 use crate::{
-    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
-    space, things,
+    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, saved,
+    sound, space, testing, things, turns,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -43,54 +45,77 @@ pub fn table_entries(project: Kind, bytes: u32) -> usize {
     }
 }
 
+/// What a compile makes beside the program, where it is wanted.
+#[derive(Default)]
+pub struct Extras<'t> {
+    /// For a debugger.
+    pub table: Option<&'t mut DebugInfo>,
+    /// For a program with tests.
+    pub tests: Option<&'t mut Tests>,
+    /// What nothing uses.
+    pub unused: Option<&'t mut Vec<Diagnostic>>,
+}
+
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
 const MAX_FUNCS: usize = 8192;
 
-/// Lowers a program; with `table`, one for a debugger, whose table is filled in.
+/// Lowers a program; with `extras`, one for a debugger or with tests, and fills those in.
 pub fn lower(
     trees: &Trees,
     sources: &[Source],
     files: &dyn Files,
     options: &Options,
     problems: &mut Vec<Diagnostic>,
-    table: Option<&mut DebugInfo>,
+    extras: Extras<'_>,
 ) -> Program {
+    let (table, tests) = (extras.table, extras.tests);
+    let first_test = trees.first_test;
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
     let levels = things::read(trees, files);
     let mut cx = context(options, problems);
+    cx.testing = tests.is_some().then(|| testing::Testing::new(first_test));
+    testing::items(&mut cx, trees);
     collect::types(&mut cx, trees);
     let mut graphics = match options.target.kind() {
         Kind::Flat => assets::load(&mut cx, trees, files, options, LetterUse::of(sources)),
         Kind::Space => space::load(&mut cx, trees, files, options),
     };
     prelude_constants(&mut cx, options, &graphics, &levels);
-    match options.target.kind() {
-        Kind::Flat => sounds(&mut cx, sound_trees, files),
-        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
-    }
+    sounds(&mut cx, sound_trees, files);
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
+    if let Some(unused) = extras.unused {
+        *unused = unused::warnings(&cx, &trees[1..], sources);
+    }
     let Lowered {
         mut funcs,
         mut records,
     } = lowered;
     let step = FuncId(funcs.len() as u16);
-    funcs.push(frame(&cx, trees));
+    funcs.push(turns::frame(&cx, trees));
     funcs.push(things::maker(&cx));
-    funcs.push(main_loop(&cx, step));
-    records.extend([None, None, None]);
+    funcs.push(saved::all(&cx));
+    funcs.push(turns::main_loop(&cx, step));
+    records.extend([None, None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target.is_console() {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
     }
     graphics.assets.score = std::mem::take(&mut cx.score);
     let entry = FuncId((funcs.len() - 1) as u16);
+    let thread = tests
+        .is_some()
+        .then(|| testing::Thread::new(&cx, &mut funcs, step));
     check(&mut cx, &funcs, trees, step);
+    let roots = thread.map_or_else(Vec::new, |thread| {
+        thread.add(&mut funcs, trees, 1 + first_test)
+    });
+    records.resize_with(funcs.len(), || None);
     let at_blank = options.target.calls_at_blanks();
-    let at_blank = at_blank.then(|| prelude(&cx, "__sound_until"));
+    let at_blank = at_blank.then(|| turns::prelude(&cx, "__sound_until"));
     let mut program = Program {
         target: options.target,
         title: options.title.clone(),
@@ -107,123 +132,16 @@ pub fn lower(
         },
     };
     inline::forwarders(&mut program);
-    let numbers = prune::unused(&mut program);
+    let numbers = prune::unused(&mut program, &roots);
+    if let Some(tests) = tests {
+        *tests = testing::assemble(&cx, trees, sources, &lines, &roots, &numbers);
+    }
     match table {
         // A debugger wants each variable to keep a place of its own.
         Some(table) => *table = debug::assemble(&cx, trees, records, &numbers),
         None => program.funcs.iter_mut().for_each(copies::merge),
     }
     program
-}
-
-/// Declares the constants the prelude is written with.
-fn prelude_constants(
-    cx: &mut Context<'_>,
-    options: &Options,
-    graphics: &assets::Graphics,
-    levels: &[things::Level<'_>],
-) {
-    let most_things = things::most(levels);
-    let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
-    let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
-    let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
-    let has_tails = tails.iter().any(|&n| n > 0);
-    let tails = cx.table("__TAILS".into(), Ty::U8, tails);
-    let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
-    let (stages, at_first) = (taken.len() as u16, taken[0]);
-    let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
-    let mut inks = vec![0];
-    inks.extend(graphics.inks.iter().map(|&n| i32::from(n)));
-    let ink_count = inks.len() as u16;
-    let inks = cx.table("__INKS".into(), Ty::U8, inks);
-    // 2^24 / n from 512 on; the first would not fit an `i16`.
-    let reciprocals = (512..1024).map(|n| ((1 << 24) / n).min(0x7FFF)).collect();
-    let reciprocals = cx.table("__RECIPROCALS".into(), Ty::I16, reciprocals);
-    let (canvas_width, canvas_height) = cx.canvas.unwrap_or((0, 0));
-    let constants = [
-        (
-            "__ENTITIES",
-            Symbol::number(Type::U16, i32::from(options.entities)),
-        ),
-        ("__GROUP", Symbol::number(Type::U16, i32::from(GROUP))),
-        (
-            "__FONT",
-            Symbol::number(Type::Tile, i32::from(graphics.font)),
-        ),
-        (
-            "__TABLE_ENTRIES",
-            Symbol::number(Type::U16, spill::TABLE_ENTRIES as i32),
-        ),
-        (
-            "__FAR_TEXTS",
-            Symbol::number(Type::U16, i32::from(texts::FAR)),
-        ),
-        (
-            "__PLAYS_SCORES",
-            Symbol::number(Type::Bool, options.target.plays_scores().into()),
-        ),
-        (
-            "__CALLS_AT_BLANKS",
-            Symbol::number(Type::Bool, options.target.calls_at_blanks().into()),
-        ),
-        (
-            "__SHOWS_HALF",
-            Symbol::number(Type::Bool, (options.blanks() == 2).into()),
-        ),
-        // At least one, for the array that is as long.
-        (
-            "__LETTER_TILES",
-            Symbol::number(Type::U16, i32::from(cx.letter_tiles.max(1))),
-        ),
-        (
-            "__LETTERS",
-            Symbol::number(Type::Tile, i32::from(graphics.letters)),
-        ),
-        ("__LETTERS_TAKEN", Symbol::table(Type::U16, taken, stages)),
-        // A variable cannot begin as an element of a table.
-        (
-            "__LETTERS_TAKEN_AT_FIRST",
-            Symbol::number(Type::U16, at_first),
-        ),
-        ("__TAILS", Symbol::table(Type::U8, tails, LETTERS as u16)),
-        ("__HAS_TAILS", Symbol::number(Type::Bool, has_tails.into())),
-        ("__INKS", Symbol::table(Type::U8, inks, ink_count)),
-        ("__RECIPROCALS", Symbol::table(Type::I16, reciprocals, 512)),
-        (
-            "__CANVAS_WIDTH",
-            Symbol::number(Type::U16, canvas_width.into()),
-        ),
-        (
-            "__CANVAS_HEIGHT",
-            Symbol::number(Type::U16, canvas_height.into()),
-        ),
-        ("__WIDTHS", Symbol::table(Type::U8, widths, LETTERS as u16)),
-        (
-            "__THINGS",
-            Symbol::number(Type::Bool, (most_things > 0).into()),
-        ),
-        (
-            "__MOST_THINGS",
-            Symbol::number(Type::U16, most_things.max(1) as i32),
-        ),
-        (
-            "__LEVEL_COUNT",
-            Symbol::number(Type::U16, levels.len() as i32),
-        ),
-    ];
-    let tables = cx.pools.spill.split(cx);
-    let tables = tables.map(|(name, n)| (name, Symbol::number(Type::U16, n.into())));
-    for (name, symbol) in constants.into_iter().chain(tables) {
-        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
-    }
-}
-
-/// Tells the prelude whether effects that are samples have a voice of their own.
-fn sampled_constants(cx: &mut Context<'_>) {
-    let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
-    let symbol = Symbol::number(Type::Bool, apart.into());
-    let entry = (symbol, crate::PRELUDE_FILE);
-    cx.symbols.insert("__SAMPLES_APART", entry);
 }
 
 pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
@@ -256,6 +174,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         scripts: Vec::new(),
         kinds: Vec::new(),
         switches: Vec::new(),
+        figures: Default::default(),
         lacks_a_level: false,
         images: Vec::new(),
         globals: Vec::new(),
@@ -268,7 +187,11 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         crossed: HashMap::new(),
         problems,
         evaluating: 0,
+        guesses: Guesses::default(),
+        uses: Uses::default(),
+        saving: saved::Saving::default(),
         literals: HashMap::new(),
+        testing: None,
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
     // has two sides), silence, which is read like a track, no gradient, and a
@@ -313,102 +236,6 @@ pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn File
             SoundItem::Music(group) => sound::music(cx, group),
             SoundItem::Instrument(_) => {}
         }
-    }
-}
-
-/// The numbers of the functions `wanted` chooses, in source order.
-fn chosen(trees: &[File], wanted: fn(&Item) -> bool) -> Vec<Stmt> {
-    let items = trees
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter(|item| collect::is_function(item));
-    items
-        .enumerate()
-        .filter(|(_, item)| wanted(item))
-        .map(|(index, _)| Stmt::Call(None, FuncId(index as u16), Vec::new()))
-        .collect()
-}
-
-/// A new frame, the systems, and the drawing.
-fn frame(cx: &Context<'_>, trees: &[File]) -> Func {
-    let call = |name| Stmt::Call(None, prelude(cx, name), Vec::new());
-    let mut body = vec![call("__frame")];
-    body.extend(chosen(trees, |item| matches!(item, Item::System(..))));
-    body.push(call("__draw"));
-    plain(collect::STEP, Vec::new(), body)
-}
-
-/// The bodies of `on start`, then forever: a frame, and the scripts that wait.
-fn main_loop(cx: &Context<'_>, step: FuncId) -> Func {
-    let mut body = match cx.symbol(START) {
-        Some(start @ Symbol::Event(_)) => calls(cx, start),
-        _ => unreachable!("the prelude declares {START}"),
-    };
-    let scripts: Vec<Vec<Stmt>> = cx.scripts.iter().map(|&s| calls(cx, s)).collect();
-    let mut frame = vec![Stmt::Call(None, step, Vec::new())];
-    let mut locals = Vec::new();
-    if !scripts.is_empty() {
-        locals.push(Ty::U16);
-        frame.extend(run_scripts(cx, scripts, LocalId(0)));
-    }
-    body.push(Stmt::Loop {
-        cond: None,
-        body: frame,
-        step: Vec::new(),
-    });
-    plain("main", locals, body)
-}
-
-/// Runs the scripts that wait, one after the other.
-fn run_scripts(cx: &Context<'_>, scripts: Vec<Vec<Stmt>>, chosen: LocalId) -> [Stmt; 2] {
-    let global = |name: &str| match cx.symbol(name) {
-        Some(Symbol::Global(_, Parts::One(id), None)) => id,
-        _ => unreachable!("the prelude declares {name}"),
-    };
-    let is = |op, what: Expr, value: usize| {
-        let value = Expr::Const(value as i32, Ty::U16);
-        Expr::Compare(op, Ty::U16, what.into(), value.into())
-    };
-    let next = prelude(cx, "__next_script");
-    let mut body = vec![Stmt::Call(Some(chosen), next, Vec::new())];
-    body.extend(scripts.into_iter().enumerate().map(|(index, call)| {
-        let this = is(CmpOp::Eq, Expr::Local(chosen), index + 1);
-        Stmt::If(this, call, Vec::new())
-    }));
-    let all = Stmt::Loop {
-        cond: Some(is(CmpOp::Ne, Expr::Global(global("__waiting")), 0)),
-        body,
-        step: Vec::new(),
-    };
-    let done = Stmt::SetGlobal(global("__scripted"), Expr::Const(0, Ty::U8));
-    [all, done]
-}
-
-/// The calls that running a function or an event comes to.
-fn calls(cx: &Context<'_>, symbol: Symbol) -> Vec<Stmt> {
-    let call = |id: FuncId| Stmt::Call(None, id, Vec::new());
-    match symbol {
-        Symbol::Function(id) => vec![call(cx.functions[id].id)],
-        Symbol::Event(id) => cx.events[id].handlers.iter().copied().map(call).collect(),
-        _ => unreachable!("a script is a function or an event"),
-    }
-}
-
-/// The number of a function of the prelude.
-fn prelude(cx: &Context<'_>, name: &str) -> FuncId {
-    match cx.symbol(name) {
-        Some(Symbol::Function(id)) => cx.functions[id].id,
-        _ => unreachable!("the prelude declares {name}"),
-    }
-}
-
-fn plain(name: &str, locals: Vec<Ty>, body: Vec<Stmt>) -> Func {
-    Func {
-        name: name.into(),
-        params: 0,
-        locals,
-        ret: None,
-        body,
     }
 }
 
@@ -478,7 +305,7 @@ fn explain(funcs: &[Func], cycle: &[FuncId], step: FuncId) -> (FuncId, String, &
 fn span_of(item: &Item) -> Span {
     match item {
         Item::Function(function) => function.name.span,
-        Item::System(name, ..) | Item::Handler(name, ..) => name.span,
+        Item::System(name, ..) | Item::Handler(name, ..) | Item::Test(name, _) => name.span,
         _ => Span::default(),
     }
 }

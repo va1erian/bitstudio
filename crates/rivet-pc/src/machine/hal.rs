@@ -4,7 +4,6 @@ use rivet_mir::HalOp;
 use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
-use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
 use crate::space::Scene;
 use crate::video::{CHANNELS, Video};
@@ -93,7 +92,7 @@ impl State {
             }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
-                let voice = index_below(a, VOICES, "voice")?;
+                let voice = index_below(a, self.synth.voices(), "voice")?;
                 if d == 0 {
                     self.synth.release(voice);
                 } else {
@@ -102,9 +101,15 @@ impl State {
                 }
                 None
             }
+            H::Sides => {
+                let voice = index_below(a, self.synth.voices(), "voice")?;
+                self.synth.set_sides(voice, [b as u16, c as u16]);
+                None
+            }
             // The front end makes the program play its notes itself here.
             H::MapLine => return Err("this machine draws no maps by itself".into()),
             H::Effect | H::Song | H::Volume => return Err("this machine plays no scores".into()),
+            H::Card => return Err("this machine has no memory card".into()),
             H::Log => {
                 if self.log.len() == LOG_LIMIT {
                     self.log.pop_front();
@@ -212,6 +217,9 @@ impl State {
                 None
             }
             H::CanvasLeft => Some(self.video()?.canvas.left()),
+            H::TestTurn | H::TestValue | H::TestFail => {
+                return Err("only `rivet test` runs programs with tests".into());
+            }
             H::ReadSave => Some(self.saved.read(a as usize)),
             H::WriteSave => {
                 self.saved.write(a as usize, b as u8);

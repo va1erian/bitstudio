@@ -148,3 +148,24 @@ fn typing_goes_on_after_a_form_closes() {
     });
     assert!(state.tabs[0].1, "the editor has the keys again");
 }
+
+#[test]
+fn what_nothing_uses_is_a_warning_and_the_game_is_still_measured() {
+    let fixture = Fixture::new("warning");
+    let root = fixture.starter();
+    let main = root.join("src/main.rv");
+    std::fs::write(&main, "fn idle() { }\non start { }\n").unwrap();
+    let (image, state) = drive(
+        Theme::dark(),
+        fixture.config(Some(&root)),
+        move |d: &Driver| {
+            d.checked();
+            d.until("the sizes", |s| !s.memory.is_empty());
+        },
+    );
+    let [warning] = &state.problems[..] else {
+        panic!("{:?}", state.problems);
+    };
+    assert!(warning.starts_with("src/main.rv:1:4: warning: nothing uses"));
+    save(&image, "warning");
+}

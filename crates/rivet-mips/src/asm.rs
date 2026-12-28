@@ -82,6 +82,7 @@ impl Parser {
                     "text" => Section::Text,
                     "data" => Section::Data,
                     "bss" => Section::Bss,
+                    "start" => Section::Start,
                     other => return Err(format!("no section `{other}`")),
                 };
                 self.items.push(Item::Section(section));
@@ -159,6 +160,9 @@ impl Parser {
             ("lui", 2) => Inst::Lui(reg(0)?, self.value(operands[1])?),
             ("mfhi", 1) => Inst::Mfhi(reg(0)?),
             ("mflo", 1) => Inst::Mflo(reg(0)?),
+            ("mthi", 1) => Inst::Mthi(reg(0)?),
+            ("mtlo", 1) => Inst::Mtlo(reg(0)?),
+            ("rfe", 0) => Inst::Rfe,
             ("j", 1) => Inst::Jump(label(0)?),
             ("jal", 1) => Inst::Call(label(0)?),
             ("jr", 1) => Inst::JumpReg(reg(0)?),

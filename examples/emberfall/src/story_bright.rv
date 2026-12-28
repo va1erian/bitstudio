@@ -54,9 +54,6 @@ fn enter_glassroad() {
     aim("The Glass Road: north, to Brightholm.", Area::Brightholm);
 }
 
-fn glassroad_to_brightholm() { warp(Area::Brightholm, 19, 45, Dir::Up); }
-fn brightholm_to_glassroad() { warp(Area::GlassRoad, 15, 1, Dir::Down); }
-
 fn enter_brightholm() {
     if !is(Flag::BrightSeen) {
         set(Flag::BrightSeen);

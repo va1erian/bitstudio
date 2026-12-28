@@ -14,9 +14,9 @@ let mut journey: i16 = -1;
 
 let SLOT_LINES: i16 = 3;
 
-// Whether the slot has a journey of this version of the game.
+// Whether the slot has a journey that this version of the game can go on with.
 fn is_used(slot: i16) -> bool {
-    save.found(slot as u8, SAVE_VERSION)
+    save.kept(slot as u8)
 }
 
 // The first slot that has a journey, or has none; the first of all if there is no such.
@@ -40,19 +40,16 @@ fn pick_slot(y: i16, first: i16) -> i16 {
     slot
 }
 
-// Reads only what `record` has first, and changes nothing of the journey that is played.
+// Changes nothing of the journey that is played.
 fn draw_slot(slot: i16, y: i16) {
     tally(LEFT + 3, y, slot as i32 + 1, 1);
-    if !save.open(slot as u8, SAVE_VERSION) {
+    if !is_used(slot) {
         label(LEFT + 6, y, "Empty");
         return;
     }
-    let at = limited_crystal(save.byte(0));
-    let level = limited_level(save.word(1));
-    save.end();
-    label(LEFT + 6, y, CRYSTAL_NAMES[at]);
+    label(LEFT + 6, y, CRYSTAL_NAMES[save.peek(crystal)]);
     label(LEFT + 23, y, "Level");
-    tally(LEFT + 28, y, level as i32, 2);
+    tally(LEFT + 28, y, save.peek(hero.level[0]) as i32, 2);
 }
 
 // ---- At a crystal ----

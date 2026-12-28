@@ -9,8 +9,6 @@ SIO_CTRL = $104A
 SIO_BAUD = $104E
 I_STAT = $1070
 I_MASK = $1074
-LINES = $1110           ; timer 1, which counts lines
-LINES_MODE = $1114
 DMA_ON = $10F0
 DRAW_FROM = $10A0       ; channel 2, to the drawing chip
 DRAW_COUNT = $10A4
@@ -24,9 +22,14 @@ GP1 = $1814             ; read, it is GPUSTAT
 
 start:
     li      t0, IO
-    sw      zero, I_MASK(t0)        ; nothing here is for interrupts
+    sw      zero, I_MASK(t0)        ; nothing interrupts this
     li      sp, STACK
     la      gp, __gp
+    li      t1, $08080800           ; channels 2, 4 and 6
+    sw      t1, DMA_ON(t0)
+    jal     load_pictures
+    jal     load_recordings
+    ; What they have brought away lies where the variables begin.
     la      a0, __bss
     la      a1, __end
     beq     a0, a1, .cleared
@@ -36,6 +39,7 @@ start:
     bne     a0, a1, .clear
 .cleared:
     jal     start_meshes
+    jal     start_blanks
     jal     start_video
     jal     start_pads
     jal     game_entry

@@ -49,6 +49,7 @@ pub fn board(skin: Skin, frame: Frame) -> Result<space::Mesh, String> {
         point,
         place,
         color: WHITE,
+        normal: None,
     };
     let mesh = Mesh {
         textures: Vec::new(),
@@ -58,6 +59,7 @@ pub fn board(skin: Skin, frame: Frame) -> Result<space::Mesh, String> {
             texture: Some(0),
             line: 0,
         }],
+        smooth: None,
     };
     mesh.build(&[skin]).map_err(|problem| problem.message)
 }

@@ -183,6 +183,17 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    /// The variable that `target` is, and which element of it, for what is saved.
+    pub(super) fn kept_place(&mut self, target: &'a Expr) -> Checked<(GlobalId, Option<Mir>)> {
+        match self.place(target)?.slot {
+            Slot::Global(Parts::One(id)) => Ok((id, None)),
+            Slot::Element(Parts::One(id), index) => Ok((id, Some(index))),
+            _ => self
+                .cx
+                .error(target.span, "only a variable of the game is saved"),
+        }
+    }
+
     /// `place.x`, a number of a `vec`.
     fn part_place(&mut self, span: Span, whole: &'a Expr, field: &Name) -> Checked<Place> {
         let holds = matches!(
@@ -239,7 +250,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
             Some(Symbol::Unknown) => self.without_value(),
             Some(_) => self.cx.error(span, format!("`{name}` cannot change")),
-            None => self.cx.error(span, format!("there is no `{name}` here")),
+            None => self.not_here(span, name),
         }
     }
 
@@ -251,13 +262,14 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(Symbol::Const(_)) => {
                     return self.cx.error(value.span, format!("`{name}` is a constant"));
                 }
-                Some(Symbol::Unknown) => return self.without_value(),
                 _ => None,
             },
             ExprKind::Field(global, field) => self.instance_array(global, field),
             _ => None,
         };
         let Some((ty, id, len)) = array else {
+            // A name that is not there is the mistake, rather than what it would be.
+            self.expr(value, None)?;
             return self.cx.error(value.span, "this is not an array");
         };
         let index = self.array_index(index, len)?;
@@ -349,10 +361,12 @@ impl<'a> Lowerer<'_, 'a> {
                 let message = format!("`{global}.{0}` is an array; use an index", field.text);
                 self.cx.error(field.span, message)
             }
-            None => self.cx.error(
-                field.span,
-                format!("`{global}` has no field `{}`", field.text),
-            ),
+            None => {
+                let names = self.cx.instances[id].iter().map(|f| f.name);
+                let help = self.cx.meant(&field.text, names);
+                let message = format!("`{global}` has no field `{}`", field.text);
+                self.cx.error_maybe_help(field.span, message, help)
+            }
         }
     }
 
@@ -360,7 +374,10 @@ impl<'a> Lowerer<'_, 'a> {
         let info = &self.cx.components[id];
         let Some(found) = info.fields.iter().find(|f| f.name == field.text) else {
             let message = format!("`{}` has no field `{}`", info.name, field.text);
-            return self.cx.error(field.span, message);
+            let help = self
+                .cx
+                .meant(&field.text, info.fields.iter().map(|f| f.name));
+            return self.cx.error_maybe_help(field.span, message, help);
         };
         Ok(Place {
             slot: Slot::Element(found.global, entity),

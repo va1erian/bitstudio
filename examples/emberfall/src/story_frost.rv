@@ -3,22 +3,10 @@
 
 // ---- From one to the next ----
 
-fn pier_to_lake() { go_over(Area::Lake, 1, 0, 9, 13, Dir::Right); }
-
-fn lake_to_pier() { go_over(Area::FrozenPier, 30, 0, 10, 12, Dir::Left); }
-
-fn lake_to_watchtower() { go_over(Area::Watchtower, 1, 0, 22, 27, Dir::Right); }
-
-fn watchtower_to_lake() { go_over(Area::Lake, 38, 0, 23, 26, Dir::Left); }
-
-fn out_of_haven() { warp(Area::Lake, 13, 1, Dir::Down); }
-
 fn into_cellar() {
     play(DOOR);
     warp(Area::Cellar, 3, 5, Dir::Down);
 }
-
-fn out_of_cellar() { warp(Area::Watchtower, 22, 22, Dir::Down); }
 
 fn enter_frostmark() {
     if is(Flag::SeenFrostmark) { return; }

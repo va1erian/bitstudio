@@ -34,6 +34,8 @@ pub enum Item {
     System(Name, Option<Expr>, Block),
     /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
+    /// `test "what holds" { .. }`, in a file of tests only
+    Test(Name, Block),
 }
 
 /// The declarations of a sound file.
@@ -65,6 +67,19 @@ pub struct Variable {
     pub ty: Option<TypeRef>,
     /// Its value.
     pub value: Expr,
+    /// Whether a saved game keeps it.
+    pub saved: Option<Saved>,
+}
+
+/// `@saved(low..=high, since 2)` before a variable or a field: a saved game keeps it.
+#[derive(Clone, Debug)]
+pub struct Saved {
+    /// Where the word is.
+    pub span: Span,
+    /// The least and the most that it can be, when written.
+    pub range: Option<Box<(Expr, Expr)>>,
+    /// The number of the layout that was the first to have it, when written.
+    pub since: Option<Box<Expr>>,
 }
 
 /// A field of a struct.
@@ -76,6 +91,8 @@ pub struct Field {
     pub ty: TypeRef,
     /// Its default value.
     pub value: Option<Expr>,
+    /// Whether a saved game keeps it, where the struct is a variable.
+    pub saved: Option<Saved>,
 }
 
 /// A parameter.

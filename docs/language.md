@@ -94,6 +94,11 @@ the program can read and change. The type may be left out where the value settle
 it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
 a `Mode`. An array needs its type.
 
+A constant, a global variable, a function or a `let` inside of one that nothing uses gives a
+warning, in BitStudio and in [`rivet check`](guide/checking.md): a leftover, or a mistake.
+Things in maps and tests use names too, but what is only used by unused code is not used
+either. A name that begins with `_` gives none.
+
 A `struct` is a list of fields, each with a type and perhaps a default. A global
 whose value is one groups several variables under a name (`game.score`). The value
 gives the fields that are not to have their default, or 0 (`none` for an `Entity`):
@@ -128,6 +133,10 @@ fn worth() -> i32 {
   an array whose length is a number: write `row[item as i16]` if its position is meant.
 - In the program it is the array it would be without names, in the order of the enum: it takes
   no more ROM, work RAM or time.
+
+Everywhere else a name is written with its enum, as in `is(Flag::FlameBack)`. There is no shorter
+form such as `.FlameBack`, also where only one enum fits: it would be a second way to write the same thing, and
+the reader would have to look up `is`.
 
 | Of an enum | Is |
 |---|---|
@@ -200,7 +209,7 @@ error that names the line. A console checks nothing: it reads what was left ther
 zero, and with `none` reads or writes the wrong memory. Where an entity may not have the
 component, ask `e.has(Brick)` first. The names a query binds are not checked: after
 `remove` or `despawn` in its body they still read what was there. A program
-has at most 27 components of its own, and only the structs that entities use count.
+has at most 27 components of its own, 26 in a 3D project, and only the structs that entities use count.
 A component cannot have an array.
 
 **Queries** are loops. They visit the entities that have every named component,
@@ -591,7 +600,6 @@ targets = ["pc", "snes"]
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
-Sounds and saved games for them are planned.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -607,9 +615,10 @@ pictures a second. With a `rate` of 30, a PlayStation shows what every second ro
 out what the others draw. Drawing then has twice the time; the systems themselves do not. A game that needs more
 time than there is runs slower.
 
-Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
-What makes pictures and sounds is not: a 3D project has no playfields, sprites, stages, canvas,
-sounds or saved games, and says so where one is used. Its screen is 320x240 on both machines.
+Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
+both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
+What makes pictures is not: a 3D project has no playfields, sprites, stages or canvas,
+and says so where one is used. Its screen is 320x240 on both machines.
 
 | | |
 |---|---|
@@ -648,7 +657,8 @@ down.
 |---|---|
 | `Pos { at: vec }` | where an entity is |
 | `Turn { yaw: u16, pitch: u16, roll: u16 }` | how its model is turned: rolled, then pitched, then yawed |
-| `Model { mesh, tint, behind: fix }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are |
+| `Model { mesh, tint, behind: fix, size: vec }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are. `size` is how many times as large it is along each of its own axes, from 0.25 to 4 |
+| `Figure { figure, plays, tick: u16, still: bool, tint, size: vec }` | a [model in parts](#figures) that moves, standing on the `Pos` |
 | `Board { texture, frame: u8, size: fix, tint }` | a [flat picture](#textures-and-boards) that stands on the `Pos` and faces the camera |
 
 Whatever has a `Pos` and one of the others is drawn after the systems.
@@ -764,10 +774,87 @@ face top b:#ff8000 a #ffffff
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
 materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`), or its picture (`map_Kd`) with a
 path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
-files. Faces with more than four corners are cut, normals are worked out anew, and a texture may lie anywhere but not
-repeat on a face. There is no scale: export with one unit for each of the game's.
+files. Faces with more than four corners are cut, and a texture may lie anywhere but not
+repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
+[light is smooth](#light-on-round-things); all others are worked out anew. There is no scale: export with one unit for each of the game's.
 
-A program has at most 256 meshes, with each frame of a `texture` as one, and 256 pictures.
+A program has at most 1024 meshes, with each frame of a `texture` as one, and 256 pictures.
+
+#### Light on round things
+
+Each face has one brightness, for the way it looks. A line `smooth 60` in the file of a mesh spreads light over the
+edges where two faces turn by no more than 60 degrees, so that something round looks round; sharper edges stay as they are.
+The number goes from 0 to 180. An OBJ file brings this with it.
+
+A point on a sharp edge counts once for each side of it, also among the 1024 of a mesh. Faces with smooth light [take
+more](ps1-hardware.md#what-a-face-costs) of the list and of the time, like those with a colour for each corner.
+
+### Figures
+
+`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text:
+
+```text
+# Somebody who can stand, walk and fall.
+part body   models/body.mesh   0 0.9 0
+part head   models/head.mesh   0 0.6 0       on=body
+part arm    models/arm.mesh    0.25 0.45 0   on=body
+part hand   0 -0.5 0           on=arm
+
+move stand
+pose 60
+
+move walk
+pose 8  arm=0,30,0
+pose 8  arm=0,-30,0  body=0,0,0,0,0.05,0
+
+move fall once
+pose 6  body=0,-40,0
+pose 6  body=0,-90,0,0,-0.8,0  arm=off
+
+moves models/people.figure
+```
+
+- `part NAME FILE x y z` puts the middle of a mesh there, counted from the middle of the part that it is `on`, or from
+  the place of the figure. **A mesh turns about its middle**, so that of an arm is its shoulder. A part without a file is only a place, such as
+  a hand that holds something. A part is written after the one that it is on.
+- `move NAME` begins a movement. It starts again at its end, or stays there if it is only `once`. The first of the
+  file is the one that a figure begins with.
+- `pose TICKS` holds the parts for so many 60ths of a second, 1 to 255. `arm=yaw,pitch,roll` turns a part, and all that is on it, in
+  **degrees**, in the order of a `Turn`; three more numbers move it. `arm=off` leaves it out, with what is on it. All others are as they were
+  put. Nothing glides from one pose to the next: write as many as it should have. 15 in a second look like the games of the time.
+- `moves FILE` takes the movements of another figure that this one has none of the same name for, for the parts
+  with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
+- A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
+  the figure. A program has at most 255 names of movements, and as many of parts.
+
+```text
+let HERO = figure("models/hero.figure");
+
+on start {
+    spawn(Pos { }, Turn { }, Figure { figure: HERO }, Hero);
+}
+
+system walk {
+    for (figure: mut Figure, Hero) {
+        figure.plays = if pad.up { movement("walk") } else { movement("stand") };
+    }
+}
+```
+
+| | |
+|---|---|
+| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none does its first. A name that no figure has is a mistake |
+| `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
+| `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
+| `figure.still` | while it is true, the figure is held as it is |
+| `space.over(who)` | whether a movement that is `once` has come to its end |
+| `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
+
+- What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
+- A `movement` is a value: it can be in a component, an array or a constant.
+- A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
+  its parts would as models, whatever they are on.
+- Parts are meshes of their own, so their faces are sorted among each other. Let them end inside one another, and close both.
 
 ### Levels
 
@@ -849,7 +936,7 @@ They are as [in a map](#things-in-a-level), with an `@place` before the function
 }
 ```
 
-- `@place(life, MESH, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
+- `@place(life, MESH, yaw)`, `@place(life, FIGURE, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
 - Things come and go by themselves around `camera.at`; there is no `things.look`. When the camera jumps, as into a new
   level, all that is near is there at once. While it walks, 8 things are looked at in each frame, so that one of
   512 may be a second late.
@@ -1019,8 +1106,18 @@ thing drone 456 184 reach=40
 thing drone 900 120 always
 ```
 
-A value is what a constant can be: a number, `Item::Key`, the name of a script. A life
-after the place goes before the one of the declaration.
+A value is what a constant can be: a number, `Item::Key`, the name of a script. A `script`
+can also be a call with such values, of a function that gives nothing or of an event. So one function is
+enough for all doors, and where a door leads is written at the door:
+
+```text
+thing way 160 128 to=warp(Area::Village, 21, 31, Dir::Up) wide=2
+```
+
+Things with the same call share one script. Space is allowed between the parentheses and in a `"text"`.
+In code the name of a function is all that a `script` can be: `let DOORS: [script; 2]` takes no calls.
+
+A life after the place goes before the one of the declaration.
 
 | | |
 |---|---|
@@ -1052,59 +1149,101 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 
 ## Saved games
 
-`save` keeps numbers for the next time the game is played: in the battery memory of a
-cartridge, in a file on a PC, in the browser's storage on a web page. There are three
-slots, and `save.slots` is that number.
+What has `@saved` before it is kept for the next time the game is played: in the battery memory
+of a cartridge, on the memory card of a PlayStation, in a file on a PC, in the browser's storage on a
+web page. There are three slots, and `save.slots` is that number.
 
 ```rust
-let VERSION: u8 = 1;
-let mut gold: i32 = 0;
-let mut keys: [bool; 8] = [false; 8];
+let MOST_GOLD: i32 = 999999;
 
-// Writes the game or reads it, whichever was begun.
-fn record() {
-    gold = save.long(gold);
-    for i in 0..keys.len() { keys[i] = save.flag(keys[i]); }
+struct Party {
+    @saved(1..=3) size: i16 = 1,
+    @saved(0..=MOST_GOLD) gold: i32,
+    // This is not saved.
+    resting: bool,
 }
+let mut party = Party {};
+@saved let mut keys: [bool; 8] = [false; 8];
 
-fn keep(slot: u8) -> bool {
-    save.begin(slot, VERSION);
-    record();
-    save.end()
-}
+fn keep(slot: u8) -> bool { save.keep(slot) }
 
-fn recall(slot: u8) -> bool {
-    if !save.open(slot, VERSION) { return false; }
-    record();
-    true
+fn show(slot: u8) {
+    if save.kept(slot) { front.number(0, 0, save.peek(party.gold), 6); }
 }
 ```
 
 | Call | Does |
 |---|---|
-| `save.found(slot, version)` | whether a slot has an undamaged saved game of this version |
+| `save.keep(slot)` | saves all that is marked, reads it back, and tells whether the game is saved |
+| `save.load(slot)` | brings it all back; `false`, and nothing changes, if there is no such game |
+| `save.kept(slot)` | whether a slot has an undamaged game that this program can load |
+| `save.peek(value)` | what a marked value is in the game that `save.kept` found last, without loading it |
+
+- A number, an `enum` or a `bool` can be marked, and arrays of them. Other values are numbers that
+  mean something else in the next version of the program, so save a name or a number that says which
+  it is.
+- `@saved` stands before a `let mut`, or before a field of a `struct` that is a variable. Each variable
+  with that struct is saved. Entities are not: copy what matters of them into variables first.
+- `@saved(low..=high)` is the range of a number. A checksum finds damage, but not a file that someone
+  made on purpose. So a value from outside is brought into its range, and one that the game itself has
+  outside is saved in it. Without a range it is that of the type. An `enum` is always one of its names.
+- What the ranges cannot say comes after loading: `if hp > most_hp { hp = most_hp; }`.
+- A slot takes up to 1348 bytes, or 1268 in a 3D project, and more is an error. A number whose range has at most 256 values
+  needs one byte, with at most 65536 it needs two, and otherwise four. Eight flags share a byte.
+
+There is no version to raise. A saved game begins with a mark that the compiler makes of the names,
+types, lengths and ranges of all that is saved, and of the names of each `enum` in it. If one of them
+changes, older games count as none, instead of being read wrong. These changes are safe: moving a
+declaration, another value at the start, and a wider range that begins at the same number and needs
+as many bytes.
+
+To keep older games when something is added, say that it came later:
+
+```rust
+@saved(0..=99) let mut lives: i16 = 3;
+@saved(0..=10, since 2) let mut loudness: i16 = 8;
+```
+
+What has `since 2` comes after all that has not. Older games are loaded, and leave the new values as they
+are. The next time it is `since 3`. For a new name in an `enum` there is no such way, as the names after
+it would change; begin another `enum`.
+
+What was saved before stays until the new game is whole, also when the power fails.
+
+### Saving by hand
+
+What is not a variable can be written value by value:
+
+| Call | Does |
+|---|---|
 | `save.begin(slot, version)` | starts writing to a slot |
 | `save.open(slot, version)` | starts reading; `false`, with nothing to read, if there is no such game |
 | `save.flag(b)`, `save.byte(n)`, `save.word(n)`, `save.long(n)` | store a `bool`, `u8`, `i16` or `i32`, and give it back; when reading, they give the stored one |
 | `save.end()` | finishes writing, reads it all back, and tells whether the game is saved |
+| `save.found(slot, version)` | whether a slot has an undamaged game of this version |
 
-Slots and versions are `u8`. The version is yours: raise it when what you save changes, and
-older games count as none. A slot takes up to 1352 bytes: a `bool` and a `u8` need
-one, an `i16` two, an `i32` four. With more, or a slot that does not exist, `save.end()` is
-`false`. What was saved before stays until `save.end()` succeeds, also when the power fails.
-
-An enum is stored as its number: `worn = Item.at(save.byte(worn as u8), Item::Nothing);`. New
-names go to its end, or older games mean others.
-
-When there is nothing to read, or nothing left, the calls give back the value they
-got. A checksum finds damage, but not a file that someone made on purpose, so limit
-numbers that you use as an index.
+Here the version is yours, a `u8` from 1 on: raise it when what you save changes. Nothing is brought into
+a range, so limit numbers that you use as an index. With nothing left to read, the calls give
+back the value they got. A slot takes 1352 bytes, or 1272 in a 3D project; with more, or a slot that does not
+exist, `save.end()` is `false`.
 
 A console stands still while it saves: about 3 frames for 150 bytes, 17 for a full slot.
-`save.found` and `save.open` read the slot to check it, which takes a part of that.
+`save.kept` and `save.load` read the slot to check it, which takes a part of that.
+
+**A memory card** in the first port of a PlayStation holds the saves of a game in one of its 15
+blocks, whatever the slots have in them. The console's own menu shows the block with the title of the
+game, up to 32 letters, and with the first of them as its picture. The title is also how the
+game finds the block again, so with another one it begins anew. A card can be missing, full,
+never formatted, or not the one from before. Every `save.keep`, `save.load` and `save.kept` looks which
+card is there now, and so do `save.begin`, `save.open` and `save.found`. Without one that has room, `save.keep` and
+`save.end()` are `false` and there are no saved games. So a game should tell its player when saving fails, and
+let them try again. Nothing on a card that belongs to others is changed, and nothing at all before the first
+game is saved on a card that has none of it. It takes a frame to save 200 bytes, 7 at most for a full slot, and up to
+3 more the first time.
 
 A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
-On a PC the file ends in `.sav`. `rivet test` starts without saved games each time.
+On a PC the file ends in `.sav`. What you play of a PlayStation in BitStudio keeps its whole card in one,
+which other emulators can read. `rivet test` starts without saved games each time.
 [Saving a game](cookbook/saving.md) is a whole program.
 
 ## Sound
@@ -1126,7 +1265,7 @@ music THEME {
 ```
 
 Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
-to four tracks and `stop_music()` ends it. The names are shared with the whole program,
+to four tracks, or eight in a 3D project, and `stop_music()` ends it. The names are shared with the whole program,
 so none can be used twice, and the values of a sound's settings may be constant
 expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
 have names of their own.
@@ -1160,7 +1299,7 @@ which makes no difference to how a program sounds. Each track loops on its own. 
 The last three are the instrument's own unless the track says otherwise.
 
 A `sound` also has a `priority`, 0 to 3, which is 1 if left out. Two effects can sound at
-once, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
+once, or eight in a 3D project, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
 share one voice, and those with only recordings have the other). A new effect takes a
 voice that is free. If none is, it replaces the one with the lowest priority that is not
 above its own; of two alike, the one that the last effect did not take. If all are above
@@ -1176,6 +1315,38 @@ These instruments come with the language:
 
 Notes go up to G#8; higher ones sound as that one. A Mega Drive has one noise
 generator, which follows the loudest voice that asks for `hat`, `crash` or `noise`. On the Super Nintendo all noise has the pitch that was set last.
+
+### Sounds in space
+
+In a 3D project an effect can be somewhere. The camera hears it: louder the closer it is, and on
+the side where it is.
+
+| | |
+|---|---|
+| `space.play(HIT, at, reach)` | plays an effect at a place |
+| `space.play_from(HUM, who, reach)` | plays one that goes where somebody with a `Pos` does; without them, it stays where they were last |
+| `set_layer_volume(layer, volume)` | how loud the tracks with this `layer` are, 0 to 15, beside the volume of the music |
+
+At the distance `reach`, a `fix` in units, an effect is silent, and halfway there it is a quarter as
+loud (12 dB less). It is placed anew in each frame, so it wanders as the camera turns. One that is beyond
+its reach goes on in silence and holds its voice, like any other. `play` is as loud everywhere.
+
+**Layers** are songs that change without a break. A `track` of a song in a 3D project can have a `layer`,
+0 to 3, which is 0 if left out:
+
+```snd
+music CAVE {
+    speed: 8,
+    track { instrument: choir, volume: 9, notes: "A3 - - - | F3 - - -" }
+    track { layer: 1, instrument: tom, volume: 12, notes: "A2 . A2 A2 | . A2 . A2" }
+}
+```
+
+`set_layer_volume(1, 0)` silences the drums, which go on unheard, and with 15 they are back at the right
+beat. All layers are at 15 at first, and keep their volume from song to song. To fade one, change it by a
+step every few frames.
+
+### The editor and the machines
 
 In BitStudio, the **Sound** face of a `.snd` file (F6) shows all of this as a piano roll
 and dials, plays it on each machine, and writes the same text: see
@@ -1233,6 +1404,10 @@ none. There can be 64 of them, and the more there are, the shorter they get: a n
 then steady sooner. They are sent when the console is turned on, which takes about a
 second if they fill it, so a program with many instruments starts later there.
 
+A PlayStation has 512 KiB for the recordings of a program, and those of FM instruments and of
+its noise, 16 KiB, are among them. They are part of the program as well, and are made like those of the Super
+Nintendo: with more instruments than fit, all get shorter.
+
 The language's own are written the same way, in
 [instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
 
@@ -1261,6 +1436,7 @@ The compiler converts a recording for each machine:
 - **PC**: it is played as it is.
 - **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
   the 64 KiB, their rate is lowered, so short ones sound better.
+- **PlayStation**: the same, at up to 44 kHz and in 512 KiB.
 - **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
   that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Two sound at a
   time, one of which is a drum: an instrument that all notes of the program strike at the
@@ -1288,3 +1464,43 @@ On the PC and the Super Nintendo, instruments with the same recording and `root`
 `random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
 (256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
+
+## Tests
+
+Tests are in the `.rv` files of the project's folder `tests`, and `rivet test` runs them, on the PC only.
+The [guide](guide/testing.md) shows how they are used. No build reads these files.
+
+```rust test
+let PRICES: [i16; 3] = [2, 5, 12];
+
+test "whatever comes later costs more" {
+    for i in 1..PRICES.len() { expect(PRICES[i] > PRICES[i - 1]); }
+}
+```
+
+`test "name" { .. }` declares a test, and no two have the same name. The files can also have
+functions, structs, enums, constants and variables, which share the names of the game. They cannot have what
+would change it: systems, `on`, events, `@place` and assets.
+
+A test runs beside the game, and the game goes on only while the test waits. It begins
+before the first frame and instead of `on start`, in a new game. These words mean something in the files
+of tests alone, also in their functions, and hide functions of the game with the same name there:
+
+| | |
+|---|---|
+| `expect(condition)` | ends the test if it does not hold. A comparison is shown with both values; the parts of `a && b` are checked one by one |
+| `press(a)` | holds a button for one frame and releases it for one |
+| `hold(up, a)` | holds buttons until they are released |
+| `mash(a)` | presses buttons in every other frame until they are released |
+| `release(up, a)` | releases what is held or mashed |
+| `wait(n)` | lets `n` frames of the game pass |
+| `start()` | runs the bodies of the game's `on start` |
+
+The buttons are those of [`pad`](#input), by name, and of the second pad as `pad2.a`.
+
+A test may call any function of the game. In one that waits, frames pass as they do for a script, and the
+test goes on after it. For the systems `script.running` is true meanwhile. `run(greet)` queues a script
+as it does in the game.
+
+A test fails if an `expect` does, if the game or the test stops with an error, if either runs
+50 million instructions in one frame, or after 36000 frames.

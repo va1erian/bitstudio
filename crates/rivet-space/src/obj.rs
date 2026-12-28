@@ -1,9 +1,10 @@
 //! Reading meshes that other programs wrote, as Wavefront OBJ files.
 //!
 //! Of the format, this knows points (`v`), with a colour behind them as Blender writes it,
-//! places on textures (`vt`), faces (`f`), and materials (`mtllib`, `usemtl`). Everything
-//! else is for other uses and passed over: a face looks to where its corners go around, so
-//! that normals (`vn`) say nothing new. All objects and groups of a file become one mesh.
+//! places on textures (`vt`), normals (`vn`), faces (`f`), and materials (`mtllib`, `usemtl`).
+//! Everything else is for other uses and passed over. A face looks to where its corners go
+//! around, so that normals only count if those of its corners differ: then light is smooth
+//! on it. All objects and groups of a file become one mesh.
 //!
 //! The format has `z` coming towards the viewer and corners that go counterclockwise. Here
 //! both are the other way around, as in a `.mesh` file.
@@ -14,7 +15,8 @@ use std::collections::HashMap;
 
 use rivet_mir::space::{MAX_FACES, MAX_POINTS};
 
-use crate::text::{Read, WHITE, length};
+use crate::build::scaled;
+use crate::text::{Read, WHITE, length, number};
 use crate::{Corner, Error, Face, Mesh, Point, Texture};
 
 pub use material::Material;
@@ -34,6 +36,8 @@ pub struct Obj {
     points: Vec<ObjPoint>,
     /// `u` to the right and `v` up, 1 being a whole texture.
     places: Vec<[f64; 2]>,
+    /// Where corners look, with 4096 for a length of 1. Some files have a few without a length.
+    normals: Vec<Option<[i16; 3]>>,
     /// The materials that faces are made of.
     materials: Vec<Library>,
     faces: Vec<ObjFace>,
@@ -56,10 +60,17 @@ struct ObjPoint {
 
 #[derive(Clone, Debug, PartialEq)]
 struct ObjFace {
-    /// The numbers of a point and, perhaps, of a place on a texture.
-    corners: Vec<(usize, Option<usize>)>,
+    corners: Vec<ObjCorner>,
     material: Option<usize>,
     line: usize,
+}
+
+/// The numbers of a point and, perhaps, of a place on a texture and of a normal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ObjCorner {
+    point: usize,
+    place: Option<usize>,
+    normal: Option<usize>,
 }
 
 impl Obj {
@@ -82,6 +93,7 @@ impl Obj {
         match word {
             "v" => self.points.push(point(rest)?),
             "vt" => self.places.push(place(rest)?),
+            "vn" => self.normals.push(normal(rest)?),
             "f" => self.face(line, rest)?,
             "mtllib" => self.libraries.push(named()),
             "usemtl" => self.materials.push(named()),
@@ -95,9 +107,15 @@ impl Obj {
             let mut numbers = word.split('/');
             let point = numbers.next().unwrap_or_default();
             let point = index(point, self.points.len(), "point")?;
-            let place = numbers.next().filter(|place| !place.is_empty());
-            let place = place.map(|place| index(place, self.places.len(), "place"));
-            Ok((point, place.transpose()?))
+            let mut other = |len: usize, what: &str| {
+                let number = numbers.next().filter(|number| !number.is_empty());
+                number.map(|number| index(number, len, what)).transpose()
+            };
+            Ok(ObjCorner {
+                point,
+                place: other(self.places.len(), "place")?,
+                normal: other(self.normals.len(), "normal")?,
+            })
         };
         let mut corners: Vec<_> = words(rest).map(corner).collect::<Read<_>>()?;
         if corners.len() < 3 {
@@ -161,7 +179,7 @@ impl Obj {
 
     /// Where the corners of a face lie on a texture, in pixels from the upper left.
     fn on_texture(&self, face: &ObjFace, size: [u16; 2]) -> Read<Vec<[u16; 2]>> {
-        let place = |(_, place): &(usize, Option<usize>)| place.map(|place| self.places[place]);
+        let place = |corner: &ObjCorner| corner.place.map(|place| self.places[place]);
         let places: Option<Vec<[f64; 2]>> = face.corners.iter().map(place).collect();
         let places = places.ok_or("a corner of the face has no place on the texture")?;
         let mut pixels = vec![[0; 2]; places.len()];
@@ -204,13 +222,14 @@ impl Builder {
             None => vec![[0; 2]; face.corners.len()],
         };
         let mut corners: Vec<Corner> = Vec::with_capacity(face.corners.len());
-        for ((point, _), place) in face.corners.iter().zip(places) {
-            let ObjPoint { at, color: own } = obj.points[*point];
+        for (corner, place) in face.corners.iter().zip(places) {
+            let ObjPoint { at, color: own } = obj.points[corner.point];
             corners.push(Corner {
                 point: self.point(at)?,
                 place,
                 // The colour of a material is not that of its texture as well.
                 color: own.unwrap_or(if skin.is_some() { WHITE } else { color }),
+                normal: corner.normal.and_then(|normal| obj.normals[normal]),
             });
         }
         // Points that are nearly the same are the same by now.
@@ -312,6 +331,15 @@ fn point(text: &str) -> Read<ObjPoint> {
         at: [x, y, -z],
         color,
     })
+}
+
+/// Where a corner looks, unless that is nowhere.
+fn normal(text: &str) -> Read<Option<[i16; 3]>> {
+    let numbers: Vec<f64> = words(text).map(number).collect::<Read<_>>()?;
+    let [x, y, z] = numbers[..] else {
+        return Err("a normal is written `vn 0 1 0`".into());
+    };
+    Ok(scaled([x, y, -z]))
 }
 
 fn place(text: &str) -> Read<[f64; 2]> {

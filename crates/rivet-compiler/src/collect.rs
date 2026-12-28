@@ -6,6 +6,8 @@ use rivet_syntax::ast::{File, Item, Name, Param};
 
 use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
 use crate::declared;
+use crate::nearest::Wanted;
+use crate::saved;
 use crate::structs::{self, StructInfo};
 use crate::things;
 use crate::types::Type;
@@ -91,6 +93,14 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     });
     let make = Symbol::Function(cx.functions.len() - 1);
     cx.symbols.insert(things::MAKE, (make, crate::PRELUDE_FILE));
+    // And the one that saves or loads what is marked, which comes after that.
+    cx.functions.push(FunctionInfo {
+        params: Vec::new(),
+        ret: Type::Unit,
+        id: FuncId(next.wrapping_add(2)),
+    });
+    let all = Symbol::Function(cx.functions.len() - 1);
+    cx.symbols.insert(saved::ALL, (all, crate::PRELUDE_FILE));
     handlers(cx, files);
     system_names(cx, files);
     // Only now, so that a value that wrongly calls a function finds it.
@@ -100,9 +110,10 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         if let Item::Let(variable) = item
             && variable.mutable
         {
-            structs::variable(cx, variable);
+            cx.using(&variable.name, |cx| structs::variable(cx, variable));
         }
     }
+    saved::declare(cx, files);
     // Unused constants are checked too.
     for id in 0..cx.constants.len() {
         let _ = cx.constant(id);
@@ -194,7 +205,7 @@ fn system_names(cx: &mut Context<'_>, files: &[File]) {
 pub fn is_function(item: &Item) -> bool {
     match item {
         Item::Function(function) => function.body.is_some(),
-        Item::System(..) | Item::Handler(..) => true,
+        Item::System(..) | Item::Handler(..) | Item::Test(..) => true,
         _ => false,
     }
 }
@@ -226,7 +237,7 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             }
             _ => {
                 let message = format!("there is no event `{}`", event.text);
-                let _ = cx.error::<()>(event.span, message);
+                let _ = cx.unknown::<()>(&event.text, event.span, Wanted::Event, message);
                 continue;
             }
         };

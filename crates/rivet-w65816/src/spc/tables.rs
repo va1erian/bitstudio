@@ -1,6 +1,8 @@
 //! The tables the driver reads, made at build time.
 
-use crate::samples::{UNCHANGED, Zone};
+use rivet_record::{Envelope as _, UNCHANGED};
+
+use crate::samples::{Envelope, Zone};
 
 /// Voice volume per level, about 2 dB apart, as a DSP `VOL` value.
 const VOLUMES: [u8; 16] = [0, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 64, 80];
@@ -67,7 +69,7 @@ pub(super) fn zone(zone: &Zone, highest: u16, sample: u8) -> [u8; ZONE_BYTES] {
         }
         // Noise plays over any sample. Its GAIN: fall in 2 ms.
         None => {
-            let [adsr1, adsr2] = crate::samples::Envelope::HELD.registers();
+            let [adsr1, adsr2] = Envelope::HELD.registers();
             [adsr1, adsr2, 0x9F, 0, 0, 0, low, high, 16]
         }
     }

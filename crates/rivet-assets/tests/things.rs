@@ -13,7 +13,7 @@ margin 48
 thing drone 100 40 reach=24 dir=Dir::Up
 thing sign 8 8 always what=\"Go # on\"  # read it
 
-thing robot 0 127
+thing robot 0 127 to=warp(Area::Lake,  2, \"a ) b\") wide=2
 # The end.
 ";
 
@@ -29,7 +29,9 @@ fn a_level_is_written_as_it_was_read() {
     assert_eq!(drone.spec.value("dir"), Some("Dir::Up"));
     assert_eq!(sign.spec.life, Some(Life::Always));
     assert_eq!(sign.spec.value("what"), Some("\"Go # on\""));
-    assert!(robot.spec.values.is_empty());
+    let to = "warp(Area::Lake,  2, \"a ) b\")";
+    assert_eq!(robot.spec.value("to"), Some(to));
+    assert_eq!(robot.spec.value("wide"), Some("2"));
     // Its comment is about this one alone.
     assert_ne!(sign.copy(), *sign);
     assert_eq!(sign.copy().to_string(), sign.to_string());
@@ -51,9 +53,14 @@ fn what_a_line_cannot_hold_is_refused() {
     assert_eq!((thing.x, thing.y), (0, 16384));
     assert!(thing.spec.set_value("to", Some(" Area::Cave ")));
     assert!(thing.spec.set_value("says", Some("\"a b\"")));
-    for value in ["a b", "\"open", "1 # 2", "#", "a\nb"] {
+    for value in [
+        "a b", "\"open", "1 # 2", "#", "a\nb", "go(", "go)", "go (1)",
+    ] {
         assert!(!thing.spec.set_value("to", Some(value)), "{value:?}");
     }
+    assert!(thing.spec.set_value("by", Some("go(1,  (2), \")\")")));
+    assert_eq!(thing.spec.value("by"), Some("go(1,  (2), \")\")"));
+    assert!(thing.spec.set_value("by", None));
     assert_eq!(
         thing.to_string(),
         "thing door 0 16384 to=Area::Cave says=\"a b\""
@@ -72,7 +79,10 @@ fn mistakes_have_a_line() {
         ("thing drone 0 99999", "0 to 16384"),
         ("thing drone 0 0 reach", "expected `name=value`"),
         ("thing drone 0 0 reach=", "expected `name=value`"),
-        ("thing drone 0 0 a=\"b", "expected `name=value`"),
+        ("thing drone 0 0 a=\"b", "`a`: a `\"`, `(` or `)`"),
+        ("thing drone 0 0 to=go(1, 2 a=1", "`to`: a `\"`, `(` or `)`"),
+        ("thing drone 0 0 to=go(1))", "`to`: a `\"`, `(` or `)`"),
+        ("thing drone 0 0 to=go (1)", "expected `name=value`"),
         ("thing drone 0 0 a=1 a=2", "there twice"),
         ("margin 257", "0 to 256"),
         ("margin 1\nmargin 1", "there twice"),

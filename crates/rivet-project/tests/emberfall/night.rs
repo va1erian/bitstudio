@@ -184,7 +184,7 @@ fn each_of_them_can_be_saved_alone() {
     let saved = |alone: i32, crystal: i32, flags: &str| {
         in_the_night(&format!(
             "set(Flag::FiresOut); set(Flag::CameHome); {flags} alone = {alone}; crystal = {crystal};
-            keep(1, {crystal}); alone = -1; crystal = 0; flags[Flag::FiresOut as i16] = false;
+            keep(1, {crystal}); alone = -1; crystal = 0; flags[Flag::FiresOut] = false;
             recall(1); go_on();"
         ))
     };

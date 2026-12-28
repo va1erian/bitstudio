@@ -13,7 +13,7 @@ fn sockets() -> i16 { if is_lender(0) { Keeper.len() } else { POOL_MOST } }
 struct Embers {
     pool: i16 = 1,
     // With what the next fight begins: one ember, less what is owed.
-    next: i16 = 1,
+    @saved(POOL_LEAST..=1) next: i16 = 1,
     // Whether somebody's guard has caught one in this round.
     caught: bool,
     // Who passes their light on, or -1, and whether anybody has in this round.

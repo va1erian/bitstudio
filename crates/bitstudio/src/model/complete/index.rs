@@ -183,16 +183,18 @@ impl Index {
                 let kind = if function.body.is_some() { Call } else { Other };
                 self.global(&function.name, signature(function), kind);
             }
-            Item::System(..) | Item::Handler(..) => {}
+            Item::System(..) | Item::Handler(..) | Item::Test(..) => {}
         }
     }
 }
 
 /// The types whose values are files or are made of some.
-const ASSETS: [&str; 7] = ["image", "tiles", "map", "stage", "mesh", "texture", "level"];
+const ASSETS: [&str; 8] = [
+    "image", "tiles", "map", "stage", "mesh", "texture", "figure", "level",
+];
 
 /// The asset that the value of a `let` declares: `image`, `tiles`, `map`, `stage`,
-/// `mesh`, `texture` or `level`.
+/// `mesh`, `texture`, `figure` or `level`.
 fn asset(variable: &Variable) -> Option<&str> {
     match &variable.value.kind {
         ExprKind::Call(name, _) if !variable.mutable => {

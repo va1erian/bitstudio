@@ -3,29 +3,10 @@
 
 // ---- From one to the next ----
 
-// Where the party comes out of the city, the cave and the mountains.
+// Where the party comes out of the city.
 fn out_of_village() { warp(Area::GateRoad, 11, 9, Dir::Down); }
 
-fn out_of_cave() { warp(Area::EastRoad, 26, 12, Dir::Down); }
-
-fn out_of_mountains() { warp(Area::GateRoad, 29, 1, Dir::Down); }
-
-// Whoever leaves beside the road arrives beside it, as far as the next area has room there.
-fn gate_road_to_bridge() { go_over(Area::TollBridge, 1, -4, 8, 12, Dir::Right); }
-
-fn bridge_to_gate_road() { go_over(Area::GateRoad, 38, 4, 12, 19, Dir::Left); }
-
-fn bridge_to_east_road() { go_over(Area::EastRoad, 1, 6, 15, 19, Dir::Right); }
-
-fn east_road_to_bridge() { go_over(Area::TollBridge, 34, -6, 8, 12, Dir::Left); }
-
-fn east_road_to_shrine() { go_down(Area::OldShrine, 1, -14, 5, 12, Dir::Down); }
-
 fn enter_old_shrine() { set(Flag::SeenOldShrine); }
-
-fn shrine_to_east_road() { go_down(Area::EastRoad, 30, 14, 21, 25, Dir::Up); }
-
-fn landing_to_gate_road() { go_down(Area::GateRoad, 30, 2, 16, 20, Dir::Up); }
 
 // The tide comes and goes between two visits.
 let mut low_water: bool = true;
@@ -35,7 +16,8 @@ fn gate_road_to_landing() {
     go_down(if low_water { Area::LandingLow } else { Area::Landing }, 1, -2, 14, 17, Dir::Down);
 }
 
-// To the west or the east: the row changes by `shift`, and ends up between two others.
+// To the west or the east. Whoever leaves beside the road arrives beside it, as far as there
+// is room: the row changes by `shift`, and ends up between two others.
 fn go_over(area: Area, x: i16, shift: i16, first: i16, last: i16, dir: Dir) {
     warp(area, x, (leader[At].row + shift).clamp(first, last), dir);
 }

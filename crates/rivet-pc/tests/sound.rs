@@ -4,8 +4,10 @@ mod common;
 
 use common::*;
 use rivet_machine::Machine;
+use rivet_mir::assets::{Assets, Glyphs, LETTERS};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
-use rivet_mir::{HalOp, Stmt, Ty};
+use rivet_mir::space::Space;
+use rivet_mir::{HalOp, Stmt, Target, Ty};
 
 /// One operator alone, held: a sine.
 const SINE: i32 = 0;
@@ -75,7 +77,7 @@ fn voice(number: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
     hal(HalOp::Voice, &[number, instrument, pitch, volume])
 }
 
-/// The left channel of `frames` frames. Each element of `script` runs at the
+/// The channel of `frames` frames, which is the same on both sides. Each element of `script` runs at the
 /// start of one frame.
 fn play(script: Vec<Vec<Stmt>>, frames: usize) -> Vec<f32> {
     let mut body = Vec::new();
@@ -288,5 +290,61 @@ fn high_notes_have_no_false_tones() {
         let own = near.fold(0.0, f64::max).powi(2) / 2.0;
         let rest = 1.0 - own / f64::from(rms(samples)).powi(2);
         assert!(rest < 0.001, "note {note}: {rest:.5} is false");
+    }
+}
+
+/// Both sides of what a 3D program plays with these calls, a second later.
+fn sides(calls: Vec<Stmt>) -> [f64; 2] {
+    let mut program = once(&[Ty::U16], [calls, vec![end_frame()]].concat());
+    program.target = Target::Pc3d;
+    program.assets = Assets {
+        instruments: instruments(),
+        space: Space {
+            glyphs: Glyphs {
+                pictures: vec![0; LETTERS * 32],
+                palette: vec![0; 16],
+            },
+            blanks: 1,
+            ..Space::default()
+        },
+        ..Assets::default()
+    };
+    let mut vm = machine(&program);
+    let mut audio = Vec::new();
+    for _ in 0..60 {
+        step(&mut vm);
+        vm.take_audio(&mut audio);
+    }
+    [0, 1].map(|side| {
+        let samples: Vec<f32> = audio[8000..].iter().map(|s| s[side]).collect();
+        part(&samples, 440.0)
+    })
+}
+
+#[test]
+fn a_3d_program_has_sixteen_voices_with_two_sides() {
+    let place = |number: i32, left: i32, right: i32| hal(HalOp::Sides, &[number, left, right]);
+    let sixth = 1.0 / 6.0;
+    for number in [0, 15] {
+        let note = || voice(number, SINE, A4, 15);
+        for (calls, wanted) in [
+            (vec![note()], [sixth; 2]),
+            (vec![place(number, 128, 0), note()], [sixth / 2.0, 0.0]),
+            // More than all is all.
+            (vec![note(), place(number, 64, 999)], [sixth / 4.0, sixth]),
+        ] {
+            for (level, wanted) in sides(calls).into_iter().zip(wanted) {
+                assert!((level - wanted).abs() < 0.006, "{level} for {wanted}");
+            }
+        }
+    }
+}
+
+#[test]
+fn many_loud_voices_are_cut_off_and_do_not_wrap() {
+    let calls = (0..16).map(|number| voice(number, LOUD, A4, 15)).collect();
+    // A sine that is cut off becomes a square.
+    for level in sides(calls) {
+        assert!((1.1..1.3).contains(&level), "{level}");
     }
 }

@@ -24,6 +24,8 @@ pub struct Sprite {
 pub enum Shape {
     /// The mesh in a file.
     Mesh(String),
+    /// The model in parts in a file.
+    Figure(String),
     /// A picture that faces the camera.
     Board {
         /// Its path in the project.
@@ -38,7 +40,7 @@ pub enum Shape {
 pub struct Look {
     /// The mesh or the picture.
     pub shape: Shape,
-    /// How far a mesh is turned, 65536 being a full turn, or which frame a picture shows.
+    /// How far a mesh or a figure is turned, 65536 being a full turn, or which frame a picture shows.
     pub number: u32,
     /// How high a picture is, in units.
     pub high: f64,
@@ -49,7 +51,7 @@ pub struct Look {
 pub(super) enum Asset {
     /// `image("path", width, height)`
     Image { path: String, size: (u32, u32) },
-    /// `mesh("path")` or `texture("path", ..)`
+    /// `mesh("path")`, `figure("path")` or `texture("path", ..)`
     Shape(Shape),
     /// `level("path")`
     Level(String),
@@ -158,6 +160,7 @@ impl Catalog {
             },
             ("level", []) => Asset::Level(path),
             ("mesh", []) => Asset::Shape(Shape::Mesh(path)),
+            ("figure", []) => Asset::Shape(Shape::Figure(path)),
             ("texture", []) => Asset::Shape(Shape::Board { path, size: None }),
             ("texture", [width, height]) => Asset::Shape(Shape::Board {
                 path,

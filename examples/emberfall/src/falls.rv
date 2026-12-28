@@ -1,0 +1,100 @@
+// Falling water, which moves: four pictures of it in turn, from tools/emberfall_art/pour.py.
+// The river out of the arch of the toll bridge is drawn over whoever walks behind it. The
+// falls down the cliffs are part of the ground, and their foam below stays as it is painted.
+
+let BRIDGE_FALL = tiles("gfx/bridge_fall.png");
+let CLIFF_FALL = tiles("gfx/cliff_fall.png");
+let NIGHT_CLIFF_FALL = tiles("gfx/night_cliff_fall.png");
+
+// The falls down the cliffs, four tiles wide: where they begin in the tiles of their map, and
+// how high they are. Two are in the mountains, and one is beside the East Road.
+let CLIFF_FALLS: i16 = 3;
+let CLIFF_AREA: [Area; 3] = [Area::Mountains, Area::Mountains, Area::EastRoad];
+let CLIFF_COLUMN: [i16; 3] = [6, 6, 24];
+let CLIFF_ROW: [i16; 3] = [34, 46, 0];
+let CLIFF_HIGH: [i16; 3] = [4, 4, 17];
+
+// The first tile of the map that the water covers, and the tiles of one picture.
+let FALL_COLUMN: i16 = 33;
+let FALL_ROW: i16 = 27;
+let FALL_WIDE: i16 = 6;
+let FALL_HIGH: i16 = 9;
+let FALL_PICTURES: u16 = 4;
+
+// Whether this is the toll bridge. Every top that is drawn asks, so it is worked out once.
+let mut bridge_here: bool = false;
+// The picture of the bridge's water that is shown. An area is drawn with the first, so that a
+// scene looks the same whenever it is drawn.
+let mut bridge_picture: i16 = 0;
+
+fn look_for_water() {
+    bridge_here = here == Area::TollBridge;
+    bridge_picture = 0;
+}
+
+// The tile of `BRIDGE_FALL` in a tile of the area, or -1.
+fn fall_at(x: i16, y: i16) -> i16 {
+    let across = x - FALL_COLUMN;
+    let down = y - FALL_ROW;
+    if across < 0 || across >= FALL_WIDE || down < 0 || down >= FALL_HIGH { return -1; }
+    (bridge_picture * FALL_HIGH + down) * FALL_WIDE + across
+}
+
+// Puts the water in a tile that has some, unless the dark is over it, and says whether the
+// tile has some. Whatever draws a top at the bridge asks this.
+fn show_water(x: i16, y: i16) -> bool {
+    let water = fall_at(x, y);
+    if water < 0 { return false; }
+    if !(dark_here.on && darkened(x, y)) { front.put(x, y, BRIDGE_FALL.at(water).over()); }
+    true
+}
+
+// The water of a row or column that has just been drawn without it.
+fn pour_strip(x: i16, y: i16, across: bool, count: i16) {
+    for i in 0..count {
+        if across { show_water(x + i, y); } else { show_water(x, y + i); }
+    }
+}
+
+fn water_picture() -> i16 { (screen.ticks >> 3 & FALL_PICTURES - 1) as i16 }
+
+// A column of tiles in each frame, as all at once would make walking late. While a script
+// runs the water stands still: it may have a window over it, or show a scene.
+system pour if view == View::Explore && !script.running {
+    let turn = (screen.ticks & 7) as i16;
+    if bridge_here {
+        if turn == 0 { bridge_picture = water_picture(); }
+        if turn < FALL_WIDE { pour_bridge(FALL_COLUMN + turn); }
+    } else if turn >= 4 && (here == Area::Mountains || here == Area::EastRoad) {
+        pour_cliffs(turn - 4);
+    }
+}
+
+fn pour_bridge(x: i16) {
+    for y in FALL_ROW..FALL_ROW + FALL_HIGH {
+        if is_in_playfield(x, y) { show_water(x, y); }
+    }
+}
+
+// One column of each fall down a cliff. It goes over the ground as that is painted, so that
+// drawing the area costs nothing more, and new ground at the edge moves a moment later. The
+// two upper rows of a fall are its edge, and below them two rows repeat.
+fn pour_cliffs(across: i16) {
+    let picture = water_picture() * 4;
+    for i in 0..CLIFF_FALLS {
+        let x = CLIFF_COLUMN[i] + across;
+        if here != CLIFF_AREA[i] || x < camera.column - 1 || x > camera.column + WIDE { continue; }
+        let top = CLIFF_ROW[i];
+        for y in top.max(camera.row - 1)..(top + CLIFF_HIGH[i]).min(camera.row + 29) {
+            let down = y - top;
+            let row = if down < 2 { down } else { 2 + (down & 1) };
+            let at = (picture + row) * 4 + across;
+            back.put(x, y, if moonlit { NIGHT_CLIFF_FALL.at(at) } else { CLIFF_FALL.at(at) });
+        }
+    }
+}
+
+// Only tiles that the playfield holds for the camera may be put, as others would wrap onto them.
+fn is_in_playfield(x: i16, y: i16) -> bool {
+    x >= camera.column - 1 && x <= camera.column + WIDE + 1 && y >= camera.row - 1 && y <= camera.row + 29
+}

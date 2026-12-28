@@ -1,0 +1,67 @@
+// The small debts: how they are made and paid, and that a trial that fails leads on.
+
+test "the captain lends forty gold" {
+    strong_party();
+    enter_area(Area::Village, 21, 8, Dir::Up);
+    press(a);
+    expect(script.running);
+    say_yes();
+    expect(is(Flag::MetCaptain) && owes(Debt::FortyGold));
+    expect(party.gold == 70);
+}
+
+test "small debts are made and paid" {
+    strong_party();
+    mash(a);
+    greta_and_the_apple();
+    expect(owes(Debt::Apple) && party.gold == 30);
+    greta_and_the_apple();
+    expect(has_paid(Debt::Apple) && party.gold == 28);
+
+    owe(Debt::Soup);
+    expect(olaf_and_the_soup());
+    expect(!olaf_and_the_soup());
+    hermit_gets_soup();
+    expect(has_paid(Debt::Soup));
+
+    painter();
+    expect(owes(Debt::Painter));
+    set(Flag::FlameBack);
+    painter();
+    expect(has_paid(Debt::Painter) && party.gold == 88);
+}
+
+test "a won trial finds the book and the flag" {
+    party_of_two(18);
+    mash(a);
+    fish_and_flag();
+    expect(is(Flag::FishRead) && bag[Item::Bomb] == 1);
+}
+
+test "a lost trial goes on without them" {
+    party_of_two(3);
+    mash(a);
+    fish_and_flag();
+    expect(is(Flag::FishGuessed) && bag[Item::Bomb] == 0);
+}
+
+fn fish_and_flag() {
+    per_and_the_fish();
+    look_up_the_fish();
+    per_and_the_fish();
+    expect(has_paid(Debt::Fish));
+    odo_and_the_flag();
+    expect(has_paid(Debt::Flag));
+}
+
+test "the lesson leaves the party as it was" {
+    strong_party();
+    hero.hp[0] = 9;
+    hero.mp[1] = 3;
+    bag[Item::Herb] = 2;
+    embers.next = -2;
+    mash(a);
+    lesson();
+    expect(hero.hp[0] == 9 && hero.mp[1] == 3 && hero.xp[0] == 0);
+    expect(bag[Item::Herb] == 2 && party.gold == 30 && embers.next == -2);
+}

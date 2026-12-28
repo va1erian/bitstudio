@@ -1,4 +1,5 @@
-//! What the file of a 3D program has besides code: letters, textures and meshes.
+//! What the file of a 3D program has besides code: letters, textures, meshes and
+//! instruments.
 
 use rivet_mir::assets::{Assets, Glyphs, LETTERS};
 use rivet_mir::space::{Corner, Face, Mesh, Space, Texture};
@@ -11,7 +12,8 @@ use super::validate::TILE_BYTES;
 const NO_TEXTURE: u16 = u16::MAX;
 
 impl Writer {
-    pub(super) fn space(&mut self, space: &Space) {
+    pub(super) fn space(&mut self, assets: &Assets) {
+        let space = &assets.space;
         self.bytes(&space.glyphs.pictures);
         self.list(&space.glyphs.palette, |w, &c| w.u16(c));
         self.list(&space.textures, |w, texture| {
@@ -22,8 +24,10 @@ impl Writer {
         });
         self.list(&space.meshes, |w, mesh| {
             w.list(&mesh.points, |w, &point| w.vector(point));
+            w.list(&mesh.normals, |w, &normal| w.vector(normal));
             w.list(&mesh.faces, Writer::face);
         });
+        self.list(&assets.instruments, Writer::instrument);
     }
 
     fn vector(&mut self, vector: [i16; 3]) {
@@ -52,11 +56,12 @@ impl Reader<'_> {
                 palette: self.list(2, Reader::u16)?,
             },
             textures: self.list(12, Reader::texture)?,
-            meshes: self.list(8, Reader::mesh)?,
+            meshes: self.list(12, Reader::mesh)?,
             blanks: 1,
         };
         Ok(Assets {
             space,
+            instruments: self.list(1, Reader::instrument)?,
             ..Assets::default()
         })
     }
@@ -73,6 +78,7 @@ impl Reader<'_> {
     fn mesh(&mut self) -> Result<Mesh> {
         Ok(Mesh {
             points: self.list(6, Reader::vector)?,
+            normals: self.list(6, Reader::vector)?,
             faces: self.list(12, Reader::face)?,
         })
     }

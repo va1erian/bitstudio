@@ -1,6 +1,6 @@
 //! Rivet projects: a folder with a `rivet.toml`, the sources in `src` (code in
 //! `.rv` files, sounds in `.snd` files), and whatever pictures and maps they
-//! name.
+//! name. A folder `tests` can have tests of the game, which its builds leave out.
 //!
 //! ```no_run
 //! use rivet_project::{Project, Target};
@@ -15,23 +15,25 @@ mod manifest;
 mod problem;
 mod targets;
 mod template;
+mod testing;
 mod web;
 
 use rivet_compiler::{Files, Options, Source, is_sound_file};
 use rivet_mir::Program;
 use rivet_pc::debug::DebugImage;
-use rivet_syntax::Diagnostic;
+use rivet_syntax::{Diagnostic, LineIndex};
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
-pub use problem::{Place, Problem};
+pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
+pub use testing::{TESTS, run_tests};
 pub use web::{WEB_PLAYER, export_page};
 
 /// The name of the manifest.
@@ -64,8 +66,13 @@ impl Project {
         let file = root.join(MANIFEST);
         let text = std::fs::read_to_string(&file)
             .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
-        let manifest =
-            Manifest::parse(&text).map_err(|e| Problem::general(format!("{MANIFEST}: {e}")))?;
+        let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
+            Some(bytes) => Problem {
+                place: Some(Place::new(MANIFEST, &text, &LineIndex::new(&text), bytes)),
+                ..Problem::general(mistake.message)
+            },
+            None => Problem::general(format!("{MANIFEST}: {}", mistake.message)),
+        })?;
         Ok(Project {
             root: root.to_owned(),
             manifest,
@@ -121,13 +128,24 @@ impl Project {
         unsaved: &Unsaved,
         compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
     ) -> Result<T, Vec<Problem>> {
+        let sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        self.compiled_from(&sources, target, unsaved, compile)
+    }
+
+    /// The same with `sources`, which may be more than those of the game.
+    fn compiled_from<T>(
+        &self,
+        sources: &[Source],
+        target: Target,
+        unsaved: &Unsaved,
+        compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
+    ) -> Result<T, Vec<Problem>> {
         let targets = &self.manifest.targets;
         if !targets.list().contains(&target) {
             let machine = target.title();
             let message = format!("{MANIFEST}: the project is not for the {machine}");
             return Err(vec![Problem::general(message)]);
         }
-        let sources = self.sources(unsaved).map_err(|p| vec![p])?;
         let options = Options {
             target,
             title: self.manifest.title.clone(),
@@ -136,12 +154,8 @@ impl Project {
             canvas: self.manifest.canvas.clone(),
             rate: self.manifest.rate,
         };
-        compile(&sources, &self.files(unsaved), &options).map_err(|problems| {
-            let problems = problems.into_iter();
-            problems
-                .map(|p| Problem::from_diagnostic(p, &sources))
-                .collect()
-        })
+        compile(sources, &self.files(unsaved), &options)
+            .map_err(|problems| Problem::placed(problems, sources))
     }
 
     /// Builds what is on disk for `target`, in memory.
@@ -189,6 +203,11 @@ impl Project {
         if names.iter().all(|name| is_sound_file(name)) {
             return Err(Problem::general("there is no `.rv` file in `src`"));
         }
+        self.read(names, unsaved)
+    }
+
+    /// The text of the files with these names, as sources.
+    fn read(&self, names: Vec<String>, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
         let read = |name: String| {
             let bytes = match unsaved.get(&name) {
                 Some(bytes) => bytes.clone(),

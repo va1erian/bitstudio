@@ -6,7 +6,7 @@ let LOUDEST: i16 = 10;
 // The quietest that is heard is 18 dB below the loudest: anything less is lost beside the effects.
 let QUIETEST: i16 = 6;
 
-struct Loudness { music: i16 = 8, effects: i16 = 10 }
+struct Loudness { @saved(0..=LOUDEST) music: i16 = 8, @saved(0..=LOUDEST) effects: i16 = 10 }
 let mut loudness = Loudness {};
 
 // What the machine is told: 2 dB for each step, and 15 for the loudest.
@@ -15,12 +15,6 @@ fn as_volume(step: i16) -> u8 { if step == 0 { 0 } else { (step - 1 + QUIETEST) 
 fn set_volumes() {
     set_music_volume(as_volume(loudness.music));
     set_effect_volume(as_volume(loudness.effects));
-}
-
-// Saves written before there were options end earlier, and leave this as it is.
-fn record_options() {
-    loudness.music = save.byte(loudness.music as u8).min(LOUDEST as u8) as i16;
-    loudness.effects = save.byte(loudness.effects as u8).min(LOUDEST as u8) as i16;
 }
 
 // ---- In the menu ----

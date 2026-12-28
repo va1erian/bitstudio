@@ -61,7 +61,7 @@ let ITEM_PRICE: [i16; Item] = [
 ];
 
 // How many of each the party carries, besides what the heroes wear.
-let mut bag: [u8; Item] = [Herb: 2, _: 0];
+@saved(0..=MOST) let mut bag: [u8; Item] = [Herb: 2, _: 0];
 
 // What an item or a spell is used on, by whom, and whether in a fight.
 struct Act {

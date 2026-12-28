@@ -39,9 +39,12 @@ pub struct CheckResult {
 pub fn run(request: &CheckRequest) -> CheckResult {
     let outcome = guarded(|| {
         let project = Project::open(&request.root).map_err(|p| vec![p])?;
-        project.check(request.target, &request.unsaved).map(drop)
+        project.check(request.target, &request.unsaved)?;
+        // A mistake of the tests does not keep the game from being built: `rivet test` tells
+        // of it. What is not used is only known without one.
+        Ok(project.warnings(&request.unsaved).unwrap_or_default())
     });
-    let mut problems = outcome.err().unwrap_or_default();
+    let mut problems = outcome.unwrap_or_else(|errors| errors);
     let index = guarded(|| Ok(index(request))).unwrap_or_else(|failed| {
         problems.extend(failed);
         Index::default()
@@ -64,7 +67,8 @@ pub fn run(request: &CheckRequest) -> CheckResult {
 fn book(request: &CheckRequest) -> Result<Book, Problem> {
     let project = Project::open(&request.root)?;
     let sources = project.sources(&request.unsaved)?;
-    Ok(Book::read(&sources, &project.files(&request.unsaved)))
+    let kind = project.manifest.targets.kind();
+    Ok(Book::read(kind, &sources, &project.files(&request.unsaved)))
 }
 
 /// The names declared by the sources, as they are in the editors.
@@ -117,5 +121,10 @@ mod tests {
         assert_eq!((place.file.as_str(), place.line), ("src/main.rv", 1));
         let result = run(&request(2, "on start { }"));
         assert!(result.problems.is_empty(), "{:?}", result.problems);
+        let result = run(&request(3, "fn idle() { } on start { }"));
+        let [warning] = &result.problems[..] else {
+            panic!("{:?}", result.problems);
+        };
+        assert!(!warning.is_error() && warning.message.contains("`idle`"));
     }
 }

@@ -74,8 +74,10 @@ fn function<'a>(
                 .as_ref()
                 .map_or(Type::Unit, |ty| scalar_or_never(cx, &ty.name));
             let params: Vec<_> = function.params.iter().map(|p| &p.name).zip(types).collect();
-            let lowerer = lowerer(cx, lines, ret, recorder.as_mut());
-            let func = lowerer.function(&function.name.text, &params, None, body);
+            let func = cx.using(&function.name, |cx| {
+                let lowerer = lowerer(cx, lines, ret, recorder.as_mut());
+                lowerer.function(&function.name.text, &params, None, body)
+            });
             (func, &function.name, FuncKind::Function)
         }
         Item::Handler(event, names, body) => {
@@ -93,6 +95,11 @@ fn function<'a>(
             let lowerer = lowerer(cx, lines, Type::Unit, recorder.as_mut());
             let func = lowerer.function(&name.text, &[], condition.as_ref(), body);
             (func, name, FuncKind::System)
+        }
+        Item::Test(name, body) => {
+            let lowerer = lowerer(cx, lines, Type::Unit, recorder.as_mut());
+            let func = lowerer.function(&name.text, &[], None, body);
+            (func, name, FuncKind::Function)
         }
         _ => unreachable!("not a function"),
     };

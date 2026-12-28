@@ -20,7 +20,9 @@ has no sound yet.
 | [Gradients, bars, waves, the canvas](effects.md) | skies, water, solids in space |
 | [Instruments, songs, effects](sound.md) | music written as text or drawn as notes |
 | [Saved games](../language.md#saved-games) | going on another day |
+| [Checking](checking.md) | finding mistakes before the game runs, also for programs |
 | [The debugger](debugging.md) | finding out why a game does the wrong thing |
+| [Tests](testing.md) | knowing that a game still does what it did |
 | [One source, three machines](machines.md) | releasing real ROMs and a PC program |
 
 ## Three kinds of pages

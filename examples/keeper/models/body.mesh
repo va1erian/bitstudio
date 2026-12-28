@@ -1,0 +1,57 @@
+smooth 70
+point p0 0.045 0.560 0.069
+point p1 0.090 0.560 0.000
+point p2 0.045 0.560 -0.069
+point p3 -0.045 0.560 -0.069
+point p4 -0.090 0.560 -0.000
+point p5 -0.045 0.560 0.069
+point p6 0.110 0.500 0.104
+point p7 0.220 0.500 0.000
+point p8 0.110 0.500 -0.104
+point p9 -0.110 0.500 -0.104
+point p10 -0.220 0.500 -0.000
+point p11 -0.110 0.500 0.104
+point p12 0.085 0.200 0.104
+point p13 0.170 0.200 0.000
+point p14 0.085 0.200 -0.104
+point p15 -0.085 0.200 -0.104
+point p16 -0.170 0.200 -0.000
+point p17 -0.085 0.200 0.104
+point p18 0.120 -0.140 0.156
+point p19 0.240 -0.140 0.000
+point p20 0.120 -0.140 -0.156
+point p21 -0.120 -0.140 -0.156
+point p22 -0.240 -0.140 -0.000
+point p23 -0.120 -0.140 0.156
+face p1 p7 p6 p0 #4a6a8c
+face p2 p8 p7 p1 #4a6a8c
+face p3 p9 p8 p2 #4a6a8c
+face p4 p10 p9 p3 #4a6a8c
+face p5 p11 p10 p4 #4a6a8c
+face p0 p6 p11 p5 #4a6a8c
+face p7 p13 p12 p6 #4a6a8c
+face p8 p14 p13 p7 #4a6a8c
+face p9 p15 p14 p8 #4a6a8c
+face p10 p16 p15 p9 #4a6a8c
+face p11 p17 p16 p10 #4a6a8c
+face p6 p12 p17 p11 #4a6a8c
+face p13 p19 p18 p12 #4a6a8c
+face p14 p20 p19 p13 #4a6a8c
+face p15 p21 p20 p14 #4a6a8c
+face p16 p22 p21 p15 #4a6a8c
+face p17 p23 p22 p16 #4a6a8c
+face p12 p18 p23 p17 #4a6a8c
+point p24 0.000 0.560 0.000
+face p24 p1 p0 #4a6a8c
+face p24 p2 p1 #4a6a8c
+face p24 p3 p2 #4a6a8c
+face p24 p4 p3 #4a6a8c
+face p24 p5 p4 #4a6a8c
+face p24 p0 p5 #4a6a8c
+point p25 0.000 -0.140 0.000
+face p25 p18 p19 #4a6a8c
+face p25 p19 p20 #4a6a8c
+face p25 p20 p21 #4a6a8c
+face p25 p21 p22 #4a6a8c
+face p25 p22 p23 #4a6a8c
+face p25 p23 p18 #4a6a8c

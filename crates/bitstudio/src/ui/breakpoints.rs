@@ -7,7 +7,7 @@ use super::tab::{Page, Tab, TextPage};
 use crate::model::breakpoints::takes_breakpoints;
 use crate::model::marks;
 use rivet_pc::debug::Condition;
-use rivet_project::Problem;
+use rivet_project::{Problem, Severity};
 use xui::Ui;
 use xui_code_editor::{Marker, MarkerKind};
 
@@ -20,18 +20,24 @@ fn markers(
     stopped: Option<(&str, usize)>,
 ) -> Vec<Marker> {
     let name = &page.document.name;
-    let places = problems.iter().filter_map(|p| p.place.as_ref());
-    let errors = places.filter(|place| &place.file == name).map(|place| {
+    let places = problems.iter().filter_map(|p| Some((p, p.place.as_ref()?)));
+    let places = places.filter(|(_, place)| &place.file == name);
+    let found = places.map(|(problem, place)| {
         let span = marks::span(page.document.text(), place);
-        Marker::new(span.line, span.start, span.end, MarkerKind::Error)
+        // `Warning` would paint the line like the one a game is stopped at.
+        let kind = match problem.severity {
+            Severity::Error => MarkerKind::Error,
+            Severity::Warning => MarkerKind::Info,
+        };
+        Marker::new(span.line, span.start, span.end, kind)
     });
     let stops = lines.map(|line| Marker::line(line.saturating_sub(1), MarkerKind::Breakpoint));
-    // Warnings are not used for problems, so this tint is the debugger's own.
+    // `Warning` is not used for problems, so this tint is the debugger's own.
     // It comes last, to be painted over the others.
     let stopped = stopped.filter(|&(file, _)| file == name);
     let current =
         stopped.map(|(_, line)| Marker::line(line.saturating_sub(1), MarkerKind::Warning));
-    errors.chain(stops).chain(current).collect()
+    found.chain(stops).chain(current).collect()
 }
 
 impl Studio {

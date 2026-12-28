@@ -8,10 +8,13 @@
 mod assets;
 mod builtins;
 mod collect;
+mod completions;
+mod constants;
 mod context;
 mod copies;
 mod debug;
 mod declared;
+mod figures;
 mod fold;
 mod functions;
 mod growing;
@@ -25,12 +28,14 @@ mod listing;
 mod lower;
 mod maps;
 mod meshes;
+mod nearest;
 mod options;
 mod parts;
 mod program;
 mod prune;
 mod raster;
 mod recorded;
+mod saved;
 mod screens;
 pub mod settings;
 mod sound;
@@ -38,17 +43,24 @@ mod space;
 mod spill;
 mod structs;
 mod tables;
+mod testing;
 mod texts;
 mod things;
 mod trees;
+mod turns;
 mod types;
+mod unused;
 
 use rivet_mir::debug::DebugInfo;
+use rivet_mir::testing::Tests;
 use rivet_mir::{Kind, Program};
 use rivet_syntax::Diagnostic;
 
+use program::Extras;
+
 /// The words tools offer when completing code, and what is behind them.
-pub use builtins::{COMPLETIONS, Completion, object_method};
+pub use builtins::object_method;
+pub use completions::{COMPLETIONS, Completion};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
 pub use options::{Canvas, Font, Ink, Options, Rate};
@@ -94,6 +106,9 @@ pub const MANIFEST_FILE: u16 = u16::MAX - 1;
 /// The declarations of the instruments that come with the language.
 pub const INSTRUMENTS: &str = include_str!("prelude/instruments.snd");
 
+/// The part of the prelude that only programs with tests have.
+const TESTING: &str = include_str!("prelude/testing.rv");
+
 macro_rules! prelude {
     ($text:ident, $parts:ident: $($name:literal),* $(,)?) => {
         /// The prelude is one source: its parts are apart only for the reader.
@@ -120,8 +135,10 @@ prelude!(
     "raster.rv",
     "numbers.rv",
     "sound.rv",
+    "effects.rv",
     "canvas.rv",
     "save.rv",
+    "saved.rv",
 );
 
 prelude!(
@@ -132,6 +149,7 @@ prelude!(
     "space/frames.rv",
     "space/vectors.rv",
     "space/meshes.rv",
+    "space/figures.rv",
     "space/rooms.rv",
     "space/levels.rv",
     "space/lamps.rv",
@@ -142,6 +160,10 @@ prelude!(
     "texts.rv",
     "space/screen.rv",
     "numbers.rv",
+    "sound.rv",
+    "space/sounds.rv",
+    "save.rv",
+    "saved.rv",
 );
 
 /// The prelude of a kind of project.
@@ -170,7 +192,7 @@ pub fn compile(
     files: &dyn Files,
     options: &Options,
 ) -> Result<Program, Vec<Diagnostic>> {
-    build(sources, files, options, None)
+    build(sources, sources.len(), files, options, Extras::default())
 }
 
 /// Compiles a program for a debugger: it behaves the same, but has more lines
@@ -185,19 +207,77 @@ pub fn compile_debug(
     options: &Options,
 ) -> Result<(Program, DebugInfo), Vec<Diagnostic>> {
     let mut table = DebugInfo::default();
-    let program = build(sources, files, options, Some(&mut table))?;
+    let extras = Extras {
+        table: Some(&mut table),
+        ..Extras::default()
+    };
+    let program = build(sources, sources.len(), files, options, extras)?;
     Ok((program, table))
+}
+
+/// Compiles a program together with its tests, for a PC. `sources` are those of the
+/// program and then, from `first_test` on, the files of tests. Beside what
+/// [`compile_debug`] gives there are the tests.
+///
+/// # Errors
+///
+/// Those of [`compile`], and what is wrong with the tests.
+pub fn compile_tests(
+    sources: &[Source],
+    first_test: usize,
+    files: &dyn Files,
+    options: &Options,
+) -> Result<(Program, DebugInfo, Tests), Vec<Diagnostic>> {
+    let (mut table, mut tests) = (DebugInfo::default(), Tests::default());
+    let extras = Extras {
+        table: Some(&mut table),
+        tests: Some(&mut tests),
+        unused: None,
+    };
+    let program = build(sources, first_test, files, options, extras)?;
+    Ok((program, table, tests))
+}
+
+/// The functions, constants and variables of a program that nothing uses: neither the
+/// game with its maps nor its tests, which are the `sources` from `first_test` on. Those
+/// with a name that begins with `_` are left out. Whatever the target is, they are the
+/// same, but tests need a PC.
+///
+/// # Errors
+///
+/// Those of [`compile_tests`]: only a program without mistakes says what it uses.
+pub fn unused(
+    sources: &[Source],
+    first_test: usize,
+    files: &dyn Files,
+    options: &Options,
+) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let (mut tests, mut unused) = (Tests::default(), Vec::new());
+    let extras = Extras {
+        table: None,
+        tests: (first_test < sources.len()).then_some(&mut tests),
+        unused: Some(&mut unused),
+    };
+    build(sources, first_test, files, options, extras)?;
+    unused.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(unused)
 }
 
 fn build(
     sources: &[Source],
+    first_test: usize,
     files: &dyn Files,
     options: &Options,
-    table: Option<&mut DebugInfo>,
+    extras: Extras<'_>,
 ) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = Vec::new();
-    let trees = trees::parse(options.target.kind(), sources, &mut problems);
-    let program = program::lower(&trees, sources, files, options, &mut problems, table);
+    let trees = trees::parse(options.target.kind(), sources, first_test, &mut problems);
+    // With one name for two things, most of what is said after this would be about the wrong one.
+    let clashes = testing::clashes(&trees);
+    if !clashes.is_empty() {
+        return Err(clashes);
+    }
+    let program = program::lower(&trees, sources, files, options, &mut problems, extras);
     problems.sort_by(|a, b| a.at.cmp(&b.at));
     problems.dedup();
     if problems.is_empty() {

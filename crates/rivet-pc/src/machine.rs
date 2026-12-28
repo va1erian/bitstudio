@@ -2,8 +2,10 @@
 
 mod hal;
 mod saved;
+mod threads;
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use rivet_machine::{Machine, MachineError, Pad, SAMPLE_RATE};
 use rivet_mir::Kind;
@@ -14,6 +16,7 @@ use crate::space::Scene;
 use crate::video::Video;
 use crate::vm::{Fault, Probe, Unwatched, Vm};
 use saved::Saved;
+pub(crate) use threads::Stop;
 
 /// The instructions one step may run before the program is considered stuck.
 pub const DEFAULT_BUDGET: u32 = 50_000_000;
@@ -33,7 +36,7 @@ pub(crate) enum Output {
 
 /// Runs an [`Image`] one frame at a time.
 pub struct PcMachine {
-    image: Image,
+    image: Arc<Image>,
     budget: u32,
     state: State,
 }
@@ -101,7 +104,7 @@ impl State {
         State {
             vm: Vm::new(image),
             display: Display::new(image),
-            synth: Synth::new(&image.assets.instruments),
+            synth: Synth::new(&image.assets.instruments, image.target.kind()),
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
             log: VecDeque::new(),
@@ -114,7 +117,8 @@ impl State {
 
 impl PcMachine {
     /// A machine about to start `image`.
-    pub fn new(image: Image) -> PcMachine {
+    pub fn new(image: impl Into<Arc<Image>>) -> PcMachine {
+        let image = image.into();
         PcMachine {
             state: State::new(&image, Saved::default()),
             budget: DEFAULT_BUDGET,
@@ -220,16 +224,20 @@ impl PcMachine {
     /// `message`, prefixed with the source position of the failing
     /// instruction. The library has none: there it is that of the call into it.
     fn located(&self, message: String) -> MachineError {
-        let vm = &self.state.vm;
-        // A call returns to the instruction after it.
-        let callers = vm.returns().rev().map(|pc| pc.saturating_sub(1));
-        let at = std::iter::once(vm.last_pc())
-            .chain(callers)
-            .find_map(|pc| self.image.location(pc));
-        MachineError(match at {
+        MachineError(match self.trace().next() {
             Some(at) => format!("{at}: {message}"),
             None => message,
         })
+    }
+
+    /// The lines that the program is at: that of the last instruction, and those of the
+    /// calls that lead there. The library has none.
+    pub(crate) fn trace(&self) -> impl Iterator<Item = String> + '_ {
+        let vm = &self.state.vm;
+        // A call returns to the instruction after it.
+        let callers = vm.returns().rev().map(|pc| pc.saturating_sub(1));
+        let all = std::iter::once(vm.last_pc()).chain(callers);
+        all.filter_map(|pc| self.image.location(pc))
     }
 
     fn describe(&self, fault: &Fault) -> MachineError {

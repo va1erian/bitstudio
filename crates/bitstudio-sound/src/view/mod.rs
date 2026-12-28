@@ -35,7 +35,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use rivet_compiler::MAX_TRACKS;
-use rivet_project::Target;
+use rivet_project::{Kind as Project, Target};
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, button, column, label, list, row, split, stack, toolbar,
@@ -105,6 +105,8 @@ pub struct SoundView<M: 'static> {
 }
 
 struct Shown {
+    /// What the project is made for.
+    project: Project,
     entries: Vec<Entry>,
     /// Every instrument that a track can name.
     band: Vec<Arc<Instrument>>,
@@ -121,12 +123,13 @@ struct Shown {
 impl Default for Shown {
     fn default() -> Shown {
         Shown {
+            project: Project::default(),
             entries: Vec::new(),
             band: Vec::new(),
             chosen: 0,
             texts: Default::default(),
             playing: false,
-            heard: Target::FLAT[0],
+            heard: Target::Pc,
         }
     }
 }
@@ -152,16 +155,14 @@ impl<M: Clone + 'static> SoundView<M> {
     /// Where the widgets go. `map` makes the host's messages; everything else
     /// may only be called once the layout is mounted.
     pub fn layout(&self, map: impl Fn(SoundMsg) -> M + Clone + 'static) -> Layout<M> {
-        let [pc, megadrive, snes] = self.machines.build(map.clone());
-        let controls = row().padding(6).gap(6).align(Align::Center).children((
-            button("Play")
-                .on_click(map(SoundMsg::Play))
-                .bind(&self.play)
-                .width(72),
-            pc.width(48),
-            megadrive.width(96),
-            snes.width(120),
-        ));
+        let play = button("Play")
+            .on_click(map(SoundMsg::Play))
+            .bind(&self.play);
+        let mut controls = row().padding(6).gap(6).align(Align::Center);
+        controls = controls.child(play.width(72));
+        for machine in self.machines.build(map.clone()) {
+            controls = controls.child(machine);
+        }
         // On a line of its own: the reasons of a machine can be long.
         let status = row().padding(6).child(label("").bind(&self.status).fill(1));
         let detail = column().children((
@@ -207,10 +208,12 @@ impl<M: Clone + 'static> SoundView<M> {
     /// Lists what `file` declares, keeping what is chosen if it is still there.
     pub fn show(&self, ui: &Ui<M>, book: &Book, file: &str) {
         self.meters.get().with(|meters| meters.count(book.usage()));
+        self.machines.show(ui, book.project());
         let entries = entries(book, file);
         {
             let shown = self.shown.borrow();
-            if shown.entries == entries && shown.band == book.band() {
+            let same = shown.project == book.project() && shown.entries == entries;
+            if same && shown.band == book.band() {
                 return;
             }
         }
@@ -219,6 +222,7 @@ impl<M: Clone + 'static> SoundView<M> {
         let rows = Rows::new(&entries);
         {
             let mut shown = self.shown.borrow_mut();
+            shown.project = book.project();
             (shown.entries, shown.band) = (entries, book.band());
         }
         self.list.get().set_model(rows);
@@ -265,12 +269,13 @@ impl<M: Clone + 'static> SoundView<M> {
         ui.set_visible(self.pieces.get().id(), !is_instrument);
         ui.set_visible(self.instrument.id(), is_instrument);
         let band = || self.shown.borrow().band.clone();
+        let project = self.shown.borrow().project;
         match &entry {
-            Some(Entry::Piece(piece)) => self.piece.show(ui, Some(piece), band()),
+            Some(Entry::Piece(piece)) => self.piece.show(ui, project, Some(piece), band()),
             Some(Entry::Instrument(instrument)) => self.instrument.show(ui, instrument),
-            None => self.piece.show(ui, None, band()),
+            None => self.piece.show(ui, project, None, band()),
         }
-        let remarks = Remarks::of(entry.as_ref(), &self.shown.borrow().band);
+        let remarks = Remarks::of(project, entry.as_ref(), &self.shown.borrow().band);
         self.machines.remark(remarks);
         let playable = self.voice().is_some();
         self.piano.get().with(|piano| piano.enable(playable));
@@ -439,7 +444,7 @@ impl<M: Clone + 'static> SoundView<M> {
             self.meters.get().with(Meters::rest);
             let remarks = self.machines.remarks();
             let heard = self.shown.borrow().heard;
-            self.say("Play", status::idle(&entry, heard, remarks.on(heard)));
+            self.say("Play", status::idle(&entry, heard, &remarks.on(heard)));
             return;
         };
         self.meters.get().with(|meters| meters.news(news));

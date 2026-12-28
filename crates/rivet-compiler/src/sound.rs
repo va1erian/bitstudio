@@ -8,7 +8,7 @@
 //! from the back, is `[instrument, decay, slide, vibrato, pitch]` for each
 //! instrument struck by name. A song is `[tracks, track position...]`.
 //! The instrument of an effect may have [`ONLY_SAMPLES`] added to it, and has its
-//! priority above that, from [`PRIORITY_AT`] on. At position 0
+//! priority above that, from [`ABOVE`] on, where a track of a song has its layer. At position 0
 //! are only zeros, as many as a track has, so that it can mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
@@ -16,18 +16,18 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rivet_mir::Target;
 use rivet_mir::score::{Step, Style, Track};
+use rivet_mir::{Kind as Project, Target};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::instruments::{self, Manner};
-use crate::settings::{PRIORITY, SPEED, VOLUME};
+use crate::settings::{LAYER, PRIORITY, SPEED, VOLUME};
 use crate::types::Type;
 
-/// Voices a song can use; the prelude keeps the others for effects.
-pub const MAX_TRACKS: usize = 4;
+/// The most tracks that a song has in any [`Project`], one for each of its voices.
+pub const MAX_TRACKS: usize = Project::Space.song_voices();
 /// The most steps of a track.
 pub const MAX_STEPS: usize = 1024;
 /// What a track plays that names no instrument.
@@ -42,8 +42,8 @@ const HIT: u8 = 0x80;
 const MAX_HITS: usize = 0x100 - HIT as usize;
 /// Marks an effect that has only samples, beside the number of its instrument.
 const ONLY_SAMPLES: i32 = 0x100;
-/// The bit of that word from which on an effect has its priority.
-const PRIORITY_AT: u32 = 9;
+/// The bit of that word from which on an effect has its priority, and a track its layer.
+const ABOVE: u32 = 9;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
@@ -54,7 +54,7 @@ pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
             cx.score.effects.len() as i32
         } else {
             let at = store_track(cx, &track);
-            let mut marks = i32::from(track.priority) << PRIORITY_AT;
+            let mut marks = i32::from(track.priority) << ABOVE;
             if cx.target == Target::MegaDrive && only_samples(cx, &track) {
                 marks |= ONLY_SAMPLES;
             }
@@ -85,7 +85,12 @@ pub fn music<'a>(cx: &mut Context<'a>, group: &'a Group) {
             cx.score.songs.len() as i32
         } else {
             let mut words = vec![tracks.len() as i32];
-            words.extend(tracks.iter().map(|track| store_track(cx, track)));
+            for track in &tracks {
+                let at = store_track(cx, track);
+                let layer = i32::from(track.layer) << ABOVE;
+                cx.tables[cx.pools.notes.index()].data[at as usize] |= layer;
+                words.push(at);
+            }
             store(cx, words)
         }
     });
@@ -102,11 +107,10 @@ fn song<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Vec<Track>> {
         }
     }
     let tracks = &group.groups;
-    if tracks.is_empty() || tracks.len() > MAX_TRACKS {
-        return cx.error(
-            group.name.span,
-            format!("a song has between 1 and {MAX_TRACKS} tracks"),
-        );
+    let most = cx.target.kind().song_voices();
+    if tracks.is_empty() || tracks.len() > most {
+        let message = format!("a song has between 1 and {most} tracks");
+        return cx.error(group.name.span, message);
     }
     let mut checked = Vec::new();
     for block in tracks {
@@ -195,6 +199,7 @@ fn track<'a>(
         Kind::Track(speed) => speed,
     };
     let mut priority = PRIORITY.default;
+    let mut layer = LAYER.default;
     let mut volume = VOLUME.default;
     let mut steps = Vec::new();
     let mut instrument = None;
@@ -208,6 +213,13 @@ fn track<'a>(
                 priority = cx.number(value, &PRIORITY)?;
             }
             "priority" => return cx.error(key.span, "only a `sound` has a `priority`"),
+            "layer" if matches!(kind, Kind::Sound) => {
+                return cx.error(key.span, "only a track of a song has a `layer`");
+            }
+            "layer" if cx.target.kind() == Project::Flat => {
+                return cx.error(key.span, "only 3D projects have layers");
+            }
+            "layer" => layer = cx.number(value, &LAYER)?,
             "speed" => speed = cx.number(value, &SPEED)?,
             "notes" => steps = notes(cx, value)?,
             // What the track says counts more than what its instrument does.
@@ -217,6 +229,10 @@ fn track<'a>(
                     Kind::Sound => {
                         "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
                         `vibrato`, `priority` and `notes`"
+                    }
+                    Kind::Track(_) if cx.target.kind() == Project::Space => {
+                        "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
+                        `vibrato`, `layer` and `notes`"
                     }
                     Kind::Track(_) => {
                         "there are `instrument`, `volume`, `decay`, `speed`, `slide`, \
@@ -253,6 +269,7 @@ fn track<'a>(
         volume: volume as u8,
         speed: speed as u8,
         priority: priority as u8,
+        layer: layer as u8,
         steps,
     })
 }

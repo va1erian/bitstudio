@@ -1,5 +1,6 @@
 //! Declarations.
 
+use super::saved::MARK;
 use super::{Failed, Parsed, Parser};
 use crate::ast::{Field, File, Function, Item, Name, Param, Placed, TypeRef, Variable};
 use crate::{Span, TokenKind};
@@ -66,6 +67,9 @@ impl Parser<'_> {
     /// statements, so it only counts where no brace is open.
     fn starts_item(&self, outside: bool) -> bool {
         let after_end = self.at == 0 || matches!(self.tokens[self.at - 1].text, "}" | ";");
+        if self.at_test() {
+            return after_end;
+        }
         let word = self.peek().text;
         let former = FORMER.iter().any(|(old, _)| *old == word);
         let name_follows = self.peek_second().kind == TokenKind::Ident;
@@ -81,6 +85,9 @@ impl Parser<'_> {
 
     fn item(&mut self) -> Parsed<Item> {
         let first = self.peek();
+        if self.at_test() {
+            return self.test();
+        }
         if let Some((old, new)) = FORMER.iter().find(|(old, _)| *old == first.text) {
             let new = self.instead(old).unwrap_or_else(|| (*new).to_string());
             self.report(first.span, format!("there is no `{old}`; write {new}"));
@@ -106,7 +113,7 @@ impl Parser<'_> {
                 };
                 Ok(Item::Struct(name, fields))
             }
-            "@" => self.annotated().map(Item::Function),
+            "@" => self.annotated(),
             "fn" => self.function(None).map(Item::Function),
             "system" => {
                 let name = self.name("the system's name")?;
@@ -162,7 +169,7 @@ impl Parser<'_> {
         Ok(params)
     }
 
-    fn variable(&mut self) -> Parsed<Variable> {
+    pub(super) fn variable(&mut self) -> Parsed<Variable> {
         let mutable = self.eat("mut");
         let name = self.name("a name")?;
         let ty = if self.eat(":") {
@@ -178,17 +185,24 @@ impl Parser<'_> {
             mutable,
             ty,
             value,
+            saved: None,
         })
     }
 
     fn fields(&mut self) -> Parsed<Vec<Field>> {
         self.expect("{")?;
         self.list("}", |p| {
+            let saved = p.saved_field()?;
             let name = p.name("a field's name")?;
             p.expect(":")?;
             let ty = p.type_ref()?;
             let value = if p.eat("=") { Some(p.expr()?) } else { None };
-            Ok(Field { name, ty, value })
+            Ok(Field {
+                name,
+                ty,
+                value,
+                saved,
+            })
         })
     }
 
@@ -209,13 +223,16 @@ impl Parser<'_> {
         })
     }
 
-    /// `place(life, IMAGE, frame, x, y) fn ..`, behind an `@`. All but the name
-    /// can be left out.
-    fn annotated(&mut self) -> Parsed<Function> {
+    /// `place(life, IMAGE, frame, x, y) fn ..` or `@saved(..) let ..`, behind an `@`. All in
+    /// the parentheses can be left out.
+    fn annotated(&mut self) -> Parsed<Item> {
         let name = self.name("an annotation's name")?;
+        if name.text == MARK {
+            return self.saved_let(name.span);
+        }
         if name.text != "place" {
             let message = format!(
-                "there is no `@{}`; the only annotation is `@place`",
+                "there is no `@{}`; there are `@place` and `@saved`",
                 name.text
             );
             self.report(name.span, message);
@@ -223,7 +240,7 @@ impl Parser<'_> {
         }
         let placed = self.placed(name.span)?;
         self.expect("fn")?;
-        self.function(Some(placed))
+        self.function(Some(placed)).map(Item::Function)
     }
 
     /// What is in the parentheses of the `@place` at `span`, if it has any.

@@ -13,7 +13,8 @@ use xui::widget::ListModel;
 /// The most lines the console keeps.
 const CONSOLE: usize = 1000;
 
-struct Rows(Vec<[String; 3]>);
+/// The rows of the list, and whether each is an error.
+struct Rows(Vec<([String; 3], bool)>);
 
 impl ListModel for Rows {
     fn rows(&self) -> usize {
@@ -21,11 +22,17 @@ impl ListModel for Rows {
     }
 
     fn cell(&self, row: usize, column: usize) -> Option<&str> {
-        self.0.get(row)?.get(column).map(String::as_str)
+        self.0.get(row)?.0.get(column).map(String::as_str)
     }
 
-    fn icon(&self, _row: usize) -> Option<IconRef> {
-        Some(IconRef::Lucide(Lucide::CircleX))
+    fn icon(&self, row: usize) -> Option<IconRef> {
+        let (_, is_error) = self.0.get(row)?;
+        let icon = if *is_error {
+            Lucide::CircleX
+        } else {
+            Lucide::TriangleAlert
+        };
+        Some(IconRef::Lucide(icon))
     }
 }
 
@@ -76,8 +83,8 @@ impl Studio {
         *self.index.borrow_mut() = result.index;
         self.set_book(result.book);
         self.set_problems(result.problems);
-        // With problems, the sizes from before them stay.
-        if self.problems.is_empty() && !self.debounce.pending() {
+        // With errors, the sizes from before them stay.
+        if !self.problems.iter().any(Problem::is_error) && !self.debounce.pending() {
             self.request_sizes();
         }
     }
@@ -112,11 +119,12 @@ impl Studio {
                     message = format!("{message} ({help})");
                 }
                 let place = p.place.as_ref();
-                [
+                let cells = [
                     message,
                     place.map_or(String::new(), |p| p.file.clone()),
                     place.map_or(String::new(), |p| p.line.to_string()),
-                ]
+                ];
+                (cells, p.is_error())
             })
             .collect();
         self.widgets.problems.get().set_model(Rows(rows));
