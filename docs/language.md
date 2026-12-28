@@ -134,6 +134,10 @@ fn worth() -> i32 {
 - In the program it is the array it would be without names, in the order of the enum: it takes
   no more ROM, work RAM or time.
 
+Everywhere else a name is written with its enum, as in `is(Flag::FlameBack)`. There is no shorter
+form such as `.FlameBack`, also where only one enum fits: it would be a second way to write the same thing, and
+the reader would have to look up `is`.
+
 | Of an enum | Is |
 |---|---|
 | `Item.len()` | how many names it has: a constant, like the length of an array |
