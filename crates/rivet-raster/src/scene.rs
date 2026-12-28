@@ -184,9 +184,9 @@ impl Scene {
             // (`psoxide` `gpu.rs`, `draw_textured_shaded_quad`). It matters where two are
             // as far left (`triangle::leftmost`).
             if face.is_quad {
-                triangle::draw(picture, [b, d, c], face.style, texture);
+                triangle::draw(picture, [b, d, c], face.style, face.mix, texture);
             }
-            triangle::draw(picture, [a, b, c], face.style, texture);
+            triangle::draw(picture, [a, b, c], face.style, face.mix, texture);
         }
     }
 
@@ -239,6 +239,7 @@ mod tests {
                 corners: (0..4).map(corner).collect(),
                 normal: [0, 0, -4096],
                 texture: None,
+                mix: None,
             }],
             ..Mesh::default()
         }

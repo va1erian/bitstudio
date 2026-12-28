@@ -147,6 +147,11 @@ pub const COMPLETIONS: &[Completion] = &[
         "board",
         "(texture, frame: u8, at: vec, size: fix, tint: color), for this frame",
     ),
+    space(
+        "space",
+        "on_screen",
+        "(at: vec) -> vec, the pixel and how deep it is, or 0",
+    ),
     space("space", "open", "(level) -> u8, the room"),
     space(
         "space",
@@ -247,7 +252,7 @@ pub const COMPLETIONS: &[Completion] = &[
     space(
         "",
         "texture",
-        "(path, width, height), as the value of a `let`",
+        "(path), (path, width, height), or with `half` or `add` behind them, as the value of a `let`",
     ),
     space("", "figure", "(path), as the value of a `let`"),
     space("", "movement", "(name of a movement) -> movement"),

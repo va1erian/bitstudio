@@ -78,9 +78,9 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
 | 21 | **A way to make poses**: from Blender to a `.figure` file, and a preview | **done**: [Blender writes figures](../guide/figures.md), for [about 180 movements](presentation.md#movement), and the IDE shows them | **done** | **A** |
 | 22 | **A part of a figure that a game swaps, hides or tints**: the tool in the hand, thicker arms | a figure of its own for each case | none | **B** |
-| 10 | **Added and see-through faces**: water, glow, shadows | shadows are now every second pixel. The raster has `Glowing` already, for textures | small | **B** |
-| 11 | **Where a place is on the screen**, for bars and words over somebody | has to be computed in the game | small | **B** |
-| 12 | **Textures that move**: water, stove fire | none | with 4 | **B** |
+| 10 | **Added and see-through faces**: water, glow, shadows | **done**: `mix=half` and `mix=add` on a face, `half` and `add` behind a `texture`, also for `screen.draw`; a material of an OBJ file that is not solid is half | | **B** |
+| 11 | **Where a place is on the screen**, for bars and words over somebody | **done**: `space.on_screen(at)` | | **B** |
+| 12 | **Textures that move**: water, stove fire | **done**: a `texture` with frames in a `.mesh`, 16 for a program | | **B** |
 | 13 | **A check for models**: holes, and faces that go through each other | none | the mesh importer, or 5 | **B** |
 | 14 | `random` from a number of the game's | `random` mixes in the time | small | **C** |
 | 15 | Letters of different widths | 8 pixels each | with 4 | **C** |
@@ -238,7 +238,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that were left (8), **done**; a way to make poses (21), **done** | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11) and textures that move (12), all **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | **done**, but for a real console | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |

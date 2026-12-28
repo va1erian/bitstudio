@@ -1,6 +1,7 @@
 //! The pictures and meshes that things look like.
 
 use rivet_assets::{Thing, ThingSpec};
+use rivet_mir::space::Mix;
 use rivet_syntax::ast::{Expr, ExprKind};
 
 use super::value::{Local, ONE, STEPS, Value};
@@ -32,6 +33,8 @@ pub enum Shape {
         path: String,
         /// The size of a frame, if not all of it is one.
         size: Option<(u32, u32)>,
+        /// How it is mixed with what is behind it, if it is.
+        mix: Option<Mix>,
     },
 }
 
@@ -161,13 +164,28 @@ impl Catalog {
             ("level", []) => Asset::Level(path),
             ("mesh", []) => Asset::Shape(Shape::Mesh(path)),
             ("figure", []) => Asset::Shape(Shape::Figure(path)),
-            ("texture", []) => Asset::Shape(Shape::Board { path, size: None }),
-            ("texture", [width, height]) => Asset::Shape(Shape::Board {
-                path,
-                size: Some((side(width)?, side(height)?)),
-            }),
+            ("texture", sides) => {
+                let (sides, mix) = match sides {
+                    [sides @ .., last] if matches!(sides.len(), 0 | 2) => (sides, Some(mix(last)?)),
+                    sides => (sides, None),
+                };
+                let size = match sides {
+                    [] => None,
+                    [width, height] => Some((side(width)?, side(height)?)),
+                    _ => return None,
+                };
+                Asset::Shape(Shape::Board { path, size, mix })
+            }
             _ => return None,
         })
+    }
+}
+
+/// What `half` or `add` behind the other values of a texture means.
+fn mix(value: &Expr) -> Option<Mix> {
+    match &value.kind {
+        ExprKind::Name(name) => Mix::named(name),
+        _ => None,
     }
 }
 

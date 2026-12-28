@@ -11,6 +11,7 @@ mod exe;
 mod faces;
 mod font;
 mod mesh;
+mod moving;
 mod odd;
 mod sector;
 mod sound;

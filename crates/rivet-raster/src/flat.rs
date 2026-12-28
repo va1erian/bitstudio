@@ -1,10 +1,10 @@
 //! Pictures that lie flat on the screen, as the drawing chip draws its rectangles (psx-spx
 //! `graphicsprocessingunitgpu.md`, "GPU Render Rectangle Commands").
 
-use rivet_mir::space::Texture;
+use rivet_mir::space::{Mix, Texture};
 
 use crate::Picture;
-use crate::triangle::{pack, parts};
+use crate::triangle::{mixed, pack, parts};
 
 /// A part of a texture, in pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +30,14 @@ impl Picture {
     /// Draws a part that is on a texture over what is there, pixel by pixel with its corner
     /// at a place, its colours times `tint`. Its holes show what is behind it. Unlike faces,
     /// rectangles are not dithered.
-    pub fn lay(&mut self, texture: &Texture, part: Part, [left, top]: [i32; 2], tint: u16) {
+    pub fn lay(
+        &mut self,
+        texture: &Texture,
+        part: Part,
+        [left, top]: [i32; 2],
+        tint: u16,
+        mix: Option<Mix>,
+    ) {
         // 128 of each part leave a colour as it is.
         let tint = parts(tint).map(|part| (part + (part >> 4)) << 2);
         let rows = texture.pixels.chunks(texture.width.into());
@@ -40,7 +47,8 @@ impl Picture {
                 let color = texture.palette[usize::from(*entry)];
                 if color != 0 {
                     let color = parts(color);
-                    self.set(x, y, pack([0, 1, 2].map(|n| (color[n] * tint[n]) >> 4)));
+                    let own = pack([0, 1, 2].map(|n| (color[n] * tint[n]) >> 4));
+                    self.change(x, y, |behind| mixed(mix, behind, own));
                 }
             }
         }
@@ -63,16 +71,38 @@ mod tests {
         picture.clear(0x1234);
         let part = |corner, size| Part { corner, size };
         let all = part([0, 0], [2, 2]);
-        picture.lay(&texture, all, [0, 0], 0x7FFF);
+        picture.lay(&texture, all, [0, 0], 0x7FFF, None);
         assert_eq!(picture.pixels()[..2], [0x7FFF, 0x1234]);
         assert_eq!(picture.pixels()[3..5], [0x001F, 0], "black is seen");
         // Half of the red and nothing else.
-        picture.lay(&texture, all, [2, 2], 0x0010);
+        picture.lay(&texture, all, [2, 2], 0x0010, None);
         assert_eq!(picture.pixels()[8], 0x0010);
-        picture.lay(&texture, all, [-1, -1], 0x7FFF);
+        picture.lay(&texture, all, [-1, -1], 0x7FFF, None);
         assert_eq!(picture.pixels()[0], 0);
-        picture.lay(&texture, part([0, 1], [1, 1]), [0, 0], 0x7FFF);
+        picture.lay(&texture, part([0, 1], [1, 1]), [0, 0], 0x7FFF, None);
         assert_eq!(picture.pixels()[..2], [0x001F, 0x1234]);
+        // Red over blue and green, in both ways, and black over it.
+        picture.clear(0x7FE0);
+        picture.lay(
+            &texture,
+            part([0, 1], [2, 1]),
+            [0, 0],
+            0x7FFF,
+            Some(Mix::Half),
+        );
+        assert_eq!(
+            picture.pixels()[..2],
+            [15 << 10 | 15 << 5 | 15, 15 << 10 | 15 << 5]
+        );
+        picture.clear(0x7FE0);
+        picture.lay(
+            &texture,
+            part([0, 1], [2, 1]),
+            [0, 0],
+            0x7FFF,
+            Some(Mix::Add),
+        );
+        assert_eq!(picture.pixels()[..2], [0x7FFF, 0x7FE0]);
         assert!(all.is_on(&texture) && !part([1, 0], [2, 1]).is_on(&texture));
         assert!(!part([0, 0], [0, 1]).is_on(&texture));
     }

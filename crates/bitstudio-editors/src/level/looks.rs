@@ -49,8 +49,8 @@ impl Looks {
             match shape {
                 Shape::Mesh(path) => looks.read_mesh(files, path),
                 Shape::Figure(path) => looks.read_figure(files, path),
-                Shape::Board { path, size } => {
-                    if let Ok(count) = looks.shapes.add_boards(files, path, *size) {
+                Shape::Board { path, size, mix } => {
+                    if let Ok(count) = looks.shapes.add_boards(files, path, *size, *mix) {
                         let first = looks.shapes.meshes.len() - count;
                         looks.boards.insert(shape.clone(), (first, count));
                     }
@@ -229,6 +229,7 @@ fn mark() -> Mesh {
             corners: [tip, a, b].map(corner).to_vec(),
             normal: [away(0), up, away(2)],
             texture: None,
+            mix: None,
         }
     };
     let ring = [(2, 3), (3, 4), (4, 5), (5, 2)];

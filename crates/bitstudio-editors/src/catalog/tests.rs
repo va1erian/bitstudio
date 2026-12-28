@@ -1,4 +1,5 @@
 use rivet_assets::Thing;
+use rivet_mir::space::Mix;
 
 use super::*;
 
@@ -93,11 +94,13 @@ fn things_in_space_look_like_meshes_and_boards() {
     let catalog = catalog(
         r#"let GEM = mesh("models/gem.obj"); let TREE = texture("gfx/tree.png");
         let ONE = level("one.level");
-        let WISP = texture("gfx/wisp.png", 16, 8 * 2);
+        let WISP = texture("gfx/wisp.png", 16, 8 * 2, add);
+        let WEB = texture("gfx/tree.png", half); let BAD = texture("gfx/tree.png", most);
         @place(GEM, turn + 4) fn gem(at: vec, turn: u16 = 100, high: fix) {}
         @place(always, TREE, 0, high * 0.5 + 1 as fix) fn tree(at: vec, high: fix = 4.0) {}
         @place(WISP, 1 + 1) fn wisp(at: vec) {}
         @place(WISP, 0, at.y) fn odd(at: vec) {}
+        @place(WEB) fn web(at: vec) {} @place(BAD) fn bad(at: vec) {}
         let BOTH: [mesh; 2] = [GEM, GEM]; @place(BOTH[n]) fn one(at: vec, n: u8) {}
         @place fn walker(at: vec) {}"#,
     );
@@ -115,18 +118,22 @@ fn things_in_space_look_like_meshes_and_boards() {
     assert_eq!(look("gem"), Some((mesh.clone(), 104, 1.0)));
     assert_eq!(look("gem turn=7"), Some((mesh.clone(), 11, 1.0)));
     assert_eq!(look("one n=1"), Some((mesh, 0, 1.0)));
-    let board = |path: &str, size| Shape::Board {
+    let board = |path: &str, size, mix| Shape::Board {
         path: path.into(),
         size,
+        mix,
     };
-    assert_eq!(look("tree"), Some((board("gfx/tree.png", None), 0, 3.0)));
+    let tree = board("gfx/tree.png", None, None);
+    assert_eq!(look("tree"), Some((tree, 0, 3.0)));
+    let web = board("gfx/tree.png", None, Some(Mix::Half));
+    assert_eq!(look("web"), Some((web, 0, 1.0)));
     assert_eq!(look("tree high=5.0").unwrap().2, 3.5);
-    let wisp = board("gfx/wisp.png", Some((16, 16)));
+    let wisp = board("gfx/wisp.png", Some((16, 16)), Some(Mix::Add));
     assert_eq!(look("wisp"), Some((wisp, 2, 1.0)));
-    for nothing in ["odd", "walker", "nobody", "tree high=3", "one n=2"] {
+    for nothing in ["odd", "bad", "walker", "nobody", "tree high=3", "one n=2"] {
         assert_eq!(look(nothing), None, "{nothing}");
     }
-    assert_eq!(catalog.shapes().count(), 3);
+    assert_eq!(catalog.shapes().count(), 4);
     assert_eq!(catalog.levels().collect::<Vec<_>>(), ["one.level"]);
     assert_eq!(catalog.pictures().count(), 0);
 }

@@ -22,7 +22,7 @@ mod turn;
 pub use board::{BOARD_HEIGHT, Frame, board};
 pub use build::Skin;
 pub use level::Level;
-pub use mesh::{Corner, Face, Mesh, Point, Texture};
+pub use mesh::{Corner, Face, Frames, Mesh, Point, Texture};
 pub use obj::{Library, Material, Obj};
 pub use shapes::{Files, Shapes};
 pub use text::is_name;

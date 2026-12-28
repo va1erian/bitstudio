@@ -1,7 +1,7 @@
 //! The picture of a 3D project: meshes, and letters and flat pictures over them.
 
 use rivet_mir::Target;
-use rivet_mir::space::{LETTER_WORDS, PICTURE_WORDS, Space};
+use rivet_mir::space::{LETTER_WORDS, Mix, PAINT_WORDS, PICTURE_WORDS, Space};
 use rivet_raster::{Part, Picture};
 
 use crate::video::rgba;
@@ -24,8 +24,11 @@ struct Placed {
 enum Flat {
     /// By its number among the glyphs.
     Letter(usize),
-    /// A part of a texture by its number, and what it is tinted with.
-    Picture(usize, Part, u16),
+    /// A part of a texture by its number, what it is tinted with and how it is mixed.
+    Picture(usize, Part, u16, Option<Mix>),
+    /// The frame in a column and a row for a texture that moves, by its number. It is not
+    /// seen, but comes after all that is drawn before it, as on the console.
+    Paint(usize, [u16; 2]),
 }
 
 pub(crate) struct Scene {
@@ -75,6 +78,13 @@ impl Scene {
     /// Has the meshes and textures of a stage from now on, and an empty frame.
     pub(crate) fn load_stage(&mut self, number: usize) {
         self.there = There::new(&self.space, number);
+        // Those that the disc brings begin with the first frame again.
+        let stays = self.space.textures_there(&self.space.always_there());
+        for number in 0..self.space.moving.len() {
+            if !stays[usize::from(self.space.moving[number].texture)] {
+                paint(&mut self.space, number, [0, 0]);
+            }
+        }
         self.clear();
     }
 
@@ -110,14 +120,36 @@ impl Scene {
         part: Part,
         at: [i32; 2],
         tint: u16,
+        mix: Option<Mix>,
     ) -> bool {
         let texture = self.space.textures.get(number);
         let is_there = texture.is_some_and(|texture| part.is_on(texture));
         if is_there && self.there.textures[number] {
             let size = part.size.map(|side| side as i32);
-            self.lay(Flat::Picture(number, part, tint), at, size, PICTURE_WORDS);
+            self.lay(
+                Flat::Picture(number, part, tint, mix),
+                at,
+                size,
+                PICTURE_WORDS,
+            );
         }
         is_there
+    }
+
+    /// Puts a frame on a texture that moves after the frame is drawn, if the stage has it, or
+    /// returns `false` if the program has no such frame.
+    pub(crate) fn paint(&mut self, number: usize, frame: [u16; 2]) -> bool {
+        let Some(moving) = self.space.moving.get(number) else {
+            return false;
+        };
+        let grid = moving.grid(&self.space.textures).unwrap_or_default();
+        let is_one = (0..2).all(|axis| frame[axis] < grid[axis]);
+        let is_there = self.there.textures[usize::from(moving.texture)];
+        if is_one && is_there && self.meshes.take(PAINT_WORDS) {
+            let what = Flat::Paint(number, frame);
+            self.over.push(Placed { what, at: [0; 2] });
+        }
+        is_one
     }
 
     /// Adds a letter to the frame. Codes without a letter show nothing.
@@ -149,13 +181,14 @@ impl Scene {
     /// Draws the frame that ended, and begins an empty one.
     pub(crate) fn render(&mut self) {
         self.meshes.draw(&self.space.textures, &mut self.drawn);
-        for Placed { what, at } in &self.over {
-            match *what {
-                Flat::Letter(letter) => draw_letter(&self.space, letter, *at, &mut self.drawn),
-                Flat::Picture(number, part, tint) => {
+        for Placed { what, at } in std::mem::take(&mut self.over) {
+            match what {
+                Flat::Letter(letter) => draw_letter(&self.space, letter, at, &mut self.drawn),
+                Flat::Picture(number, part, tint, mix) => {
                     let texture = &self.space.textures[number];
-                    self.drawn.lay(texture, part, *at, tint);
+                    self.drawn.lay(texture, part, at, tint, mix);
                 }
+                Flat::Paint(number, frame) => paint(&mut self.space, number, frame),
             }
         }
         let pixels = self.rgba.as_chunks_mut::<4>().0;
@@ -165,6 +198,14 @@ impl Scene {
         self.left_out = self.meshes.overflowed();
         self.clear();
     }
+}
+
+/// Puts the frame in a column and a row on a texture that moves.
+fn paint(space: &mut Space, number: usize, [column, row]: [u16; 2]) {
+    let moving = space.moving[number];
+    let [shown, all] = [moving.texture, moving.frames].map(usize::from);
+    let size = [space.textures[shown].width, space.textures[shown].height];
+    space.textures[shown] = space.textures[all].part([column * size[0], row * size[1]], size);
 }
 
 fn draw_letter(space: &Space, letter: usize, [x, y]: [i32; 2], picture: &mut Picture) {

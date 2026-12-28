@@ -26,6 +26,7 @@ pub fn floor() -> Mesh {
                 corners: [0, 1, 2, 3].map(corner).to_vec(),
                 normal: [0, 4096, 0],
                 texture: None,
+                mix: None,
             });
         }
     }

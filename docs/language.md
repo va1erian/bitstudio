@@ -743,6 +743,19 @@ Things can also be drawn without an entity, for one frame:
 | `space.draw(MESH, at, yaw, pitch, roll, tint)` | a mesh |
 | `space.board(TEXTURE, frame, at, size, tint)` | a board |
 
+`space.on_screen(at)` is the pixel where a place is seen, for a bar or a word over somebody: a `vec` with `x` and `y` for
+`screen.draw` and `screen.text`, and in `z` how far into the picture it is. That is 0 if the place is behind the camera
+or more than 256 units away. Beside the picture, the pixel is one that `screen` has not. Ask after the camera is moved:
+
+```text
+system names {
+    for (pos: Pos, foe: Foe) {
+        let seen = space.on_screen(pos.at + vec(0.0, 2.0, 0.0));
+        if seen.z > 0.0 { screen.number(seen.x as i16 - 8, seen.y as i16, foe.life as i32, 2); }
+    }
+}
+```
+
 ```text
 let CRATE = mesh("models/crate.mesh");
 
@@ -793,6 +806,9 @@ Pictures on boards and on meshes are PNG files of at most 256x256, with up to 25
 colours and none take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of 256x256
 with 15 colours; `rivet size` tells how much is taken.
 
+A last value says how a picture is [mixed](#water-glow-and-shadows) with what is behind it:
+`texture("gfx/fire.png", 16, 32, add)`, `texture("gfx/web.png", half)`.
+
 **Textures bend** a little on faces that go away from the camera, because the machine knows nothing of their depth
 while it draws. The PC does the same. Faces with a texture that are nearer than 12 units are cut into pieces while
 the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
@@ -816,21 +832,59 @@ face a:0,0 b:32,0 c:32,32 d:0,32 texture=wood
 face top b:#ff8000 a #ffffff
 ```
 
-- `texture NAME FILE` names a picture from the project's folder.
+- `texture NAME FILE` names a picture from the project's folder. With frames, it [moves](#textures-that-move).
 - `point NAME x y z` is at most 127 units from the middle.
 - `face` has three or four corners, **clockwise from where it is seen**; from behind it is not there. On a texture, each
   corner says which pixel it lies on. A corner may have a colour of its own, `b:#ff8000` or `b:32,0:#ff8000`; a
   colour at the end is that of all others. Textures are tinted by it.
+- `mix=half` or `mix=add` behind the corners [mixes](#water-glow-and-shadows) the face with what is behind it.
 - A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
 
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
 materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`, as on a screen; Blender's own export writes it darker), or its picture (`map_Kd`) with a
-path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
+path from that file. A material that is not solid (`d` below 1, "Alpha" in Blender) becomes `mix=half`, however solid it is.
+Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
 files. Faces with more than four corners are cut, and a texture may lie anywhere but not
 repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
 [light is smooth](#light-on-round-things); all others are worked out anew. There is no scale: export with one unit for each of the game's.
 
 A program has at most 1024 meshes, with each frame of a `texture` as one, and 256 pictures.
+
+#### Water, glow and shadows
+
+A face, or a picture of a `texture`, covers what is behind it, or is mixed with it in one of two ways:
+
+| | | For |
+|---|---|---|
+| `half` | half of its colour, and half of what is behind it | water, glass, webs; black for shadows |
+| `add` | its colour is added to what is behind it, so black is nothing | fire, sparks, beams of light |
+
+```text
+face a b c d #000000 mix=half
+face e:0,0 f:32,0 g:32,32 h:0,32 texture=water mix=half
+```
+
+- How strong it is, is its colour: `add` with a dark colour or tint is a faint glow. `half` is always half.
+- Light and lamps fall on such faces as on others. A glow that is to shine in the dark is best a board, on which none
+  falls.
+- In the fog, what is added fades away, and the rest takes the colour of the fog.
+- The machine draws the farthest first. What is mixed and as deep as something else lies over it; a shadow on a large
+  floor needs a floor with some `behind`, like feet.
+- What is behind is drawn as well, so much of the picture seen through several faces takes the drawing chip long.
+
+#### Textures that move
+
+`texture water gfx/water.png 32 32 8` in the file of a mesh is a picture of several frames, here of 32 by 32 pixels, which
+are counted from left to right and then down. Each is seen for 8/60 of a second, and after the last comes the first.
+The corners of faces lie on one frame, so they go up to 32 here. The program has nothing to do for it.
+
+- The sides of a frame are multiples of 4, and its time is 1 to 255. The frames fill their picture.
+- All meshes that name the same picture with the same frames move together. The same picture with another time moves
+  apart from it.
+- A program has at most 16 such textures. Each takes room for one frame more than its picture has.
+- They move also while the game stands still, and in a stage they begin with the first frame. The level editor shows
+  the first.
+- An OBJ file has no words for this. Boards have theirs in the program: count their `frame`.
 
 #### Light on round things
 
