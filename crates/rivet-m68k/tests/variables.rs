@@ -18,15 +18,31 @@ struct Variable {
     is_sized: bool,
 }
 
-/// The variable that a line declares: `name equ rt_base+$offset ; [bytes] comment`.
+/// The name and the value that `code` equates, in every spelling that the assembler takes
+/// (`src/asm/source.rs`).
+fn equate(code: &str) -> Option<(&str, String)> {
+    let mut words = code.split_whitespace();
+    let (name, equ) = (words.next()?, words.next()?);
+    let is_equate = equ.eq_ignore_ascii_case("equ") || equ == "=";
+    is_equate.then(|| (name, words.collect()))
+}
+
+/// The variable that a line declares: `name equ rt_base+$offset ; [bytes] comment`. One
+/// that is placed in another way would be missed, so it is an error.
 fn variable(line: &str) -> Option<Variable> {
     let (code, comment) = line.split_once(';').unwrap_or((line, ""));
-    let (name, at) = code.split_once(" equ rt_base+$")?;
+    let (name, value) = equate(code)?;
+    let is_variable = name.starts_with("rt_") || value.contains("rt_");
+    if !is_variable || name == "rt_base" {
+        return None;
+    }
+    let at = value.strip_prefix("rt_base+$");
+    let at = at.unwrap_or_else(|| panic!("not placed as `rt_base+$...`: {line}"));
     let size = comment.trim_start().strip_prefix('[');
     let bytes = size.and_then(|rest| rest.split_once(']'));
     Some(Variable {
-        name: name.trim().to_owned(),
-        at: u32::from_str_radix(at.trim(), 16).expect("an offset"),
+        name: name.to_owned(),
+        at: u32::from_str_radix(at, 16).expect("an offset"),
         bytes: bytes.map_or(WORD, |(bytes, _)| bytes.parse().expect("a size")),
         is_sized: bytes.is_some(),
     })
@@ -113,6 +129,13 @@ fn shared_bytes_are_found() {
     assert_eq!(shared("a equ rt_base+$452", "b equ rt_base+$452"), pair);
     assert_eq!(shared("b equ rt_base+$454", long), pair);
     assert_eq!(shared(long, "b equ rt_base+$456"), []);
+    assert_eq!(shared("a = rt_base+$452", "b\tEQU  rt_base + $452"), pair);
+}
+
+#[test]
+#[should_panic(expected = "not placed as")]
+fn a_variable_placed_by_another_is_refused() {
+    variable("rt_a equ rt_turn+2");
 }
 
 #[test]
