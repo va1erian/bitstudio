@@ -23,7 +23,7 @@ from studio_page import (BUILD, CONSOLES, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZ
 RUNS = """(part) => {
   const canvas = document.querySelector("canvas[data-raw-handle]");
   const place = canvas.getBoundingClientRect(), scale = devicePixelRatio;
-  if (canvas.hidden) return null;
+  if (getComputedStyle(canvas).display === "none") return null;
   const row = Math.round(canvas.height * part);
   const pixels = canvas.getContext("2d").getImageData(0, row, canvas.width, 1).data;
   const runs = [];
@@ -374,6 +374,29 @@ def refreshes(browser: Browser, url: str) -> None:
             studio.page.close()
 
 
+def closes(browser: Browser, url: str) -> None:
+    """The code has the keyboard again once the window of a map is closed."""
+    with visitor(browser) as context:
+        studio = Studio(context, url, "bricks")
+        page = studio.page
+        page.mouse.dblclick(110, 408)
+        page.wait_for_selector(".xui-float")
+        # Down, so that some of the code is to be seen.
+        page.mouse.move(600, 98)
+        page.mouse.down()
+        page.mouse.move(600, 500)
+        page.mouse.up()
+        page.mouse.click(256, 110)
+        studio.until("the code has the keyboard", lambda s: s["caret"] == [1, 1])
+        # Its tiles, which take the keyboard there.
+        page.mouse.click(110, 306 + 402)
+        page.click(".xui-close")
+        page.wait_for_selector(".xui-float", state="detached")
+        page.keyboard.type("//")
+        studio.until("it types", lambda s: s["caret"] == [1, 3], 3)
+        studio.fine()
+
+
 def second_tab(browser: Browser, url: str) -> None:
     """A second tab waits, as both would write the same files."""
     with visitor(browser) as context:
@@ -387,7 +410,7 @@ def second_tab(browser: Browser, url: str) -> None:
 
 def main() -> int:
     options = {"executable_path": sys.argv[1]} if len(sys.argv) > 1 else {}
-    tests = [edits, plays, takes_hands, debugs, listens, exports, moves, scales, rescales, keeps, refreshes, second_tab]
+    tests = [edits, plays, takes_hands, debugs, listens, exports, moves, scales, rescales, keeps, refreshes, closes, second_tab]
     with served() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=FLAGS, **options)
         for test in tests:
