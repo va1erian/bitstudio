@@ -1,0 +1,93 @@
+// Small mistakes are forgiven, and larger ones are not. The places are those of
+// maps/dusk/3c.map.
+
+test "feet a little below an edge get onto it" {
+    open(8, false);
+    expect(climbs(184.0));
+    expect(!climbs(188.0));
+}
+
+// At the edge of the box at the start.
+fn climbs(y: fix) -> bool {
+    robot.x = 118.0;
+    robot.y = y;
+    robot.dy = 1.0;
+    move_across(124.0);
+    robot.x == 124.0 && robot.y == 180.0
+}
+
+test "a head that hits a corner gets around it" {
+    open(8, false);
+    expect(slips(238.0));
+    expect(!slips(246.0));
+}
+
+// Under the corner of the first beam.
+fn slips(x: fix) -> bool {
+    robot.x = x;
+    robot.y = 109.0;
+    robot.dy = -3.0;
+    move_down(106.0);
+    robot.x == 234.0 && robot.y == 106.0 && robot.dy < 0.0
+}
+
+test "a hook that meets the glass beside a hold gets there" {
+    open(8, false);
+    expect(catches(1340.0));
+    expect(!catches(1330.0));
+}
+
+fn catches(x: fix) -> bool {
+    robot.x = x;
+    robot.y = 130.0;
+    cable.x = x;
+    cable.y = 52.0;
+    cable.dx = 0.0;
+    cable.dy = -STEP_LONG;
+    cable.flown = 0.0;
+    cable.hook = Hook::Flies;
+    fly();
+    cable.hook == Hook::Holds && !blocked(cable.x as i16, cable.y as i16)
+}
+
+test "a jump counts a little after the hand was opened" {
+    open(8, false);
+    expect(leaps(LATE));
+    expect(!leaps(LATE + 1));
+}
+
+fn leaps(late: u8) -> bool {
+    cable.hook = Hook::Away;
+    robot.air = 40;
+    robot.loose = late;
+    robot.asked = 0;
+    robot.dy = 0.0;
+    jump();
+    robot.dy < 0.0
+}
+
+// A drone behind a robot that moves on, and one beside a robot that stands.
+test "a blow throws the robot back to where it came from" {
+    open(8, false);
+    expect(thrown(2.0, 190.0) < 0.0);
+    expect(thrown(0.0, 190.0) > 0.0);
+    expect(thrown(0.0, 210.0) < 0.0);
+}
+
+// How fast the robot goes after a blow from this side.
+fn thrown(dx: fix, from: fix) -> fix {
+    robot.x = 200.0;
+    robot.dx = dx;
+    hit_robot(from);
+    robot.dx
+}
+
+test "a throw that comes too early still counts" {
+    open(8, false);
+    robot.dazed = HASTE - 1;
+    hold(b);
+    wait(2);
+    expect(cable.hook == Hook::Away);
+    wait(8);
+    expect(robot.dazed == 0 && cable.hook == Hook::Flies);
+}

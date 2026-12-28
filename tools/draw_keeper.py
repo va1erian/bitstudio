@@ -74,14 +74,16 @@ class Mesh:
         path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")
 
 
-def limb(name: str, length: float, wide: float, colour: str, end: str) -> None:
-    """Something that hangs from its middle, with a hand or a boot at its end."""
+def limb(name: str, length: float, wide: float, colour: str, end: str, top: float | None = None) -> None:
+    """Something that hangs from its middle, with a hand or a boot at its end. It begins at
+    `top`, or a little above its middle."""
+    top = wide * 0.7 if top is None else top
     mesh = Mesh("smooth 70")
     part = length * 0.78
     mesh.round(
         [
-            (wide * 0.7, wide * 0.7, wide * 0.7, 0, colour),
-            (0, wide, wide, 0, colour),
+            (top, wide * 0.7, wide * 0.7, 0, colour),
+            (top - wide * 0.7, wide, wide, 0, colour),
             (-part, wide * 0.8, wide * 0.85, 0, end),
             (-length, wide * 0.8, wide * 0.9, 0, end),
         ],
@@ -117,7 +119,9 @@ def people() -> None:
     head.save("head.mesh")
     limb("arm.mesh", 0.27, 0.07, SLEEVE, SLEEVE)
     limb("hand.mesh", 0.27, 0.06, SLEEVE, SKIN)
-    limb("thigh.mesh", 0.42, 0.09, TROUSERS, TROUSERS)
+    # Parts that reach into each other show through. So a thigh begins below the coat, however
+    # far it swings, although it turns about a joint inside.
+    limb("thigh.mesh", 0.42, 0.09, TROUSERS, TROUSERS, top=-0.12)
     limb("shin.mesh", 0.44, 0.08, TROUSERS, BOOT)
     lantern = Mesh()
     lantern.round(

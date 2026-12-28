@@ -1,0 +1,73 @@
+// Buttons without a plan break no rule that the machine checks, anywhere.
+
+// Goes on from section to section, and the cable lets go of a corner when it swings back.
+fn any_buttons_in(section: u8, back: bool) {
+    open(section, back);
+    for i in 0..2400 as u16 {
+        if i % 12 == 0 { press_anything(back); }
+        wait(1);
+        if game.mode == Mode::Play && robot.x as i16 <= goal && stands() { leave_section(); }
+        check_bends();
+    }
+}
+
+test "any buttons are fine in 1a" { any_buttons_in(0, false); }
+test "any buttons are fine in 1b" { any_buttons_in(1, true); }
+test "any buttons are fine in 1c" { any_buttons_in(2, false); }
+test "any buttons are fine in 2a" { any_buttons_in(3, true); }
+test "any buttons are fine in 2b" { any_buttons_in(4, false); }
+test "any buttons are fine in 2c" { any_buttons_in(5, true); }
+test "any buttons are fine in 3a" { any_buttons_in(6, false); }
+test "any buttons are fine in 3b" { any_buttons_in(7, true); }
+test "any buttons are fine in 3c" { any_buttons_in(8, false); }
+
+// Every bend of the cable has a solid that holds it.
+fn check_bends() {
+    // The level has no more corners than there is room for.
+    expect(corners < MOST_CORNERS);
+    if cable.hook != Hook::Holds { return; }
+    for i in 0..cable.bends {
+        let last = i + 1 == cable.bends;
+        let x = bend_x[i + 1];
+        let y = bend_y[i + 1];
+        let to_x = if last { hand_x() } else { bend_x[i + 2] };
+        let to_y = if last { hand_y() } else { bend_y[i + 2] };
+        expect(is_held(i + 1, x - bend_x[i], y - bend_y[i]) && is_held(i + 1, to_x - x, to_y - y));
+    }
+}
+
+// Whether the solid at a bend is on the inner side of a cable that goes this way.
+fn is_held(bend: u16, way_x: i16, way_y: i16) -> bool {
+    let x = bend_x[bend];
+    let y = bend_y[bend];
+    let aside: i16 = if blocked(x + 1, y - 1) || blocked(x + 1, y + 1) { 1 } else { -1 };
+    let down: i16 = if blocked(x - 1, y + 1) || blocked(x + 1, y + 1) { 1 } else { -1 };
+    let area = turn(way_x, way_y, aside, 0);
+    let other = turn(way_x, way_y, 0, down);
+    if bend_right[bend] { area >= 0 && other >= 0 } else { area <= 0 && other <= 0 }
+}
+
+// ---- The rooms without pictures ----
+
+// A minute in each of some rooms.
+fn any_buttons_in_rooms(first: u8, end: u8) {
+    for room in first..end {
+        chosen = room;
+        enter_room();
+        for i in 0..3600 as u16 {
+            if i % 12 == 0 {
+                press_anything(random(2) == 0);
+                if random(4) == 0 { hold(c); }
+            }
+            wait(1);
+        }
+        release(left, right, up, down, b, c);
+        // The time that a room took waits for a button.
+        while script.running { press(a); }
+    }
+}
+
+test "any buttons are fine in the first rooms" { any_buttons_in_rooms(0, 5); }
+test "any buttons are fine in the rooms from the kites on" { any_buttons_in_rooms(5, 10); }
+test "any buttons are fine in the rooms from the snare on" { any_buttons_in_rooms(10, 15); }
+test "any buttons are fine in the last rooms" { any_buttons_in_rooms(15, ROOMS); }

@@ -1,4 +1,5 @@
-//! The robot of `examples/tether` breaks the machine, on time, and nothing breaks the game.
+//! The robot of `examples/tether` breaks the machine, on time. What needs neither a picture nor a
+//! console has tests in Rivet, in `examples/tether/tests`.
 
 #[path = "tether/copy.rs"]
 mod copy;
@@ -24,10 +25,6 @@ const RUN: &str = include_str!("tether/run.keys");
 /// Until the machine is broken and the words are written.
 const ENDING: u32 = 160;
 const NONE: [Pad; 2] = [Pad(0); 2];
-/// Logs -1 for each bend of the cable that no solid holds.
-const CHECK: &str = include_str!("tether/check.rv");
-/// Makes small mistakes, and logs which are forgiven.
-const FORGIVES: &str = include_str!("tether/forgives.rv");
 
 /// The section with the machine, which is the last one.
 const MACHINE: usize = 8;
@@ -60,19 +57,19 @@ fn saves_the_world(machine: &mut dyn Machine, target: Target) {
 
 #[test]
 fn it_ends_on_the_pc() {
-    let mut machine = Copy::new("pc", &[]).load(Target::Pc);
+    let mut machine = Copy::new("pc").load(Target::Pc);
     saves_the_world(machine.as_mut(), Target::Pc);
 }
 
 #[test]
 fn it_ends_on_the_mega_drive() {
-    let mut machine = Copy::new("mega_drive", &[]).load(Target::MegaDrive);
+    let mut machine = Copy::new("mega_drive").load(Target::MegaDrive);
     saves_the_world(machine.as_mut(), Target::MegaDrive);
 }
 
 #[test]
 fn it_ends_on_the_super_nintendo() {
-    let mut machine = Copy::new("super_nintendo", &[]).load(Target::Snes);
+    let mut machine = Copy::new("super_nintendo").load(Target::Snes);
     saves_the_world(machine.as_mut(), Target::Snes);
 }
 
@@ -80,7 +77,7 @@ fn it_ends_on_the_super_nintendo() {
 /// when they are played again, and the list has the time in it that the game took.
 #[test]
 fn a_recorded_run_can_be_played_again() {
-    let game = Copy::new("recorded", &[]);
+    let game = Copy::new("recorded");
     let path = std::env::temp_dir().join(format!("rivet-tether-{}.keys", std::process::id()));
     let _ = fs::remove_file(&path);
     let mut played = Recorder::new(game.load(Target::Pc), &path);
@@ -108,56 +105,4 @@ fn a_recorded_run_can_be_played_again() {
     assert_eq!(machine.take_log(), said);
     assert_eq!(said.len(), 1, "the frames under way");
     assert!(list.contains(&format!(": {}\n", said[0])), "{list}");
-}
-
-/// Buttons without a plan break no rule that the virtual machine checks, in any section, and
-/// the cable lets go of a corner when it swings back.
-#[test]
-fn any_buttons_are_fine() {
-    let game = Copy::new("check", &[("check.rv", CHECK)]);
-    let mut chance: u32 = 0x2545_F491;
-    for section in 0..=MACHINE {
-        let mut machine = game.load(Target::Pc);
-        let back = section % 2 == 1;
-        open_section(machine.as_mut(), section, back);
-        let mut pad = Pad(0);
-        for frame in 0..2400 {
-            if frame % 12 == 0 {
-                chance ^= chance << 13;
-                chance ^= chance >> 17;
-                chance ^= chance << 5;
-                // Mostly onwards, and mostly with the hook out.
-                pad.set(Button::Right, (chance & 3 != 0) != back);
-                pad.set(Button::Left, (chance & 3 == 0) != back);
-                pad.set(Button::B, chance >> 4 & 3 != 0);
-                pad.set(Button::A, chance >> 8 & 3 == 0);
-                pad.set(Button::Up, chance >> 12 & 3 == 0);
-                pad.set(Button::Down, chance >> 16 & 7 == 0);
-            }
-            let step = machine.step([pad, Pad(0)]);
-            step.unwrap_or_else(|why| panic!("section {section}, frame {frame}: {why}"));
-            let said = machine.take_log();
-            let bent = said.iter().find(|line| *line == "-1");
-            assert_eq!(bent, None, "in section {section}, frame {frame}");
-        }
-    }
-}
-
-/// The robot gets around corners that it just misses, and buttons may come a few frames
-/// early or late.
-#[test]
-fn small_mistakes_are_forgiven() {
-    let mut machine = Copy::new("forgives", &[("forgives.rv", FORGIVES)]).load(Target::Pc);
-    begin(machine.as_mut());
-    assert_eq!(machine.take_log(), ["1", "2"].repeat(5));
-
-    let mut pad = Pad(0);
-    pad.set(Button::Down, true);
-    machine.step([pad, Pad(0)]).expect("it runs");
-    pad = Pad(0);
-    pad.set(Button::B, true);
-    for _ in 0..10 {
-        machine.step([pad, Pad(0)]).expect("it runs");
-    }
-    assert!(!machine.take_log().is_empty(), "the hook is not thrown");
 }

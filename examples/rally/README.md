@@ -188,5 +188,6 @@ Of 200 races on each track without a player, this is how many each of them won:
 | Proving Ground | 31 | 65 | 14 | 43 | 41 | 6 |
 
 `crates/rivet-project/tests/rally.rs` compares each picture of a lap on the consoles with
-the PC, and the edges of the screen with the world, and checks the rules of a race, and that each of
-the others does what the table above says.
+the PC, and the edges of the screen with the world, and runs a hundred races to see who wins. The tests in
+[`tests`](tests) are about the rules of a race, what items do, and that each of the others does what the
+table above says: `rivet test examples/rally` runs them in a second.

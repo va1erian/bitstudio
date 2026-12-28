@@ -213,12 +213,13 @@ no such place, as faces share their corners. The check finds 94 pixels in its 27
 
 | | Wrong pixels |
 |---|---|
-| As it is, its thighs reaching into the coat | 5.1% |
+| As it first was, its thighs reaching into the coat | 5.1% |
 | The same with four times finer steps | 5.3% |
 | Its legs sorted 2 to 8 steps farther back | 5.9 to 6.2% |
-| **Its thighs ending below the coat** | **1.3%** |
+| **As it is now, its thighs ending below the coat** | **1.2%** |
 
-Three quarters of the mistakes were legs and coat. So parts end where the next begins, and do not reach into it. That was one figure, and nobody has looked at such a joint for a gap yet.
+Three quarters of the mistakes were legs and coat. So parts end where the next begins, and do not reach into it. That is one figure.
+In pictures of it on both machines the specks of legs on the coat are gone, and no gap is seen: the hem is wider than the legs, and one looks from above. The joint stays inside of the coat; only the mesh begins lower.
 
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a
 pixel when faces were saved, so it is not all flicker. The aim for models cleaned by hand is under 3%.

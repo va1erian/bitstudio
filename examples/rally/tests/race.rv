@@ -1,0 +1,71 @@
+// The rules of a race: how it ends, and what counts as a lap.
+
+fn race_to_the_results() {
+    race();
+    show_results();
+}
+
+// In tenths of a second.
+fn time_of(car: u16) -> i32 {
+    (done_minutes[car] as i32 * 60 + done_seconds[car] as i32) * 10 + done_tenths[car] as i32
+}
+
+// A race without a player ends, and everybody arrives, in the order of their times.
+fn finishes(number: u16) {
+    track.number = number;
+    run(race_to_the_results);
+    while mode != Mode::Race { wait(1); }
+    while mode == Mode::Race { wait(1); }
+    expect(standing.finished == CARS);
+    expect(time_of(order[0]) > 600);
+    for place in 1..CARS { expect(time_of(order[place]) >= time_of(order[place - 1])); }
+    for car in 0..CARS { expect(order[place_of[car]] == car); }
+}
+
+test "a race ends with every car in the order of their times" { finishes(0); }
+test "a race over leaps ends as well" { finishes(1); }
+test "a race over everything there is ends too" { finishes(2); }
+
+// Straight on leads over the grass around the world, to the start line again and again.
+test "going around the world is no lap" {
+    begin_race(0, true);
+    hold(b);
+    let mut most: i16 = 0;
+    while frames < 3780 {
+        wait(1);
+        most = most.max(passed_stops[0]);
+    }
+    // A lap has 256 stops.
+    expect(most > 0 && most < 200);
+}
+
+// Where the start line of First Furrow is: `LINE_AT` in tools/rally_art/roads.py, from the
+// middle of the fourth piece.
+let START_LINE: i16 = 3 * 128 + 64 + 40;
+
+test "going back over the line is no lap" {
+    begin_race(0, true);
+    hold(b);
+    while place_x[0] < START_LINE + 40 { wait(1); }
+    release(b);
+    hold(a);
+    while place_x[0] > START_LINE - 20 { wait(1); }
+    release(a);
+    hold(b);
+    while place_x[0] < START_LINE + 40 { wait(1); }
+    expect(passed_stops[0] > 0 && passed_stops[0] < 100);
+}
+
+test "left on the title goes back to the track before" {
+    run(show_title);
+    wait(60);
+    expect(track.number == 0);
+    press(right);
+    expect(track.number == 1);
+    press(left);
+    expect(track.number == 0);
+    press(left);
+    expect(track.number == 2);
+    press(right);
+    expect(track.number == 0);
+}

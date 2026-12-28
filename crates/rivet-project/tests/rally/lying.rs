@@ -1,5 +1,4 @@
-//! What lies on the road and beside it, among the tops of the scenery, and the signs of what
-//! comes from behind.
+//! What lies on the road and beside it, among the tops of the scenery, as it is seen.
 
 use super::*;
 
@@ -85,85 +84,42 @@ fn a_puddle_does_not_stand_in_a_tree() {
     }
 }
 
+/// The puddles and lumps are painted over the scenery, which is drawn as the camera moves.
 #[test]
-fn a_lump_is_seen_where_a_puddle_was_or_is() {
-    let spy = "fn lump_seen() -> i32 {
-        if front.get(lies_x[0], lies_y[0]) == WARES.at(0) { 1 } else { 0 }
+fn what_lies_on_the_road_is_there_to_be_seen() {
+    let spy = "system spy if mode == Mode::Race {
+        for i in 0..LUMPS_LIE {
+            let x = between(view.x, lies_x[i] * 8) + MIDDLE_X;
+            let y = between(view.y, lies_y[i] * 8) + MIDDLE_Y;
+            if lies[i] && x > 24 && x < 270 && y > 40 && y < 180 { log(x as i32 * 1000 + y as i32); }
+        }
     }
-    system spy if mode == Mode::Race {
-        if frames == 200 {
-            lies_x[0] = drawn.column + 12;
-            lies_y[0] = drawn.row + 12;
-            change(0, true);
-            lies_x[9] = lies_x[0];
-            lies_y[9] = lies_y[0];
-            change(9, true);
-            log(lump_seen());
-            change(9, false);
-        }
-        // Each one is looked at within seven frames.
-        if frames == 210 {
-            log(lump_seen());
-            change(0, false);
-            change(9, true);
-            log(lump_seen());
-            change(0, true);
-            log(lump_seen());
-        }
-    }";
-    let told = told(&mut *at_a_standstill("rally-both", spy, Target::Pc));
-    assert_eq!(told, [1, 1, 0, 1]);
-}
-
-/// How often a Roller is announced in half a second that is so many stops behind the player
-/// on the road, and has passed so many more in the race.
-fn announced(name: &str, behind: u16, passed: u16) -> usize {
-    let spy = format!(
-        "system spy if mode == Mode::Race && frames >= 200 {{
-            if frames == 200 {{
-                player.drives = true;
-                become(5, State::Rolling, ROLLS_FOR);
-            }}
-            passed_stops[5] = passed_stops[0] + {passed};
-            // Out of sight.
-            for (car: mut Car) {{
-                if car.number == 5 {{ car.stop = player.stop - {behind}; car.x = (view.x + 300) as fix; }}
-            }}
-        }}
-        fn count_sign() {{ if frames >= 210 && frames < 240 {{ log(1); }} }}"
-    );
-    let near = "if behind > WARNS { return; }";
-    let copy = with_spy(name, &spy);
+    // Nobody is in the way.
+    fn nowhere(x: i16) -> i16 { 400 }";
+    let copy = with_spy("rally-lying", spy);
     choose_track(&copy, 1);
+    laps::leave_the_others_out(&copy);
     replace(&copy, "main.rv", "PATIENCE: u16 = 600", "PATIENCE: u16 = 1");
-    replace(&copy, "rivals.rv", "if frames < STARTS[i]", "if true");
-    replace(&copy, "thrown.rv", near, &format!("{near} count_sign();"));
-    told(&mut *start(&copy, Target::Pc)).len()
-}
-
-#[test]
-fn a_roller_is_announced_by_where_it_is_and_not_by_its_lap() {
-    // Right behind on the road, but more than a lap ahead in the race.
-    assert!(announced("rally-near", 16, 600) > 0);
-    // Far away on the road, but so far ahead that a lap less is just behind.
-    assert_eq!(announced("rally-far", 60, 290), 0);
-}
-
-#[test]
-fn left_on_the_title_goes_back_to_the_track_before() {
-    let copy = with_spy("rally-title", "");
-    let shown = "let name = TRACK_NAMES[track.number];";
-    let log = format!("{shown} log(track.number as i32);");
-    replace(&copy, "main.rv", shown, &log);
+    replace(
+        &copy,
+        "cars.rv",
+        "MIDDLE_X - STANDS_X - half)) as fix",
+        "nowhere(half))) as fix",
+    );
     let mut machine = start(&copy, Target::Pc);
-    let script = Script::parse(
-        "60 1 right\n65 1 none\n70 1 left\n75 1 none\n80 1 left\n85 1 none\n90 1 right",
-    )
-    .expect("a script");
-    let mut told = Vec::new();
-    for frame in 0..100 {
-        step(&mut *machine, script.pads(frame)[0]);
-        told.extend(logged(&mut *machine));
+    let mut seen = 0;
+    for frame in 0..3000 {
+        step(&mut *machine, Pad(0));
+        for at in logged(&mut *machine) {
+            seen += 1;
+            // The white of the question mark.
+            let (x, y) = (at as usize / 1000 + 10, at as usize % 1000 + 5);
+            let pixel = &machine.picture()[(y * 320 + x) * 4..][..3];
+            assert!(
+                alike(pixel, &[255; 3]),
+                "frame {frame}: {pixel:?} at {x}, {y}"
+            );
+        }
     }
-    assert_eq!(told, [0, 1, 0, 2, 0]);
+    assert!(seen > 300, "{seen} lumps");
 }

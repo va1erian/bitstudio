@@ -19,7 +19,7 @@ to that side, and with down straight ahead. When it holds, the winch takes in so
 cable at once, unless down is held. Letting go keeps the speed of the swing. The hook
 slips off glass, and breaks drones. Acid sends the robot back to the last beacon.
 
-Small mistakes are forgiven, and a test keeps it so:
+Small mistakes are forgiven, and [a test](tests/mistakes.rv) keeps it so:
 
 | | |
 |---|---|
