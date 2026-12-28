@@ -772,7 +772,7 @@ face top b:#ff8000 a #ffffff
 - A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
 
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
-materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`), or its picture (`map_Kd`) with a
+materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`, as on a screen; Blender's own export writes it darker), or its picture (`map_Kd`) with a
 path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
 files. Faces with more than four corners are cut, and a texture may lie anywhere but not
 repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
@@ -791,7 +791,8 @@ more](ps1-hardware.md#what-a-face-costs) of the list and of the time, like those
 
 ### Figures
 
-`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text:
+`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text, and
+[Blender can write it](guide/figures.md):
 
 ```text
 # Somebody who can stand, walk and fall.
