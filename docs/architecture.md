@@ -34,7 +34,7 @@ an IDE around them.
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
-| `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
+| `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |

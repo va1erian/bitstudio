@@ -6,7 +6,7 @@ use rivet_syntax::Span;
 use rivet_syntax::ast::Name;
 
 use crate::completions;
-use crate::context::{Checked, Context, Symbol};
+use crate::context::{Checked, Context, Reported, Symbol};
 
 /// How much is compared for one program at most, in letters times letters. Far more than
 /// anyone's mistakes need; a program made of thousands of them only gets no more help.
@@ -133,6 +133,9 @@ impl<'a> Context<'a> {
     where
         'a: 'n,
     {
+        if self.is_missing(name, span) {
+            return Err(Reported);
+        }
         if let Some(message) = crate::space::missing(self.target.kind(), "", name) {
             return self.error(span, message);
         }

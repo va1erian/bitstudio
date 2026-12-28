@@ -51,12 +51,18 @@ impl Studio {
         self.generation += 1;
         self.reload_clean_tabs();
         match self.project_now() {
-            Some(request) => self.checker.request(request),
-            None => self.checked_generation = self.generation,
+            Some(request) => {
+                self.checked_for = Some(request.target);
+                self.checker.request(request);
+            }
+            None => {
+                self.checked_for = None;
+                self.checked_generation = self.generation;
+            }
         }
     }
 
-    /// The project as it is in the editors.
+    /// The project as it is in the editors, for the machine of the current file.
     pub(super) fn project_now(&self) -> Option<CheckRequest> {
         let project = self.project.as_ref()?;
         let unsaved: Unsaved = self
@@ -69,7 +75,7 @@ impl Studio {
         Some(CheckRequest {
             generation: self.generation,
             root: project.root().to_owned(),
-            target: self.target(),
+            target: self.shown_target(),
             unsaved,
         })
     }

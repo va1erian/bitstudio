@@ -16,7 +16,8 @@ use rivet_syntax::ast::{Expr, ExprKind, Group, Setting, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::Files;
-use crate::context::{Checked, Context};
+use crate::context::{Checked, Context, Reported};
+use crate::interface;
 use crate::listing::{Literal, Usage};
 use crate::recorded;
 use crate::settings::{self, Field};
@@ -136,6 +137,9 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn Fil
 /// a number.
 pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Manner)> {
     let Some((name, (_, instrument))) = cx.instruments.known.get_key_value(name) else {
+        if cx.is_missing(&interface::instrument(name), span) {
+            return Err(Reported);
+        }
         let help = "declare an `instrument`, or use one of the language's, such as `piano`";
         return cx.error_help(span, format!("there is no instrument `{name}`"), help);
     };

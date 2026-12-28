@@ -30,27 +30,6 @@ impl Project {
         Ok(names)
     }
 
-    /// Checks the game together with its tests, if it has some, and gives what the project
-    /// declares and neither of them uses. That is the same for all machines.
-    ///
-    /// # Errors
-    ///
-    /// Everything that is wrong with the game or its tests.
-    pub fn warnings(&self, unsaved: &Unsaved) -> Result<Vec<Problem>, Vec<Problem>> {
-        let (target, sources, first) = if self.has_tests() {
-            self.tested_sources(unsaved)?
-        } else {
-            let sources = self.sources(unsaved).map_err(|p| vec![p])?;
-            let first = sources.len();
-            (self.manifest.targets.first(), sources, first)
-        };
-        let unused = self.compiled_from(&sources, target, unsaved, |sources, files, options| {
-            rivet_compiler::unused(sources, first, files, options)
-        })?;
-        let unused = Problem::placed(unused, &sources).into_iter();
-        Ok(unused.map(Problem::warning).collect())
-    }
-
     /// Builds the game on disk together with its tests, in memory, for the PC.
     ///
     /// # Errors
@@ -93,7 +72,7 @@ impl Project {
             let help = format!("add \"{id}\" to its `targets`");
             return Err(vec![Problem::general(message).help(help)]);
         }
-        let mut sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        let mut sources = self.sources(pc, unsaved).map_err(|p| vec![p])?;
         let first = sources.len();
         sources.extend(self.test_sources(unsaved).map_err(|p| vec![p])?);
         Ok((pc, sources, first))
