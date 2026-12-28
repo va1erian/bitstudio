@@ -188,6 +188,8 @@ fn files(path: &str) -> Result<Vec<u8>, String> {
                            move walk\npose 9\nmove wave\npose 3 tail=0,0,0 arm=0,0,90\n"
             .to_owned(),
         "both.figure" => format!("{WALKER}moves other.figure\n"),
+        "lender.figure" => "part arm 0 0 0\nmoves walker.figure\n".to_owned(),
+        "idle.figure" => "part arm 0 0 0\n\nmoves lender.figure\n".to_owned(),
         "lost.figure" => "part a gone.mesh 0 0 0\nmove a\npose 1\n".to_owned(),
         "wrong.figure" => format!("{WALKER}moves lost.txt\n"),
         _ => return Err("no such file".to_owned()),
@@ -217,6 +219,10 @@ fn movements_of_another_file_are_for_the_parts_with_the_same_names() {
             "line 14: cannot read `lost.txt`: no such file",
         ),
         ("none.figure", "cannot read `none.figure`"),
+        (
+            "idle.figure",
+            "`idle.figure`, line 3: the figure has no movement, and `lender.figure` has none",
+        ),
     ] {
         let problem = shapes.load_figure(&files, path).unwrap_err();
         assert!(problem.contains(message), "{problem}");
