@@ -8,6 +8,7 @@
 mod assets;
 mod builtins;
 mod collect;
+mod constants;
 mod context;
 mod copies;
 mod debug;
@@ -146,6 +147,7 @@ prelude!(
     "numbers.rv",
     "sound.rv",
     "space/sounds.rv",
+    "save.rv",
 );
 
 /// The prelude of a kind of project.

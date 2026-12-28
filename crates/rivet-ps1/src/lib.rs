@@ -5,6 +5,7 @@
 //! console, with their sources, are in `docs/ps1-hardware.md`.
 #![forbid(unsafe_code)]
 
+mod card;
 mod exe;
 mod faces;
 mod font;

@@ -66,6 +66,15 @@ impl Kind {
         }
     }
 
+    /// The room of each of the two copies that a slot for saved games has, for three slots.
+    pub const fn save_copy(self) -> usize {
+        match self {
+            Kind::Flat => 1360,
+            // The games of 3D projects can be on a card.
+            Kind::Space => CARD_BYTES / 6,
+        }
+    }
+
     /// The PC of this kind.
     pub const fn pc(self) -> Target {
         match self {
@@ -101,6 +110,11 @@ const MD_LEVELS: [u8; 8] = [0, 52, 87, 116, 144, 172, 206, 255];
 
 /// The size of the memory that outlasts a program, on every machine.
 pub const SAVE_BYTES: usize = 8 * 1024;
+
+/// What a game has of that on a memory card: a block of 8 KiB without the two sectors of 128
+/// bytes that the menu of a PlayStation shows, in whole sectors for each copy of a saved
+/// game.
+pub const CARD_BYTES: usize = 6 * 10 * 128;
 
 impl Target {
     /// The machines of 2D projects, in the order tools list them.
@@ -166,6 +180,11 @@ impl Target {
     /// says which. On the others the program plays them, a frame at a time.
     pub const fn plays_scores(self) -> bool {
         matches!(self, Target::Snes)
+    }
+
+    /// Whether saved games are on a memory card, which can be missing, full or another one.
+    pub const fn saves_on_card(self) -> bool {
+        matches!(self, Target::Ps1)
     }
 
     /// Whether the vertical blank interrupts the program for

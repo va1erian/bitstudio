@@ -155,6 +155,10 @@ For the milestones that need them.
 | Of the port, `$1F801044` tells what has come (bit 1) and whether the pad pulls its wire (bit 7). `$1F80104A` starts it with `$1003` for the first pad and `$3003` for the second; bit 4 forgets the interrupt of the port, which is bit 7 of `$1F801070` | `serialinterfacessio.md` |
 | A pad pulls the wire after each byte but the last. Nothing for 100 microseconds means that there is none | `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | A memory card has 1024 sectors of 128 bytes, in 16 blocks. The first is the directory, in which each entry ends with a checksum | the same, "Memory Card Data Format" |
+| It is asked at the same port as the pad, with `$81` first, then `$52` to read or `$57` to write a sector. It answers in the end with `$47` if all is well | the same, "Memory Card Read/Write Commands" |
+| After the 7th byte of reading, Sony's own cards take 31,000 cycles longer. Writing needs no waiting | the same, "Timings" |
+| Its second answer has bit 3 from when it was put in until something is written. Games write to sector `$3F` to clear it | the same, "FLAG Byte" |
+| A file begins with "SC", a title in Shift-JIS of up to 32 letters, the 16 colours of the icon, and its pictures of 16x16 | the same, "Title Frame" |
 | The drive answers a disc without Sony's mark with an error, unless the console is modified or the drive unlocked | spx `cdromdrive.md`, "ReadN" and "GetID" |
 
 ## The emulators

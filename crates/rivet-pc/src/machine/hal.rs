@@ -109,6 +109,7 @@ impl State {
             // The front end makes the program play its notes itself here.
             H::MapLine => return Err("this machine draws no maps by itself".into()),
             H::Effect | H::Song | H::Volume => return Err("this machine plays no scores".into()),
+            H::Card => return Err("this machine has no memory card".into()),
             H::Log => {
                 if self.log.len() == LOG_LIMIT {
                     self.log.pop_front();

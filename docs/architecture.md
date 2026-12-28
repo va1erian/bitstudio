@@ -359,6 +359,12 @@ no word of it in their header.
   2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
 - **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
   battery) and `$FFD8` = 3 (8 KiB).
+- **PlayStation:** a file on the memory card (`runtime/card.s`, and `card.rs` for its name, title
+  and icon). Both operations work on a copy in memory, whose sectors are read when they are first
+  needed. A third one, `Card`, looks which card is there, and writes what has changed. Only the
+  PlayStation has it (`Target::saves_on_card`), and only the prelude knows when to call it. The copies
+  of the slots have whole sectors (`Kind::save_copy`), so that a sector that is cut off is never one
+  of the good copy. For a new file the entry in the directory is written last.
 
 **Voices.** Six voices, or sixteen in a 3D project, play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
@@ -484,7 +490,8 @@ A console has no log. A test that has to know more than the picture shows asks f
 functions that the backends hand out with a ROM, it reads the state of a game that is not
 changed for it; the tests of Emberfall play the whole of it that way.
 
-What a game saved stays in the machine through a `reset`. A host puts it in with
+What a game saved stays in the machine through a `reset`. For a PlayStation that is its whole card,
+128 KiB, which is new and formatted if there is none yet. A host puts it in with
 `insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
 hands it over only every 30th frame; a `reset` lets it run on until it has, so
 hosts reset the machine before they take it for the last time. `SaveFile` keeps it for

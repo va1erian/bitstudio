@@ -60,7 +60,6 @@ fn what_only_2d_projects_have_is_reported() {
         ("front.text(1, 1, \"A\");", "front"),
         ("back.clear();", "back"),
         ("canvas.clear();", "canvas"),
-        ("save.erase(0);", "save"),
         ("screen.fade(3);", "screen.fade"),
         ("things.look(0, 0);", "things.look"),
         ("spawn(Sprite { });", "Sprite"),

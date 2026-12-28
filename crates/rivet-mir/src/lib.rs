@@ -25,4 +25,4 @@ mod target;
 pub use hal::HalOp;
 pub use loops::is_outer_half;
 pub use program::*;
-pub use target::{Kind, SAVE_BYTES, Target};
+pub use target::{CARD_BYTES, Kind, SAVE_BYTES, Target};

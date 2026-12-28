@@ -4,16 +4,14 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
-use rivet_mir::space::{
-    BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PICTURE_WORDS, Space,
-};
+use rivet_mir::space::{BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PICTURE_WORDS};
 use rivet_mir::{Program, Target};
 use rivet_record::Quality;
 
 use crate::font::{self, Sheet};
 use crate::sound::{self, Sounds};
 use crate::vram::{self, Picture, VideoMemory};
-use crate::{BuildError, Executable, mesh, odd};
+use crate::{BuildError, Executable, card, mesh, odd};
 
 /// Where the program goes: what is below belongs to the BIOS (psx-spx `memorymap.md`).
 const BASE: u32 = 0x8001_0000;
@@ -46,6 +44,8 @@ const LAMPS: &str = include_str!("../runtime/lamps.s");
 const SMOOTH: &str = include_str!("../runtime/smooth.s");
 const NEAR: &str = include_str!("../runtime/near.s");
 const CUT: &str = include_str!("../runtime/cut.s");
+/// Only for programs that save.
+const CARD: &str = include_str!("../runtime/card.s");
 
 /// Compiles a program for the PlayStation.
 ///
@@ -61,8 +61,11 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
     let video = VideoMemory::new(&pictures)?;
     let mut items = rivet_mips::generate(program)?;
     items.push(Item::Section(Section::Text));
-    items.extend(rivet_mips::parse(&runtime(space, &video))?);
+    items.extend(rivet_mips::parse(&runtime(program, &video))?);
     items.push(Item::Section(Section::Text));
+    if program.saves() {
+        items.extend(card::items(&program.title, &space.glyphs));
+    }
     items.extend(mesh::items(&space.meshes, &video.places[1..]));
     items.extend(video.rectangles());
     items.push(Item::Section(Section::Start));
@@ -102,7 +105,8 @@ fn sounds(program: &Program, items: &[Item]) -> Result<Sounds, BuildError> {
 }
 
 /// The source of the runtime, with what it has to know of the program.
-fn runtime(space: &Space, video: &VideoMemory) -> String {
+fn runtime(program: &Program, video: &VideoMemory) -> String {
+    let space = &program.assets.space;
     let constants = [
         ("STACK", STACK),
         ("DEPTHS", (DEPTHS + MOST_BEHIND) as u32),
@@ -137,6 +141,7 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         + LAMPS
         + SMOOTH
         + &lit
+        + if program.saves() { CARD } else { "" }
 }
 
 fn validate(program: &Program) -> Result<(), BuildError> {

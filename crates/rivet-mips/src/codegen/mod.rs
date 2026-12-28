@@ -61,6 +61,7 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Volume => "hal_volume",
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
+        HalOp::Card => "hal_card",
         HalOp::Transform => "hal_transform",
         HalOp::Mesh => "hal_mesh",
         HalOp::Lens => "hal_lens",

@@ -102,10 +102,19 @@ pub enum HalOp {
     /// and what comes. Only where [`Target::plays_scores`].
     Volume,
     /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
-    /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
+    /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end. On a memory card it
+    /// has to be less than [`CARD_BYTES`](crate::CARD_BYTES), and the byte is that of the
+    /// card which [`HalOp::Card`] found last, or 0 if that cannot be read.
     ReadSave,
-    /// `(at U16, value U8)`: writes a byte of that memory.
+    /// `(at U16, value U8)`: writes a byte of that memory. On a memory card it is only there
+    /// after [`HalOp::Card`], and of every 128 bytes of which some are written, those that
+    /// are not may change.
     WriteSave,
+    /// `(write U8) -> U16`: with 0, looks for a memory card, which can be another one each
+    /// time; with 1, puts what was written on the card that was found last. Returns 1 if
+    /// the card is there and has the game's saves or room for them, or if all is written,
+    /// and else 0. Only where [`Target::saves_on_card`].
+    Card,
     /// `(code U8, x I16, y I16)`: adds a letter of
     /// [`Space::glyphs`](crate::space::Space::glyphs) to the frame, 8x8 pixels with its corner at `x`, `y`, over everything and over the letters added
     /// before it. This and all below is only in 3D projects.
@@ -195,9 +204,12 @@ impl HalOp {
     /// The type of the result, if there is one.
     pub const fn result(self) -> Option<Ty> {
         match self {
-            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad | HalOp::CanvasLeft | HalOp::ReadSave => {
-                Some(Ty::U16)
-            }
+            HalOp::EndFrame
+            | HalOp::GetCell
+            | HalOp::Pad
+            | HalOp::CanvasLeft
+            | HalOp::ReadSave
+            | HalOp::Card => Some(Ty::U16),
             _ => None,
         }
     }
@@ -212,7 +224,7 @@ impl HalOp {
             HalOp::MapLine => &MAP_LINE,
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
-            HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
+            HalOp::Fade | HalOp::Stage | HalOp::Pad | HalOp::Card => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
@@ -241,6 +253,8 @@ impl HalOp {
         let flat = matches!(target.kind(), Kind::Flat);
         match self {
             HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
+            HalOp::ReadSave | HalOp::WriteSave => true,
+            HalOp::Card => target.saves_on_card(),
             HalOp::Letter
             | HalOp::Transform
             | HalOp::Mesh
