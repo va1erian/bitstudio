@@ -131,7 +131,14 @@ pub struct Shot<'a> {
     pub level: &'a Level,
     /// The pictures that are on the meshes.
     pub textures: &'a [Texture],
+    /// How much larger and farther away all is than it is, up to [`MOST_CLOSER`]. That looks
+    /// the same, but the machines cut away what is nearer than half their lens, a unit at
+    /// most, and so less of it is so near. 1 is as a game has it.
+    pub closer: f64,
 }
+
+/// The most that [`Shot::closer`] can be: the numbers of a turn go to 8.
+pub(crate) const MOST_CLOSER: f64 = 7.9;
 
 impl Shot<'_> {
     /// Draws `bodies` on a picture for `view`. Without `fog`, one sees all that the camera
@@ -159,7 +166,9 @@ impl Shot<'_> {
         };
         scene.fog(away(from), away(to));
         let light = self.level.light();
-        let from = light.map_or([0; 3], |light| from_light(eye, spot(light.way)));
+        // A mesh that is larger gets more light, which is not meant here.
+        let long = ONE / self.closer;
+        let from = light.map_or([0; 3], |light| from_light(eye, spot(light.way), long));
         let colors = light.map_or([DARK, WHITE], |light| [light.color, light.shade]);
         for body in bodies.filter(|body| !body.is_hidden) {
             let (from, [light, shade]) = match body.is_board {
@@ -167,8 +176,9 @@ impl Shot<'_> {
                 false => (from, colors),
             };
             scene.light(from, color(light), color(shade));
-            let at = eye.seen(body.at);
-            scene.transform(rows(eye, body), at.map(|part| (part * 65536.0) as i32));
+            let at = times(eye.seen(body.at), self.closer);
+            let rows = rows(eye, body, self.closer);
+            scene.transform(rows, at.map(|part| (part * 65536.0) as i32));
             if body.is_lit {
                 scene.lamp([0; 3], 0, color(DARK));
             }
@@ -179,23 +189,24 @@ impl Shot<'_> {
 }
 
 /// What each axis of a mesh adds to where the camera has a point, row by row.
-fn rows(eye: &Eye, body: &Body<'_>) -> [[i16; 3]; 3] {
+fn rows(eye: &Eye, body: &Body<'_>, closer: f64) -> [[i16; 3]; 3] {
     let columns = [0, 1, 2].map(|axis| {
         let mut along = [0.0; 3];
-        along[axis] = body.scale;
+        along[axis] = body.scale * closer;
         let [x, y, z] = eye.turn().back(body.turn.of(along));
         [x, -y, z]
     });
     [0, 1, 2].map(|row| columns.map(|column| (column[row] * ONE).round() as i16))
 }
 
-/// Where light comes from that goes along `way`, as the camera has it.
-fn from_light(eye: &Eye, way: Spot) -> [i16; 3] {
-    let long = dot(way, way).sqrt();
-    if long == 0.0 {
+/// Where light comes from that goes along `way`, as the camera has it, with a length of
+/// `long`.
+fn from_light(eye: &Eye, way: Spot, long: f64) -> [i16; 3] {
+    let length = dot(way, way).sqrt();
+    if length == 0.0 {
         return [0; 3];
     }
-    let [x, y, z] = eye.turn().back(times(way, -ONE / long));
+    let [x, y, z] = eye.turn().back(times(way, -long / length));
     [x, -y, z].map(|part| part.round() as i16)
 }
 

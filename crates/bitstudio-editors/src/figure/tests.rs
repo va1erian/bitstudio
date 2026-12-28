@@ -1,9 +1,10 @@
 //! What is shown of a figure and when.
 
+use rivet_space::Level;
 use rivet_space::figure::{Figure, Move};
 
 use super::{Model, Orbit, Player, floor, length};
-use crate::level::{Body, View};
+use crate::level::{Body, Shot, View};
 
 const TEXT: &str = "part body body.mesh 0 1 0\n\
     part arm arm.mesh 1 0 0 on=body\n\
@@ -21,8 +22,26 @@ fn files(path: &str) -> Result<Vec<u8>, String> {
         "bones.figure" => Ok("part body 0 1 0\nmove stand\npose 1\n".into()),
         "far.figure" => Ok("part body 0 60 0\nmove go\npose 1 body=0,0,0,0,9,0\n".into()),
         "body.mesh" | "arm.mesh" => Ok(MESH.into()),
+        "bat.figure" => Ok("part body bat.mesh 0 0 0\nmove fly\npose 1\n".into()),
+        "bat.mesh" => Ok(cube(0.125).into()),
+        "giant.figure" => Ok("part body giant.mesh 0 0 0\nmove stand\npose 1\n".into()),
+        "giant.mesh" => Ok(cube(2.0).into()),
         _ => Err("it is not there".into()),
     }
+}
+
+/// The text of a cube that goes so far from its middle.
+fn cube(half: f64) -> String {
+    let side = |far: bool| if far { half } else { -half };
+    let point = |number: usize| {
+        let [x, y, z] = [0, 1, 2].map(|axis| side(number >> axis & 1 == 1));
+        format!("point p{number} {x} {y} {z}\n")
+    };
+    let faces = [
+        "0 2 3 1", "4 5 7 6", "0 4 6 2", "1 3 7 5", "2 6 7 3", "0 1 5 4",
+    ];
+    let face = |face: &str| format!("face p{} #80c040\n", face.replace(' ', " p"));
+    (0..8).map(point).chain(faces.map(face)).collect()
 }
 
 fn model() -> Model {
@@ -83,6 +102,32 @@ fn the_camera_sees_all_of_a_movement() {
                 assert!((0.0..320.0).contains(&x) && (0.0..240.0).contains(&y));
             }
         }
+    }
+}
+
+#[test]
+fn a_bat_is_seen_as_well_as_a_giant() {
+    let level = Level::begun();
+    let picture = |path: &str, [width, height]: [u32; 2]| {
+        let model = Model::read(&files, path).unwrap();
+        let (middle, reach) = model.around(0);
+        let mut orbit = Orbit::new();
+        orbit.show(middle, reach);
+        let shot = Shot {
+            level: &level,
+            textures: &[],
+            closer: orbit.closer(),
+        };
+        let view = View::new(orbit.eye(), width, height);
+        shot.draw(&view, &model.bodies(0, 0), false)
+    };
+    for size in [[640, 480], [373, 270], [320, 240]] {
+        let (bat, giant) = (picture("bat.figure", size), picture("giant.figure", size));
+        let (bat, giant) = (bat.pixels(), giant.pixels());
+        let seen = giant.iter().filter(|color| **color != giant[0]).count();
+        assert!(seen > giant.len() / 5, "{seen} of {size:?}");
+        let other = bat.iter().zip(giant).filter(|(a, b)| a != b).count();
+        assert!(other < giant.len() / 100, "{other} of {size:?}");
     }
 }
 

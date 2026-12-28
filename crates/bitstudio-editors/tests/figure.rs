@@ -165,6 +165,58 @@ fn the_arrow_keys_go_on_from_where_the_slider_was_let_go() {
 }
 
 #[test]
+fn the_keyboard_stays_on_what_one_went_to_with_it() {
+    let keeper = keeper("figure-keyboard");
+    drive(&keeper.0, |d| {
+        d.send(FigureMsg::Movement(1));
+        d.send(FigureMsg::Place(0.0));
+        let without = d.picture();
+        d.key(Key::TAB);
+        // A twentieth of the slider, and the pose after this one would be another.
+        d.key(Key::RIGHT);
+        d.key(Key::RIGHT);
+        assert_eq!(d.pose().1, 0);
+        d.key(Key::END);
+        let last = d.pose().1;
+        assert!(last > 3, "{last}");
+        d.key(Key::HOME);
+        assert_eq!(d.pose().1, 0);
+        // Past the speed and the movements to the names of the parts.
+        for _ in 0..3 {
+            d.key(Key::TAB);
+        }
+        let there = d.stage.ui().focus_holder();
+        d.key(Key::SPACE);
+        assert!(d.picture() != without);
+        assert_eq!(d.stage.ui().focus_holder(), there);
+        d.key(Key::SPACE);
+        d.key(Key::TAB);
+        assert!(d.picture() == without);
+    });
+}
+
+#[test]
+fn the_space_bar_plays_after_a_click_on_a_button() {
+    let keeper = keeper("figure-click");
+    drive(&keeper.0, |d| {
+        d.send(FigureMsg::Movement(1));
+        d.send(FigureMsg::Place(0.0));
+        for [x, y] in [[468, 633], [272, 21], [468, 21]] {
+            d.stage.click(x, y);
+            let halted = d.pose().1;
+            assert_eq!(halted, 1);
+            d.key(Key::SPACE);
+            d.send(FigureMsg::Frame);
+            std::thread::sleep(Duration::from_millis(200));
+            d.send(FigureMsg::Frame);
+            assert!(d.pose().1 != halted, "{x}, {y}");
+            d.send(FigureMsg::Place(0.0));
+            d.send(FigureMsg::Step(1));
+        }
+    });
+}
+
+#[test]
 fn the_pointer_goes_around_the_figure() {
     let keeper = keeper("figure-pointer");
     drive(&keeper.0, |d| {
@@ -228,6 +280,38 @@ fn what_another_program_writes_is_shown() {
         fs::copy(root.join("models/lantern.mesh"), &head).unwrap();
         d.send(FigureMsg::Check);
         assert!(before != d.picture());
+    });
+}
+
+/// Other programs do not write a file at once, and what is there by then may be a figure too.
+#[test]
+fn a_file_that_was_cut_short_loses_nothing() {
+    let keeper = keeper("figure-cut");
+    let file = keeper.0.join(PATH);
+    drive(&keeper.0, move |d| {
+        d.send(FigureMsg::Movement(1));
+        d.send(FigureMsg::Step(3));
+        let halted = d.picture();
+        let text = fs::read_to_string(&file).unwrap();
+        let begin = text.find("move walk").unwrap();
+        let second = begin + text[begin..].match_indices("\npose").nth(1).unwrap().0;
+        for cut in [begin, second] {
+            fs::write(&file, &text[..cut]).unwrap();
+            d.send(FigureMsg::Check);
+            assert_eq!(d.problem(), None);
+            assert!(d.pose() != ("walk".to_owned(), 3));
+            fs::write(&file, &text).unwrap();
+            d.send(FigureMsg::Check);
+            assert_eq!(d.pose(), ("walk".to_owned(), 3));
+            assert!(d.picture() == halted);
+        }
+        // What one asks for meanwhile counts.
+        fs::write(&file, &text[..begin]).unwrap();
+        d.send(FigureMsg::Check);
+        d.send(FigureMsg::Movement(0));
+        fs::write(&file, &text).unwrap();
+        d.send(FigureMsg::Check);
+        assert_eq!(d.pose().0, "stand");
     });
 }
 

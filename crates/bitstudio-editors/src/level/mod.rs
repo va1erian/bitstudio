@@ -16,6 +16,7 @@ pub use editor::{Editor, Next, SNAPS, Stock, Tool, hits};
 pub use eye::{Eye, View, angles, direction};
 pub use looks::Looks;
 pub use ray::Ray;
+pub(crate) use scene::MOST_CLOSER;
 pub use scene::{Body, Shot};
 
 use rivet_space::level::{PARTS, Place};

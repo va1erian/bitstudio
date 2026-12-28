@@ -127,6 +127,7 @@ impl Game<'_> {
             let shot = Shot {
                 level: self.level,
                 textures: self.looks.textures(),
+                closer: 1.0,
             };
             shot.fill(&mut scene, &eye, bodies.iter(), true);
             scene

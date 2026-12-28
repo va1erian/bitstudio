@@ -1,9 +1,12 @@
 //! A camera that goes around something.
 
-use crate::level::{Eye, Spot};
+use crate::level::{Eye, MOST_CLOSER, Spot};
 
 /// How much nearer one is after a notch of the wheel.
 const NOTCH: f64 = 0.85;
+
+/// From where on the machines cut nothing away of a figure that is seen whole.
+const WHOLE: f64 = 4.0;
 
 /// A camera that always looks at one place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,6 +34,11 @@ impl Orbit {
         let ahead = eye.turn().of([0.0, 0.0, 1.0]);
         eye.go_to([0, 1, 2].map(|axis| self.middle[axis] - ahead[axis] * self.far));
         eye
+    }
+
+    /// What [`Shot::closer`](crate::level::Shot::closer) has to be from here.
+    pub fn closer(&self) -> f64 {
+        (WHOLE / self.far).clamp(1.0, MOST_CLOSER)
     }
 
     /// Shows all around `middle` up to so far, from the side that it looks from.

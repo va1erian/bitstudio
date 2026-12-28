@@ -1,6 +1,7 @@
 //! The window itself: what its widgets ask, and what they show.
 
 use std::cell::{Cell, RefCell};
+use std::mem;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::time::Instant;
@@ -70,6 +71,8 @@ pub enum Asked {
     Step(isize),
     /// All of the movement: F.
     Show,
+    /// Nothing of the window, but the widget that has the keyboard may do something.
+    Nothing,
 }
 
 /// What a key asks for in this window.
@@ -82,6 +85,7 @@ fn shortcut(key: Key, modifiers: Modifiers) -> Option<FigureMsg> {
         Key::LEFT => Asked::Step(-1),
         Key::RIGHT => Asked::Step(1),
         Key::F => Asked::Show,
+        Key::RETURN | Key::UP | Key::DOWN | Key::HOME | Key::END => Asked::Nothing,
         _ => return None,
     }))
 }
@@ -93,6 +97,9 @@ pub struct FigureWindow {
     handles: Handles,
     /// When the figure last moved on.
     last: Instant,
+    /// Whether a widget gets a key now. What it asks for next is asked by the keyboard, which
+    /// stays there then.
+    has_key: bool,
     /// `State::read` when the list was last filled.
     listed: u64,
     /// Never set, as nothing is changed here.
@@ -118,6 +125,7 @@ impl FigureWindow {
             state: Rc::new(RefCell::new(state)),
             handles: Handles::default(),
             last: Instant::now(),
+            has_key: false,
             listed: 0,
             dirty: Rc::default(),
         };
@@ -164,6 +172,7 @@ impl FigureWindow {
             }
             Asked::Step(_) => in_speeds || has(handles.place.try_get().map(|place| place.id())),
             Asked::Show => in_speeds,
+            Asked::Nothing => true,
         }
     }
 
@@ -174,7 +183,14 @@ impl FigureWindow {
         speed.is_some_and(|speed| speed.is_open() || ui.focus_holder() == Some(speed.id()))
     }
 
-    /// Gives the keyboard back, so that the arrow keys go from pose to pose.
+    /// Gives the keyboard back after a click, so that the space bar plays and the arrow keys
+    /// go from pose to pose.
+    fn give_back(&mut self, ui: &Ui<FigureMsg>) {
+        if !mem::take(&mut self.has_key) {
+            self.focus_canvas(ui);
+        }
+    }
+
     fn focus_canvas(&self, ui: &Ui<FigureMsg>) {
         if let Some(canvas) = self.handles.canvas.try_get() {
             ui.focus(canvas.id());
@@ -187,13 +203,13 @@ impl FigureWindow {
         match msg {
             FigureMsg::Movement(row) => state.choose(row),
             FigureMsg::Play | FigureMsg::Key(Asked::Play) => {
-                state.play(|player, one| player.play(one));
+                state.go(|player, one| player.play(one));
             }
             FigureMsg::Step(by) | FigureMsg::Key(Asked::Step(by)) => {
-                state.play(|player, one| player.step(by, one));
+                state.go(|player, one| player.step(by, one));
             }
             FigureMsg::Place(at) | FigureMsg::Placed(at) => {
-                state.play(|player, one| player.go_to(at, one));
+                state.go(|player, one| player.go_to(at, one));
             }
             FigureMsg::Speed(row) => {
                 if let Some((_, speed)) = SPEEDS.get(row) {
@@ -204,7 +220,7 @@ impl FigureWindow {
             FigureMsg::Show | FigureMsg::Key(Asked::Show) => state.show(),
             FigureMsg::Canvas(pointer) => return state.pointer(pointer),
             FigureMsg::Check => return state.check(),
-            FigureMsg::Frame | FigureMsg::Close => return false,
+            FigureMsg::Key(Asked::Nothing) | FigureMsg::Frame | FigureMsg::Close => return false,
         }
         true
     }
@@ -299,8 +315,13 @@ impl App for FigureWindow {
     fn update(&mut self, msg: FigureMsg, ui: &mut Ui<FigureMsg>) {
         match msg {
             FigureMsg::Close => ui.close(),
-            FigureMsg::Frame => self.frame(),
-            FigureMsg::Key(asked) if self.takes_key(asked, ui) => {}
+            FigureMsg::Frame => {
+                // The widget had its key before time went by.
+                self.has_key = false;
+                self.frame();
+            }
+            // A shortcut comes before the widget has the key.
+            FigureMsg::Key(asked) if self.takes_key(asked, ui) => self.has_key = true,
             _ => {
                 if self.act(msg) {
                     self.sync();
@@ -308,8 +329,12 @@ impl App for FigureWindow {
                 match msg {
                     // The pointer stays with the widget a drag began on.
                     FigureMsg::Canvas(pointer) => capture(ui, &self.handles.canvas, pointer),
-                    FigureMsg::Placed(_) => self.focus_canvas(ui),
-                    FigureMsg::Speed(_) if !self.is_in_speeds(ui) => self.focus_canvas(ui),
+                    FigureMsg::Play
+                    | FigureMsg::Step(_)
+                    | FigureMsg::Placed(_)
+                    | FigureMsg::Names(_)
+                    | FigureMsg::Show => self.give_back(ui),
+                    FigureMsg::Speed(_) if !self.is_in_speeds(ui) => self.give_back(ui),
                     _ => {}
                 }
             }

@@ -104,6 +104,7 @@ fn what_is_drawn_is_where_the_ray_meets_it() {
     let shot = Shot {
         level,
         textures: looks.textures(),
+        closer: 1.0,
     };
     let view = View::new(eye(), 320, 240);
     let bodies = looks.bodies(level, &view.eye);

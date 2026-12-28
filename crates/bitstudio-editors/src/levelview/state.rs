@@ -128,6 +128,7 @@ impl State {
         Shot {
             level: self.level(),
             textures: self.looks.textures(),
+            closer: 1.0,
         }
     }
 

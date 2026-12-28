@@ -32,6 +32,9 @@ pub(super) struct State {
     pub problem: Option<String>,
     /// The number of the movement that is shown.
     pub movement: usize,
+    /// The name of the movement that one chose and where in it one was, while the figure as
+    /// it was read last has no such place.
+    chosen: Option<(String, Player)>,
     pub player: Player,
     pub orbit: Orbit,
     pub screen: Screen,
@@ -53,6 +56,7 @@ impl State {
             model: None,
             problem: None,
             movement: 0,
+            chosen: None,
             player: Player::default(),
             orbit: Orbit::new(),
             screen: Screen::default(),
@@ -82,16 +86,28 @@ impl State {
         }
     }
 
-    /// Shows another state of the figure, in the same movement.
+    /// Shows another state of the figure, in the same movement. That may be missing or too
+    /// short only now, as when a file was read before it was written to its end.
     fn take(&mut self, model: Model) {
-        let name = self.movement().map(|one| one.name.clone());
+        let shown = self.movement().map(|one| (one.name.clone(), self.player));
+        let chosen = self.chosen.take().or(shown);
         let is_first = self.model.is_none();
-        let same = name.and_then(|name| model.moves().iter().position(|one| one.name == name));
-        if same.is_none() {
+        let speed = self.player.speed;
+        self.player = chosen.as_ref().map_or(self.player, |(_, player)| *player);
+        self.player.speed = speed;
+        let same = |(name, _): &(String, Player)| {
+            let mut moves = model.moves().iter();
+            moves.position(|one| one.name == *name)
+        };
+        let number = chosen.as_ref().and_then(same);
+        if number.is_none() {
             self.player.start();
         }
-        self.movement = same.unwrap_or_default();
+        self.movement = number.unwrap_or_default();
         self.player.keep_in(&model.moves()[self.movement]);
+        let is_there =
+            |(_, player): &(String, Player)| number.is_some() && player.at() == self.player.at();
+        self.chosen = chosen.filter(|chosen| !is_there(chosen));
         self.model = Some(model);
         if is_first {
             self.show();
@@ -100,7 +116,7 @@ impl State {
 
     /// Reads the files again if another program wrote one, and says whether it did.
     pub(super) fn check(&mut self) -> bool {
-        let is_other = self.watched.has_changed(&self.root);
+        let is_other = self.watched.has_changed();
         if is_other {
             self.reload();
         }
@@ -110,6 +126,12 @@ impl State {
     /// The movement that is shown.
     pub(super) fn movement(&self) -> Option<&Move> {
         self.model.as_ref()?.moves().get(self.movement)
+    }
+
+    /// Lets `does` do what one asked for.
+    pub(super) fn go(&mut self, does: impl FnOnce(&mut Player, &Move)) {
+        self.chosen = None;
+        self.play(does);
     }
 
     /// Lets `does` change where in the movement the figure is.
@@ -125,6 +147,7 @@ impl State {
         let count = self.model.as_ref().map_or(0, |model| model.moves().len());
         if movement < count {
             self.movement = movement;
+            self.chosen = None;
             self.player.start();
         }
     }
@@ -188,6 +211,7 @@ impl State {
         let shot = Shot {
             level: &level,
             textures,
+            closer: self.orbit.closer(),
         };
         shot.draw(view, &bodies, false)
     }
