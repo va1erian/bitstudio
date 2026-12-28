@@ -1,6 +1,9 @@
 // The crab: a tank that walks on six legs. Two turrets stand on its shoulders, and behind a door it
 // has a heart, which it opens to burn everybody.
 
+// The height of the ground it walks on.
+let CRAB_FLOOR: fix = 176.0;
+
 let mut left_gun: Entity = none;
 let mut right_gun: Entity = none;
 let mut heart_of: Entity = none;
@@ -31,14 +34,15 @@ fn think_crab() {
             stalk(-1.0);
             if boss.x < (view.x + screen.width - 176) as fix { next(1); }
         }
-        // It walks to and fro, and throws shells.
+        // It walks to and fro, and shoots along the ground: high, for whoever does not lie down, and
+        // when it is wild also low, for whoever does not leap.
         1 => {
             let near = (screen.width - 250) as i16;
             if time & 127 == 0 { boss.dx = -boss.dx; }
             stalk(if boss.dx < 0.0 { if boss.x as i16 - view.x > near { -0.5 } else { 0.0 } } else { if boss.x as i16 - view.x < near + 70 { 0.5 } else { 0.0 } });
             if boss.dx == 0.0 { boss.dx = -0.5; }
-            if time % 80 == 40 { lob(boss.x + 60.0, boss.y + 20.0, Load::Shell); play(THROW); }
-            if boss.wild && time % 80 == 60 { lob(boss.x + 150.0, boss.y + 20.0, Load::Shell); }
+            if time % 80 == 40 { shoot_along(22.0); }
+            if boss.wild && time % 80 == 0 { shoot_along(6.0); }
             if time > if alone { 110 } else { 220 } { open_heart(); }
         }
         // Its heart gathers fire, then burns the ground from its feet on.
@@ -56,11 +60,20 @@ fn think_crab() {
             }
         }
     }
-    fit_part(heart_of, 82, 56, 126, 98);
+    fit_part(heart_of, 82, 56, 126, 106);
     fit_part(shell_of, 44, 26, 164, 92);
     fit_gun_to(left_gun, 62);
     fit_gun_to(right_gun, 146);
     touch(50, 40, 160, 100);
+}
+
+// Past whoever is to its left, so high over the ground.
+fn shoot_along(high: fix) {
+    let x = boss.x + 44.0;
+    let y = CRAB_FLOOR - high;
+    fire(x, y, -2.2, 0.0, Load::Ball);
+    bit(Bit::Spark, x, y, 0.0, 0.0);
+    play(ENEMY_SHOT);
 }
 
 fn stalk(by: fix) {

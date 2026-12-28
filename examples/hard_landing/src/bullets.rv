@@ -20,7 +20,7 @@ fn fire_at(x: fix, y: fix, angle: u8, pace: fix) {
 }
 
 fn fire_at_hero(x: fix, y: fix, pace: fix) {
-    fire_at(x, y, angle_to(hero.x as i16 - x as i16, hero.y as i16 - 20 - y as i16), pace);
+    fire_at(x, y, angle_to(hero.x as i16 - x as i16, hero.y as i16 - 16 - y as i16), pace);
 }
 
 // Throws something so that it comes down where the hero stands.

@@ -53,6 +53,39 @@ def new_scene() -> bpy.types.Scene:
     return scene
 
 
+# What the alien mirrors, from straight below to straight above, as height and light: a dark ground,
+# a lit horizon with a sharp edge, and a sky that gets dark. It is what makes chrome of a grey.
+LAMPS = ((0.0, 0.30), (0.40, 0.05), (0.63, 0.02), (0.66, 1.30), (0.72, 0.90), (0.78, 0.30), (1.0, 0.12))
+
+
+def varnish(tree):
+    """A clear coat on everything, and `LAMPS` around it, which only reflections see. Nobody else has
+    this: on what is small a glint is a white pixel that looks like a mistake."""
+    for material in bpy.data.materials:
+        surface = material.node_tree.nodes["Principled BSDF"].inputs
+        rough = surface["Roughness"].default_value
+        surface["Coat Weight"].default_value = 1.0 - 0.6 * rough
+        surface["Coat Roughness"].default_value = 0.08 + 0.25 * rough
+        surface["Coat IOR"].default_value = 1.8
+    node, join = tree.nodes.new, tree.links.new
+    height, half, ramp = node("ShaderNodeSeparateXYZ"), node("ShaderNodeMapRange"), node("ShaderNodeValToRGB")
+    half.inputs["From Min"].default_value = -1
+    while len(ramp.color_ramp.elements) < len(LAMPS):
+        ramp.color_ramp.elements.new(0.5)
+    for part, (at, light) in zip(ramp.color_ramp.elements, LAMPS):
+        part.position, part.color = at, (light, light, light, 1)
+    lamps, mix = node("ShaderNodeBackground"), node("ShaderNodeMixShader")
+    lamps.inputs["Strength"].default_value = 7
+    join(node("ShaderNodeTexCoord").outputs["Generated"], height.inputs[0])
+    join(height.outputs["Z"], half.inputs["Value"])
+    join(half.outputs[0], ramp.inputs[0])
+    join(ramp.outputs[0], lamps.inputs["Color"])
+    join(node("ShaderNodeLightPath").outputs["Is Glossy Ray"], mix.inputs[0])
+    join(tree.nodes["Background"].outputs[0], mix.inputs[1])
+    join(lamps.outputs[0], mix.inputs[2])
+    join(mix.outputs[0], tree.nodes["World Output"].inputs["Surface"])
+
+
 def light_up(scene, air: str):
     """The sun and the sky of a stage, for what is shown in its own colours."""
     sun, energy, sky, strength, rim = AIRS[air]
@@ -62,20 +95,21 @@ def light_up(scene, air: str):
     bpy.data.lights["sun"].color = stone.linear(sun)
     bpy.data.lights["sun"].energy = energy
     bpy.data.lights["rim"].color = stone.linear(rim)
-    scene.cycles.samples = 20
+    # Grains of light would each become a pixel of another colour.
+    scene.cycles.samples, scene.cycles.use_denoising = 24, True
 
 
-def aim_camera(scene, size, at, samples=SAMPLES, lens=0):
-    """`at` is the pixel that shows the origin."""
+def aim_camera(scene, cast: casts.Cast, samples: int):
+    size, at, lens = cast.size, cast.at, cast.lens
     width, height = size
     data = bpy.data.cameras.new("camera")
-    data.type, data.ortho_scale = "ORTHO", max(size) / UNIT
+    data.type, data.ortho_scale = "ORTHO", max(size) / UNIT / cast.zoom
     data.clip_end = 400
     camera = bpy.data.objects.new("camera", data)
     right, up = Vector((1, 0, 0)), Vector((0, BACK, RISE))
     back = right.cross(up)
     middle = right * (width / 2 - at[0]) + up * (at[1] - height / 2)
-    camera.location = middle / UNIT + back * 60
+    camera.location = middle / UNIT / cast.zoom + back * 60
     camera.rotation_euler = back.to_track_quat("Z", "Y").to_euler()
     if lens:
         # It looks straight ahead, from as high as somebody's eyes, and sees more of the sky.
@@ -126,11 +160,14 @@ def main():
     for name in arguments[1:]:
         cast, number = casts.find(name)
         scene = new_scene()
+        stone.no_haze()
         cast.build(number)
         turned(cast.turn)
-        aim_camera(scene, cast.size, cast.at, SAMPLES if cast.size[0] < WIDE else SAMPLES // 2, cast.lens)
+        aim_camera(scene, cast, SAMPLES if cast.size[0] < WIDE else SAMPLES // 2)
         if cast.air:
             light_up(scene, cast.air)
+            if cast.wet:
+                varnish(scene.world.node_tree)
             paint(scene, out / f"{name}.png")
         else:
             shoot(scene, out / f"{name}.png")

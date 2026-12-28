@@ -8,6 +8,8 @@ let PLANK: i16 = 2;
 let DEADLY: i16 = 3;
 // A plank that carries whoever stands on it to the left.
 let BELT: i16 = 8;
+// Water that carries whoever can swim: see water.rv.
+let SEA: i16 = 9;
 // How deep the ground lies in a cell, for each of its 8 columns: from kind 4 on.
 let DEPTHS: [u8; 32] = [
     7, 7, 6, 6, 5, 5, 4, 4,  3, 3, 2, 2, 1, 1, 0, 0,
@@ -22,7 +24,7 @@ fn kind_at(x: i16, y: i16) -> i16 { place.solid.at(x >> 3, y >> 3) }
 fn top_of(x: i16, y: i16, planks: bool) -> i16 {
     if y >= place.floor { return place.floor; }
     let kind = kind_at(x, y);
-    if kind == AIR || kind == DEADLY { return NO_GROUND; }
+    if kind == AIR || kind == DEADLY || kind == SEA { return NO_GROUND; }
     let top = y & -8;
     if kind == SOLID { return top; }
     if kind == PLANK || kind == BELT { return if planks { top } else { NO_GROUND }; }

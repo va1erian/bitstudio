@@ -46,7 +46,7 @@ thing press 1080 8 reach=40 late=120
 thing drone 1150 40
 thing ambush 1180 80 who=drone_swarm
 thing guard 1260 160
-thing turret 1310 160
+thing mortar 1310 160
 thing pod 1400 40 core=Core::Seeker
 thing guard 1450 88
 thing hound 1620 168
@@ -59,4 +59,4 @@ thing press 2090 8 reach=88 late=140
 thing guard 2230 104
 thing flyer 2280 50
 thing ambush 2300 80 who=last_stand
-thing turret 2440 160
+thing mortar 2440 160

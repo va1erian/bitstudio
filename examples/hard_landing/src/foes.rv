@@ -29,8 +29,9 @@ let HEALTH: [i16; Kind] = [
     Runner: 2, Guard: 4, Thrower: 4, Flyer: 6, Turret: 14, Mortar: 16, Drone: 5, Hound: 5, Pod: 4,
     Husk: 9, Leaper: 3, Egg: 8, Polyp: 14, Part: 50,
 ];
-let HALF: [i16; Kind] = [Runner | Guard | Thrower | Husk: 9, Flyer | Leaper: 11, Turret | Mortar | Polyp: 13, Drone | Pod: 12, Hound: 17, Egg: 10, Part: 0];
-let TALL: [i16; Kind] = [Runner | Guard | Thrower | Husk: 40, Flyer: 38, Drone | Pod: 22, Turret | Mortar | Polyp | Egg: 30, Hound: 28, Leaper: 18, Part: 0];
+let HALF: [i16; Kind] = [Runner | Guard | Thrower | Husk: 8, Flyer | Leaper: 9, Turret | Mortar | Polyp: 11, Drone: 10, Pod: 12, Hound: 14, Egg: 8, Part: 0];
+// As high as they are seen, so that a shot from one step higher still hits a head.
+let TALL: [i16; Kind] = [Runner | Guard | Thrower | Husk: 36, Flyer: 34, Drone: 16, Pod: 22, Turret | Mortar | Polyp | Egg: 24, Hound: 22, Leaper: 15, Part: 0];
 let WORTH: [i16; Kind] = [Runner: 100, Guard | Thrower | Hound | Husk: 200, Flyer | Drone | Leaper: 150, Turret | Mortar | Polyp: 500, Egg: 300, Pod: 0, Part: 0];
 
 // How far beside the picture it still counts as there. Whoever cannot move never comes in from there.
@@ -92,7 +93,7 @@ fn fit_box(e: Entity) {
     if screen.ticks & 1 == 0 { return; }
     // Whoever is touched is hurt, but not by a pod with a gift.
     let dx = hero.x as i16 - x;
-    if kind != Kind::Pod && dx.abs() < HALF[kind] + 3 && hero.y as i16 > y - TALL[kind] + 6 && hero.y as i16 - 30 < y {
+    if kind != Kind::Pod && dx.abs() < HALF[kind] + 3 && hero.y as i16 > y - TALL[kind] + 6 && hero.y as i16 - tall_hero() + 5 < y {
         hurt_hero();
     }
 }
@@ -116,7 +117,7 @@ fn fell_foe(e: Entity) {
     match kind {
         Kind::Runner | Kind::Guard | Kind::Thrower | Kind::Husk => {
             leave_body(kind, x, y, e[Foe].left);
-            if kind == Kind::Husk { scatter(Bit::Goo, x, y - 20.0, 6, 3); play(SPLAT); } else { small_boom(x, y - 22.0); }
+            if kind == Kind::Husk { scatter(Bit::Goo, x, y - 20.0, 6, 3); play(SPLAT); } else { small_boom(x, y - 18.0); }
         }
         Kind::Turret | Kind::Mortar => great_boom(x, y - 12.0),
         Kind::Hound | Kind::Leaper | Kind::Egg | Kind::Polyp => {
@@ -176,7 +177,7 @@ fn move_bodies() {
             let flip = turned(body.left);
             let frame: u8 = if body.husk { 8 } else if body.time < 14 { 12 } else { 13 };
             screen.draw(if body.husk { HUSK } else { SOLDIER }, shared(if body.husk { Crowd::Husk } else { Crowd::Soldier }, frame),
-                x - if body.left { 22 } else { 18 }, body.y as i16 - view.y - 46, flip);
+                x - if body.left { 18 } else { 14 }, body.y as i16 - view.y - 37, flip);
         }
     }
 }

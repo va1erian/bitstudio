@@ -27,7 +27,9 @@ rivet test examples/hard_landing                 # its tests: the machine plays 
 
 A stage has two ways, the first with a small boss at its end and the second with a large one. Four
 hits cost a life, and a life costs the newest core. Nothing hurts whoever slides, until they get up.
-On the title, left and right choose the stage to begin in, and up and down the part of it. Whoever leaves the title alone sees the machine play.
+Down alone is to lie on the ground, below most of what is shot, and in the water of the coast to dive.
+On the title, left and right choose the stage to begin in, and up and down the part of it. Whoever
+leaves the title alone sees the machine play.
 
 ## Two cores make a gun
 
@@ -49,7 +51,7 @@ and whether they pierce, seek or burst.
 
 | Stage | What is new | Small boss | Boss |
 |---|---|---|---|
-| 1 The coast | piers, bunkers, shells from the ships | a gunship that leans into its flight | a tank on six legs that opens its heart to burn |
+| 1 The coast | piers, bunkers, and water that one can swim in | a gunship that leans into its flight | a tank on six legs that opens its heart to burn |
 | 2 The jungle | rafts, packs of dogs, the way up the falls | a strider with a soft belly between its feet | a worm that follows its own way through the water |
 | 3 Iron road | a train at full speed, presses, belts, lava | twins with a beam between them | a machine whose landings run along the floor as fire |
 | 4 The ward | lamps that give up, eggs, a shaft downwards | a brute that runs into walls | a mother over a lift that falls faster and faster |

@@ -22,7 +22,7 @@ struct Boss {
 let mut boss = Boss {};
 
 let STRENGTH: [i16; At] = [
-    Gunship: 230, Crab: 360, Strider: 300, Wurm: 360, Twins: 480, Warden: 640, Brute: 640,
+    Gunship: 230, Crab: 280, Strider: 220, Wurm: 260, Twins: 480, Warden: 640, Brute: 640,
     Mother: 400, Spine: 600, Alien: 760, _: 1,
 ];
 
@@ -162,8 +162,7 @@ fn harm_part(e: Entity, harm: i16) -> bool {
 fn touch(left: i16, top: i16, right: i16, bottom: i16) {
     let x = hero.x as i16 - boss.x as i16;
     let y = hero.y as i16 - boss.y as i16;
-    let tall: i16 = if hero.slide > 0 { 10 } else if hero.crouch { 24 } else { 34 };
-    if x > left - 5 && x < right + 5 && y > top && y - tall < bottom { hurt_hero(); }
+    if x > left - 5 && x < right + 5 && y > top && y - tall_hero() < bottom { hurt_hero(); }
 }
 
 // ---- What several of them do ----
@@ -208,7 +207,7 @@ fn spray(x: fix, y: fix, angle: u8, count: u8, apart: u8, pace: fix) {
 }
 
 fn angle_to_hero(x: fix, y: fix) -> u8 {
-    angle_to(hero.x as i16 - x as i16, hero.y as i16 - 20 - y as i16)
+    angle_to(hero.x as i16 - x as i16, hero.y as i16 - 16 - y as i16)
 }
 
 // ---- Its end ----

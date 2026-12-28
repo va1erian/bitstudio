@@ -4,13 +4,13 @@
 fn think_turret(e: Entity) {
     let x = e[Foe].x;
     let y = e[Foe].y;
-    let angle = angle_to(hero.x as i16 - x as i16, hero.y as i16 - 20 - (y as i16 - 14));
+    let angle = angle_to(hero.x as i16 - x as i16, hero.y as i16 - 16 - (y as i16 - 11));
     let time = e[Foe].time;
     if time < 60 { e[Foe].state = angle; }
     let aim = e[Foe].state;
     // It aims, stops, and only then shoots: who sees that has time to get away.
     if time == 80 || time == 88 || time == 96 {
-        fire_at(x + cos(aim) * 16.0, y - 14.0 + sin(aim) * 16.0, aim, 2.8);
+        fire_at(x + cos(aim) * 13.0, y - 11.0 + sin(aim) * 13.0, aim, 2.8);
         play(ENEMY_SHOT);
     }
     if time > 120 { e[Foe].time = 0; }
@@ -18,8 +18,8 @@ fn think_turret(e: Entity) {
     let sx = x as i16 - view.x;
     let sy = y as i16 - view.y;
     let base = shared(Crowd::Turret, 5);
-    screen.draw(TURRET, shared(Crowd::Turret, picture_of(aim)), sx - 16, sy - 28, mirror_of(aim));
-    screen.draw(TURRET, base, sx - 16, sy - 28, 0);
+    screen.draw(TURRET, shared(Crowd::Turret, picture_of(aim)), sx - 12, sy - 22, mirror_of(aim));
+    screen.draw(TURRET, base, sx - 12, sy - 22, 0);
 }
 
 // Throws shells high into the air, three at a time. A polyp does the same with globs.
@@ -29,15 +29,15 @@ fn think_mortar(e: Entity) {
     let near = far_from_hero(e) < 220;
     if !near && time > 50 { e[Foe].time = 0; }
     if time == 80 || time == 96 || time == 112 {
-        lob(e[Foe].x, e[Foe].y - 26.0, if brood { Load::Glob } else { Load::Shell });
-        bit(Bit::Puff, e[Foe].x, e[Foe].y - 28.0, 0.0, -0.8);
+        lob(e[Foe].x, e[Foe].y - 21.0, if brood { Load::Glob } else { Load::Shell });
+        bit(Bit::Puff, e[Foe].x, e[Foe].y - 22.0, 0.0, -0.8);
         play(THROW);
     }
     if time > 190 { e[Foe].time = 0; }
     if !shows(e) { return; }
     let frame: u8 = if time > 76 && time < 118 { if time & 15 < 6 { 2 } else { 1 } } else { 0 };
-    let x = e[Foe].x as i16 - view.x - 16;
-    let y = e[Foe].y as i16 - view.y - 30;
+    let x = e[Foe].x as i16 - view.x - 12;
+    let y = e[Foe].y as i16 - view.y - 22;
     screen.draw(if brood { POLYP } else { MORTAR }, shared(if brood { Crowd::Polyp } else { Crowd::Mortar }, frame), x, y, 0);
 }
 
@@ -54,7 +54,7 @@ fn think_drone(e: Entity) {
         }
     } else if time > 18 {
         if time == 19 {
-            let angle = angle_to(hero.x as i16 - e[Foe].x as i16, hero.y as i16 - 16 - e[Foe].y as i16);
+            let angle = angle_to(hero.x as i16 - e[Foe].x as i16, hero.y as i16 - 13 - e[Foe].y as i16);
             e[Foe].dx = cos(angle) * 3.4;
             e[Foe].dy = sin(angle) * 3.4;
         }
@@ -66,7 +66,7 @@ fn think_drone(e: Entity) {
     if !seen(e[Foe].x as i16, e[Foe].y as i16, 60) { e.despawn(); return; }
     if !shows(e) { return; }
     let frame = if e[Foe].state != 0 { 2 + (time as u8 >> 1 & 1) } else { time as u8 >> 3 & 1 };
-    screen.draw(DRONE, shared(Crowd::Drone, frame), e[Foe].x as i16 - view.x - 12, e[Foe].y as i16 - view.y - 20, turned(e[Foe].left));
+    screen.draw(DRONE, shared(Crowd::Drone, frame), e[Foe].x as i16 - view.x - 12, e[Foe].y as i16 - view.y - 14, turned(e[Foe].left));
 }
 
 // A dog of steel, or something with too many legs: comes close, crouches and leaps.
@@ -107,7 +107,7 @@ fn think_hound(e: Entity) {
     let x = e[Foe].x as i16 - view.x;
     let y = e[Foe].y as i16 - view.y;
     let flip = turned(left);
-    if hound { screen.draw(HOUND, shared(Crowd::Hound, e[Foe].frame), x - 20, y - 24, flip); } else { screen.draw(LEAPER, shared(Crowd::Leaper, e[Foe].frame), x - 12, y - 16, flip); }
+    if hound { screen.draw(HOUND, shared(Crowd::Hound, e[Foe].frame), x - if left { 17 } else { 15 }, y - 22, flip); } else { screen.draw(LEAPER, shared(Crowd::Leaper, e[Foe].frame), x - 12, y - 14, flip); }
 }
 
 // Brings a core for the gun, and does nothing else.
@@ -121,16 +121,16 @@ fn think_pod(e: Entity) {
     if shows(e) { screen.draw(POD, screen.ticks as u8 >> 3 & 1, e[Foe].x as i16 - view.x - 16, e[Foe].y as i16 - view.y - 20, 0); }
 }
 
-@place(near, TURRET, 0, -16, -28)
+@place(near, TURRET, 0, -12, -22)
 fn turret(x: i16, y: i16) -> Entity { add_foe(Kind::Turret, x, y, 0) }
 
-@place(near, MORTAR, 0, -16, -30)
+@place(near, MORTAR, 0, -12, -22)
 fn mortar(x: i16, y: i16) -> Entity { add_foe(Kind::Mortar, x, y, 0) }
 
-@place(near, DRONE, 0, -12, -20)
+@place(near, DRONE, 0, -12, -14)
 fn drone(x: i16, y: i16) -> Entity { add_foe(Kind::Drone, x, y, 0) }
 
-@place(near, HOUND, 0, -20, -24)
+@place(near, HOUND, 0, -15, -22)
 fn hound(x: i16, y: i16) -> Entity { add_foe(Kind::Hound, x, y, 0) }
 
 // It comes from behind when its place comes into sight.

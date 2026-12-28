@@ -8,6 +8,7 @@
 // world.rv     the level on the playfields, and the camera
 // behind.rv    what is far away, line by line
 // hero.rv      how the hero moves, is hurt and is drawn
+// water.rv     how they swim
 // guns.rv      two cores make a gun; shots.rv: what comes out of it
 // foes.rv      whoever is shot at; soldiers.rv, machines.rv, brood.rv: what they do
 // bullets.rv   what they shoot

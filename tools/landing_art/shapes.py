@@ -25,7 +25,7 @@ def look(name: str):
         return known
     _, _, rough, metal = LOOKS[name]
     made = solids.material(name, (0.85, 0.85, 0.85), rough, metal * 0.5)
-    shades = [(0.30,) * 3, (0.86,) * 3]
+    shades = [(0.55,) * 3, (0.86,) * 3]
     if PAINT["on"]:
         colors = ramp(name)
         shades = [tuple((part / 255) ** 2.2 * dim for part in colors[i]) for i, dim in ((-3, 0.6), (-2, 1.0))]
@@ -51,7 +51,7 @@ def _soil(material, low, high) -> None:
     links.new(dirt.outputs[0], mixed.inputs[0])
     links.new(mixed.outputs[0], surface.inputs["Base Color"])
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.5, 0.05
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.2, 0.05
     links.new(dirt.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs[0], surface.inputs["Normal"])
 

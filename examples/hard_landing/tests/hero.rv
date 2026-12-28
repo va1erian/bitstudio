@@ -98,3 +98,100 @@ test "whoever keeps asking for slides is not safe all the time" {
     }
     expect(open > 25);
 }
+
+// In the first wide water, below the highest ground there is.
+fn falls_into_the_sea() {
+    stands_on_the_beach();
+    view.at_x = 960.0;
+    view.x = 960;
+    hero.x = 1120.0;
+    hero.y = 180.0;
+    hero.air = 9;
+    hero.mercy = 0;
+    for i in 0..60 {
+        wait(1);
+        for (e: Entity, Foe) { e.despawn(); }
+    }
+}
+
+test "whoever falls into the sea swims, and leaps out of it" {
+    falls_into_the_sea();
+    let life = hero.life;
+    expect(hero.wet && hero.air == 0);
+    hold(right);
+    for i in 0..400 {
+        for (e: Entity, Foe) { e.despawn(); }
+        clear_bullets();
+        if i % 60 == 0 { hold(a); }
+        if i % 60 == 40 { release(a); }
+        wait(1);
+        if hero.air == 0 && hero.y == 144.0 { break; }
+    }
+    expect(hero.y == 144.0);
+    expect(!hero.wet);
+    expect(hero.life == life);
+}
+
+test "nothing hurts whoever dives" {
+    falls_into_the_sea();
+    let life = hero.life;
+    hold(down);
+    wait(2);
+    fire(hero.x, hero.y - 10.0, 0.0, 0.0, Load::Ball);
+    hurt_hero();
+    wait(4);
+    expect(hero.life == life);
+    release(down);
+    wait(4);
+    expect(hero.life == life - 1);
+}
+
+// A soldier's gun is about as high as the chest of who stands.
+test "a shot goes over whoever lies on the ground, and shots from there are low" {
+    stands_on_the_beach();
+    hero.mercy = 0;
+    let life = hero.life;
+    hold(down);
+    hold(b);
+    wait(3);
+    let mut low = 0;
+    for (shot: Shot) { low += 1; expect(hero.y - shot.y < 10.0); }
+    expect(low > 0);
+    fire(hero.x + 20.0, hero.y - 24.0, -2.0, 0.0, Load::Ball);
+    wait(20);
+    expect(hero.life == life);
+    release(down);
+    wait(2);
+    fire(hero.x + 20.0, hero.y - 24.0, -2.0, 0.0, Load::Ball);
+    wait(20);
+    expect(hero.life == life - 1);
+}
+
+test "nothing falls from the sky on the ways of the first stage" {
+    for at in 0..2 {
+        fresh_hero();
+        game.demo = true;
+        game.safe = true;
+        enter_place(At.at(at * 2, At::Beach));
+        for i in 0..6000 {
+            game.time = 0;
+            wait(1);
+            for (bullet: Bullet) { expect(bullet.load == Load::Ball); }
+            if place.at as i16 != at * 2 { break; }
+        }
+    }
+}
+
+// The hero's gun is as high as the head of a soldier who stands one step lower.
+test "a shot from one step higher hits a soldier" {
+    stands_on_the_beach();
+    for (e: Entity, Foe) { e.despawn(); }
+    let guard = add_foe(Kind::Guard, hero.x as i16 + 60, hero.y as i16, 0);
+    wait(2);
+    guard[Foe].hp = 90;
+    hero.left = false;
+    let higher = hero.y - 8.0;
+    hold(b);
+    for i in 0..30 { hero.y = higher; hero.air = 0; guard[Foe].time = 0; wait(1); }
+    expect(guard[Foe].hp < 90);
+}

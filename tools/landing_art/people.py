@@ -28,9 +28,12 @@ def _stride(step, count=8):
 RUN = [_stride(step) for step in range(8)]
 STAND = (0.6, (14, -4), (-12, -20))
 CROUCH = (10.5, (88, -14), (38, -72))
+PRONE = (0, (-84, -92), (-76, -84))
 LEAP = (0, (64, -30), (10, -52))
 FALL = (0, (34, 4), (-14, -46))
-LEGS = [*RUN, STAND, CROUCH, LEAP, FALL]
+LEGS = [*RUN, STAND, PRONE, LEAP, FALL]
+# How much farther to the right the picture has the legs of who lies: they do not hang from the waist.
+LYING = 12.5
 
 
 def legs(pose, trousers="cloth", plate="armour", boot="boot"):
@@ -130,20 +133,21 @@ def _chest(chest, lean, soldier):
             ball("ember", (1.2, 1.2, 1.2), (x - 6.6, -3.0, z + 3.4))
 
 
-def body(aim, gun, kick, lean=6, soldier=False):
+def body(aim, gun, kick, lean=6, soldier=False, neck=0, reach=6.5):
     """Everything above the waist, with both hands at a gun that points `aim` degrees up.
-    `kick` is how far a shot has thrown the gun back."""
+    `kick` is how far a shot has thrown the gun back, `neck` how far the head is bent back, and
+    `reach` how far before the chest the gun is."""
     lean = lean - aim * 0.10
     chest = swung((0, 0, 0), TORSO, 180 - lean)
     _chest(chest, lean, soldier)
     # Who aims up looks up.
-    head = swung(chest, 5.6, 180 - lean)
+    head = swung(chest, 5.6, 180 - lean + neck)
     limb("face" if soldier else "skin", chest, head, 1.9)
     _head((head[0] + 0.6, 0, head[2]), -aim * 0.45, soldier)
     if not soldier:
         ball("scarf", (4.0, 4.6, 1.9), (chest[0], 0, chest[2] + 1.6))
     way = math.radians(aim)
-    out = 6.5 - kick - (2.5 if abs(aim) == 90 else 0)
+    out = reach - kick - (2.5 if abs(aim) == 90 else 0)
     grip = (chest[0] + out * math.cos(way) + 1.0, -4.2, chest[2] - 3.2 + out * math.sin(way))
     front = tuple(grip[i] + FOREGRIP[gun] * w for i, w in enumerate((math.cos(way), 0.18, math.sin(way))))
     sleeve = "olive" if soldier else "skin"
@@ -168,12 +172,19 @@ def carbine():
 
 
 def aiming(aim, number):
-    """One of the pictures of the hero's body: two for each gun, at rest and with its kick."""
-    body(AIMS[aim], number // 2, number % 2 * 2.6)
+    """One of the pictures of the hero's body: two for each gun, at rest and with its kick. After
+    all ways to aim comes who lies on the ground."""
+    gun, kick = number // 2, number % 2 * 2.6
+    if aim < len(AIMS):
+        body(AIMS[aim], gun, kick)
+    else:
+        body(0, gun, kick, 68, neck=50, reach=1.5)
 
 
 def hero_legs(number):
-    legs(LEGS[number])
+    pose = LEGS[number]
+    with group(shift=(LYING if pose is PRONE else 0, 0, 0)):
+        legs(pose)
 
 
 # ---- The hero as one picture ----

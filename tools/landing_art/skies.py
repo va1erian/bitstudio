@@ -1,6 +1,9 @@
 """What is far behind a place, in few clean colours. A render that is reduced to the nearest inks gets
 dots all over when it is as dark and as pale as things far away are. So each piece of this module is
-clay, whose light says how far along a ramp of colours a pixel is, as with the sprites."""
+clay, whose light says how far along a ramp of colours a pixel is, as with the sprites.
+Areas are even and have clear edges: nothing is dotted."""
+
+import warnings
 
 import numpy as np
 
@@ -25,9 +28,7 @@ RAMPS = {
     "hivefar": ("343434", "343457", "573474", "745790", "ac57ac", "ce90ce"),
 }
 # Above 1 most of a piece is in the shadow, and only what turns to the sun is light.
-MOODS = {"clouds": 1.5, "ridge": 1.2, "cliffs": 1.3, "worksfar": 2.2, "nestfar": 1.7, "shaftfar": 1.6, "fallsfar": 0.9, "junglefar": 1.2}
-# How much of a step is dotted between two colours.
-SOFT = 0.12
+MOODS = {"clouds": 1.5, "ridge": 1.2, "cliffs": 1.3, "worksfar": 6.0, "nestfar": 1.7, "shaftfar": 1.6, "fallsfar": 0.9, "junglefar": 1.2}
 
 
 def numbers(name: str) -> np.ndarray:
@@ -45,14 +46,27 @@ def shaded(name: str, light: np.ndarray, there: np.ndarray) -> np.ndarray:
     """A piece as light again, in the colours of its ramp."""
     shade = inks.to_lab(light)[..., 0]
     low, high = np.percentile(shade[there], (4, 97))
-    return _along(name, np.clip((shade - low) / (high - low), 0, 1) ** MOODS.get(name, 1))
+    part = np.clip((shade - low) / (high - low), 0, 1) ** MOODS.get(name, 1)
+    return _along(name, _calm(np.where(there, part, np.nan)))
+
+
+def _calm(part: np.ndarray, rounds=2) -> np.ndarray:
+    """The middle one of the nine pixels around each, so that there are areas with clear edges: single
+    pixels of another colour look like dirt where there are so few colours. What is not there is NaN,
+    and does not count."""
+    for _ in range(rounds):
+        framed = np.pad(part, 1, mode="wrap")
+        around = [framed[y:y + part.shape[0], x:x + part.shape[1]] for y in range(3) for x in range(3)]
+        with warnings.catch_warnings():
+            # Where nothing is at all.
+            warnings.simplefilter("ignore", RuntimeWarning)
+            part = np.where(np.isnan(part), np.nan, np.nanmedian(around, axis=0))
+    return np.nan_to_num(part)
 
 
 def _along(name: str, part: np.ndarray) -> np.ndarray:
     ramp = numbers(name)
-    # Only dots of 2 by 2, which look like a colour between the two.
-    dots = np.tile(((-0.5, 0.5), (0.5, -0.5)), (part.shape[0] // 2, part.shape[1] // 2))
-    step = np.clip(np.floor(part * len(ramp) + dots * SOFT), 0, len(ramp) - 1).astype(int)
+    step = np.clip(np.floor(part * len(ramp)), 0, len(ramp) - 1).astype(int)
     return inks.to_linear(inks.GRID[ramp[step]])
 
 

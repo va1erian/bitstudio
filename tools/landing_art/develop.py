@@ -13,7 +13,7 @@ RENDERS = pathlib.Path(__file__).parents[2] / "target/landing_art"
 # The light on white clay at which a material shows its first and its last colour, and how
 # wide the dither is between two of them.
 DARK, BRIGHT = 0.07, 0.80
-MIXED = 0.6
+MIXED = 0.3
 
 
 def _samples(name: str) -> np.ndarray:
