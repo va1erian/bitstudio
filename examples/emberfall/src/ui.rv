@@ -258,6 +258,10 @@ fn pick(x: i16, y: i16, count: i16, first: i16) -> i16 {
 // The same with columns of `lines` lines, which are `wide` tiles apart.
 fn pick_in_columns(x: i16, y: i16, count: i16, first: i16, lines: i16, wide: i16) -> i16 {
     let mut at = first;
+    // The turns that drew the list may have been long: what was pressed in them was
+    // pressed before anybody saw it, and is not for it.
+    put_cursor(x, y, at, lines, wide, CURSOR);
+    wait(1);
     loop {
         put_cursor(x, y, at, lines, wide, CURSOR);
         wait(1);

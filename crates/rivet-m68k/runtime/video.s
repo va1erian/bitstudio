@@ -85,14 +85,14 @@ hal_fade:
 ; (stage): the display goes off at the next blank and stays off until the end
 ; of the frame, so the processor may write video memory all the time.
 hal_stage:
-    clr.w (rt_canvas_free).w            ; loading may take longer than a blank
+    move.w #-1,(rt_canvas_free).w       ; loading may take longer than a blank
 ; if streams
     jsr send_all_frames
 ; end if
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
-    move.l (rt_vcount).w,d0
+    jsr look_before_blank               ; the interrupt of this blank may not
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin

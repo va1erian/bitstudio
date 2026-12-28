@@ -9,3 +9,17 @@ let mut __held2: u16 = 0;
 let mut __pressed: u16 = 0;
 let mut __pressed2: u16 = 0;
 
+// The buttons of the turn that begins. A console adds, in the high byte, those that the
+// last turn already had and that were let go and pressed again since: a press is in one
+// turn, and only one.
+fn __take_pads() {
+    let now = hal::pad(0 as u8);
+    let held = now & 0xFF;
+    __pressed = (held & !__held) | (now >> 8);
+    __held = held;
+    let now2 = hal::pad(1 as u8);
+    let held2 = now2 & 0xFF;
+    __pressed2 = (held2 & !__held2) | (now2 >> 8);
+    __held2 = held2;
+}
+

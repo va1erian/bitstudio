@@ -330,7 +330,12 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 
 **Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
-doubles as C. Two players.
+doubles as C. Two players. The consoles look at the pads once a frame or more and
+keep what went down until a turn takes it, so that no press is lost in a turn of many
+frames: the Mega Drive at the end of `EndFrame`, and before its blank too in a turn that a
+blank has passed in, and in the
+vertical interrupt while a turn goes on; the Super Nintendo reads what its automatic
+reading took.
 
 **Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
 program, one byte at a time; positions wrap. Slots, copies, versions and checksums are

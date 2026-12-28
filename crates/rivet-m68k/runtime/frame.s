@@ -37,6 +37,12 @@ hal_end_frame:
     move.w #1,(rt_uploads).w
 ; end if
     move.l (rt_vcount).w,d0
+    ; A turn that a blank has passed in was looked at there last, more than a frame
+    ; before the look at the end of this. Not after every turn: each look holds up
+    ; the Z80, and a sample with it.
+    cmp.l (rt_last).w,d0
+    beq .spin
+    jsr look_before_blank
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin
@@ -136,6 +142,7 @@ hal_end_frame:
 ; if samples
     move.w #0,(Z80_BUSREQ).l
 ; end if
+    jsr take_pads
 ; if blanks
     clr.w (rt_uploads).w
     jsr call_at_blank

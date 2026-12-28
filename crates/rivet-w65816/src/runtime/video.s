@@ -137,7 +137,7 @@ rt_pad:
     bcs @none
     asl
     tax
-    lda.b PADS,x
+    lda.l $7E0000+TURN,x
     rtl
 @none:
     lda #0

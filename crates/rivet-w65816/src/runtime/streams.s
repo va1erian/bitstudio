@@ -349,6 +349,10 @@ send_all_frames:
     rts
 
 send_in_extra_blank:
+    ; The pads are read after the frames are sent, and not in the interrupt, which
+    ; would take that time from the blank.
+    lda #1
+    sta.l $7E0000+PADS_MINE
     lda.b FRAME
 @wait:
     cmp.b FRAME
@@ -359,6 +363,9 @@ send_in_extra_blank:
     plb
     lda #STREAM_PER_BLANK
     jsr.w send_frames
+    jsr.w read_pads
+    lda #0
+    sta.l $7E0000+PADS_MINE
     plb
     rts
 

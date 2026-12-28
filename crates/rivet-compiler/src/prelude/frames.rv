@@ -3,14 +3,9 @@ fn __frame() {
     if __BANDS { __show_bands(); }
     let passed = hal::end_frame();
     __ticks += passed;
-    let held = hal::pad(0 as u8);
-    __pressed = held & !__held;
-    __held = held;
-    let held2 = hal::pad(1 as u8);
-    __pressed2 = held2 & !__held2;
-    __held2 = held2;
+    __take_pads();
     // How long a player takes is what makes numbers random.
-    __seed += held + __ticks;
+    __seed += __held + __ticks;
     if !__PLAYS_SCORES && !__CALLS_AT_BLANKS { __sound_tick(); }
 }
 

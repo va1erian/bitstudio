@@ -256,7 +256,9 @@ send_in_extra_blank:
 ; if blanks
     move.w #1,(rt_uploads).w
 ; end if
-    move.l (rt_vcount).w,d0
+    ; These blanks are part of no turn that the interrupt looks at the pads in, and
+    ; there may be several.
+    jsr look_before_blank
 .spin:
     cmp.l (rt_vcount).w,d0
     beq .spin
