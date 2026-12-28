@@ -301,6 +301,11 @@ impl<'a> Lowerer<'_, 'a> {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.not_of(object, true, name, message);
         };
+        if object == "save"
+            && let Some(value) = self.saved_method(name, args)?
+        {
+            return Ok(value);
+        }
         let id = self.prelude_function(function, name.span)?;
         if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
             return self.cx.error_help(

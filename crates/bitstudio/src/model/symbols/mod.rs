@@ -179,7 +179,7 @@ impl Search<'_> {
         match self.before(1) {
             "." => return self.member(),
             "::" => return self.declared(|d| d.member(self.before(2), self.word())),
-            "@" if self.word() == "place" => return topics::keyword("place"),
+            "@" if matches!(self.word(), "place" | "saved") => return topics::keyword(self.word()),
             // Nothing else names a system.
             "system" => return Some(self.here()),
             _ => {}

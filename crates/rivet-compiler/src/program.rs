@@ -26,8 +26,8 @@ use crate::trees::Trees;
 use crate::types::Type;
 use crate::unused::{self, Uses};
 use crate::{
-    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
-    space, testing, things, turns,
+    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, saved,
+    sound, space, testing, things, turns,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -100,8 +100,9 @@ pub fn lower(
     let step = FuncId(funcs.len() as u16);
     funcs.push(turns::frame(&cx, trees));
     funcs.push(things::maker(&cx));
+    funcs.push(saved::all(&cx));
     funcs.push(turns::main_loop(&cx, step));
-    records.extend([None, None, None]);
+    records.extend([None, None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target.is_console() {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
@@ -298,6 +299,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         evaluating: 0,
         guesses: Guesses::default(),
         uses: Uses::default(),
+        saving: saved::Saving::default(),
         literals: HashMap::new(),
         testing: None,
     };

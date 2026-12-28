@@ -3,14 +3,14 @@
 struct Probe { area: i16 = -1, house: i16, standing: i32 }
 let mut probe = Probe {};
 // The flags as they were last seen, 30 to a number.
-let mut seen: [i32; (FLAGS + 29) / 30] = [0; (FLAGS + 29) / 30];
+let mut seen: [i32; (Flag.len() + 29) / 30] = [0; (Flag.len() + 29) / 30];
 
 // 30 flags from `first` on, as the bits of a number.
 fn flag_bits(first: i16) -> i32 {
     let mut bits = 0 as i32;
     for i in 0..30 {
         let flag = first + i;
-        if flag < flags.len() && flags[flag] { bits += (1 as i32) << i; }
+        if flag < Flag.len() && flags[Flag.at(flag, Flag::Never)] { bits += (1 as i32) << i; }
     }
     bits
 }

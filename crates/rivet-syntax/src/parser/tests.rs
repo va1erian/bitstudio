@@ -336,6 +336,54 @@ fn things_say_how_a_level_uses_them() {
 }
 
 #[test]
+fn marks_of_what_is_saved() {
+    let source =
+        "@saved let mut a: u8 = 0; @saved(0..=9, since 2) let mut b: u8 = 0; let mut saved: u8 = 0;
+        struct S { @saved a: u8, @saved(since 3) b: u8, @saved(0..=1) c: u8, saved: u8 }";
+    let items = items(source);
+    let [
+        Item::Let(a),
+        Item::Let(b),
+        Item::Let(c),
+        Item::Struct(_, fields),
+    ] = &items[..]
+    else {
+        panic!("{items:?}");
+    };
+    let marked = [&a.saved, &b.saved, &c.saved];
+    let fields = fields.iter().map(|field| &field.saved);
+    let shape = |saved: &Option<crate::ast::Saved>| {
+        let saved = saved.as_ref()?;
+        Some((saved.range.is_some(), saved.since.is_some()))
+    };
+    let shapes: Vec<_> = marked.into_iter().chain(fields).map(shape).collect();
+    let (plain, both) = (Some((false, false)), Some((true, true)));
+    let (since, range) = (Some((false, true)), Some((true, false)));
+    assert_eq!(shapes, [plain, both, None, plain, since, range, None]);
+    for (source, wanted) in [
+        (
+            "struct S { @place a: u8 }",
+            "a field has no `@place`, only `@saved`",
+        ),
+        ("@saved fn a() {}", "expected `let`, but found `fn`"),
+        (
+            "@saved(1..2) let mut a: u8 = 0;",
+            "expected `..=`, but found `..`",
+        ),
+        (
+            "@saved(1..=2, 3) let mut a: u8 = 0;",
+            "expected `since`, and with which layout this came, but found `3`",
+        ),
+        (
+            "@saved let mut a: u8 = 0; @saved(1) fn a() {}",
+            "expected `..=`, but found `)`",
+        ),
+    ] {
+        assert_eq!(messages(source)[0], wanted, "{source}");
+    }
+}
+
+#[test]
 fn wrong_annotations_are_explained() {
     for (source, wanted) in [
         ("@", "expected an annotation's name, but the file ends"),
@@ -359,7 +407,7 @@ fn wrong_annotations_are_explained() {
         ),
         (
             "@palce fn a() {}",
-            "there is no `@palce`; the only annotation is `@place`",
+            "there is no `@palce`; there are `@place` and `@saved`",
         ),
         (
             "fn a(x: i16 = 1) {}",

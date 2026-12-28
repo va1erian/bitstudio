@@ -183,6 +183,17 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    /// The variable that `target` is, and which element of it, for what is saved.
+    pub(super) fn kept_place(&mut self, target: &'a Expr) -> Checked<(GlobalId, Option<Mir>)> {
+        match self.place(target)?.slot {
+            Slot::Global(Parts::One(id)) => Ok((id, None)),
+            Slot::Element(Parts::One(id), index) => Ok((id, Some(index))),
+            _ => self
+                .cx
+                .error(target.span, "only a variable of the game is saved"),
+        }
+    }
+
     /// `place.x`, a number of a `vec`.
     fn part_place(&mut self, span: Span, whole: &'a Expr, field: &Name) -> Checked<Place> {
         let holds = matches!(

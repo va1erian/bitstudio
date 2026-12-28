@@ -1,0 +1,104 @@
+// ---- What is marked `@saved` ----
+
+// A saved game of marked values begins with the mark of its layout, which the compiler
+// makes of what is saved, and in which order. `__SAVED_MARKS` has those of all layouts
+// that this game can read: its own, and those that it only adds something to.
+
+// Where the values begin, in the game that `save.kept` found last.
+let mut __saved_from: u16 = 0;
+// The flags of a byte that is not full yet or not read to its end, and the bit of the next.
+let mut __saved_bits: u8 = 0;
+let mut __saved_bit: u8 = 1;
+
+// `save.kept`: whether a slot has a game that this one can go on with. It stays open.
+fn __saved_kept(slot: u8) -> bool {
+    __saved_from = 0;
+    if !__save_open(slot, 0) { return false; }
+    let mark = __save_long(0);
+    for i in 0..__SAVED_LAYOUTS {
+        if mark == __SAVED_MARKS[i] {
+            __saved_from = __save_at;
+            return true;
+        }
+    }
+    __save_close();
+    false
+}
+
+// `save.keep`: saves all that is marked, and says whether that worked.
+fn __saved_keep(slot: u8) -> bool {
+    __saved_from = 0;
+    __save_begin(slot, 0);
+    __save_long(__SAVED_MARK);
+    __saved_all();
+    __save_finish()
+}
+
+// `save.load`: brings back all that is marked, if the slot has it.
+fn __saved_load(slot: u8) -> bool {
+    if !__saved_kept(slot) { return false; }
+    __saved_all();
+    true
+}
+
+// Goes to a value of the game that `save.kept` found. If there is none, or it ends
+// before, there is nothing to read.
+fn __saved_seek(at: u16) {
+    if __saved_from == 0 || __save_end - __saved_from < at {
+        __save_close();
+        return;
+    }
+    __save_at = __saved_from + at;
+}
+
+// Each of these writes a value or reads one, as `save.byte` does, and brings it into its
+// range. A small range takes a byte wherever it is, as only the distance from `low` is kept.
+fn __saved_byte(value: i16, low: i16, high: i16) -> i16 {
+    let distance = value.clamp(low, high) - low;
+    (__save_byte(distance as u8) as i16).min(high - low) + low
+}
+
+fn __saved_word(value: i16, low: i16, high: i16) -> i16 {
+    __save_word(value.clamp(low, high)).clamp(low, high)
+}
+
+fn __saved_half(value: i32, low: i32, high: i32) -> i32 {
+    let distance = value.clamp(low, high) - low;
+    (__save_word(distance as i16) as u16 as i32).min(high - low) + low
+}
+
+fn __saved_long(value: i32, low: i32, high: i32) -> i32 {
+    __save_long(value.clamp(low, high)).clamp(low, high)
+}
+
+// Eight flags are in a byte.
+fn __saved_flag(value: bool) -> bool {
+    let bit = __saved_bit;
+    if __save_writing {
+        if value { __saved_bits |= bit; }
+        __saved_bit = bit << 1;
+        if __saved_bit == 0 { __saved_flags_end(); }
+        return value;
+    }
+    if bit == 1 {
+        // With nothing left, no bit is counted, so the others stay as they are too.
+        if !__save_has(1) { return value; }
+        __saved_bits = __save_take();
+    }
+    __saved_bit = if bit == 128 { 1 } else { bit << 1 };
+    __saved_bits & bit != 0
+}
+
+// After the last flag of a layout.
+fn __saved_flags_end() {
+    if __save_writing && __saved_bit != 1 { __save_put(__saved_bits); }
+    __saved_bits = 0;
+    __saved_bit = 1;
+}
+
+// The flag at a bit, counted from the first value.
+fn __saved_flag_at(at: u16, value: bool) -> bool {
+    __saved_seek(at >> 3);
+    if !__save_has(1) { return value; }
+    __save_take() >> (at & 7) as u8 & 1 != 0
+}

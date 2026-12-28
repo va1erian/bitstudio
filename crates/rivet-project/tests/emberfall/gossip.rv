@@ -71,9 +71,9 @@ system gossip {
             }
         }
     }
-    for first in 0..FLAGS as i16 / 20 {
+    for first in 0..10 {
         let mut bits: i32 = 0;
-        for i in 0..20 { if flags[first * 20 + i] { bits |= (1 as i32) << i as i32; } }
+        for i in 0..20 { if is(Flag.at(first * 20 + i, Flag::Never)) { bits |= (1 as i32) << i as i32; } }
         log(bits);
     }
     log(round_place as i32);

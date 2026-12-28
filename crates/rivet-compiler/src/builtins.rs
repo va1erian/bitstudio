@@ -134,6 +134,11 @@ const SPACE_METHODS: &[(&str, &str)] = &[
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
+    ("keep", "__saved_keep"),
+    ("load", "__saved_load"),
+    ("kept", "__saved_kept"),
+    // With one of the others for the value itself.
+    ("peek", "__saved_seek"),
     ("found", "__save_found"),
     ("begin", "__save_begin"),
     ("open", "__save_open"),
@@ -263,6 +268,14 @@ pub const COMPLETIONS: &[Completion] = &[
         "(from: vec, way: vec, reach: fix, high: fix) -> vec",
     ),
     flat("save", "slots", "u8"),
+    flat("save", "keep", "(slot: u8) -> bool"),
+    flat("save", "load", "(slot: u8) -> bool"),
+    flat("save", "kept", "(slot: u8) -> bool"),
+    flat(
+        "save",
+        "peek",
+        "(a `@saved` value) -> what it is in the slot",
+    ),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
     flat("save", "open", "(slot: u8, version: u8) -> bool"),

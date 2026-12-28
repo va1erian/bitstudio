@@ -7,6 +7,7 @@ use rivet_syntax::ast::{File, Item, Name, Param};
 use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
 use crate::declared;
 use crate::nearest::Wanted;
+use crate::saved;
 use crate::structs::{self, StructInfo};
 use crate::things;
 use crate::types::Type;
@@ -92,6 +93,14 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     });
     let make = Symbol::Function(cx.functions.len() - 1);
     cx.symbols.insert(things::MAKE, (make, crate::PRELUDE_FILE));
+    // And the one that saves or loads what is marked, which comes after that.
+    cx.functions.push(FunctionInfo {
+        params: Vec::new(),
+        ret: Type::Unit,
+        id: FuncId(next.wrapping_add(2)),
+    });
+    let all = Symbol::Function(cx.functions.len() - 1);
+    cx.symbols.insert(saved::ALL, (all, crate::PRELUDE_FILE));
     handlers(cx, files);
     system_names(cx, files);
     // Only now, so that a value that wrongly calls a function finds it.
@@ -104,6 +113,7 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             cx.using(&variable.name, |cx| structs::variable(cx, variable));
         }
     }
+    saved::declare(cx, files);
     // Unused constants are checked too.
     for id in 0..cx.constants.len() {
         let _ = cx.constant(id);

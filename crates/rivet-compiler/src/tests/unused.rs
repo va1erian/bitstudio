@@ -142,3 +142,12 @@ fn the_tests_use_the_game_and_have_leftovers_of_their_own() {
         ["never", "helper", "x"]
     );
 }
+
+/// A saved game that keeps a value does nothing with it.
+#[test]
+fn being_saved_is_no_use() {
+    let source =
+        "let MOST: i16 = 9; @saved(0..=MOST) let mut idle: i16 = 0; @saved let mut busy: u8 = 0;
+        on start { save.load(0); busy += 1; save.keep(0); }";
+    assert_eq!(found(Target::Pc, source, None), ["MOST", "idle"]);
+}

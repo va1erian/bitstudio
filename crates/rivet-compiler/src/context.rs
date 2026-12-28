@@ -208,6 +208,8 @@ pub struct Context<'a> {
     pub problems: &'a mut Vec<Diagnostic>,
     pub guesses: Guesses,
     pub uses: Uses<'a>,
+    /// What is marked `@saved`.
+    pub saving: crate::saved::Saving,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
     /// In a program with tests, what is known of them.

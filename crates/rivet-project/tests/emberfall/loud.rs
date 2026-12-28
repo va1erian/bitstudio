@@ -4,7 +4,7 @@
 use rivet_machine::{Button, Machine, Pad, SAMPLE_RATE};
 use rivet_project::Target;
 
-use super::{main_file, opens_with};
+use super::opens_with;
 
 const MACHINES: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 const FRAME: usize = SAMPLE_RATE as usize / 60;
@@ -107,26 +107,4 @@ fn the_menu_sets_both() {
     (0..2).for_each(|_| press(Some(Button::Left)));
     press(Some(Button::B));
     assert_eq!(numbers(machine.as_mut()), [5, 8]);
-}
-
-/// Journeys from before there were options end where these begin.
-#[test]
-fn an_older_journey_goes_on_as_loud_as_the_game_is() {
-    let script = "fn opening() {
-            loudness.music = 3;
-            loudness.effects = 6;
-            save.begin(0, SAVE_VERSION);
-            for i in 0..322 { save.byte(1); }
-            save.end();
-            log(recall(0) as i32);
-            log(loudness.music as i32);
-            log(loudness.effects as i32);
-        }
-        fn first_opening() {";
-    let main = main_file().replace("fn opening() {", script);
-    let mut machine = super::game(Target::Pc, main);
-    for _ in 0..10 {
-        machine.step([Pad(0); 2]).expect("it runs");
-    }
-    assert_eq!(numbers(machine.as_mut()), [1, 3, 6]);
 }

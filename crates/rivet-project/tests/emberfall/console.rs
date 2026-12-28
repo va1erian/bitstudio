@@ -237,7 +237,9 @@ impl Machine for Console {
 // ---- What `probe.rv` tells ----
 
 fn flag_words(memory: &Memory) -> Vec<i32> {
-    let flags: Vec<i32> = (0..200).map(|flag| memory.at("flags", flag)).collect();
+    let flags: Vec<i32> = (0..memory.len("flags"))
+        .map(|flag| memory.at("flags", flag))
+        .collect();
     let word = |bits: &[i32]| (0..).zip(bits).map(|(i, bit)| bit << i).sum();
     flags.chunks(30).map(word).collect()
 }

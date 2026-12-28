@@ -32,6 +32,7 @@ mod program;
 mod prune;
 mod raster;
 mod recorded;
+mod saved;
 mod screens;
 pub mod settings;
 mod sound;
@@ -132,6 +133,7 @@ prelude!(
     "sound.rv",
     "canvas.rv",
     "save.rv",
+    "saved.rv",
 );
 
 prelude!(

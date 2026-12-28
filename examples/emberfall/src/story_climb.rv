@@ -125,7 +125,7 @@ let IN_HELD_TOWER = stage(SPIRE, DARK, HEROES, KEEPERS_WAIT, THINGS, GLIMMER, DI
 
 let TOWER_FLOORS: i16 = 6;
 // Who stays on each, from the bell up: one more than the keeper, or 0. It is saved.
-let mut stays: [i16; 6] = [0; 6];
+@saved(0..=Keeper.len()) let mut stays: [i16; 6] = [0; 6];
 // To whom each floor opens by itself.
 let FITS: [Keeper; 6] = [Keeper::Oona, Keeper::Halvard, Keeper::Orsola, Keeper::Grell, Keeper::Vail, Keeper::Harbourmaster];
 // What the others have to do there instead.
