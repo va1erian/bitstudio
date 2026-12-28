@@ -31,7 +31,8 @@ fn free_turns(target: Target) -> [i32; 5] {
     panic!("{}: nothing told", target.title());
 }
 
-/// 56 entities with a component that nothing asks for take less than a tenth of a frame.
+/// 56 entities with a component that nothing asks for take less than a tenth of a frame,
+/// and whoever stands in Castle leaves at least a third of it.
 fn idle_entities_are_cheap(target: Target) {
     let [castle, alone, idle, again, whole] = free_turns(target);
     let name = target.title();
@@ -39,6 +40,7 @@ fn idle_entities_are_cheap(target: Target) {
         "{name}: Castle {castle}, the leader alone {alone}, and 56 idle {idle}, \
         without them {again}, no area {whole}"
     );
+    assert!(castle * 3 >= whole, "{name}: {castle} of {whole}");
     assert!(alone < whole && (alone - again).abs() < 20, "{name}");
     assert!(
         (alone - idle) * 10 < whole,

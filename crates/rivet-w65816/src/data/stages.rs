@@ -3,6 +3,7 @@
 use std::fmt::Write as _;
 
 use rivet_mir::assets::{Assets, Load};
+use rivet_mir::pack::{self, Piece};
 
 use super::{SPRITE_TILES, bytes};
 use crate::canvas::CELL_TILES;
@@ -59,6 +60,61 @@ impl Area<'_> {
     }
 }
 
+/// The tiles of the playfields in packed pieces.
+struct Packed {
+    /// What is in each block of the ROM.
+    blocks: Vec<Vec<u8>>,
+    /// The pieces in the order of their tiles, with their block and where in it they are.
+    places: Vec<(Piece, usize, usize)>,
+}
+
+impl Packed {
+    fn new<'l>(area: &Area<'_>, loads: impl Iterator<Item = &'l Load> + Clone) -> Packed {
+        let mut blocks: Vec<Vec<u8>> = vec![Vec::new()];
+        let mut places = Vec::new();
+        for piece in pack::pieces(area.tiles, loads) {
+            if blocks[blocks.len() - 1].len() + piece.packed.len() > BLOCK * TILE {
+                blocks.push(Vec::new());
+            }
+            let number = blocks.len() - 1;
+            let block = &mut blocks[number];
+            let at = block.len();
+            block.extend(&piece.packed);
+            places.push((piece, number, at));
+        }
+        Packed { blocks, places }
+    }
+
+    fn blocks(&self) -> Vec<String> {
+        let blocks = self.blocks.iter().enumerate();
+        blocks
+            .map(|(i, data)| bytes(&format!("packed_tiles_{i}"), data))
+            .collect()
+    }
+
+    /// The same as [`Area::transfers`], where a transfer has the pieces of one block.
+    fn transfers(&self, load: Load) -> Vec<String> {
+        let from = usize::from(load.from);
+        let end = from + usize::from(load.count);
+        let first = self
+            .places
+            .partition_point(|(piece, ..)| piece.first < from);
+        let behind = self.places.partition_point(|(piece, ..)| piece.first < end);
+        let runs = self.places[first..behind].chunk_by(|a, b| a.1 == b.1);
+        runs.map(|run| {
+            let (piece, block, offset) = &run[0];
+            let tiles: usize = run.iter().map(|(piece, ..)| piece.tiles).sum();
+            format!(
+                "    .word (packed_tiles_{block} + {offset}) & $FFFF, ^packed_tiles_{block}, \
+                 {}, {}",
+                (usize::from(load.to) + piece.first - from) * TILE / 2,
+                tiles * TILE,
+            )
+        })
+        .collect()
+    }
+}
+
 /// The blocks of all tiles, and `stage_data` as `runtime/video.s` describes
 /// it.
 pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
@@ -81,15 +137,29 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         }
     }
     let stages = assets.loaded_stages();
+    // Those that are wrong are found before any is packed.
+    for load in stages.iter().flat_map(|stage| &stage.tiles) {
+        tiles.transfers(*load)?;
+    }
+    let loads = stages.iter().flat_map(|stage| &stage.tiles);
+    let packed = assets.packed.then(|| Packed::new(&tiles, loads));
     let mut table = String::from("stage_data:\n");
-    let mut blocks: Vec<String> = tiles.blocks().chain(sprite_tiles.blocks()).collect();
+    let mut blocks = match &packed {
+        Some(packed) => packed.blocks(),
+        None => tiles.blocks().collect(),
+    };
+    blocks.extend(sprite_tiles.blocks());
     for (number, stage) in stages.iter().enumerate() {
         if stage.palette.len() > 64 {
             return Err("too many colours".into());
         }
         let mut lines = Vec::new();
+        let mut packed_lines = Vec::new();
         for load in &stage.tiles {
-            lines.extend(tiles.transfers(*load)?);
+            match &packed {
+                Some(packed) => packed_lines.extend(packed.transfers(*load)),
+                None => lines.extend(tiles.transfers(*load)?),
+            }
         }
         for load in &stage.sprite_tiles {
             lines.extend(sprite_tiles.transfers(*load)?);
@@ -101,6 +171,10 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         for row in palette.chunks(16) {
             let row: Vec<String> = row.iter().map(u16::to_string).collect();
             let _ = writeln!(record, "    .word {}", row.join(", "));
+        }
+        if packed.is_some() {
+            let (count, lines) = (packed_lines.len(), packed_lines.join("\n"));
+            let _ = writeln!(record, "    .word {count}\n{lines}");
         }
         let _ = writeln!(record, "    .word {}\n{}", lines.len(), lines.join("\n"));
         // Each by itself, as those of many stages would not fit in one bank.

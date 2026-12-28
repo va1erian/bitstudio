@@ -1039,6 +1039,19 @@ too few, give the stage a copy of the sheet for itself: another file with the sa
 picture, under another name, that only this stage names. It takes room in the cartridge
 only once if it is stored like a recoloured copy.
 
+When the cartridge is full, `rivet.toml` can have its pictures packed:
+
+```toml
+pack_pictures = true            # above [font] and [canvas]; it is false if left out
+```
+
+Consoles then unpack the tiles of a stage when `screen.stage` loads it. The pictures are the
+same, but a stage takes longer to come. In Emberfall, whose cartridge is more pictures than
+anything else, they shrink to about half on a Mega Drive and to two thirds on a Super
+Nintendo, and most stages load in 10 to 12 frames instead of 2 or 3. It takes about 2 KiB of
+work RAM. Frames that are sent while the game runs, as below, stay as they are. A 3D project
+has no such setting.
+
 All frames of an `image` are in video memory, although few of them are on the screen
 together. A 4th number says how many *different* ones are, at most, and only those get
 room there:
@@ -1246,7 +1259,8 @@ let them try again. Nothing on a card that belongs to others is changed, and not
 game is saved on a card that has none of it. It takes a frame to save 200 bytes, 7 at most for a full slot, and up to
 3 more the first time.
 
-A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
+A game that saves can have at most 2 MiB on a Mega Drive. [Packed pictures](#assets) leave more
+room in them. Other games have no save memory.
 On a PC the file ends in `.sav`. What you play of a PlayStation in BitStudio keeps its whole card in one,
 which other emulators can read. `rivet test` starts without saved games each time.
 [Saving a game](cookbook/saving.md) is a whole program.

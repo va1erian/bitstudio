@@ -167,6 +167,7 @@ fn rounds_that_are_not_shown_leave_no_lamp_behind() {
     let name = "main.rv".into();
     let halves = crate::Options {
         rate: crate::Rate::Half,
+        pack_pictures: false,
         ..options(Target::Ps1)
     };
     let program = compile(&[Source { name, text }], &Project(&level), &halves);

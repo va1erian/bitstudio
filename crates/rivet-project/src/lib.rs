@@ -153,6 +153,7 @@ impl Project {
             font: self.manifest.font.clone(),
             canvas: self.manifest.canvas.clone(),
             rate: self.manifest.rate,
+            pack_pictures: self.manifest.pack_pictures,
         };
         compile(sources, &self.files(unsaved), &options)
             .map_err(|problems| Problem::placed(problems, sources))

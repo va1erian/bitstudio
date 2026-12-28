@@ -130,9 +130,7 @@ fn walking_is_not_late_on_the_mega_drive() {
     walks_in(Target::MegaDrive, STEPS + 1);
 }
 
-/// One frame in ten may still be late here: the strip of the map that a step brings
-/// does not always fit beside what else the game does.
 #[test]
-fn walking_is_seldom_late_on_the_super_nintendo() {
-    walks_in(Target::Snes, STEPS + 8);
+fn walking_is_not_late_on_the_super_nintendo() {
+    walks_in(Target::Snes, STEPS + 1);
 }

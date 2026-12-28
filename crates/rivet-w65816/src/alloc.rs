@@ -13,8 +13,8 @@
 //! | `$4800-$FFFF` | the state of streamed sprites, globals |
 //!
 //! Bank `$7F` begins with the tiles that letters are drawn into and what belongs to
-//! their layer, the canvas and the values of single lines. Arrays that do not fit in `$7E` go behind them, smallest
-//! first in `$7E`.
+//! their layer, the canvas, the values of single lines and room to unpack pictures.
+//! Arrays that do not fit in `$7E` go behind them, smallest first in `$7E`.
 //!
 //! Without recursion every local can have a fixed address. Two functions may
 //! share one when neither can be active while the other is.
@@ -22,6 +22,7 @@
 mod locals;
 
 use rivet_mir::footprint::{Area, Memory, Variables};
+use rivet_mir::pack::PIECE_BYTES;
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
 
 use crate::{BuildError, canvas, letters, streams};
@@ -36,6 +37,8 @@ pub(crate) const TEMPS_SIZE: u16 = 0x40;
 /// What `runtime/lines.s` keeps: two tables of 224 words for each of three kinds
 /// of value.
 const LINE_BYTES: u32 = 3 * 2 * 2 * 224;
+/// What `runtime/unpack.s` unpacks a piece of packed pictures into, and may write behind it.
+const PACK_BYTES: u32 = PIECE_BYTES as u32 + 2;
 /// Where the local variables start, the stack, and the runtime's buffers.
 const LOCALS: u16 = 0xA0;
 const STACK: u16 = 0x1B00;
@@ -53,6 +56,8 @@ pub(crate) struct Allocation {
     locals: Vec<Vec<u16>>,
     /// Where in `$7F` the values of single lines are, if there are any.
     pub lines: u32,
+    /// Where in `$7F` a piece of packed pictures is unpacked, if there are any.
+    pub pack: u32,
     /// The offset in `$7E` above the last global there.
     pub globals_end: u32,
     /// The offset in `$7F` above everything there.
@@ -106,7 +111,9 @@ impl Allocation {
         let letters = letters::ram(&program.assets.lettering);
         let lines = letters + canvas::ram(program.assets.canvas);
         let has_lines = !program.assets.lines.is_empty();
-        let far_arrays = lines + if has_lines { LINE_BYTES } else { 0 };
+        let pack = lines + if has_lines { LINE_BYTES } else { 0 };
+        let has_packed = program.assets.packed;
+        let far_arrays = pack + if has_packed { PACK_BYTES } else { 0 };
         let streams = streams::ram(&program.assets);
         let (mut next, mut next_far) = (u32::from(GLOBALS) + streams, far_arrays);
         let mut variables = Variables::default();
@@ -137,7 +144,8 @@ impl Allocation {
             ("Reserved for local variables", u32::from(STACK - LOCALS)),
             ("Letters", letters),
             ("Canvas", lines - letters),
-            ("Lines", far_arrays - lines),
+            ("Lines", pack - lines),
+            ("Unpacking pictures", far_arrays - pack),
             ("Frames of sprites", streams),
             ("Library", u32::from(library) + variables.library),
             ("Stack", u32::from(BUFFERS - STACK)),
@@ -147,6 +155,7 @@ impl Allocation {
             far,
             locals: placed.locals,
             lines,
+            pack,
             globals_end: next,
             far_end: next_far,
             ram: Area::new(Memory::WorkRam, RAM_BYTES, parts),

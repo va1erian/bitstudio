@@ -19,10 +19,11 @@ const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 13] = [
+const RUNTIME: [&str; 14] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
+    include_str!("../runtime/unpack.s"),
     include_str!("../runtime/letters.s"),
     include_str!("../runtime/canvas.s"),
     include_str!("../runtime/shapes.s"),
@@ -96,6 +97,8 @@ struct Has {
     maps: bool,
     /// Whether some sprites have rooms for their frames.
     streams: bool,
+    /// Whether the pictures are packed.
+    packed: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
@@ -114,6 +117,8 @@ fn select(text: &str, has: &Has) -> String {
             "; if maps" => keep = has.maps,
             "; if streams" => keep = has.streams,
             "; if no streams" => keep = !has.streams,
+            "; if packed" => keep = has.packed,
+            "; if not packed" => keep = !has.packed,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -133,6 +138,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         samples: driver.is_some(),
         maps: program.draws_maps(),
         streams: !program.assets.streams.is_empty(),
+        packed: program.assets.packed,
     };
     let mut out = String::from(line_constants(has.lines));
     if has.lines {

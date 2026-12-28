@@ -56,7 +56,9 @@ rt_stage:
     .a16
 ; Loads stage HAL0 while the picture is off. stage_data has the address and the
 ; bank of each stage's record: 64 colours, the number of loads, and for each load
-; the source's address and bank, the video memory address and the bytes.
+; the source's address and bank, the video memory address and the bytes. If pictures are
+; packed, the loads of packed ones come first, with a number of their own: their source
+; is the first of the pieces, and the bytes are those unpacked.
 load_stage:
 ; if streams
     jsr.w streams_load_stage
@@ -100,6 +102,65 @@ load_stage:
     .a16
     lda #$1801          ; two registers, to $2118
     sta $4300
+; if packed
+    pea #$7F7F
+    plb
+    plb                 ; data bank $7F for `unpack_piece`
+    stz.b PACK_FROM
+@packed:
+    lda.b T0
+    beq @unpacked
+    lda [T1],y
+    tax
+    iny
+    iny
+    lda [T1],y
+    sta.b PACK_BANK     ; only the low byte is used
+    iny
+    iny
+    lda [T1],y
+    sta.l $002116
+    iny
+    iny
+    lda [T1],y
+    sta.b PACK_LEFT
+    iny
+    iny
+    phy
+    txy
+@piece:
+    jsr.w unpack_piece
+    pha
+    lda #PACK_RAM
+    sta.l $004302
+    lda #$007F
+    sta.l $004304       ; the high byte is overwritten below
+    pla
+    sta.l $004305
+    eor #$FFFF
+    sec
+    adc.b PACK_LEFT
+    sta.b PACK_LEFT
+    sep #$20
+    .a8
+    lda #$01
+    sta.l $00420B
+    rep #$20
+    .a16
+    lda.b PACK_LEFT
+    bne @piece
+    ply
+    dec.b T0
+    bra @packed
+@unpacked:
+    pea #$0000
+    plb
+    plb
+    lda [T1],y
+    sta.b T0
+    iny
+    iny
+; end if
 @load:
     lda.b T0
     beq @loaded

@@ -18,6 +18,9 @@ pub struct Options {
     pub canvas: Option<Canvas>,
     /// How often a 3D project shows a picture on a console.
     pub rate: Rate,
+    /// Whether the consoles of a 2D project keep its pictures packed, and take longer to
+    /// load a stage.
+    pub pack_pictures: bool,
 }
 
 impl Options {
