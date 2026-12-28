@@ -9,6 +9,7 @@ use rivet_syntax::ast::{File, SoundFile, SoundItem};
 use crate::assets::{self, Graphics, MANIFEST};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
+use crate::figures::Figures;
 use crate::levels::Levels;
 use crate::meshes::Meshes;
 use crate::types::Type;
@@ -31,16 +32,19 @@ pub fn load<'a>(
 ) -> Graphics {
     let items = trees.iter().flat_map(|f| &f.items);
     let mut meshes = Meshes::default();
+    let mut figures = Figures::new();
     let mut levels = Levels::new();
     for asset in items.filter_map(declared::asset) {
         match asset.constructor.text.as_str() {
             "mesh" => meshes.declare(cx, files, asset),
             "texture" => meshes.declare_boards(cx, files, asset),
+            "figure" => figures.declare(cx, files, asset, &mut meshes),
             "level" => levels.declare(cx, files, asset, &mut meshes),
             _ => refuse(cx, asset),
         }
     }
     constants(cx, &meshes);
+    figures.finish(cx);
     levels.finish(cx, meshes.shapes.meshes.len());
     if options.canvas.is_some() {
         let _ = cx.error::<()>(MANIFEST, "a 3D project has no `[canvas]`");
@@ -112,7 +116,7 @@ fn picture(board: &Mesh) -> [i32; 5] {
 }
 
 /// The distance of the point that is farthest from the middle, as a `fix`.
-fn reach(mesh: &Mesh) -> i32 {
+pub fn reach(mesh: &Mesh) -> i32 {
     let square = |point: &[i16; 3]| point.map(|n| f64::from(n) * f64::from(n)).iter().sum();
     let most = mesh.points.iter().map(square).fold(0.0, f64::max);
     (most.sqrt() * f64::from(0x1_0000 / UNIT)).ceil() as i32

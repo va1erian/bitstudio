@@ -23,4 +23,5 @@ fn __frame() {
     // How long a player takes is what makes numbers random.
     __seed += __held + __ticks;
     __look_around();
+    __play_figures();
 }

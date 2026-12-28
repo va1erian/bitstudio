@@ -1,0 +1,66 @@
+smooth 100
+point p0 0.108 1.100 0.225
+point p1 0.244 1.100 0.056
+point p2 0.195 1.100 -0.156
+point p3 0.000 1.100 -0.250
+point p4 -0.195 1.100 -0.156
+point p5 -0.244 1.100 0.056
+point p6 -0.108 1.100 0.225
+point p7 0.325 0.800 0.631
+point p8 0.731 0.800 0.156
+point p9 0.586 0.800 -0.436
+point p10 0.000 0.800 -0.700
+point p11 -0.586 0.800 -0.436
+point p12 -0.731 0.800 0.156
+point p13 -0.325 0.800 0.631
+point p14 0.369 0.300 0.721
+point p15 0.829 0.300 0.178
+point p16 0.665 0.300 -0.499
+point p17 0.000 0.300 -0.800
+point p18 -0.665 0.300 -0.499
+point p19 -0.829 0.300 0.178
+point p20 -0.369 0.300 0.721
+point p21 0.260 0.000 0.541
+point p22 0.585 0.000 0.134
+point p23 0.469 0.000 -0.374
+point p24 0.000 0.000 -0.600
+point p25 -0.469 0.000 -0.374
+point p26 -0.585 0.000 0.134
+point p27 -0.260 0.000 0.541
+face p1 p8 p7 p0 #3f7d45
+face p2 p9 p8 p1 #3f7d45
+face p3 p10 p9 p2 #3f7d45
+face p4 p11 p10 p3 #3f7d45
+face p5 p12 p11 p4 #3f7d45
+face p6 p13 p12 p5 #3f7d45
+face p0 p7 p13 p6 #3f7d45
+face p8 p15 p14 p7 #37703e
+face p9 p16 p15 p8 #37703e
+face p10 p17 p16 p9 #37703e
+face p11 p18 p17 p10 #37703e
+face p12 p19 p18 p11 #37703e
+face p13 p20 p19 p12 #37703e
+face p7 p14 p20 p13 #37703e
+face p15 p22 p21 p14 #2f6238
+face p16 p23 p22 p15 #2f6238
+face p17 p24 p23 p16 #2f6238
+face p18 p25 p24 p17 #2f6238
+face p19 p26 p25 p18 #2f6238
+face p20 p27 p26 p19 #2f6238
+face p14 p21 p27 p20 #2f6238
+point p28 0.000 1.100 0.000
+face p28 p1 p0 #3f7d45
+face p28 p2 p1 #3f7d45
+face p28 p3 p2 #3f7d45
+face p28 p4 p3 #3f7d45
+face p28 p5 p4 #3f7d45
+face p28 p6 p5 #3f7d45
+face p28 p0 p6 #3f7d45
+point p29 0.000 0.000 0.000
+face p29 p21 p22 #2f6238
+face p29 p22 p23 #2f6238
+face p29 p23 p24 #2f6238
+face p29 p24 p25 #2f6238
+face p29 p25 p26 #2f6238
+face p29 p26 p27 #2f6238
+face p29 p27 p21 #2f6238

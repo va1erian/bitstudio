@@ -19,6 +19,9 @@
 //! corner. It may have a colour of its own: `a:#ff0000`, `a:0,0:#ff0000`. A colour at the
 //! end is that of all other corners, white if there is none; a texture is tinted by it.
 //!
+//! `smooth 60` lets light fall smoothly over edges where faces are turned by no more than so
+//! many degrees against each other.
+//!
 //! Points have names and not numbers so that a new one does not change every face. A
 //! `#` before a space, or at the beginning of a line, starts a comment.
 
@@ -38,6 +41,10 @@ pub struct Mesh {
     pub points: Vec<Point>,
     /// The faces.
     pub faces: Vec<Face>,
+    /// By how many degrees two faces may be turned against each other for light to be
+    /// smooth between them. Without it, that is so where corners have a
+    /// [way to look](Corner::normal).
+    pub smooth: Option<u8>,
 }
 
 /// A texture of a mesh.
@@ -80,6 +87,9 @@ pub struct Corner {
     pub place: [u16; 2],
     /// Its colour.
     pub color: [u8; 3],
+    /// Where it looks, with 4096 for a length of 1, if the file says so. Light is smooth on a
+    /// face whose corners look different ways.
+    pub normal: Option<[i16; 3]>,
 }
 
 impl Mesh {
@@ -116,10 +126,24 @@ impl Reader {
             ["texture", rest @ ..] => self.texture(number, rest),
             ["point", rest @ ..] => self.point(rest),
             ["face", rest @ ..] => self.face(number, rest),
+            ["smooth", rest @ ..] => self.smooth(rest),
             [other, ..] => Err(format!(
-                "`{other}` is unknown; a line begins with `texture`, `point` or `face`"
+                "`{other}` is unknown; a line begins with `texture`, `point`, `face` or `smooth`"
             )),
         }
+    }
+
+    fn smooth(&mut self, words: &[&str]) -> Read<()> {
+        let degrees = match words {
+            [word] => word.parse().ok().filter(|degrees| *degrees <= 180),
+            _ => None,
+        };
+        let degrees =
+            degrees.ok_or("smooth light is written `smooth 60`, with 0 to 180 degrees")?;
+        if self.mesh.smooth.replace(degrees).is_some() {
+            return Err("there are two lines `smooth`".into());
+        }
+        Ok(())
     }
 
     fn texture(&mut self, line: usize, words: &[&str]) -> Read<()> {
@@ -219,6 +243,7 @@ impl Reader {
             point,
             place: [0; 2],
             color: common,
+            normal: None,
         };
         let mut placed = false;
         for part in parts {

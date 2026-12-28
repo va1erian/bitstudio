@@ -89,6 +89,17 @@ light to all of it. The prelude decides who gets which (`prelude/space/lamps.rv`
 are close together and stay where they are, and those of a figure are not worth the time. The numbers are in
 `rivet-raster/src/lamp.rs` and `rivet-ps1/runtime/lamps.s`, and `tests/conformance/lamps.rs` compares them.
 
+**A figure is a table of turns.** The compiler works out how each part of each pose is turned and where it is, with all
+that it is on (`rivet-space/src/figure/posed.rs`, `rivet-compiler/src/figures.rs`). So the library only looks up which
+pose it is, and multiplies two turns for each part (`prelude/space/figures.rv`). Machines know meshes and nothing of figures.
+
+**Smooth light is worked out for points.** A mesh has a normal for each point or none
+(`rivet_mir::space::Mesh::normals`), and faces between points that have one have none themselves. A point that belongs to
+a sharp edge is there more than once (`rivet-space/src/smooth.rs`). Both machines add that light to what lamps give a point.
+
+**A size is hidden from the light.** A machine takes the way of light back into a mesh with the turn that it draws it with.
+For a mesh of another size that would be too much light, so the prelude changes the way beforehand (`__take_size`).
+
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine

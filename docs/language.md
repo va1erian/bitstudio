@@ -164,7 +164,7 @@ error that names the line. A console checks nothing: it reads what was left ther
 zero, and with `none` reads or writes the wrong memory. Where an entity may not have the
 component, ask `e.has(Brick)` first. The names a query binds are not checked: after
 `remove` or `despawn` in its body they still read what was there. A program
-has at most 27 components of its own, and only the structs that entities use count.
+has at most 27 components of its own, 26 in a 3D project, and only the structs that entities use count.
 A component cannot have an array.
 
 **Queries** are loops. They visit the entities that have every named component,
@@ -612,7 +612,8 @@ down.
 |---|---|
 | `Pos { at: vec }` | where an entity is |
 | `Turn { yaw: u16, pitch: u16, roll: u16 }` | how its model is turned: rolled, then pitched, then yawed |
-| `Model { mesh, tint, behind: fix }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are |
+| `Model { mesh, tint, behind: fix, size: vec }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are. `size` is how many times as large it is along each of its own axes, from 0.25 to 4 |
+| `Figure { figure, plays, tick: u16, still: bool, tint, size: vec }` | a [model in parts](#figures) that moves, standing on the `Pos` |
 | `Board { texture, frame: u8, size: fix, tint }` | a [flat picture](#textures-and-boards) that stands on the `Pos` and faces the camera |
 
 Whatever has a `Pos` and one of the others is drawn after the systems.
@@ -727,10 +728,87 @@ face top b:#ff8000 a #ffffff
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
 materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`), or its picture (`map_Kd`) with a
 path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
-files. Faces with more than four corners are cut, normals are worked out anew, and a texture may lie anywhere but not
-repeat on a face. There is no scale: export with one unit for each of the game's.
+files. Faces with more than four corners are cut, and a texture may lie anywhere but not
+repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
+[light is smooth](#light-on-round-things); all others are worked out anew. There is no scale: export with one unit for each of the game's.
 
-A program has at most 256 meshes, with each frame of a `texture` as one, and 256 pictures.
+A program has at most 1024 meshes, with each frame of a `texture` as one, and 256 pictures.
+
+#### Light on round things
+
+Each face has one brightness, for the way it looks. A line `smooth 60` in the file of a mesh spreads light over the
+edges where two faces turn by no more than 60 degrees, so that something round looks round; sharper edges stay as they are.
+The number goes from 0 to 180. An OBJ file brings this with it.
+
+A point on a sharp edge counts once for each side of it, also among the 1024 of a mesh. Faces with smooth light [take
+more](ps1-hardware.md#what-a-face-costs) of the list and of the time, like those with a colour for each corner.
+
+### Figures
+
+`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text:
+
+```text
+# Somebody who can stand, walk and fall.
+part body   models/body.mesh   0 0.9 0
+part head   models/head.mesh   0 0.6 0       on=body
+part arm    models/arm.mesh    0.25 0.45 0   on=body
+part hand   0 -0.5 0           on=arm
+
+move stand
+pose 60
+
+move walk
+pose 8  arm=0,30,0
+pose 8  arm=0,-30,0  body=0,0,0,0,0.05,0
+
+move fall once
+pose 6  body=0,-40,0
+pose 6  body=0,-90,0,0,-0.8,0  arm=off
+
+moves models/people.figure
+```
+
+- `part NAME FILE x y z` puts the middle of a mesh there, counted from the middle of the part that it is `on`, or from
+  the place of the figure. **A mesh turns about its middle**, so that of an arm is its shoulder. A part without a file is only a place, such as
+  a hand that holds something. A part is written after the one that it is on.
+- `move NAME` begins a movement. It starts again at its end, or stays there if it is only `once`. The first of the
+  file is the one that a figure begins with.
+- `pose TICKS` holds the parts for so many 60ths of a second, 1 to 255. `arm=yaw,pitch,roll` turns a part, and all that is on it, in
+  **degrees**, in the order of a `Turn`; three more numbers move it. `arm=off` leaves it out, with what is on it. All others are as they were
+  put. Nothing glides from one pose to the next: write as many as it should have. 15 in a second look like the games of the time.
+- `moves FILE` takes the movements of another figure that this one has none of the same name for, for the parts
+  with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
+- A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
+  the figure. A program has at most 255 names of movements, and as many of parts.
+
+```text
+let HERO = figure("models/hero.figure");
+
+on start {
+    spawn(Pos { }, Turn { }, Figure { figure: HERO }, Hero);
+}
+
+system walk {
+    for (figure: mut Figure, Hero) {
+        figure.plays = if pad.up { movement("walk") } else { movement("stand") };
+    }
+}
+```
+
+| | |
+|---|---|
+| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none does its first. A name that no figure has is a mistake |
+| `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
+| `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
+| `figure.still` | while it is true, the figure is held as it is |
+| `space.over(who)` | whether a movement that is `once` has come to its end |
+| `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
+
+- What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
+- A `movement` is a value: it can be in a component, an array or a constant.
+- A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
+  its parts would as models, whatever they are on.
+- Parts are meshes of their own, so their faces are sorted among each other. Let them end inside one another, and close both.
 
 ### Levels
 
@@ -812,7 +890,7 @@ They are as [in a map](#things-in-a-level), with an `@place` before the function
 }
 ```
 
-- `@place(life, MESH, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
+- `@place(life, MESH, yaw)`, `@place(life, FIGURE, yaw)` or `@place(life, TEXTURE, frame, size)` says how an editor shows it.
 - Things come and go by themselves around `camera.at`; there is no `things.look`. When the camera jumps, as into a new
   level, all that is near is there at once. While it walks, 8 things are looked at in each frame, so that one of
   512 may be a second late.

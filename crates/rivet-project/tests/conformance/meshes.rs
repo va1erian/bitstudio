@@ -314,3 +314,18 @@ fn the_pc_shows_every_picture_and_the_console_every_second() {
     assert_eq!(pc, 39);
     assert!((19..=20).contains(&console), "{console}");
 }
+
+#[test]
+fn a_mesh_with_a_high_number_is_the_right_one() {
+    let draw = "space.draw(LAST, vec(0.0, 0.0, 3.0), 9000, 3000, 0, WHITE);";
+    let last = "let LAST = mesh(\"models/gem.obj\");";
+    let source = format!("{}\n{last}", scene("", draw));
+    // The frames of a picture of 32 by 32, which are 1016 together.
+    let sizes = [(2, 1), (2, 2), (4, 2), (4, 4), (8, 4), (8, 8), (16, 8)];
+    let pictures = sizes.map(|(wide, high)| {
+        format!("let T{wide}_{high} = texture(\"gfx/grass.png\", {wide}, {high});\n")
+    });
+    let many = compared(60, &format!("{}{source}", pictures.concat()));
+    assert!(lit(&many) > 500, "{}", lit(&many));
+    assert!(many == compared(60, &source));
+}

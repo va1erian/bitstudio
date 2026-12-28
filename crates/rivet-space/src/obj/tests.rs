@@ -119,10 +119,32 @@ fn any_repeat_of_a_texture_will_do_but_only_one() {
 }
 
 #[test]
+fn normals_that_differ_make_light_smooth() {
+    let ways = |normals: [&str; 3], corners: &str| {
+        let [a, b, c] = normals;
+        let points = "v 0 0 0\nv 1 0 0\nv 0 1 0";
+        let mesh = read(&format!("{points}\nvn {a}\nvn {b}\nvn {c}\nf {corners}\n"));
+        let built = mesh.expect("it is right").build(&[]).expect("it is right");
+        (built.faces[0].normal, built.normals)
+    };
+    let (up, side, near) = ("0 2 0", "1 0 0", "0 0 1");
+    // `z` is the other way around, and so are the corners behind the first.
+    let expected = vec![[0, 4096, 0], [0, 0, -4096], [4096, 0, 0]];
+    assert_eq!(ways([up, side, near], "1//1 2//2 3//3"), ([0; 3], expected));
+    // One way for all, one that is nowhere, and none.
+    for corners in ["1//1 2//1 3//1", "1//1 2//2 3//3", "1 2 3"] {
+        let flat = ways([up, side, "0 0 0"], corners);
+        assert_eq!(flat, ([0, 0, -4096], vec![]), "{corners}");
+    }
+}
+
+#[test]
 fn mistakes_have_a_line() {
     for (source, line, expected) in [
         ("v 1 2", 1, "a point is written `v 1 0.5 -1`"),
         ("\nv 1 2 x", 2, "`x` is not a number"),
+        ("vn 0 1", 1, "a normal is written `vn 0 1 0`"),
+        ("v 0 0 0\nf 1//1 1 1", 2, "there is no normal 1 above"),
         (
             "v 1 2 300",
             1,

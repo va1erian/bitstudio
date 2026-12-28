@@ -1,0 +1,30 @@
+point p0 0.014 0.000 0.014
+point p1 0.014 0.000 -0.014
+point p2 -0.014 0.000 -0.014
+point p3 -0.014 0.000 0.014
+point p4 0.049 -0.080 0.049
+point p5 0.049 -0.080 -0.049
+point p6 -0.049 -0.080 -0.049
+point p7 -0.049 -0.080 0.049
+point p8 0.042 -0.220 0.042
+point p9 0.042 -0.220 -0.042
+point p10 -0.042 -0.220 -0.042
+point p11 -0.042 -0.220 0.042
+face p1 p5 p4 p0 #585c68
+face p2 p6 p5 p1 #585c68
+face p3 p7 p6 p2 #585c68
+face p0 p4 p7 p3 #585c68
+face p5 p9 p8 p4 #ffe8a0
+face p6 p10 p9 p5 #ffe8a0
+face p7 p11 p10 p6 #ffe8a0
+face p4 p8 p11 p7 #ffe8a0
+point p12 0.000 0.000 0.000
+face p12 p1 p0 #585c68
+face p12 p2 p1 #585c68
+face p12 p3 p2 #585c68
+face p12 p0 p3 #585c68
+point p13 0.000 -0.220 0.000
+face p13 p8 p9 #585c68
+face p13 p9 p10 #585c68
+face p13 p10 p11 #585c68
+face p13 p11 p8 #585c68

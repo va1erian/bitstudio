@@ -41,6 +41,10 @@ fn mistakes_are_reported_with_their_line() {
         ("point e 0 -129 0", "`-129` is too far"),
         ("point e:1 0 0 0", "no name"),
         ("point a 0 0 0", "two points `a`"),
+        ("smooth", "`smooth 60`"),
+        ("smooth 181", "0 to 180"),
+        ("smooth 60 80", "`smooth 60`"),
+        ("smooth 60\nsmooth 60", "two lines `smooth`"),
         ("texture x", "`texture wood gfx/wood.png`"),
         ("face a b", "3 or 4 corners; this has 2"),
         ("face a b c d a", "this has 5"),
@@ -54,7 +58,7 @@ fn mistakes_are_reported_with_their_line() {
         ("face a:#+12345 b c", "`#rrggbb`"),
     ] {
         let problem = Mesh::parse(&format!("{points}{line}")).expect_err(line);
-        assert_eq!(problem.line, 5, "{line}");
+        assert_eq!(problem.line, 4 + line.lines().count(), "{line}");
         assert!(problem.message.contains(part), "{line}: {problem}");
     }
     for (corners, part) in [

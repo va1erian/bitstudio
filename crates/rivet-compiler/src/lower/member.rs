@@ -5,7 +5,7 @@ use rivet_syntax::ast::{Expr, ExprKind, Name};
 
 use super::{Lowerer, Value};
 use crate::builtins;
-use crate::context::{Checked, Reported, Symbol};
+use crate::context::{Checked, Symbol};
 use crate::fold;
 use crate::space;
 use crate::types::Type;
@@ -314,7 +314,7 @@ impl<'a> Lowerer<'_, 'a> {
             let level = Value::new(Type::U16, self.typed(level, ty)?.one());
             return self.call_with(name, id, vec![level, number], &[]);
         }
-        if matches!(name.text.as_str(), "part" | "part_over") {
+        if function == "__part" {
             return self.call_part(name, id, layer, args);
         }
         if function == "__space_switch"
@@ -324,6 +324,13 @@ impl<'a> Lowerer<'_, 'a> {
             let number = Value::constant(Type::U8, self.switch(mesh)?);
             let room = self.save(room);
             return self.call_with(name, id, vec![room, number], std::slice::from_ref(on));
+        }
+        if function == "__space_part"
+            && let [who, part] = args
+        {
+            let who = Value::new(Type::Entity, self.typed(who, Type::Entity)?.one());
+            let number = Value::constant(Type::U8, self.part_of_figure(part)?);
+            return self.call_with(name, id, vec![who, number], &[]);
         }
         if object == "canvas" || name.text == "canvas" {
             self.canvas_size(name)?;
@@ -343,23 +350,6 @@ impl<'a> Lowerer<'_, 'a> {
         match found {
             Some(number) => Ok(number as i32),
             None => self.cx.error(value.span, "expected the name of a thing"),
-        }
-    }
-
-    /// The number of the meshes of levels that have the name `value`.
-    fn switch(&mut self, value: &Expr) -> Checked<i32> {
-        let ExprKind::Str(wanted) = &value.kind else {
-            let message = "expected the name of a mesh in a level, like `\"door\"`";
-            return self.cx.error(value.span, message);
-        };
-        match self.cx.switches.iter().position(|name| name == wanted) {
-            Some(place) => Ok(place as i32 + 1),
-            None if self.cx.lacks_a_level => Err(Reported),
-            None => self.cx.error_help(
-                value.span,
-                format!("no level has a mesh with the name `{wanted}`"),
-                format!("in the file of a level, write `name={wanted}` behind its place"),
-            ),
         }
     }
 

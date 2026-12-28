@@ -22,6 +22,7 @@ impl Writer {
         });
         self.list(&space.meshes, |w, mesh| {
             w.list(&mesh.points, |w, &point| w.vector(point));
+            w.list(&mesh.normals, |w, &normal| w.vector(normal));
             w.list(&mesh.faces, Writer::face);
         });
     }
@@ -52,7 +53,7 @@ impl Reader<'_> {
                 palette: self.list(2, Reader::u16)?,
             },
             textures: self.list(12, Reader::texture)?,
-            meshes: self.list(8, Reader::mesh)?,
+            meshes: self.list(12, Reader::mesh)?,
             blanks: 1,
         };
         Ok(Assets {
@@ -73,6 +74,7 @@ impl Reader<'_> {
     fn mesh(&mut self) -> Result<Mesh> {
         Ok(Mesh {
             points: self.list(6, Reader::vector)?,
+            normals: self.list(6, Reader::vector)?,
             faces: self.list(12, Reader::face)?,
         })
     }

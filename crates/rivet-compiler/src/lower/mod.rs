@@ -12,6 +12,7 @@ mod debug;
 pub(crate) mod entity;
 mod expr;
 mod member;
+mod names;
 mod operator;
 mod place;
 mod stmt;

@@ -296,7 +296,8 @@ fn the_memory_is_accounted_for() {
     };
     assert_eq!(part("Variables"), Some(4));
     // Beside its array, `Pos`, `Turn`, `Model` and `Board` for 128 entities.
-    let components = 128 * (12 + 6 + 8 + 9);
+    // A program without figures has no room for them.
+    let components = 128 * (12 + 6 + 20 + 9);
     assert_eq!(part("Arrays and components"), Some(200 + components));
     assert!(part("Code") > Some(100) && part("Library") > Some(1000));
     assert!(part("Pictures") > Some(3072));

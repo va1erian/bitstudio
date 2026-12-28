@@ -129,10 +129,6 @@ fn pictures_that_are_wrong_are_reported() {
             "texture(\"a.png\", 70000, 8)",
             "`a.png`: a picture of 32x8 has no frames of 70000x8",
         ),
-        (
-            "texture(\"a.png\", 1, 1)",
-            "a program has at most 256 meshes and frames of textures",
-        ),
     ] {
         // Its name is known all the same.
         let source = format!(
@@ -186,4 +182,19 @@ fn lamps_do_not_shine_on_boards() {
     let ops: Vec<HalOp> = found.into_iter().map(|(op, _)| op).collect();
     use HalOp::{Glow, Mesh};
     assert_eq!(ops, [Mesh, Glow, Mesh, Mesh]);
+}
+
+#[test]
+fn a_program_has_room_for_1024_frames() {
+    let pictures = |count: usize| -> String {
+        let one = |n| format!("let P{n} = texture(\"a.png\", 1, 1);\n");
+        (0..count).map(one).collect()
+    };
+    let program = try_compile(&pictures(4), Target::Pc3d).expect("it fits");
+    assert_eq!(program.assets.space.meshes.len(), 1024);
+    assert!(program.assets.space.is_valid());
+    let problems = try_compile(&pictures(5), Target::Pc3d).expect_err("one too many");
+    let found: Vec<&str> = problems.iter().map(|p| p.message.as_str()).collect();
+    let message = "a program has at most 1024 meshes and frames of textures";
+    assert_eq!(found, [message]);
 }

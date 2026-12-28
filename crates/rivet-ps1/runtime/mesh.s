@@ -129,8 +129,9 @@ hal_light:
 ; -1 if the mesh is mirrored: all bits of what `nclip` gives are turned around by it, since
 ; the corners of a mirrored face go the other way around.
 ;
-; gp is how much farther on the light of lamps is than a point as it is seen, or 0 without
-; lamps. The program has its own there, but nothing in the runtime needs that.
+; gp is how much farther on the light of a point is than the point as it is seen, or 0 if
+; points have none of their own, which is that of lamps and smooth light (`smooth.s`). The
+; program has its own there, but nothing in the runtime needs that.
 hal_mesh:
     addiu   sp, sp, -48
     sw      s0, 0(sp)
@@ -213,6 +214,10 @@ hal_mesh:
     la      t0, meshes
     addu    t0, t0, a0
     lw      a0, 0(t0)
+    lw      t1, 12(a0)
+    beqz    t1, .flat
+    jal     shine_points
+.flat:
     li      s3, CLOSE_DEPTH
     lw      s5, near
     lw      s6, range
@@ -223,7 +228,7 @@ hal_mesh:
 .some:
     lw      s0, 0(a0)
     lw      a1, 4(a0)
-    addiu   a0, a0, 12
+    addiu   a0, a0, 16
     li      s1, 1
     move    a2, s0
     subu    s2, a0, s0

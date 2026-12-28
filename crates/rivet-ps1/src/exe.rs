@@ -37,6 +37,7 @@ const RUNTIME: [&str; 7] = [
 /// side by side, in this order.
 const ODD: &str = include_str!("../runtime/odd.s");
 const LAMPS: &str = include_str!("../runtime/lamps.s");
+const SMOOTH: &str = include_str!("../runtime/smooth.s");
 const NEAR: &str = include_str!("../runtime/near.s");
 const CUT: &str = include_str!("../runtime/cut.s");
 
@@ -108,6 +109,7 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         + NEAR
         + CUT
         + LAMPS
+        + SMOOTH
         + &lit
 }
 

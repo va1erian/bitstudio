@@ -256,6 +256,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         scripts: Vec::new(),
         kinds: Vec::new(),
         switches: Vec::new(),
+        figures: Default::default(),
         lacks_a_level: false,
         images: Vec::new(),
         globals: Vec::new(),

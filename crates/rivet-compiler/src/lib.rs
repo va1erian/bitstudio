@@ -12,6 +12,7 @@ mod context;
 mod copies;
 mod debug;
 mod declared;
+mod figures;
 mod fold;
 mod functions;
 mod growing;
@@ -131,6 +132,7 @@ prelude!(
     "space/frames.rv",
     "space/vectors.rv",
     "space/meshes.rv",
+    "space/figures.rv",
     "space/rooms.rv",
     "space/levels.rv",
     "space/lamps.rv",

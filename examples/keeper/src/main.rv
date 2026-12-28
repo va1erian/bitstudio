@@ -1,0 +1,102 @@
+// The keeper goes around the garden in the evening and lights its lamps.
+//
+// The pad walks, as the camera sees it. A holds the lantern up; at a lamp, that lights it.
+
+let GARDEN = level("levels/garden.level");
+let KEEPER = figure("models/keeper.figure");
+let DARK = mesh("models/dark.mesh");
+let FLAME = mesh("models/flame.mesh");
+
+// As far as the feet of `walk` go in a 60th of a second.
+let PACE: fix = 0.048;
+// What is not higher than this is a step and no wall.
+let KNEE: fix = 0.3;
+let ARM: fix = 1.6;
+
+struct Keeper { faces: u16 }
+struct Lamp { lit: bool }
+
+let mut hero: Entity = none;
+let mut left: i32 = 0;
+
+fn kindled(lamp: Entity);
+
+@place(always, KEEPER, yaw) fn keeper(at: vec, yaw: u16 = 0) -> Entity {
+    hero = spawn(
+        Pos { at: at }, Turn { yaw: yaw }, Figure { figure: KEEPER, plays: movement("stand") },
+        Keeper { faces: yaw },
+    );
+    camera.at = at + vec(0.0, 3.4, -5.5);
+    hero
+}
+
+@place(always, DARK) fn lamp(at: vec) -> Entity {
+    left += 1;
+    spawn(Pos { at: at }, Model { mesh: DARK }, Lamp { })
+}
+
+on start {
+    space.open(GARDEN);
+}
+
+system walk {
+    for (pos: mut Pos, turn: mut Turn, figure: mut Figure, own: mut Keeper) {
+        if figure.plays != movement("raise") {
+            let mut way = vec(0.0, 0.0, 0.0);
+            if pad.up { way.z += 1.0; }
+            if pad.down { way.z -= 1.0; }
+            if pad.right { way.x += 1.0; }
+            if pad.left { way.x -= 1.0; }
+            figure.plays = movement("stand");
+            if way != vec(0.0, 0.0, 0.0) {
+                figure.plays = movement("walk");
+                own.faces = way.yaw();
+                pos.at = stepped(pos.at, way.normal() * PACE);
+            }
+            if pad.pressed.a { figure.plays = movement("raise"); }
+        }
+        // An eighth of what is left of the turn, by the shorter way.
+        turn.yaw += ((own.faces - turn.yaw) as i16 / 8) as u16;
+    }
+}
+
+fn stepped(feet: vec, way: vec) -> vec {
+    let knees = space.slide(feet + vec(0.0, KNEE, 0.0), way, 0.4, 1.2);
+    vec(knees.x, space.floor(knees), knees.z)
+}
+
+system reach {
+    if !space.over(hero) { return; }
+    hero[Figure].plays = movement("stand");
+    for (e: Entity, pos: Pos, lamp: Lamp) {
+        let mut off = pos.at - hero[Pos].at;
+        off.y = 0.0;
+        if !lamp.lit && off.length() < ARM { kindled(e); }
+    }
+}
+
+on kindled(lamp) {
+    lamp[Lamp].lit = true;
+    lamp[Model].mesh = FLAME;
+    left -= 1;
+}
+
+system follow {
+    let wanted = hero[Pos].at + vec(0.0, 3.4, -5.5);
+    camera.at += (wanted - camera.at) * 0.08;
+    camera.look(camera.at + vec(0.0, -2.2, 5.5));
+}
+
+// There are three lamps on posts, and the machine has room for one more.
+system shine {
+    space.lamp(space.part(hero, "lantern"), 6.0, color(190, 135, 70));
+    for (pos: Pos, lamp: Lamp) {
+        if lamp.lit { space.lamp(pos.at + vec(0.0, 0.3, 0.0), 8.0, color(230, 150, 70)); }
+    }
+}
+
+system words {
+    screen.text(8, 8, "LAMPS");
+    screen.number(56, 8, left, 1);
+    if left == 0 { screen.text(88, 48, "GOOD NIGHT, GARDEN"); }
+}

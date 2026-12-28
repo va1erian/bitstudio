@@ -5,6 +5,7 @@ mod boards;
 mod debug;
 mod declarations;
 mod errors;
+mod figures;
 mod instruments;
 mod lamps;
 mod levels;

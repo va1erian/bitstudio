@@ -112,6 +112,8 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("close", "__space_close"),
     ("floor", "__space_floor"),
     ("slide", "__space_slide"),
+    ("over", "__space_over"),
+    ("part", "__space_part"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -243,6 +245,12 @@ pub const COMPLETIONS: &[Completion] = &[
         "slide",
         "(from: vec, way: vec, reach: fix, high: fix) -> vec",
     ),
+    space(
+        "space",
+        "over",
+        "(who: Entity) -> bool, whether a movement that is `once` has ended",
+    ),
+    space("space", "part", "(who: Entity, name of a part) -> vec"),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
@@ -300,6 +308,8 @@ pub const COMPLETIONS: &[Completion] = &[
         "texture",
         "(path, width, height), as the value of a `let`",
     ),
+    space("", "figure", "(path), as the value of a `let`"),
+    space("", "movement", "(name of a movement) -> movement"),
     space("", "level", "(path), as the value of a `let`"),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
@@ -314,7 +324,12 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "screen", "the picture"),
     space("", "vec", "(x: fix, y: fix, z: fix) -> vec"),
     space("", "Turn", "{ yaw: u16, pitch: u16, roll: u16 }"),
-    space("", "Model", "{ mesh, tint: color, behind: fix }"),
+    space("", "Model", "{ mesh, tint: color, behind: fix, size: vec }"),
+    space(
+        "",
+        "Figure",
+        "{ figure, plays: movement, tick: u16, still: bool, tint: color, size: vec }",
+    ),
     space(
         "",
         "Board",

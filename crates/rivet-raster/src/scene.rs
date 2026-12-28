@@ -6,7 +6,7 @@ use crate::Picture;
 use crate::face::{Around, Placed};
 use crate::fog::Fog;
 use crate::lamp::{self, Lamp};
-use crate::light::{Light, parts};
+use crate::light::{Light, Shine, parts};
 use crate::triangle;
 use crate::view::{Seen, View};
 
@@ -116,17 +116,12 @@ impl Scene {
         if let Some((from, color)) = self.glow.take() {
             shine.glow(from, color, &view.turn, tint);
         }
-        let lamps = std::mem::take(&mut self.lamps);
-        let lamps = if lamps.is_empty() {
-            Vec::new()
-        } else {
-            lamp::on_points(&lamps, mesh, parts(tint))
-        };
+        let lit = on_points(&std::mem::take(&mut self.lamps), &shine, mesh, tint);
         let around = Around {
             view: &view,
             fog: &fog,
             shine,
-            lamps: &lamps,
+            lit: &lit,
             points: &mesh.points,
             seen: &seen,
         };
@@ -168,6 +163,21 @@ impl Scene {
     }
 }
 
+/// How much more light falls on each point of a mesh than on the faces: that of lamps, and
+/// that on points which look somewhere themselves. Nothing if there is neither.
+fn on_points(lamps: &[Lamp], shine: &Shine, mesh: &Mesh, tint: u16) -> Vec<[i32; 3]> {
+    let mut lit = if lamps.is_empty() {
+        vec![[0; 3]; mesh.normals.len()]
+    } else {
+        lamp::on_points(lamps, mesh, parts(tint))
+    };
+    for (lit, normal) in lit.iter_mut().zip(&mesh.normals) {
+        let more = shine.on_point(*normal);
+        *lit = [0, 1, 2].map(|part| lit[part] + more[part]);
+    }
+    lit
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,6 +204,7 @@ mod tests {
                 normal: [0, 0, -4096],
                 texture: None,
             }],
+            ..Mesh::default()
         }
     }
 
@@ -228,6 +239,25 @@ mod tests {
         }
         // Nothing is left for the next frame.
         assert_eq!(middle(&drawn(&mut scene)), 0);
+    }
+
+    #[test]
+    fn light_is_spread_between_points_that_look_different_ways() {
+        let mut smooth = square([248; 3]);
+        smooth.faces[0].normal = [0; 3];
+        // The left side looks to the viewer, and the right one to the side.
+        smooth.normals = vec![[0, 0, -4096], [4096, 0, 0], [4096, 0, 0], [0, 0, -4096]];
+        let mut scene = Scene::new(320, 240);
+        scene.light([0, 0, -4096], WHITE, 0x1084);
+        scene.transform(UPRIGHT, at(4));
+        scene.mesh(&smooth, WHITE, 0, false);
+        assert_eq!(scene.words(), 9, "a colour for each corner");
+        let picture = drawn(&mut scene);
+        let red = |x: usize| picture.pixels()[120 * 320 + x] & 31;
+        let (left, middle, right) = (red(97), red(160), red(222));
+        // The shade is an eighth, and falls everywhere.
+        assert!(left >= 30 && (3..5).contains(&right), "{left} {right}");
+        assert!((15..20).contains(&middle), "{middle}");
     }
 
     #[test]
