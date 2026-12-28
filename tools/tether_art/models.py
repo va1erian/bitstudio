@@ -195,6 +195,51 @@ def spark(age: int):
         lump(hot, (size,) * 3, (chance.uniform(-far, far), 0, 8 + chance.uniform(-far, far)), detail=2)
 
 
+def wash(which: int):
+    """A shirt, a sheet, trousers and a towel, which hang from a line at the top."""
+    look = material(f"cloth{which}", ((0.80, 0.82, 0.88), (0.85, 0.72, 0.62), (0.10, 0.22, 0.55), (0.72, 0.12, 0.16))[which], 0.8)
+    fold = material(f"fold{which}", ((0.55, 0.58, 0.70), (0.62, 0.46, 0.42), (0.05, 0.12, 0.34), (0.48, 0.05, 0.10))[which], 0.8)
+    peg = material("peg", (0.80, 0.55, 0.20), 0.6)
+    if which == 0:
+        box(look, (8.4, 2, 15), (0, 0, 14), bevel=0.8)
+        for way in (-1, 1):
+            box(look, (4, 2, 8), (5.2 * way, 0, 17.4), (0, -24 * way, 0), 0.8)
+        box(fold, (1, 0.8, 13), (0, -1.2, 13), bevel=0.2)
+    elif which == 1:
+        box(look, (14.4, 1.6, 18), (0, 0, 13), bevel=0.6)
+        for x in (-4, 0.6, 5):
+            box(fold, (1.2, 0.8, 16), (x, -1.0, 12), bevel=0.3)
+    elif which == 2:
+        box(look, (10, 2.4, 4.6), (0, 0, 19.4), bevel=0.8)
+        for way in (-1, 1):
+            box(look, (4.4, 2.2, 13), (2.9 * way, 0, 11), (0, 3 * way, 0), 0.8)
+        box(fold, (8, 0.8, 1), (0, -1.5, 18), bevel=0.2)
+    else:
+        box(look, (8.4, 1.6, 13), (0, 0, 15.4), bevel=0.6)
+        for z in (11, 13.4):
+            box(fold, (8, 0.8, 1), (0, -1.0, z), bevel=0.2)
+    for x in (-3, 3):
+        box(peg, (1.2, 1.4, 3), (x, -1.4, 21.8), bevel=0.2)
+
+
+def way_out():
+    """The door of a staircase on a roof, with the light on."""
+    dark = material("joint", (0.05, 0.055, 0.09), 0.5)
+    brick = material("wall", (0.24, 0.20, 0.36), 0.8)
+    steel = material("steel", (0.45, 0.47, 0.55), 0.3, 0.4)
+    box(brick, (26, 12, 27), (0, 7, 13.5), bevel=0.8)
+    box(steel, (30, 15, 2.6), (0, 6, 28), bevel=0.8)
+    box(dark, (14, 1, 21), (0, 0.6, 10.5), bevel=0.4)
+    box(glow("inside", (1.0, 0.72, 0.28), 1.3), (10.6, 1, 18.6), (0, 0, 9.6), bevel=0.3)
+    box(dark, (10.6, 1.2, 1), (0, -0.4, 5), bevel=0)
+    box(glow("sign", (0.05, 0.9, 0.5), 1.4), (9, 1.4, 2.4), (0, -0.4, 24), bevel=0.4)
+
+
+def blink():
+    """The lamp on the moon."""
+    lump(glow("signal", (1.0, 0.95, 0.75), 2.0), (1.7, 1.7, 1.7), (0, 0, 4))
+
+
 # What stands on the ground at the origin: the size of its picture, where in it that is,
 # how many frames it has and how it is made.
 SPRITES = {
@@ -205,4 +250,7 @@ SPRITES = {
     "hook": ((16, 16), (8, 16), 1, lambda _: hook()),
     "bead": ((8, 8), (4, 8), 1, lambda _: bead()),
     "spark": ((16, 16), (8, 16), 4, spark),
+    "wash": ((16, 24), (8, 24), 4, wash),
+    "exit": ((32, 32), (16, 31), 1, lambda _: way_out()),
+    "blink": ((8, 8), (4, 8), 1, lambda _: blink()),
 }

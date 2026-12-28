@@ -59,9 +59,10 @@ impl Machine for Watched {
     }
 
     fn step(&mut self, pads: [Pad; 2]) -> Result<(), MachineError> {
-        self.machine.step(pads)?;
+        let ran = self.machine.step(pads);
+        // What the values were when the game failed is what one wants to know.
         self.look();
-        Ok(())
+        ran
     }
 
     fn picture(&self) -> &[u8] {

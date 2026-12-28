@@ -156,6 +156,58 @@ def dish(width, height):
     cone(look["warn"], 0.8, 0.8, 13, (width / 2, 5, height * 0.52), (0, 42, 0), 10)
 
 
+def line(width, height):
+    """The line that washing hangs from. It repeats after 16 pixels."""
+    rope = material("rope", (0.55, 0.50, 0.42), 0.7)
+    box(rope, (width + 8, 1.2, 1.3), (width / 2, 0, height - 2), bevel=0)
+
+
+def tower(width, height):
+    """What a crane stands on."""
+    warn = _steel()["warn"]
+    for x in (3, width - 3):
+        box(warn, (3.4, 3.4, height), (x, 4, height / 2), bevel=0.4)
+    for z in range(0, height, 16):
+        box(warn, (width - 4, 2, 2), (width / 2, 5, z + 1), bevel=0.2)
+        for way in (-1, 1):
+            box(warn, (width * 0.98, 1.6, 1.8), (width / 2, 6, z + 8), (0, 32 * way, 0), 0.2)
+
+
+def cab(width, height):
+    """Where somebody like Hitch sits."""
+    look = _steel()
+    box(look["dark"], (width - 6, 16, 4), (width / 2, 9, 2), bevel=0.8)
+    box(look["warn"], (width - 12, 16, height - 12), (width / 2, 10, height / 2 - 1), bevel=2.0)
+    box(glow("cabin", (1.0, 0.75, 0.35), 0.9), (width * 0.4, 1.4, height * 0.36), (width * 0.62, 1.2, height * 0.56), bevel=0.6)
+    box(look["trim"], (width - 8, 18, 2.4), (width / 2, 10, height - 6), bevel=0.8)
+    for x in (width * 0.2, width * 0.32):
+        box(look["dark"], (2, 1, height * 0.36), (x, 1.4, height * 0.5), bevel=0.2)
+
+
+def chimney(width, height):
+    brick = material("brick", (0.36, 0.13, 0.10), 0.8)
+    for z in range(0, height - 8, 4):
+        box(brick, (width - 5, 9, 3.5), (width / 2, 6, z + 2), bevel=0.4)
+    box(_steel()["trim"], (width - 2, 11, 3), (width / 2, 6, height - 8), bevel=0.6)
+    cone(_steel()["dark"], 2.6, 2.6, 5, (width / 2, 6, height - 7), sides=16)
+
+
+def poster(width, height):
+    """What everybody says of the machine. It has no teeth."""
+    look = _steel()
+    paper = material("paper", (0.80, 0.70, 0.52), 0.8)
+    ink = material("ink", (0.14, 0.05, 0.10), 0.8)
+    for x in (5, width - 5):
+        box(look["dark"], (2, 2, height), (x, 4, height / 2 - 2), bevel=0)
+    box(paper, (width - 2, 1.4, height - 9), (width / 2, 1.6, height / 2 + 3), bevel=0.2)
+    x, z = width / 2, height / 2 + 5
+    lump(ink, (10, 1, 8), (x, 0.6, z))
+    lump(glow("glare", (1.0, 0.10, 0.04), 0.8), (3.4, 1, 3.4), (x, -0.4, z + 2.4))
+    for i in range(5):
+        box(paper, (2.2, 0.8, 2.6), (x - 6 + 3 * i, -0.6, z - 3.4), (0, 45, 0), 0)
+    box(ink, (width - 9, 0.8, 1.8), (x, 0.4, 7.2), bevel=0)
+
+
 # ---- The city ----
 
 def _tower(width, height, wall, rows, light, crown):
@@ -165,7 +217,8 @@ def _tower(width, height, wall, rows, light, crown):
     box(face, (width, 20, body + 24), (width / 2, 11, body / 2 - 12), bevel=0.3)
     pane = glow(f"window{light}", light, 0.9)
     off = material("off", tuple(part * 0.35 for part in wall), 0.4)
-    for z in range(int(body) - 8, -16, -8):
+    # Each window is in one tile, so that the game can put it out.
+    for z in range(int(body) - 12, -16, -8):
         for x in range(4, width, 8):
             on = (x // 8 * 3 + z // 8 * 5) % 4 < rows
             box(pane if on else off, (4, 1.4, 4), (x, 0.6, z), bevel=0.2)
@@ -189,11 +242,21 @@ def dome(width, height):
     lump(face, (width / 2 - 2, 10, 14), (width / 2, 11, height - 17))
 
 
-def machine(width, height):
-    """The same machine from afar, above the city."""
+def moon(width, height):
+    """As small as it is before anybody has pulled at it."""
+    pale = glow("moon", (0.80, 0.74, 0.70), 0.55)
+    dim = glow("sea", (0.46, 0.40, 0.46), 0.4)
+    x, z = width / 2, height / 2
+    lump(pale, (width / 2 - 1, 6, height / 2 - 1), (x, 6, z), detail=4)
+    for dx, dz, size in ((-2.4, 2.0, 1.9), (2.2, 2.8, 1.2), (-2.8, -2.2, 1.3), (0.6, -4.0, 1.4)):
+        lump(dim, (size, 1, size), (x + dx, 0.6, z + dz), detail=2)
+
+
+def machine(width, height, looks=(0, 0), wakes=True):
+    """The same machine from afar, above the city. Its eye looks some pixels aside, or is out."""
     dark = material("hulk", (0.08, 0.06, 0.13), 0.55)
     edge = material("edge", (0.22, 0.15, 0.28), 0.5)
-    rage = glow("rage", (1.0, 0.05, 0.03), 1.0)
+    rage = glow("rage", (1.0, 0.05, 0.03), 1.0) if wakes else material("out", (0.10, 0.03, 0.06), 0.3)
     x, z = width / 2, height - 46
     lump(dark, (36, 24, 36), (x, 30, z), detail=4)
     cone(edge, 44, 44, 5, (x, 30, z - 3), (0, 8, 0), 64)
@@ -202,7 +265,8 @@ def machine(width, height):
         box(dark, (6, 6, 9), (x + 42 * math.cos(angle), 30 + 42 * math.sin(angle), z), bevel=1.0)
     wheel(edge, 15, 6, (x, 7, z + 13), 1.0)
     lump(rage, (10, 6, 10), (x, 3, z + 13))
-    lump(glow("heat", (1.0, 0.75, 0.2), 1.4), (3, 3, 5), (x, -3, z + 13))
+    if wakes:
+        lump(glow("heat", (1.0, 0.75, 0.2), 1.4), (3, 3, 5), (x + looks[0], -3, z + 13 + looks[1]))
     for way in (-1, 1):
         cone(dark, 3, 1, 26, (x + 14 * way, 30, z + 30), (0, 14 * way, 0), 12)
         cone(edge, 6, 9, height, (x + 20 * way, 30, -height + z - 20), sides=20)
@@ -214,10 +278,14 @@ LEVEL = {
     "hull": ((96, 96), hull), "beam": ((96, 16), beam), "glass": ((96, 32), glass),
     "acid": ((96, 16), acid), "reactor": ((48, 48), reactor),
     "mast": ((16, 32), mast), "lamp": ((16, 40), lamp), "tank": ((32, 32), tank),
-    "dish": ((40, 40), dish),
+    "dish": ((40, 40), dish), "line": ((16, 8), line), "tower": ((32, 96), tower),
+    "cab": ((48, 40), cab), "chimney": ((16, 32), chimney), "poster": ((32, 40), poster),
 }
 CITY = {
     "spire": ((40, 88), spire), "slab": ((48, 64), slab), "dome": ((40, 72), dome),
-    "machine": ((112, 104), machine),
+    "moon": ((16, 16), moon), "machine": ((112, 104), machine),
+    # The last thing that it does, and then nothing.
+    "looking": ((112, 104), lambda w, h: machine(w, h, (4, 5))),
+    "broken": ((112, 104), lambda w, h: machine(w, h, wakes=False)),
 }
 PIECES = {**LEVEL, **CITY}

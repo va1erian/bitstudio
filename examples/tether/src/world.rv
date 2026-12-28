@@ -35,8 +35,6 @@ struct View {
     ahead: fix = 0.0,
     // The first column of cells that is drawn, or row of tiles in a tall level.
     first: i16 = 0,
-    // The row of the first of two lines of words, which stand in every second row.
-    words: i16 = -99,
     // The column that is being drawn, and how many of its cells are there.
     begun: i16 = -99,
     rows: i16 = 0,
@@ -52,12 +50,10 @@ let mut view = View {};
 // it takes, so only cells that differ are drawn.
 let NOTHING: i16 = -999;
 let mut held: [i16; 32] = [-999; 32];
-
-fn paint_city() {
-    for y in 0..32 {
-        for x in 0..64 { back.put(x, y, CITY.at(y * 64 + x)); }
-    }
-}
+// Where words are written over it, which are not in `ground`: the row of cells of the first of
+// two lines, each in a row of its own.
+let NO_WORDS: u8 = 255;
+let mut written: [u8; 32] = [255; 32];
 
 // Shows the level around the robot at once. The screen is dark meanwhile.
 fn show_level() {
@@ -70,7 +66,11 @@ fn show_level() {
     view.by_y = 0.0;
     look();
     front.clear();
-    for i in 0..32 { held[i] = NOTHING; }
+    for i in 0..32 {
+        held[i] = NOTHING;
+        written[i] = NO_WORDS;
+    }
+    call.line = NO_CALL;
     if level.tall {
         show_rows();
         return;
@@ -92,8 +92,7 @@ fn draw_some(x: i16, most: i16) -> i16 {
     }
     let place = column_at(x);
     let there = column_at(view.old);
-    // Words are not in `ground`, and stand in the rows of two cells.
-    let word = view.words >> 1;
+    let word = written[slot] as i16;
     let known = view.old != NOTHING;
     let mut left = most;
     let mut y = view.rows;
@@ -109,6 +108,7 @@ fn draw_some(x: i16, most: i16) -> i16 {
     view.rows = y;
     if y < 16 { return 0; }
     held[slot] = x;
+    written[slot] = NO_WORDS;
     view.begun = -99;
     left.max(1)
 }
@@ -193,6 +193,12 @@ fn look() {
     view.y = view.calm_y;
     if feel.kick > 0 && !moon.there { view.y = (view.y + shake()).clamp(0, level.high - screen.height); }
     front.scroll(view.x, view.y);
-    if moon.there { scroll_moon(); } else if tide.on { back.scroll(view.x >> 2, view.y); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1) + air.dust as i16); }
+    if moon.there {
+        scroll_moon();
+    } else if tide.on {
+        back.scroll(view.x >> 2, view.y);
+    } else {
+        back.scroll(view.x >> 2, city_row() + air.dust as i16);
+    }
     things.look(view.x, view.y);
 }

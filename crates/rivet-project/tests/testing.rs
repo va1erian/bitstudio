@@ -2,8 +2,10 @@
 //! that a built game knows nothing of them.
 
 mod testing {
+    mod buttons;
     mod examples;
     mod refused;
+    mod watching;
 }
 
 use rivet_machine::headless::{self, Options};

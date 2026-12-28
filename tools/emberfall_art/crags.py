@@ -73,16 +73,21 @@ def grave():
 
 
 def hut():
-    """The hut of a hermit: logs, a door that stays shut, and turf with snow on the roof."""
-    timber, light = wood(), rail()
+    """The hut of a hermit: logs, a door that stays shut, and slate with snow on the roof."""
+    # Dark logs with pale ends, and a roof of slate: the ground around it is as brown as wood.
+    timber, light = material("tarred", (0.11, 0.045, 0.022), 0.8), rail()
+    pale = material("linen", (0.85, 0.74, 0.55), 0.9)
     for z in range(5):
-        cone(light if z % 2 else timber, 3.2, 3.2, 56, (-28, 0, 3 + z * 5.4), (0, 90, 0), sides=16)
+        cone(timber, 3.2, 3.2, 56, (-28, 0, 3 + z * 5.4), (0, 90, 0), sides=16)
         for x in (-27, 27):
-            cone(light, 3.0, 3.0, 5, (x, -4.0, 3 + z * 5.4), (-90, 0, 0), sides=16)
+            cone(pale, 2.6, 2.6, 5, (x, -4.0, 3 + z * 5.4), (-90, 0, 0), sides=16)
     box(timber, (52, 30, 26), (0, 16, 13), bevel=0)
     box(dark(), (14, 2, 23), (0, -3.0, 11.5), bevel=0.2)
+    box(pale, (18, 1.6, 2.6), (0, -4.0, 23.6), bevel=0.3)
+    for x in (-8, 8):
+        box(pale, (2.4, 1.6, 23), (x, -4.0, 11.5), bevel=0.3)
     for i in range(3):
-        box(material("door", (0.36, 0.15, 0.045), 0.6), (3.8, 2, 21), (-4 + i * 4, -3.8, 10.5), bevel=0.5)
+        box(material("door", (0.45, 0.06, 0.035), 0.6), (3.8, 2, 21), (-4 + i * 4, -3.8, 10.5), bevel=0.5)
     lump(material("brass", (0.9, 0.6, 0.12), 0.3, 0.3), (1.3, 1.1, 1.3), (3.6, -5.2, 11), detail=2)
     # The windows are boarded up, with a line of light.
     for x in (-17, 17):
@@ -90,11 +95,12 @@ def hut():
         box(material("glow", (1.0, 0.27, 0.06), 0.3), (11, 1, 2.0), (x, -3.8, 15), bevel=0)
         for z in (11.4, 18.6):
             box(light, (13, 1.6, 3.4), (x, -4.2, z), (0, z - 15, 0), bevel=0.3)
-    turf = material("shingle", (0.33, 0.18, 0.095), 0.9)
+    slate = material("slate", (0.17, 0.20, 0.34), 0.9)
+    box(pale, (66, 3, 2.6), (0, -8.4, 26.4), bevel=0.4)
     for row in range(5):
         for i in range(-4, 4):
             x = i * 8 + (4 if row % 2 else 2)
-            box(turf, (7.6, 10, 2.4), (x, -4 + row * 6.0, 28 + row * 5.0), (36, 0, 0), bevel=0.8)
+            box(slate, (7.6, 10, 2.4), (x, -4 + row * 6.0, 28 + row * 5.0), (36, 0, 0), bevel=0.8)
     white = material("snow", SNOW, 0.8)
     for i in range(-4, 5):
         lump(white, (6.0, 6.0, 5.0), (i * 7.2, 21 - abs(i % 3) * 2.4, 48 - abs(i % 3) * 1.4), 0.04, i)
@@ -206,11 +212,12 @@ def log():
 
 
 def lookout():
-    """A platform on four posts, with a ladder. It is the same on both sides of its middle."""
+    """A platform on four posts under a roof of red cloth, with a ladder. It is the same on
+    both sides of its middle."""
     timber, light = wood(), rail()
     for x in (-19, 19):
         for y in (2, 24):
-            cone(timber, 2.4, 2.0, 62, (x, y, 0), sides=12)
+            cone(timber, 2.4, 2.0, 74, (x, y, 0), sides=12)
     for side in (-1, 1):
         box(timber, (46, 2, 3), (0, 1, 22), (0, side * 38, 0), bevel=0.4)
     box(dark(), (46, 26, 3), (0, 13, 45), bevel=0.3)
@@ -223,6 +230,13 @@ def lookout():
     for i in range(7):
         box(light, (9, 1.8, 2.2), (0, -5.8, 4 + i * 6.2), bevel=0.3)
         box(dark(), (9, 1.0, 2.0), (0, -5.0, 2 + i * 6.2), bevel=0)
+    # Two slopes that meet in a ridge, and a pale edge to each.
+    for side, red in ((-1, cloth()), (1, material("shade", tuple(c * 0.6 for c in STRIPE), 0.8))):
+        for i in range(-3, 3):
+            strip = red if i % 2 else canvas(0.9)
+            box(strip, (8.4, 20, 2), (i * 8.4 + 4.2, 13 + side * 8.4, 79), (-side * 34, 0, 0), bevel=0.5)
+    box(canvas(), (50, 2.4, 2.4), (0, -3.6, 73.6), bevel=0.4)
+    box(rail(), (52, 3, 3), (0, 13, 85), bevel=0.6)
 
 
 def table():

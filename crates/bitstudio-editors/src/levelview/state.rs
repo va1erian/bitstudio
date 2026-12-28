@@ -24,6 +24,8 @@ const EIGHTH: u16 = 0x2000;
 
 pub(super) struct State {
     pub root: PathBuf,
+    /// The file of the level.
+    path: PathBuf,
     pub editor: Editor,
     pub looks: Looks,
     /// What can be put in the level, in the order of the list.
@@ -51,6 +53,7 @@ impl State {
     pub(super) fn new(file: &LevelFile) -> State {
         let mut state = State {
             root: file.root.clone(),
+            path: file.path.clone(),
             editor: Editor::new(file.level.clone()),
             looks: Looks::default(),
             stock: Vec::new(),
@@ -61,10 +64,7 @@ impl State {
             frame: true,
             hover: None,
             grip: None,
-            budget: Budget {
-                percent: 0,
-                left_out: false,
-            },
+            budget: Budget::default(),
             revision: 1,
             fields: 1,
             message: None,
@@ -84,7 +84,16 @@ impl State {
             .collect();
         let root = self.root.clone();
         let read = move |path: &str| read_inside(&root, path);
+        // This level is as it is here, not as it was saved.
+        let is_other = |path: &&str| self.root.join(path) != self.path;
+        let levels: Vec<String> = catalog
+            .levels()
+            .filter(is_other)
+            .map(str::to_owned)
+            .collect();
         self.looks = Looks::read(&read, catalog, self.editor.document.level(), &paths);
+        let others = levels.iter().map(String::as_str);
+        self.looks.read_levels(&read, others);
         let piece = Piece::new(0);
         let mesh = |path| Stock::Mesh {
             path,

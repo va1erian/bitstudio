@@ -89,6 +89,10 @@ mod stages;
 mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/victory.rs"]
+mod victory;
+#[path = "emberfall/waterfalls.rs"]
+mod waterfalls;
 #[path = "emberfall/whole.rs"]
 mod whole;
 #[path = "emberfall/words.rs"]

@@ -111,11 +111,9 @@ fn picture(board: &Mesh) -> [i32; 5] {
     face.and_then(shown).unwrap_or_default()
 }
 
-/// The distance of the point that is farthest from the middle, as a `fix`.
+/// [`Mesh::reach`] as a `fix`.
 fn reach(mesh: &Mesh) -> i32 {
-    let square = |point: &[i16; 3]| point.map(|n| f64::from(n) * f64::from(n)).iter().sum();
-    let most = mesh.points.iter().map(square).fold(0.0, f64::max);
-    (most.sqrt() * f64::from(0x1_0000 / UNIT)).ceil() as i32
+    (mesh.reach() * f64::from(0x1_0000 / UNIT)).ceil() as i32
 }
 
 /// Reports an asset of a 2D project. Its name exists, so that what uses it is not

@@ -1,7 +1,6 @@
 # Tether: the design of the whole game
 
-Status: a proposal. The one level that exists becomes the last of world 1; the rest is not
-built. **All of the story is told here, the end included.**
+Status: a proposal. World 1 [is built](production.md#world-1); the rest is not. **All of the story is told here, the end included.**
 
 | Page | |
 |---|---|
@@ -82,7 +81,7 @@ people have played it.
 
 **First.** The title as it is today, and then the roofs of the city, quiet, with a small moon over
 them. Nobody explains anything. There is a gap that is too wide, and a beam above it. Five minutes
-later the robot stands before the machine with the red eye, in the level that exists now. The hook
+later the robot stands before the machine with the red eye, in the level that was there first. The hook
 goes in. THE MACHINE IS SILENT. THE WORLD IS SAVED. Cells, seconds. Names begin to roll over the
 skyline. In the middle of the third the moon jerks, like something on a string.
 

@@ -1,13 +1,18 @@
-// What the robot meets: energy cells, drones, beacons and the doors of rooms, which are placed in the level
-// and come and go with the camera. And sparks.
+// What the robot meets: energy cells, drones, beacons, washing, and the doors of sections and
+// of rooms, which are placed in the level and come and go with the camera. And sparks.
 
-enum Kind { Cell, Drone, Beacon, Door }
+enum Kind { Cell, Drone, Beacon, Wash, Exit, Door }
 
 // All kinds are one component, so that one pass meets and draws them all: each pass takes
-// a Super Nintendo a while. `number` is that of a beacon, and where in its flight a drone
-// begins.
+// a Super Nintendo a while. `number` is that of a beacon, where in its flight a drone
+// begins, and which piece of washing it is.
 struct Item { x: i16, y: i16, kind: Kind, number: u8 = 0, reach: i16 = 0 }
+// Washing that somebody ran into, on its way down.
+struct Rag { x: i16, y: i16, look: u8, age: u8 = 0 }
 struct Spark { x: i16, y: i16, age: u8 = 0 }
+
+// What is left of its speed when the robot runs into washing.
+let WASHED: fix = 0.5;
 
 // Where the robot begins, and goes on after a fall: at the last beacon it lit.
 struct Home { x: i16 = 0, y: i16 = 0, left: bool = false }
@@ -30,6 +35,19 @@ fn beacon(x: i16, y: i16, number: u8) -> Entity {
 fn cell(x: i16, y: i16) -> Entity {
     view.waits = true;
     spawn(Item { x: x, y: y, kind: Kind::Cell })
+}
+
+// Hangs from a line at its upper end.
+@place(WASH, look, -8, 0)
+fn wash(x: i16, y: i16, look: u8 = 0) -> Entity {
+    view.waits = true;
+    spawn(Item { x: x, y: y, kind: Kind::Wash, number: look })
+}
+
+// The end of a section.
+@place(EXIT, 0, -16, -31)
+fn exit(x: i16, y: i16) -> Entity {
+    spawn(Item { x: x, y: y, kind: Kind::Exit })
 }
 
 // The end of a room.
@@ -58,6 +76,7 @@ fn show_things() {
     let flies = cable.hook == Hook::Flies;
     let hook_x = cable.x as i16;
     let hook_y = cable.y as i16;
+    blow_washing();
     for (one: Entity, item: Item) {
         match item.kind {
             Kind::Cell => {
@@ -92,7 +111,21 @@ fn show_things() {
                     home.y = item.y;
                     home.left = robot.left;
                     say(LIT);
+                    call_from(item.x, item.y, item.number);
                 }
+            },
+            Kind::Wash => {
+                screen.draw(WASH, item.number, item.x - 8 + blown[item.number] - view.x, item.y - view.y, 0);
+                if playing && (item.x - x).abs() < 12 && (item.y + 12 - y).abs() < 20 {
+                    one.despawn();
+                    spawn(Rag { x: item.x, y: item.y, look: item.number });
+                    robot.dx = robot.dx * WASHED;
+                    say(FLAP);
+                }
+            },
+            Kind::Exit => {
+                screen.draw(EXIT, 0, item.x - 16 - view.x, item.y - 31 - view.y, 0);
+                if playing && (item.x - x).abs() < 8 && (item.y - 12 - y).abs() < 8 { leave_section(); }
             },
             Kind::Door => {
                 screen.draw(PARTS, 5, item.x - 8 - view.x, item.y - 16 - view.y, 0);
@@ -100,6 +133,14 @@ fn show_things() {
             },
         }
     }
+}
+
+// How far the wind has each of the four pieces of washing aside. It takes one after the other.
+let mut blown: [i16; 4] = [0; 4];
+
+fn blow_washing() {
+    let which = screen.ticks & 3;
+    blown[which] = sway((screen.ticks * 2 + which * 60) as u8, 2);
 }
 
 // A wave of up to 64 pixels each way. Its product is one of 16 bits, which is quick.
@@ -113,6 +154,19 @@ let LOWER: [i16; 16] = [0, -1, -1, -1, -1, -1, -1, 0, 0, 1, 2, 3, 4, 5, 7, 8];
 fn burst(x: i16, y: i16) {
     view.waits = true;
     spawn(Spark { x: x, y: y });
+}
+
+system fall_rags {
+    for (one: Entity, rag: mut Rag) {
+        rag.age += 1;
+        if rag.age == 60 {
+            one.despawn();
+        } else {
+            let y = rag.y + (rag.age as i16 << 1);
+            let aside = sway(rag.age * 6, 10);
+            screen.draw(WASH, rag.look, rag.x - 8 + aside - view.x, y - view.y, if rag.age & 16 == 0 { 0 } else { 1 });
+        }
+    }
 }
 
 // The four sparks of a burst are one thing. The upper two and the lower two take turns:

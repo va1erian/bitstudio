@@ -105,16 +105,12 @@ def add_city(yard, plan):
 
 
 def add_bridge(yard, plan):
-    """The toll bridge: its two walls, and the river that falls out of its arch and over
-    the way behind it."""
+    """The toll bridge and its two walls. The river that falls out of its arch moves, and is
+    drawn by the game: see `pour.py`."""
     front, deck = cells(plan, "H"), cells(plan, "=")
     middle, foot = front[0][0] * 16 + 64, front[-1][1] * 16 + 15
     yard.add(yard.kit.thing("causeway", shadow=False), middle, foot)
     yard.add(yard.kit.thing("parapet", shadow=False), middle, min(y for _, y in deck) * 16 - 1)
-    fall = yard.kit.piece("fall")
-    sheet = np.vstack([fall[8:24], fall[8:]])[:, np.r_[0:16, 8:24, 16:32]]
-    # Its foot is a row further down, so that it hides whoever walks behind it.
-    yard.add(Thing(sheet, None, (24, 58)), middle, foot + 35)
 
 
 def add_cave(yard, plan):

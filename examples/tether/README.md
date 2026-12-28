@@ -1,10 +1,10 @@
 # Tether
 
-A platformer with one robot, one hook and one level. The cable is flexible: it hangs
+A platformer with one robot and one hook. The cable is flexible: it hangs
 through when it is slack, trembles when it is pulled, lies on the ground, and bends
 around every corner it meets, so the robot can wind itself up around a block and come
-back around it. At the end of the level is a machine that ends the world, unless the
-hook gets into it.
+back around it. Its first world is there: three levels over the roofs of a city, to a machine
+that ends the world unless the hook gets into it.
 
 | Button | |
 |---|---|
@@ -12,6 +12,7 @@ hook gets into it.
 | A | jump; on the cable, let go with a leap |
 | B | throw the hook, and hold on to it for as long as the button is held |
 | up, down | reel in and out |
+| Start | pause, and from there back to the map with C |
 
 The hook flies forwards and up. With up it goes straight up, with up and a side steeply
 to that side, and with down straight ahead. When it holds, the winch takes in some of the
@@ -31,6 +32,24 @@ Small mistakes are forgiven, and a test keeps it so:
 
 How it could become a game of an hour, with a story from start to end, is in
 [the design of the whole game](design/README.md). It gives the story away.
+
+## Dusk City
+
+Each level is three sections, one after the other, and each section has beacons to go on from after a fall. Hitch says
+something at some of them, and it goes by with the level: nobody has to read it. At the end are the time, the par and
+the cells. From then on the coast is there to choose a level from, and its windows light up with the cells that were found.
+
+| Level | Sections | What is new |
+|---|---|---|
+| 1-1 Rooftops | `1a` `1b` `1c` | the swing, and washing: whoever runs into it is half as fast |
+| 1-2 The Cranes | `2a` `2b` `2c` | the winch, loads that hang in the air, drones |
+| 1-3 The Machine | `3a` `3b` `3c` | glass, blocks to go around, and the machine |
+
+Three games are kept (`src/keep.rv`), each with its best times and cells. The pars are those of
+[the plan](design/production.md#world-1), until people have played.
+
+Every section can also be gone through from right to left, as the end of the game is to need it.
+`crates/rivet-project/tests/tether_levels.rs` does both on every machine.
 
 ## Rooms without pictures
 
@@ -69,8 +88,8 @@ They are tried by people for the questions in [the plan](design/production.md#to
 rivet run examples/tether --record run.keys
 ```
 
-keeps the buttons of whoever plays in `run.keys`, until the window is closed. When the hook
-is in the machine, the game logs how many frames the robot was under way, and the list gets
+keeps the buttons of whoever plays in `run.keys`, until the window is closed. At the end
+of a level the game logs how many frames the robot was under way, and the list gets
 that as a comment. <kbd>F5</kbd> begins again from power on, in `run-2.keys`. The last line
 tells how long the list is, which is what it takes to see the run again:
 
@@ -114,15 +133,15 @@ look the same in all directions, so there is one picture and no angle to find. T
 part is a parabola, whose middle hangs down as far as the slack allows and lags behind the
 swing. From bead to bead it takes additions only.
 
-A Super Nintendo shows 60 frames a second of all this, and has a quarter of each to spare.
+A Super Nintendo shows 60 frames a second of all this, and has at least an eighth of each to spare.
 The level is copied into an array when it is turned on, and its corners are found then. A
 column that comes into sight takes the place of one that is gone, and only the cells that
-differ are drawn, two or so in a frame. They wait while the cable has much to do. `crates/rivet-project/tests/tether.rs` plays the level from start to end on
+differ are drawn, two or so in a frame. They wait while the cable has much to do. The tests play each section from start to end on
 every machine, which only works out if no frame is late.
 
 ## From models to tiles
 
-`tools/tether_art` makes the pictures, the map and `src/layout.rv` in the way of
+`tools/tether_art` makes the pictures, the cells of the maps and `src/layout.rv` in the way of
 [Clay Rally](../rally), and shares its materials and its choice of colours:
 
 ```bash
@@ -146,5 +165,5 @@ Cells, drones, beacons and the entrance are [things](../../docs/language.md#thin
 of `maps/level.map`: open it in BitStudio and drag them. The tools leave them where they are.
 To change the ground, change `layout.py` and run `make.py --reduce`. A block of any size is
 put together from the tiles of one piece: its edges, and between them 4 tiles that repeat.
-The map has a cell for 16x16 pixels, and its 2048 cells are of about 90 kinds. The sky is a gradient, and
+The map has a cell for 16x16 pixels, and its 2048 cells are of about 160 kinds. The sky is a gradient, and
 the city a second playfield that moves more slowly.

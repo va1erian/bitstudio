@@ -52,7 +52,7 @@ pub struct Catalog {
     counted: HashMap<String, String>,
     /// The names of each enum, whose numbers are their places.
     enums: HashMap<String, Vec<String>>,
-    /// The pictures and meshes that constants are.
+    /// The pictures, meshes and levels that constants are.
     assets: HashMap<String, Asset>,
 }
 

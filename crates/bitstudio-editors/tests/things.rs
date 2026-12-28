@@ -233,8 +233,8 @@ fn a_map_without_code_and_code_without_a_kind_are_no_trouble() {
 fn snapshots_of_the_examples() {
     let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     for (example, map, tool, spot) in [
-        ("tether", "level", Tool::Things, (300, 150)),
-        ("tether", "level", Tool::Camera, (280, 110)),
+        ("tether", "dusk/3c", Tool::Things, (300, 150)),
+        ("tether", "dusk/3c", Tool::Camera, (280, 110)),
         ("rally", "world", Tool::Things, (300, 150)),
         ("bricks", "level1", Tool::Pencil, (20, 20)),
         ("emberfall", "village", Tool::Camera, (180, 110)),

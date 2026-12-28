@@ -1,5 +1,6 @@
 //! Runs the tests of a program, each on a machine of its own.
 
+use std::collections::VecDeque;
 use std::fmt;
 use std::sync::Arc;
 
@@ -17,7 +18,7 @@ use crate::compile::BuildError;
 use crate::machine::{DEFAULT_BUDGET, PcMachine, Stop};
 use crate::vm::Thread;
 
-/// The most lines that a run notes.
+/// The most lines that a report has. The last ones tell the most about a failure.
 const MAX_NOTES: usize = 10_000;
 
 /// A compiled program with its tests. Any number of them can run at the same time.
@@ -79,8 +80,10 @@ pub struct Report {
     pub frames: u32,
     /// Why it failed, if it did.
     pub failure: Option<Failure>,
-    /// What was logged and watched.
+    /// What was logged and watched, the last ten thousand lines of it.
     pub notes: Vec<Note>,
+    /// How many earlier lines are not among the notes.
+    pub left_out: usize,
 }
 
 /// A line that a run noted.
@@ -112,6 +115,9 @@ impl fmt::Display for Report {
             "ok    "
         };
         write!(f, "{verdict} {} ({} frames)", self.name, self.frames)?;
+        if self.left_out > 0 {
+            write!(f, "\n    ({} earlier lines are left out)", self.left_out)?;
+        }
         for note in &self.notes {
             write!(f, "\n    frame {}: {}", note.frame, note.text)?;
         }
@@ -160,7 +166,8 @@ impl TestImage {
             waiting: Thread::at(entry.unwrap_or(u32::MAX)),
             values: Vec::new(),
             lookout: Lookout::new(&options.watch),
-            notes: Vec::new(),
+            notes: VecDeque::new(),
+            left_out: 0,
             frame: 0,
         };
         let failure = run.play_out(options.frames).err();
@@ -169,7 +176,8 @@ impl TestImage {
             name: test.name.clone(),
             frames: run.frame,
             failure,
-            notes: run.notes,
+            notes: run.notes.into(),
+            left_out: run.left_out,
         }
     }
 
@@ -201,7 +209,8 @@ struct Run<'i> {
     /// What the check that fails has to show.
     values: Vec<i32>,
     lookout: Lookout,
-    notes: Vec<Note>,
+    notes: VecDeque<Note>,
+    left_out: usize,
     frame: u32,
 }
 
@@ -295,9 +304,11 @@ impl Run<'_> {
             memory: &self.machine.vm().memory,
         };
         lines.extend(self.lookout.look(view));
-        let room = MAX_NOTES.saturating_sub(self.notes.len());
         let frame = self.frame;
-        let notes = lines.into_iter().take(room);
-        self.notes.extend(notes.map(|text| Note { frame, text }));
+        let notes = lines.into_iter().map(|text| Note { frame, text });
+        self.notes.extend(notes);
+        let over = self.notes.len().saturating_sub(MAX_NOTES);
+        self.notes.drain(..over);
+        self.left_out += over;
     }
 }

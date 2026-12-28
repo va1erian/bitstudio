@@ -195,3 +195,14 @@ fn nonsense_is_an_error() {
         assert!(!problems(tests).is_empty());
     }
 }
+
+/// A folder for tests that has none yet is no mistake, but running them is.
+#[test]
+fn a_folder_without_tests_has_none() {
+    let folder = Folder::with(&[("src/main.rv", GAME), ("tests/notes.txt", "to do")]);
+    assert!(!folder.project().has_tests());
+    let problems = folder.project().build_tests().expect_err("there are none");
+    assert!(lines(&problems)[0].contains("the project has no tests"));
+    folder.write("tests/deep/a.rv", "test \"t\" {}");
+    assert!(folder.project().has_tests());
+}

@@ -1,5 +1,6 @@
 //! The tests of a project, which are written in Rivet in the folder `tests`.
 
+use std::io;
 use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -13,9 +14,20 @@ use crate::{MANIFEST, Problem, Project, Target, Unsaved, list};
 pub const TESTS: &str = "tests";
 
 impl Project {
-    /// Whether the project has tests.
+    /// Whether the project has files of tests. A folder that cannot be read may have some, and
+    /// reading them says what is wrong with it.
     pub fn has_tests(&self) -> bool {
-        self.root.join(TESTS).is_dir()
+        self.test_names().map_or(true, |names| !names.is_empty())
+    }
+
+    /// The names of the files with tests, in no order.
+    fn test_names(&self) -> io::Result<Vec<String>> {
+        let mut names = Vec::new();
+        let folder = self.root.join(TESTS);
+        if folder.is_dir() {
+            list(&folder, TESTS, &mut names)?;
+        }
+        Ok(names)
     }
 
     /// Checks the game together with its tests, if it has some, and gives what the project
@@ -89,11 +101,9 @@ impl Project {
 
     /// The files with tests, by name.
     fn test_sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
-        let mut names = Vec::new();
-        if self.has_tests() {
-            list(&self.root.join(TESTS), TESTS, &mut names)
-                .map_err(|e| Problem::general(format!("cannot read the folder `{TESTS}`: {e}")))?;
-        }
+        let mut names = self
+            .test_names()
+            .map_err(|e| Problem::general(format!("cannot read the folder `{TESTS}`: {e}")))?;
         if names.is_empty() {
             let help = format!("write them in the folder `{TESTS}`, such as `{TESTS}/main.rv`");
             return Err(Problem::general("the project has no tests").help(help));

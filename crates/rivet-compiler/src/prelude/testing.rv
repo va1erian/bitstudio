@@ -12,14 +12,21 @@ let mut __test_held2: u16 = 0;
 let mut __test_mashed: u16 = 0;
 let mut __test_mashed2: u16 = 0;
 let mut __test_down: bool = false;
+// Those that were down in the last frame: one that is to be pressed has to come up first.
+let mut __test_last: u16 = 0;
+let mut __test_last2: u16 = 0;
+// While a test calls a function of the game that waits: whether a script of the game runs.
+let mut __test_others: bool = false;
 
 fn __test_turn() {
     __test_down = !__test_down;
+    __test_last = __test_held;
+    __test_last2 = __test_held2;
     if __test_down {
-        hal::test_turn(__test_held | __test_mashed, __test_held2 | __test_mashed2);
-    } else {
-        hal::test_turn(__test_held, __test_held2);
+        __test_last |= __test_mashed;
+        __test_last2 |= __test_mashed2;
     }
+    hal::test_turn(__test_last, __test_last2);
 }
 
 fn __test_wait(frames: u16) {
@@ -38,17 +45,33 @@ fn __test_release(buttons: u16, buttons2: u16) {
     __test_mashed2 &= !buttons2;
 }
 
-// The first press is in the next frame.
+fn __test_were_down(buttons: u16, buttons2: u16) -> bool {
+    __test_last & buttons != 0 || __test_last2 & buttons2 != 0
+}
+
+// The first press is in the next frame, or in the one after it if a button is still down.
 fn __test_mash(buttons: u16, buttons2: u16) {
-    if __test_mashed == 0 && __test_mashed2 == 0 { __test_down = false; }
+    if __test_mashed == 0 && __test_mashed2 == 0 {
+        __test_down = __test_were_down(buttons, buttons2);
+    }
     __test_mashed |= buttons;
     __test_mashed2 |= buttons2;
 }
 
-// Down for a frame and up for the next, so that the game has seen both.
+// Down for a frame and up for the next, so that the game has seen both. What was held or
+// mashed is so again afterwards.
 fn __test_press(buttons: u16, buttons2: u16) {
+    let held = __test_held & buttons;
+    let held2 = __test_held2 & buttons2;
+    let mashed = __test_mashed & buttons;
+    let mashed2 = __test_mashed2 & buttons2;
+    __test_release(buttons, buttons2);
+    if __test_were_down(buttons, buttons2) { __test_turn(); }
     __test_hold(buttons, buttons2);
     __test_turn();
     __test_release(buttons, buttons2);
     __test_turn();
+    __test_hold(held, held2);
+    __test_mashed |= mashed;
+    __test_mashed2 |= mashed2;
 }
