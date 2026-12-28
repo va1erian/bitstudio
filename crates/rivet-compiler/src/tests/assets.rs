@@ -82,6 +82,47 @@ fn constructors_check_what_they_are_given() {
     one("let C = color(1, 2);", "`color` takes 3 values");
 }
 
+#[test]
+fn a_machine_can_have_a_picture_of_its_own() {
+    // Only the branch of the machine is read: the other file does not exist.
+    let source = "let A = image(if target.pc { \"a.png\" } else { \"none.png\" },
+            if target.snes { 16 } else if target.pc { 8 } else { 32 }, 8);
+        on start { log(A.frames as i32); }";
+    compiled(source);
+    for target in [Target::MegaDrive, Target::Snes] {
+        let problems = try_compile(source, target).expect_err("there is no such file");
+        assert!(
+            problems[0].message.contains("cannot read `none.png`"),
+            "{problems:?}"
+        );
+    }
+    for (path, part) in [
+        (
+            "if true { \"a.png\" } else { \"a.png\" }",
+            "only depend on the machine",
+        ),
+        (
+            "if target.amiga { \"a.png\" } else { \"a.png\" }",
+            "only depend on the machine",
+        ),
+        ("if target.snes { \"a.png\" }", "both branches need a value"),
+        (
+            "if target.pc { } else { \"a.png\" }",
+            "both branches need a value",
+        ),
+        (
+            "if target.pc { log(1); \"a.png\" } else { \"a.png\" }",
+            "both branches need a value",
+        ),
+        (
+            "if target.pc { 1 } else { \"a.png\" }",
+            "written as a string",
+        ),
+    ] {
+        one(&format!("let T = tiles({path});"), part);
+    }
+}
+
 /// What is wrong with the settings that `set` makes, all of it in the manifest.
 fn manifest(set: impl FnOnce(&mut Options), source: &str) -> Vec<Diagnostic> {
     let mut options = options(Target::Pc);

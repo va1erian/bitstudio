@@ -1000,6 +1000,16 @@ the type may be written, as in `let BALL: image = image("gfx/ball.png", 8, 8);`.
 is written as a string, and the numbers of an `image` as plain numbers. The names
 are constants like any other: they can be elements of an array.
 
+A machine can have a picture of its own: a path or a number is also an `if` on [the machine](#the-machine),
+with one value in each branch. The other machines never load it. The map editor shows no picture for things
+whose `image` is written like that.
+
+```rust
+// All 24 pictures of an explosion on a PC, and every fourth of them elsewhere, four at once.
+let BLAST = image(if target.pc { "gfx/blast_smooth.png" } else { "gfx/blast.png" }, 32, 32,
+    if target.pc { 24 } else { 4 });
+```
+
 The font is a setting of the project and not a value. `file` under `[font]` in
 `rivet.toml` replaces the built-in one: 96 tiles from the space on.
 [Letters of their own width](#letters-of-their-own-width) are set aside there too.
