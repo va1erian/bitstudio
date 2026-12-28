@@ -87,7 +87,14 @@ impl Catalog {
                         let names = names.iter().map(|name| name.text.clone());
                         catalog.enums.insert(name.text.clone(), names.collect());
                     }
-                    Item::Function(function) => catalog.kinds.extend(kind(function, text)),
+                    Item::Function(function) => {
+                        // Versions of a file for several machines have the same kinds.
+                        let found = kind(function, text);
+                        let is_new =
+                            |kind: &Kind| catalog.kinds.iter().all(|k| k.name != kind.name);
+                        let found = found.filter(is_new);
+                        catalog.kinds.extend(found);
+                    }
                     _ => {}
                 }
             }

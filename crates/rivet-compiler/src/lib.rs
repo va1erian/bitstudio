@@ -20,6 +20,7 @@ mod functions;
 mod growing;
 mod inline;
 mod instruments;
+mod interface;
 mod letter_use;
 mod levels;
 mod limits;
@@ -83,7 +84,7 @@ pub struct Source {
     pub text: String,
 }
 
-/// Gives the compiler the files a program names.
+/// Gives the compiler the files a program names, and other versions of its sources.
 pub trait Files {
     /// Reads the file at `path`, relative to the project.
     ///
@@ -91,6 +92,13 @@ pub trait Files {
     ///
     /// A reason to show to the user.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
+
+    /// All versions of the source `name`, itself among them, if it has others for other
+    /// machines. What the rest of the program uses must be the same in each, and as in the
+    /// first.
+    fn versions(&self, _name: &str) -> Vec<Source> {
+        Vec::new()
+    }
 }
 
 /// The largest [`Options::entities`]: more would not fit the consoles' memory
@@ -242,8 +250,8 @@ pub fn compile_tests(
 
 /// The functions, constants and variables of a program that nothing uses: neither the
 /// game with its maps nor its tests, which are the `sources` from `first_test` on. Those
-/// with a name that begins with `_` are left out. Whatever the target is, they are the
-/// same, but tests need a PC.
+/// with a name that begins with `_` are left out. For the same sources they are the same
+/// whatever the target is, but tests need a PC.
 ///
 /// # Errors
 ///

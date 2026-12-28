@@ -54,7 +54,9 @@ pub fn resolve(cx: &mut Context<'_>) {
                 let _ = cx.error::<()>(field.name.span, message);
             }
             let init = match &field.value {
-                Some(value) => values(cx, name, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
+                Some(value) => cx
+                    .within(field.name.span.file, |cx| values(cx, name, value, ty, len))
+                    .unwrap_or(Parts::of(ty, Vec::new)),
                 None => unwritten(ty, len),
             };
             fields.push(StructField {

@@ -58,7 +58,11 @@ impl Job for CheckRequest {
 fn run(request: &CheckRequest) -> CheckResult {
     let outcome = guarded(|| {
         let project = Project::open(&request.root).map_err(|p| vec![p])?;
-        project.check(request.target, &request.unsaved)?;
+        // The files of other machines are checked too: they are written on this one.
+        let machines = project.machines_from(request.target).map_err(|p| vec![p])?;
+        for target in machines {
+            project.check(target, &request.unsaved)?;
+        }
         // A mistake of the tests does not keep the game from being built: `rivet test` tells
         // of it. What is not used is only known without one.
         Ok(project.warnings(&request.unsaved).unwrap_or_default())
@@ -85,7 +89,7 @@ fn run(request: &CheckRequest) -> CheckResult {
 /// The songs and effects of the sources, as they are in the editors.
 fn book(request: &CheckRequest) -> Result<Book, Problem> {
     let project = Project::open(&request.root)?;
-    let sources = project.sources(&request.unsaved)?;
+    let sources = project.sources(request.target, &request.unsaved)?;
     let kind = project.manifest.targets.kind();
     Ok(Book::read(kind, &sources, &project.files(&request.unsaved)))
 }

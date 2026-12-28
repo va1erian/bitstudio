@@ -91,6 +91,8 @@ pub struct Studio {
     pub(super) builder: Worker<BuildRequest>,
     pub(super) generation: u64,
     pub(super) checked_generation: u64,
+    /// The machine of the last check that was asked for.
+    pub(super) checked_for: Option<Target>,
     pub(super) checks: u64,
     pub(super) debounce: Debounce,
     pub(super) problems: Vec<Problem>,
@@ -192,6 +194,7 @@ impl Studio {
             builder,
             generation: 0,
             checked_generation: 0,
+            checked_for: None,
             checks: 0,
             debounce: Debounce::new(PAUSE),
             problems: Vec::new(),

@@ -16,6 +16,8 @@ mod problem;
 mod targets;
 mod template;
 mod testing;
+mod versions;
+mod warnings;
 mod web;
 
 use rivet_compiler::{Files, Options, Source, is_sound_file};
@@ -34,6 +36,7 @@ pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
 pub use testing::{TESTS, run_tests};
+use versions::Versioned;
 pub use web::{WEB_PLAYER, export_page};
 
 /// The name of the manifest.
@@ -128,7 +131,7 @@ impl Project {
         unsaved: &Unsaved,
         compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
     ) -> Result<T, Vec<Problem>> {
-        let sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;
         self.compiled_from(&sources, target, unsaved, compile)
     }
 
@@ -155,8 +158,11 @@ impl Project {
             rate: self.manifest.rate,
             pack_pictures: self.manifest.pack_pictures,
         };
-        compile(sources, &self.files(unsaved), &options)
-            .map_err(|problems| Problem::placed(problems, sources))
+        let files = Versioned {
+            files: self.files(unsaved),
+            groups: self.versions(unsaved),
+        };
+        compile(sources, &files, &options).map_err(|problems| Problem::placed(problems, sources))
     }
 
     /// Builds what is on disk for `target`, in memory.
@@ -189,18 +195,16 @@ impl Project {
         }
     }
 
-    /// `src/main.rv`, then the other sources by name, code and sound files
-    /// alike, with `unsaved` contents in place of the files on disk. Systems run
-    /// in this order, and sound declarations get their instrument numbers in it.
+    /// The sources of a game for `target`: `src/main.rv`, then the others by name, code and
+    /// sound files alike, with `unsaved` contents in place of the files on disk. One that has
+    /// a version for the machine is replaced by that. Systems run in this order, and sound
+    /// declarations get their instrument numbers in it.
     ///
     /// # Errors
     ///
     /// When there are none, or one cannot be read or is not text.
-    pub fn sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
-        let mut names = Vec::new();
-        list(&self.root.join("src"), "src", &mut names)
-            .map_err(|e| Problem::general(format!("cannot read the folder `src`: {e}")))?;
-        names.sort_by_key(|name| (name != "src/main.rv", name.clone()));
+    pub fn sources(&self, target: Target, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
+        let names = self.source_names(target)?;
         if names.iter().all(|name| is_sound_file(name)) {
             return Err(Problem::general("there is no `.rv` file in `src`"));
         }

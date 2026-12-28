@@ -5,6 +5,7 @@ use super::super::state::Studio;
 use super::super::tab::Tab;
 use bitstudio_sound::text::{Edit, Item, Place, Reach, Splice, renamed};
 use bitstudio_sound::{Book, Question};
+use rivet_compiler::Source;
 use rivet_project::Unsaved;
 
 /// The longest bar and the most bars in a line.
@@ -120,29 +121,44 @@ impl Studio {
     fn renamed_sources(&self, item: &Item, new: &str) -> Result<Renamed, String> {
         let project = self.project.as_ref().ok_or("No project is open")?;
         let mut texts = self.open_texts();
-        let sources = project.sources(&texts).map_err(|p| p.message)?;
-        let target = self.target();
-        Book::read(target.kind(), &sources, &project.files(&texts)).can_name(new)?;
-        let before = project
-            .check(target, &texts)
+        let target = self.shown_target();
+        let of = |target, texts: &Unsaved| project.sources(target, texts).map_err(|p| p.message);
+        let book = |texts: &Unsaved| -> Result<Book, String> {
+            let sources = of(target, texts)?;
+            Ok(Book::read(target.kind(), &sources, &project.files(texts)))
+        };
+        book(&texts)?.can_name(new)?;
+        // The name is the same in the files of all machines.
+        let machines = project.machines_from(target).map_err(|p| p.message)?;
+        let mut sources: Vec<Source> = Vec::new();
+        for &machine in &machines {
+            let known = |source: &Source| sources.iter().any(|s| s.name == source.name);
+            let more: Vec<_> = of(machine, &texts)?
+                .into_iter()
+                .filter(|s| !known(s))
+                .collect();
+            sources.extend(more);
+        }
+        let programs = |texts: &Unsaved| {
+            let programs = machines
+                .iter()
+                .map(|&machine| project.check(machine, texts));
+            programs.collect::<Result<Vec<_>, _>>()
+        };
+        let before = programs(&texts)
             .map_err(|_| "The program has a mistake. Correct it first: only then can it be seen that the new name changes nothing else")?;
         for reach in [Reach::Uses, Reach::Words] {
-            let (mut sources, mut changed) = (sources.clone(), Vec::new());
-            for source in &mut sources {
+            let mut changed = Vec::new();
+            for source in &sources {
                 let text = renamed(&source.text, item, new, reach);
                 if text != source.text {
                     changed.push(source.name.clone());
                 }
-                source.text = text;
-                texts.insert(source.name.clone(), source.text.clone().into_bytes());
+                texts.insert(source.name.clone(), text.into_bytes());
             }
-            if project
-                .check(target, &texts)
-                .is_ok_and(|after| after == before)
-            {
-                let book = Book::read(target.kind(), &sources, &project.files(&texts));
+            if programs(&texts).is_ok_and(|after| after == before) {
                 return Ok(Renamed {
-                    book,
+                    book: book(&texts)?,
                     changed,
                     reach,
                 });
