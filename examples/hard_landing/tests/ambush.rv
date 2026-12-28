@@ -52,3 +52,29 @@ test "the last explosion is seen" {
     wait(120);
     expect(game.mode == Mode::Scene);
 }
+
+// The camera stands still until all are beaten. Whoever waits beside the picture can neither hit nor
+// be hit, and would hold the game up.
+test "nobody hides beside the picture in an ambush" {
+    for at in 0..20 {
+        if at & 1 == 1 { continue; }
+        fresh_hero();
+        game.demo = true;
+        game.safe = true;
+        enter_place(At.at(at, At::Beach));
+        let mut hidden: u16 = 0;
+        for time in 0..9000 {
+            game.time = 0;
+            wait(1);
+            if place.at as i16 != at { break; }
+            let mut shown: u8 = 0;
+            for (e: Entity, foe: Foe) { if seen(foe.x as i16, foe.y as i16 - 10, 0) { shown += 1; } }
+            if held_back && foes_here > 0 && shown == 0 { hidden += 1; } else { hidden = 0; }
+            if hidden == 240 {
+                log(at as i32);
+                for (e: Entity, foe: Foe) { log(foe.kind as i32); log(foe.x as i32 - view.x as i32); }
+            }
+            expect(hidden < 240);
+        }
+    }
+}

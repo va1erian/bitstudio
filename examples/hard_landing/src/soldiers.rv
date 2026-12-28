@@ -28,14 +28,10 @@ fn show_soldier(e: Entity) {
 
 fn think_runner(e: Entity) {
     let stands = sink(e);
-    // All who run are in step, so that they share one picture.
-    if stands { e[Foe].frame = (screen.ticks as u8 >> 3) % 6; }
     if e[Foe].time == 1 { face_hero(e); }
-    let left = e[Foe].left;
-    if stands && e[Foe].time & 7 == 0 { leap_over(e, left); }
+    run_on(e, stands);
     let x = e[Foe].x as i16;
     let y = e[Foe].y as i16;
-    if !walled(x + if left { -9 } else { 9 }, y - 12) { e[Foe].x += if left { -1.4 } else { 1.4 }; }
     // Those with a note stop once to shoot.
     if e[Foe].note != 0 && stands && far_from_hero(e) < 130 {
         e[Foe].note = 0;
@@ -43,8 +39,24 @@ fn think_runner(e: Entity) {
         e[Foe].state = 0;
         e[Foe].time = 40;
     }
-    if y > view.y + 260 || x < view.x - 40 { e.despawn(); }
+    if y > view.y + 260 || x < view.x - 40 || !e[Foe].left && x > view.x + screen.width + 40 { e.despawn(); }
     show_soldier(e);
+}
+
+// Ahead, wherever it looks.
+fn run_on(e: Entity, stands: bool) {
+    // All who run are in step, so that they share one picture.
+    if stands { e[Foe].frame = (screen.ticks as u8 >> 3) % 6; }
+    let left = e[Foe].left;
+    if stands && e[Foe].time & 7 == 0 { leap_over(e, left); }
+    if !walled(e[Foe].x as i16 + if left { -9 } else { 9 }, e[Foe].y as i16 - 12) { e[Foe].x += if left { -1.4 } else { 1.4 }; }
+}
+
+// Whoever stands and shoots comes into the picture first if the camera waits for them: beside it
+// nobody could hit them.
+fn comes_in(e: Entity) -> bool {
+    let x = e[Foe].x as i16 - view.x;
+    held_back && (x < 28 || x > screen.width - 28)
 }
 
 // Over what is before their feet: a gap, or a step that is too high.
@@ -59,7 +71,15 @@ fn leap_over(e: Entity, left: bool) {
 
 // Aims, shows it, shoots three times and rests; a thrower throws instead.
 fn think_guard(e: Entity) {
-    sink(e);
+    let stands = sink(e);
+    if e[Foe].y as i16 > view.y + 260 { e.despawn(); return; }
+    if comes_in(e) {
+        e[Foe].left = e[Foe].x as i16 > view.x + screen.width / 2;
+        run_on(e, stands);
+        if e[Foe].time > 40 { e[Foe].time = 0; }
+        show_soldier(e);
+        return;
+    }
     face_hero(e);
     let time = e[Foe].time;
     let near = far_from_hero(e) < 200 && seen(e[Foe].x as i16, e[Foe].y as i16 - 20, -8);
