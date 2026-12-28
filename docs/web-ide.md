@@ -34,7 +34,10 @@ compiled to one WebAssembly file of 20 MB (6 MB on the way).
 **Files.** The program reads and writes through `rivet-files`. On a PC that is the disk; in a
 page it is a tree in memory. The page's tree is the one that counts: each worker starts with a
 copy, changes go to the page and from there to the other workers and to IndexedDB, in the same
-turn in which they happen.
+turn in which they happen. The browser stores them later, one transaction after the other. So the
+examples of a first visit are stored before the window opens, each in one: nothing that the user
+saves waits behind them. A page that is closed while a change is still being stored asks first, if
+the user has clicked or typed in it: browsers ask for no other page.
 
 **Workers.** `bitstudio-page` starts a worker for a *role* (`check`, `build`, `game`, ...) and sends it
 messages, written with `bincode`. What arrives is read as untrusted: bad bytes are an error. A
@@ -58,7 +61,9 @@ user has changed theirs or has a project of their own by that name.
 
 **Trouble.** What cannot be loaded and is not needed to start, such as an example or the players for
 "Export", comes with the next visit. If the browser refuses to store files, a strip at the bottom says
-so and the menus stay free for a download. A worker that dies is told of and replaced.
+so and the menus stay free for a download. An example that was refused is stored whole with the next
+change in it, or comes with the next visit: a part of its files would pass for a project of the user.
+Of a project of the user what fits is stored, and the rest is tried again with each change. A worker that dies is told of and replaced.
 
 ## Where the two differ
 

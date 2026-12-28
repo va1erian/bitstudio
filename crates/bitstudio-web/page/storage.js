@@ -7,6 +7,16 @@ let database;
 let warn = console.error;
 const installs = new Map();
 let watching = false;
+// What changed in a project and could not be stored, by its name. It goes with the next
+// change: with only a part of its files the project could not be opened again.
+const owed = new Map();
+// How many changes of the user are not stored yet.
+let saving = 0;
+
+// They would be lost with the page. It asks as for changes that were not saved.
+addEventListener("beforeunload", (event) => {
+  if (saving) event.preventDefault();
+});
 
 const done = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
@@ -14,21 +24,39 @@ const done = (request) => new Promise((resolve, reject) => {
 });
 
 function refused(problem) {
-  warn(`The browser does not store your files: ${problem?.message}\n` +
+  warn(`The browser does not store your files: ${problem?.message || problem?.name}\n` +
     "Download your project with Project > Download project.");
 }
 
-function write(store, change) {
-  try {
-    const work = database.transaction(store, "readwrite");
-    work.onabort = () => refused(work.error);
-    change(work.objectStore(store));
-    // Not only once the browser finds that no more comes: the page may be closed by then.
-    work.commit();
-  } catch (problem) {
-    // The browser closes the database when its data is cleared.
-    refused(problem);
-  }
+// Lets `fill` write files and notes on examples, all of it or nothing. Whether that
+// worked comes later.
+function write(fill) {
+  return new Promise((resolve) => {
+    let work;
+    let why;
+    const fail = () => {
+      refused(why ?? work.error);
+      resolve(false);
+    };
+    try {
+      work = database.transaction(["files", "examples"], "readwrite");
+    } catch (problem) {
+      // The browser closes the database when its data is cleared.
+      why = problem;
+      fail();
+      return;
+    }
+    work.oncomplete = () => resolve(true);
+    work.onabort = fail;
+    try {
+      fill(work.objectStore("files"), work.objectStore("examples"));
+      // Not only once the browser finds that no more comes: the page may be closed by then.
+      work.commit();
+    } catch (problem) {
+      why = problem;
+      work.abort();
+    }
+  });
 }
 
 // Two tabs would write over each other's files. Whether this is the only one.
@@ -81,42 +109,88 @@ export function outdated(name, hash, taken) {
   return install ? !install.changed && install.hash !== hash : !taken;
 }
 
-function note(name, install) {
-  installs.set(name, install);
-  write("examples", (store) => store.put(install, name));
-}
-
-// Notes how an example was installed, once its files are stored.
-export function installed(name, hash) {
-  note(name, { hash, changed: false });
-}
-
 // From now on, what changes in an example was changed by the user.
 export function watch() {
   watching = true;
 }
 
-function noteChange(path) {
-  const [, name, folder] = path.split("/");
-  const install = installs.get(name);
-  // What was built is made again.
-  if (watching && install && !install.changed && folder && folder !== "build") {
-    note(name, { ...install, changed: true });
+const lasting = (changes) => changes.filter(([path]) => STORED.includes(path.split("/")[0]));
+
+function change(files, path, contents) {
+  if (contents !== undefined) {
+    files.put(contents, path);
+    return;
+  }
+  files.delete(path);
+  // And all that was in it: "0" comes right after "/".
+  files.delete(IDBKeyRange.bound(`${path}/`, `${path}0`, false, true));
+}
+
+// The changes by the project that they are in, or by "" where that is none.
+function sorted(changes) {
+  const found = new Map();
+  for (const one of changes) {
+    const [top, name] = one[0].split("/");
+    const key = top === "projects" && name ? name : "";
+    if (!found.has(key)) found.set(key, []);
+    found.get(key).push(one);
+  }
+  return found;
+}
+
+// Stores the changes of a project with what it still owes, and the note on an example.
+async function store(name, changes) {
+  // Only what each path is in the end, and in that order: a deletion that is tried again
+  // must not hit what was made there since.
+  const last = new Map(owed.get(name));
+  for (const [path, contents] of changes) {
+    last.delete(path);
+    last.set(path, contents);
+  }
+  const all = [...last];
+  // Until it is known to be stored: the next change may come before, and has it all then.
+  owed.set(name, all);
+  const latest = () => owed.get(name) === all;
+  const stored = await write((files, examples) => {
+    all.forEach((one) => change(files, ...one));
+    if (installs.has(name)) examples.put(installs.get(name), name);
+  });
+  if (!latest()) return;
+  if (stored) {
+    owed.delete(name);
+  } else if (!installs.has(name)) {
+    // An example can come again, but of what the user made each file counts.
+    const kept = await Promise.all(all.map((one) => write((files) => change(files, ...one))));
+    if (latest()) owed.set(name, all.filter((_, at) => !kept[at]));
   }
 }
 
-// Stores what `path` is now: its bytes, `null` for a folder, `undefined` for nothing.
-export function keep(path, contents) {
-  const [top] = path.split("/");
-  if (!STORED.includes(top)) return;
-  if (top === "projects") noteChange(path);
-  write("files", (store) => {
-    if (contents !== undefined) {
-      store.put(contents, path);
-      return;
-    }
-    store.delete(path);
-    // And all that was in it: "0" comes right after "/".
-    store.delete(IDBKeyRange.bound(`${path}/`, `${path}0`, false, true));
-  });
+// Those of each project at once, so that one that does not fit takes no other with it.
+function storeAll(changes) {
+  return Promise.all([...sorted(lasting(changes))].map((one) => store(...one)));
+}
+
+function noteChange(path) {
+  const [top, name, folder] = path.split("/");
+  // What was built is made again.
+  if (top === "projects" && installs.has(name) && folder && folder !== "build") {
+    installs.get(name).changed = true;
+  }
+}
+
+// Stores `changes` in their order. Each is a path with what it is now: its bytes, `null`
+// for a folder, `undefined` for nothing.
+export async function keep(changes) {
+  if (watching) changes.forEach(([path]) => noteChange(path));
+  saving++;
+  await storeAll(changes);
+  saving--;
+}
+
+// Stores the `changes` that examples came with, which are pairs of a name and a hash.
+// Waits until that is done: a slow computer takes seconds for it, and what the user saves
+// meanwhile would wait behind it, to be lost when the page is closed.
+export async function install(examples, changes) {
+  examples.forEach(([name, hash]) => installs.set(name, { hash, changed: false }));
+  await storeAll(changes);
 }
