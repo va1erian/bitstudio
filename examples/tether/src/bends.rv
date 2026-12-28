@@ -46,7 +46,6 @@ fn unwind(x: i16, y: i16) {
         let n = cable.bends;
         let turned = turn(bend_x[n] - bend_x[n - 1], bend_y[n] - bend_y[n - 1], x - bend_x[n], y - bend_y[n]);
         if turned == 0 || bend_right[n] == (turned > 0) { return; }
-        if winds.there { turn_drum(); }
         // The sweep goes on from where the cable came off the corner.
         cable.from_x = bend_x[n] * 2 - bend_x[n - 1];
         cable.from_y = bend_y[n] * 2 - bend_y[n - 1];

@@ -15,8 +15,10 @@ SIDE = CELL // TILE
 
 # Blender's Python has `bpy`, which the models need; this one only needs their sizes.
 SAMPLES = 4
-SPRITES = {"robot": (32, 19), "drone": (24, 2), "cell": (16, 4), "beacon": (16, 2),
+SPRITES = {"robot": (32, 39), "drone": (24, 2), "cell": (16, 4), "beacon": (16, 2),
            "hook": (16, 1), "bead": (8, 1), "spark": (16, 4)}
+# Pictures in a row of a sheet, which can be 1024 pixels wide.
+IN_ROW = 13
 PIECES = ("hull", "beam", "glass", "acid", "reactor", "mast", "lamp", "tank", "dish",
           "spire", "slab", "dome", "machine")
 
@@ -211,10 +213,14 @@ def sprites(renders: Renders) -> dict[str, np.ndarray]:
         points.append(lab[chance.choice(len(lab), 4000 if name == "robot" else 500)])
     white = np.flatnonzero((colors.GRID == WHITE).all(1))
     inks = np.unique(np.concatenate((colors.choose_inks(np.concatenate(points), colors.INKS - 2), white)))
-    shown = {name: np.hstack([_inked(colors.dithered(colors.to_lab(light), 0.02), there, inks)
-                              for light, there in pictures]) for name, pictures in made.items()}
+    shown = {name: _rows([_inked(colors.dithered(colors.to_lab(light), 0.02), there, inks)
+                          for light, there in pictures]) for name, pictures in made.items()}
     darkest = colors.GRID[inks][colors.GRID_LAB[inks][:, 0].argmin()]
     return {**shown, "digits": np.hstack([_figure(rows, darkest) for rows in FIGURES])}
+
+
+def _rows(pictures: list[np.ndarray]) -> np.ndarray:
+    return np.vstack([np.hstack(pictures[i:i + IN_ROW]) for i in range(0, len(pictures), IN_ROW)])
 
 
 def _figure(rows: str, dark) -> np.ndarray:

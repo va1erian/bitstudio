@@ -53,8 +53,7 @@ heavy but can wait takes turns with the cable. If a room is over the limit all t
 | Costs | Ideas |
 |---|---|
 | nothing: a number that changes | water, thin air, the pull, wind, the tower that leans, the short cable, lamps |
-| nothing new: counting the bends that are there | drums |
-| one thing that moves on a line | crates, gates, trolleys, kites, counterweights |
+| one thing that moves on a line | crates, gates, trolleys, kites, counterweights, the wheel's gate |
 | a solid thing that can go away | rotten beams, loose roofs |
 | a new piece of the cable | the bowstring, the snare, what is hooked carries one along, the second hand |
 
@@ -76,7 +75,7 @@ is kept in an array of the section and not in the entity, and `entities = 24` ha
 | Super Nintendo ROM | 4 MiB | 123 KB | about 0.9 MB | fits |
 | Mega Drive work RAM | 64 KB | 17.9 KB after step 1 | about 25 KB | fits |
 | Tiles of a stage, Super Nintendo | 32 KB | 17.2 KB | under 28 KB | fits |
-| Sprites of a stage, Super Nintendo | 16 KB | 11.9 KB | full | **tight** |
+| Sprites of a stage, Super Nintendo | 16 KB | 11.9 KB, and 6.9 KB since step 3 | about 14 KB | fits |
 | Sound memory, Super Nintendo | 64 KB | 56.6 KB, 3 songs | full, 11 songs | **tight** |
 | A saved game | 1352 bytes | none | about 150 | fits |
 
@@ -96,9 +95,9 @@ pixels it takes 512. The first two of these four changes are done:
 
 ### Sprites
 
-- **In a stage.** The robot alone has 19 frames, or 9.5 KB, and with cable, hook and what is in every world that makes 11.9 KB. That leaves about 4 KB, or 128
-  tiles, for what is new in a world: two or three kinds of things.
-- **Splice has eight frames,** which are 4 KB. So wherever it is, there are no drones, and that place is a stage of its own.
+- **In a stage.** The robot has 39 frames, which would be 19.5 KB. Only the one that is seen is in video memory, and a new one is sent
+  when it is needed. *Measured* in step 3: the fullest stage has 6.9 KB, so 9 KB are left for what is new in a world.
+- **Splice has six frames,** which are 3 KB. They could be sent one by one as well.
 - **The dredger, the Mole and the machine are painted on `back`,** which moves as one piece before a plain sky. `ground_at` knows only the
   level, so what the hook can hit there, such as the dredger's plates, are boxes with a test of their own.
 - **On a line.** A Mega Drive shows 20 sprites on one line of the picture, in 320 pixels, a Super Nintendo 32
@@ -145,31 +144,32 @@ through them. Two were helped by hand: the shot over the bowstring's gap, and th
 
 | Room | Seconds it takes with buttons that were searched for | Worst frame, Mega Drive | Super Nintendo |
 |---|---|---|---|
-| The weight | 7 | 52% | 54% |
-| The last swing | 7 | 50% | 51% |
-| Two hands | 12 | 53% | 58% |
-| The bowstring | 14 | 56% | 58% |
-| Trolleys | 11 | 59% | 61% |
-| Kites | 5 | 60% | 63% |
-| The shaft | 17 | 69% | 73% |
-| Lamps | 6 | 72% | 58% |
-| Crates | 19 | 64% | 68% |
-| The tide | 6 | 63% | 60% |
-| The snare | 13 | 56% | 58% |
-| Rotten beams | 5 | 65% | 68% |
-| The drum | 10 | 60% | 55% |
-| Counterweights | 5 | 50% | 51% |
-| The short cable | 12 | 53% | 55% |
-| Loose roofs | 9 | 54% | 56% |
-| The pull | 8 | 43% | 45% |
-| Thin air | 16 | 55% | 52% |
-| The race | 10 | 58% | 59% |
+| The weight | 7 | 47% | 59% |
+| The last swing | 7 | 45% | 54% |
+| Two hands | 12 | 45% | 62% |
+| The bowstring | 14 | 50% | 61% |
+| Trolleys | 11 | 56% | 63% |
+| Kites | 5 | 61% | 71% |
+| The shaft | 17 | 81% | 87% |
+| Lamps | 6 | 65% | 58% |
+| Crates | 13 | 60% | 67% |
+| The tide | 6 | 61% | 63% |
+| The snare | 13 | 46% | 57% |
+| Rotten beams | 5 | 64% | 68% |
+| The wheel | 9 | 58% | 69% |
+| Counterweights | 5 | 46% | 51% |
+| The short cable | 12 | 53% | 59% |
+| Loose roofs | 9 | 56% | 58% |
+| The pull | 8 | 45% | 48% |
+| Thin air | 16 | 46% | 55% |
+| The race | 10 | 50% | 60% |
 
-No frame is late. All of them stay under 75%, but without drones, without a stage of several colours and without music that is
+No frame is late. All of them stay under 75% but for one frame of the shaft, in which its words are taken away, and that is no part of a level.
+But they are without drones, without a stage of several colours and without music that is
 as full as the city's: a real section has less left than this table says.
 
-The new code also costs today's level something, although nothing in it is used there: its worst frame is now 73% on a Super
-Nintendo, and 74% on a Mega Drive, over several ways through it.
+Today's level has a worst frame of 76% on a Super Nintendo and of 74% on a Mega Drive since step 3, over four ways through it. The feel took 6% more at first,
+and the columns gave it back: they are two tiles wide now, take the place of an old one, and only cells that differ are drawn, two or so in a frame.
 
 What making them has shown:
 
@@ -200,7 +200,14 @@ The first person to play them, on a controller, liked all but the first two, and
 
 That person knows by now that there is something to find, so the last swing also needs somebody who does not.
 
-**Not tried by anybody yet:** the eleven rooms from the crates on. The question is the same for each: would one like to meet it again?
+The same person liked all of the eleven rooms from the crates on, but for one:
+
+| Room | What was wrong | What was done |
+|---|---|---|
+| The drum | it was not clear what to do, nor what moved the gate | [a wheel](gameplay.md#world-3): it turns with the swing, its chain runs to the gate, and the gate goes up in sight. If one stops, it stops |
+| Crates | the room worked, but the robot trembled while it pulled | the winch pulled the crate in jumps of 2 pixels, and the robot stood and ran in turns. Now both go at one speed, which grows, and it has poses for hauling |
+
+**To be tried again:** the last swing, two hands, and the wheel.
 
 ### The first time by a person
 
@@ -247,8 +254,8 @@ Each step ends with a game that can be played from its start to a real end.
 |---|---|---|
 | **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down), and [the first time](#the-first-time-by-a-person) too |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start | today's level plays on the new grid, with 25% to spare on all machines. [It does](#where-the-time-went) |
-| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [All nineteen rooms](#the-rooms) are there. Five ideas [stay](#what-a-person-said), two were changed and wait to be tried again, and eleven wait for the first time |
-| **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to |
+| **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [All nineteen rooms](#the-rooms) are there. Sixteen [stay](#what-a-person-said), and three were changed and wait to be tried again |
+| **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to. [The list](../README.md#how-it-feels) is done, and no number of the movement was changed for it. They are frozen when people have played it |
 | **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through |
 | **5. World 2** | as good as the game is going to be, boss, song and scene included | its cost is known, and the plan is corrected |
 | **6. Worlds 3 and 4** | winding, tying, the race | pars up to here add up to 34 minutes, give or take 3 |
@@ -278,7 +285,8 @@ No file reaches 500 lines.
 | `ground.rv` | what a cell does; the corners |
 | `world.rv`, `tall.rv` | drawing what comes into sight, sideways and upwards |
 | `air.rv`, `tide.rv` | gravity, wind and pull: the numbers of the moment; the sea |
-| `blocks.rv`, `kinds.rv`, `drum.rv` | what is solid and moves: crates, gates, counterweights, roofs, rotten beams; the drum |
+| `blocks.rv`, `kinds.rv`, `wheel.rv` | what is solid and moves: crates, gates, counterweights, roofs, rotten beams; the wheel |
+| `feel.rv` | what one notices and no rule needs: poses, glances, the hum, the kick of the camera |
 | `rides.rv` | trolleys, kites, lamps, and the hold in a block |
 | `walkers.rv`, `race.rv`, `splice.rv` | drills; the race; the other robot |
 | `boss_*.rv` | one each |

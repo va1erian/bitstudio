@@ -1,7 +1,9 @@
 // What each kind of block does.
 
-// How fast a crate or a handle comes to whoever pulls, and how near.
-let DRAG: fix = 1.8;
+// How fast a crate or a handle comes to whoever pulls, how it gets there, and how near. Whole
+// pixels, so that what pulls and what is pulled take each step in the same frame.
+let DRAG: fix = 2.0;
+let HEAVES: fix = 0.125;
 let NEAR: i16 = 12;
 let GATE_SPEED: fix = 1.5;
 // How fast a counterweight sinks with the robot on it, and comes back without.
@@ -67,18 +69,24 @@ fn move_blocks() {
 
 fn is_touched(i: u8) -> bool { touched.feet == i || touched.hook == i }
 
-// Whoever stands and pulls draws it nearer.
+// Whether the robot has something in tow. Without blocks, `touched` is what the last room left.
+fn hauls() -> bool { blocks > 0 && touched.hook != NO_BLOCK && block_dx[touched.hook] != 0.0 }
+
+// Whoever stands and pulls draws it nearer. It gets under way slowly: if it went at once, or
+// only in frames in which the cable is tight, robot and load would take turns.
 fn drag(i: u8, least: i16, most: i16) {
+    let was = block_dx[i].abs();
     block_dx[i] = 0.0;
     if touched.hook != i || !stands() || touched.feet == i { return; }
     cable.yank = 0.0;
-    if !cable.tight { return; }
     let half = block_wide[i] >> 1;
     let way = robot.x as i16 - block_x[i] as i16 - half;
     if way.abs() < half + NEAR { return; }
+    let speed = if cable.tight { (was + HEAVES).min(DRAG) } else { was - HEAVES };
+    if speed <= 0.0 { return; }
     let from = block_x[i];
     let home = block_home_x[i];
-    block_x[i] = (from + (if way > 0 { DRAG } else { -DRAG })).clamp((home + least) as fix, (home + most) as fix);
+    block_x[i] = (from + (if way > 0 { speed } else { -speed })).clamp((home + least) as fix, (home + most) as fix);
     block_dx[i] = block_x[i] - from;
 }
 
@@ -129,6 +137,7 @@ fn rot(i: u8) {
         say(TICK);
     }
     block_time[i] += 1;
+    if block_time[i] == HOLDS >> 1 { say(CREAK); }
     if block_time[i] == HOLDS {
         burst(block_x[i] as i16 + (block_wide[i] >> 1), block_y[i] as i16 + 8);
         say(BREAK);

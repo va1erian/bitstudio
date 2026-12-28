@@ -2,11 +2,21 @@
 // its columns are drawn just before they come into sight. How a tall one is drawn is in
 // tall.rv.
 
-// The rows of tiles of a wide level.
-let ROWS: i16 = 32;
-// The columns of tiles that are drawn, and how many of them wait at the left of the screen.
-let DRAWN: i16 = 62;
-let BESIDE: i16 = (DRAWN - screen.width / 8) / 2;
+// The columns of cells that are drawn, of the 32 in a playfield, and how many of them wait at
+// the left of the screen.
+let DRAWN: i16 = 31;
+let BESIDE: i16 = (DRAWN - screen.width / 16) / 2;
+// What a frame does for them: to look at a cell counts 1, and to draw it as much as SHOWN.
+// The more columns are late the more is done, and sooner where fewer wait beside the screen.
+let SHOWN: i16 = 6;
+let EACH_FRAME: i16 = 8;
+let HASTE_BY: i16 = if BESIDE > 6 { 0 } else { 1 };
+
+// How far ahead the camera looks, for each pixel that the robot goes in a frame, at most, and
+// how fast it gets there. Half of it makes up for how late the camera follows.
+let AHEAD: fix = 16.0;
+let FURTHEST: fix = 72.0;
+let PANS: fix = 0.75;
 
 struct View {
     // The tiles of the level.
@@ -14,20 +24,34 @@ struct View {
     // The pixel of the level at the corner of the screen.
     x: i16 = 0,
     y: i16 = 0,
-    // The same before rounding, as the camera follows gently.
+    // The same before rounding, as the camera follows gently, and how far it went in this frame.
     at_x: fix = 0.0,
     at_y: fix = 0.0,
-    // The first column that is drawn, or row in a tall level.
+    by_x: fix = 0.0,
+    by_y: fix = 0.0,
+    // The height without the kick of the camera.
+    calm_y: i16 = 0,
+    // How far ahead of the robot it looks.
+    ahead: fix = 0.0,
+    // The first column of cells that is drawn, or row of tiles in a tall level.
     first: i16 = 0,
     // The row of the first of two lines of words, which stand in every second row.
-    words: i16 = 0,
-    // The column that is being drawn, and how many of its rows are there.
+    words: i16 = -99,
+    // The column that is being drawn, and how many of its cells are there.
     begun: i16 = -99,
     rows: i16 = 0,
+    // The column whose place it takes.
+    old: i16 = 0,
     // Whether this frame has enough to do without drawing columns.
     waits: bool = false,
 }
 let mut view = View {};
+
+// Which column of cells each one of the playfield holds, or in a tall level which row of
+// tiles each row does, or NOTHING if only a part of it. A new one is mostly like the one whose place
+// it takes, so only cells that differ are drawn.
+let NOTHING: i16 = -999;
+let mut held: [i16; 32] = [-999; 32];
 
 fn paint_city() {
     for y in 0..32 {
@@ -37,65 +61,90 @@ fn paint_city() {
 
 // Shows the level around the robot at once. The screen is dark meanwhile.
 fn show_level() {
+    view.ahead = if robot.left { RUN * -AHEAD } else { RUN * AHEAD };
     view.at_x = goal_x();
     view.at_y = goal_y();
+    view.x = view.at_x as i16;
+    view.calm_y = view.at_y as i16;
+    view.by_x = 0.0;
+    view.by_y = 0.0;
     look();
     front.clear();
+    for i in 0..32 { held[i] = NOTHING; }
     if level.tall {
         show_rows();
         return;
     }
-    view.first = (view.x >> 3) - BESIDE;
+    view.first = (view.x >> 4) - BESIDE;
     view.begun = -99;
-    for i in 0..DRAWN { draw_part(view.first + i, 0, ROWS); }
+    for i in 0..DRAWN { draw_some(view.first + i, 999); }
 }
 
-// Draws eight rows of a column, and says whether they were the last. A whole one takes a
-// Super Nintendo a quarter of a frame, too much for some.
-fn draw_some(x: i16) -> bool {
+// Draws cells of a column until `most` is done, and gives what is left of that. The column
+// is there if any is.
+fn draw_some(x: i16, most: i16) -> i16 {
+    let slot = x & 31;
     if view.begun != x {
         view.begun = x;
         view.rows = 0;
+        view.old = held[slot];
+        held[slot] = NOTHING;
     }
-    draw_part(x, view.rows, view.rows + 8);
-    view.rows += 8;
-    if view.rows < ROWS { return false; }
+    let place = column_at(x);
+    let there = column_at(view.old);
+    // Words are not in `ground`, and stand in the rows of two cells.
+    let word = view.words >> 1;
+    let known = view.old != NOTHING;
+    let mut left = most;
+    let mut y = view.rows;
+    while y < 16 && left > 0 {
+        let cell = ground[place + y as u16];
+        left -= 1;
+        if cell != ground[there + y as u16] || !known || y == word || y == word + 1 {
+            draw_whole(x << 1, y << 1, cell as i16);
+            left -= SHOWN;
+        }
+        y += 1;
+    }
+    view.rows = y;
+    if y < 16 { return 0; }
+    held[slot] = x;
     view.begun = -99;
-    true
+    left.max(1)
 }
 
-// Rows of a column, an even number of them. It may be beside the level, where there is
-// nothing.
-fn draw_part(x: i16, from: i16, to: i16) {
-    if x < 0 || x >= level.wide >> 3 {
-        front.fill(x, from, 1, to - from, blank);
+// Where a column begins in `ground`. Beside a level there is nothing.
+fn column_at(x: i16) -> u16 { if x < 0 || x >= level.wide >> 4 { NO_COLUMN } else { x as u16 << 4 } }
+
+fn draw_whole(x: i16, y: i16, cell: i16) {
+    if cell == 0 {
+        front.put(x, y, blank);
+        front.put(x + 1, y, blank);
+        front.put(x, y + 1, blank);
+        front.put(x + 1, y + 1, blank);
         return;
     }
-    let mut place = ((x as u16 >> 1) << 4) + (from as u16 >> 1);
-    let mut y = from;
-    while y < to {
-        let cell = ground[place] as i16;
-        place += 1;
-        if cell == 0 {
-            front.put(x, y, blank);
-            front.put(x, y + 1, blank);
-        } else {
-            let tile = tile_of(cell - 1) + (x & 1);
-            front.put(x, y, view.sheet.at(tile));
-            front.put(x, y + 1, view.sheet.at(tile + 32));
-        }
-        y += 2;
-    }
+    let tile = tile_of(cell - 1);
+    front.put(x, y, view.sheet.at(tile));
+    front.put(x + 1, y, view.sheet.at(tile + 1));
+    front.put(x, y + 1, view.sheet.at(tile + 32));
+    front.put(x + 1, y + 1, view.sheet.at(tile + 33));
 }
 
 // The first tile of a cell. A sheet has 16 cells in a row, and so 32 tiles.
 fn tile_of(number: i16) -> i16 { ((number & -16) << 2) + ((number & 15) << 1) }
 
-// Ahead of the robot there is more to see than behind it.
+// The faster the robot goes, the more there is to see ahead of it. While it stands, turns
+// around to aim, or swings to and fro, the camera stays with what it looked at.
+fn look_ahead() {
+    if robot.dx.abs() < 1.0 || hangs() || (pair.on && (pair.robot || pair.splice)) { return; }
+    let wish = (robot.dx * AHEAD).clamp(-FURTHEST, FURTHEST);
+    view.ahead += ((wish - view.ahead) * 0.0625).clamp(-PANS, PANS);
+}
+
 fn goal_x() -> fix {
     if moon.there { return ((level.wide - screen.width) / 2) as fix; }
-    let ahead: fix = if robot.left { -24.0 } else { 24.0 };
-    (robot.x + ahead - (screen.width / 2) as fix).clamp(0.0, (level.wide - screen.width) as fix)
+    (robot.x + view.ahead - (screen.width / 2) as fix).clamp(0.0, (level.wide - screen.width) as fix)
 }
 
 fn goal_y() -> fix {
@@ -104,33 +153,45 @@ fn goal_y() -> fix {
 }
 
 fn follow() {
-    view.at_x += ((goal_x() - view.at_x) * 0.125).clamp(-7.5, 7.5);
-    view.at_y += (goal_y() - view.at_y) * 0.125;
+    look_ahead();
+    view.by_x = ((goal_x() - view.at_x) * 0.125).clamp(-7.5, 7.5);
+    view.by_y = (goal_y() - view.at_y) * 0.125;
+    view.at_x += view.by_x;
+    view.at_y += view.by_y;
     look();
     if level.tall {
         follow_rows();
         return;
     }
-    let wanted = (view.x >> 3) - BESIDE;
-    // The two columns of the playfield that are not drawn take the one that comes next,
-    // whichever side it is on. Many columns wait beside the screen, so there is time for
-    // it, and the fewer are left the more is drawn in a frame.
-    let behind = wanted - view.first;
+    // The column of the playfield that is not drawn takes the one that comes next, whichever
+    // side it is on.
     let waits = view.waits;
     view.waits = false;
-    if behind == 0 || waits { return; }
-    for i in 0..1 + behind.abs() / 3 {
-        if behind > 0 {
-            if draw_some(view.first + DRAWN) { view.first += 1; }
-        } else {
-            if draw_some(view.first - 1) { view.first -= 1; }
-        }
+    let mut behind = (view.x >> 4) - BESIDE - view.first;
+    if waits && behind.abs() < BESIDE - 1 { return; }
+    let mut left = EACH_FRAME + (behind * behind << HASTE_BY);
+    while behind != 0 && left > 0 {
+        let right = behind > 0;
+        left = draw_some(if right { view.first + DRAWN } else { view.first - 1 }, left);
+        if left == 0 { return; }
+        view.first += if right { 1 } else { -1 };
+        behind -= if right { 1 } else { -1 };
     }
 }
 
+// The camera in whole pixels, after it was at `was` and went on by `by`. It is rounded as the
+// robot is: at the same speed both take a step in the same frame, and the robot stands still on
+// the screen. But the camera never takes a step back while it goes on, or the level would tremble.
+fn steady(was: i16, at: fix, by: fix, its: fix) -> i16 {
+    let now = its as i16 - (its - at) as i16;
+    if by == 0.0 || (by > 0.0) == (now < was) { was } else { now }
+}
+
 fn look() {
-    view.x = view.at_x as i16;
-    view.y = view.at_y as i16;
+    view.x = steady(view.x, view.at_x, view.by_x, robot.x);
+    view.calm_y = steady(view.calm_y, view.at_y, view.by_y, robot.y);
+    view.y = view.calm_y;
+    if feel.kick > 0 && !moon.there { view.y = (view.y + shake()).clamp(0, level.high - screen.height); }
     front.scroll(view.x, view.y);
     if moon.there { scroll_moon(); } else if tide.on { back.scroll(view.x >> 2, view.y); } else { back.scroll(view.x >> 2, 16 + (view.y >> 1) + air.dust as i16); }
     things.look(view.x, view.y);

@@ -10,13 +10,14 @@ struct Item { x: i16, y: i16, kind: Kind, number: u8 = 0, reach: i16 = 0 }
 struct Spark { x: i16, y: i16, age: u8 = 0 }
 
 // Where the robot begins, and goes on after a fall: at the last beacon it lit.
-struct Home { x: i16 = 0, y: i16 = 0 }
+struct Home { x: i16 = 0, y: i16 = 0, left: bool = false }
 let mut home = Home {};
 
 @place(always, ROBOT, 0, -16, -28)
 fn entrance(x: i16, y: i16) {
     home.x = x;
     home.y = y;
+    home.left = false;
 }
 
 // The robot lights them in the order of their numbers, from 1 on.
@@ -27,6 +28,7 @@ fn beacon(x: i16, y: i16, number: u8) -> Entity {
 
 @place(CELL, 0, -8, -8)
 fn cell(x: i16, y: i16) -> Entity {
+    view.waits = true;
     spawn(Item { x: x, y: y, kind: Kind::Cell })
 }
 
@@ -40,6 +42,7 @@ fn door(x: i16, y: i16) -> Entity {
 // is taken away.
 @place(DRONE, 0, -12, -12)
 fn drone(x: i16, y: i16, reach: i16 = 24, phase: u8 = 0) -> Entity {
+    view.waits = true;
     spawn(Item { x: x, y: y, kind: Kind::Drone, number: phase, reach: reach })
 }
 
@@ -74,6 +77,7 @@ fn show_things() {
                     cable.hook = Hook::Returns;
                     one.despawn();
                     burst(its_x, its_y);
+                    kick(6);
                     say(BREAK);
                 } else if (its_x - x).abs() < 12 && (its_y - y).abs() < 17 && playing && robot.dazed == 0 {
                     hit_robot(its_x as fix);
@@ -86,6 +90,7 @@ fn show_things() {
                     game.beacon = item.number;
                     home.x = item.x;
                     home.y = item.y;
+                    home.left = robot.left;
                     say(LIT);
                 }
             },
@@ -106,6 +111,7 @@ let UPPER: [i16; 16] = [0, -2, -4, -6, -7, -9, -10, -11, -12, -13, -13, -14, -14
 let LOWER: [i16; 16] = [0, -1, -1, -1, -1, -1, -1, 0, 0, 1, 2, 3, 4, 5, 7, 8];
 
 fn burst(x: i16, y: i16) {
+    view.waits = true;
     spawn(Spark { x: x, y: y });
 }
 

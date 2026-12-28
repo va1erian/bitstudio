@@ -1,0 +1,113 @@
+// What one feels and no rule needs: how the robot holds itself, where it looks, the kick of
+// the camera and the hum of the cable. Nothing here moves the robot.
+
+// Frames until it gets bored, and for which it is squashed by a landing.
+let BORED: u16 = 600;
+let SQUASHED: u8 = 4;
+// How far its eyes go in a frame, compared to a step of the hook, and how many frames that takes.
+let GLANCE: fix = 2.0;
+let GLANCES: u8 = 21;
+// Frames after a sound until the cable hums, which would cut it short, and for which one hum lasts.
+let HUSH: u8 = 22;
+
+// How it sounds when the hook takes hold: the longer the cable, the lower.
+let CLAMPS: [sound; 3] = [CLAMP_NEAR, CLAMP, CLAMP_FAR];
+// The faster, the higher.
+let HUMS: [sound; 4] = [HUM_LOW, HUM_SOFT, HUM_HIGH, HUM_WILD];
+
+struct Feel {
+    // Frames since it landed from high enough to notice, and since it last did anything.
+    landed: u8 = 255,
+    idle: u16 = 0,
+    // Where it looks while it stands: one place in a frame, along the way of a throw.
+    x: fix = 0.0,
+    y: fix = 0.0,
+    glances: u8 = 0,
+    // Whether there is a hold.
+    sees: bool = false,
+    // How much the camera still shakes.
+    kick: i16 = 0,
+}
+let mut feel = Feel {};
+
+fn feel_all() {
+    if feel.landed < 255 { feel.landed += 1; }
+    if feel.kick > 0 { feel.kick -= 1; }
+    if stands() && cable.hook == Hook::Away && robot.dx.abs() < 0.4 {
+        feel.idle += 1;
+        glance();
+    } else {
+        feel.idle = 0;
+        feel.sees = false;
+        feel.glances = 0;
+    }
+}
+
+// After everything else that sounds in a frame, or it would take its place.
+fn hum() {
+    if quiet < HUSH || !cable.tight || !hangs() || game.mode != Mode::Play { return; }
+    let speed = robot.dx.abs() as i16;
+    if speed < 2 { return; }
+    say(HUMS[(speed - 2).min(3)]);
+}
+
+// The next place on the way that the hook would fly, if B were pressed now.
+fn glance() {
+    if feel.glances == 0 {
+        feel.x = robot.x;
+        feel.y = robot.y - HAND;
+    }
+    let far = STEP_LONG * GLANCE;
+    let aside = if pad.up { 0.0 } else { far * 0.707 };
+    feel.x += if robot.left { -aside } else { aside };
+    feel.y -= if pad.up { far } else { far * 0.707 };
+    feel.glances += 1;
+    let hit = ground_at(feel.x as i16, feel.y as i16);
+    if hit >= SLICK_FROM || feel.glances == GLANCES {
+        feel.sees = hit >= SOLID_FROM;
+        feel.glances = 0;
+    }
+}
+
+fn kick(much: i16) { feel.kick = feel.kick.max(much); }
+
+fn land() {
+    if robot.air <= 12 { return; }
+    feel.landed = 0;
+    say(STEP);
+}
+
+// How far the camera is from its place.
+fn shake() -> i16 {
+    let far = feel.kick >> 1;
+    if feel.kick & 2 == 0 { far } else { -far }
+}
+
+// The frames of gfx/robot.png, which are listed in tools/tether_art/models.py.
+fn robot_frame() -> u8 {
+    if robot.dazed > 0 { return 18; }
+    if hangs() {
+        // It leans as the cable does.
+        let lean = (cable.ahead_x + cable.ahead_x + cable.ahead_x) as i16;
+        return (15 + (if robot.left { -lean } else { lean }).clamp(-2, 2)) as u8;
+    }
+    if !stands() {
+        if cable.hook == Hook::Flies { return 12; }
+        return if robot.dy < -3.0 { 20 } else if robot.dy < 0.0 { 10 } else { 11 };
+    }
+    if feel.landed < SQUASHED { return 21; }
+    if robot.dx.abs() > 0.4 { return walking_frame(); }
+    if cable.hook != Hook::Away { return 12; }
+    if feel.idle > BORED { return 23 + ((screen.ticks >> 3) & 3) as u8; }
+    if feel.sees || pad.up { return 22; }
+    ((screen.ticks >> 5) & 1) as u8
+}
+
+fn walking_frame() -> u8 {
+    let stride = robot.stride as i16 >> 3;
+    if hauls() { return 27 + ((stride >> 1) & 3) as u8; }
+    // It turned around, and still slides.
+    if robot.left == (robot.dx > 0.0) && pad.left != pad.right { return 19; }
+    // With the cable in its hand, one arm stays up.
+    (if cable.hook == Hook::Away { 2 } else { 31 }) + (stride & 7) as u8
+}

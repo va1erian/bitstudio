@@ -52,7 +52,7 @@ door and tells the seconds it took.
 | The tide | a buoy calls the sea for twelve seconds, and in it one jumps twice as high | `tide.rv` |
 | The snare | a drill trips over a tight line | `walkers.rv` |
 | Rotten beams | they hold for a second | `kinds.rv` |
-| The drum | each corner that the cable comes off again lifts the gate | `drum.rv` |
+| The wheel | whoever swings on it turns it, and its chain pulls the gate up | `wheel.rv` |
 | Counterweights | one goes down, the other goes up | `kinds.rv` |
 | The short cable | half of it, until the second beacon | `rooms.rv` |
 | Loose roofs | they rise with whoever steps on them | `kinds.rv` |
@@ -81,6 +81,18 @@ rivet test examples/tether --script run.keys --frames 1893 --shot 1892:end.png
 A list counts frames from power on, and fits the machine and the version of the game it was
 made with.
 
+## How it feels
+
+`src/feel.rv` has what one notices and no rule needs. Nothing in it moves the robot, so a run that was written down stays the
+same with it or without:
+
+| | |
+|---|---|
+| The robot | leans into a run, brakes when it turns around, stretches in a leap, squashes when it lands from high up. It looks up if a throw would find a hold there. After ten seconds it winds the cable around a finger |
+| The cable | hums while one swings, higher with more speed. The clamp sounds lower the longer it is, and the camera gives a small kick. A rotten beam creaks before it breaks |
+| The camera | looks up to 72 pixels ahead of a robot that runs or flies, and keeps still while it stands, aims or swings |
+| A fall | is over after 40 frames, and the robot looks the way it did at the beacon |
+
 ## The cable
 
 `src/cable.rv` does not simulate a chain. The cable is straight between the corners it is
@@ -103,9 +115,9 @@ part is a parabola, whose middle hangs down as far as the slack allows and lags 
 swing. From bead to bead it takes additions only.
 
 A Super Nintendo shows 60 frames a second of all this, and has a quarter of each to spare.
-The level is copied into an array when it is turned on, and its corners are found then. The
-columns that come into sight are drawn a few rows at a time, and wait while the cable has
-much to do. `crates/rivet-project/tests/tether.rs` plays the level from start to end on
+The level is copied into an array when it is turned on, and its corners are found then. A
+column that comes into sight takes the place of one that is gone, and only the cells that
+differ are drawn, two or so in a frame. They wait while the cable has much to do. `crates/rivet-project/tests/tether.rs` plays the level from start to end on
 every machine, which only works out if no frame is late.
 
 ## From models to tiles
