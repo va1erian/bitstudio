@@ -8,7 +8,7 @@
 // status.rv   the words on the screen
 // sound.snd   music and effects
 //
-// These know nothing of the screen, and are tested alone:
+// These know nothing of the screen, and have tests in ../tests:
 //
 // rules.rv    the position and what a move does to it
 // moves.rv    which moves there are, and when a game is over

@@ -149,7 +149,10 @@ fn routine(op: HalOp) -> &'static str {
         | HalOp::Lamp
         | HalOp::Glow
         | HalOp::Sides
-        | HalOp::Card => "",
+        | HalOp::Card
+        | HalOp::TestTurn
+        | HalOp::TestValue
+        | HalOp::TestFail => "",
         HalOp::DrawLetter => "hal_draw_letter",
         HalOp::ClearCanvas => "hal_clear_canvas",
         HalOp::CanvasEdge => "hal_canvas_edge",

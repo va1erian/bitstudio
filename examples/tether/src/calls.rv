@@ -1,0 +1,111 @@
+// What Hitch says at a beacon. It is written into the air above it, letter by letter, and
+// goes by with the level. Nobody has to read it.
+
+// The most beacons of a section, and for each two lines of at most 24 letters. A test looks
+// that they fit, and that there is nothing but air where they are written.
+let MOST_CALLS: u8 = 6;
+let CALLS: [text; 108] = [
+    // 1a
+    "IT IS HITCH.", "THIS IS NOT A LAMP.",
+    "IF YOU FALL, DO IT", "QUIETLY. PEOPLE SLEEP.",
+    "THE HOOK GOES UP", "AS WELL. HOLD UP.",
+    "", "",
+    "", "", "", "",
+    // 1b
+    "MIND THE WASHING.", "SOME OF IT IS MINE.",
+    "", "",
+    "UP MAKES IT SHORTER.", "THE CABLE, NOT THE WAY.",
+    "", "",
+    "THAT WAS A SHIRT.", "",
+    "", "",
+    // 1c
+    "NOBODY HANGS OUT", "WASHING FOR ROBOTS.",
+    "", "",
+    "I DROVE A CRANE FOR", "FORTY YEARS.",
+    "", "",
+    "I COULD DO THIS", "WITH ONE HAND.",
+    "", "",
+    // 2a
+    "RED ONES INSPECT.", "HIT THEM FIRST.",
+    "", "",
+    "SHORTER IS FASTER.", "ASK ANY PENDULUM.",
+    "", "",
+    "BOB. IT SAYS SO", "ON THE DRAWING.",
+    "", "",
+    // 2b
+    "I LEFT A SANDWICH", "UP THERE IN MAY.",
+    "", "",
+    "DO NOT EAT IT.", "",
+    "", "",
+    "THAT ONE WAS MINE.", "THE CRANE, NOT THE CELL.",
+    "", "",
+    // 2c
+    "THE POSTERS SAY IT", "HAS TEETH.",
+    "", "",
+    "", "",
+    "I READ ONE. IT WAS", "A VERY GOOD POSTER.",
+    "", "",
+    "NEARLY THERE.", "",
+    // 3a
+    "GLASS. NOTHING", "HOLDS ON GLASS.",
+    "", "",
+    "DO YOU HEAR IT HUM?", "",
+    "", "",
+    "ALWAYS THE SAME NOTE.", "",
+    "", "",
+    // 3b
+    "A CABLE GOES AROUND", "CORNERS. THEY DO NOT.",
+    "", "",
+    "IT ONLY EVER LOOKS UP.", "ODD, THAT.",
+    "", "",
+    "", "",
+    "", "",
+    // 3c
+    "THAT IS IT, THEN.", "MIND THE EYE.",
+    "", "",
+    "", "",
+    "WELL, GO ON.", "",
+    "", "",
+    "", "",
+];
+// How far above the ground the first of them is written, in tiles, and how far to the left of
+// the beacon they begin.
+let ABOVE: i16 = 9;
+let ASIDE: i16 = 2;
+let NO_CALL: u8 = 255;
+
+struct Call {
+    // Which of the two lines is being written, as its place in CALLS, or NO_CALL, and its next letter.
+    line: u8 = NO_CALL,
+    letter: i16 = 0,
+    // Where the first line begins, in tiles of the level.
+    x: i16 = 0,
+    y: i16 = 0,
+}
+let mut call = Call {};
+
+// The beacon with this number is lit.
+fn call_from(x: i16, y: i16, number: u8) {
+    if game.room > 0 || number > MOST_CALLS { return; }
+    call.line = (trip.section * MOST_CALLS + number - 1) * 2;
+    call.letter = 0;
+    call.x = (x >> 3) - ASIDE;
+    call.y = (y >> 3) - ABOVE;
+}
+
+// The next letter, if its column is still on the playfield.
+system speak if call.line != NO_CALL && game.mode == Mode::Play {
+    let words = CALLS[call.line];
+    if call.letter == words.len() as i16 {
+        call.letter = 0;
+        call.line = if call.line & 1 == 0 { call.line + 1 } else { NO_CALL };
+        return;
+    }
+    let x = call.x + call.letter;
+    let column = x >> 1;
+    if held[column & 31] == column {
+        front.put(x, call.y + (call.line & 1) as i16 * 2, letter(words.at(call.letter)));
+        written[column & 31] = (call.y >> 1) as u8;
+    }
+    call.letter += 1;
+}

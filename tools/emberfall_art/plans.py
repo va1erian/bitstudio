@@ -25,6 +25,20 @@ def layout(text):
     return np.array([list(row) for row in text.strip("\n").split("\n")])
 
 
+def corners(plan, letter, wide, deep):
+    """The upper left cell of each block of `wide` by `deep` cells of one letter, as
+    column and row. Blocks may touch one another anywhere."""
+    taken = set()
+    for y, x in np.argwhere(plan == letter).tolist():
+        if (x, y) in taken:
+            continue
+        block = {(x + i, y + j) for i in range(wide) for j in range(deep)}
+        if block & taken or (plan[y : y + deep, x : x + wide] == letter).sum() != wide * deep:
+            raise ValueError(f"no whole block of {letter!r} at column {x}, row {y}")
+        taken |= block
+        yield x, y
+
+
 VILLAGE = layout(
     """
 YYYYYYYYYMMMMMMMMMMMMMMMMMMMMMMMMMMYYYYYYYYY

@@ -77,7 +77,8 @@ to it alone.
 
 - **The painter's job** goes on as it does now: models in Blender, reduced to tiles by `tools/tether_art`.
   Each place gets a file for its pieces and one for its city.
-- **The levels** are no longer in the tool. Today `layout.py` writes the map, and a change in the editor is lost.
+- **The cells of the levels** are in the tool, as all maps of a place share one sheet, and only the tool knows which pieces it has
+  room for. What is placed in a map is not: beacons, cells and drones are put there with the editor, and the tool keeps them.
   As its cells are blocks of 16 pixels, the map editor of BitStudio can draw a level, with the comments `# block 16` and
   `# snap 16`, and what stands in it is placed there as today.
 - **The moon** is a part of the backdrop, painted once for each world. Its lamp is one sprite of 8x8.

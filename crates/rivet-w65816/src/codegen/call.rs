@@ -62,7 +62,10 @@ impl Gen<'_> {
             | HalOp::Picture
             | HalOp::Lamp
             | HalOp::Glow
-            | HalOp::Sides => return,
+            | HalOp::Sides
+            | HalOp::TestTurn
+            | HalOp::TestValue
+            | HalOp::TestFail => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

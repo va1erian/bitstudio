@@ -1416,3 +1416,43 @@ On the PC and the Super Nintendo, instruments with the same recording and `root`
 `random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
 (256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
+
+## Tests
+
+Tests are in the `.rv` files of the project's folder `tests`, and `rivet test` runs them, on the PC only.
+The [guide](guide/testing.md) shows how they are used. No build reads these files.
+
+```rust test
+let PRICES: [i16; 3] = [2, 5, 12];
+
+test "whatever comes later costs more" {
+    for i in 1..PRICES.len() { expect(PRICES[i] > PRICES[i - 1]); }
+}
+```
+
+`test "name" { .. }` declares a test, and no two have the same name. The files can also have
+functions, structs, enums, constants and variables, which share the names of the game. They cannot have what
+would change it: systems, `on`, events, `@place` and assets.
+
+A test runs beside the game, and the game goes on only while the test waits. It begins
+before the first frame and instead of `on start`, in a new game. These words mean something in the files
+of tests alone, also in their functions, and hide functions of the game with the same name there:
+
+| | |
+|---|---|
+| `expect(condition)` | ends the test if it does not hold. A comparison is shown with both values; the parts of `a && b` are checked one by one |
+| `press(a)` | holds a button for one frame and releases it for one |
+| `hold(up, a)` | holds buttons until they are released |
+| `mash(a)` | presses buttons in every other frame until they are released |
+| `release(up, a)` | releases what is held or mashed |
+| `wait(n)` | lets `n` frames of the game pass |
+| `start()` | runs the bodies of the game's `on start` |
+
+The buttons are those of [`pad`](#input), by name, and of the second pad as `pad2.a`.
+
+A test may call any function of the game. In one that waits, frames pass as they do for a script, and the
+test goes on after it. For the systems `script.running` is true meanwhile. `run(greet)` queues a script
+as it does in the game.
+
+A test fails if an `expect` does, if the game or the test stops with an error, if either runs
+50 million instructions in one frame, or after 36000 frames.

@@ -183,7 +183,7 @@ impl Index {
                 let kind = if function.body.is_some() { Call } else { Other };
                 self.global(&function.name, signature(function), kind);
             }
-            Item::System(..) | Item::Handler(..) => {}
+            Item::System(..) | Item::Handler(..) | Item::Test(..) => {}
         }
     }
 }

@@ -17,6 +17,7 @@ mod names;
 mod operator;
 mod place;
 mod stmt;
+mod testing;
 mod vector;
 
 use std::collections::HashMap;

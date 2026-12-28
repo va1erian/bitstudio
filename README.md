@@ -113,6 +113,7 @@ cargo build --release
 target/release/rivet new mygame
 target/release/rivet run mygame --target md
 target/release/rivet build mygame --export
+target/release/rivet test mygame     # the tests in mygame/tests, written in Rivet
 ```
 
 `rivet-player`, which `cargo build --release` builds, must be beside the IDE to export

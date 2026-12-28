@@ -18,6 +18,7 @@ sys.path[:0] = [str(TOOLS), str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
 import areas
 import draw_coast
 import levels
+import plans
 import swatch
 
 # A map as the editor saves it, with `# snap` below the `map` line. A test of
@@ -80,6 +81,18 @@ class RepaintedMaps(unittest.TestCase):
         self.path.write_text(said, "utf-8", newline="\n")
         levels.write(self.path, [], [["."]])
         self.assertEqual(self.path.read_text("utf-8"), "map 1 1\n.\n")
+
+
+class Blocks(unittest.TestCase):
+    """A thing of several cells that is not drawn leaves cells that nobody can walk into."""
+
+    def test_blocks_of_one_letter_that_touch_are_all_found(self):
+        plan = plans.layout("TTT...\nTTT...\n..TTT.\n..TTT.")
+        self.assertEqual(list(plans.corners(plan, "T", 3, 2)), [(0, 0), (2, 2)])
+
+    def test_cells_that_make_no_block_are_refused(self):
+        with self.assertRaises(ValueError):
+            list(plans.corners(plans.layout("TTT.\nTT.."), "T", 3, 2))
 
 
 class Grounds(unittest.TestCase):

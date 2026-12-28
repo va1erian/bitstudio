@@ -1,25 +1,31 @@
-// Tether: a robot with a hook on a cable saves the world, in one level.
+// Tether: a robot with a hook on a cable saves the world, and then has to look at what it did.
 //
 // main.rv    what a game is, from the title to the end
 // air.rv     what pulls at the robot
 // bends.rv   how the cable bends around corners
 // blocks.rv  solid things that move or go away
 // cable.rv   the hook and its cable
+// calls.rv   what Hitch says at the beacons
 // draw.rv    the robot, the cable as a chain of beads, and the counter
 // feel.rv    poses, glances, the kick of the camera and the hum of the cable
 // ground.rv  the cells of the level, and its corners
 // hands.rv   the robot and Splice at the two ends of one cable
+// keep.rv    saved games
 // kinds.rv   crates, gates, counterweights, roofs and rotten beams
 // lamps.rv   rooms without light
 // last.rv    the moon, and the last swing
-// layout.rv  the kinds of cells, made with the pictures by tools/tether_art
+// layout.rv  the kinds of cells and the windows, made with the pictures by tools/tether_art
+// levels.rv  the levels, their sections and pars, and the way through one
+// map.rv     the coast, from which one goes to a level
 // race.rv    the race against Splice
 // rides.rv   trolleys, kites and what else the hook holds on to
 // robot.rv   how the robot runs, falls and swings
 // rooms.rv   the rooms in which ideas are tried
+// scenes.rv  the pictures between worlds
+// sky.rv     the city behind the roofs, and the moon with its lamp
 // sound.snd  music and effects
 // tall.rv    levels that are higher than a playfield
-// things.rv  energy cells, drones, beacons and sparks
+// things.rv  energy cells, drones, beacons, washing, doors and sparks
 // tide.rv    the sea that one calls
 // tied.rv    the tied line
 // walkers.rv a drill that trips over it
@@ -38,7 +44,11 @@ let BEACON = image("gfx/beacon.png", 16, 24);
 let SPARK = image("gfx/spark.png", 16, 16);
 let DIGITS = image("gfx/digits.png", 8, 8);
 
-let LEVEL = map("maps/level.map");
+// What only the city has: washing, the way out and the lamp on the moon.
+let WASH = image("gfx/wash.png", 16, 24);
+let EXIT = image("gfx/exit.png", 32, 32);
+let BLINK = image("gfx/blink.png", 8, 8);
+let COAST = tiles("gfx/coast.png");
 
 // The rooms without pictures: their cells, the moon, Splice, and what one hooks there.
 let GREY = tiles("gfx/grey.png");
@@ -48,13 +58,15 @@ let SPLICE = image("gfx/splice.png", 32, 32);
 let PARTS = image("gfx/parts.png", 16, 16);
 let MORE = image("gfx/more.png", 16, 16);
 
-let IN_CITY = stage(LAND, CITY);
+let IN_CITY = stage(LAND, CITY, WASH, EXIT, BLINK);
+let IN_MAP = stage(COAST);
 let IN_ROOMS = stage(GREY, MOON, WEIGHT, SPLICE, PARTS);
 let IN_MORE = stage(GREY, PARTS, MORE);
 
 let DUSK: gradient = gradient(0, color(36, 36, 87), 90, color(116, 52, 116), 150, color(206, 87, 87), 223, color(255, 172, 87));
 
-enum Mode { Title, Play, Fallen, Saved, Rooms }
+// Between is on the way out of a section, and Board shows the time after a level.
+enum Mode { Title, Slots, Map, Play, Paused, Fallen, Between, Saved, Scene, Board, Rooms }
 
 struct Game {
     mode: Mode = Mode::Title,
@@ -78,9 +90,10 @@ on start {
 
 fn show_city() {
     screen.gradient(DUSK, 0);
+    view.x = 0;
+    view.y = 0;
+    back.scroll(0, city_row());
     paint_city();
-    view.sheet = LAND;
-    read_level(LEVEL);
 }
 
 fn enter(mode: Mode) {
@@ -97,7 +110,7 @@ fn title() {
     front.text(middle - 13, 12, "ONE ROBOT, ONE HOOK, AND A");
     front.text(middle - 13, 13, "MACHINE THAT ENDS THE WORLD");
     front.text(middle - 10, 16, "B      HOLD THE CABLE");
-    front.text(middle - 10, 17, "A      JUMP, LET GO");
+    front.text(middle - 10, 17, "A      JUMP");
     front.text(middle - 10, 18, "< >    RUN, SWING");
     front.text(middle - 10, 19, "UP DN  AIM, REEL");
     front.text(middle - 5, 23, "PRESS START");
@@ -108,26 +121,20 @@ fn title() {
 }
 
 system leave_title if game.mode == Mode::Title && !script.running {
-    if pad.pressed.start || pad.pressed.a { run(begin); } else if pad.pressed.c { run(open_rooms); }
+    if pad.pressed.start || pad.pressed.a { run(open_slots); } else if pad.pressed.c { run(open_rooms); }
 }
 
-fn begin() {
-    say(SAVED_CELL);
-    dim();
-    open_level();
-    play_music(MARCH);
-    enter(Mode::Play);
-    wait(6);
-    screen.fade(15);
-}
-
-// From the first beacon, with nothing going on.
-fn open_level() {
-    game.beacon = 0;
+// Nothing is counted yet.
+fn begin_count() {
     game.cells = 0;
     counted.tens = 0;
     counted.ones = 0;
     game.clock = 0;
+}
+
+// From the entrance, with nothing going on.
+fn open_level() {
+    game.beacon = 0;
     clear_room();
     things.open(level.map);
     go_on();
@@ -142,6 +149,12 @@ fn go_on() {
     if blocks > 0 { mend_blocks(); }
     if race.on { begin_race(); }
     show_level();
+}
+
+// Lights up a picture that was drawn in the dark, once the sprites of the last one are gone.
+fn show_picture() {
+    wait(2);
+    screen.fade(15);
 }
 
 fn dim() {
@@ -219,7 +232,6 @@ fn try_again() {
 fn save_world() {
     if game.mode != Mode::Play { return; }
     enter(Mode::Saved);
-    log(game.clock);
     run(ending);
 }
 
@@ -236,13 +248,52 @@ fn ending() {
     let y = (view.y >> 3) + 11;
     front.text(x - 11, y, "THE MACHINE IS SILENT.");
     front.text(x - 11, y + 1, " THE WORLD IS SAVED.  ");
-    front.text(x - 6, y + 3, "CELLS     /");
-    front.number(x + 1, y + 3, game.cells as i32, 2);
-    front.number(x + 5, y + 3, things.count(LEVEL, cell), 2);
-    front.text(x - 6, y + 4, "SECONDS");
-    front.number(x + 4, y + 4, game.clock / 60, 3);
     wait(60);
-    while !pad.pressed.start && !pad.pressed.a { wait(1); }
+    await_button();
+    say(SAVED_CELL);
     dim();
-    title();
+    let first = kept.done < LEVELS;
+    // Before the scene, as somebody may turn the machine off when it seems to be over.
+    keep_level();
+    if first {
+        false_ending();
+        dim();
+    }
+    close_level();
+}
+
+// ---- A pause ----
+
+system pause if game.room == 0 && game.mode == Mode::Play && !script.running {
+    if pad.pressed.start { run(pause_game); }
+}
+
+// How many letters wide its two lines are, and what stands there without them: the level, and
+// maybe something that Hitch says.
+let PAUSE_WIDE: i16 = 13;
+let mut covered: [tile; 26] = [blank; 26];
+
+fn pause_game() {
+    enter(Mode::Paused);
+    say(TICK);
+    let x = (view.x >> 3) + screen.width / 16 - 6;
+    let y = ((view.y >> 4) << 1) + 6;
+    for i in 0..PAUSE_WIDE {
+        covered[i] = front.get(x + i, y);
+        covered[i + PAUSE_WIDE] = front.get(x + i, y + 2);
+    }
+    front.text(x, y, "    PAUSE   ");
+    front.text(x, y + 2, "C  TO THE MAP");
+    wait(2);
+    while !pad.pressed.start && !pad.pressed.c { wait(1); }
+    if pad.pressed.c {
+        drop_cable();
+        leave_level();
+        return;
+    }
+    for i in 0..PAUSE_WIDE {
+        front.put(x + i, y, covered[i]);
+        front.put(x + i, y + 2, covered[i + PAUSE_WIDE]);
+    }
+    game.mode = Mode::Play;
 }

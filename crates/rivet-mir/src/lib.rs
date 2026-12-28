@@ -21,6 +21,7 @@ mod program;
 pub mod score;
 pub mod space;
 mod target;
+pub mod testing;
 
 pub use hal::HalOp;
 pub use loops::is_outer_half;

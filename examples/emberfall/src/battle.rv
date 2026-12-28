@@ -174,13 +174,14 @@ fn spoils() {
         gold += FOE_GOLD[foes.kind[i]];
     }
     party.gold += gold as i32;
+    // Before the fallen get up, who are in no state to jump.
+    rejoice();
     // Everybody learns, also those who lay down, and gets up again.
     for i in 0..SEATS {
         hero.xp[i] += xp as i32;
         if i < party.size { hero.hp[i] = hero.hp[i].max(1); }
     }
     play_music(VICTORY_SONG);
-    rejoice();
     close(LEFT, PANEL_Y, 32, 8);
     open_box();
     write("Victory! ");

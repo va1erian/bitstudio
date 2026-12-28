@@ -14,6 +14,7 @@ has a receipt for each of their fires.
 ## Playing it
 
 ```bash
+rivet test examples/emberfall                 # its tests in Rivet, in tests/
 rivet run examples/emberfall                  # in a window of the PC
 rivet run examples/emberfall --target md      # the Mega Drive's program, in an emulator
 rivet run examples/emberfall --target snes    # the Super Nintendo's

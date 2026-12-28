@@ -6,18 +6,18 @@ use rivet_assets::Map;
 use rivet_mir::assets::Assets;
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
-use rivet_mir::{CmpOp, Expr, Func, FuncId, Kind, LocalId, Program, Stmt, TableId, Ty};
+use rivet_mir::testing::Tests;
+use rivet_mir::{Func, FuncId, Kind, Program, TableId, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::constants::{prelude_constants, sampled_constants};
-use crate::context::{Context, Pools, START, Symbol};
+use crate::context::{Context, Pools, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::letter_use::LetterUse;
 use crate::limits;
 use crate::maps::BLOCK_CELLS;
-use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
 use crate::texts::Texts;
@@ -25,7 +25,7 @@ use crate::trees::Trees;
 use crate::types::Type;
 use crate::{
     Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
-    space, things,
+    space, testing, things, turns,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -43,21 +43,34 @@ pub fn table_entries(project: Kind, bytes: u32) -> usize {
     }
 }
 
+/// What a compile makes beside the program, where it is wanted.
+#[derive(Default)]
+pub struct Extras<'t> {
+    /// For a debugger.
+    pub table: Option<&'t mut DebugInfo>,
+    /// For a program with tests.
+    pub tests: Option<&'t mut Tests>,
+}
+
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
 const MAX_FUNCS: usize = 8192;
 
-/// Lowers a program; with `table`, one for a debugger, whose table is filled in.
+/// Lowers a program; with `extras`, one for a debugger or with tests, and fills those in.
 pub fn lower(
     trees: &Trees,
     sources: &[Source],
     files: &dyn Files,
     options: &Options,
     problems: &mut Vec<Diagnostic>,
-    table: Option<&mut DebugInfo>,
+    extras: Extras<'_>,
 ) -> Program {
+    let (table, tests) = (extras.table, extras.tests);
+    let first_test = trees.first_test;
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
     let levels = things::read(trees, files);
     let mut cx = context(options, problems);
+    cx.testing = tests.is_some().then(|| testing::Testing::new(first_test));
+    testing::items(&mut cx, trees);
     collect::types(&mut cx, trees);
     let mut graphics = match options.target.kind() {
         Kind::Flat => assets::load(&mut cx, trees, files, options, LetterUse::of(sources)),
@@ -75,9 +88,9 @@ pub fn lower(
         mut records,
     } = lowered;
     let step = FuncId(funcs.len() as u16);
-    funcs.push(frame(&cx, trees));
+    funcs.push(turns::frame(&cx, trees));
     funcs.push(things::maker(&cx));
-    funcs.push(main_loop(&cx, step));
+    funcs.push(turns::main_loop(&cx, step));
     records.extend([None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target.is_console() {
@@ -85,9 +98,16 @@ pub fn lower(
     }
     graphics.assets.score = std::mem::take(&mut cx.score);
     let entry = FuncId((funcs.len() - 1) as u16);
+    let thread = tests
+        .is_some()
+        .then(|| testing::Thread::new(&cx, &mut funcs, step));
     check(&mut cx, &funcs, trees, step);
+    let roots = thread.map_or_else(Vec::new, |thread| {
+        thread.add(&mut funcs, trees, 1 + first_test)
+    });
+    records.resize_with(funcs.len(), || None);
     let at_blank = options.target.calls_at_blanks();
-    let at_blank = at_blank.then(|| prelude(&cx, "__sound_until"));
+    let at_blank = at_blank.then(|| turns::prelude(&cx, "__sound_until"));
     let mut program = Program {
         target: options.target,
         title: options.title.clone(),
@@ -104,7 +124,10 @@ pub fn lower(
         },
     };
     inline::forwarders(&mut program);
-    let numbers = prune::unused(&mut program);
+    let numbers = prune::unused(&mut program, &roots);
+    if let Some(tests) = tests {
+        *tests = testing::assemble(&cx, trees, sources, &lines, &roots, &numbers);
+    }
     match table {
         // A debugger wants each variable to keep a place of its own.
         Some(table) => *table = debug::assemble(&cx, trees, records, &numbers),
@@ -157,6 +180,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         problems,
         evaluating: 0,
         literals: HashMap::new(),
+        testing: None,
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
     // has two sides), silence, which is read like a track, no gradient, and a
@@ -201,102 +225,6 @@ pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn File
             SoundItem::Music(group) => sound::music(cx, group),
             SoundItem::Instrument(_) => {}
         }
-    }
-}
-
-/// The numbers of the functions `wanted` chooses, in source order.
-fn chosen(trees: &[File], wanted: fn(&Item) -> bool) -> Vec<Stmt> {
-    let items = trees
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter(|item| collect::is_function(item));
-    items
-        .enumerate()
-        .filter(|(_, item)| wanted(item))
-        .map(|(index, _)| Stmt::Call(None, FuncId(index as u16), Vec::new()))
-        .collect()
-}
-
-/// A new frame, the systems, and the drawing.
-fn frame(cx: &Context<'_>, trees: &[File]) -> Func {
-    let call = |name| Stmt::Call(None, prelude(cx, name), Vec::new());
-    let mut body = vec![call("__frame")];
-    body.extend(chosen(trees, |item| matches!(item, Item::System(..))));
-    body.push(call("__draw"));
-    plain(collect::STEP, Vec::new(), body)
-}
-
-/// The bodies of `on start`, then forever: a frame, and the scripts that wait.
-fn main_loop(cx: &Context<'_>, step: FuncId) -> Func {
-    let mut body = match cx.symbol(START) {
-        Some(start @ Symbol::Event(_)) => calls(cx, start),
-        _ => unreachable!("the prelude declares {START}"),
-    };
-    let scripts: Vec<Vec<Stmt>> = cx.scripts.iter().map(|&s| calls(cx, s)).collect();
-    let mut frame = vec![Stmt::Call(None, step, Vec::new())];
-    let mut locals = Vec::new();
-    if !scripts.is_empty() {
-        locals.push(Ty::U16);
-        frame.extend(run_scripts(cx, scripts, LocalId(0)));
-    }
-    body.push(Stmt::Loop {
-        cond: None,
-        body: frame,
-        step: Vec::new(),
-    });
-    plain("main", locals, body)
-}
-
-/// Runs the scripts that wait, one after the other.
-fn run_scripts(cx: &Context<'_>, scripts: Vec<Vec<Stmt>>, chosen: LocalId) -> [Stmt; 2] {
-    let global = |name: &str| match cx.symbol(name) {
-        Some(Symbol::Global(_, Parts::One(id), None)) => id,
-        _ => unreachable!("the prelude declares {name}"),
-    };
-    let is = |op, what: Expr, value: usize| {
-        let value = Expr::Const(value as i32, Ty::U16);
-        Expr::Compare(op, Ty::U16, what.into(), value.into())
-    };
-    let next = prelude(cx, "__next_script");
-    let mut body = vec![Stmt::Call(Some(chosen), next, Vec::new())];
-    body.extend(scripts.into_iter().enumerate().map(|(index, call)| {
-        let this = is(CmpOp::Eq, Expr::Local(chosen), index + 1);
-        Stmt::If(this, call, Vec::new())
-    }));
-    let all = Stmt::Loop {
-        cond: Some(is(CmpOp::Ne, Expr::Global(global("__waiting")), 0)),
-        body,
-        step: Vec::new(),
-    };
-    let done = Stmt::SetGlobal(global("__scripted"), Expr::Const(0, Ty::U8));
-    [all, done]
-}
-
-/// The calls that running a function or an event comes to.
-fn calls(cx: &Context<'_>, symbol: Symbol) -> Vec<Stmt> {
-    let call = |id: FuncId| Stmt::Call(None, id, Vec::new());
-    match symbol {
-        Symbol::Function(id) => vec![call(cx.functions[id].id)],
-        Symbol::Event(id) => cx.events[id].handlers.iter().copied().map(call).collect(),
-        _ => unreachable!("a script is a function or an event"),
-    }
-}
-
-/// The number of a function of the prelude.
-fn prelude(cx: &Context<'_>, name: &str) -> FuncId {
-    match cx.symbol(name) {
-        Some(Symbol::Function(id)) => cx.functions[id].id,
-        _ => unreachable!("the prelude declares {name}"),
-    }
-}
-
-fn plain(name: &str, locals: Vec<Ty>, body: Vec<Stmt>) -> Func {
-    Func {
-        name: name.into(),
-        params: 0,
-        locals,
-        ret: None,
-        body,
     }
 }
 
@@ -366,7 +294,7 @@ fn explain(funcs: &[Func], cycle: &[FuncId], step: FuncId) -> (FuncId, String, &
 fn span_of(item: &Item) -> Span {
     match item {
         Item::Function(function) => function.name.span,
-        Item::System(name, ..) | Item::Handler(name, ..) => name.span,
+        Item::System(name, ..) | Item::Handler(name, ..) | Item::Test(name, _) => name.span,
         _ => Span::default(),
     }
 }

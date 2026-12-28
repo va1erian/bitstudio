@@ -1,0 +1,6 @@
+// How the tests begin: with a position, and pieces that are worth what they are worth.
+fn begin_with(position: text) {
+    make_lines();
+    value_pieces(0);
+    set_up(position);
+}

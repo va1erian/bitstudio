@@ -169,6 +169,17 @@ pub enum HalOp {
     /// `Voice` says: 256 for all of it, as at first, down to 0. It holds for what sounds and
     /// what comes, until it is told anew.
     Sides,
+    /// `(pad U16, pad2 U16)`: a turn begins or is awaited, in a program with tests only.
+    /// The game and its test take turns: whichever says this waits until the other does.
+    /// The test says which buttons are held in the turn that it waits for; from the game,
+    /// both are 0. This and all below is only on the PC, in what [`testing`](crate::testing)
+    /// describes.
+    TestTurn,
+    /// `(value I32)`: a value that the next `TestFail` shows, in the order of its sides.
+    TestValue,
+    /// `(check U16)`: ends the test, as one of its [`Check`](crate::testing::Check)s does
+    /// not hold.
+    TestFail,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -245,6 +256,9 @@ impl HalOp {
             HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
             HalOp::Sides => &[Ty::U8, Ty::U16, Ty::U16],
+            HalOp::TestTurn => &[Ty::U16, Ty::U16],
+            HalOp::TestValue => &[Ty::I32],
+            HalOp::TestFail => &[Ty::U16],
         }
     }
 
@@ -269,6 +283,7 @@ impl HalOp {
             HalOp::Voice => !target.plays_scores(),
             HalOp::Effect | HalOp::Song | HalOp::Volume => target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),
+            HalOp::TestTurn | HalOp::TestValue | HalOp::TestFail => !target.is_console(),
             _ => flat,
         }
     }

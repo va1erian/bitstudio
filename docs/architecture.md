@@ -542,6 +542,29 @@ is run or exported otherwise is the same with and without a debugger.
   a debugged game are two `Engine`s in it. A command to a debugged game interrupts a
   frame that runs long.
 
+## Tests
+
+`rivet test` runs tests that are written in Rivet, on the PC. A build with tests is one of
+its own: `rivet_compiler::compile` never hears of the folder `tests`, so nothing of it can
+be in a game.
+
+- **Two threads.** A test runs beside the game, on the same variables, and one waits while
+  the other runs. As every local has a fixed address, no function can be in both: the
+  test has a copy of each that it calls (`rivet-compiler/src/testing.rs`), and
+  pruning removes the rest. The copies differ only in how they wait. `__turn`, a frame of
+  the game, begins with the operation `TestTurn`, at which the machine changes to the test; in the
+  copies it marks that a script runs, and changes back.
+- **The words of tests** are functions of the prelude (`prelude/testing.rv`), which only programs with
+  tests have. `expect` is a condition, and in its failing branch `TestValue` for each
+  number that the message shows, then `TestFail`. What was written, and the types of both
+  sides, are beside the program in `rivet_mir::testing::Tests`. Only the PC's test runner knows these
+  three operations.
+- **The runner** (`rivet_pc::debug::TestImage`) swaps the program counter and the call stack
+  of the two threads. Every test has a `PcMachine` of its own on one shared `Image`, so they run on all
+  cores at once. Frames are neither drawn nor heard.
+
+`crates/rivet-project/tests/testing` tests all of this, and runs the tests of the examples.
+
 ## The IDE
 
 `bitstudio` is one xui app: `ui::Studio` holds the widgets and takes every

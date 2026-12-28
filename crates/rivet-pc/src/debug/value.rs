@@ -8,7 +8,7 @@ use super::view::{NO_ENTITY, Place, View, heads};
 
 /// The most elements of an array that are listed. The others can be asked for
 /// by their index.
-const MAX_ELEMENTS: u32 = 256;
+pub(super) const MAX_ELEMENTS: u32 = 256;
 
 /// A value of a stopped program, with what is inside it.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -2643,6 +2643,7 @@ dependencies = [
  "rivet-compiler",
  "rivet-machine",
  "rivet-mir",
+ "rivet-pc",
  "rivet-project",
  "rivet-sample",
  "winresource",
