@@ -20,7 +20,7 @@ struct Bow { aside: fix = 0.0, speed: fix = 0.0 }
 let mut bow = Bow {};
 
 system show if shows_level() {
-    if game.mode == Mode::Play || game.mode == Mode::Saved {
+    if game.mode != Mode::Fallen && game.mode != Mode::Between {
         show_counter();
         if pair.on {
             show_pair();
@@ -40,7 +40,12 @@ system show if shows_level() {
     hum();
 }
 
-fn shows_level() -> bool { game.mode != Mode::Title && game.mode != Mode::Rooms }
+fn shows_level() -> bool {
+    match game.mode {
+        Mode::Play | Mode::Paused | Mode::Fallen | Mode::Between | Mode::Saved => true,
+        _ => false,
+    }
+}
 
 // The robot swings from the top of the title.
 system show_title if game.mode == Mode::Title {

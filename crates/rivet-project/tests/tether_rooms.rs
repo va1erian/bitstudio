@@ -2,6 +2,8 @@
 
 #[path = "tether/seen.rs"]
 mod seen;
+#[path = "tether/words.rs"]
+mod words;
 
 use std::ops::Range;
 use std::path::Path;
@@ -9,7 +11,8 @@ use std::path::Path;
 use rivet_machine::script::Script;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
-use seen::{letters, wait_for};
+use seen::wait_for;
+use words::letters;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tether");
 /// Buttons for each room, in the order of `ROOMS` in `src/rooms.rv`. The first frame is the

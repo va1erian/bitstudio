@@ -3,7 +3,7 @@
 // A level is wide, with 16 rows and up to 128 columns, or tall, with up to 64 rows and 32
 // columns.
 struct Level {
-    map: map = LEVEL,
+    map: map = SECTIONS[0],
     // In pixels.
     wide: i16 = 0,
     high: i16 = 0,

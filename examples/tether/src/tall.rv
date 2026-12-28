@@ -72,8 +72,9 @@ fn draw_row(y: i16) {
 fn replace_row(y: i16) {
     let old_y = held[y & 31];
     held[y & 31] = y;
-    let written = old_y == view.words || old_y == view.words + 2;
-    if written || old_y < 0 || old_y >= level.high >> 3 {
+    let covered = written[y & 31] != NO_WORDS;
+    written[y & 31] = NO_WORDS;
+    if covered || old_y < 0 || old_y >= level.high >> 3 {
         draw_row(y);
         return;
     }

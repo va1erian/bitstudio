@@ -1,0 +1,129 @@
+// The levels of the game: their sections, names and pars, and the way through one, from its
+// first section to the board with the time.
+
+let LEVELS: u8 = 3;
+let MAP_1A = map("maps/dusk/1a.map");
+let MAP_1B = map("maps/dusk/1b.map");
+let MAP_1C = map("maps/dusk/1c.map");
+let MAP_2A = map("maps/dusk/2a.map");
+let MAP_2B = map("maps/dusk/2b.map");
+let MAP_2C = map("maps/dusk/2c.map");
+let MAP_3A = map("maps/dusk/3a.map");
+let MAP_3B = map("maps/dusk/3b.map");
+let MAP_3C = map("maps/dusk/3c.map");
+let SECTIONS: [map; 9] = [MAP_1A, MAP_1B, MAP_1C, MAP_2A, MAP_2B, MAP_2C, MAP_3A, MAP_3B, MAP_3C];
+// The first section of each level, and behind the last one how many there are.
+let FIRST: [u8; 4] = [0, 3, 6, 9];
+let LEVEL_NAMES: [text; 3] = ["1-1 ROOFTOPS", "1-2 THE CRANES", "1-3 THE MACHINE"];
+// What Hitch has to say when one is done. At most 30 letters, as a Super Nintendo shows 32.
+let LEVEL_WORDS: [text; 3] = ["HITCH: NOBODY WOKE UP. GOOD.", "HITCH: I PARKED THOSE WELL.", ""];
+// The time of somebody who knows a level well, in frames.
+let PARS: [i32; 3] = [6000, 6000, 6000];
+
+// The level one is in, and its section, counted through the whole game.
+struct Trip { level: u8 = 0, section: u8 = 0 }
+let mut trip = Trip {};
+
+fn begin_level() {
+    say(SAVED_CELL);
+    dim();
+    screen.stage(IN_CITY);
+    show_city();
+    view.sheet = LAND;
+    trip.section = FIRST[trip.level];
+    begin_count();
+    open_section();
+    play_music(MARCH);
+}
+
+// The screen is dark when this begins.
+fn open_section() {
+    read_level(SECTIONS[trip.section]);
+    open_level();
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+// The robot is at the way out.
+fn leave_section() {
+    if game.mode != Mode::Play { return; }
+    enter(Mode::Between);
+    run(if trip.section + 1 < FIRST[trip.level + 1] { next_section } else { end_level });
+}
+
+fn next_section() {
+    say(LIT);
+    dim();
+    trip.section += 1;
+    open_section();
+}
+
+fn end_level() {
+    say(SAVED_CELL);
+    show_board();
+    dim();
+    open_map();
+}
+
+// Without having done it.
+fn leave_level() {
+    dim();
+    trip.level = trip.level.min(kept.done);
+    show_map_of(trip.level);
+}
+
+// The time, before the city. It is kept in the dark, as a console stands still for that.
+fn show_board() {
+    dim();
+    things.clear();
+    enter(Mode::Board);
+    log(game.clock);
+    let new = keep_level();
+    clear_front();
+    let x = screen.width / 16 - 14;
+    front.text(x, 6, LEVEL_NAMES[trip.level]);
+    front.text(x, 9, "TIME");
+    write_time(x + 8, 9, game.clock);
+    front.text(x, 11, "PAR");
+    write_time(x + 8, 11, PARS[trip.level]);
+    front.text(x, 13, "CELLS");
+    front.number(x + 8, 13, game.cells as i32, 2);
+    front.text(x + 10, 13, "/");
+    front.number(x + 11, 13, count_cells(trip.level), 2);
+    if game.clock <= PARS[trip.level] {
+        front.text(x + 17, 9, "UNDER PAR");
+    } else if new {
+        front.text(x + 17, 9, "YOUR BEST");
+    }
+    front.text(x, 17, LEVEL_WORDS[trip.level]);
+    show_picture();
+    wait(20);
+    await_button();
+}
+
+fn await_button() {
+    while !pad.pressed.start && !pad.pressed.a { wait(1); }
+}
+
+fn clear_front() {
+    front.clear();
+    front.scroll(0, 0);
+}
+
+// How many a level has in all of its sections.
+fn count_cells(which: u8) -> i32 {
+    let mut count: i32 = 0;
+    for i in FIRST[which]..FIRST[which + 1] { count += things.count(SECTIONS[i], cell) as i32; }
+    count
+}
+
+// Minutes, seconds and tenths, in seven letters.
+fn write_time(x: i16, y: i16, frames: i32) {
+    let tenths = frames.min(35999) / 6;
+    front.number(x, y, tenths / 600, 1);
+    front.text(x + 1, y, ":");
+    front.number(x + 2, y, tenths / 10 % 60, 2);
+    front.text(x + 4, y, ".");
+    front.number(x + 5, y, tenths % 10, 1);
+}

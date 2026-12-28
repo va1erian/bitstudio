@@ -1,0 +1,121 @@
+// The pictures between worlds. Start ends any of them.
+
+// The machine in the picture of the city: the column in its middle, and where its eye is, in
+// tiles, which is 4 wide and high. Below the picture are the eye as it looks up, and as it is
+// when it is out.
+let MACHINE_X: i16 = 216;
+let EYE_X: i16 = 25;
+let EYE_Y: i16 = 9;
+let EYES: i16 = 32 * 64;
+
+// The names of those who made it. The third one never gets there.
+let CREDITS: [text; 6] = ["THE ROBOT", "BOB", "THE VOICE", "HITCH", "THE MOON", ""];
+// From name to name, in rows of tiles.
+let NAME_GAP: i16 = 8;
+// How far the moon goes aside when something pulls at it.
+let JERKS: [i16; 12] = [3, 9, 14, 11, 4, -3, -6, -4, 1, 5, 4, 2];
+
+let HALYARD: [text; 6] = [
+    "THIS IS DIRECTOR HALYARD.", "WITH ITS LAST BLOW THAT THING", "HAS TRIPPED THREE WINCHES.",
+    "THE MOON IS LOOSE. SOMEBODY", "HAS TO TIE IT DOWN AGAIN.", "",
+];
+let HITCH: [text; 6] = ["WELL.", "", "WE DO KNOW SOMEBODY", "WITH A HOOK.", "", ""];
+
+// Whether somebody pressed Start, and does not want to see the rest.
+let mut skipped: bool = false;
+
+// Waits, unless the scene is over.
+fn rest(frames: u16) {
+    for i in 0..frames {
+        if skipped { return; }
+        wait(1);
+        if pad.pressed.start { skipped = true; }
+    }
+}
+
+// The world is saved, and names go by over the city. Then the moon jerks.
+fn false_ending() {
+    dim();
+    things.clear();
+    enter(Mode::Scene);
+    skipped = false;
+    clear_front();
+    view.x = 0;
+    view.y = 0;
+    back.scroll(MACHINE_X - screen.width / 2, city_row());
+    show_picture();
+    rest(50);
+    roll_names();
+    stop_music();
+    jerk_moon();
+    rest(50);
+    put_eye(0);
+    rest(110);
+    put_eye(4);
+    say(CREAK);
+    rest(70);
+    clear_front();
+    tell(HALYARD[0], HALYARD[1], HALYARD[2], HALYARD[3], HALYARD[4]);
+    tell(HITCH[0], HITCH[1], HITCH[2], HITCH[3], HITCH[4]);
+    jerk = 0;
+}
+
+// Upwards, until the third is in the middle of the picture. Each is written when its row is
+// free again.
+fn roll_names() {
+    let mut next: i16 = 0;
+    for i in 0..(2 * NAME_GAP + 17) * 8 {
+        if i == next * NAME_GAP * 8 && next < 3 {
+            let row = (next * NAME_GAP + 29) & 31;
+            front.fill(0, row, 40, 3, blank);
+            write_middle(row, CREDITS[next * 2]);
+            write_middle(row + 2 & 31, CREDITS[next * 2 + 1]);
+            next += 1;
+        }
+        if skipped { return; }
+        front.scroll(0, i);
+        rest(2);
+    }
+}
+
+fn jerk_moon() {
+    if skipped { return; }
+    say(TWANGS);
+    for i in 0..JERKS.len() {
+        jerk = JERKS[i];
+        rest(3);
+    }
+}
+
+// The last thing that the machine does is look up.
+fn put_eye(which: i16) {
+    for y in 0..4 {
+        for x in 0..4 { back.put(EYE_X + x, EYE_Y + y, CITY.at(EYES + y * 64 + which + x)); }
+    }
+}
+
+// Five lines, letter by letter.
+fn tell(one: text, two: text, three: text, four: text, five: text) {
+    type_line(8, one);
+    type_line(10, two);
+    type_line(12, three);
+    type_line(14, four);
+    type_line(16, five);
+    rest(150);
+    clear_front();
+    rest(30);
+}
+
+fn type_line(y: i16, words: text) {
+    let x = screen.width / 16 - 15;
+    for i in 0..words.len() as i16 {
+        if skipped { return; }
+        front.put(x + i, y, letter(words.at(i)));
+        if i & 3 == 0 { say(LETTER); }
+        rest(2);
+    }
+}
+
+fn write_middle(y: i16, words: text) {
+    front.text((screen.width >> 4) - (words.len() as i16 >> 1), y, words);
+}
