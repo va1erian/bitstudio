@@ -1,8 +1,8 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: milestones 0 to 3b are done: one can make a game to walk around in, for the PC and the PlayStation, as
-[the guide](guide/first-3d-game.md) and [the language reference](language.md#3d-projects) describe. Next are
-levels. What was tried is marked *measured*; what
+Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
+for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
+[the language reference](language.md#3d-projects) describe. Next is the mesh editor. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -264,7 +264,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **4c. Rooms and pictures** | `space.open` at a place, turned by quarters and mirrored, two at once, with their floors and walls; meshes of a level that a game switches on and off; walls up to 6 units away; flat pictures over the scene (`screen.draw`); larger tables for levels | **Done:** `rivet-project/tests/conformance/rooms.rs` walks through two rooms of one level on both machines, one of them mirrored, with a door that falls shut and pictures over them. [What it costs](#what-emberfall-undergrounds-asks-for) |
 | **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, as the trial said so | **Done:** in `rivet-project/tests/conformance/lamps.rs` a lantern lights a room as one walks, on both machines. [The trial's cycles](#what-emberfall-undergrounds-asks-for) |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | **Done:** in [`examples/keeper`](../examples/keeper) somebody in eleven parts walks and lights lamps, played by a test on both machines. `rivet-project/tests/conformance/figures.rs` and `smooth.rs` compare them. [What it costs](#what-emberfall-undergrounds-asks-for) |
-| **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
+| **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip, sixteen at once; sounds in space and songs in layers; the memory card | **Done:** the sound editor plays 3D projects on both machines. `rivet-project/tests/space_sounds.rs` hears that they sound alike, and `space_saves.rs` continues after a reset, a power cut and another game's files. [What it costs](#what-emberfall-undergrounds-asks-for) |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
@@ -282,7 +282,7 @@ of another size than their mesh with 8. Faster fog has no place yet: a foggy fac
 ## What Emberfall Undergrounds asks for
 
 [Its design](https://github.com/va1erian/bitstudio/blob/9930909/docs/undergrounds/engine.md) compares the game with the engine and asks
-for eighteen things. These are the answers for those that touch the order of work:
+for twenty things. These are the answers for those that touch the order of work:
 
 | Its number | Fits into | Why there |
 |---|---|---|
@@ -293,6 +293,8 @@ for eighteen things. These are the answers for those that touch the order of wor
 | 4. Flat pictures on the screen | **4c, done** | `screen.draw`. It needed nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
 | 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
 | 2. Lamps | **4d, done** | `space.lamp`, up to four. The trial says that they cost less than the design feared. See below |
+| 19. Sounds that have a place | **6, done** | `space.play` and `space.play_from`: side and loudness follow the camera while a sound plays |
+| 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 
@@ -392,6 +394,20 @@ has textured faces in one colour, each face with four corners takes 13 words ins
 
 **What the list says about the game.** Its fullest room takes 99.8% of the list by its own count. The list can be made longer,
 at 8 bytes for each word, as there are two of them: half as long again costs 64 KiB of memory. The budget comes first, to see whether that is needed.
+
+**Sounds and saves, milestone 6.** In a 3D project there are sixteen voices, eight for a song and eight for effects. What they
+take of the processor on the PlayStation (*measured*, as the most work that still fits into each 60th of a second):
+
+| | |
+|---|---|
+| A song with eight tracks | 1.0% |
+| Eight effects | 0.7% |
+| Eight effects that follow somebody | 3.2% |
+| The song and those eight | 4.1% |
+
+A game that saves keeps 8 KiB in memory for it, and has one block of the card with three slots of 1272 bytes. To save
+200 bytes takes one frame, and a full slot 3 to 7. The recordings of a program share 512 KiB. They get shorter if they do not
+fit, and are part of the program too, which has the 2 MiB for everything.
 
 ## Textures that bend less
 

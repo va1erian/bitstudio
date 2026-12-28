@@ -1,4 +1,4 @@
-//! Every song and effect of the examples on every machine.
+//! Every song and effect of the examples on every machine that they are for.
 
 mod measure;
 
@@ -15,7 +15,8 @@ fn example(name: &str) -> (Vec<Source>, Book) {
     let root = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let sources = project.sources(&Unsaved::new()).expect("sources");
-    let book = Book::read(Kind::Flat, &sources, &project.files(&Unsaved::new()));
+    let kind = project.manifest.targets.kind();
+    let book = Book::read(kind, &sources, &project.files(&Unsaved::new()));
     (sources, book)
 }
 
@@ -34,11 +35,11 @@ fn starts(book: &Book, piece: &Piece) -> Vec<f64> {
     });
     for _ in 0..first.min().unwrap_or(0) + 40 {
         machines.step(None);
-        for (place, target) in Target::FLAT.into_iter().enumerate() {
+        for (place, target) in machines.targets().iter().enumerate() {
             heard
                 .entry(place)
                 .or_default()
-                .extend(machines.sound(target));
+                .extend(machines.sound(*target));
         }
     }
     let start = |samples: &Vec<[f32; 2]>| {

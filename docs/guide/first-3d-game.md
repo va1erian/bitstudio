@@ -180,5 +180,7 @@ beside it, and name it as the gem does. Some hundred faces are a lot. For textur
 
 ## What next
 
-The Yard at Dusk, in `examples/yard` of BitStudio's repository, makes a whole game of this: the fog closes in, and lights that drift through it are after you. The reference for
+The Yard at Dusk, in `examples/yard` of BitStudio's repository, makes a whole game of this: the fog closes in, and lights that drift through it are after you. The Keeper's Round, in `examples/keeper`,
+has a figure that walks, [sounds that have a place](../language.md#sounds-in-space), a song that grows, and lamps that still
+burn the next time. The reference for
 all of it is [3D projects](../language.md#3d-projects).
