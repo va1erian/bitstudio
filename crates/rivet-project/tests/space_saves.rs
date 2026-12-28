@@ -219,13 +219,9 @@ fn other_games_keep_their_files() {
 
 #[test]
 fn a_full_card_and_one_that_is_not_formatted_take_nothing() {
-    let mut full = new_card();
-    for block in 1..16 {
-        full = with_state(&full, block, 0x51);
-    }
     let code =
         "on start { say(save.found(0, 7)); say(keep(0, 9, 5)); tell(0); say(keep(1, 1, 1)); }";
-    for card in [full, vec![0; full_size()], vec![0xFF; full_size()]] {
+    for card in [full_card(), vec![0; full_size()], vec![0xFF; full_size()]] {
         assert_eq!(with_card(code, &card, 4), (vec![0, 0, -1, 0], None));
     }
 }
@@ -292,5 +288,26 @@ fn a_changed_byte_gives_the_older_copy() {
             [-1, 11, 5],
             "byte {at} of the copy"
         );
+    }
+}
+
+/// A card with other games' files in all blocks.
+fn full_card() -> Vec<u8> {
+    (1..16).fold(new_card(), |card, block| with_state(&card, block, 0x51))
+}
+
+/// A menu may ask in every frame which slots are used, whatever is on the card.
+#[test]
+fn asking_costs_no_frames_once_a_card_is_known() {
+    let code = "let mut last: u16 = 0;
+        system menu {
+            for slot in 0..3 { if save.found(slot as u8, 7) { screen.text(8, 8, \"USED\"); } }
+            log((screen.ticks - last) as i32);
+            last = screen.ticks;
+        }";
+    for card in [saved_card(), new_card(), full_card()] {
+        let (frames, after) = with_card(code, &card, 40);
+        assert_eq!(frames[20..], [1; 20][..], "{frames:?}");
+        assert_eq!(after, None, "asking changes nothing");
     }
 }

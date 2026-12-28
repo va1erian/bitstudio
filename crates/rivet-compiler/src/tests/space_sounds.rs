@@ -111,6 +111,9 @@ fn an_effect_goes_where_somebody_does_and_stays_when_they_are_gone() {
     let gone = "if now == 4 { who.despawn(); }
         if now == 5 { spawn(Pos { at: vec(0.0, 0.0, 9.0) }); }";
     assert_eq!(sides(&code(gone), 9)[9], [8, 64]);
+    // Somebody who gets their number at once does not take the sound along.
+    let taken = "if now == 4 { who.despawn(); spawn(Pos { at: vec(0.0, 0.0, 9.0) }); }";
+    assert_eq!(sides(&code(taken), 9)[9], [8, 64]);
     let nobody = "on start { space.play_from(HUM, none, 10.0); }";
     assert_eq!(struck(nobody, 3), []);
 }

@@ -52,6 +52,7 @@ fn __despawn(entity: Entity) {
         return;
     }
     let slot = entity as u16;
+    if __HAS_LAYERS { __sound_gone(entity); }
     __mask[slot] = 0;
     __more[slot] = 0;
     if __THINGS { __thing_gone(slot); }

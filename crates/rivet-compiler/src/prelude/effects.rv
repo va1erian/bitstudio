@@ -28,3 +28,6 @@ fn __play(effect: sound) {
     __next_effect = voice;
     __start_voice(voice, effect as u16, false);
 }
+
+// The effects of a 2D project follow nobody who could go.
+fn __sound_gone(who: Entity) {}

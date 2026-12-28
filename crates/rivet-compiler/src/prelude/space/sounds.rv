@@ -65,16 +65,21 @@ fn __place_sounds() {
     for n in 0..__EFFECT_VOICES {
         if __sound_reach[n] != 0.0 && __track[n + __SONG_VOICES] != 0 {
             let who = __sound_of[n];
-            if who.has(Pos) {
-                __sound_at[n] = who[Pos].at;
-            } else {
-                // Somebody else may have their number later.
-                __sound_of[n] = none;
-            }
+            if who.has(Pos) { __sound_at[n] = who[Pos].at; }
             __hear(n);
         }
     }
     __sound_busy = false;
+}
+
+// Leaves the effects of somebody who goes where they are: the next one may get their number.
+fn __sound_gone(who: Entity) {
+    for n in 0..__EFFECT_VOICES {
+        if __sound_of[n] == who {
+            if who.has(Pos) { __sound_at[n] = who[Pos].at; }
+            __sound_of[n] = none;
+        }
+    }
 }
 
 // Tells the hardware how loud an effect is on each side. The far one hears an eighth of

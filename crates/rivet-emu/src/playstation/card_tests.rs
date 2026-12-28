@@ -108,3 +108,32 @@ fn another_card_is_noticed_while_the_game_runs() {
     assert_eq!(number(&mut one, Some(Button::B)), 1);
     assert_eq!(number(&mut one, Some(Button::A)), 9);
 }
+
+/// A card without room is not searched again, until there is another one or it is back.
+#[test]
+fn a_full_card_is_only_that_until_it_is_changed() {
+    let exe = program();
+    let mut one = PlayStation::new(exe.clone()).expect("it loads");
+    let mut two = PlayStation::new(exe).expect("it loads");
+    for console in [&mut one, &mut two] {
+        assert_eq!(number(console, None), -1);
+        assert_eq!(number(console, Some(Button::B)), 1);
+    }
+    // Each block is the first of a file of another game, which has no name.
+    let card = two.take_save().expect("it saved");
+    let mut full = card.clone();
+    for entry in full[128..16 * 128].as_chunks_mut::<128>().0 {
+        entry.fill(0);
+        (entry[0], entry[127]) = (0x51, 0x51);
+    }
+    two.insert_save(&full);
+    swap_cards(&mut one, &mut two);
+    for _ in 0..2 {
+        assert_eq!(number(&mut one, Some(Button::A)), -1);
+        assert_eq!(number(&mut one, Some(Button::B)), 0);
+    }
+    two.insert_save(&card);
+    swap_cards(&mut one, &mut two);
+    assert_eq!(number(&mut one, Some(Button::A)), 9);
+    assert_eq!(number(&mut one, Some(Button::B)), 1);
+}

@@ -26,8 +26,8 @@ CHANGED = 2
 
 section bss
 card_here:  ds 4        ; whether there is a card with the file or with room for it
-card_known: ds 4        ; `NEW` if the card can tell that it is another one
-card_block: ds 4        ; the block of the file
+card_known: ds 4        ; `NEW` if the card was looked at and can tell that it is another one
+card_block: ds 4        ; the block of the file, or 0 if there is no room
 card_file:  ds 4        ; whether the file is there, and not only the room
 card_state: ds SECTORS
 card_sector: ds 128     ; one of the directory
@@ -85,27 +85,25 @@ hal_write_save:
 hal_card:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
-    lw      t1, card_here
     bnez    a0, .write
-    beqz    t1, .look
     lw      t1, card_known
     beqz    t1, .look
     li      t9, READ
     jal     call_card
     sh      zero, SIO_CTRL(t0)
-    bnez    v1, .good               ; the one from before
+    beqz    v1, .look
+    lw      v0, card_here           ; the one from before, which may be full
+    j       .done
 .look:
     jal     look_at_card
     j       .done
 .write:
+    lw      t1, card_here
     beqz    t1, .bad
     jal     write_file
     j       .done
 .bad:
     li      v0, 0
-    j       .done
-.good:
-    li      v0, 1
 .done:
     lw      ra, 0(sp)
     addiu   sp, sp, 4
@@ -166,8 +164,7 @@ look_at_card:
     addiu   s0, s0, 1
     slti    t1, s0, 16
     bnez    t1, .entry
-    beqz    s1, .none
-    move    s0, s1
+    move    s0, s1                  ; 0 without any
     jal     clear_sectors
     li      t1, 0
 .found:
@@ -189,7 +186,7 @@ look_at_card:
     li      t1, NEW
     sw      t1, card_known
 .here:
-    li      v0, 1
+    sltu    v0, zero, s0
     sw      v0, card_here
     j       .done
 .none:
@@ -345,6 +342,7 @@ move_sector:
     addiu   t8, t8, -1
     bnez    t8, .again
     sw      zero, card_here
+    sw      zero, card_known
 .done:
     lw      ra, 0(sp)
     addiu   sp, sp, 4
