@@ -5,10 +5,14 @@ import numpy as np
 from faults import Fault
 from tidy import pieces
 
+# A box with less of a piece than this share of what the fullest box has of it, has only its edge.
+EDGE = 0.25
+
 
 def owners(picture, columns, rows):
     """Which box each pixel belongs to. A piece goes whole to the box that has most of it, so a
-    hat that reaches into the next box is not cut off."""
+    hat that reaches into the next box is not cut off. Figures that touch are one piece with much in
+    several boxes, and are parted where the boxes are."""
     high, wide = picture.shape[:2]
     y, x = np.indices((high, wide))
     box = (y * rows // high) * columns + x * columns // wide
@@ -16,7 +20,9 @@ def owners(picture, columns, rows):
     out = np.full((high, wide), -1)
     for name in range(1, count + 1):
         mine = names == name
-        out[mine] = np.bincount(box[mine]).argmax()
+        share = np.bincount(box[mine])
+        full = share >= share.max() * EDGE
+        out[mine] = np.where(full[box[mine]], box[mine], share.argmax())
     return out
 
 

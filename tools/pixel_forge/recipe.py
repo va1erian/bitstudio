@@ -60,14 +60,18 @@ def hexes(where, values):
     return tuple(tuple(bytes.fromhex(value[1:])) for value in values)
 
 
-def palette(name, values):
-    """A palette that every console can show."""
-    colors = hexes(f"palette {name}", values)
+def fits(where, colors):
+    """Colours that every console can show in one palette."""
     if len(colors) > 15:
-        raise Fault(f"palette {name} has {len(colors)} colours, and a console has room for 15")
+        raise Fault(f"{where} has {len(colors)} colours, and a console has room for 15")
     if len({on_mega_drive(c) for c in colors}) < len(colors):
-        raise Fault(f"palette {name} has colours that are the same on a Mega Drive")
+        raise Fault(f"{where} has colours that are the same on a Mega Drive")
     return colors
+
+
+def palette(name, values):
+    """A palette of a recipe."""
+    return fits(f"palette {name}", hexes(f"palette {name}", values))
 
 
 def field(table, name, kind, default=None):
@@ -139,7 +143,10 @@ def ground(table, common, palettes):
         upper, lower = field(named, "upper", int), field(named, "lower", int)
         if not (0 <= upper < 4 and 0 <= lower < 4):
             raise Fault(f"{wish.name}: a border is between two grounds from 0 to 3")
-        borders.append((upper, lower, hexes(f"{wish.name}: edge", field(named, "edge", list)), flag(named, "rough")))
+        edge = hexes(f"{wish.name}: edge", field(named, "edge", list))
+        # A tile of the border may have all of these, and has one palette.
+        fits(f"the border of {upper} on {lower} in {wish.name}", dict.fromkeys(wish.palettes[upper] + wish.palettes[lower] + edge))
+        borders.append((upper, lower, edge, flag(named, "rough")))
     if len(borders) > 3:
         raise Fault(f"{wish.name}: a sheet has room for three borders")
     return dataclasses.replace(wish, borders=tuple(borders))

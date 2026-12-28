@@ -30,6 +30,10 @@ changed and run again without a key and without paying.
 **Look at the preview.** The checks find a wrong grid, a missing frame and a colour too many. They do not see a
 third arm. If one is there, set `take = 2` on the picture in the recipe and ask with `--paint` again.
 
+**Drawing in a picture.** The tool does not replace a picture that was changed since it made it, unless it is told to with
+`--replace`; that is also needed after a change of the palette. Whoever finishes a picture by hand takes it out of the recipe
+and out of `sources/`, as the tests compare the two.
+
 ## A recipe
 
 [`recipes/emberfall.toml`](recipes/emberfall.toml) has one of each kind.

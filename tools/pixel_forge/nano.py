@@ -9,6 +9,7 @@ Request and answer: https://ai.google.dev/gemini-api/docs/image-generation (Inte
 import base64
 import binascii
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -36,7 +37,12 @@ def key():
     for folder in (ROOT, *ROOT.parents):
         path = folder / ".env"
         if path.is_file():
-            for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                # Windows tools put a mark before the first name, which is no part of it.
+                text = path.read_text(encoding="utf-8-sig")
+            except (OSError, UnicodeDecodeError) as error:
+                raise Fault(f"{path} cannot be read; it has to be UTF-8: {error}") from error
+            for line in text.splitlines():
                 name, _, value = line.partition("=")
                 if name.strip() == KEY and value.strip():
                     return value.strip().strip("\"'")
@@ -99,7 +105,7 @@ def send(body):
             return picture_in(json.load(reply))
     except urllib.error.HTTPError as error:
         raise Fault(f"Google answered {error.code}: {error.read().decode(errors='replace')[:600]}") from error
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         raise Fault(f"no usable answer from Google: {error}") from error
 
 

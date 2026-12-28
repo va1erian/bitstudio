@@ -90,7 +90,22 @@ def made(wish, small):
     return grounds(wish, small) if wish.kind == "ground" else figures(wish, small)
 
 
-def work(path, names, paint):
+def guard(wish, source, target):
+    """Refuses to replace a picture that is not what the tool made: somebody has drawn in it."""
+    if not target.is_file():
+        return
+    if not source.is_file():
+        raise Fault(f"{target} is there already and not from here; give the picture another name")
+    try:
+        ours = np.array_equal(made(wish, opened(source)), opened(target))
+    except Fault:
+        ours = False
+    if not ours:
+        raise Fault(f"{target} is not what the recipe made last: it was drawn in, or the recipe has changed. "
+                    "Add --replace to lose what is there")
+
+
+def work(path, names, paint, replace):
     """Makes the wishes of a recipe, all or those that are named."""
     project, style, wishes = recipe.read(path)
     unknown = [name for name in names if name not in wishes]
@@ -100,16 +115,17 @@ def work(path, names, paint):
         wish = wishes[name]
         source = HERE / "sources" / pathlib.Path(path).stem / f"{name}.png"
         target = project / "gfx" / f"{name}.png"
-        if target.is_file() and not source.is_file():
-            raise Fault(f"{target} is there already and not from here; give the picture another name")
+        if not replace:
+            guard(wish, source, target)
+        if not paint and not source.is_file():
+            raise Fault(f"{name} was never painted: add --paint, which asks Google and costs money")
+        target.parent.mkdir(exist_ok=True)
+        small = painted(wish, style, project) if paint else opened(source)
+        # Only what a sheet can be made of takes the place of what was painted before.
+        done = made(wish, small)
         if paint:
-            small = painted(wish, style, project)
             source.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(small, "RGBA").save(source, optimize=True)
-        elif not source.is_file():
-            raise Fault(f"{name} was never painted: add --paint, which asks Google and costs money")
-        small = opened(source)
-        done = made(wish, small)
         Image.fromarray(done, "RGBA").save(target, optimize=True)
         print(f"{name}: {target.relative_to(nano.ROOT)}, look at {preview.save(wish, small, done)}")
 
@@ -119,11 +135,12 @@ def main():
     parser.add_argument("recipe")
     parser.add_argument("names", nargs="*", help="which pictures; all if none is named")
     parser.add_argument("--paint", action="store_true", help="ask the model, one paid picture for each name")
+    parser.add_argument("--replace", action="store_true", help="also replace pictures that were changed since")
     asked = parser.parse_args()
     if asked.paint and not asked.names:
         parser.error("--paint needs names, as each picture costs money")
     try:
-        work(asked.recipe, asked.names, asked.paint)
+        work(asked.recipe, asked.names, asked.paint, asked.replace)
     except Fault as fault:
         sys.exit(f"error: {fault}")
 

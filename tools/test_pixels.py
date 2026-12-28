@@ -4,10 +4,13 @@
 """
 
 import base64
+import http.client
+import io
 import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -98,6 +101,14 @@ class Frames(unittest.TestCase):
         with self.assertRaises(Fault):
             sheet.cut(np.zeros((32, 24, 4), np.uint8), 1, 1)
 
+    def test_figures_that_touch_are_parted(self):
+        for name in ("heroes", "village_folk"):
+            for row in range(3):
+                with self.subTest(name=name, row=row):
+                    whole = walk(GFX / f"{name}.png", row)
+                    frames = sheet.walked(*sheet.cut(whole, 3, 3), 24, 32)
+                    np.testing.assert_array_equal(sheet.laid(frames, 3), whole)
+
     def test_crumbs_go_and_eyes_stay(self):
         dots = np.zeros((16, 16, 4), np.uint8)
         dots[4:12, 4:12] = (252, 206, 160, 255)
@@ -140,6 +151,69 @@ class Answers(unittest.TestCase):
         self.assertEqual(nano.picture_in(image(base64.b64encode(b"x").decode())), b"x")
 
 
+    def test_a_connection_that_breaks_off_is_a_fault(self):
+        with mock.patch.dict("os.environ", {nano.KEY: "k"}), mock.patch("urllib.request.urlopen") as reply:
+            reply.return_value.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"")
+            with self.assertRaises(Fault):
+                nano.send({})
+
+    def test_a_key_is_read_from_a_file_of_windows(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict("os.environ", {nano.KEY: ""}):
+            root = pathlib.Path(folder)
+            with mock.patch.object(nano, "ROOT", root):
+                (root / ".env").write_text(f"{nano.KEY}=abc", encoding="utf-8-sig")
+                self.assertEqual(nano.key(), "abc")
+                (root / ".env").write_text(f"{nano.KEY}=abc", encoding="utf-16")
+                with self.assertRaises(Fault):
+                    nano.key()
+
+
+class Work(unittest.TestCase):
+    """The whole tool, in a game of its own, with somebody else who paints."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        self.source, self.target = self.root / "sources" / "r" / "tinker.png", self.root / "gfx" / "tinker.png"
+        self.good = opened(TOOLS / "pixel_forge" / "sources" / "emberfall" / "tinker.png")
+        wishes = {"tinker": recipe.read(RECIPE)[2]["tinker"]}
+        for one in (mock.patch.object(make, "HERE", self.root), mock.patch.object(nano, "ROOT", self.root),
+                    mock.patch.object(make.preview, "KEPT", self.root), mock.patch("sys.stdout", io.StringIO()),
+                    mock.patch.object(recipe, "read", lambda path: (self.root, "s", wishes))):
+            one.start()
+            self.addCleanup(one.stop)
+
+    def work(self, painted=None, replace=False):
+        with mock.patch.object(make, "painted", lambda *_: painted):
+            make.work("r.toml", ["tinker"], painted is not None, replace)
+
+    def test_a_game_without_pictures_gets_its_first(self):
+        self.work(self.good)
+        self.assertTrue(self.target.is_file())
+
+    def test_a_bad_take_leaves_the_good_one(self):
+        self.work(self.good)
+        bad = self.good.copy()
+        bad[:32, :24] = 0
+        with self.assertRaises(Fault):
+            self.work(bad)
+        np.testing.assert_array_equal(opened(self.source), self.good)
+
+    def test_what_was_drawn_by_hand_stays(self):
+        self.work(self.good)
+        self.work()
+        drawn = opened(self.target)
+        drawn[16, 12] = (1, 2, 3, 255)
+        Image.fromarray(drawn, "RGBA").save(self.target)
+        for painted in (None, self.good):
+            with self.assertRaises(Fault):
+                self.work(painted)
+        np.testing.assert_array_equal(opened(self.target), drawn)
+        self.work(replace=True)
+        self.assertFalse(np.array_equal(opened(self.target), drawn))
+
+
 class Recipes(unittest.TestCase):
     def test_mistakes_are_faults(self):
         for text in (
@@ -159,6 +233,14 @@ class Recipes(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(Fault):
                 written(text)
         self.assertIn("x", written(LIKE + 'kind = "walk"\nwhat = "w"')[2])
+
+    def test_a_border_has_room_in_one_palette(self):
+        shades = lambda first: [f"#{red:02x}{first}{blue}" for red in (0, 87, 144, 206) for blue in ("00", "90")]
+        text = (f"[palettes]\na = {shades('00')}\nb = {shades('90')}\n" + LIKE + 'kind = "ground"\nwhat = ["1", "2", "3", "4"]\n'
+                'palettes = ["a", "b", "a", "b"]\nborders = [{ upper = %d, lower = 0, edge = ["#000000"] }]')
+        self.assertEqual(len(written(text % 2)[2]["x"].borders), 1)
+        with self.assertRaises(Fault):
+            written(text % 1)
 
     def test_a_damaged_picture_is_a_fault(self):
         with tempfile.TemporaryDirectory() as folder:
