@@ -55,7 +55,7 @@ impl Value {
         }
     }
 
-    fn constant(ty: Type, value: i32) -> Value {
+    pub fn constant(ty: Type, value: i32) -> Value {
         Value::new(ty, Mir::Const(value, ty.mir()))
     }
 
@@ -392,7 +392,10 @@ impl<'c, 'a> Lowerer<'c, 'a> {
 
     /// Lowers an expression that must have the type `wanted`.
     fn typed(&mut self, expr: &'a Expr, wanted: Type) -> Checked<Value> {
-        let value = self.expr(expr, Some(wanted))?;
+        let mut value = self.expr(expr, Some(wanted))?;
+        if wanted == Type::Sheet && value.ty == Type::Tile {
+            value = self.cx.listed(expr, value);
+        }
         self.same(value.ty, wanted, expr.span)?;
         if value.ty == Type::Never {
             // What comes after it is never run, but wants as many parts.

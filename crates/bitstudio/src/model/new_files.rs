@@ -88,6 +88,6 @@ mod tests {
         std::fs::write(root.join("b.level"), "near 5\nput a 0 0 0\n").unwrap();
         assert_eq!(mistake_in_level(&root.join("b.level")), Some(2));
         assert!(picture(root, "b.png", 0, 8).is_err());
-        assert!(map(root, "b.map", 257, 2, "").is_err());
+        assert!(map(root, "b.map", MAX_MAP_WIDTH as u32 + 1, 2, "").is_err());
     }
 }

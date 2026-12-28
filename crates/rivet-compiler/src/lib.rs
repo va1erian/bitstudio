@@ -35,6 +35,7 @@ mod program;
 mod prune;
 mod raster;
 mod recorded;
+mod rows;
 mod saved;
 mod screens;
 pub mod settings;

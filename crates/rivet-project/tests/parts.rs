@@ -183,3 +183,31 @@ fn a_part_is_seen_on_every_machine() {
         assert_eq!(wrong, None, "{}: the first wrong pixel", target.title());
     }
 }
+
+/// Whether the name of a sheet is a cell depends on its picture. An array of sheets and a
+/// function that gets one take both kinds.
+#[test]
+fn sheets_of_every_kind_are_alike_in_arrays_and_functions() {
+    let (mut source, files) = declarations();
+    source += "enum Look { Plain, Painted }
+        let SHEETS: [tiles; Look] = [Plain: PLAIN, Painted: PAINTED];
+        let mut bad: i16 = 0;
+        fn check(sheet: tiles, cell: i16, want: tile) { if sheet.at(cell) != want { bad += 1; } }
+        on start {
+            for cell in 0..16 {
+                check(PLAIN, cell, PLAIN.at(cell));
+                check(PAINTED, cell, PAINTED.at(cell));
+                check(SHEETS[Look::Plain], cell, PLAIN.at(cell));
+                check(SHEETS[Look::Painted], cell, PAINTED.at(cell));
+            }
+            screen.backdrop(if bad == 0 { color(255, 255, 0) } else { color(255, 0, 255) });
+        }";
+    for target in Target::FLAT {
+        let mut machine = machine(&source, &files, target);
+        for _ in 0..30 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        let shown = bright(&*machine, (100, 100));
+        assert_eq!(shown, [true, true, false], "{}", target.title());
+    }
+}
