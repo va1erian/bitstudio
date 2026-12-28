@@ -8,30 +8,77 @@ on:
 permissions:
   contents: read
 
+# A push to a pull request ends the checks of what it replaces. Every commit of main is
+# checked to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
+  # Nobody debugs these programs, and there are more than a hundred to link. A panic still
+  # tells its file and line.
+  CARGO_PROFILE_DEV_DEBUG: 'false'
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
 
+# Only main saves its caches: those of a pull request are of use to no other, and push
+# the shared ones out of the room that a repository has.
 jobs:
   lint:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: python tools/check_file_length.py
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
-  test:
+  crates:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
-      # The art tools write maps that hold what was placed in the editor, and their models
-      # run in Blender only, so what they ask of each other is read from the sources.
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --workspace --exclude rivet-project
+  # The tests of rivet-project play the games on every console, which takes longer than
+  # all others together.
+  games:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+        # By the first letter of the file in crates/rivet-project/tests. Each is what the
+        # other is not, so that no test can be in neither.
+        tests: ['[a-m]*', '[!a-m]*']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test -p rivet-project --lib --test '${{ matrix.tests }}'
+      - run: cargo test -p rivet-project --doc
+  # The art tools write maps that hold what was placed in the editor, and their models
+  # run in Blender only, so what they ask of each other is read from the sources.
+  tools:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
       - run: pip install numpy pillow
       - run: python tools/test_maps.py
       - run: python tools/test_laps.py
       - run: python tools/test_art.py
+  # The check that main requires, for all the tests above. It has to run whatever became
+  # of them, because one that is skipped counts as passed.
+  test:
+    if: always()
+    needs: [crates, games, tools]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
   # release.yml builds for Linux only on the day of a release, and runs no tests.
   linux:
     # The Ubuntu the releases are built on.
@@ -42,9 +89,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libasound2-dev libudev-dev pkg-config
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Clippy rather than check: code that only Linux compiles is linted nowhere else.
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test -p rivet-project
   web:
     # Without a limit a browser that hangs holds the check for six hours.
     timeout-minutes: 15
@@ -52,6 +100,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: python tools/install_web_tools.py
       - run: python tools/build_site.py
       - run: pip install playwright==1.66.1
