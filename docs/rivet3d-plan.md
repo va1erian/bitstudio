@@ -2,7 +2,7 @@
 
 Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. Next is the mesh editor. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. Next are two small ones, [more buttons and a way to make poses](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -265,11 +265,11 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, as the trial said so | **Done:** in `rivet-project/tests/conformance/lamps.rs` a lantern lights a room as one walks, on both machines. [The trial's cycles](#what-emberfall-undergrounds-asks-for) |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | **Done:** in [`examples/keeper`](../examples/keeper) somebody in eleven parts walks and lights lamps, played by a test on both machines. `rivet-project/tests/conformance/figures.rs` and `smooth.rs` compare them. [What it costs](#what-emberfall-undergrounds-asks-for) |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip, sixteen at once; sounds in space and songs in layers; the memory card | **Done:** the sound editor plays 3D projects on both machines. `rivet-project/tests/space_sounds.rs` hears that they sound alike, and `space_saves.rs` continues after a reset, a power cut and another game's files. [What it costs](#what-emberfall-undergrounds-asks-for) |
-| **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
+| **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
 
-The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 5 and 6:
+The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 6, and 7 before 5:
 [why](#what-emberfall-undergrounds-asks-for).
 
 **What milestone 3 left for later.** Flat pictures over the scene came with 4c, more than one light with 4d, and models
@@ -296,12 +296,12 @@ for twenty things. These are the answers for those that touch the order of work:
 | 19. Sounds that have a place | **6, done** | `space.play` and `space.play_from`: side and loudness follow the camera while a sound plays |
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
+| 8. More buttons | **next** | Small. Y, L, R and select of the pad have no names; its second step wants them |
+| 21. A way to make poses | **next** | It needs some 180 movements, and poses are typed today. An export from Blender to `.figure` first, then a preview |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 
-**Milestone 8 can come before 5, and should.** Nothing in it needs the mesh editor: models come from Blender as OBJ files
-since milestone 3. Movements come from nowhere yet, and every game with people in it needs them. The mesh editor even gains, as it
-can then be made for models in parts from the start. The editor for movements is not in 8 any more, so until it exists poses are made in Blender too,
-or written by hand. Milestone 6 needs neither, and can change places with 8 if sounds are wanted first.
+**Milestone 8 came before 5,** as models come from Blender as OBJ files since milestone 3, and movements came from nowhere. **7 comes before 5 too:** the game's third region
+waits for discs, and nothing in it for the mesh editor. What figures still lack, found in a review of 8, is [with the game](undergrounds/engine.md#what-figures-still-lack).
 
 **Figures, in 8.** A [`.figure` file](language.md#figures) names the parts, which hang on each other, and holds the movements as lists
 of poses. What was decided on the way:
