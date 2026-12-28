@@ -9,7 +9,7 @@ has been brought up to date after milestones 8 and 6: levels, rooms, pictures, l
 
 - **The game can be begun today.** Rooms can be [meshes that are drawn in their place](#what-works-already), so fighting and generating need nothing new.
 - **The three things that no game code could replace are there:** light that lies smoothly on models and follows a lantern, models in parts that move, and
-  flat pictures over the scene. Of what the game cannot do without, only [a way to make poses](#what-is-missing) is left.
+  flat pictures over the scene. All that the game cannot do without is there, but for a [preview of figures](#what-is-missing).
 - **One is a warning:** the list of faces is full before the time is. With the previews' figures a room took up to 99.8% of it. With seven figures of 293 faces it takes [77%](#how-many-fit-into-a-room).
 - **Asked of the plan, and agreed:** [movement before the mesh editor](#in-which-order), and rooms that can change, pictures and lamps right after levels.
 
@@ -76,7 +76,7 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 19 | **A sound with a side and a loudness**, that can change while it plays: the Warden's steps | **done**: `space.play_from` | 6 | **A** |
 | 20 | **A song of which one layer can be silenced**, for the Turn | **done**: a `layer` for each track, and `set_layer_volume` | 6 | **B** |
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
-| 21 | **A way to make poses**: from Blender to a `.figure` file, and a preview | poses are typed, in degrees. The game needs [about 180 movements](presentation.md#movement) | next | **A** |
+| 21 | **A way to make poses**: from Blender to a `.figure` file, **done**, and a preview | [Blender writes figures](../guide/figures.md), for [about 180 movements](presentation.md#movement). To see one, run the game | the preview next | **A** |
 | 22 | **A part of a figure that a game swaps, hides or tints**: the tool in the hand, thicker arms | a figure of its own for each case | none | **B** |
 | 10 | **Added and see-through faces**: water, glow, shadows | shadows are now every second pixel. The raster has `Glowing` already, for textures | small | **B** |
 | 11 | **Where a place is on the screen**, for bars and words over somebody | has to be computed in the game | small | **B** |
@@ -90,7 +90,7 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 
 Found when milestone 8 was reviewed, at commit `57775ca`:
 
-- **Joints must not reach into each other.** The reference says to let parts end inside one another. For this game that is wrong: [the numbers](#faces-in-the-right-order).
+- **Joints must not reach into each other**, and the reference says so now: [the numbers](#faces-in-the-right-order).
 - **A figure that lacks a movement plays its first,** and `space.over` never becomes true then (*tried*, on both machines). Twelve foes that share code will meet that and stand still for ever.
   Wanted: a warning, or that it is over at once. Until then a test asks each foe for each movement that shared code names.
 - **The table of turns is full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
@@ -223,7 +223,7 @@ Three quarters of the mistakes were legs and coat. So parts end where the next b
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a
 pixel when faces were saved, so it is not all flicker. The aim for models cleaned by hand is under 3%.
 
-**What follows for the engine:** nothing has to change in how it sorts. But the reference has to say how [joints](#what-figures-still-lack) are made, the guide should say that size matters for sorting, and
+**What follows for the engine:** nothing has to change in how it sorts. The reference says now how [joints](#what-figures-still-lack) are made. The guide should say that size matters for sorting, and
 a check for open edges and crossing faces at the import (13 above) would have saved this whole search.
 
 ## In which order
@@ -237,7 +237,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that were left (8), **done**; a way to make poses (21) | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), **done**; a way to make poses (21), its export **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
@@ -252,7 +252,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | Marks | work today, as functions with `@place(always)` | the generator can be built on them |
 | Lamps | **done**, for up to four | [how they are shared out](production.md#lamps-in-a-room) |
 | The list of faces | can be half as long again, for 64 KiB | not asked for yet. Figures cleaned by hand come first |
-| Movements | **done**, without an editor | Blender cannot write them yet: wish 21 |
+| Movements | **done**, without an editor | [Blender writes them](../guide/figures.md) |
 | 10, 11, 12, 14, 15, 16, 22 | no place in the plan yet | none stops the game |
 | 8 | next | wanted by step 2, for the lantern and the tool; until then `pad.start` can stand in for L |
 | 19, 20 | **done** in 6 | the Warden's steps and the Turn can be built |

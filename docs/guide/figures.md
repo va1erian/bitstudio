@@ -1,0 +1,72 @@
+# Figures from Blender
+
+A [figure](../language.md#figures) is a model in parts that moves. Its file is text, and a short movement is quickly typed. For many of them, pose the
+figure in [Blender](https://www.blender.org) instead and export it: `rivet_figure.py` writes the `.figure` file and the meshes of all parts.
+
+## Setting it up
+
+You need Blender 5. The add-on is one file,
+[`tools/blender/rivet_figure.py`](../../tools/blender/rivet_figure.py), in the folder where BitStudio is.
+
+1. In Blender, open **Edit > Preferences > Add-ons**. In the menu at the top right, choose **Install from Disk** and pick the file.
+2. Set the **Frame Rate** to 15, in the Output properties. **Each frame is a pose**, and 15 in a second look like the games of the time.
+
+## The bones
+
+- **Each bone is a part**, at most 16. Its head is the joint that the part turns about, and it is on the bone that is its parent.
+  `Arm.L` is called `arm_l` in a program.
+- A bone that only helps, such as the goal of an arm that reaches for something, is no part. Turn off **Deform** in its Bone properties. Constraints and
+  inverse kinematics work: what is written is how the bones stand in the end.
+- A bone without a mesh is a place, for what a hand holds.
+- The figure looks along `-Y`, at you in the front view (Numpad 1), and then walks along `z` in the game with a yaw of 0. The origin of
+  the armature is its place, so put that on the floor. A unit in Blender is one in the game.
+
+## The meshes
+
+**Nothing is bent.** Every part is a closed piece of its own, like a limb of a wooden doll. There are two ways to say what is on which bone:
+
+- An object for each part: select it, then the armature in Pose Mode with its bone active, and press **Ctrl P > Bone**.
+- One object with an **Armature** modifier. Each face goes to the bone with the most weight on it. The add-on warns if the corners of a face disagree, as it would
+  tear there.
+
+Other modifiers are applied, so half a figure with a **Mirror** is enough. What is hidden is left out.
+
+- **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
+  it turns.
+- Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the materials, from corners, or from a
+  picture. Save pictures in the folder of the project.
+
+## The movements
+
+**Each action is a movement** with its name: `Fall Down` is `fall_down`. Make them in the Action editor.
+
+- A movement plays **once** and stays at its end. For one that goes round, such as a walk, turn on **Manual Frame Range** and **Cyclic Animation** in the sidebar (N) of the
+  Action editor. The last frame of the range is the first again and is not written, so that nobody halts there.
+- Movements that snap and hold, as clay figures do, have keys with **constant** interpolation (T in the Timeline). A pose that is held is written once. With any other interpolation each frame
+  is a new one.
+- **Give each action a Fake User**, the shield beside its name. Blender forgets actions that nothing uses when it saves.
+- A bone of size 0 is a part that is left out from there on, such as an arm that comes off. Other sizes cannot be written. To squash a whole figure, the game
+  changes its `size`.
+- A figure begins with `stand`, or with another movement that you name in the export.
+
+## Writing it
+
+Select the armature, and choose **File > Export > Rivet Figure**. Save it into the folder of your project, say as `models/hero.figure`. The meshes go into
+`models/hero`, a file for each part. In the game:
+
+```text
+let HERO = figure("models/hero.figure");
+```
+
+Do not change the written files by hand, as the next export writes them again. If you want lines of your own, put them into another figure that takes the movements with
+`moves models/hero.figure`. A figure of bones without any mesh is good for that too: a whole village can walk by it, if its bones have the same names.
+
+Warnings are shown at the bottom of the window, and all of them in the Info editor.
+
+It works without a window too, for many figures at once:
+
+```bash
+blender --background hero.blend --python rivet_figure.py -- mygame/models/hero.figure
+```
+
+`--first idle` at the end names the movement that it begins with.

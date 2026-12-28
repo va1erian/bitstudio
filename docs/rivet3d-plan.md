@@ -2,7 +2,7 @@
 
 Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. Next is a small one, [a way to make poses](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. Next is a [preview of figures](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -297,7 +297,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
 | 8. More buttons | **done** | `pad.y`, `pad.l`, `pad.r` and `pad.select` in 3D projects, in tests and on the web page too |
-| 21. A way to make poses | **next** | It needs some 180 movements, and poses are typed today. An export from Blender to `.figure` first, then a preview |
+| 21. A way to make poses | **half done**, a preview is next | [Blender writes figures](guide/figures.md). See below |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 
 **Milestone 8 came before 5,** as models come from Blender as OBJ files since milestone 3, and movements came from nowhere. **7 comes before 5 too:** the game's third region
@@ -317,6 +317,15 @@ of poses. What was decided on the way:
 - *Smooth light* costs 26 cycles for a point and 60 for a face more, and as much room in the list as a colour for each corner. It is worth it on heads and bodies,
   less on crates.
 - *Of another size* is a model or a whole figure, by each axis from 0.25 to 4: a slime that is squashed, a child, a giant. Light stays as it was.
+
+**Figures from Blender (21).** `tools/blender/rivet_figure.py` is an add-on, and runs without a window too, for many figures at once:
+
+- *A bone is a part and an action is a movement,* which is how people work there anyway. What counts is how the bones stand, so constraints and
+  inverse kinematics need nothing of their own.
+- *A frame is a pose,* and frames that are alike are written once. So keys that hold become the poses of a clay figure, and there is nothing to set but a rate of 15.
+- *Meshes go the way they went,* as OBJ files, one for each part. Two things are put right that an export by hand leaves wrong: a figure looks along `z`, not at
+  the camera, and materials are as bright as Blender shows them.
+- *Tested in Blender:* `tools/test_blender.py` moves an armature with crooked bones, and asks a game whether each part is where Blender has the bone. The CI runs it.
 
 **Rooms, in 4c.** `space.open` shows a level instead of all others, as before, and gives the number of its room; `space.add`
 opens one more, up to eight, mirrored, turned by quarters and at a place.
