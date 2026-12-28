@@ -337,7 +337,7 @@ row_vram:
 ; At the end of a turn: what rt_pad gives in the next one, the buttons held now or
 ; down since the last turn, however shortly. The high byte has those that the last turn
 ; already had and that went down again, which the program could not tell otherwise.
-; The interrupt leaves PRESSES alone while PADS_MINE is set.
+; No interrupt changes PRESSES in a blank that began while PADS_MINE was set.
 take_pads:
     ldx #0
     jsr.w @one
@@ -355,9 +355,18 @@ take_pads:
     stz.w PRESSES,x
     rts
 
-; In the interrupt of a turn that goes on, so that a short press is not missed. The
+; In an interrupt of a turn that goes on, so that a short press is not missed. The
 ; scratch words may be the program's.
+; Mostly nothing has changed, and little time is taken from the program then.
 collect_pads:
+    lda.l $004218
+    cmp.l $7E0000+PADS_RAW
+    bne @changed
+    lda.l $00421A
+    cmp.l $7E0000+PADS_RAW+2
+    bne @changed
+    rts
+@changed:
     phx
     phb
     lda.b T0
@@ -367,12 +376,6 @@ collect_pads:
     pea #$0000
     plb
     plb
-    ; The automatic read begins up to 96 dots into the blank (fullsnes, "SNES
-    ; Controllers Automatic Reading"), and until then $4212 does not say so.
-    ldx #40
-@early:
-    dex
-    bne @early
     jsr.w read_pads
     pla
     sta.b T1
@@ -395,13 +398,19 @@ read_pads:
     rep #$20
     .a16
     lda $4218
-    jsr.w portable_pad
     ldx #0
-    jsr.w note_pad
+    jsr.w @one
     lda $421A
-    jsr.w portable_pad
     ldx #2
+@one:
+    cmp.l $7E0000+PADS_RAW,x
+    beq @same
+    sta.l $7E0000+PADS_RAW,x
+    phx
+    jsr.w portable_pad
+    plx
     jsr.w note_pad
+@same:
     rts
 
 ; The buttons A of the pad at offset X of PADS.
