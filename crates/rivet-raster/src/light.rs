@@ -85,8 +85,23 @@ impl Shine {
     }
 
     /// `NCCS`, or `NCS` and `DCPL`: a colour of a face that looks along `normal`, with
-    /// what lamps add to the light in its corner.
-    pub fn color(&self, normal: [i16; 3], color: [u8; 3], lamps: [i32; 3]) -> [u8; 3] {
+    /// what there is more of light in its corner.
+    pub fn color(&self, normal: [i16; 3], color: [u8; 3], more: [i32; 3]) -> [u8; 3] {
+        let light = self.falls(normal, self.shade);
+        [0, 1, 2].map(|part| {
+            let light = i64::from(light[part]) + i64::from(more[part]);
+            ((i64::from(color[part]) * light) >> 12).min(255) as u8
+        })
+    }
+
+    /// The light on a point that looks along `normal`, without the shade. A face whose
+    /// points have a way to look has none itself, so that the shade falls on it once.
+    pub fn on_point(&self, normal: [i16; 3]) -> [i32; 3] {
+        self.falls(normal, [0; 3])
+    }
+
+    /// `NCS`: the light on what looks along `normal`, with 4096 for 1.
+    fn falls(&self, normal: [i16; 3], shade: [i32; 3]) -> [i32; 3] {
         let looks = |from: [i16; 3]| {
             let along = from.iter().zip(normal);
             let along: i64 = along.map(|(a, b)| i64::from(*a) * i64::from(b)).sum();
@@ -95,9 +110,8 @@ impl Shine {
         let (light, glow) = (looks(self.from), looks(self.glow.0));
         [0, 1, 2].map(|part| {
             let light = i64::from(self.color[part]) * light + i64::from(self.glow.1[part]) * glow;
-            let light = ((i64::from(self.shade[part]) << 12) + light) >> 12;
-            let light = light.clamp(0, 0x7FFF) + i64::from(lamps[part]);
-            ((i64::from(color[part]) * light) >> 12).min(255) as u8
+            let light = ((i64::from(shade[part]) << 12) + light) >> 12;
+            light.clamp(0, 0x7FFF) as i32
         })
     }
 }

@@ -3,7 +3,7 @@
 use std::f64::consts::TAU;
 
 /// What `x`, `y` and `z` add to each of the three, row by row.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Turn([[f64; 3]; 3]);
 
 impl Turn {
@@ -23,6 +23,13 @@ impl Turn {
     pub fn of(&self, point: [f64; 3]) -> [f64; 3] {
         let sum = |row: [f64; 3]| (0..3).map(|axis| row[axis] * point[axis]).sum();
         self.0.map(sum)
+    }
+
+    /// The turn that is this one after `first`.
+    pub fn after(&self, first: &Turn) -> Turn {
+        let column = |axis: usize| self.of(first.0.map(|row| row[axis]));
+        let columns = [0, 1, 2].map(column);
+        Turn([0, 1, 2].map(|row| [0, 1, 2].map(|axis| columns[axis][row])))
     }
 
     /// Where a point was that the turn brought here.

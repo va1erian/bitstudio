@@ -1,0 +1,33 @@
+// ---- Effects of a 2D project ----
+
+// Plays an effect. Two can sound at once; see `__play` for which makes room.
+fn play(effect: sound) {
+    if __PLAYS_SCORES {
+        hal::effect(effect as u16);
+    } else {
+        __sound_busy = true;
+        __play(effect);
+        __sound_busy = false;
+    }
+}
+
+// An effect takes a voice that is free, or else the one with the lowest priority; of
+// two alike, the one that the last effect did not. It is not played if all there is
+// holds an effect above it.
+fn __play(effect: sound) {
+    let notes = __NOTES[effect as u16];
+    let mut voice = __next_effect ^ 1;
+    if __SAMPLES_APART {
+        // The Mega Drive's sixth voice cannot play FM in a program with samples: it is
+        // kept for effects that have nothing else, which `sound.rs` marks.
+        voice = 4 + ((notes >> 8) & 1);
+    } else if __rank(voice ^ 1) < __rank(voice) {
+        voice ^= 1;
+    }
+    if __rank(voice) > (notes >> 9) + 1 { return; }
+    __next_effect = voice;
+    __start_voice(voice, effect as u16, false);
+}
+
+// The effects of a 2D project follow nobody who could go.
+fn __sound_gone(who: Entity) {}

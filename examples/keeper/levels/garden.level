@@ -1,0 +1,37 @@
+# A garden of 32 by 32 units in the evening, with a hedge around it.
+light 0.4 -0.8 0.6 #8088b8 #30344c
+fog 14 34
+backdrop #28304c
+
+mesh ground models/ground.mesh
+mesh hedge models/hedge.mesh
+mesh post models/post.mesh
+mesh bush models/bush.mesh
+
+put ground 0 0 0 behind=3
+put hedge -8 0 15.5
+put hedge 8 0 15.5
+put hedge -8 0 -15.5 yaw=32768
+put hedge 8 0 -15.5 yaw=32768
+put hedge -15.5 0 -8 yaw=16384
+put hedge -15.5 0 8 yaw=16384
+put hedge 15.5 0 -8 yaw=49152
+put hedge 15.5 0 8 yaw=49152
+
+put bush -5 0 4
+put bush -6.4 0 5.2 yaw=9000
+put bush 5.5 0 -4.5 yaw=20000
+put bush 9 0 8 yaw=30000
+put bush -10 0 -9 yaw=40000
+put bush 4 0 10 yaw=52000
+
+put post -3 0 7
+put post 9 0 3
+put post -8 0 -5
+
+# What is on the posts, and in the order of the round.
+thing lamp -3 1.9 7
+thing lamp 9 1.9 3
+thing lamp -8 1.9 -5
+
+thing keeper 0 0 -8

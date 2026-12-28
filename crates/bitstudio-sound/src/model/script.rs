@@ -4,6 +4,8 @@
 
 use rivet_compiler::DEFAULT_INSTRUMENT;
 use rivet_compiler::settings::Field;
+use rivet_machine::Button;
+use rivet_project::Kind as Project;
 
 use super::{Book, Kind, Piece, Recordings, Step, TRACK, Track};
 use crate::text::{Edit, Notes, edited};
@@ -33,6 +35,8 @@ pub fn word(pitch: u8) -> String {
 /// What a preview plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Script {
+    /// The kind of project it is, and so the machines that play it.
+    pub project: Project,
     /// The program's sound file.
     pub sounds: String,
     /// Its code. The backdrop turns green as soon as it listens.
@@ -68,7 +72,8 @@ impl Voice {
     /// The instrument of a track, played as the track does.
     pub fn of(track: &Track) -> Voice {
         let written = |(field, value): (&Field, &super::Value)| {
-            let own = value.origin != super::Origin::Default && field.name != "speed";
+            let own =
+                value.origin != super::Origin::Default && !matches!(field.name, "speed" | "layer");
             own.then_some((field.name, value.number))
         };
         let instrument = track.instrument.as_deref();
@@ -116,6 +121,7 @@ impl Book {
         // Edits of a declaration that parses, which one with a mistake may not.
         let text = edited(&piece.text, &edits).unwrap_or_else(|| piece.text.clone());
         Script {
+            project: self.project,
             sounds: format!("{}{text}\n", self.instrument_texts()),
             code: format!(
                 "{LISTEN}system listen {{ if pad.pressed.start {{ {play}({}); }} }}\n",
@@ -147,8 +153,15 @@ impl Book {
         };
         let songs: String = (0..KEYS).map(key).collect();
         let names: Vec<String> = (0..KEYS).map(|key| format!("KEY{key}")).collect();
-        let bits: Vec<String> = KEY_BITS.iter().enumerate().map(bit).collect();
+        let buttons = key_buttons(self.project).iter();
+        let buttons: String = buttons
+            .map(|(pad, button, weight)| {
+                let pad = ["pad", "pad2"][*pad];
+                format!("    if {pad}.{} {{ key += {weight}; }}\n", button.name())
+            })
+            .collect();
         Script {
+            project: self.project,
             sounds: format!("{}{songs}", self.instrument_texts()),
             code: format!(
                 "let KEYS: [music; {KEYS}] = [{}];\nlet mut down: u16 = 0;\n\
@@ -157,7 +170,7 @@ impl Book {
                  if key == 0 {{ stop_music(); }} else {{ play_music(KEYS[key - 1]); }}\n    \
                  }}\n}}\n",
                 names.join(", "),
-                bits.concat()
+                buttons
             ),
             recordings: self.recordings.clone(),
             start: 0,
@@ -167,14 +180,33 @@ impl Book {
     }
 }
 
-/// The buttons that carry the bits of a key's number: seven that can be held at
-/// once. The consoles drop opposite directions of one pad.
-pub const KEY_BITS: [&str; 7] = [
-    "pad.a", "pad.b", "pad.c", "pad2.a", "pad2.b", "pad2.c", "pad.up",
-];
-
-fn bit((number, button): (usize, &&str)) -> String {
-    format!("    if {button} {{ key += {}; }}\n", 1 << number)
+/// The buttons that together say a key's number: the pad of each, and what it adds. Whoever
+/// presses them begins with the last that is not too much; then no two of them are opposite
+/// directions, of which the consoles drop one.
+///
+/// A PlayStation is played with the first pad alone: the emulator has no other.
+pub(crate) const fn key_buttons(project: Project) -> &'static [(usize, Button, u8)] {
+    match project {
+        Project::Flat => &[
+            (0, Button::A, 1),
+            (0, Button::B, 2),
+            (0, Button::C, 4),
+            (1, Button::A, 8),
+            (1, Button::B, 16),
+            (1, Button::C, 32),
+            (0, Button::Up, 64),
+        ],
+        Project::Space => &[
+            (0, Button::A, 1),
+            (0, Button::B, 2),
+            (0, Button::C, 4),
+            (0, Button::Up, 8),
+            (0, Button::Down, 16),
+            (0, Button::Left, 24),
+            (0, Button::Right, 48),
+            (0, Button::Start, 72),
+        ],
+    }
 }
 
 /// The latest frame, not after `from`, at which every track begins a step and

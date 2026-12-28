@@ -23,7 +23,7 @@ seen:   ds SEEN_BYTES   ; the points of the meshes that are too large for the fa
 section text
 
 start_meshes:
-    lui     t1, $4000               ; the second processor on, interrupts off
+    lui     t1, $4000               ; the second processor on
     mtc0    t1, 12
     nop
     nop
@@ -129,9 +129,15 @@ hal_light:
 ; -1 if the mesh is mirrored: all bits of what `nclip` gives are turned around by it, since
 ; the corners of a mirrored face go the other way around.
 ;
-; gp is how much farther on the light of lamps is than a point as it is seen, or 0 without
-; lamps. The program has its own there, but nothing in the runtime needs that.
+; gp is how much farther on the light of a point is than the point as it is seen, or 0 if
+; points have none of their own, which is that of lamps and smooth light (`smooth.s`). The
+; program has its own there, but nothing in the runtime needs that.
+;
+; Nothing interrupts this: see `blank.s`, which also needs k0. A blank waits for the end of
+; the mesh.
 hal_mesh:
+    lui     t0, $4000
+    mtc0    t0, 12
     addiu   sp, sp, -48
     sw      s0, 0(sp)
     sw      s1, 4(sp)
@@ -213,6 +219,10 @@ hal_mesh:
     la      t0, meshes
     addu    t0, t0, a0
     lw      a0, 0(t0)
+    lw      t1, 12(a0)
+    beqz    t1, .flat
+    jal     shine_points
+.flat:
     li      s3, CLOSE_DEPTH
     lw      s5, near
     lw      s6, range
@@ -223,11 +233,11 @@ hal_mesh:
 .some:
     lw      s0, 0(a0)
     lw      a1, 4(a0)
-    addiu   a0, a0, 12
+    addiu   a0, a0, 16
     li      s1, 1
     move    a2, s0
     subu    s2, a0, s0
-    li      k0, INSIDE              ; they stay there: nothing is interrupted
+    li      k0, INSIDE              ; they stay there
     li      k1, OUTSIDE
 .points:
     lwc2    0, 0(a0)
@@ -354,7 +364,7 @@ mesh_full:
     lw      s8, 40(sp)
     lw      gp, 44(sp)
     addiu   sp, sp, 48
-    jr      ra
+    j       allow_blanks
 
 ; Turns a way that the camera sees, t1 to t3, into one that the mesh sees: t5 to t7.
 turn_back:

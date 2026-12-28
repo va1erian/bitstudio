@@ -21,7 +21,9 @@ pub const ALL: &str = "__saved_all";
 
 /// What a slot has room for, without the mark: `__SAVE_COPY - __SAVE_HEAD` of the prelude,
 /// less the four bytes of the mark.
-const ROOM: u32 = 1360 - 8 - 4;
+fn room(kind: Kind) -> u32 {
+    kind.save_copy() as u32 - 8 - 4
+}
 
 /// How a value is kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -263,9 +265,6 @@ fn kept<'a>(
     saved: &'a Saved,
     (ty, global, len): (Type, Parts<GlobalId>, Option<Size>),
 ) -> Checked<Kept> {
-    if cx.target.kind() == Kind::Space {
-        return cx.error(saved.span, "a 3D project cannot save yet");
-    }
     let (low, high) = range(cx, saved, ty)?;
     let since = match &saved.since {
         Some(since) => cx.eval(since, Type::U8)?,
@@ -323,6 +322,7 @@ fn range<'a>(cx: &mut Context<'a>, saved: &'a Saved, ty: Type) -> Checked<(i32, 
 /// Gives each value its place, and the mark of every layout: this one, and each that ends
 /// before a `since`.
 fn lay_out(cx: &mut Context<'_>, values: &mut [Kept]) -> Vec<i32> {
+    let room = room(cx.target.kind());
     let mut marks = Vec::new();
     let mut mark = Mark::NEW;
     let mut at = 0;
@@ -331,8 +331,8 @@ fn lay_out(cx: &mut Context<'_>, values: &mut [Kept]) -> Vec<i32> {
             kept.at = at;
             at += kept.form.bits() * kept.count();
             mark.add(&kept.described(cx));
-            if at.div_ceil(8) > ROOM {
-                let message = format!("a slot has room for {ROOM} bytes, and this is beyond them");
+            if at.div_ceil(8) > room {
+                let message = format!("a slot has room for {room} bytes, and this is beyond them");
                 let _ = cx.error::<()>(kept.span, message);
                 return vec![0];
             }

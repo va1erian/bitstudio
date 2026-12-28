@@ -1,0 +1,48 @@
+smooth 70
+point p0 0.025 0.042 0.034
+point p1 0.040 0.042 -0.013
+point p2 0.000 0.042 -0.042
+point p3 -0.040 0.042 -0.013
+point p4 -0.025 0.042 0.034
+point p5 0.035 0.000 0.049
+point p6 0.057 0.000 -0.019
+point p7 0.000 0.000 -0.060
+point p8 -0.057 0.000 -0.019
+point p9 -0.035 0.000 0.049
+point p10 0.028 -0.211 0.041
+point p11 0.046 -0.211 -0.016
+point p12 0.000 -0.211 -0.051
+point p13 -0.046 -0.211 -0.016
+point p14 -0.028 -0.211 0.041
+point p15 0.028 -0.270 0.044
+point p16 0.046 -0.270 -0.017
+point p17 0.000 -0.270 -0.054
+point p18 -0.046 -0.270 -0.017
+point p19 -0.028 -0.270 0.044
+face p1 p6 p5 p0 #54769a
+face p2 p7 p6 p1 #54769a
+face p3 p8 p7 p2 #54769a
+face p4 p9 p8 p3 #54769a
+face p0 p5 p9 p4 #54769a
+face p6 p11 p10 p5 #54769a
+face p7 p12 p11 p6 #54769a
+face p8 p13 p12 p7 #54769a
+face p9 p14 p13 p8 #54769a
+face p5 p10 p14 p9 #54769a
+face p11 p16 p15 p10 #e8b890
+face p12 p17 p16 p11 #e8b890
+face p13 p18 p17 p12 #e8b890
+face p14 p19 p18 p13 #e8b890
+face p10 p15 p19 p14 #e8b890
+point p20 0.000 0.042 0.000
+face p20 p1 p0 #54769a
+face p20 p2 p1 #54769a
+face p20 p3 p2 #54769a
+face p20 p4 p3 #54769a
+face p20 p0 p4 #54769a
+point p21 0.000 -0.270 0.000
+face p21 p15 p16 #e8b890
+face p21 p16 p17 #e8b890
+face p21 p17 p18 #e8b890
+face p21 p18 p19 #e8b890
+face p21 p19 p15 #e8b890

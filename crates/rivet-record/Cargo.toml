@@ -1,0 +1,16 @@
+[package]
+name = "rivet-record"
+description = "Recordings of Rivet's instruments, for sound chips that play samples"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-fm.workspace = true
+rivet-mir.workspace = true
+rivet-sample.workspace = true
+
+[lints]
+workspace = true

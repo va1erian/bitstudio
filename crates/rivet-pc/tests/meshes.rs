@@ -67,6 +67,7 @@ fn space() -> Space {
                 [-256, -256, 0],
             ],
             faces: vec![face],
+            ..Mesh::default()
         }],
         blanks: 1,
     }

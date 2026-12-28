@@ -5,7 +5,7 @@ use std::cell::Cell;
 use rivet_syntax::Span;
 use rivet_syntax::ast::Name;
 
-use crate::builtins;
+use crate::completions;
 use crate::context::{Checked, Context, Symbol};
 
 /// How much is compared for one program at most, in letters times letters. Far more than
@@ -143,7 +143,7 @@ impl<'a> Context<'a> {
         });
         let own = own.map(|(own, _)| *own);
         let kind = self.target.kind();
-        let words = builtins::words(kind, "").filter(|word| match wanted {
+        let words = completions::words(kind, "").filter(|word| match wanted {
             Wanted::Value => true,
             Wanted::Function => word.is_called(),
             _ => false,
@@ -162,7 +162,7 @@ impl<'a> Context<'a> {
         name: &Name,
         message: String,
     ) -> Checked<T> {
-        let words = builtins::words(self.target.kind(), object);
+        let words = completions::words(self.target.kind(), object);
         let words = words.filter(|word| word.is_called() == called);
         let help = self.meant(&name.text, words.map(|word| word.word));
         self.error_maybe_help(name.span, message, help)

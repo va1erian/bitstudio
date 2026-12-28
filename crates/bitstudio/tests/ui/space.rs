@@ -1,7 +1,10 @@
 //! 3D projects, which have machines and words of their own.
 
 use crate::common::{Driver, Fixture, drive, save};
+use crate::sound::{SOUND, plays_beyond, show};
 use bitstudio::ui::{Cmd, Msg};
+use bitstudio_sound::SoundMsg;
+use rivet_project::Target;
 use std::path::PathBuf;
 use xui::Theme;
 
@@ -95,4 +98,55 @@ fn the_machines_follow_the_manifest_and_the_project() {
         d.checked();
         assert!(told(&build(d), "Super Nintendo: "), "the choice is kept");
     });
+}
+
+/// A song with all the tracks of a 3D project, one of them in a layer of its own.
+fn song() -> String {
+    let notes = [
+        "C3 -", "G3 -", "C4 .", "E4 .", "G4 .", ". B4", "kick .", ". hat",
+    ];
+    let track = |(at, notes): (usize, &str)| {
+        let layer = if at == 5 { "layer: 1, " } else { "" };
+        format!("    track {{ {layer}notes: \"{notes} | {notes}\" }}\n")
+    };
+    let tracks: String = notes.into_iter().enumerate().map(track).collect();
+    format!("music THEME {{\n    speed: 20,\n{tracks}}}\n")
+}
+
+#[test]
+fn a_song_is_shown_and_heard_on_its_machines() {
+    for (theme, name) in [(Theme::light(), "light"), (Theme::dark(), "dark")] {
+        let fixture = Fixture::new("space-sound");
+        let root = project(&fixture);
+        std::fs::write(root.join(SOUND), song()).unwrap();
+        let (image, state) = drive(theme, fixture.config(Some(&root)), |d: &Driver| {
+            show(d, SOUND);
+            d.send(Msg::Do(Cmd::Listen));
+            d.send(Msg::Sound(SoundMsg::Hear(Target::Ps1)));
+            plays_beyond(d, 60);
+        });
+        assert_eq!(state.problems, [""; 0]);
+        assert_eq!(state.playing.map(|p| p.0).as_deref(), Some("THEME"));
+        save(&image, &format!("space-sound-{name}"));
+    }
+}
+
+/// The machines beside the Play button are those of the project, also after it became
+/// another.
+#[test]
+fn the_sounds_follow_the_manifest() {
+    let fixture = Fixture::new("space-sound-manifest");
+    let root = project(&fixture);
+    std::fs::write(root.join(SOUND), "sound S { notes: \"C4\" }").unwrap();
+    let (image, _) = drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        show(d, SOUND);
+        d.open("rivet.toml");
+        d.send(Msg::Do(Cmd::SelectAll));
+        d.type_text("title = \"Flat\"\n");
+        d.send(Msg::Do(Cmd::Save));
+        d.checked();
+        d.open(SOUND);
+        d.checked();
+    });
+    save(&image, "space-sound-flat");
 }

@@ -7,6 +7,7 @@ use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, Span};
 
+use crate::figures::Names;
 use crate::instruments::Instruments;
 use crate::listing::Literal;
 use crate::nearest::{Guesses, Wanted};
@@ -191,6 +192,8 @@ pub struct Context<'a> {
     pub kinds: Vec<KindInfo<'a>>,
     /// The names of meshes in levels. A switch is its place here, counted from 1.
     pub switches: Vec<String>,
+    /// The names of the movements and parts of figures.
+    pub figures: Names,
     /// Whether the file of a level could not be read, so that names may be missing.
     pub lacks_a_level: bool,
     /// Width, height and frame count by `image` value.

@@ -2,10 +2,11 @@
 
 use rivet_mir::space::{self, PLAIN};
 
+use crate::smooth::smooth;
 use crate::{Corner, Error, Face, Mesh};
 
 /// The length of a normal.
-const ONE: f64 = 4096.0;
+pub(crate) const ONE: f64 = 4096.0;
 
 /// A texture of the program, for a mesh that names it.
 #[derive(Clone, Copy, Debug)]
@@ -25,7 +26,8 @@ impl Mesh {
     ///
     /// # Errors
     ///
-    /// A face without an area, or with a corner that is not on its texture.
+    /// A face without an area, or with a corner that is not on its texture; more points than
+    /// there may be, as those with [smooth](Mesh::smooth) light count for each way they look.
     pub fn build(&self, skins: &[Skin]) -> Result<space::Mesh, Error> {
         let faces = self.faces.iter().map(|face| {
             let skin = face.texture.and_then(|number| skins.get(number));
@@ -35,12 +37,18 @@ impl Mesh {
                 message,
             })
         });
-        let mut faces: Vec<space::Face> = faces.collect::<Result<_, _>>()?;
-        faces.sort_by_key(|face| (face.texture.is_some(), face.corners.len(), face.is_plain()));
-        Ok(space::Mesh {
+        let mut mesh = space::Mesh {
             points: self.points.iter().map(|point| point.at).collect(),
-            faces,
-        })
+            normals: Vec::new(),
+            faces: faces.collect::<Result<_, _>>()?,
+        };
+        smooth(self, &mut mesh)?;
+        let kind = |face: &space::Face| {
+            let is_textured = face.texture.is_some();
+            (is_textured, face.corners.len(), face.is_plain())
+        };
+        mesh.faces.sort_by_key(kind);
+        Ok(mesh)
     }
 
     fn face(&self, face: &Face, skin: Option<Skin>) -> Result<space::Face, String> {
@@ -68,23 +76,32 @@ impl Mesh {
     /// Where a face looks. For one of four corners it is what is upright on both of
     /// its diagonals, also if it is a little bent.
     pub(crate) fn normal(&self, corners: &[Corner]) -> Option<[i16; 3]> {
-        let at = |n: usize| self.points[corners[n].point].at.map(f64::from);
-        let way = |from: usize, to: usize| {
-            let (from, to) = (at(from), at(to));
-            [0, 1, 2].map(|axis| to[axis] - from[axis])
-        };
-        let (a, b) = match corners.len() {
-            3 => (way(0, 1), way(0, 2)),
-            _ => (way(0, 2), way(1, 3)),
-        };
-        let cross = [
-            a[1] * b[2] - a[2] * b[1],
-            a[2] * b[0] - a[0] * b[2],
-            a[0] * b[1] - a[1] * b[0],
-        ];
-        let length = cross.iter().map(|part| part * part).sum::<f64>().sqrt();
-        (length > 0.0).then(|| cross.map(|part| (part / length * ONE).round() as i16))
+        scaled(cross(self, corners))
     }
+}
+
+/// A way that is upright on a face, and as long as twice its area.
+pub(crate) fn cross(mesh: &Mesh, corners: &[Corner]) -> [f64; 3] {
+    let at = |n: usize| mesh.points[corners[n].point].at.map(f64::from);
+    let way = |from: usize, to: usize| {
+        let (from, to) = (at(from), at(to));
+        [0, 1, 2].map(|axis| to[axis] - from[axis])
+    };
+    let (a, b) = match corners.len() {
+        3 => (way(0, 1), way(0, 2)),
+        _ => (way(0, 2), way(1, 3)),
+    };
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+/// A way with the length of a normal, if it has any.
+pub(crate) fn scaled(way: [f64; 3]) -> Option<[i16; 3]> {
+    let length = way.iter().map(|part| part * part).sum::<f64>().sqrt();
+    (length > 0.0).then(|| way.map(|part| (part / length * ONE).round() as i16))
 }
 
 /// The far edge of the part of a texture that is on a face, if it has any width.
@@ -195,6 +212,7 @@ mod tests {
                     ..mesh.faces[0].clone()
                 }],
                 points: mesh.points,
+                normals: mesh.normals,
             }],
             textures: vec![space::Texture {
                 width: 8,

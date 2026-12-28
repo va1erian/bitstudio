@@ -28,7 +28,7 @@ fn __space_lamp(at: vec, reach: fix, light: color) {
 // Lets the lamps shine on the mesh that is drawn next, whose middle is at a place and whose
 // turn is in `__turned`. It is called only if there are any, as every mesh comes by here.
 fn __lamps_on(what: mesh, at: vec) {
-    if !__IS_PUT[what as u16] { __glow_on(at); return; }
+    if !__IS_PUT[what as u16] { if __find_glow(at) { __send_glow(); } return; }
     for n in 0..__lamps {
         let way = __lamp_at[n] - at;
         let reach = __lamp_reach[n];
@@ -53,10 +53,14 @@ fn __from_mesh(axis: u16, way: vec) -> i16 {
     (sum >> 12).clamp(-16383, 16383) as i16
 }
 
-// One light for all lamps that reach a place. It comes from where most of them are, and the
+// What `__find_glow` found: the way to the light, 4096 long or shorter, and its colour.
+let mut __glow_way: vec = vec(0.0, 0.0, 0.0);
+let mut __glow_light: u16 = 0;
+
+// One light for all lamps that reach a place, if there is any. It comes from where most of them are, and the
 // machine lets half of it fall everywhere. The nearer that is to the place itself, the less
 // it matters: half way between two lamps, or right under one, a step must not turn the light.
-fn __glow_on(at: vec) {
+fn __find_glow(at: vec) -> bool {
     let mut from = vec(0.0, 0.0, 0.0);
     let mut all: fix = 0.0;
     let mut red: fix = 0.0;
@@ -78,16 +82,23 @@ fn __glow_on(at: vec) {
         }
     }
     let light = __color_part(red) | __color_part(green) << 5 | __color_part(blue) << 10;
-    if light == 0 { return; }
+    if light == 0 { return false; }
     // There is some light, so `all` is not next to nothing. A quarter of the reach is enough
     // for the whole of a way.
     let mean = from * (4.0 / all);
-    let way = (if mean.dot(mean) > 1.0 { mean.normal() } else { mean }) * 4096.0;
-    let x = way.x as i32;
-    let y = way.y as i32;
-    let z = way.z as i32;
+    __glow_way = (if mean.dot(mean) > 1.0 { mean.normal() } else { mean }) * 4096.0;
+    __glow_light = light;
+    true
+}
+
+// Lets that light shine on the mesh that is drawn next.
+fn __send_glow() {
+    let x = __glow_way.x as i32;
+    let y = __glow_way.y as i32;
+    let z = __glow_way.z as i32;
     hal::glow(
-        __seen_way(0, x, y, z), __seen_way(3, x, y, z), __seen_way(6, x, y, z), light as color,
+        __seen_way(0, x, y, z), __seen_way(3, x, y, z), __seen_way(6, x, y, z),
+        __glow_light as color,
     );
 }
 

@@ -42,6 +42,11 @@ and the PlayStation.*
 *[The Yard at Dusk](examples/yard), a 3D game to walk around in: gems push the fog back, and
 wisps take your light. On the PC and the PlayStation.*
 
+![Somebody with a straw hat beside a lamp that is lit, on the PC and the PlayStation](docs/images/keeper.png)
+
+*[The Keeper's Round](examples/keeper): a [figure in eleven parts](docs/language.md#figures) walks through a garden
+in the evening and lights its lamps, and each brings another instrument into the song. On the PC and the PlayStation.*
+
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
 
@@ -82,7 +87,8 @@ system fall {
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
 - **3D projects** for the **PlayStation** and the PC: textured and lit meshes, flat
-  pictures that face the camera, fog, and models from Blender or Blockbench. The
+  pictures that face the camera, fog, lamps, figures that move, sounds that have a place,
+  saves on a memory card, and models from Blender or Blockbench. The
   [guide](docs/guide/first-3d-game.md) builds a first game, and the
   [plan](docs/rivet3d-plan.md) says what comes next.
 - **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
@@ -160,10 +166,9 @@ pressed.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers. Lines of the picture can have their own backdrop colour and
   sideways scroll, nothing else.
-- Sound is six voices. A Mega Drive plays two recorded samples at a time, at about
+- Sound is six voices, and sixteen in 3D projects. A Mega Drive plays two recorded samples at a time, at about
   10.5 kHz: one at any pitch, and one drum that always has the same. It has five voices
   for the rest in a program with samples.
-- No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not
   ship yet.
 - Exported PC games run on the system they were exported on.

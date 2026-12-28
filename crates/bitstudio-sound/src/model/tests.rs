@@ -5,6 +5,7 @@ use rivet_compiler::Source;
 
 fn read(text: &str) -> Book {
     Book::read(
+        rivet_project::Kind::Flat,
         &[Source {
             name: "a.snd".into(),
             text: text.into(),

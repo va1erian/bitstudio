@@ -1,0 +1,245 @@
+// ---- Figures: models in parts that move ----
+//
+// The compiler has worked out how each part is turned in each pose, and where it is. The
+// tables `__FIGURE_..`, `__PART_..`, `__MOVE_..`, `__POSE_..` and `__STANCE_..` say so.
+
+let __NONE: u16 = 0xFFFF;
+
+// How the camera sees the turn of the figure that is drawn, and the same as `fix`. They are
+// apart because each part needs them all, and there are many parts.
+struct __Seen {
+    xx: i32, xy: i32, xz: i32, yx: i32, yy: i32, yz: i32, zx: i32, zy: i32, zz: i32,
+}
+let mut __seen = __Seen {};
+let mut __seen_fix: [fix; 9] = [0.0; 9];
+
+// Counts the time of all movements, after each round.
+fn __play_figures() {
+    if __HAS_FIGURES {
+        for (figure: mut Figure) {
+            // One that was not drawn yet begins with its first tick.
+            if !figure.still && figure.plays as u16 == figure.__played {
+                let moves = __movement_of(figure.figure, figure.plays);
+                let length = __POSE_ENDS[__MOVE_LAST[moves]];
+                figure.tick += 1;
+                if figure.tick >= length {
+                    figure.tick = if __MOVE_ONCE[moves] { length } else { 0 };
+                }
+            }
+        }
+    }
+}
+
+// A figure that was given another movement begins with it, in the round that gave it.
+fn __begin_movements() {
+    if __HAS_FIGURES {
+        for (figure: mut Figure) {
+            figure.tick = __tick_of(figure.plays, figure.__played, figure.tick);
+            figure.__played = figure.plays as u16;
+        }
+    }
+}
+
+// How far a movement is, of a figure that `played` something when it was drawn last. A new
+// one may begin in the middle.
+fn __tick_of(plays: movement, played: u16, tick: u16) -> u16 {
+    if played == __NONE || plays as u16 == played { tick } else { 0 }
+}
+
+fn __movement_of(what: figure, plays: movement) -> u16 {
+    __FIGURE_MOVES[(what as u16) * __MOVEMENTS + plays as u16]
+}
+
+// Where the stances are of what a figure shows at a tick of its movement.
+fn __stances_of(what: figure, plays: movement, tick: u16) -> u16 {
+    let moves = __movement_of(what, plays);
+    let last = __MOVE_LAST[moves];
+    let mut pose = __MOVE_FIRST[moves];
+    while pose < last && tick >= __POSE_ENDS[pose] { pose += 1; }
+    __POSE_STANCES[pose]
+}
+
+fn __draw_figures() {
+    if __HAS_FIGURES {
+        for (pos: Pos, turn: Turn, figure: Figure) {
+            __draw_figure(
+                figure.figure, pos.at, turn.yaw, turn.pitch, turn.roll, figure.size, figure.tint,
+                __stances_of(figure.figure, figure.plays, figure.tick),
+            );
+        }
+        for (pos: Pos, figure: Figure, !Turn) {
+            __draw_figure(
+                figure.figure, pos.at, 0, 0, 0, figure.size, figure.tint,
+                __stances_of(figure.figure, figure.plays, figure.tick),
+            );
+        }
+    }
+}
+
+fn __draw_figure(
+    what: figure, at: vec, yaw: u16, pitch: u16, roll: u16, size: vec, tint: color, stances: u16,
+) {
+    __open_eyes();
+    let place = __seen_place(at);
+    let number = what as u16;
+    let is_sized = size != vec(1.0, 1.0, 1.0);
+    let held = if is_sized { __held_size(size) } else { size };
+    if __is_out(place, __FIGURE_REACH[number] * __most(held)) { return; }
+    __turn_by(yaw, pitch, roll);
+    let glows = __lamps != 0 && __find_glow(at);
+    if is_sized { __take_size(held, glows); }
+    __see_figure();
+    let first = __FIGURE_PARTS[number * 2];
+    for part in first..__FIGURE_PARTS[number * 2 + 1] {
+        let turn = __STANCE_TURN[stances + part - first];
+        if turn != __NONE && (__PART_MESH[part] as u16) != __NONE {
+            let from = __STANCE_PLACE[stances + part - first] * 3;
+            let way = vec(__PLACES[from], __PLACES[from + 1], __PLACES[from + 2]);
+            if glows { __send_glow(); }
+            __draw_part(__PART_MESH[part], turn * 9, place + __along_figure(way), tint);
+        }
+    }
+    if is_sized { __shine(); }
+}
+
+fn __see_figure() {
+    __seen.xx = __seen_part(0, 0);
+    __seen.xy = __seen_part(0, 1);
+    __seen.xz = __seen_part(0, 2);
+    __seen.yx = __seen_part(3, 0);
+    __seen.yy = __seen_part(3, 1);
+    __seen.yz = __seen_part(3, 2);
+    __seen.zx = __seen_part(6, 0);
+    __seen.zy = __seen_part(6, 1);
+    __seen.zz = __seen_part(6, 2);
+}
+
+fn __seen_part(row: u16, column: u16) -> i32 {
+    let seen = __seen_turn(row, column) as i32;
+    __seen_fix[row + column] = (seen as fix) * 0.000244140625;
+    seen
+}
+
+// What the camera sees of the figure times the turn of a part, which begins there in
+// `__TURNS`.
+fn __draw_part(what: mesh, turn: u16, place: vec, tint: color) {
+    let xx = __TURNS[turn] as i32;
+    let xy = __TURNS[turn + 1] as i32;
+    let xz = __TURNS[turn + 2] as i32;
+    let yx = __TURNS[turn + 3] as i32;
+    let yy = __TURNS[turn + 4] as i32;
+    let yz = __TURNS[turn + 5] as i32;
+    let zx = __TURNS[turn + 6] as i32;
+    let zy = __TURNS[turn + 7] as i32;
+    let zz = __TURNS[turn + 8] as i32;
+    hal::transform(
+        ((__seen.xx * xx + __seen.xy * yx + __seen.xz * zx) >> 12) as i16,
+        ((__seen.xx * xy + __seen.xy * yy + __seen.xz * zy) >> 12) as i16,
+        ((__seen.xx * xz + __seen.xy * yz + __seen.xz * zz) >> 12) as i16,
+        ((__seen.yx * xx + __seen.yy * yx + __seen.yz * zx) >> 12) as i16,
+        ((__seen.yx * xy + __seen.yy * yy + __seen.yz * zy) >> 12) as i16,
+        ((__seen.yx * xz + __seen.yy * yz + __seen.yz * zz) >> 12) as i16,
+        ((__seen.zx * xx + __seen.zy * yx + __seen.zz * zx) >> 12) as i16,
+        ((__seen.zx * xy + __seen.zy * yy + __seen.zz * zy) >> 12) as i16,
+        ((__seen.zx * xz + __seen.zy * yz + __seen.zz * zz) >> 12) as i16,
+        place.x, place.y, place.z,
+    );
+    hal::mesh(what, tint, 0 as u16, 0 as u8);
+}
+
+// A way in the figure as the camera sees it.
+fn __along_figure(way: vec) -> vec {
+    vec(__along_row(0, way), __along_row(3, way), __along_row(6, way))
+}
+
+fn __along_row(row: u16, way: vec) -> fix {
+    __seen_fix[row] * way.x + __seen_fix[row + 1] * way.y
+        + __seen_fix[row + 2] * way.z
+}
+
+// `space.over`: whether somebody's movement has come to its end, which one that starts
+// again never does.
+fn __space_over(who: Entity) -> bool {
+    if !__HAS_FIGURES || !who.has(Figure) { return false; }
+    let moves = __movement_of(who[Figure].figure, who[Figure].plays);
+    __MOVE_ONCE[moves] && who[Figure].plays as u16 == who[Figure].__played
+        && who[Figure].tick >= __POSE_ENDS[__MOVE_LAST[moves]]
+}
+
+// `space.part`: where the middle of a part is, as the figure is drawn next. Without such a
+// part, or if it is left out, that is the place of the figure.
+fn __space_part(who: Entity, name: u8) -> vec {
+    if !who.has(Pos) { return vec(0.0, 0.0, 0.0); }
+    let at = who[Pos].at;
+    if !__HAS_FIGURES || !who.has(Figure) { return at; }
+    let what = who[Figure].figure;
+    let first = __FIGURE_PARTS[(what as u16) * 2];
+    let end = __FIGURE_PARTS[(what as u16) * 2 + 1];
+    let mut part = first;
+    while part < end && __PART_NAME[part] != name { part += 1; }
+    if part == end { return at; }
+    let tick = __tick_of(who[Figure].plays, who[Figure].__played, who[Figure].tick);
+    let stance = __stances_of(what, who[Figure].plays, tick) + part - first;
+    if __STANCE_TURN[stance] == __NONE { return at; }
+    let from = __STANCE_PLACE[stance] * 3;
+    let size = __held_size(who[Figure].size);
+    let way = vec(
+        __PLACES[from] * size.x, __PLACES[from + 1] * size.y, __PLACES[from + 2] * size.z,
+    );
+    if !who.has(Turn) { return at + way; }
+    __turn_by(who[Turn].yaw, who[Turn].pitch, who[Turn].roll);
+    at + vec(__turned_row(0, way), __turned_row(3, way), __turned_row(6, way))
+}
+
+// What `__turned` makes of a way.
+fn __turned_row(row: u16, way: vec) -> fix {
+    __turned_fix(row) * way.x + __turned_fix(row + 1) * way.y + __turned_fix(row + 2) * way.z
+}
+
+fn __turned_fix(at: u16) -> fix {
+    (__turned[at] as fix) * 0.000244140625
+}
+
+// ---- Models of another size ----
+
+fn __held_size(size: vec) -> vec {
+    vec(size.x.clamp(0.25, 4.0), size.y.clamp(0.25, 4.0), size.z.clamp(0.25, 4.0))
+}
+
+fn __most(size: vec) -> fix {
+    size.x.max(size.y).max(size.z)
+}
+
+// Makes what `__turned` turns so many times as large along its own axes. The machine takes
+// that for more or less light than there is, so the lights are changed until `__shine`.
+fn __take_size(size: vec, glows: bool) {
+    let light = __for_size(vec(__light_x as fix, __light_y as fix, __light_z as fix), size);
+    let x = light.x as i32;
+    let y = light.y as i32;
+    let z = light.z as i32;
+    hal::light(
+        __seen_way(0, x, y, z), __seen_way(3, x, y, z), __seen_way(6, x, y, z),
+        __light_color, __shade_color,
+    );
+    if glows { __glow_way = __for_size(__glow_way, size); }
+    for row in 0..(3 as u16) {
+        __turned[row * 3] = ((__turned_fix(row * 3) * size.x) * 4096.0) as i32;
+        __turned[row * 3 + 1] = ((__turned_fix(row * 3 + 1) * size.y) * 4096.0) as i32;
+        __turned[row * 3 + 2] = ((__turned_fix(row * 3 + 2) * size.z) * 4096.0) as i32;
+    }
+}
+
+// The way that light has to come from, so that what has this size is lit as if it came along
+// `way`: taken into the model, divided by the size, and taken out again.
+fn __for_size(way: vec, size: vec) -> vec {
+    let inside = vec(
+        __turned_column(0, way) / size.x, __turned_column(1, way) / size.y,
+        __turned_column(2, way) / size.z,
+    );
+    vec(__turned_row(0, inside), __turned_row(3, inside), __turned_row(6, inside))
+}
+
+fn __turned_column(column: u16, way: vec) -> fix {
+    __turned_fix(column) * way.x + __turned_fix(column + 3) * way.y
+        + __turned_fix(column + 6) * way.z
+}

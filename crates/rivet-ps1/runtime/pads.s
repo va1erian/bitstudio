@@ -37,6 +37,7 @@ hal_pad:
 read_pads:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
+    li      t5, PATIENCE
     li      a2, ON
     jal     read_pad
     sw      v0, pads
@@ -107,13 +108,13 @@ buttons:
     dw      1<<4, 1<<6, 1<<7, 1<<5, 1<<14, 1<<13, 1<<15, 1<<3
 buttons_end:
 
-; Sends a0 and waits for the wire. Returns the answer in v0 and whether the pad pulled
-; it in v1. Changes t1 and t2.
+; Sends a0 and waits for the wire, for t5 turns of a loop at most. Returns the answer in v0
+; and in v1 whether the pad, or the memory card, pulled it. Changes t1 and t2.
 ask:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
     jal     send
-    li      t2, PATIENCE
+    move    t2, t5
 .wait:
     lw      v1, I_STAT(t0)
     andi    v1, v1, WIRE

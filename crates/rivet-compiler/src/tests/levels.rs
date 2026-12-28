@@ -315,7 +315,7 @@ fn mistakes_in_what_can_be_placed_are_reported() {
         ("@place(3) fn a(at: vec) {}", "expected `mesh`, found `i16`"),
         (
             "@place(C, 1, 2) fn a(at: vec) {}",
-            "`@place` takes a life, and then a mesh and a yaw, or a texture, a frame and a size",
+            "`@place` takes a life, and then a mesh or a figure and a yaw, or a texture, a frame and a size",
         ),
         (
             "on start { space.open(C); }",

@@ -14,9 +14,6 @@ use crate::types::{NO_ENTITY, Type};
 /// Component masks have 32 bits, one of which means "alive".
 const MAX_COMPONENTS: usize = 31;
 
-/// The components that the prelude declares.
-const LIBRARY_COMPONENTS: usize = 4;
-
 /// A declared struct.
 pub struct StructInfo<'a> {
     pub name: &'a Name,
@@ -188,7 +185,9 @@ impl<'a> Context<'a> {
     fn new_component(&mut self, id: usize, span: Span) -> Checked<usize> {
         let name = self.structs[id].name.text.as_str();
         if self.components.len() == MAX_COMPONENTS {
-            let own = MAX_COMPONENTS - LIBRARY_COMPONENTS;
+            let file = |known: &&ComponentInfo| self.structs[known.strct].name.span.file;
+            let is_own = |known: &&ComponentInfo| file(known) != crate::PRELUDE_FILE;
+            let own = self.components.iter().filter(is_own).count();
             let message = format!("a program has at most {own} components of its own");
             return self.error(span, message);
         }

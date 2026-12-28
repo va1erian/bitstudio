@@ -1,62 +1,19 @@
-//! What the sound processor plays instead of FM: recordings of the instruments,
-//! made when the program is built. Those that are recordings already are made to fit.
-//!
-//! An instrument is recorded once for every two octaves in which it is struck. A
-//! recording has the beginning of the note and a part that repeats, both with the
-//! loudness of the note taken out of them, which the sound processor's envelope
-//! puts back in. All of them share 64 KiB with the driver and the songs, so the more there are,
-//! the shorter they get.
+//! What the sound processor plays instead of FM: recordings of the instruments. They
+//! share 64 KiB with the driver and the songs.
 
 mod brr;
 mod envelope;
-mod note;
-mod rate;
-mod recorded;
 
-use rivet_mir::footprint::Remark;
-use rivet_mir::instruments::{MAX_RECORDINGS, NoteRange, Sample, Timbre};
+use rivet_mir::instruments::MAX_RECORDINGS;
+use rivet_record::{Chip, Length};
 
 use crate::spc::ZONE_BYTES;
 
+use envelope::DSP_RATE;
 pub(crate) use envelope::Envelope;
-use note::Note;
-pub(crate) use note::{Recording, UNCHANGED};
 
-/// How long the parts of a recording are, in seconds.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Length {
-    start: f64,
-    repeat: f64,
-    /// Samples per second of an instrument that is a recording.
-    rate: f64,
-}
-
-/// What an instrument is recorded from, for some of its notes.
-enum Sounding<'a> {
-    Noise,
-    Note(Note),
-    Sample(&'a Sample),
-}
-
-impl Sounding<'_> {
-    /// The bytes its recording takes at a length, without making it.
-    fn size(&self, range: NoteRange, length: Length) -> usize {
-        let samples = match self {
-            Sounding::Noise => 0,
-            Sounding::Note(note) => note.length(length),
-            Sounding::Sample(sample) => recorded::length(sample, range, length.rate),
-        };
-        samples / brr::BLOCK * brr::BYTES
-    }
-
-    fn record(&self, range: NoteRange, length: Length) -> Option<Recording> {
-        match self {
-            Sounding::Noise => None,
-            Sounding::Note(note) => Some(note.record(length)),
-            Sounding::Sample(sample) => Some(recorded::record(sample, range, length.rate)),
-        }
-    }
-}
+/// The sound processor.
+pub(crate) struct Dsp;
 
 /// From the best to the shortest. Longer ones would hardly sound better, and take
 /// longer to send when the console is turned on.
@@ -73,60 +30,41 @@ const LENGTHS: [Length; 10] = [
     Length::new(0.03, 0.02, 4_000.0),
 ];
 
-impl Length {
-    const fn new(start: f64, repeat: f64, rate: f64) -> Length {
-        Length {
-            start,
-            repeat,
-            rate,
-        }
+/// Every sixteenth weight of the interpolation, of 2048, from two samples away to
+/// where a sample is (jgenesis snes-core/src/apu/dsp/tables.rs, `GAUSSIAN`; also
+/// fullsnes, "SNES APU DSP BRR Pitch").
+const WEIGHTS: [f64; 33] = [
+    0.0, 1.0, 2.0, 6.0, 11.0, 18.0, 28.0, 41.0, 58.0, 78.0, 104.0, 134.0, 171.0, 212.0, 260.0,
+    314.0, 374.0, 439.0, 508.0, 582.0, 659.0, 737.0, 816.0, 894.0, 969.0, 1040.0, 1106.0, 1164.0,
+    1213.0, 1253.0, 1282.0, 1299.0, 1305.0,
+];
+
+impl Chip for Dsp {
+    type Envelope = Envelope;
+    const RATE: f64 = DSP_RATE;
+    /// fullsnes, "SNES APU DSP BRR Pitch".
+    const FASTEST: f64 = 4.0;
+    const BLOCK: usize = brr::BLOCK;
+    const BYTES: usize = brr::BYTES;
+    const ZONE_BYTES: usize = ZONE_BYTES;
+    const MOST_RECORDINGS: usize = MAX_RECORDINGS;
+    const LENGTHS: &'static [Length] = &LENGTHS;
+    const WEIGHTS: [f64; 33] = WEIGHTS;
+
+    /// The `GAIN` register.
+    fn release(seconds: f64) -> u8 {
+        envelope::release(seconds)
     }
 }
 
-/// Which of [`LENGTHS`] the recordings have.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Quality {
-    /// Counted from 1, which is the best.
-    step: usize,
-    length: Length,
-}
+pub(crate) type Recording = rivet_record::Recording<Envelope>;
+pub(crate) type Zone = rivet_record::Zone<Envelope>;
+pub(crate) type Zones = rivet_record::Zones<Envelope>;
 
-impl Quality {
-    /// It for people.
-    pub(crate) fn remarks(self) -> Vec<Remark> {
-        let Length { start, rate, .. } = self.length;
-        let step = format!("{} of {}", self.step, LENGTHS.len());
-        let values = [
-            ("Recordings: step (1 is best)", step),
-            ("Recordings: attack", format!("{start:.2} s")),
-            ("Recordings: rate", format!("{} kHz", rate / 1000.0)),
-        ];
-        values
-            .map(|(name, value)| Remark {
-                name: name.into(),
-                value,
-            })
-            .into()
-    }
-}
-
-/// How an instrument plays the notes up to one.
-pub(crate) struct Zone {
-    /// The highest pitch that is played like this.
-    pub(crate) highest: u16,
-    /// What is played, or nothing for noise.
-    pub(crate) recording: Option<Recording>,
-}
-
-/// The zones of each instrument, from the lowest.
-pub(crate) type Zones = Vec<Vec<Zone>>;
-
-impl Recording {
-    /// It in the format of the sound processor, and at which byte it repeats.
-    pub(crate) fn encoded(&self) -> (Vec<u8>, usize) {
-        let bytes = brr::encode(&self.samples, self.repeat);
-        (bytes, self.repeat / brr::BLOCK * brr::BYTES)
-    }
+/// A recording in the format of the sound processor, and at which byte it repeats.
+pub(crate) fn encoded(recording: &Recording) -> (Vec<u8>, usize) {
+    let bytes = brr::encode(&recording.samples, recording.repeat);
+    (bytes, recording.repeat / brr::BLOCK * brr::BYTES)
 }
 
 /// A silent recording, for noise to play over.
@@ -134,66 +72,11 @@ pub(crate) fn silence() -> Vec<u8> {
     brr::encode(&[0.0; brr::BLOCK], 0)
 }
 
-/// What to record of an instrument, if it is struck.
-fn notes(instrument: &Timbre, range: Option<NoteRange>) -> Vec<(NoteRange, Sounding<'_>)> {
-    let Some(range) = range else {
-        return Vec::new();
-    };
-    match instrument {
-        Timbre::Noise => vec![(range, Sounding::Noise)],
-        Timbre::Sample(sample) => vec![(range, Sounding::Sample(sample))],
-        Timbre::Patch(patch) => {
-            let parts = range.parts().into_iter();
-            // Notes below the recorded one get duller, those above only shorter.
-            let pitch = |part: NoteRange| part.low + (part.high - part.low) / 5 * 2;
-            parts
-                .map(|part| (part, Sounding::Note(Note::listen(patch, pitch(part)))))
-                .collect()
-        }
-    }
-}
-
-/// Records the instruments at the notes they are struck at, as long as they can be
-/// to take no more than `room` bytes together, with what the driver needs to know of
-/// their zones. Also says how good they are, if anything had to be recorded.
-pub(crate) fn zones(
-    instruments: &[Timbre],
-    ranges: &[Option<NoteRange>],
-    room: usize,
-) -> Result<(Zones, Option<Quality>), String> {
-    if instruments.len() != ranges.len() || !instruments.iter().all(Timbre::is_valid) {
-        return Err("the instruments are malformed".into());
-    }
-    let pairs = instruments.iter().zip(ranges);
-    let notes: Vec<_> = pairs.map(|(i, range)| notes(i, *range)).collect();
-    let count = notes.iter().flatten();
-    let count = count.filter(|n| !matches!(n.1, Sounding::Noise)).count();
-    if count > MAX_RECORDINGS {
-        return Err(format!("there are more than {MAX_RECORDINGS} recordings"));
-    }
-    let size = |length: Length| -> usize {
-        let parts = notes.iter().flatten();
-        let size = |(range, sounding): &(NoteRange, Sounding)| sounding.size(*range, length);
-        parts.map(|part| ZONE_BYTES + size(part)).sum()
-    };
-    // Recording takes far longer than counting, so only the length that is taken is.
-    let mut steps = (1..).zip(LENGTHS);
-    let found = steps.find(|(_, length)| size(*length) <= room);
-    let (step, length) =
-        found.ok_or("the instruments do not fit in the sound memory beside the songs")?;
-    let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
-        highest: range.high,
-        recording: sounding.record(*range, length),
-    };
-    let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
-    let quality = (count > 0).then_some(Quality { step, length });
-    Ok((zones.collect(), quality))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::instruments::{FmPatch, Operator};
+    use rivet_mir::instruments::{FmPatch, NoteRange, Operator, Sample, Timbre};
+    use rivet_record::{UNCHANGED, zones};
 
     /// What a program with a few songs leaves for recordings.
     const FREE: usize = 0xE800;
@@ -234,36 +117,12 @@ mod tests {
         let instruments: Vec<_> = (0..count).map(patch).collect();
         let pitch = |at: u32| Some(NoteRange::of((at * 2047 / (count - 1)) as u16));
         let ranges: Vec<_> = (0..count).map(pitch).collect();
-        let (zones, _) = zones(&instruments, &ranges, FREE).expect("they fit");
+        let (zones, _) = zones::<Dsp>(&instruments, &ranges, FREE).expect("they fit");
         for recording in zones.iter().flatten().filter_map(|z| z.recording.as_ref()) {
-            let (bytes, repeat) = recording.encoded();
+            let (bytes, repeat) = encoded(recording);
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
             assert!(recording.samples.iter().all(|sample| sample.is_finite()));
         }
-    }
-
-    #[test]
-    fn the_size_is_known_before_anything_is_recorded() {
-        // Some notes are over before a recording is, and others go on.
-        let patches = (0..8).map(|seed| (patch(seed), u16::from(numbers(seed)(120)) * 16));
-        let loops = [None, Some(0), Some(31_990), Some(20_001)];
-        let samples = loops.map(|repeat| [36, 84].map(|note| (tone(1, repeat), note * 16)));
-        let all: Vec<_> = patches.chain(samples.into_iter().flatten()).collect();
-        let mut over = 0;
-        for (instrument, note) in &all {
-            let range = NoteRange::of(*note).with(note + 200);
-            for (part, sounding) in notes(instrument, Some(range)) {
-                for length in LENGTHS {
-                    let recording = sounding.record(part, length).expect("no noise");
-                    assert_eq!(recording.encoded().0.len(), sounding.size(part, length));
-                    over += u32::from(recording.samples.ends_with(&[0.0; brr::BLOCK]));
-                }
-            }
-        }
-        assert!(
-            (40..120).contains(&over),
-            "{over} recordings end with silence"
-        );
     }
 
     fn tone(seconds: u32, repeat: Option<u32>) -> Timbre {
@@ -281,9 +140,9 @@ mod tests {
     fn samples_are_as_good_as_there_is_room_for() {
         let bytes = |count: usize, repeat| {
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let (zones, _) = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
+            let (zones, _) = zones::<Dsp>(&vec![tone(1, repeat); count], &ranges, FREE)?;
             let recording = zones[0][0].recording.as_ref().expect("a sample");
-            let (bytes, repeat) = recording.encoded();
+            let (bytes, repeat) = encoded(recording);
             assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
             Ok::<_, String>(bytes.len())
         };
@@ -303,7 +162,8 @@ mod tests {
     fn a_sample_is_played_at_its_own_pitch() {
         for (low, high) in [(60, 60), (30, 60), (24, 119)] {
             let range = NoteRange::of(low * 16).with(high * 16);
-            let (zones, _) = zones(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
+            let (zones, _) =
+                zones::<Dsp>(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
             let recording = zones[0][0].recording.as_ref().expect("a sample");
             // At its root, it takes a second to play all of it.
             let octaves = f64::from(60 * 16 + recording.offset - UNCHANGED as i16) / 192.0;
@@ -335,7 +195,7 @@ mod tests {
             });
             let instruments = vec![organ; count];
             let ranges = vec![Some(NoteRange::of(60 * 16)); count];
-            let (zones, _) = zones(&instruments, &ranges, FREE).expect("they fit");
+            let (zones, _) = zones::<Dsp>(&instruments, &ranges, FREE).expect("they fit");
             zones[0][0].recording.as_ref().map(|r| r.samples.len())
         };
         let lengths = [4, 20, 60].map(length);

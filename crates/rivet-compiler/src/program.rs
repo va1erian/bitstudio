@@ -3,25 +3,25 @@
 use std::collections::{HashMap, HashSet};
 
 use rivet_assets::Map;
-use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::assets::Assets;
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
 use rivet_mir::testing::Tests;
-use rivet_mir::{Func, FuncId, Kind, Program, TableId, Target, Ty};
+use rivet_mir::{Func, FuncId, Kind, Program, TableId, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
+use crate::constants::{prelude_constants, sampled_constants};
 use crate::context::{Context, Pools, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::letter_use::LetterUse;
 use crate::limits;
-use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
 use crate::nearest::Guesses;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
-use crate::texts::{self, Texts};
+use crate::texts::Texts;
 use crate::trees::Trees;
 use crate::types::Type;
 use crate::unused::{self, Uses};
@@ -81,10 +81,7 @@ pub fn lower(
         Kind::Space => space::load(&mut cx, trees, files, options),
     };
     prelude_constants(&mut cx, options, &graphics, &levels);
-    match options.target.kind() {
-        Kind::Flat => sounds(&mut cx, sound_trees, files),
-        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
-    }
+    sounds(&mut cx, sound_trees, files);
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
@@ -147,116 +144,6 @@ pub fn lower(
     program
 }
 
-/// Declares the constants the prelude is written with.
-fn prelude_constants(
-    cx: &mut Context<'_>,
-    options: &Options,
-    graphics: &assets::Graphics,
-    levels: &[things::Level<'_>],
-) {
-    let most_things = things::most(levels);
-    let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
-    let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
-    let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
-    let has_tails = tails.iter().any(|&n| n > 0);
-    let tails = cx.table("__TAILS".into(), Ty::U8, tails);
-    let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
-    let (stages, at_first) = (taken.len() as u16, taken[0]);
-    let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
-    let mut inks = vec![0];
-    inks.extend(graphics.inks.iter().map(|&n| i32::from(n)));
-    let ink_count = inks.len() as u16;
-    let inks = cx.table("__INKS".into(), Ty::U8, inks);
-    // 2^24 / n from 512 on; the first would not fit an `i16`.
-    let reciprocals = (512..1024).map(|n| ((1 << 24) / n).min(0x7FFF)).collect();
-    let reciprocals = cx.table("__RECIPROCALS".into(), Ty::I16, reciprocals);
-    let (canvas_width, canvas_height) = cx.canvas.unwrap_or((0, 0));
-    let constants = [
-        (
-            "__ENTITIES",
-            Symbol::number(Type::U16, i32::from(options.entities)),
-        ),
-        ("__GROUP", Symbol::number(Type::U16, i32::from(GROUP))),
-        (
-            "__FONT",
-            Symbol::number(Type::Tile, i32::from(graphics.font)),
-        ),
-        (
-            "__TABLE_ENTRIES",
-            Symbol::number(Type::U16, spill::TABLE_ENTRIES as i32),
-        ),
-        (
-            "__FAR_TEXTS",
-            Symbol::number(Type::U16, i32::from(texts::FAR)),
-        ),
-        (
-            "__PLAYS_SCORES",
-            Symbol::number(Type::Bool, options.target.plays_scores().into()),
-        ),
-        (
-            "__CALLS_AT_BLANKS",
-            Symbol::number(Type::Bool, options.target.calls_at_blanks().into()),
-        ),
-        (
-            "__SHOWS_HALF",
-            Symbol::number(Type::Bool, (options.blanks() == 2).into()),
-        ),
-        // At least one, for the array that is as long.
-        (
-            "__LETTER_TILES",
-            Symbol::number(Type::U16, i32::from(cx.letter_tiles.max(1))),
-        ),
-        (
-            "__LETTERS",
-            Symbol::number(Type::Tile, i32::from(graphics.letters)),
-        ),
-        ("__LETTERS_TAKEN", Symbol::table(Type::U16, taken, stages)),
-        // A variable cannot begin as an element of a table.
-        (
-            "__LETTERS_TAKEN_AT_FIRST",
-            Symbol::number(Type::U16, at_first),
-        ),
-        ("__TAILS", Symbol::table(Type::U8, tails, LETTERS as u16)),
-        ("__HAS_TAILS", Symbol::number(Type::Bool, has_tails.into())),
-        ("__INKS", Symbol::table(Type::U8, inks, ink_count)),
-        ("__RECIPROCALS", Symbol::table(Type::I16, reciprocals, 512)),
-        (
-            "__CANVAS_WIDTH",
-            Symbol::number(Type::U16, canvas_width.into()),
-        ),
-        (
-            "__CANVAS_HEIGHT",
-            Symbol::number(Type::U16, canvas_height.into()),
-        ),
-        ("__WIDTHS", Symbol::table(Type::U8, widths, LETTERS as u16)),
-        (
-            "__THINGS",
-            Symbol::number(Type::Bool, (most_things > 0).into()),
-        ),
-        (
-            "__MOST_THINGS",
-            Symbol::number(Type::U16, most_things.max(1) as i32),
-        ),
-        (
-            "__LEVEL_COUNT",
-            Symbol::number(Type::U16, levels.len() as i32),
-        ),
-    ];
-    let tables = cx.pools.spill.split(cx);
-    let tables = tables.map(|(name, n)| (name, Symbol::number(Type::U16, n.into())));
-    for (name, symbol) in constants.into_iter().chain(tables) {
-        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
-    }
-}
-
-/// Tells the prelude whether effects that are samples have a voice of their own.
-fn sampled_constants(cx: &mut Context<'_>) {
-    let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
-    let symbol = Symbol::number(Type::Bool, apart.into());
-    let entry = (symbol, crate::PRELUDE_FILE);
-    cx.symbols.insert("__SAMPLES_APART", entry);
-}
-
 pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
     let pools = Pools {
         text: TableId(0),
@@ -287,6 +174,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         scripts: Vec::new(),
         kinds: Vec::new(),
         switches: Vec::new(),
+        figures: Default::default(),
         lacks_a_level: false,
         images: Vec::new(),
         globals: Vec::new(),

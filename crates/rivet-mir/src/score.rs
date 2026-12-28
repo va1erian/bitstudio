@@ -45,6 +45,9 @@ pub struct Track {
     /// Of an effect, 0..=3: it makes room only for one that is not below it. A track
     /// of a song has nothing to make room for.
     pub priority: u8,
+    /// Of a track of a song in a 3D project, 0..=3: those of a layer are turned down
+    /// together.
+    pub layer: u8,
     /// At least one.
     pub steps: Vec<Step>,
 }

@@ -2,12 +2,13 @@
 
 use bitstudio_sound::{Book, News, Preview, Progress, Recordings, Request, Script, Voice};
 use rivet_compiler::Source;
-use rivet_project::Target;
+use rivet_project::{Kind, Target};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 fn book(text: &str) -> Book {
     Book::read(
+        Kind::Flat,
         &[Source {
             name: "a.snd".into(),
             text: text.into(),
@@ -116,7 +117,7 @@ fn keys_are_heard_and_forgotten_after_a_while() {
     wait(&preview, &told, |news| news.run == run && loud(news));
     let news = wait(&preview, &told, |news| news.balance.is_some());
     assert!(
-        news.balance.unwrap().iter().all(|l| l.unwrap() > 0.01),
+        news.balance.iter().flatten().all(|l| l.unwrap() > 0.01),
         "{news:?}"
     );
     wait(&preview, &told, |news| news.progress == Progress::Over);

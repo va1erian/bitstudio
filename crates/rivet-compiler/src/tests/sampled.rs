@@ -53,7 +53,7 @@ fn it_is_one_recording_at_all_its_notes() {
         let range = NoteRange::of(36 * 16).with(72 * 16);
         assert_eq!(assets.ranges[1], Some(range));
     }
-    let usage = crate::sounds(&with_sounds(SOUNDS, ""), &Project).usage;
+    let usage = crate::sounds(rivet_mir::Kind::Flat, &with_sounds(SOUNDS, ""), &Project).usage;
     assert_eq!((usage.instruments, usage.recordings), (2, 2));
 }
 

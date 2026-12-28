@@ -18,6 +18,8 @@ const GROUND: &str = "point a -20 0 20\npoint b 5 0 20\npoint c 5 0 -20\npoint d
 const WALLS: &str = "point a -1 2 0\npoint b 1 2 0\npoint c 1 0 0\npoint d -1 0 0\n\
     face a b c d #ff0000\nface a b c d #ff0000\nface a b c d #ff0000\nface a b c d #ff0000\n";
 const CODE: &str = r#"let GEM = mesh("cube.mesh");
+    let TWINS = figure("twins.figure");
+    @place(TWINS, 16384) fn twins(at: vec) {}
     @place(always, GEM) fn gem(at: vec, high: fix = 1.0) {}
     @place fn walker(at: vec) {}"#;
 const TEXT: &str = "mesh ground ground.mesh\nmesh cube cube.mesh\nput ground 0 0 0\n\
@@ -26,6 +28,9 @@ const TEXT: &str = "mesh ground ground.mesh\nmesh cube cube.mesh\nput ground 0 0
 fn files(path: &str) -> Result<Vec<u8>, String> {
     match path {
         "cube.mesh" => Ok(CUBE.into()),
+        "twins.figure" => Ok("part a cube.mesh -2 0 0\npart b cube.mesh 2 0 0\n\
+            move stand\npose 1\n"
+            .into()),
         "ground.mesh" => Ok(GROUND.into()),
         "walls.mesh" => Ok(WALLS.into()),
         "cubes.level" => Ok("mesh cube cube.mesh\nput cube 0 0 0\n".into()),
@@ -438,4 +443,16 @@ fn places_become_whole_parts() {
     assert_eq!(spot([1500, 0, -250]), [1.5, 0.0, -0.25]);
     let spec = What::Thing(ThingSpec::new("gem"));
     assert!(Level::default().has_room_for(&spec));
+}
+
+#[test]
+fn a_figure_is_shown_as_it_first_stands() {
+    let (editor, looks) = editor("mesh g ground.mesh\nthing twins 0 0 0\n");
+    let bodies = looks.bodies(editor.document.level(), &eye());
+    assert!(!bodies[0].is_mark);
+    // Two cubes in a row that is turned to the right.
+    let (middle, reach) = bodies[0].middle();
+    let (cube, _) = looks.piece("cube.mesh", &Piece::new(0)).middle();
+    assert!((middle[1] - cube[1]).abs() < 0.01, "{middle:?} {cube:?}");
+    assert!(reach > 2.9 && reach < 4.0, "{reach}");
 }

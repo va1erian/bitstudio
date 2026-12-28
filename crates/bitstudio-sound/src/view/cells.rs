@@ -2,6 +2,7 @@
 //! the compiler accepts.
 
 use rivet_compiler::settings::{FM, MANNER, OPERATOR, PRIORITY, SAMPLE};
+use rivet_project::Kind as Project;
 
 use super::cell::Cell;
 use super::envelope::SETTINGS;
@@ -23,12 +24,15 @@ pub(super) fn piece(piece: &Piece) -> Vec<Cell> {
 
 /// The settings of a track, and of the effect that it is. Its instrument has a list,
 /// and its notes a roll.
-pub(super) fn track(piece: &Piece, at: usize) -> Vec<Cell> {
+pub(super) fn track(project: Project, piece: &Piece, at: usize) -> Vec<Cell> {
     let Some(track) = piece.tracks.get(at) else {
         return Vec::new();
     };
     let place = piece.track_place(at);
-    let mut cells = Cell::numbers(&place, &TRACK, &track.settings);
+    let layered = project == Project::Space && piece.kind == Kind::Song;
+    // The layer is the last of them.
+    let count = TRACK.len() - usize::from(!layered);
+    let mut cells = Cell::numbers(&place, &TRACK[..count], &track.settings[..count]);
     if piece.kind == Kind::Effect {
         cells.push(Cell::number(&place, PRIORITY, &piece.priority));
     }
@@ -100,6 +104,7 @@ mod tests {
 
     fn read(text: &str) -> Book {
         Book::read(
+            Project::Flat,
             &[Source {
                 name: "a.snd".into(),
                 text: text.into(),
@@ -122,7 +127,7 @@ mod tests {
             name: "a.snd".into(),
             text: text.replace("??", "nonsense: 1,"),
         }];
-        let sounds = rivet_compiler::sounds(&sources, &crate::Recordings::default());
+        let sounds = rivet_compiler::sounds(Project::Flat, &sources, &crate::Recordings::default());
         let mut problems = sounds.problems.iter();
         let problem = problems.find(|(_, p)| p.message.contains("nonsense"));
         let help = problem.expect("a problem").1.help.clone();
@@ -162,9 +167,9 @@ mod tests {
         wanted.insert("steps".to_owned());
         let book = read(&song.replace("?? ", ""));
         let shown = &book.pieces("a.snd")[0];
-        assert_eq!(names(&track(shown, 0)), wanted);
+        assert_eq!(names(&track(Project::Flat, shown, 0)), wanted);
         assert_eq!(piece(shown)[0].show(), "7  129 bpm");
-        let steps = track(shown, 0).pop().expect("steps");
+        let steps = track(Project::Flat, shown, 0).pop().expect("steps");
         let text = |number| match &steps.edits(number)[..] {
             [Edit::Set(_, key, text)] if key == "notes" => text.clone(),
             other => panic!("{other:?}"),
@@ -184,10 +189,10 @@ mod tests {
         let text = sound.replace("?? ", "");
         let book = read(&text);
         let shown = &book.pieces("a.snd")[0];
-        assert_eq!(names(&track(shown, 0)), wanted);
+        assert_eq!(names(&track(Project::Flat, shown, 0)), wanted);
         // The priority is read, changed and written like the others.
         let priority = |book: &Book| {
-            let cells = track(&book.pieces("a.snd")[0], 0);
+            let cells = track(Project::Flat, &book.pieces("a.snd")[0], 0);
             cells
                 .into_iter()
                 .find(|c| c.name() == "priority")

@@ -28,6 +28,9 @@ cargo test --workspace
 python tools/check_file_length.py
 ```
 
+A change that only touches an example game (`examples/`) does not need the whole test
+suite: leave that to the CI.
+
 Before a pull request is marked ready or merged, review its whole diff:
 
 - Run a code review over it (`/code-review high <pull request>` in Claude Code), also

@@ -46,8 +46,8 @@ pub(crate) struct Around<'a> {
     pub view: &'a View,
     pub fog: &'a Fog,
     pub shine: Shine,
-    /// How much light of lamps is at each point, or nothing without lamps.
-    pub lamps: &'a [[i32; 3]],
+    /// How much more light is at each point than on its faces, or nothing if there is none.
+    pub lit: &'a [[i32; 3]],
     /// The points of the mesh, as they are and as they are seen.
     pub points: &'a [[i16; 3]],
     pub seen: &'a [Seen],
@@ -65,7 +65,7 @@ impl Around<'_> {
                 color: self.shine.color(
                     face.normal,
                     corner.color,
-                    self.lamps.get(point).copied().unwrap_or_default(),
+                    self.lit.get(point).copied().unwrap_or_default(),
                 ),
                 place: corner.place,
             })
@@ -85,7 +85,7 @@ impl Around<'_> {
                 .flat_map(|piece| self.piece(piece, face.texture, Style::Shaded))
                 .collect();
         }
-        let style = if face.is_plain() && self.lamps.is_empty() {
+        let style = if face.is_plain() && self.lit.is_empty() {
             Style::Flat
         } else {
             Style::Shaded

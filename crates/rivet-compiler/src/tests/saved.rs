@@ -76,8 +76,20 @@ fn saved_can_be_a_name() {
     assert!(try_compile(source, Target::Pc).is_ok());
 }
 
+/// A slot of a 3D project has less room, so that a memory card has all three.
 #[test]
-fn a_3d_project_says_that_it_cannot_save() {
-    let problems = try_compile("@saved let mut a: u8 = 0;", Target::Ps1).expect_err("it cannot");
-    assert_eq!(problems[0].message, "a 3D project cannot save yet");
+fn a_3d_project_saves_too() {
+    let source =
+        |len| format!("@saved let mut a: [u8; {len}] = [0; {len}]; on start {{ save.keep(0); }}");
+    for target in Target::SPACE {
+        assert!(try_compile(&source(1268), target).is_ok());
+        let problems = try_compile(&source(1269), target).expect_err("it is too much");
+        let wanted = "a slot has room for 1268 bytes, and this is beyond them";
+        assert_eq!(problems[0].message, wanted);
+        let problems = try_compile("@saved let mut a: vec = vec(0.0, 0.0, 0.0);", target);
+        assert_eq!(
+            problems.expect_err("it cannot")[0].message,
+            "a `vec` cannot be saved"
+        );
+    }
 }

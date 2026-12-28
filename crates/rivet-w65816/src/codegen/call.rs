@@ -51,7 +51,7 @@ impl Gen<'_> {
             HalOp::WriteSave => "rt_write_save",
             // Nothing to print on: the argument is pure, so skip it too. `validate`
             // refuses programs with the others.
-            HalOp::Log | HalOp::Voice => return,
+            HalOp::Log | HalOp::Voice | HalOp::Card => return,
             HalOp::Letter
             | HalOp::Transform
             | HalOp::Mesh
@@ -62,6 +62,7 @@ impl Gen<'_> {
             | HalOp::Picture
             | HalOp::Lamp
             | HalOp::Glow
+            | HalOp::Sides
             | HalOp::TestTurn
             | HalOp::TestValue
             | HalOp::TestFail => return,
