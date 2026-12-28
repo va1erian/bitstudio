@@ -127,6 +127,28 @@ fn a_project_without_tests_is_told_where_they_go() {
     }
 }
 
+/// What is wrong with the files as such names the file and what to do.
+#[test]
+fn a_project_that_cannot_be_tested_is_told_why() {
+    let test = ("tests/a.rv", "test \"a\" {}");
+    let only_md = ("rivet.toml", "title = \"T\"\ntargets = [\"md\"]\n");
+    let sound = (
+        "tests/a.snd",
+        "sound A { instrument: piano, notes: \"C4\" }",
+    );
+    for (file, wanted, help) in [
+        (only_md, "rivet.toml: tests run on the PC", "add \"pc\""),
+        (sound, "tests/a.snd: tests cannot have sounds", "`src`"),
+    ] {
+        let folder = Folder::with(&[("src/main.rv", GAME), test, file]);
+        let problems = folder.project().check_tests(&Unsaved::new());
+        let problems = lines(&problems.expect_err(wanted));
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].starts_with(wanted), "{problems:?}");
+        assert!(problems[0].contains(help), "{problems:?}");
+    }
+}
+
 /// Whatever is in the file, there is an answer.
 #[test]
 fn nonsense_is_an_error() {

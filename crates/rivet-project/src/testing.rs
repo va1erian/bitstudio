@@ -4,10 +4,10 @@ use std::num::NonZero;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-use rivet_compiler::Source;
+use rivet_compiler::{Source, is_sound_file};
 use rivet_pc::debug::{Report, TestImage, TestOptions, build_tests};
 
-use crate::{Problem, Project, Unsaved, list};
+use crate::{MANIFEST, Problem, Project, Unsaved, list};
 
 /// The folder of the tests.
 pub const TESTS: &str = "tests";
@@ -48,10 +48,18 @@ impl Project {
             rivet_mir::testing::Tests,
         ) -> Result<T, Vec<Problem>>,
     ) -> Result<T, Vec<Problem>> {
+        let pc = self.manifest.targets.kind().pc();
+        if !self.manifest.targets.list().contains(&pc) {
+            let id = pc.id();
+            return Err(vec![Problem {
+                place: None,
+                message: format!("{MANIFEST}: tests run on the PC, and the project is not for it"),
+                help: Some(format!("add \"{id}\" to its `targets`")),
+            }]);
+        }
         let mut sources = self.sources(unsaved).map_err(|p| vec![p])?;
         let first = sources.len();
         sources.extend(self.test_sources(unsaved).map_err(|p| vec![p])?);
-        let pc = self.manifest.targets.kind().pc();
         let (program, info, tests) =
             self.compiled_from(&sources, pc, unsaved, |sources, files, options| {
                 rivet_compiler::compile_tests(sources, first, files, options)
@@ -73,6 +81,13 @@ impl Project {
                 help: Some(format!(
                     "write them in the folder `{TESTS}`, such as `{TESTS}/main.rv`"
                 )),
+            });
+        }
+        if let Some(name) = names.iter().find(|name| is_sound_file(name)) {
+            return Err(Problem {
+                place: None,
+                message: format!("{name}: tests cannot have sounds of their own"),
+                help: Some("sounds are a part of the game, in the folder `src`".into()),
             });
         }
         names.sort();
