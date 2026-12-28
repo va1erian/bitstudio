@@ -1,7 +1,7 @@
 //! Where the names of sources are declared.
 
 use rivet_compiler::is_sound_file;
-use rivet_syntax::ast::{ExprKind, Item, Name, SoundItem, Variable};
+use rivet_syntax::ast::{ExprKind, Item, Name, SoundItem, TypeRef, Variable};
 use rivet_syntax::{LineIndex, Span};
 use std::collections::HashMap;
 
@@ -48,6 +48,8 @@ struct Declaration {
     members: Vec<(String, Place)>,
     /// The type or the struct of a variable, if it is written.
     of: Option<String>,
+    /// The fields of a struct that are arrays, each with the name of its length.
+    lengths: HashMap<String, String>,
 }
 
 /// The declarations of several sources.
@@ -96,6 +98,12 @@ impl Declarations {
             .map(|(_, place)| place)
     }
 
+    /// The name that says how many elements the array `field` of a struct has.
+    pub(super) fn length_of(&self, owner: &str, field: &str) -> Option<&str> {
+        let lengths = &self.names.get(owner)?.lengths;
+        lengths.get(field).map(String::as_str)
+    }
+
     fn add(&mut self, name: &Name, places: &Places<'_>, members: Vec<(String, Place)>) {
         self.add_typed(name, places, members, None);
     }
@@ -114,6 +122,7 @@ impl Declarations {
                 place: places.of(name.span),
                 members,
                 of,
+                lengths: HashMap::new(),
             });
     }
 
@@ -125,8 +134,18 @@ impl Declarations {
             }
             Item::Enum(name, names) => self.add(name, places, names.iter().map(member).collect()),
             Item::Struct(name, fields) => {
-                let fields = fields.iter().map(|field| member(&field.name));
-                self.add(name, places, fields.collect());
+                if self.names.contains_key(&name.text) {
+                    return;
+                }
+                let members = fields.iter().map(|field| member(&field.name));
+                self.add(name, places, members.collect());
+                let named = fields.iter().filter_map(|field| {
+                    let length = length_name(&field.ty)?;
+                    Some((field.name.text.clone(), length))
+                });
+                if let Some(added) = self.names.get_mut(&name.text) {
+                    added.lengths = named.collect();
+                }
             }
             Item::Function(function) => self.add(&function.name, places, Vec::new()),
             // Nothing else can name a system or a test, and a handler names its event.
@@ -148,6 +167,14 @@ impl Declarations {
                 }
             }
         }
+    }
+}
+
+/// `Foe` in `[i16; Foe]`.
+fn length_name(ty: &TypeRef) -> Option<String> {
+    match &ty.len.as_ref()?.kind {
+        ExprKind::Name(name) => Some(name.clone()),
+        _ => None,
     }
 }
 

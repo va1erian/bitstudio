@@ -37,6 +37,7 @@ mod sound;
 mod space;
 mod spill;
 mod structs;
+mod tables;
 mod testing;
 mod texts;
 mod things;

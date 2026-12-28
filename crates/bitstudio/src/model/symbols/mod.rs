@@ -107,6 +107,21 @@ fn open_brace(tokens: &[Token<'_>]) -> Option<usize> {
     None
 }
 
+/// The `[` that is still open at the end of `tokens`, with nothing else open in it.
+fn open_bracket(tokens: &[Token<'_>]) -> Option<usize> {
+    let mut closed = 0;
+    for (index, token) in tokens.iter().enumerate().rev() {
+        match token.text {
+            ")" | "]" | "}" => closed += 1,
+            "(" | "[" | "{" if closed > 0 => closed -= 1,
+            "[" => return Some(index),
+            "(" | "{" => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Everything that is declared.
 struct Known {
     project: Declarations,
@@ -169,7 +184,8 @@ impl Search<'_> {
             "system" => return Some(self.here()),
             _ => {}
         }
-        self.name_in_braces()
+        self.name_in_table()
+            .or_else(|| self.name_in_braces())
             .or_else(|| self.local())
             .or_else(|| self.free())
     }
@@ -190,6 +206,38 @@ impl Search<'_> {
         }
         let owner = before(1)?;
         self.declared(|d| d.member(owner, self.word()))
+    }
+
+    /// `Bat` in `let HP: [i16; Foe] = [Slime | Bat: 3, _: 0];` and in a field like it.
+    fn name_in_table(&self) -> Option<Destination> {
+        let bracket = self.table()?;
+        let before = |count| Some(self.tokens.get(bracket.checked_sub(count)?)?.text);
+        let of = match (before(4), before(2), before(1)?) {
+            (Some(";"), Some("]"), "=") => before(3)?,
+            (_, Some(field), ":") => {
+                let brace = open_brace(&self.tokens[..bracket - 2])?;
+                let owner = self.tokens.get(brace.checked_sub(1)?)?.text;
+                self.known.project.length_of(owner, field)?
+            }
+            _ => return None,
+        };
+        self.declared(|d| d.member(of, self.word()))
+    }
+
+    /// The `[` of the table in which the word is one of the names before a `:`.
+    fn table(&self) -> Option<usize> {
+        let is_name = |t: &&Token<'_>| t.kind == TokenKind::Ident || t.text == "|";
+        let mut rest = self.tokens[self.index..].iter();
+        if rest.find(|t| !is_name(t))?.text != ":" {
+            return None;
+        }
+        let first = self.tokens[..self.index]
+            .iter()
+            .rposition(|t| !is_name(&t))?;
+        if !matches!(self.tokens[first].text, "[" | ",") {
+            return None;
+        }
+        open_bracket(&self.tokens[..=first])
     }
 
     fn binding(&self, index: usize) -> Option<scope::Binding> {

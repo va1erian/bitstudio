@@ -46,7 +46,7 @@ fn pick_harbour() -> i16 {
     let goal = pick_on_atlas();
     if goal < 0 { return -1; }
     for i in 0..HARBOURS {
-        if HARBOUR_AREA[i] as i16 == goals.area[goal] { return i; }
+        if HARBOUR_AREA[i] == goals.area[goal] { return i; }
     }
     -1
 }

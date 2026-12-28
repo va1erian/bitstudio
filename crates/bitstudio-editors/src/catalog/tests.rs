@@ -42,6 +42,22 @@ fn kinds_and_their_looks_come_from_the_code() {
     assert_eq!(catalog.sprite(&car), None);
 }
 
+/// The names of a table can be in any order, and its values are found by the enum's.
+#[test]
+fn a_look_can_come_from_a_table() {
+    let catalog = catalog(
+        r#"enum Car { Red, Blue, Green } let R = image("r.png", 8, 8); let B = image("b.png", 8, 8);
+        let LOOKS: [image; Car] = [Blue: B, _: R]; let HALF: [image; Car] = [Blue: B];
+        @place(LOOKS[car], 0) fn car(x: i16, y: i16, car: Car = Car::Blue) {}
+        @place(HALF[Car::Red], 0) fn odd(x: i16, y: i16) {}"#,
+    );
+    let mut car = Thing::new("car", 0, 0);
+    assert_eq!(catalog.sprite(&car).unwrap().path, "b.png");
+    car.spec.set_value("car", Some("Car::Green"));
+    assert_eq!(catalog.sprite(&car).unwrap().path, "r.png");
+    assert_eq!(catalog.sprite(&Thing::new("odd", 0, 0)), None);
+}
+
 #[test]
 fn a_circle_of_constants_needs_little_stack() {
     let circle = || {
@@ -124,4 +140,18 @@ fn what_the_program_would_refuse_is_told() {
     spec.set_value("low", Some("1.0"));
     assert!(catalog.problem(&spec).unwrap().contains("no value `low`"));
     assert!(catalog.problem(&ThingSpec::new("x")).is_some());
+}
+
+/// 20,000 names with a value of 100,000 numbers each: nothing of it is copied for each name.
+#[test]
+fn a_huge_table_needs_little_memory() {
+    let names: String = (0..20_000).map(|n| format!("N{n}, ")).collect();
+    let list = format!("[{}]", "1, ".repeat(100_000));
+    let source = format!(
+        "enum Many {{ {names} }} let STAR = image(\"a.png\", 8, 8);
+        let T: [i16; Many] = [_: {list}];
+        @place(STAR, T[Many::N7]) fn a(x: i16, y: i16) {{}}"
+    );
+    let catalog = catalog(&source);
+    assert_eq!(catalog.sprite(&Thing::new("a", 0, 0)), None);
 }

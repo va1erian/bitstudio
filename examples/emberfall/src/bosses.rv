@@ -4,7 +4,7 @@
 struct Before {
     hp: [i16; 3] = [0; 3],
     mp: [i16; 3] = [0; 3],
-    bag: [u8; 27] = [0; 27],
+    bag: [u8; Item] = [0; Item],
     embers: i16,
 }
 let mut before = Before {};
@@ -42,7 +42,7 @@ fn note_strength() {
         before.hp[who] = hero.hp[who];
         before.mp[who] = hero.mp[who];
     }
-    for i in 0..ITEMS { before.bag[i] = bag[i]; }
+    for item in Item { before.bag[item] = bag[item]; }
     before.embers = embers.next;
 }
 
@@ -51,6 +51,6 @@ fn bring_back_strength() {
         hero.hp[who] = before.hp[who];
         hero.mp[who] = before.mp[who];
     }
-    for i in 0..ITEMS { bag[i] = before.bag[i]; }
+    for item in Item { bag[item] = before.bag[item]; }
     embers.next = before.embers;
 }

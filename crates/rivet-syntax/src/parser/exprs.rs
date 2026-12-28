@@ -38,7 +38,7 @@ impl Parser<'_> {
     }
 
     /// An expression inside brackets, where `{` cannot open a body.
-    fn inner(&mut self) -> Parsed<Expr> {
+    pub(super) fn inner(&mut self) -> Parsed<Expr> {
         self.with_structs(true, Self::expr)
     }
 
@@ -223,26 +223,6 @@ impl Parser<'_> {
             return Ok(ExprKind::Struct(self.struct_fields(name)?));
         }
         Ok(ExprKind::Name(name.text))
-    }
-
-    fn array(&mut self) -> Parsed<ExprKind> {
-        self.expect("[")?;
-        if self.eat("]") {
-            return Ok(ExprKind::Array(Vec::new()));
-        }
-        let first = self.inner()?;
-        if self.eat(";") {
-            let count = self.inner()?;
-            self.expect("]")?;
-            return Ok(ExprKind::Repeat(Box::new(first), Box::new(count)));
-        }
-        let mut values = vec![first];
-        if self.eat(",") {
-            values.extend(self.list("]", Self::inner)?);
-        } else {
-            self.expect("]")?;
-        }
-        Ok(ExprKind::Array(values))
     }
 
     fn struct_fields(&mut self, name: Name) -> Parsed<StructInit> {

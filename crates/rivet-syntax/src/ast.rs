@@ -205,6 +205,15 @@ pub enum StmtKind {
         /// The body.
         body: Block,
     },
+    /// `for name in Enum { .. }`
+    Each {
+        /// The name of the enum that is visited.
+        name: Name,
+        /// The enum.
+        of: Name,
+        /// The body.
+        body: Block,
+    },
     /// `for (name: Entity, name: mut Component, !Other) { .. }`
     Query(Query, Block),
     /// `break;`
@@ -281,6 +290,8 @@ pub enum ExprKind {
     Index(Box<Expr>, Box<Expr>),
     /// `[a, b, c]`
     Array(Vec<Expr>),
+    /// `[Name: value, Name | Name: value, _: value]`
+    Table(Vec<Entry>),
     /// `[value; count]`
     Repeat(Box<Expr>, Box<Expr>),
     /// `Name { field: value, .. }`
@@ -294,6 +305,17 @@ pub enum ExprKind {
     /// What could be read to its end but was refused, which is reported. A tree
     /// with it is not lowered to anything.
     Broken,
+}
+
+/// A value of a table that has one for each name of an enum.
+#[derive(Clone, Debug)]
+pub struct Entry {
+    /// The names it is for; empty for `_`.
+    pub names: Vec<Name>,
+    /// The value.
+    pub value: Expr,
+    /// Where the names are.
+    pub span: Span,
 }
 
 /// A struct with the values of some fields.

@@ -21,15 +21,19 @@ let NIGHT_SKY: [gradient; 8] = [
 ];
 
 // Where each stands who has been with her, around her: the middle of their feet.
-let KEEPER_X: [i16; 7] = [14, 36, 58, 112, 136, 160, 24];
-let KEEPER_FEET: [i16; 7] = [122, 132, 150, 150, 148, 150, 148];
+let KEEPER_X: [i16; Keeper] = [
+    Oona: 14, Orsola: 36, Grell: 58, Harbourmaster: 112, Aldric: 136, Halvard: 160, Vail: 24,
+];
+let KEEPER_FEET: [i16; Keeper] = [
+    Oona: 122, Orsola: 132, Grell: 150, Harbourmaster: 150, Aldric: 148, Halvard: 150, Vail: 148,
+];
 // How far away the one who comes forward still is.
 let mut coming: i16 = 0;
 let KEEPER_WALK: i16 = 64;
 
 // The first of them are at her left, and come from there.
-fn keeper_x(place: i16) -> i16 {
-    let away = if place == gift.last as i16 { coming } else { 0 };
+fn keeper_x(place: Keeper) -> i16 {
+    let away = if place == gift.last { coming } else { 0 };
     GROUND_X + KEEPER_X[place] - 12 + if KEEPER_X[place] < EIRA_X { -away } else { away }
 }
 
@@ -38,7 +42,7 @@ fn keeper_comes_forward(keeper: Keeper) {
     coming = KEEPER_WALK;
     while coming > 0 { coming -= 1; beat(1); }
     play(EMBER_COMES);
-    let x = keeper_x(keeper as i16);
+    let x = keeper_x(keeper);
     let y = KEEPER_FEET[keeper] - 26;
     fly(0, x, y, GROUND_X + 120, 62);
     beat(FLIGHT);
@@ -48,8 +52,8 @@ fn keeper_comes_forward(keeper: Keeper) {
 // All seven go to her at once, and stay where they are.
 fn lights_answer() {
     play(EMBER_COMES);
-    for i in 0..KEEPERS {
-        fly(0, keeper_x(i), KEEPER_FEET[i] - 26, GROUND_X + 120, 62);
+    for keeper in Keeper {
+        fly(0, keeper_x(keeper), KEEPER_FEET[keeper] - 26, GROUND_X + 120, 62);
         wait(12);
     }
     wait(FLIGHT as u16);
@@ -93,7 +97,7 @@ system draw_last_night if view == View::Fight && is_beside_her() {
     screen.gradient(NIGHT_SKY[lit], 0);
     if !is_lender(0) { return; }
     let flicker = (screen.ticks >> 3) as i16;
-    for place in 0..KEEPERS {
+    for place in Keeper {
         if !gift.given[place] { continue; }
         let x = keeper_x(place);
         let y = KEEPER_FEET[place] - 29;

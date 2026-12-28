@@ -17,7 +17,7 @@ fn odd_numbers() -> i32 {
     if embers.next < POOL_LEAST || embers.next > 1 { odd |= 4; }
     if chapter < 1 || chapter > 9 { odd |= 8; }
     for i in 0..party.size { if !is_hero_fine(i) { odd |= 16 << i as i32; } }
-    for i in 0..ITEMS { if bag[i] > MOST { odd |= 256; } }
+    for item in Item { if bag[item] > MOST { odd |= 256; } }
     odd
 }
 

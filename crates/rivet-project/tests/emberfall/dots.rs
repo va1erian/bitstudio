@@ -40,7 +40,7 @@ fn the_menu_looks_the_same_at_any_time() {
     let times = asked_for("dots").map_or(8, |times| times.end);
     let opening = "party.size = 3; ready(2); party.gold = 88888; set(Flag::MetElder);
         for i in 0..3 { hero.level[i] = 15; hero.hp[i] = 188; hero.most_hp[i] = 188; hero.most_mp[i] = 88; }
-        for i in 1..ITEMS { bag[i] = 88; }
+        for item in Item { if item != Item::Nothing { bag[item] = 88; } }
         travel_to(Area::Village, 21, 20, Dir::Down);";
     let mut machine = opens_with(Target::MegaDrive, opening, "");
     step(machine.as_mut(), None, 300);

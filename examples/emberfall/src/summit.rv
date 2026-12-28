@@ -14,9 +14,13 @@ let STANDS_X: [i16; 3] = [104, 76, 142];
 let STANDS_Y: [i16; 3] = [106, 100, 102];
 let CLIMBS: [u8; 3] = [6, 24, 15];
 let LOOKS_OUT: [u8; 3] = [3, 21, 12];
-// Where each city shines through the clouds, in the order of `Town`.
-let SHINES_X: [i16; 7] = [34, 236, 206, 224, 178, 116, 72];
-let SHINES_Y: [i16; 7] = [88, 72, 84, 96, 90, 66, 76];
+// Where each city shines through the clouds.
+let SHINES_X: [i16; Town] = [
+    Emberfall: 34, Saltmere: 236, Brightholm: 206, Oster: 224, LowHarbour: 178, Hearthrow: 116, Wick: 72,
+];
+let SHINES_Y: [i16; Town] = [
+    Emberfall: 88, Saltmere: 72, Brightholm: 84, Oster: 96, LowHarbour: 90, Hearthrow: 66, Wick: 76,
+];
 let FLAG_X: i16 = 118;
 let FLAG_Y: i16 = 84;
 
@@ -67,8 +71,8 @@ system draw_summit if view == View::Summit {
         // From the back its pole is at the other end.
         FlagSide::There => screen.draw(ODOS_FLAG, 2 + wave, LEFT * 8 + FLAG_X - 27, FLAG_Y, 0),
     }
-    for city in 0..CITIES {
-        if hearth_of(ALL_TOWNS[city]) == Hearth::Lit {
+    for city in Town {
+        if hearth_of(city) == Hearth::Lit {
             screen.draw(PINS, (time + city as u16 * 5 >> 3 & 1) as u8, LEFT * 8 + SHINES_X[city], SHINES_Y[city], 0);
         }
     }

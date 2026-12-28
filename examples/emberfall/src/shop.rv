@@ -13,22 +13,26 @@ let WARES: [Item; 40] = [
     Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Axe, Item::Plate,
     Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Bell, Item::Sabre, Item::PilotCoat,
 ];
-let WARES_FIRST: [i16; 6] = [0, 7, 12, 19, 26, 33];
-let WARES_COUNT: [i16; 6] = [7, 5, 7, 7, 7, 7];
+let WARES_FIRST: [i16; Shop] = [Dora: 0, Smith: 7, Haven: 12, Quill: 19, Ida: 26, Flott: 33];
+let WARES_COUNT: [i16; Shop] = [Dora | Haven | Quill | Ida | Flott: 7, Smith: 5];
 
 // Who sells, and what they say if the bag is full, or the purse empty.
-let SELLERS: [text; 6] = ["Dora", "Hagen", "Runa", "Quill", "Ida", "Mrs Flott"];
-let BAG_IS_FULL: [text; 6] = [
-    "You cannot carry more of those, dear.", "You have enough of those for an army.", "Your bag is full. Mine would like to be.",
-    "Your bag is full. Leave something at the inn, but the man there is careless.",
-    "MORE of those? You rattle like a kitchen already!",
-    "Your bag is so beautifully full. I should never forgive myself.",
+let SELLERS: [text; Shop] = [
+    Dora: "Dora", Smith: "Hagen", Haven: "Runa", Quill: "Quill", Ida: "Ida", Flott: "Mrs Flott",
 ];
-let TOO_POOR: [text; 6] = [
-    "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "Not enough. I am cold, not generous.",
-    "That is not enough. We do have a window, looking is free.",
-    "That is not enough! NOT ENOUGH! No, I am not angry, I always talk like this!",
-    "What a charming purse. One hardly notices how empty it is.",
+let BAG_IS_FULL: [text; Shop] = [
+    Dora: "You cannot carry more of those, dear.", Smith: "You have enough of those for an army.",
+    Haven: "Your bag is full. Mine would like to be.",
+    Quill: "Your bag is full. Leave something at the inn, but the man there is careless.",
+    Ida: "MORE of those? You rattle like a kitchen already!",
+    Flott: "Your bag is so beautifully full. I should never forgive myself.",
+];
+let TOO_POOR: [text; Shop] = [
+    Dora: "Come back with more gold, dear.", Smith: "Iron costs gold. That is all the magic I know.",
+    Haven: "Not enough. I am cold, not generous.",
+    Quill: "That is not enough. We do have a window, looking is free.",
+    Ida: "That is not enough! NOT ENOUGH! No, I am not angry, I always talk like this!",
+    Flott: "What a charming purse. One hardly notices how empty it is.",
 ];
 
 fn shop(which: Shop) {
