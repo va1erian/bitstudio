@@ -1,9 +1,9 @@
 //! `rivet test`: the tests of a project, and games that play without a window.
 
-use rivet_machine::Machine;
-use rivet_machine::headless::{self, Options, Screenshot};
+use rivet_machine::headless::{self, Options, Report, Screenshot};
 use rivet_machine::script::Script;
-use rivet_pc::debug::{Report, TestOptions, Watched};
+use rivet_machine::{Machine, MachineError};
+use rivet_pc::debug::{self, TestOptions, Watched};
 use rivet_project::{Project, Target, run_tests};
 use std::time::Instant;
 
@@ -58,7 +58,7 @@ pub fn test(project: &Project, args: &Args) -> Outcome {
     Ok(())
 }
 
-fn summary(reports: &[Report], failed: usize) -> String {
+fn summary(reports: &[debug::Report], failed: usize) -> String {
     let frames: u64 = reports.iter().map(|r| u64::from(r.frames)).sum();
     let passed = reports.len() - failed;
     format!("{passed} passed, {failed} failed, {frames} frames")
@@ -81,12 +81,24 @@ fn play(project: &Project, args: &Args) -> Outcome {
         wav: args.wav.clone(),
     };
     let (target, mut machine) = player(project, args)?;
-    let report = headless::run(machine.as_mut(), &options)?;
-    for line in report.log {
+    let (log, ran) = run(machine.as_mut(), &options);
+    for line in log {
         println!("{line}");
     }
+    let report = ran?;
     eprintln!("ran {} frames on {}", report.frames, target.title());
     Ok(())
+}
+
+/// Runs a game, and gives what it logged also if it fails.
+fn run(
+    machine: &mut dyn Machine,
+    options: &Options,
+) -> (Vec<String>, Result<Report, MachineError>) {
+    match headless::run(machine, options) {
+        Ok(mut report) => (std::mem::take(&mut report.log), Ok(report)),
+        Err(error) => (machine.take_log(), Err(error)),
+    }
 }
 
 /// The machine with the game, which tells the values to watch if there are any.
@@ -101,4 +113,42 @@ fn player(project: &Project, args: &Args) -> Outcome<(Target, Box<dyn Machine>)>
     }
     let image = project.build_debug().map_err(listed)?;
     Ok((target, Box::new(Watched::new(image, &args.watch)?)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rivet_pc::debug::Path;
+    use rivet_project::{MANIFEST, Project};
+
+    /// The last thing before a failure is what one looks for.
+    #[test]
+    fn a_game_that_fails_has_told_its_values() {
+        let id = std::process::id();
+        let folder = std::env::temp_dir().join(format!("rivet-played-{id}"));
+        let game = "let mut n: i16 = 0; let mut list: [i16; 2] = [0; 2];
+            system fill { log(7); n += 1; list[n] = 1; }";
+        std::fs::create_dir_all(folder.join("src")).expect("it is made");
+        std::fs::write(folder.join(MANIFEST), "title = \"T\"").expect("written");
+        std::fs::write(folder.join("src/main.rv"), game).expect("written");
+        let built = Project::open(&folder).map(|project| project.build_debug());
+        std::fs::remove_dir_all(&folder).expect("it is removed");
+        let image = built.expect("a project").expect("it builds");
+        let watch = [Path::parse("n").expect("a path")];
+        let mut machine = Watched::new(image, &watch).expect("there is an n");
+        let options = Options {
+            frames: 9,
+            ..Options::default()
+        };
+        let (log, ran) = run(&mut machine, &options);
+        assert!(ran.is_err());
+        let told = [
+            "frame 0: n = 0",
+            "7",
+            "frame 1: n = 1",
+            "7",
+            "frame 2: n = 2",
+        ];
+        assert_eq!(log, told);
+    }
 }

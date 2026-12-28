@@ -140,6 +140,28 @@ pub fn shift_calls(body: &mut [Stmt], by: u16) {
     );
 }
 
+/// Whether each function is `to` or leads to it.
+pub fn leading_to(funcs: &[Func], to: FuncId) -> Vec<bool> {
+    let mut leads = vec![false; funcs.len()];
+    leads[to.index()] = true;
+    loop {
+        let mut more = false;
+        for (index, func) in funcs.iter().enumerate().filter(|(i, _)| *i != to.index()) {
+            let mut found = leads[index];
+            for stmt in &func.body {
+                visit_stmt(stmt, &mut |stmt| {
+                    found |= matches!(stmt, Stmt::Call(_, id, _) if leads[id.index()]);
+                });
+            }
+            more |= found != leads[index];
+            leads[index] = found;
+        }
+        if !more {
+            return leads;
+        }
+    }
+}
+
 /// Removes functions that cannot run, and the variables and tables that only
 /// they used. `roots` run besides those that the program names.
 pub fn unused(program: &mut Program, roots: &[FuncId]) -> Renumbering {

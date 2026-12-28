@@ -102,6 +102,9 @@ other ones than those of the game.
 | `mash(a);` | pressed again and again until `release(a);`, while the test does something else |
 | `wait(60);` | lets so many frames of the game pass |
 
+A `press` always reaches the game as a press of its own: if the button is still down, it comes up for a
+frame first. What was held or mashed before a `press` is so again after it.
+
 The buttons are `up`, `down`, `left`, `right`, `a`, `b`, `c` and `start`, and those of the
 second pad `pad2.a` and so on. Several can go down at once: `hold(right, a);`.
 

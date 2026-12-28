@@ -11,11 +11,14 @@
 //!
 //! `__turn` begins with the operation that `__test_turn` ends with, so the machine changes
 //! from one to the other there.
+//!
+//! Around each call of a function of the game that waits, a test sets `script.running`, as
+//! the same function finds it when it runs as a script.
 
 use std::collections::HashSet;
 
 use rivet_mir::testing::{Check, Side, Test, Tests};
-use rivet_mir::{Expr, Func, FuncId, SourceLine, Stmt, Ty};
+use rivet_mir::{CmpOp, Expr, Func, FuncId, SourceLine, Stmt, Ty};
 use rivet_syntax::ast::{Expr as Tree, ExprKind, File, Item, Name, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
@@ -165,8 +168,13 @@ fn refuse(cx: &mut Context<'_>, name: &Name, what: &str) {
 pub struct Thread {
     turn: FuncId,
     step: FuncId,
-    /// What `__turn` and `__test_turn` do in a test.
+    /// Makes `script.running` true.
     as_script: Stmt,
+    /// Notes whether it is true because of the game.
+    note_others: Stmt,
+    /// Makes it again what it is without the test.
+    as_before: Vec<Stmt>,
+    /// What `__test_turn` does in a test.
     waits: Vec<Stmt>,
 }
 
@@ -175,22 +183,48 @@ impl Thread {
     pub fn new(cx: &Context<'_>, funcs: &mut [Func], step: FuncId) -> Thread {
         let turn = prelude(cx, "__test_turn");
         let game = vec![Stmt::Call(None, step, Vec::new())];
+        let scripted = global(cx, "__scripted");
+        let others = global(cx, "__test_others");
+        let as_script = Stmt::SetGlobal(scripted, Expr::Const(1, Ty::U8));
+        let waiting = Expr::Global(global(cx, "__waiting")).into();
+        let none = Expr::Const(0, Ty::U16).into();
+        let is_queued = Expr::Compare(CmpOp::Ne, Ty::U16, waiting, none);
         Thread {
             turn,
             step,
-            as_script: Stmt::SetGlobal(global(cx, "__scripted"), Expr::Const(1, Ty::U8)),
+            note_others: Stmt::SetGlobal(others, Expr::Global(scripted)),
+            as_before: vec![
+                Stmt::SetGlobal(scripted, Expr::Global(others)),
+                Stmt::If(is_queued, vec![as_script.clone()], Vec::new()),
+            ],
+            as_script,
             waits: std::mem::replace(&mut funcs[turn.index()].body, game),
         }
     }
 
     /// Adds a copy of every function, and returns those of the tests, in source order. What
     /// no test uses is pruned later.
-    pub fn add(self, funcs: &mut Vec<Func>, trees: &[File]) -> Vec<FuncId> {
+    /// Those of the tests are from `first_test` on in `trees`.
+    pub fn add(mut self, funcs: &mut Vec<Func>, trees: &[File], first_test: usize) -> Vec<FuncId> {
         let by = funcs.len() as u16;
         let mut copies = funcs.clone();
-        copies[self.turn.index()].body = self.waits;
-        copies[self.step.index()].body =
-            vec![self.as_script, Stmt::Call(None, self.turn, Vec::new())];
+        copies[self.turn.index()].body = std::mem::take(&mut self.waits);
+        copies[self.step.index()].body = vec![
+            self.as_script.clone(),
+            Stmt::Call(None, self.turn, Vec::new()),
+            self.note_others.clone(),
+            self.as_script.clone(),
+        ];
+        let count = |trees: &[File]| {
+            let items = trees.iter().flat_map(|file| &file.items);
+            items.filter(|item| collect::is_function(item)).count()
+        };
+        let own = count(&trees[..first_test])..count(trees);
+        let mut of_game = prune::leading_to(&copies, self.step);
+        of_game[own.clone()].fill(false);
+        for test in &mut copies[own] {
+            self.call_as_script(&mut test.body, &of_game);
+        }
         for copy in &mut copies {
             prune::shift_calls(&mut copy.body, by);
         }
@@ -201,6 +235,29 @@ impl Thread {
             .filter(|(_, item)| matches!(item, Item::Test(..)))
             .map(|(index, _)| FuncId(index as u16 + by))
             .collect()
+    }
+
+    /// Puts what makes a script around the calls in `body` of the functions that `wait`.
+    fn call_as_script(&self, body: &mut Vec<Stmt>, wait: &[bool]) {
+        for mut stmt in std::mem::take(body) {
+            match &mut stmt {
+                Stmt::Call(_, id, _) if wait[id.index()] => {
+                    body.extend([self.note_others.clone(), self.as_script.clone(), stmt]);
+                    body.extend(self.as_before.iter().cloned());
+                    continue;
+                }
+                Stmt::If(_, then, other) => {
+                    self.call_as_script(then, wait);
+                    self.call_as_script(other, wait);
+                }
+                Stmt::Loop { body, step, .. } => {
+                    self.call_as_script(body, wait);
+                    self.call_as_script(step, wait);
+                }
+                _ => {}
+            }
+            body.push(stmt);
+        }
     }
 }
 

@@ -105,7 +105,9 @@ pub fn lower(
         .is_some()
         .then(|| testing::Thread::new(&cx, &mut funcs, step));
     check(&mut cx, &funcs, trees, step);
-    let roots = thread.map_or_else(Vec::new, |thread| thread.add(&mut funcs, trees));
+    let roots = thread.map_or_else(Vec::new, |thread| {
+        thread.add(&mut funcs, trees, 1 + first_test)
+    });
     records.resize_with(funcs.len(), || None);
     let at_blank = options.target.calls_at_blanks();
     let at_blank = at_blank.then(|| turns::prelude(&cx, "__sound_until"));
