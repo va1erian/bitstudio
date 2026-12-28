@@ -184,19 +184,21 @@ def slow_computer(browser: Browser, url: str) -> None:
         studio.fine()
 
 
-# Notes from now on which parts of the window itself are repainted, by their top edge.
+# Notes from now on how wide the parts of the window itself are that are repainted.
 REPAINTS = """() => {
   const known = CanvasRenderingContext2D.prototype, put = known.putImageData;
   window.repaints = [];
   known.putImageData = function (...given) {
-    if (this.canvas.classList.contains("xui-ui")) window.repaints.push(given[4]);
+    if (this.canvas.classList.contains("xui-ui")) {
+      window.repaints.push(given[5] / this.canvas.width);
+    }
     return put.apply(this, given);
   };
 }"""
 
 
 def large_screen(browser: Browser, url: str) -> None:
-    """A running game repaints its status, not the tab bars across the window: on a large
+    """A running game repaints its status, not the bars across the window: on a large
     screen that takes longer than a frame lasts."""
     with visitor(browser, viewport={"width": 2560, "height": 1300},
                  device_scale_factor=1.5) as context:
@@ -204,10 +206,10 @@ def large_screen(browser: Browser, url: str) -> None:
         studio.run()
         studio.page.evaluate(REPAINTS)
         studio.page.wait_for_timeout(2000)
-        tops = studio.page.evaluate("window.repaints")
-        assert tops, "the status did not change"
-        above = [top for top in tops if top < 300]
-        assert not above, f"{len(above)} of {len(tops)} repaints are at the top: {above[:4]}"
+        widths = studio.page.evaluate("window.repaints")
+        assert widths, "the status did not change"
+        # The status is as wide as the game's panel, a quarter of the window.
+        assert max(widths) < 0.4, f"parts of the window's width: {widths[:6]}"
         studio.fine()
 
 
