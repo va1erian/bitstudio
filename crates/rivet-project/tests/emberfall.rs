@@ -73,6 +73,8 @@ mod stages;
 mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/veil.rs"]
+mod veil;
 #[path = "emberfall/waterfalls.rs"]
 mod waterfalls;
 #[path = "emberfall/whole.rs"]

@@ -69,6 +69,7 @@ fn window(x: i16, y: i16, w: i16, h: i16) {
 // The nine tiles of a window are at the beginning of `UI`, row by row. Two of
 // its corners are open beside its shadow; the menu and the dark have nothing to show there.
 fn frame(x: i16, y: i16, w: i16, h: i16) {
+    if dark_here.on && view == View::Explore { veil_makes_room(); }
     let right = x + w - 1;
     let low = y + h - 1;
     put(x, y, UI);

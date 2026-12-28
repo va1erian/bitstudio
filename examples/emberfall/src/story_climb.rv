@@ -121,7 +121,7 @@ system draw_brazier_of_hearthrow if view == View::Explore && here == Area::Heart
 // ---- Who holds which floor ----
 
 // Nobody sweeps there any more, and the room is for those who stay.
-let IN_HELD_TOWER = stage(SPIRE, DARK, HEROES, KEEPERS_WAIT, THINGS, GLIMMER, DIE);
+let IN_HELD_TOWER = stage(SPIRE, VEIL, HEROES, KEEPERS_WAIT, THINGS, GLIMMER, DIE);
 
 let TOWER_FLOORS: i16 = 6;
 // Who stays on each, from the bell up: one more than the keeper, or 0. It is saved.

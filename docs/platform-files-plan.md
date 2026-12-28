@@ -2,8 +2,9 @@
 
 Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
 Emberfall itself. Phase 1, the files and the check of their interfaces, is
-[in the language](language.md#files-for-a-machine), and so is `screen.draw_over` of phase 2;
-no other effect is in the compiler or a runtime yet.
+[in the language](language.md#files-for-a-machine), and so is `screen.draw_over` of phase 2.
+Emberfall has its ring of sprites on the Mega Drive, which is phase 3. No other effect is in the
+compiler or a runtime yet.
 
 ## In short
 
@@ -41,7 +42,8 @@ none is black inside. Of five sprites, those in the dark are hidden.
 | Tops in the twilight | cannot be shown | shown | shown |
 
 The tiles and cells of today are counted from `dusk.rv`. The others are those of the
-prototype, whose circle is about as large as the largest in Emberfall.
+prototype, whose circle is about as large as the largest in Emberfall. What was built is
+[below](#the-ring-of-the-mega-drive).
 
 ## The files
 
@@ -66,7 +68,7 @@ src/veil.snes.pc.rv    with windows
 
 ## The interface
 
-Nothing declares it. It is what files outside of the group use: here four functions, and the picture `DARK` that the stages of dark areas load.
+Nothing declares it. It is what files outside of the group use: here five functions, and `VEIL`, a stage that those of dark areas name.
 
 ```text
 // veil.rv, veil.md.rv, veil.snes.pc.rv
@@ -74,6 +76,7 @@ fn veil_opens(size: i16, x: i16, y: i16) // before an area is drawn: how wide th
 fn veil_follows(x: i16, y: i16)          // in each frame: the pixel in the area that it is at
 fn veil_covers(x: i16, y: i16) -> bool   // draws this cell of `front`, or says that it does not
 fn veil_fills(x: i16, y: i16, w: i16, h: i16) // draws cells that no light reaches
+fn veil_makes_room()                     // before a window opens
 ```
 
 Every file of a group must have these with the same parameters and result; constants,
@@ -174,8 +177,27 @@ The dark was not behind one door: five other files looked at `dark_here`, `dusk`
 *how*. Other files still ask `dark_here` whether it is dark, but only `veil.rv` knows of circles
 and tiles.
 
-Open for a version with other pictures: the stages of dark areas name `DARK`, which is a sheet
-of tiles. The ring of `veil.md.rv` is an image, and needs a way into those stages.
+A version can have pictures of its own: a stage can name [another stage](language.md#assets), so the
+dark areas name `VEIL`, and each file says what that is.
+
+### The ring of the Mega Drive
+
+`veil.md.rv` draws a quarter of the ring four times, mirrored, and lets black tiles follow under it.
+
+- **By the pixel, with the tops of things in the twilight.** *Measured* in walks through
+  Hearthrow, the tower and the roads of the lantern, against the same walks by day: no pixel is lit
+  beyond the ring, and none is black inside.
+- **Sprites:** 16 for the two small rings and 28 for the large ones. As 28 pictures these took so
+  much time that walks were half as long again. In bands of 64x32 they are 16 pictures, and no
+  frame is late. All four sizes are streamed: they have room for 112 tiles in video memory, and
+  72 more for the rows beside a floor with light.
+- **The black tiles take a step in the four frames that the leader needs for a tile.** The step
+  has to begin 2 pixels on: the ring does not know yet how far the camera goes in this frame.
+- **Windows:** none of the ways below was needed. A window only opens while the leader stands, with
+  the light where four tiles meet. There the circle of tiles looks the same but for the tops, so
+  it takes the place of the ring until the talk is over. That takes about 2 frames when the first window
+  opens, and 3 after the last.
+- **Floors with light in the tower** end the ring by rows of tiles, two rows in one picture where it can be.
 
 ### Text windows in the dark
 
@@ -212,13 +234,10 @@ in mind:
 
 To be tried in this order, as each could end the plan for this game:
 
-1. **The light at the edge of the screen** beside a narrow window, as above.
-2. **Sprites on a Mega Drive.** 28 of 80 are gone, 32 beside a message box, and a line has room for 20: no scene
-   with many people in the dark was tried.
-3. **Four sizes of light.** Four rings are too many tiles; one at a time can be a
-   streamed image, or `veil_opens` waits for a dark picture.
-4. **Floors with light in the tower.** Whole rows are bright there. That is easy for
-   windows, and for the ring means leaving out pieces.
+1. **The light at the edge of the screen** beside a narrow window, on a Super Nintendo. *Settled for
+   the Mega Drive:* there are tiles under windows.
+2. **Sprites on a Mega Drive.** *Settled for the walks above*, with the people of Hearthrow. The ring has up
+   to 192 pixels of a line's 320, so a crowd in one row can lose somebody.
 
 ## Phases
 
@@ -231,7 +250,9 @@ Each can be merged alone.
    are the same as before: 19 scenes, with walks through Hearthrow, the tower and the roads of the
    lantern, show the same pictures as the game before on all three machines. A
    console takes about 1% longer to draw all of the dark again.
-3. **`veil.md.rv`.** *Done when* no frame is late in the tower and on the lantern's way.
+3. **`veil.md.rv`.** **Done.** *Done when* no frame is late in the tower and on the lantern's way: ten cells
+   there and back take the 80 frames of a walk by day, also beside a floor with light. The walk
+   through Hearthrow takes 433 frames, and 431 by day.
 4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. *Done when* the
    cost above is measured, and pixels of both machines agree.
 5. **Optional:** the third playfield with fog in a small demo; shadow and highlight.

@@ -1,12 +1,14 @@
 // How the dark looks: `front` is black but for a circle around the light. What the rest of the
-// game needs of this file are the functions `veil_..` and the picture `DARK`, so a machine can have
-// a file of its own for it.
+// game needs of this file are the functions `veil_..` and `VEIL`, so a machine can have a file of
+// its own for it: a Mega Drive has `veil.md.rv`.
 //
 // What is in the dark is hidden by the same tiles that otherwise show the tops of things, so
 // the people there are hidden too. With each tile that the light goes on, only the twilight
 // at the edge of the circle is drawn again.
 
 let DARK = tiles("gfx/dark.png");
+// What the stage of a dark area has to have for this.
+let VEIL = stage(DARK);
 
 // How many tiles wide each circle is with the dark around it, and the row of its middle.
 let CIRCLE_WIDE: i16 = 24;
@@ -64,6 +66,9 @@ fn veil_covers(x: i16, y: i16) -> bool {
 // Lays it over tiles that no light reaches, all at once.
 fn veil_fills(x: i16, y: i16, w: i16, h: i16) { front.fill(x, y, w, h, dusk[0]); }
 
+// Before a window opens: here it can be laid over the dark like over anything else.
+fn veil_makes_room() {}
+
 // The circle goes along with the light, a tile at a time. That is too much for one frame of a
 // console, so it takes the four in which the leader walks a tile, from above to below.
 fn veil_follows(x: i16, y: i16) {
@@ -117,10 +122,4 @@ fn draw_dusk(first: i16, end: i16, row: i16, y: i16) {
         if over == blank { draw_lit_top(x, y); } else { front.put(x, y, over); }
         x += 1;
     }
-}
-
-// Where it gets light, the top is as the map has it: nothing else changes one in the dark.
-fn draw_lit_top(x: i16, y: i16) {
-    if bridge_here && show_water(x, y) { return; }
-    front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over());
 }

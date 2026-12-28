@@ -79,7 +79,18 @@ fn show_new_light() {
     draw_all_tops();
 }
 
-system carry_light if view == View::Explore && dark_here.on { veil_follows(light_x(), light_y()); }
+// Whether the light has got as small as it can be. One has to know that at once.
+let mut light_fails: bool = false;
+
+// A light that has got smaller is shown before it goes on, so that all of a picture has the same
+// size of it. To draw all of the dark takes a console long enough to stumble, so mostly that
+// waits for the leader to stand still.
+system carry_light if view == View::Explore && dark_here.on {
+    let may_change = light_fails || !script.running && !stepping;
+    light_fails = false;
+    if may_change && light_size() != dark_here.size { show_new_light(); }
+    veil_follows(light_x(), light_y());
+}
 
 // The pixel in the area that the light is at: the middle of the leader's cell.
 fn light_x() -> i16 { leader[At].x + 8 }
@@ -87,3 +98,9 @@ fn light_x() -> i16 { leader[At].x + 8 }
 fn light_y() -> i16 { leader[At].y + 8 }
 
 fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }
+
+// Where it gets light, the top is as the map has it: nothing else changes one in the dark.
+fn draw_lit_top(x: i16, y: i16) {
+    if bridge_here && show_water(x, y) { return; }
+    front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over());
+}

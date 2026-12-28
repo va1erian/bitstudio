@@ -62,6 +62,35 @@ fn what_an_asset_of_no_stage_has_is_always_there() {
     assert_eq!(space.always_there(), [false, true, true, true]);
 }
 
+/// By whatever way: directly, over another one, and written before or behind it.
+#[test]
+fn a_stage_has_what_the_stages_in_it_have() {
+    let source = format!(
+        "{LEVELS} let ALL = stage(MORE, FIRE); let MORE = stage(YARD, IN); let IN = stage(HALL);"
+    );
+    let space = compiled(&source).assets.space;
+    assert_eq!(space.stages, [vec![0, 1, 2, 3], vec![0, 1, 2], vec![0, 1]]);
+}
+
+#[test]
+fn no_stage_is_in_itself() {
+    let circles = [
+        "let A = stage(HALL, A);",
+        "let A = stage(HALL, B); let B = stage(C); let C = stage(A);",
+        // Those that lead into a circle are not in it.
+        "let IN = stage(A); let A = stage(B); let B = stage(HALL, A);",
+    ];
+    for circle in circles {
+        let found = messages(&format!("{LEVELS} {circle}"));
+        assert_eq!(found, ["this stage would be in itself"], "{circle}");
+    }
+    // What is wrong in one is said once, however many have it.
+    let found = messages(&format!(
+        "{LEVELS} let IN = stage(OUT); let ON = stage(OUT); let OUT = stage(NONE);"
+    ));
+    assert_eq!(found.len(), 1, "{found:?}");
+}
+
 #[test]
 fn stages_can_come_before_what_they_name() {
     let source = format!("let IN = stage(HALL); {LEVELS}");
@@ -82,8 +111,9 @@ fn a_program_asks_for_a_stage_by_its_number() {
 
 #[test]
 fn mistakes_are_reported_once() {
-    let names = "`stage` takes the names of levels, figures, meshes and textures";
-    let missing = "there is no `level`, `figure`, `mesh` or `texture` `NONE`";
+    let names =
+        "`stage` takes the names of levels, figures, meshes and textures, and of other stages";
+    let missing = "there is no `level`, `figure`, `mesh`, `texture` or `stage` `NONE`";
     for (stage, message) in [("stage(1)", names), ("stage(NONE)", missing)] {
         let found = messages(&format!("{LEVELS} let IN = {stage};"));
         assert_eq!(found, [message], "{stage}");
