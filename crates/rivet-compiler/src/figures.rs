@@ -5,7 +5,7 @@
 //! Poses, turns and places that are alike are in the tables once. What the library makes of
 //! them is in `prelude/space/figures.rv`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use rivet_mir::Kind;
@@ -21,13 +21,15 @@ use crate::types::{ONE, Type};
 use crate::{Files, PRELUDE_FILE};
 
 /// The tables of the library.
-const TABLES: [(&str, Type); 14] = [
+const TABLES: [(&str, Type); 15] = [
     // Where the parts of a figure begin, and where they end.
     ("__FIGURE_PARTS", Type::U16),
     // How far any of it gets from its middle.
     ("__FIGURE_REACH", Type::Fix),
     // For each figure, the movement that it begins with, and the one of each name.
     ("__FIGURE_MOVES", Type::U16),
+    // For each name of a movement, whether it is `once` for any figure that has it.
+    ("__NAME_ONCE", Type::Bool),
     ("__PART_MESH", Type::Mesh),
     ("__PART_NAME", Type::U8),
     // The first pose of a movement, and the last.
@@ -67,6 +69,8 @@ pub struct Figures {
     /// Of each figure, the movement it begins with, and its movements by the number of
     /// their names.
     moves: Vec<(i32, HashMap<usize, i32>)>,
+    /// The numbers of the names that are `once` for any of them.
+    once: HashSet<usize>,
     stances: Known<Vec<[i32; 2]>>,
     turns: Known<Vec<i32>>,
     places: Known<Vec<i32>>,
@@ -80,6 +84,7 @@ impl Figures {
         Figures {
             tables: Growing::new(Kind::Space, &TABLES),
             moves: Vec::new(),
+            once: HashSet::new(),
             stances: Known::new(),
             turns: Known::new(),
             places: Known::new(),
@@ -146,7 +151,11 @@ impl Figures {
         let mut moves = HashMap::new();
         for one in &figure.moves {
             let number = self.tables.len("__MOVE_FIRST");
-            moves.insert(name(&mut names.movements, &one.name)?, number);
+            let name = name(&mut names.movements, &one.name)?;
+            moves.insert(name, number);
+            if one.once {
+                self.once.insert(name);
+            }
             let far = self.movement(figure, one, &reaches);
             let far = far.map_err(|message| format!("line {}: {message}", one.line))?;
             farthest = farthest.max(far);
@@ -233,6 +242,8 @@ impl Figures {
             let moves = std::iter::once(*begins).chain((1..names).map(of));
             self.tables.extend("__FIGURE_MOVES", moves);
         }
+        let once = (0..names).map(|name| self.once.contains(&name).into());
+        self.tables.extend("__NAME_ONCE", once);
         let any = Symbol::number(Type::Bool, (!self.moves.is_empty()).into());
         cx.symbols.insert("__HAS_FIGURES", (any, PRELUDE_FILE));
         let names = Symbol::number(Type::U16, names as i32);

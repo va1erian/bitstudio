@@ -165,12 +165,12 @@ fn __along_row(row: u16, way: vec) -> fix {
 }
 
 // `space.over`: whether somebody's movement has come to its end, which one that starts
-// again never does. One that the figure lacks is over as soon as it begins, or whoever waits
-// for its end would wait for ever.
+// again never does. One that the figure lacks, and that is `once` for others, is over as soon
+// as it begins, or whoever waits for its end would wait for ever.
 fn __space_over(who: Entity) -> bool {
     if !__HAS_FIGURES || !who.has(Figure) { return false; }
     if who[Figure].plays as u16 != who[Figure].__played { return false; }
-    if __lacks(who[Figure].figure, who[Figure].plays) { return true; }
+    if __lacks(who[Figure].figure, who[Figure].plays) { return __NAME_ONCE[who[Figure].plays as u16]; }
     let moves = __movement_of(who[Figure].figure, who[Figure].plays);
     __MOVE_ONCE[moves] && who[Figure].tick >= __POSE_ENDS[__MOVE_LAST[moves]]
 }

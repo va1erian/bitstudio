@@ -91,7 +91,7 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 Found when milestone 8 was reviewed, at commit `57775ca`:
 
 - **Joints must not reach into each other.** What does so shows through: [the numbers](#faces-in-the-right-order).
-- **A figure that lacks a movement plays its first.** `space.over` never became true then, and foes that share code would have waited for ever. **Mended:** it is over as soon as it begins.
+- **A figure that lacks a movement plays its first.** `space.over` never became true then, and foes that share code would have waited for ever. **Mended:** one that is `once` for others is over as soon as it begins.
   Nothing says that it is lacking, so a test asks each foe for each movement that shared code names.
 - **The table of turns is full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
   One region fits. All of the game in one program may not, also on the PC, so it needs stages there too, or a larger table.
