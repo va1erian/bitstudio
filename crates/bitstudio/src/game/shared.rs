@@ -3,6 +3,7 @@
 
 use super::debug::Snapshot;
 use rivet_machine::Pad;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -11,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 const MOST_LINES: usize = 500;
 
 /// A picture of the game.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Frame {
     /// Width in pixels.
     pub width: u32,
@@ -24,7 +25,7 @@ pub struct Frame {
 }
 
 /// News from the game thread.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Signal {
     /// A new picture waits in [`GameSession::take_frame`](super::GameSession::take_frame).
     Frame,
@@ -111,10 +112,12 @@ impl Shared {
         self.interrupt.clone()
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn interrupt(&self) {
         self.interrupt.store(true, Ordering::Release);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     /// Lowers the flag; to be done before looking for what raised it.
     pub(super) fn settle(&self) {
         self.interrupt.swap(false, Ordering::AcqRel);

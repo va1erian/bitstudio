@@ -1,5 +1,6 @@
 //! The condition of a breakpoint, such as `player.hp <= 0`.
 
+use serde::{Deserialize, Serialize};
 use std::fmt;
 
 use rivet_mir::CmpOp;
@@ -21,14 +22,14 @@ const OPERATORS: [(&str, CmpOp); 6] = [
 ];
 
 /// What must hold for a breakpoint to stop.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Condition {
     text: String,
     left: Path,
     test: Test,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum Test {
     /// A bare `path` (true) or `!path` (false).
     Is(bool),
@@ -36,7 +37,7 @@ enum Test {
 }
 
 /// The right-hand side.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum Operand {
     Bool(bool),
     Nothing,

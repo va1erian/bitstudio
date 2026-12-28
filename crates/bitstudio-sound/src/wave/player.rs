@@ -1,10 +1,9 @@
-//! A thread that gives a recording to the speakers a little at a time, and says
-//! how far it has come.
+//! Giving a recording to the speakers a little at a time, and telling how far it has
+//! come.
 
+use rivet_files::time::{Duration, Instant};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
-use std::time::{Duration, Instant};
 
 use rivet_machine::SAMPLE_RATE;
 use rivet_machine::audio::Audio;
@@ -67,8 +66,12 @@ impl Playback {
         let shared = Arc::new(Shared::default());
         shared.sample.store(from, Ordering::Release);
         let (theirs, clip) = (shared.clone(), clip.clone());
+        let play = move || {
+            let source = Source::new(&clip, from);
+            Playing::new(source, aloud, theirs, Box::new(notify))
+        };
         // Not waited for: it fades out on its own after it is told to stop.
-        thread::spawn(move || play(&clip, from, aloud, &theirs, &notify));
+        go_on(play);
         Playback { shared }
     }
 
@@ -88,6 +91,35 @@ impl Drop for Playback {
     fn drop(&mut self) {
         self.shared.stop.store(true, Ordering::Release);
     }
+}
+
+/// Plays on a thread until it is over.
+#[cfg(not(target_arch = "wasm32"))]
+fn go_on(play: impl FnOnce() -> Playing + Send + 'static) {
+    std::thread::spawn(move || {
+        let mut playing = play();
+        while let Some(wait) = playing.turn() {
+            std::thread::sleep(wait);
+        }
+    });
+}
+
+/// Plays in the page itself until it is over: a turn takes no time worth a worker.
+#[cfg(target_arch = "wasm32")]
+fn go_on(play: impl FnOnce() -> Playing + Send + 'static) {
+    use std::cell::RefCell;
+    thread_local! {
+        /// The newest one, and the one before, which may still fade out.
+        static PLAYING: RefCell<[Option<bitstudio_page::Pump>; 2]> = const {
+            RefCell::new([None, None])
+        };
+    }
+    let mut playing = play();
+    let pump = bitstudio_page::Pump::start(move || playing.turn());
+    PLAYING.with_borrow_mut(|all| {
+        all.swap(0, 1);
+        all[0] = Some(pump);
+    });
 }
 
 /// A recording at the rate of the device, made as it is needed.
@@ -134,57 +166,99 @@ impl Source {
     }
 }
 
-fn play(clip: &Clip, from: usize, aloud: bool, shared: &Shared, notify: &dyn Fn()) {
-    let source = Source::new(clip, from);
-    let audio = aloud.then(|| Audio::with_queue(QUEUE)).flatten();
-    shared
-        .no_device
-        .store(aloud && audio.is_none(), Ordering::Release);
-    let start = Instant::now();
-    // The device first gets through the silence that the queue starts with.
-    let delay = if audio.is_some() {
-        QUEUE
-    } else {
-        Duration::ZERO
-    };
-    let samples = |time: Duration| (time.as_secs_f64() * f64::from(SAMPLE_RATE)) as usize;
-    let mut given = 0;
-    while !shared.stop.load(Ordering::Acquire) {
-        let passed = start.elapsed();
-        if let Some(audio) = &audio {
-            let due = (samples(passed) + CHUNK).min(source.length);
-            while given < due {
-                let mut chunk = source.chunk(given, CHUNK);
-                // From silence: it may begin in the middle of a wave.
-                if given == 0 {
-                    chunk = faded(&[], &chunk, 1.0);
-                }
-                given += chunk.len();
-                audio.push(&chunk);
+/// A recording on its way to the speakers.
+struct Playing {
+    source: Source,
+    audio: Option<Audio>,
+    shared: Arc<Shared>,
+    notify: Box<dyn Fn()>,
+    start: Instant,
+    /// The samples given to the device.
+    given: usize,
+    stage: Stage,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Plays,
+    /// The device still gets through what it was given.
+    Ends,
+    Stopped,
+}
+
+impl Playing {
+    fn new(source: Source, aloud: bool, shared: Arc<Shared>, notify: Box<dyn Fn()>) -> Playing {
+        let audio = aloud.then(|| Audio::with_queue(QUEUE)).flatten();
+        let no_device = aloud && audio.is_none();
+        shared.no_device.store(no_device, Ordering::Release);
+        Playing {
+            source,
+            audio,
+            shared,
+            notify,
+            start: Instant::now(),
+            given: 0,
+            stage: Stage::Plays,
+        }
+    }
+
+    /// Gives what is due to the device. Says after how long to go on, until it is over.
+    fn turn(&mut self) -> Option<Duration> {
+        if self.stage == Stage::Plays && self.shared.stop.load(Ordering::Acquire) {
+            self.stage = Stage::Stopped;
+            return self.fade();
+        }
+        match self.stage {
+            Stage::Plays => {}
+            Stage::Stopped => return None,
+            Stage::Ends => {
+                self.shared.over.store(true, Ordering::Release);
+                self.shared.tell(&*self.notify);
+                return None;
             }
         }
+        let passed = self.start.elapsed();
+        self.give(samples(passed) + CHUNK);
+        // The device first gets through the silence that the queue starts with.
+        let delay = self.audio.as_ref().map_or(Duration::ZERO, |_| QUEUE);
         let heard = samples(passed.saturating_sub(delay));
-        shared.sample.store(source.place(heard), Ordering::Release);
-        if heard >= source.length {
-            break;
+        let place = self.source.place(heard);
+        self.shared.sample.store(place, Ordering::Release);
+        if heard >= self.source.length {
+            self.stage = Stage::Ends;
+            return Some(QUEUE);
         }
-        shared.tell(notify);
-        thread::sleep(STEP);
+        self.shared.tell(&*self.notify);
+        Some(STEP)
     }
-    if shared.stop.load(Ordering::Acquire) {
-        if let Some(audio) = &audio {
-            // What waits is played, and fades into silence.
-            let next = source.chunk(given, CHUNK);
-            audio.push(&faded(&next, &next, 0.0));
-            let handed = given + next.len();
-            thread::sleep(until_heard(handed).saturating_sub(start.elapsed()));
+
+    fn give(&mut self, due: usize) {
+        let Some(audio) = &self.audio else {
+            return;
+        };
+        while self.given < due.min(self.source.length) {
+            let mut chunk = self.source.chunk(self.given, CHUNK);
+            // From silence: it may begin in the middle of a wave.
+            if self.given == 0 {
+                chunk = faded(&[], &chunk, 1.0);
+            }
+            self.given += chunk.len();
+            audio.push(&chunk);
         }
-        return;
     }
-    // The last of it is still on its way through the device.
-    thread::sleep(QUEUE);
-    shared.over.store(true, Ordering::Release);
-    shared.tell(notify);
+
+    /// Lets what waits be played and fade into silence.
+    fn fade(&self) -> Option<Duration> {
+        let audio = self.audio.as_ref()?;
+        let next = self.source.chunk(self.given, CHUNK);
+        audio.push(&faded(&next, &next, 0.0));
+        let handed = self.given + next.len();
+        Some(until_heard(handed).saturating_sub(self.start.elapsed()))
+    }
+}
+
+fn samples(time: Duration) -> usize {
+    (time.as_secs_f64() * f64::from(SAMPLE_RATE)) as usize
 }
 
 /// When, counted from the start, the device is through with the first `handed`

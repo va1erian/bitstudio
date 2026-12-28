@@ -65,7 +65,7 @@ impl Template {
     ///
     /// When there is something in the folder or a file cannot be written.
     pub fn create(&self, folder: &Path, title: &str) -> io::Result<Project> {
-        if folder.exists() && std::fs::read_dir(folder)?.next().is_some() {
+        if rivet_files::exists(folder) && rivet_files::fs::read_dir(folder)?.next().is_some() {
             let message = format!("{} is not empty", folder.display());
             return Err(io::Error::new(io::ErrorKind::AlreadyExists, message));
         }
@@ -74,12 +74,12 @@ impl Template {
         for (path, bytes) in self.files {
             let path = folder.join(path);
             if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent)?;
+                rivet_files::fs::create_dir_all(parent)?;
             }
-            std::fs::write(path, bytes)?;
+            rivet_files::fs::write(path, bytes)?;
         }
-        std::fs::write(folder.join(".gitignore"), "/build\n")?;
-        std::fs::write(folder.join(MANIFEST), manifest.to_text())?;
+        rivet_files::fs::write(folder.join(".gitignore"), "/build\n")?;
+        rivet_files::fs::write(folder.join(MANIFEST), manifest.to_text())?;
         Project::open(folder).map_err(|p| io::Error::other(p.to_string()))
     }
 }

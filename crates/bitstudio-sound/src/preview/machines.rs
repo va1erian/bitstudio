@@ -72,6 +72,7 @@ impl Machines {
     /// Builds the program of a [`Script`] for every
     /// machine and runs each until it listens. A machine that cannot play it
     /// stays silent.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn ready(script: &Script) -> Machines {
         let kind = script.project;
         let players = std::thread::scope(|scope| {
@@ -85,8 +86,12 @@ impl Machines {
             });
             done.collect()
         });
+        Machines::of(script, players)
+    }
+
+    fn of(script: &Script, players: Vec<Player>) -> Machines {
         Machines {
-            kind,
+            kind: script.project,
             keys: script.keys,
             players,
             frame: 0,
@@ -112,6 +117,18 @@ impl Machines {
     }
 
     /// Runs `count` frames as fast as it can.
+    #[cfg(target_arch = "wasm32")]
+    pub fn skip(&mut self, count: u64) {
+        let keys = self.keys;
+        for _ in 0..count {
+            let pads = if keys { [Pad(0); 2] } else { begin(self.frame) };
+            self.players.iter_mut().for_each(|player| player.step(pads));
+            self.frame += 1;
+        }
+    }
+
+    /// Runs `count` frames as fast as it can.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn skip(&mut self, count: u64) {
         let (first, keys) = (self.frame, self.keys);
         std::thread::scope(|scope| {
@@ -152,41 +169,143 @@ impl Machines {
     }
 }
 
-/// A machine whose program waits for Start.
-fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String> {
-    let source = |name: &str, text: &String| Source {
-        name: name.into(),
-        text: text.clone(),
-    };
-    let sources = [
-        source("preview.rv", &script.code),
-        source("preview.snd", &script.sounds),
-    ];
-    let options = Options {
-        target,
-        title: "Preview".into(),
-        entities: 1,
-        font: Default::default(),
-        canvas: None,
-        rate: Default::default(),
-        pack_pictures: false,
-    };
-    let program = rivet_compiler::compile(&sources, &script.recordings, &options);
-    let program = program.map_err(|problems| {
-        problems
-            .first()
-            .map_or(String::new(), |p| p.message.clone())
-    })?;
-    let game = Game::build(&program).map_err(|problem| problem.to_string())?;
-    let mut machine = game.machine().map_err(|error| error.to_string())?;
-    for _ in 0..PATIENCE {
-        machine.step([Pad(0); 2]).map_err(|e| e.to_string())?;
-        if listens(machine.picture()) {
-            machine.take_audio(&mut Vec::new());
-            return Ok(machine);
+/// The machines of a script being got ready: with a thread for each on a PC, and so all
+/// at once.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) struct Readying;
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Readying {
+    pub fn new(_: &Script) -> Readying {
+        Readying
+    }
+
+    /// Gets them ready.
+    pub fn go_on(&mut self, script: &Script) -> Option<Machines> {
+        Some(Machines::ready(script))
+    }
+}
+
+/// The machines of a script being got ready, a little at a time.
+#[cfg(target_arch = "wasm32")]
+pub(super) struct Readying {
+    /// Those to come, the next one last.
+    targets: Vec<Target>,
+    starting: Option<(Target, Starting)>,
+    players: Vec<Player>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Readying {
+    pub fn new(script: &Script) -> Readying {
+        Readying {
+            targets: script.project.targets().iter().rev().copied().collect(),
+            starting: None,
+            players: Vec::new(),
         }
     }
-    Err("the program did not start".into())
+
+    /// Goes on, and returns the machines once all are ready.
+    pub fn go_on(&mut self, script: &Script) -> Option<Machines> {
+        let (target, machine) = match self.starting.take() {
+            Some((target, starting)) => match starting.step() {
+                Ok(Began::Starts(starting)) => {
+                    self.starting = Some((target, starting));
+                    return None;
+                }
+                Ok(Began::Listens(machine)) => (target, Ok(machine)),
+                Err(problem) => (target, Err(problem)),
+            },
+            None => {
+                let Some(target) = self.targets.pop() else {
+                    return Some(Machines::of(script, std::mem::take(&mut self.players)));
+                };
+                match Starting::new(script, target) {
+                    Ok(starting) => {
+                        self.starting = Some((target, starting));
+                        return None;
+                    }
+                    Err(problem) => (target, Err(problem)),
+                }
+            }
+        };
+        self.players.push(Player {
+            target,
+            machine,
+            sound: Vec::new(),
+        });
+        None
+    }
+}
+
+/// A machine whose program does not listen yet.
+struct Starting {
+    machine: Box<dyn Machine>,
+    frames: u32,
+}
+
+/// What a frame has made of a [`Starting`].
+enum Began {
+    Starts(Starting),
+    Listens(Box<dyn Machine>),
+}
+
+impl Starting {
+    fn new(script: &Script, target: Target) -> Result<Starting, String> {
+        let source = |name: &str, text: &String| Source {
+            name: name.into(),
+            text: text.clone(),
+        };
+        let sources = [
+            source("preview.rv", &script.code),
+            source("preview.snd", &script.sounds),
+        ];
+        let options = Options {
+            target,
+            title: "Preview".into(),
+            entities: 1,
+            font: Default::default(),
+            canvas: None,
+            rate: Default::default(),
+            pack_pictures: false,
+        };
+        let program = rivet_compiler::compile(&sources, &script.recordings, &options);
+        let program = program.map_err(|problems| {
+            problems
+                .first()
+                .map_or(String::new(), |p| p.message.clone())
+        })?;
+        let game = Game::build(&program).map_err(|problem| problem.to_string())?;
+        let machine = game.machine().map_err(|error| error.to_string())?;
+        Ok(Starting { machine, frames: 0 })
+    }
+
+    /// Runs a frame.
+    fn step(mut self) -> Result<Began, String> {
+        if self.frames == PATIENCE {
+            return Err("the program did not start".into());
+        }
+        self.frames += 1;
+        let stepped = self.machine.step([Pad(0); 2]);
+        stepped.map_err(|error| error.to_string())?;
+        if listens(self.machine.picture()) {
+            self.machine.take_audio(&mut Vec::new());
+            return Ok(Began::Listens(self.machine));
+        }
+        Ok(Began::Starts(self))
+    }
+}
+
+/// A machine whose program waits for Start.
+#[cfg(not(target_arch = "wasm32"))]
+fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String> {
+    let mut starting = Starting::new(script, target)?;
+    loop {
+        match starting.step()? {
+            Began::Starts(on) => starting = on,
+            Began::Listens(machine) => return Ok(machine),
+        }
+    }
 }
 
 /// Whether the backdrop is green. The machines have different shades of it.

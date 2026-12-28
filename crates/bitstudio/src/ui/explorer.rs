@@ -114,7 +114,7 @@ impl Studio {
         let Some(project) = &self.project else {
             return;
         };
-        if !project.root().join(name).is_file() {
+        if !rivet_files::is_file(&project.root().join(name)) {
             self.refresh_tree();
             let text = format!("{name} is no longer there.");
             self.open_form(Form::message("Cannot open the file", &text), ui);
@@ -342,7 +342,7 @@ impl Studio {
 
 /// Whether `name` is a file of the program, or a folder with one in it.
 fn holds_code(root: &Path, name: &str) -> bool {
-    if !root.join(name).is_dir() {
+    if !rivet_files::is_folder(&root.join(name)) {
         return is_code(name);
     }
     // What cannot be listed to the end may hold some.

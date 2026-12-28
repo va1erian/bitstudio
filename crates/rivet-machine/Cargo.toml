@@ -13,7 +13,7 @@ workspace = true
 [features]
 # Sound output and a desktop window; off by default so headless users need no
 # audio or windowing libraries.
-audio = ["dep:cpal"]
+audio = ["dep:cpal", "dep:js-sys", "dep:wasm-bindgen", "dep:web-sys"]
 gamepad = ["dep:gilrs"]
 window = [
     "audio",
@@ -26,12 +26,25 @@ window = [
 ]
 
 [dependencies]
+serde.workspace = true
 png.workspace = true
 rivet-files.workspace = true
-cpal = { workspace = true, optional = true }
 gilrs = { workspace = true, optional = true }
 pollster = { workspace = true, optional = true }
 rivet-assets = { workspace = true, optional = true }
 rivet-screen = { workspace = true, features = ["gpu"], optional = true }
 wgpu = { workspace = true, optional = true }
 winit = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = { workspace = true, optional = true }
+
+# The speakers of a web page.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+web-sys = { workspace = true, features = [
+    "MessageChannel",
+    "MessageEvent",
+    "MessagePort",
+], optional = true }

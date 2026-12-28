@@ -2,27 +2,13 @@
 
 use super::form::{Form, Input, Pending, Purpose};
 use super::msg::Msg;
+use super::outside;
 use super::state::Studio;
 use crate::model::{files, new_files};
 use bitstudio_sound::Book;
 use rivet_project::{Project, TEMPLATES};
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use xui::Ui;
-
-/// Hands a folder or a web address to the program the desktop has for it.
-pub(super) fn open_outside(what: impl AsRef<OsStr>) -> Result<(), String> {
-    let program = if cfg!(windows) {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    let started = std::process::Command::new(program).arg(what).spawn();
-    started.map_err(|error| format!("cannot start {program}: {error}"))?;
-    Ok(())
-}
 
 impl Studio {
     /// Opens a project, asking about unsaved changes first.
@@ -92,7 +78,7 @@ impl Studio {
         self.refresh_tree();
         self.show_workbench(true);
         let main = "src/main.rv";
-        if root.join(main).is_file() {
+        if rivet_files::is_file(&root.join(main)) {
             self.open_text(main);
         }
         self.request_check();
@@ -155,8 +141,7 @@ impl Studio {
         let Some(project) = &self.project else {
             return;
         };
-        let folder = std::path::absolute(project.root()).unwrap_or_default();
-        if let Err(text) = open_outside(folder) {
+        if let Err(text) = outside::take_folder(project.root()) {
             self.open_form(Form::message("Open folder", &text), ui);
         }
     }
@@ -357,7 +342,7 @@ impl Studio {
         if folder.is_empty() {
             return Err("name a folder for the project".into());
         }
-        let folder = PathBuf::from(folder);
+        let folder = outside::project_folder(folder);
         let template = TEMPLATES.get(form.chosen(2)).unwrap_or(&TEMPLATES[0]);
         template
             .create(&folder, form.value(1).trim())

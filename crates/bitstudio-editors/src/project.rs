@@ -1,6 +1,6 @@
 //! The files of a project the editors read and write.
 
-use std::fs;
+use rivet_files::fs;
 use std::path::{Component, Path, PathBuf};
 
 use crate::EditorError;

@@ -1,6 +1,6 @@
 //! Keeping to 60 frames a second.
 
-use std::time::{Duration, Instant};
+use rivet_files::time::{Duration, Instant};
 
 /// Frames per second.
 const RATE: u64 = 60;

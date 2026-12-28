@@ -8,7 +8,6 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-arboard.workspace = true
 rivet-assets.workspace = true
 rivet-files.workspace = true
 rivet-mir.workspace = true
@@ -17,6 +16,12 @@ rivet-space.workspace = true
 rivet-syntax.workspace = true
 xui-core.workspace = true
 xui-paint.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+arboard.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bitstudio-page.workspace = true
 
 [dev-dependencies]
 xui.workspace = true

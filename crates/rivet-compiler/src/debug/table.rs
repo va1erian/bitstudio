@@ -1,7 +1,8 @@
 //! Puts the table together from the declarations and the functions' records.
 
 use rivet_mir::debug::{
-    ComponentInfo, DebugInfo, EntityStore, EnumNames, FieldInfo, GlobalInfo, Kind, SystemInfo,
+    AssetKind, ComponentInfo, DebugInfo, EntityStore, EnumNames, FieldInfo, GlobalInfo, Kind,
+    SystemInfo,
 };
 use rivet_mir::{FuncId, GlobalId};
 use rivet_syntax::ast::{File, Item};
@@ -24,22 +25,22 @@ pub fn kind(ty: Type) -> Kind {
         Type::Entity => Kind::Entity,
         Type::Enum(id) => Kind::Enum(id),
         Type::Script => Kind::Script,
-        Type::Tile => Kind::Asset("tile"),
-        Type::Sheet => Kind::Asset("tiles"),
-        Type::Stage => Kind::Asset("stage"),
-        Type::Color => Kind::Asset("color"),
-        Type::Image => Kind::Asset("image"),
-        Type::Map => Kind::Asset("map"),
-        Type::Mesh => Kind::Asset("mesh"),
-        Type::Texture => Kind::Asset("texture"),
-        Type::Figure => Kind::Asset("figure"),
-        Type::Movement => Kind::Asset("movement"),
-        Type::Level => Kind::Asset("level"),
-        Type::Sound => Kind::Asset("sound"),
-        Type::Music => Kind::Asset("music"),
-        Type::Gradient => Kind::Asset("gradient"),
-        Type::Wave => Kind::Asset("wave"),
-        Type::Text => Kind::Asset("text"),
+        Type::Tile => Kind::Asset(AssetKind::Tile),
+        Type::Sheet => Kind::Asset(AssetKind::Tiles),
+        Type::Stage => Kind::Asset(AssetKind::Stage),
+        Type::Color => Kind::Asset(AssetKind::Color),
+        Type::Image => Kind::Asset(AssetKind::Image),
+        Type::Map => Kind::Asset(AssetKind::Map),
+        Type::Mesh => Kind::Asset(AssetKind::Mesh),
+        Type::Texture => Kind::Asset(AssetKind::Texture),
+        Type::Figure => Kind::Asset(AssetKind::Figure),
+        Type::Movement => Kind::Asset(AssetKind::Movement),
+        Type::Level => Kind::Asset(AssetKind::Level),
+        Type::Sound => Kind::Asset(AssetKind::Sound),
+        Type::Music => Kind::Asset(AssetKind::Music),
+        Type::Gradient => Kind::Asset(AssetKind::Gradient),
+        Type::Wave => Kind::Asset(AssetKind::Wave),
+        Type::Text => Kind::Asset(AssetKind::Text),
     }
 }
 

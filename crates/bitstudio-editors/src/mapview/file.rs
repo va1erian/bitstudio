@@ -49,7 +49,7 @@ impl MapFile {
 
 /// Reads the map at `path`, with the bytes it was read from.
 pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Map), EditorError> {
-    let bytes = std::fs::read(path).map_err(|error| EditorError::file(path, error))?;
+    let bytes = rivet_files::fs::read(path).map_err(|error| EditorError::file(path, error))?;
     let text = std::str::from_utf8(&bytes).map_err(|error| EditorError::file(path, error))?;
     let map = Map::parse(text).map_err(|error| EditorError::file(path, error))?;
     Ok((bytes, map))
@@ -58,7 +58,7 @@ pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Map), EditorError> {
 /// Reads the tile set `relative` names in the project at `root`, in
 /// squares of `side` pixels.
 pub(super) fn load_tiles(root: &Path, relative: &str, side: u16) -> Result<TileSet, String> {
-    let bytes = std::fs::read(root.join(relative))
+    let bytes = rivet_files::fs::read(root.join(relative))
         .map_err(|error| format!("Cannot read {relative}: {error}"))?;
     let picture = Picture::decode_png(&bytes).map_err(|error| format!("{relative}: {error}"))?;
     TileSet::new(picture, side)

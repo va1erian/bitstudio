@@ -40,7 +40,7 @@ impl LevelFile {
 
 /// Reads the level at `path`, with the bytes it was read from.
 pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Level), EditorError> {
-    let bytes = std::fs::read(path).map_err(|error| EditorError::file(path, error))?;
+    let bytes = rivet_files::fs::read(path).map_err(|error| EditorError::file(path, error))?;
     let text = std::str::from_utf8(&bytes).map_err(|error| EditorError::file(path, error))?;
     let level = Level::parse(text).map_err(|error| EditorError::file(path, error))?;
     Ok((bytes, level))

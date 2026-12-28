@@ -103,7 +103,7 @@ impl Storage for FileStorage {
     }
 
     fn load(&self) -> Option<Vec<u8>> {
-        let bytes = std::fs::read(&self.path).ok()?;
+        let bytes = rivet_files::fs::read(&self.path).ok()?;
         *self.loading.borrow_mut() = Some(bytes.clone());
         Some(bytes)
     }

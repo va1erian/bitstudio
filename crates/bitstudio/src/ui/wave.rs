@@ -28,7 +28,7 @@ impl Studio {
         let Some(project) = &self.project else {
             return Ok(());
         };
-        let file = std::fs::read(project.root().join(name))
+        let file = rivet_files::fs::read(project.root().join(name))
             .map_err(|error| format!("cannot read {name}: {error}"))?;
         let clip = Clip::parse(&file).map_err(|problem| format!("{name}: {problem}"))?;
         if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {

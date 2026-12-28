@@ -29,7 +29,9 @@ rivet-machine = { path = "crates/rivet-machine" }
 rivet-emu = { path = "crates/rivet-emu" }
 rivet-screen = { path = "crates/rivet-screen" }
 rivet-project = { path = "crates/rivet-project" }
+bitstudio = { path = "crates/bitstudio" }
 bitstudio-editors = { path = "crates/bitstudio-editors" }
+bitstudio-page = { path = "crates/bitstudio-page" }
 bitstudio-sound = { path = "crates/bitstudio-sound" }
 xui-paint = { path = "crates/xui-paint" }
 
@@ -48,12 +50,12 @@ wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d
 starpsx-core = { git = "https://github.com/va1erian/starpsx", rev = "e764331277bad3c540a281bec16e6a41c0822653" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
-xui = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
-xui-core = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
-xui-canvas = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
-xui-d2d = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
-xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
-xui-markdown = { git = "https://github.com/va1erian/xui", rev = "efebe342855ad45a30b6c523f9d2f701f71fdd03" }
+xui = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
+xui-core = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
+xui-canvas = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
+xui-d2d = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
+xui-code-editor = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
+xui-markdown = { git = "https://github.com/va1erian/xui", rev = "93290d216ab8966bbdb6e181a9f75591e1909b11" }
 
 base64 = "0.22"
 bincode = "2"
@@ -62,17 +64,25 @@ arboard = { version = "3", default-features = false, features = ["image-data"] }
 cpal = "0.18"
 # Game controllers. Its Linux build needs libudev.
 gilrs = "0.11"
+js-sys = "0.3"
 naga = { version = "31", features = ["wgsl-in", "glsl-out"] }
 png = "0.18"
 pollster = "1"
-serde = { version = "1", features = ["derive"] }
+# `rc` for what is shared inside a book of sounds.
+serde = { version = "1", features = ["derive", "rc"] }
+raw-window-handle = "0.6"
 serde_json = "1"
 toml = "0.9"
 toml_edit = "0.25"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 tracing = "0.1"
 wasm-bindgen = "=0.2.130"
+web-sys = "0.3"
+# `std::time`, and the browser's clock where that one panics.
+web-time = "1"
 winit = "0.30"
+# Only what a project needs: no encryption, and the usual compression alone.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Puts the icons into the Windows programs.
 winresource = { version = "0.1", default-features = false }
 

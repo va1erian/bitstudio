@@ -5,6 +5,7 @@
 //! editor between the two places: it then closes and hands the host a
 //! [`Picture`] that holds everything it had, to be shown in the other one.
 
+#[cfg_attr(target_arch = "wasm32", path = "page_clipboard.rs")]
 mod clipboard;
 mod machines;
 mod palettes;
@@ -73,7 +74,8 @@ impl Picture {
         on_saved: impl Fn(&Path) + 'static,
     ) -> Result<Picture, EditorError> {
         let path = path.into();
-        let bytes = std::fs::read(&path).map_err(|error| EditorError::file(&path, error))?;
+        let bytes =
+            rivet_files::fs::read(&path).map_err(|error| EditorError::file(&path, error))?;
         match Model::new(1, 1).open_bytes(&bytes) {
             Ok(Format::Png) => {}
             // Save writes PNG, which must not replace a file of another kind.

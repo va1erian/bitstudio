@@ -1,6 +1,7 @@
 //! The names a user writes to look at a value, such as `grid[i]`,
 //! `target[Pos].x` or `#5`.
 
+use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// The longest text a path is read from.
@@ -10,7 +11,7 @@ const MAX_TEXT: usize = 256;
 const MAX_PARTS: usize = 32;
 
 /// A value of a program, by name.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Path {
     /// A variable.
     Name(String),
@@ -23,7 +24,7 @@ pub enum Path {
 }
 
 /// What is written between brackets.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Subscript {
     /// An element's number.
     Number(i64),

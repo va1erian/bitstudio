@@ -35,11 +35,11 @@ fn unix_lines(text: &str) -> String {
 pub fn read_text(root: &Path, name: &str) -> Result<String, String> {
     let path = root.join(name);
     let failed = |e: io::Error| format!("cannot read {name}: {e}");
-    let size = std::fs::metadata(&path).map_err(failed)?.len();
+    let size = rivet_files::fs::metadata(&path).map_err(failed)?.len();
     if size > LARGEST {
         return Err(format!("{name} is too large to edit ({} MB)", size >> 20));
     }
-    let bytes = std::fs::read(&path).map_err(failed)?;
+    let bytes = rivet_files::fs::read(&path).map_err(failed)?;
     let text = String::from_utf8(bytes).map_err(|_| format!("{name} is not UTF-8 text"))?;
     if text.contains('\0') {
         return Err(format!("{name} is not a text file"));
@@ -88,8 +88,9 @@ impl Document {
     /// Whether the file is no longer what was last read or written.
     pub fn changed_on_disk(&self, root: &Path) -> bool {
         let path = root.join(&self.name);
-        let same_size = std::fs::metadata(&path).is_ok_and(|m| m.len() == self.disk.len() as u64);
-        !same_size || std::fs::read(path).map_or(true, |bytes| bytes != self.disk)
+        let same_size =
+            rivet_files::fs::metadata(&path).is_ok_and(|m| m.len() == self.disk.len() as u64);
+        !same_size || rivet_files::fs::read(path).map_or(true, |bytes| bytes != self.disk)
     }
 
     /// Reads the file again, dropping the changes made here.
@@ -129,7 +130,7 @@ impl Document {
         let path: PathBuf = root.join(&self.name);
         let failed = |e: io::Error| format!("cannot save {}: {e}", self.name);
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder).map_err(failed)?;
+            rivet_files::fs::create_dir_all(folder).map_err(failed)?;
         }
         let bytes = self.bytes();
         rivet_files::replace(&path, &bytes).map_err(failed)?;

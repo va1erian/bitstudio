@@ -1,13 +1,14 @@
 //! The entities and the systems.
 
 use rivet_mir::debug::{QueryInfo, SystemInfo};
+use serde::{Deserialize, Serialize};
 
 use super::debugger::Debugger;
 use super::value::text;
 use super::view::{Place, View};
 
 /// An entity that exists.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entity {
     /// Its number.
     pub slot: u16,
@@ -16,7 +17,7 @@ pub struct Entity {
 }
 
 /// A component of an entity.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntityComponent {
     /// Its number in [`DebugInfo::components`](super::DebugInfo::components).
     pub component: usize,
@@ -27,7 +28,7 @@ pub struct EntityComponent {
 }
 
 /// A system, in the order they run.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct System {
     /// Its name.
     pub name: String,
@@ -47,7 +48,7 @@ pub struct System {
 }
 
 /// A loop over entities.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Query {
     /// What it asks for, such as `(mut Pos, Ball, !Dead)`.
     pub text: String,

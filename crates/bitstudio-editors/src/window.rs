@@ -18,7 +18,7 @@ use crate::EditorError;
 pub struct EditorWindow {
     path: PathBuf,
     dirty: Rc<Cell<bool>>,
-    is_open: Box<dyn Fn() -> bool>,
+    is_open: Rc<dyn Fn() -> bool>,
     request_close: Box<dyn Fn()>,
     reload_assets: Box<dyn Fn()>,
     show_line: Box<dyn Fn(usize)>,
@@ -33,10 +33,16 @@ impl EditorWindow {
         reload_assets: impl Fn() + 'static,
         show_line: impl Fn(usize) + 'static,
     ) -> EditorWindow {
+        let is_open: Rc<dyn Fn() -> bool> = Rc::new(is_open);
+        #[cfg(target_arch = "wasm32")]
+        {
+            let (dirty, is_open) = (dirty.clone(), is_open.clone());
+            bitstudio_page::guard(move || is_open().then(|| dirty.get()));
+        }
         EditorWindow {
             path,
             dirty,
-            is_open: Box::new(is_open),
+            is_open,
             request_close: Box::new(request_close),
             reload_assets: Box::new(reload_assets),
             show_line: Box::new(show_line),

@@ -1,5 +1,6 @@
 //! Machines a Rivet game runs on, and ways to run them.
 
+use serde::{Deserialize, Serialize};
 #[cfg(feature = "audio")]
 pub mod audio;
 #[cfg(feature = "gamepad")]
@@ -29,7 +30,7 @@ pub use wav::wav_bytes;
 pub const SAMPLE_RATE: u32 = 48_000;
 
 /// Why a machine stopped.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MachineError(pub String);
 
 impl std::fmt::Display for MachineError {

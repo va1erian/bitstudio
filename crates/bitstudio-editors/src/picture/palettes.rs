@@ -1,7 +1,7 @@
 //! Palettes kept as `.gpl` files beside the picture, which other pictures of
 //! the folder can use again. A picture there offers its own colours too.
 
-use std::fs;
+use rivet_files::fs;
 use std::path::{Path, PathBuf};
 
 use rivet_assets::Picture;
@@ -55,7 +55,9 @@ impl PaletteStore for FolderPalettes {
         let Ok(entries) = fs::read_dir(&self.folder) else {
             return Vec::new();
         };
-        let files = entries.flatten().filter(|entry| entry.path().is_file());
+        let files = entries
+            .flatten()
+            .filter(|entry| rivet_files::is_file(&entry.path()));
         let names = files.map(|entry| entry.file_name().to_string_lossy().into_owned());
         let mut names: Vec<String> = names
             .filter(|name| is(name, "gpl") || is(name, "png"))

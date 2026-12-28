@@ -1,6 +1,7 @@
 //! The machine under a debugger.
 
 use rivet_machine::{Machine, MachineError, Pad};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -12,7 +13,7 @@ use super::watch::Watch;
 use crate::machine::{Output, PcMachine};
 
 /// How [`Debugger::run`] is to go on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Go {
     /// Until something stops it.
     #[default]
@@ -40,7 +41,7 @@ pub enum Outcome {
 }
 
 /// Why the program stopped.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Reason {
     /// At this one of [`Debugger::set_breakpoints`].
     Breakpoint(usize),

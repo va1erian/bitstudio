@@ -103,6 +103,10 @@ impl SettingsStore {
 
     /// The user's own settings file, or none when there is no home folder.
     pub fn user() -> SettingsStore {
+        if cfg!(target_arch = "wasm32") {
+            // The page stores what is in this folder.
+            return SettingsStore::at("/settings/settings.toml");
+        }
         let var = |name| std::env::var_os(name).map(PathBuf::from);
         let folder = var("APPDATA")
             .or_else(|| var("XDG_CONFIG_HOME"))
@@ -112,6 +116,11 @@ impl SettingsStore {
         }
     }
 
+    /// Whether no settings were kept yet.
+    pub fn is_new(&self) -> bool {
+        (self.path.as_ref()).is_some_and(|path| !rivet_files::exists(path))
+    }
+
     /// Reads the settings. A missing file gives the defaults. A file with
     /// mistakes gives what could be read of it, is copied to `.toml.bad`
     /// before anything can overwrite it, and the text returned says so.
@@ -119,7 +128,7 @@ impl SettingsStore {
         let Some(path) = self.path.clone() else {
             return (Settings::default(), None);
         };
-        let bytes = match std::fs::read(&path) {
+        let bytes = match rivet_files::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return (Settings::default(), None),
             Err(e) => {
@@ -134,7 +143,7 @@ impl SettingsStore {
             return (settings, None);
         }
         let copy = path.with_extension("toml.bad");
-        let kept = match std::fs::copy(&path, &copy) {
+        let kept = match rivet_files::fs::copy(&path, &copy) {
             Ok(_) => "The old file is kept beside it as settings.toml.bad.".to_owned(),
             Err(e) => {
                 self.path = None;
@@ -160,7 +169,7 @@ impl SettingsStore {
             return Ok(());
         };
         if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
+            rivet_files::fs::create_dir_all(folder)?;
         }
         let text = toml::to_string(settings).map_err(io::Error::other)?;
         rivet_files::replace(path, text.as_bytes())

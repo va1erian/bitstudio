@@ -93,7 +93,8 @@ fn variables_stay_open_and_calls_go_to_their_lines() {
         d.until("the next frame", |s| {
             s.debugger.variables.contains(&"  ticks = 1".to_owned())
         });
-        assert_eq!(d.state().debugger.variables.len(), open.len());
+        let next = d.state().debugger.variables;
+        assert_eq!(next.len(), open.len(), "{next:?}, not {open:?}");
         panel(d, DebuggerMsg::CallChosen(1));
         assert_eq!(d.state().caret, Some((outer, 1)));
         d.until("the caller", |s| {

@@ -21,6 +21,8 @@ pub use model::{
     builtin, limits,
 };
 pub use preview::{Levels, Machines, News, Preview, Progress, Request};
+#[cfg(target_arch = "wasm32")]
+pub use preview::{ROLE, role};
 pub use view::{
     Action, Entry, Look, NoteAction, Outcome, Question, SoundMsg, SoundView, Struck, TrackAction,
 };

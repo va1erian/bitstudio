@@ -1,8 +1,8 @@
 //! The stack, scopes and hiding, and how every kind of value is shown.
 
 use rivet_mir::debug::{
-    ComponentInfo, DebugInfo, EntityStore, EnumNames, FieldInfo, FuncKind, GlobalInfo, Kind,
-    LocalInfo, LocalKind,
+    AssetKind, ComponentInfo, DebugInfo, EntityStore, EnumNames, FieldInfo, FuncKind, GlobalInfo,
+    Kind, LocalInfo, LocalKind,
 };
 use rivet_mir::{GlobalId, LocalId, Program, Ty};
 use rivet_pc::debug::{Debugger, Path, Variable};
@@ -88,7 +88,7 @@ pub fn everything() -> (Program, DebugInfo) {
         ("odd", Kind::Enum(0)),
         ("later", Kind::Script),
         ("never", Kind::Script),
-        ("art", Kind::Asset("image")),
+        ("art", Kind::Asset(AssetKind::Image)),
         ("player.hp", Kind::Int),
         ("player.x", Kind::Fix),
         ("foes.hp", Kind::Int),

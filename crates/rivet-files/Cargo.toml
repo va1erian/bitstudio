@@ -1,6 +1,6 @@
 [package]
 name = "rivet-files"
-description = "Saving a file whole or not at all"
+description = "The files and the clock of a PC or a web page"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,3 +9,13 @@ repository.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+web-time.workspace = true
+
+# What changes in a page is sent from one of its workers to another.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde.workspace = true

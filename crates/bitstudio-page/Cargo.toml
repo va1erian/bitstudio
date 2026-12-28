@@ -1,0 +1,43 @@
+[package]
+name = "bitstudio-page"
+description = "What BitStudio needs of a web page: workers, timers and shared files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bincode = { workspace = true, features = ["serde"] }
+rivet-files.workspace = true
+serde.workspace = true
+zip.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys.workspace = true
+rivet-machine = { workspace = true, features = ["audio"] }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = [
+    "Blob",
+    "BlobPropertyBag",
+    "CanvasRenderingContext2d",
+    "DedicatedWorkerGlobalScope",
+    "Document",
+    "Event",
+    "File",
+    "FileList",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlInputElement",
+    "ImageData",
+    "MessageChannel",
+    "MessageEvent",
+    "MessagePort",
+    "Url",
+    "Window",
+    "Worker",
+    "console",
+] }
