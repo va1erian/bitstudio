@@ -9,6 +9,7 @@ use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
 use crate::listing::Literal;
+use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::settings::Field;
@@ -16,6 +17,7 @@ use crate::structs::StructInfo;
 use crate::tables::Size;
 use crate::texts::{FAR_TABLES, Texts};
 use crate::types::Type;
+use crate::unused::Uses;
 
 /// Something went wrong and has been reported.
 #[derive(Clone, Copy, Debug)]
@@ -134,6 +136,26 @@ pub struct Pools {
 /// exhaust the stack.
 const MAX_CONSTANT_CHAIN: u32 = 64;
 
+/// What a value of type `script` runs.
+pub struct Script {
+    /// A function or an event.
+    pub runs: Symbol,
+    /// The values it is given, in parts.
+    pub with: Vec<(i32, Ty)>,
+}
+
+impl Script {
+    fn is(&self, symbol: Symbol, with: &[(i32, Ty)]) -> bool {
+        let same = match (self.runs, symbol) {
+            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
+                a == b
+            }
+            _ => false,
+        };
+        same && self.with == with
+    }
+}
+
 /// A function that makes things.
 pub struct KindInfo<'a> {
     pub name: &'a str,
@@ -163,9 +185,8 @@ pub struct Context<'a> {
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
-    /// The functions and events whose names are used as values. A `script` is
-    /// its place here plus 1.
-    pub scripts: Vec<Symbol>,
+    /// What is used as a value of type `script`, which is its place here plus 1.
+    pub scripts: Vec<Script>,
     /// The functions with `@place`. A kind is its place here.
     pub kinds: Vec<KindInfo<'a>>,
     /// The names of meshes in levels. A switch is its place here, counted from 1.
@@ -185,6 +206,10 @@ pub struct Context<'a> {
     /// For each table that no longer fits, where the declaration is that made it so.
     pub crossed: HashMap<usize, Span>,
     pub problems: &'a mut Vec<Diagnostic>,
+    pub guesses: Guesses,
+    pub uses: Uses<'a>,
+    /// What is marked `@saved`.
+    pub saving: crate::saved::Saving,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
     /// In a program with tests, what is known of them.
@@ -195,13 +220,6 @@ impl<'a> Context<'a> {
     pub fn error<T>(&mut self, span: Span, message: impl Into<String>) -> Checked<T> {
         self.problems.push(Diagnostic::new(span, message));
         Err(Reported)
-    }
-
-    /// Reports a name that is not declared: with `message`, or that only the other kind
-    /// of project has it.
-    pub fn unknown<T>(&mut self, name: &str, span: Span, message: String) -> Checked<T> {
-        let missing = crate::space::missing(self.target.kind(), "", name);
-        self.error(span, missing.unwrap_or(message))
     }
 
     pub fn error_help<T>(
@@ -262,24 +280,22 @@ impl<'a> Context<'a> {
         };
     }
 
-    /// The value of type `script` that stands for a function or an event.
-    pub fn script(&mut self, symbol: Symbol) -> i32 {
-        let same = |other: &Symbol| match (*other, symbol) {
-            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
-                a == b
-            }
-            _ => false,
-        };
+    /// The value of type `script` that runs a function or an event with these values.
+    /// Those that do the same are one.
+    pub fn script(&mut self, runs: Symbol, with: Vec<(i32, Ty)>) -> i32 {
+        let same = |script: &Script| script.is(runs, &with);
         let at = self.scripts.iter().position(same).unwrap_or_else(|| {
-            self.scripts.push(symbol);
+            self.scripts.push(Script { runs, with });
             self.scripts.len() - 1
         });
         at as i32 + 1
     }
 
-    /// What `name` was declared as.
+    /// What `name` was declared as. Who asks uses it.
     pub fn symbol(&self, name: &str) -> Option<Symbol> {
-        self.symbols.get(name).map(|(symbol, _)| *symbol)
+        let (name, (symbol, _)) = self.symbols.get_key_value(name)?;
+        self.uses.name(name);
+        Some(*symbol)
     }
 
     /// Resolves a scalar type.
@@ -294,7 +310,10 @@ impl<'a> Context<'a> {
                 format!("`{}` can only be a component or a global", name.text),
                 "for a component, pass the entity and use `entity[Component].field`",
             ),
-            _ => self.error(name.span, format!("there is no type `{}`", name.text)),
+            _ => {
+                let message = format!("there is no type `{}`", name.text);
+                self.unknown(&name.text, name.span, Wanted::Enum, message)
+            }
         }
     }
 
@@ -361,7 +380,7 @@ impl<'a> Context<'a> {
         }
         self.constants[id].state = ConstState::Evaluating;
         self.evaluating += 1;
-        let result = self.evaluate(variable);
+        let result = self.using(&variable.name, |cx| cx.evaluate(variable));
         self.evaluating -= 1;
         self.constants[id].state = result.map_or(ConstState::Failed, ConstState::Done);
         result

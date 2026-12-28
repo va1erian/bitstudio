@@ -18,7 +18,7 @@ enum Part { Dance, Distract, Safe }
 // Nobody can save while the ball goes on, so only who has which part is kept.
 struct Ball {
     // Who has which part.
-    cast: [i16; Part] = [Dance: 0, Distract: 1, Safe: 2],
+    @saved(0..=SEATS - 1) cast: [i16; Part] = [Dance: 0, Distract: 1, Safe: 2],
     // How often somebody was shown out, and how often the safe has said no.
     caught: i16, tries: i16,
     // Whether the ushers at the stairs have stepped aside, and who left the ballroom and the

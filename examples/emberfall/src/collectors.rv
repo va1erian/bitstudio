@@ -7,7 +7,7 @@ struct Collects;
 let WITHIN_CALL: i16 = 2;
 
 // How many receipts there are with the name of the party on them. Somebody reads them all.
-let mut receipts: u8 = 0;
+@saved let mut receipts: u8 = 0;
 
 // Where a road is; whoever has gone is back the next time one comes by.
 @place(again, ROAD_FOLK, 9, -4, -16)

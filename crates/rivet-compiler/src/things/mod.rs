@@ -9,7 +9,7 @@ mod read;
 
 use rivet_assets::Life;
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, Func, Kind, LocalId, Stmt, TableId, Ty};
-use rivet_syntax::ast::{File, Function, Item};
+use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item};
 
 pub use read::{Level, fix, read};
 
@@ -89,9 +89,12 @@ fn place_tables(project: Kind) -> &'static [&'static str] {
 /// constants must be known.
 pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'a>]) {
     let kinds: Vec<&Function> = kinds(trees).collect();
-    cx.kinds = kinds.iter().map(|kind| info(cx, kind)).collect();
+    cx.kinds = kinds
+        .iter()
+        .map(|kind| cx.using(&kind.name, |cx| info(cx, kind)))
+        .collect();
     for (number, kind) in kinds.iter().enumerate() {
-        let _ = check_kind(cx, kind);
+        let _ = cx.using(&kind.name, |cx| check_kind(cx, kind));
         if number == MAX_KINDS {
             let message = format!("a program has at most {MAX_KINDS} kinds of things");
             let _ = cx.error::<()>(kind.name.span, message);
@@ -99,14 +102,14 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
     }
     let mut tables = Growing::new(cx.target.kind(), &tables(cx.target.kind()));
     for level in levels {
-        let symbol = cx.symbol(&level.name.text);
+        let symbol = cx.using(level.name, |cx| cx.symbol(&level.name.text));
         let Some(Symbol::Value(Type::Map | Type::Level, Parts::One(number))) = symbol else {
             continue;
         };
         let first = tables.len("__THING_KIND");
         for placed in &level.things {
             let known = cx.problems.len();
-            let _ = place(cx, &kinds, placed, &mut tables);
+            let _ = cx.using(level.name, |cx| place(cx, &kinds, placed, &mut tables));
             cx.place_problems(known, &placed.at);
         }
         let end = tables.len("__THING_KIND");
@@ -175,6 +178,15 @@ fn check_kind<'a>(cx: &mut Context<'a>, kind: &'a Function) -> Checked<()> {
     })
 }
 
+/// The value that a map or a level gives. Only there a call can be a `script`, as code has a
+/// function for it to name.
+fn given<'a>(cx: &mut Context<'a>, value: &'a Expr, ty: Type) -> Checked<Parts<i32>> {
+    match (&value.kind, ty) {
+        (ExprKind::Call(name, args), Type::Script) => cx.eval_script(value, name, args),
+        _ => cx.eval_parts(value, ty),
+    }
+}
+
 /// Adds one thing to the tables.
 fn place<'a>(
     cx: &mut Context<'a>,
@@ -188,7 +200,8 @@ fn place<'a>(
     let found = kinds.iter().position(|k| k.name.text == spec.kind);
     let Some(number) = found else {
         let message = format!("there is no thing `{}`", spec.kind);
-        return cx.error(nowhere, message);
+        let help = cx.meant(&spec.kind, kinds.iter().map(|kind| kind.name.text.as_str()));
+        return cx.error_maybe_help(nowhere, message, help);
     };
     let kind = kinds[number];
     let Some(Symbol::Function(id)) = cx.symbol(&kind.name.text) else {
@@ -200,7 +213,8 @@ fn place<'a>(
     for (name, _) in &spec.values {
         if !own.clone().any(|(param, _)| param.name.text == *name) {
             let message = format!("`{}` has no value `{name}`", spec.kind);
-            return cx.error(nowhere, message);
+            let help = cx.meant(name, own.map(|(param, _)| param.name.text.as_str()));
+            return cx.error_maybe_help(nowhere, message, help);
         }
     }
     let from = tables.len("__THING_VALUES");
@@ -208,7 +222,8 @@ fn place<'a>(
         let name = &param.name.text;
         let at = spec.values.iter().position(|(given, _)| given == name);
         let value = match (at.map(|at| &placed.values[at]), &param.value) {
-            (Some(Ok(value)), _) | (None, Some(value)) => cx.eval_parts(value, ty)?,
+            (Some(Ok(value)), _) => given(cx, value, ty)?,
+            (None, Some(value)) => cx.eval_parts(value, ty)?,
             (Some(Err(message)), _) => {
                 return cx.error(nowhere, format!("`{name}`: {message}"));
             }

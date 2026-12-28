@@ -10,7 +10,7 @@ pub const USAGE: &str = "\
 rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and the PC
 
   rivet new <folder> [--title <title>] [--template starter|empty|walk]
-  rivet check [folder]
+  rivet check [folder] [--json]
   rivet build [folder] [--target <id>]... [--export] [--web]
   rivet size  [folder] [--target <id>]...
   rivet run   [folder] [--target <id>] [--scale 1-8] [--record <file>]
@@ -22,7 +22,8 @@ rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and 
               [--seconds <0.1-20>] [--velocity <1-127>] [--held | --once]
               [--out <file.wav>]
 
-A target is pc, md or snes, and in a 3D project pc or ps1. `build` makes every
+`check` tells what is wrong; with --json each problem is a line of JSON, for
+programs. A target is pc, md or snes, and in a 3D project pc or ps1. `build` makes every
 target of the project unless some are named; --export also makes a PC
 program that runs without rivet, and --web a page that plays in a browser.
 `size` tells what takes the memories of the consoles. `run --record` starts
@@ -71,6 +72,8 @@ pub struct Args {
     pub web: bool,
     /// `--mir`.
     pub mir: bool,
+    /// `--json`.
+    pub json: bool,
     /// `--scale`.
     pub scale: Option<u32>,
     /// `--record`.
@@ -111,6 +114,7 @@ impl Args {
                 "--export" => args.export = true,
                 "--web" => args.web = true,
                 "--mir" => args.mir = true,
+                "--json" => args.json = true,
                 "--title" => args.title = Some(value()?),
                 "--template" => args.template = Some(value()?),
                 "--scale" => args.scale = Some(number(&value()?)?),
@@ -152,6 +156,9 @@ impl Args {
         let on_pc = args.targets.is_empty() || args.targets.iter().any(|id| id == "pc");
         if (args.export || args.web) && !on_pc {
             return Err("--export and --web need the target pc".to_owned());
+        }
+        if args.json && args.command != "check" {
+            return Err("--json is an option of `rivet check`".to_owned());
         }
         if args.filter.is_some() && args.plays() {
             let message = "--filter chooses tests, but the other options play the game";
@@ -257,6 +264,7 @@ mod tests {
             ("sample a.sf2 --velocity 300", "300"),
             ("build --web --target md", "the target pc"),
             ("test --watch", "needs a value"),
+            ("build --json", "`rivet check`"),
             ("test --watch party.", "--watch party."),
             ("test --filter gold --frames 9", "--filter chooses tests"),
         ] {

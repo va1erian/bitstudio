@@ -15,6 +15,25 @@ pub struct Completion {
     pub kind: Option<Kind>,
 }
 
+impl Completion {
+    /// Whether it is written with values behind it.
+    pub fn is_called(&self) -> bool {
+        self.detail.starts_with('(')
+    }
+}
+
+/// What `owner` has in a kind of project, or the free-standing words if it is empty.
+pub fn words(kind: Kind, owner: &str) -> impl Iterator<Item = &'static Completion> {
+    // `back` has all that `front` has, and one pad what the other has.
+    let owner = match owner {
+        "back" => "front",
+        "pad2" => "pad",
+        other => other,
+    };
+    let of_owner = COMPLETIONS.iter().filter(move |c| c.owner == owner);
+    of_owner.filter(move |c| c.kind.is_none_or(|only| only == kind))
+}
+
 const fn word(owner: &'static str, word: &'static str, detail: &'static str) -> Completion {
     Completion {
         owner,
@@ -115,6 +134,11 @@ const SPACE_METHODS: &[(&str, &str)] = &[
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
+    ("keep", "__saved_keep"),
+    ("load", "__saved_load"),
+    ("kept", "__saved_kept"),
+    // With one of the others for the value itself.
+    ("peek", "__saved_seek"),
     ("found", "__save_found"),
     ("begin", "__save_begin"),
     ("open", "__save_open"),
@@ -244,6 +268,14 @@ pub const COMPLETIONS: &[Completion] = &[
         "(from: vec, way: vec, reach: fix, high: fix) -> vec",
     ),
     flat("save", "slots", "u8"),
+    flat("save", "keep", "(slot: u8) -> bool"),
+    flat("save", "load", "(slot: u8) -> bool"),
+    flat("save", "kept", "(slot: u8) -> bool"),
+    flat(
+        "save",
+        "peek",
+        "(a `@saved` value) -> what it is in the slot",
+    ),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
     flat("save", "open", "(slot: u8, version: u8) -> bool"),

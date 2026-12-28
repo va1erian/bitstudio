@@ -6,7 +6,7 @@ use rivet_project::{Target, Unsaved};
 /// The problems of a file of tests, each on one line.
 fn problems(tests: &str) -> Vec<String> {
     let folder = Folder::with(&[("src/main.rv", GAME), ("tests/main.rv", tests)]);
-    let problems = folder.project().check_tests(&Unsaved::new());
+    let problems = folder.project().warnings(&Unsaved::new());
     lines(&problems.expect_err(tests))
 }
 
@@ -144,7 +144,7 @@ fn names_of_the_game_are_taken() {
             ("src/a.snd", sound),
             ("tests/main.rv", tests),
         ]);
-        let problems = folder.project().check_tests(&Unsaved::new());
+        let problems = folder.project().warnings(&Unsaved::new());
         let problems = lines(&problems.expect_err(tests));
         assert_eq!(problems.len(), 1, "{problems:#?}");
         assert!(problems[0].starts_with("tests/main.rv:1:"), "{problems:?}");
@@ -167,7 +167,7 @@ fn a_project_that_cannot_be_tested_is_told_why() {
         (sound, "tests/a.snd: tests cannot have sounds", "`src`"),
     ] {
         let folder = Folder::with(&[("src/main.rv", GAME), test, file]);
-        let problems = folder.project().check_tests(&Unsaved::new());
+        let problems = folder.project().warnings(&Unsaved::new());
         let problems = lines(&problems.expect_err(wanted));
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].starts_with(wanted), "{problems:?}");

@@ -1,6 +1,7 @@
 //! The `rivet` command.
 
 mod args;
+mod check;
 mod sample;
 mod testing;
 
@@ -17,7 +18,7 @@ type Outcome<T = ()> = Result<T, Box<dyn Error>>;
 fn main() -> ExitCode {
     let run = || execute(&Args::parse(std::env::args().skip(1))?);
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(problem) => {
             eprintln!("{problem}");
             ExitCode::FAILURE
@@ -25,10 +26,10 @@ fn main() -> ExitCode {
     }
 }
 
-fn execute(args: &Args) -> Outcome {
-    match args.command.as_str() {
+fn execute(args: &Args) -> Outcome<ExitCode> {
+    let done = match args.command.as_str() {
         "new" => new(args),
-        "check" => check(&project(args)?),
+        "check" => return check::check(args),
         "build" => build(&project(args)?, args),
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
@@ -40,12 +41,17 @@ fn execute(args: &Args) -> Outcome {
             Ok(())
         }
         other => Err(format!("there is no command `{other}`; try `rivet help`").into()),
-    }
+    };
+    done.map(|()| ExitCode::SUCCESS)
 }
 
 fn project(args: &Args) -> Outcome<Project> {
-    let folder = args.folder.as_deref().unwrap_or(Path::new("."));
-    Project::open(folder).map_err(|p| p.to_string().into())
+    Project::open(folder(args)).map_err(|p| p.to_string().into())
+}
+
+/// The folder of the project: the current one unless another is given.
+fn folder(args: &Args) -> &Path {
+    args.folder.as_deref().unwrap_or(Path::new("."))
 }
 
 fn listed(problems: Vec<Problem>) -> Box<dyn Error> {
@@ -63,17 +69,6 @@ fn new(args: &Args) -> Outcome {
     let title = args.title.clone().or(name).unwrap_or("My game".into());
     template.create(folder, &title)?;
     println!("created {}", folder.display());
-    Ok(())
-}
-
-fn check(project: &Project) -> Outcome {
-    for &target in project.manifest.targets.list() {
-        project.check(target, &Unsaved::new()).map_err(listed)?;
-    }
-    if project.has_tests() {
-        project.check_tests(&Unsaved::new()).map_err(listed)?;
-    }
-    println!("no problems");
     Ok(())
 }
 

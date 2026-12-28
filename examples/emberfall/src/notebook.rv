@@ -66,16 +66,16 @@ let DEBT_NOTES: [text; Debt] = [
 
 enum Owed { Never, Open, Paid }
 
-let mut owed: [Owed; Debt] = [Owed::Never; Debt];
+@saved let mut owed: [Owed; Debt] = [Owed::Never; Debt];
 
 // The next thing to do, as letters: a saved game cannot hold a `text`, whose number is
 // another one in the next version of the game.
 let AIM_LETTERS: u16 = 96;
-let mut aim_letters: [u8; AIM_LETTERS] = [0; AIM_LETTERS];
+@saved(0..=126) let mut aim_letters: [u8; AIM_LETTERS] = [0; AIM_LETTERS];
 
 // Which chapter of the story it is, from 1 on.
-let mut chapter: i16 = 1;
-let MOST_CHAPTER: u8 = 9;
+@saved(1..=MOST_CHAPTER) let mut chapter: i16 = 1;
+let MOST_CHAPTER: i16 = 9;
 
 // Writes a debt down. One that is there already stays as it is.
 fn owe(debt: Debt) {
@@ -93,7 +93,7 @@ fn owes(debt: Debt) -> bool { owed[debt] == Owed::Open }
 fn has_paid(debt: Debt) -> bool { owed[debt] == Owed::Paid }
 
 // The area that it is about, around which the map of the world has a ring; -1 before the first.
-let mut aimed: i16 = -1;
+@saved(-1..=Area.len() - 1) let mut aimed: i16 = -1;
 
 // Says in the notebook what to do next, and where.
 fn aim(words: text, at: Area) {

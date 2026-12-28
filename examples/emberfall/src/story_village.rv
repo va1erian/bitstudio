@@ -8,7 +8,7 @@ let GATE_X: i16 = 21;
 let GATE_Y: i16 = 7;
 
 // What has been said once, and need not be said again.
-struct City { greeted: bool, warned: bool, thin_air: bool, asked_for_finn: bool }
+struct City { @saved greeted: bool, @saved warned: bool, thin_air: bool, asked_for_finn: bool }
 let mut city = City {};
 
 // The fire in the brazier, from the cell in the middle of its bowl on.
@@ -51,8 +51,6 @@ system flicker if here == Area::Village && view == View::Explore && is(Flag::Fla
 
 // The party comes in through the south gate.
 fn into_village() { warp(Area::Village, 21, 31, Dir::Up); }
-
-fn out_of_castle() { warp(Area::Village, GATE_X, GATE_Y + 1, Dir::Down); }
 
 // Where the bell rings the party home to.
 fn into_square() { warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down); }

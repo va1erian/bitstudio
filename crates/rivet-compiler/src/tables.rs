@@ -10,6 +10,9 @@ use crate::types::Type;
 /// How many names a message lists before it only counts the others.
 const MAX_LISTED: usize = 5;
 
+/// How many names of an enum a help shows.
+const MAX_SHOWN: usize = 32;
+
 /// How many elements an array has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Size {
@@ -63,10 +66,16 @@ impl<'a> Context<'a> {
             return Ok(at);
         }
         let message = format!("`{}` has no `{}`", info.name, member.text);
-        let help = match nearest(&member.text, &info.members) {
-            Some(name) => format!("did you mean `{name}`?"),
-            None => format!("it has {}", info.members.join(", ")),
-        };
+        let help = self.meant(&member.text, info.members.iter().copied());
+        let help = help.unwrap_or_else(|| {
+            let shown = info.members.len().min(MAX_SHOWN);
+            let more = if shown < info.members.len() {
+                ", .."
+            } else {
+                ""
+            };
+            format!("it has {}{more}", info.members[..shown].join(", "))
+        });
         self.error_help(member.span, message, help)
     }
 
@@ -221,33 +230,4 @@ impl<'a> Context<'a> {
             "`_: value` gives one to all the others",
         )
     }
-}
-
-/// The name that `written` is likely meant to be: one with at most a third of its
-/// letters wrong.
-fn nearest<'n>(written: &str, names: &[&'n str]) -> Option<&'n str> {
-    // What nobody mistyped is not compared, so that long names cost nothing.
-    if written.len() > 64 {
-        return None;
-    }
-    let allowed = (written.chars().count() / 3).max(1);
-    let near = names.iter().filter(|name| name.len() <= 64);
-    let best = near.map(|name| (edits(written, name), *name)).min()?;
-    // One letter is not like any other letter.
-    (best.0 <= allowed && best.0 < written.chars().count()).then_some(best.1)
-}
-
-/// How many letters have to be added, removed or changed to make `b` of `a`.
-fn edits(a: &str, b: &str) -> usize {
-    let mut row: Vec<usize> = (0..=b.chars().count()).collect();
-    for (i, x) in a.chars().enumerate() {
-        let mut diagonal = row[0];
-        row[0] = i + 1;
-        for (j, y) in b.chars().enumerate() {
-            let change = diagonal + usize::from(!x.eq_ignore_ascii_case(&y));
-            diagonal = row[j + 1];
-            row[j + 1] = change.min(diagonal + 1).min(row[j] + 1);
-        }
-    }
-    row[b.chars().count()]
 }

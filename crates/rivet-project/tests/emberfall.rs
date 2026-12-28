@@ -173,19 +173,22 @@ fn chapter_with(opening: &str, declarations: &str) -> Bot {
 /// The bot learns of each flag, also of those that nothing sets yet.
 #[test]
 fn the_probe_logs_as_many_flags_as_there_are() {
-    let opening = "fn opening() {
+    let last = bot::flag_names().count() - 1;
+    let opening = format!(
+        "fn opening() {{
             party.size = 2;
             ready(0);
             ready(1);
-            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 191; }
+            for flag in Flag {{ flags[flag] = flag as i16 % 7 == 0 || flag as i16 == {last}; }}
             enter_area(Area::Village, 21, 17, Dir::Up);
             lights_on();
-        }
-        fn first_opening() {";
-    let mut bot = probed(main_file().replace("fn opening() {", opening));
+        }}
+        fn first_opening() {{"
+    );
+    let mut bot = probed(main_file().replace("fn opening() {", &opening));
     bot.go_on();
-    for flag in 0..192 {
-        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 191, "flag {flag}");
+    for flag in 0..=last {
+        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == last, "flag {flag}");
     }
 }
 

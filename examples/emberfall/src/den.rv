@@ -21,8 +21,9 @@ let DICE_SEEN: i16 = 7;
 
 struct Den {
     // Whether the rules have been told.
-    told: bool,
-    won: i16, lost: i16,
+    @saved told: bool,
+    @saved(0..=32767) won: i16,
+    @saved(0..=32767) lost: i16,
     stake: i16,
     // The dice on the table in the line of the player whose turn it is.
     dice: i16,

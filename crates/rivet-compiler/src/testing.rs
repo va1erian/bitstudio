@@ -72,8 +72,13 @@ impl Testing {
 impl Context<'_> {
     /// Whether a position is in a file of tests.
     pub fn is_test(&self, at: Span) -> bool {
+        self.is_test_file(at.file)
+    }
+
+    /// Whether a source is a file of tests.
+    pub fn is_test_file(&self, file: u16) -> bool {
         let first = self.testing.as_ref().map(|testing| testing.first);
-        first.is_some_and(|first| usize::from(at.file) >= first && at.file != PRELUDE_FILE)
+        first.is_some_and(|first| usize::from(file) >= first && file != PRELUDE_FILE)
     }
 
     /// Notes what a test expects, and gives its number.

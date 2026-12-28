@@ -17,7 +17,7 @@ struct Trial {
 let mut trial_now = Trial {};
 
 // In which chapter each hero last threw a die again for somebody else.
-let mut helped_in: [i16; 3] = [0; 3];
+@saved(0..=MOST_CHAPTER) let mut helped_in: [i16; 3] = [0; 3];
 
 // Lets the player choose who tries something, and says whether it works. When it does not,
 // the story goes on by another way. The hand begins at whoever would find it easiest. The stage

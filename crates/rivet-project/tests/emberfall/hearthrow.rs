@@ -34,9 +34,9 @@ const STEPS: [(i32, i32, Button); 4] = [
 fn in_chapter(opening: &str) -> Bot {
     chapter(&format!(
         "for i in 0..3 {{ hero.xp[i] = 20000; hero.weapon[i] = Item::OldIce; hero.armor[i] = Item::WhiteCoat; }}
-        for flag in 0..flags.len() {{ flags[flag] = flag < Flag::HearthSeen as i16; }}
-        flags[Flag::Never as i16] = false; flags[Flag::TalkedOfPage as i16] = false; flags[Flag::ReceiptsTorn as i16] = false;
-        for flag in Flag::FiresOut as i16..Flag::LowSeen as i16 {{ flags[flag] = false; }}
+        for flag in Flag {{ flags[flag] = flag as i16 < Flag::HearthSeen as i16; }}
+        flags[Flag::Never] = false; flags[Flag::TalkedOfPage] = false; flags[Flag::ReceiptsTorn] = false;
+        for n in Flag::FiresOut as i16..Flag::LowSeen as i16 {{ flags[Flag.at(n, Flag::Never)] = false; }}
         chapter = 6; {opening}"
     ))
 }
@@ -167,7 +167,7 @@ fn a_party_can_climb_the_tower() {
 #[test]
 fn who_waits_at_the_top_puts_out_every_fire() {
     let mut bot = in_chapter(
-        "for flag in Flag::HearthSeen as i16..Flag::VailBeaten as i16 { flags[flag] = true; }
+        "for n in Flag::HearthSeen as i16..Flag::VailBeaten as i16 { flags[Flag.at(n, Flag::Never)] = true; }
         owe(Debt::LightForOona); owe(Debt::Apple); warp(Area::TowerGallery, 9, 13, Dir::Up);",
     );
     go_to_the_top(&mut bot);

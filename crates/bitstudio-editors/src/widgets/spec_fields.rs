@@ -133,7 +133,9 @@ pub(crate) fn set_value(spec: &mut ThingSpec, value: &KindValue, text: &str) -> 
     let name = &value.name;
     match spec.set_value(name, own) {
         true => Ok(()),
-        false => Err(format!("`{name}`: a value is one word, like 12 or A::B")),
+        false => Err(format!(
+            "`{name}`: a value is one word or call, like 12, A::B or f(1, 2)"
+        )),
     }
 }
 

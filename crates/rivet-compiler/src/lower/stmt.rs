@@ -114,8 +114,8 @@ impl<'a> Lowerer<'_, 'a> {
             self.out.push(Stmt::SetLocal(id, part));
             id
         });
-        self.bind(
-            &name.text,
+        self.bind_let(
+            name,
             Local::Variable {
                 id,
                 ty: value.ty,

@@ -48,13 +48,14 @@ wanted for the notebook. A script that pays a debt says so, and that is enough.
 
 ### Saved games
 
-`record` in `src/save.rv` names once what is kept; it writes a journey and reads one. How
+What is kept has `@saved` before it, where it is declared: 285 bytes. `save.rv` has what the ranges
+cannot say, such as that nobody has more health than their most. How
 saving works on each machine is in the [save plan](../../../docs/save-plan.md).
 
 - What is read back is not trusted: each number that counts something or finds a place in a list is
-  limited as it is read. The place is the number of a crystal, so nobody can be put into a wall.
-- Flags are eight in a byte. New ones go to the end, and whatever changes `record` raises
-  `SAVE_VERSION`: older saves are then no longer offered.
+  brought into its range. The place is the number of a crystal, so nobody can be put into a wall.
+- When what is kept changes, a new `Flag` too, older saves are no longer offered. After a release, what is
+  new gets `since 2` and leaves them good; new flags are then an enum of their own.
 - Trying a boss again needs no saved game, only a copy of health, magic, bag and pool
   (`src/bosses.rv`).
 

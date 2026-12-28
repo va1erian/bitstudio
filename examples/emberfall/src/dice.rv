@@ -15,7 +15,7 @@ let DIE_NOTES: [text; Die] = [
 ];
 
 // How many of each odd die the party has found. Bone dice are no treasure.
-let mut dice_found: [u8; Die] = [0; Die];
+@saved(0..=MOST_DICE) let mut dice_found: [u8; Die] = [0; Die];
 let MOST_DICE: u8 = 3;
 
 // What a die shows: 1 to 6, or 0 for a blank one.

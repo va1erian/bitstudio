@@ -14,13 +14,6 @@ let EMPTY_HOUSE: i16 = 22;
 let PARLOUR_X: [i16; 7] = [6, 32, 6, 32, 6, 18, 32];
 let PARLOUR_Y: [i16; 7] = [13, 13, 27, 27, 39, 39, 39];
 
-fn door_guild() { into_parlour(BRIGHT_HOUSES); }
-fn door_bright_inn() { into_parlour(BRIGHT_INN); }
-fn door_bright_shop() { into_parlour(BRIGHT_SHOP); }
-fn door_hospital() { into_parlour(HOSPITAL); }
-fn door_jackdaw() { into_parlour(JACKDAWS); }
-fn door_empty_house() { into_parlour(EMPTY_HOUSE); }
-
 fn door_archive() {
     if is(Flag::LightChosen) { into_parlour(ARCHIVE); return; }
     say("The archive of the guild. Open for members, on days with a T in the evening.");

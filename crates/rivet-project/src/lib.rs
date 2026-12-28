@@ -21,14 +21,14 @@ mod web;
 use rivet_compiler::{Files, Options, Source, is_sound_file};
 use rivet_mir::Program;
 use rivet_pc::debug::DebugImage;
-use rivet_syntax::Diagnostic;
+use rivet_syntax::{Diagnostic, LineIndex};
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
-pub use problem::{Place, Problem};
+pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
@@ -66,8 +66,13 @@ impl Project {
         let file = root.join(MANIFEST);
         let text = std::fs::read_to_string(&file)
             .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
-        let manifest =
-            Manifest::parse(&text).map_err(|e| Problem::general(format!("{MANIFEST}: {e}")))?;
+        let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
+            Some(bytes) => Problem {
+                place: Some(Place::new(MANIFEST, &text, &LineIndex::new(&text), bytes)),
+                ..Problem::general(mistake.message)
+            },
+            None => Problem::general(format!("{MANIFEST}: {}", mistake.message)),
+        })?;
         Ok(Project {
             root: root.to_owned(),
             manifest,
@@ -149,12 +154,8 @@ impl Project {
             canvas: self.manifest.canvas.clone(),
             rate: self.manifest.rate,
         };
-        compile(sources, &self.files(unsaved), &options).map_err(|problems| {
-            let problems = problems.into_iter();
-            problems
-                .map(|p| Problem::from_diagnostic(p, sources))
-                .collect()
-        })
+        compile(sources, &self.files(unsaved), &options)
+            .map_err(|problems| Problem::placed(problems, sources))
     }
 
     /// Builds what is on disk for `target`, in memory.

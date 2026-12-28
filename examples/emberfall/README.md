@@ -185,9 +185,8 @@ fn woman() {
 ```
 
 What has happened is remembered by the names in `Flag`, in `src/actions.rv`; a new
-one goes to the end, as saved games count them. Saved games hold them (`record` in `src/save.rv`).
-Anything else that has to come back with a journey needs a line in `record`,
-and another `SAVE_VERSION`.
+one makes older saved games count as none, as they do not have it. Anything else that has to come
+back with a journey has `@saved` before it, where it is declared.
 
 Besides those there are `say`, `give_gold`, `pay`, `battle(group)` which says
 whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,

@@ -263,10 +263,13 @@ fn problems_name_the_line_of_the_level() {
         need,
         "l.map:3: `cat` needs a value for `lives`",
     );
-    for value in ["300", "\"a\"", "lives", "1+", "(", "cat(1)"] {
+    for value in ["300", "\"a\"", "lives", "1+", "cat(1)"] {
         let found = problems(&format!("thing cat 1 1 lives={value}\n"), need);
         assert!(found[0].starts_with("l.map:3: "), "{found:#?}");
     }
+    // The rest of its line is inside, so the file cannot be read.
+    let open = problems("thing cat 1 1 lives=(1 near=2\n", need);
+    assert!(open[0].starts_with("line 3: `lives`: a "), "{open:#?}");
 }
 
 #[test]
@@ -345,4 +348,80 @@ fn a_level_says_how_many_it_has() {
     assert_eq!(logs, [2, 1, 0]);
     let found = problems("", "on start { log(things.count(L, 1)); }");
     assert_eq!(found, ["expected the name of a thing"]);
+}
+
+/// Runs what each thing names, once.
+const DOORS: &str = "enum Area { Lake, Village }
+    let GATE = 7;
+    @place(always) fn door(x: i16, y: i16, to: script) { run(to); }
+    fn warp(area: Area, x: i16, far: fix, open: bool) {
+        log((area == Area::Village) as i32); log(x as i32); log((far * 2.0) as i32);
+        log(open as i32);
+    }
+    fn say(words: text) { log(words.len() as i32); wait(1); log(-1); }
+    fn rings(n: i16);
+    on rings(n) { log(n as i32); }
+    on rings(n) { log(n as i32 * 2); }
+    fn shut() { log(0); }
+    on start { things.open(L); }";
+
+#[test]
+fn a_script_can_be_a_call_with_constants() {
+    let things = "thing door 1 0 to=warp(Area::Village, GATE + 1, -1.5, true) # out
+thing door 2 0 to=say(\"No (one) is  here.\")
+thing door 3 0 to=rings(4)
+thing door 4 0 to=shut()
+thing door 5 0 to=shut
+";
+    let logs = logs(things, DOORS, 5);
+    assert_eq!(logs, [1, 8, -3, 1, 18, -1, 4, 8, 0, 0]);
+}
+
+#[test]
+fn the_same_call_is_there_once() {
+    let map = |doors: &str| format!("map 1 1\n.\n{doors}");
+    let scripts = |doors: &str| {
+        let files = [("l.map", &*map(doors))];
+        let source = format!("let L = map(\"l.map\");\n{DOORS}");
+        let sources = [Source {
+            name: "main.rv".into(),
+            text: source,
+        }];
+        let compiled = crate::compile_debug(&sources, &Levels(&files), &options(Target::Pc));
+        compiled.expect("it compiles").1.scripts
+    };
+    let same = "thing door 1 0 to=rings(4)\nthing door 2 0 to=rings( 2 + 2 )\n";
+    assert_eq!(scripts(same), ["rings(4)"]);
+    let others = format!("{same}thing door 3 0 to=rings(5)\nthing door 4 0 to=shut\n");
+    assert_eq!(scripts(&others), ["rings(4)", "rings(5)", "shut"]);
+}
+
+#[test]
+fn a_call_that_cannot_be_made_is_told_at_its_line() {
+    let source = format!("{DOORS} fn twice(n: i16) -> i16 {{ n * 2 }} let mut now: i16 = 0;");
+    for (value, message) in [
+        ("wrap(1)", "there is no function `wrap`"),
+        ("rings(1, 2)", "`rings` takes 1 values, not 2"),
+        ("rings", "`rings` takes values, so it is not a `script`"),
+        ("rings(Area::Lake)", "expected `i16`, found `Area`"),
+        ("rings(Area::Sea)", "`Area` has no `Sea`"),
+        ("rings(99999)", "99999 does not fit in `i16`"),
+        (
+            "rings(now)",
+            "this must be known when the program is compiled",
+        ),
+        (
+            "rings(twice(2))",
+            "this must be known when the program is compiled",
+        ),
+        ("twice(2)", "`twice` gives a value, so it is not a `script`"),
+        ("color(1, 2, 3)", "expected `script`, found `color`"),
+        (
+            "start()",
+            "`start` happens once, when the program begins; a program cannot call it",
+        ),
+    ] {
+        let things = format!("thing door 1 0 to=shut\nthing door 1 0 to={value}\n");
+        assert_eq!(problems(&things, &source), [format!("l.map:4: {message}")]);
+    }
 }

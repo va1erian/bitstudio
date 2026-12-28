@@ -94,6 +94,11 @@ the program can read and change. The type may be left out where the value settle
 it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
 a `Mode`. An array needs its type.
 
+A constant, a global variable, a function or a `let` inside of one that nothing uses gives a
+warning, in BitStudio and in [`rivet check`](guide/checking.md): a leftover, or a mistake.
+Things in maps and tests use names too, but what is only used by unused code is not used
+either. A name that begins with `_` gives none.
+
 A `struct` is a list of fields, each with a type and perhaps a default. A global
 whose value is one groups several variables under a name (`game.score`). The value
 gives the fields that are not to have their default, or 0 (`none` for an `Entity`):
@@ -128,6 +133,10 @@ fn worth() -> i32 {
   an array whose length is a number: write `row[item as i16]` if its position is meant.
 - In the program it is the array it would be without names, in the order of the enum: it takes
   no more ROM, work RAM or time.
+
+Everywhere else a name is written with its enum, as in `is(Flag::FlameBack)`. There is no shorter
+form such as `.FlameBack`, also where only one enum fits: it would be a second way to write the same thing, and
+the reader would have to look up `is`.
 
 | Of an enum | Is |
 |---|---|
@@ -1019,8 +1028,18 @@ thing drone 456 184 reach=40
 thing drone 900 120 always
 ```
 
-A value is what a constant can be: a number, `Item::Key`, the name of a script. A life
-after the place goes before the one of the declaration.
+A value is what a constant can be: a number, `Item::Key`, the name of a script. A `script`
+can also be a call with such values, of a function that gives nothing or of an event. So one function is
+enough for all doors, and where a door leads is written at the door:
+
+```text
+thing way 160 128 to=warp(Area::Village, 21, 31, Dir::Up) wide=2
+```
+
+Things with the same call share one script. Space is allowed between the parentheses and in a `"text"`.
+In code the name of a function is all that a `script` can be: `let DOORS: [script; 2]` takes no calls.
+
+A life after the place goes before the one of the declaration.
 
 | | |
 |---|---|
@@ -1052,56 +1071,86 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 
 ## Saved games
 
-`save` keeps numbers for the next time the game is played: in the battery memory of a
-cartridge, in a file on a PC, in the browser's storage on a web page. There are three
-slots, and `save.slots` is that number.
+What has `@saved` before it is kept for the next time the game is played: in the battery memory
+of a cartridge, in a file on a PC, in the browser's storage on a web page. There are three slots,
+and `save.slots` is that number.
 
 ```rust
-let VERSION: u8 = 1;
-let mut gold: i32 = 0;
-let mut keys: [bool; 8] = [false; 8];
+let MOST_GOLD: i32 = 999999;
 
-// Writes the game or reads it, whichever was begun.
-fn record() {
-    gold = save.long(gold);
-    for i in 0..keys.len() { keys[i] = save.flag(keys[i]); }
+struct Party {
+    @saved(1..=3) size: i16 = 1,
+    @saved(0..=MOST_GOLD) gold: i32,
+    // This is not saved.
+    resting: bool,
 }
+let mut party = Party {};
+@saved let mut keys: [bool; 8] = [false; 8];
 
-fn keep(slot: u8) -> bool {
-    save.begin(slot, VERSION);
-    record();
-    save.end()
-}
+fn keep(slot: u8) -> bool { save.keep(slot) }
 
-fn recall(slot: u8) -> bool {
-    if !save.open(slot, VERSION) { return false; }
-    record();
-    true
+fn show(slot: u8) {
+    if save.kept(slot) { front.number(0, 0, save.peek(party.gold), 6); }
 }
 ```
 
 | Call | Does |
 |---|---|
-| `save.found(slot, version)` | whether a slot has an undamaged saved game of this version |
+| `save.keep(slot)` | saves all that is marked, reads it back, and tells whether the game is saved |
+| `save.load(slot)` | brings it all back; `false`, and nothing changes, if there is no such game |
+| `save.kept(slot)` | whether a slot has an undamaged game that this program can load |
+| `save.peek(value)` | what a marked value is in the game that `save.kept` found last, without loading it |
+
+- A number, an `enum` or a `bool` can be marked, and arrays of them. Other values are numbers that
+  mean something else in the next version of the program, so save a name or a number that says which
+  it is.
+- `@saved` stands before a `let mut`, or before a field of a `struct` that is a variable. Each variable
+  with that struct is saved. Entities are not: copy what matters of them into variables first.
+- `@saved(low..=high)` is the range of a number. A checksum finds damage, but not a file that someone
+  made on purpose. So a value from outside is brought into its range, and one that the game itself has
+  outside is saved in it. Without a range it is that of the type. An `enum` is always one of its names.
+- What the ranges cannot say comes after loading: `if hp > most_hp { hp = most_hp; }`.
+- A slot takes up to 1348 bytes, and more is an error. A number whose range has at most 256 values
+  needs one byte, with at most 65536 it needs two, and otherwise four. Eight flags share a byte.
+
+There is no version to raise. A saved game begins with a mark that the compiler makes of the names,
+types, lengths and ranges of all that is saved, and of the names of each `enum` in it. If one of them
+changes, older games count as none, instead of being read wrong. These changes are safe: moving a
+declaration, another value at the start, and a wider range that begins at the same number and needs
+as many bytes.
+
+To keep older games when something is added, say that it came later:
+
+```rust
+@saved(0..=99) let mut lives: i16 = 3;
+@saved(0..=10, since 2) let mut loudness: i16 = 8;
+```
+
+What has `since 2` comes after all that has not. Older games are loaded, and leave the new values as they
+are. The next time it is `since 3`. For a new name in an `enum` there is no such way, as the names after
+it would change; begin another `enum`.
+
+What was saved before stays until the new game is whole, also when the power fails.
+
+### Saving by hand
+
+What is not a variable can be written value by value:
+
+| Call | Does |
+|---|---|
 | `save.begin(slot, version)` | starts writing to a slot |
 | `save.open(slot, version)` | starts reading; `false`, with nothing to read, if there is no such game |
 | `save.flag(b)`, `save.byte(n)`, `save.word(n)`, `save.long(n)` | store a `bool`, `u8`, `i16` or `i32`, and give it back; when reading, they give the stored one |
 | `save.end()` | finishes writing, reads it all back, and tells whether the game is saved |
+| `save.found(slot, version)` | whether a slot has an undamaged game of this version |
 
-Slots and versions are `u8`. The version is yours: raise it when what you save changes, and
-older games count as none. A slot takes up to 1352 bytes: a `bool` and a `u8` need
-one, an `i16` two, an `i32` four. With more, or a slot that does not exist, `save.end()` is
-`false`. What was saved before stays until `save.end()` succeeds, also when the power fails.
-
-An enum is stored as its number: `worn = Item.at(save.byte(worn as u8), Item::Nothing);`. New
-names go to its end, or older games mean others.
-
-When there is nothing to read, or nothing left, the calls give back the value they
-got. A checksum finds damage, but not a file that someone made on purpose, so limit
-numbers that you use as an index.
+Here the version is yours, a `u8` from 1 on: raise it when what you save changes. Nothing is brought into
+a range, so limit numbers that you use as an index. With nothing left to read, the calls give
+back the value they got. A slot takes 1352 bytes; with more, or a slot that does not exist, `save.end()` is
+`false`.
 
 A console stands still while it saves: about 3 frames for 150 bytes, 17 for a full slot.
-`save.found` and `save.open` read the slot to check it, which takes a part of that.
+`save.kept` and `save.load` read the slot to check it, which takes a part of that.
 
 A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
 On a PC the file ends in `.sav`. `rivet test` starts without saved games each time.

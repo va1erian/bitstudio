@@ -213,6 +213,20 @@ fn gem(x: i16, y: i16, worth: u8 = 1) -> Entity {
 
 See [Things in a level](language.md#things-in-a-level).
 
+## @saved
+
+Before a `let mut` or a field: a saved game keeps it, in its range if it has one.
+
+```rust
+@saved(0..=99) let mut hearts: i16 = 3;
+
+on start {
+    if !save.load(0) { save.keep(0); }
+}
+```
+
+See [Saved games](language.md#saved-games).
+
 ## return
 
 Leaves a function, with its result if it has one.
