@@ -90,7 +90,8 @@ test "the captain lends forty gold" {
 `start();` runs what the game has in `on start`, for a test that wants that.
 
 What several tests need goes into a function in one of the files in `tests`. They can have
-functions, values and types of their own, and all of them share these.
+functions, values and types of their own, and all of them share these. Their names have to be
+other ones than those of the game.
 
 ## The buttons, and time
 

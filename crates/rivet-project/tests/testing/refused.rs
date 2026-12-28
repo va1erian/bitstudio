@@ -127,6 +127,32 @@ fn a_project_without_tests_is_told_where_they_go() {
     }
 }
 
+/// Whatever kind of thing has the name, the test is told, and nothing is said of the game.
+#[test]
+fn names_of_the_game_are_taken() {
+    let sound = "sound BEEP { instrument: piano, notes: \"C4\" }";
+    for (tests, name) in [
+        ("fn frames() {}", "frames"),
+        ("let party: i16 = 3;", "party"),
+        ("let mut earn: i16 = 3;", "earn"),
+        ("enum Purse { A }", "Purse"),
+        ("struct Area { a: i16 }", "Area"),
+        ("let mut BEEP: u8 = 0;", "BEEP"),
+    ] {
+        let folder = Folder::with(&[
+            ("src/main.rv", GAME),
+            ("src/a.snd", sound),
+            ("tests/main.rv", tests),
+        ]);
+        let problems = folder.project().check_tests(&Unsaved::new());
+        let problems = lines(&problems.expect_err(tests));
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(problems[0].starts_with("tests/main.rv:1:"), "{problems:?}");
+        let wanted = format!("the game already has a `{name}`");
+        assert!(problems[0].contains(&wanted), "{problems:?}");
+    }
+}
+
 /// What is wrong with the files as such names the file and what to do.
 #[test]
 fn a_project_that_cannot_be_tested_is_told_why() {

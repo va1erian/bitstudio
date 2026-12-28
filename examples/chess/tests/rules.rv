@@ -1,0 +1,158 @@
+// The rules, against the known numbers of positions, and the ends of games.
+
+// ---- How many positions there are ----
+
+// The numbers are those of https://www.chessprogramming.org/Perft_Results.
+test "the opening has the right number of moves" {
+    counts_from(OPENING);
+    expect(positions(1) == 20);
+    expect(positions(2) == 400);
+    expect(positions(3) == 8902);
+    expect(positions(4) == 197281);
+}
+
+test "a full board has the right number of moves" {
+    counts_from("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -");
+    expect(positions(1) == 48);
+    expect(positions(2) == 2039);
+    expect(positions(3) == 97862);
+}
+
+test "an endgame has the right number of moves" {
+    counts_from("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -");
+    expect(positions(1) == 14);
+    expect(positions(2) == 191);
+    expect(positions(3) == 2812);
+    expect(positions(4) == 43238);
+}
+
+test "new pieces make the right number of moves" {
+    counts_from("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -");
+    expect(positions(1) == 6);
+    expect(positions(2) == 264);
+    expect(positions(3) == 9467);
+}
+
+test "a king under attack has the right number of moves" {
+    counts_from("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ -");
+    expect(positions(1) == 44);
+    expect(positions(2) == 1486);
+    expect(positions(3) == 62379);
+}
+
+// Values that differ from game to game show a score that is not kept well.
+fn counts_from(position: text) {
+    make_lines();
+    value_pieces(5);
+    set_up(position);
+}
+
+// Counts the positions after `depth` moves. Every one of them must be taken back without a
+// trace, and every short cut agree with the long way.
+fn positions(depth: u16) -> i32 {
+    let mut found = 0 as i32;
+    let mut turns = 0;
+    moves_end = 0;
+    ply = 0;
+    list_from[0] = 0;
+    list_next[0] = 0;
+    checked[0] = in_check();
+    find_moves(true);
+    list_end[0] = moves_end;
+    loop {
+        if list_next[ply] == list_end[ply] {
+            if ply == 0 { return found; }
+            moves_end = list_from[ply];
+            ply -= 1;
+            take_back();
+            continue;
+        }
+        let i = list_next[ply];
+        list_next[ply] = i + 1;
+        make(move_from[i], move_to[i], move_kind[i]);
+        let safe = is_safe(checked[ply]);
+        expect(safe != attacked(king_at[(side ^ BLACK) >> 3], side));
+        if safe && ply + 1 < depth {
+            look_deeper();
+        } else {
+            if safe { found += 1; }
+            take_back();
+        }
+        turns += 1;
+        if turns == 500 {
+            turns = 0;
+            wait(1);
+        }
+    }
+    0
+}
+
+fn look_deeper() {
+    ply += 1;
+    checked[ply] = gives_check();
+    expect(checked[ply] == in_check());
+    let counted = score;
+    count_score();
+    expect(counted == score);
+    list_from[ply] = moves_end;
+    list_next[ply] = moves_end;
+    find_moves(true);
+    list_end[ply] = moves_end;
+}
+
+// ---- When a game is over ----
+
+let ROOK_AND_KINGS: text = "4k3/8/8/8/8/8/8/R3K3 w - -";
+
+fn ends_with(position: text, quiet_moves: u8) -> Outcome {
+    begin_with(position);
+    quiet = quiet_moves;
+    remember();
+    find_allowed();
+    outcome()
+}
+
+fn moved(from: u8, to: u8) {
+    make(from, to, PLAIN);
+    made = 0;
+    remember();
+}
+
+test "a king that cannot move is mate or stalemate" {
+    expect(ends_with("7k/5Q2/6K1/8/8/8/8/8 b - -", 0) == Outcome::Stalemate);
+    expect(ends_with("7k/6Q1/6K1/8/8/8/8/8 b - -", 0) == Outcome::Mate);
+}
+
+test "mate counts before the fifty moves" {
+    expect(ends_with("7k/6Q1/6K1/8/8/8/8/8 b - -", 100) == Outcome::Mate);
+}
+
+test "fifty quiet moves are a draw" {
+    expect(ends_with(ROOK_AND_KINGS, 99) == Outcome::None);
+    moved(0x00, 0x01);
+    find_allowed();
+    expect(outcome() == Outcome::Moves);
+}
+
+test "a bishop alone cannot win, and a pawn can" {
+    expect(ends_with("4k3/8/8/8/8/8/8/4KB2 w - -", 0) == Outcome::Bare);
+    expect(ends_with("4k3/8/8/8/8/8/P7/4K3 w - -", 0) == Outcome::None);
+}
+
+// The third time is a draw, not the second.
+test "a position that comes again and again is a draw" {
+    expect(ends_with(ROOK_AND_KINGS, 0) == Outcome::None);
+    go_round();
+    expect(outcome() == Outcome::None);
+    go_round();
+    expect(outcome() == Outcome::Repeated);
+}
+
+// Rook and king go away and back.
+fn go_round() {
+    moved(0x00, 0x01);
+    moved(0x74, 0x75);
+    moved(0x01, 0x00);
+    moved(0x75, 0x74);
+    find_allowed();
+}

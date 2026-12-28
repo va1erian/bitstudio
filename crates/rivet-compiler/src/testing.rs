@@ -12,13 +12,16 @@
 //! `__turn` begins with the operation that `__test_turn` ends with, so the machine changes
 //! from one to the other there.
 
+use std::collections::HashSet;
+
 use rivet_mir::testing::{Check, Side, Test, Tests};
 use rivet_mir::{Expr, Func, FuncId, SourceLine, Stmt, Ty};
-use rivet_syntax::ast::{Expr as Tree, ExprKind, File, Item, Name};
-use rivet_syntax::{LineIndex, Span};
+use rivet_syntax::ast::{Expr as Tree, ExprKind, File, Item, Name, SoundItem};
+use rivet_syntax::{Diagnostic, LineIndex, Span};
 
 use crate::context::{Checked, Context};
 use crate::prune::{self, Renumbering};
+use crate::trees::Trees;
 use crate::turns::{global, prelude};
 use crate::types::Type;
 use crate::{PRELUDE_FILE, Source, collect, debug, declared};
@@ -80,6 +83,39 @@ impl Context<'_> {
             Some(number)
         });
         number.map_or_else(|| self.error(at, "the tests expect too many things"), Ok)
+    }
+}
+
+/// The declarations in files of tests with a name that the game has given already.
+pub fn clashes(trees: &Trees) -> Vec<Diagnostic> {
+    // The first tree is the prelude.
+    let (game, tests) = trees.code.split_at(1 + trees.first_test);
+    let code = game[1..].iter().flat_map(|file| &file.items);
+    let sounds = trees.sounds[1..].iter().flat_map(|file| &file.items);
+    let sounds = sounds.filter_map(|item| match item {
+        SoundItem::Sound(group) | SoundItem::Music(group) => Some(&group.name),
+        SoundItem::Instrument(_) => None,
+    });
+    let names = code.filter_map(declared_name).chain(sounds);
+    let names: HashSet<&str> = names.map(|name| name.text.as_str()).collect();
+    let own = tests.iter().flat_map(|file| &file.items);
+    own.filter_map(declared_name)
+        .filter(|name| names.contains(name.text.as_str()))
+        .map(|name| {
+            let message = format!("the game already has a `{}`", name.text);
+            let help = "tests share the names of the game, so give this another one";
+            Diagnostic::new(name.span, message).help(help)
+        })
+        .collect()
+}
+
+/// The name by which the rest of the program knows an item, if there is one.
+fn declared_name(item: &Item) -> Option<&Name> {
+    match item {
+        Item::Let(variable) => Some(&variable.name),
+        Item::Enum(name, _) | Item::Struct(name, _) => Some(name),
+        Item::Function(function) => Some(&function.name),
+        Item::System(..) | Item::Handler(..) | Item::Test(..) => None,
     }
 }
 

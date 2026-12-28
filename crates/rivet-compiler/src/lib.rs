@@ -231,6 +231,11 @@ fn build(
 ) -> Result<Program, Vec<Diagnostic>> {
     let mut problems = Vec::new();
     let trees = trees::parse(options.target.kind(), sources, first_test, &mut problems);
+    // With one name for two things, most of what is said after this would be about the wrong one.
+    let clashes = testing::clashes(&trees);
+    if !clashes.is_empty() {
+        return Err(clashes);
+    }
     let program = program::lower(&trees, sources, files, options, &mut problems, extras);
     problems.sort_by(|a, b| a.at.cmp(&b.at));
     problems.dedup();
