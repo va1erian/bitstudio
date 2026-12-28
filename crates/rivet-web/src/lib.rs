@@ -17,6 +17,7 @@ use wasm_bindgen::prelude::*;
 pub struct Player {
     machine: PcMachine,
     title: String,
+    is_3d: bool,
     keyboard: Keyboard,
     controllers: Controllers,
 }
@@ -33,6 +34,7 @@ impl Player {
         let image = Image::from_bytes(game).map_err(|e| e.to_string())?;
         Ok(Player {
             title: image.title().to_owned(),
+            is_3d: image.is_3d(),
             machine: PcMachine::new(image),
             keyboard: Keyboard::default(),
             controllers: Controllers::default(),
@@ -52,6 +54,11 @@ impl Player {
     /// The height of the picture in pixels.
     pub fn height(&self) -> u32 {
         self.machine.size().1
+    }
+
+    /// Whether the pad has the buttons that only 3D games have.
+    pub fn has_more_buttons(&self) -> bool {
+        self.is_3d
     }
 
     /// A key, by its `KeyboardEvent.code`, goes down or up. Says whether it is

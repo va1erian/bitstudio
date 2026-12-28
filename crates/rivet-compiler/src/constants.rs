@@ -71,6 +71,11 @@ pub fn prelude_constants(
             Symbol::number(Type::Bool, (options.target.kind() == Kind::Space).into()),
         ),
         (
+            // In 3D projects there are buttons in the byte that would say it.
+            "__PADS_SAY_AGAIN",
+            Symbol::number(Type::Bool, (options.target.kind() == Kind::Flat).into()),
+        ),
+        (
             "__SAVES_ON_CARD",
             Symbol::number(Type::Bool, options.target.saves_on_card().into()),
         ),

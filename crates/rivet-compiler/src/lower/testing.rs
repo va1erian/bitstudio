@@ -1,6 +1,6 @@
 //! The words of tests, which only their files have.
 
-use rivet_mir::{Expr as Mir, HalOp, Stmt, Ty};
+use rivet_mir::{Expr as Mir, HalOp, Kind, Stmt, Ty};
 use rivet_syntax::ast::{Binary, Expr, ExprKind, Name};
 
 use super::{Lowerer, Value};
@@ -9,10 +9,6 @@ use crate::context::Checked;
 use crate::fold;
 use crate::testing::Expected;
 use crate::types::Type;
-
-/// How the message about something else than a button goes on.
-const BUTTONS: &str = "`up`, `down`, `left`, `right`, `a`, `b`, `c` or `start`, or one of the \
-                       second pad, such as `pad2.a`";
 
 impl<'a> Lowerer<'_, 'a> {
     /// Lowers a call of a word of tests, if this is one in a file of tests. A function of
@@ -40,14 +36,15 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Calls `function` with the buttons of each pad that `args` name.
     fn buttons(&mut self, function: &str, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let kind = self.cx.target.kind();
         if args.is_empty() {
-            let message = format!("`{}` takes buttons: {BUTTONS}", name.text);
+            let message = format!("`{}` takes buttons: {}", name.text, choice(kind));
             return self.cx.error(name.span, message);
         }
         let mut pads = [0; 2];
         for arg in args {
-            let Some((pad, bit)) = button(arg) else {
-                let message = format!("expected a button: {BUTTONS}");
+            let Some((pad, bit)) = button(kind, arg) else {
+                let message = format!("expected a button: {}", choice(kind));
                 return self.cx.error(arg.span, message);
             };
             pads[pad] |= bit;
@@ -92,12 +89,23 @@ impl<'a> Lowerer<'_, 'a> {
     }
 }
 
+/// How the message about something else than a button goes on.
+fn choice(kind: Kind) -> String {
+    let names: Vec<String> = builtins::buttons(kind)
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect();
+    let (last, others) = names.split_last().expect("a pad has buttons");
+    let others = others.join(", ");
+    format!("{others} or {last}, or one of the second pad, such as `pad2.a`")
+}
+
 /// The pad that has the button `expr` names, and its bit.
-fn button(expr: &Expr) -> Option<(usize, u16)> {
+fn button(kind: Kind, expr: &Expr) -> Option<(usize, u16)> {
     match &expr.kind {
-        ExprKind::Name(name) => Some((0, builtins::button(name)?)),
+        ExprKind::Name(name) => Some((0, builtins::button(kind, name)?)),
         ExprKind::Field(pad, name) => match &pad.kind {
-            ExprKind::Name(pad) if pad == "pad2" => Some((1, builtins::button(&name.text)?)),
+            ExprKind::Name(pad) if pad == "pad2" => Some((1, builtins::button(kind, &name.text)?)),
             _ => None,
         },
         _ => None,

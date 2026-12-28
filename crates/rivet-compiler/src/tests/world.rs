@@ -145,6 +145,27 @@ fn pads_report_held_and_pressed() {
 }
 
 #[test]
+fn only_3d_projects_have_all_twelve_buttons() {
+    for name in ["y", "l", "r", "select"] {
+        for state in ["pad", "pad.pressed", "pad2", "pad2.pressed"] {
+            let source = format!("system s {{ if {state}.{name} {{ log(1); }} }}");
+            assert!(try_compile(&source, Target::Ps1).is_ok(), "{source}");
+            let problems = try_compile(&source, Target::Pc).expect_err(&source);
+            assert!(
+                problems[0].message.starts_with("a 2D project has no `pad"),
+                "{}",
+                problems[0].message
+            );
+        }
+    }
+    let problems = try_compile("system s { if pad.z { log(1); } }", Target::Pc3d);
+    assert_eq!(
+        problems.expect_err("there is none")[0].message,
+        "a pad has no button `z`"
+    );
+}
+
+#[test]
 fn sprites_are_drawn_where_they_are() {
     let source = "let S = image(\"a.png\", 8, 8);
         on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";

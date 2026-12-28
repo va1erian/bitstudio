@@ -1147,6 +1147,10 @@ program that sees it. A press shorter than a long turn is seen too, also one mad
 drew what it is not meant for: a list that must not take it waits a turn first.
 `pad2` is the second pad.
 
+A 3D project also has `pad.y`, `pad.l`, `pad.r` and `pad.select`. On a PlayStation A, B, C and Y are cross,
+circle, square and triangle, and L and R are L1 and R1. A 2D project has only the first eight: there the Y of a
+controller is C too.
+
 ## Saved games
 
 What has `@saved` before it is kept for the next time the game is played: in the battery memory

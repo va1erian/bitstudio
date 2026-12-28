@@ -86,6 +86,7 @@ impl Writer for &mut State {
 /// The portable buttons sit where `HalOp::Pad` reads them: A on B, B on A and
 /// C on Y.
 fn controller(pad: Pad) -> SnesController {
+    let pad = pad.with_three_actions();
     SnesController::Gamepad(SnesJoypadState {
         up: pad.held(Button::Up),
         down: pad.held(Button::Down),

@@ -157,7 +157,10 @@ impl PcMachine {
 
     /// Holds `pads` for the frame that is about to begin.
     pub(crate) fn set_pads(&mut self, pads: [Pad; 2]) {
-        self.state.pads = pads;
+        self.state.pads = match self.image.target.kind() {
+            Kind::Flat => pads.map(Pad::with_three_actions),
+            Kind::Space => pads,
+        };
     }
 
     /// Runs on in the current frame, taking instructions out of `left`, the

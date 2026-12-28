@@ -14,16 +14,22 @@
   <p id="problem" role="alert" hidden></p>
 </main>
 <div id="pad" aria-hidden="true">
+  <div id="edges" class="more" hidden>
+    <button type="button" class="wide" data-key="KeyQ">L</button>
+    <button type="button" class="wide" data-key="Backspace">SELECT</button>
+    <button type="button" class="wide" data-key="KeyE">R</button>
+  </div>
   <div id="cross"></div>
   <div id="round">
     <button type="button" data-key="KeyZ">A</button>
     <button type="button" data-key="KeyX">B</button>
     <button type="button" data-key="KeyC">C</button>
+    <button type="button" class="more" data-key="KeyV" hidden>Y</button>
     <button type="button" class="wide" data-key="Enter">START</button>
   </div>
 </div>
 <footer>
-  <span class="keys"><kbd>arrows</kbd> <kbd>Z</kbd> A <kbd>X</kbd> B <kbd>C</kbd> C <kbd>Enter</kbd> Start</span>
+  <span class="keys"><kbd>arrows</kbd> <kbd>Z</kbd> A <kbd>X</kbd> B <kbd>C</kbd> C <span class="more" hidden><kbd>V</kbd> Y <kbd>Q</kbd> L <kbd>E</kbd> R <kbd>Backspace</kbd> Select</span> <kbd>Enter</kbd> Start</span>
   <button type="button" id="crt" title="F2">CRT</button>
   <button type="button" id="whole" title="F3">Whole pixels</button>
   <button type="button" id="sound">Sound</button>

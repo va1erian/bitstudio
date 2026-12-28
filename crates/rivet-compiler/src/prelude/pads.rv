@@ -9,17 +9,24 @@ let mut __held2: u16 = 0;
 let mut __pressed: u16 = 0;
 let mut __pressed2: u16 = 0;
 
-// The buttons of the turn that begins. A console adds, in the high byte, those that the
-// last turn already had and that were let go and pressed again since: a press is in one
-// turn, and only one.
+// The buttons of the turn that begins. A console of 2D projects adds, in the high byte, those
+// that the last turn already had and that were let go and pressed again since: a press is in
+// one turn, and only one. In 3D projects there are buttons in that byte.
 fn __take_pads() {
     let now = hal::pad(0 as u8);
-    let held = now & 0xFF;
-    __pressed = (held & !__held) | (now >> 8);
-    __held = held;
     let now2 = hal::pad(1 as u8);
-    let held2 = now2 & 0xFF;
-    __pressed2 = (held2 & !__held2) | (now2 >> 8);
-    __held2 = held2;
+    if __PADS_SAY_AGAIN {
+        let held = now & 0xFF;
+        __pressed = (held & !__held) | (now >> 8);
+        __held = held;
+        let held2 = now2 & 0xFF;
+        __pressed2 = (held2 & !__held2) | (now2 >> 8);
+        __held2 = held2;
+    } else {
+        __pressed = now & !__held;
+        __held = now;
+        __pressed2 = now2 & !__held2;
+        __held2 = now2;
+    }
 }
 

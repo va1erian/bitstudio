@@ -102,10 +102,11 @@ read_pad:
     addiu   sp, sp, 4
     jr      ra
 
-; Where each is in what a pad says: up, down, left, right, A (cross), B (circle), C (square)
-; and start.
+; Where each is in what a pad says: up, down, left, right, A (cross), B (circle), C (square),
+; start, Y (triangle), L (L1), R (R1) and select.
 buttons:
     dw      1<<4, 1<<6, 1<<7, 1<<5, 1<<14, 1<<13, 1<<15, 1<<3
+    dw      1<<12, 1<<10, 1<<11, 1<<0
 buttons_end:
 
 ; Sends a0 and waits for the wire, for t5 turns of a loop at most. Returns the answer in v0

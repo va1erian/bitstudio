@@ -133,7 +133,11 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn button(&mut self, state: &str, name: &Name) -> Checked<Value> {
-        let Some(bit) = builtins::button(&name.text) else {
+        let kind = self.cx.target.kind();
+        let Some(bit) = builtins::button(kind, &name.text) else {
+            if let Some(message) = space::missing(kind, "pad", &name.text) {
+                return self.cx.error(name.span, message);
+            }
             return self
                 .cx
                 .error(name.span, format!("a pad has no button `{}`", name.text));
