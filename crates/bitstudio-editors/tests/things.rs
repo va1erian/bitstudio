@@ -158,6 +158,31 @@ fn values_are_typed_and_letters_do_not_choose_tools_meanwhile() {
 }
 
 #[test]
+fn a_call_is_kept_as_it_is_written_and_can_be_typed() {
+    let scratch = with_code("calls");
+    let path = scratch.0.join("maps/level.map");
+    let text = fs::read_to_string(&path).unwrap();
+    let call = "thing ball 40 48 name=warp(Area::Lake,  1, \"a b\") speed=3  # out\n";
+    fs::write(&path, format!("{text}{call}thing ball 120 96 name=1\n")).unwrap();
+    drive(&scratch.0, Theme::light(), None, |driver| {
+        driver.send(MapMsg::Tool(Tool::Things));
+        driver.click(driver.spot(120, 96));
+        driver.stage.ui().capture().unwrap();
+        let field = driver.view(|view| view.value_point(driver.stage.ui(), 1));
+        driver.click(field.expect("the field shows"));
+        driver.key(Key::END, false);
+        driver.key(Key::BACK, false);
+        for c in "go(1, 2)".chars() {
+            driver.stage.inject(Event::Char(c));
+        }
+        driver.send(MapMsg::Save);
+    });
+    let saved = fs::read_to_string(&path).unwrap();
+    let typed = "thing ball 120 96 name=go(1, 2)\n";
+    assert_eq!(saved, format!("{text}{call}{typed}"));
+}
+
+#[test]
 fn the_camera_shows_what_is_there() {
     let scratch = with_code("camera");
     let path = scratch.0.join("maps/level.map");

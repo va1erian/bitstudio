@@ -136,6 +136,26 @@ pub struct Pools {
 /// exhaust the stack.
 const MAX_CONSTANT_CHAIN: u32 = 64;
 
+/// What a value of type `script` runs.
+pub struct Script {
+    /// A function or an event.
+    pub runs: Symbol,
+    /// The values it is given, in parts.
+    pub with: Vec<(i32, Ty)>,
+}
+
+impl Script {
+    fn is(&self, symbol: Symbol, with: &[(i32, Ty)]) -> bool {
+        let same = match (self.runs, symbol) {
+            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
+                a == b
+            }
+            _ => false,
+        };
+        same && self.with == with
+    }
+}
+
 /// A function that makes things.
 pub struct KindInfo<'a> {
     pub name: &'a str,
@@ -165,9 +185,8 @@ pub struct Context<'a> {
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
-    /// The functions and events whose names are used as values. A `script` is
-    /// its place here plus 1.
-    pub scripts: Vec<Symbol>,
+    /// What is used as a value of type `script`, which is its place here plus 1.
+    pub scripts: Vec<Script>,
     /// The functions with `@place`. A kind is its place here.
     pub kinds: Vec<KindInfo<'a>>,
     /// The names of meshes in levels. A switch is its place here, counted from 1.
@@ -259,16 +278,12 @@ impl<'a> Context<'a> {
         };
     }
 
-    /// The value of type `script` that stands for a function or an event.
-    pub fn script(&mut self, symbol: Symbol) -> i32 {
-        let same = |other: &Symbol| match (*other, symbol) {
-            (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b)) => {
-                a == b
-            }
-            _ => false,
-        };
+    /// The value of type `script` that runs a function or an event with these values.
+    /// Those that do the same are one.
+    pub fn script(&mut self, runs: Symbol, with: Vec<(i32, Ty)>) -> i32 {
+        let same = |script: &Script| script.is(runs, &with);
         let at = self.scripts.iter().position(same).unwrap_or_else(|| {
-            self.scripts.push(symbol);
+            self.scripts.push(Script { runs, with });
             self.scripts.len() - 1
         });
         at as i32 + 1

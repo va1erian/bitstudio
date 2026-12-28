@@ -99,9 +99,9 @@ thing sight 608 512 says=boat_on_land wide=3
 thing sight 512 224 says=low_bench wide=2
 thing sight 288 384 says=low_bench wide=2
 thing sight 384 384 says=low_bench wide=2
-thing way 96 400 to=door_low_inn
-thing way 224 400 to=door_low_shop
-thing way 464 400 to=door_cormorant
+thing way 96 400 to=into_cabin(LOW_INN)
+thing way 224 400 to=into_cabin(LOW_SHOP)
+thing way 464 400 to=into_cabin(CORMORANTS)
 thing sight 592 400 says=door_out_tonight
 thing sight 144 528 says=door_not_at_home
 thing sight 512 528 says=door_out_tonight

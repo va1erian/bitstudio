@@ -52,8 +52,6 @@ system flicker if here == Area::Village && view == View::Explore && is(Flag::Fla
 // The party comes in through the south gate.
 fn into_village() { warp(Area::Village, 21, 31, Dir::Up); }
 
-fn out_of_castle() { warp(Area::Village, GATE_X, GATE_Y + 1, Dir::Down); }
-
 // Where the bell rings the party home to.
 fn into_square() { warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down); }
 

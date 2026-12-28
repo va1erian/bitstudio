@@ -16,8 +16,6 @@ fn enter_tower() {
     talk("Lyra", "The blade shines as far as there are embers left after a fight. We should keep a few.");
 }
 
-fn out_of_the_tower() { warp(Area::Hearthrow, 21, 8, Dir::Down); }
-
 // ---- The bell ----
 
 fn wrapped_bell() { say("A bell, as large as a cart. Its clapper is wrapped in wool, so that it wakes nobody."); }
@@ -170,8 +168,6 @@ fn enter_gallery() {
     learn(600);
     aim("The tower. Mister Vail stands before a door.", Area::Tower);
 }
-
-fn back_to_the_hall() { warp(Area::Tower, 9, 3, Dir::Down); }
 
 fn flame_of_saltmere() { say("'Saltmere. For my pipe. She was so kind.'"); }
 fn flame_of_brightholm() { say("'Brightholm. Does not like to be alone at night.'"); }

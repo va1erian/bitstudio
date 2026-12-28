@@ -1,7 +1,5 @@
 // The mountains in the north, and the camp of the bandits.
 
-fn into_mountains() { warp(Area::Mountains, 22, 42, Dir::Up); }
-
 fn enter_mountains() {
     if is_on_the_trail() { find_the_trail(); return; }
     if !is(Flag::WatchBeaten) && !city.thin_air { city.thin_air = true; say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }

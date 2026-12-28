@@ -283,9 +283,3 @@ fn gallery_in_the_end() {
     wait(30);
     say("Somebody has gone ahead, and has lit the lanterns again, so that one sees the way. On the carpet lies a white glove.");
 }
-
-fn floor_of_ice() { come_to_floor(1); }
-fn floor_of_mirror() { come_to_floor(2); }
-fn floor_of_lift() { come_to_floor(3); }
-fn floor_of_beds() { come_to_floor(4); }
-fn floor_of_brooms() { come_to_floor(5); }

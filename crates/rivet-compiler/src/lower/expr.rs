@@ -163,7 +163,7 @@ impl<'a> Lowerer<'_, 'a> {
             _ => unreachable!("only functions and events are scripts"),
         };
         if !takes && !gives {
-            let value = self.cx.script(symbol);
+            let value = self.cx.script(symbol, Vec::new());
             return Ok(Value::constant(Type::Script, value));
         }
         let message = if want != Some(Type::Script) {

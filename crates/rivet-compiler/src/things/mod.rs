@@ -9,7 +9,7 @@ mod read;
 
 use rivet_assets::Life;
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, Func, Kind, LocalId, Stmt, TableId, Ty};
-use rivet_syntax::ast::{File, Function, Item};
+use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item};
 
 pub use read::{Level, fix, read};
 
@@ -178,6 +178,15 @@ fn check_kind<'a>(cx: &mut Context<'a>, kind: &'a Function) -> Checked<()> {
     })
 }
 
+/// The value that a map or a level gives. Only there a call can be a `script`, as code has a
+/// function for it to name.
+fn given<'a>(cx: &mut Context<'a>, value: &'a Expr, ty: Type) -> Checked<Parts<i32>> {
+    match (&value.kind, ty) {
+        (ExprKind::Call(name, args), Type::Script) => cx.eval_script(value, name, args),
+        _ => cx.eval_parts(value, ty),
+    }
+}
+
 /// Adds one thing to the tables.
 fn place<'a>(
     cx: &mut Context<'a>,
@@ -213,7 +222,8 @@ fn place<'a>(
         let name = &param.name.text;
         let at = spec.values.iter().position(|(given, _)| given == name);
         let value = match (at.map(|at| &placed.values[at]), &param.value) {
-            (Some(Ok(value)), _) | (None, Some(value)) => cx.eval_parts(value, ty)?,
+            (Some(Ok(value)), _) => given(cx, value, ty)?,
+            (None, Some(value)) => cx.eval_parts(value, ty)?,
             (Some(Err(message)), _) => {
                 return cx.error(nowhere, format!("`{name}`: {message}"));
             }

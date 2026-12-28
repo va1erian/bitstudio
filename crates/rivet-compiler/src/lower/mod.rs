@@ -426,6 +426,17 @@ impl<'a> Context<'a> {
         self.eval_parts(expr, ty).map(Parts::one)
     }
 
+    /// The `script` that makes this call.
+    pub fn eval_script(
+        &mut self,
+        call: &'a Expr,
+        name: &Name,
+        args: &'a [Expr],
+    ) -> Checked<Parts<i32>> {
+        let value = Lowerer::new(self, &[], Type::Unit).script_call(call, name, args)?;
+        self.known(call.span, &value)
+    }
+
     fn known(&mut self, span: Span, value: &Value) -> Checked<Parts<i32>> {
         let parts = value.parts.as_ref().map(fold::constant);
         if parts.into_iter().all(|part| part.is_some()) {

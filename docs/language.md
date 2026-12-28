@@ -1023,8 +1023,18 @@ thing drone 456 184 reach=40
 thing drone 900 120 always
 ```
 
-A value is what a constant can be: a number, `Item::Key`, the name of a script. A life
-after the place goes before the one of the declaration.
+A value is what a constant can be: a number, `Item::Key`, the name of a script. A `script`
+can also be a call with such values, of a function that gives nothing or of an event. So one function is
+enough for all doors, and where a door leads is written at the door:
+
+```text
+thing way 160 128 to=warp(Area::Village, 21, 31, Dir::Up) wide=2
+```
+
+Things with the same call share one script. Space is allowed between the parentheses and in a `"text"`.
+In code the name of a function is all that a `script` can be: `let DOORS: [script; 2]` takes no calls.
+
+A life after the place goes before the one of the declaration.
 
 | | |
 |---|---|

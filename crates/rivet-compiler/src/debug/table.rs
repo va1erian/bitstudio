@@ -8,7 +8,7 @@ use rivet_syntax::ast::{File, Item};
 
 use super::Recorded;
 use crate::collect;
-use crate::context::{Context, Symbol};
+use crate::context::{Context, Script, Symbol};
 use crate::parts::Parts;
 use crate::prune::Renumbering;
 use crate::types::Type;
@@ -76,15 +76,19 @@ fn enums(cx: &Context<'_>) -> Vec<EnumNames> {
 
 /// The names of what is used as a script, in the order of their numbers.
 fn scripts(cx: &Context<'_>) -> Vec<String> {
-    let name = |script: &Symbol| {
+    let name = |script: &Script| {
         let found = cx.symbols.iter().find(|(_, (symbol, _))| {
             matches!(
-                (*symbol, *script),
+                (*symbol, script.runs),
                 (Symbol::Function(a), Symbol::Function(b)) | (Symbol::Event(a), Symbol::Event(b))
                     if a == b
             )
         });
-        found.map(|(name, _)| (*name).to_string())
+        let (name, _) = found?;
+        // As it is called, with the numbers behind its values.
+        let with: Vec<String> = script.with.iter().map(|(n, _)| n.to_string()).collect();
+        let with = (!with.is_empty()).then(|| format!("({})", with.join(", ")));
+        Some(format!("{name}{}", with.unwrap_or_default()))
     };
     cx.scripts
         .iter()
