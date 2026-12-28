@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rivet_syntax::ast::{
-    Expr, ExprKind, Field, Function, Item, Name, Param, SoundItem, TypeRef, Variable,
+    Expr, ExprKind, Field, Function, Item, Name, Param, SoundItem, TypeRef, Unary, Variable,
 };
 use rivet_syntax::{Diagnostic, LineIndex, Site, Span};
 
@@ -32,6 +32,9 @@ struct Group {
     /// The other versions. The first is the measure, unless the own is that.
     others: Vec<Version>,
     own_is_first: bool,
+    /// The sources that are in no program with the first version. What they use of this one is
+    /// between them.
+    apart: HashSet<u16>,
 }
 
 /// What a file declares.
@@ -67,11 +70,15 @@ impl Interfaces {
             let others = versions.iter().filter(|of| of.name != source.name);
             let others: Vec<Version> = others.map(read).collect();
             if !others.is_empty() {
+                let first = &versions[0].name;
+                let apart = |(_, other): &(usize, &Source)| !files.together(&other.name, first);
+                let apart = sources.iter().enumerate().filter(apart);
                 groups.push(Group {
                     file,
                     own: read(source),
                     others,
-                    own_is_first: versions[0].name == source.name,
+                    own_is_first: *first == source.name,
+                    apart: apart.map(|(number, _)| number as u16).collect(),
                 });
             }
         }
@@ -115,10 +122,11 @@ impl Context<'_> {
         !file.is_some_and(|file| self.is_test_file(file)) && self.interfaces.note(name, file, site)
     }
 
-    /// What other sources of the game than `file` name.
-    fn named_outside(&self, file: u16) -> HashSet<&str> {
+    /// What other sources of the game than that of `group` name, if they can meet its first
+    /// version too.
+    fn named_outside(&self, group: &Group) -> HashSet<&str> {
         self.uses
-            .named_by(|by| by != file && !self.is_test_file(by))
+            .named_by(|by| by != group.file && !group.apart.contains(&by) && !self.is_test_file(by))
     }
 }
 
@@ -130,7 +138,13 @@ pub fn instrument(name: &str) -> String {
 /// Everything that is wrong with the sources that have versions, once the program is lowered.
 pub fn problems(cx: &Context<'_>, sources: &[Source]) -> Vec<Diagnostic> {
     let interfaces = &cx.interfaces;
-    let missing = interfaces.missing.iter().map(|(name, (group, site))| {
+    let groups = interfaces.groups.iter();
+    let different = groups.flat_map(|group| group.different(&cx.named_outside(group)));
+    let (names, different): (HashSet<&str>, Vec<Diagnostic>) = different.unzip();
+    let missing = interfaces.missing.iter();
+    // What is there in another form was looked for in vain, but it is not missing.
+    let missing = missing.filter(|(name, _)| !names.contains(name.as_str()));
+    let missing = missing.map(|(name, (group, site))| {
         let group = &interfaces.groups[*group];
         let start = Span {
             file: group.file,
@@ -141,8 +155,6 @@ pub fn problems(cx: &Context<'_>, sources: &[Source]) -> Vec<Diagnostic> {
         let has = has.unwrap_or_default();
         Diagnostic::new(start, message).help(format!("{has} declares it"))
     });
-    let groups = interfaces.groups.iter();
-    let different = groups.flat_map(|group| group.different(&cx.named_outside(group.file)));
     missing.chain(different).collect()
 }
 
@@ -162,8 +174,8 @@ fn place(site: &Site, sources: &[Source]) -> String {
 
 impl Group {
     /// What the source declares otherwise than the first version, of the names that are `used`
-    /// outside of it and of the types these are made of.
-    fn different(&self, used: &HashSet<&str>) -> Vec<Diagnostic> {
+    /// outside of it and of the types these are made of. By name.
+    fn different<'n>(&'n self, used: &HashSet<&'n str>) -> Vec<(&'n str, Diagnostic)> {
         let Some(first) = self.others.first().filter(|_| !self.own_is_first) else {
             return Vec::new();
         };
@@ -183,7 +195,7 @@ impl Group {
                 let place = first.place(name).unwrap_or_default();
                 let message = format!("`{name}` is {own_shape} here, but {other_shape} in {place}");
                 let help = "other files use it, so it has to be the same for all machines";
-                found.push(Diagnostic::new(own.at, message).help(help));
+                found.push((name, Diagnostic::new(own.at, message).help(help)));
             }
         }
         found
@@ -292,6 +304,10 @@ fn plain_type(value: &Expr) -> Option<&str> {
         ExprKind::Fix(_) => Some("fix"),
         ExprKind::Bool(_) => Some("bool"),
         ExprKind::Str(_) => Some("text"),
+        // As for the compiler, -32768 is an `i16` although 32768 is not.
+        ExprKind::Unary(Unary::Neg, value) if matches!(value.kind, ExprKind::Int(32768)) => {
+            Some("i16")
+        }
         ExprKind::Unary(_, value) => plain_type(value),
         ExprKind::Path(name, _) => Some(&name.text),
         ExprKind::Struct(init) => Some(&init.name.text),

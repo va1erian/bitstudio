@@ -1,6 +1,8 @@
 //! Sources for certain machines: which file a machine gets, and what is said when one lacks
 //! what the others need of it.
 
+mod unused;
+
 use rivet_project::{MANIFEST, Problem, Project, Target, Unsaved};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -279,6 +281,83 @@ fn what_only_a_version_uses_is_its_own_business() {
 }
 
 #[test]
+fn what_never_meets_the_first_version_may_use_it_otherwise() {
+    let files = [
+        ("src/main.rv", "on start { dark(); veil(); }"),
+        ("src/veil.rv", "fn veil() { size(); }\nfn size() { }"),
+        (
+            "src/veil.md.rv",
+            "fn veil() { size(1); }\nfn size(x: i16) { }",
+        ),
+        // The first by its name, but only a Mega Drive has it.
+        ("src/dark.rv", "fn dark() { size(2); }"),
+        ("src/dark.pc.snes.rv", "fn dark() { }"),
+    ];
+    let folder = Folder::with(&files);
+    for target in [Target::Pc, Target::MegaDrive, Target::Snes] {
+        assert_eq!(folder.wrong(target), [""; 0], "{target:?}");
+    }
+    // A Super Nintendo has this one beside the common `veil.rv`.
+    let mut files = files;
+    files[3] = ("src/dark.md.snes.rv", "fn dark() { size(2); }");
+    files[4] = ("src/dark.pc.rv", "fn dark() { }");
+    let wanted = "src/veil.md.rv:2:4: `size` is `fn(i16)` here, but `fn()` in src/veil.rv:2";
+    assert_eq!(Folder::with(&files).wrong(Target::MegaDrive), [wanted]);
+}
+
+#[test]
+fn the_smallest_number_has_the_type_of_the_others() {
+    let main = "on start { let mut a: i16 = 0; a = LEAST; log(a as i32); }";
+    for (common, own) in [("-5", "-32768"), ("-32768", "7")] {
+        let [common, own] = [common, own].map(|value| format!("let LEAST = {value};"));
+        assert_eq!(compared(main, &common, &own), [""; 0]);
+    }
+}
+
+#[test]
+fn a_stage_uses_what_it_names() {
+    let image = "let HERO = image(\"gfx/ball.png\", 8, 8);";
+    let flat = (
+        "title = \"T\"\n",
+        image,
+        "src/veil.md.rv",
+        Target::MegaDrive,
+    );
+    let mesh = "let HERO = level(\"a.level\");";
+    let space = (
+        "title = \"T\"\nkind = \"3d\"\n",
+        mesh,
+        "src/veil.ps1.rv",
+        Target::Ps1,
+    );
+    for (manifest, asset, own, target) in [flat, space] {
+        let wrong = |text: &str| {
+            let folder = Folder::with(&[
+                (MANIFEST, manifest),
+                (
+                    "src/main.rv",
+                    "let HALL = stage(HERO);\non start { screen.stage(HALL); }",
+                ),
+                ("src/veil.rv", asset),
+                (own, text),
+            ]);
+            folder.wrong(target)
+        };
+        let missing = format!("{own}:1:1: `HERO` is missing; src/main.rv:1 uses it");
+        assert_eq!(wrong("system other { }"), [missing]);
+        let constructor = if target == Target::Ps1 {
+            "level"
+        } else {
+            "image"
+        };
+        let other = format!(
+            "{own}:1:5: `HERO` is a constant of type `i16` here, but `{constructor}(..)` in src/veil.rv:1"
+        );
+        assert_eq!(wrong("let HERO = 3;"), [other]);
+    }
+}
+
+#[test]
 fn a_mistake_of_its_own_is_told_as_ever() {
     let common = "fn veil() { }";
     let found = compared("on start { veil(); }", common, "fn veil() { nothing(); }");
@@ -349,45 +428,6 @@ fn a_map_uses_every_version() {
         assert_eq!(folder.wrong(Target::Pc), [""; 0]);
         assert_eq!(folder.wrong(Target::MegaDrive), [wanted]);
     }
-}
-
-#[test]
-fn only_what_no_machine_uses_is_unused() {
-    let folder = Folder::with(&[
-        (
-            "src/main.rv",
-            "on start { veil(); }\nfn helps_md() { }\nfn idle() { }",
-        ),
-        (
-            "src/veil.rv",
-            "fn veil() { }\nfn tested() { }\nfn left() { }",
-        ),
-        (
-            "src/veil.md.rv",
-            "fn veil() { helps_md(); }\nfn tested() { }\nfn over() { }",
-        ),
-        ("tests/main.rv", "test \"a\" { tested(); }"),
-    ]);
-    let wanted = [
-        "src/main.rv:3:4: warning: nothing uses the function `idle`",
-        "src/veil.rv:3:4: warning: nothing uses the function `left`",
-        "src/veil.md.rv:3:4: warning: nothing uses the function `over`",
-    ];
-    assert_eq!(folder.unused(), wanted);
-}
-
-#[test]
-fn tests_may_name_what_the_version_of_the_pc_has_for_itself() {
-    let folder = Folder::with(&[
-        ("src/main.rv", "on start { veil(); }"),
-        ("src/veil.rv", "fn veil() { }\nfn _size(x: i16) { }"),
-        (
-            "src/veil.pc.rv",
-            "fn veil() { size(); }\nfn size() { }\nfn _size() { }",
-        ),
-        ("tests/main.rv", "test \"a\" { size(); _size(); }"),
-    ]);
-    assert_eq!(folder.unused(), [""; 0]);
 }
 
 #[test]

@@ -99,6 +99,11 @@ pub trait Files {
     fn versions(&self, _name: &str) -> Vec<Source> {
         Vec::new()
     }
+
+    /// Whether the program has both of these sources on some machine.
+    fn together(&self, _one: &str, _other: &str) -> bool {
+        true
+    }
 }
 
 /// The largest [`Options::entities`]: more would not fit the consoles' memory

@@ -36,7 +36,6 @@ pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
 pub use testing::{TESTS, run_tests};
-use versions::Versioned;
 pub use web::{WEB_PLAYER, export_page};
 
 /// The name of the manifest.
@@ -158,10 +157,7 @@ impl Project {
             rate: self.manifest.rate,
             pack_pictures: self.manifest.pack_pictures,
         };
-        let files = Versioned {
-            files: self.files(unsaved),
-            groups: self.versions(unsaved),
-        };
+        let files = self.versioned(unsaved);
         compile(sources, &files, &options).map_err(|problems| Problem::placed(problems, sources))
     }
 

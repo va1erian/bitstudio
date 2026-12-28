@@ -646,7 +646,8 @@ src/veil.md.rv:1:1: `veil_covers` is missing; src/world.rv:385 uses it
 src/veil.md.rv:12:4: `veil_follows` is `fn(i16)` here, but `fn(i16, i16)` in src/veil.rv:30
 ```
 
-Anything else in a version is its own business, as are its systems and its bodies of `on`. Tests and the debugger
+Anything else in a version is its own business, as are its systems and its bodies of `on`. So is what only files
+use that no machine has beside the first version, such as a `dark.md.rv` that calls a helper of `veil.md.rv`. Tests and the debugger
 run on the PC, and so know only its version.
 
 ## 3D projects

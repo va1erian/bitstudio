@@ -186,23 +186,34 @@ impl Project {
         targets.find(has).unwrap_or(chosen)
     }
 
-    /// The versions that sources have for the machines of the project, as the compiler
-    /// compares them. What cannot be read is left out, and reported where it is compiled.
-    pub(crate) fn versions(&self, unsaved: &Unsaved) -> Vec<Vec<Source>> {
-        let Ok(sources) = self.listed() else {
-            return Vec::new();
-        };
-        let groups = sources.versions(self.manifest.targets.list()).into_iter();
-        groups
-            .filter_map(|names| self.read(names, unsaved).ok())
-            .collect()
+    /// The files of the project with the versions that sources have for its machines, as the
+    /// compiler compares them. What cannot be read is left out, and reported where it is
+    /// compiled.
+    pub(crate) fn versioned<'a>(&'a self, unsaved: &'a Unsaved) -> Versioned<impl Files + 'a> {
+        let targets = self.manifest.targets.list();
+        let (groups, programs) = self.listed().map_or_else(
+            |_| (Vec::new(), Vec::new()),
+            |sources| {
+                let programs = targets.iter().map(|target| sources.names_for(*target));
+                (sources.versions(targets), programs.collect())
+            },
+        );
+        let groups = groups.into_iter();
+        let groups = groups.filter_map(|names| self.read(names, unsaved).ok());
+        Versioned {
+            files: self.files(unsaved),
+            groups: groups.collect(),
+            programs,
+        }
     }
 }
 
 /// The files of a project with the versions of its sources.
 pub(crate) struct Versioned<F> {
-    pub files: F,
-    pub groups: Vec<Vec<Source>>,
+    files: F,
+    groups: Vec<Vec<Source>>,
+    /// The names of the sources of each machine's program.
+    programs: Vec<Vec<String>>,
 }
 
 impl<F: Files> Files for Versioned<F> {
@@ -214,5 +225,11 @@ impl<F: Files> Files for Versioned<F> {
         let mut groups = self.groups.iter();
         let group = groups.find(|group| group.iter().any(|source| source.name == name));
         group.cloned().unwrap_or_default()
+    }
+
+    fn together(&self, one: &str, other: &str) -> bool {
+        let has = |names: &Vec<String>, name: &str| names.iter().any(|n| n == name);
+        let mut programs = self.programs.iter();
+        programs.any(|names| has(names, one) && has(names, other))
     }
 }
