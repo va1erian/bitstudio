@@ -174,6 +174,8 @@ def read_poses(scene, rig, parts, turned, action, slot, say):
     rate = frames_a_second(scene)
     shown, until = frames(action, slot, scene.frame_step)
     starts = [round((frame - shown[0]) * 60 / rate) for frame in [*shown, until]]
+    # Even the shortest movement has a pose.
+    starts[-1] = max(starts[-1], 1)
     scaled = set()
     poses = []
     for frame, start, end in zip(shown, starts, starts[1:]):

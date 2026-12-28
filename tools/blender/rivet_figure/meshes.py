@@ -97,13 +97,13 @@ def cut_meshes(context, rig, parts, stands, looks, collection, say):
             continue
         seen = obj.evaluated_get(shown)
         mesh = bpy.data.meshes.new_from_object(seen, preserve_all_data_layers=True, depsgraph=shown)
-        dress(obj.name, mesh, seen, looks)
         if carrier is None:
             owners = parts_of_faces(seen, mesh, weighted, say)
         else:
             owners = [place.get(carrier)] * len(mesh.polygons)
             if place.get(carrier) is None:
                 say(f"`{obj.name}` is on `{carrier}`, which does not deform, and left out")
+        dress(obj.name, mesh, seen, [face for face, owner in enumerate(owners) if owner is not None], looks)
         within = rig.matrix_world.inverted() @ seen.matrix_world
         for part in sorted(set(owners) - {None}):
             faces = {index for index, owner in enumerate(owners) if owner == part}

@@ -190,6 +190,12 @@ class Movements(Written):
         bpy.context.scene.frame_step = 4
         self.assertRegex(self.write().partition("move wave")[2], r"^\npose 16\b.*\npose 8\b.*\n$")
 
+    def test_the_shortest_loop_has_a_pose(self):
+        puppet()
+        bpy.context.scene.render.fps = 60
+        bpy.data.actions["wave"].frame_end = 1.25
+        self.assertRegex(self.write(), r"move wave\npose 1\b.*\n$")
+
     def test_a_goal_on_the_armature_is_no_trouble(self):
         rig = puppet()
         pole = bpy.data.objects.new("Pole", None)
@@ -209,7 +215,22 @@ class Movements(Written):
         odd["a[b"] = 1.0
         odd.keyframe_insert('["a[b"]', frame=1)
         odd["a[b"] = 2.0
+        odd["kind"] = 1
+        odd.id_properties_ui("kind").update(items=[("A", "A", ""), ("B", "B", "")])
+        odd.keyframe_insert('["kind"]', frame=1)
+        fewer = pad.modifiers.new("Fewer", "DECIMATE")
+        fewer.keyframe_insert("delimit", frame=1)
+        fewer.delimit = {"SEAM", "SHARP"}
+        for posed, action in ((rig.pose.bones["Hand.L"], "wave"), (rig.pose.bones["Hand.L"], "stand")):
+            rig.animation_data.action = bpy.data.actions[action]
+            if action == "wave":
+                posed.rotation_mode = "QUATERNION"
+                posed.keyframe_insert("rotation_mode", frame=1)
+        posed.rotation_mode, posed.rotation_euler = "XYZ", (0.5, 0.25, 0.125)
         self.write()
+        self.assertEqual(tuple(posed.rotation_euler), (0.5, 0.25, 0.125))
+        self.assertEqual(fewer.delimit, {"SEAM", "SHARP"})
+        self.assertEqual(odd["kind"], 1)
         self.assertEqual(tuple(pad.location), moved)
         self.assertEqual(odd["a[b"], 2.0)
         rig.animation_data.action_slot = None

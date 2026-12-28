@@ -39,9 +39,10 @@ def source(socket):
 
 
 def moves_nothing(mapping):
-    ways = [mapping.inputs[name] for name in ("Location", "Rotation", "Scale")]
-    held = [tuple(way.default_value) for way in ways]
-    return not any(way.is_linked for way in ways) and held == [(0, 0, 0), (0, 0, 0), (1, 1, 1)]
+    # Which of these there are depends on the type of the mapping.
+    ways = [(mapping.inputs.get("Location"), 0), (mapping.inputs.get("Rotation"), 0), (mapping.inputs.get("Scale"), 1)]
+    return mapping.vector_type != "NORMAL" and all(
+        not way.is_linked and tuple(way.default_value) == (same,) * 3 for way, same in ways if way)
 
 
 def map_of(node, material, say):
@@ -71,10 +72,11 @@ def file_of(picture, project, say):
 
 def read_look(material, project, say):
     """What a material of Blender looks like."""
-    nodes = material.node_tree.nodes if material.node_tree else []
-    shader = next((node for node in nodes if node.type == "BSDF_PRINCIPLED"), None)
-    if shader is None:
-        say(f"the material `{material.name}` has no Principled BSDF, whose Base Color is what is written")
+    end = material.node_tree and material.node_tree.get_output_node("ALL")
+    shader = source(end.inputs[0])[0] if end else None
+    if shader is None or shader.type != "BSDF_PRINCIPLED":
+        say(f"the material `{material.name}` has no Principled BSDF at its output, whose Base Color is what "
+            "is written")
         return Look(tuple(material.diffuse_color[:3]))
     base = shader.inputs["Base Color"]
     look = Look(tuple(base.default_value[:3]))
@@ -147,12 +149,13 @@ def materials_of(mesh, seen):
     return [material and material.original for material in found] or [None]
 
 
-def dress(name, mesh, seen, looks):
-    """Gives a mesh simple materials, and the painted colours and the map that they show."""
+def dress(name, mesh, seen, written, looks):
+    """Gives a mesh simple materials, and the painted colours and the map that they show. Only those
+    on `written` faces matter."""
     found = materials_of(mesh, seen)
     # As Blender shows a face on a slot that is not there.
     slots = [min(face.material_index, len(found) - 1) for face in mesh.polygons]
-    used = {slot: looks.of(found[slot]) for slot in sorted(set(slots))}
+    used = {slot: looks.of(found[slot]) for slot in sorted({slots[face] for face in written})}
     mesh.materials.clear()
     for slot in range(len(found)):
         mesh.materials.append(used[slot][1] if slot in used else None)
@@ -164,7 +167,10 @@ def dress(name, mesh, seen, looks):
 def choose_map(name, mesh, asked, say):
     """Makes the map active that lays the pictures, as that is what is written."""
     renders = next((layer.name for layer in mesh.uv_layers if layer.active_render), None)
-    wanted = {one or renders for one in asked} & {layer.name for layer in mesh.uv_layers}
+    known = {layer.name for layer in mesh.uv_layers}
+    wanted = {one if one in known else renders for one in asked} - {None}
+    if set(asked) - known - {""}:
+        say(f"`{name}` has no UV map `{min(set(asked) - known - {''})}`, which lays a picture on it")
     if wanted:
         mesh.uv_layers.active = mesh.uv_layers[min(wanted)]
     if len(wanted) > 1:

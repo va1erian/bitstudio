@@ -332,6 +332,19 @@ class Meshes(Written):
         self.write()
         self.assertEqual(set(re.findall("^vt .*", self.body(), re.MULTILINE)), {"vt 0.125000 0.125000"})
         self.assertEqual(self.said, [])
+        second.uv_map = "Gone"
+        trunk.uv_layers.active = trunk.uv_layers["Second"]
+        self.write()
+        self.assertIn("no UV map `Gone`", self.said.pop())
+        self.assertNotIn("vt 0.125000 0.125000", self.body())
+        second.uv_map = "Second"
+        mapping.vector_type = "VECTOR"
+        self.write()
+        self.assertEqual(self.said, [])
+        mapping.vector_type = "NORMAL"
+        self.write()
+        self.assertIn("is laid on by nodes", self.said.pop())
+        mapping.vector_type = "POINT"
         mapping.inputs["Scale"].default_value = (2, 2, 2)
         self.write()
         self.assertIn("picture of the material `Coat` is laid on by nodes", self.said.pop())
@@ -344,6 +357,30 @@ class Meshes(Written):
         node.image.pixels[0] = 1.0
         self.write()
         self.assertIn("changes that are not saved", " ".join(self.said))
+
+    def test_the_shader_at_the_output_counts(self):
+        puppet()
+        red = coloured("Red", (0, 0, 1, 1))
+        bpy.data.objects["Trunk"].data.materials.append(red)
+        tree = red.node_tree
+        other, glow = tree.nodes.new("ShaderNodeBsdfPrincipled"), tree.nodes.new("ShaderNodeEmission")
+        other.inputs["Base Color"].default_value = (1, 0, 0, 1)
+        end = tree.get_output_node("ALL").inputs["Surface"]
+        tree.links.new(other.outputs[0], end)
+        self.write()
+        self.assertIn("Kd 1.0000 0.0000 0.0000", self.body("mtl"))
+        tree.links.new(glow.outputs[0], end)
+        self.write()
+        self.assertIn("`Red` has no Principled BSDF at its output", self.said[-1])
+
+    def test_what_is_left_out_may_have_any_picture(self):
+        rig = puppet()
+        rig.data.bones["Body"].use_deform = False
+        coat, node = self.pictured()
+        node.image.pack()
+        bpy.data.objects["Trunk"].data.materials.append(coat)
+        self.write()
+        self.assertIn("`Trunk` is on `Body`, which does not deform", " ".join(self.said))
 
     def test_instances_are_said(self):
         rig = puppet()
