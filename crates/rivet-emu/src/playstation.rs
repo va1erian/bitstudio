@@ -1,6 +1,6 @@
 //! The PlayStation, on the starpsx core.
 
-use crate::{card::Card, log::Log, rom};
+use crate::{card::Card, disc, log::Log, rom};
 use rivet_machine::{Button, Machine, MachineError, Pad, Resampler};
 use starpsx_core::{Media, PSXBuilder, System};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -50,7 +50,7 @@ const BUTTONS: [(Button, u16); 12] = [
 
 /// A running PlayStation with its program.
 pub struct PlayStation {
-    exe: Vec<u8>,
+    game: Game,
     /// The one in its first port.
     card: Card,
     /// `None` after the core crashed, until a reset.
@@ -62,18 +62,37 @@ pub struct PlayStation {
     samples: Vec<[f32; 2]>,
 }
 
+/// What a console is started with.
+struct Game {
+    /// A PS-EXE file.
+    exe: Vec<u8>,
+    /// The image of the disc in its drive, if there is one.
+    disc: Option<Vec<u8>>,
+}
+
 impl PlayStation {
-    /// Starts a console with the program in a PS-EXE file.
+    /// Starts a console with the program in a PS-EXE file, or with the image of a disc.
     ///
     /// # Errors
     ///
-    /// When it is not one.
-    pub fn new(exe: Vec<u8>) -> Result<PlayStation, MachineError> {
-        rom::play_station(&exe)?;
+    /// When it is neither.
+    pub fn new(file: Vec<u8>) -> Result<PlayStation, MachineError> {
+        let game = if disc::is_disc(&file) {
+            Game {
+                exe: disc::program(&file)?,
+                disc: Some(file),
+            }
+        } else {
+            Game {
+                exe: file,
+                disc: None,
+            }
+        };
+        rom::play_station(&game.exe)?;
         let card = Card::default();
-        let system = power_on(&exe, &card)?;
+        let system = power_on(&game, &card)?;
         Ok(PlayStation {
-            exe,
+            game,
             card,
             system: Some(system),
             rgba: black(),
@@ -109,18 +128,22 @@ fn black() -> Vec<u8> {
     [0, 0, 0, 255].repeat(WIDTH * HEIGHT)
 }
 
-/// A console with a program and nothing in its ports for cards.
-fn without_card(exe: &[u8]) -> Option<PSXBuilder> {
+/// A console with a game and nothing in its ports for cards.
+fn without_card(game: &Game) -> Option<PSXBuilder> {
     let mut boot = vec![0; BOOT_BYTES];
     let code = BOOT.iter().flat_map(|word| word.to_le_bytes());
     boot.splice(..BOOT.len() * 4, code);
     let boot = boot.into_boxed_slice().try_into().ok()?;
-    Some(PSXBuilder::new(boot).with_media(Media::Executable(exe.to_vec())))
+    let console = PSXBuilder::new(boot).with_media(Media::Executable(game.exe.clone()));
+    Some(match &game.disc {
+        Some(disc) => console.with_media(Media::Binary(disc.clone())),
+        None => console,
+    })
 }
 
-fn power_on(exe: &[u8], card: &Card) -> Result<System, MachineError> {
+fn power_on(game: &Game, card: &Card) -> Result<System, MachineError> {
     let failed = || MachineError("the emulator cannot load this program".into());
-    let start = || without_card(exe)?.with_card(card.image()).build().ok();
+    let start = || without_card(game)?.with_card(card.image()).build().ok();
     let system = catch_unwind(AssertUnwindSafe(start));
     system.ok().flatten().ok_or_else(failed)
 }
@@ -194,7 +217,7 @@ impl Machine for PlayStation {
         self.log.take();
         // The same program was loaded before, so this cannot fail in practice; if it
         // does, `step` reports the console as crashed.
-        self.system = power_on(&self.exe, &self.card).ok();
+        self.system = power_on(&self.game, &self.card).ok();
     }
 
     fn insert_save(&mut self, bytes: &[u8]) {

@@ -15,7 +15,7 @@ drawn first stay.
 
 A game that is not for all three says so in `rivet.toml`, with `targets = ["pc", "snes"]`. The
 others are then not checked or built. A game for the PlayStation is a [3D project](../language.md#3d-projects),
-which has meshes and text so far.
+and becomes a program that emulators start. Once it has [stages](../language.md#stages-in-space), it is a disc of two files, `.bin` and `.cue`: open the `.cue`.
 
 ## Write for all of them
 

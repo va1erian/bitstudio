@@ -27,6 +27,9 @@ impl Writer {
             w.list(&mesh.normals, |w, &normal| w.vector(normal));
             w.list(&mesh.faces, Writer::face);
         });
+        self.list(&space.stages, |w, stage| {
+            w.list(stage, |w, &mesh| w.u16(mesh));
+        });
         self.list(&assets.instruments, Writer::instrument);
     }
 
@@ -57,6 +60,7 @@ impl Reader<'_> {
             },
             textures: self.list(12, Reader::texture)?,
             meshes: self.list(12, Reader::mesh)?,
+            stages: self.list(4, |r| r.list(2, Reader::u16))?,
             blanks: 1,
         };
         Ok(Assets {

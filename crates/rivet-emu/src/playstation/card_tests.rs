@@ -75,8 +75,8 @@ fn swap_cards(a: &mut PlayStation, b: &mut PlayStation) {
 #[test]
 fn without_a_card_nothing_is_found_and_nothing_saved() {
     let exe = program();
-    let mut console = PlayStation::new(exe.clone()).expect("it loads");
-    let empty = without_card(&exe).expect("a console").build();
+    let mut console = PlayStation::new(exe).expect("it loads");
+    let empty = without_card(&console.game).expect("a console").build();
     console.system = empty.ok();
     assert_eq!(number(&mut console, None), -1);
     assert_eq!(number(&mut console, Some(Button::B)), 0);

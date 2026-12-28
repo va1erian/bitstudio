@@ -297,3 +297,9 @@ fn nothing_is_drawn_behind_the_fog() {
     let far = drawn("space.fog(-3.0, 9000.0);");
     assert_eq!(far, (26, vec![vec![0, 0xFFFC]]));
 }
+
+#[test]
+fn a_mesh_can_have_its_picture_the_other_way_round() {
+    // On its first face, which is what a board shows.
+    compiled("let SQUARE = mesh(\"mirrored.mesh\");");
+}

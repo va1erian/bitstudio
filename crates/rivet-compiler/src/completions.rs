@@ -117,7 +117,7 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("screen", "gradient", "(gradient, from: i16)"),
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
-    flat("screen", "stage", "(stage)"),
+    word("screen", "stage", "(stage)"),
     space(
         "screen",
         "draw",
@@ -238,6 +238,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("", "tiles", "(path), as the value of a `let`"),
     flat("", "map", "(path), as the value of a `let`"),
     flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
+    space(
+        "",
+        "stage",
+        "(LEVEL, FIGURE, MESH, ..), as the value of a `let`",
+    ),
     space("", "mesh", "(path), as the value of a `let`"),
     space(
         "",
