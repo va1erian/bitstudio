@@ -18,7 +18,7 @@ All numbers are first guesses, for [step 2](production.md#the-order-of-work) to 
 | **Select** | the map. The game waits | |
 
 One always faces the nearest foe within three cells, unless one runs. So a direction is towards or away, as in a fighting game, and nobody has to aim.
-A, B and X are there today, as `pad.a`, `pad.b` and `pad.c`. For Y, L, R and Select Rivet has [no names yet](engine.md#what-is-missing), and step 1 needs none of them.
+In a program A, B and X are `pad.a`, `pad.b` and `pad.c`, and the others `pad.y`, `pad.l`, `pad.r` and `pad.select`. Step 1 needs none of those four.
 
 ## The three
 

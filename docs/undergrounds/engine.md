@@ -72,7 +72,7 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 5 | **Rooms put anywhere**: a level at a place, mirrored, two at once, and closed again; its things given to the game | **done**: `space.add` | 4c | **A** |
 | 6 | **Floors and walls to touch** for such rooms | **done** | 4c | **A** |
 | 7 | **How full the list is**, and a warning when something was not drawn | **done**: the level editor and the game view say it | 4b | **A** |
-| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad` has a, b, c and start; on a PlayStation those are cross, circle and square (`rivet-ps1/runtime/pads.s`) | next | **B** |
+| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad.y`, `pad.l`, `pad.r` and `pad.select`; on a PlayStation triangle, L1, R1 and select (`rivet-ps1/runtime/pads.s`) | **done** | **B** |
 | 19 | **A sound with a side and a loudness**, that can change while it plays: the Warden's steps | **done**: `space.play_from` | 6 | **A** |
 | 20 | **A song of which one layer can be silenced**, for the Turn | **done**: a `layer` for each track, and `set_layer_volume` | 6 | **B** |
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
@@ -237,7 +237,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that are left (8), a way to make poses (21) | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), **done**; a way to make poses (21) | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
