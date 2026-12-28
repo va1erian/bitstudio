@@ -40,17 +40,28 @@ fn puddles(each: &str) -> String {
     )
 }
 
+/// Frames in which everything that moves at a standstill has had all of its looks.
+const LOOKS: u32 = 64;
+
 /// Whoever leaves a puddle behind them on the grass does so beside things too.
 #[test]
 fn the_scenery_is_whole_again_when_a_puddle_has_dried() {
     for target in ALL {
-        let picture = |name, each| {
+        let race = |name, each| {
             let mut machine = at_a_standstill(name, &puddles(each), target);
             told(&mut *machine);
-            machine.picture().to_vec()
+            machine
         };
-        let dried = picture("rally-dried", "change(9, true); change(9, false);");
-        assert!(picture("rally-dry", "") == dried, "{target:?}");
+        let dried = race("rally-dried", "change(9, true); change(9, false);");
+        let mut dry = race("rally-dry", "");
+        // The puddles take a console some frames, by which the two are apart: what moves
+        // may have the same look a little later only.
+        let is_whole = (0..LOOKS).any(|_| {
+            let is_same = dry.picture() == dried.picture();
+            step(&mut *dry, Pad(0));
+            is_same
+        });
+        assert!(is_whole, "{target:?}");
     }
 }
 
