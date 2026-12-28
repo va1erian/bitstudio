@@ -13,7 +13,17 @@ src/main.rv:3:13: there is no `gol` here
 ```
 
 It looks at each machine of the project in turn, then at its [tests](testing.md), and shows
-the problems of the first that has some. The exit code is 0 only if there are none.
+the errors of the first that has some. The exit code is 0 only if there are none.
+
+Without errors it tells what the project declares and nothing uses: functions, constants and
+variables that neither the code, nor a map or level, nor a test comes to. These are warnings.
+They do not change the exit code, and the project can be built:
+
+```text
+src/main.rv:7:4: warning: nothing uses the function `greet`
+    remove it, or call it `_greet` to keep it
+1 warning
+```
 
 ## For programs
 
@@ -31,14 +41,14 @@ rivet check mygame --json
 
 | Field | What it is |
 |---|---|
-| `severity` | `"error"`: the project cannot be built |
-| `target` | the first machine of the project that has the problem: `pc`, `md`, `snes` or `ps1`. A mistake of the tests has the `pc` they run on |
+| `severity` | `"error"`: the project cannot be built. `"warning"`: it can be |
+| `target` | the first machine of the project that has the problem: `pc`, `md`, `snes` or `ps1`. A mistake of the tests has the `pc` they run on. A warning is about all machines and has none |
 | `file` | the file from the project's folder, with `/`: a source, a map or level, or `rivet.toml`. A map that cannot be read at all is a problem of the source that names it |
 | `line`, `column` | where it begins. Both count from 1, columns in characters |
 | `end_line`, `end_column` | where it ends: the first place after it. A problem of a map is about its whole line |
 | `message` | what is wrong |
 | `help` | what to do about it |
 
-A field is left out if there is nothing to say: `help` often, `target` if the project cannot
+A field is left out if there is nothing to say: `help` often, `target` of a warning or if the project cannot
 be read at all, and `file` with the lines and columns if the problem is not at one place. Such a
 message names the file or the setting itself. More fields may be added later.

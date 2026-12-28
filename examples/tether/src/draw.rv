@@ -1,8 +1,6 @@
 // The sprites. What is drawn first is in front of what comes later.
 
-// The cable is a chain of round beads, which look the same however it turns. Pixels
-// between two of them:
-let BEAD_LONG: i16 = 12;
+// The cable is a chain of round beads, which look the same however it turns:
 let MOST_BEADS: u16 = 14;
 
 // Beads are placed in 1/128 of a pixel, as an `i16` from the last bend. For a cable of n

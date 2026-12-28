@@ -28,7 +28,7 @@ use std::path::{Component, Path, PathBuf};
 
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
-pub use problem::{Place, Problem};
+pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
@@ -69,8 +69,7 @@ impl Project {
         let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
             Some(bytes) => Problem {
                 place: Some(Place::new(MANIFEST, &text, &LineIndex::new(&text), bytes)),
-                message: mistake.message,
-                help: None,
+                ..Problem::general(mistake.message)
             },
             None => Problem::general(format!("{MANIFEST}: {}", mistake.message)),
         })?;
@@ -155,13 +154,8 @@ impl Project {
             canvas: self.manifest.canvas.clone(),
             rate: self.manifest.rate,
         };
-        compile(sources, &self.files(unsaved), &options).map_err(|problems| {
-            let lines: Vec<_> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
-            let problems = problems.into_iter();
-            problems
-                .map(|p| Problem::from_diagnostic(p, sources, &lines))
-                .collect()
-        })
+        compile(sources, &self.files(unsaved), &options)
+            .map_err(|problems| Problem::placed(problems, sources))
     }
 
     /// Builds what is on disk for `target`, in memory.

@@ -89,9 +89,12 @@ fn place_tables(project: Kind) -> &'static [&'static str] {
 /// constants must be known.
 pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'a>]) {
     let kinds: Vec<&Function> = kinds(trees).collect();
-    cx.kinds = kinds.iter().map(|kind| info(cx, kind)).collect();
+    cx.kinds = kinds
+        .iter()
+        .map(|kind| cx.using(&kind.name, |cx| info(cx, kind)))
+        .collect();
     for (number, kind) in kinds.iter().enumerate() {
-        let _ = check_kind(cx, kind);
+        let _ = cx.using(&kind.name, |cx| check_kind(cx, kind));
         if number == MAX_KINDS {
             let message = format!("a program has at most {MAX_KINDS} kinds of things");
             let _ = cx.error::<()>(kind.name.span, message);
@@ -99,14 +102,14 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
     }
     let mut tables = Growing::new(cx.target.kind(), &tables(cx.target.kind()));
     for level in levels {
-        let symbol = cx.symbol(&level.name.text);
+        let symbol = cx.using(level.name, |cx| cx.symbol(&level.name.text));
         let Some(Symbol::Value(Type::Map | Type::Level, Parts::One(number))) = symbol else {
             continue;
         };
         let first = tables.len("__THING_KIND");
         for placed in &level.things {
             let known = cx.problems.len();
-            let _ = place(cx, &kinds, placed, &mut tables);
+            let _ = cx.using(level.name, |cx| place(cx, &kinds, placed, &mut tables));
             cx.place_problems(known, &placed.at);
         }
         let end = tables.len("__THING_KIND");

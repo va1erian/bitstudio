@@ -17,6 +17,7 @@ use crate::structs::StructInfo;
 use crate::tables::Size;
 use crate::texts::{FAR_TABLES, Texts};
 use crate::types::Type;
+use crate::unused::Uses;
 
 /// Something went wrong and has been reported.
 #[derive(Clone, Copy, Debug)]
@@ -187,6 +188,7 @@ pub struct Context<'a> {
     pub crossed: HashMap<usize, Span>,
     pub problems: &'a mut Vec<Diagnostic>,
     pub guesses: Guesses,
+    pub uses: Uses<'a>,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
     /// In a program with tests, what is known of them.
@@ -272,9 +274,11 @@ impl<'a> Context<'a> {
         at as i32 + 1
     }
 
-    /// What `name` was declared as.
+    /// What `name` was declared as. Who asks uses it.
     pub fn symbol(&self, name: &str) -> Option<Symbol> {
-        self.symbols.get(name).map(|(symbol, _)| *symbol)
+        let (name, (symbol, _)) = self.symbols.get_key_value(name)?;
+        self.uses.name(name);
+        Some(*symbol)
     }
 
     /// Resolves a scalar type.
@@ -359,7 +363,7 @@ impl<'a> Context<'a> {
         }
         self.constants[id].state = ConstState::Evaluating;
         self.evaluating += 1;
-        let result = self.evaluate(variable);
+        let result = self.using(&variable.name, |cx| cx.evaluate(variable));
         self.evaluating -= 1;
         self.constants[id].state = result.map_or(ConstState::Failed, ConstState::Done);
         result

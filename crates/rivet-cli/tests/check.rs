@@ -37,7 +37,8 @@ impl Folder {
             .lines()
             .map(|line| serde_json::from_str(line).expect(line))
             .collect();
-        assert_eq!(found.status.success(), lines.is_empty());
+        let fails = lines.iter().any(|line| line["severity"] == "error");
+        assert_eq!(found.status.success(), !fails);
         lines
     }
 }
@@ -156,6 +157,33 @@ fn a_mistake_that_only_one_machine_or_the_tests_have_says_so() {
     assert_eq!(
         (&lines[0]["file"], &lines[0]["target"]),
         (&json!("tests/a.rv"), &json!("pc"))
+    );
+}
+
+#[test]
+fn warnings_are_shown_and_nothing_fails() {
+    let source = "fn idle() { }\nfn tested() { }\non start { }\n";
+    let test = "test \"a\" { tested(); }";
+    let files = [TITLE, ("src/main.rv", source), ("tests/a.rv", test)];
+    let folder = Folder::new("warning", &files);
+    assert_eq!(
+        folder.lines(),
+        [json!({
+            "severity": "warning",
+            "file": "src/main.rv",
+            "line": 1,
+            "column": 4,
+            "end_line": 1,
+            "end_column": 8,
+            "message": "nothing uses the function `idle`",
+            "help": "remove it, or call it `_idle` to keep it",
+        })]
+    );
+    let shown = String::from_utf8(folder.check(&[]).stdout).expect("text");
+    let begin = "src/main.rv:1:4: warning: nothing uses the function `idle`\n    remove it";
+    assert!(
+        shown.starts_with(begin) && shown.ends_with("\n1 warning\n"),
+        "{shown}"
     );
 }
 

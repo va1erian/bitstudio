@@ -24,6 +24,7 @@ use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
 use crate::trees::Trees;
 use crate::types::Type;
+use crate::unused::{self, Uses};
 use crate::{
     Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
     space, testing, things, turns,
@@ -51,6 +52,8 @@ pub struct Extras<'t> {
     pub table: Option<&'t mut DebugInfo>,
     /// For a program with tests.
     pub tests: Option<&'t mut Tests>,
+    /// What nothing uses.
+    pub unused: Option<&'t mut Vec<Diagnostic>>,
 }
 
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
@@ -87,6 +90,9 @@ pub fn lower(
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
+    if let Some(unused) = extras.unused {
+        *unused = unused::warnings(&cx, &trees[1..], sources);
+    }
     let Lowered {
         mut funcs,
         mut records,
@@ -291,6 +297,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         problems,
         evaluating: 0,
         guesses: Guesses::default(),
+        uses: Uses::default(),
         literals: HashMap::new(),
         testing: None,
     };

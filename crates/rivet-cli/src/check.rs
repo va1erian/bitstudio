@@ -1,6 +1,6 @@
 //! `rivet check`: what is wrong with a project, for people or as JSON.
 
-use rivet_project::{Problem, Project, Target, Unsaved};
+use rivet_project::{Problem, Project, Severity, Target, Unsaved};
 use serde::Serialize;
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -31,32 +31,47 @@ struct Range<'a> {
 }
 
 /// What is wrong with a project.
-#[derive(Default)]
 struct Found {
-    /// The first machine of the project that has these problems, if it opens at all.
+    /// The first machine of the project that has these problems. Warnings, and those of a
+    /// project that does not open, are of none.
     target: Option<Target>,
     problems: Vec<Problem>,
 }
 
-/// Checks the project of a command line. The program fails if there are problems.
+impl Found {
+    /// Whether the project cannot be built.
+    fn fails(&self) -> bool {
+        self.problems.iter().any(Problem::is_error)
+    }
+}
+
+/// Checks the project of a command line. The program fails if there are errors.
 pub fn check(args: &Args) -> Outcome<ExitCode> {
     let found = find(args);
     if args.json {
         write(&found, &mut io::stdout().lock())?;
-        return Ok(if found.problems.is_empty() {
-            ExitCode::SUCCESS
-        } else {
+        return Ok(if found.fails() {
             ExitCode::FAILURE
+        } else {
+            ExitCode::SUCCESS
         });
     }
-    if !found.problems.is_empty() {
+    if found.fails() {
         return Err(listed(found.problems));
     }
-    println!("no problems");
+    for warning in &found.problems {
+        println!("{warning}");
+    }
+    match found.problems.len() {
+        0 => println!("no problems"),
+        1 => println!("1 warning"),
+        count => println!("{count} warnings"),
+    }
     Ok(ExitCode::SUCCESS)
 }
 
-/// The problems of the first machine that has some, or of the tests.
+/// The errors of the first machine that has some, or of the tests. Without any, the
+/// warnings, which are the same for all machines.
 fn find(args: &Args) -> Found {
     let project = match Project::open(folder(args)) {
         Ok(project) => project,
@@ -76,15 +91,16 @@ fn find(args: &Args) -> Found {
             };
         }
     }
-    if project.has_tests()
-        && let Err(problems) = project.check_tests(&Unsaved::new())
-    {
-        return Found {
+    match project.warnings(&Unsaved::new()) {
+        Ok(problems) => Found {
+            target: None,
+            problems,
+        },
+        Err(problems) => Found {
             target: Some(all.kind().pc()),
             problems,
-        };
+        },
     }
-    Found::default()
 }
 
 fn write(found: &Found, out: &mut impl Write) -> io::Result<()> {
@@ -97,7 +113,10 @@ fn write(found: &Found, out: &mut impl Write) -> io::Result<()> {
             end_column: place.end_column,
         });
         let line = Line {
-            severity: "error",
+            severity: match problem.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
             target: found.target.map(Target::id),
             place,
             message: &problem.message,

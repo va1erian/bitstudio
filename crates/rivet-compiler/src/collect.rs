@@ -101,7 +101,7 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         if let Item::Let(variable) = item
             && variable.mutable
         {
-            structs::variable(cx, variable);
+            cx.using(&variable.name, |cx| structs::variable(cx, variable));
         }
     }
     // Unused constants are checked too.

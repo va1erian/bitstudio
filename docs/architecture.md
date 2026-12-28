@@ -543,7 +543,7 @@ be in a game.
 - **Checks and builds** (`jobs`) run on worker threads. A check covers the text
   in the editors, saved or not, and one that is out of date is dropped.
 - **Sizes** (`jobs::measure`) are found by building the game for both consoles,
-  on a thread of their own after each check without problems, as that takes many
+  on a thread of their own after each check without errors, as that takes many
   times as long as the check. A backend fills in a `rivet_mir::footprint` while
   it places things, so nothing is estimated twice. Its `remarks` on the fullest stage
   come from `Assets::census`: `rivet-assets` counts the tiles of each sheet, and

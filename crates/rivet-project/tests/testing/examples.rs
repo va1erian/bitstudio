@@ -2,7 +2,7 @@
 
 use crate::{Folder, GAME};
 use rivet_pc::debug::TestOptions;
-use rivet_project::{Project, Unsaved, run_tests};
+use rivet_project::{Project, TEMPLATES, Unsaved, run_tests};
 use std::path::Path;
 
 #[test]
@@ -34,6 +34,25 @@ fn the_tests_of_the_examples_pass() {
     assert!(tested > 0, "no example has tests");
 }
 
+#[test]
+fn the_examples_and_templates_have_no_leftovers() {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let folders = std::fs::read_dir(examples).expect("the examples");
+    let examples = folders.filter_map(|folder| Project::open(folder.ok()?.path()).ok());
+    let mut checked = 0;
+    let mut check = |project: &Project| {
+        assert_eq!(project.warnings(&Unsaved::new()), Ok(Vec::new()));
+        checked += 1;
+    };
+    examples.for_each(|project| check(&project));
+    for template in TEMPLATES {
+        let folder = Folder::with(&[]);
+        std::fs::remove_dir_all(&folder.0).expect("removed");
+        check(&template.create(&folder.0, "A game").expect("created"));
+    }
+    assert!(checked > TEMPLATES.len(), "there are no examples");
+}
+
 /// The games of a project are the same to the byte with tests, and with broken ones.
 #[test]
 fn builds_have_nothing_of_the_tests() {
@@ -54,7 +73,7 @@ fn builds_have_nothing_of_the_tests() {
     assert!(built(Some("test")) == without, "a build reads the tests");
 }
 
-/// `check` of a target sees the game only; `check_tests` sees both.
+/// `check` of a target sees the game only; `warnings` sees both.
 #[test]
 fn tests_are_checked_on_their_own() {
     let folder = Folder::with(&[
@@ -65,7 +84,7 @@ fn tests_are_checked_on_their_own() {
     for &target in project.manifest.targets.list() {
         assert!(project.check(target, &Unsaved::new()).is_ok());
     }
-    assert!(project.check_tests(&Unsaved::new()).is_err());
+    assert!(project.warnings(&Unsaved::new()).is_err());
     let fixed = Unsaved::from([("tests/main.rv".to_owned(), b"test \"t\" {}".to_vec())]);
-    assert!(project.check_tests(&fixed).is_ok());
+    assert!(project.warnings(&fixed).is_ok());
 }

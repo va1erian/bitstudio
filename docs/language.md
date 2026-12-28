@@ -94,6 +94,11 @@ the program can read and change. The type may be left out where the value settle
 it, as in a function: `let GRAVITY = 0.15;` is a `fix`, `let mut mode = Mode::Title;`
 a `Mode`. An array needs its type.
 
+A constant, a global variable, a function or a `let` inside of one that nothing uses gives a
+warning, in BitStudio and in [`rivet check`](guide/checking.md): a leftover, or a mistake.
+Things in maps and tests use names too, but what is only used by unused code is not used
+either. A name that begins with `_` gives none.
+
 A `struct` is a list of fields, each with a type and perhaps a default. A global
 whose value is one groups several variables under a name (`game.score`). The value
 gives the fields that are not to have their default, or 0 (`none` for an `Entity`):

@@ -45,6 +45,7 @@ mod things;
 mod trees;
 mod turns;
 mod types;
+mod unused;
 
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::testing::Tests;
@@ -196,7 +197,7 @@ pub fn compile_debug(
     let mut table = DebugInfo::default();
     let extras = Extras {
         table: Some(&mut table),
-        tests: None,
+        ..Extras::default()
     };
     let program = build(sources, sources.len(), files, options, extras)?;
     Ok((program, table))
@@ -219,9 +220,35 @@ pub fn compile_tests(
     let extras = Extras {
         table: Some(&mut table),
         tests: Some(&mut tests),
+        unused: None,
     };
     let program = build(sources, first_test, files, options, extras)?;
     Ok((program, table, tests))
+}
+
+/// The functions, constants and variables of a program that nothing uses: neither the
+/// game with its maps nor its tests, which are the `sources` from `first_test` on. Those
+/// with a name that begins with `_` are left out. Whatever the target is, they are the
+/// same, but tests need a PC.
+///
+/// # Errors
+///
+/// Those of [`compile_tests`]: only a program without mistakes says what it uses.
+pub fn unused(
+    sources: &[Source],
+    first_test: usize,
+    files: &dyn Files,
+    options: &Options,
+) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let (mut tests, mut unused) = (Tests::default(), Vec::new());
+    let extras = Extras {
+        table: None,
+        tests: (first_test < sources.len()).then_some(&mut tests),
+        unused: Some(&mut unused),
+    };
+    build(sources, first_test, files, options, extras)?;
+    unused.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(unused)
 }
 
 fn build(

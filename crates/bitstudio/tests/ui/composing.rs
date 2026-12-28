@@ -126,7 +126,7 @@ fn a_new_name_is_used_in_the_whole_project() {
     let (fixture, root) = with_sounds("sound-rename", text);
     let song = "music M { track { instrument: DEEP, notes: \"C2\" } }\n";
     std::fs::write(root.join("src/a.snd"), song).unwrap();
-    let play = "fn blow() { play(HIT); }\nfn other(HIT: i16) -> i16 { return HIT; }\n";
+    let play = "fn _blow() { play(HIT); }\nfn _other(HIT: i16) -> i16 { return HIT; }\n";
     std::fs::write(root.join("src/b.rv"), play).unwrap();
     drive(
         Theme::light(),

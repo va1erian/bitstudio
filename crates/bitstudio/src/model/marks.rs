@@ -89,6 +89,8 @@ mod tests {
             end: 120,
             line: 9,
             column: 3,
+            end_line: 9,
+            end_column: 24,
         };
         assert_eq!(
             span(text, &gone),

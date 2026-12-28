@@ -7,7 +7,7 @@ use std::thread;
 use rivet_compiler::{Source, is_sound_file};
 use rivet_pc::debug::{Report, TestImage, TestOptions, build_tests};
 
-use crate::{MANIFEST, Problem, Project, Unsaved, list};
+use crate::{MANIFEST, Problem, Project, Target, Unsaved, list};
 
 /// The folder of the tests.
 pub const TESTS: &str = "tests";
@@ -18,13 +18,25 @@ impl Project {
         self.root.join(TESTS).is_dir()
     }
 
-    /// Checks the game together with its tests.
+    /// Checks the game together with its tests, if it has some, and gives what the project
+    /// declares and neither of them uses. That is the same for all machines.
     ///
     /// # Errors
     ///
-    /// Everything that is wrong with them.
-    pub fn check_tests(&self, unsaved: &Unsaved) -> Result<(), Vec<Problem>> {
-        self.compiled_tests(unsaved, |_, _, _| Ok(()))
+    /// Everything that is wrong with the game or its tests.
+    pub fn warnings(&self, unsaved: &Unsaved) -> Result<Vec<Problem>, Vec<Problem>> {
+        let (target, sources, first) = if self.has_tests() {
+            self.tested_sources(unsaved)?
+        } else {
+            let sources = self.sources(unsaved).map_err(|p| vec![p])?;
+            let first = sources.len();
+            (self.manifest.targets.first(), sources, first)
+        };
+        let unused = self.compiled_from(&sources, target, unsaved, |sources, files, options| {
+            rivet_compiler::unused(sources, first, files, options)
+        })?;
+        let unused = Problem::placed(unused, &sources).into_iter();
+        Ok(unused.map(Problem::warning).collect())
     }
 
     /// Builds the game on disk together with its tests, in memory, for the PC.
@@ -48,23 +60,31 @@ impl Project {
             rivet_mir::testing::Tests,
         ) -> Result<T, Vec<Problem>>,
     ) -> Result<T, Vec<Problem>> {
-        let pc = self.manifest.targets.kind().pc();
-        if !self.manifest.targets.list().contains(&pc) {
-            let id = pc.id();
-            return Err(vec![Problem {
-                place: None,
-                message: format!("{MANIFEST}: tests run on the PC, and the project is not for it"),
-                help: Some(format!("add \"{id}\" to its `targets`")),
-            }]);
-        }
-        let mut sources = self.sources(unsaved).map_err(|p| vec![p])?;
-        let first = sources.len();
-        sources.extend(self.test_sources(unsaved).map_err(|p| vec![p])?);
+        let (pc, sources, first) = self.tested_sources(unsaved)?;
         let (program, info, tests) =
             self.compiled_from(&sources, pc, unsaved, |sources, files, options| {
                 rivet_compiler::compile_tests(sources, first, files, options)
             })?;
         then(program, info, tests)
+    }
+
+    /// What to compile for the tests: the machine they run on, the sources of the game and
+    /// then its tests, and where those begin.
+    pub(crate) fn tested_sources(
+        &self,
+        unsaved: &Unsaved,
+    ) -> Result<(Target, Vec<Source>, usize), Vec<Problem>> {
+        let pc = self.manifest.targets.kind().pc();
+        if !self.manifest.targets.list().contains(&pc) {
+            let id = pc.id();
+            let message = format!("{MANIFEST}: tests run on the PC, and the project is not for it");
+            let help = format!("add \"{id}\" to its `targets`");
+            return Err(vec![Problem::general(message).help(help)]);
+        }
+        let mut sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        let first = sources.len();
+        sources.extend(self.test_sources(unsaved).map_err(|p| vec![p])?);
+        Ok((pc, sources, first))
     }
 
     /// The files with tests, by name.
@@ -75,20 +95,13 @@ impl Project {
                 .map_err(|e| Problem::general(format!("cannot read the folder `{TESTS}`: {e}")))?;
         }
         if names.is_empty() {
-            return Err(Problem {
-                place: None,
-                message: "the project has no tests".into(),
-                help: Some(format!(
-                    "write them in the folder `{TESTS}`, such as `{TESTS}/main.rv`"
-                )),
-            });
+            let help = format!("write them in the folder `{TESTS}`, such as `{TESTS}/main.rv`");
+            return Err(Problem::general("the project has no tests").help(help));
         }
         if let Some(name) = names.iter().find(|name| is_sound_file(name)) {
-            return Err(Problem {
-                place: None,
-                message: format!("{name}: tests cannot have sounds of their own"),
-                help: Some("sounds are a part of the game, in the folder `src`".into()),
-            });
+            let message = format!("{name}: tests cannot have sounds of their own");
+            let help = "sounds are a part of the game, in the folder `src`";
+            return Err(Problem::general(message).help(help));
         }
         names.sort();
         self.read(names, unsaved)

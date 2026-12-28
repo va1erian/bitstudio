@@ -44,21 +44,33 @@ impl Place {
     }
 }
 
-/// Something that keeps a project from being built.
+/// What a [`Problem`] means for the project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    /// It cannot be built.
+    Error,
+    /// It can be, but this is hardly meant.
+    Warning,
+}
+
+/// Something that is wrong with a project.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
+    /// Whether it keeps the project from being built.
+    pub severity: Severity,
     /// Where it is, when that is known.
     pub place: Option<Place>,
     /// What is wrong.
     pub message: String,
     /// What to do about it.
-    pub help: Option<String>,
+    pub help: Option<Box<str>>,
 }
 
 impl Problem {
     /// A problem of the project as a whole.
     pub fn general(message: impl Into<String>) -> Problem {
         Problem {
+            severity: Severity::Error,
             place: None,
             message: message.into(),
             help: None,
@@ -70,12 +82,17 @@ impl Problem {
         Problem::general(format!("{}: {error}", target.title()))
     }
 
-    /// A problem that the compiler found in `sources`, the lines of which are in `lines`.
-    pub(crate) fn from_diagnostic(
-        problem: Diagnostic,
-        sources: &[Source],
-        lines: &[LineIndex],
-    ) -> Problem {
+    /// What the compiler found in `sources`.
+    pub(crate) fn placed(problems: Vec<Diagnostic>, sources: &[Source]) -> Vec<Problem> {
+        let lines: Vec<_> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
+        let problems = problems.into_iter();
+        problems
+            .map(|problem| Problem::from_diagnostic(problem, sources, &lines))
+            .collect()
+    }
+
+    /// A problem in `sources`, the lines of which are in `lines`.
+    fn from_diagnostic(problem: Diagnostic, sources: &[Source], lines: &[LineIndex]) -> Problem {
         let mut message = problem.message;
         let place = match problem.at {
             Site::Source(span) => {
@@ -101,10 +118,28 @@ impl Problem {
             }),
         };
         Problem {
+            severity: Severity::Error,
             place,
             message,
-            help: problem.help,
+            help: problem.help.map(String::into_boxed_str),
         }
+    }
+
+    /// Adds advice.
+    pub(crate) fn help(mut self, help: impl Into<Box<str>>) -> Problem {
+        self.help = Some(help.into());
+        self
+    }
+
+    /// The same as a warning.
+    pub(crate) fn warning(mut self) -> Problem {
+        self.severity = Severity::Warning;
+        self
+    }
+
+    /// Whether it keeps the project from being built.
+    pub fn is_error(&self) -> bool {
+        self.severity == Severity::Error
     }
 }
 
@@ -112,6 +147,9 @@ impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if let Some(place) = &self.place {
             write!(f, "{}:{}:{}: ", place.file, place.line, place.column)?;
+        }
+        if !self.is_error() {
+            f.write_str("warning: ")?;
         }
         f.write_str(&self.message)?;
         match &self.help {
