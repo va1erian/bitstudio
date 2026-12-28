@@ -1,0 +1,235 @@
+# Plan: files of their own for a machine
+
+Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
+Emberfall itself; nothing of it is in the compiler or a runtime.
+
+## In short
+
+- A source can have a **stand-in for a machine**: `veil.snes.rv` takes the place of
+  `veil.rv` on a Super Nintendo. All other files stay as they are and call the same
+  functions. There is no new syntax and no `#if`.
+- What the rest of the game uses of such a file is its **interface**, and the compiler
+  checks that every stand-in has it.
+- Words that only some machines have, such as windows, are an error elsewhere. As all
+  branches of an `if target.snes` are compiled, they can only be in a stand-in, or in a
+  project for no other machine.
+- **The PC has every such word**, so a file can be for a console and the PC:
+  `veil.snes.pc.rv`. The author says which of the two looks better there.
+- The first use is the dark of [Emberfall](../examples/emberfall): a light that moves by the
+  pixel and not by the tile, on every machine, each in its own way.
+
+## What it looks like
+
+![A round light with a dithered edge on the Mega Drive, and with a half-dark ring on the Super Nintendo](images/platform_light.png)
+
+*Left: a Mega Drive. Right: a Super Nintendo. The bright green tiles are `over()`. The white
+bar stands for a text.*
+
+Neither circle is on the grid of tiles. *Measured:* no pixel is lit outside of either, and
+none is black inside. Of five sprites, those in the dark are hidden.
+
+| | Emberfall today | Mega Drive | Super Nintendo |
+|---|---|---|---|
+| How | black and dithered tiles in `front` | black tiles far out, and a ring of sprites over everything | two windows, sent by HDMA |
+| Moves by | 8 pixels, over 4 frames | a pixel | a pixel |
+| Edge | dithered | dithered | half as bright, by colour math |
+| Tiles | 249 | 112 for a ring of this size, and a black one | none |
+| Sprites | none | 28 of 80; at most 6 and 192 pixels of 320 on a line (calculated) | none |
+| Cells for a step of 8 pixels | 92 to 176 | the black ones, under the ring | none |
+| Tops in the twilight | cannot be shown | shown | shown |
+
+The tiles and cells of today are counted from `dusk.rv`. The others are those of the
+prototype, whose circle is about as large as the largest in Emberfall.
+
+## The files
+
+```text
+src/dark.rv            when it is dark, and how far one sees: for all machines
+src/veil.rv            draws it with tiles, as today: for whoever has no other
+src/veil.md.rv         with sprites
+src/veil.snes.pc.rv    with windows
+```
+
+- The names of machines are those of `targets` in `rivet.toml`.
+- A machine gets the file that names it, or else the one that names none. It is an error
+  if there is neither, or if two files name the same machine. If all machines are named, there
+  need be no other file.
+- A stand-in has **the place of its file in the order** of the sources, as systems run in it.
+- `main.rv` has no stand-ins: it is where a reader begins.
+- Sound files can have them by the same rule. A picture needs none, as the source that
+  names it has: only the Mega Drive's file mentions the ring, and only its ROM holds it.
+- `light.sness.rv` is an error, not a source of its own. This is the one change for
+  existing projects, and only for those with such dots in names.
+
+## The interface
+
+Nothing declares it. It is what files outside of the group use: here three functions.
+
+```text
+// veil.rv, veil.md.rv, veil.snes.pc.rv
+fn veil_opens(size: i16) { .. }          // before an area is drawn
+fn veil_follows(x: i16, y: i16) { .. }   // the pixel in the area that the light is at
+fn veil_covers(x: i16, y: i16) -> bool   // whether it has drawn this cell of `front`
+```
+
+Every file of a group must have these with the same parameters and result; constants,
+types and components that are used outside count too, and a type must have the same
+fields. What only the file itself uses is its own business: `veil.md.rv` can have a ring,
+and `veil.rv` lists of tiles. Systems and `on` handlers need no counterpart, as nothing
+calls them.
+
+A mistake is reported in the stand-in, with the place that needs it:
+
+```text
+src/veil.md.rv: `veil_covers` is missing; src/world.rv:385 uses it
+src/veil.md.rv:12: `veil_follows` takes (i16) here and (i16, i16) in src/veil.rv:30
+```
+
+Without this check a project would still not build, since `rivet check` compiles for each
+machine. But it would complain about `world.rv`, which is right.
+
+### What else was considered
+
+| | Why not |
+|---|---|
+| `#if`, or more `if target.snes` | what this is to avoid. For a text or a number, `if target.snes` stays the best way |
+| `interface veil { .. }` and `impl` | a new kind of declaration that says again what the functions say. It can be added if groups get large |
+| Single functions replaced, by an attribute `@on(snes)` | each machine's state and systems differ as well, and nobody sees in one place what a machine does |
+| Folders `src/snes/` | the two versions of one thing are far apart in lists of files |
+| Only new library effects, such as `screen.light(..)`, each solved per machine in the prelude | the best for effects that many games want, and still possible. But the library cannot foresee them all, and a game knows what it can spare: sprites, tiles, a layer |
+
+The last row is also where a good stand-in can go: if three games write the same veil, it
+belongs in the prelude, whose parts could be chosen by the same rule.
+
+## The words
+
+Each is named for what it does, not for the chip, and costs nothing in programs that do not
+use it, like lines and the letters' layer today. Names and shapes are a proposal.
+
+| | Mega Drive | Super Nintendo | PC | Evidence |
+|---|---|---|---|---|
+| `screen.draw_over(IMAGE, frame, x, y, flip)`: a sprite in front of `over()` tiles | priority bit of the sprite | priority 3 of the sprite | yes | *seen in pixels* on the Mega Drive; to be tried on the other |
+| Windows: a span for each line, two of them, which hide layers and sprites or halve colours | no | `$2123`-`$212E`, HDMA to `$2126`-`$2129` | yes | *seen in pixels* |
+| A third playfield that is mixed with `back`: fog, water, clouds, darker and brighter tiles | no | BG3 on the sub screen | yes | *seen in pixels*, for black and white tiles that do not move |
+| Shadow and highlight | register 12 | no | yes | *seen in pixels* |
+
+The first is one for all machines. The method of the ring is still for the Mega Drive only: a
+Super Nintendo has sprites of 16x16, so it would need up to 112 of its 128.
+
+What excludes what, which the compiler has to report:
+
+- **The third playfield and letters of `[font] letters`** both want BG3. Emberfall has such
+  letters, so its Super Nintendo version can have windows but not fog.
+- **Shadow and `over()`**: a Mega Drive has one bit for both. A cell that is not in shadow
+  is in front of ordinary sprites. So this is for games without tiles over sprites.
+- **Windows** do not hide letters, which are in BG3, but do hide what is in `front`, such as
+  the frame of a text window. So the light has to know of those: see [below](#text-windows-in-the-dark).
+
+### What windows cost
+
+HDMA channel 6 is free in every program: 0 is for uploads, 1 to 5 for lines and 7 for the
+canvas. Four bytes a line are 3.6% of a frame (calculated, as for the backdrop in
+[the raster plan](raster-effects-plan.md)).
+
+The list of spans is written again only when the light moves *on the screen*. Mostly the
+camera goes along, and nothing is to be done. At the edge of an area it is about 23% of a
+frame (estimated from the 8.9% of `Lines` with an addition, for four values on 144 lines).
+That has to be measured first.
+
+## The PC
+
+It draws in software and so can have all four. It implements each word once, in
+`rivet-pc/src/video.rs`, and does not imitate limits that a file for another machine
+would not notice. Its picture is as wide as that of a Mega Drive, so positions in windows
+are `i16`, and files use `screen.width`.
+
+There is no automatic choice. "Better" is a matter of taste: here the windows are smoother
+and the dither has more of an old machine. Without a file that names the PC, it gets the
+one for all.
+
+Tests in Rivet and the debugger run on the PC, and so see only its files. What a console's
+stand-in does has to be tested with a ROM, as `crates/rivet-project/tests` does.
+
+## What would change
+
+| Where | Change |
+|---|---|
+| `rivet-project/src/lib.rs` | `sources` takes the target and chooses; the only place that knows the names of files |
+| `rivet-compiler` | compares the interfaces of the files of a group; for that, `unused.rs` also notes which file uses a name |
+| `unused.rs` | says today that its warnings are the same for all machines. Then something is unused only if it is on every machine that has its file |
+| `rivet-mir/src/hal.rs` | new operations, with `is_on` as for others |
+| `completions.rs` | knows for each word the machines, and not only 2D or 3D |
+| `rivet-pc`, `rivet-w65816`, `rivet-m68k` | the operations; `; if windows` and the like in the runtimes |
+| `bitstudio` | checks a file for the machine it is for; go to definition lists all files of a group; "new file for a machine" |
+| `docs/language.md`, `docs/keywords.md` | a section on such files, and the words |
+
+## Emberfall
+
+The dark is not behind one door today: five other files look at `dark_here`, `dusk` or
+`darkened`, and four more have it drawn again. So the first step is a plain rewrite for all machines, in which `dark.rv` keeps
+*when* and *how far*, and `veil.rv` gets *how*. It has to leave every picture as it is.
+
+### Text windows in the dark
+
+This was the largest doubt, and it is settled for the message box and its Yes and No. Both
+were opened in Hearthrow, in the dark, by the game's own code:
+
+![The message box with Yes and No beside the light, on a Super Nintendo and a Mega Drive](images/platform_text.png)
+
+*Left: the Super Nintendo with windows. Right: the Mega Drive with the ring of sprites.*
+
+*Measured* against the dark of today: every pixel of the boxes is the same, but for one in
+the shadow of the small box on the Super Nintendo.
+
+| | Super Nintendo | Mega Drive |
+|---|---|---|
+| Message box, 32 tiles wide | as wide as the screen: on its lines both windows are open from edge to edge | a sprite at x 0 behind another hides all later ones on its lines; two such pairs for 64 lines, before the ring |
+| Yes and No, 8 tiles beside the light | on its lines the outer window goes on to the edge of the screen, and the colour math leaves `front` out | pieces of the ring under it are left out, and strips of 8 lines fill what is above it |
+
+So a window as wide as the screen is simple on both, and a narrow one is work. What to keep
+in mind:
+
+- The colour math needs a value for each line, too: a second HDMA channel to `$2131`. The
+  test took 7, which is the canvas's. Without it, tops in the half-dark ring get bright on all
+  lines while the small box is open.
+- Between the light and the small box, a few pixels of ground are half-dark, not black.
+- The mask on the Mega Drive also hides people beside the message box. There it is dark anyway.
+- The spans were made for one place, with the light in the middle of the screen. At the
+  edge of an area the light can be under the small box, or not in line with it. The
+  ring then has to be cut by tiles of 8 pixels. Neither was tried, nor were the narrow
+  windows at the top.
+- If this is too much work, Yes and No could be in the message box.
+
+### Open points
+
+To be tried in this order, as each could end the plan for this game:
+
+1. **The light at the edge of the screen** beside a narrow window, as above.
+2. **Sprites on a Mega Drive.** 28 of 80 are gone, 32 beside a message box, and a line has room for 20: no scene
+   with many people in the dark was tried.
+3. **Four sizes of light.** Four rings are too many tiles; one at a time can be a
+   streamed image, or `veil_opens` waits for a dark picture.
+4. **Floors with light in the tower.** Whole rows are bright there. That is easy for
+   windows, and for the ring means leaving out pieces.
+
+## Phases
+
+Each can be merged alone.
+
+1. **Files and the check of interfaces**, with no new word. *Done when* a project with
+   stand-ins builds for three machines, each mistake above is reported at its place, and
+   projects without them build to the ROMs of today.
+2. **`draw_over`** on all machines, and the split of `dark.rv`. *Done when* pictures of the dark
+   are the same as before.
+3. **`veil.md.rv`.** *Done when* no frame is late in the tower and on the lantern's way.
+4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. *Done when* the
+   cost above is measured, and pixels of both machines agree.
+5. **Optional:** the third playfield with fog in a small demo; shadow and highlight.
+
+**Not verified: real consoles.** All pictures are from the jgenesis cores.
+
+## To be decided
+
+1. File names, `veil.snes.pc.rv`, against folders. *Proposed: names.*
+2. An interface that is found, against one that is written down. *Proposed: found.*
+3. Whether the PC may choose by itself. *Proposed: no, a file names it.*
