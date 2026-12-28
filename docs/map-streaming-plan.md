@@ -14,7 +14,7 @@ marked *estimated* are worked out from what the runtimes send today, and are to 
   at run time, and `SHEET.at(n)` still works.
 - It fits: Emberfall's 21 larger sheets need 6% more places than the fullest screen has tiles at
   worst on a Mega Drive, and 10% on a Super Nintendo. *measured*
-- A stage with a map of Emberfall gets about 190 to 210 tiles free (median), at most 400. *measured*
+- A stage with a map of Emberfall gets about 190 to 210 tiles free (median), at most 402. *measured*
 - **It does not make Emberfall's fullest stages smaller on a Mega Drive**: those are fights now, with
   one painted screen each. What it gives there is room in the areas.
 - Four steps. The first is small, needs no runtime, and tells every project what it would win.
